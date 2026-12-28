@@ -44,25 +44,37 @@ const DecisionProvider& SelectDuelProvider(const DecisionProvider& self_goldfish
 // most-colours land when no basic is a target); (c) false -> the most-colours land (paid: the line uses its mana now).
 // Ties keep the provider's order. Holding the fetch stays an option wherever it was one.
 // `fetch` (optional) is the fetchland being cracked: DUEL-FETCH (below) does not count it as a remaining fetch.
-// `basics_first` (THE BASICS RULE, BasicsRuleLive below): before (a)-(c), the basic target whose LandNeedScore is the
-// best of all targets is the one target. The LAND NEED lever (DuelLandNeedOn) also refines (b): the basic it keeps is
-// the one meeting the most needs, then the highest need score, and (b) applies only when that basic's need score is
-// the best (else the dual stays in the choice).
+// `basics_first` (THE BASICS RULE, BasicsRuleLive below; an ORDER, never a restriction): before (a)-(c) the basic
+// target whose LandNeedScore is the best of all targets moves to the FRONT (BestBasicFirst), and a one-target outcome
+// of (a)-(c) or DUEL-FETCH keeps that basic beside its own pick (basic first), so the WP21 prune -- whose single picks
+// price only the shock's life, not a nonbasic punisher -- never removes the basic the rule ranks first, and the basics
+// rule never removes a nonbasic. The LAND NEED lever (DuelLandNeedOn) also refines (b): the basic it keeps is the one
+// meeting the most needs, then the highest need score, and (b) applies only when that basic's need score is the best
+// (else the dual stays in the choice).
 void RuledFetchPrune(const GameState& state, int controller, std::vector<std::string>& cands, bool off_turn,
                      bool pressured, const CardDefinition* fetch = nullptr, bool basics_first = false);
 
-// ---- LAND NEED AND THE BASICS RULE (set6 fix A, 2026-12-26) ---------------------------------------------------------
-// THE BASICS RULE (USER 2026-12-26, verbatim: "Yes, against burn we should be using basics whenever possible. (as long
-// as it doesn't mess up our mana)"). A USER-agreed PROVIDER rule (RESTRICT / ORDER only), duel sides only, live when the
-// opponent's decklist holds a nonbasic punisher (OpponentProfile::punishes_nonbasics: Price of Progress, read off card
-// data). MTG_DUEL_BASICS_VS_PUNISHER (heurarm DUEL_BASICS_VS_PUNISHER), DEFAULT ON; =0 off.
-//   * the land drop (DuelBase::LandPlayOffered): a nonbasic, non-fetch land is not offered while a basic in hand has a
-//     LandNeedScore at least as high (the nonbasic stays in hand for a later drop);
-//   * a fetch's targets (RuledFetchPrune `basics_first`; DuelBase::FetchSearchCandidates adds the basics a goldfish
-//     doctrine's width cut): the basic with the best need score, when one has it;
-//   * a land search's pick order (DuelBase::LandSearchFetchPickOrder via DuelLandPickOrder): such a basic first.
+// ---- LAND NEED AND THE BASICS RULE (set6 fix A, 2026-12-26; ORDER-ONLY since 2026-12-28) ---------------------------
+// THE BASICS RULE. USER 2026-12-26, verbatim: "Yes, against burn we should be using basics whenever possible. (as long
+// as it doesn't mess up our mana)". USER 2026-12-28 clarification, verbatim: "When I say basics against burn I mean for
+// fetch lands and even then it is not a hard prune as we need to fill in our colours. [...] For regular non-basics you
+// play them whenever it is convenient, taking advantage of cases where we don't need the mana in particular. (this is
+// also a case where we may fetch nonbasics vs burn) In a deck with shock lands we may choose to be a bit cautious, but
+// it would be rare to hold back on casting things to avoid the 2 damage. Either way the search can make the decision as
+// to whether we should hold back to save the life as the damage should be taken exactly when we need to take it to play
+// our spells."
+// So: a PROVIDER ORDER (never a restriction), duel sides only, live when the opponent's decklist holds a nonbasic
+// punisher (OpponentProfile::punishes_nonbasics: Price of Progress, read off card data). MTG_DUEL_BASICS_VS_PUNISHER
+// (heurarm DUEL_BASICS_VS_PUNISHER), DEFAULT ON; =0 off. It now means "order basics first for fetches vs a punisher":
+//   * a fetch's targets (RuledFetchPrune `basics_first`, BestBasicFirst; DuelBase::FetchSearchCandidates adds back the
+//     basics a goldfish doctrine's width cut): the basic with the best need score FIRST; every other target the other
+//     prunes keep stays searched, a nonbasic included;
+//   * a land search's pick order (DuelBase::LandSearchFetchPickOrder / LandSearchPickOrder via DuelLandPickOrder): such
+//     a basic pick first; the width keeps every pick the deck's own width kept (never narrowed to the basic).
+//   * NOT the land drop: there is no rule on playing a nonbasic non-fetch land (the 2026-12-26 land-drop prune,
+//     BasicDominatesLandDrop, was deleted 2026-12-28 per the clarification); the search decides.
 // "Doesn't mess up our mana" = LandNeedScore: the basic pays as many of the hand's coloured pips (a simultaneous
-// matching against our mana sources, one pip per source) as the nonbasic, and meets the same land-Aura host need.
+// matching against our mana sources, one pip per source) as the best target, and meets the same land-Aura host need.
 bool BasicsVsPunisherOn();
 bool BasicsRuleLive(const OpponentProfile& opp);
 // LAND NEED (set6 review: EE's fetch took a third Forest with one white source for two Opalescences; Myriad Landscape
@@ -85,14 +97,14 @@ int LandNeedScoreOf(const GameState& state, int controller, const std::vector<st
 // LandNeedScore with next turn's land drop added: the best single land in hand as one more source (a fetch counts as
 // the basic types it finds). For the off-turn crack, whose land is next turn's mana.
 int LandNeedScoreNext(const GameState& state, int controller, const std::vector<const CardDefinition*>& lands);
-// The land drop's half of the basics rule: `land` is a nonbasic non-fetch land and a basic in hand scores at least as
-// high (LandNeedScore).
-// The fetch-target half of the basics rule: when some basic in `cands` has the best LandNeedScore of all of them, keep
-// only the first such basic and return true; else leave `cands` alone and return false.
-// `off_turn` (the end-of-opponent's-turn crack: the land is next turn's mana): the scores count next turn's land drop
-// too (LandNeedScoreNext), so a basic now plus a fetch in hand for the other colour beats a dual now.
-bool KeepBestBasic(const GameState& state, int controller, std::vector<std::string>& cands, bool off_turn = false);
-bool BasicDominatesLandDrop(const GameState& state, int controller, const CardDefinition& land);
+// The fetch-target half of the basics rule, an ORDER: when some basic in `cands` has the best LandNeedScore (coarse) of
+// all of them and `cands` holds a nonbasic, move the best such basic (the short colour's, by the full score; then the
+// first) to the FRONT -- the rest keep their order, nothing is dropped -- and return true; else leave `cands` alone and
+// return false. `off_turn` (the end-of-opponent's-turn crack: the land is next turn's mana): the scores count next
+// turn's land drop too (LandNeedScoreNext), so a basic now plus a fetch in hand for the other colour beats a dual now.
+bool BestBasicFirst(const GameState& state, int controller, std::vector<std::string>& cands, bool off_turn = false);
+// Move `name` to the front of `cands`, inserting it when absent (the basics rule's basic after a later prune).
+void PutFirst(std::vector<std::string>& cands, const std::string& name);
 // ORDER `picks` (each a list of land names): with `basics_first`, an all-basic pick with the best need score first; then
 // (`by_need`) by need score, higher first; ties keep the given order. Never drops or adds a pick.
 // `by_need` false: only the basics rule's move (the rest keeps the given order).

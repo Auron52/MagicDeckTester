@@ -67,8 +67,8 @@ struct OpponentProfile
     // NONBASIC PUNISHER (USER 2026-12-26: "Yes, against burn we should be using basics whenever possible. (as long as it
     // doesn't mess up our mana)"): any card that punishes the other player for controlling NONBASIC lands (Price of
     // Progress: damage_per_nonbasic_land). Read off card data, never a deck name. Read by DuelBase's basics rule
-    // (duelprov::BasicsRuleLive): land drops, fetch targets and land searches prefer a basic. NOT in Bits(): read only
-    // after the mulligan.
+    // (duelprov::BasicsRuleLive): fetch targets and land searches ORDER a basic first (USER 2026-12-28: "not a hard
+    // prune"; no land-drop rule). NOT in Bits(): read only after the mulligan.
     bool punishes_nonbasics = false;
 
     // Evidence (copies).

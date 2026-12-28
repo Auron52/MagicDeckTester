@@ -138,26 +138,25 @@ public:
         {
             const std::vector<std::string>* ft = fetch != nullptr ? &fetch->params.fetch_land_types : nullptr;
             const bool oo = this->ColourNeedOrderOnly();
-            // THE BASICS RULE (DuelProviders.h) comes first: a basic paying the best pips is the one target.
-            if (duelprov::BasicsRuleLive(m_opp) && duelprov::KeepBestBasic(s, controller, cands, off_turn)) { return; }
+            // THE BASICS RULE (DuelProviders.h; an ORDER since USER 2026-12-28: "not a hard prune as we need to fill in
+            // our colours"): the basic paying the best pips is chosen on the whole list, NEED then decides the rest,
+            // and the basic goes back to the front (re-added if NEED cut it) -- never the one target.
+            std::string basic;
+            if (duelprov::BasicsRuleLive(m_opp) && duelprov::BestBasicFirst(s, controller, cands, off_turn))
+            { basic = cands.front(); }
             if (oo) { duelprov::RuledFetchPrune(s, controller, cands, off_turn, m_opp.pressures_life, fetch); }
             duelprov::ColourNeedFetch(s, controller, cands, off_turn, duelprov::DangerFor(m_opp), this, ft, oo);
+            if (!basic.empty()) { duelprov::PutFirst(cands, basic); }
             return;
         }
         duelprov::RuledFetchPrune(s, controller, cands, off_turn, m_opp.pressures_life, fetch,
                                   duelprov::BasicsRuleLive(m_opp));
     }
-    // THE BASICS RULE's land drop (USER 2026-12-26; DuelProviders.h BasicDominatesLandDrop): against a nonbasic punisher
-    // a nonbasic non-fetch land is not offered while a basic in hand pays as many pips. The playout's greedy drop honours
-    // it too (GreedyLandHonoursOffer) so a leaf does not value a drop the search never makes. Off the rule: the deck's.
-    bool LandPlayOffered(const GameState& s, int controller, const CardDefinition& def) const override
-    {
-        if (!Base::LandPlayOffered(s, controller, def)) { return false; }
-        if (!duelprov::BasicsRuleLive(m_opp)) { return true; }
-        return !duelprov::BasicDominatesLandDrop(s, controller, def);
-    }
-    bool GreedyLandHonoursOffer() const override
-    { return Base::GreedyLandHonoursOffer() || (m_opp.punishes_nonbasics && duelprov::BasicsVsPunisherOn()); }
+    // NO BASICS RULE ON THE LAND DROP (USER 2026-12-28, verbatim: "For regular non-basics you play them whenever it
+    // is convenient, taking advantage of cases where we don't need the mana in particular."). The 2026-12-26 land-drop
+    // prune (a nonbasic non-fetch land not offered while a basic in hand paid as many pips; LandPlayOffered +
+    // GreedyLandHonoursOffer overrides here) was deleted 2026-12-28: the deck's LandPlayOffered / greedy stand, and
+    // the search decides which land to drop.
     // ...and NEED sees EVERY target: with the lever live (a duel side's real decisions, ruled fetch mode) a goldfish
     // doctrine's narrowing (FetchSearchCandidates' top pick, a battlefield fetch's pick width) is not applied before
     // it; NEED's own restriction replaces it. The battlefield fetch's ONE list (its activation and its on-play drop,
@@ -168,7 +167,8 @@ public:
     {
         if (duelprov::ColourNeedLive() && !this->ColourNeedOrderOnly()) { return ranked; }
         std::vector<std::string> out = Base::FetchSearchCandidates(s, controller, fetch_pp, ranked);
-        // THE BASICS RULE: the basics a goldfish doctrine's narrowing cut come back, so the ruled prune can choose one.
+        // THE BASICS RULE: the basics a goldfish doctrine's narrowing cut come back (a widening), so the ruled prune
+        // can order the best one first.
         if (duelprov::BasicsRuleLive(m_opp))
         {
             for (const std::string& n : ranked)
@@ -191,8 +191,8 @@ public:
     // ORDER: the deck's order, then (LAND NEED, MTG_DUEL_LAND_NEED) a stable sort by pip-level need, and (the basics rule)
     // a basic pick paying the best pips first. WIDTH: the deck's narrowing is judged on the DECK'S order (kept from the
     // order call, LandSearch.h calls the width right after it): every pick it kept stays, plus everything NEED ranked
-    // above them -- a widening of the doctrine, never a different single pick. The basics rule alone restricts: a front
-    // basic paying the best pips is the one pick.
+    // above them -- a widening of the doctrine, never a different single pick. The basics rule is an ORDER only (USER
+    // 2026-12-28: "not a hard prune as we need to fill in our colours"): its front basic never narrows the width.
     void LandSearchPickOrder(const GameState& s, int controller, int count, int to_hand, bool basic_only,
                              bool share_land_type, std::uint16_t subtype,
                              std::vector<std::vector<std::string>>& picks) const override
@@ -240,12 +240,21 @@ public:
     {
         if (duelprov::ColourNeedLive() && count == 1)
         {
-            if (duelprov::BasicsRuleLive(m_opp) && FrontBasicLeads(s, controller, picks)) { return 1; }
             if (!this->ColourNeedOrderOnly())
             {
                 std::vector<int> order;
                 int keep = 0;
-                if (NeedOnPicks(s, controller, subtype, subtype_alt, picks, order, &keep)) { return keep; }
+                if (NeedOnPicks(s, controller, subtype, subtype_alt, picks, order, &keep))
+                {
+                    // THE BASICS RULE (an ORDER, USER 2026-12-28) fronted a basic pick that NEED's restriction would
+                    // cut: keep it too, ahead of NEED's kept picks, rather than cut the front of its own order.
+                    const auto kept_end =
+                        order.begin() + std::min<std::ptrdiff_t>(keep, static_cast<std::ptrdiff_t>(order.size()));
+                    if (duelprov::BasicsRuleLive(m_opp) && keep >= 1 && keep < static_cast<int>(picks.size())
+                        && AllBasicPick(picks[0]) && std::find(order.begin(), kept_end, 0) == kept_end)
+                    { return keep + 1; }
+                    return keep;
+                }
                 return static_cast<int>(picks.size());
             }
         }
@@ -912,39 +921,26 @@ protected:
         if ((!by_need && !basics) || picks.size() < 2) { return; }
         std::vector<std::vector<std::string>> doc = picks;
         duelprov::DuelLandPickOrder(s, controller, basics, by_need, picks);
-        if (picks == doc && !basics) { return; }
+        if (picks == doc) { return; }
         duelprov::t_land_doctrine = std::move(doc);
         duelprov::t_land_reordered = true;
     }
-    // The basics rule's front pick: all basic, and its need score is the best of every pick.
-    static bool FrontBasicLeads(const GameState& s, int controller, const std::vector<std::vector<std::string>>& picks)
+    // A non-empty pick of basic lands only (the basics rule's front pick).
+    static bool AllBasicPick(const std::vector<std::string>& pick)
     {
-        if (picks.empty() || picks[0].empty()) { return false; }
-        for (const std::string& n : picks[0])
+        if (pick.empty()) { return false; }
+        for (const std::string& n : pick)
         {
             const CardDefinition* d = CardDatabase::Instance().Lookup(n);
             if (d == nullptr || !duelprov::IsBasicLandDef(*d)) { return false; }
         }
-        const int front = duelprov::LandNeedScoreOf(s, controller, picks[0]);
-        bool any_nonbasic = false;   // all-basic picks (Myriad Landscape): the rule has nothing to choose
-        for (std::size_t i = 1; i < picks.size(); ++i)
-        {
-            if (duelprov::LandNeedCoarse(duelprov::LandNeedScoreOf(s, controller, picks[i]))
-                > duelprov::LandNeedCoarse(front)) { return false; }
-            for (const std::string& n : picks[i])
-            {
-                const CardDefinition* d = CardDatabase::Instance().Lookup(n);
-                if (d == nullptr || !duelprov::IsBasicLandDef(*d)) { any_nonbasic = true; }
-            }
-        }
-        return any_nonbasic;
+        return true;
     }
     // The width over NEED's order `picks` that keeps every pick the deck's width `wd` kept of its own order `doc`.
-    int NeedWidth(const GameState& s, int controller, const std::vector<std::vector<std::string>>& picks,
+    int NeedWidth(const GameState& /*s*/, int /*controller*/, const std::vector<std::vector<std::string>>& picks,
                   const std::vector<std::vector<std::string>>& doc, int wd) const
     {
         const int n = static_cast<int>(picks.size());
-        if (duelprov::BasicsRuleLive(m_opp) && FrontBasicLeads(s, controller, picks)) { return 1; }
         if (wd < 1 || wd >= static_cast<int>(doc.size())) { return n; }
         int w = 1;
         for (int i = 0; i < wd; ++i)
