@@ -889,7 +889,7 @@ TEST_CASE("Planeswalkers cutoff certificate excludes terminal exits and reachabl
     } restore;
     heurarm::t_arm[heurarm::PW_KILL_ONLY_LOCK_BOUND] = 1;
     GameState s = WithProv(FBase());
-    s.players[0].library.clear();
+    s.players[0].library = Library{};
     s.players[0].library.push_back(FCard("Ral Zarek", 50)); // fully reachable, entry4 cannot ultimate
     s.players[1].hand = {FCard("Forest", 51), FCard("Forest", 52),
                          FCard("Lightning Bolt", 53), FCard("Lightning Bolt", 54)};
