@@ -60,10 +60,23 @@ inline bool IsRandomDiscard(const CardParams& p) { return p.opp_discard_random >
 inline bool IsRevealPick(const CardParams& p)    { return p.reveal_hand_choose_discard; }
 // "Target player discards ...": the shapes ResolveTargetedDiscard resolves.
 inline bool IsTargetedDiscard(const CardParams& p) { return IsRandomDiscard(p) || IsRevealPick(p); }
-// Every P20 card (the deck-trait scans read this).
+// A planeswalker whose loyalty ability makes the OPPONENT discard (Liliana Vess +1 "target player discards a card";
+// Liliana of the Veil +1 "each player discards a card", 8 Rack's R8-F -- both names here so that integrator does not have
+// to touch this twice). Never read by IsTargetedDiscard: that one drives the CastFromHand post-pass and must never see
+// a walker.
+inline bool LoyaltyDiscardsOpponent(const CardParams& p)
+{
+    for (const CardParams::LoyaltyAbilityParam& ab : p.loyalty_abilities)
+    {
+        if (ab.effect == "target_player_discards_owner_choice" || ab.effect == "each_player_discards") { return true; }
+    }
+    return false;
+}
+// Every card that makes the opponent discard from its hand: the P20 spells and the loyalty discards (the deck-trait
+// scans read this; so does the duel hidden-hand route's ZoneReadsOf hand bit once it lands).
 inline bool IsOpponentDiscardCard(const CardParams& p)
 {
-    return IsTargetedDiscard(p) || p.each_other_player_discards > 0
+    return IsTargetedDiscard(p) || p.each_other_player_discards > 0 || LoyaltyDiscardsOpponent(p)
         || p.damage_to_opp_discard_random > 0       // Hypnotic Specter (its damage trigger)
         || p.kicked_etb_opp_discard_random > 0;     // Tourach, Dread Cantor (its kicked ETB)
 }
@@ -112,15 +125,21 @@ inline void NoteDiscardLockVeto(GameState& state, int who, const std::vector<Car
 // cast (its target defaulting to the opponent), so the human is asked HERE, at resolution, over both players, with
 // the plan's target preselected. g_play_target_chooser is
 // null in every search / rollout / enumeration scope (RevealLogPause), so autonomous play never reaches the prompt.
-inline int HumanTargetIndex(GameState& state, const CardDefinition& def, int controller, int planned)
+// AskHumanPlayerTarget is the ungated prompt (a loyalty ability's "target player" has no discard_target_player param:
+// Liliana Vess +1); HumanTargetIndex keeps the P20 spells' param gate (byte-identical).
+inline int AskHumanPlayerTarget(GameState& state, const CardDefinition& def, int controller, int planned)
 {
-    if (g_play_target_chooser == nullptr || !def.params.discard_target_player) { return planned; }
+    if (g_play_target_chooser == nullptr) { return planned; }
     const int opp = 1 - controller;
     const std::vector<ChosenTarget> picked = (*g_play_target_chooser)(
         state, def, controller, 1, 0, { ChosenTarget{ 0, planned, 0 } });
     if (!picked.empty() && picked[0].kind == 0 && (picked[0].index == controller || picked[0].index == opp))
     { return picked[0].index; }
     return planned;
+}
+inline int HumanTargetIndex(GameState& state, const CardDefinition& def, int controller, int planned)
+{
+    return def.params.discard_target_player ? AskHumanPlayerTarget(state, def, controller, planned) : planned;
 }
 
 // ---- RANDOM ----------------------------------------------------------------------------------------------------
@@ -410,12 +429,85 @@ inline int ResolveTargetedDiscard(GameState& state, int controller, const CardDe
     return discarded;
 }
 
+// ---- THE OWNER-CHOICE DISCARD (one body: Syphon Mind, Liliana Vess +1; 8 Rack's Raven's Crime / Wrench Mind and
+// Liliana of the Veil reuse it) -------------------------------------------------------------------------------------
+// `who` discards `n` cards of ITS OWN choice (CR 701.8b: the player discarding chooses). The chooser:
+//   * who == controller (a self target): OUR card -- the searched activation pin `self_pin` (one variant per distinct
+//     hand name, Action::discard_name) when it is still in hand; otherwise the unpinned route
+//     (ChooseActivationDiscardIndex: the human `discard` decision at a real resolution, the provider's front in the
+//     permitted playout) -- a stale pin falls back the same way (the Chandra Ablaze +1 rule).
+//   * the passive goldfish opponent (who == 1 with a dealt library): its own cleanup policy
+//     (opponentdeck::CleanupShedIndex: oldest first; under the free-turn rule the more common kind) -- the opponent
+//     model's decision, not ours, so there is nothing to search.
+//   * otherwise the first card (a duel side's state holds no opposing hand today; the hidden-hand route's owner model
+//     -- ChooseNonCleanupDiscardIndex on the zone-view sample, the owner's real pick in its own process -- slots in
+//     here when it lands).
+// A staged card (Light Up the Stage) is in exile, never discardable. Each card leaves through its owner's
+// DiscardCardFromHand (DiscardIndices), so every discard watcher (madness on our side, an opponent-discard watcher)
+// sees it. The cards' names are APPENDED to `names` (the caller logs: Syphon Mind logs its 2HG head too). Returns
+// the number discarded; an empty hand discards nothing.
+inline int OwnerChoiceDiscardNames(GameState& state, int controller, int who, int n, const std::string& src,
+                                   const std::string& self_pin, std::vector<std::string>& names)
+{
+    if (who < 0 || who >= static_cast<int>(state.players.size())) { return 0; }
+    const bool by_kind = FreeTurnHurdlesOn() && state.deck_has_free_turn;
+    int discarded = 0;
+    for (int k = 0; k < n; ++k)
+    {
+        const std::vector<Card>& hand = state.players[static_cast<std::size_t>(who)].hand;
+        if (DiscardableCount(state, who) == 0) { break; }
+        int at = 0;
+        if (who == controller)
+        {
+            at = self_pin.empty() ? -1 : PinnedDiscardIndex(state, controller, self_pin);
+            if (at < 0) { at = ChooseActivationDiscardIndex(state, controller, src, std::string()); }
+            if (at < 0) { break; }
+        }
+        else if (who == 1 && state.opponent_library_dealt)
+        {
+            at = opponentdeck::CleanupShedIndex(state, hand, 1, by_kind);
+        }
+        while (at < static_cast<int>(hand.size()) && hand[static_cast<std::size_t>(at)].m_is_staged) { ++at; }
+        if (at >= static_cast<int>(hand.size())) { break; }
+        NoteDiscardLockVeto(state, who, { hand[static_cast<std::size_t>(at)] });
+        if (who == controller)
+        {
+            // OUR discard: a madness card's answer is the searched pin of the activation (MadnessHostScope, installed
+            // by both trailing passes for a self-target loyalty action; CONSUMED here, the Chandra +1 discipline).
+            // Unpinned (no host pin) = the resolving-effect shape, ResolveEffectMadness's window.
+            names.push_back(hand[static_cast<std::size_t>(at)].m_name.str());
+            std::vector<MadnessPending> mq;
+            DiscardCardFromHand(state, who, at, &mq, src);
+            ++discarded;
+            if (!mq.empty())
+            {
+                const MadnessPin mp = TakeMadnessPin();
+                ResolvePendingMadness(state, mq, mp.choice < 0 ? MadnessWindow::Resolution : MadnessWindowNow(state),
+                                      mp, src);
+            }
+            continue;
+        }
+        const std::vector<std::string> gone = DiscardIndices(state, controller, who, { at }, src);
+        names.insert(names.end(), gone.begin(), gone.end());
+        discarded += static_cast<int>(gone.size());
+    }
+    return discarded;
+}
+// The same, logged (one viewer line: "your choice" / "its own choice").
+inline int OwnerChoiceDiscard(GameState& state, int controller, int who, int n, const std::string& src,
+                              const std::string& self_pin = std::string())
+{
+    std::vector<std::string> names;
+    const int discarded = OwnerChoiceDiscardNames(state, controller, who, n, src, self_pin, names);
+    LogDiscard(state, controller, who, src, names, who == controller ? "your choice" : "its own choice");
+    return discarded;
+}
+
 // ---- EACH OTHER PLAYER (Syphon Mind) ----------------------------------------------------------------------------
-// Each OTHER player discards `each_other_player_discards` cards of its own choice. The passive opponent's choice is
-// its cleanup policy (opponentdeck::CleanupShedIndex: oldest first; under the free-turn rule the more common kind), the
-// opponent model's own decision. 2HG: the second head discards too (into no modelled zone, as its cleanup does).
-// Returns the number of cards discarded (Syphon Mind's draw count, draw_per_card_discarded). Called by both draw
-// resolutions (EffectHandler::ResolveDrawSpell, apply_one's DrawSpell branch) right where Browbeat's choice is.
+// Each OTHER player discards `each_other_player_discards` cards of its own choice (OwnerChoiceDiscardNames above). 2HG:
+// the second head discards too (into no modelled zone, as its cleanup does). Returns the number of cards discarded
+// (Syphon Mind's draw count, draw_per_card_discarded). Called by both draw resolutions (EffectHandler::ResolveDrawSpell,
+// apply_one's DrawSpell branch) right where Browbeat's choice is.
 inline int ResolveEachOtherPlayerDiscards(GameState& state, int controller, const CardDefinition& def)
 {
     const int each = def.params.each_other_player_discards;
@@ -423,20 +515,8 @@ inline int ResolveEachOtherPlayerDiscards(GameState& state, int controller, cons
     const std::string src = def.card.m_name.str();
     const bool by_kind = FreeTurnHurdlesOn() && state.deck_has_free_turn;
     const int opp = 1 - controller;
-    int discarded = 0;
     std::vector<std::string> names;
-    for (int k = 0; k < each; ++k)
-    {
-        const std::vector<Card>& hand = state.players[static_cast<std::size_t>(opp)].hand;
-        if (DiscardableCount(state, opp) == 0) { break; }
-        int at = opp == 1 && state.opponent_library_dealt ? opponentdeck::CleanupShedIndex(state, hand, 1, by_kind) : 0;
-        while (at < static_cast<int>(hand.size()) && hand[static_cast<std::size_t>(at)].m_is_staged) { ++at; }
-        if (at >= static_cast<int>(hand.size())) { break; }
-        NoteDiscardLockVeto(state, opp, { hand[static_cast<std::size_t>(at)] });
-        const std::vector<std::string> gone = DiscardIndices(state, controller, opp, { at }, src);
-        names.insert(names.end(), gone.begin(), gone.end());
-        discarded += static_cast<int>(gone.size());
-    }
+    int discarded = OwnerChoiceDiscardNames(state, controller, opp, each, src, std::string(), names);
     if (controller == 0 && opponentdeck::HasSecondHead(state))
     {
         int head2 = 0;

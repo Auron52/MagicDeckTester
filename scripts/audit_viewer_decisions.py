@@ -3107,6 +3107,12 @@ def expected_for_card(card, deck_cards=None):
     # entry per target); a discarded madness card asks `madness`.
     if "discard_red_damage" in loyalty_effects:
         exp.add("discard")
+    # Liliana Vess +1: the target player (`target`, asked at resolution over both players) and, on a self target, our
+    # card (`discard`); -2: the card, asked at resolution over the live library (the tutor chooser, `tutor_etb`).
+    if "target_player_discards_owner_choice" in loyalty_effects:
+        exp.update({"target", "discard"})
+    if "tutor_any_card_to_top" in loyalty_effects:
+        exp.add("tutor_etb")
     # P18 Jaya Ballard / Plargg: the activation itself is a main_phase plan entry (per ability, target, Rings copy).
     if p.get("tap_discard_abilities"):
         exp.add("main_phase")
@@ -3207,6 +3213,12 @@ def modeled_tokens(card):
     if any(a.get("effect") in {"look_top_take_pay_life_mv", "look_take_dig"}   # W1-2 Sorin +1 / Narset -2
            for a in p.get("loyalty_abilities", [])):
         t.add("dig")
+    # Liliana Vess +1 ("Target player discards a card": the player target + our card on a self target) and -2 (the
+    # searched library card).
+    if any(a.get("effect") == "target_player_discards_owner_choice" for a in p.get("loyalty_abilities", [])):
+        t.update({"target", "discard"})
+    if any(a.get("effect") == "tutor_any_card_to_top" for a in p.get("loyalty_abilities", [])):
+        t.add("search")
     if real_target(p.get("targeting", "none")) or p.get("keranos_first_draw") or p.get("spectacle_cost") \
             or p.get("target_pump_cost") or "tap_target_pump_cost" in p or "tap_fight_cost" in p or p.get("untap_target_land") \
             or p.get("etb_modal_fight_opp_creature") or p.get("remove_counter_destroy_art_ench_cost") \
