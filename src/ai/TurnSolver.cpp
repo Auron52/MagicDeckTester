@@ -90348,7 +90348,24 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         }
         // ...nor an Aura spell whose searched host is not a legal target now (the SHARED
         // AuraSpellCastLegal; AIEngine::CastSpellFromHand returns before paying on the same predicate).
-        if (!AuraSpellCastLegal(state, state.active_player_index, def, enchant_target)) { return; }
+        if (!AuraSpellCastLegal(state, state.active_player_index, def, enchant_target))
+        {
+            // Say so, as the cast cap below does (labels only -- nothing autonomous reads either): the viewer learns
+            // the drop and the cast-ordering probe's would_drop names it. Curses claude-play sweep 2026-12-28, seed
+            // 8450016 T7: "Jokulhaups, Utopia Sprawl -> Stomping Ground" destroyed the host first and the Sprawl
+            // stayed in hand with no drop label on the menu.
+            if (semantic_sink_empty())
+            {
+                if (g_play_dropped_cast_sink)
+                {
+                    PlayReportDrop(name, PlayDropReasonWanted()
+                        ? name + " cannot be cast: its Aura host is no longer a legal target"
+                        : std::string());
+                }
+                if (g_enum_drop_names) { g_enum_drop_names->push_back(name); }
+            }
+            return;
+        }
         // ...nor Needle Drop with no target dealt damage this turn (the SHARED DamagedTargetCastLegal;
         // AIEngine::CastSpellFromHand returns before paying on the same predicate). The viewer / audit is told
         // (claude-play sweep 2026-11-18: a "Needle Drop" plan with no earlier damage source was listed with no
