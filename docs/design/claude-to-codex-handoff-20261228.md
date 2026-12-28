@@ -1,5 +1,9 @@
 # Claude → Codex handoff: deck landings (2026-12-28 ~20:00 UTC)
 
+**All Claude agents were stopped at ~20:35 UTC. Still running: Planeswalkers Stage 4 (python 738193 / mtg-analyze
+738218, box lock) and the viewer (node 749450). Nothing else of Claude's is running.** The push queue head at handoff
+was another session (`batch11-20261228`), not this work.
+
 Written for: a Codex agent on this machine (same container), taking over from the Claude session "Cantrips and Donate
 handoff". Read `CLAUDE.md` first; every rule in it applies (no timeouts, one big process, push queue, references, no
 greedy in the search window, never kill a user-requested run past 10 min, never block on a question).
@@ -51,7 +55,7 @@ Check each with `kill -0 <pid>` / `ps` before relying on it.
 |---|---|---|---|
 | **Planeswalkers Stage 4** (`analyze_deck.py`, holds `build/claude-box.lock`, cores 0-19, cap 18) | python 738193, mtg-analyze 738218 | `build/scratch/claude-planeswalkers/stage4.{json,err}`; `stage4.done` = finished (`rc=`) | Started 10:15 UTC. 650/1000 card-score games at 19:15, long tail (single games 15-90 min). Script: `stage4_f7.sh`. If it died: rerun that script (it rebuilds, takes the box lock). It is the input to the PW landing. |
 | **Play viewer** on :8080 | `ps aux \| grep tools/play/server.js` | `build/scratch/claude-cantrips-20261223/viewer.log` | If it is gone, restart it FROM PRIMARY ONLY: `cd /workspaces/MagicDeckTester && MDT_REFERENCE_BACKUP_DIR=/home/vscode/.claude/mdt-reference-backups ./play.sh --no-open`. Check `python3 scripts/check_references_safe.py` first. |
-| Curses chain4 (budget-0 backstop screen; holds `build/claude-side.lock`) | bash 1179139, mtg 1191388 | `build/scratch/claude-curses/land/chain4.DONE` | See 3b. |
+| Curses chain4 (p4 batch, then the budget-0 backstop screen bs2) | **STOPPED unfinished** at handoff (~20:35 UTC); `claude-side.lock` is FREE | `build/scratch/claude-curses/land/chain4.sh` (no `chain4.DONE`) | Rerun it (or its unfinished steps) before reading the backstop screen; see 3b. |
 | Coin Fiery round 3 A/B | NOT running (stopped before it started) | `build/scratch/coin-fiery-ab/r3/run_b.sh` → `r3/b.DONE` | Codex runs it; see 3d. |
 
 **Box layout used:** `build/claude-box.lock` = the ONE big process (owner line in `.owner`); `build/claude-side.lock`
@@ -71,8 +75,8 @@ stream. Worktrees are under `/workspaces/MagicDeckTester/.claude/worktrees/`.
 - Pushed at **a55ac2d60**: c4f1d0951 (50 PW commits squashed onto c33d6c797), e715b14c3 (rebase fixups), 4adfbe158
   (three 5d sweep fixes: empty charge-counter land colour, Elk has no live abilities, Oko +1 tests base power), a55ac2d60
   (ledger sweep section: 15 games, 0 unresolved flags). `verify_deck.py --no-sweep`: all PASS except suite membership.
-- Running: rebuild at 4adfbe158 (`build/scratch/claude-pw-land/build2.sh`, PID 1163859, markers `build2.status`,
-  `build2.done`). Scripts ready: `build/scratch/claude-pw-land/cost/run.sh` (final pooled cost probe, box lock) and
+- The rebuild at 4adfbe158 (`build/scratch/claude-pw-land/build2.sh`, markers `build2.status`, `build2.done`) was
+  **STOPPED unfinished** at the handoff: rerun it first. Scripts ready: `build/scratch/claude-pw-land/cost/run.sh` (final pooled cost probe, box lock) and
   `bs/run.sh` (backstop screen); suite rows drafted (not applied) in `logs/planeswalkers/suite-rows-draft.txt`.
 - **Cost bar is the risk:** early read (no profile, 4+4 games) **FAILS at 1.688x Hinata ms** (PW 98,160 vs Hinata
   58,165 ms/game; 1.451x units), and bottoming is 94% of PW wall. The bar excludes bottoming, but re-measure with the
@@ -98,8 +102,8 @@ stream. Worktrees are under `/workspaces/MagicDeckTester/.claude/worktrees/`.
   prune off 6.495. New batch (1500 games): amendment 2HG −4 turns with 0 slower, 1v1 −1. Attack fix changed 0/400
   games: check whether the switch reaches it in batch. Claude-play sweep 16 games: engine 16/16 at 6.00, Claude 15 at
   6.07; both real flags fixed.
-- Running: **chain4** (bash 1179139; holds `claude-side.lock`), last step the budget-0 backstop screen (mtg 1191388)
-  → `build/scratch/claude-curses/land/chain4.DONE`.
+- **chain4 was STOPPED unfinished** at the handoff: rerun `build/scratch/claude-curses/land/chain4.sh` (p4 batch 12 thr,
+  then backstop screen bs2 6 thr, side slot) before step 2 below.
 - Remaining, in order: confirm fc4dedfbd leaves play unchanged + rerun tests → read the backstop screen, add those rows
   → explain the attack fix's 0 changes → Stage 5 (5a non-convergence/divergence, 5c2 tie-break check ~10 h on 12
   cores, 5h viewer decision audit, `verify_deck.py`) → **draft Curses discard buckets + bucket bottoming** (standing
