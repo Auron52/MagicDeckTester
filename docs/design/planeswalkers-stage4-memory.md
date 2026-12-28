@@ -86,8 +86,8 @@ Measured (Release, single game, d5 b20, no profile, `MTG_AXES_MEM_TRACE=2`, box 
 |---|---|---|---|
 | gi 5 (seed 5000005) | 2.05 G / 190,608 | **1.46 G** / 132,288 | the doc's board; won T7 in both |
 | gi 3 (seed 5000003) | 1.37 G / 58,416 | 1.43 G / 58,416 | no foldable Oko board: every list identical |
-| gi 6 (seed 5000006) | 2.05 G / 80,736 | 2.02 G / 80,736 | no foldable Oko board: every list identical |
-| gi 7 (seed 5000007) | GI7_BEFORE | GI7_AFTER | |
+| gi 6 (seed 5000006) | 1.98-2.05 G / 80,736 | 2.02 G / 80,736 | no foldable Oko board: every list identical |
+| gi 7 (seed 5000007) | 1.74 G full game (no trace); traced run stopped at T8 at 1.49 G with lists to 205,824 | **3.03 G** / 235,200 (28 lists >= 100k) | play diverged (F6 changes play): F6's T8 board is wider; not an F6 cost |
 
 On the doc's own board (four identical Foods, two identical Birds) F6 takes the list from 190,608 to 95,280 plans (-50%;
 Oko 8 options -> 4, derived from the before run's per-action counts); on gi 5's F6 board (four Foods, one Bird) 218,112
@@ -99,6 +99,11 @@ lists alive at once (the searched main inside nested rollouts), and their boards
 (gi 6: Ajani / Liliana cast + activate variants, two Oath of Nissa, Oath of Liliana, Birds, with Narset, Nissa, Ral,
 Vraska on board) with no identical-target redundancy left. So F6 lowers the worst Oko boards but not the per-game peak
 distribution as a whole.
+
+**Stage 4 verdict after F6 (2026-12-28):** not yet safe at full cores under a 17-18 G cap with the default
+`MTG_ANALYZE_ADMIT_PCT=50`. Single games still peak at 1.4-3.0 G (gi 3, gi 6, gi 7 above), so a pooled run admitting
+to ~8.5-9 G can still be overrun by a few concurrent heavy games. Options for the next run: a lower admit fraction
+(~25-35%), and the two levers below.
 
 ## Still open
 
