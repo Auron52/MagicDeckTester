@@ -1568,6 +1568,166 @@ bool PerformLookTakeDig(GameState& state, int controller_index, int count,
     return took;
 }
 
+// CARDS4 -- THE MULTI-CARD CAST LOOK-TAKE (Dig Through Time: "Look at the top seven cards of your library. Put two of
+// them into your hand and the rest on the bottom of your library in any order."; CardParams::cast_dig_take > 1, always
+// mandatory). See the SpellEffects.h declaration note for the candidate list. One searched choice: the rank pin
+// (g_scripted_etbdig_choice's front byte, the same Plan::etbdig_choice axis every cast dig uses) indexes the candidate
+// list; clamped onto the last candidate when a same-plan cantrip shifted the top (the PerformLookTakeDig convention).
+std::vector<std::vector<int>> LookTakeMultiCandidates(const GameState& state, int controller,
+                                                      const std::vector<Card>& examined,
+                                                      const std::vector<std::string>& types, int take)
+{
+    std::vector<std::vector<int>> out;
+    std::vector<int> legal;
+    for (int i = 0; i < static_cast<int>(examined.size()); ++i)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(examined[static_cast<std::size_t>(i)]);
+        const Card& pc = d ? d->card : examined[static_cast<std::size_t>(i)];
+        if (DigFilterMatches(pc, types)) { legal.push_back(i); }
+    }
+    if (legal.empty() || take <= 0) { return out; }
+    // ORDER (a provider may order and restrict; the take is mandatory, so the restriction cannot drop a card the
+    // count needs): the provider's ranking first, then every legal card it left out, in look order.
+    std::vector<int> ranked = ResolveProvider(state).EtbDigCandidates(state, controller, examined, legal);
+    for (int li : legal) { if (std::find(ranked.begin(), ranked.end(), li) == ranked.end()) { ranked.push_back(li); } }
+    const int k = std::min(take, static_cast<int>(ranked.size()));
+    // Every k-combination of RANK POSITIONS in lexicographic order (so candidate 0 = the provider's top k), folded by
+    // the sorted NAME multiset -- the sound identity fold: two picks with the same names leave the same hand and the
+    // same library contents (look order is the only other difference, and the bottom order is unobservable).
+    std::vector<int> pos(static_cast<std::size_t>(k));
+    for (int i = 0; i < k; ++i) { pos[static_cast<std::size_t>(i)] = i; }
+    std::vector<std::vector<std::string>> seen;
+    const int n = static_cast<int>(ranked.size());
+    while (true)
+    {
+        std::vector<int> pick;
+        std::vector<std::string> names;
+        for (int pp : pos)
+        {
+            const int ei = ranked[static_cast<std::size_t>(pp)];
+            pick.push_back(ei);
+            names.push_back(examined[static_cast<std::size_t>(ei)].m_name.str());
+        }
+        std::sort(names.begin(), names.end());
+        if (std::find(seen.begin(), seen.end(), names) == seen.end())
+        {
+            seen.push_back(std::move(names));
+            out.push_back(std::move(pick));
+        }
+        int i = k - 1;
+        while (i >= 0 && pos[static_cast<std::size_t>(i)] == n - k + i) { --i; }
+        if (i < 0) { break; }
+        ++pos[static_cast<std::size_t>(i)];
+        for (int j = i + 1; j < k; ++j) { pos[static_cast<std::size_t>(j)] = pos[static_cast<std::size_t>(j - 1)] + 1; }
+    }
+    return out;
+}
+
+std::size_t LookTakeMultiCandidateCountNow(const GameState& state, int controller, int count,
+                                           const std::vector<std::string>& types, int take)
+{
+    const Player& ap = state.players[static_cast<std::size_t>(controller)];
+    const int n = std::min(count, static_cast<int>(ap.library.size()));
+    std::vector<Card> examined;
+    examined.reserve(static_cast<std::size_t>(std::max(0, n)));
+    for (int i = 0; i < n; ++i) { examined.push_back(ap.library[static_cast<std::size_t>(i)]); }
+    return LookTakeMultiCandidates(state, controller, examined, types, take).size();
+}
+
+bool PerformLookTakeDigMulti(GameState& state, int controller_index, int count, const std::vector<std::string>& types,
+                             int take, const std::string& src_name, bool bottom_random)
+{
+    if (count <= 0 || take <= 0) { return false; }
+    // NON-CLAIRVOYANT PLAY (BlindOutcomeChooser; null otherwise): the state before the look, so each candidate can be
+    // replayed on a copy and searched from what it leaves (the PerformLookTakeDig shape).
+    std::optional<GameState> blind_pre;
+    if (g_blind_outcome_chooser != nullptr) { blind_pre.emplace(state); }
+    Player& ap = state.players[static_cast<std::size_t>(controller_index)];
+    std::vector<Card> examined;
+    const int n = std::min(count, static_cast<int>(ap.library.size()));
+    for (int i = 0; i < n; ++i)
+    {
+        examined.push_back(ap.library.front());
+        ap.library.erase(ap.library.begin());
+    }
+    const std::vector<std::vector<int>> cands = LookTakeMultiCandidates(state, controller_index, examined, types, take);
+    std::vector<int> taken = cands.empty() ? std::vector<int>{} : cands.front();
+    const int pin_front = g_scripted_etbdig_choice >= 0 ? (g_scripted_etbdig_choice & 0xFF) : -1;
+    const int pin_rest  = EtbDigPinRest(g_scripted_etbdig_choice);
+    if (pin_front >= 0 && !cands.empty())
+    { taken = cands[std::min<std::size_t>(static_cast<std::size_t>(pin_front), cands.size() - 1)]; }
+    // NON-CLAIRVOYANT PLAY: the plan's pin was chosen against a sampled library; the pick is searched at the look
+    // instead, every candidate replayed on a copy of the pre-look state with its rank pinned.
+    if (blind_pre.has_value() && cands.size() > 1)
+    {
+        const int r = AskBlindOutcome(*blind_pre, static_cast<int>(cands.size()), [&](int i, GameState& c)
+        {
+            ScriptedEtbDig pin(i);
+            (void)PerformLookTakeDigMulti(c, controller_index, count, types, take, src_name, bottom_random);
+        }, {}, "look-take dig (multi)");
+        if (r >= 0) { taken = cands[static_cast<std::size_t>(r)]; }
+    }
+    g_scripted_etbdig_choice = pin_rest;   // consumed by this dig (the queue's rest stays)
+
+    // HUMAN PLAY: the player picks the cards one at a time (exactly min(take, legal) of them: "put two of them" is not
+    // a may), the AI's candidate preselected. Nulled by RevealLogPause in every search / rollout.
+    if (g_play_dig_chooser != nullptr && !cands.empty())
+    {
+        std::vector<int> legal;
+        for (int i = 0; i < static_cast<int>(examined.size()); ++i)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(examined[static_cast<std::size_t>(i)]);
+            if (DigFilterMatches(d ? d->card : examined[static_cast<std::size_t>(i)], types)) { legal.push_back(i); }
+        }
+        const std::size_t need = taken.size();
+        std::vector<int> chosen;
+        for (std::size_t t = 0; t < need; ++t)
+        {
+            std::vector<int> open;
+            for (int li : legal) { if (std::find(chosen.begin(), chosen.end(), li) == chosen.end()) { open.push_back(li); } }
+            if (open.empty()) { break; }
+            int dflt = open.front();
+            for (int ti : taken)
+            { if (std::find(chosen.begin(), chosen.end(), ti) == chosen.end()) { dflt = ti; break; } }
+            const DigRoleScope take_one("dig_take_one");
+            int picked = (*g_play_dig_chooser)(state, controller_index,
+                                               src_name + " (card " + std::to_string(t + 1) + " of "
+                                                   + std::to_string(need) + ")",
+                                               examined, open, dflt);
+            if (std::find(open.begin(), open.end(), picked) == open.end()) { picked = dflt; }
+            chosen.push_back(picked);
+        }
+        if (chosen.size() == need) { taken = chosen; }
+    }
+
+    const bool capture = (g_reveal_logger != nullptr);
+    std::vector<int> seen_nums, kept_nums, bottom_nums;
+    std::vector<std::string> seen_names;
+    if (capture)
+    {
+        for (const Card& c : examined) { seen_nums.push_back(c.m_number); seen_names.push_back(c.m_name.str()); }
+    }
+    std::vector<int> order = taken;
+    std::sort(order.begin(), order.end());
+    for (int ti : order)
+    {
+        kept_nums.push_back(examined[static_cast<std::size_t>(ti)].m_number);
+        EnterHand(state, controller_index, examined[static_cast<std::size_t>(ti)], HandEntryReason::Dig);
+    }
+    std::vector<Card> rest;
+    for (int i = 0; i < static_cast<int>(examined.size()); ++i)
+    {
+        if (std::find(taken.begin(), taken.end(), i) != taken.end()) { continue; }
+        bottom_nums.push_back(examined[static_cast<std::size_t>(i)].m_number);
+        rest.push_back(std::move(examined[static_cast<std::size_t>(i)]));
+    }
+    if (capture && !seen_nums.empty())
+    { EmitReveal(state.turn_number, src_name, seen_nums, seen_names, kept_nums, bottom_nums); }
+    if (bottom_random) { BottomInRandomOrder(state, controller_index, std::move(rest)); }
+    else { for (Card& c : rest) { ap.library.push_back(std::move(c)); } }   // "in any order": look order (identity fold)
+    return !taken.empty();
+}
+
 // Balan's attach-all (see the SpellEffects.h declaration note). Ids collected FIRST: ApplyEquip
 // can erase (a Wargear re-host sacrifices its former host) and reallocate the battlefield.
 void ApplyAttachAllEquipment(GameState& state, int controller, int balan_id)

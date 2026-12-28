@@ -531,6 +531,7 @@ add_executable(mtg-test
     test/unit/test_w3_x.cpp  # W3-X: end-of-turn X spells + own-instant families in the duel windows (XSpellWindow.inc), re-priority, window_x_op mill
     test/unit/test_ctl_p4.cpp
     test/unit/test_ctl_p5.cpp   # P5: graveyard casts (Snapcaster, Gearhulk, delve, Commit // Memory)
+    test/unit/test_ctl_cards4.cpp   # CARDS4: Dig Through Time (multi take + delve), the Embereth alias, Jaya, Fiery Negotiator
     test/unit/test_ctl_p13.cpp
     test/unit/test_ctl_p12.cpp
     test/unit/test_ctl_p18.cpp

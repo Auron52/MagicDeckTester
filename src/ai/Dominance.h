@@ -1282,6 +1282,9 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
     // W1-7 S5: Norin's pending battlefield returns (FUTURE-DETERMINING; empty for every deck without the card).
     for (int code : s.delayed_bf_returns)
     { fold(0xD1BF0E7000000ull + static_cast<std::uint64_t>(static_cast<std::uint32_t>(code))); }
+    // CARDS4 Jaya -2's this-turn attack mark (value-gated: 0 for every deck without the card).
+    if (s.jaya_attack_mark != 0)
+    { fold(0x1A7A2000000ull + static_cast<std::uint64_t>(static_cast<std::uint32_t>(s.jaya_attack_mark))); }
     // Emeria's packed next-upkeep pin: FUTURE-DETERMINING across the turn boundary (set during the turn's
     // apply, consumed at the NEXT upkeep), value-gated with its own domain tag so every deck without the
     // card keeps its exact key.
@@ -1634,6 +1637,8 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         { fold(0xE3B1Eull); fold(static_cast<std::uint64_t>(p.emblem_team_pump)); }
         if (p.emblem_draw_life_loss > 0)   // W1-2 Ob Nixilis -8 emblem (monotone, future-determining)
         { fold(0x0B8E1ull); fold(static_cast<std::uint64_t>(p.emblem_draw_life_loss)); }
+        if (p.emblem_copy_red_is > 0)   // CARDS4 Jaya -8 emblem (monotone, future-determining)
+        { fold(0x1A7A8ull); fold(static_cast<std::uint64_t>(p.emblem_copy_red_is)); }
         // P24 Veil of Summer's per-turn records (its draw condition; player hexproof from colours): only when set.
         if (p.colors_cast_this_turn != 0)
         { fold(0xC0C47ull); fold(static_cast<std::uint64_t>(p.colors_cast_this_turn)); }

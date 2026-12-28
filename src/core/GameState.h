@@ -466,6 +466,14 @@ struct GameState
     std::array<int, 2> noncombat_damage_received_this_turn{};
     std::vector<IncineratorDamageTrigger> pending_incinerator_damage;
     int noncombat_trigger_depth = 0;
+    // CARDS4 Jaya, Fiery Negotiator -2: the card number of the opposing creature marked THIS TURN ("whenever you attack
+    // this turn, Jaya deals damage equal to the number of attacking creatures to that creature"); 0 = none. Set by the
+    // ability (ApplyLoyaltyAbility), read at each declare-attackers step (FireJayaAttackMark, both worlds), cleared at
+    // every untap step (GameEngine::UntapStep + SimulateEndAndStartNextTurn). FUTURE-DETERMINING within the turn: folded
+    // value-gated (nonzero only) in dominance::Build() and BuildSimKey. Fills the 4-byte hole before `players`
+    // (-Wpadded, 2026-12-28): sizeof(GameState) does not move. One mark: a second -2 the same turn (only after the
+    // first Jaya left, legend rule) replaces it -- disclosed.
+    int jaya_attack_mark = 0;
 
     std::array<Player, 2>    players;
     // 2HG's SECOND opponent head (USER 2026-11-17: "there should technically be two and they should

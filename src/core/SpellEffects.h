@@ -14803,6 +14803,9 @@ inline TokenProto BuildTokenProto(int                              power,
         else if (kw == "Lifelink")  { token.card.AddKeyword(Keyword::Lifelink); }
         else if (kw == "Deathtouch") { token.card.AddKeyword(Keyword::Deathtouch); }
         else if (kw == "Hexproof") { token.card.AddKeyword(Keyword::Hexproof); }
+        // CARDS4 Jaya, Fiery Negotiator's +1 Monk "with prowess" -- READ: FireProwessFor tests the permanent's own
+        // keyword, so a noncreature cast pumps the token. The first token spec to carry it (byte-identical elsewhere).
+        else if (kw == "Prowess") { token.card.AddKeyword(Keyword::Prowess); }
     }
     token.card.m_power     = power;
     token.card.m_toughness = toughness;
@@ -22770,6 +22773,137 @@ inline void ApplyGarthActivate(GameState& state, int controller, int garth_id,
     // Disenchant: never enumerated (user-approved choose-but-never-cast stub).
 }
 
+// ---- CARDS4: JAYA, FIERY NEGOTIATOR ----------------------------------------------------------------------------------
+// -1: "Exile the top two cards of your library. Choose one of them. You may play that card this turn." The KEEP is a
+// searched choice: `keep_rank` indexes the looked cards ordered by the provider's SituationalCardRank (stable, look order
+// within a tier) -- rank 0 = the provider's front, rank 1 = the other (the plan's two ActivateLoyalty variants,
+// Action::ponder_keep 0 / 1 -> cast_take). Same-name looks are one choice (the enumerator then emits one action). Under the
+// blind search the keep is re-decided after the look (AskBlindOutcome over both ranks); a human picks with the dig
+// chooser (role "impulse_keep", the Tectonic Giant prompt). The kept card is STAGED playable THIS TURN ONLY
+// (m_staged_expiry = TurnSeq(), a land through the land drop -- "play", so m_impulse_no_land stays clear); the other
+// stays exiled face up. Not a draw. Shared by both worlds (ApplyLoyaltyAbility).
+inline void ResolveJayaImpulse(GameState& state, int controller, const CardDefinition& src, int count, int keep_rank,
+                               const std::string& label)
+{
+    std::optional<GameState> blind_pre;
+    if (g_blind_outcome_chooser != nullptr) { blind_pre.emplace(state); }
+    Player& ap = state.players[static_cast<std::size_t>(controller)];
+    const int look = std::min(std::max(0, count), static_cast<int>(ap.library.size()));
+    if (look == 0) { return; }
+    std::vector<Card> examined;
+    for (int i = 0; i < look; ++i) { examined.push_back(ap.library.front()); ap.library.erase(ap.library.begin()); }
+    std::vector<int> order(static_cast<std::size_t>(look));
+    for (int i = 0; i < look; ++i) { order[static_cast<std::size_t>(i)] = i; }
+    const DecisionProvider& prov = ResolveProvider(state);
+    std::stable_sort(order.begin(), order.end(), [&](int a, int b)
+    {
+        return prov.SituationalCardRank(state, examined[static_cast<std::size_t>(a)])
+             > prov.SituationalCardRank(state, examined[static_cast<std::size_t>(b)]);
+    });
+    int keep = order[static_cast<std::size_t>(std::clamp(keep_rank, 0, look - 1))];
+    const bool distinct = look >= 2 && examined[0].m_name != examined[1].m_name;
+    if (blind_pre.has_value() && distinct)
+    {
+        const int r = AskBlindOutcome(*blind_pre, look, [&](int i, GameState& c)
+        { ResolveJayaImpulse(c, controller, src, count, i, label); }, {}, "Jaya impulse keep");
+        if (r >= 0) { keep = order[static_cast<std::size_t>(r)]; }
+    }
+    if (g_play_dig_chooser != nullptr && !g_tap_speculating)
+    {
+        std::vector<int> legal;
+        for (int i = 0; i < look; ++i) { legal.push_back(i); }
+        const DigRoleScope role("impulse_keep");   // the exiled card you may PLAY this turn
+        const int pick = (*g_play_dig_chooser)(state, controller, label, examined, legal, keep);
+        if (pick >= 0 && pick < look) { keep = pick; }
+    }
+    const bool capture = (g_reveal_logger != nullptr);
+    std::vector<int> seen_nums, kept_nums;
+    std::vector<std::string> seen_names;
+    if (capture) { for (const Card& c : examined) { seen_nums.push_back(c.m_number); seen_names.push_back(c.m_name.str()); } }
+    for (int i = 0; i < look; ++i)
+    {
+        if (i != keep) { state.exile.push_back(examined[static_cast<std::size_t>(i)]); continue; }
+        Card c = examined[static_cast<std::size_t>(i)];
+        c.m_is_staged     = true;
+        c.m_staged_expiry = state.TurnSeq();   // "this turn" only
+        kept_nums.push_back(c.m_number);
+        EnterHand(state, controller, std::move(c), HandEntryReason::Stage);
+    }
+    if (capture) { EmitReveal(state.turn_number, label, seen_nums, seen_names, kept_nums, {}); }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "ability",
+                      label + ": exiled " + std::to_string(look) + ", may play "
+                          + examined[static_cast<std::size_t>(keep)].m_name.str() + " this turn");
+    }
+    (void)src;
+}
+
+// -2: "Choose target creature an opponent controls. Whenever you attack this turn, Jaya deals damage equal to the number
+// of attacking creatures to that creature." The activation marks the target (GameState::jaya_attack_mark, its card
+// number; cleared at every untap step, both worlds). The DELAYED TRIGGER fires at each declare-attackers step of THIS
+// turn in which the mark's setter (the active player) declares one or more attackers -- at the same point as the other
+// attack triggers (before blockers, so it can kill a would-be blocker) in both worlds (GameEngine::CombatPhase,
+// SimulateOneCombat). "That creature" is not targeted by the delayed trigger, so a hexproof gained later does not stop
+// it; it does nothing once the creature left the battlefield (a new object) or stopped being a creature. Source = Jaya
+// (last-known information when she has left: the damage is red, from a planeswalker).
+inline int JayaAttackMarkPack(int target_number) { return target_number; }
+// `atk_idx` (battlefield indices of the attackers) is REPAIRED by card number afterwards: the damage can kill the marked
+// creature, and erasing it shifts every later index (the Leveler / Norin repair convention).
+inline void FireJayaAttackMark(GameState& state, int controller, std::vector<int>& atk_idx)
+{
+    const int attackers = static_cast<int>(atk_idx.size());
+    if (state.jaya_attack_mark == 0 || attackers <= 0 || controller != state.active_player_index) { return; }
+    static const CardDefinition* s_jaya = CardDatabase::Instance().Lookup("Jaya, Fiery Negotiator");
+    if (s_jaya == nullptr) { return; }
+    const int tgt = state.jaya_attack_mark;
+    std::vector<int> nums;
+    for (int i : atk_idx)
+    { nums.push_back(i >= 0 && i < static_cast<int>(state.battlefield.size()) ? state.battlefield[static_cast<std::size_t>(i)].card.m_number : 0); }
+    struct Repair
+    {
+        GameState& s; std::vector<int>& idx; const std::vector<int>& nums;
+        ~Repair()
+        {
+            std::vector<int> out;
+            for (int n : nums)
+            {
+                for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+                { if (n != 0 && s.battlefield[static_cast<std::size_t>(i)].card.m_number == n) { out.push_back(i); break; } }
+            }
+            idx.swap(out);
+        }
+    } repair{ state, atk_idx, nums };
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.card.m_number != tgt) { continue; }
+        if (!q.card.IsCreature() && !q.is_animated) { return; }
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "ability",
+                          s_jaya->card.m_name.str() + " -2 trigger: " + std::to_string(attackers) + " damage to "
+                              + q.card.m_name.str());
+        }
+        (void)DealPermanentAbilityDamage(state, controller, *s_jaya, attackers, tgt, /*ask_human=*/false);
+        return;
+    }
+}
+
+// -8: "You get an emblem with 'Whenever you cast a red instant or sorcery spell, copy it twice. You may choose new
+// targets for the copies.'" Player::emblem_copy_red_is counts the emblems (each copies twice). Read at the cast in both
+// worlds (AIEngine::CastSpellFromHand and apply_one, beside the Pyromancer Ascension copies): the copies ride P12's
+// spell-copy machinery (spell_copy_pins: not cast, cease to exist, resolve before the original). PARTIAL, disclosed:
+// each copy KEEPS the original's target pin (CR 707.10c "you MAY choose new targets") -- the Ascension precedent; the
+// per-copy new-target axis is a hook (docs/design/spell-copy-p12.md section 3). A copy of an untargeted spell
+// (Pyroclasm, Ruination) has no choice to make.
+inline int JayaEmblemCopies(const GameState& state, int controller, const CardDefinition& def)
+{
+    const int e = state.players[static_cast<std::size_t>(controller)].emblem_copy_red_is;
+    if (e <= 0) { return 0; }
+    if (!(def.card.IsInstant() || def.card.IsSorcery()) || !def.card.HasColor(Color::Red)) { return 0; }
+    return 2 * e;
+}
+
 // ---- Planeswalker loyalty activation (Jared Carthalion / Nicol Bolas / Oko) ---------------------
 // One loyalty ability per walker per turn (CR 606.3), sorcery-speed, usable the turn the walker
 // enters. Pays the loyalty delta first (CR 606.5); a walker left at loyalty <= 0 goes to its
@@ -22857,6 +22991,16 @@ inline std::string LoyaltyAbilityText(const CardParams::LoyaltyAbilityParam& ab)
                                                  "artifact creature with P/T equal to its mana value" :
         ab.effect == "wish_artifact_or_own_exile"
                                                ? "put an artifact card you own from outside the game or face-up exile into your hand" :
+        // CARDS4 Jaya, Fiery Negotiator
+        ab.effect == "monk_token_11_prowess"   ? "create a 1/1 red Monk with prowess" :
+        ab.effect == "impulse_exile_choose_one" ? ("exile the top " + std::to_string(ab.amount)
+                                                   + "; choose one, you may play it this turn") :
+        ab.effect == "attack_trigger_damage_target_creature"
+                                               ? "target opposing creature: whenever you attack this turn, damage to it "
+                                                 "equal to the number of attackers" :
+        ab.effect == "emblem_copy_red_instant_sorcery"
+                                               ? ("emblem: copy each red instant or sorcery you cast "
+                                                  + std::to_string(ab.amount) + " times") :
                                                  ab.effect;
     return (ab.delta >= 0 ? "+" : "") + std::to_string(ab.delta) + ": " + what;
 }
@@ -22952,6 +23096,15 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         bool legal = false;
         for (const Permanent& p : state.battlefield)
         { if ((p.card.IsCreature() || p.is_animated) && !OpposingUntargetable(state, p, controller)
+              && (g_play_loyalty_chooser != nullptr || p.card.m_number == elk_target)) { legal = true; break; } }
+        if (!legal) { return; }
+    }
+    if (ab.effect == "attack_trigger_damage_target_creature")   // CARDS4 Jaya -2: "target creature an opponent controls"
+    {
+        bool legal = false;
+        for (const Permanent& p : state.battlefield)
+        { if ((p.card.IsCreature() || p.is_animated) && p.controller_index != controller
+              && !OpposingUntargetable(state, p, controller)
               && (g_play_loyalty_chooser != nullptr || p.card.m_number == elk_target)) { legal = true; break; } }
         if (!legal) { return; }
     }
@@ -23752,6 +23905,52 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
             // very turn it was stolen. USER, 2026-08-16. Haste would still override.
             // W3-CC: through the one control-change core (sickness by control, untap, the duel's hydrate / reclaim).
             ApplyControlChange(state, pick, controller, /*untap=*/true);
+        }
+    }
+    // ---- CARDS4 JAYA, FIERY NEGOTIATOR ----------------------------------------------------------------------------------
+    else if (ab.effect == "monk_token_11_prowess")
+    {
+        // +1: "Create a 1/1 red Monk creature token with prowess." The SHARED CreateToken (red, doublers, the enter
+        // cascade); prowess is read off the token's own keyword (FireProwessFor).
+        CreateToken(state, controller, 1, 1, {"Monk"}, "R", {"Prowess"});
+    }
+    else if (ab.effect == "impulse_exile_choose_one")
+    { ResolveJayaImpulse(state, controller, *d, ab.amount, cast_take ? 1 : 0, d->card.m_name.str() + " " + ab_sign); }
+    else if (ab.effect == "attack_trigger_damage_target_creature")
+    {
+        int pick = -1;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+            if (q.card.m_number != elk_target) { continue; }
+            if ((q.card.IsCreature() || q.is_animated) && q.controller_index != controller
+                && !OpposingUntargetable(state, q, controller)) { pick = i; }
+            break;
+        }
+        pick = human_target(ab_sign, "marked (damage each time you attack this turn)", [&](const Permanent& q) {
+            return (q.card.IsCreature() || q.is_animated) && q.controller_index != controller
+                && !OpposingUntargetable(state, q, controller);
+        }, pick);
+        if (pick >= 0)
+        {
+            state.jaya_attack_mark = JayaAttackMarkPack(state.battlefield[static_cast<std::size_t>(pick)].card.m_number);
+            if (g_play_event_sink && !g_tap_speculating)
+            {
+                EmitPlayEvent(state.turn_number, "ability",
+                              d->card.m_name.str() + " " + ab_sign + ": marks "
+                                  + state.battlefield[static_cast<std::size_t>(pick)].card.m_name.str());
+            }
+        }
+    }
+    else if (ab.effect == "emblem_copy_red_instant_sorcery")
+    {
+        Player& me = state.players[static_cast<std::size_t>(controller)];
+        if (me.emblem_copy_red_is < 255) { ++me.emblem_copy_red_is; }
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "ability",
+                          d->card.m_name.str() + " " + ab_sign + ": emblem -- each red instant or sorcery you cast is "
+                              "copied twice");
         }
     }
     else if (ab.effect == "exile_top_cast_or_damage")
@@ -46630,6 +46829,41 @@ inline void FoldSameNameDigRanks(const std::vector<Card>& examined, std::vector<
         if (!dup) { kept.push_back(r); }
     }
     ranked.swap(kept);
+}
+// CARDS4 -- THE MULTI-CARD CAST LOOK-TAKE (CardParams::cast_dig_take > 1: Dig Through Time looks at seven and puts TWO
+// into hand). Bodies in SpellEffects.cpp beside PerformLookTakeDig.
+//   LookTakeMultiCandidates: every distinct pick of min(take, legal) cards out of `examined` -- each pick a list of
+//     indices into `examined` -- as k-combinations of the provider's ranking (EtbDigCandidates, then every legal card it
+//     left out: the take is mandatory, so a restriction cannot shrink the count), lexicographic over rank positions (so
+//     candidate 0 = the provider's top k), FOLDED by the sorted NAME multiset (the sound identity fold Sea Gate Oracle's
+//     single take uses: same names = same hand and same library contents). Never capped: 7-choose-2 is 21 at most.
+//   LookTakeMultiCandidateCountNow: the list's size over `controller`'s library top as it stands (the axis sizer).
+//   PerformLookTakeDigMulti: the resolution (both worlds, the cast-dig call sites). The pick is the rank pin
+//     g_scripted_etbdig_choice (Plan::etbdig_choice, consumed like PerformLookTakeDig's), re-decided after the look
+//     under the blind search (AskBlindOutcome over every candidate), asked card by card of a human (dig chooser, role
+//     "dig_take_one", the AI's candidate preselected). The picked cards ENTER HAND (HandEntryReason::Dig -- NOT a draw:
+//     no draw triggers, no draw cap, not counted in cards_drawn_this_turn); the rest go to the bottom in look order
+//     (the printed "any order" is unobservable until the library is drawn through: an identity fold) or in a random
+//     order when `bottom_random`. A library shorter than the look: look at what is there, still take min(take, it).
+std::vector<std::vector<int>> LookTakeMultiCandidates(const GameState& state, int controller,
+                                                      const std::vector<Card>& examined,
+                                                      const std::vector<std::string>& types, int take);
+std::size_t LookTakeMultiCandidateCountNow(const GameState& state, int controller, int count,
+                                           const std::vector<std::string>& types, int take);
+bool PerformLookTakeDigMulti(GameState& state, int controller_index, int count, const std::vector<std::string>& types,
+                             int take, const std::string& src_name, bool bottom_random);
+// One CAST look-take dig at resolution: the single take (PerformLookTakeDig, every cast dig before CARDS4, unchanged) or
+// the multi take. The ONE dispatcher both worlds' cast-dig sites call (EffectHandler::ResolveImpl, apply_one).
+inline bool PerformCastDig(GameState& state, int controller, const CardDefinition& def)
+{
+    if (def.params.cast_dig_take > 1)
+    {
+        return PerformLookTakeDigMulti(state, controller, def.params.cast_dig_count, def.params.cast_dig_types,
+                                       def.params.cast_dig_take, def.card.m_name.str(), def.params.cast_dig_bottom_random);
+    }
+    return PerformLookTakeDig(state, controller, def.params.cast_dig_count, def.params.cast_dig_types, /*max_mv=*/-1,
+                              def.card.m_name.str(), nullptr, def.params.cast_dig_bottom_random,
+                              def.params.cast_dig_mandatory);
 }
 // Indices (into the top `count` of `controller`'s library, look order) of the cards a
 // PerformLookTakeDig with these filters would accept RIGHT NOW -- the SAME predicate, so an

@@ -1055,13 +1055,10 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                 // Silundi Vision / Peer Through Depths (W1-3): the shared look-take dig, the CASTER's library (a duel
                 // end-step cast is on the other side's turn); the searched pick is the plan's etb-dig pin (rollout twin
                 // beside its own Calming Verse call, lockstep).
+                // CARDS4: PerformCastDig dispatches the multi take (Dig Through Time: two of seven); a single take is the
+                // PerformLookTakeDig call this site always made (W1-6 Impulse: a mandatory take).
                 if (def.params.cast_dig_count > 0)
-                {
-                    (void)PerformLookTakeDig(state, entry.controller_index, def.params.cast_dig_count,
-                                             def.params.cast_dig_types, /*max_mv=*/-1, def.card.m_name.str(), nullptr,
-                                             def.params.cast_dig_bottom_random,
-                                             def.params.cast_dig_mandatory);   // W1-6 Impulse: a mandatory take
-                }
+                { (void)PerformCastDig(state, entry.controller_index, def); }
                 // P2 destroy all (Wrath of God, Day of Judgment, Jokulhaups, Ruination): the shared resolver with the
                 // cast's pre-float pin ("DF"/"DN" on entry.tutor_target). Rollout twin in apply_one beside its Calming
                 // Verse call (lockstep). One param test else.

@@ -2804,17 +2804,52 @@ struct HumanResolutionScope
 // first), and the card parked in our graveyard -- where it ends whether it resolves or is countered (WP-C3: the
 // option's `pay`, paid even when the active side counters it; X's Remand answer returns it from there). False when it
 // cannot be cast (not in hand, or the exact payment fails: sweep 2 N1/N2): then nothing has moved.
-bool CastOwnInstantPay(GameState& g, int hn, const ManaCost& cost, const std::vector<int>& unusable)
+// CARDS4 `delve_k` (default 0 = the old cast exactly): a DELVE instant (Dig Through Time) cast with k cards exiled from
+// our graveyard (`cost` is then already DelveReducedCost'd by k). The exile is paid at casting (CR 601.2h) after the card
+// has left the hand and before it is filed in the graveyard, so it can never exile itself. WHICH cards is an OwnerChoose
+// over the distinct exile multisets (DelvePicks over DelveClasses; candidate 0 = the provider order's pick, the playout
+// policy) -- searched by the driver at the real application, never a front pick.
+bool CastOwnInstantPay(GameState& g, int hn, const ManaCost& cost, const std::vector<int>& unusable, int delve_k = 0)
 {
     Player& me = g.players[0];
     auto it = std::find_if(me.hand.begin(), me.hand.end(), [hn](const Card& c) { return c.m_number == hn; });
     if (it == me.hand.end()) { return false; }
     const CardDefinition* d = Def(*it);
-    if (d == nullptr || !PayMana(g, unusable, cost)) { return false; }
+    if (d == nullptr) { return false; }
+    if (delve_k > 0 && DelveClassTotal(DelveClasses(g, 0)) < delve_k) { return false; }   // the graveyard changed
+    if (!PayMana(g, unusable, cost)) { return false; }
     it = std::find_if(me.hand.begin(), me.hand.end(), [hn](const Card& c) { return c.m_number == hn; });
     if (it == me.hand.end()) { return false; }
     const Card card = *it;
     me.hand.erase(it);
+    if (delve_k > 0)
+    {
+        std::vector<std::vector<int>> picks;
+        (void)DelvePicks(DelveClasses(g, 0), delve_k, picks);
+        int pick = 0;
+        if (picks.size() > 1)
+        {
+            duelresp::OwnerChoice oc;
+            const std::string nm = d->card.m_name.str();
+            oc.what = nm + " (delve: the cards exiled)";
+            oc.n = static_cast<int>(picks.size());
+            oc.apply = [delve_k, nm](GameState& h, int i) { (void)ApplyDelveExile(h, 0, delve_k, i, nm); };
+            const std::vector<DelveClass> cls = DelveClasses(g, 0);
+            oc.describe = [picks, cls](int i)
+            {
+                std::string s;
+                const std::vector<int>& t = picks[static_cast<std::size_t>(i)];
+                for (std::size_t c = 0; c < t.size() && c < cls.size(); ++c)
+                {
+                    if (t[c] <= 0) { continue; }
+                    s += (s.empty() ? "exile " : ", ") + std::to_string(t[c]) + "x " + cls[c].name;
+                }
+                return s.empty() ? std::string("exile nothing") : s;
+            };
+            pick = duelresp::OwnerChoose(g, oc);
+        }
+        (void)ApplyDelveExile(g, 0, delve_k, pick, d->card.m_name.str());
+    }
     {
         const duelhook::OffTurnOwnCastScope offturn;   // W3-EOT review: an optional bounce trigger declines (DuelHooks.h)
         FireOnCastTriggers(g, *d, cost.ManaValue());
@@ -3110,18 +3145,26 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
         if ((end || (c.window == Window::AfterCast && EotUntapAfterCast(own, d))) && EotKindOf(d) != EotKind::None
             && first_of(h.m_name.str()))
         {
-            const ManaCost cost = EffectiveSpellCostFor(*d, own, 0);   // WP-C1: the caster's reducers
+            const ManaCost cost0 = EffectiveSpellCostFor(*d, own, 0);   // WP-C1: the caster's reducers
+            // CARDS4 DELVE (Dig Through Time at the end step): one option per exile COUNT k = 0..DelveMaxFor (the generic
+            // part after every reducer, bounded by our graveyard; the coloured pips are never delved), each priced at
+            // DelveReducedCost(cost, k) -- the own-turn delve post-pass's k axis. WHICH cards is the pay's OwnerChoose
+            // (CastOwnInstantPay). k = 0 alone for every non-delve card: the old option exactly.
+            const int kmax = d->params.delve ? DelveMaxFor(cost0, DelveClasses(own, 0)) : 0;
+            for (int dk = 0; dk <= kmax; ++dk)
+            {
+            const ManaCost cost = DelveReducedCost(cost0, dk);
             if (CanPayLive(own, unusable, cost))
             {
                 Option o;
-                o.label = h.m_name.str();
+                o.label = dk > 0 ? h.m_name.str() + " (delve " + std::to_string(dk) + ")" : h.m_name.str();
                 o.spell_def = d;   // a spell: the active side's counterspells may answer it
                 o.spell_number = hn;
                 const bool human = c.human;
                 // WP-C3: the cast (`pay`) and the resolution (`resolve_own`, skipped when the active side counters it)
                 // are separate, so a countered Brainstorm draws nothing. The exact payment (sweep 2, N1/N2): the cast
                 // is simulated now and an unpayable one is not offered.
-                const PayBody body = [hn, cost, unusable](GameState& g) { return CastOwnInstantPay(g, hn, cost, unusable); };
+                const PayBody body = [hn, cost, unusable, dk](GameState& g) { return CastOwnInstantPay(g, hn, cost, unusable, dk); };
                 GameState after;
                 if (Simulate(own, body, after))   // unpayable: not a legal action, not offered
                 {
@@ -3133,6 +3176,7 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
                     if (d->params.untap_lands_on_resolve > 0) { EotUntapVariants(own, after, o, hn, human, *d, out); }
                     else { out.push_back(std::move(o)); }
                 }
+            }
             }
         }
         // (c) Sink into Stupor's permanent mode (its spell mode is section 5).

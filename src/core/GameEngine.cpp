@@ -695,6 +695,7 @@ void GameEngine::UntapStep(GameState& state)
     state.permanent_left_under_control_this_turn = false;
     state.player_dealt_damage_this_turn = {};   // Needle Drop's damaged-this-turn (lockstep w/ SimulateEndAndStartNextTurn)
     state.combat_damage_prevented_this_turn = false;   // Kami of False Hope (lockstep w/ SimulateEndAndStartNextTurn)
+    state.jaya_attack_mark = 0;   // CARDS4 Jaya -2: "this turn" (lockstep w/ SimulateEndAndStartNextTurn)
     ClearFlashbackGrants(state);   // P5 Snapcaster: "until end of turn" (CleanupStep clears it; lockstep twin below too)
     state.ripple_script = RippleScript{};    // the ripple chain script is turn-scoped (lockstep twin: SimulateEndAndStartNextTurn)
     state.noncombat_damage_received_this_turn = {};
@@ -2042,6 +2043,10 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
         m_ai.DropCommittedLineForCtrlInject();
         duelhook::RefindAttackers(state, declaration_nums, original_declared_n, atk_idx, declared_n);
     }
+    if (duelhook::TurnOver()) { return; }
+    // CARDS4 Jaya, Fiery Negotiator -2's delayed "whenever you attack this turn" trigger: damage = the attackers to the
+    // marked creature, before blockers. Mirrors TurnSolver's SimulateOneCombat (lockstep). 0 mark -> a no-op.
+    FireJayaAttackMark(state, state.active_player_index, atk_idx);
     if (duelhook::TurnOver()) { return; }
 
     // Tectonic Giant's modal attack trigger ("choose one -- 3 damage to each opponent; or exile
