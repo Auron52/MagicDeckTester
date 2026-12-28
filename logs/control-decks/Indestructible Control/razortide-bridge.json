@@ -1,0 +1,56 @@
+{
+ "name": "Razortide Bridge",
+ "scryfall": {
+  "mana_cost": "",
+  "type_line": "Artifact Land",
+  "oracle_text": "This land enters tapped.\nIndestructible\n{T}: Add {W} or {U}.",
+  "pt": null
+ },
+ "tier": "Tier 1 (data only): Artifact Land, produces [W, U], enters_tapped, Indestructible.",
+ "goldfish_behaviour": "A tapped W/U dual.",
+ "duel_behaviour": "As Darksteel Citadel, coloured: the deck's only land-wipe-proof white/blue sources besides the rocks.",
+ "cards_json_entry": {
+  "name": "Razortide Bridge",
+  "mana_cost": "",
+  "types": [
+   "Artifact",
+   "Land"
+  ],
+  "subtypes": [],
+  "keywords": [
+   "Indestructible"
+  ],
+  "oracle_text": "This land enters tapped.\nIndestructible\n{T}: Add {W} or {U}. [Indestructible dual artifact land (Indestructible Control, 2026-12-28): the Darksteel Citadel shape (Artifact + Land, printed Indestructible) with produces [W, U] and enters_tapped (the Temple of Epiphany tapland model). Survives Armageddon / Ruination / Austere Command's artifact mode; Farewell's artifact mode exiles it. Nonbasic (Price of Progress counts it). An artifact for Tezzeret's -2 / -6.]",
+  "template": "basic_land",
+  "parameters": {
+   "produces": [
+    "W",
+    "U"
+   ],
+   "enters_tapped": true
+  }
+ },
+ "cpp_changes": [],
+ "viewer_decisions": [],
+ "search_decisions": [
+  {
+   "decision": "land drop",
+   "how searched": "land-play variants"
+  }
+ ],
+ "tests": [
+  {
+   "what": "data; survives Armageddon",
+   "fails_without": "keyword"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Darksteel Citadel",
+  "Razortide Bridge",
+  "Rustvale Bridge"
+ ],
+ "risks": [
+  "Enters tapped: a tempo cost the land-play search prices."
+ ]
+}

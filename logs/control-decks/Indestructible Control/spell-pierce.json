@@ -1,0 +1,59 @@
+{
+ "name": "Spell Pierce",
+ "scryfall": {
+  "mana_cost": "{U}",
+  "type_line": "Instant",
+  "oracle_text": "Counter target noncreature spell unless its controller pays {2}.",
+  "pt": null
+ },
+ "tier": "Tier 1 (data only): counter_unless_pays 2 + counter_target_spell_types [Card, -Creature]; IDENTICAL to the entry on wip/ctl-delver (Delver Counterspell agent), inserted at the same place.",
+ "goldfish_behaviour": "Inert (never cast).",
+ "duel_behaviour": "Taxes a noncreature spell {2}: Enchanted Evening's enchantments / Force of Vigor, Cyclone's Unpredictable Cyclone / Brainstorm / Remand, Burn's burn spells and Chandra; never a creature (useless vs Stompy's and Merfolk's creature spells, live vs Natural Order / Aether Vial / Spreading Seas).",
+ "cards_json_entry": {
+  "name": "Spell Pierce",
+  "mana_cost": "{U}",
+  "types": [
+   "Instant"
+  ],
+  "subtypes": [],
+  "keywords": [],
+  "oracle_text": "Counter target noncreature spell unless its controller pays {2}. [TAX COUNTER OF A NONCREATURE SPELL (Delver Counterspell, 2026-12-28): Miscalculation's counter_unless_pays 2 (OpponentResponses CtrKind::Tax) plus Unwind's target filter counter_target_spell_types [\"Card\",\"-Creature\"] (the shared CounterTargetTypeOk at both counter legality predicates: an artifact creature spell is a creature spell, never a target; CR 115.1 / 601.2c). GOLDFISH: the passive opponent never casts, so the only legal target is one of our own noncreature spells, and countering it unless we pay {2} buys nothing -- goldfish_inert (the Miscalculation / Memory Lapse precedent), never cast. DUEL: as the responder it taxes any counterable noncreature spell of the active side, which gets the driver's searched 'pay {2}' answer (the counter lands only if they do not pay); as the active side's answer it is offered only when the responder CANNOT pay {2} (the stated tax-answer prune shared with Miscalculation and the battlefield tax counters -- open USER question 1 in docs/design/analysis-Counterspells.md / R-2). Never reduced by Sapphire Medallion or Baral (no generic part). Baral's counter-loot fires only when the tax is NOT paid (the spell is countered).]",
+  "template": "custom",
+  "parameters": {
+   "goldfish_inert": true,
+   "counter_unless_pays": 2,
+   "counter_target_spell_types": [
+    "Card",
+    "-Creature"
+   ]
+  }
+ },
+ "cpp_changes": [],
+ "viewer_decisions": [
+  {
+   "choice": "counter target noncreature spell",
+   "bucket": "duel_response",
+   "wiring": "CtrKind::Tax + CounterTargetTypeOk"
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "whether to counter",
+   "how searched": "duel menus"
+  }
+ ],
+ "tests": [
+  {
+   "what": "Delver's three Spell Pierce cases, verbatim, in test_indestructible_control.cpp",
+   "fails_without": "the entry"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Delver Counterspell (wip/ctl-delver: same entry + test_spell_pierce.cpp)",
+  "Force Spike"
+ ],
+ "risks": [
+  "INTEGRATION: the identical cards.json block on both branches merges cleanly only if both inserted it at the same spot (before Jwari Disruption); otherwise keep ONE copy. Duplicate TEST_CASE names across test_spell_pierce.cpp and test_indestructible_control.cpp are legal in doctest (separate TUs) but redundant: drop one set at integration."
+ ]
+}

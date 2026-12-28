@@ -528,6 +528,120 @@ status is X-2.)
 
 (Duel-only status is X-2. The searched main 2 is X-1.)
 
+### Indestructible Control (`wip/ctl-indestructible`; ledger `docs/design/analysis-Indestructible Control.md`; research `logs/control-decks/Indestructible Control/`)
+
+Added 2026-12-28. Every item is a draft: none is coded, and the deck plays the Generic surface through its own (empty)
+`IndestructibleControlProvider` until you rule. No item has been measured (USER 2026-12-28: no per-agent games).
+
+**IC-0. Approve the cast order?** (full list, one item per position; duel)
+- **Order:**
+  - 1 Sol Ring
+  - 2 Boros Signet
+  - 3 Talisman of Creativity
+  - 4 Coldsteel Heart
+  - 5 Armageddon (its FLOAT variant pays what follows)
+  - 6 Ruination
+  - 7 Supreme Verdict
+  - 8 Austere Command (mode pair searched; ORDER in IC-4)
+  - 9 Farewell (mode mask searched)
+  - 10 Tezzeret, Betrayer of Flesh (cast)
+  - 11 Tezzeret loyalty ability
+  - 12 Elspeth, Sun's Champion (cast)
+  - 13 Elspeth loyalty ability
+  - 14 Memory Lapse (response only)
+  - 15 Spell Pierce (response only)
+  - 16 Force Spike (response only)
+- **Spine:** rocks first, because their mana survives the land wipe and casting them with land mana spends mana the wipe
+  would destroy anyway; then the land wipes (the BC-2 Jokulhaups precedent: the FLOAT variant pays for the walkers after
+  the wipe); then the creature sweepers; then the walkers, so Elspeth's tokens and a Tezzeret 4/4 made after a Verdict
+  live. Armageddon before Ruination: Armageddon makes Ruination redundant that turn (both are never cast together in
+  practice; the order only matters for the budgeted search's first try).
+- **Default:** the generic order.
+- **Recommendation:** approve.
+
+**IC-1. Main 1 vs main 2 (X-1: "cast in main 1 only when it impacts combat").**
+- **Draft:** every cast in main 2, except (a) Tezzeret when its -2 targets a Citadel / Bridge we controlled since the
+  turn began (the 4/4 can attack this turn) and (b) Supreme Verdict / Austere Command when we attack with nothing (a
+  pre-combat sweep never helps our own attack; it only matters when the opponent's untapped blockers would eat our
+  Soldiers -- then main 1 to clear them, which kills our attackers too, so in practice main 2).
+- **Default:** the searched main 2 of X-1 with the owed "as late as possible" prune.
+- **Recommendation:** approve (a); (b) needs nothing beyond X-1's general prune.
+
+**IC-2. Discard buckets (duel; your bucket doctrine).** Quotas count hand + battlefield; only overflow is sheddable;
+sub-buckets fungible upward; inside an over-full bucket shed by distance-to-playable. Also orders Tezzeret +1's
+searched discard (ordering only).
+
+| # | Bucket | Members | Quota (hand + battlefield) |
+|---:|---|---|---|
+| K1 | MANA-1 | lands + rocks (indestructible lands first, then rocks, then basics) | up to 4 |
+| K2 | SWEEPER | Supreme Verdict, Austere Command, Farewell (in that order) | 1 in hand |
+| K3 | THREAT | Elspeth, Tezzeret (battlefield counts; Elspeth first once we control 6 sources) | 1 |
+| K4 | COUNTER | Memory Lapse, Spell Pierce, Force Spike (order per opponent: IC-7) | 1 in hand |
+| K5 | LAND WIPE | Ruination when the opponent controls 3+ nonbasic lands, else Armageddon | 1 in hand |
+| K6 | MANA-2 | lands + rocks | up to 6 while a 6-drop (Elspeth, Austere, Farewell) is held, else 5 |
+| K7 | SECOND SWEEPER / THREAT | the next of K2 / K3 | no cap |
+| K8 | COUNTER OVERFLOW | counters beyond K4; Force Spike after our turn 4 | no cap |
+| K9 | SURPLUS | mana beyond K6; Ruination with the opponent's nonbasics gone; a 2nd Armageddon | shed first |
+- **Opponent scaling** (your interaction-value model): Spell Pierce = 0 against Stompy and Merfolk creature spells (it
+  still counts for Natural Order / Aether Vial / Spreading Seas, so K8 not K9); Ruination = 0 against Stompy (13
+  Forests); Armageddon low against Midrange Burn.
+- **Default:** generic shed (max-MV first -- which sheds Elspeth / Austere / Farewell first, the reverse of what the
+  deck wants).
+- **Recommendation:** approve behind a default-OFF flag until you approve, then measure.
+
+**IC-3. Mulligan via the buckets (your 2026-12-26 doctrine: no mulligan-only rules).** Keep when the hand's bucket
+fill (K1 at 3+ sources with 2+ lands, plus one of K2-K5) is at least the expected fill after a mulligan; bottom = the
+bucket shed. Interaction values scaled per opponent as in IC-2.
+- **Default:** the generic keep.
+- **Recommendation:** approve with IC-2.
+
+**IC-4. Austere Command mode-pair ORDER (ordering only; every pair stays searched).** Full list, one per position:
+1 creatures <=3 + creatures >=4; 2 enchantments + creatures <=3; 3 enchantments + creatures >=4; 4 artifacts +
+creatures <=3; 5 artifacts + creatures >=4; 6 artifacts + enchantments.
+- **Per opponent:** against Enchanted Evening move pair 2 to the top (under Enchanted Evening their whole board is
+  enchantments); against Merfolk move pair 4 up to 2nd (Aether Vial + the fish).
+- **Engine note:** no provider hook orders modal plans yet (IC-G7). An approved order needs a small
+  `DecisionProvider` ordering hook in the P4 emission.
+- **Default:** P4's order (by mask: artifacts + enchantments first -- the worst pair for this deck).
+- **Recommendation:** approve, with the hook.
+
+**IC-5. A premise-checked Armageddon prune? (lossy; your 12-22 prune rule: data + your agreement).** Withhold
+Armageddon when, after the wipe (counting this turn's FLOAT), our untapped surviving mana next turn is below the
+opponent's surviving mana (their mana creatures and rocks), or when we have no threat on board and none castable within
+a turn with the surviving mana.
+- **Default:** none (the search decides; the land-wipe value comes from the W3-LDF forecast, IC-G3).
+- **Recommendation:** none until the first duel logs show whether the search casts Armageddon well; then a held-out
+  A/B if it misfires.
+
+**IC-6. Basics against Burn vs our own Armageddon.** Your ruling: "against burn we should be using basics whenever
+possible (as long as it doesn't mess up our mana)". Midrange Burn runs 2 Price of Progress; our 8 nonbasics
+(4 Citadel, 4 Bridges) are also the 8 lands that survive our own Armageddon.
+- **Proposal:** against Burn play basics first (your ruling) and keep Armageddon low (IC-2 already does), i.e. the deck
+  plays fair against Burn; an exception only when Armageddon is the line (then the indestructible lands first).
+- **Default:** your ruling as written (basics first, every time).
+- **Recommendation:** the proposal.
+
+**IC-7. Counter order per opponent (ordering only).**
+- Default order: 1 Memory Lapse, 2 Spell Pierce, 3 Force Spike.
+- Against Stompy and Merfolk: 1 Memory Lapse, 2 Force Spike, 3 Spell Pierce (mostly creature spells).
+- Against Midrange Burn: 1 Force Spike, 2 Spell Pierce, 3 Memory Lapse (a re-cast 1-mana burn spell costs them little).
+- Against Cyclone / Enchanted Evening: 1 Spell Pierce on the 4-drop (Cyclone, Enchanted Evening, Opalescence), 2 Memory
+  Lapse, 3 Force Spike.
+- **Default:** the shared tax-answer behaviour (Counterspells R-2 open).
+- **Recommendation:** approve.
+
+**IC-8. Build Tezzeret's static?** "The first activated ability of an artifact you activate each turn costs {2} less."
+In this list only Boros Signet's {1} can use it: with Tezzeret out, one Signet activation a turn is free (+1 mana a
+turn). Not modelled (a once-per-turn generic reduction inside the shared mana payer, both worlds).
+- **Default:** not built (every Signet activation pays {1}; disclosed in the card note).
+- **Recommendation:** build it (small, real mana).
+
+**IC-9. Tezzeret -2 on an opposing artifact in the duel?** Real lines: animate Stompy's Sol Ring or Merfolk's Aether
+Vial, then Supreme Verdict / Austere destroys it. Not offered (Karn, the Great Creator's precedent: an opposing
+animation is not carried across the duel channel).
+- **Default:** not offered.
+- **Recommendation:** defer behind the W3 control-change work (C8), then build.
+
 ### Isochron (`wip/castorder-b`, `Isochron.md`; cards: `wip/ctl-p11`, `wip/ctl-p12`, `wip/ctl-p13`)
 
 **ISO-0. Approve the cast order and the goldfish imprint order?**

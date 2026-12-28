@@ -1,0 +1,63 @@
+{
+ "name": "Talisman of Creativity",
+ "scryfall": {
+  "mana_cost": "{2}",
+  "type_line": "Artifact",
+  "oracle_text": "{T}: Add {C}.\n{T}: Add {U} or {R}. This artifact deals 1 damage to you.",
+  "pt": null
+ },
+ "tier": "Tier 1 (data only): mana_rock + produces [U, R, C] + tap_self_damage 1 (the painland model, which is source-generic).",
+ "goldfish_behaviour": "Ramp rock; {C} painless, {U}/{R} costs 1 life.",
+ "duel_behaviour": "Same; the 1 life matters vs Midrange Burn (the painless payment pass prefers {C}; a coloured pip pays the life). Survives land wipes; dies to our artifact sweepers.",
+ "cards_json_entry": {
+  "name": "Talisman of Creativity",
+  "mana_cost": "{2}",
+  "types": [
+   "Artifact"
+  ],
+  "subtypes": [],
+  "keywords": [],
+  "oracle_text": "{T}: Add {C}.\n{T}: Add {U} or {R}. This artifact deals 1 damage to you. [Painland-shaped mana rock (Indestructible Control, 2026-12-28): mana_rock + produces [U, R, C] + tap_self_damage 1 -- the painland model (Adarkar Wastes / Battlefield Forge), which is source-generic: ManaPayment's TapSourceIntoFloat charges PainForTap off the definition, so the {C} mode is painless (a real {C} mode exists) and a {U}/{R} tap costs 1 life, in both worlds; the painless payment pass (BtPainlessMode) prefers the {C}. Not a land: Armageddon / Ruination leave it; Austere Command's artifact mode and Farewell take it. It is an artifact that becomes tapped (Tezzeret's -6 emblem draws off it).]",
+  "template": "custom",
+  "parameters": {
+   "mana_rock": true,
+   "produces": [
+    "U",
+    "R",
+    "C"
+   ],
+   "tap_self_damage": 1
+  }
+ },
+ "cpp_changes": [],
+ "viewer_decisions": [
+  {
+   "choice": "which mode to tap",
+   "bucket": "mana payment (standing exemption)",
+   "wiring": "PainForTap / BtPainlessMode"
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "cast or not",
+   "how searched": "ordinary cast"
+  }
+ ],
+ "tests": [
+  {
+   "what": "PainForTap: {C} 0, {U}/{R} 1",
+   "fails_without": "tap_self_damage / the {C} in produces"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Boros Signet",
+  "Talisman of Creativity",
+  "Coldsteel Heart",
+  "Sol Ring"
+ ],
+ "risks": [
+  "DecisionProviders land_rank and other land-keyed pain readers are land-only (painland ranking for land drops); a rock never reaches them -- harmless.",
+  "The destroy-all pre-float route (g_lock_prefloat_hook) picks the mode by the payer's colour rule; a {U}/{R} float would cost 1 life (only when floating for a cast that needs the colour)."
+ ]
+}

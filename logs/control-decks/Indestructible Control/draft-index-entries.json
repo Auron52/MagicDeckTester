@@ -1,0 +1,128 @@
+[
+ {
+  "deck": "Indestructible Control",
+  "file": "Indestructible Control/armageddon.json",
+  "name": "Armageddon",
+  "tier": "Tier 1 (data only): P2 destroy_all_types [Land].",
+  "shared_with": "[\"Ruination\", \"Jokulhaups (Boros Control)\", \"Darksteel Citadel\", \"Razortide Bridge\", \"Rustvale Bridge\"]",
+  "cpp": [],
+  "n_cpp": 0,
+  "deferrals": "[]",
+  "risks": "[\"Duel objective at max_turns: a locked opponent at the turn horizon scores as a non-win (engine gap IC-G2 in the ledger).\", \"When to cast it is the deck's central decision and purely searched: the fo"
+ },
+ {
+  "deck": "Indestructible Control",
+  "file": "Indestructible Control/austere-command.json",
+  "name": "Austere Command",
+  "tier": "Tier 2: four new ModalModes on P4's modal mode-mask (choose exactly two), each a P2 destroy-all, + the P2 pre-float axis read off the plan.",
+  "shared_with": "[\"Farewell (P4 modal mask)\", \"Supreme Verdict / Wrath (P2 destroy)\", \"Elspeth -3\"]",
+  "cpp": [
+   "src/core/ModalPlan.h:ModalMode, ParseModalMode, ModalModeDestroysAll: 4 new modes",
+   "src/core/ModalSpell.h:ModalDestroyAllTakes / ModalDestroyAllOfMode / ModalPlanDestroysAll / ModalDestroyAllDoomedOwnSources / ModalDestroyAllPrefloat, ResolveMo",
+   "src/cards/CardDatabase.{h,cpp}:CardParams::modal_destroy_all: derived flag at load",
+   "src/core/EffectHandler.cpp, src/ai/TurnSolver.cpp apply_one:modal branch: ModalDestroyAllPrefloat before ResolveModalSpell",
+   "src/ai/TurnSolver.cpp:#DV post-pass, PlanSignatureFast / legacy key, setup-before-sweep predicates: DF/DN per modal plan; keyed",
+   "src/ai/duel/DuelProviders.cpp, OpponentResponses.cpp, EnchantedEveningDuel.cpp, core/RevelationPackages.h, main.cpp:IsCreatureSweeper, DestroysPermanents, MassT"
+  ],
+  "n_cpp": 6,
+  "deferrals": "[]",
+  "risks": "[\"No sound 'inert mode' fold (a mode that destroys nothing is still enumerated): the opponent can respond with a flash permanent in the duel, so it is not provably inert; 6 plans x DF/DN is small.\", \""
+ },
+ {
+  "deck": "Indestructible Control",
+  "file": "Indestructible Control/boros-signet.json",
+  "name": "Boros Signet",
+  "tier": "Tier 1 (data only): Izzet Signet's ramp_filter mana rock with produces [R, W].",
+  "shared_with": "[\"Boros Signet\", \"Talisman of Creativity\", \"Coldsteel Heart\", \"Sol Ring\"]",
+  "cpp": [],
+  "n_cpp": 0,
+  "deferrals": "[{\"clause\": \"Tezzeret, Betrayer of Flesh's static makes the first artifact activation each turn cost {2} less -> a free Signet activation\", \"why_tier4\": \"not Tier 4: unmodelled in Tezzeret's implement",
+  "risks": "[\"Tezzeret static gap: the Signet always pays its {1}.\"]"
+ },
+ {
+  "deck": "Indestructible Control",
+  "file": "Indestructible Control/darksteel-citadel.json",
+  "name": "Darksteel Citadel",
+  "tier": "Tier 1 (data only): Artifact Land, basic_land template, produces [C], printed Indestructible keyword.",
+  "shared_with": "[\"Darksteel Citadel\", \"Razortide Bridge\", \"Rustvale Bridge\"]",
+  "cpp": [],
+  "n_cpp": 0,
+  "deferrals": "[]",
+  "risks": "[\"Price of Progress (Midrange Burn) counts it (nonbasic): 2 damage each. The basics-vs-burn USER rule says prefer basics vs Price decks unless it breaks our mana -- but basics die to our own Armageddo"
+ },
+ {
+  "deck": "Indestructible Control",
+  "file": "Indestructible Control/force-spike.json",
+  "name": "Force Spike",
+  "tier": "Tier 1 (data only): counter_unless_pays 1, goldfish_inert (Miscalculation's tax counter at N = 1).",
+  "shared_with": "[\"Spell Pierce\", \"Memory Lapse\"]",
+  "cpp": [],
+  "n_cpp": 0,
+  "deferrals": "[]",
+  "risks": "[\"The tax-answer prune (answer only when the payer cannot pay) is a standing USER question (Counterspells R-2).\"]"
+ },
+ {
+  "deck": "Indestructible Control",
+  "file": "Indestructible Control/razortide-bridge.json",
+  "name": "Razortide Bridge",
+  "tier": "Tier 1 (data only): Artifact Land, produces [W, U], enters_tapped, Indestructible.",
+  "shared_with": "[\"Darksteel Citadel\", \"Razortide Bridge\", \"Rustvale Bridge\"]",
+  "cpp": [],
+  "n_cpp": 0,
+  "deferrals": "[]",
+  "risks": "[\"Enters tapped: a tempo cost the land-play search prices.\"]"
+ },
+ {
+  "deck": "Indestructible Control",
+  "file": "Indestructible Control/rustvale-bridge.json",
+  "name": "Rustvale Bridge",
+  "tier": "Tier 1 (data only): Artifact Land, produces [R, W], enters_tapped, Indestructible.",
+  "shared_with": "[\"Darksteel Citadel\", \"Razortide Bridge\", \"Rustvale Bridge\"]",
+  "cpp": [],
+  "n_cpp": 0,
+  "deferrals": "[]",
+  "risks": "[]"
+ },
+ {
+  "deck": "Indestructible Control",
+  "file": "Indestructible Control/spell-pierce.json",
+  "name": "Spell Pierce",
+  "tier": "Tier 1 (data only): counter_unless_pays 2 + counter_target_spell_types [Card, -Creature]; IDENTICAL to the entry on wip/ctl-delver (Delver Counterspell agent), inserted at the same place.",
+  "shared_with": "[\"Delver Counterspell (wip/ctl-delver: same entry + test_spell_pierce.cpp)\", \"Force Spike\"]",
+  "cpp": [],
+  "n_cpp": 0,
+  "deferrals": "[]",
+  "risks": "[\"INTEGRATION: the identical cards.json block on both branches merges cleanly only if both inserted it at the same spot (before Jwari Disruption); otherwise keep ONE copy. Duplicate TEST_CASE names ac"
+ },
+ {
+  "deck": "Indestructible Control",
+  "file": "Indestructible Control/talisman-of-creativity.json",
+  "name": "Talisman of Creativity",
+  "tier": "Tier 1 (data only): mana_rock + produces [U, R, C] + tap_self_damage 1 (the painland model, which is source-generic).",
+  "shared_with": "[\"Boros Signet\", \"Talisman of Creativity\", \"Coldsteel Heart\", \"Sol Ring\"]",
+  "cpp": [],
+  "n_cpp": 0,
+  "deferrals": "[]",
+  "risks": "[\"DecisionProviders land_rank and other land-keyed pain readers are land-only (painland ranking for land drops); a rock never reaches them -- harmless.\", \"The destroy-all pre-float route (g_lock_prefl"
+ },
+ {
+  "deck": "Indestructible Control",
+  "file": "Indestructible Control/tezzeret-betrayer-of-flesh.json",
+  "name": "Tezzeret, Betrayer of Flesh",
+  "tier": "Tier 3. Rides the planeswalker subsystem (loyalty_start / loyalty_abilities / ApplyLoyaltyAbility / the TurnSolver loyalty enumeration / legend rule). New pieces: (1) +1 = a draw-2 then a SEARCHED dis",
+  "shared_with": "[\"Karn, the Great Creator (P15 animation apparatus, target fold)\", \"Careful Study / Brainstorm (put-back identity classes, the discard chooser)\", \"Deeproot Pilgrimage / Forbidden Orchard (post-payment",
+  "cpp": [
+   "src/core/Permanent.h:Permanent: bit tez_animated_44 in the P9/P15/P18 bit-field run (sizeof unchanged)",
+   "src/core/Player.h:Player: uint8 emblem_artifact_tap_draw in the pad byte after nc_landmiss (sizeof unchanged)",
+   "src/core/SpellEffects.h:RefreshTypeStaticsP15 / TypeStaticsOnBattlefield / CtlLayerBits / ExpireMvAnimations / LandTapSick: layer 4 Creature + 7b base 4/4 (Vehi",
+   "src/core/SpellEffects.h:ApplyLoyaltyAbility + TezLoot* helpers + ArtifactTapEmblem* helpers + LoyaltyAbilityText: +1 resolution (TrickDraw 2, then the candidate",
+   "src/ai/ManaPayment.cpp:TapForCostShared + payment parity: untapped-artifact snapshot before the outermost payment, draws for each tapped after it; parity check ",
+   "src/ai/Combat.cpp:ResolveCombatDamage: emblem draws for each non-vigilant artifact attacker tapped by the declaration",
+   "src/ai/TurnSolver.cpp:loyalty enumeration, site-10 mask, keys/folds: +1: one variant per candidate rank of the projected post-draw hand; -2: one variant per tar",
+   "src/ai/Dominance.h, src/ai/DecisionProviders.cpp, src/duel/DuelWire.cpp, src/duel/DuelChannel.cpp:folds / wire / snapshot: fold the bit and the emblem; carry th"
+  ],
+  "n_cpp": 8,
+  "deferrals": "[{\"clause\": \"The first activated ability of an artifact you activate each turn costs {2} less to activate.\", \"why_tier4\": \"In this list the ONLY artifact activated ability with a generic cost is Boros",
+  "risks": "[\"+1 fan width: up to ~25 variants with a 7-card hand; no lossy cap (a provider may cap via the existing CantripFanCap hook only if the USER agrees).\", \"Emblem coverage: mana taps inside TapForCostSha"
+ }
+]

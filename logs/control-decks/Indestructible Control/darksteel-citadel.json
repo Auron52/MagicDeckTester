@@ -1,0 +1,54 @@
+{
+ "name": "Darksteel Citadel",
+ "scryfall": {
+  "mana_cost": "",
+  "type_line": "Artifact Land",
+  "oracle_text": "Indestructible\n{T}: Add {C}.",
+  "pt": null
+ },
+ "tier": "Tier 1 (data only): Artifact Land, basic_land template, produces [C], printed Indestructible keyword.",
+ "goldfish_behaviour": "A colourless land.",
+ "duel_behaviour": "Survives every destroy (Armageddon, Ruination, Austere/Jokulhaups artifact modes, Force of Vigor, Terastodon); exile (Farewell artifacts, Ulamog's cast trigger), bounce, sacrifice still remove it. Tezzeret -2 target of choice: a 4/4 indestructible artifact land creature that survives our wraths.",
+ "cards_json_entry": {
+  "name": "Darksteel Citadel",
+  "mana_cost": "",
+  "types": [
+   "Artifact",
+   "Land"
+  ],
+  "subtypes": [],
+  "keywords": [
+   "Indestructible"
+  ],
+  "oracle_text": "Indestructible\n{T}: Add {C}. [Indestructible artifact land (Indestructible Control, 2026-12-28): the Ancient Den shape (types Artifact + Land, basic_land template, produces [C]) plus the printed Indestructible keyword, which Permanent::HasKeyword reads at every destroy chokepoint (PermanentIndestructible / DestroyLeavesInPlace): it survives Armageddon, Ruination, Austere Command's artifact mode, Jokulhaups, and stays out of the pre-float doomed set. Exile (Farewell's artifact mode), bounce, sacrifice and toughness 0 still remove it. Nonbasic. Counts as an artifact for every artifact reader (Tezzeret's -2 target: a 4/4 indestructible land creature; Tezzeret's -6 emblem draws when it taps).]",
+  "template": "basic_land",
+  "parameters": {
+   "produces": [
+    "C"
+   ]
+  }
+ },
+ "cpp_changes": [],
+ "viewer_decisions": [],
+ "search_decisions": [
+  {
+   "decision": "land drop choice",
+   "how searched": "ordinary land-play variants (basics-vs-burn provider rule applies vs Price of Progress)"
+  }
+ ],
+ "tests": [
+  {
+   "what": "data; survives Armageddon / Ruination / Austere; never in a doomed set",
+   "fails_without": "the keyword"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Darksteel Citadel",
+  "Razortide Bridge",
+  "Rustvale Bridge"
+ ],
+ "risks": [
+  "Price of Progress (Midrange Burn) counts it (nonbasic): 2 damage each. The basics-vs-burn USER rule says prefer basics vs Price decks unless it breaks our mana -- but basics die to our own Armageddon: a real tension for the provider (USER question IC-Q7)."
+ ]
+}

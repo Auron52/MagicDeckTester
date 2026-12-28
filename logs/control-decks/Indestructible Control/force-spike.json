@@ -1,0 +1,55 @@
+{
+ "name": "Force Spike",
+ "scryfall": {
+  "mana_cost": "{U}",
+  "type_line": "Instant",
+  "oracle_text": "Counter target spell unless its controller pays {1}.",
+  "pt": null
+ },
+ "tier": "Tier 1 (data only): counter_unless_pays 1, goldfish_inert (Miscalculation's tax counter at N = 1).",
+ "goldfish_behaviour": "Inert (never cast): the only goldfish target is our own spell.",
+ "duel_behaviour": "Responder: taxes any counterable spell {1}; the driver searches the opponent's pay/decline. Active-side answer: only when the responder cannot pay {1} (the shared tax-answer prune, Counterspells R-2 open question). Strong early (T1-T3) vs Stompy / Merfolk / Burn curve-outs, dead late.",
+ "cards_json_entry": {
+  "name": "Force Spike",
+  "mana_cost": "{U}",
+  "types": [
+   "Instant"
+  ],
+  "subtypes": [],
+  "keywords": [],
+  "oracle_text": "Counter target spell unless its controller pays {1}. [TAX COUNTER (Indestructible Control, 2026-12-28): Miscalculation's counter_unless_pays with N = 1 (OpponentResponses CtrKind::Tax), any spell. GOLDFISH: the passive opponent never casts, so the only legal target is our own spell and countering it unless we pay {1} buys nothing -- goldfish_inert (the Miscalculation / Memory Lapse precedent), never cast. DUEL: as the responder it taxes any counterable spell of the active side, which gets the driver's searched 'pay {1}' answer (countered only if they do not pay); as the active side's answer it is offered only when the responder CANNOT pay {1} (the stated tax-answer prune shared with Miscalculation / Spell Pierce, open USER question R-2 in docs/design/analysis-Counterspells.md). No generic part, so no cost reducer applies.]",
+  "template": "custom",
+  "parameters": {
+   "goldfish_inert": true,
+   "counter_unless_pays": 1
+  }
+ },
+ "cpp_changes": [],
+ "viewer_decisions": [
+  {
+   "choice": "counter target spell (duel response)",
+   "bucket": "duel_response",
+   "wiring": "OpponentResponses CtrKind::Tax"
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "whether to counter (and the payer's pay-or-not)",
+   "how searched": "duel response menu options + searched tax answer"
+  }
+ ],
+ "tests": [
+  {
+   "what": "duel after-cast menu tax 1 on any spell incl. a creature; answer only when the payer cannot pay",
+   "fails_without": "counter_unless_pays 1"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Spell Pierce",
+  "Memory Lapse"
+ ],
+ "risks": [
+  "The tax-answer prune (answer only when the payer cannot pay) is a standing USER question (Counterspells R-2)."
+ ]
+}

@@ -1,0 +1,66 @@
+{
+ "name": "Boros Signet",
+ "scryfall": {
+  "mana_cost": "{2}",
+  "type_line": "Artifact",
+  "oracle_text": "{1}, {T}: Add {R}{W}.",
+  "pt": null
+ },
+ "tier": "Tier 1 (data only): Izzet Signet's ramp_filter mana rock with produces [R, W].",
+ "goldfish_behaviour": "Ramp: {2} rock that filters {1} into {R}{W}; enables a turn-3 four-drop (Tezzeret) with a land drop.",
+ "duel_behaviour": "Same; survives Armageddon / Ruination (not a land), dies to Austere Command's artifact mode / Farewell's artifact mode (our own sweepers: a cost the search prices through its rollouts). An artifact for Tezzeret's -2 (a 4/4 that is NOT indestructible) and -6 emblem.",
+ "cards_json_entry": {
+  "name": "Boros Signet",
+  "mana_cost": "{2}",
+  "types": [
+   "Artifact"
+  ],
+  "subtypes": [],
+  "keywords": [],
+  "oracle_text": "{1}, {T}: Add {R}{W}. [ramp_filter mana rock, the Izzet Signet model (Indestructible Control, 2026-12-28): the {1} is fed from another source and the Signet adds exactly one {R} and one {W} (the shared TapForCostShared feed, MTG_RAMP_FEED_BRANCH backtracking). Survives our own Armageddon / Ruination (not a land) but NOT Austere Command's artifact mode or Farewell's. Tezzeret, Betrayer of Flesh's static (the first artifact activated ability each turn costs {2} less) would make one activation a turn free of its {1}: NOT MODELLED (stated gap in Tezzeret's entry), so every activation pays the {1}.]",
+  "template": "custom",
+  "parameters": {
+   "mana_rock": true,
+   "ramp_filter": true,
+   "produces": [
+    "R",
+    "W"
+   ]
+  }
+ },
+ "cpp_changes": [],
+ "viewer_decisions": [
+  {
+   "choice": "which source feeds the {1}",
+   "bucket": "mana payment (standing exemption)",
+   "wiring": "shared TapForCostShared feed"
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "cast or not / when",
+   "how searched": "ordinary CastFromHand variant"
+  }
+ ],
+ "tests": [
+  {
+   "what": "data: mana_rock + ramp_filter + produces [R, W] (test_indestructible_control.cpp)",
+   "fails_without": "the entry"
+  }
+ ],
+ "deferrals": [
+  {
+   "clause": "Tezzeret, Betrayer of Flesh's static makes the first artifact activation each turn cost {2} less -> a free Signet activation",
+   "why_tier4": "not Tier 4: unmodelled in Tezzeret's implementation (stated gap, USER question IC-Q8); at most {1} a turn"
+  }
+ ],
+ "shared_with": [
+  "Boros Signet",
+  "Talisman of Creativity",
+  "Coldsteel Heart",
+  "Sol Ring"
+ ],
+ "risks": [
+  "Tezzeret static gap: the Signet always pays its {1}."
+ ]
+}
