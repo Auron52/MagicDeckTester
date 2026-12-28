@@ -603,13 +603,24 @@ inline Agg BestCase(const std::vector<int>& vals, const std::vector<char>& known
     }
     return a;
 }
+// Strictly better on (1) samples won and (2) summed win turn ONLY. The bound must not read Agg::surv (the DR death-turn
+// key, (3a)): BestCase cannot know an unscored sample's survival, and a candidate tied with the leader on (1) and (2)
+// still reaches the exact-tie keys (3a)-(3d). Using Better here (which reads surv) dropped every exact (1)(2) tie
+// whenever the leader had a no-win sample (int12c unit test, 2026-12-28).
+inline bool BetterOnWinTurns(const Agg& a, const Agg& b)
+{
+    constexpr double eps = 1e-9;
+    if (a.wins > b.wins + eps) { return true; }
+    if (a.wins < b.wins - eps) { return false; }
+    return a.sum < b.sum - eps;
+}
 inline bool CannotBeat(const Agg& lead, const std::vector<int>& vals, const std::vector<char>& known, int now, int max_turns)
 {
     for (std::size_t k = 0; k < vals.size() && k < known.size(); ++k)
     {
         if (known[k] != 0 && vals[k] < 0) { return true; }   // absent somewhere: never in the aggregate
     }
-    return Better(lead, BestCase(vals, known, now, max_turns));
+    return BetterOnWinTurns(lead, BestCase(vals, known, now, max_turns));
 }
 
 // THE K-SAMPLE RESOLUTION PICK (s7fix-cyc item 2; AIEngine::BlindChooseDrawSpell under MTG_DUEL_CHOOSER_K). A choice the
