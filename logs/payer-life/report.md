@@ -371,6 +371,66 @@ Next step for whoever takes it: extend the reveal rule to DOMINATED-LIFE in the 
 reveal that the payer could not have seen), re-census Melira, and only then trace what remains through
 `MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=<t>` single-game repros. The oracle is not mine to change, so I did not.
 
+## 11. Where the release's goldfish CPU goes (2026-12-28; USER: *"I'm okay with making it 1v1 specific potentially but I think we first evaluate if we can make it faster."*)
+
+**Instrument** (uncommitted -> committed with this section; all DIAGNOSTIC, default off, one bool test when off):
+`MTG_LINE_PAYER_LIFE_STATS=1` now also prints `[life-release-cost]` (time and count per stage: the release's entry copy,
+the payer's own apply, each held pass with how many reproduced the payer's own board, LifeRelBetter, the reject's
+re-apply), `[life-release-real]` (pain counted on the applied board itself), `[life-release-spare]` (a spare-source
+classification, below) and `[life-release-p1]`; `MTG_LIFE_ALT_TRACE=1` prints the first 400 `t_alt` pips and 150
+"same" releases. Play-identical: digests and work units equal to the uninstrumented binary on every job of the
+three decks (both arms). Runs: `build/scratch/payer-life3/cost/` (`c1` uninstrumented CPU, `c4` split; Release,
+`MTG_PGO=0` both arms, off/on interleaved in 10-game chunks, seed 9740001, 2-slot lane).
+
+**CPU, release on vs off** (c1, uninstrumented, contended lane -- noise several %; outcomes identical, 0 win-turn change):
+Selesnya +16.8%, CMC Burn +18.0%, Fungus +20.3%, EDF +8.3%, Melira Pod +4.2%, Elves (no pain source) -1.8%.
+
+**Split** (c4; seconds of thread CPU in 60 games; off-arm total in brackets):
+
+| deck | armed / scans | held passes (same/diff) | pass time | LifeRelBetter | "same" passes | 
+|---|---|---|---|---|---|
+| Selesnya [14.7 s] | 38,573 / 133,635 | p0 24,826/13,747; p1 4,955/6,228; p2 1,443/1,835 | 3.06 s | 0.13 s | ~1.75 s (~12%) |
+| CMC Burn [3.6 s] | 19,027 / 27,132 | p0 11,742/7,285 | 0.55 s | 0.13 s | ~0.34 s (~9%) |
+| Fungus [10.8 s] | 33,934 / 52,779 | p0 23,893/10,041; p1 2,101/1,607 | 1.76 s | 0.26 s | ~1.2 s (~11%) |
+
+The entry copy is negligible (0.01-0.02 s: ~0.8 us per warm copy) and the reject's re-apply is ~0. **The cost is the
+held re-applies, and 62-70% of pass 0 reproduces the payer's own board exactly ("same").** Each held pass costs about
+one own apply (CMC 45 us vs 49 us). The rest is the passes that differ (rejected or accepted) and LifeRelBetter.
+
+**Why "same" is so frequent** (`MTG_LIFE_ALT_TRACE`, CMC Burn): the trigger `t_alt` fires at the greedy's per-pip
+pick (Ancient Tomb taken while a painless Sacred Foundry was a candidate), but the FINAL payment is decided later in
+the payer (the refine to the fewest taps), and under the hold it lands on the same tap: Myriad Landscape / Krosan
+Verge's {2} with Ancient Tomb + Sacred Foundry untapped is paid by the Tomb alone in both (the Foundry's single {W}
+cannot replace the Tomb's {C}{C}). The pain is real (`[life-release-real]`: every CMC/Fungus "same" has pain on the
+applied board), just unavoidable. So the trigger is a pip-level signal for a payment-level question.
+
+**Cheap exits examined -- none adopted, because none is provably sound in its cheap form:**
+1. *Skip pass 1 when pass 0 never reached the joint prepay* (`NoBatch` is read nowhere else): sound, but it never
+   fires -- pass 0 entered the prepay in every armed case on all three decks (`[life-release-p1]` n=0). Dead.
+2. *Skip the passes when the payer's own line paid no pain on the applied board*: unsound -- Selesnya accepted 64
+   releases whose pain was paid on another object (the joint solve's copy), so "real pain on the board" undercounts.
+3. *Spare-source bound* (no untapped mana source of ours left, no float, every pain source pain-in-every-mode =>
+   no held line can save life): on the data it would skip 6,803 CMC and 13,378 Fungus "same" passes with 0 accepted
+   among them, BUT Fungus also shows 1,414 REJECTED (i.e. different) held lines in that class, which proves the
+   "no spare source" predicate misses sources the payer can tap (grant-made sources such as Brightcap Badger's,
+   untappers, sources whose yield depends on when they tap). Making it sound means re-implementing the payer's source
+   set and yield rules in a predicate -- exactly the kind of duplicate model that drifts. Not shipped.
+4. "Stop at the first life-free payment": already the shape (passes break at the first win; the hold is an order).
+5. The verdict cache ("reuse work"): measured dead earlier (section 7), not repeated.
+
+**What would get the "same" ~60% out exactly** (not built; a design step, proposal for the next agent): move the
+trigger from the greedy pip to the PAYMENT. At a pained payment where `t_alt` moved, re-run that one payment under
+the hold on a warm scratch copy of the pre-payment board (~1 us copy + one payment, vs a whole-plan re-apply of
+~45 us), compare the resulting board, and withdraw the `t_alt` bump when it is identical. If every pained payment of
+the line pays identically under the hold, pass 0 is the payer's own line by induction and is skipped. Exactness
+needs (a) every hold-read site to sit inside the payment call being shadowed (the joint prepay, `BatchPrepayMainCasts`,
+and its LifeSignal stay unshadowed and keep their bump -- conservative), (b) the shadow to save and restore the
+payer's thread-local line trackers it writes, and (c) `t_p2sig` bumps from the shadow kept so pass 2's gate sees what
+pass 0 would have produced. Verify by digest identity, fold on vs off, on a pooled sample of the release decks.
+Expected: the release's cost roughly halves (to ~8-10% on the three decks); the passes that differ, and
+LifeRelBetter, remain. Roughly neutral looks out of reach without dropping work the release needs, so the 1v1-only
+arm stays the fallback for the USER's decision.
+
 ## 5. For the USER
 
 1. **CPU -- your decision, now that the cache numbers are in (section 7).** The cache was built, verified exact and

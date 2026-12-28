@@ -36,6 +36,10 @@
 #include <unordered_set>   // PoAnyOrderPays' searched (set, walk state) pairs
 #include <vector>
 
+// DIAGNOSTIC (MTG_LINE_PAYER_LIFE_STATS cost split): pain paid on the life release's own applied board (t_target),
+// as opposed to lifepay::t_pain, which every payment on any board bumps (probes on copies included).
+namespace lifepay { thread_local const GameState* t_target = nullptr; thread_local long long t_pain_real = 0; }
+
 // ---- NEEDS-BASED TAP ORDER (MTG_NEEDS_TAP_ORDER; NeedsTapOrderOn in EngineFlags.h) -------------
 //
 // USER 2026-10-05: *"It should be needs based ... improve our heuristics to reflect need (first hand
@@ -780,6 +784,7 @@ void TapSourceIntoFloat(GameState& state, int active, Permanent& p, const CardDe
         { (void)lifechange::PayNoEvents(state, active, pain); } // preflighted before tapping
         else { lifechange::ChangeNoEvents(state, active, -pain); }
         lifepay::t_pain += pain;   // the life release's trigger (ManaPayment.h lifepay)
+        if (&state == lifepay::t_target) { lifepay::t_pain_real += pain; }   // DIAGNOSTIC (release cost split)
     }
     // Grove of the Burnwillows: the COLOURED tap ({R}/{G}) makes the opponent gain 1 (-> 1 damage
     // with Tainted Remedy out). A `col == Colorless` tap is the painless "{T}: Add {C}" mode --
@@ -3525,7 +3530,22 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
             if (life_hold && !life_p2 && any && best_i >= 0 && best_lp == 0 && best_cp != 0 && cp_min0 == 0) { ++lifepay::t_p2sig; }
             // lifepay::t_alt: outside the hold, the pick cost life while a painless candidate for this pip existed -- the
             // only pip at which the hold would pick differently (a re-apply under it can change the line).
-            if (!life_hold && best_i >= 0 && best_lp > lp_min) { ++lifepay::t_alt; }
+            if (!life_hold && best_i >= 0 && best_lp > lp_min)
+            {
+                ++lifepay::t_alt;
+                static const bool s_alt_trace = EnvOn("MTG_LIFE_ALT_TRACE");   // DIAGNOSTIC, default off
+                static std::atomic<int> s_alt_n{0};
+                if (s_alt_trace && s_alt_n.fetch_add(1) < 400)
+                {
+                    std::string up;
+                    for (const Permanent& q : state.battlefield)
+                    { if (q.controller_index == active && !q.tapped) { up += " " + q.card.m_name.str(); } }
+                    std::fprintf(stderr, "[alt] T%d tgt=%d needed=%d pick=%s lp=%d lp_min=%d cost={%s} untapped:%s\n",
+                                 state.turn_number, &state == lifepay::t_target ? 1 : 0, static_cast<int>(needed),
+                                 state.battlefield[best_i].card.m_name.str().c_str(), best_lp, lp_min,
+                                 cost_in.ToString().c_str(), up.c_str());
+                }
+            }
             // MTG_PAY_DEPLETION_HOLD: a depletion land is about to win this pip over an alternative and the
             // held set is not known yet -> compute it now (dep_held), and if this very land is one the rest
             // can do without, select again with the band live. A land the rest needs keeps the pip (no
@@ -3997,8 +4017,8 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
     const int life_pre = state.players[active].life;
     // The life release's trigger (ManaPayment.h lifepay) goes back with the life: a rolled-back attempt paid nothing.
     // Counters only (no payment reads them); play byte-identical, measured 2026-12-27 (1,200 games side by side).
-    const long long lp_pain_pre = lifepay::t_pain, lp_alt_pre = lifepay::t_alt;
-    auto lp_restore = [&] { lifepay::t_pain = lp_pain_pre; lifepay::t_alt = lp_alt_pre; };
+    const long long lp_pain_pre = lifepay::t_pain, lp_alt_pre = lifepay::t_alt, lp_real_pre = lifepay::t_pain_real;
+    auto lp_restore = [&] { lifepay::t_pain = lp_pain_pre; lifepay::t_alt = lp_alt_pre; lifepay::t_pain_real = lp_real_pre; };
     const int opp_pre = state.players[1 - active].life;
     const bool oll_pre = state.opponent_lost_life_this_turn;
     auto oll_pre_noncombat = NoncombatStateSnapshot(state);

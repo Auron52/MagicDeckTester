@@ -79867,6 +79867,9 @@ bool TurnSolver::ApplyOrchardPreCastTaps(GameState& scratch, const std::vector<A
     return true;
 }
 
+// The life release (liferel, below): calls that reached the NoBatch test. A held pass 0 that never got here pays exactly
+// as a held pass 1 would (NoBatch is read nowhere else but a memo key), so pass 1 cannot differ from it.
+static thread_local long long t_lr_batch_entries = 0;
 bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action>& acts,
                                       bool mint_prefix, bool hand_demand, bool allow_partial)
 {
@@ -79875,6 +79878,7 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
     static const bool s_oracle_wf_storage_batch = EnvOn("MTG_ORACLE_WF_STORAGE_BATCH_FLOAT", true);
     if (!s_enabled) { return false; }
     // MTG_LINE_PAYER_LIFE (ManaPayment.h lifepay): the life release's second held pass pays the casts one at a time.
+    ++t_lr_batch_entries;
     if (lifepay::NoBatch()) { return false; }
     // MTG_LINE_PAYER_ATTACK (ManaPayment.h atkpay): the attack release's re-apply holds its intended attackers.
     if (atkpay::HoldHere(state))
@@ -87127,6 +87131,52 @@ struct Stats
     }
 };
 static Stats g_stats;
+}   // namespace liferel
+namespace lifepay { extern thread_local const GameState* t_target; extern thread_local long long t_pain_real; }   // ManaPayment.cpp (diagnostic)
+namespace liferel
+{
+// DIAGNOSTIC cost split (MTG_LINE_PAYER_LIFE_STATS, default off; one bool test when off): where the release's CPU goes.
+// entry = the release's own entry copy (taken only when the attack release gave none); own = the payer's own apply
+// (paid with the release off too); pass[k] = held re-apply k; better = LifeRelBetter; final = the reject's re-apply.
+static bool CostOn() { static const bool v = EnvOn("MTG_LINE_PAYER_LIFE_STATS"); return v; }
+static long long NowNs()
+{
+    if (!CostOn()) { return 0; }
+    return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+struct Cost
+{
+    std::atomic<long long> n_entry{0}, ns_entry{0}, n_own{0}, ns_own{0}, n_own_casts1{0}, ns_own_armed{0},
+                           n_better{0}, ns_better{0}, n_final{0}, ns_final{0}, n_lpcopy_skip{0},
+                           pained_real{0}, armed_real{0}, same_real{0}, acc_real{0}, acc_noreal{0}, ns_armed_noreal{0},
+                           p1_nobatch{0}, p1_nobatch_eq{0}, p1_nobatch_neq{0}, p1_nobatch_ms{0};
+    std::atomic<long long> sc_n[3][4]{};   // SpareClass x outcome (0 same, 1 accepted, 2 rejected, 3 other)
+    std::atomic<long long> n_pass[3]{}, ns_pass[3]{}, n_pass_same[3]{}, n_pass_diff[3]{};
+    ~Cost()
+    {
+        if (!CostOn()) { return; }
+        std::fprintf(stderr, "[life-release-cost] entry n=%lld ms=%.1f | own n=%lld ms=%.1f (1-cast n=%lld; armed own ms=%.1f)"
+                             " | pass0 n=%lld same=%lld diff=%lld ms=%.1f | pass1 n=%lld same=%lld diff=%lld ms=%.1f"
+                             " | pass2 n=%lld same=%lld diff=%lld ms=%.1f | better n=%lld ms=%.1f | final n=%lld ms=%.1f\n",
+                     n_entry.load(), ns_entry.load() / 1e6, n_own.load(), ns_own.load() / 1e6, n_own_casts1.load(),
+                     ns_own_armed.load() / 1e6,
+                     n_pass[0].load(), n_pass_same[0].load(), n_pass_diff[0].load(), ns_pass[0].load() / 1e6,
+                     n_pass[1].load(), n_pass_same[1].load(), n_pass_diff[1].load(), ns_pass[1].load() / 1e6,
+                     n_pass[2].load(), n_pass_same[2].load(), n_pass_diff[2].load(), ns_pass[2].load() / 1e6,
+                     n_better.load(), ns_better.load() / 1e6, n_final.load(), ns_final.load() / 1e6);
+        std::fprintf(stderr, "[life-release-real] pained_real=%lld armed_real=%lld same_real=%lld accepted_real=%lld"
+                             " accepted_NOREAL=%lld armed_noreal_ms=%.1f\n", pained_real.load(), armed_real.load(),
+                     same_real.load(), acc_real.load(), acc_noreal.load(), ns_armed_noreal.load() / 1e6);
+        std::fprintf(stderr, "[life-release-p1] pass1 after a pass0 with no batch entry: n=%lld equal_to_pass0=%lld DIFFERENT=%lld ms=%.1f\n",
+                     p1_nobatch.load(), p1_nobatch_eq.load(), p1_nobatch_neq.load(), p1_nobatch_ms.load() / 1e6);
+        for (int c = 0; c < 3; ++c)
+        {
+            std::fprintf(stderr, "[life-release-spare] class%d same=%lld accepted=%lld rejected=%lld other=%lld\n", c,
+                         sc_n[c][0].load(), sc_n[c][1].load(), sc_n[c][2].load(), sc_n[c][3].load());
+        }
+    }
+};
+static Cost g_cost;
 // A tap of ours that can cost life this main: an untapped permanent with a life-costing mana ability, or a land in hand
 // that has one (the plan may play it).
 static bool Precheck(const GameState& s)
@@ -87144,6 +87194,31 @@ static bool Precheck(const GameState& s)
         if (d != nullptr && d->card.IsLand() && d->params.tap_self_damage > 0) { return true; }
     }
     return false;
+}
+// DIAGNOSTIC: could ANY held line beat the payer's own line `e` (its end board)? 2 = maybe (a spare: an untapped
+// source of ours, floating mana left, or a cast with an alternative payment channel); 1 = no spare, but a source of
+// ours has a painless mode (a mode swap could save life); 0 = neither.
+static int SpareClass(const GameState& e, const TurnSolver::Plan& plan)
+{
+    const int a = e.active_player_index;
+    for (const Action& x : plan.actions)
+    {
+        if (x.def != nullptr && (x.def->params.convoke || x.def->params.delve)) { return 2; }
+    }
+    if (e.floating_mana.Total() > 0 || e.floating_creature_mana.Total() > 0 || e.floating_bigspell_mana.Total() > 0)
+    { return 2; }
+    int cls = 0;
+    for (const Permanent& p : e.battlefield)
+    {
+        if (p.controller_index != a || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { return 2; }
+        if (!p.tapped && (d->card.IsLand() || d->tmpl == CardTemplate::ManaDork || d->params.mana_rock
+                          || !EffectiveProducesFor(e, a, *d, &p, false).empty()))
+        { return 2; }
+        if (d->params.tap_self_damage > 0 && !d->params.tap_self_damage_any_mode) { cls = 1; }
+    }
+    return cls;
 }
 }   // namespace liferel
 
@@ -87293,7 +87368,13 @@ static void ApplyPlanDirectLifePay(GameState& state, const TurnSolver::Plan& pla
     const GameState* const given_entry = t_atkrel_entry;
     t_atkrel_entry = nullptr;
     std::optional<atkrel::Lease> entry_lease;
+    const long long c_t0 = liferel::NowNs();
     if (given_entry == nullptr) { entry_lease.emplace(); *entry_lease->g = state; }
+    if (liferel::CostOn() && given_entry == nullptr)
+    {
+        liferel::g_cost.n_entry.fetch_add(1, std::memory_order_relaxed);
+        liferel::g_cost.ns_entry.fetch_add(liferel::NowNs() - c_t0, std::memory_order_relaxed);
+    }
     const GameState& entry = given_entry != nullptr ? *given_entry : *entry_lease->g;
     const ApplyRewind rewind(out_breakpoint, passive_complete, passive_events);
     const unsigned long long epoch0 = linepay::t_hidden_epoch;
@@ -87304,10 +87385,26 @@ static void ApplyPlanDirectLifePay(GameState& state, const TurnSolver::Plan& pla
                                passive_complete, passive_events);
     };
     const long long pain0 = lifepay::t_pain, alt0 = lifepay::t_alt;
+    const long long c_t1 = liferel::NowNs();
+    const GameState* const tgt0 = lifepay::t_target;
+    const long long real0 = lifepay::t_pain_real;
+    lifepay::t_target = &state;
     apply();   // the payer's own line
+    lifepay::t_target = tgt0;
+    const bool c_real = lifepay::t_pain_real != real0;
+    const long long c_own = liferel::NowNs() - c_t1;
+    if (liferel::CostOn())
+    {
+        liferel::g_cost.n_own.fetch_add(1, std::memory_order_relaxed);
+        liferel::g_cost.ns_own.fetch_add(c_own, std::memory_order_relaxed);
+        int nc = 0;
+        for (const Action& x : plan_in.actions) { if (x.kind != Action::Kind::PlayLand) { ++nc; } }
+        if (nc < 2) { liferel::g_cost.n_own_casts1.fetch_add(1, std::memory_order_relaxed); }
+    }
     if (t_restart_unwinding != 0 || OpponentHasLost(state) || SelfHasLost(state)) { return; }
     if (lifepay::t_pain == pain0) { return; }   // no life paid for mana
     liferel::g_stats.pained.fetch_add(1, std::memory_order_relaxed);
+    if (c_real) { liferel::g_cost.pained_real.fetch_add(1, std::memory_order_relaxed); }
     static const bool s_always = EnvOn("MTG_LINE_PAYER_LIFE_ALWAYS");   // DIAGNOSTIC, default off: skip the t_alt test
     if (lifepay::t_alt == alt0 && !s_always)
     {
@@ -87322,6 +87419,10 @@ static void ApplyPlanDirectLifePay(GameState& state, const TurnSolver::Plan& pla
     if (!linepay::NcRechoiceAllowed(entry, state, epoch0))
     { liferel::g_stats.nc_refused.fetch_add(1, std::memory_order_relaxed); return; }
     liferel::g_stats.armed.fetch_add(1, std::memory_order_relaxed);
+    if (liferel::CostOn()) { liferel::g_cost.ns_own_armed.fetch_add(c_own, std::memory_order_relaxed); }
+    if (c_real) { liferel::g_cost.armed_real.fetch_add(1, std::memory_order_relaxed); }
+    const long long c_ta = liferel::NowNs();
+    struct ArmedTime { bool real; long long t0; ~ArmedTime() { if (!real && liferel::CostOn()) { liferel::g_cost.ns_armed_noreal.fetch_add(liferel::NowNs() - t0, std::memory_order_relaxed); } } } armed_time{ c_real, c_ta };
     const bool snap_ok = g_apply_logger == nullptr && g_reveal_logger == nullptr && g_enum_drop_names == nullptr
                          && g_line_order_capture == nullptr && g_human_step_fail_sink == nullptr
                          && g_play_dropped_cast_sink == nullptr && g_play_dropped_reason_sink == nullptr;
@@ -87359,10 +87460,13 @@ static void ApplyPlanDirectLifePay(GameState& state, const TurnSolver::Plan& pla
     static const bool s_pass2 = EnvOn("MTG_LINE_PAYER_LIFE_PASS2", true);   // DEFAULT ON; =0 two passes
     const bool pass2_on = heurarm::Flag(heurarm::LINE_PAYER_LIFE_PASS2, s_pass2);
     const long long p2sig0 = lifepay::t_p2sig;
+    bool c_p0_batch = true;
+    std::optional<atkrel::Lease> c_p0_end;
     for (int pass = 0; pass < 3; ++pass)
     {
         if (pass == 1 && (!(why == -1 || why == 2) || !casts_source)) { continue; }
         if (pass == 2 && (!(why == -1 || why == 2) || !pass2_on || lifepay::t_p2sig == p2sig0)) { break; }
+        const long long c_tp = liferel::NowNs();
         rewind.Restore(state, entry, out_breakpoint, bp_capture, passive_complete, passive_events);
         {
             ++liferel::t_busy;
@@ -87370,24 +87474,66 @@ static void ApplyPlanDirectLifePay(GameState& state, const TurnSolver::Plan& pla
             if (pass == 1) { ++lifepay::t_nobatch; }
             if (pass == 2) { ++lifepay::t_pass2; }
             struct Back { int p; ~Back() { if (p == 1) { --lifepay::t_nobatch; } if (p == 2) { --lifepay::t_pass2; } --lifepay::t_hold; --liferel::t_busy; } } back{ pass };
+            const long long be0 = t_lr_batch_entries;
             apply();   // THE HOLD: the same plan, painless taps first
+            if (pass == 0) { c_p0_batch = t_lr_batch_entries != be0; }
         }
         if (t_restart_unwinding != 0) { return; }
-        if (boardid::BoardsEqual(state, orig_end)) { why = -1; continue; }
+        if (liferel::CostOn() && pass == 0 && !c_p0_batch) { c_p0_end.emplace(); *c_p0_end->g = state; }
+        if (liferel::CostOn() && pass == 1 && !c_p0_batch && c_p0_end)
+        {
+            liferel::g_cost.p1_nobatch.fetch_add(1, std::memory_order_relaxed);
+            liferel::g_cost.p1_nobatch_ms.fetch_add(liferel::NowNs() - c_tp, std::memory_order_relaxed);
+            (boardid::BoardsEqual(state, *c_p0_end->g) ? liferel::g_cost.p1_nobatch_eq : liferel::g_cost.p1_nobatch_neq)
+                .fetch_add(1, std::memory_order_relaxed);
+        }
+        const bool c_same = boardid::BoardsEqual(state, orig_end);
+        if (liferel::CostOn())
+        {
+            liferel::g_cost.n_pass[pass].fetch_add(1, std::memory_order_relaxed);
+            liferel::g_cost.ns_pass[pass].fetch_add(liferel::NowNs() - c_tp, std::memory_order_relaxed);
+            (c_same ? liferel::g_cost.n_pass_same[pass] : liferel::g_cost.n_pass_diff[pass]).fetch_add(1, std::memory_order_relaxed);
+        }
+        if (c_same) { why = -1; continue; }
         trade = false;
         if (out_breakpoint != nullptr && !(*out_breakpoint == orig_bp)) { why = 6; }
         else
         {
             ++liferel::t_busy;
             struct Back { ~Back() { --liferel::t_busy; } } back;
+            const long long c_tb = liferel::NowNs();
             why = LifeRelBetter(orig_end, state, is_pre_combat, trade);
+            if (liferel::CostOn())
+            {
+                liferel::g_cost.n_better.fetch_add(1, std::memory_order_relaxed);
+                liferel::g_cost.ns_better.fetch_add(liferel::NowNs() - c_tb, std::memory_order_relaxed);
+            }
         }
         if (why == 0) { pass_won = pass; break; }
+    }
+    if (liferel::CostOn())
+    {
+        const int sc = liferel::SpareClass(orig_end, plan_in);
+        const int oc = why == -1 ? 0 : why == 0 ? 1 : (why >= 1 && why <= 6) ? 2 : 3;
+        liferel::g_cost.sc_n[sc][oc].fetch_add(1, std::memory_order_relaxed);
     }
     if (why == 0 && pass_won == 2) { liferel::g_stats.accepted_pass2.fetch_add(1, std::memory_order_relaxed); }
     if (why == -1)
     {
         liferel::g_stats.same.fetch_add(1, std::memory_order_relaxed);
+        if (c_real) { liferel::g_cost.same_real.fetch_add(1, std::memory_order_relaxed); }
+        static const bool s_alt_trace = EnvOn("MTG_LIFE_ALT_TRACE");
+        static std::atomic<int> s_same_n{0};
+        if (s_alt_trace && s_same_n.fetch_add(1) < 150)
+        {
+            std::string pl;
+            for (const Action& x : plan_in.actions) { pl += " " + std::to_string(static_cast<int>(x.kind)) + ":" + x.card_name.str(); }
+            std::string tp;
+            for (const Permanent& p : state.battlefield)
+            { if (p.controller_index == state.active_player_index && p.tapped) { tp += " " + p.card.m_name.str(); } }
+            std::fprintf(stderr, "[lr-same] T%d plan={%s} life %d tapped:%s\n", state.turn_number, pl.c_str(),
+                         state.players[state.active_player_index].life, tp.c_str());
+        }
         static const bool s_trace_same = EnvOn("MTG_LINE_PAYER_LIFE_TRACE");
         if (s_trace_same && (linepay::IsRealBoard(state) || (linepay::t_ctx_state == &state && linepay::t_ctx_kind == 3)))
         { std::fprintf(stderr, "[life-release] T%d same (life %d)\n", state.turn_number, state.players[state.active_player_index].life); }
@@ -87418,6 +87564,7 @@ static void ApplyPlanDirectLifePay(GameState& state, const TurnSolver::Plan& pla
     {
         if (s_trace_on) { trace(0); }
         liferel::g_stats.accepted.fetch_add(1, std::memory_order_relaxed);
+        (c_real ? liferel::g_cost.acc_real : liferel::g_cost.acc_noreal).fetch_add(1, std::memory_order_relaxed);
         if (trade) { liferel::g_stats.accepted_trade.fetch_add(1, std::memory_order_relaxed); }
         if (pass_won == 1) { liferel::g_stats.accepted_nobatch.fetch_add(1, std::memory_order_relaxed); }
         const int a = state.active_player_index;
@@ -87434,8 +87581,14 @@ static void ApplyPlanDirectLifePay(GameState& state, const TurnSolver::Plan& pla
         orig_out->RestoreOutputs(out_breakpoint, bp_capture, passive_complete, passive_events);
         return;
     }
+    const long long c_tf = liferel::NowNs();
     rewind.Restore(state, entry, out_breakpoint, bp_capture, passive_complete, passive_events);
     apply();   // the payer's own line stands
+    if (liferel::CostOn())
+    {
+        liferel::g_cost.n_final.fetch_add(1, std::memory_order_relaxed);
+        liferel::g_cost.ns_final.fetch_add(liferel::NowNs() - c_tf, std::memory_order_relaxed);
+    }
 }
 
 // The apply entry every caller uses: the attack release around the line payer's restart loop.

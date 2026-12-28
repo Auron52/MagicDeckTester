@@ -36,6 +36,7 @@
 #include <memory>         // std::unique_ptr (MTG_MANA_CACHE_VERIFY_TAPS)
 #include <map>           // MTG_TAP_DEPTH_TRACE board census
 #include <unordered_map>
+namespace lifepay { extern thread_local const GameState* t_target; extern thread_local long long t_pain_real; }   // ManaPayment.cpp (diagnostic)
 
 // core/WorkCounters.h: MTG_MUTE_NO_STORE (default ON; see the declaration).
 bool workctr::MuteNoStoreOn()
@@ -7739,7 +7740,7 @@ bool TapForCostBacktrack(GameState& state, const ManaCost& cost,
             const int drop = life0 - s.players[who].life;
             if (drop <= 0 || fl < 0 || drop <= fl || lifepay::HoldOn() || s.dmg_events_armed) { return; }
             ++lifepay::t_alt;
-            if (lifepay::t_pain == pain0) { lifepay::t_pain += drop; }
+            if (lifepay::t_pain == pain0) { lifepay::t_pain += drop; if (&s == lifepay::t_target) { lifepay::t_pain_real += drop; } }
         }
     } life_signal(state);
     if (g_bt_ramp_feed_branch)   // already the widened pass (no nesting today) -- just run it
