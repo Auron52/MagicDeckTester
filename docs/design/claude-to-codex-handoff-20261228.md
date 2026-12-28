@@ -520,3 +520,46 @@ Coin retain their own source. No host-closure continuation guarantee; active tur
   recovery/trace completion waiters retained. Root goal remains active; get_goal readback is pending
   in cell302 rather than treating a delayed tool response as task completion. Root f4a0e8e97 Python
   evidence guard and latest tracked handoff are pushed to wip/cantrips-ckpt-20261228.
+
+### Tested Curses checkpoint and isolated integration, 22:26 UTC
+
+- Curses current-source full units **5794/5794**, **4,103,335assertions**, PASS22:21:38. All five
+  binary hashes and599-source fingerprint remained identical after tests22:22:17. Owner committed and
+  pushed **272de0274ee505a14c20eb893a6c443d80187d07**, src tree00ade07fa335f48ec3152d6d2ec33341ba8eb112.
+  Identity proof build/scratch/claude-curses/land/FINAL_UNITS.IDENTITY.PASS.json. Scenario1328778/w330
+  and full spine1299147/w282 remain active; they guard source content, so the tested commit is safe.
+  Spine acquired side22:23:16 between Coin immutable A/B trace pools; preserve it. Curses Windows
+  run52398487867 watchPID1348404/native79654/w360,60s interval verified. Ownership timer1316224
+  retained with separate event notification waiter361; next22:42:13,2h22:59:41.
+- Root created **.claude/worktrees/decks-candidate-20261228-codex**, branch
+  **wip/decks-candidate-20261228-codex**, from PRIMARY0682ba51e; checkoutnative64259 completedrc0.
+  Root exclusively owns candidate writes. PWac0 merged as **69e81b6615f146d902e357df49a420297146b800**.
+  Curses272de0274 merge is currently resolved but **not yet staged/committed**: insertion unions in
+  HeuristicArm(enum and name table in identical order), provider globals/signatures/dispatch/EOF,
+  separate complete class declarations, GoldFishRunner audit comments, and the33-line Curses
+  reconciliation appended to the complete USER draft. Standby is reviewing the union. No candidate
+  engine build or shared push yet. Offline combined PW/Curses card audit PASS1145cards,0hard
+  mismatches/unfetched/staleallowlist, evidence build/scratch/codex-candidate-pw-curses-fields.json.
+  Next: finish review/commit Curses merge, then merge frozenTriple84251d935 and validate union.
+- PW Release build passed; explicit mtg-test current-source target is compiling455objects under the
+  existing staged1/normal4 build3 wrapper. Current-source PW test results remain pending.
+  Root is reviewing whether to replace ONLY never-started queued Triple build1304404 and
+  validation1306943 with combined-source build/fulltests/allscenario checks, avoiding a redundant
+  full unit compilation. **No cancellation has happened**; old wrappers remain current until an
+  exact queued-only proof and tracked replacement exist. FrozenTriple842 and immutable viewer binary
+  remain unchanged either way. Combined source requires its own fresh build/hashes/validation/PGO.
+- Triple formal recipes prepared in build/scratch/claude-triple-land/formal-codex/, **not launched**.
+  prepare.py CANDIDATE_TREE requires an existing baseline profile and committed source, copies
+  quality deck/profile/value separately, then emits one pool:2800quality (200paired per Standard/2HG,
+  shared fixed baseline, five single-flag OFF controls plus prior three-flag oldPlay) +240cost
+  (canonical Triple/Hinata two50game shipped-setting blocks each +20d3b10 each). Allmax8; no new
+  keep/value generation. summarize.py requires exact result set, allplayed, validhorizon/accounting,
+  pairedidentity/flagdifferences and writes every changedgame. Synthetic completePASS; missing,
+  duplicate, abandoned and out-of-horizon evidence correctly rejected. Actual generator currently
+  refuses the missing Triple baseline profile, as required. Fresh combinedPGO and remaining stage
+  gates are prerequisites; this recipe is not engine/adoption evidence.
+- Coin exact baseline traceA1341725 completedrc0 at22:23:16 and reproduces both historical digests:
+  gi49T6,gi240T4. TraceB waits behind required Curses spine, no duplicate run/cancellation. Candidate
+  remains held. Coin366ed84f2 pushed with complete500game quality and all6recovery results.
+- Root goal readback302 finally completed and confirms active. Root157/8 and standby94 remain
+  armed; current turn stays active. Primary unrelated files/viewer remain preserved.
