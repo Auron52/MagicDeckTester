@@ -1,0 +1,64 @@
+{
+ "name": "Armageddon",
+ "scryfall": {
+  "mana_cost": "{3}{W}",
+  "type_line": "Sorcery",
+  "oracle_text": "Destroy all lands.",
+  "pt": null
+ },
+ "tier": "Tier 1 (data only): P2 destroy_all_types [Land].",
+ "goldfish_behaviour": "Destroys only our own lands (indestructible ones stay); never useful, the search declines it.",
+ "duel_behaviour": "Symmetric land wipe; the deck's indestructible artifact lands (4 Citadel + 4 Bridges) and rocks (11) survive. The lookahead values the opponent's loss through W3-LDF's land counterfactual (the forecast re-played without the removed lands, develop_alt on). FLOAT/NO-FLOAT (DF/DN) when an untapped basic of ours is doomed.",
+ "cards_json_entry": {
+  "name": "Armageddon",
+  "mana_cost": "{3}{W}",
+  "types": [
+   "Sorcery"
+  ],
+  "subtypes": [],
+  "keywords": [],
+  "oracle_text": "Destroy all lands. [P2 destroy_all_types [Land] (Indestructible Control, 2026-12-28): the shared destroy-all resolver (ResolveDestroyAll, both worlds lockstep), every land on either side AS IT RESOLVES (an animated land too); untargeted, simultaneous; INDESTRUCTIBLE STAYS (DestroyRemoveTogether reads it for every permanent first: Darksteel Citadel, Razortide / Rustvale Bridge, a Tezzeret-animated 4/4 Citadel survive). A doomed untapped land of ours offers the FLOAT / NO-FLOAT pre-float variants (DF / DN, the Ruination / Jokulhaups axis) -- floated mana can cast a follow-up in the same main phase. GOLDFISH: destroys only our own lands (never useful; the search declines it). DUEL: symmetric land wipe, the deck's plan being to keep its indestructible artifact lands and mana rocks; the search values it through its own rollouts (no forecast prune).]",
+  "template": "custom",
+  "parameters": {
+   "destroy_all_types": [
+    "Land"
+   ]
+  }
+ },
+ "cpp_changes": [],
+ "viewer_decisions": [
+  {
+   "choice": "float doomed lands' mana first or not",
+   "bucket": "main_phase (DF / DN variants)",
+   "wiring": "P2 #DV post-pass"
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "cast now / later / never; float or not",
+   "how searched": "cast variants DF/DN, rollouts"
+  }
+ ],
+ "tests": [
+  {
+   "what": "all lands both sides die, Citadel/Bridges/Sol Ring stay; doomed set = the untapped Island only; DF floats it",
+   "fails_without": "the entry / the Indestructible keyword on the lands"
+  },
+  {
+   "what": "DeckMayLockOpponent",
+   "fails_without": "destroy_all_types Land"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Ruination",
+  "Jokulhaups (Boros Control)",
+  "Darksteel Citadel",
+  "Razortide Bridge",
+  "Rustvale Bridge"
+ ],
+ "risks": [
+  "Duel objective at max_turns: a locked opponent at the turn horizon scores as a non-win (engine gap IC-G2 in the ledger).",
+  "When to cast it is the deck's central decision and purely searched: the forecast must show the opponent's lost development; LDF-X-STATIC does not apply."
+ ]
+}

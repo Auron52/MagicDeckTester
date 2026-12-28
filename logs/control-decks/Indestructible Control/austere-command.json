@@ -1,0 +1,122 @@
+{
+ "name": "Austere Command",
+ "scryfall": {
+  "mana_cost": "{4}{W}{W}",
+  "type_line": "Sorcery",
+  "oracle_text": "Choose two —\n• Destroy all artifacts.\n• Destroy all enchantments.\n• Destroy all creatures with mana value 3 or less.\n• Destroy all creatures with mana value 4 or greater.",
+  "pt": null
+ },
+ "tier": "Tier 2: four new ModalModes on P4's modal mode-mask (choose exactly two), each a P2 destroy-all, + the P2 pre-float axis read off the plan.",
+ "goldfish_behaviour": "Destroys only our own permanents; the search declines it.",
+ "duel_behaviour": "6 searched mode pairs. Typical: creatures<=3 + creatures>=4 (a Wrath that spares our artifacts; Stompy / Merfolk), creatures<=3 + enchantments vs Enchanted Evening (under EE every permanent is an enchantment -> it hits their whole board AND our rocks/lands become enchantments too: our indestructible lands survive, rocks do not), artifacts + X vs Sol Ring / Aether Vial. Our Tezzeret 4/4 Citadel is indestructible and survives every mode; a 4/4 Signet (MV 2) dies to the <=3 mode.",
+ "cards_json_entry": {
+  "name": "Austere Command",
+  "mana_cost": "{4}{W}{W}",
+  "types": [
+   "Sorcery"
+  ],
+  "subtypes": [],
+  "keywords": [],
+  "oracle_text": "Choose two —\n• Destroy all artifacts.\n• Destroy all enchantments.\n• Destroy all creatures with mana value 3 or less.\n• Destroy all creatures with mana value 4 or greater. [MODAL MODE-MASK, choose exactly two (Indestructible Control, 2026-12-28): P4's modal_modes with four untargeted destroy-all modes (ModalPlan.h DestroyAllArtifacts / DestroyAllEnchantments / DestroyAllCreaturesMvLe3 / DestroyAllCreaturesMvGe4). Every pair (6) is a SEARCHED cast variant (EnumerateModalPlans; the provider may only ORDER), chosen as cast (CR 700.2), resolved by ResolveModalSpell in PRINTED order in both worlds, each mode one simultaneous P2 destroy (DestroyAllTogether: indestructible stays, regeneration allowed, tokens cease to exist, every creature dies) on the board the previous mode left. Live types (an animated land or Tezzeret 4/4 artifact is a creature; under Enchanted Evening every permanent is an enchantment). The MV cut reads the permanent's mana value (tokens and lands 0, so a non-indestructible animated land dies to the '3 or less' mode). PRE-FLOAT: a plan whose destroy modes take an untapped mana source of ours (a Signet, Sol Ring, Talisman under the artifact mode) also offers FLOAT / NO-FLOAT (DF / DN, P2's axis, ModalDestroyAllPrefloat). GOLDFISH: destroys only our own permanents (never useful). DUEL: a creature sweeper for the opponent profile (IsCreatureSweeper), a destroy for Boros Charm's indestructible answer, and a mass threat for Enchanted Evening's Parallax Wave saves.]",
+  "template": "custom",
+  "parameters": {
+   "modal_modes": [
+    "DestroyAllArtifacts",
+    "DestroyAllEnchantments",
+    "DestroyAllCreaturesMvLe3",
+    "DestroyAllCreaturesMvGe4"
+   ],
+   "modal_choose_min": 2,
+   "modal_choose_max": 2
+  }
+ },
+ "cpp_changes": [
+  {
+   "file": "src/core/ModalPlan.h",
+   "function_or_struct": "ModalMode, ParseModalMode, ModalModeDestroysAll",
+   "what": "4 new modes",
+   "why": "Austere's printed modes"
+  },
+  {
+   "file": "src/core/ModalSpell.h",
+   "function_or_struct": "ModalDestroyAllTakes / ModalDestroyAllOfMode / ModalPlanDestroysAll / ModalDestroyAllDoomedOwnSources / ModalDestroyAllPrefloat, ResolveModalSpell, ModalPlanLabel",
+   "what": "resolution in printed order through DestroyAllTogether; doomed set + FLOAT",
+   "why": "shared resolver, both worlds"
+  },
+  {
+   "file": "src/cards/CardDatabase.{h,cpp}",
+   "function_or_struct": "CardParams::modal_destroy_all",
+   "what": "derived flag at load",
+   "why": "cheap reader for the pre-float axis / sweeper readers"
+  },
+  {
+   "file": "src/core/EffectHandler.cpp, src/ai/TurnSolver.cpp apply_one",
+   "function_or_struct": "modal branch",
+   "what": "ModalDestroyAllPrefloat before ResolveModalSpell",
+   "why": "lockstep FLOAT/NO-FLOAT"
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp",
+   "function_or_struct": "#DV post-pass, PlanSignatureFast / legacy key, setup-before-sweep predicates",
+   "what": "DF/DN per modal plan; keyed",
+   "why": "P2's axis"
+  },
+  {
+   "file": "src/ai/duel/DuelProviders.cpp, OpponentResponses.cpp, EnchantedEveningDuel.cpp, core/RevelationPackages.h, main.cpp",
+   "function_or_struct": "IsCreatureSweeper, DestroysPermanents, MassThreat, Blood Sun package test, viewer label",
+   "what": "recognise the modal destroy-all",
+   "why": "opponent profile, Boros Charm answer, Parallax Wave saves, labels"
+  }
+ ],
+ "viewer_decisions": [
+  {
+   "choice": "the mode pair",
+   "bucket": "main_phase (one variant per plan, ModalPlanLabel)",
+   "wiring": "P4 modal emission (human: every plan)"
+  },
+  {
+   "choice": "float doomed sources first",
+   "bucket": "main_phase DF/DN",
+   "wiring": "#DV post-pass, label appended"
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "which two modes",
+   "how searched": "one CastFromHand variant per plan (6)"
+  },
+  {
+   "decision": "pre-float",
+   "how searched": "DF/DN variants when a chosen mode dooms an untapped source of ours"
+  }
+ ],
+ "tests": [
+  {
+   "what": "exactly 6 pair plans; 4 rows of mode pairs vs a mixed board (MV cut, token MV 0, artifact creature, indestructible, lands untouched); owner graveyards; label",
+   "fails_without": "the new modes"
+  },
+  {
+   "what": "doomed set per plan; DF floats a Mind Stone, DN not, creature-only plan floats nothing",
+   "fails_without": "ModalDestroyAllPrefloat"
+  },
+  {
+   "what": "search: 6 masks, DF pin only with no doomed source; both worlds resolve the creature pair alike",
+   "fails_without": "modal emission + resolver"
+  },
+  {
+   "what": "duel profile counts it as a creature sweeper",
+   "fails_without": "IsCreatureSweeper edit"
+  }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Farewell (P4 modal mask)",
+  "Supreme Verdict / Wrath (P2 destroy)",
+  "Elspeth -3"
+ ],
+ "risks": [
+  "No sound 'inert mode' fold (a mode that destroys nothing is still enumerated): the opponent can respond with a flash permanent in the duel, so it is not provably inert; 6 plans x DF/DN is small.",
+  "ModalDefaultPlan (unpinned routes only) is the first mask, Artifacts+Enchantments -- bad for this deck; the playout's own plan scoring picks among the emitted plans, so it matters only on unpinned routes (a free recast). Mode ORDER is a USER question (IC-Q5).",
+  "Farewell is NOT recognised by IsCreatureSweeper (pre-existing gap; left alone because fixing it moves other decks' duels)."
+ ]
+}
