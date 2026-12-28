@@ -1,0 +1,29 @@
+deck                         games fast slow   net  units%    cpu% dig
+accomplished_alchemist         300    0    0    +0  +0.00%  +0.72% same
+angels                         300    0    0    +0  +0.00% +12.46% same
+beasts                         300    0    0    +0  -0.00%  +1.16% MOVED
+boars                          300    0    0    +0  +0.00%  +1.01% same
+buyback                        300    0    0    +0  -0.04%  -3.00% same
+dragons                        300    0    0    +0  +0.00%  +2.29% same
+dragonstorm                    300    0    0    +0  +0.00%  +6.46% same
+elves                          300    0    1    +1  +0.55% +18.14% MOVED
+firebreathing                  300    0    0    +0  +0.00%  -2.57% same
+galadriel                      300    0    0    +0  +0.00%  -1.48% same
+giants                         300    0    0    +0  +0.00%  -1.17% same
+goblins                        300    0    0    +0  +0.00%  -0.37% same
+hinata                         300    0    0    +0  +0.00%  -2.90% same
+hydras                         300    0    0    +0  +0.00%  +3.78% same
+keep_mana                      300    0    0    +0  +0.00%  +2.47% same
+merfolk_turns                  300    0    0    +0  +0.00%  -2.56% same
+panglacial_ramp                300    0    0    +0  -0.01% +30.01% MOVED
+selesnya_lifegain              300    0    0    +0  +0.19%  +6.23% MOVED
+shades                         300    0    1    +1  +1.63%  +3.67% MOVED
+stompy_surprise                300    0    0    +0  -0.01%  +7.88% MOVED
+treefolk                       300    0    0    +0  +0.00%  +0.66% same
+walls                          300    0    0    +0  +0.02%  +0.76% MOVED
+wellwisher_elves               300    0    0    +0  +0.00%  +9.72% same
+white_knights                  300    0    0    +0  +0.00%  -6.94% same
+zombies                        300    0    0    +0  +0.00%  +2.54% same
+TOTAL faster=0 slower=2 net=+2 units +0.02% cpu +6.86%
+SLOWER elves 98 3 4
+SLOWER shades 227 5 6

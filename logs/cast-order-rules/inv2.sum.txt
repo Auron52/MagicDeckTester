@@ -1,0 +1,84 @@
+[order-inv] apply calls=20303472
+[payable-order] site=apply in_domain=5406763 default_pays=4658161 bound_fail=170885 hoist_rescue=5211 perm_rescue=117756 none_pays=454750 anyorder_verify_mismatch=0
+[payable-order] site=enum in_domain=16471605 default_pays=2330839 bound_fail=12108181 hoist_rescue=218 perm_rescue=906638 none_pays=1125729 anyorder_verify_mismatch=0
+[aa-wg-first] wg_first=3815 sprawl_fallback=176 neither_pays=8759
+[cast-order-rules] moved a=2505 c=2966 b=8094 | only-short kept-given a=6160 c=16799 b=565
+fires: {'aura-recheck:land-aura': 3, 'cast-order-rules': 13565, 'decider:credited-producer': 63063, 'decider:domain-widen': 5182, 'decider:land-aura': 41897, 'decider:maker/reveal': 6221, 'decider:sac-fodder': 4261, 'scaled-grower': 58, 'structural-deps': 12246, 'unlock-trailing:sac-ritual': 928, 'unlock:devotion': 95, 'unlock:haste-unlock': 6925, 'unlock:plan-haste': 15, 'unlock:ritual-reducer': 191, 'unlock:sac-ritual': 38, 'unlock:untap-sorcery': 132072}
+picks by stage:
+  unlock:untap-sorcery                          132072
+  decider:credited-producer                     63063
+  decider:land-aura                             41897
+  cast-order-rules                              13565
+  structural-deps                               12246
+  unlock:haste-unlock                           6925
+  decider:maker/reveal                          6221
+  decider:domain-widen                          5182
+  decider:sac-fodder                            4261
+  unlock-trailing:sac-ritual                    928
+  unlock:ritual-reducer                         191
+  unlock:devotion                               95
+  scaled-grower                                 58
+  unlock:sac-ritual                             38
+  unlock:plan-haste                             15
+  aura-recheck:land-aura                        3
+picks by stage|provider:
+  unlock:untap-sorcery                          Cipher                       132072
+  decider:land-aura                             Buyback                      24741
+  decider:credited-producer                     Zombies                      17286
+  decider:credited-producer                     Worldfire                    15096
+  decider:credited-producer                     Cantrips                     14320
+  decider:land-aura                             EnchantedEvening             8131
+  decider:credited-producer                     Cyclone                      6758
+  cast-order-rules                              Beasts                       6619
+  structural-deps                               Vampires                     5575
+  unlock:haste-unlock                           FiveColour                   5558
+  decider:domain-widen                          FiveColour                   5182
+  decider:maker/reveal                          KeepMana                     4938
+  structural-deps                               Zombies                      4327
+  decider:credited-producer                     StorageLands                 4305
+  decider:sac-fodder                            Goblins                      3997
+  decider:land-aura                             SeaCreatures                 3365
+  decider:land-aura                             Cipher                       3173
+  cast-order-rules                              PanglacialRamp               2589
+  decider:credited-producer                     Shades                       2472
+  decider:land-aura                             TripleTriad                  1960
+  cast-order-rules                              Walls                        1928
+  cast-order-rules                              Buyback                      1475
+  structural-deps                               Donate                       1229
+  decider:credited-producer                     ShadowbornApostle            1197
+  structural-deps                               ShadowbornApostle            1115
+  decider:maker/reveal                          Landfall                     945
+  unlock-trailing:sac-ritual                    Zombies                      928
+  unlock:haste-unlock                           Bruna                        731
+  decider:credited-producer                     SeaCreatures                 682
+  decider:credited-producer                     Fungus                       503
+  unlock:haste-unlock                           JumboCactuar                 377
+  cast-order-rules                              Shades                       377
+  cast-order-rules                              Stompy                       288
+  decider:land-aura                             JumboCactuar                 268
+  decider:sac-fodder                            Fungus                       264
+  decider:credited-producer                     NivMizzetCombo               252
+  cast-order-rules                              Elves                        214
+  unlock:ritual-reducer                         Dragonstorm                  191
+  unlock:haste-unlock                           Elves                        149
+  decider:maker/reveal                          RedElementals                133
+  decider:land-aura                             EldraziFlicker               122
+  decider:maker/reveal                          Kithkin                      114
+  decider:land-aura                             Beasts                       107
+  unlock:haste-unlock                           GreenStompy                  96
+  unlock:devotion                               Beasts                       95
+  cast-order-rules                              SelesnyaLifegain             75
+  decider:credited-producer                     FiveColour                   65
+  decider:maker/reveal                          Pirates                      62
+  decider:credited-producer                     Bruna                        58
+  scaled-grower                                 MerfolkTurns                 58
+  decider:credited-producer                     Elves                        41
+  unlock:sac-ritual                             Zombies                      38
+  decider:maker/reveal                          Hydras                       29
+  decider:land-aura                             AccomplishedAlchemist        19
+  decider:credited-producer                     ExtraTurns                   16
+  unlock:plan-haste                             Elves                        15
+  unlock:haste-unlock                           Boars                        14
+  decider:credited-producer                     Giants                       12
+  decider:land-aura                             Fungus                       11
+  aura-recheck:land-aura                        SeaCreatures                 3

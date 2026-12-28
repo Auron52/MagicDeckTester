@@ -32,60 +32,19 @@ Never push `phase-1-2-deck-analyzer` (the parent lands it). Push only the wip br
 2. (d) diagnosis.
 3. AA Wild Growth default with the two-condition Sprawl fallback (own A/B row).
 
-## Status (2026-12-28 ~12:25 UTC) -- HANDOFF (context ~250K)
-Commits on `wip/cast-order-rules-20261228` (pushed with this file): e4fcc281e (rules a/b/c/e + AA WG-first + diagnostics),
-7c33dcc11 (CastOrderPin respected; MTG_CAST_ORDER_RULES_ONLY_SHORT default ON; rule (e) dropped), + the logs commit.
-Binaries: `build/scratch/cast-order-rules/mtg.ab` = e4fcc281e; `mtg.ab2` = 7c33dcc11 (Release, MTG_PGO=0).
-`report.md` (this dir) is the draft final report: sections 1-5, 7, 9 written; placeholders COMMITS_PLACEHOLDER,
-RULE_E_PLACEHOLDER, ELVES_7310033_PLACEHOLDER, BODY2_PLACEHOLDER (put sections 6 = ab2 three-arm table + AA row, 8 = unit
-tests / pin, 10 = inventory, 11 = approval items, 12 = open questions there).
-
-Done / measured:
-- Census-case repros on mtg.ab (enforced rules): all (a)(b)(c) cases APPLY-DROP-ORDER -> 0; Cyclone unchanged.
-- Census light/heavy off vs enforced (logs/mana_oracle/cor-{light,heavy}-{off,on}): ADO 25+34 -> 0 (cyclone 8 stays);
-  heavy PHANTOM 129 -> 53, no new class; AA identical. Light: elves APPLY-DROP 0 -> 21 = ONE decision, seed 7310033
-  gi32 T4 {Visionary x2, Priest, Llanowar}: the same Llanowar drop exists in the off arm (DROP-COVERED there); with the
-  rules the realised line also pays a Visionary draw, so it no longer equals another menu plan. Realised order = Llanowar,
-  V, V, Priest (inventory picks); the oracle pays Llanowar from a Forest and taps Archdruid after -> a PAYER source choice
-  (the scaled dork tapped before its grower resolves), not an order defect. Fill ELVES_7310033_PLACEHOLDER with that.
-- ab1 (off vs enforced, 25 decks x 300, seed 7340001): net -8 (elves -4, selesnya -3, shades -1), 0 slower, units
-  +0.03%, cpu -0.66%; d8 replay set empty. AA WG-first: 0/0, stats wg_first=46038 sprawl_fallback=948 neither=115444.
-- Unit tests: e4fcc281e had 4 failures caused by the enforced rules (all pass with MTG_CAST_ORDER_RULES=0): Beasts
-  "Kaheera companion: hand entry ... site-9" (rule b moved Warchief ahead of Kaheera -> no Packleader draw) and 3 Elves
-  ladder tests (rule a reordered the ladder's pinned trial). 7c33dcc11: **5567/5567 pass** (`unittest2.log`).
-- Decider stats (po2, 8 decks x 30, seed 7360001, off / enf / short): in report.md section 5. Only-short: all fallback
-  picks -20%, decider rescues back at the off level; enforced: perm rescue +4%, hoist x42.
-- Conflicts with deck lists: report.md section 7 (Stompy + Panglacial USER lists, Beasts Kaheera rank, Wellwisher ladder).
-- PRE-EXISTING crash (not ours, reproduced with rules off): Triple Triad seed 7350013 gi12 (no profile, d5 b20) aborts
-  "native main continuation has no current search horizon" (TurnSolver.cpp RunNativeMainContinuation; code from
-  711237fcd). `build/scratch/cast-order-rules/crash/tt12-plain-off.out`. inv2.json excludes that game.
-
-Running (all mine, detached):
-- `big2b.sh` (pid in big2.pid; waits on bigrun.lock, which step2-walks/odometer sessions held all morning):
-  A = census-case repros on mtg.ab2 (shipping default) -> `rep2/*-short.txt`, "A done" in big2.status;
-  B = ab2 3-arm A/B (off / enf / short; 25 decks x 300; seed 7340001) -> `ab2.cmp-{enf,short,enf-short}.txt`, ab2.DONE;
-  C = census light+heavy on the shipping default -> logs/mana_oracle/cor-{light,heavy}-short, beside the all-deck order
-  inventory (inv2.err; summarise with `python3 tools/invsum.py inv2.err`), inv2.DONE; big2.DONE at the end.
-
-Remaining, in order:
-1. Wait for big2b (background waiter on the DONE markers, PID-based, never pgrep -f).
-2. rep2: count APPLY-DROP-ORDER per case (grep -c 'APPLY-DROP-ORDER') -- do the census cases still clear under only-short?
-   (The oracle's walk and OrderPaysSequentially can disagree; a case where the given order "pays" by the walk but the
-   apply drops would now stay flagged. If some do, report it: that case argues for enforced, or for a walk fix.)
-3. ab2: per-deck net and units/cpu for off->enf, off->short, enf->short; slower games -> d8 b0 replay
-   (`tools/gen_d8.py ab2.json ab2 d8b.json off:short` then one pooled batch under the lock, MTG_PGO=0).
-4. Census short vs off: no new flags (compare with cor-{light,heavy}-off).
-5. Inventory (USER ruling 4): fires per stage/domain per deck from inv2.err; then ONE pooled play A/B with each order-search
-   family OFF on the decks where it fires (heurarm flags, JSON booleans: MTG_PO_UNLOCK_ORDER [all 13 unlock domains;
-   no per-domain flag exists], MTG_PO_LAND_AURA_DOMAIN, MTG_PAYABLE_ORDER_RITUALS [credited-producer],
-   MTG_PO_DAMAGE_ORDER, MTG_SCALED_GROWER_DECIDER, MTG_DOMAIN_WIDEN_ORDER if heurarm) vs the default, ~300 games. Report
-   only, change nothing. A census per family-off is optional (heavy); say if not run.
-6. Finish report.md; commit (`git add -f logs/cast-order-rules`), push ONLY `wip/cast-order-rules-20261228`.
-
-Approval items to list (USER ruling 5; each: order, what it buys, CPU, slower-game recovery):
-- (a) grow-the-count, (b) reducer-first, (c) amplifier-first, under ONLY-SHORT (recommended) vs ENFORCED;
-- MTG_CAST_ORDER_RULES_ONLY_SHORT itself (a restriction that makes the rules a first-try fallback; recommended ON);
-- AA Wild Growth first (bought nothing measurable in ab1 / census: 0/0 games, AA census identical) -- the USER asked for it
-  as the default, and ruling 5 says drop what buys nothing: ASK;
-- rule (e): dropped (never fired);
-- (d): proposals only (decider credits filter conversion; or the drafted Cyclone order ON; dominance fold for 7310002).
+## Status (2026-12-28 ~18:50 UTC) -- ALL SIX STEPS DONE; report.md is FINAL (sections 1-12)
+Second agent (resumed from this file at ~12:20Z). The coordinator had big2b run beside the odometer chain at reduced size
+(big2c.sh, no lock, 16/8 threads) -- done. Everything measured; nothing running.
+- rep2: every (a)(b)(c) census case clears under only-short too (report section 2).
+- ab2 three-arm (report section 6): off->enf -8 (0 slower), off->short -6 (0 slower), enf->short +2 (Elves gi98, Shades gi227).
+  d8 b0 replay (d8b.out): neither game recovers in either direction (order realisation, not a search branch). CPU column
+  unusable (beside odometer); paired probe cpu2.out: Panglacial +18% CPU at identical play under only-short (the walk).
+- Root causes (coordinator's addition): Elves gi98 = Leaf-Crowned Visionary cast trigger / lord order (not mana);
+  Shades gi227 = extort (only the Gauntlet-first order also pays an extort; checked with the T4 oracle).
+  Narrower-trigger prototype XKEEP ((c)+X spell) measured on 6 decks x 300 (xk.out): 0 games changed -> DROPPED,
+  diff in xkeep-prototype.diff, source reverted (the worktree build dir holds that binary; rebuild before use).
+- Census short vs off (section 3b): no new defect flag; MISS light 203->170, heavy 176->142.
+- Inventory + family-off A/B (section 10): fam.cmp.txt. Rituals family buys +180 (Cantrips is the exception, -19),
+  unlock +65, land-aura +15, whole decider +5, domain-widen / scaled-grower / sac-fodder 0.
+- Approval items: report section 11; open questions section 12.
+Remaining: none on this branch except the USER's answers (section 12). Push only wip/cast-order-rules-20261228.

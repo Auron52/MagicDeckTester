@@ -4,7 +4,10 @@ Branch `wip/cast-order-rules-20261228` (worktree `.claude/worktrees/cast-order-r
 1c03cf1c4. Scratch: `/workspaces/MagicDeckTester/build/scratch/cast-order-rules/`. Engine binary for every measurement:
 `mtg.ab` = the branch Release build of e4fcc281e (`MTG_PGO=0`).
 
-COMMITS_PLACEHOLDER
+Commits: e4fcc281e (rules (a)(b)(c)(e) + AA Wild Growth first + diagnostics, rules ENFORCED on every order),
+7c33dcc11 (the CastOrderPin is honoured; `MTG_CAST_ORDER_RULES_ONLY_SHORT`, DEFAULT ON pending the USER: the rules' order
+is used only when the given order does not pay sequentially; rule (e) removed), 6899a51f0 (draft report, (d) diagnosis).
+Binaries: `mtg.ab` = e4fcc281e (sections 2-4), `mtg.ab2` = 7c33dcc11 (sections 5-6, 8, 10), both Release, `MTG_PGO=0`.
 
 ## 1. What was implemented
 
@@ -19,7 +22,7 @@ COMMITS_PLACEHOLDER
     of ours matches the bonus.
   * (b) a same-turn reducer (`CountSameTurnReducers`: subtype / colour / chosen type / buyback / Anvil) goes just before
     the first earlier cast it discounts; it does not pass a ritual or a reducer that discounts it back.
-  * (e) an X spell goes just after the last same-turn producer cast (`rock_mana`). RULE_E_PLACEHOLDER
+  * (e) an X spell goes just after the last same-turn producer cast (`rock_mana`). **Removed in 7c33dcc11:** 0 moves in the 7,500-game ab1 A/B and in every census repro, so it bought nothing (USER ruling: drop orders that buy nothing).
 * `AaWildGrowthFirst` (src/ai/DecisionProviders.cpp, top of `AccomplishedAlchemistProvider::ArrangeCastOrder`), flag
   `MTG_AA_WG_FIRST` (heurarm `AA_WG_FIRST`, DEFAULT ON). When the AA list puts Utopia Sprawl before a plain land Aura
   (Wild Growth): Wild Growth moves ahead of Sprawl when that order pays sequentially (`OrderPaysSequentially`, the chain
@@ -49,14 +52,43 @@ COMMITS_PLACEHOLDER
 
 Outputs: `build/scratch/cast-order-rules/rep/<Deck>-<seed>-{off,on}.txt`.
 
+**Under the shipping default ONLY-SHORT (`mtg.ab2`, 7c33dcc11), every (a)(b)(c) case still clears.** Line counts of
+`APPLY-DROP-ORDER` (`grep -c`, so a case counts its summary line too), off / enforced / only-short: Beasts 7310032
+3/0/0, Buyback 7310012 3/0/0, Elves 7310004 3/0/0, 7310007 6/0/0, 7310018 9/0/0, 7310023 2/0/0, 7310026 2/0/0,
+Selesnya 7310009 2/0/0, 7310038 3/0/0, Shades 7310014 28/0/0, Walls 7310019 15/0/0; Elves 7310033 (the new light-census
+APPLY-DROP below) 0 under only-short; Cyclone 7310013 2/2/2 and 7310040 8/8/8 ((d), untouched). So no census case
+depends on enforcing the rules on an order that already pays by the walk: the walk and `OrderPaysSequentially` did not
+disagree on any of them. Outputs `build/scratch/cast-order-rules/rep2/<Deck>-<seed>-short.txt`.
+
 ## 3. Census of the affected decks (`scripts/mana_oracle.py`, seed 7310001, rules off vs on)
 
 * Light (elves, selesnya, beasts, cyclone, stompy, wellwisher; 40 games): APPLY-DROP-ORDER elves 17 -> 0, selesnya 3 -> 0,
   beasts 2 -> 0, cyclone 8 -> 8 ((d)). Reports `logs/mana_oracle/cor-light-{off,on}`.
-  NEW: elves APPLY-DROP 0 -> 21, ELVES_7310033_PLACEHOLDER Also selesnya PHANTOM 9 -> 13, elves ORACLE-GAP +1 (game drift).
+  NEW: elves APPLY-DROP 0 -> 21, that is ONE decision, seed 7310033 gi32 T4, plan {Elvish Visionary x2, Priest of Titania, Llanowar Elves}. The same
+Llanowar drop exists in the off arm (classified DROP-COVERED there, because the realised line equals another menu plan);
+with the rules the realised line also pays a Visionary draw, so it no longer equals a menu plan and is re-classified
+APPLY-DROP. Realised order Llanowar, Visionary, Visionary, Priest; the oracle pays Llanowar from a Forest and taps the
+Archdruid after it -- a PAYER source choice (the count-scaled dork tapped before its grower resolves), not an order
+defect, and not caused by the rules. Also selesnya PHANTOM 9 -> 13, elves ORACLE-GAP +1 (game drift).
 * Heavy (buyback, shades, walls, hydras, accomplished_alchemist; 20 games): APPLY-DROP-ORDER 34 -> 0 (buyback 2, shades 18,
   walls 14), PHANTOM 129 -> 53 (shades 90 -> 15), no new class, no new APPLY-DROP. AA identical in every class.
   Reports `logs/mana_oracle/cor-heavy-{off,on}`.
+
+### 3b. Census of the shipping default ONLY-SHORT (`mtg.ab2`, same decks / games / seed; `logs/mana_oracle/cor-{light,heavy}-short`)
+
+MISS light 203 (off) / 196 (enforced) / **170 (only-short)**; heavy 176 / 143 / **142**. ORACLE-GAP unchanged (49 / 3).
+Per deck, off -> only-short (enforced in brackets):
+
+* APPLY-DROP-ORDER: elves 17 -> 0, selesnya 3 -> 0, beasts 2 -> 0, buyback 2 -> 0, shades 18 -> 0, walls 14 -> 0; cyclone 8 -> 8
+  ((d)). The same clearing as enforced.
+* APPLY-DROP: elves 0 -> **0** (enforced 21: the 7310033 re-classification above does not happen under only-short); beasts
+  6 -> 6 in every arm. ENUM-GAP, ORACLE-GAP: identical per deck.
+* PHANTOM: shades 90 -> 84 (enforced 15), others unchanged. Under only-short Shades' Gauntlet-first moves are mostly
+  undone (the given order pays), so fewer of the enforced arm's PHANTOM clearings carry over.
+* Informational classes only drift: elves CONTINUATION-DIFFERS 376 -> 394, DROP-COVERED 446 -> 347; DOMINATED-LAND elves
+  +1, selesnya +1, walls +7; DOMINATED-CREATURE elves 33 -> 24.
+
+**No new flag of any defect class (ENUM-GAP, APPLY-DROP, APPLY-DROP-ORDER, ORACLE-GAP, UNMODELED) under only-short.**
 
 ## 4. Play A/B (ONE pooled `mtg --batch`, 25 decks x 300 games per arm, seed 7340001, play settings, `MTG_PGO=0`)
 
@@ -103,7 +135,126 @@ order-moving picks of every existing order search:
   off level. 30,768 of the 43,068 enforced moves were on an order that already paid (kept-given a=12,890 c=3,986
   b=13,565).
 
-BODY2_PLACEHOLDER
+## 6. Three-arm play A/B on 7c33dcc11: off / ENFORCED / ONLY-SHORT
+
+ONE pooled `mtg --batch` (`mtg.ab2`, 25 decks x 300 games x 3 arms = 22,500 games, seed 7340001, play settings, per-job
+heurarm flags; `MTG_CAST_ORDER_RULES` + `MTG_AA_WG_FIRST` off / on, `MTG_CAST_ORDER_RULES_ONLY_SHORT` off / on). It ran
+beside the odometer chain at 16 threads, at the coordinator's instruction. Files: `build/scratch/cast-order-rules/ab2.cmp-{enf,short,enf-short}.txt`.
+Net = sum of per-game win-turn changes (a non-win counts 9); negative is faster.
+
+| deck | off -> ENFORCED f/s/net, units | off -> ONLY-SHORT f/s/net, units | ENFORCED -> ONLY-SHORT f/s/net |
+|---|---|---|---|
+| elves | 4/0/**-4**, +2.37% | 3/0/**-3**, +2.94% | 0/1/+1 (gi98, 3 -> 4) |
+| selesnya_lifegain | 3/0/**-3**, -1.81% | 3/0/**-3**, -1.63% | 0/0/0 |
+| shades | 1/0/**-1**, -1.91% | 0/0/0, -0.31% | 0/1/+1 (gi227, 5 -> 6) |
+| accomplished_alchemist | 0/0/0, +0.06% | 0/0/0, +0.06% | identical |
+| beasts | 0/0/0, -0.01% | 0/0/0, -0.01% | moved, 0 |
+| buyback | 0/0/0, +0.18% | 0/0/0, +0.14% | identical |
+| dragonstorm | 0/0/0, +0.03% | 0/0/0, +0.03% | identical |
+| walls | 0/0/0, +0.67% | 0/0/0, +0.69% | moved, 0 |
+| panglacial_ramp | 0/0/0, +0.01% (moved) | identical to off | moved, 0 |
+| stompy_surprise | 0/0/0, +0.01% (moved) | identical to off | moved, 0 |
+| 15 other decks | identical | identical | identical |
+| **TOTAL** | **8 faster, 0 slower, net -8; units +0.03%** | **6 faster, 0 slower, net -6; units +0.04%** | **0 faster, 2 slower, net +2** |
+
+* Both arms are net-faster than the committed tree with **zero slower games**, so the d8 b0 replay set against the committed
+  tree is EMPTY for both. ONLY-SHORT gives back 2 of ENFORCED's 8 (Elves gi98, Shades gi227); it leaves the USER lists
+  (Stompy, Panglacial) byte-identical to off, where ENFORCED moved them for 0 turns.
+* AA (rules + Wild Growth first): identical play in both arms vs off, as in ab1. `[aa-wg-first]` over the ENF + SHORT
+  arms: Wild Growth first 92,076, Sprawl-first fallback 1,896, neither order pays 230,888 (Wild Growth first).
+* Rule moves over both rule arms: a=254,058 c=633,453 b=359,986; under ONLY-SHORT the move was undone because the given
+  order paid a=151,147 c=491,876 b=45,468 times (most of (c) is Panglacial's Mirari's Wake / Exploration, which the
+  USER's list already orders and which pays as given).
+
+**CPU.** The ab2 `cpu` column is not usable: it ran beside the odometer chain, and decks with byte-identical play moved
+-7% .. +39% (Panglacial +38.6%, Angels +19.6%, Stompy +16.7%, all `same` digest). `units` (deterministic search work) is
+the cost measure above: total +0.03% (enforced) / +0.04% (only-short). A paired probe (`cpu2`, the arms interleaved in one
+2-thread lane batch, `build/scratch/cast-order-rules/cpu2.out`), CPU seconds off vs only-short:
+Elves 35.9 / 43.6 vs 41.3 / 42.5 (two pairs; mean +5.5%, units +2.9%); Selesnya 75.8 / 79.3 vs 70.8 / 73.8 (mean -6.8%,
+units -1.6%); **Panglacial 4,565 vs 5,395 (one pair, +18%, at IDENTICAL play and units +0.00%)**. That last one is real
+overhead the unit count does not see: rule (c) moves Mirari's Wake ahead of Exploration in ~630,000 Panglacial orders, and
+ONLY-SHORT then spends a sequential walk (`OrderPaysSequentially`) to confirm the given order pays and puts it back. So
+ONLY-SHORT leaves the USER's Panglacial play untouched but not its cost. Cheap fix (proposal, not built): skip the rules
+for a provider whose own strict rank already orders the pair (the conflict the stats already detect), which makes
+Panglacial and Stompy exactly the off arm in play AND cost.
+
+
+**Slower-game recovery (d8 b0).** Against the committed tree neither arm has a slower game, so the bar's replay set is
+empty for both. For the only-short vs enforced choice the two games ONLY-SHORT gives back were replayed at `--depth 8
+--budget-ms 0` (`ignore_play_profile`, `MTG_PGO=0`, one lane batch, `build/scratch/cast-order-rules/d8b.out`):
+Elves gi98 off 4 / enforced 3 / only-short 4; Shades gi227 off 6 / enforced 5 / only-short 6. Depth does not recover them,
+because what differs is how a plan's casts are ORDERED (realised in play and in every rollout), not a branch the search
+can take. Neither is clairvoyance (both arms see the same cards), so no `MTG_NC_SEARCH` check applies.
+
+**Why ENFORCED wins those two games (single-game repros, `MTG_CAST_ORDER_RULES_STATS=1 MTG_ORDER_INVENTORY=1`, logs in
+`build/scratch/cast-order-rules/rc/`):**
+* **Elves gi98 (3 vs 4).** The games split at T1: enforced casts Elvish Mystic, only-short Allosaurus Shepherd. That is
+  a search choice, so the cause is in how later turns are valued. The only orders the rules moved in this game are rule
+  (a)'s, putting Leaf-Crowned Visionary ({G}{G}) before Galadhrim Brigade (both Elves a Priest of Titania counts;
+  cheapest first). Only-short keeps the given order Brigade -> Visionary because it also pays. Visionary first matters
+  for its cast trigger, not for mana: "whenever you cast an Elf spell, you may pay {G}: draw" fires on the Brigade (and
+  both lords' +1/+1 are on board for the attack). Enforced plays T3 Visionary -> Brigade + squad copy and attacks for 19
+  (lethal); only-short reaches a T3 board without that line and wins T4. **No mana-based trigger covers this:** it is a
+  lord / cast-trigger order, a deck cast-order item ("Leaf-Crowned Visionary before the other Elf spells when its draw
+  can be paid"), which is the USER's to approve for Elves.
+* **Shades gi227 (5 vs 6).** The games split at T4 (board 5 Swamps + Crypt Ghast). Enforced casts Gauntlet of Power,
+  then Increasing Ambition (fetching Exsanguinate), then on T5 Exsanguinate for X=13 (5 Swamps x 3). Only-short casts
+  Ambition + Phyrexian Arena on T4 and Exsanguinate for X=7 on T5, winning T6. Every rule move in the game is (c),
+  Gauntlet first. At T4 itself both orders of {Ambition, Gauntlet} pay (Gauntlet first just leaves 2 more mana unused).
+  The difference is in the rollouts' later turns, where plans such as {Ambition, Gauntlet, Exsanguinate} are realised:
+  with Gauntlet first every later Swamp taps for 3 and Exsanguinate's X (taken from what is left) grows. Only-short
+  keeps the given Gauntlet-last order because it also pays, so the search values the Gauntlet-now line less.
+  **A narrower trigger does cover this one:** keep the amplifier-first order when the plan also casts an X spell.
+
+**The narrower-trigger prototype, measured and DROPPED.** `MTG_CAST_ORDER_RULES_SHORT_XKEEP` (under only-short, keep the
+(c) order when the plan also casts an X spell; diff kept in `xkeep-prototype.diff`, source reverted). ONE pooled batch
+(`mtg.ab3`, elves / shades / stompy / panglacial / selesnya / walls x 300, seed 7340001, 16 threads beside the odometer
+chain, plus two identity controls that reproduced ab2's only-short digests byte for byte; `build/scratch/cast-order-rules/xk.out`):
+**0 games changed on any deck vs only-short.** Shades gi227 stays 6; Panglacial's digest moved for 0 turns and +0.00% units;
+the other four decks are byte-identical. It buys nothing, so per the USER's rule it is not proposed.
+
+So the X-spell explanation of Shades gi227 is refuted. The surviving explanation is EXTORT (Crypt Ghast: "whenever you
+cast a spell, you may pay {W/B}: drain 1"): on the T4 board, Gauntlet first pays Gauntlet (3 Swamps = 6, 1 floats),
+one extort (the float), then Ambition (2 Swamps x 3 = 6); the enforced log shows exactly one drain at T4 (20 -> 19). In
+the given order, Ambition first (3 Swamps, 1 floats), an extort paid from that float leaves 2 Swamps x 2 = 4 for
+Gauntlet's {5}. So both orders pay the PLAN, and only the Gauntlet-first order also pays the extort the apply takes.
+**Checked** (`MTG_MANA_ORACLE=3` at T4 of the only-short game, `build/scratch/cast-order-rules/rc/shades227-short-oracle-t4.txt`):
+the menu holds {Ambition, Gauntlet}; realised in the given order it pays Ambition from 3 Swamps (float {B}) and Gauntlet
+from the last 2 Swamps plus that float, ending at our life 20 (no extort), while {Ambition, Phyrexian Arena} ends at 22
+(two extorts). The search took the Arena line. Enforced, Gauntlet first, the same plan pays one extort as well (the
+enforced game log shows a drain at T4), and the search took it and won a turn earlier.
+**Answer to the narrower-trigger question:** none was found that keeps both games and leaves the USER lists alone.
+Elves gi98 is a cast-trigger / lord order (not mana: no mana trigger reaches it); Shades gi227 is about the line's
+OPTIONAL payments (extort), which `OrderPaysSequentially` does not price. The fitting fix for the second is a
+modelling one, not an order: make only-short's "does the given order pay" walk price the optional per-cast payments
+the apply will make. That needs no new order and would leave Panglacial and Stompy alone (proposal, not built).
+
+## 7. Conflicts with a deck's own (hand-written) order -- every deck/card pair the ENFORCED rules placed against it
+
+From `MTG_CAST_ORDER_RULES_STATS` over the ab1 A/B (counts are realised orders, 300 games per deck):
+
+| deck (provider) | pair the rules placed first | x | whose order it overrides |
+|---|---|---|---|
+| Stompy Surprise | Priest of Titania before Sol Ring | 2895 | **USER list** (`MTG_STOMPY_ORDER`, 2026-10-14: [1] 1-drop elves, [2] Sol Ring, [3-4] scaling elves) -- rule (a) |
+| Stompy Surprise | Elvish Archdruid before Sol Ring | 2454 | **USER list**, as above -- rule (a) |
+| Panglacial Ramp | Mirari's Wake before Exploration | 562730 | **USER-approved list** (2026-12-26: "Technically Mirari's Wake before Exploration might make sense in some rare cases ... Usually you want the other order for cost reasons.") -- rule (c) |
+| Beasts | Krosan Warchief before Kaheera (Packleader out) | 640 | Beasts provider rank 7 (agent fix 8e0f4e1f4, 2026-11-22: Kaheera first so a later Warchief enters 3/3 and Packleader draws) -- rule (b) |
+| Beasts | Urza's Incubator before 13 Beasts (Krosan Warchief x68636, Questing Beast x7538, Herald of Ilharg x7329, ...) | -- | generic tier (creatures before artifacts) -- rule (b) |
+| Shades | Gauntlet of Power before Dark Ritual / Sol Ring; Crypt Ghast / Nirkana Revenant before Sol Ring | 14438 / 2432 / 6640 / 2976 | generic tier (no Shades list) -- rules (c), (b) |
+| Wellwisher Elves | the Elves ladder (`MTG_ELVES_CAST_ORDER`, ON for this deck, USER list) | -- | rule (a) reordered the ladder's own pay trials (3 unit tests); fixed by the CastOrderPin, see section 8 |
+
+The Stompy, Panglacial and Beasts decks moved with net 0 turns in the A/B: the override bought them nothing.
+
+## 8. Unit tests and the CastOrderPin
+
+* e4fcc281e (ENFORCED) failed 4 unit tests, all passing with `MTG_CAST_ORDER_RULES=0`: Beasts "Kaheera companion: hand
+  entry ... site-9" (rule (b) moved Krosan Warchief ahead of Kaheera, so no Packleader draw) and 3 Elves ladder tests
+  (rule (a) reordered the ladder's own pinned pay trial).
+* 7c33dcc11: `ApplyManaCastOrderRules` returns under `castorderpin::Pinned()` (a provider's order trial judges ITS forced
+  order), and ONLY-SHORT keeps a paying given order, which leaves Beasts' Kaheera-first rank alone. Full `mtg-test`
+  (built with `./build.sh release -- --target mtg-test`): **5567/5567 pass** (`build/scratch/cast-order-rules/unittest2.log`).
+* No unit test yet pins a rule's own behaviour (a)(b)(c) or the AA Wild Growth fallback; they are prototypes awaiting the
+  USER's approval, and tests come with adoption.
 
 ## 9. (d) "Seething Song before Curator / Brainstorm" -- diagnosis only (full text: `report-d.md`)
 
@@ -124,20 +275,82 @@ BODY2_PLACEHOLDER
   oracle's "payable order" uses Island#20 from hand (the drop of a different plan), most likely via a post-Brainstorm
   continuation (mechanism B). A PHANTOM, for the oracle owner.
 
+## 10. Inventory of the existing order searches (USER ruling 4: report only, nothing changed)
 
-## 7. Conflicts with a deck's own (hand-written) order -- every deck/card pair the ENFORCED rules placed against it
+**What fires.** `MTG_ORDER_INVENTORY=1` over the whole deck pool at play settings (`mtg.ab2`, 88 decks x 20 games, seed
+7350001, Triple Triad's crashing game 12 excluded; `build/scratch/cast-order-rules/inv2.err`, summary `inv2.sum.txt`).
+20.3M apply calls; an order MOVED (non-default pick) by family, with the decks it moves on:
 
-From `MTG_CAST_ORDER_RULES_STATS` over the ab1 A/B (counts are realised orders, 300 games per deck):
+| family (flag that turns it off) | non-default picks | where (picks) |
+|---|---|---|
+| unlock-order domains (`MTG_PO_UNLOCK_ORDER`, all 13 domains; no per-domain flag) | 140,328 (+928 trailing) | untap-sorcery: Cipher 132,072; haste-unlock: Five Colour 5,558, Bruna 731, Jumbo Cactuar 377, Elves 149, Green Stompy 96, Boars 14; sac-ritual (incl. trailing): Zombies 966; ritual-reducer: Dragonstorm 191; devotion: Beasts 95; plan-haste: Elves 15 |
+| decider, credited-producer domain (`MTG_PAYABLE_ORDER_RITUALS`) | 63,063 | Zombies 17,286, Worldfire 15,096, Cantrips 14,320, Cyclone 6,758, Storage Lands 4,305, Shades 2,472, Shadowborn 1,197, Sea Creatures 682, Fungus 503, NivMizzet 252, Five Colour 65, Bruna 58, Elves 41, Extra Turns 16, Giants 12 |
+| decider, land-Aura domain = Sea's land-Aura order search (`MTG_PO_LAND_AURA_DOMAIN`) | 41,897 | Buyback 24,741, Enchanted Evening 8,131, Sea Creatures 3,365, Cipher 3,173, Triple Triad 1,960, Jumbo Cactuar 268, Eldrazi Flicker 122, Beasts 107, AA 19, Fungus 11 |
+| the cast-order rules (this work, only-short) | 13,565 | Beasts 6,619, Panglacial 2,589, Walls 1,928, Buyback 1,475, Shades 377, Stompy 288, Elves 214, Selesnya 75 |
+| decider, maker/reveal domain = the n<=7 permutation decider's base (`MTG_PAYABLE_ORDER`, the whole decider) | 6,221 | Keep Mana 4,938, Landfall 945, Red Elementals 133, Kithkin 114, Pirates 62, Hydras 29 |
+| decider, domain-widen (`MTG_DOMAIN_WIDEN_ORDER`) | 5,182 | Five Colour |
+| decider, sac-fodder (`MTG_SAC_FODDER_MENU`; the flag also shapes the menu) | 4,261 | Goblins 3,997, Fungus 264 |
+| scaled-grower (`MTG_SCALED_GROWER_DECIDER`) | 58 | Merfolk Turns |
+| structural dependency passes (attach / convoke / graveyard; not a search, no flag) | 12,246 | Vampires 5,575, Zombies 4,327, Donate 1,229, Shadowborn 1,115 |
+| damage-order (`MTG_PO_DAMAGE_ORDER`) | 0 | default OFF |
 
-| deck (provider) | pair the rules placed first | x | whose order it overrides |
-|---|---|---|---|
-| Stompy Surprise | Priest of Titania before Sol Ring | 2895 | **USER list** (`MTG_STOMPY_ORDER`, 2026-10-14: [1] 1-drop elves, [2] Sol Ring, [3-4] scaling elves) -- rule (a) |
-| Stompy Surprise | Elvish Archdruid before Sol Ring | 2454 | **USER list**, as above -- rule (a) |
-| Panglacial Ramp | Mirari's Wake before Exploration | 562730 | **USER-approved list** (2026-12-26: "Technically Mirari's Wake before Exploration might make sense in some rare cases ... Usually you want the other order for cost reasons.") -- rule (c) |
-| Beasts | Krosan Warchief before Kaheera (Packleader out) | 640 | Beasts provider rank 7 (agent fix 8e0f4e1f4, 2026-11-22: Kaheera first so a later Warchief enters 3/3 and Packleader draws) -- rule (b) |
-| Beasts | Urza's Incubator before 13 Beasts (Krosan Warchief x68636, Questing Beast x7538, Herald of Ilharg x7329, ...) | -- | generic tier (creatures before artifacts) -- rule (b) |
-| Shades | Gauntlet of Power before Dark Ritual / Sol Ring; Crypt Ghast / Nirkana Revenant before Sol Ring | 14438 / 2432 / 6640 / 2976 | generic tier (no Shades list) -- rules (c), (b) |
-| Wellwisher Elves | the Elves ladder (`MTG_ELVES_CAST_ORDER`, ON for this deck, USER list) | -- | rule (a) reordered the ladder's own pay trials (3 unit tests); fixed by the CastOrderPin, see section 8 |
+Decider totals at the apply site: entered 5.41M, default order pays 4.66M, permutation rescue 117,756, hoist rescue 5,211,
+none pays 454,750.
 
-The Stompy, Panglacial and Beasts decks moved with net 0 turns in the A/B: the override bought them nothing.
+**What each buys: ONE pooled play A/B** (`mtg.ab2`, 300 games per deck, seed 7340001, play settings, 16 threads beside
+the odometer chain; each family OFF on exactly the decks where it fired, vs the shipping default: ab2's only-short arm,
+or a fresh default job for decks not in ab2; 64 jobs, 19,200 games; Triple Triad left out because another agent owns its crash; `build/scratch/cast-order-rules/fam.cmp.txt`).
+Net = turns LOST with the family off (positive = the family buys turns):
 
+| family OFF | faster | slower | net | units | per deck (net) |
+|---|---|---|---|---|---|
+| `MTG_PAYABLE_ORDER_RITUALS` (credited-producer) | 32 | 183 | **+180** | -17.1% | Shades +89, Zombies +85, Storage Lands +27, **Cantrips -19 (27 faster / 14 slower, units -24%)**, Worldfire -1, Cyclone -1, Extra Turns -1, Sea Creatures +1, 7 decks 0 |
+| `MTG_PO_UNLOCK_ORDER` (13 unlock domains) | 6 | 65 | **+65** | +1.5% | Cipher +60, Elves +3, Green Stompy +2, Beasts +1, Dragonstorm -1, 5 decks 0 |
+| `MTG_PO_LAND_AURA_DOMAIN` | 1 | 16 | **+15** | -0.4% | Sea Creatures +14, Buyback +1, 7 decks 0 |
+| `MTG_PAYABLE_ORDER` (the whole decider) | 0 | 5 | **+5** | +0.1% | Kithkin +4, Pirates +1; Keep Mana and Landfall byte-identical, Red Elementals and Hydras 0 |
+| `MTG_SAC_FODDER_MENU` | 0 | 0 | 0 | -7.3% | Goblins (units -8%), Fungus |
+| `MTG_DOMAIN_WIDEN_ORDER` | 0 | 0 | 0 | +0.2% | Five Colour |
+| `MTG_SCALED_GROWER_DECIDER` | 0 | 0 | 0 | +0.2% | Merfolk Turns |
+
+* Turning the decider's call count down was the first ask of ruling 1: under ONLY-SHORT the decider is entered as often
+  as before (section 5) and its rescues stay at the off level; the rules reduced the unlock-order fallback's picks (6,260
+  -> 382 in po2), which is where their saving shows.
+* Families that bought nothing at 300 games: `MTG_DOMAIN_WIDEN_ORDER` (Five Colour, 5,182 picks), `MTG_SCALED_GROWER_DECIDER`
+  (58 picks) and `MTG_SAC_FODDER_MENU` (where it fired; it also costs Goblins 8% units). Keep Mana's and Landfall's
+  decider picks (5,883) change no game. These are information for the USER, not proposals to remove anything: each was
+  adopted against a specific census or ENUM-GAP defect that a 300-game play A/B may not reach.
+* One family costs turns on one deck: the credited-producer domain on **Cantrips** (off = 19 turns faster and 24% fewer
+  units). Worth a look by whoever owns Cantrips; not touched here.
+* Not run: a census per family-off arm (heavy; the play A/B above is the ruling's minimum).
+
+## 11. APPROVAL ITEMS (USER ruling 5: every cast-order change needs the USER's consent; nothing below is adopted)
+
+The branch ships each item DEFAULT ON only so it could be measured as the default; none lands on the shared branch
+without the USER. Measurements: census sections 2-3b, play section 6 (25 decks x 300, seed 7340001), slower-game recovery
+section 6. Where the USER's verdict is "no", the item is deleted, not left as a default-off lever.
+
+| # | cast-order change | what it buys (census / play) | CPU | slower games / d8 b0 | recommendation |
+|---|---|---|---|---|---|
+| 1 | **(a) grow the count first**: creature casts a count-scaled mana dork counts go first, cheapest first, when such a dork can tap this turn | census: APPLY-DROP-ORDER elves 17 -> 0, selesnya 3 -> 0, walls 14 -> 0; play: Elves -3, Selesnya -3 turns (only-short) | units Elves +2.9%, Selesnya -1.6%; CPU tracks units (paired probe) | none vs the committed tree | APPROVE (under only-short) |
+| 2 | **(b) cost reducer before what it discounts** (not past a ritual, not past a reducer that discounts it back) | census: buyback 2 -> 0, beasts 2 -> 0; the unlock-order fallback's spell-reducer picks 5,070 -> 0; play: 0 turns (Beasts, Buyback moved) | units ~0 | none | APPROVE (under only-short): it removes census defects and fallback work at no play cost |
+| 3 | **(c) land-tap amplifier first** (Gauntlet of Power, Vernal Bloom, Mirari's Wake) when an untapped land of ours matches | census: shades APPLY-DROP-ORDER 18 -> 0; PHANTOM 90 -> 84 (enforced 15); play: Shades 0 under only-short (-1 enforced) | **Panglacial +18% CPU at identical play** (only-short's walk confirms the USER's Exploration-first order on every Wake move) | none | APPROVE with the provider-rank skip (section 6 CPU), which removes the Panglacial overhead |
+| 4 | **ONLY-SHORT** (`MTG_CAST_ORDER_RULES_ONLY_SHORT`): the rules' order is used only when the given order does not pay | vs ENFORCED: keeps the USER lists (Stompy, Panglacial), Beasts' Kaheera rank and the Elves ladder byte-identical to off; decider churn back at the off level (rescues 23,669 vs 24,702; hoists 26 vs 1,083); census identical (APPLY-DROP 0 vs 21) | fewer fallback picks (-20%) | gives back 2 games vs ENFORCED (net -6 vs -8); neither recovers at d8 b0 in either direction | APPROVE ONLY-SHORT over ENFORCED |
+| 5 | **XKEEP prototype** (`MTG_CAST_ORDER_RULES_SHORT_XKEEP`, default OFF): under only-short, an amplifier moved by (c) keeps its place when the plan also casts an X spell | 0 games changed on 6 decks x 300 (Shades gi227 not recovered); Panglacial moved for 0 | +0.00% units | -- | DROPPED: buys nothing (not proposed) |
+| 6 | **AA: Wild Growth before Utopia Sprawl** (`MTG_AA_WG_FIRST`), Sprawl first only when the Sprawl colour is needed AND the chain cannot be afforded | ab1 and ab2: 0 faster, 0 slower (AA play identical to off); census identical; fired 92,076 (WG first) / 1,896 (Sprawl fallback) / 230,888 (neither pays) | units +0.06% | none | **USER call**: it is the order the USER asked for and it is free, but ruling 5 says drop what buys nothing. I would keep it as the documented default because it is the USER's stated order and costs nothing, and say plainly it buys nothing measurable |
+| 7 | **rule (e)** X spell after the producers | never moved an order (0 / 7,500 games, every repro) | -- | -- | already DROPPED (7c33dcc11) |
+| 8 | **(d) 7310040 Song before Curator** -- two fixes, pick one | the plan is UNDER-valued, never played; zero play impact in any measurement | -- | -- | prefer the MODELLING fix (the decider's walk credits a filter land converting one floating unit into two of its colours; no new order). Alternative: turn the drafted Cyclone order `MTG_CYCLONE_CAST_ORDER` on (a USER cast-order list) |
+| 9 | **(d) 7310002 ritual-spend dominance**: generalise `MTG_SL_RITUAL_SPEND_PRUNE` into a sound fold (refuse a plan holding a ritual whose float none of its casts spends) | benign today (the realised board equals a smaller menu plan) | removes work | -- | APPROVE as a sound dominance fold (collapse rule), to be built and measured |
+| 10 | **Elves: Leaf-Crowned Visionary before the other Elf spells** when its draw can be paid (NEW, from the gi98 root cause; not prototyped) | the enforced arm's Elves gi98 gain (T3 vs T4) comes from this order, not from mana | -- | -- | a deck cast-order item for the USER; prototype only on request |
+| 11 | **Skip the rules for a provider whose strict rank orders the pair** (NEW, from the CPU probe; not built) | Panglacial and Stompy become exactly the off arm in play and cost | removes Panglacial's +18% | -- | build with item 3 if the USER approves (c) |
+
+## 12. Open questions for the USER (the work is not blocked on any of them; the branch's defaults are in brackets)
+
+1. **ONLY-SHORT vs ENFORCED** [only-short ON]. Only-short keeps every census clearing, leaves the USER lists and the
+   Beasts / Elves arrangements alone, and halves the decider's churn; it gives back 2 of enforced's 8 faster games
+   (Elves gi98, Shades gi227; root causes in section 6). Recommend only-short. The narrower trigger tried for those two games (XKEEP) bought nothing and is dropped; Elves gi98 is a deck cast-order item (approval item 10), and Shades gi227 points at a modelling fix (only-short's walk does not price extort).
+2. **AA Wild Growth first** [ON]: your order, zero measured effect in 15,000 AA games and the census. Keep it as the
+   documented default, or drop it under "do not add orders that buy nothing"?
+3. **(d) 7310040**: the decider's filter-conversion modelling fix (recommended), or the drafted Cyclone order ON?
+4. **(d) 7310002**: build the ritual-spend dominance fold (a sound collapse)?
+5. **(a), (b), (c)** each approved as above (items 1-3), and **items 10-11** (Elves Visionary-first; skip the rules
+   where the provider's own strict rank orders the pair) worth prototyping?

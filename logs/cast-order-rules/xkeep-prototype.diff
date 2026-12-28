@@ -1,0 +1,51 @@
+diff --git a/src/ai/HeuristicArm.h b/src/ai/HeuristicArm.h
+index 0fcc402e9..c53033158 100644
+--- a/src/ai/HeuristicArm.h
++++ b/src/ai/HeuristicArm.h
+@@ -1282,6 +1282,7 @@ enum Slot : int
+     CAST_ORDER_RULES,         // MTG_CAST_ORDER_RULES  the mana cast-order IDEAL ORDER rules at the apply (TurnSolver::ApplyManaCastOrderRules, before the payable-order decider): (a) creature casts a board/hasted count-scaled mana creature counts go first, cheapest first; (c) land-tap amplifiers first; (b) a cost reducer before the first cast it discounts ((e), an X spell after the producers, was dropped: it never moved an order). USER 2026-12-28: "All but d) seem to make sense." DEFAULT ON; =0 -> byte-identical
+     AA_WG_FIRST,              // MTG_AA_WG_FIRST  AccomplishedAlchemist: Wild Growth is the ideal first land-Aura cast (ahead of Utopia Sprawl, which kAaV2List lists first); Utopia Sprawl first only as the fallback, when the Wild Growth-first order does not pay the line (TurnSolver::OrderPaysSequentially) and the Sprawl-first order does. USER 2026-12-28. DEFAULT ON; =0 -> kAaV2List's Sprawl-first order
+     CAST_ORDER_RULES_ONLY_SHORT,// MTG_CAST_ORDER_RULES_ONLY_SHORT  MTG_CAST_ORDER_RULES applies its order only when the given order does not pay sequentially (a paying order keeps the deck's own arrangement: Beasts' Kaheera-before-Warchief, the Elves ladder, the USER's Stompy / Panglacial lists). DEFAULT ON pending the USER; =0 -> enforced on every order
++    CAST_ORDER_RULES_SHORT_XKEEP,// MTG_CAST_ORDER_RULES_SHORT_XKEEP  PROTOTYPE for the USER (2026-12-28, not adopted): under MTG_CAST_ORDER_RULES_ONLY_SHORT, keep the rules' order even when the given order pays if rule (c) moved a land-tap amplifier and the plan casts an X spell: the amplifier's extra mana becomes X (Shades ab2 gi227: Gauntlet of Power before Exsanguinate). DEFAULT OFF
+     COUNT
+ };
+ 
+@@ -2508,6 +2509,7 @@ inline const char* Name(int slot)
+         "MTG_CAST_ORDER_RULES",
+         "MTG_AA_WG_FIRST",
+         "MTG_CAST_ORDER_RULES_ONLY_SHORT",
++        "MTG_CAST_ORDER_RULES_SHORT_XKEEP",
+     };
+     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
+     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
+diff --git a/src/ai/TurnSolver.cpp b/src/ai/TurnSolver.cpp
+index b907f6c00..41e0aa8cf 100644
+--- a/src/ai/TurnSolver.cpp
++++ b/src/ai/TurnSolver.cpp
+@@ -11051,8 +11051,25 @@ void TurnSolver::ApplyManaCastOrderRules(const GameState& state, const std::vect
+     // Exploration before Mirari's Wake) wherever those pay. A walk is spent only on an order a rule moved.
+     // =0 -> the rules are enforced on every order (the 12-28 brief's "enforced ideal orders").
+     static const bool s_only_short_env = EnvOn("MTG_CAST_ORDER_RULES_ONLY_SHORT", true);
++    // MTG_CAST_ORDER_RULES_SHORT_XKEEP (PROTOTYPE, DEFAULT OFF, a USER cast-order decision): an amplifier moved by rule
++    // (c) in a plan that also casts an X spell keeps the rules' order even when the given order pays -- every land
++    // tapped after the amplifier yields more, and an X spell turns that surplus into X (Shades ab2 gi227: Gauntlet of
++    // Power first, then Exsanguinate X=13 instead of a slower line). Stompy (rule (a)) and Panglacial without an X spell
++    // in the plan are untouched.
++    static const bool s_xkeep_env = EnvOn("MTG_CAST_ORDER_RULES_SHORT_XKEEP");
++    auto xkeep = [&]()
++    {
++        if (!moved_any[1] || !heurarm::Flag(heurarm::CAST_ORDER_RULES_SHORT_XKEEP, s_xkeep_env)) { return false; }
++        for (int i : order)
++        {
++            if (!is_cast(i)) { continue; }
++            const CardDefinition* d = CorDef(acts[static_cast<std::size_t>(i)]);
++            if (d != nullptr && d->card.m_mana_cost.has_x && d->params.land_tap_bonus <= 0) { return true; }
++        }
++        return false;
++    };
+     if (order != given0 && heurarm::Flag(heurarm::CAST_ORDER_RULES_ONLY_SHORT, s_only_short_env)
+-        && OrderPaysSequentially(state, acts, given0))
++        && !xkeep() && OrderPaysSequentially(state, acts, given0))
+     {
+         if (s_stats)
+         {

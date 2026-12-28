@@ -1,0 +1,51 @@
+== domain_widen_order_off: family OFF vs default: faster=0 slower=0 net=+0 (positive = the family BUYS turns) units +0.17%
+   five_colour                  fast=  0 slow=  0 net=  +0 units=  +0.17% MOVED
+== payable_order_off: family OFF vs default: faster=0 slower=5 net=+5 (positive = the family BUYS turns) units +0.11%
+   kithkin                      fast=  0 slow=  4 net=  +4 units=  +4.18% MOVED
+   red_elementals               fast=  0 slow=  0 net=  +0 units=  -0.36% MOVED
+   keep_mana                    fast=  0 slow=  0 net=  +0 units=  +0.00% same
+   hydras                       fast=  0 slow=  0 net=  +0 units=  +0.00% MOVED
+   landfall                     fast=  0 slow=  0 net=  +0 units=  +0.00% same
+   pirates                      fast=  0 slow=  1 net=  +1 units=  -0.45% MOVED
+== payable_order_rituals_off: family OFF vs default: faster=32 slower=183 net=+180 (positive = the family BUYS turns) units -17.06%
+   five_colour                  fast=  0 slow=  0 net=  +0 units=  +0.06% MOVED
+   bruna                        fast=  0 slow=  0 net=  +0 units=  +0.00% same
+   elves                        fast=  0 slow=  0 net=  +0 units=  +0.00% MOVED
+   giants                       fast=  0 slow=  0 net=  +0 units=  +0.03% MOVED
+   unpredictable_cyclone        fast=  1 slow=  0 net=  -1 units=  -0.33% MOVED
+   zombies                      fast=  0 slow= 74 net= +85 units= +26.25% MOVED
+   worldfire                    fast=  3 slow=  5 net=  -1 units=  -0.40% MOVED
+   storage_lands                fast=  0 slow= 24 net= +27 units=  +3.84% MOVED
+   cantrips                     fast= 27 slow= 14 net= -19 units= -24.25% MOVED
+   fungus                       fast=  0 slow=  0 net=  +0 units=  -0.83% MOVED
+   extra_turns                  fast=  1 slow=  0 net=  -1 units=  +2.10% MOVED
+   sea_creatures                fast=  0 slow=  1 net=  +1 units=  +0.08% MOVED
+   shades                       fast=  0 slow= 65 net= +89 units= +19.68% MOVED
+   nivmizzetcombo               fast=  0 slow=  0 net=  +0 units=  -0.00% same
+   shadowborn_apostle           fast=  0 slow=  0 net=  +0 units=  +0.21% MOVED
+== po_land_aura_domain_off: family OFF vs default: faster=1 slower=16 net=+15 (positive = the family BUYS turns) units -0.38%
+   jumbo_cactuar                fast=  0 slow=  0 net=  +0 units=  +0.03% MOVED
+   beasts                       fast=  0 slow=  0 net=  +0 units=  -0.74% same
+   accomplished_alchemist       fast=  0 slow=  0 net=  +0 units=  +0.00% same
+   buyback                      fast=  1 slow=  2 net=  +1 units=  +0.31% MOVED
+   cipher                       fast=  0 slow=  0 net=  +0 units=  +0.07% MOVED
+   eldrazi_displacer_flicker    fast=  0 slow=  0 net=  +0 units=  -0.31% MOVED
+   fungus                       fast=  0 slow=  0 net=  +0 units=  -0.00% same
+   enchanted_evening            fast=  0 slow=  0 net=  +0 units=  -0.85% MOVED
+   sea_creatures                fast=  0 slow= 14 net= +14 units=  +2.82% MOVED
+== po_unlock_order_off: family OFF vs default: faster=6 slower=65 net=+65 (positive = the family BUYS turns) units +1.48%
+   five_colour                  fast=  0 slow=  0 net=  +0 units=  +0.02% MOVED
+   bruna                        fast=  0 slow=  0 net=  +0 units=  -0.12% MOVED
+   boars                        fast=  0 slow=  0 net=  +0 units=  -0.03% MOVED
+   elves                        fast=  0 slow=  3 net=  +3 units=  -0.78% MOVED
+   jumbo_cactuar                fast=  0 slow=  0 net=  +0 units=  +0.85% MOVED
+   zombies                      fast=  0 slow=  0 net=  +0 units=  -0.77% MOVED
+   beasts                       fast=  0 slow=  1 net=  +1 units=  -0.01% MOVED
+   dragonstorm                  fast=  1 slow=  0 net=  -1 units=  -1.67% MOVED
+   cipher                       fast=  5 slow= 59 net= +60 units=  +2.74% MOVED
+   green_stompy                 fast=  0 slow=  2 net=  +2 units=  -0.30% MOVED
+== sac_fodder_menu_off: family OFF vs default: faster=0 slower=0 net=+0 (positive = the family BUYS turns) units -7.25%
+   goblins                      fast=  0 slow=  0 net=  +0 units=  -8.01% MOVED
+   fungus                       fast=  0 slow=  0 net=  +0 units=  -5.71% same
+== scaled_grower_decider_off: family OFF vs default: faster=0 slower=0 net=+0 (positive = the family BUYS turns) units +0.17%
+   merfolk_turns                fast=  0 slow=  0 net=  +0 units=  +0.17% MOVED
