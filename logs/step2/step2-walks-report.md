@@ -390,3 +390,26 @@ pooled run's games on digest and units, 0/200 per arm per configuration.
 
 Cyclone gi 219 / 239 (FULL) recover (T4 = off). Treasure Hunt gi 123 does not: off T4, CONFIRM T5, FULL T5 at d8 b0.
 The MTG_NC_SEARCH=1 clairvoyance check is queued (`$S/th/`); open for handoff 6.
+
+## Session 6 (2026-12-28): v20 identity, the pause-sink branch, Treasure Hunt, the census
+
+### v20 (= e8379211d) identity
+
+AA200 (seed 8940001) off and CONFIRM at 2 threads: 0/200 games differ from v19 (digest and units). AA + Maze's End gi
+0-99 of seed 8960001, all three arms pooled at 2 threads (`$S/v20/inv2`): 0/200 per arm against v19. The pause-sink
+rule moves nothing here, in any arm (the trial's own strict counter it replaced had the same effect inside the trial).
+
+### Treasure Hunt gi 123: clear clairvoyance (excepted)
+
+d8 b0 (`$S/th/`, v19): off T4, CONFIRM T5, FULL T5. With MTG_NC_SEARCH=1 all three arms play the same game (one
+digest, 422d1332...) and win T5. The off arm's T4 holds Treasure Hunt on turn 2 (plays the tapped Sandstone Needle)
+because it can see the top card is a second Treasure Hunt: casting on turn 2 (the CONFIRM line) reveals only that
+card, while waiting draws it and the turn-3 Hunt then digs 18 lands deep, so turn 4 has Hunt -> Land's Edge. That
+choice is worth a turn only with the library order in view; the honest search makes it in no arm.
+Why CONFIRM's clairvoyant search parts from off at all: the trial's refusals in off's own tree (shadow mode,
+MTG_LINEPAYS_WALKS=3, trace at turns 3 and 4) are correct ones. The walks admit `Treasure Hunt` on Reliquary Tower +
+Cascade Bluffs (two colourless sources: the filter's {U/R}{U/R} input cannot be made, so no {U}) and double-Hunt
+subsets no board here can pay; the trial refuses them (9 at turn 3, 22 at turn 4, all ok=0). These are walk
+PHANTOMs, and removing them reshapes the clairvoyant tree. One oddity, not a wrong verdict: some double-Hunt refusals
+report the second Hunt as "not in hand" rather than unpayable (each such board has one blue source, so the subset is
+unpayable either way).
