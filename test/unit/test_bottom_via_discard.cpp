@@ -531,6 +531,8 @@ TEST_CASE("Ship opt-in: Wild Pair with no keep table bottoms via its buckets by 
         int trials = -1;
         RunBottom(aprof, s, 1, &trials);
         CHECK(trials > 0);
+    }
+}
 
 // MTG_CANTRIPS_KAROO_MULL (USER 2026-12-27: "Naturally 2 bouncelands should be a mulligan."). Over real opening hands at
 // every mulligan depth, the engine's own keep decision (the external chooser's hint) on hands whose only lands are
