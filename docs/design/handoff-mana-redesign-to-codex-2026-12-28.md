@@ -115,7 +115,7 @@ Never go idle: keep streams running, and never pause development for measurement
 - Run `test/regression.sh` with `bash`.
 - `logs/` is gitignored: use `git add -f`.
 
-## 2. Batch 11: in flight, lease HELD
+## 2. Batch 11: validated, ready to land (lease HELD)
 
 - **Worktree:** `/workspaces/MagicDeckTester/.claude/worktrees/attack-pay-cut`.
 - **Branch:** `batch11-20261228`, based on `149964dc3` (origin at 18:17Z).
@@ -137,7 +137,13 @@ Never go idle: keep streams running, and never pause development for measurement
   - Status file: `build/scratch/line-payer/b11.status`. Done marker: `b11.DONE`. Log: `b11-both.log`.
   - Exiting `hold` does not release the lease. If the hold dies, keep the lease alive with
     `python3 scripts/push_queue.py heartbeat` (a head silent for 45 min is reaped).
-- **When it finishes:**
+- **RESULT (21:27Z): validation PASSED with nothing to accept.** Smoke 334/334, regression 548/548 ALL PASS;
+  both per-game audits report 0 slower, 0 faster, 0 play changed (searched and d0). References: 0 play-drift, 0
+  enum-gap; REQUIRE-BEAT 2/2. So steps 1-4 below are moot (no d8 b0 replays, no `--accept`, no GT commit). What
+  remains: the reference check (step 5, slow; see section 7), then `land` (step 6), then the CI watch (step 7).
+  The `hold` has exited, so **the lease is going silent**: run `python3 scripts/push_queue.py heartbeat` from this
+  worktree at once, or it is reaped 45 min after 21:27Z; if it was reaped, `join` again.
+- **When it finishes (original plan):**
   1. Read the regression audit in `b11-both.log`, especially the SEARCHED slower list.
   2. Replay each slower game at d8 b0 with one manifest:
      - Each entry is `{deck, profile, "depth": 8, "budget_ms": 0, "ignore_play_profile": true, seed: case_seed + gi,
