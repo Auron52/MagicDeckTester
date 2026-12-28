@@ -152,7 +152,7 @@ inline std::string RootKey(const TurnSolver::Plan& p, const GameState* root = nu
         // The unpinned WHIFF cast (a sample with nothing eligible, OpponentDiscard.h) is the SAME decision: one key.
         const bool opp_pick = a.player_target != 0 && oppdiscard::DuelHiddenHandOn()
                            && (oppdiscard::IsPickPin(a.tutor_target.str())
-                               || (a.tutor_target.empty() && a.def != nullptr && oppdiscard::IsRevealPick(a.def->params)));
+                               || (a.tutor_target.empty() && ActionCastDef(a) != nullptr && oppdiscard::IsRevealPick(ActionCastDef(a)->params)));
         if (!a.tutor_target.empty() && !opp_pick) { s += ">" + a.tutor_target; }
         else if (opp_pick) { s += ">@hand"; }
         if (axes) { AppendActionAxes(s, a, root); }
