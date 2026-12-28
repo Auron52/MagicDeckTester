@@ -1484,3 +1484,24 @@ combined branch (int11) builds; validation pooled once. Shared agent rules: buil
   bigq backlog trim (rec keep fetchhold/landchoice/winprob/forecast, shrink the rest); new-deck orders/buckets/mulligans
   8R/DC/IC/DLD/GOR (USER answers late 12-29); rootkey exact-tie no-dig order vs Burn; cards4 Jaya minor defaults;
   older list (checkpoint #4 / control-decks-user-questions.md).
+
+## 2026-12-28 ~12:30Z -- int11e red (11), int11f in flight with slowfix + fetchfix folded in
+
+- int11e (8ec5b278d) build=0; tests were useless: Dig Through Time carried an unparsed "Delve" keyword (cards4) ->
+  fixed fba917540 (keyword dropped; delve is param-modelled like Treasure Cruise). Rerun: 6169 cases, 11 failed (all
+  phase-2 tests never built before): 9 test-side fixes + Wave linked-exile test change (Gorgons b23579387 engine rule)
+  + Reaper of the Wilds "(opp)" cross-side defect (also on wip/ctl-gorgons). Handoff logs/control-decks/int11-handoff2.md
+  (b4130dcbe).
+- Third integrator running: Reaper fix + cherry-pick wip/duel-slowfix (NCK_BOUND on, P1 CTR_REPLAY_CHARGE on, P2
+  CTR_RESUME off + verify) + wip/duel-fetchfix (24c65653b, WP21 (c)/(b) keep non-dominated untapped-capable targets;
+  fixes the int10 gi7020 Xander's Lounge misplay; small set: only Cyclone affected) -> burst int11f -> binary to
+  build/scratch/land1228/bin/mtg -> P2 identity verify on the Cyclone-vs-EE repro.
+- Slow-case doc complete on wip/duel-slowfix (ba185404d): game 7020 Cyclone forecasts of EE 2727 s wall, 87% counter
+  replays + removal alts; P2 saves ~24%; P3 strike tally Grove 27, Presence 20, Wild Growth 13, Wave 12, Opal 9,
+  Sprawl 8, EE 5, Idyllic 4, Exploration 2, O-Ring 1.
+- NEXT: int11f green -> freeze binary/cards.json/HEAD into build/scratch/duel/set7/ (mtg.kab), rename
+  bigq/jobs/17-set7.job.pending -> .job, run via prio_run -> Opus reviewers per pairing (set6-review/BRIEF.md shape)
+  + slow-case re-rank on set7.
+- Open USER Qs added: Q1 NCK bound may stop scoring <pass> once it provably cannot win the vote (8.1% -> 16.4% of
+  stage 2; default: pass always fully scored); WP21 (c) full dominance fold incl. life/basic-ness when unpressured
+  (default no: only the untapped axis restored).
