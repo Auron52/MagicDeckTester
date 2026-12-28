@@ -2655,7 +2655,14 @@ TEST_CASE("mana oracle: reveal points record the first payment board after a dra
     int tapped = 0;
     for (const Permanent& p : rt.points[0].battlefield) { tapped += p.tapped ? 1 : 0; }
     CHECK(tapped == 2);                                     // the board as the request found it, before it paid
-    s.players[0].library.erase(s.players[0].library.begin() + 2);   // a search: from inside the library
+    // A search: a card from inside the library, then the shuffle every search ends with (TopTakenSet reads an
+    // UNshuffled library that lost a card as one rotated by reveals, so the shuffle is part of the shape).
+    {
+        std::vector<Card> lib(s.players[0].library.begin(), s.players[0].library.end());
+        lib.erase(lib.begin() + 2);
+        std::reverse(lib.begin(), lib.end());
+        s.players[0].library.assign(lib.begin(), lib.end());
+    }
     s.battlefield[0].tapped = false;
     REQUIRE(TapForCostDirect(s, Cost(1), false));
     CHECK(rt.points.size() == 1);

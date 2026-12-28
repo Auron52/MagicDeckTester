@@ -180,6 +180,9 @@ a mid-line draw or reveal is judged at the first board the revealed cards can in
 * The oracle reads no payer code: the tracker is a board snapshot at each payment request, and the comparison is the
   oracle's own cover test. Fix 2 (end-of-line float) is unchanged and runs first.
 * Unit test: `test_mana_oracle.cpp` "reveal points record the first payment board after a draw, not after a search".
+  Its first version modelled a search as a bare middle-card erase without the shuffle; TopTakenSet's wrap test (by
+  design) reads an unshuffled library that lost a card as top-taken, so Windows CI (run 52213970178) failed the last
+  CHECK. The test now shuffles after the search, as every search does.
 
 ## 8. The next DOMINATED-LAND decks after fixes 1+2 (classification, light/heavy census 12-28 `pr-new-*`)
 
@@ -217,7 +220,8 @@ lockstep), which is a line-level change with lockstep risk. Recorded as open ite
 * **Cyclone census** (light corpus args: 40 games, seed 7310001, `--no-identity`, `rp/` lane run at 2 threads):
   DOMINATED-LAND **931 -> 80** (80 distinct plans -> 10). Every other class identical (APPLY-DROP-ORDER 8,
   CONTINUATION-DIFFERS 994, DROP-COVERED 1637, ENUM-GAP 8, HIDDEN-INFO 5, ORACLE-GAP 40, PHANTOM 3025). The reveal-point
-  rule set aside 4,565 candidates; fix 2 set aside 3,874. No new class.
+  rule set aside 4,565 candidates; fix 2 set aside 3,874. No new class. The rule-OFF arm on the same binary
+  (`pr-rp0-cyc`) has DOMINATED-LAND 931 and every other class equal to the ON arm, so the drop is the rule alone.
 * The 80 left (10 decisions) all hold `act:Myriad Landscape` between a cantrip's draw and Cyclone's cycle: the candidate
   differs from the engine only after the first reveal and covers it at each reveal point, so they are judged as
   dominances made with the same knowledge. Not examined further (they may be a real Bluffs-feed ranking question on the
