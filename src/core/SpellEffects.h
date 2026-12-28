@@ -30936,12 +30936,19 @@ inline void ReturnExiledUntilLeaves(GameState& state, const Card& left)
 //     object left exiles for good: its "exiled with it" names an object whose leave trigger already resolved. This
 //     engine resolves each activation at once, so that stack order is modelled only inside the loop batch of the sweep
 //     below (the non-self exiles are written unlinked, then the self-exile); an explicit activation is always linked.
-inline bool FadeExileTargetLegal(const GameState& state, const Permanent& q, int controller)
+// PROTECTION (CR 702.16b: a permanent with protection from a colour can't be the target of abilities from a source of
+// that colour). `src_colors` is the fading source's colour set; it defaults to WHITE because the only
+// fade_exile_target_creature card in the pool is Parallax Wave (a white enchantment), and most callers (the duel models,
+// the EE provider) test "could the Wave take this?" without a source in hand. A future non-white fader must pass its
+// own colours. Moves only a target with protection from white or from everything (Tourach, Dread Cantor; Progenitus).
+inline bool FadeExileTargetLegal(const GameState& state, const Permanent& q, int controller,
+                                 std::uint32_t src_colors = 1u << static_cast<unsigned>(Color::White))
 {
     if (q.card.m_number == 0) { return false; }
     if (!(q.card.IsCreature() || q.is_animated)) { return false; }
     if (PermanentHasShroud(q, state)) { return false; }
     if (OpposingHexproof(state, q, controller)) { return false; }
+    if (ProtectedFromSource(q, src_colors, /*is_spell=*/false)) { return false; }
     return true;
 }
 
