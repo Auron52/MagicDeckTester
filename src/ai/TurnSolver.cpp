@@ -12016,27 +12016,6 @@ struct TrialAbort {};
 }   // namespace lpwalk
 // -1 when the walk should run natively; otherwise the LinePays verdict (0/1). Defined after the applier.
 static int LinePaysWalkRoute(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel);
-namespace lpwalk
-{
-// MTG_LINEPAYS_CHEAP_NO (value-carrying, DEFAULT 0 = off): THE OBSERVED-ARRIVALS REFUSAL inside a FULL-mode trial
-// (MTG_LINEPAYS_WALKS=1; LinePaysObservedShort, defined with the trial). 1 refuses on it, 2 SHADOW (diagnostic: the
-// refusal is evaluated, the trial runs anyway, and a refusal the trial would have paid is counted and printed as a
-// VIOLATION). (Its predecessor, a summed bill with the arrivals PREDICTED from card parameters, measured unsound --
-// 3,201 violations over the 51 census decks -- and was deleted.)
-inline int CheapNoMode() { static const int v = EnvInt("MTG_LINEPAYS_CHEAP_NO", 0); return v; }
-inline std::atomic<long long> g_cn_calls{0}, g_cn_short{0}, g_cn_viol{0}, g_cn_cut_ns{0}, g_cn_bail{0}, g_cn_ns{0},
-                              g_cn_cls[3] = {}, g_cn_ok_ns{0};
-inline std::atomic<long long> g_cn_bail_why[8] = {};   // by reason (LinePaysObservedShort)
-inline thread_local int t_last_cls = -1;   // the last trial's verdict class (0 yes, 1 fail-fast no, 2 act-only no)
-// THE UNPAID APPLY (LinePaysObservedShort): every payment on `t_free_board` answers yes and taps nothing
-// (TapForCostDirect), and the casts of the apply at depth `t_free_apd` add their bills to `t_free_bill`.
-inline thread_local const GameState* t_free_board = nullptr;
-inline thread_local int t_free_apd = -1;
-inline thread_local ManaCost t_free_bill{};
-inline thread_local bool t_free_fc = false;
-inline thread_local int t_free_casts = 0;
-inline thread_local std::string t_cn_last;   // the last refusal's bill and relaxed board (the shadow's VIOLATION print)
-}
 static bool LinePaysWalkEligible();
 namespace lpwalk
 {
@@ -77614,9 +77593,6 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
 extern thread_local int g_tapdbg_oracle_apply;   // TEMP DIAG (claude1119): MTG_TAPDBG cost trace inside oracle applies
 bool TapForCostDirect(GameState& state, const ManaCost& cost_in, bool for_creature)
 {
-    // THE UNPAID APPLY (lpwalk::t_free_board, LinePaysObservedShort): every payment on its board answers yes and taps
-    // nothing, so every source the line brings stays on the board for the summed-bill test.
-    if (lpwalk::t_free_board == &state) { return true; }
     if (g_tapdbg_oracle_apply > 0 && std::getenv("MTG_TAPDBG"))
     {
         const ManaPool& f = state.floating_mana;
@@ -86777,160 +86753,12 @@ static void LinePaysReuseProbeAt(const GameState& s, const std::vector<Action>& 
     lpwalk::g_rp_apply[w].fetch_add(1, std::memory_order_relaxed);
     if (lpwalk::t_rp_yes.count(h) != 0) { lpwalk::g_rp_hit[w].fetch_add(1, std::memory_order_relaxed); }
 }
-// THE OBSERVED-ARRIVALS REFUSAL (MTG_LINEPAYS_CHEAP_NO, FULL mode): 1 = the trial provably cannot pay every cast of
-// `sel`, 0 = not provable, -1 = bailed (counted by reason). The line payer's own early-refusal argument (RestBound,
-// LinePayProbe.cpp) with the arrivals OBSERVED rather than predicted:
-//   1. THE UNPAID APPLY. The subset is applied as the trial applies it (the same probe plan, the same applier and order
-//      chain, on a warm scratch copy of the enumerated board) with every payment on that board answering yes and tapping
-//      nothing (lpwalk::t_free_board, TapForCostDirect), and each top-level cast's bill, as the cast site computed it,
-//      summed (t_free_bill). Every source the line brings -- a dork, a rock, a Treasure, a ritual's float, a land an
-//      effect puts, a haste enabler making the subset's own dorks live -- is then actually on the board.
-//   2. THE RELAXED BOARD. Every own permanent of the enumerated board is put back as it was there when it left (a
-//      sacrifice, a bounce) or untapped again when it was untapped there (an activation's {T}, an effect's tap).
-//   3. THE SUMMED BILL, paid by the payer itself (TapForCostDirect, colour-exact) from that board.
-// Soundness: any realisation of the casts in the trial's order pays each bill from disjoint untapped sources and floats
-// of the boards along the way; each of those is on the relaxed board (sources that arrive stay, sources that leave are
-// put back), so the union of the realisation's taps pays the sum. A failure therefore proves a cast drops. It bails where
-// the argument does not hold: a member that untaps permanents (an untap ritual, an ETB land untap, an activated
-// untapper: the unpaid apply would waste the untap and under-count supply), a convoked cast (the convoke choice depends
-// on which creatures the payments tapped), a cast the unpaid apply itself drops (a non-mana reason), and, under the NC
-// guard, an unpaid apply that consumed hidden information. Muted: it leaves no trace on the priced meter or on an
-// enclosing activation's line record. The verdict is diagnostic until its shadow run (CheapNoMode 2) shows no violation.
-static int LinePaysObservedShort(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel,
-                                 bool pre)
-{
-    auto bail = [](int why) { lpwalk::g_cn_bail.fetch_add(1, std::memory_order_relaxed);
-                              lpwalk::g_cn_bail_why[why].fetch_add(1, std::memory_order_relaxed); return -1; };
-    TurnSolver::Plan probe;
-    probe.actions.reserve(sel.size());
-    for (int j : sel)
-    {
-        const Action& a = cands[static_cast<std::size_t>(j)];
-        if (a.kind == Action::Kind::UntapCreature || a.kind == Action::Kind::ActivateUntap) { return bail(0); }
-        if (a.convoke_green != 0 || a.convoke_other != 0) { return bail(1); }
-        if (a.def != nullptr && (a.def->params.untap_x_mana_sources || a.def->params.etb_untap_lands > 0
-                                 || a.def->params.etb_team_untap))
-        { return bail(1); }
-        // An {X} the cast site sizes from the mana it finds (chosen_x unset): on the unpaid board nothing is tapped, so
-        // it would bill a larger X than any paid realisation could (Beasts {Green Sun's Zenith, Utopia Sprawl} off two
-        // Forests: the shadow's first violation).
-        if (a.def != nullptr && (a.kind == Action::Kind::CastFromHand || a.kind == Action::Kind::CastFromGraveyard)
-            && (a.def->card.m_mana_cost.has_x || a.def->card.m_mana_cost.x_pips > 0) && a.chosen_x <= 0)
-        { return bail(6); }
-        probe.actions.push_back(a);
-    }
-    // As the trial: Guild Summit's searched ETB count pinned to the decline clone (LinePaysWalkRoute).
-    for (Action& a : probe.actions)
-    {
-        if (a.kind == Action::Kind::CastFromHand && a.def != nullptr && !a.def->params.etb_tap_subtype_draw.empty()
-            && a.chosen_x <= 0) { a.chosen_x = 1; }
-    }
-    probe.land_decided = true;
-    const bool nc = linepay::NcGuardActive();
-    const unsigned long long epoch0 = linepay::t_hidden_epoch;
-    // Everything the apply writes that its caller could read, put back on exit (the trial's list).
-    const std::uint64_t drops0 = g_dropped_cast_count, strand0 = g_stranded_activation_count,
-                        strand_td0 = g_stranded_tapdraw_count;
-    const int bpc = g_bp_cands_last, bpd = g_bp_demoted_last, bps = g_bp_seen_last, bpl = g_bp_seen_latent,
-              bpf = g_bp_fired_last, bpci = g_bp_chain_ci_last;
-    const std::uint64_t bpm = g_bp_scoped_mask, bpcd = g_bp_canon_drop_mask, bpa = g_bp_any_last,
-                        bpco = g_bp_classon_last, bpbc = g_bp_base_canon_last, bpta = g_bp_truncasym_last;
-    static thread_local GameState t_free;
-    t_free = state;
-    thread_local std::vector<std::string> t_cast_drops, t_act_drops;
-    t_cast_drops.clear(); t_act_drops.clear();
-    bool threw = false;
-    {
-        struct Guard
-        {
-            std::vector<std::string>* c = g_play_dropped_cast_sink;
-            std::vector<std::string>* r = g_play_dropped_reason_sink;
-            std::vector<std::string>* a = g_act_drop_sink;
-            const void* ff = lpwalk::t_failfast;
-            const GameState* fb = lpwalk::t_free_board;
-            int fa = lpwalk::t_free_apd;
-            Guard() { ++lpwalk::t_trial_depth; ++linepay::t_suppress_lrk; ++workctr::t_mute; }
-            ~Guard()
-            {
-                --lpwalk::t_trial_depth; --linepay::t_suppress_lrk; --workctr::t_mute;
-                g_play_dropped_cast_sink = c; g_play_dropped_reason_sink = r; g_act_drop_sink = a;
-                lpwalk::t_failfast = ff; lpwalk::t_free_board = fb; lpwalk::t_free_apd = fa;
-            }
-        } _g;
-        lpwalk::Suspend _sus;
-        // The pause BEFORE the sinks: a pause constructed after them nulls the cast sink whenever the hook flag is set
-        // (any viewer / claude-play process), and the apply's drops would go unseen there (batch keeps them).
-        RevealLogPause quiet;
-        g_play_dropped_cast_sink = &t_cast_drops;
-        g_play_dropped_reason_sink = nullptr;
-        g_act_drop_sink = &t_act_drops;
-        lpwalk::t_failfast = nullptr;
-        lpwalk::t_free_board = &t_free;
-        lpwalk::t_free_apd = g_apd_depth + 1;   // the body's casts (ApplyPlanDirectBody increments it)
-        lpwalk::t_free_bill = ManaCost{};
-        lpwalk::t_free_fc = false;
-        lpwalk::t_free_casts = 0;
-        linepay::ActScope* const act_scope = linepay::t_act_scope;
-        linepay::t_act_scope = nullptr;
-        try { ApplyPlanDirectLinePay(t_free, probe, pre, nullptr, nullptr, nullptr, __LINE__, nullptr, nullptr); }
-        catch (...) { threw = true; }
-        linepay::t_act_scope = act_scope;
-    }
-    g_dropped_cast_count = drops0; g_stranded_activation_count = strand0; g_stranded_tapdraw_count = strand_td0;
-    g_bp_cands_last = bpc; g_bp_demoted_last = bpd; g_bp_seen_last = bps; g_bp_seen_latent = bpl;
-    g_bp_fired_last = bpf; g_bp_chain_ci_last = bpci;
-    g_bp_scoped_mask = bpm; g_bp_canon_drop_mask = bpcd; g_bp_any_last = bpa; g_bp_classon_last = bpco;
-    g_bp_base_canon_last = bpbc; g_bp_truncasym_last = bpta;
-    if (threw) { return bail(4); }
-    for (const std::string& d : t_cast_drops)
-    {
-        static const std::string kAct = " (activation)";
-        if (d.size() < kAct.size() || d.compare(d.size() - kAct.size(), kAct.size(), kAct) != 0) { return bail(2); }
-    }
-    if (nc && !linepay::NcRechoiceAllowed(state, t_free, epoch0)) { return bail(3); }
-    if (lpwalk::t_free_casts == 0) { return bail(5); }
-    // THE RELAXED BOARD: the enumerated board's own permanents back (a sacrifice, a bounce) or untapped again.
-    const int act = state.active_player_index;
-    for (const Permanent& p : state.battlefield)
-    {
-        if (p.controller_index != act) { continue; }
-        bool found = false;
-        for (Permanent& q : t_free.battlefield)
-        {
-            if (q.card.m_number != p.card.m_number) { continue; }
-            found = true;
-            if (!p.tapped && q.controller_index == act) { q.tapped = false; }
-            break;
-        }
-        if (!found) { t_free.battlefield.push_back(p); }
-    }
-    const ManaCost bill = lpwalk::t_free_bill;
-    const bool fc = lpwalk::t_free_fc;
-    bool ok = true;
-    {
-        ++workctr::t_mute;
-        linepay::ActScope* const act_scope = linepay::t_act_scope;
-        linepay::t_act_scope = nullptr;
-        ++linepay::t_suppress_lrk;
-        try { ok = TapForCostDirect(t_free, bill, fc); }
-        catch (...) { threw = true; }
-        --linepay::t_suppress_lrk;
-        linepay::t_act_scope = act_scope;
-        --workctr::t_mute;
-    }
-    if (threw) { return bail(4); }
-    if (!ok && lpwalk::CheapNoMode() == 2)   // the shadow's VIOLATION print reads it
-    {
-        std::string& w = lpwalk::t_cn_last;
-        w = "bill=" + bill.ToString() + (fc ? " (creature)" : "") + " casts=" + std::to_string(lpwalk::t_free_casts)
-          + " relaxed:";
-        for (const Permanent& q : t_free.battlefield)
-        { if (q.controller_index == act && !q.tapped) { w += " " + q.card.m_name.str(); } }
-        const ManaPool& f = t_free.floating_mana;
-        w += " float=" + std::to_string(f.Total());
-    }
-    return ok ? 0 : 1;
-}
+// NO CHEAP REFUSAL BEFORE THE TRIAL (measured, 2026-12-28; logs/step2/step2-walks-report.md). Two were built and
+// shadow-verified over the 51 census decks in FULL mode and both deleted: a summed bill with the arrivals PREDICTED
+// from card parameters (3,201 violations), and the same bill paid from a board carried through the subset UNPAID so
+// every arrival is OBSERVED (1,775 violations: a tutor or entwine resolves larger unpaid -- Tooth and Nail, Green Sun's
+// Zenith, Open the Armory -- and a cost reducer's credit is not in the bill; and the unpaid apply cost 116 s against
+// the 20 s of fail-fast trials it would have refused). The trial's cost is the apply itself.
 static bool LinePaysWalkEligible()
 {
     if (lpwalk::t_pre < 0 || lpwalk::t_trial_depth > 0 || HumanPlayActive() || !LinePaysWalksOn()) { return false; }
@@ -86952,22 +86780,6 @@ static int LinePaysWalkRoute(const GameState& state, const std::vector<Action>& 
     bool nc_hidden = false;
     auto trial = [&]() -> bool
     {
-        // THE OBSERVED-ARRIVALS REFUSAL (MTG_LINEPAYS_CHEAP_NO, FULL mode only): inside the memoised computation, so a
-        // memo hit costs neither it nor the trial. 1 refuses; 2 (SHADOW) runs the trial anyway and checks the refusal.
-        bool cn_short = false;
-        if (lpwalk::CheapNoMode() != 0 && LinePaysWalksMode() == 1)
-        {
-            lpwalk::g_cn_calls.fetch_add(1, std::memory_order_relaxed);
-            const auto c0 = std::chrono::steady_clock::now();
-            cn_short = LinePaysObservedShort(state, cands, sel, pre) == 1;
-            lpwalk::g_cn_ns.fetch_add(std::chrono::duration_cast<std::chrono::nanoseconds>(
-                                          std::chrono::steady_clock::now() - c0).count(), std::memory_order_relaxed);
-            if (cn_short)
-            {
-                lpwalk::g_cn_short.fetch_add(1, std::memory_order_relaxed);
-                if (lpwalk::CheapNoMode() == 1) { return false; }
-            }
-        }
         const auto t0 = std::chrono::steady_clock::now();
         lpwalk::g_trials.fetch_add(1, std::memory_order_relaxed);
         ++lpwalk::t_trials_run;
@@ -87120,30 +86932,6 @@ static int LinePaysWalkRoute(const GameState& state, const std::vector<Action>& 
         // The time per verdict class (printed with the stats): 0 yes, 1 fail-fast no (a cast drop), 2 no by an
         // activation drop alone (the whole plan applied).
         lpwalk::g_ns_cls[ok ? 0 : (ff_hit ? 1 : 2)].fetch_add(dt, std::memory_order_relaxed);
-        lpwalk::t_last_cls = ok ? 0 : (ff_hit ? 1 : 2);
-        if (cn_short)   // SHADOW: the refusal against the trial's own verdict
-        {
-            lpwalk::g_cn_cls[lpwalk::t_last_cls].fetch_add(1, std::memory_order_relaxed);
-            if (!ok) { lpwalk::g_cn_cut_ns.fetch_add(dt, std::memory_order_relaxed); }
-            else if (lpwalk::g_cn_viol.fetch_add(1, std::memory_order_relaxed) < 40)
-            {
-                std::string nm;
-                for (int j : sel)
-                {
-                    const Action& c = cands[static_cast<std::size_t>(j)];
-                    nm += ' '; nm += c.card_name.str();
-                    if (c.kind != Action::Kind::CastFromHand) { nm += "[k" + std::to_string(static_cast<int>(c.kind)) + "]"; }
-                }
-                std::string ut;
-                for (const Permanent& q : state.battlefield)
-                { if (q.controller_index == state.active_player_index && !q.tapped) { ut += " " + q.card.m_name.str(); } }
-                std::fprintf(stderr, "[linepays-cheapno] VIOLATION t%d pre=%d rnest=%d |%s || untapped:%s || %s\n",
-                             state.turn_number, pre ? 1 : 0, g_rollout_nest, nm.c_str(), ut.c_str(),
-                             lpwalk::t_cn_last.c_str());
-            }
-        }
-        else if (lpwalk::CheapNoMode() != 0 && LinePaysWalksMode() == 1 && !ok && ff_hit)
-        { lpwalk::g_cn_ok_ns.fetch_add(dt, std::memory_order_relaxed); }   // a fail-fast "no" the refusal missed
         return ok;
     };
     if (nc)
@@ -87177,17 +86965,6 @@ struct Printer
         std::fprintf(stderr, "[linepays-walks] trial_ms by verdict: yes=%.1f failfast_no=%.1f act_only_no=%.1f"
                      " casts_unmade=%lld\n", g_ns_cls[0].load() / 1e6, g_ns_cls[1].load() / 1e6, g_ns_cls[2].load() / 1e6,
                      g_unmade.load());
-        if (CheapNoMode() != 0)
-        {
-            std::fprintf(stderr, "[linepays-cheapno] mode=%d calls=%lld short=%lld (trial: yes=%lld ff_no=%lld act_no=%lld) "
-                         "VIOLATIONS=%lld bound_ms=%.1f refused_trial_ms=%.1f missed_ff_no_ms=%.1f bail=%lld"
-                         " (untapper=%lld convoke/untap=%lld drop=%lld nc=%lld throw=%lld nocast=%lld x=%lld)\n", CheapNoMode(),
-                         g_cn_calls.load(), g_cn_short.load(), g_cn_cls[0].load(), g_cn_cls[1].load(), g_cn_cls[2].load(),
-                         g_cn_viol.load(), g_cn_ns.load() / 1e6, g_cn_cut_ns.load() / 1e6, g_cn_ok_ns.load() / 1e6,
-                         g_cn_bail.load(), g_cn_bail_why[0].load(), g_cn_bail_why[1].load(), g_cn_bail_why[2].load(),
-                         g_cn_bail_why[3].load(), g_cn_bail_why[4].load(), g_cn_bail_why[5].load(),
-                         g_cn_bail_why[6].load());
-        }
         if (ReuseProbeOn())
         {
             std::fprintf(stderr, "[linepays-reuse] trial_yes_keyed=%lld root_applies=%lld root_hits=%lld nested_applies=%lld "
@@ -91085,13 +90862,6 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 if (!pin_paid && reserved_host <= 0 && linepay::OneCastOn()
                     && !def.params.untap_x_mana_sources && def.params.etb_untap_lands <= 0 && !def.params.trick_double_power)
                 { pin_paid = linepay::OneCastPay(state, pay_bill, is_creature, def.card, g_pay_sac_victim, paid_ok); }
-            }
-            // THE UNPAID APPLY (LinePaysObservedShort): the cast's bill is summed; its payment below answers yes.
-            if (lpwalk::t_free_board == &state && g_apd_depth == lpwalk::t_free_apd && semantic_sink_empty())
-            {
-                AddManaCost(lpwalk::t_free_bill, pay_bill);
-                lpwalk::t_free_fc = lpwalk::t_free_fc || is_creature;
-                ++lpwalk::t_free_casts;
             }
             if (!pin_paid)
             {
