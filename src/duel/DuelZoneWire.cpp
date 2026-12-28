@@ -100,6 +100,8 @@ std::uint8_t ZoneReadsOf(const CardDefinition& d)
     { bits |= kZoneGraveyard; }                                                              // W1-8 Relic of Progenitus
     if (p.stone_brain_extirpate_cost.has_value()) { bits |= kZoneGraveyard | kZoneHand; }   // W1-8 The Stone Brain
     if (p.upkeep_gy_reanimate_any_graveyard) { bits |= kZoneGraveyard; }                   // W1-8 Portal to Phyrexia
+    for (const CardParams::LoyaltyAbilityParam& ab : p.loyalty_abilities)                  // Liliana Vess -8
+    { if (ab.effect == "reanimate_all_creatures_all_graveyards") { bits |= kZoneGraveyard; } }
     return bits;
 }
 

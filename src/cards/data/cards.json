@@ -24134,6 +24134,40 @@
    }
   },
   {
+   "name": "Liliana Vess",
+   "mana_cost": "{3}{B}{B}",
+   "types": [
+    "Planeswalker"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [
+    "Liliana"
+   ],
+   "keywords": [],
+   "oracle_text": "+1: Target player discards a card.\n−2: Search your library for a card, then shuffle and put that card on top.\n−8: Put all creature cards from all graveyards onto the battlefield under your control. [ALL clauses modelled (Discard Land Destruction, 2026-12-28). Enters with loyalty 5; one loyalty ability per turn at sorcery speed; legend rule engine-enforced (a Liliana of the Veil is a different name and coexists). +1 target_player_discards_owner_choice 1: the TARGET PLAYER is SEARCHED (Action::enchant_target): the opponent always (one variant, never folded: an empty hand discards nothing and the +1 still adds loyalty); ourselves only when the provider admits it (DecisionProvider::OffersDiscardSelfTarget, default: only while our hand holds a madness card; MTG_UNPRUNED re-opens), then our discarded card is a searched pin (one variant per distinct hand name) crossed with its madness answer. The TARGET chooses the card (CR 701.8b; oppdiscard::OwnerChoiceDiscard, the one owner-choice body Syphon Mind shares): the passive goldfish opponent by its own cleanup policy (opponentdeck::CleanupShedIndex), discarded through its owner's DiscardCardFromHand so every discard watcher sees it. -2 tutor_any_card_to_top: SEARCHED, one variant per distinct library card name (provider-ordered); the library is shuffled, then the card is put on top, owner-known but NOT revealed (never public on a duel NC side); a named card gone by resolution is a fail-to-find that still shuffles; an empty library: not offered (dominated). -8 reanimate_all_creatures_all_graveyards: every creature card in both graveyards leaves at once, then each enters under our control through the enter cascade (owners kept: a stolen card that dies goes to its owner's graveyard, CR 400.3; summoning sick); the legend rule once after all have entered; a kicked creature returns unkicked; not offered when no creature card is in any graveyard, hand, library or on the battlefield (it would only spend loyalty). The puts run in sequence under one batch scope (a 'whenever another creature enters' watcher put late misses earlier ones; none in this list). HUMAN PLAY: the +1 target is asked at resolution over both players (`target`), our card by `discard`; the -2's card by the tutor chooser over the live library. GOLDFISH: the +1's discard matters through the free-turn lock (the deck carries the lock trait; a discarded castable permanent vetoes the lock). DUEL: the +1's opposing discard needs the hidden-hand route (until it lands the opponent's hand is not projected, so only the loyalty is gained); the -8 reads the opposing graveyard (ZoneReadsOf), stolen cards cross as reanimations.]",
+   "template": "custom",
+   "parameters": {
+    "loyalty_start": 5,
+    "loyalty_abilities": [
+     {
+      "delta": 1,
+      "effect": "target_player_discards_owner_choice",
+      "amount": 1
+     },
+     {
+      "delta": -2,
+      "effect": "tutor_any_card_to_top"
+     },
+     {
+      "delta": -8,
+      "effect": "reanimate_all_creatures_all_graveyards"
+     }
+    ]
+   }
+  },
+  {
    "name": "Ob Nixilis Reignited",
    "mana_cost": "{3}{B}{B}",
    "types": [

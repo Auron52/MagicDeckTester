@@ -3,6 +3,7 @@
 #include "GoldFishRunner.h"
 #include "../core/OpponentDeck.h"
 #include "../core/SpellEffects.h"   // g_pending_self_bounces (cleared per game in StampDeckTraits)
+#include "../core/OpponentDiscard.h"   // oppdiscard::IsOpponentDiscardCard (the lock trait / certificate scans)
 #include "../core/FreeTurns.h"     // MTG_FREE_TURNS: the opening-hand hurdles after the deal
 #include "../core/Companion.h"
 #include "../core/GameEngine.h"
@@ -784,9 +785,9 @@ bool GoldFishRunner::DeckMayLockOpponent(const Decklist& deck)
                 || (p.destroy_target_type_mask & kDestroyTypeLand) != 0    // P1a: Stone Rain & co.
                 || p.tap_sac_destroy_land || p.damage_to_opponent_min_destroy_land > 0   // P1b: Strip Mine, Deus
                 || (p.destroy_all_type_mask & (CardParams::kDestroyAllLand | CardParams::kDestroyAllNonbasicLand)) != 0   // P2
-                // P20 (USER Q6 default "trait IN"): the opponent discards (core/OpponentDiscard.h).
-                || p.opp_discard_random > 0 || p.opp_discard_random_x || p.reveal_hand_choose_discard
-                || p.each_other_player_discards > 0)
+                // P20 (USER Q6 default "trait IN"): the opponent discards (core/OpponentDiscard.h) -- the spells and
+                // the loyalty discards (Liliana Vess +1).
+                || oppdiscard::IsOpponentDiscardCard(p))
             { return true; }
         }
         return false;
@@ -812,10 +813,9 @@ bool GoldFishRunner::DeckLockNeedsLandStrip(const Decklist& deck)
             const CardParams& p = def->params;
             if (p.exile_all_permanents_hands_graveyards || p.endstep_each_player_discards_hand || p.annihilator > 0)
             { return true; }
-            // P20: a discard from the opponent's hand breaks the certificate's "our turn leaves its hand alone".
-            if (p.opp_discard_random > 0 || p.opp_discard_random_x || p.reveal_hand_choose_discard
-                || p.each_other_player_discards > 0)
-            { return true; }
+            // P20: a discard from the opponent's hand breaks the certificate's "our turn leaves its hand alone" (the
+            // spells and the loyalty discards: Liliana Vess +1).
+            if (oppdiscard::IsOpponentDiscardCard(p)) { return true; }
         }
         return false;
     };
@@ -968,7 +968,11 @@ std::uint32_t GoldFishRunner::DeckGraveyardReaders(const Decklist& deck)
         // -6 returns the highest-MV MULTICOLORED card, and its all-colors rider makes Treasures
         // (a sac-for-mana source -> the colour-demand scan below).
         for (const CardParams::LoyaltyAbilityParam& la : p.loyalty_abilities)
-        { if (la.effect == "regrow_multicolored") { m |= GyR_MulticolorNames | GyR_ColorDemand; } }
+        {
+            if (la.effect == "regrow_multicolored") { m |= GyR_MulticolorNames | GyR_ColorDemand; }
+            // Liliana Vess -8: every creature card in BOTH graveyards comes back -- which ones is observable.
+            if (la.effect == "reanimate_all_creatures_all_graveyards") { m |= GyR_BothCreatureNames; }
+        }
         // -- MISSED CLASS 2: the Land's Edge definition lookup falls through hand -> library ->
         // GRAVEYARD (DecisionProviders.cpp), so a graveyard copy can decide the extra-lethal model.
         if (p.discard_land_damage > 0)       { m |= GyR_LandsEdgeNames; }

@@ -27,6 +27,7 @@
 #include "Tier2Overflow.h"
 #include "WorkCounters.h"
 #include "SpellEffects.h"
+#include "OpponentDiscard.h"   // Liliana Vess +1 (ResolveTargetPlayerDiscardsLoyalty)
 #include "DuelResponseHooks.h"
 #include "MemBudget.h"
 #include "RouteTape.h"
@@ -525,7 +526,8 @@ void PerformTutor(GameState& state, int controller_index, const CardParams& pp,
     else if (pp.tutor_to_top)
     {
         // Revealed onto the top (Enlightened / Worldly Tutor, Sterling Grove, the Harbingers): public in a duel NC game.
-        if (duelhook::t_track_public) { c.m_public_known = true; }
+        // An unrevealed one (Liliana Vess -2, tutor_top_hidden) stays owner-known only.
+        if (duelhook::t_track_public && !pp.tutor_top_hidden) { c.m_public_known = true; }
         ap.library.insert(ap.library.begin(), std::move(c));
         // Intentional top-stack marker (see GameState::top_stacked_turn): the USER's gate for
         // every top-consumer model -- deliberate stacks only, never a coincidental known top.
@@ -621,6 +623,26 @@ void PerformTutor(GameState& state, int controller_index, const CardParams& pp,
         if (g_reveal_logger) { g_reveal_logger->LogDiscard(victim_num, victim_name); }
         ResolveEffectMadness(state, mq, source_name);
     }
+}
+
+// LILIANA VESS +1: "Target player discards a card." (declared in SpellEffects.h; out of line because the owner-choice
+// body is in OpponentDiscard.h, which includes SpellEffects.h). ApplyLoyaltyAbility paid the loyalty; this resolves the
+// effect identically for the rollout's and the executor's trailing pass.
+//   * TARGET: the plan's `target_pin` (0 = the opponent, kAbilitySelfTarget = us). HUMAN PLAY: asked here over both
+//     players with the plan's target preselected (oppdiscard::AskHumanPlayerTarget; null chooser in every search scope).
+//   * CARD: the target player's own choice (oppdiscard::OwnerChoiceDiscard): ours = the searched discard pin the
+//     trailing pass installs for a self-target action (ActivationDiscardPinScope; CONSUMED here, the Chandra +1
+//     discipline), else the unpinned route; the passive opponent's = its cleanup policy.
+void ResolveTargetPlayerDiscardsLoyalty(GameState& state, int controller, const CardDefinition& walker, int amount,
+                                        int target_pin)
+{
+    const std::string self_pin = g_activation_discard_pin != nullptr ? *g_activation_discard_pin : std::string();
+    g_activation_discard_pin = nullptr;
+    const int planned = target_pin == kAbilitySelfTarget ? controller : 1 - controller;
+    const int who = oppdiscard::AskHumanPlayerTarget(state, walker, controller, planned);
+    const std::string src = walker.card.m_name.str() + " +1";
+    (void)oppdiscard::OwnerChoiceDiscard(state, controller, who, std::max(1, amount), src,
+                                         who == controller ? self_pin : std::string());
 }
 
 // Light-Paws, Emperor's Voice: an Aura you CAST just resolved (mv = its mana value). For each

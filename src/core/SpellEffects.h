@@ -5934,6 +5934,16 @@ void PerformTutor(GameState& state, int controller_index, const CardParams& pp,
                          const std::string& source_name = "Tutor",
                          bool human_repick = false);
 
+// Liliana Vess -2 ("Search your library for a card, then shuffle and put that card on top."): the DERIVED search spec
+// the loyalty ability resolves through PerformTutor (the Sterling Grove activated_tutor precedent -- never on the
+// walker's own params, where tutor_to_top is an archetype signature). Empty tutor_types = any card; a must-search (not
+// tutor_optional: a whiff still shuffles); tutor_top_hidden = the card is not revealed (owner-known top, never public).
+inline const CardParams& AnyCardToTopTutorSpec()
+{
+    static const CardParams s = [] { CardParams p; p.tutor_to_top = true; p.tutor_top_hidden = true; return p; }();
+    return s;
+}
+
 // ---- HUMAN-PLAY TUTOR FAN COLLAPSE (viewer-only; MTG_PLAY_TUTOR_FAN_COLLAPSE, DEFAULT ON, =0 off)
 // "TRUE when a CAST of this card re-asks its tutor target at RESOLUTION, so the plan MENU must stop
 // asking it too." USER 2026-09-10, EldraziDisplacerFlicker's double-Living-Wish line: "That double
@@ -22857,6 +22867,11 @@ inline std::string LoyaltyAbilityText(const CardParams::LoyaltyAbilityParam& ab)
                                                  "artifact creature with P/T equal to its mana value" :
         ab.effect == "wish_artifact_or_own_exile"
                                                ? "put an artifact card you own from outside the game or face-up exile into your hand" :
+        // Liliana Vess
+        ab.effect == "target_player_discards_owner_choice" ? "target player discards a card (their choice)" :
+        ab.effect == "tutor_any_card_to_top"   ? "search your library for a card; shuffle; put it on top" :
+        ab.effect == "reanimate_all_creatures_all_graveyards"
+                                               ? "put all creature cards from all graveyards onto the battlefield under your control" :
                                                  ab.effect;
     return (ab.delta >= 0 ? "+" : "") + std::to_string(ab.delta) + ": " + what;
 }
@@ -22892,6 +22907,9 @@ inline std::string LoyaltyVariantSuffix(const std::string& walker_name, int abil
         if (tutor_target.rfind("EX:", 0) == 0) { return " -- " + tutor_target.substr(3) + " (from exile)"; }
         return " -- " + tutor_target + " (from outside the game)";
     }
+    // Liliana Vess: the -2's searched name; the +1's self target (the opponent is the unlabelled default).
+    if (e == "tutor_any_card_to_top") { return tutor_target.empty() ? std::string() : " -- " + tutor_target; }
+    if (e == "target_player_discards_owner_choice" && enchant_target == kAbilitySelfTarget) { return " -- you"; }
     return std::string();
 }
 
@@ -22911,6 +22929,14 @@ inline int  DestroyAllCreaturesMinPower(GameState& state, int controller, const 
 
 // W1-2 Ajani Vengeant -7: destroy every land `who` controls, simultaneously (defined below, beside DestroyFireTogether).
 inline void DestroyAllLandsOf(GameState& state, int controller, int who, const std::string& src);
+// Liliana Vess +1 ("Target player discards a card."): NON-inline, defined in SpellEffects.cpp, because the owner-choice
+// body lives in OpponentDiscard.h, which includes this header. `target_pin` = Action::enchant_target (0 = the opponent,
+// kAbilitySelfTarget = us); our discarded card on a self target is the ActivationDiscardPinScope pin (consumed).
+void ResolveTargetPlayerDiscardsLoyalty(GameState& state, int controller, const CardDefinition& walker, int amount,
+                                        int target_pin);
+// Liliana Vess -8 ("Put all creature cards from all graveyards onto the battlefield under your control."): defined below,
+// beside ReanimatePutPinned. Returns the number of cards put.
+inline int ReanimateAllCreatureCards(GameState& state, int controller, const std::string& src);
 // W1-2 Narset -2: the shared look-and-take dig (declared with its default arguments further down; every argument is
 // passed here).
 bool PerformLookTakeDig(GameState& state, int controller_index, int count, const std::vector<std::string>& types,
@@ -23072,6 +23098,27 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
             EmitPlayEvent(state.turn_number, "removal", d->card.m_name.str() + " -7: destroys every land "
                           + std::string(who == controller ? "you control" : "the opponent controls"));
         }
+    }
+    // ---- LILIANA VESS -------------------------------------------------------------------------------------------------
+    // +1: "Target player discards a card." The TARGET is the searched elk_target (0 = the opponent, kAbilitySelfTarget =
+    // us); the target player CHOOSES the card (CR 701.8b) -- oppdiscard::OwnerChoiceDiscard. An empty hand discards
+    // nothing; the loyalty stays gained (paid above).
+    else if (ab.effect == "target_player_discards_owner_choice")
+    {
+        ResolveTargetPlayerDiscardsLoyalty(state, controller, *d, std::max(1, ab.amount), elk_target);
+    }
+    // -2: "Search your library for a card, then shuffle and put that card on top." The NAME is the searched cast_option
+    // (Action::tutor_target, one variant per distinct library name); an empty pin (human play) asks at resolution through
+    // PerformTutor's chooser; a pinned name no longer in the library is the existing fail-to-find + shuffle. Not revealed.
+    else if (ab.effect == "tutor_any_card_to_top")
+    {
+        PerformTutor(state, controller, AnyCardToTopTutorSpec(), cast_option, d->card.m_name.str() + " -2",
+                     /*human_repick=*/false);
+    }
+    // -8: every creature card in every graveyard onto the battlefield under our control (ReanimateAllCreatureCards).
+    else if (ab.effect == "reanimate_all_creatures_all_graveyards")
+    {
+        ReanimateAllCreatureCards(state, controller, d->card.m_name.str() + " -8");
     }
     // ---- W1-2 OB NIXILIS REIGNITED ----------------------------------------------------------------------------------
     // +1: "You draw a card and you lose 1 life." A real draw (TrickDraw: count, watchers, deck-out) then LIFE LOSS.
@@ -53973,6 +54020,62 @@ inline int ReanimatePutPinned(GameState& state, int controller, const CardParams
     if (legendary) { EnforceLegendRule(state, controller); }
     DrainPendingZeroToughness(state);
     return back.m_number;
+}
+
+// LILIANA VESS -8: "Put all creature cards from all graveyards onto the battlefield under your control." No target, no
+// choice. ReanimateEligibleIn's rules per card (creature by DEFINITION -- ZoneCard, an MDFC's front face; tokens and a
+// band the passive opponent does not own excluded; a duel's projected opposing graveyard card included). EVERY card
+// leaves its graveyard BEFORE any enters (one event: an entering creature's ETB must not see the others still in a
+// graveyard), in a deterministic order (ours, then the opponent's, each in graveyard order), so both worlds put the same
+// cards the same way. Each enters through the universal enter cascade (PutCardOntoBattlefield under GraveyardEnterScope;
+// owner_index stays the OWNER, CR 400.3: a stolen card that dies goes to its owner's graveyard), inside ONE batch scope
+// (a "one or more creatures enter" watcher fires once). A kicked creature returns unkicked (its graveyard card is the
+// base face: no kicked ETB). Then the legend rule ONCE for the whole event (two copies of a legend -> the searched keep,
+// CR 704.5j) and the doomed-0/0 drain. Known approximation (the Reveillark precedent): the puts run one at a time, so a
+// "whenever another creature enters" watcher put EARLY sees the later ones and one put LATE misses the earlier ones
+// (CR 603.6a: all of them should see all); no card in the Discard Land Destruction list has one. 2HG: the second head
+// has no modelled graveyard. Returns the number put.
+inline int ReanimateAllCreatureCards(GameState& state, int controller, const std::string& src)
+{
+    const GyReanimateFilter f;   // default: any creature card
+    struct Pick { int owner; Card card; };
+    std::vector<Pick> picks;
+    for (int pass = 0; pass < 2; ++pass)
+    {
+        const int owner = pass == 0 ? controller : 1 - controller;
+        if (owner < 0 || owner >= static_cast<int>(state.players.size())) { continue; }
+        std::vector<Card>& gy = state.players[static_cast<std::size_t>(owner)].graveyard;
+        std::vector<Card> keep;
+        keep.reserve(gy.size());
+        for (Card& gc : gy)
+        {
+            if (ReanimateEligibleIn(gc, f, owner, controller)) { picks.push_back(Pick{ owner, gc }); }
+            else { keep.push_back(std::move(gc)); }
+        }
+        gy = std::move(keep);
+    }
+    if (picks.empty()) { return 0; }
+    bool legendary = false;
+    {
+        GyEnterBatchScope one_event;
+        for (const Pick& pk : picks)
+        {
+            GraveyardEnterScope from_gy;
+            const int idx = PutCardOntoBattlefield(state, controller, pk.card, src, 0, false, pk.owner,
+                                                   /*unearthed=*/false, /*tapped=*/false);
+            if (idx >= 0 && idx < static_cast<int>(state.battlefield.size())
+                && state.battlefield[static_cast<std::size_t>(idx)].card.HasSupertype(Supertype::Legendary))
+            { legendary = true; }
+        }
+    }
+    if (legendary) { EnforceLegendRule(state, controller); }
+    DrainPendingZeroToughness(state);
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "return", src + ": " + std::to_string(picks.size())
+                      + " creature card(s) from all graveyards onto the battlefield under your control");
+    }
+    return static_cast<int>(picks.size());
 }
 
 // A REANIMATION SPELL's resolution (Reanimate, Unburial Rites; E31: Unearth), BOTH worlds: EffectHandler's custom-spell
