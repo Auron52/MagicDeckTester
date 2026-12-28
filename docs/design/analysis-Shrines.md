@@ -1,5 +1,11 @@
 # Shrines: deck analysis ledger
 
+## Payment-bound regression triage (2026-12-28, Codex)
+
+The `bff5a3ec4` payment cuts expanded `MTG_AURA_LINE_BOUND` to the filter and executor payers. In the 12 `shr_base_d5_s101..112` verification games, the expanded sites falsely refused payable lines on a turn-6 board with two floating mana and an Aura target already tapped. Turning `MTG_AURA_BOUND_ORDER` off still reproduced the mismatch. Turning `MTG_AURA_BOUND_PAYERS` off completed all 12 games with **0 mismatches / 126,759 refusals**. The landing branch now defaults the expanded payer sites off, preserving the earlier bound sites and the executor memo. The dedicated mana agent can use `logs/shrines/ver15.err` and `logs/shrines/ver15_order0.err` for the false-refusal board; this deck batch does not attempt a new proof.
+
+The rebuilt default (`mtg.16`) passed all 120 verification jobs: Aura bound **0 / 495,891** false refusals; cross-enumeration memo **0** mismatches on 201,482 hits; cast dominance **0** answer mismatches on 189,861 answers and **0** fold mismatches on 13,371 folds (`logs/shrines/ver16.{out,err}`). The static deck gate passes coverage (33/33 full), card fields (after adding Paradox Haze's `Enchant` keyword), viewer wiring and provider policy. The remaining gate items are the recorded three sweep flags and ground truth for the three suite tiers.
+
 List: `decks/Shrines/Shrines.cod` (60 cards, USER's list of 2026-12). Branch `shrines-analysis`, worktree `.claude/worktrees/shrines`,
 cut from origin bbe256c68. USER 2026-12-27: "Yes, we should be analyzing Shrines on the side." Artifact generation (mulligan profile,
 value leaf) is not part of this work until the USER says so.

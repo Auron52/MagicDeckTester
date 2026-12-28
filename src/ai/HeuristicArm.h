@@ -1302,7 +1302,7 @@ enum Slot : int
     GROWING_LAND_ORDER,       // MTG_GROWING_LAND_ORDER  a plan Serra's Sanctum cannot pay in the rank order is cast in the nearest order that pays (TurnSolver GrowingLandOrder, apply site: executor and rollout). Default ON
     SHRINES_BUCKET_DISCARD,   // MTG_SHRINES_BUCKET_DISCARD  Shrines' cleanup-discard buckets (agent draft 2026-12-27, the USER's to settle), also Calm Waters' discard order. Default ON; =0 -> the generic highest-mana-value rule
     SHRINES_BUCKET_BOTTOM,    // MTG_SHRINES_BUCKET_BOTTOM: SHIP opt-in (USER 2026-12-28, docs/design/bucket-bottoming-test-lever.md): Shrines with NO keep table bottoms by its own discard buckets instead of the clairvoyant rollouts. Default ON; =0 the rollouts
-    AURA_BOUND_PAYERS,        // MTG_AURA_BOUND_PAYERS  the land-Aura line bound is asked by the filter payer and the executor's payer too (a proof; TurnSolver AuraLineRefusedByPayer). Default ON
+    AURA_BOUND_PAYERS,        // MTG_AURA_BOUND_PAYERS  asks the Aura bound from the filter and executor payers; expanded sites gave false refusals on Shrines. Default OFF pending mana fix
     AURA_BOUND_ORDER,         // MTG_AURA_BOUND_ORDER  ...and knows the Auras resolve in some order: none is paid by the host of a later one (a proof; AuraLineProvablyShort). Default ON
     ASEXEC_XMEMO,             // MTG_ASEXEC_XMEMO  the executor's payer answers an equal question once per game (AsExecutedCrossEnumMemo; an identity). Default ON
     COUNT

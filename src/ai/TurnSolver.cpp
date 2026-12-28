@@ -104136,10 +104136,12 @@ static bool AuraLineRefused(const GameState& state, const std::vector<Action>& c
     }
     return true;
 }
-// MTG_AURA_BOUND_PAYERS (DEFAULT ON; =0 -> only the sequential walk and the land-Aura rescue ask the bound, as before).
+// MTG_AURA_BOUND_PAYERS (DEFAULT OFF). The expanded payer sites exposed false refusals on Shrines with floating mana and
+// an already-tapped Aura host (12-game verification, 2026-12-28). Keep the earlier bound sites until the mana work fixes
+// and verifies those cases. =1 is a diagnostic arm, not a shipping optimisation.
 static bool AuraLineRefusedByPayer(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel)
 {
-    static const bool env_on = EnvOn("MTG_AURA_BOUND_PAYERS", true);
+    static const bool env_on = EnvOn("MTG_AURA_BOUND_PAYERS", false);
     return heurarm::Flag(heurarm::AURA_BOUND_PAYERS, env_on) && AuraLineRefused(state, cands, sel);
 }
 bool TurnSolver::AuraLineShort(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel)
