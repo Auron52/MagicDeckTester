@@ -103204,8 +103204,40 @@ static void BuildOdoLineSupply(const GameState& state, const ManaPool& pool, con
         { best_creature = std::max(best_creature, SourceMaxNetLive(state, p, *d)); }
     }
     const int lands = LiveDevotionLands(state);
-    if (n_alch == 0 && n_rag == 0 && lands == 0) { return; }
     const std::size_t m = cands.size();
+    // SURGE (CR 702.117; Fall of the Titans). Before any spell is cast this turn a PRINTED-cost variant carries its
+    // printed cost in a.cost, yet beside an enabling cast the apply and the walk price it at the SURGE cost (the live
+    // count; see SubsetHasUnenabledSurge). Where its surge-priced twin (same slot, X, targets) is a candidate the
+    // printed variant is folded beside an enabler, and alone the printed price is the right one. Where NO twin exists
+    // (the surge emission sizes its own X values), the gate charged the printed price for a line the payer pays at
+    // the surge price. Credit printed - surge (same X) as this candidate's own gain whenever ANOTHER hand cast is a
+    // candidate (a possible enabler; the cast-order rank is not checked, so a lone or unordered selection is LOOSE,
+    // never tight). Storage Lands 2026-12-28: 46 odo-selgate ENUM-GAPs, Crackle x1 + Seething Song + Fall x2/x3.
+    std::vector<int> surge_rel;
+    if (state.spells_cast_this_turn == 0)
+    {
+        for (std::size_t j = 0; j < m; ++j)
+        {
+            const Action& a = cands[j];
+            if (a.kind != Action::Kind::CastFromHand || a.surge_pending || a.def == nullptr
+                || !a.def->params.surge_cost.has_value()) { continue; }
+            bool enabler = false, twin = false;
+            for (std::size_t k = 0; k < m && !twin; ++k)
+            {
+                const Action& o = cands[k];
+                if (k == j || o.kind != Action::Kind::CastFromHand) { continue; }
+                if (o.surge_pending && o.hand_index == a.hand_index && o.chosen_x == a.chosen_x
+                    && o.crackle_targets == a.crackle_targets && o.card_name == a.card_name) { twin = true; }
+                else if (o.hand_index != a.hand_index) { enabler = true; }
+            }
+            if (twin || !enabler) { continue; }
+            const int sc = CastBaseCost(*a.def, state, true).ManaValue()
+                         + std::max(0, static_cast<int>(a.chosen_x)) * CastXPips(*a.def, state, true);
+            const int rel = static_cast<int>(a.cost.ManaValue()) - sc;
+            if (rel > 0) { if (surge_rel.empty()) { surge_rel.assign(m, 0); } surge_rel[j] = rel; }
+        }
+    }
+    if (n_alch == 0 && n_rag == 0 && lands == 0 && surge_rel.empty()) { return; }
     out.gain.assign(m, 0);
     int cast_cands = 0;
     for (const Action& a : cands) { if (a.kind == Action::Kind::CastFromHand) { ++cast_cands; } }
@@ -103228,6 +103260,7 @@ static void BuildOdoLineSupply(const GameState& state, const ManaPool& pool, con
         if (n_rag > 0 && best_creature > 0 && a.kind == Action::Kind::CastFromHand
             && (a.cost.has_x || a.cost.ManaValue() >= rag_min))
         { g += static_cast<long long>(n_rag) * best_creature; }
+        if (!surge_rel.empty()) { g += surge_rel[j]; }
         out.scalar_all += g;
         if (lands > 0)
         {
