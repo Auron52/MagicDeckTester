@@ -811,6 +811,72 @@ blocker play.
 
 ---
 
+### Delver Counterspell (`wip/ctl-delver`; ledger `docs/design/analysis-Delver Counterspell.md`, added 2026-12-28)
+
+The Counterspells sibling with Delver of Secrets, Baral and Spell Pierce (all three implemented on `wip/ctl-delver`).
+Routed to its OWN provider `DelverCounterspell` (signature Delver of Secrets / Baral, checked before Counterspells,
+whose signature cards it shares). Every item has a default in force; nothing waits on an answer.
+
+**DC-0. Approve the cast order?** (full text and reasoning: ledger DC-0)
+- **Order:** 1 land drop (Island; Mystic Sanctuary only when it enters untapped with an instant to rebuy; Island vs
+  Midrange Burn) · 2 Delver of Secrets · 3 Baral · 4 Sapphire Medallion · 5 Cryptic tap-all + draw (only before a
+  lethal / big attack) · 6 Cryptic bounce + draw (same condition) · 7 Torrential Gearhulk (m2) · 8 Sublime Epiphany
+  (m2) · 9 Fact or Fiction · 10-13 counters nominal: Dismiss, Counterspell, Memory Lapse, Spell Pierce.
+- **Why Baral before Medallion:** both take 1 generic off the same counters (Dismiss, Memory Lapse, FoF, Cryptic,
+  Sublime; neither reduces Counterspell or Spell Pierce); Baral also blocks (1/3) and loots on every counter.
+- **Default:** the generic tiers. **Recommendation:** approve; keep it separate from Counterspells' CS-0.
+
+**DC-1. Main 1 vs main 2 (X-1).** Main 2 for Delver, Baral, Medallion, Gearhulk, Sublime, FoF; main 1 (beginning of
+combat) only for Cryptic's tap / bounce modes and a bounce that removes a lethal-blocking creature.
+- **Default:** today's deck-level second-main setting. **Recommendation:** approve (depends on X-1, like CS-3).
+
+**DC-2. Discard buckets (duel; cleanup AND Baral's loot discard).** Quotas count hand + battlefield, keep priority
+first: K1 lands to 4 · K2 2 counters · K3 one clock (Delver/Aberration or Gearhulk; in hand Gearhulk once we control 5+
+lands, else Delver) · K4 a 3rd counter · K5 lands to 6 while a Gearhulk/Sublime is held, else 5 · K6 one FoF · K7 one
+Baral while none is ours · K8 counter overflow · K9 2nd Gearhulk, Sublime, 2nd Delver · K10 one Medallion while we
+control <= 3 lands · K11 surplus (extra lands / Medallions / a 2nd Baral while one lives / a 2nd FoF) shed first.
+Counter order: Counterspell > Cryptic > Memory Lapse > Dismiss > Spell Pierce; against Merfolk and Burn Memory Lapse
+drops below Spell Pierce; against Cyclone and EE the counter core is 3 (K2 = 3).
+- **Default:** the generic max-MV shed (it sheds Gearhulk and Sublime FIRST, the reverse of what the deck wants).
+- **Recommendation:** approve behind a default-OFF flag until approved, one index per call, then measure in a duel A/B.
+
+**DC-3. With an unflipped Delver in play, order Mystic Sanctuary's top-set instant-first (Counterspell first) ahead of
+"decline"?** Flip odds from an unknown top are ~40% per upkeep (24 instants / 60; 64% within two upkeeps, 78% within
+three); a Sanctuary put makes the next flip certain at the cost of redrawing a seen card. ORDER only (nothing removed).
+- **Default:** no order. **Recommendation:** approve.
+
+**DC-4. Baral's counter-loot: provider orders "draw" first (decline only when our library holds <= 2 cards), and the
+discard by the DC-2 shed order.** Both stay searched.
+- **Default:** decline first, generic cleanup ranking for the discard. **Recommendation:** approve with DC-2.
+
+**DC-5. Counter-targeting ORDER hints per opponent** (no prune; full table in the ledger): EE -> Enchanted Evening /
+Opalescence (together they make our Islands 0/0 creatures: a land wipe), Parallax Wave; Stompy -> Natural Order,
+Craterhoof / Terastodon (destroys up to 3 of our Islands), Call / Hulk / Worldly Tutor, never mana elves; Merfolk ->
+Aether Vial T1-2, Lord of Atlantis / Master of the Pearl Trident (islandwalk makes every other Merfolk unblockable
+against our all-Island mana); Cyclone -> Unpredictable Cyclone above all (Emrakul cast through it can't be countered);
+Burn -> Chandra, lethal Fireblast / Skewer, Spell Pierce when they are tapped low.
+- **Default:** the menus' native order. **Recommendation:** approve as order hints; measure later.
+
+**DC-6. Mulligans from the DC-2 buckets (your 12-26 stopgap).** Bottom = the DC-2 shed; keep = bucket fill vs the
+expected fill after a mulligan, with diminishing returns (2nd/3rd land near-mandatory, 5th worth little; 1st/2nd
+counter high, 4th low; 1st Delver high; 1st Baral only); counters scaled up vs Cyclone/EE, down vs Merfolk/Burn; Delver
+up vs Cyclone/EE, down vs Merfolk/Burn.
+- **Default:** the generic keep. **Recommendation:** adopt with DC-2, duel-only.
+
+**DC-7. Delver's reveal is folded:** never reveal a non-instant/sorcery top (only leaks information); always reveal an
+instant/sorcery top (the unmodelled costs: the opponent learns our next draw; the 3/2 flier is a flier-removal target).
+- **Default:** fold. **Recommendation:** keep (a Wizard / devotion deck would need it searched).
+
+**DC-8 (information + question). Goldfish half of Baral's loot is deferred:** countering our own spell in goldfish
+never takes the optional rummage (legal; a new searched pin on the self-target rider would be needed in both worlds).
+- **Default:** deferred, treating the deck as duel-only (X-2). **Recommendation:** keep deferred unless the deck is made
+  goldfish-enabled.
+
+**DC-9 (information).** Baral's "may draw" is decided as the trigger goes on the stack (identical unless the trigger is
+answered); Insectile Aberration's battlefield mana value reads 0 instead of 1 (only Ratchet Bomb / Linessa care; none in
+the small set); Spell Pierce shares the tax-answer prune (R-2): as our own turn's answer it is offered only when the
+responder cannot pay {2}.
+
 ## Cross-deck control questions
 
 **X-1. A searched main 2 for the new control decks.**
