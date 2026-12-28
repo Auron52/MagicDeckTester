@@ -1,0 +1,96 @@
+{
+ "deck": "decks/Curses/Curses.cod",
+ "turn": 6,
+ "on_the_play": true,
+ "active_life": 20,
+ "opponent_life": 20,
+ "resume_at": "main1",
+ "library_filler": "Forest",
+ "library_size": 30,
+ "depth": 1,
+ "budget_ms": 50,
+ "max_turns": 6,
+ "env": {
+  "MTG_HUMAN_PLAY": "1"
+ },
+ "battlefield": [
+  {
+   "name": "Mountain",
+   "controller": 0,
+   "tapped": false
+  },
+  {
+   "name": "Mountain",
+   "controller": 0,
+   "tapped": false
+  },
+  {
+   "name": "Forest",
+   "controller": 0,
+   "tapped": false
+  },
+  {
+   "name": "Forest",
+   "controller": 0,
+   "tapped": false
+  },
+  {
+   "name": "Forest",
+   "controller": 0,
+   "tapped": false
+  },
+  {
+   "name": "Forest",
+   "controller": 0,
+   "tapped": false
+  },
+  {
+   "name": "Swamp",
+   "controller": 0,
+   "tapped": false
+  },
+  {
+   "name": "Swamp",
+   "controller": 0,
+   "tapped": false
+  },
+  {
+   "name": "Swamp",
+   "controller": 0,
+   "tapped": false
+  },
+  {
+   "name": "Swamp",
+   "controller": 0,
+   "tapped": false
+  }
+ ],
+ "hand": [
+  "Jokulhaups",
+  "Cultivate"
+ ],
+ "human_lines": [
+  "cast=Jokulhaups;cast=Cultivate"
+ ],
+ "human_cast_orders": [
+  [
+   "**",
+   "cast=Jokulhaups",
+   "cast=Cultivate"
+  ]
+ ],
+ "expect_dropped": [],
+ "expect_line_order": [
+  "cast Jokulhaups",
+  "cast Cultivate"
+ ],
+ "expect_history_contains": [
+  "in response to the wipe",
+  "Jokulhaups: destroys 10"
+ ],
+ "expect_graveyard_contains": [
+  "Jokulhaups",
+  "Cultivate"
+ ],
+ "comment": "Curses land wipe (int-b 2026-12-24): JOKULHAUPS TAPS EVERY UNTAPPED LAND FIRST, THEN DESTROYS. Ten lands; Jokulhaups {4}{R}{R} takes six and the line's Cultivate {2}{G} three (the executor's line payment already taps those before the wipe resolves); the TENTH land is tapped by the wipe's own float in response (CR 605.3a / 106.4; 'in response to the wipe'), then all ten are destroyed. Cultivate resolves AFTER the wipe, so its basic lands on an empty board and survives. Nothing is dropped. Cultivate stands in for Kodama's Reach (the same oracle text; Reach is int-a1's card and is not on this branch) -- swap it after the merge if preferred."
+}

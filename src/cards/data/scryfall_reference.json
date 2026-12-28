@@ -1175,6 +1175,17 @@
     "toughness": null,
     "type_line": "Sorcery"
   },
+  "Brainspoil": {
+    "cmc": 5.0,
+    "keywords": [
+      "Transmute"
+    ],
+    "mana_cost": "{3}{B}{B}",
+    "oracle_text": "Destroy target creature that isn't enchanted. It can't be regenerated.\nTransmute {1}{B}{B} ({1}{B}{B}, Discard this card: Search your library for a card with the same mana value as this card, reveal it, put it into your hand, then shuffle. Transmute only as a sorcery.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
+  },
   "Brainstorm": {
     "cmc": 1.0,
     "keywords": [],
@@ -1908,6 +1919,17 @@
     "toughness": null,
     "type_line": "Instant"
   },
+  "Cruel Reality": {
+    "cmc": 7.0,
+    "keywords": [
+      "Enchant"
+    ],
+    "mana_cost": "{5}{B}{B}",
+    "oracle_text": "Enchant player\nAt the beginning of enchanted player's upkeep, that player sacrifices a creature or planeswalker of their choice. If the player can't, they lose 5 life.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment — Aura Curse"
+  },
   "Crypt Ghast": {
     "cmc": 4.0,
     "keywords": [
@@ -1998,6 +2020,74 @@
     "power": "1",
     "toughness": "1",
     "type_line": "Creature — Boar Elk Bird Ox"
+  },
+  "Curse of Bloodletting": {
+    "cmc": 5.0,
+    "keywords": [
+      "Double",
+      "Enchant"
+    ],
+    "mana_cost": "{3}{R}{R}",
+    "oracle_text": "Enchant player\nIf a source would deal damage to enchanted player, it deals double that damage to that player instead.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment — Aura Curse"
+  },
+  "Curse of Death's Hold": {
+    "cmc": 5.0,
+    "keywords": [
+      "Enchant"
+    ],
+    "mana_cost": "{3}{B}{B}",
+    "oracle_text": "Enchant player\nCreatures enchanted player controls get -1/-1.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment — Aura Curse"
+  },
+  "Curse of Fool's Wisdom": {
+    "cmc": 6.0,
+    "keywords": [
+      "Enchant",
+      "Madness"
+    ],
+    "mana_cost": "{4}{B}{B}",
+    "oracle_text": "Enchant player\nWhenever enchanted player draws a card, they lose 2 life and you gain 2 life.\nMadness {3}{B} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment — Aura Curse"
+  },
+  "Curse of Misfortunes": {
+    "cmc": 5.0,
+    "keywords": [
+      "Enchant"
+    ],
+    "mana_cost": "{4}{B}",
+    "oracle_text": "Enchant player\nAt the beginning of your upkeep, you may search your library for a Curse card that doesn't have the same name as a Curse attached to enchanted player, put it onto the battlefield attached to that player, then shuffle.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment — Aura Curse"
+  },
+  "Curse of Thirst": {
+    "cmc": 5.0,
+    "keywords": [
+      "Enchant"
+    ],
+    "mana_cost": "{4}{B}",
+    "oracle_text": "Enchant player\nAt the beginning of enchanted player's upkeep, this Aura deals damage to that player equal to the number of Curses attached to them.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment — Aura Curse"
+  },
+  "Curse of the Pierced Heart": {
+    "cmc": 2.0,
+    "keywords": [
+      "Enchant"
+    ],
+    "mana_cost": "{1}{R}",
+    "oracle_text": "Enchant player\nAt the beginning of enchanted player's upkeep, this Aura deals 1 damage to that player or a planeswalker that player controls.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment — Aura Curse"
   },
   "Daring Buccaneer": {
     "cmc": 1.0,
@@ -5026,6 +5116,15 @@
     "power": "2",
     "toughness": "2",
     "type_line": "Legendary Creature — Human Soldier"
+  },
+  "Jokulhaups": {
+    "cmc": 6.0,
+    "keywords": [],
+    "mana_cost": "{4}{R}{R}",
+    "oracle_text": "Destroy all artifacts, creatures, and lands. They can't be regenerated.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
   },
   "Joraga Warcaller": {
     "cmc": 1.0,
@@ -8167,6 +8266,15 @@
     "toughness": null,
     "type_line": "Sorcery"
   },
+  "Savage Lands": {
+    "cmc": 0.0,
+    "keywords": [],
+    "mana_cost": "",
+    "oracle_text": "This land enters tapped.\n{T}: Add {B}, {R}, or {G}.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Land"
+  },
   "Savai Triome": {
     "cmc": 0.0,
     "keywords": [
@@ -11067,6 +11175,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Enchantment"
+  },
+  "Wildfire": {
+    "cmc": 6.0,
+    "keywords": [],
+    "mana_cost": "{4}{R}{R}",
+    "oracle_text": "Each player sacrifices four lands of their choice. Wildfire deals 4 damage to each creature.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
   },
   "Windswept Heath": {
     "cmc": 0.0,

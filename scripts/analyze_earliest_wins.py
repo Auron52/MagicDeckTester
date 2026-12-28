@@ -26,17 +26,33 @@ from collections import defaultdict
 from itertools import combinations
 
 
-def load(path):
+def load(path, require_complete=False):
     decisions = []
+    complete, truncated, unverified = 0, 0, 0
     with open(path) as f:
         for ln in f:
             ln = ln.strip()
             if not ln.startswith('{"ewins"'):
                 continue
             try:
-                decisions.append(json.loads(ln)["ewins"])
+                decision = json.loads(ln)["ewins"]
+                # A capped search labels unsettled candidates as losses. Those are bounds,
+                # not earliest wins, and must never support an ordering/inclusion rule.
+                if decision.get("truncated"):
+                    truncated += 1
+                    continue
+                if decision.get("truncated") is False:
+                    complete += 1
+                else:
+                    unverified += 1
+                    if require_complete:
+                        continue
+                decisions.append(decision)
             except Exception:
                 pass
+    legacy_action = "dropped" if require_complete else "retained without certification"
+    print(f"Completeness: {complete} explicitly complete; {truncated} truncated dropped; "
+          f"{unverified} unknown-completeness legacy decisions {legacy_action}.", file=sys.stderr)
     return decisions
 
 
@@ -170,11 +186,13 @@ def main():
     ap.add_argument("dump", help="JSONL file of {\"ewins\":...} lines (MTG_DUMP_EWINS stderr)")
     ap.add_argument("--min-support", type=int, default=3,
                     help="minimum decisions backing a reported rule (default 3)")
+    ap.add_argument("--require-complete", action="store_true",
+                    help="require explicit complete metadata; reject legacy uncertified dumps")
     args = ap.parse_args()
 
-    decisions = load(args.dump)
+    decisions = load(args.dump, args.require_complete)
     if not decisions:
-        print("No {\"ewins\":...} lines found. Did you redirect the runner's STDERR to the file?")
+        print("No complete {\"ewins\":...} decisions found. Check STDERR and completeness metadata.")
         sys.exit(1)
 
     turns = sorted({d["turn"] for d in decisions})

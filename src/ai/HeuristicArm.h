@@ -1293,6 +1293,22 @@ enum Slot : int
     PW_BUCKET_DISCARD,        // MTG_PW_BUCKET_DISCARD: USER-amended quota-first discard policy; DEFAULT ON
     PW_BUCKET_BOTTOM,         // MTG_PW_BUCKET_BOTTOM: pre-keep-table bottoming by authored PW buckets; DEFAULT ON
     PW_DISCARD_FAN,           // MTG_PW_DISCARD_FAN: TESTING ONLY, full searched discard evidence; DEFAULT OFF
+    CURSES_JOKULHAUPS_GATE,   // MTG_CURSES_JOKULHAUPS_GATE: Curses offers Jokulhaups only while a damage Curse (Thirst / Pierced Heart) or a Curse of Misfortunes enchants an opposing head. LOSSY narrowing, USER-ruled 2026-12-25. DEFAULT ON; =0 offers it everywhere
+    CURSES_WILDFIRE_GATE,     // MTG_CURSES_WILDFIRE_GATE: Curses offers Wildfire only under that same Curse condition AND when it fully wipes the opponent (every head <= 4 lands, every opposing creature dies to the 4). LOSSY narrowing, USER-ruled 2026-12-25. DEFAULT ON; =0 offers it everywhere
+    CURSES_BRAINSPOIL_CAST_PRUNE, // MTG_CURSES_BRAINSPOIL_CAST_PRUNE: Curses never offers CASTING Brainspoil (its transmute stays offered). LOSSY narrowing, USER-ruled 2026-12-26 ("casting brainspoil should probably be pruned in goldfishing"). DEFAULT ON; =0 offers the cast
+    CURSES_WIPE_KILL_TURNS,       // MTG_CURSES_WIPE_KILL_TURNS (INTEGER lever, manifest value 0..127): the Curses wipe gate opens only when the attached Curses' projection kills within N opponent upkeeps (USER 2026-12-26, lean 4). DEFAULT 4; 0 = the old on-board gate (temporary selector until the USER decides)
+    CURSES_TUTOR_CR_NEEDS_SWEEPER, // MTG_CURSES_TUTOR_CR_NEEDS_SWEEPER: a Curse of Misfortunes trigger onto a head WITH a creature does not offer Cruel Reality unless we hold a castable sweeper (Jokulhaups, Toxic Deluge, a creature-clearing Wildfire); never the last name; the tutor only. LOSSY restriction, USER-suggested 2026-12-26. DEFAULT ON; =0 offers it
+    CURSES_TRANSMUTE_IN_ORDER,    // MTG_CURSES_TRANSMUTE_IN_ORDER: Curses' Brainspoil transmute rides the main plan's ordered cast sequence at its rank (after Utopia Sprawl, before the Curses) instead of the trailing pass. ORDER only, USER-ruled 2026-12-26 ("We should brainspoil transmute earlier"). DEFAULT ON; =0 the trailing pass
+    CURSES_WIPE_KILL_TURNS_2HG,   // MTG_CURSES_WIPE_KILL_TURNS_2HG (INTEGER lever): the same wipe clock N in 2HG (shared 30 life). DEFAULT 5 (USER 2026-12-27); per-job so the 2HG N=4 vs N=5 A/B pools in ONE batch
+    CURSES_TRANSMUTE_TARGET_PRUNE, // MTG_CURSES_TRANSMUTE_TARGET_PRUNE: Brainspoil's transmute finds ONLY Curse of Misfortunes (or Curse of Thirst when we already have a Misfortunes). LOSSY, USER-RULED DEFAULT ON 2026-12-27; per-job for its A/B vs order-only
+    CURSES_TRANSMUTE_BLOOD_WITH_MIS, // MTG_CURSES_TRANSMUTE_BLOOD_WITH_MIS: AMENDMENT ARM of the USER-ruled transmute target prune (agent proposal 2026-12-28, root cause of the ab2hg A/B): with a Misfortunes already ours (battlefield or hand) the prune keeps Thirst AND Bloodletting as searched variants (Misfortunes' next upkeep fetches Thirst anyway). LOSSY-prune amendment, USER-owned: DEFAULT OFF until the USER rules
+    CURSES_HOLD_ZERO_POWER,        // MTG_CURSES_HOLD_ZERO_POWER: Curses declares no 0-power attacker without attack value (Birds of Paradise stays home, its mana kept for main 2). A SOUND dominance vs the passive goldfish (no blockers, no attack triggers in the list). DEFAULT ON; =0 the generic attack-with-everything
+    CURSES_TUTOR_BLOOD_PROMOTE,    // MTG_CURSES_TUTOR_BLOOD_PROMOTE: Curse of Misfortunes' fetch ORDER -- Thirst first while no damage Curse is attached to the head, else Bloodletting when a damage Curse is attached or burn is castable; tie order Thirst > Bloodletting > Cruel Reality > Fool's Wisdom. ORDER only, USER 2026-12-27. DEFAULT ON; =0 the previous order exactly
+    CURSES_BUCKET_DISCARD,        // MTG_CURSES_BUCKET_DISCARD: provisional authored Curses mana/engine/clock/wipe buckets (analysis-Curses.md), DEFAULT ON pending USER review; =0 generic shed
+    CURSES_BUCKET_BOTTOM,         // MTG_CURSES_BUCKET_BOTTOM: pre-keep-table bottoms use the authored Curses buckets, DEFAULT ON per standing USER intent; =0 clairvoyant trial games
+    CURSES_DISCARD_FAN,           // MTG_CURSES_DISCARD_FAN: testing-only offline discard labeller sees the full authored ranking; DEFAULT OFF (one autonomous shed)
+    SEARCH_ORDER,                 // MTG_SEARCH_ORDER: testing-only full cast-order oracle, per-job form of the existing process switch. DEFAULT OFF; enables one pooled baseline/order/unpruned audit
+    UNPRUNED,                     // MTG_UNPRUNED: testing-only full search oracle, per-job form of the existing process switch. DEFAULT OFF; human-play/hand-back suppression still applies
     COUNT
 };
 
@@ -2530,6 +2546,22 @@ inline const char* Name(int slot)
         "MTG_PW_BUCKET_DISCARD",
         "MTG_PW_BUCKET_BOTTOM",
         "MTG_PW_DISCARD_FAN",
+        "MTG_CURSES_JOKULHAUPS_GATE",
+        "MTG_CURSES_WILDFIRE_GATE",
+        "MTG_CURSES_BRAINSPOIL_CAST_PRUNE",
+        "MTG_CURSES_WIPE_KILL_TURNS",
+        "MTG_CURSES_TUTOR_CR_NEEDS_SWEEPER",
+        "MTG_CURSES_TRANSMUTE_IN_ORDER",
+        "MTG_CURSES_WIPE_KILL_TURNS_2HG",
+        "MTG_CURSES_TRANSMUTE_TARGET_PRUNE",
+        "MTG_CURSES_TRANSMUTE_BLOOD_WITH_MIS",
+        "MTG_CURSES_HOLD_ZERO_POWER",
+        "MTG_CURSES_TUTOR_BLOOD_PROMOTE",
+        "MTG_CURSES_BUCKET_DISCARD",
+        "MTG_CURSES_BUCKET_BOTTOM",
+        "MTG_CURSES_DISCARD_FAN",
+        "MTG_SEARCH_ORDER",
+        "MTG_UNPRUNED",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
@@ -2571,6 +2603,14 @@ inline bool Flag(Slot s, bool env_default)
 {
     const std::int8_t o = t_arm[static_cast<int>(s)];
     return o < 0 ? env_default : (o != 0);
+}
+
+// ...and the INTEGER form (a lever whose manifest value is a number 0..127, e.g. MTG_CURSES_WIPE_KILL_TURNS). A bool in
+// the manifest stores 1 / 0, exactly as Flag reads it.
+inline int Int(Slot s, int env_default)
+{
+    const std::int8_t o = t_arm[static_cast<int>(s)];
+    return o < 0 ? env_default : static_cast<int>(o);
 }
 
 // Name -> slot for manifest parsing. Returns COUNT if the name is not an overridable lever, which

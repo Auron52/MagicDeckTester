@@ -441,6 +441,9 @@ TEST_CASE("free turns: the lock trait arms only on a card that can strip ALL lan
     CHECK(GoldFishRunner::DeckMayLockOpponent(FtDeckWith({ "Acidic Slime" })));   // one-land removal: IN (USER 2026-11-22)
     CHECK(GoldFishRunner::DeckMayLockOpponent(FtDeckWith({ "Fulminator Mage" })));   // one-land removal: IN (USER 2026-11-22)
     CHECK(GoldFishRunner::DeckMayLockOpponent(FtDeckWith({ "Kiora Bests the Sea God" })));   // one-land removal: IN (USER 2026-11-22)
+    // The Curses land wipes (2026-12-24): Jokulhaups destroys every opposing land; Wildfire takes four per head.
+    CHECK(GoldFishRunner::DeckMayLockOpponent(FtDeckWith({ "Jokulhaups" })));
+    CHECK(GoldFishRunner::DeckMayLockOpponent(FtDeckWith({ "Wildfire" })));
     CHECK_FALSE(GoldFishRunner::DeckMayLockOpponent(FtDeckWith({})));
     // The SIDEBOARD counts only when a main-deck wish can reach it: Vampires' wishless sideboard Worldfire is out.
     CHECK_FALSE(GoldFishRunner::DeckMayLockOpponent(FtDeckWith({ "Captivating Vampire" }, { "Worldfire" })));
@@ -955,6 +958,13 @@ TEST_CASE("free turns: the certificate's deck precondition (GoldFishRunner::Deck
     Decklist ansi = an;
     ansi.mainboard.push_back(CardDatabase::Instance().Lookup("Sire of Insanity")->card);
     CHECK_FALSE(GoldFishRunner::DeckLockNeedsLandStrip(ansi));
+    // The Curses land wipes (2026-12-24) act on the battlefield only, on our turn: certified like annihilator.
+    Decklist wipe = FtForests();
+    wipe.mainboard.push_back(CardDatabase::Instance().Lookup("Jokulhaups")->card);
+    wipe.mainboard.push_back(CardDatabase::Instance().Lookup("Wildfire")->card);
+    CHECK(GoldFishRunner::DeckMayLockOpponent(wipe));
+    CHECK_FALSE(GoldFishRunner::DeckTouchesOpponentZones(wipe));
+    CHECK(GoldFishRunner::DeckLockNeedsLandStrip(wipe));
 }
 
 TEST_CASE("free turns: the spawn land requirement reads the battlefield only (the T1 lever is deleted)")

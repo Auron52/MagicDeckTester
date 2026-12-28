@@ -493,3 +493,36 @@ we are likely to play, fetch Thirst first.
 -> A fetch option helps the clock iff it makes the projected kill upkeep earlier (Cruel Reality included: its first
 upkeeps go to sacrifices while the head has creatures). Cruel Reality comes off the Misfortunes menu only when it does
 not help the clock AND another menu Curse does; it is always offered when no other Curse remains.
+
+## Curses implementation reconciliation — Codex, 2026-12-28
+
+The Curses policy above, including revisions 1–3 and the subsequent USER answers, is now implemented provisionally on `wip/curses-land-20261228` in CursesProvider. This supersedes the introduction's old “Nothing is built” statement for Curses only. Planeswalkers and Triple Triad are owned by other streams; their content above is preserved evidence, not a claim that this stream implemented them. No new mana-quota question is outstanding: the USER already settled it.
+
+The unrolled keep order governs quota pressure: first two lands, core Misfortunes/proxy, third land, one other Curse (or the first Brainspoil when the USER's castability rule prefers it), first Jokulhaups, first acceleration, fourth land, mana toward five, first Brainspoil follow-up above the sixth mana, then the remaining overflow tiers. Board sources satisfy mana quotas. Castability uses the mana payment solver on visible forecast boards: held land drops and held Birds/Sprawl whose deployment cost is actually payable now; RR is enforced. A creatureless opponent allows Cruel Reality one extra held land drop and the next untap. Both land orders are tried, so Savage Lands now plus Forest next is recognized regardless of hand order. Fetch/shock life costs are included. Kodama's Reach is conservatively not credited with unseen basics. A hoped-for draw never counts. The imported USER-approved madness refinement supersedes the old “no madness preference” deferral at real cleanup only. A jointly payable Bloodletting-plus-burn lethal package promotes those cards (only the usable held Bolts receive that promotion); the shared Curse calculator keeps damage multiplication separate from life loss and respects per-head 2HG attachment.
+
+A fully distinct final tie order, subordinate to buckets and state promotions, is pinned by a decklist unit test:
+
+1. Curse of Misfortunes
+2. Brainspoil
+3. Curse of Thirst
+4. Curse of Bloodletting
+5. Cruel Reality
+6. Curse of Fool's Wisdom
+7. Jokulhaups
+8. Wildfire
+9. Lightning Bolt
+10. Kodama's Reach
+11. Utopia Sprawl
+12. Birds of Paradise
+13. Toxic Deluge
+14. Wooded Foothills
+15. Bloodstained Mire
+16. Overgrown Tomb
+17. Stomping Ground
+18. Blood Crypt
+19. Savage Lands
+20. Forest
+21. Swamp
+22. Mountain
+
+`MTG_CURSES_BUCKET_DISCARD` and `MTG_CURSES_BUCKET_BOTTOM` default ON provisionally under the standing direction. Setting the policy off restores the generic shed and rollout bottoming; setting only bottoming off retains the cleanup policy and restores bottom trials. The inherited exact transmute target prune, its default-off Bloodletting amendment, and the N=4/N=5 wipe clocks are unchanged. Full sourced USER answers above remain authoritative. Validation is in progress, with results to be recorded in analysis-Curses.md.

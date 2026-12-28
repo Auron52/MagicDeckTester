@@ -1,0 +1,91 @@
+{
+  "card_scores": {
+    "Birds of Paradise": [
+      0.32179163800351596,
+      -0.062230526013221876
+    ],
+    "Blood Crypt": [
+      0.14775774118922413
+    ],
+    "Bloodstained Mire": [
+      0.1643011220476005
+    ],
+    "Brainspoil": [
+      0.15771349862258965
+    ],
+    "Cruel Reality": [
+      -0.020718616163301284
+    ],
+    "Curse of Bloodletting": [
+      -0.2097812900766005
+    ],
+    "Curse of Fool's Wisdom": [
+      -0.2710106235052008
+    ],
+    "Curse of Misfortunes": [
+      0.4968658417453593,
+      -0.12387387387387339
+    ],
+    "Curse of Thirst": [
+      -0.09693815064298761
+    ],
+    "Forest": [
+      0.12500758418444757,
+      -0.10315997366688645
+    ],
+    "Jokulhaups": [
+      -0.10864401747465724,
+      -0.18863915911886409
+    ],
+    "Kodama's Reach": [
+      0.18308176841744483,
+      -0.16827525233920326
+    ],
+    "Lightning Bolt": [
+      -0.3920313942751612,
+      -0.29540450316073574
+    ],
+    "Mountain": [
+      -0.12249076068171583
+    ],
+    "Overgrown Tomb": [
+      0.04064225305514757
+    ],
+    "Savage Lands": [
+      -0.19144834837466007,
+      -0.4013569321533925
+    ],
+    "Stomping Ground": [
+      0.09968940211397292
+    ],
+    "Swamp": [
+      -0.16077230957977218
+    ],
+    "Toxic Deluge": [
+      -0.3944444444444448
+    ],
+    "Utopia Sprawl": [
+      0.15027006703531498,
+      0.28387120488127593
+    ],
+    "Wildfire": [
+      -0.3003130079662535
+    ],
+    "Wooded Foothills": [
+      0.3071555020881629,
+      -0.2531791907514451
+    ]
+  },
+  "hand_score_threshold": -1e+18,
+  "mulligan": {
+    "bottom_order": "count_first",
+    "curve_check": "two_drop",
+    "max_lands": 5,
+    "min_color_sources": {},
+    "min_lands": 1,
+    "min_playable": 0,
+    "required_pieces": [],
+    "stop_at": 4
+  },
+  "version": 1
+}
