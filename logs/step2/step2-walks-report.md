@@ -296,3 +296,23 @@ with the measurement recorded at `LinePaysWalkEligible`.
 
 The enumerator could emit the REALISED plan (the spells without the unpayable activation) so the gate can refuse the
 phantom that `MTG_LINEPAYS_ACT_DROP_OK` now lets through as a payable cast line.
+
+### Item 4: paired A/B at play settings (v16, ab15.json: 25 decks, 8000 games, held-out seed 8940001, three concurrent 10-thread processes, MTG_PGO=0)
+
+| | CPU total | over the +25% kill line | play (faster / slower / net turns) |
+|---|---|---|---|
+| CONFIRM (4) | **+0.3%** | Sea Creatures +30.1% (Jumbo +20.0%, EDF +11.9%, Beasts +10.2%) | 7 / 51 / **+44**: Maze's End +34 (1/35), AA +10 (0/10) |
+| FULL (1) | **+12.5%** | Jumbo +76.8%, Sea +65.1%, Beasts +43.1%, AA +34.5%, EDF +31.4% | 12 / 65 / **+53**: Maze's End +47 (5/52), AA +7 (0/7) |
+
+FULL: 31.4M trials, 3,246 s of trial time (fail-fast noes 2,282 s = 70%). CONFIRM: 3.33M trials, 495 s. (v8's FULL was
++54.9% CPU: the casts-made check, fail-fast and ACT_DROP_OK roughly quartered the excess, but five decks are still
+over the line.) Per-deck tables: `$S/ab15/{m4,m1}.cmp.txt`, moved games `$S/ab15/{m4,m1}.moved.tsv`.
+
+**The play result does not reproduce.** Re-running the A/B's Maze's End job alone (same binary, same manifest entry,
+CONFIRM, 2 threads, `$S/mz/m400.m4.*`): all 400 games equal the off arm, 0 slower. The 36 games where the A/B's
+CONFIRM arm differs from off: all 36 equal off when re-run alone, also with the plan cache shrunk to 1 MB (every store
+refused: not a plan-cache history effect). gi 304 equals off standalone, after five Maze games on one thread, and
+after one game of each of the other 24 decks on one thread. So in the A/B's configuration (three 10-thread processes at
+once, a loaded box) the trial arms played differently from the same arms in any smaller configuration. Off is stable:
+its A/B outcomes equal every rerun. Being measured: the A/B shape repeated (off once, CONFIRM twice, concurrently) to
+see whether CONFIRM is reproducible against itself, and the AA job re-run alone.
