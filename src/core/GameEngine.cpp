@@ -1390,7 +1390,63 @@ void GameEngine::UpkeepTail(GameState& state)
     PerformUpkeepDoubleSelfCounters(state);   // Primordial Hydra (lockstep: SimulateEndAndStartNextTurn)
     // Fading (Saproling Burst): remove a fade counter, or sacrifice if you cannot -- and the LTB
     // then destroys every token it made. Lockstep twin in TurnSolver::SimulateEndAndStartNextTurn.
-    PerformUpkeepFading(state);
+    // DUEL REPLAY DETAIL (set7 review, EE-Merfolk game 6 seq 84-88; LOG ONLY): fading wrote no step, so a Parallax
+    // Wave that lost its last counter vanished between two steps and the creatures it had exiled came back only as
+    // a SYNC. Under the UPKEEP off-phase (a traced duel side only) each fade counter removed, each fading sacrifice
+    // and each card that entered during fading (the Wave's linked exiles, ReturnExiledUntilLeaves) is recorded as an
+    // ABILITY step. fold_digest=false inside a LogOnly scope, and nothing runs unless the off-phase is open, so the
+    // digest and every goldfish / untraced game are unchanged.
+    if (m_logger != nullptr && m_logger->InOffPhase())
+    {
+        struct FadeSrc { int num; std::string name; int counters; };
+        std::vector<FadeSrc> fade_srcs;
+        std::vector<int> bf_before;
+        bf_before.reserve(state.battlefield.size());
+        for (const Permanent& p : state.battlefield)
+        {
+            bf_before.push_back(p.card.m_number);
+            if (p.controller_index != state.active_player_index || p.def_absent) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d == nullptr || d->params.fading_counters <= 0) { continue; }
+            fade_srcs.push_back(FadeSrc{p.card.m_number, p.card.m_name.str(), p.fade_counters});
+        }
+        PerformUpkeepFading(state);
+        if (!fade_srcs.empty())
+        {
+            const GameLogger::LogOnly no_fold(m_logger);
+            std::string gone;   // the sacrificed sources, named on the returns their leave trigger made
+            for (const FadeSrc& f : fade_srcs)
+            {
+                const Permanent* now = nullptr;
+                for (const Permanent& p : state.battlefield)
+                {
+                    if (p.controller_index == state.active_player_index && p.card.m_number == f.num) { now = &p; break; }
+                }
+                if (now != nullptr)
+                {
+                    if (now->fade_counters < f.counters)
+                    {
+                        m_logger->LogAbility(f.num, f.name, "fading: remove a fade counter ("
+                                             + std::to_string(now->fade_counters) + " left)", false);
+                    }
+                    continue;
+                }
+                m_logger->LogAbility(f.num, f.name, "fading: no fade counter left -- sacrificed", false);
+                gone = gone.empty() ? f.name : gone + ", " + f.name;
+            }
+            for (const Permanent& p : state.battlefield)
+            {
+                if (std::find(bf_before.begin(), bf_before.end(), p.card.m_number) != bf_before.end()) { continue; }
+                m_logger->LogAbility(p.card.m_number, p.card.m_name.str(),
+                                     "returns to the battlefield (" + (gone.empty() ? std::string("fading") : gone)
+                                     + " left)", false);
+            }
+        }
+    }
+    else
+    {
+        PerformUpkeepFading(state);
+    }
     PerformUpkeepVanishing(state);   // Keldon Marauders (lockstep twin of the other upkeep site)
     // Abhorrent Overlord: "At the beginning of your upkeep, sacrifice a creature" -- the victim the
     // previous turn's plan pinned (Plan::demon_trigger_choice, high byte), consumed here whatever happens.
