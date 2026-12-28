@@ -180,3 +180,22 @@ harness (a unit-test-style tool) that does the following:
 `test/keepraw_*.py` then reads the gaps. The order of work: opt in one table deck, build the harness, then run the
 survey (how often the pick differs, the gap in se units, the share inside the noise band, and for direction B the
 rollouts skipped).
+
+## Step 1 A/B result (2026-12-28, parent session)
+
+One pooled batch, 9,468 games (`build/scratch/keeptable-discard/ab.out`, 384 jobs). Arms: rule (`MTG_KEEP_VIA_BUCKETS=1`) vs
+default keep, both with shipped bucket bottoming, d5 b20, MTG_PGO=0. Only seeds whose mulligan count differs are played;
+the population delta divides by all seeds (Cantrips 16,000; Wild Pair 8,000). d = rule - default, avg win turn.
+
+| deck / format | differing | d on differing (se) | slower/faster | population d (se) | cost on differing, ms/game rule vs default |
+|---|---|---|---|---|---|
+| Cantrips std | 821 | +0.073 (0.046) | 257/192 | +0.0038 (0.0024) | 14,015 vs 26,095 |
+| Cantrips 2HG | 821 | +0.095 (0.049) | 256/203 | +0.0049 (0.0025) | 14,008 vs 21,255 |
+| Wild Pair std | 1,546 | +0.032 (0.036) | 572/527 | +0.0063 (0.0070) | 4,801 vs 4,210 |
+| Wild Pair 2HG | 1,546 | -0.032 (0.035) | 544/559 | -0.0061 (0.0067) | n/a |
+
+Cantrips by group (std / 2HG): 7-card five-landers the rule mulligans (n=282) +0.106/+0.106; 7-card four-landers (n=29)
++0.517 in 2HG; second-hand mulligans (m1, n=46) +0.33/+0.44; one-landers at a 5-card keep (n=333) +0.01/+0.01 (neutral).
+Wild Pair: one-land + Bloom sevens the rule keeps (n=354) -0.107 std; sevens with 2 lands the rule mulligans (n=152) -0.414 std
+(better); m0 keeps with 3 lands (n=94) +0.30 std. Verdict: Wild Pair rule = neutral; Cantrips rule = slightly worse
+(~1.6-1.9 se), concentrated in mulliganing 7-card 5-landers and second-hand mulligans. Both stay OFF pending the USER.
