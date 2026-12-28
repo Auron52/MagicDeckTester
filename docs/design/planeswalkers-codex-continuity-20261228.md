@@ -116,3 +116,19 @@ claim; the current Codex turn stays active.
 - Coin and Curses worktrees/files belong to their agents. PRIMARY's unrelated ref_bench/untracked
   deck folders are preserved. Viewer remains PRIMARY only. Reference safety scan rc0, no refs changed.
 
+### Pre-build evidence-infrastructure correction, 21:09 UTC
+
+No new PW compilation had started (still waiting Curses final marker). Stopped ONLY the queued
+build wrapper1259027 and queued validation1267167, then integrated testing-only per-job
+`MTG_PW_DISCARD_FAN` (defaultOFF), plus the shared Panglacial reference snapshot. The fan lets
+Stage5i compare every searched shed against the bucket's first pick; normal one-candidate play
+is unchanged when it is off. Added a fixture for full order and staged/required protection.
+Commit db91859db; data309be5bc4. New source remains uncompiled/unmeasured.
+
+Root will re-pin build3 and validation wrappers to THIS documentation checkpoint, retaining the
+same Curses prerequisite, canonical build commands, side/lane bounds, and eight scenarios.
+Validation identity guards now execute AFTER admission and recheck HEAD/source/scenarios and
+binary hashes again after completion. Exact-storage manifest explicitly disables the fan in both
+arms. Triple's queued build waits the same PW success marker; it has not started either.
+Latest wrapper IDs/waiters live in PRIMARY's tracked handoff and scratch watcher inventory.
+
