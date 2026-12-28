@@ -320,6 +320,243 @@ bool TripleTriadProvider::LazyCastTriggerTargetFan() const
     return on;
 }
 
+// ---- THE CAST ORDER (USER-approved 2026-12-27) -----------------------------------------------------------------------
+// docs/design/cast-order-drafts-cantrips-pw-triple.md, "Triple Triad (15 nonland names)"; USER: "Cantrips and Triple orders
+// OK as drafted", answer 12 ("I think that order is reasonable, since we might choose to free cast the Triple Triad if
+// nothing else good shows up"), answer 13 (the tutor order "shouldn't matter much here because they all mess each other
+// up"). ONE rank per card, every card of the list distinct (USER 2026-12-26: "we should make the order full with one item
+// per line"); keyed off card params, as the Wild Pair order is. The reasons, per rank (the draft's table):
+//   10 Utopia Sprawl       a 1-mana land Aura on an untapped Forest gives its mana back the same turn
+//   20 Wild Growth         same reason (+{G})
+//   30 Overgrowth          net -1 mana the turn it lands: after the 1-mana Auras, before the bigger spells it helps pay for
+//   40 Arbor Elf           sick this turn, so position does not matter; fixed with the mana pieces
+//   50 Voyaging Satyr      same
+//   60 One with the Multiverse   before every spell it can make free (its free cast is live the turn it lands)
+//   70 Triple Triad        before the tutors, so each card they stack is what Triad exiles at our next upkeep
+//   80 Kozilek             its cast trigger draws 4: the first creature, so those cards are in hand for the rest of the turn
+//   90 Emrakul             its extra-turn trigger does not depend on position
+//  100 Ulamog              its cast trigger exiles two permanents; fixed here
+//  110 Platinum Emperion   "your life total can't change": after anything this turn that pays life
+//  120 Terastodon          last creature: it destroys up to three of OUR noncreature permanents, already tapped
+//  130 Enlightened Tutor   the tutors go last; Enlightened first of the three (USER: "the weakest of the search-to-top")
+//  140 Worldly Tutor       before Congregation, so it does not bury Congregation's ordered package
+//  150 Congregation at Dawn  LAST: its 3-card package is ordered as a unit (USER: "I essentially always hold it")
+// An off-list card (a screening arm) lands after the list at 200 + its generic rank. MTG_TRIPLE_CAST_ORDER (DEFAULT ON,
+// per-job heurarm slot so its A/B pools in one batch); =0 -> the generic rank.
+namespace
+{
+constexpr int kTtRankSprawl      = 10;
+constexpr int kTtRankWildGrowth  = 20;
+constexpr int kTtRankOvergrowth  = 30;
+constexpr int kTtRankArborElf    = 40;
+constexpr int kTtRankSatyr       = 50;
+constexpr int kTtRankMultiverse  = 60;
+constexpr int kTtRankTriad       = 70;
+constexpr int kTtRankKozilek     = 80;
+constexpr int kTtRankEmrakul     = 90;
+constexpr int kTtRankUlamog      = 100;
+constexpr int kTtRankEmperion    = 110;
+constexpr int kTtRankTerastodon  = 120;
+constexpr int kTtRankEnlightened = 130;
+constexpr int kTtRankWorldly     = 140;
+constexpr int kTtRankCongregation = 150;
+constexpr int kTtRankOffList     = 200;
+
+bool TripleCastOrderOn()
+{
+    static const bool on = EnvOn("MTG_TRIPLE_CAST_ORDER", true);   // DEFAULT ON (USER-approved order); =0 generic
+    return heurarm::Flag(heurarm::TRIPLE_CAST_ORDER, on);
+}
+}   // namespace
+
+int TripleTriadProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    if (!TripleCastOrderOn()) { return DeckProvider::CastOrderRank(s, def); }
+    const CardParams& q = def.params;
+    const bool creature = def.card.IsCreature();
+    if (q.is_land_aura && q.etb_choose_color)                       { return kTtRankSprawl; }
+    if (q.is_land_aura && q.land_aura_extra_mana == 1)              { return kTtRankWildGrowth; }
+    if (q.is_land_aura && q.land_aura_extra_mana >= 2)              { return kTtRankOvergrowth; }
+    if (creature && q.untap_target_land && !q.untap_target_land_subtype.empty()) { return kTtRankArborElf; }
+    if (creature && q.untap_target_land)                            { return kTtRankSatyr; }
+    if (q.free_hand_or_top_cast_once_own_turn)                      { return kTtRankMultiverse; }
+    if (q.upkeep_triad_exile_free_play)                             { return kTtRankTriad; }
+    if (creature && q.cast_trigger_draw > 0)                        { return kTtRankKozilek; }
+    if (creature && q.cast_trigger_extra_turns > 0)                 { return kTtRankEmrakul; }
+    if (creature && q.cast_trigger_exile_target_permanents > 0)     { return kTtRankUlamog; }
+    if (creature && q.controller_life_cant_change)                  { return kTtRankEmperion; }
+    if (creature && q.etb_destroy_own_noncreature_max > 0)          { return kTtRankTerastodon; }
+    if (q.tutor_to_top && q.tutor_top_count > 1)                    { return kTtRankCongregation; }
+    if (q.tutor_to_top)
+    {
+        const bool creature_tutor = std::find(q.tutor_types.begin(), q.tutor_types.end(), "Creature") != q.tutor_types.end();
+        return creature_tutor ? kTtRankWorldly : kTtRankEnlightened;
+    }
+    return kTtRankOffList + DeckProvider::CastOrderRank(s, def);
+}
+
+bool TripleTriadProvider::CastOrderTotalByName() const { return TripleCastOrderOn(); }
+
+const char* TripleTriadProvider::CastOrderTierName(int rank) const
+{
+    if (!TripleCastOrderOn()) { return DeckProvider::CastOrderTierName(rank); }
+    switch (rank)
+    {
+        case kTtRankSprawl:       return "UTOPIA SPRAWL: a 1-mana land Aura pays itself back the same turn";
+        case kTtRankWildGrowth:   return "WILD GROWTH: a 1-mana land Aura (+{G})";
+        case kTtRankOvergrowth:   return "OVERGROWTH: net -1 the turn it lands, before what it helps pay for";
+        case kTtRankArborElf:     return "ARBOR ELF: sick this turn; fixed with the mana pieces";
+        case kTtRankSatyr:        return "VOYAGING SATYR: sick this turn; fixed with the mana pieces";
+        case kTtRankMultiverse:   return "ONE WITH THE MULTIVERSE: before every spell it can make free";
+        case kTtRankTriad:        return "TRIPLE TRIAD: before the tutors, so their stacked card is its next flip";
+        case kTtRankKozilek:      return "KOZILEK: first creature, its draw 4 is in hand for the rest of the turn";
+        case kTtRankEmrakul:      return "EMRAKUL: extra-turn trigger, order-neutral";
+        case kTtRankUlamog:       return "ULAMOG: cast-trigger exile, order-neutral";
+        case kTtRankEmperion:     return "PLATINUM EMPERION: after anything this turn that pays life";
+        case kTtRankTerastodon:   return "TERASTODON: last creature, destroys our already-tapped noncreatures";
+        case kTtRankEnlightened:  return "ENLIGHTENED TUTOR: the tutors go last (USER: the weakest of the three)";
+        case kTtRankWorldly:      return "WORLDLY TUTOR: before Congregation, so it does not bury its package";
+        case kTtRankCongregation: return "CONGREGATION AT DAWN: LAST, its 3-card package ordered as a unit";
+        default: break;
+    }
+    return rank >= kTtRankOffList ? "OFF-LIST card: after the list, in its generic order" : nullptr;
+}
+
+// ---- THE TUTOR-TO-TOP RESET WHILE ONE WITH THE MULTIVERSE IS OURS (MTG_TRIPLE_TOP_RESOLVE) -------------------------------
+// Completeness (docs/design/triple-tutor-sequencing-investigation.md R3/3b; USER 2026-12-27: "we should consider the order
+// where we do cast before and after one of these effects ... you kind of have to consider before any card is put on top
+// and after a card is put on top by a tutor to get the whole picture"). With the no-bury prune a plan never holds two
+// tutors without a consumer, so the chain "tutor, top cast, tutor, top cast" in ONE main needs a re-solve after EACH
+// tutor; the site-10 top-spell arming gives one per main. The Stompy reset (TopResolveActive: a tutor-to-top arms the
+// deferred re-solve, re-arming inside continuations) does exactly that. Scoped to boards where a One with the Multiverse
+// is ours on the battlefield or in hand -- the only same-main consumer of a stacked card -- so a game without it pays
+// nothing; hand OR battlefield so the plan-root breakpoint mask and the mid-plan apply read the same answer after it is
+// cast. DEFAULT ON (a completeness fix, measured for cost); =0 -> the one-arming-per-main behaviour.
+bool TripleTriadProvider::TopResolveOptInAt(const GameState& s) const
+{
+    static const bool on = EnvOn("MTG_TRIPLE_TOP_RESOLVE", true);   // DEFAULT ON; =0 off
+    if (!heurarm::Flag(heurarm::TRIPLE_TOP_RESOLVE, on) || HumanPlayActive()) { return false; }
+    const int me = s.active_player_index;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.cast_spells_from_library_top) { return true; }
+    }
+    for (const Card& c : s.players[me].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && d->params.cast_spells_from_library_top) { return true; }
+    }
+    return false;
+}
+
+// ---- THE TUTOR-STACK PRUNE (MTG_TRIPLE_TUTOR_NO_BURY) ------------------------------------------------------------------
+// USER 2026-12-27, VERBATIM (docs/design/cast-order-drafts-cantrips-pw-triple.md): "13. ... casting multiple of these
+// without casting or drawing the top card is going to be dominated by holding the one that was wasted, except maybe due to
+// clairvoyance." / "13. Yes, the point of my prune is that it only applies to cases where the cards on top are unused. If
+// we draw or Triad or Multiverse them then it doesn't apply." / "we, first of all, need to avoid doing multiple in the
+// upkeep before Triad (though we could do one before and one after) and multiple during the turn if no draw or Multiverse
+// cast-from-top is present, but we should consider the order where we do cast before and after one of these effects." /
+// default: "Yes, it should be on by default. As usual we should test it out, but I expect there to be no issues beyond
+// the odd clairvoyance seeing different draws."
+// The design (docs/design/triple-tutor-sequencing-investigation.md 3a) is the BACKWARD check: a tutor is refused only at
+// the moment it would bury a stacked card nothing has consumed. Consumption is only ever from the top, in order (the draw,
+// Triad's upkeep exile, One with the Multiverse's top cast), so "the first card a tutor placed is still on top" is exactly
+// "nothing it placed was used" (Congregation's package: one card consumed and the check stands down). The do-nothing
+// option, the one-before / one-after Triad interleave and "tutor, top cast, tutor" are all untouched.
+bool TripleTriadProvider::TutorNoBuryOn()
+{
+    static const bool on = EnvOn("MTG_TRIPLE_TUTOR_NO_BURY", true);   // DEFAULT ON (USER 2026-12-27); =0 every tutor
+    return heurarm::Flag(heurarm::TRIPLE_TUTOR_NO_BURY, on);
+}
+
+// The library top is still the first card a search-to-top tutor placed (GameState::top_stacked_card_number, stamped by
+// PerformTutor / the ordered package with the card's identity, so a consumed stack self-invalidates). The turn bound only
+// guards a stale stamp: a stacked card never survives our next draw step on top.
+bool TripleTriadProvider::StackedTopUnconsumed(const GameState& s)
+{
+    if (s.top_stacked_card_number <= 0) { return false; }
+    const Player& ap = s.ActivePlayer();
+    if (ap.library.empty() || ap.library.front().m_number != s.top_stacked_card_number) { return false; }
+    return s.top_stacked_turn >= s.TurnSeq() - 1;
+}
+
+namespace
+{
+bool TtTutorToTopDef(const CardDefinition* d) { return d != nullptr && d->params.tutor_to_top && !d->card.IsCreature(); }
+const CardDefinition* TtActionDef(const Action& a)
+{ return a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name); }
+// A plan cast that provably does NOT consume the library top before the tutors that follow it: every card of the list
+// but Kozilek (its cast trigger draws 4), keyed off params. Anything else -- a top cast (it IS a consumer), an off-list
+// card, a non-cast action -- counts as a possible consumer, so the plan filter below only ever under-prunes.
+bool TtProvablyNonConsumer(const Action& a)
+{
+    if (a.kind != Action::Kind::CastFromHand || a.cast_from_top) { return false; }
+    const CardDefinition* d = TtActionDef(a);
+    if (d == nullptr) { return false; }
+    const CardParams& q = d->params;
+    if (q.cast_trigger_draw > 0) { return false; }
+    return q.is_land_aura || q.untap_target_land || q.free_hand_or_top_cast_once_own_turn || q.upkeep_triad_exile_free_play
+        || q.cast_trigger_extra_turns > 0 || q.cast_trigger_exile_target_permanents > 0 || q.controller_life_cant_change
+        || q.etb_destroy_own_noncreature_max > 0 || TtTutorToTopDef(d);
+}
+}   // namespace
+
+// THE PRIORITY HOST (upkeep, main preparation, in-response windows; UpkeepPriority.h's Spell section). Refuses a
+// tutor-to-top cast (1) while a stacked card is unconsumed on top (R1: one before Triad's exile, the next only after it
+// resolves), and (2) while our own tutor-to-top spell is the TOP stack object: the new one resolves first and the one
+// below then shuffles its card away (the same dominated shape as casting it second). Pass / resolve is always offered.
+bool TripleTriadProvider::OffersPriorityInstantCast(const GameState& s, const Action& a) const
+{
+    if (!TutorNoBuryOn() || a.cast_from_top) { return true; }
+    if (!TtTutorToTopDef(TtActionDef(a))) { return true; }
+    if (StackedTopUnconsumed(s)) { return false; }
+    if (!s.stack.empty())
+    {
+        const StackEntry& top = s.stack.back();
+        if (top.type == StackEntry::EntryType::Spell && top.controller_index == s.active_player_index
+            && TtTutorToTopDef(CardDatabase::Instance().LookupCached(top.source)))
+        { return false; }
+    }
+    return true;
+}
+
+// THE BASE PLAN LIST (R2): live only when a plan could bury -- two tutor-to-top cards in hand, or one with a stacked card
+// unconsumed on top. One hand scan per enumeration.
+bool TripleTriadProvider::PlanListFilterLive(const GameState& s) const
+{
+    if (!TutorNoBuryOn()) { return false; }
+    int tutors = StackedTopUnconsumed(s) ? 1 : 0;
+    for (const Card& c : s.ActivePlayer().hand)
+    {
+        if (TtTutorToTopDef(CardDatabase::Instance().LookupCached(c)) && ++tutors >= 2) { return true; }
+    }
+    return false;
+}
+
+// Removes a plan whose tutor-to-top casts (plus an unconsumed stacked top) number two or more while EVERY other action of
+// the plan is a provable non-consumer: in any execution order the later tutor then shuffles away a card nothing used.
+// Order-independent and one-sided (a plan holding any possible consumer is kept), so it never removes the interleave
+// "top cast, tutor" or a Kozilek draw between. The empty plan (do nothing) holds no tutor and is never removed.
+void TripleTriadProvider::PlanListAdmit(const GameState& s, const std::vector<PlanView>& plans,
+                                        std::vector<char>& admit) const
+{
+    const int stacked = StackedTopUnconsumed(s) ? 1 : 0;
+    for (std::size_t i = 0; i < plans.size(); ++i)
+    {
+        const std::vector<Action>& acts = *plans[i].actions;
+        int tutors = stacked;
+        bool consumer = false;
+        for (const Action& a : acts)
+        {
+            if (!TtProvablyNonConsumer(a)) { consumer = true; break; }
+            if (TtTutorToTopDef(TtActionDef(a))) { ++tutors; }
+        }
+        if (!consumer && tutors >= 2) { admit[i] = 0; }
+    }
+}
+
 namespace {
 // What Congregation at Dawn is set up for (USER 2026-12-18; docs/design/triple-preparation-branching-20261218-claude.md).
 struct TripleCongPlan
@@ -56692,7 +56929,8 @@ static bool StompyNoTargetRankEnabled()
 
 bool TopResolveActive(const GameState& s)
 {
-    return TopResolveEnabled() || ResolveProvider(s).TopResolveOptIn();
+    const DecisionProvider& prov = ResolveProvider(s);
+    return TopResolveEnabled() || prov.TopResolveOptIn() || prov.TopResolveOptInAt(s);
 }
 
 namespace

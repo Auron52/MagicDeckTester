@@ -2968,6 +2968,21 @@ inline std::vector<int> FreeHandOrTopCastSourceNumbers(const GameState& s)
     }
     return sources;
 }
+// A ONE WITH THE MULTIVERSE PERMISSION THAT APPEARED (the breakpoint site-10 rule, as TopSpellNewlyPlayable): a live
+// free hand-or-top cast source on the battlefield now that was not live in `before` (FreeHandOrTopCastSourceNumbers
+// taken before the cast). A plan's cast sources are collected once from its root board, so the free-cast variants of a
+// One with the Multiverse cast EARLIER IN THE SAME MAIN exist only through the re-solve this arms
+// (docs/design/triple-tutor-sequencing-investigation.md Q3; test/scenarios/triple_owtm_free_*_same_main_*.json).
+inline bool FreeHandOrTopCastNewlyLive(const std::vector<int>& before, const GameState& s)
+{
+    for (const Permanent& p : s.battlefield)
+    {
+        if (FreeHandOrTopCastSourceLive(s, p)
+            && std::find(before.begin(), before.end(), p.card.m_number) == before.end())
+        { return true; }
+    }
+    return false;
+}
 inline void ResetFreeHandOrTopCastPermissions(GameState& s)
 {
     // Every object resets, even if controlled by the other player at this

@@ -1,0 +1,87 @@
+{
+ "deck": "decks/Triple Triad/Triple Triad.cod",
+ "turn": 5,
+ "on_the_play": true,
+ "resume_at": "main1",
+ "lands_played_this_turn": 1,
+ "active_life": 20,
+ "opponent_life": 20,
+ "battlefield": [
+  {
+   "name": "One with the Multiverse"
+  },
+  {
+   "name": "Triple Triad"
+  },
+  {
+   "name": "Forest"
+  },
+  {
+   "name": "Forest"
+  },
+  {
+   "name": "Forest"
+  },
+  {
+   "name": "Forest"
+  },
+  {
+   "name": "Stomping Ground"
+  },
+  {
+   "name": "Stomping Ground"
+  },
+  {
+   "name": "Stomping Ground"
+  },
+  {
+   "name": "Breeding Pool"
+  },
+  {
+   "name": "Breeding Pool"
+  },
+  {
+   "name": "Temple Garden"
+  },
+  {
+   "name": "Sacred Foundry"
+  },
+  {
+   "name": "Sacred Foundry"
+  }
+ ],
+ "hand": [
+  "Worldly Tutor",
+  "Worldly Tutor"
+ ],
+ "library_top": [
+  "Forest",
+  "Forest",
+  "Forest"
+ ],
+ "library": [
+  "Emrakul, the Aeons Torn",
+  "Ulamog, the Ceaseless Hunger"
+ ],
+ "library_filler": "Forest",
+ "library_size": 30,
+ "depth": 3,
+ "budget_ms": 200,
+ "max_turns": 7,
+ "expect_win_turn": 5,
+ "expect_log_sequence": [
+  "T5 MAIN_1 CAST_SPELL Worldly Tutor",
+  "T5 MAIN_1 CAST_SPELL Emrakul, the Aeons Torn",
+  "T5 MAIN_1 CAST_SPELL Worldly Tutor",
+  "T5 MAIN_1 CAST_SPELL Ulamog, the Ceaseless Hunger"
+ ],
+ "_comment": [
+  "TWO TUTOR -> TOP-CAST PAIRS IN ONE MAIN (docs/design/triple-tutor-sequencing-investigation.md R3/3b; USER 2026-12-27: \"we should",
+  "consider the order where we do cast before and after one of these effects\").",
+  "T5 main 1, land drop used, One with the Multiverse live (free cast unused), 12 untapped lands, two Worldly Tutors, Emrakul and",
+  "Ulamog deep in the library, opponent at 20. Line: Worldly -> Emrakul on top -> free-cast it from the top (extra turn) -> Worldly",
+  "-> Ulamog on top -> pay 10 and cast it from the top. In the extra turn Emrakul 15 + Ulamog 10 kill. Without the second",
+  "tutor/top-cast pair this main, Ulamog arrives a turn later (summoning sick) and the kill slips to turn 6. Needs a re-solve after",
+  "EACH tutor (the tutor-to-top reset, TripleTriadProvider::TopResolveOptInAt); the no-bury prune forbids the two tutors back to back. Triple Triad is staged on the battlefield so triad_rules_observable is on, as in real Triple games (GoldFishRunner::StampReachableOpponentRules)."
+ ]
+}

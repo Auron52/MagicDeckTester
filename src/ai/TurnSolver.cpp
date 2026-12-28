@@ -90066,6 +90066,10 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             if (fopt != nullptr) { opt = fopt; }
         }
         const CardDefinition& def = *opt;
+        // ...and the FREE-CAST twin (One with the Multiverse): the live free hand-or-top cast sources before a cast of a
+        // card that grants one, for FreeHandOrTopCastNewlyLive at the same arming site. Empty (no scan) for every other card.
+        const std::vector<int> free_src_at_cast = def.params.free_hand_or_top_cast_once_own_turn
+            ? FreeHandOrTopCastSourceNumbers(state) : std::vector<int>{};
         RingScryPinScope ring_scry(def.params.etb_ring_tempts > 0 ? riders.scry_pin : -1);
         if (mana_waived && !WaivedCastAlternativePinLegal(def, tutor_target)) { return; }
         if (!CastMandatoryVictimsPresent(state, state.active_player_index, def, tutor_target)) { return; }
@@ -94122,6 +94126,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             && (TurnSolver::HandGainedACard(hand_at_cast, state)
                 || TurnSolver::TopLandNewlyPlayable(top_at_cast, state, karoo_deferred)
                 || TopSpellNewlyPlayable(spell_top_at_cast, state)
+                // ...and a NEW free hand-or-top cast permission (One with the Multiverse resolved): its free cast of an
+                // OLD hand card (Triple Triad, an Eldrazi) is a new option the plan's root-collected sources could not hold.
+                || (def.params.free_hand_or_top_cast_once_own_turn && FreeHandOrTopCastNewlyLive(free_src_at_cast, state))
                 // A graveyard Equipment returned to the battlefield (Forge Anew's ETB) is the same
                 // rule: a new equip option the plan's own Equip candidates could not see.
                 || TurnSolver::EquipmentReturnedFromGraveyard(gyeq_at_cast, state)
@@ -94143,13 +94150,18 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             // clears rdb_hand on the same verdict.
             static const std::vector<int> kNoHand;
             const bool hand_gained = TurnSolver::HandGainedACard(hand_at_cast, state);
-            const bool other_half  = hand_gained || TurnSolver::TopLandNewlyPlayable(top_at_cast, state, karoo_deferred)
-                || TopSpellNewlyPlayable(spell_top_at_cast, state)
-                                  || TurnSolver::EquipmentReturnedFromGraveyard(gyeq_at_cast, state);
+            // A free-cast arming (One with the Multiverse) is for OLD hand cards, like the put-only arming: the empty
+            // snapshot, so no hand card reads as one the plan declined.
+            const bool free_armed  = def.params.free_hand_or_top_cast_once_own_turn
+                && FreeHandOrTopCastNewlyLive(free_src_at_cast, state);
+            const bool other_half  = !free_armed
+                && (hand_gained || TurnSolver::TopLandNewlyPlayable(top_at_cast, state, karoo_deferred)
+                    || TopSpellNewlyPlayable(spell_top_at_cast, state)
+                    || TurnSolver::EquipmentReturnedFromGraveyard(gyeq_at_cast, state));
             deferred_hand_before     = deferred_snapshot(other_half ? hand_at_cast : kNoHand);
             deferred_put_armed       = true;   // site 10, its own bit (see deferred_site_index)
             live_d0_inline_arm();
-            if (bpputcensus::On() && !other_half)
+            if (bpputcensus::On() && !other_half && !free_armed)
             { bpputcensus::NoteArming(bfput_at_cast, state, name); deferred_put_only_src = name; }
         }
         // THE d0 EXECUTOR'S OTHER INLINE CLASSES (live d0 inline mode only; g_live_d0_inline): a PLAN-LEVEL cast of a

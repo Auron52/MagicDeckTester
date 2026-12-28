@@ -1287,6 +1287,9 @@ enum Slot : int
     WILDPAIR_BUCKET_BOTTOM,   // MTG_WILDPAIR_BUCKET_BOTTOM: SHIP opt-in (USER 2026-12-27, docs/design/bucket-bottoming-test-lever.md): Wild Pair with NO keep table bottoms by its own discard buckets (DecisionProvider::ShipsBucketBottoming), no trial games. DEFAULT ON; =0 restores the rollouts
     TRIPLE_BUCKET_DISCARD,    // MTG_TRIPLE_BUCKET_DISCARD  Triple Triad: the USER-ruled (2026-12-27, draft + Q7 Eldrazi rule + Q8 mana quotas) cleanup-discard buckets -- land floor, one Triad or an Enlightened Tutor proxy, mana to 6/RRR, Congregation, threat lines, mana to 8/UU (TripleTriadProvider::CleanupDiscardCandidates). DEFAULT ON (USER-directed); =0 -> the generic max-MV ranking
     TRIPLE_BUCKET_BOTTOM,     // MTG_TRIPLE_BUCKET_BOTTOM: SHIP opt-in (USER 2026-12-27, docs/design/bucket-bottoming-test-lever.md): Triple Triad with NO keep table bottoms by its own discard buckets (DecisionProvider::ShipsBucketBottoming), no trial games. DEFAULT ON; =0 restores the rollouts
+    TRIPLE_CAST_ORDER,        // MTG_TRIPLE_CAST_ORDER  Triple Triad: the USER-approved (2026-12-27) FULL 15-card cast order (TripleTriadProvider::CastOrderRank; docs/design/cast-order-drafts-cantrips-pw-triple.md). DEFAULT ON; =0 -> the generic rank
+    TRIPLE_TUTOR_NO_BURY,     // MTG_TRIPLE_TUTOR_NO_BURY  Triple Triad: the USER's tutor-stack prune (2026-12-27, DEFAULT ON by USER ruling): no search-to-top tutor while a card an earlier tutor stacked this turn is still unconsumed on top (or our own tutor-to-top is the top stack object), and no base plan holding two tutor-to-top casts with no consumer between. Provider RESTRICTION only; =0 -> every tutor offered
+    TRIPLE_TOP_RESOLVE,       // MTG_TRIPLE_TOP_RESOLVE  Triple Triad: the tutor-to-TOP reset (TopResolveActive) while a One with the Multiverse is ours, hand or battlefield (TripleTriadProvider::TopResolveOptInAt) -- completeness for "tutor, top cast, tutor, top cast" in one main. DEFAULT ON; =0 off. Per-job for the pooled A/B
     COUNT
 };
 
@@ -2518,6 +2521,9 @@ inline const char* Name(int slot)
         "MTG_WILDPAIR_BUCKET_BOTTOM",
         "MTG_TRIPLE_BUCKET_DISCARD",
         "MTG_TRIPLE_BUCKET_BOTTOM",
+        "MTG_TRIPLE_CAST_ORDER",
+        "MTG_TRIPLE_TUTOR_NO_BURY",
+        "MTG_TRIPLE_TOP_RESOLVE",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
