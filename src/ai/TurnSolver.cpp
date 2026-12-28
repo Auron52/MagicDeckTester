@@ -104630,6 +104630,17 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
         {
             g_bp_derive_interrupted = true;
             bpmeter::g_priced_stops.fetch_add(1, std::memory_order_relaxed);
+            // MTG_BP_PRICED_STOP_WALK (DEFAULT ON; =0 restores the walk-to-the-end; orchard-walk-cost 2026-12-28). The
+            // return above refuses THIS subset; without the stop flag the walk then visits every remaining odometer
+            // position only to refuse each one the same way, though the derivation is already interrupted and its
+            // list is discarded (BpDeriveContinuationList: EMPTY, never stored). Hinata h102 (seed 3105, d5 b30):
+            // 268,145,546 refused visits, ~80% of the game's derivation odometer, ~3,700 of its 4,826 s once the
+            // Preordain scry twins (25402952e) widened the Orchard walk. Stopping through enum_priced_stop takes the
+            // depth-0 priced exit (the partial list is returned at once and discarded by the derivation). Exact in
+            // the LIST every reader sees; it moves the priced meter (each refused visit was billed as kOdoVisit), so
+            // it is a re-pricing of waste, inert at an unlimited budget (the ceiling is never armed there).
+            static const bool s_stop_walk_env = EnvOn("MTG_BP_PRICED_STOP_WALK", true);
+            if (heurarm::Flag(heurarm::BP_PRICED_STOP_WALK, s_stop_walk_env)) { enum_priced_stop = true; }
             return;
         }
         // MTG_BP_DERIVE_METER (default OFF; see BpDeriveMeterOn): bill this visit to the armed decision
@@ -166002,6 +166013,29 @@ static BpEnumEntry* BpEnumEntryFor(const GameState& state, bool is_pre_combat,
                 static_cast<unsigned long long>(raw.h1), nr, cache.size(), bp_enum_cap,
                 plancache::PoolUsed().load(), plancache::BudgetBytes(),
                 static_cast<unsigned long long>(g_decision_epoch));
+            // MTG_BP_COMPACT_PROBE=1 (DIAGNOSTIC, print-only, orchard-walk-cost 2026-12-28): how many of the list's
+            // plans are scry twins (an action with scry_pin >= 1), and what the exact prepared-action compaction
+            // (PbLazyCompactPreparedActions, today Triad-only) would leave resident -- run on a COPY, never stored.
+            static const bool s_cprobe = EnvOn("MTG_BP_COMPACT_PROBE");
+            if (s_cprobe)
+            {
+                std::size_t twin = 0, scry_any = 0;
+                for (const TurnSolver::Plan& p : plans)
+                {
+                    bool t = false, s = false;
+                    for (const Action& a : p.actions) { if (a.scry_pin >= 1) { t = true; } if (a.scry_pin >= 0) { s = true; } }
+                    twin += t ? 1 : 0; scry_any += s ? 1 : 0;
+                }
+                std::vector<TurnSolver::Plan> cp = plans;
+                PbLazyLayout lz2 = plans_lz;
+                const long long before = PbLazyStoredBytes(plans, plans_lz, &plans_ord);
+                PbLazyCompactPreparedActions(cp, lz2, /*full_view=*/false, /*etbc_twins_only=*/false);
+                const long long after = PbLazyStoredBytes(cp, lz2, &plans_ord);
+                std::fprintf(stderr, "[bp-compact-probe] plans=%zu twin_plans=%zu scry_plans=%zu lazy=%d perm=%zu"
+                             " real_after=%zu fans_after=%zu pool_after=%zu bytes_before=%lld bytes_after=%lld\n",
+                             plans.size(), twin, scry_any, plans_lz.active ? 1 : 0, plans_ord.perm.size(),
+                             cp.size(), lz2.fan_n.size(), lz2.action_pool.size(), before, after);
+            }
             // MTG_BP_DERIVE_HIST=1 (DIAGNOSTIC, print-only, with MTG_BP_DERIVE_SLOW_MS; Elves 2026-11-27): for a list
             // of 20,000+ real plans, its SHAPES -- plans grouped by the ordered (kind, card) of their actions, counts
             // and targets left out -- the 12 largest with their size, each with the distinct per-action
