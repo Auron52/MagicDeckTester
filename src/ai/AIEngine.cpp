@@ -2388,14 +2388,17 @@ int AIEngine::BlindChooseDrawSpell(const GameState& state, const StackEntry& ent
     // (ShuffleAfterSearch is keyed by the real salt) and a put-back's later draws read the real future.
     const int seen_n = pb ? SpellDrawCount(state, def.params, entry.controller_index)
                           : std::min(def.params.cast_reorder, static_cast<int>(state.ActivePlayer().library.size()));
-    auto eval = [&](int r, int* width_out) -> int
+    // Sample k's key (k = 0: the single sample, `key` itself; k > 0: the joint sample's mix, as the K-world vote's).
+    auto key_of = [&](int k) { return k == 0 ? key : blindsearch::Mix(key, 0x4B53414D50ull + static_cast<std::uint64_t>(k)); };
+    auto eval_k = [&](int r, int k, int* width_out) -> int
     {
         blindsearch::ResolutionIsolation _iso;   // the real resolution's in-flight queues stay out of the trial
         GameState c = state;
+        const std::uint64_t kk = key_of(k);
         {
             Library& cl = c.ActivePlayer().library;
             for (int i = 0; i < seen_n && i < static_cast<int>(cl.size()); ++i) { cl.NoteKnownAt(static_cast<std::size_t>(i)); }
-            blindsearch::BlindInPlace(c, key);
+            blindsearch::BlindInPlace(c, kk);
         }
         {
             RevealLogPause _rlp;
@@ -2407,9 +2410,11 @@ int AIEngine::BlindChooseDrawSpell(const GameState& state, const StackEntry& ent
         }
         cur_tb = std::numeric_limits<long long>::min();
         if (OpponentHasLost(c)) { return c.turn_number; }
-        blindsearch::BlindInPlace(c, key);
+        blindsearch::BlindInPlace(c, kk);
+        if (k > 0 && nck::t_view_sample != nullptr) { nck::t_view_sample(c, k); }   // W3-LDF (NcK.h), as the vote's views
         return BlindValueFrom(c, is_pre_combat, cur_tb);
     };
+    auto eval = [&](int r, int* width_out) -> int { return eval_k(r, 0, width_out); };
     int best_r = 0;
     int best_v = 0;
     long long best_tb = 0;
@@ -2426,6 +2431,38 @@ int AIEngine::BlindChooseDrawSpell(const GameState& state, const StackEntry& ent
     {
         best_v = eval(0, nullptr);
         best_tb = cur_tb;
+    }
+    // THE K-SAMPLE PICK (MTG_DUEL_CHOOSER_K, DEFAULT ON; =0 = the single sample below; NcK.h PickOverSamples, s7fix-cyc
+    // item 2). A duel side deciding with K joint samples (nck::t_k > 1: its real turn) values every candidate on the same
+    // K samples -- its own unseen library (key_of(k)) and the other side's hidden hand / forecast (nck::InstallSample(k)) --
+    // and picks by samples won, then the sum of win turns; candidate 0 keeps an exact tie. K = 1 (goldfish, a forecast
+    // thread, the flag off) is the single-sample rule below, byte-identical.
+    {
+        static const bool s_chooser_k = EnvOn("MTG_DUEL_CHOOSER_K", true);
+        const int K = s_chooser_k ? std::max(1, std::min(nck::t_k, 16)) : 1;
+        if (K > 1)
+        {
+            std::vector<std::vector<int>> vals;
+            const int pick = nck::PickOverSamples(count, K, state.turn_number, m_max_turns, [&](int r, int k)
+            {
+                nck::InstallSample(k);
+                const int v = eval_k(r, k, nullptr);
+                nck::InstallSample(0);
+                return v;
+            }, best_v, &vals);
+            if (blindsearch::TraceOn())
+            {
+                for (std::size_t r = 0; r < vals.size(); ++r)
+                {
+                    trace += r == 0 ? "" : ";";
+                    for (std::size_t k = 0; k < vals[r].size(); ++k) { trace += (k == 0 ? "" : ",") + std::to_string(vals[r][k]); }
+                }
+                std::fprintf(stderr, "[blind-choose] seed=%llu T%d %s count=%d K=%d pick=%d values=%s\n",
+                             static_cast<unsigned long long>(state.game_seed), state.turn_number,
+                             def.card.m_name.c_str(), count, K, pick, trace.c_str());
+            }
+            return pick >= 0 ? pick : 0;
+        }
     }
     if (blindsearch::TraceOn()) { trace = std::to_string(best_v); }
     for (int r = 1; r < count; ++r)

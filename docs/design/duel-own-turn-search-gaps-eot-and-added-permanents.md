@@ -1,0 +1,65 @@
+# Duel own-turn search: two model gaps (deferred, set7 review, 2026-12-28)
+
+Found by the set7 duel review (Unpredictable Cyclone vs Merfolk / Stompy) and root-caused by the s7fix-cyc agent
+(`logs/duel/s7fix-cyc.md`, items 3 and 4). Neither fits a narrow fix. Both are deferred here.
+
+## Gap A: the own-turn search cannot hold a draw instant for the opponent's end step
+
+**Symptom.** In all six Cyclone-Merfolk games, Cyclone cast Brainstorm and Brainsurge in its own main phase and never
+at the opponent's end step. That costs Remand mana (G1) and forces cleanup discards (G5 seq 42-49, Brainsurge tapped
+out, then Xander's Lounge discarded).
+
+**What is NOT the cause.** The duel's own-instant end-step window (`src/ai/duel/OwnInstantWindow.inc`, `EotKindOf`
+row `Draw` = `IsInstantDraw`) offers Brainstorm and Brainsurge whenever they are affordable at the other side's end
+step:
+
+* S7__Cyclone__Stompy__01 seq 21: `window end-step: Brainstorm [options=1 ...]`, cast;
+* S7__EE__Cyclone__00 seq 22: the same, cast;
+* S7__Cyclone__Stompy__00 seq 23: `window end-step: pass [options=1 ... keys 8/0/8/23/-8000/-96/-50->` the same keys`]`.
+  The window's forecast valued the end-step Brainstorm equal to holding it, and pass wins ties by design.
+
+Brainsurge was never affordable at an opponent's end step in set7: Cyclone held at most 2 untapped mana sources
+there, except MBurn__Cyclone__02 seq 72, where the game ended at that end step.
+
+**The cause.** The own-turn search (FullSearchLine / SolveWithLookahead and their rollouts) has no own-instant window
+on the opponent's turn. The card model's INSTANT TIMING fold (cards.json Brainstorm / Brainsurge: "cast only in a main
+phase with an empty stack") is a goldfish argument ("an opponent's-turn cast equals a cast at the end of our own
+turn"). It does not hold in a duel, where mana left untapped on the opponent's turn has a use (Remand, Force) and the
+opponent's turn reveals information. Inside the search, "hold Brainstorm" therefore scores as "cast it next main
+phase". That is never better than casting it now (it sees the same cards a turn later, with the next turn's mana), so
+the search casts it in main 1 whenever anything else ties.
+
+**Shape of a fix (not built).** Add a searched crossing digit at the opponent's end step: one more axis of the boundary
+fan (`BoundaryChooseByRollout` / the FSLineWin crossing), offered only on a duel side, for each own instant draw
+(`EotKindOf != None`) in hand that the untapped mana can pay at the crossing. The digit casts it in our state before
+our untap (the same `EffectHandler::Resolve` route `CastOwnInstant` uses, so the executor and the search use one
+resolver). The put-back is the searched pin, as in a main-phase cast. "Do not cast" is always digit 0. The executor
+already has the real window, so this changes only what the own-turn search believes holding is worth. Every crossing
+site needs it (SolveWithLookahead's loop and waves, FSLineWin, the rollout's turn loop), plus the dead-fan fold's
+pre-advance list (`deadfanfold`: an end-step cast is decided before the advance). This is not narrow. Validate it as a
+play change: Cyclone and EE (the draw-go decks), held-out duels.
+
+## Gap B: the development forecast cannot remove a permanent we add this turn
+
+**Symptom.** S7__Stompy__Cyclone__00 seq 51-54: Cyclone cast Unpredictable Cyclone and ended the turn with Street Wraith
+uncycled (cycling now: about 5 in 8 to hit an Eldrazi). The NC-K vote rated "cycle now" and "cycle next turn" equal
+(per-world `T5 T5 T5 T4 T4 T5 T5 T5` vs `T6 T5 T5 T4 T4 T5 T5 T5`). Stompy's Terastodon destroyed the enchantment the
+next turn.
+
+**The cause.** The other side's development forecast (`DuelChannel.h` `ForecastTurn`, its `hits` = our permanents its
+turn removes) is played ONCE per determinisation, before our turn, against the board we had then
+(`[duel-dev] ... round=4 by=B life=11 turns=2 [burn=0 atk=0 perms=6] [burn=0 atk=2 perms=8]`: no hit). A permanent we
+add during the turn being searched (here the Cyclone) is not on that board, so no forecast turn can target it. Every
+line therefore keeps the Cyclone through the opponent's turn. "Use the engine now" and "use it next turn" score the
+same except for sample noise. This is the mirror of the counterfactual forecasts (`ForecastAlt`: the forecast replayed
+without an opposing permanent our line removed), which have no counterpart for our ADDED permanents.
+
+**Shape of a fix (not built).** Add a lazy "with our addition" counterfactual, built like `ForecastAlt::MakeLazy`. It is
+keyed by the added permanent's name (an identity fold over copies), played the first time a lookahead line reaches the
+opponent's turn with that permanent of ours on the battlefield when it was absent at forecast time, and memoised per
+determinisation. It is the same game of the forecast side (same seed, same engine copy), with our board plus the
+addition projected in, so its removal (Force of Vigor, Terastodon, Natural Order into Terastodon) can choose it. Gate
+the replay on the forecast side's deck being able to remove that card type at all (a decklist scan, as
+`ForecastAlt`'s "a side whose deck cannot remove ... read none of them"), so most lines pay nothing. Cost and
+memoisation follow `ForecastAlt`'s laziness. Until this exists, the gap is theme 1 (the win-turn plateau): the win%
+objective prices "cycle now" over "cycle later" only once the forecast can take the engine away.

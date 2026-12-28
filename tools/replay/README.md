@@ -159,9 +159,11 @@ http://localhost:8080/duel-replay
   pitch, the end-of-turn crack/gift choice, and the cross-side messages (SYNC). Plus the side's own turn search
   (`[search]`, on the first step after each solve): one header per outermost solve (turn, main1/main2, depth, the
   committed iterative-deepening pass, how many plans it scored, the one it chose and its win turn), then the 8
-  best-scored plans (win turn, the graded no-win leaf key where measured, plan value; `(wave)` = a breakpoint /
-  group-wave variant, which only replaces the best on a strictly earlier win). Ordering is by win turn, then leaf,
-  then value, an approximation of the search's own tie rules; the `chose` field is authoritative. A solve that later
+  best-scored plans (win turn, the graded no-win leaf key where measured, plan value -- the plan's STATIC enumeration
+  value, the last tie key, not a score; `(wave)` = a breakpoint / group-wave variant, which replaces the best only on a
+  strictly earlier win or, under MTG_WAVE_MEASURED_TIE (default on), a strictly better measured key on an equal win
+  turn: own death ranks last, then the graded leaf -- never on `v`). Ordering is by win turn, then leaf, then value,
+  an approximation of the search's own tie rules; the `chose` field is authoritative and its entry reads `<= chosen`. A solve that later
   stages override (a committed multi-turn line, an escalation re-solve, the blind view) shows each solve it ran.
   A deck that decides through the full-line search (`FullSearchLine*`, the `[fd]` path: Enchanted Evening) shows
   `[fd]` instead: one header per decision (turn, depth, hybrid or not, the committed pass, the first plan of the line
