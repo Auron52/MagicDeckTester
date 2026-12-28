@@ -148,7 +148,9 @@ Mulligan counts per seed:
 
 ### A/B results
 
-PENDING (queued on the box lock behind the Planeswalkers Stage 4 batch).
+PENDING. Queued 2026-12-28 on the light-run side slot (`build/claude-side.lock`, cores 20-31, 12 threads, cap 4 GB) behind
+the Coin Flip A/B. Markers: `build/scratch/keeptable-discard/ab.{QUEUED,STARTED,DONE}`. Handoff:
+`logs/keeptable-discard/handoff.md` in the worktree.
 
 ## Step 2 (parked): the keep table and the buckets
 
