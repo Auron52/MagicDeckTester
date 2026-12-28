@@ -1,12 +1,3 @@
 {
- "entries": [
-  {
-   "branch": "wip/wp-msvc-fix-20261228",
-   "head_since": "2026-12-28T12:46:11Z",
-   "host": "550a08fdc1f3",
-   "id": "550a08fdc1f3:wip/wp-msvc-fix-20261228",
-   "joined": "2026-12-28T12:46:11Z",
-   "note": ""
-  }
- ]
+ "entries": []
 }
