@@ -17,6 +17,7 @@
 #include "core/OpponentDeck.h"
 #include "core/SpellEffects.h"
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -323,4 +324,157 @@ TEST_CASE("Cost fold F5: on Bolas, the cheapest way to make an opponent token le
     FPutBody(c, kOpp + 1, 1, 1, 1);
     CHECK(FActs(WithProv(c), 20, own3).size() == 1);
     CHECK(FActs(WithProv(c), 20, jace1).size() == 1);
+}
+
+// ---- F6 IDENTITY (2026-12-28; MTG_PW_ELK_IDENTITY_FOLD, DEFAULT ON): Oko, Thief of Crowns +1 at identical permanents ----
+namespace
+{
+const char* const kOko = "Oko, Thief of Crowns";
+// n untapped Food tokens made before this turn (identical: same provenance, no counters).
+std::vector<int> FFoods(GameState& s, int n)
+{
+    if (s.next_token_number < GameState::kFirstTokenNumber) { s.next_token_number = GameState::kFirstTokenNumber; }
+    const std::size_t at = s.battlefield.size();
+    CreateFoodTokens(s, 0, n);
+    std::vector<int> out;
+    for (std::size_t i = at; i < s.battlefield.size(); ++i)
+    {
+        s.battlefield[i].entered_this_turn = false;
+        out.push_back(s.battlefield[i].card.m_number);
+    }
+    return out;
+}
+int FBirds(GameState& s, int number)
+{
+    Permanent p;
+    p.card = FCard("Birds of Paradise", number);
+    p.controller_index = p.owner_index = 0;
+    s.battlefield.push_back(p);
+    return static_cast<int>(s.battlefield.size()) - 1;
+}
+std::vector<int> FElkTargets(const GameState& s, int oko_number)
+{
+    const int ab = FAbility(FDef(kOko), "elk_transform");
+    REQUIRE(ab >= 0);
+    std::vector<int> out;
+    for (const Action& a : FActs(s, oko_number, ab)) { out.push_back(a.enchant_target); }
+    std::sort(out.begin(), out.end());
+    return out;
+}
+bool FHas(const std::vector<int>& v, int x) { return std::find(v.begin(), v.end(), x) != v.end(); }
+}  // namespace
+
+TEST_CASE("Cost fold F6: Oko +1 at four identical Food tokens keeps one (the youngest); +2 is untouched")
+{
+    GameState s = FBase();
+    FPutWalker(s, kOko, 20, 4);
+    const std::vector<int> foods = FFoods(s, 4);
+    // No provider: one Elk option per Food.
+    CHECK(FElkTargets(s, 20) == std::vector<int>(foods.begin(), foods.end()));
+    // Provider: the youngest Food (last in battlefield order) is the class's one target.
+    const GameState p = WithProv(s);
+    CHECK(FElkTargets(p, 20) == std::vector<int>{ foods.back() });
+    // Oko +2 (no target) stays.
+    CHECK(FActs(p, 20, FAbility(FDef(kOko), "food_token")).size() == 1);
+}
+
+TEST_CASE("Cost fold F6: Foods that differ are separate classes (tapped, made this turn, counters)")
+{
+    GameState s = FBase();
+    FPutWalker(s, kOko, 20, 4);
+    const std::vector<int> foods = FFoods(s, 4);
+    for (Permanent& q : s.battlefield)
+    {
+        if (q.card.m_number == foods[0]) { q.tapped = true; }              // class A: {0}
+        if (q.card.m_number == foods[1]) { q.entered_this_turn = true; }   // class B: {1}
+    }
+    // foods[2], foods[3] identical (class C) -> one; A and B singletons stay.
+    CHECK(FElkTargets(WithProv(s), 20) == std::vector<int>{ foods[0], foods[1], foods[3] });
+    // A counter splits too.
+    GameState c = FBase();
+    FPutWalker(c, kOko, 20, 4);
+    const std::vector<int> cf = FFoods(c, 2);
+    for (Permanent& q : c.battlefield)
+    { if (q.card.m_number == cf[0]) { q.counters.Add(Counter{Counter::Type::PlusOnePlusOne, 1}); } }
+    CHECK(FElkTargets(WithProv(c), 20) == cf);
+}
+
+TEST_CASE("Cost fold F6: two identical Birds keep the youngest; Birds that differ both stay")
+{
+    GameState s = FBase();
+    FPutWalker(s, kOko, 20, 4);
+    FBirds(s, 3);
+    FBirds(s, 5);
+    CHECK(FElkTargets(s, 20) == std::vector<int>{ 3, 5 });
+    CHECK(FElkTargets(WithProv(s), 20) == std::vector<int>{ 5 });
+    // A +1/+1 counter on one (power 1, still an Elk candidate) makes them different.
+    GameState d = s;
+    for (Permanent& q : d.battlefield) { if (q.card.m_number == 3) { q.counters.Add(Counter{Counter::Type::PlusOnePlusOne, 1}); } }
+    CHECK(FElkTargets(WithProv(d), 20) == std::vector<int>{ 3, 5 });
+}
+
+TEST_CASE("Cost fold F6: Teferi -3 names the OLDEST Bird, Oko +1 keeps the YOUNGEST -- the pair stays findable")
+{
+    GameState s = WithProv(FBase());
+    FPutWalker(s, kOko, 20, 4);
+    FPutWalker(s, "Teferi, Time Raveler", 21, 4);
+    FBirds(s, 3);
+    FBirds(s, 5);
+    const int bounce = FAbility(FDef("Teferi, Time Raveler"), "bounce_up_to_one_art_cre_ench_draw");
+    REQUIRE(bounce >= 0);
+    std::vector<int> teferi;
+    for (const Action& a : FActs(s, 21, bounce)) { if (a.enchant_target != 0) { teferi.push_back(a.enchant_target); } }
+    CHECK(FHas(teferi, 3));
+    CHECK_FALSE(FHas(teferi, 5));
+    CHECK(FElkTargets(s, 20) == std::vector<int>{ 5 });
+}
+
+TEST_CASE("Cost fold F6: a Nicol Bolas, Planeswalker that could +3 our oldest Food keeps that Food too")
+{
+    GameState s = FBase();
+    FPutWalker(s, kOko, 20, 4);
+    const std::vector<int> foods = FFoods(s, 4);
+    FDef("Nicol Bolas, Planeswalker");
+    s.players[0].hand.push_back(FCard("Nicol Bolas, Planeswalker", 40));
+    CHECK(FElkTargets(WithProv(s), 20) == std::vector<int>{ foods.front(), foods.back() });
+    // On the battlefield too.
+    GameState b = FBase();
+    FPutWalker(b, kOko, 20, 4);
+    const std::vector<int> bf = FFoods(b, 3);
+    FPutWalker(b, "Nicol Bolas, Planeswalker", 41, 5);
+    CHECK(FElkTargets(WithProv(b), 20) == std::vector<int>{ bf.front(), bf.back() });
+    // ...but not for a CREATURE class (the +3 needs a noncreature): two Birds still keep one.
+    GameState c = FBase();
+    FPutWalker(c, kOko, 20, 4);
+    FBirds(c, 3);
+    FBirds(c, 5);
+    c.players[0].hand.push_back(FCard("Nicol Bolas, Planeswalker", 40));
+    CHECK(FElkTargets(WithProv(c), 20) == std::vector<int>{ 5 });
+}
+
+TEST_CASE("Cost fold F6: a BORROWED Oko +1 (Nicol Bolas, Dragon-God) keeps every Food; Oko's own folds")
+{
+    GameState s = WithProv(FBase());
+    FPutWalker(s, kOko, 20, 4);
+    FPutWalker(s, kBolas, 21, 5);
+    const std::vector<int> foods = FFoods(s, 3);
+    CHECK(FElkTargets(s, 20) == std::vector<int>{ foods.back() });
+    std::vector<int> borrowed;
+    for (const Action& a : TurnSolver::CollectActionsForTest(s, true))
+    {
+        if (a.kind != Action::Kind::ActivateLoyalty || a.sac_source_id != 21 || !IsBorrowedLoyalty(a.loyalty_ability)) { continue; }
+        if (FHas(foods, a.enchant_target)) { borrowed.push_back(a.enchant_target); }
+    }
+    std::sort(borrowed.begin(), borrowed.end());
+    CHECK(borrowed == foods);
+}
+
+TEST_CASE("Cost fold F6: a non-token, non-mana-dork class is never folded (the run-time guard)")
+{
+    GameState s = FBase();
+    FPutWalker(s, kOko, 20, 4);
+    FPutBody(s, 3, 0, 1, 1);
+    FPutBody(s, 5, 0, 1, 1);
+    CHECK(FElkTargets(s, 20) == std::vector<int>{ 3, 5 });
+    CHECK(FElkTargets(WithProv(s), 20) == std::vector<int>{ 3, 5 });
 }

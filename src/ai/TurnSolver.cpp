@@ -128137,9 +128137,12 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
     { std::fprintf(stderr, "[axes-mem] turn=%d stage=post-bp plans=%zu pre-bp=%lld rss_mb=%lld\n",
                    state.turn_number, all.size(), pre_axes, membudget::CurrentRssBytes() / (1024 * 1024));
       // MTG_AXES_MEM_TRACE=2 (diagnostic): the list's SHAPE -- skeleton (kind / card / loyalty index, targets
-      // dropped) histogram, the hand and our battlefield -- once per process for a list this large.
+      // dropped) histogram, the hand and our battlefield -- once per process for a list this large
+      // (MTG_AXES_MEM_TRACE_MIN plans, default 100,000; at most two dumps per process).
       static std::atomic<int> s_shape_dumps{0};
-      if (EnvInt("MTG_AXES_MEM_TRACE", 0) >= 2 && all.size() >= 100000 && s_shape_dumps.fetch_add(1) < 2)
+      static const long long s_shape_min = std::max(10000, EnvInt("MTG_AXES_MEM_TRACE_MIN", 100000));
+      if (EnvInt("MTG_AXES_MEM_TRACE", 0) >= 2 && static_cast<long long>(all.size()) >= s_shape_min
+          && s_shape_dumps.fetch_add(1) < 2)
       {
           std::string hs, bs;
           for (const Card& hc : ap.hand) { hs += hc.m_name.str(); hs += ","; }
@@ -128157,7 +128160,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
                   k += "|k" + std::to_string(static_cast<int>(a.kind)) + ":" + a.card_name.str().substr(0, 14);
                   if (a.loyalty_ability >= 0) { k += "@" + std::to_string(a.loyalty_ability); }
                   std::string ak = "k" + std::to_string(static_cast<int>(a.kind)) + ":" + a.card_name.str()
-                                 + "@" + std::to_string(a.loyalty_ability) + " t" + std::to_string(a.enchant_target)
+                                 + "@" + std::to_string(a.loyalty_ability) + " s" + std::to_string(a.sac_source_id)
+                                 + " t" + std::to_string(a.enchant_target)
                                  + " x" + std::to_string(a.chosen_x) + " tt=" + a.tutor_target.str();
                   ++full_acts[ak];
               }

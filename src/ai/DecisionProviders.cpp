@@ -89909,12 +89909,98 @@ bool PlaneswalkersProvider::CastFollowsActivation(const GameState& s, const Card
 //      exiled CARDS, never tokens) and life is never a cost (F3) -- all checked 2026-12-25 against decks/Planeswalkers.
 //      Opponent CARDS (never on the battlefield as nonland permanents here: the opponent casts nothing) are not touched.
 //   The X > lethal and X = 0 folds of Chandra -X stay in C1LoyaltyOptions (the engine) as before.
+//   F6 IDENTITY (2026-12-28, Stage 4 memory; its OWN flag MTG_PW_ELK_IDENTITY_FOLD, DEFAULT ON) -- Oko, Thief of Crowns +1
+//      (elk_transform: "target artifact or creature loses all abilities and becomes a green 3/3 Elk") is emitted once PER
+//      candidate permanent, so four identical Food tokens were four Elk options and two identical Birds two: with five
+//      walkers on board the plan list is the cross product of every walker's options (190,608 plans, ~1.4 GB per list on the
+//      heavy Stage 4 boards; docs/design/planeswalkers-stage4-memory.md). Members of one IDENTITY CLASS -- our permanents
+//      whose RemovalSelfTargetFoldKey agrees (every per-permanent field, counters, tapped / summoning-sick / control age,
+//      attack eligibility, token provenance, what is attached to it, anything that references it) -- are one target: the
+//      boards after Elking either differ only in WHICH copy carries which number. One representative per class stays:
+//      the YOUNGEST (last in battlefield order) -- deliberately not the oldest, see below. THE PROOF (why every dropped
+//      plan P, "Elk member i, plus whatever else", keeps a twin that is identical or better):
+//      (a) The only other actions of this list that NAME a member of an Elk-candidate class are: (1) a Food's own
+//          activation (one action PER Food -- token activations never take the equiv-tag "oldest k" source fold, because
+//          PermIsPlainForFold refuses every token -- so the family is closed under any relabelling of identical Foods);
+//          (2) a borrowed Oko +1 on a borrower (Nicol Bolas, Dragon-God) -- F6 never folds a BORROWED +1, so that family
+//          stays closed too; (3) the identity-folded OWN-target options, which name only the class's FIRST (oldest)
+//          member: Teferi, Time Raveler -3 (own NON-token artifact / creature / enchantment, on board or cast-carried, own
+//          or borrowed) and Nicol Bolas, Planeswalker +3 (own noncreature, when the provider admits own targets). Every other
+//          own-permanent target in the list is human play only (Karn -3, Kaya -1, Jace -1, Vraska -3, Chandra / Sorin -X:
+//          C1LoyaltyOptions), and Liliana of the Veil -2 at us is refused by OffersLoyaltyTargetPlayer. A mana dork is
+//          tapped by the mana solver, never named by an action.
+//      (b) If P names i only through (1) / (2), or i is not the oldest member: swap i with the kept youngest member y.
+//          The swapped plan is in the folded list (y is kept; (1) and (2) are closed; a (3) reference names the oldest
+//          member, which is neither i nor y), and it is P relabelled -- the same game, the identical members trading
+//          numbers. This covers the plan's own Food sacrifices, including a plan that sacrifices the very Food it Elks:
+//          its swap does the same to y.
+//      (c) If i is the oldest member AND a (3) option in P names it too: a Teferi -3 at it (it returns to hand) leaves Oko's
+//          +1 with no lasting effect whichever resolves first (a stale pin does nothing, CR 608.2b; a bounced Elk is gone),
+//          so the same plan with Oko +2 instead -- never folded, no target -- has the identical Teferi effect PLUS one more
+//          loyalty and a Food: dominated (nothing in this list rewards a lower loyalty -- F5 -- or is hurt by one more
+//          Food of ours: no card counts or punishes our artifacts or tokens). Nicol Bolas, Planeswalker +3 is DIFFERENT:
+//          after an Elk the +3's pinned noncreature target is a creature, so the +3 destroys nothing (a free +3) -- no
+//          other plan has that outcome. So while a Bolas, Planeswalker that could +3 is ours (on the battlefield or in
+//          hand) the oldest member of a NONCREATURE class is kept as well.
+//      Why the youngest: (b) needs a kept member that (3) never names, and (3) names the oldest. Keeping the oldest would
+//      have made "Teferi bounces one Bird, Oko Elks the other" unfindable. SOUND WHILE: (a) holds -- re-check when a card
+//      adds an own-permanent target, a token-source activation fold, or a non-token Elk candidate with an activated
+//      ability. GUARDED at run time: F6 folds only TOKEN classes and mana-dork-template classes (Birds of Paradise: no
+//      activated ability besides its mana); any other class keeps every member. Applied in the search, the rollout, the
+//      d0 runner and the executor alike (the collected-action restriction); human play keeps every target.
 static bool PwLoyaltyFoldsOn()
 {
     static const bool on = EnvOn("MTG_PW_LOYALTY_FOLDS", true);   // DEFAULT ON; =0 disables (A/B arm)
     return on;
 }
-bool PlaneswalkersProvider::RestrictsCollectedActions() const { return PwLoyaltyFoldsOn() || PwLockCloseGateOn(); }
+static bool PwElkIdentityFoldOn()
+{
+    static const bool on = EnvOn("MTG_PW_ELK_IDENTITY_FOLD", true);   // F6, DEFAULT ON; =0 keeps every Elk target (A/B arm)
+    return on;
+}
+// F6: is an OWN (printed) Oko +1 at our permanent `target` dropped (another member of its identity class stays)?
+static bool PwElkTargetFolded(const GameState& s, int me, int target)
+{
+    const Permanent* t = nullptr;
+    for (const Permanent& q : s.battlefield) { if (q.card.m_number == target) { t = &q; break; } }
+    if (t == nullptr || t->controller_index != me) { return false; }
+    if (!t->is_token)   // the run-time guard: tokens, or a mana dork (no activation family to interact with)
+    {
+        const CardDefinition* td = CardDatabase::Instance().LookupCached(t->card);
+        if (td == nullptr || td->tmpl != CardTemplate::ManaDork) { return false; }
+    }
+    // The class: our permanents with an equal RemovalSelfTargetFoldKey. Cheap prefilter (name, token-ness) before the key.
+    const std::string key = RemovalSelfTargetFoldKey(s, *t);
+    int first = 0, last = 0, members = 0;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != me || q.card.m_name_hash != t->card.m_name_hash || q.is_token != t->is_token) { continue; }
+        if (q.card.m_number != target && RemovalSelfTargetFoldKey(s, q) != key) { continue; }
+        if (members++ == 0) { first = q.card.m_number; }
+        last = q.card.m_number;
+    }
+    if (members < 2 || target == last) { return false; }
+    if (target == first && !t->card.IsCreature() && !t->is_animated)
+    {
+        // (c): a Nicol Bolas, Planeswalker +3 (own noncreature target) could name the oldest member -> keep it too.
+        auto plus3 = [](const CardDefinition* d) {
+            if (d == nullptr) { return false; }
+            for (const CardParams::LoyaltyAbilityParam& ab : d->params.loyalty_abilities)
+            { if (ab.effect == "destroy_target_noncreature_permanent") { return true; } }
+            return false;
+        };
+        for (const Permanent& q : s.battlefield)
+        {
+            if (q.controller_index == me && q.card.HasType(CardType::Planeswalker)
+                && plus3(CardDatabase::Instance().LookupCached(q.card))) { return false; }
+        }
+        for (const Card& c : s.players[static_cast<std::size_t>(me)].hand)
+        { if (c.HasType(CardType::Planeswalker) && plus3(CardDatabase::Instance().LookupCached(c))) { return false; } }
+    }
+    return true;
+}
+bool PlaneswalkersProvider::RestrictsCollectedActions() const
+{ return PwLoyaltyFoldsOn() || PwLockCloseGateOn() || PwElkIdentityFoldOn(); }
 // Can `ab` add damage to an opponent creature whose remaining lethal damage is `r`, after a sub-lethal hit, so that the
 // two together kill it (F4's finisher test)?
 static bool PwFinishesCreature(const CardParams::LoyaltyAbilityParam& ab, int r)
@@ -89984,6 +90070,10 @@ bool PlaneswalkersProvider::CollectedActionAllowed(const GameState& s, const Act
         }
         if (e == "destroy_creatures_power_ge" && !PwLockWindowOpen(s)) { return false; }
     }
+    // F6: an own Oko +1 at a member of an identity class whose kept representative is another member.
+    if (PwElkIdentityFoldOn() && !cast_variant && ab->effect == "elk_transform" && !IsBorrowedLoyalty(a.loyalty_ability)
+        && target != 0 && PwElkTargetFolded(s, me, target))
+    { return false; }
     if (!PwLoyaltyFoldsOn()) { return true; }
     const bool borrowed = IsBorrowedLoyalty(a.loyalty_ability);
     // F5: a token-leaving option on a borrower beside a no-dearer one at the same opponent token.
