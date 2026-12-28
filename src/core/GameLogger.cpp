@@ -474,7 +474,9 @@ void GameLogger::LogPlayLand(int card_num, const std::string& card_name, bool fr
 
 void GameLogger::LogCastSpell(int card_num, const std::string& card_name,
                                const std::string& mana_paid, int chosen_x,
-                               const std::vector<TargetDesc>& targets)
+                               const std::vector<TargetDesc>& targets,
+                               const std::vector<TargetDesc>* log_targets,
+                               const std::string* display_paid)
 {
     if (!m_in_phase) { return; }
     // The digest folds X only when POSITIVE. An {X} spell cast at X=0 is now reported as 0
@@ -489,9 +491,10 @@ void GameLogger::LogCastSpell(int card_num, const std::string& card_name,
     a.type      = "CAST_SPELL";
     a.card_num  = card_num;
     a.card_name = card_name;
-    a.mana_paid = mana_paid;
+    a.mana_paid = display_paid != nullptr ? *display_paid : mana_paid;   // display only (the fold above is unchanged)
     a.chosen_x  = chosen_x;
     a.targets   = targets;
+    if (log_targets != nullptr) { a.targets.insert(a.targets.end(), log_targets->begin(), log_targets->end()); }
     PushAction(std::move(a));
 }
 

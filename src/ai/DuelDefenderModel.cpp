@@ -9,6 +9,8 @@
 #include "HeuristicArm.h"
 #include "ManaPayment.h"
 #include "TurnSolver.h"
+#include "DecisionProviders.h"   // ResolveProvider (the side's OpponentProfile: the Vial ambush)
+#include "duel/OpponentProfile.h"
 
 #include <algorithm>
 #include <string>
@@ -24,6 +26,70 @@ const CardDefinition* ProjectionBaseDef(const Permanent& p)
     if (n.size() <= kSuffix.size() || n.compare(n.size() - kSuffix.size(), kSuffix.size(), kSuffix) != 0)
     { return nullptr; }
     return CardDatabase::Instance().Lookup(n.substr(0, n.size() - kSuffix.size()));
+}
+
+bool VialAmbushOn()
+{
+    static const bool env = EnvOn("MTG_DUEL_VIAL_AMBUSH");   // DEFAULT OFF (an attack-policy model, for its A/B)
+    return env;
+}
+
+bool AddVialAmbushBlockers(GameState& g, int defender)
+{
+    if (!g.duel_hex_search || defender < 0 || defender > 1) { return false; }
+    const duelprov::OpponentProfile* opp = ResolveProvider(g).DuelOpponent();
+    if (opp == nullptr || opp->decklist.empty()) { return false; }
+    std::vector<int> levels;
+    for (const Permanent& v : g.battlefield)
+    {
+        if (v.controller_index != defender || v.tapped || v.charge_counters < 0) { continue; }
+        const CardDefinition* vd = ProjectionBaseDef(v);
+        if (vd == nullptr || !vd->params.upkeep_adds_charge || vd->card.m_name != "Aether Vial") { continue; }
+        levels.push_back(v.charge_counters);
+    }
+    if (levels.empty()) { return false; }
+    int added = 0;
+    for (int k : levels)
+    {
+        const CardDefinition* best = nullptr;
+        for (const auto& [name, copies] : opp->decklist)
+        {
+            if (copies <= 0) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+            if (d == nullptr || !d->card.IsCreature() || d->card.m_mana_cost.ManaValue() != k) { continue; }
+            if (best == nullptr) { best = d; continue; }
+            const int p = d->card.m_power.value_or(0), bp = best->card.m_power.value_or(0);
+            const int t = d->card.m_toughness.value_or(0), bt = best->card.m_toughness.value_or(0);
+            if (p > bp || (p == bp && t > bt)) { best = d; }
+        }
+        if (best == nullptr) { continue; }
+        Card face = best->card;
+        // The defender's projected lords pump it (a projection carries no definition, so its own static is read off its
+        // printed card, ProjectionBaseDef; the projections' baked P/T already include each other's pumps).
+        int pb = 0, tb = 0;
+        for (const Permanent& q : g.battlefield)
+        {
+            if (q.controller_index != defender) { continue; }
+            const CardDefinition* ld = ProjectionBaseDef(q);
+            if (ld == nullptr || !IsLordPermanent(*ld)) { continue; }
+            bool match = ld->params.affects_all_creatures;
+            for (const std::string& sub : ld->params.subtypes_affected) { if (CardHasSubtype(face, sub)) { match = true; } }
+            if (match) { pb += ld->params.power_bonus; tb += ld->params.tough_bonus; }
+        }
+        face.m_power = face.m_power.value_or(0) + pb;
+        face.m_toughness = face.m_toughness.value_or(0) + tb;
+        face.m_name = best->card.m_name.str() + " (opp)";   // no definition here, as every projection
+        face.RehashName();
+        face.m_number = GameState::kDuelProjectionBase + 95000 + added;
+        Permanent p;
+        p.card = face;
+        p.controller_index = defender;
+        p.owner_index = defender;
+        p.def_absent = true;
+        g.battlefield.push_back(std::move(p));
+        ++added;
+    }
+    return added > 0;
 }
 
 bool HexTaxOrderOn()

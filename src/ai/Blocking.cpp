@@ -2512,6 +2512,21 @@ bool HoldBackAttacker(const GameState& s, const Permanent& attacker, const Attac
     // common case, no projection). The gang half is asked UNGATED here: the value gate is not monotone in a pump (+1
     // power raises the attacker's value without killing one more blocker), so the gated answer could flip to
     // threatened after the pumps; "a gang can kill it at all" cannot.
+    // set7 fix (burn group item 4; MTG_DUEL_VIAL_AMBUSH, DEFAULT OFF): the defender's untapped Aether Vial is a blocker
+    // the board does not show yet (dueldef::AddVialAmbushBlockers). The threat test reads a copy of the board with one
+    // phantom blocker per such Vial; `attacker` is found in it by card number.
+    if (s.duel_hex_search && dueldef::VialAmbushOn())
+    {
+        GameState g = s;
+        if (dueldef::AddVialAmbushBlockers(g, 1 - attacker.controller_index))
+        {
+            const Permanent* ga = nullptr;
+            for (const Permanent& q : g.battlefield) { if (q.card.m_number == attacker.card.m_number) { ga = &q; break; } }
+            if (ga == nullptr || !MayDieToABlock(g, *ga)) { return false; }
+            const std::vector<int> held = TeamHeld(g, attacker.controller_index, oracle);
+            return std::find(held.begin(), held.end(), attacker.card.m_number) != held.end();
+        }
+    }
     if (!MayDieToABlock(s, attacker)) { return false; }
     const std::vector<int> held = TeamHeld(s, attacker.controller_index, oracle);
     return std::find(held.begin(), held.end(), attacker.card.m_number) != held.end();

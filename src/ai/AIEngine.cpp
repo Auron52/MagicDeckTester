@@ -8667,9 +8667,37 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 const MadnessPayFn payer = [this](GameState& s, const ManaCost& c) {
                     ManaPool pool = AvailableManaPool(s); return TapForCost(s, c, pool, false);
                 };
+                // set7 fix (burn group item 5; LOG ONLY, duel replay detail): the activation was invisible in the replay
+                // (only the tap, the two exiled cards and the opponent's SYNC life line showed). Recorded as an ABILITY
+                // step, never folded into the play digest. The target's name is read before the damage (it may die).
+                const bool gy_log = m_logger != nullptr && m_logger->ReplayDetail();
+                std::string gy_target;
+                const std::size_t gy_ex0 = state.exile.size();
+                if (gy_log)
+                {
+                    const int t = a.enchant_target;
+                    gy_target = t == 0 ? std::string("opponent") : t == kAbilitySelfTarget ? std::string("you")
+                                                                                          : std::string("a permanent");
+                    for (const Permanent& tp : state.battlefield)
+                    { if (t > 0 && tp.card.m_number == t) { gy_target = tp.card.m_name.str(); break; } }
+                }
                 if (!ApplyGraveyardDamageAbility(state, state.active_player_index, a.sac_source_id,
                                                  a.tutor_target, a.enchant_target, payer))
                 { NoteGraveyardDamageDrop(state, a); }   // reporting only (rollout twin)
+                else if (gy_log)
+                {
+                    std::string fuel;
+                    for (std::size_t i = gy_ex0; i < state.exile.size(); ++i)
+                    { fuel += (fuel.empty() ? "" : ", ") + state.exile[i].m_name.str(); }
+                    const CardDefinition* gd = nullptr;
+                    for (const Permanent& sp : state.battlefield)
+                    { if (sp.card.m_number == a.sac_source_id) { gd = CardDatabase::Instance().LookupCached(sp.card); break; } }
+                    const int dmg = gd != nullptr ? gd->params.tap_graveyard_exile_damage : 0;
+                    m_logger->LogAbility(a.sac_source_id, a.card_name.str(),
+                                         "{R}, {T}, exile " + (fuel.empty() ? std::string("two cards") : fuel) + ": "
+                                         + std::to_string(dmg) + " damage to " + gy_target,
+                                         /*fold_digest=*/false);
+                }
             }
             else if (TapForCost(state, a.cost, avail, /*for_creature=*/false))
             { ApplyGraveyardExileAbility(state, state.active_player_index, a.sac_source_id, a.gy_exile_mode); }
@@ -13437,11 +13465,52 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
                 tgts.push_back(std::move(d));
             }
         }
+        // set7 fix (burn group item 5; LOG ONLY, duel replay detail): a fixed burn's SEARCHED target rides the pin
+        // (entry.tutor_target "@burn/..", PrepareFixedBurnPin above), never entry.targets, so every Bolt / Jet / Blaze /
+        // Fireblast record carried no target. Its pin is added to the record (not folded: the digest is unchanged), and
+        // Fireblast's alternative cost is shown as the two Mountains instead of the {4}{R}{R} it did not pay.
+        std::vector<GameLogger::TargetDesc> pin_tgts;
+        std::string paid_text;
+        const bool detail = m_logger->ReplayDetail();
+        if (detail && FixedTargetedBurn(*def))
+        {
+            FixedBurnPin lp;
+            if (DecodeFixedBurnPin(entry.tutor_target, lp))
+            {
+                const int me_l = state.active_player_index;
+                auto add = [&](int t)
+                {
+                    if (t == -2) { return; }
+                    GameLogger::TargetDesc d;
+                    if (t <= 0)
+                    {
+                        d.kind = "player";
+                        d.who  = t == -1 ? "you" : "opponent";
+                        pin_tgts.push_back(std::move(d));
+                        return;
+                    }
+                    for (const Permanent& tp : state.battlefield)
+                    {
+                        if (tp.card.m_number != t) { continue; }
+                        d.kind      = "permanent";
+                        d.who       = tp.controller_index == me_l ? "you" : "opponent";
+                        d.card_num  = tp.card.m_number;
+                        d.card_name = tp.card.m_name;
+                        pin_tgts.push_back(std::move(d));
+                        return;
+                    }
+                };
+                add(lp.first);
+                add(lp.second);
+            }
+        }
+        if (detail && IsFireblastAlternative(*def, tutor_target)) { paid_text = "sacrifice two Mountains"; }
         m_logger->LogCastSpell((*hand_card_p).m_number, (*hand_card_p).m_name,
                                alt_lifegain > 0 ? ("(alt: opp +" + std::to_string(alt_lifegain) + ")")
                                : riders.cast_copy ? std::string("free copy")   // P12: Isochron's generic copy
                                                 : x_effective.ToString(),
-                               logged_x, tgts);
+                               logged_x, tgts, pin_tgts.empty() ? nullptr : &pin_tgts,
+                               paid_text.empty() ? nullptr : &paid_text);
     }
 
     if (def->params.sacrifice_land)
