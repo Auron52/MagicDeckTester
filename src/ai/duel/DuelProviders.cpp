@@ -407,6 +407,38 @@ int ProducedColours(const CardDefinition& d)
     return m;
 }
 int Popcount(int m) { int n = 0; for (; m != 0; m &= m - 1) { ++n; } return n; }
+
+// ---- THE UNTAPPED AXIS of the ruled prune's one-target outcomes (duel-fetchfix, 2026-12-28) ----
+// CAN this fetched land enter UNTAPPED (its mana usable the turn it is fetched)? A shock: while paying its life leaves
+// us alive (CR 119.4 / 119.8). Otherwise: no plain enters-tapped clause. A CONDITIONAL land (check / fast / reveal /
+// control clause) counts as capable, and Blood Sun / Amulet of Vigor are not read (a triome they would untap still
+// counts as tapped): both errors point the same way, since this axis only ever ADDS targets to a one-target outcome
+// (RuledFetchPrune's keep_with_rivals), so over-counting widens the menu and never removes a line.
+bool FetchedCanEnterUntapped(const GameState& state, int controller, const CardDefinition& d)
+{
+    const CardParams& p = d.params;
+    if (p.etb_pay_life_to_untap > 0)
+    { return state.players[static_cast<std::size_t>(controller)].life > p.etb_pay_life_to_untap; }
+    return !p.enters_tapped;
+}
+// Life paid to have it enter untapped (0 for a land that enters untapped for free).
+int FetchedUntapLife(const CardDefinition& d) { return std::max(0, d.params.etb_pay_life_to_untap); }
+// Is fetch target `u` at least as good as `t` on EVERY axis the ruled prune leaves open: untapped-capable, colours
+// produced (a superset), land types (a superset: a later fetch / a type-reading card), and -- only while the opponent
+// pressures our life (WP21's premise: "We only need to worry about life if ... [we] are against a deck that threatens
+// our life total in the early-mid game") -- the life it costs to enter untapped. Basic-ness is not an axis here: vs a
+// nonbasic punisher the basics rule already keeps its basic in front (BestBasicFirst / keep()).
+bool FetchTargetCovers(const GameState& state, int controller, const CardDefinition& u, const CardDefinition& t,
+                       bool life_matters)
+{
+    if (FetchedCanEnterUntapped(state, controller, t) && !FetchedCanEnterUntapped(state, controller, u)) { return false; }
+    const int cu = ProducedColours(u), ct = ProducedColours(t);
+    if ((cu & ct) != ct) { return false; }
+    for (std::size_t k = 0; k < t.card.m_subtypes.size(); ++k)
+    { if (!u.card.m_subtypes.HasId(t.card.m_subtypes.IdAt(k))) { return false; } }
+    if (life_matters && FetchedUntapLife(u) > FetchedUntapLife(t)) { return false; }
+    return true;
+}
 }  // namespace
 
 std::vector<int> MissingColourRequirements(const GameState& state, int controller)
@@ -497,14 +529,57 @@ void RuledFetchPrune(const GameState& state, int controller, std::vector<std::st
         if (basic_front && i != 0) { const std::string b = cands.front(); cands.assign({ b, n }); return; }
         cands.assign(1, n);
     };
+    // THE UNTAPPED AXIS (duel-fetchfix, 2026-12-28). On OUR turn the one-target outcomes below that keep the
+    // most-colours land rest on "the line uses its mana now" ((c): "paid: the line uses its mana now"). A land that
+    // CANNOT enter untapped (Xander's Lounge, a tapped triome) breaks that premise: it does not dominate an
+    // untapped-capable target, whose mana this turn may be exactly what casts a spell in hand. CEN__EE__Cyclone__00
+    // gi7020 round 6 (int10): Cyclone, no black source, Toxic Deluge ({2}{B}) in hand, EE attacking with an animated
+    // Exploration, Sterling Grove and Parallax Wave -- the only Scalding Tarn target offered was the TAPPED Lounge, so
+    // the X = 4 Deluge off an untapped Watery Grave / Blood Crypt was unfindable at every budget; EE hit for 7 and
+    // Cyclone died the next round. So the kept land comes with every untapped-capable target that no other target
+    // covers on every axis (FetchTargetCovers), in list order; the search decides between them (and DuelLandTimingFold
+    // still drops a paid shock whose mana the line does not use). A target the kept land DOES dominate stays dropped,
+    // so a kept land that can enter untapped leaves the outcome exactly as before.
+    auto keep_with_rivals = [&](int i)
+    {
+        std::vector<std::string> rivals;
+        const CardDefinition* di = CardDatabase::Instance().Lookup(cands[static_cast<std::size_t>(i)]);
+        if (di != nullptr && !FetchedCanEnterUntapped(state, controller, *di))
+        {
+            std::vector<const CardDefinition*> defs(cands.size(), nullptr);
+            for (std::size_t k = 0; k < cands.size(); ++k) { defs[k] = CardDatabase::Instance().Lookup(cands[k]); }
+            for (std::size_t t = 0; t < cands.size(); ++t)
+            {
+                if (static_cast<int>(t) == i || defs[t] == nullptr
+                    || !FetchedCanEnterUntapped(state, controller, *defs[t])) { continue; }
+                bool dominated = false;
+                for (std::size_t u = 0; u < cands.size() && !dominated; ++u)
+                {
+                    if (u == t || defs[u] == nullptr
+                        || !FetchTargetCovers(state, controller, *defs[u], *defs[t], pressured)) { continue; }
+                    // u covers t: t goes unless they tie on every axis, where the earlier one stands for both.
+                    dominated = u < t || !FetchTargetCovers(state, controller, *defs[t], *defs[u], pressured);
+                }
+                if (!dominated) { rivals.push_back(cands[t]); }
+            }
+        }
+        keep(i);
+        for (std::string& n : rivals)
+        { if (std::find(cands.begin(), cands.end(), n) == cands.end()) { cands.push_back(std::move(n)); } }
+    };
     // (a) false -- the mana is not needed this turn (the end-of-opponent's-turn crack): the most-colours land, tapped.
+    // (No untapped axis: at the end step every target enters tapped -- a shock is not paid -- and untaps with ours.)
     if (off_turn) { keep(most); return; }
     // (b) false -- no needed colour that a basic would not give: a basic (the most-colours land when none is a target).
     // LAND NEED: and only when that basic pays every pip the best target pays (a second white source for WW: Plains,
-    // not a third Forest); otherwise the dual stays in the choice.
+    // not a third Forest); otherwise the dual stays in the choice. The basic enters untapped for free, so it needs no
+    // rivals; the most-colours fallback gets the untapped axis.
     if (best_cover <= std::max(basic_cover, 0)
         && (basic < 0 || LandNeedCoarse(need[static_cast<std::size_t>(basic)]) >= LandNeedCoarse(best_need)))
-    { keep(basic >= 0 ? basic : most); return; }
+    {
+        if (basic >= 0) { keep(basic); } else { keep_with_rivals(most); }
+        return;
+    }
     // DUEL-FETCH (MTG_DUEL_FETCH_DEFER, default off; DuelFetchDeferBasic): the dual covers a needed colour no basic
     // does, yet that colour is covered elsewhere and the remaining sources pay the hand as well as the dual would --
     // take the basic and defer the dual. Off: byte-identical (the branch is never entered).
@@ -514,8 +589,9 @@ void RuledFetchPrune(const GameState& state, int controller, std::vector<std::st
                                           fetch != nullptr ? &fetch->params.fetch_land_types : nullptr);
         if (b >= 0) { keep(b); return; }
     }
-    // (c) false -- no early-mid pressure on our life: the most-colours land (paid: the line that cracks now uses it).
-    if (!pressured) { keep(most); return; }
+    // (c) false -- no early-mid pressure on our life: the most-colours land (paid: the line that cracks now uses it),
+    // plus the untapped-capable targets it does not dominate when it cannot enter untapped itself (keep_with_rivals).
+    if (!pressured) { keep_with_rivals(most); return; }
     // (a), (b) and (c) all hold: every target stays searched.
 }
 

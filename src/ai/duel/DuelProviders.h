@@ -42,6 +42,10 @@ const DecisionProvider& SelectDuelProvider(const DecisionProvider& self_goldfish
 // `pressured` (the opponent profile's pressures_life). Otherwise ONE target: (a) false -> the most-colours land
 // (entering tapped: the end-step crack, so a shock costs no life); (b) false -> the basic meeting the most needs (the
 // most-colours land when no basic is a target); (c) false -> the most-colours land (paid: the line uses its mana now).
+// THE UNTAPPED AXIS (duel-fetchfix 2026-12-28): on our turn, when that most-colours land CANNOT enter untapped (a tapped
+// triome), it comes with every untapped-capable target that no other target covers on every axis -- colours, untapped,
+// land types, and life only while `pressured` -- since a tapped land does not dominate a target whose mana this turn
+// may cast a spell in hand (CEN__EE__Cyclone__00 gi7020: Tarn -> Xander's Lounge only, Toxic Deluge stranded).
 // Ties keep the provider's order. Holding the fetch stays an option wherever it was one.
 // `fetch` (optional) is the fetchland being cracked: DUEL-FETCH (below) does not count it as a remaining fetch.
 // `basics_first` (THE BASICS RULE, BasicsRuleLive below; an ORDER, never a restriction): before (a)-(c) the basic

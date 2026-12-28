@@ -426,3 +426,58 @@ TEST_CASE("FETCH RESPONSE: a held fetch is cracked in response to a spell that t
     low.own.players[0].life = 1;
     CHECK(FetchMenu(low, seas).empty());
 }
+
+// THE UNTAPPED AXIS (duel-fetchfix, 2026-12-28): WP21's one-target outcomes keep "the most-colours land (paid: the line
+// uses its mana now)". A land that cannot enter untapped breaks that premise, so it no longer stands alone against an
+// untapped-capable target it does not dominate. CEN__EE__Cyclone__00 gi7020 round 6 (int10): Cyclone (Island, Steam
+// Vents, Mountain in play; no black source) held Toxic Deluge ({2}{B}) facing an animated Exploration, Sterling Grove and
+// Parallax Wave; the only Scalding Tarn target offered was the TAPPED Xander's Lounge, so Deluge (X = 4) off an untapped
+// Watery Grave / Blood Crypt was unfindable. Card facts (cards.json): Xander's Lounge U/B/R, Island Swamp Mountain,
+// enters_tapped; Watery Grave U/B and Blood Crypt B/R, etb_pay_life_to_untap 2; Toxic Deluge {2}{B}.
+TEST_CASE("UNTAPPED AXIS: a tapped most-colours fetch target keeps the untapped-capable targets it does not dominate")
+{
+    GameState s = BaseL();
+    Board(s, "Island");
+    Board(s, "Steam Vents");
+    Board(s, "Mountain");
+    Hand(s, "Toxic Deluge");
+    const V all{ "Island", "Mountain", "Steam Vents", "Watery Grave", "Blood Crypt", "Xander's Lounge" };
+    {   // our turn, no pressure (rule (c)): the Lounge first, then every untapped-capable target no other target covers
+        // on every axis (colours, untapped, land types; life is no axis unpressured) -- the black shocks are offered.
+        // Island and Mountain go: Steam Vents covers both (it is a basic type superset, makes both colours, untaps).
+        V c = all;
+        duelprov::RuledFetchPrune(s, 0, c, false, false);
+        CHECK(c == V{ "Xander's Lounge", "Steam Vents", "Watery Grave", "Blood Crypt" });
+        CHECK(std::find(c.begin(), c.end(), "Watery Grave") != c.end());   // the Deluge line is findable
+    }
+    {   // the end-of-opponent's-turn crack (rule (a)): nothing is cast off it this turn -- the Lounge alone, as before
+        V c = all;
+        duelprov::RuledFetchPrune(s, 0, c, true, false);
+        CHECK(c == V{ "Xander's Lounge" });
+    }
+    {   // pressured, on our turn, black missing (all three WP21 conditions hold): the whole fan, as before
+        V c = all;
+        duelprov::RuledFetchPrune(s, 0, c, false, true);
+        CHECK(c == all);
+    }
+    {   // the kept land CAN enter untapped (no Lounge left): it dominates on the open axes -- one target, as before
+        V c{ "Island", "Mountain", "Steam Vents", "Watery Grave", "Blood Crypt" };
+        duelprov::RuledFetchPrune(s, 0, c, false, false);
+        CHECK(c == V{ "Watery Grave" });
+    }
+    {   // at 2 life a shock cannot be paid (it would enter tapped): the untapped rivals are the basics
+        GameState t = s;
+        t.players[0].life = 2;
+        V c = all;
+        duelprov::RuledFetchPrune(t, 0, c, false, false);
+        CHECK(c == V{ "Xander's Lounge", "Island", "Mountain" });
+    }
+    {   // vs a nonbasic punisher (the basics rule fronts a basic): the basic, the Lounge, then the untapped rivals
+        V c = all;
+        duelprov::RuledFetchPrune(s, 0, c, false, false, nullptr, true);
+        REQUIRE(!c.empty());
+        CHECK(std::find(c.begin(), c.end(), "Xander's Lounge") != c.end());
+        CHECK(std::find(c.begin(), c.end(), "Watery Grave") != c.end());
+        CHECK(std::find(c.begin(), c.end(), "Blood Crypt") != c.end());
+    }
+}
