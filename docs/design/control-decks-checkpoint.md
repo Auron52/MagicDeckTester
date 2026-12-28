@@ -1436,3 +1436,17 @@ combined branch (int11) builds; validation pooled once. Shared agent rules: buil
   modelling the opponent's hand" (4x-nckeep = defect check only).
 - Questions explained to the USER in chat 07:00Z; not-questions dropped (duel-only, A/B method, -6 pile, retrace fix,
   phase-1-2 Dig, 8R-4, IC-5; fetchhold EOT tie waits on A/B 2047/2048).
+
+## 2026-12-28 ~08:55Z -- USER rulings (self-target prune, CPU priority, basics clarification)
+- USER verbatim: "I don't think we need to target outselves in any of those decks, so we probably should prune them."
+  -> LotV -2/-6 (MTG_EDICT_SELF_PRUNE), Liliana Vess +1 (MTG_VESS_SELF_PRUNE), Consuming Vapors self target: prune
+  DEFAULT ON. (8R-4 self-target DISCARD was not in that list: stays offered.) TODO int11 successor: flip the defaults.
+- USER verbatim: "my top priority for the CPU is to do the decks that are included in our 5 deck test set. I think we'll
+  have to gradually work through each." -> int11 landing validation = smoke + regression + a SMALL-SET duel drift check
+  only; new-deck duel sanity/reviews deferred, one deck at a time, after small-set CPU work.
+- USER basics clarification (verbatim in memory basics-vs-burn-2026-12-26.md): basics vs burn = FETCH targets, an order not
+  a hard prune; regular nonbasics played whenever convenient; search decides life. IC-6 / 8R-5 moot. Agent
+  a80d5d99 writing wip/duel-basics-order off wip/ctl-int11 (inference only): remove the land-drop prune, fetch target
+  restriction -> order. int11 successor cherry-picks it.
+- int11d (first full build) running; waiter b6nl0ahpg on burst_int11d.DONE; successor to launch from
+  logs/control-decks/int11-handoff.md (wip/ctl-int11b defc0cb84).
