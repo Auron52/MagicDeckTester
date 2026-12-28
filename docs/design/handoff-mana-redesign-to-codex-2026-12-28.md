@@ -324,8 +324,25 @@ branch.
 | 2652604 | odometer gi8 localisation (lane) | `build/scratch/odometer/ph/` |
 | 2619592 / 2623276 | phantom-plans build + repros (lane) | `build/scratch/phantom/` |
 
-The Claude subagents that own these jobs end with the Claude session. Their detached jobs may survive, or may be killed
-with the session; check with `ps`. Each stream's handoff or report file lets you continue it.
+**Update 20:10Z: the USER stopped the Claude session.**
+- **The four Claude subagents are stopped:** cast-order follow-ups, orchard-walk-cost, phantom-plans and odometer.
+- **Killed with them:** the odometer gi8 job and the phantom-plans repros. The PHANTOM agent had only just started, and
+  its worktree holds uncommitted edits (its last step was writing a unit-test file).
+- **Still alive at 20:10Z, ownerless; use the results or kill them by PID:**
+
+  | PID | job |
+  |---|---|
+  | 2611438 | orchard c6on |
+  | 2605957 | orchard chain6 |
+  | 2625587 | orchard chain7 |
+  | 2629331 | orchard lane build |
+  | 2627618 / 2627732 | cast-order ab4 batch |
+  | 2629716 | cast-order lane job |
+  | 2619592 | phantom lane build |
+
+- **The batch 11 validation (`hold` PID 2616337) is still running. Finish that landing first** (section 2).
+- **Cast-order follow-up worktree:** the agent was stopped while starting the rules-side edits for item 11 and the
+  extort check, so treat its uncommitted diff as partial. Check it against report §13, which is not written yet.
 
 ## 5. Census reference (`build/scratch/line-payer/census1227`, origin around batch 9/10)
 
