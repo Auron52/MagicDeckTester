@@ -79,4 +79,20 @@ bool AttackHoldFanOn(const GameState& s);
 // an untapped-next-turn creature with positive combat power that is not a Defender and that `q` may legally block.
 bool MayHoldToBlock(const GameState& s, const Permanent& q);
 bool TapsOutIntoHexTax(const GameState& s, const std::vector<Action>& cands, const std::vector<int>& sel);
+
+// THE DEFENDER'S AETHER VIAL AMBUSH (set7 fix, burn group item 4; MTG_DUEL_VIAL_AMBUSH, DEFAULT OFF -- it changes the
+// standing attack policy's hold-back, so its default is the USER's call after an A/B). S7__MBurn__Merfolk__01 seq 62:
+// Grim Lavamancer attacked for 1 into Merfolk's untapped Vial on 2 (one card in hand); Phantasmal Image was Vialed in at
+// after-attackers, blocked, and killed Burn's reach engine. S7__Merfolk__MBurn__01 seq 38: three Swiftspears into a Vial
+// on 2 lost two to a Vialed Master. The attacker's hold-back (ctrlblock::HoldBackAttacker -> RuleKills) read only the
+// defender's battlefield creatures, and the projection did not even carry the Vial's charge counters.
+// With the lever on: each untapped Aether Vial the DEFENDER controls with k charge counters adds ONE phantom untapped
+// blocker to the threat test's copy of the board -- the defender's best-blocking creature of mana value k in its
+// decklist (OpponentProfile::decklist: matchup knowledge, the duel's standing assumption; most power, then toughness),
+// at its printed P/T plus the static pumps of the defender's projected lords. The defender's hand SIZE is not on the
+// attacker's state, so the phantom assumes a hand that holds such a creature (an over-approximation, stated: it can
+// only hold an attacker back, and the clock projection still sends a paying attack). Never applied outside a duel
+// side's state (GameState::duel_hex_search). Returns true iff a phantom was added.
+bool VialAmbushOn();
+bool AddVialAmbushBlockers(GameState& g, int defender);
 }   // namespace dueldef

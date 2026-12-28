@@ -8,6 +8,7 @@
 #include "../ai/ManaPayment.h"
 #include "../ai/NcK.h"   // EE fix F4 diagnostic (MTG_DUEL_LA_TRACE reads nck::t_filter)
 #include "../ai/DecisionProvider.h"
+#include "../ai/DuelDefenderModel.h"   // set7 burn item 4: dueldef::VialAmbushOn (the projected Vial's charge)
 #include "../core/ControlInject.h"
 #include "../core/DuelResponseHooks.h"
 #include "../core/GameEngine.h"
@@ -777,6 +778,10 @@ PublicView Snapshot(const GameState& s)
         q.tapped            = p.tapped;
         q.is_token          = p.is_token;
         q.fade_counters     = p.fade_counters; // public Wave resource, used by the defender's projected leaf
+        // set7 fix (burn group item 4): an Aether Vial's charge counters are public (CR 122.1) and say which creature it
+        // can put at instant speed -- the attacker's Vial-ambush model reads them (dueldef::AddVialAmbushBlockers).
+        // Carried only with that model on (MTG_DUEL_VIAL_AMBUSH, DEFAULT OFF), so every projection is unchanged without it.
+        if (dueldef::VialAmbushOn()) { q.charge_counters = p.charge_counters; }
         // Gorgons: MONSTROUS is public (CR 701.37b); the responder's off-turn menu reads it off the projection too (no
         // second monstrosity in a later window of the same turn). false for every other permanent.
         q.monstrous         = p.monstrous;

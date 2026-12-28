@@ -97,9 +97,15 @@ public:
     // chosen_x: the resolved X for {X} spells (Crackle / Reality Spasm); -1 if the
     // spell has no {X} in its cost (so the viewer only shows "X=N" when meaningful).
     // targets: who/what the spell points at (Crackle -> opponent face, removal -> a creature).
+    // set7 fix (burn group item 5): `log_targets` / `display_paid` are LOG ONLY (the duel replay's viewer data), never
+    // folded into the play digest: `log_targets` are appended to the record's targets (a fixed burn's searched pin, which
+    // rides tutor_target, not entry.targets), and `display_paid` replaces the recorded manaPaid TEXT (Fireblast's
+    // "sacrifice two Mountains") while `mana_paid` is still what the digest folds. Null / empty = as before.
     void LogCastSpell(int card_num, const std::string& card_name,
                       const std::string& mana_paid, int chosen_x = -1,
-                      const std::vector<TargetDesc>& targets = {});
+                      const std::vector<TargetDesc>& targets = {},
+                      const std::vector<TargetDesc>* log_targets = nullptr,
+                      const std::string* display_paid = nullptr);
     void LogDraw(int card_num, const std::string& card_name);
     // THE PUT-BACK RECORD (Brainstorm / Brainsurge; cantrip item 1, 2026-10-28). The hand-diff DRAW lines of a
     // draw spell (GameEngine::ResolveStack) cannot see a card that was drawn AND put back by the same

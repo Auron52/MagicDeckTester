@@ -552,9 +552,51 @@ bool Lethal(const GameState& X, const Permanent& p, int amount)
     return !PermanentIndestructible(X, p) && p.damage + amount >= LethalToughness(p, X);
 }
 
+// A Phantasmal Image copy of X's (its projection here is X's own permanent with copy_printed_name): "When this creature
+// becomes the target of a spell or ability, sacrifice it" (SacrificeTargetedImageCopy). Targeting it kills it whatever
+// the damage, so for the kill-now prune it is killed by any burn or ping (set7 S7__MBurn__Merfolk__01 seq 62-66: the Image
+// copy of Kumena's Speaker blocked and later attacked; every burn aimed at it is a kill, not "1 damage").
+bool DiesWhenTargeted(const Permanent& p)
+{
+    if (p.copy_printed_name.empty()) { return false; }
+    const CardDefinition* pd = CardDatabase::Instance().Lookup(p.copy_printed_name);
+    return pd != nullptr && pd->params.enter_as_copy_of_creature;
+}
+
+// set7 fix (burn group, item 1; S7__MBurn__Merfolk__01 r4 seq 52-56): does X's NON-ATTACKING creature `p` change THIS
+// combat? A lord / anthem whose static pump or keyword grant reaches one of the attackers (Master of the Pearl Trident:
+// "Other Merfolk creatures you control get +1/+1 and have islandwalk"). Killing it before blocks / damage shrinks the
+// attackers and removes their evasion, so the end step does NOT dominate it (the prune's premise: "a non-attacker can wait
+// for the end step"). The match reads the definition's scope (subtypes_affected, affects_all_creatures, the mana-ability
+// and chosen-subtype lords: over-approximated, which only admits a searched option). False for a creature with no
+// definition (a token) and for every non-lord.
+bool PumpsAnAttacker(const GameState& X, const Permanent& p, const std::vector<int>& attackers)
+{
+    const CardDefinition* d = p.def_absent ? nullptr : CardDatabase::Instance().LookupCached(p.card);
+    if (d == nullptr) { return false; }
+    const CardParams& lp = d->params;
+    const bool lord = IsLordPermanent(*d) || !lp.subtypes_affected.empty();
+    if (!lord) { return false; }
+    for (int an : attackers)
+    {
+        if (an == p.card.m_number) { continue; }
+        const int ai = BfIndex(X, an);
+        if (ai < 0) { continue; }
+        const Permanent& q = X.battlefield[static_cast<std::size_t>(ai)];
+        if (q.controller_index != p.controller_index) { continue; }
+        if (lp.affects_all_creatures || lp.lord_affects_chosen_subtype || lp.lord_affects_mana_ability_creatures)
+        { return true; }
+        if (q.AnimatedAllTypes() && !lp.subtypes_affected.empty()) { return true; }
+        for (const std::string& sub : lp.subtypes_affected) { if (CardHasSubtype(q.card, sub)) { return true; } }
+    }
+    return false;
+}
+
 // The creatures of X's a burn / ping of `amount` may target at this window (OpponentResponses.h, THE PRUNES): legal
 // (BurnPermanentTargetLegal from our side, player 1 of X's state), and killed now, or -- after blockers -- a blocked
 // attacker. Identical candidates folded (LegendCopiesInterchangeable). Card numbers.
+// In combat a NON-attacker is offered only when it pumps an attacker (PumpsAnAttacker: a lord at home); "killed now"
+// counts a Phantasmal Image copy, which dies as it becomes the target (DiesWhenTargeted).
 // A HUMAN responder (MenuCtx::human) skips the two prunes (kill-now / blocked, attackers only in combat): it is offered
 // every legal creature (WP-S2, duel Claude-play sweep flag 6). The identity fold stays (a sound fold).
 std::vector<int> CreatureTargets(const duelresp::MenuCtx& c, int amount, bool needs_damaged)
@@ -584,9 +626,12 @@ std::vector<int> CreatureTargets(const duelresp::MenuCtx& c, int amount, bool ne
         if (needs_damaged && p.damage <= 0) { continue; }
         const int num = p.card.m_number;
         const bool attacking = std::find(attackers.begin(), attackers.end(), num) != attackers.end();
-        if (combat && !attacking && !c.human) { continue; }   // in combat: only an attacker (a non-attacker can wait for the end step)
+        // In combat: only an attacker (a non-attacker can wait for the end step), or a lord at home that pumps one
+        // (killing it changes this combat: set7 fix item 1).
+        if (combat && !attacking && !c.human && !PumpsAnAttacker(X, p, attackers)) { continue; }
         const bool is_blocked = std::find(blocked.begin(), blocked.end(), num) != blocked.end();
-        if (!c.human && !Lethal(X, p, amount) && !(c.window == Window::AfterBlockers && is_blocked)) { continue; }
+        if (!c.human && !Lethal(X, p, amount) && !DiesWhenTargeted(p)
+            && !(c.window == Window::AfterBlockers && is_blocked)) { continue; }
         bool dup = false;
         for (int k : kept_idx)
         {

@@ -66494,11 +66494,29 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                             || (a.kind == Action::Kind::CastFromGraveyard && a.gy_cast_source_id >= 0);
         if (!burn_cast || !a.def || !FixedTargetedBurn(*a.def) || !FixedBurnSearchEnabled(state, *a.def))
         { burn_targets.push_back(std::move(a)); continue; }
-        for (const FixedBurnPin& pin : FixedBurnCandidates(state, state.active_player_index, *a.def, true))
+        const int me_b = state.active_player_index;
+        for (const FixedBurnPin& pin : FixedBurnCandidates(state, me_b, *a.def, true))
         {
             Action v = a;
             v.tutor_target = WithFixedBurnPin(a.tutor_target.str(), pin);
             if (pin.first != 0) { v.direct_damage = 0; }
+            // A PIN AIMED AT OUR OWN SIDE IS NOT DAMAGE DEALT (set7 fix, burn group item 2; S7__Cyclone__MBurn__02 seq 40).
+            // The cast's eval (EvalCard: the card's damage x 100, target-blind) is plan.value's per-cast term, the last
+            // key of the pass's tie-break. A Searing Blaze pinned at {us, our Swiftspear} (the only legal pair when the
+            // opponent controls no creature) kept that +100 and beat "Light Up the Stage alone" on an equal win turn:
+            // Burn took 3 and killed its own Swiftspear for nothing. Such a pin is valued -1 -- it loses an exact tie to
+            // not casting the spell, and the search still plays it wherever it changes the win turn (the goldfish
+            // prowess cast it exists for). ORDER among equal-win-turn lines only: nothing is removed at any budget.
+            // Own side: the caster (-1), a caster-side Multi pair, or a permanent we control.
+            // (A pending pin may name a creature still in our hand: the plan casts it first -- ours too.)
+            bool own_side = pin.first == -1 || (pin.paired_controller == me_b && pin.second != -2)
+                         || (pin.first > 0 && BurnTargetController(state, me_b, pin.first) == me_b);
+            if (!own_side && pin.first > 0)
+            {
+                for (const Card& hc : state.players[static_cast<std::size_t>(me_b)].hand)
+                { if (hc.m_number == pin.first) { own_side = true; break; } }
+            }
+            if (own_side) { v.eval = -1; }
             burn_targets.push_back(std::move(v));
         }
     }

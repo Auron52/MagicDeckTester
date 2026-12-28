@@ -1532,12 +1532,26 @@ void EffectHandler::ResolveDrawSpell(GameState& state, const StackEntry& entry,
     {
         // Cards go to a staged exile zone; playable until end of the player's next turn.
         int expiry = state.TurnSeq() + 1;
+        std::vector<int> staged_nums;
+        std::vector<std::string> staged_names;
         for (int i = 0; i < n && !controller.library.empty(); ++i)
         {
             StagedCard sc;
             sc.card        = controller.library.DrawTop();
             sc.expiry_turn = expiry;
+            staged_nums.push_back(sc.card.m_number);
+            staged_names.push_back(sc.card.m_name.str());
             controller.staged_cards.push_back(sc);
+        }
+        // set7 fix (burn group item 5; LOG ONLY, duel replay detail): Light Up the Stage's exiled cards appeared in the
+        // replay's hand list with no step saying where they came from or until when they are playable. A REVEAL record
+        // (never folded into the play digest; only on a logger recording the duel replay) names them.
+        if (g_reveal_logger != nullptr && g_reveal_logger->ReplayDetail() && !staged_nums.empty())
+        {
+            const GameLogger::LogOnly log_only(g_reveal_logger);
+            g_reveal_logger->LogReveal(def.card.m_name.str() + " (exiled, playable until the end of your next turn)",
+                                       staged_nums, staged_names, staged_nums, {},
+                                       std::vector<std::string>(staged_nums.size(), "exiled: may play"));
         }
     }
     else
