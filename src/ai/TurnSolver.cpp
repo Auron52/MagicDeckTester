@@ -9113,8 +9113,10 @@ static void PushEtbPutPhantoms(GameState& cp, const GameState& lib_state, const 
     {
         // P13: printed-subtype and colour reducers only, as before -- a chosen-type (Incubator) or imprint (Anvil)
         // phantom has made no as-enters choice, so it discounts nothing.
+        // Baral (clause 5): a card-type reducer makes no as-enters choice either, so its phantom discounts.
         const bool reduces = with_reducers && (ReducesSpellByPrintedSubtype(t->params)
-                                               || ReducesSpellByColor(t->params));
+                                               || ReducesSpellByColor(t->params)
+                                               || ReducesSpellByCardType(t->params));
         if (!reduces && !(devotion && CastGrowsDevotion(*t))) { continue; }
         Permanent ph;
         ph.card              = t->card;
@@ -9807,6 +9809,11 @@ static SameTurnReducerCounts CountSameTurnReducers(const GameState& state,
         const CardDefinition* d = cands[j].def;
         if (!d) { continue; }
         credit(d);
+        // Baral, Chief of Compliance (clause 5): a CARD-TYPE reducer cast in this plan discounts the plan's later casts of
+        // one of its types -- the Anvil's type_red entry with the reducer's own mask (no imprint needed). Baral is a
+        // creature and its mask holds no creature type, so it never discounts itself (tr.j != j guards it anyway).
+        if (ReducesSpellByCardType(d->params))
+        { rc.type_red.push_back({ d->params.reduces_spell_type_mask, CardTypeReductionAmount(d->params), j }); }
         // P13: an Anvil cast with an imprint pin (chosen_x = the hand card's m_number) -- its imprinted card's types.
         if (ReducesSpellByImprint(d->params) && cands[j].kind == Action::Kind::CastFromHand && cands[j].chosen_x > 0)
         {
@@ -9847,7 +9854,13 @@ static SameTurnReducerCounts CountSameTurnReducers(const GameState& state,
         {
             std::vector<const CardDefinition*> tg;
             EtbPutTargetDefs(state, *d, tg);
-            for (const CardDefinition* t : tg) { if (EtbPutTargetReducesSpells(*t)) { credit(t); } }
+            for (const CardDefinition* t : tg)
+            {
+                if (!EtbPutTargetReducesSpells(*t)) { continue; }
+                credit(t);
+                if (ReducesSpellByCardType(t->params))   // Baral-shaped put target (clause 5): j = the putter
+                { rc.type_red.push_back({ t->params.reduces_spell_type_mask, CardTypeReductionAmount(t->params), j }); }
+            }
         }
     }
     return rc;
@@ -11329,6 +11342,7 @@ static bool SacFodderBoardShort(const std::vector<Action>& cands, const std::vec
             // P22: the action-level refund (a Frantic Search / Snap cast, a Rewind / Unwind rider) -- census: REFUND.
             if (ActionLandUntapRefund(c) > 0 || cp.untap_x_mana_sources
                 || ReducesSpellByPrintedSubtype(cp) || ReducesSpellByColor(cp) || ReducesSpellByImprint(cp)
+                || ReducesSpellByCardType(cp)   // Baral (clause 5)
                 || PutsPinnedImprintReducer(c))   // W1-9 E41: a Whir-put Anvil
             { return false; }
             if (cp.is_land_aura) { supply += std::max(0, cp.land_aura_extra_mana); }
@@ -40794,6 +40808,7 @@ static bool MayPrecedeCantrip(const Action& a, const NivHoistCtx* niv_ctx = null
     // Cost reduction: Medallions (1), Goblin Warchief (2, printed), Semblance Anvil (4). P13: no chosen-type term,
     // as before (see the P13 site list).
     if (ReducesSpellByColor(d->params) || ReducesSpellByPrintedSubtype(d->params) || ReducesSpellByImprint(d->params)
+        || ReducesSpellByCardType(d->params)   // Baral (clause 5): discounts the instant / sorcery cantrips after it
         || PutsPinnedImprintReducer(a))   // W1-9 E41: a Whir-put Anvil
     { return true; }
     // Per-TARGET cost reduction (Hinata). Her param is hinata_cost_reducer, NOT
@@ -42522,6 +42537,7 @@ static int OptimisticTurnMana(const GameState& state)
             || growth_outlet                  || d.params.hinata_cost_reducer
             || CostFallsAsCreaturesEnter(d.params) || ReducesSpellByColor(d.params)
             || ReducesSpellByPrintedSubtype(d.params) || ReducesSpellByImprint(d.params)   // P13
+            || ReducesSpellByCardType(d.params)   // Baral (clause 5)
             || d.params.alt_lifegain_cost > 0 || !d.params.alt_cost_requires_subtype.empty()
             || d.params.suspend_time_counters > 0;
     };
@@ -67992,7 +68008,8 @@ static int ManaPruneBound(const ManaPool& pool, const std::vector<Action>& cands
     // A Medallion cast THIS turn discounts later same-colour spells in the subset -- a reduction the
     // scalar bound cannot see (like a same-turn affinity enabler), so bail when one is among the cands.
     for (const Action& a : cands)
-    { if ((a.def && (ReducesSpellByColor(a.def->params) || ReducesSpellByImprint(a.def->params)))   // P13: + Anvil
+    { if ((a.def && (ReducesSpellByColor(a.def->params) || ReducesSpellByImprint(a.def->params)   // P13: + Anvil
+                     || ReducesSpellByCardType(a.def->params)))   // + Baral (clause 5)
           || PutsPinnedImprintReducer(a))   // W1-9 E41: + a Whir-put Anvil
       { return std::numeric_limits<int>::max(); } }
     // ...and the SUBTYPE reducers (Dragonspeaker's reduces_spell_subtype, Incubator's
@@ -70970,7 +70987,8 @@ static void DropRitualGroupsIfNoPayoff(const GameState& state, const ManaPool& p
         const CardDefinition* d = a.def;
         if (!d) { continue; }
         if (CostFallsAsCreaturesEnter(d->params))    { return; }
-        if (ReducesSpellByColor(d->params) || ReducesSpellByImprint(d->params)) { return; }   // P13: + Anvil
+        if (ReducesSpellByColor(d->params) || ReducesSpellByImprint(d->params)   // P13: + Anvil
+            || ReducesSpellByCardType(d->params)) { return; }                     // + Baral (clause 5)
         if (PutsPinnedImprintReducer(a)) { return; }   // W1-9 E41: + a Whir-put Anvil
         if (d->params.ritual_float_gy_self_bonus)    { ++gy_self; }   // Rite of Flame graveyard escalation
         if (d->params.tutor_to_battlefield || d->params.impulse_exile > 0 || d->card.IsCreature())
@@ -76032,7 +76050,8 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
                 || cands[j].mint_gain > 0   // MTG_MINT_CREDIT_EXACT (0 off)
                 || (cands[j].def && (CostFallsAsCreaturesEnter(cands[j].def->params)
                                      || ReducesSpellByColor(cands[j].def->params)
-                                     || ReducesSpellByImprint(cands[j].def->params)))   // P13: + Anvil
+                                     || ReducesSpellByImprint(cands[j].def->params)   // P13: + Anvil
+                                     || ReducesSpellByCardType(cands[j].def->params)))   // + Baral (clause 5)
                 || PutsPinnedImprintReducer(cands[j])   // W1-9 E41: + a Whir-put Anvil
                 || (GateSubredOn() && SubtypeReducerAction(cands[j]))))   // see EnumeratePlans' twin
         { gate_relevant = true; }
@@ -95892,6 +95911,9 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
     PerformUpkeepReorder(state);
     // Herald's Horn's look-at-top "may" (Boars I1): folded take, else the searched pin. Lockstep twin.
     PerformUpkeepHornReveal(state);
+    // Delver of Secrets' look / reveal / transform (the fold in PerformUpkeepRevealTransform). Lockstep twin of
+    // GameEngine::UpkeepTail's call: the rollout prices future flips off the library the search sees.
+    PerformUpkeepRevealTransform(state);
 
     // Echo (Mogg War Marshal {1}{R}, Stingscourger {3}{R}): "At the beginning of your upkeep, if this
     // came under your control since your last upkeep, sacrifice it unless you pay its echo cost."
@@ -99301,7 +99323,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 || cands[j].mint_gain > 0   // MTG_MINT_CREDIT_EXACT (0 off)
                 || (cands[j].def && (CostFallsAsCreaturesEnter(cands[j].def->params)
                                      || ReducesSpellByColor(cands[j].def->params)
-                                     || ReducesSpellByImprint(cands[j].def->params)))   // P13: + Anvil
+                                     || ReducesSpellByImprint(cands[j].def->params)   // P13: + Anvil
+                                     || ReducesSpellByCardType(cands[j].def->params)))   // + Baral (clause 5)
                 || PutsPinnedImprintReducer(cands[j])   // W1-9 E41: + a Whir-put Anvil
                 // ...and a SUBTYPE reducer (Gargos, Dragonspeaker, Warchief; Incubator's chosen type). The
                 // legacy scalar bound BAILS on one (MTG_SUBRED_BAIL: ManaPruneBound returns unbounded), so a
@@ -101146,6 +101169,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 if (ef_on && c.def && (ReducesSpellByPrintedSubtype(c.def->params)
                                        || ReducesSpellByColor(c.def->params)
                                        || ReducesSpellByImprint(c.def->params)
+                                       || ReducesSpellByCardType(c.def->params)   // Baral (clause 5)
                                        || (c.def->params.chooses_creature_type
                                            && c.def->params.reduces_spell_subtype_creature_only)))
                 { interacts = true; other_inter = true; }
@@ -158769,6 +158793,7 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
         bool spec = s.opponent_lost_life_this_turn;
         std::vector<std::string> reducers;   // reduces_spell_color of Medallions cast so far in-line
         std::vector<std::string> sub_reducers; // reduces_spell_subtype of Warchiefs cast so far in-line
+        std::vector<std::pair<std::uint32_t, int>> type_reducers;   // Baral (clause 5) cast so far in-line: {mask, step}
         // COLOURED-pip subtype reducers live for this line (Ragemonger). Vial deploys resolve
         // BEFORE the hand casts in both apply worlds (canonical order: ActivateVial -> casts), so
         // a reducer entering by Vial discounts every cast -- seed it up front; ones CAST in-line
@@ -158828,6 +158853,9 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
                         { ++disc; break; }
                     }
                 }
+                // Baral same-turn card-type discount (its step per matching Baral in-line).
+                for (const std::pair<std::uint32_t, int>& tr : type_reducers)
+                { if (SpellMatchesTypeMask(tr.first, pc.def->card)) { disc += tr.second; } }
                 cost.generic = std::max(0, cost.generic - disc);
             }
             // Ragemonger same-turn COLOURED reduction: one application per live in-line reducer
@@ -158862,6 +158890,11 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
                 sub_reducers.push_back(pc.def->params.reduces_spell_subtype
                     + (pc.def->params.reduces_spell_subtype_also.empty() ? ""
                        : "|" + pc.def->params.reduces_spell_subtype_also));
+            }
+            if (pc.def && ReducesSpellByCardType(pc.def->params))
+            {
+                type_reducers.emplace_back(pc.def->params.reduces_spell_type_mask,
+                                           CardTypeReductionAmount(pc.def->params));
             }
             if (pc.def && !pc.def->params.reduces_subtype_colored_subtype.empty()
                 && pc.def->params.reduces_subtype_colored_cost.has_value())

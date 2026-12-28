@@ -1,0 +1,163 @@
+{
+  "name": "Baral, Chief of Compliance",
+  "scryfall": {
+    "mana_cost": "{1}{U}",
+    "type_line": "Legendary Creature \u2014 Human Wizard",
+    "oracle_text": "Instant and sorcery spells you cast cost {1} less to cast.\nWhenever a spell or ability you control counters a spell, you may draw a card. If you do, discard a card.",
+    "pt": "1/3"
+  },
+  "tier": "Tier 2. Clause 1 is a new GENERIC clause (5) of the one reducer walk (card-type mask), wired through the P13 predicate family so every same-turn credit / bail / gate keyed on IsGenericSpellCostReducer picks it up, plus an audit of every site that names its clauses explicitly. Clause 2 is a new mechanic: a counter trigger (counters_spell_may_loot) hooked at THE ONE duel site where a counter lands (DuelExchange FinishResolve, the counter block), as a resolution follow-up (a real stack object, decline = the 'may'), with the discard a searched choice of the looter (Y: OwnerChoose inside resolve_own -> an exchange Own choice node; X: a ResChoice of decider 0). The goldfish half (the self-target counter rider) is DEFERRED (see deferrals).",
+  "goldfish_behaviour": "A {1}{U} 1/3 legendary creature. Every instant and sorcery its controller casts costs {1} less GENERIC (floored at 0; coloured pips never reduced): Fact or Fiction {3}{U}->{2}{U}, Dismiss {2}{U}{U}->{1}{U}{U}, Memory Lapse {1}{U}->{U}, Cryptic Command {1}{U}{U}{U}->{U}{U}{U}, Sublime Epiphany {4}{U}{U}->{3}{U}{U}; Counterspell {U}{U} and Spell Pierce {U} unchanged; creature spells (Gearhulk, Delver) and artifacts unchanged. Stacks with Sapphire Medallion under the one floor (Dismiss with both: {U}{U}). Flashback / graveyard casts are reduced (CR 601.2f: the total cost after the alternative cost). Torrential Gearhulk's free cast pays nothing, so there is nothing to reduce. A Baral cast earlier in the same plan is credited to the later instant/sorcery casts (CountSameTurnReducers' type_red list, the Anvil route) and every scalar mana bound bails on it (ManaPruneBound, the selection-exact gate, the rescue walk) so no line it enables is pruned. The counter loot does NOT fire on the goldfish self-target counter rider (deferred).",
+  "duel_behaviour": "Clause 1: every duel response cast is priced with EffectiveSpellCostFor(def, own, caster) (WP-C1), whose reducer walk now holds clause (5), so a held-up Baral discounts Memory Lapse / Dismiss / Cryptic / FoF / Sublime cast on the opponent's turn, and the active side's answers on its own turn (AnswerOptions prices with the caster's reducers too). The opponent's Baral never discounts our spells (controller == caster test). Clause 2: whenever a counter object controlled by a player resolves and its counter LANDS on a SPELL (DuelExchange::FinishResolve: top.target >= 0, not stopped by a tax payment / Perplex discard, target is a spell -- object 0 only at an AfterCast window, Space::Obj0IsSpell; a deeper object only when ObjOf == Spell), and that player controls Baral (X: its own permanent in X's state; Y: Baral's projection in X's state), the exchange opens a FOLLOW-UP choice node of that player: decline (the 'you may', candidate 0) or put Baral's trigger on the stack (a Triggered object: it can be answered). On resolution: draw one card, then discard one card -- Y: TrickDraw + an OwnerChoose over the distinct non-staged hand cards (provider-ordered by CleanupDiscardCandidates; searched as an exchange Own node when Y is tracked, by the real application's searched OwnerPick otherwise; a human is asked); X: a ResChoice of decider 0 whose candidates are read on a probe that has drawn the card. Covers every counter kind: hard (Counterspell, Dismiss), LibraryTop (Memory Lapse), Remand, Tax (Spell Pierce / Miscalculation, only when not paid), DiscardHand (Perplex, only when not discarded), modal CounterSpell modes (Cryptic, Sublime), and counter ABILITIES (Vodalian Hexcatcher, Mausoleum Wanderer: 'a spell or ability you control'). No loot: a counter that fizzles (target gone / countered already: BeginResolve's fizzle path never reaches the counter block), a C3 option against a can't-be-countered spell (Counter::None), Sublime's 'counter target activated or triggered ability' (not a spell).",
+  "cards_json_entry": {
+    "name": "Baral, Chief of Compliance",
+    "mana_cost": "{1}{U}",
+    "types": [
+      "Creature"
+    ],
+    "supertypes": [
+      "Legendary"
+    ],
+    "subtypes": [
+      "Human",
+      "Wizard"
+    ],
+    "keywords": [],
+    "power": 1,
+    "toughness": 3,
+    "oracle_text": "Instant and sorcery spells you cast cost {1} less to cast.\nWhenever a spell or ability you control counters a spell, you may draw a card. If you do, discard a card. [bracket note: see cards.json]",
+    "template": "custom",
+    "parameters": {
+      "reduces_spell_types": [
+        "Instant",
+        "Sorcery"
+      ],
+      "reduces_spell_types_amount": 1,
+      "counters_spell_may_loot": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h / .cpp",
+      "function_or_struct": "CardParams::reduces_spell_type_mask, reduces_spell_type_amount, counters_spell_may_loot; ReducesSpellByCardType; IsGenericSpellCostReducer; GenericSpellReductionCeiling; SpellMatchesTypeMask",
+      "what": "parse the type list into a Card type mask; clause (5) joins the generic predicate family",
+      "why": "every site keyed on the family picks Baral up; the deck stamp (IsSpellCostReducer) widens with it"
+    },
+    {
+      "file": "src/ai/ManaPayment.cpp",
+      "function_or_struct": "EffectiveSpellCostImpl reducer walk; ExactOrderWalkOnce; PayableCastOrderCore exact bound",
+      "what": "clause (5) in the walk (caster-aware); positional same-turn credit in the exact order walk and its order-free necessary bound",
+      "why": "the walk is the one cost computation of both worlds and the duel; the exact walk must not refuse a payable Baral-first order"
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp",
+      "function_or_struct": "CountSameTurnReducers (type_red), PushEtbPutPhantoms, SacFodderBoardShort, MayPrecedeCantrip, budget_can_grow, ManaPruneBound bail, the ritual bound bail (70623), both enumerators' gate_relevant, the rescue walk's interacts",
+      "what": "add ReducesSpellByCardType where the site lists clauses explicitly",
+      "why": "an under-crediting site is a lossy bound (a Baral-enabled line becomes unfindable)"
+    },
+    {
+      "file": "src/ai/DecisionProviders.cpp",
+      "function_or_struct": "MazeNoNetManaPositiveCards",
+      "what": "a card-type reducer is a cost reducer",
+      "why": "the provably-unpayable prune must stay off for a deck holding one"
+    },
+    {
+      "file": "src/duel/DuelExchange.h/.cpp",
+      "function_or_struct": "Space::Obj0IsSpell; Exchange::FinishResolve",
+      "what": "the counter block records that a SPELL was countered; when the follow-up list is otherwise empty, opresp::CounterLootFollowUps builds Baral's trigger for the counter's controller",
+      "why": "the one site every duel counter lands through"
+    },
+    {
+      "file": "src/duel/DuelRunner.cpp",
+      "function_or_struct": "WindowSpace::Obj0IsSpell",
+      "what": "true only at an AfterCast window with a spell",
+      "why": "an S1 trigger point's object 0 is an ability (Sublime's CounterAbility)"
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.h/.cpp",
+      "function_or_struct": "opresp::CounterLootFollowUps, LootDiscardChoices",
+      "what": "the follow-up option (Y: resolve_own draw + OwnerChoose discard; X: res_choices discard after a probe draw)",
+      "why": "the draw and discard are each side's own state and choice"
+    }
+  ],
+  "viewer_decisions": [
+    {
+      "choice": "Baral loot: decline / draw",
+      "bucket": "duel follow-up (duel_follow_up prompt, 'decline' first)",
+      "wiring": "existing exchange follow-up prompt"
+    },
+    {
+      "choice": "which card to discard",
+      "bucket": "Y: duel_owner_choice; X: duel_res_choice",
+      "wiring": "existing exchange choice prompts"
+    }
+  ],
+  "search_decisions": [
+    {
+      "decision": "may draw (yes/no)",
+      "how searched": "exchange follow-up choice node of the looter (decline + the trigger), every candidate a child at an unlimited budget"
+    },
+    {
+      "decision": "discard which card",
+      "how searched": "every distinct non-staged hand card after the draw (identity fold by name only), provider-ordered (CleanupDiscardCandidates) so candidate 0 is the playout default; Y: Own choice node; X: Res choice node"
+    },
+    {
+      "decision": "cast Baral / hold mana",
+      "how searched": "ordinary own-turn plan enumeration (generic creature tier 10 casts it before the instants it discounts)"
+    }
+  ],
+  "tests": [
+    {
+      "what": "EffectiveSpellCostFor with Baral: Dismiss/FoF/Memory Lapse -1, Counterspell unchanged, creature unchanged, Medallion stacks, opponent's Baral no effect, active index irrelevant",
+      "fails_without": "clause (5) / the params"
+    },
+    {
+      "what": "duel CounterOptions offers Dismiss on 3 Islands with Baral",
+      "fails_without": "clause (5) in the caster-aware walk"
+    },
+    {
+      "what": "same-turn credit: SameTurnReducer predicates (IsGenericSpellCostReducer, GenericSpellReductionCeiling)",
+      "fails_without": "the predicate wiring"
+    },
+    {
+      "what": "exchange: Y's counter lands -> follow-up node (decline + Baral); taking it draws and opens the discard node; a paid tax -> no node; no Baral -> no node; a fizzled counter -> no node; X's answer counter -> X's follow-up and discard ResChoice",
+      "fails_without": "the FinishResolve hook / CounterLootFollowUps"
+    }
+  ],
+  "deferrals": [
+    {
+      "clause": "goldfish: the loot on the self-target counter rider (Action::remand_by, CastAndResolveRemand)",
+      "why_tier4": "a searched may-draw + discard on the rider needs a new Action/CastRiders pin fanned at emission and folded into every plan signature, in both apply worlds and the human path -- a large TurnSolver change for a line (counter our own spell to rummage) that exists only in goldfish, which this 1v1 control deck is expected to be disabled for (the Enchanted Evening modes.json precedent). Declining is always legal, so the engine never plays an illegal line; it only never takes the optional rummage there. USER question."
+    },
+    {
+      "clause": "duel forecast / hold model (DuelHold.cpp, FovForecast playout) run resolve_own directly, outside the exchange",
+      "why_tier4": "beyond the window search's horizon: the playout policy; Baral's loot is not projected there (it is a may: declining is the legal default)"
+    }
+  ],
+  "shared_with": [
+    "Sapphire Medallion (same reducer walk, stacks)",
+    "every counter of the deck (the FinishResolve hook is card-agnostic)",
+    "Mystic Sanctuary / Torrential Gearhulk (a discarded instant is a recursion target, so the discard is searched, never 'discard the worst')"
+  ],
+  "risks": [
+    "Legendary: two Barals cannot coexist past SBA; the same-turn credit for two Barals in one plan is optimistic (sound: only adds plans).",
+    "The may-draw is decided as the trigger is put on the stack (the follow-up node), not at its resolution: identical unless something between the two changes the decision (an answer to the trigger itself).",
+    "A counter whose resolution already has follow-ups (none today: no option sets on_resolve_push and only Chain Lightning copies get Space follow-ups) would not also get Baral's; stated in code.",
+    "Cannot compile here: the parent's serialised build is the first compile."
+  ],
+  "review": {
+    "rules_checked": [
+      "CR 601.2f: reductions apply to the total cost after alternative/additional costs and reduce only GENERIC mana -- clause (5) subtracts generic only, under the one floor; flashback casts priced through the same Impl (printed card types read off def.card, unchanged by the flashback cost overwrite). PASS",
+      "Controller scoping ('spells YOU cast'): the walk tests p.controller_index == caster (caster-aware EffectiveSpellCostFor); the opponent's Baral never applies. PASS",
+      "Card types are the printed types of the spell (def.card.m_type_mask); a creature/artifact spell is not reduced; Baral never reduces itself. PASS",
+      "Legend rule (CR 704.5j): cards.json supertypes Legendary; the board walk therefore sees at most one per controller; the same-turn credit for two copies is optimistic (only adds plans, unpayable applies drop). PASS (stated)",
+      "CR 603.2/603.3: a triggered ability goes on the stack the next time a player would receive priority and can be responded to -- modelled as an exchange follow-up object (Obj::Triggered, answerable) pushed when the counter finishes resolving; the active player then receives priority (117.3b). PASS",
+      "CR 603.5 / 'you may': the optional draw is decided as the trigger is put on the stack (decline = the follow-up's 'decline'), not at resolution. DEVIATION (minor, stated): differs only if the trigger itself is answered in between.",
+      "'If you do, discard a card': the discard is made after the draw, by the looter, over every hand card (distinct names; staged/exiled cards excluded) -- searched, never 'discard the worst'. PASS",
+      "Trigger condition 'a spell or ability you control counters a SPELL': fires on hard, to-hand, to-library-top counters, unpaid taxes, modal counter modes and counter ABILITIES (Hexcatcher, Wanderer); not on a fizzled counter (CR 608.2b: BeginResolve's fizzle path), not when the tax is paid (stops_counter), not against a can't-be-countered spell (C3: Counter::None -- it does not counter, CR 101.2-style 'can't' wins), not for a counter of an ability (object 0 at an S1 trigger point: Obj0IsSpell false; a deeper object: ObjOf != Spell). PASS",
+      "Drawing from an empty library: TrickDraw records the loss (CR 704.5b) and, per 'if you do', nothing is discarded (both paths check the library before the draw). PASS",
+      "Madness: the responder/active discard goes through DiscardCardFromHand with no madness queue (the existing duel responder DiscardFromHand precedent); no madness card in this deck. NOTE"
+    ],
+    "verdict": "No rule violations found in the implemented scope; one stated deviation (the may is decided as the trigger is put on the stack), the madness note, and the goldfish deferral."
+  }
+}

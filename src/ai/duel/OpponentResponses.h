@@ -169,6 +169,15 @@ unsigned ChainCopyWindows(const GameState& own, const std::vector<Card>& other_m
 void ChainCopyMenu(const duelresp::MenuCtx& c, const CardDefinition& def, std::vector<duelresp::Option>& out);
 void ChainCopyBacks(const GameState& active, const CardDefinition& def, std::vector<duelresp::Option>& out);
 
+// BARAL, CHIEF OF COMPLIANCE (CardParams::counters_spell_may_loot): "Whenever a spell or ability you control counters a
+// spell, you may draw a card. If you do, discard a card." Called by the exchange (exch::Exchange::FinishResolve) right
+// after a counter LANDED on a spell, for the counter's controller `looter` (0 = the active side X, 1 = the responder Y):
+// the trigger as a follow-up option when that player controls a permanent with the param (X: its own permanent in
+// `active`; Y: its projection there, controller 1), else nothing. The exchange offers it beside "decline" (the "may").
+// On resolution it draws one card and the looter discards one, a searched choice over every distinct hand card (provider-
+// ordered): Y's in its own state (resolve_own + OwnerChoose), X's in the active state (a ResChoice of decider 0).
+std::vector<duelresp::Option> CounterLootFollowUps(const GameState& active, int looter);
+
 // W3-R3 (duel-control-response-architecture.md 3.4): THE DEEPER NODES' EXCHANGE MENU (Responder::DeeperExchangeMenu's
 // default): the holder's actions at an exchange node past today's two levels (a Y re-response, an X act after a
 // resolution, a stacked act). Reached only when the driver's exchange limits admit a deeper act -- never at cap 2 (R3),

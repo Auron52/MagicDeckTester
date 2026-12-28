@@ -1881,7 +1881,8 @@ static void WriteBoardContext(std::ostream& os, const GameState& s, int reveal_c
             const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
             if (d == nullptr) { return; }
             for (const std::string* b : { &d->params.mdfc_back_name, &d->params.daybound_back_name,
-                                          &d->params.transform_back_name })
+                                          &d->params.transform_back_name,
+                                          &d->params.upkeep_reveal_transform_back_name })   // Delver's back face
             { if (!b->empty()) { mdfc_backs.push_back(*b); } }
         };
         if (!all_backs.empty())
@@ -5561,6 +5562,14 @@ static void WriteDigDecisionJson(std::ostream& os, const GameState& s, const std
     {
         d.Note("reply 0 to PAY the cost named in the source and keep the examined permanent, or -1 to SACRIFICE it. "
                "Default = the AI's pick.");
+    }
+    else if (source.find("(upkeep reveal: transform)") != std::string::npos)
+    {
+        // Delver of Secrets (PerformUpkeepRevealTransform): asked only when the top card IS an instant or sorcery.
+        d.Note("the examined card is the top card of your library (an instant or sorcery). Reply 0 to REVEAL it: the "
+               "creature named in the source transforms (Delver of Secrets becomes Insectile Aberration, a 3/2 flier) "
+               "and the card stays on top, now known to your opponent. Reply -1 to keep it hidden: nothing happens. "
+               "Default = reveal.");
     }
     else if (source.find("(upkeep reveal)") != std::string::npos)
     {

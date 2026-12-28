@@ -535,7 +535,8 @@ bool OrderingPlacesConvokeBeforeArrivals(const std::vector<Action>& acts);
 // ritual_float cannot carry):
 //   * a colour cost reducer (reduces_spell_color: Ruby Medallion) cast EARLIER discounts each later
 //     spell of its colour by 1 generic (floored at 0) -- the stamped cost only knows the reducers
-//     already on the battlefield;
+//     already on the battlefield; a CARD-TYPE reducer (reduces_spell_type_mask: Baral) the same way
+//     for each later spell of one of its card types;
 //   * a graveyard-escalating ritual (ritual_float_gy_self_bonus: Rite of Flame) floats +1 per
 //     same-name copy cast EARLIER (stamped at the plan-start graveyard);
 //   * an impulse-exile spell cast FROM HAND (Apex of Power) floats impulse_float_amount (the executor

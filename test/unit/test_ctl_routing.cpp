@@ -171,6 +171,14 @@ const std::vector<std::pair<const char*, std::vector<std::pair<const char*, int>
               { "Search for Tomorrow", 2 }, { "Utopia Sprawl", 4 }, { "Forest", 2 }, { "Temple Garden", 1 },
               { "Overgrown Tomb", 2 }, { "Windswept Heath", 2 }, { "Reflecting Pool", 2 }, { "Indatha Triome", 1 },
               { "Toxic Deluge", 1 } } },
+        // Delver Counterspell (the USER's list, decks/Delver Counterspell, added 2026-12-28): the Counterspells sibling
+        // (it shares Torrential Gearhulk and Sublime Epiphany, Counterspells' signature) with Delver of Secrets and
+        // Baral, Chief of Compliance, which only it holds.
+        { "Delver Counterspell", {
+              { "Sapphire Medallion", 2 }, { "Counterspell", 4 }, { "Memory Lapse", 4 }, { "Dismiss", 4 },
+              { "Torrential Gearhulk", 4 }, { "Delver of Secrets", 4 }, { "Fact or Fiction", 4 }, { "Island", 20 },
+              { "Cryptic Command", 4 }, { "Sublime Epiphany", 2 }, { "Mystic Sanctuary", 4 },
+              { "Baral, Chief of Compliance", 2 }, { "Spell Pierce", 2 } } },
         { "Wizards", {
               { "Azami, Lady of Scrolls", 3 }, { "Patron Wizard", 4 }, { "Stonybrook Banneret", 4 },
               { "Island", 20 }, { "Sage of Epityr", 1 }, { "Faerie Seer", 4 }, { "Cavern of Souls", 1 },
@@ -249,6 +257,7 @@ const std::vector<CtlDeck>& CtlDecks()
         { "Pinger", "Pinger", { "Razorfin Hunter", "Master of Cruelties", "Basilisk Collar", "Gorgon's Head",
                                 "Curiosity" } },
         { "Reduce Cost Sorceries", "ReduceCostSorceries", { "Increasing Ambition", "Debt to the Deathless" } },
+        { "Delver Counterspell", "DelverCounterspell", { "Delver of Secrets", "Baral, Chief of Compliance" } },
     };
     return v;
 }

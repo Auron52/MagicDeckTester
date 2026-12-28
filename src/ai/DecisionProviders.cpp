@@ -28658,6 +28658,7 @@ namespace
     const HumilityProvider             g_humility;
     const PingerProvider               g_pinger;
     const ReduceCostSorceriesProvider  g_reduce_cost_sorceries;
+    const DelverCounterspellProvider   g_delver_counterspell;
 }
 
 const std::vector<const DecisionProvider*>& AllDecisionProviderInstances()
@@ -28750,6 +28751,7 @@ const std::vector<const DecisionProvider*>& AllDecisionProviderInstances()
         &g_humility,
         &g_pinger,
         &g_reduce_cost_sorceries,
+        &g_delver_counterspell,
     };
     return v;
 }
@@ -31411,6 +31413,9 @@ const DecisionProvider* ControlDeckProvider(const Decklist& deck)
         for (const char* c : cards) { if (has(c)) { return true; } }
         return false;
     };
+    // Delver Counterspell BEFORE Counterspells: it also holds Torrential Gearhulk + Sublime Epiphany (2026-12-28).
+    // Delver of Secrets and Baral, Chief of Compliance are in no other list under decks/ (grep, 2026-12-28).
+    if (any({ "Delver of Secrets", "Baral, Chief of Compliance" })) { return &g_delver_counterspell; }
     if (any({ "Torrential Gearhulk", "Sublime Epiphany", "Miscalculation" })) { return &g_counterspells; }
     if (any({ "Atemsis, All-Seeing", "Flow of Knowledge", "Slip Through Space" })) { return &g_atemsis; }
     if (any({ "Jokulhaups", "Ajani Vengeant", "Assemble the Legion", "Everybody Lives!" })) { return &g_boros_control; }
@@ -75121,6 +75126,7 @@ bool MazeNoNetManaPositiveCards(const GameState& s, int me)
         return d->tmpl == CardTemplate::ManaDork || pp.mana_rock || pp.ritual_floating_mana > 0
             || !pp.sac_outlet_add_mana_color.empty() || pp.sac_outlet_add_mana_any_color
             || ReducesSpellByColor(pp) || ReducesSpellByPrintedSubtype(pp) || ReducesSpellByImprint(pp)   // P13
+            || ReducesSpellByCardType(pp)   // Baral (clause 5)
             || !pp.reduces_subtype_colored_subtype.empty() || pp.hinata_cost_reducer
             || pp.reduces_graveyard_cast_generic > 0 || pp.reduces_creature_activation > 0;
     };

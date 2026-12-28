@@ -4622,6 +4622,138 @@ void ChainCopyBacks(const GameState& active, const CardDefinition& def, std::vec
         out.push_back(std::move(o));
     }
 }
+
+// ---- BARAL, CHIEF OF COMPLIANCE: THE COUNTER LOOT (CardParams::counters_spell_may_loot) ------------------------------
+// The discard candidates of player `who` of `g` after the draw: EVERY non-staged hand card, one per NAME (identical cards
+// are one choice: an identity fold), ordered by the provider's shed order in the discarder's view (CleanupDiscardShedOrder:
+// an ORDER, never a restriction -- the cards it leaves out are appended in hand order), so candidate 0 is the playout
+// default. Hand indices of `g`. A staged card is in exile and cannot be discarded.
+namespace
+{
+std::vector<int> LootDiscardOrder(const GameState& g, int who)
+{
+    std::vector<int> order;
+    const Player& pl = g.players[static_cast<std::size_t>(who)];
+    const int hn = static_cast<int>(pl.hand.size());
+    if (hn == 0) { return order; }
+    const std::vector<int> rank = who == g.active_player_index
+        ? ResolveProvider(g).CleanupDiscardShedOrder(g, nullptr)
+        : [&g, who]
+          {
+              GameState view = g;
+              view.active_player_index = who;
+              return ResolveProvider(view).CleanupDiscardShedOrder(view, nullptr);
+          }();
+    std::vector<std::string> seen;
+    auto offer = [&](int hi)
+    {
+        if (hi < 0 || hi >= hn) { return; }
+        const Card& c = pl.hand[static_cast<std::size_t>(hi)];
+        if (c.m_is_staged) { return; }
+        const std::string nm = c.m_name.str();
+        if (std::find(seen.begin(), seen.end(), nm) != seen.end()) { return; }
+        seen.push_back(nm);
+        order.push_back(hi);
+    };
+    for (int hi : rank) { offer(hi); }
+    for (int hi = 0; hi < hn; ++hi) { offer(hi); }
+    return order;
+}
+
+// Discard the first non-staged hand card of player `who` named `name` (the shared discard hook: graveyard, madness is not
+// modelled here -- DiscardFromHand's precedent for a responder's discard -- and the per-turn discard count).
+void LootDiscardNamed(GameState& g, int who, const std::string& name, const std::string& cause)
+{
+    Player& pl = g.players[static_cast<std::size_t>(who)];
+    for (int i = 0; i < static_cast<int>(pl.hand.size()); ++i)
+    {
+        const Card& c = pl.hand[static_cast<std::size_t>(i)];
+        if (c.m_is_staged || c.m_name.str() != name) { continue; }
+        (void)DiscardCardFromHand(g, who, i, nullptr, cause);
+        ++pl.cards_cycled_or_discarded_this_turn;
+        return;
+    }
+}
+}  // namespace
+
+std::vector<Option> CounterLootFollowUps(const GameState& active, int looter)
+{
+    std::vector<Option> out;
+    // The looter's Baral: player 0's own permanent in the active state (X), or the responder's projection there (Y is
+    // player 1 of the active state). Legendary, so at most one per controller past SBA: one trigger.
+    const int ctrl = looter == 0 ? 0 : 1;
+    const CardDefinition* baral = nullptr;
+    for (const Permanent& p : active.battlefield)
+    {
+        if (p.controller_index != ctrl) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.counters_spell_may_loot) { baral = d; break; }
+    }
+    if (baral == nullptr) { return out; }
+    const std::string name = baral->card.m_name.str();
+    Option o;
+    o.label = name + ": draw a card, then discard a card (a spell was countered)";
+    o.obj = Option::Obj::Triggered;   // a triggered ability on the stack: answerable (Sublime's counter-ability mode)
+    if (looter == 1)
+    {
+        // THE RESPONDER (Y): its own state, player 0. The draw (TrickDraw: an empty library loses, CR 704.5b), then the
+        // discard through OwnerChoose -- an exchange Own choice node when Y's state is tracked (searched; a human asked
+        // duel_owner_choice), the real application's searched OwnerPick otherwise (DuelResponse.h).
+        o.resolve_own = [name](GameState& g)
+        {
+            const bool drew = !g.players[0].library.empty();   // "If you do": no card drawn, nothing discarded
+            TrickDraw(g, 0, 1);
+            if (!drew) { return; }
+            const std::vector<int> order = LootDiscardOrder(g, 0);
+            if (order.empty()) { return; }
+            std::vector<std::string> names;
+            for (int hi : order) { names.push_back(g.players[0].hand[static_cast<std::size_t>(hi)].m_name.str()); }
+            duelresp::OwnerChoice oc;
+            oc.what = name + " discard";
+            oc.n = static_cast<int>(names.size());
+            oc.apply = [names, name](GameState& h, int i) { LootDiscardNamed(h, 0, names[static_cast<std::size_t>(i)], name); };
+            oc.describe = [names](int i) { return "discard " + names[static_cast<std::size_t>(i)]; };
+            const int k = duelresp::OwnerChoose(g, oc);
+            LootDiscardNamed(g, 0, names[static_cast<std::size_t>(k)], name);
+        };
+    }
+    else
+    {
+        // THE ACTIVE SIDE (X): its own (active) state, player 0. The discard is X's resolution choice (decider 0), its
+        // candidates read on a probe that has drawn the card -- the choice is made after the draw (the card is known
+        // then), and the application draws the same card (the same library). n == 1 is applied without a node.
+        o.res_choices = [name](const GameState& act, const GameState*) -> std::vector<duelresp::ResChoice>
+        {
+            const bool drew = !act.players[0].library.empty();   // "If you do": no card drawn, nothing discarded
+            GameState probe = act;
+            TrickDraw(probe, 0, 1);
+            std::vector<std::string> names;
+            if (drew)
+            {
+                for (int hi : LootDiscardOrder(probe, 0))
+                { names.push_back(probe.players[0].hand[static_cast<std::size_t>(hi)].m_name.str()); }
+            }
+            duelresp::ResChoice c;
+            c.decider = 0;
+            c.what = name + " discard";
+            c.n = std::max(1, static_cast<int>(names.size()));
+            c.apply_active = [names, name](GameState& g, int i)
+            {
+                TrickDraw(g, 0, 1);
+                if (names.empty()) { return; }
+                LootDiscardNamed(g, 0, names[static_cast<std::size_t>(std::min(i, static_cast<int>(names.size()) - 1))], name);
+            };
+            c.describe = [names](int i)
+            {
+                return names.empty() ? std::string("nothing to discard")
+                                     : "discard " + names[static_cast<std::size_t>(std::min(i, static_cast<int>(names.size()) - 1))];
+            };
+            return { c };
+        };
+    }
+    out.push_back(std::move(o));
+    return out;
+}
 }  // namespace opresp
 
 namespace opresp

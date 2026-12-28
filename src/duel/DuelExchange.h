@@ -218,6 +218,11 @@ public:
     // Y's state for an option's on_resolve_push / res_choices / targets_legal when the limits do not track it (the
     // window's owner state; may be null).
     virtual const GameState* OwnerView() const { return nullptr; }
+    // Is object 0 a SPELL (the window's cast spell, AfterCast)? Read only by the counter-loot trigger (Baral, Chief of
+    // Compliance: "Whenever a spell or ability you control counters a SPELL"): a counter of object 0 at an S1 trigger
+    // point counters an ability, and the Force of Vigor step / the active put have no object 0 at all. Default false;
+    // the window driver says true at an AfterCast window.
+    virtual bool Obj0IsSpell() const { return false; }
     // Follow-ups the DRIVER builds for an object that resolved without its own on_resolve_push (R3b: the Chain Lightning
     // copy-backs of a responder's copy), and who decides them (-1 = none). Default: none.
     virtual std::vector<Option> FollowUps(const GameState& x, const ExObj& resolved, int& decider, bool& may);
