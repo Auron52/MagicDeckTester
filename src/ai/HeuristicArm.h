@@ -1288,6 +1288,8 @@ enum Slot : int
     PW_EXTRA_OATH_LATE,       // MTG_PW_EXTRA_OATH_LATE  Planeswalkers (USER 2026-12-26): with an Oath of Nissa on our battlefield, the plan's Oath of Nissa cast runs right AFTER its Nicol Bolas, Planeswalker activation, and that Oath is the first Bolas +3 own-target class while a copy is in hand. Default ON; =0 -> the cast-section order and the general target rule
     PW_LOCK_CLOSE_WINDOW,     // MTG_PW_LOCK_CLOSE_WINDOW  Planeswalkers lock-close window, PER-JOB FORM ONLY (the env flag is an integer, read by PwLockCloseWindow): a manifest "flags" value true = window 2 (lock reachable by our next turn), false = window 1 (this turn); unset = the env value (default 1). For the pooled window A/B
     PW_COMPACT_ACTIONS,       // MTG_PW_COMPACT_ACTIONS: exact final candidate action rows, full indices and eager prices retained; DEFAULT ON
+    PW_BUCKET_DISCARD,        // MTG_PW_BUCKET_DISCARD: USER-amended quota-first discard policy; DEFAULT ON
+    PW_BUCKET_BOTTOM,         // MTG_PW_BUCKET_BOTTOM: pre-keep-table bottoming by authored PW buckets; DEFAULT ON
     COUNT
 };
 
@@ -2520,6 +2522,8 @@ inline const char* Name(int slot)
         "MTG_PW_EXTRA_OATH_LATE",
         "MTG_PW_LOCK_CLOSE_WINDOW",
         "MTG_PW_COMPACT_ACTIONS",
+        "MTG_PW_BUCKET_DISCARD",
+        "MTG_PW_BUCKET_BOTTOM",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
