@@ -120,6 +120,46 @@ are rare at the play root, and several of the closed lines are then refused by t
 (the walks stream). It is a completeness fix (no flag to adopt; the hatch exists for A/B only) and should land with the
 walks stream so the re-attributed gaps close end to end.
 
+## Follow-up round (coordinator decisions 2026-12-28)
+
+Decisions applied: root admission of the Alchemist/Raggadragga terms stays (completeness); `MTG_ODO_PAYER_SUPPLY` stays
+default ON for batch 11; the oracle learns the fresh-hold rule and stops reading coin flips; the audited-key design is
+deferred (`docs/design/odometer-audited-gain-keys.md`).
+
+### Oracle fixes (oracle-only; play byte-identical with the oracle off)
+
+* Fresh-hold (`895f9f0fe`): `OracleFreshHeld` in ManaOracle.cpp, written from the rule. It is live only inside the
+  oracle's own `Realize` (outside `PlanPaymentScript`), so the payer's refine and the real-pay script, which read the
+  same tables in play, are untouched. Census (a), Mirrorwing x 40 @ 7310001, before (`mtg.new2`) vs after (`mtg.new3`):
+  **ENUM-GAP 61 -> 1**, HIDDEN-INFO 1 -> 0, other classes unchanged; identity with the oracle off: byte-identical. The one
+  left is a Gold Rush aimed at a live Zada (a magnet), which the doctrine releases.
+* Coin flips (`a7812482c`): Tavern Scoundrel's Treasures are fresh-hold EXEMPT (`CreateTreasureTokens(...,
+  fresh_hold_exempt=true)`), so the hold did not touch Coin Flip (18 -> 18). The real cause: the oracle's copies carry the
+  real flip tape (salt 0), so it read a won Stitch in Time flip. Fix: `g_coin_flip_worst_case` (SpellEffects.h, a
+  thread_local read by `FlipCoin`), set only by `AuditDecision` / `AuditLine`, so every flip is lost in the oracle. Its
+  census (Coin Flip x 20 @ 7310001) is part of the heavy arm still running (see the handoff).
+
+### Goblins (Skirk Prospector): not a gate defect
+
+The gate prices each Skirk action at its own yield (sac-1 = 1, burst = k), and every refusal in the detail lines is
+correct for the action as sized (for example burst 5 against a selection costing 7 with an empty pool). The missing
+lines need a burst larger than the single demand-sized k (the most expensive single hand spell's shortfall). That is the
+candidate menu in CollectActions, not the odometer. The oracle eats every Goblin as payment fodder, but the payer does
+not while eating has value (Mogg War Marshal: `SacOutletEatHasValue`). Sizing the burst to a selection's total demand
+would need a burst per selection, which adds branches. The route that fits "the search informs the mana system" is a
+demand-driven eat in the line payer. Not changed.
+
+### Full census (c), light (23 decks x 40 @ 7310001): `mtg.origin10` (origin 1c03cf1c4) vs rebased branch (`mtg.new4`)
+
+ENUM-GAP **145 -> 74**; PHANTOM 6123 -> 6139 (+16); DOMINATED-LAND 3396 -> 3402; DROP-COVERED 2582 -> 2588;
+HIDDEN-INFO 123 -> 122; ORACLE-GAP 62 = 62; no new class. Per deck: Mirrorwing 61 -> 1, Storage Lands 46 -> 36,
+Beasts 2 -> 1, the rest unchanged (Elves 7, Goblins 12, Unpredictable Cyclone 8, Wellwisher Elves 4, Keep Mana 2,
+Boars 2, Stuffy Doll 1). (The base binary has no `MTG_GATE_ATTRIB` code, and at 16 threads the attribution lines
+interleave across games, so the per-gate split stands from the single-thread manifest runs above.)
+
+The first heavy attempt (14 GB cap, 16 threads) ABORTED at the RSS cap in both arms after about 6 minutes, so its
+numbers are void. It is being rerun one arm at a time (26 GB cap, 12 threads) with the final binary.
+
 ## USER-owned questions (defaults taken)
 
 1. Continuation-routed growth (AA lifegain -> Alchemist, Raggadragga untap) is ALSO reachable via the breakpoint
