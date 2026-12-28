@@ -17794,6 +17794,185 @@ static bool OrderPaysSequentiallyImpl(const GameState& state, const std::vector<
     return ok;
 }
 
+// ---- WHICH SPELLS RESOLVE BEFORE SERRA'S SANCTUM TAPS (MTG_GROWING_LAND_ORDER, DEFAULT ON; =0 -> as before) ----
+// The land makes one {W} per enchantment we control when it taps, and it taps once, so the rank order can strand a cast
+// another order makes: Tranquil Light {W} cast first taps it for four, cast third for six. The order search below walks
+// each order with the one-pass payer, which taps the Sanctum for the first generic it meets, and finds no order; the
+// casts of the plan are then made in rank order and one is dropped. Here the question is answered as an assignment.
+// An order is: the casts `before` the Sanctum taps, then the others, each group in the given order (within a group every
+// source is fixed but a member land Aura's, and the rank puts those first). It pays when each pip and each generic can be
+// given a unit of mana of its own, where
+//   - an untapped land of ours (and the float) is a unit in a colour it makes;
+//   - the Sanctum's units, one per enchantment it will see, go only to the casts after it taps;
+//   - a member land Aura's units, and then its host's, go only to the casts after the Aura.
+// The payable order with the fewest inversions of the given one is taken (first in the given order on a tie). Sources this
+// does not know are left out, so an order it names pays from the ones it does. `acts`' trailing activations are priced too;
+// when no order pays for them the casts alone are.
+static bool GrowingLandOrderOn()
+{
+    static const bool on = EnvOn("MTG_GROWING_LAND_ORDER", true);
+    return heurarm::Flag(heurarm::GROWING_LAND_ORDER, on);
+}
+static bool GrowingLandOrder(const GameState& state, const std::vector<Action>& acts, std::vector<int>& order)
+{
+    if (!GrowingLandOrderOn() || order.size() < 2 || order.size() > 16 || LiveEnchantmentLands(state) != 1) { return false; }
+    const int me = state.active_player_index;
+    const int n = static_cast<int>(order.size());
+    struct Need { unsigned mask = 0; int pos = 0; };   // pos: the cast's place in the given order; n = a trailing activation
+    std::vector<Need> cast_need, tail_need;
+    auto bill = [&](const ManaCost& c, int pos, std::vector<Need>& to)
+    {
+        if (c.has_x || c.hybrid_count != 0 || c.phyrexian_count != 0 || c.twobrid_count != 0) { return false; }
+        const std::pair<Color, int> pips[] = { { Color::White, c.white }, { Color::Blue, c.blue }, { Color::Black, c.black },
+                                               { Color::Red, c.red }, { Color::Green, c.green }, { Color::Colorless, c.colorless } };
+        int seen = c.generic;
+        for (const auto& [k, count] : pips)
+        { seen += count; for (int i = 0; i < count; ++i) { to.push_back({ 1u << static_cast<int>(k), pos }); } }
+        for (int i = 0; i < c.generic; ++i) { to.push_back({ 0x3Fu, pos }); }
+        return seen == c.ManaValue();
+    };
+    struct Aura { int host = 0, units = 0, pos = 0; unsigned mask = 0; };
+    std::vector<Aura> auras;
+    unsigned grows = 0;
+    std::vector<int> mv(static_cast<std::size_t>(n), 0);
+    for (int k = 0; k < n; ++k)
+    {
+        const Action& a = acts[static_cast<std::size_t>(order[static_cast<std::size_t>(k)])];
+        const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+        if (a.kind != Action::Kind::CastFromHand || d == nullptr || a.alt_cost || a.free_cast
+            || !bill(a.cost, k, cast_need)) { return false; }
+        mv[static_cast<std::size_t>(k)] = a.cost.ManaValue();
+        if (d->card.IsEnchantment()) { grows |= 1u << k; }
+        const CardParams& q = d->params;
+        if (q.is_land_aura && q.land_aura_extra_mana > 0 && a.enchant_target > 0 && auras.size() < 4)
+        {
+            Aura x{ a.enchant_target, q.land_aura_extra_mana, k, 0 };
+            if (q.etb_choose_color && a.chosen_x >= 1 && a.chosen_x <= 5) { x.mask = 1u << (a.chosen_x - 1); }
+            else if (q.land_aura_produces.empty()) { x.mask = 0x1Fu; }   // "one mana of any color"
+            else { for (const Color c : q.land_aura_produces) { x.mask |= 1u << static_cast<int>(c); } }
+            auras.push_back(x);
+        }
+    }
+    if (grows == 0) { return false; }
+    for (int j = 0; j < static_cast<int>(acts.size()); ++j)
+    {
+        const Action& a = acts[static_cast<std::size_t>(j)];
+        if (a.kind == Action::Kind::ActivatePermAbility && !TurnSolver::IsSacTutorTopLead(a)
+            && !bill(a.cost, n, tail_need)) { tail_need.clear(); break; }
+    }
+    struct Unit { unsigned mask = 0; int src = 0; int aura = -1; };
+    std::vector<Unit> u;
+    auto add = [&](int count, unsigned mask, int src, int aura)
+    { for (int i = 0; i < count && mask != 0; ++i) { u.push_back({ mask, src, aura }); } };
+    const ManaPool& f = state.floating_mana;
+    add(f.white, 1u << static_cast<int>(Color::White), 0, -1);   add(f.blue, 1u << static_cast<int>(Color::Blue), 0, -1);
+    add(f.black, 1u << static_cast<int>(Color::Black), 0, -1);   add(f.red, 1u << static_cast<int>(Color::Red), 0, -1);
+    add(f.green, 1u << static_cast<int>(Color::Green), 0, -1);   add(f.colorless, 1u << static_cast<int>(Color::Colorless), 0, -1);
+    add(f.wild, 0x3Fu, 0, -1);
+    int sanctum = 0, yield = 0;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != me || p.tapped || p.def_absent || !p.card.IsLand()) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        const CardParams& q = d->params;
+        if (q.is_filter || q.ramp_filter || q.any_color_filter || q.storage_land || IsScaledManaLand(*d) || IsSacManaOutlet(q)
+            || q.creature_mana_only || q.colored_creature_only || !q.mana_only_subtype.empty()) { continue; }
+        const int bonus = LandAuraBonus(state, p);
+        unsigned mask = 0;
+        for (const Color c : EffectiveProducesFor(state, me, *d, &p, /*in_hand=*/false)) { mask |= 1u << static_cast<int>(c); }
+        if (mask == 0) { continue; }
+        if (q.mana_per_own_enchantment) { sanctum = p.card.m_number; yield = ScaledDorkCount(state, me, *d); }
+        else { add(SourceMaxNetLive(state, p, *d) - bonus, mask, p.card.m_number, -1); }
+        add(bonus, static_cast<unsigned>(LandAuraColorMask(state, p)) & 0x3Fu, p.card.m_number, -1);
+        for (int i = 0; i < static_cast<int>(auras.size()); ++i)
+        { if (auras[static_cast<std::size_t>(i)].host == p.card.m_number)
+          { add(auras[static_cast<std::size_t>(i)].units, auras[static_cast<std::size_t>(i)].mask, p.card.m_number, i); } }
+    }
+    if (sanctum == 0) { return false; }
+    const int fixed = static_cast<int>(u.size());   // the Sanctum's own units follow, one per enchantment it can see
+    add(yield + std::popcount(grows), 1u << static_cast<int>(Color::White), sanctum, -1);
+    if (u.size() > 64) { return false; }
+
+    // Can the casts of `before`, then the others, be paid? `spent`: the member Auras whose mana is used.
+    auto pays = [&](unsigned before, const std::vector<Need>& need)
+    {
+        const int sanctum_units = fixed + yield + std::popcount(before & grows);
+        auto place_of = [&](int pos)   // in the new order; a trailing activation comes last
+        {
+            if (pos >= n) { return 2 * n; }
+            return ((before >> pos) & 1u) ? pos : n + pos;
+        };
+        for (unsigned spent = (1u << auras.size()) - 1u;; --spent)
+        {
+            std::vector<std::uint64_t> reach(need.size(), 0);
+            for (std::size_t d = 0; d < need.size(); ++d)
+            {
+                const bool early = need[d].pos < n && ((before >> need[d].pos) & 1u);
+                for (int k = 0; k < static_cast<int>(u.size()); ++k)
+                {
+                    const Unit& x = u[static_cast<std::size_t>(k)];
+                    if ((x.mask & need[d].mask) == 0 || k >= sanctum_units || (x.src == sanctum && early)) { continue; }
+                    if (x.aura >= 0 && !((spent >> x.aura) & 1u)) { continue; }
+                    bool late = true;   // a host whose Aura's mana is spent taps after that Aura resolved
+                    for (std::size_t i = 0; i < auras.size() && late; ++i)
+                    { late = !((spent >> i) & 1u) || auras[i].host != x.src || place_of(need[d].pos) > place_of(auras[i].pos); }
+                    if (late) { reach[d] |= std::uint64_t{ 1 } << k; }
+                }
+            }
+            int taker[64];
+            std::fill(taker, taker + 64, -1);
+            std::uint64_t tried = 0;
+            auto place = [&](auto&& self, int d) -> bool
+            {
+                for (std::uint64_t open = reach[static_cast<std::size_t>(d)] & ~tried; open != 0;
+                     open = reach[static_cast<std::size_t>(d)] & ~tried)
+                {
+                    const int k = std::countr_zero(open);
+                    tried |= std::uint64_t{ 1 } << k;
+                    if (taker[k] < 0 || self(self, taker[k])) { taker[k] = d; return true; }
+                }
+                return false;
+            };
+            bool all = need.size() <= u.size();
+            for (std::size_t d = 0; d < need.size() && all; ++d) { tried = 0; all = place(place, static_cast<int>(d)); }
+            if (all) { return true; }
+            if (spent == 0) { return false; }
+        }
+    };
+    auto nearest = [&](const std::vector<Need>& need, unsigned& out)
+    {
+        int best = -1;
+        for (unsigned before = 0; before < (1u << n); ++before)
+        {
+            int inv = 0, cost = 0, ahead = 0;   // ahead: casts the given order has earlier that now wait for the Sanctum
+            for (int k = 0; k < n; ++k)
+            { if ((before >> k) & 1u) { inv += ahead; cost += mv[static_cast<std::size_t>(k)]; } else { ++ahead; } }
+            if ((best >= 0 && inv >= best) || cost > fixed
+                || static_cast<int>(need.size()) > fixed + yield + std::popcount(before & grows) || !pays(before, need)) { continue; }
+            best = inv;
+            out = before;
+            if (inv == 0) { break; }
+        }
+        return best;
+    };
+    unsigned before = 0;
+    int inv = -1;
+    if (!tail_need.empty())
+    {
+        std::vector<Need> whole = cast_need;
+        whole.insert(whole.end(), tail_need.begin(), tail_need.end());
+        inv = nearest(whole, before);
+    }
+    if (inv < 0) { inv = nearest(cast_need, before); }
+    if (inv <= 0) { return false; }   // no order pays, or the given one does
+    std::vector<int> moved;
+    for (int pass = 1; pass >= 0; --pass)
+    { for (int k = 0; k < n; ++k) { if (static_cast<int>((before >> k) & 1u) == pass) { moved.push_back(order[static_cast<std::size_t>(k)]); } } }
+    order = std::move(moved);
+    return true;
+}
+
 // See TurnSolver.h and UnlockOrderSearch. The APPLY site: `acts` is the plan, `order` its cast sequence (equips
 // are not in it; the plan's unlock equips join the walk's `sel` exactly as both apply worlds fire them).
 bool TurnSolver::UnlockPayableOrder(const GameState& state, const std::vector<Action>& acts, std::vector<int>& order)
@@ -17840,6 +18019,7 @@ bool TurnSolver::UnlockPayableOrder(const GameState& state, const std::vector<Ac
     const bool given_pays = SeqWalkFixedOrder(state, *use, sel, order, none);
     if (uostats::On()) { uostats::Note(3, state, static_cast<int>(order.size()), given_pays, 1, uos_t0); }
     if (given_pays) { return false; }   // the given order pays: kept
+    if (GrowingLandOrder(state, *use, order)) { return true; }
     if (UnlockOrderSearch(state, *use, sel, order, none, /*nearest=*/true)) { return true; }
     if (!WakeAfterCastDomain(*use, order)) { return false; }
     std::vector<int> wake_first = WakeFirstOrder(*use, order);
@@ -17855,6 +18035,10 @@ bool TurnSolver::UnlockPayableOrder(const GameState& state, const std::vector<Ac
 // rest of the line cannot use, so it called Exploration, Wake, Cultivate payable and the apply dropped the Cultivate.
 bool TurnSolver::AuraPayableOrder(const GameState& state, const std::vector<Action>& acts, std::vector<int>& order)
 {
+    // ...and a land Aura beside Serra's Sanctum: the aggregate does not see which land has tapped by the time each Aura is
+    // cast (Utopia Sprawl's {G} off the only green land, then Wild Growth on the Sanctum has none).
+    std::vector<int> grown = order;
+    if (GrowingLandOrder(state, acts, grown) && !OrderPaysSequentially(state, acts, order)) { order = std::move(grown); return true; }
     if (!LandAuraOrderDomain(state, acts, order) && !WakeAfterCastDomain(acts, order)) { return false; }
     return UnlockPayableOrder(state, acts, order);
 }

@@ -70,6 +70,7 @@ declare -A DECK_FILE=(
   [firebreathing]=decks/Firebreathing/Firebreathing.cod
   [cipher]=decks/Cipher/Cipher.cod
   [panglacial]="decks/Panglacial Ramp/Panglacial Ramp.cod"
+  [shrines]=decks/Shrines/Shrines.cod
   [breaching]="decks/Breaching Dragonstorm/Breaching Dragonstorm.cod"
   [critter]="decks/Critter Lifegain/Critter Lifegain.cod"
   [lhc]="decks/Lifegain Heliod Combo/Lifegain Heliod Combo.cod"
@@ -161,6 +162,7 @@ declare -A DECK_PROF=(
   [firebreathing]=decks/Firebreathing/Firebreathing.profile.json
   [cipher]=decks/Cipher/Cipher.profile.json
   [panglacial]="decks/Panglacial Ramp/Panglacial Ramp.profile.json"
+  [shrines]=decks/Shrines/Shrines.profile.json
   [breaching]="decks/Breaching Dragonstorm/Breaching Dragonstorm.profile.json"
   [critter]="decks/Critter Lifegain/Critter Lifegain.profile.json"
   [lhc]="decks/Lifegain Heliod Combo/Lifegain Heliod Combo.profile.json"
@@ -652,6 +654,11 @@ SMOKE_CASES=(
   "panglacial 0 1001 1000 0"
   "panglacial 3 1001   12 10"
   "panglacial 5 1001   12 20"
+  # Shrines: ADDED 2026-12-28 (docs/design/analysis-Shrines.md), all three tiers, pre-keep-table ENTRY set in Panglacial Ramp's shape:
+  # trying out mulligan bottoms is most of its cost until a bucket bottom or a keep table exists, so few games.
+  "shrines 0 1001 1000 0"
+  "shrines 3 1001   12 10"
+  "shrines 5 1001   12 20"
   # breaching: BreachingDragonstorm -- Temur cascade/free-cast combo (double sac-land burst into
   # Wanderer/Creative Technique chains; wins ~T3.5, 62% T3 at converged budgets). Pooled-probe
   # 2026-09-03 vs dragonstorm as in-batch anchor: d0 ~0.007 ms/game, d3 b10 ~0.38 s/game,
@@ -768,6 +775,7 @@ SMOKE_CASES=(
   "firebreathing2hg 5 1001 25 20"
   "cipher2hg 5 1001 10 20"
   "panglacial2hg 5 1001 5 20"
+  "shrines2hg 5 1001 5 20"
   "breaching2hg 5  1001    50 20"
   "critter2hg 5  1001    50 80"
   "lhc2hg     5  1001    50 20"
@@ -1573,6 +1581,11 @@ REGRESSION_CASES=(
   "panglacial 3 2002   25 10"
   "panglacial 5 2002   25 20"
   "panglacial 5 3003   25 20"
+  # Shrines baseline entry sample (see SMOKE; no keep table yet).
+  "shrines 0 2002 1000 0"
+  "shrines 3 2002   25 10"
+  "shrines 5 2002   25 20"
+  "shrines 5 3003   25 20"
   # Panglacial Ramp unlimited backstop (2026-12-26): two-game blocks at d3 and d5, budget 0. The budget-0 tail is very heavy
   # (30037 d5 reaches the 2e6-unit cap; most blocks hold a game of 60k units or more). Clean at both depths: 30001 (d3 7 s,
   # d5 2 s) here, 30121 (23 s, 22 s) in overnight.
@@ -1629,6 +1642,8 @@ REGRESSION_CASES=(
   "cipher2hg 5 3003 25 20"
   "panglacial2hg 5 2002 12 20"
   "panglacial2hg 5 3003 12 20"
+  "shrines2hg 5 2002 12 20"
+  "shrines2hg 5 3003 12 20"
   # pd2hg: see the pd SMOKE block (a 2HG-relevant deck).
   "pd2hg      5  2002    75 20"
   # fluctuator: gate budgets at both seeds (~14 core-min). See the SMOKE block for measured costs.
@@ -2656,6 +2671,19 @@ OVERNIGHT_CASES=(
   "panglacial 5 5005 100 20"
   "panglacial 5 6006 100 20"
   "panglacial 5 7007 100 20"
+  # Shrines overnight ENTRY set (no exhaustive keep table yet).
+  "shrines 0 4004 2000 0"
+  "shrines 0 6006 2000 0"
+  "shrines 0 8008 2000 0"
+  "shrines 0 10010 2000 0"
+  "shrines 3 4004 100 10"
+  "shrines 3 5005 100 10"
+  "shrines 3 6006 100 10"
+  "shrines 3 7007 100 10"
+  "shrines 5 4004 100 20"
+  "shrines 5 5005 100 20"
+  "shrines 5 6006 100 20"
+  "shrines 5 7007 100 20"
   # Panglacial Ramp unlimited backstop: see the regression block for the screen.
   "panglacial 3 30121   2 0"
   "panglacial 5 30121   2 0"
@@ -2892,6 +2920,10 @@ OVERNIGHT_CASES=(
   "panglacial2hg 5 5005 20 20"
   "panglacial2hg 5 6006 20 20"
   "panglacial2hg 5 7007 20 20"
+  "shrines2hg 5 4004 20 20"
+  "shrines2hg 5 5005 20 20"
+  "shrines2hg 5 6006 20 20"
+  "shrines2hg 5 7007 20 20"
   # pirates2hg: angels2hg's shape (150 against the deck's own 500-game d5 rows, b40).
   "pirates2hg 5  4004   150 20"
   "pirates2hg 5  5005   150 20"

@@ -1293,6 +1293,7 @@ enum Slot : int
     GREEDY_VALUE_BOUND,       // MTG_GREEDY_VALUE_BOUND  the greedy solve's value bound under GreedyValueIsSum (an identity). Default ON
     PANGLACIAL_BUCKET_DISCARD, // MTG_PANGLACIAL_BUCKET_DISCARD  Panglacial Ramp's cleanup-discard buckets (USER 2026-12-27). Default ON; =0 -> the generic highest-mana-value rule
     PANGLACIAL_BUCKET_BOTTOM, // MTG_PANGLACIAL_BUCKET_BOTTOM: SHIP opt-in (USER 2026-12-27, docs/design/bucket-bottoming-test-lever.md): Panglacial Ramp with NO keep table bottoms by its own discard buckets instead of the clairvoyant rollouts. Default ON; =0 the rollouts
+    GROWING_LAND_ORDER,       // MTG_GROWING_LAND_ORDER  a plan Serra's Sanctum cannot pay in the rank order is cast in the nearest order that pays (TurnSolver GrowingLandOrder, apply site: executor and rollout). Default ON
     COUNT
 };
 
@@ -2530,6 +2531,7 @@ inline const char* Name(int slot)
         "MTG_GREEDY_VALUE_BOUND",
         "MTG_PANGLACIAL_BUCKET_DISCARD",
         "MTG_PANGLACIAL_BUCKET_BOTTOM",
+        "MTG_GROWING_LAND_ORDER",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

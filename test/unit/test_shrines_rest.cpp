@@ -1131,7 +1131,9 @@ TEST_CASE("Human menu: a line in an order Serra's Sanctum cannot pay is refused 
     int made = 0;
     linepay::t_split_refused = linepay::t_split_bad = 0;
     for (const std::vector<const char*>& lands : { std::vector<const char*>{ "Forest", "Mountain" }, { "Forest", "Mountain", "Plains" },
-                                                   { "Forest", "Mountain", "Swamp", "Swamp" }, { "Forest", "Mountain", "Swamp", "Swamp", "Swamp" } })
+                                                   { "Forest", "Mountain", "Swamp", "Swamp" }, { "Forest", "Mountain", "Swamp", "Swamp", "Swamp" },
+                                                   // Six lands make the two coloured casts first; the Sanctum then taps for six, and five are owed.
+                                                   { "Forest", "Mountain", "Swamp", "Swamp", "Swamp", "Swamp" } })
     {
         std::vector<const char*> board = lands;
         for (const char* c : { "Serra's Sanctum", "Paradox Haze", "Honden of Infinite Rage", "Sanctum of Stone Fangs", "Sterling Grove" }) { board.push_back(c); }
@@ -1140,6 +1142,7 @@ TEST_CASE("Human menu: a line in an order Serra's Sanctum cannot pay is refused 
         do
         {
             TurnSolver::Plan p = all;
+            p.searched_order = true;   // cast in the vector order, not the deck's cast order
             for (std::size_t k = 0; k < 4; ++k) { p.actions[k] = all.actions[static_cast<std::size_t>(order[k])]; }
             auto reached = [&](int force, bool verify)
             {
@@ -1162,4 +1165,64 @@ TEST_CASE("Human menu: a line in an order Serra's Sanctum cannot pay is refused 
     CHECK(made > 0);
     CHECK(linepay::t_split_refused > 0);
     CHECK(linepay::t_split_bad == 0);
+}
+
+// ---- The rank order and Serra's Sanctum (MTG_GROWING_LAND_ORDER) ----------------------------------------------------
+namespace
+{
+// Every plan of the search's menu, applied with the lever off and on: a plan the rank order makes in full must end alike,
+// and none may put fewer of its named spells down. Returns how many plans only the moved order makes in full.
+int SrOrderRescues(const GameState& s)
+{
+    int rescued = 0;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        const std::set<std::string> want = SrCasts(p);
+        if (want.size() < 2) { continue; }
+        GameState w[2] = { s, s };
+        std::size_t made[2] = { 0, 0 };
+        for (int on = 0; on < 2; ++on)
+        {
+            SrArm arm(heurarm::GROWING_LAND_ORDER, on);
+            TurnSolver::ClearPerGameCaches();
+            TurnSolver::ApplyPlan(w[on], p, true);
+            for (const std::string& c : want) { made[on] += SrCount(w[on], c) != 0 ? 1 : 0; }
+        }
+        CHECK(made[1] >= made[0]);
+        if (made[1] == want.size() && made[0] < want.size()) { ++rescued; continue; }
+        REQUIRE(w[0].battlefield.size() == w[1].battlefield.size());
+        for (std::size_t k = 0; k < w[0].battlefield.size(); ++k)
+        {
+            CHECK(w[0].battlefield[k].card.m_number == w[1].battlefield[k].card.m_number);
+            CHECK(w[0].battlefield[k].tapped == w[1].battlefield[k].tapped);
+        }
+    }
+    return rescued;
+}
+}   // namespace
+
+TEST_CASE("A line Serra's Sanctum cannot pay in the rank order is cast in one it can")
+{
+    // Tranquil Light first taps the Sanctum for four, and three of the four are cast. Fruitful Harvest off the Forest first
+    // lets it tap for five.
+    CHECK(SrOrderRescues(SrBoard({ "Forest", "Mountain", "Swamp", "Swamp", "Swamp", "Swamp", "Serra's Sanctum", "Paradox Haze",
+                                   "Honden of Infinite Rage", "Sanctum of Stone Fangs", "Sterling Grove" },
+                                 { "Sanctum of Tranquil Light", "Honden of Cleansing Fire", "Sanctum of Fruitful Harvest",
+                                   "Sanctum of Shattered Heights" })) > 0);
+    // One green land: Wild Growth on the Sanctum pays for Utopia Sprawl, not the other way round.
+    CHECK(SrOrderRescues(SrBoard({ "Serra's Sanctum", "Overgrown Tomb", "Godless Shrine", "Honden of Infinite Rage", "Sphere of Safety" },
+                                 { "Wild Growth", "Utopia Sprawl" })) > 0);
+}
+
+TEST_CASE("The rank order stays wherever it makes every cast, and without Serra's Sanctum nothing moves")
+{
+    const std::vector<const char*> hand = { "Sanctum of Tranquil Light", "Honden of Cleansing Fire", "Sanctum of Fruitful Harvest",
+                                            "Sanctum of Shattered Heights" };
+    // The same board with a Plains for the Sanctum; and the Sanctum with lands enough for the rank order.
+    CHECK(SrOrderRescues(SrBoard({ "Forest", "Mountain", "Swamp", "Swamp", "Swamp", "Swamp", "Plains", "Paradox Haze",
+                                   "Honden of Infinite Rage", "Sanctum of Stone Fangs", "Sterling Grove" }, hand)) == 0);
+    CHECK(SrOrderRescues(SrBoard({ "Forest", "Mountain", "Swamp", "Swamp", "Swamp", "Swamp", "Plains", "Serra's Sanctum", "Paradox Haze",
+                                   "Honden of Infinite Rage", "Sanctum of Stone Fangs", "Sterling Grove" }, hand)) == 0);
+    CHECK(SrOrderRescues(SrBoard({ "Overgrown Tomb", "Godless Shrine", "Forest", "Honden of Infinite Rage" },
+                                 { "Wild Growth", "Utopia Sprawl", "Sanctum of Tranquil Light" })) == 0);
 }
