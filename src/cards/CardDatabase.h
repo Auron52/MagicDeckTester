@@ -7133,6 +7133,17 @@ struct CardParams
     bool cast_draw_equals_x = false;
     // cumulative_upkeep_add_mana: declared ONCE, by P21, beside cumulative_upkeep_opp_token above (integration: W1-6's
     // duplicate member removed; W1-6's E50 reads the same field).
+    // ---- Gorgons: Keepsake Gorgon / Hythonia the Cruel -- MONSTROSITY (PermAbilityMode::Monstrosity) ----
+    //   monstrosity_cost: "{cost}: Monstrosity N." -- no {T}, instant speed; absent = no monstrosity.
+    //   monstrosity_counters: N, the +1/+1 counters it puts (CR 701.37a). > 0 iff monstrosity_cost (checked at load).
+    //   monstrous_destroy_target_opp_non_subtype: "When this creature becomes monstrous, destroy target non-<sub>
+    //     creature an opponent controls." (Keepsake Gorgon: "Gorgon"). The target is SEARCHED (MonstrositySpecOf).
+    //   monstrous_destroy_all_non_subtype: "When <this> becomes monstrous, destroy all non-<sub> creatures." (Hythonia:
+    //     "Gorgon"), both sides, simultaneous (DestroyAllTogether). Every key defaults off -> every other card untouched.
+    std::optional<ManaCost> monstrosity_cost;
+    int  monstrosity_counters = 0;
+    std::string monstrous_destroy_target_opp_non_subtype;
+    std::string monstrous_destroy_all_non_subtype;
 };
 
 // P22 THE LAND-UNTAP REFUND PREDICATE (control-decks batch 5, shared core C1): how many lands a card's own arrival or

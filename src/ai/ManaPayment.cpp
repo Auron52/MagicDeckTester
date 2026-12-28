@@ -585,6 +585,7 @@ static void VerifyPaySnapRestore(const std::vector<Permanent>& now,
         if (a.coated_artifact_eot != b.coated_artifact_eot) { fail(i, "coated_artifact_eot"); }   // P15
         if (a.mv_animated_p0 != b.mv_animated_p0 || a.mv_animated_p1 != b.mv_animated_p1) { fail(i, "mv_animated"); }   // P15
         if (a.tez_animated_44 != b.tez_animated_44) { fail(i, "tez_animated_44"); }   // Tezzeret -2
+        if (a.monstrous != b.monstrous)               { fail(i, "monstrous"); }   // Gorgons
         if (a.temp_evasion != b.temp_evasion)         { fail(i, "temp_evasion"); }
         if (a.paired_with != b.paired_with)           { fail(i, "paired_with"); }
         if (a.exile_at_end != b.exile_at_end)         { fail(i, "exile_at_end"); }

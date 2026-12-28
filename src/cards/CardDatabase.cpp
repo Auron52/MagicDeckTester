@@ -4219,6 +4219,17 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.copy_target_spell_max_mv          = params.value("copy_target_spell_max_mv", -1);
     p.cast_draw_equals_x                = params.value("cast_draw_equals_x", false);
     // Braid of Fire's cumulative_upkeep_add_mana: parsed once, with P21's block (W1-6's E50 reads the same field).
+    // ---- Gorgons: Keepsake Gorgon / Hythonia the Cruel -- monstrosity (see CardParams) ----
+    if (params.contains("monstrosity_cost"))
+        p.monstrosity_cost = ManaCostFromString(params["monstrosity_cost"].get<std::string>());
+    p.monstrosity_counters                     = params.value("monstrosity_counters", 0);
+    p.monstrous_destroy_target_opp_non_subtype = params.value("monstrous_destroy_target_opp_non_subtype", std::string{});
+    p.monstrous_destroy_all_non_subtype        = params.value("monstrous_destroy_all_non_subtype", std::string{});
+    if (p.monstrosity_cost.has_value() != (p.monstrosity_counters > 0))
+        throw std::runtime_error("monstrosity_cost and monstrosity_counters > 0 must be given together");
+    if ((!p.monstrous_destroy_target_opp_non_subtype.empty() || !p.monstrous_destroy_all_non_subtype.empty())
+        && !p.monstrosity_cost.has_value())
+        throw std::runtime_error("a monstrous_destroy_* trigger needs monstrosity_cost");
 
     return p;
 }

@@ -769,6 +769,9 @@ PublicView Snapshot(const GameState& s)
         q.tapped            = p.tapped;
         q.is_token          = p.is_token;
         q.fade_counters     = p.fade_counters; // public Wave resource, used by the defender's projected leaf
+        // Gorgons: MONSTROUS is public (CR 701.37b); the responder's off-turn menu reads it off the projection too (no
+        // second monstrosity in a later window of the same turn). false for every other permanent.
+        q.monstrous         = p.monstrous;
         // R2-33: a planeswalker's loyalty is public and is what the other side attacks / burns; before this a projected
         // walker had loyalty 0, so one point of damage there killed the real one (Diff sent its death).
         q.loyalty           = p.loyalty;

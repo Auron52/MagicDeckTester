@@ -9040,14 +9040,16 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                   || a.ability_mode == Action::AbilityMode::FadeExileCreature       // Parallax Wave's
                                   || a.ability_mode == Action::AbilityMode::TapBounceLegend         // Karakas's (W1-1 F)
                                   || IsTypedDestroyAbilityMode(a.ability_mode)                      // P1b destroy targets
+                                  || IsMonstrosityMode(a.ability_mode)                              // Gorgons: trigger target
                                   || a.ability_mode == Action::AbilityMode::TapGrantArtifact        // Liquimetal's (P15)
                                   || a.ability_mode == Action::AbilityMode::GrantLifelink;          // Heliod's (duel, R2-64)
             const bool untap_land = a.ability_mode == Action::AbilityMode::UntapLand;
             // P10 Linessa's X-bounce: the searched target AND its X (the target's mana value, chosen_x). Twin in the other
             // world.
             const bool mvx_bounce = a.ability_mode == Action::AbilityMode::TapBounceMvX;
+            // Gorgons: Hythonia's pre-float pin rides the x slot (chosen_x: 1 float, 2 none). Twin in the other world.
             const TapTargetPumpPinScope _tpump_pin((tpump || target_pump || untap_land || mvx_bounce) ? a.sac_victim_id : 0,
-                                                   (tpump || mvx_bounce) ? a.chosen_x : 0);
+                                                   (tpump || mvx_bounce || IsMonstrosityMode(a.ability_mode)) ? a.chosen_x : 0);
             if (tpump && g_play_target_chooser != nullptr) { g_tap_target_pump_pin.target = 0; }
             // Contested Cliffs' searched fight pair (TapFight: ours on sac_victim_id, theirs on enchant_target),
             // read by the liveness check and the resolver. {0, 0} for every other mode. Twin in the other world.
