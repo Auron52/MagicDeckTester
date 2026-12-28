@@ -228,6 +228,14 @@ struct Player
     std::uint8_t nc_keep_info  = 0;
     std::uint8_t nc_priv_draws = 0;
     std::uint8_t nc_landmiss   = 0;
+    // TEZZERET, BETRAYER OF FLESH -6 (2026-12-28): the COUNT of emblems "Whenever an artifact you control becomes
+    // tapped, draw a card" this player holds (CR 114: permanent, stacking, never lost; saturating at 255). Read by the
+    // tap-trigger hooks (ArtifactTapEmblemBefore / ResolveArtifactTapEmblemTaps beside Deeproot Pilgrimage's, the
+    // outermost committed payment in TapForCostShared, and the shared combat core's attack tap) in both worlds. Acts
+    // only in its holder's own state (never crosses the duel wire, like Gideon's / Chandra's emblems). LAYOUT: the
+    // last pad byte after nc_landmiss (sizeof(Player) unchanged). FUTURE-DETERMINING: folded into dominance::Build and
+    // BuildSimKey when nonzero. 0 for every player of every deck without the card.
+    std::uint8_t emblem_artifact_tap_draw = 0;
 
     // Cards exiled by "Light Up the Stage" and similar; playable until their expiry turn.
     std::vector<StagedCard> staged_cards;
