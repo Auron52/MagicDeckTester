@@ -361,3 +361,42 @@ support arm-specific RSS claims. PW offline field audit **1134cardsPASS**, zero 
   (could reuse only matching recorded capacity and restore all nested Action capacities). Existing
   compactor copy_price_exact also full-clones each plan, so measure CPU before assuming a speedup.
   No proof these candidates alone meet .65Hinata. Do not change frozen source during verification.
+
+### Codex ownership and resource checkpoint, 21:44 UTC
+
+- Objective and root goal remain active; no shared landing or final verification claim yet. Root
+  consolidated watcher1266490/native44621/cell157 fired its first30min check at21:35. Root checked
+  owners, active goals, exact PIDs and memory; all three owners remain active. Standby
+  continuity_backup acknowledged the updated queue; its next30min ownership audit uses cell57.
+- Curses first, explicitly nonfinal480-step compile completed21:33. FINAL build wrapper
+  **1281759/native69239/waiter238**, compiler1293633, started21:34 after applying the reviewed
+  deferred patch. Fresh available14.887GiB allowed staged heavy1/normal4. TurnSolver finished
+  about21:39:30; DecisionProviders follows. Monitor minimum so far10.666GiB available, inherited
+  PW tail consistently1CPU. Final source fingerprint guards remain active; no final test result yet.
+- Replaced ONLY still-prerequisite-waiting PW build1274252 before any compile (no build3 log).
+  CURRENT **1295617/native35181/completion221**, same build3-codex.sh and frozenac0fedd0b, waits
+  Curses FINAL_BUILD.DONE. It now uses commonbuildlock plus staged heavy1/normal4 if fresh available
+  >=10GiB; otherwise lane2cap3. Independent30s memory/PW-CPU monitor records the actual allocation.
+  Compiler RSS is not capped by the engine's RSS variable. PW validation1279242/native49996/w195
+  is unchanged, lane1cap3/no side lock; Triple1265801/native88557/w156 remains queued after PW.
+- Curses final units1279717/native24339/w231 remain queued. Parent asked the Curses owner to replace
+  its still-waiting12-affinity spine wrapper with unchanged full verify_deck gates in side lock plus
+  lane2cap2/taskset2, so it can safely overlap this build queue. Owner will record replacement IDs.
+  Its2800-job formal pool remains unlaunched pending tests, resource admission and current PGO.
+- Reference-safety scan completed: **124 existing checkouts OK**, two already-prunable missing paths
+  skipped. No references or worktrees removed. Evidence:
+  build/scratch/codex-deck-reference-safety-20261228-2128.txt.
+- Prepared only PW8-job cutoff fork-oracle manifest (d3b10/d5b20, four seeds) and complete paired
+  play-fix summary parser; no engine run. Claudе-play skill read for the upcoming **Codex-play**
+  Triple sweep; distinct seeds and exact plan indices required. All new PW source remains uncompiled.
+- Shared discard label trace identifies the heuristic by name, not physical card identity. Curses
+  evidence parser now certifies duplicate-name classes only when their labels agree, persists/counts
+  differing-label ambiguity, and treats zero coverage as unverified. Apply the same discipline to PW;
+  no source-freeze break is justified until actual ambiguous coverage is measured.
+
+Next root actions: observe final Curses/PW/Triple builds; run current-source focused/full units and
+scenarios before their dependent pooled probes; finish profile-backed cost/quality and every slower
+recovery; then combine ready source for the mandatory fresh-PGO full24K-per-deck horizon stage and
+reviewable shared landing. Other owners retain Curses and Coin source; preserve unrelated primary
+test/ref_bench.json and untracked deck/build files. No verified continuation after host closure exists;
+keep the current turn active through the remaining authorized work.
