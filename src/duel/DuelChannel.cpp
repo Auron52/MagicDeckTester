@@ -4429,6 +4429,15 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
 namespace
 {
 [[maybe_unused]] const bool s_react_live_registered = (duelhook::g_react_live = &hold::ReactLive, true);
+// SET7 tera-4: core/DuelHooks.h g_defender_hand -- this thread's current development forecast's dealt hand (the joint
+// sample's determinisation, nck::InstallSample keeps t_lookahead.forecast on sample k), on the turn it was made for only.
+const std::vector<Card>* DefenderHandForModel(const GameState& s)
+{
+    const Forecast* f = t_lookahead.forecast;
+    if (f == nullptr || !f->det_hand_on || s.turn_number != f->base_turn) { return nullptr; }
+    return &f->det_hand;
+}
+[[maybe_unused]] const bool s_defender_hand_registered = (duelhook::g_defender_hand = &DefenderHandForModel, true);
 // W3-ZN: the core resolvers' real-hand scope (core/DuelHooks.h CoreRealHandScope; DuelZoneWire.cpp).
 [[maybe_unused]] const bool s_real_hand_registered
     = (duelhook::g_real_hand_open = &OpenRealHandForCore, duelhook::g_real_hand_close = &CloseRealHandForCore, true);

@@ -1322,13 +1322,21 @@ bool TeraMenuPrune(const GameState& s, int controller, const CardDefinition& def
     // board, life and poison only; NC samples may fill it at some roots and not others), so "hand empty" read as
     // "nothing left to cast" in the first sanity run and marked every land -1 against a developing Enchanted Evening.
     const bool developing = !fast && opp_lands <= 5;
+    // DESPERATE (life <= 5, or the opposing board's power is lethal next swing): no longer only an own-count widener.
+    const bool desperate = me.life <= 5 || (opp_power > 0 && me.life <= opp_power);
+    // MANA DENIAL vs a fast deck (set7 S7__MBurn__Stompy__01 seq 56: Stompy at 2 life, Burn on exactly two lands, and
+    // destroying both was the only out -- the menu offered own lands only). "No Elephants against a fast deck" is the
+    // right default while the race is open, but when we are desperate, or Terastodon reaches EVERY opposing land
+    // (<= 3: the hand is stranded), the opposing lands are UNCERTAIN (0: searched), never collapsed out. This only
+    // admits lines; the search decides whether the Elephants it hands over cost more than the stranded hand.
+    const bool fast_land_margin = fast && (desperate || opp_lands <= 3);
     verdict.assign(reps.size(), 0);
     for (std::size_t i = 0; i < reps.size(); ++i)
     {
         const Permanent& q = s.battlefield[static_cast<std::size_t>(reps[i])];
         int v = 0;
         if (TeraLockPiece(opp, q) || TeraHoldsOurCard(s, controller, q)) { v = 1; }
-        else if (fast) { v = q.card.IsLand() ? -1 : 0; }
+        else if (fast) { v = (q.card.IsLand() && !fast_land_margin) ? -1 : 0; }
         else if (q.card.IsLand())
         {
             if (TeraAuraHosted(s, q) || TeraBounceLand(q) || TeraYield(s, q) > 1)
@@ -1390,7 +1398,6 @@ bool TeraMenuPrune(const GameState& s, int controller, const CardDefinition& def
         mana -= y;
         ++own_kmin;
     }
-    const bool desperate = me.life <= 5 || (opp_power > 0 && me.life <= opp_power);
     own_kmax = desperate ? own_cap : own_kmin;
     // An otherwise costly own target can still be worth an Elephant if the new 3/3
     // makes the next attack lethal. Keep that margin in the search instead of

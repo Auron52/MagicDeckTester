@@ -401,17 +401,19 @@ public:
             { if (options[i].opposing_classes.empty()) { return { i }; } }
             return { 0 };
         }
-        std::size_t own_choices = 0, high_targets = 0;
-        bool has_margin = false;
+        std::size_t own_choices = 0, high_targets = 0, margin_targets = 0;
         for (std::size_t i : admitted)
         { if (options[i].opposing_classes.empty()) { ++own_choices; } }
         for (std::size_t c = 0; c < verdict.size(); ++c)
         {
             if (verdict[c] > 0) { high_targets += classes[c].size(); }
-            else if (verdict[c] == 0) { has_margin = true; }
+            else if (verdict[c] == 0) { margin_targets += classes[c].size(); }
         }
+        // Uncertain targets get one slot per opposing COUNT they can fill (1, 2, 3), not one in all (set7 tera-1,
+        // S7__MBurn__Stompy__01 seq 56): the take order below fills opposing count 1 first, so a single margin slot
+        // never reached "destroy BOTH of Burn's lands", the only out at 2 life.
         const std::size_t useful_width = own_choices + 2 * std::min<std::size_t>(3, high_targets)
-                                       + (has_margin ? 1 : 0);
+                                       + std::min<std::size_t>(3, margin_targets);
         const std::size_t limit = std::min(ceiling, std::max<std::size_t>(1, useful_width));
         struct Ranked { std::size_t index; int opposing, total; long long score; };
         std::vector<Ranked> ranked;

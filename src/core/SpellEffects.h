@@ -75699,6 +75699,10 @@ inline void PerformSagaFreeCast(GameState& state, int controller, const CardPara
             // targets or consume a reference answer before the actual free-creature pick.
             {
                 RevealLogPause pause;
+                // A trial put must not consume a searched Terastodon trigger ordinal (the final put below
+                // decides at the trigger, set7 item tera-2): the trial's Terastodon takes the provider pick.
+                struct CallOff { bool was = g_tera_call_active; CallOff() { g_tera_call_active = false; }
+                                 ~CallOff() { g_tera_call_active = was; } } call_off;
                 PutCardOntoBattlefield(trial, controller, c, source_name);
             }
             int board = 0;
@@ -75761,6 +75765,14 @@ inline void PerformSagaFreeCast(GameState& state, int controller, const CardPara
     const Card chosen = pl.hand[pick];
     pl.hand.erase(pl.hand.begin() + pick);
     const PutEventVerbScope verb("cast without paying its mana cost");   // the event text (duel sweep 11)
+    // TERASTODON ON THE FREE CAST (set7 S7__Stompy__Cyclone__00 seq 57-61). A freed Terastodon -- or one a freed
+    // Ghalta puts from hand -- enters with no cast-plan pin, so its "up to three targets" used to be the provider's
+    // resolution-time pick inside the search window (it destroyed a tapped-out opponent's Cyclone and handed it the
+    // only blocker against an exact-lethal Craterhoof). Decide it AT THE TRIGGER, the Call of the Wild way: in a duel
+    // search the plan carries one searched menu rank per Terastodon trigger (Plan::call_tera_choices; TurnSolver's
+    // trigger probe branches the menu, which always holds the empty choice). Inert wherever no menu is installed
+    // (goldfish, human play, a plan with no trigger choices, the rollout beyond the horizon).
+    TeraCallActiveScope tera_trigger_scope;
     PutCardOntoBattlefield(state, controller, chosen, source_name);
 }
 

@@ -803,7 +803,9 @@ TEST_CASE("Terastodon duel: weak opposing lands leave a very small search menu")
     for (int n = 0; n < 2; ++n) { TPut(s, "Plains", 121000 + n, 1); }
     RefreshTypeStatics(s);
     const auto marginal = TeraVariants(TurnSolver::EnumerateMainPlans(s, true));
-    CHECK(marginal.size() <= 2);
+    // set7 tera-1: an uncertain class gets one slot per opposing count it can fill (here 1 and 2 Plains), so the
+    // menu is the own line plus one per count -- still tiny.
+    CHECK(marginal.size() <= 3);
     CHECK(marginal.count({ "TD", 3 }) == 1);
 }
 

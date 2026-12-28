@@ -6,6 +6,7 @@
 #include <utility>
 #include <vector>
 struct GameState;
+struct Card;
 struct CardDefinition;
 struct StackEntry;
 class DecisionProvider;
@@ -241,6 +242,13 @@ inline thread_local CastRecordFn t_fc_cast_record = nullptr;
 // The pin itself is GameState::scripted_opp_reaction (stamped by the fan, consumed by the hook).
 using ReactLiveFn = bool (*)(const GameState& s);
 inline ReactLiveFn g_react_live = nullptr;
+// SET7 tera-4: THE DEFENDER'S HAND AS THIS SAMPLE DEALT IT, for the active side's own-turn model of the defender's
+// free instant answers (ai/DuelDefenderModel.h ApplyDefenderHandForce). Returns the current development forecast's dealt
+// hand (duel::Forecast::det_hand: the joint sample's determinisation of the other side's hand, never its real hidden
+// cards under nc) when `s` is the turn that forecast was made for, else null (a later turn of the search: the hand may
+// have been spent; no forecast on this thread). Registered by the duel library (DuelChannel.cpp); null without it.
+using DefenderHandFn = const std::vector<Card>* (*)(const GameState& s);
+inline DefenderHandFn g_defender_hand = nullptr;
 // What a reaction point decides (its WAVE weight, TurnSolver.cpp "THE REACTION WAVES"): a reaction at a forecast cast
 // (a counter, or another after-cast action: H3b), at its after-attackers step (a flash blocker, burn at an attacker: H3b),
 // at its end step (draw-go, cycling, a flash creature, end-step burn), or a SUB-CHOICE of a reaction already taken (a
