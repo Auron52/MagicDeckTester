@@ -24984,17 +24984,18 @@ std::vector<int> WildPairProvider::CleanupDiscardCandidates(
 
 // THE WILD PAIR BUCKET KEEP RULE -- DRAFT for USER review (MTG_KEEP_VIA_BUCKETS, DEFAULT OFF: ShipsBucketKeep stays false;
 // docs/design/keep-table-discard-buckets.md). USER 2026-12-28: "The first step before that is to have the heuristic cover
-// keeps." Judged on `kept`, the hand the Wild Pair buckets keep after bottoming mulligan_count cards, on the empty pre-game
-// board, with the buckets' own measures:
-//   PAIR  = the kept hand holds Wild Pair or a tutor that finds it (Enlightened Tutor, Sterling Grove: the stand-in);
-//   E     = entrants kept (Phyrexian Dreadnought, Hunted Horror, Rhonas);
-//   H     = WpHorizon: the first k (0..3) at which hand + board reach 6 mana on turn next + k (4 = never), the buckets'
-//           delay model (storage lands, depletion lands, Lotus Bloom at their own delays);
-//   GREEN = green mana by turn next + 2 >= 2 (Wild Pair's {G}{G}).
-//   size 7 or 6: KEEP iff PAIR, E >= 1, H <= 2 and GREEN.
-//   size 5:      KEEP iff (PAIR or E >= 1) and H <= 3.
+// keeps." Judged on `kept`, the hand the Wild Pair buckets keep after bottoming mulligan_count cards, with the buckets'
+// own role readers:
+//   SOURCES = mana sources kept (WpHandSources: every land that makes mana, Lotus Bloom);
+//   PLAN    = the kept hand holds Wild Pair, a tutor that finds it (Enlightened Tutor, Sterling Grove), or an entrant
+//             (Phyrexian Dreadnought, Hunted Horror, Rhonas);
+//   GREEN   = a kept source makes green (Wild Pair {G}{G}, Rhonas {G}; Lotus Bloom makes any colour).
+//   size 7 or 6: KEEP iff 2 <= SOURCES <= 5, PLAN and GREEN.
+//   size 5:      KEEP iff SOURCES >= 2 and PLAN.
 //   size <= 4:   KEEP.
-// Every other hand is a mulligan. No hand is left Undecided.
+// Every other hand is a mulligan. No hand is left Undecided. (A first draft that required the bucket horizon -- 6 mana
+// from the hand alone by turn next + 2 -- kept 0 of 100 sevens: a seven rarely holds six mana, so the horizon is a
+// discard measure, not a keep one.)
 KeepGuard WildPairProvider::BucketKeep(const GameState& kept, const std::vector<Card>&, int, bool) const
 {
     if (!BucketDiscardOn()) { return KeepGuard::Undecided; }
@@ -25002,23 +25003,17 @@ KeepGuard WildPairProvider::BucketKeep(const GameState& kept, const std::vector<
     const auto& hand = kept.players[static_cast<std::size_t>(me)].hand;
     const int k = static_cast<int>(hand.size());
     if (k <= 4) { return KeepGuard::ForceKeep; }
-    bool pair = false;
-    int entrants = 0;
+    bool plan = false;
     for (const Card& c : hand)
     {
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
-        pair |= WpIsWildPair(d) || WpFindsWildPair(d);
-        entrants += WpEntrantRank(d) >= 0;
+        plan |= WpIsWildPair(d) || WpFindsWildPair(d) || WpEntrantRank(d) >= 0;
     }
     const std::vector<const CardDefinition*> srcs = WpHandSources(kept, me);
-    const int h = WpHorizon(kept, me, srcs);
-    bool keep = false;
-    if (k >= 6)
-    {
-        const bool green = WpColourSupplyBy(kept, me, kWpGreen, kWpColourWindow, srcs) >= 2;
-        keep = pair && entrants >= 1 && h <= 2 && green;
-    }
-    else { keep = (pair || entrants >= 1) && h <= 3; }
+    const int sources = static_cast<int>(srcs.size());
+    bool green = false;
+    for (const CardDefinition* d : srcs) { green |= (WpColourMask(d) & (1u << kWpGreen)) != 0u; }
+    const bool keep = k >= 6 ? (sources >= 2 && sources <= 5 && plan && green) : (sources >= 2 && plan);
     return keep ? KeepGuard::ForceKeep : KeepGuard::ForceMulligan;
 }
 
