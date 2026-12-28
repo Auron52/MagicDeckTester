@@ -468,3 +468,28 @@ Coin retain their own source. No host-closure continuation guarantee; active tur
   It is NOT learned valueleaf.sh regeneration. Later keep/value generation remains deferred under
   the all-required-landings rule. Root read the value-leaf skill to distinguish these workflows.
   Final Curses source build262/478 at21:58, no errors; all current-source test gates remain pending.
+
+### Verified bounded recovery and evidence guard, 22:07 UTC
+
+- Triple gi103 bounded batch completedrc0 at22:00:33, source84251d935 and all hashed artifacts
+  unchanged. d5b80 remains unwon9 (3,766,348units); d5b320 **winT8** (9,129,974units), matching
+  the old3e winning turn. This establishes budget recovery of the line, not adoption of the play
+  change; formal A/B/net gate and unlimited-budget recovery remain owed. Evidence in
+  build/scratch/claude-triple-land/recovery-codex/{out.txt,err.txt,DONE,identity.before,identity.after}.
+- Root's30min ownership check fired22:05 and was handled: all four agents running, root goalactive,
+  exact owner/build/test PIDs healthy,11GiB available; inherited PW profile still advances (gi729
+  completed) at measured1CPU/~4.7GiB. Primary viewer749450 alive. CurrentPW WindowsCI is compiling;
+  no new red result. Curses final compile428/478 then continued, no errors observed.
+- Root fixed a real evidence gap in PRIMARY scripts/leaf_tiebreak_check.py: before any direction or
+  adoption report, require the exact declared jobs and per-game index set, reject duplicate records
+  and abandoned/invalid win turns, and exit nonzero for incomplete/malformed data. Explicitly pin
+  the existing shipped max8 horizon so scoring stays aligned. Seven focused engine-free tests in
+  test/leaf_tiebreak_check_unit.py PASS with ResourceWarning treated as an error. Independent standby
+  source review found no blocking defect. **Include this script/test commit in the eventual combined
+  candidate**; engine source and current frozen build identities are unaffected.
+- Curses timer replacement **1316224/native17952/completion314** verified:20min ownership notices,
+  separate2h still22:59:41. Standby87 and root157 remain armed. Curses owns its source/checks;
+  root owns this Python script/test, PW/Triple and shared integration. Coin trace continuation
+  **1316324/native37726/completion95** is armed after recovery: two immutable binaries necessarily
+  require two pooled2game batches (gi49+240), same original settings, side lock+lane2, hashes.
+  Root authorized this bounded causal trace work; active B/recovery source remains frozen.
