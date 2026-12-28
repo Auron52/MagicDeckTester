@@ -8,6 +8,13 @@
    "id": "839667a3a15d:wip/orchard-walk-cost-20261228",
    "joined": "2026-12-28T22:37:41Z",
    "note": "Orchard walk cost and primary reference scan"
+  },
+  {
+   "branch": "wip/odometer-20261228",
+   "host": "839667a3a15d",
+   "id": "839667a3a15d:wip/odometer-20261228",
+   "joined": "2026-12-28T23:00:36Z",
+   "note": "Odometer payer supply and corrected Coin Flip oracle"
   }
  ]
 }
