@@ -1639,6 +1639,8 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         { fold(0x0B8E1ull); fold(static_cast<std::uint64_t>(p.emblem_draw_life_loss)); }
         if (p.emblem_copy_red_is > 0)   // CARDS4 Jaya -8 emblem (monotone, future-determining)
         { fold(0x1A7A8ull); fold(static_cast<std::uint64_t>(p.emblem_copy_red_is)); }
+        if (p.emblem_artifact_tap_draw > 0)   // Tezzeret, Betrayer of Flesh -6 emblem (monotone, future-determining)
+        { fold(0x7E2E6ull); fold(static_cast<std::uint64_t>(p.emblem_artifact_tap_draw)); }
         // P24 Veil of Summer's per-turn records (its draw condition; player hexproof from colours): only when set.
         if (p.colors_cast_this_turn != 0)
         { fold(0xC0C47ull); fold(static_cast<std::uint64_t>(p.colors_cast_this_turn)); }
@@ -1889,6 +1891,7 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         if (p.chosen_player >= 0) { mfold(0xD011ull); mfold(static_cast<std::uint64_t>(p.chosen_player)); }
         // P15: Karn +1's "until your next turn" animation survives cleanup -- EXACT-MATCH, folded when set.
         if (p.mv_animated_p0 || p.mv_animated_p1) { mfold(0xCA2Eull); mfold((p.mv_animated_p0 ? 1u : 0u) | (p.mv_animated_p1 ? 2u : 0u)); }
+        if (p.tez_animated_44) { mfold(0x7E2A4ull); }   // Tezzeret -2: permanent animation (EXACT-MATCH, set-gated)
         if (p.linked_exile_number != 0) { mfold(0x11E7Eull); mfold(static_cast<std::uint64_t>(p.linked_exile_number)); }
         if (!p.lens_imprinted_land.empty())
         { mfold(0x1E45ull); mfold(std::hash<std::string>{}(p.lens_imprinted_land.str())); }

@@ -228,11 +228,18 @@ struct Player
     std::uint8_t nc_keep_info  = 0;
     std::uint8_t nc_priv_draws = 0;
     std::uint8_t nc_landmiss   = 0;
-    // CARDS4 Jaya, Fiery Negotiator -8: the emblems this player holds ("Whenever you cast a red instant or sorcery spell,
-    // copy it twice"); never reset, never lost. Read at the cast in both worlds (JayaEmblemCopies). Fills the pad byte
-    // before staged_cards (-Wpadded, 2026-12-28): sizeof(Player) does not move. Folded nonzero-only in dominance::Build()
-    // and BuildSimKey. 0 for every other deck.
-    std::uint8_t emblem_copy_red_is = 0;
+    // CARDS4 Jaya, Fiery Negotiator -8 (emblem_copy_red_is) and TEZZERET, BETRAYER OF FLESH -6
+    // (emblem_artifact_tap_draw): both branches claimed the same last pad byte after nc_landmiss, so (int11 merge) they
+    // SHARE it as two 4-bit counts, saturating at 15 (sizeof(Player) unchanged; Dominance.h's tripwire holds).
+    //   * emblem_copy_red_is: the Jaya emblems this player holds ("Whenever you cast a red instant or sorcery spell, copy it
+    //     twice"); never reset, never lost. Read at the cast in both worlds (JayaEmblemCopies).
+    //   * emblem_artifact_tap_draw: the COUNT of emblems "Whenever an artifact you control becomes tapped, draw a card"
+    //     (CR 114: permanent, stacking, never lost). Read by the tap-trigger hooks (ArtifactTapEmblemBefore /
+    //     ResolveArtifactTapEmblemTaps, TapForCostShared, the combat attack tap) in both worlds; never crosses the duel wire.
+    // Both FUTURE-DETERMINING: folded nonzero-only in dominance::Build() and BuildSimKey. 0 for every other deck.
+    // A bit-field: wrap reads in int() where a reference is taken (doctest CHECK).
+    std::uint8_t emblem_copy_red_is       : 4 = 0;
+    std::uint8_t emblem_artifact_tap_draw : 4 = 0;
 
     // Cards exiled by "Light Up the Stage" and similar; playable until their expiry turn.
     std::vector<StagedCard> staged_cards;

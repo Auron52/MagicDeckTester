@@ -717,7 +717,8 @@ inline uint64_t FungibilityKey(const Permanent& p)
          | (p.temp_vigilance ? 67108864ull : 0ull)                  // End-Raze Forerunners' until-EOT grant (1<<26)
          | (p.coated_artifact_eot ? 134217728ull : 0ull)            // P15 Liquimetal until-EOT artifact grant (1<<27)
          | (p.mv_animated_p0 ? 268435456ull : 0ull)                 // P15 Karn +1 animation, player 0 (1<<28)
-         | (p.mv_animated_p1 ? 536870912ull : 0ull));               // ... player 1 (1<<29)
+         | (p.mv_animated_p1 ? 536870912ull : 0ull)                 // ... player 1 (1<<29)
+         | (p.tez_animated_44 ? 1073741824ull : 0ull));             // Tezzeret -2 permanent 4/4 animation (1<<30)
     // Fresh-hold exemption (MTG_ETB_TREASURE_SPEND): an exempt fresh Treasure pays this turn, a
     // held one does not, so they are not fungible. Mixed only when set -> every other key unchanged.
     if (p.fresh_hold_exempt) { Mix(h, 0xF4E5F4E5ull); }
@@ -3830,6 +3831,7 @@ static std::string BoardSignature(const GameState& s)
         if (p.temp_vigilance) { e += "/vg"; }   // End-Raze Forerunners until-EOT grant
         if (p.coated_artifact_eot) { e += "/art"; }   // P15 Liquimetal until-EOT artifact grant
         if (p.mv_animated_p0 || p.mv_animated_p1) { e += p.mv_animated_p0 ? "/kmv0" : "/kmv1"; }   // P15 Karn +1
+        if (p.tez_animated_44) { e += "/tz44"; }   // Tezzeret -2
         if (p.temp_evasion != 0) { e += "/ev" + std::to_string(p.temp_evasion); }   // ctrl_block evasion grant
         if (p.paired_with != 0) { e += "/sb" + std::to_string(p.paired_with); }   // soulbond pair
         if (p.exile_at_end) { e += "/x"; }    // Twinflame token, exiled at end step
@@ -56083,6 +56085,100 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     }
                     ev = 1;   // the zero-target action (banks the loyalty), emitted below
                 }
+                else if (ab.effect == "draw_two_discard_two_unless_artifact")
+                {
+                    // TEZZERET, BETRAYER OF FLESH +1 (SpellEffects.h ResolveTezLoot). The discard is SEARCHED: one
+                    // action per candidate RANK (Action::chosen_x = rank + 1) into TezLootCandidates of the post-draw
+                    // hand. The width is TezLootCandidateCount over the hand now plus the top `amount` library cards
+                    // (the cards the +1 draws): an upper bound on the resolution's list, since the activation TRAILS
+                    // the plan's casts and a cast only removes hand cards (a too-wide rank clamps onto the last
+                    // candidate -- a duplicate, never a lost choice). The provider only ORDERS (rank 0 = its pick).
+                    // HUMAN PLAY: one action; the mode and the cards are asked at resolution.
+                    int w = 1;
+                    if (!HumanPlayActive())
+                    {
+                        const Player& ap = state.players[static_cast<std::size_t>(state.active_player_index)];
+                        static thread_local std::vector<const Card*> proj;
+                        proj.clear();
+                        for (const Card& c : ap.hand) { proj.push_back(&c); }
+                        const int draw_n = std::min(std::max(1, ab.amount), static_cast<int>(ap.library.size()));
+                        for (int k = 0; k < draw_n; ++k) { proj.push_back(&ap.library[static_cast<std::size_t>(k)]); }
+                        w = std::max(1, TezLootCandidateCount(state, proj));
+                    }
+                    for (int k = 0; k < w; ++k)
+                    {
+                        Action a;
+                        a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
+                        a.hand_index = -1; a.cost = ManaCost{}; a.sac_source_id = p.card.m_number;
+                        a.loyalty_ability = li; a.chosen_x = k + 1;
+                        a.eval = std::max(1, DMG - k);   // ordering only: the provider's default first
+                        a.is_noncreature = true;
+                        actions.push_back(std::move(a));
+                    }
+                    continue;
+                }
+                else if (ab.effect == "animate_target_artifact_base_44")
+                {
+                    // TEZZERET -2 (SpellEffects.h ApplyTezAnimation). "Target artifact" is MANDATORY: one action per
+                    // IDENTITY CLASS of legal target (TezAnimateTargetLegal: any artifact we can target, a creature
+                    // one included; an opposing duel projection deferred) and NO zero-target action -- with no legal
+                    // target the ability cannot be activated (CR 602.2b). THE FOLD IS EXACT (Karn +1's): two "plain"
+                    // permanents of one definition and controller -- no counters of any kind, nothing attached to or
+                    // by them, no damage, no chosen colour / name, not animated by any route -- with the same tapped /
+                    // entered-this-turn state differ only by their per-copy number. Anything else is its own class.
+                    // HUMAN PLAY: one representative; the full legal set is asked at resolution.
+                    struct TezCls { const CardDefinition* def; int ctrl; bool tapped; bool fresh; };
+                    std::vector<TezCls> seen;
+                    for (const Permanent& q : state.battlefield)
+                    {
+                        if (!TezAnimateTargetLegal(state, state.active_player_index, q)) { continue; }
+                        const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+                        bool attached = q.equipped_to != 0 || q.aura_attached_to != 0;
+                        for (const Permanent& e : state.battlefield)
+                        {
+                            if (attached) { break; }
+                            if (e.aura_attached_to == q.card.m_number || e.equipped_to == q.card.m_number)
+                            { attached = true; }
+                        }
+                        const bool plain = qd != nullptr && q.counters.empty() && !attached && q.damage == 0
+                                        && q.storage_counters == 0 && q.charge_counters == 0
+                                        && q.chosen_color < 0 && q.lens_imprinted_land.empty()
+                                        && !q.tez_animated_44 && !q.mv_animated_p0 && !q.mv_animated_p1
+                                        && !q.is_animated && !q.card.IsCreature()
+                                        && !q.gained_control_this_turn;
+                        if (plain)
+                        {
+                            bool dup = false;
+                            for (const TezCls& c : seen)
+                            {
+                                if (c.def == qd && c.ctrl == q.controller_index && c.tapped == q.tapped
+                                    && c.fresh == q.entered_this_turn) { dup = true; break; }
+                            }
+                            if (dup) { continue; }
+                            seen.push_back({ qd, q.controller_index, q.tapped, q.entered_this_turn });
+                        }
+                        Action a;
+                        a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
+                        a.hand_index = -1; a.cost = ManaCost{}; a.sac_source_id = p.card.m_number;
+                        a.loyalty_ability = li; a.enchant_target = q.card.m_number;
+                        // Ordering score only (the rollout prices the body): our own artifact as a 4/4 attacker.
+                        a.eval = q.controller_index == state.active_player_index
+                                     ? std::max(1, 4 * DMG * std::max(0, ExpectedAttacks(state) - 1)) : 1;
+                        a.is_noncreature = true;
+                        actions.push_back(std::move(a));
+                        if (HumanPlayActive()) { break; }
+                    }
+                    continue;
+                }
+                else if (ab.effect == "emblem_artifact_tapped_draw")
+                {
+                    // TEZZERET -6: the emblem. Ordering score only (the rollout prices the draws): one card per
+                    // artifact we control, per expected remaining turn.
+                    int arts = 0;
+                    for (const Permanent& q : state.battlefield)
+                    { if (q.controller_index == state.active_player_index && q.card.HasType(CardType::Artifact)) { ++arts; } }
+                    ev = std::max(1, arts * (DMG / 2) * std::max(1, ExpectedAttacks(state)));
+                }
                 else if (ab.effect == "wish_artifact_or_own_exile")
                 {
                     // P16 Karn, the Great Creator -2: one action per searched PIN (KarnWishPins: the decline, then
@@ -82805,6 +82901,7 @@ static bool HumanTwinPermanents(const GameState* state, int x, int y)
         && a.temp_vigilance == b.temp_vigilance && a.temp_evasion == b.temp_evasion
         && a.coated_artifact_eot == b.coated_artifact_eot                                  // P15 Liquimetal
         && a.mv_animated_p0 == b.mv_animated_p0 && a.mv_animated_p1 == b.mv_animated_p1   // P15 Karn +1
+        && a.tez_animated_44 == b.tez_animated_44                                         // Tezzeret -2
         && a.skip_next_untap == b.skip_next_untap && a.etb_tap_pending == b.etb_tap_pending
         && a.exile_at_end == b.exile_at_end && a.pay_sac_eaten == b.pay_sac_eaten
         && a.mana_tap_mark == b.mana_tap_mark && a.echo_resolved == b.echo_resolved
@@ -106625,7 +106722,8 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
                      || eff == "look_take_dig"                                        // W1-2 Narset -2
                      || (eff == "look_top_take_pay_life_mv" && a.ponder_keep == 1)    // W1-2 Sorin +1 take
                      || (eff == "wish_artifact_or_own_exile" && !a.tutor_target.empty())   // P16 Karn -2
-                     || eff == "impulse_exile_choose_one")                             // CARDS4 Jaya -1 (staged card)
+                     || eff == "impulse_exile_choose_one"                             // CARDS4 Jaya -1 (staged card)
+                     || eff == "draw_two_discard_two_unless_artifact")                      // Tezzeret +1 draws
                     && BpPutInHandEnabled() && BpHandEntryEnabled()) { mask |= 1 << 10; }
             }
         }
@@ -123679,7 +123777,8 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
             | (static_cast<std::uint64_t>(pm.mv_animated_p0) << 51)     // P15 Karn +1 (0 elsewhere)
             | (static_cast<std::uint64_t>(pm.mv_animated_p1) << 52)
             // P18 Monument modes, bits 53-55 (0 elsewhere). PREMERGE: P18 wrote bits 50-52, which P15 already uses.
-            | (static_cast<std::uint64_t>(pm.MonumentModesChosen()) << 53));
+            | (static_cast<std::uint64_t>(pm.MonumentModesChosen()) << 53)
+            | (static_cast<std::uint64_t>(pm.tez_animated_44) << 56));    // Tezzeret -2 (0 elsewhere)
         if (pm.temp_evasion != 0) { mix(0xE7A5E7A500ull | pm.temp_evasion); }   // ctrl_block evasion (0 in goldfish)
         if (pm.RegenShields() != 0) { mix(0x2E6E2E6E00ull | static_cast<std::uint64_t>(pm.RegenShields())); }   // P9
         if (pm.maze_shield_eot) { mix(0x3A2E0F17ull); }   // W3-OFF: Maze of Ith (duel windows only; 0 elsewhere)
@@ -125635,6 +125734,8 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         { Fold(k, 0x0B8E1); Fold(k, static_cast<uint64_t>(p.emblem_draw_life_loss)); }
         if (p.emblem_copy_red_is > 0)   // CARDS4 Jaya -8 emblem: every later red instant / sorcery is copied
         { Fold(k, 0x1A7A8); Fold(k, static_cast<uint64_t>(p.emblem_copy_red_is)); }
+        if (p.emblem_artifact_tap_draw > 0)   // Tezzeret -6 emblem: every later artifact tap draws
+        { Fold(k, 0x7E2E6); Fold(k, static_cast<uint64_t>(p.emblem_artifact_tap_draw)); }
         // Hollow One cycle/discard-count: identical shape and reasoning again -- future-determining
         // only for a SAME-TURN cast that reads it, gated on the hand actually holding a
         // cost_less_per_cycle_or_discard card AND the count being nonzero, so every deck without
@@ -126239,6 +126340,7 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         if (perm.coated_artifact_eot) { Fold(tk, 0xA27C0A7ull); }   // P15 Liquimetal until-EOT artifact grant
         if (perm.mv_animated_p0) { Fold(tk, 0xCA2E0ull); }          // P15 Karn +1 (until player 0's next turn)
         if (perm.mv_animated_p1) { Fold(tk, 0xCA2E1ull); }          // ... player 1's
+        if (perm.tez_animated_44) { Fold(tk, 0x7E2A4ull); }         // Tezzeret -2 (permanent)
         if (perm.temp_evasion != 0) { Fold(tk, 0xE7A50000ull | perm.temp_evasion); }   // ctrl_block evasion grant
         if (perm.temp_indestructible) { Fold(tk, 0x1D357); }  // Boros Charm until-EOT grant
         if (perm.temp_hexproof) { Fold(tk, 0x4E8971); }       // P3 Everybody Lives! grant (only when set)

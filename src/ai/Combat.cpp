@@ -1118,6 +1118,22 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
         duelcensus::Note(state, duelcensus::Ev::Damage,
                          duelcensus::EvArgs{ nullptr, 0, (any_first_step && CombatDamageStepsOn()) ? 2 : 1, nullptr });
     }
+    // TEZZERET, BETRAYER OF FLESH -6 emblem: each artifact attacker the declaration taps (CR 508.1f: not vigilant, not
+    // kept untapped) "becomes tapped" -- one draw per artifact per emblem. Read before either damage shape taps them,
+    // so both shapes (and both worlds: one combat module) draw alike. DISCLOSED: the draws land here, after blocks,
+    // rather than in the declare-attackers step. A byte test for every player without the emblem.
+    if (const int per = state.players[static_cast<std::size_t>(active)].emblem_artifact_tap_draw; per > 0)
+    {
+        int n = 0;
+        for (int idx : atk_idx)
+        {
+            const Permanent& p = state.battlefield[static_cast<std::size_t>(idx)];
+            if (p.controller_index != active || p.tapped || !p.card.HasType(CardType::Artifact)) { continue; }
+            if (CreatureHasVigilance(p, state, &bs.vigilance) || JornKeepsUntapped(p, jorn_untapped)) { continue; }
+            ++n;
+        }
+        if (n > 0) { TrickDraw(state, active, n * per); }
+    }
     if (any_first_step && CombatDamageStepsOn())   // =false only when replaying a pre-rule reference
     { return ResolveCombatDamageTwoStep(state, atk_idx, exalted_bonus, collect_descs, declared_n, bs, fs_of, ds_of,
                                         bc.on ? &bc : nullptr, jorn_untapped); }

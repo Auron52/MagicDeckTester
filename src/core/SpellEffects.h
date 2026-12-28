@@ -1610,6 +1610,10 @@ inline std::uint8_t CtlLayerBits(const CardParams& q)
     // P15 refresh and its 7b ordering.
     for (const CardParams::LoyaltyAbilityParam& ab : q.loyalty_abilities)
     { if (ab.effect == "animate_target_noncreature_artifact_mv") { b |= GameState::kCtlLayerArtifact; } }
+    // Tezzeret, Betrayer of Flesh -2 (tez_animated_44: layer 4 Creature + 7b base 4/4) rides the same refresh. The bit
+    // also arms LandTapSick (an animated artifact LAND is summoning-sick for its {T} abilities, CR 302.6).
+    for (const CardParams::LoyaltyAbilityParam& ab : q.loyalty_abilities)
+    { if (ab.effect == "animate_target_artifact_base_44") { b |= GameState::kCtlLayerArtifact; } }
     return b;
 }
 // P16: the GameState::kActStatic* bits a card's params bring into a game (the per-game stamp deck_act_statics, from both
@@ -1661,7 +1665,7 @@ inline TypeStaticsPresent TypeStaticsOnBattlefield(const GameState& state)
     for (std::size_t i = 0; i < state.battlefield.size(); ++i)
     {
         const Permanent& p = state.battlefield[i];
-        if (p.coated_artifact_eot || p.mv_animated_p0 || p.mv_animated_p1) { ++out.grants; }
+        if (p.coated_artifact_eot || p.mv_animated_p0 || p.mv_animated_p1 || p.tez_animated_44) { ++out.grants; }
         if (p.def_absent) { continue; }
         const CardDefinition* d = OriginalDefOf(p.card);
         if (d == nullptr) { continue; }
@@ -12670,9 +12674,12 @@ inline bool CanTapNow(const Permanent& p, const std::vector<Permanent>& battlefi
 // tests, so the search and the executor refuse the same taps. Gated on the per-game stamp (kCtlLayerLandCreature):
 // every deck without Living Plane pays one bit test. (A Mutavault-style is_animated land keeps its old, ungated
 // treatment: its creature-ness is not a card type here.)
+// Tezzeret, Betrayer of Flesh -2 (an animated artifact LAND, tez_animated_44) is gated in too: its effect stamps
+// kCtlLayerArtifact (CtlLayerBits), and the predicate below is exact for every board (a land that is a creature by
+// any route), so the wider gate only adds the walk to the Lattice / Liquimetal / Karn decks.
 inline bool LandTapSick(const GameState& state, const Permanent& p)
 {
-    if ((state.deck_ctl_layers & GameState::kCtlLayerLandCreature) == 0) { return false; }
+    if ((state.deck_ctl_layers & (GameState::kCtlLayerLandCreature | GameState::kCtlLayerArtifact)) == 0) { return false; }
     if (!p.card.IsLand() || !p.card.IsCreature()) { return false; }
     return !CanTapNow(p, state.battlefield);
 }
@@ -14988,6 +14995,41 @@ inline void ResolvePilgrimagePaymentTaps(GameState& state, int controller,
         }
         if (tapped) { ResolveDeeprootPilgrimageTap(state, controller); }
     }
+}
+
+// TEZZERET, BETRAYER OF FLESH -6 emblem: "Whenever an artifact you control becomes tapped, draw a card." The payment
+// half uses Deeproot Pilgrimage's contract above: the payer tries and rolls back allocations, so the draws happen only
+// after the OUTERMOST payment committed (TapForCostShared, both worlds) -- every artifact `controller` controlled that
+// was untapped before it and is tapped after it became tapped for this payment's mana (a mana rock, an artifact land,
+// a Signet's own {T}). One draw per artifact per emblem (Player::emblem_artifact_tap_draw); they resolve before the
+// spell the payment was for (CR 603.3, the trigger sits above it). The attack tap is ResolveCombatDamage's (Combat.cpp).
+// DISCLOSED: an artifact tapped outside a payment and outside combat (a non-mana {T} cost, an opponent's tap effect, a
+// viewer manual pre-tap) does not draw. Empty `before` (one byte test) for every player without the emblem.
+inline std::vector<int> ArtifactTapEmblemBefore(const GameState& state, int controller)
+{
+    std::vector<int> ids;
+    if (controller < 0 || controller > 1) { return ids; }
+    if (state.players[static_cast<std::size_t>(controller)].emblem_artifact_tap_draw == 0) { return ids; }
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index == controller && !p.tapped && p.card.HasType(CardType::Artifact))
+        { ids.push_back(p.card.m_number); }
+    }
+    return ids;
+}
+inline void ResolveArtifactTapEmblemTaps(GameState& state, int controller, const std::vector<int>& before)
+{
+    if (before.empty()) { return; }
+    int n = 0;
+    for (int id : before)
+    {
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.card.m_number == id && p.controller_index == controller) { if (p.tapped) { ++n; } break; }
+        }
+    }
+    const int per = state.players[static_cast<std::size_t>(controller)].emblem_artifact_tap_draw;
+    if (n > 0 && per > 0) { TrickDraw(state, controller, n * per); }
 }
 
 // Pharika targets a physical creature card in either graveyard. The token belongs
@@ -18131,7 +18173,8 @@ inline bool RefreshTypeStaticsP15(GameState& state, const TypeStaticsPresent& ts
         if (d->params.static_all_lands_creatures_1_1)                { lp_key  = std::max(lp_key, k); }
     }
     // Per object: which 7b sets apply (filled in layer 4, read in 7b).
-    struct Pt7b { bool mv = false; std::uint32_t mv_key = 0; };
+    // fix: Tezzeret -2's base 4/4 (fix_key = its stamp).
+    struct Pt7b { bool mv = false; std::uint32_t mv_key = 0; bool fix = false; std::uint32_t fix_key = 0; };
     std::vector<Pt7b> pt(state.battlefield.size());
     // ---- LAYER 4 ----
     for (std::size_t i = 0; i < state.battlefield.size(); ++i)
@@ -18147,6 +18190,17 @@ inline bool RefreshTypeStaticsP15(GameState& state, const TypeStaticsPresent& ts
             if (!c.IsCreature()) { c.AddType(CardType::Creature); c.m_ts_mask |= Card::kTsAddedCreature; }
             pt[i].mv = true;
             pt[i].mv_key = p.ts_anim_stamp != 0 ? p.ts_anim_stamp : 0x1FFFFu;
+        }
+        // Tezzeret, Betrayer of Flesh -2: "becomes an artifact creature. If it isn't a Vehicle, it has base power and
+        // toughness 4/4." Creature added (prior types kept, CR 205.1b); a Vehicle keeps its printed P/T (ruling).
+        if (p.tez_animated_44)
+        {
+            if (!c.IsCreature()) { c.AddType(CardType::Creature); c.m_ts_mask |= Card::kTsAddedCreature; }
+            if (!CardHasSubtype(c, "Vehicle"))
+            {
+                pt[i].fix = true;
+                pt[i].fix_key = p.ts_anim_stamp != 0 ? p.ts_anim_stamp : 0x1FFFFu;
+            }
         }
         if (ts.opals > 0 && c.IsEnchantment())
         {
@@ -18187,14 +18241,20 @@ inline bool RefreshTypeStaticsP15(GameState& state, const TypeStaticsPresent& ts
         bool one = false;
         if (ts.humility > 0)            { one = true; one_key = std::max(one_key, hum_key); }
         if (ts.lp > 0 && c.IsLand())    { one = true; one_key = std::max(one_key, lp_key); }
-        if (!one && !pt[i].mv) { continue; }
+        if (!one && !pt[i].mv && !pt[i].fix) { continue; }
         const bool use_mv = pt[i].mv && (!one || pt[i].mv_key > one_key);
+        // Tezzeret -2's 4/4 against the winner so far: newer than a 1/1 source; against a Karn / Opalescence mana value
+        // it wins a TIE too -- the two animations share ts_anim_stamp, and Karn's +1 can only target a NONcreature
+        // artifact, so whenever both bits are on one object the Tezzeret animation is the later one.
+        const std::uint32_t win_key = use_mv ? pt[i].mv_key : one_key;
+        const bool use_fix = pt[i].fix
+            && ((!one && !use_mv) || pt[i].fix_key > win_key || (use_mv && pt[i].fix_key == win_key));
         if (c.m_power.has_value())     { c.m_ts_mask |= Card::kTsHadPower; }
         if (c.m_toughness.has_value()) { c.m_ts_mask |= Card::kTsHadTough; }
         c.m_ts_saved_power = static_cast<std::int8_t>(std::clamp(c.m_power.value_or(0), -128, 127));
         c.m_ts_saved_tough = static_cast<std::int8_t>(std::clamp(c.m_toughness.value_or(0), -128, 127));
         c.m_ts_mask |= Card::kTsSetPt;
-        const int base = use_mv ? c.m_mana_cost.ManaValue() : 1;
+        const int base = use_fix ? 4 : use_mv ? c.m_mana_cost.ManaValue() : 1;
         const ProjectedPtMods mods = ProjectionPtMods(p);
         c.m_power     = base + mods.power;
         c.m_toughness = base + mods.tough;
@@ -18238,7 +18298,7 @@ inline void ExpireMvAnimations(GameState& state, int player)
     {
         if (player == 0 && p.mv_animated_p0) { p.mv_animated_p0 = false; any = true; }
         if (player == 1 && p.mv_animated_p1) { p.mv_animated_p1 = false; any = true; }
-        if (any && !p.mv_animated_p0 && !p.mv_animated_p1) { p.ts_anim_stamp = 0; }
+        if (any && !p.mv_animated_p0 && !p.mv_animated_p1 && !p.tez_animated_44) { p.ts_anim_stamp = 0; }   // Tezzeret's stays
     }
     if (any) { TypeStaticsSbaCheckpoint(state); }   // the base P/T returns; a 0/0 it held up no longer exists anyway
 }
@@ -23029,6 +23089,13 @@ inline std::string LoyaltyAbilityText(const CardParams::LoyaltyAbilityParam& ab)
         ab.effect == "emblem_copy_red_instant_sorcery"
                                                ? ("emblem: copy each red instant or sorcery you cast "
                                                   + std::to_string(ab.amount) + " times") :
+        // Tezzeret, Betrayer of Flesh
+        ab.effect == "draw_two_discard_two_unless_artifact"
+                                               ? "draw two cards, then discard two cards unless you discard an artifact card" :
+        ab.effect == "animate_target_artifact_base_44"
+                                               ? "target artifact becomes an artifact creature with base power and toughness 4/4" :
+        ab.effect == "emblem_artifact_tapped_draw"
+                                               ? "emblem: whenever an artifact you control becomes tapped, draw a card" :
                                                  ab.effect;
     return (ab.delta >= 0 ? "+" : "") + std::to_string(ab.delta) + ": " + what;
 }
@@ -23073,6 +23140,11 @@ inline bool NissaAnimateTargetLegal(const GameState& s, int controller, const Pe
 // P16 Karn, the Great Creator (defined beside NissaAnimateTargetLegal): the +1's target legality and the -2's
 // searched pins.
 inline bool KarnAnimateTargetLegal(const GameState& s, int controller, const Permanent& q);
+// Tezzeret, Betrayer of Flesh (defined beside KarnAnimateTargetLegal / after the put-back resolver): the -2's target
+// legality and animation, the +1's post-draw discard resolution.
+inline bool TezAnimateTargetLegal(const GameState& s, int controller, const Permanent& q);
+inline void ApplyTezAnimation(GameState& s, int bf_index, const std::string& src);
+inline void ResolveTezLoot(GameState& s, int controller, int rank, const std::string& src);
 inline std::vector<std::string> KarnWishPins(const GameState& s, int controller);
 inline void ResolveKarnWish(GameState& s, int controller, const std::string& pin, const std::string& walker);
 inline void ResolveUntapLandAnimate(GameState& s, int controller, int target_number, int counters);
@@ -23137,6 +23209,15 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         if (!legal) { return; }
     }
     if (ab.effect == "discard_red_damage" && ChandraDiscardTargetStale(state, controller)) { return; }   // P18: stale target
+    // Tezzeret -2: "Target artifact" is MANDATORY -- with no legal target the ability cannot be activated (CR 602.2b /
+    // 601.2c), so a stranded action pays nothing. (A target that goes away after activation fizzles, loyalty paid.)
+    if (ab.effect == "animate_target_artifact_base_44")
+    {
+        bool legal = false;
+        for (const Permanent& q : state.battlefield)
+        { if (TezAnimateTargetLegal(state, controller, q)) { legal = true; break; } }
+        if (!legal) { return; }
+    }
     if (ab.delta < 0 && w.loyalty < -ab.delta) { return; }   // can't pay the cost
     w.loyalty += ab.delta;
     w.loyalty_activated_this_turn = true;
@@ -23683,6 +23764,52 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
             }
         }
     }
+    else if (ab.effect == "draw_two_discard_two_unless_artifact")
+    {
+        // TEZZERET, BETRAYER OF FLESH +1: "Draw two cards. Then discard two cards unless you discard an artifact card."
+        // A real draw (TrickDraw: count, watchers, deck-out), then the discard over the POST-DRAW hand. WHICH cards is
+        // SEARCHED: `count` (Action::chosen_x - 1) is the rank into TezLootCandidates -- each artifact-card class alone,
+        // then every unordered pair of hand classes -- and -1 (no pin: a playout beyond the horizon, a stranded call)
+        // takes rank 0, the provider-ordered default. Human play asks the mode and the cards (ResolveTezLoot).
+        TrickDraw(state, controller, std::max(1, ab.amount));
+        ResolveTezLoot(state, controller, count, d->card.m_name.str() + " " + ab_sign);
+    }
+    else if (ab.effect == "animate_target_artifact_base_44")
+    {
+        // TEZZERET -2: "Target artifact becomes an artifact creature. If it isn't a Vehicle, it has base power and
+        // toughness 4/4." The target is SEARCHED (elk_target = its m_number; one enumerated variant per identity class).
+        // A target gone or no longer legal at resolution is not affected (CR 608.2b; the loyalty stays paid). PERMANENT:
+        // ApplyTezAnimation sets Permanent::tez_animated_44 and the type-statics refresh does the layers (4: Creature,
+        // prior types kept -- a land stays a land and keeps its mana ability, CR 205.1b; 7b: base 4/4 at its own
+        // timestamp, counters and pumps on top; a Vehicle keeps its printed P/T). Summoning sickness tracks CONTROL
+        // (CR 302.6): an artifact land played this turn cannot attack or tap for mana this turn (LandTapSick). HUMAN
+        // PLAY: re-asked over the full rules-legal set, the searched target preselected.
+        int pick = -1;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+            if (q.card.m_number == elk_target && TezAnimateTargetLegal(state, controller, q)) { pick = i; break; }
+        }
+        pick = human_target(ab_sign, "becomes an artifact creature with base power and toughness 4/4 "
+                                     "(a Vehicle keeps its printed power and toughness)",
+                            [&](const Permanent& q) { return TezAnimateTargetLegal(state, controller, q); }, pick);
+        if (pick >= 0) { ApplyTezAnimation(state, pick, d->card.m_name.str() + " " + ab_sign); }
+    }
+    else if (ab.effect == "emblem_artifact_tapped_draw")
+    {
+        // TEZZERET -6: "You get an emblem with 'Whenever an artifact you control becomes tapped, draw a card.'" A
+        // permanent, stacking player object (CR 114): Player::emblem_artifact_tap_draw. The trigger is read at the
+        // tap sites (ArtifactTapEmblemBefore / ResolveArtifactTapEmblemTaps: the outermost committed payment, both
+        // worlds; the combat core's attack tap).
+        Player& ep = state.players[static_cast<std::size_t>(controller)];
+        ep.emblem_artifact_tap_draw = static_cast<std::uint8_t>(
+            std::min(15, static_cast<int>(ep.emblem_artifact_tap_draw) + std::max(1, ab.amount)));   // 4-bit count (int11)
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "ability", d->card.m_name.str() + " " + ab_sign
+                          + ": emblem -- whenever an artifact you control becomes tapped, draw a card");
+        }
+    }
     else if (ab.effect == "wish_artifact_or_own_exile")
     {
         // P16 Karn, the Great Creator -2: "You may reveal an artifact card you own from outside the game or choose
@@ -23973,7 +24100,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
     else if (ab.effect == "emblem_copy_red_instant_sorcery")
     {
         Player& me = state.players[static_cast<std::size_t>(controller)];
-        if (me.emblem_copy_red_is < 255) { ++me.emblem_copy_red_is; }
+        if (me.emblem_copy_red_is < 15) { ++me.emblem_copy_red_is; }   // 4-bit count (int11)
         if (g_play_event_sink && !g_tap_speculating)
         {
             EmitPlayEvent(state.turn_number, "ability",
@@ -72901,6 +73028,158 @@ inline void ResolvePutBackFromHand(GameState& state, int controller, int n,
     }
 }
 
+// ---- TEZZERET, BETRAYER OF FLESH +1: "Draw two cards. Then discard two cards unless you discard an artifact card." --
+// THE CHOICE, made over the POST-DRAW hand: discard ONE artifact card, or discard TWO cards (any two -- an artifact
+// among them is legal). It is SEARCHED: the enumerator emits one ActivateLoyalty variant per candidate RANK
+// (Action::chosen_x = rank + 1, read back as ApplyLoyaltyAbility's `count`), the width being TezLootCandidateCount over
+// the projected post-draw hand (TurnSolver). Rank 0 is the default (no pin: a playout beyond the horizon, the D0 runner).
+// THE ONLY FOLD is identity: hand cards of one PutBackClassKey class (the Brainstorm / Careful Study put-back's class:
+// same card, same staged state, same side of the live m1_hand snapshot) are interchangeable, and the two discarded
+// cards are UNORDERED (both go to the graveyard in one action; nothing in this engine reads the order of two cards
+// discarded together). Candidates, in this order:
+//   1. each artifact-card class alone, provider-ranked (DecisionProvider::PutBackRanking: most expendable first);
+//   2. every unordered pair of classes (a class twice when it holds two copies), by summed class rank.
+// A hand of ONE eligible card has one candidate (discard it: "discard two" discards what there is); an empty hand none.
+// The provider only ORDERS (rank 0 = its pick); nothing is width-capped.
+inline bool TezLootIsArtifactCard(const Card& c)
+{
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+    return (d != nullptr ? d->card : c).HasType(CardType::Artifact);
+}
+inline std::vector<std::vector<int>> TezLootCandidates(const GameState& state, int controller)
+{
+    std::vector<std::vector<int>> out;
+    const Player& pl = state.players[static_cast<std::size_t>(controller)];
+    struct Cls { std::uint64_t key; int m0; int m1; int n; int rank; bool art; };
+    std::vector<Cls> cls;
+    int eligible = 0, only = -1;
+    for (int i = 0; i < static_cast<int>(pl.hand.size()); ++i)
+    {
+        const Card& c = pl.hand[static_cast<std::size_t>(i)];
+        if (!PutBackEligible(c)) { continue; }
+        ++eligible;
+        only = i;
+        const std::uint64_t k = PutBackClassKey(state, c);
+        auto it = std::find_if(cls.begin(), cls.end(), [&](const Cls& x) { return x.key == k; });
+        if (it == cls.end()) { cls.push_back(Cls{ k, i, -1, 1, 1 << 20, TezLootIsArtifactCard(c) }); }
+        else { if (it->n == 1) { it->m1 = i; } ++it->n; }
+    }
+    if (eligible == 0) { return out; }
+    if (eligible == 1) { out.push_back({ only }); return out; }
+    const std::vector<int> ranking = ResolveProvider(state).PutBackRanking(state, controller);
+    for (std::size_t r = 0; r < ranking.size(); ++r)
+    {
+        for (Cls& c : cls)
+        { if (ranking[r] == c.m0 || ranking[r] == c.m1) { c.rank = std::min(c.rank, static_cast<int>(r)); } }
+    }
+    std::stable_sort(cls.begin(), cls.end(), [](const Cls& a, const Cls& b) { return a.rank < b.rank; });
+    for (const Cls& c : cls) { if (c.art) { out.push_back({ c.m0 }); } }
+    struct Pair { int a; int b; int score; };
+    std::vector<Pair> pairs;
+    for (int a = 0; a < static_cast<int>(cls.size()); ++a)
+    {
+        for (int b = a; b < static_cast<int>(cls.size()); ++b)
+        {
+            if (a == b && cls[static_cast<std::size_t>(a)].n < 2) { continue; }
+            pairs.push_back(Pair{ a, b, a + b });
+        }
+    }
+    std::stable_sort(pairs.begin(), pairs.end(), [](const Pair& x, const Pair& y) { return x.score < y.score; });
+    for (const Pair& p : pairs)
+    {
+        const Cls& ca = cls[static_cast<std::size_t>(p.a)];
+        const Cls& cb = cls[static_cast<std::size_t>(p.b)];
+        out.push_back({ ca.m0, p.a == p.b ? ca.m1 : cb.m0 });
+    }
+    return out;
+}
+// The candidate COUNT TezLootCandidates gives for a hand holding exactly `cards` (the enumerator's projected post-draw
+// hand: the hand now plus the top cards the +1 draws). The same classes and the same formula, without the ordering.
+inline int TezLootCandidateCount(const GameState& state, const std::vector<const Card*>& cards)
+{
+    std::vector<std::uint64_t> key;
+    std::vector<int> n;
+    int arts = 0, eligible = 0;
+    for (const Card* c : cards)
+    {
+        if (c == nullptr || !PutBackEligible(*c)) { continue; }
+        ++eligible;
+        const std::uint64_t k = PutBackClassKey(state, *c);
+        const auto it = std::find(key.begin(), key.end(), k);
+        if (it == key.end()) { key.push_back(k); n.push_back(1); if (TezLootIsArtifactCard(*c)) { ++arts; } }
+        else { ++n[static_cast<std::size_t>(it - key.begin())]; }
+    }
+    if (eligible <= 1) { return eligible; }
+    const int C = static_cast<int>(key.size());
+    int dups = 0;
+    for (int m : n) { if (m >= 2) { ++dups; } }
+    return arts + C * (C - 1) / 2 + dups;
+}
+// Resolve the discard: the candidate at `rank` (clamped; -1 = rank 0), then the cards to the graveyard through the
+// shared discard hook (madness, discard watchers), highest hand index first. HUMAN PLAY (the discard chooser is set;
+// nulled in every search scope): when the hand holds an artifact card and at least two cards, the MODE is asked
+// through the shared tutor chooser ("Discard an artifact card" / "Discard two cards"), then each card through the
+// discard chooser (the Careful Study shape) over the mode's legal set -- the artifact cards, or every card -- the
+// engine's candidate preselected. Shared by the executor and the rollout (ApplyLoyaltyAbility) -- lockstep.
+inline void ResolveTezLoot(GameState& state, int controller, int rank, const std::string& src)
+{
+    const std::vector<std::vector<int>> cands = TezLootCandidates(state, controller);
+    if (cands.empty()) { return; }
+    const int r = std::clamp(rank < 0 ? 0 : rank, 0, static_cast<int>(cands.size()) - 1);
+    std::vector<int> pick = cands[static_cast<std::size_t>(r)];
+    if (g_play_discard_chooser != nullptr && !OpponentHasLost(state))
+    {
+        const Player& hp = state.players[static_cast<std::size_t>(controller)];
+        std::vector<int> all, arts;
+        for (int i = 0; i < static_cast<int>(hp.hand.size()); ++i)
+        {
+            if (!PutBackEligible(hp.hand[static_cast<std::size_t>(i)])) { continue; }
+            all.push_back(i);
+            if (TezLootIsArtifactCard(hp.hand[static_cast<std::size_t>(i)])) { arts.push_back(i); }
+        }
+        bool one_art = pick.size() == 1 && all.size() >= 2;
+        if (!arts.empty() && all.size() >= 2 && g_play_tutor_chooser != nullptr)
+        {
+            const int m = (*g_play_tutor_chooser)(state, controller, src + " (discard)",
+                                                  { "Discard an artifact card", "Discard two cards" },
+                                                  one_art ? 0 : 1, {});
+            if (m == 0 || m == 1) { one_art = (m == 0); }
+        }
+        const std::vector<int>& pool = one_art ? arts : all;
+        const int take = one_art ? 1 : std::min<int>(2, static_cast<int>(all.size()));
+        std::vector<int> chosen;
+        for (int slot = 0; slot < take; ++slot)
+        {
+            std::vector<int> legal;
+            for (int i : pool) { if (std::find(chosen.begin(), chosen.end(), i) == chosen.end()) { legal.push_back(i); } }
+            if (legal.empty()) { break; }
+            int def = legal.front();
+            for (int i : legal)
+            { if (slot < static_cast<int>(pick.size()) && i == pick[static_cast<std::size_t>(slot)]) { def = i; break; } }
+            NonCleanupDiscardContext() = src;
+            NonCleanupDiscardIsEffect() = true;
+            NonCleanupDiscardRemaining() = take - slot;
+            NonCleanupDiscardAiSet().clear();
+            for (int j = slot; j < static_cast<int>(pick.size()); ++j)
+            {
+                const int cand = pick[static_cast<std::size_t>(j)];
+                if (std::find(chosen.begin(), chosen.end(), cand) == chosen.end()) { NonCleanupDiscardAiSet().push_back(cand); }
+            }
+            const int got = (*g_play_discard_chooser)(state, controller, legal, def);
+            NonCleanupDiscardContext().clear();
+            NonCleanupDiscardIsEffect() = false;
+            NonCleanupDiscardRemaining() = 1;
+            NonCleanupDiscardAiSet().clear();
+            chosen.push_back(std::find(legal.begin(), legal.end(), got) != legal.end() ? got : def);
+        }
+        if (!chosen.empty()) { pick = chosen; }
+    }
+    std::sort(pick.begin(), pick.end(), std::greater<int>());
+    std::vector<MadnessPending> pending;
+    for (int hi : pick) { DiscardCardFromHand(state, controller, hi, &pending, src); }
+    ResolvePendingMadness(state, pending, MadnessWindowNow(state), MadnessPin{}, src);
+}
+
 // ---- HERALD'S HORN's upkeep reveal (Boars I1, 2026-11-13) ------------------------------------------------
 // "At the beginning of your upkeep, look at the top card of your library. If it's a creature card of the chosen
 // type, you may reveal it and put it into your hand." One trigger per Horn the active player controls, in
@@ -80293,6 +80572,46 @@ inline bool KarnAnimateTargetLegal(const GameState& s, int controller, const Per
     if (!q.card.HasType(CardType::Artifact) || q.card.IsCreature() || q.is_animated) { return false; }
     if (q.controller_index != controller && IsDuelProjectionNumber(q.card.m_number)) { return false; }
     return SpellCanTargetPermanent(s, controller, q);
+}
+
+// TEZZERET, BETRAYER OF FLESH -2: "Target artifact" -- ANY artifact (a creature one included: it then only gets the
+// base 4/4), either side, that the ability may target (hexproof / shroud / protection: SpellCanTargetPermanent). An
+// OPPOSING duel projection is not offered (Karn's precedent: an animation of the other side's permanent does not
+// cross back; DEFERRED, and rarely wanted -- it hands the opponent a 4/4).
+inline bool TezAnimateTargetLegal(const GameState& s, int controller, const Permanent& q)
+{
+    if (!q.card.HasType(CardType::Artifact)) { return false; }
+    if (q.controller_index != controller && IsDuelProjectionNumber(q.card.m_number)) { return false; }
+    return SpellCanTargetPermanent(s, controller, q);
+}
+
+// The -2's effect on the permanent at `bf_index`: the per-object bit, stamped now (its 7b timestamp), then the refresh.
+// An Equipment that becomes a creature can't equip a creature unless it has reconfigure (CR 301.5c) and becomes
+// unattached (CR 704.5n): done here, the moment it becomes one (Karn +1's rule). Shared by both worlds.
+inline void ApplyTezAnimation(GameState& s, int bf_index, const std::string& src)
+{
+    if (bf_index < 0 || bf_index >= static_cast<int>(s.battlefield.size())) { return; }
+    {
+        Permanent& q = s.battlefield[static_cast<std::size_t>(bf_index)];
+        if (q.equipped_to != 0)
+        {
+            const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+            if (!(qd && qd->params.reconfigure_cost.has_value())) { q.equipped_to = 0; }
+        }
+    }
+    const std::uint16_t stamp = NextTypeStaticStamp(s);
+    Permanent& q = s.battlefield[static_cast<std::size_t>(bf_index)];
+    q.tez_animated_44 = true;
+    q.ts_anim_stamp   = stamp;
+    const std::string tname = q.card.m_name.str();
+    const bool vehicle = CardHasSubtype(q.card, "Vehicle");
+    RefreshTypeStatics(s);
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(s.turn_number, "ability", src + ": " + tname + " becomes an artifact creature"
+                      + (vehicle ? std::string(" (a Vehicle: printed power and toughness)") : std::string(" with base 4/4")));
+    }
+    TypeStaticsSbaCheckpoint(s);   // a 4/4 never dies here; a newer 1/1 / a 0-toughness Vehicle reads the checkpoint
 }
 
 // P16 Karn, the Great Creator -2: the face-up artifact cards `controller` OWNS in exile. The shared exile zone

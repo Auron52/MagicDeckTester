@@ -1,0 +1,173 @@
+{
+ "name": "Tezzeret, Betrayer of Flesh",
+ "scryfall": {
+  "mana_cost": "{2}{U}{U}",
+  "type_line": "Legendary Planeswalker — Tezzeret",
+  "oracle_text": "The first activated ability of an artifact you activate each turn costs {2} less to activate.\n+1: Draw two cards. Then discard two cards unless you discard an artifact card.\n−2: Target artifact becomes an artifact creature. If it isn't a Vehicle, it has base power and toughness 4/4.\n−6: You get an emblem with \"Whenever an artifact you control becomes tapped, draw a card.\"",
+  "pt": "loyalty 4",
+  "rulings_2022_02_18": [
+   "The static reduces the first activated ability of an artifact you BEGIN to activate each turn; later ones are not reduced even if the first cost no mana. Mana abilities are not excluded.",
+   "If you begin to activate a costed ability before activating mana abilities to pay for it, that ability gets the discount (cost locked in first).",
+   "-2 on a Vehicle: it keeps its printed P/T.",
+   "-2 on a Vehicle is not crewing it."
+  ]
+ },
+ "tier": "Tier 3. Rides the planeswalker subsystem (loyalty_start / loyalty_abilities / ApplyLoyaltyAbility / the TurnSolver loyalty enumeration / legend rule). New pieces: (1) +1 = a draw-2 then a SEARCHED discard choice over {any two cards} U {one artifact card} of the POST-DRAW hand (one ActivateLoyalty variant per candidate rank, Action::chosen_x; the Brainstorm put-back's identity classes); (2) -2 = a PERMANENT animation through the P15 type-statics apparatus (a new Permanent bit beside Karn's mv_animated: layer 4 Creature, 7b base 4/4 unless a Vehicle, at its own timestamp; prior types kept, CR 205.1b); (3) -6 = a Player emblem count; 'becomes tapped' detected with the Deeproot Pilgrimage / Forbidden Orchard contract (untapped-before vs tapped-after over the OUTERMOST committed payment, both worlds through TapForCostShared) plus the shared combat core's attack tap; (4) the static is DEFERRED (see deferrals).",
+ "goldfish_behaviour": "Cast T4+ (4 mana). +1 each turn draws two and sheds the hand's worst two cards or one spare artifact (a late Signet / Talisman / Sol Ring) -- the search picks which. -2 on Darksteel Citadel / a Bridge (indestructible artifact land) makes a 4/4 indestructible creature land that survives the deck's own Supreme Verdict / Austere Command / Elspeth -3 / Armageddon; summoning-sick if the land came under control this turn (CR 302.6: it cannot attack or tap for mana that turn). -6 (after two +1 turns) makes every artifact tap draw a card.",
+ "duel_behaviour": "Same as goldfish in our own process. The opponent can attack Tezzeret (generic planeswalker damage redirection) and burn him. Our animated artifact crosses the wire as a creature (the new Permanent bit rides the DuelWire X-macro and the Snapshot copies it; the receiving board re-applies the 4/4 through its own type-statics refresh). -2 on an OPPOSING artifact is not offered in the duel (Karn precedent: opposing projections are deferred). The emblem acts only in its holder's own state (never crosses, like Gideon's / Chandra's emblems).",
+ "cards_json_entry": {
+  "name": "Tezzeret, Betrayer of Flesh",
+  "mana_cost": "{2}{U}{U}",
+  "types": [
+   "Planeswalker"
+  ],
+  "supertypes": [
+   "Legendary"
+  ],
+  "subtypes": [
+   "Tezzeret"
+  ],
+  "keywords": [],
+  "template": "custom",
+  "parameters": {
+   "loyalty_start": 4,
+   "loyalty_abilities": [
+    {
+     "delta": 1,
+     "effect": "draw_two_discard_two_unless_artifact",
+     "amount": 2
+    },
+    {
+     "delta": -2,
+     "effect": "animate_target_artifact_base_44",
+     "amount": 4
+    },
+    {
+     "delta": -6,
+     "effect": "emblem_artifact_tapped_draw",
+     "amount": 1
+    }
+   ]
+  }
+ },
+ "cpp_changes": [
+  {
+   "file": "src/core/Permanent.h",
+   "function_or_struct": "Permanent",
+   "what": "bit tez_animated_44 in the P9/P15/P18 bit-field run (sizeof unchanged)",
+   "why": "the -2's permanent animation, applied by the type-statics refresh so a zone change ends it (CR 400.7) and the layers order it"
+  },
+  {
+   "file": "src/core/Player.h",
+   "function_or_struct": "Player",
+   "what": "uint8 emblem_artifact_tap_draw in the pad byte after nc_landmiss (sizeof unchanged)",
+   "why": "the -6 emblem count"
+  },
+  {
+   "file": "src/core/SpellEffects.h",
+   "function_or_struct": "RefreshTypeStaticsP15 / TypeStaticsOnBattlefield / CtlLayerBits / ExpireMvAnimations / LandTapSick",
+   "what": "layer 4 Creature + 7b base 4/4 (Vehicle: no P/T set) at ts_anim_stamp; counted as a grant; the effect brings kCtlLayerArtifact; Karn's expiry keeps a Tezzeret stamp; LandTapSick gate widened to kCtlLayerArtifact",
+   "why": "rules-correct animation incl. CR 302.6 land sickness"
+  },
+  {
+   "file": "src/core/SpellEffects.h",
+   "function_or_struct": "ApplyLoyaltyAbility + TezLoot* helpers + ArtifactTapEmblem* helpers + LoyaltyAbilityText",
+   "what": "+1 resolution (TrickDraw 2, then the candidate at rank `count`, human: mode via tutor chooser + discard chooser), -2 resolution (human_target over the full legal set), -6 emblem grant; the payment tap-trigger helpers",
+   "why": "the three loyalty abilities, shared by both worlds"
+  },
+  {
+   "file": "src/ai/ManaPayment.cpp",
+   "function_or_struct": "TapForCostShared + payment parity",
+   "what": "untapped-artifact snapshot before the outermost payment, draws for each tapped after it; parity check on the new bit",
+   "why": "emblem on mana-ability taps, both worlds"
+  },
+  {
+   "file": "src/ai/Combat.cpp",
+   "function_or_struct": "ResolveCombatDamage",
+   "what": "emblem draws for each non-vigilant artifact attacker tapped by the declaration",
+   "why": "emblem on attack taps, both worlds (one combat module)"
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp",
+   "function_or_struct": "loyalty enumeration, site-10 mask, keys/folds",
+   "what": "+1: one variant per candidate rank of the projected post-draw hand; -2: one variant per target identity class; -6: one action; the bit folded into BuildSimKey/equality/dominance",
+   "why": "searched choices, no greedy pick"
+  },
+  {
+   "file": "src/ai/Dominance.h, src/ai/DecisionProviders.cpp, src/duel/DuelWire.cpp, src/duel/DuelChannel.cpp",
+   "function_or_struct": "folds / wire / snapshot",
+   "what": "fold the bit and the emblem; carry the bit on the wire and into the projection",
+   "why": "lockstep keys; the duel opponent sees our 4/4"
+  }
+ ],
+ "viewer_decisions": [
+  {
+   "choice": "+1 discard: 'discard an artifact card' vs 'discard two cards', then which card(s)",
+   "bucket": "A (reuse)",
+   "wiring": "g_play_tutor_chooser for the mode (only when the hand holds an artifact card and 2+ cards), then g_play_discard_chooser per card (NonCleanupDiscardContext, the Careful Study discard_instead shape); legal set = artifact cards for the one-card mode, every eligible card otherwise"
+  },
+  {
+   "choice": "-2 target artifact",
+   "bucket": "A (reuse)",
+   "wiring": "the loyalty `target` board click (human_target / g_play_loyalty_chooser) over every legal artifact (own; opposing ones outside the duel), the searched target preselected"
+  }
+ ],
+ "search_decisions": [
+  {
+   "decision": "whether to activate, and which ability",
+   "how searched": "the generic loyalty menu (one ActivateLoyalty per ability variant; doing nothing always offered)"
+  },
+  {
+   "decision": "+1 which card(s) to discard",
+   "how searched": "one variant per candidate rank (Action::chosen_x = rank+1 -> ApplyLoyaltyAbility count); candidates = each artifact-card CLASS alone, then every unordered pair of hand classes (a class twice when it holds two copies), over PutBackClassKey identity classes; width = the candidate count of hand + the top two library cards (an upper bound: a same-plan cast before the trailing activation only shrinks it; a too-wide rank clamps to the last candidate). Provider ORDERS only (PutBackRanking: rank 0 = the default)."
+  },
+  {
+   "decision": "-2 target",
+   "how searched": "one variant per target identity class (same definition / controller / tapped / entered-this-turn, no counters / attachments / damage / animation): Karn +1's exact fold"
+  }
+ ],
+ "tests": [
+  {
+   "file": "test/unit/test_tezzeret_betrayer_of_flesh.cpp",
+   "cases": [
+    "Tezzeret data: loyalty 4, the three loyalty effects, the P15 layer stamp",
+    "Tezzeret +1 candidates: one artifact alone first, then every unordered pair; edge hands",
+    "Tezzeret +1 resolves: draws two; rank 0 discards the artifact alone, rank 1 two cards; loyalty +1",
+    "Tezzeret +1 is searched: one variant per candidate of the projected post-draw hand",
+    "Tezzeret +1 human play: the mode is asked, then each card through the discard chooser",
+    "Tezzeret -2: a Sol Ring becomes a permanent 4/4 artifact creature",
+    "Tezzeret -2: an artifact land stays a land, is a 4/4, and is summoning-sick when it entered this turn",
+    "Tezzeret -2: an existing artifact creature gets base 4/4 and keeps its abilities",
+    "Tezzeret -2: a Vehicle becomes an artifact creature with its printed power and toughness",
+    "Tezzeret -2: an indestructible 4/4 survives Wrath of God; a plain animated artifact does not",
+    "Tezzeret -2 is searched per target class, has no zero-target variant, and needs a target",
+    "Tezzeret -6: the emblem; an artifact tapped for mana draws a card, a basic land does not",
+    "Tezzeret -6: an animated artifact that attacks draws a card"
+   ],
+   "not_tested": "the static ({2} discount) -- DEFERRED, nothing to test; Darksteel Citadel / Signets of the list are not in cards.json on this branch, so Great Furnace (artifact land) and a Sol Ring given the Indestructible keyword stand in",
+   "build_status": "NOT BUILT per USER 2026-12-28 override (no per-agent builds). Syntax-only checks passed for the test file, Combat.cpp and DuelWire.cpp (which compile SpellEffects.h / Permanent.h / Player.h in full) before the override was seen; ManaPayment.cpp, DuelChannel.cpp, DecisionProviders.cpp, TurnSolver.cpp reviewed by reading (one out-of-scope variable fixed)."
+  }
+ ],
+ "deferrals": [
+  {
+   "clause": "The first activated ability of an artifact you activate each turn costs {2} less to activate.",
+   "why_tier4": "In this list the ONLY artifact activated ability with a generic cost is Boros Signet's {1} -- a MANA ability fed inside the shared payer, the affordability oracle and the rollback ledger (~100 ramp_filter read sites with parity checks). A sound discount needs those three to agree on a per-turn 'first artifact activation' state, and every artifact mana tap (Sol Ring, Talisman, Coldsteel Heart, Darksteel Citadel, the Bridges) CONSUMES it (ruling 1), which the payer orders freely. Out of proportion for at most {1} per turn; the engine under-approximates (pays the full {1}; never spends mana it lacks). USER question raised with default = deferred."
+  }
+ ],
+ "shared_with": [
+  "Karn, the Great Creator (P15 animation apparatus, target fold)",
+  "Careful Study / Brainstorm (put-back identity classes, the discard chooser)",
+  "Deeproot Pilgrimage / Forbidden Orchard (post-payment tap triggers)",
+  "Elspeth, Sun's Champion (the deck's other walker)"
+ ],
+ "risks": [
+  "+1 fan width: up to ~25 variants with a 7-card hand; no lossy cap (a provider may cap via the existing CantripFanCap hook only if the USER agrees).",
+  "Emblem coverage: mana taps inside TapForCostShared and attack taps are covered; an artifact tapped by a non-mana {T} cost outside a payment, by an opponent's effect, or by a viewer manual pre-tap does not draw (disclosed). Attack draws land at combat damage resolution, after blocks (a timing approximation; triggers should resolve in declare attackers).",
+  "Karn + Tezzeret on one object share ts_anim_stamp: whenever both bits are set the Tezzeret animation is the newer (Karn cannot target a creature), so 4/4 wins.",
+  "The projection's land branch drops +1/+1 counters on an animated land (the counters ride the owner's own state).",
+  "Blind (known-respecting) mode does not re-choose the +1 discard after the draw (the plan's rank stands).",
+  "mtg-rules self-review: emblem attack draws land at combat-damage resolution (after blocks), not in the declare-attackers step (disclosed in the bracket note)",
+  "+1 width reads the top two library cards of the searching side's own state to size the fan (an upper bound; a too-wide rank clamps to a duplicate) -- no choice depends on them",
+  "a Master of Cruelties-style attacker tapped by ResolveUnblockedSetLife before the emblem block does not draw (no artifact such card exists in cards.json)"
+ ]
+}

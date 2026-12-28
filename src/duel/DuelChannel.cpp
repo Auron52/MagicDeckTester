@@ -773,6 +773,11 @@ PublicView Snapshot(const GameState& s)
         // walker had loyalty 0, so one point of damage there killed the real one (Diff sent its death).
         q.loyalty           = p.loyalty;
         q.entered_this_turn = false;
+        // Tezzeret, Betrayer of Flesh -2: the permanent animation is a per-object grant the receiving board re-applies
+        // through its own type-statics refresh (layer 4 Creature + 7b base 4/4 over the projection's modifiers), so the
+        // other side blocks, attacks into and sweeps our animated artifact as the 4/4 it is. The projection is unstamped
+        // (newest), like a P15 projection new at a handoff.
+        q.tez_animated_44   = p.tez_animated_44;
         // WP8 (R2-20, R2-49): what this permanent does to a LAND, in the viewer's numbering (an own number n is
         // kProjBase+n there; a projection kProjBase+n is the viewer's own n). A land Aura keeps its host; a Spreading
         // Seas on a land and a kicked Tide Shaper's link carry islandize_target, which LandTypeChangedToIsland reads

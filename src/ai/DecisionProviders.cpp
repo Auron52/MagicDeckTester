@@ -50070,6 +50070,7 @@ static void RouteSig(const GameState& s, std::vector<long long>& v)
         v.push_back(p.equip_activated_this_turn); v.push_back(p.emblem_team_pump); v.push_back(p.poison_counters);
         v.push_back(p.rad_counters); v.push_back(p.energy_counters); v.push_back(p.named_recast_casts);   // W1-3
         if (p.emblem_draw_life_loss > 0) { v.push_back(0x0B8E1); v.push_back(p.emblem_draw_life_loss); }   // W1-2
+        if (p.emblem_artifact_tap_draw > 0) { v.push_back(0x7E2E6); v.push_back(p.emblem_artifact_tap_draw); }   // Tezzeret -6
         // Player::land_entered_this_turn, as the ONE part of it no other element here carries (the
         // vanished-land residual -- lands_played_this_turn and each permanent's entered_this_turn are
         // already in the signature). The residual and not the raw bit, so the element is 0 in every

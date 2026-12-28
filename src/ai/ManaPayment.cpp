@@ -584,6 +584,7 @@ static void VerifyPaySnapRestore(const std::vector<Permanent>& now,
         if (a.temp_vigilance != b.temp_vigilance)     { fail(i, "temp_vigilance"); }
         if (a.coated_artifact_eot != b.coated_artifact_eot) { fail(i, "coated_artifact_eot"); }   // P15
         if (a.mv_animated_p0 != b.mv_animated_p0 || a.mv_animated_p1 != b.mv_animated_p1) { fail(i, "mv_animated"); }   // P15
+        if (a.tez_animated_44 != b.tez_animated_44) { fail(i, "tez_animated_44"); }   // Tezzeret -2
         if (a.temp_evasion != b.temp_evasion)         { fail(i, "temp_evasion"); }
         if (a.paired_with != b.paired_with)           { fail(i, "paired_with"); }
         if (a.exile_at_end != b.exile_at_end)         { fail(i, "exile_at_end"); }
@@ -14174,6 +14175,9 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
     // WP20, same contract: Forbidden Orchard's tap trigger on a duel side under the tap model (empty elsewhere).
     const std::vector<int> orchard_before = outer_pilgrimage_pay
         ? OrchardsUntappedBeforePayment(state, pilgrimage_controller) : std::vector<int>{};
+    // Tezzeret, Betrayer of Flesh's -6 emblem, same contract (empty for every player without the emblem).
+    const std::vector<int> art_emblem_before = outer_pilgrimage_pay
+        ? ArtifactTapEmblemBefore(state, pilgrimage_controller) : std::vector<int>{};
     // MTG_LEFTOVER_LINE_SWAP: the general float before this payment (read only on an outermost success below).
     const ManaPool float_before = state.floating_mana;
     const bool paid = [&]() -> bool {
@@ -14539,6 +14543,7 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
     {
         ResolvePilgrimagePaymentTaps(state, pilgrimage_controller, pilgrimage_before);
         ResolveOrchardPaymentTaps(state, pilgrimage_controller, orchard_before);
+        ResolveArtifactTapEmblemTaps(state, pilgrimage_controller, art_emblem_before);
     }
     return paid;
 }
