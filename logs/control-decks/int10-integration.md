@@ -125,3 +125,12 @@ No lever default was changed during integration.
   Binary: build/wt/ctl-int10/Release/mtg (sha1 cba0930ed568850b...), copied to build/scratch/land1227b/bin/mtg.
 * Job files (NOT run): build/scratch/land1227b/15-smoke_int10.job, 16-regr_int10.job (env -C the ctl-int10 worktree,
   MTG_PGO=0, the same shape as 13-smoke_int9d / 14-regr_int9d).
+* Duel sanity on the int10d binary (box_lane 2 slots, --threads 2, census manifest probe_ctlint5; out
+  build/scratch/int10/sanity/): both games finished, rc=0, no abort.
+  * CEN__Stompy__Merfolk__00 (gi 7040): Merfolk (B) wins round 5 (a_life -5, b_life 8), 163 s. Same winner and length
+    as every earlier run of this seed (avg 16 = A no-win); digest differs from earlier builds (expected, play changed).
+  * CEN__EE__Cyclone__00 (gi 7020): EE (A) wins round 7 (life 19 vs -3), same win turn (7) as earlier builds. **Slow:
+    7051 s wall / 7006 s cpu (SLOW-GAME line), vs 1243-3024 s for this seed on earlier builds. ~6000 s of it is side B
+    (Cyclone, b_cpu_ms=5999344), a_cpu 1006 s.** Consistent with the forecast fix's stated cost caveat (logs/duel/
+    duel-forecast.md "Cost": Cyclone forecasts now play 3 real turns with extra turns x K=8), but larger than the
+    ratios it quotes (2.3x-5.7x here); worth a look in the forecast A/B's wall tip/base column.
