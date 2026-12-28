@@ -92320,6 +92320,300 @@ bool PlaneswalkersProvider::CompactMainPlanActions() const
     return heurarm::Flag(heurarm::PW_COMPACT_ACTIONS, on);
 }
 
+// USER-amended buckets, 2026-12-27: mana, two walkers, one Season and one Oath; overflow only then sheds.
+// Duplicates are LIVE (a fresh walker can activate after the old one); surplus mana goes before them.
+// Revision history and provisional interpretation details: discard-bucket-drafts-curses-pw-triple.md.
+namespace pwbuckets
+{
+unsigned Mask(const std::vector<Color>& colors)
+{
+    unsigned out = 0;
+    for (Color c : colors) { if (c != Color::Colorless) { out |= 1u << static_cast<unsigned>(c); } }
+    return out;
+}
+std::array<int, 5> Pips(const CardDefinition& d)
+{
+    const ManaCost& m = d.card.m_mana_cost;
+    return {m.white, m.blue, m.black, m.red, m.green};
+}
+int FixedRank(const CardDefinition& d)
+{
+    // Every card in the shipped list has a distinct final tie-break, independent of hand order.
+    static const char* const order[] = {
+        "Ral Zarek", "Vraska the Unseen", "Sorin, Grim Nemesis", "Garruk, Primal Hunter", "Chandra Nalaar",
+        "Elspeth, Sun's Champion", "Gideon, Ally of Zendikar", "Oath of Nissa", "Ajani Vengeant",
+        "Nicol Bolas, Planeswalker", "Oko, Thief of Crowns", "Nissa, Voice of Zendikar", "Jace, the Mind Sculptor",
+        "Teferi, Time Raveler", "Narset, Parter of Veils", "Liliana of the Veil", "Kaya, Orzhov Usurper",
+        "Karn Liberated", "Doubling Season", "Birds of Paradise", "Interplanar Beacon", "Vivid Grove",
+        "Vivid Creek", "Vivid Crag", "Vivid Marsh", "Vivid Meadow", "Reflecting Pool", "Forest", "Island",
+        "Mountain", "Plains", "Swamp", "Selesnya Sanctuary", "Oath of Liliana"};
+    for (int i = 0; i < static_cast<int>(std::size(order)); ++i)
+    { if (d.card.m_name == order[i]) { return i; } }
+    return 100;
+}
+struct Source { unsigned mask = 0; int yield = 0; bool land = false; };
+Source HandSource(const GameState& s, const CardDefinition& d)
+{
+    Source out;
+    out.land = d.card.IsLand();
+    if (!out.land && (!d.card.IsCreature() || d.params.produces.empty())) { return out; }
+    out.yield = std::max(1, d.params.produces_amount);
+    out.mask = Mask(d.params.produces);
+    if (d.params.etb_bounce_land || d.params.reflecting || d.params.fed_two_colors_walker_only)
+    {
+        bool other_land = false, backing = false;
+        unsigned backing_mask = 0;
+        for (const Permanent& q : s.battlefield)
+        {
+            if (q.controller_index != s.active_player_index || !q.card.IsLand() || q.def_absent) { continue; }
+            const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+            if (!qd) { continue; }
+            other_land = true;
+            if (!qd->params.reflecting)
+            {
+                const auto& colors = EffectiveProducesFor(s, s.active_player_index, *qd, &q, false);
+                backing = backing || !colors.empty(); backing_mask |= Mask(colors);
+            }
+        }
+        for (const Card& q : s.players[s.active_player_index].hand)
+        {
+            if (!q.IsLand()) { continue; }
+            const CardDefinition* qd = CardDatabase::Instance().LookupCached(q);
+            if (!qd || q.m_name == d.card.m_name) { continue; }
+            other_land = true;
+            if (!qd->params.reflecting)
+            { backing = backing || !qd->params.produces.empty(); backing_mask |= Mask(qd->params.produces); }
+        }
+        if (d.params.reflecting) { out.yield = backing ? 1 : 0; out.mask = backing_mask; }
+        if (d.params.etb_bounce_land && !other_land) { out.yield = 0; }
+        // Beacon's fed output converts a feeder; it never adds a second net mana source.
+        if (d.params.fed_two_colors_walker_only) { out.yield = 1; out.mask = other_land ? 31u : 0u; }
+    }
+    return out;
+}
+int BoardSources(const GameState& s)
+{
+    int out = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != s.active_player_index || p.def_absent || p.pay_sac_eaten) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (!d || (!p.card.IsLand() && !p.card.IsCreature())) { continue; }
+        if (!EffectiveProducesFor(s, s.active_player_index, *d, &p, false).empty())
+        { out += std::max(1, d->params.produces_amount); }
+    }
+    return out;
+}
+bool OnBoard(const GameState& s, const CardDefinition& d)
+{
+    return std::any_of(s.battlefield.begin(), s.battlefield.end(), [&](const Permanent& p)
+    { return p.controller_index == s.active_player_index && !p.def_absent && !p.pay_sac_eaten
+          && p.card.m_name == d.card.m_name; });
+}
+bool UltimateOnEntry(const GameState& s, const CardDefinition& d)
+{
+    if (d.params.loyalty_abilities.empty()) { return false; }
+    int cost = 0;
+    for (const auto& a : d.params.loyalty_abilities)
+    { if (a.effect != "restart_game_unmodelled") { cost = std::max(cost, -a.delta); } }
+    // Narset/Teferi's repeatable minus is not an ultimate; the duplicate promotion is the USER's
+    // Season-powered ultimate-on-arrival case, not merely a renewed loyalty activation.
+    return cost >= d.params.loyalty_start && cost > 0
+        && EntryLoyalty(s, s.active_player_index, d) > d.params.loyalty_start
+        && EntryLoyalty(s, s.active_player_index, d) >= cost;
+}
+} // namespace pwbuckets
+
+bool PlaneswalkersProvider::BucketDiscardOn()
+{
+    static const bool on = EnvOn("MTG_PW_BUCKET_DISCARD", true); // DEFAULT ON; =0 generic ranking
+    return heurarm::Flag(heurarm::PW_BUCKET_DISCARD, on);
+}
+bool PlaneswalkersProvider::CleanupDiscardShedStable() const { return !BucketDiscardOn(); }
+bool PlaneswalkersProvider::ShipsBucketBottoming(const GameState& s) const
+{
+    static const bool on = EnvOn("MTG_PW_BUCKET_BOTTOM", true); // DEFAULT ON; =0 trial rollouts
+    return heurarm::Flag(heurarm::PW_BUCKET_BOTTOM, on) && HasCleanupDiscardPolicy(s);
+}
+int PlaneswalkersProvider::BucketCardRank(const GameState& s, const CardDefinition& d)
+{
+    const int rank = pwbuckets::FixedRank(d) * 10 + 10;
+    if (d.card.m_name == "Narset, Parter of Veils" && pwbuckets::BoardSources(s) >= 6) { return 55; }
+    if (d.card.m_name == "Chandra Nalaar" && pwbuckets::UltimateOnEntry(s, d)
+        && s.players[1 - s.active_player_index].life <= 10)
+    {
+        ManaCost cost = d.card.m_mana_cost;
+        for (const Permanent& q : s.battlefield)
+        {
+            const CardDefinition* qd = q.controller_index == s.active_player_index && !q.def_absent
+                ? CardDatabase::Instance().LookupCached(q.card) : nullptr;
+            if (qd && qd->params.walker_spells_any_color_mana)
+            { cost = ManaCost{}; cost.generic = d.card.m_mana_cost.ManaValue(); break; }
+        }
+        if (AvailableManaPool(s).CanPay(cost)) { return 0; }
+    }
+    return rank;
+}
+
+std::vector<int> PlaneswalkersProvider::BucketShedOrder(const GameState& s)
+{
+    const int me = s.active_player_index;
+    const auto& hand = s.players[me].hand;
+    const int n = static_cast<int>(hand.size());
+    std::vector<const CardDefinition*> defs(n);
+    std::vector<pwbuckets::Source> sources(n);
+    std::vector<int> lands, birds, walkers, seasons, oaths, other, dead;
+    int board_lands = 0, board_sources = pwbuckets::BoardSources(s);
+    bool season_board = false, oath_board = false;
+    std::array<int, 5> supply{};
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent || p.pay_sac_eaten) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (!d) { continue; }
+        board_lands += p.card.IsLand();
+        season_board = season_board || d->params.doubles_counters;
+        oath_board = oath_board || d->params.walker_spells_any_color_mana;
+        unsigned mask = pwbuckets::Mask(EffectiveProducesFor(s, me, *d, &p, false));
+        if (d->params.fed_two_colors_walker_only && board_sources > 1) { mask = 31u; }
+        for (int c = 0; c < 5; ++c) { if (mask & (1u << c)) { ++supply[c]; } }
+    }
+    for (int i = 0; i < n; ++i)
+    {
+        if (hand[i].m_is_staged) { continue; } // shared ranking protects staged cards
+        defs[i] = CardDatabase::Instance().LookupCached(hand[i]);
+        const CardDefinition* d = defs[i];
+        if (!d) { other.push_back(i); continue; }
+        sources[i] = pwbuckets::HandSource(s, *d);
+        if (d->card.IsLand()) { (sources[i].yield ? lands : dead).push_back(i); }
+        else if (d->card.IsCreature() && !d->params.produces.empty()) { birds.push_back(i); }
+        else if (d->card.HasType(CardType::Planeswalker)) { walkers.push_back(i); }
+        else if (d->params.doubles_counters) { seasons.push_back(i); }
+        else if (d->params.walker_spells_any_color_mana) { oaths.push_back(i); }
+        else { other.push_back(i); }
+    }
+    std::array<int, 5> all_supply = supply;
+    int total_sources = board_sources;
+    for (int i = 0; i < n; ++i)
+    {
+        total_sources += sources[i].yield;
+        for (int c = 0; c < 5; ++c) { if (sources[i].mask & (1u << c)) { ++all_supply[c]; } }
+    }
+    const bool fixes_walkers = oath_board || !oaths.empty();
+    auto distance = [&](int i)
+    {
+        int out = std::max(0, defs[i]->card.m_mana_cost.ManaValue() - total_sources);
+        if (!fixes_walkers)
+        {
+            const auto need = pwbuckets::Pips(*defs[i]);
+            for (int c = 0; c < 5; ++c) { out += std::max(0, need[c] - all_supply[c]); }
+        }
+        return out;
+    };
+    auto tie = [&](int i)
+    { return std::make_tuple(defs[i] ? pwbuckets::FixedRank(*defs[i]) : 100, hand[i].m_name.str(), hand[i].m_number); };
+    std::vector<std::string> seen;
+    std::vector<int> ordered_walkers;
+    while (!walkers.empty())
+    {
+        auto key = [&](int i)
+        {
+            const bool duplicate = pwbuckets::OnBoard(s, *defs[i])
+                || std::find(seen.begin(), seen.end(), hand[i].m_name.str()) != seen.end();
+            const bool low_duplicate = duplicate && !pwbuckets::UltimateOnEntry(s, *defs[i]);
+            return std::make_tuple(low_duplicate, distance(i), BucketCardRank(s, *defs[i]), tie(i));
+        };
+        auto pick = std::min_element(walkers.begin(), walkers.end(), [&](int a, int b) { return key(a) < key(b); });
+        ordered_walkers.push_back(*pick); seen.push_back(hand[*pick].m_name.str()); walkers.erase(pick);
+    }
+    // Colour coverage is for the two kept walkers plus Season/Oath. Oath erases walker colour distance only.
+    std::array<int, 5> need{};
+    auto add_need = [&](int i)
+    {
+        const auto pips = pwbuckets::Pips(*defs[i]);
+        for (int c = 0; c < 5; ++c) { need[c] = std::max(need[c], pips[c]); }
+    };
+    if (!fixes_walkers)
+    { for (std::size_t k = 0; k < std::min<std::size_t>(2, ordered_walkers.size()); ++k) { add_need(ordered_walkers[k]); } }
+    if (!seasons.empty()) { add_need(seasons.front()); }
+    if (!oaths.empty() || !birds.empty()) { need[4] = std::max(need[4], 1); }
+    std::vector<int> mana_keep, mana_extra;
+    int source_count = board_sources;
+    auto mana_pick = [&](std::vector<int> pool, int quota)
+    {
+        while (!pool.empty())
+        {
+            auto key = [&](int i)
+            {
+                int cover = 0;
+                for (int c = 0; c < 5; ++c)
+                { if ((sources[i].mask & (1u << c)) && supply[c] < need[c]) { ++cover; } }
+                return std::make_tuple(-cover, tie(i));
+            };
+            auto pick = std::min_element(pool.begin(), pool.end(), [&](int a, int b) { return key(a) < key(b); });
+            const int i = *pick; pool.erase(pick);
+            bool color_needed = false;
+            for (int c = 0; c < 5; ++c)
+            { color_needed = color_needed || ((sources[i].mask & (1u << c)) && supply[c] < need[c]); }
+            if (quota > 0 || color_needed)
+            {
+                mana_keep.push_back(i); --quota; source_count += sources[i].yield;
+                for (int c = 0; c < 5; ++c) { if (sources[i].mask & (1u << c)) { ++supply[c]; } }
+            }
+            else { mana_extra.push_back(i); }
+        }
+    };
+    const int land_quota = std::max(std::max(0, 5 - board_lands), board_lands < 3 ? 2 : 0);
+    // The six-source parent quota is fungible: no Birds means an extra land, and a shortage of lands
+    // may keep more than the preferred two Birds. Sub-quotas express the mix, never a hard loss of mana.
+    mana_pick(lands, birds.empty() ? std::max(land_quota, 6 - board_sources) : land_quota);
+    mana_pick(birds, std::max(0, 6 - source_count));
+
+    std::vector<int> keep = mana_keep;
+    const std::size_t floor = std::min<std::size_t>(2, ordered_walkers.size());
+    keep.insert(keep.end(), ordered_walkers.begin(), ordered_walkers.begin() + floor);
+    int season = !season_board && !seasons.empty() ? seasons.front() : -1;
+    int oath = !oath_board && !oaths.empty() ? oaths.front() : -1;
+    if (season >= 0) { keep.push_back(season); }
+    if (oath >= 0) { keep.push_back(oath); }
+    std::vector<int> live_extra(ordered_walkers.begin() + floor, ordered_walkers.end());
+    for (int i : seasons) { if (i != season) { live_extra.push_back(i); } }
+    for (int i : oaths) { if (i != oath) { live_extra.push_back(i); } }
+    std::sort(live_extra.begin(), live_extra.end(), [&](int a, int b)
+    {
+        auto key = [&](int i)
+        {
+            bool duplicate = defs[i]->card.HasType(CardType::Planeswalker) && pwbuckets::OnBoard(s, *defs[i])
+                && !pwbuckets::UltimateOnEntry(s, *defs[i]);
+            return std::make_tuple(duplicate, distance(i), BucketCardRank(s, *defs[i]), tie(i));
+        };
+        return key(a) < key(b);
+    });
+    std::sort(mana_extra.begin(), mana_extra.end(), [&](int a, int b) { return tie(a) < tie(b); });
+    std::sort(other.begin(), other.end(), [&](int a, int b) { return tie(a) < tie(b); });
+    std::sort(dead.begin(), dead.end(), [&](int a, int b) { return tie(a) < tie(b); });
+    std::vector<int> shed = dead;
+    shed.insert(shed.end(), other.rbegin(), other.rend());
+    shed.insert(shed.end(), mana_extra.rbegin(), mana_extra.rend());
+    shed.insert(shed.end(), live_extra.rbegin(), live_extra.rend());
+    shed.insert(shed.end(), keep.rbegin(), keep.rend());
+    return shed;
+}
+std::vector<int> PlaneswalkersProvider::CleanupDiscardShedOrder(
+    const GameState& s, const std::vector<std::string>* required_pieces) const
+{
+    if (!BucketDiscardOn()) { return DeckProvider::CleanupDiscardShedOrder(s, required_pieces); }
+    return CleanupDiscardRankingWithOrder(s, required_pieces, BucketShedOrder(s));
+}
+std::vector<int> PlaneswalkersProvider::CleanupDiscardCandidates(
+    const GameState& s, const std::vector<std::string>* required_pieces) const
+{
+    if (!BucketDiscardOn()) { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
+    auto out = CleanupDiscardShedOrder(s, required_pieces);
+    if (out.size() > 1) { out.resize(1); }
+    return out;
+}
+
 std::vector<int> PlaneswalkersProvider::EtbDigCandidates(const GameState& s, int controller,
                                                          const std::vector<Card>& examined,
                                                          const std::vector<int>& legal) const

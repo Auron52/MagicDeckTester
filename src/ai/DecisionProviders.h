@@ -5523,6 +5523,14 @@ class PlaneswalkersProvider : public DeckProvider
 {
 public:
     bool CompactMainPlanActions() const override;
+    static bool BucketDiscardOn();
+    static std::vector<int> BucketShedOrder(const GameState& s);
+    static int BucketCardRank(const GameState& s, const CardDefinition& d);
+    std::vector<int> CleanupDiscardCandidates(const GameState&, const std::vector<std::string>*) const override;
+    std::vector<int> CleanupDiscardShedOrder(const GameState&, const std::vector<std::string>*) const override;
+    bool CleanupDiscardShedStable() const override;
+    bool HasCleanupDiscardPolicy(const GameState&) const override { return BucketDiscardOn(); }
+    bool ShipsBucketBottoming(const GameState&) const override;
     CertStance Certificate() const override
     { return { CertState::NotAssessed,
                "NOT ASSESSED. A winless-this-turn proof must bound every planeswalker that can enter AND activate this "

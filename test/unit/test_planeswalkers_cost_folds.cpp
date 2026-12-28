@@ -704,3 +704,84 @@ TEST_CASE("Planeswalkers compact action rows retain every eager plan and idle pa
     CHECK(cast_activation);
     CHECK_FALSE(GenericProvider{}.CompactMainPlanActions());
 }
+
+TEST_CASE("Planeswalkers buckets preserve Season and the mana floor before Oath of Liliana")
+{
+    GameState s = WithProv(FBase());
+    s.battlefield.clear();
+    s.turn_number = 1;
+    int num = 1;
+    for (const char* name : {"Forest", "Reflecting Pool", "Vivid Creek", "Birds of Paradise",
+                             "Doubling Season", "Chandra Nalaar", "Oath of Liliana"})
+    { s.players[0].hand.push_back(FCard(name, num++)); }
+    const auto rank = PlaneswalkersProvider::BucketShedOrder(s);
+    REQUIRE(rank.size() == 7);
+    CHECK(rank.front() == 6);
+    CHECK(FProv().HasCleanupDiscardPolicy(s));
+    CHECK(FProv().ShipsBucketBottoming(s));
+    CHECK_FALSE(FProv().CleanupDiscardShedStable());
+    CHECK(FProv().CleanupDiscardCandidates(s, nullptr) == std::vector<int>{6});
+}
+
+TEST_CASE("Planeswalkers buckets discard a stranded Pool before live walkers")
+{
+    GameState s = WithProv(FBase());
+    s.players[0].hand = {FCard("Reflecting Pool", 1), FCard("Ral Zarek", 2), FCard("Doubling Season", 3),
+                         FCard("Birds of Paradise", 4), FCard("Oath of Nissa", 5)};
+    const auto rank = PlaneswalkersProvider::BucketShedOrder(s);
+    REQUIRE(rank.size() == 5);
+    CHECK(rank.front() == 0); // Birds is not another LAND for Pool
+}
+
+TEST_CASE("Planeswalkers bucket duplicates are live and stay ahead of surplus mana")
+{
+    GameState s = WithProv(FBase());
+    for (int i = 1; i <= 6; ++i)
+    {
+        Permanent p; p.card = FCard("Forest", i); p.controller_index = p.owner_index = 0;
+        s.battlefield.push_back(p);
+    }
+    FPutWalker(s, "Ral Zarek", 20, 4);
+    Permanent oath; oath.card = FCard("Oath of Nissa", 21); oath.controller_index = oath.owner_index = 0;
+    s.battlefield.push_back(oath);
+    s.players[0].hand = {FCard("Ral Zarek", 30), FCard("Forest", 31), FCard("Oath of Nissa", 32),
+                         FCard("Karn Liberated", 33)};
+    const auto rank = PlaneswalkersProvider::BucketShedOrder(s);
+    REQUIRE(rank.size() == 4);
+    CHECK(rank.front() == 1);
+    CHECK(std::find(rank.begin(), rank.end(), 2) > rank.begin());
+}
+
+TEST_CASE("Planeswalkers buckets rank Ral first except a castable lethal Chandra")
+{
+    GameState s = WithProv(FBase());
+    CHECK(PlaneswalkersProvider::BucketCardRank(s, FDef("Ral Zarek"))
+          < PlaneswalkersProvider::BucketCardRank(s, FDef("Chandra Nalaar")));
+    Permanent season; season.card = FCard("Doubling Season", 20); season.controller_index = season.owner_index = 0;
+    s.battlefield.push_back(season);
+    for (int i = 1; i <= 5; ++i)
+    {
+        Permanent p; p.card = FCard("Mountain", i); p.controller_index = p.owner_index = 0;
+        s.battlefield.push_back(p);
+    }
+    s.players[1].life = 10;
+    CHECK(PlaneswalkersProvider::BucketCardRank(s, FDef("Chandra Nalaar")) == 0);
+    s.players[1].life = 11;
+    CHECK(PlaneswalkersProvider::BucketCardRank(s, FDef("Ral Zarek"))
+          < PlaneswalkersProvider::BucketCardRank(s, FDef("Chandra Nalaar")));
+}
+
+TEST_CASE("Planeswalkers bucket discard keeps staged and required-piece protections")
+{
+    GameState s = WithProv(FBase());
+    s.players[0].hand = {FCard("Oath of Liliana", 1), FCard("Ral Zarek", 2), FCard("Forest", 3)};
+    s.players[0].hand[0].m_is_staged = true;
+    const auto staged = FProv().CleanupDiscardCandidates(s, nullptr);
+    REQUIRE(staged.size() == 1);
+    CHECK(staged.front() != 0);
+    s.players[0].hand[0].m_is_staged = false;
+    const std::vector<std::string> required{"Oath of Liliana"};
+    const auto protected_pick = FProv().CleanupDiscardCandidates(s, &required);
+    REQUIRE(protected_pick.size() == 1);
+    CHECK(protected_pick.front() != 0);
+}
