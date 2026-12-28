@@ -1727,6 +1727,37 @@ std::string FodderKey(const GameState& s, const Permanent& p)
     return k;
 }
 
+// THE FRESH-HOLD (USER doctrine 2026-08-12), written for the oracle from the rule, not from the payer's code: a
+// sacrifice-for-mana one-shot (a Treasure) that ENTERED THIS TURN is not a payment source this turn -- "a magnetless
+// Gold Rush is never a this-turn mana play" -- except (a) while a copy magnet (copies_solo_targeted_spells: Zada,
+// Mirrorwing Dragon) is live, (b) while a Frontline Heroism (frontline_copy_tokens) is live under the adopted
+// MTG_HEROISM_FRESH_HOLD extension, (c) for a FREE enter-trigger / converted Treasure (Permanent::fresh_hold_exempt,
+// the USER's 2026-09-26 ETB-Treasure ruling), (d) on a plan the search took as its FRESH-SPEND variant
+// (Plan::freshmode_choice == 1), and (e) in human play, where it is not applied (a Treasure is spendable at once, CR
+// 111.10a). MTG_PAYSAC_FRESH_HOLD=0 (the doctrine's own A/B lever) lifts it here too. LIVE ONLY inside the oracle's own
+// realisations (Realize outside PlanPaymentScript, i.e. !t_no_fodder): the payer's refine (MTG_PAY_REFINE ->
+// RefinePayment) and the real-pay script read these tables in play and must stay byte-identical. Without this the oracle paid
+// lines with Treasures the rules of this engine never let pay (Mirrorwing's Gold Rush mints, Coin Flip's Tavern
+// Scoundrel Treasures from a flip the plan has not yet won) and called them ENUM-GAPs. Oracle-only: play never reads it.
+thread_local bool t_fresh_hold_live = false;   // an oracle check is realising a plan that is not a fresh-spend variant
+static bool OracleFreshHeld(const GameState& state, const Permanent& p)
+{
+    static const bool hold = EnvOn("MTG_PAYSAC_FRESH_HOLD", true);
+    static const bool heroism = EnvOn("MTG_HEROISM_FRESH_HOLD", true);
+    if (!hold || !t_fresh_hold_live || !p.entered_this_turn || p.fresh_hold_exempt || HumanPlayActive()) { return false; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+    if (d == nullptr || !IsPaySacSource(*d)) { return false; }
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.controller_index != p.controller_index) { continue; }
+        const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+        if (qd == nullptr) { continue; }
+        if (qd->params.copies_solo_targeted_spells) { return false; }
+        if (heroism && qd->params.frontline_copy_tokens > 0) { return false; }
+    }
+    return true;
+}
+
 std::vector<SrcClass> BuildSources(const GameState& state, bool for_creature, std::vector<std::string>* unmodeled,
                                    int useful, bool sac_fodder = false, int sac_victim = 0)
 {
@@ -1761,6 +1792,7 @@ std::vector<SrcClass> BuildSources(const GameState& state, bool for_creature, st
     {
         if (p.controller_index != a || p.tapped) { continue; }
         if (t_self_tap_src != 0 && p.card.m_number == t_self_tap_src) { continue; }   // owes its {T} to the ability
+        if (OracleFreshHeld(state, p)) { continue; }   // the fresh-hold: no payment source this turn
         HumanPreTapOffer o = HumanPreTapOfferFor(state, p);
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         // A creature-untap burst (Wirewood Lodge) can retap a scaled dork while
@@ -5041,6 +5073,12 @@ Realization Realize(const GameState& root, const TurnSolver::Plan& plan, bool pr
                     RealizeCursor* cursor = nullptr, bool hit_only = false)
 {
     Realization r;
+    struct FreshHoldScope   // OracleFreshHeld: live for an oracle check, released on a fresh-spend variant (d)
+    {
+        bool saved;
+        explicit FreshHoldScope(bool on) : saved(t_fresh_hold_live) { t_fresh_hold_live = on; }
+        ~FreshHoldScope() { t_fresh_hold_live = saved; }
+    } _fresh_hold(!t_no_fodder && plan.freshmode_choice != 1);
     // MTG_MANA_ORACLE_MEM_TRACE=<n> (diagnostic, default 0 = off): print every Realize that kept >= n outcomes or
     // frontier boards in one layer -- outcomes, peak frontier / kept / script counts, how many outcome boards are
     // distinct, the boards the thread held (t_board_live) and the process RSS: the oracle's memory sizing data.
