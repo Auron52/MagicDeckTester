@@ -605,8 +605,10 @@ static_assert(sizeof(Player) == 240,
 // BuildDedupKey's pending pins); the bool is a DECK CONSTANT stamped once in StampDeckTraits that only
 // skips provably-empty upkeep walks -- nothing to fold.
 // +0 bytes (2026-12-25, Curse of Misfortunes' 4th+ trigger): `scripted_upkeep_gy_reanimate` widened to int32_t (7
-// ordinals x 4 bits) and MOVED into the 4-byte hole after scripted_cheat_choice (gdb ptype /o: 1828; total 2128
-// unchanged). Same value, same Build() fold.
+// ordinals x 4 bits) and MOVED into a 4-byte hole (rebased 2026-12-28 onto the 2056-byte layout: the hole after
+// scripted_prophets_sac_cursor, gdb ptype /o 1788; deck_has_player_curses / deck_has_curse_pt in the 1-byte hole after
+// deck_has_sac_tutor and the 2 bytes it vacated after m_discard_protect; total 2056 unchanged). Same value, same
+// Build() fold.
 // +0 bytes (2026-10-28, the payment refine's untapper rule): `deck_has_mana_untapper` (a bool, in the bool padding
 // after deck_has_look_top_watcher). Classification: a DECK CONSTANT stamped once in StampDeckTraits -- identical
 // across every pair of states Build() compares, nothing to fold. It decides whether the payment refine may trade a

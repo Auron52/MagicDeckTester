@@ -934,8 +934,9 @@ struct GameState
     //   deck_has_curse_pt -- DECK CONSTANT: an enchant_player card with a nonzero enchanted_creatures_power/toughness
     //     (Curse of Death's Hold). Gates CursePtModFor in ComputeLordBonus, the negative-static SBA sweep in
     //     TypeStaticsSbaCheckpoint and the two never-negative SBA fast paths. DEFAULT FALSE. Never folded.
-    bool                     deck_has_player_curses           = false;
-    bool                     deck_has_curse_pt                = false;
+    // (Both are DECLARED in padding holes elsewhere so sizeof(GameState) is unchanged -- gdb ptype /o, 2026-12-28:
+    // deck_has_player_curses in the 1-byte hole after deck_has_sac_tutor, deck_has_curse_pt in the 2 bytes after
+    // m_discard_protect that scripted_upkeep_gy_reanimate vacated when it widened.)
     // CAN THIS DECK SPEND {C} ON A {C} PIP (a cost carrying CardParams' blink_cost / drain_cost /
     // exile_opponent_top_cost / tap_damage_cost {C}, or a {C} in a mana cost: Eldrazi Displacer, Essence
     // Depleter, Dimensional Infiltrator -- EldraziDisplacerFlicker)? DECK CONSTANT (StampDeckTraits, main +
@@ -1654,6 +1655,9 @@ struct GameState
     // trigger at a turn boundary. DEFAULT TRUE (an unstamped state -- a unit test -- keeps the walk). In the
     // 1-byte hole before draw_trigger_mark (gdb ptype /o: 825; sizeof(GameState) unchanged).
     bool                     deck_has_sac_tutor              = true;
+    // "Enchant player" Curses: the deck holds an enchant_player card (see the CURSES block above). The 1-byte hole
+    // after deck_has_sac_tutor (gdb ptype /o, 2026-12-28; sizeof(GameState) unchanged).
+    bool                     deck_has_player_curses           = false;
     // The draw-trigger WATERMARK: how many of the ACTIVE player's cards_drawn_this_turn have already
     // had their "whenever you draw" triggers resolved. ResolveDrawTriggers processes exactly the
     // draws in (draw_trigger_mark, cards_drawn_this_turn] and advances it, which makes every flush
@@ -2177,16 +2181,16 @@ struct GameState
     // each trigger reads ordinal 0 and shifts the rest down; MTG_LACKEY_PIN_FOLD spends whatever is left at
     // the end of combat damage.
     int                      scripted_cheat_choice = -1;
-    // The EMERIA / CURSE OF MISFORTUNES UPKEEP PIN (documented above, beside deck_has_upkeep_reanimate): packed
-    // per trigger ordinal, kUpkeepReanimatePinBits each, up to kUpkeepReanimateMaxOrdinals (7 -> 28 bits; the
-    // sign bit keeps the -1 unpinned sentinel). In the 4-byte hole after scripted_cheat_choice (gdb ptype /o,
-    // 2026-12-25: sizeof(GameState) unchanged).
-    std::int32_t             scripted_upkeep_gy_reanimate = -1;
     // Wanderwine Prophets: one resolution-time sacrifice rank per combat-damage
     // trigger this turn. -2 declines, -1 uses the front legal Merfolk; nonnegative
     // ranks select a legal permanent after earlier triggers have resolved.
     std::vector<int>          scripted_prophets_sac;
     int                       scripted_prophets_sac_cursor = 0;
+    // The EMERIA / CURSE OF MISFORTUNES UPKEEP PIN (documented above, beside deck_has_upkeep_reanimate): packed
+    // per trigger ordinal, kUpkeepReanimatePinBits each, up to kUpkeepReanimateMaxOrdinals (7 -> 28 bits; the
+    // sign bit keeps the -1 unpinned sentinel). In the 4-byte hole after scripted_prophets_sac_cursor (gdb ptype /o,
+    // 2026-12-28: sizeof(GameState) unchanged; the hole after scripted_cheat_choice it first used is taken).
+    std::int32_t             scripted_upkeep_gy_reanimate = -1;
     // Damage reflection (Stuffy Doll step 5b): the plan's COMBAT-TIME reflection-target pins (the suffix of
     // Plan::reflect_targets after dmgrx::kCombatPinMark), one stable target id per choice a Guilty
     // Conscience trigger raises in this turn's combat, in resolution order. Written by
@@ -2505,6 +2509,9 @@ struct GameState
     // it exactly like m_required_pieces. Default All = the established behaviour, so a raw
     // GameState and every deck that does not set the field are unchanged. See DiscardPolicy.h.
     DiscardProtectScope m_discard_protect = DiscardProtectScope::All;
+    // Curse of Death's Hold's P/T gate (see the CURSES block above), in the 2 bytes after m_discard_protect that
+    // scripted_upkeep_gy_reanimate vacated (gdb ptype /o, 2026-12-28; sizeof(GameState) unchanged).
+    bool                     deck_has_curse_pt                = false;
     // Searched EMERIA UPKEEP PIN (Plan::upkeep_gy_reanimate_choice): PACKED per trigger ordinal
     // (kUpkeepReanimatePinBits bits each, low first), each a RANK into that trigger's resolution-time
     // option list (GyReanimateCandidateNames) or kUpkeepReanimateDecline; -1 = unpinned (every trigger
@@ -2512,9 +2519,9 @@ struct GameState
     // and consumed + cleared by the NEXT turn's upkeep (PerformUpkeepGyReanimate) -- so, like
     // scripted_upkeep_land_search, it must SURVIVE the turn boundary and is never cleared with the
     // per-turn pins. FUTURE-DETERMINING: folded value-gated in dominance::Build() and BuildDedupKey's
-    // pending pins. DECLARED beside scripted_cheat_choice (below): an int32_t since 2026-12-25 (Curse of
+    // pending pins. DECLARED beside scripted_prophets_sac_cursor (below): an int32_t since 2026-12-25 (Curse of
     // Misfortunes shares this pin, kUpkeepReanimateMaxOrdinals = 7 x 4 bits), moved into the 4-byte hole after
-    // scripted_cheat_choice so sizeof(GameState) is unchanged (gdb ptype /o).
+    // scripted_prophets_sac_cursor so sizeof(GameState) is unchanged (gdb ptype /o).
     // An UPKEEP GRAVEYARD REANIMATOR in the deck (CardParams::upkeep_gy_reanimate, Emeria), in the 4-byte
     // hole after m_discard_protect: gates PerformUpkeepGyReanimate's walk at both upkeep sites and the plan axis's consumer
     // scan, so a clear bit PROVES both find nothing. DEFAULT TRUE (an unstamped GameState -- the
