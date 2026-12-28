@@ -643,11 +643,19 @@ TEST_CASE("5d fix: an Elked Food has no activated ability left (no {T}/{2} paid 
 
 TEST_CASE("5d fix: Oko +1 offers a creature whose power >= 3 comes from counters (base power < 3)")
 {
+    struct ArmRestore
+    {
+        std::int8_t saved = heurarm::t_arm[heurarm::ELK_BASE_POWER];
+        ~ArmRestore() { heurarm::t_arm[heurarm::ELK_BASE_POWER] = saved; }
+    } restore;
     GameState s = FBase();
     FPutWalker(s, kOko, 20, 4);
     const int bi = FBirds(s, 31);
     s.battlefield[static_cast<std::size_t>(bi)].counters.Add(Counter{Counter::Type::PlusOnePlusOne, 6});   // a 6/7
     FPutBody(s, 32, 0, 3, 3);                                                                                 // base 3/3
+    heurarm::t_arm[heurarm::ELK_BASE_POWER] = 0;
+    CHECK_FALSE(FHas(FElkTargets(s, 20), 31)); // the inherited value gate reproduces the bug
+    heurarm::t_arm[heurarm::ELK_BASE_POWER] = 1;
     const std::vector<int> t = FElkTargets(s, 20);   // no provider: the engine's candidate set
     CHECK(FHas(t, 31));          // Elk 3/3 + six counters = 9/9: an upgrade
     CHECK_FALSE(FHas(t, 32));    // base power 3: the Elk is no better

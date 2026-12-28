@@ -59,3 +59,9 @@ fix corrected the initial target filter, but a SECOND `gain <= 0` filter still s
 isolated tree; the existing failing fixture directly covers it. The full frozen baseline unit
 run is still active, so no final count yet. This fix changes real target availability and needs
 its paired play validation/recovery, separately from exact-storage equality.
+
+The Oko value-gate fix now has a per-job `MTG_ELK_BASE_POWER` A/B lever (default ON; OFF reproduces
+`a55ac2d60`'s inherited value gate). The existing fixture checks OFF reproduces the missing target
+and ON restores it. The exact-storage manifest pins this lever OFF in both arms, preserving the
+historical heavy-game geometry; policy-quality comparisons will pin the same fix state in both
+arms. A separate play-fix comparison remains owed.
