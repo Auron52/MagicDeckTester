@@ -1226,3 +1226,36 @@ TEST_CASE("The rank order stays wherever it makes every cast, and without Serra'
     CHECK(SrOrderRescues(SrBoard({ "Overgrown Tomb", "Godless Shrine", "Forest", "Honden of Infinite Rage" },
                                  { "Wild Growth", "Utopia Sprawl", "Sanctum of Tranquil Light" })) == 0);
 }
+
+// The cleanup buckets' worked boards (the bucket draft, section 5): the first three to go, re-asked after each.
+TEST_CASE("Shrines cleanup buckets: the draft's boards, first three to go")
+{
+    auto sheds = [](GameState s, int n)
+    {
+        std::vector<std::string> out;
+        for (int k = 0; k < n; ++k)
+        {
+            const std::vector<int> c = ResolveProvider(s).CleanupDiscardCandidates(s, nullptr);
+            REQUIRE(c.size() == s.players[0].hand.size());
+            out.push_back(s.players[0].hand[static_cast<std::size_t>(c.front())].m_name.str());
+            s.players[0].hand.erase(s.players[0].hand.begin() + c.front());
+        }
+        return out;
+    };
+    using V = std::vector<std::string>;
+    CHECK(sheds(SrBoard({ "Sanctum of All", "Sanctum of Calm Waters", "Sanctum of Stone Fangs", "Temple Garden", "Overgrown Tomb", "Breeding Pool", "Windswept Heath", "Utopia Sprawl" },
+                        { "Sphere of Safety", "Honden of Cleansing Fire", "Sanctum of Calm Waters", "Sanctum of All", "Temple Garden", "Wild Growth", "Honden of Infinite Rage", "Paradox Haze" }), 3)
+          == V{ "Sanctum of Calm Waters", "Sanctum of All", "Sphere of Safety" });
+    CHECK(sheds(SrBoard({ "Temple Garden", "Breeding Pool", "Forest", "Utopia Sprawl", "Sanctum of Fruitful Harvest" },
+                        { "Honden of Life's Web", "Honden of Cleansing Fire", "Honden of Night's Reach", "Sterling Grove", "Honden of Infinite Rage", "Sanctum of Stone Fangs", "Sanctum of Tranquil Light", "Paradox Haze" }), 3)
+          == V{ "Honden of Cleansing Fire", "Honden of Night's Reach", "Honden of Life's Web" });
+    CHECK(sheds(SrBoard({ "Temple Garden", "Overgrown Tomb", "Breeding Pool", "Wild Growth", "Wild Growth", "Sanctum of Stone Fangs", "Sanctum of Fruitful Harvest", "Sanctum of All" },
+                        { "Mountain", "Island", "Temple Garden", "Serra's Sanctum", "Sanctum of Shattered Heights", "Honden of Life's Web", "Sphere of Safety", "Wild Growth" }), 3)
+          == V{ "Sphere of Safety", "Island", "Temple Garden" });
+    CHECK(sheds(SrBoard({ "Temple Garden", "Forest", "Wild Growth" },
+                        { "Sanctum of All", "Honden of Infinite Rage", "Sanctum of Calm Waters", "Honden of Night's Reach", "Honden of Cleansing Fire", "Sanctum of Fruitful Harvest", "Honden of Life's Web", "Utopia Sprawl" }), 3)
+          == V{ "Honden of Cleansing Fire", "Honden of Life's Web", "Honden of Night's Reach" });
+    CHECK(sheds(SrBoard({ "Temple Garden", "Overgrown Tomb", "Breeding Pool", "Forest", "Wild Growth", "Sanctum of Fruitful Harvest" },
+                        { "Sanctum of All", "Mountain", "Swamp", "Honden of Life's Web", "Honden of Cleansing Fire", "Honden of Night's Reach", "Paradox Haze", "Sanctum of Tranquil Light" }), 3)
+          == V{ "Swamp", "Honden of Cleansing Fire", "Honden of Night's Reach" });
+}

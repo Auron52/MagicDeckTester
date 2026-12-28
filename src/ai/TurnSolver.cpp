@@ -144407,6 +144407,7 @@ public:
                 bool cleanup_only = false, bool shrine_only = false)
     {
         cleanup_resume_ = cleanup_only;
+        ResetShrine();   // sizes start at 1: a wide pin divides by them
         if (cleanup_only)
         {
             upkeep_ = true;

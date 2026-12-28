@@ -563,3 +563,10 @@ Readings:
 | 2HG | as dealt | 5.688 | 5.944 | +0.256 (0.038) | +0.118 | 38 / 0 |
 
 CPU per mulligan game: 138-149 s with look-ahead, 11-12 s with the buckets.
+
+## Shrines (USER 2026-12-28; A/B running)
+
+USER: *"We should try doing what the other agent has done for Cantrips and enabling the discard heuristic for mulligan bottoming."* The
+ladder is `docs/design/shrines/discard-buckets.md`. Test: up to 100 paired mulligan games each in Standard and 2HG, d5 b20, seeds from
+271430000, library reshuffled after the bottom in both arms. Bar: the USER's Panglacial ruling (no significant loss once the look-ahead is
+confounded). Results: pending.

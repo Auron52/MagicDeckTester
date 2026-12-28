@@ -67047,6 +67047,294 @@ void ShrinesProvider::ShrineLootRestrict(const GameState& s, int controller, con
     if (any_dead) { names = std::move(kept); }
 }
 
+// ---- THE CLEANUP-DISCARD BUCKETS (MTG_SHRINES_BUCKET_DISCARD, DEFAULT ON; =0 the generic highest-mana-value rule) -----
+// PROVISIONAL (agent draft 2026-12-27, the USER's to settle). It also decides what a mulligan bottoms before a keep table
+// exists (USER 2026-12-28: "enabling the discard heuristic for mulligan bottoming").
+// A SOURCE is a land or a land Aura; in play, a Sanctum of Fruitful Harvest too. THE LADDER, most protected first:
+//    1-2  two lands            3  the first land Aura           4  the ENGINE: Sanctum of All with three sources, else
+//    Sterling Grove, else Stone Fangs / Infinite Rage, else Fruitful Harvest, else Sanctum of All
+//    5  a third land           6  the DAMAGE Shrine: Stone Fangs (Infinite Rage when our mana makes red and not black),
+//    else Life's Web           7  Paradox Haze with Rage or All in play       8  Fruitful Harvest     9  Sanctum of All
+//   10  Serra's Sanctum with three enchantments in play        11  one live spell when nothing above is one
+//   12-13 the fourth and fifth source   14  a land for a missing colour       15  the other damage Shrine
+//   16  Paradox Haze with Rage or All kept   17  a Sterling Grove   18  one land drop, under eight sources
+//   19  Calm Waters   20  an Aura waiting for green   21  Tranquil Light   22  Life's Web with four sources in play
+//   23  Night's Reach   24  Shattered Heights   25  Life's Web   26  Paradox Haze   27  Sterling Groves   28  Cleansing Fire
+//   29  Utopia Sprawls   30  Wild Growths   31  lands   32  Sphere of Safety   33  dead legends
+// Every card of the list lands on a rung and two cards of different names never tie, so hand order decides nothing.
+namespace shrineshed
+{
+bool On()
+{
+    static const bool env = EnvOn("MTG_SHRINES_BUCKET_DISCARD", true);
+    return heurarm::Flag(heurarm::SHRINES_BUCKET_DISCARD, env);
+}
+enum : unsigned { kW = 1, kU = 2, kB = 4, kR = 8, kG = 16, kAll = 31 };
+constexpr int kSources = 5, kDropUntil = 8;
+enum class Id { Other, Sprawl, Growth, Tranquil, Grove, All, Fangs, Harvest, Rage, Haze, Heights, Calm, Reach, Cleansing, Web, Sphere, Land };
+Id IdOf(const CardDefinition& d)   // in ShrinesOrder's numbering
+{ return d.card.IsLand() ? Id::Land : static_cast<Id>(ShrinesOrder(d)); }
+unsigned Bit(Color c)
+{
+    switch (c)
+    {
+        case Color::White: return kW;
+        case Color::Blue:  return kU;
+        case Color::Black: return kB;
+        case Color::Red:   return kR;
+        case Color::Green: return kG;
+        default:           return 0;
+    }
+}
+// Spare lands go lowest first; the same order breaks a tie between two lands worth the same colours.
+int LandRank(const CardDefinition& d)
+{
+    static const std::array<const char*, 18> kLand = {
+        "Serra's Sanctum", "Mountain", "Swamp", "Island", "Plains", "Sacred Foundry", "Watery Grave", "Vivid Creek",
+        "Vivid Meadow", "Forest", "Stomping Ground", "Overgrown Tomb", "Breeding Pool", "Temple Garden",
+        "Verdant Catacombs", "Wooded Foothills", "Misty Rainforest", "Windswept Heath" };
+    for (std::size_t i = 0; i < kLand.size(); ++i) { if (d.card.m_name == kLand[i]) { return static_cast<int>(i) + 1; } }
+    return 0;
+}
+int DeadRank(Id id)                // dead legends, first to go first
+{
+    static const std::array<Id, 11> kDead = { Id::Cleansing, Id::Calm, Id::Harvest, Id::Rage, Id::Fangs, Id::Heights,
+                                              Id::Reach, Id::Web, Id::Tranquil, Id::All, Id::Other };
+    return static_cast<int>(std::find(kDead.begin(), kDead.end(), id) - kDead.begin());
+}
+struct Makes { unsigned fixed = 0; int any = 0; bool forest = false; };
+// A fetchland finds a Forest dual, so green and one colour of choice; a vivid land has its own colour and two counters.
+Makes MakesOf(const CardDefinition& d)
+{
+    Makes m;
+    if (!d.params.fetch_land_types.empty()) { m.fixed = kG; m.any = 1; m.forest = true; return m; }
+    if (d.params.enters_with_mana_counters > 0)
+    { if (!d.params.produces.empty()) { m.fixed = Bit(d.params.produces.front()); } m.any = 2; return m; }
+    for (const Color c : d.params.produces) { m.fixed |= Bit(c); }
+    m.forest = CardHasSubtype(d.card, "Forest");
+    return m;
+}
+}   // namespace shrineshed
+
+std::vector<int> ShrinesProvider::CleanupDiscardCandidates(const GameState& s,
+                                                           const std::vector<std::string>* required_pieces) const
+{
+    using namespace shrineshed;
+    if (!On()) { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
+    const int me = s.active_player_index;
+    const Player& ap = s.players[static_cast<std::size_t>(me)];
+
+    // ---- what is in play
+    unsigned have = 0;                            // colours our mana makes: in play, then kept
+    int  lands = 0, sources = 0, enchantments = 0;
+    bool forest = false, aura_in = false, spell_in = false;
+    std::array<bool, 17> in_play{};
+    auto played = [&](Id id) { return in_play[static_cast<std::size_t>(id)]; };
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        const Id id = IdOf(*d);
+        in_play[static_cast<std::size_t>(id)] = true;
+        if (d->card.IsEnchantment()) { ++enchantments; }
+        if (id == Id::Land)
+        {
+            const Makes m = MakesOf(*d);
+            ++lands; ++sources;
+            have |= m.any > 0 ? kAll : m.fixed;
+            forest = forest || m.forest;
+        }
+        else if (id == Id::Sprawl)
+        {
+            ++sources; aura_in = true;
+            static const std::array<unsigned, 5> kWubrg = { kW, kU, kB, kR, kG };
+            if (p.chosen_color >= 0 && p.chosen_color < 5) { have |= kWubrg[static_cast<std::size_t>(p.chosen_color)]; }
+        }
+        else if (id == Id::Growth) { ++sources; aura_in = true; have |= kG; }
+        else { spell_in = true; if (id == Id::Harvest) { ++sources; } }
+    }
+    const int sources_in_play = sources;
+
+    // ---- the hand: live cards, and the legends that are already dead
+    struct Held { int idx; const CardDefinition* d; Id id; };
+    std::vector<Held> live, dead;
+    std::array<int, 17> count{};
+    for (int i = 0; i < static_cast<int>(ap.hand.size()); ++i)
+    {
+        const Card& c = ap.hand[static_cast<std::size_t>(i)];
+        const CardDefinition* d = c.m_is_staged ? nullptr : CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { continue; }
+        const Id id = IdOf(*d);
+        const bool legend = d->card.HasSupertype(Supertype::Legendary) && d->card.IsEnchantment();
+        const bool gone = legend && (ControlsName(s, me, d->card.m_name)
+            || std::any_of(live.begin(), live.end(), [&](const Held& h) { return h.d->card.m_name == d->card.m_name; }));
+        (gone ? dead : live).push_back({ i, d, id });
+        if (!gone) { ++count[static_cast<std::size_t>(id)]; }
+    }
+    auto holds = [&](Id id) { return count[static_cast<std::size_t>(id)] > 0; };
+
+    // ---- which engine and which damage Shrine: read off the whole hand, so the lands can be picked for their colours
+    unsigned could = have;
+    for (const Held& h : live)
+    { if (h.id == Id::Land) { const Makes m = MakesOf(*h.d); could |= m.any > 0 ? kAll : m.fixed; } }
+    const int auras_held = count[static_cast<std::size_t>(Id::Sprawl)] + count[static_cast<std::size_t>(Id::Growth)];
+    const int reach = sources + count[static_cast<std::size_t>(Id::Land)] + ((could & kG) != 0 ? auras_held : 0);
+    if (holds(Id::Sprawl) && (could & kG) != 0) { could = kAll; }
+    const Id burn = holds(Id::Fangs) && holds(Id::Rage) ? ((could & kR) != 0 && (could & kB) == 0 ? Id::Rage : Id::Fangs)
+                  : holds(Id::Fangs) ? Id::Fangs : holds(Id::Rage) ? Id::Rage : Id::Other;
+    const bool burn_in = played(Id::Fangs) || played(Id::Rage);
+    Id engine = Id::Other;                        // Other: nothing to keep for this slot
+    if (!played(Id::All) && !(played(Id::Grove) && !holds(Id::All)))
+    {
+        engine = holds(Id::All) && reach >= 3 ? Id::All
+               : holds(Id::Grove) ? Id::Grove
+               : played(Id::Grove) ? Id::Other   // the Grove in play already finds what the All in hand would wait for
+               : burn != Id::Other && !burn_in ? burn
+               : holds(Id::Harvest) ? Id::Harvest
+               : holds(Id::All) ? Id::All : Id::Other;
+    }
+    unsigned need = 0;
+    for (const Held& h : live)
+    {
+        if (h.id == Id::All && engine == Id::All) { need = kAll; }
+        if (h.id == engine || h.id == Id::Harvest || (h.id == burn && !burn_in))
+        {
+            const ManaCost& c = h.d->card.m_mana_cost;
+            need |= (c.white > 0 ? kW : 0u) | (c.blue > 0 ? kU : 0u) | (c.black > 0 ? kB : 0u) | (c.red > 0 ? kR : 0u) | (c.green > 0 ? kG : 0u);
+        }
+    }
+
+    // ---- the ladder
+    std::vector<int> keep;                        // most protected first
+    bool spell_kept = false;
+    int  lands_kept = 0;
+    auto take_at = [&](std::size_t at)
+    {
+        const Held h = live[at];
+        keep.push_back(h.idx);
+        live.erase(live.begin() + static_cast<std::ptrdiff_t>(at));
+        --count[static_cast<std::size_t>(h.id)];
+        spell_kept = spell_kept || (h.id != Id::Land && h.id != Id::Sprawl && h.id != Id::Growth);
+        return true;
+    };
+    auto take = [&](Id id)
+    {
+        for (std::size_t k = 0; k < live.size(); ++k) { if (live[k].id == id && id != Id::Other) { return take_at(k); } }
+        return false;
+    };
+    // The colours a land adds to what we have: missing green 8, a missing colour a kept piece needs 4, another missing one 2.
+    auto adds = [&](const CardDefinition& d, unsigned& got)
+    {
+        const Makes m = MakesOf(d);
+        auto worth = [&](unsigned bit) { return bit == kG ? 8 : (need & bit) != 0 ? 4 : 2; };
+        got = m.fixed & ~have;
+        int w = 0;
+        for (const unsigned bit : { kW, kU, kB, kR, kG }) { if ((got & bit) != 0) { w += worth(bit); } }
+        for (int k = 0; k < m.any; ++k)
+        {
+            unsigned best = 0;
+            for (const unsigned bit : { kG, kW, kU, kB, kR })
+            { if ((have & bit) == 0 && (got & bit) == 0 && (best == 0 || worth(bit) > worth(best))) { best = bit; } }
+            if (best != 0) { got |= best; w += worth(best); }
+        }
+        return w;
+    };
+    auto take_land = [&](bool new_colour_only)
+    {
+        int best = -1, best_worth = -1, best_rank = -1;
+        unsigned best_got = 0;
+        for (std::size_t k = 0; k < live.size(); ++k)
+        {
+            if (live[k].id != Id::Land) { continue; }
+            const CardDefinition& d = *live[k].d;
+            unsigned got = 0;
+            int w = adds(d, got);
+            if (new_colour_only && w == 0) { continue; }
+            if (holds(Id::Sprawl) && !forest && MakesOf(d).forest) { w += 3; }
+            if (d.params.mana_per_own_enchantment && enchantments < 2) { w = -1; }   // the last land chosen
+            const int r = LandRank(d);
+            if (best < 0 || w > best_worth || (w == best_worth && r > best_rank))
+            { best = static_cast<int>(k); best_worth = w; best_rank = r; best_got = got; }
+        }
+        if (best < 0) { return false; }
+        const CardDefinition& d = *live[static_cast<std::size_t>(best)].d;
+        forest = forest || MakesOf(d).forest;
+        have |= best_got;
+        ++lands; ++sources; ++lands_kept;
+        return take_at(static_cast<std::size_t>(best));
+    };
+    auto take_aura = [&]                          // one that has a host: Sprawl beside a Forest, else Wild Growth
+    {
+        if ((have & kG) == 0) { return false; }
+        if (!(forest && take(Id::Sprawl)) && !take(Id::Growth)) { return false; }
+        aura_in = true;
+        ++sources;
+        return true;
+    };
+    while (lands < 2 && take_land(false)) {}                                                        // 1-2
+    if (!aura_in && sources < kSources) { take_aura(); }                                            // 3
+    const bool burn_engine = engine == burn && burn != Id::Other;
+    take(engine);                                                                                   // 4
+    if (lands < 3 && sources < kSources) { take_land(false); }                                      // 5
+    if (!burn_in && !burn_engine && !take(burn)) { take(Id::Web); }                                 // 6
+    if (played(Id::Rage) || played(Id::All)) { take(Id::Haze); }                                    // 7
+    take(Id::Harvest);                                                                              // 8
+    take(Id::All);                                                                                  // 9
+    if (enchantments >= 3)                                                                          // 10
+    {
+        for (std::size_t k = 0; k < live.size(); ++k)
+        { if (live[k].d->params.mana_per_own_enchantment) { ++lands; ++sources; ++lands_kept; have |= kW; take_at(k); break; } }
+    }
+    if (!spell_kept && !spell_in)                                                                   // 11
+    {
+        for (const Id id : { Id::Calm, Id::Tranquil, Id::Reach, Id::Heights, Id::Haze, Id::Cleansing })
+        { if (take(id)) { break; } }
+    }
+    while (sources < kSources)                                                                      // 12-13
+    {
+        if (lands >= 3 ? (take_aura() || take_land(false)) : (take_land(false) || take_aura())) { continue; }
+        break;
+    }
+    if (sources >= kSources) { take_land(true); }                                                   // 14
+    const bool rage_kept_or_in = played(Id::Rage) || played(Id::All)
+        || std::any_of(keep.begin(), keep.end(), [&](int i)
+           { const CardDefinition* d = CardDatabase::Instance().LookupCached(ap.hand[static_cast<std::size_t>(i)]);
+             return d != nullptr && (IdOf(*d) == Id::Rage || IdOf(*d) == Id::All); })
+        || holds(Id::Rage);
+    if (!take(Id::Fangs)) { take(Id::Rage); }                                                       // 15
+    take(Id::Fangs); take(Id::Rage);
+    if (rage_kept_or_in) { take(Id::Haze); }                                                        // 16
+    take(Id::Grove);                                                                                // 17
+    if (lands_kept == 0 && sources < kDropUntil) { take_land(false); }                              // 18
+    take(Id::Calm);                                                                                 // 19
+    if (sources < kSources && !take(Id::Sprawl)) { take(Id::Growth); }                              // 20
+    take(Id::Tranquil);                                                                             // 21
+    if (sources_in_play >= 4) { take(Id::Web); }                                                    // 22
+    for (const Id id : { Id::Reach, Id::Heights, Id::Web }) { take(id); }                           // 23-25
+    for (const Id id : { Id::Haze, Id::Grove, Id::Cleansing, Id::Sprawl, Id::Growth }) { while (take(id)) {} }   // 26-30
+    while (take_land(false)) {}                                                                     // 31
+    while (take(Id::Sphere)) {}                                                                     // 32
+    // 33: a card the list does not hold, by mana value then name; then the dead legends.
+    std::sort(live.begin(), live.end(), [](const Held& a, const Held& b)
+    {
+        const int ma = a.d->card.m_mana_cost.ManaValue(), mb = b.d->card.m_mana_cost.ManaValue();
+        return ma != mb ? ma < mb : a.d->card.m_name.str() < b.d->card.m_name.str();
+    });
+    for (const Held& h : live) { keep.push_back(h.idx); }
+    std::stable_sort(dead.begin(), dead.end(), [](const Held& a, const Held& b) { return DeadRank(a.id) > DeadRank(b.id); });
+    for (const Held& h : dead) { keep.push_back(h.idx); }
+
+    return CleanupDiscardRankingWithOrder(s, required_pieces, std::vector<int>(keep.rbegin(), keep.rend()));
+}
+bool ShrinesProvider::CleanupDiscardShedStable() const { return !shrineshed::On(); }
+bool ShrinesProvider::HasCleanupDiscardPolicy(const GameState&) const { return shrineshed::On(); }
+bool ShrinesProvider::ShipsBucketBottoming(const GameState& s) const
+{
+    static const bool on = EnvOn("MTG_SHRINES_BUCKET_BOTTOM", true);   // DEFAULT ON; =0 the rollouts
+    return heurarm::Flag(heurarm::SHRINES_BUCKET_BOTTOM, on) && HasCleanupDiscardPolicy(s);
+}
+
 bool ShrinesProvider::CastDominanceLive(const GameState&) const { return ShrinesCastDominanceOn() && ShrinesPruning(); }
 // Shattered Heights' activation needs a target in play (nothing here makes a creature in a main phase) and a discard its own
 // rule offers. Casts only shrink that offer (a held Shrine leaves the hand), and a Sanctum of All cast on the way is counted

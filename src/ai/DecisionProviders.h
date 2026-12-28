@@ -5423,6 +5423,13 @@ public:
     bool GreedyValueIsSum(const GameState&) const override { return true; }
     // The beyond-horizon land drop: a Forest-type land first while we control none (Utopia Sprawl's host).
     int  GreedyLandFirst(const GameState& s, int controller) const override;
+    // CLEANUP DISCARD (MTG_SHRINES_BUCKET_DISCARD, DEFAULT ON): the bucket ladder at the definition. Calm Waters' discard
+    // menu is ordered by it too. PROVISIONAL, the USER's to settle. Pre-game safe: the board is read as counts and colours.
+    std::vector<int> CleanupDiscardCandidates(const GameState& s,
+                                              const std::vector<std::string>* required_pieces) const override;
+    bool CleanupDiscardShedStable() const override;   // false while the ladder is on: a shed land can change the engine kept
+    bool HasCleanupDiscardPolicy(const GameState& s) const override;
+    bool ShipsBucketBottoming(const GameState& s) const override;   // MTG_SHRINES_BUCKET_BOTTOM && the ladder on
 };
 
 class CycloneProvider : public DeckProvider
