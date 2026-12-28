@@ -1768,6 +1768,11 @@ void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
     // Always false off a duel side's real turn. Bounded below: every window that sets it answered an action of ours
     // (a cast, an activation), and a re-solve that does nothing more opens no window.
     if (m_ai.WindowReSolveRequested() && !duelhook::TurnOver()) { may_draw_spells = true; }
+    // THE DROP RE-SOLVE (AIEngine::DropReSolveRequested; set7 review 2c): a cast of the duel side's plan could not be paid
+    // on the real board, so the phase is searched afresh on the board as it is -- under nc_redraw the pass's return value
+    // above was overwritten by the unknown-draw count, which is how the request used to be lost. Bounded like the window
+    // re-solve below; each request follows progress on the real board or excludes one more root plan (AIEngine.h).
+    if (m_ai.DropReSolveRequested() && !duelhook::TurnOver()) { may_draw_spells = true; }
     const int window_reentries = static_cast<int>(state.ActivePlayer().hand.size()) + 8;
 
     // Give the AI a second opportunity to cast those newly drawn spells.
@@ -1782,7 +1787,7 @@ void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
     const int seed_reentries = static_cast<int>(state.ActivePlayer().library.size()) + 1;
     for (int pass = 0;
          may_draw_spells && (pass < draw_reentries || (m_ai.SeedReSolveRequested() && pass < seed_reentries)
-                             || (m_ai.WindowReSolveRequested() && pass < window_reentries));
+                             || ((m_ai.WindowReSolveRequested() || m_ai.DropReSolveRequested()) && pass < window_reentries));
          ++pass)
     {
         if (nc_redraw && OpponentHasLost(state)) { break; }
@@ -1795,6 +1800,7 @@ void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
         ResolveStack(state);
         if (nc_redraw) { may_draw_spells = (human_pass ? nc_unknown_draws - pass_draws_seen : nc_unknown_draws) > 0; }
         if (m_ai.WindowReSolveRequested() && !duelhook::TurnOver()) { may_draw_spells = true; }   // as above
+        if (m_ai.DropReSolveRequested() && !duelhook::TurnOver()) { may_draw_spells = true; }     // as above
     }
 
     // M2 FIXPOINT (MTG_M2_FIXPOINT; see AIEngine::HasCommittedPhasePlan and

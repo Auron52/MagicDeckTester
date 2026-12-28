@@ -549,6 +549,38 @@ static bool ExecFailedCastNoResolve()
     return heurarm::Flag(heurarm::EXEC_FAILED_CAST_NO_RESOLVE, on);
 }
 
+// THE DROP RE-SOLVE's progress stamp (set7 review 2c; AIEngine::m_unexec_keys). A fingerprint of everything a main-phase
+// pass can change on the active side's REAL state: the phase, every zone count, the turn's cast / land counters, the
+// tapped permanents, the floating pool and both life totals. Two equal stamps around a pass mean the pass realised
+// nothing at all, so a fresh search rooted on the same state would see the same position. A fingerprint, not an
+// identity: a collision can only end the re-solves one pass early, never loop them.
+static std::uint64_t ExecProgressStamp(const GameState& state, bool is_pre_combat_main)
+{
+    std::uint64_t h = 1469598103934665603ull;
+    auto mix = [&h](std::uint64_t v) { h ^= v + 0x9E3779B97F4A7C15ull + (h << 6) + (h >> 2); };
+    const Player& ap = state.ActivePlayer();
+    mix(static_cast<std::uint64_t>(state.turn_number));
+    mix(is_pre_combat_main ? 1u : 2u);
+    mix(static_cast<std::uint64_t>(state.active_player_index));
+    mix(static_cast<std::uint64_t>(state.spells_cast_this_turn));
+    mix(static_cast<std::uint64_t>(ap.lands_played_this_turn));
+    mix(ap.hand.size());
+    mix(ap.library.size());
+    mix(ap.graveyard.size());
+    mix(state.battlefield.size());
+    for (const Permanent& bp : state.battlefield)
+    {
+        mix((static_cast<std::uint64_t>(static_cast<std::uint32_t>(bp.card.m_number)) << 2)
+            | (bp.tapped ? 1u : 0u) | (bp.controller_index == state.active_player_index ? 2u : 0u));
+    }
+    const ManaPool& f = state.floating_mana;
+    mix(static_cast<std::uint64_t>(f.white + 7 * f.blue + 49 * f.black + 343 * f.red + 2401 * f.green
+                                   + 16807 * f.colorless + 117649 * f.wild));
+    mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(ap.life)));
+    mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(state.Opponent().life)));
+    return h;
+}
+
 // A re-derived breakpoint continuation's cast section owes its own line: the executor twin of ApplyPlanDirect's
 // cont_line_armed binding (TurnSolver.cpp), for the continuation appliers that do not replay a committed record
 // (resolve_draw_breakpoint, the pod chain, site 9). Bound right before the section's cast loop -- after its
@@ -4209,6 +4241,27 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // (window_broke below) and the phase is searched afresh (GameEngine's re-entry pass).
     m_window_resolve = false;
     m_window_resolve_live = duelhook::t_real == &state && !m_in_rollout && m_external_chooser == nullptr;
+    // THE DROP RE-SOLVE (set7 review 2c, 2026-12-28; S7__MBurn__Cyclone__02 seq 34 and 51). Armed for the same REAL duel
+    // turn as the window re-solve, at depth > 0. A duel side's plan was chosen on sampled worlds and, in blind mode, runs
+    // UNCOMMITTED (CommittedPlanReplaysRecords), so a cast of it that the real board cannot pay used to be treated as if
+    // it had resolved: an unpaid cantrip (Brainsurge) armed the breakpoint re-solve -- whose menu is the cards the
+    // "draw" brought, i.e. nothing -- and then truncated the plan (equip_bp_truncates), so the payable Ponder after it
+    // was never cast, and the turn ended with nothing done, the land drop included. Two halves:
+    //  (1) exec_unpaid_is_drop: an UNPAID cast is a DROP, exactly as ApplyPlanDirect's apply_one treats it (it returns
+    //      on a failed payment before arming anything): no breakpoint, no truncation, no staging break; the plan goes
+    //      on to its next cast. (The goldfish executor keeps MTG_EXEC_FAILED_CAST_NO_RESOLVE as it is.)
+    //  (2) m_drop_resolve: after the pass, a plan that dropped a declared cast was scored on a turn that did not happen,
+    //      so the phase is searched afresh on the real state (the drop still open, the idle pass offered) -- see the
+    //      exit of this function and GameEngine::MainPhase.
+    m_drop_resolve = false;
+    const bool exec_unpaid_is_drop = m_window_resolve_live && m_lookahead_depth > 0;
+    // Does an UNPAID cast still arm the re-solve machinery? The old reading off a duel side's real turn.
+    auto unpaid_resolves = [&]() { return !exec_unpaid_is_drop && !ExecFailedCastNoResolve(); };
+    // The chosen plan's root key and the real state's stamp when it was chosen (both set only when armed).
+    std::string   exec_root_key;
+    std::uint64_t exec_stamp0 = 0;
+    if (exec_unpaid_is_drop && ExecProgressStamp(state, is_pre_combat_main) != m_unexec_stamp)
+    { m_unexec_keys.clear(); m_unexec_stamp = 0; }   // a different position: earlier exclusions do not apply
     auto replan_after_drop = [&]() -> bool
     {
         if (!s_drop_replan || !m_real_drop_this_pass || m_in_rollout
@@ -5300,6 +5353,11 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     const unsigned long long proof_trunc0 = TurnSolver::TruncEvents();
                     const std::size_t fd_n0 = roottrace::t_fd_sink != nullptr ? roottrace::t_fd_sink->size() : 0;   // replay label (log only)
                     std::optional<GameState> _bsv;   // the blind search's view (blindsearch; off => `state`)
+                    // THE DROP RE-SOLVE's exclusion (AIEngine::m_unexec_keys): a root plan the executor already failed to
+                    // make any progress with on THIS real state is not offered again. Covers this search and the NC-K
+                    // proposals below (a scoring search's include filter nests inside it and restores it).
+                    std::optional<nck::FilterScope> _unexec_f;
+                    if (exec_unpaid_is_drop && !m_unexec_keys.empty()) { _unexec_f.emplace(false, m_unexec_keys, nullptr); }
                     TurnSolver::SearchLine line = TurnSolver::FullSearchLineHybrid(
                         blindsearch::View(state, _bsv, is_pre_combat_main ? 0x46531ull : 0x46532ull),
                         m_lookahead_depth, m_max_turns, m_search_post_combat,
@@ -5601,7 +5659,10 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 for (int k = 0; k < K; ++k)
                                 {
                                     nck::InstallSample(k);
-                                    nck::FilterScope _f(false, cand, &views[static_cast<std::size_t>(k)]);
+                                    std::vector<std::string> xkeys = cand;   // + the drop re-solve's exclusions
+                                    if (exec_unpaid_is_drop)
+                                    { xkeys.insert(xkeys.end(), m_unexec_keys.begin(), m_unexec_keys.end()); }
+                                    nck::FilterScope _f(false, std::move(xkeys), &views[static_cast<std::size_t>(k)]);
                                     int xd = depths[static_cast<std::size_t>(k)];
                                     SearchBudget xb = DecisionBudget();
                                     if (fd_rec)
@@ -5652,6 +5713,10 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     else if (auto it = prop_lines.find(cand[c]); it != prop_lines.end()) { cline[c] = it->second; }
                                 }
                                 if (absent || cline[c].phases.empty() || bounded[c] != 0) { ++dropped; continue; }
+                                // The drop re-solve's exclusions (m_unexec_keys): proven unexecutable on this real state.
+                                if (exec_unpaid_is_drop
+                                    && std::find(m_unexec_keys.begin(), m_unexec_keys.end(), cand[c]) != m_unexec_keys.end())
+                                { ++dropped; continue; }
                                 agg_vals.push_back(values[c]);
                                 agg_idx.push_back(c);
                             }
@@ -6270,6 +6335,13 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 std::cerr << os.str();
             }
 
+            // THE DROP RE-SOLVE's record (see its note at the top of TakeTurn): the chosen plan's root key and the real
+            // state it is about to run on, read again at the exit to tell "nothing at all happened" from progress.
+            if (exec_unpaid_is_drop)
+            {
+                exec_root_key = nck::RootKey(plan, nullptr);
+                exec_stamp0   = ExecProgressStamp(state, is_pre_combat_main);
+            }
             // ORDER-CONDEMNATION stamp (executor half of the lockstep pair -- see
             // GameState::m1_hand): the plan is chosen, nothing has executed -- the same
             // post-plan / pre-land / pre-cast point ApplyPlanDirect stamps, so the split-turn
@@ -8343,7 +8415,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 // MTG_EXEC_FAILED_CAST_NO_RESOLVE: an UNPAID continuation cast opens no nested
                 // breakpoint either (the rollout's continuation apply_one returns before arming).
                 if ((is_draw_engine(BpNameOf(a)) || put_armed_c)
-                    && (cont_cast_paid || !ExecFailedCastNoResolve()))
+                    && (cont_cast_paid || unpaid_resolves()))
                 {
                     rdb_site = CardDatabase::Instance().Lookup(BpNameOf(a));
                     pin_rdb_hand();
@@ -10514,7 +10586,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 if (fd_plan_committed)
                 { if (cast_paid) { replay_segment(); } }
                 // MTG_EXEC_FAILED_CAST_NO_RESOLVE: an UNPAID cast opened no breakpoint (see the reader).
-                else if (cast_paid || !ExecFailedCastNoResolve())
+                else if (cast_paid || unpaid_resolves())
                 {
                     rdb_site = CardDatabase::Instance().Lookup(BpNameOf(a));
                     pin_rdb_hand();
@@ -10533,10 +10605,10 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 rdb_leftovers.clear();
                 if (lo_gathered && (fd_plan_committed || rdb_lo_taken)) { bp_trunc_exec = true; break; }
             }
-            else if (stage_draw_break(BpNameOf(a))) { staged_break = true; break; }
+            else if ((cast_paid || !exec_unpaid_is_drop) && stage_draw_break(BpNameOf(a))) { staged_break = true; break; }   // an unpaid duel cast is a drop (2c)
             // PARTITION truncation: the continuation just decided the rest of this phase, so the
             // plan's remaining casts are not ours (see bp_trunc_exec). Mirrors ApplyPlanDirect.
-            if ((cast_paid || (!fd_plan_committed && !ExecFailedCastNoResolve())) && equip_bp_truncates(BpNameOf(a), a.draw_target)) { bp_trunc_exec = true; break; }
+            if ((cast_paid || (!fd_plan_committed && unpaid_resolves())) && equip_bp_truncates(BpNameOf(a), a.draw_target)) { bp_trunc_exec = true; break; }
         }
     }
     else
@@ -10727,7 +10799,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 if (fd_plan_committed)
                 { if (cast_paid) { replay_segment(); } }
                 // MTG_EXEC_FAILED_CAST_NO_RESOLVE: an UNPAID cast opened no breakpoint (see the reader).
-                else if (cast_paid || !ExecFailedCastNoResolve())
+                else if (cast_paid || unpaid_resolves())
                 {
                     rdb_site = CardDatabase::Instance().Lookup(BpNameOf(a));
                     pin_rdb_hand();
@@ -10746,10 +10818,10 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 rdb_leftovers.clear();
                 if (lo_gathered && (fd_plan_committed || rdb_lo_taken)) { bp_trunc_exec = true; break; }
             }
-            else if (stage_draw_break(BpNameOf(a))) { staged_break = true; break; }
+            else if ((cast_paid || !exec_unpaid_is_drop) && stage_draw_break(BpNameOf(a))) { staged_break = true; break; }   // an unpaid duel cast is a drop (2c)
             // PARTITION truncation: the continuation just decided the rest of this phase, so the
             // plan's remaining casts are not ours (see bp_trunc_exec). Mirrors ApplyPlanDirect.
-            if ((cast_paid || (!fd_plan_committed && !ExecFailedCastNoResolve())) && equip_bp_truncates(BpNameOf(a), a.draw_target)) { bp_trunc_exec = true; break; }
+            if ((cast_paid || (!fd_plan_committed && unpaid_resolves())) && equip_bp_truncates(BpNameOf(a), a.draw_target)) { bp_trunc_exec = true; break; }
         }
     }
     }
@@ -10871,7 +10943,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             if (fd_plan_committed)
             { if (cast_paid) { replay_segment(); } }
             // MTG_EXEC_FAILED_CAST_NO_RESOLVE: an UNPAID cast opened no breakpoint (see the reader).
-            else if (cast_paid || !ExecFailedCastNoResolve())
+            else if (cast_paid || unpaid_resolves())
             {
                 rdb_site = CardDatabase::Instance().Lookup(BpNameOf(a));
                 pin_rdb_hand();
@@ -10888,7 +10960,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 resolve_draw_breakpoint(0);
             }
         }
-        if ((cast_paid || (!fd_plan_committed && !ExecFailedCastNoResolve())) && equip_bp_truncates(BpNameOf(a), a.draw_target)) { bp_trunc_exec = true; break; }
+        if ((cast_paid || (!fd_plan_committed && unpaid_resolves())) && equip_bp_truncates(BpNameOf(a), a.draw_target)) { bp_trunc_exec = true; break; }
     }
     }
     }
@@ -11237,7 +11309,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 auto pe_truncates = [&](const Action& ca) -> bool
                 {
                     const bool paid = last_cast_paid;
-                    if (!((paid || (!fd_plan_committed && !ExecFailedCastNoResolve()))
+                    if (!((paid || (!fd_plan_committed && unpaid_resolves()))
                           && equip_bp_truncates(ca.card_name, ca.draw_target)))
                     { return false; }
                     if (!fd_plan_committed && paid && m_lookahead_depth > 0) { arm_acq_deferred(ca.card_name); }
@@ -11530,6 +11602,31 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // depth 0 there is no search, so we must still request the legacy second pass or
     // the draw engine never gets cast (TH d0 collapses). Gate the suppression on a
     // live search.
+    // THE DROP RE-SOLVE (see its note at the top of TakeTurn): a declared cast of this pass could not be paid on the
+    // real board, so the rest of the plan was scored on a turn that is not happening -- search the phase again, rooted
+    // on the board as it is (the land drop, if still open, is decided again; the idle pass is offered). When the pass
+    // changed nothing at all, the same root would be re-picked: its key is excluded at the re-solve's root
+    // (m_unexec_keys), and a plan that fails AGAIN with no progress while already excluded ends the re-solves (the fallback
+    // search, which reads no root filter, re-picked it). Each request therefore either follows progress on the real
+    // board or excludes one more root plan, and GameEngine bounds the passes besides.
+    if (exec_unpaid_is_drop && m_real_drop_this_pass && !m_window_resolve && !duelhook::TurnOver())
+    {
+        const std::uint64_t stamp_now = ExecProgressStamp(state, is_pre_combat_main);
+        const bool no_progress = stamp_now == exec_stamp0 && !exec_root_key.empty();
+        bool request = true;
+        if (no_progress)
+        {
+            if (m_unexec_stamp != stamp_now) { m_unexec_keys.clear(); m_unexec_stamp = stamp_now; }
+            if (std::find(m_unexec_keys.begin(), m_unexec_keys.end(), exec_root_key) != m_unexec_keys.end())
+            { request = false; }
+            else { m_unexec_keys.push_back(exec_root_key); }
+        }
+        std::fprintf(stderr, "[exec-drop] seed=%llu T%d pre=%d progress=%d excluded=%zu resolve=%d {%s} job=%s\n",
+                     static_cast<unsigned long long>(state.game_seed), state.turn_number, is_pre_combat_main ? 1 : 0,
+                     no_progress ? 0 : 1, m_unexec_keys.size(), request ? 1 : 0, exec_root_key.c_str(),
+                     heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-");
+        if (request) { m_drop_resolve = true; m_committed_line.clear(); return true; }
+    }
     if (replan_after_drop()) { return true; }   // MTG_EXEC_DROP_REPLAN: see the lambda
     // The seed re-solve (above): the line this phase may have queued was scored on the board BEFORE the cycle, so it is
     // stale -- drop it (the replan_after_drop shape), so the next pass searches fresh instead of popping a phase.
