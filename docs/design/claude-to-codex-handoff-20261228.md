@@ -331,3 +331,33 @@ requires all current-source validation bits zero, guards source and artifact has
 eight-game off/on pool in side lane2/cap3GB, then `summarize.py` refuses missing/abandoned/duplicate
 games and demands identical avg/digest/units/bottom_units for each pair. Pool peak RSS cannot
 support arm-specific RSS claims. PW offline field audit **1134cardsPASS**, zero unfetched/mismatch.
+
+### Prepared quality work and build allocation, 21:24 UTC
+
+- PW source remains frozenac0fedd0b; build1274252/native37962/waiter185 waits Curses final.
+  Replaced only queued validation1274292 with **1279242/native49996/waiter195**: lane**1**,
+  cap3GiB, **no side lock**, reflecting measured full-unit1CPU/~1.6GiB peak. Identity/source
+  guards unchanged. This prevents tests waiting behind Coin B/recovery when a lane slot is free.
+- Curses current nonfinal compile404/480. Owner's per-job SEARCH_ORDER/UNPRUNED support makes
+  the final rerun broad again. Authorized next final build allocation: heavy objects staged1worker,
+  normal unit TUs**4workers**, common build lock, freshMemAvailable>=10GiB and30smonitoring;
+  otherwise lane2 fallback. This is the next big-build exception while inherited PW is measured
+  ~1CPUtail, never a4-slotlane job. MTG_RSS_CAP_GB does NOT cap compiler RSS; no claim it does.
+  Curses replacement unit1279717/native24339/waiter231 also lane1/cap3, no side lock.
+- Prepared only (NOT launched) PW `bottom-codex/manifest.json`:200Standard+2002HG paired seeds,
+  fivearms=2000jobs atd5b20/max8, same Oko/cutoff/storage fixes. `labels-manifest.json`:200Standard
+  d3b10, testingfanON. `PREPARED-NOT-LAUNCHED.txt` records source/profile/currentPGO prerequisites.
+- Prepared only PW `play-fixes-codex/manifest.json`:200pairedseeds/format forPW (fixed baseline
+  shared vsOkoOFF andcutoffOFF) andFiveColour(OkoOFF/ON),2000jobs total. Only these two shipped
+  lists contain Oko. Omit depth so shipped value_play resolves: PWb20; FiveColourb40, current local
+  value sidecar targetdepth**7** (do not copy older ledger's d6 assumption). Allfix comparisons need
+  complete per-game diff and every slower recovery/net<=0perdeck; no result yet.
+- Root retains combined currentPGO fullhorizonleaf stage. Curses oracle support will pool2800
+  quality+order+unpruned jobs; its miner now distinguishes explicitcomplete/truncated/legacyunknown,
+  with strict completeness required for new evidence. Curses owns mandatory5e/5g convergence.
+- Backup exact-performance scout found possible follow-ups, NOT implemented/measured: FSLineWin
+  idle-pass append currently materializes an entire lazy list (needs exact CandOrder/permutation
+  extension to avoid); PreparedActions Edit allocates a fresh actions vector each synthesized row
+  (could reuse only matching recorded capacity and restore all nested Action capacities). Existing
+  compactor copy_price_exact also full-clones each plan, so measure CPU before assuming a speedup.
+  No proof these candidates alone meet .65Hinata. Do not change frozen source during verification.
