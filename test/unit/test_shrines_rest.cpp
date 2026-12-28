@@ -1118,6 +1118,69 @@ TEST_CASE("Shrines: the land-Aura line bound refuses no line that is made in ful
     CHECK(refused > 20);
 }
 
+namespace
+{
+// A mana Aura's cast aimed at host `host` (a Sprawl making {`colour`}).
+Action SrAuraCast(const char* name, int host, int colour = 0)
+{
+    Action a = SrGrowthLine("Sanctum of Fruitful Harvest", host)[0];
+    if (a.card_name != "Wild Growth") { a = SrGrowthLine("Sanctum of Fruitful Harvest", host)[1]; }
+    const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+    REQUIRE(d != nullptr);
+    a.card_name = name; a.def = d; a.cost = d->card.m_mana_cost; a.enchant_target = host; a.chosen_x = colour;
+    return a;
+}
+}
+
+TEST_CASE("Shrines: the line bound knows the Auras resolve in some order")
+{
+    struct Line { std::vector<const char*> lands; std::vector<Action> casts; bool is_short, was_short; };
+    const std::vector<Line> lines = {
+        // No green source: each Growth could be paid only by the {G} the other adds.
+        { { "Swamp", "Plains" }, { SrAuraCast("Wild Growth", 1), SrAuraCast("Wild Growth", 2) }, true, false },
+        // A Forest starts the chain: it pays the Swamp's, that {G} the Plains', and that one the Sprawl.
+        { { "Forest", "Swamp", "Plains" }, { SrAuraCast("Wild Growth", 2), SrAuraCast("Wild Growth", 3), SrAuraCast("Utopia Sprawl", 1, 2) }, false, false },
+        // Two on the Forest, one on the Swamp: the Forest's {G} pays the Swamp's, whose {G} pays one of the others.
+        { { "Forest", "Swamp", "Plains" }, { SrAuraCast("Wild Growth", 1), SrAuraCast("Wild Growth", 2), SrAuraCast("Utopia Sprawl", 1, 2) }, true, false },
+    };
+    for (const Line& l : lines)
+    {
+        const GameState s = SrBoard(l.lands);
+        { SrArm a(heurarm::AURA_BOUND_ORDER, 1); CHECK(SrShort(s, l.casts) == l.is_short); }
+        { SrArm a(heurarm::AURA_BOUND_ORDER, 0); CHECK(SrShort(s, l.casts) == l.was_short); }
+    }
+}
+
+TEST_CASE("Shrines: the bound asked first by every payer, its order, and the payer's memo move no menu")
+{
+    std::vector<GameState> boards = SrMenuBoards();
+    // Plenty of {W}, little {G}: what a late Serra's Sanctum board asks thousands of times.
+    boards.push_back(SrBoard({ "Watery Grave", "Forest", "Swamp", "Serra's Sanctum", "Paradox Haze", "Honden of Infinite Rage", "Sterling Grove" },
+                             { "Wild Growth", "Wild Growth", "Utopia Sprawl", "Sterling Grove" }));
+    boards.push_back(SrBoard({ "Swamp", "Plains", "Sacred Foundry", "Serra's Sanctum", "Sanctum of Stone Fangs", "Sterling Grove" },
+                             { "Wild Growth", "Wild Growth", "Paradox Haze" }));
+    for (const GameState& s : boards)
+    {
+        for (const bool pre : { true, false })
+        {
+            std::vector<std::string> reference;
+            {
+                SrArm a(heurarm::AURA_BOUND_PAYERS, 0), b(heurarm::AURA_BOUND_ORDER, 0), c(heurarm::ASEXEC_XMEMO, 0);
+                reference = SrMenu(s, pre);
+            }
+            CHECK(!reference.empty());
+            for (const heurarm::Slot only : { heurarm::AURA_BOUND_PAYERS, heurarm::AURA_BOUND_ORDER, heurarm::ASEXEC_XMEMO })
+            {
+                SrArm a(heurarm::AURA_BOUND_PAYERS, only == heurarm::AURA_BOUND_PAYERS), b(heurarm::AURA_BOUND_ORDER, only == heurarm::AURA_BOUND_ORDER),
+                      c(heurarm::ASEXEC_XMEMO, only == heurarm::ASEXEC_XMEMO);
+                CHECK(SrMenu(s, pre) == reference);
+            }
+            SrArm a(heurarm::AURA_BOUND_PAYERS, 1), b(heurarm::AURA_BOUND_ORDER, 1), c(heurarm::ASEXEC_XMEMO, 1);
+            CHECK(SrMenu(s, pre) == reference);
+        }
+    }
+}
+
 TEST_CASE("Human menu: a line in an order Serra's Sanctum cannot pay is refused before the walk, and no other line is")
 {
     struct Seam { ~Seam() { linepay::t_split_force = -1; linepay::t_split_verify = false; } } seam;

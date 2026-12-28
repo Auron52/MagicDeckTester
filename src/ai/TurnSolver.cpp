@@ -13315,6 +13315,10 @@ struct Scope
     std::size_t                aura_live = 0;
     bool                       canon_built = false;
     bool                       any_copy = false;   // some candidate has an earlier walk-equivalent twin
+    // The last land-Aura line bound asked in this scope and its verdict (-1 none): one subset's payers ask it in turn
+    // (AuraLineRefused). Read only under this scope's board, candidates and context, like the table.
+    std::vector<int>           bound_sel;
+    signed char                bound_short = -1;
     void BuildCanon()
     {
         canon_built = true;
@@ -14045,9 +14049,14 @@ struct Dumper
 inline Dumper g_dumper;
 }   // namespace payprobe
 
+static bool AuraLineRefusedByPayer(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel);   // fwd
 static bool SubsetPayableWithFilters(const GameState& state, const std::vector<Action>& cands,
                                      const std::vector<int>& sel)
 {
+    // MTG_AURA_BOUND_PAYERS: the land-Aura line bound before the walk. An Aura in hand or Serra's Sanctum on the board
+    // sends every flat-pool refusal here, and the enumerator asked the bound only afterwards. Shrines seed 271430024
+    // gi 24: 3.03M calls, 98.3% "no", and the bound then refused at least nine in ten of the same subsets.
+    if (AuraLineRefusedByPayer(state, cands, sel)) { return false; }
     const bool tap = RescueTapSourceOn();
     const unsigned long long _pc_t0 = paycensus::On() ? __rdtsc() : 0;
     if (SpwfSupplyGateOn())
@@ -14215,9 +14224,11 @@ struct PayStoreScope
 };
 }   // namespace castdom
 
+static bool AsExecutedCrossEnumMemo(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel);   // fwd
 static bool SubsetPayableAsExecuted(const GameState& state, const std::vector<Action>& cands,
                                     const std::vector<int>& sel)
 {
+    if (AuraLineRefusedByPayer(state, cands, sel)) { return false; }   // MTG_AURA_BOUND_PAYERS
     if (payprobe::On())
     {
         const bool ok = SubsetPayableAsExecutedImpl(state, cands, sel);
@@ -14225,7 +14236,7 @@ static bool SubsetPayableAsExecuted(const GameState& state, const std::vector<Ac
         if (ok) { payprobe::g_asexec_ok.fetch_add(1, std::memory_order_relaxed); }
         return ok;
     }
-    return SubsetPayableAsExecutedImpl(state, cands, sel);
+    return AsExecutedCrossEnumMemo(state, cands, sel);
 }
 
 inline bool castdom::PayStore::Payable(int id)
@@ -16645,7 +16656,7 @@ inline std::atomic<long long> g_hits{}, g_misses{}, g_mismatch{}, g_bypass_ctx{}
 struct K { std::uint64_t a, b; bool operator==(const K& o) const { return a == o.a && b == o.b; } };
 struct KH { std::size_t operator()(const K& k) const { return static_cast<std::size_t>(k.a ^ (k.b * 0x9E3779B97F4A7C15ull)); } };
 // `work` / `cp_reads`: the walk's own work-counter and combat-pin-witness increments, replayed on a hit (see below).
-struct Entry { bool verdict = false; std::vector<Action> acts; long long work[workctr::kKinds] = {}; unsigned long long cp_reads = 0; };
+struct Entry { bool verdict = false; bool as_executed = false; std::vector<Action> acts; long long work[workctr::kKinds] = {}; unsigned long long cp_reads = 0; };
 constexpr std::size_t kMaxBytes = std::size_t{32} << 20;   // per thread: stored Actions, approximated by sizeof
 // VERIFY diagnostic: per-field census of EVERY Action member on an action difference (declaration order).
 #define SPSX_FIELDS(X) X(kind) X(steal_spec) X(card_name) X(hand_index) X(equiv_tag) X(equiv_ord) X(cost) X(sacrifice_land) X(discard_lands) X(vial_bf_index) X(dig_sacrifice) X(land_face) X(land_fetch_target) X(land_rad_mode) X(land_from_top) X(land_exile_number) X(cast_from_top) X(cast_card_number) X(free_mana_source_number) X(exile_cast_source_number) X(alt_cost) X(awaken) X(alt_lifegain) X(tutor_target) X(ability_mode) X(ritual_float) X(rock_mana) X(chosen_x) X(splice_count) X(chosen_float_color) X(ritual_taps) X(sac_source_id) X(sac_victim_id) X(needs_cast_mask) X(victim_name) X(discard_name) X(sac_count) X(pooled_sac) X(vamp_casts_needed) X(madness_choice) X(madness_arm) X(madness_mv) X(convoke_plan_pip) X(convoke_plan_other) X(player_target) X(dies_tuck) X(legend_keep) X(scry_pin) X(delve_exile) X(library_casts) X(gy_cast_source_id) X(gy_exile_mode) X(loyalty_ability) X(free_cast) X(phyrexian_life) X(twobrid_colored) X(convoke_green) X(convoke_other) X(soulfire_own_targets) X(mint_gain) X(mint_hand_magnet) X(mint_magnet) X(crackle_targets) X(max_casts_after) X(enchant_target) X(trick_hand_target) X(trick_put_target) X(attach_equip_id) X(draw_target) X(attach_equip_hand) X(attach_equip_hand_ord) X(evoke) X(emerge) X(adventure) X(bestow) X(kicked) X(face_down) X(trick_redirect) X(cont_pins) X(ponder_keep) X(devour_count) X(seed_pay_split) X(replicate_count) X(remand_by) X(remand_slot) X(remand_chain_by) X(pitch_name) X(pitch_slot) X(eval) X(direct_damage) X(is_noncreature) X(card_mv) X(vial_attack_power) X(haste_attack_power) X(haste_rider_hand) X(cond_artifact_haste_power) X(adds_durable_artifact) X(haste_prowess) X(is_draw) X(has_spectacle) X(surge_pending) X(is_draw_until_nonland) X(discard_land_damage) X(ripple_pinned) X(ripple_reveals) X(ripple_take_cap) X(ripple_mask) X(ripple_decline) X(ripple_free_tutor) X(ripple_free_victim) X(ripple_granter_req) X(ripple_chain_float) X(def) X(breakpoint_casts) X(rec_mana_casts) X(rec_pump_target) X(rec_payment_traits) X(rec_line_hold) X(rec_main_preparation) X(rec_bp_ord) X(rec_orchard_collection_prefix)
@@ -16725,9 +16736,10 @@ struct Printer
 };
 inline Printer g_printer;
 }   // namespace spsx
+// `as_executed`: the question is SubsetPayableAsExecuted's (MTG_ASEXEC_XMEMO), a separate entry of the same table.
 template <class F>
 static bool SpsCrossEnumMemo(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel,
-                             F&& run)
+                             F&& run, bool as_executed = false)
 {
     // Index carry (MTG_INDEX_CARRY, screening only): a hit would skip the walk's library reads, i.e. under-report
     // accessibility -- the carry's one unsafe direction -- so no memo while a carry sink is live.
@@ -16772,6 +16784,7 @@ static bool SpsCrossEnumMemo(const GameState& state, const std::vector<Action>& 
     paycensus::MixA(h, UoTreeCtxSig());
     for (int j : sel) { paycensus::MixA(h, paycensus::ActSig(cands[static_cast<std::size_t>(j)])); }
     paycensus::MixA(h, sel.size());
+    if (as_executed) { paycensus::MixA(h, 0xA5E8Eull); }
     if (game) { paycensus::MixA(h, spsx::LibSig(state)); }   // MTG_SPSX_GAME: the libraries, in full
     --workctr::t_mute;
     combatpin::t_reads = cp_reads0;
@@ -16793,6 +16806,7 @@ static bool SpsCrossEnumMemo(const GameState& state, const std::vector<Action>& 
         spsx::Entry& slot = table[key];   // looked up after run(): a nested probe may have rehashed the table
         bytes += sel.size() * sizeof(Action);
         slot.verdict = r;
+        slot.as_executed = as_executed;
         slot.acts.clear();
         for (int j : sel) { slot.acts.push_back(cands[static_cast<std::size_t>(j)]); }
         for (int k = 0; k < workctr::kKinds; ++k) { slot.work[k] = workctr::t_n[k] - n0[k]; }
@@ -16802,9 +16816,12 @@ static bool SpsCrossEnumMemo(const GameState& state, const std::vector<Action>& 
     auto it = table.find(key);
     if (it != table.end())
     {
-        bool same = it->second.acts.size() == sel.size();
+        bool same = it->second.as_executed == as_executed && it->second.acts.size() == sel.size();
         for (std::size_t i = 0; same && i < sel.size(); ++i)
-        { same = spsx::WalkSame(state, it->second.acts[i], cands[static_cast<std::size_t>(sel[i])]); }
+        {
+            const Action& asked = cands[static_cast<std::size_t>(sel[i])];
+            same = as_executed ? it->second.acts[i] == asked : spsx::WalkSame(state, it->second.acts[i], asked);
+        }
         if (same)
         {
             const bool memo = it->second.verdict;   // `it` is not used past this point (run() may rehash)
@@ -16829,6 +16846,20 @@ static bool SpsCrossEnumMemo(const GameState& state, const std::vector<Action>& 
     }
     else if (spsx::Verify()) { spsx::g_misses.fetch_add(1, std::memory_order_relaxed); }
     return walk_and_store();
+}
+
+// MTG_ASEXEC_XMEMO (DEFAULT ON; =0 -> every question is paid): SubsetPayableAsExecuted's verdict in the memo above. It
+// reads what the sequential walk reads (the board, the asked actions, the payment-context globals the key holds), and
+// binds its own line cost, traits and reducer credit from the asked actions. WalkSame's unread fields are the
+// sequential walk's, so here the actions must be equal in full. Shrines seed 271430024 gi 24: 83k of 147k questions had
+// been asked before in the same decision. MTG_SPS_XMEMO_VERIFY=1 pays every hit again and counts a difference.
+static bool AsExecutedCrossEnumMemo(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel)
+{
+    static const bool env_on = EnvOn("MTG_ASEXEC_XMEMO", true);
+    // Inside the line backtracker, or under the mana oracle, its walk runs without the repairing second pass: another question.
+    if (!heurarm::Flag(heurarm::ASEXEC_XMEMO, env_on) || linepay::WalkPass2Active() || linepay::Busy() || manaoracle::t_hook != nullptr)
+    { return SubsetPayableAsExecutedImpl(state, cands, sel); }
+    return SpsCrossEnumMemo(state, cands, sel, [&] { return SubsetPayableAsExecutedImpl(state, cands, sel); }, /*as_executed=*/true);
 }
 
 static bool SubsetPayableSequentialBody(const GameState& state, const std::vector<Action>& cands,
@@ -103831,11 +103862,16 @@ static bool EfTotalCeilEligible(const GameState& state, const std::vector<Action
 //   - every untapped land taps once, for its yield, in a colour it makes;
 //   - a member land Aura adds its mana only when its host taps after the Aura resolved, so the Aura's own cost was paid
 //     by other lands (each subset of Auras that add mana is tried);
+//   - those Auras resolved in some order, so an Aura's cost was paid by no host of itself or of one that resolved after
+//     it: that host taps only after its own Aura is there, later than this one was paid (MTG_AURA_BOUND_ORDER, each order
+//     of at most four is tried). Without it two Auras could each be paid by the mana the other adds;
 //   - Serra's Sanctum makes one {W} per enchantment on the battlefield when it taps, so an enchantment counts there only
 //     if it was paid in full by the other mana.
 // No such assignment, no payment. The board and the members are read against a whitelist, and anything it does not know
 // (another mana source, an untapper, a cost reducer, a hybrid or X cost) makes no claim. MTG_AURA_LINE_BOUND_VERIFY=1
 // walks and pays every refused line and counts the ones that pay (must be 0; diagnostic only).
+static bool AuraBoundOrderOn()
+{ static const bool on = EnvOn("MTG_AURA_BOUND_ORDER", true); return heurarm::Flag(heurarm::AURA_BOUND_ORDER, on); }   // DEFAULT ON; =0 bars only an Aura's own host
 static bool AuraLineProvablyShort(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel)
 {
     if (sel.empty() || sel.size() > 16) { return false; }
@@ -103983,18 +104019,24 @@ static bool AuraLineProvablyShort(const GameState& state, const std::vector<Acti
     { for (int i = 0; i < n_mem; ++i) { for (int k = 0; k < mem[i].colour[c]; ++k) { need.push_back({ 1u << c, i }); } } }
     for (int i = 0; i < n_mem; ++i) { for (int k = 0; k < mem[i].generic; ++k) { need.push_back({ 0x3Fu, i }); } }
     std::vector<std::uint64_t> reach(need.size());
-    auto assigns = [&](unsigned added, bool own_host_barred)
+    // `later`: per Aura, the added Auras whose hosts cannot pay for it (itself, and those that resolve after it).
+    using Later = std::array<unsigned, 4>;
+    auto assigns = [&](unsigned added, const Later& later)
     {
         for (std::size_t d = 0; d < need.size(); ++d)
         {
-            int barred = -1;
-            if (own_host_barred)
-            { for (int i = 0; i < n_aura; ++i) { if (((added >> i) & 1u) && auras[i].member == need[d].member) { barred = auras[i].host; } } }
+            unsigned barred = 0;
+            for (int i = 0; i < n_aura; ++i) { if (auras[i].member == need[d].member) { barred = later[static_cast<std::size_t>(i)]; } }
+            const auto is_barred = [&](int src)
+            {
+                for (int i = 0; i < n_aura; ++i) { if (((barred >> i) & 1u) && auras[i].host == src) { return true; } }
+                return false;
+            };
             reach[d] = 0;
             for (int k = 0; k < nu; ++k)
             {
                 if ((u[k].mask & need[d].mask) == 0 || (u[k].aura >= 0 && !((added >> u[k].aura) & 1u))
-                    || (barred > 0 && u[k].src == barred)) { continue; }
+                    || (barred != 0 && is_barred(u[k].src))) { continue; }
                 reach[d] |= std::uint64_t{ 1 } << k;
             }
         }
@@ -104016,10 +104058,23 @@ static bool AuraLineProvablyShort(const GameState& state, const std::vector<Acti
     };
     unsigned usable = 0;
     for (int i = 0; i < n_aura; ++i) { if (auras[i].usable) { usable |= 1u << i; } }
-    if (!assigns(usable, false)) { return true; }
+    if (!assigns(usable, Later{})) { return true; }
+    const bool ordered = AuraBoundOrderOn();
     for (unsigned added = usable;; added = (added - 1) & usable)
     {
-        if (assigns(added, true)) { return false; }
+        Later later{};
+        int seq[4], n = 0;
+        for (int i = 0; i < n_aura; ++i) { if ((added >> i) & 1u) { later[static_cast<std::size_t>(i)] = 1u << i; seq[n++] = i; } }
+        if (assigns(added, later))
+        {
+            if (!ordered || n < 2) { return false; }
+            do
+            {
+                unsigned after = 0;
+                for (int k = n - 1; k >= 0; --k) { after |= 1u << seq[k]; later[static_cast<std::size_t>(seq[k])] = after; }
+                if (assigns(added, later)) { return false; }
+            } while (std::next_permutation(seq, seq + n));
+        }
         if (added == 0) { return true; }
     }
 }
@@ -104028,6 +104083,7 @@ static bool AuraLineBoundOn()
 static bool AuraLineBoundVerifyOn() { static const bool on = EnvOn("MTG_AURA_LINE_BOUND_VERIFY"); return on; }
 namespace auraline
 {
+inline thread_local bool t_verifying = false;   // MTG_AURA_LINE_BOUND_VERIFY's own payers do not ask the bound again
 inline std::atomic<long long> g_refused{0}, g_bad{0};
 struct Dump
 {
@@ -104042,12 +104098,20 @@ inline Dump g_dump;
 static bool SubsetPayableAsExecuted(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel);
 static bool AuraLineRefused(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel)
 {
-    if (!AuraLineBoundOn() || HumanPlayActive() || !AuraLineProvablyShort(state, cands, sel)) { return false; }
+    if (!AuraLineBoundOn() || HumanPlayActive() || auraline::t_verifying) { return false; }
+    paymemo::Scope* sc = paymemo::t_top;
+    if (sc != nullptr && (sc->s != &state || sc->acts != &cands || !sc->ctx.Same())) { sc = nullptr; }
+    if (sc != nullptr && sc->bound_short >= 0 && sc->bound_sel == sel)
+    { if (sc->bound_short == 0 || !AuraLineBoundVerifyOn()) { return sc->bound_short == 1; } }
+    const bool is_short = AuraLineProvablyShort(state, cands, sel);
+    if (sc != nullptr) { sc->bound_sel = sel; sc->bound_short = is_short ? 1 : 0; }
+    if (!is_short) { return false; }
     if (AuraLineBoundVerifyOn())
     {
+        struct Verifying { Verifying() { auraline::t_verifying = true; } ~Verifying() { auraline::t_verifying = false; } } verifying;
         auraline::g_refused.fetch_add(1, std::memory_order_relaxed);
         const bool walked = SubsetPayableSequentialImpl(state, cands, sel);
-        if (walked || SubsetPayableAsExecuted(state, cands, sel))
+        if (walked || SubsetPayableAsExecuted(state, cands, sel) || SubsetPayableWithFilters(state, cands, sel))
         {
             if (auraline::g_bad.fetch_add(1, std::memory_order_relaxed) < 20)
             {
@@ -104071,6 +104135,12 @@ static bool AuraLineRefused(const GameState& state, const std::vector<Action>& c
         }
     }
     return true;
+}
+// MTG_AURA_BOUND_PAYERS (DEFAULT ON; =0 -> only the sequential walk and the land-Aura rescue ask the bound, as before).
+static bool AuraLineRefusedByPayer(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel)
+{
+    static const bool env_on = EnvOn("MTG_AURA_BOUND_PAYERS", true);
+    return heurarm::Flag(heurarm::AURA_BOUND_PAYERS, env_on) && AuraLineRefused(state, cands, sel);
 }
 bool TurnSolver::AuraLineShort(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel)
 { return AuraLineProvablyShort(state, cands, sel); }
