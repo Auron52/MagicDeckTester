@@ -92644,7 +92644,10 @@ std::vector<int> PlaneswalkersProvider::CleanupDiscardCandidates(
 {
     if (!BucketDiscardOn()) { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
     auto out = CleanupDiscardShedOrder(s, required_pieces);
-    if (out.size() > 1) { out.resize(1); }
+    // TESTING ONLY: Stage 5i grades the bucket's first pick against EVERY legal searched shed.
+    // Normal play keeps one candidate; a one-candidate evidence trace cannot grade the policy.
+    static const bool fan = EnvOn("MTG_PW_DISCARD_FAN"); // DEFAULT OFF; never set in production play
+    if (!heurarm::Flag(heurarm::PW_DISCARD_FAN, fan) && out.size() > 1) { out.resize(1); }
     return out;
 }
 

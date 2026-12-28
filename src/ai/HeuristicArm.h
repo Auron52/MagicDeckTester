@@ -1292,6 +1292,7 @@ enum Slot : int
     PW_COMPACT_ACTIONS,       // MTG_PW_COMPACT_ACTIONS: exact final candidate action rows, full indices and eager prices retained; DEFAULT ON
     PW_BUCKET_DISCARD,        // MTG_PW_BUCKET_DISCARD: USER-amended quota-first discard policy; DEFAULT ON
     PW_BUCKET_BOTTOM,         // MTG_PW_BUCKET_BOTTOM: pre-keep-table bottoming by authored PW buckets; DEFAULT ON
+    PW_DISCARD_FAN,           // MTG_PW_DISCARD_FAN: TESTING ONLY, full searched discard evidence; DEFAULT OFF
     COUNT
 };
 
@@ -2528,6 +2529,7 @@ inline const char* Name(int slot)
         "MTG_PW_COMPACT_ACTIONS",
         "MTG_PW_BUCKET_DISCARD",
         "MTG_PW_BUCKET_BOTTOM",
+        "MTG_PW_DISCARD_FAN",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
