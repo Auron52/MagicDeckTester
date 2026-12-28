@@ -5509,6 +5509,8 @@ public:
     static int  ManaHorizon(const GameState& s);
     static bool HorrorManaProblem(const GameState& s);
     static int  ManaSourceKeepRank(const CardDefinition* d);
+};
+
 // CURSES (Jund "Enchant player" Curses + land wipes: Curse of Thirst / the Pierced Heart / Death's Hold / Misfortunes /
 // Bloodletting, Brainspoil, Kodama's Reach, Jokulhaups, Wildfire; onboarding 2026-12-24, docs/design/analysis-Curses.md).
 // Its own provider per the always-own-a-provider rule: by its shared cards alone the deck would ride Generic (Utopia

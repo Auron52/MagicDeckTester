@@ -115,6 +115,7 @@ declare -A DECK_FILE=(
   [coinflip]="decks/Coin Flip/Coin Flip.cod"
   [cantrips]=decks/Cantrips/Cantrips.cod
   [wildpair]="decks/Wild Pair/Wild Pair.cod"
+  [curses]=decks/Curses/Curses.cod
   [elves]=decks/Elves/Elves.cod
   [wwelves]="decks/Wellwisher Elves/Wellwisher Elves.cod"
   [storagelands]="decks/Storage Lands/Storage Lands.cod"
@@ -202,6 +203,7 @@ declare -A DECK_PROF=(
   [coinflip]="decks/Coin Flip/Coin Flip.profile.json"
   [cantrips]=decks/Cantrips/Cantrips.profile.json
   [wildpair]="decks/Wild Pair/Wild Pair.profile.json"
+  [curses]=decks/Curses/Curses.profile.json
   [elves]=decks/Elves/Elves.profile.json
   [wwelves]="decks/Wellwisher Elves/Wellwisher Elves.profile.json"
   [storagelands]="decks/Storage Lands/Storage Lands.profile.json"
@@ -330,6 +332,16 @@ SMOKE_CASES=(
   "wildpair     3 1001   10 10"
   "wildpair     5 1001   40 20"
   "wildpair2hg  5 1001   20 20"
+  # curses (Curses, Jund enchant-player Curses + Jokulhaups / Wildfire): ADDED 2026-12-28 at the Curses landing
+  # (docs/design/analysis-Curses.md), all three tiers at once, pre-keep-table ENTRY set, P5 shape (d5 b20 play rows,
+  # one small d3 b10 sanity row). CursesProvider, no value_play block -> play rows are d5 b20. No keep table / value
+  # leaf yet, so GT WILL move when they land; pre-keep-table bottoming trials dominate its per-game cost.
+  # curses2hg: small searched 2HG canary (the Curses enchant ONE head; Misfortunes / Thirst / Bloodletting per head,
+  # the 2HG wipe clock N = 5; 30 team life).
+  "curses       0 1001 1000 0"
+  "curses       3 1001   10 10"
+  "curses       5 1001   40 20"
+  "curses2hg    5 1001   20 20"
   # elves (Elves, mono-G): ADDED 2026-11-26 by the analysis (docs/design/analysis-Elves.md), all three tiers at
   # once, pre-keep-table ENTRY set, P5 shape (d5 b20 play rows, one small d3 b10 sanity row). ElvesProvider (derives
   # SelesnyaLifegainProvider), no value_play block -> play rows are d5 b20. No keep table / value leaf yet, so GT WILL
@@ -1123,6 +1135,12 @@ REGRESSION_CASES=(
   "wildpair     5 2002   60 20"
   "wildpair     5 3003   60 20"
   "wildpair2hg  5 2002   30 20"
+  # curses: ENTRY set (see the SMOKE block, 2026-12-28).
+  "curses       0 2002 1000 0"
+  "curses       3 2002   15 10"
+  "curses       5 2002   60 20"
+  "curses       5 3003   60 20"
+  "curses2hg    5 2002   30 20"
   # elves: see the SMOKE block (2026-11-26 entry set).
   "elves        0 2002 1000 0"
   "elves        3 2002   15 10"
@@ -2002,6 +2020,17 @@ OVERNIGHT_CASES=(
   "wildpair     5  5005  300 20"
   "wildpair     5  6006  300 20"
   "wildpair     5  7007  300 20"
+  # curses: overnight ENTRY set (2026-12-28; the Cantrips shape). No curses2hg overnight rows (the smoke/regression
+  # canary covers the 2HG path).
+  "curses       0  4004 2000 0"
+  "curses       0  6006 2000 0"
+  "curses       0  8008 2000 0"
+  "curses       0 10010 2000 0"
+  "curses       3  4004   25 10"
+  "curses       5  4004  300 20"
+  "curses       5  5005  300 20"
+  "curses       5  6006  300 20"
+  "curses       5  7007  300 20"
   # elves: overnight FULL set (2026-11-27, resized from the ENTRY set just before the keep-table adoption and
   # accepted with the profile ABSENT). Landfall's shape: similar per-game cost (suite_cost 1499 vs 1352 ms/game).
   # No elves2hg overnight rows (the smoke/regression canary covers the 2HG path).
