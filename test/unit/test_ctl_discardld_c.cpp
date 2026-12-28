@@ -442,7 +442,11 @@ TEST_CASE("DLD-c deck traits: the lock trait, no land-strip certificate, the bot
     CHECK(GoldFishRunner::DeckMayLockOpponent(d));
     CHECK_FALSE(GoldFishRunner::DeckLockNeedsLandStrip(d));
     CHECK((GoldFishRunner::DeckGraveyardReaders(d) & GyR_BothCreatureNames) != 0u);
-    CHECK(static_cast<int>(duel::ZoneReadsOf(VsDef("Liliana Vess"))) == duel::kZoneGraveyard);
+    // The -8 reads the opposing graveyard; under the duel hidden-hand route (MTG_DUEL_HIDDEN_HAND, default ON; merged at
+    // int11) the +1's opposing discard reads the opposing hand too (oppdiscard::IsOpponentDiscardCard).
+    const int vz = static_cast<int>(duel::ZoneReadsOf(VsDef("Liliana Vess")));
+    CHECK((vz & static_cast<int>(duel::kZoneGraveyard)) != 0);
+    CHECK(((vz & static_cast<int>(duel::kZoneHand)) != 0) == oppdiscard::DuelHiddenHandOn());
     Decklist plain;
     for (int k = 0; k < 2; ++k) { plain.mainboard.push_back(VsDef("Sorin the Mirthless").card); }
     for (int k = 0; k < 20; ++k) { plain.mainboard.push_back(VsDef("Swamp").card); }

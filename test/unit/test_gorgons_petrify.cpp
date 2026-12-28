@@ -383,7 +383,9 @@ TEST_CASE("Gorgons keys: two states differing only in petrified (or the counter)
     CHECK(TurnSolver::DedupKeyOf(a) != TurnSolver::DedupKeyOf(c));
     auto snap = [](GameState g) { g.step = Step::Untap; return dominance::Build(g, DefaultProvider()); };
     const dominance::DomSnap sa = snap(a), sb = snap(b);
-    if (sa.comparable && sb.comparable) { CHECK(sa.exact != sb.exact); }
+    // A per-permanent field folds into the permanent's MATCH key (dominance::Build's mfold), not DomSnap::exact; the
+    // two states must not merge in either direction (int11: the exact-key form never held for a permanent bit).
+    if (sa.comparable && sb.comparable) { CHECK_FALSE(dominance::Covers(sa, sb)); CHECK_FALSE(dominance::Covers(sb, sa)); }
 }
 
 TEST_CASE("Gorgons duel: a petrify on an opposing projection crosses to the owner (MsgKind::Petrify) and projects back")

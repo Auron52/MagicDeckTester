@@ -238,7 +238,9 @@ TEST_CASE("Gorgons Sisters {G}: one action per class of opposing creature in a b
     CHECK(SsTargets(SsActs(s, Action::AbilityMode::TargetMustBlockSelf)).count(33) == 0u);
     // No {G}: nothing.
     GameState broke = s;
-    for (Permanent& p : broke.battlefield) { if (p.card.m_name.str() == "Forest") { p.tapped = true; } }
+    // Our Llanowar Elves (40) is a {G} source too (int11: the first build of this test left it untapped).
+    for (Permanent& p : broke.battlefield)
+    { if (p.card.m_name.str() == "Forest" || p.card.m_number == 40) { p.tapped = true; } }
     CHECK(SsActs(broke, Action::AbilityMode::TargetMustBlockSelf).empty());
 }
 

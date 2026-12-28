@@ -351,7 +351,15 @@ TEST_CASE("Gorgons Hythonia: 7/9 monstrous; every non-Gorgon creature dies (both
     GgPut(s, "Keepsake Gorgon", 7);                        // ours, a Gorgon: stays
     GgPut(s, "Llanowar Elves", 100030, 1);                 // theirs: dies
     GgPut(s, "Ulamog, the Ceaseless Hunger", 100031, 1);   // indestructible: stays
-    const std::vector<Action> acts = GgActs(s);
+    // Hythonia's own activations only: the Keepsake Gorgon on the board offers its targeted Monstrosity too (int11: the
+    // first build of this test counted both Gorgons' menus).
+    auto hyth = [](const std::vector<Action>& all)
+    {
+        std::vector<Action> out;
+        for (const Action& a : all) { if (a.sac_source_id == 5) { out.push_back(a); } }
+        return out;
+    };
+    const std::vector<Action> acts = hyth(GgActs(s));
     // An untapped doomed mana source of ours (the Birds): the float / no-float pair.
     REQUIRE(acts.size() == 2u);
     std::set<int> xs;
@@ -376,7 +384,7 @@ TEST_CASE("Gorgons Hythonia: 7/9 monstrous; every non-Gorgon creature dies (both
     // No doomed source (the Birds tapped): one variant, chosen_x 0.
     GameState t = s;
     t.battlefield[static_cast<std::size_t>(GgIdx(t, 6))].tapped = true;
-    const std::vector<Action> one = GgActs(t);
+    const std::vector<Action> one = hyth(GgActs(t));
     REQUIRE(one.size() == 1u);
     CHECK(one[0].chosen_x == 0);
 }
@@ -391,7 +399,9 @@ TEST_CASE("Gorgons keys: two states differing only in monstrous never merge")
     CHECK(TurnSolver::DedupKeyOf(a) != TurnSolver::DedupKeyOf(b));
     auto snap = [](GameState g) { g.step = Step::Untap; return dominance::Build(g, DefaultProvider()); };
     const dominance::DomSnap sa = snap(a), sb = snap(b);
-    if (sa.comparable && sb.comparable) { CHECK(sa.exact != sb.exact); }
+    // A per-permanent field folds into the permanent's MATCH key (dominance::Build's mfold), not DomSnap::exact; the
+    // two states must not merge in either direction (int11: the exact-key form never held for a permanent bit).
+    if (sa.comparable && sb.comparable) { CHECK_FALSE(dominance::Covers(sa, sb)); CHECK_FALSE(dominance::Covers(sb, sa)); }
 }
 
 TEST_CASE("Gorgons duel: Keepsake's monstrosity is a responder option at X's end step; counters only on the projection")

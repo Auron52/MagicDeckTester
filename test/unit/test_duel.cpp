@@ -1372,9 +1372,12 @@ TEST_CASE("Duel linked exile: a stale link cannot return a second copy of a visi
     REQUIRE(Find(w.b, 1) >= 0);
     REQUIRE(InExile(w.a, duel::kProjBase + 1));
 
+    // Since Gorgons b23579387 (merged at int11) Project DROPS a linked park whose real card the view still shows on the
+    // other side's battlefield (and restamps the source's links), instead of keeping it until the source leaves: the
+    // card is not in our exile at all. Either way the source leaving yields exactly one copy.
     const duel::Given g = duel::Project(w.a, duel::Snapshot(w.b));
-    CHECK(g.linked.size() == 1);
-    CHECK(InExile(w.a, duel::kProjBase + 1));
+    CHECK(g.linked.empty());
+    CHECK_FALSE(InExile(w.a, duel::kProjBase + 1));
     REQUIRE(Find(w.a, duel::kProjBase + 1) >= 0);
     REQUIRE(ctrlinject::ApplyOwnerOp(w.a, ctrlinject::OwnerOp::Destroy, { w.wave }) == 1);
     CHECK_FALSE(InExile(w.a, duel::kProjBase + 1));
@@ -1454,7 +1457,11 @@ TEST_CASE("Duel linked exile: the combat window's park in the Wave's state retur
     const duel::PublicView xv = duel::Snapshot(x);
     REQUIRE(xv.perms.size() == 1);
     duel::ParkLinked(y, 30, xv.perms[0].perm.card);
-    const duel::Given g = duel::Project(y, duel::Snapshot(x));
+    // The Wave's next projection reads X AFTER X applied the exile (the attacker is gone from X's battlefield). A view
+    // that still shows the attacker means the exile did nothing (CR 608.2b), and Project drops the park (Gorgons
+    // b23579387, merged at int11; test_gorgons_reaper.cpp "no stale park").
+    GameState x_after = Fresh();
+    const duel::Given g = duel::Project(y, duel::Snapshot(x_after));
     CHECK(g.linked.size() == 1);
     REQUIRE(ctrlinject::ApplyOwnerOp(y, ctrlinject::OwnerOp::Destroy, { 30 }) == 1);
     const std::vector<duel::Msg> m = duel::Diff(y, g, duel::Channel::Full);
