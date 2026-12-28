@@ -549,9 +549,15 @@ TEST_CASE("8RACK Liliana +1: our discard is searched -- one variant per distinct
     CHECK(rolled == names);
 }
 
-TEST_CASE("8RACK Liliana -2: the opponent's victim is its own (the token goes); no self target by default")
+TEST_CASE("8RACK Liliana -2: the opponent's victim is its own (the token goes); no self target under the prune")
 {
+    // The self-target prune (OffersEdictSelfTarget false) is OFF by default since int11 (MTG_EDICT_SELF_PRUNE=1 turns
+    // it on); this case pins the pruned provider so it reads the opponent-only menu.
+    struct EdictPrune final : GenericProvider
+    { bool OffersEdictSelfTarget(const GameState&, const CardDefinition&) const override { return false; } };
+    static const EdictPrune prov;
     GameState s = R8Base(0);
+    s.m_provider = &prov;
     const int lili = R8Put(s, "Liliana of the Veil", 40);
     R8Put(s, "Llanowar Elves", 61, 1);
     s.battlefield.back().card.m_power = 3; s.battlefield.back().card.m_toughness = 3;
@@ -592,9 +598,28 @@ TEST_CASE("8RACK Liliana -2 / -6 self targets: offered only by a provider that a
     CHECK(R8Count(r.players[0].graveyard, "Llanowar Elves") == 0);
 }
 
+TEST_CASE("8RACK Liliana -2: the self target is OFFERED by default (the prune is off; int11 parent correction)")
+{
+    static const EightRackProvider er;
+    GameState s = R8Base(0);
+    s.m_provider = &er;
+    R8Put(s, "Liliana of the Veil", 40);
+    R8Put(s, "Llanowar Elves", 61, 1);
+    R8Put(s, "Llanowar Elves", 63, 0);
+    bool opp = false, self = false;
+    for (const Action& a : R8Loyalty(s, 1)) { opp |= a.enchant_target == 0; self |= a.enchant_target == kAbilitySelfTarget; }
+    CHECK(opp);
+    CHECK(self);
+}
+
 TEST_CASE("8RACK Liliana -6: splits over identity classes, (A,B) = (B,A) folded; the opponent keeps the better pile")
 {
+    // Opponent-target splits only: pin the self-target prune (default OFF since int11, see the -2 case).
+    struct EdictPrune final : GenericProvider
+    { bool OffersEdictSelfTarget(const GameState&, const CardDefinition&) const override { return false; } };
+    static const EdictPrune prov;
     GameState s = R8Base(0);
+    s.m_provider = &prov;
     const int lili = R8Put(s, "Liliana of the Veil", 40);
     for (Permanent& p : s.battlefield) { if (p.card.m_number == lili) { p.loyalty = 6; } }
     R8Put(s, "Forest", 81, 1);

@@ -56249,7 +56249,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 {
                     // 8 Rack R8-L LILIANA OF THE VEIL -2 / -6. TARGET PLAYER (Action::enchant_target 0 = the opponent,
                     // kAbilitySelfTarget = us) is searched; the provider may only RESTRICT the self target
-                    // (OffersEdictSelfTarget, default false; MTG_UNPRUNED and human play re-open it).
+                    // (OffersEdictSelfTarget: offered by default; MTG_EDICT_SELF_PRUNE=1 prunes; MTG_UNPRUNED and human play re-open it).
                     //   -2: the opponent's victim is ITS choice (one variant); a self target crosses OUR victim, one
                     //       variant per identity class of our creatures (EdictVictimClasses fold), pin "@edict/<num>".
                     //   -6: OUR SPLIT is searched: one variant per split over IDENTITY CLASSES of the target's permanents
