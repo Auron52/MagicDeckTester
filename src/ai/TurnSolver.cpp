@@ -6740,6 +6740,11 @@ struct BpEnumEntry
     // -- see BpEnumVerify). The field is written
     // unconditionally (one store, no branch) so the check can be flipped on without a second edit.
     std::uint64_t epoch = 0;
+    // MTG_BP_CACHE_KEEP_CURRENT (see the store site in BpEnumEntryFor): the last decision that STORED or SERVED this
+    // entry, and the pool bytes it holds, so a full cache can evict exactly the entries the current decision has not
+    // touched (and release exactly their bytes) instead of clearing everything. Never read by play.
+    std::uint64_t used_epoch = 0;
+    long long     pool_bytes = 0;
     // MTG_BP_TUTOR_PIN_ALIAS: the derivation that built this list never read the searched tutor pin
     // (core/SpellEffects.h tutorpin), so the list is valid under EVERY pin value -- see BpEnumEntryFor.
     bool tutor_pin_unread = false;
@@ -130610,6 +130615,17 @@ namespace plancache
     // forever" => recompute everywhere => a uniform silent slowdown with BYTE-IDENTICAL play, because
     // the contract is result-neutral. Nothing looks broken. MTG_PLAN_POOL_STATS is the leak detector:
     // a residual far above 0 at exit means a release site was missed.
+    // Return PART of this thread's bp borrowing (MTG_BP_CACHE_KEEP_CURRENT's per-entry eviction): exactly what Release
+    // does for the whole balance, for n of it.
+    inline void ReleasePartBp(long long n)
+    {
+        if (n <= 0) { return; }
+        if (n > t_bp_bytes) { n = t_bp_bytes; }
+        PoolUsed().fetch_sub(n, std::memory_order_relaxed);
+        tier1::Add(tier1::kPlanBp, -n);
+        t_bp_bytes -= n;
+        if (StatsOn()) { g_cat_used[kCatBp].fetch_sub(n, std::memory_order_relaxed); t_cat[kCatBp] -= n; }
+    }
     inline void Release(long long& local)
     {
         if (local > 0) { PoolUsed().fetch_sub(local, std::memory_order_relaxed); }
@@ -165795,6 +165811,7 @@ static BpEnumEntry* BpEnumEntryFor(const GameState& state, bool is_pre_combat,
                 BpSideReplay(it->second.cost);
                 PricedTraceEv("bp_real_hit", 0);
                 PlanCacheNoteHit(plancache::kCatBp);
+                it->second.used_epoch = g_decision_epoch;   // MTG_BP_CACHE_KEEP_CURRENT
                 return &it->second;
             }
         }
@@ -165883,6 +165900,7 @@ static BpEnumEntry* BpEnumEntryFor(const GameState& state, bool is_pre_combat,
                 {
                     BpSideReplay(at->second.cost);
                     PlanCacheNoteHit(plancache::kCatBp);
+                    at->second.used_epoch = g_decision_epoch;   // MTG_BP_CACHE_KEEP_CURRENT
                     return &at->second;
                 }
             }
@@ -166228,27 +166246,34 @@ static BpEnumEntry* BpEnumEntryFor(const GameState& state, bool is_pre_combat,
             bpuse::g_full_keys.insert(key);
         }
         // MTG_BP_CACHE_KEEP_CURRENT (DEFAULT ON; =0 restores clear-on-full every time; orchard-walk-cost 2026-12-28).
-        // When the cache is full and holds ONLY entries this decision derived, keep them and refuse the new list (it is
-        // served from the scratch entry below, exactly as a list too big for the pool is) instead of clearing them all.
-        // A search revisits its breakpoint continuations once per pass, cyclically, so a working set larger than the
-        // pool made clear-on-full re-derive EVERY entry on EVERY pass (Hinata h102 T5, 3.2 GB pool: 3,721 derivations
-        // of 586 distinct >=1000-plan lists, each repeated 6-9 times, ~3,000 s); keeping the resident part serves it
-        // on every later pass. An entry an EARLIER decision derived still triggers the old wholesale clear, so the
-        // cache turns over between decisions as before. WALL-ONLY: admission is result-neutral (exact keys, isolated
-        // derivation channels, hit-equals-miss pricing -- see plancache), and a refusal is the scratch path the
-        // MTG_NO_BP_ENUM_CACHE world runs for every list. Verified on h102: digest and units identical (report).
-        const bool bp_cap_full = cache.size() >= (obs_retain ? ObserverBpCap() : bp_enum_cap);
-        const bool bp_over = bp_cap_full || !plancache::Fits(psz);   // ONE admission probe, as before (Refused / REFUSE_MOD)
-        bool bp_keep_current = false;
-        if (bp_over)
+        // A full cache used to be CLEARED, entries the running decision was still reading included. Now it evicts only
+        // the entries the current decision has neither stored nor served (used_epoch, stamped at the store and at every
+        // hit), releasing exactly their bytes; when nothing is left to evict, the new list is refused (served from the
+        // scratch entry below, exactly as a list too big for the pool is) and the resident ones stay.
+        //   * A search revisits its continuations once per pass, cyclically, so a working set larger than the pool made
+        //     clear-on-full re-derive EVERY entry on EVERY pass (Hinata h102 T5, 3.2 GB pool: 3,721 derivations of 586
+        //     distinct >=1000-plan lists, each repeated 6-9 times).
+        //   * The decision before derives many of the next decision's lists in its lookahead (h102 T4: 238 of 504 big
+        //     derivations re-derived what T3 had derived), and the first clear of a decision threw all of them away.
+        // WALL-ONLY: admission is result-neutral (exact keys, isolated derivation channels, hit-equals-miss pricing --
+        // see plancache), and a refusal is the scratch path the MTG_NO_BP_ENUM_CACHE world runs for every list. An
+        // entry an outer frame of THIS decision still holds was stored or served in this decision, so it is never the
+        // one evicted (clear-on-full evicted it). Verified on h102: digest and units identical (report).
+        const bool bp_cap_full0 = cache.size() >= (obs_retain ? ObserverBpCap() : bp_enum_cap);
+        const bool bp_over = bp_cap_full0 || !plancache::Fits(psz);   // ONE admission probe, as before (Refused / REFUSE_MOD)
+        static const bool s_keep_current = EnvOn("MTG_BP_CACHE_KEEP_CURRENT", true);
+        const bool bp_keep_current = bp_over && s_keep_current;
+        if (bp_keep_current)
         {
-            static const bool s_keep_current = EnvOn("MTG_BP_CACHE_KEEP_CURRENT", true);
-            if (s_keep_current && !cache.empty())
+            for (auto e = cache.begin(); e != cache.end();)
             {
-                bp_keep_current = std::none_of(cache.begin(), cache.end(),
-                    [](const auto& kv) { return kv.second.epoch != g_decision_epoch; });
+                if (e->second.used_epoch == g_decision_epoch) { ++e; continue; }
+                plancache::ReleasePartBp(e->second.pool_bytes);
+                e = cache.erase(e);
             }
+            if (cache.empty()) { plancache::Release(plancache::t_bp_bytes); }   // nothing resident: no residue either
         }
+        const bool bp_cap_full = cache.size() >= (obs_retain ? ObserverBpCap() : bp_enum_cap);
         if (bp_over && !bp_keep_current)
         {
             if (BpEnumProbeOn()) { g_bp_enum_probe.clears.fetch_add(1, std::memory_order_relaxed); }
@@ -166328,6 +166353,8 @@ static BpEnumEntry* BpEnumEntryFor(const GameState& state, bool is_pre_combat,
             ent.plans   = std::move(plans);
             ent.demoted = std::move(demoted);
             ent.epoch = g_decision_epoch;   // stamped unconditionally; see BpEnumEpochScoped
+            ent.used_epoch = g_decision_epoch;   // MTG_BP_CACHE_KEEP_CURRENT
+            ent.pool_bytes = psz;
             ent.tutor_pin_unread = pin_unread;   // MTG_BP_TUTOR_PIN_ALIAS
             ent.rv_more = rv_more;               // Blood Sun step 6
             if (bpuse::On())
@@ -166401,6 +166428,11 @@ static BpEnumEntry* BpEnumEntryFor(const GameState& state, bool is_pre_combat,
             // pin-cleared key, where every pin value's lookup finds it (see the alias note above).
             const bool to_alias = alias_ok && pin_unread;
             if (to_alias) { tutorpinalias::g_alias_stores.fetch_add(1, std::memory_order_relaxed); }
+            if (s_keep_current)   // per-entry accounting: an entry replaced in place returns its own bytes
+            {
+                const auto old_it = cache.find(to_alias ? alias_key : key);
+                if (old_it != cache.end()) { plancache::ReleasePartBp(old_it->second.pool_bytes); }
+            }
             auto res = cache.insert_or_assign(to_alias ? alias_key : key, std::move(ent));
             return &res.first->second;
         }
@@ -166566,6 +166598,7 @@ static bool BpCanonFront(const GameState& state, bool is_pre_combat, TurnSolver:
         {
             BpSideReplay(it->second.cost);
             PricedTraceEv("front_full_hit", 0);
+            it->second.used_epoch = g_decision_epoch;   // MTG_BP_CACHE_KEEP_CURRENT
             if (s_rollout_stats) { bpcanon::g_full_hits.fetch_add(1, std::memory_order_relaxed); }
             const CandSeq v = it->second.View();   // M1: the entry may be lazy
             if (v.empty()) { return false; }
