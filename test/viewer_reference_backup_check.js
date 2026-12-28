@@ -317,6 +317,15 @@ function testScanner() {
     chk(r2.status === 0, `after the autosave push the scanner passes (exit ${r2.status}) ${r2.stdout.split('\n').slice(-2).join(' ')}`);
     const r3 = spawnSync('bash', [path.join(ROOT, 'scripts', 'safe_worktree_remove.sh'), wt, '--force'], { encoding: 'utf8' });
     chk(r3.status === 0 && !fs.existsSync(wt), 'safe_worktree_remove.sh removes a SAFE worktree');
+    const historical = path.join('references', 'Deck', 'historical.json');
+    fs.writeFileSync(path.join(repo, historical), '{"protected":"history"}\n');
+    git(repo, 'add', historical); git(repo, 'commit', '-q', '-m', 'historical reference');
+    git(repo, 'push', '-q', 'origin', 'main');
+    git(repo, 'rm', '-q', historical); git(repo, 'commit', '-q', '-m', 'remove historical reference');
+    git(repo, 'push', '-q', 'origin', 'main');
+    fs.writeFileSync(path.join(repo, historical), '{"protected":"history"}\n');
+    const r4 = spawnSync('python3', [localScript], { cwd: repo, encoding: 'utf8' });
+    chk(r4.status === 0, `a matching blob in origin branch history protects a reference (exit ${r4.status})`);
   });
 }
 
