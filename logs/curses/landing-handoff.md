@@ -1,6 +1,6 @@
 # Curses landing -- handoff (claude curses-land subagent -> Codex, 2026-12-28 ~20:00 UTC)
 
-## Current owner state — 22:56 UTC (supersedes historical snapshots below)
+## Current owner state — 23:03 UTC (supersedes historical snapshots below)
 
 Owner Codex `/root/curses_resume`; same active objective/goal. Source is frozen at unit/scenario-tested checkpoint272de0274 on wip/curses-land-20261228; later local changes are matrix/docs only; final source hash599files is `7cda1682f97ad69f22700b5f61e72570a2933fc2cf7cda0f1c6a17b525ddc0ea`. Final canonical build1281759/native69239/waiter238 PASSEDrc0 at22:09:32 (all478normal targets after staged heavy1/normal4). Source before/after hashes match exactly. Compiler1293633/monitor1293634 finished; one inherited AA enum deprecation warning, no errors. First build1214304 is historical NON-FINAL evidence. Unit/scenario wrappers are admitted only when their small-lane slots free; no tests had started when identities were captured22:10.
 
@@ -590,3 +590,10 @@ Root integrated matrix2123b6d01 as e93e3ed2e and owns the combined candidate, va
 Scratch `verify_complete_batch.py` now independently requires successful DONE, exact result job keys, no duplicate jobs/results/outcomes, all requested games, each per-game win record and horizon-derived aggregate score agreement. It passed8synthetic positive/negative integrity cases (`batch-completeness-parser-checks.json`) and both real47job350game/5job5game completed batches. This verifier must precede all formal summaries; it does not itself certify labels or infer zero regret. Prepared parser copies remain beside repinned manifests; oracle is a view over the same2800pool, not a duplicate run.
 
 Windows52398487867 remains BuildRelease at22:55, watch1348404/native79654 and waiter360 retained. Timer1316224 and verified event-notifier361 remain active; separate two-hour due22:59:41, next ownership23:02:13. Parent and same-type backup retain coverage. Own source remains frozen at272de0274 and no local engine remains active.
+
+
+### 23:03 UTC preparation review and status audit
+
+Two-hour native status event22:59:41 was audited22:59:57; owner/goal active, no local engine, source clean, Windows52398487867 still BuildRelease under1348404/native79654/waiter360. Next separate two-hour deadline00:59:41. Ownership23:02:13 event was audited and delivered through additional verified event-notifier458 (native timer1316224 unchanged; old361/314watches retained), next ownership23:22:13. Backup/root coverage remains active; no host-closure guarantee has been added.
+
+Standby reviewed scratch preparation read-only. Closed all findings: latest `combined-pgo-recipes-20261228-2300/PREPARATION.json` pins4copied parser/verifier files plus7candidate dependencies (analyze_deck.py, analyze_earliest_wins.py, suite_gate.py, transitive engine_bin.py/deck_registry.py and cost matrix/cache); requires candidate CWD for discard's import and strict verifier success BEFORE EVERY summary/verdict. Empty/nonpositive job manifests now fail. Ten synthetic integrity cases and the completed350game batchPASS. Fresh preparation is deterministic and observed stable candidateHEAD8a712fa77 before/after; prior recipes remain historical UNRUN receipts. Final source/PGO receipt remains root-owned and mandatory before activation. No formal process launched and no compiled source changed.
