@@ -1,7 +1,7 @@
 # PHANTOM plans: mechanism census and candidate folds (2026-12-28)
 
 Status: **WIP.** Source `aa9325837` builds in Release (`build/scratch/phantom/build0.DONE`, rc 0). The before/after
-oracle census completed; the focused unit build and held-out play A/B are running. Do not land from this report yet.
+oracle census and held-out play A/B completed; the focused unit build is running. Do not land from this report yet.
 
 ## Baseline mechanism census
 
@@ -52,5 +52,21 @@ Beasts 643→620. The heavy tier's PHANTOM count does not move. Light decisions 
 digests for Beasts and Cyclone change, so the raw oracle-gap increase cannot be read as seven new defects on
 identical decision states. The seven additional Beasts reports are one T5 plan in gi33 (Packleader, Wild Growth,
 Kaheera); Cyclone contributes eight additional APPLY-DROP-ORDER reports, offset by two fewer Beasts reports. Both
-need case review after the held-out
-play A/B. The pooled A/B (`ab/run_ab.sh`, 12 decks × 200 games × two arms) acquired the big-run lock at 21:59 UTC.
+need case review after the held-out play A/B. The pooled A/B (`ab/run_ab.sh`, 12 decks × 200 games × two arms)
+acquired the big-run lock at 21:59 UTC.
+
+## Held-out play A/B (2026-12-28, 22:15 UTC)
+
+`build/scratch/phantom/ab/report.txt` pairs 2,400 games, seed 9810001, at each deck's play settings. All 12 decks
+meet the net <= 0 turn bar: Cyclone -2 turns, Worldfire -5, Beasts 0, all other decks 0. Total net -7 turns;
+work units on/off 0.9969 and wall-milliseconds ratio 1.0100 (loaded host, not a speed verdict). Five games are
+slower: Beasts gi139 and Worldfire gi49, gi57, gi141, gi166.
+
+At depth 8 with budget 0, the first four recover their off-arm turns exactly (Beasts 5, Worldfire 4/5/5).
+Worldfire gi166 is **not recovered**: off T3, on T4, and on at d8/b0 still T4. The off arm at d8/b0 remains T3.
+Paired `MTG_NC_SEARCH=1` checks completed at d8/b0. The off arm loses its apparent T3 win and reaches T5
+(`digest=9de2464660d2f7ea`); the on arm also reaches T5 (`digest=739baca9adf77e3b`). Thus the off-arm T3
+advantage depends on revealed future information, and the changed admission does not worsen the turn when future
+information is hidden. The play lines differ, so this is a turn-level clairvoyance exception rather than
+byte-identical play. The other four slower games recover their off-arm turns at d8/b0. Source evidence:
+`build/scratch/phantom/ab/gi166-{off,on}-nc.{out,err}` and the paired replay report.
