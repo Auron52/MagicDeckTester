@@ -874,10 +874,18 @@ TEST_CASE("duel NC K: the death-turn tie-break orders exact ties by how late eac
     const std::vector<std::vector<int>> surv = { { 0, 3, 0, 3 }, { 0, 7, 0, kNoWin } };   // won samples are not read
     CHECK(nck::Pick({ a, b }, kMax) == 0);                    // without survival: the candidate order
     CHECK(nck::Pick({ a, b }, kMax, {}, {}, surv) == 1);      // with it: the one that dies later
-    // It sits ABOVE the land-drop order (a valuation difference, not an order among equals)...
-    CHECK(nck::Pick({ a, b }, kMax, {}, { 0, 1 }, surv) == 1);
+    // int12 exact-tie order (the parent's ruling 2026-12-28): land key, DR death turn, realised cost, candidate order.
+    // The land-drop order sits ABOVE it...
+    CHECK(nck::Pick({ a, b }, kMax, {}, { 0, 1 }, surv) == 0);
+    CHECK(nck::Pick({ a, b }, kMax, {}, { 1, 0 }, surv) == 1);
     // ...and the land-drop order still breaks a tie on survival too.
     CHECK(nck::Pick({ a, b }, kMax, {}, { 1, 0 }, { { 0, 5, 0, 5 }, { 0, 5, 0, 5 } }) == 1);
+    // The realised-cost key (a dropped cast, then wasted life) sits BELOW it...
+    CHECK(nck::Pick({ a, b }, kMax, {}, {}, surv, { 0, nck::CostTieKey(0, true, true, true, true) }) == 1);
+    // ...and decides only on an equal land key and an equal survival.
+    CHECK(nck::Pick({ a, b }, kMax, {}, { 0, 0 }, { { 0, 5, 0, 5 }, { 0, 5, 0, 5 } },
+                    { nck::CostTieKey(0, true, false, true, true), 0 }) == 1);
+    CHECK(nck::Pick({ a, b }, kMax, {}, { 0, 0 }, { { 0, 5, 0, 5 }, { 0, 5, 0, 5 } }, { 0, 0 }) == 0);
     // It never outranks a mean win turn: one turn faster in one sample wins over surviving to the horizon.
     CHECK(nck::Pick({ { 5, kNoWin, 5, kNoWin }, b }, kMax, {}, {}, { { 0, 1, 0, 1 }, { 0, kNoWin, 0, kNoWin } }) == 0);
     // ...nor a sample won.

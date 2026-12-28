@@ -460,12 +460,12 @@ inline TurnSolver::SearchLine PassLine(bool is_pre_combat, int max_turns)
 // THE AGGREGATE (one candidate's values on the K samples; win turn, max_turns + 1 = no win in that sample).
 // Order: (1) more samples with a win -- the duel's outcome is win / loss, and a sample with no win is the sweeper-shaped
 // failure (the plan dies or stalls in that world); (2) then the lower mean win turn, no-win counted as max_turns + 1 (the
-// search's own scale: sooner is better, and it is the K = 1 objective when K = 1); (2b) then the later death in the
-// samples not won (below; the caller measures it only for candidates tied on (1) and (2)); (3) then the candidate order
-// (sample 0's answer first, i.e. the K = 1 choice wins exact ties). Weights (likelihood of each sample, default 1)
-// multiply each sample's contribution to every sum.
-// (2b) THE DEATH-TURN TIE-BREAK (MTG_DUEL_DEATH_RANK, part of the D-7 valuation; USER ruled ON 2026-12-26: "We should
-// try to survive as long as possible"): among candidates EXACTLY tied on (1) and (2), the one that SURVIVES LONGER in
+// search's own scale: sooner is better, and it is the K = 1 objective when K = 1); then the exact-tie order (Pick): the
+// land key, the later death in the samples not won (below; the caller measures it only for candidates tied on (1), (2)
+// and the land key), the root plan's realised cost, then the candidate order (sample 0's answer first, i.e. the K = 1
+// choice wins exact ties). Weights (likelihood of each sample, default 1) multiply each sample's contribution to every sum.
+// (3b) THE DEATH-TURN TIE-BREAK (MTG_DUEL_DEATH_RANK, part of the D-7 valuation; USER ruled ON 2026-12-26: "We should
+// try to survive as long as possible"): among candidates EXACTLY tied on (1), (2) and the land key (3a), the one that SURVIVES LONGER in
 // the samples it does not win ranks first -- the weighted sum, over each candidate's no-win samples, of the turn it
 // dies on there (SurvivalTurn). Without it every no-win sample counted the same whatever the death turn, so the
 // K = 1 root's DR ordering never reached the K-sample choice. A RANKING only: it never outranks a difference in samples
@@ -522,23 +522,42 @@ inline int SurvivalTurn(long long tb, int max_turns)
     if (tb <= kTbOppDeathBase && tb >= kTbOppDeathBase - 1000) { return std::min(static_cast<int>(kTbOppDeathBase - tb), max_turns + 1); }
     return max_turns + 1;
 }
-// Index of the best candidate (values[c][k]). An EXACT tie on (1), (2) and (2b) goes to the lower `tie[c]` (the root's
-// own land-drop ORDER among equal plans, see LandTieKey), then to the lower index. -1 when there is none. `tie` empty
-// (or shorter than `values`) = every key 0, i.e. the lower index alone. `surv[c][k]` = candidate c's survival turn on
-// sample k (read on its no-win samples only); empty / short = alive everywhere (no effect).
+// Index of the best candidate (values[c][k]). THE EXACT-TIE ORDER (int12 integration, the parent's ruling 2026-12-28),
+// after (1) samples won and (2) summed win turn, in this order:
+//   (3a) the lower `tie[c]` -- the LAND KEY (the root's own land-drop ORDER among equal plans, LandTieKey);
+//   (3b) the later death in the samples not won -- the DR DEATH-TURN key (`surv`, Agg::surv; MTG_DUEL_DEATH_RANK);
+//   (3c) the lower `cost[c]` -- the ROOT PLAN'S REALISED COST (CostTieKey(0, ...): a dropped cast, then life spent
+//        for nothing);
+//   (3d) the lower index (the candidate order: sample 0's answer first).
+// -1 when there is none. `tie` / `cost` empty (or shorter than `values`) = every key 0. `surv[c][k]` = candidate c's
+// survival turn on sample k (read on its no-win samples only); empty / short = alive everywhere (no effect). A tie
+// vector built as CostTieKey(land, ...) with no `cost` still orders land first, then the cost bits, as before.
 inline int Pick(const std::vector<std::vector<int>>& values, int max_turns, const std::vector<double>& w = {},
-                const std::vector<int>& tie = {}, const std::vector<std::vector<int>>& surv = {})
+                const std::vector<int>& tie = {}, const std::vector<std::vector<int>>& surv = {},
+                const std::vector<int>& cost = {})
 {
+    constexpr double eps = 1e-9;
     int best = -1;
     Agg ba;
     auto key = [&](std::size_t c) { return c < tie.size() ? tie[c] : 0; };
+    auto ckey = [&](std::size_t c) { return c < cost.size() ? cost[c] : 0; };
     static const std::vector<int> kNone;
     for (std::size_t c = 0; c < values.size(); ++c)
     {
         const Agg a = Aggregate(values[c], max_turns, w, c < surv.size() ? surv[c] : kNone);
-        const bool exact_tie = best >= 0 && !Better(a, ba) && !Better(ba, a);
-        if (best < 0 || Better(a, ba) || (exact_tie && key(c) < key(static_cast<std::size_t>(best))))
-        { best = static_cast<int>(c); ba = a; }
+        bool take = best < 0;
+        if (!take)
+        {
+            const std::size_t b = static_cast<std::size_t>(best);
+            if (!TiedOnWinTurns(a, ba))
+            {
+                take = a.wins > ba.wins + eps || (std::abs(a.wins - ba.wins) <= eps && a.sum < ba.sum - eps);   // (1), (2)
+            }
+            else if (key(c) != key(b)) { take = key(c) < key(b); }                                               // (3a)
+            else if (std::abs(a.surv - ba.surv) > eps) { take = a.surv > ba.surv; }                              // (3b)
+            else { take = ckey(c) < ckey(b); }                                                                   // (3c)
+        }
+        if (take) { best = static_cast<int>(c); ba = a; }
     }
     return best;
 }
