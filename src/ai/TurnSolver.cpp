@@ -16473,7 +16473,11 @@ namespace spsx
 inline bool On() { static const bool v = EnvOn("MTG_SPS_XMEMO", true); return v; }
 inline bool Verify() { static const bool v = EnvOn("MTG_SPS_XMEMO_VERIFY"); return v; }
 inline bool GameOn() { static const bool v = EnvOn("MTG_SPSX_GAME", true); return v; }
-inline bool ScryFoldOn() { static const bool v = EnvOn("MTG_SPSX_SCRY_FOLD", true); return v; }
+inline bool ScryFoldOn()
+{
+    static const bool v = EnvOn("MTG_SPSX_SCRY_FOLD", true);
+    return heurarm::Flag(heurarm::SPSX_SCRY_FOLD, v);
+}
 inline thread_local std::uint64_t t_game_gen = 0;   // ++ by TurnSolver::ClearPerGameCaches (one memo scope per game)
 // Every library's full content and order: the one input a decision scope implied and a game scope must key.
 inline std::uint64_t LibSig(const GameState& state)
@@ -50178,7 +50182,8 @@ static void WalkPlanOwnedOrchardSubsets(OrchardSubsetContext& original,
     //      untwinned base (same position): a twin differs from its base in Action::scry_pin alone, which neither the
     //      cantrip hoist, the cast-order comparator, the provider's arrangement, the opener class nor the payoff number
     //      reads (the pin is read only where the spell resolves). Only selections holding a twinned cast are stored.
-    static const bool s_prep_fold = EnvOn("MTG_ORCHARD_PREP_FOLD", true);
+    static const bool s_prep_fold_env = EnvOn("MTG_ORCHARD_PREP_FOLD", true);
+    const bool s_prep_fold = heurarm::Flag(heurarm::ORCHARD_PREP_FOLD, s_prep_fold_env);
     const std::size_t nd = domain.candidates.size();
     std::vector<signed char> prep_opener(s_prep_fold ? nd : 0, 0), prep_payoff(s_prep_fold ? nd : 0, 0);
     std::vector<int> prep_rep(s_prep_fold ? nd : 0, 0);
