@@ -10825,6 +10825,20 @@ static bool SpellReducerOrderDomain(const GameState& state, const std::vector<Ac
     for (std::size_t i = 1; i < order.size(); ++i)
     {
         const Action& r = acts[static_cast<std::size_t>(order[i])];
+        // OATH OF NISSA (2026-12-24) joins the domain the same way: a planeswalker cast placed BEFORE an Oath cast is
+        // an inversion of the flat gate's credit (SameTurnWalkerAnyColorCredit), so the rescue may look for the
+        // Oath-first order when the rank order does not pay. Rescue-only, like the reducers: the (USER-owned) cast
+        // order is kept whenever it pays.
+        if (r.kind == Action::Kind::CastFromHand && r.def != nullptr && r.def->params.walker_spells_any_color_mana)
+        {
+            for (std::size_t k = 0; k < i; ++k)
+            {
+                const Action& w = acts[static_cast<std::size_t>(order[k])];
+                if (w.kind == Action::Kind::CastFromHand && w.def != nullptr && w.def->card.HasType(CardType::Planeswalker))
+                { return true; }
+            }
+            continue;
+        }
         if (r.kind != Action::Kind::CastFromHand || r.def == nullptr || !IsSpellReducerDef(*r.def)) { continue; }
         const std::vector<int> one{ order[i] };
         const SameTurnReducerCounts rc = CountSameTurnReducers(state, acts, one);
@@ -10848,7 +10862,8 @@ static bool SpellReducerOrderDomainSel(const GameState& state, const std::vector
     for (int j : sel)
     {
         const Action& a = cands[static_cast<std::size_t>(j)];
-        if (a.kind == Action::Kind::CastFromHand && a.def != nullptr && IsSpellReducerDef(*a.def)) { any = true; break; }
+        if (a.kind == Action::Kind::CastFromHand && a.def != nullptr
+            && (IsSpellReducerDef(*a.def) || a.def->params.walker_spells_any_color_mana)) { any = true; break; }
     }
     if (!any) { return false; }
     std::vector<int> ord;
@@ -10950,6 +10965,39 @@ static void SubtractPipCredit(ManaCost& bill, const ManaCost& credit)
     bill.black = std::max(0, bill.black - credit.black);
     bill.red   = std::max(0, bill.red   - credit.red);
     bill.green = std::max(0, bill.green - credit.green);
+}
+
+// SAME-SUBSET OATH OF NISSA (2026-12-24). A subset that CASTS a walker_spells_any_color_mana permanent next to
+// planeswalker casts pays those walkers "as though any mana were any colour" once it has resolved -- the cost
+// transform EffectiveSpellCost applies (WalkerAnyColorCost) is invisible to the walkers' enumerated a.cost, which was
+// priced before the Oath was in play. Without this the flat gate refuses "Oath, then a walker the Oath alone makes
+// payable" -- a completeness hole. Returned: the walkers' coloured pips, which the caller converts to generic
+// (amount unchanged). Sound in the same way as the reducer credits: the Oath is cast FIRST (the provider's
+// CastOrderRank puts it ahead of every walker) and each apply re-prices on the live board, so the credit is realised
+// or the apply refuses the cast; never stranded mana. Empty unless the subset casts an Oath -> every other deck is
+// unchanged.
+static ManaCost SameTurnWalkerAnyColorCredit(const std::vector<Action>& cands, const std::vector<int>& sel)
+{
+    ManaCost cred;
+    bool oath = false;
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.kind != Action::Kind::CastFromHand) { continue; }
+        const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+        if (d != nullptr && d->params.walker_spells_any_color_mana) { oath = true; break; }
+    }
+    if (!oath) { return cred; }
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.kind != Action::Kind::CastFromHand) { continue; }
+        const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+        if (d == nullptr || !d->card.HasType(CardType::Planeswalker)) { continue; }
+        cred.white += a.cost.white; cred.blue += a.cost.blue; cred.black += a.cost.black;
+        cred.red   += a.cost.red;   cred.green += a.cost.green;
+    }
+    return cred;
 }
 
 // SAME-SUBSET HINATA CREDIT (MTG_HINATA_SUBSET_CREDIT; the rationale and the soundness argument
@@ -18564,6 +18612,7 @@ static int PendingAttackDamageImpl(const GameState& state)
     // base_pw before the double-strike and Jitte math (Combat.cpp, `base_pw = ... + exalted_bonus`).
     int last_base_pw = 0;
     bool last_jitte_bearer = false;
+    bool loses_game = false;   // a connecting combat_damage_player_loses_game attacker (Vraska's Assassin)
     struct { int counters = 0, pump = 0, spend = 0; } last_jitte;
     for (const Permanent& p : state.battlefield)
     {
@@ -18604,6 +18653,12 @@ static int PendingAttackDamageImpl(const GameState& state)
         }
         last_base_pw = base_pw;
         last_jitte_bearer = jitte_bearer;
+        // Vraska the Unseen's Assassin (combat_damage_player_loses_game, batch B2): a carrier that connects makes the
+        // opponent LOSE (the combat core sets won_by_effect). Damage alone would price three 1/1s at 3 -- the
+        // Dragonstorm shape (GameState.h, OpponentHasLost): a win the executor recognises and the search never pursues.
+        // So a connecting carrier makes this projection LETHAL (below). Power > 0 is the connect test the combat core
+        // uses (`if (power > 0)`); a lone-attacker exalted bonus can only add to it.
+        if (adef != nullptr && adef->params.combat_damage_player_loses_game && base_pw > 0) { loses_game = true; }
         if (drana_board)
         {
             const bool fs = CreatureHasFirstStrike(p, state, &bs.fs);
@@ -18790,8 +18845,12 @@ static int PendingAttackDamageImpl(const GameState& state)
     {
         const int noncombat = trig_life_loss + trig_damage_any + trig_modal;
         const int combat    = dmg - noncombat;
-        if (combat > 0) { return noncombat + dmgev::ReplacePlayerDamage(state, 1 - active, combat).dealt; }
+        if (combat > 0) { dmg = noncombat + dmgev::ReplacePlayerDamage(state, 1 - active, combat).dealt; }
     }
+    // A connecting Assassin is a win: report at least the opponent's life, so every `>= life` reader (BoardLethalAsIs,
+    // the lethal cuts -- each VERIFIED by a real apply + combat through OpponentHasLost -- and the ordering scores) sees
+    // it. Not under Abyssal Persecutor's lock (the trigger does nothing then). 0 extra for every deck without a carrier.
+    if (loses_game && !PlayerCantWin(state, active)) { return std::max(dmg, state.Opponent().life); }
     return dmg;
 }
 
@@ -26423,6 +26482,35 @@ static int ActivationEquivTag(const GameState& state, const Permanent& src, cons
                               int mode, const ManaCost& cost, int chosen_x)
 {
     if (!FoldActSourcesOn())            { return 0; }
+    // A PROVIDER-ADMITTED TOKEN (DecisionProvider::TokenActivationSourceFoldAllowed; the Planeswalkers Food powerset, F7).
+    // PermIsPlainForFold refuses every token, because which token a plan spends can be read elsewhere in the plan; a
+    // provider that has checked every such reader in its list may admit one. Membership is then EXACT identity rather than
+    // plainness: the tag mixes the token's full RemovalSelfTargetFoldKey (every per-permanent field, attachments, other
+    // permanents' references to it) and its controller, so only field-identical tokens share a class, and FinalizeFoldTags
+    // still applies both of its conditions and the oldest-first prefix. Only a token reaches the hook (a non-token keeps
+    // the plain path byte-identically), and never in human play.
+    if (src.is_token && !HumanPlayActive() && ResolveProvider(state).TokenActivationSourceFoldAllowed(state, src))
+    {
+        std::uint64_t h = 0x544F4B454E464F4Cull;   // "TOKENFOL": disjoint from the plain path's seed
+        auto mix = [&h](std::uint64_t v)
+        { h ^= v + 0x9e3779b97f4a7c15ull + (h << 6) + (h >> 2); };
+        for (unsigned char c : name) { mix(c); }
+        mix(static_cast<std::uint64_t>(mode));
+        mix(static_cast<std::uint64_t>(chosen_x));
+        mix(static_cast<std::uint64_t>(cost.generic));
+        mix(static_cast<std::uint64_t>(cost.white));
+        mix(static_cast<std::uint64_t>(cost.blue));
+        mix(static_cast<std::uint64_t>(cost.black));
+        mix(static_cast<std::uint64_t>(cost.red));
+        mix(static_cast<std::uint64_t>(cost.green));
+        mix(static_cast<std::uint64_t>(cost.colorless));
+        mix(static_cast<std::uint64_t>(cost.has_x ? 1 : 0));
+        mix(static_cast<std::uint64_t>(cost.x_pips));
+        mix(static_cast<std::uint64_t>(src.controller_index));
+        for (unsigned char c : RemovalSelfTargetFoldKey(state, src)) { mix(c); }
+        const int t = static_cast<int>(h & 0x7fffffff);
+        return t == 0 ? 1 : t;
+    }
     if (!PermIsPlainForFold(state, src)) { return 0; }
     std::uint64_t h = 1469598103934665603ull;
     auto mix = [&h](std::uint64_t v)
@@ -35228,6 +35316,31 @@ static bool PonderSetIsMixed(const GameState& state, int n)
 // provider-ORDERED (DecisionProvider::PutBackRanking), identity-folded and NOT width-capped. Candidate 0
 // is the base plan. DEFAULT ON; MTG_PUTBACK_AXIS=0 leaves every put-back at the provider's default (an
 // A/B lever only -- shipping it off would be a greedy pick inside the window).
+// Planeswalkers batch C1 (2026-12-24): Jace, the Mind Sculptor's 0 ("Draw three cards, then put two cards from your
+// hand on top of your library in any order") is a put-back source on this axis too -- an ActivateLoyalty of a walker
+// whose ability is draw_put_back_from_hand, or a walker CAST variant carrying that ability (loyalty_ability). Its
+// resolution (ApplyLoyaltyAbility -> ResolvePutBackFromHand(n=2)) consumes the same ScriptedPutBack pin. Returns
+// the ability (amount = the draw count), or null. KNOWN LIMIT: a plan holding BOTH a Brainstorm-type card and
+// Jace 0 varies only the first put-back source in plan order and the second takes the provider default -- the
+// axis's own "vary ONE put-back per variant" rule; with the base plan's pin unset both resolve at candidate 0.
+// (A BORROWED Jace 0 on Nicol Bolas, Dragon-God -- batch D -- resolves through LoyaltyAbilityOf: the lender's ability.)
+static const CardParams::LoyaltyAbilityParam* LoyaltyPutBackAbility(const Action& act, const CardDefinition* d)
+{
+    if (act.kind != Action::Kind::ActivateLoyalty && act.kind != Action::Kind::CastFromHand) { return nullptr; }
+    const CardParams::LoyaltyAbilityParam* ab = LoyaltyAbilityOf(d, act.loyalty_ability);
+    return ab != nullptr && ab->effect == "draw_put_back_from_hand" ? ab : nullptr;
+}
+// Planeswalkers batch C2 (2026-12-24): Narset, Parter of Veils -2 ("look at the top four ... you may put a noncreature,
+// nonland card into your hand") -- a LOOK-TAKE dig source on the SEARCHED ETB-dig axis (the same pin
+// g_scripted_etbdig_choice its resolver PerformLookTakeDig consumes): an ActivateLoyalty of that ability, or a walker CAST
+// variant carrying it (loyalty_ability). Returns the ability (amount = the look count), or null.
+// (A BORROWED Narset -2 on Nicol Bolas, Dragon-God -- batch D -- resolves through LoyaltyAbilityOf: the lender's ability.)
+static const CardParams::LoyaltyAbilityParam* LoyaltyLookTakeDigAbility(const Action& act, const CardDefinition* d)
+{
+    if (act.kind != Action::Kind::ActivateLoyalty && act.kind != Action::Kind::CastFromHand) { return nullptr; }
+    const CardParams::LoyaltyAbilityParam* ab = LoyaltyAbilityOf(d, act.loyalty_ability);
+    return ab != nullptr && LoyaltyEffectIsLookTakeDig(ab->effect) ? ab : nullptr;
+}
 static bool PutBackAxisEnabled()
 {
     static const bool on = EnvOn("MTG_PUTBACK_AXIS", true);
@@ -35277,7 +35390,9 @@ static int PutBackAxisWidthUncapped(const GameState& state, const TurnSolver::Pl
     const bool threshold_loot = cast.kind == Action::Kind::ActivatePermAbility
                              && cast.ability_mode == Action::AbilityMode::ThresholdLoot
                              && cast.draw_target == 0;
-    int window = (tap_loot ? bd.params.tap_draw_count : threshold_loot ? 3 : std::max(0, bd.params.draw)) + 1;
+    const CardParams::LoyaltyAbilityParam* pw_pb = LoyaltyPutBackAbility(cast, &bd);   // Jace 0 (batch C1)
+    int window = (tap_loot ? bd.params.tap_draw_count : threshold_loot ? 3
+                  : pw_pb != nullptr ? std::max(1, pw_pb->amount) : std::max(0, bd.params.draw)) + 1;
     bool unsafe = !p.fetch_target.empty();
     for (std::size_t j = 0; j < p.actions.size(); ++j)
     {
@@ -35292,7 +35407,8 @@ static int PutBackAxisWidthUncapped(const GameState& state, const TurnSolver::Pl
         else if (d->tmpl == CardTemplate::DrawX || d->tmpl == CardTemplate::DrawUntilNonland) { unsafe = true; }
         if (PutBackPredictionUnsafe(*d)) { unsafe = true; }
     }
-    const int k = tap_loot ? bd.params.tap_post_draw_discard : threshold_loot ? 3 : bd.params.put_back_from_hand;
+    const int k = tap_loot ? bd.params.tap_post_draw_discard : threshold_loot ? 3
+                : pw_pb != nullptr ? 2 : bd.params.put_back_from_hand;
     // The multisets below are counted incrementally over card references (PutBackClassCounter: the
     // same class key and the same count PutBackCandidateCount gives over a copied vector).
     static thread_local PutBackClassCounter cc;
@@ -39884,14 +40000,21 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
     // Planeswalker: the loyalty cost is paid in loyalty, so any live walker qualifies. The
     // cast-carried activation (ApplyCastLoyaltyActivation) sets loyalty_activated_this_turn, so a
     // walker that already fired in-plan offers no key.
+    // Nicol Bolas, Dragon-God (batch D): a BORROWER's key carries its lender-set signature (BorrowedLenderSetSig, 0 for
+    // every other walker -> the key is unchanged), so a lender entering mid-plan -- a new borrowed ability, even when the
+    // lender itself already activated through its cast variant -- is a NEW key and arms the searched site-9 continuation.
     if (pp.loyalty_start > 0 && !pp.loyalty_abilities.empty()
         && p.loyalty > 0 && !p.loyalty_activated_this_turn)
-    { out.push_back(ActKey(num, kActLoyalty)); }
+    { out.push_back(ActKey(num, kActLoyalty) | (BorrowedLenderSetSig(state, num, *d) << 40)); }
 
+    // (The scans below read every ability the walker HAS -- own and, on a borrower, borrowed: ForEachLoyaltyAbility.)
     if (p.loyalty_activated_this_turn && state.floating_mana.red > 0)
     {
-        for (const auto& ab : pp.loyalty_abilities)
-        { if (ab.effect == "add_red_mana") { out.push_back(ActKey(num, kActLoyaltyManaContinuation)); break; } }
+        ForEachLoyaltyAbility(state, num, *d, [&](const CardParams::LoyaltyAbilityParam& ab) {
+            if (ab.effect != "add_red_mana") { return false; }
+            out.push_back(ActKey(num, kActLoyaltyManaContinuation));
+            return true;
+        });
     }
     // Nissa, Who Shakes the World: once she has activated this turn, her +1 may have untapped a land (and
     // floated its mana), which no enumeration made before it could spend. Keyed on the activation itself
@@ -39904,19 +40027,21 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
     // same-turn equip is not reached; disclosed in the card note).
     if (p.loyalty_activated_this_turn)
     {
-        for (const auto& ab : pp.loyalty_abilities)
-        {
-            if (ab.effect == "untap_land_animate")
-            { out.push_back(ActKey(num, kActLoyaltyUntapContinuation)); break; }
+        ForEachLoyaltyAbility(state, num, *d, [&](const CardParams::LoyaltyAbilityParam& ab) {
+            // Ral Zarek +1 (untap_own_mana_permanent, batch B1) is the same class: the mana permanent it untapped (or
+            // the float its pre-tap fold made) is spent by this continuation.
+            if (ab.effect == "untap_land_animate" || ab.effect == "untap_own_mana_permanent")
+            { out.push_back(ActKey(num, kActLoyaltyUntapContinuation)); return true; }
             if ((ab.effect == "beast_token_33" || ab.effect == "wurm_tokens_per_land")
                 && OwnHasteEquipmentOnBattlefield(state, ctrl))
-            { out.push_back(ActKey(num, kActLoyaltyTokenContinuation)); break; }
+            { out.push_back(ActKey(num, kActLoyaltyTokenContinuation)); return true; }
             // Garruk, Caller of Beasts: after his activation (the -3's put is what it is for; a +1 / -7 that leaves him
             // standing yields a spurious key -- an empty continuation, the safe direction). Opens only where the -3's
             // bit-9 mark arms the site.
             if (ab.effect == "put_green_creature_from_hand")
-            { out.push_back(ActKey(num, kActLoyaltyPutContinuation)); break; }
-        }
+            { out.push_back(ActKey(num, kActLoyaltyPutContinuation)); return true; }
+            return false;
+        });
     }
 
     // The PermAbilityMode sinks (the ModeSpec table in CollectActions). {T} modes need an untapped,
@@ -45523,15 +45648,21 @@ static int OptimisticTurnMana(const GameState& state)
         // NISSA, WHO SHAKES THE WORLD (+1: untap target land): an unactivated Nissa can untap a land this
         // phase (and float its mana first), so the turn's mana is not what the board plainly produces --
         // decline to prune while one could still activate (the budget-can-grow precedent).
+        // RAL ZAREK (+1: untap another target permanent -- untap_own_mana_permanent, Planeswalkers batch B1) is the same
+        // class as Nissa: an unactivated Ral can untap a tapped mana permanent this phase. And a BORROWER (Nicol Bolas,
+        // Dragon-God, batch D) has every such ability of the walkers beside it (ForEachLoyaltyAbility), even when they
+        // have already activated themselves.
         if (d && !p.loyalty_activated_this_turn && p.loyalty > 0)
         {
-            for (const auto& ab : d->params.loyalty_abilities)
-            {
-                if (ab.effect == "untap_land_animate") { return kNoManaCeiling; }
+            bool grows = false;
+            ForEachLoyaltyAbility(state, p.card.m_number, *d, [&](const CardParams::LoyaltyAbilityParam& ab) {
+                if (ab.effect == "untap_land_animate" || ab.effect == "untap_own_mana_permanent") { grows = true; }
                 // LILIANA OF THE DARK REALMS (-6: Swamps tap for {B}{B}{B}{B}): the same precedent -- an
                 // unactivated walker that can pay the -6 can make every untapped Swamp worth three more this phase.
-                if (ab.effect == "emblem_swamps_tap_bbbb" && p.loyalty >= -ab.delta) { return kNoManaCeiling; }
-            }
+                if (ab.effect == "emblem_swamps_tap_bbbb" && p.loyalty >= -ab.delta) { grows = true; }
+                return grows;
+            });
+            if (grows) { return kNoManaCeiling; }
         }
         // SAC-FOR-MANA (Treasure token / Lotus Bloom / Black Lotus). AvailableManaPool deliberately
         // does NOT count these -- they are modelled as an ACTION (Kind::SacForMana), not a source --
@@ -50253,6 +50384,435 @@ static std::vector<Action> CollectBankManaActions(const GameState& state, bool i
         }
     }
     return actions;
+}
+
+// ---- PLANESWALKERS BATCH C1 (2026-12-24): the SEARCHED OPTIONS of the loyalty abilities with a sub-choice ----------------
+// One list per (walker definition, ability), read by BOTH emission sites -- the on-board ActivateLoyalty emission and the
+// cast + activate variant table (SearchesWalkerCastActivation) -- so a walker activated the turn it lands offers exactly
+// the choices it offers from the battlefield. An option = (player_target, target permanent number, chosen_x, name pin,
+// ordering score); the ev is an ORDERING score only (the rollout prices every line). The engine prunes nothing
+// heuristically here: the player axis is restricted only by DecisionProvider::OffersLoyaltyTargetPlayer (never in human
+// play, never under MTG_UNPRUNED), and every other reduction is an identity fold or a sound dominance fold, each named:
+//   * OPPONENT-SIDE TARGETS ARE ENUMERATED (the free-turn lens, docs/design/opponent-lockdown-free-turns.md): under the
+//     lock trait (GoldFishRunner::DeckMayLockOpponent) removing an opponent creature, land or hand card is NOT
+//     automatically dominated -- the lock needs (no land OR no nonland in hand) AND no creature. Identity fold only:
+//     RemovalSelfTargetFoldKey (every per-permanent field) plus the 2HG head that owns it.
+//   * OWN-SIDE PERMANENT TARGETS of Karn -3 / Kaya -1 / Jace -1 are HUMAN PLAY ONLY (PROVISIONAL, the Oko -5 precedent):
+//     exiling / bouncing our own permanent is strictly harmful in this list (no ETB / leave / recast payoff to reuse).
+//   * HUMAN PLAY gets one action per admitted player (or one action) and is asked every sub-choice at RESOLUTION over
+//     the full rules-legal set (ApplyLoyaltyAbility's resolvers); Liliana -6's split rides plan variants (no pile prompt).
+struct C1LoyaltyOpt { std::int8_t pt = 0; int target = 0; int x = 0; std::string pin; int ev = 1; };
+static bool C1LoyaltyOwnOptions(const std::string& e)
+{
+    return e == "target_player_exiles_hand_card" || e == "exile_target_permanent" || e == "restart_game_unmodelled"
+        || e == "exile_from_single_graveyard_gain_if_creature" || e == "exile_target_nonland_permanent_mv_le"
+        || e == "look_top_target_player_may_bottom" || e == "bounce_target_creature"
+        || e == "each_player_discards_one" || e == "target_player_sacrifices_creature"
+        || e == "separate_piles_target_player_sacrifices"
+        // Planeswalkers batch C2 (2026-12-24): Teferi, Time Raveler -3, and the earlier abilities C2 moved onto the
+        // free-turn lens -- Chandra Nalaar -X, Sorin, Grim Nemesis -X, Vraska the Unseen -3, Elspeth, Sun's Champion -3.
+        || e == "bounce_up_to_one_art_cre_ench_draw" || e == "damage_x_target_creature"
+        || e == "damage_x_creature_or_walker_gain_life" || e == "destroy_target_nonland_permanent"
+        || e == "destroy_creatures_power_ge"
+        // Planeswalkers batch D (2026-12-24): Nicol Bolas, Dragon-God -3.
+        || e == "destroy_target_creature_or_planeswalker"
+        // Planeswalkers batch E (2026-12-26): Nicol Bolas, Planeswalker +3 / -2 (their searched targets moved here from the
+        // generic emission: the +3 was auto-resolved, the -2 a single best-power pick behind value gates).
+        || e == "destroy_target_noncreature_permanent" || e == "gain_control_target_creature";
+}
+// cast_number: the walker's own hand card when the options are read for a CAST variant (it leaves the hand before the
+// activation, so it is never a hand pick); 0 on the battlefield. loyalty: the walker's loyalty when it activates (on the
+// battlefield p.loyalty; for a cast variant EntryLoyalty) -- read only by the "-X" abilities (batch C2), whose X range it
+// bounds.
+static void C1LoyaltyOptions(const GameState& state, const CardDefinition& wdef, int li, std::vector<C1LoyaltyOpt>& out,
+                             int cast_number = 0, int loyalty = 0)
+{
+    constexpr int DMG = 100;
+    out.clear();
+    const CardParams::LoyaltyAbilityParam& ab = wdef.params.loyalty_abilities[static_cast<std::size_t>(li)];
+    const std::string& e = ab.effect;
+    const int me = state.active_player_index;
+    const bool human = HumanPlayActive();
+    const DecisionProvider& prov = ResolveProvider(state);
+    auto admitted = [&](int pt) {
+        return human || DecisionUnpruned() || prov.OffersLoyaltyTargetPlayer(state, wdef, li, pt);
+    };
+    auto push = [&](int pt, int target, int x, std::string pin, int ev) {
+        C1LoyaltyOpt o; o.pt = static_cast<std::int8_t>(pt); o.target = target; o.x = x; o.pin = std::move(pin);
+        o.ev = std::max(1, ev); out.push_back(std::move(o));
+    };
+    // Our hand's distinct non-staged names: copies of one name are the same card (the Vampires outlet fold).
+    auto own_hand_names = [&]() {
+        std::vector<std::string> names;
+        for (const Card& c : state.players[static_cast<std::size_t>(me)].hand)
+        {
+            if (c.m_is_staged || (cast_number != 0 && c.m_number == cast_number)) { continue; }
+            std::string n = c.m_name.str();
+            if (std::find(names.begin(), names.end(), n) == names.end()) { names.push_back(std::move(n)); }
+        }
+        return names;
+    };
+    if (e == "restart_game_unmodelled") { return; }   // Karn -14: Tier 4, not modelled (the card note)
+    if (e == "target_player_exiles_hand_card" || e == "each_player_discards_one")
+    {
+        // Karn +4 (target player; the opponent chooses its own card) / Liliana +1 (each player; our card is ours).
+        const bool karn = e == "target_player_exiles_hand_card";
+        if (karn && admitted(1)) { push(1, 0, 0, std::string(), DMG / 2); }
+        if (karn && !admitted(0)) { return; }
+        const int pt = 0;
+        const std::vector<std::string> names = human ? std::vector<std::string>{} : own_hand_names();
+        if (names.empty()) { push(pt, 0, 0, std::string(), karn ? 1 : DMG / 4); return; }
+        for (const std::string& n : names) { push(pt, 0, 0, n, karn ? 1 : DMG / 4); }
+        return;
+    }
+    if (e == "exile_target_permanent" || e == "exile_target_nonland_permanent_mv_le" || e == "bounce_target_creature")
+    {
+        auto legal = [&](const Permanent& q) {
+            if (e == "exile_target_nonland_permanent_mv_le") { return LoyaltyExileNonlandMvTargetLegal(state, q, ab.amount); }
+            if (e == "bounce_target_creature") { return q.card.IsCreature() || q.is_animated; }
+            return true;
+        };
+        if (human)
+        {
+            for (const Permanent& q : state.battlefield) { if (legal(q)) { push(0, 0, 0, std::string(), 1); break; } }
+            return;
+        }
+        std::vector<std::string> seen;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.controller_index == me || !legal(q)) { continue; }
+            std::string k = std::to_string(opponentdeck::HeadOfNumber(q.card.m_number)) + "#" + RemovalSelfTargetFoldKey(state, q);
+            if (std::find(seen.begin(), seen.end(), k) != seen.end()) { continue; }
+            seen.push_back(std::move(k));
+            push(0, q.card.m_number, 0, std::string(), q.card.IsLand() ? 2 * DMG : DMG);
+        }
+        return;
+    }
+    if (e == "exile_from_single_graveyard_gain_if_creature")
+    {
+        // Kaya +1. player_target = WHOSE graveyard; chosen_x = 1 + the number of cards. Folds (both SOUND):
+        //   * opponent's graveyard: as many cards as allowed (more owned-exile cards for Kaya -5, the life either way),
+        //     plus the one-card count exactly when every eligible card is a creature (a creature left behind pays a LATER
+        //     +1's life -- a real trade against one more exiled card);
+        //   * our graveyard: exactly one creature card when there is one (nothing in the list reads our graveyard, and our
+        //     own exiled cards count only for a self-targeted Kaya -5, which is never better than not activating), else
+        //     nothing;
+        //   * "no targets" only when neither of those exists (dominated by either: more owned exile / more life).
+        const int max_cards = std::max(1, ab.amount);
+        if (human) { push(1, 0, 0, std::string(), DMG / 2); push(0, 0, 0, std::string(), 1); return; }
+        auto counts = [&](int who, int& cr, int& nc) {
+            cr = nc = 0;
+            for (const Card& c : state.players[static_cast<std::size_t>(who)].graveyard)
+            {
+                if ((c.m_number >= GameState::kFirstTokenNumber && c.m_number < opponentdeck::kNumberBase)
+                    || c.m_number >= GameState::kFirstOppSpawnNumber) { continue; }
+                const CardDefinition* cd = CardDatabase::Instance().LookupCached(c);
+                ((cd != nullptr ? cd->card.IsCreature() : c.IsCreature()) ? cr : nc) += 1;
+            }
+        };
+        int ocr = 0, onc = 0, mcr = 0, mnc = 0;
+        counts(1 - me, ocr, onc);
+        counts(me, mcr, mnc);
+        const int ok = std::min(max_cards, ocr + onc);
+        if (ok > 0) { push(1, 0, ok + 1, std::string(), ok * DMG / 2 + (ocr > 0 ? DMG / 4 : 0)); }
+        if (ok > 1 && onc == 0) { push(1, 0, 2, std::string(), DMG / 2 + DMG / 4); }
+        if (mcr > 0) { push(0, 0, 2, std::string(), DMG / 4); }
+        if (out.empty()) { push(0, 0, 1, std::string(), 1); }
+        return;
+    }
+    if (e == "look_top_target_player_may_bottom")
+    {
+        // Jace +2: per admitted player, keep (chosen_x 1) / bottom (2); a library of fewer than two cards has one
+        // disposition (bottom IS top) -- an identity fold.
+        for (int pt : { 1, 0 })
+        {
+            if (!admitted(pt)) { continue; }
+            if (human) { push(pt, 0, 0, std::string(), DMG / 4); continue; }
+            const int who = pt != 0 ? 1 - me : me;
+            push(pt, 0, 1, std::string(), DMG / 4);
+            if (state.players[static_cast<std::size_t>(who)].library.size() >= 2) { push(pt, 0, 2, std::string(), DMG / 4); }
+        }
+        return;
+    }
+    if (e == "target_player_sacrifices_creature")
+    {
+        // Liliana -2: the opponent sacrifices its own choice (one option); at us, one option per identity class of our
+        // creatures (the victim pin), or one when we have none.
+        if (admitted(1))
+        {
+            bool any = false;
+            for (const Permanent& q : state.battlefield)
+            { if (q.controller_index != me && (q.card.IsCreature() || q.is_animated)) { any = true; break; } }
+            push(1, 0, 0, std::string(), any ? DMG : 1);
+        }
+        if (!admitted(0)) { return; }
+        if (human) { push(0, 0, 0, std::string(), 1); return; }
+        std::vector<std::string> seen;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.controller_index != me || !(q.card.IsCreature() || q.is_animated)) { continue; }
+            std::string k = RemovalSelfTargetFoldKey(state, q);
+            if (std::find(seen.begin(), seen.end(), k) != seen.end()) { continue; }
+            seen.push_back(std::move(k));
+            push(0, q.card.m_number, 0, std::string(), 1);
+        }
+        if (seen.empty()) { push(0, 0, 0, std::string(), 1); }
+        return;
+    }
+    if (e == "separate_piles_target_player_sacrifices")
+    {
+        // Liliana -6. At the opponent: one option per distinct OUTCOME of a split (pile A = lA lands + nA nonland
+        // permanents, the nonland permanents ordered creatures first -- ResolveSeparatePilesSacrifice; the opponent keeps
+        // by SeparatePilesOpponentKeepsA, USER ruling 13: the mixed land + creature pile, else more lands, else more
+        // nonland permanents, else pile A) -- two splits that leave the same kept (lands, nonlands, creatures) are the same
+        // board up to the identity of interchangeable opponent permanents. Human play gets the same split variants (no
+        // pile prompt). At us: NOT OFFERED, human play included (USER ruling 14, 2026-12-26).
+        if (admitted(1))
+        {
+            int L = 0, N = 0, C = 0;
+            for (const Permanent& q : state.battlefield)
+            {
+                if (q.controller_index == me || !opponentdeck::HeadControls(q, 1)) { continue; }
+                if (q.card.IsLand()) { ++L; continue; }
+                ++N;
+                if (q.card.IsCreature() || q.is_animated) { ++C; }
+            }
+            std::vector<int> outcomes;
+            for (int la = 0; la <= L; ++la)
+            {
+                for (int na = 0; na <= N; ++na)
+                {
+                    const int lb = L - la, nb = N - na;
+                    const int ca = std::min(na, C), cb = C - ca;
+                    const bool keep_a = SeparatePilesOpponentKeepsA(la, na, ca, lb, nb, cb);
+                    const int kept = keep_a ? (la * 64 + na) * 64 + ca : (lb * 64 + nb) * 64 + cb;
+                    if (std::find(outcomes.begin(), outcomes.end(), kept) != outcomes.end()) { continue; }
+                    outcomes.push_back(kept);
+                    const int lost_l = keep_a ? lb : la, lost_n = keep_a ? nb : na;
+                    push(1, 0, la * 64 + na + 1, std::string(), lost_l * 2 * DMG + lost_n * DMG);
+                }
+            }
+        }
+        return;
+    }
+    // ---- Planeswalkers batch E (2026-12-26): Nicol Bolas, Planeswalker +3 / -2 ---------------------------------------
+    if (e == "destroy_target_noncreature_permanent")
+    {
+        // +3 "Destroy target noncreature permanent": one action per OPPONENT noncreature permanent identity class (its
+        // lands, in practice -- which land it loses matters to the free-turn lock; HeadOfNumber#RemovalSelfTargetFoldKey).
+        // OWN targets: HUMAN PLAY ONLY (PROVISIONAL, the Karn -3 precedent -- destroying our own permanent is a pure loss in
+        // both lists that run him), except the provider-admitted own permanents below (batch F, USER ruling 6).
+        // HUMAN PLAY: one action whenever any noncreature permanent but Bolas exists (asked at resolution over all of them).
+        auto legal = [&](const Permanent& q) { return !q.card.IsCreature() && !q.is_animated; };
+        if (human)
+        {
+            for (const Permanent& q : state.battlefield)
+            {
+                if (legal(q) && q.card.m_number != cast_number && !q.card.HasType(CardType::Planeswalker))
+                { push(0, 0, 0, std::string(), 1); return; }
+            }
+            for (const Permanent& q : state.battlefield)
+            { if (legal(q) && q.controller_index != me) { push(0, 0, 0, std::string(), 1); return; } }
+            return;
+        }
+        std::vector<std::string> seen;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.controller_index == me || !legal(q)) { continue; }
+            std::string k = std::to_string(opponentdeck::HeadOfNumber(q.card.m_number)) + "#" + RemovalSelfTargetFoldKey(state, q);
+            if (std::find(seen.begin(), seen.end(), k) != seen.end()) { continue; }
+            seen.push_back(std::move(k));
+            push(0, q.card.m_number, 0, std::string(), q.card.IsLand() ? DMG : DMG / 2);
+        }
+        // Planeswalkers batch F (USER ruling 6): with NO opponent target the +3 is otherwise not activatable; a provider may
+        // admit some of our OWN noncreature permanents (DecisionProvider::OwnPermanentLoyaltyTargets -- the Planeswalkers
+        // provider: only when this +3 makes the ultimate payable next turn, ordered and lightly pruned). The engine hands
+        // it one representative per own identity class (the walker's own name excluded) and emits what it returns, in
+        // that order (searched).
+        if (seen.empty())
+        {
+            std::vector<int> reps;
+            for (const Permanent& q : state.battlefield)
+            {
+                if (q.controller_index != me || !legal(q) || q.card.m_number == cast_number) { continue; }
+                if (q.card.m_name == wdef.card.m_name) { continue; }
+                std::string k = "own#" + RemovalSelfTargetFoldKey(state, q);
+                if (std::find(seen.begin(), seen.end(), k) != seen.end()) { continue; }
+                seen.push_back(std::move(k));
+                reps.push_back(q.card.m_number);
+            }
+            if (!reps.empty())
+            {
+                const std::vector<int> kept = prov.OwnPermanentLoyaltyTargets(state, wdef, li, loyalty, reps);
+                int ev = static_cast<int>(kept.size());
+                for (int n : kept) { push(0, n, 0, std::string(), ev--); }
+            }
+        }
+        return;
+    }
+    if (e == "gain_control_target_creature")
+    {
+        // -2 "Gain control of target creature": one action per OPPONENT creature identity class, NO value gate (the free-turn
+        // lens: a stolen 0/1 spawn is a creature the lock no longer sees on the opponent's side). The ordering score is the
+        // creature's power (it attacks from our next turn: gained_control_this_turn). Our own creatures are not targets in
+        // any mode (gaining control of our own creature is a no-op). HUMAN PLAY: one action whenever an opponent creature
+        // exists (asked at resolution).
+        std::vector<std::string> seen;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.controller_index == me || !(q.card.IsCreature() || q.is_animated)) { continue; }
+            if (human) { push(0, 0, 0, std::string(), 1); return; }
+            std::string k = std::to_string(opponentdeck::HeadOfNumber(q.card.m_number)) + "#" + RemovalSelfTargetFoldKey(state, q);
+            if (std::find(seen.begin(), seen.end(), k) != seen.end()) { continue; }
+            seen.push_back(std::move(k));
+            push(0, q.card.m_number, 0, std::string(), std::max(1, q.EffectivePower()) * DMG);
+        }
+        return;
+    }
+    // ---- Planeswalkers batch C2 (2026-12-24) -------------------------------------------------------------------------
+    // THE FREE-TURN LENS applied to the earlier removal abilities batches B1 / B2 left human-only (the C1 reasoning above:
+    // under the lock trait removing an opponent creature is not automatically dominated). OPPONENT-side targets are
+    // enumerated with identity folds only (HeadOfNumber#RemovalSelfTargetFoldKey: every per-permanent field, damage
+    // marked included, plus the 2HG head); OWN-side targets stay HUMAN PLAY ONLY (PROVISIONAL, the C1 own-side rule:
+    // destroying / damaging / bouncing our own permanent is strictly harmful in this list -- no death, leave or recast
+    // payoff, checked 2026-12-24 against decks/Planeswalkers).
+    auto opp_classes = [&](const std::function<bool(const Permanent&)>& legal, std::vector<const Permanent*>& reps) {
+        std::vector<std::string> seen;
+        reps.clear();
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.controller_index == me || !legal(q)) { continue; }
+            std::string k = std::to_string(opponentdeck::HeadOfNumber(q.card.m_number)) + "#" + RemovalSelfTargetFoldKey(state, q);
+            if (std::find(seen.begin(), seen.end(), k) != seen.end()) { continue; }
+            seen.push_back(std::move(k));
+            reps.push_back(&q);
+        }
+    };
+    auto is_creature = [](const Permanent& q) { return q.card.IsCreature() || q.is_animated; };
+    // Lethal damage for an opponent creature: its toughness (every modifier, CombatToughnessOf) less the damage already
+    // marked, at least 1.
+    auto lethal = [&](const Permanent& q) { return std::max(1, CombatToughnessOf(q, state) - q.damage); };
+    if (e == "damage_x_target_creature")
+    {
+        // Chandra Nalaar -X ("X damage to target creature"; chosen_x = X + 1, the X paid at activation). Per opponent
+        // creature class with lethal amount r: X in 1..min(r, loyalty). FOLDS, both SOUND:
+        //   * X > r -> X = r: the creature dies either way and nothing else differs on the opponent's side; the larger X
+        //     only spends more of Chandra's loyalty, and nothing in this list rewards a lower loyalty (no "loyalty
+        //     leaves" payoff; a walker at higher loyalty can do everything a lower one can).
+        //   * X = 0 -> not activating: no damage is dealt; the activation only spends Chandra's once-a-turn use.
+        // SUB-LETHAL X (1..r-1) is KEPT: the marked damage can combine with a later damage source the same turn (Sorin
+        // -X, a second walker), so it is not provably dominated.
+        // HUMAN PLAY: every X in 0..loyalty whenever a creature is on the battlefield; the target asked at resolution.
+        if (human)
+        {
+            bool any = false;
+            for (const Permanent& q : state.battlefield) { if (is_creature(q)) { any = true; break; } }
+            if (any) { for (int x = 0; x <= loyalty; ++x) { push(0, 0, x + 1, std::string(), 1); } }
+            return;
+        }
+        std::vector<const Permanent*> reps;
+        opp_classes(is_creature, reps);
+        for (const Permanent* q : reps)
+        {
+            const int r = lethal(*q);
+            for (int x = 1; x <= std::min(r, loyalty); ++x)
+            { push(0, q->card.m_number, x + 1, std::string(), x == r ? DMG : 1); }
+        }
+        return;
+    }
+    if (e == "damage_x_creature_or_walker_gain_life")
+    {
+        // Sorin, Grim Nemesis -X ("X damage to target creature or planeswalker and you gain X life"). Per opponent
+        // creature / planeswalker class: EVERY X in 1..loyalty -- no over-lethal fold here, because each extra point of X
+        // is one more life (Sorin's own -9 counts the highest life total) for one less loyalty, a real trade. X = 0 is
+        // folded out (no damage, no life: dominated by not activating). HUMAN PLAY: every X in 0..loyalty (Sorin himself
+        // is always a legal target), the target asked at resolution.
+        if (human) { for (int x = 0; x <= loyalty; ++x) { push(0, 0, x + 1, std::string(), 1); } return; }
+        std::vector<const Permanent*> reps;
+        opp_classes([&](const Permanent& q) { return is_creature(q) || q.card.HasType(CardType::Planeswalker); }, reps);
+        for (const Permanent* q : reps)
+        {
+            const int r = is_creature(*q) ? lethal(*q) : std::max(1, q->loyalty);
+            for (int x = 1; x <= loyalty; ++x)
+            { push(0, q->card.m_number, x + 1, std::string(), (x >= r ? DMG : 0) + x * DMG / 10); }
+        }
+        return;
+    }
+    if (e == "destroy_target_nonland_permanent")
+    {
+        // Vraska the Unseen -3: one action per OPPONENT nonland permanent class. HUMAN PLAY: one action (Vraska herself is
+        // always a legal target), the target asked at resolution.
+        if (human) { push(0, 0, 0, std::string(), 1); return; }
+        std::vector<const Permanent*> reps;
+        opp_classes([](const Permanent& q) { return !q.card.IsLand(); }, reps);
+        for (const Permanent* q : reps) { push(0, q->card.m_number, 0, std::string(), DMG); }
+        return;
+    }
+    if (e == "destroy_target_creature_or_planeswalker")
+    {
+        // Nicol Bolas, Dragon-God -3 (batch D): one action per OPPONENT creature / planeswalker identity class (the Vraska
+        // -3 shape). HUMAN PLAY: one action (Bolas himself is always a legal target), the target asked at resolution.
+        if (human) { push(0, 0, 0, std::string(), 1); return; }
+        std::vector<const Permanent*> reps;
+        opp_classes([&](const Permanent& q) { return is_creature(q) || q.card.HasType(CardType::Planeswalker); }, reps);
+        for (const Permanent* q : reps) { push(0, q->card.m_number, 0, std::string(), DMG); }
+        return;
+    }
+    if (e == "destroy_creatures_power_ge")
+    {
+        // Elspeth, Sun's Champion -3 ("destroy all creatures with power 4 or greater"; no target, one action). Enumerated
+        // when an OPPONENT creature has power >= amount (CombatPowerOf -- GoldFishRunner::PopulateOpponentSpawns patterns
+        // 7 and 8 schedule a 4/4 and a 6/6 on turn 3). Otherwise it destroys only OUR creatures (or nothing) -- the
+        // own-side rule above (human play only). HUMAN PLAY: always offered (it has no target).
+        if (human) { push(0, 0, 0, std::string(), 1); return; }
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.controller_index != me && is_creature(q) && CombatPowerOf(q, state) >= std::max(1, ab.amount))
+            { push(0, 0, 0, std::string(), DMG); return; }
+        }
+        return;
+    }
+    if (e == "bounce_up_to_one_art_cre_ench_draw")
+    {
+        // Teferi, Time Raveler -3 ("return up to one target artifact, creature, or enchantment to its owner's hand; draw
+        // a card" -- the draw always happens). chosen_x 1 = no target; otherwise the target pin. Options:
+        //   * no target;
+        //   * every OWN non-token artifact / creature / enchantment identity class (RemovalSelfTargetFoldKey) -- a real
+        //     trade the search prices: re-buying Oath of Nissa's dig or Oath of Liliana's edict, a Doubling Season or a
+        //     Birds back for a recast, an animated Gideon back to re-enter;
+        //   * every OPPONENT one (a spawn token ceases to exist; the free-turn lens).
+        // FOLD (sound): an OWN TOKEN is dominated by "no target" -- it ceases to exist (CR 111.7) and the rest resolves
+        // identically; sound while nothing in the list rewards our token leaving the battlefield (checked 2026-12-24).
+        // HUMAN PLAY: "return nothing" plus one targeted action whenever a legal target exists (asked at resolution over
+        // every artifact / creature / enchantment, either side, tokens included).
+        auto legal = [&](const Permanent& q) {
+            return is_creature(q) || q.card.HasType(CardType::Artifact) || q.card.HasType(CardType::Enchantment);
+        };
+        auto is_token = [](const Card& c) {
+            return (c.m_number >= GameState::kFirstTokenNumber && c.m_number < opponentdeck::kNumberBase)
+                || c.m_number >= GameState::kFirstOppSpawnNumber;
+        };
+        push(0, 0, 1, std::string(), DMG / 2);
+        if (human)
+        {
+            for (const Permanent& q : state.battlefield) { if (legal(q)) { push(0, 0, 0, std::string(), 1); break; } }
+            return;
+        }
+        std::vector<std::string> seen;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.controller_index != me || !legal(q) || q.is_token || is_token(q.card)) { continue; }
+            std::string k = RemovalSelfTargetFoldKey(state, q);
+            if (std::find(seen.begin(), seen.end(), k) != seen.end()) { continue; }
+            seen.push_back(std::move(k));
+            const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+            push(0, q.card.m_number, 0, std::string(), qd != nullptr && qd->params.etb_dig_count > 0 ? DMG / 2 + DMG / 4 : DMG / 4);
+        }
+        std::vector<const Permanent*> reps;
+        opp_classes(legal, reps);
+        for (const Permanent* q : reps) { push(0, q->card.m_number, 0, std::string(), DMG / 2 + 1); }
+        return;
+    }
 }
 
 // Explicit collection mode. Nested/default collectors always see their own board;
@@ -55689,7 +56249,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // gated; see DecisionProvider::SearchesWalkerCastActivation). They share hand_index
             // with the plain cast (mutually exclusive), carry loyalty_ability (already folded
             // into the plan signature), and are applied right after the walker enters. Only
-            // TARGET-FREE abilities: the targeted ones (Oko's elk, Bolas's steal/destroy) carry
+            // TARGET-FREE abilities: the targeted ones (Oko's elk; Nicol Bolas, Planeswalker's +3 / -2 since batch E ride C1LoyaltyOptions) carry
             // their own searched target axes that do not fit a cast variant. Autonomous only --
             // human play reaches the activation through the main-phase re-prompt.
             if (def.params.loyalty_start > 0 && !def.params.loyalty_abilities.empty()
@@ -55697,14 +56257,50 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             {
                 constexpr int DMG = 100;
                 const Action base = actions.back();
-                for (int li = 0; li < static_cast<int>(def.params.loyalty_abilities.size()); ++li)
+                // Nicol Bolas, Dragon-God (batch D): a BORROWER's variants also carry every ability of every walker
+                // ALREADY on the battlefield (LoyaltyAbilityRefs: `ad` / `li` = the definition the ability is printed on
+                // and its index there -- its option list and provider prune -- and `li_act` = the encoded
+                // Action::loyalty_ability). The cost is still tested against the CAST walker's entry loyalty.
+                const int cast_hand_number = (base.hand_index >= 0
+                    && base.hand_index < static_cast<int>(state.players[state.active_player_index].hand.size()))
+                        ? state.players[state.active_player_index].hand[static_cast<std::size_t>(base.hand_index)].m_number
+                        : 0;
+                std::vector<LoyaltyAbilityRef> lrefs;
+                LoyaltyAbilityRefs(state, cast_hand_number, def, lrefs);
+                for (const LoyaltyAbilityRef& lref : lrefs)
                 {
-                    const CardParams::LoyaltyAbilityParam& ab = def.params.loyalty_abilities[li];
-                    if (ab.delta < 0 && def.params.loyalty_start < -ab.delta) { continue; }
+                    const CardDefinition& ad = *lref.def;
+                    const int li = lref.li;
+                    const int li_act = lref.code;
+                    const CardParams::LoyaltyAbilityParam& ab = ad.params.loyalty_abilities[static_cast<std::size_t>(li)];
+                    // Can-pay test against the loyalty the walker will ENTER with (EntryLoyalty: Doubling
+                    // Season doubles it), the same count the enter site uses.
+                    if (ab.delta < 0 && EntryLoyalty(state, state.active_player_index, def) < -ab.delta) { continue; }
+                    // Planeswalkers batch C1 (2026-12-24): the abilities with their own sub-choice read the SAME option
+                    // list as the on-board emission (C1LoyaltyOptions); the pins ride tutor_target (EncodeCastLoyaltyPin,
+                    // decoded by ApplyCastLoyaltyActivation).
+                    if (C1LoyaltyOwnOptions(ab.effect))
+                    {
+                        std::vector<C1LoyaltyOpt> opts;
+                        C1LoyaltyOptions(state, ad, li, opts, cast_hand_number,
+                                         EntryLoyalty(state, state.active_player_index, def));
+                        for (const C1LoyaltyOpt& o : opts)
+                        {
+                            Action v = base;
+                            v.loyalty_ability = li_act;
+                            v.eval            = base.eval + o.ev;
+                            v.player_target   = o.pt;
+                            v.tutor_target    = EncodeCastLoyaltyPin(o.target, o.x, o.pin);
+                            actions.push_back(std::move(v));
+                        }
+                        continue;
+                    }
                     int extra = 0;
                     if      (ab.effect == "kavu_token")                     { extra = 3 * DMG; }
                     else if (ab.effect == "food_token")                     { extra = DMG / 3; }
-                    else if (ab.effect == "face_damage")                    { extra = ab.amount * DMG; }
+                    // Nicol Bolas, Planeswalker -9 (batch E): under Doubling Season he enters at 10, so the -9 the turn he
+                    // lands (the Dragon-God -8 shape). His +3 / -2 read the shared option list above.
+                    else if (ab.effect == "damage_target_player_discard_sacrifice") { extra = ab.amount * DMG * 2; }
                     else if (ab.effect == "lifegain_creatures_plus_walkers") { extra = DMG; }
                     else if (ab.effect == "pridemate_token")                { extra = 2 * DMG; }
                     else if (ab.effect == "knight_ally_token_22")           { extra = 2 * DMG; }
@@ -55729,10 +56325,76 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                         }
                         extra = ab.amount * DMG * bodies;
                     }
+                    // Planeswalkers batch B1 (2026-12-24): every B1 ability that is enumerated autonomously is a cast
+                    // variant too (the DS turn: Chandra -8 / Ral -7 / Ajani -7 the turn they land on doubled loyalty;
+                    // Ral +1 untapping a land the cast tapped). Ordering scores only.
+                    else if (ab.effect == "loyalty_only")                   { extra = 1; }
+                    else if (ab.effect == "damage_any_target_gain_life" || ab.effect == "damage_any_target"
+                             || ab.effect == "damage_target_player"
+                             || ab.effect == "damage_target_player_and_creatures") { extra = ab.amount * DMG; }
+                    else if (ab.effect == "destroy_all_lands_target_player") { extra = 5 * DMG; }
+                    else if (ab.effect == "untap_own_mana_permanent")       { extra = DMG / 2; }
+                    else if (ab.effect == "extra_turns_coin_flips")         { extra = ab.amount * DMG; }
+                    // Planeswalkers batch B2 (2026-12-24): every B2 ability enumerated autonomously is a cast variant too
+                    // (the DS turn: Elspeth -7 / Sorin -9 / Vraska -7 / Nissa -7 the turn they land on doubled loyalty).
+                    // The human-only -3s and Sorin's -X are absent (not enumerated autonomously). Ordering scores only.
+                    else if (ab.effect == "plant_token_01")                 { extra = DMG / 4; }
+                    else if (ab.effect == "counter_each_own_creature")
+                    {
+                        int bodies = 0;
+                        for (const Permanent& q : state.battlefield)
+                        {
+                            if (q.controller_index == state.active_player_index && (q.card.IsCreature() || q.is_animated))
+                            { ++bodies; }
+                        }
+                        extra = std::max(1, ab.amount) * DMG * bodies;
+                    }
+                    else if (ab.effect == "gain_draw_per_land")
+                    {
+                        int lands = 0;
+                        for (const Permanent& q : state.battlefield)
+                        { if (q.controller_index == state.active_player_index && q.card.IsLand()) { ++lands; } }
+                        extra = lands * DMG / 2;
+                    }
+                    else if (ab.effect == "soldier_tokens_11")              { extra = std::max(1, ab.amount) * DMG; }
+                    else if (ab.effect == "reveal_top_to_hand_opp_loses_mv") { extra = 2 * DMG; }
+                    else if (ab.effect == "vampire_knight_tokens_highest_life")
+                    {
+                        int n = 0;
+                        for (const Player& pl : state.players) { n = std::max(n, pl.life); }
+                        extra = n * DMG;
+                    }
+                    else if (ab.effect == "assassin_tokens")                { extra = state.Opponent().life * DMG; }
+                    // Planeswalkers batch C1: the generic-axis C1 abilities (target player only, or no choice at all).
+                    else if (ab.effect == "damage_target_player_owned_exile_gain") { extra = DMG; }
+                    else if (ab.effect == "draw_put_back_from_hand")        { extra = DMG / 2; }
+                    else if (ab.effect == "exile_library_shuffle_hand_in")  { extra = 5 * DMG; }
+                    // Planeswalkers batch C2: Narset -2 (its pick rides the plan-level ETB-dig axis, which recognises the
+                    // cast variant carrying it); Teferi +1 is loyalty_only (above).
+                    else if (LoyaltyEffectIsLookTakeDig(ab.effect))         { extra = DMG / 2; }
+                    // Planeswalkers batch D: Nicol Bolas, Dragon-God +1 (a draw + an opponent exile) and -8 (the DS turn:
+                    // he enters at 8 and the -8 wins -- ordered first). His -3 reads the shared option list above.
+                    else if (ab.effect == "draw_then_opponents_exile_hand_or_permanent") { extra = DMG; }
+                    else if (ab.effect == "opponents_without_legend_creature_or_walker_lose")
+                    { extra = std::max(1, state.Opponent().life) * DMG * 2; }
                     else { continue; }   // targeted / value-gated abilities: not a cast variant
                     Action v = base;
-                    v.loyalty_ability = li;
+                    v.loyalty_ability = li_act;
                     v.eval            = base.eval + extra;
+                    // THE TARGET-PLAYER AXIS on the cast variant (batch B1): one variant per admitted player, the
+                    // opponent first -- the same set and the same provider restriction as the on-board emission.
+                    if (ab.target_player)
+                    {
+                        const DecisionProvider& tprov = ResolveProvider(state);
+                        for (int pt : { 1, 0 })
+                        {
+                            if (!DecisionUnpruned() && !tprov.OffersLoyaltyTargetPlayer(state, ad, li, pt)) { continue; }
+                            Action t = v;
+                            t.player_target = static_cast<std::int8_t>(pt);
+                            actions.push_back(std::move(t));
+                        }
+                        continue;
+                    }
                     actions.push_back(std::move(v));
                 }
             }
@@ -57551,12 +58213,59 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             const CardDefinition* pd = CardDatabase::Instance().LookupCached(p.card);
             if (!pd || pd->params.loyalty_abilities.empty()) { continue; }
             const std::vector<Card>& gy = state.players[state.active_player_index].graveyard;
-            for (int li = 0; li < static_cast<int>(pd->params.loyalty_abilities.size()); ++li)
+            // NICOL BOLAS, DRAGON-GOD (Planeswalkers batch D): the walker's abilities are its own plus -- on a borrower --
+            // every ability of every OTHER planeswalker on the battlefield (LoyaltyAbilityRefs: one lender per name, the
+            // identity fold). Inside this loop `ad` / `li` are the definition the ability is PRINTED on and its index
+            // there (the lender's for a borrowed one: its option list, its provider prune, its animate params) and
+            // `li_act` is the Action's loyalty_ability (the encoded index for a borrowed one); the cost is paid from
+            // THIS walker's loyalty (p.loyalty), and every self-reference is this walker (p).
+            std::vector<LoyaltyAbilityRef> lrefs;
+            LoyaltyAbilityRefs(state, p.card.m_number, *pd, lrefs);
+            for (const LoyaltyAbilityRef& lref : lrefs)
             {
-                const CardParams::LoyaltyAbilityParam& ab = pd->params.loyalty_abilities[li];
+                const CardDefinition* const ad = lref.def;
+                const int li = lref.li;
+                const int li_act = lref.code;
+                const CardParams::LoyaltyAbilityParam& ab = ad->params.loyalty_abilities[static_cast<std::size_t>(li)];
                 if (ab.delta < 0 && p.loyalty < -ab.delta) { continue; }   // cost unpayable
+                // Planeswalkers batch C1 (2026-12-24): the abilities with their own sub-choice emit from the shared option
+                // list (C1LoyaltyOptions -- the cast-variant table reads the same one). Pins: enchant_target = the
+                // permanent, chosen_x = 1 + the count / split, tutor_target = the hand-card name.
+                if (C1LoyaltyOwnOptions(ab.effect))
+                {
+                    std::vector<C1LoyaltyOpt> opts;
+                    C1LoyaltyOptions(state, *ad, li, opts, 0, p.loyalty);
+                    for (const C1LoyaltyOpt& o : opts)
+                    {
+                        Action ca;
+                        ca.kind            = Action::Kind::ActivateLoyalty;
+                        ca.card_name       = p.card.m_name;
+                        ca.hand_index      = -1;
+                        ca.cost            = ManaCost{};
+                        ca.sac_source_id   = p.card.m_number;
+                        ca.loyalty_ability = li_act;
+                        ca.enchant_target  = o.target;
+                        ca.chosen_x        = o.x;
+                        ca.tutor_target    = o.pin;
+                        ca.player_target   = o.pt;
+                        ca.eval            = o.ev;
+                        ca.is_noncreature  = true;
+                        actions.push_back(std::move(ca));
+                    }
+                    continue;
+                }
+                // The generic-axis C1 abilities start from their ordering score (no branch of the chain below matches
+                // them): Kaya -5 (the owned-exile count at the opponent), Jace 0, Jace -12.
                 int ev = 1;
-                int steal_target = 0;   // steal_creature: the searched victim (0 = n/a)
+                if (ab.effect == "damage_target_player_owned_exile_gain")
+                { ev = std::max(1, OwnedExileCount(state, 1 - state.active_player_index) * DMG); }
+                else if (ab.effect == "draw_put_back_from_hand") { ev = DMG / 2; }
+                else if (ab.effect == "exile_library_shuffle_hand_in") { ev = 5 * DMG; }
+                // Nicol Bolas, Dragon-God (batch D): +1 (a draw + the opponent's exile) and -8 (the alternate win -- ordered
+                // first). Ordering scores only; the rollout prices both (the -8 through won_by_effect / OpponentHasLost).
+                else if (ab.effect == "draw_then_opponents_exile_hand_or_permanent") { ev = DMG; }
+                else if (ab.effect == "opponents_without_legend_creature_or_walker_lose")
+                { ev = std::max(1, state.Opponent().life) * DMG * 2; }
                 if (ab.effect == "kavu_token") { ev = 3 * DMG; }
                 else if (ab.effect == "counters_up_to_two")
                 {
@@ -57575,58 +58284,6 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     for (const Card& c : gy) { if (ZoneCard(c).IsMulticolored()) { fuel = true; break; } }
                     if (!fuel) { continue; }
                     ev = 2 * DMG;
-                }
-                else if (ab.effect == "destroy_own_noncreature")
-                {
-                    // Fuel = ANY legal target. The opponent's noncreature permanents come first
-                    // (shared passive-opponent setup): destroying one is free --
-                    // without a target the +3 -> +3 -> -9 ramp cannot be walked at all.
-                    bool opp_fuel = false, own_fuel = false;
-                    for (const Permanent& q : state.battlefield)
-                    {
-                        if (q.card.IsCreature()) { continue; }
-                        if (q.controller_index != state.active_player_index) { opp_fuel = true; break; }
-                        if (q.card.m_number != p.card.m_number
-                            && !q.card.HasType(CardType::Planeswalker)) { own_fuel = true; }
-                    }
-                    if (!opp_fuel && !own_fuel) { continue; }
-                    // Free when it eats THEIR permanent; a real cost when it eats ours (the search
-                    // prices the destroyed permanent itself through the rollout either way).
-                    ev = 1;
-                }
-                else if (ab.effect == "steal_creature")
-                {
-                    // Bolas -2 ("gain control of target creature"). The card note used to call this
-                    // a pure loyalty sink because the only targets are opponent spawn tokens "that
-                    // never attack/block for anyone" -- true of a spawn the OPPONENT controls, false
-                    // of one we have taken (USER, 2026-08-16). Pattern 8 spawns a 6/6.
-                    // Target is SEARCHED (enchant_target), like Oko's elk_target.
-                    int best = 0, best_pow = 0;
-                    bool any_theirs = false;
-                    for (const Permanent& q : state.battlefield)
-                    {
-                        if (q.controller_index == state.active_player_index) { continue; }
-                        if (!q.card.IsCreature()) { continue; }
-                        any_theirs = true;
-                        const int pw = q.EffectivePower();
-                        if (pw > best_pow) { best_pow = pw; best = q.card.m_number; }
-                    }
-                    // LEGALITY vs VALUE. "Gain control of target creature" is legal the moment a
-                    // creature we do not control exists (CR 602.2b); the two tests below are VALUE
-                    // gates -- "nothing worth taking", "the swing lands outside the horizon". They
-                    // stay for the search and stand down for a HUMAN, who is entitled to a play the
-                    // AI would rank badly (viewer report 2026-09-02 item 4).
-                    if (!HumanPlayActive())
-                    {
-                        if (best_pow <= 0) { continue; }   // nothing worth taking
-                    }
-                    else if (!any_theirs) { continue; }    // no legal target -> not activatable
-                    steal_target = best;
-                    // It CANNOT attack this turn -- gaining control resets summoning sickness
-                    // (CR 302.6) -- so the swing starts next turn. Price it as the attacks it will
-                    // actually make inside the horizon, not as immediate damage.
-                    ev = best_pow * DMG * std::max(0, ExpectedAttacks(state) - 1);
-                    if (ev <= 0) { if (!HumanPlayActive()) { continue; } ev = 1; }
                 }
                 else if (ab.effect == "lifegain_creatures_plus_walkers")
                 {
@@ -57782,7 +58439,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     ev = 0;
                     if (!p.entered_this_turn && !p.gained_control_this_turn && !p.tapped)
                     {
-                        const int pw = pd->params.animate_power
+                        const int pw = ad->params.animate_power
                                      + ComputeLordBonus(p.card, state, state.active_player_index,
                                                         /*all_creature_types=*/false, &p).first;
                         ev = std::max(0, pw) * DMG;
@@ -57851,7 +58508,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 {
                     Action a;
                     a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
-                    a.hand_index = -1; a.sac_source_id = p.card.m_number; a.loyalty_ability = li;
+                    a.hand_index = -1; a.sac_source_id = p.card.m_number; a.loyalty_ability = li_act;
                     a.tutor_target = ""; a.ponder_keep = 0; a.eval = 2 * gamesetup::OpponentHeads() * DMG;
                     a.is_noncreature = true;
                     std::vector<std::string> options;
@@ -57937,7 +58594,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                         Action a;
                         a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
                         a.hand_index = -1; a.cost = ManaCost{}; a.sac_source_id = p.card.m_number;
-                        a.loyalty_ability = li; a.enchant_target = c.second; a.eval = body; a.is_noncreature = true;
+                        a.loyalty_ability = li_act; a.enchant_target = c.second; a.eval = body; a.is_noncreature = true;
                         actions.push_back(std::move(a));
                     }
                     ev = 1;   // the zero-target action (banks the loyalty), emitted below
@@ -57959,7 +58616,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                         Action a;
                         a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
                         a.hand_index = -1; a.cost = ManaCost{}; a.sac_source_id = p.card.m_number;
-                        a.loyalty_ability = li; a.chosen_x = n + 1; a.eval = std::max(1, n * DMG / 2);
+                        a.loyalty_ability = li_act; a.chosen_x = n + 1; a.eval = std::max(1, n * DMG / 2);
                         a.is_noncreature = true;
                         actions.push_back(std::move(a));
                     }
@@ -58001,7 +58658,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                         Action a;
                         a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
                         a.hand_index = -1; a.cost = ManaCost{}; a.sac_source_id = p.card.m_number;
-                        a.loyalty_ability = li; a.chosen_x = n_picks > 0 ? k + 1 : 0;
+                        a.loyalty_ability = li_act; a.chosen_x = n_picks > 0 ? k + 1 : 0;
                         a.eval = n_picks > 0 ? DMG / 3 : 1; a.is_noncreature = true;
                         actions.push_back(std::move(a));
                     }
@@ -58029,7 +58686,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                             Action a;
                             a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
                             a.hand_index = -1; a.cost = ManaCost{}; a.sac_source_id = p.card.m_number;
-                            a.loyalty_ability = li; a.enchant_target = q.card.m_number; a.chosen_x = mode;
+                            a.loyalty_ability = li_act; a.enchant_target = q.card.m_number; a.chosen_x = mode;
                             a.eval = (mode == 1 && q.controller_index == state.active_player_index
                                       && CanAttackFull(q, state.battlefield, state.active_player_index))
                                    ? std::max(1, x * DMG) : 1;
@@ -58083,7 +58740,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                         Action a;
                         a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
                         a.hand_index = -1; a.cost = ManaCost{}; a.sac_source_id = p.card.m_number;
-                        a.loyalty_ability = li; a.tutor_target = hc.m_name.str();
+                        a.loyalty_ability = li_act; a.tutor_target = hc.m_name.str();
                         a.eval = std::max(1, std::max(0, hd->card.m_power.value_or(0)) * DMG
                                              * std::max(0, ExpectedAttacks(state) - 1));
                         a.is_noncreature = true;
@@ -58104,7 +58761,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                         Action a;
                         a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
                         a.hand_index = -1; a.cost = ManaCost{}; a.sac_source_id = p.card.m_number;
-                        a.loyalty_ability = li; a.eval = 1; a.is_noncreature = true;   // tutor_target "" = put nothing
+                        a.loyalty_ability = li_act; a.eval = 1; a.is_noncreature = true;   // tutor_target "" = put nothing
                         actions.push_back(std::move(a));
                     }
                     continue;
@@ -58124,13 +58781,94 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     {
                         if (!q.card.IsCreature() && !q.is_animated) { continue; }
                         Action a; a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
-                        a.hand_index = -1; a.sac_source_id = p.card.m_number; a.loyalty_ability = li;
+                        a.hand_index = -1; a.sac_source_id = p.card.m_number; a.loyalty_ability = li_act;
                         a.enchant_target = q.card.m_number; a.eval = 1; a.is_noncreature = true;
                         actions.push_back(std::move(a));
                     }
                     continue;
                 }
-                else if (ab.effect == "face_damage") { ev = ab.amount * DMG; }
+                // ---- Planeswalkers batch B1 (2026-12-24). ev values are ORDERING scores only (the rollout prices the
+                // line). The target_player effects get their player axis from the generic emission below.
+                else if (ab.effect == "loyalty_only") { ev = 1; }   // Ajani Vengeant +1 (inert target: loyalty only)
+                else if (ab.effect == "damage_any_target_gain_life" || ab.effect == "damage_any_target"
+                         || ab.effect == "damage_target_player" || ab.effect == "damage_target_player_and_creatures")
+                { ev = std::max(1, ab.amount * DMG); }
+                else if (ab.effect == "destroy_all_lands_target_player") { ev = 5 * DMG; }
+                else if (ab.effect == "untap_own_mana_permanent")
+                {
+                    // Ral Zarek +1. WHICH permanent it untaps is the mana layer's (ResolveUntapOwnManaPermanent), never a
+                    // branch here (USER 2026-12-16); the land it frees is spent by the site-9 continuation
+                    // (kActLoyaltyUntapContinuation).
+                    ev = DMG / 2;
+                }
+                else if (ab.effect == "extra_turns_coin_flips") { ev = std::max(1, ab.amount * DMG); }
+                // (Chandra Nalaar -X: emitted from C1LoyaltyOptions since batch C2.)
+                // ---- Planeswalkers batch B2 (2026-12-24). ev values are ORDERING scores only (the rollout prices the line).
+                else if (ab.effect == "plant_token_01")
+                {
+                    // Nissa, Voice of Zendikar +1: a 0/1 Plant (no damage of its own; a body for the -2's counters).
+                    ev = std::max(1, DMG / 4);
+                }
+                else if (ab.effect == "counter_each_own_creature")
+                {
+                    // Nissa -2: +1 power on each creature we control, every remaining attack step (doubled per Doubling
+                    // Season in the apply; not here -- an ordering score).
+                    int bodies = 0;
+                    for (const Permanent& q : state.battlefield)
+                    {
+                        if (q.controller_index == state.active_player_index && (q.card.IsCreature() || q.is_animated))
+                        { ++bodies; }
+                    }
+                    ev = std::max(1, ab.amount) * DMG * bodies * std::max(0, ExpectedAttacks(state));
+                    if (ev <= 0) { ev = 1; }   // legal with no creature: resolves as nothing
+                }
+                else if (ab.effect == "gain_draw_per_land")
+                {
+                    // Nissa -7: X cards (and X life, goldfish-inert but for Sorin's -9 count), X = our lands.
+                    int lands = 0;
+                    for (const Permanent& q : state.battlefield)
+                    { if (q.controller_index == state.active_player_index && q.card.IsLand()) { ++lands; } }
+                    ev = std::max(1, lands * DMG / 2);
+                }
+                else if (ab.effect == "soldier_tokens_11")
+                {
+                    // Elspeth, Sun's Champion +1: three 1/1s attacking from next turn (the knight_ally_token_22 shape).
+                    ev = std::max(1, ab.amount) * DMG * std::max(0, ExpectedAttacks(state) - 1);
+                    if (ev <= 0) { ev = 1; }
+                }
+                // (Elspeth -3, Vraska -3, Sorin -X: emitted from C1LoyaltyOptions since batch C2.)
+                else if (ab.effect == "reveal_top_to_hand_opp_loses_mv")
+                {
+                    // Sorin +1: a card into hand plus its mana value off the opponent's life.
+                    ev = 2 * DMG;
+                }
+                else if (LoyaltyEffectIsLookTakeDig(ab.effect))
+                {
+                    // Narset, Parter of Veils -2 (batch C2): legal with or without a match (a whiff still bottoms the
+                    // four). WHICH match is taken is the searched ETB-dig axis (a plan variant per legal pick). Ordering
+                    // score only: a card into hand when the top holds a match.
+                    ev = LookTakeDigLegalNow(state, state.active_player_index, std::max(1, ab.amount),
+                                             LoyaltyDigTypes(), -1).empty() ? 1 : DMG;
+                }
+                else if (ab.effect == "vampire_knight_tokens_highest_life")
+                {
+                    // Sorin -9: N 1/1 lifelinkers attacking from next turn, N = the highest life total.
+                    int n = 0;
+                    for (const Player& pl : state.players) { n = std::max(n, pl.life); }
+                    ev = std::max(1, n) * DMG * std::max(1, ExpectedAttacks(state) - 1);
+                }
+                else if (ab.effect == "assassin_tokens")
+                {
+                    // Vraska -7: three Assassins; any one connecting next turn WINS (the combat core's
+                    // combat_damage_player_loses_game). Priced as the opponent's whole life total -- a win.
+                    ev = std::max(1, state.Opponent().life) * DMG;
+                }
+                else if (ab.effect == "damage_target_player_discard_sacrifice")
+                {
+                    // Nicol Bolas, Planeswalker -9 (batch E): the damage plus the opponent's emptied hand and board (the
+                    // lock pieces). Ordering score only; the rollout prices the line.
+                    ev = ab.amount * DMG * 2;
+                }
                 else if (ab.effect == "food_token") { ev = DMG / 3; }
                 else if (ab.effect == "elk_transform")
                 {
@@ -58202,7 +58940,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                         ea.hand_index      = -1;
                         ea.cost            = ManaCost{};
                         ea.sac_source_id   = p.card.m_number;
-                        ea.loyalty_ability = li;
+                        ea.loyalty_ability = li_act;
                         ea.enchant_target  = tgt;
                         ea.eval            = gain * DMG
                                              - (costs_mana ? s_dork_ramp * std::min(ExpectedAttacks(state), 4) : 0);
@@ -58220,10 +58958,27 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 a.hand_index      = -1;
                 a.cost            = ManaCost{};   // the cost is the loyalty delta
                 a.sac_source_id   = p.card.m_number;
-                a.loyalty_ability = li;
-                a.enchant_target  = steal_target;   // 0 for every ability that takes no target
+                a.loyalty_ability = li_act;
+                a.enchant_target  = 0;   // the targeted abilities emit their own actions (C1LoyaltyOptions / above)
                 a.eval            = ev;
                 a.is_noncreature  = true;
+                // THE TARGET-PLAYER AXIS (LoyaltyAbilityParam::target_player; batch A 2026-12-24): one action per
+                // admitted player -- the opponent (player_target 1) first, then the controller (0). The engine offers
+                // both; DecisionProvider::OffersLoyaltyTargetPlayer may only RESTRICT (never in human play, never under
+                // MTG_UNPRUNED). A provider that drops both leaves no action, like any other refused option.
+                if (ab.target_player)
+                {
+                    const DecisionProvider& tprov = ResolveProvider(state);
+                    for (int pt : { 1, 0 })
+                    {
+                        if (!HumanPlayActive() && !DecisionUnpruned()
+                            && !tprov.OffersLoyaltyTargetPlayer(state, *ad, li, pt)) { continue; }
+                        Action t = a;
+                        t.player_target = static_cast<std::int8_t>(pt);
+                        actions.push_back(std::move(t));
+                    }
+                    continue;
+                }
                 actions.push_back(std::move(a));
             }
         }
@@ -86339,11 +87094,16 @@ static void ApplyLogLoyaltyIfFired(const GameState& state, const ApplyLogWalker&
     if (after != nullptr && !after->loyalty_activated_this_turn) { return; }   // did not fire
     const CardDefinition* d = CardDatabase::Instance().Lookup(b.name);
     std::string text = "loyalty";
-    if (d && ability_index >= 0 && ability_index < static_cast<int>(d->params.loyalty_abilities.size()))
+    const CardDefinition* src = nullptr;
+    if (const CardParams::LoyaltyAbilityParam* labp = LoyaltyAbilityOf(d, ability_index, &src))
     {
-        text = "loyalty " + LoyaltyAbilityText(d->params.loyalty_abilities[ability_index]);
-        const auto& lab = d->params.loyalty_abilities[ability_index];
-        if (lab.effect == "swamps_pump_or_shrink_target" || lab.effect == "search_swamp_to_hand")
+        // A BORROWED ability (Nicol Bolas, Dragon-God, batch D) names its lender.
+        text = "loyalty " + (src != d ? src->card.m_name.str() + "'s " : std::string()) + LoyaltyAbilityText(*labp);
+        const auto& lab = *labp;
+        if (lab.effect == "swamps_pump_or_shrink_target" || lab.effect == "search_swamp_to_hand"
+            || lab.effect == "exile_from_single_graveyard_gain_if_creature"            // Planeswalkers batch C1
+            || lab.effect == "look_top_target_player_may_bottom" || lab.effect == "separate_piles_target_player_sacrifices"
+            || lab.effect == "bounce_up_to_one_art_cre_ench_draw" || LoyaltyEffectHasXCost(lab.effect))   // batch C2
         { text += LoyaltyChoiceSuffix(lab, chosen_x); }
         text += LoyaltyPutPickSuffix(lab, pick);   // Garruk, Caller of Beasts -3's put card (empty elsewhere)
     }
@@ -88107,8 +88867,21 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     // ordinary inline route still consumes only its small rider payload.
     std::optional<Action> native_cast_action;
     bool human_requested_suffix = true;
+    // A CAST THAT FOLLOWS AN ACTIVATION (DecisionProvider::CastFollowsActivation; Planeswalkers' extra Oath of Nissa after
+    // Nicol Bolas, Planeswalker's ability, USER 2026-12-26). `post_act_casts` = the top-level plan's own cast actions
+    // (pointers into plan.actions) the provider placed after the trailing activation of `post_act_anchor` (a source
+    // m_number); apply_one HOLDS such a cast when its cast section reaches it (`armed_cast_src`, set by arm_cast_action,
+    // is the action being cast) and the trailing pass releases it right after that activation (release_post_act), or at
+    // the end of the main trailing pass when the activation never ran. A section a partition truncation ended never
+    // reaches the hold (apply_one's bp_truncate return comes first), so a truncated cast stays uncast, as before. Empty
+    // for every deck whose provider defers nothing -> byte-identical.
+    const Action* armed_cast_src = nullptr;
+    std::vector<const Action*> post_act_casts;
+    std::vector<const Action*> post_act_held;
+    int post_act_anchor = 0;
     const auto arm_cast_action = [&](const Action& action)
     {
+        armed_cast_src = &action;
         cast_riders = CastRiders::Of(action);
         if (state.HasOwnedStackRules())
         {
@@ -88300,6 +89073,18 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         if (g_line_order_record != nullptr) { g_line_order_record->push_back(std::string(what) + " " + card); }
     };
     auto line_order_trace = [&](const char* what, const Action& a) { line_order_note(what, a.card_name.str()); };
+    // ...and the undo of the LAST note, for a cast held past its cast-section position (post_act_casts): the note is
+    // made again where the cast really happens. Touches only the data sinks (the stderr trace is diagnostic).
+    auto line_order_unnote = [&](const char* what, const std::string& card)
+    {
+        const std::string entry = std::string(what) + " " + card;
+        if (g_line_order_capture != nullptr && g_apd_depth == 1 && !g_line_order_capture->empty()
+            && g_line_order_capture->back() == entry)
+        { g_line_order_capture->pop_back(); }
+        if (g_line_order_record != nullptr && g_play_event_sink != nullptr && g_real_resolution
+            && !g_line_order_record->empty() && g_line_order_record->back() == entry)
+        { g_line_order_record->pop_back(); }
+    };
     // A STEP OF THE HUMAN'S SEQUENCE THAT DID NOT HAPPEN (USER 2026-10-22, the review of the "**" pin:
     // a failed step is reported, never silent). Into g_human_step_fail_sink (AIEngine's commit preview
     // and the validation read it: a line whose step cannot be applied where the human put it is
@@ -89865,6 +90650,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         // never hand one to a later apply_one call that arms none (the karoo-held Aura release, the
         // Aura recast, the alt-payload loop, a cascade hit).
         const CastRiders riders = cast_riders.Take();
+        const Action* const cast_src = std::exchange(armed_cast_src, nullptr);   // ...and its source action (post_act_casts)
         // Ilharg's death "may" (Action::dies_tuck, Boars I5b item 3): pinned over the WHOLE inline cast + resolution
         // (an emerge victim at the cast, a legend-rule loser at the resolution). Executor twins: CastSpellFromHand's
         // scope and the StackEntry copy EffectHandler::Resolve installs.
@@ -89907,6 +90693,15 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         // plan is not ours to make. One guard here rather than in each of the seven cast loops.
         // Never set unless MTG_EQUIP_DRAW_BP_INLINE is on -> byte-identical otherwise.
         if (bp_truncate) { return; }
+        // A CAST THAT FOLLOWS AN ACTIVATION (post_act_casts): held here, released by the trailing pass. Its line-order
+        // note (made by the cast loop just before this call) moves with it.
+        if (cast_src != nullptr && !post_act_casts.empty()
+            && std::find(post_act_casts.begin(), post_act_casts.end(), cast_src) != post_act_casts.end())
+        {
+            post_act_held.push_back(cast_src);
+            line_order_unnote("cast", name);
+            return;
+        }
         // Diagnostic only (default OFF -> byte-identical), and deliberately BEFORE the karoo hold
         // below so the trace records every cast that ENTERS apply_one, including one the hold defers.
         if (EquipRouteTraceOn() && EquipRouteInProgress() && !s_human_play)   // search frames only
@@ -93578,12 +94373,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             // have. Lands never reach this branch (they are played, not cast), so this cannot
             // double-apply. Lockstep with EffectHandler::EnterBattlefield.
             if (def.params.enters_tapped) { perm.tapped = true; }
-            // Planeswalker: starting loyalty + display-mirror counter (lockstep w/ EffectHandler).
-            if (def.params.loyalty_start > 0)
-            {
-                perm.loyalty = def.params.loyalty_start;
-                perm.counters.Add(Counter{Counter::Type::Loyalty, def.params.loyalty_start});
-            }
+            // Planeswalker: starting loyalty + display-mirror counter, doubled per Doubling Season
+            // (PutEntryLoyalty; lockstep w/ EffectHandler).
+            if (def.params.loyalty_start > 0) { PutEntryLoyalty(state, perm, def); }
             // FADING (CR 702.32, Saproling Burst): "this enchantment enters with seven fade
             // counters on it." An ENTERS-WITH replacement, so it belongs in this pre-push window
             // beside loyalty_start -- and routed through PutFadeCounters so Doubling Season doubles
@@ -93815,8 +94607,10 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             {
                 const ApplyLogWalker log_walker = ApplyLogWalkerBefore(state, 0, def.card.m_name.str());   // ONE-APPLIER LOG
                 ApplyCastLoyaltyActivation(state, state.active_player_index, cast_number,
-                                           def.card.m_name.str(), cast_loyalty);
-                ApplyLogLoyaltyIfFired(state, log_walker, cast_loyalty);
+                                           def.card.m_name.str(), cast_loyalty, cast_player_target,
+                                           tutor_target);   // batch C1: the ability's own pins (EncodeCastLoyaltyPin)
+                const CastLoyaltyPin log_pin = DecodeCastLoyaltyPin(tutor_target);
+                ApplyLogLoyaltyIfFired(state, log_walker, cast_loyalty, log_pin.chosen_x, log_pin.name);
             }
         }
 
@@ -95881,6 +96675,33 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     // order interleave dispatches an activation from INSIDE the ordered cast loop, so this has to
     // be assigned by then. A lambda definition executes nothing, so the realised sequence -- casts,
     // Krenko taps, trailing activations -- is exactly what it was.
+    // The release of the held casts (post_act_casts): each is cast now, through the same arm + apply_one pair the cast
+    // loops use (the Chandra nested-cast precedent below), and noted where it happens. The hold list is cleared first,
+    // so the release itself is never held again.
+    auto release_post_act = [&]()
+    {
+        if (post_act_held.empty()) { return; }
+        std::vector<const Action*> held;
+        held.swap(post_act_held);
+        post_act_casts.clear();
+        static const bool s_trace = EnvOn("MTG_PW_EXTRA_OATH_TRACE");   // diagnostic, default off: count the releases
+        for (const Action* hp : held)
+        {
+            const Action& a = *hp;
+            if (s_trace)
+            {
+                std::fprintf(stderr, "[cast-after-act] job=%s T%d real=%d %s\n",
+                             heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-", state.turn_number,
+                             g_real_resolution ? 1 : 0, a.card_name.c_str());
+            }
+            line_order_trace("cast", a);
+            arm_cast_action(a);
+            apply_one(a.card_name, false, false, a.discard_lands, a.alt_cost, a.alt_lifegain, a.tutor_target, a.chosen_x,
+                      a.soulfire_own_targets, a.ponder_keep, a.crackle_targets, a.splice_count, a.chosen_float_color,
+                      a.enchant_target, a.bestow, a.replicate_count, a.convoke_green, a.convoke_other, a.phyrexian_life,
+                      a.evoke, a.adventure, a.kicked);
+        }
+    };
     apply_trailing_activations =
         [&](const std::vector<Action>& trailing_acts_in)
     {
@@ -97224,8 +98045,10 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             const PaidExileCastScope chandra_host(&chandra_cast);
             const ApplyLogWalker log_walker = ApplyLogWalkerBefore(state, a.sac_source_id, "");   // ONE-APPLIER LOG
             ApplyLoyaltyAbility(state, state.active_player_index, a.sac_source_id, a.loyalty_ability,
-                                a.enchant_target, a.tutor_target, a.ponder_keep == 1, a.chosen_x - 1);
+                                a.enchant_target, a.tutor_target, a.ponder_keep == 1, a.chosen_x - 1, a.player_target);
             ApplyLogLoyaltyIfFired(state, log_walker, a.loyalty_ability, a.chosen_x, a.tutor_target.str());
+            // A cast the provider placed right after this activation (post_act_casts).
+            if (!post_act_held.empty() && a.sac_source_id == post_act_anchor) { release_post_act(); }
         }
         else if (a.kind == Action::Kind::GarthActivate)
         {
@@ -97566,6 +98389,33 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     land_slot_top_armed = true;   // the plan's land position counts THIS section's casts (consumed at entry)
     human_v2_armed      = human_v2;   // the whole-sequence walk, TOP-LEVEL section only (consumed at entry)
     if (rs_body) { linepay::RsArm(3); }
+    // CASTS THAT FOLLOW AN ACTIVATION (post_act_casts; DecisionProvider::CastFollowsActivation), decided once on the board
+    // the plan starts its cast section from. Never in human play (the person's order stands). One virtual call for every
+    // deck whose provider defers nothing.
+    post_act_casts.clear();
+    post_act_held.clear();
+    post_act_anchor = 0;
+    if (!s_human_play)
+    {
+        const DecisionProvider& pa_prov = ResolveProvider(state);
+        if (pa_prov.DefersCastsPastActivations())
+        {
+            for (const Action& act : plan.actions)
+            {
+                if (act.kind != Action::Kind::ActivateLoyalty) { continue; }
+                for (const Action& c : plan.actions)
+                {
+                    if (c.kind != Action::Kind::CastFromHand || c.sacrifice_land) { continue; }
+                    const CardDefinition* cd = c.def ? c.def : CardDatabase::Instance().LookupInterned(c.card_name);
+                    if (cd == nullptr || !pa_prov.CastFollowsActivation(state, *cd, act)) { continue; }
+                    if (post_act_anchor != 0 && post_act_anchor != act.sac_source_id) { continue; }   // one anchor
+                    post_act_anchor = act.sac_source_id;
+                    if (std::find(post_act_casts.begin(), post_act_casts.end(), &c) == post_act_casts.end())
+                    { post_act_casts.push_back(&c); }
+                }
+            }
+        }
+    }
     apply_plan_actions(plan.actions, plan.searched_order);
     if (rs_body && t_restart_unwinding != 0) { return; }   // a restart returning (LinePayProbe.h)
     if (t_main_setup_trial != nullptr && t_main_setup_trial->head == &plan_in)
@@ -97667,6 +98517,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     else if (!pending_cont_acts.empty()) { apply_trailing_activations(pending_cont_acts); }
     pending_cont_acts.clear();
     main_trailing_done = true;
+    // A held cast whose activation never ran (post_act_casts) is cast here, at the end of the main trailing pass.
+    release_post_act();
+    post_act_casts.clear();
     // F3's witness: the shuffle ordinal at the end of the main phase's trailing pass (see pbfan::Table).
     if (pbtbl_want && pbtbl.valid && !pbtbl.have_trail)
     {
@@ -99499,6 +100352,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state,
         // actually grows every turn, i.e. a systematic fd-diverge. Param-gated -> byte-identical for
         // every deck without such a card.
         PerformEndStepLifegainTokens(state);
+        PerformEndStepWalkerZombies(state);   // Oath of Liliana (lockstep twin of the other world's call)
         // Pyrohemia's no-creatures end-step sacrifice (lockstep twin of GameEngine::EndStep).
         PerformEndStepNoCreatureSacrifice(state);
         // Abiding Grace's end-step "choose one" (lockstep twin of GameEngine::EndStep, same position: last).
@@ -99882,6 +100736,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state,
     state.draw_trigger_mark       = 0;             // ...and the Niv draw-trigger watermark with it (same lockstep)
     ap.life_gained_this_turn      = 0;             // Fortifying Draught lifegain-count resets each turn (same lockstep)
     ap.cards_cycled_or_discarded_this_turn = 0;    // Hollow One cycle/discard count (same lockstep)
+    for (Player& pl : state.players) { pl.walker_entered_this_turn = false; }   // Oath of Liliana's bit: per TURN, both players (same lockstep)
     ap.equip_activated_this_turn = false;          // Kili's waiver is per TURN (same lockstep)
     ap.land_entered_this_turn    = false;          // Rest for the Weary's landfall history (same lockstep)
     state.hedron_mill_trigger_ordinal = 0;
@@ -102005,6 +102860,7 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
             case Action::Kind::ActivateLoyalty:
                 w.Begin(kSigM); w.Put("PW#"); w.Int(act.sac_source_id); w.Put('a'); w.Int(act.loyalty_ability);
                 w.Put('t'); w.Int(act.enchant_target);
+                if (act.player_target != 0) { w.Put('p'); w.Int(act.player_target); }   // target-player axis (opponent)
                 if (act.chosen_x > 0) { w.Put('x'); w.Int(act.chosen_x); }   // Nissa -8's count (0 elsewhere)
                 if (act.ponder_keep >= 0) { w.Put('c'); w.Put(act.tutor_target); w.Put('k'); w.Int(act.ponder_keep); }
                 // Garruk, Caller of Beasts -3's put card (and a put Indrik's DA<n> pin): distinct decisions.
@@ -105238,6 +106094,53 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
             const ManaCost ccred = SameTurnColoredReducerPipCredit(cands, sel);
             SubtractPipCredit(combined, ccred);
             SubtractPipCredit(noncreature_combined, ccred);
+        }
+        // Same-subset OATH OF NISSA: the subset's walker casts pay their coloured pips with any mana once the Oath
+        // has resolved (SameTurnWalkerAnyColorCredit) -- pips become generic, amount unchanged.
+        {
+            const ManaCost wcred = SameTurnWalkerAnyColorCredit(cands, sel);
+            const int wpips = wcred.white + wcred.blue + wcred.black + wcred.red + wcred.green;
+            if (wpips > 0)
+            {
+                SubtractPipCredit(combined, wcred);             combined.generic             += wpips;
+                SubtractPipCredit(noncreature_combined, wcred); noncreature_combined.generic += wpips;
+            }
+        }
+        // INTERPLANAR BEACON (batch B1): each walker cast was priced with the fed-mode transform while the Beacon was
+        // untapped (BeaconWalkerFixCost: its {C} ties the fix to that Beacon). One Beacon fixes ONE cast, so a subset
+        // with more transformed walker casts than untapped Beacons would sum {C} pips no board can pay -- refusing a
+        // subset that pays with the Beacon on one walker and the printed cost on the other. The excess {C} is relaxed
+        // to generic (LENIENT: the gate is a necessary-condition filter; every apply re-prices on the live board, so an
+        // over-admitted subset is refused there, never paid with phantom mana). Inert without a Beacon on board.
+        {
+            int beacons = -1;
+            int transformed = 0;
+            for (int j : sel)
+            {
+                const Action& a = cands[static_cast<std::size_t>(j)];
+                if (a.kind != Action::Kind::CastFromHand) { continue; }
+                const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+                if (d == nullptr || !d->card.HasType(CardType::Planeswalker)
+                    || a.cost.colorless <= d->card.m_mana_cost.colorless) { continue; }
+                if (beacons < 0)
+                {
+                    beacons = 0;
+                    for (const Permanent& q : state.battlefield)
+                    {
+                        if (q.controller_index != state.active_player_index || q.tapped) { continue; }
+                        const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+                        if (qd != nullptr && qd->params.fed_two_colors_walker_only) { ++beacons; }
+                    }
+                }
+                ++transformed;
+            }
+            const int excess = std::min(transformed - std::max(0, beacons), combined.colorless);
+            if (transformed > 0 && excess > 0)
+            {
+                combined.colorless -= excess;             combined.generic             += excess;
+                const int nexcess = std::min(excess, noncreature_combined.colorless);
+                noncreature_combined.colorless -= nexcess; noncreature_combined.generic += nexcess;
+            }
         }
         // Same-subset HINATA discount (MTG_HINATA_SUBSET_CREDIT): a subset that casts her gets
         // each other cast's would-be per-target discount. Same soundness shape as metalcraft
@@ -109356,6 +110259,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                     msf.push_back("PW#" + std::to_string(act.sac_source_id)
                                   + "a" + std::to_string(act.loyalty_ability)
                                   + "t" + std::to_string(act.enchant_target)
+                                  + (act.player_target != 0 ? "p" + std::to_string(act.player_target) : std::string())
                                   + (act.chosen_x > 0 ? "x" + std::to_string(act.chosen_x) : std::string())
                                   + (act.ponder_keep >= 0 ? "c" + act.tutor_target.str() + "k" + std::to_string(act.ponder_keep)
                                      // Garruk, Caller of Beasts -3's put card: lockstep with PlanSignatureFast.
@@ -112127,18 +113031,32 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
             const CardDefinition* cast = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
             if (cast && !cast->params.gy_self_cast_requires_control_subtype.empty()) { mask |= 1 << 9; }
         }
+        // Ral Zarek +1 carried on his CAST (the cast-variant table, batch B1): the land the cast tapped and the +1
+        // untapped is spent by a SEARCHED site-9 continuation, exactly as for the on-board activation below.
+        // (Every ability below is read through LoyaltyAbilityOf, so a BORROWED one -- Nicol Bolas, Dragon-God, batch D --
+        // marks exactly as the lender's own activation would.)
+        if (a.kind == Action::Kind::CastFromHand && a.loyalty_ability >= 0)
+        {
+            const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+            const CardParams::LoyaltyAbilityParam* cab = LoyaltyAbilityOf(d, a.loyalty_ability);
+            if (cab != nullptr && cab->effect == "untap_own_mana_permanent") { mask |= 1 << 9; }
+            // Planeswalkers batch C2: a cast-carried activation that puts cards in hand (LoyaltyEffectPutsInHand) --
+            // the cards are castable this main through a SEARCHED site-10 continuation, as for the on-board activation.
+            if (cab != nullptr && LoyaltyEffectPutsInHand(cab->effect)
+                && BpPutInHandEnabled() && BpHandEntryEnabled()) { mask |= 1 << 10; }
+        }
         if (a.kind == Action::Kind::ActivateLoyalty)
         {
             const CardDefinition* d = CardDatabase::Instance().Lookup(a.card_name);
-            if (d && a.loyalty_ability >= 0 && a.loyalty_ability < static_cast<int>(d->params.loyalty_abilities.size())
-                && d->params.loyalty_abilities[a.loyalty_ability].effect == "add_red_mana") { mask |= 1 << 9; }
-            if (d && a.loyalty_ability >= 0 && a.loyalty_ability < static_cast<int>(d->params.loyalty_abilities.size()))
+            const CardParams::LoyaltyAbilityParam* oab = LoyaltyAbilityOf(d, a.loyalty_ability);
+            if (oab != nullptr && oab->effect == "add_red_mana") { mask |= 1 << 9; }
+            if (oab != nullptr)
             {
-                const std::string& eff = d->params.loyalty_abilities[a.loyalty_ability].effect;
+                const std::string& eff = oab->effect;
                 // Nissa +1's untapped land / float (kActLoyaltyUntapContinuation), and Garruk's +1 / -6
                 // tokens under a haste Equipment (kActLoyaltyTokenContinuation): the continuation that
                 // spends them is SEARCHED (bp_choice variants), never an unchallengeable front pick.
-                if (eff == "untap_land_animate") { mask |= 1 << 9; }
+                if (eff == "untap_land_animate" || eff == "untap_own_mana_permanent") { mask |= 1 << 9; }
                 // Liliana of the Dark Realms -6: the emblem's {B}{B}{B}{B} Swamps (kActSwampEmblemMana).
                 if (eff == "emblem_swamps_tap_bbbb") { mask |= 1 << 9; }
                 if ((eff == "beast_token_33" || eff == "wurm_tokens_per_land")
@@ -112152,8 +113070,10 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
                 // so the land drop it makes possible is reached by a searched continuation.
                 // Garruk, Caller of Beasts +1 is the same class: the revealed creature cards enter the hand
                 // (EnterHand(Reveal)) and are castable this main through a searched continuation.
+                // Planeswalkers batches B2 / C1 / C2 (LoyaltyEffectPutsInHand): Sorin, Grim Nemesis +1, Nissa, Voice of
+                // Zendikar -7, Jace, the Mind Sculptor 0, Narset, Parter of Veils -2, Teferi, Time Raveler -3.
                 if ((eff == "draw_greatest_power" || eff == "regrow_multicolored" || eff == "search_swamp_to_hand"
-                     || eff == "reveal_top_creatures_to_hand")
+                     || eff == "reveal_top_creatures_to_hand" || LoyaltyEffectPutsInHand(eff))
                     && BpPutInHandEnabled() && BpHandEntryEnabled()) { mask |= 1 << 10; }
                 // Garruk, Caller of Beasts -3 (kActLoyaltyPutContinuation) and -7 (kActCreatureCastEmblem): the put
                 // body (a Greaves host, a bigger greatest power for Overwhelming Stampede, a Rancor host) and the
@@ -117070,8 +117990,12 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 if (a.kind == Action::Kind::ActivateUntap && a.chosen_x >= kUntapLoopToNeed) { t |= kTrLoop; }
                 if (a.kind == Action::Kind::ActivatePermAbility
                     && a.ability_mode == Action::AbilityMode::ActivatedDig) { t |= kTrDig; }
+                if (a.kind == Action::Kind::ActivateLoyalty && a.loyalty_ability >= 0
+                    && LoyaltyLookTakeDigAbility(a, CardDatabase::Instance().LookupInterned(a.card_name)) != nullptr)
+                { t |= kTrDig; }   // Narset -2 (batch C2)
                 if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::ActivateVial) { continue; }
                 const CardDefinition* dl = CardDatabase::Instance().Lookup(a.card_name);
+                if (a.loyalty_ability >= 0 && LoyaltyLookTakeDigAbility(a, dl) != nullptr) { t |= kTrDig; }   // Narset cast
                 if (dl != nullptr && dl->params.etb_dig_count > 0) { t |= kTrDig; }
                 if (a.kind != Action::Kind::CastFromHand) { continue; }
                 if (dl != nullptr && (dl->params.cast_reorder > 0
@@ -118090,6 +119014,51 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             // Base plans only -- one axis at a time, so cost stays additive (same trade as scry).
             if (p.scry_choice >= 0 || p.bp_choice >= 0 || p.etbdig_choice >= 0) { continue; }
             if ((plan_traits(pi) & kTrDig) == 0) { continue; }
+            // Narset, Parter of Veils -2 (Planeswalkers batch C2) shares the resolver and the pin too. Its width is EVERY
+            // legal pick (the provider's EtbDigCandidates over the top `amount` as they stand now: an ORDER, name-folded;
+            // the Officer rule below -- the provider width cap was measured on Knights' three-card ETB dig). Varied only
+            // when it is the plan's ONLY dig source; beside a cast / activated dig the existing rule varies that one and
+            // Narset keeps the ranked default (the one-dig-per-variant rule). KNOWN LIMIT: a cast variant carrying the -2
+            // resolves at its cast's position, so with a dig cast AFTER it the pin sized for that cast is consumed by
+            // Narset first (clamped: a duplicate variant, never an illegal pick).
+            {
+                const Action* narset = nullptr;
+                const CardParams::LoyaltyAbilityParam* nab = nullptr;
+                bool other_dig = false;
+                for (const Action& act : p.actions)
+                {
+                    const CardDefinition* ad = CardDatabase::Instance().LookupInterned(act.card_name);
+                    if (const CardParams::LoyaltyAbilityParam* lab = LoyaltyLookTakeDigAbility(act, ad))
+                    { if (narset == nullptr) { narset = &act; nab = lab; } else { other_dig = true; } continue; }
+                    if (act.kind == Action::Kind::ActivatePermAbility
+                        && act.ability_mode == Action::AbilityMode::ActivatedDig) { other_dig = true; }
+                    if ((act.kind == Action::Kind::CastFromHand || act.kind == Action::Kind::ActivateVial)
+                        && ad != nullptr && ad->params.etb_dig_count > 0) { other_dig = true; }
+                }
+                if (narset != nullptr && !other_dig)
+                {
+                    const int look = std::max(1, nab->amount);
+                    const std::vector<int> legal_now =
+                        LookTakeDigLegalNow(state, state.active_player_index, look, LoyaltyDigTypes(), -1);
+                    std::size_t k = 0;
+                    if (!legal_now.empty())
+                    {
+                        std::vector<Card> examined;
+                        const Player& lap = state.players[state.active_player_index];
+                        const int nl = std::min(look, static_cast<int>(lap.library.size()));
+                        for (int i = 0; i < nl; ++i) { examined.push_back(lap.library[i]); }
+                        k = ResolveProvider(state).EtbDigCandidates(state, state.active_player_index,
+                                                                   examined, legal_now).size();
+                    }
+                    for (std::size_t c = 1; c < k; ++c)
+                    {
+                        TurnSolver::Plan v = p;
+                        v.etbdig_choice = static_cast<int>(c);
+                        extra.push_back(std::move(v));
+                    }
+                    continue;
+                }
+            }
             for (const Action& act : p.actions)
             {
                 // Recruitment Officer's ACTIVATED dig shares the resolver and the pin, so it shares
@@ -119715,7 +120684,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                                && ((act.ability_mode == Action::AbilityMode::TapDraw
                                     && d != nullptr && d->params.tap_post_draw_discard > 0)
                                    || (act.ability_mode == Action::AbilityMode::ThresholdLoot && act.draw_target == 0));
-                if (loot) { return true; }
+                if (loot || LoyaltyPutBackAbility(act, d) != nullptr) { return true; }
                 if (act.kind != Action::Kind::CastFromHand
                     && !(act.kind == Action::Kind::CastFromGraveyard && d != nullptr && d->params.post_draw_discard > 0))
                 { continue; }
@@ -119754,11 +120723,12 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 const bool threshold_loot = act.kind == Action::Kind::ActivatePermAbility
                                           && act.ability_mode == Action::AbilityMode::ThresholdLoot
                                           && act.draw_target == 0;
-                if (act.kind != Action::Kind::CastFromHand && !tap_loot && !threshold_loot
+                const bool pw_pb = LoyaltyPutBackAbility(act, d) != nullptr;   // Jace 0 (batch C1)
+                if (act.kind != Action::Kind::CastFromHand && !tap_loot && !threshold_loot && !pw_pb
                     && !(act.kind == Action::Kind::CastFromGraveyard && d != nullptr
                          && d->params.post_draw_discard > 0)) { continue; }
                 // (Dig Through Time, dig_take > 0, is NOT on this axis: its own look-take axis follows.)
-                if (d == nullptr || (!tap_loot && !threshold_loot && d->params.put_back_from_hand <= 0)) { continue; }
+                if (d == nullptr || (!tap_loot && !threshold_loot && !pw_pb && d->params.put_back_from_hand <= 0)) { continue; }
                 // F2 (MTG_PB_EXACT_WIDTH, see PutBackExactWidth): the resolution's exact count when it is
                 // predictable, else the upper bound.
                 bool w_is_exact = false;   // false: a tight upper bound (a ritual ahead of it may be dropped)
@@ -124177,9 +125147,8 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                         {
                             if (b.kind != Action::Kind::ActivateLoyalty || b.loyalty_ability < 0) { continue; }
                             const CardDefinition* bd = b.def ? b.def : CardDatabase::Instance().Lookup(b.card_name.str());
-                            if (bd != nullptr && b.loyalty_ability < static_cast<int>(bd->params.loyalty_abilities.size())
-                                && bd->params.loyalty_abilities[static_cast<std::size_t>(b.loyalty_ability)].effect
-                                   == "emblem_creature_cast_tutor_put")
+                            const CardParams::LoyaltyAbilityParam* bab = LoyaltyAbilityOf(bd, b.loyalty_ability);
+                            if (bab != nullptr && bab->effect == "emblem_creature_cast_tutor_put")
                             { plan_emblem = true; break; }
                         }
                     }
@@ -128462,6 +129431,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
         // Restricted-colour mana (Cavern of Souls / Unclaimed Territory / Secluded Courtyard):
         // coloured mana for CREATURE spells only -- same reasoning as creature_mana_only above.
         if (pp.colored_creature_only)         { s += "cco"; }
+        // Interplanar Beacon's fed mode (two colours for planeswalker spells): not interchangeable with a plain {C} land.
+        if (pp.fed_two_colors_walker_only)    { s += "bwf"; }
         // colored_creature_ability_ok moved to land_bonus (2026-09-03): "may also pay ability
         // costs" is a strictly-OPTIONAL extra on an otherwise-identical land (Secluded Courtyard
         // vs Unclaimed Territory), so splitting the signature widened the Knights/Minotaur land
@@ -130116,7 +131087,49 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
     AppendBreakpointVariants(state, all);
     if (EnvOn("MTG_AXES_MEM_TRACE") && all.size() >= 10000)
     { std::fprintf(stderr, "[axes-mem] turn=%d stage=post-bp plans=%zu pre-bp=%lld rss_mb=%lld\n",
-                   state.turn_number, all.size(), pre_axes, membudget::CurrentRssBytes() / (1024 * 1024)); }
+                   state.turn_number, all.size(), pre_axes, membudget::CurrentRssBytes() / (1024 * 1024));
+      // MTG_AXES_MEM_TRACE=2 (diagnostic): the list's SHAPE -- skeleton (kind / card / loyalty index, targets
+      // dropped) histogram, the hand and our battlefield -- once per process for a list this large
+      // (MTG_AXES_MEM_TRACE_MIN plans, default 100,000; at most two dumps per process).
+      static std::atomic<int> s_shape_dumps{0};
+      static const long long s_shape_min = std::max(10000, EnvInt("MTG_AXES_MEM_TRACE_MIN", 100000));
+      if (EnvInt("MTG_AXES_MEM_TRACE", 0) >= 2 && static_cast<long long>(all.size()) >= s_shape_min
+          && s_shape_dumps.fetch_add(1) < 2)
+      {
+          std::string hs, bs;
+          for (const Card& hc : ap.hand) { hs += hc.m_name.str(); hs += ","; }
+          for (const Permanent& bp : state.battlefield)
+          { if (bp.controller_index == state.active_player_index) { bs += bp.card.m_name.str(); bs += bp.tapped ? "(T)," : ","; } }
+          std::fprintf(stderr, "[axes-shape] pre_combat=%d hand=[%s] bf=[%s]\n", is_pre_combat ? 1 : 0, hs.c_str(), bs.c_str());
+          std::map<std::string, long long> skel, full_acts;
+          long long n_act = 0;
+          for (const TurnSolver::Plan& q : all)
+          {
+              std::string k = q.land_to_play.empty() ? std::string("-") : q.land_to_play.substr(0, 12);
+              for (const Action& a : q.actions)
+              {
+                  ++n_act;
+                  k += "|k" + std::to_string(static_cast<int>(a.kind)) + ":" + a.card_name.str().substr(0, 14);
+                  if (a.loyalty_ability >= 0) { k += "@" + std::to_string(a.loyalty_ability); }
+                  std::string ak = "k" + std::to_string(static_cast<int>(a.kind)) + ":" + a.card_name.str()
+                                 + "@" + std::to_string(a.loyalty_ability) + " s" + std::to_string(a.sac_source_id)
+                                 + " t" + std::to_string(a.enchant_target)
+                                 + " x" + std::to_string(a.chosen_x) + " tt=" + a.tutor_target.str();
+                  ++full_acts[ak];
+              }
+              ++skel[k];
+          }
+          std::fprintf(stderr, "[axes-shape] plans=%zu actions=%lld distinct_skeletons=%zu distinct_actions=%zu sizeof(Plan)=%zu sizeof(Action)=%zu\n",
+                       all.size(), n_act, skel.size(), full_acts.size(), sizeof(TurnSolver::Plan), sizeof(Action));
+          std::vector<std::pair<long long, std::string>> v;
+          for (const auto& kv : skel) { v.emplace_back(kv.second, kv.first); }
+          std::sort(v.rbegin(), v.rend());
+          for (std::size_t i = 0; i < v.size() && i < 40; ++i)
+          { std::fprintf(stderr, "[axes-shape]   skel %lld %s\n", v[i].first, v[i].second.c_str()); }
+          for (const auto& kv : full_acts)
+          { std::fprintf(stderr, "[axes-shape]   act %lld %s\n", kv.second, kv.first.c_str()); }
+      }
+    }
     PreAxesProviderPlanListFilter(state, is_pre_combat, all, pb_lazy);
     PbAxesAndTwins(state, is_pre_combat, all, pb_lazy);   // the axes, then the soulbond decline twins
     if (axes_stats)
@@ -135432,6 +136445,9 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
             if (reads_lifegain)
             { Fold(k, 0x1F5E); Fold(k, static_cast<uint64_t>(p.life_gained_this_turn)); }
         }
+        // Oath of Liliana's end-step intervening-if: a walker entered under this player's control this turn decides
+        // whether the turn ends with a Zombie. Folded only when set -> byte-identical for every deck casting no walker.
+        if (p.walker_entered_this_turn) { Fold(k, 0x0A7E); }
         // Ocelot Pride's end-step trigger reads life_gained_this_turn at the END of the turn, which
         // makes the counter future-determining in a way the two folds above are not: they matter
         // only to a SAME-TURN cast that reads them, whereas this one decides whether the turn ends
@@ -166482,12 +167498,10 @@ static std::string LineSummaryOfPlan(const TurnSolver::Plan& p, const GameState*
         else if (a.kind == Action::Kind::ActivateLoyalty)
         {
             const CardDefinition* ld = CardDatabase::Instance().Lookup(a.card_name.str());
-            const bool lin = ld != nullptr && a.loyalty_ability >= 0
-                          && a.loyalty_ability < static_cast<int>(ld->params.loyalty_abilities.size());
+            const CardParams::LoyaltyAbilityParam* lab = LoyaltyAbilityOf(ld, a.loyalty_ability);   // borrowed too (batch D)
             cast_names.push_back(LoyaltyActionLabel(a.card_name.str(), a.loyalty_ability)
-                                 + (lin ? LoyaltySummaryChoiceSuffix(ld->params.loyalty_abilities[a.loyalty_ability], a.chosen_x)
-                                          + LoyaltyPutPickSuffix(ld->params.loyalty_abilities[a.loyalty_ability],
-                                                                 a.tutor_target.str())
+                                 + (lab != nullptr ? LoyaltySummaryChoiceSuffix(*lab, a.chosen_x)
+                                          + LoyaltyPutPickSuffix(*lab, a.tutor_target.str())
                                         : (a.chosen_x > 0 ? " (" + std::to_string(a.chosen_x - 1) + ")" : std::string())));
         }
         else if (a.kind == Action::Kind::AttachAllEquipment)
@@ -169037,9 +170051,8 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
             // Nissa -8's Forest COUNT (chosen_x = count + 1) already rides the `loyalty` sub's
             // description ("... -- n Forest(s)", below); an extra "X=n+1" was an off-by-one label.
             else if (a.kind == Action::Kind::ActivateLoyalty && tooth_def
-                     && a.loyalty_ability >= 0
-                     && a.loyalty_ability < static_cast<int>(tooth_def->params.loyalty_abilities.size())
-                     && tooth_def->params.loyalty_abilities[a.loyalty_ability].effect == "fetch_forests_tapped")
+                     && LoyaltyAbilityOf(tooth_def, a.loyalty_ability) != nullptr
+                     && LoyaltyAbilityOf(tooth_def, a.loyalty_ability)->effect == "fetch_forests_tapped")
             {}
             // Toxic Deluge's X is LIFE, not mana: name every X (0 included -- the generic branch below skips it, so a
             // menu holding X = 0 fell back to the flat dialog) with what it costs and does. Only the provider that
@@ -169259,9 +170272,10 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
                 // first-enumerated one and the human silently got ability #0 with no dialog (Oko's
                 // "+2 Food" always, never "+1 Elk"). Describe the ability the way the card prints
                 // it (signed loyalty delta + what it does) rather than a raw "loyalty#0" index.
-                if (a.kind == Action::Kind::ActivateLoyalty && adef
-                    && a.loyalty_ability >= 0
-                    && a.loyalty_ability < static_cast<int>(adef->params.loyalty_abilities.size()))
+                const CardDefinition* lsrc = nullptr;
+                const CardParams::LoyaltyAbilityParam* lab = a.kind == Action::Kind::ActivateLoyalty
+                    ? LoyaltyAbilityOf(adef, a.loyalty_ability, &lsrc) : nullptr;
+                if (lab != nullptr)
                 {
                     // The wording lives in LoyaltyAbilityText (SpellEffects.h) so the dialog, the
                     // history label and the plan menu cannot drift apart. (This map used to be
@@ -169271,10 +170285,13 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
                     // An "any number" COUNT (Nissa -8, chosen_x = count + 1) is part of the decision, so it
                     // rides the description or the dedup would fold every count onto the first.
                     // Garruk, Caller of Beasts -3's put card likewise (LoyaltyPutPickSuffix; empty elsewhere).
+                    // A BORROWED ability (Nicol Bolas, Dragon-God, batch D) names its lender, so two lenders' abilities
+                    // never read (or dedup) as one.
                     const std::string desc =
-                        LoyaltyAbilityText(adef->params.loyalty_abilities[a.loyalty_ability])
-                        + LoyaltyChoiceSuffix(adef->params.loyalty_abilities[a.loyalty_ability], a.chosen_x)
-                        + LoyaltyPutPickSuffix(adef->params.loyalty_abilities[a.loyalty_ability], a.tutor_target.str());
+                        (lsrc != adef ? lsrc->card.m_name.str() + "'s " : std::string())
+                        + LoyaltyAbilityText(*lab)
+                        + LoyaltyChoiceSuffix(*lab, a.chosen_x)
+                        + LoyaltyPutPickSuffix(*lab, a.tutor_target.str());
                     addSub(a.card_name + " " + desc, a.card_name + " ability", desc,
                            a.card_name, "loyalty");
                 }

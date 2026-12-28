@@ -5511,6 +5511,87 @@ public:
     static int  ManaSourceKeepRank(const CardDefinition* d);
 };
 
+// PLANESWALKERS (onboarding 2026-12-24, batch A). The deck the engine would otherwise mis-route: Garruk, Primal Hunter's
+// draw_greatest_power trips the Hydras signature, Oko's params FiveColour's. Derives from DeckProvider (== Generic
+// behaviour) -- every judgement hook it does not override is the generic one byte-for-byte. Routed FIRST (see
+// DetectDecisionProvider) on params carried by no other card: the two Oaths' walker_spells_any_color_mana /
+// etb_each_opponent_sacrifices_creature / endstep_walker_entered_zombie and Interplanar Beacon's
+// cast_planeswalker_gain_life, and Nicol Bolas, Dragon-God's borrowed-abilities static (has_other_walkers_loyalty_abilities,
+// batch D). Every loyalty hook it overrides receives the LENDER's definition and ability index for a borrowed ability
+// (OffersLoyaltyTargetPlayer is consulted by C1LoyaltyOptions / the generic emission with the printed-on definition).
+class PlaneswalkersProvider : public DeckProvider
+{
+public:
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed,
+               "NOT ASSESSED. A winless-this-turn proof must bound every planeswalker that can enter AND activate this "
+               "turn (SearchesWalkerCastActivation: a walker activates the turn it lands), Doubling Season's doubled "
+               "entry loyalty (Nicol Bolas, Dragon-God enters at 8 under one Season and -8s on the spot: each opponent "
+               "without a legendary creature or planeswalker LOSES THE GAME), the borrowed abilities Bolas gains from "
+               "every other walker, the direct-damage abilities (Ajani / Chandra / Ral / Kaya), Vraska's Assassins, "
+               "token makers with haste-free attacks, and the Oath of Nissa / Teferi / Narset / Jace digs that can find "
+               "any of them within the turn. Until each of those is priced, no line can be certified winless." }; }
+    const char* Name() const override { return "Planeswalkers"; }
+    // "A provider heuristic is EXPECTED" (ProviderHeuristicRequired.h): Oath of Nissa's dig ranking is this deck's policy.
+    bool ImplementsRequiredHeuristic(RequiredHeuristic h) const override
+    { return h == RequiredHeuristic::EtbDigPick; }
+    // Oath of Nissa's "creature, land, or planeswalker card": an ORDER over every legal match (name-deduplicated -- two
+    // copies of one card are one choice: the same card enters hand and the same names go to the bottom), never a
+    // restriction: planeswalker > land while we are short of lands > creature > land. The pick stays SEARCHED (the
+    // ETB-dig axis scores every entry: at most three cards are looked at, and EtbDigSearchWidth is 3). Batch C2: Narset,
+    // Parter of Veils -2's "noncreature, nonland card" dig reads the same ORDER (planeswalker first, then the
+    // enchantments in look order); its axis is NOT width-capped (every legal pick, the Recruitment Officer rule).
+    std::vector<int> EtbDigCandidates(const GameState& s, int controller, const std::vector<Card>& examined,
+                                      const std::vector<int>& legal) const override;
+    int EtbDigSearchWidth() const override { return 3; }
+    // Cast a walker AND activate it the turn it lands (cast variants, ApplyCastLoyaltyActivation). This deck's whole
+    // plan is walkers that act on arrival (Bolas -8 under Doubling Season, Elspeth +1 tokens, Sorin +1, Nissa +1) --
+    // without it the autonomous search can only activate a walker from the NEXT turn on (the CritterLifegain 5d
+    // finding). Not a narrowing: the plain cast stays a variant beside every cast+activate one.
+    bool SearchesWalkerCastActivation() const override { return true; }
+    // TARGET-PLAYER loyalty abilities (LoyaltyAbilityParam::target_player): a per-EFFECT prune of the SELF target
+    // (batch B1: the damage and land-destruction abilities -> the opponent only; batch C1: Karn +4, Kaya -5, Jace -12,
+    // Liliana -2 / -6 -> the opponent only), plus ONE opponent prune (batch C1: Jace +2 at the opponent only while the
+    // free-turn rule is armed), each with, at the prune, the condition under which it stops being sound. Every other
+    // target_player ability is searched at both players.
+    bool OffersLoyaltyTargetPlayer(const GameState& s, const CardDefinition& walker, int ability_index,
+                                   int player_target) const override;
+    // COST FOLDS (2026-12-25, analyze-deck 5f; MTG_PW_LOYALTY_FOLDS, DEFAULT ON): SOUND identity / dominance folds of the
+    // loyalty options -- a borrowed loyalty-only +1 beside an identical one, a borrowed Vraska -3 at a creature beside
+    // Bolas's own -3, a borrowed Ral -2 beside a borrowed Ajani -2, and a sub-lethal Chandra -X with no finisher present.
+    // Each fold's soundness argument and the condition under which it stops being sound: DecisionProviders.cpp.
+    bool RestrictsCollectedActions() const override;
+    bool CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const override;
+    // THE LOCK-CLOSE WINDOW (batch F, USER ruling 5; MTG_PW_LOCK_CLOSE_WINDOW, DEFAULT 1): 1 = the gated abilities need the
+    // lock reachable THIS turn, 2 = by our NEXT turn. LockCloseWindowOf parses a flag value (unset / <= 1 -> 1, >= 2 -> 2);
+    // SetLockCloseWindowForTest overrides the flag for unit tests (0 = back to the flag).
+    static int LockCloseWindow();
+    static int LockCloseWindowOf(const char* value);
+    static void SetLockCloseWindowForTest(int window);
+    // BOLAS, PLANESWALKER +3 AT OUR OWN PERMANENT (batch F, USER ruling 6 + refinement): only when no opponent target
+    // exists AND this +3 makes the ultimate payable next turn (loyalty below the ultimate's cost, loyalty + 3 at or above
+    // it); the own classes are ORDERED (a permanent we don't need first, then fewer colours) and lightly PRUNED (the best
+    // two; never a source whose loss strands a colour a held walker needs, unless every candidate does). DecisionProviders.cpp.
+    std::vector<int> OwnPermanentLoyaltyTargets(const GameState& s, const CardDefinition& walker, int ability_index,
+                                                int loyalty, const std::vector<int>& reps) const override;
+    // F7, THE FOOD POWERSET (Stage 4 memory): admits our Food tokens to the engine's interchangeable-source fold (k of n
+    // identical Foods, the oldest k) unless a Nicol Bolas, Planeswalker of ours (battlefield or hand) could name our
+    // oldest Food. MTG_PW_FOOD_SOURCE_FOLD, DEFAULT ON. Soundness argument at the definition (DecisionProviders.cpp).
+    bool TokenActivationSourceFoldAllowed(const GameState& s, const Permanent& src) const override;
+    // ...and F7's other half: the canonical-prefix fold runs on the SEARCH's own subset walk only for a deck that opts in
+    // (DecisionProvider::FoldSearchOdometerOptIn; the greedy walk always applies it), so without this the admitted Foods
+    // would fold in rollouts but not in the searched main whose list is the memory. Also folds the list's other exact
+    // classes there (identical hand copies, plain identical activation sources). Same lever (MTG_PW_FOOD_SOURCE_FOLD);
+    // MTG_FOLD_SEARCH_ODO=0 still hard-disables the walk fold alone. DecisionProviders.cpp.
+    bool FoldSearchOdometerOptIn() const override;
+    // THE EXTRA OATH OF NISSA GOES AFTER BOLAS' ABILITY (USER 2026-12-26, a fixed within-plan order, not a branch): with
+    // an Oath of Nissa already on our battlefield, the plan's Oath of Nissa cast from hand runs right after its Nicol
+    // Bolas, Planeswalker loyalty activation; with none on board the cast stays in the cast section. DEFAULT ON;
+    // MTG_PW_EXTRA_OATH_LATE=0 restores the old order (the measurement arm). DecisionProviders.cpp.
+    bool DefersCastsPastActivations() const override;
+    bool CastFollowsActivation(const GameState& s, const CardDefinition& cast, const Action& act) const override;
+};
+
 class CycloneProvider : public DeckProvider
 {
 public:

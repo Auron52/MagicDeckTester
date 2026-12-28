@@ -2856,6 +2856,56 @@ public:
     virtual bool SearchesWalkerCastActivation() const
     { return EnvOn("MTG_WALKER_CAST_ACTIVATE"); }
 
+    // OffersLoyaltyTargetPlayer -- the TARGET-PLAYER axis of a loyalty ability (CardParams::LoyaltyAbilityParam::
+    // target_player; Planeswalkers batch A, 2026-12-24). The ENGINE offers BOTH players for such an ability as
+    // separate ActivateLoyalty actions (Action::player_target: 0 = the walker's controller, 1 = the opponent),
+    // folded into every plan / dedup / fold key and resolved by ApplyLoyaltyAbility against that player. USER
+    // 2026-10-22 / 2026-12-20: "target player" effects enumerate both players in the engine; ONLY a provider may
+    // prune. This hook RESTRICTS that set: return false to drop the (walker, ability, player_target) option.
+    // DEFAULT true (both searched). Never consulted in human play (the person is offered both) or under
+    // MTG_UNPRUNED. An override must name, at the override, when its prune stops being sound.
+    virtual bool OffersLoyaltyTargetPlayer(const GameState& s, const CardDefinition& walker, int ability_index,
+                                           int player_target) const
+    { (void)s; (void)walker; (void)ability_index; (void)player_target; return true; }
+
+    // OwnPermanentLoyaltyTargets -- which of OUR OWN noncreature permanents a "destroy target noncreature permanent"
+    // loyalty ability (Nicol Bolas, Planeswalker +3) may be aimed at in autonomous play. The engine (C1LoyaltyOptions)
+    // consults it ONLY when no opponent target exists (so the ability is otherwise not activatable), passing one
+    // representative m_number per own identity class (`reps`; the walker's own name excluded); the hook returns the
+    // admitted ones IN SEARCH ORDER (a subset of reps; empty = none). Every returned class is SEARCHED -- never collapse a
+    // decision to one option it did not branch on except where the hook's own documented rule keeps one. `loyalty` is
+    // the walker's loyalty when it activates. DEFAULT empty (own targets are human play only, the Karn -3 precedent).
+    // Never consulted in human play (the person gets the full rules-legal set at resolution). Planeswalkers batch F
+    // (USER ruling 6 + its refinement, 2026-12-26).
+    virtual std::vector<int> OwnPermanentLoyaltyTargets(const GameState& s, const CardDefinition& walker, int ability_index,
+                                                        int loyalty, const std::vector<int>& reps) const
+    { (void)s; (void)walker; (void)ability_index; (void)loyalty; (void)reps; return {}; }
+
+    // TokenActivationSourceFoldAllowed -- may the engine's interchangeable-source fold (TurnSolver's ActivationEquivTag
+    // + FinalizeFoldTags: k of n identical sources, always the OLDEST k, never "which k") treat our TOKEN `src` as a class
+    // member? The engine refuses every token by default (PermIsPlainForFold), because which token an activation spends can
+    // be read by something else in the plan -- a target pinned on a specific token, a provider prune that keeps one member
+    // of an identity class. A provider that has checked EVERY such reader in its list may admit a token here; the engine
+    // then folds only tokens whose RemovalSelfTargetFoldKey (every per-permanent field, attachments, references) and
+    // controller are equal, and still applies FinalizeFoldTags' two conditions (identical actions; one action per source).
+    // An exact identity fold, never a narrowing: the hook may only answer "provably interchangeable here". Never consulted
+    // in human play. DEFAULT false (no token is folded). Planeswalkers Stage 4 memory (F7, the Food powerset).
+    virtual bool TokenActivationSourceFoldAllowed(const GameState& s, const Permanent& src) const
+    { (void)s; (void)src; return false; }
+
+    // CastFollowsActivation -- a FIXED within-plan order: should the plan's hand cast of `cast` run right AFTER the
+    // plan's trailing board activation `act` (instead of in the cast section, before every trailing activation)?
+    // Asked by ApplyPlanDirect (the one applier: search, rollout, d0 runner and executor alike) once per top-level
+    // plan, on the board the plan starts from, for each (hand cast, trailing ActivateLoyalty) pair -- and only when
+    // DefersCastsPastActivations() is true, so every deck that overrides neither pays one virtual call per apply and
+    // is byte-identical. NOT a branch: the plan is applied in exactly one order, decided here. Never in human play
+    // (the person's own order stands). A cast held for an activation that never runs is cast at the end of the
+    // main trailing pass. Planeswalkers (USER 2026-12-26): "2. I would allow it in one step. Essentially extra Oath
+    // of Nissa go after Bolas' ability whereas the first goes before."
+    virtual bool DefersCastsPastActivations() const { return false; }
+    virtual bool CastFollowsActivation(const GameState& s, const CardDefinition& cast, const Action& act) const
+    { (void)s; (void)cast; (void)act; return false; }
+
     // LandAuraHostCandidates -- which LANDS an "Enchant land" Aura may be cast onto, as m_numbers.
     // Empty means "no narrowing" (every land the controller has). Generic returns empty; only a
     // deck that actually plays land auras has a reason to narrow, and it must justify it, because

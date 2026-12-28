@@ -2260,6 +2260,12 @@ INERT_PARAMS = {
     "to_graveyard_from_battlefield_return_to_hand": "Rancor's return to hand: mandatory, untargeted -- a play event, no choice",
     "attack_put_return_at_end_step": "Ilharg, the Raze-Boar's MANDATORY delayed return of the put creature at the beginning of the end step, no choice; Boars I5a",
     "colored_cast_lifegain": "automatic on-cast lifegain (Ancient Cornucopia, once per turn), no choice",
+    "fed_two_colors_walker_only": "Interplanar Beacon's {1},{T} two-colour mode for planeswalker spells: a mana-solver cost transform paid by the auto-payer (no search branch, USER 2026-12-16) -- no separate decision",
+    "combat_damage_player_loses_game": "Vraska the Unseen's Assassin token (definition): mandatory, untargeted combat-damage trigger -- that player loses the game (won_by_effect), no choice",
+    "cast_planeswalker_gain_life": "automatic on-cast lifegain (Interplanar Beacon: whenever you cast a planeswalker spell, gain 1), no choice",
+    "endstep_walker_entered_zombie": "mandatory end-step Zombie (Oath of Liliana, intervening-if: a walker entered under your control this turn) -- no 'may', no target",
+    "etb_each_opponent_sacrifices_creature": "Oath of Liliana's ETB edict: EACH OPPONENT sacrifices a creature of THEIR choice -- the opponent chooses, never us; no target",
+    "walker_spells_any_color_mana": "Oath of Nissa's static (spend mana as though any colour on planeswalker spells) -- a payment permission the mana solver applies; no choice to surface",
     "multicolor_cast_damage_per_color": "automatic on-cast trigger (Mana Cannons); 'any target' -> face in goldfish (disclosed)",
     "domain_mana": "domain-scaled mana production (Faeburrow/Bloom Tender); color/amount auto-resolved in payment (left to engine)",
     "domain_self_pump": "computed P/T (Faeburrow Elder +1/+1 per color among permanents), no choice",
@@ -2652,6 +2658,10 @@ MAINPHASE_PARAMS = {
     "gy_exile_creature_lifegain": "Deathrite creature-exile lifegain activation = a main_phase plan action (DRE#); which card = fungible (disclosed 6a)",
     "is_equipment": "Equip = a main_phase plan action (EQ#), one variant per legal creature target",
     "loyalty_abilities": "planeswalker loyalty activation = a main_phase plan action (PW#), one variant per affordable ability; ability sub-targets heuristic-resolved (disclosed 6a)",
+    # Planeswalkers batch D (2026-12-24): Nicol Bolas, Dragon-God's static. Each BORROWED loyalty ability is a main_phase
+    # plan action on Bolas exactly like his own (PW#, its lender named in the label -- LoyaltyActionLabel), and each one's
+    # own sub-decisions are the lender's (target / dig / scry ... -- audited on the lender's card).
+    "has_other_walkers_loyalty_abilities": "Nicol Bolas, Dragon-God's static: every borrowed loyalty ability = a main_phase plan action on Bolas (lender named in the label); its sub-decisions are the lender's",
     "garth_copy_ability": "Garth One-Eye conjure-cast = a main_phase plan action (GARTH#), one variant per un-used name; conjured-card sub-targets heuristic-resolved (disclosed 6a)",
     "modal_choose_n": "Unite the Coalition: S in [0..5] mode-count split = main_phase plan variants (#S); mode collapse user-approved 2026-08-06 (disclosed 6a)",
 }
@@ -2914,7 +2924,7 @@ def expected_for_card(card, deck_cards=None):
     if "exile_top_cast_or_damage" in loyalty_effects:
         exp.add("free_cast")  # paid_cast=true; reuses the optional-cast protocol
     if loyalty_effects & {"damage_target_creature", "emblem_spell_cast_damage", "untap_land_animate",
-                          "swamps_pump_or_shrink_target"}:
+                          "swamps_pump_or_shrink_target"} | B1_TARGET_LOYALTY_EFFECTS:
         exp.add("target")   # Nissa +1: the land target, asked at resolution over the full legal set
     if "search_swamp_to_hand" in loyalty_effects:
         exp.add("tutor_etb")   # Liliana of the Dark Realms +1: the Swamp pick (PerformLandSearch's prompt)
@@ -2927,6 +2937,30 @@ def expected_for_card(card, deck_cards=None):
         exp.add("bottom_order")
     if "emblem_creature_cast_tutor_put" in loyalty_effects:
         exp.add("tutor_etb")
+    # Planeswalkers batch C1 (2026-12-24). Karn Liberated -3 / Kaya -1 / Jace -1: the permanent is the `target` board
+    # click at resolution (B1_TARGET_LOYALTY_EFFECTS); Liliana -2 at us: the `sacrifice` dialog
+    # (ResolveTargetPlayerSacrificeCreature); Liliana +1: our card is the `discard` decision (ChooseNonCleanupDiscardIndex);
+    # Karn +4 at us and Kaya +1: the `dig` chooser (roles exile_from_hand / exile_from_graveyard); Jace 0: Brainstorm's
+    # put-back `dig`; Jace +2: the `scry` dialog (g_play_top_chooser, LookKind::Scry); Liliana -6: the pile split rides
+    # main_phase plan variants. Karn -14 is not modelled (no decision).
+    if "target_player_sacrifices_creature" in loyalty_effects:
+        exp.add("sacrifice")
+    if "each_player_discards_one" in loyalty_effects:
+        exp.add("discard")
+    if loyalty_effects & {"target_player_exiles_hand_card", "exile_from_single_graveyard_gain_if_creature",
+                          "draw_put_back_from_hand"}:
+        exp.add("dig")
+    if "look_top_target_player_may_bottom" in loyalty_effects:
+        exp.add("scry")
+    if "separate_piles_target_player_sacrifices" in loyalty_effects:
+        exp.add("main_phase")
+    # Planeswalkers batch C2 (2026-12-24). Narset, Parter of Veils -2: the shared look-take `dig` chooser (-1 = the
+    # printed "may"). Teferi, Time Raveler -3: "return nothing" vs a target is two main_phase plan actions, the target the
+    # `target` board click at resolution (B1_TARGET_LOYALTY_EFFECTS). Narset's / Teferi's statics and Teferi +1 are inert.
+    if "dig_noncreature_nonland_bottom_random" in loyalty_effects:
+        exp.add("dig")
+    if "bounce_up_to_one_art_cre_ench_draw" in loyalty_effects:
+        exp.add("main_phase")
     # X spells: {X} in the mana cost -> chosen_x plan variant (rides main_phase)
     if "{X}" in (card.get("mana_cost") or ""):
         exp.add("main_phase")
@@ -3007,6 +3041,35 @@ ORACLE_PATTERNS = [
     ("discard",   re.compile(r"\bdiscard (a|one|two|three|\d+) .{0,20}?card(?!.{0,12}at random)", re.I)),
 ]
 
+# Planeswalkers batch B1 (2026-12-24): loyalty effects whose target is asked at RESOLUTION through the `target`
+# decision -- the any-target damage of Ajani Vengeant -2 / Ral Zarek -2 (g_play_target_chooser, the searched player the
+# default), Chandra Nalaar's +1 / -8 (the players-only chooser) and -X (the creature board click), and Ral Zarek +1's
+# untap (g_play_loyalty_chooser over every permanent, the mana layer's pick the default). The target-player axis itself
+# is two main_phase plan variants ("-> opponent" / "-> you").
+B1_TARGET_LOYALTY_EFFECTS = {"damage_any_target_gain_life", "damage_any_target", "damage_target_player",
+                             "damage_x_target_creature", "damage_target_player_and_creatures",
+                             "untap_own_mana_permanent",
+                             # Planeswalkers batch B2 (2026-12-24), both HUMAN-PLAY-ONLY abilities whose target is the
+                             # board click at resolution (g_play_loyalty_chooser over the full legal set): Sorin, Grim
+                             # Nemesis -X (target creature or planeswalker; X rides main_phase plan variants) and Vraska
+                             # the Unseen -3 (target nonland permanent).
+                             "damage_x_creature_or_walker_gain_life", "destroy_target_nonland_permanent",
+                             # Planeswalkers batch C1 (2026-12-24): Karn Liberated -3, Kaya -1, Jace -1 -- the board
+                             # click at resolution over the full legal set (the searched opponent target preselected).
+                             "exile_target_permanent", "exile_target_nonland_permanent_mv_le",
+                             "bounce_target_creature",
+                             # Planeswalkers batch C2 (2026-12-24): Teferi, Time Raveler -3 -- the board click at resolution
+                             # over every artifact / creature / enchantment (its "return nothing" is a separate action).
+                             "bounce_up_to_one_art_cre_ench_draw",
+                             # Planeswalkers batch D (2026-12-24): Nicol Bolas, Dragon-God -3 -- the board click at
+                             # resolution over every creature / planeswalker (the searched opponent target preselected).
+                             "destroy_target_creature_or_planeswalker",
+                             # Planeswalkers batch E (2026-12-26): Nicol Bolas, Planeswalker +3 (target noncreature
+                             # permanent) and -2 (target creature we do not control) -- the board click at resolution, the
+                             # searched opponent target preselected. His -9 hits the opponent only (no decision).
+                             "destroy_target_noncreature_permanent", "gain_control_target_creature"}
+
+
 def _state_gate_key(params, key):
     """A STATE_GATED_TYPES key matches a card when its param is truthy; `loyalty_effect:<effect>` matches a
     planeswalker holding a loyalty ability with exactly that effect (so one walker's rare ability can be exempted
@@ -3026,7 +3089,7 @@ def modeled_tokens(card):
     t = set()
     if p.get("incinerator_damage_trigger") or p.get("tap_graveyard_exile_damage", 0) > 0 or any(
         a.get("effect") in {"damage_target_creature", "emblem_spell_cast_damage", "untap_land_animate",
-                            "swamps_pump_or_shrink_target"}
+                            "swamps_pump_or_shrink_target"} | B1_TARGET_LOYALTY_EFFECTS
         for a in p.get("loyalty_abilities", [])
     ):
         t.add("target")

@@ -1,0 +1,25 @@
+{
+  "deck": "decks/Planeswalkers/Planeswalkers.cod",
+  "turn": 6,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 20,
+  "library_filler": "Plains",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 50,
+  "max_turns": 10,
+  "_comment": "Planeswalkers batch B2 (2026-12-24). VRASKA THE UNSEEN -7's Assassins: 'Whenever this token deals combat damage to a player, that player loses the game.' Board: Doubling Season + five untapped lands paying {3}{B}{G}; hand: Vraska alone. Vraska enters with 10 loyalty (Doubling Season), so the -7 is available the turn she lands (the cast variant or the post-entry activation) and makes SIX summoning-sick Assassins. Next turn any one connecting wins: expect_win_turn 7. WHY IT DISCRIMINATES: by damage alone six 1/1s deal 6 a turn from 20 -- no win before T9 -- so a T7 win needs BOTH the combat core's won_by_effect (both worlds) and the search's attack projection pricing a connecting Assassin as lethal (otherwise the +1 / an idle Vraska look as good).",
+  "battlefield": [
+    { "name": "Doubling Season" },
+    { "name": "Swamp" },
+    { "name": "Forest" },
+    { "name": "Forest" },
+    { "name": "Forest" },
+    { "name": "Forest" }
+  ],
+  "hand": [
+    "Vraska the Unseen"
+  ],
+  "expect_win_turn": 7
+}

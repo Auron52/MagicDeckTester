@@ -5262,22 +5262,22 @@
     "Bolas"
    ],
    "keywords": [],
-   "oracle_text": "+3: Destroy target noncreature permanent.\n-2: Gain control of target creature.\n-9: Nicol Bolas, Planeswalker deals 7 damage to target player or planeswalker. That player or that planeswalker's controller discards seven cards, then sacrifices seven permanents. [Enters L5. +3 implemented FAITHFULLY. The ability REQUIRES a target, and with a permanent-less opponent the only legal ones were ours -- destroying our own land is a real cost the search rightly declined, and since -9 is unreachable from loyalty 5 without two +3s that left this EIGHT-mana walker inert BY CONSTRUCTION (USER 2026-08-16). GoldFishRunner::SetupGame now gives every passive opponent lands, so +3 resolves to THEIR noncreature permanent first: free loyalty ramp, and their lands are inert props so nothing else changes. AUTO-RESOLVED fallback if they have none (disclosed): most-replaceable own permanent -- token, else land, else other noncreature non-walker. -2 NOW ENUMERATED; its old premise was FALSE. The note used to call it a pure loyalty sink because the only targets are spawn tokens that never attack/block -- true of a spawn the OPPONENT controls, false of one we have TAKEN (USER 2026-08-16), and pattern 8 spawns a 6/6. Target is SEARCHED via the shared elk_target parameter. Required new machinery: Permanent::gained_control_this_turn, because CanAttackFull gated summoning sickness on entered_this_turn alone and spawns are created with entered_this_turn = false (treated as already present), so flipping controller_index would have let a stolen creature attack THE SAME TURN. CR 302.6 ties sickness to how long you have CONTROLLED the permanent -- the Oko case in mirror image (there the engine was too restrictive, here too permissive). Eval prices the swing from NEXT turn (ExpectedAttacks-1), never as immediate damage. -9: 7 face damage implemented; discard-7/sac-7 riders inert vs a hand-less opponent (user-approved). Legend rule engine-enforced (x2).]",
+   "oracle_text": "+3: Destroy target noncreature permanent.\n-2: Gain control of target creature.\n-9: Nicol Bolas, Planeswalker deals 7 damage to target player or planeswalker. That player or that planeswalker's controller discards seven cards, then sacrifices seven permanents. [Planeswalkers batch E re-review (2026-12-26) for today's engine: the passive opponent has a real library and hand (2026-11-17) and the FREE TURNS lock rule acts. Enters L5 (Doubling Season doubles it: 10 under one Season, so the -9 the turn he lands is a cast + activate variant). +3 = destroy_target_noncreature_permanent: ENUMERATED at every OPPONENT noncreature permanent identity class (HeadOfNumber#RemovalSelfTargetFoldKey -- in practice its lands; which land it loses matters to the lock), a single-target land removal, so IN the free-turn lock-trait audit (GoldFishRunner::DeckMayLockOpponent). OWN targets are HUMAN PLAY ONLY (PROVISIONAL, the Karn Liberated -3 precedent: destroying our own permanent is a pure loss in both lists that run him), so with no opponent noncreature permanent the +3 is not offered autonomously; human play asks the target at resolution over every noncreature permanent except Bolas himself. -2 = gain_control_target_creature: ENUMERATED at every OPPONENT creature identity class with no value gate -- taking a 0/1 spawn removes the creature the lock forbids (the old single best-power pick and its power / horizon gates were an in-window greedy pick, deleted). The stolen creature cannot attack until our next turn (Permanent::gained_control_this_turn: CR 302.6 ties summoning sickness to how long you have CONTROLLED it); the eval prices the swing from next turn. Creature-only, so OUT of the lock-trait audit. -9 = damage_target_player_discard_sacrifice (amount 7): 7 damage to the OPPONENT, then it discards seven cards, then sacrifices seven permanents, each by the passive opponent's choice: the discards by its cleanup rule (OpponentChoiceHandIndex -- the more common kind over hand and battlefield, a tie sheds a land; USER-approved 2026-12-26), so a hand of seven or fewer is emptied; the sacrifices keep a MIX when it keeps two or more permanents and controls both kinds -- at least one land AND at least one creature, the only pair that keeps the lock off however its hand ends (USER ruling 2026-12-26) -- then lands, then creatures, then any other permanent (keep more lands, 'to avoid a lock'). 2HG: the first head (the Liliana of the Veil -6 convention; DISCLOSED). Target player or planeswalker: the opponent player is the only target offered; OUR OWN player and walkers are NOT OFFERED, human play included (PROVISIONAL, the option the USER allowed for Liliana -6: discarding and sacrificing our own seven is a pure loss). IN the lock-trait audit and in DeckLockNeedsLandStrip's hand-touching list (it empties the opponent's hand). Legend rule engine-enforced.]",
    "template": "custom",
    "parameters": {
     "loyalty_start": 5,
     "loyalty_abilities": [
      {
       "delta": 3,
-      "effect": "destroy_own_noncreature"
+      "effect": "destroy_target_noncreature_permanent"
      },
      {
       "delta": -2,
-      "effect": "steal_creature"
+      "effect": "gain_control_target_creature"
      },
      {
       "delta": -9,
-      "effect": "face_damage",
+      "effect": "damage_target_player_discard_sacrifice",
       "amount": 7
      }
     ]
@@ -17323,6 +17323,94 @@
    }
   },
   {
+   "name": "Vivid Grove",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "This land enters tapped with two charge counters on it.\n{T}: Add {G}.\n{T}, Remove a charge counter from this land: Add one mana of any color. [Same model as Vivid Creek (JSON only): produces[0] is the free {G} mode; the other four colours spend one of the two charge counters (enters_with_mana_counters). The charge counters it ENTERS WITH are doubled by Doubling Season (CR 122.6/614.1c): LandPlay.cpp shifts enters_with_mana_counters by DoublerShift, so under one Season it holds four.]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "G",
+     "W",
+     "U",
+     "B",
+     "R"
+    ],
+    "enters_tapped": true,
+    "enters_with_mana_counters": 2
+   }
+  },
+  {
+   "name": "Vivid Crag",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "This land enters tapped with two charge counters on it.\n{T}: Add {R}.\n{T}, Remove a charge counter from this land: Add one mana of any color. [Same model as Vivid Creek (JSON only): produces[0] is the free {R} mode; the other four colours spend one of the two charge counters (enters_with_mana_counters). The charge counters it ENTERS WITH are doubled by Doubling Season (CR 122.6/614.1c): LandPlay.cpp shifts enters_with_mana_counters by DoublerShift, so under one Season it holds four.]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "R",
+     "W",
+     "U",
+     "B",
+     "G"
+    ],
+    "enters_tapped": true,
+    "enters_with_mana_counters": 2
+   }
+  },
+  {
+   "name": "Vivid Marsh",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "This land enters tapped with two charge counters on it.\n{T}: Add {B}.\n{T}, Remove a charge counter from this land: Add one mana of any color. [Same model as Vivid Creek (JSON only): produces[0] is the free {B} mode; the other four colours spend one of the two charge counters (enters_with_mana_counters). The charge counters it ENTERS WITH are doubled by Doubling Season (CR 122.6/614.1c): LandPlay.cpp shifts enters_with_mana_counters by DoublerShift, so under one Season it holds four.]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "B",
+     "W",
+     "U",
+     "R",
+     "G"
+    ],
+    "enters_tapped": true,
+    "enters_with_mana_counters": 2
+   }
+  },
+  {
+   "name": "Vivid Meadow",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "This land enters tapped with two charge counters on it.\n{T}: Add {W}.\n{T}, Remove a charge counter from this land: Add one mana of any color. [Same model as Vivid Creek (JSON only): produces[0] is the free {W} mode; the other four colours spend one of the two charge counters (enters_with_mana_counters). The charge counters it ENTERS WITH are doubled by Doubling Season (CR 122.6/614.1c): LandPlay.cpp shifts enters_with_mana_counters by DoublerShift, so under one Season it holds four.]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "W",
+     "U",
+     "B",
+     "R",
+     "G"
+    ],
+    "enters_tapped": true,
+    "enters_with_mana_counters": 2
+   }
+  },
+  {
    "name": "Careful Study",
    "mana_cost": "{U}",
    "types": [
@@ -22780,6 +22868,303 @@
    "template": "vanilla_creature",
    "parameters": {
     "etb_choose_card_type_protection": true
+   }
+  },
+  {
+   "name": "Oath of Nissa",
+   "mana_cost": "{G}",
+   "types": ["Enchantment"],
+   "supertypes": ["Legendary"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "When Oath of Nissa enters, look at the top three cards of your library. You may reveal a creature, land, or planeswalker card from among them and put it into your hand. Put the rest on the bottom of your library in any order.\nYou may spend mana as though it were mana of any color to cast planeswalker spells. [Planeswalkers batch A, 2026-12-24. ETB: etb_dig_count 3 + etb_dig_subtypes (Creature, Land, Planeswalker), each matched by CardMatchesTypeName on the PRINTED card; fired for this NONCREATURE entrant at the shared own-ETB cascade (FireOwnEtbTriggersBody) in both worlds -- cast and any other enter route. WHICH match is taken is the provider's EtbDigCandidates ranking (PlaneswalkersProvider: planeswalker > land while short of lands > creature) and a SEARCHED axis (the ETB-dig pick axis keys on etb_dig_count); human play gets the `dig` decision, including taking nothing ('you may'). Autonomous play always takes a match when one exists: a card in hand is never worse than one on the bottom for a goldfish (no hand-size payoff here). 'Reveal' is inert vs a passive opponent. 'Any order' to the bottom is modelled as look order (the etb_dig convention): unobservable until the library is drawn out. STATIC: walker_spells_any_color_mana -- a MANA-SOLVER rule, never a search branch (USER 2026-12-16): while we control an Oath, a planeswalker spell's coloured pips are paid as generic (WalkerAnyColorCost, applied last in EffectiveSpellCost; mana value unchanged), and a subset that casts the Oath ahead of walkers is credited the same way by the flat gate (SameTurnWalkerAnyColorCredit; the provider casts the Oath first). Legendary: the shared legend rule.]",
+   "template": "custom",
+   "parameters": {"etb_dig_count": 3, "etb_dig_subtypes": ["Creature", "Land", "Planeswalker"], "walker_spells_any_color_mana": true}
+  },
+  {
+   "name": "Oath of Liliana",
+   "mana_cost": "{2}{B}",
+   "types": ["Enchantment"],
+   "supertypes": ["Legendary"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "When Oath of Liliana enters, each opponent sacrifices a creature of their choice.\nAt the beginning of each end step, if a planeswalker entered the battlefield under your control this turn, create a 2/2 black Zombie creature token. [Planeswalkers batch A, 2026-12-24. ETB: etb_each_opponent_sacrifices_creature -- the shared edict (ResolveTargetPlayerSacrificeCreature on the opponent; its adversarial choice = lowest toughness), once per opponent head (2HG: each of two opponents). Against the goldfish only the scheduled spawn creatures can die, and they never attack or block, so the kill is observable only by effects that count the opponent's creatures. END STEP: endstep_walker_entered_zombie -- Player::walker_entered_this_turn is set at both planeswalker enter sites (PutEntryLoyalty) and reset for BOTH players at both untap sites ('this turn'); PerformEndStepWalkerZombies runs beside the end-step token triggers in both worlds and makes one 2/2 black Zombie per Oath through the shared CreateToken (Doubling Season doubles it). The bit is folded into the sim key and the dominance key when set. Intervening-if read once (monotone within the turn). Legendary: the shared legend rule.]",
+   "template": "custom",
+   "parameters": {"etb_each_opponent_sacrifices_creature": true, "endstep_walker_entered_zombie": true}
+  },
+  {
+   "name": "Interplanar Beacon",
+   "mana_cost": "",
+   "types": ["Land"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Whenever you cast a planeswalker spell, you gain 1 life.\n{T}: Add {C}.\n{1}, {T}: Add two mana of different colors. Spend this mana only to cast planeswalker spells. [Planeswalkers batch A, 2026-12-24. {T}: {C} -- produces C, UNRESTRICTED (pays Doubling Season, Oath of Liliana). LIFEGAIN: cast_planeswalker_gain_life 1, fired from the shared FireOnCastTriggers in both worlds through GainLife (Sorin, Grim Nemesis -9 reads the highest life total), controller-checked. FED MODE ({1},{T}: two mana of different colours, planeswalker spells only; batch B1 2026-12-24): fed_two_colors_walker_only -- a MANA-SOLVER cost transform on a planeswalker spell, never restricted floating mana and never a search branch (USER 2026-12-16): per untapped Beacon, up to two coloured pips of DIFFERENT colours (the two scarcest on the untapped board) become the feed's {1} plus the Beacon's own {C} (BeaconWalkerFixCost, ManaPayment.cpp). The {C} ties the transform to the Beacon itself (nothing else in the pool makes {C}), so a payment of the transformed bill IS the real fed activation; with the Beacon untapped the transformed bill is never harder than the printed one. Mana-neutral against the free mode (the feeder's unit plus the Beacon's {C} is two units either way): pure colour fixing for walker spells, applied after Oath of Nissa (which leaves no pip to fix). Reflecting Pool reflects every colour the fed mode could make (CR 106.7 ignores the ability's cost; Pool mana is unrestricted, ruling 2004). [Disclosed limits: in a plan whose earlier non-walker cast taps the Beacon for {C}, a later walker is re-priced without the fix (the cast ORDER is the provider's); the flat subset gate relaxes the {C} of transformed walker casts beyond the untapped Beacon count (lenient, the apply re-prices). Human play pays through the same transform -- the viewer offers no separate fed-mode tap.]]",
+   "template": "basic_land",
+   "parameters": {"produces": ["C"], "cast_planeswalker_gain_life": 1, "fed_two_colors_walker_only": true}
+  },
+  {
+   "name": "Ajani Vengeant",
+   "mana_cost": "{2}{R}{W}",
+   "types": ["Planeswalker"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Ajani"],
+   "keywords": [],
+   "oracle_text": "+1: Target permanent doesn't untap during its controller's next untap step.\n−2: Ajani deals 3 damage to any target and you gain 3 life.\n−7: Destroy all lands target player controls. [Planeswalkers batch B1, 2026-12-24. Enters L3 (doubled per Doubling Season, EntryLoyalty). +1 = loyalty_only: LOYALTY-ONLY, and the emptiness is the model -- a legal target that makes the clause a no-op always exists (Ajani himself; any untapped opponent permanent, which the passive opponent never taps), and freezing one of OUR tapped lands is never better than the no-op target in a goldfish. -2 = damage_any_target_gain_life (amount 3): TARGET-PLAYER axis (both players enumerated; PlaneswalkersProvider prunes the self target -- 3 damage to us for nothing -- and names when that stops being sound); creature / planeswalker targets are NOT enumerated autonomously (inert collapse: the opponent's spawns never attack or block and it has no planeswalker, so burning one is never better than its face); HUMAN PLAY is asked the full any-target set at resolution (the searched player is the default). The 3 life is gained whatever the target. -7 = destroy_all_lands_target_player: target-player axis (self pruned), one simultaneous destroy event (DestroyRemoveTogether/DestroyFireTogether); 2HG: the targeted head's lands. In the FREE TURNS lock-trait audit (GoldFishRunner::DeckMayLockOpponent): it can strip all of the opponent's lands.]",
+   "template": "custom",
+   "parameters": {
+    "loyalty_start": 3,
+    "loyalty_abilities": [
+     {"delta": 1, "effect": "loyalty_only"},
+     {"delta": -2, "effect": "damage_any_target_gain_life", "amount": 3, "target_player": true},
+     {"delta": -7, "effect": "destroy_all_lands_target_player", "target_player": true}
+    ]
+   }
+  },
+  {
+   "name": "Chandra Nalaar",
+   "mana_cost": "{3}{R}{R}",
+   "types": ["Planeswalker"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Chandra"],
+   "keywords": [],
+   "oracle_text": "+1: Chandra Nalaar deals 1 damage to target player or planeswalker.\n−X: Chandra Nalaar deals X damage to target creature.\n−8: Chandra Nalaar deals 10 damage to target player or planeswalker and each creature that player or that planeswalker's controller controls. [Planeswalkers batch B1, 2026-12-24. Enters L6 (doubled per Doubling Season). +1 = damage_target_player (amount 1): TARGET-PLAYER axis (self pruned by PlaneswalkersProvider). The planeswalker target is not offered: the opponent has none, and one of OUR walkers is a legal target that only loses loyalty -- never better than the opponent's face; human play gets the players-only chooser (the tap-ping precedent). -X = damage_x_target_creature (delta 0 in the data, X paid at activation; the target is the searched pin). Batch C2 (2026-12-24), the FREE-TURN LENS: the deck carries the lock trait and the lock needs no opponent creature, so killing a spawn is no longer automatically dominated -- ENUMERATED at every OPPONENT creature identity class with X in 1..min(lethal, loyalty), lethal = toughness less damage already marked. Folds (sound): X above lethal -> lethal (same opponent board, only more of Chandra's loyalty spent, which nothing rewards); X = 0 dropped (no damage: dominated by not activating). Sub-lethal X kept (marked damage can combine with another source the same turn). OWN creatures: human play only (PROVISIONAL; pure loss in this list). HUMAN PLAY is offered every X in 0..loyalty whenever a creature is on the battlefield (target asked at resolution over every creature). -8 = damage_target_player_and_creatures (amount 10): target-player axis (self pruned): 10 to that player and 10 to each creature that player controls (2HG: the targeted head); the planeswalker-target form is not offered (see +1).]",
+   "template": "custom",
+   "parameters": {
+    "loyalty_start": 6,
+    "loyalty_abilities": [
+     {"delta": 1, "effect": "damage_target_player", "amount": 1, "target_player": true},
+     {"delta": 0, "effect": "damage_x_target_creature"},
+     {"delta": -8, "effect": "damage_target_player_and_creatures", "amount": 10, "target_player": true}
+    ]
+   }
+  },
+  {
+   "name": "Ral Zarek",
+   "mana_cost": "{2}{U}{R}",
+   "types": ["Planeswalker"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Ral"],
+   "keywords": [],
+   "oracle_text": "+1: Tap target permanent, then untap another target permanent.\n−2: Ral Zarek deals 3 damage to any target.\n−7: Flip five coins. Take an extra turn after this one for each coin that comes up heads. [Planeswalkers batch B1, 2026-12-24. Enters L4 (doubled per Doubling Season). +1 = untap_own_mana_permanent: the useful half is the UNTAP of one of OUR mana permanents so the same main taps it again. WHICH one is a mana-allocation choice made by the mana layer (ResolveUntapOwnManaPermanent: a tapped mana permanent that can tap again, ranked by mana per tap, then the colours our hand still needs that the untapped board lacks, then flexibility; with none tapped, the Nissa pre-tap fold taps an untapped single-colour basic into the pool first), NEVER a search branch (USER 2026-12-16); the untapped land is spent by the site-9 continuation (kActLoyaltyUntapContinuation; also marked for the cast-carried activation). The TAP half is inert: a target that makes it a no-op always exists (Ral himself, or an opponent permanent its own untap step untaps). HUMAN PLAY may untap any permanent (the rule's pick is the default). -2 = damage_any_target (amount 3): as Ajani Vengeant -2 without the life (target-player axis, self pruned; creature targets not enumerated autonomously, human play asks any target). -7 = extra_turns_coin_flips (amount 5): five flips on the engine's deterministic per-card coin tape (FlipCoin; Krark's Thumb aware), one extra turn per heads through the shared extra-turn queue (ResolveCastTriggerExtraTurn); the deck is stamped deck_has_extra_turn.]",
+   "template": "custom",
+   "parameters": {
+    "loyalty_start": 4,
+    "loyalty_abilities": [
+     {"delta": 1, "effect": "untap_own_mana_permanent"},
+     {"delta": -2, "effect": "damage_any_target", "amount": 3, "target_player": true},
+     {"delta": -7, "effect": "extra_turns_coin_flips", "amount": 5}
+    ]
+   }
+  },
+  {
+   "name": "Nissa, Voice of Zendikar",
+   "mana_cost": "{1}{G}{G}",
+   "types": ["Planeswalker"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Nissa"],
+   "keywords": [],
+   "oracle_text": "+1: Create a 0/1 green Plant creature token.\n−2: Put a +1/+1 counter on each creature you control.\n−7: You gain X life and draw X cards, where X is the number of lands you control. [Planeswalkers batch B2, 2026-12-24. Enters L3 (doubled per Doubling Season, EntryLoyalty). +1 = plant_token_01: a 0/1 green Plant through the shared CreateToken (Doubling Season doubles it; the enter cascade); enters summoning-sick like every token. -2 = counter_each_own_creature (amount 1): a +1/+1 counter on each creature we control at resolution, animated permanents included, through the doubler-aware PutPlusCounters (Doubling Season: two each); untargeted. -7 = gain_draw_per_land: X = the lands we control, read once at resolution; X life (one GainLife event -- life is goldfish-inert except as Sorin, Grim Nemesis -9's count) then X real draws (TrickDraw: deck-out aware). Every ability is enumerated autonomously and is a cast variant (the DS turn). No player decision beyond the activation itself.]",
+   "template": "custom",
+   "parameters": {
+    "loyalty_start": 3,
+    "loyalty_abilities": [
+     {"delta": 1, "effect": "plant_token_01"},
+     {"delta": -2, "effect": "counter_each_own_creature", "amount": 1},
+     {"delta": -7, "effect": "gain_draw_per_land"}
+    ]
+   }
+  },
+  {
+   "name": "Elspeth, Sun's Champion",
+   "mana_cost": "{4}{W}{W}",
+   "types": ["Planeswalker"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Elspeth"],
+   "keywords": [],
+   "oracle_text": "+1: Create three 1/1 white Soldier creature tokens.\n−3: Destroy all creatures with power 4 or greater.\n−7: You get an emblem with \"Creatures you control get +2/+2 and have flying.\" [Planeswalkers batch B2, 2026-12-24. Enters L4 (doubled per Doubling Season). +1 = soldier_tokens_11 (amount 3): three 1/1 white Soldiers as one event through the bulk CreateTokens (Doubling Season doubles each), summoning-sick. -3 = destroy_creatures_power_ge (amount 4): batch C2 (2026-12-24), the FREE-TURN LENS -- ENUMERATED (one action, no target) whenever an OPPONENT creature has power 4 or more (the 4/4 and 6/6 spawns of GoldFishRunner::PopulateOpponentSpawns patterns 7 and 8, turn 3): the lock needs no opponent creature, so the sweep can matter. With no such opponent creature it can destroy only our own creatures: human play only then (PROVISIONAL). HUMAN PLAY is offered it whenever it is legal: every creature (both sides, animated included) whose power at resolution (CombatPowerOf: counters, anthems, emblems) is 4 or more, one simultaneous destroy (indestructible stays). -7 = emblem_team_pump (amount 2): Gideon, Ally of Zendikar's emblem machinery (Player::emblem_team_pump, read in ComputeLordBonus: +2/+2 to every creature we control, stacking, never lost). [PARTIAL: the emblem's FLYING grant is not modelled -- inert: the passive opponent never blocks, and no card in decks/Planeswalkers reads flying (no Serra the Benevolent +2, no Dragon Tempest); a list that adds a flying reader beside Elspeth must model the grant.]]",
+   "template": "custom",
+   "parameters": {
+    "loyalty_start": 4,
+    "loyalty_abilities": [
+     {"delta": 1, "effect": "soldier_tokens_11", "amount": 3},
+     {"delta": -3, "effect": "destroy_creatures_power_ge", "amount": 4},
+     {"delta": -7, "effect": "emblem_team_pump", "amount": 2, "text": "emblem: creatures you control get +2/+2 and have flying"}
+    ]
+   }
+  },
+  {
+   "name": "Sorin, Grim Nemesis",
+   "mana_cost": "{4}{W}{B}",
+   "types": ["Planeswalker"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Sorin"],
+   "keywords": [],
+   "oracle_text": "+1: Reveal the top card of your library and put that card into your hand. Each opponent loses life equal to its mana value.\n−X: Sorin deals X damage to target creature or planeswalker and you gain X life.\n−9: Create a number of 1/1 black Vampire Knight creature tokens with lifelink equal to the highest life total among all players. [Planeswalkers batch B2, 2026-12-24. Enters L6 (doubled per Doubling Season: the -9 the turn he lands). +1 = reveal_top_to_hand_opp_loses_mv: the top card goes to our hand (a PUT, not a draw: EnterHand(Reveal), no draw trigger; an empty library does nothing), then each opponent LOSES life equal to its printed mana value (life loss, not damage; a land is 0; 2HG: each opposing head loses it from the shared pool). Reveal is inert vs the passive opponent. -X = damage_x_creature_or_walker_gain_life (delta 0 in the data, X paid at activation; the target is the searched pin). Batch C2 (2026-12-24), the FREE-TURN LENS: ENUMERATED at every OPPONENT creature / planeswalker identity class with EVERY X in 1..loyalty -- no over-lethal fold, because each extra point of X is one more life (the -9's count, also a borrowed -9 under Nicol Bolas, Dragon-God) for one less loyalty, a real trade; X = 0 dropped (no damage, no life: dominated by not activating). OWN targets: human play only (PROVISIONAL). HUMAN PLAY is offered every X in 0..loyalty (a target always exists: Sorin himself), the target asked at resolution. -9 = vampire_knight_tokens_highest_life: N = the highest life total among all players, read at resolution; N 1/1 black Vampire Knight tokens with LIFELINK (a printed token keyword the combat core reads, CreatureHasLifelink) as one event through the bulk CreateTokens (Doubling Season doubles each), summoning-sick.]",
+   "template": "custom",
+   "parameters": {
+    "loyalty_start": 6,
+    "loyalty_abilities": [
+     {"delta": 1, "effect": "reveal_top_to_hand_opp_loses_mv"},
+     {"delta": 0, "effect": "damage_x_creature_or_walker_gain_life"},
+     {"delta": -9, "effect": "vampire_knight_tokens_highest_life"}
+    ]
+   }
+  },
+  {
+   "name": "Vraska the Unseen",
+   "mana_cost": "{3}{B}{G}",
+   "types": ["Planeswalker"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Vraska"],
+   "keywords": [],
+   "oracle_text": "+1: Until your next turn, whenever a creature deals combat damage to Vraska, destroy that creature.\n−3: Destroy target nonland permanent.\n−7: Create three 1/1 black Assassin creature tokens with \"Whenever this token deals combat damage to a player, that player loses the game.\" [Planeswalkers batch B2, 2026-12-24. Enters L5 (doubled per Doubling Season: the -7 the turn she lands). +1 = loyalty_only: LOYALTY-ONLY, and the emptiness is the model -- the passive opponent never attacks, so no creature ever deals combat damage to Vraska and the delayed trigger has no reachable application. -3 = destroy_target_nonland_permanent (the target is the searched pin): batch C2 (2026-12-24), the FREE-TURN LENS -- ENUMERATED at every OPPONENT nonland permanent identity class (its spawns: the lock needs no opponent creature); OWN targets human play only (PROVISIONAL; every one of ours is worth more on the battlefield). HUMAN PLAY is offered it whenever it is legal (Vraska herself is always a legal target), the target asked at resolution, one destroy event (indestructible stays). -7 = assassin_tokens (amount 3): three 1/1 black Assassin tokens through the bulk CreateTokens (Doubling Season doubles each), summoning-sick. Their name is the token DEFINITION \"1/1 Assassin Token\" in cards.json, whose combat_damage_player_loses_game is read off a connecting attacker by the shared combat core (Combat.cpp, both damage-step shapes: executor and rollout alike) and sets GameState::won_by_effect -- the one win predicate both worlds read; the search's attack projection (PendingAttackDamageImpl) prices a connecting Assassin as lethal, so the lethal cuts and orderings see the win (each cut verified by a real apply + combat).]",
+   "template": "custom",
+   "parameters": {
+    "loyalty_start": 5,
+    "loyalty_abilities": [
+     {"delta": 1, "effect": "loyalty_only", "text": "until your next turn, destroy each creature that deals combat damage to Vraska"},
+     {"delta": -3, "effect": "destroy_target_nonland_permanent"},
+     {"delta": -7, "effect": "assassin_tokens", "amount": 3}
+    ]
+   }
+  },
+  {
+   "name": "1/1 Assassin Token",
+   "mana_cost": "",
+   "types": ["Creature"],
+   "subtypes": ["Assassin"],
+   "keywords": [],
+   "power": 1,
+   "toughness": 1,
+   "oracle_text": "Whenever this token deals combat damage to a player, that player loses the game. [Token DEFINITION (created by Vraska the Unseen's -7, assassin_tokens; never in a decklist). CreateTokens names a token \"<P>/<T> <first subtype> Token\", so this name is what LookupCached resolves for those tokens -- the Eldrazi Spawn / Treasure Token precedent. combat_damage_player_loses_game: the shared combat core (Combat.cpp ResolveCombatDamage, both damage-step shapes) reads it off a connecting attacker and sets GameState::won_by_effect, the one win predicate both worlds read (OpponentHasLost); the search's attack projection prices a connecting carrier as lethal. 'To a player' is exact vs the never-blocking opponent. Not under Abyssal Persecutor's lock (the trigger does nothing then). Mandatory, untargeted: no viewer decision.]",
+   "template": "custom",
+   "parameters": {
+    "combat_damage_player_loses_game": true
+   }
+  },
+  {
+   "name": "Karn Liberated",
+   "mana_cost": "{7}",
+   "types": ["Planeswalker"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Karn"],
+   "keywords": [],
+   "oracle_text": "+4: Target player exiles a card from their hand.\n−3: Exile target permanent.\n−14: Restart the game, leaving in exile all non-Aura permanent cards exiled with Karn. Then put those cards onto the battlefield under your control. [Planeswalkers batch C1, 2026-12-24. Enters L6. +4 = target_player_exiles_hand_card (target_player): the TARGETED player picks the card. At the opponent its pick is the passive-opponent default for an effect-forced hand loss -- the USER 2a cleanup rule (opponentdeck::CleanupShedIndex: the more common kind over hand+field, a tie sheds a land; oldest-first when free turns are not armed) -- an AGENT DEFAULT, raised as a USER question (docs/design/analysis-Planeswalkers.md). At us the card is OURS: one searched variant per distinct hand name (human: the dig chooser, role exile_from_hand); the provider prunes the self target (a pure loss). The card goes to exile under its own number (Kaya -5 reads owned exile). -3 = exile_target_permanent: ANY permanent. ENUMERATED at every OPPONENT permanent (identity-folded) under the free-turn lens -- the lock needs (no land OR no nonland in hand) AND no creature, so exiling an opponent land or creature is not dominated; our own permanents are HUMAN PLAY ONLY (PROVISIONAL, a pure loss in this list). A token ceases to exist; a card goes to exile with its leave triggers (FadeExilePermanent). -14 = restart_game_unmodelled: NOT MODELLED -- PROVISIONAL Tier-4 deferral: restarting the game (new opening hands, life 20, Karn's exiled cards returned) has no representation in a goldfish game's state, and at L6 (+4 a turn) it is a fifth-turn-after-landing line at best; it is never enumerated (human play does not see it either).]",
+   "template": "custom",
+   "parameters": {
+    "loyalty_start": 6,
+    "loyalty_abilities": [
+     {"delta": 4, "effect": "target_player_exiles_hand_card", "target_player": true},
+     {"delta": -3, "effect": "exile_target_permanent"},
+     {"delta": -14, "effect": "restart_game_unmodelled"}
+    ]
+   }
+  },
+  {
+   "name": "Kaya, Orzhov Usurper",
+   "mana_cost": "{1}{W}{B}",
+   "types": ["Planeswalker"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Kaya"],
+   "keywords": [],
+   "oracle_text": "+1: Exile up to two target cards from a single graveyard. You gain 2 life if at least one creature card was exiled this way.\n−1: Exile target nonland permanent with mana value 1 or less.\n−5: Kaya deals damage to target player equal to the number of cards that player owns in exile and you gain that much life. [Planeswalkers batch C1, 2026-12-24. Enters L3. +1 = exile_from_single_graveyard_gain_if_creature (amount 2): the GRAVEYARD is a searched choice (player_target = whose graveyard) and the count is searched (chosen_x = 1 + count). Within one graveyard only SOUND folds: tokens are not cards; one card per class (creature / noncreature) since only the creature bit (the life) and the owned-exile count (Kaya -5) are ever read; at the opponent as many cards as allowed plus the one-card count when every card is a creature; at us exactly one creature card (nothing in the list reads our graveyard); 'no targets' only when nothing else exists. Human play is asked the cards at resolution (the dig chooser, role exile_from_graveyard, stop at any point). -1 = exile_target_nonland_permanent_mv_le (amount 1): ENUMERATED at every legal OPPONENT permanent under the free-turn lens (a 0/1 spawn is a creature: the lock needs no creature); ours are human-only (PROVISIONAL). -5 = damage_target_player_owned_exile_gain (target_player): N = cards the target OWNS in the shared exile zone (the number band decides ownership: ours 1..999 and the wish/companion bands, the opponent's 100000+; tokens never count), read at resolution; N damage (ability damage, a source Kaya) and N life. The provider prunes the self target (N damage to us and N life back for -5 loyalty).]",
+   "template": "custom",
+   "parameters": {
+    "loyalty_start": 3,
+    "loyalty_abilities": [
+     {"delta": 1, "effect": "exile_from_single_graveyard_gain_if_creature", "amount": 2},
+     {"delta": -1, "effect": "exile_target_nonland_permanent_mv_le", "amount": 1},
+     {"delta": -5, "effect": "damage_target_player_owned_exile_gain", "target_player": true}
+    ]
+   }
+  },
+  {
+   "name": "Jace, the Mind Sculptor",
+   "mana_cost": "{2}{U}{U}",
+   "types": ["Planeswalker"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Jace"],
+   "keywords": [],
+   "oracle_text": "+2: Look at the top card of target player's library. You may put that card on the bottom of that player's library.\n0: Draw three cards, then put two cards from your hand on top of your library in any order.\n−1: Return target creature to its owner's hand.\n−12: Exile all cards from target player's library, then that player shuffles their hand into their library. [Planeswalkers batch C1, 2026-12-24. Enters L3. +2 = look_top_target_player_may_bottom (target_player): the disposition is SEARCHED (chosen_x 1 keep / 2 bottom; one disposition when the library holds fewer than two cards); human play is asked through the scry chooser. The provider prunes the OPPONENT target unless the free-turn rule is armed (without it the opponent never draws and nothing reads its library order, so the opponent line equals our keep line). -- 0 = draw_put_back_from_hand (amount 3): Brainstorm's machinery -- TrickDraw(3), then ResolvePutBackFromHand(2) -- and the SAME searched put-back axis (Plan::putback_choice) and viewer decision. -1 = bounce_target_creature: ENUMERATED at every OPPONENT creature (identity-folded; the free-turn lens: the lock needs no creature), returned to its owner's hand (a spawn token ceases to exist); our own creatures are human-only (PROVISIONAL: a pure loss, no ETB to reuse in this list). -12 = exile_library_shuffle_hand_in (target_player): the target's whole library is exiled, then its hand is shuffled in; an opponent left with an empty library loses at its next draw (opponent_decked, the projected deck-out the other mill effects use). The provider prunes the self target.]",
+   "template": "custom",
+   "parameters": {
+    "loyalty_start": 3,
+    "loyalty_abilities": [
+     {"delta": 2, "effect": "look_top_target_player_may_bottom", "target_player": true},
+     {"delta": 0, "effect": "draw_put_back_from_hand", "amount": 3},
+     {"delta": -1, "effect": "bounce_target_creature"},
+     {"delta": -12, "effect": "exile_library_shuffle_hand_in", "target_player": true}
+    ]
+   }
+  },
+  {
+   "name": "Liliana of the Veil",
+   "mana_cost": "{1}{B}{B}",
+   "types": ["Planeswalker"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Liliana"],
+   "keywords": [],
+   "oracle_text": "+1: Each player discards a card.\n−2: Target player sacrifices a creature.\n−6: Separate all permanents target player controls into two piles. That player sacrifices all permanents in the pile of their choice. [Planeswalkers batch C1, 2026-12-24. Enters L3. +1 = each_player_discards_one: OUR discard is a real choice -- one searched variant per distinct hand name, the non-cleanup discard route (human: the discard chooser); the opponent discards by its own choice (the USER 2a cleanup rule, an AGENT DEFAULT raised as a USER question); a 2HG game's second head discards too. -2 = target_player_sacrifices_creature (target_player): the sacrificing player chooses -- the opponent its lowest-toughness creature (ResolveTargetPlayerSacrificeCreature); the provider prunes the self target. -6 = separate_piles_target_player_sacrifices (target_player): WE separate, the target chooses. Modelled at the opponent (head 1): every pile split by (lands, nonland permanents) in pile A is a searched variant, identity-folded by OUTCOME; the opponent keeps the pile with more lands, then more nonland permanents, then pile A (an AGENT DEFAULT for an adversarial choice, raised as a USER question) and sacrifices the other. At us: resolves as sacrificing NOTHING (we would put everything in one pile and choose the empty one) -- the human cannot make a worse split (a disclosed limit); the provider prunes the self target. 2HG: the -6 reads head 1's permanents only (PROVISIONAL).]",
+   "template": "custom",
+   "parameters": {
+    "loyalty_start": 3,
+    "loyalty_abilities": [
+     {"delta": 1, "effect": "each_player_discards_one"},
+     {"delta": -2, "effect": "target_player_sacrifices_creature", "target_player": true},
+     {"delta": -6, "effect": "separate_piles_target_player_sacrifices", "target_player": true}
+    ]
+   }
+  },
+  {
+   "name": "Narset, Parter of Veils",
+   "mana_cost": "{1}{U}{U}",
+   "types": ["Planeswalker"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Narset"],
+   "keywords": [],
+   "oracle_text": "Each opponent can't draw more than one card each turn.\n−2: Look at the top four cards of your library. You may reveal a noncreature, nonland card from among them and put it into your hand. Put the rest on the bottom of your library in a random order. [Planeswalkers batch C2, 2026-12-24. Enters L5 (doubled per Doubling Season, EntryLoyalty). STATIC: INERT -- the passive goldfish opponent draws exactly one card a turn (its draw step) and nothing in decks/Planeswalkers makes it draw more (no forced or symmetric draw), so the limit never binds; a list adding an opponent-draw effect must model it. -2 = dig_noncreature_nonland_bottom_random (amount 4): the shared look-and-take resolver PerformLookTakeDig (the Oath of Nissa / Recruitment Officer body) with the filter 'noncreature, nonland' (CardMatchesTypeName's NoncreatureNonland sentinel, read on the PRINTED card: in this list the planeswalkers, Doubling Season and the Oaths). WHICH match enters the hand is SEARCHED: the ETB-dig axis gives a plan variant per legal pick (every pick, not width-capped; the provider's EtbDigCandidates only ORDERS them, planeswalker first -- RequiredHeuristic::EtbDigPick) for the on-board activation and the cast + activate variant alike; human play gets the `dig` decision, including taking nothing ('you may'). Autonomous play always takes a match when one exists: a card in hand is never worse than one on the bottom for a goldfish (no hand-size payoff in the list). The rest go to the bottom 'in a random order' through BottomInRandomOrder -- the engine's shared keyed order, drawn identically in every world at the same point (the Garruk's Harbinger lockstep contract). 'Reveal' is inert vs the passive opponent. The dug card enters through EnterHand, so the hand-entry breakpoint can cast it this main (a SEARCHED continuation: LoyaltyEffectPutsInHand).]",
+   "template": "custom",
+   "parameters": {
+    "loyalty_start": 5,
+    "loyalty_abilities": [
+     {"delta": -2, "effect": "dig_noncreature_nonland_bottom_random", "amount": 4}
+    ]
+   }
+  },
+  {
+   "name": "Teferi, Time Raveler",
+   "mana_cost": "{1}{W}{U}",
+   "types": ["Planeswalker"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Teferi"],
+   "keywords": [],
+   "oracle_text": "Each opponent can cast spells only any time they could cast a sorcery.\n+1: Until your next turn, you may cast sorcery spells as though they had flash.\n−3: Return up to one target artifact, creature, or enchantment to its owner's hand. Draw a card. [Planeswalkers batch C2, 2026-12-24. Enters L4 (doubled per Doubling Season). STATIC: INERT -- the passive opponent never casts a spell. +1 = loyalty_only with its printed text: INERT -- decks/Planeswalkers holds no sorcery (every nonland card is a permanent: walkers, Doubling Season, Birds, the Oaths), and a goldfish gains nothing from instant-speed casting (no opponent action to respond to), so the ability is +1 loyalty and nothing else; a list adding a sorcery whose flash timing could matter (e.g. an end-of-turn cast for a re-solve) must model it. -3 = bounce_up_to_one_art_cre_ench_draw: the draw ALWAYS happens (TrickDraw, after the bounce). The target is SEARCHED: none (chosen_x 1), every OWN non-token artifact / creature / enchantment identity class (re-buying Oath of Nissa's dig or Oath of Liliana's edict, a Doubling Season or Birds for a recast, an animated Gideon), and every OPPONENT one (a spawn token ceases to exist -- the free-turn lens). Identity folds only, plus one sound dominance fold: bouncing an OWN TOKEN is dominated by 'none' (it ceases to exist and the rest resolves identically; nothing in the list rewards a token leaving). ReturnPermanentToOwnersHand: a card goes to its OWNER's hand through EnterHand (the hand-entry breakpoint can recast it this main, searched), Auras/Equipment fall off. A stale pin returns nothing and still draws. HUMAN PLAY: 'return nothing', or a target asked at resolution over every artifact / creature / enchantment on the battlefield, either side, tokens included.]",
+   "template": "custom",
+   "parameters": {
+    "loyalty_start": 4,
+    "loyalty_abilities": [
+     {"delta": 1, "effect": "loyalty_only", "text": "until your next turn, you may cast sorcery spells as though they had flash"},
+     {"delta": -3, "effect": "bounce_up_to_one_art_cre_ench_draw"}
+    ]
+   }
+  },
+  {
+   "name": "Nicol Bolas, Dragon-God",
+   "mana_cost": "{U}{B}{B}{B}{R}",
+   "types": ["Planeswalker"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Bolas"],
+   "keywords": [],
+   "oracle_text": "Nicol Bolas has all loyalty abilities of all other planeswalkers on the battlefield.\n+1: You draw a card. Each opponent exiles a card from their hand or a permanent they control.\n−3: Destroy target creature or planeswalker.\n−8: Each opponent who doesn't control a legendary creature or planeswalker loses the game. [Planeswalkers batch D, 2026-12-24 -- the deck's engine. Enters L4 (Doubling Season: 8, so the -8 the turn he lands, through the cast + activate variant). STATIC = has_other_walkers_loyalty_abilities: Bolas has every loyalty ability of every OTHER planeswalker on the battlefield (any controller -- the passive opponent controls none), evaluated live at every enumeration and at activation (an ability-granting static, layer 6). A borrowed ability is ENUMERATED on Bolas beside his own (Action::loyalty_ability carries the lender's name key and ability index; two copies of one lender give the same actions -- an identity fold), with the LENDER's option lists (targets, X, the target-player axis and its provider prune, the dig pick) and paid from BOLAS's loyalty (a + cost is never doubled; a -X ranges over his loyalty). It is Bolas's one loyalty activation this turn; the lender keeps its own. Self-references mean Bolas: a borrowed Gideon +1 makes HIM a 5/5 until end of turn (the lender's animate P/T, carried as a layer-7b delta in his until-end-of-turn bonus -- the Allosaurus Shepherd precedent), and a borrowed ability's damage is dealt as Bolas's ability (DISCLOSED: the damage event names the lender's card -- no reader in this list distinguishes the source). Activation needs the lender on the battlefield; once activated it resolves even if its own effect removes the lender. +1 = draw_then_opponents_exile_hand_or_permanent: one real draw, then EACH opponent (2HG: each head) exiles a card from its hand or a permanent it controls -- ITS choice, by the passive opponent's cleanup rule extended to permanents (AGENT DEFAULT, a USER question: the kind the cleanup would shed, from its hand when it holds one, else a permanent of that kind, never a creature token while another permanent qualifies; oldest-first when free turns are off). -3 = destroy_target_creature_or_planeswalker: ENUMERATED at every OPPONENT creature / planeswalker identity class (the free-turn lens: the lock needs no opponent creature); own targets HUMAN PLAY ONLY (PROVISIONAL, a pure loss in this list); human play asks the target at resolution (Bolas himself is always legal). -8 = opponents_without_legend_creature_or_walker_lose: each opponent head that controls no legendary creature or planeswalker loses -- in 2HG one head's loss is the team's (CR 810.8a) -- through GameState::won_by_effect, the one win predicate both worlds read (OpponentHasLost); not under Abyssal Persecutor's lock.]",
+   "template": "custom",
+   "parameters": {
+    "loyalty_start": 4,
+    "has_other_walkers_loyalty_abilities": true,
+    "loyalty_abilities": [
+     {"delta": 1, "effect": "draw_then_opponents_exile_hand_or_permanent"},
+     {"delta": -3, "effect": "destroy_target_creature_or_planeswalker"},
+     {"delta": -8, "effect": "opponents_without_legend_creature_or_walker_lose"}
+    ]
    }
   }
 ]
