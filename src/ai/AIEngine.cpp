@@ -5516,7 +5516,9 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 {
                                     std::string vs;
                                     for (int v : values[c]) { vs += " " + (v > m_max_turns ? std::string("nw") : std::to_string(v)); }
-                                    std::fprintf(stderr, "[nc-k]   cand %zu {%s} wt:%s\n", c, cand[c].c_str(), vs.c_str());
+                                    const int cdig = (c < cline.size() && !cline[c].phases.empty())
+                                                   ? cline[c].phases.front().plan.dig_choice : -9;
+                                    std::fprintf(stderr, "[nc-k]   cand %zu {%s} wt:%s dig=%d\n", c, cand[c].c_str(), vs.c_str(), cdig);
                                 }
                             }
                             if (fd_rec)   // the vote's table for the replay note below (log only)
@@ -5806,11 +5808,14 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     else
                     {
                         std::vector<std::vector<nck::WpCand>> recs(static_cast<std::size_t>(wp_k));
-                        std::vector<std::string> keys;            // candidate root keys, sample 0's order
-                        std::vector<TurnSolver::Plan> kplan;      // sample 0's plan per key
-                        std::vector<std::vector<nck::WpVal>> vals;
+                        nck::WpTable wpt;                         // candidate root keys (sample 0's order), plans, values
+                        std::vector<std::string>& keys = wpt.keys;
+                        std::vector<TurnSolver::Plan>& kplan = wpt.kplan;
+                        std::vector<std::vector<nck::WpVal>>& vals = wpt.vals;
                         TurnSolver::Plan plan0;
                         long long wp_units = 0;
+                        const bool wp_axes = nck::KeyAxesOn();
+                        static const bool s_wp_trace_rec = EnvOn("MTG_DUEL_WINPROB_TRACE");   // per-record lines (diagnosis)
                         for (int k = 0; k < wp_k; ++k)
                         {
                             nck::InstallSample(k);
@@ -5840,20 +5845,17 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             for (const nck::WpCand& wc : rec)
                             {
                                 const std::string key = nck::RootKey(wc.plan, vp);
-                                std::size_t c = 0;
-                                while (c < keys.size() && keys[c] != key) { ++c; }
-                                if (c == keys.size())
-                                {
-                                    if (k != 0) { continue; }   // a root decision must be playable on sample 0
-                                    keys.push_back(key);
-                                    kplan.push_back(wc.plan);
-                                    vals.emplace_back(static_cast<std::size_t>(wp_k));
-                                }
-                                nck::WpVal& cell = vals[c][static_cast<std::size_t>(k)];
                                 const double v = nck::WpValue(wc.win, wc.tb, state.turn_number, m_max_turns);
-                                if (v > cell.v) { cell.v = v; cell.win = wc.win; }   // a key's best plan on the sample
+                                const int c = wpt.Add(k, wp_k, key, wc.plan, v, wc.win, wp_axes);
+                                if (s_wp_trace_rec && k == 0)
+                                {
+                                    std::fprintf(stderr, "[wp-k]     rec k=0 c=%d dig=%d grp=%d win=%d tb=%lld v=%.4f val=%d {%s}\n",
+                                                 c, wc.plan.dig_choice, wc.plan.dig_group, wc.win, wc.tb, v,
+                                                 static_cast<int>(wc.plan.value), key.c_str());
+                                }
                             }
                         }
+                        if (wp_axes) { wpt.FillFoldedTwins(wp_k); }   // nck::WpTable::FillFoldedTwins
                         nck::InstallSample(0);
                         std::vector<double> means;
                         const int best = nck::WpPick(vals, m_max_turns, &means);
@@ -5867,6 +5869,11 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         }
                         const bool changed = pick >= 0 && keys[static_cast<std::size_t>(pick)] != own0;
                         plan = changed ? kplan[static_cast<std::size_t>(pick)] : plan0;
+                        if (s_wp_trace_rec)
+                        {
+                            std::fprintf(stderr, "[wp-k]   played dig=%d grp=%d own0 {%s} plan0 dig=%d\n", plan.dig_choice,
+                                         plan.dig_group, own0.c_str(), plan0.dig_choice);
+                        }
                         static const bool s_wp_trace = EnvOn("MTG_NCK_TRACE") || EnvOn("MTG_DUEL_WINPROB_TRACE");
                         if (s_wp_trace)
                         {

@@ -469,6 +469,7 @@ add_executable(mtg-test
     test/unit/test_duel_wire.cpp
     test/unit/test_duel_proc.cpp
     test/unit/test_duel_nck.cpp
+    test/unit/test_duel_rootkey.cpp
     test/unit/test_duel_winprob.cpp
     test/unit/test_duel_nckeep.cpp
     test/unit/test_duel_terastodon.cpp
