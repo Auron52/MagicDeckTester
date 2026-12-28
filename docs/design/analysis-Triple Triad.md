@@ -73,3 +73,19 @@ cuts; `triple-preparation-branching-20261218-claude.md`, `triple-tail-cost-20261
 | `triple_owtm_free_triad_same_main_landtop` (USER-owed, answer 12) | Triad never cast in T5 | PASS: OwtM then free Triple Triad T5 |
 | `triple_owtm_tutor_chain_two_topcasts` | FAIL: Worldly, Worldly back to back (the second buries the first's Emrakul), Emrakul, no T5 kill | PASS: Worldly, Emrakul from top, Worldly, Ulamog from top, win T5 |
 | (s1b, s3 of the investigation: OwtM with a spell on top; prep tutor then top cast) | win T5 / win T5 | unchanged |
+
+Attribution (same binary, the chain fixture with one lever off): `MTG_TRIPLE_TOP_RESOLVE=0` -> win T6 (FAIL: the second
+tutor / top-cast pair slips a turn), `MTG_TRIPLE_TUTOR_NO_BURY=0` -> win T5 (PASS). So the reset is what finds the chain;
+the no-bury prune is not needed for it (it removes the back-to-back bury the shared-branch binary played).
+
+### Tests (binary efdb7a1ec src)
+* `test/unit/test_triple_tutor_sequencing.cpp`: 8 cases (cast order total + `=0` generic; stacked top consumed; priority host
+  refusals incl. own tutor on the stack and a Triad trigger above it; the plan-list filter's keep/remove table with and
+  without a stacked top; filter liveness; `TopResolveOptInAt` hand / battlefield / opponent's; `FreeHandOrTopCastNewlyLive`).
+* Focused run (`*Triple*`, `*Triad*`, `*tutor*`, ...): 216 cases / 10,896 assertions pass. Full `mtg-test`: **5711 / 5711
+  cases, 4,097,465 assertions pass**.
+* `provider_audit.py --check`: Triple Triad -> `TripleTriad` (its own provider). The audit's FAIL lines name other decks
+  (Landfall, Selesnya_Lifegain: Genesis Wave / Nykthos Paragon), pre-existing.
+* `verify_deck.py --no-sweep --no-network`: coverage PASS (24/24 full), viewer PASS (static), viewer_wiring PASS (8 types),
+  provider_policy PASS; FAIL regression_tiers + suite (not in the suite yet); SKIP mismatch / play_invariants / claude_sweep
+  (runtime gates not run: no `## Claude-play sweep` section exists for this deck).
