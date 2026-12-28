@@ -263,6 +263,7 @@ add_library(mtg-core STATIC
     src/ai/duel/HumilityDuel.cpp
     src/ai/duel/PingerDuel.cpp
     src/ai/duel/ReduceCostSorceriesDuel.cpp
+    src/ai/duel/GorgonsDuel.cpp
     src/ai/duel/ZombiesDuel.cpp
     src/cards/CardDatabase.cpp
     src/core/NameRegistry.cpp

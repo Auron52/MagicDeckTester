@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cockatrice_deck version="1">
+    <lastLoadedTimestamp>Sun Dec 27 21:01:40 2026</lastLoadedTimestamp>
+    <deckname></deckname>
+    <format></format>
+    <bannerCard providerId=""></bannerCard>
+    <comments></comments>
+    <tags/>
+    <zone name="main">
+        <card number="1" name="Exploration" setShortName="AA3" collectorNumber="17" uuid="defbb0eb-bf06-488a-97b6-f33ce2fdb1f7"/>
+        <card number="2" name="Urza's Incubator" setShortName="MH3" collectorNumber="297" uuid="c4589226-6072-409b-b598-ebd87f675a6a"/>
+        <card number="3" name="Damia, Sage of Stone"/>
+        <card number="2" name="Dimir Aqueduct"/>
+        <card number="8" name="Forest"/>
+        <card number="4" name="Reaper of the Wilds" setShortName="CP2" collectorNumber="4" uuid="cdce5fb1-319b-4b70-aa75-a9434eb0cc4c"/>
+        <card number="2" name="Sisters of Stone Death" setShortName="GK1" collectorNumber="71" uuid="785fd04b-5cff-4a73-8376-de3c702ccd62"/>
+        <card number="2" name="Visara the Dreadful" setShortName="PLST" collectorNumber="ONS-179" uuid="fe1bad39-8119-4b03-80e1-cbb45db04786"/>
+        <card number="1" name="Xathrid Gorgon" setShortName="M13" collectorNumber="118" uuid="e07524e0-303d-465d-b112-ca605b9b27fc"/>
+        <card number="3" name="Terramorphic Expanse" setShortName="BLC" collectorNumber="345" uuid="21bb96d8-483c-4fde-97ea-08be9570c289"/>
+        <card number="3" name="Birds of Paradise"/>
+        <card number="5" name="Swamp"/>
+        <card number="3" name="Utopia Sprawl"/>
+        <card number="1" name="Island"/>
+        <card number="4" name="Kodama's Reach"/>
+        <card number="2" name="Vraska the Unseen"/>
+        <card number="1" name="Gaze of Granite"/>
+        <card number="2" name="Hythonia the Cruel"/>
+        <card number="3" name="Keepsake Gorgon"/>
+        <card number="4" name="Pharika's Mender"/>
+        <card number="4" name="Overgrown Tomb"/>
+    </zone>
+</cockatrice_deck>

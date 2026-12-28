@@ -5655,6 +5655,17 @@ public:
                "A winless-this-turn bound must price them first." }; }
 };
 
+class GorgonsProvider : public DeckProvider
+{
+public:
+    const char* Name() const override { return "Gorgons"; }
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed,
+               "NOT ASSESSED. Gorgons (control-deck onboarding 2026-12-28): B/G deathtouch Gorgons, monstrosity "
+               "removal (Keepsake Gorgon, Hythonia the Cruel), Visara's tap-kill, Vraska the Unseen, Gaze of Granite, "
+               "Damia's draw-to-seven, Urza's Incubator (Gorgon). A winless-this-turn bound must price them first." }; }
+};
+
 class WorldfireProvider : public DeckProvider
 {
 public:

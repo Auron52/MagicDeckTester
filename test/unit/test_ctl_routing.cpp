@@ -166,6 +166,14 @@ const std::vector<std::pair<const char*, std::vector<std::pair<const char*, int>
               { "Search for Tomorrow", 2 }, { "Utopia Sprawl", 4 }, { "Forest", 2 }, { "Temple Garden", 1 },
               { "Overgrown Tomb", 2 }, { "Windswept Heath", 2 }, { "Reflecting Pool", 2 }, { "Indatha Triome", 1 },
               { "Toxic Deluge", 1 } } },
+        { "Gorgons", {
+              { "Exploration", 1 }, { "Urza's Incubator", 2 }, { "Damia, Sage of Stone", 3 }, { "Dimir Aqueduct", 2 },
+              { "Forest", 8 }, { "Reaper of the Wilds", 4 }, { "Sisters of Stone Death", 2 },
+              { "Visara the Dreadful", 2 }, { "Xathrid Gorgon", 1 }, { "Terramorphic Expanse", 3 },
+              { "Birds of Paradise", 3 }, { "Swamp", 5 }, { "Utopia Sprawl", 3 }, { "Island", 1 },
+              { "Kodama's Reach", 4 }, { "Vraska the Unseen", 2 }, { "Gaze of Granite", 1 },
+              { "Hythonia the Cruel", 2 }, { "Keepsake Gorgon", 3 }, { "Pharika's Mender", 4 },
+              { "Overgrown Tomb", 4 } } },
         { "Wizards", {
               { "Azami, Lady of Scrolls", 3 }, { "Patron Wizard", 4 }, { "Stonybrook Banneret", 4 },
               { "Island", 20 }, { "Sage of Epityr", 1 }, { "Faerie Seer", 4 }, { "Cavern of Souls", 1 },
@@ -243,6 +251,8 @@ const std::vector<CtlDeck>& CtlDecks()
         { "Pinger", "Pinger", { "Razorfin Hunter", "Master of Cruelties", "Basilisk Collar", "Gorgon's Head",
                                 "Curiosity" } },
         { "Reduce Cost Sorceries", "ReduceCostSorceries", { "Increasing Ambition", "Debt to the Deathless" } },
+        { "Gorgons", "Gorgons", { "Hythonia the Cruel", "Keepsake Gorgon", "Sisters of Stone Death",
+                                  "Damia, Sage of Stone", "Reaper of the Wilds", "Pharika's Mender" } },
     };
     return v;
 }

@@ -28647,6 +28647,7 @@ namespace
     const HumilityProvider             g_humility;
     const PingerProvider               g_pinger;
     const ReduceCostSorceriesProvider  g_reduce_cost_sorceries;
+    const GorgonsProvider              g_gorgons;
 }
 
 const std::vector<const DecisionProvider*>& AllDecisionProviderInstances()
@@ -28738,6 +28739,7 @@ const std::vector<const DecisionProvider*>& AllDecisionProviderInstances()
         &g_humility,
         &g_pinger,
         &g_reduce_cost_sorceries,
+        &g_gorgons,
     };
     return v;
 }
@@ -31428,6 +31430,11 @@ const DecisionProvider* ControlDeckProvider(const Decklist& deck)
     { return &g_pinger; }
     // Semblance Anvil alone is not Reduce Cost Sorceries: Reduce Cost Instants and Braid of Fire play it (batch 5).
     if (any({ "Increasing Ambition", "Debt to the Deathless" })) { return &g_reduce_cost_sorceries; }
+    // Gorgons (2026-12-28): the deck's own Gorgons; no other list under decks/ holds any of them (Gods' "Pharika, God of
+    // Affliction" is a different card). OR'd over six cards so one deckbuilding swap cannot lose the routing.
+    if (any({ "Hythonia the Cruel", "Keepsake Gorgon", "Sisters of Stone Death", "Damia, Sage of Stone",
+              "Reaper of the Wilds", "Pharika's Mender" }))
+    { return &g_gorgons; }
     return nullptr;
 }
 }  // namespace
