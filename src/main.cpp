@@ -866,6 +866,11 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                 {
                     tag += std::string(a.kicked ? " (entwined: " : " (")
                          + ModalPlanLabel(s, *mm_def, a.modal, s.active_player_index) + ")";
+                    // Austere Command: the destroy-all pre-float axis rides the same variant (P2's DF / DN twins).
+                    if (mm_def->params.modal_destroy_all && a.tutor_target.str() == "DF")
+                    { tag += " (float mana from your doomed sources first)"; }
+                    else if (mm_def->params.modal_destroy_all && a.tutor_target.str() == "DN")
+                    { tag += " (do not float mana first)"; }
                 }
                 else if (const CardDefinition* modal_def = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
                     modal_def && modal_def->params.boros_charm_modal)
@@ -1009,7 +1014,7 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                                                         : " (leave lands: destroys yours too if one is untapped)";
                 }
                 else if (const CardDefinition* dad = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
-                         dad && dad->params.destroy_all_type_mask != 0
+                         dad && (dad->params.destroy_all_type_mask != 0 || dad->params.modal_destroy_all)
                          && (a.tutor_target.str() == "DF" || a.tutor_target.str() == "DN"))
                 {
                     // P2 destroy all (Jokulhaups, Wrath ...): the searched pre-float axis.

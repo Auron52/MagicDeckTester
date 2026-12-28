@@ -334,6 +334,10 @@ inline std::string ModalPlanLabel(const GameState& s, const CardDefinition& def,
             case ModalMode::ExileAllCreatures: out += "exile all creatures"; break;
             case ModalMode::ExileAllEnchantments: out += "exile all enchantments"; break;
             case ModalMode::ExileAllGraveyards: out += "exile all graveyards"; break;
+            case ModalMode::DestroyAllArtifacts: out += "destroy all artifacts"; break;          // Austere Command
+            case ModalMode::DestroyAllEnchantments: out += "destroy all enchantments"; break;
+            case ModalMode::DestroyAllCreaturesMvLe3: out += "destroy all creatures with MV 3 or less"; break;
+            case ModalMode::DestroyAllCreaturesMvGe4: out += "destroy all creatures with MV 4 or greater"; break;
             case ModalMode::TargetPlayerDrawsX:   // W1-6 (X is the cast's, shown with it)
                 out += (t == 1 ? std::string("opponent draws X") : std::string("you draw X"));
                 break;
@@ -363,6 +367,93 @@ inline void ModalExileAllOfType(GameState& state, int controller, const std::str
 inline void ModalExileAllGraveyards(GameState& state)
 {
     ResolveExileAllModes(state, /*controller=*/0, std::string(), kExileAllGraveyards);   // touches no permanent
+}
+
+// AUSTERE COMMAND's destroy-all modes (Indestructible Control, 2026-12-28). Does mode `m` take permanent `q` as it
+// resolves? Live types through DestroyAllMatches (an animated land / a Tezzeret-animated artifact is a creature, under
+// Enchanted Evening every permanent is an enchantment). The MV cut is the PERMANENT's mana value (CR 202.3: a token
+// that is not a copy and a land have MV 0 -- a Tezzeret 4/4 Darksteel Citadel is a creature with MV 0, taken by the
+// "3 or less" mode if it were not indestructible; a token copy has its original's MV, carried on the copy's card).
+inline bool ModalDestroyAllTakes(const GameState& state, const Permanent& q, ModalMode m)
+{
+    switch (m)
+    {
+        case ModalMode::DestroyAllArtifacts: return DestroyAllMatches(state, q, CardParams::kDestroyAllArtifact);
+        case ModalMode::DestroyAllEnchantments: return DestroyAllMatches(state, q, CardParams::kDestroyAllEnchantment);
+        case ModalMode::DestroyAllCreaturesMvLe3:
+        case ModalMode::DestroyAllCreaturesMvGe4:
+        {
+            if (!DestroyAllMatches(state, q, CardParams::kDestroyAllCreature)) { return false; }
+            const int mv = q.card.m_mana_cost.ManaValue();
+            return m == ModalMode::DestroyAllCreaturesMvLe3 ? mv <= 3 : mv >= 4;
+        }
+        default: return false;
+    }
+}
+// One destroy-all mode: one simultaneous destroy (CR 701.7) of every permanent it takes, both sides, through P2's
+// DestroyAllTogether (indestructible read for every permanent before any leaves; regeneration allowed -- Austere
+// does not say "can't be regenerated"). Modes apply in printed order, each reading the board the one before left
+// (an artifact creature destroyed by "destroy all artifacts" is gone before a creature mode reads the board).
+inline int ModalDestroyAllOfMode(GameState& state, int controller, const std::string& src, ModalMode m)
+{
+    std::vector<int> nums;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (ModalDestroyAllTakes(state, q, m)) { nums.push_back(q.card.m_number); }
+    }
+    const bool creatures = m == ModalMode::DestroyAllCreaturesMvLe3 || m == ModalMode::DestroyAllCreaturesMvGe4;
+    return DestroyAllTogether(state, controller, nums, src, /*cant_regenerate=*/false,
+                              creatures ? "creature(s)" : "permanent(s)");
+}
+// Does `plan` choose a destroy-all mode?
+inline bool ModalPlanDestroysAll(const CardDefinition& def, const ModalPlan& plan)
+{
+    for (std::size_t i = 0; i < def.params.modal_modes.size(); ++i)
+    {
+        if (plan.Has(static_cast<int>(i)) && ModalModeDestroysAll(def.params.modal_modes[i])) { return true; }
+    }
+    return false;
+}
+// THE PRE-FLOAT AXIS for a modal destroy-all (P2's "DF" / "DN", SpellEffects.h "THE PRE-FLOAT AXIS"): the untapped
+// mana sources of `controller` that some chosen destroy mode would take (indestructible ones stay, so they are not
+// doomed: a Darksteel Citadel keeps its mana for later). Read on the board as the spell would resolve -- for the
+// emission gate (empty = no NO-FLOAT twin) and for the FLOAT resolution. A source taken by any chosen mode is doomed
+// (an earlier mode can only remove permanents, never save one).
+inline std::vector<int> ModalDestroyAllDoomedOwnSources(const GameState& state, int controller,
+                                                        const CardDefinition& def, const ModalPlan& plan)
+{
+    std::vector<int> out;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller || p.tapped || p.def_absent || DestroyLeavesInPlace(state, p)) { continue; }
+        bool taken = false;
+        for (std::size_t i = 0; i < def.params.modal_modes.size() && !taken; ++i)
+        {
+            if (!plan.Has(static_cast<int>(i)) || !ModalModeDestroysAll(def.params.modal_modes[i])) { continue; }
+            taken = ModalDestroyAllTakes(state, p, def.params.modal_modes[i]);
+        }
+        if (!taken) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || d->params.produces.empty()) { continue; }
+        out.push_back(p.card.m_number);
+    }
+    return out;
+}
+// Both worlds call this IMMEDIATELY BEFORE ResolveModalSpell (EffectHandler's modal branch, TurnSolver apply_one):
+// with a destroy-all mode chosen, FLOAT ("DF", or unpinned -- beyond the horizon, the playout policy) taps every
+// doomed untapped source of ours into the float through g_lock_prefloat_hook (the payer's own pre-tap route); NO-FLOAT
+// ("DN") leaves them. The sound all-or-none fold of P2 (integration plan section 8). An empty plan resolves the
+// default plan (ResolveModalSpell's unpinned route), so this reads the same default.
+inline void ModalDestroyAllPrefloat(GameState& state, int controller, const CardDefinition& def,
+                                    const ModalPlan& plan_in, const std::string& pin)
+{
+    if (!def.params.modal_destroy_all || g_lock_prefloat_hook == nullptr) { return; }
+    bool flt = true;   // unpinned: beyond the horizon (the playout policy) -- a doomed source's mana is free
+    DestroyAllPinFloat(pin, flt);
+    if (!flt) { return; }
+    const ModalPlan plan = plan_in.Empty() ? ModalDefaultPlan(state, def, controller) : plan_in;
+    if (!ModalPlanDestroysAll(def, plan)) { return; }
+    for (int num : ModalDestroyAllDoomedOwnSources(state, controller, def, plan)) { g_lock_prefloat_hook(state, controller, num); }
 }
 
 // Is a chosen targeted mode's target still legal at resolution (CR 608.2b)? Counter modes are the duel driver's (it
@@ -539,6 +630,12 @@ inline void ResolveModalSpell(GameState& state, int controller, const CardDefini
                 break;
             case ModalMode::ExileAllGraveyards:
                 ModalExileAllGraveyards(state);
+                break;
+            case ModalMode::DestroyAllArtifacts:        // Austere Command (untargeted, both sides)
+            case ModalMode::DestroyAllEnchantments:
+            case ModalMode::DestroyAllCreaturesMvLe3:
+            case ModalMode::DestroyAllCreaturesMvGe4:
+                (void)ModalDestroyAllOfMode(state, controller, src, m);
                 break;
         }
     }

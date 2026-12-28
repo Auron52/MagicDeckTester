@@ -28642,6 +28642,7 @@ namespace
     const BlueLifegainProvider         g_blue_lifegain;
     const ArtifactDestructionProvider  g_artifact_destruction;
     const RedLandDestructionProvider   g_red_land_destruction;
+    const IndestructibleControlProvider g_indestructible_control;
     const ArcaneProvider               g_arcane;
     const GrandeurProvider             g_grandeur;
     const HumilityProvider             g_humility;
@@ -28733,6 +28734,7 @@ const std::vector<const DecisionProvider*>& AllDecisionProviderInstances()
         &g_blue_lifegain,
         &g_artifact_destruction,
         &g_red_land_destruction,
+        &g_indestructible_control,
         &g_arcane,
         &g_grandeur,
         &g_humility,
@@ -31415,6 +31417,9 @@ const DecisionProvider* ControlDeckProvider(const Decklist& deck)
     if (any({ "Ivory Tower", "Venser's Journal" })) { return &g_blue_lifegain; }
     if (any({ "Liquimetal Coating", "Liquimetal Torque", "Shattering Spree", "Gorilla Shaman" }))
     { return &g_artifact_destruction; }
+    // Indestructible Control BEFORE Red Land Destruction: it also holds Ruination (2026-12-28). Its three signature cards
+    // are in no other list under decks/ (grep, 2026-12-28).
+    if (any({ "Tezzeret, Betrayer of Flesh", "Austere Command", "Darksteel Citadel" })) { return &g_indestructible_control; }
     if (any({ "Molten Rain", "Stone Rain", "Pillage", "Ruination", "Roiling Terrain" }))
     { return &g_red_land_destruction; }
     if (any({ "Eerie Procession", "Evermind", "Psychic Puppetry", "Peer Through Depths", "Reach Through Mists" }))

@@ -2351,6 +2351,10 @@ struct CardParams
     std::vector<ModalMode> modal_modes;
     int  modal_choose_min           = 0;
     int  modal_choose_max           = 0;
+    // DERIVED at load (never a cards.json key): modal_modes holds a destroy-all mode (Austere Command: ModalPlan.h
+    // ModalModeDestroysAll). Read by the P2 pre-float axis (TurnSolver's #DV post-pass, the "DF"/"DN" pin, the
+    // signatures) and the sweeper readers (duel opponent profile, Boros Charm's response, Blood Sun package test).
+    bool modal_destroy_all          = false;
     int  modal_you_draw             = 1;    // YouDraw: cards drawn (Cryptic Command: 1)
     int  modal_target_player_draws  = 1;    // TargetPlayerDraws: cards the target draws (Archmage's Charm 2, Sublime 1)
     int  modal_steal_max_mv         = -1;   // GainControlNonlandMvLe: the MV cap (Archmage's Charm 1); -1 = unset

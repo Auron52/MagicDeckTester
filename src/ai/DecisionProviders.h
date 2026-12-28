@@ -5600,6 +5600,28 @@ public:
                "winless-this-turn bound must price them first." }; }
 };
 
+// Indestructible Control (the USER's list, added 2026-12-28; ledger docs/design/analysis-Indestructible Control.md):
+// W/U/r prison-control -- indestructible artifact lands (Darksteel Citadel, Razortide / Rustvale Bridge) and mana rocks
+// (Boros Signet, Talisman of Creativity, Coldsteel Heart, Sol Ring) that survive its own Armageddon / Ruination, the
+// wraths (Supreme Verdict, Austere Command, Farewell), soft counters (Memory Lapse, Force Spike, Spell Pierce) and two
+// walkers (Elspeth, Sun's Champion; Tezzeret, Betrayer of Flesh, whose -2 makes an indestructible 4/4 out of a
+// Citadel). Its OWN provider (the always-own-a-provider rule, USER 2026-09-18): it holds Ruination, so without its own
+// signature (Tezzeret, Betrayer of Flesh / Austere Command / Darksteel Citadel -- in no other list under decks/, grep
+// 2026-12-28 -- checked BEFORE Red Land Destruction in ControlDeckProvider) it would ride RedLandDestructionProvider.
+// An EMPTY DeckProvider derivation (the Generic surface) like every other control deck until the USER approves its own
+// cast order / buckets (drafts: docs/design/control-decks-user-questions.md, "Indestructible Control").
+class IndestructibleControlProvider : public DeckProvider
+{
+public:
+    const char* Name() const override { return "IndestructibleControl"; }
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed,
+               "NOT ASSESSED. Indestructible Control (control-deck onboarding 2026-12-28): symmetric land / board "
+               "wipes (Armageddon, Ruination, Supreme Verdict, Austere Command's searched mode pair, Farewell) "
+               "behind indestructible artifact mana, Tezzeret's loot / 4/4 animation, Elspeth. A winless-this-turn "
+               "bound must price them first." }; }
+};
+
 class ArcaneProvider : public DeckProvider
 {
 public:

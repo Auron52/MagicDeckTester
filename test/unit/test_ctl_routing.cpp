@@ -125,6 +125,13 @@ const std::vector<std::pair<const char*, std::vector<std::pair<const char*, int>
               { "Shrine of Burning Rage", 4 }, { "Pyroclasm", 3 }, { "Lightning Bolt", 4 }, { "Strip Mine", 1 },
               { "Deus of Calamity", 2 }, { "Chandra, Torch of Defiance", 4 }, { "Jaya, Fiery Negotiator", 2 },
               { "Ruination", 3 }, { "Stone Rain", 2 } } },
+        // Indestructible Control (2026-12-28): holds Ruination, so it is checked BEFORE Red Land Destruction.
+        { "Indestructible Control", {
+              { "Elspeth, Sun's Champion", 3 }, { "Tezzeret, Betrayer of Flesh", 3 }, { "Boros Signet", 4 },
+              { "Coldsteel Heart", 2 }, { "Talisman of Creativity", 4 }, { "Sol Ring", 1 }, { "Memory Lapse", 4 },
+              { "Force Spike", 2 }, { "Spell Pierce", 2 }, { "Austere Command", 3 }, { "Farewell", 1 },
+              { "Supreme Verdict", 4 }, { "Armageddon", 2 }, { "Ruination", 4 }, { "Darksteel Citadel", 4 },
+              { "Island", 8 }, { "Plains", 5 }, { "Razortide Bridge", 2 }, { "Rustvale Bridge", 2 } } },
         { "Arcane", {
               { "Peer Through Depths", 4 }, { "Rend Flesh", 4 }, { "Glacial Ray", 4 }, { "Psychic Puppetry", 3 },
               { "Eerie Procession", 3 }, { "Evermind", 3 }, { "Pyromancer Ascension", 3 },
@@ -235,6 +242,8 @@ const std::vector<CtlDeck>& CtlDecks()
                                                            "Shattering Spree", "Gorilla Shaman" } },
         { "Red Land Destruction", "RedLandDestruction", { "Molten Rain", "Stone Rain", "Pillage", "Ruination",
                                                           "Roiling Terrain" } },
+        { "Indestructible Control", "IndestructibleControl", { "Tezzeret, Betrayer of Flesh", "Austere Command",
+                                                               "Darksteel Citadel" } },
         { "Arcane", "Arcane", { "Eerie Procession", "Evermind", "Psychic Puppetry", "Peer Through Depths",
                                 "Reach Through Mists" } },
         { "Grandeur", "Grandeur", { "Linessa, Zephyr Mage", "Oriss, Samite Guardian", "Pack Hunt",

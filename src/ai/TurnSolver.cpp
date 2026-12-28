@@ -26447,7 +26447,8 @@ static bool OrderingPlacesSweeperBeforeGrant(const std::vector<Action>& acts)
         if (d->params.grants_temp_indestructible) { if (swept) { return true; } continue; }
         if (d->params.damage_all_creatures > 0 || d->params.damage_all_creatures_count_creatures
             || d->params.x_damage_each_creature_and_player || d->params.x_damage_all_creatures
-            || d->params.destroy_all_type_mask != 0)   // P2 destroy all (Wrath, Jokulhaups, ...)
+            || d->params.destroy_all_type_mask != 0      // P2 destroy all (Wrath, Jokulhaups, ...)
+            || d->params.modal_destroy_all)              // Austere Command (a modal destroy-all)
         { swept = true; }
     }
     return false;
@@ -64565,7 +64566,9 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             const bool verse = pp.destroy_opp_enchantments_then_own_if_untapped_land;
             const bool fov   = pp.destroy_up_to_artifacts_enchantments > 0;
             const bool dall  = pp.destroy_all_type_mask != 0;   // P2 destroy all: the pre-float axis
-            if (!verse && !fov && !dall) { continue; }
+            // Austere Command: a MODAL destroy-all -- the same axis, read off the variant's chosen plan.
+            const bool mdall = pp.modal_destroy_all && ModalPlanDestroysAll(*actions[i].def, actions[i].modal);
+            if (!verse && !fov && !dall && !mdall) { continue; }
             if (!actions[i].remand_by.empty() && actions[i].remand_chain_by.empty()
                 && !RemandXResolves(actions[i])) { continue; }   // E42
             if (dall)
@@ -64577,6 +64580,22 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 // which the post-apply dedup drops. Beyond the horizon the unpinned base floats (the playout policy).
                 if (!dv_space) { continue; }
                 const bool doomed = !DestroyAllDoomedOwnSources(state, me, pp.destroy_all_type_mask).empty();
+                actions[i].tutor_target = std::string("DF");
+                if (doomed)
+                {
+                    Action v = actions[i];               // copy BEFORE push_back (reallocation)
+                    v.tutor_target = std::string("DN");
+                    actions.push_back(std::move(v));
+                }
+                continue;
+            }
+            if (mdall)
+            {
+                // Austere Command: FLOAT "DF" / NO-FLOAT "DN" per modal plan, exactly P2's axis above, the doomed set
+                // being what the plan's chosen destroy modes take (ModalDestroyAllDoomedOwnSources; indestructible
+                // sources are never doomed). Both worlds float through ModalDestroyAllPrefloat before the modes.
+                if (!dv_space) { continue; }
+                const bool doomed = !ModalDestroyAllDoomedOwnSources(state, me, *actions[i].def, actions[i].modal).empty();
                 actions[i].tutor_target = std::string("DF");
                 if (doomed)
                 {
@@ -89899,7 +89918,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // P4 MODAL MODE-MASK: the plan the variant pinned (CastRiders::modal), the one shared resolver (executor twin:
         // EffectHandler's custom branch reading StackEntry::modal).
         if (!remand_countered && !def.params.modal_modes.empty())
-        { ResolveModalSpell(state, state.active_player_index, def, riders.modal, def.card.m_name.str(),
+        { ModalDestroyAllPrefloat(state, state.active_player_index, def, riders.modal, tutor_target);   // Austere (exec twin)
+          ResolveModalSpell(state, state.active_player_index, def, riders.modal, def.card.m_name.str(),
                             0xFFu, chosen_x); }   // W1-6: the cast's X ({X} modes; executor twin passes entry.chosen_x)
         // Dimir Machinations (Blood Sun step 5): the look on the TARGET's library (lockstep with EffectHandler).
         // Human play asks the target player here (HumanLookTargetPlayer, SpellEffects.h: the viewer's plan carries only
@@ -97423,7 +97443,7 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (d && d->params.enters_with_x_plus_counters) { w.Put("#BX"); w.Int(act.chosen_x); }   // Walking Ballista's X
                 if (d && d->params.etb_modal_fight_opp_creature) { w.Put("#VM"); w.Put(act.tutor_target); }   // Voracious mode
                 if (d && d->params.modal_exile_target_artifact_enchantment) { w.Put("#AX"); w.Put(act.tutor_target); }   // Archdruid's Charm mode
-                if (d && (d->params.destroy_opp_enchantments_then_own_if_untapped_land || d->params.destroy_up_to_artifacts_enchantments > 0 || d->params.destroy_all_type_mask != 0)) { w.Put("#DV"); w.Put(act.tutor_target); }   // Calming Verse KEEP/SWEEP, Force of Vigor target set
+                if (d && (d->params.destroy_opp_enchantments_then_own_if_untapped_land || d->params.destroy_up_to_artifacts_enchantments > 0 || d->params.destroy_all_type_mask != 0 || d->params.modal_destroy_all)) { w.Put("#DV"); w.Put(act.tutor_target); }   // Calming Verse KEEP/SWEEP, Force of Vigor target set
                 else if (CastCarriesDestroyTargetPin(d, act)) { w.Put("#DV"); w.Put(act.tutor_target); }   // P1a typed destroy target
                 if (d && d->params.gy_return_all_of_chosen_type) { w.Put("#CR"); w.Put(act.tutor_target); }   // W1-3 Creeping Renaissance's type
                 if (d && d->params.tutor_same_name_as_target_count > 0) { w.Put("#PH"); w.Put(act.tutor_target); }   // W1-3 Pack Hunt's target
@@ -103364,7 +103384,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         if (cd && cd->params.etb_modal_fight_opp_creature) { k += "#VM"; k += act.tutor_target.str(); }
                         // Archdruid's Charm: mode 1 vs exile <target> are DISTINCT plans (the #VM precedent).
                         if (cd && cd->params.modal_exile_target_artifact_enchantment) { k += "#AX"; k += act.tutor_target.str(); }
-                        if (cd && (cd->params.destroy_opp_enchantments_then_own_if_untapped_land || cd->params.destroy_up_to_artifacts_enchantments > 0 || cd->params.destroy_all_type_mask != 0)) { k += "#DV"; k += act.tutor_target.str(); }   // Calming Verse KEEP/SWEEP, Force of Vigor target set
+                        if (cd && (cd->params.destroy_opp_enchantments_then_own_if_untapped_land || cd->params.destroy_up_to_artifacts_enchantments > 0 || cd->params.destroy_all_type_mask != 0 || cd->params.modal_destroy_all)) { k += "#DV"; k += act.tutor_target.str(); }   // Calming Verse KEEP/SWEEP, Force of Vigor target set
                         else if (CastCarriesDestroyTargetPin(cd, act)) { k += "#DV"; k += act.tutor_target.str(); }   // P1a typed destroy target
                         if (cd && cd->params.gy_return_all_of_chosen_type) { k += "#CR"; k += act.tutor_target.str(); }   // W1-3 Creeping Renaissance's type
                         if (cd && cd->params.tutor_same_name_as_target_count > 0) { k += "#PH"; k += act.tutor_target.str(); }   // W1-3 Pack Hunt's target
@@ -104965,7 +104985,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 || (d->params.boros_charm_modal && a.chosen_x == 2)) { setup = true; }
             else if (d->params.damage_all_creatures > 0 || d->params.damage_all_creatures_count_creatures
                      || d->params.x_damage_each_creature_and_player || d->params.x_damage_all_creatures
-                     || d->params.destroy_all_type_mask != 0) { sweep = true; }
+                     || d->params.destroy_all_type_mask != 0 || d->params.modal_destroy_all) { sweep = true; }
         }
         return setup && sweep;
     };
