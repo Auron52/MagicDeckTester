@@ -1,6 +1,7 @@
 # PHANTOM plans: mechanism census and candidate folds (2026-12-28)
 
-Status: **WIP.** Source `aa9325837` builds in Release (`build/scratch/phantom/build0.DONE`, rc 0). The focused unit target, before/after oracle census and held-out play A/B are pending. Do not land from this report yet.
+Status: **WIP.** Source `aa9325837` builds in Release (`build/scratch/phantom/build0.DONE`, rc 0). The before/after
+oracle census completed; the focused unit build and held-out play A/B are running. Do not land from this report yet.
 
 ## Baseline mechanism census
 
@@ -33,3 +34,23 @@ All three are subset admission changes; they do not add payer branches or cast o
 2. Before/after oracle census: `build/scratch/phantom/census.sh`; compare class totals, deck breakdown and any new classes. A PHANTOM reduction alone is insufficient if a payable plan disappears.
 3. Held-out play A/B: `build/scratch/phantom/ab/run_ab.sh`; inspect every changed game and replay any slower game at d8 b0. Check unit and CPU costs.
 4. Ground truth and reference check as part of the eventual landing batch.
+
+## Candidate census result (2026-12-28, 21:59 UTC)
+
+`build/scratch/phantom/census.sh` completed all four arms and wrote `cmp-light.txt` / `cmp-heavy.txt`. The oracle
+reports return rc 1 when they find misses; all four produced complete reports and the comparison succeeded.
+
+| class | light off | light on | heavy off | heavy on |
+|---|---:|---:|---:|---:|
+| PHANTOM | 5,409 | 4,138 | 284 | 284 |
+| ORACLE-GAP | 42 | 49 | 0 | 0 |
+| ENUM-GAP | 56 | 56 | 4 | 4 |
+| APPLY-DROP-ORDER | 10 | 16 | 18 | 18 |
+
+Light PHANTOM falls by 1,271 (23.5%): Worldfire 1,110→506, Cyclone 3,025→2,430, 1-drop Burn 392→343, and
+Beasts 643→620. The heavy tier's PHANTOM count does not move. Light decisions move 2,024→2,008, and the play
+digests for Beasts and Cyclone change, so the raw oracle-gap increase cannot be read as seven new defects on
+identical decision states. The seven additional Beasts reports are one T5 plan in gi33 (Packleader, Wild Growth,
+Kaheera); Cyclone contributes eight additional APPLY-DROP-ORDER reports, offset by two fewer Beasts reports. Both
+need case review after the held-out
+play A/B. The pooled A/B (`ab/run_ab.sh`, 12 decks × 200 games × two arms) acquired the big-run lock at 21:59 UTC.
