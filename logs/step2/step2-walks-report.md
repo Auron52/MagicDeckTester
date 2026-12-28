@@ -230,3 +230,69 @@ the subset's resolutions WITHOUT paying (every source that arrives is then on th
 can make, a sacrificed source is put back), and refuse only if the summed bill (plus the arrival-aware split) cannot be
 paid from it. Sound for the same reason RestBound is; its cost is one unpaid apply (no payer, no backtracker), which is
 what has to be measured against the ~60 us fail-fast trial. Not built in this handoff.
+
+## Handoff 4 (2026-12-28 early): unit triage, the observed-arrivals refusal (built, measured, deleted), the viewer-mode sink bug
+
+Builds: v14/v15 (identical binaries: the 01:14 edits were not compiled, a 9p-clock staleness), v16 (= 5cea592a0: all of
+the below except the deletion), v17 compile check of the deletion (b3dbd88b6). Flag-off identity, v16 vs the landed
+batch-9 binary on ident.json (25 decks x 12 games, seed 8800001): all 25 digests IDENTICAL (`$S/cn2/v16.dig`).
+
+### Item 1: the 18 slower games at d8 b0
+
+`MTG_LINEPAYS_ACT_DROP_OK` default ON (v12 + the flag = HEAD 097857c24), then v15 (casts-made check): all 18 games
+identical in off / CONFIRM / FULL, Maze gi 266 T6 in every mode (was T7 under CONFIRM / FULL). v16 (memo-key fix,
+pause order): all 18 identical across the three modes again. Every slower game recovers at d8 b0.
+
+### Item 2: unit tests
+
+* Mode 0: 5453/5453 pass (v14, v15). test_mana_oracle.cpp:915 passes with its expectation unchanged; :912 had started
+  failing after handoff 3's `EnumGapPlan` change and is fixed (ManaOracle.cpp: a reduced plan that is itself on the menu
+  or observed is no gap).
+* CONFIRM (mode 4), 2 failures, both EXPECTED changes (the trial vetoes a phantom the test pinned as payable):
+  test_accomplished_alchemist.cpp:3678 (`{Wild Growth, Living Wish}`), test_merfolk_turns.cpp:1501 (the "bound alone"
+  lever arm; its phantom is now vetoed by the casts-made check).
+* FULL (mode 1), v15: AA:3678 and merfolk:1501 as above; edf_pay_rescue:290, jumbo_cactuar:1038/1045,
+  seq_free_attach:144/208 EXPECTED (lever-off arms that pin the walk's own model: the trial answers by the applier, which
+  pays the line, or applies the equip the walk never applies). beasts_cards:3219 was a BUG (the salted trial memo key
+  lacked the prepay credits, `prepay_wild_true` / `floating_prepay_c`): fixed, passes in v15.
+* FULL, order-dependent failures (garth_lotus_crack 213-226, panglacial_ramp:653): a REAL BUG, not test noise. Bisected
+  to one case, test_extra_turns_permanents "native combat declaration: live per-attacker choices ...", which sets the
+  sticky `g_play_hooks_installed`. With that flag set (every viewer and claude-play process), `RevealLogPause` takes its
+  full save/null path, and the trial constructed its pause AFTER installing its drop sinks: the pause nulled the trial's
+  own cast sink, so no cast drop was seen, fail-fast never fired, and FULL / CONFIRM answered yes to phantoms in the
+  viewer while batch answered no. Fixed (5cea592a0: pause first, then sinks). v16 unit run, FULL: garth and panglacial
+  pass in the full-suite order; the only failures left are the seven expected ones above. Mode 0: 5453/5453.
+* A related PRE-EXISTING hazard, not fixed (outside this step): a search-time drop sink (the Elves cast-order shortfall
+  probe, DecisionProviders.cpp ~87791; AIEngine's line-validation trial; the mana oracle's EngineApply; this trial)
+  installed under a pause still behaves differently in batch and in the viewer when a NESTED pause (a sub-search inside
+  a resolution) drops a cast: batch's fast path leaves the sink live, so the sub-search's drops land in it; the viewer
+  nulls it. One fix is for `RevealLogPause`'s fast path to also require a null cast sink (one more load); it moves
+  default batch play wherever the Elves probe meets such a sub-search, so it is a play change for its own A/B.
+
+### Item 3: the observed-arrivals refusal -- built, shadow-verified, unsound and too costly, deleted
+
+Built as designed in handoff 3 (`MTG_LINEPAYS_CHEAP_NO`, c839e7e9e): the subset applied on a board copy with every
+payment answering yes and tapping nothing (`TapForCostDirect`), each top-level cast's bill summed at the cast site, then
+the summed bill paid by the payer from the relaxed board (own permanents put back and untapped as at entry). Bails on
+untappers, convoke / untap effects, an unpinned X, a non-activation drop in the unpaid apply, NC hiding, no casts.
+
+FULL + shadow (mode 2), v16, the 51 census decks (censusdecks.json, 32 threads):
+
+| | |
+|---|---|
+| trials | 474,437 (ok 57,779; fail-fast no 411,194; casts_unmade 5,452) |
+| refusals | 102,771; of them the trial said yes 1,775 = **VIOLATIONS** |
+| refusal cost | **116.2 s** (bails 245,674, 242K of them convoke / untap) |
+| trial time it would save | 20.2 s (the refused fail-fast noes); 35.6 s of fail-fast time it missed |
+
+Violations: Tooth and Nail (entwined, puts creatures unpaid), Green Sun's Zenith, Open the Armory (a tutor resolves into
+more than the paid line can afford), Urza's Incubator (a cost reducer's credit the summed bill ignores). The small run
+(5 decks) already showed the cost shape: an unpaid apply costs about as much as a trial (~113 us vs ~66 us). So there is
+no cheap refusal: the trial's cost is the apply machinery itself (profile: BatchPrepayMainCasts 22%, TapForCostShared
+18%, the order chain 13%, CastPost 8%, GameState copy 7%; the line payer's backtracker is small). Deleted (b3dbd88b6),
+with the measurement recorded at `LinePaysWalkEligible`.
+
+### Later item (recorded, not built)
+
+The enumerator could emit the REALISED plan (the spells without the unpayable activation) so the gate can refuse the
+phantom that `MTG_LINEPAYS_ACT_DROP_OK` now lets through as a payable cast line.
