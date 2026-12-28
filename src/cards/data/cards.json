@@ -3111,6 +3111,25 @@
    }
   },
   {
+   "name": "Boros Signet",
+   "mana_cost": "{2}",
+   "types": [
+    "Artifact"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "{1}, {T}: Add {R}{W}. [ramp_filter mana rock, the Izzet Signet model (Indestructible Control, 2026-12-28): the {1} is fed from another source and the Signet adds exactly one {R} and one {W} (the shared TapForCostShared feed, MTG_RAMP_FEED_BRANCH backtracking). Survives our own Armageddon / Ruination (not a land) but NOT Austere Command's artifact mode or Farewell's. Tezzeret, Betrayer of Flesh's static (the first artifact activated ability each turn costs {2} less) would make one activation a turn free of its {1}: NOT MODELLED (stated gap in Tezzeret's entry), so every activation pays the {1}.]",
+   "template": "custom",
+   "parameters": {
+    "mana_rock": true,
+    "ramp_filter": true,
+    "produces": [
+     "R",
+     "W"
+    ]
+   }
+  },
+  {
    "name": "Ponder",
    "mana_cost": "{U}",
    "types": [
@@ -6442,6 +6461,67 @@
     "produces": [
      "W"
     ]
+   }
+  },
+  {
+   "name": "Darksteel Citadel",
+   "mana_cost": "",
+   "types": [
+    "Artifact",
+    "Land"
+   ],
+   "subtypes": [],
+   "keywords": [
+    "Indestructible"
+   ],
+   "oracle_text": "Indestructible\n{T}: Add {C}. [Indestructible artifact land (Indestructible Control, 2026-12-28): the Ancient Den shape (types Artifact + Land, basic_land template, produces [C]) plus the printed Indestructible keyword, which Permanent::HasKeyword reads at every destroy chokepoint (PermanentIndestructible / DestroyLeavesInPlace): it survives Armageddon, Ruination, Austere Command's artifact mode, Jokulhaups, and stays out of the pre-float doomed set. Exile (Farewell's artifact mode), bounce, sacrifice and toughness 0 still remove it. Nonbasic. Counts as an artifact for every artifact reader (Tezzeret's -2 target: a 4/4 indestructible land creature; Tezzeret's -6 emblem draws when it taps).]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "C"
+    ]
+   }
+  },
+  {
+   "name": "Razortide Bridge",
+   "mana_cost": "",
+   "types": [
+    "Artifact",
+    "Land"
+   ],
+   "subtypes": [],
+   "keywords": [
+    "Indestructible"
+   ],
+   "oracle_text": "This land enters tapped.\nIndestructible\n{T}: Add {W} or {U}. [Indestructible dual artifact land (Indestructible Control, 2026-12-28): the Darksteel Citadel shape (Artifact + Land, printed Indestructible) with produces [W, U] and enters_tapped (the Temple of Epiphany tapland model). Survives Armageddon / Ruination / Austere Command's artifact mode; Farewell's artifact mode exiles it. Nonbasic (Price of Progress counts it). An artifact for Tezzeret's -2 / -6.]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "W",
+     "U"
+    ],
+    "enters_tapped": true
+   }
+  },
+  {
+   "name": "Rustvale Bridge",
+   "mana_cost": "",
+   "types": [
+    "Artifact",
+    "Land"
+   ],
+   "subtypes": [],
+   "keywords": [
+    "Indestructible"
+   ],
+   "oracle_text": "This land enters tapped.\nIndestructible\n{T}: Add {R} or {W}. [Indestructible dual artifact land (Indestructible Control, 2026-12-28): the Darksteel Citadel shape (Artifact + Land, printed Indestructible) with produces [R, W] and enters_tapped (the Temple of Epiphany tapland model). Survives Armageddon / Ruination / Austere Command's artifact mode; Farewell's artifact mode exiles it. Nonbasic (Price of Progress counts it). An artifact for Tezzeret's -2 / -6.]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "R",
+     "W"
+    ],
+    "enters_tapped": true
    }
   },
   {
@@ -10265,6 +10345,26 @@
     ],
     "enters_tapped": true,
     "etb_choose_color": true
+   }
+  },
+  {
+   "name": "Talisman of Creativity",
+   "mana_cost": "{2}",
+   "types": [
+    "Artifact"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "{T}: Add {C}.\n{T}: Add {U} or {R}. This artifact deals 1 damage to you. [Painland-shaped mana rock (Indestructible Control, 2026-12-28): mana_rock + produces [U, R, C] + tap_self_damage 1 -- the painland model (Adarkar Wastes / Battlefield Forge), which is source-generic: ManaPayment's TapSourceIntoFloat charges PainForTap off the definition, so the {C} mode is painless (a real {C} mode exists) and a {U}/{R} tap costs 1 life, in both worlds; the painless payment pass (BtPainlessMode) prefers the {C}. Not a land: Armageddon / Ruination leave it; Austere Command's artifact mode and Farewell take it. It is an artifact that becomes tapped (Tezzeret's -6 emblem draws off it).]",
+   "template": "custom",
+   "parameters": {
+    "mana_rock": true,
+    "produces": [
+     "U",
+     "R",
+     "C"
+    ],
+    "tap_self_damage": 1
    }
   },
   {
@@ -20242,6 +20342,21 @@
    }
   },
   {
+   "name": "Force Spike",
+   "mana_cost": "{U}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Counter target spell unless its controller pays {1}. [TAX COUNTER (Indestructible Control, 2026-12-28): Miscalculation's counter_unless_pays with N = 1 (OpponentResponses CtrKind::Tax), any spell. GOLDFISH: the passive opponent never casts, so the only legal target is our own spell and countering it unless we pay {1} buys nothing -- goldfish_inert (the Miscalculation / Memory Lapse precedent), never cast. DUEL: as the responder it taxes any counterable spell of the active side, which gets the driver's searched 'pay {1}' answer (countered only if they do not pay); as the active side's answer it is offered only when the responder CANNOT pay {1} (the stated tax-answer prune shared with Miscalculation / Spell Pierce, open USER question R-2 in docs/design/analysis-Counterspells.md). No generic part, so no cost reducer applies.]",
+   "template": "custom",
+   "parameters": {
+    "goldfish_inert": true,
+    "counter_unless_pays": 1
+   }
+  },
+  {
    "name": "Spell Pierce",
    "mana_cost": "{U}",
    "types": [
@@ -20546,6 +20661,27 @@
     ],
     "modal_choose_min": 1,
     "modal_choose_max": 4
+   }
+  },
+  {
+   "name": "Austere Command",
+   "mana_cost": "{4}{W}{W}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Choose two —\n• Destroy all artifacts.\n• Destroy all enchantments.\n• Destroy all creatures with mana value 3 or less.\n• Destroy all creatures with mana value 4 or greater. [MODAL MODE-MASK, choose exactly two (Indestructible Control, 2026-12-28): P4's modal_modes with four untargeted destroy-all modes (ModalPlan.h DestroyAllArtifacts / DestroyAllEnchantments / DestroyAllCreaturesMvLe3 / DestroyAllCreaturesMvGe4). Every pair (6) is a SEARCHED cast variant (EnumerateModalPlans; the provider may only ORDER), chosen as cast (CR 700.2), resolved by ResolveModalSpell in PRINTED order in both worlds, each mode one simultaneous P2 destroy (DestroyAllTogether: indestructible stays, regeneration allowed, tokens cease to exist, every creature dies) on the board the previous mode left. Live types (an animated land or Tezzeret 4/4 artifact is a creature; under Enchanted Evening every permanent is an enchantment). The MV cut reads the permanent's mana value (tokens and lands 0, so a non-indestructible animated land dies to the '3 or less' mode). PRE-FLOAT: a plan whose destroy modes take an untapped mana source of ours (a Signet, Sol Ring, Talisman under the artifact mode) also offers FLOAT / NO-FLOAT (DF / DN, P2's axis, ModalDestroyAllPrefloat). GOLDFISH: destroys only our own permanents (never useful). DUEL: a creature sweeper for the opponent profile (IsCreatureSweeper), a destroy for Boros Charm's indestructible answer, and a mass threat for Enchanted Evening's Parallax Wave saves.]",
+   "template": "custom",
+   "parameters": {
+    "modal_modes": [
+     "DestroyAllArtifacts",
+     "DestroyAllEnchantments",
+     "DestroyAllCreaturesMvLe3",
+     "DestroyAllCreaturesMvGe4"
+    ],
+    "modal_choose_min": 2,
+    "modal_choose_max": 2
    }
   },
   {
@@ -23861,6 +23997,22 @@
    "parameters": {
     "destroy_all_types": [
      "NonbasicLand"
+    ]
+   }
+  },
+  {
+   "name": "Armageddon",
+   "mana_cost": "{3}{W}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Destroy all lands. [P2 destroy_all_types [Land] (Indestructible Control, 2026-12-28): the shared destroy-all resolver (ResolveDestroyAll, both worlds lockstep), every land on either side AS IT RESOLVES (an animated land too); untargeted, simultaneous; INDESTRUCTIBLE STAYS (DestroyRemoveTogether reads it for every permanent first: Darksteel Citadel, Razortide / Rustvale Bridge, a Tezzeret-animated 4/4 Citadel survive). A doomed untapped land of ours offers the FLOAT / NO-FLOAT pre-float variants (DF / DN, the Ruination / Jokulhaups axis) -- floated mana can cast a follow-up in the same main phase. GOLDFISH: destroys only our own lands (never useful; the search declines it). DUEL: symmetric land wipe, the deck's plan being to keep its indestructible artifact lands and mana rocks; the search values it through its own rollouts (no forecast prune).]",
+   "template": "custom",
+   "parameters": {
+    "destroy_all_types": [
+     "Land"
     ]
    }
   },

@@ -6,6 +6,7 @@
 #include "../../cards/CardDatabase.h"
 #include "../../core/ControlInject.h"
 #include "../../core/SpellEffects.h"
+#include "../../core/ModalSpell.h"   // Austere Command: ModalDestroyAllTakes (MassThreat)
 #include "../../duel/DuelChannel.h"
 #include <algorithm>
 #include <optional>
@@ -664,6 +665,23 @@ std::vector<int> MassThreat(const GameState& act, const StackEntry& e, const Car
             if (p.controller_index == act.active_player_index) { continue; }
             if (DestroyAllMatches(act, p, d.params.destroy_all_type_mask) && !PermanentIndestructible(act, p))
             { out.push_back(p.card.m_number); }
+        }
+        return out;
+    }
+    // Austere Command: the cast's chosen destroy modes (StackEntry::modal; an unpinned plan -> every destroy mode,
+    // conservative for a restriction), each through the resolver's own predicate (ModalDestroyAllTakes), less the
+    // indestructible.
+    if (d.params.modal_destroy_all && dmg <= 0 && minus <= 0 && !ench)
+    {
+        for (const Permanent& p : act.battlefield)
+        {
+            if (p.controller_index == act.active_player_index || PermanentIndestructible(act, p)) { continue; }
+            for (std::size_t i = 0; i < d.params.modal_modes.size(); ++i)
+            {
+                const ModalMode mm = d.params.modal_modes[i];
+                if (!ModalModeDestroysAll(mm) || (!e.modal.Empty() && !e.modal.Has(static_cast<int>(i)))) { continue; }
+                if (ModalDestroyAllTakes(act, p, mm)) { out.push_back(p.card.m_number); break; }
+            }
         }
         return out;
     }

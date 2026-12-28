@@ -259,6 +259,7 @@ add_library(mtg-core STATIC
     src/ai/duel/BlueLifegainDuel.cpp
     src/ai/duel/ArtifactDestructionDuel.cpp
     src/ai/duel/RedLandDestructionDuel.cpp
+    src/ai/duel/IndestructibleControlDuel.cpp
     src/ai/duel/ArcaneDuel.cpp
     src/ai/duel/GrandeurDuel.cpp
     src/ai/duel/HumilityDuel.cpp
@@ -686,6 +687,7 @@ add_executable(mtg-test
     test/unit/test_ctl_p15.cpp
     test/unit/test_ctl_p16.cpp
     test/unit/test_tezzeret_betrayer_of_flesh.cpp
+    test/unit/test_indestructible_control.cpp
     test/unit/test_ctl_p17.cpp
     test/unit/test_ctl_p26.cpp   # P26: enchanted-player upkeep curses (Esper Curse Control)
     test/unit/test_ctl_p27.cpp   # P27: control exchange core (Confusion in the Ranks) + E36/E37/E45/E47

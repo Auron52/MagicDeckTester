@@ -79,6 +79,7 @@
 #include "BlueLifegainDuel.h"
 #include "ArtifactDestructionDuel.h"
 #include "RedLandDestructionDuel.h"
+#include "IndestructibleControlDuel.h"
 #include "ArcaneDuel.h"
 #include "GrandeurDuel.h"
 #include "HumilityDuel.h"
@@ -121,6 +122,9 @@ bool IsCreatureSweeper(const CardDefinition& d)
         || p.exile_all_permanents_hands_graveyards || p.pay_x_life_all_creatures_minus_x
         || (p.destroy_all_type_mask & CardParams::kDestroyAllCreature) != 0)   // P2: Wrath, Day of Judgment, Jokulhaups
     { return true; }
+    // Austere Command: a creature destroy-all mode (either MV half) makes it a creature sweeper.
+    for (const ModalMode mm : p.modal_modes)
+    { if (mm == ModalMode::DestroyAllCreaturesMvLe3 || mm == ModalMode::DestroyAllCreaturesMvGe4) { return true; } }
     for (const auto& la : p.loyalty_abilities)
     {
         if (la.effect == "exile_all_opponent_artifacts_creatures") { return true; }   // Ajani, Strength of the Pride's 0
@@ -288,6 +292,7 @@ const std::vector<Reg>& Registry()
         { typeid(BlueLifegainProvider),          &Make<BlueLifegainDuel> },
         { typeid(ArtifactDestructionProvider),   &Make<ArtifactDestructionDuel> },
         { typeid(RedLandDestructionProvider),    &Make<RedLandDestructionDuel> },
+        { typeid(IndestructibleControlProvider), &Make<IndestructibleControlDuel> },
         { typeid(ArcaneProvider),                &Make<ArcaneDuel> },
         { typeid(GrandeurProvider),              &Make<GrandeurDuel> },
         { typeid(HumilityProvider),              &Make<HumilityDuel> },

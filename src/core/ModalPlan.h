@@ -37,6 +37,14 @@ enum class ModalMode : std::uint8_t
     // #XV), passed to ResolveModalSpell; the target is a player (tgt 0 = the caster, 1 = the caster's opponent).
     TargetPlayerDrawsX,           // "Target player draws X cards."
     TargetPlayerMillsX,           // "Target player mills N times X cards." (CardParams::modal_mill_x_multiplier)
+    // Austere Command (Indestructible Control, 2026-12-28): four untargeted DESTROY-ALL modes, choose two. Each is a
+    // P2 destroy (DestroyAllTogether: indestructible stays, a regeneration shield saves, tokens cease to exist, every
+    // creature DIES), applied in printed order (CR 700.2 / 608.2c). The MV cut reads each creature's mana value as the
+    // spell resolves (CR 202.3: a token that is not a copy, and a land, have MV 0; a copy has its original's MV).
+    DestroyAllArtifacts,          // "Destroy all artifacts."
+    DestroyAllEnchantments,       // "Destroy all enchantments."
+    DestroyAllCreaturesMvLe3,     // "Destroy all creatures with mana value 3 or less."
+    DestroyAllCreaturesMvGe4,     // "Destroy all creatures with mana value 4 or greater."
 };
 
 // The longest printed mode list a card may carry (Sublime Epiphany has five). CardDatabase throws above it.
@@ -85,6 +93,10 @@ inline bool ParseModalMode(const std::string& s, ModalMode& out)
         { "ExileAllGraveyards", ModalMode::ExileAllGraveyards },
         { "TargetPlayerDrawsX", ModalMode::TargetPlayerDrawsX },   // W1-6
         { "TargetPlayerMillsX", ModalMode::TargetPlayerMillsX },   // W1-6
+        { "DestroyAllArtifacts", ModalMode::DestroyAllArtifacts },             // Austere Command
+        { "DestroyAllEnchantments", ModalMode::DestroyAllEnchantments },
+        { "DestroyAllCreaturesMvLe3", ModalMode::DestroyAllCreaturesMvLe3 },
+        { "DestroyAllCreaturesMvGe4", ModalMode::DestroyAllCreaturesMvGe4 },
     };
     for (const auto& n : kNames) { if (s == n.name) { out = n.m; return true; } }
     return false;
@@ -108,6 +120,12 @@ inline bool ModalModeTargeted(ModalMode m)
         case ModalMode::TargetPlayerMillsX: return true;
         default: return false;
     }
+}
+// Is mode `m` one of Austere Command's destroy-all modes (the pre-float axis, the sweeper readers)?
+inline bool ModalModeDestroysAll(ModalMode m)
+{
+    return m == ModalMode::DestroyAllArtifacts || m == ModalMode::DestroyAllEnchantments
+        || m == ModalMode::DestroyAllCreaturesMvLe3 || m == ModalMode::DestroyAllCreaturesMvGe4;
 }
 inline bool ModalModeCounters(ModalMode m)
 {

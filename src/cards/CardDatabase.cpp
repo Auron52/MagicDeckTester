@@ -2663,6 +2663,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
             if (!ParseModalMode(mname, mm))
             { throw std::runtime_error("unknown modal_modes entry '" + mname + "'"); }
             p.modal_modes.push_back(mm);
+            if (ModalModeDestroysAll(mm)) { p.modal_destroy_all = true; }   // Austere Command (derived)
         }
         const int n = static_cast<int>(p.modal_modes.size());
         p.modal_choose_min = params.value("modal_choose_min", 1);

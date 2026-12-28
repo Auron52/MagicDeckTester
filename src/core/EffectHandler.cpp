@@ -645,6 +645,9 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                 // resolved by the one shared body (lockstep twin: TurnSolver apply_one).
                 if (!def.params.modal_modes.empty())
                 {
+                    // Austere Command: a chosen destroy-all mode's pre-float axis ("DF"/"DN" on tutor_target; P2's
+                    // shape), before the modes resolve (rollout twin: apply_one).
+                    ModalDestroyAllPrefloat(state, entry.controller_index, def, entry.modal, entry.tutor_target);
                     ResolveModalSpell(state, entry.controller_index, def, entry.modal, def.card.m_name.str(),
                                       0xFFu, entry.chosen_x.value_or(0));   // W1-6: the cast's X ({X} modes)
                 }
