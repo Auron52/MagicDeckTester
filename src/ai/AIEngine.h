@@ -9,6 +9,7 @@
 #include "TurnSolver.h"
 #include "TranspositionTable.h"
 #include "SearchBudget.h"
+#include <cstdint>
 #include <cstdlib>
 #include <deque>
 #include <functional>
@@ -261,6 +262,12 @@ public:
     // TakeTurn skipped the rest of the plan it was applying (scored on the board before the response) and GameEngine
     // re-enters the phase for a fresh search on the board as it is. Always false off a duel side's real turn.
     bool WindowReSolveRequested() const { return m_window_resolve; }
+    // THE DROP RE-SOLVE (set7 review 2c, 2026-12-28): during this main-phase pass on a duel side's REAL state, a cast
+    // of the plan being applied could not be made (its payment failed on the real board), so the rest of that plan
+    // was scored on a turn that is not happening. GameEngine re-enters the phase for a fresh search rooted on the board
+    // as it is (the land drop still open, the idle pass offered). Always false off a duel side's real turn. Bounded:
+    // see AIEngine::m_unexec_keys.
+    bool DropReSolveRequested() const { return m_drop_resolve; }
     // HAND-BACK sentinel (--choices-then-auto): the external chooser returns this instead of a plan
     // index to say "the scripted picks are exhausted -- the SEARCH plays from here". TakeTurn then
     // uninstalls the chooser and falls through to its ordinary autonomous path for THIS main phase
@@ -438,6 +445,15 @@ private:
     // WindowReSolveRequested(): reset at TakeTurn entry; `live` = this pass plays a duel side's REAL state (t_real).
     bool                     m_window_resolve      = false;
     bool                     m_window_resolve_live = false;
+    // DropReSolveRequested(): reset at TakeTurn entry, set at its exit (see TakeTurn's "THE DROP RE-SOLVE").
+    bool                     m_drop_resolve        = false;
+    // The root keys (nck::RootKey, root = nullptr) of plans the executor could not make ANY progress with on the real
+    // state stamped m_unexec_stamp: every declared cast was dropped and nothing else changed the board. The re-solve's
+    // full-line search excludes them at its root (nck::RootFilter), so it cannot re-pick the identical unexecutable
+    // plan; a plan that fails AGAIN with no progress while already listed ends the re-solves (termination). Cleared
+    // whenever the real state no longer matches the stamp (any progress, a new phase, a new turn).
+    std::vector<std::string> m_unexec_keys;
+    std::uint64_t            m_unexec_stamp        = 0;
     const std::map<std::string, int>* m_touch_index = nullptr;  // execution-trace card index (non-owning)
     std::vector<std::string> m_kept_opening_hand;
     // Mulligan reproducibility (see the public accessors above).
