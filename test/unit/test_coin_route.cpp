@@ -445,10 +445,10 @@ TEST_CASE("fiery target: a stop that holds a lost flip folds the target fan, and
     // (d) The folded cast is the same game as any pinned one: with the lost tape, the unpinned cast and a cast pinned
     //     on Scoundrel leave identical boards (nothing dies).
     const int scoundrel = FirstNumbered(lose, "Tavern Scoundrel");
-    Action pinned = *stop1(lose)[0];
+    Action pinned = stop1(lose)[0];
     pinned.enchant_target = scoundrel;
     GameState ra = lose, rb = lose;
-    TurnSolver::Plan pa; pa.actions.push_back(*stop1(lose)[0]);
+    TurnSolver::Plan pa; pa.actions.push_back(stop1(lose)[0]);
     TurnSolver::Plan pb; pb.actions.push_back(pinned);
     TurnSolver::ApplyPlan(ra, pa, true);
     TurnSolver::ApplyPlan(rb, pb, true);
