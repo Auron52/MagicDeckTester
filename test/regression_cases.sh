@@ -335,7 +335,7 @@ SMOKE_CASES=(
   # curses (Curses, Jund enchant-player Curses + Jokulhaups / Wildfire): ADDED 2026-12-28 at the Curses landing
   # (docs/design/analysis-Curses.md), all three tiers at once, pre-keep-table ENTRY set, P5 shape (d5 b20 play rows,
   # one small d3 b10 sanity row). CursesProvider, no value_play block -> play rows are d5 b20. No keep table / value
-  # leaf yet, so GT WILL move when they land; pre-keep-table bottoming trials dominate its per-game cost.
+  # leaf yet, so GT WILL move when they land; provisional authored buckets now bottom without trial games.
   # curses2hg: small searched 2HG canary (the Curses enchant ONE head; Misfortunes / Thirst / Bloodletting per head,
   # the 2HG wipe clock N = 5; 30 team life).
   "curses       0 1001 1000 0"
@@ -1367,6 +1367,11 @@ REGRESSION_CASES=(
   "creature_giving  5 30001  20 0"
   "critter          3 30001  20 0"
   "critter          5 30001  20 0"
+  # Curses: 28 three-game blocks at d3+d5 screened with budget 0 / abandon_units 2000000 (2026-12-28).
+  # Historical screen had 58/168 abandonments; selected 30301x3 is rechecked on bucket checkpoint272de0274,
+  # max_turns8: d3 3.395s/88916units, d5 8.486s/212502units; all6games complete, maximum5.952s.
+  "curses           3 30301   3 0"
+  "curses           5 30301   3 0"
   "lhc              3 30001  20 0"
   "lhc              5 30001  20 0"
   "clerics          3 30001  20 0"
@@ -2290,6 +2295,10 @@ OVERNIGHT_CASES=(
   "creature_giving  5 30101  20 0"
   "critter          3 30101  20 0"
   "critter          5 30101  20 0"
+  # Curses: disjoint 30381 gi0..1; gi2 excluded at screening (43.236s at d5). Current bucket checkpoint272de0274,
+  # max_turns8: d3 6.738s/242453units, d5 7.450s/222702units; all4games complete, maximum5.435s.
+  "curses           3 30381   2 0"
+  "curses           5 30381   2 0"
   "lhc              3 30101  20 0"
   "lhc              5 30101  20 0"
   "clerics          3 30101  20 0"
