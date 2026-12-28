@@ -77,3 +77,10 @@ T1 is priced-ceiling bound (~46 s unloaded) in every config.
 4. Report (logs/orchard-walk-cost/report.md, git add -f), commit, push ONLY wip/orchard-walk-cost-20261228.
 5. Surface to the user: SPSX fold + stop-walk are play-moving re-pricings of waste (default ON pending the A/B);
    MTG_BP_DERIVE_METER (unpriced derivations) remains a USER decision -- not touched.
+
+## Addendum (at stop)
+- Windows CI for 4fcb24bc1: run 52366953516, still in progress at stop; a watch writes
+  /workspaces/MagicDeckTester/build/scratch/orchard-walk-cost/ci.log (ends with `rc=N`).
+  Check it again with `gh run view 52366953516`.
+- At stop, all four jobs were alive: A/B batch 2616694 (heartbeat 32/32), c6on 2611438,
+  chain6 2605957 (mtg-test build), chain7 2623588 (compaction build + c7on/c7nc).
