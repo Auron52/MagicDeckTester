@@ -819,7 +819,9 @@ struct Permanent
                                             // read for a permanent whose card has a non-empty echo_cost, so
                                             // it is inert (never inspected) for every non-echo deck ->
                                             // byte-identical.
-    bool      storage_hold_this_turn = false; // #6 human-play tap-vs-charge: when the non-clairvoyant
+    // Tezzeret, Betrayer of Flesh (2026-12-28): made a ONE-BIT field so it joins the bit-field run below; with
+    // tez_animated_44 that run is 34 bits in the 5 bytes this bool + the run's old 4 bytes held (sizeof unchanged).
+    bool      storage_hold_this_turn : 1 = false; // #6 human-play tap-vs-charge: when the non-clairvoyant
                                            // human elects to HOLD a charged storage land this turn (build
                                            // the battery rather than burst now), this flags it not-live
                                            // (StorageSourceLive returns false) so it is never tapped for
@@ -1037,6 +1039,14 @@ struct Permanent
     bool      hexfrom_b            : 1 = false;
     bool      hexfrom_r            : 1 = false;
     bool      hexfrom_g            : 1 = false;
+    // TEZZERET, BETRAYER OF FLESH -2 (2026-12-28): "Target artifact becomes an artifact creature. If it isn't a
+    // Vehicle, it has base power and toughness 4/4." PERMANENT (no duration). Set by ApplyTezAnimation at resolution;
+    // the type-statics refresh applies layer 4 Creature (prior types kept, CR 205.1b: a land stays a land) and layer
+    // 7b base P/T 4/4 (a Vehicle keeps its printed P/T) at Permanent::ts_anim_stamp, so counters / pumps / anthems
+    // apply on top and a newer Humility / Living Plane 1/1 wins. A zone change ends it (CR 400.7: the bit is on the
+    // battlefield object only). FUTURE-DETERMINING: folded wherever mv_animated_p0 is (sim keys, equality, dominance,
+    // the payment parity check) and carried on the duel wire. Never set without a Tezzeret -> byte-identical.
+    bool      tez_animated_44      : 1 = false;
     std::uint32_t TempHexproofFromMask() const
     {
         return (hexfrom_w ? 1u : 0u) | (hexfrom_u ? 2u : 0u) | (hexfrom_b ? 4u : 0u) | (hexfrom_r ? 8u : 0u)

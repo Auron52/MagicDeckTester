@@ -8004,6 +8004,42 @@
    }
   },
   {
+   "name": "Tezzeret, Betrayer of Flesh",
+   "mana_cost": "{2}{U}{U}",
+   "types": [
+    "Planeswalker"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [
+    "Tezzeret"
+   ],
+   "keywords": [],
+   "oracle_text": "The first activated ability of an artifact you activate each turn costs {2} less to activate.\n+1: Draw two cards. Then discard two cards unless you discard an artifact card.\n−2: Target artifact becomes an artifact creature. If it isn't a Vehicle, it has base power and toughness 4/4.\n−6: You get an emblem with \"Whenever an artifact you control becomes tapped, draw a card.\" [MODELLED. +1 (draw_two_discard_two_unless_artifact): a real two-card draw, then the discard over the POST-DRAW hand, SEARCHED: one ActivateLoyalty variant per candidate rank (Action::chosen_x) into TezLootCandidates -- each artifact-card class alone, then every unordered pair of hand classes (the put-back identity classes; the provider only orders, rank 0 = its pick; one eligible card = discard it, an empty hand = nothing); the drawn cards can be cast the same main (the hand-entry breakpoint). Human play: the mode ('Discard an artifact card' / 'Discard two cards', asked when the hand holds an artifact and 2+ cards) through the tutor chooser, then each card through the discard chooser. -2 (animate_target_artifact_base_44): MANDATORY target, SEARCHED (one variant per target identity class; any artifact we can target, a creature one included; opposing duel projections DEFERRED, Karn's precedent); PERMANENT -- Permanent::tez_animated_44 through the type-statics refresh: layer 4 Creature with prior types kept (an artifact LAND stays a land and keeps its mana ability, CR 205.1b), layer 7b base 4/4 at its own timestamp (counters, pumps and anthems on top; a newer Humility / Living Plane 1/1 wins), a Vehicle keeps its printed P/T; summoning sickness tracks control (CR 302.6: a land played this turn cannot attack or tap for mana, LandTapSick); an Equipment falls off; a zone change ends it. Crosses the duel wire and the projection (the other side sees our 4/4). Human play: the loyalty board click over the full legal set. -6 (emblem_artifact_tapped_draw): Player::emblem_artifact_tap_draw (stacking, permanent); one draw per artifact we control that becomes tapped -- for MANA inside a committed payment (TapForCostShared, the Deeproot Pilgrimage contract, both worlds) or by ATTACKING (the combat core, drawn at damage resolution, after blocks). [PARTIAL: an artifact tapped outside a payment and outside combat (a non-mana {T} cost, an opponent's tap effect, a viewer manual pre-tap) does not draw.] STATIC: [DEFERRED: 'The first activated ability of an artifact you activate each turn costs {2} less' is NOT modelled -- every artifact activation pays its full cost (a strict under-approximation, never mana the engine lacks). In the Indestructible Control list the only artifact activated ability with a generic cost is Boros Signet's {1}, a MANA ability fed inside the shared payer / affordability oracle / rollback ledger, and every other artifact mana tap (Sol Ring, Talisman, Coldsteel Heart, the artifact lands) consumes the discount (ruling 2022-02-18), so a sound model needs a per-turn state agreed by all three; worth at most {1} per turn. USER question open.] Legend rule engine-enforced.]",
+   "template": "custom",
+   "parameters": {
+    "loyalty_start": 4,
+    "loyalty_abilities": [
+     {
+      "delta": 1,
+      "effect": "draw_two_discard_two_unless_artifact",
+      "amount": 2
+     },
+     {
+      "delta": -2,
+      "effect": "animate_target_artifact_base_44",
+      "amount": 4
+     },
+     {
+      "delta": -6,
+      "effect": "emblem_artifact_tapped_draw",
+      "amount": 1
+     }
+    ]
+   }
+  },
+  {
    "name": "Liquimetal Coating",
    "mana_cost": "{2}",
    "types": [
