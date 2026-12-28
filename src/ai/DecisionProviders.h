@@ -574,6 +574,7 @@ public:
     bool PlanListFilterLive(const GameState&) const override;
     void PlanListAdmit(const GameState&, const std::vector<PlanView>&, std::vector<char>&) const override;
     bool PlanListAdmitReadsLazyViews(const GameState&) const override { return true; }   // reads actions only
+    bool PlanListAdmitActionsOnly(const GameState&) const override { return true; }      // one verdict per lazy fan
     static bool TutorNoBuryOn();
     // The tutor-to-TOP reset while a One with the Multiverse is ours (MTG_TRIPLE_TOP_RESOLVE, DEFAULT ON, completeness).
     bool TopResolveOptInAt(const GameState&) const override;

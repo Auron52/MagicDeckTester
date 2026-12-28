@@ -126961,9 +126961,16 @@ void TurnSolver::CopyPlanView(const void* plan, const void* lazy, std::size_t la
 static bool ApplyProviderPlanListFilterLazy(const GameState& state, bool is_pre_combat, const DecisionProvider& prov,
                                             std::vector<TurnSolver::Plan>& all, PbLazyLayout& lz)
 {
-    for (const char k : lz.fan_kind) { if (k != kFanPayDraw) { return false; } }
+    // AN ACTIONS-ONLY RESTRICTION (DecisionProvider::PlanListAdmitActionsOnly; Triple Triad's tutor-stack prune): its
+    // verdict reads a plan's actions and land alone, which a fan never varies, so every entry of a fan shares its
+    // prototype's verdict -- every fan kind except kFanPreparedActions, whose entries ARE different action lists and
+    // keep one view each. Otherwise one view per fan (k = 1) is asked and the verdict copied over the fan: the result
+    // is the per-entry filter's verdict list exactly, without a view per lazy clone (a Triple root holds up to 33.5M
+    // put-back clones; materialising them was the memory bomb this avoids).
+    const bool actions_only = prov.PlanListAdmitActionsOnly(state);
+    if (!actions_only) { for (const char k : lz.fan_kind) { if (k != kFanPayDraw) { return false; } } }
     std::vector<DecisionProvider::PlanView> views;
-    views.reserve(all.size() + lz.P);
+    views.reserve(all.size() + (actions_only ? lz.protos.size() : lz.P));   // (prepared-action fans may grow it)
     std::size_t li = 0;
     auto real_until = [&](std::size_t at)
     { for (; li < at; ++li) { views.push_back({ &all[li].actions, &all[li].land_to_play, &all[li] }); } };
@@ -126973,7 +126980,9 @@ static bool ApplyProviderPlanListFilterLazy(const GameState& state, bool is_pre_
         for (std::size_t fi = lz.blk_f0[b], fe = lz.BlockFanEnd(b); fi < fe; ++fi)
         {
             const TurnSolver::Plan& pr = lz.protos[fi];
-            for (int k = 1; k <= lz.fan_n[fi]; ++k)
+            const int kmax = actions_only && lz.fan_kind[fi] != kFanPreparedActions ? std::min(1, lz.fan_n[fi])
+                                                                                     : lz.fan_n[fi];
+            for (int k = 1; k <= kmax; ++k)
             { views.push_back({ &pr.actions, &pr.land_to_play, &pr, &lz, fi, k }); }
         }
     }
@@ -126982,6 +126991,26 @@ static bool ApplyProviderPlanListFilterLazy(const GameState& state, bool is_pre_
     prov.PlanListAdmitAt(state, is_pre_combat, views, admit);
     views.clear();
     views.shrink_to_fit();
+    if (actions_only)
+    {
+        // Expand the compact verdicts (reals + one per fan) to the full-list order the code below reads.
+        std::vector<char> full_admit;
+        std::size_t ci = 0, ri = 0;
+        auto copy_real_until = [&](std::size_t at) { for (; ri < at; ++ri) { full_admit.push_back(admit[ci++]); } };
+        for (std::size_t b = 0; b < lz.NumBlocks(); ++b)
+        {
+            copy_real_until(lz.blk_at[b]);
+            for (std::size_t fi = lz.blk_f0[b], fe = lz.BlockFanEnd(b); fi < fe; ++fi)
+            {
+                if (lz.fan_n[fi] <= 0) { continue; }
+                if (lz.fan_kind[fi] == kFanPreparedActions)
+                { for (int k = 0; k < lz.fan_n[fi]; ++k) { full_admit.push_back(admit[ci++]); } continue; }
+                full_admit.insert(full_admit.end(), static_cast<std::size_t>(lz.fan_n[fi]), admit[ci++]);
+            }
+        }
+        copy_real_until(all.size());
+        admit.swap(full_admit);
+    }
     // Does every fan share one verdict?
     bool uniform = true;
     {

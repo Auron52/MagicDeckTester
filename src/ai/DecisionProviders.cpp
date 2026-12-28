@@ -543,9 +543,15 @@ void TripleTriadProvider::PlanListAdmit(const GameState& s, const std::vector<Pl
                                         std::vector<char>& admit) const
 {
     const int stacked = StackedTopUnconsumed(s) ? 1 : 0;
+    TurnSolver::Plan lazy_copy;
     for (std::size_t i = 0; i < plans.size(); ++i)
     {
-        const std::vector<Action>& acts = *plans[i].actions;
+        // A lazy view's own actions (a prepared-actions fan varies them) come through CopyPlanView; the engine hands
+        // this filter one view per fan of any other kind (PlanListAdmitActionsOnly), so the copy is per fan, not per
+        // clone.
+        const PlanView& pv = plans[i];
+        if (pv.lazy != nullptr) { TurnSolver::CopyPlanView(pv.plan, pv.lazy, pv.lazy_fan, pv.lazy_k, lazy_copy); }
+        const std::vector<Action>& acts = pv.lazy != nullptr ? lazy_copy.actions : *pv.actions;
         int tutors = stacked;
         bool consumer = false;
         for (const Action& a : acts)

@@ -6236,6 +6236,11 @@ public:
     // MEMORY bound: the verdicts are the verdicts on the materialised list, entry for entry. Default false:
     // byte-identical. ElvesBaseProvider (both Elves decks): true (the Visionary pay-draw fan, kFanPayDraw).
     virtual bool PlanListAdmitReadsLazyViews(const GameState&) const { return false; }
+    // PlanListAdmitActionsOnly -- with PlanListAdmitReadsLazyViews: the verdict reads ONLY a view's actions and land, so
+    // every entry of a lazy fan (which never varies them) shares its prototype's verdict, for EVERY fan kind. The engine
+    // then asks one view per fan and copies the verdict over the fan instead of one view per clone (and never
+    // materialises a non-pay-draw layout for it). Default false. TripleTriadProvider (the tutor-stack prune): true.
+    virtual bool PlanListAdmitActionsOnly(const GameState&) const { return false; }
 
     // OrderDefenderAttackGrantTargets -- Assault Formation's "{G}: Target creature with defender can attack this
     // turn as though it didn't have defender" (PermAbilityMode::GrantAttackDespiteDefender): ORDER `idx` (battlefield
