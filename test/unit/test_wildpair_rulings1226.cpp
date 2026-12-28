@@ -128,28 +128,28 @@ TEST_CASE("Wild Pair 12-26 delay model: an untapped 1-mana land beats an enters-
 {
     // NEAR: board Ancient Tomb + Woodlot + Gemstone = 5 next turn; hand Tendo makes 6 next turn -> kstar = 0. The hand
     // Woodlot gives 0 then (enters tapped), Tendo 1: Tendo fills the quota and the Woodlot is the overflow, shed first.
-    const GameState near = MakeW26({kWP, kDread, kRhonas, kWood, kTendo}, {kTomb, kWood, kGem});
-    CHECK(WildPairProvider::ManaHorizon(near) == 0);
-    CHECK(PosW26(near, 3) < PosW26(near, 4));
+    const GameState near_board = MakeW26({kWP, kDread, kRhonas, kWood, kTendo}, {kTomb, kWood, kGem});
+    CHECK(WildPairProvider::ManaHorizon(near_board) == 0);
+    CHECK(PosW26(near_board, 3) < PosW26(near_board, 4));
     // FAR: board Gemstone only (1); hand Woodlot + Tendo reach 4 at most -> kstar = 4 (the cap). Woodlot 2 > Tendo 1.
-    const GameState far = MakeW26({kWP, kDread, kRhonas, kWood, kTendo}, {kGem});
-    CHECK(WildPairProvider::ManaHorizon(far) == 4);
-    CHECK(PosW26(far, 3) > PosW26(far, 4));
+    const GameState far_board = MakeW26({kWP, kDread, kRhonas, kWood, kTendo}, {kGem});
+    CHECK(WildPairProvider::ManaHorizon(far_board) == 4);
+    CHECK(PosW26(far_board, 3) > PosW26(far_board, 4));
 }
 
 TEST_CASE("Wild Pair 12-26 delay model: Lotus Bloom counts only when the 6-mana turn is three or more turns out")
 {
     // NEAR: board 5 (Tomb, Woodlot, Gemstone) + Tendo = 6 next turn -> kstar 0: the Bloom (0 by then) is the overflow and
     // the first discard.
-    const GameState near = MakeW26({kWP, kDread, kRhonas, kBloom, kTendo}, {kTomb, kWood, kGem});
-    CHECK(WildPairProvider::ManaHorizon(near) == 0);
-    CHECK(WildPairProvider::BucketShedOrder(near).front() == 3);
+    const GameState near_board = MakeW26({kWP, kDread, kRhonas, kBloom, kTendo}, {kTomb, kWood, kGem});
+    CHECK(WildPairProvider::ManaHorizon(near_board) == 0);
+    CHECK(WildPairProvider::BucketShedOrder(near_board).front() == 3);
     // FAR: empty board; Tendo 1, Woodlot (slot 0) 2 -> 3 by next + 1, and only the Bloom's arrival makes 6 at next + 3:
     // kstar 3. The Bloom (3) is the best source, then the Woodlot (2), then Tendo (1).
-    const GameState far = MakeW26({kWP, kDread, kRhonas, kBloom, kWood, kTendo}, {});
-    CHECK(WildPairProvider::ManaHorizon(far) == 3);
-    CHECK(PosW26(far, 3) > PosW26(far, 4));
-    CHECK(PosW26(far, 4) > PosW26(far, 5));
+    const GameState far_board = MakeW26({kWP, kDread, kRhonas, kBloom, kWood, kTendo}, {});
+    CHECK(WildPairProvider::ManaHorizon(far_board) == 3);
+    CHECK(PosW26(far_board, 3) > PosW26(far_board, 4));
+    CHECK(PosW26(far_board, 4) > PosW26(far_board, 5));
 }
 
 // ---- Q4 (c): a storage land is worth more the farther the hand is from its plays ------------------------------------
@@ -158,17 +158,17 @@ TEST_CASE("Wild Pair 12-26 storage land: kept over a depletion land far from the
 {
     // FAR: empty board, hand Rushwood + Woodlot + Tendo: at most 5 by next + 3 (storage slot 0 = 2, Woodlot 2, Tendo 1),
     // so kstar = 4, where Rushwood gives 3 > Woodlot 2 > Tendo 1.
-    const GameState far = MakeW26({kWP, kDread, kRhonas, kRush, kWood, kTendo}, {});
-    CHECK(WildPairProvider::ManaHorizon(far) == 4);
-    CHECK(PosW26(far, 3) > PosW26(far, 4));
-    CHECK(PosW26(far, 4) > PosW26(far, 5));
+    const GameState far_board = MakeW26({kWP, kDread, kRhonas, kRush, kWood, kTendo}, {});
+    CHECK(WildPairProvider::ManaHorizon(far_board) == 4);
+    CHECK(PosW26(far_board, 3) > PosW26(far_board, 4));
+    CHECK(PosW26(far_board, 4) > PosW26(far_board, 5));
     // NEAR ("late the storage land provides very little"): board Tomb + Farm + Woodlot = 6 next turn -> kstar 0. Rushwood
     // gives 0 now and 0 the turn after, Woodlot 0 then 2, Tendo 1: Rushwood is the first land shed, then the Woodlot.
-    const GameState near = MakeW26({kWP, kDread, kRhonas, kRush, kWood, kTendo}, {kTomb, kFarm, kWood});
-    CHECK(WildPairProvider::ManaHorizon(near) == 0);
-    CHECK(PosW26(near, 3) == 0);
-    CHECK(PosW26(near, 3) < PosW26(near, 4));
-    CHECK(PosW26(near, 4) < PosW26(near, 5));
+    const GameState near_board = MakeW26({kWP, kDread, kRhonas, kRush, kWood, kTendo}, {kTomb, kFarm, kWood});
+    CHECK(WildPairProvider::ManaHorizon(near_board) == 0);
+    CHECK(PosW26(near_board, 3) == 0);
+    CHECK(PosW26(near_board, 3) < PosW26(near_board, 4));
+    CHECK(PosW26(near_board, 4) < PosW26(near_board, 5));
 }
 
 // ---- Q4 (a)/(b): Dreadnought first; Hunted Horror over Rhonas unless Horror's mana is a problem ------------------------
