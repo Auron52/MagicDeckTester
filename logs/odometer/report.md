@@ -264,3 +264,20 @@ names it), probably because the enumeration that emits it does not take the sele
 confirmed. ~260 lines for -0.1% on one deck, so I recommend NOT landing it. The real cost is order infeasibility, which
 is the line payer's walk to judge, not the odometer's bound. Keep the patch for when the walk-admission work (walks
 stream) reaches Beasts.
+
+### Coin Flip oracle-on identity localization (2026-12-28 evening)
+
+`build/scratch/odometer/ph/g8.sh` completed (`DONE12`). Coin Flip seed 7310009, gi8, one thread, `mtg.new5`:
+
+| audit scope | win | digest | units |
+|---|---:|---|---:|
+| oracle off | T4 | `0db6ee0b31e737b1` | 44,844 |
+| only T1, T2 or T3 | T4 | same | 44,844 |
+| only T4 | T5 | `33f406eeece0ea70` | 44,845 |
+| all turns | T6 | `dc89aa9a4659aaa6` | 44,849 |
+
+The first movement occurs when `AuditDecision` runs on T4; later audits compound it. This is a real oracle-on
+identity break, not a cross-thread effect (the repro used one thread). The exact state leak remains unidentified.
+No Coin Flip census reduction from `a7812482c` is valid for adoption while this persists. The pre-coin-fix code
+through `895f9f0fe` is named `wip/odometer-no-coin-20261228` for a batch that needs the odometer and fresh-hold
+without this oracle change. The Coin Flip worst-case fix stays on the original WIP branch for further diagnosis.
