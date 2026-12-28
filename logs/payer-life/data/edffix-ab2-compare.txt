@@ -1,0 +1,12 @@
+== arm aura vs base
+deck                      games     base    delta   fast   slow   net   units%     cpu% digdf
+eldrazi_displacer_flicker    600   4.0600  +0.0000      0      0    +0   -1.16%  +11.72%      
+ALL                         600   4.0600  +0.0000      0      0    +0   -1.16%  +11.72%
+== arm cover vs base
+deck                      games     base    delta   fast   slow   net   units%     cpu% digdf
+eldrazi_displacer_flicker    600   4.0600  +0.0000      0      0    +0   -0.06%   +5.97%     y
+ALL                         600   4.0600  +0.0000      0      0    +0   -0.06%   +5.97%
+== arm new vs base
+deck                      games     base    delta   fast   slow   net   units%     cpu% digdf
+eldrazi_displacer_flicker    600   4.0600  +0.0000      0      0    +0   -1.23%   -0.27%     y
+ALL                         600   4.0600  +0.0000      0      0    +0   -1.23%   -0.27%

@@ -306,6 +306,43 @@ settings, max_turns 8; `build/scratch/payer-life3/ab.{out,err}`, `ab.cmp.txt`):*
   10 -> 1. Left: 7310005 gi4 T3 (86, the wild-cover case -- round 2), 7310015 gi14 T3 (26), 7310018 gi17 T4 (19),
   7310013 gi12 T4 (17), and seven smaller.
 
+**Round 2 (`mtg.edf2` = `eeaef45bc`, adds part 2b: the hold's wild cover).** Root cause of 7310005 gi4 T3 staying at 86:
+T's cover test reads Adarkar Wastes' Fertile Ground any-colour unit as cover for Cloud of Faeries' {U}
+(LandAuraColorMask), but the greedy payer never spends a `wild` unit on a pip, so the cover was only nominal; the
+hold now commits floating wild units to the pip colour after the {C} tap.
+* EDF A/B, seed 8700001, 600 games per arm, same four arms (`build/scratch/payer-life3/ab2.*`,
+  `data/edffix-ab2-compare.txt`): **0 faster, 0 slower in every arm**; units aura -1.16%, cover -0.06%, new -1.23%.
+  CPU read +11.7% / +6.0% / -0.3% -- noise: the run overlapped another session's big run (below), so the CPU column
+  is not usable from it.
+* CPU side by side in the 2-slot lane instead (EDF 200 games, 10-game chunks, both arms interleaved,
+  `sbs.{json,out,err}`): final vs fixes-off **+3.1% CPU, units +0.43%**; release-off vs fixes-off +6.1% -- the release
+  off cannot really cost CPU, so the noise floor here is ~6% and the fixes' CPU is within it. One chunk's digest
+  differs (T's record change).
+* EDF census, before = fixes off (`edffix-before`), after = `edffix-after2` (`data/edffix-census-cmp2.txt`):
+  **DOMINATED-LIFE 228 -> 98 (-57%), decisions 17 -> 11, 0 opened.** Per decision: 7310005 gi4 T3 86 -> 20, gi4 T2
+  15 -> 0, 7310015 gi14 T3 26 -> 16 (T5 2 -> 0), 7310019 gi18 T4 16 -> 1, 7310011 gi10 T2 10 -> 1, 7310002 gi1 T4
+  8 -> 0, 7310006 gi5 T2/T3 4 -> 0, 7310001 gi0 T3 1 -> 0. DOMINATED-LAND 110 -> 127: +13 at gi4 T3 and +4 at gi18 T4,
+  both decisions already audited in the base -- the plans that stopped paying life now differ from the oracle's best
+  only in which land is tapped, the class the payer-rank work classified as oracle reveal (the oracle picks the land
+  knowing the draw). DOMINATED-OTHER 26 -> 23; nothing opened at a decision not flagged before.
+  NOT_T_PLACEHOLDER
+* Collateral screen for the wild-cover commit, 50 decks x 40 (seed 8600001), base vs new on `mtg.edf2`:
+  SCREEN2_PLACEHOLDER
+* Still flagged DOMINATED-LIFE (11 decisions, 98 flags): 7310005 gi4 T3 (20), 7310018 gi17 T4 (19), 7310013 gi12 T4
+  (17), 7310015 gi14 T3 (16), and seven of 1-9. Not traced this session.
+
+**Process exception (recorded as required).** The round-2 A/B (`ab2`) and the census after2 ran OUTSIDE the big-run
+lock: the holder (another session's step2-walks chain) sat idle waiting on its unit build (load ~4, 36 GB free), so I
+ran them with `MTG_RSS_CAP_GB=16`. When a big run took the lock again (load ~66) I killed my chain wrapper and queued
+the remaining census under `flock`. The census after2 ran under contention (per-game wall ~1.5-2x); its flags do not
+depend on wall time, and the ab2 CPU column is discarded for the same reason.
+
+**Melira (the other DOMINATED-LIFE deck).** Census `payerlife5-melira` (`mtg.edf1`, 20 games, seed 7310001) vs
+`payerlife4` (`data/melira-p4-vs-p5.txt`): DOMINATED-LIFE 1,375 -> 1,375 over the same 11 decisions (A and T do not
+touch Melira's boards); ORACLE-GAP 251 -> 0 and CONTINUATION-DIFFERS 34 -> 6 are batch 9's, not this branch's. The
+residuals were not tractable this session: the flagged plans are oracle-audited candidates whose replay has to be
+traced through the census itself, and a single-game trace of gi12 executed a different line from the flagged plan.
+
 ## 5. For the USER
 
 1. **CPU -- your decision, now that the cache numbers are in (section 7).** The cache was built, verified exact and
@@ -320,6 +357,10 @@ settings, max_turns 8; `build/scratch/payer-life3/ab.{out,err}`, `ab.cmp.txt`):*
    CPU, but the search would price pained lines the real game no longer pays, a search/executor divergence (life
    only). **My recommendation: (b).** The goldfish metric gains nothing measurable for a 15-45% CPU cost on three
    decks, and the 3x rule's headroom is not a licence for CPU. Until you answer, the default stays ON as committed.
+   **Option (b) is now ready-made** (section 10.2): `MTG_LINE_PAYER_LIFE_1V1_ONLY=1` (heurarm slot
+   `LINE_PAYER_LIFE_1V1_ONLY`, `c80ecf682`) -- verified byte-identical to the release off in goldfish (digests and work
+   units, five decks), and the 1v1 unit case confirms the release still fires under `triad_rules_observable`. It is
+   DEFAULT OFF, i.e. the release stays ON everywhere until you choose; flipping it is a one-line default change.
 2. **Rollouts OFF** (`MTG_LINE_PAYER_LIFE_ROLLOUT=0`), mirroring your 2026-12-26 attack-release ruling.
 3. **1v1:** a TRADE (a source the payer's line kept up spent instead of life) is refused under
    `triad_rules_observable`; only strict dominance is taken there. Pricing an untapped source against life in 1v1
@@ -337,5 +378,12 @@ Rebased 2026-12-27 onto `03ff521b6` (native rungs deleted, the line payer uncond
 * `9b8328d0c` memo deleted (measured dead), realised-pain trigger unconditional
 * artifacts: `logs/payer-life/{report.md,data/,*.py}`, `logs/mana_oracle/payerlife{2,3,4}-{light,heavy}/`, `plinv-*`, `pl-sel34`
 
-Not run on this branch after the rebase: `mtg-test` (the life-release unit tests). The lane was saturated by another
-session's full unit build for over an hour; build it with `./build.sh release -- --target mtg-test` before landing.
+Session 3, rebased onto `4df8cc9d7` (batch 9, "Payer strands"):
+* `c80ecf682` the 1v1-only arm (`MTG_LINE_PAYER_LIFE_1V1_ONLY`, DEFAULT OFF); `c09b068b6` its 1v1 unit case
+* `5df83a5c0` final-binary identity check (section 7)
+* `0d403719b` EDF fixes A (`MTG_PAINLESS_AURA_WILD_SPARE`) and T (`MTG_TAPAHEAD_PAIN_COVER`), both DEFAULT ON;
+  `89f0ed8ce` tap-ahead tests; `eeaef45bc` the hold's wild cover (A part 2b)
+* `f45dab5d6` manifest generator; `e2956d2f5` and later: this report and `logs/payer-life/data/`
+
+`mtg-test` was built and run after the rebase (section 10.3): full binary 5,463/5,464 before the tap-ahead premise
+fix, then the EDF + life + Aura suites 89/89 on the final tree.

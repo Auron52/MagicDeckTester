@@ -1,0 +1,157 @@
+# Mana oracle run `payerlife5-melira`
+
+1 decks x 20 games, seed 7310001, binary `../../../build/scratch/payer-life3/mtg.edf1`. Engine: `MTG_MANA_ORACLE=2`.
+
+**MISS = 1375, ORACLE-GAP = 0.** Play identity with the oracle off: not checked.
+
+```
+=== MANA ORACLE leftover fold: tables=2620184 folded=49513 checked=0 mismatch=0 conflicts=0 spills=0 ===
+=== MANA ORACLE pay-table memo: lookups=4456567 hits=1836383 kept=120264 budget_full=2175700 checked=0 mismatch=0 ===
+=== MANA ORACLE: decisions=154 plans=38225 skipped=0 applies=16881041 frontiers=10799288 pruned=6327429 options=15975211 engine_drops=9 gate_rejects=11309(checked 6555, skipped 4754) MISS=1375 ORACLE-GAP=0 UNMODELED=0 CAPPED=0 ms=993745 ===
+=== MANA ORACLE classes: DOMINATED-LIFE=1375 DOMINATED-LAND=706 CONTINUATION-DIFFERS=6 DROP-COVERED=9 ===
+=== MANA ORACLE enum-gap rejections: noop=0 hidden=0 host_blind=0 cont_land=0 provider=0 ===
+=== MANA ORACLE hit-only cuts: 508775 unpayable-payment subtrees not built ===
+=== MANA ORACLE goal fold: 38216 plans, 16178 frontiers not expanded, 8 plans realised again in full, 0 checked ===
+=== MANA ORACLE board memory: 0 searches capped by MTG_MANA_ORACLE_BOARD_MB, 6327429 pruned frontier boards and 0 hit-only outcome boards given back early ===
+=== MANA ORACLE shared boards: 1376897 outcome boards held for 6081753 outcomes (4704856 shared); 0 share checks ===
+=== MANA ORACLE capped-plan escalation: 1575 retried, 1575 finished ===
+=== MANA ORACLE unmodeled: 284 x gate-rejected loop / combo variant (not driven) ===
+=== MANA ORACLE rollback census: lost=0 depth0=0 depth1=0 depth2=0 depth3+=0 inconsistent=0 capped=0 unfaithful=0 no-failed-payment=0 unmodeled=0 reorder=0 off-menu=0 need_in_plan=0 need_later=0 ===
+```
+
+## Per deck
+
+| deck | decisions | plans | DOMINATED-LIFE | CONTINUATION-DIFFERS | DROP-COVERED | DOMINATED-LAND |
+|---|---|---|---|---|---|---|
+| melira_pod | 154 | 38225 | 1375 | 6 | 9 | 706 |
+
+## DOMINATED-LIFE (1375 flags, 69 signatures)
+
+_another payment of the same plan costs less life (painlands, Ancient Tomb)._
+
+- **melira_pod** x226 -- T5 m1 `{land=Branchloft Pathway + cast:Chord of Calling(x2) + cast:Ranger of Eos + pod:Birthing Pod}`  
+  +1 life -- by paying pay1[Llanowar Wastes#38:C Llanowar Wastes#39:C Birds of Paradise#1:W Caves of Koilos#20:C] ; pay2[Branchloft Pathway#12:G Ignoble Hierarch#32:R Branchloft Pathway#15:G] ; pay3[(float only)]; the engine ended board=[Llanowar Wastes#38(T), Birds of Paradise#1(T), Llanowar Wastes#39(T), Caves of Koilos#20(T), Birthing Pod#3(T), Branchloft Pathway#12(T), Ignoble Hierarch#32(T), Celes, Rune Knight#22(T), Carrion Feeder#19(T), Branchloft Pathway#15(T)(new), Ranger of Eos#48(new), Voice of Resurgence#60(new), Murderous Redcap#45(new)] hand=[Carrion Feeder, Birds of Paradise] float=- life=14  
+  board: board=[Llanowar Wastes#38, Birds of Paradise#1, Llanowar Wastes#39, Caves of Koilos#20, Birthing Pod#3, Branchloft Pathway#12, Ignoble Hierarch#32, Kitchen Finks#34, Celes, Rune Knight#22, Carrion Feeder#19] hand=[Chord of Calling, Ranger of Eos, Branchloft Pathway] float=- life=17  
+  repro: `MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Melira Pod/Melira Pod.cod' --profile 'decks/Melira Pod/Melira Pod.profile.json' --games 1 --seed 7310014 --game-index 13`
+- **melira_pod** x226 -- T5 m1 `{land=Branchloft Pathway + cast:Chord of Calling(x2) + cast:Ranger of Eos + pod:Birthing Pod + sacoutlet:Carrion Feeder}`  
+  +1 life -- by paying pay1[Llanowar Wastes#38:C Birds of Paradise#1:W Caves of Koilos#20:C Branchloft Pathway#15:G] ; pay2[Branchloft Pathway#12:G Ignoble Hierarch#32:G] ; pay3[Llanowar Wastes#39:C] ; pay4[(float only)]; the engine ended board=[Llanowar Wastes#38(T), Llanowar Wastes#39(T), Caves of Koilos#20(T), Birthing Pod#3(T), Branchloft Pathway#12(T), Ignoble Hierarch#32(T), Celes, Rune Knight#22(T), Carrion Feeder#19(T), Branchloft Pathway#15(T)(new), Ranger of Eos#48(new), Voice of Resurgence#60(new), Murderous Redcap#45(new)] hand=[Carrion Feeder, Birds of Paradise] float=- life=14  
+  board: board=[Llanowar Wastes#38, Birds of Paradise#1, Llanowar Wastes#39, Caves of Koilos#20, Birthing Pod#3, Branchloft Pathway#12, Ignoble Hierarch#32, Kitchen Finks#34, Celes, Rune Knight#22, Carrion Feeder#19] hand=[Chord of Calling, Ranger of Eos, Branchloft Pathway] float=- life=17  
+  repro: `MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Melira Pod/Melira Pod.cod' --profile 'decks/Melira Pod/Melira Pod.profile.json' --games 1 --seed 7310014 --game-index 13`
+- **melira_pod** x152 -- T5 m1 `{land=Llanowar Wastes + cast:Chord of Calling(x1) + pod:Birthing Pod}`  
+  +1 life -- by paying pay1[Razorverge Thicket#53:G Llanowar Wastes#38:C] ; pay2[Blooming Marsh#11:G Llanowar Wastes#41:C]; the engine ended board=[Razorverge Thicket#53(T), Blooming Marsh#11(T), Melira, Sylvok Outcast#42(T), Llanowar Wastes#41(T), Birthing Pod#3(T), Llanowar Wastes#38(T)(new), Carrion Feeder#19(new), Kitchen Finks#36(new), Celes, Rune Knight#22(new)] hand=[Murderous Redcap, Reclamation Sage, Blooming Marsh] float=- life=21  
+  board: board=[Razorverge Thicket#53, Blooming Marsh#11, Melira, Sylvok Outcast#42, Llanowar Wastes#41, Birthing Pod#3, Kitchen Finks#36] hand=[Murderous Redcap, Chord of Calling, Reclamation Sage, Llanowar Wastes] float=- life=20  
+  repro: `MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Melira Pod/Melira Pod.cod' --profile 'decks/Melira Pod/Melira Pod.profile.json' --games 1 --seed 7310007 --game-index 6`
+- **melira_pod** x78 -- T5 m1 `{land=Branchloft Pathway + cast:Chord of Calling(x2) + pod:Birthing Pod + sacoutlet:Carrion Feeder}`  
+  +1 life; keeps Llanowar Wastes untapped -- by paying pay1[Birds of Paradise#1:G Branchloft Pathway#12:G] ; pay2[Llanowar Wastes#38:G Boulderloft Pathway#15:W] ; pay3[(float only)]; the engine ended board=[Llanowar Wastes#38(T), Llanowar Wastes#39(T), Caves of Koilos#20, Birthing Pod#3(T), Branchloft Pathway#12(T), Ignoble Hierarch#32, Celes, Rune Knight#22(T), Carrion Feeder#19(T), Boulderloft Pathway#15(T)(new), Voice of Resurgence#60(new), Murderous Redcap#46(new)] hand=[Ranger of Eos] float=- life=15  
+  board: board=[Llanowar Wastes#38, Birds of Paradise#1, Llanowar Wastes#39, Caves of Koilos#20, Birthing Pod#3, Branchloft Pathway#12, Ignoble Hierarch#32, Kitchen Finks#34, Celes, Rune Knight#22, Carrion Feeder#19] hand=[Chord of Calling, Ranger of Eos, Branchloft Pathway] float=- life=17  
+  repro: `MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Melira Pod/Melira Pod.cod' --profile 'decks/Melira Pod/Melira Pod.profile.json' --games 1 --seed 7310014 --game-index 13`
+- **melira_pod** x78 -- T5 m1 `{no land + cast:Chord of Calling(x2) + pod:Birthing Pod + sacoutlet:Carrion Feeder}`  
+  +1 life; keeps Llanowar Wastes untapped -- by paying pay1[Birds of Paradise#1:G Branchloft Pathway#12:G] ; pay2[Llanowar Wastes#38:G Caves of Koilos#20:C] ; pay3[(float only)]; the engine ended board=[Llanowar Wastes#38(T), Llanowar Wastes#39(T), Caves of Koilos#20(T), Birthing Pod#3(T), Branchloft Pathway#12(T), Ignoble Hierarch#32, Celes, Rune Knight#22(T), Carrion Feeder#19(T), Voice of Resurgence#60(new), Murderous Redcap#46(new), Branchloft Pathway#15(new)] hand=[Ranger of Eos] float=- life=15  
+  board: board=[Llanowar Wastes#38, Birds of Paradise#1, Llanowar Wastes#39, Caves of Koilos#20, Birthing Pod#3, Branchloft Pathway#12, Ignoble Hierarch#32, Kitchen Finks#34, Celes, Rune Knight#22, Carrion Feeder#19] hand=[Chord of Calling, Ranger of Eos, Branchloft Pathway] float=- life=17  
+  repro: `MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Melira Pod/Melira Pod.cod' --profile 'decks/Melira Pod/Melira Pod.profile.json' --games 1 --seed 7310014 --game-index 13`
+- **melira_pod** x65 -- T4 m1 `{land=Branchloft Pathway + cast:Chord of Calling(x1) + pod:Birthing Pod}`  
+  +1 life -- by paying pay1[Razorverge Thicket#50:G Ignoble Hierarch#32:G] ; pay2[Caves of Koilos#20:C Llanowar Wastes#41:C Branchloft Pathway#14:G]; the engine ended board=[Razorverge Thicket#50(T), Caves of Koilos#20(T), Llanowar Wastes#41(T), Birthing Pod#6(T), Kitchen Finks#34(T), Ranger of Eos#48(T), Branchloft Pathway#14(T)(new), Carrion Feeder#16(new), Voice of Resurgence#60(new)] hand=[Darkbore Pathway, Carrion Feeder, Birds of Paradise] float=- life=19  
+  board: board=[Razorverge Thicket#50, Ignoble Hierarch#32, Caves of Koilos#20, Llanowar Wastes#41, Birthing Pod#6, Kitchen Finks#34, Ranger of Eos#48] hand=[Branchloft Pathway, Darkbore Pathway, Carrion Feeder, Birds of Paradise, Chord of Calling] float=- life=20  
+  repro: `MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Melira Pod/Melira Pod.cod' --profile 'decks/Melira Pod/Melira Pod.profile.json' --games 1 --seed 7310005 --game-index 4`
+- **melira_pod** x65 -- T4 m1 `{land=Darkbore Pathway + cast:Chord of Calling(x1) + pod:Birthing Pod}`  
+  +1 life -- by paying pay1[Razorverge Thicket#50:G Ignoble Hierarch#32:G] ; pay2[Caves of Koilos#20:C Llanowar Wastes#41:C Slitherbore Pathway#26:G]; the engine ended board=[Razorverge Thicket#50(T), Caves of Koilos#20(T), Llanowar Wastes#41(T), Birthing Pod#6(T), Kitchen Finks#34(T), Ranger of Eos#48(T), Slitherbore Pathway#26(T)(new), Carrion Feeder#16(new), Voice of Resurgence#60(new)] hand=[Branchloft Pathway, Carrion Feeder, Birds of Paradise] float=- life=19  
+  board: board=[Razorverge Thicket#50, Ignoble Hierarch#32, Caves of Koilos#20, Llanowar Wastes#41, Birthing Pod#6, Kitchen Finks#34, Ranger of Eos#48] hand=[Branchloft Pathway, Darkbore Pathway, Carrion Feeder, Birds of Paradise, Chord of Calling] float=- life=20  
+  repro: `MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Melira Pod/Melira Pod.cod' --profile 'decks/Melira Pod/Melira Pod.profile.json' --games 1 --seed 7310005 --game-index 4`
+- **melira_pod** x60 -- T5 m1 `{land=Branchloft Pathway + cast:Chord of Calling(x3) + pod:Birthing Pod + sacoutlet:Carrion Feeder}`  
+  +1 life; keeps Llanowar Wastes untapped -- by paying pay1[Birds of Paradise#1:G Branchloft Pathway#12:G Boulderloft Pathway#15:W] ; pay2[Llanowar Wastes#38:G Caves of Koilos#20:C] ; pay3[(float only)]; the engine ended board=[Llanowar Wastes#38(T), Llanowar Wastes#39(T), Caves of Koilos#20(T), Birthing Pod#3(T), Branchloft Pathway#12(T), Ignoble Hierarch#32, Celes, Rune Knight#22(T), Carrion Feeder#19(T), Boulderloft Pathway#15(T)(new), Kitchen Finks#37(new), Murderous Redcap#46(new)] hand=[Ranger of Eos] float=- life=17  
+  board: board=[Llanowar Wastes#38, Birds of Paradise#1, Llanowar Wastes#39, Caves of Koilos#20, Birthing Pod#3, Branchloft Pathway#12, Ignoble Hierarch#32, Kitchen Finks#34, Celes, Rune Knight#22, Carrion Feeder#19] hand=[Chord of Calling, Ranger of Eos, Branchloft Pathway] float=- life=17  
+  repro: `MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Melira Pod/Melira Pod.cod' --profile 'decks/Melira Pod/Melira Pod.profile.json' --games 1 --seed 7310014 --game-index 13`
+- **melira_pod** x36 -- T5 m1 `{land=Branchloft Pathway + cast:Chord of Calling(x2) + pod:Birthing Pod}`  
+  +1 life; keeps Llanowar Wastes untapped -- by paying pay1[Llanowar Wastes#38:G Birds of Paradise#1:G] ; pay2[Branchloft Pathway#12:G Boulderloft Pathway#15:W]; the engine ended board=[Llanowar Wastes#38(T), Llanowar Wastes#39(T), Caves of Koilos#20, Birthing Pod#3(T), Branchloft Pathway#12(T), Ignoble Hierarch#32, Kitchen Finks#34(T), Celes, Rune Knight#22(T), Carrion Feeder#19(T), Boulderloft Pathway#15(T)(new), Voice of Resurgence#60(new), Bloodthrone Vampire#7(new)] hand=[Ranger of Eos] float=- life=15  
+  board: board=[Llanowar Wastes#38, Birds of Paradise#1, Llanowar Wastes#39, Caves of Koilos#20, Birthing Pod#3, Branchloft Pathway#12, Ignoble Hierarch#32, Kitchen Finks#34, Celes, Rune Knight#22, Carrion Feeder#19] hand=[Chord of Calling, Ranger of Eos, Branchloft Pathway] float=- life=17  
+  repro: `MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Melira Pod/Melira Pod.cod' --profile 'decks/Melira Pod/Melira Pod.profile.json' --games 1 --seed 7310014 --game-index 13`
+- **melira_pod** x36 -- T5 m1 `{no land + cast:Chord of Calling(x2) + pod:Birthing Pod}`  
+  +1 life; keeps Llanowar Wastes untapped -- by paying pay1[Llanowar Wastes#38:G Birds of Paradise#1:G] ; pay2[Caves of Koilos#20:C Branchloft Pathway#12:G]; the engine ended board=[Llanowar Wastes#38(T), Llanowar Wastes#39(T), Caves of Koilos#20(T), Birthing Pod#3(T), Branchloft Pathway#12(T), Ignoble Hierarch#32, Kitchen Finks#34(T), Celes, Rune Knight#22(T), Carrion Feeder#19(T), Voice of Resurgence#60(new), Bloodthrone Vampire#7(new), Branchloft Pathway#15(new)] hand=[Ranger of Eos] float=- life=15  
+  board: board=[Llanowar Wastes#38, Birds of Paradise#1, Llanowar Wastes#39, Caves of Koilos#20, Birthing Pod#3, Branchloft Pathway#12, Ignoble Hierarch#32, Kitchen Finks#34, Celes, Rune Knight#22, Carrion Feeder#19] hand=[Chord of Calling, Ranger of Eos, Branchloft Pathway] float=- life=17  
+  repro: `MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Melira Pod/Melira Pod.cod' --profile 'decks/Melira Pod/Melira Pod.profile.json' --games 1 --seed 7310014 --game-index 13`
+- **melira_pod** x30 -- T5 m1 `{land=Branchloft Pathway + cast:Chord of Calling(x3) + pod:Birthing Pod}`  
+  +1 life; keeps Llanowar Wastes untapped -- by paying pay1[Llanowar Wastes#38:G Birds of Paradise#1:G Caves of Koilos#20:C] ; pay2[Branchloft Pathway#12:G Boulderloft Pathway#15:W]; the engine ended board=[Llanowar Wastes#38(T), Llanowar Wastes#39(T), Caves of Koilos#20(T), Birthing Pod#3(T), Branchloft Pathway#12(T), Ignoble Hierarch#32, Kitchen Finks#34(T), Celes, Rune Knight#22(T), Carrion Feeder#19(T), Boulderloft Pathway#15(T)(new), Kitchen Finks#37(new), Voice of Resurgence#60(new)] hand=[Ranger of Eos] float=- life=17  
+  board: board=[Llanowar Wastes#38, Birds of Paradise#1, Llanowar Wastes#39, Caves of Koilos#20, Birthing Pod#3, Branchloft Pathway#12, Ignoble Hierarch#32, Kitchen Finks#34, Celes, Rune Knight#22, Carrion Feeder#19] hand=[Chord of Calling, Ranger of Eos, Branchloft Pathway] float=- life=17  
+  repro: `MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Melira Pod/Melira Pod.cod' --profile 'decks/Melira Pod/Melira Pod.profile.json' --games 1 --seed 7310014 --game-index 13`
+- **melira_pod** x22 -- T5 m1 `{land=Darkbore Pathway + cast:Melira, Sylvok Outcast + pod:Birthing Pod + pod:Birthing Pod}`  
+  +2 life -- by paying pay1[Ignoble Hierarch#31:G Darkbore Pathway#27:B] ; pay2[Branchloft Pathway#12:G] ; pay3[Razorverge Thicket#50:G Razorverge Thicket#51:G] ; pay4[(no payment exists)]; the engine ended board=[Razorverge Thicket#50(T), Razorverge Thicket#51(T), Carrion Feeder#16, Branchloft Pathway#12(T), Birthing Pod#3(T), Birthing Pod#4(T), Darkbore Pathway#27(T)(new), Melira, Sylvok Outcast#43(new), Bloodthrone Vampire#7(new), Murderous Redcap#46(new)] hand=[Chord of Calling, Ravenous Chupacabra, Birthing Pod] float=- life=8  
+  board: board=[Razorverge Thicket#50, Razorverge Thicket#51, Carrion Feeder#16, Branchloft Pathway#12, Ignoble Hierarch#31, Birthing Pod#3, Birthing Pod#4, Recruiter of the Guard#55] hand=[Chord of Calling, Ravenous Chupacabra, Birthing Pod, Melira, Sylvok Outcast, Darkbore Pathway] float=- life=12  
+  repro: `MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Melira Pod/Melira Pod.cod' --profile 'decks/Melira Pod/Melira Pod.profile.json' --games 1 --seed 7310009 --game-index 8`
+- ... 57 more signatures in flags.jsonl
+
+## CONTINUATION-DIFFERS (6 flags, 1 signatures)
+
+_the engine dropped a continuation cast; the oracle's payable lines continued differently._
+
+- **melira_pod** x6 -- T5 m1 `{land=Branchloft Pathway + cast:Chord of Calling(x3) + pod:Birthing Pod + sacoutlet:Carrion Feeder}`  
+  the realisations on the engine's line do not cover it, and one at least as healthy continued with different cards (the engine's continuation solver saw a different board)  
+  board: board=[Llanowar Wastes#38, Birds of Paradise#1, Llanowar Wastes#39, Caves of Koilos#20, Birthing Pod#3, Branchloft Pathway#12, Ignoble Hierarch#32, Kitchen Finks#34, Celes, Rune Knight#22, Carrion Feeder#19] hand=[Chord of Calling, Ranger of Eos, Branchloft Pathway] float=- life=17  
+  repro: `MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Melira Pod/Melira Pod.cod' --profile 'decks/Melira Pod/Melira Pod.profile.json' --games 1 --seed 7310014 --game-index 13`
+
+## DROP-COVERED (9 flags, 2 signatures)
+
+_the engine drops an action of this entry, but another entry with the same actions realises them all (no option lost)._
+
+- **melira_pod** x5 -- T4 m1 `{land=Orzhov Basilica + cast:Vizier of Remedies + cast:Carrion Feeder + pod:Birthing Pod}`  
+  engine dropped [cast Carrion Feeder]; no payment of this order realises them all, and another menu entry with the same actions does  
+  board: board=[Blooming Marsh#8, Ignoble Hierarch#30, Boulderloft Pathway#12, Razorverge Thicket#50, Birthing Pod#3, 0/0 Elemental Token#1000, Recruiter of the Guard#55] hand=[Orzhov Basilica, Vizier of Remedies, Reclamation Sage, Carrion Feeder, Caves of Koilos] float=- life=16  
+  repro: `MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Melira Pod/Melira Pod.cod' --profile 'decks/Melira Pod/Melira Pod.profile.json' --games 1 --seed 7310016 --game-index 15`
+- **melira_pod** x4 -- T2 m1 `{land=Orzhov Basilica + cast:Carrion Feeder}`  
+  engine dropped [cast Melira, Sylvok Outcast]; no payment of this order realises them all, and another menu entry with the same actions does  
+  board: board=[Branchloft Pathway#12, Ignoble Hierarch#30] hand=[Melira, Sylvok Outcast, Kitchen Finks, Felidar Guardian, Branchloft Pathway, Orzhov Basilica, Ignoble Hierarch, Carrion Feeder] float=- life=20  
+  repro: `MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=2 build/Release/mtg 'decks/Melira Pod/Melira Pod.cod' --profile 'decks/Melira Pod/Melira Pod.profile.json' --games 1 --seed 7310001 --game-index 0`
+
+## DOMINATED-LAND (706 flags, 101 signatures)
+
+_another payment leaves a land untapped -- matters only if something could use it (Stage 3)._
+
+- **melira_pod** x54 -- T5 m1 `{land=Branchloft Pathway + cast:Chord of Calling(x2) + pod:Birthing Pod}`  
+  keeps Llanowar Wastes untapped -- by paying pay1[Birds of Paradise#1:G Ignoble Hierarch#32:G] ; pay2[Branchloft Pathway#12:G Branchloft Pathway#15:G]; the engine ended board=[Llanowar Wastes#38(T), Birds of Paradise#1(T), Llanowar Wastes#39, Caves of Koilos#20, Birthing Pod#3(T), Branchloft Pathway#12(T), Kitchen Finks#34(T), Celes, Rune Knight#22(T), Carrion Feeder#19(T), Branchloft Pathway#15(T)(new), Voice of Resurgence#60(new), Bloodthrone Vampire#7(new)] hand=[Ranger of Eos] float=- life=17  
+  board: board=[Llanowar Wastes#38, Birds of Paradise#1, Llanowar Wastes#39, Caves of Koilos#20, Birthing Pod#3, Branchloft Pathway#12, Ignoble Hierarch#32, Kitchen Finks#34, Celes, Rune Knight#22, Carrion Feeder#19] hand=[Chord of Calling, Ranger of Eos, Branchloft Pathway] float=- life=17  
+  repro: `MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Melira Pod/Melira Pod.cod' --profile 'decks/Melira Pod/Melira Pod.profile.json' --games 1 --seed 7310014 --game-index 13`
+- **melira_pod** x54 -- T5 m1 `{land=Branchloft Pathway + cast:Chord of Calling(x2) + pod:Birthing Pod + sacoutlet:Carrion Feeder}`  
+  keeps Llanowar Wastes untapped -- by paying pay1[Ignoble Hierarch#32:G Branchloft Pathway#15:G] ; pay2[Birds of Paradise#1:W Branchloft Pathway#12:G] ; pay3[(float only)]; the engine ended board=[Llanowar Wastes#38(T), Llanowar Wastes#39, Caves of Koilos#20, Birthing Pod#3(T), Branchloft Pathway#12(T), Kitchen Finks#34(T), Celes, Rune Knight#22(T), Carrion Feeder#19(T), Branchloft Pathway#15(T)(new), Voice of Resurgence#60(new), Bloodthrone Vampire#7(new)] hand=[Ranger of Eos] float=- life=17  
+  board: board=[Llanowar Wastes#38, Birds of Paradise#1, Llanowar Wastes#39, Caves of Koilos#20, Birthing Pod#3, Branchloft Pathway#12, Ignoble Hierarch#32, Kitchen Finks#34, Celes, Rune Knight#22, Carrion Feeder#19] hand=[Chord of Calling, Ranger of Eos, Branchloft Pathway] float=- life=17  
+  repro: `MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Melira Pod/Melira Pod.cod' --profile 'decks/Melira Pod/Melira Pod.profile.json' --games 1 --seed 7310014 --game-index 13`
+- **melira_pod** x38 -- T5 m1 `{land=Darkbore Pathway + cast:Melira, Sylvok Outcast + pod:Birthing Pod + pod:Birthing Pod}`  
+  keeps Birthing Pod untapped; keeps Darkbore Pathway untapped -- by paying pay1[Branchloft Pathway#12:G Ignoble Hierarch#31:B] ; pay2[Razorverge Thicket#50:W Razorverge Thicket#51:W] ; pay3[(no payment exists)]; the engine ended board=[Razorverge Thicket#50(T), Razorverge Thicket#51(T), Carrion Feeder#16, Branchloft Pathway#12(T), Ignoble Hierarch#31(T), Birthing Pod#3(T), Birthing Pod#4(T), Darkbore Pathway#27(T)(new), Melira, Sylvok Outcast#43(new)] hand=[Chord of Calling, Ravenous Chupacabra, Birthing Pod] float=- life=10  
+  board: board=[Razorverge Thicket#50, Razorverge Thicket#51, Carrion Feeder#16, Branchloft Pathway#12, Ignoble Hierarch#31, Birthing Pod#3, Birthing Pod#4, Recruiter of the Guard#55] hand=[Chord of Calling, Ravenous Chupacabra, Birthing Pod, Melira, Sylvok Outcast, Darkbore Pathway] float=- life=12  
+  repro: `MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Melira Pod/Melira Pod.cod' --profile 'decks/Melira Pod/Melira Pod.profile.json' --games 1 --seed 7310009 --game-index 8`
+- **melira_pod** x27 -- T5 m1 `{land=Branchloft Pathway + cast:Chord of Calling(x3) + pod:Birthing Pod}`  
+  keeps Llanowar Wastes untapped -- by paying pay1[Llanowar Wastes#38:C Birds of Paradise#1:G Ignoble Hierarch#32:G] ; pay2[Branchloft Pathway#12:G Branchloft Pathway#15:G]; the engine ended board=[Llanowar Wastes#38(T), Birds of Paradise#1(T), Llanowar Wastes#39(T), Caves of Koilos#20, Birthing Pod#3(T), Branchloft Pathway#12(T), Kitchen Finks#34(T), Celes, Rune Knight#22(T), Carrion Feeder#19(T), Branchloft Pathway#15(T)(new), Kitchen Finks#37(new), Voice of Resurgence#60(new)] hand=[Ranger of Eos] float=- life=19  
+  board: board=[Llanowar Wastes#38, Birds of Paradise#1, Llanowar Wastes#39, Caves of Koilos#20, Birthing Pod#3, Branchloft Pathway#12, Ignoble Hierarch#32, Kitchen Finks#34, Celes, Rune Knight#22, Carrion Feeder#19] hand=[Chord of Calling, Ranger of Eos, Branchloft Pathway] float=- life=17  
+  repro: `MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Melira Pod/Melira Pod.cod' --profile 'decks/Melira Pod/Melira Pod.profile.json' --games 1 --seed 7310014 --game-index 13`
+- **melira_pod** x27 -- T5 m1 `{land=Branchloft Pathway + cast:Chord of Calling(x3) + pod:Birthing Pod + sacoutlet:Carrion Feeder}`  
+  keeps Llanowar Wastes untapped -- by paying pay1[Branchloft Pathway#12:G Ignoble Hierarch#32:B Branchloft Pathway#15:G] ; pay2[Llanowar Wastes#38:C Birds of Paradise#1:G] ; pay3[(float only)]; the engine ended board=[Llanowar Wastes#38(T), Llanowar Wastes#39(T), Caves of Koilos#20, Birthing Pod#3(T), Branchloft Pathway#12(T), Kitchen Finks#34(T), Celes, Rune Knight#22(T), Carrion Feeder#19(T), Branchloft Pathway#15(T)(new), Kitchen Finks#37(new), Voice of Resurgence#60(new)] hand=[Ranger of Eos] float=- life=19  
+  board: board=[Llanowar Wastes#38, Birds of Paradise#1, Llanowar Wastes#39, Caves of Koilos#20, Birthing Pod#3, Branchloft Pathway#12, Ignoble Hierarch#32, Kitchen Finks#34, Celes, Rune Knight#22, Carrion Feeder#19] hand=[Chord of Calling, Ranger of Eos, Branchloft Pathway] float=- life=17  
+  repro: `MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Melira Pod/Melira Pod.cod' --profile 'decks/Melira Pod/Melira Pod.profile.json' --games 1 --seed 7310014 --game-index 13`
+- **melira_pod** x26 -- T4 m1 `{no land + cast:Chord of Calling(x3) + sacoutlet:Carrion Feeder}`  
+  keeps Blooming Marsh untapped -- by paying pay1[Birds of Paradise#1:W Slitherbore Pathway#26:G Branchloft Pathway#12:G] ; pay2[(float only)]; the engine ended board=[Blooming Marsh#8(T), Slitherbore Pathway#26(T), Carrion Feeder#16(T), Bloodthrone Vampire#7(T), Branchloft Pathway#12(T), Melira, Sylvok Outcast#42(T), Kitchen Finks#37(new)] hand=[Ravenous Chupacabra, Kitchen Finks] float=- life=22  
+  board: board=[Blooming Marsh#8, Birds of Paradise#1, Slitherbore Pathway#26, Carrion Feeder#16, Bloodthrone Vampire#7, Branchloft Pathway#12, Melira, Sylvok Outcast#42] hand=[Ravenous Chupacabra, Chord of Calling, Kitchen Finks] float=- life=20  
+  repro: `MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Melira Pod/Melira Pod.cod' --profile 'decks/Melira Pod/Melira Pod.profile.json' --games 1 --seed 7310002 --game-index 1`
+- **melira_pod** x26 -- T4 m1 `{no land + cast:Chord of Calling(x3) + sacoutlet:Bloodthrone Vampire}`  
+  keeps Blooming Marsh untapped -- by paying pay1[Birds of Paradise#1:W Slitherbore Pathway#26:G Branchloft Pathway#12:G] ; pay2[(float only)]; the engine ended board=[Blooming Marsh#8(T), Slitherbore Pathway#26(T), Carrion Feeder#16(T), Bloodthrone Vampire#7(T), Branchloft Pathway#12(T), Melira, Sylvok Outcast#42(T), Kitchen Finks#37(new)] hand=[Ravenous Chupacabra, Kitchen Finks] float=- life=22  
+  board: board=[Blooming Marsh#8, Birds of Paradise#1, Slitherbore Pathway#26, Carrion Feeder#16, Bloodthrone Vampire#7, Branchloft Pathway#12, Melira, Sylvok Outcast#42] hand=[Ravenous Chupacabra, Chord of Calling, Kitchen Finks] float=- life=20  
+  repro: `MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Melira Pod/Melira Pod.cod' --profile 'decks/Melira Pod/Melira Pod.profile.json' --games 1 --seed 7310002 --game-index 1`
+- **melira_pod** x26 -- T4 m1 `{no land + cast:Chord of Calling(x3) + sacoutlet:Carrion Feeder + sacoutlet:Bloodthrone Vampire}`  
+  keeps Blooming Marsh untapped -- by paying pay1[Birds of Paradise#1:W Slitherbore Pathway#26:G Branchloft Pathway#12:G] ; pay2[(float only)] ; pay3[(float only)]; the engine ended board=[Blooming Marsh#8(T), Slitherbore Pathway#26(T), Carrion Feeder#16(T), Bloodthrone Vampire#7(T), Branchloft Pathway#12(T), Melira, Sylvok Outcast#42(T), Kitchen Finks#37(new)] hand=[Ravenous Chupacabra, Kitchen Finks] float=- life=22  
+  board: board=[Blooming Marsh#8, Birds of Paradise#1, Slitherbore Pathway#26, Carrion Feeder#16, Bloodthrone Vampire#7, Branchloft Pathway#12, Melira, Sylvok Outcast#42] hand=[Ravenous Chupacabra, Chord of Calling, Kitchen Finks] float=- life=20  
+  repro: `MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Melira Pod/Melira Pod.cod' --profile 'decks/Melira Pod/Melira Pod.profile.json' --games 1 --seed 7310002 --game-index 1`
+- **melira_pod** x20 -- T5 m1 `{land=Darkbore Pathway + cast:Melira, Sylvok Outcast + pod:Birthing Pod + pod:Birthing Pod}`  
+  keeps Darkbore Pathway untapped -- by paying pay1[Branchloft Pathway#12:G Ignoble Hierarch#31:B] ; pay2[Razorverge Thicket#50:W Razorverge Thicket#51:W] ; pay3[(float only)] ; pay4[(no payment exists)]; the engine ended board=[Razorverge Thicket#50(T), Razorverge Thicket#51(T), Carrion Feeder#16, Branchloft Pathway#12(T), Birthing Pod#3(T), Birthing Pod#4(T), Darkbore Pathway#27(T)(new), Melira, Sylvok Outcast#43(new), Voice of Resurgence#60(new), Murderous Redcap#46(new)] hand=[Chord of Calling, Ravenous Chupacabra, Birthing Pod] float=- life=8  
+  board: board=[Razorverge Thicket#50, Razorverge Thicket#51, Carrion Feeder#16, Branchloft Pathway#12, Ignoble Hierarch#31, Birthing Pod#3, Birthing Pod#4, Recruiter of the Guard#55] hand=[Chord of Calling, Ravenous Chupacabra, Birthing Pod, Melira, Sylvok Outcast, Darkbore Pathway] float=- life=12  
+  repro: `MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Melira Pod/Melira Pod.cod' --profile 'decks/Melira Pod/Melira Pod.profile.json' --games 1 --seed 7310009 --game-index 8`
+- **melira_pod** x20 -- T5 m1 `{land=Darkbore Pathway + cast:Melira, Sylvok Outcast + pod:Birthing Pod + pod:Birthing Pod}`  
+  keeps Birthing Pod untapped -- by paying pay1[Razorverge Thicket#50:W Razorverge Thicket#51:W Ignoble Hierarch#31:R Slitherbore Pathway#27:G] ; pay2[Branchloft Pathway#12:G keep-floating {W}{R}] ; pay3[(no payment exists)]; the engine ended board=[Razorverge Thicket#50(T), Razorverge Thicket#51(T), Carrion Feeder#16, Branchloft Pathway#12(T), Ignoble Hierarch#31(T), Birthing Pod#3(T), Birthing Pod#4(T), Slitherbore Pathway#27(T)(new), Melira, Sylvok Outcast#43(new)] hand=[Chord of Calling, Ravenous Chupacabra, Birthing Pod] float=- life=10  
+  board: board=[Razorverge Thicket#50, Razorverge Thicket#51, Carrion Feeder#16, Branchloft Pathway#12, Ignoble Hierarch#31, Birthing Pod#3, Birthing Pod#4, Recruiter of the Guard#55] hand=[Chord of Calling, Ravenous Chupacabra, Birthing Pod, Melira, Sylvok Outcast, Darkbore Pathway] float=- life=12  
+  repro: `MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Melira Pod/Melira Pod.cod' --profile 'decks/Melira Pod/Melira Pod.profile.json' --games 1 --seed 7310009 --game-index 8`
+- **melira_pod** x18 -- T5 m1 `{land=Darkbore Pathway + cast:Melira, Sylvok Outcast + pod:Birthing Pod + pod:Birthing Pod}`  
+  keeps Razorverge Thicket untapped -- by paying pay1[Branchloft Pathway#12:G Ignoble Hierarch#31:B] ; pay2[Razorverge Thicket#50:G] ; pay3[Darkbore Pathway#27:B]; the engine ended board=[Razorverge Thicket#50(T), Razorverge Thicket#51(T), Carrion Feeder#16, Branchloft Pathway#12(T), Birthing Pod#3(T), Birthing Pod#4(T), Recruiter of the Guard#55, Darkbore Pathway#27(T)(new), Melira, Sylvok Outcast#43(new)] hand=[Chord of Calling, Ravenous Chupacabra, Birthing Pod] float=- life=8  
+  board: board=[Razorverge Thicket#50, Razorverge Thicket#51, Carrion Feeder#16, Branchloft Pathway#12, Ignoble Hierarch#31, Birthing Pod#3, Birthing Pod#4, Recruiter of the Guard#55] hand=[Chord of Calling, Ravenous Chupacabra, Birthing Pod, Melira, Sylvok Outcast, Darkbore Pathway] float=- life=12  
+  repro: `MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Melira Pod/Melira Pod.cod' --profile 'decks/Melira Pod/Melira Pod.profile.json' --games 1 --seed 7310009 --game-index 8`
+- **melira_pod** x18 -- T5 m1 `{land=Darkbore Pathway + cast:Melira, Sylvok Outcast + pod:Birthing Pod + pod:Birthing Pod}`  
+  keeps Razorverge Thicket untapped -- by paying pay1[Razorverge Thicket#50:W Ignoble Hierarch#31:R Slitherbore Pathway#27:G] ; pay2[Branchloft Pathway#12:G keep-floating {R}] ; pay3[(float only)]; the engine ended board=[Razorverge Thicket#50(T), Razorverge Thicket#51(T), Carrion Feeder#16, Branchloft Pathway#12(T), Birthing Pod#3(T), Birthing Pod#4(T), Recruiter of the Guard#55, Slitherbore Pathway#27(T)(new), Melira, Sylvok Outcast#43(new)] hand=[Chord of Calling, Ravenous Chupacabra, Birthing Pod] float=- life=8  
+  board: board=[Razorverge Thicket#50, Razorverge Thicket#51, Carrion Feeder#16, Branchloft Pathway#12, Ignoble Hierarch#31, Birthing Pod#3, Birthing Pod#4, Recruiter of the Guard#55] hand=[Chord of Calling, Ravenous Chupacabra, Birthing Pod, Melira, Sylvok Outcast, Darkbore Pathway] float=- life=12  
+  repro: `MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Melira Pod/Melira Pod.cod' --profile 'decks/Melira Pod/Melira Pod.profile.json' --games 1 --seed 7310009 --game-index 8`
+- ... 89 more signatures in flags.jsonl
+
