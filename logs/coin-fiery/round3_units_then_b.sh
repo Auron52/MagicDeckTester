@@ -10,7 +10,7 @@ grep -q '^rc=0 ' "$S/build.DONE" || { echo 'build failed' > "$S/chain.DONE"; exi
   exec 8>/workspaces/MagicDeckTester/build/claude-side.lock
   flock 8
   date -u +%FT%TZ > "$S/units.STARTED"
-  scripts/box_lane.sh --slots 2 --cap-gb 2 -- env MTG_PGO=0 MTG_FIERY_OPPOSING_DOMINANCE=0 /usr/bin/time -f 'maxrss_kb=%M wall=%e' -o "$S/units.time" ./build/Release/mtg-test > "$S/units.out" 2> "$S/units.err"
+  bash scripts/box_lane.sh --slots 2 --cap-gb 2 -- env MTG_PGO=0 MTG_FIERY_OPPOSING_DOMINANCE=0 /usr/bin/time -f 'maxrss_kb=%M wall=%e' -o "$S/units.time" ./build/Release/mtg-test > "$S/units.out" 2> "$S/units.err"
   rc=$?
   echo "rc=$rc $(date -u +%FT%TZ)" > "$S/units.DONE"
   exit "$rc"

@@ -26,7 +26,7 @@ if python3 -c 'import json,sys;sys.exit(not json.load(open(sys.argv[1]))["jobs"]
   exec 8>/workspaces/MagicDeckTester/build/claude-side.lock
   flock 8
   date -u +%FT%TZ > "$S/recovery.STARTED"
-  scripts/box_lane.sh --slots 2 --cap-gb 2 -- env MTG_PGO=0 MTG_FIERY_OPPOSING_DOMINANCE=0 /usr/bin/time -f 'maxrss_kb=%M wall=%e' -o "$S/recovery.time" ./build/Release/mtg --batch "$S/recovery_manifest.json" --threads 2 > "$S/recovery.out" 2> "$S/recovery.err"
+  bash scripts/box_lane.sh --slots 2 --cap-gb 2 -- env MTG_PGO=0 MTG_FIERY_OPPOSING_DOMINANCE=0 /usr/bin/time -f 'maxrss_kb=%M wall=%e' -o "$S/recovery.time" ./build/Release/mtg --batch "$S/recovery_manifest.json" --threads 2 > "$S/recovery.out" 2> "$S/recovery.err"
   rc=$?
   echo "rc=$rc $(date -u +%FT%TZ)" > "$S/recovery.DONE"
 else

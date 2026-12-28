@@ -25,3 +25,7 @@ Exact live PIDs at20:18UTC: build1206845/native71629, units→Bchain1210083/nati
 20:20UTC prebuild review found dangling test pointers: GambitCasts returned Action pointers into temporary CollectActionsForTest vectors. Helper now owns copies and callers use Action values; engine src unchanged. This validation-only repair is included before queued current-source unit rebuild.
 
 2026-12-28 20:23 UTC: test lifetime repair f33f0608d committed before build; HEAD:src and addd7992d:src match ca8d46b373cf73073058cda1c4e133f1b4e0f50a. Build/units/B/recovery still pending their guarded dependencies. Wip-only checkpoint push now preserves scripts and ownership for backup.
+
+2026-12-28 20:41 UTC: first build launcher failed rc126 before compiling because scripts/box_lane.sh is tracked100644 and was invoked directly. All dependent guards stopped (no units/B/recovery games ran). Failed markers preserved in r3/launch-failure-2040. Wrappers now invoke bash scripts/box_lane.sh; requeue behind Curses build without interrupting it. Prior PIDs1206845/1210083/1212739 and waiters12/19/24 ended. Goal active, owner timer3 live.
+
+2026-12-28 20:41 UTC: corrected live chain: buildPID1247267/native48801 queued behind Curses common build lock; units→B1247549/native21192; recovery1247550/native58934. One verified completion waiter cell43 covers all3and reports full-unit completion separately. Timer cell3 still live. All lane invocations now explicitly use Bash. No simulations ran in the failed attempt.
