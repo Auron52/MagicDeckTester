@@ -1,6 +1,6 @@
 # Curses landing -- handoff (claude curses-land subagent -> Codex, 2026-12-28 ~20:00 UTC)
 
-## Current owner state — 22:46 UTC (supersedes historical snapshots below)
+## Current owner state — 22:56 UTC (supersedes historical snapshots below)
 
 Owner Codex `/root/curses_resume`; same active objective/goal. Source is frozen at unit/scenario-tested checkpoint272de0274 on wip/curses-land-20261228; later local changes are matrix/docs only; final source hash599files is `7cda1682f97ad69f22700b5f61e72570a2933fc2cf7cda0f1c6a17b525ddc0ea`. Final canonical build1281759/native69239/waiter238 PASSEDrc0 at22:09:32 (all478normal targets after staged heavy1/normal4). Source before/after hashes match exactly. Compiler1293633/monitor1293634 finished; one inherited AA enum deprecation warning, no errors. First build1214304 is historical NON-FINAL evidence. Unit/scenario wrappers are admitted only when their small-lane slots free; no tests had started when identities were captured22:10.
 
@@ -581,3 +581,12 @@ Logged pooled recovery wrapper1382405/native81320/waiter414 completed5/5rc0: d3b
 Current-source screened backstops:30301x3d3=3.395s/88916units,d5=8.486s/212502,maxgame5.952s;30381x2d3=6.738s/242453,d5=7.450s/222702,maxgame5.435s. All10games complete. Four d3/d5 rows added to regression/overnight, none smoke; disjoint seeds, harness supplies weight1 and2Munit guard. Matrix-only commit follows separately so root can import it without touching frozen compiled source. Parent retains acceptedGT responsibility.
 
 Matrix-only commit:2123b6d01d3205b48ec1b903f7851d827871d5bf (test/regression_cases.sh only),src tree still00ade07fa335f48ec3152d6d2ec33341ba8eb112. Root may cherry-pick it independently of this evidence document update. Recovery engine1382936 finishedrc0; waiter414closed0, source/binary/manifests rechecked22:44:54. Owner remains active for formal PGO stages.
+
+
+### 22:56 UTC combined-PGO recipe preparation (UNRUN)
+
+Root integrated matrix2123b6d01 as e93e3ed2e and owns the combined candidate, validation/build and freshPGO. Current candidate path is `/workspaces/MagicDeckTester/.claude/worktrees/decks-candidate-20261228-codex`; recipe preparation observed HEAD8a712fa771ff5c1a54916b707fd7fd7b0b36be65, not a compiledPGO identity. Scratch `repin_combined_recipes.py` produced `combined-pgo-recipes-20261228-2256/PREPARATION.json` plus separate UNRUN manifests. It asserts all original settings unchanged except deck/profile paths:2800quality+oracle jobs,200searched-discard games,270costgames,4pilot/600full miner games; max8/loss9 throughout. Curses profile and both Hinata inputs are byte-identical to tested worktree. Curses.cod differs only CRLF→LF, normalized content exactly equal; raw/normalized hashes recorded. No root files or source changed. Do not run the old own-Release source guard against a combinedPGO binary: final parentPGO compiled-source and binary identity receipt must replace it, with pre/post candidate-source checks and exact manifest/input hashes. Root supplies final artifact and resource allocation before any launch.
+
+Scratch `verify_complete_batch.py` now independently requires successful DONE, exact result job keys, no duplicate jobs/results/outcomes, all requested games, each per-game win record and horizon-derived aggregate score agreement. It passed8synthetic positive/negative integrity cases (`batch-completeness-parser-checks.json`) and both real47job350game/5job5game completed batches. This verifier must precede all formal summaries; it does not itself certify labels or infer zero regret. Prepared parser copies remain beside repinned manifests; oracle is a view over the same2800pool, not a duplicate run.
+
+Windows52398487867 remains BuildRelease at22:55, watch1348404/native79654 and waiter360 retained. Timer1316224 and verified event-notifier361 remain active; separate two-hour due22:59:41, next ownership23:02:13. Parent and same-type backup retain coverage. Own source remains frozen at272de0274 and no local engine remains active.
