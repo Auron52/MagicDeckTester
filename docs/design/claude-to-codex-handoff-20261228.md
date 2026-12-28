@@ -493,3 +493,30 @@ Coin retain their own source. No host-closure continuation guarantee; active tur
   **1316324/native37726/completion95** is armed after recovery: two immutable binaries necessarily
   require two pooled2game batches (gi49+240), same original settings, side lock+lane2, hashes.
   Root authorized this bounded causal trace work; active B/recovery source remains frozen.
+
+### Final build and recovery transitions, 22:18 UTC
+
+- Curses final build **1281759/native69239/w238** completed rc0 at22:09:32. All599 source
+  fingerprints before/after agree: **7cda1682f97ad69f22700b5f61e72570a2933fc2cf7cda0f1c6a17b525ddc0ea**.
+  The owner captured all five final binary hashes before units. Curses67/67 (3512assertions) and
+  landwipe62/62 (8227assertions) PASS; full units1279717/w231 are running, so no full-suite pass yet.
+  Confirmed never-started two-slot scenario queuehead was replaced without cancelling any game/test:
+  **1328778/native71672/w330**, same corpus/source guard, SCEN_JOBS1/lane1cap3/taskset0. Final spine
+  remains1299147/w282. Owner will compare source/binary identities after tests before checkpointing.
+- PW current frozenac0 build **1295617/native35181/w221** started22:09:39, compiler wrapper1324164;
+  fresh14.0GiB available admitted staged heavy1/normal4. TurnSolver heavy object finished; remaining
+  build continues. Monitor build3-codex.monitor.jsonl shows inherited PW1CPU and12.5GiB available
+  at22:16; no resource warning. Current-source PW units/scenarios and queued Triple build remain pending.
+- Coin B completed500/500: Standard400 aggregate **+2turns** (gi49T6->7,gi240T4->5,no faster),
+  HG100 net0;480/500digests unchanged. Candidate remains held/defaultOFF. Both slower games recover
+  baseline atd8b0: gi49T6 (6,603,164units),gi240T4 (5946units). Six-job recovery finishedrc0 at22:16:09;
+  gi49 remainsT7 atd5b80/b320;gi240T4 atallthree rungs. Exact-setting four trace replays are next,
+  wrappers1316324/w95 and1333421; owner checkpoint3015b2fc6 is pushed. No comparative wall claim.
+- Triple16-seed mechanical sweep finished its forward portion and is automatically searching the
+  one missing decision type using the existing targeted verifier. Final gate result still pending;
+  independent Codex-play is still owed. Source84251d935 and immutable410binary remain frozen.
+- Standby22:15 audit found all owners active; replacement30min timer **94** verified, next22:45.
+  Coin handled its separate2h status22:14 and replaced only its notification timer with **124**;
+  recovery/trace completion waiters retained. Root goal remains active; get_goal readback is pending
+  in cell302 rather than treating a delayed tool response as task completion. Root f4a0e8e97 Python
+  evidence guard and latest tracked handoff are pushed to wip/cantrips-ckpt-20261228.
