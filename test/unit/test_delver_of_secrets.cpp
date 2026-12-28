@@ -92,7 +92,7 @@ TEST_CASE("Delver of Secrets: both faces load with their params")
 {
     LoadDelver();
     const CardDefinition& f = DefD("Delver of Secrets");
-    CHECK(f.card.ManaValue() == 1);
+    CHECK(f.card.m_mana_cost.ManaValue() == 1);
     CHECK(f.card.m_power.value_or(-1) == 1);
     CHECK(f.card.m_toughness.value_or(-1) == 1);
     CHECK(f.params.upkeep_reveal_transform_back_name == "Insectile Aberration");
@@ -103,7 +103,7 @@ TEST_CASE("Delver of Secrets: both faces load with their params")
     CHECK(b.card.m_toughness.value_or(-1) == 2);
     CHECK(b.card.HasKeyword(Keyword::Flying));
     CHECK(b.card.HasColor(Color::Blue));
-    CHECK(b.card.ManaValue() == 0);                 // no mana cost on a back face (MV 1 is a disclosed gap)
+    CHECK(b.card.m_mana_cost.ManaValue() == 0);                // no mana cost on a back face (MV 1 is a disclosed gap)
     CHECK(b.params.transform_front_name == "Delver of Secrets");
     CHECK(b.params.upkeep_reveal_transform_back_name.empty());   // one-shot
 }

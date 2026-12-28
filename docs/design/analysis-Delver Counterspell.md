@@ -195,11 +195,15 @@ the menus already enumerate them). Card facts from `cards.json`.
 
 ## Card-level questions (defaults taken)
 
-- **DC-7 Delver's reveal is folded, not searched.** A non-instant/sorcery top is never revealed (revealing only leaks
-  information: a sound fold). An instant/sorcery top is always revealed (a 3/2 flier over a 1/1 whose only text is
-  this trigger; the losses -- the opponent learns our next draw, and the card becomes a flier-removal target -- are not
-  modelled). A deck pairing Delver with a Wizard or devotion reader would need it searched. **Default:** fold.
-  **Recommendation:** keep the fold.
+- **DC-7 Delver's reveal is folded in the ENGINE, not searched.** A non-instant/sorcery top is never revealed (revealing
+  only leaks information: a sound fold). An instant/sorcery top is always revealed. That second half is NOT strictly
+  sound in the duel: the reveal marks the card public, so the opponent's NC search learns our next draw, and the 3/2
+  flier becomes a flier-removal target; the independent read-review (2026-12-28) rates it a lossy shortcut living in
+  the engine, which the prune rule (USER 2026-12-22) allows only with data + your agreement. **Choice:** (a) agree to the
+  fold (the information loss is one known card; a 1/1 with no other text vs a 3/2 flier); (b) replace it with a
+  searched upkeep digit (Herald's Horn's BoundaryFan route: reveal / keep hidden, both branched) -- a code change for
+  the integration branch. **Default:** the fold, as built. **Recommendation:** (a); if you prefer the strict reading,
+  (b) is small and reuses the Horn's machinery.
 - **DC-8 Baral's goldfish loot is deferred.** In goldfish the only counter targets are our own spells (the self-target
   rider); the optional rummage after countering our own spell is never taken (declining is legal). Doing it needs a
   new searched pin on the rider in both apply worlds. **Default:** deferred (the deck is duel-only in practice).
@@ -250,10 +254,29 @@ Optimise win% (USER: "We should be optimizing for win% not win turn.").
   (MTG_DUEL_BASICS_VS_PUNISHER, landed in int10 for some decks -- check it covers Mystic Sanctuary for this provider),
   burn-reach in our block search, life-total win% scoring.
 
-## Stage 5: duel sanity games + review
+## Stage 5: validation (DEFERRED to the parent's combined branch, USER 2026-12-28)
 
-(pending: build `burst_delver1`, then 10 games Delver Counterspell vs each small-set deck, both seats, through the
-lane.)
+USER direction: "Ideally if we do some CPU work it would be on a combined branch. (at the end)". The queued build
+`burst_delver1` was cancelled by the parent; no duel games were run. Nothing on `wip/ctl-delver` has been compiled.
+- **Read-review instead of a build** (Opus reviewer, 2026-12-28): every API the diff calls was checked against its
+  declaration; one compile error fixed (`test_delver_of_secrets.cpp`: `Card::ManaValue()` does not exist ->
+  `card.m_mana_cost.ManaValue()`); test expectations traced by hand through the exchange flow. Confidence high for the
+  engine files and `test_spell_pierce.cpp` / `test_delver_of_secrets.cpp`, medium-high for `test_baral.cpp` (its
+  expectations depend on the exchange's step-by-step behaviour).
+- **Owed on the combined branch:** (1) build + the three new unit files + `test_ctl_routing` / `test_duel_provider`
+  (provider count) / `test_duel_wp22`; (2) smoke + regression: play moves are expected ONLY where a reducer walk or a
+  back-face card exists -- the Baral clause (5) audit touched shared planner sites (inert unless a deck holds a
+  `reduces_spell_types` card) and `RevealedCard` now re-faces Lord of Lineage off the battlefield (Vampires; probably
+  inert in goldfish); any other GT move is a defect; (3) duel sanity: the prepared manifest
+  `build/scratch/delver/sanity1/manifest.json` (10 games: Delver Counterspell vs EE / Stompy / Merfolk / Cyclone /
+  Midrange Burn, both seats, d5 b20, nc K=8) and runner `build/scratch/delver/sanity1.sh <binary>`; (4) the game review:
+  brief `build/scratch/delver/REVIEW-BRIEF.md`, tools `build/scratch/delver/tools/` (game.py / why.py pointed at
+  sanity1/trace), one Opus reviewer per pairing, output `logs/duel/delver-review/<Pairing>.md`.
+- **Read-review findings (rules/design):** DC-7 (the reveal fold is lossy in the duel's hidden-information model);
+  `RevealedCard` re-facing also changes Lord of Lineage (rules-correct, outside this deck); Baral's loot is skipped when
+  another follow-up is pending (none exists for a counter today) and is not reported for a counter landing on a Chain
+  Lightning copy at the chain-copy window (only AfterCast reports object 0 as a spell); the duel forecast / hold model
+  does not project the loot (a "may": declining is the legal default there).
 
 ## Open USER questions (defaults taken; nothing blocks)
 
