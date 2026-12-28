@@ -1901,6 +1901,17 @@
     "toughness": null,
     "type_line": "Instant"
   },
+  "Cruel Reality": {
+    "cmc": 7.0,
+    "keywords": [
+      "Enchant"
+    ],
+    "mana_cost": "{5}{B}{B}",
+    "oracle_text": "Enchant player\nAt the beginning of enchanted player's upkeep, that player sacrifices a creature or planeswalker of their choice. If the player can't, they lose 5 life.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment — Aura Curse"
+  },
   "Crypt Ghast": {
     "cmc": 4.0,
     "keywords": [
@@ -2011,6 +2022,18 @@
     ],
     "mana_cost": "{3}{B}{B}",
     "oracle_text": "Enchant player\nCreatures enchanted player controls get -1/-1.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment — Aura Curse"
+  },
+  "Curse of Fool's Wisdom": {
+    "cmc": 6.0,
+    "keywords": [
+      "Enchant",
+      "Madness"
+    ],
+    "mana_cost": "{4}{B}{B}",
+    "oracle_text": "Enchant player\nWhenever enchanted player draws a card, they lose 2 life and you gain 2 life.\nMadness {3}{B} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)",
     "power": null,
     "toughness": null,
     "type_line": "Enchantment — Aura Curse"
