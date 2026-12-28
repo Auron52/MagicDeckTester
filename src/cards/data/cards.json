@@ -22831,7 +22831,7 @@
    "mana_cost": "{2}{U}",
    "types": ["Enchantment"],
    "subtypes": ["Aura"],
-   "keywords": [],
+   "keywords": ["Enchant"],
    "oracle_text": "Enchant player\nAt the beginning of enchanted player's first upkeep each turn, that player gets an additional upkeep step after this step. [PROVISIONAL: always enchants ourselves (enchanting the opponent is legal, but every upkeep trigger in this list says 'your upkeep'), so the enchanted player is not asked. The additional upkeep is run inside PerformUpkeepShrines, which repeats ONLY the Shrine triggers: a deck that pairs Paradox Haze with any other upkeep trigger is refused at stamp time, naming the card. Each Paradox Haze adds one upkeep.]",
    "template": "custom",
    "parameters": {"extra_upkeep_after_first": true}
