@@ -87177,7 +87177,7 @@ struct Cost
     }
 };
 static Cost g_cost;
-// ---- THE PAYMENT-LEVEL SHADOW (MTG_LINE_PAYER_LIFE_SHADOW, DEFAULT ON; =0 runs the first held pass every time) ----------
+// ---- THE PAYMENT-LEVEL SHADOW (MTG_LINE_PAYER_LIFE_SHADOW, DEFAULT OFF until shown exact; =1 folds) ---------------
 // An EXACT fold of the release's first held pass (pass 0: the plan re-applied from its entry under the hold). The release
 // is armed by lifepay::t_alt, a PIP-level signal (the greedy took a painful tap while a painless one could pay that pip),
 // but the question is PAYMENT-level: the payer decides the payment later (its refine to the fewest taps), and 62-70% of
@@ -87205,7 +87205,7 @@ static Cost g_cost;
 // (DIAGNOSTIC, default off) runs pass 0 anyway wherever the fold would skip it and counts every disagreement.
 static bool ShadowOn()
 {
-    static const bool v = EnvOn("MTG_LINE_PAYER_LIFE_SHADOW", true);   // DEFAULT ON; =0 runs pass 0 every time
+    static const bool v = EnvOn("MTG_LINE_PAYER_LIFE_SHADOW", false);   // DEFAULT OFF until shown exact (handoff 5); =1 on
     return heurarm::Flag(heurarm::LINE_PAYER_LIFE_SHADOW, v);
 }
 static bool ShadowVerify() { static const bool v = EnvOn("MTG_LINE_PAYER_LIFE_SHADOW_VERIFY"); return v; }

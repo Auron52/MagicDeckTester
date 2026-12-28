@@ -12,7 +12,7 @@ for f in ('screen2.json', 'ab.json'):
         k = j['name'].split('__')[0]
         base.setdefault(k, {x: j[x] for x in ('deck', 'profile', 'max_turns') if x in j})
 assert len(base) == 51, len(base)
-ARMS = {'off': {'MTG_LINE_PAYER_LIFE': False}, 'noshadow': {'MTG_LINE_PAYER_LIFE_SHADOW': False}, 'shadow': {}}
+ARMS = {'off': {'MTG_LINE_PAYER_LIFE': False}, 'noshadow': {'MTG_LINE_PAYER_LIFE_SHADOW': False}, 'shadow': {'MTG_LINE_PAYER_LIFE_SHADOW': True}}
 CPU = ['selesnya_lifegain', 'cmc_burn', 'fungus', 'eldrazi_displacer_flicker', 'melira_pod', 'elves']
 jobs = []
 def job(k, arm, part, c, games, seed):
