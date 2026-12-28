@@ -14,7 +14,7 @@ reading): no game has been played, no build has run (USER 2026-12-28: CPU work o
 | Stage 2 research | 9 drafts (4 Opus research agents), oracle from Scryfall |
 | Implementation | all 9 cards, 4 Opus implementation agents on `wip/ctl-discardld-{a,b,c,d}`, cherry-picked here; Parallax Wave protection fix added at integration |
 | Unit tests | `test_ctl_discardld_{a,b,c,d}.cpp` (11 + 17 + 12 + 10 cases), `test_ctl_routing.cpp` row; WRITTEN, NOT YET COMPILED OR RUN |
-| Syntax check | every touched TU passed `g++ -fsyntax-only` per branch; merged tree: see section 8 |
+| Syntax check | every touched TU passed `g++ -fsyntax-only` per branch; on the merged tree: DecisionProviders.cpp, DuelProviders.cpp, DiscardLandDestructionDuel.cpp, GoldFishRunner.cpp, EffectHandler.cpp, AIEngine.cpp, TurnSolver.cpp, test_ctl_routing.cpp, test_ctl_discardld_c.cpp, test_ctl_discardld_b.cpp, Blocking.cpp, EnchantedEveningDuel.cpp all OK (syntax only: no link, templates not instantiated) |
 | Routing | own provider `DiscardLandDestructionProvider` + `DiscardLandDestructionDuel` |
 | Build / unit run / goldfish identity / duel sanity | DEFERRED to the parent's one combined build (section 8) |
 
@@ -195,7 +195,7 @@ so the deck plays as "LD + three threats + removal", much weaker than its real s
    discards the responder makes by casting its own instants (e.g. Frantic Search) do not cross. Real game unaffected.
 6. **G6 Owner-choice model** (LDF-OWNER-DISCARD): the opponent's pick for Liliana's +1 is modelled by a generic
    ranking in our lookahead.
-7. **G7 Spreading Seas on our Swamp:** verify the enchanted land loses {B} (CR 305.7) in both states (not checked).
+7. **G7 Spreading Seas on our Swamp (checked by reading, no gap):** the duel projection stamps `deck_has_islandize` from a projected Seas (`DuelChannel.cpp:853`, sticky over the wire `DuelProc.cpp:189`), so our mana walk sees the Island type change; a game read in the combined run should still confirm the lost {B}.
 8. **G8 Win% objective:** LD/discard value is inevitability, best read on win% (`MTG_DUEL_WINPROB`, USER-owned,
    default OFF).
 9. Inert in this deck / disclosed: white Auras can still target Tourach and white NONcombat damage to it is not
@@ -235,4 +235,23 @@ DLD-0 .. DLD-6 in `docs/design/control-decks-user-questions.md`.
    Sinkhole / Rancid Earth / Helldozer / Strip Mine / Victim / Vapors (+ rebound) / Liliana -2 cast); read the logs
    for: LD targets (searched, order), Rancid threshold sweep, Helldozer untap + second activation and off-turn use,
    Vapors rebound at the upkeep, Tourach immune to O-Ring / Wave vs EE, Specter / Hymn no-ops (G1).
-4. Merged-tree syntax check result (section 0) -- recorded below when it finishes.
+4. Link errors (duplicate / missing out-of-line definitions) cannot show in a syntax check: the combined build is the first link.
+
+## 9. Integration notes: overlap with `wip/ctl-8rack` (f2eb6caa0, pushed 2026-12-28, also unbuilt)
+
+Both branches implement the shared shapes under the SAME names, as briefed, so the integrator must keep ONE body of
+each (textual conflicts in `OpponentDiscard.h`, `SpellEffects.h`, `DecisionProvider.h`, `CardDatabase.h/.cpp`,
+`TurnSolver.cpp`, `GoldFishRunner.cpp`, `test_ctl_routing.cpp`, `CMakeLists.txt`):
+
+| Symbol | discardld (this branch) | 8 Rack | Resolution |
+|---|---|---|---|
+| `oppdiscard::OwnerChoiceDiscard` | `(state, controller, who, n, src, ...)` + `OwnerChoiceDiscardNames`; factored out of Syphon Mind; our self-target pin | `(state, controller, who, n, bool unless_artifact, ...)` + `OwnerChoiceDiscardHook` | keep 8 Rack's (it carries Wrench Mind's artifact alternative); port our callers (Liliana Vess +1 in `ApplyLoyaltyAbility`, SpellEffects.cpp resolver) with `unless_artifact=false`; keep our self-pin handling |
+| `IsOpponentDiscardCard` | + `LoyaltyDiscardsOpponent` (Vess `target_player_discards_owner_choice`, LotV `each_player_discards`), Specter, Tourach | + owner-choice spell param, LotV | union of both |
+| `SacrificeCreaturesChosenBy` | `(state, controller, victim, n, self_pin, src)`, factored out of Portal (returns LKI toughness for Vapors) | generalised from `ResolveEachOpponentSacrificesCreaturesEtb` | one body; Vapors needs the last-known-toughness return |
+| `DecisionProvider::OffersEdictSelfTarget(const GameState&, const CardDefinition&)` | out-of-line; admits the self target when life gain meets a live death trigger, or a death/sacrifice payoff | inline `return false` | same signature; the DEFAULT is the USER's (DLD-5 = 8 Rack's -2/-6 question); until ruled, either is defensible: ours only adds options in states where self-sacrifice can be correct |
+| `target_player_sacrifices_creature` | spell param (Consuming Vapors) | loyalty effect string (LotV -2) | both live (different carriers) |
+| `ControlDeckProvider` / `test_ctl_routing` rows | Discard Land Destruction term after RLD | 8 Rack term | keep both rows; names disjoint |
+
+Also expect `wip/duel-hiddenhand` (b9683ab3a) to touch `ResolveTargetedDiscard` / `ResolveEachOtherPlayerDiscards`:
+our Hymn path now opens `CoreRealHandScope` around the random half (agent b) -- when hidden-hand lands, keep ONE scope
+(its H5/H6 scope) so the two do not nest.
