@@ -3938,6 +3938,20 @@ struct CardParams
     // a nonland card). Applied in EffectiveSpellCostImpl's reducer walk under the one floor (CR 601.2f). One of
     // the spell-cost reducer predicates below (ReducesSpellByImprint). 0 = not a reducer (every other card).
     int imprint_reduces_shared_type = 0;
+    // Baral, Chief of Compliance: "Instant and sorcery spells you cast cost {1} less to cast." The spell-cost reducer
+    // predicate family's clause (5) (ReducesSpellByCardType): a mask of Card::Bit(CardType) parsed from the JSON list
+    // `reduces_spell_types` (["Instant", "Sorcery"]); each permanent you control carrying it takes
+    // max(1, reduces_spell_type_amount) GENERIC off each spell you cast whose printed card types intersect the mask
+    // (Land never counts), summed under the walk's one floor with clauses (1) (2) (4) (CR 601.2f). 0 = not a reducer.
+    std::uint32_t reduces_spell_type_mask = 0;
+    int reduces_spell_type_amount = 1;   // read only when the mask is set (the DragonsProvider default-1 trap)
+    // Baral, Chief of Compliance: "Whenever a spell or ability you control counters a spell, you may draw a card. If you
+    // do, discard a card." DUEL: fired at the one site every duel counter lands through (exch::Exchange::FinishResolve,
+    // the counter block: not when the counter fizzles, not when a tax is paid / Perplex's hand discarded, never for a
+    // counter of an ABILITY) as a follow-up choice node of the counter's controller -- decline (the "may") or the
+    // trigger, which draws and then discards a SEARCHED card (opresp::CounterLootFollowUps). GOLDFISH: deferred (the
+    // self-target counter rider does not fire it; see the card's bracket note). false = every other card.
+    bool counters_spell_may_loot = false;
     // Herald's Horn: "At the beginning of your upkeep, look at the top card of your library. If it's a
     // creature card of the chosen type, you may reveal it and put it into your hand." The chosen type is
     // this permanent's chosen_subtype_id (chooses_creature_type). Resolved by PerformUpkeepHornReveal at both
@@ -3945,6 +3959,23 @@ struct CardParams
     // "may" is FOLDED to take where provably dominant (HornTakeFoldHolds) and otherwise SEARCHED
     // (GameState::scripted_upkeep_horn, Plan::upkeep_horn_choice -- a BoundaryFan digit).
     bool upkeep_look_top_chosen_type_to_hand = false;
+    // Delver of Secrets // Insectile Aberration (Delver Counterspell, 2026-12-28): "At the beginning of your upkeep,
+    // look at the top card of your library. You may reveal that card. If an instant or sorcery card is revealed this
+    // way, transform this creature." On the FRONT face:
+    //   upkeep_reveal_transform_types     -- the card types (any one, CardMatchesTypeName) of a revealed top card
+    //                                        that transform it ({"Instant", "Sorcery"});
+    //   upkeep_reveal_transform_back_name -- the BACK face's DB entry the permanent swaps to IN PLACE (same object:
+    //                                        number, counters, damage, tapped / attacking / summoning-sick status,
+    //                                        not an entering -- CR 701.28, 712.8). The back entry carries
+    //                                        transform_front_name (the card it is in every other zone, CR 712.8a).
+    // Both set = the trigger is armed. Resolved by PerformUpkeepRevealTransform (SpellEffects.h) at both upkeep sites
+    // (GameEngine::UpkeepTail and the rollout's SimulateEndAndStartNextTurn, lockstep) and in each Paradox Haze
+    // additional upkeep step. The "may reveal" is a FOLD (no searched digit): a non-instant/sorcery top is never
+    // revealed (its only effect is information), an instant/sorcery top always is (the stated dominance in that
+    // function's comment); the human is asked through the dig chooser. Deliberately NOT transform_back_name: that
+    // arms Bloodline Keeper's ACTIVATED transform (PermAbilityMode::TransformSelf, deck_has_transform).
+    std::vector<std::string> upkeep_reveal_transform_types;
+    std::string              upkeep_reveal_transform_back_name;
 
     // ---- "As this creature enters, choose a creature type. This creature is the chosen type in
     // addition to its other types." (Metallic Mimic, Adaptive Automaton) -- 2026-09-26, Pirates.
@@ -7049,10 +7080,13 @@ inline bool ReducesSpellBySubtype(const CardParams& p)
 inline bool ReducesSpellColoredPips(const CardParams& p)
 { return !p.reduces_subtype_colored_subtype.empty() && p.reduces_subtype_colored_cost.has_value(); }
 inline bool ReducesSpellByImprint(const CardParams& p)        { return p.imprint_reduces_shared_type > 0; }
-// The GENERIC reducers (clauses 1, 2 and 4): what every same-turn generic credit, bail and gate keys on.
+//   (5) type     -- Baral, Chief of Compliance: a spell with one of the reducer's CARD TYPES (reduces_spell_type_mask:
+//                   instants and sorceries), max(1, reduces_spell_type_amount) generic per copy.
+inline bool ReducesSpellByCardType(const CardParams& p)       { return p.reduces_spell_type_mask != 0; }
+// The GENERIC reducers (clauses 1, 2, 4 and 5): what every same-turn generic credit, bail and gate keys on.
 inline bool IsGenericSpellCostReducer(const CardParams& p)
-{ return ReducesSpellByColor(p) || ReducesSpellBySubtype(p) || ReducesSpellByImprint(p); }
-// The whole class (all four clauses): the deck stamp (GameState::deck_has_cost_reducer) MUST read this one --
+{ return ReducesSpellByColor(p) || ReducesSpellBySubtype(p) || ReducesSpellByImprint(p) || ReducesSpellByCardType(p); }
+// The whole class (all five clauses): the deck stamp (GameState::deck_has_cost_reducer) MUST read this one --
 // a stamp narrower than the walk silently undercharges a spell.
 inline bool IsSpellCostReducer(const CardParams& p)
 { return IsGenericSpellCostReducer(p) || ReducesSpellColoredPips(p); }
@@ -7062,12 +7096,17 @@ inline int GenericSpellReductionCeiling(const CardParams& p)
 {
     return (ReducesSpellByColor(p) ? 1 : 0)
          + (ReducesSpellBySubtype(p) ? std::max(1, p.reduces_spell_subtype_amount) : 0)
-         + std::max(0, p.imprint_reduces_shared_type);
+         + std::max(0, p.imprint_reduces_shared_type)
+         + (ReducesSpellByCardType(p) ? std::max(1, p.reduces_spell_type_amount) : 0);
 }
 // Clause (4)'s match: the imprinted card's CARD TYPES (Land excluded: "nonland card", and a land is never cast)
 // intersect the spell's. `imprinted_types` is that card's Card::m_type_mask.
 inline bool ImprintSharesCardType(std::uint32_t imprinted_types, const Card& spell)
 { return (imprinted_types & spell.m_type_mask & ~Card::Bit(CardType::Land)) != 0; }
+// Clause (5)'s match (Baral): the spell's printed card types intersect the reducer's mask -- the same intersection.
+inline bool SpellMatchesTypeMask(std::uint32_t mask, const Card& spell) { return ImprintSharesCardType(mask, spell); }
+// Clause (5)'s per-copy step.
+inline int CardTypeReductionAmount(const CardParams& p) { return std::max(1, p.reduces_spell_type_amount); }
 
 // Rick's chosen-keyword bits (Permanent::chosen_keyword_mask).
 constexpr std::uint8_t kChosenKwFirstStrike = 1u << 0;

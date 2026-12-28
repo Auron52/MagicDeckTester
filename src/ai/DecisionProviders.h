@@ -5655,6 +5655,27 @@ public:
                "A winless-this-turn bound must price them first." }; }
 };
 
+// Delver Counterspell (the USER's list, added 2026-12-28; ledger docs/design/analysis-Delver Counterspell.md): the
+// Counterspells sibling -- the same draw-go counter suite (Counterspell, Memory Lapse, Dismiss, Cryptic Command, Sublime
+// Epiphany, Fact or Fiction, Torrential Gearhulk, Mystic Sanctuary, Sapphire Medallion) with a cheap threat package
+// (Delver of Secrets) and Baral, Chief of Compliance / Spell Pierce instead of Force of Will, Snapcaster, Archmage's
+// Charm and Miscalculation. Its OWN provider (the always-own-a-provider rule, USER 2026-09-18), not Counterspells':
+// both lists hold Torrential Gearhulk + Sublime Epiphany, so without its own signature (Delver of Secrets / Baral,
+// checked BEFORE Counterspells in ControlDeckProvider) it would ride CounterspellsProvider, and a later Counterspells
+// cast order (CS-0, USER-owned) would silently apply to a list with a different curve and threat base. An EMPTY
+// DeckProvider derivation (the Generic surface) like every other control deck until the USER approves its own order.
+class DelverCounterspellProvider : public DeckProvider
+{
+public:
+    const char* Name() const override { return "DelverCounterspell"; }
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed,
+               "NOT ASSESSED. Delver Counterspell (control-deck onboarding 2026-12-28): mono-blue tempo-control: "
+               "Delver of Secrets' upkeep flip, Baral's instant/sorcery discount and counter-loot, the Counterspells "
+               "counter suite with Torrential Gearhulk / Mystic Sanctuary rebuys. A winless-this-turn bound must "
+               "price them first." }; }
+};
+
 class WorldfireProvider : public DeckProvider
 {
 public:

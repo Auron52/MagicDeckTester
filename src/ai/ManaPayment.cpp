@@ -5253,6 +5253,12 @@ static ManaCost EffectiveSpellCostImpl(const CardDefinition& def, const GameStat
                 if (imp != nullptr && ImprintSharesCardType(imp->card.m_type_mask, def.card))
                 { generic_reduction += pp.imprint_reduces_shared_type; }
             }
+            // (5) Baral, Chief of Compliance -- "Instant and sorcery spells you cast cost {1} less to cast." Each such
+            // permanent the CASTER controls takes its step off a spell whose printed card types intersect its mask,
+            // summed under the ONE floor with (1) (2) (4) (CR 601.2f: after X / kicker / flashback; coloured pips are
+            // never reduced, so Counterspell {U}{U} stays {U}{U}). Legendary, so one copy per controller past SBA.
+            if (ReducesSpellByCardType(pp) && SpellMatchesTypeMask(pp.reduces_spell_type_mask, def.card))
+            { generic_reduction += CardTypeReductionAmount(pp); }
         }
         reduce_generic(cost, generic_reduction);
     }
@@ -6906,6 +6912,8 @@ static int ExactOrderWalkOnce(const GameState& state, const std::vector<Action>&
     }
     int casts_left = state.casts_remaining_this_turn;   // -1 = unrestricted
     int red = 0, white = 0, blue = 0, black = 0, green = 0;   // same-turn colour reducers cast so far
+    // Same-turn CARD-TYPE reducers cast so far (Baral, clause (5)): {mask, step}. Empty for every deck without one.
+    std::vector<std::pair<std::uint32_t, int>> type_reds;
     thread_local std::vector<InternedName> cast_names;        // names cast so far in this walk
     cast_names.clear();
     const std::vector<Card>& hand = state.ActivePlayer().hand;
@@ -6964,7 +6972,10 @@ static int ExactOrderWalkOnce(const GameState& state, const std::vector<Action>&
                 const int disc = (mc.red > 0 ? red : 0) + (mc.white > 0 ? white : 0)
                                + (mc.blue > 0 ? blue : 0) + (mc.black > 0 ? black : 0)
                                + (mc.green > 0 ? green : 0);
-                cost.generic = std::max(0, cost.generic - disc);
+                int tdisc = 0;
+                for (const std::pair<std::uint32_t, int>& tr : type_reds)
+                { if (SpellMatchesTypeMask(tr.first, d->card)) { tdisc += tr.second; } }
+                cost.generic = std::max(0, cost.generic - disc - tdisc);
             }
             // A noncreature cast sees the creature-only units as {C} (generic only); a creature cast
             // spends them FIRST (they are good for nothing else).
@@ -7047,6 +7058,8 @@ static int ExactOrderWalkOnce(const GameState& state, const std::vector<Action>&
             if      (rc == "R") { ++red; }   else if (rc == "W") { ++white; }
             else if (rc == "U") { ++blue; }  else if (rc == "B") { ++black; }
             else if (rc == "G") { ++green; }
+            if (ReducesSpellByCardType(d->params))   // Baral: discounts the LATER casts of this order
+            { type_reds.emplace_back(d->params.reduces_spell_type_mask, CardTypeReductionAmount(d->params)); }
         }
         cast_names.push_back(a.card_name);
         if (casts_left > 0) { --casts_left; }
@@ -8080,6 +8093,7 @@ static bool PayableCastOrderCoreImpl(const GameState& state, const std::vector<A
         // reducer discounting EVERY spell of its colour. Credit them all, order-free and
         // optimistically, so the bound stays a NECESSARY condition for the exact walk.
         int ex_red = 0, ex_white = 0, ex_blue = 0, ex_black = 0, ex_green = 0;
+        std::vector<std::pair<std::uint32_t, int>> ex_type;   // Baral (clause (5)): {mask, step}, order-free
         if (exact)
         {
             std::vector<InternedName> esc;
@@ -8100,6 +8114,8 @@ static bool PayableCastOrderCoreImpl(const GameState& state, const std::vector<A
                 if      (rc == "R") { ++ex_red; }   else if (rc == "W") { ++ex_white; }
                 else if (rc == "U") { ++ex_blue; }  else if (rc == "B") { ++ex_black; }
                 else if (rc == "G") { ++ex_green; }
+                if (ReducesSpellByCardType(d->params))
+                { ex_type.emplace_back(d->params.reduces_spell_type_mask, CardTypeReductionAmount(d->params)); }
             }
         }
         for (int i : order)
@@ -8116,7 +8132,10 @@ static bool PayableCastOrderCoreImpl(const GameState& state, const std::vector<A
                     const int disc = (mc.red > 0 ? ex_red : 0) + (mc.white > 0 ? ex_white : 0)
                                    + (mc.blue > 0 ? ex_blue : 0) + (mc.black > 0 ? ex_black : 0)
                                    + (mc.green > 0 ? ex_green : 0);
-                    c.generic = std::max(0, c.generic - disc);
+                    int tdisc = 0;   // optimistic: every same-turn Baral discounts every matching cast
+                    for (const std::pair<std::uint32_t, int>& tr : ex_type)
+                    { if (SpellMatchesTypeMask(tr.first, d->card)) { tdisc += tr.second; } }
+                    c.generic = std::max(0, c.generic - disc - tdisc);
                 }
                 add_bound_cost(c);
                 continue;

@@ -16490,6 +16490,36 @@
    }
   },
   {
+   "name": "Delver of Secrets",
+   "mana_cost": "{U}",
+   "types": ["Creature"],
+   "subtypes": ["Human", "Wizard"],
+   "keywords": [],
+   "power": 1,
+   "toughness": 1,
+   "oracle_text": "At the beginning of your upkeep, look at the top card of your library. You may reveal that card. If an instant or sorcery card is revealed this way, transform this creature. [TRANSFORMING DFC, FRONT FACE (Delver of Secrets // Insectile Aberration); listed under the front name as in every zone but the battlefield (CR 712.8a). All clauses modelled: the upkeep trigger (upkeep_reveal_transform_types [Instant, Sorcery] + upkeep_reveal_transform_back_name) is resolved by PerformUpkeepRevealTransform at both upkeep sites (the executor's UpkeepTail and the rollout's turn transition, one shared body: lockstep) and in each additional upkeep step; only in its controller's upkeep. Each trigger looks at the top card as it stands -- no draw between triggers, so several Delvers all flip or none. The look is private (the owner's known-top mark, the Herald's Horn convention). THE 'MAY REVEAL' IS A FOLD, no searched digit: a top that is not an instant or sorcery is never revealed (the reveal would only inform the opponent); an instant or sorcery top is always revealed when the creature can transform -- a dominance within the engine's model (a 3/2 flier over a 1/1 whose only ability is this trigger; the lost Wizard subtype and {U} pip have no reader in this deck). NOT MODELLED, disclosed: the information the reveal gives the opponent, and flier-hate against the 3/2. Human play asks the reveal through the dig decision (only for an instant/sorcery top). A revealed card is public: in a duel NC game it is marked known to the opponent (m_public_known + the known-top bit) and stays known when drawn. Transform swaps the permanent to the Insectile Aberration entry IN PLACE (CR 701.28, 712.8): same object -- card number, counters, damage, tapped, attacking and summoning-sick status persist; not an entering. A token or copy of Delver cannot transform (CR 701.28c). Under Humility it has no trigger.]",
+   "template": "custom",
+   "parameters": {
+    "upkeep_reveal_transform_types": ["Instant", "Sorcery"],
+    "upkeep_reveal_transform_back_name": "Insectile Aberration"
+   }
+  },
+  {
+   "name": "Insectile Aberration",
+   "mana_cost": "",
+   "types": ["Creature"],
+   "subtypes": ["Human", "Insect"],
+   "keywords": ["Flying"],
+   "colors": ["U"],
+   "power": 3,
+   "toughness": 2,
+   "oracle_text": "Flying [TRANSFORMING DFC, BACK FACE of Delver of Secrets // Insectile Aberration. NEVER CAST and never in any zone but the battlefield: the entry exists so a transformed permanent resolves its own characteristics (3/2, Flying, Human Insect, blue by colour indicator) through LookupCached on its name (the Lord of Lineage / Moonrage Brute precedent). Off the battlefield it is a Delver of Secrets card (CR 712.8a): transform_front_name, read by RevealedCard for every zone push (a bounce to hand, a tuck, the graveyard, exile) and by NormalizeLeftDayboundFace at the leave hook. One-shot: it carries no transform. mana_cost is empty (a back face has none: devotion counts nothing). PARTIAL, PROVISIONAL: its mana value on the battlefield reads 0 where CR 712.8e gives the front face's 1 -- matters only against an exact-MV battlefield reader (Ratchet Bomb at 0 or 1 counters, Linessa's X), none in the duel small set.]",
+   "template": "custom",
+   "parameters": {
+    "transform_front_name": "Delver of Secrets"
+   }
+  },
+  {
    "name": "Kessig Wolf Run",
    "mana_cost": "",
    "types": [
@@ -20026,6 +20056,33 @@
    }
   },
   {
+   "name": "Baral, Chief of Compliance",
+   "mana_cost": "{1}{U}",
+   "types": [
+    "Creature"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [
+    "Human",
+    "Wizard"
+   ],
+   "keywords": [],
+   "power": 1,
+   "toughness": 3,
+   "oracle_text": "Instant and sorcery spells you cast cost {1} less to cast.\nWhenever a spell or ability you control counters a spell, you may draw a card. If you do, discard a card. [COST REDUCER (reduces_spell_types [Instant, Sorcery], clause (5) of the one spell-cost reducer walk, EffectiveSpellCostImpl, caster-aware): each spell its controller casts whose printed card types include instant or sorcery costs {1} less GENERIC, summed under the one floor with every other reducer (CR 601.2f: after X / kicker / flashback -- a flashback or other graveyard cast is reduced); coloured pips are never reduced (Counterspell {U}{U} and Spell Pierce {U} are unchanged; Dismiss {2}{U}{U} -> {1}{U}{U}, and {U}{U} with a Sapphire Medallion as well). Creature, artifact and land spells are unaffected; Torrential Gearhulk's free cast pays nothing, so there is nothing to reduce. The OPPONENT's Baral never discounts our spells. Applied at every cast site of both worlds and in the duel's response menus (EffectiveSpellCostFor: a counter held up on the opponent's turn is priced with it). A Baral cast EARLIER IN THE SAME PLAN is credited to the plan's later instant / sorcery casts (the same-turn reducer credit's card-type list, the Semblance Anvil route) and every scalar mana bound bails on it, so no line it enables is pruned; the exact cast-order walks and the viewer's line checker credit it positionally. Legendary: a second copy goes to the graveyard (legend rule), so two never stack. COUNTER LOOT (counters_spell_may_loot), DUEL: at the one site every duel counter lands through (the exchange's resolution of a counter object), when the counter LANDS on a SPELL and its controller controls Baral: a follow-up choice of that player -- decline (the 'may') or put the trigger on the stack (a triggered ability: it can be answered); on resolution draw a card (an empty library loses), then discard a card -- a SEARCHED choice over every distinct hand card (provider-ordered; the responder's in its own state as an exchange choice node, a human asked; the active side's as a resolution choice). Every counter kind triggers it: Counterspell, Dismiss, Memory Lapse (to the library top is still 'countered'), Remand, Cryptic Command's / Sublime Epiphany's counter-spell mode, a tax counter (Spell Pierce, Miscalculation) only when the tax is NOT paid, Perplex only when the hand is not discarded, and counter ABILITIES (Vodalian Hexcatcher, Mausoleum Wanderer). It does NOT trigger for a counter that fizzles (its target already gone), against a can't-be-countered spell (the counter does nothing), or for Sublime Epiphany's 'counter target activated or triggered ability' (not a spell). The decline is decided as the trigger is put on the stack, not at its resolution (identical unless the trigger itself is answered). The duel's hold model and the window scorer's playout (beyond the search horizon) do not project the loot (it is a may). GOLDFISH: NOT MODELLED (deferred, USER question): countering our own spell with the self-target counter rider (Counterspell / Dismiss riding a cast) does not fire the loot -- declining is always legal, so no illegal line is played; the optional rummage is simply never taken there. The deck is a 1v1 control list.]",
+   "template": "custom",
+   "parameters": {
+    "reduces_spell_types": [
+     "Instant",
+     "Sorcery"
+    ],
+    "reduces_spell_types_amount": 1,
+    "counters_spell_may_loot": true
+   }
+  },
+  {
    "name": "Dismiss",
    "mana_cost": "{2}{U}{U}",
    "types": [
@@ -20105,6 +20162,25 @@
     "goldfish_inert": true,
     "cycling_cost": "{2}",
     "counter_unless_pays": 2
+   }
+  },
+  {
+   "name": "Spell Pierce",
+   "mana_cost": "{U}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Counter target noncreature spell unless its controller pays {2}. [TAX COUNTER OF A NONCREATURE SPELL (Delver Counterspell, 2026-12-28): Miscalculation's counter_unless_pays 2 (OpponentResponses CtrKind::Tax) plus Unwind's target filter counter_target_spell_types [\"Card\",\"-Creature\"] (the shared CounterTargetTypeOk at both counter legality predicates: an artifact creature spell is a creature spell, never a target; CR 115.1 / 601.2c). GOLDFISH: the passive opponent never casts, so the only legal target is one of our own noncreature spells, and countering it unless we pay {2} buys nothing -- goldfish_inert (the Miscalculation / Memory Lapse precedent), never cast. DUEL: as the responder it taxes any counterable noncreature spell of the active side, which gets the driver's searched 'pay {2}' answer (the counter lands only if they do not pay); as the active side's answer it is offered only when the responder CANNOT pay {2} (the stated tax-answer prune shared with Miscalculation and the battlefield tax counters -- open USER question 1 in docs/design/analysis-Counterspells.md / R-2). Never reduced by Sapphire Medallion or Baral (no generic part). Baral's counter-loot fires only when the tax is NOT paid (the spell is countered).]",
+   "template": "custom",
+   "parameters": {
+    "goldfish_inert": true,
+    "counter_unless_pays": 2,
+    "counter_target_spell_types": [
+     "Card",
+     "-Creature"
+    ]
    }
   },
   {

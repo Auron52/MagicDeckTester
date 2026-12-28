@@ -1403,6 +1403,8 @@ void GameEngine::UpkeepTail(GameState& state)
     PerformUpkeepReorder(state);
     // Herald's Horn's look-at-top "may" (Boars I1): folded take, else the searched pin. Lockstep twin.
     PerformUpkeepHornReveal(state);
+    // Delver of Secrets' look / reveal / transform (the fold in PerformUpkeepRevealTransform). Lockstep twin.
+    PerformUpkeepRevealTransform(state);
 
     // Echo (CR 702.29) at TRUE upkeep timing -- BEFORE the draw step, after the other upkeep
     // triggers, mirroring the rollout's position in SimulateEndAndStartNextTurn (lockstep). See

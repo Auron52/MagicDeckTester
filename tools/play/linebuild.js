@@ -1215,6 +1215,15 @@
     if ((m = src.match(/^(.*) \(pay (.+) or sacrifice it\)$/)))
       return { shape: 'yesno', title: `${m[1]} — pay ${m[2]} or sacrifice it`,
                body: `Pay ${m[2]} to keep ${m[1]}, or sacrifice it.`, yes: `Pay ${m[2]}`, no: `Sacrifice ${m[1]}` };
+    // Delver of Secrets: "you may reveal that card; if an instant or sorcery is revealed, transform" (asked only when
+    // the top IS an instant or sorcery; core/SpellEffects.h PerformUpkeepRevealTransform).
+    if (/\(upkeep reveal: transform\)$/.test(src)) {
+      const card = strip(/\s*\(upkeep reveal: transform\)$/);
+      return { shape: 'yesno', title: `${card} — your upkeep`,
+               body: `The top card of your library${first ? `, ${first},` : ''} is an instant or sorcery. ` +
+                     `Reveal it to transform ${card}? It stays on top either way; revealing shows it to your opponent.`,
+               yes: `Reveal it — transform ${card}`, no: 'Keep it hidden' };
+    }
     if (/\(upkeep reveal\)$/.test(src)) {
       const card = strip(/\s*\(upkeep reveal\)$/);
       return { shape: 'yesno', title: `${card} — your upkeep`,

@@ -6987,6 +6987,22 @@ inline Card RevealedCard(const Card& c)
         out.m_priv_hand = c.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
         return out;
     }
+    // TRANSFORMING DFC BACK FACE (CR 712.8a; Delver Counterspell 2026-12-28): Insectile Aberration / Lord of Lineage off
+    // the battlefield is its FRONT face (transform_front_name) in EVERY zone -- a bounced Aberration is a castable
+    // Delver of Secrets in hand, a tucked one a Delver in the library. NormalizeLeftDayboundFace re-faced graveyards and
+    // exile only, at the leave hook. Read through a Humility twin to its original (the twin's params are all default).
+    {
+        const CardDefinition* od = d->ability_loss_original != nullptr ? d->ability_loss_original : d;
+        if (!od->params.transform_front_name.empty())
+        {
+            const CardDefinition* f = CardDatabase::Instance().Lookup(od->params.transform_front_name);
+            if (f == nullptr) { return c; }
+            Card out     = f->card;
+            out.m_number = c.m_number;
+            out.m_priv_hand = c.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
+            return out;
+        }
+    }
     if (d->params.face_down_real_name.empty()) { return c; }
     const CardDefinition* r = CardDatabase::Instance().Lookup(d->params.face_down_real_name);
     if (r == nullptr) { return c; }
@@ -42615,6 +42631,7 @@ inline void PerformOpponentUpkeepCurses(GameState& state)
 // mana this step's cumulative upkeep added, `steps_left` = additional steps after this one. Returns whether the window
 // cast something with the pool's clear deferred (then this step's end empties the pool).
 using P17StepTail = bool (*)(GameState& state, void* ctx, int floated, int steps_left, const DothUpkeepCursor& cur);
+inline void PerformUpkeepRevealTransform(GameState& state);   // Delver of Secrets, defined below (its comment)
 inline void PerformP17AdditionalUpkeepSteps(GameState& state, int extra, DothUpkeepCursor& cur,
                                             P17StepTail tail = nullptr, void* tail_ctx = nullptr)
 {
@@ -42637,6 +42654,9 @@ inline void PerformP17AdditionalUpkeepSteps(GameState& state, int extra, DothUpk
         PerformEnchantedPlayerUpkeepCurses(state, state.active_player_index, &cur, /*opp_turn=*/false);
         if (state.player_lost_on_draw) { return; }
         PerformP17UpkeepTriggers(state, cur);
+        // Delver of Secrets triggers in every upkeep step (a fold, no ordinal): an unflipped Delver looks again -- at
+        // the same top card unless a step trigger moved it. No deck combines it with Paradox Haze today.
+        PerformUpkeepRevealTransform(state);
         // P21: this step's own-upkeep window (it re-runs in every upkeep step: the player holds priority in each).
         const bool spent = tail != nullptr && tail(state, tail_ctx, floated, extra - k - 1, cur);
         // E34: this step's end empties what Braid floated (the next step's start would too; the last step's must happen
@@ -72396,6 +72416,125 @@ inline void PerformUpkeepHornReveal(GameState& state)
         EnterHand(state, me, std::move(c), HandEntryReason::Reveal);
         if (g_play_event_sink && !g_tap_speculating)
         { EmitPlayEvent(state.turn_number, "tutor", horns[h].first + ": revealed " + cname + " into hand"); }
+    }
+}
+
+// DELVER OF SECRETS (CardParams::upkeep_reveal_transform_types / upkeep_reveal_transform_back_name; Delver Counterspell
+// 2026-12-28): "At the beginning of your upkeep, look at the top card of your library. You may reveal that card. If an
+// instant or sorcery card is revealed this way, transform this creature." The ONE body both worlds run (GameEngine::
+// UpkeepTail, the rollout's SimulateEndAndStartNextTurn, each Paradox Haze additional upkeep step): lockstep by
+// construction. A duel's real turn reaches it through RunTurn -> UpkeepStep.
+//   * Only the ACTIVE player's permanents trigger ("your upkeep"); each trigger looks at the top card AS IT IS when it
+//     resolves -- no draw happens between them, so several Delvers see the same card: all flip or none.
+//   * The trigger is mandatory, the look private: the owner now knows the card (Library known-top bit, marked under
+//     the blind search only -- the Herald's Horn / Galadriel convention, so no other mode's knowledge changes).
+//   * THE "MAY REVEAL" IS A FOLD, not a searched digit. (a) A top that is not one of the types is NEVER revealed: the
+//     reveal's only effect is information for the opponent, every other part of the state is identical -- a sound
+//     fold. (b) A qualifying top is ALWAYS revealed when the permanent can transform. Within the engine's model this is
+//     a dominance: the two successor states differ only in the face (Insectile Aberration 3/2 Flying Human Insect, no
+//     mana cost, vs a 1/1 Human Wizard {U} whose only ability is this trigger) and in the card's public mark. Higher
+//     power and toughness and Flying are never worse for any reader of our own creature in the decks that run it; the
+//     lost Wizard subtype (read by Azami, Lady of Scrolls only) and the lost {U} pip (devotion) have no reader in
+//     those decks; the trigger's peek is of the card drawn in this same turn's draw step; and no search route values
+//     what the opponent does with the public mark. So a "decline" branch is wasted work in every model the engine has.
+//     NOT MODELLED (a USER info item, logs/control-decks/Delver Counterspell/delver-of-secrets.json): the information
+//     leak itself (the opponent learns our next draw) and flier-hate against the 3/2. A deck that pairs Delver with a
+//     Wizard or devotion-to-blue reader needs a searched upkeep digit (the Horn's BoundaryFan) instead of (b).
+//   * The human is ASKED for (b) through the dig chooser (0 = reveal and transform, -1 = keep it hidden); (a) is not
+//     offered. Real game only (the chooser is null in every search / rollout).
+//   * A reveal is PUBLIC: on a duel NC side (duelhook::t_track_public) the card is marked Card::m_public_known with the
+//     known-top bit, so the other side knows our next draw and the draw carries the mark into the hand (USER: "revealed
+//     cards must be tracked").
+//   * Transform = SwapDayboundFace onto the back face IN PLACE (CR 701.28 / 712.8): the same object -- card number,
+//     counters, damage, tapped / attacking / summoning-sick status persist; not an entering (no ETB, no enter watcher).
+//     A token or a copy of Delver is not a double-faced card and cannot transform (CR 701.28c): it looks, reveals
+//     nothing. The fresh face Card lost any layer-4/6/7b static bits, so the type statics and devotion re-run.
+// Under Humility the permanent's definition is its ability-loss twin (no params): no trigger, as the rules give.
+inline void PerformUpkeepRevealTransform(GameState& state)
+{
+    const int me = state.active_player_index;
+    // Snapshot the triggering permanents first: a transform rewrites the face in place, so the walk keys on numbers.
+    std::vector<int> nums;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && !d->params.upkeep_reveal_transform_back_name.empty()
+            && !d->params.upkeep_reveal_transform_types.empty())
+        { nums.push_back(p.card.m_number); }
+    }
+    if (nums.empty()) { return; }
+    bool transformed_any = false;
+    for (const int num : nums)
+    {
+        Player& ap = state.players[static_cast<std::size_t>(me)];
+        if (ap.library.empty()) { break; }   // nothing to look at (no draw happens here, so no loss either)
+        int idx = -1;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+            if (q.card.m_number == num && q.controller_index == me) { idx = i; break; }
+        }
+        if (idx < 0) { continue; }
+        const Permanent& p = state.battlefield[static_cast<std::size_t>(idx)];
+        const CardDefinition* d = p.def_absent ? nullptr : CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || d->params.upkeep_reveal_transform_back_name.empty()) { continue; }
+        const std::string src = p.card.m_name.str();
+        const Card top = ap.library.front();
+        const CardDefinition* td = CardDatabase::Instance().LookupCached(top);
+        bool qualifies = false;
+        if (td != nullptr)
+        {
+            for (const std::string& t : d->params.upkeep_reveal_transform_types)
+            { if (CardMatchesTypeName(td->card, t)) { qualifies = true; break; } }
+        }
+        // The owner KNOWS his top card now (non-clairvoyant play keeps it: docs/design/duel-nc.md).
+        if (gamesetup::BlindSearchSalt() >= 0) { ap.library.NoteKnownAt(0); }
+        const bool can_transform = !p.is_token && p.copy_printed_name.empty();
+        const CardDefinition* bd = (qualifies && can_transform)
+            ? CardDatabase::Instance().Lookup(d->params.upkeep_reveal_transform_back_name) : nullptr;
+        if (bd == nullptr)
+        {
+            // (a): nothing a reveal could change -- the card stays hidden on top.
+            if (g_play_event_sink && !g_tap_speculating)
+            { EmitPlayEvent(state.turn_number, "ability", src + ": looked at " + top.m_name.str() + " (left on top)"); }
+            continue;
+        }
+        bool reveal = true;   // (b): the fold (see above)
+        if (g_play_dig_chooser && !g_tap_speculating)
+        {
+            const std::vector<Card> examined{ top };
+            const std::vector<int>  legal{ 0 };
+            reveal = (*g_play_dig_chooser)(state, me, src + " (upkeep reveal: transform)", examined, legal, 0) == 0;
+        }
+        if (!reveal)
+        {
+            if (g_play_event_sink && !g_tap_speculating)
+            { EmitPlayEvent(state.turn_number, "ability", src + ": looked at " + top.m_name.str() + " (kept hidden on top)"); }
+            continue;
+        }
+        if (duelhook::t_track_public)
+        {
+            ap.library.RawAt(0).m_public_known = true;
+            ap.library.NoteKnownAt(0);
+        }
+        if (RevealVisible())
+        {
+            EmitReveal(state.turn_number, src + " (reveal)", { top.m_number }, { top.m_name.str() }, {}, {},
+                       { "stays on top" });
+        }
+        SwapDayboundFace(state.battlefield[static_cast<std::size_t>(idx)], *bd);
+        transformed_any = true;
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "ability", src + ": revealed " + top.m_name.str()
+                          + " -- transforms into " + bd->card.m_name.str());
+        }
+    }
+    if (transformed_any)
+    {
+        (void)RefreshTypeStatics(state);
+        RefreshDevotionCreatures(state);
     }
 }
 

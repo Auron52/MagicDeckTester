@@ -263,6 +263,7 @@ add_library(mtg-core STATIC
     src/ai/duel/HumilityDuel.cpp
     src/ai/duel/PingerDuel.cpp
     src/ai/duel/ReduceCostSorceriesDuel.cpp
+    src/ai/duel/DelverCounterspellDuel.cpp
     src/ai/duel/ZombiesDuel.cpp
     src/cards/CardDatabase.cpp
     src/core/NameRegistry.cpp
@@ -522,6 +523,9 @@ add_executable(mtg-test
     test/unit/test_w3_trig.cpp
     test/unit/test_duel_wp10d.cpp
     test/unit/test_counterspells_cards.cpp
+    test/unit/test_delver_of_secrets.cpp   # Delver of Secrets // Insectile Aberration: upkeep reveal-transform (Delver Counterspell)
+    test/unit/test_baral.cpp   # Baral, Chief of Compliance: card-type cost reducer (clause 5) + the duel counter loot
+    test/unit/test_spell_pierce.cpp   # Spell Pierce (noncreature tax counter) + Delver Counterspell routing
     test/unit/test_ctl_w1_5.cpp
     test/unit/test_ctl_w1_6.cpp
     test/unit/test_ctl_p22.cpp   # P22: untap lands on resolve (Rewind, Unwind, Snap, Frantic Search) + W1-10 C2

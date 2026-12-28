@@ -658,6 +658,10 @@ MANIFEST = {
     # chooser "(upkeep reveal)", asked at the REAL upkeep only when the top is a creature of the chosen
     # type (PerformUpkeepHornReveal); 0 = take, -1 = leave it on top.
     "upkeep_look_top_chosen_type_to_hand": ("dig",    truthy),
+    # Delver of Secrets' upkeep "you may reveal that card" (Delver Counterspell, 2026-12-28): the shared `dig`
+    # chooser "(upkeep reveal: transform)", asked at the REAL upkeep only when the top is an instant or sorcery
+    # (PerformUpkeepRevealTransform); 0 = reveal and transform, -1 = keep it hidden.
+    "upkeep_reveal_transform_types": ("dig",          truthy),
     # Rick, Steadfast Leader (Soldiers, 2026-10-04): "As this enters, choose two abilities from among
     # first strike, vigilance, and lifelink." The Coldsteel Heart shape exactly -- an as-enters
     # REPLACEMENT decided at resolution (g_play_etb_keywords_chooser in FireOwnEtbTriggers), its own
@@ -2215,6 +2219,9 @@ INERT_PARAMS = {
     # static cost reducer
     "reduces_spell_color": "static per-copy color cost reducer (Ruby Medallion), no choice",
     "imprint_reduces_shared_type": "static shared-card-type cost reducer off the imprint (Semblance Anvil), no choice; the imprint itself is etb_imprint_hand_nonland's decision",
+    "reduces_spell_types": "static card-type cost reducer (Baral, Chief of Compliance: instants and sorceries), no choice",
+    "reduces_spell_types_amount": "the per-copy amount of reduces_spell_types (detail), no choice",
+    "counters_spell_may_loot": "Baral's counter loot -- goldfish: not fired (deferred: the self-target counter rider); duel: the exchange follow-up node (decline / the trigger: a human sees duel_follow_up) and the discard (Y: duel_owner_choice, X: duel_res_choice) are the exchange's existing prompts, no goldfish viewer decision",
     # pump-amount detail params that ride the DEFERRED firebreathing/team_pump decision
     "firebreathing_power": "pump power-per-{R} detail (rides firebreathing_cost, DEFERRED)",
     "team_pump_power": "team pump power detail (rides team_pump_cost, DEFERRED)",
@@ -2659,6 +2666,7 @@ INERT_PARAMS = {
     "steal_tap_subtype": "Captivating Vampire's cost detail ('Vampires') -- rides steal_tap_count -> target / verb:steal",
     "steal_adds_subtype": "Captivating Vampire's 'It becomes a Vampire' -- a fixed characteristic of the effect, no choice",
     "transform_front_name": "Lord of Lineage's front face -- the card it becomes OFF the battlefield (CR 712.8a), no choice",
+    "upkeep_reveal_transform_back_name": "Delver of Secrets' back face (Insectile Aberration) -- the entry the permanent swaps to; the reveal choice rides upkeep_reveal_transform_types -> dig",
     "transform_min_controlled_subtype": "Bloodline Keeper's activation restriction detail (rides transform_cost -> verb:transform)",
     "transform_min_controlled_count": "Bloodline Keeper's activation restriction detail (rides transform_cost -> verb:transform)",
     # ---- Sagas (World War Hulk 2026-09-17; Sea Creatures I3 2026-11-17) ----

@@ -2505,6 +2505,13 @@ struct WindowSpace final : exch::Space
         exch::Space::ApplyOwner(y, op);
     }
     const GameState* OwnerView() const override { return owner_view; }
+    // Baral's counter loot (exch::Space::Obj0IsSpell): object 0 is a spell only at the AfterCast window (the cast spell
+    // about to resolve); at an S1 trigger point it is an ability.
+    bool Obj0IsSpell() const override
+    {
+        return site != nullptr && site->kind == duelhook::PrioritySite::Kind::Window
+            && site->window == duelhook::Window::AfterCast && site->spell != nullptr;
+    }
     // R3b: the Chain Lightning copy-backs, a FOLLOW-UP of the responder's copy that hit the active side ("that player
     // may pay {R}{R} ... and copy"), decided by X ("decline" = candidate 0, today's pass). Built on the state after Y's
     // copy resolved: a copy-back aims only at the responder's side, which Y's copy (at X's side) never touched, and its

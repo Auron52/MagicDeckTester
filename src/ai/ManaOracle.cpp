@@ -5887,6 +5887,7 @@ bool GoalFoldAdmissible(const GameState& root, const GameState& e)
         if (d == nullptr) { return true; }
         const CardParams& q = d->params;
         return !q.transform_back_name.empty() || !q.transform_front_name.empty() || !q.daybound_back_name.empty()
+            || !q.upkeep_reveal_transform_back_name.empty()   // Delver of Secrets' upkeep face swap renames it
             || !q.face_down_real_name.empty() || !q.adventure_parent_name.empty() || q.EntersAsCopy() || q.token_copy_of_target || q.landfall_copy_self_at_lands != 0
             || q.frontline_copy_tokens != 0 || q.endstep_token_ascend_copy || q.dies_trigger_copy_self_token
             || q.garth_copy_ability || q.steal_tap_count != 0;

@@ -717,16 +717,20 @@ void Exchange::FinishResolve(GameState& x, GameState* y, Node& n, const ExObj& t
         else { q.kind = YOp::Kind::ResolveOwn; }
         PushYOp(y, n, std::move(q));
     }
-    // Its counter.
+    // Its counter. `countered_spell`: the counter LANDED on a SPELL (not stopped by a payment, not an ability's counter;
+    // a counter whose target was already gone fizzled in BeginResolve and never gets here) -- Baral's trigger below.
+    bool countered_spell = false;
     if (top.target >= 0 && !stopped)
     {
         if (top.target == 0)
         {
             n.fin.countered = true;
             n.fin.obj0_dest = CounterDest(o);
+            countered_spell = sp_.Obj0IsSpell();
         }
         else if (ExObj* t = n.st.ByOrdinal(top.target))
         {
+            countered_spell = t->opt != nullptr && duelresp::ObjOf(*t->opt) == Option::Obj::Spell;
             t->gone = true;
             if (t->opt != nullptr && t->opt->chain_hit >= 0) { n.fin.chain_last = -1; }
             LeaveStack(x, y, n, *t, CounterDest(o));
@@ -756,6 +760,22 @@ void Exchange::FinishResolve(GameState& x, GameState* y, Node& n, const ExObj& t
         may = o.push_may;
     }
     else if (!copy_fizzled) { fu = sp_.FollowUps(x, top, dec, may); }   // a fizzled copy hands on no copy-back
+    // BARAL, CHIEF OF COMPLIANCE (CardParams::counters_spell_may_loot): "Whenever a spell or ability you control counters a
+    // spell, you may draw a card. If you do, discard a card." A triggered ability of the COUNTER'S controller: a follow-up
+    // choice node of that player -- decline (candidate 0: the "may", decided as the trigger is put on the stack) or the
+    // trigger, a Triggered object that resolves after both pass: it draws, then the discard is that player's searched
+    // choice (opresp::CounterLootFollowUps). Every counter kind lands here (hard, Remand, Memory Lapse, an unpaid tax, a
+    // modal counter mode, Hexcatcher / Wanderer's counter ABILITIES). Only when no other follow-up is pending: none is
+    // today for a counter (no option sets on_resolve_push; Space follow-ups are Chain Lightning copy-backs only).
+    if (countered_spell && fu.empty())
+    {
+        fu = opresp::CounterLootFollowUps(x, top.ctrl);
+        if (!fu.empty())
+        {
+            dec = top.ctrl;
+            may = true;
+        }
+    }
     if (!fu.empty() && dec >= 0)
     {
         Pending p;

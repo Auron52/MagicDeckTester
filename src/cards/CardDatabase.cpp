@@ -1513,6 +1513,9 @@ std::vector<std::string> CardDatabase::MdfcBackFaceNames() const
         if (!def.params.daybound_back_name.empty()) { out.push_back(def.params.daybound_back_name); }
         // ...and an ACTIVATED transform's back face (Lord of Lineage, Bloodline Keeper's; Vampires B).
         if (!def.params.transform_back_name.empty()) { out.push_back(def.params.transform_back_name); }
+        // ...and an upkeep-reveal transform's back face (Insectile Aberration, Delver of Secrets').
+        if (!def.params.upkeep_reveal_transform_back_name.empty())
+        { out.push_back(def.params.upkeep_reveal_transform_back_name); }
     }
     std::sort(out.begin(), out.end());
     out.erase(std::unique(out.begin(), out.end()), out.end());
@@ -3186,7 +3189,17 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.chooses_creature_type     = params.value("chooses_creature_type", false);
     p.choose_type_on_enter      = params.value("choose_type_on_enter", false);
     p.imprint_reduces_shared_type = params.value("imprint_reduces_shared_type", 0);   // P13: Semblance Anvil
+    // Baral, Chief of Compliance: clause (5) of the spell-cost reducer walk (a card-type list -> a type mask) and the
+    // counter loot trigger.
+    for (const std::string& t : params.value("reduces_spell_types", json::array()))
+    { p.reduces_spell_type_mask |= Card::Bit(CardTypeFromString(t)); }
+    p.reduces_spell_type_amount = params.value("reduces_spell_types_amount", 1);
+    p.counters_spell_may_loot   = params.value("counters_spell_may_loot", false);
     p.upkeep_look_top_chosen_type_to_hand = params.value("upkeep_look_top_chosen_type_to_hand", false);
+    // Delver of Secrets: the upkeep look / reveal / transform (CardParams; PerformUpkeepRevealTransform).
+    for (const std::string& s : params.value("upkeep_reveal_transform_types", json::array()))
+        p.upkeep_reveal_transform_types.push_back(s);
+    p.upkeep_reveal_transform_back_name = params.value("upkeep_reveal_transform_back_name", std::string{});
     p.chosen_type_added_to_self = params.value("chosen_type_added_to_self", false);
     p.own_creature_enters_opp_life_loss = params.value("own_creature_enters_opp_life_loss", 0);
     p.own_creature_enters_opp_damage = params.value("own_creature_enters_opp_damage", 0);
