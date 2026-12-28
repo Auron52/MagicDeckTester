@@ -244,7 +244,7 @@ self target was already offered. Parent decisions recorded verbatim:
 |---|---|---|---|
 | int11a (burst4, full) | 973e1e29f | build=0 (75 min, 658 steps, NO compile error in any of the four branches) | the burst's own test run was useless: cards.json failed to load ("Unknown keyword: Dredge"), so 471 cases threw; killed it (my run) and re-ran the suite through box_lane on the same binary with the fixed cards.json (`build/scratch/int11/t1.out`) |
 | int11b (burst4, incremental) | 825f0fb8f minus the TurnSolver edit | build=0 (3 min: test TU + link) | diagnostic INFO in the 8 Rack tests; `-tc="8RACK*"`: 21/22 pass, Pack Rat K = 2 plan absent (root-caused, fixed in 825f0fb8f) |
-| int11c (burst4) | 3de00cadc | build=0 test=0, 5991/5991 | phase 1 green; binary was `build/scratch/land1228/bin/mtg` (now `mtg.int11c`) |
+| int11c (burst4) | 3de00cadc | build=0 test=0, 5991/5991 | phase 1 green (never copied to `build/scratch/land1228/bin/`; that directory did not exist before int11g) |
 | int11d (burst4) | bc4a6ba88 | build=1 | the Delver bit-field CHECK bind (the only compile error), fixed in 1a89b4635 |
 | int11e (burst4) | 8ec5b278d | build=0; own test run void (cards.json "Unknown keyword: Delve", fixed in fba917540) | rerun on the same binary (box_lane): 6169 cases, 6158 pass, 11 fail (20 assertions); `build/scratch/int11/t_int11e.out`; the 11 are sec. 5 |
 | int11f (burst4) | 10851367a | build=1 (256/659) | test_w3_hold.cpp:530: its scripted H5 replay lambda returned `vector<ForecastTurn>`; duel-slowfix P1 changed `ForecastCounterAlts::make` to return `Made` (turns + units). Fixed in 8717f760e; the 21 other unbuilt TUs depending on the changed duel headers syntax-checked clean first |
