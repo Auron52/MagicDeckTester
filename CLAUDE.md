@@ -128,8 +128,9 @@ the CPU if possible."*), checking memory (`free -g`) first.
        new viewer code, land it on the branch and fast-forward the primary checkout
        (`git -C /workspaces/MagicDeckTester pull --rebase`), then restart there.
     2. **Before removing, pruning, resetting or recreating ANY worktree or clone, run
-       `python3 scripts/check_references_safe.py`** (all worktrees) and commit + push every file it
-       lists. Remove worktrees with **`scripts/safe_worktree_remove.sh <path>`**, never a bare
+       `python3 scripts/check_references_safe.py <path>`** on THAT checkout and commit + push every
+       file it lists. Use `--all` only for a deliberate full audit. Remove worktrees with
+       **`scripts/safe_worktree_remove.sh <path>`**, never a bare
        `git worktree remove` / `rm -rf` (`worktree_audit.py --prune-stale` runs the same scan).
     3. **Commit AND push a new reference the moment it appears** — or confirm it is already on
        `origin/references-autosave` (the scanner checks exactly that). A local commit alone is
@@ -140,8 +141,10 @@ the CPU if possible."*), checking memory (`free -g`) first.
        the original in place. 2026-10-06: an agent committed the user's freshly saved Bruna /
        CritterLifegain references from its own tree, pushed them, and the originals vanished from
        the primary checkout — one of them existed only on the autosave branch until restored.
-    4. **Session-close checklist item:** run `python3 scripts/check_references_safe.py`; a
-       non-zero exit means a reference is not safe yet — fix it before ending the session.
+    4. **Session-close checklist item:** run `python3 scripts/check_references_safe.py` on the
+       PRIMARY checkout. It is read-only, so start it in the background while continuing other
+       work; do not hold a session handover just to wait for it. If it reports an unprotected
+       reference, commit and push that file promptly.
     5. **What the viewer does by itself** (defence in depth, not a substitute for 1-4): each save
        copies the file to `$MDT_REFERENCE_BACKUP_DIR` (default `~/.mdt-reference-backups/<repo>/`,
        never overwritten — **in the devcontainer `~` is the container's throwaway overlay, so start
@@ -748,7 +751,8 @@ the CPU if possible."*), checking memory (`free -g`) first.
        head. Arm a background waiter: `python3 scripts/push_queue.py wait` (`run_in_background`; it exits
        0 at your turn, and 75 after 110 min so you can re-arm it). Commits you make meanwhile ride along.
     3. **At your turn** (you hold the lease): `git fetch` + `git rebase origin/<shared>` (never merge),
-       `scripts/check_references_safe.py`, and -- when the rebase replayed someone else's gated changes or
+       `scripts/check_references_safe.py` on the PRIMARY checkout, and -- when the rebase replayed
+       someone else's gated changes or
        your own commits touch gated paths -- rebuild (`./build.sh`, i.e. `mtg` + `mtg-analyze` ONLY) + smoke
        + `test/check_gt_logs.py`. **Never build or run the full `mtg-test` under the lease** (USER
        2026-12-04: *"we must not need to build every unit test for smoke or full regression. Only overnight

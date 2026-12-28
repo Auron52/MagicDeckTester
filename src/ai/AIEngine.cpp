@@ -25,6 +25,7 @@
 #include "TranspositionTable.h"
 #include "SearchBudget.h"
 #include "GameWorkMeter.h"   // gamework::t_bottom_* (BottomCostScope)
+#include "../core/WorkCounters.h"   // workctr::t_priced (MTG_DECISION_PROGRESS priced_ms)
 #include "TurnCensus.h"   // per-decision census: the `site` tag for the executor's RE-SOLVE roots
 #include "Profiler.h"
 #include "PostApplyOracle.h"  // MTG_POST_APPLY_ORACLE: the post-apply payment audit (diagnostic, default off)
@@ -6076,6 +6077,7 @@ try
                 s_decision_progress ? std::chrono::steady_clock::now()
                                     : std::chrono::steady_clock::time_point{};
             const long long dp_work0 = s_decision_progress ? gamework::t_used : 0;
+            const long long dp_priced0 = s_decision_progress ? workctr::t_priced : 0;
             int committed_win       = m_max_turns + 1;
             int committed_sub_depth = 0;
             // EXPERIMENTAL (MTG_HONEST_PLAY, default off): run the search's forward model
@@ -6500,10 +6502,12 @@ try
                                    : m_in_rollout ? "roll"
                                                   : "real";
                 std::fprintf(stderr,
-                             "[dprog] %s t%d %s ms=%.0f units=%lld work=%lld game_work=%lld %s\n",
+                             "[dprog] %s t%d %s ms=%.0f units=%lld work=%lld game_work=%lld priced_ms=%lld limit=%lld %s\n",
                              dp_tag, state.turn_number, is_pre_combat_main ? "pre " : "post",
                              dp_ms, static_cast<long long>(budget.Used()),
-                             gamework::t_used - dp_work0, gamework::t_used, AlchemistComboRouteStatsBrief().c_str());
+                             gamework::t_used - dp_work0, gamework::t_used,
+                             (workctr::t_priced - dp_priced0) / 1000000, static_cast<long long>(budget.Limit()),
+                             AlchemistComboRouteStatsBrief().c_str());
                 std::fflush(stderr);
             }
             // Committed-depth telemetry (MTG_ROLLOUT_STATS): what iterative deepening actually

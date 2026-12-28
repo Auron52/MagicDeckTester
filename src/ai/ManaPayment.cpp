@@ -13000,6 +13000,9 @@ static bool TapForCostSharedCore(GameState& state, const ManaCost& cost_in, bool
     // the taps it chose, then float-only. Null on every thread unless the oracle is mid-apply, and
     // keyed on the state object, so every other payment (search, play, a probe on a scratch copy)
     // takes the path below untouched.
+    // MANA ORACLE reveal points (RevealTrack, ManaOracle.h): an outermost payment request on the board the oracle tracks
+    // is reported before it is served. Records only; null on every thread unless the oracle is mid-apply.
+    if (t_pay_nest == 1) { manaoracle::NoteRevealPay(state); }
     if (manaoracle::t_hook != nullptr && t_pay_nest == 1 && &state == manaoracle::t_hook->target)
     { return manaoracle::ScriptedPay(state, cost_in, for_creature, available, honor_legacy_cco); }
     // STORAGE ACTIVATION AMOUNT (StorageTrimToBill, above): the storage lands this outermost payment may activate, as

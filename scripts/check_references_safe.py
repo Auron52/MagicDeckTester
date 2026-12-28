@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Is every hand-played reference game SAFE? Run before removing/pruning/recreating ANY worktree or
-clone, and at session close.
+"""Is every hand-played reference game SAFE? Check the primary checkout at session close;
+check a named worktree before removing, pruning, or recreating it.
 
 WHY. The play viewer saves the user's hand-played games under <checkout>/references/. On 2026-10-05
 a week of them was lost because a viewer had been started from a scratch worktree that was then
@@ -8,16 +8,20 @@ wiped with the container. A reference is SAFE only when its exact bytes are on a
 on origin (or on the play viewer's references-autosave branch). Anything else is one
 `git worktree remove`, `git clean`, or container rebuild away from being gone forever.
 
-WHAT. For the primary checkout and every linked worktree (`git worktree list --porcelain`), or just
-the PATHs given, list each file under references/ that is untracked or modified vs HEAD and whose
-blob is NOT present in any of:
+WHAT. For the primary checkout, every linked worktree with --all, or just the PATHs given,
+list each file under references/ that is untracked or modified vs HEAD and whose blob is NOT
+reachable from any of:
   * refs/remotes/origin/*        (all of origin's branches, as last fetched)
   * refs/heads/references-autosave and refs/remotes/origin/references-autosave
 Exit 1 if any such file exists (each is printed with the command that would protect it), else 0.
 
-  python3 scripts/check_references_safe.py              # every worktree of this repo
+  python3 scripts/check_references_safe.py              # primary checkout only
+  python3 scripts/check_references_safe.py --all        # deliberate audit of every worktree
   python3 scripts/check_references_safe.py <path> ...   # only these checkouts/worktrees
   python3 scripts/check_references_safe.py --fetch      # `git fetch origin` first (fresher refs)
+
+The scan is read-only. Start it in the background during a session handover; do not hold the
+handover just to wait for it. If it finds an unprotected file, commit and push that file.
 
 A file that is ONLY on the local references-autosave branch counts as present but is reported as a
 WARNING (the branch is in the shared object store, so it survives a worktree removal -- not a
@@ -62,6 +66,25 @@ def blobs_in(repo, ref):
     return s
 
 
+def remote_reference_blobs(repo):
+    """Blob ids reachable through references/ from origin's branches, in one Git walk.
+
+    A blob in a branch's history remains protected by that branch even if it is no longer
+    in the tip tree. Tree ids in rev-list's output cannot equal a hash-object blob id.
+    """
+    refs = git(repo, "for-each-ref", "--format=%(refname)", "refs/remotes/origin").stdout.splitlines()
+    refs = [ref for ref in refs if not ref.endswith(b"/HEAD")]
+    if not refs:
+        return set()
+    r = subprocess.run(["git", "rev-list", "--objects", "--stdin", "--", "references/"],
+                       cwd=repo, input=b"\n".join(refs) + b"\n", capture_output=True)
+    if r.returncode != 0:
+        raise RuntimeError(f"git rev-list --objects (in {repo}) failed: "
+                           f"{r.stderr.decode(errors='replace').strip()}")
+    return {line.split(b" ", 1)[0].decode("ascii") for line in r.stdout.splitlines()
+            if b" references/" in line}
+
+
 def at_risk_files(tree):
     """Untracked or modified (not deleted) files under references/ in worktree `tree`."""
     out = git(tree, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--", "references").stdout
@@ -84,7 +107,13 @@ def at_risk_files(tree):
 
 def main(argv):
     do_fetch = "--fetch" in argv
+    scan_all = "--all" in argv
+    unknown = [a for a in argv if a.startswith("--") and a not in ("--fetch", "--all")]
+    if unknown:
+        raise RuntimeError(f"unknown option(s): {' '.join(unknown)}")
     paths = [a for a in argv if not a.startswith("--")]
+    if scan_all and paths:
+        raise RuntimeError("--all cannot be combined with worktree paths")
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     anchor = paths[0] if paths else here
     if do_fetch:
@@ -93,7 +122,12 @@ def main(argv):
             print("WARNING: git fetch origin failed; using the remote refs as last fetched:",
                   r.stderr.decode(errors="replace").strip())
 
-    trees = [os.path.abspath(p) for p in paths] if paths else worktrees(anchor)
+    if paths:
+        trees = [os.path.abspath(p) for p in paths]
+    else:
+        trees = worktrees(anchor)
+        if not scan_all:
+            trees = trees[:1]
     unsafe, warn, scanned = [], [], 0
     remote_cache = {}
     for tree in trees:
@@ -104,13 +138,8 @@ def main(argv):
         common = os.path.realpath(git(tree, "rev-parse", "--path-format=absolute",
                                       "--git-common-dir").stdout.decode().strip())
         if common not in remote_cache:
-            refs = git(top, "for-each-ref", "--format=%(refname)", "refs/remotes/origin").stdout.decode().split()
-            remote = set()
-            for ref in refs:
-                if ref.endswith("/HEAD"):
-                    continue
-                remote |= blobs_in(top, ref)
-            remote_cache[common] = (remote, blobs_in(top, "refs/heads/" + AUTOSAVE))
+            remote_cache[common] = (remote_reference_blobs(top),
+                                    blobs_in(top, "refs/heads/" + AUTOSAVE))
         remote, local_autosave = remote_cache[common]
         files = at_risk_files(top)
         scanned += 1
