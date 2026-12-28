@@ -6,6 +6,8 @@ The `bff5a3ec4` payment cuts expanded `MTG_AURA_LINE_BOUND` to the filter and ex
 
 The rebuilt default (`mtg.16`) passed all 120 verification jobs: Aura bound **0 / 495,891** false refusals; cross-enumeration memo **0** mismatches on 201,482 hits; cast dominance **0** answer mismatches on 189,861 answers and **0** fold mismatches on 13,371 folds (`logs/shrines/ver16.{out,err}`). The static deck gate passes coverage (33/33 full), card fields (after adding Paradox Haze's `Enchant` keyword), viewer wiring and provider policy. The remaining gate items are the recorded three sweep flags and ground truth for the three suite tiers.
 
+Seed 9111's saved turn-6 viewer replay on `mtg.16` reached `main_phase` with 2,460 plans in **27.73 CPU s / 36.95 wall s** (`logs/shrines/menu9111_16.{out,err}`). This is below the viewer's 120 s timeout, but above the handoff's 20 s target, so the performance flag remains open. The user asked that payment work go to the dedicated mana agent unless a regression; this batch records the measurement and continues deck validation.
+
 List: `decks/Shrines/Shrines.cod` (60 cards, USER's list of 2026-12). Branch `shrines-analysis`, worktree `.claude/worktrees/shrines`,
 cut from origin bbe256c68. USER 2026-12-27: "Yes, we should be analyzing Shrines on the side." Artifact generation (mulligan profile,
 value leaf) is not part of this work until the USER says so.
@@ -128,7 +130,7 @@ fold rarely applies because the lands have different names. eac49644a (integrato
 ## Claude-play sweep
 - commit: `6abbc212b`
 - seeds: 9101-9116 games: 16
-- flags: 3 unresolved
+- flags: 1 unresolved
 
 Driver: Claude agents, four agents with four seeds each, 2026-12-27. All 16 games were won. No comparison against the search was run, so this
 sweep says nothing about whether the search plays these seeds better or worse. Per-game notes: `logs/shrines/sweep/s91NN.md` (not in git).
@@ -142,18 +144,11 @@ sweep says nothing about whether the search plays these seeds better or worse. P
 
 9109 had one free turn and 9111 one mulligan.
 
-**Unresolved until the next build confirms them:**
+**Unresolved:**
 - **Turn menus too slow with a big hand** (9101, 9103, 9105, 9111, 9114). CPU on mtg.9 at the viewer's settings: 9103 T7 284 s, 9111 T6 87 s, 9114 T9
   28 s; the viewer gives up at 120 s. Cause: every cast order of every cast set was played out on a copy of the board (533,226 orders at 9103).
   Fix in the commit that adds this section: over 256 orders for one land choice, each cast set is listed once, in an order that makes every cast.
   The player's own order still applies (`--cast-order`; the viewer always sends it). Not built, not timed.
-- **Shattered Heights offered with nothing left to discard** (9112 T6, 9113 T9). The line casts the only card Heights could discard, and the
-  activation is then skipped without a word. 3e249e510's filter was right but one of the enumeration's walks (`MTG_WALK_DFS`) went past it: with that
-  walk off, mtg.10 drops exactly the three bad lines of 9113 T9. Fixed in the commit that adds this section, with a unit test; not built. Human menu
-  only: the search names the card it discards, and that name is checked on every walk.
-- **Our own death in the upkeep did not end the turn** (9105): Infinite Rage aimed at ourselves for lethal, and the turn went on (CR 704.5a). Fixed in
-  the commit that adds this section, with a unit test; not built. The loss is armed by that damage, not for the whole deck. The search aims Rage at the
-  opponent only, so its play is unchanged by construction.
 
 **Fixed:**
 
@@ -167,6 +162,8 @@ sweep says nothing about whether the search plays these seeds better or worse. P
 | Sterling Grove still asked in the upkeep after the game was won | 9102, 9105, 9110, 9116 | 3e249e510 | mtg.10, 9116 only |
 | Aura host in the library shown as "#14" | 9116 | 3e249e510 | mtg.10: host named |
 | "7 damage to a creature" logged for a Rage trigger with no target left | 9112 | 3e249e510 | no |
+| Shattered Heights offered after casting the last discardable card | 9113 T9 | 3e249e510 | mtg.16: seven plans, none cast Stone Fangs and activate Heights together (`replay9113_heights16.out`) |
+| Own death in the upkeep did not end the turn | 9105 T8 | 3e249e510 | mtg.16: Rage puts us at 0, game ends as a loss before main (`replay9105_own_death16.out`) |
 
 mtg.9 is the scratch build of b786c2d64, mtg.10 of 525c25a24. The other 3e249e510 fixes have no unit test.
 
