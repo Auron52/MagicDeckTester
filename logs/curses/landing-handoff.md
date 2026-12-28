@@ -1,14 +1,18 @@
 # Curses landing -- handoff (claude curses-land subagent -> Codex, 2026-12-28 ~20:00 UTC)
 
-## Current owner state — 22:23 UTC (supersedes historical snapshots below)
+## Current owner state — 22:46 UTC (supersedes historical snapshots below)
 
-Owner Codex `/root/curses_resume`; same active objective/goal. Source is frozen and uncommitted on wip/curses-land-20261228, HEADed2e73b25; final source hash599files is `7cda1682f97ad69f22700b5f61e72570a2933fc2cf7cda0f1c6a17b525ddc0ea`. Final canonical build1281759/native69239/waiter238 PASSEDrc0 at22:09:32 (all478normal targets after staged heavy1/normal4). Source before/after hashes match exactly. Compiler1293633/monitor1293634 finished; one inherited AA enum deprecation warning, no errors. First build1214304 is historical NON-FINAL evidence. Unit/scenario wrappers are admitted only when their small-lane slots free; no tests had started when identities were captured22:10.
+Owner Codex `/root/curses_resume`; same active objective/goal. Source is frozen at unit/scenario-tested checkpoint272de0274 on wip/curses-land-20261228; later local changes are matrix/docs only; final source hash599files is `7cda1682f97ad69f22700b5f61e72570a2933fc2cf7cda0f1c6a17b525ddc0ea`. Final canonical build1281759/native69239/waiter238 PASSEDrc0 at22:09:32 (all478normal targets after staged heavy1/normal4). Source before/after hashes match exactly. Compiler1293633/monitor1293634 finished; one inherited AA enum deprecation warning, no errors. First build1214304 is historical NON-FINAL evidence. Unit/scenario wrappers are admitted only when their small-lane slots free; no tests had started when identities were captured22:10.
 
-Final units1279717/native24339/waiter231 PASSEDrc0 at22:21:38: Curses67/67 (3512assertions), landwipe62/62 (8227assertions), full mtg-test5794/5794 (4103335assertions). Post-test identity check22:22:17 PASSED: all5binary SHA256s unchanged,599-file source equals compiled and pre-unit fingerprints; artifacts FINAL_UNITS.BIN.after.sha256, FINAL_UNITS.SOURCE.after.json, FINAL_UNITS.IDENTITY.PASS.json. Full verify_deck spine1299147/native37233/waiter282 now waits side lock, then lane2cap2+taskset0-1. Full scenario corpus1328778/native71672/waiter330 STARTED22:16:17, lane1cap3/taskset0/SCEN_JOBS1/no side. Guards compare source content hash, not HEAD, so this checkpoint commit does not invalidate active/queued inputs. All markers are under `$S`. This is a unit-tested WIP checkpoint, NOT landing-ready: runtime/formal gates below remain pending. Root owns combined candidate and freshPGO BEFORE formal long AB/cost/miner, then Horizon-honest tie-break5c2 AFTER gates (leaf_tiebreak_check.py12×1000×2=24K/deck, NOT full learned-value regeneration). Parent owns all-tier GT/shared landing; child only commits/pushes its own WIP.
+Final units1279717/native24339/waiter231 PASSEDrc0 at22:21:38: Curses67/67 (3512assertions), landwipe62/62 (8227assertions), full mtg-test5794/5794 (4103335assertions). Post-test identity check22:22:17 PASSED: all5binary SHA256s unchanged,599-file source equals compiled and pre-unit fingerprints; artifacts FINAL_UNITS.BIN.after.sha256, FINAL_UNITS.SOURCE.after.json, FINAL_UNITS.IDENTITY.PASS.json. Full verify_deck spine1299147/native37233/waiter282 completedrc1 at22:36:10:10PASS,1nonblockingSKIP(clauseledger),1blockingFAIL(regression_tiers PARTIAL/noGT); no runtime/viewer gap. Post-spine source/mtg identities rechecked22:37:59. Mechanical350 completedrc0 at22:39:19, all47jobs/350per-game records complete;40OFFneutralPASS and10backstopgamesPASS. Sole depth outlier2045gi43 recovered atd5b320/d8b0;5/5loggedrecovery complete, waiter414closed0. No Curses engine remains running; formal pools wait combinedPGO. Full scenario corpus1328778/native71672/waiter330 PASSEDrc0 at22:31:16,870/870,0failed,0error; waiter330closed0. Scenario post-source/mtg identity recheck22:32:01PASS (FINAL_SCENARIOS.IDENTITY.PASS.json). Guards compare source content hash, not HEAD, so checkpoint commits do not invalidate active/queued inputs. All markers are under `$S`. This is a unit/scenario-tested WIP checkpoint, NOT landing-ready: runtime/formal gates below remain pending. Root owns combined candidate and freshPGO BEFORE formal long AB/cost/miner, then Horizon-honest tie-break5c2 AFTER gates (leaf_tiebreak_check.py12×1000×2=24K/deck, NOT full learned-value regeneration). Parent owns all-tier GT/shared landing; child only commits/pushes its own WIP.
 
 Formal unrun manifests are now all max8/unwon9: main2800quality+5e, mechanical350, searched-discard200, cost270. Previous12-turn recipes survive ONLY as manifest.max12-diagnostic.UNRUN.json (not launched/not default evidence). Miner alreadymax8. Large pools held for rootPGO/resource check; bounded Release mechanical/debug only until then. Preserve exact transmute pruneON, amendmentOFF, N4standard/N5two-headed and PRIMARY's byte-identical authoritative Curses list.
 
-Native ownership timer1316224/native17952/verified waiter314 checks every20minutes, next22:22:13UTC; separate2h deadline22:59:41UTC then recurring2h. Prior249failed to deliver its due notice and was terminated after the manual22:01check. Same-type backup `/root/continuity_backup` verified, root first backup. Host-closure autonomous survival remains unavailable, so owner turn stays active. Other agents own all other worktrees/PRIMARY.
+Native ownership timer1316224/native17952 checks every20minutes; verified event notifier361 delivered the22:42:13 notice and ownership was audited; next23:02:13UTC; separate2h deadline22:59:41UTC then recurring2h. Prior249failed to deliver its due notice and was terminated after the manual22:01check. Same-type backup `/root/continuity_backup` verified, root first backup. Host-closure autonomous survival remains unavailable, so owner turn stays active. Other agents own all other worktrees/PRIMARY.
+
+22:25 checkpoint272de0274ee505a14c20eb893a6c443d80187d07 pushed to origin/wip/curses-land-20261228; src tree00ade07fa335f48ec3152d6d2ec33341ba8eb112. Windows run52398487867 is watched by gh PID1348404/native79654,60s interval, verified completion waiter360, WINDOWS_CI.DONE marker. Root received exact tested checkpoint for the combined candidate. Runtime spine STARTED22:23:16 (lane2/taskset0-1), acquired common side lock between CoinA/B traces; CoinB queues normally. Ownership due event22:22:13 was observed/audited; next22:42:13. Independent verified event-file notifier361 now covers native ownership/status events, with old314 retained; the durable native timer remains1316224 and separate2h deadline22:59:41.
+
+22:27 bounded mechanical350 is queued: **wrapper1352585/native90742/verified completion waiter365**, `bash $S/run-final-batch.sh codex-final-verify 2`. It waits common side lock after the active spine/CoinB, then fresh>=8GiB/source-hash guard and box_lane2cap2/slot, engine2threads; no engine STARTED yet.47jobs/350games:40newhooks-OFF neutrality,10candidate backstop games and100commonseed games each atdepth0/3/5, allmax8. Own finalRelease binary, no formal quality/cost/oracle/miner evidence inferred. Markers codex-final-verify/STARTED,DONE; source/binary/manifest identities and wrapper/engine PIDs are recorded there. Other formal stages still wait root's combinedPGO.
 
 ## Codex takeover — 2026-12-28 (historical)
 
@@ -536,3 +540,44 @@ Unit/scenario lane queue is legitimate contention: Triple viewer1slot+Coin bound
 Parent directed removing ONLY confirmed never-started2slot scenario queue head. Paused/verified no STARTED marker/no mtg descendants, terminated exact owned queued wrapper1303284+box_lane1324093+sleep1327765, with details FINAL_SCENARIOS.QUEUE_REPLACED.json; all are gone, no orphan lock. Old scenario native97927/waiter293closed143. Units1 admitted immediately22:12:04. **Curses67/67PASS,3512assertions; landwipe62/62PASS,8227assertions. Full mtg-test running**, final unit marker pending.
 
 Replacement scenario **PID1328778/session71672/verified waiter330**, same codex-final-scenarios.sh/sourcehash/fullcorpus/STARTED+DONE contracts, only concurrency changed to box_lane1cap3+taskset0+SCEN_JOBS1, no side lock. It queues afterunits and can use a single freed slot; parent/backup informed. Source and before-binary identities remain frozen; after-test identity check still mandatory before checkpoint.
+
+
+### 22:31 UTC historical tail review and evidence integrity
+
+All14 immutable pre-bucket d3b0 tail blocks were inspected;33/42games finished,9hit the explicit2000000-unit abandonment cap. These capped screen rows cannot serve as complete quality evidence. Runtime below includes abandoned work; avg labels omit abandoned games. All jobs requested3games, used6workers/cap4GB, and completed the process rc0.
+
+| Seed | Played/3 | Total wall seconds | Avg of played |
+|---|---:|---:|---:|
+|30261|3/3|48.349|6.3333|
+|30281|2/3|66.885|7.5000|
+|30321|1/3|134.802|6.0000|
+|30341|3/3|72.647|5.6667|
+|30361|2/3|75.619|6.5000|
+|30381|3/3|15.306|5.3333|
+|30401|3/3|51.709|7.6667|
+|30421|2/3|75.941|6.0000|
+|30441|3/3|85.751|6.6667|
+|30461|2/3|80.211|5.0000|
+|30481|2/3|71.058|6.5000|
+|30501|3/3|52.207|6.0000|
+|30521|2/3|61.767|6.0000|
+|30541|2/3|113.093|6.5000|
+
+Only30381 is a competitive new tail candidate; the already inspected30301x3 remains the regression choice. Overnight30381 uses ONLYgi0..1 because gi2atd5 took43.236s. Both candidates/depths are queued for current-source max8 recheck before any suite row is added.
+
+Scratch searched-discard summary now also requires rc0, exact manifest/result jobs, all requested games and per-game outcomes, and agreement with horizon-derived aggregate scores. It rejects duplicate/short/missing results; reports physical-copy ambiguity, empty/malformed/incomplete fans and zero-label coverage without false zero-regret certification. Five synthetic integrity cases passed (ambiguous copies, zero labels, duplicate result, missing game, empty trace block), artifacts `$S/discard-parser-checks/results.json`. No engine source changed.
+
+22:35 unlaunched main2800 manifest regenerated from make_manifest.py to explicitly pin every cleanup/rollout/blind/oracle flag: cleanupON except cleanupGeneric; rolloutsON except generic/cleanupGeneric; blindOFF except blind; oracle slotsOFF except their respective arms. This removes reliance on inherited/default values; the wrapper already unsets the3-state BOTTOM_VIA_DISCARD override. Verified2800unique jobs, allmax8, correct flags for every arm; the1200-job oracle reference was regenerated from that same queue. No running recipe or source changed. Unit completion waiter231 closed0; scenario waiter330 closed0. Runtime spine is now in play_invariants after both mismatch arms completed; inspect final gate results before claiming them clean.
+
+Reference safety pre-checkpoint scan completedrc0:114checkouts/worktrees; every changed/untracked reference protected on origin/autosave;2missing prunable trees skipped. Artifact `$S/reference-safety-precheckpoint.txt`.
+
+
+### 22:46 UTC mechanical convergence and side release
+
+Mechanical350 completedrc0 at22:39:19, waiter365closed0;47exact result keys/all350requested per-game outcomes, no abandonments. All40newhooks-OFF games reproduce the verified fc4 snapshot avg+digest.100games/depth, seed2002, max8: d0avg7.74/69wins, d3b10avg6.27/96wins, d5b20avg6.28/96wins. The sole d5worse isgi43/seed2045,T6→T7.
+
+Logged pooled recovery wrapper1382405/native81320/waiter414 completed5/5rc0: d3b10T6(5379units),d5b20T7(27575),d5b80T7(63682),d5b320T6(257176),d8b0T6(38144). Every arm kept the identical7-card hand without bottoming and no cleanup discard occurred. Unlimitedd8 reproduces d3 turns exactly; d5b320 finds anotherT6line. The T1fetch/land choice changes the subsequent library draws; d3/unlimited develop3Birds andThirst/Misfortunes while d5b20 playsBloodletting first. Classified recoverable budget churn, no deleted line or bucket regression. See codex-depth-recovery/classification.json and five full JSON traces. Both mechanical/recovery source,binary,manifest identities were rechecked22:44:54 unchanged (IDENTITY.PASS.json in each directory). Common side/lane released; no Curses engine active.
+
+Current-source screened backstops:30301x3d3=3.395s/88916units,d5=8.486s/212502,maxgame5.952s;30381x2d3=6.738s/242453,d5=7.450s/222702,maxgame5.435s. All10games complete. Four d3/d5 rows added to regression/overnight, none smoke; disjoint seeds, harness supplies weight1 and2Munit guard. Matrix-only commit follows separately so root can import it without touching frozen compiled source. Parent retains acceptedGT responsibility.
+
+Matrix-only commit:2123b6d01d3205b48ec1b903f7851d827871d5bf (test/regression_cases.sh only),src tree still00ade07fa335f48ec3152d6d2ec33341ba8eb112. Root may cherry-pick it independently of this evidence document update. Recovery engine1382936 finishedrc0; waiter414closed0, source/binary/manifests rechecked22:44:54. Owner remains active for formal PGO stages.
