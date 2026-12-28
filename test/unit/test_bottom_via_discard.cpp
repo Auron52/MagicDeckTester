@@ -454,3 +454,34 @@ TEST_CASE("Ship opt-in: Cantrips with no keep table bottoms via its buckets by d
         { ArmScope arm{{heurarm::BOTTOM_VIA_DISCARD, 0}}; CHECK(RunBottom(aprof, s, 1, &trials) == base); CHECK(trials > 0); }
     }
 }
+
+TEST_CASE("Ship opt-in: Panglacial Ramp with no keep table bottoms via the USER's buckets; overrides restore rollouts")
+{
+    EnsureCardsBvd();
+    const Decklist deck = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Panglacial Ramp/Panglacial Ramp.cod"));
+    MulliganProfile prof = LoadDeckProfile(ResolveHeuristicDefaultsPath("decks/Panglacial Ramp/Panglacial Ramp.profile.json"));
+    prof.exhaustive_keep.reset();   // the pre-keep-table route, whatever the deck ships later
+
+    // USER 2026-12-27: down to four cards with two normal lands and a Krosan Verge, keep them and Mirari's Wake.
+    {
+        const GameState s = FixedHandState(deck, 84001, { "Forest", "Temple Garden", "Krosan Verge", "Mirari's Wake",
+                                                          "Debt to the Deathless", "Panglacial Wurm", "Exploration" });
+        GameState after;
+        int trials = -1;
+        RunBottom(prof, s, 3, &trials, nullptr, &after);
+        CHECK(trials == 0);
+        std::vector<std::string> kept;
+        for (const Card& c : after.ActivePlayer().hand) { kept.push_back(c.m_name.str()); }
+        std::sort(kept.begin(), kept.end());
+        CHECK(kept == std::vector<std::string>{ "Forest", "Krosan Verge", "Mirari's Wake", "Temple Garden" });
+    }
+    const GameState s = OpeningState(deck, 84002);
+    REQUIRE(ResolveProvider(s).ShipsBucketBottoming(s));
+    int trials = -1;
+    CHECK(RunBottom(prof, s, 1, &trials) == SequentialCleanupPicks(s, prof, 1));
+    CHECK(trials == 0);
+    std::vector<int> roll;
+    { ArmScope arm{{heurarm::BOTTOM_VIA_DISCARD, 0}}; roll = RunBottom(prof, s, 1, &trials); }
+    CHECK(trials > 0);
+    { ArmScope arm{{heurarm::PANGLACIAL_BUCKET_BOTTOM, 0}}; CHECK(RunBottom(prof, s, 1, &trials) == roll); CHECK(trials > 0); }
+}

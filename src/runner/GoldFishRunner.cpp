@@ -724,6 +724,7 @@ bool GoldFishRunner::DeckTouchesOpponentZones(const Decklist& deck, bool library
             // "Target player draws X" aimed at the opponent (Stroke of Genius): a forced-draw
             // deck-out needs a library to empty (opponentdeck::ForcedDraw).
             if (def->params.draw_target_player) { return true; }
+            if (def->params.upkeep_shrine_discard > 0) { return true; }   // Honden of Night's Reach: the opponent's hand
             if (def->params.threshold_loot_cost.has_value()) { return true; }
             if (def->params.grants_tap_mill_toughness) { return true; }
             if (def->params.attack_defending_player_reveal_land_to_hand) { return true; }
@@ -753,6 +754,8 @@ bool GoldFishRunner::DeckTouchesOpponentZones(const Decklist& deck, bool library
 //        out): the opponent discards its whole hand at its end step. USER 2026-11-22: "a bit messy", but "some decks
 //        literally lose to the card" "(and it protects your board)". A real opponent would deploy a creature first;
 //        MTG_FREE_TURN_SIRE_FAIR (default ON) vetoes the lock when the discarded hand held a castable nonland permanent.
+//   IN   upkeep_shrine_discard (Honden of Night's Reach): with enough Shrines the opponent discards its whole hand at our
+//        upkeep. PROVISIONAL, a USER question (docs/design/analysis-Shrines.md).
 //   IN   annihilator (Emrakul 6, Ulamog the Infinite Gyre 4): the opponent sacrifices N permanents per attack,
 //        oldest first (ApplyAnnihilator), lands included; one or two attacks empty its board.
 //   OUT  combat_damage_each_discards (Neheb): only OUR discard is modelled (Combat.cpp
@@ -789,6 +792,7 @@ bool GoldFishRunner::DeckMayLockOpponent(const Decklist& deck)
             const CardParams& p = def->params;
             if (p.exile_all_permanents_hands_graveyards || p.annihilator > 0
                 || (sire_in && p.endstep_each_player_discards_hand)
+                || p.upkeep_shrine_discard > 0
                 || p.etb_destroy_artifact_enchantment_land || p.sac_outlet_destroy_nonbasic_land
                 || p.saga_ch3_gain_control_opp_permanent || p.cast_trigger_destroy_target_permanents > 0)
             { return true; }
@@ -2075,6 +2079,9 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         bool top_land = false;
         // Maze's End I3: Exploration's static drops / Burgeoning + Manabond's crossing puts (GameState flags).
         bool static_land_drops = false, crossing_land_put = false;
+        // Shrines (GameState::deck_has_upkeep_shrines / deck_has_first_main_shrines), and the Paradox Haze refusal below.
+        bool upkeep_shrines = false, first_main_shrines = false, enchantment_land = false;
+        std::string extra_upkeep_card, other_upkeep_card;
         // The land-search cluster (see GameState::deck_has_land_search): the master param.
         bool land_search = false;
         // Panglacial Wurm (GameState::deck_has_library_search_cast).
@@ -2237,6 +2244,13 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 if (d->params.static_extra_land_drops > 0) { static_land_drops = true; }
                 if (d->params.opponent_land_play_put_land_from_hand
                     || d->params.endstep_may_dump_hand_lands_discard_hand) { crossing_land_put = true; }
+                if (d->params.upkeep_shrine_damage > 0 || d->params.upkeep_shrine_discard > 0 || d->params.upkeep_shrine_tokens > 0
+                    || d->params.upkeep_shrine_life > 0 || d->params.upkeep_shrine_tutor) { upkeep_shrines = true; }
+                if (d->params.first_main_shrine_mana || d->params.first_main_shrine_loot || d->params.first_main_shrine_drain)
+                { first_main_shrines = true; }
+                if (d->params.mana_per_own_enchantment) { enchantment_land = true; }
+                if (d->params.extra_upkeep_after_first) { extra_upkeep_card = d->card.m_name.str(); }
+                if (DefHasNonShrineUpkeepTrigger(d->params)) { other_upkeep_card = d->card.m_name.str(); }
                 if (d->params.land_search_count > 0)       { land_search = true; }
                 if (d->params.cast_from_library_while_searching) { library_search_cast = true; }
                 if (d->params.etb_destroy_nonbasic_land_optional) { land_search = true; }   // White Orchid Phantom's basic search
@@ -2403,6 +2417,16 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         // so the untap walk, the site-10 extra-drop route and the crossing-land digit are dead code for that deck.
         state.deck_has_static_land_drops = garth || static_land_drops;
         state.deck_has_crossing_land_put = garth || crossing_land_put;
+        state.deck_has_upkeep_shrines     = garth || upkeep_shrines;
+        state.deck_has_first_main_shrines = garth || first_main_shrines;
+        state.deck_has_enchantment_land   = garth || enchantment_land;
+        // Paradox Haze's additional upkeep repeats only the Shrine triggers (PerformUpkeepShrines). Any other upkeep trigger in
+        // the deck would silently fire once instead of twice, so refuse the deck and name the card.
+        if (!extra_upkeep_card.empty() && !other_upkeep_card.empty())
+        {
+            throw std::runtime_error(extra_upkeep_card + ": its additional upkeep repeats only Shrine triggers, and this deck also "
+                                     "holds " + other_upkeep_card + ", which acts at the upkeep. Model that card's second upkeep first.");
+        }
         // Same reasoning: a clear bit proves no land-search source can exist (the stamp IS the
         // master param every land-search site tests), so skipping its walks is dead-code elimination.
         state.deck_has_land_search       = garth || land_search;
@@ -2810,6 +2834,9 @@ void GoldFishRunner::StampReachableOpponentRules(GameState& state, const Decklis
     state.deck_has_counter_ping = state.deck_has_counter_ping || rules.deck_has_counter_ping;
     state.deck_has_creature_enter_watcher = state.deck_has_creature_enter_watcher || rules.deck_has_creature_enter_watcher;
     state.deck_has_crossing_land_put = state.deck_has_crossing_land_put || rules.deck_has_crossing_land_put;
+    state.deck_has_upkeep_shrines = state.deck_has_upkeep_shrines || rules.deck_has_upkeep_shrines;
+    state.deck_has_first_main_shrines = state.deck_has_first_main_shrines || rules.deck_has_first_main_shrines;
+    state.deck_has_enchantment_land = state.deck_has_enchantment_land || rules.deck_has_enchantment_land;
     state.deck_has_cycle_draw_replacement = state.deck_has_cycle_draw_replacement || rules.deck_has_cycle_draw_replacement;
     state.deck_has_deeproot_pilgrimage = state.deck_has_deeproot_pilgrimage || rules.deck_has_deeproot_pilgrimage;
     state.deck_has_demon_triggers = state.deck_has_demon_triggers || rules.deck_has_demon_triggers;

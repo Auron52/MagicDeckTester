@@ -1,0 +1,39 @@
+{
+  "_comment": [
+    "Shrines (2026-12-27, part 2). Infinite Rage is uncastable off one Mountain. Shattered Heights discards it (its damage goes to our own creature, the only legal target); Sanctum of All puts it back in turn 4's first upkeep and it deals 3 in Paradox Haze's additional one. Resumed in main 1 with the drop spent: this deck searches one main per turn (uses_second_main is not set), so a frame resumed in main 2 is offered nothing."
+  ],
+  "deck": "decks/Shrines/Shrines.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "turn": 3,
+  "opponent_life": 3,
+  "resume_at": "main1",
+  "battlefield": [
+    {
+      "name": "Sanctum of All"
+    },
+    {
+      "name": "Sanctum of Shattered Heights"
+    },
+    {
+      "name": "Paradox Haze"
+    },
+    {
+      "name": "Mountain"
+    },
+    {
+      "name": "Ajani's Pridemate",
+      "sick": true
+    }
+  ],
+  "hand": [
+    "Honden of Infinite Rage"
+  ],
+  "library_filler": "Forest",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 0,
+  "max_turns": 7,
+  "expect_win_turn": 4,
+  "lands_played_this_turn": 1
+}

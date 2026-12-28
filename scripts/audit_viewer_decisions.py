@@ -125,6 +125,13 @@ MANIFEST = {
     "athreos_shroud": ("target", truthy),
     "keranos_first_draw":   ("target",             truthy),
     "klothys_first_main":   ("tutor_etb",          truthy),
+    # Shrines (2026-12-27): Infinite Rage's target per trigger copy; Sanctum of All's put (zone / name / decline) per
+    # upkeep; Calm Waters' "may draw X" (its discard is added below).
+    "upkeep_shrine_damage":   ("target",    truthy),
+    "upkeep_shrine_tutor":    ("tutor_etb", truthy),
+    "first_main_shrine_loot": ("dig",       truthy),
+    # Sanctum of Shattered Heights: one activation on the menu; the target (`target`) and the discard are asked as it resolves.
+    "discard_damage_cost":    ("target",    truthy),
     "targeting":             ("target",               real_target),
     "aura_can_target_opponent_creature": ("target", truthy),  # Keen Sense: choose either player's creature as Aura host.
     "spectacle_cost":        ("target",               truthy),   # cast post-combat, still targets
@@ -1268,6 +1275,7 @@ BOARD_ACTIVATIONS = {
     "figure_two_cost":                          ("activate",       truthy,   "figure_two_cost"),
     "team_base_pt_cost":                        ("activate",       present,  "team_base_pt_cost"),   # Allosaurus Shepherd
     "defender_attack_grant_cost":               ("activate",       truthy,   "defender_attack_grant_cost"),   # Assault Formation {G}
+    "discard_damage_cost":                      ("activate",       truthy,   "discard_damage_cost"),   # Sanctum of Shattered Heights {1}
     "tap_exchange_life_toughness":              ("activate",       truthy,   None),   # Tree of Redemption {T}
     "figure_four_cost":                         ("activate",       truthy,   "figure_four_cost"),
     "figure_eight_cost":                        ("activate",       truthy,   "figure_eight_cost"),
@@ -1469,6 +1477,19 @@ INERT_PARAMS = {
     "iroas_combat_guard": "menace and combat damage prevention have no decision or observable effect against the passive nonblocking opponent; provisional scope",
     "mogis_opponent_upkeep": "mandatory opponent upkeep trigger; the passive opponent chooses its sacrifice, if available",
     "ephara_upkeep_draw": "mandatory draw at each upkeep when another own creature entered last turn",
+    # Shrines (2026-12-27; docs/design/shrines/).
+    "upkeep_shrine_discard": "Honden of Night's Reach: mandatory, and the opponent chooses the cards. Only a 2HG game with two non-empty opposing hands asks which opponent (tutor_etb prompt)",
+    "discard_damage_types": "Sanctum of Shattered Heights: which cards may be discarded; the choice is discard_damage_cost's",
+    "discard_damage_subtypes": "Sanctum of Shattered Heights: which cards may be discarded; the choice is discard_damage_cost's",
+    "discard_damage_per_own_subtype": "Sanctum of Shattered Heights: X is counted as it resolves; no choice",
+    "mana_per_own_enchantment": "Serra's Sanctum -- its tap yields {W} x the enchantments you control (a fixed colour and amount); whether to tap is the mana-payment exemption",
+    "upkeep_shrine_tokens": "Honden of Life's Web: mandatory Spirit tokens, one per Shrine; no choice",
+    "upkeep_shrine_life": "Honden of Cleansing Fire: mandatory life gain; no choice",
+    "shrine_trigger_doubler_min": "Sanctum of All's additional trigger is mandatory; each copy asks its own prompt through the doubled ability",
+    "extra_upkeep_after_first": "Paradox Haze's additional upkeep is mandatory; the enchanted player is always ourselves (PROVISIONAL)",
+    "first_main_shrine_mana": "Sanctum of Fruitful Harvest: the mana is a tappable source whose five faces pick the colour when it is first spent (PROVISIONAL)",
+    "first_main_shrine_drain": "Sanctum of Stone Fangs: mandatory life loss and gain; no target",
+    "inert_abilities_reviewed": "a reviewed marker, not an ability: the card's unmodelled abilities change nothing in the goldfish (PROVISIONAL deferrals)",
     "enters_with_gy_creature_counters": "Grave-Troll's as-enters counter count is mandatory, read from its controller's graveyard; no player choice",
     "own_creature_enters_opp_damage": "Purphoros's other-creature entry trigger deals its printed damage to every opponent; no target or optional choice",
     "damage_each_opponent": "Boltwave hits each opponent automatically; no target choice",
@@ -2918,10 +2939,14 @@ def expected_for_card(card, deck_cards=None):
     # copies differ (identical copies fold), so a sweep can legitimately miss it; expected only for a deck that runs
     # two or more copies of the card.
     if ("Legendary" in (card.get("supertypes") or []) and card.get("_deck_count", 1) >= 2
-            and not set(card.get("types") or []) <= {"Instant", "Sorcery"}):
+            and not set(card.get("types") or []) <= {"Instant", "Sorcery"}
+            # a noncreature Shrine's copies are always identical (LegendCopiesInterchangeable), so nothing is asked
+            and not ("Shrine" in (card.get("subtypes") or []) and "Creature" not in (card.get("types") or []))):
         exp.add("legend_keep")
     if p.get("klothys_first_main"):
         exp.add("choose_color")
+    if p.get("first_main_shrine_loot"):
+        exp.add("discard")
     if p.get("replenish_enchantments") and deck_cards is not None:
         # Its only choice is an Aura's attachment host. A deck with no Aura
         # cannot surface that prompt, even when Replenish is cast repeatedly.
