@@ -444,3 +444,27 @@ keep the current turn active through the remaining authorized work.
 Next root stage remains current-source test evidence, followed by the prepared small diagnostic
 probes and candidate PGO integration. Root owns PW/Triple and eventual shared landing; Curses and
 Coin retain their own source. No host-closure continuation guarantee; active turn remains required.
+
+### Bounded recovery and formal-horizon check, 21:59 UTC
+
+- Coin Standard B is complete400/400: aggregate **+2turns**, gi49T6->7 andgi240T4->5, no faster;
+  384/400digestsidentical. Units/game231096.98->241172.45 (1.043598x). These are interim Standard
+  results, not a complete two-format verdict; B456/500 at21:58. Recovery of every slower remains
+  required. Different historical load/threads make cross-batch wall timings non-comparable. Candidate
+  is not adopted; owner will classify the two causal choices without changing the live source.
+- Triple gi103 bounded development diagnostic **1311103/native6583/completion275** is running:
+  build/scratch/claude-triple-land/recovery-codex/run.sh, one pooled2job batch on immutable410 binary,
+  seed2216104/gi103, d5b80 andd5b320, max8, all Triple fixes/bucketsON. Source/card/deck/artifact
+  guards, lane1cap6/affinity1; no performance-adoption claim and unlimited recovery still pending.
+- Current frozen PW Windows run **52386909106/ac0fedd0b** is now in_progress. Dedicated60s watcher
+  native27259/completion**278** verified, log ci-pw-current-52386909106.log. Old watcher54 remains
+  separate. Triple410 CI52372658321 is pending. Root checks and fixes any red result.
+- Curses owner confirmed CLI/batch/profile ship **max8**, no profile horizon override. Corrected
+  all not-yet-run formal manifests (2800quality/oracles,350mechanical,200discardlabels,270cost,
+  1200oracle reference) to8/unwon9. Preserved prior12-turn recipes only as explicitly unrun
+  diagnostic files. Parsers derive/persist horizon and sentinel. No launched run was altered.
+- Clarification: root's full24K-per-deck stage is **analyze-deck5c2 horizon-honest tie-break**,
+  scripts/leaf_tiebreak_check.py (12blocks x1000games x2arms, one pooled run across ready decks).
+  It is NOT learned valueleaf.sh regeneration. Later keep/value generation remains deferred under
+  the all-required-landings rule. Root read the value-leaf skill to distinguish these workflows.
+  Final Curses source build262/478 at21:58, no errors; all current-source test gates remain pending.
