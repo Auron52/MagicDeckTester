@@ -214,3 +214,25 @@ Status timers: CLAUDE.md "Codex IDE equivalent" (PID-based waiter, 2-hour status
   0 slower over 1500 games). Default: the USER's prune exactly, amendment OFF.
 - **Triple Congregation at Dawn** discard rank vs "I essentially always hold it" (3c). Default: as drafted.
 - **Mulligan-profile deck** after all landings. Default: resume Donate K17.
+
+### Codex progress, 20:40 UTC
+
+PW baseline build remains frozen at `a55ac2d60` (273/278 unit compilation steps at last read).
+Completion-triggered baseline unit verification now waits in native session `88103`, waiter cell
+`94`: `bash build/scratch/claude-pw-land/baseline-units-codex.sh`. It checks the frozen source and
+successful current-source build marker, then runs focused and full units through a two-slot lane
+(cap 3 GiB/slot), logs under `build/scratch/claude-pw-land/baseline-units-codex/`. The eight-scenario
+run remains queued in session `25736`. Do not integrate or rebuild over this binary until baseline
+evidence finishes.
+
+Root isolated PW work is pushed through `64a99278a` on `wip/pw-buckets-20261228-codex`: exact action
+storage opt-in, USER bucket/bottom hooks, source-review corrections for Beacon/Pool/Oath and duplicate
+overflow, and shared effective-cost lethal-Chandra ranking. No compile/runtime result yet. Standby
+Codex's second read-only review found no further concrete defect. Detailed continuation is in that
+branch's `docs/design/planeswalkers-codex-continuity-20261228.md`. Prepared, not launched, exact-storage
+same-binary pooled eight-game manifest: `build/scratch/claude-pw-land/compact-codex/manifest.json`.
+Both new bucket flags are OFF in that diagnostic so original heavy boards remain comparable.
+
+Curses owner has final-label 40/40 identical and multi-depth non-convergence/divergence 0/80;
+bucket revision fixes/tests are still uncompiled. Coin build and pooled B/recovery chains remain
+queued behind the PW baseline build. No shared-branch landing or new profile generation started.
