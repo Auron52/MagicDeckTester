@@ -1425,3 +1425,14 @@ combined branch (int11) builds; validation pooled once. Shared agent rules: buil
   winprob on; fetchhold EOT hold-on-tie vs Price of Progress; hiddenhand NC_KEEPCOND default after 4x A/B; cards4 Jaya/Dig
   minor defaults; phase-1-2 has its own Dig Through Time (pick one route at reconciliation). Earlier list unchanged (see #4).
 - RCS goldfish game >2 h on the old binary (hiddenhand agent note) -- possible perf issue, not a suite deck.
+
+## 2026-12-28 ~07:20Z -- discardld + gorgons DONE; phase 2 sent to int11
+- wip/ctl-discardld 51c22194d (9 cards, 50 tests, own provider; overlaps 8rack shared pieces -> keep one body, ledger s9;
+  questions DLD-0..6). wip/ctl-gorgons 5e85563ad (10 cards, 74 tests, own provider; wire v9; questions GOR-0..10).
+- PHASE 2 message sent to the int11 integrator (a8b64bccbe8fed169): cards4 6d0122c28 (Jaya fix in), delver ea590c2aa,
+  indestructible 235cd1535, discardld 51c22194d, gorgons 5e85563ad. Stage in a second worktree while int11a builds.
+- Parent decisions sent: every self-target prune (LotV -2/-6, Liliana Vess +1 DLD-2, Consuming Vapors DLD-5) defaults
+  OFFERED until USER agrees; MTG_DUEL_NC_KEEPCOND default ON per USER ruling "Mulligans must be taken into account when
+  modelling the opponent's hand" (4x-nckeep = defect check only).
+- Questions explained to the USER in chat 07:00Z; not-questions dropped (duel-only, A/B method, -6 pile, retrace fix,
+  phase-1-2 Dig, 8R-4, IC-5; fetchhold EOT tie waits on A/B 2047/2048).
