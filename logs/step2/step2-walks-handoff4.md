@@ -49,7 +49,8 @@ decisions (none read), salted memo key equality (exact for salted), RSS cap / me
    and per-game diffs of Maze/AA). If r_m4a != r_m4b, CONFIRM is nondeterministic under concurrency: find the state
    (candidates not yet checked: any per-thread cache not cleared at a job switch / game start that the trial reads; a
    wall-clock or load-dependent path reached only via the trial; thread-count-dependent pools). A reproducer is the
-   first need: the Maze job at 10 threads alone, twice.
+   first need: the Maze job at 10 threads alone, twice. The batch's SLOW-GAME lines print per-game `units=` (only for
+   games over 30 s); a per-game units dump for the Maze job in both runs would show where the arms part.
 2. Census: `python3 $S/census_cmp.py <c15-m0 flags.jsonl> <c15-m4|m1 flags.jsonl>` (light and heavy separately).
 3. d8 b0: per arm, do the A/B slower games recover (arm d8 result <= off d8 result)?
 4. Step 2.1 (MTG_EF_ADMIT_ANY with the trial): NOT affordable while FULL is +12.5% with five decks over the line.
