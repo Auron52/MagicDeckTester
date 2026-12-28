@@ -55,6 +55,11 @@ inline thread_local unsigned long long t_hidden_epoch = 0;
 inline void NoteHiddenEvent() { ++t_hidden_epoch; }
 // Test seam: t_nc_force >= 0 pins the non-clairvoyant guard (MTG_NC_SEARCH / human play) on this thread; -1 = as run.
 inline thread_local int t_nc_force = -1;
+// Test seam for GrowingLandShort: t_split_force >= 0 pins MTG_LINE_PAYER_LAND_SPLIT on this thread; the counters are its
+// refusals and, under MTG_LINE_PAYER_LAND_SPLIT_VERIFY (or t_split_verify), the refused lines the walk then paid (must be 0).
+inline thread_local int t_split_force = -1;
+inline thread_local bool t_split_verify = false;
+inline thread_local long long t_split_refused = 0, t_split_bad = 0;
 // THE NATIVE PAYER'S LINE-PROTECTION RUNGS ARE DELETED (2026-12-27). The line payer owns the known line everywhere --
 // the restart backtracker in restartable applies and walk pass 2, the one-cast demand where the frame cannot restart
 // (MTG_LINE_PAYER_ONECAST), the known rest across a breakpoint opener (MTG_LINE_PAYER_DEMAND), the haste demand

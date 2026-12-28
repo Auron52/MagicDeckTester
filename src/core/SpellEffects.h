@@ -12423,7 +12423,10 @@ inline bool LegendCopiesInterchangeable(const GameState& state, const std::vecto
             || p.chosen_player >= 0 || p.chosen_card_type_p1 != 0
             || p.once_per_turn_used || p.multiverse_free_cast_used || p.skip_next_untap || p.paired_with != 0)
         { return false; }
-        if (p.tapped != a.tapped || p.entered_this_turn != a.entered_this_turn
+        // A SHRINE that is no creature has no {T} ability and cannot attack, so nothing reads when it entered: two copies
+        // that differ only in entered_this_turn are the same object (Sanctum of All puts the second copy of a Honden).
+        const bool age_matters = p.card.IsCreature() || !CardHasSubtype(p.card, "Shrine");
+        if (p.tapped != a.tapped || (age_matters && p.entered_this_turn != a.entered_this_turn)
             || p.gained_control_this_turn != a.gained_control_this_turn || p.is_token != a.is_token
             || p.oil_counters != a.oil_counters)   // Migloz: a fresh copy's 5 oil vs a spent one's (Beasts E)
         { return false; }
@@ -28924,7 +28927,9 @@ inline int SeededRandomDiscardIndex(const GameState& state, std::size_t hand_siz
     return static_cast<int>(mix % hand_size);
 }
 
-enum class ForcedDiscardMode : std::uint8_t { Random, ChosenNonland };
+// OpponentChooses: "target opponent discards a card" (Honden of Night's Reach) -- the passive opponent's own shed rule
+// (opponentdeck::CleanupShedIndex, the one its cleanup uses).
+enum class ForcedDiscardMode : std::uint8_t { Random, ChosenNonland, OpponentChooses };
 
 // The opponent's nonland card WE choose (Thoughtseize at the opponent). The passive opponent never casts, so every
 // nonland card in its hand is interchangeable to every reader EXCEPT a spell//land MDFC (its back face is a possible
@@ -28961,6 +28966,8 @@ inline int OpponentDiscards(GameState& state, int head, int n, ForcedDiscardMode
     {
         const int at = mode == ForcedDiscardMode::Random
             ? SeededRandomDiscardIndex(state, hand.size(), j, static_cast<std::uint64_t>(head) * 0x51ull)
+            : mode == ForcedDiscardMode::OpponentChooses
+            ? opponentdeck::CleanupShedIndex(state, hand, head, (FreeTurnsOn() && state.deck_has_free_turn))
             : OpponentChosenNonlandIndex(hand);
         if (at < 0) { break; }
         if (!names.empty()) { names += ", "; }
@@ -29174,6 +29181,78 @@ inline int ChooseActivationDiscardIndex(const GameState& state, int controller,
     { if (!pl.hand[static_cast<std::size_t>(i)].m_is_staged) { return i; } }
     return -1;
 }
+
+// SANCTUM OF SHATTERED HEIGHTS (CardParams::discard_damage_*): is this card an eligible discard ("a land card or Shrine card")?
+inline bool DiscardDamageCardOk(const CardParams& src, const Card& c)
+{
+    if (c.m_is_staged) { return false; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+    const Card& t = d != nullptr ? d->card : c;
+    for (const std::string& n : src.discard_damage_types)    { if (CardMatchesTypeName(t, n)) { return true; } }
+    for (const std::string& n : src.discard_damage_subtypes) { if (CardHasSubtype(t, n)) { return true; } }
+    return false;
+}
+// Its legal targets ("target creature or planeswalker"), opposing permanents first, as battlefield indices.
+inline std::vector<int> DiscardDamageTargets(const GameState& state, int controller)
+{
+    std::vector<int> out;
+    for (int side : { 1 - controller, controller })
+    {
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+            if (q.controller_index == side && BurnPermanentTargetLegal(state, controller, q)) { out.push_back(i); }
+        }
+    }
+    return out;
+}
+// The targets worth telling apart (card numbers), for the autonomous search. IDENTITY FOLD: permanents equal in every field
+// but the card number, with nothing attached, are one entry. DOMINANCE, proven only: (a) an opposing target on offer beats
+// ours (losing an opposing body never costs us anything, losing our own never gains); (b) of our creatures that differ only
+// in being tapped or summoning sick, the one that cannot attack dies: both facts are gone by our next turn.
+inline std::vector<int> DiscardDamageTargetClasses(const GameState& state, int controller)
+{
+    std::vector<int> out;
+    std::vector<Permanent> seen;   // normalised
+    std::vector<char> idle;        // the representative cannot attack
+    const std::vector<int> all = DiscardDamageTargets(state, controller);
+    const bool opposing = !all.empty() && state.battlefield[static_cast<std::size_t>(all.front())].controller_index != controller;
+    for (int i : all)
+    {
+        const Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
+        if (opposing && p.controller_index == controller) { continue; }
+        const bool attached = std::any_of(state.battlefield.begin(), state.battlefield.end(), [&](const Permanent& q)
+            { return q.aura_attached_to == p.card.m_number || q.equipped_to == p.card.m_number; });
+        const bool cannot = p.tapped || p.entered_this_turn;
+        Permanent key = p;
+        if (!attached) { key.card.m_number = 0; }
+        if (!opposing) { key.tapped = key.entered_this_turn = false; }
+        const auto at = std::find(seen.begin(), seen.end(), key);
+        if (at == seen.end()) { seen.push_back(std::move(key)); idle.push_back(cannot ? 1 : 0); out.push_back(p.card.m_number); continue; }
+        const std::size_t k = static_cast<std::size_t>(at - seen.begin());
+        if (!opposing && cannot && idle[k] == 0) { idle[k] = 1; out[k] = p.card.m_number; }
+    }
+    return out;
+}
+// The activation pin: the discarded card's name, plus "@@<card number>" when more than one target class was on offer.
+inline std::string DiscardDamagePinName(const std::string& pin)
+{ return pin.substr(0, pin.find("@@")); }
+inline int DiscardDamagePinTarget(const std::string& pin)
+{ const std::size_t at = pin.find("@@"); return at == std::string::npos ? 0 : std::atoi(pin.c_str() + at + 2); }
+// THE liveness predicate (enumeration, site-9 key and apply): the pinned card -- or, unpinned, any eligible one -- is in
+// hand and the ability has a legal target. Checked before anything is paid.
+inline bool DiscardDamageLive(const GameState& state, int controller, const CardParams& src, const std::string* pin)
+{
+    bool card = false;
+    const std::string name = pin != nullptr ? DiscardDamagePinName(*pin) : std::string();
+    for (const Card& c : state.players[static_cast<std::size_t>(controller)].hand)
+    {
+        if (!name.empty() && c.m_name.str() != name) { continue; }
+        if (DiscardDamageCardOk(src, c)) { card = true; break; }
+    }
+    return card && !DiscardDamageTargets(state, controller).empty();
+}
+inline void ResolveDiscardDamage(GameState& state, int controller, const CardDefinition& def, const std::string& pin);
 
 // Stromkirk Condemned's mode-4 liveness (CR 602.5b "only once each turn" + the discard cost): the
 // source is ours, unused this turn, and the discard is payable. Checked BEFORE anything is paid in both
@@ -35671,6 +35750,15 @@ inline void ApplySacForMana(GameState& state, int controller, int sac_source_id,
 // gone. Called from BOTH GameEngine::UpkeepStep (executor) and SimulateEndAndStartNextTurn (rollout)
 // AFTER untap, so the arrived permanent is untapped and available this turn. Empty suspended list ->
 // no-op -> byte-identical for every deck without a suspend card.
+//
+// Drop what the arrivals did not consume of the upkeep pin stream. PUCA'S MISCHIEF reads the SAME stream later in this
+// upkeep (PerformUpkeepExchange, after the arrivals in both worlds), so in its deck the pin lives on and that function
+// expires it: cleared here, every searched exchange fell back to the provider's front (fixed 2026-12-27).
+inline void ExpireUpkeepArrivalPins(GameState& state)
+{
+    if (!state.deck_has_upkeep_exchange) { state.scripted_upkeep_land_search = -1; }
+    state.scripted_suspend_tutor = -1;
+}
 inline void ProcessSuspendArrivals(GameState& state, int controller)
 {
     Player& pl = state.players[controller];
@@ -35680,7 +35768,7 @@ inline void ProcessSuspendArrivals(GameState& state, int controller)
     struct UpkeepPinExpiry
     {
         GameState& st;
-        ~UpkeepPinExpiry() { st.scripted_upkeep_land_search = -1; st.scripted_suspend_tutor = -1; }
+        ~UpkeepPinExpiry() { ExpireUpkeepArrivalPins(st); }
     } _upkeep_pin_expiry{ state };
     if (pl.suspended_cards.empty()) { return; }
     std::vector<SuspendedCard> remaining;
@@ -35725,8 +35813,7 @@ inline void FinishSuspendArrivalsForNode(GameState& state, int controller, const
     }
     for (SuspendedCard& sc : pl.suspended_cards) { remaining.push_back(std::move(sc)); }
     pl.suspended_cards = std::move(remaining);
-    state.scripted_upkeep_land_search = -1;
-    state.scripted_suspend_tutor = -1;
+    ExpireUpkeepArrivalPins(state);
 }
 
 // Forbidden Orchard: its opponent Spirit is created after a committed mana tap.
@@ -36337,8 +36424,9 @@ inline bool HandHasNonStaged(const Player& p)
 }
 // The shared "draw N, lose L life" resolution of an upkeep trigger (Asylum Visitor, Phyrexian Arena). `what` is the
 // play-event narration's middle ("no cards in hand -- drew" for the Visitor, "drew" for the Arena).
-inline void UpkeepDrawLoseLifeResolve(GameState& state, int me, int draws, int loss, const std::string& src,
-                                      const char* what)
+// Its draw half, shared with Sanctum of Calm Waters: `draws` real draws with the per-turn count, the viewer's draw list
+// and the reveal log. Stops at an empty library (player_lost_on_draw). Returns the drawn names, comma-separated.
+inline std::string DrawCardsLogged(GameState& state, int me, int draws)
 {
     Player& ap = state.players[static_cast<std::size_t>(me)];
     std::string drawn_names;
@@ -36356,6 +36444,12 @@ inline void UpkeepDrawLoseLifeResolve(GameState& state, int me, int draws, int l
             drawn_names += name.str();
         });
     }
+    return drawn_names;
+}
+inline void UpkeepDrawLoseLifeResolve(GameState& state, int me, int draws, int loss, const std::string& src,
+                                      const char* what)
+{
+    const std::string drawn_names = DrawCardsLogged(state, me, draws);
     const int lost = -lifechange::ChangeNoEvents(state, me, -loss);
     if (g_play_event_sink && !g_tap_speculating)
     {
@@ -37899,8 +37993,24 @@ inline void PerformUpkeepCumulativeRedMana(GameState& state)
     }
 }
 
+// SHRINE MANA (Sanctum of Fruitful Harvest, PerformFirstMainShrines): the one-shot mana source leaves with the phase
+// that made it, spent or not (CR 500.4). Called at the head of every mana boundary AND, ahead of the combat-entry
+// markers, as each combat phase begins (so a source that expires never reads as a lost permanent there, and the
+// expiry does not depend on MTG_NO_FLOAT_LEFTOVER). Deck-gated: a clear bit proves no such object can exist.
+inline void ErasePhaseManaSources(GameState& state)
+{
+    if (!state.deck_has_first_main_shrines) { return; }
+    for (std::size_t i = state.battlefield.size(); i-- > 0; )
+    {
+        if (!state.battlefield[i].is_token) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(state.battlefield[i].card);
+        if (d != nullptr && d->params.phase_mana_source)
+        { state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i)); }
+    }
+}
 inline void CrossManaBoundary(GameState& state, int controller)
 {
+    ErasePhaseManaSources(state);   // before the retention test: a retained green pool never retains the source
     const ManaRetention r = ManaRetentionFor(state, controller);
     if (!r.Any())
     {
@@ -41538,6 +41648,9 @@ inline bool CardHasSubtype(const Card& c, std::string_view sub);     // defined 
 // gates can never both match one card.
 inline bool IsScaledManaDork(const CardDefinition& def)
 {
+    // Serra's Sanctum ("{T}: Add {W} for each enchantment you control", 2026-12-27): a LAND of the same shape -- one
+    // free tap, a live count that grows as the turn's enchantments resolve.
+    if (def.params.mana_per_own_enchantment) { return true; }
     if (!def.card.IsCreature()) { return false; }
     // Accomplished Alchemist: the SAME SHAPE -- a creature whose one-tap yield is a live,
     // mid-turn-mutable count -- with life gained this turn in place of a subtype count. Widening
@@ -41558,10 +41671,15 @@ inline bool IsScaledManaDork(const CardDefinition& def)
 // half is the historical CardHasSubtype read verbatim (byte-identical for every subtype dork).
 inline bool ScaledDorkCountsCard(const Card& c, const CardParams& dork)
 {
+    if (dork.mana_per_own_enchantment) { return c.IsEnchantment(); }
     if (dork.mana_per_creature_keyword >= 0)
     { return c.HasKeyword(static_cast<Keyword>(dork.mana_per_creature_keyword)); }
     return CardHasSubtype(c, dork.mana_per_creature_subtype);
 }
+
+// ...as a CAST or a hand card: every scaled dork counts creatures; Serra's Sanctum counts enchantments of any kind.
+inline bool ScaledDorkCountsCast(const Card& c, const CardParams& dork)
+{ return (dork.mana_per_own_enchantment || c.IsCreature()) && ScaledDorkCountsCard(c, dork); }
 
 // "X mana of any ONE color": amt > 1 across a multi-colour `produces`, but unlike a Karoo (which
 // adds one of EACH colour as a fixed bundle) the X mana are all ONE colour the controller picks.
@@ -41594,6 +41712,13 @@ inline int ScaledDorkCount(const GameState& state, int controller, const CardDef
             best = std::max(best, CombatPowerOf(q, state));
         }
         return best;
+    }
+    if (def.params.mana_per_own_enchantment)   // Auras and tapped permanents count; the land itself is no enchantment
+    {
+        int e = 0;
+        for (const Permanent& q : state.battlefield)
+        { if (q.controller_index == controller && PermanentIsEnchantmentNow(q, state)) { ++e; } }
+        return e;
     }
     int n = 0;
     for (const Permanent& q : state.battlefield)
@@ -41718,6 +41843,8 @@ inline bool ManaSubtypeGateLive(const GameState& state, int controller, const Ca
 {
     if (NativeUntapPreparationRequired(state, def)) { return false; }
     if (UntapperPaymentOwned(state, def)) { return OwnedUntapHostUnionMask(state, controller, def) != 0; }
+    // Serra's Sanctum with no enchantment of ours: its tap adds nothing, so it is no mana source.
+    if (def.params.mana_per_own_enchantment) { return ScaledDorkCount(state, controller, def) > 0; }
     if (def.params.mana_requires_land_subtype.empty()) { return true; }
     for (const Permanent& q : state.battlefield)
     {
@@ -42603,7 +42730,12 @@ inline int PermanentManaYield(const GameState& state, const Permanent& perm, con
     { return 1 + LandAuraBonus(state, perm); }
     if (def.params.storage_land) { return perm.storage_counters + LandAuraBonus(state, perm); }
     // Priest of Titania / Elvish Archdruid: yield = live Elf count (state-dependent).
-    if (IsScaledManaDork(def))   { return ScaledDorkCount(state, perm.controller_index, def); }
+    if (IsScaledManaDork(def))
+    {
+        const int n = ScaledDorkCount(state, perm.controller_index, def);
+        // Serra's Sanctum is a land: a land Aura on it adds its mana to the same tap.
+        return def.params.mana_per_own_enchantment ? n + LandAuraBonus(state, perm) : n;
+    }
     // Arbor Elf: no controlled Forest -> not a live source (yield 0; pool adds nothing).
     if (!ManaSubtypeGateLive(state, perm.controller_index, def)) { return 0; }
     // A land aura's "additional mana" rides the enchanted land's own tap, so it is part of that
@@ -42613,7 +42745,7 @@ inline int PermanentManaYield(const GameState& state, const Permanent& perm, con
 
 inline bool FeedsLiveScaledDork(const GameState& state, const CardDefinition& def)
 {
-    if (!def.card.IsCreature()) { return false; }
+    if (!def.card.IsCreature() && !def.card.IsEnchantment()) { return false; }
     const int active = state.active_player_index;
     for (const Permanent& p : state.battlefield)
     {
@@ -42621,7 +42753,7 @@ inline bool FeedsLiveScaledDork(const GameState& state, const CardDefinition& de
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (!d || !IsScaledManaDork(*d)) { continue; }
         if (!CanTapNow(p, state.battlefield)) { continue; }
-        if (ScaledDorkCountsCard(def.card, d->params)) { return true; }
+        if (ScaledDorkCountsCast(def.card, d->params)) { return true; }
     }
     return false;
 }
@@ -42651,7 +42783,7 @@ inline bool CastGrowsScaledDork(const CardDefinition& dork, const Permanent& bod
         }
         return false;
     }
-    return cast.card.IsCreature() && ScaledDorkCountsCard(cast.card, dork.params);
+    return ScaledDorkCountsCast(cast.card, dork.params);
 }
 
 // --- Three Tree City scaled mana ability ------------------------------------------------------
@@ -49205,6 +49337,13 @@ inline bool PermAbilitySourceLive(const GameState& state, int controller, int so
             && !ActivationDiscardPayable(state, controller,
                                          discard_pin != nullptr ? *discard_pin : std::string()))
         { return false; }
+        // Sanctum of Shattered Heights: an eligible card to discard and a legal target, or nothing is paid.
+        if (mode == PermAbilityMode::DiscardDamageCreature)
+        {
+            const CardDefinition* dd = CardDatabase::Instance().LookupCached(p.card);
+            if (dd == nullptr || !dd->params.discard_damage_cost.has_value()
+                || !DiscardDamageLive(state, controller, dd->params, discard_pin)) { return false; }
+        }
         // Bloodline Keeper's transform: "Activate only if you control five or more Vampires" -- an
         // activation RESTRICTION (CR 602.5b), counted now, before the {B} is paid. A back face (no
         // transform_back_name) has no such ability: a stale plan is a clean no-op.
@@ -49544,6 +49683,7 @@ inline const char* PermAbilityLabel(PermAbilityMode mode)
         case PermAbilityMode::ScepterCast: return "cast a copy of the imprinted instant";
         case PermAbilityMode::HideawayPlay: return "play the hidden card free (creatures' total power 10+)";
         case PermAbilityMode::PayLifeDraw:  return "pay 7 life: draw seven cards";
+        case PermAbilityMode::DiscardDamageCreature: return "damage equal to your Shrines to a creature or planeswalker";
         case PermAbilityMode::CounterPing:    return "remove a +1/+1 counter: 1 damage to any target";
         case PermAbilityMode::CounterDestroyArtEnch: return "remove a +1/+1 counter: destroy target artifact or enchantment";
         case PermAbilityMode::FadeExileCreature:     return "remove a fade counter: exile target creature";
@@ -50764,6 +50904,14 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             CreateBloodTokens(state, controller, 1);
             if (g_play_event_sink && !g_tap_speculating)
             { EmitPlayEvent(state.turn_number, "ability", src_name + ": created a Blood token"); }
+            break;
+        }
+        case PermAbilityMode::DiscardDamageCreature:
+        {
+            // Sanctum of Shattered Heights: the {1} was paid by the caller, the discard is paid here; the pin is CONSUMED.
+            const std::string pin = g_activation_discard_pin != nullptr ? *g_activation_discard_pin : std::string();
+            g_activation_discard_pin = nullptr;
+            ResolveDiscardDamage(state, controller, *d, pin);
             break;
         }
         case PermAbilityMode::BloodDraw:
@@ -59299,7 +59447,17 @@ inline const std::vector<Color>& EffectiveProducesFor(const GameState& state, in
         static const std::vector<Color> kC{ Color::Colorless };
         static const std::vector<Color> kU{ Color::Blue };
         if (def.params.mana_counters_are_mining) { return kNone; }
-        return def.params.produces.front() == Color::Colorless ? kC : kU;
+        // The counterless ability is the card's own FIRST colour: Vivid Creek {U}, Vivid Meadow {W}, Tendo Ice Bridge {C}.
+        static const std::vector<Color> kW{Color::White}, kB{Color::Black}, kR{Color::Red}, kG{Color::Green};
+        switch (def.params.produces.front())
+        {
+            case Color::White:     return kW;
+            case Color::Black:     return kB;
+            case Color::Red:       return kR;
+            case Color::Green:     return kG;
+            case Color::Colorless: return kC;
+            default:               return kU;
+        }
     }
     // (A colour-choosing LAND AURA -- Utopia Sprawl -- is not a mana source of its own: its colour rides
     // the host's tap through LandAuraProducesFor, so it never resolves here.)
@@ -65321,6 +65479,7 @@ inline void PerformUpkeepExchange(GameState& state)
         ChangeControlOfPermanent(state, BattlefieldIndexOfNumber(state, pick.first), 1 - me, "Puca's Mischief");
         ChangeControlOfPermanent(state, BattlefieldIndexOfNumber(state, pick.second), me, "Puca's Mischief");
     }
+    state.scripted_upkeep_land_search = -1;   // the stream's last reader this upkeep (ExpireUpkeepArrivalPins)
 }
 
 // Donate's resolution, ONE function for both worlds (apply_one, EffectHandler): "Target player gains control of
@@ -66301,6 +66460,688 @@ inline int TakeCrossingLandRank(GameState& state, int width)
     const int r = static_cast<int>(state.scripted_crossing_lands & kCrossingLandPinMask);
     state.scripted_crossing_lands >>= kCrossingLandPinBits;
     return std::min(r, width - 1);
+}
+
+// =====================================================================================================
+// SHRINES (2026-12-27; docs/design/shrines/upkeep.md, firstmain.md). The Hondens and Sanctum of All trigger in our
+// upkeep, three Sanctums as our first main phase begins. Every decision between the end of our turn and the first
+// plan of the next is one ORDINAL of GameState::scripted_shrine_crossing, taken in event order and CONSUMED as it is
+// read, exactly like the crossing land puts above (TakeCrossingLandRank): a searched frame fans it at the turn crossing
+// (TurnSolver BoundaryFan's Shrine digit), learning each ordinal's width through t_shrine_probe; -1 = unpinned, rank 0
+// (the permitted playout policy beyond the horizon). Unlike the land pin it is never clamped: a menu or a crossing
+// the encoding cannot hold ABORTS, because a silent front-pick there would be a greedy decision inside the window.
+constexpr int kShrinePinBits     = 6;
+constexpr int kShrinePinMask     = (1 << kShrinePinBits) - 1;
+constexpr int kShrineFixedOrdinals = 10;   // the fixed form: 6 bits each, 60 bits of the int64 pin
+constexpr int kShrineMaxOrdinals   = 24;
+// THE WIDE FORM (bit 62 set): mixed radix, the first ordinal least significant, each digit in the base of its own width
+// (which the reader knows when it takes it). Written only when the fixed form cannot hold a crossing (an eleventh choice, or
+// a menu above 64): two Paradox Hazes and six Shrines with the trigger prune off.
+constexpr std::int64_t kShrineWideTag = std::int64_t{ 1 } << 62;
+struct ShrineProbe
+{
+    int n = 0;
+    int size[kShrineMaxOrdinals];
+    ShrineProbe() { std::fill(size, size + kShrineMaxOrdinals, 1); }
+};
+inline std::int64_t PackShrinePin(const int* ranks, const int* sizes)
+{
+    bool wide = false;
+    for (int j = 0; j < kShrineMaxOrdinals; ++j)
+    { wide = wide || sizes[j] > kShrinePinMask + 1 || (j >= kShrineFixedOrdinals && sizes[j] > 1); }
+    std::int64_t pin = 0;
+    if (!wide)
+    {
+        for (int j = 0; j < kShrineFixedOrdinals; ++j) { pin |= static_cast<std::int64_t>(ranks[j] & kShrinePinMask) << (kShrinePinBits * j); }
+        return pin;
+    }
+    for (int j = kShrineMaxOrdinals - 1; j >= 0; --j)
+    {
+        if (pin > (kShrineWideTag - sizes[j]) / sizes[j])
+        { std::fprintf(stderr, "FATAL: the Shrine crossing pin overflows its wide form\n"); std::abort(); }
+        pin = pin * sizes[j] + ranks[j];
+    }
+    return pin | kShrineWideTag;
+}
+inline thread_local ShrineProbe* t_shrine_probe = nullptr;
+// MTG_SHRINE_PIN_STATS (TurnSolver.cpp, shrinecensus): every UNPINNED decision with a real choice, classified by frame.
+using ShrineUnpinnedHook = void (*)(const GameState&, int width);
+inline ShrineUnpinnedHook g_shrine_unpinned_hook = nullptr;
+
+inline int TakeShrineRank(GameState& state, int width)
+{
+    if (width <= 1) { return 0; }
+    if (ShrineProbe* pr = t_shrine_probe)
+    {
+        if (pr->n >= kShrineMaxOrdinals)
+        {
+            std::fprintf(stderr, "FATAL: the Shrine crossing pin cannot hold decision %d of width %d (seed %llu T%d)\n",
+                         pr->n + 1, width, static_cast<unsigned long long>(state.game_seed), state.turn_number);
+            std::abort();
+        }
+        pr->size[pr->n++] = width;
+    }
+    if (state.scripted_shrine_crossing < 0)
+    {
+        if (g_shrine_unpinned_hook != nullptr) { g_shrine_unpinned_hook(state, width); }
+        return 0;
+    }
+    if ((state.scripted_shrine_crossing & kShrineWideTag) != 0)
+    {
+        const std::int64_t v = state.scripted_shrine_crossing & ~kShrineWideTag;
+        state.scripted_shrine_crossing = (v / width) | kShrineWideTag;
+        return static_cast<int>(v % width);
+    }
+    const int r = static_cast<int>(state.scripted_shrine_crossing & kShrinePinMask);
+    state.scripted_shrine_crossing >>= kShrinePinBits;
+    return std::min(r, width - 1);
+}
+
+// "The number of Shrines you control", read live.
+inline int ShrineCount(const GameState& state, int controller)
+{
+    int n = 0;
+    for (const Permanent& p : state.battlefield)
+    { if (p.controller_index == controller && CardHasSubtype(p.card, "Shrine")) { ++n; } }
+    return n;
+}
+// SANCTUM OF SHATTERED HEIGHTS after its {1}: discard the pinned card (a cost), then X damage to one creature or
+// planeswalker, X counted at resolution. The human picks the target from every legal one; the search branches over
+// DiscardDamageTargetClasses (the target rides the pin when there is more than one class).
+inline void ResolveDiscardDamage(GameState& state, int controller, const CardDefinition& def, const std::string& full_pin)
+{
+    const std::string name = def.card.m_name.str();
+    const std::string pin  = DiscardDamagePinName(full_pin);
+    Player& pl = state.players[static_cast<std::size_t>(controller)];
+    std::vector<int> targets = DiscardDamageTargets(state, controller);
+    if (targets.empty()) { return; }
+    // The pinned target, else (one class on offer, or the pinned one is gone) the first class's representative.
+    int pick = -1;
+    const std::vector<int> classes = DiscardDamageTargetClasses(state, controller);
+    for (const int want : { DiscardDamagePinTarget(full_pin), classes.front() })
+    {
+        for (std::size_t k = 0; k < targets.size() && pick < 0 && want != 0; ++k)
+        { if (state.battlefield[static_cast<std::size_t>(targets[k])].card.m_number == want) { pick = static_cast<int>(k); } }
+    }
+    pick = std::max(pick, 0);
+    if (g_play_loyalty_chooser)
+    {
+        const int got = (*g_play_loyalty_chooser)(state, controller, name, "dealt damage equal to your Shrines", targets, pick);
+        if (got >= 0 && got < static_cast<int>(targets.size())) { pick = got; }
+    }
+    const int target = state.battlefield[static_cast<std::size_t>(targets[static_cast<std::size_t>(pick)])].card.m_number;
+    int hi = -1;
+    for (int i = 0; i < static_cast<int>(pl.hand.size()) && hi < 0; ++i)
+    {
+        const Card& c = pl.hand[static_cast<std::size_t>(i)];
+        if ((pin.empty() || c.m_name.str() == pin) && DiscardDamageCardOk(def.params, c)) { hi = i; }
+    }
+    if (hi < 0) { return; }   // unreachable after PermAbilitySourceLive
+    if (pin.empty() && g_play_discard_chooser != nullptr)   // human play: one unpinned activation, the card asked here
+    {
+        std::vector<int> legal;
+        for (int i = 0; i < static_cast<int>(pl.hand.size()); ++i)
+        { if (DiscardDamageCardOk(def.params, pl.hand[static_cast<std::size_t>(i)])) { legal.push_back(i); } }
+        NonCleanupDiscardContext()  = name;
+        NonCleanupDiscardIsEffect() = false;   // a cost
+        const int chosen = (*g_play_discard_chooser)(state, controller, legal, hi);
+        NonCleanupDiscardContext().clear();
+        if (std::find(legal.begin(), legal.end(), chosen) != legal.end()) { hi = chosen; }
+    }
+    const std::string shed = pl.hand[static_cast<std::size_t>(hi)].m_name.str();
+    DiscardCardFromHand(state, controller, hi, nullptr, name);
+    ++pl.cards_cycled_or_discarded_this_turn;
+    int x = 0;
+    for (const Permanent& q : state.battlefield)
+    { if (q.controller_index == controller && CardHasSubtype(q.card, def.params.discard_damage_per_own_subtype)) { ++x; } }
+    if (g_play_event_sink && !g_tap_speculating)
+    { EmitPlayEvent(state.turn_number, "ability", name + ": discarded " + shed + ", " + std::to_string(x) + " damage to a creature"); }
+    DealPermanentAbilityDamage(state, controller, def, x, target, /*ask_human=*/false);
+}
+// How many times a triggered ability of the Shrine `source_number` triggers: once, plus once for each OTHER Sanctum of
+// All whose "while you control six or more Shrines" holds. Call it when the ability TRIGGERS, never at resolution.
+inline int ShrineTriggerCopies(const GameState& state, int controller, int source_number)
+{
+    const int shrines = ShrineCount(state, controller);
+    int copies = 1;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller || p.def_absent || p.card.m_number == source_number) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.shrine_trigger_doubler_min > 0 && shrines >= d->params.shrine_trigger_doubler_min)
+        { ++copies; }
+    }
+    return copies;
+}
+inline bool HasUpkeepHondenTrigger(const CardParams& p)
+{ return p.upkeep_shrine_damage > 0 || p.upkeep_shrine_discard > 0 || p.upkeep_shrine_tokens > 0 || p.upkeep_shrine_life > 0; }
+inline bool ShrineEventOn() { return g_play_event_sink != nullptr && !g_tap_speculating; }   // tested before the text is built
+
+// HONDEN OF INFINITE RAGE's legal targets as DealPermanentAbilityDamage ids: the opponent's face first (one target: a 2HG
+// team shares one life total and "any target" is not "each opponent"), opposing permanents, our own, our own face last.
+// IDENTITY FOLD: permanents equal in every field but the card number, with nothing attached, are one entry (Life's Web's
+// Spirits). The provider may narrow the menu to the face (ShrineDamageFaceOnly).
+inline std::vector<int> ShrineDamageTargets(const GameState& state, int me)
+{
+    std::vector<int> out{ 0 };
+    if (ResolveProvider(state).ShrineDamageFaceOnly(state)) { return out; }
+    std::vector<Permanent> seen;
+    for (int side : { 1 - me, me })
+    {
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index != side || !BurnPermanentTargetLegal(state, me, p)) { continue; }
+            bool attached = false;
+            for (const Permanent& q : state.battlefield)
+            { if (q.aura_attached_to == p.card.m_number || q.equipped_to == p.card.m_number) { attached = true; break; } }
+            if (!attached)
+            {
+                Permanent key = p;
+                key.card.m_number = 0;
+                if (std::find(seen.begin(), seen.end(), key) != seen.end()) { continue; }
+                seen.push_back(std::move(key));
+            }
+            out.push_back(p.card.m_number);
+        }
+    }
+    out.push_back(kAbilitySelfTarget);
+    return out;
+}
+inline int HumanShrineDamageTarget(GameState& state, const CardDefinition& def, int me, int amount, int dflt)
+{
+    const auto got = (*g_play_target_chooser)(state, def, me, 1, amount, { ChosenTarget{ 0, 1 - me, 0 } });
+    if (got.size() != 1) { return dflt; }
+    if (got[0].kind == 0) { return got[0].index == me ? kAbilitySelfTarget : 0; }
+    if (got[0].index < 0 || got[0].index >= static_cast<int>(state.battlefield.size())) { return dflt; }
+    const Permanent& p = state.battlefield[static_cast<std::size_t>(got[0].index)];
+    return BurnPermanentTargetLegal(state, me, p) ? p.card.m_number : dflt;
+}
+
+// SANCTUM OF ALL's options (unordered here; the provider orders and may restrict, ShrineTutorOrder): decline, each distinct
+// Shrine name in the graveyard (no shuffle), each distinct Shrine name in the library (then shuffle). The same name in both
+// zones is two options, because only the library one reshuffles.
+// SOUND FOLDS (autonomous only; the person sees everything):
+//   * a graveyard Shrine whose name we already control: the legend rule puts one copy straight back, i.e. a decline;
+//   * decline while the graveyard holds a name we do not control: the put costs nothing, does not shuffle, and no
+//     Shrine effect in the game can hurt its controller, so it weakly dominates.
+inline std::vector<ShrineTutorOption> ShrineTutorMenu(const GameState& state, int me, bool human)
+{
+    using Zone = ShrineTutorOption::Zone;
+    std::vector<ShrineTutorOption> menu;
+    const Player& pl = state.players[static_cast<std::size_t>(me)];
+    auto controlled = [&](const InternedName& n)
+    {
+        for (const Permanent& p : state.battlefield)
+        { if (p.controller_index == me && p.card.m_name == n) { return true; } }
+        return false;
+    };
+    bool new_in_graveyard = false;
+    auto scan = [&](const auto& zone, Zone z)
+    {
+        const std::size_t first = menu.size();
+        for (const Card& c : zone)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);   // library cards are placeholders
+            if (d == nullptr || !CardHasSubtype(d->card, "Shrine")) { continue; }
+            bool dup = false;
+            for (std::size_t i = first; i < menu.size(); ++i) { if (menu[i].def == d) { dup = true; break; } }
+            if (dup) { continue; }
+            const bool ours = controlled(d->card.m_name);
+            if (z == Zone::Graveyard && !ours) { new_in_graveyard = true; }
+            if (z == Zone::Graveyard && ours && !human) { continue; }
+            menu.push_back({ z, d, c.m_number, ours });
+        }
+    };
+    scan(pl.graveyard, Zone::Graveyard);
+    scan(pl.library, Zone::Library);
+    if (human || !new_in_graveyard) { menu.push_back({}); }
+    const std::vector<ShrineTutorOption> all = human ? menu : std::vector<ShrineTutorOption>{};
+    ResolveProvider(state).ShrineTutorOrder(state, me, menu);
+    for (const ShrineTutorOption& o : all)   // the provider may order a person's menu, never narrow it
+    {
+        if (std::none_of(menu.begin(), menu.end(), [&](const ShrineTutorOption& m) { return m.zone == o.zone && m.number == o.number; }))
+        { menu.push_back(o); }
+    }
+    return menu;
+}
+inline std::string ShrineTutorLabel(const ShrineTutorOption& o)
+{
+    if (o.zone == ShrineTutorOption::Zone::Decline) { return "Decline (put nothing)"; }
+    return (o.zone == ShrineTutorOption::Zone::Library ? "Library: " : "Graveyard: ") + o.def->card.m_name.str();
+}
+// Put the chosen Shrine onto the battlefield: enter-watchers, its own enter triggers, the legend rule, then the shuffle if
+// the library was searched.
+inline void ShrineTutorPut(GameState& state, int me, const ShrineTutorOption& o)
+{
+    if (o.zone == ShrineTutorOption::Zone::Decline) { return; }
+    SearchPutTriggerScope trigger_scope(state);
+    Player& pl = state.players[static_cast<std::size_t>(me)];
+    auto take = [&](auto& zone)
+    {
+        for (int i = 0; i < static_cast<int>(zone.size()); ++i)
+        { if (zone[static_cast<std::size_t>(i)].m_number == o.number
+              && zone[static_cast<std::size_t>(i)].m_name == o.def->card.m_name)
+          { zone.erase(zone.begin() + i); return true; } }
+        return false;
+    };
+    const bool library = o.zone == ShrineTutorOption::Zone::Library;
+    if (library ? take(pl.library) : take(pl.graveyard))
+    {
+        Permanent perm;
+        perm.card              = o.def->card;
+        perm.card.m_number     = o.number;
+        perm.controller_index  = me;
+        perm.owner_index       = me;
+        perm.entered_this_turn = true;
+        state.battlefield.push_back(perm);
+        FireEtbWatchers(state, me, static_cast<int>(state.battlefield.size()) - 1);
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)   // the watchers may have moved the slot
+        {
+            const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+            if (!q.is_token && q.card.m_number == o.number && q.card.m_name == o.def->card.m_name)
+            { FireOwnEtbTriggers(state, me, i); break; }
+        }
+        EnforceLegendRule(state, me);
+    }
+    if (library) { ShuffleAfterSearch(state, me); }
+    if (ShrineEventOn()) EmitPlayEvent(state.turn_number, "tutor", "Sanctum of All: " + o.def->card.m_name.str() + " onto the battlefield from the "
+                                + (library ? "library, then shuffled" : "graveyard"));
+}
+
+// OUR UPKEEP's Shrine triggers -- lockstep: GameEngine::UpkeepTail and SimulateUpkeepAfterArrivals, immediately before
+// PerformUpkeepSporeCounters. Runs the first upkeep and then one more per Paradox Haze we controlled as it began (only
+// the first upkeep triggers a Haze, and no Haze can enter during one). The loop is here and not around the whole upkeep
+// step because a second pass of the step would re-run effects whose searched pin the first pass consumed; a deck pairing
+// Haze with any other upkeep trigger is refused when it is stamped (GoldFishRunner::StampDeckTraits).
+//
+// ONE STEP. Which abilities trigger, and how often (Sanctum of All's doubling), is fixed as the step begins (CR 603.2),
+// so a Shrine that enters during the step waits for the next one. Targets are chosen as the triggers go on the stack,
+// before anything resolves. Every trigger reads the Shrine count when it resolves, once per copy.
+// THE ORDER IS FIXED: Sanctum of All's put first, then the Hondens. Sound, so never searched: the put changes the count by
+// +1 or 0 and never down (the legend rule removes only the duplicate), a larger count is never worse for this list, and
+// the Hondens commute (each writes a zone none of the others reads). It would need revisiting for a deck that wants one
+// of its own creatures damaged but alive.
+inline void PerformUpkeepShrines(GameState& state)
+{
+    if (!state.deck_has_upkeep_shrines) { return; }
+    const int me = state.active_player_index;
+    int n_steps = 1;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.extra_upkeep_after_first) { ++n_steps; }
+    }
+    // The previous Sanctum of All pick this upkeep, for the exchange folds below.
+    bool has_prev = false;
+    ShrineTutorOption prev;
+    std::vector<ShrineTutorOption> prev_menu;
+    for (int step = 0; step < n_steps; ++step)
+    {
+        const std::string upkeep_tag = n_steps == 1 ? std::string("upkeep")
+            : "upkeep " + std::to_string(step + 1) + " of " + std::to_string(n_steps);
+        struct Trigger { const CardDefinition* def; int copies; std::vector<int> targets; std::vector<int> heads; };
+        std::vector<Trigger> hondens;
+        int puts = 0;
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index != me || p.def_absent) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d == nullptr) { continue; }
+            const bool honden = HasUpkeepHondenTrigger(d->params);
+            if (!honden && !d->params.upkeep_shrine_tutor) { continue; }
+            const int copies = ShrineTriggerCopies(state, me, p.card.m_number);
+            if (honden) { hondens.push_back({ d, copies, {}, {} }); }
+            else        { puts += copies; }
+        }
+        if (step > 0 && (!hondens.empty() || puts > 0))
+        { if (ShrineEventOn()) EmitPlayEvent(state.turn_number, "upkeep", "Paradox Haze: additional upkeep (" + upkeep_tag + ")"); }
+        // TARGETS. Two copies of one trigger are interchangeable, so (a, b) = (b, a): a later copy starts at the rank the
+        // earlier one took.
+        for (Trigger& t : hondens)
+        {
+            if (t.copies > 1)
+            { if (ShrineEventOn()) EmitPlayEvent(state.turn_number, "trigger", t.def->card.m_name.str() + " triggers an additional time (Sanctum of All)"); }
+            if (t.def->params.upkeep_shrine_damage > 0)
+            {
+                const std::vector<int> menu = g_play_target_chooser != nullptr ? std::vector<int>{ 0 } : ShrineDamageTargets(state, me);
+                int base = 0;
+                for (int k = 0; k < t.copies; ++k)
+                {
+                    if (g_play_target_chooser != nullptr)
+                    {
+                        t.targets.push_back(HumanShrineDamageTarget(
+                            state, *t.def, me, ShrineCount(state, me) * t.def->params.upkeep_shrine_damage, 0));
+                        continue;
+                    }
+                    base += TakeShrineRank(state, static_cast<int>(menu.size()) - base);
+                    t.targets.push_back(menu[static_cast<std::size_t>(base)]);
+                }
+            }
+            if (t.def->params.upkeep_shrine_discard > 0)
+            {
+                // "Target opponent" is one head. A choice only while both heads hold a card and something reads which hand
+                // empties: free turns (core/FreeTurns.h). Otherwise the first head holding a card.
+                const bool one = !state.players[1 - me].hand.empty();
+                const bool two = gamesetup::OpponentHeads() >= 2 && !state.opponent2_hand.empty();
+                int base = 0;
+                for (int k = 0; k < t.copies; ++k)
+                {
+                    int head = one || !two ? 1 : 2;
+                    if (one && two && g_play_tutor_chooser != nullptr)
+                    {
+                        const int got = (*g_play_tutor_chooser)(state, me, t.def->card.m_name.str() + " (target opponent)",
+                            { "Opponent 1 (" + std::to_string(state.players[1 - me].hand.size()) + " cards in hand)",
+                              "Opponent 2 (" + std::to_string(state.opponent2_hand.size()) + " cards in hand)" }, 0, {});
+                        head = got == 1 ? 2 : 1;
+                    }
+                    else if (one && two && (FreeTurnsOn() && state.deck_has_free_turn))
+                    { base += TakeShrineRank(state, 2 - base); head = 1 + base; }
+                    t.heads.push_back(head);
+                }
+            }
+        }
+        // SANCTUM OF ALL's puts.
+        for (int k = 0; k < puts; ++k)
+        {
+            const bool human = g_play_tutor_chooser != nullptr;
+            std::vector<ShrineTutorOption> menu = ShrineTutorMenu(state, me, human);
+            const std::vector<ShrineTutorOption> full = menu;
+            ShrineTutorOption pick;
+            if (human)
+            {
+                std::vector<std::string> labels;
+                for (const ShrineTutorOption& o : menu) { labels.push_back(ShrineTutorLabel(o)); }
+                const int got = (*g_play_tutor_chooser)(state, me, "Sanctum of All (" + upkeep_tag + ")", labels, 0, {});
+                if (got >= 0 && got < static_cast<int>(menu.size())) { pick = menu[static_cast<std::size_t>(got)]; }
+            }
+            else
+            {
+                // EXCHANGE FOLDS against the previous pick of this upkeep (later upkeep steps; exact, no narrowing). Swapping
+                // two adjacent picks that were both on offer makes the same searches on the same ordinals over the same final
+                // library, so the shuffle and every later draw are identical; only which Shrine was out one step earlier
+                // differs. So of each such pair keep one: nothing then S -> S then nothing (one more Shrine counted a step
+                // earlier); a non-Honden then a Honden -> the Honden first (its trigger fires once more); two non-Hondens ->
+                // the order of the earlier menu. Two Hondens keep both orders. Needs the keyed shuffle (an order-dependent one
+                // makes the two sequences different samples) and never touches a duplicate of a name we control.
+                if (has_prev && step > 0 && StableShuffleEnabled())
+                {
+                    auto was_at = [&](const ShrineTutorOption& o)
+                    {
+                        for (std::size_t i = 0; i < prev_menu.size(); ++i)
+                        { if (prev_menu[i].zone == o.zone && prev_menu[i].def == o.def) { return static_cast<int>(i); } }
+                        return -1;
+                    };
+                    const bool prev_none   = prev.zone == ShrineTutorOption::Zone::Decline;
+                    const bool prev_honden = !prev_none && HasUpkeepHondenTrigger(prev.def->params);
+                    const int  prev_at     = was_at(prev);
+                    menu.erase(std::remove_if(menu.begin(), menu.end(), [&](const ShrineTutorOption& o)
+                    {
+                        if (o.zone == ShrineTutorOption::Zone::Decline || o.already_controlled || prev.already_controlled) { return false; }
+                        const int at = was_at(o);
+                        if (at < 0) { return false; }
+                        if (prev_none) { return true; }
+                        if (prev_honden) { return false; }
+                        return HasUpkeepHondenTrigger(o.def->params) || at < prev_at;
+                    }), menu.end());
+                }
+                if (!menu.empty())
+                { pick = menu[static_cast<std::size_t>(TakeShrineRank(state, static_cast<int>(menu.size())))]; }
+            }
+            ShrineTutorPut(state, me, pick);
+            has_prev  = true;
+            prev      = pick;
+            prev_menu = full;
+        }
+        // THE HONDENS, each copy at the count it finds.
+        for (const Trigger& t : hondens)
+        {
+            const CardParams& hp = t.def->params;
+            const std::string name = t.def->card.m_name.str();
+            for (int k = 0; k < t.copies; ++k)
+            {
+                const int x = ShrineCount(state, me);
+                if (hp.upkeep_shrine_damage > 0)
+                {
+                    const int target = t.targets[static_cast<std::size_t>(k)];
+                    const bool gone = target > 0 && std::none_of(state.battlefield.begin(), state.battlefield.end(),
+                        [&](const Permanent& q) { return q.card.m_number == target; });   // no legal target left (CR 608.2b)
+                    DealPermanentAbilityDamage(state, me, *t.def, x * hp.upkeep_shrine_damage, target, /*ask_human=*/false);
+                    if (ShrineEventOn() && gone) EmitPlayEvent(state.turn_number, "damage", name + ": its target is gone, no damage");
+                    else if (ShrineEventOn()) EmitPlayEvent(state.turn_number, "damage", name + ": " + std::to_string(x * hp.upkeep_shrine_damage) + " damage to "
+                                + (target == 0 ? "the opponent" : target == kAbilitySelfTarget ? "you" : "a creature"));
+                    // CR 704.5a: at 0 life from our own trigger we lose before the next one resolves. The deck is not stamped
+                    // own_death_live (its shock and fetch life is bookkeeping, and the stamp re-prices the search), so the
+                    // loss is armed here, by the damage itself. Only a person aims it: ShrineDamageFaceOnly.
+                    if (target == kAbilitySelfTarget && !OpponentHasLost(state)
+                        && state.players[static_cast<std::size_t>(me)].life <= 0 && !PlayerCantLose(state, me))
+                    {
+                        state.own_death_live = true;
+                        if (ShrineEventOn()) EmitPlayEvent(state.turn_number, "lifeloss", name + ": you are at "
+                                    + std::to_string(state.players[static_cast<std::size_t>(me)].life) + " life and lose the game (CR 704.5a)");
+                        return;
+                    }
+                }
+                if (hp.upkeep_shrine_discard > 0)
+                {
+                    OpponentDiscards(state, t.heads[static_cast<std::size_t>(k)], x * hp.upkeep_shrine_discard,
+                                     ForcedDiscardMode::OpponentChooses, name);
+                }
+                if (hp.upkeep_shrine_tokens > 0)
+                {
+                    CreateTokens(state, me, x * hp.upkeep_shrine_tokens, hp.upkeep_token_power, hp.upkeep_token_toughness,
+                                 hp.upkeep_token_subtypes, hp.upkeep_token_color);
+                    if (ShrineEventOn()) EmitPlayEvent(state.turn_number, "token", name + ": " + std::to_string(x * hp.upkeep_shrine_tokens) + " Spirit token(s)");
+                }
+                if (hp.upkeep_shrine_life > 0)
+                {
+                    GainLife(state, me, x * hp.upkeep_shrine_life);
+                    if (ShrineEventOn()) EmitPlayEvent(state.turn_number, "life", name + ": gain " + std::to_string(x * hp.upkeep_shrine_life) + " life");
+                }
+                if (OpponentHasLost(state) || state.players[static_cast<std::size_t>(me)].life <= 0) { return; }
+            }
+        }
+    }
+}
+
+// SANCTUM OF CALM WATERS, one resolving trigger: "you may draw X cards. If you do, discard a card." One searched ordinal:
+// {discard each distinct name of the hand the draw leaves} + {decline}. The menu's WIDTH is read before anything moves (the
+// hand's names plus the names of the top X library cards), so a decline leaves the library untouched. Decline is the front
+// only when the library holds no more than X cards; with FEWER than X the draw loses the game, so every discard is one option.
+// `first` carries the previous copy's answer for the two exchange folds of a doubled trigger:
+//   * after a decline only a decline (accepting first makes the same draw and the same discard);
+//   * of two discards both available at the first one, keep one order: the draws are identical. The one kept is the first
+//     menu's own order, so the all-front path is never the one dropped.
+struct ShrineLootMemo { bool resolved = false; bool declined = false; int at = -1; std::vector<InternedName> order; };
+inline std::vector<InternedName> ShrineLootDiscardOrder(const GameState& state, int me)
+{
+    std::vector<InternedName> out;
+    const Player& pl = state.players[static_cast<std::size_t>(me)];
+    auto add = [&](int i)
+    {
+        if (i < 0 || i >= static_cast<int>(pl.hand.size()) || pl.hand[static_cast<std::size_t>(i)].m_is_staged) { return; }
+        const InternedName& n = pl.hand[static_cast<std::size_t>(i)].m_name;
+        if (std::find(out.begin(), out.end(), n) == out.end()) { out.push_back(n); }
+    };
+    for (int i : ResolveProvider(state).CleanupDiscardShedOrder(state, state.m_required_pieces)) { add(i); }
+    for (int i = 0; i < static_cast<int>(pl.hand.size()); ++i) { add(i); }   // some providers rank a single card: complete it
+    return out;
+}
+inline void RestrictShrineLoot(const GameState& state, int me, const std::vector<const Card*>& cards,
+                               std::vector<InternedName>& names)
+{
+    std::vector<InternedName> kept = names;
+    ResolveProvider(state).ShrineLootRestrict(state, me, cards, kept);
+    if (!kept.empty()) { names = std::move(kept); }
+}
+inline void ResolveShrineLoot(GameState& state, int me, const Card& src, ShrineLootMemo& memo)
+{
+    const std::string name = src.m_name.str();
+    Player& pl = state.players[static_cast<std::size_t>(me)];
+    const int x = ShrineCount(state, me);
+    if (x <= 0) { return; }
+    const Library& top = pl.library;   // const reads: looking at the menu writes nothing
+    const int  lib   = static_cast<int>(top.size());
+    const bool human = g_play_dig_chooser != nullptr;
+    const bool shorted       = lib < x;
+    const bool decline_first = lib <= x;
+    int rank = 0;
+    bool draw = true;
+    if (human)
+    {
+        const std::string q = name + " (draw " + std::to_string(x) + " cards?)";
+        draw = (*g_play_dig_chooser)(state, me, q, { src }, { 0 }, decline_first ? -1 : 0) == 0;
+    }
+    else if (memo.resolved && memo.declined) { draw = false; }
+    else
+    {
+        std::vector<InternedName> names;
+        auto add = [&](const InternedName& n) { if (std::find(names.begin(), names.end(), n) == names.end()) { names.push_back(n); } };
+        std::vector<const Card*> cards;
+        for (const Card& c : pl.hand) { if (!c.m_is_staged) { add(c.m_name); cards.push_back(&c); } }
+        for (int i = 0; i < std::min(x, lib); ++i)
+        { const Card& c = top[static_cast<std::size_t>(i)]; add(c.m_name); cards.push_back(&c); }
+        RestrictShrineLoot(state, me, cards, names);
+        int discards = shorted ? 1 : static_cast<int>(names.size());
+        if (memo.resolved && !shorted)
+        {
+            for (int i = 0; i < memo.at; ++i)
+            { if (std::find(names.begin(), names.end(), memo.order[static_cast<std::size_t>(i)]) != names.end()) { --discards; } }
+        }
+        const bool may_decline = decline_first || ResolveProvider(state).ShrineLootDeclineOffered(state, me);
+        const int r = TakeShrineRank(state, std::max(1, discards) + (may_decline ? 1 : 0));
+        if (decline_first) { draw = r != 0; rank = r - 1; }
+        else               { draw = r < std::max(1, discards); rank = r; }
+    }
+    if (!draw)
+    {
+        memo.resolved = true;
+        memo.declined = true;
+        if (ShrineEventOn()) EmitPlayEvent(state.turn_number, "draw", name + ": declined");
+        return;
+    }
+    const std::string drawn = DrawCardsLogged(state, me, x);
+    if (state.player_lost_on_draw) { return; }
+    std::vector<InternedName> order = ShrineLootDiscardOrder(state, me);
+    if (!human)
+    {
+        std::vector<const Card*> cards;
+        for (const Card& c : pl.hand) { if (!c.m_is_staged) { cards.push_back(&c); } }
+        RestrictShrineLoot(state, me, cards, order);
+    }
+    const std::vector<InternedName> full = order;
+    if (memo.resolved && !human)
+    {
+        order.erase(std::remove_if(order.begin(), order.end(), [&](const InternedName& n)
+        {
+            const auto it = std::find(memo.order.begin(), memo.order.end(), n);
+            return it != memo.order.end() && static_cast<int>(it - memo.order.begin()) < memo.at;
+        }), order.end());
+        if (order.empty()) { order = full; }
+    }
+    if (order.empty()) { return; }   // every card of the hand is staged (in exile): nothing to discard
+    int at = -1;
+    const InternedName want = order[static_cast<std::size_t>(std::clamp(rank, 0, static_cast<int>(order.size()) - 1))];
+    std::vector<int> legal;
+    for (int i = 0; i < static_cast<int>(pl.hand.size()); ++i)
+    {
+        if (pl.hand[static_cast<std::size_t>(i)].m_is_staged) { continue; }
+        legal.push_back(i);
+        if (at < 0 && pl.hand[static_cast<std::size_t>(i)].m_name == want) { at = i; }
+    }
+    if (g_play_discard_chooser != nullptr)
+    {
+        NonCleanupDiscardContext()  = name;
+        NonCleanupDiscardIsEffect() = true;
+        const int chosen = (*g_play_discard_chooser)(state, me, legal, at);
+        NonCleanupDiscardContext().clear();
+        NonCleanupDiscardIsEffect() = false;
+        if (std::find(legal.begin(), legal.end(), chosen) != legal.end()) { at = chosen; }
+    }
+    const InternedName shed = pl.hand[static_cast<std::size_t>(at)].m_name;
+    DiscardCardFromHand(state, me, at, nullptr, name);
+    memo.resolved = true;
+    memo.declined = false;
+    memo.order    = full;
+    memo.at       = static_cast<int>(std::find(full.begin(), full.end(), shed) - full.begin());
+    if (ShrineEventOn()) EmitPlayEvent(state.turn_number, "draw", name + ": drew " + drawn + ", discarded " + shed.str());
+}
+
+// AS OUR FIRST MAIN PHASE BEGINS -- lockstep: GameEngine::BeginMainPhase and SimulateAfterUpkeepPriority, directly after
+// PerformKlothysFirstMain and BEFORE the main-1 hand stamp, which is also the guard: a state whose main 1 has already begun
+// this turn (a sample resumed inside it) never triggers twice.
+// THE ORDER IS FIXED: Stone Fangs, Calm Waters, Fruitful Harvest. Sound, so never searched: none changes the Shrine count;
+// the drain touches life only, and if it kills, the game ends before a draw can deck us; the mana's colour is not chosen
+// until it is spent. (It would not hold beside Klothys, which can exile what Calm Waters discards. No deck has both.)
+// FRUITFUL HARVEST adds one "Shrine Mana (X)" source per trigger (CardDatabase.cpp): X mana of one colour, chosen by the
+// payer when it is first tapped, never by the search.
+inline void PerformFirstMainShrines(GameState& state)
+{
+    if (!state.deck_has_first_main_shrines && !state.deck_has_upkeep_shrines) { return; }
+    if (state.m1start_hand_turn == state.TurnSeq()) { return; }
+    struct PinExpiry { GameState& s; ~PinExpiry() { s.scripted_shrine_crossing = -1; } } expiry{ state };
+    const int me = state.active_player_index;
+    struct Trigger { const CardDefinition* def; int copies; };
+    std::vector<Trigger> drains, loots, manas;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || !(d->params.first_main_shrine_drain || d->params.first_main_shrine_loot || d->params.first_main_shrine_mana))
+        { continue; }
+        const Trigger t{ d, ShrineTriggerCopies(state, me, p.card.m_number) };
+        if (t.copies > 1)
+        { if (ShrineEventOn()) EmitPlayEvent(state.turn_number, "trigger", d->card.m_name.str() + " triggers an additional time (Sanctum of All)"); }
+        (d->params.first_main_shrine_drain ? drains : d->params.first_main_shrine_loot ? loots : manas).push_back(t);
+    }
+    const int opp = 1 - me;
+    for (const Trigger& t : drains)
+    {
+        for (int k = 0; k < t.copies; ++k)
+        {
+            // "Each opponent loses X life and YOU GAIN X LIFE": X once, however many opponents (not DrainEachOpponent).
+            const int x     = ShrineCount(state, me);
+            const int heads = std::max(1, gamesetup::OpponentHeads());
+            const int lost  = -lifechange::ChangeNoEvents(state, opp, -x * heads);
+            if (lost > 0) { state.opponent_lost_life_this_turn = true; }
+            for (int h = 0; lost > 0 && h < heads; ++h) { FireOppLifeLossWatchers(state, opp, x); }
+            GainLife(state, me, x);
+            if (ShrineEventOn()) EmitPlayEvent(state.turn_number, "drain", t.def->card.m_name.str() + ": opponents lose " + std::to_string(lost)
+                                        + " life, you gain " + std::to_string(x));
+            if (OpponentHasLost(state)) { return; }
+        }
+    }
+    ShrineLootMemo memo;
+    for (const Trigger& t : loots)
+    {
+        for (int k = 0; k < t.copies; ++k)
+        {
+            ResolveShrineLoot(state, me, t.def->card, memo);
+            if (state.player_lost_on_draw) { return; }
+        }
+    }
+    if (!loots.empty() && state.deck_has_draw_ping) { ResolveDrawTriggers(state); }
+    for (const Trigger& t : manas)
+    {
+        for (int k = 0; k < t.copies; ++k)
+        {
+            const int x = ShrineCount(state, me);
+            if (x <= 0) { continue; }
+            const CardDefinition* src = x <= kMaxShrineManaUnits ? CardDatabase::Instance().Lookup(ShrineManaName(x)) : nullptr;
+            if (src == nullptr)
+            { std::fprintf(stderr, "FATAL: no Shrine Mana definition for %d mana\n", x); std::abort(); }
+            Permanent token;
+            token.card               = src->card;
+            token.card.m_number      = state.next_token_number++;
+            token.card.m_origin_head = Card::OriginHead::Legacy;
+            token.controller_index   = me;
+            token.owner_index        = me;
+            token.entered_this_turn  = true;
+            token.is_token           = true;
+            state.battlefield.push_back(token);
+            if (ShrineEventOn()) EmitPlayEvent(state.turn_number, "mana", t.def->card.m_name.str() + ": " + std::to_string(x) + " mana of any one color");
+        }
+    }
 }
 
 // The admitted as-enters values of a land (the land-entry pin: a colour, Gateway Plaza's pay/sacrifice) for an

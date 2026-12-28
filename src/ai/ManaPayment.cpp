@@ -2515,6 +2515,17 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
             }
             int best_i = -1, best_rank = 1 << 30, best_kind = 0;  // 1 direct, 2 filter-colour, 3 filter-{C}
             int best_dep = -1;   // depletion tiebreak: more counters tap FIRST (DepletionTapOrderEnabled)
+            int best_aw  = 0;    // the wasted-Aura tiebreak (PayAuraWasteOn); -1 = the leader's not read yet
+            auto aura_waste_of = [&](int k) -> int
+            {
+                const Permanent& q = state.battlefield[static_cast<std::size_t>(k)];
+                const int extra = q.card.IsLand() ? LandAuraBonus(state, q) : 0;
+                if (extra <= 0) { return 0; }
+                int owed = -1;   // this pip is in nd_left
+                for (int c = 0; c < 7; ++c) { owed += nd_left[c]; }
+                if (owed >= extra || g_line_unpaid_cost.ManaValue() > cost_in.ManaValue() || g_line_opens_unseen) { return 0; }
+                return extra - std::max(0, owed);
+            };
             int best_hold = 1 << 30;   // provider hold value: LOWER taps first (ManaSourceHoldValue)
             // HUMAN-PLAY DEMAND TIEBREAK (MTG_HUMAN_TAP_DEMAND, default ON; =0 restores the
             // battlefield-order tie). USER 2026-09-05, Melira s1 T4: a pod activation's generic
@@ -3430,10 +3441,20 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                 else                                     { key[0] = rank; key[1] = doomed ? -1 : hold; key[2] = harm; key[3] = 0; }
                 int cmp = 0;
                 for (int k = 0; k < 4 && cmp == 0; ++k) { cmp = (key[k] < best_key[k]) ? -1 : (key[k] > best_key[k] ? 1 : 0); }
+                // A WASTED AURA (MTG_PAY_AURA_WASTE, DEFAULT ON): between sources of one key, the land whose Aura mana
+                // nothing would spend taps last. ManaSourceRank reads the card, not what is attached, so battlefield
+                // order put {1} (Sterling Grove, Shattered Heights) on a Breeding Pool carrying Utopia Sprawl with an
+                // identical bare Pool beside it, and a mana floated away (Shrines play sweep seed 9112 T6). Wasted =
+                // this payment owes fewer than the Aura's mana after this pip, and the line owes nothing further.
+                const bool aw_live = kind == 1 && state.deck_has_land_aura && PayAuraWasteOn();
+                if (cmp == 0 && best_aw < 0) { best_aw = aura_waste_of(best_i); }
+                const int aw = (cmp == 0 && aw_live) ? aura_waste_of(i) : 0;
                 const bool better = cmp < 0
-                    || (cmp == 0 && (dep > best_dep || (dep == best_dep && sur > best_sur)));
+                    || (cmp == 0 && (aw < best_aw || (aw == best_aw
+                                     && (dep > best_dep || (dep == best_dep && sur > best_sur)))));
                 if (better)
                 { best_rank = rank; best_i = i; best_kind = kind; best_dep = dep; best_sur = sur; best_hold = hold;
+                  best_aw = cmp < 0 ? (aw_live ? -1 : 0) : aw;
                   for (int k = 0; k < 4; ++k) { best_key[k] = key[k]; } }
                 if (kind == 2 && FeedFilterFirstOn() && rank < ff_rank) { ff_rank = rank; ff_i = i; }
             }
@@ -3450,7 +3471,7 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                 const bool better = best_i < 0 || cmp < 0
                     || (cmp == 0 && (best_f_dep > best_dep || (best_f_dep == best_dep && best_f_sur > best_sur)));
                 if (better)
-                { best_i = best_f; best_kind = best_f_kind; best_rank = best_f_rank; best_dep = best_f_dep;
+                { best_i = best_f; best_kind = best_f_kind; best_rank = best_f_rank; best_dep = best_f_dep; best_aw = 0;
                   best_sur = best_f_sur; best_hold = 0; for (int k = 0; k < 4; ++k) { best_key[k] = fkey[k]; } }
             }
             // MTG_PAY_DEPLETION_HOLD: a depletion land is about to win this pip over an alternative and the
@@ -9038,6 +9059,8 @@ ColorFeasibility BuildColorFeasibility(const GameState& state, bool noncreature,
             if (smask >= 0)
             {
                 add(smask, kUnboundedYield);
+                if (def->params.mana_per_own_enchantment)   // a land: its Aura's own colour arrives on the same tap
+                { if (const int au = LandAuraBonus(state, p); au > 0) { add(LandAuraColorMask(state, p), au); } }
                 continue;
             }
         }
@@ -12321,6 +12344,7 @@ static int ScaledLandRouteHold(const GameState& state, const ManaCost& cost_in, 
 // of the turn is guessed. Skipped where a field-wise restore is not exact: a sacrificed source (Treasure,
 // Generator Servant), a graveyard the payment touched (Deathrite), an opponent's life it moved (Grove drip), an
 // armed damage board, the oracle's own copies and its float-only probes.
+static bool IsChargeCounterLand(const Permanent& p);   // defined below; SpareCounterAfter reads it
 namespace
 {
 thread_local bool t_pay_refining = false;
@@ -12526,6 +12550,67 @@ void PayRefineAfter(GameState& state, const ManaCost& cost_in, bool for_creature
         g_refine_fail.fetch_add(1, std::memory_order_relaxed);
         made.Restore(state, available);
     }
+}
+
+// SPARE A CHARGE COUNTER (MTG_PAY_SPARE_COUNTER, DEFAULT ON). A land with charge counters (Vivid Creek, Vivid Meadow,
+// Tendo Ice Bridge, Gemstone Mine) reads as a rainbow land to both payers, and neither weighs that its other colours
+// cost a counter for good. Shrines play sweep seed 9102 T4: {2}{G} off a floating {B}, Plains + Wild Growth and Vivid
+// Creek took the Creek's {G} (a counter) and floated the Growth's {G}, where {B} + {W}{G} pays it exactly. So a payment
+// that spent a counter is made again with those lands reading as spent -- their counterless colour only, or nothing --
+// and kept when SparedPaymentDominates finds the board it leaves no worse. A payment that needs the counter stands.
+// A payment choice only (which sources pay an already chosen cost); outermost payments, both apply worlds.
+void SpareCounterAfter(GameState& state, const ManaCost& cost_in, bool for_creature, ManaPool* available,
+                       bool honor_legacy_cco, const PayRefineSnap& pre)
+{
+    const int a = state.active_player_index;
+    if (state.battlefield.size() != pre.bf.size() || state.players[a].graveyard.size() != pre.gy
+        || state.players[1 - a].life != pre.opp_life || state.opponent_lost_life_this_turn != pre.oll)
+    { return; }
+    bool spent = false;
+    for (std::size_t i = 0; i < state.battlefield.size() && !spent; ++i)
+    {
+        const Permanent& p = state.battlefield[i];
+        if (p.controller_index != a || p.charge_counters >= pre.charge[i]) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        spent = d != nullptr && d->params.enters_with_mana_counters > 0;
+    }
+    if (!spent) { return; }
+    PayRefineSnap made;
+    made.Take(state, available);
+    const std::vector<Permanent> bf_made = state.battlefield;
+    pre.Restore(state, available);
+    const std::vector<Permanent> bf_pre = state.battlefield;
+    // First with the lands whose counter was spent left out altogether, then with them reading as spent. The second
+    // alone keeps a useless tap when a floating mana went into the bill: the refine's surplus trigger compares float
+    // totals, and one unit spent beside one left over reads as none (the seed 9102 board, Creek before Plains).
+    bool ok = false;
+    for (int pass = 0; pass < 2 && !ok; ++pass)
+    {
+        if (pass == 1) { state.battlefield = bf_pre; pre.Restore(state, available); }
+        std::vector<std::size_t> held;
+        for (std::size_t i = 0; pass == 0 && i < bf_pre.size(); ++i)
+        {
+            if (bf_pre[i].controller_index == a && !bf_pre[i].tapped && bf_made[i].charge_counters < bf_pre[i].charge_counters
+                && IsChargeCounterLand(bf_pre[i]))
+            { held.push_back(i); state.battlefield[i].tapped = true; }
+        }
+        HideChargeCounters(state);
+        PayRefineSnap hidden;
+        hidden.Take(state, available);
+        ok = TapForCostSharedDiag(state, cost_in, for_creature, available, honor_legacy_cco)
+          && state.battlefield.size() == pre.bf.size() && state.players[a].graveyard.size() == pre.gy
+          && state.players[1 - a].life == pre.opp_life && state.opponent_lost_life_this_turn == pre.oll;
+        if (!ok) { continue; }
+        if (PayRefineOn()) { PayRefineAfter(state, cost_in, for_creature, available, honor_legacy_cco, hidden); }
+        RestoreChargeCounters(state, bf_pre);
+        for (std::size_t i : held) { state.battlefield[i].tapped = false; }
+        ok = state.players[a].life >= made.life && state.players[a].energy_counters >= made.energy
+          && state.floating_haste_c >= made.fhc
+          && state.floating_creature_mana.Total() == made.fcm.Total()
+          && state.floating_bigspell_mana.Total() == made.fbm.Total()
+          && SparedPaymentDominates(state, bf_pre, bf_made, made.fm, state.floating_mana);
+    }
+    if (!ok) { state.battlefield = bf_made; made.Restore(state, available); }
 }
 
 static void LumpColourOrder(const GameState& state, const ManaCost& cost_in, int out[5]);   // defined below
@@ -12988,6 +13073,104 @@ void StorageFitAfter(GameState& state, const ManaCost& cost_in, bool for_creatur
 }
 }   // namespace
 
+// ---- The charge-counter spare's shared parts (SpareCounterAfter above; TurnSolver's batch prepay) -------------------
+static bool IsChargeCounterLand(const Permanent& p)
+{
+    if (p.def_absent) { return false; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+    return d != nullptr && d->params.enters_with_mana_counters > 0;
+}
+bool ChargeCounterSpent(const GameState& state, const std::vector<Permanent>& before)
+{
+    for (std::size_t i = 0; i < state.battlefield.size() && i < before.size(); ++i)
+    {
+        const Permanent& p = state.battlefield[i];
+        if (p.controller_index == state.active_player_index && p.charge_counters < before[i].charge_counters
+            && IsChargeCounterLand(p))
+        { return true; }
+    }
+    return false;
+}
+void HideChargeCounters(GameState& state)
+{
+    for (Permanent& p : state.battlefield)
+    { if (p.controller_index == state.active_player_index && p.charge_counters > 0 && IsChargeCounterLand(p)) { p.charge_counters = 0; } }
+}
+void RestoreChargeCounters(GameState& state, const std::vector<Permanent>& before)
+{
+    for (std::size_t i = 0; i < state.battlefield.size() && i < before.size(); ++i)
+    {
+        Permanent& p = state.battlefield[i];
+        if (p.controller_index == state.active_player_index && before[i].charge_counters > 0 && IsChargeCounterLand(p))
+        { p.charge_counters = before[i].charge_counters; }
+    }
+}
+// Is the payment on `state` (taps, no counter spent) at least as good as `made` (the payment it would replace)? Both
+// from the board `before`, both paying the same bill. Every source only the new one taps must be matched by a source
+// it frees that makes every colour the tapped one makes and as many mana, and every unit of mana the old one floated
+// and the new one does not must be a colour the freed sources still make on top. Freed counter lands keep a counter
+// more than before, and an untapped source outlasts a float (CR 500.4), so what is left can do all it could.
+bool SparedPaymentDominates(const GameState& state, const std::vector<Permanent>& before, const std::vector<Permanent>& made,
+                            const ManaPool& made_left, const ManaPool& new_left)
+{
+    if (state.battlefield.size() != before.size() || made.size() != before.size()) { return false; }
+    struct Src { int mask; int yield; int aura_mask; };
+    std::vector<Src> added, freed;
+    for (std::size_t i = 0; i < before.size(); ++i)
+    {
+        const Permanent& b = before[i];
+        if (b.controller_index != state.active_player_index || b.tapped) { continue; }
+        const bool now = state.battlefield[i].tapped, was = made[i].tapped;
+        if (now == was) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(b.card);
+        if (d == nullptr) { return false; }
+        if (now && (!b.card.IsLand() || d->params.storage_land || IsScaledManaDork(*d))) { return false; }
+        Src x{ 0, PermanentManaYield(state, b, *d), 0 };
+        for (Color c : EffectiveProduces(state, state.active_player_index, *d, &b))
+        { const int ci = static_cast<int>(c); if (ci >= 0 && ci < 6) { x.mask |= 1 << ci; } }
+        if (b.card.IsLand()) { x.aura_mask = LandAuraColorMask(state, b); x.mask |= x.aura_mask; }
+        (now ? added : freed).push_back(x);
+    }
+    if (added.size() > freed.size()) { return false; }
+    int lost = 0, lost_mask = 0;
+    {
+        const int d[6] = { made_left.white - new_left.white, made_left.blue - new_left.blue, made_left.black - new_left.black,
+                           made_left.red - new_left.red, made_left.green - new_left.green,
+                           made_left.colorless - new_left.colorless };
+        for (int c = 0; c < 6; ++c) { if (d[c] > 0) { lost += d[c]; if (c < 5) { lost_mask |= 1 << c; } } }
+        if (made_left.wild > new_left.wild) { lost += made_left.wild - new_left.wild; lost_mask |= 0x1F; }
+    }
+    // Every assignment of the added sources to freed ones (a payment moves a handful of sources at most).
+    std::vector<char> used(freed.size(), 0);
+    std::vector<std::size_t> host(added.size(), 0);
+    auto rest_covers = [&]() -> bool
+    {
+        if (lost == 0) { return true; }
+        int have = 0;
+        for (std::size_t f = 0; f < freed.size(); ++f)
+        { if (!used[f] && (freed[f].mask & lost_mask) == lost_mask) { have += freed[f].yield; } }
+        for (std::size_t k = 0; k < added.size(); ++k)
+        {
+            const Src& f = freed[host[k]];
+            if ((f.aura_mask & lost_mask) == lost_mask) { have += f.yield - added[k].yield; }
+        }
+        return have >= lost;
+    };
+    auto match = [&](auto&& self, std::size_t k) -> bool
+    {
+        if (k == added.size()) { return rest_covers(); }
+        for (std::size_t f = 0; f < freed.size(); ++f)
+        {
+            if (used[f] || (added[k].mask & ~freed[f].mask) != 0 || freed[f].yield < added[k].yield) { continue; }
+            used[f] = 1; host[k] = f;
+            if (self(self, k + 1)) { return true; }
+            used[f] = 0;
+        }
+        return false;
+    };
+    return match(match, 0);
+}
+
 static bool TapForCostSharedCore(GameState& state, const ManaCost& cost_in, bool for_creature,
                                  ManaPool* available, bool honor_legacy_cco)
 {
@@ -13089,6 +13272,8 @@ static bool TapForCostSharedCore(GameState& state, const ManaCost& cost_in, bool
     if (ok && refine_pre)
     {
         if (refine) { PayRefineAfter(state, cost_in, for_creature, available, honor_legacy_cco, *refine_pre); }
+        if (refine && PaySpareCounterOn())
+        { SpareCounterAfter(state, cost_in, for_creature, available, honor_legacy_cco, *refine_pre); }
         if (scaled_fed) { ScaledFedRecolourAfter(state, cost_in, *refine_pre); ScaledFedFloatAfter(state, cost_in, *refine_pre); }
     }
     // ...and the activations settle (PlanExact): what neither this payment nor the rest of the line spends stays on the
@@ -15531,7 +15716,7 @@ bool manaoracle::ScriptedPay(GameState& state, const ManaCost& cost_in, bool for
             for (const Permanent& q : state.battlefield)
             {
                 if (!sd->params.mana_per_creature_count_all && q.controller_index != sp.controller_index) { continue; }
-                if (q.card.IsCreature() && ScaledDorkCountsCard(q.card, sd->params))   // subtype or keyword
+                if (ScaledDorkCountsCast(q.card, sd->params))   // subtype, keyword or enchantment
                 { h.scaled_counted.push_back(q.card.m_number); }
             }
             break;

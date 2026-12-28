@@ -836,6 +836,7 @@ inline bool CarriesPostApplyPin(const TurnSolver::Plan& p)
         || p.grace_choice >= 0 || p.upkeep_gy_reanimate_choice >= 0 || p.demon_trigger_choice >= 0
         || p.upkeep_responses || p.main_preparation || p.upkeep_tutor_choice >= 0 || p.upkeep_horn_choice >= 0 || p.upkeep_legend_keep_choice >= 0 || p.miracle_choice >= 0 || p.suspend_tutor_choice >= 0 || p.echo_choice >= 0
         || p.doth_put_choice >= 0 || p.eot_face_up_choice >= 0 || p.crossing_land_choice >= 0
+        || p.shrine_crossing_choice >= 0
         || p.atk_dork_release >= 0 || p.combat_landfall_target_choice >= 0 || p.landfall_target_choice >= 0
         || p.cast_trigger_target_choice >= 0
         || p.combat_transform_choice >= 0
@@ -910,6 +911,7 @@ inline void RecordReSolveRealized(const GameState& s, const TurnSolver::Plan& p,
     if (p.echo_choice >= 0             && s.scripted_echo != p.echo_choice)                        { ok = false; }
     if (p.doth_put_choice >= 0         && s.scripted_doth_put != p.doth_put_choice)                { ok = false; }
     if (p.eot_face_up_choice >= 0      && s.scripted_eot_face_up != p.eot_face_up_choice)          { ok = false; }
+    if (p.shrine_crossing_choice >= 0  && s.scripted_shrine_crossing != p.shrine_crossing_choice)  { ok = false; }
     if (p.crossing_land_choice >= 0    && s.scripted_crossing_lands != p.crossing_land_choice)     { ok = false; }
     if (p.discard_choice >= 0          && discard_pin != p.discard_choice)                         { ok = false; }
     if (p.vial_charge_choice >= 0      && vial_pin != p.vial_charge_choice)                        { ok = false; }
@@ -4121,6 +4123,15 @@ void AIEngine::DecideCrossingFetch(GameState& state)
     {
         state.scripted_eot_face_up = static_cast<std::int16_t>(fu_pin);
         if (fu_pin != 0) { ClearCommittedContinuation(); }
+    }
+    // The Shrines' next-upkeep and first-main decisions, when the committed line's crossing recorded none (no-op without a
+    // Shrine that asks). A pick other than all-front deviates from what the queued line assumed, so it clears that line.
+    const std::int64_t shrine_pin = TurnSolver::ChooseRealCrossingShrines(view, m_lookahead_depth, m_max_turns, &budget,
+                                                                          m_search_post_combat);
+    if (shrine_pin != -2)
+    {
+        state.scripted_shrine_crossing = shrine_pin;
+        if (shrine_pin != 0) { ClearCommittedContinuation(); }
     }
     // Manabond / Burgeoning (Maze's End I3), when the committed line's crossing recorded none (no-op without either).
     // A pick other than all-front deviates from what the queued line assumed, so it clears that line.

@@ -5841,6 +5841,24 @@ double CastFactorFor(const Census& c, const CardDefinition& d, const std::vector
 }
 }   // namespace discard_dist
 
+// Sanctum of All's put, the default ORDER (nothing dropped): new names first, by what they do for the clock; then decline;
+// then second copies of a Shrine we control (they only reshuffle). The graveyard copy of a name before the library's (no
+// shuffle needed). PROVISIONAL preference order, a USER question: docs/design/analysis-Shrines.md.
+void DecisionProvider::ShrineTutorOrder(const GameState&, int, std::vector<ShrineTutorOption>& menu) const
+{
+    auto key = [](const ShrineTutorOption& o)
+    {
+        if (o.zone == ShrineTutorOption::Zone::Decline) { return 100; }
+        const CardParams& p = o.def->params;
+        const int k = p.upkeep_shrine_damage > 0 ? 0 : p.upkeep_shrine_tokens > 0 ? 1 : p.first_main_shrine_drain ? 2
+                    : p.first_main_shrine_loot ? 3 : p.first_main_shrine_mana ? 4 : p.upkeep_shrine_discard > 0 ? 5
+                    : p.upkeep_shrine_life > 0 ? 6 : p.inert_abilities_reviewed ? 7 : 8;
+        return k * 2 + (o.zone == ShrineTutorOption::Zone::Library ? 1 : 0) + (o.already_controlled ? 200 : 0);
+    };
+    std::stable_sort(menu.begin(), menu.end(),
+                     [&](const ShrineTutorOption& a, const ShrineTutorOption& b) { return key(a) < key(b); });
+}
+
 std::vector<int> DecisionProvider::CleanupDiscardCandidates(
     const GameState& s, const std::vector<std::string>* required_pieces) const
 {
@@ -35346,6 +35364,7 @@ namespace
     const GreenStompyProvider    g_green_stompy;
     const PanglacialRampProvider g_panglacial_ramp;
     const WildPairProvider       g_wild_pair;
+    const ShrinesProvider        g_shrines;
 }
 
 // Buyback's card names, interned ONCE per site (perf part 3, 2026-12-13): InternedName("literal") interns through the
@@ -41601,6 +41620,10 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // Utopia Sprawl / Wild Growth (AccomplishedAlchemist / Auras), the fetchlands, Idyllic Tutor
     // (Anti-Lifegain), Exploration (Maze's End). Returns FIRST: the fetchlands set `anti` alone.
     bool enchanted_evening = false;
+    // SHRINES (onboarding 2026-12-27): params carried by no other deck, from several cards (Sanctum of All, the Hondens, the
+    // first-main Sanctums, Shattered Heights). EXCLUDED: Sterling Grove (Enchanted Evening), Serra's Sanctum, Paradox Haze,
+    // the land Auras and the fetchlands.
+    bool shrines = false;
     // WALLS (onboarding 2026-12-01). MUST return ABOVE `anti` (Windswept Heath / Flooded Strand's fetch_land_types)
     // and `stompy` (a scaled mana dork). Signature = OR of params carried by no other card, from THREE different
     // cards, so a deckbuilding swap cannot lose it: Assault Formation's defender_attack_grant_cost, Arcades'
@@ -41693,6 +41716,9 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
             || p.destroy_opp_enchantments_then_own_if_untapped_land || p.destroy_up_to_artifacts_enchantments > 0
             || p.fade_exile_target_creature)
         { enchanted_evening = true; }
+        if (p.upkeep_shrine_tutor || HasUpkeepHondenTrigger(p) || p.first_main_shrine_drain || p.first_main_shrine_loot
+            || p.first_main_shrine_mana || p.discard_damage_cost.has_value())
+        { shrines = true; }
         if (p.defender_attack_grant_cost.has_value() || p.defenders_can_attack || p.mana_per_creature_keyword >= 0)
         { walls = true; }
         if (p.retains_unspent_green_mana || p.end_step_untap_lands || p.each_upkeep_untap_all
@@ -42404,6 +42430,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // Wild Pair: FIRST -- its signature is carried by no other deck (see the flag); it must beat `storage_lands`
     // (its green storage lands), `enchanted_evening` (Sterling Grove) and `gift` (Hunted Horror).
     if (wild_pair) { return g_wild_pair; }
+    if (shrines) { return g_shrines; }   // its own params only; must beat enchanted_evening (Sterling Grove) and anti
     if (green_stompy) { return g_green_stompy; }
     if (shades) { return g_shades; }
     if (triple_triad) { return g_triple_triad; } // before shared ramp/tutor signatures
@@ -68133,6 +68160,850 @@ const char* HydrasProvider::CastOrderTierName(int rank) const
 // alone at the lethal X is always on the menu and wins.
 static bool PanglacialOrderOn() { static const bool on = EnvOn("MTG_PANGLACIAL_ORDER", true); return on; }
 
+// ---- SHRINES ------------------------------------------------------------------------------------------------------
+namespace
+{
+bool ShrinesTriggerPruneOn()
+{ static const bool on = EnvOn("MTG_SHRINES_TRIGGER_PRUNE", true); return heurarm::Flag(heurarm::SHRINES_TRIGGER_PRUNE, on); }
+bool ShrinesCastDominanceOn()
+{ static const bool on = EnvOn("MTG_SHRINES_CAST_DOMINANCE", true); return heurarm::Flag(heurarm::SHRINES_CAST_DOMINANCE, on); }
+bool ShrinesLegendPruneOn()
+{ static const bool on = EnvOn("MTG_SHRINES_LEGEND_PRUNE", true); return heurarm::Flag(heurarm::SHRINES_LEGEND_PRUNE, on); }
+bool ShrinesGroveTrailingOn()
+{ static const bool on = EnvOn("MTG_SHRINES_GROVE_TRAILING", true); return heurarm::Flag(heurarm::SHRINES_GROVE_TRAILING, on); }
+bool ShrinesAspirationOn()
+{ static const bool on = EnvOn("MTG_SHRINES_LADDER_ASPIRATION", true); return heurarm::Flag(heurarm::SHRINES_LADDER_ASPIRATION, on); }
+bool ShrinesPruning() { return !HumanPlayActive() && !DecisionUnpruned(); }
+bool ControlsName(const GameState& s, int me, const InternedName& n)
+{
+    for (const Permanent& p : s.battlefield) { if (p.controller_index == me && p.card.m_name == n) { return true; } }
+    return false;
+}
+bool ControlsShrineTutor(const GameState& s, int me)
+{
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.upkeep_shrine_tutor) { return true; }
+    }
+    return false;
+}
+// The provisional order, 1..15 (0 = not a card of the list).
+int ShrinesOrder(const CardDefinition& def)
+{
+    static const std::array<const char*, 15> kOrder = {
+        "Utopia Sprawl", "Wild Growth", "Sanctum of Tranquil Light", "Sterling Grove", "Sanctum of All",
+        "Sanctum of Stone Fangs", "Sanctum of Fruitful Harvest", "Honden of Infinite Rage", "Paradox Haze",
+        "Sanctum of Shattered Heights", "Sanctum of Calm Waters", "Honden of Night's Reach", "Honden of Cleansing Fire",
+        "Honden of Life's Web", "Sphere of Safety" };
+    static const std::array<InternedName, 15> kNames = []
+    { std::array<InternedName, 15> a; for (std::size_t i = 0; i < a.size(); ++i) { a[i] = InternedName(kOrder[i]); } return a; }();
+    for (std::size_t i = 0; i < kNames.size(); ++i) { if (def.card.m_name == kNames[i]) { return static_cast<int>(i) + 1; } }
+    return 0;
+}
+}   // namespace
+
+// PROVISIONAL (the USER's to set). No enchantment here has a cast or enter trigger and this turn's upkeep and first-main
+// triggers are over, so the order only moves mana: the mana Auras first, then cheap cards (each grows Serra's Sanctum),
+// Sanctum of All as soon as it can be paid, generic-heavy cards last, where the Sanctum's {W} can pay.
+int ShrinesProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    const int k = ShrinesOrder(def);
+    return k > 0 ? k : DeckProvider::CastOrderRank(s, def);
+}
+const char* ShrinesProvider::CastOrderTierName(int rank) const
+{
+    static const std::array<const char*, 16> kTier = { "",
+        "UTOPIA SPRAWL: mana this turn", "WILD GROWTH: mana this turn", "SANCTUM OF TRANQUIL LIGHT", "STERLING GROVE",
+        "SANCTUM OF ALL", "SANCTUM OF STONE FANGS", "SANCTUM OF FRUITFUL HARVEST", "HONDEN OF INFINITE RAGE", "PARADOX HAZE",
+        "SANCTUM OF SHATTERED HEIGHTS", "SANCTUM OF CALM WATERS", "HONDEN OF NIGHT'S REACH", "HONDEN OF CLEANSING FIRE",
+        "HONDEN OF LIFE'S WEB", "SPHERE OF SAFETY" };
+    if (rank >= 1 && rank <= 15) { return kTier[static_cast<std::size_t>(rank)]; }
+    return DeckProvider::CastOrderTierName(rank);
+}
+
+std::vector<std::string> ShrinesProvider::TutorCandidates(const GameState& s, int controller, const CardParams& pp) const
+{
+    std::vector<std::string> all = DeckProvider::TutorCandidates(s, controller, pp);
+    if (HumanPlayActive() || DecisionUnpruned(UnprunedGate::Tutor)) { return all; }
+    all.erase(std::remove_if(all.begin(), all.end(), [&](const std::string& nm)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(nm);
+        if (d == nullptr || !d->card.HasSupertype(Supertype::Legendary)) { return false; }
+        if (ControlsName(s, controller, d->card.m_name)) { return true; }
+        for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand) { if (c.m_name == d->card.m_name) { return true; } }
+        return false;
+    }), all.end());
+    return all;
+}
+bool ShrinesProvider::TutorNeedsCandidate(const GameState&, int, const CardParams&) const { return true; }
+
+bool ShrinesProvider::OfferDuplicateLegendCast(const GameState& s, int controller, const CardDefinition& def) const
+{
+    if (HumanPlayActive()) { return true; }
+    if (ShrinesLegendPruneOn() && !DecisionUnpruned()
+        && def.card.HasSupertype(Supertype::Legendary) && def.card.IsEnchantment() && ControlsName(s, controller, def.card.m_name))
+    { return false; }
+    return DeckProvider::OfferDuplicateLegendCast(s, controller, def);
+}
+bool ShrinesProvider::OfferSecondHandLegendCast(const GameState&, int, const CardDefinition& def) const
+{ return !def.card.IsEnchantment() || !ShrinesLegendPruneOn() || DecisionUnpruned(); }
+bool ShrinesProvider::SacTutorTopLeadOffered(const GameState&, int) const { return !ShrinesGroveTrailingOn() || DecisionUnpruned(); }
+
+std::vector<std::string> ShrinesProvider::ActivationDiscardCandidates(const GameState& s, const CardDefinition& src_def,
+                                                                     const std::vector<std::string>& names) const
+{
+    if (!src_def.params.discard_damage_cost.has_value() || DecisionUnpruned()) { return names; }
+    const int me = s.active_player_index;
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    bool grove = false, held = false, in_library = false;
+    const bool ours = ControlsShrineTutor(s, me);
+    auto is_tutor = [](const Card& c)
+    { const CardDefinition* d = CardDatabase::Instance().LookupCached(c); return d != nullptr && d->params.upkeep_shrine_tutor; };
+    if (!ours)
+    {
+        for (const Card& c : pl.hand)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            held  = held  || (d != nullptr && d->params.upkeep_shrine_tutor);
+            grove = grove || (d != nullptr && d->params.sac_tutor_top_cost.has_value());
+        }
+        for (const Permanent& p : s.battlefield)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            grove = grove || (p.controller_index == me && d != nullptr && d->params.sac_tutor_top_cost.has_value());
+        }
+        if (!held && grove) { for (const Card& c : pl.library) { if (is_tutor(c)) { in_library = true; break; } } }
+        if (!held && !in_library) { return {}; }
+    }
+    std::vector<std::string> out;
+    for (const std::string& nm : names)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(nm);
+        if (d == nullptr || !CardHasSubtype(d->card, "Shrine") || ControlsName(s, me, d->card.m_name)) { continue; }
+        if (d->params.upkeep_shrine_tutor && !ours)   // the last Sanctum of All in hand is the engine, not the fodder
+        {
+            int n = 0;
+            for (const Card& c : pl.hand) { if (c.m_name == d->card.m_name) { ++n; } }
+            if (n < 2 && !in_library) { continue; }
+        }
+        out.push_back(nm);
+    }
+    return out;
+}
+
+bool ShrinesProvider::RestrictedSecondMainLive(const GameState& s) const
+{
+    const int me = s.active_player_index;
+    // "Has attacked" is read as "tapped": no creature this list makes has vigilance or a {T} ability.
+    const bool attacked = std::any_of(s.battlefield.begin(), s.battlefield.end(), [&](const Permanent& p)
+        { return p.controller_index == me && p.tapped && p.card.IsCreature(); });   // a token has no definition
+    if (!attacked) { return false; }
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || !d->params.discard_damage_cost.has_value()) { continue; }
+        std::vector<std::string> names;
+        for (const Card& c : s.ActivePlayer().hand)
+        {
+            const std::string& nm = c.m_name.str();
+            if (!c.m_is_staged && std::find(names.begin(), names.end(), nm) == names.end()
+                && PermAbilitySourceLive(s, me, p.card.m_number, PermAbilityMode::DiscardDamageCreature, &nm))
+            { names.push_back(nm); }
+        }
+        if (names.empty() || ActivationDiscardCandidates(s, *d, names).empty()) { continue; }
+        ManaPool have = AvailableManaPool(s);
+        if (!FloatLeftoverManaEnabled()) { have.AddPool(s.floating_mana); }   // the pool already credits the float
+        if (have.CanPay(EffectiveActivationCost(s, me, p.card, *d->params.discard_damage_cost))) { return true; }
+    }
+    return false;
+}
+bool ShrinesProvider::RestrictedSecondMainAdmits(const GameState&, const Action& a) const
+{ return a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::DiscardDamageCreature; }
+
+// Honden of Infinite Rage goes to the opponent's face: the opponent's creatures never block or attack, and ours are the
+// Spirits we want. (Heuristic only in that "a creature of ours damaged" could matter to some other list.)
+bool ShrinesProvider::ShrineDamageFaceOnly(const GameState&) const { return ShrinesTriggerPruneOn() && ShrinesPruning(); }
+
+// Sanctum of All: with a Shrine we do not control on offer, declining or fetching a duplicate only leaves one Shrine fewer
+// on the board. Kept: the decline that saves a card a Sterling Grove put on top.
+void ShrinesProvider::ShrineTutorOrder(const GameState& s, int controller, std::vector<ShrineTutorOption>& menu) const
+{
+    DeckProvider::ShrineTutorOrder(s, controller, menu);
+    if (!ShrinesTriggerPruneOn() || !ShrinesPruning()) { return; }
+    auto fresh = [](const ShrineTutorOption& o) { return o.zone != ShrineTutorOption::Zone::Decline && !o.already_controlled; };
+    if (std::none_of(menu.begin(), menu.end(), fresh)) { return; }
+    // A Sterling Grove sacrificed in a main phase left its card on top, and a library put shuffles it away: the decline
+    // stays while a Grove is in the graveyard and an enchantment is on top (a superset of that case).
+    const Player& pl = s.players[static_cast<std::size_t>(controller)];
+    if (!pl.library.empty())
+    {
+        const CardDefinition* top = CardDatabase::Instance().LookupCached(pl.library.front());
+        const bool grove = std::any_of(pl.graveyard.begin(), pl.graveyard.end(), [](const Card& c)
+        { const CardDefinition* d = CardDatabase::Instance().LookupCached(c); return d != nullptr && d->params.sac_tutor_top_cost.has_value(); });
+        if (grove && top != nullptr && top->card.IsEnchantment())
+        {
+            menu.erase(std::remove_if(menu.begin(), menu.end(), [](const ShrineTutorOption& o) { return o.already_controlled; }), menu.end());
+            return;
+        }
+    }
+    menu.erase(std::remove_if(menu.begin(), menu.end(), [&](const ShrineTutorOption& o) { return !fresh(o); }), menu.end());
+}
+
+// Calm Waters: drawing X >= 1 and discarding one is at least as good as not drawing (the engine keeps the decline when the
+// library is that small).
+bool ShrinesProvider::ShrineLootDeclineOffered(const GameState&, int) const
+{ return !(ShrinesTriggerPruneOn() && ShrinesPruning()); }
+
+// Its discard: while the hand holds a dead card -- a legend we control, or a second copy of one -- only dead cards, and the
+// Shrines Sanctum of All (in play) would put back from the graveyard. Otherwise every name.
+void ShrinesProvider::ShrineLootRestrict(const GameState& s, int controller, const std::vector<const Card*>& cards,
+                                         std::vector<InternedName>& names) const
+{
+    if (!ShrinesTriggerPruneOn() || !ShrinesPruning()) { return; }
+    const bool tutor = ControlsShrineTutor(s, controller);
+    bool any_dead = false;
+    std::vector<InternedName> kept;
+    for (const InternedName& n : names)
+    {
+        int copies = 0;
+        const Card* first = nullptr;
+        for (const Card* c : cards) { if (c->m_name == n) { ++copies; if (first == nullptr) { first = c; } } }
+        const CardDefinition* d = first != nullptr ? CardDatabase::Instance().LookupCached(*first) : nullptr;
+        if (d == nullptr || !d->card.HasSupertype(Supertype::Legendary) || !d->card.IsEnchantment()) { continue; }
+        const bool dead = copies > 1 || ControlsName(s, controller, n);
+        any_dead = any_dead || dead;
+        if (dead || (tutor && CardHasSubtype(d->card, "Shrine"))) { kept.push_back(n); }
+    }
+    if (any_dead) { names = std::move(kept); }
+}
+
+// ---- THE CLEANUP-DISCARD BUCKETS (MTG_SHRINES_BUCKET_DISCARD, DEFAULT ON; =0 the generic highest-mana-value rule) -----
+// PROVISIONAL (agent draft 2026-12-27, the USER's to settle). It also decides what a mulligan bottoms before a keep table
+// exists (USER 2026-12-28: "enabling the discard heuristic for mulligan bottoming").
+// A SOURCE is a land or a land Aura; in play, a Sanctum of Fruitful Harvest too. THE LADDER, most protected first:
+//    1-2  two lands            3  the first land Aura           4  the ENGINE: Sanctum of All with three sources, else
+//    Sterling Grove, else Stone Fangs / Infinite Rage, else Fruitful Harvest, else Sanctum of All
+//    5  a third land           6  the DAMAGE Shrine: Stone Fangs (Infinite Rage when our mana makes red and not black),
+//    else Life's Web           7  Paradox Haze with Rage or All in play       8  Fruitful Harvest     9  Sanctum of All
+//   10  Serra's Sanctum with three enchantments in play        11  one live spell when nothing above is one
+//   12-13 the fourth and fifth source   14  a land for a missing colour       15  the other damage Shrine
+//   16  Paradox Haze with Rage or All kept   17  a Sterling Grove   18  one land drop, under eight sources
+//   19  Calm Waters   20  an Aura waiting for green   21  Tranquil Light   22  Life's Web with four sources in play
+//   23  Night's Reach   24  Shattered Heights   25  Life's Web   26  Paradox Haze   27  Sterling Groves   28  Cleansing Fire
+//   29  Utopia Sprawls   30  Wild Growths   31  lands   32  Sphere of Safety   33  dead legends
+// Every card of the list lands on a rung and two cards of different names never tie, so hand order decides nothing.
+namespace shrineshed
+{
+bool On()
+{
+    static const bool env = EnvOn("MTG_SHRINES_BUCKET_DISCARD", true);
+    return heurarm::Flag(heurarm::SHRINES_BUCKET_DISCARD, env);
+}
+enum : unsigned { kW = 1, kU = 2, kB = 4, kR = 8, kG = 16, kAll = 31 };
+constexpr int kSources = 5, kDropUntil = 8;
+enum class Id { Other, Sprawl, Growth, Tranquil, Grove, All, Fangs, Harvest, Rage, Haze, Heights, Calm, Reach, Cleansing, Web, Sphere, Land };
+Id IdOf(const CardDefinition& d)   // in ShrinesOrder's numbering
+{ return d.card.IsLand() ? Id::Land : static_cast<Id>(ShrinesOrder(d)); }
+unsigned Bit(Color c)
+{
+    switch (c)
+    {
+        case Color::White: return kW;
+        case Color::Blue:  return kU;
+        case Color::Black: return kB;
+        case Color::Red:   return kR;
+        case Color::Green: return kG;
+        default:           return 0;
+    }
+}
+// Spare lands go lowest first; the same order breaks a tie between two lands worth the same colours.
+int LandRank(const CardDefinition& d)
+{
+    static const std::array<const char*, 18> kLand = {
+        "Serra's Sanctum", "Mountain", "Swamp", "Island", "Plains", "Sacred Foundry", "Watery Grave", "Vivid Creek",
+        "Vivid Meadow", "Forest", "Stomping Ground", "Overgrown Tomb", "Breeding Pool", "Temple Garden",
+        "Verdant Catacombs", "Wooded Foothills", "Misty Rainforest", "Windswept Heath" };
+    for (std::size_t i = 0; i < kLand.size(); ++i) { if (d.card.m_name == kLand[i]) { return static_cast<int>(i) + 1; } }
+    return 0;
+}
+int DeadRank(Id id)                // dead legends, first to go first
+{
+    static const std::array<Id, 11> kDead = { Id::Cleansing, Id::Calm, Id::Harvest, Id::Rage, Id::Fangs, Id::Heights,
+                                              Id::Reach, Id::Web, Id::Tranquil, Id::All, Id::Other };
+    return static_cast<int>(std::find(kDead.begin(), kDead.end(), id) - kDead.begin());
+}
+struct Makes { unsigned fixed = 0; int any = 0; bool forest = false; };
+// A fetchland finds a Forest dual, so green and one colour of choice; a vivid land has its own colour and two counters.
+Makes MakesOf(const CardDefinition& d)
+{
+    Makes m;
+    if (!d.params.fetch_land_types.empty()) { m.fixed = kG; m.any = 1; m.forest = true; return m; }
+    if (d.params.enters_with_mana_counters > 0)
+    { if (!d.params.produces.empty()) { m.fixed = Bit(d.params.produces.front()); } m.any = 2; return m; }
+    for (const Color c : d.params.produces) { m.fixed |= Bit(c); }
+    m.forest = CardHasSubtype(d.card, "Forest");
+    return m;
+}
+}   // namespace shrineshed
+
+std::vector<int> ShrinesProvider::CleanupDiscardCandidates(const GameState& s,
+                                                           const std::vector<std::string>* required_pieces) const
+{
+    using namespace shrineshed;
+    if (!On()) { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
+    const int me = s.active_player_index;
+    const Player& ap = s.players[static_cast<std::size_t>(me)];
+
+    // ---- what is in play
+    unsigned have = 0;                            // colours our mana makes: in play, then kept
+    int  lands = 0, sources = 0, enchantments = 0;
+    bool forest = false, aura_in = false, spell_in = false;
+    std::array<bool, 17> in_play{};
+    auto played = [&](Id id) { return in_play[static_cast<std::size_t>(id)]; };
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        const Id id = IdOf(*d);
+        in_play[static_cast<std::size_t>(id)] = true;
+        if (d->card.IsEnchantment()) { ++enchantments; }
+        if (id == Id::Land)
+        {
+            const Makes m = MakesOf(*d);
+            ++lands; ++sources;
+            have |= m.any > 0 ? kAll : m.fixed;
+            forest = forest || m.forest;
+        }
+        else if (id == Id::Sprawl)
+        {
+            ++sources; aura_in = true;
+            static const std::array<unsigned, 5> kWubrg = { kW, kU, kB, kR, kG };
+            if (p.chosen_color >= 0 && p.chosen_color < 5) { have |= kWubrg[static_cast<std::size_t>(p.chosen_color)]; }
+        }
+        else if (id == Id::Growth) { ++sources; aura_in = true; have |= kG; }
+        else { spell_in = true; if (id == Id::Harvest) { ++sources; } }
+    }
+    const int sources_in_play = sources;
+
+    // ---- the hand: live cards, and the legends that are already dead
+    struct Held { int idx; const CardDefinition* d; Id id; };
+    std::vector<Held> live, dead;
+    std::array<int, 17> count{};
+    for (int i = 0; i < static_cast<int>(ap.hand.size()); ++i)
+    {
+        const Card& c = ap.hand[static_cast<std::size_t>(i)];
+        const CardDefinition* d = c.m_is_staged ? nullptr : CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { continue; }
+        const Id id = IdOf(*d);
+        const bool legend = d->card.HasSupertype(Supertype::Legendary) && d->card.IsEnchantment();
+        const bool gone = legend && (ControlsName(s, me, d->card.m_name)
+            || std::any_of(live.begin(), live.end(), [&](const Held& h) { return h.d->card.m_name == d->card.m_name; }));
+        (gone ? dead : live).push_back({ i, d, id });
+        if (!gone) { ++count[static_cast<std::size_t>(id)]; }
+    }
+    auto holds = [&](Id id) { return count[static_cast<std::size_t>(id)] > 0; };
+
+    // ---- which engine and which damage Shrine: read off the whole hand, so the lands can be picked for their colours
+    unsigned could = have;
+    for (const Held& h : live)
+    { if (h.id == Id::Land) { const Makes m = MakesOf(*h.d); could |= m.any > 0 ? kAll : m.fixed; } }
+    const int auras_held = count[static_cast<std::size_t>(Id::Sprawl)] + count[static_cast<std::size_t>(Id::Growth)];
+    const int reach = sources + count[static_cast<std::size_t>(Id::Land)] + ((could & kG) != 0 ? auras_held : 0);
+    if (holds(Id::Sprawl) && (could & kG) != 0) { could = kAll; }
+    const Id burn = holds(Id::Fangs) && holds(Id::Rage) ? ((could & kR) != 0 && (could & kB) == 0 ? Id::Rage : Id::Fangs)
+                  : holds(Id::Fangs) ? Id::Fangs : holds(Id::Rage) ? Id::Rage : Id::Other;
+    const bool burn_in = played(Id::Fangs) || played(Id::Rage);
+    Id engine = Id::Other;                        // Other: nothing to keep for this slot
+    if (!played(Id::All) && !(played(Id::Grove) && !holds(Id::All)))
+    {
+        engine = holds(Id::All) && reach >= 3 ? Id::All
+               : holds(Id::Grove) ? Id::Grove
+               : played(Id::Grove) ? Id::Other   // the Grove in play already finds what the All in hand would wait for
+               : burn != Id::Other && !burn_in ? burn
+               : holds(Id::Harvest) ? Id::Harvest
+               : holds(Id::All) ? Id::All : Id::Other;
+    }
+    unsigned need = 0;
+    for (const Held& h : live)
+    {
+        if (h.id == Id::All && engine == Id::All) { need = kAll; }
+        if (h.id == engine || h.id == Id::Harvest || (h.id == burn && !burn_in))
+        {
+            const ManaCost& c = h.d->card.m_mana_cost;
+            need |= (c.white > 0 ? kW : 0u) | (c.blue > 0 ? kU : 0u) | (c.black > 0 ? kB : 0u) | (c.red > 0 ? kR : 0u) | (c.green > 0 ? kG : 0u);
+        }
+    }
+
+    // ---- the ladder
+    std::vector<int> keep;                        // most protected first
+    bool spell_kept = false;
+    int  lands_kept = 0;
+    auto take_at = [&](std::size_t at)
+    {
+        const Held h = live[at];
+        keep.push_back(h.idx);
+        live.erase(live.begin() + static_cast<std::ptrdiff_t>(at));
+        --count[static_cast<std::size_t>(h.id)];
+        spell_kept = spell_kept || (h.id != Id::Land && h.id != Id::Sprawl && h.id != Id::Growth);
+        return true;
+    };
+    auto take = [&](Id id)
+    {
+        for (std::size_t k = 0; k < live.size(); ++k) { if (live[k].id == id && id != Id::Other) { return take_at(k); } }
+        return false;
+    };
+    // The colours a land adds to what we have: missing green 8, a missing colour a kept piece needs 4, another missing one 2.
+    auto adds = [&](const CardDefinition& d, unsigned& got)
+    {
+        const Makes m = MakesOf(d);
+        auto worth = [&](unsigned bit) { return bit == kG ? 8 : (need & bit) != 0 ? 4 : 2; };
+        got = m.fixed & ~have;
+        int w = 0;
+        for (const unsigned bit : { kW, kU, kB, kR, kG }) { if ((got & bit) != 0) { w += worth(bit); } }
+        for (int k = 0; k < m.any; ++k)
+        {
+            unsigned best = 0;
+            for (const unsigned bit : { kG, kW, kU, kB, kR })
+            { if ((have & bit) == 0 && (got & bit) == 0 && (best == 0 || worth(bit) > worth(best))) { best = bit; } }
+            if (best != 0) { got |= best; w += worth(best); }
+        }
+        return w;
+    };
+    auto take_land = [&](bool new_colour_only)
+    {
+        int best = -1, best_worth = -1, best_rank = -1;
+        unsigned best_got = 0;
+        for (std::size_t k = 0; k < live.size(); ++k)
+        {
+            if (live[k].id != Id::Land) { continue; }
+            const CardDefinition& d = *live[k].d;
+            unsigned got = 0;
+            int w = adds(d, got);
+            if (new_colour_only && w == 0) { continue; }
+            if (holds(Id::Sprawl) && !forest && MakesOf(d).forest) { w += 3; }
+            if (d.params.mana_per_own_enchantment && enchantments < 2) { w = -1; }   // the last land chosen
+            const int r = LandRank(d);
+            if (best < 0 || w > best_worth || (w == best_worth && r > best_rank))
+            { best = static_cast<int>(k); best_worth = w; best_rank = r; best_got = got; }
+        }
+        if (best < 0) { return false; }
+        const CardDefinition& d = *live[static_cast<std::size_t>(best)].d;
+        forest = forest || MakesOf(d).forest;
+        have |= best_got;
+        ++lands; ++sources; ++lands_kept;
+        return take_at(static_cast<std::size_t>(best));
+    };
+    auto take_aura = [&]                          // one that has a host: Sprawl beside a Forest, else Wild Growth
+    {
+        if ((have & kG) == 0) { return false; }
+        if (!(forest && take(Id::Sprawl)) && !take(Id::Growth)) { return false; }
+        aura_in = true;
+        ++sources;
+        return true;
+    };
+    while (lands < 2 && take_land(false)) {}                                                        // 1-2
+    if (!aura_in && sources < kSources) { take_aura(); }                                            // 3
+    const bool burn_engine = engine == burn && burn != Id::Other;
+    take(engine);                                                                                   // 4
+    if (lands < 3 && sources < kSources) { take_land(false); }                                      // 5
+    if (!burn_in && !burn_engine && !take(burn)) { take(Id::Web); }                                 // 6
+    if (played(Id::Rage) || played(Id::All)) { take(Id::Haze); }                                    // 7
+    take(Id::Harvest);                                                                              // 8
+    take(Id::All);                                                                                  // 9
+    if (enchantments >= 3)                                                                          // 10
+    {
+        for (std::size_t k = 0; k < live.size(); ++k)
+        { if (live[k].d->params.mana_per_own_enchantment) { ++lands; ++sources; ++lands_kept; have |= kW; take_at(k); break; } }
+    }
+    if (!spell_kept && !spell_in)                                                                   // 11
+    {
+        for (const Id id : { Id::Calm, Id::Tranquil, Id::Reach, Id::Heights, Id::Haze, Id::Cleansing })
+        { if (take(id)) { break; } }
+    }
+    while (sources < kSources)                                                                      // 12-13
+    {
+        if (lands >= 3 ? (take_aura() || take_land(false)) : (take_land(false) || take_aura())) { continue; }
+        break;
+    }
+    if (sources >= kSources) { take_land(true); }                                                   // 14
+    const bool rage_kept_or_in = played(Id::Rage) || played(Id::All)
+        || std::any_of(keep.begin(), keep.end(), [&](int i)
+           { const CardDefinition* d = CardDatabase::Instance().LookupCached(ap.hand[static_cast<std::size_t>(i)]);
+             return d != nullptr && (IdOf(*d) == Id::Rage || IdOf(*d) == Id::All); })
+        || holds(Id::Rage);
+    if (!take(Id::Fangs)) { take(Id::Rage); }                                                       // 15
+    take(Id::Fangs); take(Id::Rage);
+    if (rage_kept_or_in) { take(Id::Haze); }                                                        // 16
+    take(Id::Grove);                                                                                // 17
+    if (lands_kept == 0 && sources < kDropUntil) { take_land(false); }                              // 18
+    take(Id::Calm);                                                                                 // 19
+    if (sources < kSources && !take(Id::Sprawl)) { take(Id::Growth); }                              // 20
+    take(Id::Tranquil);                                                                             // 21
+    if (sources_in_play >= 4) { take(Id::Web); }                                                    // 22
+    for (const Id id : { Id::Reach, Id::Heights, Id::Web }) { take(id); }                           // 23-25
+    for (const Id id : { Id::Haze, Id::Grove, Id::Cleansing, Id::Sprawl, Id::Growth }) { while (take(id)) {} }   // 26-30
+    while (take_land(false)) {}                                                                     // 31
+    while (take(Id::Sphere)) {}                                                                     // 32
+    // 33: a card the list does not hold, by mana value then name; then the dead legends.
+    std::sort(live.begin(), live.end(), [](const Held& a, const Held& b)
+    {
+        const int ma = a.d->card.m_mana_cost.ManaValue(), mb = b.d->card.m_mana_cost.ManaValue();
+        return ma != mb ? ma < mb : a.d->card.m_name.str() < b.d->card.m_name.str();
+    });
+    for (const Held& h : live) { keep.push_back(h.idx); }
+    std::stable_sort(dead.begin(), dead.end(), [](const Held& a, const Held& b) { return DeadRank(a.id) > DeadRank(b.id); });
+    for (const Held& h : dead) { keep.push_back(h.idx); }
+
+    return CleanupDiscardRankingWithOrder(s, required_pieces, std::vector<int>(keep.rbegin(), keep.rend()));
+}
+bool ShrinesProvider::CleanupDiscardShedStable() const { return !shrineshed::On(); }
+bool ShrinesProvider::HasCleanupDiscardPolicy(const GameState&) const { return shrineshed::On(); }
+bool ShrinesProvider::ShipsBucketBottoming(const GameState& s) const
+{
+    static const bool on = EnvOn("MTG_SHRINES_BUCKET_BOTTOM", true);   // DEFAULT ON; =0 the rollouts
+    return heurarm::Flag(heurarm::SHRINES_BUCKET_BOTTOM, on) && HasCleanupDiscardPolicy(s);
+}
+
+bool ShrinesProvider::CastDominanceLive(const GameState&) const { return ShrinesCastDominanceOn() && ShrinesPruning(); }
+// Shattered Heights' activation needs a target in play (nothing here makes a creature in a main phase) and a discard its own
+// rule offers. Casts only shrink that offer (a held Shrine leaves the hand), and a Sanctum of All cast on the way is counted
+// from the hand.
+bool ShrinesProvider::PostEntryActivationLive(const GameState& s, const CardDefinition& d) const
+{
+    if (!d.params.discard_damage_cost.has_value() || HumanPlayActive() || DecisionUnpruned()) { return true; }
+    if (DiscardDamageTargets(s, s.active_player_index).empty()) { return false; }
+    std::vector<std::string> names;
+    for (const Card& c : s.ActivePlayer().hand)
+    {
+        const std::string& nm = c.m_name.str();
+        if (std::find(names.begin(), names.end(), nm) == names.end()) { names.push_back(nm); }
+    }
+    return !ActivationDiscardCandidates(s, d, names).empty();
+}
+namespace
+{
+// Can this turn's mana pay for the whole hand and for the activation of each Sterling Grove and Shattered Heights in it? Then
+// no plan holds a card back to leave that {1} over.
+bool ShrinesHandAllPayable(const GameState& s, const Permanent* heights = nullptr)   // `heights`: one already in play, its {1} too
+{
+    const int me = s.active_player_index;
+    ManaCost sum;
+    if (heights != nullptr)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(heights->card);
+        sum = EffectiveActivationCost(s, me, heights->card, *d->params.discard_damage_cost);
+    }
+    for (const Card& c : s.ActivePlayer().hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || c.m_is_staged) { return false; }
+        if (d->card.IsLand()) { continue; }
+        sum = AddManaCosts(sum, EffectiveSpellCost(*d, s));
+        if (d->params.sac_tutor_top_cost.has_value()) { sum = AddManaCosts(sum, EffectiveActivationCost(s, me, c, *d->params.sac_tutor_top_cost)); }
+        if (d->params.discard_damage_cost.has_value()) { sum = AddManaCosts(sum, EffectiveActivationCost(s, me, c, *d->params.discard_damage_cost)); }
+    }
+    ManaPool have = AvailableManaPool(s);
+    if (!FloatLeftoverManaEnabled()) { have.AddPool(s.floating_mana); }   // the pool already credits the float
+    return have.CanPay(sum);
+}
+}   // namespace
+int ShrinesProvider::CastDominanceClass(const GameState& s, const CardDefinition& d) const
+{
+    if (ShrinesOrder(d) == 0) { return 0; }
+    // Sterling Grove and Shattered Heights carry an activation usable at once: the mana a smaller plan leaves may pay for it.
+    const bool opens = (d.params.sac_tutor_top_cost.has_value()
+                        || (d.params.discard_damage_cost.has_value() && PostEntryActivationLive(s, d)))
+                       && !ShrinesHandAllPayable(s);
+    return kCastDomAdd | kCastDomLandOk | (opens ? kCastDomOpensBp : 0);
+}
+// Sterling Grove's trailing sacrifice: it runs after the casts, its target does not depend on them, and it draws nothing.
+bool ShrinesProvider::CastDominanceNeutral(const GameState&, const Action& a) const
+{
+    return a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::SacTutorTop
+        && !TurnSolver::IsSacTutorTopLead(a);
+}
+int ShrinesProvider::CastDominanceKeep(const GameState& s, const PlanView& v) const
+{
+    if (v.actions->empty() && v.land->empty()) { return kCastDomKeepBoth; }   // the idle pass always stays
+    const int me = s.active_player_index;
+    // What the plan leaves in hand. Matched by name: a land plan numbers its casts in the hand after the drop.
+    const std::vector<Card>& hand = s.ActivePlayer().hand;
+    std::vector<char> gone(hand.size(), 0);
+    bool loot = false;
+    auto take = [&](const std::string& nm)
+    { for (std::size_t i = 0; i < hand.size(); ++i) { if (!gone[i] && hand[i].m_name.str() == nm) { gone[i] = 1; return; } } };
+    for (const Action& a : *v.actions)
+    {
+        if (a.kind == Action::Kind::CastFromHand)
+        {
+            take(a.card_name.str());
+            loot = loot || (a.def != nullptr && a.def->params.first_main_shrine_loot);
+        }
+        else if (!a.discard_name.empty()) { take(DiscardDamagePinName(a.discard_name.str())); }
+    }
+    if (!v.land->empty()) { take(*v.land); }
+    const Permanent* heights = nullptr;
+    bool attacker = false;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me) { continue; }
+        if (p.card.IsCreature()) { attacker = attacker || (!p.tapped && !p.entered_this_turn); continue; }
+        if (p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        if (d->params.discard_damage_cost.has_value()) { heights = &p; }
+        loot = loot || d->params.first_main_shrine_loot;
+    }
+    int keep = 0;
+    // SHATTERED HEIGHTS AFTER COMBAT: its {1} is the mana this plan leaves, its fodder a Shrine this plan holds. No plan
+    // needs to hold either back when the mana covers the whole hand and the {1}.
+    if (heights != nullptr && attacker)
+    {
+        std::vector<std::string> names;
+        for (std::size_t i = 0; i < hand.size(); ++i) { if (!gone[i]) { names.push_back(hand[i].m_name.str()); } }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(heights->card);
+        if (!names.empty() && !ActivationDiscardCandidates(s, *d, names).empty() && !ShrinesHandAllPayable(s, heights))
+        { keep |= kCastDomKeepA; }
+    }
+    // CALM WATERS' DISCARD (heuristic, one representative): its next loot discards a card, and an empty hand pays with a drawn
+    // spell. Beside the plan that empties the hand stays the one that holds back exactly the least useful card: a dead
+    // legend, a land, else the first of the hand in kSpare's order.
+    if (loot && std::count(gone.begin(), gone.end(), 0) == 1)
+    {
+        // Cheapest to lose first: Utopia Sprawl, Wild Growth, Sphere of Safety, Cleansing Fire, Life's Web, Night's Reach,
+        // Shattered Heights, Tranquil Light, Calm Waters, Sterling Grove, Fruitful Harvest, Paradox Haze, Infinite Rage,
+        // Stone Fangs, Sanctum of All. PROVISIONAL, the USER's to set.
+        static const std::array<int, 16> kSpare = { 99, 0, 1, 7, 9, 15, 14, 10, 13, 12, 6, 8, 5, 3, 4, 2 };   // by ShrinesOrder
+        auto cost = [&](const Card& c)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            return d == nullptr ? 99 : d->card.HasSupertype(Supertype::Legendary) && ControlsName(s, me, d->card.m_name) ? -2 : d->card.IsLand() ? -1 : kSpare[static_cast<std::size_t>(ShrinesOrder(*d))];
+        };
+        std::size_t held = 0;
+        while (gone[held]) { ++held; }
+        const bool least = std::none_of(hand.begin(), hand.end(), [&](const Card& c) { return cost(c) < cost(hand[held]); });
+        if (least) { keep |= kCastDomKeepBoth; }
+    }
+    return keep;
+}
+
+namespace
+{
+bool ShrinesEdgeBoundOn()
+{ static const bool on = EnvOn("MTG_SHRINES_EDGE_BOUND", true); return heurarm::Flag(heurarm::SHRINES_EDGE_BOUND, on); }
+// A card whose whole effect on the opponent's life the bound below knows: the 15 spells, the list's lands, Shrine Mana.
+bool ShrinesReviewed(const Card& c)
+{
+    static const std::array<const char*, 20> kLands = {
+        "Serra's Sanctum", "Temple Garden", "Forest", "Breeding Pool", "Island", "Mountain", "Plains", "Swamp", "Vivid Creek",
+        "Vivid Meadow", "Stomping Ground", "Overgrown Tomb", "Verdant Catacombs", "Windswept Heath", "Wooded Foothills",
+        "Misty Rainforest", "Sacred Foundry", "Watery Grave", "Hallowed Fountain", "Godless Shrine" };
+    thread_local std::unordered_map<const CardDefinition*, bool> memo;
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+    if (d == nullptr) { return false; }
+    const auto it = memo.find(d);
+    if (it != memo.end()) { return it->second; }
+    const std::string& nm = d->card.m_name.str();
+    const bool ok = ShrinesOrder(*d) != 0 || nm.rfind("Shrine Mana", 0) == 0
+        || std::any_of(kLands.begin(), kLands.end(), [&](const char* l) { return nm == l; });
+    return memo.emplace(d, ok).first->second;
+}
+// No free turn of this round can follow (core/FreeTurns.h): one head surely ends each opposing turn unlocked -- it has a land
+// of its own that stays, and a nonland in hand after `discards` cards of our Night's Reach (its shed rule sheds the commoner
+// kind, so three cards left hold one).
+bool ShrinesOpponentStaysUnlocked(const GameState& s, int discards)
+{
+    if (!freeturn::RuleArmed(s) || !s.opponent_plays_lands) { return true; }
+    int lands[2] = { 0, 0 };
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index == s.active_player_index || !p.card.IsLand()) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && !freeturn::OpponentFetchLand(d)) { ++lands[opponentdeck::HeadControls(p, 2) ? 1 : 0]; }
+    }
+    for (int h = 0; h < (opponentdeck::HasSecondHead(s) ? 2 : 1); ++h)
+    {
+        const std::vector<Card>& hand = h == 0 ? s.players[1 - s.active_player_index].hand : s.opponent2_hand;
+        if (lands[h] > 0 && opponentdeck::CountHandSides(hand).nonlands > 0
+            && (discards == 0 || static_cast<int>(hand.size()) - discards >= 3)) { return true; }
+    }
+    return false;
+}
+}   // namespace
+// THE EDGE BOUND: an upper bound on what this list can take off the opponent's life by the end of round `through`, which is
+// this turn or the next. Damage has three sources: Spirits attacking (one power each, sick the turn they arrive),
+// Infinite Rage at each upkeep, Stone Fangs at the first main. Everything a main phase does feeds a LATER turn.
+//   this turn (from main 1 on): the creatures that can attack.
+//   next turn: every creature we have attacks, plus for each upkeep (one per Paradox Haze more than the first) one Sanctum of
+//   All put and then Rage for the Shrines in play, doubled at six when the upkeep began with them, then Fangs. A Shrine put
+//   in an upkeep triggers from the next upkeep on (Rage) or at the first main (Fangs). In main 1 the whole hand counts as cast.
+// The opponent's own turns may cost it life (a fetch land; a kill there is credited to our turn): 2 a head each.
+// ROUNDS: a locked opponent gives us a free turn of the same round (core/FreeTurns.h), so the bound also needs one head that
+// surely ends each opposing turn unlocked: a land of its own that stays and a nonland in hand after our Night's Reach
+// discards (its shed rule sheds the commoner kind, so three cards left hold one).
+bool ShrinesProvider::ProvenNoWinThrough(const GameState& s, int through) const
+{
+    if (!ShrinesEdgeBoundOn()) { return false; }
+    const int slack = through - s.turn_number;
+    if (slack < 0 || slack > 1 || s.deck_has_extra_turn || s.pending_extra_turns > 0) { return false; }
+    if (s.phase != Phase::PreCombatMain && s.phase != Phase::PostCombatMain) { return false; }
+    const bool main1 = s.phase == Phase::PreCombatMain;
+    const int me = s.active_player_index;
+    const Player& pl  = s.players[static_cast<std::size_t>(me)];
+    const Player& opp = s.players[static_cast<std::size_t>(1 - me)];
+    const int heads = std::max(1, gamesetup::OpponentHeads());
+    int now = 0, all_power = 0, shrines = 0, hazes = 0;
+    bool all = false, rage = false, fangs = false, night = false;
+    auto note = [&](const Card& c)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (CardHasSubtype(d->card, "Shrine")) { ++shrines; }
+        all   = all   || d->params.upkeep_shrine_tutor;
+        rage  = rage  || d->params.upkeep_shrine_damage > 0;
+        fangs = fangs || d->params.first_main_shrine_drain;
+        night = night || d->params.upkeep_shrine_discard > 0;
+        hazes += d->params.extra_upkeep_after_first ? 1 : 0;
+    };
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me) { continue; }
+        if (p.card.IsCreature())
+        {
+            if (!p.is_token || !CardHasSubtype(p.card, "Spirit")) { return false; }
+            const int pw = std::max(0, p.EffectivePower());
+            all_power += pw;
+            if (main1 && !p.entered_this_turn) { now += pw; }
+            continue;
+        }
+        if (p.def_absent || !ShrinesReviewed(p.card)) { return false; }
+        note(p.card);
+    }
+    for (const Card& c : pl.hand)
+    {
+        if (!ShrinesReviewed(c)) { return false; }
+        if (slack > 0 && (main1 || s.uses_second_main) && !(c.HasSupertype(Supertype::Legendary) && ControlsName(s, me, c.m_name))) { note(c); }
+    }
+    if (s.opponent_library_dealt && (opp.library.size() <= 3 || (opponentdeck::HasSecondHead(s) && s.opponent2_library.size() <= 3))) { return false; }
+    int damage = now + 2 * heads, discards = 0;
+    if (slack > 0)
+    {
+        bool z_any = false, z_rage = false, z_fangs = false, z_night = false;
+        if (all)
+        {
+            auto zone = [&](const Card& c)
+            {
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+                if (d == nullptr || !CardHasSubtype(d->card, "Shrine")) { return true; }
+                if (!ShrinesReviewed(c)) { return false; }
+                z_any   = true;
+                z_rage  = z_rage  || d->params.upkeep_shrine_damage > 0;
+                z_fangs = z_fangs || d->params.first_main_shrine_drain;
+                z_night = z_night || d->params.upkeep_shrine_discard > 0;
+                return true;
+            };
+            for (const Card& c : pl.library)   { if (!zone(c)) { return false; } }
+            for (const Card& c : pl.graveyard) { if (!zone(c)) { return false; } }
+            for (const Card& c : pl.hand)      { if (!zone(c)) { return false; } }   // it may be discarded first
+        }
+        damage += all_power + 2 * heads;
+        for (int k = 0; k <= hazes; ++k)
+        {
+            const int copies = all && shrines >= 6 ? 2 : 1;
+            if (z_any) { ++shrines; }
+            if (rage)  { damage   += shrines * copies; }
+            if (night) { discards += shrines * copies; }
+            rage = rage || z_rage; fangs = fangs || z_fangs; night = night || z_night;
+        }
+        if (fangs) { damage += shrines * (all && shrines >= 6 ? 2 : 1) * heads; }
+    }
+    if (opp.life <= damage) { return false; }
+    return ShrinesOpponentStaysUnlocked(s, discards);
+}
+
+bool ShrinesProvider::LadderAspiration() const { return ShrinesAspirationOn(); }
+
+// Every trigger of the turn has resolved when the first main begins, no card of the list has haste, burns a player or pumps,
+// and the opponent's creatures never block: the turn's damage is the untapped Spirits'. A main phase can only lose an
+// attacker (Shattered Heights). So whether the opponent dies this round is settled, unless a free turn can follow in it; a
+// Night's Reach cast now discards from our next upkeep on.
+bool ShrinesProvider::MainInertThisRound(const GameState& s) const
+{
+    if (!ShrinesEdgeBoundOn() || HumanPlayActive()) { return false; }
+    if (s.phase != Phase::PreCombatMain || s.deck_has_extra_turn || s.pending_extra_turns > 0) { return false; }
+    const int me = s.active_player_index;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me) { continue; }
+        if (p.card.IsCreature()) { if (!p.is_token || !CardHasSubtype(p.card, "Spirit")) { return false; } continue; }
+        if (p.def_absent || !ShrinesReviewed(p.card)) { return false; }
+    }
+    for (const Card& c : s.players[static_cast<std::size_t>(me)].hand) { if (!ShrinesReviewed(c)) { return false; } }
+    return ShrinesOpponentStaysUnlocked(s, 0);
+}
+
+// THE PROOF. The caller has MainInertThisRound: a reviewed list, Spirits only, this turn's kill settled, no free turn. What is
+// left to read is the opponent's life after the next turn's upkeeps and its first main's triggers: Infinite Rage and Stone
+// Fangs times the Shrines in play, doubled by Sanctum of All, once more per Paradox Haze, plus the Shrine each Sanctum of All
+// puts, chosen by a fixed order over the names in library and graveyard. All of it follows from the Shrines and Hazes the plan
+// puts down (the key). The land, hosts, colours, Wild Growth, Sterling Grove and Sphere of Safety are in none of it, and the
+// card a Grove fetched is still in the library at the upkeeps. Three ways the rest of the plan could reach the grade are not
+// folded: Shattered Heights (the mana left pays a post-combat discard that fills the graveyard), a cleanup discard under
+// Sanctum of All (same), and a life total our own lands could end.
+bool ShrinesProvider::HorizonPlanClass(const GameState& s, const PlanView& v, std::string& key) const
+{
+    key.clear();
+    if (v.actions->empty()) { return false; }   // the idle pass is always scored
+    const int me = s.active_player_index;
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    if (pl.life <= 6) { return false; }
+    bool tutor = ControlsShrineTutor(s, me);
+    std::size_t left = pl.hand.size() - (v.land != nullptr && !v.land->empty() && !pl.hand.empty() ? 1 : 0);
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.discard_damage_cost.has_value()) { return false; }
+    }
+    std::vector<std::string> parts;
+    for (const Action& a : *v.actions)
+    {
+        if (a.kind == Action::Kind::CastFromHand && a.def != nullptr)
+        {
+            const CardParams& p = a.def->params;
+            if (p.discard_damage_cost.has_value()) { return false; }
+            tutor = tutor || p.upkeep_shrine_tutor;
+            left -= left > 0 ? 1 : 0;
+            if (CardHasSubtype(a.def->card, "Shrine") || p.extra_upkeep_after_first || p.sac_tutor_top_cost.has_value())
+            { parts.push_back(a.def->card.m_name.str()); }
+            continue;
+        }
+        if (CastDominanceNeutral(s, a)) { parts.push_back("sac"); continue; }
+        return false;
+    }
+    if (tutor && left > 7) { return false; }
+    std::sort(parts.begin(), parts.end());
+    for (const std::string& p : parts) { key += p; key += '|'; }
+    if (key.empty()) { key = "none"; }
+    return true;
+}
+
+int ShrinesProvider::GreedyLandFirst(const GameState& s, int controller) const
+{
+    for (const Permanent& p : s.battlefield)
+    { if (p.controller_index == controller && CardHasSubtype(p.card, "Forest")) { return -1; } }
+    const std::vector<Card>& hand = s.players[static_cast<std::size_t>(controller)].hand;
+    for (std::size_t i = 0; i < hand.size(); ++i)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(hand[i]);
+        if (d != nullptr && d->card.IsLand() && CardHasSubtype(d->card, "Forest")) { return static_cast<int>(i); }
+    }
+    return -1;
+}
+
 int PanglacialRampProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
 {
     if (!PanglacialOrderOn()) { return DeckProvider::CastOrderRank(s, def); }
@@ -68456,6 +69327,226 @@ std::vector<std::string> PanglacialRampProvider::FetchSearchCandidates(const Gam
 // The land drop's crack: the prune above is the reviewed width (one, or two beside a tapped Triome), so no second cap.
 int PanglacialRampProvider::OnPlayFetchWidth(const GameState& s, const CardDefinition& fetch) const
 { return panglacialland::On() ? 0 : DeckProvider::OnPlayFetchWidth(s, fetch); }
+
+// ---- THE CLEANUP-DISCARD BUCKETS (MTG_PANGLACIAL_BUCKET_DISCARD, DEFAULT ON; =0 the generic highest-mana-value rule) --
+// The USER, 2026-12-27: "The land bucket should be mana and include cultivate, ideally having a mix of land and
+// acceleration. Two of these would be fine. Debt to the Deathless x1 (Panglacial if not, but this is not crucial) and
+// Mirari's Wake x1 should be a bucket. I would also keep Exploration x1 with Burgeoning as a backup. So, in the tightest
+// case, you would keep 4 lands/acceleration spells, (which should usually have a 2-land card like cultivate or Krosan
+// Verge) 1 Debt, 1 Mirari's Wake and 1 Exploration. Note that the Panglacial is not a crucial keep because it can be
+// found using cards that search like fetch lands, Krosan Verge or Cultivate."
+// And: "Later in the game (when we have enough to reach 5 lands) later parts of the land bucket would be deprioritized
+// below Debt and Mirari's Wake." And: "Actually in the starting hand this is also the case after we have enough to hit 5
+// altogether. So, three lands + cultivate for example would go first and then Mirari's Wake and then Debt."
+// The order also decides what a mulligan BOTTOMS (USER, same day), so it must hold for every hand size: "We might even
+// accept 4 mana if absolutely necessary. Like 2 lands and Krosan Verge", and "if you were on 4 cards I would want to keep
+// those lands + Mirari's Wake because you are likely to draw a land, but not so much the wake which helps a lot."
+// And: "in the starting hand if you had 5 cards I might keep exploration there over debt or the 4th land. It is a
+// different story if you have cultivate, though. You need to be able to use your acceleration."
+// THE LADDER, most protected first:
+//   1. a Verge and lands up to three real lands; without a Verge, one Cultivate / Reach beside them
+//   2. the Wake
+//   3. a second two-land card (Cultivate beside a Verge), while short of FIVE lands
+//   4. the extra land drop, when three real lands are there to use it with: ahead of a fourth land only ("3 lands +
+//      Cultivate is still probably better there than keeping the exploration since we don't have enough to use it with.
+//      So only in the 4 land + exploration would you drop a land to keep exploration")
+//      then lands to FIVE
+//   5. the finisher
+//   6. the extra land drop otherwise
+//   7. every further land and two-land card, then the spare copies: "Extra lands and acceleration are also useful in the
+//      deck, particularly if you have extra space and exploration, but those would only go at the end. Certainly we want to
+//      keep land drops beyond five once we get later in the game as much as our hand allows this."
+// MANA 4: up to two two-land cards (Krosan Verge, Cultivate, Kodama's Reach), the rest lands by colour need (two green,
+//   then two white and two black); either kind fills the other's places. Only until
+//   we reach FIVE lands, those in play included and a two-land card counting two, with three real lands among them
+//   (Cultivate costs three). Mana past that is overflow: below the first Debt and Wake, above
+//   a second copy of either.
+// FINISHER 1: Debt, else a Wurm. ENGINE 1: a Wake, unless one is in play. EXTRA LAND 1: Exploration, else Burgeoning,
+//   unless either is in play.
+// Everything else is overflow, shed by ShedRank (every card of the list has its own rank); then the kept cards, the
+// ladder read backwards. The whole hand is named: the real cleanup still searches every card, the lookahead takes the front.
+namespace panglacialshed
+{
+bool On()
+{
+    static const bool env = EnvOn("MTG_PANGLACIAL_BUCKET_DISCARD", true);
+    return heurarm::Flag(heurarm::PANGLACIAL_BUCKET_DISCARD, env);
+}
+constexpr int kManaKeep = 4, kTwoLandKeep = 2, kLandsWanted = 5, kRealLands = 3, kUnlisted = 5;
+// First to go is the lowest. An unlisted card goes after the finishers' spare Wurm, by mana value, then name.
+int ShedRank(const CardDefinition& d)
+{
+    static const std::pair<const char*, int> kRow[] = {
+        {"Farewell", 1},          {"Merciless Eviction", 2}, {"Panglacial Wurm", 3},     {"Burgeoning", 10},
+        {"Exploration", 11},      {"Debt to the Deathless", 12}, {"Mirari's Wake", 13},
+        {"Plains", 20},            {"Swamp", 21},              {"Godless Shrine", 22},
+        {"Forest", 23},           {"Indatha Triome", 24},    {"Overgrown Tomb", 25},     {"Temple Garden", 26},
+        {"Wooded Foothills", 27}, {"Verdant Catacombs", 28}, {"Windswept Heath", 29},    {"Krosan Verge", 30},
+        {"Kodama's Reach", 40},   {"Cultivate", 41},
+    };
+    for (const auto& [name, r] : kRow) { if (d.card.m_name == name) { return r; } }
+    return d.card.IsLand() ? 19 : kUnlisted;
+}
+bool TwoLandSpell(const CardDefinition& d) { return d.params.land_search_on_resolve && d.params.land_search_to_hand > 0; }
+bool TwoLandLand(const CardDefinition& d)  { return d.card.m_name == "Krosan Verge"; }
+}   // namespace panglacialshed
+
+std::vector<int> PanglacialRampProvider::CleanupDiscardCandidates(const GameState& s,
+                                                                  const std::vector<std::string>* required_pieces) const
+{
+    using namespace panglacialshed;
+    using panglacialland::G; using panglacialland::W; using panglacialland::B;
+    if (!On()) { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
+    const int me = s.active_player_index;
+    const Player& ap = s.players[static_cast<std::size_t>(me)];
+
+    int  reach = 0, real_lands = 0, short_of[3] = { 2, 2, 2 };
+    bool wake_out = false, extra_out = false;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        if (d->card.IsLand())
+        {
+            ++real_lands;
+            reach += TwoLandLand(*d) ? 2 : 1;
+            const panglacialland::Makes m = panglacialland::MakesOf(d);
+            for (int c = 0; c < 3; ++c) { short_of[c] = std::max(0, short_of[c] - m.c[c]); }
+        }
+        wake_out  |= d->params.land_tap_bonus_same_as_land;
+        extra_out |= d->params.static_extra_land_drops > 0 || d->params.opponent_land_play_put_land_from_hand;
+    }
+
+    struct Held { int idx; const CardDefinition* d; int rank; };
+    std::vector<Held> rest;                       // best to keep first
+    for (int i = 0; i < static_cast<int>(ap.hand.size()); ++i)
+    {
+        const Card& c = ap.hand[static_cast<std::size_t>(i)];
+        const CardDefinition* d = c.m_is_staged ? nullptr : CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr) { rest.push_back({ i, d, ShedRank(*d) }); }
+    }
+    std::stable_sort(rest.begin(), rest.end(), [](const Held& a, const Held& b)
+    {
+        if (a.rank != b.rank) { return a.rank > b.rank; }
+        const int ma = a.d->card.m_mana_cost.ManaValue(), mb = b.d->card.m_mana_cost.ManaValue();
+        if (ma != mb) { return ma < mb; }
+        return a.d->card.m_name.str() < b.d->card.m_name.str();
+    });
+
+    std::vector<int> keep;                        // most protected first
+    auto take = [&](std::size_t at) { keep.push_back(rest[at].idx); rest.erase(rest.begin() + static_cast<std::ptrdiff_t>(at)); };
+    auto take_first = [&](auto&& want)
+    {
+        for (std::size_t k = 0; k < rest.size(); ++k) { if (want(*rest[k].d)) { take(k); return true; } }
+        return false;
+    };
+    // What a mana card adds to the colours still short. A fetchland finds a dual; a Verge a Forest and a Plains; the
+    // sorceries two basics of choice.
+    auto cover = [&](const CardDefinition& d, bool apply)
+    {
+        int got[3] = { 0, 0, 0 };
+        if (TwoLandLand(d)) { got[G] = got[W] = 1; }
+        else if (TwoLandSpell(d) || !d.params.fetch_land_types.empty())
+        {
+            int left[3] = { short_of[G], short_of[W], short_of[B] };
+            for (int k = 0; k < 2; ++k)
+            {
+                const int c = left[G] > 0 ? G : (left[W] >= left[B] ? W : B);
+                if (left[c] > 0) { ++got[c]; --left[c]; }
+            }
+        }
+        else { const panglacialland::Makes m = panglacialland::MakesOf(&d); for (int c = 0; c < 3; ++c) { got[c] = m.c[c]; } }
+        int worth = 0;
+        for (int c = 0; c < 3; ++c)
+        {
+            const int used = std::min(short_of[c], got[c]);
+            worth += used * (c == G ? 3 : 2);
+            if (apply) { short_of[c] -= used; }
+        }
+        return worth;
+    };
+    int mana = 0;
+    auto want_mana = [&] { return mana < kManaKeep && (reach < kLandsWanted || real_lands < kRealLands); };
+    auto take_mana = [&](std::size_t at)
+    {
+        const CardDefinition& d = *rest[at].d;
+        cover(d, true);
+        reach += TwoLandLand(d) || TwoLandSpell(d) ? 2 : 1;
+        real_lands += d.card.IsLand() ? 1 : 0;
+        ++mana;
+        take(at);
+    };
+    auto take_two_land = [&](bool land)           // the Verge, or the better sorcery (Cultivate, then the Reach)
+    {
+        for (std::size_t k = 0; k < rest.size(); ++k)
+        { if (land ? TwoLandLand(*rest[k].d) : TwoLandSpell(*rest[k].d)) { take_mana(k); return true; } }
+        return false;
+    };
+    auto take_land = [&]
+    {
+        int best = -1, best_worth = -1;
+        for (std::size_t k = 0; k < rest.size(); ++k)
+        {
+            if (!rest[k].d->card.IsLand() || TwoLandLand(*rest[k].d)) { continue; }
+            const int w = cover(*rest[k].d, false);
+            if (w > best_worth) { best = static_cast<int>(k); best_worth = w; }
+        }
+        if (best < 0) { return false; }
+        take_mana(static_cast<std::size_t>(best));
+        return true;
+    };
+    int two_land = 0;
+    if (want_mana() && take_two_land(true)) { ++two_land; }
+    while (want_mana() && real_lands < kRealLands && take_land()) {}
+    if (two_land == 0 && want_mana() && take_two_land(false)) { ++two_land; }
+    if (!wake_out) { take_first([](const CardDefinition& d) { return d.params.land_tap_bonus_same_as_land; }); }
+    const auto take_extra = [&]
+    {
+        if (extra_out) { return; }
+        extra_out = take_first([](const CardDefinition& d) { return d.params.static_extra_land_drops > 0; })
+                 || take_first([](const CardDefinition& d) { return d.params.opponent_land_play_put_land_from_hand; });
+    };
+    if (two_land < kTwoLandKeep && want_mana()) { if (!take_two_land(true)) { take_two_land(false); } }
+    if (real_lands >= kRealLands) { take_extra(); }
+    while (want_mana() && take_land()) {}
+    while (want_mana() && (take_two_land(true) || take_two_land(false))) {}
+    if (!take_first([](const CardDefinition& d) { return d.params.x_drain_each_opponent; }))
+    { take_first([](const CardDefinition& d) { return d.card.m_name == "Panglacial Wurm"; }); }
+    take_extra();
+    // Spare lands go by the same colour need: a surplus Forest before a white or black source we are still short of.
+    {
+        std::vector<std::size_t> slots;           // contiguous ranks, so refilling them keeps every other card's place
+        std::vector<Held> lands;
+        for (std::size_t k = 0; k < rest.size(); ++k)
+        { if (rest[k].d->card.IsLand() && !TwoLandLand(*rest[k].d)) { slots.push_back(k); lands.push_back(rest[k]); } }
+        for (const std::size_t slot : slots)
+        {
+            std::size_t best = 0;
+            int best_worth = -1;
+            for (std::size_t k = 0; k < lands.size(); ++k)
+            { const int w = cover(*lands[k].d, false); if (w > best_worth) { best = k; best_worth = w; } }
+            cover(*lands[best].d, true);
+            rest[slot] = lands[best];
+            lands.erase(lands.begin() + static_cast<std::ptrdiff_t>(best));
+        }
+    }
+
+    std::vector<int> shed;
+    shed.reserve(rest.size() + keep.size());
+    for (auto it = rest.rbegin(); it != rest.rend(); ++it) { shed.push_back(it->idx); }
+    for (auto it = keep.rbegin(); it != keep.rend(); ++it) { shed.push_back(*it); }
+    return CleanupDiscardRankingWithOrder(s, required_pieces, shed);
+}
+
+bool PanglacialRampProvider::HasCleanupDiscardPolicy(const GameState&) const { return panglacialshed::On(); }
+// USER 2026-12-27: "When the Cantrips ... change lands for using the discard heuristic let's pick it up and test out the
+// same for Panglacial." Before a keep table exists the London bottom is these buckets, with no trial games.
+bool PanglacialRampProvider::ShipsBucketBottoming(const GameState& s) const
+{
+    static const bool on = EnvOn("MTG_PANGLACIAL_BUCKET_BOTTOM", true);   // DEFAULT ON; =0 the rollouts
+    return heurarm::Flag(heurarm::PANGLACIAL_BUCKET_BOTTOM, on) && HasCleanupDiscardPolicy(s);
+}
 
 // CULTIVATE AND KODAMA'S REACH ARE ONE SPELL HERE. Same cost, type and land search; they differ in name, text and the
 // Arcane subtype. What reads those in this deck: splice onto Arcane (checked below: no such card anywhere of ours); the

@@ -1,0 +1,168 @@
+# Shrines: deck analysis ledger
+
+List: `decks/Shrines/Shrines.cod` (60 cards, USER's list of 2026-12). Branch `shrines-analysis`, worktree `.claude/worktrees/shrines`,
+cut from origin bbe256c68. USER 2026-12-27: "Yes, we should be analyzing Shrines on the side." Artifact generation (mulligan profile,
+value leaf) is not part of this work until the USER says so.
+
+## Coverage (2026-12-27)
+14 cards missing: Honden of Infinite Rage, Honden of Night's Reach, Honden of Life's Web, Honden of Cleansing Fire, Paradox Haze,
+Serra's Sanctum, Sphere of Safety, Vivid Meadow, Sanctum of Fruitful Harvest, Sanctum of Calm Waters, Sanctum of All,
+Sanctum of Stone Fangs, Sanctum of Tranquil Light, Sanctum of Shattered Heights. Everything else is full.
+Oracle data as fetched from Scryfall: `logs/shrines/research/scryfall.json`.
+
+## Design areas (one research file each under `logs/shrines/research/`, then ONE integrator)
+- A `upkeep.md`: the four Hondens, Paradox Haze (extra upkeep), Sanctum of All (search/graveyard put, trigger doubling at six Shrines).
+- B `firstmain.md`: Sanctum of Fruitful Harvest (mana), Calm Waters (draw X, discard), Stone Fangs (drain).
+- C `rest.md`: Serra's Sanctum, Sphere of Safety, Tranquil Light, Shattered Heights, Vivid Meadow, legend rule, the two-Aura lands,
+  provider sketch and viewer decisions.
+
+## Checkpoint 2026-12-27 04:45 UTC
+- Research agents A, B, C launched. No code written yet.
+
+## Design decisions (parent, 2026-12-27)
+- Research copied to `docs/design/shrines/{upkeep,firstmain,rest}.md`. Where `upkeep.md` and `firstmain.md` differ on the search pin, use
+  firstmain.md's ONE shared Shrine digit (`scripted_shrine_crossing`) for Infinite Rage targets, Sanctum of All's put and Calm Waters.
+- Integration is serial: part 1 = card data, both trigger functions, the shared pin; part 2 = Serra's Sanctum payment, Vivid Meadow,
+  Shattered Heights, legend-rule fold, Sterling Grove, ShrinesProvider.
+
+## USER decisions, open (default taken)
+1. Cast order (draft in `shrines/rest.md` section 6). Parent recommends Sanctum of All at 5, ahead of Stone Fangs and the three-drops. Provisional: 5.
+2. Honden of Night's Reach can lock the opponent (free turns, like Sire of Insanity). Provisional: yes.
+3. Sanctum of All's preference order beyond the horizon (`shrines/upkeep.md` section 10). Provisional: as drafted.
+4. Calm Waters discard order (orders only, prunes nothing). Provisional: as drafted.
+5. Viewer: Fruitful Harvest's colour is chosen when first spending the mana. Provisional: yes.
+6. Deferrals: Sphere of Safety's attack tax; Sanctum of Tranquil Light's tap ability. Provisional: deferred, both bracket-noted.
+7. Grove targets: only legends already in play or in hand are dropped. Land / fetch order, no fetch holding, Sprawl colour fully searched. Provisional.
+
+## Checkpoint 2026-12-27: part 1 integrated
+Commits `e058c518d` (card data), `2bcbb96b2` (engine, viewer, tests), then the test follow-ups.
+- Done: 14 cards; upkeep Shrines with Paradox Haze; first-main Sanctums; the shared pin `scripted_shrine_crossing`; viewer prompts;
+  `test/unit/test_shrines.cpp`; ten `test/scenarios/shrines_*.json`.
+- Data only until part 2: Serra's Sanctum, Shattered Heights' ability, Vivid Meadow. The viewer audit's self-guard therefore still
+  fails on Shattered Heights' `discard_damage_*` and Serra's Sanctum's `mana_per_own_enchantment`.
+- Until part 2 the list selects EnchantedEveningProvider, and nothing prunes the crossing fan. Part 2's ShrinesProvider owns
+  `ShrineDamageFaceOnly` and `ShrineTutorOrder`.
+- OPEN, performance: with no keep table, single games at depth 3 / 10 ms took 17 s (seed 1), 22 s (seed 2) and 280 s (seed 3); seed 4 was stopped unfinished after about 6 min. Cause
+  not diagnosed; a sampled profile was spread over plan enumeration, mana payment and rollouts. Do this before the suite cost gate.
+- Passed: all 866 scenarios; 300 unit tests in the 15 most affected files.
+- NOT run: smoke / regression (shared code moved: StampMain1Hand's position, sizeof(GameState) and Plan +8), `MTG_MANA_ORACLE`, the
+  fd-diverge / nonconv harnesses, a full `mtg-test`, the viewer prompts by hand.
+- General defect found, not fixed (it would move other decks): `SecondMainUnproductive` and the empty-second-main shortcut do not test
+  `HornUncoveredPending`, so Herald's Horn, kinship and Forgotten Ancient take their front option unsearched there.
+- Puca's Mischief's searched exchange was dead in real play (`UpkeepPinExpiry` cleared its pin first): fixed in 2ec48ef09, its own commit; it moves the Donate deck.
+
+## Slowness diagnosis (part 2 step 1, 2026-12-27; binary 017abc6a1, d3 b10, one game per seed, box shared with a smoke tier)
+Instruments: `MTG_TURN_CENSUS`, `MTG_BRANCH_SHAPE`, `MTG_BRANCH_STATS`, `MTG_BRANCH_HEAVY`, `MTG_ROLLOUT_STATS`, `perf`, and a `--batch`
+run for its `bottom_work=` split. Wall figures are contended (part 1's idle-box seed 1 was 17 s, here 44 cpu-s); units are exact.
+- **Seeds 3 and 4 are slow in the mulligan.** Every census row of the first minutes carries `probe=1`: bottom-trial games (no keep table),
+  each a full game. Seeds 1 and 2 keep seven cards: `bottom_work=0`, 40,989 and 68,907 units. The cost bar excludes bottoming, but
+  the same two multipliers below run inside both.
+- **Multiplier 1, the playout's subset walk (wall, not billed).** Seed 1: 1,306,258 subsets scored by the greedy solve, 1,296,861 of
+  them on turn 6 (beyond the horizon), and 100% of them payable. By then every card in hand is castable at once (Fruitful Harvest,
+  Auras, eight-plus lands), so n cards give 2^n subsets that all pass; the full set is the only one that matters. Turn 4's one
+  decision: 2,296 walks, 464 subsets each, 456,947 payment calls, 49 s for 27,690 units (1.8 ms a unit).
+- **Multiplier 2, crossings x plans (billed).** Same decision: 16 boundary fans, 596 crossings (37 each: Sanctum of All's names x Infinite
+  Rage's targets x Calm Waters' discards), about 31 plans after each = 18,581 of its 27,690 units. Neither factor is large alone.
+- **Overrun.** Budget 9,000 units; one identity pass costs 27,690 and is not cut inside, so the decision ends at 3.1x budget.
+- Smaller: duplicate hand copies are separate option groups (the two Sanctum of All; interchangeable-copy fold priced at 1.65x of the
+  search odometer); Utopia Sprawl emits 5 colours x hosts x 2 (up to 528 combinations, but only on turns 1-2, 2,749 billed units).
+  Not drivers: Sterling Grove targets, Harvest colours (no game branch), the Aura host fold (1.09x).
+Fixes that follow: (a) cast-dominance premise for the list (existing `CastDominanceFold`) and the same premise in the greedy walk, full
+set first; (b) provider prunes of the crossing options; (c) the duplicate-legend fold. Baseline units: s1 40,989; s2 68,907.
+
+## Part 2 (2026-12-27): in the tree
+Built and tested. The draft's "cast everything first" playout is gone; the playout's walk now has an exact value bound
+(`MTG_GREEDY_VALUE_BOUND`, checked by `MTG_GREEDY_VALUE_BOUND_VERIFY=1`). `ShrinesProvider` owns the cast order and the prunes.
+
+Findings of the first test run, and what each was:
+- Unit "idle pass missing" (5 checks): the test read the bare enumeration. With the land drop spent it never lists the pass, for any deck;
+  every searched host appends it (`IdlePassMissing`). The tests now read the root menu a host scores, and also check that no fold removes
+  the enumeration's own pass while the drop is open. `shrines_idle_pass_drop_spent` checks it in play.
+- Three scenarios one turn late (Grove, Shattered Heights, Serra's Sanctum growth): fixture error. They resumed in main 2, which this deck
+  does not play. They now resume in main 1. `shrines_all_decline_prune_on` had only Plains for a {2}{U} card.
+- Behind the Heights fixture was a real gap: its target is our own creature, so discarding before combat costs an attacker, and the
+  line "attack, then discard" was unfindable at any budget. `RestrictedSecondMainLive` opens a second main for that activation only.
+- `ShrineTutorMenu(human)` let the provider narrow a person's menu when only a chooser was bound: fixed.
+- The value bound had two defects, found by its verify mode (1,937 of 68,141 solves): it kept "nothing" where the walk takes a selection
+  worth 0, and it could take the second of two identical Groves without the first.
+- The cast-dominance fold missed every plan holding a Grove sacrifice or a Shattered Heights cast (seed 1, turn 4: 225,540 units).
+
+## Chain 8 and the held-out comparison (2026-12-27, build of 6abbc212b; "before" is mtg.6, two builds earlier)
+**Cost: not settled, probably over the bar.** Bar about 51.6K units a real game at d5 b20, bottoming excluded.
+
+| Sample | Games | Units/game | Standard error |
+|---|---|---|---|
+| Cost seeds 101-124 | 24 | 46,709 | 9,472 |
+| Held-out seeds, no mulligan | 200 | 59,993 | 8,204 |
+
+- The cost seeds alone read as a pass; the larger sample does not. It holds only games without a mulligan, and those cost more in the 24 too
+  (53,499 against 38,685), so neither figure is the deck's average. A few games carry it: the five dearest are 27% of the 200-game total
+  (seeds 2033, 2231, 2168, 2134, 2135). 59 of the 200 are over the bar.
+- CPU, held-out: 191 s a game (median 26), from 358 (median 128). Cost seeds with bottoming included: 452 s a game.
+
+**Quality, paired held-out:** 200 seeds from 2005 to 2276, d5 b20: 14 a turn faster, 1 slower (seed 2184, T7 to T8), net -13 turns,
+mean -0.065 (se 0.019), sign test p 0.001. Only games without a mulligan, so it says nothing about bottom choices. 60 games changed play.
+Seeds 103 and 118 of the cost set are still a turn slower. Seed 2184 has no large-budget replay.
+
+**Checks, all on this build:** units 215 of 215 (11 Panglacial); scenarios 873 of 873; edge bound 5,663 proofs checked, 0 unsound; value bound
+34,720 solves, 0 diffs; mana oracle MISS 0, ORACLE-GAP 0; fd / nonconv 24 games, 0 lines; viewer-decision audit PASS (stand-in empty profile:
+the deck has none).
+
+**Seed 103 (T6 to T7) is budget, not the edge bound.** In every pass that ran, the bound gives the same estimate for all five turn-1 openings. It
+makes the first pass cheaper, so b20 affords a second one, where the two Wild Growth openings tie at T7 and the first listed is taken. Without the
+bound, b60 picks the same. At d3 with no budget limit the T1 dumps are identical and both arms win on T6.
+
+**CPU no unit bills** (seed 103: 72K units, 406 CPU s). Turn-6 lists: 3.4M plans built, 118K kept. Each Utopia Sprawl offers every Forest-type
+land times five colours, each combination is payment-checked, and the dedup then ignores which land was enchanted. The existing identical-host
+fold rarely applies because the lands have different names. eac49644a (integrator 9) folds this earlier; not measured here.
+
+**Not done:** the prune on/off comparison and the Panglacial bucket comparison (both wait for mtg.9); seed 118's cause; seed 114's turn 2
+(83K units in one decision on mtg.7).
+
+## Claude-play sweep
+- commit: `6abbc212b`
+- seeds: 9101-9116 games: 16
+- flags: 3 unresolved
+
+Driver: Claude agents, four agents with four seeds each, 2026-12-27. All 16 games were won. No comparison against the search was run, so this
+sweep says nothing about whether the search plays these seeds better or worse. Per-game notes: `logs/shrines/sweep/s91NN.md` (not in git).
+
+| Won on | Seeds |
+|---|---|
+| T6 | 9108, 9109, 9111, 9115 |
+| T7 | 9101, 9102, 9103, 9104, 9105, 9107, 9110, 9112, 9113, 9116 |
+| T8 | 9114 |
+| T9 | 9106 |
+
+9109 had one free turn and 9111 one mulligan.
+
+**Unresolved until the next build confirms them:**
+- **Turn menus too slow with a big hand** (9101, 9103, 9105, 9111, 9114). CPU on mtg.9 at the viewer's settings: 9103 T7 284 s, 9111 T6 87 s, 9114 T9
+  28 s; the viewer gives up at 120 s. Cause: every cast order of every cast set was played out on a copy of the board (533,226 orders at 9103).
+  Fix in the commit that adds this section: over 256 orders for one land choice, each cast set is listed once, in an order that makes every cast.
+  The player's own order still applies (`--cast-order`; the viewer always sends it). Not built, not timed.
+- **Shattered Heights offered with nothing left to discard** (9112 T6, 9113 T9). The line casts the only card Heights could discard, and the
+  activation is then skipped without a word. 3e249e510's filter was right but one of the enumeration's walks (`MTG_WALK_DFS`) went past it: with that
+  walk off, mtg.10 drops exactly the three bad lines of 9113 T9. Fixed in the commit that adds this section, with a unit test; not built. Human menu
+  only: the search names the card it discards, and that name is checked on every walk.
+- **Our own death in the upkeep did not end the turn** (9105): Infinite Rage aimed at ourselves for lethal, and the turn went on (CR 704.5a). Fixed in
+  the commit that adds this section, with a unit test; not built. The loss is armed by that damage, not for the whole deck. The search aims Rage at the
+  opponent only, so its play is unchanged by construction.
+
+**Fixed:**
+
+| Flag | Seeds | Commit | Replayed |
+|---|---|---|---|
+| Utopia Sprawl and Sanctum of All in one line lost {W} from Serra's Sanctum | 9101 T5 | c87f8e834, 00d1cd8df, c05e805bc | mtg.10: {W}{W}{W} left |
+| Vivid Creek spent a counter it did not need | 9102 T4 | 4ecdbb0ee, 87300df3f | mtg.10: both counters kept |
+| Vivid Meadow spent its last counter with a free {U} available | 9105 | 4ecdbb0ee | mtg.9 |
+| A {1} cost tapped the enchanted Breeding Pool before the bare one | 9112 T6 | 4ecdbb0ee | mtg.9 |
+| Two Wild Growths on Plains and Swamp not offered | 9107 T4 | 00d1cd8df, c05e805bc | mtg.10: offered |
+| Sterling Grove still asked in the upkeep after the game was won | 9102, 9105, 9110, 9116 | 3e249e510 | mtg.10, 9116 only |
+| Aura host in the library shown as "#14" | 9116 | 3e249e510 | mtg.10: host named |
+| "7 damage to a creature" logged for a Rage trigger with no target left | 9112 | 3e249e510 | no |
+
+mtg.9 is the scratch build of b786c2d64, mtg.10 of 525c25a24. The other 3e249e510 fixes have no unit test.
+
+**Not a defect here:** a dead Spirit token stays listed in our graveyard (9108, 9113). Known engine-wide modelling, described in
+`SpellEffects.h`; no effect in these games. No rules flags: 9104, 9106, 9109, 9114, 9115.

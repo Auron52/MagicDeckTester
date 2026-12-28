@@ -5288,7 +5288,7 @@ public:
 
 // Panglacial Ramp (WBG; decks/Panglacial Ramp, 2026-12-24): Exploration / Burgeoning and land searches into Mirari's Wake,
 // a lethal Debt to the Deathless, and Panglacial Wurms cast from the library during a search. Every USER-owned default
-// here is PROVISIONAL (docs/design/analysis-Panglacial-Ramp.md lists what the user still has to approve).
+// here is PROVISIONAL (docs/design/analysis-Panglacial Ramp.md lists what the user still has to approve).
 class PanglacialRampProvider : public DeckProvider
 {
 public:
@@ -5323,6 +5323,14 @@ public:
     int  LandEntryOrderClass(const GameState& s, int controller, const CardDefinition& def) const override;
     bool PlanIdentityFoldLive(const GameState& s) const override;
     void PlanIdentityFold(const GameState& s, const std::vector<PlanView>& plans, std::vector<char>& admit) const override;
+    // CLEANUP DISCARD: the USER's buckets (MTG_PANGLACIAL_BUCKET_DISCARD, DEFAULT ON; 2026-12-27, verbatim at the
+    // definition): four mana cards (two of them acceleration), one Debt, one Wake, one Exploration.
+    std::vector<int> CleanupDiscardCandidates(const GameState& s,
+                                              const std::vector<std::string>* required_pieces) const override;
+    // Pre-game safe: the buckets read the board only as counts (lands, a Wake, an extra land drop), so on an empty board
+    // they rank the hand alone. The USER wrote the ladder with the mulligan bottom in mind (2026-12-27).
+    bool HasCleanupDiscardPolicy(const GameState& s) const override;
+    bool ShipsBucketBottoming(const GameState& s) const override;
     // THE LAND SEARCHES (MTG_PANGLACIAL_LAND_PRUNE, DEFAULT ON; the USER's rule, verbatim at the definition): two green
     // sources, then a colour the hand needs and we lack, then two white and two black, then more green. Every search
     // keeps the best pick; Cultivate / Kodama's Reach keep the best pair both ways round (which one enters); a fetchland
@@ -5509,6 +5517,84 @@ public:
     static int  ManaHorizon(const GameState& s);
     static bool HorrorManaProblem(const GameState& s);
     static int  ManaSourceKeepRank(const CardDefinition* d);
+};
+
+// SHRINES (onboarding 2026-12-27; docs/design/analysis-Shrines.md). Fifteen enchantments, no instant or creature card:
+// damage arrives at our upkeep (Honden of Infinite Rage), our first main (Sanctum of Stone Fangs) and from Life's Web's
+// Spirits, each counted in Shrines, doubled by Sanctum of All at six and repeated by Paradox Haze.
+// Every prune here is a HEURISTIC DEFAULT that is the USER's to change; each has its flag and leaves the idle pass alone.
+class ShrinesProvider : public DeckProvider
+{
+public:
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed, "NOT ASSESSED. Damage arrives at the upkeep and the first main phase, before any "
+               "cast of the turn, and from Spirits in combat; it is doubled at six Shrines and repeated per Paradox Haze. "
+               "A winless-turn bound must price Sanctum of All's puts (each adds a Shrine before the Hondens resolve)." }; }
+    const char* Name() const override { return "Shrines"; }
+    // The deck's one full cast order (PROVISIONAL, the USER's to set). See the definition.
+    int         CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    const char* CastOrderTierName(int rank) const override;
+    bool        CastOrderTotalByName() const override { return true; }
+    bool        OrderOpaqueCastsByRank() const override { return true; }
+    // Every spell of the list is an enchantment whose triggers wait for an upkeep, a draw step or a first main phase.
+    // What the order does change, Serra's Sanctum's yield and a land Aura's mana, is payment.
+    bool        CastOrderOnlyPays() const override { return true; }
+    // Sterling Grove: no legend we already control or hold (a second copy is worth nothing in play). Every other name stays.
+    std::vector<std::string> TutorCandidates(const GameState& s, int controller, const CardParams& pp) const override;
+    bool TutorNeedsCandidate(const GameState& s, int controller, const CardParams& pp) const override;
+    // Nothing in this list draws in a main phase after a cast (Calm Waters resolves before the first action), so a Grove
+    // sacrificed before the casts reaches nothing the trailing one does not, and leaves Serra's Sanctum one smaller. SOUND.
+    bool SacTutorTopLeadOffered(const GameState& s, int controller) const override;
+    // A second copy of a legendary enchantment we control goes straight to the graveyard (or sends the first one there):
+    // no trigger is ahead of it this turn and the count is unchanged. Held, it is discard fodder. SOUND for this list.
+    // (Serra's Sanctum is a land drop, not a cast: a second one is still offered, and it is a real mana play.)
+    bool OfferDuplicateLegendCast(const GameState& s, int controller, const CardDefinition& def) const override;
+    bool OfferSecondHandLegendCast(const GameState& s, int controller, const CardDefinition& def) const override;
+    // Sanctum of Shattered Heights: only a Shrine Sanctum of All can put back (one we do not control, with Sanctum of All
+    // in play, in hand, or a Sterling Grove away). Its damage alone changes nothing against a passive opponent.
+    std::vector<std::string> ActivationDiscardCandidates(const GameState& s, const CardDefinition& src_def,
+                                                         const std::vector<std::string>& names) const override;
+    // Shattered Heights AFTER COMBAT: with no creature on the other side its only target is ours, so discarding a Shrine
+    // for Sanctum of All costs an attacker if it must happen in main 1. The restricted second main opens when one of our
+    // creatures has attacked and such an activation is payable, and offers that activation only (every cast was as good
+    // in main 1). No lever: without it the line is unfindable at any budget.
+    bool MayOpenRestrictedSecondMain() const override { return true; }
+    bool RestrictedSecondMainLive(const GameState& s) const override;
+    bool RestrictedSecondMainAdmits(const GameState& s, const Action& a) const override;
+    // THE TRIGGER PRUNES (MTG_SHRINES_TRIGGER_PRUNE, DEFAULT ON).
+    bool ShrineDamageFaceOnly(const GameState& s) const override;
+    void ShrineTutorOrder(const GameState& s, int controller, std::vector<ShrineTutorOption>& menu) const override;
+    bool ShrineLootDeclineOffered(const GameState& s, int controller) const override;
+    void ShrineLootRestrict(const GameState& s, int controller, const std::vector<const Card*>& cards,
+                            std::vector<InternedName>& names) const override;
+    // CAST WHAT YOU CAN (MTG_SHRINES_CAST_DOMINANCE, DEFAULT ON): every enchantment of the list is worth having in play, so
+    // a line that could also have cast one more is dropped for the line that does. Never drops the idle pass.
+    bool CastDominanceLive(const GameState& s) const override;
+    int  CastDominanceClass(const GameState& s, const CardDefinition& d) const override;
+    int  CastDominanceKeep(const GameState& s, const PlanView& v) const override;
+    bool CastDominanceNeutral(const GameState& s, const Action& a) const override;
+    bool PostEntryActivationLive(const GameState& s, const CardDefinition& d) const override;
+    bool CastDominancePayChecked(const GameState&) const override { return true; }
+    // A PROOF (MTG_SHRINES_EDGE_BOUND, DEFAULT ON; checked by MTG_EDGE_BOUND_VERIFY). See the definition.
+    bool ProvenNoWinThrough(const GameState& s, int through) const override;
+    bool EdgeBoundLive() const override { return true; }
+    bool NestedRoundWinStop() const override { return true; }   // a nested solve is read for its win turn alone
+    // The ladder's passes start at the win already in hand (MTG_SHRINES_LADDER_ASPIRATION, DEFAULT ON). Sound; see the hook.
+    bool LadderAspiration() const override;
+    // A PROOF: this turn's damage is the Spirits', whatever the mains do. See the definition.
+    bool MainInertThisRound(const GameState& s) const override;
+    bool HorizonPlanClass(const GameState& s, const PlanView& v, std::string& key) const override;
+    // Beyond the horizon: enchantments only, no haste, burn or combat trick, so a selection is worth the sum of its casts.
+    bool GreedyValueIsSum(const GameState&) const override { return true; }
+    // The beyond-horizon land drop: a Forest-type land first while we control none (Utopia Sprawl's host).
+    int  GreedyLandFirst(const GameState& s, int controller) const override;
+    // CLEANUP DISCARD (MTG_SHRINES_BUCKET_DISCARD, DEFAULT ON): the bucket ladder at the definition. Calm Waters' discard
+    // menu is ordered by it too. PROVISIONAL, the USER's to settle. Pre-game safe: the board is read as counts and colours.
+    std::vector<int> CleanupDiscardCandidates(const GameState& s,
+                                              const std::vector<std::string>* required_pieces) const override;
+    bool CleanupDiscardShedStable() const override;   // false while the ladder is on: a shed land can change the engine kept
+    bool HasCleanupDiscardPolicy(const GameState& s) const override;
+    bool ShipsBucketBottoming(const GameState& s) const override;   // MTG_SHRINES_BUCKET_BOTTOM && the ladder on
 };
 
 class CycloneProvider : public DeckProvider

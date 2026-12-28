@@ -136,6 +136,9 @@ deterministic game applying the prior `--choices`, then prints the next decision
   means affordable; single-cast ritual proposals can be unpayable too. Check costs
   against the actual board; use `--validate-line` for an exact queued line. Direct
   `--choices` selects a proposal and may execute only its playable subset.
+  A big menu may carry `orders_folded`: each cast set is then listed in one cast order. Another order
+  is picked with the same index plus `--cast-order "<main_ordinal>:Card A|Card B"` (kept on every
+  later call).
 - Choose exactly ONE plan index, **append** it to the CSV, re-invoke with the FULL
   accumulated CSV (e.g. ``→`"2"`→`"2,0"`→`"2,0,1"`…). Never drop earlier choices.
 - **The plan index is each plan's `"index"` FIELD, never its position in the `plans`

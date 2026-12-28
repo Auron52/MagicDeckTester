@@ -187,6 +187,7 @@ static void DupLegendBytesFromJson(const json& entry, bool& dup_legend_inert, bo
         "protection_from_colored_spells", "annihilator", "attack_exile_defender_top",
         // removal-only cast triggers (USER 2026-12-05 of Ulamog: "its cast trigger can only cost us" in the goldfish)
         "cast_trigger_exile_target_permanents", "cast_trigger_destroy_target_permanents",
+        "inert_abilities_reviewed",   // Sphere of Safety / Tranquil Light: abilities that change nothing in the goldfish
     };
     static const std::unordered_set<std::string> kWatchFree = {
         "produces", "produces_amount", "enters_tapped", "etb_pay_life_to_untap", "etb_bounce_land",
@@ -1250,6 +1251,29 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
         def.tier = CardTier::Custom;
         def.tmpl = CardTemplate::None;
         def.params = BuildParamsFromJson(ph["parameters"]);
+        m_cards[def.card.m_name] = std::move(def);
+    }
+    // SANCTUM OF FRUITFUL HARVEST's mana (PerformFirstMainShrines, SpellEffects.h): "Shrine Mana (N)" is X mana of any
+    // ONE colour as a one-shot payment source -- the Lotus Vale shape (produces_one_color + produces_amount) on a
+    // typeless rock, so the existing payers keep the one-colour constraint and the search never branches on the
+    // colour. Never in a deck, hand or library. X cannot pass ten in a legal board of distinct legendary Shrines;
+    // kMaxShrineManaUnits leaves room, and a larger X aborts rather than clamping.
+    for (int n = 1; n <= kMaxShrineManaUnits; ++n)
+    {
+        const json sm = {
+            {"name", ShrineManaName(n)}, {"mana_cost", ""},
+            {"types", json::array()}, {"supertypes", json::array()},
+            {"subtypes", json::array()}, {"keywords", json::array()},
+            {"oracle_text", "(X mana of any one color, until the end of the main phase.)"},
+            {"template", "custom"},
+            {"parameters", {{"mana_rock", true}, {"produces", json::array({"W", "U", "B", "R", "G"})},
+                            {"produces_amount", n}, {"produces_one_color", true}, {"phase_mana_source", true}}}
+        };
+        CardDefinition def;
+        def.card = BuildCardFromJson(sm);
+        def.tier = CardTier::Custom;
+        def.tmpl = CardTemplate::None;
+        def.params = BuildParamsFromJson(sm["parameters"]);
         m_cards[def.card.m_name] = std::move(def);
     }
     // BLOOD SUN's twins: a copy of the finished definition with the mana-only params (stable: m_land_twins' nodes
@@ -3623,6 +3647,28 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.mogis_opponent_upkeep    = params.value("mogis_opponent_upkeep", false);
     p.klothys_first_main      = params.value("klothys_first_main", false);
     p.ephara_upkeep_draw      = params.value("ephara_upkeep_draw", false);
+
+    // ---- Shrines (2026-12-27) -- see CardDatabase.h -------------------------------------------------
+    p.upkeep_shrine_damage       = params.value("upkeep_shrine_damage", 0);
+    p.upkeep_shrine_discard      = params.value("upkeep_shrine_discard", 0);
+    p.upkeep_shrine_tokens       = params.value("upkeep_shrine_tokens", 0);
+    p.upkeep_shrine_life         = params.value("upkeep_shrine_life", 0);
+    p.upkeep_shrine_tutor        = params.value("upkeep_shrine_tutor", false);
+    p.shrine_trigger_doubler_min = params.value("shrine_trigger_doubler_min", 0);
+    p.extra_upkeep_after_first   = params.value("extra_upkeep_after_first", false);
+    p.first_main_shrine_mana     = params.value("first_main_shrine_mana", false);
+    p.first_main_shrine_loot     = params.value("first_main_shrine_loot", false);
+    p.first_main_shrine_drain    = params.value("first_main_shrine_drain", false);
+    p.phase_mana_source          = params.value("phase_mana_source", false);
+    p.mana_per_own_enchantment   = params.value("mana_per_own_enchantment", false);
+    if (params.contains("discard_damage_cost"))
+    { p.discard_damage_cost = ManaCostFromString(params["discard_damage_cost"].get<std::string>()); }
+    for (const std::string& s : params.value("discard_damage_types", json::array()))
+    { p.discard_damage_types.push_back(s); }
+    for (const std::string& s : params.value("discard_damage_subtypes", json::array()))
+    { p.discard_damage_subtypes.push_back(s); }
+    p.discard_damage_per_own_subtype = params.value("discard_damage_per_own_subtype", std::string{});
+    p.inert_abilities_reviewed       = params.value("inert_abilities_reviewed", false);
 
     // ---- Vampires B (2026-10-18): Captivating Vampire's steal + Bloodline Keeper's transform -- see
     // CardParams for each field's oracle clause.

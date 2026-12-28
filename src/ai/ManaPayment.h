@@ -908,6 +908,14 @@ std::uint64_t ActLineHoldSurplusBits(const GameState& state, std::uint64_t act_m
 // ManaPayment.cpp; read by the per-pip payer and BatchPrepayMainCasts' doomed-first rungs.
 bool IsDoomedPlanBody(const GameState& state, int active, const Permanent& p);
 
+// SPARE A CHARGE COUNTER (PaySpareCounterOn, EngineFlags.h): the parts the shared payer's post-pass and the batch
+// prepay's have in common. `before` = the battlefield the payment found; see ManaPayment.cpp SparedPaymentDominates.
+bool ChargeCounterSpent(const GameState& state, const std::vector<Permanent>& before);
+void HideChargeCounters(GameState& state);
+void RestoreChargeCounters(GameState& state, const std::vector<Permanent>& before);
+bool SparedPaymentDominates(const GameState& state, const std::vector<Permanent>& before, const std::vector<Permanent>& made,
+                            const ManaPool& made_left, const ManaPool& new_left);
+
 // DEPLETION HOLD set (MTG_PAY_DEPLETION_HOLD -- see PayDepletionHoldOn in EngineFlags.h): the largest set
 // of the active player's untapped depletion lands (battlefield-index bits, restricted to `cand_mask`) that a
 // demand of `need` coloured pips (W,U,B,R,G) and `need_tot` mana in all can still be paid WITHOUT, from

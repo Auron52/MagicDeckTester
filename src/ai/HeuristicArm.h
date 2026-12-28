@@ -1285,6 +1285,23 @@ enum Slot : int
     WILDPAIR_M2,              // MTG_WILDPAIR_M2  Wild Pair: the restricted post-combat main (opens only when combat created a new Griselbrand pay-7 activation). DEFAULT OFF (USER 2026-12-27: off unless numbers show it matters; A/B: 3 slower, 0 faster, 1.77x units); per-job so its cost A/B pools in ONE batch
     WILDPAIR_M2_USABLE,       // MTG_WILDPAIR_M2_USABLE  Wild Pair: the main-2 draw opens only when a drawn card (the library's top 7k) is usable THIS turn (a land with the drop open, a suspend card, a spell the available mana pays; or mana up + an affordable tutor-to-top / Wild Pair shuffle / life setter). SOUND weak-dominance fold (drawing in the next main 1 dominates), DEFAULT ON (2026-12-26); =0 -> the pre-fold clause. TEMPORARY per-job slot for the 3-arm A/B
     WILDPAIR_BUCKET_BOTTOM,   // MTG_WILDPAIR_BUCKET_BOTTOM: SHIP opt-in (USER 2026-12-27, docs/design/bucket-bottoming-test-lever.md): Wild Pair with NO keep table bottoms by its own discard buckets (DecisionProvider::ShipsBucketBottoming), no trial games. DEFAULT ON; =0 restores the rollouts
+    SHRINES_CAST_DOMINANCE,   // MTG_SHRINES_CAST_DOMINANCE  Shrines: the plan-list cast / land dominance premise. Default ON
+    SHRINES_TRIGGER_PRUNE,    // MTG_SHRINES_TRIGGER_PRUNE  Shrines: Rage to the face, Sanctum of All's and Calm Waters' menus. Default ON
+    SHRINES_LEGEND_PRUNE,     // MTG_SHRINES_LEGEND_PRUNE  Shrines: no cast of a second copy of a legendary enchantment. Default ON
+    SHRINES_GROVE_TRAILING,   // MTG_SHRINES_GROVE_TRAILING  Shrines: Sterling Grove's lead twin (before the casts) is not offered. Default ON
+    SHRINES_EDGE_BOUND,       // MTG_SHRINES_EDGE_BOUND  Shrines: the damage bound that refutes a node under its cutoff (a proof; TurnSolver EdgeNoWin). Default ON
+    SHRINES_LADDER_ASPIRATION, // MTG_SHRINES_LADDER_ASPIRATION  Shrines: a rollout-ladder pass starts at the win turn already in hand (DecisionProvider::LadderAspiration). Default ON
+    HORIZON_CLASS_FOLD,       // MTG_HORIZON_CLASS_FOLD  the last turn's nested candidate loop scores one plan per HorizonPlanClass key (an identity). Default ON
+    INERT_LAST_MAIN,          // MTG_INERT_LAST_MAIN  a rollout's cutoff turn plays its main phase idle where the provider proves the main cannot change that round (MainInertThisRound; an identity). Default ON
+    AURA_LINE_BOUND,          // MTG_AURA_LINE_BOUND  refuse a land-Aura / Serra's Sanctum line no payment can make before walking it (a proof; TurnSolver AuraLineRefused). Default ON
+    CASTDOM_LAZY_PAY,         // MTG_CASTDOM_LAZY_PAY  the cast-dominance fold asks the payer only of a plan about to eliminate another (same surviving list). Default ON
+    CASTDOM_INDEX,            // MTG_CASTDOM_INDEX  the cast-dominance fold finds a plan's dominators by index instead of comparing all pairs (same surviving list). Default ON
+    GREEDY_VALUE_BOUND,       // MTG_GREEDY_VALUE_BOUND  the greedy solve's value bound under GreedyValueIsSum (an identity). Default ON
+    PANGLACIAL_BUCKET_DISCARD, // MTG_PANGLACIAL_BUCKET_DISCARD  Panglacial Ramp's cleanup-discard buckets (USER 2026-12-27). Default ON; =0 -> the generic highest-mana-value rule
+    PANGLACIAL_BUCKET_BOTTOM, // MTG_PANGLACIAL_BUCKET_BOTTOM: SHIP opt-in (USER 2026-12-27, docs/design/bucket-bottoming-test-lever.md): Panglacial Ramp with NO keep table bottoms by its own discard buckets instead of the clairvoyant rollouts. Default ON; =0 the rollouts
+    GROWING_LAND_ORDER,       // MTG_GROWING_LAND_ORDER  a plan Serra's Sanctum cannot pay in the rank order is cast in the nearest order that pays (TurnSolver GrowingLandOrder, apply site: executor and rollout). Default ON
+    SHRINES_BUCKET_DISCARD,   // MTG_SHRINES_BUCKET_DISCARD  Shrines' cleanup-discard buckets (agent draft 2026-12-27, the USER's to settle), also Calm Waters' discard order. Default ON; =0 -> the generic highest-mana-value rule
+    SHRINES_BUCKET_BOTTOM,    // MTG_SHRINES_BUCKET_BOTTOM: SHIP opt-in (USER 2026-12-28, docs/design/bucket-bottoming-test-lever.md): Shrines with NO keep table bottoms by its own discard buckets instead of the clairvoyant rollouts. Default ON; =0 the rollouts
     COUNT
 };
 
@@ -2514,6 +2531,23 @@ inline const char* Name(int slot)
         "MTG_WILDPAIR_M2",
         "MTG_WILDPAIR_M2_USABLE",
         "MTG_WILDPAIR_BUCKET_BOTTOM",
+        "MTG_SHRINES_CAST_DOMINANCE",
+        "MTG_SHRINES_TRIGGER_PRUNE",
+        "MTG_SHRINES_LEGEND_PRUNE",
+        "MTG_SHRINES_GROVE_TRAILING",
+        "MTG_SHRINES_EDGE_BOUND",
+        "MTG_SHRINES_LADDER_ASPIRATION",
+        "MTG_HORIZON_CLASS_FOLD",
+        "MTG_INERT_LAST_MAIN",
+        "MTG_AURA_LINE_BOUND",
+        "MTG_CASTDOM_LAZY_PAY",
+        "MTG_CASTDOM_INDEX",
+        "MTG_GREEDY_VALUE_BOUND",
+        "MTG_PANGLACIAL_BUCKET_DISCARD",
+        "MTG_PANGLACIAL_BUCKET_BOTTOM",
+        "MTG_GROWING_LAND_ORDER",
+        "MTG_SHRINES_BUCKET_DISCARD",
+        "MTG_SHRINES_BUCKET_BOTTOM",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

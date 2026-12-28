@@ -4082,6 +4082,13 @@ static bool TapFlowInfeasible(const GameState& state, const ManaCost& cost, bool
             const int eburst = ScaledDorkCount(state, active, *def);
             if (eburst <= 0) { continue; }
             srcs.push_back({ ebits, eburst, eburst, i });
+            // Serra's Sanctum is a land: the Aura on it pays on the same tap (its own edge, as for a scaled land below).
+            if (def->params.mana_per_own_enchantment)
+            {
+                const int au = LandAuraBonus(state, state.battlefield[i]);
+                const int am = LandAuraColorMask(state, state.battlefield[i]);
+                if (au > 0 && am != 0) { srcs.push_back({ static_cast<std::uint8_t>(am), au, au, i }); }
+            }
             continue;
         }
         // UNTAP-LAND BURST (Wirewood Lodge): one Lodge tap is worth up to (best scaled-Elf
@@ -7257,7 +7264,8 @@ inline bool ManaCacheKey(const GameState& state, const ManaCost& cost, bool for_
         // untapped-only eligibility fold below does not cover, so a TAPPED scaled dork folds it too.
         // Only scaled dorks reach this -> every deck without one keys byte-identically.
         // DEFAULT ON; MTG_MANA_CACHE_SCALED_DORK=0 restores the unsound key (A/B hatch only).
-        if (McScaledDorkKeyed() && d->tmpl == CardTemplate::ManaDork && IsScaledManaDork(*d))
+        if (McScaledDorkKeyed() && (d->tmpl == CardTemplate::ManaDork || d->params.mana_per_own_enchantment)
+            && IsScaledManaDork(*d))   // Serra's Sanctum: a payment stored at three enchantments must not replay at five
         {
             const std::uint64_t y = static_cast<std::uint64_t>(ScaledDorkCount(state, active, *d));
             smix(0x5CA1'ED'D0'01ull + y * 0x9E3779B97F4A7C15ull, 0x5CA1'ED'D0'02ull ^ (y << 20));

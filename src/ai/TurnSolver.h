@@ -2019,6 +2019,9 @@ public:
         // choice, then Burgeoning's which-land per trigger), recorded where the turn's line crossed the boundary
         // (BoundaryFan's crossing-land digit) -> GameState::scripted_crossing_lands. -1 = none recorded.
         std::int64_t crossing_land_choice = -1;
+        // The Shrine decisions of the next upkeep and first main (BoundaryFan's Shrine digit) ->
+        // GameState::scripted_shrine_crossing. -1 = none recorded.
+        std::int64_t shrine_crossing_choice = -1;
         std::vector<int> next_draw_dredge_pins; // all eligible boundary draws, in event order
         int next_klothys_choice = -1; // resolution-time graveyard card and mana mode
         int next_keranos_choice = -1; // resolution-time damage target
@@ -2552,6 +2555,12 @@ public:
         // most this depth, preparation closed for that window) and applies script + the chosen plan. The
         // value is the enumerating host's remaining depth. 0 on every ordinary plan. In the tail padding.
         std::int8_t prep_ply_depth = 0;
+
+        // The open payer question the cast-dominance fold asks of this plan only if it needs the answer (TurnSolver.cpp
+        // castdom::PayStore; MTG_CASTDOM_LAZY_PAY). -1: none. Written by the enumerator, cleared by the fold; no plan leaves
+        // its host with one. Not part of what a plan IS, so two plans never differ by it.
+        struct PayAskId { int v = -1; bool operator==(const PayAskId&) const { return true; } };
+        PayAskId pay_ask;
 
         bool empty() const { return actions.empty(); }
         // Memberwise equality (C++20 defaulted: every member, a new field included automatically).
@@ -3269,6 +3278,10 @@ public:
     // like the search; ApplyPlan runs the canonical execution order (land, casts, Land's
     // Edge) via the same path the rollouts use. Not used by the normal AI path.
     static std::vector<Plan> EnumerateMainPlans(const GameState& state, bool is_pre_combat);
+    // Payer questions this thread has asked for the cast-dominance fold (castdom::PayStore). For tests.
+    static long long CastDomPayAsks();
+    // The land-Aura line bound's verdict on cands[sel] (AuraLineProvablyShort): true = no payment can make the line. For tests.
+    static bool AuraLineShort(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel);
     // A TAP PINGER'S MANUAL PING (human play only; USER 2026-11-21: "leave the auto-tap, but add the option
     // to manually tap"). EnumerateMainPlans APPENDS one standalone plan per own ready pinger (Goblin
     // Fireslinger / Cinder Pyromancer / Vulshok Sorcerer -- SpellEffects.h TapPingerReady), after every other
@@ -3643,6 +3656,8 @@ public:
                                         SearchBudget* budget, bool second_main);
     // ...and the crossing land puts (Manabond / Burgeoning, Maze's End I3), same shape: the executor's crossing node
     // when the committed line's crossing recorded no Plan::crossing_land_choice. -2 = nothing to decide.
+    static std::int64_t ChooseRealCrossingShrines(GameState& state, int depth, int max_turns,
+                                                  SearchBudget* budget, bool second_main);
     static std::int64_t ChooseRealCrossingLands(GameState& state, int depth, int max_turns,
                                                 SearchBudget* budget, bool second_main);
     // Test hooks: the MTG_FACEUP_AXIS_STATS searched-frame count (must read 0), and every crossing the face-up
@@ -3870,6 +3885,8 @@ public:
     static std::vector<int> DothBoundaryPinsForTest(const GameState& state);
     // Every crossing the fan makes from `state`, as the crossing-land pin it records (-1 = decided nothing). I3.
     static std::vector<long long> CrossingLandBoundaryPinsForTest(const GameState& state);
+    // Every crossing the boundary fan makes from `state`: the states it leaves and the Shrine pins it would record (-2 = none).
+    static std::vector<GameState> ShrineBoundaryForTest(const GameState& state, std::vector<long long>* pins = nullptr);
     static std::vector<int> DredgeBoundaryPinsForTest(const GameState& state);
     static std::vector<std::vector<int>> DredgeBoundaryPinSequencesForTest(const GameState& state);
     static std::vector<std::pair<int, int>> GodBoundaryPinsForTest(const GameState& state);
@@ -5223,6 +5240,7 @@ public:
         int boundary_klothys = -2;
         int boundary_keranos = -2;
         int boundary_face_up = -2;   // morph's opponent-end-step flip (Plan::eot_face_up_choice)
+        std::int64_t boundary_shrines = -2;          // the Shrine crossing pin (Plan::shrine_crossing_choice)
         std::int64_t boundary_crossing_lands = -2;   // Manabond / Burgeoning (Plan::crossing_land_choice, I3)
         int boundary_dredge = -2; // next draw step's physical dredger, 0 = normal draw
         std::vector<int> boundary_dredge_pins;

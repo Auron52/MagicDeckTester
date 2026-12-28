@@ -467,6 +467,12 @@ enum class PermAbilityMode
     // source per main; a repeat is reached through the hand-entry breakpoint (site 10) the draw arms, the
     // ActivatedDig shape. Appended LAST (plan signatures, ActKey slots).
     PayLifeDraw,
+    // {1}, Discard a land card or Shrine card: X damage to target creature or planeswalker, X = your Shrines  (Sanctum
+    // of Shattered Heights; CardParams::discard_damage_*). NO {T}, so REPEATABLE and legal the turn it enters. WHICH card
+    // is a SEARCHED pin (Action::discard_name, one variant per distinct eligible name; human play: one unpinned activation,
+    // asked at resolution); each variant is an independent action, so one plan may discard several. Emitted out of band.
+    // Appended LAST.
+    DiscardDamageCreature,
 };
 // Is `m` one of the two morph turn-face-up modes?
 inline bool IsTurnFaceUpMode(PermAbilityMode m)
@@ -481,6 +487,7 @@ inline bool PermAbilityTaps(PermAbilityMode m)
 {
     return m != PermAbilityMode::SacDraw
         && m != PermAbilityMode::SacTutorTop          // Sterling Grove: "{1}, Sacrifice" -- no {T}
+        && m != PermAbilityMode::DiscardDamageCreature   // Sanctum of Shattered Heights: "{1}, Discard" -- no {T}
         && m != PermAbilityMode::FadeExileCreature    // Parallax Wave: "remove a fade counter" -- no {T}
         && m != PermAbilityMode::SelfBounce
         && m != PermAbilityMode::Drain
