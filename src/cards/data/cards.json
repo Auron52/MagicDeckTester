@@ -24293,9 +24293,7 @@
     "Land"
    ],
    "subtypes": [],
-   "keywords": [
-    "Dredge"
-   ],
+   "keywords": [],
    "oracle_text": "This land enters tapped.\n{T}: Add {B}.\nDredge 2 (If you would draw a card, you may mill two cards instead. If you do, return this card from your graveyard to your hand.) [ALL clauses modelled. enters_tapped; produces B; dredge 2 -- the shared draw replacement (only with at least 2 cards in our library, CR 702.52b), SEARCHED per draw: the draw-step choice rides the plan (next_draw_dredge_choice), mid-turn draws through the dredge chooser; the base provider keeps the full menu (8 Rack routes to EightRackProvider, never GodsProvider's dredge rules).]",
    "template": "basic_land",
    "parameters": {
@@ -24357,9 +24355,7 @@
     "Sorcery"
    ],
    "subtypes": [],
-   "keywords": [
-    "Retrace"
-   ],
+   "keywords": [],
    "oracle_text": "Target player discards a card.\nRetrace (You may cast this card from your graveyard by discarding a land card in addition to paying its other costs.) [ALL clauses modelled. TARGET PLAYER: searched (discard_target_player; the self target admitted only by the provider: 8 Rack offers it, 8R-4 default). target_player_discards_owner_choice 1: the TARGET chooses the card -- the passive goldfish opponent through its cleanup policy, a duel side's model of the opponent through the generic discard ranking, ourselves through a SEARCHED pin (one variant per distinct hand name). RETRACE (CR 702.81): cast from the graveyard paying {B} and discarding a LAND card as an additional cost; WHICH land is SEARCHED (one variant per distinct land name in hand, the provider only orders); it returns to the graveyard on resolution. The graveyard cast has the same target axis. One retrace per main per name (a second retrace in the same main comes in the next main). DUEL: the opponent target needs the hidden-hand route (wip/duel-hiddenhand) -- without it the duel state holds no opposing hand and the opponent cast is not offered.]",
    "template": "custom",
    "parameters": {
