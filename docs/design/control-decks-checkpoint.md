@@ -1463,3 +1463,24 @@ combined branch (int11) builds; validation pooled once. Shared agent rules: buil
   seeds +700000, gi 97xx; set6 settings). Runs via prio_run on build/scratch/land1228/bin/mtg once int11e is green,
   with --game-trace-dir; then Opus reviewers (set6-review/BRIEF.md shape).
 - int11 successor agent: burst int11e running (tree 8ec5b278d: Delver fix + self-prune ruling ON + basics-order 0fabdfc48).
+
+## 2026-12-28 ~11:20Z -- PRE-COMPACT #6
+- RUNNING agents: int11 successor a1948e54f4f00c748 (burst int11e, tree 8ec5b278d = int11b + Delver compile fix +
+  self-prune ruling ON + basics-order 0fabdfc48; marker build/scratch/duel/stage3_stack/burst_int11e.DONE; on green ->
+  build/scratch/land1228/bin/mtg; NO smoke/regr/games). duel-slow-cases ab5df1710a9088f03 (wip/duel-slowfix: 26d31849c
+  MTG_NCK_BOUND sound vote bound, doc 45f74827d logs/duel/slow-cases.md; now implementing P1 counter-replay true-unit
+  charge (re-price, EnvOn default ON) + P2 strike-turn snapshot (identity-checked)).
+- Slow-case findings: Cyclone-vs-EE forecasts (counter replays = 2/3, charged 2 units vs 35-50k real, 29-31% repeat)
+  = 24% of set6 CPU; K-vote cross-eval +0.55-0.67x; dr_ab1 4x = its binary predates Cyclone fix f2e19ae78 (Cyclone
+  pairings 4.4-8.3x, others 0.8-1.5x). 22-h game not proven a loop. Quality: int10 7020 r6 Cyclone fetched tapped
+  Xander's Lounge holding Toxic Deluge vs animated Opalescence.
+- NEXT: int11e green -> write build/scratch/duel/set7/run.job (template: bigq/jobs/10-probe_ctlint5.job; freeze
+  cards.json + HEAD into set7/, --game-trace-dir set7/trace, --threads nproc-4) -> prio_run -> Opus reviewers per
+  pairing (logs/duel/set6-review/BRIEF.md shape, set7 data, int11 cards.json) + slow-case agent re-ranks on set7
+  (tools build/scratch/duel/slowcases/tools/ranktable.py, devsum.py). Next combined build: + wip/duel-slowfix.
+- int11 landing HELD (USER). bigq backlog trim = USER Q (default run as is). Cleanup prune still running (b81x83b6b).
+- Waiters: watcher b9qzqt57z (claude-watch3.sh 6600; re-arm on exit 75). Cron 853277d7 (2-hourly status).
+- OPEN USER QUESTIONS (defaults in force): P3 Cyclone counter-replay threat list (lossy; default OFF; rec threat list);
+  bigq backlog trim (rec keep fetchhold/landchoice/winprob/forecast, shrink the rest); new-deck orders/buckets/mulligans
+  8R/DC/IC/DLD/GOR (USER answers late 12-29); rootkey exact-tie no-dig order vs Burn; cards4 Jaya minor defaults;
+  older list (checkpoint #4 / control-decks-user-questions.md).
