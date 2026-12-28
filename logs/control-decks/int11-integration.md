@@ -156,6 +156,12 @@ of ours; Vess: a madness card in hand). NOT covered, left OFFERED: 8 Rack's self
 expects the self target only under `=0`), `test_ctl_discardld_c.cpp` / `test_ctl_discardld_d.cpp` (env-read default
 flipped to true); cards.json Liliana of the Veil bracket and the TurnSolver / DecisionProvider comments updated.
 
+### 2.15 wip/duel-basics-order (0fabdfc48 -> b870662de, clean cherry-pick)
+The duel basics-vs-Price-of-Progress rule (`MTG_DUEL_BASICS_VS_PUNISHER`) becomes ORDER-ONLY: the land-drop prune is
+deleted, and the fetch target is ordered, not restricted. `KeepBestBasic` was renamed `BestBasicFirst`; `FrontBasicLeads` /
+`BasicDominatesLandDrop` were deleted. No caller of the old names remains in the merged tree (grep of src/ and test/).
+Design note: `logs/duel/duel-basics-order.md`.
+
 ## 3. Lever table (every lever the integrated branches add or move; defaults unchanged except 2.3 and the parent decisions (a) / (b))
 
 | lever | source | default | meaning of =0 / the other arm |
