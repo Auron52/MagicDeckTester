@@ -86858,6 +86858,9 @@ static int LinePaysObservedShort(const GameState& state, const std::vector<Actio
             }
         } _g;
         lpwalk::Suspend _sus;
+        // The pause BEFORE the sinks: a pause constructed after them nulls the cast sink whenever the hook flag is set
+        // (any viewer / claude-play process), and the apply's drops would go unseen there (batch keeps them).
+        RevealLogPause quiet;
         g_play_dropped_cast_sink = &t_cast_drops;
         g_play_dropped_reason_sink = nullptr;
         g_act_drop_sink = &t_act_drops;
@@ -86867,7 +86870,6 @@ static int LinePaysObservedShort(const GameState& state, const std::vector<Actio
         lpwalk::t_free_bill = ManaCost{};
         lpwalk::t_free_fc = false;
         lpwalk::t_free_casts = 0;
-        RevealLogPause quiet;
         linepay::ActScope* const act_scope = linepay::t_act_scope;
         linepay::t_act_scope = nullptr;
         try { ApplyPlanDirectLinePay(t_free, probe, pre, nullptr, nullptr, nullptr, __LINE__, nullptr, nullptr); }
@@ -87016,6 +87018,12 @@ static int LinePaysWalkRoute(const GameState& state, const std::vector<Action>& 
                 ~Guard() { --lpwalk::t_trial_depth; g_play_dropped_cast_sink = c; g_play_dropped_reason_sink = r;
                            g_act_drop_sink = a; lpwalk::t_failfast = ff; }
             } _g{ saved_cast, saved_reason, saved_act, lpwalk::t_failfast };
+            // The pause BEFORE the sinks. Constructed after them, it nulled the trial's own cast sink whenever
+            // g_play_hooks_installed is set (every viewer / claude-play process, and a unit binary once any test installs
+            // a hook): no cast drop was seen, fail-fast never fired, and the trial answered yes to phantoms there while
+            // batch answered no (test_garth_lotus_crack / test_panglacial_ramp failed after
+            // test_extra_turns_permanents' "native combat declaration" case set the sticky flag).
+            RevealLogPause quiet;
             g_play_dropped_cast_sink = &t_cast_drops;
             g_play_dropped_reason_sink = nullptr;
             static const int s_trace_t = EnvInt("MTG_LINEPAYS_WALKS_TRACE", 0);   // the trace's drop reasons
@@ -87025,7 +87033,6 @@ static int LinePaysWalkRoute(const GameState& state, const std::vector<Action>& 
             struct PairBack { const std::vector<std::string>* p; ~PairBack() { g_play_dropped_reason_pair = p; } } _pb{ saved_pair };
             g_act_drop_sink = &t_act_drops;
             lpwalk::t_failfast = lpwalk::FailFastOn() ? &t_cast_drops : nullptr;
-            RevealLogPause quiet;
             t_atkrel_entry = &state;
             lpwalk::t_rp_pending = 0; lpwalk::t_rp_trial_apd = g_apd_depth + 1;   // MTG_LINEPAYS_REUSE_PROBE
             // MTG_LINEPAYS_TRIAL_NOBILL (DIAGNOSTIC, default off): the trial's work counters (the priced decision
