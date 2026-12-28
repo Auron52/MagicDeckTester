@@ -8834,6 +8834,15 @@ RealPayScope::~RealPayScope()
     else if (h.next >= h.script.size()) { g_rps_served.fetch_add(1, std::memory_order_relaxed); }
 }
 
+struct CoinFlipWorstCaseScope   // SpellEffects.h g_coin_flip_worst_case: the oracle's copies lose every flip
+{
+    bool saved;
+    CoinFlipWorstCaseScope() : saved(g_coin_flip_worst_case) { g_coin_flip_worst_case = true; }
+    ~CoinFlipWorstCaseScope() { g_coin_flip_worst_case = saved; }
+    CoinFlipWorstCaseScope(const CoinFlipWorstCaseScope&)            = delete;
+    CoinFlipWorstCaseScope& operator=(const CoinFlipWorstCaseScope&) = delete;
+};
+
 void AuditDecision(const GameState& state, bool is_pre_combat)
 {
     if (!On() || t_hook != nullptr) { return; }
@@ -8844,6 +8853,7 @@ void AuditDecision(const GameState& state, bool is_pre_combat)
     const auto t0 = std::chrono::steady_clock::now();
     g_decisions.fetch_add(1, std::memory_order_relaxed);
     RevealLogPause pause;   // quiet: no logger, no viewer sink, not the real game (g_real_resolution)
+    const CoinFlipWorstCaseScope worst_flips;   // no payment rests on a flip not yet won
     // CHECKER ONLY: the engine's caches, decision epoch and work counters come back exactly as they were, so
     // play is byte-identical with the oracle on or off (TurnSolver::ObserverIsolationScope; Bruna seed
     // 30003487 gi3487 won T4 on / T5 off before it).
@@ -9044,6 +9054,7 @@ try
 {
     LineAudit a;
     if (t_hook != nullptr) { a.partial = "inside an oracle apply"; return a; }
+    const CoinFlipWorstCaseScope worst_flips;   // no payment rests on a flip not yet won
     for (const Action& x : plan.actions)
     {
         if (x.kind == Action::Kind::ComboRoute)

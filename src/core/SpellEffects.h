@@ -39636,6 +39636,14 @@ inline bool CoinFlipPredictAt(const GameState& state, int source_id, int event_i
     return CoinFlipResultSalted(state.game_seed, salt, source_id, event_index, thumbs, prefer_win);
 }
 
+// MANA ORACLE WORST-CASE FLIPS (oracle-only; set ONLY by manaoracle::AuditDecision / AuditLine around their own copies,
+// false everywhere else, so play is byte-identical): every coin flip is LOST. A payment the oracle proves must not rest
+// on a flip the line has not yet won -- USER: "we cannot look at our actual future first. Even if we are looking at
+// possible futures ahead to do so." The oracle's copies carry the real tape (salt 0), so without this it paid Coin
+// Flip's second spell with the two Treasures Tavern Scoundrel makes on a WON Stitch in Time flip and called the line an
+// ENUM-GAP. Losing is the worst case for mana (no Treasure, no luck counter, no Fiery Gambit untap).
+inline thread_local bool g_coin_flip_worst_case = false;
+
 inline bool FlipCoin(GameState& state, int controller, const Card& source, bool prefer_win)
 {
     const int source_id = CoinFlipSourceId(source);
@@ -39644,8 +39652,8 @@ inline bool FlipCoin(GameState& state, int controller, const Card& source, bool 
         [](const auto& entry, int id) { return entry.first < id; });
     const int event_index = it != events.end() && it->first == source_id ? it->second : 0;
     const int thumbs = CoinFlipThumbCount(state, controller);
-    bool won = CoinFlipResultAt(state, source_id, event_index, thumbs, prefer_win);
-    if (thumbs > 0 && g_play_dig_chooser)
+    bool won = !g_coin_flip_worst_case && CoinFlipResultAt(state, source_id, event_index, thumbs, prefer_win);
+    if (!g_coin_flip_worst_case && thumbs > 0 && g_play_dig_chooser)
     {
         const bool can_win = CoinFlipResultAt(state, source_id, event_index, thumbs, true);
         const bool can_lose = !CoinFlipResultAt(state, source_id, event_index, thumbs, false);
