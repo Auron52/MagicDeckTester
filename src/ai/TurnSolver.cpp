@@ -34523,6 +34523,29 @@ static thread_local std::vector<int>* g_dredge_singleton_record = nullptr;
 static thread_local int g_dredge_singleton_record_depth = -1;
 static thread_local std::vector<int>* g_keranos_probe_offer = nullptr;
 static thread_local int g_keranos_probe_depth = -1;
+// THE OFFER PROBES ARE COMPLETE AT A NATIVE MAIN-PHASE PRIORITY WINDOW (Triple Triad 2026-12-28, seed 7350013 gi 12:
+// "native main continuation has no current search horizon", rc=134). AppendSubdecisionAxes' dredge probes (the
+// adaptive first-offer and the Gods singleton record) and its Keranos probe apply a candidate to a scratch copy only to
+// read what that plan's own chooser saw: ScriptedDredge / ScriptedKeranosTargets installed by the probe's
+// ApplyPlanDirectBody, at the probe's depth. When that apply opens a native priority window (an owned-stack deck), the
+// rest of the main is a NEW priority decision: RunNativeMainContinuation opens MainPreparationContextScope, which
+// installs a fresh ScriptedDredge{empty} and ScriptedKeranosTargets{empty} for the whole continuation (its search and
+// its committed apply), and the apply then ends with NativeMainCompleted -- no old trailing work runs. Pending Keranos
+// triggers flush BEFORE the window (below, at the site), under the probe's chooser. So nothing after the window can
+// reach the probe's answer: it is fixed when the window opens. Ending the probe there with NativeMainCompleted is an
+// identity for the answer in every host, and it removes the continuation's nested SolveWithLookahead from the probe
+// (a sound collapse of wasted search). It is also what makes the probe valid where there is no search horizon to run
+// that continuation under: an enumeration nested in the REAL game's apply (ApplyPlanLive under AIEngine::TakeTurn --
+// a breakpoint occurrence's BpEnumEntryFor), where the live apply's own windows hand back to the executor
+// (LiveMainPriorityBoundary) but a probe one level deeper reached RunNativeMainContinuation with no
+// MainContinuationScope and no greedywindow frame, and threw. Triple Triad reaches the dredge probe through its
+// opponent pool's deck_has_dredge.
+static bool NativeWindowClosesOfferProbe()
+{
+    return (g_dredge_probe_offer != nullptr && g_apd_depth == g_dredge_probe_depth)
+        || (g_dredge_singleton_record != nullptr && g_apd_depth == g_dredge_singleton_record_depth)
+        || (g_keranos_probe_offer != nullptr && g_apd_depth == g_keranos_probe_depth);
+}
 // Vampires sweep items E / I / J (2026-10-18): every trailing activation the rollout apply SKIPPED (its
 // source not live, or its cost unpaid) -- counted, never acted on, except by the HUMAN-PLAY menu's
 // all-or-nothing filter (EnumeratePlans, drop_partial_vamp): a menu plan whose own probe apply skips one
@@ -94744,6 +94767,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         if (state.deck_has_draw_ping) { ResolveDrawTriggers(state); }
         if (state.deck_has_turn_gods) { FlushKeranosTriggers(state); }
         if (HumanPlayActive()) { throw HumanMainPriorityBoundary{std::nullopt,requested_suffix}; }
+        // An offer probe's answer is complete here (NativeWindowClosesOfferProbe): end its scratch apply as the
+        // continuation would have ended it, without searching a continuation nothing it reads can see.
+        if (NativeWindowClosesOfferProbe()) { throw NativeMainCompleted{}; }
         if (!t_main_continuation.live && g_live_resolve != nullptr && g_apd_depth == g_live_resolve_depth)
         { throw LiveMainPriorityBoundary{}; }
         const bool recording = out_breakpoint && response_sink;
