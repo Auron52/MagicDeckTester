@@ -64530,6 +64530,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
     {
         static const bool s_delve_fold = EnvOn("MTG_DELVE_MAX_FOLD", true);   // DEFAULT ON; =0 disables
         static const bool s_unpruned   = EnvOn("MTG_UNPRUNED");
+        const bool unpruned = heurarm::Flag(heurarm::UNPRUNED, s_unpruned);
         const bool human = HumanPlayActive();
         const int  me    = state.active_player_index;
         const std::size_t dv_n = actions.size();
@@ -64541,7 +64542,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             if (dd == nullptr || !dd->params.delve) { continue; }
             const int hi = DelveMaxExile(*dd, state);
             if (hi <= 0) { continue; }
-            if (s_delve_fold && !human && !s_unpruned
+            if (s_delve_fold && !human && !unpruned
                 && (state.deck_gy_readers & ~static_cast<std::uint32_t>(GyR_GraveyardSize)) == 0)
             {
                 const Player& pl = state.players[static_cast<std::size_t>(me)];
@@ -100908,8 +100909,8 @@ static bool OrderingSearchEnabled(const GameState& state)
     // picks ran 361 s against 12 s for the same game in the bench, and read T6 instead of T4 from the
     // post-T2 board. DecisionUnpruned(gate) is a few predictable branches; autonomous runs (env unset,
     // gate closed either way) and the viewer (gate open throughout) are unchanged.
-    static const bool s_env = EnvOn("MTG_SEARCH_ORDER");
-    const bool global = s_env || DecisionUnpruned(UnprunedGate::SearchOrder);
+    static const bool s_env = EnvOn("MTG_SEARCH_ORDER"); // DEFAULT OFF; per-job full-order oracle
+    const bool global = heurarm::Flag(heurarm::SEARCH_ORDER, s_env) || DecisionUnpruned(UnprunedGate::SearchOrder);
     // Archetype opt-in (WantsCastOrderingSearch): Dragonstorm searches its combo cast order by default.
     // Provider-scoped so every other deck stays byte-identical (base hook returns false). Cheap per-call
     // vtable check -- the real cost is the k! applies below, gated behind this.

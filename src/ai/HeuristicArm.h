@@ -1296,6 +1296,11 @@ enum Slot : int
     CURSES_TRANSMUTE_BLOOD_WITH_MIS, // MTG_CURSES_TRANSMUTE_BLOOD_WITH_MIS: AMENDMENT ARM of the USER-ruled transmute target prune (agent proposal 2026-12-28, root cause of the ab2hg A/B): with a Misfortunes already ours (battlefield or hand) the prune keeps Thirst AND Bloodletting as searched variants (Misfortunes' next upkeep fetches Thirst anyway). LOSSY-prune amendment, USER-owned: DEFAULT OFF until the USER rules
     CURSES_HOLD_ZERO_POWER,        // MTG_CURSES_HOLD_ZERO_POWER: Curses declares no 0-power attacker without attack value (Birds of Paradise stays home, its mana kept for main 2). A SOUND dominance vs the passive goldfish (no blockers, no attack triggers in the list). DEFAULT ON; =0 the generic attack-with-everything
     CURSES_TUTOR_BLOOD_PROMOTE,    // MTG_CURSES_TUTOR_BLOOD_PROMOTE: Curse of Misfortunes' fetch ORDER -- Thirst first while no damage Curse is attached to the head, else Bloodletting when a damage Curse is attached or burn is castable; tie order Thirst > Bloodletting > Cruel Reality > Fool's Wisdom. ORDER only, USER 2026-12-27. DEFAULT ON; =0 the previous order exactly
+    CURSES_BUCKET_DISCARD,        // MTG_CURSES_BUCKET_DISCARD: provisional authored Curses mana/engine/clock/wipe buckets (analysis-Curses.md), DEFAULT ON pending USER review; =0 generic shed
+    CURSES_BUCKET_BOTTOM,         // MTG_CURSES_BUCKET_BOTTOM: pre-keep-table bottoms use the authored Curses buckets, DEFAULT ON per standing USER intent; =0 clairvoyant trial games
+    CURSES_DISCARD_FAN,           // MTG_CURSES_DISCARD_FAN: testing-only offline discard labeller sees the full authored ranking; DEFAULT OFF (one autonomous shed)
+    SEARCH_ORDER,                 // MTG_SEARCH_ORDER: testing-only full cast-order oracle, per-job form of the existing process switch. DEFAULT OFF; enables one pooled baseline/order/unpruned audit
+    UNPRUNED,                     // MTG_UNPRUNED: testing-only full search oracle, per-job form of the existing process switch. DEFAULT OFF; human-play/hand-back suppression still applies
     COUNT
 };
 
@@ -2536,6 +2541,11 @@ inline const char* Name(int slot)
         "MTG_CURSES_TRANSMUTE_BLOOD_WITH_MIS",
         "MTG_CURSES_HOLD_ZERO_POWER",
         "MTG_CURSES_TUTOR_BLOOD_PROMOTE",
+        "MTG_CURSES_BUCKET_DISCARD",
+        "MTG_CURSES_BUCKET_BOTTOM",
+        "MTG_CURSES_DISCARD_FAN",
+        "MTG_SEARCH_ORDER",
+        "MTG_UNPRUNED",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

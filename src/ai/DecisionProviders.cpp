@@ -2833,8 +2833,8 @@ static const UnpruneWords& UnpruneMask()
 
 bool DecisionUnpruned()
 {
-    static const bool v = EnvOn("MTG_UNPRUNED");
-    if (!v) { return false; }
+    static const bool v = EnvOn("MTG_UNPRUNED"); // DEFAULT OFF; per-job oracle arm overrides the env
+    if (!heurarm::Flag(heurarm::UNPRUNED, v)) { return false; }
     if (g_unpruned_suppressed) { return false; }     // the hand-back plays the SHIPPED search (GameLogger.h)
     if (UnpruneHumanSuppressed()) { return false; }
     return true;
@@ -92511,6 +92511,461 @@ TopDisposition CantripsProvider::TopDispositionPick(const GameState& s, const st
 }
 
 // ---- CursesProvider (DecisionProviders.h; Curses deck 2026-12-24) ---------------------------------------------------
+static int CursesHeadUpkeepLoss(const std::vector<std::string>& on, int& creatures);
+namespace cursesbuckets
+{
+bool On()
+{
+    static const bool on = EnvOn("MTG_CURSES_BUCKET_DISCARD", true); // DEFAULT ON, PROVISIONAL USER review
+    return heurarm::Flag(heurarm::CURSES_BUCKET_DISCARD, on);
+}
+const CardDefinition* Def(const Card& c) { return CardDatabase::Instance().LookupCached(c); }
+bool Ramp(const Card& c)
+{ return c.m_name == "Birds of Paradise" || c.m_name == "Utopia Sprawl" || c.m_name == "Kodama's Reach"; }
+bool Wipe(const Card& c) { return c.m_name == "Jokulhaups" || c.m_name == "Wildfire"; }
+unsigned Colours(const Card& c)
+{
+    const auto* d = Def(c);
+    if (!d) { return 0; }
+    unsigned bits = discard_dist::ColourBits(d);
+    if (c.m_name == "Utopia Sprawl" || c.m_name == "Kodama's Reach")
+    { bits = (1u << static_cast<int>(Color::Black)) | (1u << static_cast<int>(Color::Red))
+             | (1u << static_cast<int>(Color::Green)); }
+    return bits;
+}
+bool Forest(const Card& c)
+{
+    // Both fetches have Forest-typed shocks in this list; no library-order or hidden-hand read.
+    return CardHasSubtype(c, "Forest") || c.m_name == "Bloodstained Mire" || c.m_name == "Wooded Foothills";
+}
+}
+
+// FULL, DISTINCT KEEP rank for this list; role quotas and castability precede this final tie-break.
+// This is the AI draft, not a claim of USER approval (docs/design/analysis-Curses.md).
+int CursesProvider::DiscardKeepRank(const CardDefinition& d) const
+{
+    const std::string& n = d.card.m_name.str();
+    if (n == "Curse of Misfortunes") { return 1; }
+    if (n == "Brainspoil") { return 2; }
+    if (n == "Curse of Thirst") { return 3; }
+    if (n == "Curse of Bloodletting") { return 4; }
+    if (n == "Cruel Reality") { return 5; }
+    if (n == "Curse of Fool's Wisdom") { return 6; }
+    if (n == "Jokulhaups") { return 7; }
+    if (n == "Wildfire") { return 8; }
+    if (n == "Lightning Bolt") { return 9; }
+    if (n == "Kodama's Reach") { return 10; }
+    if (n == "Utopia Sprawl") { return 11; }
+    if (n == "Birds of Paradise") { return 12; }
+    if (n == "Toxic Deluge") { return 13; }
+    if (n == "Wooded Foothills") { return 14; }
+    if (n == "Bloodstained Mire") { return 15; }
+    if (n == "Overgrown Tomb") { return 16; }
+    if (n == "Stomping Ground") { return 17; }
+    if (n == "Blood Crypt") { return 18; }
+    if (n == "Savage Lands") { return 19; }
+    if (n == "Forest") { return 20; }
+    if (n == "Swamp") { return 21; }
+    if (n == "Mountain") { return 22; }
+    return 1000;
+}
+
+std::vector<int> CursesProvider::CleanupDiscardShedOrder(
+    const GameState& s, const std::vector<std::string>* required) const
+{
+    if (!cursesbuckets::On()) { return DeckProvider::CleanupDiscardCandidates(s, required); }
+    const int me = s.active_player_index;
+    const auto& hand = s.players[me].hand;
+    const int n = static_cast<int>(hand.size());
+    std::vector<char> used(hand.size(), 0);
+    std::vector<int> keep;
+    int board_mana = 0, board_lands = 0, creatures = 0;
+    bool engine_board = false, other_curse_board = false, curse_board = false, forest_board = false;
+    const int heads_n = std::max(1, gamesetup::OpponentHeads());
+    std::map<int, int> head_bodies;
+    std::set<int> thirst_heads;
+    std::array<int, 5> supply{};
+    auto credit = [&](unsigned bits)
+    { for (int k = 0; k < 5; ++k) { if (bits & (1u << k)) { ++supply[static_cast<std::size_t>(k)]; } } };
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me)
+        {
+            creatures += p.card.IsCreature() || p.is_animated;
+            // Both heads share controller1; ownership is the opponent card-number band.
+            if (p.card.IsCreature() || p.is_animated || p.card.HasType(CardType::Planeswalker))
+            { for (int h = 1; h <= heads_n; ++h) { if (opponentdeck::HeadControls(p, h)) { ++head_bodies[h]; } } }
+            continue;
+        }
+        const auto* d = cursesbuckets::Def(p.card);
+        if (!d) { continue; }
+        engine_board = engine_board || p.card.m_name == "Curse of Misfortunes";
+        curse_board = curse_board || d->params.enchant_player;
+        other_curse_board = other_curse_board || (d->params.enchant_player && p.card.m_name != "Curse of Misfortunes");
+        if (p.card.m_name == "Curse of Thirst" && p.enchanted_player > 0) { thirst_heads.insert(p.enchanted_player); }
+        forest_board = forest_board || (p.card.IsLand() && CardHasSubtype(p.card, "Forest"));
+        board_lands += p.card.IsLand();
+        if (p.card.IsLand() || d->tmpl == CardTemplate::ManaDork)
+        {
+            ++board_mana;
+            unsigned bits = 0;
+            for (Color c : EffectiveProducesFor(s, me, *d, &p))
+            { if (c != Color::Colorless) { bits |= 1u << static_cast<int>(c); } }
+            credit(bits);
+        }
+        if (d->params.is_land_aura && d->params.land_aura_extra_mana > 0)
+        {
+            board_mana += d->params.land_aura_extra_mana;
+            unsigned bits = 0;
+            for (Color c : LandAuraProducesFor(*d, p))
+            { if (c != Color::Colorless) { bits |= 1u << static_cast<int>(c); } }
+            credit(bits);
+        }
+    }
+    bool creatureless_head = false, creatureless_without_thirst = false;
+    for (int h = 1; h <= heads_n; ++h)
+    {
+        if (head_bodies[h] == 0)
+        { creatureless_head = true; creatureless_without_thirst = creatureless_without_thirst || thirst_heads.count(h) == 0; }
+    }
+    bool forest = forest_board, engine_hand = false, red_hand = false;
+    for (const Card& c : hand)
+    {
+        forest = forest || cursesbuckets::Forest(c);
+        engine_hand = engine_hand || c.m_name == "Curse of Misfortunes";
+        const auto* d = cursesbuckets::Def(c);
+        red_hand = red_hand || (d && d->card.m_mana_cost.red > 0);
+    }
+    auto tie = [&](int a, int b)
+    {
+        const Card& ca = hand[a]; const Card& cb = hand[b];
+        const auto* da = cursesbuckets::Def(ca); const auto* db = cursesbuckets::Def(cb);
+        const int ra = da ? DiscardKeepRank(*da) : 1000, rb = db ? DiscardKeepRank(*db) : 1000;
+        if (ra != rb) { return ra < rb; }
+        if (ca.m_name != cb.m_name) { return ca.m_name.str() < cb.m_name.str(); }
+        return ca.m_number < cb.m_number;
+    };
+    auto best = [&](auto accept, auto better)
+    {
+        int out = -1;
+        for (int i = 0; i < n; ++i)
+        { if (!used[i] && PutBackEligible(hand[i]) && accept(i) && (out < 0 || better(i, out))) { out = i; } }
+        return out;
+    };
+    int hand_lands = 0, hand_ramp = 0;
+    auto add = [&](int i)
+    {
+        if (i < 0) { return; }
+        used[i] = 1; keep.push_back(i);
+        if (hand[i].IsLand() || cursesbuckets::Ramp(hand[i]))
+        { hand_lands += hand[i].IsLand(); hand_ramp += cursesbuckets::Ramp(hand[i]); credit(cursesbuckets::Colours(hand[i])); }
+    };
+    auto named = [&](const char* name) { return best([&](int i) { return hand[i].m_name == name; }, tie); };
+    auto source_better = [&](int a, int b)
+    {
+        auto score = [&](int i)
+        {
+            const unsigned bits = cursesbuckets::Colours(hand[i]);
+            int missing = 0;
+            for (const auto& need : {std::pair<Color,int>{Color::Black, 1}, {Color::Red, red_hand ? 1 : 0}, {Color::Green, 1}})
+            { if ((bits & (1u << static_cast<int>(need.first))) && supply[static_cast<int>(need.first)] < need.second) { ++missing; } }
+            const auto* d = cursesbuckets::Def(hand[i]);
+            return std::make_tuple(missing, !forest_board && cursesbuckets::Forest(hand[i]) ? 1 : 0,
+                                  d && !d->params.enters_tapped ? 1 : 0);
+        };
+        return score(a) != score(b) ? score(a) > score(b) : tie(a, b);
+    };
+    auto land = [&]() { return best([&](int i) { return hand[i].IsLand(); }, source_better); };
+    auto mana = [&]()
+    { return best([&](int i) { return hand[i].IsLand() || (cursesbuckets::Ramp(hand[i])
+                         && (hand[i].m_name != "Utopia Sprawl" || forest)); }, source_better); };
+    // Visible castability: held drops plus Birds/Sprawl which can actually be deployed now.
+    // Next-turn Cruel Reality untaps those sources and permits one additional held drop. Fetch
+    // choices use this LIST's typed targets, never library contents/order; Reach's unseen basics
+    // are deliberately not promised. Try both land orders: Savage now + Forest next differs from
+    // Forest now + Savage next. The shared payer enforces colours and source costs.
+    std::map<std::pair<std::string, bool>, bool> payable_cache;
+    auto payable = [&](const CardDefinition& d, bool next)
+    {
+        const auto key = std::make_pair(d.card.m_name.str(), next);
+        const auto cached = payable_cache.find(key);
+        if (cached != payable_cache.end()) { return cached->second; }
+        const ManaCost& bill = d.card.m_mana_cost;
+        int upper = board_mana + (next ? 2 : 1);
+        for (const Card& c : hand)
+        { if (c.m_name == "Utopia Sprawl" || (next && c.m_name == "Birds of Paradise")) { ++upper; } }
+        if (upper < bill.ManaValue()) { payable_cache[key] = false; return false; }
+        std::vector<char> spent(n, 0);
+        auto lands = [&](const GameState& at, int i)
+        {
+            std::vector<GameState> out;
+            const auto* ld = cursesbuckets::Def(hand[i]);
+            if (!ld || !ld->card.IsLand()) { return out; }
+            std::vector<const CardDefinition*> targets;
+            if (ld->params.land_search_activation_sacrifice_self)
+            {
+                for (const char* name : {"Forest", "Swamp", "Mountain", "Overgrown Tomb", "Stomping Ground", "Blood Crypt"})
+                {
+                    const auto* td = CardDatabase::Instance().Lookup(name);
+                    if (!td) { continue; }
+                    for (const auto& type : ld->params.fetch_land_types)
+                    { if (CardHasSubtype(td->card, type)) { targets.push_back(td); break; } }
+                }
+            }
+            else { targets.push_back(ld); }
+            for (const auto* td : targets)
+            {
+                GameState future = at;
+                const int fetch_life = ld->params.land_search_activation_sacrifice_self
+                    ? ld->params.land_search_activation_life_cost : 0;
+                if (future.players[me].life <= fetch_life) { continue; }
+                future.players[me].life -= fetch_life;
+                Permanent p; p.card = td->card; p.card.m_number = hand[i].m_number;
+                p.controller_index = p.owner_index = me;
+                p.tapped = td->params.enters_tapped;
+                if (td->params.etb_pay_life_to_untap > 0)
+                {
+                    // A shock can enter tapped now, preserve life for a later fetch, and untap next turn.
+                    GameState tapped = future; p.tapped = true;
+                    tapped.battlefield.push_back(p); out.push_back(std::move(tapped));
+                    if (future.players[me].life <= td->params.etb_pay_life_to_untap) { continue; }
+                    future.players[me].life -= td->params.etb_pay_life_to_untap; p.tapped = false;
+                }
+                future.battlefield.push_back(p); out.push_back(std::move(future));
+            }
+            return out;
+        };
+        auto check = [&](auto&& self, const GameState& at, bool open_drop) -> bool
+        {
+            GameState final = at;
+            if (next)
+            {
+                final.floating_mana.Clear();
+                for (Permanent& p : final.battlefield)
+                { if (p.controller_index == me && !p.skip_next_untap)
+                  { p.tapped = false; p.entered_this_turn = false; p.gained_control_this_turn = false; } }
+            }
+            if (LineBillPayableFor(final, bill, false)) { return true; }
+            if (next)
+            {
+                for (int i = 0; i < n; ++i)
+                { if (!spent[i]) { for (const GameState& drop : lands(final, i))
+                  { if (LineBillPayableFor(drop, bill, false)) { return true; } } } }
+            }
+            if (open_drop)
+            {
+                for (int i = 0; i < n; ++i)
+                {
+                    if (spent[i]) { continue; }
+                    spent[i] = 1;
+                    for (const GameState& drop : lands(at, i))
+                    { if (self(self, drop, false)) { spent[i] = 0; return true; } }
+                    spent[i] = 0;
+                }
+            }
+            for (int i = 0; i < n; ++i)
+            {
+                if (spent[i] || (hand[i].m_name != "Utopia Sprawl" && (!next || hand[i].m_name != "Birds of Paradise"))) { continue; }
+                const auto* rd = cursesbuckets::Def(hand[i]);
+                if (!rd || !LineBillPayableFor(at, rd->card.m_mana_cost, rd->card.IsCreature())) { continue; }
+                GameState paid = at;
+                if (!TapForCostDirect(paid, rd->card.m_mana_cost, rd->card.IsCreature())) { continue; }
+                spent[i] = 1;
+                Permanent p; p.card = hand[i]; p.controller_index = p.owner_index = me; p.entered_this_turn = true;
+                if (hand[i].m_name == "Birds of Paradise")
+                { paid.battlefield.push_back(p); if (self(self, paid, open_drop)) { spent[i] = 0; return true; } }
+                else
+                {
+                    for (const Permanent& host : paid.battlefield)
+                    {
+                        if (host.controller_index != me || !host.card.IsLand() || !CardHasSubtype(host.card, "Forest")) { continue; }
+                        for (Color colour : {Color::Black, Color::Red, Color::Green})
+                        {
+                            GameState with_aura = paid;
+                            p.aura_attached_to = host.card.m_number; p.chosen_color = static_cast<int>(colour);
+                            with_aura.battlefield.push_back(p);
+                            if (self(self, with_aura, open_drop)) { spent[i] = 0; return true; }
+                        }
+                    }
+                }
+                spent[i] = 0;
+            }
+            return false;
+        };
+        const bool yes = check(check, s, s.players[me].lands_played_this_turn < s.players[me].LandDropsAvailable());
+        payable_cache[key] = yes; return yes;
+    };
+    auto curse_rank = [&](int i)
+    {
+        const auto* d = cursesbuckets::Def(hand[i]);
+        if (hand[i].m_name == "Cruel Reality" && creatureless_without_thirst && d && payable(*d, true)) { return 0; }
+        if (hand[i].m_name == "Curse of Thirst") { return 1; }
+        if (hand[i].m_name == "Curse of Misfortunes") { return 2; }
+        if (hand[i].m_name == "Brainspoil") { return 4; }
+        // USER revision 3: keep these over the tutor only when payable; Cruel Reality gets one held extra drop.
+        const bool live = d && payable(*d, hand[i].m_name == "Cruel Reality" && creatureless_head);
+        if (hand[i].m_name == "Curse of Bloodletting") { return live ? 3 : 5; }
+        if (hand[i].m_name == "Cruel Reality") { return live ? 3 : 6; }
+        if (hand[i].m_name == "Curse of Fool's Wisdom") { return live ? 3 : 7; }
+        return 100;
+    };
+    auto curse_better = [&](int a, int b)
+    {
+        const int ra = curse_rank(a), rb = curse_rank(b);
+        return ra != rb ? ra < rb : tie(a, b);
+    };
+    auto is_curse = [&](int i)
+    { const auto* d = cursesbuckets::Def(hand[i]); return d && d->params.enchant_player; };
+    // The USER-reviewed unrolled keep order (revision 3), net of board. A short hand truncates it
+    // naturally; every consultation rebuilds the same priorities for the final London kept size.
+    // Lethal Bloodletting and its burn stay above normal quotas. Life loss is computed separately
+    // by CursesHeadUpkeepLoss and is never doubled, including in the shared-life 2HG projection.
+    int bolts = 0;
+    for (const Card& c : hand) { bolts += c.m_name == "Lightning Bolt"; }
+    const int blood = named("Curse of Bloodletting");
+    bool lethal = false;
+    CardDefinition lethal_package;
+    bool package_payable = false;
+    int payable_bolts = 0;
+    if (blood >= 0)
+    {
+        lethal_package = *cursesbuckets::Def(hand[blood]);
+        const ManaCost one = lethal_package.card.m_mana_cost;
+        for (int count = bolts; count >= 0; --count)
+        {
+            lethal_package.card.m_name = std::string("Curses held lethal package ") + std::to_string(count);
+            lethal_package.card.m_mana_cost = one;
+            lethal_package.card.m_mana_cost.red += count;
+            if (payable(lethal_package, false)) { package_payable = true; payable_bolts = count; break; }
+        }
+    }
+    if (package_payable)
+    {
+        std::map<int, std::vector<std::string>> heads;
+        std::map<int, int> bodies = head_bodies;
+        for (int h = 1; h <= heads_n; ++h) { heads[h]; }
+        for (const Permanent& p : s.battlefield)
+        {
+            if (p.controller_index == me && p.enchanted_player > 0 && CardHasSubtype(p.card, "Curse"))
+            { heads[p.enchanted_player].push_back(p.card.m_name.str()); }
+        }
+        for (const auto& target : heads)
+        {
+            int due = 0, mult = 2;
+            for (const auto& h : heads)
+            {
+                auto on = h.second;
+                if (h.first == target.first)
+                {
+                    for (const std::string& name : on)
+                    { const auto* d = CardDatabase::Instance().Lookup(name);
+                      if (d && d->params.enchanted_player_damage_multiplier > 1) { mult *= d->params.enchanted_player_damage_multiplier; } }
+                    on.push_back("Curse of Bloodletting");
+                }
+                int count = bodies[h.first];
+                due += CursesHeadUpkeepLoss(on, count);
+            }
+            lethal = lethal || due + 3 * payable_bolts * mult >= s.players[1 - me].life;
+        }
+    }
+    if (lethal)
+    {
+        add(blood);
+        for (int count = 0; count < payable_bolts; ++count)
+        { const int i = named("Lightning Bolt"); if (i < 0) { break; } add(i); }
+    }
+    if (supply[static_cast<int>(Color::Black)] == 0)
+    { add(best([&](int i) { return hand[i].IsLand() && (cursesbuckets::Colours(hand[i]) & (1u << static_cast<int>(Color::Black))); }, source_better)); }
+    if (board_lands + hand_lands < 1) { add(land()); }
+    if (red_hand && supply[static_cast<int>(Color::Red)] == 0)
+    { add(best([&](int i) { return hand[i].IsLand() && (cursesbuckets::Colours(hand[i]) & (1u << static_cast<int>(Color::Red))); }, source_better)); }
+    if (board_lands + hand_lands < 2) { add(land()); }
+    if (!engine_board) { add(named(engine_hand ? "Curse of Misfortunes" : "Brainspoil")); }
+    if (board_lands + hand_lands < 3) { add(land()); }
+    if (!other_curse_board)
+    { add(best([&](int i)
+      { return (is_curse(i) && hand[i].m_name != "Curse of Misfortunes")
+               || ((engine_board || engine_hand) && hand[i].m_name == "Brainspoil"); }, curse_better)); }
+    bool curse_kept = false;
+    for (int i : keep) { curse_kept = curse_kept || is_curse(i) || hand[i].m_name == "Brainspoil"; }
+    const int jok = curse_board || curse_kept ? named("Jokulhaups") : -1;
+    add(jok);
+    if (board_mana + hand_lands + hand_ramp < 6)
+    { add(best([&](int i) { return cursesbuckets::Ramp(hand[i]) && (hand[i].m_name != "Utopia Sprawl" || forest); }, source_better)); }
+    if (board_lands + hand_lands < 4 && board_mana + hand_lands + hand_ramp < 5) { add(land()); }
+    while (board_mana + hand_lands + hand_ramp < 5)
+    { const int i = mana(); if (i < 0) { break; } add(i); }
+    // Best extra Curse may outrank Brainspoil; first Brainspoil is always ahead of the sixth mana.
+    bool brain_kept = false;
+    for (int i : keep) { brain_kept = brain_kept || hand[i].m_name == "Brainspoil"; }
+    const int follow = !brain_kept && (engine_board || engine_hand) ? named("Brainspoil") : -1;
+    if (follow >= 0)
+    {
+        while (true)
+        { const int i = best(is_curse, curse_better); if (i < 0 || !curse_better(i, follow)) { break; } add(i); }
+        add(follow);
+    }
+    if (board_mana + hand_lands + hand_ramp < 6) { add(mana()); }
+    add(best(is_curse, curse_better));
+    add(named("Lightning Bolt"));
+    if (jok < 0) { add(named("Wildfire")); }
+    if (creatures > 0 && curse_board) { add(named("Toxic Deluge")); }
+    while (true) { const int i = best(is_curse, curse_better); if (i < 0) { break; } add(i); }
+    auto overflow_mana_better = [&](int a, int b)
+    {
+        auto score = [&](int i)
+        {
+            const Card& c = hand[i];
+            if (c.m_name == "Utopia Sprawl" && !forest) { return -1; }
+            if (s.turn_number >= 5 && (c.m_name == "Birds of Paradise" || c.m_name == "Kodama's Reach")) { return 0; }
+            const auto* d = cursesbuckets::Def(c);
+            if (c.IsLand() && d && d->card.HasSupertype(Supertype::Basic)) { return 1; }
+            return 2;
+        };
+        return score(a) != score(b) ? score(a) > score(b) : source_better(a, b);
+    };
+    while (true)
+    {
+        const int i = best([&](int x) { return hand[x].IsLand() || cursesbuckets::Ramp(hand[x]); }, overflow_mana_better);
+        if (i < 0) { break; }
+        add(i);
+    }
+    while (true) { const int i = named("Brainspoil"); if (i < 0) { break; } add(i); }
+    while (true) { const int i = named("Lightning Bolt"); if (i < 0) { break; } add(i); }
+    while (true)
+    { const int i = best([&](int x) { return cursesbuckets::Wipe(hand[x]); }, tie); if (i < 0) { break; } add(i); }
+    while (true) { const int i = best([](int) { return true; }, tie); if (i < 0) { break; } add(i); }
+    std::reverse(keep.begin(), keep.end());
+    // USER approved reversing the old madness-order deferral: a payable madness card is shed first
+    // at a real cleanup. Bottoms are put on the library bottom, not discarded, and never do this.
+    if (g_bottom_keep_target < 0 && s.step == Step::Cleanup)
+    {
+        for (int i : keep)
+        {
+            const auto* d = cursesbuckets::Def(hand[i]);
+            if (d && d->params.madness_cost && LineBillPayableFor(s, *d->params.madness_cost, false))
+            { keep.erase(std::find(keep.begin(), keep.end(), i)); keep.insert(keep.begin(), i); break; }
+        }
+    }
+    return CleanupDiscardRankingWithOrder(s, required, keep);
+}
+std::vector<int> CursesProvider::CleanupDiscardCandidates(
+    const GameState& s, const std::vector<std::string>* required) const
+{
+    auto out = CleanupDiscardShedOrder(s, required);
+    static const bool fan = EnvOn("MTG_CURSES_DISCARD_FAN"); // DEFAULT OFF; offline searched-discard evidence only
+    if (cursesbuckets::On() && !HumanPlayActive() && !DecisionUnpruned()
+        && !heurarm::Flag(heurarm::CURSES_DISCARD_FAN, fan) && out.size() > 1) { out.resize(1); }
+    return out;
+}
+bool CursesProvider::CleanupDiscardShedStable() const { return !cursesbuckets::On(); }
+bool CursesProvider::HasCleanupDiscardPolicy(const GameState&) const { return cursesbuckets::On(); }
+bool CursesProvider::ShipsBucketBottoming(const GameState& s) const
+{
+    static const bool on = EnvOn("MTG_CURSES_BUCKET_BOTTOM", true); // DEFAULT ON per standing intent, PROVISIONAL review
+    return heurarm::Flag(heurarm::CURSES_BUCKET_BOTTOM, on) && HasCleanupDiscardPolicy(s);
+}
+
 // One switch for the deck's prunes: MTG_CURSES_PRUNE (DEFAULT ON; =0 is a measurement arm that offers every option).
 // Human play and MTG_UNPRUNED are never pruned.
 static bool CursesPruneLive()

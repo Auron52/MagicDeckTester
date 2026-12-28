@@ -18,6 +18,7 @@
 #include <doctest/doctest.h>
 
 #include "ai/AIEngine.h"
+#include "ai/BottomKeepTarget.h"
 #include "ai/DecisionProviders.h"
 #include "ai/HeuristicArm.h"
 #include "ai/ManaPayment.h"
@@ -1446,4 +1447,266 @@ TEST_CASE("Curses: a 0-power attacker stays home (MTG_CURSES_HOLD_ZERO_POWER); a
         CHECK(Prov().AttackWith(s, birds));
         CHECK(Prov().AttackWith(s, body));
     }
+}
+
+TEST_CASE("Curses buckets: every main-list card has a distinct explicit keep rank")
+{
+    const Decklist deck = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Curses/Curses.cod"));
+    std::map<std::string, int> names;
+    std::set<int> ranks;
+    for (const Card& e : deck.mainboard)
+    {
+        const int rank = Prov().DiscardKeepRank(CD(e.m_name.str().c_str()));
+        CHECK(rank > 0);
+        CHECK(rank <= 22);
+        names.emplace(e.m_name.str(), rank);
+    }
+    for (const auto& e : names) { CHECK(ranks.insert(e.second).second); }
+    CHECK(names.size() == 22);
+}
+
+TEST_CASE("Curses buckets: preserve engine and early mana, shed surplus engines before clock and wipe")
+{
+    GameState s = Base();
+    s.players[0].hand = {CC("Curse of Misfortunes", 1), CC("Curse of Misfortunes", 2), CC("Forest", 3),
+        CC("Overgrown Tomb", 4), CC("Stomping Ground", 5), CC("Birds of Paradise", 6),
+        CC("Curse of Thirst", 7), CC("Jokulhaups", 8)};
+    CHECK(Prov().HasCleanupDiscardPolicy(s));
+    CHECK(Prov().ShipsBucketBottoming(s));
+    auto picks = Prov().CleanupDiscardCandidates(s, nullptr);
+    REQUIRE(picks.size() == 1);
+    CHECK(s.players[0].hand[picks.front()].m_number == 2);
+    const auto full = Prov().CleanupDiscardShedOrder(s, nullptr);
+    CHECK(full.size() == s.players[0].hand.size());
+    CHECK_FALSE(Prov().CleanupDiscardShedStable());
+    { const CuArm off(heurarm::CURSES_BUCKET_DISCARD, 0);
+      CHECK_FALSE(Prov().HasCleanupDiscardPolicy(s)); CHECK_FALSE(Prov().ShipsBucketBottoming(s)); }
+    { const CuArm off(heurarm::CURSES_BUCKET_BOTTOM, 0);
+      CHECK(Prov().HasCleanupDiscardPolicy(s)); CHECK_FALSE(Prov().ShipsBucketBottoming(s)); }
+}
+
+TEST_CASE("Curses buckets: battlefield engine and mana satisfy quotas; no unseen-order dependence")
+{
+    GameState s = Base();
+    s.battlefield.push_back(Curse("Curse of Misfortunes", 10, 1));
+    for (int k = 0; k < 6; ++k) { CP(s, k < 2 ? "Swamp" : k < 4 ? "Mountain" : "Forest", 20 + k); }
+    s.players[0].hand = {CC("Curse of Misfortunes", 1), CC("Brainspoil", 2), CC("Curse of Thirst", 3),
+        CC("Jokulhaups", 4), CC("Lightning Bolt", 5), CC("Forest", 6), CC("Utopia Sprawl", 7), CC("Birds of Paradise", 8)};
+    const auto a = Prov().CleanupDiscardShedOrder(s, nullptr);
+    REQUIRE_FALSE(a.empty());
+    CHECK(s.players[0].hand[a.front()].m_name == "Forest");
+    std::reverse(s.players[0].library.begin(), s.players[0].library.end());
+    CHECK(Prov().CleanupDiscardShedOrder(s, nullptr) == a);
+    std::reverse(s.players[0].hand.begin(), s.players[0].hand.end());
+    const auto b = Prov().CleanupDiscardShedOrder(s, nullptr);
+    REQUIRE(b.size() == a.size());
+    for (std::size_t k = 0; k < a.size(); ++k)
+    { CHECK(s.players[0].hand[b[k]].m_number == a[k] + 1); }
+}
+
+TEST_CASE("Curses bucket bottoms: sequential cleanup picks, final retained size, zero trial games")
+{
+    for (int count : {1, 2, 3})
+    {
+        GameState s = Base();
+        s.players[0].hand = {CC("Curse of Misfortunes", 1), CC("Brainspoil", 2), CC("Forest", 3),
+            CC("Overgrown Tomb", 4), CC("Mountain", 5), CC("Birds of Paradise", 6), CC("Curse of Thirst", 7)};
+        GameState sequential = s;
+        std::vector<int> expected;
+        {
+            const ScopedBottomKeepTarget target(7 - count);
+            for (int k = 0; k < count; ++k)
+            {
+                const GameState pre = AIEngine::BottomPreGameState(sequential);
+                const auto pick = Prov().CleanupDiscardCandidates(pre, nullptr);
+                REQUIRE_FALSE(pick.empty());
+                expected.push_back(sequential.players[0].hand[pick.front()].m_number);
+                sequential.players[0].hand.erase(sequential.players[0].hand.begin() + pick.front());
+            }
+        }
+        MulliganProfile profile;
+        AIEngine engine(profile, 1, 1);
+        int trials = 0;
+        engine.SetBottomTrialObserver([&](const GameState&) { ++trials; });
+        engine.TestBottomCards(s, count, 8);
+        CHECK(trials == 0);
+        CHECK(engine.LastBottomedNumbers() == expected);
+        CHECK(CountIn(s.players[0].hand, "Curse of Misfortunes") == 1);
+        CHECK(std::count_if(s.players[0].hand.begin(), s.players[0].hand.end(),
+                           [](const Card& c) { return c.IsLand(); }) >= 2);
+    }
+}
+
+TEST_CASE("Curses buckets: USER revision 3 counts held drops and real RR; Cruel Reality waits only with held mana")
+{
+    auto before = [&](const GameState& s, const char* shed, const char* keep)
+    {
+        const auto order = Prov().CleanupDiscardShedOrder(s, nullptr);
+        int a = -1, b = -1;
+        for (int k = 0; k < static_cast<int>(order.size()); ++k)
+        { if (s.players[0].hand[order[k]].m_name == shed) { a = k; }
+          if (s.players[0].hand[order[k]].m_name == keep) { b = k; } }
+        REQUIRE(a >= 0); REQUIRE(b >= 0); return a < b;
+    };
+    GameState s = Base();
+    s.battlefield.push_back(Curse("Curse of Misfortunes", 10, 1));
+    for (int k = 0; k < 5; ++k) { CP(s, k < 2 ? "Swamp" : "Forest", 20 + k); }
+    s.players[0].hand = {CC("Brainspoil", 1), CC("Curse of Bloodletting", 2), CC("Forest", 3)};
+    CHECK(before(s, "Curse of Bloodletting", "Brainspoil")); // five mana with zero R cannot pay RR
+    s.battlefield[4].card = CC("Mountain", 24);
+    s.players[0].hand[2] = CC("Mountain", 3);
+    s.players[0].lands_played_this_turn = 0;
+    CHECK(before(s, "Brainspoil", "Curse of Bloodletting")); // the held drop supplies the second R
+
+    GameState c = Base();
+    c.battlefield.push_back(Curse("Curse of Misfortunes", 10, 1));
+    for (int k = 0; k < 5; ++k) { CP(c, k < 2 ? "Swamp" : "Forest", 20 + k); }
+    c.players[0].lands_played_this_turn = 0;
+    c.players[0].hand = {CC("Brainspoil", 1), CC("Cruel Reality", 2), CC("Forest", 3)};
+    CHECK(before(c, "Cruel Reality", "Brainspoil")); // six visible mana; no hoped-for seventh land
+    c.players[0].hand.push_back(CC("Swamp", 4));
+    CHECK(before(c, "Brainspoil", "Cruel Reality")); // held drops now and next turn reach seven
+    c.players[0].hand[3] = CC("Savage Lands", 4);
+    CHECK(before(c, "Brainspoil", "Cruel Reality")); // Savage now untaps; Forest is next turn's drop
+    std::swap(c.players[0].hand[2], c.players[0].hand[3]);
+    CHECK(before(c, "Brainspoil", "Cruel Reality")); // land hand order must not alter castability
+    c.players[0].hand = {CC("Brainspoil", 1), CC("Cruel Reality", 2), CC("Forest", 3), CC("Birds of Paradise", 4)};
+    CHECK(before(c, "Brainspoil", "Cruel Reality")); // a payable held dork is a next-turn source
+    c.players[0].hand[3] = CC("Utopia Sprawl", 4);
+    CHECK(before(c, "Brainspoil", "Cruel Reality")); // likewise a payable Sprawl with a Forest host
+    c.players[0].life = 3;
+    c.players[0].hand = {CC("Brainspoil", 1), CC("Cruel Reality", 2), CC("Overgrown Tomb", 3), CC("Wooded Foothills", 4)};
+    CHECK(before(c, "Brainspoil", "Cruel Reality")); // tapped shock now preserves life for next turn's fetch
+    c.battlefield.push_back(Spawn(99, 2, 2));
+    CHECK(before(c, "Cruel Reality", "Brainspoil")); // next-turn exception requires a creatureless opponent
+    {
+        const HeadsScope two_heads(2);
+        CHECK(before(c, "Brainspoil", "Cruel Reality")); // head2 is creatureless despite head1's spawn
+        c.battlefield.push_back(Curse("Curse of Thirst", 11, 1));
+        CHECK(before(c, "Brainspoil", "Cruel Reality")); // head1's Thirst does not occupy head2
+        c.battlefield.push_back(Spawn(opponentdeck::kNumberBase2 + 99, 2, 2));
+        CHECK(before(c, "Cruel Reality", "Brainspoil")); // neither head is now creatureless
+    }
+}
+
+TEST_CASE("Curses buckets: an attached other Curse fills the core slot before the Brainspoil follow-up")
+{
+    GameState s = Base();
+    s.battlefield.push_back(Curse("Curse of Misfortunes", 10, 1));
+    s.battlefield.push_back(Curse("Curse of Thirst", 11, 1));
+    CP(s, "Swamp", 20); CP(s, "Forest", 21);
+    s.players[0].hand = {CC("Mountain", 1), CC("Forest", 2), CC("Forest", 3), CC("Brainspoil", 4),
+        CC("Curse of Bloodletting", 5), CC("Jokulhaups", 6)};
+    const auto order = Prov().CleanupDiscardShedOrder(s, nullptr);
+    int brain = -1, wipe = -1;
+    for (int k = 0; k < static_cast<int>(order.size()); ++k)
+    { if (s.players[0].hand[order[k]].m_name == "Brainspoil") { brain = k; }
+      if (s.players[0].hand[order[k]].m_name == "Jokulhaups") { wipe = k; } }
+    REQUIRE(brain >= 0); REQUIRE(wipe >= 0);
+    CHECK(brain < wipe); // core is already on board; the tutor is the later follow-up, below the first wipe
+}
+
+TEST_CASE("Curses buckets: lethal promotion pays Bloodletting and only the usable held burn")
+{
+    auto kept_before = [&](const GameState& s, const char* a, const char* b)
+    {
+        const auto order = Prov().CleanupDiscardShedOrder(s, nullptr);
+        int x = -1, y = -1;
+        for (int k = 0; k < static_cast<int>(order.size()); ++k)
+        { if (s.players[0].hand[order[k]].m_name == a) { x = k; }
+          if (s.players[0].hand[order[k]].m_name == b) { y = k; } }
+        REQUIRE(x >= 0); REQUIRE(y >= 0); return x > y;
+    };
+    GameState s = Base();
+    s.battlefield.push_back(Curse("Curse of Misfortunes", 10, 1));
+    s.battlefield.push_back(Curse("Curse of Thirst", 11, 1));
+    s.players[1].life = 12;
+    CP(s, "Swamp", 20);
+    s.players[0].hand = {CC("Curse of Bloodletting", 1), CC("Curse of Thirst", 2),
+        CC("Lightning Bolt", 3), CC("Lightning Bolt", 4), CC("Lightning Bolt", 5), CC("Brainspoil", 6)};
+    CHECK(kept_before(s, "Curse of Thirst", "Curse of Bloodletting")); // held burn alone is no castable package
+    for (int k = 1; k < 6; ++k) { CP(s, k < 4 ? "Mountain" : "Forest", 20 + k); }
+    CHECK(kept_before(s, "Curse of Bloodletting", "Curse of Thirst")); // Blood + ONE Bolt pays, and deals twelve
+    {
+        const HeadsScope two_heads(2);
+        GameState h = Base();
+        h.battlefield.push_back(Curse("Curse of Misfortunes", 10, 2));
+        h.battlefield.push_back(Curse("Curse of Thirst", 11, 1));
+        h.battlefield.push_back(Curse("Cruel Reality", 12, 2));
+        h.battlefield.push_back(Spawn(opponentdeck::kNumberBase2 + 99, 2, 2));
+        for (int k = 0; k < 5; ++k) { CP(h, k < 3 ? "Mountain" : "Forest", 20 + k); }
+        h.players[1].life = 8;
+        h.players[0].hand = {CC("Curse of Bloodletting", 1), CC("Curse of Thirst", 2), CC("Brainspoil", 3)};
+        CHECK(kept_before(h, "Curse of Thirst", "Curse of Bloodletting")); // head2 sacrifices its own body, not five life
+    }
+}
+
+TEST_CASE("Curses buckets: only one Brainspoil fills the missing-engine proxy bucket")
+{
+    GameState s = Base();
+    s.players[0].hand = {CC("Brainspoil", 1), CC("Brainspoil", 2), CC("Forest", 3), CC("Swamp", 4),
+        CC("Mountain", 5), CC("Birds of Paradise", 6), CC("Curse of Thirst", 7)};
+    const auto pick = Prov().CleanupDiscardCandidates(s, nullptr);
+    REQUIRE_FALSE(pick.empty());
+    CHECK(s.players[0].hand[pick.front()].m_number == 2);
+}
+
+TEST_CASE("Curses buckets: payable Fool's Wisdom madness is a real cleanup shed, never a London bottom")
+{
+    GameState s = Base();
+    s.step = Step::Cleanup;
+    for (int k = 0; k < 4; ++k) { CP(s, "Swamp", 20 + k); }
+    s.players[0].hand = {CC("Curse of Fool's Wisdom", 1), CC("Toxic Deluge", 2)};
+    const auto real = Prov().CleanupDiscardCandidates(s, nullptr);
+    REQUIRE_FALSE(real.empty());
+    CHECK(s.players[0].hand[real.front()].m_name == "Curse of Fool's Wisdom");
+    const ScopedBottomKeepTarget target(1);
+    const auto bottom = Prov().CleanupDiscardCandidates(AIEngine::BottomPreGameState(s), nullptr);
+    REQUIRE_FALSE(bottom.empty());
+    CHECK(s.players[0].hand[bottom.front()].m_name == "Toxic Deluge");
+}
+
+TEST_CASE("Curses viewer: an Aura whose selected host disappeared reports the dropped cast")
+{
+    GameState s = Base();
+    CP(s, "Forest", 10);
+    s.players[0].hand = {CC("Utopia Sprawl", 20)};
+    TurnSolver::Plan selected;
+    bool found = false;
+    for (const auto& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        for (const Action& a : p.actions)
+        { if (a.kind == Action::Kind::CastFromHand && a.card_name == "Utopia Sprawl")
+          { selected = p; found = true; break; } }
+        if (found) { break; }
+    }
+    REQUIRE(found);
+    // The preceding Jokulhaups has removed the host; floated G still pays the attempted Aura.
+    s.battlefield.clear();
+    s.floating_mana.green = 1;
+    std::vector<std::string> drops, reasons;
+    const PlayDropSinkScope sink(&drops, &reasons);
+    TurnSolver::ApplyPlan(s, selected, true);
+    CHECK(std::find(drops.begin(), drops.end(), "Utopia Sprawl") != drops.end());
+    CHECK(CountIn(s.players[0].hand, "Utopia Sprawl") == 1);
+}
+
+TEST_CASE("Curses oracle arms: order and full unpruned switches can be isolated per pooled job")
+{
+    const CuArm baseline_full(heurarm::UNPRUNED, 0);
+    const CuArm baseline_order(heurarm::SEARCH_ORDER, 0);
+    CHECK_FALSE(DecisionUnpruned());
+    { const CuArm on(heurarm::UNPRUNED, 1); CHECK(DecisionUnpruned()); }
+    CHECK_FALSE(DecisionUnpruned());
+    GameState s = Base();
+    for (int k = 0; k < 6; ++k) { CP(s, "Mountain", 20 + k); }
+    s.players[0].hand = {CC("Curse of Bloodletting", 1), CC("Lightning Bolt", 2)};
+    auto has_order = [&]()
+    {
+        const auto plans = TurnSolver::EnumerateMainPlans(s, true);
+        return std::any_of(plans.begin(), plans.end(), [](const auto& p) { return p.searched_order; });
+    };
+    CHECK_FALSE(has_order());
+    { const CuArm on(heurarm::SEARCH_ORDER, 1); CHECK(has_order()); }
+    CHECK_FALSE(has_order());
 }

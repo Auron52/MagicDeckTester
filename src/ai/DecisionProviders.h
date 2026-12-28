@@ -5595,6 +5595,13 @@ public:
     // A 0-power creature with no attack value stays home (MTG_CURSES_HOLD_ZERO_POWER, DEFAULT ON; a sound dominance --
     // proof at the definition). Birds of Paradise otherwise swings for 0 and its mana is gone for main 2.
     bool ShouldAttackWith(const GameState& s, const Permanent& attacker) const override;
+    // Provisional 5i buckets: board-netted mana, one Misfortunes/tutor, damage clock, one wipe; full draft in ledger.
+    int DiscardKeepRank(const CardDefinition& def) const;
+    std::vector<int> CleanupDiscardCandidates(const GameState&, const std::vector<std::string>*) const override;
+    std::vector<int> CleanupDiscardShedOrder(const GameState&, const std::vector<std::string>*) const override;
+    bool CleanupDiscardShedStable() const override;
+    bool HasCleanupDiscardPolicy(const GameState&) const override;
+    bool ShipsBucketBottoming(const GameState&) const override;
 };
 
 class CycloneProvider : public DeckProvider

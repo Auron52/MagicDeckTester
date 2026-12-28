@@ -510,7 +510,8 @@ MANIFEST = {
     "upkeep_gy_reanimate":   ("gy_return_one",        truthy),
     # Curse of Misfortunes (Curses 2026-12-24): the upkeep "you may search for a Curse ... put it onto the battlefield
     # attached to that player" -- the `tutor` pick at the shared PerformUpkeepCurseTutor (every legal name; -1 declines).
-    "upkeep_curse_tutor":    ("tutor",                truthy),
+    # The shared TutorChooser emitter is WriteTutorDecisionJson -> tutor_etb, including an upkeep.
+    "upkeep_curse_tutor":    ("tutor_etb",            truthy),
     # Celes: WHICH cards to rummage away -- its own `rummage` multi-pick chooser
     # (g_play_rummage_chooser at the etb_discard_any_number resolution, the sac_tutor reply
     # shape over the whole hand; zero picks legal) wired 2026-09-05. Default = excess lands.
@@ -3373,6 +3374,26 @@ def pick_toward(d, target_lc, land_names=(), avoid_verbs=frozenset()):
     return pick(d)
 
 
+def pick_curses_madness_window(d, target_lc):
+    """Fool's Wisdom has no discard outlet in Curses. Keep lands developing, hold the
+    spells, then deliberately discard it at cleanup. Hard-casting the target cannot
+    exercise madness; the ordinary longest-plan forcing used to report a false miss.
+    """
+    if target_lc != "curse of fool's wisdom":
+        return None
+    if d.get("type") == "main_phase":
+        idle = [p for p in d.get("plans", []) if not p.get("actions") and not p.get("casts")]
+        with_land = [p for p in idle if p.get("land") or p.get("summary", "").startswith("land=")]
+        if with_land or idle:
+            return (with_land or idle)[0]["index"]
+        return -1
+    if d.get("type") == "discard":
+        for o in d.get("options", []):
+            if str(o.get("name", "")).lower() == target_lc:
+                return o["index"]
+    return None
+
+
 def pick_face_up_window(d, target_lc):
     """FACE_UP forcing (Morph): the opponent-end-step `face_up` prompt exists only while we control a
     face-down permanent AND its morph/megamorph cost is payable from the mana we left UNTAPPED. The
@@ -3501,6 +3522,9 @@ def verify_card(deck, prof, card_name, expected_types, base_seed, budget, max_tu
             t = d.get("type")
             if t not in ("main_phase", "mulligan", "bottom", "?"):
                 observed.add((t, (d.get("source") or "").lower()))
+            if t == "madness":
+                # Madness source is the discard CAUSE (e.g. Cleanup); the physical card is a separate field.
+                observed.add((t, str(d.get("card") or "").lower()))
             if t == "face_up":   # source is "Opponent's end step": attribute to the OPTIONS' cards
                 for o in d.get("options", []):
                     observed.add((t, str(o.get("name", "")).lower()))
@@ -3516,6 +3540,13 @@ def verify_card(deck, prof, card_name, expected_types, base_seed, budget, max_tu
             if any(str(c.get("name", "")).lower() == target_lc for c in hand):
                 in_hand_here = True
             choice = pick_toward(d, target_lc, land_names, avoid_verbs)
+            if "madness" in want:
+                madness = pick_curses_madness_window(d, target_lc)
+                if madness is not None:
+                    choice = madness
+                if t == "discard" and any(o.get("index") == choice and
+                        str(o.get("name", "")).lower() == target_lc for o in d.get("options", [])):
+                    action_routes_here.add("madness")
             if "face_up" in want:
                 fu = pick_face_up_window(d, target_lc)
                 if fu is not None:
@@ -3557,7 +3588,7 @@ def verify_card(deck, prof, card_name, expected_types, base_seed, budget, max_tu
                         # Channel is a from-hand ability, not a cast. Dimir
                         # Machinations can transmute for a tutor prompt, but
                         # only its spell cast can ask exile/reorder.
-                        action_routes_here |= ({"search"} & want) if a.get("verb") == "channel" else want - {"land_entry"}
+                        action_routes_here |= ({"search"} & want) if a.get("verb") == "channel" else want - {"land_entry", "madness"}
                     if (back_lc and pl.get("summary", "").lower().startswith("land=" + target_lc)
                             and back_lc in pl.get("summary", "").lower()):
                         land_back_here = True
@@ -3578,6 +3609,9 @@ def verify_card(deck, prof, card_name, expected_types, base_seed, budget, max_tu
                     continue
                 if t == "face_up" and target_lc not in s:   # three morph cards share the type
                     continue
+                if ((card.get("parameters") or {}).get("upkeep_curse_tutor")
+                        and t == "tutor_etb" and target_lc not in s):
+                    continue   # Reach's tutor in a game that casts Misfortunes does not prove its upkeep fired.
                 if t not in covered:
                     first_hit[t] = gi
                 covered.add(t)

@@ -33,10 +33,10 @@ the Curses (enchanting a PLAYER) survive.
 | 2 integrate | int-a1 done (bba93623e..819a5b7e6); int-b land wipes done on wip/curses-landwipe-20261224-claude 21a1f423b, cherry-picked as 6d99fd030; int-a2: land-wipe wiring ec3b1255a, Misfortunes + Bloodletting (see the per-card rows) |
 | 2c-ter viewer / 2d review / 2d-bis audit | all 10 cards (table below); audit_viewer_decisions --no-sweep, provider_audit --check run by int-a2 |
 | 3 coverage clean | done (int-a2): missing = [], every card `full`; audit_card_costs rc 0 (14/14 match) |
-| 4 baseline profile / 4a provider | 4a done (CursesProvider routed first; provider_audit --check fails only on pre-existing Landfall/Selesnya flags). Stage 4 RUNNING since 02:54 UTC 12-25: `analyze_deck.py --no-rebuild --no-cost-diagnostic` under box_lane on CPUs 30,31 (mtg-analyze PID 346171, binary = the 2c46341d9 build), card scores 800/1000 at 08:05; out `build/scratch/claude-curses/stage4.{json,err,done}`; writes `decks/Curses/Curses.profile.json` (commit it when done). Cost diagnostic (stage 7) skipped -- OWED |
+| 4 baseline profile / 4a provider | DONE c8df4fc03 on 1e2d98227, analyzer seed20261228, completed12-28 19:01 UTC. Cost diagnostic NO_COST_INTERACTIONS, flat discard STATUS_QUO_OK, provider policy PASS. Baseline static keep only, no keep table or value leaf. |
 | 4-bis / 5j suite | OWED: cost bar 0.65x Hinata excl. bottoming (USER 12-24). FIRST READ (5f, 2026-12-25, snapshot 2c46341d9, one pooled batch, d5 b20 = the no-profile play shape, seed 2002, **20 games per deck**, contended box): Curses excl. bottoming **4.48 s CPU/game vs Hinata 26.6 s (b20, same batch) = 0.17x** (wall 5.21 vs 31.5 s = 0.17x); bottoming = 86% of Curses' cost (4 mulligan games of 20). Small heavy-tailed sample: confirm on the suite's pooled cost run. Details `logs/curses/perf-5f.md` |
-| 5 verify | 2d adversarial review done (`logs/curses/review-2d.md`): 2 bugs + the 4th-Misfortunes greedy, all fixed (27240ad0b, 9d443ea5e, 63a1fd86e; Emeria byte-identity shown on 1560 games, 7 digests). 5f first read done. 5a nonconv/fd-diverge, 5b multi-depth, 5c2 leaf tie-break, 5d claude-play sweep, 5e/5g, 5h sweep, 5i discard buckets: NOT RUN (box saturated) |
-| NEW LIST (2026-12-26) | Cruel Reality + Curse of Fool's Wisdom implemented (cards.json, both worlds, tests -- per-card rows below); cast order re-ranked (below); audit_card_costs --deck rc 0 (14/14 match); audit_card_fields: the snapshot lacks the two new cards (UNFETCHED; fields checked against a direct Scryfall fetch instead of refreshing the whole snapshot). Stage 4 baseline profile for the new list: OWED (the coordinator schedules it). TESTS (2026-12-26, new list, Release build in the lane): mtg-curses-test 51/51 (2464 assertions; 7 new cases), mtg-curses-landwipe-test 53/53 (7447); all 10 `test/scenarios/curses_*.json` PASS unchanged; FULL mtg-test 5577/5577 (4,071,325 assertions, 0 failed). Both patches applied without modification. analyze_deck --coverage-only on the new list: missing = [], 22/22 main-zone cards `full`; sideboard (Diabolic Tutor) unreachable and not scanned (no mainboard card fetches from outside the game). |
+| 5 verify | See Codex landing verification below. Final label40/40 autonomous digest-identical; pre-bucket 5a80 games zero flags; 5b100 paired depth rows sane; external Claude-play16 games, both flags fixed. Full tie-break, final bucket verification and suite GT accept remain in progress. |
+| NEW LIST (2026-12-26) | Cruel Reality + Curse of Fool's Wisdom implemented (cards.json, both worlds, tests -- per-card rows below); cast order re-ranked (below); audit_card_costs --deck rc 0 (14/14 match); audit_card_fields: the two missing Scryfall snapshot rows were refreshed12-28; static verify card_fields PASS. New-list Stage4 baseline completed as c8df4fc03 (row above). Historical tests below predate the landing verification and are retained as earlier evidence. TESTS (2026-12-26, new list, Release build in the lane): mtg-curses-test 51/51 (2464 assertions; 7 new cases), mtg-curses-landwipe-test 53/53 (7447); all 10 `test/scenarios/curses_*.json` PASS unchanged; FULL mtg-test 5577/5577 (4,071,325 assertions, 0 failed). Both patches applied without modification. analyze_deck --coverage-only on the new list: missing = [], 22/22 main-zone cards `full`; sideboard (Diabolic Tutor) unreachable and not scanned (no mainboard card fetches from outside the game). |
 | CI (Windows) | runs 51711906989 / 51722739956 FAILED: 4 new assertions in test_landfall / test_cyclone_sound_folds (unstamped `deck_has_land_wipe` default TRUE) -- fixed a1ef0c560 (local 39/39); test_cantrips + test_pirates_provider failures are PRE-EXISTING on the base branch (run 51598822414). Verdict on a1ef0c560: run 51752443940, pending |
 
 ## USER rulings (verbatim)
@@ -477,7 +477,7 @@ Free turns: both wipes in `DeckMayLockOpponent`. Land drop after a wipe: `deck_h
 | Curse of Fool's Wisdom | madness at the cleanup discard | A (`madness`, existing) | `ResolvePendingMadness` -> `g_play_madness_chooser`; then the enchant-player click |
 | Curse of the Pierced Heart | "or a planeswalker" | none | no planeswalker in goldfish (PROVISIONAL inert) |
 | Curse of Thirst / Death's Hold / Bloodletting | upkeep damage, -1/-1 static, doubling | none | no choice (Bloodletting: several doublers multiply in any order) |
-| Curse of Misfortunes | upkeep: which legal Curse, or decline | A (`tutor`) | `PerformUpkeepCurseTutor` -> `g_play_tutor_chooser`; every legal name, unfolded; -1 = decline |
+| Curse of Misfortunes | upkeep: which legal Curse, or decline | A (`tutor_etb`) | `PerformUpkeepCurseTutor` -> `g_play_tutor_chooser`; every legal name, unfolded; -1 = decline |
 | Lightning Bolt (2HG, Curses) | opposing head 2 as a face target | A (`target`) | `FixedBurnCandidates` adds `kXBurnHead2` <-> `ChosenTarget{0,2}`; label "Opponent head 2 (face)" |
 | Brainspoil | destroy target unenchanted creature; transmute | A (`target`; transmute = the existing Channel/tutor route) | int-a1 |
 | Kodama's Reach | which basics, which onto the battlefield | A (`tutor_etb`, sequential picks) | `PerformLandSearch` |
@@ -494,8 +494,9 @@ and `enchanted_draw_life_drain` (2026-12-26); `madness_cost` already maps to `ma
 USER 2026-12-26 (by not objecting when listed): Pierced Heart planeswalker clause inert; "can't be regenerated" inert;
 Kodama's Reach always takes two; 2HG teammate's own sacrifices not modelled.
 USER 2026-12-26 ("4. Yes, those work."): Curse of Fool's Wisdom on us not modelled; forced draws aimed at the opponent not
-hooked; the cleanup shed does not prefer Fool's Wisdom for madness; Cruel Reality's passive opponent sacrifices its oldest
-creature.
+hooked; Cruel Reality's passive opponent sacrifices its oldest creature. The old cleanup-madness-order
+deferral was superseded by the USER-approved revision1 bucket refinement on12-27; the provisional bucket code
+prefers a payable Fool's Wisdom at real cleanup (never when bottoming).
 
 ## Open questions for the USER (2026-12-26)
 
@@ -616,3 +617,85 @@ creature.
   build won faster (T6), now OFF's T7 again (re-checked single-threaded: same digest). One game, within noise; the
   planned 1000-job A/B decides.
   Units: Curses subset 76/76 (4625 assertions); full mtg-test 5589/5589.
+
+## Codex landing verification — 2026-12-28
+
+Worktree `.claude/worktrees/curses-land-20261228`, WIP branch only. Onboarding f4b5cd1b6 rebased onto c33d6c797, brace/suite fix85cd7071a and size fix0e26e5ead; sizeof(GameState)2056. PRIMARY's untracked authoritative Curses.cod is preserved and matches this list.
+
+Stage4 baseline c8df4fc03 completed on1e2d98227, analyzer seed20261228. The cost diagnostic is NO_COST_INTERACTIONS; discard flat-order STATUS_QUO_OK; provider policy PASS. No exhaustive keep table/value leaf generated. Pre-bucket tests on1e2d98227: Curses56/56, landwipe62/62, scenarios870/870, full mtg-test5783/5783. The new bucket code is awaiting a canonical rebuild and new tests; these earlier counts are not claimed for it.
+
+Viewer-label fixfc4dedfbd: completed build6 snapshot under `build/scratch/claude-curses/land/bin-fc4dedfbd`. Forty autonomous d5b20 games seed7860001+gi,gi0..39 with the current Stage4 profile are **40/40 avg+digest identical** to inherited p4 on1e2d98227. Stage5a:40d3b10 and40d5b20 games seed2002,maxturns8, completed rc0 with zero nonconv/fd-diverge. Evidence `build/scratch/claude-curses/land/codex-verify/{manifest.json,out.txt,err.txt,DONE}`. These are pre-bucket measurements.
+
+The attack hold switch is live: its unit test sets the per-job heurarm slot and flips AttackWith for Birds. The p4 sample remains200/200 digest-equal in each format. Autonomous seed8450003,gi0 was additionally replayed with env hold=0/1,d5b20,maxturns8: both winT5 and every turns JSON entry is identical. On that autonomous line Birds is sickT1, tapped for Reach/Misfortunes/transmute before combatT2/T3/T4, then destroyed by JokulhaupsT5. Thus this counterexample replay never offers an untapped attack-eligible Bird; the independent human line that found the bug did. The400-game wash does not show a broken flag. CLI logs `codex-verify/hold-cli{0,1}/`.
+
+Cost gate (same pooled interleaved batch, old12-26 profile/pre-hold binary0e26e5ead): **PASS0.165x Hinata wall/game** excluding bottoming:4074.5ms Curses vs24679.1ms Hinata; units40122vs135954,0.295x. d3sanity units0.166x,wall0.077x. Curses bottoming consumed14789 of18864ms/game (78%). This is a wide-margin historical entry probe, not a final-bucket timing claim.
+
+The inherited p4 multi-depth sample (100games/depth, seed9009+gi): d0avg7.650,72wins; d3b10avg5.980,96wins; d5b20avg5.960,96wins. d3 was two turns slower in aggregate (gi4,gi35), consistent with deeper search finding better lines.
+
+Inherited paired200-game format measurements, d5b20,maxturns8, old profile: transmute prune1v1ON6.045/OFF6.040 (-1turn total OFF); 2HG clockN5=6.525,N4=6.545 (+4turns forN4); 2HG pruneOFF6.495 (-6turns vsON). Read of faster games: Misfortunes can fetch Thirst at upkeep, so transmuting for Bloodletting instead can set up doubled Thirst/Bolt; some other wins are tutor-shuffle draw-order artifacts. USER's exact transmute prune remains ON; no lock exception; N4standard,N5two-headed.
+
+On the NEW profile, amendment1e2d98227 (`MTG_CURSES_TRANSMUTE_BLOOD_WITH_MIS`, defaultOFF) against shipped:1v1 -1turn,1faster/0slower;2HG -4turns,4faster/0slower across200pairedgames/format. Averages:standard6.045vs6.050;2HG6.500vs6.520. **USER decision remains open: adopt the Bloodletting second-target amendment? Default: exact USER prune, amendmentOFF.**
+
+Discard policy: the previously omitted later draft and verbatim USER answers are restored at `docs/design/discard-bucket-drafts-curses-pw-triple.md`. Curses implementation follows revisions1–3: one Misfortunes plus one other, proxy/follow-up Brainspoil, first Brainspoil over sixthmana, public castability including held drops and creatureless CruelReality's extra held drop, Bloodletting-lethal and real-cleanup madness refinements. Provisional cleanup and pre-table bucket-bottom hooks defaultON under the standing direction. Full22-card distinct tie rank and focused tests are added. Paired Standard/2HG bottoming quality/cost measurements and actual-discard validation are in progress; no new mana-quota question is outstanding.
+
+Remaining: final bucket build/tests and paired measurement; complete disjoint backstop selection (30301 is clean at bothdepths,2.7/8.6s for3games on old bottoming); full24K horizon tie-break (a small no-change probe would be NO SIGN, notPASS); runtime viewer/invariants and final verify_deck. Stage5e full-order/unpruned comparison and5g earliest-win mining are **UN-RUN**; historical USER-ruled lossy prunes are disclosed above, not claimed as zero-regret oracle matches. Suite rows exist in alltiers but GT is notyetaccepted; regression_tiers is correctly PARTIAL until the parent completes scoped acceptance at landing.
+
+## Claude-play sweep
+
+commit: fc4dedfbd
+seeds:8450001–8450016
+games:16
+flags:0 unresolved
+
+Actual driver: inherited Claude/Sonnet sweep, completed before Codex takeover (not relabelled Codex-play). Seeds1–8 used0e26e5ead;9–16 used1e2d98227; final repairs ad693b036 andfc4dedfbd. AI16/16wins,avg6.00;Claude15/16,avg6.07. Seed8450003 found zero-power Birds wasting main2mana (fixed hold);seed8450016 found the Jokulhaups→Sprawl order missing a drops label (fixed, plans0/4/8 now discloseSprawl). The final label was play-neutral40/40; unit/replay evidence above. Other notes: seed8450009 kept a different hand, seed8450007 did notwinby8; no legality flags remain. New bucket bottoms shift the opening-hand distribution after this sweep, so final mechanical invariants and actual-discard checks are still required.
+
+Baseline keep settings from the generated profile: min_lands1,max_lands5,curve_checktwo_drop,stop_at4,min_playable0,required_piecesempty. The analyze-deck note recommends min_playable>=1 for multicolour decks, but changing it would change the USER-owned keep policy. This stream preserves the generator output and reports the discrepancy; no keep-policy tuning or generation is started.
+
+The bucket forecast's first review found a real hand-order bug (Forest then Savage Lands tried, reverse order omitted). Fixed by trying legal current-turn land/source sequences and next-turn held drops, with hand-permutation regressions. Actually payable held Birds and Sprawl now count as next-turn sources; the cast uses the shared payer before the forecast untaps. Fetch/shock life costs are guarded. Reach remains a conservative limitation: no unseen basic lands are promised. The Bloodletting lethal promotion now checks a joint payable bill and retains only usable burn, rather than crediting arbitrary uncastable held Bolts. These changes await the current build/tests.
+
+Viewer gate triage: the first 40-game audit's Misfortunes miss was a manifest error (`tutor` versus the shared emitter's `tutor_etb`). The Fool's Wisdom driver forced a hard cast, which cannot exercise madness; its targeted driver now develops only lands/holds spells and selects Wisdom at a real cleanup discard. Targeted checks require an actual discard route, and Misfortunes requires its own source attribution rather than Reach's tutor. Recheck is queued; no runtime pass claimed yet.
+
+Viewer targeted checks on the final-label/pre-bucket snapshot are now **VERIFIED**: Misfortunes' own `tutor_etb` at base seed9001/gi1 (shuffle seed9002), with source attribution; Fool's Wisdom `madness` at base9001/gi4 (shuffle seed9005). The exact Wisdom prompt was captured atT8 with source `cleanup`, card `Curse of Fool's Wisdom`, and the legal `{3}{B}` cast option (index0; decline remains−1). Its initial `source_confirmed:false` was because source names the discard cause, while the card has a separate field; the auditor now reads that field. Artifacts: `$S/codex-verify/viewer-targeted.txt`, `wisdom-prompt.{txt,json}`. These close the two first-sweep misses; all other expected decisions surfaced in that40-game run.
+
+Static verify rerun (`--no-sweep`) after the audit correction: coverage22/22, card costs, viewer manifest/wiring, recorded sweep, suite membership and provider policy PASS. Regression tiers remain blocking PARTIAL until parent accepts all three GT tiers. The parent’s data-only Panglacial Wurm snapshot b29ea65ec was cherry-picked as ed2e73b25; final global offline card-field audit now passes1124checked, with zero hard mismatches, unfetched rows or stale allowlist entries. Runtime mismatch/invariants were intentionally skipped in this static pass and remain due on the final bucket binary.
+
+### Codex 21:10 verification continuation
+
+Historical budget-0 screen completed all56jobs after the14-job tail (33/42 tailgames played;9cap abandonments). Candidate regression30301x3/overnight30381x2, bothd3/d5, await final-source replay;30381gi2 is excluded at43.236s. Final mechanical pool47jobs/350games includes100commonseed games perdepth0/3/5, plus40flag-OFF neutrality and10backstop games. Full verify_deck spine is queued behind finalbuild+units with verified2CPUaffinity, lane2/cap2 and unchanged required recipe counts; see logs/curses/landing-handoff.md for PID/markers. Mandatory Horizon-honest tie-break5c2 (leaf_tiebreak_check.py,12blocks×1000×2=24K/deck) is parent-owned after gates; pending, no pass claimed. Root first combines independently tested source and builds freshPGO before formal long A/B/cost/miner work. Full learned-value regeneration remains after the later keep-table stage. All-tier acceptedGT/sharedlanding also remain parent-owned.
+
+5e/5g are now explicitly owned here and remain pending, not deferred: prepared400game order/unpruned comparisons reuse exact pairedbucket baselines.5g metadata review found capped label bounds were indistinguishable from losses in EWINS JSON. Diagnostic completeness fields are staged for final build, and miner now rejects truncated/optionally uncertified positions. A two-seed4game pilot will size honest complete-label mining; full manifest600games,d5b20,max8 is prepared. See handoff for exact deferred patch and recipes. No new ordinary-play heuristic is adopted from this mining without per-game validation.
+
+### Current gate status — 2026-12-28 21:15 UTC
+
+| Gate | Current evidence | Remaining action |
+|---|---|---|
+| Coverage/cost reality |22/22full; Scryfall deck cost audit passed |Final spine repeats |
+| Global reference fields |PASS1124checked, no mismatch/unfetched/staleallowlist; data commitsfd60a2462+ed2e73b25 |Final spine repeats; earlier Panglacial skip superseded |
+| Viewer |40game snapshot sweep plus source-attributed Misfortunes and real Wisdom-madness repro; auditor corrected |Final-source full sweep/invariants queued |
+| Label-only change |fc4dedfbd is40/40play/digest neutral |Final newflags-OFF40game check prepared |
+| Units |Historical56/56Curses,62/62landwipe,5783/5783full |Final canonical build + focused/full units queued |
+| Backstop |All56historicalscreen jobs complete; cheap30301x3/30381x2 selected |Final rescreen then add disjoint d3/d5rows |
+| Bucket cleanup/bottom |Authored from latest USER revisions,22distinct ranks, reviewed fixes staged |2000game pairedquality/effort +200game searchedcleanup labels |
+| Cost gate |Historical0.165xHinata excluding bottoming |Fresh270game samebinary/samepool probe prepared |
+|5e order/unpruned |Prepared400matching games per oracle arm |Run and classify every turn difference |
+|5g rule mining |Prepared two-seed bounded pilot/full manifests; completeness metadata fix staged |Size labels, reject incomplete positions, mine/classify findings |
+| Horizon-honest tie-break5c2 |Mandatory leaf_tiebreak_check.py12×1000×2=24K/deck, transferred to root |Pending after correctness/quality/cost gates; default8/unwon9; no pass claimed |
+| Regression tiers |Rows in all3tiers, accepted GT pending |Root-owned all-tier acceptance and sharedlanding |
+
+The authoritative PRIMARY Curses list and this worktree remain byte-identical (SHA25630daf61cb700971cb883166c3d507000ab590ae37e64946429df404d44304ebc). Exact transmute pruning remains ON, Bloodletting amendment OFF, wipe clocks N4standard/N5two-headed. No source was silently changed to resolve an open USER question.
+
+5e pooling correction: both boolean oracle switches are now staged as per-job HeuristicArm slots (defaults unchanged). The final2800-game queue pools2000quality jobs and800oracle jobs, sharing400baseline games. The earlier serial-arm plan is superseded. The final build will recompile dependent units after this header change; no final-source test pass is claimed before that rebuild.
+
+
+Final source frozen21:34UTC after the reviewed deferred patch applied. The first480-target build was non-final; the current canonical staged4-worker build1281759 must pass source-before/after hash equality, focused/landwipe/full units, and runtime verification before these bucket/oracle changes are called verified. New per-job SEARCH_ORDER and UNPRUNED overrides allow the5e arms and quality arms in one2800-game pooled queue; earlier serial-oracle plans are superseded. Root owns a combined ready-source freshPGO build BEFORE formal long A/B/cost/miner work, then mandatory Horizon-honest tie-break5c2 AFTER those gates. This is not full learned-value regeneration before a keep table.
+
+
+Formal horizon correction21:57UTC: shipped Curses defaults to max8 and unwon9; the profile does not override it. The unlaunched2800-game quality/order/unpruned pool,350-game mechanical pool,200-game searched-discard evidence and270-game Curses/Hinata cost pool are all explicitly pinned to max8. Prior12-turn recipes are preserved only as `manifest.max12-diagnostic.UNRUN.json`; none ran or supplies default-shipped evidence. Summary win counts and sentinel metadata now derive from the manifest horizon. Runtime viewer forcing may still use its prescribed longer diagnostic recipe to surface rare choices; it is not a quality average.
+
+
+Canonical final bucket/oracle build completed22:09:32rc0, with exact source-before/after SHA2567cda1682f97ad69f22700b5f61e72570a2933fc2cf7cda0f1c6a17b525ddc0ea (599files). Unit/scenario/runtime results remain pending; pre-unit binary/source identities are captured and must match aftertests before certification. This build success is not a formal quality/landing pass.
+
+
+Final-source focused tests nowPASS: Curses67/67 (3512assertions), landwipe62/62 (8227), started22:12:04 from the guarded canonical build. Full mtg-test and final scenario/runtime gates remain running/queued; do not inherit the old full-suite count.
+
+Final-source full unit verification completed22:21:38UTC: **5794/5794 tests,4103335/4103335 assertions PASS**. Focused Curses67/67 and landwipe62/62 also passed. At22:22:17 all5binary SHA256s were rechecked unchanged, and the599-file source fingerprint still exactly matched both compilation and pre-unit captures (`7cda1682f97ad69f22700b5f61e72570a2933fc2cf7cda0f1c6a17b525ddc0ea`). Evidence is under `$S/FINAL_UNITS.{DONE,BIN.before.sha256,BIN.after.sha256,SOURCE.after.json,IDENTITY.PASS.json}`. This permits a tested WIP source checkpoint for root's combined candidate/freshPGO; it does **not** certify pending scenarios, runtime spine, formal quality/cost/oracle/miner,5c2 or acceptedGT.

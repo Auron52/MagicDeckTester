@@ -4899,6 +4899,9 @@ try
         std::ostringstream js;
         js << "{\"ewins\":{\"seed\":" << state.game_seed
            << ",\"turn\":" << rep.turn << ",\"earliest\":" << rep.earliest
+           << ",\"truncated\":" << (rep.truncated ? "true" : "false")
+           << ",\"budget_overrun\":" << (rep.budget_overrun ? "true" : "false")
+           << ",\"completeness_demoted\":" << (rep.completeness_demoted ? "true" : "false")
            << ",\"candidates\":[";
         for (size_t i = 0; i < rep.candidates.size(); ++i)
         {

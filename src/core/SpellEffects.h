@@ -48656,7 +48656,7 @@ inline void PerformUpkeepCurseTutor(GameState& state, const UpkeepCurseTutorSnap
                 { pick = menu[static_cast<std::size_t>(std::min(code, static_cast<int>(menu.size()) - 1))]; }
             }
         }
-        // Human play (`tutor`): EVERY legal name, unfolded and unpruned, provider order first; -1 = decline ("you may").
+        // Human play (`tutor_etb`): EVERY legal name, unfolded and unpruned, provider order first; -1 = decline ("you may").
         if (g_play_tutor_chooser != nullptr)
         {
             const std::vector<std::string> cands = CurseTutorOrdered(state, me, P);
