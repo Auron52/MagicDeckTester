@@ -58879,15 +58879,20 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     // 302.6, not creature-ness), at the cost of that dork's mana ability. That is
                     // a genuine trade, so it is the SEARCH's call -- emit one action per candidate
                     // and let the plan comparison price it. Candidates: every own Food Token, plus
-                    // every own attack-eligible permanent whose effective power is below the 3 the
-                    // Elk would set (Elking a bigger body is a strict downgrade and stays out).
+                    // every own attack-eligible permanent whose BASE power is below the 3 the Elk would
+                    // set. Only a BASE power >= 3 makes the Elk a downgrade: the Elk replaces base P/T
+                    // (layer 7b) and +1/+1 counters, emblems and other external pumps survive it, so a
+                    // 0/1 Birds carrying six counters (6/7) becomes a 9/9 Elk. This used to test
+                    // EffectivePower(), which dropped exactly that +3 (Planeswalkers 5d sweep,
+                    // 2026-12-28: Nissa -2 counters doubled by Doubling Season). The candidate set only
+                    // grows; the search prices each one.
                     elk_targets.clear();
                     for (const Permanent& q : state.battlefield)
                     {
                         if (q.controller_index != state.active_player_index) { continue; }
                         if (q.card.m_name.str() == "Food Token") { elk_targets.push_back(q.card.m_number); continue; }
                         if (!q.card.IsCreature() && !q.card.HasType(CardType::Artifact))    { continue; }
-                        if (q.card.IsCreature() && q.EffectivePower() >= 3)  { continue; }
+                        if (q.card.IsCreature() && q.card.m_power.value_or(0) >= 3) { continue; }
                         if (!CanAttackFull(q, state.battlefield, state.active_player_index)) { continue; }
                         elk_targets.push_back(q.card.m_number);
                     }
