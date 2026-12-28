@@ -1014,3 +1014,26 @@ Combined landing branch wip/cantrips-bc-wildpair-land-20261228 (WP worktree): te
 .claude/worktrees/wildpair-20261225-claude/test/unit/test_bottom_via_discard.cpp (2 closing braces after the Wild Pair
 ship test); test-target rebuild running (log build/scratch/wpland/combo-build2.log). Commit the fix once it compiles,
 then units in box_lane. PW Stage 4 (14 cores cap 17) still running.
+
+## Snapshot 18 (2026-12-28 ~08:00Z, pre-compaction)
+- USER 12-28: EE-1 (3rd Wave dead; 2nd only vs early-drop/counter run-out or opp enchantment removal), EE-2 (build 1v1
+  discard now; tweak removal). Already built by duel work on feature/control-mode (src/ai/duel/EeHandEval, default ON);
+  owed delta (every spare Wave takes removal value) recorded in docs/design/enchanted-evening-discard-buckets.md
+  (6ed0326c6, rides the landing). Q to USER: change feature/control-mode myself? default no.
+- Coin Flip bucket draft DONE: wip/coin-buckets-draft-20261228 b95d6e018, CF-1..CF-7 relayed. Fiery Gambit target is a
+  fixed non-searched pick (TurnSolver.cpp ~90514 + AIEngine): first opp creature else our highest-toughness creature
+  (damage param 0 -> no survival filter) -> kills Tavern/Yusri; fix = searched target axis (own branch, needs disk).
+- Wild Pair cost gate PASS 0.113x Hinata ms (1,823 vs 16,128 ms/game; units 0.200x), build/scratch/wpcost. Suite rows
+  added (4d84f1571): Cantrips ENTRY shape + backstop blocks 30301 (reg) / 30441 (overnight).
+- Combined landing branch wip/cantrips-bc-wildpair-land-20261228 (worktree .claude/worktrees/wildpair-20261225-claude),
+  rebased on origin (clean, 88 commits), units 5692/5692 + cantrips 117/117. Push queue: WE ARE HEAD (joined 07:26Z).
+  First validation aborted on 2 never-run Wild Pair M2 scenarios -> df2fcf1fa (pin env M2=1 on one, PASS; park
+  frame_repeat fixture as deferred defect docs/design/wildpair-m2-deferred.md). Validation RERUNNING under `hold`:
+  build/scratch/wpland/validate.sh -> validate.done, land-smoke.log, land-reg.log. Next: classify fails/slower (d8
+  ladder), accept smoke+regression, check_gt_logs, check_references_safe, `push_queue.py land`, CI watch; then move
+  PRIMARY's untracked decks/Wild Pair/Wild Pair.cod aside, pull PRIMARY, rebuild, restart viewer.
+- PW Stage 4 OOM #5 (14 cores cap 17, 656/1000). F6 Oko identity fold built (6b0247206, MTG_PW_ELK_IDENTITY_FOLD ON):
+  gi5 list 190,608 -> 132,288, 2.05 -> 1.46 G; gi3/gi6 unchanged. Opus agent now building Food-sacrifice powerset fold
+  (PW worktree). Next Stage 4: full cores, cap 18, MTG_ANALYZE_ADMIT_PCT 25-35.
+- Worktree prune (USER-approved) still in `du -sk` phase; disk 1.7 G free.
+- Cron b9e86a41 (2-hourly :47, session-only) refreshed with current jobs.
