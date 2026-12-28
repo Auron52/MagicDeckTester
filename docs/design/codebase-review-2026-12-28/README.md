@@ -104,4 +104,21 @@ still need tracing to their documents before they are put to the USER.
 
 ## 6. Cache test across decks
 
-Pending.
+**Result: bigger caches do not make the engine faster on this box. Keep today's sizes.**
+
+The 79 slowest smoke games over 47 decks, 12 threads, each game played once per setting:
+
+| Setting | CPU | Against today | Peak memory |
+|---|---|---|---|
+| Today (plan pool 619 MB, mana overflow 310 MB) | 29,694 s | | 2.9 GB |
+| Plan pool 1,800 MB | 28,909 s | -2.6% | not compared |
+| Plan pool 1,800 MB and mana overflow 922 MB | 29,360 s | -1.1% | 3.3 GB |
+
+- Every game played identically in all three (same digests and work units).
+- The differences are timing noise. Single decks moved from -20% to +17% with the bigger plan pool and to +32% with both,
+  and the third setting, which contains the second, was slower than it. Each setting ran once, so an effect of 2-3% cannot
+  be ruled out.
+- The plan pool almost never fills: 100 stores refused at today's size, against tens of millions of plans stored.
+- The mana overflow does fill (2.5 of 6.9 million stores refused). Tripling it removed every refusal and raised its hits
+  from 584,000 to 897,000 of 6.5 million lookups, but the CPU did not fall: a hit saves about as much as the larger
+  table costs.
