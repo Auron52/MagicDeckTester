@@ -127077,6 +127077,8 @@ static bool ApplyProviderPlanListFilterLazy(const GameState& state, bool is_pre_
     lz.protos.erase(lz.protos.begin() + static_cast<std::ptrdiff_t>(wf), lz.protos.end());
     PbCapacityTo(lz.protos, PbPushBackCapacity(wf));
     nl.protos.swap(lz.protos);
+    nl.pin_flat = std::move(lz.pin_flat);       // offsets of every kept fan stay valid (pin-row fan kinds)
+    nl.action_pool = std::move(lz.action_pool); // indices of every kept prepared row stay valid
     nl.CloseBlock();
     lz = std::move(nl);
     return true;
