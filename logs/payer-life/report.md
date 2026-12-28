@@ -348,6 +348,29 @@ touch Melira's boards); ORACLE-GAP 251 -> 0 and CONTINUATION-DIFFERS 34 -> 6 are
 residuals were not tractable this session: the flagged plans are oracle-audited candidates whose replay has to be
 traced through the census itself, and a single-game trace of gi12 executed a different line from the flagged plan.
 
+### 10.4 Rebase onto batch 10 (`1c03cf1c4`), and the Melira residuals
+
+**Rebase.** Onto `1c03cf1c4` (batch 10: payer rank, `MTG_PAY_REFINE_ATWILL`; Cantrips). One conflict, both sides
+appending heurarm slots in `src/ai/HeuristicArm.h` (enum and kNames): kept both, upstream's first.
+Rebuilt (Release, `MTG_PGO=0`, src `1fa039c55`). Identity with every lever of this branch off (`MTG_LINE_PAYER_LIFE=0
+MTG_PAINLESS_AURA_WILD_SPARE=0 MTG_TAPAHEAD_PAIN_COVER=0`) against the batch-10 validation binary (`attack-pay-cut`
+worktree, src `199bcaaf1` = `1c03cf1c4:src`), 5 stats sets x 20 games, seed 9750001, 2-slot lane: **digests AND work
+units identical on all five** (CMC Burn ff0f8c63 / 26,984; Selesnya 3ea61ab5 / 118,155; Melira b751b837 / 1,842,518;
+EDF 52dff1c9 / 124,257; Fungus b9124735 / 102,034 -- the same values as against batch 9, so batch 10 does not move
+these sets). EDF + life + Aura + 1v1 unit suites 89/89 on the rebased tree.
+
+**Melira allocation residuals: no single-payment fix found; left alone.** The 11 decisions (1,375 flags; 984 at
+7310014 gi13 T5, 186 at 7310007 gi6 T5, 130 at 7310005 gi4 T4) are all Birthing Pod / Chord of Calling turns: Pod's
+{1}{G/P}, Chord's convoke, Kitchen Finks' persist lifegain, and Celes, Rune Knight's discard-and-draw ETB inside the
+same line. The census line prints the oracle's payments and the engine's END state, not the engine's payments, so
+the life gap (+1 or +2) cannot be pinned to one payment from the flags alone. Several flagged plans pay AFTER a
+Celes draw with a card that was not on the board at the decision (gi6 T5: the oracle's pay2 taps Darkbore Pathway,
+not on the battlefield or in hand at the root). That is the reveal shape batch 10's `MTG_ORACLE_DOM_REVEAL_FLOAT`
+handles for DOMINATED-LAND (an NC false positive: a payment chosen knowing the draw), and it may be the same here.
+Next step for whoever takes it: extend the reveal rule to DOMINATED-LIFE in the oracle (paying after a draw or
+reveal that the payer could not have seen), re-census Melira, and only then trace what remains through
+`MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=<t>` single-game repros. The oracle is not mine to change, so I did not.
+
 ## 5. For the USER
 
 1. **CPU -- your decision, now that the cache numbers are in (section 7).** The cache was built, verified exact and
