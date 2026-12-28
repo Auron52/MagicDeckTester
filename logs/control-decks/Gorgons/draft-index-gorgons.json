@@ -1,0 +1,152 @@
+[
+ {
+  "deck": "Gorgons",
+  "file": "Gorgons/damia-sage-of-stone.json",
+  "name": "Damia, Sage of Stone",
+  "tier": "Tier 2 (two small new params + one shared resolver; no new mechanic class). Deathtouch is data (Keyword::Deathtouch, read by CreatureHasDeathtouch SpellEffects.h:12296). Legend rule is existing and se",
+  "shared_with": "[\"Reaper of the Wilds (a legend-rule death of a duplicate Damia is a creature dying -> scry)\", \"Pharika's Mender (returns a dead Damia; a returned card shrinks Damia's next refill by one -- why Mender",
+  "cpp": [
+   "src/cards/CardDatabase.h (beside upkeep_draw, ~line 781) + CardDatabase.cpp (beside params.value(\"upkeep_draw\"), ~line 2145):CardParams: bool skip_draw_step = f",
+   "src/core/SpellEffects.h (next to PerformUpkeepDrawLossAndSelfReturn, ~40575):new inline bool PerformUpkeepDrawToHandSize(GameState&) and inline bool SkipsDrawSt",
+   "src/core/GameEngine.cpp:854-873 (UpkeepStep):GameEngine::UpkeepStep: Call `if (!PerformUpkeepDrawToHandSize(state)) { MarkLostOnDraw(state); return; }` as the F"
+  ],
+  "n_cpp": 8,
+  "deferrals": "[]",
+  "risks": "[\"Any heuristic/evaluator that assumes one natural draw per turn (duel win-probability features, NcK keep conditions, hold-vs-deploy) misreads a Damia board; none is deck-specific today, flag if Gorgons play looks hand-starved/over-full.\", \"Paradox Haze extra upkeeps would need the call inside the p"
+ },
+ {
+  "deck": "Gorgons",
+  "file": "Gorgons/gaze-of-granite.json",
+  "name": "Gaze of Granite",
+  "tier": "Tier 2 (new param + resolver on the existing P2 destroy-all core, the existing {X} cast-variant branch shape (Debt to the Deathless / Starstorm), and the existing DF/DN pre-float axis)",
+  "shared_with": "[\"Vraska the Unseen (this deck): the shared destroy core; Reaper of the Wilds' dies->scry fires off the sweep's deaths; Pharika's Mender can return a swept creature/enchantment\", \"Hythonia the Cruel (",
+  "cpp": [
+   "src/cards/CardDatabase.h (beside destroy_all_type_mask ~6537) + CardDatabase.cpp (~3151):CardParams: bool destroy_each_nonland_mv_le_x = false; parsed with para",
+   "src/core/SpellEffects.h (beside ResolveDestroyAll ~29474 / W14RatchetDestroySet ~56180):new GazeDestroySet(state, x, out) + ResolveDestroyEachNonlandMvLeX(state",
+   "src/core/EffectHandler.cpp ResolveImpl custom-spell branch (~1068, beside ResolveDestroyAll):executor resolution: if (def.params.destroy_each_nonland_mv_le_x) R"
+  ],
+  "n_cpp": 13,
+  "deferrals": "[]",
+  "risks": "[\"The threshold fold is exact on the cast-time board. A permanent entering in response with an MV between thresholds (the small set's only flash permanent is Merfolk's Vodalian Hexcatcher) would make a cheaper folded X miss it; the search does not model that response at X-choice time anyway. If the "
+ },
+ {
+  "deck": "Gorgons",
+  "file": "Gorgons/hythonia-the-cruel.json",
+  "name": "Hythonia the Cruel",
+  "tier": "Tier 3 (MONSTROSITY, shared with Keepsake Gorgon -- design lives in keepsake-gorgon.json; the trigger reuses the P2 destroy-all core)",
+  "shared_with": "[\"Keepsake Gorgon (Monstrosity design, resolver, key folds -- see keepsake-gorgon.json)\", \"Wrath of God / Day of Judgment / Elspeth's -3 (Boros Control drafts: the P2 DestroyAllTogether core)\", \"Reape",
+  "cpp": [
+   "(all of keepsake-gorgon.json's Monstrosity plumbing):PermAbilityMode::Monstrosity, Permanent::monstrous, CardParams monstrosity_cost / monstrosity_counters, Emi",
+   "src/cards/CardDatabase.h:CardParams: std::string monstrous_destroy_all_non_subtype; (loader beside destroy_all_types, CardDatabase.h ~l.6531).",
+   "src/core/SpellEffects.h:ResolveMonstrosity (new, see Keepsake) -- the destroy-all branch: After counters + monstrous + the InlineTrigger priority point (descrip"
+  ],
+  "n_cpp": 4,
+  "deferrals": "[]",
+  "risks": "[\"Under EE + Opalescence the wipe takes our lands: the search must see it (it does, through the live type check). Do NOT add a provider prune refusing the activation on such boards without USER agreement.\", \"Doomed-mana float: without the DF/DN axis a doomed Birds/land cannot float first (minor loss"
+ },
+ {
+  "deck": "Gorgons",
+  "file": "Gorgons/keepsake-gorgon.json",
+  "name": "Keepsake Gorgon",
+  "tier": "Tier 3 (new mechanic MONSTROSITY, designed once with Hythonia the Cruel; deathtouch is Tier 1 and already honoured everywhere)",
+  "shared_with": "[\"Hythonia the Cruel (same Monstrosity mode, resolver, Permanent::monstrous; different trigger effect)\", \"Visara the Dreadful ({T}: destroy target creature, can't be regenerated -- same DestroyTargetS",
+  "cpp": [
+   "src/cards/CardDatabase.h (CardParams) + CardDatabase.cpp loader:CardParams: std::optional<ManaCost> monstrosity_cost; int monstrosity_counters = 0; std::string ",
+   "src/core/Permanent.h:struct Permanent (bit-field run beside coated_artifact_eot, ~l.988): bool monstrous : 1 = false; (Xathrid adds petrified + a 2-bit petrific",
+   "src/core/Permanent.h:enum class PermAbilityMode (append LAST after StoneBrainExtirpate) + PermAbilityTaps exclusion list (~l.600-625): Append Monstrosity; add `"
+  ],
+  "n_cpp": 16,
+  "deferrals": "[]",
+  "risks": "[\"Our-turn activation has NO response window for the opponent (engine-wide G1 gap; docs/design/duel-control-response-architecture.md section 9). The InlineTrigger point for the TRIGGER is the one response route; EE's Wave-in-response to save its target depends on it.\", \"Counters on the projection cr"
+ },
+ {
+  "deck": "Gorgons",
+  "file": "Gorgons/pharikas-mender.json",
+  "name": "Pharika's Mender",
+  "tier": "Tier 2: rides the existing Timeless Witness / Eternal Witness machinery (etb_return_gy_to_hand) plus two small new params -- a card-type filter on the legal set and a searched DECLINE variant for 'you",
+  "shared_with": "[\"Eternal Witness / Timeless Witness (AccomplishedAlchemist, Prevent Damage sideboards): same param and resolver -- must stay byte-identical\", \"Forge Anew (Colossus Hammer): the filtered-graveyard sha",
+  "cpp": [
+   "src/cards/CardDatabase.h:3360 (beside etb_return_gy_to_hand; doc block 3319) + CardDatabase.cpp:2919:CardParams: std::uint32_t etb_return_gy_type_mask = 0 (pars",
+   "src/core/SpellEffects.h:31453 (ResolveEtbReturnGyToHand) + its call at :20507 (FireOwnEtbTriggers):ResolveEtbReturnGyToHand: Add a `const CardParams* p` (or mas",
+   "src/ai/DecisionProvider.h:5241:GyReturnToHandPick: Add an overload taking `const std::vector<int>& legal` (returns an ordinal into legal, the GyEquipmentReturnP"
+  ],
+  "n_cpp": 5,
+  "deferrals": "[]",
+  "risks": "[\"The gw post-pass handles CastFromHand only (TurnSolver.cpp:63306); Mender has no other entry route in this deck (no Vial/flicker/reanimation), so the unpinned base on a put path is the existing Witness convention.\", \"GyReturnToHandPick overrides in deck providers (none found besides the base) must"
+ },
+ {
+  "deck": "Gorgons",
+  "file": "Gorgons/reaper-of-the-wilds.json",
+  "name": "Reaper of the Wilds",
+  "tier": "Tier 3 (three pieces of new infrastructure: an any-creature dies-watcher that scries, a temp-deathtouch bit with instant-speed activations in the duel windows, and a hexproof-in-response route that ma",
+  "shared_with": "[\"Damia, Sage of Stone / Visara / Keepsake Gorgon / Hythonia / Sisters of Stone Death / Xathrid Gorgon (this deck's deathtouch blockers and destroy effects: every kill they make feeds the scry, and op",
+  "cpp": [
+   "src/cards/CardDatabase.h (beside untap_self_on_any_creature_dies, ~2452) + CardDatabase.cpp:CardParams: int any_other_creature_dies_scry = 0; std::optional<Mana",
+   "src/core/SpellEffects.h OnCreatureDies (22312; beside UntapOnAnyCreatureDies / FireProjectionOppDies at 22345-22347):new ResolveDeathScryWatchers(state, dead_ca",
+   "src/core/SpellEffects.h death batch sites: ApplyMassDeathBulk (~33225), the per-death SBA loop (~33300-33330), DestroyRemoveTogether/DestroyFireTogether, Enforc"
+  ],
+  "n_cpp": 11,
+  "deferrals": "[]",
+  "risks": "[\"G1 (duel-stack-priority.md): no priority after an ACTIVATED ability on the active side's turn -- a hexproof answer to the opponent's Parallax Wave / pinger activation on THEIR turn has no window. Verify whether W3 closed it; if not, it is a duel-layer gap this card inherits (state it in the bracke"
+ },
+ {
+  "deck": "Gorgons",
+  "file": "Gorgons/sisters-of-stone-death.json",
+  "name": "Sisters of Stone Death",
+  "tier": "Tier 3 -- three new mechanics: (A) a TARGETED blocking requirement ('target creature blocks THIS creature this turn if able', CR 509.1c) -- the engine's lure is attacker-scoped only; (B) an activated ",
+  "shared_with": "[\"Visara the Dreadful (this deck): the active-side after-blockers menu and its human branch (S8 / V7)\", \"Parallax Wave (Enchanted Evening): FadeExilePermanent + ActiveBlockExiles + AttackerBlockAnswer",
+  "cpp": [
+   "src/cards/CardDatabase.h/.cpp:CardParams::target_must_block_self_cost, exile_combat_partner_cost, return_exiled_with_self_cost (std::optional<ManaCost>): S0: th",
+   "src/core/Permanent.h (+ Dominance.h:243/248, DuelWire.cpp:216/248 static_asserts and field list):Permanent::must_block_source (int, 0 = none): S1: the card numb",
+   "src/ai/Blocking.cpp/.h (LureObeyed ~:620, LegalDeclaration ~:249, RulePlan step 0 ~:1036, EnumerateDeclarations emit ~:1433-1452, MayDieToABlock ~:1600, Survive"
+  ],
+  "n_cpp": 13,
+  "deferrals": "[]",
+  "risks": "[\"Timing approximation: (1) is offered in main 1 (legal) rather than in the declare-attackers step (no active-side before-blocks window exists in the duel driver). It reveals the forced creature before attacks; the opponent can respond in its AfterCast-like windows only if abilities open one. State "
+ },
+ {
+  "deck": "Gorgons",
+  "file": "Gorgons/visara-the-dreadful.json",
+  "name": "Visara the Dreadful",
+  "tier": "Tier 2 -- a small extension of the existing P18 tap-ability family (CardParams::tap_discard_abilities): one new row flag (`discard`: false = no discard cost) and one new effect (`destroy_target_creatu",
+  "shared_with": "[\"Sisters of Stone Death (this deck): the active-side after-blockers human branch (S8) and the duel removal windows\", \"Jaya Ballard, Task Mage (Madness) / Plargg: same P18 family -- the discard=false ",
+  "cpp": [
+   "src/cards/CardDatabase.h (~:658-669) + src/cards/CardDatabase.cpp (~:3778-3790):CardParams::TapDiscardAbilityParam; the tap_discard_abilities loader: V1: add `b",
+   "src/core/SpellEffects.h (~:50995-51080):TapDiscardTargetLegal / TapDiscardTargeted / TapDiscardTargets / ResolveTapDiscardEffect: V2: new effect `destroy_target",
+   "src/ai/TurnSolver.cpp (~:58862-58922):CollectActions, the P18 tap+discard block: V3: for a row with !ab.discard: skip the `any_card` gate (it currently suppress"
+  ],
+  "n_cpp": 8,
+  "deferrals": "[]",
+  "risks": "[\"The P18 family name says 'discard'; a reader may assume every row discards. Document discard=false in the struct comment and in control-decks-p18.md.\", \"Four hand-count walks (V4) silently drop actions if missed -- the test for an empty-hand plan is the guard.\", \"Own-creature targets are kept (no "
+ },
+ {
+  "deck": "Gorgons",
+  "file": "Gorgons/vraska-the-unseen.json",
+  "name": "Vraska the Unseen",
+  "tier": "Tier 3 (new mechanics: an until-your-next-turn delayed trigger on combat damage TO a planeswalker, and a token whose combat damage to a player makes that player lose; the -3 is Tier 1-2 reuse of the P",
+  "shared_with": "[\"Gaze of Granite (this deck): both destroy through the shared DestroyRemoveTogether/DestroyFireTogether core; Reaper of the Wilds' dies->scry fires off both\", \"Keepsake Gorgon / Visara / Hythonia (th",
+  "cpp": [
+   "src/cards/CardDatabase.h (~2311 LoyaltyAbilityParam comment; ~6663 beside damage_to_opp_hand_distinct_mv_lose):CardParams: Document the three new loyalty effect",
+   "src/cards/CardDatabase.cpp (~3974):param parse: p.combat_damage_to_player_loses_game = params.value(\"combat_damage_to_player_loses_game\", false); (loyalty_abili",
+   "src/core/Permanent.h (bit-field run near mv_animated_p0/p1 ~994, maze_shield_eot ~1027):Permanent: New bit `bool walker_dmg_destroys : 1 = false;` -- Vraska +1'"
+  ],
+  "n_cpp": 19,
+  "deferrals": "[]",
+  "risks": "[\"SearchesWalkerCastActivation is generic default OFF (MTG_WALKER_CAST_ACTIVATE); without a Gorgons opt-in the cast-turn +1 is only reachable from a later main's loyalty menu. This generic lever gates a searched capability ('delete, don't lever'): parent should surface it.\", \"MTG_DUEL_PW_LEAF (USER-"
+ },
+ {
+  "deck": "Gorgons",
+  "file": "Gorgons/xathrid-gorgon.json",
+  "name": "Xathrid Gorgon",
+  "tier": "Tier 3 (new per-object PETRIFIED state: layer 4 Artifact + layer 5 colorless + layer 6 defender + an activation prohibition that INCLUDES mana abilities; a {T} creature activation with a searched targ",
+  "shared_with": "[\"Liquimetal Coating / Liquimetal Torque (Artifact Destruction drafts: the P15 layer-4 per-object grant and TapGrantArtifact target emission)\", \"Pithing Needle / Karn, the Great Creator / Overwhelming",
+  "cpp": [
+   "src/cards/CardDatabase.h + loader:CardParams: std::optional<ManaCost> tap_petrify_target_cost; (target = any creature).",
+   "src/core/Permanent.h:struct Permanent (bit-field run beside coated_artifact_eot / monstrous): bool petrified : 1 = false; uint8_t petrification_counters : 2 = 0",
+   "src/core/Card.h:Card::m_ts_mask bits (l.586-598): static constexpr uint8_t kTsPetrified = 128; (the last free bit). Meaning: this refresh zeroed the colour and "
+  ],
+  "n_cpp": 13,
+  "deferrals": "[]",
+  "risks": "[\"Card::m_ts_mask has ONE free bit (128); kTsPetrified takes it. A future layer-5/6 effect will need Card space (Card is fully packed at 136 bytes).\", \"The P15 refresh is now armed in every game that includes the Gorgons list (both sides via ArmCrossSide): a small per-checkpoint cost for the opponen"
+ }
+]

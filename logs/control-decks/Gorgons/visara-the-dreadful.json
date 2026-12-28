@@ -1,0 +1,112 @@
+{
+  "name": "Visara the Dreadful",
+  "scryfall": {
+    "mana_cost": "{3}{B}{B}{B}",
+    "type_line": "Legendary Creature \u2014 Gorgon",
+    "oracle_text": "Flying\n{T}: Destroy target creature. It can't be regenerated.",
+    "pt": "5/5"
+  },
+  "tier": "Tier 2 -- a small extension of the existing P18 tap-ability family (CardParams::tap_discard_abilities): one new row flag (`discard`: false = no discard cost) and one new effect (`destroy_target_creature`). Everything else (searched target pin, both-worlds resolver, duel off-turn responder menu, Rings copy, human-play entries) is reused. Plus one small Tier-2 addition: the row in the active side's own after-blockers menu (OffTurnActiveOptions), which today holds only pingers/Maze.",
+  "goldfish_behaviour": "A 6-mana 5/5 flier (legend rule via the existing SBA; 2 copies). The tap ability is legal on the goldfish's scheduled spawns (vanilla bodies that never block) and on our own creatures; destroying either changes nothing a turn-to-win line wants, so the search simply never prefers it over attacking (the spawns never block, so killing one buys no damage). No fold needed: every target stays a legal, searched option and the rollout prices it. Gorgons is a duel-only control deck; goldfish only has to stay byte-identical for other decks, which it does because every new code path is gated on the new param/effect.",
+  "duel_behaviour": "The deck's repeatable hard removal. Summoning sickness applies to {T} (CanTapNow; haste would lift it). Legal targets: EVERY creature on the battlefield, either side, by CURRENT characteristics (an Opalescence-animated Parallax Wave / Enchantress's Presence / Utopia Sprawl / Exploration in EE IS a creature and IS a legal target; an unanimated enchantment is not), minus shroud (any controller), hexproof on theirs, protection from black / from the source (ProtectedFromSource with is_spell=false: Emrakul's 'protection from colored SPELLS' does NOT stop an ability, CR 702.16b). Indestructible (Ulamog, the Ceaseless Hunger / the Infinite Gyre) is a legal target that survives (the destroy does nothing) -- kept as a legal option, the search prices it. Phantasmal Image (Merfolk) is sacrificed when targeted (PermanentBecomesTarget). Timing: our main phases (kill a blocker-to-be, or a value creature) OR held untapped through the opponent's turn and fired in its windows (after attackers: kill an attacker -- it is removed from combat; after blockers; end step: kill anything and untap for our turn = the classic Royal Assassin rhythm; after a cast: kill the creature an aura/pump spell targets). Also in OUR combat after blockers (kill a blocker so our blocked attacker survives -- the attacker stays blocked, CR 509.1h). Attacking with Visara taps it (no vigilance): attack vs hold-for-kill is a real searched trade-off. 'It can't be regenerated': no small-set opponent (EE, Stompy Surprise, Merfolk, Unpredictable Cyclone, Midrange Burn) has a regeneration ability, so it is inert in the small set, but it is recorded faithfully (DestroyRemoveTogether may_regenerate=false) because the wider pool regenerates (Ezuri, Krosan Warchief, Golgari Grave-Troll, Korlash, Deathbellow Raider, Dimir House Guard, Dawn Charm).",
+  "cards_json_entry": {
+    "name": "Visara the Dreadful",
+    "mana_cost": "{3}{B}{B}{B}",
+    "types": ["Creature"],
+    "supertypes": ["Legendary"],
+    "subtypes": ["Gorgon"],
+    "keywords": ["Flying"],
+    "power": 5,
+    "toughness": 5,
+    "template": "custom",
+    "parameters": {
+      "tap_discard_abilities": [
+        { "cost": "", "effect": "destroy_target_creature", "no_regen": true, "discard": false }
+      ]
+    },
+    "oracle_text": "Flying\n{T}: Destroy target creature. It can't be regenerated. [Flying is a keyword. The {T} ability rides the P18 tap-ability family (tap_discard_abilities) as a NO-DISCARD row (discard false: no card is discarded, no madness / Monument fan) with effect destroy_target_creature: {T} is the whole cost (summoning sickness applies, CR 302.6). TARGET = a SEARCHED pin of the Action (TapDiscardPin target): every creature on the battlefield either side by CURRENT characteristics (an Opalescence-animated enchantment counts), not shroud, not hexproof on theirs, not protected from a black ability (protection from colored SPELLS -- Emrakul -- does not stop it); an indestructible creature is a legal target that survives. 'It can't be regenerated' (CR 701.15c): the shared DestroyRemoveTogether with may_regenerate=false -- no shield is used. Becomes-the-target triggers (Phantasmal Image) and ward resolve first. Instant speed: offered in every duel response window on the opponent's turn and in our own combat after blockers. A Rings of Brighthearth copy (not in this list) would copy it. HUMAN PLAY: one main-phase entry per legal target; the duel response menus list every legal target.]"
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h (~:658-669) + src/cards/CardDatabase.cpp (~:3778-3790)",
+      "function_or_struct": "CardParams::TapDiscardAbilityParam; the tap_discard_abilities loader",
+      "what": "V1: add `bool discard = true;` to TapDiscardAbilityParam and parse `ab.discard = ta.value(\"discard\", true);`. Validate `effect` against the known set at load (throw on an unknown effect string -- today an unknown effect silently resolves as nothing because TapDiscardTargeted returns false). Document the new effect `destroy_target_creature` (+ no_regen) in the struct comment.",
+      "why": "Visara is the P18 shape minus the discard. Reusing the family gives the searched target pin (@tda/...), the both-worlds resolver, the duel off-turn menu, human-play entries and the Rings copy for free; a separate mode would duplicate ~10 sites."
+    },
+    {
+      "file": "src/core/SpellEffects.h (~:50995-51080)",
+      "function_or_struct": "TapDiscardTargetLegal / TapDiscardTargeted / TapDiscardTargets / ResolveTapDiscardEffect",
+      "what": "V2: new effect `destroy_target_creature`. Legal: the P1a DestroyTargetLegal(s, controller, q, spec, src_colors) with spec{type_mask=kDestroyTypeCreature, n_max=1, ability=true} (SpellEffects.h:29154 -- current characteristics incl. is_animated, shroud, opposing hexproof, ProtectedFromSource with is_spell=false). Do NOT set destroy_target_types / destroy_target_no_regenerate on the card: HasExactDestroyTarget would then treat Visara as a destroy SPELL in the P1a cast fan. TapDiscardTargeted: add the effect. Resolve: re-check legality (608.2b), then PermanentBecomesTarget(state, target) (Phantasmal Image: sacrificed, nothing destroyed) and ward::Settle(state, controller, target, ward::Via::Ability) (FadeExilePermanent's order, SpellEffects.h:30834ff), then `DestroyRemoveTogether(state, {target}, label, gone, unearth_left, /*sba=*/false, /*may_regenerate=*/!ab.no_regen)` + `DestroyFireTogether(state, controller, gone, unearth_left)` (the destroy_target_color_permanent branch's shape). Indestructible is honoured inside DestroyRemoveTogether.",
+      "why": "Clause 2 and 'can't be regenerated'. One resolver shared by executor, rollout and duel menus (lockstep by construction)."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp (~:58862-58922)",
+      "function_or_struct": "CollectActions, the P18 tap+discard block",
+      "what": "V3: for a row with !ab.discard: skip the `any_card` gate (it currently suppresses EVERY ability when the hand is empty), use dpins = {\"\"} and no madness fan (push the Action directly, discard_name empty), MonumentModeSeqs(state, me, 0). Targets: TapDiscardTargets (all legal, both sides); provider hook TapDiscardTargetCandidates(state, me, \"destroy_target_creature\", tgts) may ORDER/RESTRICT (Gorgons provider: opposing creatures by threat first; own creatures last). Keep own creatures in the set (killing an own creature is legal and can matter: a dies payoff, a creature we stole with Sisters going back to its owner's graveyard) -- no engine fold. Set a.eval from the target's value (ordering only). Every target is its own Action: no greedy pick; 'do nothing more' stays the phase's.",
+      "why": "Without this the row is never offered on an empty hand and every variant would wrongly require a discard."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp (~:20126 TapDiscardActionDraws, ~:20141 SubsetDiscardOutletsUnpayable, ~:20814 rule 8, ~:28830 vamp_outlet)",
+      "function_or_struct": "the discard-outlet hand-count walks",
+      "what": "V4: these treat EVERY TapDiscardAbility action as a discard outlet (kVfOut / vamp_outlet). Decode the pin (DecodeTapDiscardPin) and treat a !discard row as NOT an outlet; otherwise a plan whose casts empty the hand is rejected as 'outlet unpayable' and Visara's activation silently vanishes from that plan (the 91009/91011 bug class).",
+      "why": "Silent loss of Visara lines whenever the hand is empty -- exactly the late-game control state."
+    },
+    {
+      "file": "src/core/SpellEffects.h (~:56728 PermAbilitySourceLive; ~:58943 ApplyPermAbility case TapDiscardAbility)",
+      "function_or_struct": "liveness + apply",
+      "what": "V5: PermAbilitySourceLive: skip ActivationDiscardPayable for a !discard row. ApplyPermAbility: for a !discard row skip ChooseActivationDiscardIndex / DiscardCardFromHand / ResolvePendingMadness / the cards_cycled_or_discarded counter; keep the Rings copy and ResolveTapDiscardEffect. The {T} is the shared tail (TapDiscardAbility is already a tapping mode in PermAbilityTaps).",
+      "why": "A discard-free row must not discard or require a card."
+    },
+    {
+      "file": "src/ai/duel/OffTurnResponses.inc (~:554-603, ~:688 OffTurnWindows)",
+      "function_or_struct": "the P18 responder menu (Jaya block)",
+      "what": "V6: for a !discard row iterate ONE pseudo-discard (disc = 0, label without 'discard ...'); for effect destroy_target_creature: RemovalSourceOk(c, src), targets = XTargets(c, q -> TapDiscardTargetLegal(X, 1, ab, q.card.m_number)) (X's creatures; our own are not offered off-turn -- state it as GAP own_destroy_in_window, the Karakas precedent), resolve = ResolveTapDiscardEffect(g, 1, *dd, abv, t, nm). OffTurnWindows already ORs AllOffWindows for any tap_discard_abilities row. Every window (DrawStep, BeginCombat, AfterAttackers, AfterBlockers, EndStep, AfterCast) is offered by default (MTG_DUEL_REMOVAL_WINDOW_RULE stays off). The W3-HOLD walk (DuelHold.cpp) reads these menus, so the value of holding Visara untapped is priced automatically.",
+      "why": "Visara at instant speed on the opponent's turn is the card's main duel mode."
+    },
+    {
+      "file": "src/ai/duel/OffTurnResponses.inc (~:790 OffTurnActiveWindows, ~:813 OffTurnActiveOptions)",
+      "function_or_struct": "the ACTIVE side's own after-blockers priority",
+      "what": "V7: add an untapped, CanTapNow tap_discard row with effect destroy_target_creature (no discard) to OffTurnActiveWindows' `any` and to OffTurnActiveOptions: one Option per ActiveTargetNums(X, site) creature that is legal (TapDiscardTargetLegal(X, 0, ab, t)); pay_active = tap the source + ResolveTapDiscardEffect(g, 0, *dd, ab, t, nm). (Jaya's P18 rows could join the same block; not required here.) Human active side: ActiveAfterBlockersPut offers only ActiveBlockExiles to a human today -- state the human gap or extend (see Sisters draft, shared change S8).",
+      "why": "Kill a blocker after blocks (our Reaper/Sisters survives) is a real line; today no tap-destroy exists in that window."
+    },
+    {
+      "file": "src/ai/duel/GorgonsDuel.cpp / DecisionProviders.cpp GorgonsProvider",
+      "function_or_struct": "TapDiscardTargetCandidates override (optional)",
+      "what": "V8 (provider, ORDER only by default): order opposing creatures by threat (power, evasion, deathtouch, Hornet Queen tokens last vs the Queen itself), own creatures last. No restriction without data.",
+      "why": "Ordering improves budgeted search without removing lines."
+    }
+  ],
+  "viewer_decisions": [
+    { "choice": "Activate Visara and which creature to destroy (our main phase)", "bucket": "A", "wiring": "P18 human play already emits one unpinned main_phase entry per (ability, target); with discard=false nothing is asked at resolution. Verify the entry label names the target." },
+    { "choice": "Activate Visara in a duel response window (opponent's turn) and its target", "bucket": "A", "wiring": "duel_window menu (MenuCtx::human keeps every legal option) lists 'Visara the Dreadful (destroy_target_creature) -> <creature>'. Make the label read naturally (drop the effect slug)." },
+    { "choice": "Activate Visara in our own after-blockers window", "bucket": "A (gap today)", "wiring": "ActiveAfterBlockersPut offers OffTurnActiveOptions only to the AI (`human == nullptr`); a human active side would not see it. Extend the human branch to include the new row (shared with Sisters' exile, S8) or disclose."}
+  ],
+  "search_decisions": [
+    { "decision": "Whether to activate (vs attack / vs hold for the opponent's turn)", "how searched": "Main phase: the Action is one more option beside the idle pass and the attack declaration; off-turn: the responder exchange searches each option beside pass; the hold value reaches our main-phase search through the W3-HOLD walk over the same menus." },
+    { "decision": "Which creature", "how searched": "One Action / Option per legal target (both sides on our turn; X's creatures off-turn and in our after-blockers window); provider may only order/restrict via TapDiscardTargetCandidates." },
+    { "decision": "Rollout beyond the horizon", "how searched": "Playout policy (permitted greedy beyond the horizon) via the same CollectActions list -- no new code." }
+  ],
+  "tests": [
+    { "what": "test_ctl_gorgons.cpp: card data -- Visara loads with one tap_discard row, discard=false, effect destroy_target_creature, no_regen=true; an unknown effect string throws at load.", "fails_without": "V1" },
+    { "what": "CollectActions on a duel board (duel_hex_search), Visara not sick, EMPTY hand, opposing 2/2 + opposing hexproof 2/2 + own 1/1: exactly one TapDiscardAbility action per legal target (opposing 2/2, own 1/1, Visara itself), none for the hexproof one, none with a discard_name; a summoning-sick Visara -> none.", "fails_without": "V2/V3 (any_card gate drops all on an empty hand)" },
+    { "what": "Apply the pinned action: the target is destroyed (graveyard), Visara tapped, hand unchanged; a target with a regeneration shield up (Golgari Grave-Troll with RegenShieldUp) still dies; an indestructible target (Ulamog, the Ceaseless Hunger) survives.", "fails_without": "V2/V5" },
+    { "what": "Opalescence on the battlefield: an opposing Parallax Wave (animated) is a legal target and is destroyed; without Opalescence it is not a target. Emrakul (protection from colored spells) IS a legal target.", "fails_without": "V2 (legality via DestroyTargetLegal spec.ability=true)" },
+    { "what": "Targeting a Phantasmal Image copy sacrifices it (graveyard via sacrifice, no destroy event).", "fails_without": "V2 PermanentBecomesTarget call" },
+    { "what": "SubsetDiscardOutletsUnpayable / rule-8: a plan 'cast the last hand card, then Visara -> X' is admitted (not rejected as an unpayable outlet).", "fails_without": "V4" },
+    { "what": "test_w3_off.cpp shape: OffTurnOptions in the responder EndStep and AfterAttackers windows with an untapped Visara (own state) and an opposing attacker in X's state: an option 'Visara ... -> <creature>' exists, pay taps Visara (and its projection via pay_active), resolve destroys it in X's state; no discard happens.", "fails_without": "V6" },
+    { "what": "OffTurnActiveOptions at AfterBlockers: our attacker blocked by an opposing 3/3, untapped Visara at home: option to destroy the blocker; after it the attacker stays blocked and deals no damage (no trample).", "fails_without": "V7" }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Sisters of Stone Death (this deck): the active-side after-blockers human branch (S8) and the duel removal windows",
+    "Jaya Ballard, Task Mage (Madness) / Plargg: same P18 family -- the discard=false flag must leave their rows byte-identical",
+    "Vraska the Unseen / Hythonia / Keepsake Gorgon (this deck, other agents): other destroy-target-creature sources; reuse DestroyTargetLegal spec{creature, ability} for activated/loyalty destroys"
+  ],
+  "risks": [
+    "The P18 family name says 'discard'; a reader may assume every row discards. Document discard=false in the struct comment and in control-decks-p18.md.",
+    "Four hand-count walks (V4) silently drop actions if missed -- the test for an empty-hand plan is the guard.",
+    "Own-creature targets are kept (no fold): slightly wider menus; provider ordering puts them last.",
+    "Off-turn: our own creatures are not offered as targets (GAP own_destroy_in_window) -- e.g. killing our own creature in response to a steal; disclose.",
+    "Legend rule: two copies in the list; the second is a dead draw while one is out (correct, existing SBA)."
+  ]
+}

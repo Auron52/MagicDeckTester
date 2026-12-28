@@ -437,6 +437,123 @@ status is X-2.)
 
 (The LD target order is X-6. The discard-lock fairness rule is X-8.)
 
+### Gorgons (`wip/ctl-gorgons`; ledger `docs/design/analysis-Gorgons.md`; research `logs/control-decks/Gorgons/`)
+
+New deck, 2026-12-28. All ten cards are implemented and unit tests are written, but nothing is built or measured yet:
+the parent's combined run does that. So none of these provider drafts has numbers yet. Each is a default to approve
+or amend, and stays OFF until you approve it. Adoption still needs a measurement after that.
+
+**GOR-0. Approve the cast order?** (sequencing within one main phase; every line stays searched)
+- **Order:**
+  - 1 land drop
+  - 2 Exploration (before the second land, so its extra drop is available this turn)
+  - 3 Kodama's Reach when Exploration has an unused drop (the basic it puts in hand can be played at once)
+  - 4 second land drop (Exploration; a Dimir Aqueduct here bounces a land already tapped for mana)
+  - 5 Utopia Sprawl (on an untapped Forest, before that Forest is tapped)
+  - 6 Birds of Paradise
+  - 7 Kodama's Reach (otherwise)
+  - 8 Urza's Incubator (before any Gorgon spell)
+  - 9 Gaze of Granite (before we add our own permanents to the board it wipes)
+  - 10 Pharika's Mender (its returned card may be castable this turn)
+  - 11 Reaper of the Wilds
+  - 12 Keepsake Gorgon
+  - 13 Vraska the Unseen
+  - 14 Visara the Dreadful
+  - 15 Hythonia the Cruel
+  - 16 Xathrid Gorgon
+  - 17 Damia, Sage of Stone
+  - 18 Sisters of Stone Death
+- Activations (Monstrosity, Visara, Xathrid, Sisters, Reaper) are not in the order: their timing is searched.
+- **Default:** the generic order. A lever `MTG_GORGONS_ORDER` would be added, default OFF until approved.
+- **Recommendation:** approve. Damia goes late because her refill wants an empty hand at our next upkeep.
+
+**GOR-1. Main 1 or main 2?** (X-1: "in 1v1, cast in main 1 only when it impacts combat")
+- **Main 1:** Gaze of Granite and Vraska -3, when they remove a blocker before we attack. Sisters' {G} is activated in
+  main 1 by construction (no beginning-of-combat window). Birds, Sprawl, Exploration, Reach and land drops only when the
+  mana enables a main-1 play listed here.
+- **Main 2:** every creature spell (none has haste), Incubator, Kodama's Reach otherwise, Vraska's +1/-7, Mender.
+- **Default:** X-1 as written. **Recommendation:** approve.
+
+**GOR-2. Discard buckets** (quotas filled first, net of board; sub-buckets fungible upward; within a bucket shed by
+distance-to-playable; diminishing returns)
+- **B1 Lands:** quota 6, counting lands on the battlefield plus lands in hand; Terramorphic counts as its basic.
+  Colours: one B source and one G source before any third copy of a colour. A third B source counts while Visara is
+  held (BBB).
+- **B2 Mana accelerants:** quota 2, net of the board's Birds and Sprawls. Fill order: Utopia Sprawl, Birds, Kodama's
+  Reach, Urza's Incubator (only while two or more Gorgons are in hand), Exploration (only with two or more lands in hand).
+- **B3 Removal:** quota 2, scaled per opponent (GOR-4). Fill order: Keepsake Gorgon, Visara, Vraska, Hythonia, Gaze of
+  Granite, Xathrid Gorgon.
+- **B4 Value / threat:** quota 1. Fill order: Damia (a refill makes any later discard cheap), Reaper, Mender (only with
+  a creature or enchantment in our graveyard), Sisters.
+- **B5 Excess:** everything over quota. Shed the highest-MV card first, i.e. the one furthest from castable.
+- **Default:** generic cleanup discard. A lever `MTG_GORGONS_BUCKET_DISCARD` would be added, default OFF until approved.
+- **Recommendation:** approve.
+
+**GOR-3. Mulligan via the buckets** (USER 2026-12-26: no mulligan-only rules)
+- **Bottom:** the bucket shed order from GOR-2.
+- **Keep:** if the hand's bucket fill is at least the expected fill after a mulligan (the stopgap). In practice that
+  means 2-5 lands, with a B2 card counting as half a land for the top end, and at least one card that can be cast by T4.
+- **Default:** the current generic keep. **Recommendation:** approve the bucket route as the stopgap.
+
+**GOR-4. Interaction scaling per opponent** (the B3 quota)
+- Stompy and Merfolk (creature decks): 3.
+- Enchanted Evening: 2, with Vraska and Gaze first because they hit enchantments.
+- Midrange Burn: 2.
+- Unpredictable Cyclone: 2, with Visara, then Vraska, then Keepsake first: they answer Emrakul through protection from
+  colored spells, and Gaze and Hythonia's wipe are poor against one huge threat.
+- **Default:** 2 for every opponent. **Recommendation:** approve.
+
+**GOR-5. Goldfish-disabled?**
+- **Options:** a `decks/Gorgons/Gorgons.modes.json` with `goldfish:false`, as Enchanted Evening has, or no marker, as
+  the 15 other control decks have.
+- **Default:** no marker.
+- **Recommendation:** no marker. The deck does goldfish, slowly, through fat deathtouch beaters.
+
+**GOR-6. Urza's Incubator creature type.**
+- The engine fixes it to the controller's dominant creature subtype, so here it is Gorgon (21 cards; Bird 3, Wizard 3).
+  It is a game constant: executor and rollout agree, and it is in the sim key.
+- Another choice buys nothing. Bird would save 0 (Birds costs {G}, and Incubator reduces generic mana only). Wizard
+  reduces Damia only, and Damia is a Gorgon.
+- **Default:** Gorgon, not searched (a sound fold). **Recommendation:** confirm.
+
+**GOR-7. Vraska: search the cast-turn +1, and value her loyalty when blocking?**
+- **Cast-turn +1:** today `MTG_WALKER_CAST_ACTIVATE` is OFF, so casting Vraska and using a loyalty ability in the same
+  main phase is not searched in main 1; it can only happen from a later main's loyalty menu. The cast-variant table
+  already lists the +1, so turning the flag on makes it searched. A default-off flag that gates a searched capability
+  is the "delete, don't lever" shape, so the cross-deck answer may be to delete the flag.
+- **Blocking:** with `MTG_DUEL_PW_LEAF` OFF, our block search gives Vraska's loyalty no value and never chump-blocks to
+  protect her.
+- **Default:** both OFF (unchanged). **Recommendation:** opt Gorgons into the cast-turn +1 (a capability, not a
+  heuristic). Decide `MTG_DUEL_PW_LEAF` cross-deck, after the parent's duel run shows whether Vraska dies to attacks.
+
+**GOR-8. Reaper's scry inside the search: leave it unbranched?**
+- The real game and the blind next-upkeep scry use the chooser. Inside the search it uses the engine's standard scry
+  heuristic, like every other scry trigger.
+- **Default:** unbranched. **Recommendation:** keep, consistent with the other scries.
+
+**GOR-9. Sign off the PROVISIONAL deferrals** (each is bracket-noted in cards.json)
+- (a) Reaper: hexproof is not offered against the opponent's ACTIVATED abilities on its own turn. No card gets a
+  priority window there yet (duel gap G1).
+- (b) Visara and Xathrid: our own creatures are not offered as off-turn targets. This matters only for killing our own
+  creature in response (e.g. one stolen or under a Wave).
+- (c) Xathrid: under Humility the granted defender is always lost, whatever the timestamps. Proliferate does not add
+  petrification counters. An already petrified creature is not re-offered.
+- (d) Gaze: the cheapest-X fold is computed on the board at cast time.
+- (e) Keepsake: the target is fixed at activation instead of when the trigger goes on the stack, so the opponent has
+  no window between activation and trigger.
+- (f) Hythonia: the tap-first variants exist only in our main phases.
+- (g) Sisters: {G} is activated in main 1, not at beginning of combat. Tokens, Image copies and lent cards exiled on
+  the responder path are not linked. With more than 10 candidate blockers no {B}{G} subset is offered.
+- **Default:** provisional, as implemented. **Recommendation:** approve (a) until G1 lands, and (b), (c), (d), (f).
+  Fix (e) and (g) if the duel run shows them mattering.
+
+**GOR-10. Versus Merfolk, prefer non-Island lands?**
+- Lord of Atlantis gives islandwalk, and our only Island makes their team unblockable.
+- **Proposal:** a provider ORDER (not a prune). Against an opponent whose deck grants islandwalk, Terramorphic and
+  Kodama's Reach fetch Swamp/Forest before the Island, and the land drop plays a non-Island first, unless the Island is
+  the only blue source we need for Damia.
+- **Default:** none (the search picks). **Recommendation:** approve as an order.
+
 ### Grandeur (`wip/castorder-c`, `Grandeur.md`; cards: `wip/ctl-p7`, `wip/ctl-p8`, `wip/ctl-p10`)
 
 **GR-0. Approve the cast order?**

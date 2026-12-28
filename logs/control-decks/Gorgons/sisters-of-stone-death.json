@@ -1,0 +1,154 @@
+{
+  "name": "Sisters of Stone Death",
+  "scryfall": {
+    "mana_cost": "{4}{B}{B}{G}{G}",
+    "type_line": "Legendary Creature \u2014 Gorgon",
+    "oracle_text": "{G}: Target creature blocks Sisters of Stone Death this turn if able.\n{B}{G}: Exile target creature blocking or blocked by Sisters of Stone Death.\n{2}{B}: Put a creature card exiled with Sisters of Stone Death onto the battlefield under your control.",
+    "pt": "7/5"
+  },
+  "tier": "Tier 3 -- three new mechanics: (A) a TARGETED blocking requirement ('target creature blocks THIS creature this turn if able', CR 509.1c) -- the engine's lure is attacker-scoped only; (B) an activated exile of a creature in combat WITH this creature (needs mana-priced combat-window activations; the Parallax Wave after-blockers answer is the template but is counter-priced); (C) a per-source 'exiled with' linkage (CR 607.2a) that does NOT return on leave, plus a put-onto-battlefield-under-YOUR-control from it (P7 Reanimate's either-owner put is the template) and its duel crossing (a new Steal sub-kind, the kStealReanimate shape).",
+  "goldfish_behaviour": "A vanilla 7/5 for 8. The goldfish spawns never block and never attack, so (A) never changes a declaration, (B) never has a legal target (nothing blocks Sisters, Sisters never blocks), and (C) never has a linked card. (A) may still be activated on a spawn (legal, no effect): fold it out (sound -- see S3). Inert by construction; byte-identity for other decks via param gating.",
+  "duel_behaviour": "The deck's removal engine and finisher. ON OUR TURN: in main 1 pay {G} per opposing creature to force it to block Sisters (each its own activation; the requirement is obeyed when the defender declares blocks: a forced creature that is able to block Sisters must block Sisters -- untapped, no 'can't block', Sisters has no evasion; it cannot block another attacker instead, CR 509.1c maximum-requirements); attack with Sisters; after blockers pay {B}{G} per blocker to exile each creature blocking Sisters (the blocked Sisters stays blocked: no damage to the player, CR 509.1h); exiling is NOT destroy, so it answers indestructible Ulamog (both), Hornet Queen and its deathtouch Insects (no deathtouch damage reaches Sisters once the blocker is gone), Vaultborn Tyrant (no dies-copy), Emrakul (its 'put into a graveyard' shuffle never fires). Later pay {2}{B} to put one of those creature cards onto OUR battlefield (summoning sick; its ETB triggers are ours: Hornet Queen makes 4 Insects for us, Vaultborn Tyrant draws for us). ON THE OPPONENT'S TURN: Sisters (untapped 7/5) blocks an attacker, then {B}{G} exiles the attacker it blocks (after blockers, before damage); {2}{B} can be activated at instant speed (after attackers: a surprise blocker from exile; end step: dodge sorcery-speed removal). {G} on the opponent's turn has no blocking effect (Sisters does not attack) -- its only effect is a becomes-the-target trigger (Merfolk's Phantasmal Image is sacrificed: a 1-mana kill at instant speed). Opponents: Merfolk's islandwalk lords cannot be forced if tapped; Stompy's mana elves get forced in and exiled; EE's animated enchantments under Opalescence are creatures and can be forced/exiled; Cyclone's Ulamogs are THE target; Burn's Swiftspear/Incinerator get exiled when they block or attack into Sisters. Legendary: 2 copies, legend rule.",
+  "cards_json_entry": {
+    "name": "Sisters of Stone Death",
+    "mana_cost": "{4}{B}{B}{G}{G}",
+    "types": ["Creature"],
+    "supertypes": ["Legendary"],
+    "subtypes": ["Gorgon"],
+    "keywords": [],
+    "power": 7,
+    "toughness": 5,
+    "template": "custom",
+    "parameters": {
+      "target_must_block_self_cost": "{G}",
+      "exile_combat_partner_cost": "{B}{G}",
+      "return_exiled_with_self_cost": "{2}{B}"
+    },
+    "oracle_text": "{G}: Target creature blocks Sisters of Stone Death this turn if able.\n{B}{G}: Exile target creature blocking or blocked by Sisters of Stone Death.\n{2}{B}: Put a creature card exiled with Sisters of Stone Death onto the battlefield under your control. [Three activated abilities, no {T} (legal while summoning-sick, repeatable while mana lasts). (1) target_must_block_self_cost {G}: a BLOCKING REQUIREMENT on the TARGET (Permanent::must_block_source = this object, until end of turn, CR 509.1c): when Sisters attacks, that creature must block Sisters if able (an untapped creature without a blocking restriction) -- honoured by every block declaration (ctrlblock::LegalDeclaration / RulePlan / EnumerateDeclarations, the duel defender, the human defender). SEARCHED: one main-phase action per legal target (identity-folded); on the opponent's turn it changes no declaration, so it is offered there only at a creature with a becomes-the-target trigger (Phantasmal Image). (2) exile_combat_partner_cost {B}{G}: exile target creature blocking Sisters or blocked by Sisters (after blockers, both players' combats) -- searched in the duel's after-blockers windows (ours: every subset of Sisters' blockers within mana; theirs: the attacker Sisters blocks); a token ceases to exist (CR 111.8). The exiled card is LINKED to this object (CR 607.2a, not 'until it leaves': it never comes back by itself; the link dies when Sisters leaves, CR 400.7). (3) return_exiled_with_self_cost {2}{B}: put a creature CARD linked to this Sisters onto the battlefield UNDER OUR CONTROL (its owner keeps ownership; it is a new object, summoning sick; its enter triggers are ours) -- WHICH card is a searched pin (one option per distinct linked name), at instant speed too. HUMAN PLAY: main-phase entries per target / per linked card; the after-blockers windows list the exiles.]"
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h/.cpp",
+      "function_or_struct": "CardParams::target_must_block_self_cost, exile_combat_partner_cost, return_exiled_with_self_cost (std::optional<ManaCost>)",
+      "what": "S0: three optional ManaCost params (parse + allow-list). (1) is BLOCKING-ONLY in the IsBlockingOnlyParamKey sense? NO -- it is an activated mana sink in goldfish too; do NOT add to IsBlockingOnlyParamKey. Add a deck trait GameState::deck_has_exiled_with (stamped in the deck scan beside deck_has_prophets) to gate the new exile fold (S6) so every other deck's keys are unchanged.",
+      "why": "Data model."
+    },
+    {
+      "file": "src/core/Permanent.h (+ Dominance.h:243/248, DuelWire.cpp:216/248 static_asserts and field list)",
+      "function_or_struct": "Permanent::must_block_source (int, 0 = none)",
+      "what": "S1: the card number of the creature this permanent must block this turn (CR 509.1c; set by (1), cleared at cleanup lockstep with maze_shield_eot: GameEngine.cpp:~2777, TurnSolver.cpp:~95056, SpellEffects.h:~66990). Fold it NONZERO-gated everywhere maze_shield_eot is folded (TurnSolver.cpp:743/3842/23341/123249/125821, SpellEffects.h:15875/76250/81261, Dominance.h:1056 refuse-at-boundary, ManaPayment.cpp:596 parity, DuelWire X(...) list). One int (a source number can be a projection >= 700000 or a token >= 1000, so not a bit / uint16): sizeof may move 344 -> 352 -- MEASURE and update both asserts with the classification note. A creature that leaves/re-enters is a new object: the field is a Permanent member, so it is dropped naturally; a requirement naming a Sisters that left is void (the attacker test below finds no such attacker).",
+      "why": "Clause (1) state; lockstep reset or the search predicts a forced block next turn."
+    },
+    {
+      "file": "src/ai/Blocking.cpp/.h (LureObeyed ~:620, LegalDeclaration ~:249, RulePlan step 0 ~:1036, EnumerateDeclarations emit ~:1433-1452, MayDieToABlock ~:1600, SurviveReassign ~:1182)",
+      "function_or_struct": "ctrlblock requirement handling",
+      "what": "S2: generalise LureObeyed to RequirementsObeyed(s, atk_idx, plan): besides lure, for each potential blocker b with b.must_block_source == n where attacker n is among atk_idx and CanBlock(s, b, a_n): the plan must have b in a_n's row -- UNLESS obeying is impossible (menace attacker with fewer than two able blockers; MaxOneBlocker already blocked) or b is used to obey ANOTHER requirement (a lure attacker it can also block: CR 509.1c counts requirements; implement as 'the plan obeys the maximum number of requirements possible' -- for the realistic boards a simple test suffices: b blocks a_n, or b blocks a lure attacker it was required to block, and no single swap raises the obeyed count). LegalDeclaration calls it. RulePlan step 0: assign each forced blocker to its Sisters first (before free kills / trades), honouring menace/MaxOneBlocker. EnumerateDeclarations: set any_req when a forced blocker exists and filter by RequirementsObeyed (the any_lure path). MayDieToABlock / RuleKills: forced blockers are in the declaration -> Threatened sees a forced gang (ResolveBlock with them). SurviveReassign: never move a forced blocker off its Sisters.",
+      "why": "CR 509.1c for a targeted requirement; every declaration route (rule, enumeration, duel searched defender, lookahead) reads these functions, so one change covers them."
+    },
+    {
+      "file": "src/duel/DuelRunner.cpp (~:1760-1800 human defender duel_block)",
+      "function_or_struct": "human block declaration repair",
+      "what": "S2b: when the human's plan fails RequirementsObeyed, repair it like the menace/MaxOneBlocker repairs (move the forced creature onto Sisters, stderr note) -- better: when asking 'Block with X?' for a forced creature able to block Sisters, offer only 'Block Sisters' (and say why).",
+      "why": "A human defender must not be able to ignore the requirement."
+    },
+    {
+      "file": "src/core/Permanent.h (PermAbilityMode + Action::AbilityMode twins), src/ai/TurnSolver.cpp CollectActions (beside the Parallax Wave FadeExileCreature block ~:58568, the Steelbane shape), SpellEffects.h PermAbilitySourceLive (~:56600) + ApplyPermAbility switch (~:58424) + mode text (~:57151), PermAbilityTaps exclusion list (Permanent.h ~:607: no {T})",
+      "function_or_struct": "PermAbilityMode::TargetMustBlockSelf",
+      "what": "S3: ability (1) on our turn: one Action per admitted target, pinned on sac_victim_id (TapTargetPumpPinScope, the FadeExileCreature/Steelbane shape; 'each activation is its own decision, the phase re-prompts'), cost {G} (EffectiveActivationCost). Legal targets: every creature (current characteristics) targetable by a black-green ability (AbilityCanTarget / OpposingUntargetable / shroud / ProtectedFromSource is_spell=false). SOUND folds only: (a) identical opposing creatures (LandfallTargetFoldKey / CastTriggerTargetFoldKey) -> one; (b) a target already carrying must_block_source == this Sisters is dropped (re-targeting adds nothing); (c) a creature of OURS without a becomes-the-target trigger is dropped (our creature can never block our attacker: the requirement is void and nothing else happens); (d) on a non-duel goldfish board the spawns are dropped (they never block -- IsGoldfishSpawn; the requirement is void). Tapped opposing creatures are KEPT (an untap before blocks is possible in principle; provider orders them last). Resolver ResolveMustBlockSelf(state, controller, source, target): re-check legality (608.2b), PermanentBecomesTarget (Image), ward::Settle, then set target.must_block_source = source number. Activation is sorcery-time-equivalent in main 1 here (instant speed is legal; the active side has no searched before-blocks window in the duel driver -- state the timing approximation: activating in main 1 instead of the declare-attackers step only reveals information earlier). Provider hook MustBlockTargetCandidates(state, me, tgts) ORDER/RESTRICT only (default identity).",
+      "why": "Clause (1), searched, no greedy."
+    },
+    {
+      "file": "src/core/SpellEffects.h (new marker beside kExileUntilLeavesBase ~:30406; FadeExilePermanent ~:30834; FireLeavesBattlefieldTriggers ~:21594; RestampFadeExileLinks twin)",
+      "function_or_struct": "kExiledWithBase = -0x50000000; CardIsExiledWith / ExiledWithSource / ExiledWithOwner; ExileLinkedWith(state, controller, source, src_name, target)",
+      "what": "S4: a NEW disjoint linked-exile range (used ranges: -0x10.., -0x20.. (Merfolk champion AND Skyclave share it), -0x30.., -0x40..; take -0x50000000 .. -0x58000000), encoding 2*source + owner (Skyclave shape). The exile helper = FadeExilePermanent's body with a link-kind parameter (enum {None, UntilLeaves, ExiledWith}) rather than a copy: Image sacrifice, ward, NoteDuelLeave(Exile), token ceases to exist (no exile card, CR 111.8), RevealedCard, attachments fall off, FireLeavesBattlefieldTriggers of the departed card, refreshes. Restamp Sisters' Permanent::linked_exile_number with a hash of its linked set (the RestampFadeExileLinks recipe) so every key / dominance fold that reads linked_exile_number sees the set. LEAVE: in FireLeavesBattlefieldTriggers, when the departed card has return_exiled_with_self_cost, clear the marker of every card linked to it (m_staged_expiry = 0: still exiled, no longer 'exiled with' any object -- CR 607.2a / 400.7; m_number persists across zones in this engine, so a re-cast Sisters with the same number would otherwise wrongly see the old links). Do NOT route it through ReturnExiledUntilLeaves.",
+      "why": "Clause (2)'s linkage and clause (3)'s source set."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp (ActiveWindows ~:4172, ActiveBlockExiles ~:4299) + src/duel/DuelRunner.cpp ActiveAfterBlockersPut (~:2823)",
+      "function_or_struct": "new opresp::ActiveCombatPartnerExiles (or extend ActiveBlockExiles)",
+      "what": "S5a: OUR COMBAT, after blockers: for an attacking Sisters with exile_combat_partner_cost, the candidates are the creatures in Sisters' row still on the battlefield that Sisters can target; offer every non-empty SUBSET whose total {B}{G} x k is payable now (CanPayLive / AvailableManaPool; NO PRUNE -- the ActiveBlockExiles ruling: order decisive subsets first, smaller first), each Option's pay_active = pay the mana + ExileLinkedWith per member. ActiveWindows: add the AfterBlockers bit when an untapped-mana-capable Sisters is ours (cheap over-approximation). Offer it to a HUMAN active side too (ActiveBlockExiles already is; this one belongs with it -- S8). The blocked Sisters stays blocked (rows keep the departed blockers; no damage unless trample, which Sisters lacks).",
+      "why": "Clause (2) in the active side's combat."
+    },
+    {
+      "file": "src/ai/duel/OffTurnResponses.inc (OffTurnOptions per-permanent loop; OffTurnWindows)",
+      "function_or_struct": "responder menus: Sisters' exile and return; {G} at an Image",
+      "what": "S5b: (i) AfterBlockers: if our Sisters (its projection in X's state, CrossNumber) BLOCKS an attacker per c.site->blocks, one Option per such attacker legal to target: pay = {B}{G} from our state (PushAbility mana), resolve (X's state) = exile X's attacker (plain exile there: X owns it), resolve_own (OUR state) = park a projection Card of it in our exile with the ExiledWith marker of our Sisters + restamp (the R0 resolve_own split, like Smash's draw). (ii) every window: {2}{B} return -- one Option per linked card name; resolve_own puts it onto our battlefield (S7) -- see the duel crossing S9 for X's side; offered in AfterAttackers (a blocker that can block), EndStep and the rest (AllOffWindows). (iii) {G} at a Phantasmal Image copy of X's (becomes-target sacrifice) in every window. OffTurnWindows: OR AllOffWindows when a Sisters param is present.",
+      "why": "Clauses (2), (3), (1)-Image on the opponent's turn."
+    },
+    {
+      "file": "src/ai/Blocking.cpp/.h (OwnFadeExileCapacity / AttackerBlockAnswer ~:4280 analogue) + src/ai/Combat.cpp AttackerAnswerModel (~:413)",
+      "function_or_struct": "the LOOKAHEAD combat's model of our own answer",
+      "what": "S5c: extend the fixed lookahead answer (the standing combat exemption, parent ruling 2026-12-24) to Sisters: after blocks inside SimulateCombat (AttackerAnswerModelScope, duel states only), exile every creature blocking an attacking Sisters, most valuable first, while {B}{G} is payable from the untapped mana (AvailableManaPool + TapForCostShared, the SaveFromCombatDeath regeneration precedent -- which already pays mana mid-combat), linked with S4. Stated FIXED policy (lookahead only); the real game's answer is the searched window S5a. Likewise the defender-side model (DuelDefenderModel) should know a blocking Sisters can exile its attacker: state as follow-up if not done (the defender's block choice is otherwise blind to the exile).",
+      "why": "Without it the main-phase search cannot value 'force + attack + exile' and would never pay the {G}s; with it the forced block reads as removal."
+    },
+    {
+      "file": "src/core/SpellEffects.h (P7 route ~:53693-53800 as template), TurnSolver.cpp CollectActions, PermAbilityMode::ReturnExiledWithSelf",
+      "function_or_struct": "ability (3): ReturnExiledWithOptions + ResolveReturnExiledWith",
+      "what": "S7: options = the cards in state.exile with CardIsExiledWith && ExiledWithSource == this Sisters && ZoneCard(c).IsCreature() (a 'creature card' by its definition; a non-creature cannot be linked anyway), one per distinct (owner, name) -- the P7 identity fold. Action per option, pin on tutor_target ('XW<number>'), cost {2}{B}, no {T} (PermAbilityTaps exclusion). Resolver: re-find the exact card (608.2b: gone -> nothing), erase from exile, PutCardOntoBattlefield(state, controller, card(marker cleared), 'Sisters of Stone Death', 0, false, /*owner=*/ExiledWithOwner(c)) under GraveyardEnterScope-free put (it comes from exile), EnforceLegendRule, DrainPendingZeroToughness (ResolveGyReanimate's tail). New object: summoning sick, no counters, its own ETB triggers fire under OUR control. When it later leaves it goes to its OWNER's zone (existing owner_index handling). Restamp Sisters' linked_exile_number. Instant speed: also a responder option (S5b ii).",
+      "why": "Clause (3)."
+    },
+    {
+      "file": "src/ai/Dominance.h (~:1520-1541 exile fold) + TurnSolver BuildSimKeyBase exile fold",
+      "function_or_struct": "fold the exiled-with markers",
+      "what": "S6: the dominance exile fold is a name-hash SUM only; add, gated on deck_has_exiled_with, a fold of (m_number, m_staged_expiry) for each CardIsExiledWith card (the deck_has_prophets block shape). Sisters' linked_exile_number hash (S4) already enters BuildSimKey/BoardSignature/FungibilityKey/legend checks. Two states that differ only in which Sisters a card is linked to must not merge.",
+      "why": "Future-determining state (the return option)."
+    },
+    {
+      "file": "src/duel/DuelChannel.h/.cpp (MsgKind::Steal sub-kinds ~:210-216; Project ~:833; Diff ~:1170-1290; Steal apply ~:1530) + DuelZoneWire.cpp (~:280)",
+      "function_or_struct": "duel crossing of the exile link and the return",
+      "what": "S9: (a) Project keeps an own-linked ExiledWith projection card in our exile across projections (the OwnLinked predicate at :73/:833 extended with OwnExiledWith = IsProjection(c.m_number) && CardIsExiledWith(c) && !IsProjection(ExiledWithSource(c))); record them in Given (a new `exiled_with` list) for Diff. (b) Diff: the Exile message for such a card carries NO return link (the owner exiles it for good). (c) A card of that list that left our exile and is on OUR battlefield under controller 0 -> Msg{Steal, OwnerNumber(num), kStealFromExile = 6, name, gift = the permanent}; the owner lends it from ITS exile (duel_lent, no reply) -- the kStealReanimate (5) graveyard branch in the Steal apply, reading exile instead. Bump the wire version. (d) Responder path (S5b i): X exiled its own attacker in X's state (Diff from X sends nothing special: X's own card went to X's exile) and our resolve_own parked the linked projection in our state -- verify Project does not erase it ((a) covers it). (e) Leave of Sisters in either state clears the links in that state (S4); a stale link in the other state is harmless because only the controller's state holds it.",
+      "why": "Without it a stolen card would exist in both states, or the return would be refused."
+    },
+    {
+      "file": "src/duel/DuelRunner.cpp ActiveAfterBlockersPut (~:2832)",
+      "function_or_struct": "S8: human active side",
+      "what": "Offer Sisters' exile subsets (and Visara's tap-destroy, V7) to a HUMAN active side beside ActiveBlockExiles; reword the prompt ('Your attackers are blocked: use an ability?').",
+      "why": "Viewer completeness (2c-ter)."
+    }
+  ],
+  "viewer_decisions": [
+    { "choice": "{G}: which creature must block Sisters (our main phase)", "bucket": "A (plan entries)", "wiring": "One main_phase entry per legal target (human play: no folds, every legal target, re-prompts after each activation -- the TargetPump/FadeExile human-play rule). Label 'Sisters of Stone Death: {G} -> <creature> must block it'." },
+    { "choice": "{G} at a Phantasmal Image on the opponent's turn", "bucket": "A", "wiring": "duel_window menu option (MenuCtx::human)." },
+    { "choice": "{B}{G}: which blockers of Sisters to exile (our combat, after blockers)", "bucket": "A (gap today for a human)", "wiring": "ActiveAfterBlockersPut duel_window: subset options listed (S8 extends the human branch, which today shows only Parallax Wave exiles)." },
+    { "choice": "{B}{G}: exile the attacker Sisters blocks (opponent's combat)", "bucket": "A", "wiring": "responder duel_window AfterBlockers option." },
+    { "choice": "{2}{B}: which exiled creature card to put onto the battlefield", "bucket": "A", "wiring": "main_phase entries per linked card (human: every copy) + responder duel_window options." },
+    { "choice": "Human DEFENDER facing a forced block", "bucket": "B-lite (validation, not a new decision type)", "wiring": "duel_block prompt must restrict a forced creature to 'Block Sisters' (S2b)." }
+  ],
+  "search_decisions": [
+    { "decision": "How many / which creatures to force ({G} each)", "how searched": "One Action per admitted target (sound folds only: identical creatures, already-forced, own creatures without a target trigger, goldfish spawns); subsets via the plan's selection; the phase re-prompts. Pass always offered." },
+    { "decision": "Whether Sisters attacks", "how searched": "The standing attack policy (permitted exemption) -- with S2 + S5c, RuleKills/Threatened see the forced blockers and the exile answer, so Sisters is not held back for blocks it will exile." },
+    { "decision": "Which of Sisters' blockers to exile ({B}{G} each)", "how searched": "Real game: every payable subset beside pass in the active after-blockers exchange (S5a). Lookahead: the fixed answer S5c (stated)." },
+    { "decision": "Exile the attacker Sisters blocks (opponent's turn)", "how searched": "Responder exchange option beside pass (S5b i)." },
+    { "decision": "Which linked card to return, and when", "how searched": "Main phase: one Action per linked (owner, name); off-turn: one Option per linked name in every window. Pass always offered." }
+  ],
+  "tests": [
+    { "what": "test_ctl_gorgons.cpp card data: three optional costs parse ({G}, {B}{G}, {2}{B}); legendary; 7/5.", "fails_without": "S0" },
+    { "what": "Blocking: Sisters attacking with a second attacker (vanilla 2/2); opposing untapped 3/3 with must_block_source = Sisters: LegalDeclaration rejects 'no block', rejects '3/3 blocks the 2/2', accepts '3/3 blocks Sisters'; with the 3/3 TAPPED the empty plan is legal; RulePlan assigns it to Sisters; EnumerateDeclarations returns only obeying plans.", "fails_without": "S1/S2" },
+    { "what": "CR 509.1c conflict: the forced creature can also block a lure attacker (Taunting Elf attacking): blocking either attacker is legal (one requirement obeyed either way), blocking nothing is not.", "fails_without": "S2 maximum-requirements" },
+    { "what": "must_block_source cleared at cleanup in both worlds (GameEngine cleanup and TurnSolver's twin) and folded into BuildSimKey (two states differing only in it get different keys).", "fails_without": "S1" },
+    { "what": "CollectActions (duel board, Sisters, {G} available, opposing 2/2 x2 identical + opposing hexproof + own 1/1): exactly one TargetMustBlockSelf action (identical pair folded), none for hexproof, none for our own 1/1; after applying it the 2/2 has must_block_source set and a second action at it is not offered; a Phantasmal Image copy is offered and is sacrificed on apply.", "fails_without": "S3" },
+    { "what": "ExileLinkedWith: exiling an opposing creature card parks it with CardIsExiledWith && ExiledWithSource == Sisters; a token ceases to exist; Sisters leaving the battlefield clears the link (a re-cast Sisters with the same m_number sees no linked card).", "fails_without": "S4" },
+    { "what": "ActiveCombatPartnerExiles at AfterBlockers: Sisters blocked by an opposing 3/3 and a 1/1, BBGG available: options {3/3}, {1/1}, {3/3,1/1}; with BG only, the pair is not offered; after the pair, Sisters is blocked, takes no damage, deals none to the player.", "fails_without": "S5a" },
+    { "what": "Lookahead: SimulateCombat (AttackerAnswerModelScope, duel_hex_search) with Sisters attacking, Ulamog the Ceaseless Hunger forced to block, {B}{G} untapped: Ulamog ends in exile linked to Sisters, mana spent.", "fails_without": "S5c" },
+    { "what": "Responder AfterBlockers: our Sisters blocks X's 4/4 attacker: option 'Sisters: exile <4/4>' costs {B}{G}; resolve exiles it in X's state; resolve_own leaves the linked projection in our exile; Project keeps it.", "fails_without": "S5b / S9a" },
+    { "what": "Return: with Hornet Queen (opponent-owned) linked to Sisters, the {2}{B} action puts it onto OUR battlefield (controller 0, owner 1, summoning sick) and its ETB makes four 1/1 flying deathtouch Insects for US; the exile no longer holds it.", "fails_without": "S7" },
+    { "what": "Duel crossing: after the return in our state, Diff emits Steal kStealFromExile for that card; the owner's state applies it by lending the card from its exile (not from the battlefield/graveyard) and the card is in neither zone there.", "fails_without": "S9" },
+    { "what": "Dominance/sim key: two states identical except one exiled card is linked to Sisters vs unlinked get different keys (deck_has_exiled_with set).", "fails_without": "S6" }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Visara the Dreadful (this deck): the active-side after-blockers menu and its human branch (S8 / V7)",
+    "Parallax Wave (Enchanted Evening): FadeExilePermanent + ActiveBlockExiles + AttackerBlockAnswer are the templates; the link-kind refactor must keep EE byte-identical",
+    "Reanimate / Animate Dead (P7) and kStealReanimate (W3-ZN): the either-owner put and the lend crossing",
+    "Taunting Elf / Indrik Umbra: lure -> the generalised RequirementsObeyed must keep their behaviour identical"
+  ],
+  "risks": [
+    "Timing approximation: (1) is offered in main 1 (legal) rather than in the declare-attackers step (no active-side before-blocks window exists in the duel driver). It reveals the forced creature before attacks; the opponent can respond in its AfterCast-like windows only if abilities open one. State it; an active AfterAttackers window would be the complete fix.",
+    "The lookahead answer S5c is a fixed policy (exile all of Sisters' blockers while mana lasts) -- it ignores main-2 mana competition. Stated under the standing combat exemption; the real game's choice is searched.",
+    "CR 509.1c maximum-requirements in full generality (many lures + many forced blockers) is a matching problem; the implementation should be exact for <= the realistic counts and assert/log when a board exceeds what it checks.",
+    "Permanent sizeof may change (344 -> 352): update both static_asserts with the classification note; Permanent must stay trivially copyable.",
+    "The Merfolk champion and Skyclave linked-exile ranges already overlap (-0x20000000); pick -0x50000000 for the new range and do not make it worse.",
+    "Defender-side model (DuelDefenderModel) does not yet know a blocking Sisters can exile its attacker: the opponent's attack decisions vs an untapped Sisters + BG are optimistic until it does (follow-up, stated).",
+    "A stolen creature returned by (3) that dies goes to its OWNER's graveyard; in the duel that crossing rides the existing lent-card return (ReturnLentCard) -- verify with a test."
+  ]
+}
