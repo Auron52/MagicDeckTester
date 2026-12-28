@@ -7215,6 +7215,7 @@ struct PermModeBits
     }
     bool Test(int i) const { return ((w[i >> 6] >> (i & 63)) & 1ull) != 0; }
 };
+static_assert(static_cast<int>(PermAbilityMode::TapDestroyLand) < 128, "PermModeBits holds 128 modes");   // P1b Helldozer: the last mode
 static_assert(static_cast<int>(PermAbilityMode::StoneBrainExtirpate) < 128, "PermModeBits holds 128 modes");   // W1-8: the last mode (after W1-6 TapProliferate)
 
 // W1-4: is one of the batch's artifact activations available on `src` right now (ignoring mana: the caller prices
@@ -7569,7 +7570,7 @@ static PermModeBits BpAvailablePermAbilityModes(const GameState& state, const Pe
     // gate, the cost, and an ADMITTED target (Gorilla Shaman: some admitted target whose {1} + 2X the pool pays).
     {
         const PermAbilityMode p1b_modes[] = { PermAbilityMode::SacDestroyLand, PermAbilityMode::SacDestroyTarget,
-                                              PermAbilityMode::DestroyArtifactMvX };
+                                              PermAbilityMode::DestroyArtifactMvX, PermAbilityMode::TapDestroyLand };
         for (PermAbilityMode m : p1b_modes)
         {
             if (!ActivatedDestroyCarries(sd.params, m)) { continue; }
@@ -7577,6 +7578,9 @@ static PermModeBits BpAvailablePermAbilityModes(const GameState& state, const Pe
             if (src.card.IsLand() && LandTypeChangedToIsland(state, src)) { continue; }
             if (m == PermAbilityMode::SacDestroyTarget
                 && !pool.CanPay(EffectiveActivationCost(state, ctrl, src.card, *sd.params.sac_self_destroy_art_ench_cost)))
+            { continue; }
+            if (m == PermAbilityMode::TapDestroyLand   // Helldozer's {B}{B}{B}
+                && !pool.CanPay(EffectiveActivationCost(state, ctrl, src.card, *sd.params.tap_destroy_land_cost)))
             { continue; }
             bool live = false;
             for (int ti : ActivatedDestroyAdmittedTargets(state, ctrl, src, sd, m))
@@ -26471,6 +26475,7 @@ static bool OrderingPlacesSweeperBeforeGrant(const std::vector<Action>& acts)
         if (d->params.grants_temp_indestructible) { if (swept) { return true; } continue; }
         if (d->params.damage_all_creatures > 0 || d->params.damage_all_creatures_count_creatures
             || d->params.x_damage_each_creature_and_player || d->params.x_damage_all_creatures
+            || d->params.destroy_target_threshold_damage_each > 0   // Rancid Earth's threshold sweep
             || d->params.destroy_all_type_mask != 0      // P2 destroy all (Wrath, Jokulhaups, ...)
             || d->params.modal_destroy_all)              // Austere Command (a modal destroy-all)
         { swept = true; }
@@ -37342,6 +37347,10 @@ enum : uint64_t {
     // moves) -- a Strip Mine played this main, a Replica / Gorilla Shaman cast this main, or a target the plan created.
     // PREMERGE: P1b wrote 250..252, which collides with W1-2's kActTapPingChain range 241..254; renumbered 233..235.
     kActSacDestroyLand = 233, kActSacDestroyTarget = 234, kActDestroyArtMvX = 235,
+    // P1b Helldozer (Discard Land Destruction, 2026-12-28): untapped, able to tap, {B}{B}{B} affordable, an admitted
+    // target; its VALUE (bits 40+) is GameState::cast_untap_refunds, so a nonbasic UNTAP mid-plan presents a NEW key and
+    // site 9 re-plans the rest of the main (a second activation, or the attack). In the free 135..199 band.
+    kActTapDestroyLand = 186,
     // P10: a grandeur source with another copy in hand (a source CAST this main is newly activatable -- it may
     // activate while summoning-sick -- which opens site 9), and Linessa's X-bounce live (untapped, able to tap, a
     // legal creature target). PREMERGE: P10 wrote 228 / 229 (W1-4's kActW14*); renumbered 236 / 237.
@@ -37767,6 +37776,13 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
         && !ActivatedDestroyAdmittedTargets(state, ctrl, p, *d,
                                             PermAbilityMode::DestroyArtifactMvX).empty())
     { out.push_back(ActKey(num, kActDestroyArtMvX)); }
+    // Helldozer: untapped, able to tap, {B}{B}{B} affordable, an admitted target -- its value the untap counter in
+    // bits 40+, so the nonbasic untap presents a NEW key (without it the key would read the same before the plan and
+    // after the untap, and a second activation in the same main would be unfindable at any budget).
+    if (pp.tap_destroy_land_cost.has_value() && !p.tapped && CanTapNow(p, state.battlefield)
+        && ActAffordable(state, ctrl, p.card, pp.tap_destroy_land_cost, total_cache)
+        && !ActivatedDestroyAdmittedTargets(state, ctrl, p, *d, PermAbilityMode::TapDestroyLand).empty())
+    { out.push_back(ActKey(num, kActTapDestroyLand) | (static_cast<uint64_t>(state.cast_untap_refunds) << 40)); }
     // P10 grandeur: presence-only (a copy in hand) -- a grandeur creature CAST this plan presents a NEW key. Never per
     // copy: a later activation's discard only removes keys.
     if (CardHasGrandeur(pp) && GrandeurHandCopies(state, ctrl, p.card.m_name) >= 1)
@@ -44941,12 +44957,14 @@ static void EmitW18Activations(const GameState& state, const Permanent& src, con
 //   * Strip Mine / Wasteland (SacDestroyLand): untapped and able to tap; no mana (its own {C} is spent by the {T}).
 //   * Sylvok Replica (SacDestroyTarget): its {G} payable from `have` (the turn's pool + floating).
 //   * Gorilla Shaman (DestroyArtifactMvX): per target, {1} + 2X generic payable, X = the target's mana value.
+//   * Helldozer (TapDestroyLand): untapped and able to tap (summoning sickness applies), {B}{B}{B} payable. A nonbasic
+//     target untaps it on resolution; the second activation is reached through site 9 (kActTapDestroyLand's value).
 static void EmitTypedDestroyActivations(const GameState& state, const Permanent& src, const CardDefinition* sd,
                                         const ManaPool& have, std::vector<Action>& actions)
 {
     const int me = state.active_player_index;
     const PermAbilityMode modes[] = { PermAbilityMode::SacDestroyLand, PermAbilityMode::SacDestroyTarget,
-                                      PermAbilityMode::DestroyArtifactMvX };
+                                      PermAbilityMode::DestroyArtifactMvX, PermAbilityMode::TapDestroyLand };
     for (PermAbilityMode mode : modes)
     {
         if (!ActivatedDestroyCarries(sd->params, mode)) { continue; }
@@ -44956,6 +44974,11 @@ static void EmitTypedDestroyActivations(const GameState& state, const Permanent&
         if (mode == PermAbilityMode::SacDestroyTarget)
         {
             base = EffectiveActivationCost(state, me, src.card, *sd->params.sac_self_destroy_art_ench_cost);
+            if (!have.CanPay(base)) { continue; }
+        }
+        if (mode == PermAbilityMode::TapDestroyLand)
+        {
+            base = EffectiveActivationCost(state, me, src.card, *sd->params.tap_destroy_land_cost);
             if (!have.CanPay(base)) { continue; }
         }
         for (int ti : ActivatedDestroyAdmittedTargets(state, me, src, *sd, mode))
@@ -59090,7 +59113,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // ---- P1b: the typed destroy-target ACTIVATIONS (Strip Mine / Wasteland, Sylvok Replica, Gorilla Shaman;
             // EmitTypedDestroyActivations). Out of band (never a K block): one variant per admitted target class.
             if (sd->params.tap_sac_destroy_land || sd->params.sac_self_destroy_art_ench_cost.has_value()
-                || sd->params.destroy_noncreature_artifact_mv_x_cost.has_value())
+                || sd->params.destroy_noncreature_artifact_mv_x_cost.has_value()
+                || sd->params.tap_destroy_land_cost.has_value())   // Helldozer
             {
                 ManaPool have = turn_pool();
                 have.AddPool(state.floating_mana);
@@ -77904,6 +77928,7 @@ PlanTraits TurnSolver::ComputePlanTraits(const GameState& state, const std::vect
         // sacrificed as an additional cost.
         if (d->params.x_damage_each_creature_and_player || d->params.x_damage_all_creatures || d->params.etb_destroy_nonartifact_nonblack
             || d->params.etb_destroy_artifact_enchantment_land
+            || d->params.destroy_target_threshold_damage_each > 0   // Rancid Earth's threshold sweep (on the param)
             || CastSacsCreature(d->params, a.emerge))
         { t.own_board_hazard = true; }
         // Scarce-colour rank-tier gate: a mint opens the deferred breakpoint, a flood engine
@@ -77983,6 +78008,7 @@ PlanTraits TurnSolver::ComputePlanTraits(const GameState& state, const std::vect
             const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
             if (!d) { t.pd_hazard_other = true; continue; }
             if (d->params.x_damage_each_creature_and_player || d->params.etb_destroy_nonartifact_nonblack
+                || d->params.destroy_target_threshold_damage_each > 0   // Rancid Earth's threshold sweep
                 || d->params.etb_destroy_artifact_enchantment_land || CastSacsCreature(d->params, a.emerge))
             { t.pd_hazard_other = true; }
             // A permanent cast from hand joins the battlefield before the sweep (counted by its hand
@@ -105404,6 +105430,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 || (d->params.boros_charm_modal && a.chosen_x == 2)) { setup = true; }
             else if (d->params.damage_all_creatures > 0 || d->params.damage_all_creatures_count_creatures
                      || d->params.x_damage_each_creature_and_player || d->params.x_damage_all_creatures
+                     || d->params.destroy_target_threshold_damage_each > 0   // Rancid Earth's threshold sweep
                      || d->params.destroy_all_type_mask != 0 || d->params.modal_destroy_all) { sweep = true; }
         }
         return setup && sweep;
@@ -106702,6 +106729,19 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
         // an unchallengeable continuation.
         if (a.kind == Action::Kind::CompanionToHand && a.chosen_x == 0)
         { mask |= 1 << 9; }
+        // Helldozer: an activation aimed at a NONBASIC land untaps it on resolution (kActTapDestroyLand's value moves),
+        // so the rest of the main -- a second activation, or keeping it for the attack -- is SEARCHED (continuation
+        // variants), never an unchallengeable front pick.
+        if (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::TapDestroyLand
+            && a.def != nullptr && a.def->params.tap_destroy_land_untap_if_nonbasic)
+        {
+            for (const Permanent& q : state.battlefield)
+            {
+                if (q.card.m_number != a.sac_victim_id) { continue; }
+                if (q.card.IsLand() && !IsBasicLandCard(q.card)) { mask |= 1 << 9; }
+                break;
+            }
+        }
         if (gy_cast_live && a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::CastFromGraveyard
             && a.kind != Action::Kind::PlayLand && a.kind != Action::Kind::ActivateVial)
         { mask |= 1 << 9; }
@@ -126168,6 +126208,14 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
             Fold(k, 0xDE5C + static_cast<uint64_t>(pi)); // sub-section: descend shape
             Fold(k, static_cast<uint64_t>(p.graveyard.size()));
             Fold(k, static_cast<uint64_t>(p.gy_size_at_turn_start));
+        }
+        // THRESHOLD (Rancid Earth; GyR_SelfSize): the graveyard SIZE decides whether the spell sweeps, so two states at 6
+        // and 7 cards must not share a memo / TT entry. Both players, gated on the bit like the descend fold above (an
+        // unstamped state folds it: the safe direction); every deck without the param keeps its exact key.
+        if ((state.deck_gy_readers & GyR_SelfSize) != 0)
+        {
+            Fold(k, 0x5E1F + static_cast<uint64_t>(pi)); // sub-section: graveyard size (threshold)
+            Fold(k, static_cast<uint64_t>(p.graveyard.size()));
         }
     }
 
@@ -160150,7 +160198,8 @@ static const char* PlanDumpModeName(PermAbilityMode m)
         "TapDiscardAbility",                                          // P18
         "TapProliferate",                                             // W1-6
         "TapSacXTreasures", "TapPlayerExileGyCard",                   // W1-8
-        "ExileSelfExileAllGyDraw", "StoneBrainExtirpate"              // W1-8
+        "ExileSelfExileAllGyDraw", "StoneBrainExtirpate",             // W1-8
+        "TapDestroyLand"                                              // P1b Helldozer
     };
     const int i = static_cast<int>(m);
     if (i >= 0 && i < static_cast<int>(sizeof(kNames) / sizeof(kNames[0]))) { return kNames[i]; }

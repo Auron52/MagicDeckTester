@@ -8687,7 +8687,12 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
                 : mill_removal && def.params.destroy_target_nonartifact
                     ? std::string("destroyed (target nonartifact creature)")
                 : mill_removal && !def.params.destroy_target_non_subtype.empty()
-                    ? std::string("destroyed (target non-" + def.params.destroy_target_non_subtype + " creature)")
+                    ? [&def]() {   // Rend Flesh "non-Spirit"; Victim of Night "non-Vampire, non-Werewolf, non-Zombie"
+                          std::string t = "destroyed (target ";
+                          for (std::size_t k = 0; k < def.params.destroy_target_non_subtype.size(); ++k)
+                          { t += (k != 0 ? ", non-" : "non-") + def.params.destroy_target_non_subtype[k]; }
+                          return t + " creature)";
+                      }()
                 : mill_removal ? std::string("destroyed if it still meets the mana-value limit at resolution")
                 : !exile_removal ? std::string()
                 : def.params.tuck_to_library

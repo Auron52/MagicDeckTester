@@ -503,6 +503,9 @@ static_assert(sizeof(Player) == 256,
 // new state is Player::gy_size_at_turn_start, placed in Player's offset-4 padding so neither this
 // number nor Player's moved (see the 200 -> 200 entry above for the measurement and the fold).
 // `GyR_DescendCount` is a new bit in the existing deck_gy_readers mask, not a new field.
+// +0 (2026-12-28, Rancid Earth's threshold; NO size change): `GyR_SelfSize` is a new bit in deck_gy_readers, not a
+// new field; Build() folds the graveyard size under it. Helldozer's nonbasic untap reuses cast_untap_refunds (its
+// classification above: only a change within one apply is read, nothing to fold).
 // +bool (2026-10-15, Landfall; NO size change -- it lands in the existing bool padding beside
 // deck_has_land_aura, which is why the number below is unmoved): `deck_has_landfall`. Classification:
 // DECK CONSTANT, stamped once in StampDeckTraits and never written again; it only skips the landfall
@@ -1720,6 +1723,11 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
             // The model observes SIZE only -- no card identity, no types.
             fold(0x5123ull); fold(static_cast<std::uint64_t>(p.graveyard.size()));
         }
+        // THRESHOLD (Rancid Earth; GyR_SelfSize): the graveyard's SIZE decides what a spell does, so it is observable
+        // whether or not a model reads it. Gated on the deck's bit (an unstamped state's 0xFFFFFFFF folds it: the safe
+        // direction), so every other deck keeps its exact key.
+        if ((gy_bits & GyR_SelfSize) != 0)
+        { fold(0x5124ull); fold(static_cast<std::uint64_t>(p.graveyard.size())); }
         if (gy_bits != GyR_None)
         {
             std::uint64_t names = 0;                 // commutative sum of the OBSERVABLE names

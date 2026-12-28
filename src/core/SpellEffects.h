@@ -53224,6 +53224,7 @@ inline bool MinusXSurvivorShrinkMatters(const GameState& s, int controller)
         const CardParams& p = d->params;
         if (p.pay_x_life_all_creatures_minus_x && ++sweeps_in_hand >= 2) { return true; }
         if (p.etb_opp_creatures_debuff > 0 || p.x_damage_each_creature_and_player || p.x_damage_all_creatures || p.damage_all_creatures > 0
+            || p.destroy_target_threshold_damage_each > 0   // Rancid Earth's threshold sweep
             || p.damage_all_creatures_count_creatures || !p.damage_all_creatures_x_per_subtype.empty()
             || !p.all_creatures_minus_x_per_land_subtype.empty()
             || p.damage_opp_creatures_mv_cast || p.etb_damage_any > 0 || d->tmpl == CardTemplate::DirectDamage
@@ -53857,11 +53858,19 @@ inline bool ResolveDestroyTargetSpec(GameState& state, int controller, const Car
 //   * destroy_target_damage_controller_gy_lands (Roiling Terrain): "then ~ deals damage to that land's controller equal
 //     to the number of land cards in that player's graveyard" -- counted AFTER the destroy, so the land itself counts
 //     (Scryfall ruling 2010-03-01).
+//   * destroy_target_threshold_damage_each (Rancid Earth): "Threshold -- If there are seven or more cards in your
+//     graveyard, instead destroy that land and ~ deals N damage to each creature and each player." Threshold is read AS
+//     THE SPELL RESOLVES, BEFORE the destroy: the card itself is on the stack (both worlds file the resolved sorcery
+//     only after this resolver: EffectHandler::ResolveImpl's MoveToGraveyard, apply_one's tail) and the destroyed land
+//     is not yet in a graveyard. Mandatory once on; ONE PerformDamageEachCreatureAndPlayer event (Pyrohemia's helper)
+//     after the destroy, and only when the spell resolved (an indestructible target stays, the damage still happens).
 //   * destroy_then_draw (Smash): "Draw a card." (TrickDraw: a real CR 121 draw, viewer sink + saved log).
 inline bool ResolveDestroyTarget(GameState& state, int controller, const CardDefinition& def, const std::string& pin,
                                  std::vector<int>* departed = nullptr)
 {
     const CardParams& p = def.params;
+    const bool threshold_sweep = p.destroy_target_threshold_damage_each > 0 && controller >= 0
+        && static_cast<int>(state.players[static_cast<std::size_t>(controller)].graveyard.size()) >= 7;
     DestroyTargetLki lki;
     if (!ResolveDestroyTargetSpec(state, controller, def, DestroyTargetSpecOf(p), def.card.m_color_mask,
                                   p.destroy_same_name_as_target, pin, departed, &lki))
@@ -53893,6 +53902,16 @@ inline bool ResolveDestroyTarget(GameState& state, int controller, const CardDef
                               + " (land cards in that graveyard)");
             }
         }
+    }
+    if (threshold_sweep)
+    {
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "damage",
+                          "\xF0\x9F\x94\xA5 " + def.card.m_name.str() + ": threshold -- "
+                          + std::to_string(p.destroy_target_threshold_damage_each) + " to each creature and each player");
+        }
+        PerformDamageEachCreatureAndPlayer(state, controller, def, p.destroy_target_threshold_damage_each);
     }
     if (p.destroy_then_draw > 0) { TrickDraw(state, controller, p.destroy_then_draw); }
     return true;
@@ -53955,6 +53974,7 @@ inline bool ActivatedDestroyCarries(const CardParams& p, PermAbilityMode mode)
         case PermAbilityMode::SacDestroyLand:     return p.tap_sac_destroy_land;
         case PermAbilityMode::SacDestroyTarget:   return p.sac_self_destroy_art_ench_cost.has_value();
         case PermAbilityMode::DestroyArtifactMvX: return p.destroy_noncreature_artifact_mv_x_cost.has_value();
+        case PermAbilityMode::TapDestroyLand:     return p.tap_destroy_land_cost.has_value();   // Helldozer
         default:                                  return false;
     }
 }
@@ -53976,6 +53996,9 @@ inline DestroyTargetSpec ActivatedDestroySpecOf(const CardDefinition& def, PermA
         case PermAbilityMode::DestroyArtifactMvX:
             s.type_mask   = kDestroyTypeArtifact;
             s.noncreature = true;
+            break;
+        case PermAbilityMode::TapDestroyLand:   // Helldozer: "Destroy target land."
+            s.type_mask = kDestroyTypeLand;
             break;
         default: break;
     }
@@ -54074,6 +54097,7 @@ inline bool ResolveActivatedDestroy(GameState& state, int controller, int idx, c
     if (idx < 0 || idx >= static_cast<int>(state.battlefield.size())) { return false; }
     DestroyTargetSpec spec = ActivatedDestroySpecOf(def, mode);
     if (!spec.Active()) { return false; }
+    const int src_num = state.battlefield[static_cast<std::size_t>(idx)].card.m_number;   // Helldozer's untap re-find
     if (want <= 0 && !HumanPlayActive() && greedywindow::InWindow(0))
     { g_typed_destroy_unpinned.fetch_add(1, std::memory_order_relaxed); }
     // Gorilla Shaman: X was fixed at activation as the target's mana value (the price paid, GorillaShamanCostNow).
@@ -54105,7 +54129,36 @@ inline bool ResolveActivatedDestroy(GameState& state, int controller, int idx, c
         SacrificePermanentAt(state, controller, idx);   // its dies triggers (CR 603.3: they resolve first)
     }
     const std::string pin = want > 0 ? DestroyUpToArtEnchPin(std::vector<int>{ want }) : std::string();
-    return ResolveDestroyTargetSpec(state, controller, def, spec, def.card.m_color_mask, /*same_name=*/false, pin);
+    DestroyTargetLki lki;
+    const bool resolved = ResolveDestroyTargetSpec(state, controller, def, spec, def.card.m_color_mask,
+                                                   /*same_name=*/false, pin, nullptr, &lki);
+    // Helldozer: "If that land was nonbasic, untap this creature." -- the target's last known information, only when
+    // the ability resolved (CR 608.2b: a fizzle leaves it tapped; an indestructible nonbasic survives and it still
+    // untaps). Re-found by number (the destroy shifted indices); gone -> nothing (CR 113.7a: the destroy still happened).
+    // An untap EFFECT for the payment-rollback ledger, and a bump of GameState::cast_untap_refunds, the site-9
+    // activation-key delta (CollectActivationKeys' kActTapDestroyLand) that re-plans the rest of the main so a second
+    // activation (or the attack) is searched.
+    if (resolved && mode == PermAbilityMode::TapDestroyLand && def.params.tap_destroy_land_untap_if_nonbasic
+        && lki.land && !lki.basic)
+    {
+        for (Permanent& q : state.battlefield)
+        {
+            if (q.card.m_number != src_num || q.controller_index != controller) { continue; }
+            if (q.tapped)
+            {
+                state.pay_ledger.NoteUntapEffect(state.TurnSeq(), state.active_player_index);
+                q.tapped = false;
+                state.cast_untap_refunds = static_cast<std::uint8_t>(state.cast_untap_refunds + 1);
+                if (g_play_event_sink && !g_tap_speculating)
+                {
+                    EmitPlayEvent(state.turn_number, "ability",
+                                  def.card.m_name.str() + ": the land was nonbasic -- it untaps");
+                }
+            }
+            break;
+        }
+    }
+    return resolved;
 }
 
 // ==== P1b: THE TYPED DESTROY-TARGET ROUTE, COMBAT-TRIGGER HALF ===================================================
@@ -57927,6 +57980,7 @@ inline const char* PermAbilityLabel(PermAbilityMode mode)
         case PermAbilityMode::SacDestroyLand:     return "sacrifice it: destroy target land";               // P1b
         case PermAbilityMode::SacDestroyTarget:   return "sacrifice it: destroy target artifact or enchantment";
         case PermAbilityMode::DestroyArtifactMvX: return "destroy target noncreature artifact with mana value X";
+        case PermAbilityMode::TapDestroyLand:     return "destroy target land (untap it if that land was nonbasic)";
         case PermAbilityMode::Grandeur:        return "grandeur (discard another copy)";
         case PermAbilityMode::GrandeurLandSearch: return "grandeur (discard another copy): search for lands";
         case PermAbilityMode::TapBounceMvX:    return "return target creature with mana value X to its owner's hand";
@@ -59878,6 +59932,7 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
         case PermAbilityMode::SacDestroyLand:
         case PermAbilityMode::SacDestroyTarget:
         case PermAbilityMode::DestroyArtifactMvX:
+        case PermAbilityMode::TapDestroyLand:      // Helldozer (no sacrifice; the nonbasic untap is the resolver's)
         {
             // P1b: Strip Mine / Wasteland / Sylvok Replica / Gorilla Shaman. The {T} / mana were paid by the caller; the
             // sacrifice and the destroy are ResolveActivatedDestroy's (the target = the searched pin, CONSUMED here).
@@ -80504,10 +80559,11 @@ inline bool MillRemovalTargetLegal(const GameState& s, int caster, const CardDef
     if (pp.destroy_target_creature_max_mv <= 0
         && !pp.modal_counter_or_destroy_by_controller_graveyard) { return false; }
     if (!target.card.IsCreature() || !SpellCanTargetPermanent(s, caster, target)) { return false; }
-    // W1-3: Go for the Throat ("nonartifact") / Rend Flesh ("non-Spirit") -- read off the permanent as it is now.
+    // W1-3: Go for the Throat ("nonartifact") / Rend Flesh ("non-Spirit") / Victim of Night ("non-Vampire,
+    // non-Werewolf, non-Zombie": any listed subtype refuses) -- read off the permanent as it is now.
     if (pp.destroy_target_nonartifact && target.card.HasType(CardType::Artifact)) { return false; }
-    if (!pp.destroy_target_non_subtype.empty() && PermCountsAsSubtype(target, pp.destroy_target_non_subtype))
-    { return false; }
+    for (const std::string& sub : pp.destroy_target_non_subtype)
+    { if (PermCountsAsSubtype(target, sub)) { return false; } }
     const CardDefinition* td = CardDatabase::Instance().LookupCached(target.card);
     const int mv = td != nullptr ? td->card.m_mana_cost.ManaValue()
                                  : target.card.m_mana_cost.ManaValue();

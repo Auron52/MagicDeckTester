@@ -215,7 +215,7 @@ TEST_CASE("W1-3 Go for the Throat / Rend Flesh: no MV cap; nonartifact / non-Spi
     const CardDefinition& rend = W3Def("Rend Flesh");
     CHECK(gftt.params.destroy_target_creature_max_mv == CardParams::kDestroyAnyManaValue);
     CHECK(gftt.params.destroy_target_nonartifact);
-    CHECK(rend.params.destroy_target_non_subtype == "Spirit");
+    CHECK(rend.params.destroy_target_non_subtype == std::vector<std::string>{ "Spirit" });
     CHECK(CardHasSubtype(rend.card, "Arcane"));
 
     GameState s = W3Board();

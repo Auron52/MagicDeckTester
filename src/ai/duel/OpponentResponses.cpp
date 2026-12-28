@@ -1342,7 +1342,8 @@ void FirebreathOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusa
 bool SpellDamagesOurCreatures(const CardDefinition& d)
 {
     return d.params.damage_all_creatures > 0 || d.params.damage_all_creatures_count_creatures
-        || d.params.x_damage_each_creature_and_player || d.params.x_damage_all_creatures || d.params.damage_opp_creatures_mv_cast;
+        || d.params.x_damage_each_creature_and_player || d.params.x_damage_all_creatures || d.params.damage_opp_creatures_mv_cast
+        || d.params.destroy_target_threshold_damage_each > 0;   // Rancid Earth (offered on the param; a needless shield is scored)
 }
 
 bool ControlsRegenSource(const GameState& own)

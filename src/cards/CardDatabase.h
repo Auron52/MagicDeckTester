@@ -158,11 +158,12 @@ struct CardParams
     //   destroy_target_creature_any_mv (JSON only) -- "destroy target creature" with NO mana-value cap: the loader
     //     stores destroy_target_creature_max_mv = kDestroyAnyManaValue, so every family gate admits the card.
     //   destroy_target_nonartifact  -- Go for the Throat: "target nonartifact creature" (the permanent's type NOW).
-    //   destroy_target_non_subtype  -- Rend Flesh: "target non-Spirit creature" (PermCountsAsSubtype: the live
-    //     subtypes, an all-types animation counts as a Spirit).
+    //   destroy_target_non_subtype  -- Rend Flesh: "target non-Spirit creature"; Victim of Night: "target non-Vampire,
+    //     non-Werewolf, non-Zombie creature". ANY listed subtype makes the target illegal (PermCountsAsSubtype: the
+    //     live subtypes, an all-types animation counts as every one). JSON: a string (one subtype) or an array.
     static constexpr int kDestroyAnyManaValue = 1000000;
     bool destroy_target_nonartifact = false;
-    std::string destroy_target_non_subtype;
+    std::vector<std::string> destroy_target_non_subtype;
     // 8 Rack R8-H: "Target creature gets -N/-N until end of turn" on a removal-template SPELL (Dismember: 5/5). The loader
     // also sets destroy_target_creature_max_mv = kDestroyAnyManaValue, so the card rides the Fatal Push family's target
     // enumeration, legality (MillRemovalTargetLegal), both worlds' casts and the duel W3-OFF menus; the RESOLUTION
@@ -6540,6 +6541,11 @@ struct CardParams
     //     of land cards in that player's graveyard" (Roiling Terrain; counted after the destroy).
     //   destroy_target_no_regenerate: "It can't be regenerated." (Pillage). Read by ResolveDestroyTargetSpec as
     //     DestroyRemoveTogether's may_regenerate = false (P9 wired, CR 701.15c).
+    //   destroy_target_threshold_damage_each N: "Threshold -- If there are seven or more cards in your graveyard,
+    //     instead destroy that land and ~ deals N damage to each creature and each player." (Rancid Earth, N = 1). The
+    //     CASTER's graveyard is counted as the spell resolves, before the destroy (the card itself is on the stack);
+    //     the damage is one PerformDamageEachCreatureAndPlayer event, only when the spell resolved. Decks carrying it
+    //     fold the graveyard SIZE into the search keys (GyR_SelfSize).
     std::uint8_t             destroy_target_type_mask = 0;
     bool                     destroy_target_nonland_permanent = false;
     int                      destroy_target_max_mv = -1;
@@ -6548,6 +6554,7 @@ struct CardParams
     int                      destroy_target_nonbasic_damage_controller = 0;
     bool                     destroy_target_damage_controller_gy_lands = false;
     bool                     destroy_target_no_regenerate = false;
+    int                      destroy_target_threshold_damage_each = 0;
     // W1-9 (S-DESTROY-N): "Destroy TWO target creatures" (Curtains' Call) -- the EXACT target count of a
     // destroy_target_types spec (DestroyTargetSpecOf's n_max; 1 = every P1a spell). Exactly N DISTINCT targets, all
     // required (CR 601.2c / 115.3: fewer legal targets -> not castable). The target SET is a searched cast axis
@@ -6583,6 +6590,9 @@ struct CardParams
     //     noncombat damage source carries it), so it fires from the combat core.
     //   equip_combat_damage_player_destroy_pw_artifact: "Whenever equipped creature deals combat damage to a player,
     //     destroy up to one target planeswalker and up to one target artifact." (Sword of Sinew and Steel; either side).
+    //   tap_destroy_land_cost: "{cost}, {T}: Destroy target land." (Helldozer "{B}{B}{B}"; PermAbilityMode::
+    //     TapDestroyLand). A {T} mode (summoning sickness applies), no sacrifice. With tap_destroy_land_untap_if_nonbasic:
+    //     "If that land was nonbasic, untap this creature." (the target's LKI; only when the ability resolved).
     bool                     tap_sac_destroy_land = false;
     bool                     tap_sac_destroy_land_nonbasic_only = false;
     std::optional<ManaCost>  sac_self_destroy_art_ench_cost;
@@ -6590,6 +6600,8 @@ struct CardParams
     bool                     combat_damage_self_destroy_art_ench_of_player = false;
     int                      damage_to_opponent_min_destroy_land = 0;
     bool                     equip_combat_damage_player_destroy_pw_artifact = false;
+    std::optional<ManaCost>  tap_destroy_land_cost;
+    bool                     tap_destroy_land_untap_if_nonbasic = false;
     // P2: DESTROY ALL (control-deck package P2, 2026-12-24; ResolveDestroyAll / DestroyAllTogether in SpellEffects.h).
     // Wrath of God / Day of Judgment ("Destroy all creatures"), Jokulhaups ("... artifacts, creatures, and lands"),
     // Ruination ("Destroy all nonbasic lands"). cards.json "destroy_all_types": a list of Artifact / Creature /

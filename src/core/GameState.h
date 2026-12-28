@@ -140,6 +140,11 @@ enum GyReader : std::uint32_t
     // in it reach different futures under these readers. Folds every name, both players (BuildSimKey; Dominance's
     // `named` test). Set only by those two cards (mainboard or sideboard), so every other deck keeps its exact keys.
     GyR_BothAllNames      = 1u << 14,
+    // THRESHOLD (Rancid Earth, destroy_target_threshold_damage_each; Discard Land Destruction 2026-12-28): the SIZE of
+    // the caster's graveyard decides what a spell does (7+ cards: the sweep). Folds the size only -- no names, no types
+    // -- for both players (BuildSimKey, Dominance's projection), so two states at 6 and 7 cards never share a key. Set
+    // only by that param, so every other deck keeps its exact keys.
+    GyR_SelfSize          = 1u << 15,
 };
 
 enum class Phase { Beginning, PreCombatMain, Combat, PostCombatMain, Ending };
@@ -1874,9 +1879,11 @@ struct GameState
     // sizeof(GameState) does not move. Default FALSE: an unstamped state opens no second main,
     // which is the conservative direction (the pre-existing behaviour).
     bool                     deck_has_attack_dig_hand = false;
-    // Raggadragga's cast trigger (Boars I3b) untapped a TAPPED creature with a mana ability that can tap now:
-    // a MONOTONIC count (wraps at 256; never reset), bumped only by ResolveUntapPumpTarget. Its ONLY reader is
-    // breakpoint site 9's activation-key delta (CollectActivationKeys' kActUntapRefund on the Raggadragga), which
+    // Raggadragga's cast trigger (Boars I3b) untapped a TAPPED creature with a mana ability that can tap now, or
+    // Helldozer's ability untapped it after destroying a nonbasic land (Discard Land Destruction 2026-12-28):
+    // a MONOTONIC count (wraps at 256; never reset), bumped only by ResolveUntapPumpTarget and ResolveActivatedDestroy.
+    // Its ONLY reader is breakpoint site 9's activation-key delta (CollectActivationKeys' kActUntapRefund on the
+    // Raggadragga, kActTapDestroyLand on the Helldozer), which
     // compares it against the snapshot taken when the phase's plan started -- so only a CHANGE within one apply
     // matters, never the absolute value: two states that differ only here have identical futures (Dominance.h
     // classification: nothing to fold). 0 for every deck without the card. In the bool padding (sizeof unchanged).

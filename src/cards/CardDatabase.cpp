@@ -1905,7 +1905,23 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     if (params.value("destroy_target_creature_any_mv", false))
     { p.destroy_target_creature_max_mv = CardParams::kDestroyAnyManaValue; }
     p.destroy_target_nonartifact = params.value("destroy_target_nonartifact", false);
-    p.destroy_target_non_subtype = params.value("destroy_target_non_subtype", std::string());
+    // Rend Flesh's string form ("Spirit") or Victim of Night's array (["Vampire", "Werewolf", "Zombie"]).
+    p.destroy_target_non_subtype.clear();
+    if (params.contains("destroy_target_non_subtype"))
+    {
+        const auto& v = params["destroy_target_non_subtype"];
+        if (v.is_string())
+        {
+            if (!v.get<std::string>().empty()) { p.destroy_target_non_subtype.push_back(v.get<std::string>()); }
+        }
+        else
+        {
+            for (const auto& e : v)
+            {
+                if (!e.get<std::string>().empty()) { p.destroy_target_non_subtype.push_back(e.get<std::string>()); }
+            }
+        }
+    }
     // 8 Rack R8-H (Dismember): "-N/-N until end of turn" rides the destroy family's target route (no mana-value cap).
     p.spell_target_minus_power = params.value("spell_target_minus_power", 0);
     p.spell_target_minus_tough = params.value("spell_target_minus_tough", 0);
@@ -3136,6 +3152,10 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.destroy_target_damage_controller_gy_lands
         = params.value("destroy_target_damage_controller_gy_lands", false);
     p.destroy_target_no_regenerate     = params.value("destroy_target_no_regenerate", false);
+    // Rancid Earth's threshold sweep (a rider on the destroy-target spell).
+    p.destroy_target_threshold_damage_each = params.value("destroy_target_threshold_damage_each", 0);
+    if (p.destroy_target_threshold_damage_each > 0 && p.destroy_target_type_mask == 0)
+        throw std::runtime_error("destroy_target_threshold_damage_each needs destroy_target_types");
     // W1-9 (S-DESTROY-N / S-UNDAUNTED; Curtains' Call).
     p.destroy_target_count             = params.value("destroy_target_count", 1);
     if (p.destroy_target_count < 1 || p.destroy_target_count > 2)
@@ -3166,6 +3186,12 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.damage_to_opponent_min_destroy_land = params.value("damage_to_opponent_min_destroy_land", 0);
     p.equip_combat_damage_player_destroy_pw_artifact
         = params.value("equip_combat_damage_player_destroy_pw_artifact", false);
+    // Helldozer: "{B}{B}{B}, {T}: Destroy target land. If that land was nonbasic, untap this creature."
+    if (params.contains("tap_destroy_land_cost"))
+        p.tap_destroy_land_cost = ManaCostFromString(params["tap_destroy_land_cost"].get<std::string>());
+    p.tap_destroy_land_untap_if_nonbasic = params.value("tap_destroy_land_untap_if_nonbasic", false);
+    if (p.tap_destroy_land_untap_if_nonbasic && !p.tap_destroy_land_cost.has_value())
+        throw std::runtime_error("tap_destroy_land_untap_if_nonbasic needs tap_destroy_land_cost");
     // P2: destroy all (Wrath of God, Day of Judgment, Jokulhaups, Ruination). The type list -> CardParams'
     // destroy_all_type_mask; an unknown type name is a cards.json typo, so it fails the load.
     for (const std::string& t : params.value("destroy_all_types", json::array()))

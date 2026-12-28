@@ -557,6 +557,10 @@ enum class PermAbilityMode
     TapPlayerExileGyCard,
     ExileSelfExileAllGyDraw,
     StoneBrainExtirpate,
+    // P1b (Discard Land Destruction, 2026-12-28): "{cost}, {T}: Destroy target land. If that land was nonbasic, untap
+    // this creature." (Helldozer, tap_destroy_land_cost). A {T} mode (NOT in PermAbilityTaps' exclusion list: summoning
+    // sickness applies); the target rides Action::sac_victim_id like every IsTypedDestroyAbilityMode. Appended LAST.
+    TapDestroyLand,
 };
 // W1-8: the modes whose pins ride W18PinScope (chosen_x + tutor_target), and the ones whose COST exiles the source
 // ("Exile this artifact" / "Exile The Stone Brain": face up, never the graveyard -- ExileSourceAsCost, never
@@ -575,7 +579,7 @@ inline bool PermAbilityExilesSelf(PermAbilityMode m)
 inline bool IsTypedDestroyAbilityMode(PermAbilityMode m)
 {
     return m == PermAbilityMode::SacDestroyLand || m == PermAbilityMode::SacDestroyTarget
-        || m == PermAbilityMode::DestroyArtifactMvX;
+        || m == PermAbilityMode::DestroyArtifactMvX || m == PermAbilityMode::TapDestroyLand;
 }
 // Is `m` one of the two morph turn-face-up modes?
 inline bool IsTurnFaceUpMode(PermAbilityMode m)

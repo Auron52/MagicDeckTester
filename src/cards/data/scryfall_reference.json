@@ -4484,6 +4484,15 @@
     "toughness": "5",
     "type_line": "Legendary Enchantment Creature — God"
   },
+  "Helldozer": {
+    "cmc": 6.0,
+    "keywords": [],
+    "mana_cost": "{3}{B}{B}{B}",
+    "oracle_text": "{B}{B}{B}, {T}: Destroy target land. If that land was nonbasic, untap this creature.",
+    "power": "6",
+    "toughness": "5",
+    "type_line": "Creature — Zombie Giant"
+  },
   "Hellspark Elemental": {
     "cmc": 2.0,
     "keywords": [
@@ -7643,6 +7652,15 @@
     "toughness": "4",
     "type_line": "Legendary Creature — Human Boar"
   },
+  "Rain of Tears": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{1}{B}{B}",
+    "oracle_text": "Destroy target land.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
+  },
   "Rakdos Carnarium": {
     "cmc": 0.0,
     "keywords": [],
@@ -7678,6 +7696,17 @@
     "keywords": [],
     "mana_cost": "{1}{G}",
     "oracle_text": "Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
+  },
+  "Rancid Earth": {
+    "cmc": 3.0,
+    "keywords": [
+      "Threshold"
+    ],
+    "mana_cost": "{1}{B}{B}",
+    "oracle_text": "Destroy target land.\nThreshold — If there are seven or more cards in your graveyard, instead destroy that land and Rancid Earth deals 1 damage to each creature and each player.",
     "power": null,
     "toughness": null,
     "type_line": "Sorcery"
@@ -8825,6 +8854,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Instant"
+  },
+  "Sinkhole": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{B}{B}",
+    "oracle_text": "Destroy target land.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
   },
   "Sire of Insanity": {
     "cmc": 6.0,
@@ -10835,6 +10873,15 @@
     "power": "2",
     "toughness": "2",
     "type_line": "Creature — Goblin Shaman"
+  },
+  "Victim of Night": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{B}{B}",
+    "oracle_text": "Destroy target non-Vampire, non-Werewolf, non-Zombie creature.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
   },
   "Vines of Vastwood": {
     "cmc": 1.0,
