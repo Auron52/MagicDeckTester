@@ -18168,6 +18168,9 @@ inline bool RefreshTypeStaticsP15(GameState& state, const TypeStaticsPresent& ts
         // toughness 4/4." Creature added (prior types kept, CR 205.1b); a Vehicle keeps its printed P/T (ruling).
         if (p.tez_animated_44)
         {
+            // "an ARTIFACT creature": the artifact type is part of the effect (CR 205.1b), so it stays an artifact if
+            // a coating / Lattice that made it one ends.
+            if (!c.HasType(CardType::Artifact)) { c.AddType(CardType::Artifact); c.m_ts_mask |= Card::kTsAddedArtifact; }
             if (!c.IsCreature()) { c.AddType(CardType::Creature); c.m_ts_mask |= Card::kTsAddedCreature; }
             if (!CardHasSubtype(c, "Vehicle"))
             {
@@ -29607,7 +29610,12 @@ inline void ResolveDestroyAll(GameState& state, int controller, const CardDefini
     DestroyAllPinFloat(pin, flt);
     if (flt && g_lock_prefloat_hook != nullptr)
     {
+        // Tezzeret, Betrayer of Flesh's -6 emblem: a doomed artifact source (a Signet, an artifact land) tapped for the
+        // float BECOMES TAPPED -- the pre-float route bypasses TapForCostShared's emblem contract, so it is applied here
+        // (empty `before` for every player without the emblem).
+        const std::vector<int> art_before = ArtifactTapEmblemBefore(state, controller);
         for (int num : DestroyAllDoomedOwnSources(state, controller, mask)) { g_lock_prefloat_hook(state, controller, num); }
+        ResolveArtifactTapEmblemTaps(state, controller, art_before);
     }
     std::vector<int> nums;
     for (const Permanent& p : state.battlefield)
