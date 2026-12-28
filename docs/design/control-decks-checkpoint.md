@@ -1392,3 +1392,36 @@ their agents ask. Relaunch: `nohup setsid bash build/scratch/bigq/bigq.sh`.
   hiddenhand#2. Overlaps for the integrator: Spell Pierce (delver/indestructible); opponent-chooses discard + planeswalker
   (8rack/discardld); RootKey (rootkey/hiddenhand H4); routing table test_ctl_routing (every deck agent).
 - NEXT: int11 = all of the above + fetchhold -> unit + smoke + regression -> land; then review set on int11.
+
+## 2026-12-28 ~06:30Z -- PRE-COMPACT #5
+USER rules this night (also in memory deck-agents-inference-not-cpu-2026-12-28.md): deck agents = INFERENCE; "Ideally if we
+do some CPU work it would be on a combined branch. (at the end)"; "we only have one CPU". => NO per-agent builds/games; ONE
+combined branch (int11) builds; validation pooled once. Shared agent rules: build/scratch/newdecks/COMMON-RULES.md.
+- int10 LANDED 964e04b20 (CI 52209998516 GREEN). Primary at 964e04b20, build/Release = int10, viewer restarted.
+- New decks (USER): Delver Counterspell, 8 Rack, Discard Land Destruction, Gorgons, Indestructible Control; lists on
+  wip/new-decks-20261228 7ff29770c (untracked copies stay in primary; do not delete).
+- DONE branches (unbuilt unless noted): wip/duel-fetchhold 722c8b7c4 (built, A/B 2047/2048 QUEUED in bigq);
+  wip/duel-rootkey ed0e622d9 (+docs 51e1f875e; built 5961/5961; A/B 2049a/b .pending); wip/duel-hiddenhand 22cb14ad1 +
+  b9683ab3a (A/B 2050 .pending); wip/ctl-8rack f2eb6caa0; wip/ctl-cards4 6d0122c28 (last fix unbuilt); wip/ctl-delver
+  ea590c2aa (based on int10 d49baa564); wip/ctl-indestructible 235cd1535 (Spell Pierce = delver's copy; keep one).
+  Research-only: wip/ctl-8rack-cards e2edd01a6, wip/ctl-8rack-plan 3c0dc6e75.
+- RUNNING agents: discardld (wip/ctl-discardld), gorgons (wip/ctl-gorgons), int11 integrator (wip/ctl-int11, worktree
+  .claude/worktrees/ctl-int11; phase 1 = fetchhold, rootkey, hiddenhand, 8rack; build tag int11a). PHASE 2 message owed to
+  the integrator (ONE message) when discardld + gorgons finish: cards4 6d0122c28, delver ea590c2aa, indestructible
+  235cd1535, discardld, gorgons (+ each deck file with its routing). Integrator writes build/scratch/land1228/17-smoke /
+  18-regr job files + bin/mtg + a pooled deferred-validation list in logs/control-decks/int11-integration.md.
+- Parent corrections for int11: Liliana otV −2/−6 self-target prune defaults OFF (offered) until USER agrees.
+- THEN (parent): prio_run smoke+regr (expect Treasure Hunt GT move from searched retrace land; Delver: Lord of Lineage
+  back-face reset), attribution of any slower games, accept, one pooled duel batch of all deferred sanity games (lane or
+  prio job), Opus review agents on the logs, land via push queue, CI, primary + binary + viewer. Then queue A/Bs 2049/2050.
+- Cleanup: worktree prune (worktree_audit --prune-stale --yes, task b81x83b6b) was still running at 04:37Z; afterwards remove
+  orphan build/wt/<name> dirs whose worktree is gone (check each is not used by a queued bigq job:
+  build/scratch/wt_needed_by_jobs.txt). keeptable cache trimmed 25->15 GB. /tmp worktree branch backed up.
+- bigq: dr_ab1 running (~254 logs at 04:37Z); queue 201, 2021-2023, 2031-2034, 2041/2042, 2045-2048, 44/45, 60-65.
+- OPEN USER QUESTIONS (new tonight; defaults in force): 8 Rack (duel-only yes; Liliana self-target offered; Wrench Mind goldfish
+  artifact yes; −6 pile = opponent keeps better; 8R-0..8R-6; retrace fix moves Throes GT); Delver DC-0..DC-9 (notably DC-7
+  automatic reveal); Indestructible IC-0..IC-9 (notably IC-6 basics-vs-burn conflicts with Armageddon-proof nonbasics;
+  IC-8 Tezzeret static); rootkey exact-tie dig vs no-dig (default sample-0; recommend prefer no-dig vs Burn) and A/B with
+  winprob on; fetchhold EOT hold-on-tie vs Price of Progress; hiddenhand NC_KEEPCOND default after 4x A/B; cards4 Jaya/Dig
+  minor defaults; phase-1-2 has its own Dig Through Time (pick one route at reconciliation). Earlier list unchanged (see #4).
+- RCS goldfish game >2 h on the old binary (hiddenhand agent note) -- possible perf issue, not a suite deck.
