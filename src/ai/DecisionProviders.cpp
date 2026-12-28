@@ -36660,6 +36660,13 @@ void CoinFlipProvider::FieryTargetCandidates(const GameState& s, int controller,
         if (pa.tapped != pb.tapped) { return pa.tapped; }
         return a < b;
     });
+    // OPPOSING AGE FOLD (MTG_FIERY_OPP_AGE_FOLD, default ON; a sound identity fold): two of ANOTHER player's
+    // creatures that differ only in having entered (or changed control) this turn are one choice. The marker means
+    // summoning sickness, which limits attacking and {T}/{Q} abilities on that player's own turn only (CR 302.6), and
+    // by the time that turn begins both have been under its control since it began; blocking ignores it. The
+    // common case is the opponent's Orchard Spirits made this turn beside the ones made on earlier turns, which the
+    // plain fold keeps apart (2.9 target pins per in-window Gambit on the 29-game Coin Flip sample).
+    static const bool s_opp_age_fold = EnvOn("MTG_FIERY_OPP_AGE_FOLD", true);
     std::vector<int> kept;
     kept.reserve(indices.size());
     for (int i : indices)
@@ -36671,7 +36678,8 @@ void CoinFlipProvider::FieryTargetCandidates(const GameState& s, int controller,
             const Permanent& q = s.battlefield[static_cast<std::size_t>(k)];
             if (q.controller_index == p.controller_index && q.card.m_name == p.card.m_name
                 && q.EffectivePower() == p.EffectivePower() && q.EffectiveToughness() == p.EffectiveToughness()
-                && LegendCopiesInterchangeable(s, {std::min(i, k), std::max(i, k)}))
+                && LegendCopiesInterchangeable(s, {std::min(i, k), std::max(i, k)},
+                                               s_opp_age_fold && p.controller_index != controller))
             { dup = true; break; }
         }
         if (!dup) { kept.push_back(i); }

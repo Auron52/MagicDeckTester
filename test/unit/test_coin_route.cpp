@@ -242,8 +242,10 @@ TEST_CASE("fiery target: under Krark each target also branches on the copy's new
     CHECK(s.battlefield[static_cast<std::size_t>(order[2])].card.m_number == krark);
     const std::vector<const Action*> one = GambitCasts(TurnSolver::CollectActionsForTest(s, true), 1);
     // 4 targets x (keep + the 3 other targets), plus one: with the original on a Spirit the copy may take the OTHER
-    // (identical) Spirit -- both die and the original still resolves -- so that pin has 4 other copy targets.
-    REQUIRE(one.size() == 17);
+    // (identical) Spirit -- both die and the original still resolves -- so that pin has 4 other copy targets. That is
+    // 17; the copy-swap fold (both flips won at every Thumb count on this tape) then drops the mirror of each pair of
+    // the three creatures whose death cannot change the original's flips (Spirit, Recruiter, Krark): 17 - 3 = 14.
+    REQUIRE(one.size() == 14);
     int spirit_pin = 0;
     for (const Permanent& p : s.battlefield) { if (p.controller_index == 1) { spirit_pin = p.card.m_number; break; } }
     int other_spirit_copy = 0;
@@ -410,8 +412,8 @@ TEST_CASE("fiery target: a stop that holds a lost flip folds the target fan, and
     const int gambit = GambitHandNumber(base);
     const CardDefinition& def = DefCr("Fiery Gambit");
     auto stop1 = [&](const GameState& s) { return GambitCasts(TurnSolver::CollectActionsForTest(s, true), 1); };
-    // Unfolded reference: 17 casts, as above.
-    REQUIRE(stop1(base).size() == 17);
+    // Reference: 14 casts, as above (17 less the three swap-folded mirrors).
+    REQUIRE(stop1(base).size() == 14);
     // (a) Flip 0 and flip 1 both lost even WITH a Thumb: neither a lone original, nor a copy, nor the original after a
     //     copy (which used flip 0) can have an effect -> one cast, unpinned, no copy pin.
     GameState lose = base;
@@ -433,9 +435,10 @@ TEST_CASE("fiery target: a stop that holds a lost flip folds the target fan, and
         for (const Action* a : one) { CHECK(a->enchant_target != 0); CHECK(a->fiery_copy_target == 0); }
     }
     // (c) Flip 0 lost WITHOUT a Thumb but won with one: a Thumb cast earlier in the plan could make it a win, so
-    //     nothing folds.
+    //     nothing folds (and with flip 1 won bare, the copy and the original differ at zero Thumbs: no swap fold).
     GameState thumbable = base;
-    while (CoinFlipResultAt(thumbable, gambit, 0, 0, true) || !CoinFlipResultAt(thumbable, gambit, 0, 1, true))
+    while (CoinFlipResultAt(thumbable, gambit, 0, 0, true) || !CoinFlipResultAt(thumbable, gambit, 0, 1, true)
+           || !CoinFlipResultAt(thumbable, gambit, 1, 0, true))
     { ++thumbable.game_seed; }
     CHECK(stop1(thumbable).size() == 17);
     // (d) The folded cast is the same game as any pinned one: with the lost tape, the unpinned cast and a cast pinned
@@ -451,4 +454,182 @@ TEST_CASE("fiery target: a stop that holds a lost flip folds the target fan, and
     CHECK(ra.battlefield.size() == rb.battlefield.size());
     CHECK(OnBoard(ra, scoundrel));
     CHECK(OnBoard(rb, scoundrel));
+}
+
+// THE OPPOSING AGE FOLD (CoinFlipProvider::FieryTargetCandidates, MTG_FIERY_OPP_AGE_FOLD, sound identity fold): two of
+// the opponent's creatures that differ only in having entered this turn are one target (summoning sickness binds only
+// on their controller's turn). Our own creatures keep their age apart.
+TEST_CASE("fiery target: an opposing Spirit made this turn folds with an older one; our own new creature does not")
+{
+    GameState s = GambitBoard();
+    REQUIRE(FieryGambitTargetIndices(s, 0).size() == 3);
+    // SpawnOpponentSpirit makes this turn's Spirits; age one of them (made on an earlier turn).
+    bool first_new = false;
+    for (Permanent& p : s.battlefield) { if (p.controller_index == 1) { first_new = p.entered_this_turn; p.entered_this_turn = !first_new; break; } }
+    REQUIRE(first_new);
+    CHECK(FieryGambitTargetIndices(s, 0).size() == 3);
+    // ...but a TAPPED one still differs (it cannot block this turn).
+    GameState tapped = s;
+    for (Permanent& p : tapped.battlefield) { if (p.controller_index == 1) { p.tapped = true; break; } }
+    CHECK(FieryGambitTargetIndices(tapped, 0).size() == 4);
+    // Our own second Recruiter that entered this turn is a different choice.
+    GameState own = s;
+    PutCr(own, "Imperial Recruiter");
+    own.battlefield.back().entered_this_turn = true;
+    CHECK(FieryGambitTargetIndices(own, 0).size() == 4);
+    // The two boards killing the old or the new Spirit are the same game: each leaves one 1/1 opposing Spirit.
+    const int gambit = GambitHandNumber(s);
+    do { ++s.game_seed; } while (!CoinFlipResultAt(s, gambit, 0, 0, true));
+    int old_spirit = 0, new_spirit = 0;
+    for (const Permanent& p : s.battlefield)
+    { if (p.controller_index == 1) { (p.entered_this_turn ? new_spirit : old_spirit) = p.card.m_number; } }
+    REQUIRE(old_spirit != 0);
+    REQUIRE(new_spirit != 0);
+    const CardDefinition& def = DefCr("Fiery Gambit");
+    // One stop-1 cast at a Spirit (the provider keeps the first in board order), and the same cast at the other one.
+    Action cast;
+    int spirit_casts = 0;
+    for (const Action& a : TurnSolver::CollectActionsForTest(s, true))
+    {
+        if (a.def != &def || a.chosen_x != 1) { continue; }
+        if (a.enchant_target == old_spirit || a.enchant_target == new_spirit)
+        { ++spirit_casts; if (cast.def == nullptr) { cast = a; } }
+    }
+    REQUIRE(cast.def == &def);
+    CHECK(spirit_casts == 1);
+    if (cast.enchant_target != old_spirit) { std::swap(old_spirit, new_spirit); }
+    Action other = cast;
+    other.enchant_target = new_spirit;
+    GameState ra = s, rb = s;
+    TurnSolver::Plan pa; pa.actions.push_back(cast);
+    TurnSolver::Plan pb; pb.actions.push_back(other);
+    TurnSolver::ApplyPlan(ra, pa, true);
+    TurnSolver::ApplyPlan(rb, pb, true);
+    CHECK_FALSE(OnBoard(ra, old_spirit));
+    CHECK_FALSE(OnBoard(rb, new_spirit));
+    int left_a = 0, left_b = 0;
+    for (const Permanent& p : ra.battlefield) { left_a += p.controller_index == 1; }
+    for (const Permanent& p : rb.battlefield) { left_b += p.controller_index == 1; }
+    CHECK(left_a == 1);
+    CHECK(left_b == 1);
+}
+
+// THE COPY-SWAP FOLD (TurnSolver FieryCopySwapFold): with a Krark copy whose result equals the original's at every
+// Thumb count, (original X, copy Y) and (original Y, copy X) are one game; a pair holding Tavern Scoundrel is not (its
+// Treasures depend on whether it is alive when the original flips).
+TEST_CASE("fiery target: the copy-swap fold keeps one order of each pair, never one holding a flip-sensitive creature")
+{
+    GameState base = GambitBoard();
+    PutCr(base, "Krark, the Thumbless");
+    const int gambit = GambitHandNumber(base);
+    const int scoundrel = FirstNumbered(base, "Tavern Scoundrel");
+    const int recruiter = FirstNumbered(base, "Imperial Recruiter");
+    const int krark = FirstNumbered(base, "Krark, the Thumbless");
+    const CardDefinition& def = DefCr("Fiery Gambit");
+    auto stop1 = [&](const GameState& s) { return GambitCasts(TurnSolver::CollectActionsForTest(s, true), 1); };
+    auto has = [](const std::vector<const Action*>& v, int pin, int cp)
+    {
+        for (const Action* a : v) { if (a->enchant_target == pin && a->fiery_copy_target == cp) { return true; } }
+        return false;
+    };
+    const std::vector<const Action*> one = stop1(base);
+    REQUIRE(one.size() == 14);
+    CHECK(has(one, recruiter, krark) != has(one, krark, recruiter));
+    CHECK(has(one, recruiter, krark));                                  // the earlier pin's order is the one kept
+    CHECK(has(one, scoundrel, recruiter));
+    CHECK(has(one, recruiter, scoundrel));                              // Scoundrel: both orders searched
+    // Copy wins its flip but the original's lose at every Thumb count: the results differ, nothing swap-folds.
+    GameState split = base;
+    while (!CoinFlipResultAt(split, gambit, 0, 0, true) || CoinFlipResultAt(split, gambit, 1, 1, true))
+    { ++split.game_seed; }
+    CHECK(stop1(split).size() == 17);
+    // The two orders are the same game: Krark wins its flip, both Gambit flips win; Recruiter and Krark both die, the
+    // opponent takes the same damage either way.
+    GameState g = base;
+    while (!CoinFlipResultAt(g, krark, 0, 0, true)) { ++g.game_seed; }
+    while (!CoinFlipResultAt(g, krark, 0, 0, true) || !CoinFlipResultAt(g, gambit, 0, 0, true)
+           || !CoinFlipResultAt(g, gambit, 1, 0, true)) { ++g.game_seed; }
+    Action xy;
+    for (const Action& a : TurnSolver::CollectActionsForTest(g, true))
+    { if (a.def == &def && a.chosen_x == 1 && a.enchant_target == recruiter && a.fiery_copy_target == krark) { xy = a; break; } }
+    REQUIRE(xy.def == &def);
+    Action yx = xy;
+    yx.enchant_target = krark;
+    yx.fiery_copy_target = recruiter;
+    GameState ra = g, rb = g;
+    TurnSolver::Plan pa; pa.actions.push_back(xy);
+    TurnSolver::Plan pb; pb.actions.push_back(yx);
+    TurnSolver::ApplyPlan(ra, pa, true);
+    TurnSolver::ApplyPlan(rb, pb, true);
+    CHECK(OnBoard(ra, recruiter) == OnBoard(rb, recruiter));
+    CHECK(OnBoard(ra, krark) == OnBoard(rb, krark));
+    CHECK(ra.battlefield.size() == rb.battlefield.size());
+    CHECK(ra.players[1].life == rb.players[1].life);
+    CHECK(ra.players[0].hand.size() == rb.players[0].hand.size());
+}
+
+// THE STOP FOLD (TurnSolver FieryStopFoldArmed): past three won flips only a win trigger or a Krark copy can tell two
+// stops apart, so with none on our battlefield or in hand every stop above 3 that wins even without a Thumb is the
+// stop-3 cast.
+TEST_CASE("fiery target: with no win trigger or Krark, an all-won stop above 3 folds into stop 3")
+{
+    GameState s = FreshCr(12);
+    PutCr(s, "Imperial Recruiter");
+    SpawnOpponentSpirit(s);
+    HandCr(s, "Fiery Gambit");
+    const int gambit = GambitHandNumber(s);
+    auto all_won = [&](const GameState& g, int n)
+    {
+        for (int k = 0; k < n; ++k) { if (!CoinFlipResultAt(g, gambit, k, 0, true)) { return false; } }
+        return true;
+    };
+    while (!all_won(s, 7)) { ++s.game_seed; }
+    const CardDefinition& def = DefCr("Fiery Gambit");
+    auto stops_of = [&](const GameState& g)
+    {
+        std::vector<int> out;
+        for (const Action& a : TurnSolver::CollectActionsForTest(g, true))
+        {
+            if (a.def != &def || a.kind != Action::Kind::CastFromHand) { continue; }
+            if (std::find(out.begin(), out.end(), a.chosen_x) == out.end()) { out.push_back(a.chosen_x); }
+        }
+        std::sort(out.begin(), out.end());
+        return out;
+    };
+    CHECK(stops_of(s) == std::vector<int>{1, 2, 3});
+    // A Tavern Scoundrel on the battlefield (two Treasures a win) makes the longer stops real choices again...
+    GameState tavern = s;
+    PutCr(tavern, "Tavern Scoundrel");
+    const std::vector<int> t = stops_of(tavern);
+    CHECK(std::find(t.begin(), t.end(), 4) != t.end());
+    CHECK(std::find(t.begin(), t.end(), 6) != t.end());
+    // ...and so does a Krark in hand (cast first, its copy moves where the original starts flipping).
+    GameState krark = s;
+    HandCr(krark, "Krark, the Thumbless");
+    const std::vector<int> k = stops_of(krark);
+    CHECK(std::find(k.begin(), k.end(), 4) != k.end());
+    // The folded stop is the same game as stop 3: stop 6 and stop 3 leave the same board and hand.
+    Action s3, s6;
+    {
+        GameState t6 = s;
+        PutCr(t6, "Tavern Scoundrel");   // only to make stop 6 enumerable; removed before applying
+        for (const Action& a : TurnSolver::CollectActionsForTest(t6, true))
+        {
+            if (a.def != &def) { continue; }
+            if (a.chosen_x == 3 && s3.def == nullptr) { s3 = a; }
+            if (a.chosen_x == 6 && s6.def == nullptr) { s6 = a; }
+        }
+    }
+    REQUIRE(s3.def == &def);
+    REQUIRE(s6.def == &def);
+    s6.enchant_target = s3.enchant_target;
+    GameState ra = s, rb = s;
+    TurnSolver::Plan pa; pa.actions.push_back(s3);
+    TurnSolver::Plan pb; pb.actions.push_back(s6);
+    TurnSolver::ApplyPlan(ra, pa, true);
+    TurnSolver::ApplyPlan(rb, pb, true);
+    CHECK(ra.battlefield.size() == rb.battlefield.size());
+    CHECK(ra.players[1].life == rb.players[1].life);
+    CHECK(ra.players[0].hand.size() == rb.players[0].hand.size());
+    CHECK(ra.players[0].library.size() == rb.players[0].library.size());
 }

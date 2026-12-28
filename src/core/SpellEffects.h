@@ -12393,7 +12393,11 @@ inline thread_local LegendKeepAsked g_legend_keep_asked;
 // copies apart (damage, attachments either way, temp pumps / keywords, loyalty or a used loyalty ability, end-step
 // riders, having attacked, animation, copy effects, chosen values, once-per-turn flags). Fail closed: any of those
 // present on any copy makes the group a real decision.
-inline bool LegendCopiesInterchangeable(const GameState& state, const std::vector<int>& dup)
+// `ignore_entry_age` (default false) drops the age and control-age comparison ONLY: for a caller comparing creatures
+// that are NOT the active player's (CoinFlipProvider::FieryTargetCandidates), where summoning sickness cannot matter --
+// it restricts attacking and {T}/{Q} abilities on the controller's own turn (CR 302.6), and when that player's next
+// turn begins every one of them has been under its control continuously since it began.
+inline bool LegendCopiesInterchangeable(const GameState& state, const std::vector<int>& dup, bool ignore_entry_age = false)
 {
     if (dup.size() < 2) { return true; }
     auto counts = [](const Permanent& p, int (&c)[8])
@@ -12423,8 +12427,10 @@ inline bool LegendCopiesInterchangeable(const GameState& state, const std::vecto
             || p.chosen_player >= 0 || p.chosen_card_type_p1 != 0
             || p.once_per_turn_used || p.multiverse_free_cast_used || p.skip_next_untap || p.paired_with != 0)
         { return false; }
-        if (p.tapped != a.tapped || p.entered_this_turn != a.entered_this_turn
-            || p.gained_control_this_turn != a.gained_control_this_turn || p.is_token != a.is_token
+        if (p.tapped != a.tapped
+            || (!ignore_entry_age && (p.entered_this_turn != a.entered_this_turn
+                                      || p.gained_control_this_turn != a.gained_control_this_turn))
+            || p.is_token != a.is_token
             || p.oil_counters != a.oil_counters)   // Migloz: a fresh copy's 5 oil vs a spent one's (Beasts E)
         { return false; }
         int cp[8];
