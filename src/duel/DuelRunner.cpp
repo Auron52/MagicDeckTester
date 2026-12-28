@@ -583,6 +583,8 @@ struct ReplayRec
         for (const SuspendedCard& sc : p.suspended_cards)
         {
             nlohmann::json e = { { "card", sc.card.m_number }, { "cardName", sc.card.m_name.str() }, { "suspended", true } };
+            // REBOUND (Consuming Vapors): no time counters -- "may cast it free at the next upkeep".
+            if (sc.rebound) { e["rebound"] = true; ex.push_back(std::move(e)); continue; }
             if (sc.arrive_turn >= 0)
             {
                 e["counters"] = nlohmann::json::array(
@@ -4137,6 +4139,14 @@ static void ClearPrivatePins(GameState& s)
     s.scripted_prophets_sac.clear();
     s.scripted_combat_reflect.clear();
     s.scripted_opp_reaction.clear();   // W3-HOLD: the reaction pin (a crossing's, never live between turns)
+    // REBOUND (Consuming Vapors): the per-arrival suspend-burn stream then carries our private rebound rank (cast / target
+    // / decline). Cleared only when a rebound entry is pending, so a state without one (a Rift Bolt deck's) is untouched.
+    for (const Player& pl : s.players)
+    {
+        if (std::any_of(pl.suspended_cards.begin(), pl.suspended_cards.end(),
+                        [](const SuspendedCard& sc) { return sc.rebound; }))
+        { s.scripted_suspend_burn_targets.clear(); s.scripted_suspend_burn_cursor = 0; break; }
+    }
 }
 
 // One forecast game: `turns` turns of Y from `st` (X's board projected in), its hidden zones determinised with `seed`,

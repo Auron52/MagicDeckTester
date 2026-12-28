@@ -63772,6 +63772,38 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         }
     }
 
+    // EDICT TARGET PLAYER (CardParams::target_player_sacrifices_creature: Consuming Vapors). Both players are legal
+    // targets. The OPPONENT is the base cast (every emission above made the self default, player_target 0, so it is
+    // rewritten to 1 here); the SELF target is offered only when the provider admits it (OffersEdictSelfTarget, a
+    // restriction; MTG_UNPRUNED re-opens), one variant per own victim identity class (EdictVictimClasses fold, creatures
+    // only) on Action::enchant_target, appended with the lowest evals. A target with no creature still gets its cast (no
+    // no-op fold: rebound makes the cast bank a free future cast, and it frees a hand slot). HUMAN PLAY: no variant; the
+    // target is the players-only click at cast (AIEngine::CastSpellFromHand), a self victim the sacrifice click at
+    // resolution. No other card carries the param, so no other deck's enumeration moves.
+    {
+        const std::size_t ed_n = actions.size();
+        for (std::size_t i = 0; i < ed_n; ++i)
+        {
+            if (actions[i].kind != Action::Kind::CastFromHand || actions[i].def == nullptr
+                || actions[i].def->params.target_player_sacrifices_creature <= 0 || actions[i].player_target != 0)
+            { continue; }
+            actions[i].player_target = 1;
+            if (HumanPlayActive()) { continue; }
+            if (!(DecisionUnpruned() || ResolveProvider(state).OffersEdictSelfTarget(state, *actions[i].def))) { continue; }
+            const Action base = actions[i];          // copy BEFORE push_back (reallocation)
+            int k = 0;
+            for (const int num : EdictVictimClasses(state, state.active_player_index, /*fold=*/true,
+                                                    /*creatures_only=*/true))
+            {
+                Action v = base;
+                v.player_target  = 0;
+                v.enchant_target = num;
+                v.eval           = std::min(base.eval, 0) - (++k);
+                actions.push_back(std::move(v));
+            }
+        }
+    }
+
     // P20 OPPONENT DISCARD post-pass (control decks; core/OpponentDiscard.h). Each base cast of a "target player
     // discards" card (Hymn to Tourach, Thoughtseize, Inquisition of Kozilek) is REPLACED IN PLACE by the variants the
     // search branches over (oppdiscard::ExpandTargetedDiscardCast): the TARGET (Action::player_target -- the opponent;
@@ -90008,6 +90040,13 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // EffectHandler::ResolveImpl calls the same resolver (lockstep). One param test for every other spell.
         if (!remand_countered && def.params.target_player_cant_cast_spells_this_turn)
         { ResolveTargetPlayerCastLock(state, state.active_player_index, cast_player_target, def); }
+        // Consuming Vapors: target player sacrifices a creature of their choice (+ its toughness as life); the self
+        // victim is the cast's enchant_target. The executor's EffectHandler::ResolveImpl calls the same resolver.
+        if (!remand_countered && def.params.target_player_sacrifices_creature > 0)
+        {
+            (void)ResolveTargetPlayerSacrificesCreatures(state, state.active_player_index, def, cast_player_target,
+                                                         enchant_target);
+        }
 
         // "You gain N life" as an untargeted spell's resolution (Feed the Clan), with the ferocious
         // upgrade. Here for the same reason the token call above is: BEFORE the zone move below,
@@ -90132,6 +90171,14 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 Card self = def.card;
                 self.m_number = cast_number;
                 ap.graveyard.push_back(FizzledSpellCard(def, self));
+            }
+            // REBOUND (CR 702.88a; Consuming Vapors): a resolved spell cast FROM HAND is exiled, due at our next upkeep
+            // (the shared ExileWithRebound; executor twin: EffectHandler::MoveToGraveyard, lockstep).
+            else if (def.params.rebound && cast_from_hand && !from_graveyard)
+            {
+                Card self = def.card;
+                self.m_number = cast_number;
+                ExileWithRebound(state, state.active_player_index, UnkickedSpellCard(def, self));
             }
             else if (StageAdventureParent(state, state.active_player_index, def, cast_number)) { }
             // The CAST COPY (its m_number), not the template: SpellCopyIdOn (GameLogger.h, Cyclone ledger Q53).
@@ -132136,6 +132183,8 @@ static bool SuspendBurnUncoveredPending(const GameState& state)
     for (const SuspendedCard& sc : ap.suspended_cards)
     {
         if (sc.arrive_turn < 0 || sc.arrive_turn > state.TurnSeq() + 1) { continue; }
+        // A REBOUND arrival (Consuming Vapors) shares this per-arrival stream: cast / target / decline is its digit.
+        if (sc.rebound) { ++due; continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(sc.card);
         if (d != nullptr && FixedTargetedBurn(*d)) { ++due; }
     }
@@ -134669,6 +134718,41 @@ int TurnSolver::ChooseRealResolutionLand(const GameState& state, int controller,
             GameState ce = state;
             PerformLandSearch(ce, controller, spec, card.m_name.str(), r);
             FinishSuspendArrivalsForNode(ce, controller, card, ctx);
+            int wt = max_turns + 1;
+            const int cut = best_wt <= max_turns ? best_wt - 1 : max_turns + 1;
+            if (SimulateUpkeepAfterArrivals(ce))
+            { wt = SimulateToEnd(std::move(ce), sub, max_turns, budget, cut, second_main, &tt); }
+            if (wt < best_wt) { best_wt = wt; best_rank = r; }
+        }
+        if (sub > 0 && budget != nullptr && (budget->Exhausted() || budget->Overrun())) { break; }
+        chosen = best_rank;
+    }
+    return chosen;
+}
+// REBOUND (Consuming Vapors; TurnSolver.h has the why): the ChooseRealResolutionLand shape over ReboundMenu.
+int TurnSolver::ChooseRealResolutionRebound(const GameState& state, int controller, const Card& card,
+                                            const SuspendArrivalCtx& ctx, int depth, int max_turns,
+                                            SearchBudget* budget, bool second_main)
+{
+    if (depth <= 0) { return -1; }
+    const CardDefinition* def = CardDatabase::Instance().LookupCached(card);
+    if (def == nullptr) { return -1; }
+    const std::vector<ReboundOpt> menu = ReboundMenu(state, controller, *def);
+    const int width = static_cast<int>(menu.size());
+    if (width <= 1) { return -1; }
+    RevealLogPause _rlp;
+    TranspositionTable tt;
+    int chosen = -1;
+    for (int sub = 0; sub <= depth - 1; ++sub)
+    {
+        if (sub > 0 && budget != nullptr && (budget->Exhausted() || budget->Overrun())) { break; }
+        CrossingPassCeiling _cpc(budget, sub);   // a pass that will be discarded stops where it becomes discardable
+        int best_wt = max_turns + 2, best_rank = 0;
+        for (int r = 0; r < width; ++r)
+        {
+            GameState ce = state;
+            ApplyReboundOption(ce, controller, card, *def, menu[static_cast<std::size_t>(r)]);
+            FinishSuspendArrivalsForNode(ce, controller, card, ctx, /*file_card=*/false);
             int wt = max_turns + 1;
             const int cut = best_wt <= max_turns ? best_wt - 1 : max_turns + 1;
             if (SimulateUpkeepAfterArrivals(ce))

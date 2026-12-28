@@ -2046,6 +2046,11 @@ static void WriteBoardContext(std::ostream& os, const GameState& s, int reveal_c
             if (counters < 0) { counters = 0; }
             open_or_sep();
             os << "{ \"name\": "; JsonStr(os, sc.card.m_name);
+            if (sc.rebound)   // REBOUND (Consuming Vapors): no time counters; cast free (may) at the next upkeep
+            {
+                os << ", \"kind\": \"rebound\", \"reason\": \"rebound\", \"arrive_turn\": " << sc.arrive_turn << " }";
+                continue;
+            }
             os << ", \"kind\": \"suspend\", \"reason\": \"suspend\", \"time_counters\": " << counters
                << ", \"arrive_turn\": " << sc.arrive_turn << " }";
         }

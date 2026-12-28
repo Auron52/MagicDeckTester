@@ -630,6 +630,12 @@ MANIFEST = {
     # g_play_target_chooser, default the opponent), the Glimpse shape. Thoughtseize / Inquisition of Kozilek's pick is
     # the revealed hand as a `dig` prompt (role hand_pick; only eligible cards selectable; mandatory while one exists).
     "discard_target_player":      ("target",           truthy),
+    # Consuming Vapors (Discard Land Destruction, 2026-12-28): "Target player sacrifices a creature of their choice" -- the
+    # target player is the players-only `target` click at cast (AIEngine::CastSpellFromHand, the Orim's Chant shape); a
+    # SELF target's victim is the `sacrifice` board click at resolution (SacrificeCreaturesChosenBy). REBOUND's "you may
+    # cast it at your next upkeep" is the `free_cast` prompt (CastOffRebound), then the target click again.
+    "target_player_sacrifices_creature": ("target",    truthy),
+    "rebound":                    ("free_cast",        truthy),
     "reveal_hand_choose_discard": ("dig",              truthy),
     # Kaldring: WHICH graveyard snow permanent is played -- one main_phase plan variant per
     # legal name (GYP# in the plan signature, gyplay= verb), the Haven convention.
@@ -1558,6 +1564,7 @@ INERT_PARAMS = {
     "gy_to_top_types": "Academy Ruins -- the card type the graveyard-to-top activation targets (Artifact); the target pick is the gy_to_top_activation_cost plan variants",
     # W1-8 (2026-12-25).
     "stone_brain_extirpate_max": "The Stone Brain -- 'up to four' (the take's ceiling); the take itself rides the stone_brain_extirpate_cost resolution prompt, no choice of its own",
+    "gain_life_sacrificed_toughness": "Consuming Vapors -- 'you gain life equal to that creature's toughness': a fixed amount (last-known toughness), no choice",
     "etb_each_opponent_sacrifices_creatures": "Portal to Phyrexia -- 'each opponent sacrifices three creatures of THEIR choice': the opponent's decision (a fixed rule in the goldfish; W3-ZN's defender hook in a duel), no choice for us",
     "upkeep_gy_reanimate_any_graveyard": "Portal to Phyrexia -- 'from A graveyard' widens the upkeep_gy_reanimate `gy_return_one` pick to the opponent's graveyard (target-set detail, no decision of its own)",
     "upkeep_gy_reanimate_add_subtype": "Portal to Phyrexia -- 'It's a Phyrexian in addition to its other types', a fixed characteristic change, no choice",

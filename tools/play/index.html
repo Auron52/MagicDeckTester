@@ -2935,17 +2935,20 @@ function renderBoard() {
   //   Apex-exiled LANDS (⊘, "cast SPELLS from among them" -> a land is stuck in exile) -> GONE-for-good,
   //     shown beside the Graveyard (below). Playable staged SPELLS stay in the Hand (purple ▸T badge).
   const exThumb = c => {
-    const susp = c.reason==='suspend';
-    const badge = susp
+    const rebound = c.reason==='rebound';   // Consuming Vapors: may cast it free at the next upkeep (no time counters)
+    const susp = c.reason==='suspend' || rebound;
+    const badge = rebound
+      ? `<span class="stagedbadge susp" title="Rebound — may cast it free at your next upkeep">⟲</span>`
+      : susp
       ? `<span class="stagedbadge susp" title="suspended — arrives turn ${c.arrive_turn} (${c.time_counters} time counter${c.time_counters===1?'':'s'} left)">⌛${c.time_counters}</span>`
       : `<span class="stagedbadge noplay" title="exiled by Apex of Power — a land can't be cast (spells only), so it stays in exile">⊘</span>`;
     return `<span class="thumb staged ${c.kind==='land'?'land':'spell'} ${susp?'pending':'noplay'}" data-name="${esc(c.name)}" `+
-      `title="${esc(c.name)} — ${susp?`suspended, arrives T${c.arrive_turn}`:'exiled, not playable'}">`+
+      `title="${esc(c.name)} — ${rebound?'Rebound — may cast it free at your next upkeep':susp?`suspended, arrives T${c.arrive_turn}`:'exiled, not playable'}">`+
       `<img loading="lazy" src="${scryImg(c.name,'small')}" onerror="this.style.opacity=.15"/>`+
       badge+`<em>${esc(c.name)}</em></span>`;
   };
-  const suspendCards = (me.exile||[]).filter(c=>c.reason==='suspend');
-  const exiledDead   = (me.exile||[]).filter(c=>c.reason!=='suspend');
+  const suspendCards = (me.exile||[]).filter(c=>c.reason==='suspend'||c.reason==='rebound');
+  const exiledDead   = (me.exile||[]).filter(c=>c.reason!=='suspend'&&c.reason!=='rebound');
   // MANUAL TAP/PAY toggle. It lives in the LANDS header, beside the floating pool, because that is
   // exactly what it edits -- and it is only offered on a main-phase frame that actually has a
   // hand-tappable source, so it never shows up as a dead control.

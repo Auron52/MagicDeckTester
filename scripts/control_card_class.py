@@ -94,6 +94,10 @@ PARAM_RULES = [
     (r"^endstep_(morbid_)?destroy_(target_creature|excluded_subtype)$", TRUTHY, "removal", "", "trigger",
      "end-step destroy target creature"),
     (r"^etb_each_player_sacrifice_creature$", TRUTHY, "removal", "", "primary", "edict (each player sacrifices)"),
+    # Consuming Vapors (Discard Land Destruction) / Liliana of the Veil -2: the targeted edict (its rebound recast and
+    # the toughness life gain are riders: the gain is classified by the life-gain key rule).
+    (r"^target_player_sacrifices_creature$", TRUTHY, "removal", "", "primary",
+     "edict (target player sacrifices a creature of their choice; Consuming Vapors rebounds it at the next upkeep)"),
     (r"^upkeep_enchanted_player_edict_else_lose_life$", TRUTHY, "removal", "", "primary",
      "recurring edict on the enchanted player's upkeep (else they lose life)"),   # P26 Cruel Reality
     (r"^etb_damage_divided_creatures$", TRUTHY, "removal", "", "primary", "ETB damage divided among creatures"),

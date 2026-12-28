@@ -285,6 +285,12 @@ void EffectHandler::MoveToGraveyard(GameState& state, const StackEntry& entry)
     // instant/sorcery line in TurnSolver's apply_one. See CardParams::exiles_self_on_resolve for
     // why this is implemented rather than bracket-noted as inert.
     const CardDefinition* d = CardDatabase::Instance().LookupCached(entry.source);
+    // REBOUND (CR 702.88a; Consuming Vapors): a spell cast FROM HAND is exiled as it resolves, due at its controller's
+    // next upkeep (a Player::suspended_cards entry flagged rebound; CastOffRebound casts it there). Only the RESOLVED
+    // path reaches here (a countered spell goes through the counter's own mover; Remand returns it to hand); a copy
+    // returned above; a flashback / Gearhulk recast is not from hand. Rollout twin: apply_one's zone move (lockstep).
+    if (d != nullptr && d->params.rebound && entry.cast_from_hand)
+    { ExileWithRebound(state, entry.controller_index, UnkickedSpellCard(*d, entry.source)); return; }
     // ADVENTURE (CR 715): an adventure spell is exiled "on an adventure" rather than put into the
     // graveyard, and the creature half stays castable from there. entry.source is the ADVENTURE
     // face (the cast swapped the def in) carrying the physical card's m_number, so the parent
@@ -1036,6 +1042,13 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                 // rollout twin in apply_one beside its extra-turn call (lockstep). One param test else.
                 if (def.params.target_player_cant_cast_spells_this_turn)
                 { ResolveTargetPlayerCastLock(state, entry.controller_index, entry.player_target, def); }
+                // Consuming Vapors: target player sacrifices a creature of their choice (+ the toughness as life). Shared
+                // resolver; rollout twin in apply_one right after its Orim's Chant call (lockstep). One param test else.
+                if (def.params.target_player_sacrifices_creature > 0)
+                {
+                    (void)ResolveTargetPlayerSacrificesCreatures(state, entry.controller_index, def, entry.player_target,
+                                                                 entry.enchant_target);
+                }
                 // Worldfire: exile every permanent / hand / graveyard, then each life total becomes 1 --
                 // the LAST effect before the spell itself moves to the (emptied) graveyard. Shared resolver;
                 // rollout twin in apply_one just before its graveyard move (lockstep). Two param tests else.
