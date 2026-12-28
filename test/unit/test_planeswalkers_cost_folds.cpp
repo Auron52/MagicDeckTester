@@ -797,7 +797,7 @@ TEST_CASE("Planeswalkers buckets keep unrestricted green beside Beacon")
     s.players[0].hand = {FCard("Interplanar Beacon", 20), FCard("Forest", 21), FCard("Doubling Season", 22)};
     auto rank = PlaneswalkersProvider::BucketShedOrder(s);
     REQUIRE(rank.size() == 3);
-    CHECK(rank.front() == 0); // Beacon's coloured output cannot pay Season's GG.
+    CHECK(rank.front() == 0); // Beacon's coloured output cannot pay Season's G.
     s.players[0].hand[0] = FCard("Reflecting Pool", 20);
     s.players[0].hand[2] = FCard("Oath of Nissa", 22);
     Permanent beacon; beacon.card = FCard("Interplanar Beacon", 23); beacon.controller_index = beacon.owner_index = 0;
