@@ -962,3 +962,12 @@ PW compact first2/4 pairs exact in turns/digest/units,4/8 jobs complete; remaini
 automatic cutoff chain still running. No whole-pool parity/cost verdict. Root backup next verified
 timer158 at00:14UTC Dec29; global owner next00:05:04, r6 next00:08:47, probe next00:11:34.
 No verified closed-host continuation: timers/waiters/backup require this active session.
+
+PRIMARY viewer engine refresh prepared at23:59UTC: scratch/codex-primary-viewer-build-20261228-r1/
+run.sh,guard.py,watch.py; fixed shared src2bd7bfce1f567ae7b7ddbca41381d466ea0952c0 with clean
+src before/after. Canonical ./build.sh release only, common claude-build.lock, staged heavy1/normal4
+with fresh>=10GiB admission and30s oldPW/RAM monitor (prior measured oldPWtail1.001CPU).
+Viewer server749450 remains PRIMARY; do not restart it from another checkout. Existing primary
+mtg timestamp10:31 is stale after shared merge. Owner ROOT, continuity_backup158 covers this
+bounded build; dedicated30min/separate2h watcher plus PID completion waiter will be verified at
+launch. Exact PIDs/commands will be appended after launch. No unit/PGO/formal run implied.
