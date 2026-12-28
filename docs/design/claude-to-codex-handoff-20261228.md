@@ -708,3 +708,58 @@ Root first backup plus continuity_backup fallback cover the new child; child mus
 verified30min timer and obtain access/backup acknowledgment before play. Parent's single16jobbaseline
 pool remains1381094/1381143; no duplicate autonomous runs. Root current-source CI waiters now
 continuously rearm in cell438 (prior418finished its5min poll, no CI process stopped).
+
+### Final fixture contract, cache-backed build restart and ownership audit,23:10UTC
+
+- PW5 full result5809/5810 and4,101,720/4,101,721assertions: sole new compaction test wrongly
+  assumed base enumeration contains idle. All8scenario engines actually rc0/PASS; wrapper falsely
+  selected the first summary line instead of its PASS line. Scratch parser fixed in validate6/7.
+- First idle-only correction18941128b also assumed empty base returns1; focused52case check caught
+  actual0. Root checked MainPlanSeq::EnumerateMainPlansSeq (TurnSolver.cpp162704), which returns
+  MainPlansBase directly; its searched hosts synthesize idle. Final test-only **6dcf023d92f78e03968f12d1dedd2ba77e9d4966**
+  now asserts eager/compact empty-base0 plus exact every-plan/index/action parity on the mixed
+  activation/cast fixture. IsolatedPW1514cebd9, combined **c1a7206525024cda1feab9d8405ac7ea20affb58**
+  pushed; src31d24 unchanged. PW7 Release+explicit mtg-test PASS, **52/52focused,5333assertionsPASS**.
+  Full5810case suite running. validate7 fails immediately on any focused failure before a full run.
+- Candidate r3 slow full333MBnlohmannGit-history fetch was stopped ONLY in configure after471seconds,
+  before any compiler/test. Real143release marker preserved; exact process proof
+  r3/CONFIGURE-REPLACEMENT.json. Standby found supported process-local exactGitURL rewrite:
+  GIT_CONFIG_COUNT=1, GIT_CONFIG_KEY_0=url.file:///workspaces/MagicDeckTester/build/_deps/nlohmann_json-src/.insteadOf,
+  GIT_CONFIG_VALUE_0=https://github.com/nlohmann/json.git. Canonical build.sh/CMake remain unchanged;
+  CMake still checks out declared v3.11.3 into its own candidate-local source. Local cache HEAD/tag
+  **9cca280a4d0ccf0c08f47a99aa71d1b0e52f8d03**, tree5af76d5aa32f4b473b5dd7f82fb9f2a4257322c6,
+  clean before/after via frozen identity. No global Git config/CMake cache override.
+- r4 was prepared/frozen but NEVERLAUNCHED (NOT-LAUNCHED.txt). r5 successfully reused exact cache
+  and entered heavy compile, then root stopped only this new87-second compile after focusedPW6
+  failed; no unit target had started. PW6fullunit also stopped after the focused failure, well
+  below10min; actual marker focused1/full143/scenarios0/identity0 preserved. Exact PID/elapsed
+  proof r5/STOP-FAILED-FIXTURE.json. Inherited PW Stage4, Triple viewer/baseline and other long
+  runs were untouched. Completed/failed timers and waiters434/454/438 closed normally.
+- CURRENT **build/scratch/codex-decks-candidate-20261228-r6/** freeze captures currentc1a720652
+  corrected unit tree, all9build-input trees and7recipe/cache-receipt hashes. Its identity guards
+  exact cache HEAD/tag/tree/cleanliness too. Build waits exactPW7buildsuccess AND focusedSUCCESS
+  before admission, then usual stagedheavy1/normal4 with fresh>=10GiB elselane2cap3.
+  PW7build **1412399/native36631**, validation **1412468/native66515**. Combinedr6build
+  **1412569/native31985**, validation **1412586/native60004**; heavycompile nowactive.
+  Verified timers **1412370/native2995** and **1412384/native96832** armed23:08:46/47,30min +
+  separate2h checks. Continuous completion/timer waiters **rootcell464**. NoPGO/formal pool yet.
+- Prior bounded probe chain4709 correctly stopped at failedPW5validation, no engine. Compact and
+  cutoff8job recipes still UNRUN; repin again to final6dcf023d9/validate7 before actual launch,
+  preserve previous preparations. Do not confuse an unrun diagnostic with gate evidence.
+- Windows805/8aruns52402890903/52402890641 completed **cancelled,jobs[]**, superseded by new WIP
+  pushes, not compile failures.189/771watches also endedrc1 and need conclusion inspection. Current
+ 6dc/c1a60s CIwatchers native43224/24426; preserve old actual long-running head watches.
+- Root23:05:04 **30minownership and separate2h audit both handled23:05:40**: all4agentsactive,
+  allownedPIDs verified, primaryviewer749450 healthy,14GiBavailable. Inherited PW738193/738218
+  advancedgi758, ~oneCPU/4.7GiB; no cancellation. Root157/8 + standby125 remain armed.
+- Independentseed2 progressed to T5extra1 lethal. Its bad cast-order selector lacked **; corrected
+  diagnostic pin executes accepted Kozilek sequence, so protocol misuse, not engine bug. Two
+  frames terminated on3GB cap (3.08GB), preservedexit137; root explicitly authorized lane1cap4/
+  CPU3 for remaining frames with fresh14GiB and sixGB lane admission. cap4 exactprefix succeeded.
+  Game/result/finalgoal still pending; source unchanged. Seed1 complete, sameopener T4vsbaselineT5
+  remains weakAI candidate. Inherited Curses16gameClaude sweep is pre-bucket; no fresh final-bucket
+  Codexjudgment sweep claimed. Curses owner preparing disjoint16seed schedule only, no games.
+
+Next: PW7full/scenarios, candidate current-source fullvalidation, bounded probes, freshPGO, baseline
+profiles, formalquality/cost/allslowerrecoveries, current independent sweeps and full24K/deck horizon
+checks, then acceptedalltiers/GT/sharedlanding. No new keep/value generation before all5landings.
