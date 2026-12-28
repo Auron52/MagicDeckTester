@@ -986,7 +986,8 @@ inline bool DefCanDamageCreatures(const CardDefinition& d)
     return d.params.damage_all_creatures > 0 || d.params.damage_all_creatures_count_creatures
         || d.params.x_damage_each_creature_and_player || d.params.x_damage_all_creatures || d.params.ping_all_amount > 0
         || d.params.ping_all_cost.has_value() || d.params.self_ping_damage > 0
-        || d.params.aura_host_damage_back;
+        || d.params.aura_host_damage_back
+        || d.params.destroy_target_threshold_damage_each > 0;   // Rancid Earth's threshold sweep (on the param)
 }
 // Does `d` carry a reflection trigger whose target can be a CHOICE? Mogg Maniac's "target opponent"
 // is always the singleton {opponent} (one opponent pool, also in 2HG), so it never needs the fan.

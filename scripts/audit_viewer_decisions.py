@@ -865,6 +865,8 @@ MANIFEST = {
     "tap_sac_destroy_land":                   ("main_phase", truthy),
     "sac_self_destroy_art_ench_cost":         ("main_phase", truthy),
     "destroy_noncreature_artifact_mv_x_cost": ("main_phase", truthy),
+    # Helldozer's "{B}{B}{B}, {T}: Destroy target land" (P1b TapDestroyLand): the same target variant per legal land.
+    "tap_destroy_land_cost":                  ("main_phase", present),
     # P1b combat triggers: Trygon Predator's "you may destroy target artifact or enchantment that player controls" and
     # Sword of Sinew and Steel's "destroy up to one target planeswalker and up to one target artifact" ask the `dig`
     # "(may destroy)" modal at resolution (-1 = none; the Sword asks once per kind); Deus of Calamity's MANDATORY
@@ -1473,6 +1475,8 @@ INERT_PARAMS = {
     "undaunted": "Curtains' Call -- a static self cost reduction ({1} less per opponent, gamesetup::OpponentHeads()), no choice",
     "destroy_target_no_regenerate": "Pillage -- 'It can't be regenerated', a rules property (inert until the P9 regeneration shield), no choice",
     "tap_sac_destroy_land_nonbasic_only": "Wasteland -- 'nonbasic', a legality filter on tap_sac_destroy_land's searched target (main_phase), no choice of its own",
+    "destroy_target_threshold_damage_each": "Rancid Earth -- the threshold switch is read at resolution (mandatory, no choice); the target rides destroy_target_types (main_phase)",
+    "tap_destroy_land_untap_if_nonbasic": "Helldozer -- the untap is rules-determined (the target's LKI); the target and the activation ride tap_destroy_land_cost (main_phase)",
     "kicker_is_buyback": "Shattering Pulse -- marks the kicker face as a buyback (the card returns to hand on resolution); WHETHER to pay it is kicker_cost's main_phase variant, no choice of its own. W1-9 S-LOOP: with convoke + cast_creates_tokens (Sprout Swarm) the buyback cast also has a loop twin (Action::loop_count), the main_phase 'loop' sub-decision on the same CastFromHand variant axis",
     # P2 destroy all (2026-12-24).
     "destroy_all_cant_regenerate": "Wrath of God / Jokulhaups / Porphyry Nodes -- 'can't be regenerated', a fixed rider on the destroy (no choice); inert until P9's regeneration shield",
@@ -1603,7 +1607,7 @@ INERT_PARAMS = {
     "destroy_target_creature_max_mv": "Fatal Push's base target-legality threshold; creature target is the existing target decision",
     # ---- W1-3 (2026-12-24): spell resolvers -- filters, amounts and riders with no choice of their own ----
     "destroy_target_nonartifact": "Go for the Throat's target FILTER (nonartifact) -- legality; the pick rides the existing creature target",
-    "destroy_target_non_subtype": "Rend Flesh's target FILTER (non-Spirit) -- legality; the pick rides the existing creature target",
+    "destroy_target_non_subtype": "Rend Flesh's / Victim of Night's target FILTER (non-Spirit; non-Vampire/Werewolf/Zombie) -- legality; the pick rides the existing creature target",
     "damage_x_per_land_subtype": "computed damage (Consuming Corruption: the caster's Swamps at resolution) -- the target rides the fixed-burn pin -> target",
     "damage_equals_graveyard_subtype": "computed damage (Ire of Kaminari: Arcane cards in the caster's graveyard) -- the target rides the fixed-burn pin -> target",
     "cast_lifegain_equals_x": "Consuming Corruption's rider: gain the damage dealt -- automatic",
@@ -3206,7 +3210,7 @@ def modeled_tokens(card):
         t.add("target")
     # P1b typed destroy-target route: every activation's and combat trigger's target choice.
     if (p.get("tap_sac_destroy_land") or p.get("sac_self_destroy_art_ench_cost")
-            or p.get("destroy_noncreature_artifact_mv_x_cost") or p.get("combat_damage_self_destroy_art_ench_of_player")
+            or p.get("destroy_noncreature_artifact_mv_x_cost") or p.get("tap_destroy_land_cost") or p.get("combat_damage_self_destroy_art_ench_of_player")
             or p.get("equip_combat_damage_player_destroy_pw_artifact")
             or p.get("damage_to_opponent_min_destroy_land", 0) > 0):
         t.add("target")
