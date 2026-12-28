@@ -223,13 +223,16 @@ struct Player
     // Per GAME: never reset at untap. Folded into the state keys only when nonzero (Dominance.h Build,
     // TurnSolver BuildSimKey), so every deck without the card keeps its exact prior key. Carried on the duel
     // wire (ExportSeat::named_recast_casts, omitted when 0).
-    int named_recast_casts         = 0;
+    // int11 merge: a 16-bit count (was int; one card name, so it never nears 32767) -- its two freed bytes hold the
+    // Gorgons pending_death_scry byte below, after CARDS4 Jaya and Tezzeret took the last pad byte (sizeof(Player) 256
+    // unchanged: Dominance.h's tripwire holds).
+    std::int16_t named_recast_casts = 0;
     // MULLIGAN-KEEP CONDITIONING EVIDENCE (duel NC, docs/design/duel-nc.md 7.9; written only while duelhook::t_track_keep,
     // so 0 in goldfish, control and every duel arm without MTG_DUEL_NC_KEEPCOND / MTG_DUEL_NC_LANDMISS). All PUBLIC facts:
     //   * nc_keep_info: bit 7 = recorded (the duel stamped the kept hand), bit 6 = on the play, bits 0-3 = mulligans taken;
     //   * nc_priv_draws: private hand entries (draws, digs) since the keep, saturating at 255;
     //   * nc_landmiss: 0 = never; else 1 + nc_priv_draws at the end of this player's LATEST own turn with no land played.
-    // Never folded into any key. LAYOUT: the 4 pad bytes after named_recast_casts (sizeof(Player) unchanged, measured).
+    // Never folded into any key. LAYOUT: the bytes after named_recast_casts (sizeof(Player) unchanged, measured).
     std::uint8_t nc_keep_info  = 0;
     std::uint8_t nc_priv_draws = 0;
     std::uint8_t nc_landmiss   = 0;
@@ -245,6 +248,16 @@ struct Player
     // A bit-field: wrap reads in int() where a reference is taken (doctest CHECK).
     std::uint8_t emblem_copy_red_is       : 4 = 0;
     std::uint8_t emblem_artifact_tap_draw : 4 = 0;
+
+    // Gorgons (Reaper of the Wilds): scry-1 triggers of THIS player's real Reaper(s) owed from the other side's turn of a
+    // duel -- a death replayed by the duel channel in this state (a Dies / Destroy / Sacrifice message: g_duel_quiet_dead)
+    // and the DeathScry message (a death the other state's projection of our Reaper saw). Resolved one scry 1 each at the
+    // TOP of this player's next upkeep (ResolvePendingDeathScries, SpellEffects.h; both worlds), so the disposition is
+    // decided by the real turn's choosers (the non-clairvoyant blind chooser, a human's top chooser) instead of in the
+    // channel's replay. Saturating at 255. 0 for every player outside a duel with a Reaper. Folded into dominance::Build
+    // and BuildSimKey when nonzero. LAYOUT (int11 merge): the byte after the shared Jaya / Tezzeret emblem byte, freed by
+    // narrowing named_recast_casts to 16 bits (sizeof(Player) unchanged).
+    std::uint8_t pending_death_scry = 0;
 
     // Cards exiled by "Light Up the Stage" and similar; playable until their expiry turn.
     std::vector<StagedCard> staged_cards;

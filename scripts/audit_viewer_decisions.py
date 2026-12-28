@@ -1156,7 +1156,8 @@ MANIFEST = {
     # every other discard (ResolveDiscardScryTriggers). The autonomous engine searches a cycle's j.
     "cycle_or_discard_trigger_scry":          ("scry", positive),
     # Gorgons: Reaper of the Wilds' "whenever another creature dies, scry 1": the ordinary `scry` decision (ScryTop's
-    # g_play_top_chooser), one prompt per trigger, at the death (ResolveDeathScryWatchers).
+    # g_play_top_chooser), one prompt per trigger, at the death (ResolveDeathScryWatchers); in a duel, a death on the
+    # other side's turn is queued and asked at the top of our next upkeep (ResolvePendingDeathScries).
     "any_other_creature_dies_scry":           ("scry", positive),
     # ---- the land-search cluster (2026-10-15; core/LandSearch.h) ----
     # WHICH land(s) every land search finds is asked at RESOLUTION through the shared `tutor_etb`
@@ -2750,7 +2751,7 @@ MAINPHASE_PARAMS = {
     # blocks or targets): duel_window options beside pass (OffTurnResponses.inc), the responder's MenuCtx::human keeps
     # every option, and the active side's deathtouch is offered to a human too (ReaperActiveOptions).
     "activate_self_deathtouch_cost": "REAPER OF THE WILDS {B}: duel-only -- a duel_window option after blockers (responder: our Reaper blocks; active side: our attacking Reaper is blocked), searched beside pass",
-    "activate_self_hexproof_cost": "REAPER OF THE WILDS {1}{G}: duel-only -- a duel_window option in response to the opponent's spell targeting it (AfterCast), searched beside pass; the spell fizzles or drops it from its pin",
+    "activate_self_hexproof_cost": "REAPER OF THE WILDS {1}{G}: duel-only -- a duel_window option in response to the opponent's spell targeting it (AfterCast), searched beside pass; the spell fizzles or drops it from its pin; on our own turn an ANSWER to the responder's targeted action (ReaperHexproofAnswerOptions, the active side's answer menu), which then does nothing (CR 608.2b re-check)",
     "maze_untap_prevent_attacker": "MAZE OF ITH: duel-only -- one duel_window option per legal attacking target (responder, after attackers / after blockers); the own-turn after-blockers use is a named deferral for a human active side",
     "boros_charm_modal": "Boros Charm modes and double-strike creature target are separate main_phase plan variants (chosen_x and enchant_target)",
     # Teferi, Mage of Zhalfir (W3-EOT, 2026-12-25): the grant makes our creature cards instant-speed; each such cast on the
@@ -2890,7 +2891,7 @@ MAINPHASE_PARAMS = {
     # ---- Gorgons (2026-12-28): Keepsake Gorgon / Hythonia the Cruel -- MONSTROSITY ----
     "monstrosity_cost": "Keepsake Gorgon / Hythonia {cost}: Monstrosity N = a main_phase board activation (ActivatePermAbility/Monstrosity, no {T}); in the duel the same activation is a responder option in every off-turn window and at our own after-blockers priority (MenuCtx::human keeps every option)",
     "monstrous_destroy_target_opp_non_subtype": "Keepsake Gorgon's monstrous trigger TARGET = one main_phase plan variant per legal target under human play (sac_victim_id, `destroy_target` on the action, #P in the plan signature); one no-target variant when none is legal; one responder option per target in the duel",
-    "tap_petrify_target_cost": "Xathrid Gorgon {2}{B},{T}: petrify target creature = a main_phase board activation (ActivatePermAbility/TapPetrify), the TARGET one plan variant per legal creature under human play (sac_victim_id, `petrify_target` on the action, #P in the plan signature); in the duel one responder option per opposing creature in every off-turn window (MenuCtx::human keeps every option)",
+    "tap_petrify_target_cost": "Xathrid Gorgon {2}{B},{T}: petrify target creature = a main_phase board activation (ActivatePermAbility/TapPetrify), the TARGET one plan variant per legal creature under human play (sac_victim_id, `petrify_target` on the action, #P in the plan signature); in the duel one responder option per opposing creature in every off-turn window (MenuCtx::human keeps every option), and at our own after-blockers priority one option per opposing creature class (ReaperActiveOptions, asked of a human too)",
     # ---- Gorgons (2026-12-28): Sisters of Stone Death ----
     "target_must_block_self_cost": "Sisters of Stone Death {G}: target creature blocks it this turn if able = a main_phase board activation (ActivatePermAbility/TargetMustBlockSelf, no {T}), the TARGET one plan variant per legal creature under human play (sac_victim_id, `must_block_target` on the action); the requirement (`must_block` badge) binds every block declaration (CR 509.1c: Blocking RequirementsObeyed; the human defender's HumanBlocks offers only the obeying blocks); duel: a responder option only at an opposing Image copy (a becomes-target trigger), otherwise void",
     "exile_combat_partner_cost": "Sisters of Stone Death {B}{G}: exile target creature blocking or blocked by it = a COMBAT-window option: our own combat after blockers (duel ActiveCombatPartnerExiles, one option per payable subset of its blockers, smaller first, plus do-nothing; a human active side is asked 'Use an ability?') and the opponent's combat (OffTurnResponses.inc AbilityOptions after blockers, one option per attacker our Sisters blocks); goldfish inert (nothing blocks)",

@@ -929,6 +929,15 @@ struct GameState
     // plus a marker of where players[1]'s cards came from (the cards themselves are state). In the padding after
     // duel_guide_reveals (sizeof unchanged).
     std::uint8_t             duel_send_zones              = 0;
+    // Gorgons (Reaper of the Wilds, "Whenever another creature dies, scry 1."): the OTHER side's Reaper is a projection
+    // here and cannot scry a library this state does not own, so each death it sees in this state -- a creature of THIS
+    // side's dying, not one the duel channel is replaying (g_duel_quiet_dead) -- is COUNTED here (ResolveDeathScryWatchers;
+    // one per projected Reaper per death, CR 603.10a look-back included). The duel Diff sends the count as MsgKind::
+    // DeathScry, which the owner queues as Player::pending_death_scry and resolves on its real library at its next upkeep.
+    // 0 in every goldfish and control game (no projections); reset by the duel Project. Not folded into dominance (history
+    // the duel driver reads off the real state). The last pad byte after duel_send_zones (offset 943, MEASURED with an
+    // offsetof probe; sizeof unchanged).
+    std::uint8_t             duel_reaper_scries           = 0;
     // DUEL LEAVE CAUSES (R2-17, WP3; docs/design/duel-audit-round2.md G10 part 1). HOW a duel projection (number >=
     // kDuelProjectionBase) left this state's battlefield, when the zone it landed in cannot say: a SACRIFICE and a
     // toughness-SBA death (CR 704.5f) both put the card into the graveyard exactly as a destroy does, and an exiled or

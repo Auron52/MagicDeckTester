@@ -1667,6 +1667,9 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         { fold(0xDE1A7D0ull); fold(static_cast<std::uint64_t>(p.pending_upkeep_draws)); }
         if (p.pending_upkeep_may_draw != 0)
         { fold(0xDE1A7D1ull); fold(static_cast<std::uint64_t>(p.pending_upkeep_may_draw)); }
+        // Gorgons: Reaper of the Wilds' scry triggers owed from the other side's duel turn (resolved at the next upkeep).
+        if (p.pending_death_scry != 0)
+        { fold(0xDEA75C1ull); fold(static_cast<std::uint64_t>(p.pending_death_scry)); }
         fold(static_cast<std::uint64_t>(p.poison_counters));
         // Hollow One cycle/discard-count. NOT folded unconditionally like the counters above: every
         // dig deck (treasure_hunt / auras / dragons) drives this counter nonzero, so an

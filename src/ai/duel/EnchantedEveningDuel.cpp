@@ -417,7 +417,13 @@ void ActiveWaveSeq(GameState& s, int wave, const std::vector<int>& targets, bool
         Permanent& w = s.battlefield[static_cast<std::size_t>(wi)];
         const std::string name = w.card.m_name.str();
         if (w.fade_counters > 0) { --w.fade_counters; }
-        if (FindNum(s, t) < 0) { continue; }
+        const int ti = FindNum(s, t);
+        if (ti < 0) { continue; }
+        // CR 608.2b: an activation whose target of the ACTIVE side's became illegal before it resolved (Reaper of the
+        // Wilds' hexproof answer, OpponentResponses.cpp ReaperHexproofAnswerOptions) does nothing -- its fade counter
+        // (the cost) stays spent. Our own permanents (the saves) keep the menu's check (their enablers go first).
+        if (s.battlefield[static_cast<std::size_t>(ti)].controller_index != 1
+            && !FadeExileTargetLegal(s, s.battlefield[static_cast<std::size_t>(ti)], 1)) { continue; }
         FadeExilePermanent(s, 1, wp, name, t, /*linked=*/true);
     }
     if (blink)

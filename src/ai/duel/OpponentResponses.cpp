@@ -52,6 +52,19 @@ int BfIndex(const GameState& s, int number)
     return -1;
 }
 
+// CR 608.2b for a responder's option with ONE permanent target (card number `t` in the ACTIVE state) and no player
+// target: on resolution the target must still be there and still targetable by the responder (player 1 there) -- the
+// active side's answer may have given it hexproof (Reaper of the Wilds' {1}{G}: ReaperHexproofAnswerOptions) or shroud.
+// False = the object does nothing and leaves as countered on resolution (DuelExchange BeginResolve).
+std::function<bool(const GameState&, const GameState*, const duelresp::ExStack&)> OneTargetStillLegal(int t)
+{
+    return [t](const GameState& g, const GameState*, const duelresp::ExStack&)
+    {
+        const int i = BfIndex(g, t);
+        return i >= 0 && !OpposingUntargetable(g, g.battlefield[static_cast<std::size_t>(i)], 1);
+    };
+}
+
 bool IsVial(const Permanent& p, const CardDefinition* d)
 { return d != nullptr && d->params.upkeep_adds_charge && p.card.m_name == "Aether Vial"; }
 
@@ -947,6 +960,7 @@ void BurnOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, c
                 o.spell_def = d;   // WP10d: a spell, so the active side's counterspells may answer it
                 o.spell_number = hn;
                 if (t != 0) { o.target_numbers.push_back(t); }   // its Image target dies even if it is countered
+                if (t != 0) { o.targets_legal = OneTargetStillLegal(t); }   // CR 608.2b (Gorgons: Reaper's hexproof)
                 const PayBody body = [hn, cost, w, unusable, gone, cast_draw, cast_scry, dd](GameState& g)
                 {
                     std::vector<Card> gy;
@@ -991,6 +1005,8 @@ void BurnOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, c
                                                             || dd->params.damage_cant_be_prevented_this_turn;
                     }
                     if (t != 0 && BfIndex(g, t) < 0) { return; }   // the target left: the spell does nothing
+                    // ...or it became untargetable (CR 608.2b; the exchange's targets_legal fizzles it first).
+                    if (t != 0 && OpposingUntargetable(g, g.battlefield[static_cast<std::size_t>(BfIndex(g, t))], 1)) { return; }
                     // False for a target that left as it became the target (a Phantasmal Image copy sacrificed:
                     // PermanentBecomesTarget): the spell does nothing, and Searing Blood's death rider below must not
                     // read that sacrifice as a death by its damage.
@@ -1224,6 +1240,7 @@ void PingOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, s
                 Option o;
                 o.label = p.card.m_name.str() + " -> " + (t == 0 ? std::string("face") : NameOf(X, t));
                 if (t != 0) { o.target_numbers.push_back(t); }   // the becomes-the-target point at the activation
+                if (t != 0) { o.targets_legal = OneTargetStillLegal(t); }   // CR 608.2b (Gorgons: Reaper's hexproof)
                 const PayBody body = [src, cost, unusable](GameState& g)
                 {
                     const int si = BfIndex(g, src);
@@ -1252,6 +1269,7 @@ void PingOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, s
                 {
                     (void)psrc;   // the ability resolves even if Lavamancer has left (CR 113.7a)
                     if (t != 0 && BfIndex(g, t) < 0) { return; }
+                    if (t != 0 && OpposingUntargetable(g, g.battlefield[static_cast<std::size_t>(BfIndex(g, t))], 1)) { return; }
                     (void)DealPermanentAbilityDamage(g, 1, *dd, amount, t, /*ask_human=*/false);
                 };
                 out.push_back(std::move(o));
@@ -1507,6 +1525,87 @@ void RegenAnswerOptions(const duelresp::CounterCtx& c, std::vector<Option>& out)
             o.resolve = [n](GameState& g) { (void)GrantRegenShield(g, n); };
             out.push_back(std::move(o));
         }
+    }
+}
+
+// GORGONS: REAPER OF THE WILDS AS THE ACTIVE SIDE (Answers) -- "{1}{G}: This creature gains hexproof until end of turn."
+// as our answer to the responder's action on OUR turn (its instant burn, its Lavamancer, its Parallax Wave's exile): the
+// answer resolves first (it is above the action on the stack), so when the action resolves its target is illegal and it
+// does nothing (CR 608.2b: the action's targets_legal -- OneTargetStillLegal -- or, for a Wave, ActiveWaveSeq's own
+// re-check; an action with a player target too still resolves for the player). No {T}: usable while attacking or
+// blocked. pay_active pays the mana in our state; resolve sets Permanent::temp_hexproof on the Reaper (our cleanup ends
+// it). THE PRUNE (a sound dominance, the RegenAnswerOptions dry-run style): offered only when the answered action
+// changes the Reaper WITHOUT the answer (it leaves the battlefield, takes damage, is tapped, changes control) and the
+// answer changes that outcome -- both read by running the action's own resolution on copies of our state, with its
+// legality re-check, then the state-based actions. Otherwise the activation only spends mana. Searched against pass (the
+// driver's), which wins ties.
+void ReaperHexproofAnswerOptions(const duelresp::CounterCtx& c, std::vector<Option>& out)
+{
+    if (c.active == nullptr || c.answering == nullptr) { return; }
+    const Option& y = *c.answering;
+    if (!y.resolve && !y.resolve_with_departures) { return; }
+    const GameState& act = *c.active;
+    std::vector<std::pair<int, ManaCost>> cands;   // (our Reaper's number, its cost)
+    const std::vector<int> none;
+    for (const Permanent& p : act.battlefield)
+    {
+        if (p.controller_index != 0 || p.def_absent || p.HasKeyword(Keyword::Hexproof)) { continue; }
+        const CardDefinition* d = Def(p.card);
+        if (d == nullptr || !d->params.activate_self_hexproof_cost.has_value()) { continue; }
+        if (ActivationBlocked(act, p.card, &p, 0, ActKind::Other)) { continue; }
+        const ManaCost cost = EffectiveActivationCost(act, 0, p.card, *d->params.activate_self_hexproof_cost);
+        if (!CanPayLive(act, none, cost)) { continue; }
+        cands.emplace_back(p.card.m_number, cost);
+    }
+    if (cands.empty()) { return; }
+    TapSpeculationScope quiet;   // the dry runs below emit no play events
+    RevealLogPause pause;        // ...nor reach a human side's choosers
+    struct Seen { bool on = false; int damage = 0; bool tapped = false; int ctrl = -1; };
+    auto run = [&y](GameState g, int num, bool hexproof)
+    {
+        if (hexproof)
+        {
+            const int i = BfIndex(g, num);
+            if (i >= 0) { g.battlefield[static_cast<std::size_t>(i)].temp_hexproof = true; }
+        }
+        const duelresp::ExStack empty;
+        if (!y.targets_legal || y.targets_legal(g, nullptr, empty))
+        {
+            std::vector<int> departed;
+            if (y.resolve_with_departures) { y.resolve_with_departures(g, departed); }
+            else { y.resolve(g); }
+            (void)SbaKillDeadCreatures(g, "hexproof dry run");
+        }
+        Seen r;
+        const int i = BfIndex(g, num);
+        if (i >= 0)
+        {
+            const Permanent& q = g.battlefield[static_cast<std::size_t>(i)];
+            r.on = true; r.damage = q.damage; r.tapped = q.tapped; r.ctrl = q.controller_index;
+        }
+        return r;
+    };
+    for (const auto& [num, cost] : cands)
+    {
+        const Seen bare = run(act, num, false);
+        const int i0 = BfIndex(act, num);
+        const Permanent& q0 = act.battlefield[static_cast<std::size_t>(i0)];
+        const bool touched = !bare.on || bare.damage != q0.damage || bare.tapped != q0.tapped || bare.ctrl != q0.controller_index;
+        if (!touched) { continue; }
+        const Seen shielded = run(act, num, true);
+        if (shielded.on == bare.on && shielded.damage == bare.damage && shielded.tapped == bare.tapped
+            && shielded.ctrl == bare.ctrl) { continue; }
+        const int n = num;
+        const ManaCost k = cost;
+        Option o;
+        o.label = NameOf(act, num) + " gains hexproof (in response to " + y.label + ")";
+        o.pay_active = [k, none](GameState& g) { (void)PayMana(g, none, k); };
+        o.resolve = [n](GameState& g)
+        {
+            const int i = BfIndex(g, n);
+            if (i >= 0) { g.battlefield[static_cast<std::size_t>(i)].temp_hexproof = true; }
+        };
+        out.push_back(std::move(o));
     }
 }
 
@@ -4661,6 +4760,7 @@ void Answers(const duelresp::CounterCtx& c, std::vector<Option>& out)
 {
     AnswerOptions(c, out);
     ModalAnswerOptions(c, out);   // P4: the modal counters as our own turn's answers
+    ReaperHexproofAnswerOptions(c, out);   // Gorgons: Reaper of the Wilds' {1}{G} hexproof against a targeted action
 }
 
 bool CanPayGeneric(const GameState& active, const GameState& own, int n)

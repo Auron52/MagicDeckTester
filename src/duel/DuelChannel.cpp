@@ -415,6 +415,7 @@ const char* MsgKindName(MsgKind k)
     case MsgKind::LibExile: return "library-exile";
     case MsgKind::ShuffleDraw: return "shuffle-draw";
     case MsgKind::Petrify: return "petrify";               // Gorgons (Xathrid Gorgon)
+    case MsgKind::DeathScry: return "death-scry";          // Gorgons (Reaper of the Wilds)
     }
     return "?";
 }
@@ -855,6 +856,24 @@ Given Project(GameState& s, const PublicView& v)
     EraseProjections(s.players[1].hand);
     for (const Permanent& l : s.duel_lent) { EraseLentGhosts(s, l.card.m_number); }   // W3-MODAL (C8)
     Given g;
+    // Gorgons (Reaper of the Wilds' hexproof answer): a projection card parked in our exile LINKED to one of our sources
+    // (a Wave exile's owner-side `pay`: EnchantedEveningDuel OppExileOption -> ParkLinked) whose real permanent the view
+    // still shows on the other side's battlefield was NOT exiled there: the activation did nothing on resolution because
+    // its target had become illegal (CR 608.2b), after the owner-side park was queued. It goes (and its source's link
+    // digest is restamped), or the source leaving would return it as a second body. A real linked exile is never on the
+    // other side's battlefield, so every other game is unchanged.
+    {
+        std::vector<int> restamp;
+        s.exile.erase(std::remove_if(s.exile.begin(), s.exile.end(), [&](const Card& c)
+                      {
+                          if (!OwnLinked(c)) { return false; }
+                          const bool live = std::any_of(v.perms.begin(), v.perms.end(), [&](const PubPerm& pp)
+                                                        { return pp.perm.card.m_number == c.m_number; });
+                          if (live) { restamp.push_back(ExileUntilLeavesSource(c)); }
+                          return live;
+                      }), s.exile.end());
+        for (int src : restamp) { RestampFadeExileLinks(s, src); }
+    }
     // E10: a projection card linked to one of our own sources (our Wave / O-Ring exiled it until it leaves) stays: if
     // that source leaves on our turn, the card comes back here as the owner's body. Every other projection card goes.
     s.exile.erase(std::remove_if(s.exile.begin(), s.exile.end(),
@@ -926,6 +945,7 @@ Given Project(GameState& s, const PublicView& v)
     s.opponent_decked = false;
     s.duel_until_mv_runs = 0;
     s.duel_guide_reveals = 0;   // WP-B item 3
+    s.duel_reaper_scries = 0;   // Gorgons: Reaper of the Wilds' deaths seen by the projection (Diff's DeathScry)
     s.duel_leaves.clear();   // R2-17: this turn's leave causes start empty
     s.duel_life.clear();     // WP7: this turn's life events start empty
     s.duel_until_mv_threshold = 0;
@@ -1188,6 +1208,9 @@ std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vecto
         // WP-B item 3: Goblin Guide's reveals, resolved by the owner on its real top card.
         if (s.duel_guide_reveals > 0)
         { out.push_back(Msg{ MsgKind::RevealTopLand, 0, static_cast<int>(s.duel_guide_reveals), "Goblin Guide" }); }
+        // Gorgons: the deaths the other side's projected Reaper(s) saw here, resolved by the owner at its next upkeep.
+        if (s.duel_reaper_scries > 0)
+        { out.push_back(Msg{ MsgKind::DeathScry, 0, static_cast<int>(s.duel_reaper_scries), "Reaper of the Wilds" }); }
         for (const std::string& n : names) { out.push_back(Msg{ MsgKind::ExileName, 0, 0, n }); }
     }
     // Where a projection that is no longer on our battlefield went.
@@ -1852,6 +1875,21 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
             applied = 1;
             break;
         }
+        case MsgKind::DeathScry:
+        {
+            // Gorgons (Reaper of the Wilds): our Reaper's projection saw `amount` creature deaths in the other state on
+            // its turn. Queued on our player and resolved one scry 1 each at the top of our next upkeep
+            // (ResolvePendingDeathScries), under our real turn's choosers. No play event (the per-side log's actions are
+            // the side's own); the scries themselves are logged as reveals when they resolve.
+            Player& pl = s.players[static_cast<std::size_t>(s.active_player_index)];
+            name = m.name;
+            if (m.amount > 0)
+            {
+                pl.pending_death_scry = static_cast<std::uint8_t>(std::min(255, static_cast<int>(pl.pending_death_scry) + m.amount));
+                applied = 1;
+            }
+            break;
+        }
         case MsgKind::Loyalty:
         {
             // R2-33: our planeswalker lost `amount` loyalty in the other state (its projection was attacked or burned
@@ -1896,6 +1934,7 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
                               || m.kind == MsgKind::ExileTop || m.kind == MsgKind::ExileUntilMv || m.kind == MsgKind::Tuck
                               || m.kind == MsgKind::Counters || m.kind == MsgKind::Island || m.kind == MsgKind::Loyalty
                               || m.kind == MsgKind::DiscardOwner || m.kind == MsgKind::Emblem   // W3-LDF
+                              || m.kind == MsgKind::DeathScry                                     // Gorgons
                               ? " " + std::to_string(m.amount) : "")
                            + (m.link != 0 ? " (until #" + std::to_string(m.link) + " leaves)" : "")
                            + (applied > 0 ? "" : " (no effect)"));
