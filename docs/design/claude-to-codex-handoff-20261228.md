@@ -563,3 +563,47 @@ Coin retain their own source. No host-closure continuation guarantee; active tur
   remains held. Coin366ed84f2 pushed with complete500game quality and all6recovery results.
 - Root goal readback302 finally completed and confirms active. Root157/8 and standby94 remain
   armed; current turn stays active. Primary unrelated files/viewer remain preserved.
+
+### Combined candidate frozen and verification consolidated, 22:34 UTC
+
+- Candidate **4118ae814ad7ded981ae1f5beffe4013da37ef67** is pushed to
+  origin/wip/decks-candidate-20261228-codex. Merge order:PW69e81b661, Cursesdd334dff9, Triple4118ae814.
+  Engine tree **31d24b055a8f128a30938a690efdffbb43c3bd9b**. Independent standby source-preservation
+  audit found all2574PW,1726Curses and473Triple substantive added core lines retained; provider
+  implementations/classes complete, registry1249slot/name pairs unique/aligned,13added full-unit
+  sources and both Curses focused targets present once. Triple lazy-filter pin_flat/action_pool
+  moves coexist with PW final action compactor. Shared USER draft retains all495original lines and
+  Curses33-line reconciliation; Triple contained no additional draft content. This is source review,
+  **not a compiled/tested candidate**. Offline combined audit1145cardsPASS,0hard/unfetched/stale;
+  root's leaf evidence checker7engine-free testsPASS in candidate.
+- Candidate build **1372212/native9177/completion359** and validation
+  **1372211/native68129/completion360** are verified alive, currently prerequisite-waiting. Scripts:
+  build/scratch/codex-decks-candidate-20261228/{build.sh,build-inner.sh,validate.sh,scenarios.py,identity.py}.
+  build waits PWbuild3success, then commonbuildlock; fresh>=10GiB gives stagedheavy1/normal4, otherwise
+  lane2cap3/jobs2.30smonitor records compiler/memory/inheritedPWCPU. Explicit mtg-test and both Curses
+  focused targets precede any test claim. Validation lane1cap3/taskset0 runs both focused Curses
+  binaries, merged focused fixtures, full units,21positive scenarios (5PW+3FiveColour+3Triple+10Curses)
+  and TOP_RESOLVE=0 chain negativecontrol requiringT5->T6. Full source/test/build-input trees plus
+  all5binary hashes are guarded. Frozen identity allows documentation/profile-only commits while
+  rejecting any source/test/build-input change. **No candidate engine has started yet.**
+- Timer **1372149/native8921/completion361** verified live for the candidate chain:30min ownership
+  audits(next23:02:12), separate2h(next00:32:12UTC Dec29), both completion markers. Root157/8 and
+  standby94 retained. Candidate Windows run**52399814021**, ghwatch**1372779/native39824/w364**,
+  interval60 verified. Fix any new red result; no shared landing/lease yet.
+- Replaced ONLY confirmed never-started Triple queues1304404 and1306943 at22:33:03 after their
+  combined replacements and timers existed. Proof recorded no compiler/allocation/start/result
+  markers, only sleep children1372680/1372750. Exact queued wrappers/children terminated; old
+  completion247/257 closed. Evidence triple-queued-replacement.json and old SUPERSEDED-QUEUED.txt
+  markers. Independent instruction review confirmed combined current-source tests satisfy the
+  Triple full-suite obligation; no isolated-binary requirement. FrozenTriple842/immutable410viewer
+  binary are untouched. Independent Codex-play and all remaining formal gates remain owed.
+- Curses entire scenario corpus **870/870PASS**,0fail/error,rc0 at22:31:16. Owner's post-scenario
+  source/binary hashes still match compiled/tested272de0274. Full spine remains active; bounded350
+  mechanical wrapper**1352585/native90742/w365** is queued side+lane2, formalPGOpools remain held.
+- Root authorized a coordinated Coin B-only one-slot exception alongside Curses spine: original B
+  flock1345035/chain1316324 had no Bengine/start/output and were replaced queued-only; proof archived.
+  New**1357987/native93320/w154**, lane1cap3/tasksetCPU2/threads1, fresh>=6GiB and all original binary/
+  manifest/source guards, bypasses side explicitly but obeys lane4slots. Engine**1371561** started
+  22:31:37 only after a genuine slot freed. Require exact original B500 turns/digests before causal
+  interpretation because affinity changes engine cache sizing. Owner timer124 retained; no extra
+  games, altered search settings or candidate adoption.
