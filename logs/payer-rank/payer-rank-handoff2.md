@@ -34,7 +34,7 @@ Scratch: `/workspaces/MagicDeckTester/build/scratch/payer-rank/`.
   the report.
 * `ut.sh` (first unit run) compiled the OLD test file and will fail that CHECK; ignore its result. `ut2chain.sh`
   (PID 2325778) waits for `ut.DONE`, then reruns incrementally via box_lane: outputs `ut2.build.log`, `ut2.run.log`,
-  marker `ut2.DONE`. That is the run to record.
+  marker `ut2.DONE`. DONE: 77/77 passed (111,363 assertions), recorded in the report.
 
 ## Running at handoff (all mine)
 

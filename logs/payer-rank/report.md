@@ -182,7 +182,7 @@ a mid-line draw or reveal is judged at the first board the revealed cards can in
 * Unit test: `test_mana_oracle.cpp` "reveal points record the first payment board after a draw, not after a search".
   Its first version modelled a search as a bare middle-card erase without the shuffle; TopTakenSet's wrap test (by
   design) reads an unshuffled library that lost a card as top-taken, so Windows CI (run 52213970178) failed the last
-  CHECK. The test now shuffles after the search, as every search does.
+  CHECK. The test now shuffles after the search, as every search does. Linux, 4a5ed4198 build: `mtg-test -tc="*reveal point*,*oracle*,*refine*"` 77 test cases passed, 0 failed (111,363 assertions).
 
 ## 8. The next DOMINATED-LAND decks after fixes 1+2 (classification, light/heavy census 12-28 `pr-new-*`)
 
