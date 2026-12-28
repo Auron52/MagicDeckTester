@@ -1037,3 +1037,21 @@ then units in box_lane. PW Stage 4 (14 cores cap 17) still running.
   (PW worktree). Next Stage 4: full cores, cap 18, MTG_ANALYZE_ADMIT_PCT 25-35.
 - Worktree prune (USER-approved) still in `du -sk` phase; disk 1.7 G free.
 - Cron b9e86a41 (2-hourly :47, session-only) refreshed with current jobs.
+
+## Snapshot 19 (2026-12-28 ~10:40Z, pre-compaction)
+- LANDED c33d6c797 (Cantrips B/C + 3-card V1 + Karoo mull; Wild Pair code + suite rows, cost 0.113x Hinata). Smoke
+  326/4/4new, regression 536/5/7new; 9 searched slower all churn (recover 4x/16x). Queue released. Windows CI run
+  52274431385 watched (build/scratch/wpland/ci-land.log, bg task). PRIMARY pulled (untracked Wild Pair.cod moved to
+  build/scratch/wpland/primary-aside/, identical to landed), rebuilt, viewer restarted on :8080 (Cantrips + Wild Pair listed).
+- Parked: docs/design/wildpair-m2-deferred.md (main-2-rooted Griselbrand repeat fails even with M2 on).
+- PW: F6 (6b0247206) + F7 Food count fold (dfdf637ec, MTG_PW_FOOD_SOURCE_FOLD ON; also opts PW into FoldSearchOdometerOptIn)
+  on wip/planeswalkers-20261224-claude; heavy gi3/6/7 peaks unchanged (1.4-3.0 G). Stage 4 RUNNING:
+  build/scratch/claude-planeswalkers/stage4_f7.sh (20 cores taskset 0-19, cap 18, ADMIT_PCT 25) -> stage4.{json,err,done}.
+  PW branch is behind origin (2 pre-existing unit fails fixed upstream d462dbb24). F6/F7 change play -> GT accept at landing.
+- Coin Flip Fiery target searched: wip/coin-fiery-target-20261228 7cb24faaf (worktree .claude/worktrees/coin-fiery-target-20261228),
+  also keys stop count into plan dedup. Units 5572/0, 2 new scenarios. A/B owed on the box after Stage 4: base 1c03cf1c4
+  vs branch, MTG_PGO=0, d5 b20 profile, 400 std (seed 61001+c, game_index c, 40x10) + 100 2HG (62001+), paired .wins,
+  units; bar net<=0 + slower recover d8 b0. USER review: drafted Fiery target order (opp creature > survivor > off-list
+  own > Recruiter > Krark > Yusri > Efreet > Scoundrel).
+- Open USER Qs: Fiery order; CF-1..7; F-1..3, C-1..3, G-1..3; PW Bolas own Oath (default no); EE Wave change on
+  feature/control-mode myself (default no).
