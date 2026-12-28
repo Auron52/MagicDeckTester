@@ -439,6 +439,7 @@ std::atomic<long long> g_cls[C_N];
 // The DOMINATED verdict's reveal rule (AuditPlan): strictly-better candidates set aside because the engine's line drew
 // with mana floating and the candidate's kept sources cannot re-make the float.
 std::atomic<long long> g_dom_reveal_float{0};
+std::atomic<long long> g_dom_reveal_life{0};
 std::atomic<long long> g_decisions{0}, g_plans{0}, g_plans_skipped{0}, g_applies{0}, g_frontiers{0},
                        g_pruned{0}, g_options{0}, g_engine_drop{0}, g_ms{0},
                        g_gate_rejects{0}, g_gate_rejects_checked{0}, g_gate_rejects_skipped{0};
@@ -526,6 +527,8 @@ struct Reporter
         { std::fprintf(stderr, "=== MANA ORACLE hit-only cuts: %lld unpayable-payment subtrees not built ===\n", g_hit_only_cut.load()); }
         if (g_dom_reveal_float.load() > 0)
         { std::fprintf(stderr, "=== MANA ORACLE dominance reveal rule: %lld candidates set aside (a float made before a draw) ===\n", g_dom_reveal_float.load()); }
+        if (g_dom_reveal_life.load() > 0)
+        { std::fprintf(stderr, "=== MANA ORACLE dominance reveal rule (life): %lld candidates set aside (life bought with a card taken off the top) ===\n", g_dom_reveal_life.load()); }
         if (g_order_fold.load() != 0)
         { std::fprintf(stderr, "=== MANA ORACLE order fold: %lld order variants are an earlier order's apply (trailing activations) ===\n", g_order_fold.load()); }
         if (g_fed_order_pays.load() != 0 || g_fed_order_tries.load() != 0)
@@ -8042,16 +8045,33 @@ void AuditPlan(const GameState& root, bool pre, const TurnSolver::Plan& plan, co
     // (a cycle after Myriad Landscape's shuffling search leaves no library order for TopTakenSet to read) or took cards
     // off the top. Limitation: the float is read at the END, so a surplus floated AFTER the last draw is excused too.
     static const bool s_reveal_float = EnvOn("MTG_ORACLE_DOM_REVEAL_FLOAT", true);
-    const bool reveal_float = s_reveal_float && !SelfHasLost(e)
-        && e.floating_mana.Total() + e.floating_creature_mana.Total() + e.floating_bigspell_mana.Total()
-               + e.floating_haste_c > 0
+    const bool line_drew = !SelfHasLost(e)
         && (e.players[static_cast<std::size_t>(e.active_player_index)].cards_drawn_this_turn
                 > root.players[static_cast<std::size_t>(root.active_player_index)].cards_drawn_this_turn
             || !TopTakenSet(root, e).empty());
+    const bool reveal_float = s_reveal_float && line_drew
+        && e.floating_mana.Total() + e.floating_creature_mana.Total() + e.floating_bigspell_mana.Total()
+               + e.floating_haste_c > 0;
+    // ...and its LIFE twin (MTG_ORACLE_DOM_REVEAL_LIFE, DEFAULT ON; =0 flags as before; checker-only). A candidate whose
+    // class is DOMINATED-LIFE (DominanceClass: life is its highest-ranked gain), on a line that drew or looked, does not dominate when it taps a
+    // card the line took off the top (TapsHiddenCard): the life it saves is paid for with the draw itself, which the
+    // payer's payments before the draw could not read (USER: "We need to make the tricky payment decision before we
+    // reveal the new cards"). Melira Pod census 7310006 gi6 T5: the oracle's second payment taps Darkbore Pathway, a land
+    // Celes, Rune Knight's discard-and-draw put in hand inside the plan. Limitation (the float rule's, in another form):
+    // a drawn card tapped by a payment that comes after the draw is excused too, even when the payer, by then, could have
+    // seen it. A float on such a line is the float rule's (below).
+    static const bool s_reveal_life = EnvOn("MTG_ORACLE_DOM_REVEAL_LIFE", true);
     // A candidate that taps a card the line took off the top (TapsHiddenCard) pays with the draw itself: no cover
     // either (Mirrorwing Dragon s7310019 T3, Forest#13 off Oracle's Restoration).
-    auto dominance_ok = [&](const Outcome& oc, const GameState& ob, const GameState& eb) -> bool
+    auto dominance_ok = [&](const Outcome& oc, const GameState& ob, const GameState& eb, const Res& orr,
+                            const Res& err) -> bool
     {
+        if (s_reveal_life && line_drew && DominanceClass(orr, err, pre, nullptr) == C_DOM_LIFE
+            && TapsHiddenCard(root, oc, nullptr))
+        {
+            g_dom_reveal_life.fetch_add(1, std::memory_order_relaxed);
+            return false;
+        }
         if (!reveal_float) { return true; }
         bool aligned = !TapsHiddenCard(root, oc, nullptr);
         aligned = aligned && ob.battlefield.size() == eb.battlefield.size();
@@ -8069,7 +8089,7 @@ void AuditPlan(const GameState& root, bool pre, const TurnSolver::Plan& plan, co
         if (Covers(orr, er, &strict))
         {
             covered = true;
-            if (strict && (best == nullptr || Covers(orr, best_res, nullptr)) && dominance_ok(o, o.St(), e))
+            if (strict && (best == nullptr || Covers(orr, best_res, nullptr)) && dominance_ok(o, o.St(), e, orr, er))
             { best = &o; best_res = orr; }
         }
     }
@@ -8111,7 +8131,7 @@ void AuditPlan(const GameState& root, bool pre, const TurnSolver::Plan& plan, co
                 bool strict = false;
                 if (!Covers(orr, swept_er, &strict)) { continue; }
                 covered = swept_cover = true;
-                if (strict && (best == nullptr || Covers(orr, best_res, nullptr)) && dominance_ok(o, ou, eu))
+                if (strict && (best == nullptr || Covers(orr, best_res, nullptr)) && dominance_ok(o, ou, eu, orr, swept_er))
                 { best = &o; best_res = orr; }
             }
         }

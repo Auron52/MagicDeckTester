@@ -2538,6 +2538,9 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
             // ...its third pass (lifepay::Pass2): on a generic pip, 0 = a painland's painless {C} or a {C}-only direct
             // source, 1 = anything else; compared right after lp. cp_min0: an lp-0 candidate with cp 0 existed.
             const bool life_p2 = life_hold && lifepay::Pass2();
+            // THE PAYMENT-LEVEL SHADOW (ManaPayment.h lifepay::t_shadow): outside the hold, the t_p2sig the hold's first
+            // pass would bump at this pip is counted in t_p2would (the pick is the hold's wherever t_alt does not move).
+            const bool life_shadow = !life_hold && lifepay::t_shadow > 0;
             int best_cp = 1, cp_min0 = 1;
             int best_dep = -1;   // depletion tiebreak: more counters tap FIRST (DepletionTapOrderEnabled)
             int best_hold = 1 << 30;   // provider hold value: LOWER taps first (ManaSourceHoldValue)
@@ -3105,7 +3108,8 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                 else if (kind == 2 && !state.dmg_events_armed) { lp = filter_feed_painful(*def) ? 1 : 0; }
                 lp_min = std::min(lp_min, lp_relax >= 0 ? lp_relax : lp);
                 int cp = 1;
-                if (life_hold && any && kind == 1 && lp == 0 && !state.dmg_events_armed)
+                // (computed outside the hold too while a release's own line is shadowed: lifepay::t_p2would below)
+                if ((life_hold || life_shadow) && any && kind == 1 && lp == 0 && !state.dmg_events_armed)
                 {
                     if (EffectiveTapSelfDamage(state, *def) > 0) { cp = 0; }   // a painland on its {C}
                     else
@@ -3528,6 +3532,7 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
             // lifepay::t_p2sig: under the hold's first passes, a generic pip went to a painless coloured source while a
             // painland's {C} or a {C}-only source could pay it -- the only pip at which the third pass picks differently.
             if (life_hold && !life_p2 && any && best_i >= 0 && best_lp == 0 && best_cp != 0 && cp_min0 == 0) { ++lifepay::t_p2sig; }
+            else if (life_shadow && any && best_i >= 0 && best_lp == 0 && best_cp != 0 && cp_min0 == 0) { ++lifepay::t_p2would; }
             // lifepay::t_alt: outside the hold, the pick cost life while a painless candidate for this pip existed -- the
             // only pip at which the hold would pick differently (a re-apply under it can change the line).
             if (!life_hold && best_i >= 0 && best_lp > lp_min)
@@ -15362,6 +15367,9 @@ bool atkpay::HoldPay(GameState& state, const std::function<bool(GameState&)>& pa
 bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creature,
                       ManaPool* available, bool honor_legacy_cco)
 {
+    // THE PAYMENT-LEVEL SHADOW (ManaPayment.h lifepay; TurnSolver.cpp): the outermost payment of a release's own line.
+    if (lifepay::t_shadow > 0 && lifepay::t_shadow_depth == 0)
+    { return lifepay::ShadowPay(state, cost_in, for_creature, available, honor_legacy_cco); }
     // MTG_LINE_PAYER_ATTACK (ManaPayment.h atkpay): the attack release's re-apply holds its intended attackers.
     if (atkpay::HoldHere(state))
     {
