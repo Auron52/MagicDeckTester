@@ -171,3 +171,96 @@ numbers are void. It is being rerun one arm at a time (26 GB cap, 12 threads) wi
 3. Follow-up design: replace the hand-listed line terms with an audited-key flag (the `walk_bound_audited` /
    `fodder_*_audited` load-time whitelist precedent in CardDatabase.cpp) so odometer gain soundness is by construction.
    Needs a CardDatabase.h change (full rebuild) and a ~1223-key audit. Not started.
+
+## Final round (2026-12-28 PM): heavy census, identity, screen, PHANTOM
+
+Binaries: `mtg.origin10` = origin `1c03cf1c4`; `mtg.new5` = branch head `5404d5031` (Release, `MTG_PGO=0`).
+
+### Heavy census (28 heavy decks x 20 @ 7310001, `MTG_MANA_ORACLE=2 MTG_GATE_ATTRIB=1`, 12 threads, `MTG_RSS_CAP_GB=26`)
+
+Both arms finished, all 28 decks in each `on.out`, no RSS-cap abort (the base arm logged the 3/4-of-cap warning on Blood
+Sun and carried on). `cmp.py` (census1227), origin10 -> new5:
+
+| class | origin | head |
+|---|---|---|
+| ENUM-GAP | 147 | **129** |
+| PHANTOM | 1116 | 1116 |
+| CAPPED | 947 | 955 |
+| CAPPED-DECISION | 5486 | 5486 |
+| UNMODELED | 2740 | 2628 |
+| DOMINATED-LAND | 2997 | 2984 |
+| DOMINATED-CREATURE | 30 | 42 |
+| CONTINUATION-DIFFERS | 83 | 92 |
+| DROP-COVERED | 3554 | 3555 |
+| APPLY-DROP / APPLY-DROP-ORDER | 3 / 45 | 3 / 45 |
+| DOMINATED-LIFE / -HASTE / -OTHER | 10340 / 17 / 27 | same |
+| HIDDEN-INFO / ORACLE-GAP | 11 / 3 | same |
+
+No new class. Every move is Coin Flip (CAPPED 216->224, CONTINUATION-DIFFERS 0->9, DOMINATED-CREATURE 0->12,
+DOMINATED-LAND 122->109, ENUM-GAP 18->0, UNMODELED 151->47) plus Hinata (DROP-COVERED +1, UNMODELED -7) and Eldrazi
+(UNMODELED -1). ENUM-GAP per deck: Accomplished Alchemist 115 = 115 (the gaps the supply bound opened now stop at the
+body's `ef-no-interact` whitelist, walks stream), **Coin Flip 18 -> 0** (census (a)'s "after" for the worst-case flips,
+`a7812482c`), Eldrazi 2, Five Colour 1, Maze's End 7, Shades 4 unchanged. **Caveat: the Coin Flip arm's play moved
+under the oracle (next section), so its 0 comes from a run the oracle's own identity rule calls invalid.**
+
+### Oracle-on play identity: BROKEN on Coin Flip by the head (oracle-only; normal play unaffected)
+
+Coin Flip x 20 @ 7310001: origin10 and new5 with the oracle OFF give the same digest `b3a82326bc184618` (avg 4.30, units
+2,422,137). With the oracle ON, origin10 keeps `b3a82326...` (heavy base arm; census (a) before/after runs too), but new5
+moves, and not reproducibly: `71950ede27fc5973` (avg 4.40, units 2,422,159) in the 12-thread heavy arm, `9855237fafb98944`
+(avg 4.50, units 2,422,164) in a 2-thread identity run (`mana_oracle.py` reports "PLAY MOVED with the oracle on"). Units
+move by ~25 in 2.4M, so a late decision in one or two games changes. The census (a) "after" run (`mtg.new3`: fresh-hold, no
+flip fix) was identical on/off, so the suspect is the worst-case flips `a7812482c`: before it the oracle's copies computed
+the same flip outcomes as play, so any state they leaked into play was the same value; with it they compute lost flips,
+and a leak shows. The run-to-run difference points at something shared, or wall-bounded (the oracle's wall backstop), rather
+than a thread-local cache that `ObserverIsolationScope` already restores. Not yet localised (see "Open").
+Normal play (oracle off) is byte-identical to origin on every deck (next section), so batch 11's play and GT are not
+affected; the oracle census for Coin Flip is.
+
+### Identity and A/B screen (51 decks x 40 @ 8700001, play settings, 10 threads per arm, `MTG_PGO=0`, pooled)
+
+* **Flag off (`MTG_ODO_PAYER_SUPPLY=0`) vs origin: all 51 digests identical, total units identical (95,451,832).**
+* Flag on vs origin: 50/51 digests identical. Beasts' digest moves, with the same average (4.9000) and no faster or slower
+  game. Every average is identical, so there are **no slower games** and nothing to replay at d8 b0.
+* Units: 95,451,832 -> 95,467,510 (**+0.016%**); per deck AA +0.3%, Storage Lands +0.3%, Niv-Mizzet combo +0.5%, Maze's End
+  +0.1%, the rest 0.0%. CPU ms (three arms concurrent, so noisy): origin 9,553,238, off 9,454,820, on 9,496,145 (on vs
+  origin -0.6%; off vs origin -1.0%, which is noise, since off is byte-identical work).
+
+### PHANTOM +16 (light census): what they are and what they cost
+
+All 16 are Beasts, one decision: s7310003 gi2 T4 main 1, board Forest + 2 Utopia Sprawl, Forest, Contested Cliffs,
+Migloz, Questing Beast (5 other mana, green devotion 5), Nykthos just played, hand Krosan Warchief, Woodland Bellower,
+Kaheera. The head adds `Nykthos + Warchief + Bellower + Kaheera` (x20) and the same with `pump:Migloz(x1)` (x20) as
+PHANTOM, and loses `Nykthos + Bellower + Cliffs activation` (x24) from PHANTOM. The added plans really are unpayable: the
+Warchief discount needs Warchief first, Kaheera's devotion needs it before the fed tap, and the feed needs {2} spare, and
+no order meets all three (best: Warchief 3, feed 2 -> X 6, Bellower 5, 1 left for a 2-cost Kaheera). The gate's
+devotion line term (lands x growth per candidate, summed) credits every cast's growth as though all resolved before
+the tap.
+
+* **Play: unaffected.** Same digest in that game and on Beasts x300 / x40 (averages identical, no slower game).
+* **Search work: real, but concentrated.** That one game at play settings, `MTG_DEDUP_CENSUS=1`: units 37,984 (flag off)
+  -> 41,864 (on), **+10.2%**; candidates 22,039 -> 25,514; dropped casts 3,138 -> 5,003; drop_dup (one apply each, no
+  rollout) 615 -> 1,888; drop_but_UNIQUE (rolled out) 2,476 -> 3,068. A diagnostic build with the gate's devotion term
+  removed gives exactly the flag-off numbers (37,984), so the devotion term accounts for the entire cost. Across Beasts
+  x300 it is +0.23% units (pre-rebase A/B); on the 51-deck screen, Beasts' units are +0.0%.
+
+**Tightening, prototyped (sound, not adopted): `logs/odometer/odo-dev-timing-prototype.patch`, `MTG_ODO_DEV_TIMING`.**
+L taps once; its fed tap reads only casts that resolved before it, and those casts and the feed are paid from the other
+mana (floating + `UntappedManaUpperBound` with L held via the reservation mask). So the line pays at most
+`(other - feed) + max_c(dev0[c] + growth_c(P)) + bonus` with `cost(P) <= other - feed` (or `other + 1 + bonus` unfed), with
+P chosen by an exact 0/1 knapsack. One selected reducer splits it in two cases (R after the feed: P members at full price,
+worth growth minus the discount the need assumed; R before: R forced in, the rest discounted). Where the model fails it
+refuses nothing: two devotion lands, rituals, rocks, untappers, mana sources, other gains, land puts, independent gains, or
+hard blocks. Measured (`mtg.dt3`):
+
+* the game above: 41,864 -> 40,315 units (40% of the +3,880 recovered); dropped casts 5,003 -> 3,748; same digest;
+* census, Beasts x40 @ 7310001: every class identical to the flag-off control (ENUM-GAP 1 = 1, so no payable plan was
+  refused on this sample; PHANTOM 659 = 659);
+* A/B @ 8700001: Beasts x300 units -0.1%, Black Drain x100 and Selesnya Lifegain x100 byte-identical; averages equal, no
+  slower or faster game.
+
+It does not remove the 40 census PHANTOMs. The plain 3-spell selection is not refused by it (the attribution never
+names it), probably because the enumeration that emits it does not take the selection-exact gate path. That is not
+confirmed. ~260 lines for -0.1% on one deck, so I recommend NOT landing it. The real cost is order infeasibility, which
+is the line payer's walk to judge, not the odometer's bound. Keep the patch for when the walk-admission work (walks
+stream) reaches Beasts.
