@@ -57,15 +57,19 @@ Digest 050af4c1dc7cbac1 in every run. The box was heavily loaded, so wall times 
 | + keep-current v2 | PENDING (T3 33 s, T4 103 s; folds + stop-walk alone gave 54 s and 163 s) | |
 | + compaction | PENDING | |
 
-## A/B (PENDING)
+## A/B
 - One pooled batch at play settings, seed 88101, binary at 2b7c83790 (no compaction).
 - Arms:
   - `on`: defaults;
   - `off`: SPSX fold and stop-walk off;
   - `ident`: as `off`, plus the prep fold off. It must equal `off` game for game.
 - Sample sizes: 200 games per arm on the scry decks, 100 on the Orchard-only decks, and 10 on every other suite deck (the stop-walk screen).
+- All 2,740 paired games across 85 decks have identical win turns and play digests between `on` and `off`; no game is faster or slower. Every deck's aggregate is unchanged. The `ident` controls (prep fold also off) match `off` in win turn, digest, and units for all 50 games of each of four decks.
+- Units differ only on Extra Turns (on/off 0.9409), Maze's End (1.0001), and Niv-Mizzet Combo (0.9996); the other decks are unit-identical. The full per-deck table is `build/scratch/orchard-walk-cost/ab/analysis.txt`.
 
-## Recovery at d8 b0 (PENDING)
+## Recovery at d8 b0
+
+There is no slower A/B game to replay. The held-out sample meets the per-deck net <= 0 adoption bar with every aggregate equal.
 
 ## Unit tests (PENDING)
 
