@@ -1363,3 +1363,22 @@ their agents ask. Relaunch: `nohup setsid bash build/scratch/bigq/bigq.sh`.
 - NEXT: inspect smoke+regression; attribution agent on slower games; accept with notes; check_gt_logs;
   check_references_safe; push_queue join/land; CI watch; primary reset --keep + int10 binary to primary build/Release
   (keep old) + viewer restart (check refs); then a fresh ~60-game review set on int10 + Opus review loop.
+
+## 2026-12-28 02:35Z -- int10 LANDED 964e04b20; new inference agents
+
+- int10 smoke 255/255 + regression 409/409 BYTE-IDENTICAL (no GT accept needed). Replayed 82 commits onto 3d246d288
+  with `git replay` (no checkout; tree == tested int10 tree 61ee03638), landed via push queue 02:30Z from the routefix
+  worktree. CI 52209998516 watching. Primary reset --keep to 964e04b20; build/Release/mtg = int10 (cba0930ed568),
+  old kept as mtg.20261227int9; viewer restarted (log build/scratch/viewer_20261228.log), / and /duel-replay 200.
+- USER added decks/Delver Counterspell and decks/8 Rack (untracked in primary; committed on wip/ctl-delver and
+  wip/ctl-8rack-cards).
+- Agents RUNNING: cards4 (wip/ctl-cards4: Dig Through Time, Embereth Shieldbreaker, Jaya Fiery Negotiator); delver
+  (wip/ctl-delver); rootkey (wip/duel-rootkey: nck::RootKey ignores Plan::dig_choice?); hiddenhand (wip/duel-hiddenhand:
+  targeted discard does nothing in the duel, 8 Rack gap G1).
+- DONE: 8 Rack cards research (wip/ctl-8rack-cards e2edd01a6) + plan (wip/ctl-8rack-plan 3c0dc6e75; questions
+  8R-0..8R-6 in control-decks-user-questions.md on that branch). fetchhold #2 (wip/duel-fetchhold df35f7638): 2 better,
+  2 neutral, 2 worse (both from no-win plateau scoring / win-turn tie-break, not fetch code); A/B 2047/2048 QUEUED.
+- Cleanup: keeptable cache 25->15 GB; 145 STALE worktrees being pruned (worktree_audit --prune-stale --yes); /tmp
+  worktree wip/duel-event-stack-diag backed up to backup/2026-12-28/duel-event-stack-diag.
+- NEXT: orphan build/wt dirs after prune; fresh ~60-game review set on int10 + Opus review loop (CPU: queue it as a
+  bigq job); integrate cards4/delver/rootkey/hiddenhand/fetchhold as int11.
