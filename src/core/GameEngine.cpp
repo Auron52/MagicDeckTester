@@ -2812,6 +2812,7 @@ void GameEngine::CleanupStep(GameState& state)
         p.cant_regen_this_turn = false;    // P9: Jaya's "can't be regenerated this turn" ends too
         p.temp_hexproof = false;   // P3 (lockstep with temp_indestructible)
         p.SetTempHexproofFromMask(0);   // P24 Veil of Summer (lockstep with temp_hexproof)
+        p.temp_deathtouch = false;   // Gorgons: Reaper of the Wilds' until-EOT deathtouch (lockstep with temp_hexproof)
         if (p.islandize_target == p.card.m_number) { p.islandize_target = 0; }
         p.is_animated           = false;
         p.animated_printed_types = false;   // qualifies the animation, so it expires with it
@@ -3130,6 +3131,8 @@ void GameEngine::CheckStateBasedActions(GameState& state)
             }
         }
         FireUnearthedLeaves(state, unearth_left);   // empty unless an unearthed permanent left
+        DeathScryLkiScope _dsl;   // Gorgons: a Reaper dying in this SBA pass still sees the others (CR 603.10a)
+        for (const DeadCreature& d : died) { _dsl.Note(d.card, d.controller); }
         for (const DeadCreature& d : died)
         {
             // no-op unless a death-watcher (or persist) is in play

@@ -1143,6 +1143,9 @@ MANIFEST = {
     # decision (ScryTop's g_play_top_chooser), one prompt per trigger, at the cycle (before its draw) and at
     # every other discard (ResolveDiscardScryTriggers). The autonomous engine searches a cycle's j.
     "cycle_or_discard_trigger_scry":          ("scry", positive),
+    # Gorgons: Reaper of the Wilds' "whenever another creature dies, scry 1": the ordinary `scry` decision (ScryTop's
+    # g_play_top_chooser), one prompt per trigger, at the death (ResolveDeathScryWatchers).
+    "any_other_creature_dies_scry":           ("scry", positive),
     # ---- the land-search cluster (2026-10-15; core/LandSearch.h) ----
     # WHICH land(s) every land search finds is asked at RESOLUTION through the shared `tutor_etb`
     # chooser, one sequential prompt per land (PerformLandSearch -- the shared resolution helper, so it
@@ -2714,6 +2717,11 @@ MAINPHASE_PARAMS = {
     # W3-OFF: Maze of Ith is a DUEL-only activation (the passive goldfish opponent never attacks). The responder's
     # use = one duel_window option per attacking target; the active side's own after-blockers use is DEFERRED for a
     # human (tools/play/DECISIONS.md, "Active side's own combat priority").
+    # Gorgons: Reaper of the Wilds' two keyword grants are DUEL-only activations (the passive goldfish opponent never
+    # blocks or targets): duel_window options beside pass (OffTurnResponses.inc), the responder's MenuCtx::human keeps
+    # every option, and the active side's deathtouch is offered to a human too (ReaperActiveOptions).
+    "activate_self_deathtouch_cost": "REAPER OF THE WILDS {B}: duel-only -- a duel_window option after blockers (responder: our Reaper blocks; active side: our attacking Reaper is blocked), searched beside pass",
+    "activate_self_hexproof_cost": "REAPER OF THE WILDS {1}{G}: duel-only -- a duel_window option in response to the opponent's spell targeting it (AfterCast), searched beside pass; the spell fizzles or drops it from its pin",
     "maze_untap_prevent_attacker": "MAZE OF ITH: duel-only -- one duel_window option per legal attacking target (responder, after attackers / after blockers); the own-turn after-blockers use is a named deferral for a human active side",
     "boros_charm_modal": "Boros Charm modes and double-strike creature target are separate main_phase plan variants (chosen_x and enchant_target)",
     # Teferi, Mage of Zhalfir (W3-EOT, 2026-12-25): the grant makes our creature cards instant-speed; each such cast on the
@@ -3232,6 +3240,7 @@ def modeled_tokens(card):
     if p.get("sacrifice_land"):                                            t.add("sacrifice")
     if p.get("etb_scry", 0) > 0 or p.get("cast_scry", 0) > 0:              t.add("scry")
     if p.get("cycle_or_discard_trigger_scry", 0) > 0:                      t.add("scry")   # Curator
+    if p.get("any_other_creature_dies_scry", 0) > 0:                       t.add("scry")   # Gorgons: Reaper of the Wilds
     if p.get("etb_surveil", 0) > 0:                                        t.add("surveil")
     if p.get("damage_divided"):                                           t.add("divide")
     if p.get("etb_damage_divided_creatures", 0) > 0:                      t.add("divide")   # Fury's ETB

@@ -2835,6 +2835,7 @@ static bool ActiveAfterBlockersPut(RespCtx& r, GameState& s, const duelhook::Pri
             opresp::OffTurnActiveOptions(s, site, opts);   // W3-OFF: Maze on our attacker, removal / a pinger at a blocker
         }
         opresp::ActiveBlockExiles(s, site, opts);   // the fade-exile answer to blocks (USER 2026-12-24)
+        opresp::ReaperActiveOptions(s, site, opts);   // Gorgons: Reaper of the Wilds' deathtouch (human included)
     }
     if (opts.empty()) { return false; }
     // A HUMAN active side picks its own answer (the duel human channel; "pass" first and the default).
@@ -6538,7 +6539,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
             X.thread.Run([&]
             {
                 x_own_windows = opresp::ActiveWindows(X.st)
-                              | (X.cfg->human == nullptr ? opresp::OffTurnActiveWindows(X.st) : 0u);   // W3-OFF
+                              | (X.cfg->human == nullptr ? opresp::OffTurnActiveWindows(X.st) : 0u)    // W3-OFF
+                              | opresp::ReaperActiveWindows(X.st);   // Gorgons: Reaper's deathtouch (human included)
             });
             // Y's public state into X's view.
             PublicView pv;

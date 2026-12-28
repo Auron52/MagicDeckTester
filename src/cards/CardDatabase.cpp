@@ -2702,6 +2702,12 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.equip_grants_deathtouch   = params.value("equip_grants_deathtouch", false);   // W1-2 PG5
     p.doesnt_untap_in_untap_step      = params.value("doesnt_untap_in_untap_step", false);        // W1-2 Sharpshooter
     p.untap_self_on_any_creature_dies = params.value("untap_self_on_any_creature_dies", false);   // W1-2 Sharpshooter
+    // Gorgons: Reaper of the Wilds (see CardParams).
+    p.any_other_creature_dies_scry = params.value("any_other_creature_dies_scry", 0);
+    if (params.contains("activate_self_deathtouch_cost"))
+        p.activate_self_deathtouch_cost = ManaCostFromString(params["activate_self_deathtouch_cost"].get<std::string>());
+    if (params.contains("activate_self_hexproof_cost"))
+        p.activate_self_hexproof_cost = ManaCostFromString(params["activate_self_hexproof_cost"].get<std::string>());
     p.opp_noncombat_damage_self_pump_power = params.value("opp_noncombat_damage_self_pump_power", 0);   // W1-2 Spitfire
     p.attacks_alone_only         = params.value("attacks_alone_only", false);       // W1-2 Master of Cruelties
     p.unblocked_attack_sets_life = params.value("unblocked_attack_sets_life", 0);   // W1-2 Master of Cruelties

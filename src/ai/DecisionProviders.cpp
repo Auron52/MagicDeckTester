@@ -2396,6 +2396,8 @@ static bool DuplicateEntryOrDeathHasUpside(const GameState& s, int controller,
         { return true; }
         // --- fires when a creature we control DIES; the legend rule is a death ---
         if (wp.own_creature_dies_lifegain > 0) { return true; }
+        // Gorgons: Reaper of the Wilds' "whenever another creature dies, scry 1" -- any creature, any controller.
+        if (wp.any_other_creature_dies_scry > 0) { return true; }
         if ((wp.dies_trigger_creates_tokens > 0 || wp.dies_trigger_damage > 0
              || wp.dies_trigger_impulse_exile)
             && one(wp.dies_watch_subtype))

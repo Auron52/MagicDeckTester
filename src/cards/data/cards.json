@@ -24446,6 +24446,22 @@
     "skip_draw_step": true,
     "upkeep_draw_to_hand_size": 7
    }
+  },
+  {
+   "name": "Reaper of the Wilds",
+   "mana_cost": "{2}{B}{G}",
+   "types": ["Creature"],
+   "subtypes": ["Gorgon"],
+   "keywords": [],
+   "power": 4,
+   "toughness": 5,
+   "oracle_text": "Whenever another creature dies, scry 1.\n{B}: This creature gains deathtouch until end of turn.\n{1}{G}: This creature gains hexproof until end of turn. [(1) any_other_creature_dies_scry 1: a dies-watcher on the OnCreatureDies hub (ResolveDeathScryWatchers; every creature death, either controller, tokens included -- CR 700.4), one scry 1 per Reaper per OTHER creature that died, each a fresh look through the shared ScryTop (human: the top chooser, one prompt per trigger; under ScriptedTopChoice(-1), so no outer pin is consumed). A leaves-the-battlefield trigger looks back (CR 603.10a): a Reaper dying in the same event as others (an SBA pass, a sweeper, a simultaneous destroy, Toxic Deluge, Fury's divided damage) still triggers for each of them (DeathScryLkiScope at those batch sites). Watchers are real permanents controlled by the active player (ScryTop reads the active library); inside a search the disposition is ScryTop's own (the convention of every mid-resolution scry watcher). Legend-rule deaths (a duplicate Damia) count, so the duplicate-legend prune stands down while a Reaper is out. (2) activate_self_deathtouch_cost {B}: Permanent::temp_deathtouch (read by Permanent::HasKeyword and CreatureHasDeathtouch: combat damage, blocks, the duel projection), cleared at every cleanup site lockstep with temp_hexproof, folded into every per-permanent state key, carried on the duel wire. Offered at instant speed in the duel's after-blockers windows: responder (our Reaper blocks an attacker -- unless the attacker is indestructible, or our lone Reaper's combat power already covers its remaining toughness: a sound dominance) and active side (our attacking Reaper is blocked by several creatures, or by one whose remaining toughness its power does not cover), searched beside pass, offered to a human active side too. (3) activate_self_hexproof_cost {1}{G}: Permanent::temp_hexproof (the Everybody Lives! bit, honoured by every opposing-target test), offered in response to the opponent's spell that targets our Reaper (AfterCast window): its only target becomes illegal and it does not resolve (CR 608.2b), or, a fixed-burn pin with a player target too, the Reaper is dropped and it still hits the player; a spell with other permanent targets beside the Reaper is not offered the answer (index targets cannot be dropped -- the Enchanted Evening precedent). Goldfish: (2) and (3) are inert (the passive opponent neither blocks nor targets) and are never offered there. [PARTIAL: (a) a creature of the OPPONENT dying in the opponent's own state on the opponent's turn (an attacker our Gorgon blocks and kills) does not trigger our Reaper -- no DeathScry crossing on the duel channel yet; (b) a death replayed into our state by the duel channel resolves its scry at once with the provider's disposition, not under the non-clairvoyant blind chooser at our next turn start; (c) hexproof is not offered on OUR turn as an answer to the responder's targeted instant or ability, nor in response to the opponent's activated abilities on its turn (engine-wide G1 gap); PROVISIONAL deferral, needs USER sign-off.]]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "any_other_creature_dies_scry": 1,
+    "activate_self_deathtouch_cost": "{B}",
+    "activate_self_hexproof_cost": "{1}{G}"
+   }
   }
 ]
 }
