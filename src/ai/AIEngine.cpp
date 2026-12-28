@@ -9794,6 +9794,13 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 _discard_pin.emplace(&a.discard_name.str());
                 _mh.emplace(&MadnessPayer(), MadnessPinOf(a));
             }
+            else if (!a.discard_name.str().empty())
+            {
+                // Liliana Vess +1 at OURSELVES: the discarded card's pin and its madness answer (no other loyalty
+                // action sets discard_name without a "@tda/" target, so every existing walker sees the scopes it did).
+                _discard_pin.emplace(&a.discard_name.str());
+                _mh.emplace(&MadnessPayer(), MadnessPinOf(a));
+            }
             ApplyLoyaltyAbility(state, state.active_player_index, a.sac_source_id, a.loyalty_ability,
                                 a.enchant_target, a.tutor_target, a.ponder_keep == 1, a.chosen_x - 1);
             log_loyalty_if_fired(b, a.loyalty_ability);

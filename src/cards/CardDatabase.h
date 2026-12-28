@@ -2051,6 +2051,13 @@ struct CardParams
     // Tutor (enchantment -> hand), Enlightened Tutor (artifact/enchantment -> top).
     bool                     tutor_to_hand = false;
     bool                     tutor_to_top  = false;
+    // A tutor_to_top whose card is NOT revealed (Liliana Vess -2: "search your library for a card, then shuffle and put
+    // that card on top" -- Mystical / Enlightened / Worldly Tutor say "reveal it"; Vampiric Tutor would reuse this).
+    // PerformTutor then leaves the card owner-known on top (Library known-insert) but never marks it public
+    // (Card::m_public_known on a duel NC side). DERIVED-SPEC ONLY (AnyCardToTopTutorSpec, SpellEffects.h): never read
+    // from cards.json, so no loader line -- tutor_to_top on a decklist card is an archetype signature for ~30 provider
+    // sites (the Sterling Grove activated_tutor rationale), so the walker itself carries neither key.
+    bool                     tutor_top_hidden = false;
     // "Search your library for a card, then shuffle and put that card N-th from the top" (Long-Term
     // Plans: 3). 0 = off; N >= 2 (1 IS tutor_to_top, and the loader refuses it and any combination
     // with tutor_to_hand / tutor_to_top). Deliberately NOT tutor_to_top: about 30 provider sites read

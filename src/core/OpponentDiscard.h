@@ -75,10 +75,23 @@ inline bool IsRevealPick(const CardParams& p)    { return p.reveal_hand_choose_d
 inline bool IsOwnerChoice(const CardParams& p)   { return p.target_player_discards_owner_choice > 0; }
 // "Target player discards ...": the shapes ResolveTargetedDiscard resolves.
 inline bool IsTargetedDiscard(const CardParams& p) { return IsRandomDiscard(p) || IsRevealPick(p) || IsOwnerChoice(p); }
-// Every P20 card (the deck-trait scans read this).
+// A planeswalker whose loyalty ability makes the OPPONENT discard (Liliana Vess +1 "target player discards a card";
+// Liliana of the Veil +1 "each player discards a card", 8 Rack's R8-F -- both names here so that integrator does not have
+// to touch this twice). Never read by IsTargetedDiscard: that one drives the CastFromHand post-pass and must never see
+// a walker.
+inline bool LoyaltyDiscardsOpponent(const CardParams& p)
+{
+    for (const CardParams::LoyaltyAbilityParam& ab : p.loyalty_abilities)
+    {
+        if (ab.effect == "target_player_discards_owner_choice" || ab.effect == "each_player_discards") { return true; }
+    }
+    return false;
+}
+// Every card that makes the opponent discard from its hand: the P20 spells and the loyalty discards (the deck-trait
+// scans read this; so does the duel hidden-hand route's ZoneReadsOf hand bit once it lands).
 inline bool IsOpponentDiscardCard(const CardParams& p)
 {
-    return IsTargetedDiscard(p) || p.each_other_player_discards > 0
+    return IsTargetedDiscard(p) || p.each_other_player_discards > 0 || LoyaltyDiscardsOpponent(p)
         || p.damage_to_opp_discard_random > 0       // Hypnotic Specter (its damage trigger)
         || p.kicked_etb_opp_discard_random > 0;     // Tourach, Dread Cantor (its kicked ETB)
 }
@@ -127,15 +140,21 @@ inline void NoteDiscardLockVeto(GameState& state, int who, const std::vector<Car
 // cast (its target defaulting to the opponent), so the human is asked HERE, at resolution, over both players, with
 // the plan's target preselected. g_play_target_chooser is
 // null in every search / rollout / enumeration scope (RevealLogPause), so autonomous play never reaches the prompt.
-inline int HumanTargetIndex(GameState& state, const CardDefinition& def, int controller, int planned)
+// AskHumanPlayerTarget is the ungated prompt (a loyalty ability's "target player" has no discard_target_player param:
+// Liliana Vess +1); HumanTargetIndex keeps the P20 spells' param gate (byte-identical).
+inline int AskHumanPlayerTarget(GameState& state, const CardDefinition& def, int controller, int planned)
 {
-    if (g_play_target_chooser == nullptr || !def.params.discard_target_player) { return planned; }
+    if (g_play_target_chooser == nullptr) { return planned; }
     const int opp = 1 - controller;
     const std::vector<ChosenTarget> picked = (*g_play_target_chooser)(
         state, def, controller, 1, 0, { ChosenTarget{ 0, planned, 0 } });
     if (!picked.empty() && picked[0].kind == 0 && (picked[0].index == controller || picked[0].index == opp))
     { return picked[0].index; }
     return planned;
+}
+inline int HumanTargetIndex(GameState& state, const CardDefinition& def, int controller, int planned)
+{
+    return def.params.discard_target_player ? AskHumanPlayerTarget(state, def, controller, planned) : planned;
 }
 
 // ---- RANDOM ----------------------------------------------------------------------------------------------------
@@ -628,12 +647,50 @@ inline int ResolveTargetedDiscard(GameState& state, int controller, const CardDe
     return discarded;
 }
 
+// ---- LILIANA VESS +1: THE ACTIVATION-SHAPED OWNER-CHOICE DISCARD (Discard LD; int11 merge) -----------------------
+// `who` discards `n` cards of ITS OWN choice (CR 701.8b). ONE body for the target's choice: the OPPONENT branch is 8 Rack's
+// OwnerChoiceDiscard above (its owner model, the H6 chooser hold and duelhook::g_record_owner_discard), never a second
+// copy. Only the SELF target differs from a cast (Raven's Crime's OwnerPickPin): a loyalty activation carries its pin as
+// Action::discard_name (ActivationDiscardPinScope), so OUR card is the searched activation pin `self_pin` when it is
+// still in hand, otherwise the unpinned route (ChooseActivationDiscardIndex: the human `discard` decision at a real
+// resolution, the provider's front in the permitted playout) -- a stale pin falls back the same way (the Chandra Ablaze
+// +1 rule). A madness card's answer is the activation's searched pin (MadnessHostScope; CONSUMED here, the Chandra +1
+// discipline); unpinned = the resolving-effect window. Returns the number discarded; an empty hand discards nothing.
+inline int OwnerChoiceDiscard(GameState& state, int controller, int who, int n, const std::string& src,
+                              const std::string& self_pin = std::string())
+{
+    if (who < 0 || who >= static_cast<int>(state.players.size())) { return 0; }
+    if (who != controller)
+    { return OwnerChoiceDiscard(state, controller, who, n, /*unless_artifact=*/false, std::string(), src); }
+    std::vector<std::string> names;
+    for (int k = 0; k < n; ++k)
+    {
+        const std::vector<Card>& hand = state.players[static_cast<std::size_t>(who)].hand;
+        if (DiscardableCount(state, who) == 0) { break; }
+        int at = self_pin.empty() ? -1 : PinnedDiscardIndex(state, controller, self_pin);
+        if (at < 0) { at = ChooseActivationDiscardIndex(state, controller, src, std::string()); }
+        if (at < 0) { break; }
+        while (at < static_cast<int>(hand.size()) && hand[static_cast<std::size_t>(at)].m_is_staged) { ++at; }
+        if (at >= static_cast<int>(hand.size())) { break; }
+        NoteDiscardLockVeto(state, who, { hand[static_cast<std::size_t>(at)] });
+        names.push_back(hand[static_cast<std::size_t>(at)].m_name.str());
+        std::vector<MadnessPending> mq;
+        DiscardCardFromHand(state, who, at, &mq, src);
+        if (!mq.empty())
+        {
+            const MadnessPin mp = TakeMadnessPin();
+            ResolvePendingMadness(state, mq, mp.choice < 0 ? MadnessWindow::Resolution : MadnessWindowNow(state), mp, src);
+        }
+    }
+    LogDiscard(state, controller, who, src, names, "your choice");
+    return static_cast<int>(names.size());
+}
+
 // ---- EACH OTHER PLAYER (Syphon Mind) ----------------------------------------------------------------------------
-// Each OTHER player discards `each_other_player_discards` cards of its own choice. The passive opponent's choice is
-// its cleanup policy (opponentdeck::CleanupShedIndex: oldest first; under the free-turn rule the more common kind), the
-// opponent model's own decision. 2HG: the second head discards too (into no modelled zone, as its cleanup does).
-// Returns the number of cards discarded (Syphon Mind's draw count, draw_per_card_discarded). Called by both draw
-// resolutions (EffectHandler::ResolveDrawSpell, apply_one's DrawSpell branch) right where Browbeat's choice is.
+// Each OTHER player discards `each_other_player_discards` cards of its own choice (the H6 owner model below). 2HG:
+// the second head discards too (into no modelled zone, as its cleanup does). Returns the number of cards discarded
+// (Syphon Mind's draw count, draw_per_card_discarded). Called by both draw resolutions (EffectHandler::ResolveDrawSpell,
+// apply_one's DrawSpell branch) right where Browbeat's choice is.
 inline int ResolveEachOtherPlayerDiscards(GameState& state, int controller, const CardDefinition& def)
 {
     const int each = def.params.each_other_player_discards;

@@ -53434,6 +53434,11 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     else if (ab.effect == "knight_ally_token_22")           { extra = 2 * DMG; }
                     else if (ab.effect == "vampire_token_23_flying_lifelink") { extra = 2 * DMG; }   // W1-2 Sorin -2
                     else if (ab.effect == "draw_lose_life")                 { extra = DMG / 2; }    // W1-2 Ob +1
+                    // Liliana Vess +1 at the OPPONENT (ApplyCastLoyaltyActivation passes target 0; the opponent picks its
+                    // own card). Her self target (needs a discard pin) and her -2 (needs a name pin) are deliberately
+                    // ABSENT, as Sorin's +1 is: no cast-rider field carries those pins; both are reached from the next
+                    // main phase's loyalty menu. Her -8 is never payable on the cast turn (5 < 8).
+                    else if (ab.effect == "target_player_discards_owner_choice") { extra = DMG / 2; }
                     // W1-2: Sorin's +1 (look_top_take_pay_life_mv) is deliberately ABSENT: its take/leave pin has no
                     // cast-rider field (ApplyCastLoyaltyActivation passes no cast_take), and a leave-only variant would be
                     // a one-sided pick. The +1 stays reachable on the cast turn from the next main phase's loyalty menu.
@@ -56578,6 +56583,125 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     if (split_variants > 8)
                     { TurnSolver::ChargeDecisionUnits(TurnSolver::DecisionBudget(), static_cast<int>(std::min<long long>(split_variants - 8, INT_MAX))); }
                     continue;
+                }
+                // ---- LILIANA VESS ----------------------------------------------------------------------------------
+                else if (ab.effect == "target_player_discards_owner_choice")
+                {
+                    // +1 "Target player discards a card." The TARGET is a searched axis on enchant_target. THE OPPONENT
+                    // (0): always one variant, NEVER folded -- an empty opposing hand still banks the loyalty (a loyalty
+                    // ability is not a spell that would only spend mana); the opponent picks its OWN card
+                    // (oppdiscard::OwnerChoiceDiscard), so there is nothing of ours to branch on. OURSELVES
+                    // (kAbilitySelfTarget): offered by default (int11 decision (a)); MTG_VESS_SELF_PRUNE=1 admits it only when
+                    // the provider does (DecisionProvider::OffersDiscardSelfTarget,
+                    // the P20 restriction hook reused with the walker's definition -- its default admits the self target
+                    // exactly when our hand holds a madness card; MTG_UNPRUNED re-opens), crossed with OUR discarded card
+                    // (one variant per distinct hand name, ActivationDiscardClasses, on Action::discard_name; the empty
+                    // pin on an empty hand) and that card's madness answer (PushWithMadnessFan, the Chandra +1 shape).
+                    // HUMAN PLAY: one action (target 0); the target is asked at resolution over both players, our card by
+                    // the `discard` decision. Evals: ordering only.
+                    const int me = state.active_player_index;
+                    auto make = [&](int target, const std::string& dpin, int eval)
+                    {
+                        Action a;
+                        a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
+                        a.hand_index = -1; a.cost = ManaCost{}; a.sac_source_id = p.card.m_number;
+                        a.loyalty_ability = li; a.enchant_target = target; a.discard_name = dpin;
+                        a.eval = eval; a.is_noncreature = true;
+                        return a;
+                    };
+                    actions.push_back(make(0, std::string(),
+                                           oppdiscard::DiscardableCount(state, 1 - me) > 0 ? std::max(1, DMG / 2) : 1));
+                    // int11 PARENT DECISION (a): the self target is OFFERED by default until the USER agrees to the
+                    // prune (DLD-2). MTG_VESS_SELF_PRUNE=1 restores the provider restriction above (OffersDiscardSelfTarget).
+                    static const bool s_vess_self_prune = EnvOn("MTG_VESS_SELF_PRUNE", false);
+                    if (!HumanPlayActive()
+                        && (!s_vess_self_prune || DecisionUnpruned()
+                            || ResolveProvider(state).OffersDiscardSelfTarget(state, *pd)))
+                    {
+                        std::vector<std::string> dpins;
+                        if (oppdiscard::DiscardableCount(state, me) == 0) { dpins.push_back(std::string()); }
+                        else { dpins = ActivationDiscardClasses(state, *pd); }
+                        for (const std::string& dpin : dpins)
+                        {
+                            PushWithMadnessFan(actions, make(kAbilitySelfTarget, dpin, 0),
+                                               dpin.empty() ? std::vector<MadnessVariant>{}
+                                                            : MadnessFanFor(state, dpin, ManaCost{}, p.card.m_name.str()));
+                        }
+                    }
+                    continue;
+                }
+                else if (ab.effect == "tutor_any_card_to_top")
+                {
+                    // -2 "Search your library for a card, then shuffle and put that card on top." WHICH card is SEARCHED:
+                    // one variant per distinct name of the provider's tutor list over the derived any-card spec
+                    // (RankedTutorCandidates(AnyCardToTopTutorSpec): provider-ORDERED, every name in the generic
+                    // provider), carried on tutor_target (the cast_option both worlds' ApplyLoyaltyAbility pass). An empty
+                    // library offers nothing autonomously (the whiff only spends loyalty: dominated by not activating).
+                    // HUMAN PLAY: one action with an empty pin -- the name is asked at resolution over the live library
+                    // (PerformTutor's chooser), so no library contents reach the menu.
+                    if (HumanPlayActive())
+                    {
+                        Action a;
+                        a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
+                        a.hand_index = -1; a.cost = ManaCost{}; a.sac_source_id = p.card.m_number;
+                        a.loyalty_ability = li; a.eval = 1; a.is_noncreature = true;
+                        actions.push_back(std::move(a));
+                        continue;
+                    }
+                    std::vector<std::string> uniq;
+                    for (const std::string& t : RankedTutorCandidates(ResolveProvider(state), state,
+                                                                      state.active_player_index, AnyCardToTopTutorSpec()))
+                    { if (std::find(uniq.begin(), uniq.end(), t) == uniq.end()) { uniq.push_back(t); } }
+                    for (std::size_t k = 0; k < uniq.size(); ++k)
+                    {
+                        if (uniq[k] == kTutorDeclineTarget) { continue; }
+                        Action a;
+                        a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
+                        a.hand_index = -1; a.cost = ManaCost{}; a.sac_source_id = p.card.m_number;
+                        a.loyalty_ability = li; a.tutor_target = uniq[k];
+                        a.eval = std::max(1, DMG / 2 - static_cast<int>(k));   // ordering only (the provider's order)
+                        a.is_noncreature = true;
+                        actions.push_back(std::move(a));
+                    }
+                    continue;
+                }
+                else if (ab.effect == "reanimate_all_creatures_all_graveyards")
+                {
+                    // -8 "Put all creature cards from all graveyards onto the battlefield under your control." No
+                    // choice: one action. SOUND FOLD (autonomous only): with no creature card in either graveyard and
+                    // none that can reach one before the trailing activation -- no nontoken creature on the battlefield,
+                    // no creature card in either hand or either library (a same-plan removal, discard, loot or mill
+                    // could otherwise feed it) -- the -8 puts nothing and only spends loyalty: dominated by not
+                    // activating. Eval: the printed power the graveyards hold now (ordering only, floor 1).
+                    const int me = state.active_player_index;
+                    const GyReanimateFilter gf;
+                    int gy_power = 0;
+                    bool gy_any = false;
+                    for (int pass = 0; pass < 2; ++pass)
+                    {
+                        const int owner = pass == 0 ? me : 1 - me;
+                        for (const Card& gc : state.players[static_cast<std::size_t>(owner)].graveyard)
+                        {
+                            if (!ReanimateEligibleIn(gc, gf, owner, me)) { continue; }
+                            gy_any = true;
+                            gy_power += std::max(0, ZoneCard(gc).m_power.value_or(0));
+                        }
+                    }
+                    if (!gy_any && !HumanPlayActive())
+                    {
+                        bool feed = false;
+                        for (const Permanent& q : state.battlefield)
+                        { if (!q.is_token && q.card.IsCreature()) { feed = true; break; } }
+                        for (int who = 0; who < 2 && !feed; ++who)
+                        {
+                            const Player& pl = state.players[static_cast<std::size_t>(who)];
+                            for (const Card& c : pl.hand) { if (ZoneCard(c).IsCreature()) { feed = true; break; } }
+                            if (feed) { break; }
+                            for (const Card& c : pl.library) { if (ZoneCard(c).IsCreature()) { feed = true; break; } }
+                        }
+                        if (!feed) { continue; }
+                    }
+                    ev = std::max(1, gy_power * DMG);
                 }
                 else if (ab.effect == "discard_red_damage")
                 {
@@ -93423,6 +93547,13 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             if (p18_tda)
             {
                 _tda_pin.emplace(&a.tutor_target.str());
+                _discard_pin.emplace(&a.discard_name.str());
+                _mh.emplace(&RolloutMadnessPayer(), MadnessPinOf(a));
+            }
+            else if (!a.discard_name.str().empty())
+            {
+                // Liliana Vess +1 at OURSELVES: the discarded card's pin and its madness answer (no other loyalty
+                // action sets discard_name without a "@tda/" target, so every existing walker sees the scopes it did).
                 _discard_pin.emplace(&a.discard_name.str());
                 _mh.emplace(&RolloutMadnessPayer(), MadnessPinOf(a));
             }

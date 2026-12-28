@@ -106,6 +106,8 @@ std::uint8_t ZoneReadsOf(const CardDefinition& d)
     // cards this side has seen, and a sample of the rest. Their executor resolutions open the real-hand scope
     // (OpponentDiscard.h) and Syphon Mind's records the owner's own discard (RecordOwnerDiscard).
     if (oppdiscard::DuelHiddenHandOn() && oppdiscard::IsOpponentDiscardCard(p)) { bits |= kZoneHand; }
+    for (const CardParams::LoyaltyAbilityParam& ab : p.loyalty_abilities)                  // Liliana Vess -8
+    { if (ab.effect == "reanimate_all_creatures_all_graveyards") { bits |= kZoneGraveyard; } }
     return bits;
 }
 
