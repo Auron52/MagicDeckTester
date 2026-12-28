@@ -566,7 +566,17 @@ enum class PermAbilityMode
     // Hythonia's doomed-mana pre-float pin (1 = float, 2 = no float, 0 = unpinned) rides chosen_x (the pin's x).
     // Appended LAST so every existing mode's numeric value (plan signatures, ActKey slots) is kept.
     Monstrosity,
+    // Gorgons (Xathrid Gorgon; implementer i4): "{2}{B}, {T}: Put a petrification counter on target creature. It gains
+    // defender and becomes a colorless artifact in addition to its other types. Its activated abilities can't be
+    // activated." (CardParams::tap_petrify_target_cost; resolver ResolveTapPetrify, SpellEffects.h "GORGONS: PETRIFY").
+    // A {T} mode (taps: NOT in PermAbilityTaps' exclusion list; summoning sickness applies, CR 302.6). The TARGET is
+    // SEARCHED (one action per identity class of legal creature, either side) and rides Action::sac_victim_id
+    // (TapTargetPumpPinScope's target). Appended LAST so every existing mode's numeric value is kept.
+    TapPetrify,
 };
+// Gorgons: the petrify activation (Xathrid Gorgon). Its own predicate, read beside IsMonstrosityMode at every pin /
+// signature / label site that lists the target-carrying modes.
+inline bool IsTapPetrifyMode(PermAbilityMode m) { return m == PermAbilityMode::TapPetrify; }
 // W1-8: the modes whose pins ride W18PinScope (chosen_x + tutor_target), and the ones whose COST exiles the source
 // ("Exile this artifact" / "Exile The Stone Brain": face up, never the graveyard -- ExileSourceAsCost, never
 // SacrificeSourceAsCost, so Karn, the Great Creator's -2 exile half can return the card).
@@ -1064,6 +1074,20 @@ struct Permanent
     // run to make room: 34 bits in 5 bytes from offset 167, sizeof unchanged -- MEASURED with -fsyntax-only offsetof).
     // Never set for any other deck -> byte-identical.
     bool      monstrous            : 1 = false;
+    // Gorgons (Xathrid Gorgon; implementer i4): PETRIFIED -- the EFFECT of Xathrid's activation on THIS object: "It gains
+    // defender and becomes a colorless artifact in addition to its other types. Its activated abilities can't be
+    // activated." INDEFINITE (Gatherer 2012-07-01: it does not end when Xathrid leaves or when the counter is removed),
+    // so a per-object bit separate from the counter; a new object after a zone change starts without it (CR 400.7).
+    // Applied by the type-statics refresh (layer 4 Artifact via Card::kTsAddedArtifact, layers 5 / 6 via
+    // Card::kTsPetrified) and read by the P16 activation chokepoints (ActivationBlockedBy / ManaAbilityBlocked: MANA
+    // abilities included). Set only by ResolveTapPetrify (both worlds, the duel responder) and the duel channel's
+    // MsgKind::Petrify; never cleared on the battlefield. FUTURE-DETERMINING: folded NONZERO-gated into every
+    // per-permanent state key and carried on the duel wire. Never set for any other deck -> byte-identical.
+    bool      petrified            : 1 = false;
+    // Gorgons (Xathrid Gorgon): the PETRIFICATION COUNTERS on it (the counter, distinct from the effect above: removing it
+    // ends nothing). Two bits, saturating at 3 (no card in any pool puts more than one per activation; the count only
+    // reaches TotalCountersOn and the viewer). Bits 35-37 of this run: sizeof(Permanent) unchanged.
+    std::uint8_t petrification_counters : 2 = 0;
     std::uint32_t TempHexproofFromMask() const
     {
         return (hexfrom_w ? 1u : 0u) | (hexfrom_u ? 2u : 0u) | (hexfrom_b ? 4u : 0u) | (hexfrom_r ? 8u : 0u)

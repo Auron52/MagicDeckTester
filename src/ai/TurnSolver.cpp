@@ -744,6 +744,9 @@ inline uint64_t FungibilityKey(const Permanent& p)
     if (p.maze_shield_eot) { Mix(h, 0x3A2E0F17ull); }
     // Gorgons: MONSTROUS (Keepsake Gorgon / Hythonia): no second monstrosity. Permanent, future-determining. Set-gated.
     if (p.monstrous) { Mix(h, 0x30A57E05ull); }
+    // Gorgons: Xathrid's PETRIFY (indefinite effect) and its counter. Future-determining. Set-gated.
+    if (p.petrified) { Mix(h, 0x9E7A1F1Eull); }
+    if (p.petrification_counters != 0) { Mix(h, 0x9E7AC000ull + p.petrification_counters); }
     // Soulbond partner (Silverblade Paladin). A full int, not a bit: WHICH creature is paired is
     // what decides who double-strikes, so two otherwise-identical Paladins paired to different
     // bodies are NOT fungible.
@@ -3833,6 +3836,8 @@ static std::string BoardSignature(const GameState& s)
         if (p.coated_artifact_eot) { e += "/art"; }   // P15 Liquimetal until-EOT artifact grant
         if (p.mv_animated_p0 || p.mv_animated_p1) { e += p.mv_animated_p0 ? "/kmv0" : "/kmv1"; }   // P15 Karn +1
         if (p.monstrous) { e += "/mon"; }   // Gorgons: monstrous (no second monstrosity)
+        if (p.petrified) { e += "/pet"; }   // Gorgons: Xathrid's petrify
+        if (p.petrification_counters != 0) { e += "/pc" + std::to_string(p.petrification_counters); }   // Gorgons
         if (p.temp_evasion != 0) { e += "/ev" + std::to_string(p.temp_evasion); }   // ctrl_block evasion grant
         if (p.paired_with != 0) { e += "/sb" + std::to_string(p.paired_with); }   // soulbond pair
         if (p.exile_at_end) { e += "/x"; }    // Twinflame token, exiled at end step
@@ -7218,6 +7223,7 @@ struct PermModeBits
 };
 static_assert(static_cast<int>(PermAbilityMode::StoneBrainExtirpate) < 128, "PermModeBits holds 128 modes");   // W1-8: the last mode (after W1-6 TapProliferate)
 static_assert(static_cast<int>(PermAbilityMode::Monstrosity) < 128, "PermModeBits holds 128 modes");   // Gorgons: the last mode
+static_assert(static_cast<int>(PermAbilityMode::TapPetrify) < 128, "PermModeBits holds 128 modes");    // Gorgons (Xathrid)
 
 // W1-4: is one of the batch's artifact activations available on `src` right now (ignoring mana: the caller prices
 // the cost)? The ONE predicate behind the breakpoint availability bits, site 9's activation keys and the emission
@@ -7595,6 +7601,11 @@ static PermModeBits BpAvailablePermAbilityModes(const GameState& state, const Pe
     if (MonstrosityActivatable(src, sd)
         && pool.CanPay(EffectiveActivationCost(state, ctrl, src.card, *sd.params.monstrosity_cost)))
     { bits.Set(PermAbilityMode::Monstrosity); }
+    // Gorgons PETRIFY (EmitTapPetrifyVariants): untapped, able to tap, the cost payable, a legal creature target.
+    if (sd.params.tap_petrify_target_cost.has_value() && !src.tapped && CanTapNow(src, state.battlefield)
+        && pool.CanPay(EffectiveActivationCost(state, ctrl, src.card, *sd.params.tap_petrify_target_cost))
+        && TapPetrifyTargetLive(state, ctrl, src.card.m_color_mask, 0))
+    { bits.Set(PermAbilityMode::TapPetrify); }
     // P10 grandeur (no {T}, no mana: another copy in hand is the whole cost) and Linessa's X-bounce ({T}: untapped,
     // able to tap; some legal creature target whose {X}{U}{U} the pool covers). See EmitGrandeurVariants /
     // EmitTapBounceMvXVariants.
@@ -23347,7 +23358,8 @@ static bool PermIsPlainForFoldImpl(const GameState& state, const Permanent& p, i
         || p.temp_base_set || p.RegenShields() != 0   // P9: a regeneration shield
         || p.cant_regen_this_turn   // P9 (nogreedy): Jaya's "can't be regenerated this turn"
         || p.maze_shield_eot                           // W3-OFF: Maze of Ith
-        || p.monstrous) { return false; }              // Gorgons: monstrous (no second monstrosity)
+        || p.monstrous                                 // Gorgons: monstrous (no second monstrosity)
+        || p.petrified || p.petrification_counters != 0) { return false; }   // Gorgons: Xathrid's petrify
     why = foldcensus::kChosenSubtype;
     if (p.chosen_subtype_id != 0) { return false; }
     // Rick's chosen keyword pair / Brutal Cathar's linked exile: per-object state that makes two
@@ -37348,6 +37360,9 @@ enum : uint64_t {
     // is priced by the enumerator) -- a Gorgon CAST this main may activate the same main (no {T}), which opens site 9.
     // 190 in the free 135..199 band (sibling Gorgons implementers: pick another value).
     kActMonstrosity = 190,
+    // Gorgons (Xathrid Gorgon, implementer i4): the petrify is live (untapped, able to tap, a legal creature target; the
+    // cost is priced by the enumerator). 197 in the free 135..199 band, apart from the sibling Gorgons implementers'.
+    kActTapPetrify = 197,
     // W1-2: Goblin Sharpshooter's chain key -- 241..254, one per battlefield creature count mod 14 (see the clause).
     kActTapPingChain = 241,
     // W1-6: Karn's Bastion's proliferate is live (untapped, able to tap, something has a counter) -- a planeswalker or a
@@ -37755,6 +37770,11 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
     { out.push_back(ActKey(num, kActDestroyArtMvX)); }
     // Gorgons: Monstrosity, presence-only (carried and not monstrous) -- a Gorgon CAST this plan presents a NEW key.
     if (d != nullptr && MonstrosityActivatable(p, *d)) { out.push_back(ActKey(num, kActMonstrosity)); }
+    // Gorgons: Xathrid's petrify -- untapped, able to tap, and a legal creature target (a creature entering mid-plan, or
+    // Xathrid gaining haste, presents a NEW key).
+    if (pp.tap_petrify_target_cost.has_value() && !p.tapped && CanTapNow(p, state.battlefield)
+        && TapPetrifyTargetLive(state, ctrl, p.card.m_color_mask, 0))
+    { out.push_back(ActKey(num, kActTapPetrify)); }
     // P10 grandeur: presence-only (a copy in hand) -- a grandeur creature CAST this plan presents a NEW key. Never per
     // copy: a later activation's discard only removes keys.
     if (CardHasGrandeur(pp) && GrandeurHandCopies(state, ctrl, p.card.m_name) >= 1)
@@ -45028,6 +45048,67 @@ static void EmitMonstrosityVariants(const GameState& state, const Permanent& src
     }
     else { actions.push_back(base()); n = 1; }
     if (n > 1) { TurnSolver::ChargeDecisionUnits(TurnSolver::DecisionBudget(), n - 1); }
+}
+
+// Gorgons: XATHRID GORGON'S PETRIFY ("{2}{B}, {T}: Put a petrification counter on target creature. It gains defender and
+// becomes a colorless artifact in addition to its other types. Its activated abilities can't be activated."
+// PermAbilityMode::TapPetrify; resolver: SpellEffects.h ResolveTapPetrify). The Liquimetal shape with a mana cost and a
+// creature source: untapped and able to tap (summoning sickness applies, CR 302.6), the cost payable from `have`. The
+// TARGET is SEARCHED: one variant per identity class of legal creature (LandfallTargetFoldKey, the sound identity fold;
+// an unkeyable target is its own class), EITHER side (our own creature is a legal, dominated-looking line the search
+// prices; nothing is pruned here). Whether to activate is the empty choice ("do nothing more" stays offered). An
+// already petrified target is excluded (a dominated no-op: TapPetrifyTargetLegal). HUMAN PLAY: every legal target is a
+// plan variant (no fold). Eval is ORDER only (an opposing target first, the bigger first).
+static void EmitTapPetrifyVariants(const GameState& state, const Permanent& src, const CardDefinition* sd,
+                                   const ManaPool& have, std::vector<Action>& actions)
+{
+    const int me = state.active_player_index;
+    if (sd == nullptr || !sd->params.tap_petrify_target_cost.has_value() || src.tapped
+        || !CanTapNow(src, state.battlefield)) { return; }
+    const ManaCost cost = EffectiveActivationCost(state, me, src.card, *sd->params.tap_petrify_target_cost);
+    if (!have.CanPay(cost)) { return; }
+    std::vector<int> legal;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        if (TapPetrifyTargetLegal(state, me, src.card.m_color_mask, state.battlefield[static_cast<std::size_t>(i)]))
+        { legal.push_back(i); }
+    }
+    if (legal.empty()) { return; }
+    if (!HumanPlayActive())
+    {
+        std::vector<int> linked;
+        LandfallTargetLinks(state, linked);
+        std::vector<std::uint64_t> keys;
+        std::vector<int> kept;
+        for (int i : legal)
+        {
+            std::uint64_t k = 0;
+            if (LandfallTargetFoldKey(state, state.battlefield[static_cast<std::size_t>(i)], k, &linked))
+            {
+                if (std::find(keys.begin(), keys.end(), k) != keys.end()) { continue; }
+                keys.push_back(k);
+            }
+            kept.push_back(i);
+        }
+        legal.swap(kept);
+    }
+    for (int i : legal)
+    {
+        const Permanent& t = state.battlefield[static_cast<std::size_t>(i)];
+        Action a;
+        a.kind           = Action::Kind::ActivatePermAbility;
+        a.card_name      = src.card.m_name;
+        a.def            = sd;
+        a.hand_index     = -1;
+        a.sac_source_id  = src.card.m_number;
+        a.sac_victim_id  = t.card.m_number;
+        a.ability_mode   = Action::AbilityMode::TapPetrify;
+        a.cost           = cost;
+        a.is_noncreature = true;
+        a.eval           = t.controller_index != me ? 2 + std::max(0, t.card.m_power.value_or(0)) : 1;   // order only
+        actions.push_back(std::move(a));
+    }
+    if (legal.size() > 1) { TurnSolver::ChargeDecisionUnits(TurnSolver::DecisionBudget(), static_cast<int>(legal.size()) - 1); }
 }
 
 // P10 GRANDEUR: "Grandeur -- Discard another card named <this>: <effect>." (PermAbilityMode::Grandeur /
@@ -58806,6 +58887,14 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 ManaPool have = turn_pool();
                 have.AddPool(state.floating_mana);
                 EmitMonstrosityVariants(state, src, sd, have, actions);
+            }
+            // ---- Gorgons: Xathrid Gorgon's petrify (EmitTapPetrifyVariants). Out of band: one activation family per
+            // source per plan.
+            if (sd->params.tap_petrify_target_cost.has_value())
+            {
+                ManaPool have = turn_pool();
+                have.AddPool(state.floating_mana);
+                EmitTapPetrifyVariants(state, src, sd, have, actions);
             }
             // ---- P10: grandeur (Oriss / Linessa / Korlash) and Linessa's X-bounce (see EmitGrandeurVariants /
             // EmitTapBounceMvXVariants). Out of band: one activation family per source per plan.
@@ -82520,6 +82609,7 @@ static bool HumanTwinPermanents(const GameState* state, int x, int y)
         && a.coated_artifact_eot == b.coated_artifact_eot                                  // P15 Liquimetal
         && a.mv_animated_p0 == b.mv_animated_p0 && a.mv_animated_p1 == b.mv_animated_p1   // P15 Karn +1
         && a.monstrous == b.monstrous                                                    // Gorgons: monstrous
+        && a.petrified == b.petrified && a.petrification_counters == b.petrification_counters   // Gorgons: Xathrid
         && a.skip_next_untap == b.skip_next_untap && a.etb_tap_pending == b.etb_tap_pending
         && a.exile_at_end == b.exile_at_end && a.pay_sac_eaten == b.pay_sac_eaten
         && a.mana_tap_mark == b.mana_tap_mark && a.echo_resolved == b.echo_resolved
@@ -92027,6 +92117,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                                   || a.ability_mode == Action::AbilityMode::TapBounceLegend         // Karakas's (W1-1 F)
                                   || IsTypedDestroyAbilityMode(a.ability_mode)                      // P1b destroy targets
                                   || IsMonstrosityMode(a.ability_mode)                              // Gorgons: trigger target
+                                  || IsTapPetrifyMode(a.ability_mode)                               // Gorgons: Xathrid's target
                                   || a.ability_mode == Action::AbilityMode::TapGrantArtifact        // Liquimetal's (P15)
                                   || a.ability_mode == Action::AbilityMode::GrantLifelink;          // Heliod's (duel, R2-64)
             const bool untap_land = a.ability_mode == Action::AbilityMode::UntapLand;
@@ -97685,6 +97776,7 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                     || IsW14TargetedMode(act.ability_mode)    // Shrine / Crypt / Aetherflux targets (W1-4)
                     || IsTypedDestroyAbilityMode(act.ability_mode)                  // P1b destroy targets
                     || IsMonstrosityMode(act.ability_mode)                          // Gorgons: trigger target
+                    || IsTapPetrifyMode(act.ability_mode)                           // Gorgons: Xathrid's target
                     || act.ability_mode == Action::AbilityMode::TapGrantArtifact)  // Liquimetal's target (P15)
                 { w.Put("#P"); w.Int(act.sac_victim_id); }
                 // P10 grandeur: WHICH player is the target (Oriss's lock / Linessa's bounce). Lockstep with the legacy
@@ -103721,6 +103813,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                                       && !IsW14TargetedMode(act.ability_mode)
                                       && !IsTypedDestroyAbilityMode(act.ability_mode)   // P1b destroy targets
                                       && !IsMonstrosityMode(act.ability_mode)           // Gorgons: trigger target
+                                      && !IsTapPetrifyMode(act.ability_mode)            // Gorgons: Xathrid's target
                                       && act.ability_mode != Action::AbilityMode::TapGrantArtifact)   // P15
                                      ? std::string() : "#P" + std::to_string(act.sac_victim_id))
                                   // P10 grandeur's target player (writer twin).
@@ -119729,6 +119822,7 @@ static std::string PlanDomKey(const Action& a)
             || IsW14TargetedMode(a.ability_mode)                          // Shrine / Crypt / Aetherflux (W1-4)
             || IsTypedDestroyAbilityMode(a.ability_mode)                  // P1b destroy targets
             || IsMonstrosityMode(a.ability_mode)                          // Gorgons: trigger target
+            || IsTapPetrifyMode(a.ability_mode)                           // Gorgons: Xathrid's target
             || a.ability_mode == Action::AbilityMode::TapGrantArtifact))  // Liquimetal (P15)
     { k += "|T"; k += std::to_string(a.sac_victim_id); }   // Kessig Wolf Run: the pump's target
     if (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::Grandeur)
@@ -123338,6 +123432,8 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
         if (pm.maze_shield_eot) { mix(0x3A2E0F17ull); }   // W3-OFF: Maze of Ith (duel windows only; 0 elsewhere)
         if (pm.cant_regen_this_turn) { mix(0x2E6ECA4700ull); }   // P9 (Jaya), set-gated
         if (pm.monstrous) { mix(0x30A57E0500ull); }   // Gorgons: monstrous (no second monstrosity), set-gated
+        if (pm.petrified) { mix(0x9E7A1F1E00ull); }   // Gorgons: Xathrid's petrify, set-gated
+        if (pm.petrification_counters != 0) { mix(0x9E7AC00000ull | pm.petrification_counters); }   // Gorgons, set-gated
         mix(static_cast<std::uint64_t>(static_cast<std::uint8_t>(pm.chosen_color)) | (static_cast<std::uint64_t>(pm.garth_chosen_mask) << 8)
             | (static_cast<std::uint64_t>(pm.chosen_keyword_mask) << 16) | (static_cast<std::uint64_t>(pm.chosen_subtype_id) << 24));
         if (pm.chosen_player >= 0) { mix(0xD011ull ^ (static_cast<std::uint64_t>(pm.chosen_player) << 20)); }   // Stuffy Doll
@@ -125890,6 +125986,8 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         if (perm.mv_animated_p0) { Fold(tk, 0xCA2E0ull); }          // P15 Karn +1 (until player 0's next turn)
         if (perm.mv_animated_p1) { Fold(tk, 0xCA2E1ull); }          // ... player 1's
         if (perm.monstrous) { Fold(tk, 0x30A57E05ull); }           // Gorgons: monstrous (no second monstrosity)
+        if (perm.petrified) { Fold(tk, 0x9E7A1F1Eull); }           // Gorgons: Xathrid's petrify (indefinite)
+        if (perm.petrification_counters != 0) { Fold(tk, 0x9E7AC000ull | perm.petrification_counters); }   // Gorgons
         if (perm.temp_evasion != 0) { Fold(tk, 0xE7A50000ull | perm.temp_evasion); }   // ctrl_block evasion grant
         if (perm.temp_indestructible) { Fold(tk, 0x1D357); }  // Boros Charm until-EOT grant
         if (perm.temp_hexproof) { Fold(tk, 0x4E8971); }       // P3 Everybody Lives! grant (only when set)
@@ -159671,7 +159769,8 @@ static const char* PlanDumpModeName(PermAbilityMode m)
         "TapProliferate",                                             // W1-6
         "TapSacXTreasures", "TapPlayerExileGyCard",                   // W1-8
         "ExileSelfExileAllGyDraw", "StoneBrainExtirpate",             // W1-8
-        "Monstrosity"                                                 // Gorgons
+        "Monstrosity",                                                // Gorgons
+        "TapPetrify"                                                  // Gorgons (Xathrid)
     };
     const int i = static_cast<int>(m);
     if (i >= 0 && i < static_cast<int>(sizeof(kNames) / sizeof(kNames[0]))) { return kNames[i]; }

@@ -40,7 +40,9 @@ namespace duel::wire
 // reanimated by the sender; written as direction 2, renumbered past W3-CC's 2..4 at integration), and the
 // `defender_pick` request (DuelSplit.inc: the defender's edict / graveyard choice outside combat). A version-5 peer
 // cannot name the kinds or answer the request (ProtocolGap: the duel fails closed).
-inline constexpr int kVersion = 6;
+// Gorgons (Xathrid Gorgon, 2026-12-28): 7 = MsgKind::Petrify and Given "petrified" (a version-6 peer cannot name the
+// kind: ProtocolGap, the duel fails closed). (Sibling Gorgons branches may bump too: the integrator renumbers.)
+inline constexpr int kVersion = 7;
 using json = nlohmann::json;
 
 // A name (or shape) this receiver cannot represent: the duel is marked PROTOCOL-GAP, never silently defaulted.

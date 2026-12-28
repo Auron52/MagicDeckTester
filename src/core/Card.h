@@ -596,6 +596,11 @@ struct Card
     // zone (ScrubAbilityLossOffBattlefield) -- after the leave's own look-back triggers (CR 603.10) were evaluated.
     static constexpr uint8_t kTsAddedArtifact    = 32;
     static constexpr uint8_t kTsAbilitiesLost    = 64;
+    // Gorgons (Xathrid Gorgon; implementer i4): kTsPetrified -- the refresh applied Permanent::petrified's layers 5 / 6 to
+    // this battlefield copy: colour set to colorless and Defender added (when the copy did not print it). RestoreTypeStatics
+    // restores the PRINTED colour (the definition's; CR 400.7: off the battlefield a card has its printed
+    // characteristics) and removes Defender unless the definition prints it. The last free bit of m_ts_mask.
+    static constexpr uint8_t kTsPetrified        = 128;
     uint8_t     m_ts_mask        = 0;
     int8_t      m_ts_saved_power = 0;
     int8_t      m_ts_saved_tough = 0;

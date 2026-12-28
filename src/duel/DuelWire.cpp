@@ -250,6 +250,7 @@ static_assert(sizeof(Card) == 136, "Card changed: put the new member on the duel
     X("hexfrom_w", hexfrom_w, bool) X("hexfrom_u", hexfrom_u, bool) X("hexfrom_b", hexfrom_b, bool)  /* P24 */        \
     X("hexfrom_r", hexfrom_r, bool) X("hexfrom_g", hexfrom_g, bool)                                                   \
     X("monstrous", monstrous, bool)   /* Gorgons (Keepsake Gorgon / Hythonia the Cruel) */                            \
+    X("petrified", petrified, bool) X("petrification_counters", petrification_counters, int)   /* Gorgons (Xathrid) */  \
     X("garth_chosen_mask", garth_chosen_mask, int) X("chosen_keyword_mask", chosen_keyword_mask, int)                 \
     X("oil_counters", oil_counters, int) X("paired_with", paired_with, int) X("damage", damage, int)                  \
     X("temp_power_bonus", temp_power_bonus, int) X("temp_tough_bonus", temp_tough_bonus, int)                         \
@@ -393,8 +394,10 @@ const char* const kMsgNames[] = { "Life", "Poison", "Destroy", "Exile", "Bounce"
                                   // W3-MODAL (wire version 3, C8)
                                   "Steal",
                                   // W3-ZN (wire version 5)
-                                  "HandExile", "LibExile", "ShuffleDraw" };
-static_assert(sizeof(kMsgNames) / sizeof(kMsgNames[0]) == static_cast<std::size_t>(MsgKind::ShuffleDraw) + 1,
+                                  "HandExile", "LibExile", "ShuffleDraw",
+                                  // Gorgons (Xathrid Gorgon)
+                                  "Petrify" };
+static_assert(sizeof(kMsgNames) / sizeof(kMsgNames[0]) == static_cast<std::size_t>(MsgKind::Petrify) + 1,
               "a MsgKind was added: name it on the duel wire (and in docs/design/duel-protocol-v1.md 3.3)");
 const char* const kLifeEvNames[] = { "?", "Damage", "Gain", "SourceDealt" };
 const char* const kBlocksNames[] = { "Searched", "Rule", "None" };
@@ -510,6 +513,12 @@ json GivenToJson(const Given& g)
     j["library"] = g.library;
     j["island"] = g.island;
     if (!g.stolen.empty()) { j["stolen"] = g.stolen; }   // W3-MODAL (optional: absent = no steal)
+    if (!g.petrified.empty())   // Gorgons (Xathrid; optional: absent = no petrified projection, every older message)
+    {
+        json pt = json::array();
+        for (const auto& [n, c] : g.petrified) { pt.push_back(json::array({ n, c })); }
+        j["petrified"] = std::move(pt);
+    }
     if (!g.loyalty.empty())   // R2-33 (optional: absent = no projected walker, every older message)
     {
         json loy = json::array();
@@ -543,6 +552,8 @@ Given GivenFromJson(const json& j)
     if (j.contains("emblems"))
     { for (const json& e : j.at("emblems")) { g.emblems.emplace_back(e.at(0).get<std::string>(), e.at(1).get<int>()); } }
     if (j.contains("stolen")) { g.stolen = j.at("stolen").get<std::vector<int>>(); }   // W3-MODAL
+    if (j.contains("petrified"))   // Gorgons (Xathrid)
+    { for (const json& p : j.at("petrified")) { g.petrified.emplace_back(p.at(0).get<int>(), p.at(1).get<int>()); } }
     return g;
 }
 

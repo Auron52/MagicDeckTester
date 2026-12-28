@@ -2725,6 +2725,7 @@ struct GameState
     static constexpr std::uint8_t kActStaticName         = 1;   // Pithing Needle (a chosen name, non-mana abilities)
     static constexpr std::uint8_t kActStaticOppArtifacts = 2;   // Karn, the Great Creator (opponents' artifacts, mana incl.)
     static constexpr std::uint8_t kActStaticPlayer       = 4;   // Overwhelming Splendor (P14; the enchanted player)
+    static constexpr std::uint8_t kActStaticPetrify      = 8;   // Gorgons: Xathrid Gorgon's petrified objects (mana incl.)
     // THE SEARCHED ELDER GARGAROTH MODE (Plan::attack_choose_mode_choice): PACKED 2 bits per attack-trigger
     // ordinal (ordinal 0 lowest; a field of 0 = that ordinal unpinned, m + 1 = mode m: 0 token / 1 life /
     // 2 draw); -1 = nothing pinned (every trigger takes DecisionProvider::AttackChooseOneModes' front).

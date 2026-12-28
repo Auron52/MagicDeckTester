@@ -7014,6 +7014,11 @@ struct CardParams
     int  monstrosity_counters = 0;
     std::string monstrous_destroy_target_opp_non_subtype;
     std::string monstrous_destroy_all_non_subtype;
+    // ---- Gorgons: Xathrid Gorgon -- PETRIFY (PermAbilityMode::TapPetrify; implementer i4) ----
+    //   tap_petrify_target_cost: "{cost}, {T}: Put a petrification counter on target creature. It gains defender and
+    //     becomes a colorless artifact in addition to its other types. Its activated abilities can't be activated."
+    //     The target is any creature (either side), SEARCHED (TapPetrifyTargetLegal). Absent = no such ability.
+    std::optional<ManaCost> tap_petrify_target_cost;
 };
 
 // P22 THE LAND-UNTAP REFUND PREDICATE (control-decks batch 5, shared core C1): how many lands a card's own arrival or

@@ -93,6 +93,9 @@ struct Given
     // W3-MODAL (C8): the permanents of the OTHER side's that this side CONTROLS at the projection (a steal: projection
     // number, controller 0 here). Diff reports each one that left since, so the owner gets its card where it went.
     std::vector<int> stolen;
+    // Gorgons (Xathrid Gorgon): the projections that were petrified here at the projection (number, counters). Diff sends
+    // MsgKind::Petrify for each projection whose petrify (or counter count) is new since.
+    std::vector<std::pair<int, int>> petrified;
 };
 
 // What a side's effects may do to the other across the channel (spec arm A = Damage: life only).
@@ -206,7 +209,11 @@ enum class MsgKind : std::uint8_t { Life, Poison, Destroy, Exile, Bounce, Tap, G
                                     // exiles its LIBRARY card `number` (or one card named `name`); the owner shuffles its
                                     // library, then draws `amount` cards (The Stone Brain's "That player shuffles, then
                                     // draws a card for each card exiled from their hand this way").
-                                    HandExile, LibExile, ShuffleDraw };
+                                    HandExile, LibExile, ShuffleDraw,
+                                    // Gorgons (Xathrid Gorgon; implementer i4): the OWNER's permanent `number` was petrified
+                                    // in the sender's state (Xathrid's activation on its projection there: Permanent::
+                                    // petrified, indefinite) and carries `amount` petrification counters now (absolute).
+                                    Petrify };
 // W3-CC: MsgKind::Steal's sub-kinds (Msg::amount). 0 and 1 are W3-MODAL's C8; 2..4 are W3-CC's (wire version 5).
 inline constexpr int kStealTake           = 0;   // the sender took the receiver's permanent
 inline constexpr int kStealGive           = 1;   // the receiver controls the sender's permanent (`gift` = it)

@@ -4148,6 +4148,9 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     if ((!p.monstrous_destroy_target_opp_non_subtype.empty() || !p.monstrous_destroy_all_non_subtype.empty())
         && !p.monstrosity_cost.has_value())
         throw std::runtime_error("a monstrous_destroy_* trigger needs monstrosity_cost");
+    // ---- Gorgons: Xathrid Gorgon -- petrify (see CardParams) ----
+    if (params.contains("tap_petrify_target_cost"))
+        p.tap_petrify_target_cost = ManaCostFromString(params["tap_petrify_target_cost"].get<std::string>());
 
     return p;
 }
