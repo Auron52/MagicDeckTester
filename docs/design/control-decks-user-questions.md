@@ -62,6 +62,154 @@ recorded ruling already decides are in the appendices, labelled as information.
 
 ## Per-deck questions
 
+### 8 Rack (`wip/ctl-8rack-plan`, ledger `docs/design/analysis-8 Rack.md`; cards: `wip/ctl-8rack-cards`)
+
+Added by the USER 2026-12-27. This stage is inference only: no draft has been built or measured. Every argument comes
+from card text and from reading the code at int10 (d49baa564). The deck is duel-only under your X-2 ruling.
+
+**What nothing below can fix on its own.** Most of the deck is dead in the duel until three engine gaps close:
+- G1: the opponent's hand is not in our duel state, so the 14 discard spells and Liliana's +1 do nothing.
+- G2: The Rack and Shrieking Affliction need firing in both states and a clock beyond the horizon.
+- G3: Ensnaring Bridge has no attack restriction anywhere.
+
+The designs are in the ledger, section 4, and the CPU plan is in section 6. Those gaps are engine completeness, not
+USER decisions, so none of them is a question here.
+
+**8R-0. Approve the cast order?** (Full list, one item per position. The main column follows your X-1 ruling: "main 1
+only when it impacts combat".)
+- **Order:**
+  - 0 land drop (main 1 only if a main-1 cast or a Mutavault attack needs the mana)
+  - 1 Thoughtseize
+  - 2 Inquisition of Kozilek
+  - 3 Wrench Mind
+  - 4 Raven's Crime from hand
+  - 5 Liliana of the Veil (cast)
+  - 6 Liliana −2
+  - 7 The Rack (m2)
+  - 8 Shrieking Affliction (m2)
+  - 9 Pack Rat (cast)
+  - 10 Dismember
+  - 11 Ensnaring Bridge (m2)
+  - 12 Raven's Crime retrace (m2)
+  - 13 Pack Rat token (m2)
+  - 14 Liliana +1 (m2)
+- **Main-1 conditions:**
+  - #1-#4: main 1 when we have a creature that can attack this turn. The reveal informs the attack and can strip the
+    answer to it.
+  - #5-#6: main 1 when the −2 removes a blocker for this turn's attack.
+  - #9: main 1 when a Rat attacks this turn (+1/+1 to each Rat).
+  - #10: main 1 when it removes a blocker.
+  - #13: main 1 when Rats attack and the discard does not drop our hand below an attacker's power under our own Bridge.
+  - Everything else: main 2.
+- **Why our-choice discard comes before the opponent's choice:** our pick takes their best card and theirs sheds their
+  worst, so the same cards leave in either order. Revealing first adds information (whether Inquisition would whiff,
+  and whether one more discard turns Affliction on). This is not X-4's question: 8 Rack has no random discard.
+- **Why Liliana's +1 is last:** every card we meant to spend is spent first, so our half of the +1 costs nothing.
+- **E1:** Inquisition goes before Thoughtseize when the opponent's list is mostly damage spells (read from card data:
+  Thoughtseize's 2 life against burn).
+- **Default:** the generic tiers. The lever will be `MTG_8RACK_CAST_ORDER`.
+- **Recommendation:** approve. The main column waits on `wip/duel-m2-alap` (its A/B jobs 20/27 are queued).
+
+**8R-1. Approve the ORDER of our Thoughtseize / Inquisition picks against each small-set deck?**
+- **How the pick works:** it stays SEARCHED. P20 makes one variant per distinct eligible name; in the duel the pick
+  comes after the reveal (G1). The provider only orders the names. Inquisition uses the same list, filtered to mana
+  value 3 or less.
+- **EE:** 1 Force of Vigor, 2 Enchanted Evening, 3 Opalescence, 4 Calming Verse, 5 Oblivion Ring, 6 Parallax Wave,
+  7 Idyllic Tutor, 8 Sterling Grove, 9 Enchantress's Presence, 10 Utopia Sprawl, 11 Wild Growth, 12 Exploration.
+  Force of Vigor is first because it is their only free answer to The Rack and Bridge.
+- **Stompy:** 1 Natural Order, 2 Craterhoof Behemoth, 3 Terastodon (their Bridge answer: the duel lets it hit our
+  permanents), 4 Elvish Archdruid, 5 Priest of Titania, 6 Worldly Tutor, 7 Call of the Wild, 8 Turntimber Symbiosis,
+  9 Ghalta, 10 Hornet Queen, 11 World War Hulk, 12 Worldspine Wurm, 13 Elderscale Wurm, 14 Apex Altisaur,
+  15 Vaultborn Tyrant, 16 Sol Ring, 17 Llanowar Elves, 18 Fyndhorn Elves, 19 Elvish Mystic.
+- **Merfolk:** 1 Master of the Pearl Trident, 2 Lord of Atlantis, 3 Merfolk Mistbinder, 4 Aether Vial,
+  5 Sink into Stupor (their only Bridge answer), 6 Spreading Seas, 7 Phantasmal Image, 8 Vodalian Hexcatcher,
+  9 Kumena's Speaker, 10 Silvergill Adept, 11 Tide Shaper, 12 Cosi's Trickster.
+  - **E2:** while they control one land or fewer, Aether Vial moves to #1. Vial empties their hand at instant speed,
+    ahead of our discard.
+- **Cyclone:** 1 Unpredictable Cyclone, 2 Long-Term Plans, 3 Curator of Mysteries, 4 Street Wraith, 5 Remand,
+  6 Seething Song, 7 Toxic Deluge, 8 Brainsurge, 9 Brainstorm, 10 Ponder, 11 Ulamog, the Ceaseless Hunger,
+  12 Ulamog, the Infinite Gyre, 13 Emrakul.
+  - The Eldrazi are blanks in hand (Cyclone casts them from the library), and Emrakul / Infinite Gyre shuffle back when
+    discarded.
+  - A blank also blocks 1 damage per Rack, so under the Rack clock taking it can be right. That is why the pick stays
+    searched.
+- **Midrange Burn:** 1 Grim Lavamancer (fed by the graveyard our discard fills), 2 Chandra, Torch of Defiance,
+  3 Fireblast, 4 Skewer the Critics, 5 Lightning Bolt, 6 Chain Lightning, 7 Rift Bolt, 8 Price of Progress,
+  9 Searing Blaze, 10 Light Up the Stage, 11 Magma Jet, 12 Chandra's Incinerator, 13 Monastery Swiftspear.
+  - **E3:** while we control 2 or more nonbasic lands, Price of Progress moves to #3.
+- **Default:** the P20 provider's generic order.
+- **Recommendation:** approve, with E2 and E3. These are ORDERS only, so they need no data to be safe.
+
+**8R-2. Approve our own discard buckets and curves?** (Your bucket doctrine; the 12-26 value system of
+`duel-keep-policy-proposal.md`. One shed serves the cleanup discard, the London bottom, and the ORDER of the three
+voluntary discards: Liliana +1, Pack Rat's cost, the retrace land. Those three stay searched over distinct names.)
+- **The buckets** (every quota counts the board first):
+  - **MANA:** quota 5, filled Swamp, Swamp, Urborg, Mutavault, Swamp..., Dakmor last. Curve 1.0 / 1.0 / 0.85 / 0.5 /
+    0.3. Beyond the quota: Mutavault 0.30, Swamp 0.10, a 2nd Urborg 0.05, Dakmor 0.03 (it dredges back, so it is the
+    best fodder).
+  - **CLOCK:** The Rack, then Affliction (×0.9). Curve 1.0 / 0.8 / 0.6 / 0.45 / 0.3: copies STACK, so they are not
+    redundancy. Opponent multiplier: EE 0.8, Stompy 0.9, Merfolk 1.0, Cyclone 0.8, Burn 1.1.
+  - **BRIDGE:** b1 / 0.2·b1, with b1 = Stompy 1.0, Merfolk 1.0, Cyclone 0.9, EE 0.85, Burn 0.45.
+  - **DISRUPTION:** curve 1.0 / 0.85 / 0.7 / 0.55 / 0.4 / 0.3, times each card's opponent factor. Factors are listed
+    EE / Stompy / Merfolk / Cyclone / Burn:
+    - Thoughtseize: 1.00 / 0.75 / 0.75 / 0.85 / 0.19.
+    - Inquisition: 0.51 / 0.40 / 0.75 / 0.46 / 0.61.
+    - Wrench Mind: 0.70 / 0.55 / 0.45 / 0.70 / 0.75.
+    - Raven's Crime: 0.55 / 0.45 / 0.45 / 0.30 / 0.60.
+    - Every disruption card is 0.05 while the opponent's hand is empty.
+  - **Pack Rat:** 1.0 / 0.35, times EE 0.8, Stompy 0.7, Merfolk 0.9, Cyclone 1.0, Burn 0.8.
+  - **Liliana:** l1 / 0.15 (legend rule), with l1 = EE 0.9, Stompy 0.8, Merfolk 0.75, Cyclone 0.95, Burn 0.7.
+  - **Dismember:** r1 = Stompy 0.8, Merfolk 0.8, Burn 0.5, Cyclone 0.4, EE 0.2.
+- **The resolved shed order for a 20-card hand holding every type, per opponent, is in the ledger (section 3.3).**
+  - It starts Dakmor, then the 2nd Liliana, then the 2nd Bridge (Burn: 2nd Bridge, then Thoughtseize).
+  - It ends with the lands in quota, the first Bridge (Stompy / Merfolk), the first Rack (Merfolk / Burn), Thoughtseize
+    (EE) and Pack Rat (Cyclone).
+- **Amendment offered (not taken):** Raven's Crime sheds FIRST of all, before Dakmor. Retrace keeps casting it from the
+  graveyard, so discarding it loses almost nothing.
+- **Default:** not adopted (generic ranking), and the amendment not taken. The lever will be `MTG_8RACK_BUCKET_DISCARD`.
+- **Recommendation:** approve with the amendment.
+
+**8R-3. Mulligan through the bucket shed?** (Your 12-26 ruling: no mulligan-only rules; the discard heuristic decides.)
+- **The proposal:** 8 Rack implements the existing `bucketkeep::Model` seam.
+  - Bottom = the 8R-2 shed.
+  - Keep = the bucket fill against the expected fill after a mulligan. Same stopgap formula as EE, `r` derived, no free
+    threshold.
+- **The one new constant:** `kHorizonTurn = 3`, 8 Rack's curve top (Liliana, Bridge). EE uses 4.
+- **Default:** the existing duel keep path, until you approve the 8R-2 curves.
+- **Recommendation:** approve together with 8R-2. It is the same curves, and nothing mulligan-specific is added.
+
+**8R-4. Should 8 Rack's search offer the SELF target for Raven's Crime, Wrench Mind, Thoughtseize and Inquisition?**
+- **Today:** P20 restricts these to the opponent (`OffersDiscardSelfTarget` false). Its stated reason is "no card in
+  these lists profits from its own discard".
+- **Why that reason fails here:** 8 Rack is the first deck where it does.
+  - Under our own Ensnaring Bridge, a self-discard lowers our hand and keeps the lock.
+  - Raven's Crime on ourselves can discard Dakmor Salvage, to dredge it back.
+- **Cost:** about 2x the targeted-discard variants at each such cast.
+- **Liliana −2 / −6 are not in this question.** Targeting ourselves there is dominated (no dies payoff in the list), so
+  it is a sound fold, default ON.
+- **Default:** OFFER the self target (no prune).
+- **Recommendation:** keep it offered until a duel A/B and a large-budget check show the self lines never win. Only then
+  bring the prune to you with numbers.
+
+**8R-5. Under the basics rule against Price of Progress, is Mutavault an exception?**
+- **The rule as built:** your 12-26 basics rule holds a nonbasic in hand while a basic covers the same colour need.
+  Mutavault is colourless, so it is held whenever we have a Swamp to play.
+- **What makes Mutavault different:** it is also a 2/2 threat, one of the deck's three win routes against Burn.
+  Price of Progress costs 2 damage per nonbasic.
+- **Default:** no exception; the rule as written.
+- **Recommendation:** no exception. Urborg and Dakmor clearly fall under the rule, and Mutavault still comes down once
+  no basic is left in hand.
+
+**8R-6. Model games 2 and 3 with sideboarding?**
+- **The situation:** 8 Rack's sideboard (4 Surgical Extraction, 4 Duress, 4 Leyline of the Void, 3 Darkblast) never
+  plays. The duel is game 1 only, and `Decklist::sideboard` is read only by wishes.
+- **Choice:**
+  - (a) game 1 only;
+  - (b) a sideboarding route, which is a new feature for every deck.
+- **Default:** (a). The sideboard cards get data only (Duress, Leyline and Darkblast are missing), with no play
+  priority.
+- **Recommendation:** (a) for now. Revisit when the matchups are reviewed.
+
 ### Arcane (`wip/castorder-c`, `Arcane.md`)
 
 **ARC-0. Approve the cast order and the splice rule?**
@@ -1357,7 +1505,9 @@ earlier).**
   this for now… The keep will be based on the play once we've generated a profile."* SW-3 asks only whether Swamps
   waits under the same deferral.
 - **Galadriel hold rule:** future (12-20).
-- **Ensnaring Bridge:** owed when your Bridge deck arrives (12-20).
+- **Ensnaring Bridge:** owed when your Bridge deck arrives (12-20). The deck arrived 2026-12-27 (8 Rack). The design
+  is in `docs/design/analysis-8 Rack.md` section 4, G3, including the OWED StompyDuel tutor-lethal contest. It is
+  engine completeness, so it is no longer a deferral.
 
 ## Appendix C: not questions (for information)
 
