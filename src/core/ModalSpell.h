@@ -453,7 +453,10 @@ inline void ModalDestroyAllPrefloat(GameState& state, int controller, const Card
     if (!flt) { return; }
     const ModalPlan plan = plan_in.Empty() ? ModalDefaultPlan(state, def, controller) : plan_in;
     if (!ModalPlanDestroysAll(def, plan)) { return; }
+    // Tezzeret's -6 emblem: a doomed artifact source tapped for the float becomes tapped (see ResolveDestroyAll).
+    const std::vector<int> art_before = ArtifactTapEmblemBefore(state, controller);
     for (int num : ModalDestroyAllDoomedOwnSources(state, controller, def, plan)) { g_lock_prefloat_hook(state, controller, num); }
+    ResolveArtifactTapEmblemTaps(state, controller, art_before);
 }
 
 // Is a chosen targeted mode's target still legal at resolution (CR 608.2b)? Counter modes are the duel driver's (it
