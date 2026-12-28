@@ -170,12 +170,19 @@ using RealHandOpenFn = void* (*)(GameState& s, bool revealed);
 using RealHandCloseFn = void (*)(void* scope);
 inline RealHandOpenFn g_real_hand_open = nullptr;
 inline RealHandCloseFn g_real_hand_close = nullptr;
+// DUEL HIDDEN HAND H6 (logs/duel/duel-hiddenhand.md): an OWNER-CHOICE discard (Syphon Mind's "each other player
+// discards a card") resolved by a duel side's EXECUTOR on its real state: the owner discards `n` cards of its own choice
+// in its own process (duel::RecordOwnerDiscard -> MsgKind::DiscardOwner). Registered by DuelChannel.cpp; a no-op on any
+// state but the duel driver's real one (g_duel_life_real), so the rollout's twin call records nothing.
+using RecordOwnerDiscardFn = void (*)(GameState& s, int n);
+inline RecordOwnerDiscardFn g_record_owner_discard = nullptr;
 class CoreRealHandScope
 {
 public:
     CoreRealHandScope(GameState& s, bool revealed)
     { if (g_real_hand_open != nullptr) { h_ = g_real_hand_open(s, revealed); } }
     ~CoreRealHandScope() { Close(); }
+    bool Active() const { return h_ != nullptr; }
     // Close early (the owner's records must precede a later record of the same resolution).
     void Close()
     {

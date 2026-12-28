@@ -651,6 +651,8 @@ public:
     private:
         struct Impl;
         std::unique_ptr<Impl> m;
+        struct DuelPick;
+        std::unique_ptr<DuelPick> pick;   // g_duel_resolution_chooser (duel hidden hand H5): every engine side
     };
 private:
     // One candidate's value for the blind choosers: the executor's own search from an already-blinded copy.

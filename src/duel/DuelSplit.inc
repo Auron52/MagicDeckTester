@@ -3021,6 +3021,8 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
         nck::t_sample_ctx = &nck_ctx;
         nck::t_view_sample = &ResampleOpponentHidden;   // W3-LDF: no-op without a zone-view hand
         t_opp_real_hand = yb.real_hand_on ? &yb.real_hand : nullptr;   // W3-LDF (RealHandScope)
+        // DUEL HIDDEN HAND H2 (logs/duel/duel-hiddenhand.md): joint sample 0's opponent hand is forecast 0's dealt hand.
+        (void)AlignOpponentHandToForecast(X.st, fc ? &*fc : nullptr);
         X.engine->RunDuelTurn(X.st);
         t_opp_real_hand = nullptr;
         nck::t_view_sample = nullptr;

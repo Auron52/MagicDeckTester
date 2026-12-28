@@ -4283,6 +4283,10 @@ namespace
 // W3-ZN: the core resolvers' real-hand scope (core/DuelHooks.h CoreRealHandScope; DuelZoneWire.cpp).
 [[maybe_unused]] const bool s_real_hand_registered
     = (duelhook::g_real_hand_open = &OpenRealHandForCore, duelhook::g_real_hand_close = &CloseRealHandForCore, true);
+// DUEL HIDDEN HAND H6: an owner-choice discard resolved by the executor reaches the owner (DuelHooks.h); the real state only.
+void RecordOwnerDiscardForCore(GameState& s, int n) { if (&s == g_duel_life_real) { RecordOwnerDiscard(s, n); } }
+[[maybe_unused]] const bool s_owner_discard_registered
+    = (duelhook::g_record_owner_discard = &RecordOwnerDiscardForCore, true);
 }
 
 // WP-L item 2: does this duel side's own list (every zone that holds our cards after the mulligan) hold a land or

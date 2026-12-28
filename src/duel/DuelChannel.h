@@ -1029,7 +1029,11 @@ struct ForecastCounterAlts
 struct ForecastRemoval
 {
     int num = 0;            // the projection number (kProjBase + the owner's number) of the removed permanent
-    std::uint8_t dest = 0;  // where the line put it: 0 graveyard (a token: gone), 1 hand, 2 exile, 3 library
+    // where the line put it: 0 graveyard (a token: gone), 1 hand, 2 exile, 3 library. DUEL HIDDEN HAND (H3) hand
+    // entries, applied AFTER the forecast's determinisation (ApplyForecastHandEdits): 4 a hidden card the line discarded
+    // (to the graveyard), 5 one it exiled, 6 a card in the line's opponent hand the forecast did not deal (a revealed real
+    // card: pulled from the library into the hand), 7 a dealt card no longer in the line's hand (back to the library).
+    std::uint8_t dest = 0;
     int pos = 0;            // dest 3: its position from the top of the line's projected library (0 = top)
 };
 // THREAD-SAFE (W3-LDF review): a side's forecast is also read from scratch threads (the duel scratch-race forecast
@@ -1063,6 +1067,13 @@ struct Forecast
     // W3-HOLD H5: the counter counterfactuals of `turns` (above); null unless "develop_alt" is on with lazy alternatives
     // (MTG_DUEL_ALT_LAZY, default on) -- then a returned counter falls back to the H3 struck model.
     std::shared_ptr<const ForecastCounterAlts> ctr;
+    // DUEL HIDDEN HAND (logs/duel/duel-hiddenhand.md H2 / H3): the forecast side's hand as this forecast's determinisation
+    // dealt it (OWNER numbers; known cards included) and the projection numbers of every card of its hidden pool then
+    // (hand + library, sorted). The receiver's hand is aligned to det_hand (AlignOpponentHandToForecast), and a line whose
+    // opponent hand differs from it reads the hand counterfactual (RemovalCounterfactual's hand entries, dest 4..7).
+    bool det_hand_on = false;
+    std::vector<Card> det_hand;
+    std::vector<int> det_hidden;
 };
 // W3-LDF: the forecast turns lookahead line `s` (our state; the forecast side is player 1) reads under the land
 // counterfactual, or null when the line removed none of the forecast side's starting lands (the caller then reads
@@ -1074,6 +1085,11 @@ const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const
 // (found by its owner number) leaves the battlefield for its destination; a token ceases to exist. Pure state edit, no
 // triggers (as ForecastAlt's erase: the forecast starts after the removal happened).
 void ApplyForecastRemovals(GameState& st, const std::vector<ForecastRemoval>& removed);
+// DUEL HIDDEN HAND H3: the hand entries (dest 4..7) of `removed`, applied to the forecast side's state `st` after its
+// determinisation. By number, else by name (a sample's copy of the same card). Pure state edit, no triggers.
+void ApplyForecastHandEdits(GameState& st, const std::vector<ForecastRemoval>& removed);
+// MTG_DUEL_HAND_CF (DEFAULT ON; =0 = a discard leaves the forecast unchanged, the pre-route lookahead).
+bool HandCfOn();
 
 // ---- W3-LDF: OPPONENT ZONES ON THE WIRE (control decks, W3 table: "Opponent graveyard / hand / emblems / player-auras") ----
 // Each side is player 0 in its own state and holds only the other side's PUBLIC BATTLEFIELD (Project erases the rest).
@@ -1129,6 +1145,9 @@ bool GrantEmblem(Player& me, const std::string& name, int amount);
 // player in Snapshot and keeps the Aura's definition there (CrossSideCard); nothing here.)
 // The K-sample hook's duel part (NcK.h t_view_sample): re-deal players[1]'s hidden hand + library in sample k > 0.
 void ResampleOpponentHidden(GameState& s, int k);
+// DUEL HIDDEN HAND H2 (DuelZoneWire.cpp): make the receiver's zone-view hand forecast `f`'s determinised hand. True when
+// done; false (state unchanged) without a recorded hand, a zone-view hand, or a match.
+bool AlignOpponentHandToForecast(GameState& s, const Forecast* f);
 // THE REAL HAND for an executor resolution (see above). The driver installs the turn-start copy on the active side's
 // thread for its real turn (projection numbers; null elsewhere: search threads, forecasts, windows).
 inline thread_local std::vector<Card>* t_opp_real_hand = nullptr;

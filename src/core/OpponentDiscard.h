@@ -29,15 +29,22 @@
 // opponent's next turn when one of the cards our discard took was a nonland permanent the opponent could have cast
 // (GameState::discard_lock_veto; the Sire of Insanity fairness rule, SireDeployablePermanent).
 //
-// DUEL (W3, DEFERRED): a duel side's state holds no opponent hand (duel::Project / PrepareDuelState erase it), so the
-// casts are not offered there (CollectActions' post-pass: an empty target hand is a no-op). The hand count, the discard
-// over the REAL hand, the chance node over the K hand samples and the reveal crossing to the owner's state are the
-// duel hidden-hand route (plan section 6, "Opponent graveyard / hand ... on the wire"). The one duel-visible piece that
-// falls out here: a reveal of a hand this state DOES hold (our own, under the self target) marks those cards public
-// (Card::m_public_known) on a non-clairvoyant duel side (duelhook::t_track_public), the NC model's existing hook.
+// DUEL (the hidden-hand route, logs/duel/duel-hiddenhand.md; MTG_DUEL_HIDDEN_HAND, DEFAULT ON): a list holding one of
+// these cards reads the other side's hand (duel::ZoneReadsOf), so a duel side's state holds the opponent's hand COUNT,
+// the cards it has seen, and for the rest the forecast's own determinisation of that hand (one per K joint sample:
+// duel::AlignOpponentHandToForecast). The search branches over each sample's picks; the root key holds no pick (nck::
+// RootKey); a sample hand with nothing eligible still offers the unpinned WHIFF cast (a hand we have not seen). A line's
+// discard replays the forecast without that card (duel::RemovalCounterfactual's hand entries). At the REAL resolution the
+// resolver opens the duel's real-hand scope (duelhook::CoreRealHandScope): the discard reaches the owner's real card, and
+// a reveal-and-choose pick is RE-SOLVED on the revealed real hand by the executor's search (g_duel_resolution_chooser,
+// MTG_DUEL_DISCARD_RESOLVE), never the provider's first. Owner choice (Syphon Mind): our model of the owner sheds by the
+// generic non-cleanup ranking; the executor tells the real owner (duelhook::g_record_owner_discard). A reveal of a hand
+// this state holds marks those cards public (Card::m_public_known) on a non-clairvoyant duel side
+// (duelhook::t_track_public), the NC model's existing hook.
 #include "SpellEffects.h"
 #include <algorithm>
 #include <functional>   // std::greater
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -53,6 +60,13 @@ inline std::string PickName(const std::string& s)
 {
     return IsPickPin(s) ? s.substr(std::string(kPickPrefix).size()) : std::string();
 }
+
+// ---- the duel hidden-hand levers (logs/duel/duel-hiddenhand.md) -----------------------------------------------------
+// MTG_DUEL_HIDDEN_HAND (DEFAULT ON; =0 = the pre-route duel, no opponent hand): completeness. Read here (the whiff cast),
+// by duel::ZoneReadsOf, the forecast alignment and nck::RootKey's pick-free key.
+inline bool DuelHiddenHandOn() { static const bool v = EnvOn("MTG_DUEL_HIDDEN_HAND", true); return v; }
+// Is `s` a duel side's state holding a zone-view hand of its opponent (duel::kZoneRecvHand, 0x80 on the receiver)?
+inline bool DuelRecvHand(const GameState& s) { return (s.duel_send_zones & 0x80) != 0; }
 
 // ---- classification ---------------------------------------------------------------------------------------------
 inline bool IsRandomDiscard(const CardParams& p) { return p.opp_discard_random > 0 || p.opp_discard_random_x; }
@@ -268,6 +282,13 @@ inline int ResolveTargetedDiscard(GameState& state, int controller, const CardDe
     const std::string src = def.card.m_name.str();
     const int who = HumanTargetIndex(state, def, controller, TargetIndex(controller, player_target));
     int discarded = 0;
+    // DUEL HIDDEN HAND (header): on a duel side's REAL state, players[1].hand is the owner's REAL hand inside this scope
+    // (revealed for a reveal-and-choose card; for a random discard only the cards taken become known, the rest is
+    // resampled when it closes), and every card that leaves it is recorded for the owner. Inactive everywhere else (the
+    // rollout's sample, a goldfish dealt hand, our own hand): the resolution acts on what the state holds.
+    std::optional<duelhook::CoreRealHandScope> real_hand;   // the opponent's hand only (never our own, self target)
+    if (who != controller) { real_hand.emplace(state, /*revealed=*/IsRevealPick(p) && !IsRandomDiscard(p)); }
+    const bool real_scope = real_hand.has_value() && real_hand->Active();
     if (IsRandomDiscard(p))
     {
         const int n = p.opp_discard_random_x ? std::max(0, chosen_x) : p.opp_discard_random;
@@ -288,11 +309,32 @@ inline int ResolveTargetedDiscard(GameState& state, int controller, const CardDe
             for (Card& c : state.players[static_cast<std::size_t>(who)].hand)
             { if (!c.m_is_staged) { c.m_public_known = true; } }
         }
-        const std::vector<std::string> names = RevealPickNames(state, who, def);
+        std::vector<std::string> names = RevealPickNames(state, who, def);
         std::string pick = PickName(pin);
+        // THE DUEL'S REAL PICK (H5): the plan's pin was searched on a SAMPLE of this hand, so on the revealed REAL hand the
+        // pick is searched again by the executor (each eligible name applied on a copy -- the discard and the rest of
+        // the resolution -- then valued by its own search, whose forecast replays without that card). The pin is only
+        // the order hint (first: exact ties keep it), then the provider's order. A human picks below.
+        if (real_scope && names.size() >= 2 && g_duel_resolution_chooser != nullptr
+            && g_play_dig_chooser == nullptr)
+        {
+            auto at = std::find(names.begin(), names.end(), pick);
+            if (at != names.end()) { std::rotate(names.begin(), at, at + 1); }
+            const int r = g_duel_resolution_chooser->Choose(
+                state, static_cast<int>(names.size()),
+                [&](int i, GameState& c)
+                {
+                    const int idx = RevealPickIndex(c, who, def, names[static_cast<std::size_t>(i)]);
+                    if (idx >= 0) { (void)DiscardIndices(c, controller, who, { idx }, src); }
+                    ApplyLoseLifeOnResolve(c, controller, def);
+                },
+                nullptr, "duel_discard_pick");
+            if (r >= 0 && r < static_cast<int>(names.size())) { pick = names[static_cast<std::size_t>(r)]; }
+        }
         if (std::find(names.begin(), names.end(), pick) == names.end())
         {
-            pick = names.empty() ? std::string() : names.front();   // unpinned / the pin left the hand
+            // Unpinned / the pin left the hand, with no search to ask (depth 0, a rollout: the permitted greedy).
+            pick = names.empty() ? std::string() : names.front();
         }
         // HUMAN PLAY: the revealed hand as a `dig` prompt, only the eligible cards selectable; the plan's pick (or the
         // provider's first) preselected. The choice is mandatory while an eligible card exists, so a decline keeps it.
@@ -333,6 +375,7 @@ inline int ResolveTargetedDiscard(GameState& state, int controller, const CardDe
             LogDiscard(state, controller, who, src, {}, "no eligible card in the revealed hand");
         }
     }
+    if (real_hand) { real_hand->Close(); }   // the owner's records precede the rest of the resolution
     ApplyLoseLifeOnResolve(state, controller, def);   // Thoughtseize's "You lose 2 life" (no-op at 0)
     return discarded;
 }
@@ -357,6 +400,13 @@ inline int ResolveEachOtherPlayerDiscards(GameState& state, int controller, cons
         const std::vector<Card>& hand = state.players[static_cast<std::size_t>(opp)].hand;
         if (DiscardableCount(state, opp) == 0) { break; }
         int at = opp == 1 && state.opponent_library_dealt ? opponentdeck::CleanupShedIndex(state, hand, 1, by_kind) : 0;
+        // DUEL HIDDEN HAND H6: in a duel side's state the hand is the opponent's (a sample of it): the OWNER's choice is
+        // modelled by the generic non-cleanup ranking with the discarder as the active player, never hand[0].
+        if (DuelRecvHand(state) && DuelHiddenHandOn())
+        {
+            const int ci = ChooseNonCleanupDiscardIndex(state, opp, src);
+            if (ci >= 0) { at = ci; }
+        }
         while (at < static_cast<int>(hand.size()) && hand[static_cast<std::size_t>(at)].m_is_staged) { ++at; }
         if (at >= static_cast<int>(hand.size())) { break; }
         NoteDiscardLockVeto(state, opp, { hand[static_cast<std::size_t>(at)] });
@@ -364,6 +414,7 @@ inline int ResolveEachOtherPlayerDiscards(GameState& state, int controller, cons
         names.insert(names.end(), gone.begin(), gone.end());
         discarded += static_cast<int>(gone.size());
     }
+    const int own_discarded = discarded;   // the opponent proper (the 2HG second head's below never crosses)
     if (controller == 0 && opponentdeck::HasSecondHead(state))
     {
         for (int k = 0; k < each && !state.opponent2_hand.empty(); ++k)
@@ -375,6 +426,10 @@ inline int ResolveEachOtherPlayerDiscards(GameState& state, int controller, cons
         }
     }
     LogDiscard(state, controller, opp, src, names, "its own choice");
+    // DUEL HIDDEN HAND H6: the executor tells the real owner, who discards in its own process (a no-op off the duel
+    // driver's real state, so the rollout's twin call records nothing). Our state shed its model's choice of the sample.
+    if (discarded > 0 && opp == 1 && DuelRecvHand(state) && duelhook::g_record_owner_discard != nullptr)
+    { duelhook::g_record_owner_discard(state, own_discarded); }
     return discarded;
 }
 // Do the opponents hold a card Syphon Mind's discard could take? (The post-pass's no-op fold.)
@@ -443,7 +498,20 @@ inline void ExpandTargetedDiscardCast(const GameState& state, const ActionT& bas
     for (const int who : { opp, me })
     {
         if (who == me && !admit_self) { continue; }
-        if (!holds(who)) { continue; }
+        if (!holds(who))
+        {
+            // DUEL HIDDEN HAND (H4): the opponent's hand here is a SAMPLE of a hand we have not seen. Its count is public,
+            // so a count of 0 is the sound no-op fold; but a sample with nothing eligible is one possible world, and the
+            // cast is legal and decided before the reveal: the unpinned WHIFF cast keeps the decision on every sample.
+            if (who == opp && IsRevealPick(def.params) && DuelRecvHand(state) && DuelHiddenHandOn()
+                && DiscardableCount(state, opp) > 0)
+            {
+                ActionT v = base;
+                v.player_target = static_cast<decltype(v.player_target)>(1);
+                out.push_back(std::move(v));
+            }
+            continue;
+        }
         if (!IsRevealPick(def.params))
         {
             ActionT v = base;
