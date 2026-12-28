@@ -52,8 +52,8 @@ shared branch). Scratch `$S=/workspaces/MagicDeckTester/build/scratch/step2-walk
   (`-sf=*test_mana_oracle*`), modes 0/4/1 as in `$S/unit9.sh`.
 
 ## What remains, in order
-1. BUILD v13 (= HEAD: ACT_DROP_OK default on) with `./build.sh release -- --target mtg` via box_lane (the unit build
-   below uses the same build dir: never two builds there at once). Re-check gi 266 (d8 b0) and gi 4 (d5 b20) in m4 and
+1. v13 (= HEAD 097857c24: ACT_DROP_OK default on) is CHAINED after the unit build: `$S/build13.log`, binary copied to
+   `$S/mtg.v13`, DONE `$S/build13.DONE` (never run two builds in this worktree's build dir at once). Re-check gi 266 (d8 b0) and gi 4 (d5 b20) in m4 and
    m1 (scripts `$S/g266/run9.sh`, `$S/g4/run.sh` -- point them at mtg.v13 and drop the ACT_DROP_OK env), then the 18
    d8slow games (`$S/d8slow.json`, `$S/d8slow.sh`, modes 0/4/1) -- every one must recover at d8 b0.
    NOTE the cheap-no shadow in cn1 runs v11 (strict veto): its VIOLATION count is still the right soundness check
