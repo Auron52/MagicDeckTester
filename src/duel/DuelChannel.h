@@ -96,6 +96,10 @@ struct Given
     // Gorgons (Xathrid Gorgon): the projections that were petrified here at the projection (number, counters). Diff sends
     // MsgKind::Petrify for each projection whose petrify (or counter count) is new since.
     std::vector<std::pair<int, int>> petrified;
+    // Gorgons (Sisters of Stone Death): the other side's cards in OUR exile linked to one of our Sisters ("exiled with",
+    // kExiledWithBase) at the projection (projection numbers). Diff sends Steal kStealFromExile for each one that left our
+    // exile onto our battlefield (the {2}{B} return), so the owner lends it from its own exile.
+    std::vector<int> exiled_with;
 };
 
 // What a side's effects may do to the other across the channel (spec arm A = Damage: life only).
@@ -221,6 +225,9 @@ inline constexpr int kStealBackToReceiver = 2;   // the receiver's own card is t
 inline constexpr int kStealBackToSender   = 3;   // the sender's own card is the sender's again
 inline constexpr int kStealEnter          = 4;   // the sender's card entered under the receiver's control
 inline constexpr int kStealReanimate      = 5;   // W3-ZN: the sender reanimated the receiver's graveyard card (no reply)
+// Gorgons (Sisters of Stone Death; implementer i4): the sender put the receiver's EXILED card (one its Sisters exiled,
+// "exiled with" it) onto its battlefield -- the receiver lends it from its exile (no reply). Wire version 8.
+inline constexpr int kStealFromExile      = 6;
 struct Msg
 {
     MsgKind kind = MsgKind::Life;

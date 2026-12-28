@@ -270,7 +270,7 @@ bool LegalDeclaration(const GameState& s, const std::vector<int>& atk_idx, const
             if (bi < 0 || !CanBlock(s, s.battlefield[static_cast<std::size_t>(bi)], a)) { return false; }
         }
     }
-    return LureObeyed(s, atk_idx, plan);   // CR 509.1c (Taunting Elf, Indrik Umbra)
+    return RequirementsObeyed(s, atk_idx, plan);   // CR 509.1c (Taunting Elf, Indrik Umbra; Sisters of Stone Death)
 }
 
 void ForcePlanForTest(const Plan* p) { t_forced = p; }
@@ -622,36 +622,87 @@ bool HasLure(const GameState& s, const Permanent& p)
     return false;
 }
 
-bool LureObeyed(const GameState& s, const std::vector<int>& atk_idx, const Plan& plan)
+// Gorgons (Sisters of Stone Death): the attacker index k (atk_idx order) that blocker `b`'s TARGETED requirement names
+// ("<b> blocks Sisters this turn if able", Permanent::must_block_source), or -1 when it has none or that creature is not
+// attacking (the requirement is then void, CR 509.1c).
+int ForcedAttackerOf(const GameState& s, const std::vector<int>& atk_idx, const Permanent& b)
 {
+    if (b.must_block_source == 0) { return -1; }
+    for (std::size_t k = 0; k < atk_idx.size(); ++k)
+    {
+        if (s.battlefield[static_cast<std::size_t>(atk_idx[k])].card.m_number == b.must_block_source)
+        { return static_cast<int>(k); }
+    }
+    return -1;
+}
+
+bool AnyForcedBlocker(const GameState& s, const std::vector<int>& atk_idx)
+{
+    if (atk_idx.empty()) { return false; }
+    const int defender = 1 - s.battlefield[static_cast<std::size_t>(atk_idx[0])].controller_index;
+    for (const Permanent& b : s.battlefield)
+    {
+        if (b.must_block_source != 0 && IsPotentialBlocker(b, defender) && ForcedAttackerOf(s, atk_idx, b) >= 0)
+        { return true; }
+    }
+    return false;
+}
+
+// CR 509.1c: the declaration must obey as many REQUIREMENTS as possible without breaking a restriction. Two kinds:
+// LURE ("All creatures able to block this creature do so": one requirement per lure attacker on every creature able to
+// block it) and Sisters of Stone Death's TARGETED requirement (Permanent::must_block_source: "blocks <Sisters> this turn
+// if able"). A creature blocks only one attacker, so a creature with several requirements obeys AT MOST ONE, and it
+// obeys the maximum when it blocks ANY attacker it is required (and able) to block: per creature, "it blocks one of its
+// required attackers, or none of them can be obeyed". The per-creature exemptions are the restriction cases: a "can't
+// be blocked by more than one creature" attacker that is already blocked (only one creature can obey there), and a
+// menace attacker fewer than two creatures can block (alone it cannot block it, CR 702.111b). EXACT for the boards the
+// pools reach (one forced creature per Sisters activation, few lure attackers); a board where obeying one creature's
+// requirement costs another creature its requirement (two forced creatures, one "max one blocker" Sisters) accepts
+// either -- the max-one exemption above is the matching. With neither kind present: true (every other deck unchanged).
+bool RequirementsObeyed(const GameState& s, const std::vector<int>& atk_idx, const Plan& plan)
+{
+    if (atk_idx.empty()) { return true; }
     std::vector<std::size_t> lure;
     for (std::size_t k = 0; k < atk_idx.size(); ++k)
     { if (HasLure(s, s.battlefield[static_cast<std::size_t>(atk_idx[k])])) { lure.push_back(k); } }
-    if (lure.empty() || atk_idx.empty()) { return true; }
+    const bool forced = AnyForcedBlocker(s, atk_idx);
+    if (lure.empty() && !forced) { return true; }
     const int defender = 1 - s.battlefield[static_cast<std::size_t>(atk_idx[0])].controller_index;
-    auto blocks_lure = [&](int num) {
-        for (std::size_t k : lure)
-        { for (int b : plan.by_atk[k]) { if (b == num) { return true; } } }
+    auto blocks = [&](std::size_t k, int num) {
+        for (int b : plan.by_atk[k]) { if (b == num) { return true; } }
         return false;
+    };
+    auto blocks_lure = [&](int num) {
+        for (std::size_t k : lure) { if (blocks(k, num)) { return true; } }
+        return false;
+    };
+    // May `b` obey a requirement to block attacker k at all (the restriction exemptions above)?
+    auto obeyable = [&](const Permanent& b, std::size_t k) {
+        const Permanent& a = s.battlefield[static_cast<std::size_t>(atk_idx[k])];
+        if (!CanBlock(s, b, a)) { return false; }
+        if (MaxOneBlocker(s, a) && !plan.by_atk[k].empty()) { return false; }   // only one may block it: obeyed
+        if (HasMenace(a, s))
+        {
+            int able = 0;
+            for (const Permanent& c : s.battlefield) { if (IsPotentialBlocker(c, defender) && CanBlock(s, c, a)) { ++able; } }
+            if (able < 2) { return false; }   // alone it cannot block it (CR 702.111b): no requirement
+        }
+        return true;
     };
     for (const Permanent& b : s.battlefield)
     {
         if (!IsPotentialBlocker(b, defender) || blocks_lure(b.card.m_number)) { continue; }
-        for (std::size_t k : lure)
-        {
-            const Permanent& a = s.battlefield[static_cast<std::size_t>(atk_idx[k])];
-            if (!CanBlock(s, b, a)) { continue; }
-            if (MaxOneBlocker(s, a) && !plan.by_atk[k].empty()) { continue; }   // only one may block it: obeyed
-            if (HasMenace(a, s))
-            {
-                int able = 0;
-                for (const Permanent& c : s.battlefield) { if (IsPotentialBlocker(c, defender) && CanBlock(s, c, a)) { ++able; } }
-                if (able < 2) { continue; }   // alone it cannot block it (CR 702.111b): no requirement
-            }
-            return false;
-        }
+        const int fk = forced ? ForcedAttackerOf(s, atk_idx, b) : -1;
+        if (fk >= 0 && blocks(static_cast<std::size_t>(fk), b.card.m_number)) { continue; }   // its forced block obeyed
+        for (std::size_t k : lure) { if (obeyable(b, k)) { return false; } }
+        if (fk >= 0 && obeyable(b, static_cast<std::size_t>(fk))) { return false; }
     }
     return true;
+}
+
+bool LureObeyed(const GameState& s, const std::vector<int>& atk_idx, const Plan& plan)
+{
+    return RequirementsObeyed(s, atk_idx, plan);
 }
 
 void SaveFromCombatDeath(GameState& s)
@@ -1081,6 +1132,35 @@ Plan RulePlan(const GameState& s, const std::vector<int>& atk_idx)
             }
         }
     }
+    // 0b. Gorgons (Sisters of Stone Death): a TARGETED requirement ("<it> blocks Sisters this turn if able",
+    // Permanent::must_block_source) -- each creature carrying one that is still unused (a lure block above already obeys
+    // one requirement) blocks its Sisters when it can (RequirementsObeyed's exemptions: a full max-one Sisters; a menace
+    // Sisters is joined by a second blocker -- another forced creature first, else the first other unused creature able
+    // to block it -- or, with no second, left alone). No forced creature: nothing runs (every other deck unchanged).
+    if (AnyForcedBlocker(s, atk_idx))
+    {
+        for (std::size_t j = 0; j < nb; ++j)
+        {
+            if (used[j]) { continue; }
+            const int fk = ForcedAttackerOf(s, atk_idx, bperm(j));
+            if (fk < 0) { continue; }
+            const std::size_t k = static_cast<std::size_t>(fk);
+            if (!blockable[k] || !can(j, k) || (MaxOneBlocker(s, aperm(k)) && !plan.by_atk[k].empty())) { continue; }
+            if (menace[k] && plan.by_atk[k].empty())
+            {
+                std::size_t mate = nb;
+                for (std::size_t m = 0; m < nb && mate == nb; ++m)   // another forced creature first
+                { if (m != j && !used[m] && can(m, k) && ForcedAttackerOf(s, atk_idx, bperm(m)) == fk) { mate = m; } }
+                for (std::size_t m = 0; m < nb && mate == nb; ++m)
+                { if (m != j && !used[m] && can(m, k)) { mate = m; } }
+                if (mate == nb) { continue; }   // alone it cannot block a menace Sisters (CR 702.111b): no requirement
+                assign(k, j);
+                assign(k, mate);
+                continue;
+            }
+            assign(k, j);
+        }
+    }
     // 1. free kills; 2. even-or-better trades.
     for (int pass = 0; pass < 2; ++pass)
     {
@@ -1254,6 +1334,8 @@ void SurviveReassign(const GameState& s, const std::vector<int>& atk_idx, Plan& 
             for (std::size_t k = 0; k < na && from == na; ++k)
             { if (std::find(work.by_atk[k].begin(), work.by_atk[k].end(), num) != work.by_atk[k].end()) { from = k; } }
             if (from != na && (lure[from] || (menace[from] && work.by_atk[from].size() <= 2))) { continue; }
+            // Gorgons: a creature forced to block its Sisters (must_block_source) stays there (CR 509.1c).
+            if (from != na && b.must_block_source != 0 && b.must_block_source == aperm(from).card.m_number) { continue; }
             for (std::size_t k = 0; k < na; ++k)
             {
                 if (k == from || !work.by_atk[k].empty() || !blockable[k] || menace[k] || !CanBlock(s, b, aperm(k))) { continue; }
@@ -1347,7 +1429,10 @@ Folds BuildFolds(const GameState& s, const std::vector<int>& atk_idx)
         for (std::size_t c = 0; c < f.classes.size(); ++c)
         {
             const std::size_t r = f.classes[c][0];
-            if (f.bl[r].opts == f.bl[j].opts && SameCombatFacts(s, s.battlefield[static_cast<std::size_t>(bi_of[r])], p))
+            if (f.bl[r].opts == f.bl[j].opts && SameCombatFacts(s, s.battlefield[static_cast<std::size_t>(bi_of[r])], p)
+                // Gorgons: a creature forced to block a Sisters (must_block_source) is never interchangeable with one
+                // that is not (or is forced onto another attacker): the requirement filter reads WHICH member blocks.
+                && s.battlefield[static_cast<std::size_t>(bi_of[r])].must_block_source == p.must_block_source)
             { f.bclass[j] = static_cast<int>(c); break; }
         }
         if (f.bclass[j] < 0) { f.bclass[j] = static_cast<int>(f.classes.size()); f.classes.push_back({}); }
@@ -1358,6 +1443,14 @@ Folds BuildFolds(const GameState& s, const std::vector<int>& atk_idx)
     f.aclass.assign(na, -1);
     std::vector<std::vector<char>> canby(na, std::vector<char>(f.bl.size(), 0));
     for (std::size_t j = 0; j < f.bl.size(); ++j) { for (int k : f.bl[j].opts) { canby[static_cast<std::size_t>(k)][j] = 1; } }
+    // Gorgons: an attacker some potential blocker is FORCED to block (must_block_source names it) is its own attacker
+    // class -- swapping its blockers with an identical attacker's would break the requirement. Empty elsewhere.
+    std::vector<char> named(na, 0);
+    for (const Permanent& b : s.battlefield)
+    {
+        const int fk = b.must_block_source != 0 ? ForcedAttackerOf(s, atk_idx, b) : -1;
+        if (fk >= 0) { named[static_cast<std::size_t>(fk)] = 1; }
+    }
     for (std::size_t k = 0; k < na; ++k)
     {
         const Permanent& a = s.battlefield[static_cast<std::size_t>(atk_idx[k])];
@@ -1366,7 +1459,7 @@ Folds BuildFolds(const GameState& s, const std::vector<int>& atk_idx)
         for (std::size_t r = 0; r < k && f.aclass[k] < 0; ++r)
         {
             if (f.aclass[r] != static_cast<int>(r)) { continue; }   // compare with class representatives only
-            if (canby[r] == canby[k] && f.menace[r] == f.menace[k] && f.maxone[r] == f.maxone[k]
+            if (canby[r] == canby[k] && f.menace[r] == f.menace[k] && f.maxone[r] == f.maxone[k] && !named[r] && !named[k]
                 && SameCombatFacts(s, s.battlefield[static_cast<std::size_t>(atk_idx[r])], a))
             { f.aclass[k] = static_cast<int>(r); }
         }
@@ -1446,6 +1539,8 @@ std::vector<Plan> EnumerateDeclarations(const GameState& s, const std::vector<in
     std::size_t target = 0;
     bool any_lure = false;   // a lure attacker: a declaration must also obey its requirement (LureObeyed)
     for (int i : atk_idx) { if (HasLure(s, s.battlefield[static_cast<std::size_t>(i)])) { any_lure = true; } }
+    // Gorgons (Sisters of Stone Death): a targeted requirement (must_block_source) filters exactly like a lure.
+    if (!any_lure && AnyForcedBlocker(s, atk_idx)) { any_lure = true; }
     auto emit = [&]() {
         for (std::size_t k = 0; k < na; ++k) { if (f.menace[k] && nblk[k] == 1) { return; } }   // CR 702.111b
         if (any_lure || static_cast<int>(out.size()) < cap)
@@ -1463,7 +1558,7 @@ std::vector<Plan> EnumerateDeclarations(const GameState& s, const std::vector<in
                     { p.by_atk[static_cast<std::size_t>(opts[o])].push_back(f.bl[mem[m]].num); }
                 }
             }
-            if (any_lure && !LureObeyed(s, atk_idx, p)) { return; }   // CR 509.1c
+            if (any_lure && !RequirementsObeyed(s, atk_idx, p)) { return; }   // CR 509.1c (lure + Sisters)
             ++counted;
             if (static_cast<int>(out.size()) < cap) { out.push_back(std::move(p)); }
         }
@@ -1626,6 +1721,22 @@ bool MayDieToABlock(const GameState& s, const Permanent& a)
         if (all.empty() || (menace && all.size() < 2)) { return false; }
         return ResolveBlock(s, a, all).a_dies;
     }
+    // Gorgons (Sisters of Stone Death): the creatures FORCED to block `a` (must_block_source) are in the rule's
+    // declaration whatever the exchange (RulePlan step 0b), a one-on-one trade included. Empty elsewhere.
+    if (a.card.m_number != 0)
+    {
+        std::vector<int> forced;
+        for (const Permanent& b : s.battlefield)
+        {
+            if (b.must_block_source == a.card.m_number && IsPotentialBlocker(b, defender) && CanBlock(s, b, a))
+            { forced.push_back(b.card.m_number); }
+        }
+        if (!forced.empty() && !(menace && forced.size() < 2))
+        {
+            if (MaxOneBlocker(s, a)) { forced.resize(1); }
+            if (ResolveBlock(s, a, forced).a_dies) { return true; }
+        }
+    }
     std::vector<int> legal;
     for (const Permanent& b : s.battlefield)
     {
@@ -1657,6 +1768,7 @@ void ProjectNextTurn(GameState& g)
         p.temp_base_set            = false;
         p.SetRegenShields(0);                  // P9: shields end at cleanup (lockstep w/ CleanupStep)
         p.maze_shield_eot          = false;   // W3-OFF: Maze of Ith's "this turn" prevention
+        p.must_block_source        = 0;       // Gorgons: Sisters' "this turn" blocking requirement
         p.cant_regen_this_turn = false;        // P9: Jaya's "this turn" ends with them
         p.temp_lifelink            = false;
         p.temp_double_strike       = false;
@@ -2011,6 +2123,56 @@ AttackerAnswerModelScope::AttackerAnswerModelScope() { ++t_answer_model; }
 AttackerAnswerModelScope::~AttackerAnswerModelScope() { --t_answer_model; }
 bool AttackerAnswerModelled() { return t_answer_model > 0; }
 
+std::vector<OwnExile> SistersBlockAnswer(const GameState& s, const std::vector<int>& atk_idx, const Plan& plan)
+{
+    std::vector<OwnExile> out;
+    if (atk_idx.empty() || !s.duel_hex_search || plan.by_atk.size() != atk_idx.size()) { return out; }
+    const int me = s.battlefield[static_cast<std::size_t>(atk_idx[0])].controller_index;
+    if (me != s.active_player_index) { return out; }   // the payer's mana is the active player's (AvailableManaPool)
+    std::vector<std::size_t> sis;   // attacking Sisters (atk_idx order), most valuable first
+    for (std::size_t k = 0; k < atk_idx.size(); ++k)
+    {
+        const Permanent& a = s.battlefield[static_cast<std::size_t>(atk_idx[k])];
+        const CardDefinition* d = DefOf(a);
+        if (d != nullptr && d->params.exile_combat_partner_cost.has_value() && !plan.by_atk[k].empty()) { sis.push_back(k); }
+    }
+    if (sis.empty()) { return out; }
+    std::stable_sort(sis.begin(), sis.end(), [&](std::size_t x, std::size_t y)
+    {
+        return ValueOf(s, s.battlefield[static_cast<std::size_t>(atk_idx[x])])
+             > ValueOf(s, s.battlefield[static_cast<std::size_t>(atk_idx[y])]);
+    });
+    const ManaPool avail = AvailableManaPool(s);
+    ManaCost acc;
+    for (const std::size_t k : sis)
+    {
+        const Permanent& a = s.battlefield[static_cast<std::size_t>(atk_idx[k])];
+        const ManaCost one = EffectiveActivationCost(s, me, a.card, *DefOf(a)->params.exile_combat_partner_cost);
+        std::vector<int> live;
+        for (int num : plan.by_atk[k])
+        {
+            const int bi = FindByNumber(s, num);
+            if (bi >= 0 && SistersExileTargetable(s, me, a.card.m_color_mask, s.battlefield[static_cast<std::size_t>(bi)]))
+            { live.push_back(num); }
+        }
+        std::stable_sort(live.begin(), live.end(), [&](int x, int y)
+        {
+            return ValueOf(s, s.battlefield[static_cast<std::size_t>(FindByNumber(s, x))])
+                 > ValueOf(s, s.battlefield[static_cast<std::size_t>(FindByNumber(s, y))]);
+        });
+        for (int num : live)
+        {
+            ManaCost next = acc;
+            next.generic += one.generic; next.white += one.white; next.blue += one.blue; next.black += one.black;
+            next.red += one.red; next.green += one.green; next.colorless += one.colorless;
+            if (!avail.CanPay(next)) { break; }
+            acc = next;
+            out.push_back(OwnExile{ a.card.m_number, num });
+        }
+    }
+    return out;
+}
+
 int OwnFadeExileCapacity(const GameState& s, int me)
 {
     if (!s.duel_hex_search) { return 0; }
@@ -2179,6 +2341,27 @@ std::vector<int> RuleKills(const GameState& s, const std::vector<int>& atk_idx)
     // DUEL (USER 2026-12-24): a killed attacker whose blockers the attacker's own fade-exile sources can exile in the
     // declare-blockers step (AttackerBlockAnswer, sharing the counters among the killed attackers) is not threatened.
     // An untargetable blocker (hexproof, shroud) still counts. Inert outside a duel side's state.
+    // Gorgons (Sisters of Stone Death): a killed attacking Sisters whose every blocker its own {B}{G} exile answer takes
+    // (SistersBlockAnswer, the lookahead's fixed policy) is not threatened: it stays blocked and takes no damage.
+    // Inert unless an attacking Sisters is blocked on a duel side's state.
+    if (!out.empty() && s.duel_hex_search)
+    {
+        const std::vector<OwnExile> sx = SistersBlockAnswer(s, atk_idx, plan);
+        for (std::size_t k = 0; k < atk_idx.size() && !sx.empty(); ++k)
+        {
+            const int an = s.battlefield[static_cast<std::size_t>(atk_idx[k])].card.m_number;
+            if (std::find(out.begin(), out.end(), an) == out.end()) { continue; }
+            bool all = true;
+            for (int num : plan.by_atk[k])
+            {
+                if (FindByNumber(s, num) < 0) { continue; }
+                bool hit = false;
+                for (const OwnExile& e : sx) { if (e.source == an && e.target == num) { hit = true; break; } }
+                if (!hit) { all = false; break; }
+            }
+            if (all) { out.erase(std::remove(out.begin(), out.end(), an), out.end()); }
+        }
+    }
     if (!out.empty() && OwnFadeExileCapacity(s, s.battlefield[static_cast<std::size_t>(atk_idx[0])].controller_index) > 0)
     {
         const BlockAnswer ans = AttackerBlockAnswer(s, atk_idx, plan, &out);

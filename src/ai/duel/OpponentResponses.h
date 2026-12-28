@@ -139,6 +139,11 @@ void OffTurnMenu(const duelresp::MenuCtx& c, const std::vector<int>& unusable, s
 // driver's. ActiveWindows names the after-blockers bit while
 // such a source holds a counter.
 void ActiveBlockExiles(const GameState& active, const duelhook::PrioritySite& site, std::vector<duelresp::Option>& out);
+// Gorgons (Sisters of Stone Death): the active side's {B}{G} exiles of its attacking Sisters' blockers at the same site
+// (every payable subset, ordered smaller first; the linked exile). ActiveWindows names the after-blockers bit while a
+// Sisters of ours is on the battlefield.
+void ActiveCombatPartnerExiles(const GameState& active, const duelhook::PrioritySite& site,
+                               std::vector<duelresp::Option>& out);
 // (e) THE OTHER SIDE'S END-OF-TURN FETCH CRACK. Our Vial puts of a creature that watches the other side's shuffles
 // (Cosi's Trickster), one per Vial level and name: (Vial card number, creature card number, name). VialPut taps the
 // Vial and puts the card (player 0 of `own`); false if either is gone or the Vial is tapped.

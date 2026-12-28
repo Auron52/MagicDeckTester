@@ -4239,6 +4239,17 @@ unsigned CounterMenuWindows(const GameState& own) { return CounterWindows(own); 
 // (docs/design/duel-vial-instant-speed.md; USER 2026-12-22, Q9.)
 unsigned ActiveWindows(const GameState& active)
 {
+    // Gorgons (Sisters of Stone Death): its {B}{G} exile in our own combat (ActiveCombatPartnerExiles) -- a Sisters of
+    // ours (a cheap over-approximation: the window re-checks the rows and the mana when it opens).
+    if (active.duel_hex_search)
+    {
+        for (const Permanent& p : active.battlefield)
+        {
+            if (p.controller_index != 0) { continue; }
+            const CardDefinition* d = Def(p.card);
+            if (d != nullptr && d->params.exile_combat_partner_cost.has_value()) { return WindowBit(Window::AfterBlockers); }
+        }
+    }
     // The active side's own fade-exile answer to blocks (ActiveBlockExiles): a source with a counter now. A cheap
     // over-approximation (the upkeep's fading may take the last counter; the window re-checks when it opens).
     if (active.duel_hex_search)
@@ -4516,6 +4527,92 @@ void ActiveBlockExiles(const GameState& active, const duelhook::PrioritySite& si
                 }
                 if (pick < 0) { continue; }
                 ResolveFadeExileCreature(g, me, now[static_cast<std::size_t>(pick)].num, t);
+            }
+        };
+        out.push_back(std::move(o));
+    }
+}
+
+// Gorgons (Sisters of Stone Death; implementer i4): THE ACTIVE SIDE'S {B}{G} EXILES IN ITS OWN COMBAT -- "Exile target
+// creature blocking or blocked by Sisters of Stone Death." At the after-blockers site (CR 509.6 / 117.3b: the active
+// player has priority first), for each attacking Sisters of ours the candidates are the creatures in ITS row still on the
+// battlefield that it can target (SistersExileTargetable). Options: every non-empty SUBSET of a Sisters' candidates
+// whose {B}{G} x |subset| is payable now (AvailableManaPool of the active player), several Sisters' subsets combined --
+// NO PRUNE (the ActiveBlockExiles ruling: no cheap prune is sound); ORDER only: smaller sets first. Each Option's
+// pay_active pays the mana (TapForCostShared) and exiles each member linked to its Sisters (SistersExileLinked). The
+// blocked Sisters stays blocked (CR 509.1h): no damage to the player (Sisters has no trample). Pass is the driver's.
+// More than 10 candidates in total: not enumerated (a stated bound, never met by the pools).
+void ActiveCombatPartnerExiles(const GameState& active, const duelhook::PrioritySite& site, std::vector<Option>& out)
+{
+    if (site.window != Window::AfterBlockers || site.atk_idx == nullptr || site.atk_idx->empty() || site.blocks == nullptr
+        || site.blocks->size() != site.atk_idx->size() || !active.duel_hex_search)
+    { return; }
+    const int me = active.active_player_index;
+    struct Cand { int src = 0; int target = 0; ManaCost cost; std::string label; };
+    std::vector<Cand> cand;
+    const std::vector<int>& atk = *site.atk_idx;
+    for (std::size_t k = 0; k < atk.size(); ++k)
+    {
+        if (atk[k] < 0 || atk[k] >= static_cast<int>(active.battlefield.size())) { continue; }
+        const Permanent& a = active.battlefield[static_cast<std::size_t>(atk[k])];
+        const CardDefinition* d = Def(a.card);
+        if (a.controller_index != me || d == nullptr || !d->params.exile_combat_partner_cost.has_value()) { continue; }
+        if (ActivationBlockedPerm(active, a)) { continue; }   // P16 (a petrified Sisters, Pithing Needle)
+        const ManaCost one = EffectiveActivationCost(active, me, a.card, *d->params.exile_combat_partner_cost);
+        for (int num : (*site.blocks)[k])
+        {
+            const int bi = BfIndex(active, num);
+            if (bi < 0) { continue; }
+            const Permanent& b = active.battlefield[static_cast<std::size_t>(bi)];
+            if (!SistersExileTargetable(active, me, a.card.m_color_mask, b)) { continue; }
+            cand.push_back(Cand{ a.card.m_number, num, one, a.card.m_name.str() + " exiles " + b.card.m_name.str() });
+        }
+    }
+    if (cand.empty() || cand.size() > 10) { return; }
+    const ManaPool avail = AvailableManaPool(active);
+    auto bits = [](unsigned x) { int n = 0; for (; x != 0; x &= x - 1) { ++n; } return n; };
+    std::vector<unsigned> sets;
+    for (unsigned m = 1; m < (1u << cand.size()); ++m)
+    {
+        ManaCost total;
+        for (std::size_t j = 0; j < cand.size(); ++j)
+        {
+            if ((m & (1u << j)) == 0) { continue; }
+            const ManaCost& c = cand[j].cost;
+            total.generic += c.generic; total.white += c.white; total.blue += c.blue; total.black += c.black;
+            total.red += c.red; total.green += c.green; total.colorless += c.colorless;
+        }
+        if (avail.CanPay(total)) { sets.push_back(m); }
+    }
+    std::stable_sort(sets.begin(), sets.end(), [&](unsigned x, unsigned y) { return bits(x) < bits(y); });
+    for (unsigned m : sets)
+    {
+        std::vector<std::pair<int, int>> picks;   // (Sisters, target)
+        std::string label;
+        for (std::size_t j = 0; j < cand.size(); ++j)
+        {
+            if ((m & (1u << j)) == 0) { continue; }
+            picks.emplace_back(cand[j].src, cand[j].target);
+            label += (label.empty() ? std::string() : std::string("; ")) + cand[j].label;
+        }
+        Option o;
+        o.label = label + " ({B}{G} each)";
+        o.pay_active = [picks, me](GameState& g)
+        {
+            for (const auto& [src, t] : picks)
+            {
+                const int si = BfIndex(g, src);
+                if (si < 0 || BfIndex(g, t) < 0) { continue; }
+                const CardDefinition* d = Def(g.battlefield[static_cast<std::size_t>(si)].card);
+                if (d == nullptr || !d->params.exile_combat_partner_cost.has_value()) { continue; }
+                const ManaCost cost = EffectiveActivationCost(g, me, g.battlefield[static_cast<std::size_t>(si)].card,
+                                                              *d->params.exile_combat_partner_cost);
+                ManaPool pool = AvailableManaPool(g);
+                if (!pool.CanPay(cost) || !TapForCostShared(g, cost, false, &pool, false)) { break; }
+                const int sj = BfIndex(g, src);
+                if (sj < 0) { continue; }
+                const std::string name = g.battlefield[static_cast<std::size_t>(sj)].card.m_name.str();
+                (void)SistersExileLinked(g, me, src, name, t);
             }
         };
         out.push_back(std::move(o));

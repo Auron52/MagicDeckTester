@@ -233,6 +233,8 @@ static void JsonBattlefield(std::ostream& os, const GameState& s, int controller
         // removed, the effect stays), so both show: the counter as a count, the effect as a badge.
         if (p.petrification_counters) { cs.push_back({ "petrification", "petrification", p.petrification_counters }); }
         if (p.petrified)        { cs.push_back({ "petrified", "petrified", 1 }); }
+        // Gorgons (Sisters of Stone Death): a creature forced to block a Sisters this turn (its number as the count).
+        if (p.must_block_source != 0) { cs.push_back({ "must_block", "must block", 1 }); }
         // num = stable per-copy id; is_aura/is_equip + attached_to let the viewer draw an Aura or
         // an attached Equipment overlapping the creature (m_number) it enchants/equips
         // (0 = unattached). Additive display fields (equipment added 2026-08-14 -- attached
@@ -1471,11 +1473,18 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                     || IsTypedDestroyAbilityMode(a.ability_mode)                       // P1b: destroy target
                     || (IsMonstrosityMode(a.ability_mode) && a.sac_victim_id > 0)     // Gorgons: the trigger's target
                     || IsTapPetrifyMode(a.ability_mode)                                // Gorgons: Xathrid's petrify target
+                    || a.ability_mode == Action::AbilityMode::TargetMustBlockSelf     // Gorgons: Sisters' forced blocker
                     || a.ability_mode == Action::AbilityMode::TapGrantArtifact)       // Liquimetal: grant target (P15)
                 {
                     tag += " \xE2\x86\x92 " + EnchantTargetName(s, a.sac_victim_id);
                     if (a.ability_mode == Action::AbilityMode::TargetPump && a.chosen_x > 1)
                     { tag += " x" + std::to_string(a.chosen_x); }
+                }
+                // Gorgons: Sisters of Stone Death's {2}{B} -- WHICH linked exile card (not on the battlefield).
+                if (a.ability_mode == Action::AbilityMode::ReturnExiledWithSelf && a.sac_victim_id > 0)
+                {
+                    for (const Card& c : s.exile)
+                    { if (c.m_number == a.sac_victim_id) { tag += " \xE2\x86\x92 " + c.m_name.str() + " (from exile)"; break; } }
                 }
                 // W1-4: Tormod's Crypt's target PLAYER is the decision; the damage abilities (Shrine, Aetherflux) are one
                 // unpinned entry in human play (the board-click target at resolution), so only a pinned one is labelled.
@@ -4214,6 +4223,19 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
             {
                 os << ", \"petrify_target\": " << ac.sac_victim_id
                    << ", \"petrify_target_name\": "; JsonStr(os, EnchantTargetName(s, ac.sac_victim_id));
+            }
+            if (ac.kind == Action::Kind::ActivatePermAbility && ac.sac_victim_id > 0
+                && ac.ability_mode == Action::AbilityMode::TargetMustBlockSelf)    // Gorgons: Sisters' {G}
+            {
+                os << ", \"must_block_target\": " << ac.sac_victim_id
+                   << ", \"must_block_target_name\": "; JsonStr(os, EnchantTargetName(s, ac.sac_victim_id));
+            }
+            if (ac.kind == Action::Kind::ActivatePermAbility && ac.sac_victim_id > 0
+                && ac.ability_mode == Action::AbilityMode::ReturnExiledWithSelf)   // Gorgons: Sisters' {2}{B}
+            {
+                std::string nm;
+                for (const Card& c : s.exile) { if (c.m_number == ac.sac_victim_id) { nm = c.m_name.str(); break; } }
+                os << ", \"exiled_card\": " << ac.sac_victim_id << ", \"exiled_card_name\": "; JsonStr(os, nm);
             }
             if (ac.kind == Action::Kind::ActivatePermAbility
                 && ac.ability_mode == Action::AbilityMode::TapGrantArtifact)    // Liquimetal Coating / Torque (P15)
@@ -12166,6 +12188,7 @@ static int RunScenario(const std::filesystem::path& scenario_path)
             p.monstrous         = e.value("monstrous", false);  // Gorgons: an already-monstrous Gorgon
             p.walker_dmg_destroys = e.value("walker_dmg_destroys", false);  // Gorgons: Vraska +1 deterrent
             p.petrified         = e.value("petrified", false);  // Gorgons: Xathrid's petrify (the effect)
+            p.must_block_source = e.value("must_block_source", 0);  // Gorgons: Sisters' forced block (this turn)
             p.petrification_counters = static_cast<std::uint8_t>(std::clamp(e.value("petrification_counters", 0), 0, 3));
             // A staged planeswalker's loyalty (Permanent::loyalty is the source of truth; the Loyalty counter
             // mirrors it for the viewer). Only when the fixture names it, so every existing fixture is unchanged.
