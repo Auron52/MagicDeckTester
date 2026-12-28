@@ -745,6 +745,26 @@ TEST_CASE("Planeswalkers buckets discard a stranded Pool before live walkers")
     CHECK(rank.front() == 0); // Birds is not another LAND for Pool
 }
 
+TEST_CASE("Planeswalkers discard evidence fan retains the full protected bucket order")
+{
+    struct ArmRestore
+    {
+        std::int8_t saved = heurarm::t_arm[heurarm::PW_DISCARD_FAN];
+        ~ArmRestore() { heurarm::t_arm[heurarm::PW_DISCARD_FAN] = saved; }
+    } restore;
+    GameState s = WithProv(FBase());
+    s.players[0].hand = {FCard("Oath of Liliana", 1), FCard("Ral Zarek", 2), FCard("Forest", 3)};
+    s.players[0].hand[0].m_is_staged = true;
+    const std::vector<std::string> required{"Ral Zarek"};
+    const auto full = FProv().CleanupDiscardShedOrder(s, &required);
+    REQUIRE(full.size() == 3);
+    heurarm::t_arm[heurarm::PW_DISCARD_FAN] = 0;
+    CHECK(FProv().CleanupDiscardCandidates(s, &required) == std::vector<int>{full.front()});
+    heurarm::t_arm[heurarm::PW_DISCARD_FAN] = 1;
+    CHECK(FProv().CleanupDiscardCandidates(s, &required) == full);
+    CHECK(full.front() == 2); // staged Oath and the required Ral still use engine protection.
+}
+
 TEST_CASE("Planeswalkers bucket duplicates are live and stay ahead of surplus mana")
 {
     GameState s = WithProv(FBase());
