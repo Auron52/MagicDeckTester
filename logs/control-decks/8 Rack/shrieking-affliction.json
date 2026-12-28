@@ -1,0 +1,58 @@
+{
+  "name": "Shrieking Affliction",
+  "scryfall": {
+    "mana_cost": "{B}",
+    "type_line": "Enchantment",
+    "oracle_text": "At the beginning of each opponent's upkeep, if that player has one or fewer cards in hand, they lose 3 life.",
+    "pt": null
+  },
+  "decks": {"8 Rack": 4},
+  "tier": "Tier 2 (goldfish) / Tier 3 (duel valuation): the same package as The Rack (R8-D, player-keyed upkeep triggers on the P26 EPU set, SpellEffects.h:42247-42600). Differences: (a) 'each opponent' -- no choice, keyed on the controller's opponents; (b) an INTERVENING-IF (CR 603.4: the condition is checked when the trigger would trigger AND again on resolution); (c) LIFE LOSS, not damage (prevention and damage redirection do not apply; 'can't lose life' does, P3). Duel parts identical to The Rack: resolves in the opponent's process (EpuResolvesHere), CrossSideCard, ZoneReadsOf kZoneHand, FC-HAND.",
+  "goldfish_behaviour": "The passive opponent's hand stays near 6-7 (it draws every turn, plays at most one land, never casts, sheds at cleanup), so the condition (one or fewer cards) is essentially never true: a faithful dead draw in goldfish. It fires at the notional opponent upkeep (EPU site (a), before the notional draw) if the discard suite ever gets the hand to 1.",
+  "duel_behaviour": "With The Rack the deck's closer: an opponent hellbent or at one card loses 3 at each upkeep. The trigger resolves in the opponent's process on our projection (EpuResolvesHere victim rule); the real hand count is checked at trigger time and on resolution; the loss crosses as a Life change. The opponent's own lookahead sees it (its upkeep, site b), so its AI keeps 2+ cards when it can -- which is exactly the tension the deck creates with Liliana's +1 and the discard spells. In OUR lookahead the condition reads players[1].hand, empty without kZoneHand (would trigger every turn: a 3-life-per-turn over-valuation), and stale after the first forecast round without FC-HAND.",
+  "cards_json_entry": {
+    "name": "Shrieking Affliction",
+    "mana_cost": "{B}",
+    "types": ["Enchantment"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "At the beginning of each opponent's upkeep, if that player has one or fewer cards in hand, they lose 3 life. [ALL clauses modelled. upkeep_each_opponent_lose_life_hand_at_most 1 + upkeep_each_opponent_lose_life_amount 3: at the beginning of EACH OPPONENT's upkeep (2HG goldfish: each head checks its own hand; the loss comes off the shared team life once per head that qualifies), INTERVENING IF (CR 603.4) -- the hand count (a staged card excluded) is checked when it triggers AND on resolution; LIFE LOSS (not damage). Shares the P26 EPU fire sites: the passive opponent's notional upkeep before its draw (goldfish), the active player's upkeep for the other player's sources (duel: resolves in the opponent's process, its real hand). GOLDFISH: the passive opponent's hand stays near 7, so it practically never triggers.]",
+    "template": "custom",
+    "parameters": {
+      "upkeep_each_opponent_lose_life_hand_at_most": 1,
+      "upkeep_each_opponent_lose_life_amount": 3
+    }
+  },
+  "cpp_changes": [
+    {"file": "src/cards/CardDatabase.h + .cpp loader + kAuditedParams", "function_or_struct": "CardParams", "what": "int upkeep_each_opponent_lose_life_hand_at_most (-1 = off; 0 is a legal threshold 'no cards'), int upkeep_each_opponent_lose_life_amount", "why": "new trigger shape; -1 sentinel because 0 is meaningful"},
+    {"file": "src/core/SpellEffects.h (the PKU walk proposed in the-rack.json)", "function_or_struct": "ForEachPlayerKeyedUpkeepSource case (c)", "what": "a permanent controlled by an OPPONENT of the upkeep player carrying the each-opponent param is a source for that player", "why": "'each opponent' keying"},
+    {"file": "src/core/SpellEffects.h (EPU resolution body)", "function_or_struct": "PKU Affliction branch", "what": "trigger check at the start of the upkeep's trigger pass (collect the qualifying sources first, the CR 603.4 trigger-time test), then on resolution re-check HandCount(P) <= N; if true LoseLife(state, P, amount) through the P3 central LoseLife when it lands (else the EPU legacy shape: LoseLife + opponent_lost_life_this_turn), never the damage-event model", "why": "intervening-if + life loss semantics"},
+    {"file": "src/duel/DuelZoneWire.cpp:88 ZoneReadsOf, DuelChannel.cpp:415/439 CrossSideCard/ArmCrossSide, ForecastTurn::hand_at_upkeep", "function_or_struct": "duel arming", "what": "identical to The Rack (one shared predicate IsPkuHandKeyed(params))", "why": "same reasons"}
+  ],
+  "viewer_decisions": [],
+  "search_decisions": [
+    {"decision": "when to cast it", "how searched": "ordinary cast enumeration"},
+    {"decision": "none at resolution", "how searched": "no choice"}
+  ],
+  "tests": [
+    {"what": "opponent with 1 card at its upkeep loses 3 (goldfish notional upkeep, before its draw)", "fails_without": "PKU walk case (c)"},
+    {"what": "opponent with 2 cards: nothing", "fails_without": "threshold"},
+    {"what": "intervening if: the hand grows to 2 between trigger and resolution (a draw replacement / a response) -> no loss", "fails_without": "resolution re-check"},
+    {"what": "life loss is not prevented by a damage-prevention shield and does not trigger damage watchers", "fails_without": "LoseLife route"},
+    {"what": "duel: resolves once in the opponent's process; our lookahead reads the zone-view hand count", "fails_without": "EpuResolvesHere + kZoneHand"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "The Rack (8 Rack): package R8-D, the same walk / fire sites / duel arming",
+    "P26 EPU set (Esper Curse Control: Curse of Thirst, Cruel Reality)",
+    "P3 central LoseLife (Grandeur/reanimate design): the life-loss route",
+    "Liliana of the Veil +1 / Raven's Crime / Wrench Mind / Thoughtseize / Inquisition: the reducers that arm it"
+  ],
+  "risks": [
+    "Without kZoneHand our search sees the opponent hellbent every turn (players[1].hand empty) and casts Affliction as if it were a 3-per-turn clock.",
+    "The forecast's opponent plays out its hand; FC-HAND needed so our lookahead knows the forecast opponent reached <= 1 card.",
+    "2HG: per-head semantics with shared life -- out of scope for 1v1; the goldfish 2HG reading is stated in the bracket."
+  ],
+  "user_owned": [],
+  "hand_size_notes": "A threshold (not linear) hand-size payoff: the value jumps when the opponent goes from 2 to 1 card. So the search must see the exact hand count at the opponent's next upkeep (draw step comes after upkeep, so the count is the hand at the END of the opponent's previous turn, after its cleanup, minus anything we discard on our turn). The leaf should credit a recurring 3/turn clock while the opponent is at <= 1 card and has no way to refill (the plan agent's clock term)."
+}

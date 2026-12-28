@@ -1,0 +1,70 @@
+{
+  "name": "The Rack",
+  "scryfall": {
+    "mana_cost": "{1}",
+    "type_line": "Artifact",
+    "oracle_text": "As this artifact enters, choose an opponent.\nAt the beginning of the chosen player's upkeep, this artifact deals X damage to that player, where X is 3 minus the number of cards in their hand.",
+    "pt": null
+  },
+  "decks": {"8 Rack": 4},
+  "tier": "Tier 2 in goldfish, Tier 3 for the duel valuation. The trigger is the P26 ENCHANTED-PLAYER UPKEEP (EPU) set's shape (SpellEffects.h:42247-42330: Curse of Thirst = 'damage to the enchanted player at its upkeep', with the same three fire sites, the same APNAP canonical-order fold and the same duel 'resolves in the victim's process' rule EpuResolvesHere :42300) keyed on a CHOSEN player instead of an attached Aura. The as-enters choice reuses Stuffy Doll's Permanent::chosen_player (Permanent.h:1088, dmgrx::EtbChoosePlayer DamageReflection.h:1311) restricted to opponents: in 1v1 there is ONE legal choice, so no axis. NEW: (1) generalise the EPU walk from 'Auras attached to player P' to 'player-keyed upkeep sources for P' (Auras + chosen_player sources + each-opponent sources: shared with Shrieking Affliction); (2) the X = 3 - hand read at resolution; (3) duel: ZoneReadsOf kZoneHand (our state must know the opponent's hand COUNT), CrossSideCard (the trigger resolves in the opponent's process), and a forecast field for the opponent's hand count per forecast turn.",
+  "goldfish_behaviour": "The passive opponent holds a REAL dealt hand (core/OpponentDeck.h, opponent_library_dealt), draws at the end of each of our turns and plays its leftmost land, but never casts: its hand hovers at 6-7 (it sheds to 7 at cleanup, CleanupShedIndex). The trigger fires at the notional opponent upkeep, which sits BEFORE its notional draw (the Asylum Visitor timing, PerformOpponentUpkeepHellbentDraw SpellEffects.h ~40815, and the EPU site (a) PerformOpponentUpkeepCurses :42584). X = 3 - hand <= 0 until our discard (Thoughtseize / Inquisition take nonland only; Raven's Crime, Wrench Mind and Liliana's +1 take the opponent's own choice) strips it to 2 or fewer. Realistically The Rack deals little or nothing in goldfish: a faithful near-dead draw, the reason 8 Rack is a control-mode deck (goldfish win turn is not its objective: USER 'optimizing for win% not win turn').",
+  "duel_behaviour": "The deck's main win condition with Shrieking Affliction. At the beginning of the chosen opponent's upkeep (before its draw step) The Rack deals 3 - |hand| damage (noncombat damage from a colourless artifact source: prevention applies, CR 120). In the duel the trigger resolves in the OPPONENT's process (each side is player 0 of its own state; the real hand is there), exactly as Curse of Thirst does (EpuResolvesHere: enchanted == kEpuDuelOwnPlayer), on our Rack's PROJECTION (so the projection needs its definition: CrossSideCard / the duel_cross_side param-key scan, DuelChannel.cpp:415). The life change crosses back with the public view. In the opponent's OWN search the trigger runs in its lookahead's upkeep (site b), so the opponent's AI is pushed to keep cards in hand (sandbagging) -- that behaviour falls out of the shared resolver. In OUR search the trigger runs at the notional opponent upkeep of our lookahead on players[1].hand -- which today is EMPTY in a duel side's state (Project erases it, DuelChannel.cpp:827) unless the zone view sends the hand: without kZoneHand our search would read X = 3 every turn (over-valuing The Rack by up to 3 damage per turn).",
+  "cards_json_entry": {
+    "name": "The Rack",
+    "mana_cost": "{1}",
+    "types": ["Artifact"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "As this artifact enters, choose an opponent.\nAt the beginning of the chosen player's upkeep, this artifact deals X damage to that player, where X is 3 minus the number of cards in their hand. [ALL clauses modelled. AS-ENTERS CHOICE (CR 614.12, a replacement): etb_choose_opponent -- Permanent::chosen_player = an opponent (Stuffy Doll's field); 1v1 has one legal choice, so no axis and no prompt (2HG goldfish: the opponent heads share the team's upkeep; the head is the chosen player's hand -- see risks). TRIGGER: upkeep_chosen_player_damage_hand_deficit 3 -- at the beginning of the chosen player's upkeep, X = 3 - (cards in that player's hand, a staged card excluded) read ON RESOLUTION; X <= 0 deals nothing. DAMAGE (not life loss) from this artifact. Fire sites shared with the P26 EPU set: the passive opponent's notional upkeep (goldfish), the active player's upkeep for the other player's sources (duel: resolves in the chosen player's process, where its real hand is). GOLDFISH: the passive opponent's hand stays near 7, so it rarely deals damage.]",
+    "template": "custom",
+    "parameters": {
+      "etb_choose_opponent": true,
+      "upkeep_chosen_player_damage_hand_deficit": 3
+    }
+  },
+  "cpp_changes": [
+    {"file": "src/cards/CardDatabase.h + .cpp loader + kAuditedParams", "function_or_struct": "CardParams", "what": "bool etb_choose_opponent; int upkeep_chosen_player_damage_hand_deficit (N: X = N - hand)", "why": "new trigger shape"},
+    {"file": "src/core/DamageReflection.h:1311 (EtbChoosePlayer) + FireOwnEtbTriggersBody", "function_or_struct": "EtbChooseOpponent", "what": "as-enters: chosen_player = 1 - controller (1v1: the only opponent; no ETB axis, no viewer prompt); a 2HG goldfish job sets the head index (see risks)", "why": "'choose an opponent' (not 'a player' as Stuffy Doll): the controller is not a legal choice, so Doll's fan does not apply"},
+    {"file": "src/core/SpellEffects.h:42247-42600 (P26 EPU set)", "function_or_struct": "ForEachPlayerKeyedUpkeepSource (new) replacing ForEachAuraOnPlayer in PerformEnchantedPlayerUpkeepCurses / PerformOpponentUpkeepCurses / UpkeepSacTutorsOnBattlefield's bound", "what": "visit (a) Auras attached to player P (today), (b) permanents whose chosen_player == P carrying a PKU param (The Rack), (c) permanents controlled by an opponent of P carrying an each-opponent PKU param (Shrieking Affliction); add the PKU params to IsEpuParams; gate on a deck stamp (deck_has_player_keyed_upkeep, StampDeckTraits + ArmCrossSide for the other side's list) so every other deck is byte-identical", "why": "one walk, one order, one duel-scope rule for every 'at the beginning of <player>'s upkeep' source"},
+    {"file": "src/core/SpellEffects.h (EPU resolution body)", "function_or_struct": "PKU Rack branch", "what": "X = N - HandCount(state, P) (exclude m_is_staged, like oppdiscard::DiscardableCount); if X > 0: EpuDamagePlayer(state, src_ctrl, P, X, 'The Rack')", "why": "X is read on resolution; damage goes through the damage-event model (prevention, Tamanoa) exactly as Curse of Thirst"},
+    {"file": "src/core/SpellEffects.h:42300", "function_or_struct": "EpuResolvesHere", "what": "PKU Rack / Affliction resolve in the VICTIM's process (victim == kEpuDuelOwnPlayer), as Thirst / Cruel Reality", "why": "the real hand count lives there"},
+    {"file": "src/duel/DuelChannel.cpp:415 CrossSideCard (or CardDefinition::duel_cross_side param-key scan) + :439 ArmCrossSide", "function_or_struct": "cross-side arming", "what": "PKU params make the card cross-side (projection keeps its definition) and arm the receiving state's deck_has_player_keyed_upkeep", "why": "the trigger runs in the opponent's state on our projection"},
+    {"file": "src/duel/DuelZoneWire.cpp:88", "function_or_struct": "ZoneReadsOf", "what": "PKU hand-keyed params -> kZoneHand", "why": "our lookahead's notional opponent upkeep needs players[1].hand to hold the opponent's hand COUNT (the zone view: known cards real, the rest a canonical sample of the unseen pool, FillZoneView :131); only the count matters to The Rack, so the sample's identity is harmless"},
+    {"file": "src/duel/DuelChannel.h:863 ForecastTurn + DuelRunner forecast recorder", "function_or_struct": "ForecastTurn::hand_at_upkeep (new, FC-HAND)", "what": "record the forecast side's hand size at the start of each forecast turn's upkeep (before the trigger), and have our lookahead's notional opponent upkeep for forecast turn k read it instead of the static players[1].hand count (or record the PKU damage the forecast side took)", "why": "the lookahead's players[1].hand is not updated by the forecast's development, so from the second forecast round on The Rack's X is computed from a stale count (an opponent that empties its hand in the forecast takes more damage than our lookahead credits, and vice versa)"},
+    {"file": "src/duel/DuelChannel.cpp:1974 DefenderLeaf (race clock) -- for the PLAN agent", "function_or_struct": "recurring upkeep damage in the clock", "what": "add each PKU source's per-turn damage (from the current hand count, assuming the opponent's hand stays as it is) to 'my turns to kill' in the race clock", "why": "beyond the forecast horizon the leaf prices creature power only, so a Rack lock (opponent at 0-1 cards taking 2-3 per turn) scores as no clock at all"}
+  ],
+  "viewer_decisions": [
+    {"choice": "choose an opponent", "bucket": "none in 1v1 (single legal choice)", "wiring": "a play event 'The Rack -- chose the opponent'; 2HG goldfish: the `target` prompt over the heads if heads are ever modelled as choosable"}
+  ],
+  "search_decisions": [
+    {"decision": "when to cast The Rack (and how many)", "how searched": "ordinary cast enumeration; value appears at the opponent's upkeep in the lookahead"},
+    {"decision": "none at resolution", "how searched": "X is fixed by the hand count"}
+  ],
+  "tests": [
+    {"what": "goldfish: opponent hand 1 at its notional upkeep -> 2 damage, before its draw", "fails_without": "PKU walk at site (a) before the notional draw"},
+    {"what": "hand of 3 or more: no damage, no event", "fails_without": "X <= 0 guard"},
+    {"what": "two Racks: two triggers, each reading the hand at its own resolution", "fails_without": "per-source iteration"},
+    {"what": "a staged card does not count as a hand card", "fails_without": "staged exclusion"},
+    {"what": "duel: the trigger resolves once, in the chosen side's process, with its real hand; the life crosses back", "fails_without": "EpuResolvesHere + CrossSideCard"},
+    {"what": "duel: our lookahead state holds a zone-view opponent hand of the right size when a Rack is in our list", "fails_without": "ZoneReadsOf kZoneHand"},
+    {"what": "executor == rollout at the notional opponent upkeep (goldfish) and at the duel upkeep (site b)", "fails_without": "shared resolver"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Shrieking Affliction (8 Rack): the same PKU walk, fire sites, duel scope and ZoneReadsOf line (package R8-D)",
+    "P26 Curse of Thirst / Cruel Reality / Curse of Surveillance (Esper Curse Control): the EPU set this generalises",
+    "Stuffy Doll (StuffyDoll deck): Permanent::chosen_player and the as-enters replacement site",
+    "Ivory Tower (Blue Lifegain, P17): the hand-count-at-upkeep read (upkeep_lifegain_per_hand_card), on our own upkeep",
+    "Asylum Visitor (hellbent_upkeep_each_player): the goldfish timing of an opponent-upkeep hand check (before the notional draw)",
+    "Thoughtseize / Inquisition / Raven's Crime / Wrench Mind / Liliana +1: the hand-size reducers that make The Rack deal damage"
+  ],
+  "risks": [
+    "Our search over-values The Rack by up to 3 per turn in the duel until kZoneHand is armed for it (players[1].hand empty).",
+    "Stale hand count on forecast turns 2+ (FC-HAND) under-/over-values the lock in the lookahead.",
+    "2HG goldfish: 'choose an opponent' between two heads with separate hands (GameState::opponent2_hand); default the head with fewer cards at resolution of the ETB (a choice -- should be an ETB axis if 2HG 8 Rack is ever measured); out of scope for 1v1.",
+    "The opponent's response to the trigger (an instant that empties its hand) is never correct for it, so no window is needed; but a Stifle-like effect would need one (none in the gauntlet)."
+  ],
+  "user_owned": [],
+  "hand_size_notes": "The Rack is pure opponent-hand-size value: every card the opponent holds at its upkeep is 1 damage prevented (up to 3). The engine needs: (1) the opponent's hand COUNT in our duel state (kZoneHand) for the next upkeep; (2) the count on later forecast rounds (FC-HAND); (3) a recurring-damage term in the race clock beyond the forecast horizon; (4) the discard counterfactual in the forecast (see raven-s-crime.json / thoughtseize draft) so that a discard now is credited with both the denied card and the extra Rack damage. The opponent's own AI sandbagging (keeping lands in hand) falls out of the shared resolver in its lookahead."
+}
