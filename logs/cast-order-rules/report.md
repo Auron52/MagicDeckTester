@@ -333,7 +333,7 @@ section 6. Where the USER's verdict is "no", the item is deleted, not left as a 
 |---|---|---|---|---|---|
 | 1 | **(a) grow the count first**: creature casts a count-scaled mana dork counts go first, cheapest first, when such a dork can tap this turn | census: APPLY-DROP-ORDER elves 17 -> 0, selesnya 3 -> 0, walls 14 -> 0; play: Elves -3, Selesnya -3 turns (only-short) | units Elves +2.9%, Selesnya -1.6%; CPU tracks units (paired probe) | none vs the committed tree | APPROVE (under only-short) |
 | 2 | **(b) cost reducer before what it discounts** (not past a ritual, not past a reducer that discounts it back) | census: buyback 2 -> 0, beasts 2 -> 0; the unlock-order fallback's spell-reducer picks 5,070 -> 0; play: 0 turns (Beasts, Buyback moved) | units ~0 | none | APPROVE (under only-short): it removes census defects and fallback work at no play cost |
-| 3 | **(c) land-tap amplifier first** (Gauntlet of Power, Vernal Bloom, Mirari's Wake) when an untapped land of ours matches | census: shades APPLY-DROP-ORDER 18 -> 0; PHANTOM 90 -> 84 (enforced 15); play: Shades 0 under only-short (-1 enforced) | **Panglacial +18% CPU at identical play** (only-short's walk confirms the USER's Exploration-first order on every Wake move) | none | APPROVE with the provider-rank skip (section 6 CPU), which removes the Panglacial overhead |
+| 3 | **(c) land-tap amplifier first** (Gauntlet of Power, Vernal Bloom, Mirari's Wake) when an untapped land of ours matches | census: shades APPLY-DROP-ORDER 18 -> 0; PHANTOM 90 -> 84 (enforced 15); play: Shades 0 under only-short (-1 enforced) | **Panglacial +18% CPU at identical play** (only-short's walk confirms the USER's Exploration-first order on every Wake move); provider-rank skip did not save CPU in the paired probe | none | HOLD until the Panglacial cost is reduced or the USER accepts it |
 | 4 | **ONLY-SHORT** (`MTG_CAST_ORDER_RULES_ONLY_SHORT`): the rules' order is used only when the given order does not pay | vs ENFORCED: keeps the USER lists (Stompy, Panglacial), Beasts' Kaheera rank and the Elves ladder byte-identical to off; decider churn back at the off level (rescues 23,669 vs 24,702; hoists 26 vs 1,083); census identical (APPLY-DROP 0 vs 21) | fewer fallback picks (-20%) | gives back 2 games vs ENFORCED (net -6 vs -8); neither recovers at d8 b0 in either direction | APPROVE ONLY-SHORT over ENFORCED |
 | 5 | **XKEEP prototype** (`MTG_CAST_ORDER_RULES_SHORT_XKEEP`, default OFF): under only-short, an amplifier moved by (c) keeps its place when the plan also casts an X spell | 0 games changed on 6 decks x 300 (Shades gi227 not recovered); Panglacial moved for 0 | +0.00% units | -- | DROPPED: buys nothing (not proposed) |
 | 6 | **AA: Wild Growth before Utopia Sprawl** (`MTG_AA_WG_FIRST`), Sprawl first only when the Sprawl colour is needed AND the chain cannot be afforded | ab1 and ab2: 0 faster, 0 slower (AA play identical to off); census identical; fired 92,076 (WG first) / 1,896 (Sprawl fallback) / 230,888 (neither pays) | units +0.06% | none | **USER call**: it is the order the USER asked for and it is free, but ruling 5 says drop what buys nothing. I would keep it as the documented default because it is the USER's stated order and costs nothing, and say plainly it buys nothing measurable |
@@ -341,7 +341,7 @@ section 6. Where the USER's verdict is "no", the item is deleted, not left as a 
 | 8 | **(d) 7310040 Song before Curator** -- two fixes, pick one | the plan is UNDER-valued, never played; zero play impact in any measurement | -- | -- | prefer the MODELLING fix (the decider's walk credits a filter land converting one floating unit into two of its colours; no new order). Alternative: turn the drafted Cyclone order `MTG_CYCLONE_CAST_ORDER` on (a USER cast-order list) |
 | 9 | **(d) 7310002 ritual-spend dominance**: generalise `MTG_SL_RITUAL_SPEND_PRUNE` into a sound fold (refuse a plan holding a ritual whose float none of its casts spends) | benign today (the realised board equals a smaller menu plan) | removes work | -- | APPROVE as a sound dominance fold (collapse rule), to be built and measured |
 | 10 | **Elves: Leaf-Crowned Visionary before the other Elf spells** when its draw can be paid (NEW, from the gi98 root cause; not prototyped) | the enforced arm's Elves gi98 gain (T3 vs T4) comes from this order, not from mana | -- | -- | a deck cast-order item for the USER; prototype only on request |
-| 11 | **Skip the rules for a provider whose strict rank orders the pair** (NEW, from the CPU probe; not built) | Panglacial and Stompy become exactly the off arm in play and cost | removes Panglacial's +18% | -- | build with item 3 if the USER approves (c) |
+| 11 | **Skip the rules for a provider whose strict rank orders the pair** (default-off prototype) | 25 decks x 300: no faster/slower games, all digests identical; 518,154 rule skips | paired Panglacial ABBA: no CPU saving | -- | DROP as a CPU remedy; review the only-short payment walk itself |
 
 ## 12. Open questions for the USER (the work is not blocked on any of them; the branch's defaults are in brackets)
 
@@ -352,8 +352,8 @@ section 6. Where the USER's verdict is "no", the item is deleted, not left as a 
    documented default, or drop it under "do not add orders that buy nothing"?
 3. **(d) 7310040**: the decider's filter-conversion modelling fix (recommended), or the drafted Cyclone order ON?
 4. **(d) 7310002**: build the ritual-spend dominance fold (a sound collapse)?
-5. **(a), (b), (c)** each approved as above (items 1-3), and **items 10-11** (Elves Visionary-first; skip the rules
-   where the provider's own strict rank orders the pair) worth prototyping?
+5. **(a), (b)** approved as above (items 1-2)? **(c)** clears a census gap but costs Panglacial CPU; hold it pending
+   a cheaper only-short check, or accept the cost? **Item 10** (Elves Visionary-first) worth prototyping?
 
 ## 13. Follow-up prototypes after the approval request (2026-12-28, pending CPU verdict)
 
@@ -365,8 +365,13 @@ pooled `ab4` batch completed (`build/scratch/cast-order-rules/ab4.DONE`, rc 0).
 The provider-rank skip arm versus the original only-short arm played 25 decks x 300, seed 7340001: **0 faster, 0
 slower; all 25 aggregate digests identical; units essentially identical**. Its stats report 518,154 whole rule
 skips, but these were already reverted by the only-short payment walk, so no play gain was expected. The pooled CPU
-comparison is load-confounded (+22.7% overall, +14.1% Panglacial), and `cpu3.sh` is running a paired Panglacial ABBA
-probe on two lane slots. Do not claim the item-11 CPU saving until that probe finishes.
+comparison is load-confounded (+22.7% overall, +14.1% Panglacial). The paired Panglacial ABBA probe (`cpu3.DONE`,
+rc 0, 100 games per arm and repeat) found **no CPU saving**. Both repeats have identical digest and win turns;
+the work units differ by just 16 of 24,148,582. The first short/skip arm was 3,403/2,321 CPU seconds and is
+strongly warm-cache/load-confounded; the reverse repeat was 1,070/1,055 CPU seconds (skip 1.4% slower). The
+provider-rank skip therefore does not justify item 3's Panglacial overhead. It avoids the only-short payment walk
+for wholly skipped moves, but no net CPU saving appears in this sample; the cause of that cost balance is not yet
+isolated.
 
 The extort-aware arm on Shades x 300 gains exactly **gi227 T6 -> T5** versus only-short, with 0 slower games; this is
 the earlier enforced-order gain. Shades' digest changes, work units 4,147,271 -> 4,081,665 (-1.58%). Its modeled
