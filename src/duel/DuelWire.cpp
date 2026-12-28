@@ -251,6 +251,7 @@ static_assert(sizeof(Card) == 136, "Card changed: put the new member on the duel
     X("hexfrom_w", hexfrom_w, bool) X("hexfrom_u", hexfrom_u, bool) X("hexfrom_b", hexfrom_b, bool)  /* P24 */        \
     X("hexfrom_r", hexfrom_r, bool) X("hexfrom_g", hexfrom_g, bool)                                                   \
     X("monstrous", monstrous, bool)   /* Gorgons (Keepsake Gorgon / Hythonia the Cruel) */                            \
+    X("walker_dmg_destroys", walker_dmg_destroys, bool)   /* Gorgons (Vraska the Unseen +1) */                     \
     X("garth_chosen_mask", garth_chosen_mask, int) X("chosen_keyword_mask", chosen_keyword_mask, int)                 \
     X("oil_counters", oil_counters, int) X("paired_with", paired_with, int) X("damage", damage, int)                  \
     X("temp_power_bonus", temp_power_bonus, int) X("temp_tough_bonus", temp_tough_bonus, int)                         \

@@ -1077,6 +1077,16 @@ struct Permanent
     // run to make room: 34 bits in 5 bytes from offset 167, sizeof unchanged -- MEASURED with -fsyntax-only offsetof).
     // Never set for any other deck -> byte-identical.
     bool      monstrous            : 1 = false;
+    // Gorgons (Vraska the Unseen +1): "Until your next turn, whenever a creature deals combat damage to Vraska, destroy
+    // that creature." PER OBJECT (CR 400.7: a new Vraska is a new object), set by ApplyLoyaltyAbility's
+    // walker_deterrent_until_next_turn, cleared at its CONTROLLER's next untap (ExpireWalkerDeterrents: GameEngine::
+    // UntapStep + TurnSolver::SimulateEndAndStartNextTurn, lockstep). Read by Combat.cpp RouteAttackerToWalker (records
+    // the attacker; FlushWalkerDeterrent destroys it after the step's state-based actions). Lasts across the opponent's
+    // turn, so it crosses the duel channel (DuelWire + Snapshot: the opponent's attack search sees it on the projection,
+    // which is def_absent -- Combat reads the BIT, never the def). FUTURE-DETERMINING: folded set-gated wherever
+    // mv_animated_p0 / monstrous are. One more bit of this run (35 of the 5 bytes from offset 167): sizeof unchanged.
+    // Never set for any other deck -> byte-identical.
+    bool      walker_dmg_destroys  : 1 = false;
     std::uint32_t TempHexproofFromMask() const
     {
         return (hexfrom_w ? 1u : 0u) | (hexfrom_u ? 2u : 0u) | (hexfrom_b ? 4u : 0u) | (hexfrom_r ? 8u : 0u)

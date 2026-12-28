@@ -745,6 +745,8 @@ inline uint64_t FungibilityKey(const Permanent& p)
     if (p.maze_shield_eot) { Mix(h, 0x3A2E0F17ull); }
     // Gorgons: MONSTROUS (Keepsake Gorgon / Hythonia): no second monstrosity. Permanent, future-determining. Set-gated.
     if (p.monstrous) { Mix(h, 0x30A57E05ull); }
+    // Gorgons: Vraska +1's deterrent (Permanent::walker_dmg_destroys), until its controller's next turn. Set-gated.
+    if (p.walker_dmg_destroys) { Mix(h, 0x7A5CDE7Eull); }
     // Soulbond partner (Silverblade Paladin). A full int, not a bit: WHICH creature is paired is
     // what decides who double-strikes, so two otherwise-identical Paladins paired to different
     // bodies are NOT fungible.
@@ -3835,6 +3837,7 @@ static std::string BoardSignature(const GameState& s)
         if (p.mv_animated_p0 || p.mv_animated_p1) { e += p.mv_animated_p0 ? "/kmv0" : "/kmv1"; }   // P15 Karn +1
         if (p.tez_animated_44) { e += "/tz44"; }   // Tezzeret -2
         if (p.monstrous) { e += "/mon"; }   // Gorgons: monstrous (no second monstrosity)
+        if (p.walker_dmg_destroys) { e += "/vdet"; }   // Gorgons: Vraska +1 deterrent
         if (p.temp_evasion != 0) { e += "/ev" + std::to_string(p.temp_evasion); }   // ctrl_block evasion grant
         if (p.paired_with != 0) { e += "/sb" + std::to_string(p.paired_with); }   // soulbond pair
         if (p.exile_at_end) { e += "/x"; }    // Twinflame token, exiled at end step
@@ -20157,6 +20160,20 @@ static int TapDiscardActionDraws(const Action& c)
     const CardParams::TapDiscardAbilityParam& ab = v[static_cast<std::size_t>(tp.ability)];
     return ab.effect == "draw" ? std::max(1, ab.amount) * (tp.rings != 0 ? 2 : 1) : 0;
 }
+// Gorgons (Visara the Dreadful): is this TapDiscardAbility action a DISCARD OUTLET at all? A no-discard row
+// (TapDiscardAbilityParam::discard false: "{T}: Destroy target creature.") needs no card and sheds none, so the hand-count
+// walks (SubsetDiscardOutletsUnpayable, rule 8's kVfOut, the vamp_outlet bit) must not count it -- otherwise a plan whose
+// casts empty the hand is rejected as "outlet unpayable" and the activation silently vanishes (the 91009 bug class).
+// An undecodable pin keeps the old answer (an outlet).
+static bool TapDiscardActionDiscards(const Action& c)
+{
+    if (c.def == nullptr) { return true; }
+    TapDiscardPin tp;
+    if (!DecodeTapDiscardPin(c.tutor_target.str(), tp)) { return true; }
+    const auto& v = c.def->params.tap_discard_abilities;
+    if (tp.ability < 0 || tp.ability >= static_cast<int>(v.size())) { return true; }
+    return v[static_cast<std::size_t>(tp.ability)].discard;
+}
 static bool SubsetDiscardOutletsUnpayable(const GameState& state, const std::vector<Action>& cands,
                                           const std::vector<int>& sel)
 {
@@ -20167,7 +20184,8 @@ static bool SubsetDiscardOutletsUnpayable(const GameState& state, const std::vec
         if (c.kind == Action::Kind::ActivatePump && c.gy_exile_mode == 4) { draws = 0; return true; }
         if (c.kind == Action::Kind::ActivatePermAbility && c.ability_mode == Action::AbilityMode::BloodDraw)
         { draws = 1; return true; }
-        if (c.kind == Action::Kind::ActivatePermAbility && c.ability_mode == Action::AbilityMode::TapDiscardAbility)   // P18
+        if (c.kind == Action::Kind::ActivatePermAbility && c.ability_mode == Action::AbilityMode::TapDiscardAbility   // P18
+            && TapDiscardActionDiscards(c))                                                                          // Gorgons
         { draws = TapDiscardActionDraws(c); return true; }
         if (c.kind == Action::Kind::SacCreatureOutlet && c.def != nullptr && c.def->params.sac_outlet_discard_cost > 0)
         { draws = c.def->params.sac_outlet_draw; return true; }
@@ -20849,7 +20867,8 @@ static void BuildVampRulePre(const GameState& state, const std::vector<Action>& 
         if (c.kind == Action::Kind::ActivatePump && c.gy_exile_mode == 4) { b |= kVfOut; x.out_draws = 0; }
         else if (c.kind == Action::Kind::ActivatePermAbility && c.ability_mode == Action::AbilityMode::BloodDraw)
         { b |= kVfOut; x.out_draws = 1; }
-        else if (c.kind == Action::Kind::ActivatePermAbility && c.ability_mode == Action::AbilityMode::TapDiscardAbility)   // P18
+        else if (c.kind == Action::Kind::ActivatePermAbility && c.ability_mode == Action::AbilityMode::TapDiscardAbility   // P18
+                 && TapDiscardActionDiscards(c))                                                                          // Gorgons
         { b |= kVfOut; x.out_draws = i8(TapDiscardActionDraws(c)); }
         else if (c.kind == Action::Kind::SacCreatureOutlet && c.def != nullptr && c.def->params.sac_outlet_discard_cost > 0)
         { b |= kVfOut; x.out_draws = i8(c.def->params.sac_outlet_draw); }
@@ -23377,7 +23396,8 @@ static bool PermIsPlainForFoldImpl(const GameState& state, const Permanent& p, i
         || p.temp_base_set || p.RegenShields() != 0   // P9: a regeneration shield
         || p.cant_regen_this_turn   // P9 (nogreedy): Jaya's "can't be regenerated this turn"
         || p.maze_shield_eot                           // W3-OFF: Maze of Ith
-        || p.monstrous) { return false; }              // Gorgons: monstrous (no second monstrosity)
+        || p.monstrous                                 // Gorgons: monstrous (no second monstrosity)
+        || p.walker_dmg_destroys) { return false; }    // Gorgons: Vraska +1 deterrent
     why = foldcensus::kChosenSubtype;
     if (p.chosen_subtype_id != 0) { return false; }
     // Rick's chosen keyword pair / Brutal Cathar's linked exile: per-object state that makes two
@@ -26486,7 +26506,8 @@ static bool OrderingPlacesSweeperBeforeGrant(const std::vector<Action>& acts)
             || d->params.x_damage_each_creature_and_player || d->params.x_damage_all_creatures
             || d->params.destroy_target_threshold_damage_each > 0   // Rancid Earth's threshold sweep
             || d->params.destroy_all_type_mask != 0      // P2 destroy all (Wrath, Jokulhaups, ...)
-            || d->params.modal_destroy_all)              // Austere Command (a modal destroy-all)
+            || d->params.modal_destroy_all               // Austere Command (a modal destroy-all)
+            || d->params.destroy_each_nonland_mv_le_x)   // Gorgons: Gaze of Granite
         { swept = true; }
     }
     return false;
@@ -28868,7 +28889,8 @@ static SubsetFilterPre BuildSubsetFilterPre(const GameState& state, const std::v
                 && ConvokeTapsAtCast(d))
             // Vampires sweep item E: an UNPINNED discard outlet (human play) -- rule 8's hand count.
             || (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::BloodDraw)
-            || (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::TapDiscardAbility)   // P18
+            || (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::TapDiscardAbility   // P18
+                && TapDiscardActionDiscards(a))                                                                          // Gorgons
             || (a.kind == Action::Kind::SacCreatureOutlet && d != nullptr && d->params.sac_outlet_discard_cost > 0))
         { p.vamp_outlet = true; }   // Vampires A2 (SubsetVampOutletInvalid)
         if (a.free_cast)          { p.dup_source = true; }   // bank slots, and the paid/free pair
@@ -49445,6 +49467,56 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 }
                 continue;
             }
+            // GORGONS: GAZE OF GRANITE ({X}{B}{B}{G}: destroy each nonland permanent with mana value X or less, both
+            // sides). X is a SEARCHED axis: one CastFromHand per admitted X (GenericProvider::XCandidates returns the whole
+            // 0..max -- a symmetric sweep, so no X dominates another in general), shared hand_index (mutually exclusive),
+            // keyed by #XV (CastKeysX). AUTONOMOUS SOUND FOLDS (human play and MTG_UNPRUNE=xspell see every X): (1) keep
+            // X only if it is the CHEAPEST X of its destroy set on the cast-time board -- X = 0, or some nonland
+            // permanent has mana value exactly X (a larger X with the same set only spends mana, an identity fold);
+            // (2) drop an X whose destroy set is empty (a no-op cast; nothing in the list reads a cast). The DF / DN
+            // pre-float variants are the #DV post-pass's. Ordering only: opposing mana value destroyed less our own.
+            if (def.params.destroy_each_nonland_mv_le_x)
+            {
+                const ManaCost gbase = EffectiveCost(def, state);
+                ManaPool gpool = turn_pool();
+                gpool.AddPool(state.floating_mana);
+                int gpips = def.card.m_mana_cost.x_pips; if (gpips < 1) { gpips = 1; }
+                const int gx   = XSpellUnabsorbedReduction(def, state);
+                const int gmax = (gpool.Total() - gbase.ManaValue() + gx) / gpips;
+                if (gmax < 0) { continue; }
+                const bool gfold = !HumanPlayActive() && !DecisionUnpruned(UnprunedGate::XSpell);
+                int nfolded = 0;
+                for (int x : ResolveProvider(state).XCandidates(state, def, gmax))
+                {
+                    if (x < 0 || x > gmax) { continue; }   // restrict only
+                    int net = 0;
+                    bool any = false, exact = (x == 0);
+                    for (const Permanent& q : state.battlefield)
+                    {
+                        if (q.card.IsLand()) { continue; }
+                        const int mv = W14PermanentManaValue(q);
+                        if (mv == x) { exact = true; }
+                        if (mv > x) { continue; }
+                        any = true;
+                        net += q.controller_index == state.active_player_index ? -std::max(1, mv) : std::max(1, mv);
+                    }
+                    if (gfold && (!exact || !any)) { ++nfolded; continue; }
+                    Action a;
+                    a.kind           = Action::Kind::CastFromHand;
+                    a.card_name      = ap.hand[i].m_name;
+                    a.hand_index     = i;
+                    ManaCost c = gbase; c.generic = std::max(0, c.generic + x * gpips - gx);
+                    a.cost           = c;
+                    a.chosen_x       = x;
+                    a.eval           = std::max(1, net * 100);   // ordering only (the rollout prices the sweep)
+                    a.direct_damage  = 0;
+                    a.is_noncreature = true;
+                    a.card_mv        = def.card.m_mana_cost.ManaValue();
+                    actions.push_back(std::move(a));
+                }
+                (void)nfolded;
+                continue;
+            }
             // DIABOLIC REVELATION ({X}{3}{B}{B}: search for up to X cards, put them into your hand, then shuffle --
             // tutor_up_to_x; Blood Sun step 6, docs/design/blood-sun-pipeline.md §4). WITHOUT THIS BRANCH THE CARD IS
             // UNCASTABLE (the terminal `continue` below). The cast carries its whole PACKAGE: one CastFromHand per
@@ -53523,6 +53595,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     // `continue` below is the right answer, not an omission.
                     else if (ab.effect == "soldier_tokens_11")           { extra = ab.amount * DMG; }   // Elspeth +1 (P2)
                     else if (ab.effect == "monk_token_11_prowess")       { extra = DMG; }   // CARDS4 Jaya +1
+                    else if (ab.effect == "walker_deterrent_until_next_turn") { extra = DMG / 2; }   // Gorgons: Vraska +1
                     else if (ab.effect == "destroy_all_creatures_min_power")
                     {
                         // Elspeth -3 the turn she lands (P2; target-free, payable from loyalty 4). The same sound fold as
@@ -56411,6 +56484,67 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                         actions.push_back(std::move(a));
                     }
                     continue;
+                }
+                else if (ab.effect == "destroy_target_nonland_permanent")
+                {
+                    // Gorgons: VRASKA THE UNSEEN -3, "Destroy target nonland permanent." One action per admitted
+                    // identity class of legal target (DestroyTargetClassReps over VraskaDestroySpec: CastTriggerTargetFoldKey
+                    // classes, either side; restricted / ordered ONLY by DecisionProvider::DestroyTargetOptions -- the
+                    // root's USER S13 own-target prune lives there), pinned on enchant_target (keyed in both plan
+                    // signatures). Autonomously two SOUND dominance folds: Vraska herself (the same loyalty spent, the
+                    // walker lost, nothing gained) and an indestructible target (a pure loyalty loss) are dominated by not
+                    // activating. Human play: every class, Vraska and indestructible ones included (the resolution re-asks
+                    // the full rules-legal set by board click). No legal target -> no action (CR 602.2b).
+                    const CardDefinition* wd = pd;
+                    const int me_v = state.active_player_index;
+                    const bool human = HumanPlayActive();
+                    std::vector<int> reps = DestroyTargetClassReps(state, me_v, VraskaDestroySpec(), wd->card.m_color_mask,
+                                                                   /*same_name=*/false);
+                    if (!human)
+                    {
+                        reps.erase(std::remove_if(reps.begin(), reps.end(), [&](int bi)
+                        {
+                            const Permanent& q = state.battlefield[static_cast<std::size_t>(bi)];
+                            return q.card.m_number == p.card.m_number || PermanentIndestructible(state, q);
+                        }), reps.end());
+                        const std::vector<int> legal = reps;
+                        if (!reps.empty()) { ResolveProvider(state).DestroyTargetOptions(state, me_v, *wd, reps); }
+                        std::vector<int> adm;
+                        for (int bi : reps)   // restrict-only enforced
+                        {
+                            if (std::find(legal.begin(), legal.end(), bi) != legal.end()
+                                && std::find(adm.begin(), adm.end(), bi) == adm.end())
+                            { adm.push_back(bi); }
+                        }
+                        reps.swap(adm);
+                    }
+                    for (int bi : reps)
+                    {
+                        const Permanent& q = state.battlefield[static_cast<std::size_t>(bi)];
+                        Action a; a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
+                        a.hand_index = -1; a.cost = ManaCost{}; a.sac_source_id = p.card.m_number; a.loyalty_ability = li;
+                        a.enchant_target = q.card.m_number; a.is_noncreature = true;
+                        // ORDERING only (the rollout prices the line): an opposing permanent by its mana value.
+                        a.eval = q.controller_index == me_v ? 1 : std::max(1, q.card.m_mana_cost.ManaValue() * DMG);
+                        actions.push_back(std::move(a));
+                    }
+                    continue;
+                }
+                else if (ab.effect == "walker_deterrent_until_next_turn")
+                {
+                    // Gorgons: VRASKA +1 -- loyalty and the until-your-next-turn deterrent. Ordering only: worth more
+                    // while an opposing creature could attack her.
+                    bool opp_creature = false;
+                    for (const Permanent& q : state.battlefield)
+                    {
+                        if (q.controller_index != state.active_player_index && (q.card.IsCreature() || q.is_animated))
+                        { opp_creature = true; break; }
+                    }
+                    ev = opp_creature ? std::max(1, DMG / 2) : 1;
+                }
+                else if (ab.effect == "assassin_tokens_lose_game")
+                {
+                    ev = std::max(1, 3 * DMG);   // Gorgons: VRASKA -7 (ordering only; the cost check is done above)
                 }
                 else if (ab.effect == "emblem_draws_lose_life")
                 {
@@ -59495,13 +59629,23 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 else { dpins = ActivationDiscardClasses(state, *sd); }
                 bool any_card = false;
                 for (const Card& hc : state.players[me].hand) { if (!hc.m_is_staged) { any_card = true; break; } }
-                const bool rings = any_card && RingsOfBrighthearthLive(state, me);
-                const ManaCost rcost = rings ? RingsCopyCost(state, me) : ManaCost{};
+                // Gorgons (Visara the Dreadful): a NO-DISCARD row (`!ab.discard`) needs no card -- it is offered on an
+                // empty hand, with ONE empty discard pin, no Monument fan (no discard event) and no madness fan. Every
+                // discard row keeps the exact pre-Gorgons emission (rings / mons / dpins below are unchanged for it).
+                const bool rings_live = RingsOfBrighthearthLive(state, me);
+                const bool rings = any_card && rings_live;
+                const ManaCost rcost = rings_live ? RingsCopyCost(state, me) : ManaCost{};
                 const std::vector<std::string> mons = MonumentModeSeqs(state, me, 1);
+                const std::vector<std::string> nodisc_mons{ std::string() };
+                const std::vector<std::string> nodisc_dpins{ std::string() };
                 const int budget = CollectOptimisticTurnMana(state);
-                for (int ai = 0; any_card && ai < static_cast<int>(sd->params.tap_discard_abilities.size()); ++ai)
+                for (int ai = 0; ai < static_cast<int>(sd->params.tap_discard_abilities.size()); ++ai)
                 {
                     const CardParams::TapDiscardAbilityParam& ab = sd->params.tap_discard_abilities[static_cast<std::size_t>(ai)];
+                    if (ab.discard && !any_card) { continue; }   // a discard cost with nothing to discard
+                    const bool row_rings = ab.discard ? rings : rings_live;
+                    const std::vector<std::string>& row_mons  = ab.discard ? mons : nodisc_mons;
+                    const std::vector<std::string>& row_dpins = ab.discard ? dpins : nodisc_dpins;
                     const ManaCost base = EffectiveActivationCost(state, me, src.card, ab.cost);
                     if (budget != kNoManaCeiling && base.ManaValue() > budget) { continue; }
                     // 8 Rack R8-G (Pack Rat: "{2}{B}, Discard a card: Create a token that's a copy of this creature."). The K
@@ -59583,9 +59727,9 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     if (tgts.empty()) { continue; }
                     // The copy options: 0 = no copy; else (1, copy target). A copy is offered only when cost + {2} fits.
                     std::vector<std::pair<int, int>> copies{ { 0, 0 } };
-                    if (rings && (budget == kNoManaCeiling || base.ManaValue() + rcost.ManaValue() <= budget))
+                    if (row_rings && (budget == kNoManaCeiling || base.ManaValue() + rcost.ManaValue() <= budget))
                     { for (const int ct : tgts) { copies.push_back({ 1, ct }); } }
-                    for (const int tgt : tgts) { for (const auto& cp : copies) { for (const std::string& mon : mons) { for (const std::string& dpin : dpins)
+                    for (const int tgt : tgts) { for (const auto& cp : copies) { for (const std::string& mon : row_mons) { for (const std::string& dpin : row_dpins)
                     {
                         TapDiscardPin tp;
                         tp.ability = ai; tp.target = tgt; tp.rings = cp.first; tp.copy_target = cp.second; tp.mon = mon;
@@ -59609,7 +59753,18 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                         { face = (tgt == 0 ? ab.amount : 0) + (cp.first != 0 && cp.second == 0 ? ab.amount : 0); }
                         a.direct_damage  = face;
                         a.eval           = std::max(0, face * 100);   // 100 points per damage-equivalent (the DMG scale)
+                        if (ab.effect == "destroy_target_creature")
+                        {
+                            // Gorgons (Visara): ORDERING only -- an opposing creature by its power, our own last.
+                            for (const Permanent& q : state.battlefield)
+                            {
+                                if (q.card.m_number != tgt) { continue; }
+                                a.eval = q.controller_index != me ? 100 * std::max(1, q.EffectivePower()) : 0;
+                                break;
+                            }
+                        }
                         a.is_noncreature = true;
+                        if (!ab.discard) { actions.push_back(std::move(a)); continue; }   // Gorgons: no discard, no madness fan
                         PushWithMadnessFan(actions, std::move(a), MadnessFanFor(state, dpin, cost, src.card.m_name.str()));
                     } } } }
                 }
@@ -65198,7 +65353,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             const CardParams& pp = actions[i].def->params;
             const bool verse = pp.destroy_opp_enchantments_then_own_if_untapped_land;
             const bool fov   = pp.destroy_up_to_artifacts_enchantments > 0;
-            const bool dall  = pp.destroy_all_type_mask != 0;   // P2 destroy all: the pre-float axis
+            const bool gaze  = pp.destroy_each_nonland_mv_le_x;  // Gorgons: Gaze of Granite (the same axis, at its X)
+            const bool dall  = pp.destroy_all_type_mask != 0 || gaze;   // P2 destroy all: the pre-float axis
             // Austere Command: a MODAL destroy-all -- the same axis, read off the variant's chosen plan.
             const bool mdall = pp.modal_destroy_all && ModalPlanDestroysAll(*actions[i].def, actions[i].modal);
             if (!verse && !fov && !dall && !mdall) { continue; }
@@ -65212,7 +65368,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 // 2^n tap subsets). A source a later cast of the line taps leaves FLOAT == NO-FLOAT on that line,
                 // which the post-apply dedup drops. Beyond the horizon the unpinned base floats (the playout policy).
                 if (!dv_space) { continue; }
-                const bool doomed = !DestroyAllDoomedOwnSources(state, me, pp.destroy_all_type_mask).empty();
+                const bool doomed = gaze ? !GazeDoomedOwnSources(state, me, actions[i].chosen_x).empty()   // Gorgons
+                                         : !DestroyAllDoomedOwnSources(state, me, pp.destroy_all_type_mask).empty();
                 actions[i].tutor_target = std::string("DF");
                 if (doomed)
                 {
@@ -78178,6 +78335,7 @@ PlanTraits TurnSolver::ComputePlanTraits(const GameState& state, const std::vect
         if (d->params.x_damage_each_creature_and_player || d->params.x_damage_all_creatures || d->params.etb_destroy_nonartifact_nonblack
             || d->params.etb_destroy_artifact_enchantment_land
             || d->params.destroy_target_threshold_damage_each > 0   // Rancid Earth's threshold sweep (on the param)
+            || d->params.destroy_each_nonland_mv_le_x   // Gorgons: Gaze of Granite destroys our MV <= X permanents too
             || CastSacsCreature(d->params, a.emerge))
         { t.own_board_hazard = true; }
         // Scarce-colour rank-tier gate: a mint opens the deferred breakpoint, a flood engine
@@ -83197,6 +83355,7 @@ static bool HumanTwinPermanents(const GameState* state, int x, int y)
         && a.mv_animated_p0 == b.mv_animated_p0 && a.mv_animated_p1 == b.mv_animated_p1   // P15 Karn +1
         && a.tez_animated_44 == b.tez_animated_44                                         // Tezzeret -2
         && a.monstrous == b.monstrous                                                    // Gorgons: monstrous
+        && a.walker_dmg_destroys == b.walker_dmg_destroys                                // Gorgons: Vraska +1
         && a.skip_next_untap == b.skip_next_untap && a.etb_tap_pending == b.etb_tap_pending
         && a.exile_at_end == b.exile_at_end && a.pay_sac_eaten == b.pay_sac_eaten
         && a.mana_tap_mark == b.mana_tap_mark && a.echo_resolved == b.echo_resolved
@@ -90711,6 +90870,10 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // beside its Force of Vigor call (lockstep); the pre-float pin rides tutor_target ("DF"/"DN").
         if (!remand_countered && def.params.destroy_all_type_mask != 0)
         { ResolveDestroyAll(state, state.active_player_index, def, tutor_target); }
+        // Gorgons: Gaze of Granite (destroy each nonland permanent with MV <= X) -- the searched X (chosen_x) and the
+        // pre-float pin ("DF"/"DN" on tutor_target). Executor twin in EffectHandler::ResolveImpl (lockstep).
+        if (!remand_countered && def.params.destroy_each_nonland_mv_le_x)
+        { ResolveDestroyEachNonlandMvLeX(state, state.active_player_index, def, chosen_x, tutor_target); }
         // P19: Psychic Puppetry's own text (the hard cast's "@pup/<target>/<mode>" pin), then the spliced parts -- the
         // executor's twin in EffectHandler::ResolveImpl beside its Force of Vigor call (lockstep).
         if (!remand_countered && def.params.tap_or_untap_target_permanent)
@@ -96128,6 +96291,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     // begins (CR 611.2b), before anything in this turn can see it. Lockstep twin: GameEngine::UntapStep. One bool test for every deck
     // without a type static (Karn's +1 stamps one: CtlLayerBits).
     if (state.deck_has_type_statics) { ExpireMvAnimations(state, state.active_player_index); }
+    ExpireWalkerDeterrents(state, state.active_player_index);   // Gorgons: Vraska +1 ends (lockstep twin in the other world)
     // Maelstrom Archangel: an unspent banked free cast expires with the turn (lockstep with
     // GameEngine::UntapStep).
     state.free_casts_available = 0;
@@ -98146,7 +98310,7 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (d && d->params.enters_with_x_plus_counters) { w.Put("#BX"); w.Int(act.chosen_x); }   // Walking Ballista's X
                 if (d && d->params.etb_modal_fight_opp_creature) { w.Put("#VM"); w.Put(act.tutor_target); }   // Voracious mode
                 if (d && d->params.modal_exile_target_artifact_enchantment) { w.Put("#AX"); w.Put(act.tutor_target); }   // Archdruid's Charm mode
-                if (d && (d->params.destroy_opp_enchantments_then_own_if_untapped_land || d->params.destroy_up_to_artifacts_enchantments > 0 || d->params.destroy_all_type_mask != 0 || d->params.modal_destroy_all)) { w.Put("#DV"); w.Put(act.tutor_target); }   // Calming Verse KEEP/SWEEP, Force of Vigor target set
+                if (d && (d->params.destroy_opp_enchantments_then_own_if_untapped_land || d->params.destroy_up_to_artifacts_enchantments > 0 || d->params.destroy_all_type_mask != 0 || d->params.modal_destroy_all || d->params.destroy_each_nonland_mv_le_x)) { w.Put("#DV"); w.Put(act.tutor_target); }   // Calming Verse KEEP/SWEEP, Force of Vigor target set
                 else if (CastCarriesDestroyTargetPin(d, act)) { w.Put("#DV"); w.Put(act.tutor_target); }   // P1a typed destroy target
                 if (d && d->params.gy_return_all_of_chosen_type) { w.Put("#CR"); w.Put(act.tutor_target); }   // W1-3 Creeping Renaissance's type
                 if (d && d->params.tutor_same_name_as_target_count > 0) { w.Put("#PH"); w.Put(act.tutor_target); }   // W1-3 Pack Hunt's target
@@ -104101,7 +104265,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         if (cd && cd->params.etb_modal_fight_opp_creature) { k += "#VM"; k += act.tutor_target.str(); }
                         // Archdruid's Charm: mode 1 vs exile <target> are DISTINCT plans (the #VM precedent).
                         if (cd && cd->params.modal_exile_target_artifact_enchantment) { k += "#AX"; k += act.tutor_target.str(); }
-                        if (cd && (cd->params.destroy_opp_enchantments_then_own_if_untapped_land || cd->params.destroy_up_to_artifacts_enchantments > 0 || cd->params.destroy_all_type_mask != 0 || cd->params.modal_destroy_all)) { k += "#DV"; k += act.tutor_target.str(); }   // Calming Verse KEEP/SWEEP, Force of Vigor target set
+                        if (cd && (cd->params.destroy_opp_enchantments_then_own_if_untapped_land || cd->params.destroy_up_to_artifacts_enchantments > 0 || cd->params.destroy_all_type_mask != 0 || cd->params.modal_destroy_all || cd->params.destroy_each_nonland_mv_le_x)) { k += "#DV"; k += act.tutor_target.str(); }   // Calming Verse KEEP/SWEEP, Force of Vigor target set
                         else if (CastCarriesDestroyTargetPin(cd, act)) { k += "#DV"; k += act.tutor_target.str(); }   // P1a typed destroy target
                         if (cd && cd->params.gy_return_all_of_chosen_type) { k += "#CR"; k += act.tutor_target.str(); }   // W1-3 Creeping Renaissance's type
                         if (cd && cd->params.tutor_same_name_as_target_count > 0) { k += "#PH"; k += act.tutor_target.str(); }   // W1-3 Pack Hunt's target
@@ -105709,7 +105873,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             else if (d->params.damage_all_creatures > 0 || d->params.damage_all_creatures_count_creatures
                      || d->params.x_damage_each_creature_and_player || d->params.x_damage_all_creatures
                      || d->params.destroy_target_threshold_damage_each > 0   // Rancid Earth's threshold sweep
-                     || d->params.destroy_all_type_mask != 0 || d->params.modal_destroy_all) { sweep = true; }
+                     || d->params.destroy_all_type_mask != 0 || d->params.modal_destroy_all
+                     || d->params.destroy_each_nonland_mv_le_x) { sweep = true; }   // + Gorgons: Gaze of Granite
         }
         return setup && sweep;
     };
@@ -124123,6 +124288,7 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
         if (pm.maze_shield_eot) { mix(0x3A2E0F17ull); }   // W3-OFF: Maze of Ith (duel windows only; 0 elsewhere)
         if (pm.cant_regen_this_turn) { mix(0x2E6ECA4700ull); }   // P9 (Jaya), set-gated
         if (pm.monstrous) { mix(0x30A57E0500ull); }   // Gorgons: monstrous (no second monstrosity), set-gated
+        if (pm.walker_dmg_destroys) { mix(0x7A5CDE7E00ull); }   // Gorgons: Vraska +1 deterrent, set-gated
         mix(static_cast<std::uint64_t>(static_cast<std::uint8_t>(pm.chosen_color)) | (static_cast<std::uint64_t>(pm.garth_chosen_mask) << 8)
             | (static_cast<std::uint64_t>(pm.chosen_keyword_mask) << 16) | (static_cast<std::uint64_t>(pm.chosen_subtype_id) << 24));
         if (pm.chosen_player >= 0) { mix(0xD011ull ^ (static_cast<std::uint64_t>(pm.chosen_player) << 20)); }   // Stuffy Doll
@@ -126690,6 +126856,7 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         if (perm.mv_animated_p1) { Fold(tk, 0xCA2E1ull); }          // ... player 1's
         if (perm.tez_animated_44) { Fold(tk, 0x7E2A4ull); }         // Tezzeret -2 (permanent)
         if (perm.monstrous) { Fold(tk, 0x30A57E05ull); }           // Gorgons: monstrous (no second monstrosity)
+        if (perm.walker_dmg_destroys) { Fold(tk, 0x7A5CDE7Eull); } // Gorgons: Vraska +1 deterrent (until her next turn)
         if (perm.temp_evasion != 0) { Fold(tk, 0xE7A50000ull | perm.temp_evasion); }   // ctrl_block evasion grant
         if (perm.temp_indestructible) { Fold(tk, 0x1D357); }  // Boros Charm until-EOT grant
         if (perm.temp_hexproof) { Fold(tk, 0x4E8971); }       // P3 Everybody Lives! grant (only when set)

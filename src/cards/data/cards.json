@@ -25010,6 +25010,102 @@
     "monstrosity_counters": 3,
     "monstrous_destroy_all_non_subtype": "Gorgon"
    }
+  },
+  {
+   "name": "Visara the Dreadful",
+   "mana_cost": "{3}{B}{B}{B}",
+   "types": [
+    "Creature"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [
+    "Gorgon"
+   ],
+   "keywords": [
+    "Flying"
+   ],
+   "power": 5,
+   "toughness": 5,
+   "oracle_text": "Flying\n{T}: Destroy target creature. It can't be regenerated. [Gorgons (2026-12-28). Flying is a keyword. The {T} ability rides the P18 tap-ability family (tap_discard_abilities) as a NO-DISCARD row (\"discard\": false: no card is discarded, no madness / Monument fan, no hand needed; not a discard outlet for the hand-count walks) with effect destroy_target_creature: {T} is the whole cost (summoning sickness applies, CR 302.6). TARGET = a SEARCHED pin of the Action (TapDiscardPin target, one action per legal target, provider TapDiscardTargetCandidates may only order / restrict): every creature on the battlefield of either side by CURRENT characteristics (an Opalescence-animated enchantment counts) that is not shroud, not hexproof on theirs and not protected from black (an ABILITY: 'protection from colored spells' -- Emrakul -- does not stop it, CR 702.16b); an indestructible creature is a legal target that survives. Re-checked at resolution (CR 608.2b); a targeted Phantasmal Image copy is sacrificed first; an opposing ward is settled first. 'It can't be regenerated' (CR 701.15c): DestroyRemoveTogether with may_regenerate=false (no shield is used). DUEL: offered in every response window of the opponent's turn (THE REMOVAL WINDOW RULE, default off: every legal creature of theirs in every window) and at our own after-blockers priority (kill a blocker; our attacker stays blocked). GAPS: our OWN creatures are not offered off-turn (own_destroy_in_window, the Karakas precedent); a HUMAN active side is not offered the after-blockers activation (ActiveAfterBlockersPut offers W3-OFF options to the AI only -- shared with Maze / Monstrosity). HUMAN PLAY: one main-phase entry per legal target (the plan label names it).]",
+   "template": "custom",
+   "parameters": {
+    "tap_discard_abilities": [
+     {
+      "cost": "",
+      "effect": "destroy_target_creature",
+      "no_regen": true,
+      "discard": false
+     }
+    ]
+   }
+  },
+  {
+   "name": "Vraska the Unseen",
+   "mana_cost": "{3}{B}{G}",
+   "types": [
+    "Planeswalker"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [
+    "Vraska"
+   ],
+   "keywords": [],
+   "oracle_text": "+1: Until your next turn, whenever a creature deals combat damage to Vraska, destroy that creature.\n−3: Destroy target nonland permanent.\n−7: Create three 1/1 black Assassin creature tokens with \"Whenever this token deals combat damage to a player, that player loses the game.\" [Gorgons (2026-12-28). +1 = walker_deterrent_until_next_turn: sets Permanent::walker_dmg_destroys on THIS Vraska (cleared at her controller's next untap, both worlds: ExpireWalkerDeterrents). Combat.cpp RouteAttackerToWalker records every creature that deals combat damage to her; FlushWalkerDeterrent destroys them after the step's state-based actions (the trigger resolves even if the damage killed her; a first striker is destroyed before the regular damage step). Carried to the duel projection (DuelWire + Snapshot), so the opponent's searched attack-a-planeswalker assignment sees it; shown as a 'deterrent' badge. -3 = destroy_target_nonland_permanent through the P1a DestroyTargetSpec route as an ABILITY spec (nonland, exactly one target; shroud / an opposing hexproof / protection from black or green respected; indestructible survives; regeneration allowed; a Phantasmal Image copy is sacrificed; a destroyed Parallax Wave returns its cards): the target is SEARCHED (one plan variant per identity class, DecisionProvider::DestroyTargetOptions restrict / order only; autonomously Vraska herself and an indestructible target are dominated by not activating and not offered), board-click over the full rules-legal set in human play; a stale pinned target pays no loyalty. -7 = assassin_tokens_lose_game: three '1/1 Assassin Token' (black) whose definition carries combat_damage_to_player_loses_game (GameState::won_by_effect, the Atemsis route; the duel block search scores it as the defender's loss). NOTES: the cast-turn +1 is searched only when the provider's SearchesWalkerCastActivation is on (generic MTG_WALKER_CAST_ACTIVATE, default OFF; USER-owned); otherwise it is reachable from a later main's loyalty menu. MTG_DUEL_PW_LEAF (default OFF, USER-owned) decides whether our block search values her loyalty.]",
+   "template": "custom",
+   "parameters": {
+    "loyalty_start": 5,
+    "loyalty_abilities": [
+     {
+      "delta": 1,
+      "effect": "walker_deterrent_until_next_turn"
+     },
+     {
+      "delta": -3,
+      "effect": "destroy_target_nonland_permanent"
+     },
+     {
+      "delta": -7,
+      "effect": "assassin_tokens_lose_game",
+      "amount": 3
+     }
+    ]
+   }
+  },
+  {
+   "name": "1/1 Assassin Token",
+   "mana_cost": "",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Assassin"
+   ],
+   "keywords": [],
+   "power": 1,
+   "toughness": 1,
+   "oracle_text": "Whenever this token deals combat damage to a player, that player loses the game. [Token DEFINITION (created by Vraska the Unseen's -7; never in a decklist). CreateTokens names a token '<P>/<T> <first subtype> Token', so this is the name LookupCached resolves for it (the '0/0 Elemental Token' precedent); colour black comes from the CreateTokens colour argument. combat_damage_to_player_loses_game: Combat.cpp FireCombatDamageLoseGame (both damage shapes) sets GameState::won_by_effect when it connects with the defending PLAYER (damage redirected to a planeswalker is not to a player).]",
+   "template": "custom",
+   "parameters": {
+    "combat_damage_to_player_loses_game": true
+   }
+  },
+  {
+   "name": "Gaze of Granite",
+   "mana_cost": "{X}{B}{B}{G}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Destroy each nonland permanent with mana value X or less. [Gorgons (2026-12-28). destroy_each_nonland_mv_le_x: X is a SEARCHED cast axis (chosen_x; one CastFromHand per X, the Debt to the Deathless shape; GenericProvider::XCandidates returns 0..max), folded autonomously to the cheapest X of each distinct destroy set on the cast-time board (a larger X with the same set only spends mana: sound identity fold) and never an X that destroys nothing; every X 0..max in human play. Resolution (ResolveDestroyEachNonlandMvLeX, both worlds): every nonland permanent of BOTH sides whose mana value (W14PermanentManaValue: face-down 0, tokens their copiable cost -- 0 for every generated token) is <= X, destroyed simultaneously through the P2 DestroyAllTogether core (untargeted; indestructible stays, regeneration allowed, tokens cease, owners' graveyards, leave cascade: a destroyed Parallax Wave returns its cards). The P2 pre-float axis (DF / DN plan variants) applies when the sweep would take an untapped mana source of ours (Birds of Paradise). DUEL: Enchanted Evening's Wave-in-response save sees it (MassThreat), Boros Charm's indestructible mode answers it, and the opponent profile counts it as a creature sweeper. RISK (disclosed): the cheapest-X fold is exact on the cast-time board; a permanent flashed in response with a mana value between thresholds could escape a folded X.]",
+   "template": "custom",
+   "parameters": {
+    "destroy_each_nonland_mv_le_x": true
+   }
   }
 ]
 }

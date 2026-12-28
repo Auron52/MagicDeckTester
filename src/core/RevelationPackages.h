@@ -75,7 +75,8 @@ inline bool CardCanEndOwnEnchantment(const CardParams& p)
         // is, the artifact bit joins this test).
         || p.destroy_target_nonland_permanent || (p.destroy_target_type_mask & kDestroyTypeEnchantment) != 0
         || p.destroy_all_type_mask != 0   // P2 destroy all: any listed type may be an enchantment of ours (conservative)
-        || p.modal_destroy_all;           // Austere Command's destroy-all modes (same conservative reading)
+        || p.modal_destroy_all            // Austere Command's destroy-all modes (same conservative reading)
+        || p.destroy_each_nonland_mv_le_x;  // Gorgons: Gaze of Granite (an enchantment of ours with MV <= X)
     // (Worldfire, exile_all_permanents_hands_graveyards, exiles every hand with the board: excluded by construction.)
 }
 

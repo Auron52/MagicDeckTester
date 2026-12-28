@@ -1570,7 +1570,8 @@ bool IsMerfolk(const Card& c) { return c.IsCreature() && CardMatchesTypeName(c, 
 bool DestroysPermanents(const CardDefinition& d)
 {
     return d.params.destroy_opp_enchantments_then_own_if_untapped_land || d.params.destroy_up_to_artifacts_enchantments > 0
-        || d.params.destroy_all_type_mask != 0 || d.params.modal_destroy_all;   // + Austere Command
+        || d.params.destroy_all_type_mask != 0 || d.params.modal_destroy_all   // + Austere Command
+        || d.params.destroy_each_nonland_mv_le_x;   // Gorgons: Gaze of Granite
 }
 
 // The spell a counter would target: its definition, mana value (X included on the stack, CR 202.3), and whether it

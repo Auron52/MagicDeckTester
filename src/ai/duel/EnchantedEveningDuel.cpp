@@ -685,6 +685,18 @@ std::vector<int> MassThreat(const GameState& act, const StackEntry& e, const Car
         }
         return out;
     }
+    // Gorgons: Gaze of Granite -- every responder NONLAND permanent with mana value <= the cast's X (the resolver's own
+    // predicate GazeDooms; untargeted, so shroud does not save it), less the indestructible.
+    if (d.params.destroy_each_nonland_mv_le_x && dmg <= 0 && minus <= 0 && !ench)
+    {
+        const int gx = e.chosen_x.value_or(0);
+        for (const Permanent& p : act.battlefield)
+        {
+            if (p.controller_index == act.active_player_index) { continue; }
+            if (GazeDooms(p, gx) && !PermanentIndestructible(act, p)) { out.push_back(p.card.m_number); }
+        }
+        return out;
+    }
     if (dmg <= 0 && minus <= 0 && !ench) { return out; }
     for (const Permanent& p : act.battlefield)
     {

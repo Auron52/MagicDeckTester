@@ -268,6 +268,31 @@ static void FireCombatDamageOppDiscardRandom(GameState& state, int opp_idx, cons
     for (int src : damaging_idx) { (void)oppdiscard::FireDamageTriggerRandomDiscard(state, src, opp_idx); }
 }
 
+// Gorgons (Vraska the Unseen's -7 Assassin tokens): "Whenever this token deals combat damage to a player, that player
+// loses the game." For each connector of this step (a creature that dealt combat damage to the defending PLAYER --
+// damage redirected to a planeswalker never makes a connector) carrying combat_damage_to_player_loses_game and
+// controlled by the active player: GameState::won_by_effect (the engine's "the opponent lost": OpponentHasLost,
+// dmgev::OpponentLostRaw, the duel's SideLost). Fired before Atemsis's alt-win (either ends the game). One param test
+// per connector; nothing for every deck without the token.
+static void FireCombatDamageLoseGame(GameState& state, const std::vector<int>& damaging_idx)
+{
+    for (int src : damaging_idx)
+    {
+        if (state.won_by_effect) { return; }
+        if (src < 0 || src >= static_cast<int>(state.battlefield.size())) { continue; }
+        const Permanent& p = state.battlefield[static_cast<std::size_t>(src)];
+        if (p.controller_index != state.active_player_index || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || !d->params.combat_damage_to_player_loses_game) { continue; }
+        state.won_by_effect = true;
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "win", "\xF0\x9F\x8F\x86 " + p.card.m_name.str()
+                          + " dealt combat damage to the opponent -- the opponent loses the game");
+        }
+    }
+}
+
 // MTG_COMBAT_STABLE_SOURCES (SpellEffects.h CombatStableSourcesOn): re-find each recorded battlefield position by the
 // permanent's card number (`ids`, aligned with `idx`) after a hook that can REMOVE a permanent. A Goblin Lackey put
 // fires its permanent's enter cascade -- Goblin Chainwhirler's ETB kills an opposing creature, the legend rule bins a
@@ -310,6 +335,13 @@ struct BlockCtx
 // damage loops hold moves. In a duel the walker is the OTHER side's projection: its loyalty loss crosses as a Loyalty
 // message, its death as Dies (DuelChannel Diff).
 static thread_local std::vector<int> t_walkers_hit;
+// Gorgons (Vraska the Unseen +1, Permanent::walker_dmg_destroys): the creatures that dealt combat damage this step to a
+// walker carrying the deterrent, as (attacker card number, the walker's controller = the trigger's controller). The
+// trigger is put on the stack after the step's state-based actions and resolves even if the damage killed the walker
+// (it triggered; nothing reads the walker at resolution), so it is recorded BEFORE the loyalty loss. Flushed by
+// FlushWalkerDeterrent right after KillHitWalkers (CR 704.3 then 603.3) -- the inter-step flush and WalkerHitScope.
+// Empty for every deck without Vraska (the bit is never set).
+static thread_local std::vector<std::pair<int, int>> t_walker_deterrent_hits;
 static bool RouteAttackerToWalker(GameState& s, int attacker_number, int opp_idx, int amount)
 {
     const int w = dmgrx::AttackPwTarget(s, attacker_number);
@@ -319,6 +351,7 @@ static bool RouteAttackerToWalker(GameState& s, int attacker_number, int opp_idx
     {
         if (q.card.m_number != w) { continue; }
         if (q.controller_index != opp_idx || !q.card.HasType(CardType::Planeswalker)) { return true; }
+        if (q.walker_dmg_destroys) { t_walker_deterrent_hits.emplace_back(attacker_number, q.controller_index); }   // Gorgons
         q.loyalty -= amount;
         for (Counter& c : q.counters) { if (c.type == Counter::Type::Loyalty) { c.count = std::max(0, q.loyalty); } }
         t_walkers_hit.push_back(w);
@@ -345,15 +378,45 @@ static void KillHitWalkers(GameState& s, const std::vector<int>& hit)
     }
     if (any) { RefreshDevotionCreatures(s); RefreshTypeStatics(s); RefreshReconfigureCreatures(s); }
 }
+// Gorgons (Vraska the Unseen +1): resolve the recorded deterrent triggers -- destroy each creature that dealt combat
+// damage to a deterrent walker (one simultaneous destroy per trigger controller; a creature already gone is skipped by
+// the destroy; indestructible stays; regeneration allowed). Runs after KillHitWalkers (state-based actions first).
+static void FlushWalkerDeterrent(GameState& s)
+{
+    if (t_walker_deterrent_hits.empty()) { return; }
+    std::vector<std::pair<int, int>> hits;
+    hits.swap(t_walker_deterrent_hits);
+    for (int ctrl = 0; ctrl < 2; ++ctrl)
+    {
+        std::vector<int> nums;
+        for (const auto& h : hits)
+        {
+            if (h.second == ctrl && std::find(nums.begin(), nums.end(), h.first) == nums.end()) { nums.push_back(h.first); }
+        }
+        if (nums.empty()) { continue; }
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(s.turn_number, "trigger",
+                          "Vraska the Unseen +1: destroy " + std::to_string(nums.size())
+                          + " creature(s) that dealt combat damage to her");
+        }
+        DestroyNumbersTogether(s, ctrl, nums, "Vraska the Unseen +1", /*may_regenerate=*/true);
+    }
+}
 // Scoped per ResolveCombatDamage call: a nested combat (the defender's block probes, a window's forecast) keeps its own
 // list, and the walkers this combat hit die on every return path.
 struct WalkerHitScope
 {
     GameState& s;
     std::vector<int> saved;
-    explicit WalkerHitScope(GameState& st) : s(st) { saved.swap(t_walkers_hit); }
-    void Flush() { if (!t_walkers_hit.empty()) { KillHitWalkers(s, t_walkers_hit); t_walkers_hit.clear(); } }
-    ~WalkerHitScope() { Flush(); t_walkers_hit.swap(saved); }
+    std::vector<std::pair<int, int>> saved_deterrent;   // Gorgons: Vraska +1's pending triggers (nested probes keep theirs)
+    explicit WalkerHitScope(GameState& st) : s(st) { saved.swap(t_walkers_hit); saved_deterrent.swap(t_walker_deterrent_hits); }
+    void Flush()
+    {
+        if (!t_walkers_hit.empty()) { KillHitWalkers(s, t_walkers_hit); t_walkers_hit.clear(); }
+        FlushWalkerDeterrent(s);   // Gorgons: after the state-based actions (CR 704.3, 603.3)
+    }
+    ~WalkerHitScope() { Flush(); t_walkers_hit.swap(saved); t_walker_deterrent_hits.swap(saved_deterrent); }
 };
 
 static int FindPermNumber(const GameState& s, int num)
@@ -971,6 +1034,7 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
         // single-step loop used to count as `ds ? 2 : 1` -- and a first step's draws (and the pings
         // they start) resolve before the regular step.
         FireCombatDamageDrawGrants(state, step_idx, step_num, step_events);
+        FireCombatDamageLoseGame(state, step_idx);       // Gorgons: Vraska's Assassin tokens
         FireCombatDamageHandMvAltWin(state, step_idx);   // W1-4 Atemsis (last; see the helper)
         // State-based actions end a lethal combat before its damage triggers resolve. In
         // human play, asking for Prophets' sacrifice after the opponent is dead also
@@ -986,6 +1050,10 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
     // Keeping a walker at zero loyalty through that window would offer illegal responses and let the regular step
     // read a permanent that has already left. The outer scope flushes any walker hit in the regular step.
     if (!t_walkers_hit.empty()) { KillHitWalkers(state, t_walkers_hit); t_walkers_hit.clear(); }
+    // Gorgons (Vraska +1): a first striker that damaged a deterrent walker is destroyed before the regular step (its
+    // trigger resolves in the priority window between the steps); `atk` is re-found by identity below (stable is forced
+    // on whenever an attacker is assigned to a walker).
+    FlushWalkerDeterrent(state);
     // S1: after first-strike damage and its inline triggers, both sides receive priority before
     // the regular damage step. The new point has an empty menu until the priority exchange lands.
     if (duelhook::t_priority != nullptr)
@@ -1371,6 +1439,7 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
     // single-step path every connector dealt ONE combat-damage event: a double striker takes the
     // two-step path, which fires the grants once per step.
     FireCombatDamageDrawGrants(state, damaging_idx, damaging_num, damaging_events);
+    FireCombatDamageLoseGame(state, damaging_idx);       // Gorgons: Vraska's Assassin tokens
     FireCombatDamageHandMvAltWin(state, damaging_idx);   // W1-4 Atemsis (last; see the helper)
     if (state.players[opp_idx].life > 0 && state.players[active].life > 0)
     { ResolveProphetsCombatDamage(state, active, prophets); }

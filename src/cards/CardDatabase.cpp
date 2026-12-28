@@ -889,6 +889,9 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
         // meaningful on an instant or sorcery; a permanent's replicate is Hatchery Sliver's
         // grants_replicate_to_subtypes route. The cost is multiplied by the searched count, so it
         // must be flat for the same reason kicker_cost must be.
+        // Gorgons: every tap-ability row learns its source's colours (Visara's "destroy target creature" is stopped by
+        // protection from black, CR 702.16b). Read only by the destroy_target_creature legality test.
+        for (CardParams::TapDiscardAbilityParam& tda : def.params.tap_discard_abilities) { tda.src_colors = def.card.m_color_mask; }
         if (def.params.spell_replicate_cost.has_value())
         {
             if (!def.card.IsInstant() && !def.card.IsSorcery())
@@ -3854,6 +3857,14 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
             ab.color    = col.empty() ? 0 : col[0];
             ab.no_regen = ta.value("no_regen", false);
             ab.no_tap   = ta.value("no_tap", false);   // 8 Rack R8-G (Pack Rat)
+            ab.discard  = ta.value("discard", true);   // Gorgons: false = "{T}: <effect>" with no discard (Visara)
+            // Gorgons: an unknown effect string used to resolve silently as nothing (TapDiscardTargeted false, no branch
+            // in ResolveTapDiscardEffect); the known set is closed, so a typo is a load error. (int11: + 8 Rack's
+            // token_copy_self, Pack Rat.)
+            if (ab.effect != "draw" && ab.effect != "destroy_target_color_permanent" && ab.effect != "damage_any_target"
+                && ab.effect != "damage_each_creature_and_player" && ab.effect != "destroy_target_creature"
+                && ab.effect != "token_copy_self")
+            { throw std::runtime_error("tap_discard_abilities: unknown effect '" + ab.effect + "'"); }
             p.tap_discard_abilities.push_back(std::move(ab));
         }
     }
@@ -4225,6 +4236,9 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.monstrosity_counters                     = params.value("monstrosity_counters", 0);
     p.monstrous_destroy_target_opp_non_subtype = params.value("monstrous_destroy_target_opp_non_subtype", std::string{});
     p.monstrous_destroy_all_non_subtype        = params.value("monstrous_destroy_all_non_subtype", std::string{});
+    // ---- Gorgons: Vraska the Unseen's Assassin token / Gaze of Granite (see CardParams) ----
+    p.combat_damage_to_player_loses_game = params.value("combat_damage_to_player_loses_game", false);
+    p.destroy_each_nonland_mv_le_x       = params.value("destroy_each_nonland_mv_le_x", false);
     if (p.monstrosity_cost.has_value() != (p.monstrosity_counters > 0))
         throw std::runtime_error("monstrosity_cost and monstrosity_counters > 0 must be given together");
     if ((!p.monstrous_destroy_target_opp_non_subtype.empty() || !p.monstrous_destroy_all_non_subtype.empty())

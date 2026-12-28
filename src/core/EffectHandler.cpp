@@ -1083,6 +1083,13 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                 // Verse call (lockstep). One param test else.
                 if (def.params.destroy_all_type_mask != 0)
                 { ResolveDestroyAll(state, entry.controller_index, def, entry.tutor_target); }
+                // Gorgons: Gaze of Granite -- the cast's X (entry.chosen_x) and pre-float pin (entry.tutor_target).
+                // Rollout twin in apply_one beside its ResolveDestroyAll call (lockstep).
+                if (def.params.destroy_each_nonland_mv_le_x)
+                {
+                    ResolveDestroyEachNonlandMvLeX(state, entry.controller_index, def, entry.chosen_x.value_or(0),
+                                                   entry.tutor_target);
+                }
                 // P19 Psychic Puppetry: "You may tap or untap target permanent." -- the searched "@pup/<target>/<mode>"
                 // pin. Rollout twin in apply_one beside its Force of Vigor call (lockstep).
                 if (def.params.tap_or_untap_target_permanent)
