@@ -722,9 +722,22 @@ covers a lone Karoo as well as two, at every kept size >= 3.
 
 CPU per mulligan game: 138-149 s with look-ahead, 11-12 s with the buckets.
 
-## Shrines (USER 2026-12-28; A/B running)
+## Shrines (USER 2026-12-28; ADOPTED)
 
 USER: *"We should try doing what the other agent has done for Cantrips and enabling the discard heuristic for mulligan bottoming."* The
 ladder is `docs/design/shrines/discard-buckets.md`. Test: up to 100 paired mulligan games each in Standard and 2HG, d5 b20, seeds from
 271430000, library reshuffled after the bottom in both arms. Bar: the USER's Panglacial ruling (no significant loss once the look-ahead is
-confounded). Results: pending.
+confounded).
+
+| Format | Paired mulligan games | Look-ahead | Buckets | Buckets - look-ahead (se) | Slower / faster |
+|---|---|---|---|---|---|
+| Standard, confounded | 49 | 6.878 | 6.679 (56 games) | -0.224 (0.098) | 6 / 16 |
+| 2HG, confounded | 53 | 6.811 | 6.709 (55 games) | -0.151 (0.091) | 7 / 14 |
+
+**No loss in either format, so the buckets are adopted.** Work per mulligan game: 621,000 against 32,000 units in Standard, 479,000 against
+30,000 in 2HG. CPU 1,296 s against 53 s, and 690 s against 30 s.
+
+Limits: the agent stopped the run after 3 h 53 min, at 322 of 600 jobs, because the look-ahead games would have needed about six more hours.
+Up to 12 long games were in flight and are missing, so the sample leans slightly towards quicker games. The look-ahead as dealt was not
+measured: expect ground truth to read slower from the lost peek, as for Panglacial Ramp (about +0.11 turns per game). The buckets as dealt
+play level with the confounded buckets (-0.056 (0.143) and -0.036 (0.147), confounded minus as dealt), as a policy without look-ahead should.

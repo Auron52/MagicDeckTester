@@ -1,6 +1,6 @@
 # DRAFT: Shrines cleanup-discard buckets (also the mulligan-bottom order)
 
-**Status: BUILT 2026-12-28 as the default under test; the ladder is still the USER's to settle** (section 7 has the open calls).
+**Status: BUILT and ADOPTED for mulligan bottoming 2026-12-28 (no loss in the confounded comparison, `../bucket-bottoming-test-lever.md`); the ladder is still the USER's to settle** (section 7 has the open calls).
 USER 2026-12-28: *"We should try doing what the other agent has done for Cantrips and enabling the discard heuristic for mulligan
 bottoming."* Code: `ShrinesProvider::CleanupDiscardCandidates` (`MTG_SHRINES_BUCKET_DISCARD`) and `ShipsBucketBottoming`
 (`MTG_SHRINES_BUCKET_BOTTOM`), both default ON. It ranks cleanup, the mulligan bottom before a keep table, and the order of Calm Waters'
