@@ -166,6 +166,13 @@ const std::vector<std::pair<const char*, std::vector<std::pair<const char*, int>
               { "Search for Tomorrow", 2 }, { "Utopia Sprawl", 4 }, { "Forest", 2 }, { "Temple Garden", 1 },
               { "Overgrown Tomb", 2 }, { "Windswept Heath", 2 }, { "Reflecting Pool", 2 }, { "Indatha Triome", 1 },
               { "Toxic Deluge", 1 } } },
+        // Discard Land Destruction (USER list 2026-12-28, decks/Discard Land Destruction/*.cod).
+        { "Discard Land Destruction", {
+              { "Consuming Vapors", 1 }, { "Go for the Throat", 1 }, { "Mind Twist", 1 }, { "Rain of Tears", 1 },
+              { "Hymn to Tourach", 4 }, { "Victim of Night", 2 }, { "Rancid Earth", 4 }, { "Dark Ritual", 4 },
+              { "Sinkhole", 4 }, { "Liliana Vess", 2 }, { "Phyrexian Arena", 1 }, { "Dimir Aqueduct", 2 },
+              { "Strip Mine", 1 }, { "Swamp", 22 }, { "Helldozer", 2 }, { "Hypnotic Specter", 4 },
+              { "Tourach, Dread Cantor", 4 } } },
         { "Wizards", {
               { "Azami, Lady of Scrolls", 3 }, { "Patron Wizard", 4 }, { "Stonybrook Banneret", 4 },
               { "Island", 20 }, { "Sage of Epityr", 1 }, { "Faerie Seer", 4 }, { "Cavern of Souls", 1 },
@@ -243,6 +250,8 @@ const std::vector<CtlDeck>& CtlDecks()
         { "Pinger", "Pinger", { "Razorfin Hunter", "Master of Cruelties", "Basilisk Collar", "Gorgon's Head",
                                 "Curiosity" } },
         { "Reduce Cost Sorceries", "ReduceCostSorceries", { "Increasing Ambition", "Debt to the Deathless" } },
+        { "Discard Land Destruction", "DiscardLandDestruction", { "Rancid Earth", "Helldozer", "Sinkhole",
+                                                                  "Rain of Tears", "Tourach, Dread Cantor" } },
     };
     return v;
 }
