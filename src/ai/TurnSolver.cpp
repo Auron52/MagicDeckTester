@@ -103427,7 +103427,7 @@ static bool LodgeUntapDeadInSelection(const GameState& state, const std::vector<
 // MTG_GATE_ATTRIB (DEFAULT OFF; diagnostic, step-2 scoping 2026-12-27). Read ONLY inside the mana oracle's
 // observe-mode enumeration (manaoracle::t_gate_observe, the oracle's own copy of the menu; never live play), so it
 // cannot move a game. For every subset the observe pass admits that the NORMAL enumeration would have refused on mana
-// grounds, it prints `[gate-attrib] t<turn> pre=<0|1> hand=<n> <first refusing gate>: <actions>`: the gate that
+// grounds, it prints `[gate-attrib] job=<job> gi=<i> t<turn> pre=<0|1> hand=<n> <first refusing gate>: <actions>`: the gate that
 // produced the oracle's ENUM-GAP for that plan. The odometer's per-selection mana tests (scalar bound, selection-exact
 // gate, its reducer refinement) are re-asked per selection here, since observe mode lifts them before the body runs.
 namespace gateattrib
@@ -106805,8 +106805,10 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                 nm += c.card_name.str();
                 if (c.chosen_x > 0) { nm += "(x" + std::to_string(c.chosen_x) + ")"; }
             }
-            std::fprintf(stderr, "[gate-attrib] t%d pre=%d hand=%zu %s: %s\n", state.turn_number, is_pre_combat ? 1 : 0,
-                         state.ActivePlayer().hand.size(), ga_refuse, nm.c_str());
+            // job= / gi= (batch job name, job-local game index): a pooled census attributes each line to its job/arm.
+            std::fprintf(stderr, "[gate-attrib] job=%s gi=%d t%d pre=%d hand=%zu %s: %s\n",
+                         escstats::t_job != nullptr ? escstats::t_job : "-", escstats::t_gi, state.turn_number,
+                         is_pre_combat ? 1 : 0, state.ActivePlayer().hand.size(), ga_refuse, nm.c_str());
         }
         {
             static const int s_dbg_multi_off = EnvInt("MTG_DBG_MULTI", 0);
