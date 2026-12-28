@@ -1055,3 +1055,16 @@ then units in box_lane. PW Stage 4 (14 cores cap 17) still running.
   own > Recruiter > Krark > Yusri > Efreet > Scoundrel).
 - Open USER Qs: Fiery order; CF-1..7; F-1..3, C-1..3, G-1..3; PW Bolas own Oath (default no); EE Wave change on
   feature/control-mode myself (default no).
+
+## Snapshot 20 (2026-12-28 ~11:45Z) -- USER: land decks + viewer first, then a mulligan profile for a 10-reference deck; continue autonomously overnight
+- Box layout: claude-box.lock = PW Stage 4 (cores 0-19, cap 18, admit 25%: ~9 cores busy, ~180/1000 at 11:20, ETA ~5 h).
+  NEW side slot claude-side.lock = cores 20-31, cap 4 GB, light runs only. Builds MTG_BUILD_JOBS=4 on claude-build.lock.
+- Side slot now: Coin Fiery A/B (build/scratch/coin-fiery-ab/run.sh -> {A,B}.{out,err}, done; A = worktree
+  coin-fiery-base-20261228 @1c03cf1c4, B = coin-fiery-target-20261228 @7cb24faaf; 400 std 61001+c + 100 2HG 62001+c, d5 b20,
+  6 threads each). Bar net<=0 + slower recover d8 b0; then land with GT.
+- Agents (Opus): keep-table/discard (wip/keeptable-discard-20261228; STEP 1 bucket KEEP rule for decks with no table, STEP 2 tie-break);
+  Curses landing prep (wip/curses-land-20261228); Triple Triad toward suite (wip/triple-land-20261228); PW landing prep
+  (wip/pw-land-20261228, waits on stage4.done for profile/cost). Parent lands each via push_queue (smoke+reg+GT accept).
+- After landings: mulligan-profile candidates (no table, >=10 refs): Blood Sun 12; Panglacial (other machine), Modern Auras,
+  Firebreathing, Donate (K17 PAUSED 81%), Coin Flip, Buyback 10 each. Which one = USER call (default: resume Donate K17).
+- Cron eb68aa5d (2-hourly :47, session-only) tracks this.
