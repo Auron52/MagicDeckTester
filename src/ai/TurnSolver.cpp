@@ -34792,6 +34792,35 @@ TurnSolver::MainContinuationScope::MainContinuationScope(int max_turns, bool sec
 { t_main_continuation = {true,max_turns,second_main,tt}; }
 TurnSolver::MainContinuationScope::~MainContinuationScope()
 { t_main_continuation = {saved_live,saved_max_turns,saved_second_main,saved_tt}; }
+// THE OFFER PROBES ARE COMPLETE AT A NATIVE MAIN-PHASE PRIORITY WINDOW (Triple Triad 2026-12-28, seed 7350013 gi 12:
+// "native main continuation has no current search horizon", rc=134). AppendSubdecisionAxes' dredge probes (the
+// adaptive first-offer and the Gods singleton record) and its Keranos probe apply a candidate to a scratch copy only to
+// read what that plan's own chooser saw: ScriptedDredge / ScriptedKeranosTargets installed by the probe's
+// ApplyPlanDirectBody, at the probe's depth. When that apply opens a native priority window (an owned-stack deck), the
+// rest of the main is a NEW priority decision: RunNativeMainContinuation opens MainPreparationContextScope, which
+// installs a fresh ScriptedDredge{empty} and ScriptedKeranosTargets{empty} for the whole continuation (its search and
+// its committed apply), and the apply then ends with NativeMainCompleted -- no old trailing work runs. Pending Keranos
+// triggers flush BEFORE the window (below, at the site), under the probe's chooser. So nothing after the window can
+// reach the probe's answer: it is fixed when the window opens, and ending the probe there with NativeMainCompleted
+// gives the same answer.
+// WHERE IT APPLIES: only where the continuation has NO search horizon to run under -- an enumeration nested in the REAL
+// game's apply (ApplyPlanLive under AIEngine::TakeTurn: a breakpoint occurrence's BpEnumEntryFor), where the live
+// apply's own windows hand back to the executor (LiveMainPriorityBoundary) but a probe one level deeper reached
+// RunNativeMainContinuation with no MainContinuationScope and no greedywindow frame, and threw. Triple Triad reaches
+// the dredge probe through its opponent pool's deck_has_dredge. Inside a search (a horizon is live) the probe keeps
+// running the continuation, byte-identical to before. Ending it there too is also answer-identical and removes a
+// nested SolveWithLookahead per window-reaching probe, but it measured 3.75x wall on Triple Triad s7350019 gi 18
+// (256 s -> 960 s user, same outcome and digest, FEWER units 1.54M -> 1.27M; line-payer search applies 254K -> 9.5M).
+// Most likely the dredge probe applies are not billed to the decision budget and the nested search was what drained it
+// for a window-reaching probe, so more priced enumeration ran on, each list probed in full. That collapse wants a probe
+// charge first (wildpairfan::ProbeCharge is the shape); see logs/tt-native-crash/report.md on wip/tt-native-crash.
+static bool NativeWindowClosesOfferProbe()
+{
+    if (t_main_continuation.live && greedywindow::t_depth >= 0) { return false; }   // searchable: run it as before
+    return (g_dredge_probe_offer != nullptr && g_apd_depth == g_dredge_probe_depth)
+        || (g_dredge_singleton_record != nullptr && g_apd_depth == g_dredge_singleton_record_depth)
+        || (g_keranos_probe_offer != nullptr && g_apd_depth == g_keranos_probe_depth);
+}
 static void RunNativeMainContinuation(const GameState& state, bool pre,
     const std::function<void(const TurnSolver::Plan&)>& apply);
 // Test-only observer; disabled during speculative solves and null in all play.
@@ -94748,6 +94777,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         if (HumanPlayActive()) { throw HumanMainPriorityBoundary{std::nullopt,requested_suffix}; }
         if (!t_main_continuation.live && g_live_resolve != nullptr && g_apd_depth == g_live_resolve_depth)
         { throw LiveMainPriorityBoundary{}; }
+        // An offer probe with no horizon to search the rest of this main under (NativeWindowClosesOfferProbe): its
+        // answer is complete here, so its scratch apply ends as the continuation would have ended it.
+        if (NativeWindowClosesOfferProbe()) { throw NativeMainCompleted{}; }
         const bool recording = out_breakpoint && response_sink;
         if (recording) { bp_sink_push(response_sink); }
         const auto run_continuation = [&]
