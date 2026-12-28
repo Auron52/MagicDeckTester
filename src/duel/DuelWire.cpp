@@ -246,6 +246,7 @@ static_assert(sizeof(Card) == 136, "Card changed: put the new member on the duel
     X("mv_animated_p1", mv_animated_p1, bool) X("ts_stamp", ts_stamp, int) X("ts_anim_stamp", ts_anim_stamp, int)    \
     X("monument_b0", monument_b0, bool) X("monument_b1", monument_b1, bool) X("monument_b2", monument_b2, bool)       \
     X("maze_shield_eot", maze_shield_eot, bool)                                                                       \
+    X("temp_deathtouch", temp_deathtouch, bool)   /* Gorgons: Reaper of the Wilds */                                \
     X("cant_regen_this_turn", cant_regen_this_turn, bool)   /* P9 (Jaya) */                                         \
     X("tez_animated_44", tez_animated_44, bool)   /* Tezzeret, Betrayer of Flesh -2 */                              \
     X("hexfrom_w", hexfrom_w, bool) X("hexfrom_u", hexfrom_u, bool) X("hexfrom_b", hexfrom_b, bool)  /* P24 */        \

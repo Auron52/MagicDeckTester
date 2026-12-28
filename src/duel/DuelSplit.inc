@@ -2926,7 +2926,7 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
     }
     XInfo xinfo = InfoOf(X);
     // X's own instant-speed windows in its coming turn, read on X's state as RunDuel reads them (x_own_windows).
-    X.thread.Run([&] { xinfo.x_own_windows = opresp::ActiveWindows(X.st); });
+    X.thread.Run([&] { xinfo.x_own_windows = opresp::ActiveWindows(X.st) | opresp::ReaperActiveWindows(X.st); });   // + Gorgons: Reaper
     YBrief yb = Y.Brief(xinfo, round, oi, cfg);
     PublicView& pv = yb.pv;
     if (X.cfg->land_life && round > 1 && !extra_turn) { EndOfTurnFetchCracks(X, round, cfg, gi); }

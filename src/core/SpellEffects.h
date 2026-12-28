@@ -12352,6 +12352,7 @@ inline bool CreatureHasFirstStrike(const Permanent& creature, const GameState& s
 inline bool CreatureHasDeathtouch(const Permanent& creature, const GameState& state)
 {
     if (creature.card.HasKeyword(Keyword::Deathtouch)) { return true; }
+    if (creature.temp_deathtouch) { return true; }   // Gorgons: Reaper of the Wilds' "{B}: gains deathtouch until EOT"
     for (const Permanent& source : state.battlefield)
     {
         if (source.controller_index != creature.controller_index || source.def_absent) { continue; }
@@ -15971,6 +15972,7 @@ inline bool LandfallTargetFoldKey(const GameState& state, const Permanent& p, st
         || p.cant_regen_this_turn   // P9 (nogreedy): Jaya's "can't be regenerated this turn"
         || p.maze_shield_eot                                                      // W3-OFF: Maze
         || p.monstrous                                                            // Gorgons
+        || p.temp_deathtouch                                                      // Gorgons: Reaper
         || p.walker_dmg_destroys)                                                 { return false; }   // Gorgons: Vraska +1
     if (!mix_doom && (p.temp_haste || p.exile_at_end || p.sac_at_end_step
                       || p.destroy_at_end_if_attacked || p.unearthed))           { return false; }
@@ -22440,6 +22442,34 @@ inline void UntapOnAnyCreatureDies(GameState& state)
     }
 }
 
+// ---- Gorgons: REAPER OF THE WILDS -- "Whenever another creature dies, scry 1." (implementer 3) -----------------------
+// CardParams::any_other_creature_dies_scry. A leaves-the-battlefield trigger LOOKS BACK IN TIME (CR 603.10a): a Reaper
+// that dies in the SAME event as other creatures (a combat-damage SBA pass, a sweeper, a simultaneous destroy) still
+// triggers for each of them. The hub (OnCreatureDies -> ResolveDeathScryWatchers) walks the LIVE board after the erase,
+// so each batch death site records the Reapers leaving with the batch in this scope before its OnCreatureDies loop
+// (DeathScryLkiScope::Note per dead card); the watcher counts live Reapers plus the recorded ones, never the dead
+// creature itself ("another"). Nested scopes stack (a death trigger's own batch pushes on top and pops back).
+// A duel PROJECTION is never a watcher here: the real Reaper lives in the other side's state (see the card's PARTIAL).
+struct DeathScryLki { int number; int controller; int n; std::string name; };
+inline thread_local std::vector<DeathScryLki> g_death_scry_lki;
+struct DeathScryLkiScope
+{
+    std::size_t mark;
+    DeathScryLkiScope() : mark(g_death_scry_lki.size()) {}
+    ~DeathScryLkiScope() { g_death_scry_lki.resize(mark); }
+    DeathScryLkiScope(const DeathScryLkiScope&) = delete;
+    DeathScryLkiScope& operator=(const DeathScryLkiScope&) = delete;
+    void Note(const Card& c, int controller)
+    {
+        if (c.m_number == 0 || c.m_number >= GameState::kDuelProjectionBase) { return; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || d->params.any_other_creature_dies_scry <= 0) { return; }
+        g_death_scry_lki.push_back({ c.m_number, controller, d->params.any_other_creature_dies_scry, c.m_name.str() });
+    }
+};
+// Defined beside ResolveDiscardScryTriggers (after ScryTop / ScriptedTopChoice).
+inline void ResolveDeathScryWatchers(GameState& state, const Card& dead_card);
+
 // `dead_owner`: the dead card's OWNER, whose graveyard the death site pushed it into (CR 400.3) and whose
 // graveyard / library / control the "put into a graveyard" and "return it ... under its owner's control"
 // clauses below read. < 0 = the controller (equal for everything but a stolen creature).
@@ -22467,6 +22497,7 @@ inline void OnCreatureDies(GameState& state, int dead_controller, const Card& de
     // sacrifice chokepoint (SacrificePermanentAt) routes land / artifact sacrifices through here too.
     if (dead_card.IsCreature()) { state.creature_died_this_turn = true; }
     if (dead_card.IsCreature()) { UntapOnAnyCreatureDies(state); }   // W1-2: Goblin Sharpshooter (deck-gated)
+    if (dead_card.IsCreature()) { ResolveDeathScryWatchers(state, dead_card); }   // Gorgons: Reaper of the Wilds
     // LTB triggers fire on every death (Reveillark sacrificed to Carrion Feeder / Pod / combat).
     // Before the persist block: independent mechanics, and Reveillark itself has no persist.
     FireLeavesBattlefieldTriggers(state, dead_controller, dead_card);
@@ -28821,6 +28852,8 @@ inline void PerformDamageAllCreatures(GameState& state, int controller,
         }
     }
 
+    DeathScryLkiScope _dsl;   // Gorgons: a Reaper killed by the same sweep still sees the others (CR 603.10a)
+    for (const SweptDeath& d : died) { _dsl.Note(d.card, d.controller); }
     for (const SweptDeath& d : died)
     {
         OnCreatureDies(state, d.controller, d.card, d.was_token, d.minus_counters,
@@ -29593,6 +29626,8 @@ inline void DestroyFireTogether(GameState& state, int controller, const std::vec
                                 const std::vector<Permanent>& unearth_left)
 {
     GyShuffleBatch _gyb(state);   // simultaneous destroys: a graveyard shuffle waits for all of them
+    DeathScryLkiScope _dsl;       // Gorgons: a co-destroyed Reaper still sees the others die (CR 603.10a)
+    for (const DestroyedTogether& g : gone) { if (g.creature) { _dsl.Note(g.card, g.controller); } }
     FireUnearthedLeaves(state, unearth_left);
     bool noncreature_left = false;
     for (const DestroyedTogether& g : gone)
@@ -32130,6 +32165,8 @@ inline void ResolveEtbDividedCreatureDamage(GameState& state, int controller, co
             if (q.aura_attached_to == d.card.m_number) { q.aura_attached_to = 0; }
         }
     }
+    DeathScryLkiScope _dsl;   // Gorgons: Reaper look-back (CR 603.10a)
+    for (const DividedDeath& d : died) { _dsl.Note(d.card, d.controller); }
     for (const DividedDeath& d : died)
     {
         OnCreatureDies(state, d.controller, d.card, d.was_token, d.minus_counters,
@@ -53662,6 +53699,8 @@ inline int SbaKillDeadCreatures(GameState& state, const char* why)
                 if (e.equipped_to == d.card.m_number) { e.equipped_to = 0; }
             }
         }
+        DeathScryLkiScope _dsl;   // Gorgons: a Reaper dying in this SBA pass still sees the others (CR 603.10a)
+        for (const Dead& d : died) { _dsl.Note(d.card, d.controller); }
         for (const Dead& d : died)
         {
             if (g_play_event_sink && !g_tap_speculating)
@@ -53801,6 +53840,8 @@ inline int ResolveAllCreaturesMinusX(GameState& state, int controller, const Car
         left.reserve(died.size() + unearth_left.size());
         for (const Dead& d : died) { left.emplace_back(d.card, d.controller); }
         for (const Permanent& u : unearth_left) { left.emplace_back(u.card, u.controller_index); }
+        DeathScryLkiScope _dsl;   // Gorgons: a Reaper killed by the same -X/-X still sees the others (CR 603.10a)
+        for (const Dead& d : died) { _dsl.Note(d.card, d.controller); }
         // Massacre Wurm's drains FIRST, for every death of the pass: they all trigger on this one event, before any
         // death trigger below can return a creature as a NEW object (an undying return must not watch deaths that
         // happened before it entered). The look-back list holds the others that left with it.
@@ -68912,6 +68953,7 @@ inline void EotWindowEndOfTurnReset(GameState& state)
         p.cant_regen_this_turn = false;   // P9: Jaya's "can't be regenerated this turn" ends too
         p.temp_hexproof = false;   // P3 (lockstep with temp_indestructible)
         p.SetTempHexproofFromMask(0);   // P24 Veil of Summer (lockstep with temp_hexproof)
+        p.temp_deathtouch = false;   // Gorgons: Reaper of the Wilds' until-EOT deathtouch (lockstep with temp_hexproof)
         p.is_animated           = false;
         p.animated_printed_types = false;
     }
@@ -78436,6 +78478,7 @@ inline bool SacLandTwins(const GameState& state, const Permanent& a, const Perma
             || p->destroy_at_end_if_attacked || p->return_at_end_step || p->unearthed || p->temp_base_set
             || p->RegenShields() != 0                                                  // P9 shield
             || p->maze_shield_eot   // W3-OFF: Maze of Ith's until-EOT prevention
+            || p->temp_deathtouch   // Gorgons: Reaper of the Wilds' until-EOT deathtouch
             || p->cant_regen_this_turn                                                 // P9 Jaya's bit
             || p->monstrous                                                            // Gorgons: monstrous
             || p->marked_for_destruction || p->islandize_target != 0 || p->paired_with != 0
@@ -83408,6 +83451,39 @@ inline void ResolveDiscardScryTriggers(GameState& state, int controller, int n, 
     }
 }
 
+// Gorgons: Reaper of the Wilds' death watcher (see DeathScryLkiScope above for the look-back). Each REAL Reaper (not a
+// duel projection, not definition-less) controlled by the ACTIVE player -- ScryTop reads the active library, and in a
+// duel side's own state the active player is that side (the Curator convention) -- other than the dead creature
+// triggers once per death, live or recorded as leaving in the same event. Each trigger is its own scry N (a fresh look:
+// a card bottomed by the first is not seen by the second), resolved at once through the shared ScryTop (human: the
+// top chooser, one prompt per trigger; a non-clairvoyant duel's real resolution: its blind chooser when installed), under
+// ScriptedTopChoice(-1) so no outer pin (a land drop's, a burn's) is consumed by it. Inside a search the disposition is
+// ScryTop's own (HeuristicTopDisposition unless pinned) -- the convention of every mid-resolution scry watcher (Curator's
+// discard watcher, Marit Lage's Slumber). Under Humility LookupCached returns the ability-loss twin: no trigger.
+inline void ResolveDeathScryWatchers(GameState& state, const Card& dead_card)
+{
+    std::vector<std::pair<int, std::string>> fires;   // (scry N, source name) per trigger
+    const int me = state.active_player_index;
+    for (const Permanent& w : state.battlefield)
+    {
+        if (w.controller_index != me || w.def_absent || w.card.m_number == dead_card.m_number
+            || w.card.m_number >= GameState::kDuelProjectionBase) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(w.card);
+        if (d == nullptr || d->params.any_other_creature_dies_scry <= 0) { continue; }
+        fires.emplace_back(d->params.any_other_creature_dies_scry, w.card.m_name.str());
+    }
+    for (const DeathScryLki& r : g_death_scry_lki)
+    {
+        if (r.controller != me || r.number == dead_card.m_number) { continue; }
+        bool live = false;   // a recorded Reaper still on the battlefield (a nested batch) is already counted above
+        for (const Permanent& w : state.battlefield) { if (w.card.m_number == r.number) { live = true; break; } }
+        if (!live) { fires.emplace_back(r.n, r.name); }
+    }
+    if (fires.empty()) { return; }
+    const ScriptedTopChoice _no_pin(-1);
+    for (const auto& [n, src] : fires) { ScryTop(state, n, src + " (a creature died: scry)"); }
+}
+
 
 // The human's default when the plan names no own target: our LOWEST-power legal creature (the cheapest
 // body to trade for a tapped basic), else the opponent target. -1 = nothing legal.
@@ -83488,6 +83564,7 @@ inline std::string RemovalSelfTargetFoldKey(const GameState& s, const Permanent&
         | (p.temp_base_set ? 268435456 : 0));               // Allosaurus Shepherd's until-EOT base set
     if (p.AttacksThisTurn() != 0) { k += "|atk"; add(p.AttacksThisTurn()); }   // Moraug's attack count (gated)
     if (p.return_at_end_step) { k += "|ret"; }   // Ilharg put body: returns to hand at end step (gated)
+    if (p.temp_deathtouch) { k += "|dt"; }   // Gorgons: Reaper of the Wilds' until-EOT deathtouch (gated)
     if (p.maze_shield_eot) { k += "|mz"; }   // W3-OFF: Maze of Ith's until-EOT combat-damage prevention (gated)
     if (p.enduring_noncreature) { k += "|encr"; }   // Enduring Innocence's noncreature return (gated)
     if (p.chosen_player >= 0) { k += "|cp"; add(p.chosen_player); }   // Stuffy Doll's chosen player (gated)

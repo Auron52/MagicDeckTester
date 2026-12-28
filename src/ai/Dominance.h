@@ -1059,7 +1059,8 @@ inline bool AtCleanBoundary(const GameState& s)
             || p.return_at_end_step || p.unearthed || p.temp_base_set
             || p.RegenShields() != 0   // P9: a regeneration shield (until end of turn)
             || p.cant_regen_this_turn   // P9 (nogreedy): Jaya's "can't be regenerated this turn"
-            || p.maze_shield_eot) { return false; }   // W3-OFF: Maze of Ith's until-EOT prevention
+            || p.maze_shield_eot   // W3-OFF: Maze of Ith's until-EOT prevention
+            || p.temp_deathtouch) { return false; }   // Gorgons: Reaper of the Wilds' until-EOT deathtouch
         if (p.temp_lifelink)                                        { return false; }   // Heliod until-EOT grant
         if (p.temp_double_strike)                                   { return false; }   // Valiant Knight until-EOT grant
         if (p.temp_vigilance)                                       { return false; }   // End-Raze Forerunners until-EOT grant
