@@ -166227,7 +166227,29 @@ static BpEnumEntry* BpEnumEntryFor(const GameState& state, bool is_pre_combat,
             bpuse::g_raw_keys.insert(raw);
             bpuse::g_full_keys.insert(key);
         }
-        if (cache.size() >= (obs_retain ? ObserverBpCap() : bp_enum_cap) || !plancache::Fits(psz))
+        // MTG_BP_CACHE_KEEP_CURRENT (DEFAULT ON; =0 restores clear-on-full every time; orchard-walk-cost 2026-12-28).
+        // When the cache is full and holds ONLY entries this decision derived, keep them and refuse the new list (it is
+        // served from the scratch entry below, exactly as a list too big for the pool is) instead of clearing them all.
+        // A search revisits its breakpoint continuations once per pass, cyclically, so a working set larger than the
+        // pool made clear-on-full re-derive EVERY entry on EVERY pass (Hinata h102 T5, 3.2 GB pool: 3,721 derivations
+        // of 586 distinct >=1000-plan lists, each repeated 6-9 times, ~3,000 s); keeping the resident part serves it
+        // on every later pass. An entry an EARLIER decision derived still triggers the old wholesale clear, so the
+        // cache turns over between decisions as before. WALL-ONLY: admission is result-neutral (exact keys, isolated
+        // derivation channels, hit-equals-miss pricing -- see plancache), and a refusal is the scratch path the
+        // MTG_NO_BP_ENUM_CACHE world runs for every list. Verified on h102: digest and units identical (report).
+        const bool bp_cap_full = cache.size() >= (obs_retain ? ObserverBpCap() : bp_enum_cap);
+        const bool bp_over = bp_cap_full || !plancache::Fits(psz);   // ONE admission probe, as before (Refused / REFUSE_MOD)
+        bool bp_keep_current = false;
+        if (bp_over)
+        {
+            static const bool s_keep_current = EnvOn("MTG_BP_CACHE_KEEP_CURRENT", true);
+            if (s_keep_current && !cache.empty())
+            {
+                bp_keep_current = std::none_of(cache.begin(), cache.end(),
+                    [](const auto& kv) { return kv.second.epoch != g_decision_epoch; });
+            }
+        }
+        if (bp_over && !bp_keep_current)
         {
             if (BpEnumProbeOn()) { g_bp_enum_probe.clears.fetch_add(1, std::memory_order_relaxed); }
             // DIAGNOSTIC (MTG_BP_SCRATCH_KEEP=1): evicted entries are moved aside, not destroyed, so a caller
@@ -166261,7 +166283,8 @@ static BpEnumEntry* BpEnumEntryFor(const GameState& state, bool is_pre_combat,
             enummemo::t_cache.clear();
             plancache::Release(plancache::t_enum_bytes);
         }
-        const bool bp_fits = plancache::Fits(psz);
+        // A kept cache at its COUNT cap takes nothing more (the byte case is decided by Fits, after the enum memo gave way).
+        const bool bp_fits = !(bp_keep_current && bp_cap_full) && plancache::Fits(psz);
         PricedTraceEv("bp_store_fits", bp_fits ? 1 : 0);
         if (bp_fits)
         {
