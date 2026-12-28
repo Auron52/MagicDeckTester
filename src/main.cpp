@@ -450,6 +450,10 @@ static std::string EnchantTargetName(const GameState& s, int m_number)
     for (const Permanent& p : s.battlefield)
         if (p.card.m_number == m_number)
         { return p.card.m_name.str(); }
+    // A land this line's own fetch finds is a legal Aura host while it is still in the library.
+    for (const Card& c : s.ActivePlayer().library)
+        if (c.m_number == m_number)
+        { return c.m_name.str(); }
     return "#" + std::to_string(m_number);
 }
 
@@ -1359,7 +1363,8 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                            ? "look at top; put a snow card into hand"
                            : PermAbilityLabelFor(a.ability_mode, a.def));
                 // The Blood token's searched discard (Vampires A2); absent in human play.
-                if (a.ability_mode == Action::AbilityMode::BloodDraw && !a.discard_name.empty())
+                if ((a.ability_mode == Action::AbilityMode::BloodDraw
+                     || a.ability_mode == Action::AbilityMode::DiscardDamageCreature) && !a.discard_name.empty())
                 { tag += " (discard " + a.discard_name.str() + ")"; }
                 if (a.ability_mode == Action::AbilityMode::ThresholdLoot)
                 { tag += a.draw_target ? " (opponent draws)" : " (you draw)"; }
@@ -4230,6 +4235,10 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
             os << " },\n";
         }
     }
+    // One cast order per cast set on this menu (humanorder::FanMax): the count of sets listed that way, so a reader
+    // who picks by index knows that other orders exist and are asked for with --cast-order. Absent when nothing folded.
+    if (viewerplancap::Last().folded_order_sets > 0)
+    { os << "  \"orders_folded\": " << viewerplancap::Last().folded_order_sets << ",\n"; }
     // ---- FREE-EQUIP AFFORDANCE (human play only) --------------------------------------------
     // Every "attach this loose Equipment to that creature for {0}" move the ENGINE OFFERS on this
     // board, harvested from the FULL `plans` list and deduped by (equipment copy, host).

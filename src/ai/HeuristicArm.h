@@ -1279,6 +1279,20 @@ enum Slot : int
     BOTTOM_BLIND_ROLLOUTS,    // MTG_BOTTOM_BLIND_ROLLOUTS: TEST LEVER (same doc, arm B): the bottoming trial games play against ONE library re-shuffled from a seed of (game seed, hand) instead of the real order, shared by every candidate of the decision. Removes the clairvoyance, keeps the rollout judgement. DEFAULT OFF
     CONFOUND_BOTTOM3,         // MTG_CONFOUND_BOTTOM3: TEST LEVER (USER 2026-12-27, docs/design/bucket-bottoming-test-lever.md): per-job MTG_CONFOUND_BOTTOM=3 -- after the London bottoming decision (every route: rollouts, blind, bucket, stopgap, table) reshuffle the remaining library from the game seed AND re-salt the mid-game shuffles, so a clairvoyant bottom's peek is worthless. true = mode 3, false = no confound, unset = the process env (MTG_CONFOUND_BOTTOM3=1 is mode 3, else MTG_CONFOUND_BOTTOM's mode). A slot so the confounded and unconfounded arms of a bottoming A/B pool in ONE batch; the manifest refuses it beside an env MTG_CONFOUND_BOTTOM.
     CANTRIPS_BUCKET_BOTTOM,   // MTG_CANTRIPS_BUCKET_BOTTOM: SHIP opt-in (USER 2026-12-27, docs/design/bucket-bottoming-test-lever.md): Cantrips with NO keep table bottoms by its own discard buckets (CantripsProvider::ShipsBucketBottoming) instead of the clairvoyant rollouts. DEFAULT ON; =0 restores the rollouts. MTG_BOTTOM_VIA_DISCARD, when set, overrides it in either direction. A slot so a pooled A/B carries both arms
+    SHRINES_CAST_DOMINANCE,   // MTG_SHRINES_CAST_DOMINANCE  Shrines: the plan-list cast / land dominance premise. Default ON
+    SHRINES_TRIGGER_PRUNE,    // MTG_SHRINES_TRIGGER_PRUNE  Shrines: Rage to the face, Sanctum of All's and Calm Waters' menus. Default ON
+    SHRINES_LEGEND_PRUNE,     // MTG_SHRINES_LEGEND_PRUNE  Shrines: no cast of a second copy of a legendary enchantment. Default ON
+    SHRINES_GROVE_TRAILING,   // MTG_SHRINES_GROVE_TRAILING  Shrines: Sterling Grove's lead twin (before the casts) is not offered. Default ON
+    SHRINES_EDGE_BOUND,       // MTG_SHRINES_EDGE_BOUND  Shrines: the damage bound that refutes a node under its cutoff (a proof; TurnSolver EdgeNoWin). Default ON
+    SHRINES_LADDER_ASPIRATION, // MTG_SHRINES_LADDER_ASPIRATION  Shrines: a rollout-ladder pass starts at the win turn already in hand (DecisionProvider::LadderAspiration). Default ON
+    HORIZON_CLASS_FOLD,       // MTG_HORIZON_CLASS_FOLD  the last turn's nested candidate loop scores one plan per HorizonPlanClass key (an identity). Default ON
+    INERT_LAST_MAIN,          // MTG_INERT_LAST_MAIN  a rollout's cutoff turn plays its main phase idle where the provider proves the main cannot change that round (MainInertThisRound; an identity). Default ON
+    AURA_LINE_BOUND,          // MTG_AURA_LINE_BOUND  refuse a land-Aura / Serra's Sanctum line no payment can make before walking it (a proof; TurnSolver AuraLineRefused). Default ON
+    CASTDOM_LAZY_PAY,         // MTG_CASTDOM_LAZY_PAY  the cast-dominance fold asks the payer only of a plan about to eliminate another (same surviving list). Default ON
+    CASTDOM_INDEX,            // MTG_CASTDOM_INDEX  the cast-dominance fold finds a plan's dominators by index instead of comparing all pairs (same surviving list). Default ON
+    GREEDY_VALUE_BOUND,       // MTG_GREEDY_VALUE_BOUND  the greedy solve's value bound under GreedyValueIsSum (an identity). Default ON
+    PANGLACIAL_BUCKET_DISCARD, // MTG_PANGLACIAL_BUCKET_DISCARD  Panglacial Ramp's cleanup-discard buckets (USER 2026-12-27). Default ON; =0 -> the generic highest-mana-value rule
+    PANGLACIAL_BUCKET_BOTTOM, // MTG_PANGLACIAL_BUCKET_BOTTOM: SHIP opt-in (USER 2026-12-27, docs/design/bucket-bottoming-test-lever.md): Panglacial Ramp with NO keep table bottoms by its own discard buckets instead of the clairvoyant rollouts. Default ON; =0 the rollouts
     COUNT
 };
 
@@ -2502,6 +2516,20 @@ inline const char* Name(int slot)
         "MTG_BOTTOM_BLIND_ROLLOUTS",
         "MTG_CONFOUND_BOTTOM3",
         "MTG_CANTRIPS_BUCKET_BOTTOM",
+        "MTG_SHRINES_CAST_DOMINANCE",
+        "MTG_SHRINES_TRIGGER_PRUNE",
+        "MTG_SHRINES_LEGEND_PRUNE",
+        "MTG_SHRINES_GROVE_TRAILING",
+        "MTG_SHRINES_EDGE_BOUND",
+        "MTG_SHRINES_LADDER_ASPIRATION",
+        "MTG_HORIZON_CLASS_FOLD",
+        "MTG_INERT_LAST_MAIN",
+        "MTG_AURA_LINE_BOUND",
+        "MTG_CASTDOM_LAZY_PAY",
+        "MTG_CASTDOM_INDEX",
+        "MTG_GREEDY_VALUE_BOUND",
+        "MTG_PANGLACIAL_BUCKET_DISCARD",
+        "MTG_PANGLACIAL_BUCKET_BOTTOM",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

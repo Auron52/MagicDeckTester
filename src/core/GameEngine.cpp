@@ -313,6 +313,8 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
     // Chance Encounter and other upkeep triggers can win before the draw step.
     // Do not ask the viewer for another choice after that game has ended.
     if (CheckWinCondition(state)) { return; }
+    // ...nor after it killed us. Scoped to the Shrines' upkeep, the one trigger known to do it before our draw.
+    if (state.deck_has_upkeep_shrines && SelfHasLostUnderModel(state)) { NoteOwnDeath(state); return; }
     if (at <= static_cast<int>(ResumeAt::Draw))
     {
         DrawStep(state);
@@ -1380,6 +1382,11 @@ void GameEngine::UpkeepTail(GameState& state)
         CreateTokens(state, state.active_player_index, count, tok_p, tok_t, tok_subs, tok_col);
     }
 
+    // Shrines: the Hondens, Sanctum of All's put, Paradox Haze's additional upkeeps (consumes this crossing's share of
+    // scripted_shrine_crossing). Lockstep twin in SimulateUpkeepAfterArrivals; deck-gated -> inert elsewhere.
+    PerformUpkeepShrines(state);
+    // A Honden aimed at ourselves killed us (CR 704.5a): no later trigger, prompt or draw. RunTurnFrom ends the turn.
+    if (state.deck_has_upkeep_shrines && SelfHasLostUnderModel(state)) { return; }
     // Spore counters (the Thallid family), before the other upkeep triggers. Mirrors
     // TurnSolver::SimulateEndAndStartNextTurn (lockstep). Param-gated -> byte-identical elsewhere.
     PerformUpkeepSporeCounters(state);
@@ -1501,6 +1508,7 @@ void GameEngine::UpkeepTail(GameState& state)
         std::vector<int> grove_numbers;
         for (const Permanent& p : state.battlefield)
         {
+            if (OpponentHasLost(state)) { break; }   // an upkeep trigger already won the game: nothing left to ask
             if (p.controller_index != state.active_player_index) { continue; }
             const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
             if (d && d->activated_tutor != nullptr && d->params.sac_tutor_top_cost.has_value())
@@ -1631,13 +1639,16 @@ void GameEngine::BeginMainPhase(GameState& state, bool is_pre_combat)
         state.scripted_boundary_keranos = -1;
     }
     state.phase = is_pre_combat ? Phase::PreCombatMain : Phase::PostCombatMain;
-    if (is_pre_combat) { state.StampMain1Hand(PlayableTopLandNumber(state)); }   // main-2 land drop: newly arrived lands only (lockstep w/ SimulateEndAndStartNextTurn)
     state.step  = Step::MainPhase;
 
     // Rad counters mill at the beginning of the PREcombat main only (see ApplyRadMill). Before the
     // logger's phase marker so the mill is not attributed to a cast. Lockstep with the rollout.
     if (is_pre_combat) { ApplyRadMill(state, state.active_player_index); }
     if (is_pre_combat) { PerformKlothysFirstMain(state); }
+    if (is_pre_combat) { PerformFirstMainShrines(state); }   // the first-main Sanctums (lockstep: SimulateAfterUpkeepPriority)
+    // Main-2 land drop: newly arrived lands only. AFTER the beginning-of-main triggers, as the rollout stamps it (their mill
+    // and their draws are part of the hand main 1 opens with); it also tells PerformFirstMainShrines main 1 has begun.
+    if (is_pre_combat) { state.StampMain1Hand(PlayableTopLandNumber(state)); }
     // A reference recorded before Forbidden Orchard's tap trigger was corrected is replayed with every Orchard
     // tapped here, the start of the main 1 its Spirits were credited to (no-op otherwise; LegacyOrchardReplayTap).
     if (g_play_legacy_orchard_turn_tap)
@@ -1655,6 +1666,8 @@ void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
     {
         m_logger->StartPhase(state.turn_number, is_pre_combat ? "MAIN_1" : "MAIN_2", state.in_extra_turn ? state.extra_turns_taken : 0);
     }
+    // A Shrine trigger as the phase began ended the game (Stone Fangs' drain, Calm Waters' draw from an empty library).
+    if (is_pre_combat && state.deck_has_first_main_shrines && (state.player_lost_on_draw || OpponentHasLost(state))) { return; }
 
     // Initial cast pass. The AI resolves each cast before the next (we don't model
     // priority, so this reproduces legal sequential play: prowess/lords/spectacle and
@@ -1775,6 +1788,7 @@ bool GameEngine::RunQueuedExtraCombats(GameState& state, bool after_second_main)
 
 void GameEngine::CombatPhase(GameState& state, bool additional, bool after_second_main)
 {
+    ErasePhaseManaSources(state);      // Shrine Mana leaves with main 1, before the markers count the board (lockstep)
     state.StampCombatEntryMarkers();   // before the first combat can change either resource count
     // Mana empties when leaving the pre-combat main phase (CR 500.4): drop any reserve
     // floated this main phase. Mirrors TurnSolver::SimulateCombat (lockstep). Off

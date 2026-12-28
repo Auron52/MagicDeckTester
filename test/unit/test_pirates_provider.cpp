@@ -430,6 +430,7 @@ TEST_CASE("Pirates routing: every deck in decks/ resolves exactly as before, Pir
         // Cantrips (2026-12-22): CantripsProvider, routed by its instant/sorcery cast-trigger payoffs (damage to
         // each opponent, or keyworded tokens); generic cantrips are not signatures. Pinned once its profile landed.
         {"Cantrips", "Cantrips"},
+        {"Shrines", "Shrines"},   // onboarding 2026-12-27: ShrinesProvider (the per-Shrine triggers), above Sterling Grove's EnchantedEvening
     };
 
     namespace fs = std::filesystem;

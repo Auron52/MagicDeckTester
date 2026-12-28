@@ -6197,6 +6197,37 @@ struct CardParams
     bool                     klothys_first_main = false;
     bool                     ephara_upkeep_draw = false;
 
+    // ---- SHRINES (2026-12-27; docs/design/shrines/) ------------------------------------------------
+    // The Hondens' "at the beginning of your upkeep, ... for each Shrine you control" (PerformUpkeepShrines, both
+    // worlds). Each is the amount PER SHRINE; the count is read on resolution, once per copy of the trigger.
+    // upkeep_shrine_tokens makes that many upkeep_token_* tokens (NOT upkeep_creates_tokens, whose own loop would
+    // fire it a second time).
+    int                      upkeep_shrine_damage  = 0;
+    int                      upkeep_shrine_discard = 0;
+    int                      upkeep_shrine_tokens  = 0;
+    int                      upkeep_shrine_life    = 0;
+    // Sanctum of All: the upkeep search/graveyard put, and "if a triggered ability of ANOTHER Shrine you control
+    // triggers while you control N or more Shrines, it triggers an additional time" (0 = off; ShrineTriggerCopies).
+    bool                     upkeep_shrine_tutor        = false;
+    int                      shrine_trigger_doubler_min = 0;
+    // Paradox Haze: one additional upkeep after our first upkeep of the turn. Only the Shrine triggers are repeated
+    // (PerformUpkeepShrines); a deck pairing it with any other upkeep trigger is refused at stamp time.
+    bool                     extra_upkeep_after_first   = false;
+    // The Sanctums' "at the beginning of your first main phase" (PerformFirstMainShrines, both worlds).
+    bool                     first_main_shrine_mana  = false;   // Fruitful Harvest: X mana of any one color
+    bool                     first_main_shrine_loot  = false;   // Calm Waters: may draw X, then discard one
+    bool                     first_main_shrine_drain = false;   // Stone Fangs: each opponent loses X, we gain X
+    // The synthetic "Shrine Mana (N)" permanent only: a one-shot mana source erased as the main phase ends.
+    bool                     phase_mana_source = false;
+    // Serra's Sanctum's yield (LiveEnchantmentLands and the scaled-land mana sites) and Shattered Heights' ability (DiscardDamageLive).
+    bool                     mana_per_own_enchantment = false;
+    std::optional<ManaCost>  discard_damage_cost;
+    std::vector<std::string> discard_damage_types;
+    std::vector<std::string> discard_damage_subtypes;
+    std::string              discard_damage_per_own_subtype;
+    // A reviewed statement that the card's unmodelled abilities change nothing (Sphere of Safety, Tranquil Light).
+    bool                     inert_abilities_reviewed = false;
+
     // ---- Vampires B (2026-10-18): Captivating Vampire + Bloodline Keeper // Lord of Lineage --------
     // Every field below is new and gated (0 / empty / nullopt inert), so every deck that does not carry
     // one is byte-identical. Design: docs/design/vampires/design_B_lords.md §3-§4.
@@ -6727,6 +6758,28 @@ inline bool DefHasLandfallTrigger(const CardParams& p)
 // Populated from:
 //   - JSON files in src/cards/data/   (Tiers 1 & 2)
 //   - Registration calls in custom card files (Tier 3)
+// Does this card do anything at our upkeep besides the Shrine triggers? PerformUpkeepShrines repeats ONLY the Shrine triggers
+// in Paradox Haze's additional upkeep, so StampDeckTraits refuses a deck that pairs Haze with a card for which this is true.
+// Add a term here with every new upkeep param.
+inline bool DefHasNonShrineUpkeepTrigger(const CardParams& p)
+{
+    return p.upkeep_win_luck > 0 || p.each_upkeep_untap_all || p.upkeep_triad_exile_free_play || p.upkeep_adds_charge
+        || p.upkeep_creates_tokens > 0 || p.upkeep_tokens_per_plus_one_counter || p.upkeep_tokens_per_equipment
+        || p.spore_upkeep_self > 0 || p.spore_upkeep_each_fungus || p.upkeep_double_self_counters
+        || !p.storage_charge_mode.empty() || p.upkeep_snow_threshold > 0 || p.upkeep_sac_creates_token
+        || p.fading_counters > 0 || p.vanishing_counters > 0 || p.suspend_time_counters > 0 || p.upkeep_gy_reanimate
+        || p.cumulative_upkeep_opp_token || p.upkeep_sac_tutor_creatures > 0 || p.upkeep_look_top_chosen_type_to_hand
+        || p.upkeep_kinship_free_play || p.echo_cost.has_value() || p.upkeep_domain_repeat || p.upkeep_move_self_plus_counters
+        || p.upkeep_reorder > 0 || p.upkeep_sacrifice_creature > 0 || p.upkeep_destroy_least_power_creature
+        || p.hellbent_upkeep_draw > 0 || p.upkeep_draw > 0 || p.upkeep_life_loss > 0 || p.ephara_upkeep_draw
+        || p.cumulative_upkeep_cost.has_value() || p.cumulative_upkeep_add_red > 0 || p.upkeep_exchange_control_nonland;
+}
+
+// Sanctum of Fruitful Harvest's one-shot mana (CardParams::phase_mana_source): "Shrine Mana (N)", synthesised by the
+// loader for N = 1..kMaxShrineManaUnits.
+constexpr int kMaxShrineManaUnits = 24;
+inline std::string ShrineManaName(int n) { return "Shrine Mana (" + std::to_string(n) + ")"; }
+
 class CardDatabase
 {
 public:

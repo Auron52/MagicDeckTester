@@ -1,0 +1,30 @@
+{
+  "_comment": [
+    "Shrines (2026-12-27, part 1). Stone Fangs with three Shrines drains the last 3 as turn 4's main 1 begins, with nothing cast."
+  ],
+  "deck": "decks/Shrines/Shrines.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "turn": 3,
+  "opponent_life": 3,
+  "resume_at": "main2",
+  "battlefield": [
+    {
+      "name": "Sanctum of Stone Fangs"
+    },
+    {
+      "name": "Honden of Cleansing Fire"
+    },
+    {
+      "name": "Sanctum of Tranquil Light"
+    }
+  ],
+  "hand": [],
+  "library_filler": "Forest",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 0,
+  "max_turns": 6,
+  "expect_win_turn": 4,
+  "expect_opponent_life": 0
+}

@@ -245,6 +245,16 @@ struct RankObjectScope
 // Panglacial Wurm's within-turn fetch hold, the root ConsiderFetchHold's answer (DecisionProviders.cpp).
 bool LibrarySearchFetchHold(const GameState& state, const CardDefinition& fetch);
 
+// One option of Sanctum of All's upkeep put (SpellEffects.h ShrineTutorMenu / ShrineTutorOrder).
+struct ShrineTutorOption
+{
+    enum class Zone : std::uint8_t { Decline, Graveyard, Library };
+    Zone                  zone   = Zone::Decline;
+    const CardDefinition* def    = nullptr;
+    int                   number = 0;
+    bool                  already_controlled = false;   // the legend rule will take one copy at once
+};
+
 class DecisionProvider
 {
 public:
@@ -1162,6 +1172,24 @@ public:
     // may choose the opponent as the single autonomous in-plan target.
     virtual bool KeranosDamageFaceOnly(const GameState& s) const { (void)s; return false; }
 
+    // Honden of Infinite Rage's damage: may the target menu be narrowed to the opponent's face? A heuristic prune (it needs
+    // its own test), so the default keeps every legal target searched.
+    virtual bool ShrineDamageFaceOnly(const GameState& s) const { (void)s; return false; }
+
+    // Sanctum of Calm Waters ("you may draw X cards. If you do, discard a card"), the autonomous search only.
+    // ShrineLootDeclineOffered: is "decline" an option while the library holds more than X cards? (With X or fewer the
+    // engine always offers it.) ShrineLootRestrict: RESTRICT the discard menu `names`; `cards` is the hand the draw leaves,
+    // and the answer may read only that multiset and the battlefield (it is asked before and after the draw, and the two
+    // answers must agree). An emptied menu is ignored. Defaults: everything.
+    virtual bool ShrineLootDeclineOffered(const GameState& s, int controller) const { (void)s; (void)controller; return true; }
+    virtual void ShrineLootRestrict(const GameState& s, int controller, const std::vector<const Card*>& cards,
+                                    std::vector<InternedName>& names) const
+    { (void)s; (void)controller; (void)cards; (void)names; }
+
+    // Sanctum of All's upkeep put: ORDER the menu (entry 0 is the playout's pick beyond the horizon and keeps every tie), and
+    // optionally restrict it. The default only orders (DecisionProviders.cpp): USER question open, docs/design/analysis-Shrines.md.
+    virtual void ShrineTutorOrder(const GameState& s, int controller, std::vector<ShrineTutorOption>& menu) const;
+
     // A deck may refine fewer bottoming finalists in a specific game format.
 
     // ---- THE SCORED CANTRIP ORDER (docs/design/cantrip-search-optimization.md §3.2-3.3) -----------------
@@ -1828,6 +1856,17 @@ public:
     // this moves the test before both. Opt-in per provider so every other deck stays byte-identical (Blood Sun perf
     // step: 47% / 78% of the ceiling decisions' candidates were applied after the round was already won). Default false.
     virtual bool NestedRoundWinStop() const { return false; }
+    // LadderAspiration -- opt IN to ASPIRATION in the rollout ladder (TurnSolver FullSearchLine; the sparse ladder's default
+    // since 2026-11-25). Pass k >= 2 starts at the win turn pass k-1 reached, pass 1 at the win the game's previous decision
+    // committed: a real line already wins there, so only a line that wins by then matters. SOUND at every budget: a pass that
+    // wins by the bound has the unbounded pass's win turn, and one that does not is searched again from the root's own
+    // cutoff. Which of several equal wins is returned may differ. Default false (every other deck unchanged).
+    virtual bool LadderAspiration() const { return false; }
+    // MainInertThisRound -- a PROOF that nothing this deck can do from this first main phase on changes whether the opponent
+    // loses in this ROUND: combat's damage is what the board already deals, and no free or extra turn can follow in the round.
+    // A rollout on its CUTOFF turn (an incumbent wins by then, so only a win this round is read) then plays its mains idle
+    // instead of solving them (MTG_INERT_LAST_MAIN; checked by MTG_EDGE_BOUND_VERIFY). Default false.
+    virtual bool MainInertThisRound(const GameState& s) const { (void)s; return false; }
     // LazyCastTriggerTargetFan -- hold the SEARCHED CAST-TRIGGER TARGETS axis (Ulamog's "exile two target permanents";
     // Plan::cast_trigger_target_choice) as lazy clone fans (PbLazyLayout kFanCastTrigger) where the host asks for a lazy
     // list, instead of materialising W-1 clones per plan. EXACT: the same list, entry for entry (the lazy layout's
@@ -4513,6 +4552,11 @@ public:
     // MTG_UNPRUNED (UnprunedGate::SearchOrder) for the standing A/B.
     virtual bool WantsCastOrderingSearch() const { return false; }
 
+    // CastOrderOnlyPays -- in this deck, two orders of the same casts in one main phase differ in nothing but which mana
+    // paid and which casts got paid: no cast draws, no cast or arrival triggers, no spell reads what came before it.
+    // Read by the human menu's cast-order fold only (humanorder::FanMax, EngineFlags.h); autonomous play never asks.
+    virtual bool CastOrderOnlyPays() const { return false; }
+
     // PrunesAcceleratorWithoutPayoff -- payoff-prune gate (the ritual-guard's search-side analog; the user's
     // spec). A mana ritual is a ONE-TURN accelerant: its float empties at end of turn (identical to Hinata's
     // Reality Spasm untap). So a plan that casts a ritual but no PAYOFF -- a Dragon (creature), Dragonstorm
@@ -5752,6 +5796,13 @@ public:
     // enter-watcher or dies-watcher we control could fire on the entering card's types. It is
     // enumerated generously for the same failure-direction reason stated above -- which is the
     // argument this comment was already making, applied to the question that actually matters.
+    // ...and its same-turn half for a provider that prunes past the whitelist: with two copies of `def` in hand, may the
+    // LATER copy be cast as well (it would resolve while we control the first)? Default true.
+    virtual bool OfferSecondHandLegendCast(const GameState& /*s*/, int /*controller*/, const CardDefinition& /*def*/) const
+    { return true; }
+    // Sterling Grove's main-phase tutor: is the LEAD twin (activate BEFORE the plan's casts) worth offering beside the
+    // trailing one? It matters only when a cast of the same main phase draws. Default true.
+    virtual bool SacTutorTopLeadOffered(const GameState& /*s*/, int /*controller*/) const { return true; }
     virtual bool OfferDuplicateLegendCast(const GameState& s, int controller,
                                           const CardDefinition& def) const;
     // (The REDUNDANT-LEGEND FOLD, DuplicateLegendCastDominated below, extends this prune past the template whitelist
@@ -5995,6 +6046,13 @@ public:
     // field copies the entry with TurnSolver::CopyPlanView, and declares so with PlanListAdmitReadsLazyViews.
     struct PlanView { const std::vector<Action>* actions; const std::string* land; const void* plan = nullptr;
                       const void* lazy = nullptr; std::size_t lazy_fan = 0; int lazy_k = 0; };
+    // HorizonPlanClass -- an IDENTITY FOLD for the LAST turn's nested candidate loop (turn == max_turns, inside a rollout, no
+    // incumbent). There a plan is read for two things only: a win this turn, and the graded no-win leaf (the opponent's life
+    // once the next turn has begun). Return true and write a key such that two plans with one key, each applied as listed,
+    // give the same pair; the loop then scores the first and skips the rest. Default false (never folds).
+    // MTG_HORIZON_CLASS_VERIFY=1 scores every folded plan too and reports one that did better than its representative.
+    virtual bool HorizonPlanClass(const GameState& s, const PlanView& v, std::string& key) const
+    { (void)s; (void)v; (void)key; return false; }
     virtual bool PlanListFilterLive(const GameState&) const { return false; }
     // CastDominanceLive / CastDominanceClass -- a provider-DECLARED dominance premise for the engine's plan-list
     // CAST / LAND DOMINANCE FOLD (TurnSolver.cpp CastDominanceFold; Maze's End P7). Live is asked once per
@@ -6009,6 +6067,29 @@ public:
     enum : int { kCastDomAdd = 1, kCastDomLandOk = 2, kCastDomOpensBp = 4 };
     virtual bool CastDominanceLive(const GameState&) const { return false; }
     virtual int  CastDominanceClass(const GameState&, const CardDefinition&) const { return 0; }
+    // CastDominanceNeutral -- an action that is not a cast but takes part in the fold unchanged: "P + this action" loses to
+    // "P + one more cast + this action" exactly as P loses to "P + one more cast" (it runs after the casts, reads nothing
+    // they change for the worse, and opens no breakpoint). It must match on both sides. Default false: such a plan stays.
+    virtual bool CastDominanceNeutral(const GameState&, const Action&) const { return false; }
+    // PostEntryActivationLive -- could the activated ability of `def`, a permanent cast this main phase, be offered by this
+    // provider in the same phase? False only when it certainly could not (no target, nothing to discard, whatever the plan
+    // casts): the cast then opens no post-entry breakpoint, whose continuations could only repeat the base plan. Default true.
+    virtual bool PostEntryActivationLive(const GameState&, const CardDefinition&) const { return true; }
+    // CastDominancePayChecked -- the enumerator's mana gates over-admit (a land Aura's colour, Serra's Sanctum's growth), so
+    // a dominating plan may be one the payer cannot make. True: every plan is asked of the real payer when it is built, and
+    // an unpayable one (Plan::would_drop) dominates nothing. The fold then runs on the base list, before the breakpoint
+    // variants. Default false: nothing asked, and the fold runs on the finished list.
+    virtual bool CastDominancePayChecked(const GameState&) const { return false; }
+    // ProvenNoWinThrough -- a PROOF, same one-sided contract as ProvenWinlessThisTurn: true only when no line from `s` (a main
+    // phase, or the end of one) can win on or before round `through`, free turns of those rounds included. Asked only where a
+    // later win is already refused by the search's cutoff (an incumbent wins at through + 1 or `through`), so the answer is
+    // the one the search would return (TurnSolver.cpp EdgeNoWin). EdgeBoundLive: this provider has such a proof. Default none.
+    virtual bool ProvenNoWinThrough(const GameState&, int) const { return false; }
+    virtual bool EdgeBoundLive() const { return false; }
+    // GreedyValueIsSum -- the greedy solve (beyond the horizon) only: "a selection's value is the plain sum of its actions'
+    // evals, and no selection changes whether this turn's attack wins". Lets it bound its subset walk (an identity; see
+    // MTG_GREEDY_VALUE_BOUND). Default false -> the ordinary walk.
+    virtual bool GreedyValueIsSum(const GameState&) const { return false; }
     // CastDominanceKeep -- asked for each plan the fold would otherwise be free to drop (it passed the candidate
     // tests); a nonzero mask KEEPS it from the named fold(s): the provider knows a use for the mana that plan leaves
     // unspent which its dominating sibling might not afford (Maze's End P7 x P6: an off-main Maze's End activation).
