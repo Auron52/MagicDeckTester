@@ -50142,6 +50142,12 @@ inline bool PermAbilitySourceLive(const GameState& state, int controller, int so
     for (const Permanent& p : state.battlefield)
     {
         if (p.card.m_number != source_id || p.controller_index != controller) { continue; }
+        // A source with no definition has no activated ability any more: Oko, Thief of Crowns' +1 renames its target
+        // "Elk" ("loses all abilities"), which drops the def. ApplyPermAbility returns at its `!d` check, so before this
+        // a plan that Elked a Food and then activated that Food tapped the Elk and paid {2} for nothing (Planeswalkers
+        // 5d sweep, 2026-12-28; both worlds read this check before paying). A face-down permanent keeps its
+        // synthesized def, so morph flips are unaffected.
+        if (CardDatabase::Instance().LookupCached(p.card) == nullptr) { return false; }
         // A blank imprint can legally be activated, but it cannot advance an autonomous plan.
         if (mode == PermAbilityMode::ScepterCast && !HumanPlayActive()
             && !ScepterImprintedCard(state, p).has_value()) { return false; }
@@ -60373,10 +60379,14 @@ inline const std::vector<Color>& EffectiveProducesFor(const GameState& state, in
         && perm->charge_counters <= 0)
     {
         static const std::vector<Color> kNone{};
-        static const std::vector<Color> kC{ Color::Colorless };
-        static const std::vector<Color> kU{ Color::Blue };
+        // Out of counters, the land keeps only its counter-free mode, produces.front() (`{T}: Add {U}.` on Vivid
+        // Creek / Tendo Ice Bridge's {C}). It used to return {U} for every coloured land, which was right only for
+        // the blue ones: an empty Vivid Grove / Crag / Marsh / Meadow tapped for {U} (and the backtracker then took
+        // a counter it did not have, leaving -1). Planeswalkers 5d sweep, 2026-12-28.
+        static const std::vector<Color> kOne[] = {
+            { Color::White }, { Color::Blue }, { Color::Black }, { Color::Red }, { Color::Green }, { Color::Colorless } };
         if (def.params.mana_counters_are_mining) { return kNone; }
-        return def.params.produces.front() == Color::Colorless ? kC : kU;
+        return kOne[static_cast<int>(def.params.produces.front())];
     }
     // (A colour-choosing LAND AURA -- Utopia Sprawl -- is not a mana source of its own: its colour rides
     // the host's tap through LandAuraProducesFor, so it never resolves here.)

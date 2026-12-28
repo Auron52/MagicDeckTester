@@ -598,3 +598,56 @@ TEST_CASE("Cost fold F7: a non-Food token is never admitted (the hook answers fo
     opp.controller_index = 1;
     CHECK_FALSE(prov.TokenActivationSourceFoldAllowed(s, opp));
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Planeswalkers 5d claude-play sweep fixes (2026-12-28).
+
+TEST_CASE("5d fix: an empty Vivid land keeps its OWN counter-free colour (not {U})")
+{
+    GameState s = FBase();
+    const struct { const char* name; Color want; } lands[] = {
+        { "Vivid Creek", Color::Blue }, { "Vivid Grove", Color::Green }, { "Vivid Crag", Color::Red },
+        { "Vivid Marsh", Color::Black }, { "Vivid Meadow", Color::White }, { "Tendo Ice Bridge", Color::Colorless } };
+    int num = 700;
+    for (const auto& l : lands)
+    {
+        Permanent p;
+        p.card = FCard(l.name, num++);
+        p.controller_index = p.owner_index = 0;
+        p.charge_counters = 0;
+        CAPTURE(l.name);
+        const std::vector<Color>& got = EffectiveProducesFor(s, 0, FDef(l.name), &p, false);
+        CHECK(got == std::vector<Color>{ l.want });
+    }
+}
+
+TEST_CASE("5d fix: an Elked Food has no activated ability left (no {T}/{2} paid for nothing)")
+{
+    GameState s = FBase();
+    const std::vector<int> foods = FFoods(s, 1);
+    REQUIRE(foods.size() == 1);
+    CHECK(PermAbilitySourceLive(s, 0, foods[0], PermAbilityMode::TapLifegain));
+    // What Oko's +1 does to the permanent (ApplyLoyaltyAbility's elk_transform): a rename drops the def.
+    for (Permanent& q : s.battlefield)
+    {
+        if (q.card.m_number != foods[0]) { continue; }
+        q.card.Rename("Elk");
+        q.card.m_type_mask = 0;
+        q.card.AddType(CardType::Creature);
+        q.card.m_power = 3;
+        q.card.m_toughness = 3;
+    }
+    CHECK_FALSE(PermAbilitySourceLive(s, 0, foods[0], PermAbilityMode::TapLifegain));
+}
+
+TEST_CASE("5d fix: Oko +1 offers a creature whose power >= 3 comes from counters (base power < 3)")
+{
+    GameState s = FBase();
+    FPutWalker(s, kOko, 20, 4);
+    const int bi = FBirds(s, 31);
+    s.battlefield[static_cast<std::size_t>(bi)].counters.Add(Counter{Counter::Type::PlusOnePlusOne, 6});   // a 6/7
+    FPutBody(s, 32, 0, 3, 3);                                                                                 // base 3/3
+    const std::vector<int> t = FElkTargets(s, 20);   // no provider: the engine's candidate set
+    CHECK(FHas(t, 31));          // Elk 3/3 + six counters = 9/9: an upgrade
+    CHECK_FALSE(FHas(t, 32));    // base power 3: the Elk is no better
+}
