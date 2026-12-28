@@ -21,3 +21,5 @@ Prepared500unique paired jobs (A/B deck/profile bytes and numerical settings ide
 Exact live PIDs at20:18UTC: build1206845/native71629, units→Bchain1210083/native72711. Waiters cell12 and19 verified running. Both queued, no engine started. Original logs/coin-fiery/handoff.md now includes this takeover and points here; it is tracked for backup readers.
 
 20:22UTC: Curses short side batch completed and released side lock; Coin has side priority when build/units ready. Prepared recovery_after_b.sh PID1212739, native session71565, completionwaiter cell24 verified. It waits successfulB, writes strict comparison.json, then pools EVERY slower game's5b80/5b320/8b0 in one2thread lane2slot cap4GB batch under side lock. Markers recovery_chain.{pid,DONE}, recovery.{STARTED,out,err,time,DONE}, recovery_manifest.json. No engine launched; build still queued behind PW.
+
+20:24UTC prebuild review found dangling test pointers: GambitCasts returned Action pointers into temporary CollectActionsForTest vectors. Helper now owns copies and callers use Action values; engine src unchanged. This validation-only repair is included before queued current-source unit rebuild.

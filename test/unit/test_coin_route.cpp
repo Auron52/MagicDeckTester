@@ -153,14 +153,15 @@ int FirstNumbered(const GameState& s, const std::string& name)
     for (const Permanent& p : s.battlefield) { if (p.card.m_name.str() == name) { return p.card.m_number; } }
     return 0;
 }
-std::vector<const Action*> GambitCasts(const std::vector<Action>& acts, int stop)
+// Own the selected actions: callers also pass temporary CollectActionsForTest vectors.
+std::vector<Action> GambitCasts(const std::vector<Action>& acts, int stop)
 {
-    std::vector<const Action*> out;
+    std::vector<Action> out;
     for (const Action& a : acts)
     {
         if (a.kind == Action::Kind::CastFromHand && a.def != nullptr && a.def->params.fiery_gambit
             && a.chosen_x == stop)
-        { out.push_back(&a); }
+        { out.push_back(a); }
     }
     return out;
 }
@@ -216,20 +217,20 @@ TEST_CASE("fiery target: every distinct legal creature is a cast variant, opposi
     CHECK(FieryGambitTargetIndices(hurt, 0).size() == 4);
     // The enumeration: for each stop, one cast per candidate, same order; no Krark -> no copy pins.
     const std::vector<Action> acts = TurnSolver::CollectActionsForTest(s, true);
-    const std::vector<const Action*> one = GambitCasts(acts, 1);
+    const std::vector<Action> one = GambitCasts(acts, 1);
     REQUIRE(one.size() == 3);
-    CHECK(one[0]->enchant_target == spirit);
-    CHECK(one[1]->enchant_target == recruiter);
-    CHECK(one[2]->enchant_target == scoundrel);
-    for (const Action* a : one) { CHECK(a->fiery_copy_target == 0); }
+    CHECK(one[0].enchant_target == spirit);
+    CHECK(one[1].enchant_target == recruiter);
+    CHECK(one[2].enchant_target == scoundrel);
+    for (const Action& a : one) { CHECK(a.fiery_copy_target == 0); }
     // Our creatures only: both are offered (the old engine offered Scoundrel alone).
     GameState own = s;
     own.battlefield.erase(std::remove_if(own.battlefield.begin(), own.battlefield.end(),
         [](const Permanent& p) { return p.controller_index == 1; }), own.battlefield.end());
-    const std::vector<const Action*> own_one = GambitCasts(TurnSolver::CollectActionsForTest(own, true), 1);
+    const std::vector<Action> own_one = GambitCasts(TurnSolver::CollectActionsForTest(own, true), 1);
     REQUIRE(own_one.size() == 2);
-    CHECK(own_one[0]->enchant_target == recruiter);
-    CHECK(own_one[1]->enchant_target == scoundrel);
+    CHECK(own_one[0].enchant_target == recruiter);
+    CHECK(own_one[1].enchant_target == scoundrel);
 }
 
 TEST_CASE("fiery target: under Krark each target also branches on the copy's new target")
@@ -240,7 +241,7 @@ TEST_CASE("fiery target: under Krark each target also branches on the copy's new
     const std::vector<int> order = FieryGambitTargetIndices(s, 0);
     REQUIRE(order.size() == 4);   // Spirit, Recruiter, Krark, Scoundrel
     CHECK(s.battlefield[static_cast<std::size_t>(order[2])].card.m_number == krark);
-    const std::vector<const Action*> one = GambitCasts(TurnSolver::CollectActionsForTest(s, true), 1);
+    const std::vector<Action> one = GambitCasts(TurnSolver::CollectActionsForTest(s, true), 1);
     // 4 targets x (keep + the 3 other targets), plus one: with the original on a Spirit the copy may take the OTHER
     // (identical) Spirit -- both die and the original still resolves -- so that pin has 4 other copy targets. That is
     // 17; the copy-swap fold (both flips won at every Thumb count on this tape) then drops the mirror of each pair of
@@ -249,17 +250,17 @@ TEST_CASE("fiery target: under Krark each target also branches on the copy's new
     int spirit_pin = 0;
     for (const Permanent& p : s.battlefield) { if (p.controller_index == 1) { spirit_pin = p.card.m_number; break; } }
     int other_spirit_copy = 0;
-    for (const Action* a : one)
+    for (const Action& a : one)
     {
-        if (a->enchant_target != spirit_pin || a->fiery_copy_target <= 0) { continue; }
+        if (a.enchant_target != spirit_pin || a.fiery_copy_target <= 0) { continue; }
         for (const Permanent& p : s.battlefield)
-        { other_spirit_copy += p.card.m_number == a->fiery_copy_target && p.controller_index == 1; }
+        { other_spirit_copy += p.card.m_number == a.fiery_copy_target && p.controller_index == 1; }
     }
     CHECK(other_spirit_copy == 1);
-    for (const Action* a : one)
+    for (const Action& a : one)
     {
-        CHECK(a->enchant_target > 0);
-        CHECK(a->fiery_copy_target != a->enchant_target);
+        CHECK(a.enchant_target > 0);
+        CHECK(a.fiery_copy_target != a.enchant_target);
     }
 }
 
@@ -271,12 +272,12 @@ TEST_CASE("fiery target: an untapped Orchard with no opposing creature adds the 
     PutCr(s, "Krark, the Thumbless");
     HandCr(s, "Fiery Gambit");
     WinningGambitTape(s);
-    const std::vector<const Action*> one = GambitCasts(TurnSolver::CollectActionsForTest(s, true), 1);
+    const std::vector<Action> one = GambitCasts(TurnSolver::CollectActionsForTest(s, true), 1);
     int opposing_orig = 0, opposing_copy = 0;
-    for (const Action* a : one)
+    for (const Action& a : one)
     {
-        opposing_orig += a->enchant_target == kFieryTargetOpposing;
-        opposing_copy += a->fiery_copy_target == kFieryTargetOpposing;
+        opposing_orig += a.enchant_target == kFieryTargetOpposing;
+        opposing_copy += a.fiery_copy_target == kFieryTargetOpposing;
     }
     CHECK(opposing_orig >= 1);
     CHECK(opposing_copy >= 1);
@@ -419,20 +420,20 @@ TEST_CASE("fiery target: a stop that holds a lost flip folds the target fan, and
     GameState lose = base;
     while (CoinFlipResultAt(lose, gambit, 0, 1, true) || CoinFlipResultAt(lose, gambit, 1, 1, true)) { ++lose.game_seed; }
     {
-        const std::vector<const Action*> one = stop1(lose);
+        const std::vector<Action> one = stop1(lose);
         REQUIRE(one.size() == 1);
-        CHECK(one[0]->enchant_target == 0);
-        CHECK(one[0]->fiery_copy_target == 0);
-        CHECK(one[0]->def == &def);
+        CHECK(one[0].enchant_target == 0);
+        CHECK(one[0].fiery_copy_target == 0);
+        CHECK(one[0].def == &def);
     }
     // (b) Flip 0 lost (with a Thumb) but flip 1 won without one: a copy has no effect (copy pins fold), but after a
     //     copy the original flips index 1 and wins, so its target is still searched -> 4 casts, no copy pins.
     GameState half = base;
     while (CoinFlipResultAt(half, gambit, 0, 1, true) || !CoinFlipResultAt(half, gambit, 1, 0, true)) { ++half.game_seed; }
     {
-        const std::vector<const Action*> one = stop1(half);
+        const std::vector<Action> one = stop1(half);
         REQUIRE(one.size() == 4);
-        for (const Action* a : one) { CHECK(a->enchant_target != 0); CHECK(a->fiery_copy_target == 0); }
+        for (const Action& a : one) { CHECK(a.enchant_target != 0); CHECK(a.fiery_copy_target == 0); }
     }
     // (c) Flip 0 lost WITHOUT a Thumb but won with one: a Thumb cast earlier in the plan could make it a win, so
     //     nothing folds (and with flip 1 won bare, the copy and the original differ at zero Thumbs: no swap fold).
@@ -527,12 +528,12 @@ TEST_CASE("fiery target: the copy-swap fold keeps one order of each pair, never 
     const int krark = FirstNumbered(base, "Krark, the Thumbless");
     const CardDefinition& def = DefCr("Fiery Gambit");
     auto stop1 = [&](const GameState& s) { return GambitCasts(TurnSolver::CollectActionsForTest(s, true), 1); };
-    auto has = [](const std::vector<const Action*>& v, int pin, int cp)
+    auto has = [](const std::vector<Action>& v, int pin, int cp)
     {
-        for (const Action* a : v) { if (a->enchant_target == pin && a->fiery_copy_target == cp) { return true; } }
+        for (const Action& a : v) { if (a.enchant_target == pin && a.fiery_copy_target == cp) { return true; } }
         return false;
     };
-    const std::vector<const Action*> one = stop1(base);
+    const std::vector<Action> one = stop1(base);
     REQUIRE(one.size() == 14);
     CHECK(has(one, recruiter, krark) != has(one, krark, recruiter));
     CHECK(has(one, recruiter, krark));                                  // the earlier pin's order is the one kept
