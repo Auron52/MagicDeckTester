@@ -1,0 +1,75 @@
+#pragma once
+// THE DROP RE-SOLVE (set7 review defect 2c; S7__MBurn__Cyclone__02 seq 34/51). On a duel side's REAL turn the executor
+// can be handed a plan whose casts cannot be paid on the real board (an NC-K vote's plan was scored in sampled worlds;
+// the real one differs). A declared cast the executor could not pay is a DROP: the rest of the plan was scored on a turn
+// that is not happening, so AIEngine::TakeTurn asks GameEngine::MainPhase for a fresh search of the phase, rooted on the
+// board as it is (idle pass included; an open land drop decided again) -- never an idle phase.
+//
+// This header holds the two pieces of that loop that do not need an engine, so they are unit-tested on their own
+// (test/unit/test_s7fix_exec.cpp):
+//   * ProgressStamp: a fingerprint of everything a main-phase pass can change on the active side's real state.
+//   * AfterDrop: given the stamps around a pass that dropped a cast, whether to request the re-solve, and the
+//     root-plan exclusions the re-solve's root reads (AIEngine::m_unexec_keys). A pass that realised NOTHING excludes
+//     its root plan's key (the same root would be re-picked); failing again with no progress while that key is already
+//     excluded ends the re-solves (the fallback search, which reads no root filter, re-picked it). Each request
+//     therefore follows progress on the real board or excludes one more root plan, so the loop terminates.
+#include "../core/GameState.h"
+
+#include <algorithm>
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace execdrop
+{
+// A fingerprint, not an identity: two equal stamps around a pass mean the pass realised nothing at all, so a fresh
+// search rooted on the same state would see the same position. A collision can only end the re-solves one pass early,
+// never loop them.
+inline std::uint64_t ProgressStamp(const GameState& state, bool is_pre_combat_main)
+{
+    std::uint64_t h = 1469598103934665603ull;
+    auto mix = [&h](std::uint64_t v) { h ^= v + 0x9E3779B97F4A7C15ull + (h << 6) + (h >> 2); };
+    const Player& ap = state.ActivePlayer();
+    mix(static_cast<std::uint64_t>(state.turn_number));
+    mix(is_pre_combat_main ? 1u : 2u);
+    mix(static_cast<std::uint64_t>(state.active_player_index));
+    mix(static_cast<std::uint64_t>(state.spells_cast_this_turn));
+    mix(static_cast<std::uint64_t>(ap.lands_played_this_turn));
+    mix(ap.hand.size());
+    mix(ap.library.size());
+    mix(ap.graveyard.size());
+    mix(state.battlefield.size());
+    for (const Permanent& bp : state.battlefield)
+    {
+        mix((static_cast<std::uint64_t>(static_cast<std::uint32_t>(bp.card.m_number)) << 2)
+            | (bp.tapped ? 1u : 0u) | (bp.controller_index == state.active_player_index ? 2u : 0u));
+    }
+    const ManaPool& f = state.floating_mana;
+    mix(static_cast<std::uint64_t>(f.white + 7 * f.blue + 49 * f.black + 343 * f.red + 2401 * f.green
+                                   + 16807 * f.colorless + 117649 * f.wild));
+    mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(ap.life)));
+    mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(state.Opponent().life)));
+    return h;
+}
+
+// At the top of a pass: exclusions recorded for another position do not apply to this one.
+inline void ResetIfMoved(std::vector<std::string>& keys, std::uint64_t& memo_stamp, std::uint64_t stamp_now)
+{
+    if (stamp_now != memo_stamp) { keys.clear(); memo_stamp = 0; }
+}
+
+// After a pass that dropped a declared cast. `stamp0` = ProgressStamp before the pass executed anything, `stamp_now`
+// after it; `root_key` = the executed plan's nck::RootKey (empty: no key to exclude). Returns whether to request the
+// re-solve; `no_progress_out` (optional) reports whether the pass realised nothing.
+inline bool AfterDrop(std::vector<std::string>& keys, std::uint64_t& memo_stamp, const std::string& root_key,
+                      std::uint64_t stamp0, std::uint64_t stamp_now, bool* no_progress_out = nullptr)
+{
+    const bool no_progress = stamp_now == stamp0 && !root_key.empty();
+    if (no_progress_out != nullptr) { *no_progress_out = no_progress; }
+    if (!no_progress) { return true; }
+    if (memo_stamp != stamp_now) { keys.clear(); memo_stamp = stamp_now; }
+    if (std::find(keys.begin(), keys.end(), root_key) != keys.end()) { return false; }
+    keys.push_back(root_key);
+    return true;
+}
+}  // namespace execdrop

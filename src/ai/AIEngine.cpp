@@ -5,6 +5,7 @@
 #include "HeuristicArm.h"
 #include "../core/EnvFlags.h"
 #include "AIEngine.h"
+#include "ExecDropResolve.h"   // the drop re-solve (set7 2c): progress stamp + root-plan exclusions
 #include "ContPinScope.h"
 #include "DecisionProviders.h"
 #include "EscStats.h"   // escstats::t_job / t_gi: fidelity diagnostics name their batch job + game
@@ -549,37 +550,7 @@ static bool ExecFailedCastNoResolve()
     return heurarm::Flag(heurarm::EXEC_FAILED_CAST_NO_RESOLVE, on);
 }
 
-// THE DROP RE-SOLVE's progress stamp (set7 review 2c; AIEngine::m_unexec_keys). A fingerprint of everything a main-phase
-// pass can change on the active side's REAL state: the phase, every zone count, the turn's cast / land counters, the
-// tapped permanents, the floating pool and both life totals. Two equal stamps around a pass mean the pass realised
-// nothing at all, so a fresh search rooted on the same state would see the same position. A fingerprint, not an
-// identity: a collision can only end the re-solves one pass early, never loop them.
-static std::uint64_t ExecProgressStamp(const GameState& state, bool is_pre_combat_main)
-{
-    std::uint64_t h = 1469598103934665603ull;
-    auto mix = [&h](std::uint64_t v) { h ^= v + 0x9E3779B97F4A7C15ull + (h << 6) + (h >> 2); };
-    const Player& ap = state.ActivePlayer();
-    mix(static_cast<std::uint64_t>(state.turn_number));
-    mix(is_pre_combat_main ? 1u : 2u);
-    mix(static_cast<std::uint64_t>(state.active_player_index));
-    mix(static_cast<std::uint64_t>(state.spells_cast_this_turn));
-    mix(static_cast<std::uint64_t>(ap.lands_played_this_turn));
-    mix(ap.hand.size());
-    mix(ap.library.size());
-    mix(ap.graveyard.size());
-    mix(state.battlefield.size());
-    for (const Permanent& bp : state.battlefield)
-    {
-        mix((static_cast<std::uint64_t>(static_cast<std::uint32_t>(bp.card.m_number)) << 2)
-            | (bp.tapped ? 1u : 0u) | (bp.controller_index == state.active_player_index ? 2u : 0u));
-    }
-    const ManaPool& f = state.floating_mana;
-    mix(static_cast<std::uint64_t>(f.white + 7 * f.blue + 49 * f.black + 343 * f.red + 2401 * f.green
-                                   + 16807 * f.colorless + 117649 * f.wild));
-    mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(ap.life)));
-    mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(state.Opponent().life)));
-    return h;
-}
+// THE DROP RE-SOLVE's progress stamp: execdrop::ProgressStamp (ExecDropResolve.h; AIEngine::m_unexec_keys).
 
 // A re-derived breakpoint continuation's cast section owes its own line: the executor twin of ApplyPlanDirect's
 // cont_line_armed binding (TurnSolver.cpp), for the continuation appliers that do not replay a committed record
@@ -4260,8 +4231,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // The chosen plan's root key and the real state's stamp when it was chosen (both set only when armed).
     std::string   exec_root_key;
     std::uint64_t exec_stamp0 = 0;
-    if (exec_unpaid_is_drop && ExecProgressStamp(state, is_pre_combat_main) != m_unexec_stamp)
-    { m_unexec_keys.clear(); m_unexec_stamp = 0; }   // a different position: earlier exclusions do not apply
+    if (exec_unpaid_is_drop)   // a different position: earlier exclusions do not apply
+    { execdrop::ResetIfMoved(m_unexec_keys, m_unexec_stamp, execdrop::ProgressStamp(state, is_pre_combat_main)); }
     auto replan_after_drop = [&]() -> bool
     {
         if (!s_drop_replan || !m_real_drop_this_pass || m_in_rollout
@@ -6340,7 +6311,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             if (exec_unpaid_is_drop)
             {
                 exec_root_key = nck::RootKey(plan, nullptr);
-                exec_stamp0   = ExecProgressStamp(state, is_pre_combat_main);
+                exec_stamp0   = execdrop::ProgressStamp(state, is_pre_combat_main);
             }
             // ORDER-CONDEMNATION stamp (executor half of the lockstep pair -- see
             // GameState::m1_hand): the plan is chosen, nothing has executed -- the same
@@ -11611,16 +11582,10 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // board or excludes one more root plan, and GameEngine bounds the passes besides.
     if (exec_unpaid_is_drop && m_real_drop_this_pass && !m_window_resolve && !duelhook::TurnOver())
     {
-        const std::uint64_t stamp_now = ExecProgressStamp(state, is_pre_combat_main);
-        const bool no_progress = stamp_now == exec_stamp0 && !exec_root_key.empty();
-        bool request = true;
-        if (no_progress)
-        {
-            if (m_unexec_stamp != stamp_now) { m_unexec_keys.clear(); m_unexec_stamp = stamp_now; }
-            if (std::find(m_unexec_keys.begin(), m_unexec_keys.end(), exec_root_key) != m_unexec_keys.end())
-            { request = false; }
-            else { m_unexec_keys.push_back(exec_root_key); }
-        }
+        const std::uint64_t stamp_now = execdrop::ProgressStamp(state, is_pre_combat_main);
+        bool no_progress = false;
+        const bool request = execdrop::AfterDrop(m_unexec_keys, m_unexec_stamp, exec_root_key, exec_stamp0, stamp_now,
+                                                 &no_progress);
         std::fprintf(stderr, "[exec-drop] seed=%llu T%d pre=%d progress=%d excluded=%zu resolve=%d {%s} job=%s\n",
                      static_cast<unsigned long long>(state.game_seed), state.turn_number, is_pre_combat_main ? 1 : 0,
                      no_progress ? 0 : 1, m_unexec_keys.size(), request ? 1 : 0, exec_root_key.c_str(),

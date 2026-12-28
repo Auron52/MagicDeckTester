@@ -511,6 +511,7 @@ add_executable(mtg-test
     test/unit/test_duel_wp7.cpp
     test/unit/test_duel_replaylog.cpp   # set6 review row B: duel replay log gaps (log only)
     test/unit/test_duel_wp8.cpp
+    test/unit/test_s7fix_exec.cpp
     test/unit/test_duel_midburn.cpp
     test/unit/test_w3_ldf.cpp   # W3-LDF
     test/unit/test_w3_zn.cpp    # W3-ZN opponent zones and defender choices
