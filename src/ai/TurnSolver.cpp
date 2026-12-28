@@ -58925,12 +58925,14 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                         // that dork's mana and nothing priced it. Charge the same ramp value
                         // EvalCard credits a dork for, so a Food is preferred while the dork swap
                         // stays available when the extra power is what matters.
+                        static const bool s_elk_base = EnvOn("MTG_ELK_BASE_POWER", true); // DEFAULT ON; =0 old value gate
+                        const bool base_power = heurarm::Flag(heurarm::ELK_BASE_POWER, s_elk_base);
                         int gain = 3;
                         bool costs_mana = false;
                         for (const Permanent& q : state.battlefield)
                         {
                             if (q.card.m_number != tgt) { continue; }
-                            if (q.card.IsCreature()) { gain -= std::max(0, q.card.m_power.value_or(0)); }
+                            if (q.card.IsCreature()) { gain -= std::max(0, base_power ? q.card.m_power.value_or(0) : q.EffectivePower()); }
                             const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
                             if (qd && (qd->tmpl == CardTemplate::ManaDork || !qd->params.produces.empty()))
                             { costs_mana = true; }
