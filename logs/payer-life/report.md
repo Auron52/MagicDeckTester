@@ -266,6 +266,46 @@ behaviour (the release everywhere). Heurarm slot, so an A/B pools both arms.
   {1}{B} off Llanowar Wastes + Birds of Paradise: the {B} from Birds and the {1} from the Wastes' {C}, life 20; 19 with
   the release off), with the arm on and off.
 
+### 10.3 The EDF payer fixes (section 9's A and T)
+
+**A -- `MTG_PAINLESS_AURA_WILD_SPARE` (DEFAULT ON; `0d403719b`, `eeaef45bc`).** Three parts, one slot:
+1. *Default payment, exact:* PainlessAuraPipColor's spare test no longer counts an any-colour Aura unit (Trace of
+   Abundance, Fertile Ground). A `wild` unit never pays a pip inside the payment (ConsumeFloating / ConsumeFloatingAny
+   take typed mana only), so it floats whichever mode the painland taps: both realisations end identical. EDF 7310019
+   gi18 T4 (Living Wish off Brushland + Wild Growth + Trace) read spare 2 against one generic pip and tapped {G}.
+2. *Under the hold only:* the {C} is taken even when a unit of the tap floats (Wild Growth on a {G}-only cost), and an
+   any-colour Aura unit may cover the pip -- the payer commits it to the needed colour after the {C} tap (CR 106.1b).
+   The release's identity test judges these (float masked only when it vanishes); outside the hold they are not exact
+   swaps and are not taken. The handoff's proposal to let wild units cover the pip in DEFAULT payment was not
+   taken for that reason: there it would leave a source untapped against a floating wild, a play change, not a fold.
+3. *Signal:* the candidate reads lp 0 when its Aura pays the pip (under the hold), and outside the hold a painful pick
+   the hold would make painless bumps `t_alt`, so the release arms (before, these logged `no_alt`).
+
+**T -- `MTG_TAPAHEAD_PAIN_COVER` (DEFAULT ON; `0d403719b`).** ReservedColorsStillCovered no longer counts a painful
+colour as cover (MTG_TAPAHEAD_ENERGY_COVER's twin, life in place of the {E}). A painland's land-Aura bonus still counts
+(it rides the free {C} tap) -- which is why T alone did not close 7310005 gi4 T3: there Adarkar Wastes' Fertile Ground
+"covers" Cloud's {U}, and only A's hold wild cover makes that cover real at payment.
+
+**Unit tests:** 12 life-release / painless-Aura-pip cases (`test_line_payer_life.cpp`) and the EDF tap-ahead suite
+(`test_edf_tapahead_pending_pip.cpp`: the "covered elsewhere" case now uses an Island, plus a new Yavimaya Coast case for
+T). Full `mtg-test` on the rebased tree (before the wild-cover commit): 5,464 cases, one failure -- the tap-ahead test
+whose premise T changes (a painland as cover), updated. EDF + life + Aura suites 88/88.
+
+**Round 1 measurement (`mtg.edf1` = `0d403719b`, parts 1, 2a, 3 and T; one pooled batch, 32 threads, `MTG_PGO=0`, play
+settings, max_turns 8; `build/scratch/payer-life3/ab.{out,err}`, `ab.cmp.txt`):**
+* EDF A/B, held-out seed 8700001, 600 games per arm (base = both off, aura = A only, cover = T only, new = both):
+  **0 faster, 0 slower in every arm**; work units aura -0.02%, cover -0.06%, new -0.08%; CPU -2..-4% (noise level).
+  The digest moves with T (outcomes identical, a different game record), not with A.
+* Screen, the other 50 suite decks x 40 games (seed 8600001), base vs new: **0 moved games of 2,000, digests identical on
+  every deck**; units identical except Maze's End -0.04% and Wellwisher Elves -0.01%.
+* No slower game, so no `--depth 8 --budget-ms 0` check was needed.
+* EDF census (20 games, seed 7310001, the run7 corpus; before = both fixes off on the same binary, which equals run7's
+  EDF exactly): **DOMINATED-LIFE 228 -> 183 (-20%), decisions 17 -> 13, 0 opened**; DOMINATED-LAND 110 -> 114 and
+  DOMINATED-OTHER 26 -> 25, every opened flag on a decision already audited in the base (`data/edffix-census-cmp.txt`).
+  Closed: 7310005 gi4 T2 (15), 7310006 gi5 T2/T3 (4), 7310001 gi0 T3 (1); 7310019 gi18 T4 16 -> 1 and 7310011 gi10 T2
+  10 -> 1. Left: 7310005 gi4 T3 (86, the wild-cover case -- round 2), 7310015 gi14 T3 (26), 7310018 gi17 T4 (19),
+  7310013 gi12 T4 (17), and seven smaller.
+
 ## 5. For the USER
 
 1. **CPU -- your decision, now that the cache numbers are in (section 7).** The cache was built, verified exact and
