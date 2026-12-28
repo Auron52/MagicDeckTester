@@ -8,6 +8,13 @@
    "id": "67d5329561c0:wip/routefix-20261227",
    "joined": "2026-12-28T02:14:49Z",
    "note": "int10: 82 duel/control commits, smoke+regression byte-identical"
+  },
+  {
+   "branch": "batch10-20261228",
+   "host": "839667a3a15d",
+   "id": "839667a3a15d:batch10-20261228",
+   "joined": "2026-12-28T02:17:20Z",
+   "note": ""
   }
  ]
 }
