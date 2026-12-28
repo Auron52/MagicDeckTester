@@ -21817,7 +21817,10 @@ inline void FireLeavesBattlefieldTriggers(GameState& state, int controller, cons
     // Gorgons (Sisters of Stone Death): "a creature card exiled with Sisters" names THIS object (CR 607.2a); once it
     // left, a later Sisters (a new object, CR 400.7 -- this engine keeps m_number across zones) must not see the old
     // cards, which stay in exile for good. Param-gated (one optional test).
-    if (d && d->params.return_exiled_with_self_cost.has_value()) { ClearExiledWithLinks(state, left.m_number); }
+    // Gorgons review: read the REAL definition (OriginalDefOf) -- a Sisters that leaves under Humility has its ability-loss
+    // twin here, yet its links must still die (CR 607.2a / 400.7), or a reanimated Sisters (same m_number) would inherit them.
+    if (const CardDefinition* sd0 = OriginalDefOf(left); sd0 && sd0->params.return_exiled_with_self_cost.has_value())
+    { ClearExiledWithLinks(state, left.m_number); }
     // Brutal Cathar // Moonrage Brute (either face): "until this creature leaves the battlefield"
     // ends NOW (CR 610.3) -- the linked card returns at the leave, not at the next day/night turn
     // boundary (which stays as the backstop sweep for leave paths that bypass this hook). And a

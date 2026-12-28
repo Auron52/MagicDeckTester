@@ -1362,7 +1362,9 @@ void OffTurnActiveOptions(const GameState& active, const duelhook::PrioritySite&
         // legal creature of theirs (ActiveTargetNums; THE REMOVAL WINDOW RULE narrows to the blockers). Visara must be
         // untapped (it did not attack: no vigilance) and able to tap. The whole action is `pay_active`: the {T} (and a
         // row's mana, if any), then the shared resolver ResolveTapDiscardEffect. Searched against pass; no prune.
-        if (const int row = ActiveTapDestroyRow(*d); row >= 0 && CanTapNow(p, X.battlefield))
+        // Gorgons review: the P16 chokepoint (a petrified / Needled Visara can't activate), as the Reaper / petrify options do.
+        if (const int row = ActiveTapDestroyRow(*d); row >= 0 && CanTapNow(p, X.battlefield)
+            && !ActivationBlocked(X, p.card, &p, 0, ActKind::Other))
         {
             const CardParams::TapDiscardAbilityParam abv = d->params.tap_discard_abilities[static_cast<std::size_t>(row)];
             const ManaCost cost = EffectiveActivationCost(X, 0, p.card, abv.cost);
@@ -1402,6 +1404,7 @@ void OffTurnActiveOptions(const GameState& active, const duelhook::PrioritySite&
             if (p.controller_index != 0) { continue; }
             const CardDefinition* d = Def(p.card);
             if (d == nullptr || !MonstrosityActivatable(p, *d)) { continue; }
+            if (ActivationBlocked(X, p.card, &p, 0, ActKind::Other)) { continue; }   // Gorgons review: P16 (petrified / Needle)
             const std::string nm = p.card.m_name.str();
             const std::string key = nm + (p.tapped ? "#t" : "#u");
             if (std::find(mdone.begin(), mdone.end(), key) != mdone.end()) { continue; }
