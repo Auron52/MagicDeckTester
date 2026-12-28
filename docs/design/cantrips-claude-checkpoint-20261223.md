@@ -976,3 +976,25 @@ Then under the lease: build (./build.sh only), landing_scope smoke (expect SCOPE
 **Next:** Cantrips B/C landing (wip/cantrips-bucket-bc-20261227 9d9051a14 + docs; 5 USER default Qs open) ->
 Wild Pair rebase+smoke+Stage4 with ShipsBucketBottoming opt-in -> Curses ab2hg -> multi-deck bucket screen
 (Modern Auras, Buyback, Donate, Coin Flip, Blood Sun) + Blood Sun regression wall.
+
+## Snapshot 16 -- 2026-12-28 ~07:00 UTC (pre-compaction)
+
+- CI for the Cantrips landing (52199137541): green.
+- C: drive hit 23 MB free at 05:17. Freed: deleted stale compile output build-tsan (Aug 30) + build-instr (Oct 7) at
+  PRIMARY root, a failed tmp_pack, then `git repack -d` (loose 874 MB -> 170 MB). Now ~1.9 GB free. USER still to
+  answer: prune 163 STALE worktrees (178 GB; build/scratch/cantrips-land2/worktree-audit.txt).
+- PW Stage 4 OOM'd again at cap 20/32 workers (477/1000 card-score games). Rerunning as a recorded memory exception:
+  `build/scratch/claude-planeswalkers/stage4_14c.sh` (taskset 0-13, cap 17), background task bz3fmwge4, started 03:28;
+  ~400/1000 at 06:40. Output stage4.{json,err,done}. Old logs stage4-cap20-32thr-oom.*.
+- Cantrips B/C rebased onto ced176e98: `wip/cantrips-bc-land-20261228` (land2 worktree; c7a9649c8 007197c1e 4ae2f8470),
+  units 5576/5576 + cantrips 116/116.
+- Wild Pair rebased (Opus agent, done): `wip/wildpair-land-20261228` e174f5b3a in worktree
+  .claude/worktrees/wildpair-20261225-claude (81 cherry-picks + ShipsBucketBottoming opt-in MTG_WILDPAIR_BUCKET_BOTTOM
+  default ON; M2 stays OFF); mtg-test 5683/5683. Wild Pair is NOT in test/regression_cases.sh (add with suite_gate
+  --cost). PRIMARY untracked `decks/Wild Pair/Wild Pair.cod` (CRLF copy) must be moved aside before PRIMARY pulls it.
+- COMBINED landing branch `wip/cantrips-bc-wildpair-land-20261228` (WP worktree; = WP + B/C 79a2b99ec 97e6caf12
+  26136e8c4; pushed). Build running (background be90fie56, log build/scratch/wpland/combo-build.log).
+
+**Next:** units on combined tree (box_lane) -> after Stage 4: add Wild Pair regression rows (cost check) -> push_queue
+join -> smoke + regression under hold -> classify slower (d8 ladder) -> accept -> land -> PRIMARY pull + viewer restart.
+Then PW Stage 5 / Curses ab2hg / multi-deck bucket screen. Session cron b8d2c643.
