@@ -1,7 +1,7 @@
 # Orchard walk cost: why Preordain's scry twins made Hinata h102 100x slower, and the fix (DRAFT)
 
-Branch `wip/orchard-walk-cost-20261228`. Status: mechanism found and fixed on h102; the pooled A/B and the unit
-tests are still running (see `handoff.md`). The sections marked PENDING still need filling in.
+Branch `wip/orchard-walk-cost-20261228`. Status: mechanism found; pooled A/B passed identity. The compaction
+on/off probe and focused unit tests are pending (see `handoff.md`).
 
 ## The game
 Hinata h102: seed 3105, game index 102, play settings d5 b30.
@@ -54,8 +54,12 @@ Digest 050af4c1dc7cbac1 in every run. The box was heavily loaded, so wall times 
 | both folds, 10 GB pool | 529 | 680,484 |
 | folds, 3.2 GB pool | 3,276 | 680,487 |
 | folds + stop-walk, 3.2 GB pool | 3,200 | 680,487 |
-| + keep-current v2 | PENDING (T3 33 s, T4 103 s; folds + stop-walk alone gave 54 s and 163 s) | |
+| + keep-current v2 | 5,679 (heavily contended, so no wall verdict) | 680,487 |
 | + compaction | PENDING | |
+
+The keep-current v2 probe (`c6on.DONE`, rc 0) won T6 with the same digest and 680,487 units. Its 5,679 s wall and
+4,355 s CPU are load-confounded, so this run establishes identity but cannot establish a speed gain. The compaction
+on/off pair is the pending paired wall comparison at the default cache size.
 
 ## A/B
 - One pooled batch at play settings, seed 88101, binary at 2b7c83790 (no compaction).
