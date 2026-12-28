@@ -1,0 +1,61 @@
+{
+ "deck": "decks/Triple Triad/Triple Triad.cod",
+ "turn": 5,
+ "on_the_play": true,
+ "resume_at": "main1",
+ "lands_played_this_turn": 1,
+ "active_life": 20,
+ "library_filler": "Forest",
+ "library_size": 30,
+ "depth": 3,
+ "budget_ms": 200,
+ "max_turns": 6,
+ "opponent_life": 20,
+ "battlefield": [
+  {
+   "name": "Breeding Pool"
+  },
+  {
+   "name": "Breeding Pool"
+  },
+  {
+   "name": "Stomping Ground"
+  },
+  {
+   "name": "Stomping Ground"
+  },
+  {
+   "name": "Stomping Ground"
+  },
+  {
+   "name": "Forest"
+  },
+  {
+   "name": "Temple Garden"
+  },
+  {
+   "name": "Sacred Foundry"
+  },
+  {
+   "name": "Triple Triad"
+  }
+ ],
+ "hand": [
+  "One with the Multiverse",
+  "Triple Triad"
+ ],
+ "library_top": [
+  "Forest",
+  "Forest"
+ ],
+ "_comment": [
+  "SAME-MAIN ONE WITH THE MULTIVERSE -> FREE TRIPLE TRIAD FROM HAND (the USER's own case, 2026-12-27 answer 12: \"we might choose to",
+  "free cast the Triple Triad if nothing else good shows up. Though that also relies on us actually handling this case that way.\").",
+  "T5 main 1, land drop used, 8 lands, a land on top. Cast One with the Multiverse, then the free cast takes Triple Triad from hand in",
+  "the same main. Before the fix (FreeHandOrTopCastNewlyLive arming site 10) the Triad was never cast in T5. Triple Triad is staged on the battlefield so triad_rules_observable is on, as in real Triple games (GoldFishRunner::StampReachableOpponentRules)."
+ ],
+ "expect_log_sequence": [
+  "T5 MAIN_1 CAST_SPELL One with the Multiverse",
+  "T5 MAIN_1 CAST_SPELL Triple Triad"
+ ]
+}

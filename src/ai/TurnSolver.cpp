@@ -90984,6 +90984,10 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             if (fopt != nullptr) { opt = fopt; }
         }
         const CardDefinition& def = *opt;
+        // ...and the FREE-CAST twin (One with the Multiverse): the live free hand-or-top cast sources before a cast of a
+        // card that grants one, for FreeHandOrTopCastNewlyLive at the same arming site. Empty (no scan) for every other card.
+        const std::vector<int> free_src_at_cast = def.params.free_hand_or_top_cast_once_own_turn
+            ? FreeHandOrTopCastSourceNumbers(state) : std::vector<int>{};
         RingScryPinScope ring_scry(def.params.etb_ring_tempts > 0 ? riders.scry_pin : -1);
         if (mana_waived && !WaivedCastAlternativePinLegal(def, tutor_target)) { return; }
         if (!CastMandatoryVictimsPresent(state, state.active_player_index, def, tutor_target)) { return; }
@@ -95069,6 +95073,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             && (TurnSolver::HandGainedACard(hand_at_cast, state)
                 || TurnSolver::TopLandNewlyPlayable(top_at_cast, state, karoo_deferred)
                 || TopSpellNewlyPlayable(spell_top_at_cast, state)
+                // ...and a NEW free hand-or-top cast permission (One with the Multiverse resolved): its free cast of an
+                // OLD hand card (Triple Triad, an Eldrazi) is a new option the plan's root-collected sources could not hold.
+                || (def.params.free_hand_or_top_cast_once_own_turn && FreeHandOrTopCastNewlyLive(free_src_at_cast, state))
                 // A graveyard Equipment returned to the battlefield (Forge Anew's ETB) is the same
                 // rule: a new equip option the plan's own Equip candidates could not see.
                 || TurnSolver::EquipmentReturnedFromGraveyard(gyeq_at_cast, state)
@@ -95090,13 +95097,18 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             // clears rdb_hand on the same verdict.
             static const std::vector<int> kNoHand;
             const bool hand_gained = TurnSolver::HandGainedACard(hand_at_cast, state);
-            const bool other_half  = hand_gained || TurnSolver::TopLandNewlyPlayable(top_at_cast, state, karoo_deferred)
-                || TopSpellNewlyPlayable(spell_top_at_cast, state)
-                                  || TurnSolver::EquipmentReturnedFromGraveyard(gyeq_at_cast, state);
+            // A free-cast arming (One with the Multiverse) is for OLD hand cards, like the put-only arming: the empty
+            // snapshot, so no hand card reads as one the plan declined.
+            const bool free_armed  = def.params.free_hand_or_top_cast_once_own_turn
+                && FreeHandOrTopCastNewlyLive(free_src_at_cast, state);
+            const bool other_half  = !free_armed
+                && (hand_gained || TurnSolver::TopLandNewlyPlayable(top_at_cast, state, karoo_deferred)
+                    || TopSpellNewlyPlayable(spell_top_at_cast, state)
+                    || TurnSolver::EquipmentReturnedFromGraveyard(gyeq_at_cast, state));
             deferred_hand_before     = deferred_snapshot(other_half ? hand_at_cast : kNoHand);
             deferred_put_armed       = true;   // site 10, its own bit (see deferred_site_index)
             live_d0_inline_arm();
-            if (bpputcensus::On() && !other_half)
+            if (bpputcensus::On() && !other_half && !free_armed)
             { bpputcensus::NoteArming(bfput_at_cast, state, name); deferred_put_only_src = name; }
         }
         // THE d0 EXECUTOR'S OTHER INLINE CLASSES (live d0 inline mode only; g_live_d0_inline): a PLAN-LEVEL cast of a
@@ -113514,6 +113526,9 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
         // Pairs with MTG_BP_NODE_S10 -- marking alone cannot host, and hosting alone is never selected.
         if (BpPutInHandEnabled() && BpHandEntryEnabled() && d->params.etb_dig_count > 0)
         { mask |= 1 << 10; }
+        // One with the Multiverse's cast arms a site-10 re-solve when it brings a free hand-or-top cast online
+        // (apply_one, FreeHandOrTopCastNewlyLive); claimed here so the mask never under-states it.
+        if (BpPutInHandEnabled() && d->params.free_hand_or_top_cast_once_own_turn) { mask |= 1 << 10; }
         // ...AND THE ROUTES THE AUDIT NAMED (MTG_BP_CANON_AUDIT, 2026-09-22). Each of these really
         // does arm site 10 -- the arming is OUTCOME-keyed ("did the hand gain a card?"), so it fires
         // whatever the route -- and each was left unmarked, i.e. unchallengeable:
@@ -128126,9 +128141,16 @@ void TurnSolver::CopyPlanView(const void* plan, const void* lazy, std::size_t la
 static bool ApplyProviderPlanListFilterLazy(const GameState& state, bool is_pre_combat, const DecisionProvider& prov,
                                             std::vector<TurnSolver::Plan>& all, PbLazyLayout& lz)
 {
-    for (const char k : lz.fan_kind) { if (k != kFanPayDraw) { return false; } }
+    // AN ACTIONS-ONLY RESTRICTION (DecisionProvider::PlanListAdmitActionsOnly; Triple Triad's tutor-stack prune): its
+    // verdict reads a plan's actions and land alone, which a fan never varies, so every entry of a fan shares its
+    // prototype's verdict -- every fan kind except kFanPreparedActions, whose entries ARE different action lists and
+    // keep one view each. Otherwise one view per fan (k = 1) is asked and the verdict copied over the fan: the result
+    // is the per-entry filter's verdict list exactly, without a view per lazy clone (a Triple root holds up to 33.5M
+    // put-back clones; materialising them was the memory bomb this avoids).
+    const bool actions_only = prov.PlanListAdmitActionsOnly(state);
+    if (!actions_only) { for (const char k : lz.fan_kind) { if (k != kFanPayDraw) { return false; } } }
     std::vector<DecisionProvider::PlanView> views;
-    views.reserve(all.size() + lz.P);
+    views.reserve(all.size() + (actions_only ? lz.protos.size() : lz.P));   // (prepared-action fans may grow it)
     std::size_t li = 0;
     auto real_until = [&](std::size_t at)
     { for (; li < at; ++li) { views.push_back({ &all[li].actions, &all[li].land_to_play, &all[li] }); } };
@@ -128138,7 +128160,9 @@ static bool ApplyProviderPlanListFilterLazy(const GameState& state, bool is_pre_
         for (std::size_t fi = lz.blk_f0[b], fe = lz.BlockFanEnd(b); fi < fe; ++fi)
         {
             const TurnSolver::Plan& pr = lz.protos[fi];
-            for (int k = 1; k <= lz.fan_n[fi]; ++k)
+            const int kmax = actions_only && lz.fan_kind[fi] != kFanPreparedActions ? std::min(1, lz.fan_n[fi])
+                                                                                     : lz.fan_n[fi];
+            for (int k = 1; k <= kmax; ++k)
             { views.push_back({ &pr.actions, &pr.land_to_play, &pr, &lz, fi, k }); }
         }
     }
@@ -128147,6 +128171,26 @@ static bool ApplyProviderPlanListFilterLazy(const GameState& state, bool is_pre_
     prov.PlanListAdmitAt(state, is_pre_combat, views, admit);
     views.clear();
     views.shrink_to_fit();
+    if (actions_only)
+    {
+        // Expand the compact verdicts (reals + one per fan) to the full-list order the code below reads.
+        std::vector<char> full_admit;
+        std::size_t ci = 0, ri = 0;
+        auto copy_real_until = [&](std::size_t at) { for (; ri < at; ++ri) { full_admit.push_back(admit[ci++]); } };
+        for (std::size_t b = 0; b < lz.NumBlocks(); ++b)
+        {
+            copy_real_until(lz.blk_at[b]);
+            for (std::size_t fi = lz.blk_f0[b], fe = lz.BlockFanEnd(b); fi < fe; ++fi)
+            {
+                if (lz.fan_n[fi] <= 0) { continue; }
+                if (lz.fan_kind[fi] == kFanPreparedActions)
+                { for (int k = 0; k < lz.fan_n[fi]; ++k) { full_admit.push_back(admit[ci++]); } continue; }
+                full_admit.insert(full_admit.end(), static_cast<std::size_t>(lz.fan_n[fi]), admit[ci++]);
+            }
+        }
+        copy_real_until(all.size());
+        admit.swap(full_admit);
+    }
     // Does every fan share one verdict?
     bool uniform = true;
     {
@@ -128213,6 +128257,8 @@ static bool ApplyProviderPlanListFilterLazy(const GameState& state, bool is_pre_
     lz.protos.erase(lz.protos.begin() + static_cast<std::ptrdiff_t>(wf), lz.protos.end());
     PbCapacityTo(lz.protos, PbPushBackCapacity(wf));
     nl.protos.swap(lz.protos);
+    nl.pin_flat = std::move(lz.pin_flat);       // offsets of every kept fan stay valid (pin-row fan kinds)
+    nl.action_pool = std::move(lz.action_pool); // indices of every kept prepared row stay valid
     nl.CloseBlock();
     lz = std::move(nl);
     return true;

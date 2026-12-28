@@ -4681,6 +4681,12 @@ public:
     // (the reset is half of that design). Default false -> byte-identical for every other deck,
     // including the other tutor_to_top decks (Enlightened Tutor, Giant Harbinger, Forerunner).
     virtual bool TopResolveOptIn() const { return false; }
+    // TopResolveOptInAt -- the same opt-in, scoped to a BOARD: true arms the tutor-to-TOP reset on this state only (read
+    // through TopResolveActive(state) like the deck-level answer). Triple Triad: while a One with the Multiverse is ours
+    // (battlefield or hand), its cast-from-top is a same-main consumer of every stacked card, so "tutor, top cast, tutor,
+    // top cast" needs a re-solve after each tutor (docs/design/triple-tutor-sequencing-investigation.md 3b). Must be a
+    // function of cards that do not leave both zones mid-plan, so the plan-root mask and the apply agree. Default false.
+    virtual bool TopResolveOptInAt(const GameState&) const { return false; }
 
     // Float-colour collapse for "add N mana of ANY ONE colour" effects (HEURISTIC, provider-owned; NOT
     // byte-identical). These effects emit one cast/sac variant PER candidate colour, and with several Lotus
@@ -6352,6 +6358,11 @@ public:
     // MEMORY bound: the verdicts are the verdicts on the materialised list, entry for entry. Default false:
     // byte-identical. ElvesBaseProvider (both Elves decks): true (the Visionary pay-draw fan, kFanPayDraw).
     virtual bool PlanListAdmitReadsLazyViews(const GameState&) const { return false; }
+    // PlanListAdmitActionsOnly -- with PlanListAdmitReadsLazyViews: the verdict reads ONLY a view's actions and land, so
+    // every entry of a lazy fan (which never varies them) shares its prototype's verdict, for EVERY fan kind. The engine
+    // then asks one view per fan and copies the verdict over the fan instead of one view per clone (and never
+    // materialises a non-pay-draw layout for it). Default false. TripleTriadProvider (the tutor-stack prune): true.
+    virtual bool PlanListAdmitActionsOnly(const GameState&) const { return false; }
 
     // OrderDefenderAttackGrantTargets -- Assault Formation's "{G}: Target creature with defender can attack this
     // turn as though it didn't have defender" (PermAbilityMode::GrantAttackDespiteDefender): ORDER `idx` (battlefield

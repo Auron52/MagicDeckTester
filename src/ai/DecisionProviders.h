@@ -555,6 +555,52 @@ public:
         const std::vector<std::pair<std::string,int>>&) const override;
     // MTG_TRIPLE_LAZY_CTT (DEFAULT ON, exact): Ulamog's cast-trigger target fan held lazily, as Blood Sun's.
     bool LazyCastTriggerTargetFan() const override;
+    // CAST ORDER -- the USER-approved FULL order (2026-12-27, docs/design/cast-order-drafts-cantrips-pw-triple.md, "Triple
+    // Triad (15 nonland names)": "Cantrips and Triple orders OK as drafted"; answer 13: the tutor order is a don't-care).
+    // One distinct rank per card, keyed off card params: Utopia Sprawl 10, Wild Growth 20, Overgrowth 30, Arbor Elf 40,
+    // Voyaging Satyr 50, One with the Multiverse 60, Triple Triad 70, Kozilek 80, Emrakul 90, Ulamog 100, Platinum Emperion
+    // 110, Terastodon 120, Enlightened Tutor 130, Worldly Tutor 140, Congregation at Dawn 150; an off-list card (a screening
+    // arm) lands by its generic tier (200 + generic). MTG_TRIPLE_CAST_ORDER (DEFAULT ON, heurarm slot); =0 -> generic.
+    int CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    bool CastOrderTotalByName() const override;
+    const char* CastOrderTierName(int rank) const override;
+    // THE TUTOR-STACK PRUNE (USER 2026-12-27, MTG_TRIPLE_TUTOR_NO_BURY, DEFAULT ON by USER ruling: "Yes, it should be on by
+    // default. As usual we should test it out, but I expect there to be no issues beyond the odd clairvoyance seeing
+    // different draws."). No search-to-top tutor while a card an earlier tutor stacked is still unconsumed on top
+    // (StackedTopUnconsumed), nor in response to our own tutor-to-top on the stack (its card would be shuffled away by the
+    // one below before any consumer acts); and no base plan whose tutor-to-top casts would bury a stacked card with no
+    // consumer in the plan (PlanListAdmit). RESTRICTION only; the pass / do-nothing plan is never touched.
+    bool OffersPriorityInstantCast(const GameState&, const Action&) const override;
+    bool PlanListFilterLive(const GameState&) const override;
+    void PlanListAdmit(const GameState&, const std::vector<PlanView>&, std::vector<char>&) const override;
+    bool PlanListAdmitReadsLazyViews(const GameState&) const override { return true; }   // reads actions only
+    bool PlanListAdmitActionsOnly(const GameState&) const override { return true; }      // one verdict per lazy fan
+    static bool TutorNoBuryOn();
+    // The tutor-to-TOP reset while a One with the Multiverse is ours (MTG_TRIPLE_TOP_RESOLVE, DEFAULT ON, completeness).
+    bool TopResolveOptInAt(const GameState&) const override;
+    static bool StackedTopUnconsumed(const GameState& s);
+    // THE CLEANUP-DISCARD BUCKETS (USER-ruled 2026-12-27: docs/design/discard-bucket-drafts-curses-pw-triple.md, "Triple
+    // Triad" + revision 1's Eldrazi rule (Q7) and mana quotas (Q8); VERBATIM above TripleTriadProvider::BucketDiscardOn).
+    // Quota-first, board netted first: a land floor (3 lands board + hand, one hand land, a Forest and a red source); ONE
+    // Triple Triad (or one Enlightened Tutor as its proxy); mana toward Triad (6 sources, RRR); one Congregation; the threat
+    // lines (One with the Multiverse, the route / stacker Enlightened Tutor, one Worldly Tutor, the Eldrazi while a route to
+    // One with the Multiverse exists; promoted with One with the Multiverse out or castable next turn); mana toward One with
+    // the Multiverse (8 sources, UU) last. Emperion, route-less Eldrazi, extra tutors and the mana overflow shed first.
+    // ONE index through CleanupDiscardRankingWithOrder. MTG_TRIPLE_BUCKET_DISCARD (heurarm TRIPLE_BUCKET_DISCARD), DEFAULT
+    // ON (USER-directed); =0 -> the generic max-MV ranking. Not prefix-stable while on (the quotas read the hand).
+    static bool BucketDiscardOn();
+    std::vector<int> CleanupDiscardCandidates(
+        const GameState& s, const std::vector<std::string>* required_pieces) const override;
+    bool CleanupDiscardShedStable() const override;
+    // London bottoming by the buckets (docs/design/bucket-bottoming-test-lever.md): every quota counts hand + OUR
+    // battlefield, so on the empty pre-game board they measure the hand alone (test_triple_discard.cpp pins the draft's
+    // "Bottom 1" / "Bottom 2" examples there). A policy switched off has no policy to bottom by.
+    bool HasCleanupDiscardPolicy(const GameState&) const override { return BucketDiscardOn(); }
+    // SHIPPED pre-keep-table bucket bottoming (MTG_TRIPLE_BUCKET_BOTTOM && the buckets on); see the definition.
+    bool ShipsBucketBottoming(const GameState& s) const override;
+    // The full shed order (most expendable first; staged cards omitted), before the engine's protections. Exposed for
+    // the unit tests.
+    static std::vector<int> BucketShedOrder(const GameState& s);
 };
 
 // Zombies starts with the generic search policy. Its own provider gives future

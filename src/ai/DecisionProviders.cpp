@@ -320,6 +320,247 @@ bool TripleTriadProvider::LazyCastTriggerTargetFan() const
     return on;
 }
 
+// ---- THE CAST ORDER (USER-approved 2026-12-27) -----------------------------------------------------------------------
+// docs/design/cast-order-drafts-cantrips-pw-triple.md, "Triple Triad (15 nonland names)"; USER: "Cantrips and Triple orders
+// OK as drafted", answer 12 ("I think that order is reasonable, since we might choose to free cast the Triple Triad if
+// nothing else good shows up"), answer 13 (the tutor order "shouldn't matter much here because they all mess each other
+// up"). ONE rank per card, every card of the list distinct (USER 2026-12-26: "we should make the order full with one item
+// per line"); keyed off card params, as the Wild Pair order is. The reasons, per rank (the draft's table):
+//   10 Utopia Sprawl       a 1-mana land Aura on an untapped Forest gives its mana back the same turn
+//   20 Wild Growth         same reason (+{G})
+//   30 Overgrowth          net -1 mana the turn it lands: after the 1-mana Auras, before the bigger spells it helps pay for
+//   40 Arbor Elf           sick this turn, so position does not matter; fixed with the mana pieces
+//   50 Voyaging Satyr      same
+//   60 One with the Multiverse   before every spell it can make free (its free cast is live the turn it lands)
+//   70 Triple Triad        before the tutors, so each card they stack is what Triad exiles at our next upkeep
+//   80 Kozilek             its cast trigger draws 4: the first creature, so those cards are in hand for the rest of the turn
+//   90 Emrakul             its extra-turn trigger does not depend on position
+//  100 Ulamog              its cast trigger exiles two permanents; fixed here
+//  110 Platinum Emperion   "your life total can't change": after anything this turn that pays life
+//  120 Terastodon          last creature: it destroys up to three of OUR noncreature permanents, already tapped
+//  130 Enlightened Tutor   the tutors go last; Enlightened first of the three (USER: "the weakest of the search-to-top")
+//  140 Worldly Tutor       before Congregation, so it does not bury Congregation's ordered package
+//  150 Congregation at Dawn  LAST: its 3-card package is ordered as a unit (USER: "I essentially always hold it")
+// An off-list card (a screening arm) lands after the list at 200 + its generic rank. MTG_TRIPLE_CAST_ORDER (DEFAULT ON,
+// per-job heurarm slot so its A/B pools in one batch); =0 -> the generic rank.
+namespace
+{
+constexpr int kTtRankSprawl      = 10;
+constexpr int kTtRankWildGrowth  = 20;
+constexpr int kTtRankOvergrowth  = 30;
+constexpr int kTtRankArborElf    = 40;
+constexpr int kTtRankSatyr       = 50;
+constexpr int kTtRankMultiverse  = 60;
+constexpr int kTtRankTriad       = 70;
+constexpr int kTtRankKozilek     = 80;
+constexpr int kTtRankEmrakul     = 90;
+constexpr int kTtRankUlamog      = 100;
+constexpr int kTtRankEmperion    = 110;
+constexpr int kTtRankTerastodon  = 120;
+constexpr int kTtRankEnlightened = 130;
+constexpr int kTtRankWorldly     = 140;
+constexpr int kTtRankCongregation = 150;
+constexpr int kTtRankOffList     = 200;
+
+bool TripleCastOrderOn()
+{
+    static const bool on = EnvOn("MTG_TRIPLE_CAST_ORDER", true);   // DEFAULT ON (USER-approved order); =0 generic
+    return heurarm::Flag(heurarm::TRIPLE_CAST_ORDER, on);
+}
+}   // namespace
+
+int TripleTriadProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    if (!TripleCastOrderOn()) { return DeckProvider::CastOrderRank(s, def); }
+    const CardParams& q = def.params;
+    const bool creature = def.card.IsCreature();
+    if (q.is_land_aura && q.etb_choose_color)                       { return kTtRankSprawl; }
+    if (q.is_land_aura && q.land_aura_extra_mana == 1)              { return kTtRankWildGrowth; }
+    if (q.is_land_aura && q.land_aura_extra_mana >= 2)              { return kTtRankOvergrowth; }
+    if (creature && q.untap_target_land && !q.untap_target_land_subtype.empty()) { return kTtRankArborElf; }
+    if (creature && q.untap_target_land)                            { return kTtRankSatyr; }
+    if (q.free_hand_or_top_cast_once_own_turn)                      { return kTtRankMultiverse; }
+    if (q.upkeep_triad_exile_free_play)                             { return kTtRankTriad; }
+    if (creature && q.cast_trigger_draw > 0)                        { return kTtRankKozilek; }
+    if (creature && q.cast_trigger_extra_turns > 0)                 { return kTtRankEmrakul; }
+    if (creature && q.cast_trigger_exile_target_permanents > 0)     { return kTtRankUlamog; }
+    if (creature && q.controller_life_cant_change)                  { return kTtRankEmperion; }
+    if (creature && q.etb_destroy_own_noncreature_max > 0)          { return kTtRankTerastodon; }
+    if (q.tutor_to_top && q.tutor_top_count > 1)                    { return kTtRankCongregation; }
+    if (q.tutor_to_top)
+    {
+        const bool creature_tutor = std::find(q.tutor_types.begin(), q.tutor_types.end(), "Creature") != q.tutor_types.end();
+        return creature_tutor ? kTtRankWorldly : kTtRankEnlightened;
+    }
+    return kTtRankOffList + DeckProvider::CastOrderRank(s, def);
+}
+
+bool TripleTriadProvider::CastOrderTotalByName() const { return TripleCastOrderOn(); }
+
+const char* TripleTriadProvider::CastOrderTierName(int rank) const
+{
+    if (!TripleCastOrderOn()) { return DeckProvider::CastOrderTierName(rank); }
+    switch (rank)
+    {
+        case kTtRankSprawl:       return "UTOPIA SPRAWL: a 1-mana land Aura pays itself back the same turn";
+        case kTtRankWildGrowth:   return "WILD GROWTH: a 1-mana land Aura (+{G})";
+        case kTtRankOvergrowth:   return "OVERGROWTH: net -1 the turn it lands, before what it helps pay for";
+        case kTtRankArborElf:     return "ARBOR ELF: sick this turn; fixed with the mana pieces";
+        case kTtRankSatyr:        return "VOYAGING SATYR: sick this turn; fixed with the mana pieces";
+        case kTtRankMultiverse:   return "ONE WITH THE MULTIVERSE: before every spell it can make free";
+        case kTtRankTriad:        return "TRIPLE TRIAD: before the tutors, so their stacked card is its next flip";
+        case kTtRankKozilek:      return "KOZILEK: first creature, its draw 4 is in hand for the rest of the turn";
+        case kTtRankEmrakul:      return "EMRAKUL: extra-turn trigger, order-neutral";
+        case kTtRankUlamog:       return "ULAMOG: cast-trigger exile, order-neutral";
+        case kTtRankEmperion:     return "PLATINUM EMPERION: after anything this turn that pays life";
+        case kTtRankTerastodon:   return "TERASTODON: last creature, destroys our already-tapped noncreatures";
+        case kTtRankEnlightened:  return "ENLIGHTENED TUTOR: the tutors go last (USER: the weakest of the three)";
+        case kTtRankWorldly:      return "WORLDLY TUTOR: before Congregation, so it does not bury its package";
+        case kTtRankCongregation: return "CONGREGATION AT DAWN: LAST, its 3-card package ordered as a unit";
+        default: break;
+    }
+    return rank >= kTtRankOffList ? "OFF-LIST card: after the list, in its generic order" : nullptr;
+}
+
+// ---- THE TUTOR-TO-TOP RESET WHILE ONE WITH THE MULTIVERSE IS OURS (MTG_TRIPLE_TOP_RESOLVE) -------------------------------
+// Completeness (docs/design/triple-tutor-sequencing-investigation.md R3/3b; USER 2026-12-27: "we should consider the order
+// where we do cast before and after one of these effects ... you kind of have to consider before any card is put on top
+// and after a card is put on top by a tutor to get the whole picture"). With the no-bury prune a plan never holds two
+// tutors without a consumer, so the chain "tutor, top cast, tutor, top cast" in ONE main needs a re-solve after EACH
+// tutor; the site-10 top-spell arming gives one per main. The Stompy reset (TopResolveActive: a tutor-to-top arms the
+// deferred re-solve, re-arming inside continuations) does exactly that. Scoped to boards where a One with the Multiverse
+// is ours ON THE BATTLEFIELD -- the only same-main consumer of a stacked card -- so a game without it pays nothing. NOT
+// while it is only in hand (2026-12-28: hand-or-battlefield cost Triple seed 2216104 gi103 932 s against 28 s, an
+// uncastable 8-drop arming a re-solve at every tutor of every turn): "tutor, cast it, top cast" needs no tutor arming,
+// since casting it arms its own re-solve (apply_one's FreeHandOrTopCastNewlyLive site-10 arming, claimed in the plan
+// breakpoint mask as bit 10), and every tutor after it in the main sees it on the battlefield. DEFAULT ON (a
+// completeness fix, measured for cost); =0 -> the one-arming-per-main behaviour.
+bool TripleTriadProvider::TopResolveOptInAt(const GameState& s) const
+{
+    static const bool on = EnvOn("MTG_TRIPLE_TOP_RESOLVE", true);   // DEFAULT ON; =0 off
+    if (!heurarm::Flag(heurarm::TRIPLE_TOP_RESOLVE, on) || HumanPlayActive()) { return false; }
+    const int me = s.active_player_index;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.cast_spells_from_library_top) { return true; }
+    }
+    return false;
+}
+
+// ---- THE TUTOR-STACK PRUNE (MTG_TRIPLE_TUTOR_NO_BURY) ------------------------------------------------------------------
+// USER 2026-12-27, VERBATIM (docs/design/cast-order-drafts-cantrips-pw-triple.md): "13. ... casting multiple of these
+// without casting or drawing the top card is going to be dominated by holding the one that was wasted, except maybe due to
+// clairvoyance." / "13. Yes, the point of my prune is that it only applies to cases where the cards on top are unused. If
+// we draw or Triad or Multiverse them then it doesn't apply." / "we, first of all, need to avoid doing multiple in the
+// upkeep before Triad (though we could do one before and one after) and multiple during the turn if no draw or Multiverse
+// cast-from-top is present, but we should consider the order where we do cast before and after one of these effects." /
+// default: "Yes, it should be on by default. As usual we should test it out, but I expect there to be no issues beyond
+// the odd clairvoyance seeing different draws."
+// The design (docs/design/triple-tutor-sequencing-investigation.md 3a) is the BACKWARD check: a tutor is refused only at
+// the moment it would bury a stacked card nothing has consumed. Consumption is only ever from the top, in order (the draw,
+// Triad's upkeep exile, One with the Multiverse's top cast), so "the first card a tutor placed is still on top" is exactly
+// "nothing it placed was used" (Congregation's package: one card consumed and the check stands down). The do-nothing
+// option, the one-before / one-after Triad interleave and "tutor, top cast, tutor" are all untouched.
+bool TripleTriadProvider::TutorNoBuryOn()
+{
+    static const bool on = EnvOn("MTG_TRIPLE_TUTOR_NO_BURY", true);   // DEFAULT ON (USER 2026-12-27); =0 every tutor
+    return heurarm::Flag(heurarm::TRIPLE_TUTOR_NO_BURY, on);
+}
+
+// The library top is still the first card a search-to-top tutor placed (GameState::top_stacked_card_number, stamped by
+// PerformTutor / the ordered package with the card's identity, so a consumed stack self-invalidates). The turn bound only
+// guards a stale stamp: a stacked card never survives our next draw step on top.
+bool TripleTriadProvider::StackedTopUnconsumed(const GameState& s)
+{
+    if (s.top_stacked_card_number <= 0) { return false; }
+    const Player& ap = s.ActivePlayer();
+    if (ap.library.empty() || ap.library.front().m_number != s.top_stacked_card_number) { return false; }
+    return s.top_stacked_turn >= s.TurnSeq() - 1;
+}
+
+namespace
+{
+bool TtTutorToTopDef(const CardDefinition* d) { return d != nullptr && d->params.tutor_to_top && !d->card.IsCreature(); }
+const CardDefinition* TtActionDef(const Action& a)
+{ return a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name); }
+// A plan cast that provably does NOT consume the library top before the tutors that follow it: every card of the list
+// but Kozilek (its cast trigger draws 4), keyed off params. Anything else -- a top cast (it IS a consumer), an off-list
+// card, a non-cast action -- counts as a possible consumer, so the plan filter below only ever under-prunes.
+bool TtProvablyNonConsumer(const Action& a)
+{
+    if (a.kind != Action::Kind::CastFromHand || a.cast_from_top) { return false; }
+    const CardDefinition* d = TtActionDef(a);
+    if (d == nullptr) { return false; }
+    const CardParams& q = d->params;
+    if (q.cast_trigger_draw > 0) { return false; }
+    return q.is_land_aura || q.untap_target_land || q.free_hand_or_top_cast_once_own_turn || q.upkeep_triad_exile_free_play
+        || q.cast_trigger_extra_turns > 0 || q.cast_trigger_exile_target_permanents > 0 || q.controller_life_cant_change
+        || q.etb_destroy_own_noncreature_max > 0 || TtTutorToTopDef(d);
+}
+}   // namespace
+
+// THE PRIORITY HOST (upkeep, main preparation, in-response windows; UpkeepPriority.h's Spell section). Refuses a
+// tutor-to-top cast (1) while a stacked card is unconsumed on top (R1: one before Triad's exile, the next only after it
+// resolves), and (2) while our own tutor-to-top spell is the TOP stack object: the new one resolves first and the one
+// below then shuffles its card away (the same dominated shape as casting it second). Pass / resolve is always offered.
+bool TripleTriadProvider::OffersPriorityInstantCast(const GameState& s, const Action& a) const
+{
+    if (!TutorNoBuryOn() || a.cast_from_top) { return true; }
+    if (!TtTutorToTopDef(TtActionDef(a))) { return true; }
+    if (StackedTopUnconsumed(s)) { return false; }
+    if (!s.stack.empty())
+    {
+        const StackEntry& top = s.stack.back();
+        if (top.type == StackEntry::EntryType::Spell && top.controller_index == s.active_player_index
+            && TtTutorToTopDef(CardDatabase::Instance().LookupCached(top.source)))
+        { return false; }
+    }
+    return true;
+}
+
+// THE BASE PLAN LIST (R2): live only when a plan could bury -- two tutor-to-top cards in hand, or one with a stacked card
+// unconsumed on top. One hand scan per enumeration.
+bool TripleTriadProvider::PlanListFilterLive(const GameState& s) const
+{
+    if (!TutorNoBuryOn()) { return false; }
+    int tutors = StackedTopUnconsumed(s) ? 1 : 0;
+    for (const Card& c : s.ActivePlayer().hand)
+    {
+        if (TtTutorToTopDef(CardDatabase::Instance().LookupCached(c)) && ++tutors >= 2) { return true; }
+    }
+    return false;
+}
+
+// Removes a plan whose tutor-to-top casts (plus an unconsumed stacked top) number two or more while EVERY other action of
+// the plan is a provable non-consumer: in any execution order the later tutor then shuffles away a card nothing used.
+// Order-independent and one-sided (a plan holding any possible consumer is kept), so it never removes the interleave
+// "top cast, tutor" or a Kozilek draw between. The empty plan (do nothing) holds no tutor and is never removed.
+void TripleTriadProvider::PlanListAdmit(const GameState& s, const std::vector<PlanView>& plans,
+                                        std::vector<char>& admit) const
+{
+    const int stacked = StackedTopUnconsumed(s) ? 1 : 0;
+    TurnSolver::Plan lazy_copy;
+    for (std::size_t i = 0; i < plans.size(); ++i)
+    {
+        // A lazy view's own actions (a prepared-actions fan varies them) come through CopyPlanView; the engine hands
+        // this filter one view per fan of any other kind (PlanListAdmitActionsOnly), so the copy is per fan, not per
+        // clone.
+        const PlanView& pv = plans[i];
+        if (pv.lazy != nullptr) { TurnSolver::CopyPlanView(pv.plan, pv.lazy, pv.lazy_fan, pv.lazy_k, lazy_copy); }
+        const std::vector<Action>& acts = pv.lazy != nullptr ? lazy_copy.actions : *pv.actions;
+        int tutors = stacked;
+        bool consumer = false;
+        for (const Action& a : acts)
+        {
+            if (!TtProvablyNonConsumer(a)) { consumer = true; break; }
+            if (TtTutorToTopDef(TtActionDef(a))) { ++tutors; }
+        }
+        if (!consumer && tutors >= 2) { admit[i] = 0; }
+    }
+}
+
 namespace {
 // What Congregation at Dawn is set up for (USER 2026-12-18; docs/design/triple-preparation-branching-20261218-claude.md).
 struct TripleCongPlan
@@ -686,6 +927,512 @@ std::vector<int> TripleTriadProvider::LandAuraHostCandidates(const GameState& s,
         ++ready;
     }
     return out;
+}
+
+// ---- TripleTriadProvider::CleanupDiscardCandidates -- the cleanup-discard BUCKETS (MTG_TRIPLE_BUCKET_DISCARD) ----------
+// The USER-ruled policy: docs/design/discard-bucket-drafts-curses-pw-triple.md ("## Triple Triad", superseded where they
+// differ by "Triple Triad: Eldrazi rule (revision 1)" and "Triple Triad: mana quotas (USER Q8)"). The rulings, VERBATIM:
+//   Q7 (2026-12-27): "If we have no way to get it then perhaps. If we have Enlightened Tutor to put One with the Multiverse
+//      on top for Triple Triad certainly not."
+//   Q8 (2026-12-27): "If we don't have Triple Triad or a route to it we should try our best to get mana for it nonetheless
+//      while attempting to work toward the mana for One with the Multiverse as a backup plan. So we aim for Triple Triad
+//      first, (3RRR) but still try to get the mana for One with the Multiverse (6UU) if hand space permits."
+//   Form (2026-12-27): "When I say I want a full order I mean a full cast order, not for the discard heuristic. The discard
+//      heuristic is usually bucketing and, while we sometimes want to separate the buckets it doesn't require one item per
+//      line." -- but no tie falls to hand order: every comparison ends on params, a fixed per-card order, then the name.
+//   Purpose (2026-12-27): "The purpose of doing this stage early is to cover us prior to having a mulligan profile with a
+//      sensible set of rules. We don't expect it to be perfect."
+//   Draft quotes the policy rests on: "we only need 2 forests, 3 red, 2 blue and 1 white in the ideal situation", "Forests
+//      are important up front, though, as we are heavily reliant on Green acceleration.", "If you have no Triple Triad or
+//      One with the Multiverse you should get one.", Congregation: "I essentially always hold it", Emperion: "I would skip
+//      Platinum Emperion unless nothing else is available", "Enlightened Tutor is the weakest of the search-to-top
+//      effects", "One with the Multiverse can cash any Emrakul (or other tough eldrazi in hand) into a card on the field".
+// Every role is read off the card's PARAMS through its definition (a hand card is a name-only placeholder): Triple Triad
+// upkeep_triad_exile_free_play; One with the Multiverse free_hand_or_top_cast_once_own_turn; Congregation tutor_to_top
+// with tutor_top_count >= 2; Enlightened Tutor tutor_to_top for an Enchantment; Worldly Tutor tutor_to_top for a Creature;
+// accelerants a land Aura with land_aura_extra_mana or a creature that produces mana; Platinum Emperion
+// controller_life_cant_change; Terastodon etb_destroy_own_noncreature_max; the Eldrazi a creature of subtype Eldrazi.
+//
+// SOURCES = mana units: each land 1 (a fetch too), each land Aura its land_aura_extra_mana (Overgrowth 2), each mana
+// creature 1; board first (net of board), then the kept hand cards. RED / BLUE = the sources able to make that colour.
+//
+// THE KEEP SET (quota-first, board netted first, analyze-deck 5i), in keep priority:
+//   LAND FLOOR   hand lands until board + kept lands >= 3 and at least one hand land is kept (next turn's drop; with
+//                fewer than 2 board lands that is 2 or 3 hand lands), plus a Forest-typed land / a red source while
+//                board + kept has none. Inside the floor a land that adds a missing Forest or red wins.
+//   ENGINE       one Triple Triad, net of board (a Triad on our battlefield fills it). With none held or out, ONE
+//                Enlightened Tutor as its proxy.
+//   TRIAD MANA   (USER Q8) sources to 6 with RRR covered, whether or not a Triad is held: lands then accelerants, a pick
+//                that covers a missing red pip first; Utopia Sprawl / Arbor Elf only with a Forest-typed host.
+//   CONGREGATION one ("I essentially always hold it").
+//   THREAT LINES One with the Multiverse (one, net of board) unless it is WEAK (below); one Enlightened Tutor as the
+//                route to One with the Multiverse while Eldrazi are held and no One with the Multiverse is (Q7: "that
+//                Enlightened Tutor is kept even past the Triad-proxy quota"), or as the free-drop stacker while Triad is
+//                on our battlefield; one Worldly Tutor; the Eldrazi while a route exists, Emrakul > Kozilek > Ulamog.
+//                PROMOTED (One with the Multiverse on our battlefield, or a kept strong one castable next turn): the
+//                Eldrazi become the top threats, Emrakul > Kozilek > Ulamog > Terastodon > Emperion (Emperion only with
+//                One with the Multiverse on our battlefield), ahead of the tutors.
+//   OWTM MANA    (USER Q8, "if hand space permits") sources to 8 with UU covered: the last quota kept.
+// THE SHED ORDER (first shed first):
+//   1. Platinum Emperion, unless One with the Multiverse is on our battlefield.
+//   2. The Eldrazi with NO way to get One with the Multiverse (Q7: none on our battlefield, none in hand, no Enlightened
+//      Tutor in hand): Emrakul (its shuffle returns it), Kozilek (shuffles), Ulamog. With a deliberately stacked library
+//      top only Ulamog sheds here; the shufflers go to 7.
+//   3. Extra tutors: Enlightened Tutor past its quotas, then Worldly Tutor, then Congregation past one. Then off-list cards.
+//   4. The mana past both quotas: Sprawl / Arbor Elf with no Forest-typed host (and any accelerant with no land at all),
+//      Jetmir's Garden (enters tapped), basics, shocks, fetches, then accelerants.
+//   5. One with the Multiverse while WEAK (its UU is not covered by board + hand and a Triad is kept or out), an extra
+//      One with the Multiverse, then a second Triad.
+//   6. Terastodon (unless promoted).
+//   7. With a stacked top: the shuffling Eldrazi with no route.
+//   8. The keep set in reverse: OWTM MANA (reverse pick), THREAT LINES (reverse), CONGREGATION, TRIAD MANA past the floor
+//      (reverse pick), ENGINE, LAND FLOOR (reverse pick).
+// AGENT READINGS (each a default taken without the USER; listed in the landing report):
+//   (a) Engine above the Triad mana past the floor. The draft sheds "the kept set, in reverse" with Mana as bucket 1, and
+//       Q8 grew the mana quota to 6 sources from hand; read literally, a 7-card hand of six mana cards and a Triad would
+//       bottom the Triad to keep a sixth source. "We aim for Triple Triad first" orders the Triad mana over the One with
+//       the Multiverse mana, not over Triad itself, so only the land floor outranks the engine.
+//   (b) "Lands, then accelerants" is the land floor first (the draft's ">= 3 lands, Forest-typed and red" quota); past it
+//       an accelerant beats a further land (one land drop a turn), matching the draft's overflow order, which sheds
+//       surplus lands before "accelerants past 3".
+//   (c) A fetch (board or hand) is a Forest-typed land and makes any colour: every fetch in the list reaches Stomping
+//       Ground (a red Forest) and Breeding Pool (a blue Forest). The draft: "Fetches count for both".
+//   (d) A Forest-typed host is a Forest-typed land or a fetch on our battlefield or anywhere in hand (the draft's "on the
+//       board or in hand"). An accelerant with no land at all on our battlefield or in hand is dead too.
+//   (e) RRR and UU are counted independently (the two enablers are cast on different turns), so a dual-capable source
+//       (a fetch, Utopia Sprawl in hand) counts toward both. Mana creatures and green Auras count green only; a Utopia
+//       Sprawl on the battlefield counts its chosen colour.
+//   (f) With Triple Triad on our battlefield the TRIAD MANA quota is met (it is cast) and only the land floor stays; the
+//       draft's mid-game example then sheds Jetmir's Garden and Wild Growth as written.
+//   (g) One Enlightened Tutor is kept as a threat line while Triad is on our battlefield (it stacks a free drop: USER
+//       2026-12-18, "most redundant search-to-top effects should just be used to drop something for free with Triple
+//       Triad"). Without it the draft's own mid-game example would shed the Enlightened Tutor first.
+//   (h) A kept One with the Multiverse is "castable next turn" when board sources + one land drop from hand >= 8 and board
+//       blue + a blue land drop >= 2. WEAK (shed tier 5) reads the hand's UU with every non-dead hand source.
+//   (i) Terastodon (not promoted) sheds as overflow (tier 6) before the One with the Multiverse mana, and with a route the
+//       Eldrazi are kept above it: Q7 keeps them ("certainly not" shed), the draft's tier list sheds Terastodon first.
+//   (j) With a stacked top the shuffling Eldrazi move to the last overflow tier (the draft: they "lose their cheap shed
+//       status, because their shuffle would destroy the stack").
+// ONE index per consultation through CleanupDiscardRankingWithOrder (5i rule 5: the staged-card and required-piece
+// protections stay engine-enforced). Not prefix-stable (the quotas read the hand), so the engine re-ranks after every
+// shed. DEFAULT ON (USER-directed); =0 -> the generic max-MV ranking. Per-job heurarm lever, so the bucket A/B vs generic
+// pools in one batch.
+bool TripleTriadProvider::BucketDiscardOn()
+{
+    static const bool on = EnvOn("MTG_TRIPLE_BUCKET_DISCARD", true);   // DEFAULT ON (USER-directed); =0 -> generic
+    return heurarm::Flag(heurarm::TRIPLE_BUCKET_DISCARD, on);
+}
+
+bool TripleTriadProvider::CleanupDiscardShedStable() const { return !BucketDiscardOn(); }
+
+// SHIPPED pre-keep-table bottoming (USER 2026-12-27: bucket bottoming ships pre-profile per deck, "picking up any deck
+// that is really costly in the suite that has a discard policy and no mulligan profile ... start cutting costs early so
+// the mulligan profile is not a huge holdup"; docs/design/bucket-bottoming-test-lever.md). Triple Triad's suite cost is
+// 96-99% bottoming trial games. DEFAULT ON; =0 restores the clairvoyant rollouts. With the buckets themselves off
+// (MTG_TRIPLE_BUCKET_DISCARD=0) the rollouts come back too, never the generic stopgap. A deck with a keep table is
+// unaffected (AIEngine::BottomCards).
+bool TripleTriadProvider::ShipsBucketBottoming(const GameState& s) const
+{
+    static const bool on = EnvOn("MTG_TRIPLE_BUCKET_BOTTOM", true);   // DEFAULT ON; =0 rollouts
+    return heurarm::Flag(heurarm::TRIPLE_BUCKET_BOTTOM, on) && HasCleanupDiscardPolicy(s);
+}
+
+namespace
+{
+enum class TtdRole { Triad, Owtm, Et, Cong, Worldly, Land, Accel, Eldrazi, Terastodon, Emperion, Other };
+
+bool TtdListHas(const std::vector<std::string>& v, const char* t) { return std::find(v.begin(), v.end(), t) != v.end(); }
+
+TtdRole TtdRoleOf(const CardDefinition* d)
+{
+    if (d == nullptr) { return TtdRole::Other; }
+    const CardParams& p = d->params;
+    if (p.upkeep_triad_exile_free_play)        { return TtdRole::Triad; }
+    if (p.free_hand_or_top_cast_once_own_turn) { return TtdRole::Owtm; }
+    if (d->card.IsLand())                      { return TtdRole::Land; }
+    if (p.tutor_to_top)
+    {
+        if (p.tutor_top_count >= 2)                  { return TtdRole::Cong; }
+        if (TtdListHas(p.tutor_types, "Enchantment")) { return TtdRole::Et; }
+        if (TtdListHas(p.tutor_types, "Creature"))    { return TtdRole::Worldly; }
+        return TtdRole::Other;
+    }
+    if (p.is_land_aura && p.land_aura_extra_mana > 0)   { return TtdRole::Accel; }
+    if (d->card.IsCreature() && !p.produces.empty())   { return TtdRole::Accel; }   // Arbor Elf, Voyaging Satyr
+    if (p.controller_life_cant_change)                 { return TtdRole::Emperion; }
+    if (p.etb_destroy_own_noncreature_max > 0)         { return TtdRole::Terastodon; }
+    if (d->card.IsCreature() && CardHasSubtype(d->card, "Eldrazi")) { return TtdRole::Eldrazi; }
+    return TtdRole::Other;
+}
+
+bool TtdHas(const std::vector<Color>& v, Color c) { return std::find(v.begin(), v.end(), c) != v.end(); }
+bool TtdIsFetch(const CardDefinition* d) { return d != nullptr && !d->params.fetch_land_types.empty(); }
+
+// A HAND mana card's facts (lands and accelerants).
+struct TtdMana
+{
+    int  yield = 0;          // sources it adds
+    bool red = false, blue = false;
+    bool land = false, forest = false, tapped = false;
+    bool needs_forest = false;   // Utopia Sprawl / Arbor Elf
+};
+TtdMana TtdManaOf(const CardDefinition* d)
+{
+    TtdMana m;
+    const CardParams& p = d->params;
+    if (d->card.IsLand())
+    {
+        m.land = true;
+        m.yield = 1;
+        m.tapped = p.enters_tapped;
+        const bool fetch = TtdIsFetch(d);   // AGENT READING (c): a fetch is a Forest and any colour
+        m.forest = fetch || CardHasSubtype(d->card, "Forest");
+        m.red  = fetch || TtdHas(p.produces, Color::Red);
+        m.blue = fetch || TtdHas(p.produces, Color::Blue);
+        return m;
+    }
+    if (p.is_land_aura)
+    {
+        m.yield = p.land_aura_extra_mana;
+        // A chosen-colour Aura (Utopia Sprawl) names its colour as it enters: any colour from hand.
+        m.red  = TtdHas(p.land_aura_produces, Color::Red);
+        m.blue = TtdHas(p.land_aura_produces, Color::Blue);
+        m.needs_forest = p.land_aura_host_subtype == "Forest";
+        return m;
+    }
+    m.yield = 1;   // a mana creature: green only (AGENT READING (e))
+    m.needs_forest = p.untap_target_land_subtype == "Forest";
+    return m;
+}
+
+// The fixed per-card keep order of the mana cards (best kept first), the tie-break after every param key. Off-list
+// mana cards 100, then by name.
+int TtdManaKeepRank(const CardDefinition* d)
+{
+    static const char* const kOrder[] = { "Overgrowth", "Arbor Elf", "Utopia Sprawl", "Wild Growth", "Voyaging Satyr",
+                                          "Wooded Foothills", "Windswept Heath", "Misty Rainforest", "Stomping Ground",
+                                          "Sacred Foundry", "Breeding Pool", "Temple Garden", "Forest",
+                                          "Jetmir's Garden" };
+    for (int i = 0; i < static_cast<int>(sizeof(kOrder) / sizeof(kOrder[0])); ++i)
+    { if (d->card.m_name == kOrder[i]) { return i; } }
+    return 100;
+}
+
+// The overflow mana class (lower = shed first): Jetmir's Garden (enters tapped), basics, shocks, other lands, fetches,
+// accelerants. Dead accelerants are shed before every class.
+int TtdManaShedClass(const CardDefinition* d)
+{
+    if (!d->card.IsLand())                          { return 5; }
+    if (d->params.enters_tapped)                    { return 0; }
+    if (d->card.HasSupertype(Supertype::Basic))     { return 1; }
+    if (d->params.etb_pay_life_to_untap > 0)        { return 2; }
+    if (TtdIsFetch(d))                              { return 4; }
+    return 3;
+}
+
+// The Eldrazi order: Emrakul, Kozilek, Ulamog -- the shufflers first (a shed one returns to the library), then the larger
+// mana value, then the name. It is the no-route SHED order and, promoted, the KEEP order.
+bool TtdEldraziBefore(const CardDefinition* a, const CardDefinition* b)
+{
+    const bool sa = a->params.put_into_graveyard_shuffles_graveyard, sb = b->params.put_into_graveyard_shuffles_graveyard;
+    if (sa != sb) { return sa; }
+    const int ma = a->card.m_mana_cost.ManaValue(), mb = b->card.m_mana_cost.ManaValue();
+    if (ma != mb) { return ma > mb; }
+    return a->card.m_name.str() < b->card.m_name.str();
+}
+}   // namespace
+
+std::vector<int> TripleTriadProvider::BucketShedOrder(const GameState& s)
+{
+    const int me = s.active_player_index;
+    const Player& ap = s.players[static_cast<std::size_t>(me)];
+    const int n = static_cast<int>(ap.hand.size());
+    auto at = [](int i) { return static_cast<std::size_t>(i); };
+    auto def_of = [](const Card& c) { return CardDatabase::Instance().LookupCached(c); };
+
+    // ---- board census (ours only; an opponent's permanents never count) -----------------------------------------------
+    bool triad_board = false, owtm_board = false, forest_board = false;
+    int src = 0, red = 0, blue = 0, lands_board = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent || p.pay_sac_eaten) { continue; }
+        const CardDefinition* d = def_of(p.card);
+        if (d == nullptr) { continue; }
+        const CardParams& pp = d->params;
+        triad_board = triad_board || pp.upkeep_triad_exile_free_play;
+        owtm_board  = owtm_board || pp.free_hand_or_top_cast_once_own_turn;
+        if (p.card.IsLand())
+        {
+            const bool fetch = TtdIsFetch(d);
+            ++lands_board; ++src;
+            forest_board = forest_board || fetch || LandHasSubtypeNow(s, p, "Forest");
+            red  += (fetch || TtdHas(pp.produces, Color::Red)) ? 1 : 0;
+            blue += (fetch || TtdHas(pp.produces, Color::Blue)) ? 1 : 0;
+        }
+        else if (pp.is_land_aura && pp.land_aura_extra_mana > 0 && p.aura_attached_to > 0)
+        {
+            src += pp.land_aura_extra_mana;
+            const std::vector<Color>& col = pp.etb_choose_color ? LandAuraProducesFor(*d, p) : pp.land_aura_produces;
+            red  += TtdHas(col, Color::Red) ? 1 : 0;
+            blue += TtdHas(col, Color::Blue) ? 1 : 0;
+        }
+        else if (d->card.IsCreature() && !pp.produces.empty())
+        {
+            ++src;   // a mana creature: green only
+        }
+    }
+    const int src_board = src, blue_board = blue;
+
+    // ---- partition the hand -----------------------------------------------------------------------------------------
+    std::vector<const CardDefinition*> defs(at(n), nullptr);
+    for (int i = 0; i < n; ++i) { if (!ap.hand[at(i)].m_is_staged) { defs[at(i)] = def_of(ap.hand[at(i)]); } }
+    std::vector<int> triads, owtms, ets, congs, worldlys, mana, eldrazi, teras, emperions, others;
+    for (int i = 0; i < n; ++i)
+    {
+        if (ap.hand[at(i)].m_is_staged) { continue; }   // CleanupDiscardRankingWithOrder protects it
+        switch (TtdRoleOf(defs[at(i)]))
+        {
+            case TtdRole::Triad:      triads.push_back(i); break;
+            case TtdRole::Owtm:       owtms.push_back(i); break;
+            case TtdRole::Et:         ets.push_back(i); break;
+            case TtdRole::Cong:       congs.push_back(i); break;
+            case TtdRole::Worldly:    worldlys.push_back(i); break;
+            case TtdRole::Land:
+            case TtdRole::Accel:      mana.push_back(i); break;
+            case TtdRole::Eldrazi:    eldrazi.push_back(i); break;
+            case TtdRole::Terastodon: teras.push_back(i); break;
+            case TtdRole::Emperion:   emperions.push_back(i); break;
+            case TtdRole::Other:      others.push_back(i); break;
+        }
+    }
+    auto by_name = [&](std::vector<int>& v)
+    {
+        std::stable_sort(v.begin(), v.end(), [&](int a, int b)
+        { return ap.hand[at(a)].m_name.str() < ap.hand[at(b)].m_name.str(); });
+    };
+    by_name(others);
+    std::stable_sort(eldrazi.begin(), eldrazi.end(), [&](int a, int b)
+    { return TtdEldraziBefore(defs[at(a)], defs[at(b)]); });
+
+    // ---- the mana cards: dead ones out, then the greedy pick (floor, Triad mana, One with the Multiverse mana) --------
+    bool forest_anywhere = forest_board, land_anywhere = lands_board > 0;
+    std::vector<TtdMana> facts(at(n));
+    for (int i : mana)
+    {
+        facts[at(i)] = TtdManaOf(defs[at(i)]);
+        if (facts[at(i)].land) { land_anywhere = true; forest_anywhere = forest_anywhere || facts[at(i)].forest; }
+    }
+    std::vector<int> dead, pool;
+    for (int i : mana)
+    {
+        const TtdMana& m = facts[at(i)];
+        const bool is_dead = !m.land && (!land_anywhere || (m.needs_forest && !forest_anywhere));   // AGENT READING (d)
+        (is_dead ? dead : pool).push_back(i);
+    }
+    std::vector<int> floor_pick, triad_pick, owtm_pick;
+    {
+        int lands = lands_board, hand_lands = 0;
+        bool forest = forest_board;
+        enum class Phase { Triad, Owtm, Done } phase = Phase::Triad;
+        while (!pool.empty() && phase != Phase::Done)
+        {
+            bool pool_land = false, pool_forest_land = false, pool_red_land = false;
+            for (int i : pool)
+            {
+                const TtdMana& m = facts[at(i)];
+                pool_land = pool_land || m.land;
+                pool_forest_land = pool_forest_land || (m.land && m.forest);
+                pool_red_land = pool_red_land || (m.land && m.red);
+            }
+            const bool floor_open = pool_land && (lands < 3 || hand_lands < 1 || (!forest && pool_forest_land)
+                                                  || (red == 0 && pool_red_land));
+            const bool triad_phase = phase == Phase::Triad;
+            struct Key { int floor, floor_sub, covers, accel, yield, untapped, keep; std::string name; int idx; };
+            auto key_of = [&](int i)
+            {
+                const TtdMana& m = facts[at(i)];
+                const bool in_floor = floor_open && m.land;
+                const int sub = in_floor ? (((!forest && m.forest) ? 2 : 0) + ((red == 0 && m.red) ? 1 : 0)) : 0;
+                // AGENT READING (f): with Triad on our battlefield its RRR is moot (no red-cover preference).
+                const int covers = triad_phase ? ((!triad_board && red < 3 && m.red) ? 1 : 0)
+                                               : ((blue < 2 && m.blue) ? 1 : 0);
+                return Key{ in_floor ? 1 : 0, sub, covers, m.land ? 0 : 1, m.yield, m.tapped ? 0 : 1,
+                            TtdManaKeepRank(defs[at(i)]), ap.hand[at(i)].m_name.str(), i };
+            };
+            auto better = [](const Key& a, const Key& b)
+            {
+                if (a.floor != b.floor)         { return a.floor > b.floor; }
+                if (a.floor_sub != b.floor_sub) { return a.floor_sub > b.floor_sub; }
+                if (a.covers != b.covers)       { return a.covers > b.covers; }
+                if (a.accel != b.accel)         { return a.accel > b.accel; }
+                if (a.yield != b.yield)         { return a.yield > b.yield; }
+                if (a.untapped != b.untapped)   { return a.untapped > b.untapped; }
+                if (a.keep != b.keep)           { return a.keep < b.keep; }
+                if (a.name != b.name)           { return a.name < b.name; }
+                return a.idx < b.idx;           // identical cards (same name): which copy is immaterial
+            };
+            std::size_t best = 0;
+            Key bk = key_of(pool[0]);
+            for (std::size_t k = 1; k < pool.size(); ++k)
+            {
+                Key kk = key_of(pool[k]);
+                if (better(kk, bk)) { best = k; bk = std::move(kk); }
+            }
+            // Does the pick serve the open quota? Floor: always. Triad mana (AGENT READING (f): met with Triad out):
+            // sources below 6, or a missing red pip it covers. One with the Multiverse mana: below 8, or a blue pip.
+            bool serves;
+            if (bk.floor) { serves = true; }
+            else if (triad_phase) { serves = !triad_board && (src < 6 || bk.covers); }
+            else { serves = src < 8 || bk.covers; }
+            if (!serves)
+            {
+                phase = triad_phase ? Phase::Owtm : Phase::Done;   // re-pick from the same pool under the next quota
+                continue;
+            }
+            const int pick = pool[best];
+            const TtdMana& m = facts[at(pick)];
+            (bk.floor ? floor_pick : triad_phase ? triad_pick : owtm_pick).push_back(pick);
+            src += m.yield;
+            red += m.red ? 1 : 0;
+            blue += m.blue ? 1 : 0;
+            if (m.land) { ++lands; ++hand_lands; forest = forest || m.forest; }
+            pool.erase(pool.begin() + static_cast<std::ptrdiff_t>(best));
+        }
+    }
+    // The overflow (dead first, then by class, then the fixed keep order reversed, then the name).
+    std::vector<int> mana_over = pool;
+    std::stable_sort(mana_over.begin(), mana_over.end(), [&](int a, int b)
+    {
+        const int ca = TtdManaShedClass(defs[at(a)]), cb = TtdManaShedClass(defs[at(b)]);
+        if (ca != cb) { return ca < cb; }
+        const int ka = TtdManaKeepRank(defs[at(a)]), kb = TtdManaKeepRank(defs[at(b)]);
+        if (ka != kb) { return ka > kb; }
+        return ap.hand[at(a)].m_name.str() < ap.hand[at(b)].m_name.str();
+    });
+    std::stable_sort(dead.begin(), dead.end(), [&](int a, int b)
+    {
+        const int ka = TtdManaKeepRank(defs[at(a)]), kb = TtdManaKeepRank(defs[at(b)]);
+        if (ka != kb) { return ka > kb; }
+        return ap.hand[at(a)].m_name.str() < ap.hand[at(b)].m_name.str();
+    });
+
+    // ---- ENGINE, tutors, One with the Multiverse ---------------------------------------------------------------------
+    std::vector<int> extra_triads, extra_owtms, extra_ets, extra_worldly, extra_congs;
+    int engine = -1;
+    if (!triad_board && !triads.empty()) { engine = triads.front(); }
+    for (int i : triads) { if (i != engine) { extra_triads.push_back(i); } }
+    const bool triad_kept = triad_board || engine >= 0;
+    std::size_t et_next = 0;
+    if (engine < 0 && !triad_board && !ets.empty()) { engine = ets[et_next++]; }   // the Triad proxy
+    const bool owtm_hand = !owtms.empty();
+    const bool route = owtm_board || owtm_hand || !ets.empty();   // Q7: a way to get One with the Multiverse
+    // Q7: "that Enlightened Tutor is kept even past the Triad-proxy quota"; AGENT READING (g): the free-drop stacker.
+    const bool et_route_needed = !eldrazi.empty() && !owtm_board && !owtm_hand;
+    int threat_et = -1;
+    if ((et_route_needed || triad_board) && et_next < ets.size()) { threat_et = ets[et_next++]; }
+    for (std::size_t k = et_next; k < ets.size(); ++k) { extra_ets.push_back(ets[k]); }
+    const int worldly = worldlys.empty() ? -1 : worldlys.front();
+    for (std::size_t k = 1; k < worldlys.size(); ++k) { extra_worldly.push_back(worldlys[k]); }
+    const int cong = congs.empty() ? -1 : congs.front();
+    for (std::size_t k = 1; k < congs.size(); ++k) { extra_congs.push_back(congs[k]); }
+
+    int owtm_strong = -1, owtm_weak = -1;
+    if (!owtm_board && owtm_hand)
+    {
+        // WEAK: its UU not covered by board + every live hand source, while a Triad is kept or out (draft tier 5).
+        int blue_all = blue_board;
+        for (int i : mana)
+        {
+            if (std::find(dead.begin(), dead.end(), i) != dead.end()) { continue; }
+            blue_all += facts[at(i)].blue ? 1 : 0;
+        }
+        if (blue_all < 2 && triad_kept) { owtm_weak = owtms.front(); } else { owtm_strong = owtms.front(); }
+    }
+    for (int i : owtms) { if (i != owtm_strong && i != owtm_weak) { extra_owtms.push_back(i); } }
+    // PROMOTION: One with the Multiverse on our battlefield, or the kept strong one castable next turn (AGENT READING (h)).
+    bool castable_next = false;
+    if (owtm_strong >= 0)
+    {
+        bool land_drop = false, blue_drop = false;
+        for (int i : mana)
+        {
+            if (!facts[at(i)].land) { continue; }
+            land_drop = true;
+            blue_drop = blue_drop || facts[at(i)].blue;
+        }
+        castable_next = src_board + (land_drop ? 1 : 0) >= 8 && blue_board + (blue_drop ? 1 : 0) >= 2;
+    }
+    const bool promoted = owtm_board || castable_next;
+    const bool stacked = s.top_stacked_card_number > 0 && !ap.library.empty()
+                      && ap.library.front().m_number == s.top_stacked_card_number;
+
+    // ---- the shed order, first shed first -------------------------------------------------------------------------------
+    std::vector<int> shed;
+    shed.reserve(at(n));
+    auto put_all = [&](const std::vector<int>& v) { for (int i : v) { shed.push_back(i); } };
+    auto put_rev = [&](const std::vector<int>& v) { for (auto it = v.rbegin(); it != v.rend(); ++it) { shed.push_back(*it); } };
+    auto put = [&](int i) { if (i >= 0) { shed.push_back(i); } };
+    if (!owtm_board) { put_all(emperions); }                                              // 1
+    std::vector<int> late_shufflers;
+    if (!route)                                                                           // 2
+    {
+        for (int i : eldrazi)
+        {
+            if (stacked && defs[at(i)]->params.put_into_graveyard_shuffles_graveyard) { late_shufflers.push_back(i); }
+            else { shed.push_back(i); }
+        }
+    }
+    put_all(extra_ets);                                                                   // 3
+    put_all(extra_worldly);
+    put_all(extra_congs);
+    put_all(others);
+    put_all(dead);                                                                        // 4
+    put_all(mana_over);
+    put(owtm_weak);                                                                       // 5
+    put_all(extra_owtms);
+    put_all(extra_triads);
+    if (!promoted) { put_all(teras); }                                                    // 6
+    put_all(late_shufflers);                                                              // 7
+    // 8: the keep set in reverse.
+    put_rev(owtm_pick);
+    std::vector<int> threats;   // best kept first
+    auto keep = [&](int i) { if (i >= 0) { threats.push_back(i); } };
+    keep(owtm_strong);
+    if (promoted)
+    {
+        for (int i : eldrazi) { keep(i); }
+        for (int i : teras) { keep(i); }
+        if (owtm_board) { for (int i : emperions) { keep(i); } }
+        keep(threat_et);
+        keep(worldly);
+    }
+    else
+    {
+        keep(threat_et);
+        keep(worldly);
+        if (route) { for (int i : eldrazi) { keep(i); } }
+    }
+    put_rev(threats);
+    put(cong);
+    put_rev(triad_pick);
+    put(engine);
+    put_rev(floor_pick);
+    return shed;
+}
+
+std::vector<int> TripleTriadProvider::CleanupDiscardCandidates(
+    const GameState& s, const std::vector<std::string>* required_pieces) const
+{
+    if (!BucketDiscardOn() || s.players[static_cast<std::size_t>(s.active_player_index)].hand.empty())
+    { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
+    std::vector<int> ranked = CleanupDiscardRankingWithOrder(s, required_pieces, BucketShedOrder(s));
+    if (ShedStats::Enabled())
+    {
+        const std::vector<int> gen = GenericProvider::CleanupDiscardCandidates(s, required_pieces);
+        ShedStats::CountPolicy(!ranked.empty() && !gen.empty() && ranked.front() != gen.front());
+    }
+    if (ranked.size() > 1) { ranked.resize(1); }
+    return ranked;
 }
 
 int DecisionProvider::ProphetsMerfolkVictimWidth(
@@ -56216,7 +56963,8 @@ static bool StompyNoTargetRankEnabled()
 
 bool TopResolveActive(const GameState& s)
 {
-    return TopResolveEnabled() || ResolveProvider(s).TopResolveOptIn();
+    const DecisionProvider& prov = ResolveProvider(s);
+    return TopResolveEnabled() || prov.TopResolveOptIn() || prov.TopResolveOptInAt(s);
 }
 
 namespace

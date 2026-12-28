@@ -1,0 +1,64 @@
+{
+ "deck": "decks/Triple Triad/Triple Triad.cod",
+ "turn": 5,
+ "on_the_play": true,
+ "resume_at": "main1",
+ "lands_played_this_turn": 1,
+ "active_life": 20,
+ "library_filler": "Forest",
+ "library_size": 30,
+ "depth": 3,
+ "budget_ms": 200,
+ "max_turns": 7,
+ "opponent_life": 15,
+ "battlefield": [
+  {
+   "name": "Breeding Pool"
+  },
+  {
+   "name": "Breeding Pool"
+  },
+  {
+   "name": "Stomping Ground"
+  },
+  {
+   "name": "Stomping Ground"
+  },
+  {
+   "name": "Stomping Ground"
+  },
+  {
+   "name": "Forest"
+  },
+  {
+   "name": "Temple Garden"
+  },
+  {
+   "name": "Sacred Foundry"
+  },
+  {
+   "name": "Triple Triad"
+  }
+ ],
+ "hand": [
+  "One with the Multiverse",
+  "Emrakul, the Aeons Torn"
+ ],
+ "library_top": [
+  "Forest",
+  "Forest"
+ ],
+ "_comment": [
+  "SAME-MAIN ONE WITH THE MULTIVERSE -> FREE HAND CAST (USER-owed scenario, 2026-12-27 answer 12; docs/design/triple-tutor-sequencing-investigation.md Q3).",
+  "T5 main 1, land drop used, 8 lands. Hand: One with the Multiverse + Emrakul. Library top: a land. Cast One with the Multiverse (8), then its",
+  "once-per-turn free cast takes Emrakul FROM HAND the same main (extra turn: Emrakul's 15 kills the 15-life opponent).",
+  "Before the fix a plan's cast sources were collected once from its root board, and nothing armed a re-solve when a NEW free-cast",
+  "permission appeared (the top was a land with the drop used, so the site-10 top-spell arming stayed silent): the free cast",
+  "waited until turn 6. Fix: site 10 arms on FreeHandOrTopCastNewlyLive (TurnSolver apply_one). Triple Triad is staged on the battlefield so triad_rules_observable is on, as in real Triple games (GoldFishRunner::StampReachableOpponentRules)."
+ ],
+ "expect_win_turn": 5,
+ "expect_log_sequence": [
+  "T5 MAIN_1 CAST_SPELL One with the Multiverse",
+  "T5 MAIN_1 CAST_SPELL Emrakul, the Aeons Torn"
+ ]
+}

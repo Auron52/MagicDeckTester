@@ -37,3 +37,85 @@ Heath/Foothills default immediate fetch; Misty fetch_hold_human_only bypasses Co
 Most important timing gap: current paid upkeep tutors run AFTER upkeep triggers (~GameEngine 917 / TurnSolver 91680), so cannot respond to pending Triad. Add shared searched/viewer pre-resolution priority window for top tutors and held-fetch shuffles; Congregation must carry ordered multi-target package there. This is required for the deck's actual tutor-before-exile line.
 
 Research workers changed no files and ran no builds/games. All implementation remains queued behind Coin Flip landing.
+
+## Landing push 2026-12-28 (Claude subagent, branch `wip/triple-land-20261228`, scratch `build/scratch/claude-triple-land/`)
+
+USER 2026-12-28: "focus on all of the possible items you can think of to land various decks and get them running in the
+viewer", "Please continue autonomously overnight." Triple Triad is next in the USER's deck queue.
+
+The latest Codex hand-off (`wip/triple-triad-codex`, 2026-12-16) records that Stage 4 has NOT produced a profile: the
+one-worker analyzer baseline failed its own 12 GiB guard (peak 14.05 GB, in-flight gi48). Since then the Triple memory and
+tail fixes landed on the shared branch (prep ply, lazy tutor fans, gi162 dredge, the gi35 overrun cut, the exact tail
+cuts; `triple-preparation-branching-20261218-claude.md`, `triple-tail-cost-20261220-claude.md`).
+
+### Gap list: what stands between Triple Triad and suite admission (2026-12-28)
+
+| # | item | state at start | this branch |
+|---|---|---|---|
+| 1 | Cost bar: <= 0.65x Hinata real wall per game at play settings (d5 b20, no `value_play`), bottoming excluded | never measured under the 0.65x rule (the old 3x gate counted trials: d5 51.8 s/game, 2HG 217.7 s/game) | probe below |
+| 2 | Stage 4 baseline profile (`analyze_deck.py --no-rebuild`) | MISSING (12-16 run hit the 12 GiB guard) | owed, box lock |
+| 3 | Stage 4a provider audit (`provider_audit.py --check`) | TripleTriadProvider exists | run below |
+| 4 | Cast order (USER-approved 12-27, 15 lines) | not built (generic rank) | BUILT, `MTG_TRIPLE_CAST_ORDER` |
+| 5 | Discard buckets + bucket bottoming (USER-ruled 12-27, Q7/Q8) | not built | BUILT, `MTG_TRIPLE_BUCKET_DISCARD` / `_BOTTOM` (0e1563ed7 on `wip/triple-discard-20261228`) |
+| 6 | Tutor-stack prune (USER: DEFAULT ON) | not built | BUILT, `MTG_TRIPLE_TUTOR_NO_BURY` |
+| 7 | Completeness Q3: same-main One with the Multiverse -> free hand cast (OWED scenario) | hole (s1 won T6, s2 never cast the Triad) | FIXED, site-10 arming `FreeHandOrTopCastNewlyLive`; 2 scenarios |
+| 8 | Completeness R3: two tutor -> top-cast pairs in one main | not findable | BUILT, `TopResolveOptInAt` (`MTG_TRIPLE_TOP_RESOLVE`); scenario |
+| 9 | Held-out A/B of the play changes + d8 b0 recovery of slower games | - | below |
+| 10 | Suite rows (smoke / regression / overnight ENTRY set + 2HG canary) + budget-0 backstop screen + GT accept | absent | after 1 |
+| 11 | Stage 5: mismatch harnesses, play invariants, 5c2 horizon tie-break, 5d claude-play sweep, 5h viewer decisions, 5i discard evidence, `verify_deck.py` | per the Codex ledger: viewer/human-priority work done 12-12/12-16; sweep and verify_deck not recorded as run | not in this branch's scope; listed for the parent |
+| 12 | Reference games | none exist for the deck | n/a |
+
+### Scenarios (single games, `scripts/box_lane.sh`, d3 b200 as written in each fixture)
+
+| fixture | shared-branch binary (c33d6c797 src) | this branch |
+|---|---|---|
+| `triple_owtm_free_emrakul_same_main_landtop` | win T6 (One with the Multiverse T5, Emrakul waits to T6) | PASS: OwtM then free Emrakul T5, win T5 |
+| `triple_owtm_free_triad_same_main_landtop` (USER-owed, answer 12) | Triad never cast in T5 | PASS: OwtM then free Triple Triad T5 |
+| `triple_owtm_tutor_chain_two_topcasts` | FAIL: Worldly, Worldly back to back (the second buries the first's Emrakul), Emrakul, no T5 kill | PASS: Worldly, Emrakul from top, Worldly, Ulamog from top, win T5 |
+| (s1b, s3 of the investigation: OwtM with a spell on top; prep tutor then top cast) | win T5 / win T5 | unchanged |
+
+Attribution (same binary, the chain fixture with one lever off): `MTG_TRIPLE_TOP_RESOLVE=0` -> win T6 (FAIL: the second
+tutor / top-cast pair slips a turn), `MTG_TRIPLE_TUTOR_NO_BURY=0` -> win T5 (PASS). So the reset is what finds the chain;
+the no-bury prune is not needed for it (it removes the back-to-back bury the shared-branch binary played).
+
+### Tests (binary efdb7a1ec src)
+* `test/unit/test_triple_tutor_sequencing.cpp`: 8 cases (cast order total + `=0` generic; stacked top consumed; priority host
+  refusals incl. own tutor on the stack and a Triad trigger above it; the plan-list filter's keep/remove table with and
+  without a stacked top; filter liveness; `TopResolveOptInAt` hand / battlefield / opponent's; `FreeHandOrTopCastNewlyLive`).
+* Focused run (`*Triple*`, `*Triad*`, `*tutor*`, ...): 216 cases / 10,896 assertions pass. Full `mtg-test`: **5711 / 5711
+  cases, 4,097,465 assertions pass**.
+* `provider_audit.py --check`: Triple Triad -> `TripleTriad` (its own provider). The audit's FAIL lines name other decks
+  (Landfall, Selesnya_Lifegain: Genesis Wave / Nykthos Paragon), pre-existing.
+* `verify_deck.py --no-sweep --no-network`: coverage PASS (24/24 full), viewer PASS (static), viewer_wiring PASS (8 types),
+  provider_policy PASS; FAIL regression_tiers + suite (not in the suite yet); SKIP mismatch / play_invariants / claude_sweep
+  (runtime gates not run: no `## Claude-play sweep` section exists for this deck).
+
+## Codex continuation — 2026-12-28 21:06 UTC
+
+Owner `/root`, active global deck-landings goal; same-type standby `/root/continuity_backup`
+has verified repository/tool access and a 30-minute ownership timer. Root status/completion
+watcher cell8 also maintains a separate two-hour check. The active host session is required;
+no verified closed-host continuation guarantee exists.
+
+Current source before this documentation checkpoint is `410080704`. Working tree is clean;
+no new Triple implementation or engine run has started. The older full-unit result at
+`efdb7a1ec` does not certify the later lazy-filter and battlefield-only OwtM changes. A read-only
+Ninja dry-run finds 450 unit-target steps, so this is a broad rebuild and must use the common
+build lock, after the queued Curses/PW builds. Canonical command only: `./build.sh release`,
+then `./build.sh release -- --target mtg-test`, using a two-slot lane capped at 3 GiB per slot.
+
+Prepared queue command: `bash build/scratch/claude-triple-land/build-codex.sh` in PRIMARY.
+It waits for PW `build3-codex.done` rc0, guards this checkpoint's HEAD plus clean source,
+then builds and writes `build/scratch/claude-triple-land/codex-build/DONE`. Process IDs and
+verified completion waiters are recorded in PRIMARY's handoff and scratch watcher inventory
+after launch. Do not edit this tree while its frozen build/verification is pending.
+
+Next: current-source focused/full units and the three OwtM scenarios; then the existing ONE
+pooled cost+held-out A/B manifest (with a newly pinned binary), all slower-game recovery including
+gi103/seed2216104, profile and cost/suite admission, runtime correctness/viewer/Codex-play gates,
+discard/bottoming quality and effort. Full horizon tie-break validation will share one fresh-PGO
+pooled stage with other ready deck streams after their independent tests/A/B/cost checks pass.
+No fresh mulligan-table generation is authorized before all five required deck landings.
+
+Other agents own Curses and Coin worktrees. Root also owns PW; its current source remains frozen
+at `c0f494504`. Preserve PRIMARY's unrelated modified ref_bench and untracked deck folders.
