@@ -65,14 +65,53 @@ the same instant). If it still trips, lower `MTG_ANALYZE_ADMIT_PCT` (e.g. 35) ra
 the admission line throttles only while memory is actually high, a thread cap throttles all the time.
 Stage 4 will be slower than an unthrottled run while held (it was already ~100-900 s per game).
 
-## Deferred: shrinking the list itself (a play change, so it needs its own validation)
+## Shrinking the list: F6, the Oko +1 identity fold (2026-12-28, DONE, default ON)
 
-1. **F6 IDENTITY fold, Oko +1 at an identical permanent.** The four Food tokens are interchangeable Elk
-   targets (and the two Birds when both are untapped and equally sick); one representative per identity
-   class cuts Oko from 8 options to 4-5 and the list by ~40-50% on these boards. It belongs beside F1-F5
-   in `PlaneswalkersProvider` (`DecisionProviders.cpp`, "PLANESWALKERS COST FOLDS"). Check the
-   interaction with the plan's own Food sacrifices (which token a sac names) before calling it sound.
+`PlaneswalkersProvider` fold **F6** (`MTG_PW_ELK_IDENTITY_FOLD`, `EnvOn(..., true)`; `=0` is the unfolded A/B arm; full
+proof in the "PLANESWALKERS COST FOLDS" block of `src/ai/DecisionProviders.cpp`): an own Oko +1 is offered at ONE member
+per identity class of Elk candidates (our permanents with equal `RemovalSelfTargetFoldKey`), the YOUNGEST (last in
+battlefield order), plus the OLDEST of a noncreature class while a Nicol Bolas, Planeswalker that could +3 it is ours.
+Run-time guard: token classes and mana-dork classes only. Why the youngest, and why the plan's own Food sacrifices are
+safe: the only other actions that name a member are each Food's own activation (one per Food -- token activations never
+take the equiv-tag source fold), a borrowed Oko +1 (never folded) and the identity-folded own-target options (Teferi -3,
+Bolas, Planeswalker +3), which name the OLDEST member; so swapping a dropped member with the kept youngest maps every plan
+onto a kept one, sacrifices of the Elked Food included. The one plan with no exact twin -- Teferi -3 and Oko +1 at the
+same oldest Bird -- is dominated by the same plan with Oko +2. Bolas +3 at an Elked Food destroys nothing (a free +3),
+which is why the oldest Food stays while he is around. Unit tests: `test/unit/test_planeswalkers_cost_folds.cpp` (F6
+cases).
+
+Measured (Release, single game, d5 b20, no profile, `MTG_AXES_MEM_TRACE=2`, box lane, `MTG_RSS_CAP_GB=6`):
+
+| game | before: peak RSS / biggest list | F6: peak RSS / biggest list | note |
+|---|---|---|---|
+| gi 5 (seed 5000005) | 2.05 G / 190,608 | **1.46 G** / 132,288 | the doc's board; won T7 in both |
+| gi 3 (seed 5000003) | 1.37 G / 58,416 | 1.43 G / 58,416 | no foldable Oko board: every list identical |
+| gi 6 (seed 5000006) | 2.05 G / 80,736 | 2.02 G / 80,736 | no foldable Oko board: every list identical |
+| gi 7 (seed 5000007) | GI7_BEFORE | GI7_AFTER | |
+
+On the doc's own board (four identical Foods, two identical Birds) F6 takes the list from 190,608 to 95,280 plans (-50%;
+Oko 8 options -> 4, derived from the before run's per-action counts); on gi 5's F6 board (four Foods, one Bird) 218,112
+-> 124,512 (-43%). `MTG_PW_ELK_IDENTITY_FOLD=0` on the new binary reproduces the before binary exactly on gi 5 (same
+output, the same 175 list sizes in order).
+
+**What F6 does NOT fix.** gi 3 and gi 6 peak at 1.4 G and 2.0 G with lists of only 58k-81k plans: their heap is several
+lists alive at once (the searched main inside nested rollouts), and their boards are hand-cast x walker products
+(gi 6: Ajani / Liliana cast + activate variants, two Oath of Nissa, Oath of Liliana, Birds, with Narset, Nissa, Ral,
+Vraska on board) with no identical-target redundancy left. So F6 lowers the worst Oko boards but not the per-game peak
+distribution as a whole.
+
+## Still open
+
+1. **Identical Food tokens' activations are a full powerset.** On the gi 5 F6 board every Food is activated in 50% of
+   the plans independently -- the Food axis is 2^4 = 16 where the outcomes depend only on HOW MANY (5): a further ~3.2x
+   on exactly these boards. The engine's interchangeable-source fold (`ActivationEquivTag`, canonical "oldest k"
+   prefix) already does this for plain permanents but `PermIsPlainForFold` refuses every TOKEN. A provider-gated token
+   fold is sound only with two conditions checked: (a) it composes with F6 (prefix = oldest, Elk = youngest; a plan that
+   Elks a Food and also eats it maps to "Elk the youngest, eat one fewer" -- exact when the Elk is summoning-sick, else
+   dominated: the engine taps the Elk and pays {2} for nothing); (b) it must stay OFF while a Bolas, Planeswalker +3 can
+   name our oldest Food (the prefix always contains it, so "destroy one Food, eat k others" would need k+1 affordable
+   activations). Engine change (TurnSolver.cpp), not done here.
 2. **A lazy or index-based candidate list** (`Action` is 680 bytes and every plan owns copies of its
    cands): the general fix for every deck whose turn is a wide cross product (NivMizzetCombo, Coin Flip,
-   Boars and now Planeswalkers have each hit this shape). See `niv-putback-fan-memory.md` for the one
-   lazy representation that exists (put-back clones only).
+   Boars and now Planeswalkers have each hit this shape), and the only one that reaches gi 3 / gi 6. See
+   `niv-putback-fan-memory.md` for the one lazy representation that exists (put-back clones only).

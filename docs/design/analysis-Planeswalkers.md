@@ -460,6 +460,18 @@ this turn" (e.g. no Ral at >= 7 reachable loyalty, no lock piece castable) in sr
 the other NextTurnMayShareRound-gated turn-edge prunes arm. Engine change, full rebuild, needs its own A/B as a play
 change.
 
+### F6 identity -- Oko +1 at identical permanents (2026-12-28, Stage 4 memory)
+
+Flag `MTG_PW_ELK_IDENTITY_FOLD` (EnvOn, **default ON**, its own lever; `=0` = every Elk target). An own Oko +1 is offered
+at one member per identity class of Elk candidates (equal `RemovalSelfTargetFoldKey`): the YOUNGEST, plus the oldest of
+a noncreature class while a Nicol Bolas, Planeswalker that could +3 it is ours; token and mana-dork classes only. SOUND
+(identity, with one dominance leg: Teferi -3 and Oko +1 at the same oldest Bird is dominated by the same plan with Oko
++2); the proof, including the plan's own Food sacrifices, is in the code block. Not a lossy narrowing, so no USER A/B;
+validate it as a play change (smoke / regression GT). Measurements and what it does not fix:
+`docs/design/planeswalkers-stage4-memory.md`. Unit tests: 7 F6 cases in `test_planeswalkers_cost_folds.cpp` (all 15
+cost-fold cases pass; full `mtg-test` 5505 / 5507, the 2 failures -- `test_cumulative_upkeep` Moltensteel,
+`test_leaf_game_over` -- fail identically in every earlier run of this worktree since 12-24).
+
 ## Batch E -- USER rulings 12-17 + the list correction (2026-12-26)
 
 ### USER rulings 2026-12-26 (verbatim; the ledger's Q1-Q5 + the Bolas +1 question, renumbered 12-17)
