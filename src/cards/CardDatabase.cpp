@@ -1940,6 +1940,8 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.graveyard_replace_shuffle_library = params.value("graveyard_replace_shuffle_library", false);
     p.protection_from_everything        = params.value("protection_from_everything", false);
     p.combat_damage_free_cast = params.value("combat_damage_free_cast", false);
+    // Vraska the Unseen's Assassin token definition (Planeswalkers batch B2) -- see CardParams.
+    p.combat_damage_player_loses_game = params.value("combat_damage_player_loses_game", false);
     // Drana, Liberator of Malakir (Vampires 2026-10-18) -- see CardParams.
     p.combat_damage_counters_each_attacker = params.value("combat_damage_counters_each_attacker", 0);
     p.landfall_damage        = params.value("landfall_damage", 0);
@@ -2375,6 +2377,14 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
         p.etb_dig_subtypes.push_back(s);
     for (const std::string& s : params.value("etb_dig_requires_subtypes", json::array()))
         p.etb_dig_requires_subtypes.push_back(s);
+    p.walker_spells_any_color_mana          = params.value("walker_spells_any_color_mana", false);
+    p.etb_each_opponent_sacrifices_creature = params.value("etb_each_opponent_sacrifices_creature", false);
+    p.endstep_walker_entered_zombie         = params.value("endstep_walker_entered_zombie", false);
+    // Nicol Bolas, Dragon-God (batch D). NOT in kSafe / kReachAuditedParams on purpose: both whitelists fail closed per
+    // KEY, and a walker that borrows arbitrary abilities can move any card any lender can, so it is unsafe for both.
+    p.has_other_walkers_loyalty_abilities   = params.value("has_other_walkers_loyalty_abilities", false);
+    p.cast_planeswalker_gain_life           = params.value("cast_planeswalker_gain_life", 0);
+    p.fed_two_colors_walker_only            = params.value("fed_two_colors_walker_only", false);
 
     // --- Anti-Lifegain (Tainted Remedy / Aria of Flame) ---
     p.lifegain_to_loss          = params.value("lifegain_to_loss", false);
@@ -2472,6 +2482,8 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
             ab.delta  = la.value("delta", 0);
             ab.effect = la.value("effect", std::string{});
             ab.amount = la.value("amount", 0);
+            ab.target_player = la.value("target_player", false);
+            ab.text          = la.value("text", std::string{});
             p.loyalty_abilities.push_back(std::move(ab));
         }
     }

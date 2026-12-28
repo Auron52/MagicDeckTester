@@ -1089,26 +1089,26 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                     // Nissa -8's count keeps its " (n)"; Liliana of the Dark Realms' -3 MODE and +1 pick read as words
                     // (LoyaltySummaryChoiceSuffix): "(0)"/"(1)" left the human unable to tell +X/+X from -X/-X before
                     // committing (Shades claude-play sweep seed 61015, 2026-12-16). Label only; no play reads it.
+                    // (LoyaltyAbilityOf: a BORROWED ability -- Nicol Bolas, Dragon-God, batch D -- reads its lender's.)
                     const CardDefinition* ld = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name.str());
-                    if (ld != nullptr && a.loyalty_ability >= 0
-                        && a.loyalty_ability < static_cast<int>(ld->params.loyalty_abilities.size()))
-                    {
-                        tag += LoyaltySummaryChoiceSuffix(
-                            ld->params.loyalty_abilities[static_cast<std::size_t>(a.loyalty_ability)], a.chosen_x);
-                    }
+                    if (const CardParams::LoyaltyAbilityParam* lab = LoyaltyAbilityOf(ld, a.loyalty_ability))
+                    { tag += LoyaltySummaryChoiceSuffix(*lab, a.chosen_x); }
                     else { tag += " (" + std::to_string(a.chosen_x - 1) + ")"; }
                 }
                 {
                     // Garruk, Caller of Beasts -3's put card ("-- put <name>" / "-- put nothing"; empty elsewhere).
                     const CardDefinition* ld = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name.str());
-                    if (ld != nullptr && a.loyalty_ability >= 0
-                        && a.loyalty_ability < static_cast<int>(ld->params.loyalty_abilities.size()))
-                    {
-                        tag += LoyaltyPutPickSuffix(
-                            ld->params.loyalty_abilities[static_cast<std::size_t>(a.loyalty_ability)], a.tutor_target.str());
-                    }
+                    if (const CardParams::LoyaltyAbilityParam* lab = LoyaltyAbilityOf(ld, a.loyalty_ability))
+                    { tag += LoyaltyPutPickSuffix(*lab, a.tutor_target.str()); }
                 }
                 if (a.enchant_target > 0) { tag += " \xE2\x86\x92 " + EnchantTargetName(s, a.enchant_target); }
+                {
+                    // Target-player axis (LoyaltyAbilityParam::target_player): name the player, the human sees both.
+                    const CardDefinition* ld = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name.str());
+                    const CardParams::LoyaltyAbilityParam* lab = LoyaltyAbilityOf(ld, a.loyalty_ability);
+                    if (lab != nullptr && lab->target_player)
+                    { tag += a.player_target != 0 ? " \xE2\x86\x92 opponent" : " \xE2\x86\x92 you"; }
+                }
                 if (a.card_name == "Chandra, Torch of Defiance" && a.loyalty_ability == 0)
                 {
                     if (a.ponder_keep == 0) { tag += " (decline cast; deal 2)"; }
@@ -5615,6 +5615,19 @@ static void WriteDigDecisionJson(std::ostream& os, const GameState& s, const std
         d.Note("the examined cards were exiled from the top of your library: reply the index of the one you may "
                "play until the end of your next turn (the other stays exiled). -1 takes the AI's pick. Default = "
                "the AI's pick.");
+    }
+    else if (role == "exile_from_hand")
+    {
+        // Karn Liberated +4 targeting you (Planeswalkers batch C1): the card is exiled, never put into the hand.
+        d.Note("the examined cards are your hand: reply the index of the card to EXILE (it is not put into your hand). "
+               "-1 takes the AI's pick. Default = the AI's pick.");
+    }
+    else if (role == "exile_from_graveyard")
+    {
+        // Kaya, Orzhov Usurper +1 (Planeswalkers batch C1): up to two cards, one pick at a time.
+        d.Note("the examined cards are the chosen graveyard's cards: reply an index to EXILE that card (you gain 2 life "
+               "if at least one exiled card is a creature card), or -1 to stop exiling. Asked once per card, up to the "
+               "ability's maximum. Default = the AI's pick.");
     }
     else if (role == "reveal_top")
     {
@@ -12249,6 +12262,8 @@ static int RunScenario(const std::filesystem::path& scenario_path)
     state.players[1].ring_level = static_cast<std::uint8_t>(std::clamp(j.value("opponent_ring_level", 0), 0, 4));
     state.players[0].pending_next_turn_draws = j.value("pending_next_turn_draws", 0);
     state.players[1].pending_next_turn_draws = j.value("opponent_pending_next_turn_draws", 0);
+    // Oath of Liliana's "a planeswalker entered under your control this turn" bit, for a mid-turn fixture.
+    state.players[0].walker_entered_this_turn = j.value("walker_entered_this_turn", false);
     // Stage the turn's LAND DROP as already made ("lands_played_this_turn": 1, with "resume_at"). A
     // mid-turn frame whose drop is spent is exactly the board on which a main with nothing to cast
     // enumerates ZERO plans (the drop-open path always offers its no-land pass), so the host-appended

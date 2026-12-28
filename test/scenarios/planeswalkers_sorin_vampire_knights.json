@@ -1,0 +1,26 @@
+{
+  "deck": "decks/Planeswalkers/Planeswalkers.cod",
+  "turn": 6,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 20,
+  "library_filler": "Plains",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 50,
+  "max_turns": 10,
+  "_comment": "Planeswalkers batch B2 (2026-12-24). SORIN, GRIM NEMESIS -9: 'Create a number of 1/1 black Vampire Knight creature tokens with lifelink equal to the highest life total among all players.' Board: Doubling Season + six untapped lands paying {4}{W}{B}; hand: Sorin alone. Sorin enters with 12 loyalty (Doubling Season), so the -9 is available the turn he lands: N = 20 (both players at 20), doubled to 40 summoning-sick Vampire Knights, which swing for 40 next turn: expect_win_turn 7. The +1 alone (a Plains off the filler: mana value 0) never wins by T7, so the T7 win needs the -9 the turn Sorin lands, counted at resolution and doubled.",
+  "battlefield": [
+    { "name": "Doubling Season" },
+    { "name": "Plains" },
+    { "name": "Swamp" },
+    { "name": "Forest" },
+    { "name": "Forest" },
+    { "name": "Forest" },
+    { "name": "Forest" }
+  ],
+  "hand": [
+    "Sorin, Grim Nemesis"
+  ],
+  "expect_win_turn": 7
+}
