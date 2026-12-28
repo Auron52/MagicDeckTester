@@ -1,5 +1,14 @@
 # Claude → Codex handoff: deck landings (2026-12-28 ~20:00 UTC)
 
+## Codex takeover — 2026-12-28
+
+- Active owner: Codex `/root`, conversation `01a2be46-8058-7091-9a4a-e610d6d5c9d0`; objective is the full remaining workflow below. Concrete Codex goal created and active.
+- Stage: verified the inherited state; reading authoritative workflows before restarting unfinished validation. PRIMARY remains on `primary/phase-1-2-20261228`; existing changes to `test/ref_bench.json` and untracked `decks/Curses/`, `decks/Planeswalkers/`, `build.lock`, `run4.pid` are not owned by this takeover and must be preserved.
+- Confirmed alive: Planeswalkers Stage 4 python PID **738193**, engine PID **738218**; viewer PID **749450**. Stage 4 latest completed card-score index observed: **676**; no completion marker yet. Output paths and exact inherited commands remain in §2.
+- Next actions: finish reading applicable skills; restart PW build2 and Curses chain4 after checking locks/resources and their scripts; run the corresponding tests and continue each stream in §3. Do not duplicate or interrupt Stage 4.
+- Continuity: arrange a same-type standby and active-turn 30-minute ownership timer, two-hour status timer, and PID/marker completion waiter. This host has not established a watcher or standby that survives a closed conversation; keep the owner turn active and do not claim detached overnight continuation.
+- Other stream ownership: no inherited Claude agents remain active according to the handoff; verify current processes before assigning work. Subagents must own disjoint worktrees/files and must never push the shared branch.
+
 **All Claude agents were stopped at ~20:35 UTC. Still running: Planeswalkers Stage 4 (python 738193 / mtg-analyze
 738218, box lock) and the viewer (node 749450). Nothing else of Claude's is running.** The push queue head at handoff
 was another session (`batch11-20261228`), not this work.
