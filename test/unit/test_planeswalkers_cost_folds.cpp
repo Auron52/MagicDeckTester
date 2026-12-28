@@ -662,7 +662,7 @@ TEST_CASE("5d fix: Oko +1 offers a creature whose power >= 3 comes from counters
     CHECK_FALSE(FHas(t, 32));    // base power 3: the Elk is no better
 }
 
-TEST_CASE("Planeswalkers compact action rows retain every eager plan and idle-only list")
+TEST_CASE("Planeswalkers compact action rows retain every eager plan and empty list")
 {
     struct ArmRestore
     {
@@ -712,20 +712,16 @@ TEST_CASE("Planeswalkers compact action rows retain every eager plan and idle-on
         { cast_activation = cast_activation || (a.hand_index >= 0 && a.loyalty_ability >= 0); }
     }
     CHECK(cast_activation);
-    // This enumerator leaves a missing idle pass to its searched host. An
-    // empty base does return an idle-only list: retain that real idle entry.
+    // This base enumerator leaves idle-pass synthesis to its searched host.
+    // Compaction must also preserve an empty base list without inventing a plan.
     GameState idle_state = WithProv(FBase());
     idle_state.players[0].lands_played_this_turn = 1;
     heurarm::t_arm[heurarm::PW_COMPACT_ACTIONS] = 0;
     const auto idle_eager = TurnSolver::EnumerateMainPlansSeq(idle_state, true);
     heurarm::t_arm[heurarm::PW_COMPACT_ACTIONS] = 1;
     const auto idle_compact = TurnSolver::EnumerateMainPlansSeq(idle_state, true);
-    REQUIRE(idle_eager.size() == 1);
-    REQUIRE(idle_compact.size() == idle_eager.size());
-    TurnSolver::Plan idle_storage;
-    const TurnSolver::Plan idle = idle_eager.At(0, idle_storage);
-    CHECK(idle.actions.empty());
-    CHECK(idle_compact.At(0, storage) == idle);
+    CHECK(idle_eager.empty());
+    CHECK(idle_compact.empty());
     CHECK_FALSE(GenericProvider{}.CompactMainPlanActions());
 }
 
