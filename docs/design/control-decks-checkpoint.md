@@ -1346,3 +1346,20 @@ their agents ask. Relaunch: `nohup setsid bash build/scratch/bigq/bigq.sh`.
   examples are duel-only; Blocking.cpp/S1 whole-off vs out); MTG_EE_ORING_HOLD (lossy; 2023 job + forecast fix); kHorizonTurn/discounts;
   Burn T1 land; ccache repo change; LEAF_BURN after 2033; field weighting; census tier size; X-9 hand-cycle mode; LIFE_TIE; W3-CC.
 - Waiters: claude-watch3 (bmybnknvr), CI b5128cy63; status cron 853277d7.
+
+## 2026-12-28 00:35Z -- int10 handed over; smoke+regression running
+
+- int10 integrator DONE: wip/ctl-int10 tip d49baa564 (src 8203fe0ff), 85 picks, int10d build=0 unit 5954/5954.
+  Log `.claude/worktrees/ctl-int10/logs/control-decks/int10-integration.md`. Binary sha1 cba0930ed568 =
+  worktree build/Release/mtg = build/scratch/land1227b/bin/mtg.
+- Sanity: Stompy-Merfolk 00 unchanged; EE-Cyclone 00 same result/win turn but 7051 s vs 1243-3024 s before (~6000 s
+  on the Cyclone side) -- likely the forecast fix's cost; check wall ratio in forecast A/B 2041/2042.
+- RUNNING: prio_run 15-smoke_int10 then 16-regr_int10 (no --accept), started 00:32Z; dr_ab1 SIGSTOPped meanwhile.
+  Markers build/scratch/land1227b/1{5,6}-*.DONE; runlogs beside them.
+- fetchhold successor (wip/duel-fetchhold): goldfish identical on fh2; census T1 change = K=8 tie noise (K=16 picks
+  crack+Ponder); round-2 loss = no-win plateau tie-break (plan.value, life-blind) that winprob targets; now replaying
+  6 diverging games on a fetchhold+winprob build. A/B jobs 2047/2048 written as .pending.
+- routefix CI 52160200056 GREEN.
+- NEXT: inspect smoke+regression; attribution agent on slower games; accept with notes; check_gt_logs;
+  check_references_safe; push_queue join/land; CI watch; primary reset --keep + int10 binary to primary build/Release
+  (keep old) + viewer restart (check refs); then a fresh ~60-game review set on int10 + Opus review loop.
