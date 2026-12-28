@@ -5396,6 +5396,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         for (const std::string& o : own) { add_cand(o); }
                         int picked = 0, rounds = 0, dropped = 0, nowin = 0, landtie = 0;
                         int n_bound = 0;   // candidates dropped by the sound bound (MTG_NCK_BOUND) before a full score
+                        int n_rescored = 0;   // deciding no-win cells re-scored at a larger budget (MTG_NCK_RESCORE_NW)
                         long long extra = 0;
                         const int n_prop = static_cast<int>(cand.size());
                         TurnSolver::SearchLine chosen = line;
@@ -5439,6 +5440,65 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             std::vector<std::vector<char>> known;   // known[c][k]: values[c][k] is final (own or scored)
                             std::vector<int> line_k;                // the sample cline[c] came from (K = none yet)
                             std::vector<char> bounded;              // dropped by the bound before every sample was scored
+                            // A candidate's line is the one found on its LOWEST sample with the plan (its own
+                            // proposal or a scored search), as the sample-major loop always kept it.
+                            auto take_line = [&](std::size_t c, int k, const TurnSolver::SearchLine& l, int d)
+                            {
+                                if (k < line_k[c]) { cline[c] = l; cdepth[c] = d; line_k[c] = k; }
+                            };
+                            // Candidate c on sample k (installed by the caller), the root restricted to it.
+                            auto eval = [&](std::size_t c, int k, long long mult = 1)
+                            {
+                                const std::size_t kk = static_cast<std::size_t>(k);
+                                known[c][kk] = 1;
+                                nck::FilterScope _f(true, { cand[c] }, &views[kk]);
+                                int pd = depths[kk];
+                                // mult > 1: the deciding-cell re-score (below) re-prices this one search, never at an unlimited budget.
+                                SearchBudget pb = mult > 1 ? SearchBudget(DecisionBudget().Limit() * mult) : DecisionBudget();
+                                if (fd_rec)
+                                {
+                                    roottrace::t_fd_label = "NC-K score: candidate " + std::to_string(c) + " {" + cand[c]
+                                                          + "} on world " + std::to_string(k) + " (root restricted to it)"
+                                                          + (mult > 1 ? " -- deciding-cell re-score at " + std::to_string(mult) + "x budget" : "");
+                                }
+                                TurnSolver::SearchLine pl = TurnSolver::FullSearchLineHybrid(
+                                    views[kk], depths[kk], m_max_turns, m_search_post_combat,
+                                    nullptr, &pb, &pd, escalate_below, static_cast<int>(m_budget_ms * mult),
+                                    m_profile.value_no_fallback, m_profile.value_fallback_take_at,
+                                    vp_beam ? m_profile.value_play.beam_width : -1,
+                                    vp_beam ? m_profile.value_play.beam_leafdepth : 2,
+                                    vp_here ? m_profile.value_play.escalation_cap : 0,
+                                    vp_here ? m_profile.value_play.escalation_r : -1.0,
+                                    /*allow_chain_tape=*/!m_in_rollout);
+                                extra += pb.Used();
+                                const std::string got = nck::RootKey(pl, &views[kk]);
+                                if (s_fd_trace || s_nck_trace)
+                                {
+                                    std::fprintf(stderr, "[nc-k]   score c=%zu k=%d want_depth=%d reached=%d used=%lld "
+                                                 "admitted=%d win=%d got {%s}\n", c, k, depths[kk], pd,
+                                                 static_cast<long long>(pb.Used()), nck::t_filter.admitted,
+                                                 pl.win_turn, got.c_str());
+                                }
+                                if (got != cand[c])
+                                {
+                                    // No win on this sample (the root admitted the plan, no line won) or
+                                    // absent (-1). nck::SampleValue.
+                                    values[c][kk] = nck::SampleValue(cand[c], got, pl.win_turn,
+                                                                     nck::t_filter.admitted, m_max_turns);
+                                    // Offered by the side's own view, missing here: this world's no-win (NcK.h
+                                    // AbsentAsNoWin). DEFAULT ON, a completeness fix (no lever).
+                                    values[c][kk] = nck::AbsentAsNoWin(values[c][kk], k, known[c][0] != 0,
+                                                                       values[c][0], m_max_turns);
+                                    if (values[c][kk] < 0 && (s_fd_trace || EnvOn("MTG_NCK_TRACE")))
+                                    {
+                                        std::fprintf(stderr, "[nc-k]   absent cand %zu k=%d admitted=%d got {%s}\n",
+                                                     c, k, nck::t_filter.admitted, got.c_str());
+                                    }
+                                    return;
+                                }
+                                values[c][kk] = pl.win_turn;
+                                take_line(c, k, pl, pd);
+                            };
                             auto score = [&](std::size_t from)
                             {
                                 const std::size_t n = cand.size();
@@ -5448,12 +5508,6 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 known.resize(n, std::vector<char>(static_cast<std::size_t>(K), 0));
                                 line_k.resize(n, K);
                                 bounded.resize(n, 0);
-                                // A candidate's line is the one found on its LOWEST sample with the plan (its own
-                                // proposal or a scored search), as the sample-major loop always kept it.
-                                auto take_line = [&](std::size_t c, int k, const TurnSolver::SearchLine& l, int d)
-                                {
-                                    if (k < line_k[c]) { cline[c] = l; cdepth[c] = d; line_k[c] = k; }
-                                };
                                 // A sample's own proposal: that sample's own search's value and line, no search.
                                 for (std::size_t c = from; c < n; ++c)
                                 {
@@ -5466,57 +5520,6 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                         take_line(c, k, lines[kk], depths[kk]);
                                     }
                                 }
-                                // Candidate c on sample k (installed by the caller), the root restricted to it.
-                                auto eval = [&](std::size_t c, int k)
-                                {
-                                    const std::size_t kk = static_cast<std::size_t>(k);
-                                    known[c][kk] = 1;
-                                    nck::FilterScope _f(true, { cand[c] }, &views[kk]);
-                                    int pd = depths[kk];
-                                    SearchBudget pb = DecisionBudget();
-                                    if (fd_rec)
-                                    {
-                                        roottrace::t_fd_label = "NC-K score: candidate " + std::to_string(c) + " {" + cand[c]
-                                                              + "} on world " + std::to_string(k) + " (root restricted to it)";
-                                    }
-                                    TurnSolver::SearchLine pl = TurnSolver::FullSearchLineHybrid(
-                                        views[kk], depths[kk], m_max_turns, m_search_post_combat,
-                                        nullptr, &pb, &pd, escalate_below, m_budget_ms,
-                                        m_profile.value_no_fallback, m_profile.value_fallback_take_at,
-                                        vp_beam ? m_profile.value_play.beam_width : -1,
-                                        vp_beam ? m_profile.value_play.beam_leafdepth : 2,
-                                        vp_here ? m_profile.value_play.escalation_cap : 0,
-                                        vp_here ? m_profile.value_play.escalation_r : -1.0,
-                                        /*allow_chain_tape=*/!m_in_rollout);
-                                    extra += pb.Used();
-                                    const std::string got = nck::RootKey(pl, &views[kk]);
-                                    if (s_fd_trace || s_nck_trace)
-                                    {
-                                        std::fprintf(stderr, "[nc-k]   score c=%zu k=%d want_depth=%d reached=%d used=%lld "
-                                                     "admitted=%d win=%d got {%s}\n", c, k, depths[kk], pd,
-                                                     static_cast<long long>(pb.Used()), nck::t_filter.admitted,
-                                                     pl.win_turn, got.c_str());
-                                    }
-                                    if (got != cand[c])
-                                    {
-                                        // No win on this sample (the root admitted the plan, no line won) or
-                                        // absent (-1). nck::SampleValue.
-                                        values[c][kk] = nck::SampleValue(cand[c], got, pl.win_turn,
-                                                                         nck::t_filter.admitted, m_max_turns);
-                                        // Offered by the side's own view, missing here: this world's no-win (NcK.h
-                                        // AbsentAsNoWin). DEFAULT ON, a completeness fix (no lever).
-                                        values[c][kk] = nck::AbsentAsNoWin(values[c][kk], k, known[c][0] != 0,
-                                                                           values[c][0], m_max_turns);
-                                        if (values[c][kk] < 0 && (s_fd_trace || EnvOn("MTG_NCK_TRACE")))
-                                        {
-                                            std::fprintf(stderr, "[nc-k]   absent cand %zu k=%d admitted=%d got {%s}\n",
-                                                         c, k, nck::t_filter.admitted, got.c_str());
-                                        }
-                                        return;
-                                    }
-                                    values[c][kk] = pl.win_turn;
-                                    take_line(c, k, pl, pd);
-                                };
                                 auto absent_known = [&](std::size_t c)
                                 {
                                     for (int k = 0; k < K; ++k)
@@ -5630,6 +5633,58 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 ++rounds;
                                 score(before);
                             }
+                            // THE DECIDING-CELL RE-SCORE (MTG_NCK_RESCORE_NW, DEFAULT ON, =0 off; logs/duel/s7fix-vote.md item 3). A
+                            // restricted score is ONE decision budget, and under a budget its "no win" is not a refutation: a
+                            // larger board is a larger tree, so the same budget can end before the line's win is found. Then one
+                            // world's no-win outvotes the rest on samples won: S7__EE__Stompy__01 seq 28, Archdruid + Llanowar
+                            // won T4-T5 on 7 worlds and read "nw" on world 0 at d1-d5 and its rollout pass, while the pass and
+                            // every one-elf line won there; the vote played the pass and a T4 Craterhoof kill was lost. A budget
+                            // may re-price work, it may not make a line unfindable: every no-win cell that DECIDES the vote is
+                            // searched once more at MTG_NCK_RESCORE_MULT (default 4) x the decision budget. A deciding cell
+                            // (nck::RescoreTargets): a candidate other than the current pick, with at most MTG_NCK_RESCORE_CELLS
+                            // (default 2) no-win worlds, whose best case (those worlds a win this turn) would beat or tie the
+                            // pick; the two best such candidates per round, two rounds. A win found replaces the no-win, anything
+                            // else keeps it, so a value only moves toward what a larger budget finds. Nothing is removed, the
+                            // idle pass included. Never at an unlimited budget (nothing is cut by a budget there).
+                            static const bool s_nck_rescore = EnvOn("MTG_NCK_RESCORE_NW", true);
+                            std::vector<std::vector<char>> redone(cand.size(), std::vector<char>(static_cast<std::size_t>(K), 0));
+                            if (s_nck_rescore && !DecisionBudget().Unlimited())
+                            {
+                                static const int s_cells = std::max(1, EnvInt("MTG_NCK_RESCORE_CELLS", 2));
+                                static const int s_mult = std::max(2, EnvInt("MTG_NCK_RESCORE_MULT", 4));
+                                for (int rr = 0; rr < 2; ++rr)
+                                {
+                                    std::vector<char> keep(cand.size(), 0);
+                                    for (std::size_t c = 0; c < cand.size(); ++c)
+                                    {
+                                        bool ok = bounded[c] == 0;
+                                        for (int k = 0; ok && k < K; ++k)
+                                        {
+                                            const std::size_t kk = static_cast<std::size_t>(k);
+                                            ok = known[c][kk] != 0 && values[c][kk] >= 0;
+                                        }
+                                        keep[c] = ok ? 1 : 0;
+                                    }
+                                    const std::vector<nck::Cell> cells =
+                                        nck::RescoreTargets(values, keep, redone, state.turn_number, m_max_turns, s_cells, 2);
+                                    if (cells.empty()) { break; }
+                                    for (const nck::Cell& rc : cells)
+                                    {
+                                        const std::size_t kk = static_cast<std::size_t>(rc.k);
+                                        const int old = values[rc.c][kk];
+                                        nck::InstallSample(rc.k);
+                                        eval(rc.c, rc.k, s_mult);
+                                        redone[rc.c][kk] = 1;
+                                        ++n_rescored;
+                                        if (values[rc.c][kk] < 0 || values[rc.c][kk] > m_max_turns) { values[rc.c][kk] = old; }
+                                        if (s_fd_trace || s_nck_trace)
+                                        {
+                                            std::fprintf(stderr, "[nc-k]   rescore cand %zu k=%d x%d: %d -> %d\n", rc.c, rc.k,
+                                                         s_mult, old, values[rc.c][kk]);
+                                        }
+                                    }
+                                }
+                            }
                             std::vector<std::vector<int>> agg_vals;
                             std::vector<std::size_t> agg_idx;
                             for (std::size_t c = 0; c < cand.size(); ++c)
@@ -5660,19 +5715,43 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             // EnumeratePlansWithLand gives equal plans inside one sample's search. ORDER only: a tie on
                             // samples won AND mean win turn. MTG_NCK_LAND_TIE=0 restores the candidate order alone.
                             static const bool s_nck_land_tie = EnvOn("MTG_NCK_LAND_TIE", true);
+                            // ...and within an equal land key, the ROOT PLAN'S REALISED COST (nck::CostTieKey; logs/duel/
+                            // s7fix-vote.md item 1), read off the candidate's line (SearchLine::root_*, stamped by FSLineWin
+                            // from the root plan's own apply): a plan whose apply DROPPED a declared cast after one that makes
+                            // every cast (MTG_NCK_DROPPED_LOSES_TIE, DEFAULT ON: the vote's twin of SolveWithLookahead's
+                            // MTG_DROPPED_LOSES_TIE), then a plan that spent our life and did nothing with it -- life lost, no
+                            // spell cast, no action but fetch cracks -- after one that did not (MTG_NCK_WASTED_LIFE_TIE, DEFAULT
+                            // ON). S7__Cyclone__Stompy__02 r2 seq 23: eight candidates tied exactly, and candidate 0 (crack the
+                            // Tarn for an untapped Steam Vents, paid, in front of an unpayable Seething Song) beat the idle
+                            // pass on candidate order: 3 life for nothing. ORDER among exact ties only; every candidate is
+                            // still scored and a difference in samples won or mean win turn always decides first.
+                            static const bool s_nck_drop_tie = EnvOn("MTG_NCK_DROPPED_LOSES_TIE", true);
+                            static const bool s_nck_waste_tie = EnvOn("MTG_NCK_WASTED_LIFE_TIE", true);
                             std::vector<int> tie;
-                            if (s_nck_land_tie && agg_idx.size() > 1)
+                            if ((s_nck_land_tie || s_nck_drop_tie || s_nck_waste_tie) && agg_idx.size() > 1)
                             {
                                 static const bool s_develop_rule = !EnvOn("MTG_NO_DEVELOP_TIEBREAK");
                                 const GameState& tv = views[0];   // the blind view: a provider never reads our real library
                                 const DecisionProvider& tprov = ResolveProvider(tv);
-                                const bool hold = tprov.PreferHoldLandDrop(tv, tv.active_player_index);
+                                const bool hold = s_nck_land_tie && tprov.PreferHoldLandDrop(tv, tv.active_player_index);
                                 for (std::size_t i : agg_idx)
                                 {
-                                    const TurnSolver::Plan& tp = cline[i].phases.front().plan;
+                                    const TurnSolver::SearchLine& tl = cline[i];
+                                    const TurnSolver::Plan& tp = tl.phases.front().plan;
                                     const bool plays = tp.land_decided && !tp.land_to_play.empty();
-                                    tie.push_back(nck::LandTieKey(tprov.LandPlanTieKey(tv, tp.actions, plays, hold),
-                                                                  plays, hold, s_develop_rule));
+                                    const int land = s_nck_land_tie
+                                        ? nck::LandTieKey(tprov.LandPlanTieKey(tv, tp.actions, plays, hold), plays, hold, s_develop_rule)
+                                        : 0;
+                                    int other = 0;   // declared actions that are neither a cast, a land nor a fetch crack
+                                    for (const Action& a : tp.actions)
+                                    {
+                                        if (a.kind == Action::Kind::CastFromHand || a.kind == Action::Kind::PlayLand
+                                            || TurnSolver::IsLandSearchActivation(a)) { continue; }
+                                        ++other;
+                                    }
+                                    tie.push_back(nck::CostTieKey(land, tl.root_drops > 0,
+                                                                  nck::WastedLife(tl.root_life_lost, tl.root_casts, other),
+                                                                  s_nck_drop_tie, s_nck_waste_tie));
                                 }
                                 // LEVER MTG_NCK_VALUE_TIE (default OFF; EE duel T1-pass check, logs/duel/cast-order/
                                 // findings.md): within an equal land key, an EXACT aggregate tie keeps the order ONE
@@ -5732,10 +5811,20 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                         absent = absent || v < 0;
                                         vs += " " + (v < 0 ? std::string("-") : v > m_max_turns ? std::string("nw") : "T" + std::to_string(v));
                                     }
+                                    // The drop reason, the bound first (logs/duel/s7fix-vote.md item 2): a candidate the bound cut is
+                                    // never handed a line, so testing "no line" first mislabelled every bound cut "not playable".
+                                    std::string redo;
+                                    for (int k = 0; k < K; ++k)
+                                    {
+                                        if (c < redone.size() && redone[c][static_cast<std::size_t>(k)] != 0)
+                                        { redo += (redo.empty() ? "" : ",") + std::to_string(k); }
+                                    }
                                     fd_vote += "  cand " + std::to_string(c) + " {" + cand[c] + "} per-world win:" + vs
-                                             + (absent || cline[c].phases.empty() ? "  (dropped: not playable on every world)"
+                                             + (absent ? "  (dropped: not playable on every world)"
                                                 : bounded[c] != 0 ? "  (dropped by the sound bound: cannot beat the leader; '-'/nw past"
-                                                                    " the cut are unscored)" : "")
+                                                                    " the cut are unscored)"
+                                                : cline[c].phases.empty() ? "  (dropped: no line to play)" : "")
+                                             + (redo.empty() ? "" : "  (re-scored at a larger budget on world " + redo + ")")
                                              + (static_cast<int>(c) == picked ? "  <= PLAYED" : "") + "\n";
                                 }
                             }
@@ -5744,11 +5833,11 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         int agree0 = 0;
                         for (const std::string& o : own) { agree0 += (o == own[0]) ? 1 : 0; }
                         std::fprintf(stderr, "[nc-k] seed=%llu T%d pre=%d K=%d agree0=%d proposed=%d cands=%zu rounds=%d dropped=%d "
-                                     "pick=%d changed=%d extra_units=%lld nowin=%d landtie=%d lone=%d bound=%d job=%s\n",
+                                     "pick=%d changed=%d extra_units=%lld nowin=%d landtie=%d lone=%d bound=%d rescored=%d job=%s\n",
                                      static_cast<unsigned long long>(state.game_seed), state.turn_number,
                                      is_pre_combat_main ? 1 : 0, K, agree0, n_prop, cand.size(), rounds, dropped, picked,
                                      ((n_prop > 1 || lone) && cand[static_cast<std::size_t>(picked)] != own[0]) ? 1 : 0, extra, nowin, landtie,
-                                     lone ? 1 : 0, n_bound, heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-");
+                                     lone ? 1 : 0, n_bound, n_rescored, heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-");
                         // The replay's record of the vote (RootTrace.h FdSolve::note; LOG ONLY, armed only by the duel replay): which plan
                         // was played and why, so the per-world searches above read as inputs to this decision, not as the decision.
                         if (fd_rec)

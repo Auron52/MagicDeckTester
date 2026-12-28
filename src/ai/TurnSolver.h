@@ -4996,6 +4996,13 @@ public:
         std::int64_t boundary_crossing_lands = -2;   // Manabond / Burgeoning (Plan::crossing_land_choice, I3)
         int boundary_dredge = -2; // next draw step's physical dredger, 0 = normal draw
         std::vector<int> boundary_dredge_pins;
+        // THE ROOT PLAN'S REALISED COST (logs/duel/s7fix-vote.md item 1). Stamped by FSLineWin at a pass root
+        // (g_fsline_nest == 0) on the line it returns, from the root plan's own apply; the K-world vote's exact-tie
+        // keys read it (nck::CostTieKey). Copied with the line, never read by the search. -1 = not measured (a wave
+        // variant took the root, or another route built the line): every reader treats that as "made every cast".
+        int root_drops = -1;      // 1: the root apply dropped a declared cast (g_dropped_cast_count moved), 0: none
+        int root_life_lost = 0;   // our life the root apply cost (a fetch, a paid shock, Street Wraith), >= 0
+        int root_casts = -1;      // spells the root apply cast (GameState::spells_cast_this_turn delta)
     };
 
     // fd-oracle diagnostic (MTG_FD_ORACLE only, inert otherwise): the smallest WIN-CLAIMING estimate
