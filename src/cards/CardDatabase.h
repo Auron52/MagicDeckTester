@@ -7019,6 +7019,18 @@ struct CardParams
     //     becomes a colorless artifact in addition to its other types. Its activated abilities can't be activated."
     //     The target is any creature (either side), SEARCHED (TapPetrifyTargetLegal). Absent = no such ability.
     std::optional<ManaCost> tap_petrify_target_cost;
+    // ---- Gorgons: Sisters of Stone Death -- three activated abilities, no {T} (implementer i4) ----
+    //   target_must_block_self_cost: "{cost}: Target creature blocks <this> this turn if able." A BLOCKING REQUIREMENT
+    //     on the target (Permanent::must_block_source = this object, until end of turn; CR 509.1c, ctrlblock::
+    //     RequirementsObeyed). PermAbilityMode::TargetMustBlockSelf; the target is SEARCHED.
+    //   exile_combat_partner_cost: "{cost}: Exile target creature blocking or blocked by <this>." Only in a combat after
+    //     blockers (the duel's after-blockers windows: OpponentResponses.cpp ActiveCombatPartnerExiles / the responder
+    //     menu); the card is LINKED to this object (kExiledWithBase, CR 607.2a; it never returns by itself).
+    //   return_exiled_with_self_cost: "{cost}: Put a creature card exiled with <this> onto the battlefield under your
+    //     control." PermAbilityMode::ReturnExiledWithSelf; WHICH linked card is SEARCHED. Absent = no such ability.
+    std::optional<ManaCost> target_must_block_self_cost;
+    std::optional<ManaCost> exile_combat_partner_cost;
+    std::optional<ManaCost> return_exiled_with_self_cost;
 };
 
 // P22 THE LAND-UNTAP REFUND PREDICATE (control-decks batch 5, shared core C1): how many lands a card's own arrival or

@@ -42,7 +42,9 @@ namespace duel::wire
 // cannot name the kinds or answer the request (ProtocolGap: the duel fails closed).
 // Gorgons (Xathrid Gorgon, 2026-12-28): 7 = MsgKind::Petrify and Given "petrified" (a version-6 peer cannot name the
 // kind: ProtocolGap, the duel fails closed). (Sibling Gorgons branches may bump too: the integrator renumbers.)
-inline constexpr int kVersion = 7;
+// Gorgons (Sisters of Stone Death, 2026-12-28): 8 = the Steal sub-kind 6 (kStealFromExile), Given "exiled_with" and the
+// Permanent field "must_block_source" (a version-7 peer cannot name the sub-kind: ProtocolGap).
+inline constexpr int kVersion = 8;
 using json = nlohmann::json;
 
 // A name (or shape) this receiver cannot represent: the duel is marked PROTOCOL-GAP, never silently defaulted.

@@ -537,6 +537,109 @@ void AbilityOptions(const MenuCtx& c, const std::vector<int>& unusable, std::vec
                             [t, col, nm](GameState& g) { (void)ResolveTapPetrify(g, 1, nm, col, t); }, {}, out, t);
             }
         }
+        // GORGONS: SISTERS OF STONE DEATH (implementer i4; SpellEffects.h "GORGONS: SISTERS OF STONE DEATH"). No {T}, so
+        // usable tapped or blocking. Three activations on X's turn:
+        //  (i) "{B}{G}: Exile target creature blocking or blocked by Sisters" -- AFTER BLOCKERS, one option per attacker of
+        //      X's that our Sisters (its projection in X's state) BLOCKS and that it can target. RESOLVE (X's state): the
+        //      attacker is exiled there for good (FadeExilePermanent unlinked: X owns it; an Image copy is sacrificed, a
+        //      ward settled, a token ceases to exist). RESOLVE_OWN (our state): the attacker's card is parked in OUR exile
+        //      linked to our real Sisters (kExiledWithBase; the projection number) -- the {2}{B} return's source, kept
+        //      across projections (DuelChannel OwnExiledWith). DISCLOSED: a token / Image copy / our own (lent) card is
+        //      not linked; a ward the attacker carries is settled in X's state only.
+        // (ii) "{2}{B}: Put a creature card exiled with Sisters onto the battlefield under your control" -- every window
+        //      (instant speed: a surprise blocker after attackers, dodging sorcery-speed removal at the end step), one
+        //      option per linked card (ReturnExiledWithOptions; human: every copy). RESOLVE_OWN puts it onto our
+        //      battlefield (ResolveReturnExiledWith: a new object, ours, owner unchanged). RESOLVE (X's state): X lends the
+        //      real card out of ITS exile (duel_lent, the steal machinery) and gets our new permanent's view (PutResolve).
+        // (iii) "{G}: Target creature blocks Sisters this turn if able" -- Sisters does not attack on X's turn, so the
+        //      requirement is void; the only effect is the targeting itself: offered at X's creatures with a
+        //      becomes-the-target trigger (a Phantasmal Image copy: sacrificed), every window.
+        if ((pp.exile_combat_partner_cost.has_value() || pp.return_exiled_with_self_cost.has_value()
+             || pp.target_must_block_self_cost.has_value()) && !RespActBlocked(c, p))
+        {
+            const int proj = kProjBase + src;
+            const std::uint32_t col = p.card.m_color_mask;
+            if (pp.exile_combat_partner_cost.has_value() && c.window == Window::AfterBlockers && c.site != nullptr
+                && c.site->atk_idx != nullptr && c.site->blocks != nullptr
+                && c.site->blocks->size() == c.site->atk_idx->size() && BfIndex(X, proj) >= 0 && RemovalSourceOk(c, src))
+            {
+                const ManaCost cost = EffectiveActivationCost(own, 0, p.card, *pp.exile_combat_partner_cost);
+                for (std::size_t k = 0; k < c.site->atk_idx->size(); ++k)
+                {
+                    const std::vector<int>& row = (*c.site->blocks)[k];
+                    if (std::find(row.begin(), row.end(), proj) == row.end()) { continue; }
+                    const int ai = (*c.site->atk_idx)[k];
+                    if (ai < 0 || ai >= static_cast<int>(X.battlefield.size())) { continue; }
+                    const Permanent& q = X.battlefield[static_cast<std::size_t>(ai)];
+                    if (q.controller_index != 0 || !SistersExileTargetable(X, 1, col, q)) { continue; }
+                    const int t = q.card.m_number;
+                    const bool link = !q.is_token && !GameState::IsSpawnNumber(t) && !duel::IsProjection(t)
+                                   && !HasBecomesTargetTrigger(q);
+                    Card pc = RevealedCard(q);
+                    pc.m_number = kProjBase + t;
+                    pc.m_is_staged = false;
+                    pc.m_staged_expiry = ExiledWithMarker(src, 1);
+                    PushAbility(c, unusable, src, false, false, cost, 0, nm + " (exile) -> " + NameOf(X, t),
+                                [t, proj, nm](GameState& g) { (void)FadeExilePermanent(g, 1, proj, nm, t, /*linked=*/false); },
+                                [link, pc, src](GameState& g)
+                                {
+                                    if (!link || BfIndex(g, src) < 0) { return; }
+                                    for (const Card& e : g.exile) { if (e.m_number == pc.m_number) { return; } }
+                                    g.exile.push_back(pc);
+                                    RestampExiledWithLinks(g, src);
+                                },
+                                out, t);
+                }
+            }
+            if (pp.return_exiled_with_self_cost.has_value())
+            {
+                const ManaCost cost = EffectiveActivationCost(own, 0, p.card, *pp.return_exiled_with_self_cost);
+                for (int num : ReturnExiledWithOptions(own, src, /*fold=*/!c.human))
+                {
+                    std::string what;
+                    for (const Card& e : own.exile) { if (e.m_number == num) { what = e.m_name.str(); break; } }
+                    auto put_own = [src, nm, num](GameState& g) { (void)ResolveReturnExiledWith(g, 0, src, nm, num); };
+                    GameState after = own;
+                    put_own(after);
+                    const std::function<void(GameState&)> view = PutResolve(own, after, num, false);
+                    const int xnum = duel::IsProjection(num) ? num - kProjBase : 0;   // the card's number in its owner's state
+                    PushAbility(c, unusable, src, false, false, cost, 0, nm + " (return) -> " + what,
+                                [xnum, view](GameState& g)
+                                {
+                                    // X's state: X lends its real card out of its exile (the owner's half of the return),
+                                    // then sees our new permanent (its view carries X's own number, as a lent card's does).
+                                    if (xnum > 0)
+                                    {
+                                        for (std::size_t i = 0; i < g.exile.size(); ++i)
+                                        {
+                                            if (g.exile[i].m_number != xnum) { continue; }
+                                            Permanent lent;
+                                            lent.card = g.exile[i];
+                                            lent.card.m_staged_expiry = 0;
+                                            lent.controller_index = 1;
+                                            lent.owner_index = 0;
+                                            g.exile.erase(g.exile.begin() + static_cast<std::ptrdiff_t>(i));
+                                            g.duel_lent.push_back(std::move(lent));
+                                            break;
+                                        }
+                                    }
+                                    if (view) { view(g); }
+                                },
+                                put_own, out);
+                }
+            }
+            if (pp.target_must_block_self_cost.has_value())
+            {
+                const ManaCost cost = EffectiveActivationCost(own, 0, p.card, *pp.target_must_block_self_cost);
+                for (const Permanent& q : X.battlefield)
+                {
+                    if (q.controller_index != 0 || !HasBecomesTargetTrigger(q) || !SistersExileTargetable(X, 1, col, q)) { continue; }
+                    const int t = q.card.m_number;
+                    PushAbility(c, unusable, src, false, false, cost, 0, nm + " (must block) -> " + NameOf(X, t),
+                                [t](GameState& g) { (void)PermanentBecomesTarget(g, t); }, {}, out, t);
+                }
+            }
+        }
 #if MTG_W3OFF_HAVE_W1_2
         // TAP PINGERS (PG4: Razorfin Hunter, Goblin Sharpshooter): the Lavamancer shape. Goblin Sharpshooter's "whenever
         // a creature dies, untap" does not fire for our projection during X's turn (G8: our triggers resolve after the
@@ -762,6 +865,9 @@ unsigned OffTurnWindows(const GameState& own)
         { m |= WindowBit(Window::AfterAttackers) | WindowBit(Window::AfterBlockers); }
         if (pp.monstrosity_cost.has_value() && !p.monstrous) { m |= AllOffWindows(); }   // Gorgons: monstrosity
         if (pp.tap_petrify_target_cost.has_value() && !p.tapped) { m |= AllOffWindows(); }   // Gorgons: Xathrid's petrify
+        if (pp.return_exiled_with_self_cost.has_value() || pp.target_must_block_self_cost.has_value())
+        { m |= AllOffWindows(); }   // Gorgons: Sisters' {2}{B} return / {G} at an Image copy (instant speed)
+        if (pp.exile_combat_partner_cost.has_value()) { m |= WindowBit(Window::AfterBlockers); }   // Gorgons: Sisters' exile
 #if MTG_W3OFF_HAVE_W1_2
         if (pp.tap_ping_damage > 0 && pp.tap_ping_any_target)
         { m |= WindowBit(Window::AfterAttackers) | WindowBit(Window::AfterBlockers) | WindowBit(Window::EndStep) | WindowBit(Window::AfterCast); }

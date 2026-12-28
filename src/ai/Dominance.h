@@ -250,6 +250,8 @@
 // MEASURED with an offsetof probe under -fsyntax-only (GCC). monstrous is folded EXACT-MATCH in Build when set.
 // Gorgons i4 (Xathrid Gorgon): petrified (1 bit) + petrification_counters (2 bits) join the same run: 37 bits, still
 // inside its 5 bytes -- 344 (this assert is the measurement, checked by -fsyntax-only). Both folded EXACT-MATCH when set.
+// Gorgons i4 (Sisters of Stone Death): must_block_source (int) took the 4-byte pad after ts_anim_stamp (offset 324,
+// MEASURED with an offsetof probe) -- 344. Folded EXACT-MATCH when set; refused at the clean boundary (until EOT).
 static_assert(sizeof(Permanent) == 344,
               "Permanent changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -1059,6 +1061,7 @@ inline bool AtCleanBoundary(const GameState& s)
             || p.RegenShields() != 0   // P9: a regeneration shield (until end of turn)
             || p.cant_regen_this_turn   // P9 (nogreedy): Jaya's "can't be regenerated this turn"
             || p.maze_shield_eot) { return false; }   // W3-OFF: Maze of Ith's until-EOT prevention
+        if (p.must_block_source != 0) { return false; }   // Gorgons: Sisters' until-EOT blocking requirement
         if (p.temp_lifelink)                                        { return false; }   // Heliod until-EOT grant
         if (p.temp_double_strike)                                   { return false; }   // Valiant Knight until-EOT grant
         if (p.temp_vigilance)                                       { return false; }   // End-Raze Forerunners until-EOT grant
@@ -1892,6 +1895,9 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         // Gorgons: MONSTROUS (Keepsake Gorgon / Hythonia) -- persistent, EXACT-MATCH (a monstrous Gorgon has no second
         // monstrosity; neither side dominates the other in general), folded when set.
         if (p.monstrous) { mfold(0x30A57E05ull); }
+        // Gorgons: Sisters' blocking requirement (until EOT; AtCleanBoundary refuses it, so this only fires mid-turn):
+        // EXACT-MATCH on WHICH attacker it must block, folded when set.
+        if (p.must_block_source != 0) { mfold(0x5B10C000ull); mfold(static_cast<std::uint64_t>(static_cast<std::uint32_t>(p.must_block_source))); }
         // Gorgons: Xathrid's PETRIFY (indefinite; a petrified creature can neither attack nor activate, yet still blocks
         // and keeps its statics -- neither side dominates in general) and its counter: EXACT-MATCH, folded when set.
         if (p.petrified) { mfold(0x9E7A1F1Eull); }

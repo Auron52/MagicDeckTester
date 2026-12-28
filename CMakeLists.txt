@@ -944,6 +944,7 @@ add_executable(mtg-test
     test/unit/test_ctl_p1b.cpp   # P1b: typed destroy-target route, activations + combat triggers (control decks)
     test/unit/test_gorgons_monstrosity.cpp   # Gorgons: monstrosity (Keepsake Gorgon, Hythonia the Cruel)
     test/unit/test_gorgons_petrify.cpp       # Gorgons: petrify (Xathrid Gorgon)
+    test/unit/test_gorgons_sisters.cpp       # Gorgons: Sisters of Stone Death (forced block, linked exile, return)
     test/unit/test_ctl_w1_7.cpp  # W1-7: Confusion creatures (S4 self-bounce, S5 Norin, S6 artifact tokens, Chamber, Ronin, Henge)
 )
 target_link_libraries(mtg-test PRIVATE mtg-core doctest::doctest)

@@ -74,6 +74,12 @@ bool OwnLinked(const Card& c)
 {
     return IsProjection(c.m_number) && CardIsExileUntilLeaves(c) && !IsProjection(ExileUntilLeavesSource(c));
 }
+// Gorgons (Sisters of Stone Death): the other side's card in our exile "exiled with" one of OUR Sisters (kExiledWithBase).
+// It stays across projections (the {2}{B} return reads it); the owner exiled its real card for good (a plain Exile).
+bool OwnExiledWith(const Card& c)
+{
+    return IsProjection(c.m_number) && CardIsExiledWith(c) && !IsProjection(ExiledWithSource(c));
+}
 // An owner's card in exile, linked to a PROJECTION source (the other side's Wave / O-Ring, E10).
 bool ForeignLinked(const Card& c)
 {
@@ -840,9 +846,10 @@ Given Project(GameState& s, const PublicView& v)
     // E10: a projection card linked to one of our own sources (our Wave / O-Ring exiled it until it leaves) stays: if
     // that source leaves on our turn, the card comes back here as the owner's body. Every other projection card goes.
     s.exile.erase(std::remove_if(s.exile.begin(), s.exile.end(),
-                                 [](const Card& c) { return IsProjection(c.m_number) && !OwnLinked(c); }),
+                                 [](const Card& c) { return IsProjection(c.m_number) && !OwnLinked(c) && !OwnExiledWith(c); }),
                   s.exile.end());
     for (const Card& c : s.exile) { if (OwnLinked(c)) { g.linked.emplace_back(c.m_number, ExileUntilLeavesSource(c)); } }
+    for (const Card& c : s.exile) { if (OwnExiledWith(c)) { g.exiled_with.push_back(c.m_number); } }   // Gorgons (Sisters)
     g.life   = v.life;
     g.poison = v.poison;
     s.players[1].life            = v.life;
@@ -1287,6 +1294,25 @@ std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vecto
         }
         where(num);
     }
+    // Gorgons (Sisters of Stone Death): a projection card "exiled with" our Sisters at the projection that left our exile
+    // onto OUR battlefield (the {2}{B} return): the owner lends it from ITS exile (it exiled its real card when the exile
+    // crossed). Still exiled, or gone elsewhere (no such route in the pools): nothing / a note. (Exiled and returned in
+    // the SAME turn, the card was still a projection permanent at the projection: the perm loop above sends kStealTake.)
+    for (const int num : g.exiled_with)
+    {
+        bool still = false;
+        for (const Card& c : s.exile) { if (c.m_number == num) { still = true; break; } }
+        if (still) { continue; }
+        const int bi = FindBf(s, num);
+        if (bi >= 0 && s.battlefield[static_cast<std::size_t>(bi)].controller_index == 0)
+        {
+            const Permanent& p = s.battlefield[static_cast<std::size_t>(bi)];
+            Msg m{ MsgKind::Steal, CrossNumber(num), kStealFromExile, p.card.m_name.str() };
+            m.gift = p;
+            out.push_back(std::move(m));
+        }
+        else if (notes) { notes->push_back("unsupported: exiled-with card #" + std::to_string(CrossNumber(num)) + " left exile elsewhere"); }
+    }
     // E10: a linked projection card that left our exile this turn came back (its source left): the owner returns it,
     // then whatever happened to it afterwards (killed, exiled again, bounced) crosses like any other change.
     // VERIFY8 bug 1: "still exiled" means by the SAME source. A card that came back and was exiled again by another
@@ -1563,7 +1589,24 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
             // W3-ZN: kStealReanimate (5) = the sender REANIMATED our graveyard card (only the graveyard is searched; no reply:
             // the sender's permanent is already the real card, entered there).
             const bool from_gy = m.amount == kStealReanimate;
-            if (const int bi = from_gy ? -1 : FindBf(s, m.number); bi >= 0)
+            // Gorgons (Sisters of Stone Death): kStealFromExile (6) = the sender's Sisters put our EXILED card onto its
+            // battlefield ("exiled with" it there; here it is a plain exile card) -- lend it from our exile, no reply.
+            const bool from_ex = m.amount == kStealFromExile;
+            if (from_ex)
+            {
+                for (std::size_t i = 0; i < s.exile.size(); ++i)
+                {
+                    if (s.exile[i].m_number != m.number) { continue; }
+                    lent.card = s.exile[i];
+                    lent.card.m_staged_expiry = 0;
+                    lent.controller_index = me_ix;
+                    lent.owner_index = me_ix;
+                    s.exile.erase(s.exile.begin() + static_cast<std::ptrdiff_t>(i));
+                    found = true;
+                    break;
+                }
+            }
+            else if (const int bi = from_gy ? -1 : FindBf(s, m.number); bi >= 0)
             {
                 lent = s.battlefield[static_cast<std::size_t>(bi)];
                 s.battlefield.erase(s.battlefield.begin() + bi);
@@ -1586,10 +1629,11 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
             if (!found)
             {
                 if (from_gy && log) { log->push_back("unsupported: ZN-REANIMATE-MISSING #" + std::to_string(m.number)); }
+                if (from_ex && log) { log->push_back("unsupported: SISTERS-RETURN-MISSING #" + std::to_string(m.number)); }
                 break;
             }
             name = lent.card.m_name.str();
-            if (reply != nullptr && !from_gy)
+            if (reply != nullptr && !from_gy && !from_ex)
             {
                 Msg back{ MsgKind::Steal, m.number, 1, name };
                 back.gift = lent;

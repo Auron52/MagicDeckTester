@@ -742,6 +742,8 @@ inline uint64_t FungibilityKey(const Permanent& p)
     if (p.MonumentModesChosen() != 0) { Mix(h, 0x30A0E000ull + static_cast<uint64_t>(p.MonumentModesChosen())); }
     // W3-OFF: Maze of Ith's per-creature combat-damage prevention (Permanent::maze_shield_eot). Set-gated.
     if (p.maze_shield_eot) { Mix(h, 0x3A2E0F17ull); }
+    // Gorgons: Sisters' blocking requirement (Permanent::must_block_source: WHICH attacker it must block). Set-gated.
+    if (p.must_block_source != 0) { Mix(h, 0x5B10C000ull ^ static_cast<std::uint64_t>(static_cast<std::uint32_t>(p.must_block_source))); }
     // Gorgons: MONSTROUS (Keepsake Gorgon / Hythonia): no second monstrosity. Permanent, future-determining. Set-gated.
     if (p.monstrous) { Mix(h, 0x30A57E05ull); }
     // Gorgons: Xathrid's PETRIFY (indefinite effect) and its counter. Future-determining. Set-gated.
@@ -3848,6 +3850,7 @@ static std::string BoardSignature(const GameState& s)
         if (p.temp_base_set) { e += "/bs"; }   // Allosaurus Shepherd: base P/T already set this turn
         if (p.RegenShields() != 0) { e += "/rg" + std::to_string(p.RegenShields()); }   // P9 regeneration shields
         if (p.maze_shield_eot) { e += "/mz"; }   // W3-OFF: Maze of Ith's until-EOT prevention (gated)
+        if (p.must_block_source != 0) { e += "/mb" + std::to_string(p.must_block_source); }   // Gorgons: Sisters' requirement (gated)
         // Trench Gorger's base P/T (set by its ETB; Sea Creatures I6): param-gated, so every other deck keeps
         // the EXACT prior signature.
         if (const CardDefinition* gd = CardDatabase::Instance().LookupCached(p.card);
@@ -7224,6 +7227,7 @@ struct PermModeBits
 static_assert(static_cast<int>(PermAbilityMode::StoneBrainExtirpate) < 128, "PermModeBits holds 128 modes");   // W1-8: the last mode (after W1-6 TapProliferate)
 static_assert(static_cast<int>(PermAbilityMode::Monstrosity) < 128, "PermModeBits holds 128 modes");   // Gorgons: the last mode
 static_assert(static_cast<int>(PermAbilityMode::TapPetrify) < 128, "PermModeBits holds 128 modes");    // Gorgons (Xathrid)
+static_assert(static_cast<int>(PermAbilityMode::ReturnExiledWithSelf) < 128, "PermModeBits holds 128 modes");   // Gorgons (Sisters)
 
 // W1-4: is one of the batch's artifact activations available on `src` right now (ignoring mana: the caller prices
 // the cost)? The ONE predicate behind the breakpoint availability bits, site 9's activation keys and the emission
@@ -7606,6 +7610,15 @@ static PermModeBits BpAvailablePermAbilityModes(const GameState& state, const Pe
         && pool.CanPay(EffectiveActivationCost(state, ctrl, src.card, *sd.params.tap_petrify_target_cost))
         && TapPetrifyTargetLive(state, ctrl, src.card.m_color_mask, 0))
     { bits.Set(PermAbilityMode::TapPetrify); }
+    // Gorgons SISTERS (EmitSistersActivations): the cost payable (no {T}) and a legal target / a linked creature card.
+    if (sd.params.target_must_block_self_cost.has_value()
+        && pool.CanPay(EffectiveActivationCost(state, ctrl, src.card, *sd.params.target_must_block_self_cost))
+        && MustBlockTargetLive(state, ctrl, src, 0))
+    { bits.Set(PermAbilityMode::TargetMustBlockSelf); }
+    if (sd.params.return_exiled_with_self_cost.has_value()
+        && pool.CanPay(EffectiveActivationCost(state, ctrl, src.card, *sd.params.return_exiled_with_self_cost))
+        && !ReturnExiledWithOptions(state, src.card.m_number, /*fold=*/true).empty())
+    { bits.Set(PermAbilityMode::ReturnExiledWithSelf); }
     // P10 grandeur (no {T}, no mana: another copy in hand is the whole cost) and Linessa's X-bounce ({T}: untapped,
     // able to tap; some legal creature target whose {X}{U}{U} the pool covers). See EmitGrandeurVariants /
     // EmitTapBounceMvXVariants.
@@ -23358,6 +23371,7 @@ static bool PermIsPlainForFoldImpl(const GameState& state, const Permanent& p, i
         || p.temp_base_set || p.RegenShields() != 0   // P9: a regeneration shield
         || p.cant_regen_this_turn   // P9 (nogreedy): Jaya's "can't be regenerated this turn"
         || p.maze_shield_eot                           // W3-OFF: Maze of Ith
+        || p.must_block_source != 0                    // Gorgons: Sisters' blocking requirement
         || p.monstrous                                 // Gorgons: monstrous (no second monstrosity)
         || p.petrified || p.petrification_counters != 0) { return false; }   // Gorgons: Xathrid's petrify
     why = foldcensus::kChosenSubtype;
@@ -37363,6 +37377,10 @@ enum : uint64_t {
     // Gorgons (Xathrid Gorgon, implementer i4): the petrify is live (untapped, able to tap, a legal creature target; the
     // cost is priced by the enumerator). 197 in the free 135..199 band, apart from the sibling Gorgons implementers'.
     kActTapPetrify = 197,
+    // Gorgons (Sisters of Stone Death, implementer i4): the {G} forced block has a legal target / the {2}{B} return has a
+    // linked creature card (the costs are priced by the enumerator). 198 / 199 in the free 135..199 band.
+    kActMustBlockSelf = 198,
+    kActReturnExiledWith = 199,
     // W1-2: Goblin Sharpshooter's chain key -- 241..254, one per battlefield creature count mod 14 (see the clause).
     kActTapPingChain = 241,
     // W1-6: Karn's Bastion's proliferate is live (untapped, able to tap, something has a counter) -- a planeswalker or a
@@ -37775,6 +37793,12 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
     if (pp.tap_petrify_target_cost.has_value() && !p.tapped && CanTapNow(p, state.battlefield)
         && TapPetrifyTargetLive(state, ctrl, p.card.m_color_mask, 0))
     { out.push_back(ActKey(num, kActTapPetrify)); }
+    // Gorgons: Sisters of Stone Death -- a legal {G} target (a creature entering mid-plan presents a NEW key) and a linked
+    // creature card for the {2}{B} (a card exiled mid-plan presents one).
+    if (pp.target_must_block_self_cost.has_value() && MustBlockTargetLive(state, ctrl, p, 0))
+    { out.push_back(ActKey(num, kActMustBlockSelf)); }
+    if (pp.return_exiled_with_self_cost.has_value() && !ReturnExiledWithOptions(state, num, /*fold=*/true).empty())
+    { out.push_back(ActKey(num, kActReturnExiledWith)); }
     // P10 grandeur: presence-only (a copy in hand) -- a grandeur creature CAST this plan presents a NEW key. Never per
     // copy: a later activation's discard only removes keys.
     if (CardHasGrandeur(pp) && GrandeurHandCopies(state, ctrl, p.card.m_name) >= 1)
@@ -45111,6 +45135,83 @@ static void EmitTapPetrifyVariants(const GameState& state, const Permanent& src,
     if (legal.size() > 1) { TurnSolver::ChargeDecisionUnits(TurnSolver::DecisionBudget(), static_cast<int>(legal.size()) - 1); }
 }
 
+// Gorgons: SISTERS OF STONE DEATH's two main-phase activations (implementer i4; resolvers: SpellEffects.h "GORGONS:
+// SISTERS OF STONE DEATH -- THE MAIN-PHASE ACTIVATIONS"). No {T}: legal while summoning-sick, tapped or attacking, and
+// repeatable while the mana lasts -- the Steelbane shape: one action per admitted option, the option pinned on
+// sac_victim_id, so each activation is its own decision and the phase re-prompts. Whether to activate is the empty
+// choice ("do nothing more" stays offered by the phase).
+//   * {G} TargetMustBlockSelf: one action per identity class (LandfallTargetFoldKey; an unkeyable creature -- e.g. one
+//     already carrying a requirement -- is its own class) of legal target (MustBlockTargetLegal) whose requirement can
+//     matter (MustBlockTargetMatters, the SOUND void-fold: an opposing creature with a combat still ahead in a game
+//     where the opponent blocks, or any creature with a becomes-the-target trigger). Eval is ORDER only (an untapped
+//     opposing creature first, the bigger first). Human play: every legal target, no fold.
+//   * {2}{B} ReturnExiledWithSelf: one action per option of ReturnExiledWithOptions (one per (owner, name) linked
+//     creature card; human play: every linked card).
+static void EmitSistersActivations(const GameState& state, const Permanent& src, const CardDefinition* sd,
+                                   const ManaPool& have, bool is_pre_combat, std::vector<Action>& actions)
+{
+    if (sd == nullptr) { return; }
+    const int me = state.active_player_index;
+    const bool human = HumanPlayActive();
+    auto push = [&](int victim, PermAbilityMode mode, const ManaCost& cost, int eval) {
+        Action a;
+        a.kind           = Action::Kind::ActivatePermAbility;
+        a.card_name      = src.card.m_name;
+        a.def            = sd;
+        a.hand_index     = -1;
+        a.sac_source_id  = src.card.m_number;
+        a.sac_victim_id  = victim;
+        a.ability_mode   = mode;
+        a.cost           = cost;
+        a.is_noncreature = true;
+        a.eval           = eval;   // order only
+        actions.push_back(std::move(a));
+    };
+    int n = 0;
+    if (sd->params.target_must_block_self_cost.has_value())
+    {
+        const ManaCost cost = EffectiveActivationCost(state, me, src.card, *sd->params.target_must_block_self_cost);
+        if (have.CanPay(cost))
+        {
+            const bool combat_ahead = is_pre_combat || state.deck_has_extra_combat;
+            std::vector<int> linked;
+            if (!human) { LandfallTargetLinks(state, linked); }
+            std::vector<std::uint64_t> keys;
+            for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+            {
+                const Permanent& t = state.battlefield[static_cast<std::size_t>(i)];
+                if (!MustBlockTargetLegal(state, me, src, t)) { continue; }
+                if (!human)
+                {
+                    if (!MustBlockTargetMatters(state, me, t, combat_ahead)) { continue; }
+                    std::uint64_t k = 0;
+                    if (LandfallTargetFoldKey(state, t, k, &linked))
+                    {
+                        if (std::find(keys.begin(), keys.end(), k) != keys.end()) { continue; }
+                        keys.push_back(k);
+                    }
+                }
+                const int eval = t.controller_index != me ? (t.tapped ? 2 : 3 + std::max(0, t.card.m_power.value_or(0))) : 1;
+                push(t.card.m_number, PermAbilityMode::TargetMustBlockSelf, cost, eval);
+                ++n;
+            }
+        }
+    }
+    if (sd->params.return_exiled_with_self_cost.has_value())
+    {
+        const ManaCost cost = EffectiveActivationCost(state, me, src.card, *sd->params.return_exiled_with_self_cost);
+        if (have.CanPay(cost))
+        {
+            for (int num : ReturnExiledWithOptions(state, src.card.m_number, /*fold=*/!human))
+            {
+                push(num, PermAbilityMode::ReturnExiledWithSelf, cost, 2);
+                ++n;
+            }
+        }
+    }
+    if (n > 1) { TurnSolver::ChargeDecisionUnits(TurnSolver::DecisionBudget(), n - 1); }
+}
+
 // P10 GRANDEUR: "Grandeur -- Discard another card named <this>: <effect>." (PermAbilityMode::Grandeur /
 // GrandeurLandSearch; resolver: SpellEffects.h "P10 GRANDEUR".) No {T}, no mana: offered whenever another copy is in
 // hand, summoning-sick or tapped alike, in every main this enumerator serves. THE SEARCHED AXES, one variant each, all
@@ -52064,6 +52165,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                           + (p.temp_base_set ? "S" : "")                // Allosaurus Shepherd's base set
                           + (p.RegenShields() != 0 ? "G" + std::to_string(p.RegenShields()) : std::string())   // P9
                           + (p.maze_shield_eot ? "M" : "")              // W3-OFF: Maze of Ith's prevention
+                          + (p.must_block_source != 0 ? "Q" + std::to_string(p.must_block_source) : std::string())   // Gorgons: Sisters
                           + "/c" + p.counters.KeyFragment();
                 if (!seen_equiv.insert(eq).second) { continue; }
                 // The best dork's plain form is replaced by the cast-time pick (above); its strive
@@ -58895,6 +58997,14 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 ManaPool have = turn_pool();
                 have.AddPool(state.floating_mana);
                 EmitTapPetrifyVariants(state, src, sd, have, actions);
+            }
+            // ---- Gorgons: Sisters of Stone Death's {G} forced block and {2}{B} return (EmitSistersActivations). The {B}{G}
+            // exile is a combat-window activation (the duel's after-blockers menus), never a main-phase action.
+            if (sd->params.target_must_block_self_cost.has_value() || sd->params.return_exiled_with_self_cost.has_value())
+            {
+                ManaPool have = turn_pool();
+                have.AddPool(state.floating_mana);
+                EmitSistersActivations(state, src, sd, have, is_pre_combat, actions);
             }
             // ---- P10: grandeur (Oriss / Linessa / Korlash) and Linessa's X-bounce (see EmitGrandeurVariants /
             // EmitTapBounceMvXVariants). Out of band: one activation family per source per plan.
@@ -82609,6 +82719,7 @@ static bool HumanTwinPermanents(const GameState* state, int x, int y)
         && a.coated_artifact_eot == b.coated_artifact_eot                                  // P15 Liquimetal
         && a.mv_animated_p0 == b.mv_animated_p0 && a.mv_animated_p1 == b.mv_animated_p1   // P15 Karn +1
         && a.monstrous == b.monstrous                                                    // Gorgons: monstrous
+        && a.must_block_source == b.must_block_source                                    // Gorgons: Sisters' requirement
         && a.petrified == b.petrified && a.petrification_counters == b.petrification_counters   // Gorgons: Xathrid
         && a.skip_next_untap == b.skip_next_untap && a.etb_tap_pending == b.etb_tap_pending
         && a.exile_at_end == b.exile_at_end && a.pay_sac_eaten == b.pay_sac_eaten
@@ -92118,6 +92229,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                                   || IsTypedDestroyAbilityMode(a.ability_mode)                      // P1b destroy targets
                                   || IsMonstrosityMode(a.ability_mode)                              // Gorgons: trigger target
                                   || IsTapPetrifyMode(a.ability_mode)                               // Gorgons: Xathrid's target
+                                  || IsSistersPinnedMode(a.ability_mode)                            // Gorgons: Sisters' target / card
                                   || a.ability_mode == Action::AbilityMode::TapGrantArtifact        // Liquimetal's (P15)
                                   || a.ability_mode == Action::AbilityMode::GrantLifelink;          // Heliod's (duel, R2-64)
             const bool untap_land = a.ability_mode == Action::AbilityMode::UntapLand;
@@ -95231,6 +95343,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
         p.temp_base_set         = false;   // Allosaurus Shepherd's base set (lockstep w/ CleanupStep)
         p.SetRegenShields(0);              // P9: regeneration shields end at cleanup (lockstep w/ CleanupStep)
         p.maze_shield_eot       = false;   // W3-OFF: Maze of Ith's prevention (lockstep w/ CleanupStep)
+        p.must_block_source     = 0;       // Gorgons: Sisters' blocking requirement (lockstep w/ CleanupStep)
         p.cant_regen_this_turn = false;    // P9: Jaya's "can't be regenerated this turn" (lockstep w/ CleanupStep)
         p.temp_haste            = false;   // Expedite until-EOT haste expires (lockstep w/ CleanupStep)
         p.temp_lifelink         = false;   // Heliod's until-EOT lifelink grant expires (same lockstep)
@@ -97777,6 +97890,7 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                     || IsTypedDestroyAbilityMode(act.ability_mode)                  // P1b destroy targets
                     || IsMonstrosityMode(act.ability_mode)                          // Gorgons: trigger target
                     || IsTapPetrifyMode(act.ability_mode)                           // Gorgons: Xathrid's target
+                    || IsSistersPinnedMode(act.ability_mode)                        // Gorgons: Sisters' target / card
                     || act.ability_mode == Action::AbilityMode::TapGrantArtifact)  // Liquimetal's target (P15)
                 { w.Put("#P"); w.Int(act.sac_victim_id); }
                 // P10 grandeur: WHICH player is the target (Oriss's lock / Linessa's bounce). Lockstep with the legacy
@@ -103814,6 +103928,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                                       && !IsTypedDestroyAbilityMode(act.ability_mode)   // P1b destroy targets
                                       && !IsMonstrosityMode(act.ability_mode)           // Gorgons: trigger target
                                       && !IsTapPetrifyMode(act.ability_mode)            // Gorgons: Xathrid's target
+                                      && !IsSistersPinnedMode(act.ability_mode)         // Gorgons: Sisters' target / card
                                       && act.ability_mode != Action::AbilityMode::TapGrantArtifact)   // P15
                                      ? std::string() : "#P" + std::to_string(act.sac_victim_id))
                                   // P10 grandeur's target player (writer twin).
@@ -119823,6 +119938,7 @@ static std::string PlanDomKey(const Action& a)
             || IsTypedDestroyAbilityMode(a.ability_mode)                  // P1b destroy targets
             || IsMonstrosityMode(a.ability_mode)                          // Gorgons: trigger target
             || IsTapPetrifyMode(a.ability_mode)                           // Gorgons: Xathrid's target
+            || IsSistersPinnedMode(a.ability_mode)                        // Gorgons: Sisters' target / card
             || a.ability_mode == Action::AbilityMode::TapGrantArtifact))  // Liquimetal (P15)
     { k += "|T"; k += std::to_string(a.sac_victim_id); }   // Kessig Wolf Run: the pump's target
     if (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::Grandeur)
@@ -123430,6 +123546,7 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
         if (pm.temp_evasion != 0) { mix(0xE7A5E7A500ull | pm.temp_evasion); }   // ctrl_block evasion (0 in goldfish)
         if (pm.RegenShields() != 0) { mix(0x2E6E2E6E00ull | static_cast<std::uint64_t>(pm.RegenShields())); }   // P9
         if (pm.maze_shield_eot) { mix(0x3A2E0F17ull); }   // W3-OFF: Maze of Ith (duel windows only; 0 elsewhere)
+        if (pm.must_block_source != 0) { mix(0x5B10C00000ull ^ static_cast<std::uint64_t>(static_cast<std::uint32_t>(pm.must_block_source))); }   // Gorgons: Sisters (set-gated)
         if (pm.cant_regen_this_turn) { mix(0x2E6ECA4700ull); }   // P9 (Jaya), set-gated
         if (pm.monstrous) { mix(0x30A57E0500ull); }   // Gorgons: monstrous (no second monstrosity), set-gated
         if (pm.petrified) { mix(0x9E7A1F1E00ull); }   // Gorgons: Xathrid's petrify, set-gated
@@ -126008,6 +126125,7 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         if (perm.RegenShields() != 0)   // P9 regeneration shields (nonzero-gated)
         { Fold(tk, 0x2E6E5E7ull ^ static_cast<std::uint64_t>(perm.RegenShields())); }
         if (perm.maze_shield_eot) { Fold(tk, 0x3A2E0F17ull); }   // W3-OFF: Maze of Ith's prevention (nonzero-gated)
+        if (perm.must_block_source != 0) { Fold(tk, 0x5B10C000ull); Fold(tk, static_cast<std::uint64_t>(static_cast<std::uint32_t>(perm.must_block_source))); }   // Gorgons: Sisters (nonzero-gated)
         if (perm.cant_regen_this_turn) { Fold(tk, 0x2E6ECA47E7ull); }   // P9 (Jaya), set-gated
         // Rick's chosen keyword pair / Brutal Cathar's linked exile: per-object, future-determining
         // (lifelink + vigilance on every Human; which opponent creature returns). Nonzero-gated.
@@ -159770,7 +159888,8 @@ static const char* PlanDumpModeName(PermAbilityMode m)
         "TapSacXTreasures", "TapPlayerExileGyCard",                   // W1-8
         "ExileSelfExileAllGyDraw", "StoneBrainExtirpate",             // W1-8
         "Monstrosity",                                                // Gorgons
-        "TapPetrify"                                                  // Gorgons (Xathrid)
+        "TapPetrify",                                                 // Gorgons (Xathrid)
+        "TargetMustBlockSelf", "ReturnExiledWithSelf"                 // Gorgons (Sisters)
     };
     const int i = static_cast<int>(m);
     if (i >= 0 && i < static_cast<int>(sizeof(kNames) / sizeof(kNames[0]))) { return kNames[i]; }
