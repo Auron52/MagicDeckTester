@@ -2222,10 +2222,22 @@ int AIEngine::BlindChooseOutcome(const GameState& state, int n, const std::funct
         pre = state.phase == Phase::Beginning ? 1 : 0;
     }
     const std::uint64_t key = blindsearch::Key(state, 0xB0C0ull, true);
-    int best_i = -1, best_v = 0;
-    long long best_tb = 0;
-    std::string trace;
-    for (int i = 0; i < n; ++i)
+    // THE K-SAMPLE OUTCOME PICK (MTG_DUEL_OUTCOME_K, DEFAULT ON, =0 = the single sample only; s7fix-ee item 3). The
+    // draw-spell chooser's K-sample rule (MTG_DUEL_CHOOSER_K, s7fix-cyc item 2) for the OUTCOME chooser: a scry / surveil
+    // disposition, a look-take pick, a looked-at land, the Chandra +1's cast-or-decline. One sample ranked every option by
+    // its win turn and tied to option 0 (the resolution's own order) whenever none won there: S7__EE__MBurn__00 seq 72 and
+    // S7__MBurn__EE__00 seq 59 put Mountain over Lightning Bolt with the opponent one Bolt from death, because Bolt on top
+    // won no game in the one sample. On a duel side's real turn (nck::t_k > 1) every option is valued on the same K joint
+    // samples (its own unseen library and the other side's hidden hand / forecast, as the vote's views), and the pick is
+    // nck::Pick's order: samples won, the sum of win turns, the later death on the samples not won, then sample 0's graded
+    // tie-break (the single-sample rule's last key), then option 0. K = 1 (goldfish, a forecast thread, the flag off, the
+    // duel hidden-hand pick on the opponent's revealed hand) is the single-sample rule, byte-identical.
+    static const bool s_outcome_k = EnvOn("MTG_DUEL_OUTCOME_K", true);
+    const int K = (s_outcome_k && blindsearch::On() && !blindsearch::t_nowin_tiebreak)
+                ? std::max(1, std::min(nck::t_k, 16)) : 1;
+    auto key_of = [&](int k) { return k == 0 ? key : blindsearch::Mix(key, 0x4B53414D50ull + static_cast<std::uint64_t>(k)); };
+    // One option on one sample: its win turn (> max_turns = none), its graded tie-break, whether it kills us.
+    auto eval_k = [&](int i, int k, long long& tb, bool& dead) -> int
     {
         blindsearch::ResolutionIsolation _iso;   // the real resolution's in-flight queues stay out of the trial
         GameState c = state;
@@ -2233,29 +2245,68 @@ int AIEngine::BlindChooseOutcome(const GameState& state, int n, const std::funct
             RevealLogPause _rlp;
             apply(i, c);
         }
-        long long tb = std::numeric_limits<long long>::min();
-        int v;
-        if (c.ActivePlayer().life <= 0)  { v = m_max_turns + 1; tb = std::numeric_limits<long long>::max(); }
-        else if (OpponentHasLost(c))     { v = c.turn_number; }
-        else
+        tb = std::numeric_limits<long long>::min();
+        dead = false;
+        if (c.ActivePlayer().life <= 0)  { tb = std::numeric_limits<long long>::max(); dead = true; return m_max_turns + 1; }
+        if (OpponentHasLost(c))          { return c.turn_number; }
+        // Blinded only in blind mode: the duel hidden-hand pick chooser (g_duel_resolution_chooser) also reaches
+        // here for a side without nc, whose search reads its own library as every other decision of that side does.
+        if (blindsearch::On()) { blindsearch::BlindInPlace(c, key_of(k)); }
+        if (k > 0 && nck::t_view_sample != nullptr) { nck::t_view_sample(c, k); }   // W3-LDF (NcK.h), as the vote's views
+        if (after)
         {
-            // Blinded only in blind mode: the duel hidden-hand pick chooser (g_duel_resolution_chooser) also reaches
-            // here for a side without nc, whose search reads its own library as every other decision of that side does.
-            if (blindsearch::On()) { blindsearch::BlindInPlace(c, key); }
-            if (after)
-            {
-                RevealLogPause _rlp;
-                after(c);
-            }
-            v = OpponentHasLost(c) ? c.turn_number : BlindValueFrom(c, pre != 0, tb);
+            RevealLogPause _rlp;
+            after(c);
         }
+        return OpponentHasLost(c) ? c.turn_number : BlindValueFrom(c, pre != 0, tb);
+    };
+    int best_i = -1, best_v = 0;
+    long long best_tb = 0;
+    std::string trace;
+    std::vector<std::vector<int>> vals(static_cast<std::size_t>(n), std::vector<int>(static_cast<std::size_t>(K), m_max_turns + 1));
+    std::vector<std::vector<int>> surv(static_cast<std::size_t>(n), std::vector<int>(static_cast<std::size_t>(K), m_max_turns + 1));
+    std::vector<long long> tb0(static_cast<std::size_t>(n), 0);
+    for (int i = 0; i < n; ++i)
+    {
+        long long tb = 0;
+        bool dead = false;
+        const int v = eval_k(i, 0, tb, dead);
+        vals[static_cast<std::size_t>(i)][0] = v;
+        surv[static_cast<std::size_t>(i)][0] = dead ? 0 : nck::SurvivalTurn(tb, m_max_turns);
+        tb0[static_cast<std::size_t>(i)] = tb;
         if (blindsearch::TraceOn()) { trace += (i ? "," : "") + std::to_string(v); }
         if (best_i < 0 || v < best_v || (v == best_v && tb < best_tb)) { best_i = i; best_v = v; best_tb = tb; }
     }
+    if (K > 1)
+    {
+        for (int k = 1; k < K; ++k)
+        {
+            nck::InstallSample(k);
+            for (int i = 0; i < n; ++i)
+            {
+                long long tb = 0;
+                bool dead = false;
+                const int v = eval_k(i, k, tb, dead);
+                vals[static_cast<std::size_t>(i)][static_cast<std::size_t>(k)] = v;
+                surv[static_cast<std::size_t>(i)][static_cast<std::size_t>(k)] = dead ? 0 : nck::SurvivalTurn(tb, m_max_turns);
+                if (blindsearch::TraceOn()) { trace += (i ? "," : ";") + std::to_string(v); }
+            }
+        }
+        nck::InstallSample(0);
+        // Sample 0's graded tie-break as a rank (lower tb = lower cost): the single-sample rule's last key.
+        std::vector<int> cost(static_cast<std::size_t>(n), 0);
+        for (int i = 0; i < n; ++i)
+        {
+            for (int j = 0; j < n; ++j)
+            { if (tb0[static_cast<std::size_t>(j)] < tb0[static_cast<std::size_t>(i)]) { ++cost[static_cast<std::size_t>(i)]; } }
+        }
+        const int pick = nck::Pick(vals, m_max_turns, {}, {}, surv, cost);
+        if (pick >= 0) { best_i = pick; }
+    }
     if (blindsearch::TraceOn())
     {
-        std::fprintf(stderr, "[blind-outcome] seed=%llu T%d %s n=%d pick=%d win=%d values=%s\n",
-                     static_cast<unsigned long long>(state.game_seed), state.turn_number, site, n, best_i, best_v,
+        std::fprintf(stderr, "[blind-outcome] seed=%llu T%d %s n=%d K=%d pick=%d win=%d values=%s\n",
+                     static_cast<unsigned long long>(state.game_seed), state.turn_number, site, n, K, best_i, best_v,
                      trace.c_str());
     }
     return best_i;
@@ -6298,8 +6349,21 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     // sample (an ORDER over the samples' own rankings; nothing is removed, the idle pass included).
                     const int wp_k = std::max(1, std::min(nck::t_k, 16));
                     static const bool s_wp_env = EnvOn("MTG_DUEL_WINPROB");
+                    // MAIN 2 ON K SAMPLES (MTG_NCK_MAIN2, heurarm NCK_MAIN2; DEFAULT OFF; s7fix-ee item 1). Blind mode keeps
+                    // only main 1 of the voted line (a later main was planned on a sampled library), so main 2 always
+                    // lands here and was decided on sample 0 ALONE -- and under the 1v1 timing rule (USER X-1: main 1 only
+                    // when it affects combat) it is where Burn decides most of its burn. Set7: S7__MBurn__EE__02 seq 24
+                    // (main 1's vote held everything; main 2's one sample tied `Fireblast + Skewer` with `<pass>` at win T6
+                    // and plan.value cast Fireblast off Burn's only two Mountains on T2), S7__MBurn__EE__01 seq 101 (Chandra
+                    // -3 over the +1, whose win lives in the samples whose top card is burn), S7__MBurn__EE__00 seq 46 (the
+                    // vote held Chain Lightning on world 7's evidence; main 2's sample 0 cast it). Under the lever main 2
+                    // runs the plateau table's K loop below whatever the objective: a win counts 1, so WpPick orders by
+                    // samples won, then the winning samples' mean win turn (the vote's first two keys), and a no-win
+                    // sample by its survival (the death-rank order). Every sample-0 candidate stays scored on every sample.
+                    static const bool s_m2k_env = EnvOn("MTG_NCK_MAIN2");
+                    const bool wp_main2 = !is_pre_combat_main && heurarm::Flag(heurarm::NCK_MAIN2, s_m2k_env);
                     const bool wp_plateau = wp_k > 1 && state.duel_hex_search && blindsearch::On() && !blindsearch::NoopOn()
-                                         && !m_in_rollout && heurarm::Flag(heurarm::DUEL_WINPROB, s_wp_env);
+                                         && !m_in_rollout && (heurarm::Flag(heurarm::DUEL_WINPROB, s_wp_env) || wp_main2);
                     if (!wp_plateau)
                     {
                     plan = TurnSolver::SolveWithLookahead(blindsearch::View(state, _bsv, fb_tag),
@@ -6349,7 +6413,13 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             for (const nck::WpCand& wc : rec)
                             {
                                 const std::string key = nck::RootKey(wc.plan, vp);
-                                const double v = nck::WpValue(wc.win, wc.tb, state.turn_number, m_max_turns);
+                                double v = nck::WpValue(wc.win, wc.tb, state.turn_number, m_max_turns);
+                                // MTG_NCK_MAIN2 without the WINPROB objective: the leaf key is graded only where the death
+                                // rank grades it, so an ungraded no-win line reads "unmeasured" (-1) and WpPick would drop
+                                // it. It WAS scored (no win); read it as nck::SurvivalTurn does -- no evidence of a death,
+                                // i.e. alive at the horizon (the no-win scale's top).
+                                if (v < 0.0 && wp_main2 && !heurarm::Flag(heurarm::DUEL_WINPROB, s_wp_env) && wc.win > m_max_turns)
+                                { v = nck::kWpNoWinScale; }
                                 const int c = wpt.Add(k, wp_k, key, wc.plan, v, wc.win, wp_axes);
                                 if (s_wp_trace_rec && k == 0)
                                 {
@@ -9510,6 +9580,23 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                   || a.ability_mode == Action::AbilityMode::TapGrantArtifact        // Liquimetal's (P15)
                                   || a.ability_mode == Action::AbilityMode::GrantLifelink;          // Heliod's (duel, R2-64)
             const bool untap_land = a.ability_mode == Action::AbilityMode::UntapLand;
+            // THE WAVE'S TARGET IN THE TRACE (s7fix-ee item 7; S7__EE__MBurn__00 seq 102, S7__EE__MBurn__01 seq 97-98: a
+            // Parallax Wave activation logged only "remove a fade counter: exile target creature", so the viewer could not
+            // show that it blinked the Wave itself or exiled our own Enchanted Evening). Named BEFORE the exile (the target
+            // leaves). LOG ONLY: replay-detail logs, the digest folds the unchanged label.
+            std::string fade_tgt;
+            if (a.ability_mode == Action::AbilityMode::FadeExileCreature && m_logger != nullptr && m_logger->ReplayDetail())
+            {
+                if (a.sac_victim_id == kWaveLoopSweepPin) { fade_tgt = "the Wave + Opalescence loop sweep"; }
+                for (const Permanent& q : state.battlefield)
+                {
+                    if (a.sac_victim_id == kWaveLoopSweepPin || q.card.m_number != a.sac_victim_id) { continue; }
+                    fade_tgt = q.card.m_name.str() + " #" + std::to_string(q.card.m_number)
+                             + (q.card.m_number == a.sac_source_id ? " (itself)"
+                                : q.controller_index == state.active_player_index ? " (ours)" : " (theirs)");
+                    break;
+                }
+            }
             // P10 Linessa's X-bounce: the searched target AND its X (the target's mana value, chosen_x). Twin in the other
             // world.
             const bool mvx_bounce = a.ability_mode == Action::AbilityMode::TapBounceMvX;
@@ -9672,6 +9759,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         // Kessig Wolf Run: the X it paid and the creature it pumped (the pin, still live).
                         const std::string shown = snow_look ? std::string("look at top; put a snow card into hand")
                                                 : tpump     ? TapTargetPumpPaidLabel(state, *a.def)
+                                                : !fade_tgt.empty() ? PermAbilityLabelFor(a.ability_mode, a.def) + " -> " + fade_tgt
                                                             : PermAbilityLabelFor(a.ability_mode, a.def);
                         // The digest folds the pre-relabel text (display-only relabels move no fingerprint).
                         const std::string folded = snow_look ? shown

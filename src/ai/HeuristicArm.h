@@ -1211,6 +1211,7 @@ enum Slot : int
     DUEL_AH_PRUNE_SAFE,       // MTG_DUEL_AH_PRUNE_SAFE  attack-hold prune: as CHUMP, for any creature whose block kills nothing (walls too). RESTRICTS the hold fan only. DEFAULT OFF (lossy: A/B + USER)
     DUEL_AH_THREAT_FIRST,     // MTG_DUEL_AH_THREAT_FIRST  attack-hold ORDER ("just hold"): a hold variant that keeps a lethal visible crack-back below our life is scored right before its base plan (equal-turn ties go to the hold). Nothing removed. DEFAULT OFF (a heuristic order: A/B + USER)
     DUEL_AH_ROOT_ONLY,        // MTG_DUEL_AH_ROOT_ONLY  attack-hold cost lever: the hold fan runs only on the outermost solve's root turn (not on later window turns, not in rollouts). Lossy at every budget. DEFAULT OFF (A/B + USER)
+    NCK_MAIN2,                // MTG_NCK_MAIN2  duel K-sample MAIN 2 (s7fix-ee item 1; AIEngine TakeTurn's fallback): a blind duel side's post-combat main, decided on sample 0 ALONE (duel-nc.md 7.3 "one sample, for now: main 2"), is decided on all K joint samples through the WINPROB plateau table (nck::WpTable / WpPick: samples won, then win turn, a no-win sample its survival value). Nothing removed: every sample-0 root candidate, the idle pass included, is scored on every sample. Costs ~K x the main-2 search. DEFAULT OFF (K-site scope and CPU are the USER's call after an A/B)
     COUNT
 };
 
@@ -2366,6 +2367,7 @@ inline const char* Name(int slot)
         "MTG_DUEL_AH_PRUNE_SAFE",
         "MTG_DUEL_AH_THREAT_FIRST",
         "MTG_DUEL_AH_ROOT_ONLY",
+        "MTG_NCK_MAIN2",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

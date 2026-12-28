@@ -530,6 +530,7 @@ add_executable(mtg-test
     test/unit/test_ee_selfharm.cpp
     test/unit/test_duel_wp10c.cpp
     test/unit/test_s7fix_burn.cpp   # set7 burn group: combat-window lord kills, own-side burn pins, Vial ambush, cast log
+    test/unit/test_s7fix_ee.cpp     # set7 ee group: Chandra +1 root key, punisher basic beside the ruled pick, deciding cells
     test/unit/test_w3_trig.cpp
     test/unit/test_duel_wp10d.cpp
     test/unit/test_counterspells_cards.cpp

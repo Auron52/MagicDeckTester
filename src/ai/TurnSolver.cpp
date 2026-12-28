@@ -59571,7 +59571,18 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     a.sac_victim_id = state.battlefield[static_cast<std::size_t>(ti)].card.m_number;
                     a.ability_mode = Action::AbilityMode::FadeExileCreature;
                     a.cost = ManaCost{};   // the cost is a fade counter, not mana
-                    a.eval = 0;
+                    // AN EXILE OF OUR OWN PERMANENT IS NOT A GAIN (s7fix-ee item 4; the burn group's own-side burn pin rule,
+                    // same shape). Every target valued 0, so on an equal win turn the plan that spends a fade counter on
+                    // our own permanent tied the one that does not, and the move order (lethal first, then value, then
+                    // enumeration order) or the pass's last key, plan.value, could take it: S7__EE__MBurn__01 seq 97-98 the
+                    // Wave blinked itself and exiled our own Enchanted Evening on the lethal turn (the 4/4 Wave left the
+                    // attack, 11 damage became exactly 7); S7__EE__MBurn__00 seq 102 the same self-blink. Valued -1, it
+                    // loses an EXACT tie to not activating; wherever it changes the win turn (the Opalescence loop's
+                    // self-exile, a Sterling Grove exiled to unshroud the Wave, S7__MBurn__EE__01 seq 85) the search still
+                    // plays it. ORDER among equal lines only: every target stays offered (the small-set decks keep their
+                    // self-target lines, USER 2026-12-28), nothing is removed at any budget.
+                    a.eval = state.battlefield[static_cast<std::size_t>(ti)].controller_index == state.active_player_index
+                           ? -1 : 0;
                     a.is_noncreature = true;
                     actions.push_back(std::move(a));
                 }

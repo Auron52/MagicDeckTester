@@ -234,6 +234,23 @@ inline const char* DigToken(int dig_choice)
 {
     return dig_choice == 2 ? " dig" : dig_choice == 1 ? " digaff" : "";
 }
+// A LOYALTY ABILITY WHOSE PIN IS DECIDED AFTER A REVEAL (s7fix-ee item 1; S7__MBurn__EE__01 seq 97-101). Chandra, Torch of
+// Defiance's +1 ("exile the top card of your library; you may cast that card; if you don't, 2 damage to each opponent",
+// effect `exile_top_cast_or_damage`) is enumerated per sample with Action::tutor_target naming THAT sample's top card's
+// cast option -- on the decline variant too (TurnSolver CollectActions). The top card is hidden at the root and the
+// cast-or-decline is chosen after the exile (ResolveChandraExileCast), so the pin is a post-reveal choice exactly like
+// Ponder's keep. Keyed by the pin, "+1" was a different candidate on every sample whose top card differed: absent on the
+// others and dropped by the vote (Pick: absent somewhere = never in the aggregate), so the +1 could almost never be
+// played by a K-sample decision. Keyed as one decision (">@top"), each sample's restricted search takes its own best
+// variant (cast what it exiled, or the 2 damage), which IS the post-reveal choice. Sound: it merges only what the root
+// cannot see; the variants all stay searched inside each sample.
+inline bool PostRevealLoyaltyPin(const Action& a)
+{
+    if (a.kind != Action::Kind::ActivateLoyalty || a.loyalty_ability < 0) { return false; }
+    const CardDefinition* d = CardDatabase::Instance().Lookup(a.card_name);
+    if (d == nullptr || a.loyalty_ability >= static_cast<int>(d->params.loyalty_abilities.size())) { return false; }
+    return d->params.loyalty_abilities[static_cast<std::size_t>(a.loyalty_ability)].effect == "exile_top_cast_or_damage";
+}
 inline std::string RootKey(const TurnSolver::Plan& p, const GameState* root = nullptr)
 {
     const bool axes = KeyAxesOn();
@@ -258,8 +275,10 @@ inline std::string RootKey(const TurnSolver::Plan& p, const GameState* root = nu
         const bool opp_pick = a.player_target != 0 && oppdiscard::DuelHiddenHandOn()
                            && (oppdiscard::IsPickPin(a.tutor_target.str())
                                || (a.tutor_target.empty() && ActionCastDef(a) != nullptr && oppdiscard::IsRevealPick(ActionCastDef(a)->params)));
-        if (!a.tutor_target.empty() && !opp_pick) { s += ">" + a.tutor_target; }
+        const bool top_pick = !opp_pick && PostRevealLoyaltyPin(a);   // the +1's pin: decided after the exile
+        if (!a.tutor_target.empty() && !opp_pick && !top_pick) { s += ">" + a.tutor_target; }
         else if (opp_pick) { s += ">@hand"; }
+        else if (top_pick) { s += ">@top"; }
         if (axes) { AppendActionAxes(s, a, root); }
     }
     if (p.legend_keep_turn != 0) { s += " lkeep" + std::to_string(static_cast<int>(p.legend_keep_turn)); }
@@ -802,7 +821,8 @@ inline bool WastedLife(int life_lost, int casts_made, int other_actions)
 // THE DECIDING NO-WIN CELLS (MTG_NCK_RESCORE_NW; logs/duel/s7fix-vote.md item 3). Under a budget a restricted score's "no
 // win" is not a refutation, and one such world can outvote seven wins. The cells worth one re-score at a larger budget:
 // for each kept candidate (`keep[c]`: fully scored, playable everywhere) other than the current pick (Pick without tie
-// keys), with between 1 and `max_cells` no-win worlds, its no-win worlds not yet re-scored (`redone[c][k]` == 0), when
+// keys), with between 1 and `max_cells` no-win worlds WHERE THE PICK WINS (a world no-win for both decides nothing
+// between them; s7fix-ee item 6), those worlds not yet re-scored (`redone[c][k]` == 0), when
 // its best case -- those worlds a win on the current turn `now` -- would beat or tie the pick. At most `max_cands`
 // candidates, the best best-cases first (then the lower index). Pure; unit-tested.
 struct Cell
@@ -835,6 +855,12 @@ inline std::vector<Cell> RescoreTargets(const std::vector<std::vector<int>>& val
         for (std::size_t k = 0; k < values[c].size(); ++k)
         {
             if (values[c][k] <= max_turns) { continue; }
+            // A world where the PICK has no win either decides nothing between them (s7fix-ee item 6; S7__MBurn__EE__00
+            // seq 6: world 3 was no-win for every candidate, so the T1 crack + Wild Growth candidate counted 3 no-win
+            // worlds, one over MTG_NCK_RESCORE_CELLS, and its two deciding worlds 0 and 5 were never re-scored). Such a
+            // world is neither counted nor re-scored; the cap still bounds the deciding cells.
+            if (k < values[static_cast<std::size_t>(best)].size()
+                && values[static_cast<std::size_t>(best)][k] > max_turns) { continue; }
             ++nw;
             const bool done = c < redone.size() && k < redone[c].size() && redone[c][k] != 0;
             if (!done) { open.push_back(static_cast<int>(k)); opt[k] = now; }
