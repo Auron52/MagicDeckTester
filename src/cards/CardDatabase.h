@@ -2456,6 +2456,17 @@ struct CardParams
     // creature death reaches, either controller, tokens included).
     bool doesnt_untap_in_untap_step      = false;
     bool untap_self_on_any_creature_dies = false;
+    // Gorgons: Reaper of the Wilds --
+    //   any_other_creature_dies_scry N: "Whenever another creature dies, scry N." A dies-watcher on the OnCreatureDies hub
+    //     (ResolveDeathScryWatchers): every creature death, either controller, tokens included, one scry per Reaper per
+    //     OTHER dying creature; a co-dying Reaper still sees the others (CR 603.10a, DeathScryLkiScope). 0 = off.
+    //   activate_self_deathtouch_cost: "{B}: This creature gains deathtouch until end of turn." (Permanent::
+    //     temp_deathtouch). activate_self_hexproof_cost: "{1}{G}: This creature gains hexproof until end of turn."
+    //     (Permanent::temp_hexproof). Instant-speed duel options only (OffTurnResponses.inc): inert in goldfish, where
+    //     the passive opponent never blocks or targets. Absent = no ability.
+    int any_other_creature_dies_scry = 0;
+    std::optional<ManaCost> activate_self_deathtouch_cost;
+    std::optional<ManaCost> activate_self_hexproof_cost;
     // W1-2 Chandra's Spitfire: "Whenever an opponent is dealt noncombat damage, this creature gets +N/+0 until end of
     // turn." One pump per noncombat damage EVENT to one of its controller's opponents, any source
     // (RecordNoncombatDamageToPlayer, one call per event); the deck stamp deck_tracks_noncombat_damage turns it on.

@@ -517,6 +517,101 @@ void AbilityOptions(const MenuCtx& c, const std::vector<int>& unusable, std::vec
                 }
             }
         }
+        // GORGONS: REAPER OF THE WILDS (implementer 3) -- "{B}: This creature gains deathtouch until end of turn." and
+        // "{1}{G}: This creature gains hexproof until end of turn." No {T}: usable tapped or sick. Both effects act on OUR
+        // PROJECTION in X's state only (X's combat / X's spell resolution read them there; X's cleanup ends them), so
+        // resolve_own is empty: setting the bit on our real permanent would wrongly last into our own turn.
+        //   DEATHTOUCH after blockers, for each attacker our Reaper's projection blocks: offered unless it cannot change
+        //   the kill -- the attacker is indestructible, or our Reaper blocks it alone and its combat power already
+        //   covers the attacker's remaining toughness (a sound dominance: deathtouch only makes nonzero damage lethal,
+        //   CR 702.2b; a blocker's deathtouch never changes ASSIGNMENT). A shared row is always offered.
+        //   HEXPROOF in response to X's spell that targets our Reaper's projection (AfterCast): every permanent target is
+        //   the Reaper and no player target -> the spell does not resolve (its only target is illegal, CR 608.2b; the EE
+        //   Loop precedent: Option::Counter::Graveyard); a fixed-burn pin with a player target too -> the Reaper is
+        //   dropped from the pin and it resolves at the player; other permanent targets beside the Reaper by index ->
+        //   not offered (the EE precedent: index targets cannot be dropped). Searched against pass; no other prune.
+        if ((pp.activate_self_deathtouch_cost.has_value() || pp.activate_self_hexproof_cost.has_value())
+            && !RespActBlocked(c, p))
+        {
+            const int proj = kProjBase + src;
+            const int pxi = BfIndex(X, proj);
+            if (pxi >= 0 && pp.activate_self_deathtouch_cost.has_value() && c.window == Window::AfterBlockers
+                && c.site != nullptr && c.site->blocks != nullptr && c.site->atk_idx != nullptr
+                && !X.battlefield[static_cast<std::size_t>(pxi)].temp_deathtouch
+                && !CreatureHasDeathtouch(X.battlefield[static_cast<std::size_t>(pxi)], X))
+            {
+                const Permanent& rq = X.battlefield[static_cast<std::size_t>(pxi)];
+                const int rpow = std::max(0, CombatPowerOf(rq, X));
+                bool useful = false;
+                const std::vector<std::vector<int>>& rows = *c.site->blocks;
+                for (std::size_t k = 0; k < rows.size() && k < c.site->atk_idx->size() && !useful; ++k)
+                {
+                    if (!In(rows[k], proj)) { continue; }
+                    const int ai = (*c.site->atk_idx)[k];
+                    if (ai < 0 || ai >= static_cast<int>(X.battlefield.size())) { continue; }
+                    const Permanent& aq = X.battlefield[static_cast<std::size_t>(ai)];
+                    if (aq.HasKeyword(Keyword::Indestructible)) { continue; }
+                    if (rows[k].size() > 1 || rpow < LethalToughness(aq, X) - aq.damage) { useful = true; }
+                }
+                if (useful)
+                {
+                    const ManaCost cost = EffectiveActivationCost(own, 0, p.card, *pp.activate_self_deathtouch_cost);
+                    PushAbility(c, unusable, src, false, false, cost, 0, nm + " gains deathtouch",
+                                [proj](GameState& g)
+                                {
+                                    const int i = BfIndex(g, proj);
+                                    if (i >= 0) { g.battlefield[static_cast<std::size_t>(i)].temp_deathtouch = true; }
+                                },
+                                {}, out);
+                }
+            }
+            if (pxi >= 0 && pp.activate_self_hexproof_cost.has_value() && c.window == Window::AfterCast
+                && c.site != nullptr && c.site->spell != nullptr
+                && !X.battlefield[static_cast<std::size_t>(pxi)].HasKeyword(Keyword::Hexproof))
+            {
+                // The spell's permanent targets: its StackEntry targets, or a fixed-burn pin (the EE SpellTargetsOf
+                // reader, inlined here to keep this package self-contained).
+                const StackEntry& e = *c.site->spell;
+                std::vector<int> perm;
+                bool player = false, pin = false, bad = false;
+                auto add = [&](int n) { if (!In(perm, n)) { perm.push_back(n); } };
+                for (const Target& t : e.targets)
+                {
+                    if (t.type != Target::Type::Permanent) { player = true; continue; }
+                    if (t.permanent_index < 0 || t.permanent_index >= static_cast<int>(X.battlefield.size())) { bad = true; continue; }
+                    add(X.battlefield[static_cast<std::size_t>(t.permanent_index)].card.m_number);
+                }
+                const CardDefinition* sd = CardDatabase::Instance().LookupCached(e.source);
+                FixedBurnPin fb;
+                if (sd != nullptr && FixedTargetedBurn(*sd) && DecodeFixedBurnPin(e.tutor_target, fb))
+                {
+                    pin = true;
+                    if (fb.first > 0) { add(fb.first); } else if (fb.first == 0 || fb.first == -1) { player = true; }
+                    if (fb.second > 0) { add(fb.second); }
+                }
+                const bool only_reaper = perm.size() == 1 && perm.front() == proj;
+                if (!bad && In(perm, proj) && (only_reaper ? (!player || pin) : false))
+                {
+                    const ManaCost cost = EffectiveActivationCost(own, 0, p.card, *pp.activate_self_hexproof_cost);
+                    const std::size_t at = out.size();
+                    PushAbility(c, unusable, src, false, false, cost, 0, nm + " gains hexproof (in response to "
+                                + e.source.m_name.str() + ")",
+                                [proj](GameState& g)
+                                {
+                                    const int i = BfIndex(g, proj);
+                                    if (i >= 0) { g.battlefield[static_cast<std::size_t>(i)].temp_hexproof = true; }
+                                },
+                                {}, out, proj);
+                    if (out.size() > at)
+                    {
+                        Option& o = out.back();
+                        o.remap_spell_targets = false;
+                        if (!player) { o.counter = Option::Counter::Graveyard; }   // every target illegal: no resolution
+                        else         { o.drop_spell_targets = std::vector<int>{ proj }; }   // pinned: still hits the player
+                    }
+                }
+            }
+        }
 #if MTG_W3OFF_HAVE_W1_2
         // TAP PINGERS (PG4: Razorfin Hunter, Goblin Sharpshooter): the Lavamancer shape. Goblin Sharpshooter's "whenever
         // a creature dies, untap" does not fire for our projection during X's turn (G8: our triggers resolve after the
@@ -741,6 +836,9 @@ unsigned OffTurnWindows(const GameState& own)
         if (pp.maze_untap_prevent_attacker && !p.tapped)
         { m |= WindowBit(Window::AfterAttackers) | WindowBit(Window::AfterBlockers); }
         if (pp.monstrosity_cost.has_value() && !p.monstrous) { m |= AllOffWindows(); }   // Gorgons: monstrosity
+        // Gorgons: Reaper of the Wilds -- deathtouch after blockers, hexproof in response to a spell (no {T}).
+        if (pp.activate_self_deathtouch_cost.has_value()) { m |= WindowBit(Window::AfterBlockers); }
+        if (pp.activate_self_hexproof_cost.has_value())   { m |= WindowBit(Window::AfterCast); }
 #if MTG_W3OFF_HAVE_W1_2
         if (pp.tap_ping_damage > 0 && pp.tap_ping_any_target)
         { m |= WindowBit(Window::AfterAttackers) | WindowBit(Window::AfterBlockers) | WindowBit(Window::EndStep) | WindowBit(Window::AfterCast); }
@@ -1087,6 +1185,76 @@ void OffTurnActiveOptions(const GameState& active, const duelhook::PrioritySite&
                 continue;
             }
 #endif
+        }
+    }
+}
+
+// ---- 7d. GORGONS: Reaper of the Wilds at the ACTIVE side's own after-blockers priority (implementer 3) ---------------
+// Kept out of OffTurnActiveOptions on purpose: that menu is AI-only (DuelRunner ActiveAfterBlockersPut's human gate,
+// PREMERGE-INT), and a human Gorgons player must be asked too. DuelRunner calls these OUTSIDE the gate, for both kinds
+// of active side. ReaperActiveWindows: the after-blockers bit while we control a Reaper (read at the turn's start).
+unsigned ReaperActiveWindows(const GameState& active)
+{
+    for (const Permanent& p : active.battlefield)
+    {
+        if (p.controller_index != 0) { continue; }
+        const CardDefinition* d = Def(p.card);
+        if (d != nullptr && d->params.activate_self_deathtouch_cost.has_value()) { return WindowBit(Window::AfterBlockers); }
+    }
+    return 0u;   // (a Reaper cast this turn cannot attack: summoning sick)
+}
+void ReaperActiveOptions(const GameState& active, const duelhook::PrioritySite& site, std::vector<Option>& out)
+{
+    using namespace offturn;
+    // GORGONS: REAPER OF THE WILDS (implementer 3) -- "{B}: This creature gains deathtouch until end of turn." at our own
+    // after-blockers priority, for our ATTACKING Reaper that is blocked: offered when it can change a kill -- several
+    // blockers (deathtouch also lets it assign just 1 lethal damage to each, CR 702.2c / 510.1c), or a lone blocker that
+    // is not indestructible and whose remaining toughness its combat power does not cover (a sound dominance). The bit is
+    // set on our own permanent (our state; our cleanup ends it). Searched against pass. (Hexproof on our turn would answer
+    // the responder's targeted action: not offered here -- see the card's PARTIAL note.)
+    if (site.window != Window::AfterBlockers || site.atk_idx == nullptr || site.blocks == nullptr) { return; }
+    const GameState& X = active;
+    {
+        std::vector<std::string> rdone;
+        const std::vector<std::vector<int>>& rows = *site.blocks;
+        for (std::size_t k = 0; k < site.atk_idx->size() && k < rows.size(); ++k)
+        {
+            const int ai = (*site.atk_idx)[k];
+            if (ai < 0 || ai >= static_cast<int>(X.battlefield.size()) || rows[k].empty()) { continue; }
+            const Permanent& p = X.battlefield[static_cast<std::size_t>(ai)];
+            if (p.controller_index != 0 || p.temp_deathtouch || CreatureHasDeathtouch(p, X)) { continue; }
+            const CardDefinition* d = Def(p.card);
+            if (d == nullptr || !d->params.activate_self_deathtouch_cost.has_value()) { continue; }
+            if (ActivationBlocked(X, p.card, &p, 0, ActKind::Other)) { continue; }
+            const int rpow = std::max(0, CombatPowerOf(p, X));
+            bool useful = rows[k].size() > 1;
+            for (int b : rows[k])
+            {
+                const int bi = BfIndex(X, b);
+                if (bi < 0) { continue; }
+                const Permanent& bq = X.battlefield[static_cast<std::size_t>(bi)];
+                if (!bq.HasKeyword(Keyword::Indestructible) && rpow < LethalToughness(bq, X) - bq.damage) { useful = true; }
+            }
+            if (!useful) { continue; }
+            const std::string nm = p.card.m_name.str();
+            const std::string key = nm + "#" + std::to_string(rows[k].size());
+            if (std::find(rdone.begin(), rdone.end(), key) != rdone.end()) { continue; }
+            const ManaCost cost = EffectiveActivationCost(X, 0, p.card, *d->params.activate_self_deathtouch_cost);
+            std::vector<int> un{ p.card.m_number };
+            if (!CanPayLive(X, un, cost)) { continue; }
+            const int src = p.card.m_number;
+            Option o;
+            o.label = nm + " gains deathtouch (blocked)";
+            o.pay_active = [src, cost](GameState& g)
+            {
+                if (BfIndex(g, src) < 0) { return; }
+                std::vector<int> unp{ src };
+                if (!PayMana(g, unp, cost)) { return; }
+                const int si = BfIndex(g, src);   // re-found: a payment may erase entries (a cracked Treasure)
+                if (si >= 0) { g.battlefield[static_cast<std::size_t>(si)].temp_deathtouch = true; }
+            };
+            out.push_back(std::move(o));
+            rdone.push_back(key);
         }
     }
 }

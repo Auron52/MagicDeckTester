@@ -944,6 +944,7 @@ add_executable(mtg-test
     test/unit/test_ctl_p1b.cpp   # P1b: typed destroy-target route, activations + combat triggers (control decks)
     test/unit/test_gorgons_monstrosity.cpp   # Gorgons: monstrosity (Keepsake Gorgon, Hythonia the Cruel)
     test/unit/test_gorgons_mender_damia.cpp   # Gorgons: Pharika's Mender (filtered/optional regrowth), Damia (skip draw + refill)
+    test/unit/test_gorgons_reaper.cpp   # Gorgons: Reaper of the Wilds (death scry + look-back, temp deathtouch, duel windows)
     test/unit/test_ctl_w1_7.cpp  # W1-7: Confusion creatures (S4 self-bounce, S5 Norin, S6 artifact tokens, Chamber, Ronin, Henge)
 )
 target_link_libraries(mtg-test PRIVATE mtg-core doctest::doctest)

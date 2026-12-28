@@ -122,6 +122,10 @@ void ActivePuts(const GameState& active, const duelhook::PrioritySite& site, std
 // bit while one may exist (ORed into the driver's x_win_mask beside ActiveWindows).
 unsigned OffTurnActiveWindows(const GameState& active);
 void OffTurnActiveOptions(const GameState& active, const duelhook::PrioritySite& site, std::vector<duelresp::Option>& out);
+// Gorgons (OffTurnResponses.inc 7d): Reaper of the Wilds' "{B}: gains deathtouch" for our blocked attacker at the same
+// after-blockers route -- offered to a HUMAN active side too (called outside ActiveAfterBlockersPut's AI-only gate).
+unsigned ReaperActiveWindows(const GameState& active);
+void ReaperActiveOptions(const GameState& active, const duelhook::PrioritySite& site, std::vector<duelresp::Option>& out);
 // W3-OFF (OffTurnResponses.inc 7a/7b): the responder's off-turn answers (included in Windows() / Menu(); declared for
 // a deck class that overrides the menu, as CounterMenu is).
 unsigned OffTurnWindows(const GameState& own);

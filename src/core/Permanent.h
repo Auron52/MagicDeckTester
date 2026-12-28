@@ -1064,6 +1064,14 @@ struct Permanent
     // run to make room: 34 bits in 5 bytes from offset 167, sizeof unchanged -- MEASURED with -fsyntax-only offsetof).
     // Never set for any other deck -> byte-identical.
     bool      monstrous            : 1 = false;
+    // Gorgons (Reaper of the Wilds, implementer 3): "{B}: This creature gains deathtouch until end of turn." An until-EOT
+    // grant (CardParams::activate_self_deathtouch_cost), set only by the duel's instant-speed options (OffTurnResponses.inc;
+    // never offered in goldfish: the passive opponent never blocks). Read by Permanent::HasKeyword(Deathtouch) and
+    // CreatureHasDeathtouch (combat damage, block projections, the duel projection), cleared at every cleanup site lockstep
+    // with temp_hexproof, folded NONZERO-gated wherever maze_shield_eot is (it flips mid-turn), refused at dominance's
+    // clean boundary, carried on the duel wire. One more bit of this run (35 of the 40 bits in its 5 bytes -- sizeof
+    // unchanged; the parent re-measures after merging the other implementers' bits). false for every other deck.
+    bool      temp_deathtouch      : 1 = false;
     std::uint32_t TempHexproofFromMask() const
     {
         return (hexfrom_w ? 1u : 0u) | (hexfrom_u ? 2u : 0u) | (hexfrom_b ? 4u : 0u) | (hexfrom_r ? 8u : 0u)
@@ -1310,7 +1318,8 @@ struct Permanent
     bool HasKeyword(Keyword keyword) const
     {
         return card.HasKeyword(keyword) || (keyword == Keyword::Indestructible && temp_indestructible)
-            || (keyword == Keyword::Hexproof && temp_hexproof);   // P3
+            || (keyword == Keyword::Hexproof && temp_hexproof)    // P3
+            || (keyword == Keyword::Deathtouch && temp_deathtouch);   // Gorgons: Reaper of the Wilds' {B}
     }
 
     // A permanent can attack if it is an untapped creature (or animated land) without

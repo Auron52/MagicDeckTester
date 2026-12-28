@@ -742,6 +742,7 @@ inline uint64_t FungibilityKey(const Permanent& p)
     if (p.MonumentModesChosen() != 0) { Mix(h, 0x30A0E000ull + static_cast<uint64_t>(p.MonumentModesChosen())); }
     // W3-OFF: Maze of Ith's per-creature combat-damage prevention (Permanent::maze_shield_eot). Set-gated.
     if (p.maze_shield_eot) { Mix(h, 0x3A2E0F17ull); }
+    if (p.temp_deathtouch) { Mix(h, 0x5D7E1A93ull); }   // Gorgons: Reaper of the Wilds' until-EOT deathtouch (set-gated)
     // Gorgons: MONSTROUS (Keepsake Gorgon / Hythonia): no second monstrosity. Permanent, future-determining. Set-gated.
     if (p.monstrous) { Mix(h, 0x30A57E05ull); }
     // Soulbond partner (Silverblade Paladin). A full int, not a bit: WHICH creature is paired is
@@ -3842,6 +3843,7 @@ static std::string BoardSignature(const GameState& s)
         if (p.unearthed) { e += "/xu"; }   // unearthed: exiled at end step / on leaving
         if (p.temp_base_set) { e += "/bs"; }   // Allosaurus Shepherd: base P/T already set this turn
         if (p.RegenShields() != 0) { e += "/rg" + std::to_string(p.RegenShields()); }   // P9 regeneration shields
+        if (p.temp_deathtouch) { e += "/dt"; }   // Gorgons: Reaper of the Wilds' until-EOT deathtouch (gated)
         if (p.maze_shield_eot) { e += "/mz"; }   // W3-OFF: Maze of Ith's until-EOT prevention (gated)
         // Trench Gorger's base P/T (set by its ETB; Sea Creatures I6): param-gated, so every other deck keeps
         // the EXACT prior signature.
@@ -23347,6 +23349,7 @@ static bool PermIsPlainForFoldImpl(const GameState& state, const Permanent& p, i
         || p.temp_base_set || p.RegenShields() != 0   // P9: a regeneration shield
         || p.cant_regen_this_turn   // P9 (nogreedy): Jaya's "can't be regenerated this turn"
         || p.maze_shield_eot                           // W3-OFF: Maze of Ith
+        || p.temp_deathtouch                           // Gorgons: Reaper of the Wilds
         || p.monstrous) { return false; }              // Gorgons: monstrous (no second monstrosity)
     why = foldcensus::kChosenSubtype;
     if (p.chosen_subtype_id != 0) { return false; }
@@ -51983,6 +51986,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                           + (p.temp_base_set ? "S" : "")                // Allosaurus Shepherd's base set
                           + (p.RegenShields() != 0 ? "G" + std::to_string(p.RegenShields()) : std::string())   // P9
                           + (p.maze_shield_eot ? "M" : "")              // W3-OFF: Maze of Ith's prevention
+                          + (p.temp_deathtouch ? "D" : "")              // Gorgons: Reaper's until-EOT deathtouch
                           + "/c" + p.counters.KeyFragment();
                 if (!seen_equiv.insert(eq).second) { continue; }
                 // The best dork's plain form is replaced by the cast-time pick (above); its strive
@@ -95165,6 +95169,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
         p.temp_indestructible   = false;
         p.temp_hexproof = false;   // P3 (lockstep with temp_indestructible)
         p.SetTempHexproofFromMask(0);   // P24 Veil of Summer (lockstep with temp_hexproof)
+        p.temp_deathtouch = false;   // Gorgons: Reaper of the Wilds' until-EOT deathtouch (lockstep with temp_hexproof)
         if (p.islandize_target == p.card.m_number) { p.islandize_target = 0; }
         p.is_animated           = false;
         p.animated_printed_types = false;   // qualifies the animation, so it expires with it (lockstep)
@@ -123353,6 +123358,7 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
             | (static_cast<std::uint64_t>(pm.MonumentModesChosen()) << 53));
         if (pm.temp_evasion != 0) { mix(0xE7A5E7A500ull | pm.temp_evasion); }   // ctrl_block evasion (0 in goldfish)
         if (pm.RegenShields() != 0) { mix(0x2E6E2E6E00ull | static_cast<std::uint64_t>(pm.RegenShields())); }   // P9
+        if (pm.temp_deathtouch) { mix(0x5D7E1A93ull); }   // Gorgons: Reaper of the Wilds' until-EOT deathtouch
         if (pm.maze_shield_eot) { mix(0x3A2E0F17ull); }   // W3-OFF: Maze of Ith (duel windows only; 0 elsewhere)
         if (pm.cant_regen_this_turn) { mix(0x2E6ECA4700ull); }   // P9 (Jaya), set-gated
         if (pm.monstrous) { mix(0x30A57E0500ull); }   // Gorgons: monstrous (no second monstrosity), set-gated
@@ -125927,6 +125933,7 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         if (perm.temp_base_set) { Fold(tk, 0xBA5E5E7ull); }   // Allosaurus Shepherd base set (nonzero-gated)
         if (perm.RegenShields() != 0)   // P9 regeneration shields (nonzero-gated)
         { Fold(tk, 0x2E6E5E7ull ^ static_cast<std::uint64_t>(perm.RegenShields())); }
+        if (perm.temp_deathtouch) { Fold(tk, 0x5D7E1A93ull); }   // Gorgons: Reaper of the Wilds' until-EOT deathtouch (nonzero-gated)
         if (perm.maze_shield_eot) { Fold(tk, 0x3A2E0F17ull); }   // W3-OFF: Maze of Ith's prevention (nonzero-gated)
         if (perm.cant_regen_this_turn) { Fold(tk, 0x2E6ECA47E7ull); }   // P9 (Jaya), set-gated
         // Rick's chosen keyword pair / Brutal Cathar's linked exile: per-object, future-determining
