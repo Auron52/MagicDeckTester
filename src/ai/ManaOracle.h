@@ -280,6 +280,25 @@ namespace manaoracle
         int                    result = -1;           // its verdict: 1 = the realised board is lethal
     };
     extern thread_local RouteTape* t_route_tape;
+
+    // THE REVEAL POINTS (MTG_ORACLE_DOM_REVEAL_POINT, AuditPlan's DOMINATED verdict; checker-only). Armed on ONE apply's
+    // board -- EngineApply's, or the replay of a candidate that strictly dominates it -- the payer's outermost payment
+    // entry (TapForCostSharedCore) and the tap-ahead sites report every payment request made on that board
+    // (NoteRevealPay). A request made after the line drew a card, or took cards off the top of the library
+    // (TopTakenSet), since the previous request records the board as it stands: the first board on which the revealed
+    // cards can influence a payment. Requests before the first payment record nothing (both sides still hold the
+    // root). Null on every thread unless the oracle is mid-apply; it records and never steers.
+    struct RevealTrack
+    {
+        const GameState*       target = nullptr;
+        GameState              last;          // the board at the previous request
+        int                    requests = 0;
+        std::vector<GameState> points;
+    };
+    extern thread_local RevealTrack* t_reveal_track;
+    void NoteRevealPayImpl(const GameState& s);
+    inline void NoteRevealPay(const GameState& s)
+    { if (t_reveal_track != nullptr && t_reveal_track->target == &s) { NoteRevealPayImpl(s); } }
     // One route link: ApplyPlan(s, plan, pre-combat), recorded on the armed tape (if any).
     void RouteLinkApply(GameState& s, const TurnSolver::Plan& plan, bool in_dfs);
     // The DFS backtracks: links recorded past `mark` belong to a branch that did not win.
