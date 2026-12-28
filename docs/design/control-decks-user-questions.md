@@ -865,7 +865,10 @@ up vs Cyclone/EE, down vs Merfolk/Burn.
 
 **DC-7. Delver's reveal is folded:** never reveal a non-instant/sorcery top (only leaks information); always reveal an
 instant/sorcery top (the unmodelled costs: the opponent learns our next draw; the 3/2 flier is a flier-removal target).
-- **Default:** fold. **Recommendation:** keep (a Wizard / devotion deck would need it searched).
+- The second half is NOT strictly sound in the duel (the opponent's NC search learns our next draw), so under your
+  12-22 prune rule it needs your agreement. **Choice:** (a) agree to the fold; (b) a searched upkeep digit (Herald's
+  Horn's route), a small change on the integration branch.
+- **Default:** the fold, as built. **Recommendation:** (a).
 
 **DC-8 (information + question). Goldfish half of Baral's loot is deferred:** countering our own spell in goldfish
 never takes the optional rummage (legal; a new searched pin on the self-target rider would be needed in both worlds).
