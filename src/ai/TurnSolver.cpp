@@ -103107,6 +103107,137 @@ static bool LodgeUntapDeadInSelection(const GameState& state, const std::vector<
     return true;
 }
 
+// ---- THE ODOMETER'S SUPPLY, READ OFF THE PAYER (MTG_ODO_PAYER_SUPPLY, DEFAULT ON; =0 is the hatch) ------------------
+// The odometer prunes a selection whose summed cost exceeds a SUPPLY: the scalar ManaPruneBound (pool + every candidate's
+// credit) or the selection-exact gate (pool + the selection's credits). Both are necessary conditions only if the supply
+// is an UPPER bound on what the payer can spend in the line. Two places where it was not (the mana oracle's ENUM-GAP,
+// attributed by MTG_GATE_ATTRIB, 2026-12-28):
+//
+// (1) THE BOARD. `pool` is the accounting pool (AvailableManaPool), which reads a devotion land (Nykthos) as its plain
+// {C}, an untap land at its static tap, and so on. The payer's own fail-fast bound, UntappedManaUpperBound (the
+// PaymentManaCovers proof: every live source at SourceMaxNetLive, board devotion, scaled dorks and lands, untap bursts,
+// domain, land Auras, sacrifice fodder, on-demand cracks), is the authority on what the board can pay: a payment it
+// refuses the payer cannot make. So the odometer's board term is max(pool, floating + that bound). It only LOOSENS.
+//
+// (2) THE LINE. Mana a candidate's RESOLUTION brings online for later casts of the same line, which no credit priced:
+//   * an Accomplished Alchemist (mana_per_life_gained) live on the board taps for the life gained this turn, so each
+//     lifegain candidate adds its gain once per such source (cast_lifegain / ferocious x storm copies, an ETB mode, a
+//     sacrifice / tap / drain gain), and an untap of that source (Crab Umbra, Staff, Seedcradle Witch, a soulbond
+//     grant) adds another tap at the most life any selection of the candidates can gain (accounting2: Nourish then
+//     Stroke of Genius off the Alchemist's six);
+//   * a Raggadragga-shaped cast trigger (cast_trigger_untap_pump_target_min_spent) untaps a creature after every cast
+//     paying at least its minimum, so such a cast adds the best own mana creature's tap (Boars: End-Raze Forerunners,
+//     untap Somberwald Sage, cast a second Sage);
+//   * the devotion growth a cast gives a live devotion land, per SELECTION in the gate (the scalar bound already holds
+//     DevotionGrowthBound over the candidates; the gate held no devotion term at all, so a Warchief selection passed the
+//     gate as `block` and MTG_SEL_GATE_EXACT then refused it without the growth -- Beasts, Craterhoof + Warchief off a
+//     fresh Nykthos).
+// Every term over-counts (a loose bound only fails to prune; the apply pays for real, and an unpayable admitted plan is
+// dropped there), and every term is 0 without its mechanism, so every other deck keeps its bound exactly. Enumerator
+// only (Solve passes no state, like the ETB-untap terms). Neither adds a plan by itself: the odometer only stops
+// refusing selections the payer can pay; every later gate still judges them.
+static bool OdoPayerSupplyOn()
+{
+    static const bool v = EnvOn("MTG_ODO_PAYER_SUPPLY", true);   // DEFAULT ON; =0 restores the accounting-pool bound
+    return v;
+}
+struct OdoLineSupply
+{
+    int              board_extra = 0;   // the payer's board bound above the accounting pool (>= 0)
+    std::vector<int> gain;              // per cand: line mana its resolution brings online (devotion included)
+    long long        scalar_all  = 0;   // SUM gain over the cands, devotion EXCLUDED (the scalar bound holds it already)
+    bool             any         = false;
+};
+// The most life one candidate can make the active player gain this turn (0 = none the terms know). Over-counts freely.
+static int OdoLifegainOf(const GameState& state, const Action& a, int cast_cands)
+{
+    if (a.def == nullptr) { return 0; }
+    const CardParams& q = a.def->params;
+    int l = 0;
+    if (q.cast_lifegain > 0 || q.cast_lifegain_ferocious > 0)
+    {
+        const int per = std::max(q.cast_lifegain, q.cast_lifegain_ferocious);
+        l += q.storm ? per * std::max(1, state.spells_cast_this_turn + cast_cands) : per;
+    }
+    l += std::max(0, q.etb_modal_lifegain) + SacOutletLifegainAmount(state, state.active_player_index, q)
+       + std::max(0, q.tap_lifegain_flat);
+    if (q.drain_self_gain > 0) { l += std::max(1, q.drain_amount) * std::max<int>(1, static_cast<int>(state.players.size()) - 1); }
+    return l;
+}
+static bool OdoUntapsCreature(const Action& a)
+{
+    if (a.kind == Action::Kind::ActivateUntap || a.kind == Action::Kind::UntapCreature) { return true; }
+    if (a.def == nullptr) { return false; }
+    const CardParams& q = a.def->params;
+    return q.untap_enchanted_cost.has_value() || q.untap_target_creature_cost.has_value()
+        || q.soulbond_grants_untap_self_cost.has_value() || q.untap_pump_cost.has_value();
+}
+static void BuildOdoLineSupply(const GameState& state, const ManaPool& pool, const std::vector<Action>& cands,
+                               OdoLineSupply& out)
+{
+    out = OdoLineSupply{};
+    if (!OdoPayerSupplyOn()) { return; }
+    const int fl = static_cast<int>(state.floating_mana.Total() + state.floating_creature_mana.Total()
+                                    + state.floating_bigspell_mana.Total());
+    out.board_extra = std::max(0, fl + UntappedManaUpperBound(state, /*for_creature=*/true, /*reserved_mask=*/0)
+                                      - static_cast<int>(pool.Total()));
+    const int act = state.active_player_index;
+    int n_alch = 0, n_rag = 0, rag_min = std::numeric_limits<int>::max(), best_creature = 0, alch_now = 0;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != act || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        if (d->params.mana_per_life_gained && !p.tapped && CanTapNow(p, state.battlefield))
+        {
+            ++n_alch;
+            alch_now = std::max(alch_now, SourceMaxNetLive(state, p, *d));
+        }
+        if (d->params.cast_trigger_untap_pump_target_min_spent > 0)
+        { ++n_rag; rag_min = std::min(rag_min, d->params.cast_trigger_untap_pump_target_min_spent); }
+        // A creature the cast trigger can untap and then tap again (not summoning sick): its best single tap.
+        if (p.card.IsCreature() && IsBaselineManaSource(*d) && CanTapNow(p, state.battlefield))
+        { best_creature = std::max(best_creature, SourceMaxNetLive(state, p, *d)); }
+    }
+    const int lands = LiveDevotionLands(state);
+    if (n_alch == 0 && n_rag == 0 && lands == 0) { return; }
+    const std::size_t m = cands.size();
+    out.gain.assign(m, 0);
+    int cast_cands = 0;
+    for (const Action& a : cands) { if (a.kind == Action::Kind::CastFromHand) { ++cast_cands; } }
+    long long life_all = 0;
+    std::vector<int> life(m, 0);
+    if (n_alch > 0)
+    {
+        for (std::size_t j = 0; j < m; ++j) { life[j] = OdoLifegainOf(state, cands[j], cast_cands); life_all += life[j]; }
+    }
+    long long dev_all = 0;
+    for (std::size_t j = 0; j < m; ++j)
+    {
+        const Action& a = cands[j];
+        long long g = 0;
+        if (n_alch > 0)
+        {
+            g += static_cast<long long>(n_alch) * life[j];
+            if (OdoUntapsCreature(a)) { g += alch_now + life_all; }
+        }
+        if (n_rag > 0 && best_creature > 0 && a.kind == Action::Kind::CastFromHand
+            && (a.cost.has_x || a.cost.ManaValue() >= rag_min))
+        { g += static_cast<long long>(n_rag) * best_creature; }
+        out.scalar_all += g;
+        if (lands > 0)
+        {
+            int add[5] = { 0, 0, 0, 0, 0 };
+            CastDevotionGrowth(state, a, add);
+            const long long dg = static_cast<long long>(lands) * std::max({ add[0], add[1], add[2], add[3], add[4] });
+            g += dg; dev_all += dg;
+        }
+        out.gain[j] = static_cast<int>(std::min<long long>(g, 1 << 20));
+    }
+    out.any = out.scalar_all > 0 || dev_all > 0;
+    if (!out.any) { out.gain.clear(); }
+}
+
 // MTG_GATE_ATTRIB (DEFAULT OFF; diagnostic, step-2 scoping 2026-12-27). Read ONLY inside the mana oracle's
 // observe-mode enumeration (manaoracle::t_gate_observe, the oracle's own copy of the menu; never live play), so it
 // cannot move a game. For every subset the observe pass admits that the NORMAL enumeration would have refused on mana
@@ -103116,6 +103247,7 @@ static bool LodgeUntapDeadInSelection(const GameState& state, const std::vector<
 namespace gateattrib
 {
 inline bool On() { static const bool v = EnvOn("MTG_GATE_ATTRIB"); return v; }   // DEFAULT OFF; =1 enables
+inline bool Detail() { static const bool v = EnvInt("MTG_GATE_ATTRIB", 0) >= 2; return v; }   // =2: per-action odometer numbers
 struct Odo
 {
     int                  bound    = std::numeric_limits<int>::max();   // the scalar bound normal mode would use
@@ -104220,12 +104352,39 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                 }
                 if (b == 0 && c > o.gate->pool_total + g + ManaGateTriangular(gy)) { ga_note("odo-selgate"); }
                 else if (o.red_gate && SelGateExactRefuses(*o.gate, sel)) { ga_note("odo-selexact"); }
+                if (ga_refuse != nullptr && gateattrib::Detail())
+                {
+                    std::string d;
+                    for (int j : sel)
+                    {
+                        const ManaGateTerm& t = o.gate->term[static_cast<std::size_t>(j)];
+                        const Action& ca = cands[static_cast<std::size_t>(j)];
+                        d += " " + ca.card_name.str() + "[k" + std::to_string(static_cast<int>(ca.kind)) + " x"
+                           + std::to_string(ca.chosen_x) + " c" + std::to_string(t.cost) + " g" + std::to_string(t.gain)
+                           + " b" + std::to_string(t.block) + " r" + std::to_string(t.red) + "]";
+                    }
+                    std::fprintf(stderr, "[gate-detail] t%d %s pool=%d cost=%d gain=%d gy=%d:%s\n", state.turn_number,
+                                 ga_refuse, o.gate->pool_total, c, g, gy, d.c_str());
+                }
             }
             else if (o.bound != std::numeric_limits<int>::max())
             {
                 int c = 0;
                 for (int j : sel) { c += cands[static_cast<std::size_t>(j)].cost.ManaValue(); }
                 if (c > o.bound) { ga_note("odo-bound"); }
+                if (ga_refuse != nullptr && gateattrib::Detail())
+                {
+                    std::string d;
+                    for (int j : sel)
+                    {
+                        const Action& ca = cands[static_cast<std::size_t>(j)];
+                        d += " " + ca.card_name.str() + "[k" + std::to_string(static_cast<int>(ca.kind)) + " x"
+                           + std::to_string(ca.chosen_x) + " c" + std::to_string(ca.cost.ManaValue()) + " rf"
+                           + std::to_string(ca.ritual_float) + " rk" + std::to_string(ca.rock_mana.Total()) + "]";
+                    }
+                    std::fprintf(stderr, "[gate-detail] t%d odo-bound bound=%d pool=%u cost=%d:%s\n", state.turn_number,
+                                 o.bound, pool.Total(), c, d.c_str());
+                }
             }
         }
         if (!AutomaticOrchardSelectionAllowed(state, cands, sel)) { return; }
@@ -107420,8 +107579,22 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
     // tried first and under-counted the {X}-pip forgiveness, silently skipping the gi=22 no-draw
     // go-off position at the odometer). Armed only when the flag is on, she is castable from hand
     // and a reducer is among the cands -> every other configuration byte-identical.
+    // MTG_ODO_PAYER_SUPPLY (see OdoLineSupply): the payer's board bound and the line terms, for both odometer paths.
+    OdoLineSupply odo_line;
+    BuildOdoLineSupply(state, pool, cands, odo_line);
+    const int odo_scalar_extra = odo_line.board_extra
+                               + static_cast<int>(std::min<long long>(odo_line.scalar_all, 1 << 20));
+    auto odo_adjust_gate = [&](ManaGateIndex& g)
+    {
+        g.pool_total += odo_line.board_extra;
+        if (odo_line.gain.empty()) { return; }
+        for (std::size_t j = 0; j < g.term.size() && j < odo_line.gain.size(); ++j) { g.term[j].gain += odo_line.gain[j]; }
+        g.ind_gain_all = 0;
+        for (int b : independent) { g.ind_gain_all += g.term[static_cast<std::size_t>(b)].gain; }
+    };
     auto normal_mana_bound = [&]() -> int { return ManaPruneBound(pool, cands,
                          // + the spectacle plan credit's most-forgiven mana (0 unless it is live).
+                         odo_scalar_extra +
                          haste_unlock_bound + metalcraft_bound + waiver_bound + growth_bound + land_growth_bound
                              + widen_bound + spec_ctx.bound_credit
                              + DevotionGrowthBound(state, cands)   // Nykthos (Beasts F); 0 without one
@@ -107540,7 +107713,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
         if (gate_buildable)
         {
             auto idx = std::make_unique<ManaGateIndex>();
-            if (BuildManaGateIndex(pool, cands, independent, *idx, &state)) { attrib_gate_owned = std::move(idx); }
+            if (BuildManaGateIndex(pool, cands, independent, *idx, &state))
+            { odo_adjust_gate(*idx); attrib_gate_owned = std::move(idx); }
         }
         o.gate = attrib_gate_owned.get();
         o.red_gate = o.gate != nullptr && SelGateExactOn() && !CostReframeEnabled() && !any_metalcraft
@@ -107554,7 +107728,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
         auto idx = std::make_unique<ManaGateIndex>();
         // `&state`: the ETB-untap refund, per SELECTION (tighter than the scalar bound's whole-list
         // sum, and the reason this gate is worth building on a Drake hand at all).
-        if (BuildManaGateIndex(pool, cands, independent, *idx, &state)) { gate_owned = std::move(idx); }
+        if (BuildManaGateIndex(pool, cands, independent, *idx, &state)) { odo_adjust_gate(*idx); gate_owned = std::move(idx); }
     }
     const ManaGateIndex* gate    = gate_owned.get();      // null -> legacy scalar path
     const bool           gate_on = (gate != nullptr);
