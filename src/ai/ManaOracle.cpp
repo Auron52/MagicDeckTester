@@ -8273,6 +8273,16 @@ GapVerdict EnumGapPlan(const GameState& state, bool pre, const TurnSolver::Plan&
                 }
                 if (reduced.actions.size() < p.actions.size() && !reduced.actions.empty())
                 {
+                    // The reduced plan on the menu, or enumerated (checked on its own): nothing lost.
+                    const std::string rk = SiblingKey(reduced);
+                    if (mv.on_menu.count(rk) != 0 || mv.observed.count(rk) != 0)
+                    {
+                        g_eg_noop.fetch_add(1, std::memory_order_relaxed);
+                        EgTrace(state, pre, p, "noop: less its unpayable activation(s) [" + fell + "] it is {"
+                                               + PlanText(reduced) + "}, which is "
+                                               + (mv.on_menu.count(rk) != 0 ? "on the menu" : "enumerated"));
+                        return GapVerdict{};
+                    }
                     GapVerdict rv = EnumGapPlan(state, pre, reduced, mv);
                     if (rv.cls != C_N) { rv.detail = "less its unpayable activation(s) [" + fell + "]: " + rv.detail; }
                     return rv;
