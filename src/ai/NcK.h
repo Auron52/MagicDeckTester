@@ -449,6 +449,45 @@ inline bool CannotBeat(const Agg& lead, const std::vector<int>& vals, const std:
     return Better(lead, BestCase(vals, known, now, max_turns));
 }
 
+// THE K-SAMPLE RESOLUTION PICK (s7fix-cyc item 2; AIEngine::BlindChooseDrawSpell under MTG_DUEL_CHOOSER_K). A choice the
+// real resolution makes after its reveal -- Brainstorm's put-back, Ponder's disposition -- was valued on ONE blind sample
+// by its win turn, ties to candidate 0 (the provider's order). On a sample where nothing wins, or where every candidate
+// wins in the same round, that rule has no power: S7__MBurn__Cyclone__00 seq 44 put Street Wraith on top of a same-turn
+// Unpredictable Cyclone walk (a guaranteed miss), because putting back the non-creatures instead (the walk then hits the
+// sampled next creature, an Eldrazi about 5 times in 8) tied it on the one sample. Here every candidate is scored on the
+// SAME K samples (common random numbers) and the pick is Pick's order: samples won (the win probability, USER
+// 2026-12-26), then the sum of win turns; an exact tie to the lower index, so candidate 0 keeps a tie. `value(r, k)` =
+// candidate r's win turn on sample k (> max_turns = no win). `v00` = value(0, 0) when the caller already has it (-1 =
+// not). The sound bound (CannotBeat, MTG_NCK_BOUND's argument) stops a candidate's remaining samples once even a win on
+// the current turn on each of them cannot beat the leader -- it never changes the pick. `vals` (optional) receives every
+// scored value (-1 = not scored: bounded). K = 1 is the single-sample rule exactly (minimum win turn, ties to the first).
+template <class F>
+inline int PickOverSamples(int count, int K, int now, int max_turns, F&& value, int v00 = -1,
+                           std::vector<std::vector<int>>* vals = nullptr)
+{
+    int lead_c = -1;
+    Agg lead;
+    if (vals != nullptr) { vals->assign(static_cast<std::size_t>(std::max(0, count)), std::vector<int>(static_cast<std::size_t>(std::max(1, K)), -1)); }
+    for (int r = 0; r < count; ++r)
+    {
+        std::vector<int> v(static_cast<std::size_t>(std::max(1, K)), max_turns + 1);
+        std::vector<char> known(v.size(), 0);
+        bool cut = false;
+        for (int k = 0; k < K; ++k)
+        {
+            const int x = (r == 0 && k == 0 && v00 >= 0) ? v00 : value(r, k);
+            v[static_cast<std::size_t>(k)] = x;
+            known[static_cast<std::size_t>(k)] = 1;
+            if (vals != nullptr) { (*vals)[static_cast<std::size_t>(r)][static_cast<std::size_t>(k)] = x; }
+            if (lead_c >= 0 && k + 1 < K && CannotBeat(lead, v, known, now, max_turns)) { cut = true; break; }
+        }
+        if (cut) { continue; }
+        const Agg a = Aggregate(v, max_turns);
+        if (lead_c < 0 || Better(a, lead)) { lead = a; lead_c = r; }
+    }
+    return lead_c;
+}
+
 // ===================================================================================================================
 // WIN PROBABILITY (MTG_DUEL_WINPROB, heurarm DUEL_WINPROB; DEFAULT OFF until its A/B; docs/design/duel-winprob.md).
 // USER 2026-12-26: "Yes, what we are optimizing for here is not the same as goldfishing. We should be optimizing for win%

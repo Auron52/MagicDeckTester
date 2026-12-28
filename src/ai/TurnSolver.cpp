@@ -1,4 +1,5 @@
 #include "../core/WorkCounters.h"
+#include "WaveTie.h"   // WAVE MEASURED TIES (SolveWithLookahead's deferred waves)
 #include "../core/OwnRound.h"
 #include "../core/Tier1Ledger.h"
 #include "HeuristicArm.h"
@@ -147684,6 +147685,23 @@ static thread_local const GameState* g_current_search_root_state = nullptr;
 const GameState* TurnSolver::CurrentSearchRootState()
 { return g_current_search_root_state; }
 
+// WAVE MEASURED TIES (MTG_WAVE_MEASURED_TIE, DEFAULT ON; =0 restores the old rule byte for byte). SolveWithLookahead's
+// deferred waves (the breakpoint continuation waves and the group-wave tranches) took a variant only on a STRICTLY
+// earlier win turn, and never measured its graded no-win leaf. On the duel's no-win plateau that made every wave
+// variant unpickable whatever it measured: S7__Cyclone__Merfolk__02 seq 63 (Cyclone at 4 life, Brainstorm vs Ponder)
+// -- Brainstorm was a wave variant, so the no-win fallback kept Ponder, the wave-0 rank, by enumeration order alone;
+// and a variant that survives the opponent's turn could not displace a base that dies there (OWN DEATH RANKS LAST
+// covered the main loop only). Under the flag a wave variant is measured like a main-loop candidate (its leaf key, the
+// replay record's tb, MTG_DUEL_WINPROB's plateau sink: run to its natural end and recorded, so the K-sample win
+// probability sees it), and takes an equal-win-turn tie only by a strictly better measured key (WaveTakes). A
+// correctness fix to the tie order (an ORDER among ties; every candidate still scored, a strictly earlier win still
+// wins); validate as a play change.
+static bool WaveMeasuredTieOn()
+{
+    static const bool v = EnvOn("MTG_WAVE_MEASURED_TIE", true);
+    return v;
+}
+
 TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_pre_combat,
                                                   int depth, int max_turns,
                                                   SearchBudget* budget, bool enforce_budget,
@@ -150196,6 +150214,16 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         }
         if (void_cut && !pass_aborted) { ++g_fs_trunc_events; pass_aborted = true; }   // a VOID game (see above)
 
+        // WAVE MEASURED TIES (WaveMeasuredTieOn; the pure rule and its note: WaveTie.h): does a wave-scored variant `v`
+        // (win turn `w`, graded no-win leaf `tb`) replace the pass's best?
+        auto WaveTakes = [&](const Plan& v, int w, long long tb) -> bool
+        {
+            static const bool s_wave_own_death_last = EnvOn("MTG_OWN_DEATH_RANKS_LAST", true);   // the main loop's flag
+            const bool no_tie = (v.fb_hold_choice >= 0 && FbHoldStrictOn()) || v.atk_dork_release == 4;
+            return wavetie::Takes(wavetie::Best{ pass_has_best, pass_best_win, pass_best_tb }, w, tb, no_tie,
+                                  WaveMeasuredTieOn(), s_wave_own_death_last, leafeval::Active() || wp_root);
+        };
+
         // ---- DEFERRED CONTINUATION WAVES (see BpWaveWalker) --------------------------------------
         // The second fan-out site. This loop decides EVERY ROLLOUT TURN (SimulateToEndImpl calls
         // SolveWithLookahead per turn), and the doc's measurement is that the searched-breakpoint
@@ -150333,39 +150361,59 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                     const BoundaryChoice wave_bc = BoundaryChooseByRollout(copy, sub_depth, max_turns, budget,
                                                                            pass_has_best ? pass_best_win : max_turns + 1,
                                                                            second_main, tt);
-                    if (!SimulateEndAndStartNextTurn(copy)) { continue; }
+                    if (!SimulateEndAndStartNextTurn(copy))
+                    {
+                        // MTG_DUEL_WINPROB's plateau sink (as the main loop): a variant that dies on the first notional
+                        // opponent turn is a LOSS on this sample, recorded as one (WAVE MEASURED TIES, below).
+                        if (wp_on && WaveMeasuredTieOn())
+                        { wp_pass.push_back(nck::WpCand{ v, max_turns + 1, leafeval::kOppDeathBase - std::clamp(copy.turn_number, 0, 1000) }); }
+                        continue;
+                    }
                     // EXACT TIE PRUNE, wave form: only a STRICTLY earlier win is taken below, and
-                    // this rollout cannot return earlier than copy.turn_number.
-                    if (tie_prune_here && pass_has_best && pass_best_win <= copy.turn_number)
+                    // this rollout cannot return earlier than copy.turn_number. (Not on the win-probability
+                    // plateau sink, which runs every root candidate to its natural end: see cand_cutoff.)
+                    const bool wave_wp = wp_on && WaveMeasuredTieOn();
+                    if (!wave_wp && tie_prune_here && pass_has_best && pass_best_win <= copy.turn_number)
                     { if (s_rollout_stats) { g_la_wave_pruned.fetch_add(1, std::memory_order_relaxed); } continue; }
                     // ...and, for the same reason, a win AT pass_best_win is never taken here, so
                     // the rollout is asked one turn less.
-                    const int wave_cutoff = (tie_prune_here && pass_has_best && LaTieTightenOn()
+                    const int wave_cutoff = wave_wp ? max_turns + 1
+                                          : (tie_prune_here && pass_has_best && LaTieTightenOn()
                                              && pass_best_win <= max_turns)
                                           ? pass_best_win - 1 : pass_best_win;
+                    if (WaveMeasuredTieOn())   // this variant's leaf publishes into them, or not (=0: untouched)
+                    { leafeval::t_tb = leafeval::kInvalid; leafeval::t_life = leafeval::kInvalid; leafeval::t_inf = -1; }
                     const int win_turn = SimulateToEnd(std::move(copy), sub_depth, max_turns, budget,
                                                        wave_cutoff, second_main, tt);
                     bp_twins.Close(true, win_turn);   // P5b-3: this variant's evaluation ends here
+                    const long long wave_tb   = leafeval::t_tb;
+                    const long long wave_life = leafeval::t_life;
+                    const int       wave_inf  = leafeval::t_inf;
                     if (rt_on)   // the root candidate recorder (log only)
                     {
                         roottrace::Cand rc;
                         rc.desc = PlanDesc(v);
                         rc.value = v.value;
                         rc.win = win_turn;
-                        rc.tb = leafeval::kInvalid;
+                        rc.tb = WaveMeasuredTieOn() ? wave_tb : leafeval::kInvalid;
                         rc.wave = true;
                         rt_pass.push_back(std::move(rc));
                     }
+                    if (wave_wp) { wp_pass.push_back(nck::WpCand{ v, win_turn, wave_tb }); }
                     // STRICTLY better only. Wave 0's variants share their base plan's `value`, so the
                     // equal-turn value tiebreak the main loop uses would let a deferred rank displace
                     // an equally-good searched line for no measured reason; requiring a strict
-                    // improvement is what makes stopping mid-wave safe.
-                    if (pass_has_best && win_turn >= pass_best_win) { continue; }
+                    // improvement is what makes stopping mid-wave safe. A strict improvement on a MEASURED
+                    // equal-win-turn key (own death ranks last, the graded no-win leaf) is a measured reason
+                    // and keeps the stop safe: WaveTakes.
+                    if (!WaveTakes(v, win_turn, wave_tb)) { continue; }
                     if (BpWaveProbeOn()) { g_bp_wave_probe.improved.fetch_add(1); }
                     pass_best_win = win_turn;
                     pass_best     = v;
                     RecordBoundaryChoice(pass_best, wave_bc);
                     pass_has_best = true;
+                    if (WaveMeasuredTieOn())
+                    { pass_best_tb = wave_tb; pass_best_life = wave_life; pass_best_inf = wave_inf; }
                 }
             }
         }
@@ -150425,32 +150473,46 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             // The crossing-land digit (Maze's End I3b; see BoundaryChooseCrossingLandsByRollout).
             const BoundaryChoice gw_bc = BoundaryChooseCrossingLandsByRollout(
                 copy, sub_depth, max_turns, budget, pass_has_best ? pass_best_win : max_turns + 1, second_main, tt);
-            if (!SimulateEndAndStartNextTurn(copy)) { return true; }
-            if (tie_prune_here && pass_has_best && pass_best_win <= copy.turn_number)
+            if (!SimulateEndAndStartNextTurn(copy))
+            {
+                if (wp_on && WaveMeasuredTieOn())   // the plateau sink's death record (the bp wave phase above)
+                { wp_pass.push_back(nck::WpCand{ v, max_turns + 1, leafeval::kOppDeathBase - std::clamp(copy.turn_number, 0, 1000) }); }
+                return true;
+            }
+            const bool gw_wp = wp_on && WaveMeasuredTieOn();
+            if (!gw_wp && tie_prune_here && pass_has_best && pass_best_win <= copy.turn_number)
             { if (s_rollout_stats) { g_la_wave_pruned.fetch_add(1, std::memory_order_relaxed); } return true; }
-            const int gw_cutoff = (tie_prune_here && pass_has_best && LaTieTightenOn()
+            const int gw_cutoff = gw_wp ? max_turns + 1
+                                : (tie_prune_here && pass_has_best && LaTieTightenOn()
                                    && pass_best_win <= max_turns)
                                 ? pass_best_win - 1 : pass_best_win;
+            if (WaveMeasuredTieOn())
+            { leafeval::t_tb = leafeval::kInvalid; leafeval::t_life = leafeval::kInvalid; leafeval::t_inf = -1; }
             const int win_turn = SimulateToEnd(std::move(copy), sub_depth, max_turns, budget,
                                                gw_cutoff, second_main, tt);
             bp_twins.Close(true, win_turn);   // P5b-3: this tranche plan's evaluation ends here
+            const long long gw_tb   = leafeval::t_tb;
+            const long long gw_life = leafeval::t_life;
+            const int       gw_inf  = leafeval::t_inf;
             if (rt_on)   // the root candidate recorder (log only)
             {
                 roottrace::Cand rc;
                 rc.desc = PlanDesc(v);
                 rc.value = v.value;
                 rc.win = win_turn;
-                rc.tb = leafeval::kInvalid;
+                rc.tb = WaveMeasuredTieOn() ? gw_tb : leafeval::kInvalid;
                 rc.wave = true;
                 rt_pass.push_back(std::move(rc));
             }
-            // STRICTLY better only -- same reasoning as the bp wave phase above.
-            if (pass_has_best && win_turn >= pass_best_win) { return true; }
+            if (gw_wp) { wp_pass.push_back(nck::WpCand{ v, win_turn, gw_tb }); }
+            // STRICTLY better only -- same reasoning (and the same measured tie keys) as the bp wave phase above.
+            if (!WaveTakes(v, win_turn, gw_tb)) { return true; }
             if (groupwave::ProbeOn()) { groupwave::g_probe.improved.fetch_add(1); }
             pass_best_win = win_turn;
             pass_best     = v;
             RecordBoundaryChoice(pass_best, gw_bc);
             pass_has_best = true;
+            if (WaveMeasuredTieOn()) { pass_best_tb = gw_tb; pass_best_life = gw_life; pass_best_inf = gw_inf; }
             return true;
         };
 

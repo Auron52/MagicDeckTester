@@ -17,6 +17,7 @@
 
 #include "ai/AIEngine.h"
 #include "ai/NcK.h"
+#include "ai/WaveTie.h"
 #include "cards/CardDatabase.h"
 #include "core/EffectHandler.h"
 #include "core/GameSetup.h"
@@ -670,4 +671,102 @@ TEST_CASE("duel NC K: the sound bound drops only candidates that can never be pi
         if (ref >= 0) { CHECK(ref_i[static_cast<std::size_t>(ref)] == got_i[static_cast<std::size_t>(got)]); }
     }
     CHECK(pruned_total > 0);   // the property is not vacuous
+}
+
+// THE K-SAMPLE RESOLUTION PICK (nck::PickOverSamples; AIEngine::BlindChooseDrawSpell under MTG_DUEL_CHOOSER_K, s7fix-cyc
+// item 2). S7__MBurn__Cyclone__00 seq 44: Brainstorm put Street Wraith on top right before a same-turn Unpredictable
+// Cyclone walk. On the one blind sample the chooser used, the Wraith put-back (candidate 0, the provider's order) and the
+// non-creature put-back tied, so the default took it. Over K samples the non-creature put-back wins wherever the walk's
+// sampled next creature is an Eldrazi; the Wraith put-back never wins this turn.
+TEST_CASE("duel NC K: a resolution choice is picked on K samples by win probability, candidate 0 keeping exact ties")
+{
+    constexpr int kMax = 15;
+    constexpr int kNoWin = kMax + 1;
+    constexpr int kNow = 4;
+    // candidate 0: Wraith on top (the walk misses); 1: Deluge + Landscape on top (the walk hits the sampled creature).
+    const std::vector<std::vector<int>> table = {
+        { kNoWin, kNoWin, 6, kNoWin, kNoWin, kNoWin, 7, kNoWin },
+        { kNoWin, 5, 5, kNoWin, 5, 5, 5, kNoWin },
+    };
+    auto val = [&](int r, int k) { return table[static_cast<std::size_t>(r)][static_cast<std::size_t>(k)]; };
+    // One sample (sample 0: both no win): the old rule's answer, candidate 0.
+    CHECK(nck::PickOverSamples(2, 1, kNow, kMax, val) == 0);
+    // Eight samples: candidate 1 wins 5 of 8, candidate 0 2 of 8.
+    CHECK(nck::PickOverSamples(2, 8, kNow, kMax, val) == 1);
+    // An exact tie on every key keeps candidate 0 (the provider's order), whatever K.
+    const std::vector<std::vector<int>> tied = { { 5, kNoWin, 6 }, { 6, kNoWin, 5 } };
+    CHECK(nck::PickOverSamples(2, 3, kNow, kMax, [&](int r, int k) { return tied[static_cast<std::size_t>(r)][static_cast<std::size_t>(k)]; }) == 0);
+    // K = 1 is the single-sample rule exactly: the earliest win, ties to the first.
+    const std::vector<int> one = { kNoWin, 7, 6, 6, kNoWin };
+    CHECK(nck::PickOverSamples(5, 1, kNow, kMax, [&](int r, int) { return one[static_cast<std::size_t>(r)]; }) == 2);
+    // v00 is used for (0, 0): the value callback is never asked for it.
+    int asked00 = 0;
+    (void)nck::PickOverSamples(2, 8, kNow, kMax, [&](int r, int k) { asked00 += (r == 0 && k == 0) ? 1 : 0; return val(r, k); },
+                               table[0][0]);
+    CHECK(asked00 == 0);
+
+    // PROPERTY: the bound inside PickOverSamples never changes the answer of Pick over the fully scored table.
+    std::uint64_t rng = 0xC2B2AE3D27D4EB4Full;
+    auto next = [&](int m) { rng = rng * 6364136223846793005ull + 1442695040888963407ull; return static_cast<int>((rng >> 33) % static_cast<std::uint64_t>(m)); };
+    int bounded = 0;
+    for (int trial = 0; trial < 4000; ++trial)
+    {
+        const int K = 1 + next(8);
+        const int n = 1 + next(8);
+        std::vector<std::vector<int>> vals(static_cast<std::size_t>(n), std::vector<int>(static_cast<std::size_t>(K)));
+        for (auto& row : vals) { for (int& x : row) { x = next(3) == 0 ? kNoWin : kNow + next(5); } }
+        int calls = 0;
+        std::vector<std::vector<int>> seen;
+        const int got = nck::PickOverSamples(n, K, kNow, kMax, [&](int r, int k)
+        { ++calls; return vals[static_cast<std::size_t>(r)][static_cast<std::size_t>(k)]; }, -1, &seen);
+        CHECK(got == nck::Pick(vals, kMax));
+        bounded += n * K - calls;
+        for (std::size_t r = 0; r < seen.size(); ++r)
+        {
+            for (std::size_t k = 0; k < seen[r].size(); ++k)
+            { if (seen[r][k] >= 0) { CHECK(seen[r][k] == vals[r][k]); } }
+        }
+    }
+    CHECK(bounded > 0);   // the bound did skip samples on some tables
+}
+
+// WAVE MEASURED TIES (wavetie::Takes; TurnSolver::SolveWithLookahead's deferred waves, MTG_WAVE_MEASURED_TIE, s7fix-cyc
+// item 1). S7__Cyclone__Merfolk__02 seq 63: Brainstorm was scored as a breakpoint-wave variant beside Ponder, both no
+// win; the wave rule took a variant only on a strictly earlier win, so the no-win fallback's pick was the enumeration
+// order (Ponder), and the replay's v=300 / v=100 (the plans' static values) read as a preference the search never had.
+TEST_CASE("wave measured ties: a wave variant takes an equal win turn only by a strictly better measured key")
+{
+    constexpr long long kInv = roottrace::kInvalidTb;
+    constexpr long long kDead = roottrace::kOwnDeathTb;
+    constexpr int kNoWin = 16;
+    const wavetie::Best none{};
+    // No best yet: anything takes.
+    CHECK(wavetie::Takes(none, kNoWin, kInv, false, true, true, false));
+    // A strictly earlier win always takes, a later one never (flag on or off, tie-forbidden or not).
+    const wavetie::Best b5{ true, 5, 100 };
+    CHECK(wavetie::Takes(b5, 4, kInv, true, false, true, true));
+    CHECK_FALSE(wavetie::Takes(b5, 6, 0, false, true, true, true));
+    // Flag off: the old rule -- an equal win turn never takes, whatever it measured.
+    CHECK_FALSE(wavetie::Takes(b5, 5, 0, false, false, true, true));
+    const wavetie::Best dead{ true, kNoWin, kDead };
+    CHECK_FALSE(wavetie::Takes(dead, kNoWin, kInv, false, false, true, true));
+    // Flag on, equal win turn: own death ranks last (the variant lives, the best dies) -- even with the leaf ungraded.
+    CHECK(wavetie::Takes(dead, kNoWin, kInv, false, true, true, false));
+    CHECK_FALSE(wavetie::Takes(wavetie::Best{ true, kNoWin, kInv }, kNoWin, kDead, false, true, true, true));
+    // ...unless MTG_OWN_DEATH_RANKS_LAST is off.
+    CHECK_FALSE(wavetie::Takes(dead, kNoWin, kInv, false, true, false, false));
+    // The graded leaf decides an equal win turn only where it is the tie key and both are graded; strictly lower takes.
+    const wavetie::Best graded{ true, kNoWin, 500 };
+    CHECK(wavetie::Takes(graded, kNoWin, 400, false, true, true, true));
+    CHECK_FALSE(wavetie::Takes(graded, kNoWin, 500, false, true, true, true));   // exact tie: the incumbent stays
+    CHECK_FALSE(wavetie::Takes(graded, kNoWin, 600, false, true, true, true));
+    CHECK_FALSE(wavetie::Takes(graded, kNoWin, 400, false, true, true, false));  // leaf not the tie key here
+    CHECK_FALSE(wavetie::Takes(graded, kNoWin, kInv, false, true, true, true));  // unmeasured: no reason
+    CHECK_FALSE(wavetie::Takes(wavetie::Best{ true, kNoWin, kInv }, kNoWin, 400, false, true, true, true));
+    // A variant the main loop forbids a tie (FB banked-hold flip, Soulstoke-hold twin) never takes one here either.
+    CHECK_FALSE(wavetie::Takes(dead, kNoWin, kInv, true, true, true, true));
+    CHECK_FALSE(wavetie::Takes(graded, kNoWin, 400, true, true, true, true));
+    // Never on the plan's static value: an equal win turn with nothing measured stays with the incumbent (the seq 63
+    // shape: Ponder v=100 in wave 0, Brainstorm v=300 in a deferred wave, both no win, no leaf graded).
+    CHECK_FALSE(wavetie::Takes(wavetie::Best{ true, kNoWin, kInv }, kNoWin, kInv, false, true, true, true));
 }

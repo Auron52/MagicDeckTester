@@ -625,14 +625,23 @@ struct ReplayRec
                 if (a->tb != b->tb) { return a->tb < b->tb; }
                 return a->value > b->value;
             });
+            // THE PLAYED ENTRY (s7fix-cyc item 1, LOG ONLY): the display order (win, leaf, value) is an approximation of
+            // the search's tie rules, and `v` is the plan's STATIC value (the enumeration's last tie key, not a score);
+            // a (wave) variant takes no tie on it. The set7 review read "v=300 (wave) Brainstorm" listed above the chosen
+            // "v=100 Ponder" as the search preferring Brainstorm (S7__Cyclone__Merfolk__02 seq 63). So the entry the
+            // search committed (the first whose plan text and win turn are the header's `chose`) is marked.
+            const roottrace::Cand* played = nullptr;
+            for (const roottrace::Cand& c : r.cands)
+            { if (c.desc == r.chosen && c.win == r.chosen_win) { played = &c; break; } }
             for (std::size_t k = 0; k < o.size() && k < kShow; ++k)
             {
                 const roottrace::Cand& c = *o[k];
                 std::string tb = c.tb == roottrace::kInvalidTb ? std::string()
                                : c.tb == roottrace::kOwnDeathTb ? std::string(" leaf=own-death")
                                : " leaf=" + std::to_string(c.tb);
-                std::snprintf(buf, sizeof buf, "    %s%s v=%lld%s  %s", win(c.win).c_str(), tb.c_str(), c.value,
-                              c.wave ? " (wave)" : "", c.desc.empty() ? "(no cast)" : c.desc.c_str());
+                std::snprintf(buf, sizeof buf, "    %s%s v=%lld%s  %s%s", win(c.win).c_str(), tb.c_str(), c.value,
+                              c.wave ? " (wave)" : "", c.desc.empty() ? "(no cast)" : c.desc.c_str(),
+                              &c == played ? "  <= chosen" : "");
                 why.push_back(buf);
             }
             if (o.size() > kShow) { why.push_back("    ... " + std::to_string(o.size() - kShow) + " more"); }
