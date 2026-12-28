@@ -15872,7 +15872,8 @@ inline bool LandfallTargetFoldKey(const GameState& state, const Permanent& p, st
         || p.skip_next_untap || p.etb_tap_pending || p.temp_base_set
         || p.RegenShields() != 0                                                   // P9 shield
         || p.cant_regen_this_turn   // P9 (nogreedy): Jaya's "can't be regenerated this turn"
-        || p.maze_shield_eot)                                                     { return false; }   // W3-OFF: Maze
+        || p.maze_shield_eot                                                      // W3-OFF: Maze
+        || p.monstrous)                                                           { return false; }   // Gorgons
     if (!mix_doom && (p.temp_haste || p.exile_at_end || p.sac_at_end_step
                       || p.destroy_at_end_if_attacked || p.unearthed))           { return false; }
     if (p.is_animated || p.echo_resolved)                                         { return false; }
@@ -29111,6 +29112,7 @@ inline void ResolveCalmingVerse(GameState& state, int controller, const CardDefi
 // Fulminator Mage's "nonbasic land", `noncreature` Gorilla Shaman's "noncreature artifact" (its "mana value X" is an
 // exact-MV test P1b adds beside max_mv); an activation or trigger builds its spec explicitly (not from a spell's
 // params) and calls DestroyTargetClassReps / DestroyTargetLegal / ResolveDestroyTargetSpec with its own pin field.
+inline bool PermCountsAsSubtype(const Permanent& q, const std::string& sub);   // defined below (Gorgons: non_subtype)
 struct DestroyTargetSpec
 {
     std::uint8_t type_mask     = 0;      // kDestroyType* bits; ignored when `nonland`
@@ -29125,6 +29127,10 @@ struct DestroyTargetSpec
                                          // (Emrakul) does not stop it (CR 702.16b reads the source's kind)
     int          exact_mv      = -1;     // "with mana value X" (Gorilla Shaman); -1 = no exact test
     int          controller_only = -1;   // "... that player controls" (Trygon Predator, Deus of Calamity); -1 = any
+    // Gorgons (Keepsake Gorgon's monstrous trigger): both default off, so every existing spec is unchanged.
+    bool         opponent_only = false;  // "... an opponent controls": q.controller_index != the source's controller
+    std::string  non_subtype;            // "target non-<sub> creature": reject a permanent counting as <sub> NOW
+                                         // (PermCountsAsSubtype: live subtypes, an all-types animation counts)
     bool Active() const { return n_max > 0; }
     bool Exact()  const { return n_max > 0 && !up_to; }
 };
@@ -29174,6 +29180,8 @@ inline bool DestroyTargetLegal(const GameState& state, int controller, const Per
     if (spec.max_mv >= 0 && q.card.m_mana_cost.ManaValue() > spec.max_mv) { return false; }
     if (spec.exact_mv >= 0 && q.card.m_mana_cost.ManaValue() != spec.exact_mv) { return false; }   // P1b
     if (spec.controller_only >= 0 && q.controller_index != spec.controller_only) { return false; }  // P1b
+    if (spec.opponent_only && q.controller_index == controller) { return false; }                   // Gorgons
+    if (!spec.non_subtype.empty() && PermCountsAsSubtype(q, spec.non_subtype)) { return false; }     // Gorgons
     if (PermanentHasShroud(q, state)) { return false; }
     if (OpposingHexproof(state, q, controller)) { return false; }
     if (ProtectedFromSource(q, src_colors, /*is_spell=*/!spec.ability)) { return false; }
@@ -53357,6 +53365,243 @@ inline bool ResolveActivatedDestroy(GameState& state, int controller, int idx, c
     return ResolveDestroyTargetSpec(state, controller, def, spec, def.card.m_color_mask, /*same_name=*/false, pin);
 }
 
+// ==== GORGONS: MONSTROSITY (Keepsake Gorgon, Hythonia the Cruel; PermAbilityMode::Monstrosity) ====================
+// "{cost}: Monstrosity N. (If this creature isn't monstrous, put N +1/+1 counters on it and it becomes monstrous.)"
+// + "When this creature becomes monstrous, <trigger>" (CR 701.37). ONE resolver (ResolveMonstrosity) for both worlds
+// (ApplyPermAbility: the executor and the rollout) -- the duel responder's off-turn option reuses its pieces
+// (OffTurnResponses.inc, MONSTROSITY).
+//   * THE ACTIVATION: no {T} (PermAbilityTaps' exclusion list) -> legal while summoning-sick or tapped, at instant speed.
+//     Monstrous already -> a legal but pure no-op activation (CR 701.37a): never offered (a sound fold), and a forced one
+//     changes nothing (no counters, no trigger).
+//   * THE TRIGGER fires only if THIS resolution made it monstrous (the source still on the battlefield, not yet
+//     monstrous). Keepsake Gorgon: "destroy target non-Gorgon creature an opponent controls" -- the TARGET is SEARCHED:
+//     one activation variant per ADMITTED identity class (MonstrosityAdmittedTargets: DestroyTargetClassReps, then
+//     DecisionProvider::DestroyTargetOptions, restrict / order only; human play every legal target), pinned on
+//     Action::sac_victim_id (TapTargetPumpPinScope's target), re-checked when the trigger resolves (CR 608.2b); no
+//     legal target -> ONE no-target variant, and the trigger is removed (CR 603.3d). The target is chosen with the
+//     activation: equivalent on our own turn, where nothing can intervene between activation and trigger (G1).
+//     Hythonia: "destroy all non-Gorgon creatures" -- untargeted, both sides, simultaneous (DestroyAllTogether:
+//     indestructible stays, regeneration allowed); it resolves even if Hythonia left after it triggered.
+//   * HYTHONIA'S PRE-FLOAT AXIS (the P2 Wrath "DF" / "DN" fold, SpellEffects.h "THE PRE-FLOAT AXIS"): an untapped
+//     doomed mana source of ours (a Birds of Paradise; with Enchanted Evening + Opalescence a land) may tap for mana
+//     while the trigger is on the stack (CR 605.3a). The pin (TapTargetPumpPinScope's x): 1 = float every doomed source
+//     first, 2 = float none (the sound all-or-none fold of the 2^n tap subsets), 0 = unpinned (beyond the horizon: the
+//     playout policy floats, as ResolveDestroyAll's unpinned base does).
+//   * DUEL: the trigger opens an InlineTrigger priority point on a side's real turn (duelhook::t_priority), so the
+//     opponent may answer it (Wave its target away); the activation itself has none (engine-wide G1 gap).
+inline bool MonstrosityCarried(const CardParams& p) { return p.monstrosity_cost.has_value() && p.monstrosity_counters > 0; }
+inline bool MonstrousTriggerTargeted(const CardParams& p) { return !p.monstrous_destroy_target_opp_non_subtype.empty(); }
+// Keepsake Gorgon's trigger spec: an ABILITY ("protection from colored spells" does not stop it), a creature now, an
+// opponent's, not counting as the subtype. Inactive (n_max 0) for a source without the targeted trigger.
+inline DestroyTargetSpec MonstrousTriggerSpecOf(const CardDefinition& def)
+{
+    DestroyTargetSpec s;
+    if (!MonstrousTriggerTargeted(def.params)) { return s; }
+    s.type_mask     = kDestroyTypeCreature;
+    s.ability       = true;
+    s.opponent_only = true;
+    s.non_subtype   = def.params.monstrous_destroy_target_opp_non_subtype;
+    s.n_max         = 1;
+    return s;
+}
+// The source can be activated at all now (mana aside): it carries monstrosity and is not monstrous yet. A Humility'd
+// source looks up its ability-loss twin (no params), so it carries nothing (CR 613.1f).
+inline bool MonstrosityActivatable(const Permanent& p, const CardDefinition& d)
+{ return MonstrosityCarried(d.params) && !p.monstrous; }
+// The trigger's legal targets (battlefield indices): `fold` = one representative per identity class in the provider's
+// CastTriggerTargetOrder (DestroyTargetClassReps); unfolded = every legal permanent (human play).
+inline std::vector<int> MonstrousTriggerLegalTargets(const GameState& state, int controller, const CardDefinition& def,
+                                                     bool fold)
+{
+    const DestroyTargetSpec spec = MonstrousTriggerSpecOf(def);
+    if (!spec.Active()) { return {}; }
+    if (fold) { return DestroyTargetClassReps(state, controller, spec, def.card.m_color_mask, /*same_name=*/false); }
+    std::vector<int> out;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        if (DestroyTargetLegal(state, controller, state.battlefield[static_cast<std::size_t>(i)], spec,
+                               def.card.m_color_mask))
+        { out.push_back(i); }
+    }
+    return out;
+}
+// The targets the SEARCH is offered (one activation variant each): human play every legal target; otherwise the
+// identity classes, restricted / ordered by DecisionProvider::DestroyTargetOptions (restrict-only enforced).
+inline std::vector<int> MonstrosityAdmittedTargets(const GameState& state, int controller, const CardDefinition& def)
+{
+    const bool human = HumanPlayActive();
+    const std::vector<int> legal = MonstrousTriggerLegalTargets(state, controller, def, /*fold=*/!human);
+    if (human || legal.empty()) { return legal; }
+    std::vector<int> ordered = legal;
+    ResolveProvider(state).DestroyTargetOptions(state, controller, def, ordered);
+    std::vector<int> out;
+    for (int bi : ordered)
+    {
+        if (std::find(legal.begin(), legal.end(), bi) == legal.end()) { continue; }   // restrict only
+        if (std::find(out.begin(), out.end(), bi) != out.end()) { continue; }
+        out.push_back(bi);
+    }
+    return out;
+}
+// Liveness (PermAbilitySourceLive): the source carries the ability and is not monstrous; a PINNED target that is no
+// longer legal while some other legal target exists makes the plan stale -- a clean no-op, nothing paid, NO substitution
+// (the Steelbane / P1b precedent). A pinned target gone with NO legal target left resolves as the no-target activation
+// (counters + monstrous, the trigger removed: CR 603.3d), exactly what the no-target variant would do.
+inline bool MonstrosityLive(const GameState& state, int controller, const Permanent& p, const CardDefinition& d, int want)
+{
+    if (!MonstrosityActivatable(p, d)) { return false; }
+    const DestroyTargetSpec spec = MonstrousTriggerSpecOf(d);
+    if (!spec.Active() || want <= 0) { return true; }
+    bool any = false;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (!DestroyTargetLegal(state, controller, q, spec, d.card.m_color_mask)) { continue; }
+        if (q.card.m_number == want) { return true; }
+        any = true;
+    }
+    return !any;
+}
+// Hythonia's victims at resolution (card numbers, both sides): every creature NOW (an animated permanent counts) that
+// does not count as the subtype NOW (PermCountsAsSubtype). Indestructible ones are included: DestroyAllTogether keeps
+// them in place (they are destroyed-and-survive, not exempt).
+inline std::vector<int> MonstrousDestroyAllVictims(const GameState& state, const std::string& sub)
+{
+    std::vector<int> nums;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (!(q.card.IsCreature() || q.is_animated) || PermCountsAsSubtype(q, sub)) { continue; }
+        nums.push_back(q.card.m_number);
+    }
+    return nums;
+}
+// ...and the untapped mana sources of `controller` among them that would really leave (not indestructible) and may tap
+// now -- the pre-float axis's doomed set (DestroyAllDoomedOwnSources' shape with Hythonia's filter).
+inline std::vector<int> MonstrousDestroyAllDoomedOwnSources(const GameState& state, int controller, const std::string& sub)
+{
+    std::vector<int> out;
+    if (sub.empty()) { return out; }
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller || p.tapped || p.def_absent) { continue; }
+        if (!(p.card.IsCreature() || p.is_animated) || PermCountsAsSubtype(p, sub) || DestroyLeavesInPlace(state, p))
+        { continue; }
+        if (!CanTapNow(p, state.battlefield)) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || d->params.produces.empty()) { continue; }
+        out.push_back(p.card.m_number);
+    }
+    return out;
+}
+// In-window unpinned targeted resolutions (audit; must read 0): every searched / human activation carries its target.
+inline std::atomic<long long> g_monstrous_target_unpinned{0};
+// THE TRIGGER (both worlds; also the duel responder's resolver in the active state). `source` = the monstrous creature
+// as it triggered (LKI: it may have left since), `want` = the pinned target (Keepsake; 0 = none / unpinned), `flt` =
+// Hythonia's float pin (1 float, 2 none, 0 unpinned = float). `inline_point` opens the duel's InlineTrigger priority
+// point (only on a side's real turn: t_priority declines every other state).
+inline void ResolveMonstrousTrigger(GameState& state, int controller, const Card& source, const CardDefinition& def,
+                                    int want, int flt, bool inline_point)
+{
+    const CardParams& pp = def.params;
+    const std::string src = source.m_name.str();
+    if (MonstrousTriggerTargeted(pp))
+    {
+        const DestroyTargetSpec spec = MonstrousTriggerSpecOf(def);
+        if (want <= 0)
+        {
+            // Unpinned: beyond the horizon / the depth-0 runner (the permitted playout policy) -- the provider's front.
+            const std::vector<int> adm = MonstrosityAdmittedTargets(state, controller, def);
+            if (adm.empty()) { return; }   // no legal target: the trigger is removed from the stack (CR 603.3d)
+            if (!HumanPlayActive() && greedywindow::InWindow(0))
+            { g_monstrous_target_unpinned.fetch_add(1, std::memory_order_relaxed); }
+            want = state.battlefield[static_cast<std::size_t>(adm.front())].card.m_number;
+        }
+        else
+        {
+            // A pinned target that is no longer legal as the trigger is put on the stack (MonstrosityLive admitted the
+            // activation because no legal target was left): the trigger is removed (CR 603.3d).
+            bool legal = false;
+            for (const Permanent& q : state.battlefield)
+            {
+                if (q.card.m_number == want) { legal = DestroyTargetLegal(state, controller, q, spec, def.card.m_color_mask); break; }
+            }
+            if (!legal) { return; }
+        }
+        // WP6 (R2-29): a targeted Phantasmal Image copy is sacrificed as it BECOMES the target (the trigger is put on
+        // the stack), before anyone receives priority; the trigger then has no legal target (CR 608.2b).
+        if (SacrificeTargetedImageCopy(state, want))
+        {
+            if (g_play_event_sink && !g_tap_speculating)
+            { EmitPlayEvent(state.turn_number, "removal", "\xE2\x9C\x96 " + src + ": its target (a Phantasmal Image copy) was sacrificed"); }
+            return;
+        }
+        if (inline_point && duelhook::t_priority != nullptr)
+        {
+            StackEntry object;
+            object.type = StackEntry::EntryType::Triggered;
+            object.source = source;
+            object.controller_index = controller;
+            Target target;
+            target.type = Target::Type::Permanent;
+            target.permanent_index = want;   // stable card number, as on native cast triggers
+            object.targets.push_back(target);
+            duelhook::PrioritySite site;
+            site.kind = duelhook::PrioritySite::Kind::InlineTrigger;
+            site.object = &object;
+            site.counterable = true;
+            (void)duelhook::t_priority(state, site);
+            if (duelhook::TurnOver() || site.countered) { return; }
+        }
+        // CR 608.2b: re-checked on the live board (ResolveDestroyTargetSpec's legality test), no substitution.
+        (void)ResolveDestroyTargetSpec(state, controller, def, spec, def.card.m_color_mask, /*same_name=*/false,
+                                       DestroyUpToArtEnchPin(std::vector<int>{ want }));
+        return;
+    }
+    if (!pp.monstrous_destroy_all_non_subtype.empty())
+    {
+        if (inline_point && duelhook::t_priority != nullptr)
+        {
+            StackEntry object;
+            object.type = StackEntry::EntryType::Triggered;
+            object.source = source;
+            object.controller_index = controller;
+            duelhook::PrioritySite site;
+            site.kind = duelhook::PrioritySite::Kind::InlineTrigger;
+            site.object = &object;
+            site.counterable = true;
+            (void)duelhook::t_priority(state, site);
+            if (duelhook::TurnOver() || site.countered) { return; }
+        }
+        const std::string& sub = pp.monstrous_destroy_all_non_subtype;
+        if (flt != 2 && g_lock_prefloat_hook != nullptr)
+        {
+            for (int num : MonstrousDestroyAllDoomedOwnSources(state, controller, sub)) { g_lock_prefloat_hook(state, controller, num); }
+        }
+        const std::vector<int> nums = MonstrousDestroyAllVictims(state, sub);
+        if (!nums.empty()) { (void)DestroyAllTogether(state, controller, nums, src, /*cant_regenerate=*/false, "creature(s)"); }
+    }
+}
+// THE RESOLUTION (both worlds, ApplyPermAbility; the caller paid the mana). `idx` = the source's battlefield index.
+// Returns whether it became monstrous (the trigger fired).
+// `inline_point` = false for a caller already inside a priority window (the duel's active-side after-blockers option).
+inline bool ResolveMonstrosity(GameState& state, int controller, int idx, const CardDefinition& def, int want, int flt,
+                               bool inline_point = true)
+{
+    if (idx < 0 || idx >= static_cast<int>(state.battlefield.size())) { return false; }
+    Permanent& p = state.battlefield[static_cast<std::size_t>(idx)];
+    if (p.controller_index != controller || !MonstrosityCarried(def.params) || p.monstrous) { return false; }   // CR 701.37a
+    PutPlusCounters(state, p, def.params.monstrosity_counters);   // doubler-aware (CR 122.6 / 614.1c)
+    p.monstrous = true;
+    const Card source = p.card;   // LKI for the trigger (the source may leave before it resolves)
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "ability",
+                      source.m_name.str() + ": monstrosity " + std::to_string(def.params.monstrosity_counters)
+                      + " -- it becomes monstrous");
+    }
+    ResolveMonstrousTrigger(state, controller, source, def, want, flt, inline_point);
+    return true;
+}
+
 // ==== P1b: THE TYPED DESTROY-TARGET ROUTE, COMBAT-TRIGGER HALF ===================================================
 // Trygon Predator ("you may destroy target artifact or enchantment that player controls"), Deus of Calamity ("destroy
 // target land that player controls", at 6+ damage) and Sword of Sinew and Steel ("destroy up to one target planeswalker
@@ -56885,6 +57130,13 @@ inline bool PermAbilitySourceLive(const GameState& state, int controller, int so
             if (p.card.IsLand() && LandTypeChangedToIsland(state, p)) { return false; }
             if (!ActivatedDestroyTargetLive(state, controller, *ad, mode, g_tap_target_pump_pin.target)) { return false; }
         }
+        // Gorgons MONSTROSITY: the source carries it and is not monstrous (CR 701.37a: a second one is a no-op, never
+        // paid); a pinned trigger target gone stale while another legal one exists is a clean no-op (MonstrosityLive).
+        if (IsMonstrosityMode(mode))
+        {
+            const CardDefinition* md = CardDatabase::Instance().LookupCached(p.card);
+            if (md == nullptr || !MonstrosityLive(state, controller, p, *md, g_tap_target_pump_pin.target)) { return false; }
+        }
         // P10 GRANDEUR: the source carries the grandeur effect of this mode, and ANOTHER card with its name is in hand
         // (the cost, CR 602.2b). A stale plan (the copy was cast or discarded earlier in the line) is a clean no-op.
         if (mode == PermAbilityMode::Grandeur || mode == PermAbilityMode::GrandeurLandSearch)
@@ -57190,6 +57442,7 @@ inline const char* PermAbilityLabel(PermAbilityMode mode)
         case PermAbilityMode::TapPlayerExileGyCard: return "target player exiles a card from their graveyard";
         case PermAbilityMode::ExileSelfExileAllGyDraw: return "exile it: exile all graveyards, draw a card";
         case PermAbilityMode::StoneBrainExtirpate: return "exile it: name a card, exile up to four from the opponent's graveyard, hand and library";
+        case PermAbilityMode::Monstrosity:    return "monstrosity";   // Gorgons (Keepsake Gorgon / Hythonia the Cruel)
         default:                              return "activate";
     }
 }
@@ -59107,6 +59360,18 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             const int want = g_tap_target_pump_pin.target;
             g_tap_target_pump_pin.target = 0;
             (void)ResolveActivatedDestroy(state, controller, idx, *d, mode, want);
+            break;
+        }
+        case PermAbilityMode::Monstrosity:
+        {
+            // Gorgons: Keepsake Gorgon / Hythonia the Cruel. The mana was paid by the caller (no {T}); the counters, the
+            // designation and the trigger are ResolveMonstrosity's. Pins CONSUMED here: the trigger target (Keepsake)
+            // and Hythonia's pre-float choice (x: 1 float, 2 none, 0 unpinned).
+            const int want = g_tap_target_pump_pin.target;
+            const int flt  = g_tap_target_pump_pin.x;
+            g_tap_target_pump_pin.target = 0;
+            g_tap_target_pump_pin.x      = 0;
+            (void)ResolveMonstrosity(state, controller, idx, *d, want, flt);
             break;
         }
         case PermAbilityMode::Grandeur:
@@ -76249,6 +76514,7 @@ inline bool SacLandTwins(const GameState& state, const Permanent& a, const Perma
             || p->RegenShields() != 0                                                  // P9 shield
             || p->maze_shield_eot   // W3-OFF: Maze of Ith's until-EOT prevention
             || p->cant_regen_this_turn                                                 // P9 Jaya's bit
+            || p->monstrous                                                            // Gorgons: monstrous
             || p->marked_for_destruction || p->islandize_target != 0 || p->paired_with != 0
             || p->aura_attached_to != 0 || p->equipped_to != 0) { return false; }
     }
@@ -81265,6 +81531,7 @@ inline std::string RemovalSelfTargetFoldKey(const GameState& s, const Permanent&
     if (p.temp_evasion != 0) { k += "|ev"; add(p.temp_evasion); }   // ctrl_block until-EOT evasion (gated)
     if (p.RegenShields() != 0) { k += "|rg"; add(p.RegenShields()); }   // P9 regeneration shields (gated)
     if (p.cant_regen_this_turn) { k += "|nrg"; }   // P9 (Jaya), set-gated
+    if (p.monstrous) { k += "|mon"; }   // Gorgons: monstrous (set-gated)
     add(p.damage); add(p.temp_power_bonus); add(p.temp_tough_bonus); add(p.pending_death_trigger);
     add(p.charge_counters); add(p.verse_counters); add(p.lore_counters); add(p.storage_counters);
     add(p.loyalty); add(p.ice_counters); add(p.age_counters); add(p.spore_counters);

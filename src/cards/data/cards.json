@@ -24285,6 +24285,39 @@
     "counter_unless_discards_hand": true,
     "transmute_cost": "{1}{U}{B}"
    }
+  },
+  {
+   "name": "Keepsake Gorgon",
+   "mana_cost": "{3}{B}{B}",
+   "types": ["Creature"],
+   "subtypes": ["Gorgon"],
+   "keywords": ["Deathtouch"],
+   "power": 2,
+   "toughness": 5,
+   "oracle_text": "Deathtouch\n{5}{B}{B}: Monstrosity 1. (If this creature isn't monstrous, put a +1/+1 counter on it and it becomes monstrous.)\nWhen this creature becomes monstrous, destroy target non-Gorgon creature an opponent controls. [MONSTROSITY (PermAbilityMode::Monstrosity, CardParams::monstrosity_cost / monstrosity_counters; shared with Hythonia the Cruel; resolver ResolveMonstrosity in BOTH worlds). No {T}: legal while summoning-sick or tapped, at instant speed. Once monstrous (Permanent::monstrous, an OBJECT designation: it survives ability loss, a new object after a zone change starts without it) the activation is a no-op and is not offered. The TRIGGER's target (monstrous_destroy_target_opp_non_subtype \"Gorgon\": a creature now, an opponent's, not counting as a Gorgon now, ability-source protection rules) is SEARCHED: one activation variant per identity class of legal target (DestroyTargetSpec opponent_only / non_subtype; DecisionProvider::DestroyTargetOptions restrict / order only; human play every legal target), pinned on Action::sac_victim_id and re-checked at resolution (CR 608.2b); a targeted Phantasmal Image copy is sacrificed as it becomes the target; ONE no-target variant only when no legal target exists (counters + monstrous, the trigger is removed, CR 603.3d). The target is chosen with the activation on our own turn (equivalent: nothing can intervene there). Duel: offered in every off-turn window of the opponent's turn (attackers, blockers, end step, in response to a spell) and at our own after-blockers priority (an attacking Keepsake may activate it); the trigger opens an InlineTrigger priority point on our real turn. Our main-phase activation itself gets no response window (engine-wide G1 gap, docs/design/duel-stack-priority.md).]",
+   "template": "custom",
+   "parameters": {
+    "monstrosity_cost": "{5}{B}{B}",
+    "monstrosity_counters": 1,
+    "monstrous_destroy_target_opp_non_subtype": "Gorgon"
+   }
+  },
+  {
+   "name": "Hythonia the Cruel",
+   "mana_cost": "{4}{B}{B}",
+   "types": ["Creature"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Gorgon"],
+   "keywords": ["Deathtouch"],
+   "power": 4,
+   "toughness": 6,
+   "oracle_text": "Deathtouch\n{6}{B}{B}: Monstrosity 3. (If this creature isn't monstrous, put three +1/+1 counters on it and it becomes monstrous.)\nWhen Hythonia becomes monstrous, destroy all non-Gorgon creatures. [MONSTROSITY (PermAbilityMode::Monstrosity, CardParams::monstrosity_cost / monstrosity_counters; shared with Keepsake Gorgon; resolver ResolveMonstrosity in BOTH worlds). No {T}: legal while summoning-sick or tapped, at instant speed; not offered once monstrous (Permanent::monstrous, an object designation). The TRIGGER (monstrous_destroy_all_non_subtype \"Gorgon\") destroys every creature, BOTH sides, that does not count as a Gorgon as it resolves (live type and subtypes: an Opalescence-animated permanent is a creature; a Phantasmal Image copying a Gorgon is a Gorgon) through the P2 simultaneous destroy (DestroyAllTogether: indestructible stays, regeneration allowed). No target, so it cannot fizzle and resolves even if Hythonia left after it triggered. PRE-FLOAT: when an untapped doomed mana source of ours exists (Birds of Paradise; lands under Enchanted Evening + Opalescence) the activation has two searched variants, float every doomed source first or none (the P2 Wrath DF / DN fold; CR 605.3a). Duel: offered in every off-turn window of the opponent's turn and at our own after-blockers priority (no float there); the trigger opens an InlineTrigger priority point on our real turn; our main-phase activation itself gets no response window (engine-wide G1 gap).]",
+   "template": "custom",
+   "parameters": {
+    "monstrosity_cost": "{6}{B}{B}",
+    "monstrosity_counters": 3,
+    "monstrous_destroy_all_non_subtype": "Gorgon"
+   }
   }
 ]
 }

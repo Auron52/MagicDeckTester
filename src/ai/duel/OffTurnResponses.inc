@@ -437,6 +437,86 @@ void AbilityOptions(const MenuCtx& c, const std::vector<int>& unusable, std::vec
                             [t](GameState& g) { (void)ResolveMazeOfIth(g, t); }, {}, out, t);
             }
         }
+        // GORGONS: MONSTROSITY (Keepsake Gorgon / Hythonia the Cruel; SpellEffects.h "GORGONS: MONSTROSITY"). No {T}:
+        // usable while tapped or summoning-sick, in every off-turn window (AllOffWindows, like every non-damage removal
+        // activation: after attackers / after blockers to kill an attacker before damage, the end step, in response to
+        // a spell -- removal at the Gorgon resolves AFTER the activation, so the counters and the trigger still happen).
+        // Keepsake: one option per legal target of its trigger (XTargets: the removal window rule, default OFF, and the
+        // identity fold), or ONE no-target option (counters only; the trigger is removed, CR 603.3d). Hythonia: one
+        // option (both sides' non-Gorgon creatures, OUR projections included -- their deaths cross back through the
+        // channel). THE COUNTERS go on our projection here (X's combat sees the bigger Gorgon) and cross to our real
+        // permanent as the channel's COUNTERS message (DuelChannel Diff), so resolve_own must NOT add them again; it sets
+        // only the MONSTROUS designation on our real permanent. A projection already monstrous (a second window this turn
+        // before resolve_own reached our state) is not offered.
+        if (pp.monstrosity_cost.has_value() && MonstrosityActivatable(p, *d) && !RespActBlocked(c, p) && RemovalSourceOk(c, src))
+        {
+            const int proj = kProjBase + src;
+            const int pxi = BfIndex(X, proj);
+            if (pxi >= 0 && !X.battlefield[static_cast<std::size_t>(pxi)].monstrous)
+            {
+                const ManaCost cost = EffectiveActivationCost(own, 0, p.card, *pp.monstrosity_cost);
+                const int n = pp.monstrosity_counters;
+                // The activation's resolution in X's state up to the trigger: the Gorgon must still be there (it left:
+                // it never becomes monstrous, no trigger) and not monstrous (CR 701.37a).
+                auto grow = [proj, n](GameState& g) -> bool
+                {
+                    const int si = BfIndex(g, proj);
+                    if (si < 0 || g.battlefield[static_cast<std::size_t>(si)].monstrous) { return false; }
+                    Permanent& gp = g.battlefield[static_cast<std::size_t>(si)];
+                    PutPlusCounters(g, gp, n);   // crosses as MsgKind::Counters
+                    gp.monstrous = true;
+                    return true;
+                };
+                auto own_flag = [src](GameState& g)
+                {
+                    const int i = BfIndex(g, src);
+                    if (i >= 0) { g.battlefield[static_cast<std::size_t>(i)].monstrous = true; }
+                };
+                if (MonstrousTriggerTargeted(pp))
+                {
+                    const DestroyTargetSpec spec = MonstrousTriggerSpecOf(*d);
+                    const std::uint32_t col = p.card.m_color_mask;
+                    const std::vector<int> ts = XTargets(c, [&](const Permanent& q) { return DestroyTargetLegal(X, 1, q, spec, col); });
+                    for (int t : ts)
+                    {
+                        if (c.window == Window::AfterCast && Narrow(c) && !SpellThreatens(c, src) && !In(SpellTargetNums(X, c.site), t)) { continue; }
+                        PushAbility(c, unusable, src, false, false, cost, 0, nm + " (monstrosity) -> " + NameOf(X, t),
+                                    [dd, spec, col, t, grow](GameState& g)
+                                    {
+                                        if (!grow(g)) { return; }
+                                        // The trigger, targeting `t` as it goes on the stack: a Phantasmal Image copy is
+                                        // sacrificed then; re-checked on resolution (CR 608.2b) by the shared core.
+                                        if (BfIndex(g, t) < 0 || SacrificeTargetedImageCopy(g, t)) { return; }
+                                        (void)ResolveDestroyTargetSpec(g, 1, *dd, spec, col, false, DestroyUpToArtEnchPin(std::vector<int>{ t }));
+                                    },
+                                    own_flag, out, t);
+                    }
+                    // No legal target at all (not merely none admitted by the window rule): the counters-only option.
+                    bool any_legal = false;
+                    for (const Permanent& q : X.battlefield)
+                    { if (q.controller_index == 0 && DestroyTargetLegal(X, 1, q, spec, col)) { any_legal = true; break; } }
+                    if (!any_legal)
+                    {
+                        PushAbility(c, unusable, src, false, false, cost, 0, nm + " (monstrosity, no target)",
+                                    [grow](GameState& g) { (void)grow(g); }, own_flag, out);
+                    }
+                }
+                else if (!pp.monstrous_destroy_all_non_subtype.empty())
+                {
+                    const std::string sub = pp.monstrous_destroy_all_non_subtype;
+                    PushAbility(c, unusable, src, false, false, cost, 0,
+                                nm + " (monstrosity: destroy all non-" + sub + " creatures)",
+                                [grow, sub, nm](GameState& g)
+                                {
+                                    // Untargeted: it resolves once triggered, whatever happens to Hythonia meanwhile.
+                                    if (!grow(g)) { return; }
+                                    const std::vector<int> nums = MonstrousDestroyAllVictims(g, sub);
+                                    if (!nums.empty()) { (void)DestroyAllTogether(g, 1, nums, nm, /*cant_regenerate=*/false, "creature(s)"); }
+                                },
+                                own_flag, out);
+                }
+            }
+        }
 #if MTG_W3OFF_HAVE_W1_2
         // TAP PINGERS (PG4: Razorfin Hunter, Goblin Sharpshooter): the Lavamancer shape. Goblin Sharpshooter's "whenever
         // a creature dies, untap" does not fire for our projection during X's turn (G8: our triggers resolve after the
@@ -660,6 +740,7 @@ unsigned OffTurnWindows(const GameState& own)
         const CardParams& pp = d->params;
         if (pp.maze_untap_prevent_attacker && !p.tapped)
         { m |= WindowBit(Window::AfterAttackers) | WindowBit(Window::AfterBlockers); }
+        if (pp.monstrosity_cost.has_value() && !p.monstrous) { m |= AllOffWindows(); }   // Gorgons: monstrosity
 #if MTG_W3OFF_HAVE_W1_2
         if (pp.tap_ping_damage > 0 && pp.tap_ping_any_target)
         { m |= WindowBit(Window::AfterAttackers) | WindowBit(Window::AfterBlockers) | WindowBit(Window::EndStep) | WindowBit(Window::AfterCast); }
@@ -792,6 +873,7 @@ unsigned OffTurnActiveWindows(const GameState& active)
         const CardDefinition* d = Def(p.card);
         if (d == nullptr) { continue; }
         any = any || d->params.maze_untap_prevent_attacker;
+        any = any || (d->params.monstrosity_cost.has_value() && !p.monstrous);   // Gorgons: monstrosity after blockers
 #if MTG_W3OFF_HAVE_W1_2
         any = any || (d->params.tap_ping_damage > 0 && d->params.tap_ping_any_target);
 #endif
@@ -804,6 +886,7 @@ unsigned OffTurnActiveWindows(const GameState& active)
             const CardDefinition* d = Def(h);
             if (d == nullptr) { continue; }
             any = any || d->params.maze_untap_prevent_attacker;
+            any = any || d->params.monstrosity_cost.has_value();   // Gorgons: a Gorgon cast this turn may activate it
             if (!d->card.IsInstant()) { continue; }
 #if MTG_W3OFF_HAVE_P1A
             any = any || HasExactDestroyTarget(d->params);
@@ -887,6 +970,67 @@ void OffTurnActiveOptions(const GameState& active, const duelhook::PrioritySite&
         }
 #endif
         if (out.size() != before) { done.push_back(nm); }
+    }
+    // GORGONS: MONSTROSITY of our own (Keepsake Gorgon / Hythonia the Cruel) after blockers: no {T}, so an ATTACKING
+    // (tapped) Gorgon may activate it -- the counters land before combat damage, Keepsake's trigger kills a blocker (or,
+    // by default, any legal creature of theirs: ActiveTargetNums), Hythonia's wipes every non-Gorgon creature. The whole
+    // action is `pay_active` (the mana, then the shared resolver ResolveMonstrosity with no nested priority point).
+    // Keepsake with no legal target: the counters-only option. Searched against pass; no prune.
+    {
+        std::vector<std::string> mdone;
+        for (const Permanent& p : X.battlefield)
+        {
+            if (p.controller_index != 0) { continue; }
+            const CardDefinition* d = Def(p.card);
+            if (d == nullptr || !MonstrosityActivatable(p, *d)) { continue; }
+            const std::string nm = p.card.m_name.str();
+            const std::string key = nm + (p.tapped ? "#t" : "#u");
+            if (std::find(mdone.begin(), mdone.end(), key) != mdone.end()) { continue; }
+            const ManaCost cost = EffectiveActivationCost(X, 0, p.card, *d->params.monstrosity_cost);
+            std::vector<int> un{ p.card.m_number };
+            if (!CanPayLive(X, un, cost)) { continue; }
+            const int src = p.card.m_number;
+            const CardDefinition* dd = d;
+            const std::size_t before = out.size();
+            auto push = [&](int t, const std::string& label)
+            {
+                Option o;
+                o.label = label;
+                o.order_target = t > 0 ? t : 0;
+                o.pay_active = [src, dd, cost, t](GameState& g)
+                {
+                    if (BfIndex(g, src) < 0) { return; }
+                    std::vector<int> unp{ src };
+                    if (!PayMana(g, unp, cost)) { return; }
+                    const int si = BfIndex(g, src);   // re-found: a payment may erase entries (a cracked Treasure)
+                    if (si < 0) { return; }
+                    (void)ResolveMonstrosity(g, 0, si, *dd, t, /*flt=*/2, /*inline_point=*/false);
+                };
+                out.push_back(std::move(o));
+            };
+            if (MonstrousTriggerTargeted(d->params))
+            {
+                const DestroyTargetSpec spec = MonstrousTriggerSpecOf(*d);
+                bool any_legal = false;
+                for (const Permanent& q : X.battlefield)
+                { if (DestroyTargetLegal(X, 0, q, spec, p.card.m_color_mask)) { any_legal = true; break; } }
+                if (!any_legal) { push(0, nm + " (monstrosity, no target)"); }
+                else
+                {
+                    std::vector<int> cand;
+                    for (int t : ActiveTargetNums(X, site))
+                    {
+                        const int i = BfIndex(X, t);
+                        if (i >= 0 && DestroyTargetLegal(X, 0, X.battlefield[static_cast<std::size_t>(i)], spec, p.card.m_color_mask))
+                        { cand.push_back(t); }
+                    }
+                    for (int t : Fold(X, cand)) { push(t, nm + " (monstrosity) -> " + NameOf(X, t)); }
+                }
+            }
+            else if (!d->params.monstrous_destroy_all_non_subtype.empty())
+            { push(0, nm + " (monstrosity: destroy all non-" + d->params.monstrous_destroy_all_non_subtype + " creatures)"); }
+            if (out.size() != before) { mdone.push_back(key); }
+        }
     }
     // Instants from our hand at the responder's blockers (any of its legal permanents by default: ActiveTargetNums).
     std::vector<std::string> names;

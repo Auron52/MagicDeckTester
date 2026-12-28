@@ -245,6 +245,9 @@
 // PREMERGE-INT: wip/ctl-nogreedy adds Permanent::cant_regen_this_turn (Jaya Ballard) as one more bit of the same run
 // (27 bits with Maze, still inside the fourth byte): +0, 344 expected. MEASURE.
 // MEASURED at the integration build (wip/ctl-integrated, GCC, 2026-12-25): the computed value holds.
+// Gorgons (2026-12-28): Permanent::monstrous joins the run, and storage_hold_this_turn (a whole bool before it) became a
+// 1-bit member of the same run to make room: 34 bits in 5 bytes from offset 167 (chosen_color stays at 172) -- 344,
+// MEASURED with an offsetof probe under -fsyntax-only (GCC). monstrous is folded EXACT-MATCH in Build when set.
 static_assert(sizeof(Permanent) == 344,
               "Permanent changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -1884,6 +1887,9 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         if (p.chosen_player >= 0) { mfold(0xD011ull); mfold(static_cast<std::uint64_t>(p.chosen_player)); }
         // P15: Karn +1's "until your next turn" animation survives cleanup -- EXACT-MATCH, folded when set.
         if (p.mv_animated_p0 || p.mv_animated_p1) { mfold(0xCA2Eull); mfold((p.mv_animated_p0 ? 1u : 0u) | (p.mv_animated_p1 ? 2u : 0u)); }
+        // Gorgons: MONSTROUS (Keepsake Gorgon / Hythonia) -- persistent, EXACT-MATCH (a monstrous Gorgon has no second
+        // monstrosity; neither side dominates the other in general), folded when set.
+        if (p.monstrous) { mfold(0x30A57E05ull); }
         if (p.linked_exile_number != 0) { mfold(0x11E7Eull); mfold(static_cast<std::uint64_t>(p.linked_exile_number)); }
         if (!p.lens_imprinted_land.empty())
         { mfold(0x1E45ull); mfold(std::hash<std::string>{}(p.lens_imprinted_land.str())); }

@@ -557,6 +557,15 @@ enum class PermAbilityMode
     TapPlayerExileGyCard,
     ExileSelfExileAllGyDraw,
     StoneBrainExtirpate,
+    // Gorgons (Keepsake Gorgon / Hythonia the Cruel): "{cost}: Monstrosity N. (If this creature isn't monstrous, put N
+    // +1/+1 counters on it and it becomes monstrous.)" + "When this creature becomes monstrous, <trigger>"
+    // (CardParams::monstrosity_cost / monstrosity_counters / monstrous_destroy_*; resolver ResolveMonstrosity,
+    // SpellEffects.h "GORGONS: MONSTROSITY"). NO {T} (in PermAbilityTaps' exclusion list): legal while summoning-sick or
+    // tapped, at instant speed. Once per OBJECT in practice: Permanent::monstrous makes a second activation a no-op, so
+    // it is never offered. Keepsake's trigger TARGET rides Action::sac_victim_id (TapTargetPumpPinScope's target);
+    // Hythonia's doomed-mana pre-float pin (1 = float, 2 = no float, 0 = unpinned) rides chosen_x (the pin's x).
+    // Appended LAST so every existing mode's numeric value (plan signatures, ActKey slots) is kept.
+    Monstrosity,
 };
 // W1-8: the modes whose pins ride W18PinScope (chosen_x + tutor_target), and the ones whose COST exiles the source
 // ("Exile this artifact" / "Exile The Stone Brain": face up, never the graveyard -- ExileSourceAsCost, never
@@ -572,6 +581,10 @@ inline bool PermAbilityExilesSelf(PermAbilityMode m)
 }
 // P1b: is `m` one of the typed destroy-target ACTIVATIONS (its target rides Action::sac_victim_id)? One predicate for
 // every pin / signature / label site that lists the target-carrying modes.
+// Gorgons: the Monstrosity activation (Keepsake Gorgon / Hythonia the Cruel). Its own predicate (NOT folded into
+// IsTypedDestroyAbilityMode, whose readers assume a typed destroy activation's spec / resolver); every pin / signature /
+// label site that lists the target-carrying modes reads it beside that one.
+inline bool IsMonstrosityMode(PermAbilityMode m) { return m == PermAbilityMode::Monstrosity; }
 inline bool IsTypedDestroyAbilityMode(PermAbilityMode m)
 {
     return m == PermAbilityMode::SacDestroyLand || m == PermAbilityMode::SacDestroyTarget
@@ -632,7 +645,8 @@ inline bool PermAbilityTaps(PermAbilityMode m)
         && m != PermAbilityMode::TurnFaceUpLate
         && m != PermAbilityMode::SacDestroyTarget     // P1b Sylvok Replica: "{G}, Sacrifice this creature" -- no {T}
         && m != PermAbilityMode::DestroyArtifactMvX   // P1b Gorilla Shaman: "{X}{X}{1}:" -- no {T}
-        && m != PermAbilityMode::ExileSelfExileAllGyDraw;   // W1-8 Relic of Progenitus: "{1}, Exile this artifact" -- no {T}
+        && m != PermAbilityMode::ExileSelfExileAllGyDraw    // W1-8 Relic of Progenitus: "{1}, Exile this artifact" -- no {T}
+        && m != PermAbilityMode::Monstrosity;               // Gorgons: "{5}{B}{B}: Monstrosity 1" -- no {T}
     // SacLandSearch (Evolving Wilds / Myriad Landscape) is deliberately ABSENT: its cost has {T}.
     // SacLifePerCreature (Blighted Steppe) and TapLifegain (Wellwisher) are deliberately ABSENT --
     // this is an EXCLUSION list, so anything not named here taps, which is what both want. Adding
@@ -819,7 +833,10 @@ struct Permanent
                                             // read for a permanent whose card has a non-empty echo_cost, so
                                             // it is inert (never inspected) for every non-echo deck ->
                                             // byte-identical.
-    bool      storage_hold_this_turn = false; // #6 human-play tap-vs-charge: when the non-clairvoyant
+    // Gorgons: a ONE-BIT field since 2026-12-28 (was a whole bool) so the bit-field run below has room for
+    // Permanent::monstrous (and the Xathrid petrification bits) without growing sizeof(Permanent) (344). Semantics
+    // unchanged; nothing takes its address.
+    bool      storage_hold_this_turn : 1 = false; // #6 human-play tap-vs-charge: when the non-clairvoyant
                                            // human elects to HOLD a charged storage land this turn (build
                                            // the battery rather than burst now), this flags it not-live
                                            // (StorageSourceLive returns false) so it is never tapped for
@@ -1037,6 +1054,16 @@ struct Permanent
     bool      hexfrom_b            : 1 = false;
     bool      hexfrom_r            : 1 = false;
     bool      hexfrom_g            : 1 = false;
+    // Gorgons (Keepsake Gorgon / Hythonia the Cruel): MONSTROUS (CR 701.37b) -- a designation of THIS OBJECT, not an
+    // ability: it survives ability loss and type change, and a new object after a zone change starts without it (CR
+    // 400.7; every entry constructs a fresh Permanent). Set only by ResolveMonstrosity (both worlds) and by the duel
+    // responder's resolve_own; never cleared. It makes a second Monstrosity a no-op (CR 701.37a), so the activation is
+    // never offered once set. FUTURE-DETERMINING and permanent: folded NONZERO-gated into every per-permanent state key
+    // (BuildSimKeyBase, FoldPhysicalCards, FungibilityKey, BoardSignature, dominance::Build, the fold refusals, the
+    // payment parity check) and carried on the duel wire. One more bit of this run (storage_hold_this_turn joined the
+    // run to make room: 34 bits in 5 bytes from offset 167, sizeof unchanged -- MEASURED with -fsyntax-only offsetof).
+    // Never set for any other deck -> byte-identical.
+    bool      monstrous            : 1 = false;
     std::uint32_t TempHexproofFromMask() const
     {
         return (hexfrom_w ? 1u : 0u) | (hexfrom_u ? 2u : 0u) | (hexfrom_b ? 4u : 0u) | (hexfrom_r ? 8u : 0u)
