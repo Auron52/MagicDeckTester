@@ -100,22 +100,67 @@ lists alive at once (the searched main inside nested rollouts), and their boards
 Vraska on board) with no identical-target redundancy left. So F6 lowers the worst Oko boards but not the per-game peak
 distribution as a whole.
 
-**Stage 4 verdict after F6 (2026-12-28):** not yet safe at full cores under a 17-18 G cap with the default
+**Stage 4 verdict after F6 (2026-12-28; unchanged after F7, below):** not yet safe at full cores under a 17-18 G cap with the default
 `MTG_ANALYZE_ADMIT_PCT=50`. Single games still peak at 1.4-3.0 G (gi 3, gi 6, gi 7 above), so a pooled run admitting
 to ~8.5-9 G can still be overrun by a few concurrent heavy games. Options for the next run: a lower admit fraction
 (~25-35%), and the two levers below.
 
+## Shrinking the list: F7, the Food powerset (2026-12-28, DONE, default ON)
+
+Flag `MTG_PW_FOOD_SOURCE_FOLD` (EnvOn, **default ON**; `=0` restores the powerset and is the A/B arm). Two pieces, one lever:
+
+* **Engine** (`TurnSolver.cpp` `ActivationEquivTag`): a new provider hook,
+  `DecisionProvider::TokenActivationSourceFoldAllowed(state, token)` (default false: no token is ever folded), lets a
+  provider admit a TOKEN to the interchangeable-source fold that `PermIsPlainForFold` otherwise refuses. Membership is
+  then exact identity, not plainness: the tag mixes the token's full `RemovalSelfTargetFoldKey` (every per-permanent
+  field, attachments, other permanents' references to it) and its controller. `FinalizeFoldTags` still applies both of
+  its conditions (identical actions; one action per source) and numbers members oldest-first, so a plan eats the OLDEST
+  k of n identical Foods, never "which k". A non-token never reaches the hook (byte-identical for every other deck).
+* **Provider** (`PlaneswalkersProvider`): admits our own non-Elked Food tokens, except while a Nicol Bolas,
+  Planeswalker of ours is on the battlefield or in hand; and opts the deck into `FoldSearchOdometerOptIn`. That second
+  part is load-bearing: the canonical prefix is applied on the SEARCH's own subset walk only for an opted-in deck (the
+  greedy walk always applies it). Without it the Foods were tagged (verified in a plan dump: `e<tag>.0` .. `.3`) but the
+  searched main still enumerated all 16 subsets. The opt-in also folds the list's other exact classes in the search;
+  walkers rarely fold there (a walker's cast + activate variants share its hand slot, which fails condition 2).
+
+**Soundness** (full argument at `PlaneswalkersProvider::TokenActivationSourceFoldAllowed`): every autonomous reader of
+WHICH Food a plan eats in this list --
+(1) each Food's own activation (condition 2);
+(2) Oko +1: under F6 it names the YOUNGEST member y. A dropped {Elk y, eat S}: if y is not in S, k <= n-1 so the oldest
+k exclude y, an exact relabelled twin; if y is in S, the Elk resolves first, so "eating" y is no sacrifice (sick: skipped;
+else the Elk is tapped and {2} paid for nothing), weakly dominated by {Elk y, eat the oldest k-1}, which is kept. With F6
+off, a borrowed +1, or a cast variant, every Food is a target, so any {Elk x, eat S} relabels exactly;
+(3) Bolas, Planeswalker +3 names the OLDEST member of a noncreature class, which the prefix always spends, so the fold is
+OFF while he is ours on the battlefield or in hand;
+(4) Teferi -3 never targets our tokens; every other own-target option is human-only or creature-only;
+(5) everything else is symmetric in identical Foods (the sacrifice, LKI death damage, life gained, artifact / token
+counts, and later decisions on a board equal up to which identical Foods remain).
+Human play is never folded.
+
+Measured: flag ON vs `=0` on the SAME binary, paired, single games, d5 b20, no profile, `MTG_AXES_MEM_TRACE=2`, box lane
+`MTG_RSS_CAP_GB=6` (lists >= 10k plans, post-breakpoint):
+
+| game | `=0`: peak RSS / lists / sum of plans / max (>= 100k) | ON: peak RSS / lists / sum / max (>= 100k) | note |
+|---|---|---|---|
+| gi 5 | 1.18 G / 266 / 9,437,046 / 132,288 (14) | **1.08 G** / 384 / 7,822,800 / 132,288 (2) | every Food-board list shrinks ~3.2x: the twelve 122,878-124,512 lists -> <= 38,976; early ones 39,696 -> 12,480, 95,352 -> 27,960. The two 132,288 lists left are a NON-Food board (Sorin's Vampire tokens, Jace / Garruk / Nissa, Elspeth in hand), in both arms. Same result (won T7). |
+| gi 3 | 1.36 G / 284 / 7,977,632 / 58,416 (0) | 1.43 G / identical lists | no Food board; RSS difference is run-to-run noise |
+| gi 6 | 1.94 G / 600 / 17,447,850 / 80,736 (0) | 2.02 G / identical lists | no Food board |
+| gi 7 | 2.98 G / 326 / 11,975,238 / 190,176 (28) | 3.00 G / 325 / 11,948,478 / 190,176 (28) | three Foods on board, but no plan of the 190k list activates one (the mana goes to casts): its width is hand casts (2 Oath of Liliana, 2 Doubling Season, Ajani) x seven walkers |
+
+Unit tests: 5 F7 cases (`Cost fold F7*`: class + oldest-first ords with the provider, untagged without it; composes with
+F6 -- the Elk target is the LAST ord; differing Foods split; OFF with Bolas in hand / on the battlefield; the hook admits
+only our Food tokens) plus the opt-in; `Cost fold*` 20 / 20. Full `mtg-test` 5510 / 5512, the same two pre-existing
+failures (fixed on origin by d462dbb24). `MTG_FOLD_VERIFY` (the twin-recoverability verifier) could not be run: with its
+census it passes 6 G on gi 5 even at d3 and the lane cap aborts it.
+
+**What F7 does not fix:** the same as F6 -- gi 3, gi 6 and gi 7 peak on lists that are walker x hand-cast products with
+no identical sources, so their per-game peaks (1.4 / 2.0 / 3.0 G) are unchanged. The Food powerset was the biggest
+REDUNDANT axis on the measured boards; what is left is real choice, which only a cheaper representation (item 2 below)
+or the admission fraction addresses.
+
 ## Still open
 
-1. **Identical Food tokens' activations are a full powerset.** On the gi 5 F6 board every Food is activated in 50% of
-   the plans independently -- the Food axis is 2^4 = 16 where the outcomes depend only on HOW MANY (5): a further ~3.2x
-   on exactly these boards. The engine's interchangeable-source fold (`ActivationEquivTag`, canonical "oldest k"
-   prefix) already does this for plain permanents but `PermIsPlainForFold` refuses every TOKEN. A provider-gated token
-   fold is sound only with two conditions checked: (a) it composes with F6 (prefix = oldest, Elk = youngest; a plan that
-   Elks a Food and also eats it maps to "Elk the youngest, eat one fewer" -- exact when the Elk is summoning-sick, else
-   dominated: the engine taps the Elk and pays {2} for nothing); (b) it must stay OFF while a Bolas, Planeswalker +3 can
-   name our oldest Food (the prefix always contains it, so "destroy one Food, eat k others" would need k+1 affordable
-   activations). Engine change (TurnSolver.cpp), not done here.
+1. ~~Identical Food tokens' activations are a full powerset.~~ DONE as F7 (section above).
 2. **A lazy or index-based candidate list** (`Action` is 680 bytes and every plan owns copies of its
    cands): the general fix for every deck whose turn is a wide cross product (NivMizzetCombo, Coin Flip,
    Boars and now Planeswalkers have each hit this shape), and the only one that reaches gi 3 / gi 6. See

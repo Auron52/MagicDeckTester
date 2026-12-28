@@ -472,6 +472,17 @@ validate it as a play change (smoke / regression GT). Measurements and what it d
 cost-fold cases pass; full `mtg-test` 5505 / 5507, the 2 failures -- `test_cumulative_upkeep` Moltensteel,
 `test_leaf_game_over` -- fail identically in every earlier run of this worktree since 12-24).
 
+### F7 identity -- the Food powerset (2026-12-28, Stage 4 memory)
+
+Flag `MTG_PW_FOOD_SOURCE_FOLD` (EnvOn, **default ON**; `=0` = every subset of Foods). Our identical Food tokens (equal
+`RemovalSelfTargetFoldKey` + controller) join the engine's interchangeable-source fold through a new provider hook
+(`DecisionProvider::TokenActivationSourceFoldAllowed`, default false), so a plan eats the OLDEST k of n, never "which k";
+OFF while a Nicol Bolas, Planeswalker of ours (battlefield / hand) could +3 our oldest Food. The deck also opts into
+`FoldSearchOdometerOptIn` (same lever), without which the canonical prefix never runs on the search's own walk. SOUND
+(identity, with one dominance leg: Elking the youngest Food and also "eating" it wastes {2}); proof at the definition.
+Measured ~3.2x on every Food-board list, gi 5 peak 1.18 -> 1.08 G; gi 3 / 6 / 7 unchanged (no redundant Food axis):
+`docs/design/planeswalkers-stage4-memory.md`. A play change: validate with smoke / regression GT.
+
 ## Batch E -- USER rulings 12-17 + the list correction (2026-12-26)
 
 ### USER rulings 2026-12-26 (verbatim; the ledger's Q1-Q5 + the Bolas +1 question, renumbered 12-17)
