@@ -108,3 +108,15 @@ Branch `wip/duel-fetchhold` (worktree `/workspaces/MagicDeckTester/.claude/workt
   - EOT crack key lines in fh1: 5 (`grep 'end-of-turn crack keys' build/scratch/fetchhold/fh1/batch.err`).
 * Goldfish (A+B binary): identical. fh2 replay and fh2 goldfish NOT started.
 * No jobs of this agent are running.
+
+## Agent 2 (2026-12-28): remaining list DONE
+
+All seven remaining items are done; results in `logs/duel/duel-fetchhold.md` (sections from "The fix" on).
+* fh2 goldfish: byte-identical (`build/scratch/fetchhold/gf/fh2/`).
+* fh2 replay: 10 identical, 6 diverge, winners unchanged; verdicts 2 better / 2 neutral / 2 worse (both worse vs Burn,
+  from plateau / K tie-break keys, not fetch code).
+* Census T1: K=8 noise (K=16: crack+Ponder 9/16 vs hold 6/16; fh2 K=8 also picks crack+Ponder). No fix.
+* Extra: WP-combined replay (`wip/duel-fetchhold-wp`, local only; `bin/mtg.fhwp`) -> suspected nck::RootKey /
+  dig_choice scored-vs-executed mismatch (open question 2 in the findings doc).
+* A/B pair written, not run: `build/scratch/bigq/jobs/2047-fetchhold_off.job.pending`, `2048-fetchhold_on.job.pending`.
+* No jobs running.
