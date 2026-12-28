@@ -236,3 +236,35 @@ Both new bucket flags are OFF in that diagnostic so original heavy boards remain
 Curses owner has final-label 40/40 identical and multi-depth non-convergence/divergence 0/80;
 bucket revision fixes/tests are still uncompiled. Coin build and pooled B/recovery chains remain
 queued behind the PW baseline build. No shared-branch landing or new profile generation started.
+
+### Codex checkpoint after baseline verification (20:57 UTC)
+
+- PW baseline source `a55ac2d60`: Release + explicit full-unit target builds rc0; focused22/23,
+  full **5798/5799** cases (**4,100,139/4,100,140** assertions), only new counter-powered Oko
+  fixture line651 fails. All8PW/FiveColour scenariosPASS. Baseline mtg + mtg-test and SHA256
+  identities retained at `build/scratch/claude-pw-land/bin-a55ac2d60/`.
+- Root fixed the leftover Oko value gate (first target filter had been corrected, second filter
+  still used EffectivePower). Per-job `MTG_ELK_BASE_POWER` OFF reproduces the inherited bug.
+  Bucket+storage source fixes independently reviewed; separate guarded PW kill-only no-free-turn
+  certificate also source-reviewed. No NEW code build/runtime result yet.
+- PW landing branch rebased onto shared149, integrated9rootWIPcommits, pushed with explicit lease
+  at **c0f494504**. Frozen build3 PID**1259027**, native**38810**, completion waiter**134** verified;
+  script `build/scratch/claude-pw-land/build3-codex.sh`. It waits Curses FINAL_BUILD.DONE rc0 before
+  common buildlock +lane2/cap3GB. Source guard pins c0f494504. Next: new focused/fullunits/scenarios,
+  exact-storage pooledmanifest, kill-only oracle+play A/B, bucketsquality/effort, profile+finalcost.
+- Curses first build is non-final (older provider object); mandatory incremental rerun wrapper
+  **1259334**/session**65527** applies deferred net-core patch under commonlock and writes
+  `build/scratch/claude-curses/land/FINAL_BUILD.DONE`. Root waits this stable path. The two viewer
+  audit flags are resolved by targeted real prompts; noenginegap. Owner retains source/build/gates.
+- Coin one-TU bounded incremental overlap was explicitly coordinated after rootunits freed2slots:
+  finalbuild passed28.82s, peak1,625,844KiB; noenginechange. Fullunits→B PID1256961/session86316,
+  recovery1256962/session57306; waiter59. Root's broadPWbuild does not overlap another broadbuild.
+- Root owns shared Panglacial Wurm reference snapshot gap: fetched onlythatrow through canonical
+  `audit_card_fields.py --cards <scratch-one-card-json> --update`; offline PRIMARY audit now
+  1113checked, no hardmismatch/unfetched/staleallowlist. Separate data-only commit for childcherry-pick.
+- Stage4 inherited python738193/engine738218 continues; most recent completedgi706, last reported
+  700/1000cardscoreprogress, RSS~4.8GiB. Root30min/separate2h/completiontimer8 remainsactive;
+  standby continuity_backup owns verifiedtimer32 and explicitly covers Triple410080704 too.
+- Triple remains410080704, no newengine/build started. Read-only current-source unit Ninja dry-run
+  needs450steps, so no bounded incremental exception. Keep sourcefreeze +queue behind PW/Curses.
+  Cost/A-B, recoverygi103, profile/suite/gates remainowed. No fresh mulligan-table generation started.
