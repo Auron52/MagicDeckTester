@@ -93206,6 +93206,16 @@ std::vector<std::string> CursesProvider::TutorCandidates(const GameState& s, int
             const int life = s.players[static_cast<std::size_t>(1 - controller)].life;
             keep_blood = burn > 0 && burn * mult + upkeep >= life;
         }
+        // THE PROPOSED AMENDMENT (agent, 2026-12-28; USER-owned, DEFAULT OFF until the USER rules): with a Misfortunes
+        // already ours, Bloodletting stays a second searched variant beside Thirst. Root cause from the ab2hg A/B (prune
+        // off was faster in 2HG gi47 / gi107 / gi182 by fetching Bloodletting): Misfortunes' next upkeep fetches Thirst
+        // anyway (CursesSituationalTutorOrder, rule 2a), so the transmute's Thirst duplicates it while Bloodletting
+        // doubles the Thirst + Bolt damage that follows (the USER's own Misfortunes line 1, "If we have a damage source
+        // already ... getting Bloodletting ... is pretty good").
+        static const bool s_blood_mis = EnvOn("MTG_CURSES_TRANSMUTE_BLOOD_WITH_MIS");   // DEFAULT OFF (USER-owned)
+        if (!keep_blood && have_mis && !blood.empty() && blood != names.front()
+            && heurarm::Flag(heurarm::CURSES_TRANSMUTE_BLOOD_WITH_MIS, s_blood_mis))
+        { keep_blood = true; }
         names.resize(1);
         if (keep_blood) { names.push_back(blood); }
     }

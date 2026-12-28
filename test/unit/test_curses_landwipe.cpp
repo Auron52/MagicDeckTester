@@ -1161,6 +1161,34 @@ TEST_CASE("Curses: Brainspoil's transmute finds Misfortunes, or Thirst when we a
     CHECK(v.size() >= 2);
 }
 
+// The agent's PROPOSED amendment (2026-12-28, USER-owned, DEFAULT OFF): MTG_CURSES_TRANSMUTE_BLOOD_WITH_MIS keeps
+// Bloodletting beside Thirst when a Misfortunes is already ours (its next upkeep fetches Thirst anyway).
+TEST_CASE("Curses: MTG_CURSES_TRANSMUTE_BLOOD_WITH_MIS (default OFF) keeps Bloodletting beside Thirst with a Misfortunes ours")
+{
+    heurarm::Clear();
+    GameState s = LwGateBase();
+    for (const char* nm : { "Curse of Bloodletting", "Curse of Thirst", "Curse of Misfortunes" })
+    { s.players[0].library.push_back(LwCard(nm, 700 + static_cast<int>(s.players[0].library.size()))); }
+    s.players[0].hand.push_back(LwCard("Curse of Misfortunes", 660));
+    const CardParams tp = TransmuteSearchParams(LwCard("Brainspoil", 650));
+    std::vector<std::string> v = LwProv().TutorCandidates(s, 0, tp);   // default OFF: the USER's prune exactly
+    REQUIRE(v.size() == 1);
+    CHECK(v.front() == "Curse of Thirst");
+    {
+        LwArm on(heurarm::CURSES_TRANSMUTE_BLOOD_WITH_MIS, 1);
+        v = LwProv().TutorCandidates(s, 0, tp);
+        REQUIRE(v.size() == 2);
+        CHECK(v[0] == "Curse of Thirst");
+        CHECK(v[1] == "Curse of Bloodletting");
+        // No Misfortunes of ours: the amendment does not apply.
+        GameState t = s;
+        t.players[0].hand.pop_back();
+        v = LwProv().TutorCandidates(t, 0, tp);
+        REQUIRE(v.size() == 1);
+        CHECK(v.front() == "Curse of Misfortunes");
+    }
+}
+
 // The USER's Bloodletting exception (2026-12-27): "Maybe if you have a hand that would be lethal after landing it via bolts?"
 TEST_CASE("Curses: the transmute prune keeps Bloodletting as a second variant when our Bolts become lethal with it")
 {
