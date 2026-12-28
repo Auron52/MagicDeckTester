@@ -128,3 +128,63 @@ output it would have written, and replay them (work counters via workctr::IncRep
 confirm-mode example) recovers at d5 b0 and d8 b0 and is not caused by the trial's billing (MTG_LINEPAYS_TRIAL_NOBILL) or
 by routing inside an apply; its vetoes (MTG_LINEPAYS_WALKS_TRACE=4) are drops the applier really makes. Details and next
 tests: logs/step2/step2-walks-handoff2.md.
+
+## Handoff 3 (2026-12-27 night): soundness first, the cheap refusal, the activation-only ENUM-GAP
+
+Rebased onto origin/phase-1-2-deck-analyzer 4df8cc9d7 (batch 9, payer strands: activation payments as line records,
+MTG_LINE_PAYER_ACTS) with no conflicts. Flag-off identity against the landed batch-9 binary: see "Identity" below.
+
+### Maze's End gi 4 (seed 8910005, d5 b20: off T5, CONFIRM / FULL T6) -- not a false "no"
+
+* Memo hypothesis REFUTED: with the verdict memo bypassed (`MTG_LINEPAYS_WALKS_NOMEMO=1`, new diagnostic) CONFIRM and FULL
+  still win T6. (The game-scoped memo key already carries every library in full, `spsx::LibSig`.)
+* Every trial of the game runs inside a ROLLOUT (`rnest=1`, `MTG_LINEPAYS_WALKS_TRACE` on turns 2-5; none at the search's
+  own nodes): 17 on T4, 4 on T5, all on `{X, Maze's End activation}` subsets that the applier really drops (the
+  activation unpaid after Guild Summit's ETB, or `noTap`). They are vetoes of real phantoms inside the beyond-horizon
+  playout (the permitted greedy), which changes the playout's pick and so the root's estimate at a finite budget. The
+  game recovers at d5 b0 and d8 b0 (handoff 2), i.e. it meets the d8 b0 bar. Not caused by billing (NOBILL), routing
+  inside an apply, the memo, or activation-only verdicts (`MTG_LINEPAYS_ACT_DROP_OK=1`, new diagnostic: still T6).
+
+### Maze's End gi 266 (seed 8910267, d8 b0: off T6, CONFIRM / FULL T7) -- a FALSE "no", fixed
+
+* Play first differs at T4 (off: Boros Guildgate + Maze's End activation, fetching Baldur's Gate; CONFIRM: the land only).
+  No trial runs on T2-T5 boards; all 257 run on T6 boards inside the T4 search (`rnest` 0 and 1), and CONFIRM vetoed
+  every one of them (0 yes): `{Guild Summit, ..., Maze's End activation}` -> `Maze's End (activation)` unpaid.
+* SHADOW mode (the trial runs, the native verdict is kept) wins T6: the trial leaves no trace, the verdict is the cause.
+* Mechanism: the walk asks about a subset BEFORE the plan's axes are expanded. Guild Summit's Gate count is a searched
+  ETB axis (`chosen_x` = N + 1, 0 = unpinned); the trial applied the unpinned cast, which resolves at the provider's
+  pay-first default and tapped the Gates the trailing Maze's End activation needed. The decline clone (N = 0) pays the
+  whole subset -- the native walk, which never taps for the ETB, admitted it. So the trial refused a line the search can
+  play: a false "no".
+* Fix (TurnSolver.cpp, the trial's probe plan): a searched resolution choice that spends mana sources is taken at its
+  mana-maximal value -- an unpinned Guild Summit is pinned to N = 0 for the trial. No branch is added (the trial is still
+  one apply; the decline clone is already on every Summit axis).
+
+### FULL mode's CPU: the two routes the parent asked to compare
+
+**Route A, a cheap refusal before the trial (`MTG_LINEPAYS_CHEAP_NO`, built; 1 refuses, 2 shadow-verifies).**
+`LinePaysColourShort` (TurnSolver.cpp, after `SpwfProvablySupplyShort`): the SUMMED bill of the subset, paid by the payer
+itself (`TapForCostDirect`, colour-exact) from a copy of the enumerated board, with the subset's own arrivals credited
+as wild floating mana (any colour, `{C}` included). The arrival credit is exactly the supply terms of the walk's
+existing sound bound (`SpwfProvablySupplyShort` now reports them through an optional `out_credit`: land-Aura bonuses,
+devotion and scaled growth, an untapper's lands); where that bound bails (a member it does not price) the refusal
+bails too, and it also bails on any member that is not a hand cast, a ritual, a mana-permanent cast, and any cost not
+stated as mana (alternative / free / evoke / convoke / delve / emerge / phyrexian / twobrid / Soulfire / surge /
+spectacle / madness / kicked / adventure / bestow / face-down / replicate / splice). Soundness argument: paying the
+casts one at a time in any order from that board spends disjoint untapped sources and floats, so a sequence that pays
+them all pays the sum from the union of its taps (the line payer's own RestBound relaxation). It runs muted (no work
+counters) and outside any activation line record. Shadow verification: below.
+
+**Route B, keep the walks and let each walk step pay through the line payer.** This is, in substance, what the native
+walks already do since the line payer became unconditional: `SeqWalkFixedOrderImpl` pays every cast with the line
+payer's per-cast hooks (`CastPre` / `PinPay` / `TapForCostDirect` / `CastPost`), and a failed walk re-runs under
+`linepay::WalkLinePay` with the restart backtracker (walk pass 2; `SubsetPayableWithFiltersWalk` likewise). What the
+walks do NOT share with the applier is everything between the payments: they model each cast's resolution themselves
+(creatures pushed onto the board, producers through their own branches, ETBs not fired -- Guild Summit's Gate taps,
+Maze's End's put -- no Treasure from an instant or sorcery, SacForMana / Suspend / most activations refused as
+unmodelled). The CMP census (v7) put the disagreement there: ~43K trial-yes/walk-no and the CONFIRM vetoes (14% of the
+native yeses) are resolution-model differences, not payment differences. So route B costs what the native walk costs
+(~10-20 us a walk, i.e. no excess), and is sound exactly as far as the native walk is: it keeps both the phantom yeses
+and the false noes the step exists to remove. It cannot replace the trial; making it sound means making the walk an
+applier, which is route A's trial. Route B is therefore not a candidate; the comparison is route A's cheap refusal
+against no refusal.

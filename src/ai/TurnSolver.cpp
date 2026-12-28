@@ -13142,9 +13142,12 @@ static bool LinePaysColourShort(const GameState& state, const std::vector<Action
     t_cn.floating_mana.wild += credit;
     t_cn.floating_mana.wild_c += credit;   // an arrival credited as any mana, {C} included
     ++workctr::t_mute;   // leaves no trace on the priced meter
+    linepay::ActScope* const act_scope = linepay::t_act_scope;   // ...nor on an enclosing activation's line record
+    linepay::t_act_scope = nullptr;
     bool ok = true;
     try { ok = TapForCostDirect(t_cn, sum, fc); }
     catch (...) { ok = true; }
+    linepay::t_act_scope = act_scope;
     --workctr::t_mute;
     return !ok;
 }
@@ -86898,8 +86901,8 @@ static int LinePaysWalkRoute(const GameState& state, const std::vector<Action>& 
         // The drops, read as the mana oracle's engine realisation reads them (ManaOracle.cpp EngineApply): every cast
         // (g_play_dropped_cast_sink, rewound by a line-payer restart) and every activation (g_act_drop_sink) the apply
         // declared and did not make, for any reason.
-        thread_local std::vector<std::string> t_cast_drops, t_act_drops;
-        t_cast_drops.clear(); t_act_drops.clear();
+        thread_local std::vector<std::string> t_cast_drops, t_act_drops, t_reasons;
+        t_cast_drops.clear(); t_act_drops.clear(); t_reasons.clear();
         std::vector<std::string>* const saved_cast = g_play_dropped_cast_sink;
         std::vector<std::string>* const saved_reason = g_play_dropped_reason_sink;
         std::vector<std::string>* const saved_act = g_act_drop_sink;
@@ -86914,6 +86917,11 @@ static int LinePaysWalkRoute(const GameState& state, const std::vector<Action>& 
             } _g{ saved_cast, saved_reason, saved_act, lpwalk::t_failfast };
             g_play_dropped_cast_sink = &t_cast_drops;
             g_play_dropped_reason_sink = nullptr;
+            static const int s_trace_t = EnvInt("MTG_LINEPAYS_WALKS_TRACE", 0);   // the trace's drop reasons
+            const std::vector<std::string>* const saved_pair = g_play_dropped_reason_pair;
+            if (s_trace_t != 0 && state.turn_number == s_trace_t)
+            { g_play_dropped_reason_sink = &t_reasons; g_play_dropped_reason_pair = &t_cast_drops; }
+            struct PairBack { const std::vector<std::string>* p; ~PairBack() { g_play_dropped_reason_pair = p; } } _pb{ saved_pair };
             g_act_drop_sink = &t_act_drops;
             lpwalk::t_failfast = lpwalk::FailFastOn() ? &t_cast_drops : nullptr;
             RevealLogPause quiet;
@@ -86956,6 +86964,13 @@ static int LinePaysWalkRoute(const GameState& state, const std::vector<Action>& 
             }
             for (const std::string& d : t_cast_drops) { dr += " cast:" + d; }
             for (const std::string& d : t_act_drops) { dr += " act:" + d; }
+            for (const std::string& r : t_reasons) { if (!r.empty()) { dr += " why:" + r; } }
+            dr += " | land=" + std::string(probe.land_to_play) + " untapped:";
+            for (const Permanent& q : state.battlefield)
+            { if (q.controller_index == state.active_player_index && !q.tapped) { dr += " " + q.card.m_name.str(); } }
+            dr += " | after:";
+            for (const Permanent& q : copy.battlefield)
+            { if (q.controller_index == state.active_player_index && !q.tapped) { dr += " " + q.card.m_name.str(); } }
             std::fprintf(stderr, "[linepays-trace] t%d pre=%d apd=%d apply=%d rnest=%d ok=%d |%s ||%s\n", state.turn_number,
                          pre ? 1 : 0, g_apd_depth, lpwalk::t_apply_depth, g_rollout_nest, ok ? 1 : 0, nm.c_str(), dr.c_str());
         }
