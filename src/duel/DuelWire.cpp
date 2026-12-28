@@ -27,7 +27,7 @@ const char* const kKeywordNames[] = {
     "Bestow", "Cycling", "Devoid", "Investigate", "Persist", "Evoke", "Convoke", "Ward", "Fear", "Transmute",
     "Eternalize", "Jump", "AuraSwap", "Landfall", "Reconfigure", "Madness", "Landwalk", "Swampwalk", "Morbid",
     "Companion", "Islandwalk", "Unearth", "Champion", "Multikicker", "Squad",
-    "ProtectionFromColoredSpells" };
+    "ProtectionFromColoredSpells", "Rebound" };
 static_assert(sizeof(kKeywordNames) / sizeof(kKeywordNames[0]) == static_cast<std::size_t>(Keyword::KeywordCount_),
               "a Keyword was added: name it on the duel wire (kKeywordNames, in enum order)");
 static_assert(sizeof(kTypeNames) / sizeof(kTypeNames[0]) == static_cast<std::size_t>(CardType::Kindred) + 1,
@@ -725,7 +725,11 @@ json ExportToJson(const PublicExport& e)
         {
             json a = json::array();
             for (const SuspendedCard& c : st.suspended)
-            { a.push_back({ { "card", CardToJson(c.card) }, { "arrive", c.arrive_turn } }); }
+            {
+                json e = { { "card", CardToJson(c.card) }, { "arrive", c.arrive_turn } };
+                if (c.rebound) { e["rebound"] = true; }   // REBOUND (Consuming Vapors); absent = a suspended card
+                a.push_back(std::move(e));
+            }
             p["suspended"] = std::move(a);
         }
         players.push_back(std::move(p));
@@ -805,7 +809,11 @@ PublicExport ExportFromJson(const json& j)
         if (p.contains("suspended"))
         {
             for (const json& c : p["suspended"])
-            { st.suspended.push_back(SuspendedCard{ CardFromJson(c.at("card")), c.at("arrive").get<int>() }); }
+            {
+                // REBOUND (Consuming Vapors): the flag crosses with the card (public, an exiled card); absent = false.
+                st.suspended.push_back(SuspendedCard{ CardFromJson(c.at("card")), c.at("arrive").get<int>(),
+                                                      c.value("rebound", false) });
+            }
         }
     }
     for (const json& c : j.at("exile")) { e.exile.push_back(CardFromJson(c)); }

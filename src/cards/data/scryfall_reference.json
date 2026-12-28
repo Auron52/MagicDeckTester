@@ -1777,6 +1777,15 @@
     "oracle_text": "Consuming Corruption deals X damage to target creature or planeswalker and you gain X life, where X is the number of Swamps you control.",
     "type_line": "Instant"
   },
+  "Consuming Vapors": {
+    "cmc": 4.0,
+    "keywords": [
+      "Rebound"
+    ],
+    "mana_cost": "{3}{B}",
+    "oracle_text": "Target player sacrifices a creature of their choice. You gain life equal to that creature's toughness.\nRebound (If you cast this spell from your hand, exile it as it resolves. At the beginning of your next upkeep, you may cast this card from exile without paying its mana cost.)",
+    "type_line": "Sorcery"
+  },
   "Contested Cliffs": {
     "cmc": 0.0,
     "keywords": [

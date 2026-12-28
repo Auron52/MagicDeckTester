@@ -3121,6 +3121,22 @@ public:
         }
         return false;
     }
+    // OffersEdictSelfTarget -- whether the AUTONOMOUS search enumerates the SELF target of a "target player sacrifices a
+    // creature of their choice" spell (CardParams::target_player_sacrifices_creature: Consuming Vapors; Liliana of the
+    // Veil's -2 shares the name, 8 Rack R8-F). The engine treats the target as a real two-way choice
+    // (Action::player_target, resolved identically in both worlds by ResolveTargetPlayerSacrificesCreatures); this hook
+    // only RESTRICTS it: the opponent target is always offered, the self target (one variant per own victim identity
+    // class) only when this returns true (or under MTG_UNPRUNED). The SAME answer gates the rebound upkeep menu.
+    // DEFAULT (out of line, DecisionProviders.cpp): a PRUNE of the self target except where its premise ("sacrificing
+    // our own creature is dominated by not doing it") fails -- (a) the spell gains life from the victim's toughness and
+    // our own life can lose the game (GameState::own_death_live: a duel side / a control game), or (b) one of our
+    // creatures has a death payoff (SelfSacHasDeathPayoff: persist, a dies / LTB watcher, a recursion permission).
+    // Off in goldfish (no own death, no payoff). USER-owned (the R8-F OffersEdictSelfTarget question). Human play never
+    // asks: the human is offered both players at the cast's target click.
+    virtual bool OffersEdictSelfTarget(const GameState& s, const CardDefinition& def) const;
+    // The rebound menu rank taken where no searched pin covers the arrival (beyond the horizon only: the playout, the d0
+    // runner). 0 = cast it at the opponent (ReboundMenu's front); the menu's last entry is DECLINE.
+    virtual int ReboundDefaultRank(const GameState& s, const CardDefinition& def) const { (void)s; (void)def; return 0; }
     // P20: OrderHandDiscardPicks -- the ORDER of the searched pick of a reveal-and-choose discard (Thoughtseize,
     // Inquisition of Kozilek): `names` holds every distinct eligible card name in `target`'s hand, and the search
     // branches over ALL of them (one cast variant each). This hook may only reorder (a binding budget and the playout

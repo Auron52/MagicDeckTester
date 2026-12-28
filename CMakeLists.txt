@@ -940,6 +940,7 @@ add_executable(mtg-test
     test/unit/test_control_sched.cpp
     test/unit/test_heuristic_defaults_path.cpp
     test/unit/test_ctl_p1a.cpp   # P1a: typed destroy-target route (control decks)
+    test/unit/test_ctl_discardld_d.cpp   # Discard Land Destruction (d): Consuming Vapors -- edict, LKI life, rebound
     test/unit/test_ctl_p1b.cpp   # P1b: typed destroy-target route, activations + combat triggers (control decks)
     test/unit/test_ctl_w1_7.cpp  # W1-7: Confusion creatures (S4 self-bounce, S5 Norin, S6 artifact tokens, Chamber, Ronin, Henge)
 )

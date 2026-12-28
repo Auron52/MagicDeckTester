@@ -3552,6 +3552,13 @@ public:
     static int ChooseRealResolutionLand(const GameState& state, int controller, const CardParams& pp,
                                         const Card& card, const SuspendArrivalCtx& ctx, int depth, int max_turns,
                                         SearchBudget* budget, bool second_main);
+    // REBOUND (Consuming Vapors): the executor's resolution node for a rebound arrival at the REAL upkeep -- unpinned, or
+    // any duel real state (SpellEffects.h t_real_rebound_node has the why). One copy per ReboundMenu entry, each applying
+    // that option, finishing the arrivals and the upkeep, then searched (the ChooseRealResolutionLand shape). Returns the
+    // rank, or -1 (one option).
+    static int ChooseRealResolutionRebound(const GameState& state, int controller, const Card& card,
+                                           const SuspendArrivalCtx& ctx, int depth, int max_turns,
+                                           SearchBudget* budget, bool second_main);
     static int ChooseRealAttackLand(const GameState& state, const std::vector<int>& attackers,
                                     bool additional, int depth, int max_turns, SearchBudget* budget,
                                     bool second_main,

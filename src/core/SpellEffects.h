@@ -5871,6 +5871,17 @@ using RealLandNodeFn = int (*)(void* owner, GameState& state, int controller, co
 inline thread_local RealLandNodeFn t_real_land_node = nullptr;
 inline thread_local void* t_real_land_owner = nullptr;
 inline thread_local const GameState* t_real_land_state = nullptr;
+// THE EXECUTOR'S REBOUND RESOLUTION NODE (Consuming Vapors; AIEngine::DecideResolutionRebound ->
+// TurnSolver::ChooseRealResolutionRebound): installed by GameEngine::UpkeepStep for the REAL state only, beside the two
+// above. CastOffRebound calls it when the arrival has no searched pin, or ALWAYS on a duel side's real state (the
+// opponent's real turn sits between the crossing that pinned it and this upkeep, so that pin may be stale -- new
+// creatures, ours dead): the cast / target / decline is then searched HERE, from what is known now. Returns the rank
+// into ReboundMenu (-1 = keep the pin / the default). Never in a rollout, the d0 runner, or human / claude play.
+using RealReboundNodeFn = int (*)(void* owner, GameState& state, int controller, const Card& card,
+                                  const SuspendArrivalCtx& ctx);
+inline thread_local RealReboundNodeFn t_real_rebound_node = nullptr;
+inline thread_local void* t_real_rebound_owner = nullptr;
+inline thread_local const GameState* t_real_rebound_state = nullptr;
 // `put_credit` (land-search gap 2): the land-put mana credit the CAST was emitted with
 // (Action::rock_mana on a LandSearchPutsUntapped cast), which restricts the pick to the picks earning
 // exactly that credit -- see LandSearchCreditGroups. nullptr / empty = unrestricted (every other site).
@@ -27483,10 +27494,22 @@ inline void ResolveEachPlayerSacrificeCreatureEtb(GameState& state, int controll
 // then every sacrifice / dies trigger (Fleshbag's shape). DUEL (W3-ZN): on a duel side's REAL state the defender
 // chooses in its own process through duelhook::t_defender_pick (DefenderPick::EdictCreatures: its searched choice over
 // its creature classes, SearchAnnihilator outside combat); the fixed rule remains the prediction in every lookahead.
-inline void ResolveEachOpponentSacrificesCreaturesEtb(GameState& state, int controller, int n)
+// THE SHARED EDICT BODY (Portal to Phyrexia's, factored out for Consuming Vapors / Liliana of the Veil -2's
+// target_player_sacrifices_creature): `victim` sacrifices min(n, its creatures) creatures of ITS choice (CR 701.17a).
+//   victim != controller -- the victim's fixed rule above (tokens, smallest P+T, MV, battlefield order), and on a duel
+//                           side's real state the defender's own pick (t_defender_pick, unchanged; who == 1 only).
+//   victim == controller -- OUR choice: `self_pin` (a card number from EdictVictimClasses(..., creatures_only=true),
+//                           the searched cast variant on Action::enchant_target) goes first; HUMAN play asks the
+//                           `sacrifice` board click over every legal own creature (never folded, the EpuResolveEdict
+//                           human block); unpinned (beyond the horizon only) the same fixed rule.
+// Returns the sacrificed creatures' total LAST-KNOWN toughness (CR 608.2h: LethalToughness read BEFORE any leaves --
+// counters, pumps, lords, equipment; a toughness <= 0 adds 0). Portal ignores it; its behaviour and its event text are
+// byte-identical (the source name is passed in; "the opponent sacrifices" whenever the victim is the other player).
+inline int SacrificeCreaturesChosenBy(GameState& state, int controller, int victim, int n, int self_pin,
+                                      const std::string& source_name)
 {
-    if (n <= 0) { return; }
-    const int who = 1 - controller;
+    if (n <= 0) { return 0; }
+    const int who = victim;
     struct Cand { int index; int tok; int pt; int mv; };
     std::vector<Cand> legal;
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
@@ -27496,7 +27519,7 @@ inline void ResolveEachOpponentSacrificesCreaturesEtb(GameState& state, int cont
         legal.push_back({ i, q.is_token ? 0 : 1, q.EffectivePower() + q.EffectiveToughness(),
                           q.card.m_mana_cost.ManaValue() });
     }
-    if (legal.empty()) { return; }
+    if (legal.empty()) { return 0; }
     std::stable_sort(legal.begin(), legal.end(), [](const Cand& a, const Cand& b)
     {
         if (a.tok != b.tok) { return a.tok < b.tok; }
@@ -27504,11 +27527,43 @@ inline void ResolveEachOpponentSacrificesCreaturesEtb(GameState& state, int cont
         if (a.mv  != b.mv)  { return a.mv  < b.mv; }
         return a.index < b.index;
     });
+    if (who == controller)
+    {
+        // The searched own victim first (an unknown number -- a stale pin -- changes nothing).
+        if (self_pin > 0)
+        {
+            for (std::size_t k = 0; k < legal.size(); ++k)
+            {
+                if (state.battlefield[static_cast<std::size_t>(legal[k].index)].card.m_number != self_pin) { continue; }
+                const Cand c = legal[k];
+                legal.erase(legal.begin() + static_cast<std::ptrdiff_t>(k));
+                legal.insert(legal.begin(), c);
+                break;
+            }
+        }
+        // HUMAN PLAY (we are the person and we sacrifice): the `sacrifice` click over every legal own creature, once
+        // per sacrificed creature (never folded).
+        if (g_play_sacrifice_chooser && !g_tap_speculating && legal.size() > 1)
+        {
+            const int picks = std::min<int>(n, static_cast<int>(legal.size()));
+            for (int k = 0; k < picks; ++k)
+            {
+                std::vector<int> lidx;
+                for (std::size_t j = static_cast<std::size_t>(k); j < legal.size(); ++j) { lidx.push_back(legal[j].index); }
+                if (lidx.size() <= 1) { break; }
+                const int sel = (*g_play_sacrifice_chooser)(state, who, source_name, lidx, 0);
+                if (sel <= 0 || sel >= static_cast<int>(lidx.size())) { continue; }
+                const Cand c = legal[static_cast<std::size_t>(k + sel)];
+                legal.erase(legal.begin() + static_cast<std::ptrdiff_t>(k + sel));
+                legal.insert(legal.begin() + k, c);
+            }
+        }
+    }
     // W3-ZN (duelhook::t_defender_pick): on a duel side's REAL state the DEFENDER chooses, in its own process (its
     // searched choice over its creature classes, or a human defender's frames). The chosen creatures move to the front
     // in the defender's order; a short or stale reply is completed from the fixed rule (never fewer than min(n, legal):
     // the sacrifice is mandatory). Not this state (lookahead, rollout, goldfish): the fixed rule is the prediction.
-    if (duelhook::t_defender_pick != nullptr && who == 1)
+    if (duelhook::t_defender_pick != nullptr && who == 1 && who != controller)
     {
         std::vector<int> picks;
         if (duelhook::t_defender_pick(state, who, static_cast<int>(duelhook::DefenderPick::EdictCreatures), n, picks))
@@ -27531,7 +27586,12 @@ inline void ResolveEachOpponentSacrificesCreaturesEtb(GameState& state, int cont
     if (static_cast<int>(legal.size()) > n) { legal.resize(static_cast<std::size_t>(n)); }
     std::vector<Permanent> gone;
     std::vector<int> idx;
-    for (const Cand& c : legal) { idx.push_back(c.index); }
+    int lki_toughness = 0;
+    for (const Cand& c : legal)
+    {
+        idx.push_back(c.index);
+        lki_toughness += std::max(0, LethalToughness(state.battlefield[static_cast<std::size_t>(c.index)], state));
+    }
     std::sort(idx.begin(), idx.end(), [](int a, int b) { return a > b; });
     for (int i : idx)
     {
@@ -27554,7 +27614,8 @@ inline void ResolveEachOpponentSacrificesCreaturesEtb(GameState& state, int cont
     {
         std::string names;
         for (const Permanent& v : gone) { names += (names.empty() ? "" : ", ") + v.card.m_name.str(); }
-        EmitPlayEvent(state.turn_number, "sacrifice", "Portal to Phyrexia: the opponent sacrifices " + names);
+        EmitPlayEvent(state.turn_number, "sacrifice", source_name
+                      + (who == controller ? ": you sacrifice " : ": the opponent sacrifices ") + names);
     }
     for (const Permanent& v : gone)
     {
@@ -27569,6 +27630,51 @@ inline void ResolveEachOpponentSacrificesCreaturesEtb(GameState& state, int cont
     if (LordLeaveSbaOn())
     {
         for (const Permanent& v : gone) { if (CardIsLord(v.card)) { SweepZeroToughnessSba(state); break; } }
+    }
+    return lki_toughness;
+}
+inline void ResolveEachOpponentSacrificesCreaturesEtb(GameState& state, int controller, int n)
+{
+    (void)SacrificeCreaturesChosenBy(state, controller, 1 - controller, n, /*self_pin=*/0, "Portal to Phyrexia");
+}
+// CONSUMING VAPORS / LILIANA OF THE VEIL -2 (target_player_sacrifices_creature): "Target player sacrifices a creature
+// of their choice[. You gain life equal to that creature's toughness.]" `player_target` = Action::player_target
+// (1 = the opponent, 0 = the caster); `self_pin` = the searched own victim (card number) when the caster targets
+// itself. THE shared resolver of both worlds (EffectHandler, TurnSolver apply_one) and of the rebound cast
+// (CastOffRebound). Returns the life gained.
+inline int ResolveTargetPlayerSacrificesCreatures(GameState& state, int controller, const CardDefinition& def,
+                                                  int player_target, int self_pin)
+{
+    const int n = def.params.target_player_sacrifices_creature;
+    if (n <= 0) { return 0; }
+    const int victim = player_target != 0 ? 1 - controller : controller;
+    const int lki = SacrificeCreaturesChosenBy(state, controller, victim, n, self_pin, def.card.m_name.str());
+    if (!def.params.gain_life_sacrificed_toughness || lki <= 0) { return 0; }
+    const int before = state.players[static_cast<std::size_t>(controller)].life;
+    GainLife(state, controller, lki);
+    const int gained = state.players[static_cast<std::size_t>(controller)].life - before;
+    if (gained > 0 && g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "lifegain", def.card.m_name.str() + ": you gain " + std::to_string(gained)
+                      + " life (the sacrificed creature's toughness)");
+    }
+    return gained;
+}
+// REBOUND (CR 702.88a; CardParams::rebound, Consuming Vapors): the resolved hand cast is exiled instead of going to the
+// graveyard, as a Player::suspended_cards entry flagged rebound, due at its controller's NEXT upkeep (TurnSeq() + 1: an
+// extra turn's upkeep counts). The ONE redirect body of both worlds (EffectHandler::MoveToGraveyard, TurnSolver
+// apply_one's zone move). `card` = the physical card (UnkickedSpellCard), carrying the cast copy's number.
+inline void ExileWithRebound(GameState& state, int controller, const Card& card)
+{
+    SuspendedCard rb;
+    rb.card = card;
+    rb.arrive_turn = state.TurnSeq() + 1;
+    rb.rebound = true;
+    state.players[static_cast<std::size_t>(controller)].suspended_cards.push_back(std::move(rb));
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "suspend", "\xE2\x8C\x9B " + card.m_name.str()
+                      + " -- exiled with rebound (may cast it free at your next upkeep)");
     }
 }
 
@@ -39755,9 +39861,18 @@ inline void ApplySacForMana(GameState& state, int controller, int sac_source_id,
     }
 }
 
+inline void CastOffRebound(GameState& state, int controller, const Card& card);   // REBOUND (below EdictVictimClasses)
+// One due arrival: a REBOUND card (Consuming Vapors) is offered its free cast, everything else is cast off suspend.
+inline void CastOffArrival(GameState& state, int controller, const SuspendedCard& sc)
+{
+    if (sc.rebound) { CastOffRebound(state, controller, sc.card); }
+    else            { CastOffSuspend(state, controller, sc.card); }
+}
 // Process the controller's SUSPEND arrivals at the start of their turn (upkeep): remove one time
 // counter from each suspended card (modelled by arrive_turn) and cast any whose last counter is now
-// gone. Called from BOTH GameEngine::UpkeepStep (executor) and SimulateEndAndStartNextTurn (rollout)
+// gone. A REBOUND entry (no time counters) arrives the same way and is offered its free cast (CastOffRebound); its
+// searched cast / target / decline rank rides the per-arrival suspend-burn pin stream (one rank per arrival with a
+// choice, in arrival order). Called from BOTH GameEngine::UpkeepStep (executor) and SimulateEndAndStartNextTurn (rollout)
 // AFTER untap, so the arrived permanent is untapped and available this turn. Empty suspended list ->
 // no-op -> byte-identical for every deck without a suspend card.
 inline void ProcessSuspendArrivals(GameState& state, int controller)
@@ -39793,7 +39908,7 @@ inline void ProcessSuspendArrivals(GameState& state, int controller)
             // The resolution node's context (read only by the executor's node; inert everywhere else).
             const SuspendArrivalCtx ctx{ &snap, i, &remaining };
             t_suspend_arrival_ctx = &ctx;
-            CastOffSuspend(state, controller, sc.card);
+            CastOffArrival(state, controller, sc);
             t_suspend_arrival_ctx = prior_ctx;
         }
         else                                     { remaining.push_back(std::move(sc)); }
@@ -39806,16 +39921,18 @@ inline void ProcessSuspendArrivals(GameState& state, int controller)
 // already performed by the caller): the rest of that instant's resolution (to the graveyard), the rest of
 // ProcessSuspendArrivals from ctx.i + 1 (same loop, same re-attach), and its pin expiry. The upkeep after the
 // arrivals is the caller's (TurnSolver's rollout twin).
-inline void FinishSuspendArrivalsForNode(GameState& state, int controller, const Card& card, const SuspendArrivalCtx& ctx)
+// `file_card` = false for the rebound node (CastOffRebound's option already filed the card wherever it goes).
+inline void FinishSuspendArrivalsForNode(GameState& state, int controller, const Card& card, const SuspendArrivalCtx& ctx,
+                                         bool file_card = true)
 {
     Player& pl = state.players[controller];
-    pl.graveyard.push_back(card);
+    if (file_card) { pl.graveyard.push_back(card); }
     std::vector<SuspendedCard> remaining = *ctx.remaining;
     std::vector<SuspendedCard> snap = *ctx.snap;
     for (std::size_t j = ctx.i + 1; j < snap.size(); ++j)
     {
         SuspendedCard& sc = snap[j];
-        if (sc.arrive_turn >= 0 && sc.arrive_turn <= state.TurnSeq()) { CastOffSuspend(state, controller, sc.card); }
+        if (sc.arrive_turn >= 0 && sc.arrive_turn <= state.TurnSeq()) { CastOffArrival(state, controller, sc); }
         else                                     { remaining.push_back(std::move(sc)); }
     }
     for (SuspendedCard& sc : pl.suspended_cards) { remaining.push_back(std::move(sc)); }
@@ -42333,8 +42450,8 @@ inline int EpuDamagePlayer(GameState& s, int src_ctrl, int player, int n, const 
 // Cruel Reality's legal victims: the creatures (live type: an animated land / Opalescence body counts) and planeswalkers
 // `victim` CONTROLS -- never a creature someone else stole from it, always one it stole (CR 701.17a). `fold` = one
 // representative per identity class (CastTriggerTargetFoldKey, sound: identical permanents are one choice), battlefield
-// order. Card numbers.
-inline std::vector<int> EdictVictimClasses(const GameState& state, int victim, bool fold)
+// order. Card numbers. `creatures_only`: a creature edict's victims (target_player_sacrifices_creature).
+inline std::vector<int> EdictVictimClasses(const GameState& state, int victim, bool fold, bool creatures_only = false)
 {
     std::vector<int> reps;
     std::vector<int> linked;
@@ -42344,6 +42461,7 @@ inline std::vector<int> EdictVictimClasses(const GameState& state, int victim, b
     {
         if (p.controller_index != victim) { continue; }
         if (!(p.card.IsCreature() || p.is_animated || p.card.HasType(CardType::Planeswalker))) { continue; }
+        if (creatures_only && !(p.card.IsCreature() || p.is_animated)) { continue; }   // a creature edict (Vapors)
         std::uint64_t k = 0;
         const bool foldable = fold && CastTriggerTargetFoldKey(state, p, k, &linked) && k != 0;
         if (foldable && std::find(keys.begin(), keys.end(), k) != keys.end()) { continue; }
@@ -42351,6 +42469,142 @@ inline std::vector<int> EdictVictimClasses(const GameState& state, int victim, b
         keys.push_back(foldable ? k : 0);
     }
     return reps;
+}
+// ---- REBOUND (CR 702.88; CardParams::rebound -- Consuming Vapors) ----------------------------------------------------
+// "At the beginning of your next upkeep, you may cast this card from exile without paying its mana cost." The upkeep
+// menu, in rank order: 0 = cast it at the OPPONENT (the provider's horizon default, ReboundDefaultRank); then, when
+// the edict's self target is admitted (DecisionProvider::OffersEdictSelfTarget / MTG_UNPRUNED, the cast-from-hand
+// fan's own gate; never under human play, where the person is asked), one entry per own victim identity class
+// (EdictVictimClasses, creatures only); DECLINE last (it stays in exile for good). A rebound card that is not an edict
+// (none in the pool) has just cast / decline.
+struct ReboundOpt { bool cast = true; int player_target = 1; int self_pin = 0; };
+inline std::vector<ReboundOpt> ReboundMenu(const GameState& s, int controller, const CardDefinition& def)
+{
+    std::vector<ReboundOpt> menu;
+    menu.push_back(ReboundOpt{ true, 1, 0 });
+    if (def.params.target_player_sacrifices_creature > 0 && !HumanPlayActive()
+        && (DecisionUnpruned() || ResolveProvider(s).OffersEdictSelfTarget(s, def)))
+    {
+        for (const int num : EdictVictimClasses(s, controller, /*fold=*/true, /*creatures_only=*/true))
+        { menu.push_back(ReboundOpt{ true, 0, num }); }
+    }
+    menu.push_back(ReboundOpt{ false, 1, 0 });
+    return menu;
+}
+// The chosen option, applied (shared by CastOffRebound and the executor's resolution node's copies). DECLINE: the card
+// goes to GameState::exile, done. CAST: a real cast (CR 702.88a / 601) -- the per-turn cast counters and the mana value
+// (4, although free: CR 202.3), ripple and the cast triggers (above the spell, the off-suspend burn's order), then on a
+// duel side's REAL state the other side's AfterCast window (a counter moves the card and the spell never resolves:
+// TurnSolver apply_one's real after-cast window shape), then the resolution (ResolveTargetPlayerSacrificesCreatures)
+// and the card to its owner's GRAVEYARD (cast from exile: no second rebound, CR 702.88a).
+inline void ApplyReboundOption(GameState& state, int controller, const Card& card, const CardDefinition& def,
+                               const ReboundOpt& opt)
+{
+    if (!opt.cast)
+    {
+        state.exile.push_back(card);
+        if (g_play_event_sink && !g_tap_speculating)
+        { EmitPlayEvent(state.turn_number, "suspend", card.m_name.str() + " -- rebound declined (stays in exile)"); }
+        return;
+    }
+    if (state.casts_remaining_this_turn > 0) { --state.casts_remaining_this_turn; }
+    ++state.spells_cast_this_turn;
+    state.mv_cast_this_turn += PrintedSpellManaValue(def);
+    if (GameLogger* lg = SuspendReplayLogger(state))   // DUEL REPLAY DETAIL: the free cast (log only, never folded)
+    {
+        std::vector<GameLogger::TargetDesc> tgts;
+        GameLogger::TargetDesc td;
+        td.kind = "player";
+        td.who = opt.player_target != 0 ? "opponent" : "you";
+        tgts.push_back(std::move(td));
+        const GameLogger::LogOnly log_only(lg);
+        lg->LogCastSpell(card.m_number, card.m_name.str(), "free (rebound)", -1, tgts);
+    }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "suspend", "\xE2\x8C\x9B " + card.m_name.str() + " -- cast with rebound, targeting "
+                      + (opt.player_target != 0 ? std::string("the opponent") : std::string("you")));
+    }
+    if (state.deck_has_ripple) { ResolveSuspendRipple(state, controller, def); }
+    FireOnCastTriggers(state, def, /*mana_spent=*/0);
+    FireProwess(state, def);
+    FlushNoncombatTriggersAtPriorityBoundary(state);
+    if (state.own_death_live && state.players[static_cast<std::size_t>(controller)].life <= 0) { return; }
+    if (duelhook::t_priority != nullptr && duelhook::t_real == &state)
+    {
+        StackEntry entry;
+        entry.type = StackEntry::EntryType::Spell;
+        entry.source = card;
+        entry.controller_index = controller;
+        entry.cast_from_hand = false;
+        entry.player_target = opt.player_target;
+        duelhook::PrioritySite site;
+        site.window = duelhook::Window::AfterCast;
+        site.spell = &entry;
+        (void)duelhook::t_priority(state, site);
+        if (duelhook::TurnOver()) { return; }
+        if (site.countered) { return; }   // the counter moved the card (MoveCounteredSpell)
+    }
+    (void)ResolveTargetPlayerSacrificesCreatures(state, controller, def, opt.player_target, opt.self_pin);
+    state.players[static_cast<std::size_t>(controller)].graveyard.push_back(card);
+}
+// The arrival (ProcessSuspendArrivals / FinishSuspendArrivalsForNode -> CastOffArrival). Cannot be cast (a cast lock:
+// Orim's Chant, casts_remaining_this_turn == 0) -> it stays in exile, no rank consumed (the off-suspend burn's order).
+// Otherwise the rank comes from the per-arrival suspend-burn pin stream (GameState::scripted_suspend_burn_targets /
+// _cursor: the BoundaryFan burn digit learns this arrival's width through t_suspend_burn_width_probe, rank 0 first, and
+// the executor's crossing node TurnSolver::ChooseRealCrossingSuspendBurn pins it at the end of the real turn), or from
+// the executor's resolution node (above: unpinned, or any duel real state), or -- beyond the horizon only, the permitted
+// playout -- the provider's ReboundDefaultRank. HUMAN PLAY: the free-cast prompt, then the players-only target click
+// (default the opponent); a self target's victim is asked inside the resolver.
+inline void CastOffRebound(GameState& state, int controller, const Card& card)
+{
+    const CardDefinition* def = CardDatabase::Instance().LookupCached(card);
+    if (def == nullptr) { state.exile.push_back(card); return; }
+    if (state.casts_remaining_this_turn == 0 || CastLocked(state, controller, *def, CastWhen::DuringResolution))
+    {
+        state.exile.push_back(card);
+        if (g_play_event_sink && !g_tap_speculating)
+        { EmitPlayEvent(state.turn_number, "suspend", card.m_name.str() + " -- rebound cannot be cast (stays in exile)"); }
+        return;
+    }
+    const std::vector<ReboundOpt> menu = ReboundMenu(state, controller, *def);
+    if (t_suspend_burn_width_probe != nullptr) { t_suspend_burn_width_probe->push_back(static_cast<int>(menu.size())); }
+    const std::size_t at = state.scripted_suspend_burn_cursor++;
+    const bool pinned = at < state.scripted_suspend_burn_targets.size();
+    int rank = pinned ? state.scripted_suspend_burn_targets[at] : ResolveProvider(state).ReboundDefaultRank(state, *def);
+    if (t_real_rebound_node != nullptr && &state == t_real_rebound_state && t_suspend_ripple_depth == 0
+        && t_suspend_arrival_ctx != nullptr && (!pinned || duelhook::t_real == &state))
+    {
+        const RealReboundNodeFn fn = t_real_rebound_node;
+        t_real_rebound_node = nullptr;   // the node's own searches never re-enter it
+        const int searched = fn(t_real_rebound_owner, state, controller, card, *t_suspend_arrival_ctx);
+        t_real_rebound_node = fn;
+        if (searched >= 0) { rank = searched; }
+    }
+    rank = std::clamp(rank, 0, static_cast<int>(menu.size()) - 1);
+    ReboundOpt pick = menu[static_cast<std::size_t>(rank)];
+    if (g_play_free_cast_chooser != nullptr && !g_tap_speculating)
+    {
+        const std::vector<Card> offered = { card };
+        const std::vector<std::string> walked;
+        pick.cast = (*g_play_free_cast_chooser)(state, controller, card.m_name.str() + " (rebound)", offered,
+                                                pick.cast ? 0 : -1, walked) >= 0;
+        if (pick.cast)
+        {
+            const int opp = 1 - controller;
+            int who = pick.player_target != 0 ? opp : controller;
+            if (g_play_target_chooser != nullptr && def->params.target_player_sacrifices_creature > 0)
+            {
+                const std::vector<ChosenTarget> picked = (*g_play_target_chooser)(
+                    state, *def, controller, 1, 0, { ChosenTarget{ 0, who, 0 } });
+                if (!picked.empty() && picked[0].kind == 0 && (picked[0].index == controller || picked[0].index == opp))
+                { who = picked[0].index; }
+            }
+            pick.player_target = who == opp ? 1 : 0;
+            pick.self_pin = 0;   // a human self target is asked at the sacrifice (SacrificeCreaturesChosenBy)
+        }
+    }
+    ApplyReboundOption(state, controller, card, *def, pick);
 }
 inline bool EpuGameOver(const GameState& s)
 {

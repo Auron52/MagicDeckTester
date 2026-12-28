@@ -343,6 +343,10 @@ public:
                           const std::vector<AttackLandSearchTrigger>* captured = nullptr);
     static int RealLandNodeThunk(void* owner, GameState& state, int controller, const CardParams& pp,
                                  const Card& card, const SuspendArrivalCtx& ctx);
+    // REBOUND (Consuming Vapors): the real upkeep's rebound resolution node (SpellEffects.h t_real_rebound_node).
+    int DecideResolutionRebound(GameState& state, int controller, const Card& card, const SuspendArrivalCtx& ctx);
+    static int RealReboundNodeThunk(void* owner, GameState& state, int controller, const Card& card,
+                                    const SuspendArrivalCtx& ctx);
 
     // Mulligan keep-model GENERATOR hook (analyzer-only): clairvoyant "keep value" of an
     // opening hand. Bottoms `mulligan_count` cards using the SAME lookahead bottoming that

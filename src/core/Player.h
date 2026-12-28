@@ -22,6 +22,11 @@ struct SuspendedCard
 {
     Card card;
     int  arrive_turn = 0; // upkeep when last counter is removed; -1 = declined, exiled with zero counters
+    // REBOUND (Consuming Vapors, CR 702.88): NOT suspended -- exiled by its own resolution from a hand cast; at the
+    // owner's upkeep arrive_turn it MAY be cast free (CastOffRebound); declined / uncastable -> GameState::exile. No
+    // time counters. A card that rebounds can never be suspended (no suspend card has rebound), so the card identity
+    // already tells the entries apart in every key that folds suspended_cards.
+    bool rebound = false;
     // Complete memberwise equality (the mana oracle shares identical boards; see BoardsEqual).
     bool operator==(const SuspendedCard&) const = default;
 };

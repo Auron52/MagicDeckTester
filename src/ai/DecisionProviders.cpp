@@ -323,6 +323,20 @@ static bool SagaStealVanilla(const Permanent& p)
     if (!spawn && !plain_token) { return false; }
     return TotalCountersOn(p) == 0 && p.damage == 0 && p.temp_power_bonus == 0 && p.temp_tough_bonus == 0;
 }
+// Consuming Vapors' self target (DecisionProvider.h has the doctrine): admitted only where "sacrificing our own creature
+// is dominated" fails.
+bool DecisionProvider::OffersEdictSelfTarget(const GameState& s, const CardDefinition& def) const
+{
+    const int me = s.active_player_index;
+    if (me < 0 || me > 1) { return false; }
+    if (def.params.gain_life_sacrificed_toughness && s.own_death_live) { return true; }   // (a) our life is a loss axis
+    for (const Permanent& p : s.battlefield)                                             // (b) a death payoff
+    {
+        if (p.controller_index != me || !(p.card.IsCreature() || p.is_animated)) { continue; }
+        if (SelfSacHasDeathPayoff(s, me, p.card.m_number)) { return true; }
+    }
+    return false;
+}
 void DecisionProvider::RestrictSagaStealCandidates(const GameState& s, int controller, std::vector<int>& cands) const
 {
     (void)controller;
@@ -7059,7 +7073,7 @@ int HinataProvider::BounceUserRulePick(const GameState& s, int controller, const
     for (const Card& c : me.hand)      { add_pips(c); }
     for (const Card& c : me.graveyard) { add_pips(c); }
     for (const StagedCard& c : me.staged_cards)       { add_pips(c.card); }
-    for (const SuspendedCard& c : me.suspended_cards) { add_pips(c.card); }
+    for (const SuspendedCard& c : me.suspended_cards) { if (!c.rebound) { add_pips(c.card); } }   // a rebound cast is free
     for (const Permanent& p : s.battlefield) { if (p.owner_index == controller && !p.is_token) { add_pips(p.card); } }
     // The colours a land makes, WUBRG bits 0..4 (colourless makes none). The candidates are never
     // enchanted, so a land Aura's colour cannot enter here.
@@ -7157,7 +7171,7 @@ int LandfallProvider::BounceUserRulePick(const GameState& s, int controller, con
     for (const Card& c : me.hand)      { add_req(c); }
     for (const Card& c : me.graveyard) { add_req(c); }
     for (const StagedCard& c : me.staged_cards)       { add_req(c.card); }
-    for (const SuspendedCard& c : me.suspended_cards) { add_req(c.card); }
+    for (const SuspendedCard& c : me.suspended_cards) { if (!c.rebound) { add_req(c.card); } }   // a rebound cast is free
     for (const Permanent& p : s.battlefield) { if (p.owner_index == controller && !p.is_token) { add_req(p.card); } }
     // The colours a land makes, WUBRG bits 0..4 (colourless makes none).
     auto colours = [&](const Permanent& p) -> unsigned {
