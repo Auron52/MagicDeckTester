@@ -1,0 +1,26 @@
+class totals (base -> new):
+  CAPPED                      68 ->      68
+  CAPPED-DECISION            825 ->     825
+  DOMINATED-LAND             127 ->     127
+  DOMINATED-LIFE             113 ->      98
+  DOMINATED-OTHER             23 ->      23
+  DROP-COVERED                84 ->      84
+  ENUM-GAP                     2 ->       2
+  PHANTOM                    142 ->     142
+  UNMODELED                 1368 ->    1367
+per deck changes:
+  eldrazi_displacer_flicker  DOMINATED-LIFE 113->98, UNMODELED 1368->1367
+flags opened at decisions also audited in base (by class): Counter()
+flags opened at decisions not flagged in base (by class): Counter()
+DOMINATED-LIFE decisions: base 12 new 11 closed 1 opened 0
+   still/new: ('eldrazi_displacer_flicker', '7310001', '0', '4', '1')
+   still/new: ('eldrazi_displacer_flicker', '7310004', '3', '4', '1')
+   still/new: ('eldrazi_displacer_flicker', '7310005', '4', '3', '1')
+   still/new: ('eldrazi_displacer_flicker', '7310006', '5', '4', '1')
+   still/new: ('eldrazi_displacer_flicker', '7310011', '10', '2', '1')
+   still/new: ('eldrazi_displacer_flicker', '7310013', '12', '4', '1')
+   still/new: ('eldrazi_displacer_flicker', '7310014', '13', '3', '1')
+   still/new: ('eldrazi_displacer_flicker', '7310015', '14', '3', '1')
+   still/new: ('eldrazi_displacer_flicker', '7310016', '15', '3', '1')
+   still/new: ('eldrazi_displacer_flicker', '7310018', '17', '4', '1')
+   still/new: ('eldrazi_displacer_flicker', '7310019', '18', '4', '1')

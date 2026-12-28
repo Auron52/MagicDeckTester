@@ -289,7 +289,7 @@ colour as cover (MTG_TAPAHEAD_ENERGY_COVER's twin, life in place of the {E}). A 
 **Unit tests:** 12 life-release / painless-Aura-pip cases (`test_line_payer_life.cpp`) and the EDF tap-ahead suite
 (`test_edf_tapahead_pending_pip.cpp`: the "covered elsewhere" case now uses an Island, plus a new Yavimaya Coast case for
 T). Full `mtg-test` on the rebased tree (before the wild-cover commit): 5,464 cases, one failure -- the tap-ahead test
-whose premise T changes (a painland as cover), updated. EDF + life + Aura suites 88/88.
+whose premise T changes (a painland as cover), updated. EDF + life + Aura suites 88/88. Final tree: full `mtg-test` 5,466/5,466.
 
 **Round 1 measurement (`mtg.edf1` = `0d403719b`, parts 1, 2a, 3 and T; one pooled batch, 32 threads, `MTG_PGO=0`, play
 settings, max_turns 8; `build/scratch/payer-life3/ab.{out,err}`, `ab.cmp.txt`):**
@@ -325,9 +325,14 @@ hold now commits floating wild units to the pip colour after the {C} tap.
   both decisions already audited in the base -- the plans that stopped paying life now differ from the oracle's best
   only in which land is tapped, the class the payer-rank work classified as oracle reveal (the oracle picks the land
   knowing the draw). DOMINATED-OTHER 26 -> 23; nothing opened at a decision not flagged before.
-  NOT_T_PLACEHOLDER
+  **T's share** (census `edffix-after2-noT`: `mtg.edf2` with `MTG_TAPAHEAD_PAIN_COVER=0`;
+  `data/edffix-census-cmp2-noT.txt`, `data/edffix-census-noT-vs-after2.txt`): A alone takes DOMINATED-LIFE 228 -> 113;
+  T then closes one decision, 7310005 gi4 T2 (15 -> 0), for the final 98. Nothing else differs between the two
+  (one UNMODELED flag). The census exits 1 on any MISS (138 here, 123 in after2) -- its normal result, not a failure.
 * Collateral screen for the wild-cover commit, 50 decks x 40 (seed 8600001), base vs new on `mtg.edf2`:
-  SCREEN2_PLACEHOLDER
+  **0 moved games of 2,000 (0 faster, 0 slower), digests identical on every deck**; work units identical except
+  Maze's End -0.02% and Wellwisher Elves -0.01%; CPU +0.06% overall (per-deck -11.5..+9.8%, noise).
+  `build/scratch/payer-life3/screen2.*`, `data/edffix-screen2-compare.txt`. No slower game, so no d8 b0 check.
 * Still flagged DOMINATED-LIFE (11 decisions, 98 flags): 7310005 gi4 T3 (20), 7310018 gi17 T4 (19), 7310013 gi12 T4
   (17), 7310015 gi14 T3 (16), and seven of 1-9. Not traced this session.
 
@@ -386,4 +391,5 @@ Session 3, rebased onto `4df8cc9d7` (batch 9, "Payer strands"):
 * `f45dab5d6` manifest generator; `e2956d2f5` and later: this report and `logs/payer-life/data/`
 
 `mtg-test` was built and run after the rebase (section 10.3): full binary 5,463/5,464 before the tap-ahead premise
-fix, then the EDF + life + Aura suites 89/89 on the final tree.
+fix, then the EDF + life + Aura suites 89/89 and the **full binary on the final tree (`mtg-test.edf4`): 5,466 / 5,466
+cases, 3,917,745 assertions, 0 failed**.
