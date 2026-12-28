@@ -1,7 +1,7 @@
 # Orchard walk cost: why Preordain's scry twins made Hinata h102 100x slower, and the fix (DRAFT)
 
 Branch `wip/orchard-walk-cost-20261228`. Status: mechanism found; pooled A/B passed identity. The compaction
-on/off probe and focused unit tests are pending (see `handoff.md`).
+on/off probe passed identity and showed a large CPU saving; focused unit tests are pending (see `handoff.md`).
 
 ## The game
 Hinata h102: seed 3105, game index 102, play settings d5 b30.
@@ -40,7 +40,7 @@ Four multipliers stack.
 | `MTG_SPSX_SCRY_FOLD` | verdict-exact, moves priced counts | the SPS cross-enumeration memo treats scry twins as one walk (the payment walk never resolves the spell) |
 | `MTG_BP_PRICED_STOP_WALK` | re-pricing of waste | an interrupted derivation's walk stops at once (`enum_priced_stop`) |
 | `MTG_BP_CACHE_KEEP_CURRENT` | wall-only | a full bp cache evicts only entries the current decision has not stored or served, and refuses the new list when nothing is evictable |
-| `MTG_BP_STORE_COMPACT` | wall-only | stored lists are held as exact prepared-action rows (2.2x fewer bytes); PENDING measurement |
+| `MTG_BP_STORE_COMPACT` | wall-only | stored lists are held as exact prepared-action rows (2.2x fewer bytes); h102 paired probe 7.5x faster with identical play and units |
 
 None of these adds a branch, removes one, or picks greedily. At `--budget-ms 0` every one of them is inert or exact: the priced ceiling is never armed there, and residency is result-neutral.
 
@@ -55,11 +55,15 @@ Digest 050af4c1dc7cbac1 in every run. The box was heavily loaded, so wall times 
 | folds, 3.2 GB pool | 3,276 | 680,487 |
 | folds + stop-walk, 3.2 GB pool | 3,200 | 680,487 |
 | + keep-current v2 | 5,679 (heavily contended, so no wall verdict) | 680,487 |
-| + compaction | PENDING | |
+| + compaction (c7on, default 3.2 GB pool) | 277 | 680,487 |
+| same binary, compaction off (c7nc) | 2,067 | 680,487 |
 
 The keep-current v2 probe (`c6on.DONE`, rc 0) won T6 with the same digest and 680,487 units. Its 5,679 s wall and
-4,355 s CPU are load-confounded, so this run establishes identity but cannot establish a speed gain. The compaction
-on/off pair is the pending paired wall comparison at the default cache size.
+4,355 s CPU are load-confounded, so this run establishes identity but cannot establish a speed gain. The c7 paired
+probe used one binary, identical settings except `MTG_BP_STORE_COMPACT=0` in c7nc, and one lane slot per arm. Both
+won T6 with digest `050af4c1dc7cbac1` and 680,487 units. The default compact arm took 277.144 s wall / 276.313 s
+CPU; the noncompact arm took 2,067.286 s wall / 2,060.306 s CPU. The 7.46x CPU ratio establishes a real speedup
+on this pathological game, beyond load variance. Both returned rc 0.
 
 ## A/B
 - One pooled batch at play settings, seed 88101, binary at 2b7c83790 (no compaction).

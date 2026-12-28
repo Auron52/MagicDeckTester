@@ -1,5 +1,12 @@
 # orchard-walk-cost handoff (2026-12-28, agent 2 -> agent 3)
 
+**Codex update, 21:35 UTC:** c7on and c7nc both returned rc 0, T6, digest `050af4c1dc7cbac1`, 680,487
+units. Compaction took 277.144 s wall / 276.313 s CPU; disabling it took 2,067.286 s wall / 2,060.306 s CPU
+(7.46x CPU speedup). The A/B's 2,740 paired games across 85 decks are all play-identical; `report.md` has the
+table. A full `mtg-test` / `mtg-cantrips-test` build is running through the lane (`test7-build.log`); the old
+`buildtest.DONE` is rc 2 because Claude interrupted that earlier unit build. Focused tests and the compaction
+exactness batch remain.
+
 Worktree `.claude/worktrees/orchard-walk-cost`, branch `wip/orchard-walk-cost-20261228` (base origin 149964dc3).
 Scratch `build/scratch/orchard-walk-cost/` (probe.sh, t1probe.sh, chain*.sh, keystat*.py, ab/).
 Report draft: `logs/orchard-walk-cost/report.md` (fill the A/B, recovery, unit-test and compaction sections).
