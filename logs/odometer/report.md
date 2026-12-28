@@ -285,7 +285,10 @@ same board, then the live `CoinRouteApply` reused that refutation. The WIP fix i
 key and adds a unit regression test. The Release build passed; all four `coin route:*` unit cases passed (416
 assertions). With the fix, seed 7310009 gi8 wins T4 with digest `0db6ee0b31e737b1` and 44,844 units under both
 T4-only and full oracle audit, exactly matching the oracle-off game. Before the fix those audits won T5 and T6.
-This repairs the demonstrated identity break; a wider oracle-on identity screen is still needed before claiming the
-Coin Flip census reduction. The pre-coin-fix code
+The 40-game Coin Flip screen (seed 7310001, gi0–39) also passed oracle-on identity after the fix: all 40 win turns,
+aggregate digest `1eefb17ef6c63be9`, average T4.6000, and 20,230,224 work units matched the oracle-off arm.
+This is the only deck whose list contains the coin-flip cards involved in the change. The oracle-on arm spent
+3,543,598 CPU ms versus 1,061,491 off; that is audit overhead, not a play difference. A new fixed-binary oracle
+census is still needed before claiming the earlier Coin Flip ENUM-GAP reduction. The pre-coin-fix code
 through `895f9f0fe` is named `wip/odometer-no-coin-20261228` for a batch that needs the odometer and fresh-hold
 without this oracle change. The Coin Flip worst-case fix stays on the original WIP branch for further diagnosis.
