@@ -57,6 +57,27 @@ inline bool DefenderShowsAnswer(const GameState& s) { return DefenderAttackerExi
 // `declared_n` are repaired (an exiled attacker leaves; order kept). Returns how many creatures were exiled.
 int ApplyDefenderAttackerExile(GameState& s, std::vector<int>& atk_idx, int& declared_n);
 
+// SET7 tera-4 (S7__Stompy__EE__01 seq 62-64): THE DEFENDER'S FREE FORCE OF VIGOR, from its SAMPLED hand. The model above
+// reads only PUBLIC answers, and the active side's state never holds the defender's hand, so a Force of Vigor the
+// defender can cast on our turn -- by pitching a green card, at no mana -- was absent from every own-turn search: under
+// Enchanted Evening every creature of ours is an enchantment, and Stompy scored a Craterhoof swing "win T5, this-turn
+// kill" in all 8 samples while two pitched Forces killed the Hoof and three elves. Here, after attackers are declared
+// (the defender's real declare-attackers Force window), on the TURN the current development forecast was made for, the
+// defender's hand AS THAT SAMPLE DEALT IT (duelhook::g_defender_hand: Forecast::det_hand, one per NC-K joint sample, so
+// never clairvoyant) casts each Force of Vigor it can pay -- mana first (four untapped lands of its board), else the pitch
+// (another green nonland card of that hand) -- each destroying up to two of our permanents it may target
+// (DestroyUpToArtEnchTargetLegal: artifacts and enchantments; under Enchanted Evening, everything), chosen as the
+// defender's best response the way the Wave model above chooses: each pick removes the most damage from this combat.
+// Resolved by the real resolver (ResolveDestroyUpToArtEnch: legality, Phantasmal Image's sacrifice, ward, dies triggers).
+// Nothing is removed from the search: every line is still offered; only the predicted outcome of a combat into a live
+// free answer is the real one. Search and rollout only (the executor's combat meets the real window and re-plans).
+// Stated approximations: the hand is the sample's as of before our turn (a Force already spent in an earlier window this
+// turn is not subtracted), the Forces used here are not removed from the forecast of the defender's next turn, a
+// projection land is assumed to make any colour, and the response to a cast (shrinking a Craterhoof's X) is not
+// modelled -- only the declare-attackers window. MTG_DUEL_DEF_HAND_FOV (DEFAULT ON, the USER's 2026-12-13 ruling that
+// the active side models Enchanted Evening's defence; =0 is the A/B control arm). Returns the permanents destroyed.
+int ApplyDefenderHandForce(GameState& s, std::vector<int>& atk_idx, int& declared_n);
+
 // MTG_DUEL_HEX_TAX_ORDER (heurarm DUEL_HEX_TAX_ORDER; DEFAULT OFF -- a heuristic ORDER for its A/B, merfolk audit G6 /
 // F2b): true for a plan that taps out into the other side's public Vodalian Hexcatcher -- it casts a counterable
 // noncreature spell and its casts' total mana value reaches the mana available, so no {1} is left for the tax. The

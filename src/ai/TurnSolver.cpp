@@ -95784,6 +95784,9 @@ static void SimulateOneCombatAfterTitan(GameState& state, int active, std::vecto
     // LethalCutKillIsReal) runs this combat, so a kill is reported only when it survives the defender's visible answer.
     // Inert outside a duel side's state, and with no fade-exile projection on the other side.
     if (state.duel_hex_search && !atk_idx.empty()) { (void)dueldef::ApplyDefenderAttackerExile(state, atk_idx, declared_n); }
+    // ...and, in the same window, the defender's free Force of Vigor from its SAMPLED hand (set7 tera-4; the forecast's
+    // dealt hand for this NC-K sample, on the forecast's own turn only; DuelDefenderModel.h ApplyDefenderHandForce).
+    if (state.duel_hex_search && !atk_idx.empty()) { (void)dueldef::ApplyDefenderHandForce(state, atk_idx, declared_n); }
 
     // Exalted (Ignoble Hierarch): +1/+1 per Exalted ability to a creature attacking ALONE.
     int exalted_bonus = ExaltedBonusForCombat(state, atk_idx, declared_n, exalted_at_declare);   // CR 506.5
@@ -118730,9 +118733,17 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     if (ResolveProvider(state).SearchesOpposingEtbTargets() && !HumanPlayActive()
         && (!g_tera_call_probe || g_apd_depth > g_tera_call_probe_depth))
     {
+        // A World War Hulk cast joins the probe (set7 tera-2): chapter I resolves inside the cast and its free
+        // creature (a Terastodon, or a Ghalta putting one from hand) enters under the same trigger-time menu
+        // (PerformSagaFreeCast's TeraCallActiveScope). A plan whose apply fires no Terastodon trigger adds no branch.
         auto has_call = [](const TurnSolver::Plan& p) {
             return std::any_of(p.actions.begin(), p.actions.end(), [](const Action& a)
-            { return a.kind == Action::Kind::ActivateRevealTop; });
+            {
+                if (a.kind == Action::Kind::ActivateRevealTop) { return true; }
+                if (a.kind != Action::Kind::CastFromHand) { return false; }
+                const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
+                return d != nullptr && !d->params.saga_ch1_free_cast_creature_colors.empty();
+            });
         };
         bool any = std::any_of(all.begin(), all.end(), has_call);
         if (!any && pb_lazy && pb_lazy->active)

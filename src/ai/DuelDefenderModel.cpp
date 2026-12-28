@@ -2,6 +2,7 @@
 #include "DuelDefenderModel.h"
 
 #include "../cards/CardDatabase.h"
+#include "../core/DuelHooks.h"
 #include "../core/EnvFlags.h"
 #include "../core/SpellEffects.h"
 #include "Blocking.h"
@@ -263,6 +264,103 @@ int ApplyDefenderAttackerExile(GameState& s, std::vector<int>& atk_idx, int& dec
     RefindAttackersAfterCombat(s, atk_idx, ids);
     declared_n = RecountDeclared(s, atk_idx, decl_nums);
     return exiled;
+}
+
+int ApplyDefenderHandForce(GameState& s, std::vector<int>& atk_idx, int& declared_n)
+{
+    if (atk_idx.empty() || !s.duel_hex_search || duelhook::g_defender_hand == nullptr) { return 0; }
+    static const bool on = EnvOn("MTG_DUEL_DEF_HAND_FOV", true);   // DEFAULT ON; =0 = the A/B control arm
+    if (!on) { return 0; }
+    const std::vector<Card>* hand = duelhook::g_defender_hand(s);
+    if (hand == nullptr || hand->empty()) { return 0; }
+    // The Forces in the sampled hand and the green nonland cards that could pay a pitch (a Force pays for another).
+    const CardDefinition* fov = nullptr;
+    int forces = 0, green_other = 0;
+    for (const Card& c : *hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);   // hand cards are name-only handles
+        if (d == nullptr || d->card.IsLand()) { continue; }
+        if (d->card.m_name.str() == "Force of Vigor" && d->params.destroy_up_to_artifacts_enchantments > 0)
+        {
+            ++forces;
+            if (fov == nullptr) { fov = d; }
+        }
+        else if (d->card.HasColor(Color::Green)) { ++green_other; }
+    }
+    if (forces == 0 || fov == nullptr) { return 0; }
+    const int def = 1 - s.active_player_index;
+    const int me = s.active_player_index;
+    if (AllSpellsCastLocked(s, def)) { return 0; }   // P11: a responder locked this turn casts nothing
+    int lands = 0;
+    for (const Permanent& p : s.battlefield)
+    { if (p.controller_index == def && p.card.IsLand() && !p.tapped) { ++lands; } }
+    // Mana first (it dominates the pitch, DuelRunner FovPayable), then pitches: k pitched Forces need k other green
+    // cards, and an uncast Force is green too.
+    const int paid = std::min(forces, lands / std::max(1, fov->card.m_mana_cost.ManaValue()));
+    const int left = forces - paid;
+    const int pitched = std::min(left, (green_other + left) / 2);
+    const int casts = paid + pitched;
+    const int per = std::max(1, fov->params.destroy_up_to_artifacts_enchantments);
+    const int capacity = casts * per;
+    if (capacity <= 0) { return 0; }
+
+    std::vector<int> ids;
+    for (const int i : atk_idx) { ids.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
+    const std::vector<int> decl_nums = DeclaredNumbers(s, atk_idx, declared_n);
+    const std::uint32_t colors = fov->card.m_color_mask;
+    // The defender's picks, best first: the permanent of ours whose leaving removes the most of this combat's damage
+    // (measured by taking it off the board: a lord's grant goes with it). Ties: an attacker, then the higher combat value,
+    // then battlefield order. A pick must remove damage (a Force on a creature that deals none is no answer).
+    std::vector<int> alive = ids;
+    std::vector<int> picks;
+    while (static_cast<int>(picks.size()) < capacity)
+    {
+        const int base = IncomingDamage(s, alive);
+        if (base <= 0) { break; }
+        int best_num = 0, best_gain = 0, best_atk = -1, best_val = -1;
+        for (int bi = 0; bi < static_cast<int>(s.battlefield.size()); ++bi)
+        {
+            const Permanent& q = s.battlefield[static_cast<std::size_t>(bi)];
+            if (q.controller_index != me) { continue; }
+            const int num = q.card.m_number;
+            if (std::find(picks.begin(), picks.end(), num) != picks.end()) { continue; }
+            if (!DestroyUpToArtEnchTargetLegal(s, def, q, colors)) { continue; }
+            const bool attacking = std::find(alive.begin(), alive.end(), num) != alive.end();
+            const int val = std::max(0, CombatPowerOf(q, s)) + std::max(0, LethalToughness(q, s));
+            Permanent held = std::move(s.battlefield[static_cast<std::size_t>(bi)]);
+            s.battlefield.erase(s.battlefield.begin() + bi);
+            std::vector<int> rest;
+            for (const int n : alive) { if (n != num) { rest.push_back(n); } }
+            const int gain = base - IncomingDamage(s, rest);
+            s.battlefield.insert(s.battlefield.begin() + bi, std::move(held));
+            if (gain <= 0) { continue; }
+            const bool better = gain != best_gain ? gain > best_gain
+                              : (attacking ? 1 : 0) != best_atk ? attacking
+                              : val > best_val;
+            if (better) { best_num = num; best_gain = gain; best_atk = attacking ? 1 : 0; best_val = val; }
+        }
+        if (best_num == 0) { break; }
+        picks.push_back(best_num);
+        alive.erase(std::remove(alive.begin(), alive.end(), best_num), alive.end());
+    }
+    if (picks.empty()) { return 0; }
+
+    // Resolve: one Force per `per` picks, through the real resolver (a projection of the defender's spell: no events).
+    int destroyed = 0;
+    const bool spec = g_tap_speculating;
+    g_tap_speculating = true;
+    for (std::size_t i = 0; i < picks.size(); i += static_cast<std::size_t>(per))
+    {
+        std::vector<int> set(picks.begin() + static_cast<std::ptrdiff_t>(i),
+                             picks.begin() + static_cast<std::ptrdiff_t>(std::min(picks.size(), i + static_cast<std::size_t>(per))));
+        std::vector<int> departed;
+        ResolveDestroyUpToArtEnch(s, def, *fov, DestroyUpToArtEnchPin(set), &departed);
+        destroyed += static_cast<int>(departed.size());
+    }
+    g_tap_speculating = spec;
+    RefindAttackersAfterCombat(s, atk_idx, ids);
+    declared_n = RecountDeclared(s, atk_idx, decl_nums);
+    return destroyed;
 }
 
 bool TapsOutIntoHexTax(const GameState& s, const std::vector<Action>& cands, const std::vector<int>& sel)
