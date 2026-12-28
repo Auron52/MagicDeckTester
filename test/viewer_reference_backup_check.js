@@ -299,6 +299,14 @@ function testScanner() {
   git(repo, 'worktree', 'add', '-q', '-b', 'fw', wt);
   const rel = path.join('references', 'Deck', 'claude_s7_gi6.json');
   fs.writeFileSync(path.join(wt, rel), '{"only":"here"}\n');
+  const localScript = path.join(repo, 'scripts', 'check_references_safe.py');
+  fs.mkdirSync(path.dirname(localScript), { recursive: true });
+  fs.copyFileSync(path.join(ROOT, 'scripts', 'check_references_safe.py'), localScript);
+  const primaryScan = spawnSync('python3', [localScript], { cwd: wt, encoding: 'utf8' });
+  chk(primaryScan.status === 0, `default scanner checks only the primary checkout (exit ${primaryScan.status})`);
+  const allScan = spawnSync('python3', [localScript, '--all'], { cwd: wt, encoding: 'utf8' });
+  chk(allScan.status === 1 && allScan.stdout.includes('claude_s7_gi6.json'),
+      `--all scanner finds an unsafe linked worktree (exit ${allScan.status})`);
   const scan = () => spawnSync('python3', [path.join(ROOT, 'scripts', 'check_references_safe.py'), wt], { encoding: 'utf8' });
   let r = scan();
   chk(r.status === 1 && r.stdout.includes('claude_s7_gi6.json'), `scanner flags an untracked reference (exit ${r.status})`);
