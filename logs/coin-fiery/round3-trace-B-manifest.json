@@ -1,0 +1,24 @@
+{
+  "jobs": [
+    {
+      "name": "std_gi49",
+      "deck": "/workspaces/MagicDeckTester/.claude/worktrees/coin-fiery-target-20261228/decks/Coin Flip/Coin Flip.cod",
+      "profile": "/workspaces/MagicDeckTester/.claude/worktrees/coin-fiery-target-20261228/decks/Coin Flip/Coin Flip.profile.json",
+      "games": 1,
+      "depth": 5,
+      "budget_ms": 20,
+      "seed": 61050,
+      "game_index": 49
+    },
+    {
+      "name": "std_gi240",
+      "deck": "/workspaces/MagicDeckTester/.claude/worktrees/coin-fiery-target-20261228/decks/Coin Flip/Coin Flip.cod",
+      "profile": "/workspaces/MagicDeckTester/.claude/worktrees/coin-fiery-target-20261228/decks/Coin Flip/Coin Flip.profile.json",
+      "games": 1,
+      "depth": 5,
+      "budget_ms": 20,
+      "seed": 61241,
+      "game_index": 240
+    }
+  ]
+}

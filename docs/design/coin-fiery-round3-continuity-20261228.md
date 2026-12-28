@@ -1,57 +1,91 @@
-# Coin Fiery round3 continuation — 2026-12-28
+# Coin Fiery round3 completion — 2026-12-28
 
-Objective: complete current-source full units and held-out round3 B versus historical r2 A, recover every slower game at d8 b0, report std/2HG turns, units and observed wall/RSS, then commit/push only wip/coin-fiery-target-20261228. Never land a net-positive change or enable the user-owned opposing dominance prune.
+The bounded round3 validation and causal archive are complete. Candidate remains **HELD**: standard net +2
+turns, 2HG net 0, zero faster, so the standing net <= 0 adoption gate fails. No shared landing, GT accept,
+new A/B or target-heuristic change. `MTG_FIERY_OPPOSING_DOMINANCE=0`; its disposition remains user-owned.
 
-Owner: Codex /root/coin_round3. Root /root is first backup and /root/continuity_backup explicitly acknowledged coverage through root. One active writer. No host-closure-surviving timer/waiter/backup guarantee exists; owner keeps this turn active.
+Owner: Codex `/root/coin_round3`. Root `/root` inherits the remaining Windows CI watch and broader Coin
+backlog. Root and `/root/continuity_backup` explicitly provided backup coverage. No host-closure-surviving
+continuation guarantee was available; the owner kept its turn active through completion. Root owns primary,
+PW and global workflow; Curses owns its tree. Their files and runs were preserved; no viewer work occurred.
 
-Source: addd7992d; A base149964dc3 (not older1c03cf1c4 in root summary). Original detail: logs/coin-fiery/handoff.md and analysis-Coin Flip.md. Current stage: build approved and about to queue behind PW on common build/claude-build.lock, scripts/box_lane.sh2slots cap3GB/slot. Full build: ./build.sh release -- --target mtg mtg-test. No simulation launched.
+## Completed evidence
 
-Active-turn status timer functions.exec cell3 is verified running; every30min reads handoff and process state; separate2h status notification. Completion waiter will accompany each long job. These cannot wake a closed host session.
+- Frozen engine: `addd7992d`, source tree `ca8d46b373cf73073058cda1c4e133f1b4e0f50a`.
+  Historical A is **149964dc3**, not older1c03cf1c4. Deck, profile, card data and complete deck-folder bytes
+  match A. Source trees and both binaries were checked again after the final traces and remain unchanged.
+- B binary SHA256: `06efac14b234b11b84a736c56371546d316ade6a7b746f9c8dce7d8d48b1cd1d`.
+  A binary SHA256: `9c729239586c6cb6f432fb845e877f58269d669e8812d88ef300c0c400c25240`.
+- Canonical current-source build `./build.sh release -- --target mtg mtg-test`: rc0, 28.82s,
+  1625844KiB peak. Parent approved bounded overlap only after Ninja dry-run proved one owned test TU + links.
+- Full units: **5701/5701 cases, 4097767 assertions, zero failures**; 523.11s, 1585096KiB peak.
+- Held-out B: **500/500**, rc0 at22:07:48UTC. Standard +2 (gi49 6→7, gi240 4→5), 2HG0, no faster,
+  480/500 identical digests. Overall work ratio1.0676196556, std1.0435984494, HG1.2235022280;
+  excluding bottoming overall1.0846554775. Observed B3731.76s/3407524KiB, two threads/cap4GiB.
+  Historical A3022.50s/2079512KiB has different threading/load; no comparative wall claim.
+- All six recovery jobs: gi240 d5b80/d5b320/d8b0 allT4; gi49 T7/T7/T6. **Both recover at d8 unlimited**.
+  Work: gi24072049/78580/5946 units; gi492919268/3671089/6603164. Recovery rc0 at22:16:09UTC,
+  478.43s/2158496KiB, two threads/cap4GiB. Budget sensitivity for gi240; horizon sensitivity at tested
+  budgets for gi49.
+- Four causal trace rows exactly match original A/B win turns, digests **and units**. Prior logged states
+  and actions are identical through 21 phases for gi49 and five for gi240.
+  - gi49 first differs T6 MAIN_1: A activates Scoundrel by sacrificing the played Mountain, then casts
+    Stitch in MAIN_2; B casts Stitch in MAIN_1 and spends its Treasures on Chance Encounter in MAIN_2.
+    A has six Treasures for the extra turn; B has zero, delaying the Braingeyser chain toT7.
+  - gi240 first differs T2 MAIN_1: A Sulfur Falls/hold Thumb; B Shivan Reef+Thumb. Muddle transmute for
+    Scoundrel moves from A's T3 to B's T4.
+  - Actual Fiery targets agree in both pairs. These separate setup/phase divergences do not justify a
+    shared bad-target explanation or Fiery-target heuristic change.
+- Reference safety: `python3 scripts/check_references_safe.py` rc0 across116 worktrees at22:14UTC.
+  `git diff --check` and frozen identity checks passed before final commit.
 
-Commands/results: /workspaces/MagicDeckTester/build/scratch/coin-fiery-ab/r3/ holds build.pid, build.log, build.time, build.DONE. Build wrapper acquires /workspaces/MagicDeckTester/build/claude-build.lock before entering2-slot lane. Next: full mtg-test through lane, then ONE500-job B manifest through2threads + common claude-side.lock after Curses. No numerical play settings changed. MTG_PGO=0 on historical A and B; MTG_FIERY_OPPOSING_DOMINANCE=0 explicit on B. Historical A supports turn/work comparison only; observed wall/RSS will be reported without cross-run speed claim.
+Main ledger: `docs/design/analysis-Coin Flip.md`, final round3 section. Durable evidence under
+`logs/coin-fiery/round3-*`: full unit output/error archives, A/B500 output, resource records, exact manifests,
+strict comparisons, recovery classifications, four full traces, first differing states and queue proof.
+Scratch `<r3>`: `/workspaces/MagicDeckTester/build/scratch/coin-fiery-ab/r3`.
+B500 manifest SHA256: `255aadc2d3e34e42a408fd470bfefb4c54fc19601f67342b6b33e69a83ec4117`.
+Comparator command:
+`python3 logs/coin-fiery/round3_compare.py <r3>/../r2/A.out <r3>/B.out <r3>/manifest_B.json`.
 
-Other agents own primary PW/global workflow and Curses worktree; do not alter their files/runs. Preserve inherited PW run. Curses chain4 has priority on side lock.
+## Trace resource coordination and process closure
 
-Completed evidence inherited: round3 Fiery/coin21/21,1451assertions; full units pending. r2 net+4std/0twoHG,4slower, all recover; round3 slow4 restores gi304/369, gi49/240 remain slower. Remaining run and recovery are mandatory. Drafted rankings must be full, one item per line, distinct ranks; do not change target order during measurement.
+A two-game pool completed rc0 at22:23:16UTC:87.09s/544336KiB, two threads/cap4GiB. Curses acquired the side
+lock between the two immutable binary pools. Root authorized a B-only exception after proof that B had
+never launched: no B STARTED/stdout or exact-manifest engine, descendants only waiting shell/flock.
+Original chain1316324/subshell1345034/flock1345035 were the only processes terminated; waiter95 ended143.
+Proof and queued markers remain in `<r3>/trace-queued-cancelled-for-lane1/` and the tracked proof JSON.
 
-Next action: verify build PID and completion, full units, prepare frozen500-job manifest and matching parser, coordinate Curses side handoff, run B, compare every result, pool recovery ladder for every slower game, update ledger and wip push. Goal active through verification and handoff, complete only when all these outputs are delivered.
+Replacement `bash logs/coin-fiery/round3_trace_b_lane1.sh` used normal shared lane1, cap3GiB, CPU2, threads1,
+fresh available>=6GiB, explicitly bypassing side beside Curses. Wrapper1357987/native93320 and engine1371561
+completed rc0; waiter154 ended normally. B admitted22:31:37UTC with11133364KiB available and finished22:33:22:
+105.17s/302240KiB. One-CPU affinity changed automatic cache sizing, but exact original turns/digests/units
+validate the traces. No performance claim is made across these resource conditions.
 
-Prepared500unique paired jobs (A/B deck/profile bytes and numerical settings identical); SHA256 manifest255aadc2d3e34e42a408fd470bfefb4c54fc19601f67342b6b33e69a83ec4117. New runner uses ONE pooled B batch2threads, per-process cap4GB, inherited runner preserved as run_b.inherited.sh. Guards refuse repeated b.STARTED and require successful build/units plus unchanged src tree. Comparator rejects missing/duplicate/incomplete rows; dry-run A versus itself gives500identical,0delta and1.0unit ratio. Chain units_then_b.sh waits build.DONE, takes common side lock for full units, releases it, then takes it anew for B; queued after Curses. PID/markers chain.pid and chain.DONE in r3. Owner timers cell3, build completion waiter cell12; chain waiter to be armed immediately.
+All Coin build/unit/B/recovery/trace engines have ended. Completion waiter59 ended after recovery.
+Ownership checks ran throughout;22:14UTC check handled the separate two-hour status. Timer3's due notification
+was not delivered, so it was replaced by verified124;124 ended normally at trace completion. Verified final
+status timer163 covers archive, final push and goal completion, then exits on `<r3>/final-goal.DONE`.
+The concrete Codex goal is marked complete only after the final wip commit/push and root handoff.
 
-Exact live PIDs at20:18UTC: build1206845/native71629, units→Bchain1210083/native72711. Waiters cell12 and19 verified running. Both queued, no engine started. Original logs/coin-fiery/handoff.md now includes this takeover and points here; it is tracked for backup readers.
+## Remaining CI owned by root
 
-20:19UTC: Curses short side batch completed and released side lock; Coin has side priority when build/units ready. Prepared recovery_after_b.sh PID1212739, native session71565, completionwaiter cell24 verified. It waits successfulB, writes strict comparison.json, then pools EVERY slower game's5b80/5b320/8b0 in one2thread lane2slot cap4GB batch under side lock. Markers recovery_chain.{pid,DONE}, recovery.{STARTED,out,err,time,DONE}, recovery_manifest.json. No engine launched; build still queued behind PW.
+Corrected Windows run **52383382674**, head2d55415e4, job162085634618: RUNNING Build Release as of22:35UTC.
+Exact watcher: `gh run watch 52383382674 --interval 60 --exit-status`.
+Wrapper PID1257953, gh PID1257955, completion waiter cell63.
+Log: `<r3>/ci-current-watch.out`. Root explicitly inherits this nonblocking watch and later result reporting.
+No Windows pass is claimed.
 
-20:20UTC prebuild review found dangling test pointers: GambitCasts returned Action pointers into temporary CollectActionsForTest vectors. Helper now owns copies and callers use Action values; engine src unchanged. This validation-only repair is included before queued current-source unit rebuild.
+Old run52378328304/head89a8bbe96 failed only on stale unary* uses of Action at test_coin_route.cpp448/451.
+Those were already fixed by52443a05f and covered by all current Linux units. Failed log is preserved as
+`logs/coin-fiery/round3-ci-old-failed.log.gz`; scratch `<r3>/ci-old-failed.log`. Old watcher34 ended normally.
 
-2026-12-28 20:23 UTC: test lifetime repair f33f0608d committed before build; HEAD:src and addd7992d:src match ca8d46b373cf73073058cda1c4e133f1b4e0f50a. Build/units/B/recovery still pending their guarded dependencies. Wip-only checkpoint push now preserves scripts and ownership for backup.
+## Validation-only repair and launch history
 
-2026-12-28 20:41 UTC: first build launcher failed rc126 before compiling because scripts/box_lane.sh is tracked100644 and was invoked directly. All dependent guards stopped (no units/B/recovery games ran). Failed markers preserved in r3/launch-failure-2040. Wrappers now invoke bash scripts/box_lane.sh; requeue behind Curses build without interrupting it. Prior PIDs1206845/1210083/1212739 and waiters12/19/24 ended. Goal active, owner timer3 live.
-
-2026-12-28 20:41 UTC: corrected live chain: buildPID1247267/native48801 queued behind Curses common build lock; units→B1247549/native21192; recovery1247550/native58934. One verified completion waiter cell43 covers all3and reports full-unit completion separately. Timer cell3 still live. All lane invocations now explicitly use Bash. No simulations ran in the failed attempt.
-
-2026-12-28 20:45 UTC: first30min ownership timer fired20:43:51 and was handled: replacementPIDs1247267/1247549/1247550 verified live/queued, no Coin engine launched, goal active. Curses build currently4/480 after header/core change; memory9GBavailable. Asked parent to coordinate possible second incrementalCoinbuild after PWunit lane release; no resource/lock changes made without coordination.
-
-2026-12-28 20:50 UTC: parent approved bounded second-worktree-build exception after root PW full-unit lane release. Read-only Ninja dry-run7steps: fingerprint/flag-registry generators, tiny1.9KB FlagRegistry.cpp, owned test_coin_route.cpp, archive+mtg+mtg-test links; no broad/PCH/TurnSolver/DecisionProviders rebuild. Confirmed old wrapper never STARTED; cancelled only queuedPID1247267 and its flock child1247339, preserved queued pid/reason under r3/queued-cancelled-for-incremental. New incremental buildPID1254299/native90609, completionwaiter52 verified. It uses Bash lane2slots cap3GB/slot without common buildlock for this explicitly approved bounded overlap with Curses. Existing units→B1247549/native21192 and recovery1247550/native58934 remain live via waiter43. Engine hash still ca8d46b373cf73073058cda1c4e133f1b4e0f50a. At20:50 available14GB; no Coin engine yet.
-
-2026-12-28 20:52 UTC: bounded incremental attempt compiled only test_coin_route.cpp (generated steps restated away), peak816700KB,17.84s. Compiler caught two leftover unary* dereferences in the test helper adaptation, now corrected at448/451. Full units/B/recovery never ran; all guardedchains ended, waiters43/52 finished. Failed attempt preserved under r3/test-compile-failure-2051. Relaunch same bounded2slot build; no sourceenginechanges.
-
-2026-12-28 20:53 UTC: live replacement chain for corrected test commit52443a05f: incrementalbuildPID1256644/native46640; units→BPID1256961/native86316; recoveryPID1256962/native57306. Completionwaiter59 verified live, owner30min/separate2h timer3 live. Build admitted lane2cap3 via approvedboundedoverlap with Curses, only testTU needs compiling. Next remains fullunits→500B→all slower recoveries→final ledger/wip push.
-
-20:53UTC: current-source canonical build PASSED rc0 at20:53:02 (actual only test_coin_route.cpp + mtg-test link;28.82s,1625844KB maxRSS). Full units PID1257461 began20:53:10 under common side lock/lane2slots cap4GB; unit→B wrapper1256961 and recovery1256962 monitored by waiter59. Wip checkpoint2d55415e4 pushed; current CI run52383382674 pending, watcher63 verified (--interval60). Older89a8bbe96 run52378328304 is alreadyrunning and contains the since-fixed test compile mistake; current2d55415e4 includes52443a05f correction. Engine src remains exactlyaddd7992d.
-
-2026-12-28 21:03 UTC: full current-source units PASSED5701/5701,4097767assertions,0failures, completed21:01:53;523.11s wall,1585096KB maxRSS. Full stdout/stderr compressed under logs/coin-fiery/round3-units.{out,err}.gz plus units.time. BwrapperPID1264140 queuedoncommon side lock after Cursesapprovedbackstoptail; b.STARTEDabsent at21:03. Current sourcehash identicaladdd7992d. Unit→B1256961 and recovery1256962 still monitored59; owner timer3live.
-
-21:08UTC: B started21:05:36 after Cursesbackstoptail side release. EnginePID1266858,wrapper1264140,manifest r3/manifest_B.json,2threads cap4GB; at21:07:52 CPU190%,RSS403376KB (both workers active). Actualplay log confirms depth5budget20sourcecli/providerCoinFlip. Owner/waiter remain3/59; recovery1256962 waits B. No rebuild while B runs. Fullunit checkpoint703b16b46 committed; latestcode checkpoint2d55415e4 remote.
-
-21:30 UTC ownership/progress check: B has completed 253/500 games. PID 1266858 is at 199% CPU, RSS 593,200 KiB, elapsed 24m48s; 14 GiB available. Expected shipped-setting slowdowns reproduced: gi49 T7 versus A T6; gi240 T5 versus A T4. No aggregate verdict until all 500 rows complete. The ten-minute heartbeat reported 2/2 workers busy. cards.json and the entire deck-folder file set were verified byte-identical between base and target (only the .cod and .profile.json exist). Wip head 5d165f5bb is pushed; full units remain 5701/5701 PASS. Completion waiter 59, minute progress reporter 79, ownership/separate two-hour timer 3 are active. Recovery follows B without a new build.
-
-22:00 UTC: all 400 standard games completed: net +2 turns (gi49 6→7, gi240 4→5), zero faster, 384 identical digests. Units/game 231096.98→241172.45, ratio 1.0435984494; excluding bottoming 1.0529719654. At 22:00:53, 464/500 total rows (64/100 2HG); engine 1266858 remains active. No adoption under net<=0 bar. Parent requests common causal target/order analysis of gi49/240 without source/binary changes; existing gi240 traces/census are available, gi49 needs bounded diagnostic replay after recovery. No comparative wall claim.
-
-22:03 UTC: parent approved four exact-setting trace replays after recovery (A/B each pooled gi49+gi240, d5 b20). trace_chain native session 37726 and completion waiter cell95 are live; PID is in r3/trace_chain.pid. Guarded runner logs/coin-fiery/round3_trace_after_recovery.sh waits recovery_chain.DONE, validates frozen src trees and SHA256 binaries against r3/trace_identity.json, then serializes through common side lock and lane2 cap4GB. A binary SHA256 9c729239586c6cb6f432fb845e877f58269d669e8812d88ef300c0c400c25240; B 06efac14b234b11b84a736c56371546d316ade6a7b746f9c8dce7d8d48b1cd1d. Numerical manifests copied verbatim for those jobs with only A file paths remapped. B500/recovery unchanged.
-
-22:09 UTC: held-out B finished all500 rc0 at22:07:48. Net std+2/2HG0; two slower gi49 6→7 and gi240 4→5, none faster;480/500 identical digests. Overall units/game213366.866→227794.66 (1.0676196556×), std1.0435984494×,2HG1.2235022280×; excluding bottom overall1.0846554775×. B observed wall3731.76s, peak3407524KiB (2threads/cap4GB); historical A wall3022.50s,peak2079512KiB, not comparable timing conditions. Candidate HELD under net<=0; dominance stays OFF pending user choice. Recovery six-job pool started22:08:10, engine1321878, wrapper1256962, completionwaiter59. Trace wrapper1316324/waiter95 follows recovery. Strict comparison and compressed A/B output now copied to tracked evidence paths.
-
-22:14 UTC ownership/separate two-hour status: owner remains active, goal active; root/continuity_backup retain backup coverage. Both slower games recover at d8 b0 (gi49 T6,6603164 units; gi240 T4,5946 units). Gi240 d5b80 and d5b320 also T4. Recovery1321878 still active for gi49 d5 budgets, ~1.15GiB RSS/199%CPU. Reference-safety scan rc0 across116 trees. Prior timer cell3 remained running but due notification was not delivered; replaced only that timer with verified cell124 (30-minute ownership + separate recurring2h). Completion waiters59/95 remain live. No host-closure survival guarantee; turn stays active.
-
-22:17 UTC: recovery rc0 at22:16:09, all six expected rows verified. Gi240 d5b80/b320/d8b0 allT4; gi49 T7/T7/T6, so both slower cases recover at unlimited. Recovery wall478.43s,peak2158496KiB. Full rows/manifest/stderr/classification archived under logs/coin-fiery/round3-recovery*. TraceA wrapper1333421 acquired side22:16:19 and awaits lane2 slots behind Curses; no engine at22:16:29. Chain1316324/waiter95 active; timer124 verified.
+`GambitCasts` returned pointers into temporary CollectActionsForTest vectors; it now owns Action values.
+Final repair52443a05f was compiled and all units passed. Engine stayed unchanged. Two failed launch attempts
+ran no units/games: direct invocation of non-executable box_lane.sh (rc126), then compiler caught two missed
+unary* helper users (rc1). Wrappers now invoke Bash. Failed artifacts remain in `<r3>/launch-failure-2040`
+and `test-compile-failure-2051`; a parent-authorized never-started queued wrapper cancellation is preserved in
+`queued-cancelled-for-incremental`. Detailed inherited history remains in `logs/coin-fiery/handoff.md`.
+No numerical play settings or card rankings were changed; any future drafted ranks must remain full,
+distinct per card and one card per line.

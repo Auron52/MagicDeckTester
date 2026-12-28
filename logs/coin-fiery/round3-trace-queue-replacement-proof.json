@@ -1,0 +1,12 @@
+{
+  "time": "2026-12-28T22:28:11.666804+00:00",
+  "commands": {
+    "1316324": "bash logs/coin-fiery/round3_trace_after_recovery.sh",
+    "1345034": "bash logs/coin-fiery/round3_trace_after_recovery.sh",
+    "1345035": "flock 8"
+  },
+  "B_started": false,
+  "B_stdout_exists": false,
+  "B_engine_pids": [],
+  "authorization": "Root B-only side exception, lane1 cap3GB taskset oneCPU threads1 fresh available>=6GiB; no overcommit"
+}

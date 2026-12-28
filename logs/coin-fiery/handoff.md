@@ -1,3 +1,22 @@
+# Bounded round3 validation complete — 2026-12-28 22:37 UTC
+
+Owner `/root/coin_round3` completed the numerical validation and four causal traces; final archive/push
+closes this goal. Candidate HELD: standard+2 turns, HG0, no faster; both slower games recover d8b0.
+No adoption, shared push, further A/B or Fiery-target heuristic change. Dominance OFF remains user-owned.
+Root inherits remaining Windows CI and broader Coin backlog. Source and binary hashes stayed frozen.
+
+First differences: gi49 T6 MAIN_1 Scoundrel-first/MAIN_2 Stitch versus B MAIN_1 Stitch/MAIN_2 Encounter;
+gi240 T2 Sulfur Falls/hold Thumb versus Reef+Thumb. Fiery targets agree. Four trace turns/digests/units
+exactly match recorded500 results; prior logged states are identical. Evidence and exact commands/hashes:
+`docs/design/coin-fiery-round3-continuity-20261228.md`, final section in `analysis-Coin Flip.md`, and
+`logs/coin-fiery/round3-*`. All Coin local engines ended; replacement trace waiter154 ended rc0.
+Final status timer163 remains active through final push/goal completion. Root + continuity_backup provided
+backup; no host-closure survival guarantee was available, and owner kept its turn active.
+
+Corrected Windows CI52383382674/head2d55415e4 is running, watcher1257955/wrapper1257953/cell63,
+`<r3>/ci-current-watch.out`. Root inherits watch. Older52378328304 failed on already-fixed test derefs;
+failed log archived. Earlier history follows.
+
 # Coin Flip Fiery Gambit searched-target fix -- handoff (2026-12-28 ~20:10 UTC)
 
 Branch `wip/coin-fiery-target-20261228`, worktree `.claude/worktrees/coin-fiery-target-20261228`.
@@ -129,3 +148,5 @@ Next: monitor guardedchain, full units→B500→pooled recovery5b80/5b320/8b0 fo
 22:14 UTC ownership/separate two-hour status: owner remains active, goal active; root/continuity_backup retain backup coverage. Both slower games recover at d8 b0 (gi49 T6,6603164 units; gi240 T4,5946 units). Gi240 d5b80 and d5b320 also T4. Recovery1321878 still active for gi49 d5 budgets, ~1.15GiB RSS/199%CPU. Reference-safety scan rc0 across116 trees. Prior timer cell3 remained running but due notification was not delivered; replaced only that timer with verified cell124 (30-minute ownership + separate recurring2h). Completion waiters59/95 remain live. No host-closure survival guarantee; turn stays active.
 
 22:17 UTC: recovery rc0 at22:16:09, all six expected rows verified. Gi240 d5b80/b320/d8b0 allT4; gi49 T7/T7/T6, so both slower cases recover at unlimited. Recovery wall478.43s,peak2158496KiB. Full rows/manifest/stderr/classification archived under logs/coin-fiery/round3-recovery*. TraceA wrapper1333421 acquired side22:16:19 and awaits lane2 slots behind Curses; no engine at22:16:29. Chain1316324/waiter95 active; timer124 verified.
+
+22:29 UTC root-authorized B-only coordination exception: proved original B never started (no trace_B.STARTED/stdout, no engine using exact manifest; descendants only bash1345034/flock1345035). Proof preserved at r3/trace-queued-cancelled-for-lane1/proof.json; preserved prior chain.pid/STARTED. Terminated only original chain1316324 and waiting1345034/1345035, waiter95 ended143. Replacement command bash logs/coin-fiery/round3_trace_b_lane1.sh, wrapper1357987/native93320, completion waiter154 verified. It preserves exact B manifest/binary/source guards, uses shared lane1 cap3GB, taskset CPU2, threads1, requires fresh available>=6GiB and explicitly bypasses side while Curses spine retains it. No overcommit; normal shared four-slot lane admission applies. Timer124 remains active. Must match exact two B500 turns/digests before causal comparison.

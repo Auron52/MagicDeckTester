@@ -1,0 +1,797 @@
+{
+  "matched_fields": [
+    "avg",
+    "digest",
+    "units"
+  ],
+  "trace_resources": {
+    "A": {
+      "observed_time": "maxrss_kb=544336 wall=87.09",
+      "threads": 2,
+      "affinity": 32,
+      "cap_gb": 4,
+      "rows": {
+        "std_gi240": {
+          "avg": 4.0,
+          "digest": "c3ce6bd64b93a10a",
+          "ms": 1153.0,
+          "units": 38024.0,
+          "bottom_msec": 0.0,
+          "bottom_work": 0.0
+        },
+        "std_gi49": {
+          "avg": 6.0,
+          "digest": "079d34751cce5686",
+          "ms": 86759.0,
+          "units": 1358729.0,
+          "bottom_msec": 0.0,
+          "bottom_work": 0.0
+        }
+      }
+    },
+    "B": {
+      "observed_time": "maxrss_kb=302240 wall=105.17",
+      "threads": 1,
+      "affinity": 1,
+      "cap_gb": 3,
+      "rows": {
+        "std_gi49": {
+          "avg": 7.0,
+          "digest": "4c464ee0db07617d",
+          "ms": 102968.0,
+          "units": 1544987.0,
+          "bottom_msec": 0.0,
+          "bottom_work": 0.0
+        },
+        "std_gi240": {
+          "avg": 5.0,
+          "digest": "67c1be696081f41e",
+          "ms": 1998.0,
+          "units": 43263.0,
+          "bottom_msec": 0.0,
+          "bottom_work": 0.0
+        }
+      }
+    }
+  },
+  "games": [
+    {
+      "name": "std_gi49",
+      "identical_prior_logged_phases": 21,
+      "first_difference_index": 21,
+      "before": {
+        "actions": [
+          {
+            "card": 2,
+            "cardName": "Braingeyser",
+            "type": "DRAW"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 56,
+              "cardName": "Tavern Scoundrel",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 5,
+              "cardName": "Cascade Bluffs",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 57,
+              "cardName": "Tavern Scoundrel",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 26,
+              "cardName": "Krark's Thumb",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 13,
+              "cardName": "Forbidden Orchard",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "graveyard": [
+            31,
+            48,
+            1003,
+            23,
+            1,
+            44,
+            27
+          ],
+          "hand": [
+            6,
+            32,
+            33,
+            49,
+            52,
+            24,
+            34,
+            2
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 500000,
+              "cardName": "1/1 Creature",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 100021,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100027,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100030,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100033,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500001,
+              "cardName": "1/1 Creature",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 500002,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 1012,
+              "cardName": "1/1 Spirit Token",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 19,
+          "playerLife": 18,
+          "staged": []
+        },
+        "phase": "DRAW",
+        "turn": 6
+      },
+      "A": {
+        "actions": [
+          {
+            "card": 32,
+            "cardName": "Mountain",
+            "type": "PLAY_LAND"
+          },
+          {
+            "ability": "tap for mana; create opponent Spirit",
+            "card": 13,
+            "cardName": "Forbidden Orchard",
+            "type": "ABILITY"
+          },
+          {
+            "ability": "sacrifice another permanent: flip a coin",
+            "card": 56,
+            "cardName": "Tavern Scoundrel",
+            "type": "ABILITY"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 56,
+              "cardName": "Tavern Scoundrel",
+              "isLand": false,
+              "tapped": true
+            },
+            {
+              "card": 5,
+              "cardName": "Cascade Bluffs",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 57,
+              "cardName": "Tavern Scoundrel",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 26,
+              "cardName": "Krark's Thumb",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 13,
+              "cardName": "Forbidden Orchard",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 1014,
+              "cardName": "Treasure Token",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 1015,
+              "cardName": "Treasure Token",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 1016,
+              "cardName": "Treasure Token",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 1017,
+              "cardName": "Treasure Token",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "graveyard": [
+            31,
+            48,
+            1003,
+            23,
+            1,
+            44,
+            27,
+            32
+          ],
+          "hand": [
+            6,
+            33,
+            49,
+            52,
+            24,
+            34,
+            2
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 500000,
+              "cardName": "1/1 Creature",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 100021,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100027,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100030,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100033,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500001,
+              "cardName": "1/1 Creature",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 500002,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 1012,
+              "cardName": "1/1 Spirit Token",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 1013,
+              "cardName": "1/1 Spirit Token",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 19,
+          "playerLife": 18,
+          "staged": []
+        },
+        "phase": "MAIN_1",
+        "turn": 6
+      },
+      "B": {
+        "actions": [
+          {
+            "card": 32,
+            "cardName": "Mountain",
+            "type": "PLAY_LAND"
+          },
+          {
+            "ability": "tap for mana; create opponent Spirit",
+            "card": 13,
+            "cardName": "Forbidden Orchard",
+            "type": "ABILITY"
+          },
+          {
+            "card": 49,
+            "cardName": "Stitch in Time",
+            "manaPaid": "{1}{U}{R}",
+            "type": "CAST_SPELL"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 56,
+              "cardName": "Tavern Scoundrel",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 5,
+              "cardName": "Cascade Bluffs",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 57,
+              "cardName": "Tavern Scoundrel",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 26,
+              "cardName": "Krark's Thumb",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 13,
+              "cardName": "Forbidden Orchard",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 32,
+              "cardName": "Mountain",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 1014,
+              "cardName": "Treasure Token",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 1015,
+              "cardName": "Treasure Token",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 1016,
+              "cardName": "Treasure Token",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 1017,
+              "cardName": "Treasure Token",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "graveyard": [
+            31,
+            48,
+            1003,
+            23,
+            1,
+            44,
+            27,
+            49
+          ],
+          "hand": [
+            6,
+            33,
+            52,
+            24,
+            34,
+            2
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 500000,
+              "cardName": "1/1 Creature",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 100021,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100027,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100030,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100033,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500001,
+              "cardName": "1/1 Creature",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 500002,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 1012,
+              "cardName": "1/1 Spirit Token",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 1013,
+              "cardName": "1/1 Spirit Token",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 19,
+          "playerLife": 18,
+          "staged": []
+        },
+        "phase": "MAIN_1",
+        "turn": 6
+      },
+      "fiery_targets": {
+        "A": [
+          [
+            {
+              "card": 500000,
+              "cardName": "1/1 Creature",
+              "kind": "permanent",
+              "who": "opponent"
+            }
+          ],
+          [
+            {
+              "card": 500000,
+              "cardName": "1/1 Creature",
+              "kind": "permanent",
+              "who": "opponent"
+            }
+          ]
+        ],
+        "B": [
+          [
+            {
+              "card": 500000,
+              "cardName": "1/1 Creature",
+              "kind": "permanent",
+              "who": "opponent"
+            }
+          ],
+          [
+            {
+              "card": 500000,
+              "cardName": "1/1 Creature",
+              "kind": "permanent",
+              "who": "opponent"
+            }
+          ]
+        ]
+      },
+      "A_result": {
+        "turn": 6,
+        "winner": "player"
+      },
+      "B_result": {
+        "turn": 7,
+        "winner": "player"
+      }
+    },
+    {
+      "name": "std_gi240",
+      "identical_prior_logged_phases": 5,
+      "first_difference_index": 5,
+      "before": {
+        "actions": [
+          {
+            "card": 26,
+            "cardName": "Krark's Thumb",
+            "type": "DRAW"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 13,
+              "cardName": "Forbidden Orchard",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "graveyard": [],
+          "hand": [
+            1,
+            52,
+            2,
+            38,
+            42,
+            48,
+            39,
+            26
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100054,
+              "cardName": "Horizon Canopy",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100043,
+              "cardName": "Brushland",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 1000,
+              "cardName": "1/1 Spirit Token",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 20,
+          "staged": []
+        },
+        "phase": "DRAW",
+        "turn": 2
+      },
+      "A": {
+        "actions": [
+          {
+            "card": 52,
+            "cardName": "Sulfur Falls",
+            "type": "PLAY_LAND"
+          },
+          {
+            "ability": "tap for mana; create opponent Spirit",
+            "card": 13,
+            "cardName": "Forbidden Orchard",
+            "type": "ABILITY"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 13,
+              "cardName": "Forbidden Orchard",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 52,
+              "cardName": "Sulfur Falls",
+              "isLand": true,
+              "tapped": true
+            }
+          ],
+          "graveyard": [],
+          "hand": [
+            1,
+            2,
+            38,
+            42,
+            48,
+            39,
+            26
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100054,
+              "cardName": "Horizon Canopy",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100043,
+              "cardName": "Brushland",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 1000,
+              "cardName": "1/1 Spirit Token",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 1001,
+              "cardName": "1/1 Spirit Token",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 20,
+          "staged": []
+        },
+        "phase": "MAIN_1",
+        "turn": 2
+      },
+      "B": {
+        "actions": [
+          {
+            "card": 42,
+            "cardName": "Shivan Reef",
+            "type": "PLAY_LAND"
+          },
+          {
+            "ability": "tap for mana; create opponent Spirit",
+            "card": 13,
+            "cardName": "Forbidden Orchard",
+            "type": "ABILITY"
+          },
+          {
+            "card": 26,
+            "cardName": "Krark's Thumb",
+            "manaPaid": "{2}",
+            "type": "CAST_SPELL"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 13,
+              "cardName": "Forbidden Orchard",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 42,
+              "cardName": "Shivan Reef",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 26,
+              "cardName": "Krark's Thumb",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "graveyard": [],
+          "hand": [
+            1,
+            52,
+            2,
+            38,
+            48,
+            39
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100054,
+              "cardName": "Horizon Canopy",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100043,
+              "cardName": "Brushland",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 1000,
+              "cardName": "1/1 Spirit Token",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 1001,
+              "cardName": "1/1 Spirit Token",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 20,
+          "staged": []
+        },
+        "phase": "MAIN_1",
+        "turn": 2
+      },
+      "fiery_targets": {
+        "A": [
+          [
+            {
+              "card": 1000,
+              "cardName": "1/1 Spirit Token",
+              "kind": "permanent",
+              "who": "opponent"
+            }
+          ]
+        ],
+        "B": [
+          [
+            {
+              "card": 1000,
+              "cardName": "1/1 Spirit Token",
+              "kind": "permanent",
+              "who": "opponent"
+            }
+          ]
+        ]
+      },
+      "A_result": {
+        "turn": 4,
+        "winner": "player"
+      },
+      "B_result": {
+        "turn": 5,
+        "winner": "player"
+      }
+    }
+  ],
+  "interpretation": "First differences concern setup/phase ordering before Fiery is in hand. Actual Fiery creature targets agree in each A/B pair. Recovery supports budget sensitivity for gi240 and horizon sensitivity at tested budgets for gi49; trace actions alone do not identify a specific internal search score or prove one common target-order cause.",
+  "source_and_binary_hashes_unchanged_after_traces": true
+}

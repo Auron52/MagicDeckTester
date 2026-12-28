@@ -1174,6 +1174,38 @@ Both slower games recover at unlimited. The pooled ladder finished at 22:16:09 U
 478.43 s, maxRSS 2158496 KiB, two threads / 4 GiB cap. Full rows, manifest, stderr and classification
 are preserved under `logs/coin-fiery/round3-recovery*`.
 
-Causal trace classification remains in progress; tracked continuity:
-`docs/design/coin-fiery-round3-continuity-20261228.md`. Parent-approved original-setting trace replays
-follow (one gi49+gi240 pool per immutable A/B binary); no active source or binary changes.
+**Causal traces completed**: both A games and both B games exactly match the original 500-game rows in
+win turn, digest **and work units**. Source and binary hashes stayed unchanged. Every logged state and action
+before the first differing phase is identical: 21 phases for gi49, five for gi240.
+
+- **gi49 first differs at T6 MAIN_1.** Both play Mountain and tap Orchard. A then sacrifices the newly played
+  Mountain through Tavern Scoundrel, makes four Treasures, attacks, and casts Stitch in Time in MAIN_2.
+  B casts Stitch immediately in MAIN_1, then spends its four Treasures on Chance Encounter in MAIN_2.
+  A reaches the extra turn with six Treasures and develops the Scoundrel/Braingeyser chain; B reaches it
+  with zero Treasures and delays the Braingeyser chain until T7. The tested d5 budgets do not recover this
+  line, while d8 unlimited does.
+- **gi240 first differs at T2 MAIN_1.** A plays Sulfur Falls and holds Thumb; B plays Shivan Reef and casts
+  Krark's Thumb. A transmutes Muddle for Scoundrel on T3, while B does so on T4. A's Fiery/Stitch line wins
+  T4; B's wins T5. All larger-budget recovery rungs restore T4.
+
+The actual Fiery creature targets agree in each A/B pair (gi49's opposing 1/1; gi240's Orchard Spirit).
+These are different setup/phase-order divergences before Fiery is in hand. The evidence does **not** identify
+one shared bad creature pin or justify a Fiery-target heuristic change. Recovery supports budget/horizon
+sensitivity; the action traces alone do not prove a particular internal root score or fan-order mechanism.
+The concrete next diagnostic decision, if the parent continues tuning, is gi49 T6 MAIN_1's Scoundrel-first
+versus Stitch-first line, separately from gi240 T2's land/Thumb line. No additional A/B or tuning was started.
+
+A's two-job trace pool used two threads, cap4GiB:87.09s,544336KiB peak. Curses acquired the side lock before
+B; after proving the B queue never launched an engine, root authorized a B-only exception: normal shared
+lane1, cap3GiB, CPU2/threads1, fresh available>=6GiB, bypassing the side lock beside Curses. Admission had
+11133364KiB available. B finished rc0:105.17s,302240KiB peak. One-CPU affinity changed automatic cache sizing
+(memworkers1 versus32); exact original turns/digests/units validate these diagnostic traces. No timing or
+memory improvement is inferred from the different resource conditions.
+
+Evidence: `logs/coin-fiery/round3-trace-*` contains both full trace pairs, manifests, strict first-difference
+comparison, admission/resource records and queued-replacement proof. `round3-trace-comparison.json` includes
+the exact preceding state and both first differing phases. Continuity: `docs/design/coin-fiery-round3-continuity-20261228.md`.
+
+Windows CI: old52378328304 (89a8bbe96) failed only on the two stale unary* test-helper uses at448/451, already
+fixed by52443a05f and covered by the successful current Linux unit run. Corrected52383382674 (2d55415e4) is
+running its Windows build as of22:35UTC. Root inherits that nonblocking watch and the broader Coin backlog.
