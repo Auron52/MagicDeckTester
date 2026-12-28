@@ -84,3 +84,35 @@ only the same Oko line651 failure. Baseline mtg and mtg-test are copied with SHA
 landing tree will rebase onto shared `149964dc3`, then receive these WIP commits for current-source
 build/test. Upstream MSVC near/far fix is also cherry-picked into the isolated branch (`7e3b1e16c`)
 for its Windows CI; skip that duplicate when landing onto `149964dc3`.
+
+## Codex active continuation (2026-12-28 20:54 UTC)
+
+Owner `/root` (active deck-landings goal), standby `/root/continuity_backup` verified tool access and
+30-minute checks. PRIMARY handoff `docs/design/claude-to-codex-handoff-20261228.md`; detailed PW
+continuation `docs/design/planeswalkers-codex-continuity-20261228.md`. No host-closure survival
+claim; the current Codex turn stays active.
+
+- Frozen `a55ac2d60` Release + full-unit-target builds rc0. Focused 22/23 and full **5798/5799**
+  cases passed (4,100,139/4,100,140 assertions); only Oko counter-powered-target line651 failed.
+  All eight PW/FiveColour scenarios PASS. Baseline binaries + hashes retained at
+  `build/scratch/claude-pw-land/bin-a55ac2d60/`.
+- This landing tree is now rebased onto shared `149964dc3` and includes nine root WIP commits,
+  through `87ad17d4d`: USER-amended buckets/pre-table bottoming, exact action-storage opt-in,
+  Beacon/Pool/Oath/duplicate fixes, completed Oko second-filter fix with per-job arm, and a
+  separate kill-only no-free-turn certificate using the existing conservative PW lock bound.
+  Source review passed; NEW CODE HAS NOT COMPILED OR RUN. No suite/cost/adoption claim yet.
+- Source now freezes for `bash build/scratch/claude-pw-land/build3-codex.sh`. It first waits for
+  Curses `build/scratch/claude-curses/land/FINAL_BUILD.DONE` rc0, giving its required incremental
+  rerun priority, then takes the common build lock and two-slot lane cap3GiB/slot. It checks the
+  pinned HEAD and clean source, runs canonical Release + full-unit-target builds, and records
+  `build3-codex.{pid,status,log}`, `build3-codex-test.log`, `build3-codex.done` in this scratch dir.
+- After build success: focused new fixtures, generic lazy-action fixtures, full units, eight
+  scenarios; then exact-storage pooled eight-game manifest `compact-codex/manifest.json` (bucket,
+  Oko fix and cutoff-bound flags OFF in both arms except storage), kill-only fork oracle and play
+  A/B/recoveries, bucket cleanup labels and bottom quality/effort A/B. Full final cost probe/profile,
+  suite/backstops/runtime gates and shared landing remain outstanding.
+- Existing Stage4 python738193 / engine738218 continues from OLD worktree; last card-score
+  progress700/1000, RSS~4.7GiB. Never cancel/duplicate it. Root timer/completion cell8 remains active.
+- Coin and Curses worktrees/files belong to their agents. PRIMARY's unrelated ref_bench/untracked
+  deck folders are preserved. Viewer remains PRIMARY only. Reference safety scan rc0, no refs changed.
+
