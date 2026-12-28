@@ -1382,3 +1382,13 @@ their agents ask. Relaunch: `nohup setsid bash build/scratch/bigq/bigq.sh`.
   worktree wip/duel-event-stack-diag backed up to backup/2026-12-28/duel-event-stack-diag.
 - NEXT: orphan build/wt dirs after prune; fresh ~60-game review set on int10 + Opus review loop (CPU: queue it as a
   bigq job); integrate cards4/delver/rootkey/hiddenhand/fetchhold as int11.
+
+## 2026-12-28 ~03:10Z -- USER: 3 more decks; "get all of those changes in", then land in control-mode
+- USER added Discard Land Destruction, Gorgons, Indestructible Control (untracked in primary). All 5 new lists pushed as
+  wip/new-decks-20261228 7ff29770c (plumbing commit on 964e04b20). USER: phase-1-2 has many new goldfish decks (other
+  sessions, nearly complete there); reconciliation stays deferred. This + those = "pretty much the full set".
+- Agents RUNNING (shared rules build/scratch/newdecks/COMMON-RULES.md): 8rack impl (wip/ctl-8rack), discardld
+  (wip/ctl-discardld), gorgons (wip/ctl-gorgons), indestructible (wip/ctl-indestructible), plus cards4, delver, rootkey,
+  hiddenhand#2. Overlaps for the integrator: Spell Pierce (delver/indestructible); opponent-chooses discard + planeswalker
+  (8rack/discardld); RootKey (rootkey/hiddenhand H4); routing table test_ctl_routing (every deck agent).
+- NEXT: int11 = all of the above + fetchhold -> unit + smoke + regression -> land; then review set on int11.
