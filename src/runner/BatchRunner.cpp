@@ -982,8 +982,15 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
                 throw std::runtime_error("manifest job \"flags\": \"" + it.key() +
                                          "\" is not a per-job overridable lever (see ai/HeuristicArm.h)");
             }
-            j.flags[static_cast<std::size_t>(slot)] =
-                static_cast<std::int8_t>(it.value().get<bool>() ? 1 : 0);
+            // A value-carrying lever (MTG_LINEPAYS_WALKS) takes an integer 0..100; every other lever a bool.
+            if (it.value().is_number_integer())
+            {
+                const int v = it.value().get<int>();
+                if (v < 0 || v > 100)
+                { throw std::runtime_error("manifest job \"flags\": \"" + it.key() + "\" integer out of 0..100"); }
+                j.flags[static_cast<std::size_t>(slot)] = static_cast<std::int8_t>(v);
+            }
+            else { j.flags[static_cast<std::size_t>(slot)] = static_cast<std::int8_t>(it.value().get<bool>() ? 1 : 0); }
         }
     }
     // "deck_numbering": path to {"Card Name": [n1, n2, ...]}. Throws on a bad path/parse -- a
@@ -3097,6 +3104,23 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                 }
                 engine->SetLogger(nullptr);
                 digests[wi.job][wi.game] = dlog.Digest();
+                // MTG_DUMP_WINS_DETAIL (DIAGNOSTIC, default off): per game, its digest and units plus the worker
+                // that played it and that worker's game ordinal, so a run-to-run difference can be traced to the
+                // games a worker played before it (thread-invariance hunts).
+                {
+                    static const bool s_wd = EnvOn("MTG_DUMP_WINS_DETAIL");
+                    if (s_wd)
+                    {
+                        static std::atomic<int> s_wid{0};
+                        static std::atomic<long long> s_seq{0};
+                        thread_local int t_wid = s_wid.fetch_add(1);
+                        thread_local int t_ord = 0;
+                        std::fprintf(stderr, "[wind] job=%s gi=%d wt=%d dg=%016llx u=%lld w=%d ord=%d seq=%lld\n",
+                                     job.name.c_str(), global_gi, win_turns[wi.job][wi.game],
+                                     static_cast<unsigned long long>(digests[wi.job][wi.game]), g_units, t_wid,
+                                     t_ord++, s_seq.fetch_add(1));
+                    }
+                }
                 // PERSIST THE FINISHED GAME before anything counts it as finished (runner/
                 // BatchPartial.h): from here on a kill, crash or abandoned process cannot cost it. A
                 // calibration game is not recorded -- a resume always replays a relative cell's sample.

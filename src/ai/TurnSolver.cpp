@@ -11926,7 +11926,8 @@ static bool SubsetCastsUntapRitual(const std::vector<Action>& cands, const std::
 static int LinePaysWalksMode()
 {
     static const int v = EnvInt("MTG_LINEPAYS_WALKS", 0);   // DEFAULT 0 (off)
-    return v;
+    const std::int8_t o = heurarm::t_arm[heurarm::LINEPAYS_WALKS];   // a manifest's per-job mode (pooled A/B arms)
+    return o < 0 ? v : o;
 }
 static bool LinePaysWalksOn() { return LinePaysWalksMode() > 0; }
 namespace lpwalk
@@ -12012,6 +12013,11 @@ inline void NoteCmp(int kind, const GameState& state, const std::vector<Action>&
 // FAIL-FAST: the trial's own cast-drop sink while it applies. The applier's top-level cast drop (apply_one) throws
 // TrialAbort when its sink is this one: the verdict is "no" from the first drop, so nothing after it is applied.
 inline thread_local const void* t_failfast = nullptr;
+// The trial's own apply depth (g_apd_depth inside its ApplyPlanDirectBody): fail-fast throws only for a drop at that
+// depth. A deeper apply belongs to a sub-search inside the trial's apply; under g_pause_sink_strict its pause nulls
+// the sink, so none reaches it (g_nested_drop counts any that still does: a sub-search without a pause).
+inline thread_local int t_trial_apd = -1;
+inline std::atomic<long long> g_nested_drop{0};
 struct TrialAbort {};
 }   // namespace lpwalk
 // -1 when the walk should run natively; otherwise the LinePays verdict (0/1). Defined after the applier.
@@ -86827,9 +86833,10 @@ static int LinePaysWalkRoute(const GameState& state, const std::vector<Action>& 
             struct Guard
             {
                 std::vector<std::string>* c; std::vector<std::string>* r; std::vector<std::string>* a; const void* ff;
+                int apd;
                 ~Guard() { --lpwalk::t_trial_depth; g_play_dropped_cast_sink = c; g_play_dropped_reason_sink = r;
-                           g_act_drop_sink = a; lpwalk::t_failfast = ff; }
-            } _g{ saved_cast, saved_reason, saved_act, lpwalk::t_failfast };
+                           g_act_drop_sink = a; lpwalk::t_failfast = ff; lpwalk::t_trial_apd = apd; }
+            } _g{ saved_cast, saved_reason, saved_act, lpwalk::t_failfast, lpwalk::t_trial_apd };
             // The pause BEFORE the sinks. Constructed after them, it nulled the trial's own cast sink whenever
             // g_play_hooks_installed is set (every viewer / claude-play process, and a unit binary once any test installs
             // a hook): no cast drop was seen, fail-fast never fired, and the trial answered yes to phantoms there while
@@ -86845,6 +86852,10 @@ static int LinePaysWalkRoute(const GameState& state, const std::vector<Action>& 
             struct PairBack { const std::vector<std::string>* p; ~PairBack() { g_play_dropped_reason_pair = p; } } _pb{ saved_pair };
             g_act_drop_sink = &t_act_drops;
             lpwalk::t_failfast = lpwalk::FailFastOn() ? &t_cast_drops : nullptr;
+            lpwalk::t_trial_apd = g_apd_depth + 1;
+            // The sink is the trial's apply's alone: a pause nested inside it (a sub-search) nulls it, as the viewer's
+            // full pause path always did (g_pause_sink_strict, GameLogger.h).
+            struct StrictPause { StrictPause() { ++g_pause_sink_strict; } ~StrictPause() { --g_pause_sink_strict; } } _sp;
             t_atkrel_entry = &state;
             lpwalk::t_rp_pending = 0; lpwalk::t_rp_trial_apd = g_apd_depth + 1;   // MTG_LINEPAYS_REUSE_PROBE
             // MTG_LINEPAYS_TRIAL_NOBILL (DIAGNOSTIC, default off): the trial's work counters (the priced decision
@@ -86957,14 +86968,14 @@ struct Printer
 {
     ~Printer()
     {
-        if (!LinePaysWalksOn() || !(EnvOn("MTG_LINEPAYS_WALKS_STATS") || CmpOn())) { return; }
+        if ((!LinePaysWalksOn() && g_calls.load() == 0) || !(EnvOn("MTG_LINEPAYS_WALKS_STATS") || CmpOn())) { return; }
         std::fprintf(stderr, "[linepays-walks] mode=%d calls=%lld trials=%lld ok=%lld failfast=%lld nc_fallback=%lld "
                      "karoo_native=%lld trial_ms=%.1f bound=%lld bound_viol=%lld\n", LinePaysWalksMode(), g_calls.load(),
                      g_trials.load(), g_trial_ok.load(), g_failfast.load(), g_nc_fallback.load(), g_karoo_native.load(),
                      g_ns.load() / 1e6, g_bound.load(), g_bound_viol.load());
         std::fprintf(stderr, "[linepays-walks] trial_ms by verdict: yes=%.1f failfast_no=%.1f act_only_no=%.1f"
-                     " casts_unmade=%lld\n", g_ns_cls[0].load() / 1e6, g_ns_cls[1].load() / 1e6, g_ns_cls[2].load() / 1e6,
-                     g_unmade.load());
+                     " casts_unmade=%lld nested_drop=%lld\n", g_ns_cls[0].load() / 1e6, g_ns_cls[1].load() / 1e6,
+                     g_ns_cls[2].load() / 1e6, g_unmade.load(), g_nested_drop.load());
         if (ReuseProbeOn())
         {
             std::fprintf(stderr, "[linepays-reuse] trial_yes_keyed=%lld root_applies=%lld root_hits=%lld nested_applies=%lld "
@@ -90903,7 +90914,10 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                     PlayReportDrop(name, PlayDropReasonWanted() ? DroppedCostReason(state, name, ec) : std::string());
                     // MTG_LINEPAYS_WALKS: a LinePays trial's verdict is "no" from here; nothing after it is applied.
                     if (lpwalk::t_failfast != nullptr && lpwalk::t_failfast == g_play_dropped_cast_sink)
-                    { throw lpwalk::TrialAbort{}; }
+                    {
+                        if (g_apd_depth == lpwalk::t_trial_apd) { throw lpwalk::TrialAbort{}; }
+                        lpwalk::g_nested_drop.fetch_add(1, std::memory_order_relaxed);
+                    }
                 }
                 // ... and the same fact WITHOUT needing a hook. The sink above is nulled for every
                 // search/enumeration scope, so the cast-ordering search could not see that an ordering
