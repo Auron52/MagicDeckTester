@@ -1,15 +1,15 @@
 # PHANTOM plans: mechanism census and candidate folds (2026-12-28)
 
 Status: **WIP.** Source `aa9325837` builds in Release (`build/scratch/phantom/build0.DONE`, rc 0). The before/after
-oracle census and held-out play A/B completed. The post-census soundness guard builds in Release and its focused
+oracle census and held-out play A/B completed. The post-census soundness guard builds in Release (engine and tests) and its focused
 PHANTOM units pass (7 cases, 212 assertions); the changed source still needs census/play remeasurement before landing.
 
 Post-census soundness review found that the ritual fold's start-board pool is not an upper bound when an untapper can
 reuse a high-yield land, a scaled mana creature can grow after another cast, or a land's output scales with
 creatures/devotion. The WIP source now declines the fold on those boards, including Wirewood Lodge, Voyaging Satyr,
 Marwyn and Nykthos. Outside Desperate Rituals also decline it: their splice mana can exceed the ordinary cast net.
-`test_phantom_plans.cpp` has a tapped Lotus Field + Voyaging Satyr regression case. The incremental build passed
-(`build/scratch/phantom/test-build2.log`, `test-build3.log`), the seven focused cases passed, and the changed
+`test_phantom_plans.cpp` has a tapped Lotus Field + Voyaging Satyr regression case. The incremental builds passed
+(`build/scratch/phantom/test-build2.log`, `test-build3.log`, `engine-build2.log`), the seven focused cases passed, and the changed
 storage-lands case passed (90 assertions). The census and play A/B above are for the preceding source commit and
 must be rechecked if the guard changes their decisions.
 
