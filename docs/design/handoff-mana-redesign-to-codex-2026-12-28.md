@@ -411,3 +411,32 @@ Heavy decks, 20 games:
 2. **Life release:** on everywhere, or 1v1-only (`MTG_LINE_PAYER_LIFE_1V1_ONLY`)? Recommended: 1v1-only.
 3. **For the USER's information:** Claude rejected `MTG_CAST_SCRY_OPT_IN` (Hinata) as an in-window greedy pick. The
    USER may overrule.
+
+## 7. Task: make the reference check fast and scope it to the primary checkout (USER-approved, 12-28)
+
+`scripts/check_references_safe.py` takes about 20 minutes over the 201 worktrees. Even a primary-only run
+(`python3 scripts/check_references_safe.py /workspaces/MagicDeckTester`) was still running after 2 minutes, so the per-file
+blob lookup against every origin branch is slow too, not only the worktree count.
+
+The USER, verbatim:
+- "This is kind of silly honestly, since I only save references on the primary worktree now?"
+- "Overall, though, I just don't want to have to wait for the check before I start Codex."
+- On the proposal to speed it up and relax the rule: "That sounds like a good idea to include in the handoff."
+
+Why the narrower scope is safe: the viewer refuses to start anywhere but the primary checkout (`tools/play/refsafe.js`,
+CLAUDE.md play-server hard rule 1). So new or re-saved references can only appear in the primary checkout.
+
+Do this:
+1. **Speed up the script.** Profile it first; the blob lookup is the likely cost. One option is to build the set of
+   blob ids on origin's branches and `references-autosave` once, with a single `git ls-tree -r` / `rev-list --objects`
+   pass restricted to `references/`, then test each candidate file's hash against that set.
+2. **Default to the primary checkout only.** Keep the all-worktrees scan behind a flag, e.g. `--all`.
+3. **Update the rule text** in `CLAUDE.md` (play-server hard rules 2 and 4, and the push-queue landing step), and in
+   the script's docstring:
+   - Session close and every landing check the PRIMARY checkout.
+   - Removing, pruning or recreating a worktree checks THAT worktree (path argument).
+   - `--all` is for a deliberate full audit.
+4. **Never block a session handover on the check.** It is read-only; run it in the background, and act only if it
+   reports a file.
+5. Land it with the next batch. Script and docs only, so no GT is needed. Confirm with `push_queue.py closure` whether
+   the script is gated.
