@@ -39,6 +39,7 @@ inline constexpr std::string_view kManaKeys[] = {
     "energy_per_colored_tap", "tap_opponent_lifegain",
     "mdfc_back_name", "mdfc_back_produces",            // which face is played: the card, not a land ability
     "cycling_cost", "hand_put_self_cost",              // hand abilities (ruling 2)
+    "dredge",                                          // Dakmor Salvage (8 Rack): a graveyard ability (ruling 2)
 };
 
 inline constexpr std::string_view kGatedKeys[] = {
