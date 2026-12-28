@@ -1,0 +1,18 @@
+{
+  "_comment": [
+    "Curses (2026-12-24, int-a2). Guard against over-scaling: one Curse of Bloodletting doubles Bolt to 6, which leaves",
+    "an opponent at 7 life on exactly 1 (no other damage source: Swamps only, nothing else castable)."
+  ],
+  "deck": "decks/Curses/Curses.cod",
+  "turn": 3, "on_the_play": true, "active_life": 20, "opponent_life": 7,
+  "resume_at": "main1",
+  "battlefield": [
+    { "name": "Curse of Bloodletting", "enchanted_player": 1 },
+    { "name": "Mountain" }
+  ],
+  "hand": [ "Lightning Bolt" ],
+  "library_filler": "Swamp", "library_size": 30,
+  "depth": 2, "budget_ms": 50, "max_turns": 3,
+  "expect_no_win": true,
+  "expect_opponent_life": 1
+}

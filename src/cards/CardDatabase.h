@@ -113,11 +113,15 @@ struct CardParams
     // A NEW name rather than Terror's parsed-but-unread destroy_target_creature, so Terror stays exactly as it is.
     //   destroy_target_nonartifact       -- "nonartifact creature" (Go for the Throat)
     //   destroy_target_nonblack          -- "nonblack creature" (Doom Blade; HasColor, so a hybrid W/B card is black)
+    //   destroy_target_unenchanted       -- "creature that isn't enchanted" (Brainspoil): no Aura's aura_attached_to
+    //                                       names it (PermanentIsEnchanted, SpellEffects.h). A player Curse
+    //                                       (enchant_player) never enchants a creature.
     //   destroy_target_also_planeswalker -- "creature or planeswalker" (Bloodchief's Thirst)
     //   kicked_destroy_target_uncapped   -- the "(Kicked)" face drops the mana-value cap (CardDatabase synthesis)
     bool destroy_target = false;
     bool destroy_target_nonartifact = false;
     bool destroy_target_nonblack = false;
+    bool destroy_target_unenchanted = false;
     bool destroy_target_also_planeswalker = false;
     bool kicked_destroy_target_uncapped = false;
     // CONSUMING VAPORS (Black Drain): "Target player sacrifices a creature of their choice. You gain life equal to
@@ -6270,6 +6274,45 @@ struct CardParams
     int                      discard_target_player_chosen_nonland = 0;
     bool                     keranos_first_draw = false;
     bool                     mogis_opponent_upkeep = false;
+    // ---- "ENCHANT PLAYER" AURAS (Curses deck, 2026-12-24; logs/curses/drafts/curse-infra.md) ----------------------
+    // An Aura whose Enchant ability names a PLAYER (CR 303.4a / 702.5a), not an object. Deliberately NOT is_aura:
+    // every is_aura reader assumes a host permanent (SweepOrphanedAuras would bin a player-Aura, LegalEnchantTargets
+    // returns creatures/lands, Brainspoil's PermanentIsEnchanted reads aura_attached_to as a host card number). The
+    // card is a plain Enchantment permanent; the enchanted player is the per-object Permanent::enchanted_player, set
+    // at resolution from the SEARCHED Action::player_target (0 = the caster, 1 = the opponent / 2HG head 1, 2 = 2HG
+    // head 2) by AttachCurseOnEnter, or -- put without being cast (Curse of Misfortunes) -- by PutAuraAttachedToPlayer.
+    // It stays on the battlefield under its CONTROLLER (CR 303.4e: an Aura's controller need not be the enchanted
+    // player), so a land / creature wipe (Jokulhaups, Wildfire, Toxic Deluge) never touches it. Mutually exclusive
+    // with is_aura (BuildParamsFromJson throws).
+    bool                     enchant_player = false;
+    // "At the beginning of enchanted player's upkeep, this Aura deals N damage to that player" (Curse of the Pierced
+    // Heart: 1). Fired by PerformCurseUpkeepTriggers at that player's upkeep, in both worlds.
+    int                      enchanted_upkeep_damage = 0;
+    // ...or "deals damage to that player equal to the number of Curses attached to them" (Curse of Thirst). Counted
+    // at resolution (CR 608.2h) by CursesAttachedTo, this Aura included.
+    bool                     enchanted_upkeep_damage_per_curse = false;
+    // Cruel Reality: "At the beginning of enchanted player's upkeep, that player sacrifices a creature or planeswalker of
+    // their choice. If the player can't, they lose N life." (5). Fired by PerformCurseUpkeepTriggers at that player's
+    // upkeep (both worlds), resolved by CurseUpkeepSacOrLoseLife (SpellEffects.h). LIFE LOSS, not damage. 0 = off.
+    int                      enchanted_upkeep_sac_creature_or_lose_life = 0;
+    // Curse of Fool's Wisdom: "Whenever enchanted player draws a card, they lose N life and you gain N life." (2). The
+    // OPPONENT's draws only (PerformCurseOpponentDrawTriggers after its draw step, both worlds); a copy on us is inert
+    // (net 0; not modelled -- see the card's note). LIFE LOSS, not damage. 0 = off.
+    int                      enchanted_draw_life_drain = 0;
+    // Curse of Bloodletting: "If a source would deal damage to enchanted player, it deals double that damage to that
+    // player instead." The factor applied to damage dealt to the player this Curse enchants (1 = none; copies
+    // multiply, CR 616.1). Read ONLY by dmgscale (SpellEffects.h), deck-gated on GameState::deck_has_player_curses.
+    int                      enchanted_player_damage_multiplier = 1;
+    // Curse of Misfortunes: "At the beginning of your upkeep, you may search your library for a Curse card that
+    // doesn't have the same name as a Curse attached to enchanted player, put it onto the battlefield attached to that
+    // player, then shuffle." Resolved by the shared PerformUpkeepCurseTutor (both worlds); WHICH Curse (or decline) is
+    // searched on the Emeria upkeep pin (SpellEffects.h "CURSE OF MISFORTUNES").
+    bool                     upkeep_curse_tutor = false;
+    // "Creatures enchanted player controls get -1/-1" (Curse of Death's Hold). A layer-7c static read by
+    // ComputeLordBonus (CursePtModFor), so every P/T reader and both SBA passes see it. NEGATIVE values: the
+    // executor SBA's never-negative fast path and SweepZeroToughnessSba's are opened by GameState::deck_has_curse_pt.
+    int                      enchanted_creatures_power     = 0;
+    int                      enchanted_creatures_toughness = 0;
     bool                     klothys_first_main = false;
     bool                     ephara_upkeep_draw = false;
 
@@ -6374,6 +6417,18 @@ struct CardParams
     // In Garruk's Wake: "Destroy all creatures you don't control and all planeswalkers you don't control."
     // ResolveDestroyOppCreaturesPlaneswalkers (SpellEffects.h): one simultaneous destroy event, both worlds.
     bool                     destroy_opp_creatures_planeswalkers = false;
+    // ---- CURSES LAND WIPES (2026-12-24, docs/design/analysis-Curses.md; integrator int-b) -------------------------
+    // Jokulhaups: "Destroy all artifacts, creatures, and lands. They can't be regenerated." ONE simultaneous destroy
+    // event, both sides (ResolveDestroyAllArtifactsCreaturesLands, SpellEffects.h; both worlds' instant/sorcery
+    // resolution site beside Worldfire). Our untapped lands float their mana first (FloatLandBeforeSacrifice). Also a
+    // land-drop POSITION point (TurnSolver::PutsLandfallWatcher, GameState::deck_has_land_wipe) and a lock-trait card
+    // (GoldFishRunner::DeckMayLockOpponent). false = inert.
+    bool                     destroy_all_artifacts_creatures_lands = false;
+    // Wildfire: "Each player sacrifices N lands of their choice." OUR N = a searched multiset menu
+    // (EachPlayerSacLandsPicks; the pin rides Action/StackEntry::chosen_x as k+1, 0 = the provider's front); each
+    // OPPONENT head sacrifices its oldest N. Resolved with the card's damage_all_creatures AFTER the sacrifices
+    // (ResolveEachPlayerSacrificesLands; SweepDamageAmount returns 0 for such a card). 0 = none.
+    int                      each_player_sacrifices_lands = 0;
 };
 
 // A BOARD-COUNTED cost reducer: the spell's price falls as permanents enter the battlefield THIS turn

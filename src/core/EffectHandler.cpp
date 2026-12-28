@@ -605,6 +605,18 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                     PerformLightPawsAttach(state, entry.controller_index,
                                            def.card.m_mana_cost.ManaValue(), "EXEC");
                 }
+                // "Enchant player" Aura (Curses): attach to the searched player (entry.player_target), or ask the
+                // human (ResolveCurseEnchantedPlayer). Found by the stack object's m_number, not back(): the enter
+                // cascade may push permanents. Lockstep with the rollout's apply_one noncreature-permanent branch.
+                if (def.params.enchant_player)
+                {
+                    for (int bi = static_cast<int>(state.battlefield.size()) - 1; bi >= 0; --bi)
+                    {
+                        if (state.battlefield[bi].card.m_number == entry.source.m_number
+                            && state.battlefield[bi].controller_index == entry.controller_index)
+                        { AttachCurseOnEnter(state, bi, def, entry.controller_index, entry.player_target); break; }
+                    }
+                }
                 // ETB "each opponent gains N life" (Aria of Flame) -> reversed to damage by
                 // a Tainted Remedy / Plague Drone via OpponentGainsLife. Once per head (2HG =
                 // x2 on the shared pool -- and x2 Remedy damage).
@@ -1051,6 +1063,13 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                 // rollout twin in apply_one just before its graveyard move (lockstep). Two param tests else.
                 if (def.params.exile_all_permanents_hands_graveyards || def.params.each_player_life_becomes >= 0)
                 { ResolveExileAllAndSetLife(state, def.params); }
+                // Jokulhaups / Wildfire (Curses 2026-12-24): the shared resolvers; rollout twins in apply_one beside
+                // its Worldfire call (lockstep). Wildfire's victim pin rides entry.chosen_x (k+1; 0 = the front).
+                // Two param tests else.
+                if (def.params.destroy_all_artifacts_creatures_lands)
+                { ResolveDestroyAllArtifactsCreaturesLands(state, entry.controller_index, def); }
+                if (def.params.each_player_sacrifices_lands > 0)
+                { ResolveEachPlayerSacrificesLands(state, entry.controller_index, def, entry.chosen_x.value_or(0) - 1); }
                 // Calming Verse / Force of Vigor (Enchanted Evening lock cluster steps 3 / 5): the shared resolvers,
                 // the searched variant / target set on entry.tutor_target ("VK"/"VS", "FV<n>[,<m>]"). Rollout twin
                 // in apply_one beside its Worldfire call (lockstep). Two param tests else.

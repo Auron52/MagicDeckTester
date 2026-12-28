@@ -927,6 +927,15 @@ struct GameState
     bool                     deck_has_cumulative_upkeep_cost  = false;
     bool                     deck_has_upkeep_exchange         = false;
     bool                     opponent_lost_in_own_turn        = false;
+    // ---- "ENCHANT PLAYER" CURSES (2026-12-24, Curses deck; CardParams::enchant_player) ---------------------------
+    //   deck_has_player_curses -- DECK CONSTANT (StampDeckTraits, main + sideboard): the list holds an enchant_player
+    //     card. Gates PerformCurseUpkeepTriggers (both worlds, both upkeeps) and the rollout's opponent-turn kill
+    //     credit (SimulateEndAndStartNextTurn). DEFAULT FALSE (a unit test that wants a Curse sets it by hand).
+    //   deck_has_curse_pt -- DECK CONSTANT: an enchant_player card with a nonzero enchanted_creatures_power/toughness
+    //     (Curse of Death's Hold). Gates CursePtModFor in ComputeLordBonus, the negative-static SBA sweep in
+    //     TypeStaticsSbaCheckpoint and the two never-negative SBA fast paths. DEFAULT FALSE. Never folded.
+    bool                     deck_has_player_curses           = false;
+    bool                     deck_has_curse_pt                = false;
     // CAN THIS DECK SPEND {C} ON A {C} PIP (a cost carrying CardParams' blink_cost / drain_cost /
     // exile_opponent_top_cost / tap_damage_cost {C}, or a {C} in a mana cost: Eldrazi Displacer, Essence
     // Depleter, Dimensional Infiltrator -- EldraziDisplacerFlicker)? DECK CONSTANT (StampDeckTraits, main +
@@ -1632,6 +1641,13 @@ struct GameState
     // unstamped unit-test / scenario state walks, finding a choice / protection only where one is).
     bool                     deck_has_enter_dies_choice : 1  = true;
     bool                     deck_has_type_protection : 1    = true;
+    // CURSES LAND WIPES (2026-12-24, int-b), a BITFIELD in the same run (the run's second byte had room;
+    // sizeof(GameState) unchanged): the mainboard or sideboard holds a card with
+    // CardParams::destroy_all_artifacts_creatures_lands (Jokulhaups) or each_player_sacrifices_lands (Wildfire). DECK
+    // CONSTANT (StampDeckTraits), never folded; opens the land-POSITION axis (LandOrderMatters) -- a land played after
+    // the wipe survives it -- the Blood Sun precedent. DEFAULT TRUE: an unstamped state (a unit test, the scenario
+    // harness before its stamp) keeps the position axis, the only-err-true rule.
+    bool                     deck_has_land_wipe : 1          = true;
     // Does the deck hold an upkeep SAC-TUTOR (CardParams::upkeep_sac_tutor_creatures: Defense of the Heart)?
     // DECK CONSTANT, stamped by StampDeckTraits (mainboard + sideboard, Garth holding it open); gates the
     // searched put-list fan (MTG_DOTH_AXIS) so every deck without one never walks its battlefield for a
@@ -2161,6 +2177,11 @@ struct GameState
     // each trigger reads ordinal 0 and shifts the rest down; MTG_LACKEY_PIN_FOLD spends whatever is left at
     // the end of combat damage.
     int                      scripted_cheat_choice = -1;
+    // The EMERIA / CURSE OF MISFORTUNES UPKEEP PIN (documented above, beside deck_has_upkeep_reanimate): packed
+    // per trigger ordinal, kUpkeepReanimatePinBits each, up to kUpkeepReanimateMaxOrdinals (7 -> 28 bits; the
+    // sign bit keeps the -1 unpinned sentinel). In the 4-byte hole after scripted_cheat_choice (gdb ptype /o,
+    // 2026-12-25: sizeof(GameState) unchanged).
+    std::int32_t             scripted_upkeep_gy_reanimate = -1;
     // Wanderwine Prophets: one resolution-time sacrifice rank per combat-damage
     // trigger this turn. -2 declines, -1 uses the front legal Merfolk; nonnegative
     // ranks select a legal permanent after earlier triggers have resolved.
@@ -2491,10 +2512,11 @@ struct GameState
     // and consumed + cleared by the NEXT turn's upkeep (PerformUpkeepGyReanimate) -- so, like
     // scripted_upkeep_land_search, it must SURVIVE the turn boundary and is never cleared with the
     // per-turn pins. FUTURE-DETERMINING: folded value-gated in dominance::Build() and BuildDedupKey's
-    // pending pins. An int16_t in the 4-byte hole after m_discard_protect (gdb ptype /o, 2026-10-27).
-    std::int16_t             scripted_upkeep_gy_reanimate = -1;
-    // ...and an UPKEEP GRAVEYARD REANIMATOR in the deck (CardParams::upkeep_gy_reanimate, Emeria), same
-    // hole: gates PerformUpkeepGyReanimate's walk at both upkeep sites and the plan axis's consumer
+    // pending pins. DECLARED beside scripted_cheat_choice (below): an int32_t since 2026-12-25 (Curse of
+    // Misfortunes shares this pin, kUpkeepReanimateMaxOrdinals = 7 x 4 bits), moved into the 4-byte hole after
+    // scripted_cheat_choice so sizeof(GameState) is unchanged (gdb ptype /o).
+    // An UPKEEP GRAVEYARD REANIMATOR in the deck (CardParams::upkeep_gy_reanimate, Emeria), in the 4-byte
+    // hole after m_discard_protect: gates PerformUpkeepGyReanimate's walk at both upkeep sites and the plan axis's consumer
     // scan, so a clear bit PROVES both find nothing. DEFAULT TRUE (an unstamped GameState -- the
     // scenario harness -- keeps the walks). A deck constant: never folded.
     bool                     deck_has_upkeep_reanimate    = true;
@@ -2785,9 +2807,12 @@ inline void ImportBattlefield(GameState& dst, const GameState& src)
 // BLOOD SUN (deck_has_land_ability_loss): a land played after Blood Sun resolves enters as its mana-only projection
 // (untapped, no bounce, no Lotus sacrifice), so the land before / after that cast is a real choice too
 // (TurnSolver::PutsLandfallWatcher counts the Blood Sun cast as the position's watcher).
+// A LAND WIPE (deck_has_land_wipe: Jokulhaups, Wildfire; Curses 2026-12-24): a land played after the wipe resolves
+// survives it and one played before it does not, so the land before / after that cast is a real choice too
+// (TurnSolver::PutsLandfallWatcher counts the wipe cast as the position's watcher).
 inline bool LandOrderMatters(const GameState& s)
 {
-    return s.deck_has_landfall || s.deck_has_scry_watcher || s.deck_has_land_ability_loss;
+    return s.deck_has_landfall || s.deck_has_scry_watcher || s.deck_has_land_ability_loss || s.deck_has_land_wipe;
 }
 
 // PROLIFERATE CANDIDATE (Bloated Contaminator, Beasts G): a permanent (`bf` = battlefield index) or a player (`player`

@@ -1,0 +1,74 @@
+{
+ "deck": "decks/Curses/Curses.cod",
+ "turn": 6,
+ "on_the_play": true,
+ "active_life": 20,
+ "opponent_life": 20,
+ "resume_at": "main1",
+ "library_filler": "Forest",
+ "library_size": 30,
+ "depth": 1,
+ "budget_ms": 50,
+ "max_turns": 6,
+ "env": {
+  "MTG_HUMAN_PLAY": "1"
+ },
+ "battlefield": [
+  {
+   "name": "Mountain",
+   "controller": 0,
+   "tapped": false
+  },
+  {
+   "name": "Mountain",
+   "controller": 0,
+   "tapped": false
+  },
+  {
+   "name": "Forest",
+   "controller": 0,
+   "tapped": false
+  },
+  {
+   "name": "Forest",
+   "controller": 0,
+   "tapped": false
+  },
+  {
+   "name": "Forest",
+   "controller": 0,
+   "tapped": false
+  },
+  {
+   "name": "Forest",
+   "controller": 0,
+   "tapped": false
+  }
+ ],
+ "hand": [
+  "Jokulhaups",
+  "Forest"
+ ],
+ "human_lines": [
+  "landafter=Forest;cast=Jokulhaups"
+ ],
+ "human_cast_orders": [
+  [
+   "**",
+   "cast=Jokulhaups",
+   "land=Forest"
+  ]
+ ],
+ "expect_dropped": [],
+ "expect_line_order": [
+  "cast Jokulhaups",
+  "land Forest"
+ ],
+ "expect_history_contains": [
+  "Jokulhaups: destroys 6 "
+ ],
+ "expect_graveyard_contains": [
+  "Jokulhaups"
+ ],
+ "comment": "Curses land wipe (int-b 2026-12-24): A LAND PLAYED AFTER JOKULHAUPS SURVIVES IT. Six lands pay {4}{R}{R}; the human queues 'cast Jokulhaups, then play the Forest' and the land drop is played after the wipe resolves, so the wipe destroys six lands (not seven) and the Forest stays. The autonomous side: a land wipe is a land-position watcher (TurnSolver::PutsLandfallWatcher; GameState::deck_has_land_wipe opens LandOrderMatters), so this position is enumerated."
+}

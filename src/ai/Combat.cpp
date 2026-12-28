@@ -432,6 +432,7 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
                     jitte_done[k]      = 1;
                 }
             }
+            power = dmgscale::Scale(state, dmgscale::BestHead(state, opp_idx), power);   // Curse of Bloodletting (gated)
             // Gisela's doubling (dmgev::ReplacePlayerDamage, gated on the OPPONENT-side deck bit
             // deck_has_opp_damage_replacement -- B6b: an Elderscale-only deck skips the walk) -- applied to
             // `power` BEFORE the life change, so lifelink, the dealt-damage mark and every "that many" consumer below
@@ -713,6 +714,7 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
             power             = jdmg;
             je.charge_counters = jafter;
         }
+        power = dmgscale::Scale(state, dmgscale::BestHead(state, opp_idx), power);   // Curse of Bloodletting (gated)
         // Gisela's doubling -- the two-step loop's twin (see there).
         int life_delta = -power;
         if (state.deck_has_opp_damage_replacement && power > 0)

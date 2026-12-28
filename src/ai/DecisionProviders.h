@@ -5509,6 +5509,87 @@ public:
     static int  ManaHorizon(const GameState& s);
     static bool HorrorManaProblem(const GameState& s);
     static int  ManaSourceKeepRank(const CardDefinition* d);
+// CURSES (Jund "Enchant player" Curses + land wipes: Curse of Thirst / the Pierced Heart / Death's Hold / Misfortunes /
+// Bloodletting, Brainspoil, Kodama's Reach, Jokulhaups, Wildfire; onboarding 2026-12-24, docs/design/analysis-Curses.md).
+// Its own provider per the always-own-a-provider rule: by its shared cards alone the deck would ride Generic (Utopia
+// Sprawl, Birds, Toxic Deluge, Diabolic Tutor and the fetches carry no archetype signature of their own), so this is a
+// DeckProvider derivation -- every hook it does not override inherits Generic byte-for-byte. SIGNATURE
+// (DetectDecisionProvider's `curses`): the deck's own new params, carried by no other card -- enchant_player (five
+// Curses) and Brainspoil's destroy_target_unenchanted -- OR-ed across six cards so no deckbuilding swap loses it
+// OR-ed with the land-wipe params (CursesWipeSignature: Jokulhaups / Wildfire). Routed FIRST: the signature is carried by no other deck,
+// so the position is free.
+//
+// THE PRUNES (each a provider RESTRICTION; human play and MTG_UNPRUNED see every option; MTG_CURSES_PRUNE=0 turns all
+// of them off for a measurement arm -- DEFAULT ON, sound dominance folds per "collapse wasted search"):
+//   * OffersCurseTarget: never ourselves (proof at the definition).
+//   * OffersDestroyOwnTarget: Brainspoil never on our own creature (proof at the definition).
+//   * CastsModelledInertCard + OffersCastNow: Toxic Deluge is cast (opt-in) ONLY while an opponent creature is on the
+//     battlefield -- PROVISIONAL (orchestrator decision 6): killing a spawn can keep the FREE-TURN lock
+//     (core/FreeTurns.h), while with no opposing creature the sweep only costs life and our Birds.
+//   * OffersCastNow, THE CURSES-WORKING GATE (W5; a LOSSY narrowing, USER-ruled DEFAULT ON 2026-12-25; own switches
+//     MTG_CURSES_JOKULHAUPS_GATE / MTG_CURSES_WILDFIRE_GATE, also off under MTG_CURSES_PRUNE=0): Jokulhaups only while a
+//     Curse of Thirst / the Pierced Heart / Misfortunes enchants an opposing head; Wildfire only then AND when it fully
+//     wipes the opponent (CursesWipeGateRefuses).
+//   * OffersCastNow, BRAINSPOIL'S CAST (a LOSSY narrowing, USER-ruled DEFAULT ON 2026-12-26; own switch
+//     MTG_CURSES_BRAINSPOIL_CAST_PRUNE, also off under MTG_CURSES_PRUNE=0): never cast; its transmute stays offered.
+class CursesProvider : public DeckProvider
+{
+public:
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed, "NOT ASSESSED. A winless-this-turn proof must bound this turn's burn (Lightning "
+               "Bolt x3, doubled per Curse of Bloodletting on the damaged head) AND the coming opponent-upkeep Curse "
+               "damage, which a kill credits to THIS turn (SimulateEndAndStartNextTurn's opponent_lost_in_own_turn): "
+               "per head, Curse of Thirst = the Curses attached to that head (Misfortunes' puts and this turn's casts "
+               "included), Curse of the Pierced Heart 1, each multiplied by that head's Bloodletting doublings. It must "
+               "also see free turns after a Jokulhaups / Wildfire lock (more of our turns inside the same round)." }; }
+    const char* Name() const override { return "Curses"; }
+    // Enchant player: never ourselves (see the definition for the proof). Every opposing head stays searched.
+    bool OffersCurseTarget(const GameState& s, const CardDefinition& def, int who) const override;
+    // Brainspoil (any targeted destroy) on OUR creature: never offered (proof at the definition).
+    bool OffersDestroyOwnTarget(const GameState& s, const CardDefinition& spell, const Permanent& victim) const override;
+    // Toxic Deluge: opted in (CastsModelledInertCard), offered only while an opponent creature exists (PROVISIONAL).
+    bool CastsModelledInertCard(const CardDefinition& def) const override
+    { return def.params.pay_x_life_all_creatures_minus_x; }
+    bool OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const override;
+    // A Curse's greedy value (EvalCard -> the d0 / beyond-horizon runner's ORDERING only): the next-upkeep damage it
+    // adds in DMG units, plus half a unit per opponent spawn Death's Hold kills. Every other card: Generic's.
+    bool ArchetypeCardValue(const GameState& s, const CardDefinition& def, int dmg_unit, int& out) const override;
+    // THE USER'S CAST ORDER (USER 2026-12-26), FULL: every nonland card of the list has its own rank (definition):
+    // Jokulhaups 1, Wildfire 2, [the land drop: searched position], Utopia Sprawl 3, Brainspoil's TRANSMUTE 4
+    // (CastOrderActionRank; it rides the cast sequence -- TransmuteInCastSequence, MTG_CURSES_TRANSMUTE_IN_ORDER),
+    // Bloodletting 10, Thirst 11, Cruel Reality 12, Fool's Wisdom 13, Misfortunes 14, Bolt 20, Brainspoil (cast, pruned
+    // by default) 21, Toxic Deluge 22, Kodama's Reach 45, Birds 55. A card outside the list falls back to
+    // CursesWipeCastOrderRank / Generic, ties by name.
+    int         CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    const char* CastOrderTierName(int rank) const override;
+    bool        CastOrderTotalByName() const override;
+    int         CastOrderActionRank(const GameState& s, const Action& a, int rank) const override;
+    bool        TransmuteInCastSequence(const GameState& s) const override;
+    // LAND WIPES (int-b's rules, bodies in DecisionProviders.cpp "CURSES LAND WIPES"): Wildfire's keep-dominance fold
+    // (W2, a RESTRICTION) and its victim ORDER (W3); W1 (a wipe removing nothing of the opponent's is not offered) is in
+    // OffersCastNow.
+    void SpellLandSacrificeRestrict(const GameState& s, int controller, int need,
+                                    std::vector<std::vector<int>>& picks) const override;
+    std::vector<int> SpellLandSacrificeRanking(const GameState& s, int controller,
+                                               const std::vector<int>& land_indices) const override;
+    // LIGHTNING BOLT'S TARGET is searched (the USER's "allow either target, prune in the provider"): every legal target
+    // in both worlds through ResolveFixedBurnPin (so Bloodletting's doubling reaches it at the shared choke); own face
+    // and own Birds pruned (proof at the definition). PrunesPassiveBurnTargets is NOT overridden: Bolting a spawn can
+    // complete a free-turn lock after a land wipe (core/FreeTurns.h), so the opponent-creature targets stay.
+    bool SearchesFixedBurnTargets() const override { return true; }
+    bool PrunesOwnFixedBurnTargets() const override;
+    // 2HG: Bolt only at the head with more Bloodlettings (proof at the definition).
+    bool FoldsBurnHeadsByDamageMultiplier(const GameState& s) const override;
+    // Curse of Misfortunes: the menu's front order and the order fold's proof (definitions).
+    // BRAINSPOIL'S TRANSMUTE TARGET ORDER (USER 2026-12-27): Curse of Misfortunes first unless we already have one (on
+    // the battlefield or in hand), then Curse of Thirst. ORDER only (every name stays a searched variant).
+    std::vector<std::string> TutorCandidates(const GameState& s, int controller, const CardParams& pp) const override;
+    std::vector<std::string> CurseTutorOrder(const GameState& s, int controller, int player,
+                                             const std::vector<std::string>& legal) const override;
+    bool CurseTutorFoldProven(const GameState& s, const std::vector<std::string>& names) const override;
+    // ...and the USER-ruled decline prune (2026-12-26; definition): never decline while a Curse can be added.
+    bool CurseTutorPrunesDecline(const GameState& s, int controller, int player) const override;
+    bool CurseTutorExcludes(const GameState& s, int controller, int player, const std::string& name) const override;
 };
 
 class CycloneProvider : public DeckProvider
@@ -7920,5 +8001,39 @@ int  ComboRouteApplyFor(GameState& s, int controller);
 // resolution from the cards still in the graveyard, so an earlier trigger's return is already gone.)
 bool GraceReturnDominatesOn();
 void LifegainGraceFolds(const GameState& s, int controller, std::vector<int>& opts);
+
+// CURSES LAND WIPES (Curses 2026-12-24, int-b): the bodies of CursesProvider's land-wipe rules, as free functions until
+// CursesProvider (int-a1's branch) wires them at merge. Definitions and proofs: DecisionProviders.cpp, "CURSES LAND
+// WIPES: the provider rules".
+bool CursesWipeFoldOn();
+bool CursesWipeRemovesNothing(const GameState& s, int controller, const CardDefinition& def);   // OffersCastNow: true = drop
+bool CursesWildfireKeepFoldOn();
+void CursesWipeKeepDominance(const GameState& s, int controller, int need, std::vector<std::vector<int>>& picks);
+std::vector<int> CursesWipeSacrificeRanking(const GameState& s, int controller, std::vector<int> base);
+bool CursesWipeCastOrderRank(const CardDefinition& def, int& rank);   // PROVISIONAL, USER-owned cast order
+bool CursesWipeSignature(const CardParams& p);
+// (W5) THE CURSES-WORKING GATE (LOSSY, USER-ruled DEFAULT ON 2026-12-25; definitions and the rulings verbatim in
+// DecisionProviders.cpp beside CursesProvider::OffersCastNow). MTG_CURSES_JOKULHAUPS_GATE / MTG_CURSES_WILDFIRE_GATE.
+bool CursesJokulhaupsGateOn();
+bool CursesWildfireGateOn();
+// THE CURSE CLOCK (USER 2026-12-26; DecisionProviders.cpp beside CursesWipeGateRefuses): the first opposing upkeep at
+// which the attached Curses (plus Misfortunes' future fetches) kill, 0 if not within max_k; the gate's N
+// (MTG_CURSES_WIPE_KILL_TURNS, default 4, 0 = the old on-board gate); and the USER's situational Misfortunes order.
+int CursesProjectedKillUpkeep(const GameState& s, int controller, int max_k);
+int CursesWipeKillTurns();
+int CursesWipeKillTurns(const GameState& s);   // 2HG: MTG_CURSES_WIPE_KILL_TURNS_2HG (default 5)
+std::vector<std::string> CursesSituationalTutorOrder(const std::vector<std::string>& legal,
+                                                     const std::vector<std::string>& on, int life, int head_creatures,
+                                                     bool thirst_castable, bool bolt_castable, bool wipe_coming,
+                                                     bool blood_promote = false, bool burn_castable = false);
+bool CursesTutorBloodPromoteOn();   // MTG_CURSES_TUTOR_BLOOD_PROMOTE (USER 2026-12-27; beside CursesSituationalTutorOrder)
+bool CursesBrainspoilCastPruneOn();   // MTG_CURSES_BRAINSPOIL_CAST_PRUNE (USER 2026-12-26; beside OffersCastNow)
+bool CursesWorkingOnOpponent(const GameState& s, int controller);
+bool CursesWildfireFullyWipesOpponent(const GameState& s, int controller, const CardDefinition& def);
+bool CursesWildfireKillsEveryOpposingCreature(const GameState& s, int controller, const CardDefinition& def);
+struct CursesTutorSituation { bool thirst_castable = false, bolt_castable = false, burn_castable = false, sweeper = false; int creatures = 0; };
+CursesTutorSituation CursesTutorSituationOf(const GameState& s, int controller, int player);
+bool CursesTutorCrNeedsSweeperOn();   // MTG_CURSES_TUTOR_CR_NEEDS_SWEEPER (USER 2026-12-26; beside CurseTutorExcludes)
+bool CursesWipeGateRefuses(const GameState& s, int controller, const CardDefinition& def);   // OffersCastNow: true = drop
 
 #endif // MTG_DECISION_PROVIDERS_H

@@ -13591,6 +13591,25 @@
    }
   },
   {
+   "name": "Savage Lands",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "This land enters tapped.\n{T}: Add {B}, {R}, or {G}. [Tapped tri-land, the Seaside Citadel shape; both clauses modelled, nothing deferred. enters_tapped via the shared LandEntersTapped / LandWouldEnterTapped predicate; produces [B,R,G] with produces_amount default 1 (one mana per tap). No basic land types: not a Forest for Utopia Sprawl, not a fetch target for Bloodstained Mire / Wooded Foothills.]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "B",
+     "R",
+     "G"
+    ],
+    "enters_tapped": true
+   }
+  },
+  {
    "name": "Skycloud Expanse",
    "mana_cost": "",
    "types": [
@@ -17539,6 +17558,149 @@
    "parameters": {"creature_requires_devotion": 7, "devotion_color": "BR", "mogis_opponent_upkeep": true}
   },
   {
+   "name": "Curse of Bloodletting",
+   "mana_cost": "{3}{R}{R}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura",
+    "Curse"
+   ],
+   "keywords": [
+    "Enchant"
+   ],
+   "oracle_text": "Enchant player\nIf a source would deal damage to enchanted player, it deals double that damage to that player instead. [Enchant player: the shared Curse model (see Curse of Thirst's note; enchant_player, Permanent::enchanted_player; the cast enumerates every player, CursesProvider prunes ourselves). DOUBLING = enchanted_player_damage_multiplier 2, a REPLACEMENT applied BEFORE the damage is dealt (CR 614.1a) by dmgscale (SpellEffects.h) at the damage-to-a-player sites both worlds share: DealPermanentAbilityDamage's face branch (every Lightning Bolt hit -- CursesProvider searches Bolt's target, so both worlds resolve it through ResolveFixedBurnPin -- and every Curse of Thirst / Pierced Heart upkeep hit via DealCurseDamage), DealEachOpponentAbilityDamage (per head) and ResolveCombatDamage (both shapes; the attacker's best head). N copies on one player multiply (x2^N, CR 616.1; order-independent). The DOUBLED amount is the damage dealt (dealt-damage marks, receipts, watchers). LIFE LOSS AND LIFE PAYMENT ARE NOT DAMAGE and are never doubled (fetch / shock / Toxic Deluge payments). Damage to the enchanted player's planeswalkers is not doubled (none exist in the goldfish). 2HG: only damage dealt to the ENCHANTED head is doubled, off the shared team life; Bolt can target either head (FixedBurnCandidates offers head 2 as kXBurnHead2) and CursesProvider folds to the head with more Bloodlettings (an identity on a tie, a dominance otherwise). Every this-turn lethal projection, the no-win certificate and the no-win leaf grade compare RAW damage to dmgscale::LethalThreshold = ceil(life / best head multiplier), so the search sees the doubling. Gated on the deck trait GameState::deck_has_player_curses: every other deck is byte-identical. [PARTIAL, PROVISIONAL: a same-turn Bloodletting cast before a Bolt in one plan is not credited by the plan-level lethal projection (the board multiplier cannot see a Curse still in hand); the rollout applies the real doubled damage, so the search scores the line correctly and only the greedy ordering under-ranks it. Card-specific damage sites this pool never reaches (other decks' burn) do not scale; a future deck pairing one with Bloodletting must route it through dmgscale.]]",
+   "template": "custom",
+   "parameters": {
+    "enchant_player": true,
+    "enchanted_player_damage_multiplier": 2
+   }
+  },
+  {
+   "name": "Curse of Misfortunes",
+   "mana_cost": "{4}{B}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura",
+    "Curse"
+   ],
+   "keywords": [
+    "Enchant"
+   ],
+   "oracle_text": "Enchant player\nAt the beginning of your upkeep, you may search your library for a Curse card that doesn't have the same name as a Curse attached to enchanted player, put it onto the battlefield attached to that player, then shuffle. [Enchant player: the shared Curse model (see Curse of Thirst's note); the cast enumerates every player, CursesProvider prunes ourselves. UPKEEP TUTOR (upkeep_curse_tutor): the triggers are fixed as our upkeep begins (SnapshotUpkeepCurseTutor, beside the Emeria snapshot) and resolved by the shared PerformUpkeepCurseTutor in GameEngine::UpkeepTail and the rollout's SimulateEndAndStartNextTurn (lockstep). ON RESOLUTION the legal cards are the library's Curse cards whose NAME differs from every Curse attached to the enchanted player at that moment (Scryfall ruling 2011-01-22: an earlier trigger's put changes a later one's menu); the source is itself such a Curse, so another Curse of Misfortunes is never legal while it stays attached. The chosen Curse is put onto the battlefield attached to that player, neither cast nor targeted (CR 303.4f: the effect names the player; PutAuraAttachedToPlayer); the lowest-numbered library copy of the name is put (copies are identical). Then the library is shuffled (ShuffleAfterSearch). WHICH Curse, or declining ('you may': no search, no shuffle -- the engine's tutor_optional convention), is SEARCHED on the Emeria upkeep pin (Plan::upkeep_gy_reanimate_choice -> GameState::scripted_upkeep_gy_reanimate, a packed rank per trigger ordinal plus a decline code, ordinals after any Emeria's), decided where the search crosses into that upkeep (the boundary fan's Emeria digit, and the executor's crossing node). CursesProvider only ORDERS the menu (Bloodletting > Thirst > Pierced Heart > Death's Hold) and proves the same-upkeep order fold (MTG_CURSE_TUTOR_FOLDS, default on: several triggers fetching one SET of names in any order reach one state). Beyond the horizon the menu's front is taken (the permitted playout policy). With no legal Curse the trigger does nothing. 2HG: the trigger fetches onto the head this Misfortunes enchants, and the name test reads that head's Curses only. Human play: the `tutor` decision (every legal name; -1 = decline). [The pin (an int32) holds seven trigger ordinals, so every simultaneous trigger the list can produce (four Misfortunes, on one player or split across 2HG heads) is searched. PARTIAL, PROVISIONAL: 'Search, find nothing, then shuffle' while a legal Curse exists (CR 701.19b) is not offered; declining is (engine convention for 'you may search').]]",
+   "template": "custom",
+   "parameters": {
+    "enchant_player": true,
+    "upkeep_curse_tutor": true
+   }
+  },
+  {
+   "name": "Curse of Thirst",
+   "mana_cost": "{4}{B}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura",
+    "Curse"
+   ],
+   "keywords": [
+    "Enchant"
+   ],
+   "oracle_text": "Enchant player\nAt the beginning of enchanted player's upkeep, this Aura deals damage to that player equal to the number of Curses attached to them. [Every clause modelled. ENCHANT PLAYER (enchant_player; the shared Curse model, logs/curses/drafts/curse-infra.md): NOT an is_aura -- a plain Enchantment permanent whose per-object Permanent::enchanted_player names the player (0 us, 1 the opponent / 2HG head 1, 2 2HG head 2). The target is SEARCHED (Action::player_target: one cast per opposing head; every player is offered by the engine and the self cast is pruned by the deck's provider (CursesProvider::OffersCurseTarget -- weakly dominated in the goldfish, our life is never the clock; the USER's 'allow either and heuristically prune the target to be yourself'), re-opened by MTG_UNPRUNED). It stays under OUR control (CR 303.4e), so Jokulhaups / Wildfire / Toxic Deluge never touch it. Human play: the players-only `target` board click at resolution (every legal player, 2HG head 2 included; default the opponent). THE TRIGGER (enchanted_upkeep_damage_per_curse): PerformCurseUpkeepTriggers at the enchanted player's upkeep -- the opponent's is the compressed upkeep at the end of our turn (both opponent_turn lambdas, after Mogis; both 2HG heads at once), ours GameEngine::UpkeepStep / the rollout's upkeep -- in BOTH worlds. DAMAGE (not life loss) from a noncreature source through DealCurseDamage (Curse of Bloodletting's multiplier, then the DealPermanentAbilityDamage face primitive), counted at resolution: every Curse attached to that player, this one included (2HG: that HEAD's Curses only). A kill at the opponent's upkeep is credited to OUR turn N, as the executor does. Self-damage cannot kill us unless own_death_live (goldfish life model).]",
+   "template": "custom",
+   "parameters": {
+    "enchant_player": true,
+    "enchanted_upkeep_damage_per_curse": true
+   }
+  },
+  {
+   "name": "Curse of the Pierced Heart",
+   "mana_cost": "{1}{R}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura",
+    "Curse"
+   ],
+   "keywords": [
+    "Enchant"
+   ],
+   "oracle_text": "Enchant player\nAt the beginning of enchanted player's upkeep, this Aura deals 1 damage to that player or a planeswalker that player controls. [ENCHANT PLAYER: the shared Curse model (see Curse of Thirst's note; enchant_player). THE TRIGGER (enchanted_upkeep_damage 1): PerformCurseUpkeepTriggers at the enchanted player's upkeep, both worlds, 1 damage through DealCurseDamage (Bloodletting doubles it). It counts as a Curse for Curse of Thirst. 'OR A PLANESWALKER THAT PLAYER CONTROLS' (PROVISIONAL deferral, inert): always the player. The passive opponent never controls a planeswalker (it casts nothing; its board is lands plus scheduled spawn tokens, core/OpponentDeck.h), and this list holds none of ours, so no legal planeswalker exists on either side and no choice is ever offered.]",
+   "template": "custom",
+   "parameters": {
+    "enchant_player": true,
+    "enchanted_upkeep_damage": 1
+   }
+  },
+  {
+   "name": "Curse of Death's Hold",
+   "mana_cost": "{3}{B}{B}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura",
+    "Curse"
+   ],
+   "keywords": [
+    "Enchant"
+   ],
+   "oracle_text": "Enchant player\nCreatures enchanted player controls get -1/-1. [Every clause modelled. ENCHANT PLAYER: the shared Curse model (see Curse of Thirst's note; enchant_player). THE STATIC (enchanted_creatures_power / _toughness -1): a layer-7c modifier read by ComputeLordBonus (CursePtModFor) for every creature the enchanted player controls, so every P/T reader and both SBA passes see it; the toughness SBA (CR 704.5f) runs at the shared TypeStaticsSbaCheckpoint (post-resolution, after each scheduled spawn, turn starts) in both worlds, and the executor SBA's never-negative fast path is opened for this deck. On the opponent (2HG head 1, which holds the scheduled spawns) its 1/1 spawns die as they appear and 2/2s become 1/1; 2HG head 2 controls no creatures. On us it would kill Birds of Paradise, so CursesProvider prunes the self cast (OffersCurseTarget). It counts as a Curse for Curse of Thirst.]",
+   "template": "custom",
+   "parameters": {
+    "enchant_player": true,
+    "enchanted_creatures_power": -1,
+    "enchanted_creatures_toughness": -1
+   }
+  },
+  {
+   "name": "Cruel Reality",
+   "mana_cost": "{5}{B}{B}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura",
+    "Curse"
+   ],
+   "keywords": [
+    "Enchant"
+   ],
+   "oracle_text": "Enchant player\nAt the beginning of enchanted player's upkeep, that player sacrifices a creature or planeswalker of their choice. If the player can't, they lose 5 life. [Every clause modelled. ENCHANT PLAYER: the shared Curse model (see Curse of Thirst's note; enchant_player). THE TRIGGER (enchanted_upkeep_sac_creature_or_lose_life 5): PerformCurseUpkeepTriggers at the enchanted player's upkeep, both worlds (the opponent's is the compressed upkeep at the end of our turn, both 2HG heads at once; ours GameEngine::UpkeepStep / the rollout's upkeep). Resolved by CurseUpkeepSacOrLoseLife (SpellEffects.h): if that player controls a creature or planeswalker it sacrifices one (SacrificePermanentAt: the shared death cascade), else it LOSES 5 life (life loss, NOT damage: Curse of Bloodletting does not double it; opponent_lost_life_this_turn is marked). THE OPPONENT'S CHOICE: the passive opponent sacrifices its OLDEST creature (battlefield order; the Mogis / annihilator precedent, a fixed rule -- no decision of ours). 2HG: the head it enchants; head 2 controls no creatures, so a Cruel Reality on head 2 always takes 5 off the shared team life. ON US (human / MTG_UNPRUNED only; CursesProvider prunes the self cast): we sacrifice our first creature -- in this list only Birds of Paradise, and at our upkeep every Birds is untapped, not summoning-sick and counter-free, so the copies are identical and the pick is an identity fold (no prompt) -- else we lose 5. The order among the enchanted player's upkeep triggers is inert (Thirst counts Curses, not creatures; no trigger here changes a creature count but this one). A kill at the opponent's upkeep is credited to OUR turn N, as for Thirst. It counts as a Curse for Curse of Thirst and opens the land-wipe gate (CursesWorkingOnOpponent). 'Or planeswalker': the passive opponent never controls one; a planeswalker of ours would be a legal sacrifice on a self-curse (none in the list).]",
+   "template": "custom",
+   "parameters": {
+    "enchant_player": true,
+    "enchanted_upkeep_sac_creature_or_lose_life": 5
+   }
+  },
+  {
+   "name": "Curse of Fool's Wisdom",
+   "mana_cost": "{4}{B}{B}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura",
+    "Curse"
+   ],
+   "keywords": [
+    "Enchant",
+    "Madness"
+   ],
+   "oracle_text": "Enchant player\nWhenever enchanted player draws a card, they lose 2 life and you gain 2 life.\nMadness {3}{B} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.) [ENCHANT PLAYER: the shared Curse model (see Curse of Thirst's note; enchant_player). THE DRAW TRIGGER (enchanted_draw_life_drain 2): PerformCurseOpponentDrawTriggers (SpellEffects.h) after the opponent's draw step in both worlds' opponent_turn (GameEngine::RunTurnFrom / TurnSolver::SimulateEndAndStartNextTurn), once per card each head drew (the library-size difference across its draw and any Howling Mine draw): that player LOSES 2 (life loss, NOT damage: Bloodletting does not double it) and we GAIN 2 (GainLife). 2HG: only the enchanted head's draws count, off the shared team life. A kill there is credited to OUR turn N (the rollout's opponent_lost_in_own_turn, as for Thirst). MADNESS {3}{B} (madness_cost): the engine's madness model (CR 702.35; DiscardCardFromHand + ResolvePendingMadness in both worlds). In this list the only discard is the hand-size CLEANUP, where the cast is the stated dominance fold (DecisionProvider::MadnessCastDefault); CastFromMadness attaches a player Curse through AttachCurseOnEnter with the opponent's head 1 planned (autonomous: self is weakly dominated -- see below -- and head 1 vs head 2 is an identity for this card, both heads drawing one card a turn off one team life; human play: the players-only target click). It counts as a Curse for Curse of Thirst and opens the land-wipe gate (CursesWorkingOnOpponent). [PARTIAL, PROVISIONAL: (1) ON US it is NOT modelled -- our draws do not trigger it. Faithful in effect: we would lose 2 and gain 2 in one resolution (net 0, no state-based check in between), and the list holds no life-gain or life-loss watcher, so it is inert; CursesProvider prunes the self cast anyway. (2) Only the opponent's draw step (and Howling Mine) is hooked; forced draws aimed at the opponent (Stroke of Genius, Wheel) are not -- no deck pairs one with this card. (3) The cleanup shed ORDER does not prefer discarding this card to cast it for madness; the shed is the provider's.]]",
+   "template": "custom",
+   "parameters": {
+    "enchant_player": true,
+    "enchanted_draw_life_drain": 2,
+    "madness_cost": "{3}{B}"
+   }
+  },
+  {
    "name": "Klothys, God of Destiny",
    "mana_cost": "{1}{R}{G}",
    "types": ["Enchantment", "Creature"],
@@ -18577,6 +18739,26 @@
     "allow_self_target": true,
     "destroy_target": true,
     "destroy_target_nonartifact": true
+   }
+  },
+  {
+   "name": "Brainspoil",
+   "mana_cost": "{3}{B}{B}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [
+    "Transmute"
+   ],
+   "oracle_text": "Destroy target creature that isn't enchanted. It can't be regenerated.\nTransmute {1}{B}{B} ({1}{B}{B}, Discard this card: Search your library for a card with the same mana value as this card, reveal it, put it into your hand, then shuffle. Transmute only as a sorcery.) [FULLY MODELLED. CAST: the shared targeted destroy (destroy_target, the Go for the Throat / Doom Blade path: MillRemovalTargetLegal / ResolveCreatureRemovalAt and the shared death cascade) plus destroy_target_unenchanted -- a creature some Aura is attached to (any permanent whose aura_attached_to names it) is not a legal target, tested when the cast is offered AND again at resolution (an Aura attached in between makes the spell do nothing, CR 608.2b). Legal targets are on BOTH sides, one searched cast per legal target class; no legal target -> never cast (CR 601.2c). NOT goldfish-inert: the passive opponent's spawned creatures never attack or block, but an opposing creature at the end of the opponent's turn breaks the FREE-TURN lock (core/FreeTurns.h, LockHolds), and Brainspoil is this list's only single-target answer to a body Wildfire's 4 damage leaves alive (the 6/6 spawn pattern). Our own creatures (Birds of Paradise only) are pruned by CursesProvider::OffersDestroyOwnTarget, a dominance prune (nothing in the list profits from our creature dying). 'It can't be regenerated': INERT -- the engine has no regeneration mechanic at all (Card.h Keyword::Regenerate is a tag no site reads). TRANSMUTE {1}{B}{B}: the Dimir House Guard shape (a from-hand activation riding Action::Kind::Channel, card discarded as part of the cost, ApplyTransmute -> PerformTutor, to hand, shuffle, EXACT mana value 5 via tutor_exact_mv): in this list Curse of Bloodletting, Curse of Death's Hold, Curse of Misfortunes, Curse of Thirst and Brainspoil. The found card is a SEARCHED axis, one variant per distinct legal library name; human play offers ONE transmute and the tutor chooser asks at resolution off the live library. Sorcery speed = the main-phase enumeration; like every trailing activation it resolves after the plan's casts, so the found card is castable from the next main.]",
+   "template": "removal",
+   "parameters": {
+    "targeting": "creature",
+    "allow_self_target": true,
+    "destroy_target": true,
+    "destroy_target_unenchanted": true,
+    "transmute_cost": "{1}{B}{B}"
    }
   },
   {
@@ -20495,6 +20677,35 @@
    "parameters": {
     "exile_all_permanents_hands_graveyards": true,
     "each_player_life_becomes": 1
+   }
+  },
+  {
+   "name": "Jokulhaups",
+   "mana_cost": "{4}{R}{R}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Destroy all artifacts, creatures, and lands. They can't be regenerated. [destroy_all_artifacts_creatures_lands: ONE shared resolver (ResolveDestroyAllArtifactsCreaturesLands, SpellEffects.h) at the instant/sorcery resolution site of both worlds (EffectHandler::ResolveImpl / TurnSolver apply_one, beside Worldfire), lockstep. ONE simultaneous destroy event (the Calming Verse halves DestroyRemoveTogether / DestroyFireTogether) covers every artifact, creature (an animated land counts) and land on BOTH sides: ours (Birds of Paradise, basics, shocklands, Savage Lands, an uncracked fetchland) and the opponent's lands and spawn bodies (a token ceases to exist). An indestructible permanent stays (CR 702.12b). Then each departure's cascade runs: a creature DIES (OnCreatureDies; FireOppCreatureDies for the opponent's), a land or artifact only leaves, and the CR 704.5m sweep puts an Aura whose host is gone into its owner's graveyard (Utopia Sprawl on a destroyed Forest). Enchantments and planeswalkers are untouched, so a Curse enchanting a PLAYER survives. TAP-FIRST: with the spell on the stack we hold priority and may activate mana abilities (CR 605.3a), and the mana floats until the phase ends (CR 106.4). So each of our untapped lands taps for mana first (FloatLandBeforeSacrifice, the Lotus Field / Karoo precedent: a multi-colour land floats the colour the rest of the line owes, and Utopia Sprawl's extra mana rides the tap). A sound fold: a doomed land's mana can only add to this phase, so a same-main Kodama's Reach or Birds after the wipe is payable. A land played AFTER Jokulhaups in the same main survives it: the cast is a position of the land-drop axis (Plan::land_slot; TurnSolver::PutsLandfallWatcher; GameState::deck_has_land_wipe in LandOrderMatters). FREE TURNS: in the lock trait (GoldFishRunner::DeckMayLockOpponent); it leaves the opponent no land and no creature, and an opponent turn that then ends without a land and without a creature is a free turn. Untargeted, so there is no viewer decision. [PARTIAL: 'They can't be regenerated' is NOT modelled. WHY provably inert: the engine has no regeneration mechanic (no shield, no replacement), so the clause can never change an outcome (the Saproling Burst precedent).] [PARTIAL, PROVISIONAL: an untapped mana CREATURE (Birds of Paradise) is not tapped first; FloatLandBeforeSacrifice floats lands only. WHY near-inert: a Birds cast this turn is summoning-sick, and an older one is normally tapped to pay Jokulhaups' own {4}{R}{R}.] [An uncracked fetchland is not cracked in response. Cracking it earlier in the line is the existing searched action and identical in a goldfish (the Calming Verse note).] [UNDERVALUED BY THE GOLDFISH (USER 2026-12-25): with Curse of Misfortunes out, Jokulhaups usually ENDS a real game (the opponent cannot rebuild while the Curses keep hitting), but the goldfish credits it only through the free-turn lock (an opponent holding a land replays it and is not locked) and the spawns it destroys, so it measures far weaker than it plays. CursesProvider offers it ONLY under the USER-ruled gate (MTG_CURSES_JOKULHAUPS_GATE, default on): while a Curse of Thirst, Curse of the Pierced Heart or Curse of Misfortunes enchants an opposing head (USER: 'it is fine to skip playing it' otherwise). A lossy narrowing, not a proof; human play and MTG_UNPRUNED see every cast.]]",
+   "template": "custom",
+   "parameters": {
+    "destroy_all_artifacts_creatures_lands": true
+   }
+  },
+  {
+   "name": "Wildfire",
+   "mana_cost": "{4}{R}{R}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Each player sacrifices four lands of their choice. Wildfire deals 4 damage to each creature. [each_player_sacrifices_lands 4 + damage_all_creatures 4: ONE shared resolver (ResolveEachPlayerSacrificesLands, SpellEffects.h) at the instant/sorcery resolution site of both worlds (EffectHandler::ResolveImpl / TurnSolver apply_one, beside Worldfire), lockstep, in the ORACLE ORDER: the sacrifices, then the damage. SweepDamageAmount returns 0 for this card so the generic Pyroclasm dispatch does not deal the damage a second time, ahead of the sacrifice. OUR FOUR (CR 101.4: chosen from one snapshot, then all leave): a SEARCHED axis. The menu (EachPlayerSacLandsPicks) is every distinct multiset of four of our lands over identity classes (SacLandTwins; F-L1, a tapped copy goes before an untapped twin; the Lotus Field menu), ordered by DecisionProvider::SpellLandSacrificeRanking and restricted only by a proven dominance (SpellLandSacrificeRestrict). The pick rides the cast's chosen_x (k+1; 0 = the provider's front), keyed #WF in both plan signatures. With four or fewer lands there is nothing to choose: all of them go. TAP-FIRST: each untapped victim taps for its mana in response first (FloatLandBeforeSacrifice, as Lotus Field's trigger does). Human play: four `sacrifice` board clicks, each over every remaining land of ours (unfolded; the menu's pick is the default; 'pick k of 4'). EACH OPPONENT (each 2HG head, on its own lands) sacrifices its OLDEST four lands in battlefield order, or all it has: the passive opponent's fixed rule (the annihilator precedent), not our choice, nothing surfaced. Each sacrificed land goes to its owner's graveyard through the land chokepoint SacrificeLandAt (attachments fall off; the CR 704.5m sweep then bins Utopia Sprawl). DAMAGE: the Pyroclasm resolver PerformDamageAllCreatures with 4 (real marked damage, both sides, indestructible respected, deaths resolved together): our Birds die, and an opponent spawn with toughness 4 or less dies. FREE TURNS: in the lock trait (GoldFishRunner::DeckMayLockOpponent); it strips an opponent head on four lands or fewer, while a spawn with toughness 5 or more, or a fifth land, keeps the lock off. A land played AFTER Wildfire in the same main is not sacrificed (the land-drop position axis, as Jokulhaups). [PARTIAL, inert: the sacrifices within the one event run one at a time with no trigger resolving in between; no card in the pool reads the board mid-event.] [PARTIAL: 2HG -- our teammate's own four lands are not modelled; the engine has no teammate board.] [UNDERVALUED BY THE GOLDFISH (USER 2026-12-25): 'a poor man's version of Jokulhaups' -- with Curses out it is a weaker version of the same real-game lock, which the goldfish credits only through the free-turn rule. CursesProvider offers it ONLY under the USER-ruled gate (MTG_CURSES_WILDFIRE_GATE, default on): the Jokulhaups Curse condition AND a full wipe of the opponent (every opposing head on four lands or fewer; every opposing creature dies to the 4 damage by its live toughness -- marked damage and Curse of Death's Hold's -1/-1 included). A lossy narrowing, not a proof; human play and MTG_UNPRUNED see every cast.]]",
+   "template": "custom",
+   "parameters": {
+    "each_player_sacrifices_lands": 4,
+    "damage_all_creatures": 4
    }
   },
   {

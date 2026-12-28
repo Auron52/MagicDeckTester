@@ -1285,6 +1285,15 @@ enum Slot : int
     WILDPAIR_M2,              // MTG_WILDPAIR_M2  Wild Pair: the restricted post-combat main (opens only when combat created a new Griselbrand pay-7 activation). DEFAULT OFF (USER 2026-12-27: off unless numbers show it matters; A/B: 3 slower, 0 faster, 1.77x units); per-job so its cost A/B pools in ONE batch
     WILDPAIR_M2_USABLE,       // MTG_WILDPAIR_M2_USABLE  Wild Pair: the main-2 draw opens only when a drawn card (the library's top 7k) is usable THIS turn (a land with the drop open, a suspend card, a spell the available mana pays; or mana up + an affordable tutor-to-top / Wild Pair shuffle / life setter). SOUND weak-dominance fold (drawing in the next main 1 dominates), DEFAULT ON (2026-12-26); =0 -> the pre-fold clause. TEMPORARY per-job slot for the 3-arm A/B
     WILDPAIR_BUCKET_BOTTOM,   // MTG_WILDPAIR_BUCKET_BOTTOM: SHIP opt-in (USER 2026-12-27, docs/design/bucket-bottoming-test-lever.md): Wild Pair with NO keep table bottoms by its own discard buckets (DecisionProvider::ShipsBucketBottoming), no trial games. DEFAULT ON; =0 restores the rollouts
+    CURSES_JOKULHAUPS_GATE,   // MTG_CURSES_JOKULHAUPS_GATE: Curses offers Jokulhaups only while a damage Curse (Thirst / Pierced Heart) or a Curse of Misfortunes enchants an opposing head. LOSSY narrowing, USER-ruled 2026-12-25. DEFAULT ON; =0 offers it everywhere
+    CURSES_WILDFIRE_GATE,     // MTG_CURSES_WILDFIRE_GATE: Curses offers Wildfire only under that same Curse condition AND when it fully wipes the opponent (every head <= 4 lands, every opposing creature dies to the 4). LOSSY narrowing, USER-ruled 2026-12-25. DEFAULT ON; =0 offers it everywhere
+    CURSES_BRAINSPOIL_CAST_PRUNE, // MTG_CURSES_BRAINSPOIL_CAST_PRUNE: Curses never offers CASTING Brainspoil (its transmute stays offered). LOSSY narrowing, USER-ruled 2026-12-26 ("casting brainspoil should probably be pruned in goldfishing"). DEFAULT ON; =0 offers the cast
+    CURSES_WIPE_KILL_TURNS,       // MTG_CURSES_WIPE_KILL_TURNS (INTEGER lever, manifest value 0..127): the Curses wipe gate opens only when the attached Curses' projection kills within N opponent upkeeps (USER 2026-12-26, lean 4). DEFAULT 4; 0 = the old on-board gate (temporary selector until the USER decides)
+    CURSES_TUTOR_CR_NEEDS_SWEEPER, // MTG_CURSES_TUTOR_CR_NEEDS_SWEEPER: a Curse of Misfortunes trigger onto a head WITH a creature does not offer Cruel Reality unless we hold a castable sweeper (Jokulhaups, Toxic Deluge, a creature-clearing Wildfire); never the last name; the tutor only. LOSSY restriction, USER-suggested 2026-12-26. DEFAULT ON; =0 offers it
+    CURSES_TRANSMUTE_IN_ORDER,    // MTG_CURSES_TRANSMUTE_IN_ORDER: Curses' Brainspoil transmute rides the main plan's ordered cast sequence at its rank (after Utopia Sprawl, before the Curses) instead of the trailing pass. ORDER only, USER-ruled 2026-12-26 ("We should brainspoil transmute earlier"). DEFAULT ON; =0 the trailing pass
+    CURSES_WIPE_KILL_TURNS_2HG,   // MTG_CURSES_WIPE_KILL_TURNS_2HG (INTEGER lever): the same wipe clock N in 2HG (shared 30 life). DEFAULT 5 (USER 2026-12-27); per-job so the 2HG N=4 vs N=5 A/B pools in ONE batch
+    CURSES_TRANSMUTE_TARGET_PRUNE, // MTG_CURSES_TRANSMUTE_TARGET_PRUNE: Brainspoil's transmute finds ONLY Curse of Misfortunes (or Curse of Thirst when we already have a Misfortunes). LOSSY, USER-RULED DEFAULT ON 2026-12-27; per-job for its A/B vs order-only
+    CURSES_TUTOR_BLOOD_PROMOTE,    // MTG_CURSES_TUTOR_BLOOD_PROMOTE: Curse of Misfortunes' fetch ORDER -- Thirst first while no damage Curse is attached to the head, else Bloodletting when a damage Curse is attached or burn is castable; tie order Thirst > Bloodletting > Cruel Reality > Fool's Wisdom. ORDER only, USER 2026-12-27. DEFAULT ON; =0 the previous order exactly
     COUNT
 };
 
@@ -2514,6 +2523,15 @@ inline const char* Name(int slot)
         "MTG_WILDPAIR_M2",
         "MTG_WILDPAIR_M2_USABLE",
         "MTG_WILDPAIR_BUCKET_BOTTOM",
+        "MTG_CURSES_JOKULHAUPS_GATE",
+        "MTG_CURSES_WILDFIRE_GATE",
+        "MTG_CURSES_BRAINSPOIL_CAST_PRUNE",
+        "MTG_CURSES_WIPE_KILL_TURNS",
+        "MTG_CURSES_TUTOR_CR_NEEDS_SWEEPER",
+        "MTG_CURSES_TRANSMUTE_IN_ORDER",
+        "MTG_CURSES_WIPE_KILL_TURNS_2HG",
+        "MTG_CURSES_TRANSMUTE_TARGET_PRUNE",
+        "MTG_CURSES_TUTOR_BLOOD_PROMOTE",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
@@ -2555,6 +2573,14 @@ inline bool Flag(Slot s, bool env_default)
 {
     const std::int8_t o = t_arm[static_cast<int>(s)];
     return o < 0 ? env_default : (o != 0);
+}
+
+// ...and the INTEGER form (a lever whose manifest value is a number 0..127, e.g. MTG_CURSES_WIPE_KILL_TURNS). A bool in
+// the manifest stores 1 / 0, exactly as Flag reads it.
+inline int Int(Slot s, int env_default)
+{
+    const std::int8_t o = t_arm[static_cast<int>(s)];
+    return o < 0 ? env_default : static_cast<int>(o);
 }
 
 // Name -> slot for manifest parsing. Returns COUNT if the name is not an overridable lever, which

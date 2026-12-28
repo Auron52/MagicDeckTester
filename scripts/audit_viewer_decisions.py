@@ -92,6 +92,8 @@ MANIFEST = {
     # (HumanDiscardTargetPlayer); a self-targeted Thoughtseize's own nonland card is the `discard` pick.
     "discard_target_player_random": ("target", positive),
     "discard_target_player_chosen_nonland": ("target", positive),
+    # Curses (2026-12-24): an "Enchant player" Aura asks WHICH player at resolution (players-only board click).
+    "enchant_player": ("target", truthy),
     "modal_counter_or_destroy_by_controller_graveyard": ("main_phase", truthy),
     # Black Drain (2026-12-04): a TARGETED DESTROY's creature/planeswalker target is the board-click `target`
     # decision (main.cpp's mill_removal click lists every MillRemovalTargetLegal permanent on both sides); the
@@ -506,6 +508,9 @@ MANIFEST = {
     # card" -- the same `gy_return_one` pick (a graveyard card image, or the "Return nothing" alt button)
     # at the shared PerformUpkeepGyReanimate; asked only when the intervening if holds and a target exists.
     "upkeep_gy_reanimate":   ("gy_return_one",        truthy),
+    # Curse of Misfortunes (Curses 2026-12-24): the upkeep "you may search for a Curse ... put it onto the battlefield
+    # attached to that player" -- the `tutor` pick at the shared PerformUpkeepCurseTutor (every legal name; -1 declines).
+    "upkeep_curse_tutor":    ("tutor",                truthy),
     # Celes: WHICH cards to rummage away -- its own `rummage` multi-pick chooser
     # (g_play_rummage_chooser at the etb_discard_any_number resolution, the sac_tutor reply
     # shape over the whole hand; zero picks legal) wired 2026-09-05. Default = excess lands.
@@ -882,6 +887,11 @@ MANIFEST = {
     # (ChooseLotusVictims); the autonomous side searches the multiset menu through the land-entry pin.
     "etb_replace_sacrifice_untapped_lands": ("sacrifice", positive),
     "etb_sacrifice_lands":                  ("sacrifice", positive),
+    # --- Curses land wipes (2026-12-24, int-b) ---
+    # Wildfire: OUR four lands = four `sacrifice` board clicks over every remaining land of ours
+    # (ChooseEachPlayerSacLandVictims); the autonomous side searches the multiset menu through chosen_x (#WF).
+    # The opponent's four are its fixed oldest-first rule (no prompt).
+    "each_player_sacrifices_lands":         ("sacrifice", positive),
     # --- Shadowborn Apostle (INT-2, 2026-11-03) ---
     # Shadowborn Apostle: "{B}, Sacrifice six creatures named ~: search for a Demon creature card, put it
     # onto the battlefield". WHICH Demon (or fail to find) = a main_phase plan variant (verb sacnamed=);
@@ -1364,6 +1374,14 @@ INERT_PARAMS = {
     "etb_each_player_life_becomes_highest": "Arbiter of Knollridge's 'each player's life total becomes the highest life total among all players' -- automatic ETB life set, no choice",
     # Wild Pair (a) (2026-12-25) -- Iona. USER: "For Iona I don't think we need to search her colour. You can choose the best one against the opponent based on cards in their deck and call it a day."
     "opponents_cant_cast_chosen_color": "Iona's colour -- ONE deterministic pick from the opponent's DECKLIST (USER 2026-12-25: not searched, not asked); shown to the viewer as an information line; read only by the free-turn lock",
+    # Curses (2026-12-24): automatic Curse effects -- the only Curse choice is enchant_player's `target`.
+    "enchanted_upkeep_damage": "Curse of the Pierced Heart: fixed damage to the enchanted player at its upkeep, no choice ('or a planeswalker' inert in goldfish)",
+    "enchanted_upkeep_damage_per_curse": "Curse of Thirst: damage = Curses attached to the enchanted player at its upkeep, no choice",
+    "enchanted_upkeep_sac_creature_or_lose_life": "Cruel Reality: at the enchanted player's upkeep THAT player sacrifices a creature (the passive opponent: its oldest, a fixed rule) or loses 5 -- no choice of ours; on a self-curse our creatures are identical Birds at our upkeep (identity fold, no prompt)",
+    "enchanted_draw_life_drain": "Curse of Fool's Wisdom: fixed life drain per card the enchanted opponent draws, no choice (its madness is madness_cost's `madness` decision)",
+    "enchanted_creatures_power": "Curse of Death's Hold: static -1/-1 to the enchanted player's creatures, no choice",
+    "enchanted_creatures_toughness": "Curse of Death's Hold: static -1/-1 to the enchanted player's creatures, no choice",
+    "destroy_target_unenchanted": "Brainspoil: a LEGALITY filter (the target must not be enchanted) on the existing targeted-destroy `target` decision, no choice of its own",
     # Cantrips automatic effects/metadata; provisional Stage-6 classification.
     "cast_token_keywords": "fixed keywords of the mandatory cast-created token, no choice",
     "cast_token_name": "fixed token display name, no choice",
@@ -2609,6 +2627,10 @@ MAINPHASE_PARAMS = {
     "exile_all_modes_max": "most modes (rides exile_all_modes)",
     # In Garruk's Wake (Shades 2026-12-14): untargeted, mandatory -- casting it is the only choice.
     "destroy_opp_creatures_planeswalkers": "In Garruk's Wake -- an untargeted destroy-all of the opponent's creatures and planeswalkers; casting it is the main_phase choice, nothing else to choose",
+    # Jokulhaups (Curses 2026-12-24): untargeted, mandatory, symmetric -- casting it is the only choice (the tap-first
+    # float of our untapped lands is automatic, like Lotus Field's victims).
+    "enchanted_player_damage_multiplier": "Curse of Bloodletting -- a replacement doubling damage to the enchanted player (dmgscale); no choice (the order of several doublers is irrelevant, the product is the same); its only choice is the enchant-player `target`, riding enchant_player",
+    "destroy_all_artifacts_creatures_lands": "Jokulhaups -- an untargeted destroy-all of artifacts, creatures and lands (both sides); casting it is the main_phase choice, nothing else to choose (our untapped lands float first, automatically)",
     # Toxic Deluge (Black Drain, 2026-12-04): X is LIFE, not mana -- a main_phase PLAN VARIANT (chosen_x, the
     # CheckLine "x" sub names X and the life), every legal X 0..life-1 offered in human play (the autonomous search
     # folds it soundly). Cast only by a provider that opts in (CastsModelledInertCard); untargeted, nothing else.
@@ -3081,7 +3103,8 @@ def modeled_tokens(card):
             or p.get("sac_for_mana_victim_land_subtype") or p.get("buyback_sacrifice_islands") \
             or p.get("emerge_cost") \
             or p.get("etb_replace_sacrifice_untapped_lands", 0) > 0 \
-            or p.get("etb_sacrifice_lands", 0) > 0:   # + Decimator's emerge victim (Boars I4); the Lotus lands
+            or p.get("etb_sacrifice_lands", 0) > 0 \
+            or p.get("each_player_sacrifices_lands", 0) > 0:   # + Decimator's emerge victim (Boars I4); the Lotus lands; Wildfire
         t.add("sacrifice")
     # Shadowborn INT-2: the Apostle's six (and its Demon search, a plan variant) and the Overlord's upkeep
     # sacrifice are `sacrifice` board clicks; Reaper's morbid destroy is a `target` board click.

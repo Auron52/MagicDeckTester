@@ -8755,6 +8755,9 @@ inline void FlushNoncombatTriggersAtPriorityBoundary(GameState& state)
 // action through its normal cast path; probe=true operates on a copy with all UI/logging paused.
 using PaidExileCastFn = std::function<bool(GameState&, int, const Card&, const std::string&, bool)>;
 constexpr int kAbilitySelfTarget = -1;
+// The 2HG second opposing head as a damage target id (the fixed-burn / X-burn pins; DealPermanentAbilityDamage's
+// face branch): players[1]'s shared team life, credited to head 2 (Curse of Bloodletting's per-head multiplier).
+constexpr int kXBurnHead2 = -4;
 inline thread_local const PaidExileCastFn* g_paid_exile_cast = nullptr;
 inline thread_local bool g_paid_exile_cast_prompt = false;
 struct PaidExileCastOption { Card card; std::string encoded; std::string cost_label; };
@@ -9841,6 +9844,47 @@ inline bool HasConditionalSelfHaste(const Card& c, const std::vector<Permanent>&
                         : ControlsAtLeastNArtifacts(bf, ctl, d->params.static_artifact_threshold);
 }
 
+// ==== "ENCHANT PLAYER" AURAS (CardParams::enchant_player; Curses deck 2026-12-24, logs/curses/drafts/curse-infra.md) ==
+// A player Curse is a plain Enchantment permanent (NOT is_aura) whose Permanent::enchanted_player names the player
+// (ChosenTarget index space: 0/1 = players[0]/players[1], 2 = the opposing 2HG team's second head). See CardParams.
+//
+// The Curses attached to `who`: every Curse-subtype permanent whose enchanted_player is `who`, whoever controls it
+// (only we ever control one). The subtype is read off the permanent's card (cards.json subtypes "Aura","Curse"),
+// string form: an interned-id cache would be kNone in a DB without a Curse.
+inline int CursesAttachedTo(const GameState& s, int who)
+{
+    int n = 0;
+    for (const Permanent& p : s.battlefield)
+    { if (p.enchanted_player == who && CardHasSubtype(p.card, "Curse")) { ++n; } }
+    return n;
+}
+// ...their NAMES, in battlefield order (duplicates kept): Curse of Misfortunes' "a Curse card that doesn't have the
+// same name as a Curse attached to enchanted player" reads this (the hook for the Misfortunes integrator).
+inline std::vector<std::string> CurseNamesAttachedTo(const GameState& s, int who)
+{
+    std::vector<std::string> v;
+    for (const Permanent& p : s.battlefield)
+    { if (p.enchanted_player == who && CardHasSubtype(p.card, "Curse")) { v.push_back(p.card.m_name.str()); } }
+    return v;
+}
+// Curse of Death's Hold's static for a creature controlled by `controller` (a players[] index). The opponent's
+// creatures are players[1]'s = 2HG head 1 (the scheduled spawns; head 2 only develops lands), so a Curse on head 2
+// (enchanted_player 2) shrinks nothing. Deck-gated: one bool test for every other deck.
+inline std::pair<int,int> CursePtModFor(const GameState& s, int controller)
+{
+    if (!s.deck_has_curse_pt) { return {0, 0}; }
+    int pb = 0, tb = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.enchanted_player != controller || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || !d->params.enchant_player) { continue; }
+        pb += d->params.enchanted_creatures_power;
+        tb += d->params.enchanted_creatures_toughness;
+    }
+    return {pb, tb};
+}
+
 inline bool IsLordPermanent(const CardDefinition& def)
 {
     if (def.tmpl == CardTemplate::LordEffect) { return true; }
@@ -9885,6 +9929,9 @@ inline std::pair<int,int> ComputeLordBonus(
 {
     const std::vector<Permanent>& battlefield = state.battlefield;
     int pb = 0, tb = 0;
+    // Curse of Death's Hold: "Creatures enchanted player controls get -1/-1" -- a layer-7c static on every creature
+    // of that player (hand projections included). Deck-gated (CursePtModFor returns {0,0} without deck_has_curse_pt).
+    { const auto cm = CursePtModFor(state, controller_index); pb += cm.first; tb += cm.second; }
 
     // Faeburrow Elder characteristic P/T (domain_self_pump): +1/+1 for each color among the
     // controller's permanents -- the creature's OWN buff, not a lord effect, but computed here so
@@ -12420,7 +12467,7 @@ inline bool LegendCopiesInterchangeable(const GameState& state, const std::vecto
             || !static_cast<const std::string&>(p.copy_printed_name).empty() || p.chosen_color != -1
             || p.chosen_subtype_id != 0 || p.chosen_keyword_mask != 0 || p.linked_exile_number != 0
             || p.scepter_imprinted_card_number != 0 || p.anvil_imprinted_card_number != 0
-            || p.chosen_player >= 0 || p.chosen_card_type_p1 != 0
+            || p.chosen_player >= 0 || p.chosen_card_type_p1 != 0 || p.enchanted_player >= 0
             || p.once_per_turn_used || p.multiverse_free_cast_used || p.skip_next_untap || p.paired_with != 0)
         { return false; }
         if (p.tapped != a.tapped || p.entered_this_turn != a.entered_this_turn
@@ -14305,7 +14352,7 @@ inline bool LandfallTargetFoldKey(const GameState& state, const Permanent& p, st
         || (!mix_doom && p.AttacksThisTurn() != 0) || p.enduring_noncreature)     { return false; }
     if (p.chosen_color != -1 || p.garth_chosen_mask != 0 || p.chosen_keyword_mask != 0
         || p.chosen_subtype_id != 0 || p.linked_exile_number != 0 || p.chosen_player >= 0
-        || p.chosen_card_type_p1 != 0) { return false; }
+        || p.chosen_card_type_p1 != 0 || p.enchanted_player >= 0) { return false; }
     if (!static_cast<const std::string&>(p.copy_printed_name).empty()
         || !p.lens_imprinted_land.empty() || p.scepter_imprinted_card_number != 0
         || p.anvil_imprinted_card_number != 0) { return false; }
@@ -22595,6 +22642,74 @@ inline std::vector<int> GraveyardDamageFuelSlots(const GameState& s, int control
     return {};
 }
 inline void CounterPingKillAt(GameState&, std::size_t, const char*);
+
+// ==== DAMAGE SCALING: Curse of Bloodletting (CardParams::enchanted_player_damage_multiplier; Curses 2026-12-24) =====
+// "If a source would deal damage to enchanted player, it deals double that damage to that player instead." A
+// REPLACEMENT (CR 614.1a): the damage-to-a-player sites scale the amount BEFORE applying it, so life, the dealt-damage
+// marks, the receipts and every watcher see the DEALT amount. Copies multiply (CR 616.1; the affected player orders
+// them and every order gives the same product). LIFE LOSS / LIFE PAYMENT is not damage and never comes here (fetch /
+// shock / Deluge payments, drains). Damage to a planeswalker is not doubled. `who` is the ChosenTarget / Permanent::
+// enchanted_player index space: 0 / 1 = players[0] / players[1] (2HG: the opposing team's head 1), 2 = the opposing
+// team's SECOND head (only ever enchanted in 2HG); both heads share players[1]'s life, so only the multiplier differs.
+// Sites: DealPermanentAbilityDamage's face branch (Lightning Bolt via ResolveFixedBurnPin, every Curse upkeep hit via
+// DealCurseDamage), DealEachOpponentAbilityDamage (per head), ResolveCombatDamage (both shapes; the attacker's best
+// head). GATED on the deck trait GameState::deck_has_player_curses: every deck without an enchant_player card returns
+// 1 without touching the battlefield, so its play is byte-identical. Damage sites outside that list (card-specific
+// burn this pool never casts) do not scale: a future deck pairing one with Bloodletting must route it here.
+namespace dmgscale
+{
+constexpr long long kMaxDamage = 1 << 24;   // saturate; any value this large is lethal
+inline int Multiplier(const GameState& s, int who)
+{
+    if (!s.deck_has_player_curses || who < 0) { return 1; }
+    long long m = 1;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.enchanted_player != who || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || d->params.enchanted_player_damage_multiplier <= 1) { continue; }
+        m = std::min<long long>(m * d->params.enchanted_player_damage_multiplier, kMaxDamage);
+    }
+    return static_cast<int>(m);
+}
+inline int Scale(const GameState& s, int who, int amount)
+{
+    if (amount <= 0 || !s.deck_has_player_curses) { return amount; }
+    const int m = Multiplier(s, who);
+    return m == 1 ? amount : static_cast<int>(std::min<long long>(static_cast<long long>(amount) * m, kMaxDamage));
+}
+// The head a FREE choice of target (an attacker's defending head) takes against player `opp`: the higher factor,
+// ties -> head 1 (`opp`). Only players[1]'s team has a second head, and only when we are players[0].
+inline int BestHead(const GameState& s, int opp)
+{
+    if (!s.deck_has_player_curses || opp != 1 || gamesetup::OpponentHeads() < 2) { return opp; }
+    return Multiplier(s, 2) > Multiplier(s, 1) ? 2 : 1;
+}
+inline int MaxMultiplier(const GameState& s, int opp) { return Multiplier(s, BestHead(s, opp)); }
+// "N damage to each opponent": one hit per head, each scaled by its own head; the TOTAL dealt.
+inline int EachHeadTotal(const GameState& s, int opp, int amount)
+{
+    const int heads = gamesetup::OpponentHeads();
+    if (!s.deck_has_player_curses) { return amount * heads; }
+    long long t = Scale(s, opp, amount);
+    if (heads >= 2 && opp == 1) { t += Scale(s, 2, amount); }
+    for (int h = (opp == 1 ? 2 : 1); h < heads; ++h) { t += amount; }   // a head past 2 is never enchanted
+    return static_cast<int>(std::min<long long>(t, kMaxDamage));
+}
+// The RAW damage that kills `player` THIS turn when it lands on the best head: ceil(life / max factor). Every this-turn
+// lethal projection compares its RAW damage sum against this instead of the life total. Exact for single-target damage
+// and a one-head game; an optimistic over-claim only for each-opponent damage at unequal 2HG heads (the projections'
+// over-claim contract: it mis-ranks, never a phantom win -- the rollout applies the real damage); a SOUND bound for
+// every no-win certificate (ub < threshold <=> ub * factor < life).
+inline int LethalThreshold(const GameState& s, int player)
+{
+    const int life = s.players[static_cast<std::size_t>(player)].life;
+    if (!s.deck_has_player_curses || life <= 0) { return life; }
+    const int m = MaxMultiplier(s, player);
+    return m <= 1 ? life : (life + m - 1) / m;
+}
+}   // namespace dmgscale
+
 // One simultaneous event per physical source: aggregate damage feeds one Tamanoa
 // gain, while each opposing player retains its own loss/noncombat-damage receipt.
 inline void DealEachOpponentAbilityDamage(GameState& state, int controller,
@@ -22603,21 +22718,28 @@ inline void DealEachOpponentAbilityDamage(GameState& state, int controller,
     if (amount <= 0 || OpponentHasLost(state) || SelfHasLostUnderModel(state)) { return; }
     NoncombatTriggerScope batch(state);
     const int heads = gamesetup::OpponentHeads();
+    // Curse of Bloodletting: each head's hit scaled by that head's multiplier (dmgscale; amount * heads unarmed).
+    const int total = dmgscale::EachHeadTotal(state, 1 - controller, amount);
     if (state.dmg_events_armed)
-    { dmgev::DealDamageEvent(state, controller, source_creature < 0 ? def.card.IsCreature() : source_creature != 0, false, 0, amount * heads, 0,
+    { dmgev::DealDamageEvent(state, controller, source_creature < 0 ? def.card.IsCreature() : source_creature != 0, false, 0, total, 0,
                             def.card.m_name.str().c_str(), -1, nullptr, heads); }
     else
     {
-        const int lost = -lifechange::ChangeNoEvents(state, 1 - controller, -amount * heads);
+        const int lost = -lifechange::ChangeNoEvents(state, 1 - controller, -total);
         if (lost > 0) { state.opponent_lost_life_this_turn = true; }
         for (int head = 0; head < heads; ++head)
         { FireOppLifeLossWatchers(state, 1 - controller, lost / heads); }
     }
     for (int head = 0; head < heads; ++head)
-    { RecordNoncombatDamageToPlayer(state, controller, 1 - controller, amount); }
+    {
+        const int who = (head == 1 && controller == 0) ? 2 : 1 - controller;
+        RecordNoncombatDamageToPlayer(state, controller, 1 - controller, dmgscale::Scale(state, who, amount));
+    }
 }
 
-// A shared ANY-target primitive. Target pins: 0 opponent, kAbilitySelfTarget self, every other signed id a permanent.
+// A shared ANY-target primitive. Target pins: 0 opponent, kAbilitySelfTarget self, kXBurnHead2 the 2HG second opposing
+// head (players[1]'s shared life; differs from 0 only in Curse of Bloodletting's per-head multiplier), every other
+// signed id a permanent. Damage to a PLAYER is scaled by dmgscale (Curse of Bloodletting) before it is dealt.
 inline bool DealPermanentAbilityDamage(GameState& s, int controller, const CardDefinition& d,
                                        int amount, int target, bool ask_human)
 {
@@ -22630,16 +22752,21 @@ inline bool DealPermanentAbilityDamage(GameState& s, int controller, const CardD
             for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
             { if (s.battlefield[i].card.m_number == target) { heur = {{1, i, 0}}; break; } }
         }
+        if (target == kXBurnHead2) { heur[0].index = 2; }
         const auto got = (*g_play_target_chooser)(s, d, controller, 1, amount, heur);
         if (got.size() != 1) { return false; }
-        if (got[0].kind == 0) { target = got[0].index == controller ? kAbilitySelfTarget : 0; }
+        if (got[0].kind == 0)
+        { target = got[0].index == controller ? kAbilitySelfTarget : (got[0].index == 2 && controller == 0) ? kXBurnHead2 : 0; }
         else if (got[0].index >= 0 && got[0].index < static_cast<int>(s.battlefield.size()))
         { target = s.battlefield[got[0].index].card.m_number; }
         else { return false; }
     }
-    if (target == 0 || target == kAbilitySelfTarget)
+    if (target == 0 || target == kAbilitySelfTarget || target == kXBurnHead2)
     {
         const bool self = target == kAbilitySelfTarget;
+        // Curse of Bloodletting: the replacement applies before the event (CR 614.1a); the scaled amount IS the damage
+        // dealt. Identity for every deck without an enchant_player card (dmgscale's deck gate).
+        amount = dmgscale::Scale(s, self ? controller : (target == kXBurnHead2 ? 2 : 1 - controller), amount);
         int actual_dealt = amount;
         if (s.dmg_events_armed)
         { actual_dealt = dmgev::DealDamageEvent(s, controller, d.card.IsCreature(), false,
@@ -22679,6 +22806,74 @@ inline bool DealPermanentAbilityDamage(GameState& s, int controller, const CardD
         return true;
     }
     return false;
+}
+
+// ==== "ENCHANT PLAYER" AURAS, part 2: the enchanted-player choice, the attach and the damage primitive ============
+// CURSE OF BLOODLETTING, READ-ONLY: the multiplier damage dealt to `who` gets (2^k for k Bloodlettings on `who`), for
+// PROJECTIONS only (CursesProvider's greedy value, the tutor order). The replacement itself is applied exactly once,
+// at the shared player-damage choke (dmgscale::Scale in DealPermanentAbilityDamage), which DealCurseDamage reaches.
+inline int CurseDamageMultiplier(const GameState& s, int who) { return dmgscale::Multiplier(s, who); }
+
+// WHICH PLAYER an enchant_player Aura enchants as it resolves. `planned` = Action::player_target (0 = the caster,
+// 1 = the opponent / 2HG head 1, 2 = 2HG head 2) carried by the cast rider (both worlds). HUMAN PLAY is asked here,
+// the Dimir Machinations / Hymn shape (a viewer plan carries only the base cast, player_target 0, which nobody chose):
+// the players-only board click over every legal player (main.cpp's enchant_player legal set), default = the
+// opponent's head 1. With no chooser (the viewer's previews under RevealLogPause) human play resolves at that
+// default (the HumanDiscardTargetPlayerFor shape). Outside human play the searched target is returned unchanged.
+// `human` = HumanPlayActive() (a unit test pins it).
+inline int ResolveCurseEnchantedPlayerFor(GameState& s, const CardDefinition& def, int controller, int planned, bool human)
+{
+    const int opp = 1 - controller;
+    const bool two_heads = gamesetup::OpponentHeads() >= 2 && controller == 0;   // index 2 = head 2 of players[1]'s team
+    auto legal = [&](int who) { return who == controller || who == opp || (who == 2 && two_heads); };
+    const int searched = planned == 0 ? controller : (planned == 2 && two_heads) ? 2 : opp;
+    if (g_play_target_chooser == nullptr) { return human ? opp : searched; }
+    const std::vector<ChosenTarget> picked = (*g_play_target_chooser)(
+        s, def, controller, 1, 0, { ChosenTarget{ 0, human ? opp : searched, 0 } });
+    if (!picked.empty() && picked[0].kind == 0 && legal(picked[0].index)) { return picked[0].index; }
+    return opp;
+}
+inline int ResolveCurseEnchantedPlayer(GameState& s, const CardDefinition& def, int controller, int planned)
+{ return ResolveCurseEnchantedPlayerFor(s, def, controller, planned, HumanPlayActive()); }
+
+// Stamp a Curse's enchanted player on the permanent (also the put route's primitive: CR 303.4f, not targeted).
+inline void SetCurseEnchantedPlayer(Permanent& p, int who) { p.enchanted_player = static_cast<int8_t>(who); }
+
+inline void EmitCurseEnchants(const GameState& s, const CardDefinition& def, int controller, int who)
+{
+    if (g_play_event_sink != nullptr && !TapSpeculatingNow())
+    {
+        EmitPlayEvent(s.turn_number, "ability", def.card.m_name.str() + " enchants "
+                      + (who == controller ? std::string("you") : who == 2 ? std::string("the opponent's second head")
+                                                                           : std::string("the opponent")));
+    }
+}
+
+// Attach the just-entered Curse at battlefield slot `slot`. Called at the two CAST resolution sites, in lockstep:
+// EffectHandler's default (custom permanent) case and the rollout's apply_one noncreature-permanent branch. Erases
+// nothing (callers hold slot indices); Death's Hold's deaths happen at the post-resolution SBA checkpoint
+// (TypeStaticsSbaCheckpoint via LegendRuleSbaCheckpoint) in both worlds.
+inline void AttachCurseOnEnter(GameState& s, int slot, const CardDefinition& def, int controller, int planned)
+{
+    if (!def.params.enchant_player || slot < 0 || slot >= static_cast<int>(s.battlefield.size())) { return; }
+    const int who = ResolveCurseEnchantedPlayer(s, def, controller, planned);
+    SetCurseEnchantedPlayer(s.battlefield[static_cast<std::size_t>(slot)], who);
+    EmitCurseEnchants(s, def, controller, who);
+}
+
+// THE damage-to-a-player primitive every Curse uses (noncombat damage from a noncreature source). `who` in the
+// ChosenTarget index space; head 2 (index 2 -> kXBurnHead2) hits players[1]'s shared team pool. Reuses
+// DealPermanentAbilityDamage's FACE branch, which applies Curse of Bloodletting's multiplier for `who` (dmgscale) (dmg_events_armed ->
+// dmgev::DealDamageEvent; else the life change, opponent_lost_life_this_turn, MarkPlayerDealtDamage, the Exquisite
+// Blood watchers, RecordNoncombatDamageToPlayer). NOT dmgev::DealDamageEvent directly: that RETURNS 0 on an unarmed
+// deck (`if (!s.dmg_events_armed) { return 0; }`) -- the pre-existing Mogis defect (Gods). Returns the amount dealt.
+inline int DealCurseDamage(GameState& s, int src_controller, const CardDefinition& src, int who, int amount)
+{
+    if (amount <= 0 || who < 0 || OpponentHasLost(s) || SelfHasLostUnderModel(s)) { return 0; }
+    const int target = (who == src_controller) ? kAbilitySelfTarget : (who == 2 && src_controller == 0) ? kXBurnHead2 : 0;
+    const int dealt = dmgscale::Scale(s, who, amount);   // what the choke below deals (Bloodletting)
+    DealPermanentAbilityDamage(s, src_controller, src, amount, target, /*ask_human=*/false);
+    return dealt;
 }
 
 // Fixed targeted burn uses stable target ids in tutor_target (already a lossless plan axis).
@@ -22864,6 +23059,10 @@ inline std::vector<FixedBurnPin> FixedBurnCandidates(const GameState& s, int cas
     else
     {
         out.push_back({0, -2, -1}); out.push_back({-1, -2, -1});
+        // 2HG: the opposing team's SECOND head is a face target of its own once a Curse of Bloodletting can make the
+        // heads differ (deck_has_player_curses; the shared life is otherwise one target -- byte-identical elsewhere).
+        if (s.deck_has_player_curses && caster == 0 && gamesetup::OpponentHeads() >= 2)
+        { out.push_back({kXBurnHead2, -2, -1}); }
         if (d.params.targeting != Targeting::Player)
         { for (const auto& c : creatures) { out.push_back({c.first, -2, -1}); } }
         for (const auto& w : walkers)
@@ -22897,6 +23096,19 @@ inline std::vector<FixedBurnPin> FixedBurnCandidates(const GameState& s, int cas
             { if (c.m_number == pin.first) { return true; } }
             return false;
         }), out.end());
+    }
+    // The provider's 2HG HEAD FOLD (DecisionProvider::FoldsBurnHeadsByDamageMultiplier; proof at CursesProvider's
+    // override): keep only the face pin of the head with the higher damage multiplier, head 1 on a tie.
+    // ENUMERATION LIST ONLY (pending): the fold is a statement about the board the plan's Bolt will resolve on, and the
+    // provider vouches for it only while nothing in the plan can still change a head multiplier. The CAST-TIME list
+    // (PrepareFixedBurnPin) is the legality check and must hold every legal head: folding it there refused a head-2
+    // Bolt pinned after a same-plan Bloodletting onto head 2 moved BestHead (2d review finding 1).
+    if (pending && s.deck_has_player_curses && caster == 0 && gamesetup::OpponentHeads() >= 2 && !HumanPlayActive()
+        && !DecisionUnpruned(UnprunedGate::FixedBurnTarget) && ResolveProvider(s).FoldsBurnHeadsByDamageMultiplier(s))
+    {
+        const int drop = dmgscale::BestHead(s, 1) == 2 ? 0 : kXBurnHead2;
+        out.erase(std::remove_if(out.begin(), out.end(), [&](const FixedBurnPin& pin)
+        { return pin.first == drop && pin.second == -2; }), out.end());
     }
     if (s.opponent_spawns != nullptr && !HumanPlayActive()
         && !DecisionUnpruned(UnprunedGate::FixedBurnTarget)
@@ -22991,6 +23203,7 @@ inline FixedBurnPin DisplayedFixedBurnPin(const GameState& s, int caster, const 
 }
 inline ChosenTarget BurnChoiceForPin(const GameState& s, int caster, int target)
 {
+    if (target == kXBurnHead2) { return {0, 2, 0}; }   // 2HG head 2 (Curses decks only offer it)
     if (target <= 0) { return {0, target == -1 ? caster : 1 - caster, 0}; }
     for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
     { if (s.battlefield[i].card.m_number == target) { return {1, i, 0}; } }
@@ -22998,6 +23211,7 @@ inline ChosenTarget BurnChoiceForPin(const GameState& s, int caster, int target)
 }
 inline int BurnPinForChoice(const GameState& s, int caster, const ChosenTarget& t)
 {
+    if (t.kind == 0 && t.index == 2 && caster == 0 && s.deck_has_player_curses) { return kXBurnHead2; }
     if (t.kind == 0) { return t.index == caster ? -1 : 0; }
     return t.index >= 0 && t.index < static_cast<int>(s.battlefield.size())
         ? s.battlefield[t.index].card.m_number : -3;
@@ -23084,7 +23298,7 @@ inline bool ResolveFixedBurnPin(GameState& s, int caster, const CardDefinition& 
             && !DamagedThisTurnPinLegal(s, caster, target)) { return false; }
         if (target <= 0)
         {
-            if (!creature_only && (target == 0 || target == -1))
+            if (!creature_only && (target == 0 || target == -1 || target == kXBurnHead2))
             { DealPermanentAbilityDamage(s, caster, d, damage, target, false); return true; }
             return false;
         }
@@ -23122,7 +23336,7 @@ inline bool ResolveFixedBurnPin(GameState& s, int caster, const CardDefinition& 
 // ResolveXBurnPin, so executor and rollout deal the same damage to the same objects. Human play keeps the declared-
 // count route and its target chooser (every legal target, up to two). MTG_XBURN_TARGET_SETS (DEFAULT ON; =0 -> the
 // declared-count model: the face, plus the 2HG second head).
-constexpr int kXBurnHead2 = -4;
+// (kXBurnHead2 is declared beside kAbilitySelfTarget: DealPermanentAbilityDamage accepts it.)
 inline bool XBurnTargetSetsOn()
 {
     static const bool on = EnvOn("MTG_XBURN_TARGET_SETS", true);   // DEFAULT ON; =0 disables
@@ -24276,7 +24490,10 @@ inline int SweepZeroToughnessSba(GameState& state, const char* why = "a lord lef
     for (std::size_t i = 0; i < state.battlefield.size(); )
     {
         const Permanent& p = state.battlefield[i];
-        if (!p.card.IsCreature() || p.EffectiveToughness() > 0 || LethalToughness(p, state) > 0) { ++i; continue; }
+        // The EffectiveToughness() > 0 shortcut assumes every static bonus is non-negative; Curse of Death's Hold's
+        // -1/-1 (deck_has_curse_pt) breaks that, so such a deck always asks LethalToughness.
+        if (!p.card.IsCreature() || (p.EffectiveToughness() > 0 && !state.deck_has_curse_pt)
+            || LethalToughness(p, state) > 0) { ++i; continue; }
         if (UnearthExileDeferred(state, i, "would die (0 toughness)", unearth_left)) { continue; }
         died.push_back(Dead{ p.card, p.controller_index, p.is_token, MinusCountersOn(p), DyingCountersTotal(p),
                              p.owner_index, DeathTriggerDamageLki(p) });
@@ -25064,6 +25281,10 @@ inline int CreatureCount(const GameState& state, int controller_index);   // def
 // with neither param falls through both dispatch chains exactly as before.
 inline int SweepDamageAmount(const GameState& state, const CardDefinition& def)
 {
+    // Wildfire (each_player_sacrifices_lands, Curses 2026-12-24) deals its damage itself, AFTER its sacrifices
+    // (ResolveEachPlayerSacrificesLands): oracle order. The param stays set so every "is a sweeper" reader (cast order,
+    // the main-2 split, the projections) still sees one. 0 here keeps both dispatch sites from dealing it first.
+    if (def.params.each_player_sacrifices_lands > 0) { return 0; }
     if (def.params.damage_all_creatures > 0) { return def.params.damage_all_creatures; }
     if (def.params.damage_all_creatures_count_creatures) { return CreatureCount(state, 0) + CreatureCount(state, 1); }
     return 0;
@@ -26016,6 +26237,72 @@ inline void ResolveDestroyOppCreaturesPlaneswalkers(GameState& state, int contro
                       + " creature(s) / planeswalker(s) you don't control");
     }
     DestroyFireTogether(state, controller, gone, unearth_left);
+}
+
+// ---- JOKULHAUPS (CardParams::destroy_all_artifacts_creatures_lands; Curses 2026-12-24, int-b) ------------------
+// "Destroy all artifacts, creatures, and lands. They can't be regenerated." Untargeted, SYMMETRIC, one simultaneous
+// destroy event (the Calming Verse halves above): every artifact, creature (an animated land counts while it is one)
+// and land on the battlefield, both sides, is removed together. An indestructible one stays (CR 702.12b), an
+// unearthed one is exiled instead, and a token ceases to exist (the passive opponent's spawns included). Then each
+// departure's cascade fires, and the closing CR 704.5m sweep bins an Aura whose host is gone (Utopia Sprawl).
+// Enchantments / planeswalkers stay, so a Curse enchanting a player survives (a player Curse is no is_aura, and
+// SweepOrphanedAuras also skips any enchanted_player >= 0; test_curses.cpp "Jokulhaups leaves our Curses").
+// TAP-FIRST (a SOUND fold, no colour picked here): with the spell on the stack we hold priority and may activate
+// mana abilities (CR 605.3a); the mana floats to the end of the phase (CR 106.4) and empties without burn. Each of
+// OUR untapped lands that is about to be destroyed therefore floats first (FloatLandBeforeSacrifice, the Lotus Field
+// / Karoo / Lake shared rule: the colour is the one the rest of the applying line owes, FloatLineOwedColour, else the
+// payer's commit -- the mana solver's job, never a branch). A doomed land can never pay for anything again, so
+// floating only ADDS mana this phase. An indestructible land survives and stays untapped (it can still tap later).
+// "Can't be regenerated": the engine has no regeneration -- inert. Shared by both worlds (EffectHandler::ResolveImpl,
+// TurnSolver apply_one); lockstep.
+inline bool FloatLandBeforeSacrifice(GameState& state, int controller, int idx, const char* why);   // defined below
+inline bool FloatManaCreatureBeforeDeath(GameState& state, int controller, int idx, const char* why);   // defined below
+inline void ResolveDestroyAllArtifactsCreaturesLands(GameState& state, int controller, const CardDefinition& def)
+{
+    const std::string src = def.card.m_name.str();
+    std::vector<int> own_float, own_dorks;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller || p.tapped || p.HasKeyword(Keyword::Indestructible)) { continue; }
+        if (p.card.IsLand()) { own_float.push_back(p.card.m_number); }
+        else if (p.card.IsCreature()) { own_dorks.push_back(p.card.m_number); }
+    }
+    // ...and every doomed untapped MANA CREATURE that can tap now (Birds of Paradise; USER 2026-12-26: "We should float
+    // mana for our line for sure."): the same tap-first fold, a creature's {T} mana ability being as available with the
+    // spell on the stack as a land's. Its colour likewise: the line's owed colour, else the payer's commit (a five-colour
+    // Birds floats one WILD unit) -- the mana solver's job, never a branch.
+    auto float_each = [&](const std::vector<int>& nums, bool land)
+    {
+        for (int num : nums)   // re-found by number: an Orchard tap trigger may reallocate the battlefield
+        {
+            for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+            {
+                if (state.battlefield[static_cast<std::size_t>(i)].card.m_number != num) { continue; }
+                if (land) { FloatLandBeforeSacrifice(state, controller, i, "in response to the wipe"); }
+                else      { FloatManaCreatureBeforeDeath(state, controller, i, "in response to the wipe"); }
+                break;
+            }
+        }
+    };
+    float_each(own_float, true);
+    float_each(own_dorks, false);
+    // The victims are listed AFTER the floats: a tap trigger (an Orchard Spirit) can add a creature, which dies too.
+    std::vector<int> doomed;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.card.IsLand() || p.card.IsCreature() || p.is_animated || p.card.HasType(CardType::Artifact))
+        { doomed.push_back(p.card.m_number); }
+    }
+    std::vector<DestroyedTogether> gone;
+    std::vector<Permanent> unearth_left;
+    const int n = DestroyRemoveTogether(state, doomed, src, gone, unearth_left);
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "removal",
+                      "\xF0\x9F\x92\x80 " + src + ": destroys " + std::to_string(n)
+                      + " artifact(s), creature(s) and land(s) -- both sides");
+    }
+    DestroyFireTogether(state, controller, gone, unearth_left);   // its tail runs SweepOrphanedAuras
 }
 
 // ---- FORCE OF VIGOR clause 2 (lock cluster step 5; design §4.5) ----------------------------------------------
@@ -31586,6 +31873,14 @@ inline void CastFromMadness(GameState& state, int controller, const Card& card, 
         EmitPlayEvent(state.turn_number, "cast",
                       card.m_name.str() + " -- cast for its madness cost (" + source + ")");
     }
+    // A madness-cast "Enchant player" Curse (Curse of Fool's Wisdom; Curses 2026-12-26) attaches as it resolves, before
+    // the enter cascade (AttachCurseOnEnter, the cast resolutions' own hook). Planned = the opponent's head 1. Human
+    // play is asked there (the players-only target click). Autonomous: SOUND, list-specific -- on US the card is
+    // weakly dominated (net 0 per draw, no life watcher in the list; CursesProvider's self-cast proof), and head 1 vs
+    // 2HG head 2 is an identity for it (each head draws one card a turn off one shared team life; draw caps and Howling
+    // Mine are not in the list). A future madness Curse whose effect differs by player must search this instead.
+    // No-op for every card without enchant_player.
+    AttachCurseOnEnter(state, idx, *d, controller, /*planned=*/1);
     FireEtbWatchers(state, controller, idx);
     FireOwnEtbTriggers(state, controller, idx, std::string(), kEtbKxHeuristic);
 }
@@ -36476,6 +36771,202 @@ inline void PerformMogisOpponentUpkeep(GameState& state)
     }
 }
 
+// ==== "ENCHANT PLAYER" AURAS, part 3: the enchanted-player upkeep triggers and the put route ======================
+// CRUEL REALITY (enchanted_upkeep_sac_creature_or_lose_life N): "At the beginning of enchanted player's upkeep, that
+// player sacrifices a creature or planeswalker of their choice. If the player can't, they lose N life." `who` in the
+// ChosenTarget index space (0/1 = players[0]/players[1], 2 = the opposing 2HG team's second head). The VICTIM is that
+// player's choice, never ours:
+//   * an opposing head sacrifices its OLDEST creature or planeswalker (battlefield order) -- the passive defender's
+//     fixed rule (the Mogis / annihilator precedent: PerformMogisOpponentUpkeep, ApplyAnnihilatorToDeclaredHeads), so
+//     there is no decision to search. Per HEAD (opponentdeck::HeadControls): a 2HG head-2 Curse looks at head 2's
+//     permanents only (it controls none but lands -> it always loses N off the shared team life);
+//   * on US (a self-curse: human play / MTG_UNPRUNED only -- CursesProvider prunes the self cast) we sacrifice our first
+//     creature or planeswalker. IDENTITY FOLD (no prompt), list-specific: our only creature is Birds of Paradise (no
+//     token makers, no planeswalker), and at OUR upkeep every Birds is untapped (untap step), not summoning-sick (under
+//     our control since the turn began) and carries no counter or damage, so every pick reaches the same state up to
+//     the card number. A future list with distinct creatures must make this a searched / asked choice.
+// Can't sacrifice -> LIFE LOSS (not damage: Curse of Bloodletting's replacement does not apply), through the life
+// chokepoint; an opposing loss marks opponent_lost_life_this_turn and fires the Exquisite Blood watchers, as every
+// other life-loss site. Returns nothing; the caller tests OpponentHasLost / SelfHasLostUnderModel.
+inline int CurseSacVictimIndex(const GameState& state, int who)
+{
+    const int ctl = (who == 2) ? 1 : who;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        const Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
+        if (p.controller_index != ctl) { continue; }
+        if (!(p.card.IsCreature() || p.is_animated || p.card.HasType(CardType::Planeswalker))) { continue; }
+        if (ctl != state.active_player_index && !opponentdeck::HeadControls(p, who == 2 ? 2 : 1)) { continue; }
+        return i;
+    }
+    return -1;
+}
+inline void CurseUpkeepSacOrLoseLife(GameState& state, const CardDefinition& src, int who, int life)
+{
+    const int ctl = (who == 2) ? 1 : who;
+    const bool opp = ctl != state.active_player_index;
+    const int victim = CurseSacVictimIndex(state, who);
+    if (victim >= 0)
+    {
+        if (g_play_event_sink != nullptr && !TapSpeculatingNow())
+        {
+            EmitPlayEvent(state.turn_number, "trigger", src.card.m_name.str() + ": "
+                          + (opp ? std::string("the opponent sacrifices ") : std::string("you sacrifice "))
+                          + state.battlefield[static_cast<std::size_t>(victim)].card.m_name.str());
+        }
+        SacrificePermanentAt(state, ctl, victim);
+        return;
+    }
+    const int before = state.players[static_cast<std::size_t>(ctl)].life;
+    const int lost = -lifechange::ChangeNoEvents(state, ctl, -life);
+    if (opp && lost > 0) { state.opponent_lost_life_this_turn = true; }
+    if (lost > 0) { FireOppLifeLossWatchers(state, ctl, lost); }   // Exquisite Blood (none in the Curses list)
+    if (g_play_event_sink != nullptr && !TapSpeculatingNow())
+    {
+        EmitPlayEvent(state.turn_number, "trigger", src.card.m_name.str() + ": "
+                      + (opp ? std::string("the opponent") : std::string("you")) + " cannot sacrifice -- loses "
+                      + std::to_string(life) + " life (" + std::to_string(before) + "\xE2\x86\x92"
+                      + std::to_string(state.players[static_cast<std::size_t>(ctl)].life) + ")");
+    }
+}
+
+// CURSE OF FOOL'S WISDOM (enchanted_draw_life_drain N): "Whenever enchanted player draws a card, they lose N life and
+// you gain N life." The OPPONENT's draws: called right after its draw step in BOTH worlds' opponent_turn
+// (GameEngine::RunTurnFrom / TurnSolver::SimulateEndAndStartNextTurn; lockstep), with each head's library size taken
+// before opponentdeck::EndOfTurnDraw, so every card a head drew there or off a Howling Mine counts once (CR 603.2c: one
+// trigger per card drawn). Per head: a Curse on head 1 counts head 1's draws (players[1]'s library), one on 2HG head 2
+// head 2's (opponent2_library); both lose off the shared team life. Each trigger: that player LOSES N (life loss, not
+// damage -- Bloodletting does not double it), then the Curse's controller GAINS N (GainLife: the lifegain chokepoint).
+// Triggers resolve in battlefield order; nothing between them reads the order (no life-total threshold in the list).
+// Stops at a kill. Returns true iff a trigger fired AND the opponent has now lost (the caller returns from its
+// opponent_turn, crediting the kill to OUR turn N as for Thirst); false for every deck without the param (one bool).
+// NOT HOOKED (disclosed on the card): our own draws (net 0 on us, no life watcher in the list) and forced draws aimed at
+// the opponent (no deck pairs one with this card).
+inline bool PerformCurseOpponentDrawTriggers(GameState& state, std::size_t head1_library_before,
+                                            std::size_t head2_library_before)
+{
+    if (!state.deck_has_player_curses) { return false; }
+    const int me = state.active_player_index, opp = 1 - me;
+    const std::size_t lib1 = state.players[static_cast<std::size_t>(opp)].library.size();
+    const std::size_t lib2 = state.opponent2_library.size();
+    const int drawn1 = head1_library_before > lib1 ? static_cast<int>(head1_library_before - lib1) : 0;
+    const int drawn2 = head2_library_before > lib2 ? static_cast<int>(head2_library_before - lib2) : 0;
+    if (drawn1 == 0 && drawn2 == 0) { return false; }
+    std::vector<std::pair<int, int>> fire;   // (m_number, enchanted player), battlefield order
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.enchanted_player < 0 || p.def_absent || p.enchanted_player == me) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || d->params.enchanted_draw_life_drain <= 0) { continue; }
+        fire.emplace_back(p.card.m_number, p.enchanted_player);
+    }
+    bool fired = false;
+    for (const auto& f : fire)
+    {
+        const int draws = (f.second == 2) ? drawn2 : drawn1;
+        for (int k = 0; k < draws; ++k)
+        {
+            const Permanent* p = nullptr;
+            for (const Permanent& q : state.battlefield) { if (q.card.m_number == f.first) { p = &q; break; } }
+            if (p == nullptr) { break; }   // left before resolving: nothing here removes a Curse; kept defensive
+            const CardDefinition& d = *CardDatabase::Instance().LookupCached(p->card);
+            const int n = d.params.enchanted_draw_life_drain, ctrl = p->controller_index;
+            const int before = state.players[static_cast<std::size_t>(opp)].life;
+            const int lost = -lifechange::ChangeNoEvents(state, opp, -n);
+            if (lost > 0) { state.opponent_lost_life_this_turn = true; FireOppLifeLossWatchers(state, opp, lost); }
+            GainLife(state, ctrl, n, nullptr);
+            fired = true;
+            if (g_play_event_sink != nullptr && !TapSpeculatingNow())
+            {
+                EmitPlayEvent(state.turn_number, "trigger", d.card.m_name.str() + ": the opponent"
+                              + std::string(f.second == 2 ? "'s second head" : "") + " drew -- loses "
+                              + std::to_string(n) + " life (" + std::to_string(before) + "\xE2\x86\x92"
+                              + std::to_string(state.players[static_cast<std::size_t>(opp)].life) + "), you gain "
+                              + std::to_string(n));
+            }
+            if (OpponentHasLost(state)) { return true; }
+        }
+    }
+    return fired && OpponentHasLost(state);
+}
+
+// "At the beginning of enchanted player's upkeep, this Aura deals ..." (Curse of Thirst / the Pierced Heart), and
+// Cruel Reality's sacrifice-or-lose-life (above).
+// `opponent_upkeep` false = OUR upkeep (a Curse on us: human play / MTG_UNPRUNED only); true = the opposing team's
+// compressed upkeep, which is BOTH 2HG heads' upkeep at once (CR 810: the team shares its turn). Every such Curse on
+// that player triggers once (CR 603.2); we control them all, so we order them (CR 603.3b) -- and the order is inert:
+// no Curse leaves between them, Thirst's count does not change between them, the total is the same at any kill
+// point, and Cruel Reality's sacrifice-or-5 reads only that player's creatures, which no other trigger here changes. They resolve in battlefield order (snapshotted by m_number first, so a trigger is fixed as the upkeep
+// begins). Amount read AT RESOLUTION (CR 608.2h). Damage through DealCurseDamage. Deck-gated. Lockstep call sites:
+// both opponent_turn lambdas (GameEngine::RunTurnFrom / TurnSolver::SimulateEndAndStartNextTurn, after Mogis) and
+// both our-upkeep sites (GameEngine::UpkeepStep / the rollout's upkeep, after PerformUpkeepDrawLoseLife).
+inline void PerformCurseUpkeepTriggers(GameState& state, bool opponent_upkeep)
+{
+    if (!state.deck_has_player_curses) { return; }
+    const int me = state.active_player_index;
+    std::vector<int> fire;   // m_numbers, battlefield order
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.enchanted_player < 0 || p.def_absent) { continue; }
+        const bool on_upkeep_player = opponent_upkeep ? (p.enchanted_player == 1 - me || p.enchanted_player == 2)
+                                                      : (p.enchanted_player == me);
+        if (!on_upkeep_player) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || (d->params.enchanted_upkeep_damage <= 0 && !d->params.enchanted_upkeep_damage_per_curse
+                             && d->params.enchanted_upkeep_sac_creature_or_lose_life <= 0))
+        { continue; }
+        fire.push_back(p.card.m_number);
+    }
+    for (int num : fire)
+    {
+        const Permanent* p = nullptr;
+        for (const Permanent& q : state.battlefield) { if (q.card.m_number == num) { p = &q; break; } }
+        if (p == nullptr) { continue; }   // left before resolving: no Curse can leave here; kept defensive
+        const CardDefinition& d = *CardDatabase::Instance().LookupCached(p->card);
+        const int who = p->enchanted_player, ctrl = p->controller_index;
+        if (d.params.enchanted_upkeep_sac_creature_or_lose_life > 0)   // Cruel Reality (a Curse with no damage clause)
+        {
+            CurseUpkeepSacOrLoseLife(state, d, who, d.params.enchanted_upkeep_sac_creature_or_lose_life);
+            if (OpponentHasLost(state) || SelfHasLostUnderModel(state)) { return; }
+            continue;
+        }
+        const int amount = d.params.enchanted_upkeep_damage_per_curse ? CursesAttachedTo(state, who)
+                                                                      : d.params.enchanted_upkeep_damage;
+        DealCurseDamage(state, ctrl, d, who, amount);
+        if (OpponentHasLost(state) || SelfHasLostUnderModel(state)) { return; }
+    }
+}
+
+// PUT a Curse onto the battlefield attached to `who` without casting it (Curse of Misfortunes' upkeep tutor; CR
+// 303.4f: the effect names the player -- not targeted, no question asked). The caller has already REMOVED `card`
+// (the physical library copy) from its zone and owns the search / shuffle. enchanted_player is set BEFORE the enter
+// cascade, so a Thirst count / Death's Hold debuff read by any enter watcher already sees it. The caller must run
+// TypeStaticsSbaCheckpoint(state) once it holds no battlefield index (a put Death's Hold kills 1-toughness spawns).
+// Returns the battlefield slot. (Hook for the Misfortunes integrator; logs/curses/drafts/misfortunes.md §0.)
+inline int PutAuraAttachedToPlayer(GameState& state, int controller, const Card& card, int who, const char* source_name)
+{
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(card);
+    Permanent perm;
+    perm.card = d ? d->card : card;
+    perm.card.PreservePhysicalIdentityFrom(card);
+    perm.controller_index  = controller;
+    perm.owner_index       = controller;
+    perm.entered_this_turn = true;
+    SetCurseEnchantedPlayer(perm, who);
+    state.battlefield.push_back(perm);
+    const int idx = static_cast<int>(state.battlefield.size()) - 1;
+    if (g_play_event_sink != nullptr && !TapSpeculatingNow())
+    {
+        EmitPlayEvent(state.turn_number, "ability", card.m_name.str() + " is put onto the battlefield attached to "
+                      + (who == controller ? std::string("you") : who == 2 ? std::string("the opponent's second head")
+                                                                           : std::string("the opponent"))
+                      + " (" + source_name + ")");
+    }
+    FireEtbWatchers(state, controller, idx);
+    FireOwnEtbTriggers(state, controller, idx, std::string(), kEtbKxHeuristic);
+    return idx;
+}
+
 inline void PerformEpharaUpkeep(GameState& state)
 {
     if (!state.deck_has_turn_gods || !state.ephara_creature_entered_last_turn) { return; }
@@ -39034,6 +39525,10 @@ inline int SweepOrphanedAuras(GameState& state)
         if (a.def_absent) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(a.card);
         if (d == nullptr || !d->params.is_aura || d->params.aura_is_bestow_face) { continue; }
+        // A player Curse (Permanent::enchanted_player) is attached to a PLAYER, never orphaned by a permanent leaving
+        // (Jokulhaups, Wildfire). Curses ship without is_aura so the test above already skips them; this guard keeps
+        // a future enchant_player card that also sets is_aura safe. -1 on every other permanent: byte-identical.
+        if (a.enchanted_player >= 0) { continue; }
         bool attached = false;
         if (a.aura_attached_to != 0)
         {
@@ -39421,6 +39916,10 @@ inline void ResolveExileAllModes(GameState& state, int controller, const CardDef
 // runs -- the rollout, which has no SBA pass, reaches the identical board. One bool test for every other deck.
 inline void TypeStaticsSbaCheckpoint(GameState& state)
 {
+    // Curse of Death's Hold's toughness SBA (CR 704.5f) for a creature under its -1/-1: after the Curse resolves
+    // (the post-resolution LegendRuleSbaCheckpoint, both worlds), after a scheduled spawn appears (both spawn sites
+    // call this right after the spawn loop), at the turn-start safety net, and after a land drop. Deck-gated.
+    if (state.deck_has_curse_pt) { while (SweepZeroToughnessSba(state, "Curse of Death's Hold") > 0) {} }
     if (!state.deck_has_type_statics) { return; }
     if (!RefreshTypeStatics(state)) { return; }
     while (SweepZeroToughnessSba(state, "a 0/0 under Opalescence") > 0) {}
@@ -47826,13 +48325,25 @@ constexpr int kUpkeepReanimatePinBits     = 4;
 constexpr int kUpkeepReanimatePinMask     = (1 << kUpkeepReanimatePinBits) - 1;
 constexpr int kUpkeepReanimateDecline     = kUpkeepReanimatePinMask;   // the "you may" decline code
 constexpr int kUpkeepReanimateMaxRanks    = kUpkeepReanimatePinMask;   // ranks 0..14
-constexpr int kUpkeepReanimateMaxOrdinals = 3;   // the int16 pin holds 3 x 4 bits; a 4th+ copy takes its front
+// The int32 pin holds 7 x 4 bits (28; the sign bit keeps the -1 unpinned sentinel). Emeria is legendary (at most two
+// sources at one upkeep: the one in play plus a fresh drop before the legend rule), so 7 matters only for Curse of
+// Misfortunes, whose ordinals follow Emeria's: four Misfortunes on one player, or more across 2HG heads, are each
+// searched (2d review finding 3: at 3 ordinals a 4th trigger took the playout's answer inside the search window). An
+// 8th+ simultaneous trigger would still take the unpinned answer: it needs eight Misfortunes on the battlefield (a
+// Misfortunes never fetches a Misfortunes, and the pool holds none beyond the decklist's copies).
+constexpr int kUpkeepReanimateMaxOrdinals = 7;
+static_assert(kUpkeepReanimatePinBits * kUpkeepReanimateMaxOrdinals <= 31, "the upkeep reanimate pin is an int32");
+inline constexpr std::array<int, kUpkeepReanimateMaxOrdinals> kUpkeepReanimateOnes = [] {
+    std::array<int, kUpkeepReanimateMaxOrdinals> a{};
+    for (int& v : a) { v = 1; }
+    return a;
+}();
 
 struct UpkeepReanimatePickProbe
 {
     int n = 0;
-    int size[kUpkeepReanimateMaxOrdinals] = { 1, 1, 1 };
-    bool may[kUpkeepReanimateMaxOrdinals] = { false, false, false };
+    std::array<int, kUpkeepReanimateMaxOrdinals>  size = kUpkeepReanimateOnes;
+    std::array<bool, kUpkeepReanimateMaxOrdinals> may{};
 };
 inline thread_local UpkeepReanimatePickProbe* t_upkeep_reanimate_pick_probe = nullptr;
 
@@ -47950,6 +48461,230 @@ inline void PerformUpkeepGyReanimate(GameState& state, const UpkeepGyReanimateSn
                           + " " + pp.upkeep_gy_reanimate_land_subtype + " -- return a creature card");
         }
         ResolveGyReanimate(state, me, choice, src);
+    }
+}
+
+// ==== CURSE OF MISFORTUNES (CardParams::upkeep_curse_tutor; Curses 2026-12-24, logs/curses/drafts/misfortunes.md) ====
+// "At the beginning of your upkeep, you may search your library for a Curse card that doesn't have the same name as a
+// Curse attached to enchanted player, put it onto the battlefield attached to that player, then shuffle."
+// TRIGGERS are fixed as our upkeep begins (SnapshotUpkeepCurseTutor, taken beside the Emeria snapshot in both worlds):
+// each Misfortunes we control, with the player it enchants (kept as last-known information, CR 608.2h). LEGAL CARDS are
+// computed ON RESOLUTION (Scryfall ruling 2011-01-22): library Curse cards that can enchant a player (CR 303.4g; every
+// Curse here can) whose NAME differs from every Curse attached to THAT player now. The source is one of them, so another
+// Misfortunes is never legal while it stays attached, and an earlier trigger's put removes that name from a later
+// trigger's menu. The put is neither cast nor targeted (CR 303.4f: the effect names the player): PutAuraAttachedToPlayer,
+// then the Curse SBA checkpoint (a put Death's Hold kills 1-toughness spawns), then "then shuffle" (ShuffleAfterSearch),
+// all inside a SearchPutTriggerScope (CR 603.3: draw watchers wait for the shuffle). The LOWEST-NUMBERED library copy of
+// the chosen name is put (copies are the same card; independence from the library's order makes the fold below exact).
+// "You may": declining = no search, no shuffle (the engine's tutor_optional convention, HumanFailToFindShuffles). With no
+// legal Curse the trigger does nothing.
+//
+// WHICH CURSE (or decline) IS SEARCHED, on the EMERIA UPKEEP PIN (Plan::upkeep_gy_reanimate_choice ->
+// GameState::scripted_upkeep_gy_reanimate): the same packed code per trigger ordinal (kUpkeepReanimatePinBits each;
+// kUpkeepReanimateDecline = decline; a rank past the menu clamps to its last name, duplicate-not-whiff) and the same
+// boundary-fan digit (TurnSolver.cpp BoundaryFan's emeria_ digit, fed by t_upkeep_reanimate_pick_probe), decided where the
+// search crosses into that upkeep and at the executor's crossing node (ChooseRealCrossingReanimate). Every key, fold and
+// plan site that carries the Emeria pin therefore carries this one. Misfortunes' ordinals FOLLOW Emeria's (`ordinal_base`
+// = Emeria's trigger count this upkeep; both resolvers read the one pin, Emeria first), so a deck holding both is one
+// odometer: the field is shared, never overloaded. A trigger past kUpkeepReanimateMaxOrdinals (7: an 8th simultaneous
+// Misfortunes, unreachable with the list's copies) would take the unpinned answer. Unpinned (-1) = the provider's playout
+// policy (CurseTutorPlayoutDeclines ? decline : the menu's front), the permitted policy beyond the horizon.
+//
+// THE SAME-UPKEEP ORDER FOLD (MTG_CURSE_TUTOR_FOLDS, DEFAULT ON; =0 is a measurement arm; a SOUND identity fold, run only
+// when the provider proves its precondition, DecisionProvider::CurseTutorFoldProven). Within one upkeep the triggers on
+// ONE player that fetch the name SET S, in any order and with declines anywhere, reach one state: the lowest-numbered
+// copy of each name is put whatever the order; each fetch shuffles once, so |S| shuffles happen in every order, the last
+// at the same search ordinal, and the stable shuffle (Library::ShuffleByKey) orders the library by a pure function of
+// (seed, m_number), so the final library is identical; the provider proves nothing reads the Curses' entry order (no
+// enter trigger, no enchantment-enters watcher, order-invariant upkeep sums). So ordinal j offers only names AFTER the
+// last name this upkeep already fetched onto that player (in the provider's order, computed once per player at its first
+// trigger), and nothing but decline after a decline. Gated on StableShuffleEnabled() (the legacy Fisher-Yates reads the
+// current order) and never in human play (a fold would narrow the human's menu).
+struct UpkeepCurseTutorSnapshot { std::vector<std::pair<int, int>> triggers; };   // (source m_number, enchanted player)
+inline UpkeepCurseTutorSnapshot SnapshotUpkeepCurseTutor(const GameState& state)
+{
+    UpkeepCurseTutorSnapshot snap;
+    if (!state.deck_has_player_curses) { return snap; }   // deck trait: free for every deck without a Curse
+    const int me = state.active_player_index;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent || p.enchanted_player < 0) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.upkeep_curse_tutor) { snap.triggers.emplace_back(p.card.m_number, p.enchanted_player); }
+    }
+    return snap;
+}
+inline bool CurseTutorFoldsOn()
+{
+    static const bool on = EnvOn("MTG_CURSE_TUTOR_FOLDS", true);   // DEFAULT ON (sound identity fold); =0 measurement arm
+    return on;
+}
+// Every legal NAME for a trigger onto `player`, first-occurrence library order (distinct). Zone cards may be name-only
+// placeholders, so the type / subtype test reads the DEFINITION.
+inline std::vector<std::string> CurseTutorLegalNames(const GameState& s, int controller, int player)
+{
+    const std::vector<std::string> attached = CurseNamesAttachedTo(s, player);
+    std::vector<std::string> out;
+    const Library& lib = s.players[static_cast<std::size_t>(controller)].library;
+    for (std::size_t i = 0; i < lib.size(); ++i)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(lib[i]);
+        if (d == nullptr || !d->params.enchant_player || !CardHasSubtype(d->card, "Curse")) { continue; }
+        const std::string nm = d->card.m_name.str();
+        if (std::find(attached.begin(), attached.end(), nm) != attached.end()) { continue; }
+        if (std::find(out.begin(), out.end(), nm) == out.end()) { out.push_back(nm); }
+    }
+    return out;
+}
+// The provider's order of the legal names (a permutation: names it drops are appended, names not legal are removed).
+inline std::vector<std::string> CurseTutorOrdered(const GameState& s, int controller, int player)
+{
+    const std::vector<std::string> legal = CurseTutorLegalNames(s, controller, player);
+    std::vector<std::string> out;
+    for (const std::string& nm : ResolveProvider(s).CurseTutorOrder(s, controller, player, legal))
+    {
+        if (std::find(legal.begin(), legal.end(), nm) != legal.end() && std::find(out.begin(), out.end(), nm) == out.end())
+        { out.push_back(nm); }
+    }
+    for (const std::string& nm : legal) { if (std::find(out.begin(), out.end(), nm) == out.end()) { out.push_back(nm); } }
+    return out;
+}
+// One trigger's menu at its resolution: `order` restricted to the names still legal and -- when the fold holds -- to the
+// names after `last_pos` (nothing after a decline). Capped at kUpkeepReanimateMaxRanks entries (the pin's rank width).
+inline std::vector<std::string> CurseTutorMenu(const GameState& s, int controller, int player,
+                                               const std::vector<std::string>& order, int last_pos, bool declined,
+                                               bool fold)
+{
+    std::vector<std::string> menu;
+    if (fold && declined) { return menu; }
+    const std::vector<std::string> legal = CurseTutorLegalNames(s, controller, player);
+    // The provider's RESTRICTION (DecisionProvider::CurseTutorExcludes; never in human play) -- applied unless it would
+    // empty the menu: the last legal option is never pruned.
+    const DecisionProvider& prov = ResolveProvider(s);
+    const bool may_exclude = !HumanPlayActive();
+    for (int pass = 0; pass < 2 && menu.empty(); ++pass)
+    {
+        const bool exclude = may_exclude && pass == 0;
+        for (int k = fold ? last_pos + 1 : 0; k < static_cast<int>(order.size()); ++k)
+        {
+            const std::string& nm = order[static_cast<std::size_t>(k)];
+            if (std::find(legal.begin(), legal.end(), nm) == legal.end()) { continue; }
+            if (exclude && prov.CurseTutorExcludes(s, controller, player, nm)) { continue; }
+            menu.push_back(nm);
+            if (static_cast<int>(menu.size()) == kUpkeepReanimateMaxRanks) { break; }
+        }
+        if (!may_exclude) { break; }
+    }
+    return menu;
+}
+// Put the lowest-numbered library copy of `name` onto the battlefield attached to `player`, then shuffle.
+inline void ResolveCurseTutorPut(GameState& state, int controller, int player, const std::string& name)
+{
+    SearchPutTriggerScope trigger_scope(state);   // CR 603.3: draw watchers wait for "then shuffle"
+    Library& lib = state.players[static_cast<std::size_t>(controller)].library;
+    int idx = -1;
+    for (int i = 0; i < static_cast<int>(lib.size()); ++i)
+    {
+        if (lib[static_cast<std::size_t>(i)].m_name.str() != name) { continue; }
+        if (idx < 0 || lib[static_cast<std::size_t>(i)].m_number < lib[static_cast<std::size_t>(idx)].m_number) { idx = i; }
+    }
+    if (idx < 0) { return; }   // lockstep: the menu was built off this library
+    const Card raw = lib[static_cast<std::size_t>(idx)];
+    lib.erase(lib.begin() + idx);
+    PutAuraAttachedToPlayer(state, controller, raw, player, "Curse of Misfortunes");
+    TypeStaticsSbaCheckpoint(state);   // a put Death's Hold: 1-toughness spawns die now (PutAuraAttachedToPlayer's contract)
+    ShuffleAfterSearch(state, controller);
+}
+// Resolve this upkeep's Misfortunes triggers. `pin` = the upkeep pin as it stood before Emeria consumed it (the caller
+// reads it); `ordinal_base` = Emeria's trigger count this upkeep (its ordinals come first in the pin).
+inline void PerformUpkeepCurseTutor(GameState& state, const UpkeepCurseTutorSnapshot& snap, int pin, int ordinal_base)
+{
+    if (!state.deck_has_player_curses || snap.triggers.empty()) { return; }
+    const int me = state.active_player_index;
+    const DecisionProvider& prov = ResolveProvider(state);
+    const bool human = HumanPlayActive();
+    const bool fold_on = CurseTutorFoldsOn() && StableShuffleEnabled() && !human;
+    std::array<std::vector<std::string>, 3> order;
+    std::array<bool, 3> have{}, declined{}, fold{};
+    std::array<int, 3> last_pos{ -1, -1, -1 };
+    for (std::size_t j = 0; j < snap.triggers.size(); ++j)
+    {
+        if (OpponentHasLost(state) || SelfHasLostUnderModel(state)) { return; }
+        const int P = snap.triggers[j].second;   // the snapshot's player (LKI)
+        if (P < 0 || P > 2) { continue; }
+        if (!have[static_cast<std::size_t>(P)])
+        {
+            order[static_cast<std::size_t>(P)] = CurseTutorOrdered(state, me, P);
+            fold[static_cast<std::size_t>(P)]  = fold_on && prov.CurseTutorFoldProven(state, order[static_cast<std::size_t>(P)]);
+            have[static_cast<std::size_t>(P)]  = true;
+        }
+        std::vector<std::string> menu = CurseTutorMenu(state, me, P, order[static_cast<std::size_t>(P)],
+                                                       last_pos[static_cast<std::size_t>(P)],
+                                                       declined[static_cast<std::size_t>(P)],
+                                                       fold[static_cast<std::size_t>(P)]);
+        // THE DECLINE PRUNE (DecisionProvider::CurseTutorPrunesDecline; CursesProvider, USER 2026-12-26: "I don't think
+        // declining is worth it for Curse of Misfortunes as long as we have a curse to add"). With an addable Curse the
+        // decline digit is not searched; under the order fold a pick that would leave a later trigger on P nothing (the
+        // fold offers only names AFTER it) is a decline in disguise, so the menu drops its last `need_after` names --
+        // `later` triggers follow on P, and min(later, |menu| - 1) of them can still fetch. Exact: our own puts are the
+        // only thing that changes a later trigger's legal names within the upkeep, and they remove only names at or
+        // before the pick. The probe and the pin decode both read this menu, so the fan and the resolution agree.
+        const bool no_decline = !human && !menu.empty() && prov.CurseTutorPrunesDecline(state, me, P);
+        if (no_decline && fold[static_cast<std::size_t>(P)])
+        {
+            int later = 0;
+            for (std::size_t k = j + 1; k < snap.triggers.size(); ++k) { if (snap.triggers[k].second == P) { ++later; } }
+            const int need_after = std::min(later, static_cast<int>(menu.size()) - 1);
+            if (need_after > 0) { menu.resize(menu.size() - static_cast<std::size_t>(need_after)); }
+        }
+        const int ord = ordinal_base + static_cast<int>(j);
+        if (UpkeepReanimatePickProbe* pr = t_upkeep_reanimate_pick_probe; pr != nullptr && ord < kUpkeepReanimateMaxOrdinals)
+        {
+            pr->n = std::max(pr->n, ord + 1);
+            pr->size[ord] = std::min<int>(static_cast<int>(menu.size()), kUpkeepReanimateMaxRanks);
+            pr->may[ord]  = !menu.empty() && !no_decline;
+        }
+        std::string pick;   // empty = decline / nothing to do
+        if (!menu.empty())
+        {
+            if (pin < 0 || ord >= kUpkeepReanimateMaxOrdinals)
+            { if (!prov.CurseTutorPlayoutDeclines(state, me, P)) { pick = menu.front(); } }
+            else
+            {
+                const int code = (pin >> (kUpkeepReanimatePinBits * ord)) & kUpkeepReanimatePinMask;
+                if (code != kUpkeepReanimateDecline)
+                { pick = menu[static_cast<std::size_t>(std::min(code, static_cast<int>(menu.size()) - 1))]; }
+            }
+        }
+        // Human play (`tutor`): EVERY legal name, unfolded and unpruned, provider order first; -1 = decline ("you may").
+        if (g_play_tutor_chooser != nullptr)
+        {
+            const std::vector<std::string> cands = CurseTutorOrdered(state, me, P);
+            if (!cands.empty())
+            {
+                int def = -1;
+                for (int k = 0; k < static_cast<int>(cands.size()); ++k)
+                { if (cands[static_cast<std::size_t>(k)] == pick) { def = k; break; } }
+                const std::string label = std::string("Curse of Misfortunes")
+                    + (P == 2 ? " (upkeep, onto the opponent's second head)" : P == me ? " (upkeep, onto you)" : " (upkeep)");
+                const int r = (*g_play_tutor_chooser)(state, me, label, cands, def, {});
+                pick = (r >= 0 && r < static_cast<int>(cands.size())) ? cands[static_cast<std::size_t>(r)] : std::string();
+            }
+        }
+        if (pick.empty())
+        {
+            declined[static_cast<std::size_t>(P)] = true;
+            if (g_play_event_sink != nullptr && !menu.empty() && !TapSpeculatingNow())
+            { EmitPlayEvent(state.turn_number, "trigger", "Curse of Misfortunes (upkeep): searched for nothing"); }
+            continue;
+        }
+        const std::vector<std::string>& o = order[static_cast<std::size_t>(P)];
+        for (int k = 0; k < static_cast<int>(o.size()); ++k)
+        {
+            if (o[static_cast<std::size_t>(k)] == pick)
+            { last_pos[static_cast<std::size_t>(P)] = std::max(last_pos[static_cast<std::size_t>(P)], k); break; }
+        }
+        ResolveCurseTutorPut(state, me, P, pick);
     }
 }
 
@@ -64710,6 +65445,49 @@ inline bool FloatLandBeforeSacrifice(GameState& state, int controller, int idx, 
     return true;
 }
 
+// THE TAP-FIRST FLOAT FOR A DOOMED MANA CREATURE (Curses 2026-12-26; USER: "We should float mana for our line for
+// sure."): tap the creature at battlefield index `idx` for its mana into the float right before a land wipe destroys or
+// kills it (Jokulhaups, Wildfire's 4 damage). Holding priority with the spell on the stack we may activate its mana
+// ability (CR 605.3a); the mana floats to the end of the phase (CR 106.4) and no mana burn exists, so floating a source
+// that is about to die only ADDS mana -- a SOUND fold, no branch. The colour: the one the rest of the applying line owes
+// (FloatLineOwedColour), else the payer's commit (FloatSourceTapCommitted: a five-colour Birds floats one WILD unit).
+// Only a plain one-mana dork (template mana_dork, ManaProducedPerTap 1, no side effect on the tap) that CAN tap now
+// (not summoning-sick unless hasted) qualifies; anything else keeps the old behaviour (dies untapped). Returns true iff
+// it tapped. Shared by both worlds (the resolvers are).
+inline bool FloatManaCreatureBeforeDeath(GameState& state, int controller, int idx, const char* why)
+{
+    if (idx < 0 || idx >= static_cast<int>(state.battlefield.size())) { return false; }
+    Permanent& p = state.battlefield[static_cast<std::size_t>(idx)];
+    if (p.controller_index != controller || p.tapped || p.card.IsLand() || !p.card.IsCreature()) { return false; }
+    if (state.dmg_events_armed) { return false; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+    if (d == nullptr || d->tmpl != CardTemplate::ManaDork || ManaProducedPerTap(*d) != 1) { return false; }
+    const CardParams& q = d->params;
+    if (IsManaConversionSource(q) || IsPaySacSource(*d) || q.tap_self_damage > 0 || q.tap_self_damage_any_mode
+        || q.tap_opponent_lifegain > 0 || q.energy_per_colored_tap > 0 || q.creature_mana_only
+        || q.colored_creature_only || q.mana_only_spell_min_mv > 0 || q.mana_only_spell_or_x
+        || q.taps_spawn_opp_token)
+    { return false; }
+    if (!CanTapNow(p, state.battlefield)) { return false; }
+    if (EffectiveProducesFor(state, controller, *d, &p).empty()) { return false; }
+    p.tapped = true;
+    const ManaPool before = state.floating_mana;
+    if (!FloatLineOwedColour(state, controller, *d, p)) { FloatSourceTapCommitted(state, controller, *d, &p, false); }
+    if (g_play_event_sink)   // nulled by RevealLogPause for search/rollout -> real play only
+    {
+        const ManaPool& a = state.floating_mana;
+        std::string got;
+        auto put = [&](int n, const char* sym) { for (int i = 0; i < n; ++i) { got += sym; } };
+        put(a.white - before.white, "{W}"); put(a.blue - before.blue, "{U}");
+        put(a.black - before.black, "{B}"); put(a.red - before.red, "{R}");
+        put(a.green - before.green, "{G}"); put(a.colorless - before.colorless, "{C}");
+        put(a.wild - before.wild, "{any}");
+        EmitPlayEvent(state.turn_number, "ability",
+                      p.card.m_name.str() + " -- tapped for " + got + " " + why + " (floating until the phase ends)");
+    }
+    return true;
+}
+
 // BounceKarooLand -- body in SpellEffects.cpp (see the header note above).
 void BounceKarooLand(GameState& state, int controller, int self_index);
 
@@ -67964,6 +68742,282 @@ inline void ResolveLotusFieldSacrifice(GameState& state, int controller, const C
     // so the indices stay valid until the sacrifices, which run highest first.
     for (int i : v) { FloatLandBeforeSacrifice(state, controller, i, "in response to the sacrifice"); }
     SacrificeLotusVictims(state, controller, def, v, "(its enter trigger)");
+}
+
+// ---- WILDFIRE (CardParams::each_player_sacrifices_lands; Curses 2026-12-24, int-b) -----------------------------
+// "Each player sacrifices four lands of their choice. Wildfire deals 4 damage to each creature."
+// THE MENU (EachPlayerSacLandsPicks): every distinct MULTISET of `need` of OUR lands over identity CLASSES -- the Lotus
+// Field menu (LotusSacrificePicksImpl above) with no self and no untapped-only rule. Two SOUND folds shape it, exactly
+// as there, and they are what keeps it from being a greedy pick:
+//   * IDENTITY (SacLandTwins): two lands that differ only in their tapped flag leave the same board once one is gone
+//     (the victims float first, below, so a victim's tapped-ness does not matter this phase either);
+//   * F-L1, TAPPED FIRST within a class: sacrificing the tapped twin keeps the untapped one, which can still tap.
+// ORDER = DecisionProvider::SpellLandSacrificeRanking (ORDER only: every multiset is offered), generated
+// lexicographically, so the front is the ranking's own pick -- the beyond-horizon playout's, the d0 runner's and the
+// human default. A provider may RESTRICT (SpellLandSacrificeRestrict: drop entries only), autonomous play only. With no
+// more than `need` eligible lands there is nothing to choose: one pick, all of them.
+// `virtual_classes` (count-only, EachPlayerSacLandsPickCount) appends that many one-member classes (index -1); a
+// virtual menu is never restricted (it is a WIDTH, see there).
+inline std::vector<std::vector<int>> EachPlayerSacLandsPicksImpl(const GameState& state, int controller, int need,
+                                                                 int virtual_classes)
+{
+    std::vector<std::vector<int>> out;
+    if (need <= 0) { return out; }
+    std::vector<int> elig;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        const Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
+        if (p.controller_index == controller && p.card.IsLand()) { elig.push_back(i); }
+    }
+    if (static_cast<int>(elig.size()) + virtual_classes <= need)
+    {
+        std::vector<int> all = elig;
+        for (int v = 0; v < virtual_classes; ++v) { all.push_back(-1); }
+        out.push_back(std::move(all));
+        return out;
+    }
+    const std::vector<int> ranked = ResolveProvider(state).SpellLandSacrificeRanking(state, controller, elig);
+    std::vector<std::vector<int>> classes;
+    for (int i : ranked)
+    {
+        bool placed = false;
+        for (std::vector<int>& c : classes)
+        {
+            if (SacLandTwins(state, state.battlefield[static_cast<std::size_t>(c.front())],
+                             state.battlefield[static_cast<std::size_t>(i)]))
+            { c.push_back(i); placed = true; break; }
+        }
+        if (!placed) { classes.push_back({ i }); }
+    }
+    for (std::vector<int>& c : classes)   // F-L1: tapped copies first, ranking order within each band
+    {
+        std::stable_partition(c.begin(), c.end(),
+                              [&](int i) { return state.battlefield[static_cast<std::size_t>(i)].tapped; });
+    }
+    for (int v = 0; v < virtual_classes; ++v) { classes.push_back({ -1 }); }
+    std::vector<int> counts(classes.size(), 0);
+    // Lexicographic multisets: class index non-decreasing, each class capped at its size.
+    auto rec = [&](auto&& self_rec, std::size_t from, int left) -> void
+    {
+        if (left == 0)
+        {
+            std::vector<int> pick;
+            for (std::size_t c = 0; c < classes.size(); ++c)
+            { for (int m = 0; m < counts[c]; ++m) { pick.push_back(classes[c][static_cast<std::size_t>(m)]); } }
+            out.push_back(std::move(pick));
+            return;
+        }
+        for (std::size_t c = from; c < classes.size(); ++c)
+        {
+            if (counts[c] >= static_cast<int>(classes[c].size())) { continue; }
+            ++counts[c];
+            self_rec(self_rec, c, left - 1);
+            --counts[c];
+        }
+    };
+    rec(rec, 0, need);
+    if (out.size() > 1 && virtual_classes == 0 && !HumanPlayActive())
+    { ResolveProvider(state).SpellLandSacrificeRestrict(state, controller, need, out); }
+    return out;
+}
+inline std::vector<std::vector<int>> EachPlayerSacLandsPicks(const GameState& state, int controller, int need)
+{ return EachPlayerSacLandsPicksImpl(state, controller, need, 0); }
+
+// The cast-time FAN WIDTH, on the NODE state: an UPPER BOUND of the resolution-state menu's size (restricted or not).
+// The resolution board's land classes are reached from the node's by (i) removing lands (a fetchland cracked), (ii)
+// adding lands (the land drop, a land a spell puts onto the battlefield -- Kodama's Reach / Cultivate's put), (iii)
+// splitting a land out of its class (a land Aura -- Utopia Sprawl -- makes its host a class of its own, SacLandTwins),
+// and the provider's restriction only drops entries. Removing items never grows the multiset count; merging classes
+// never grows it (the merged menu is the image of the separate one); and a new ONE-MEMBER class bounds a land joining
+// an existing class (every multiset that uses the joined copy maps injectively to one that uses the singleton). So
+// one virtual one-member class per possible addition / split / fetch replacement bounds the resolution menu:
+//   the open land drop (a land in hand, OR a hand card that can put a land into hand -- Kodama's Reach's to-hand basic,
+//   a Diabolic Tutor for a land -- which the drop then plays), land_search_count per hand card that can search out
+//   lands (Reach / Cultivate: the battlefield put AND the to-hand land; at least 1), each land Aura in hand, and each
+//   untapped fetchland we control (a crack replaces its land with a possibly new class).
+//   (2d review finding 2: counting the drop only for a land already in hand, and a two-land search as one, made picks
+//   of e.g. "Reach, play the Swamp it found, Wildfire" unfindable. Every term errs HIGH: an over-count costs only
+//   clamped duplicates.)
+// Over-counting is safe: an index past the resolution menu clamps to its last entry (duplicate-not-whiff, the tutor /
+// Lotus rule) and the post-apply dedup drops the duplicate. Under-counting would make a pick unfindable, so the width
+// is never taken from the restricted menu (the restriction reads tapped flags the line's payment changes).
+inline int EachPlayerSacLandsPickCount(const GameState& state, int controller, int need)
+{
+    const Player& me = state.players[static_cast<std::size_t>(controller)];
+    bool land_in_hand = false;     // a land is, or can be put, in hand this turn (the open drop can then play it)
+    int extra = 0;
+    for (const Card& c : me.hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { continue; }
+        if (d->card.IsLand()) { land_in_hand = true; continue; }
+        if (d->params.land_search_on_resolve || d->params.land_search_count > 0)
+        {
+            extra += std::max(1, d->params.land_search_count);
+            if (d->params.land_search_to_hand > 0) { land_in_hand = true; }
+        }
+        if (d->params.tutor_to_hand)
+        {
+            bool finds_land = d->params.tutor_types.empty();
+            for (const std::string& ty : d->params.tutor_types) { if (ty == "Land" || ty == "land") { finds_land = true; } }
+            if (finds_land) { land_in_hand = true; }
+        }
+        if (d->params.is_land_aura) { ++extra; }
+    }
+    if (land_in_hand && me.lands_played_this_turn < me.LandDropsAvailable()) { ++extra; }
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller || !p.card.IsLand() || p.tapped) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && (!d->params.fetch_land_types.empty() || d->params.land_search_activation_sacrifice_self))
+        { ++extra; }
+    }
+    return static_cast<int>(EachPlayerSacLandsPicksImpl(state, controller, need, extra).size());
+}
+
+// OUR victims (battlefield indices): pin k of the menu (clamped; -1 = the front), or -- human play -- `need` board
+// clicks, each over EVERY remaining land of ours (unfolded; the menu's pick is the default), "pick k of N" disclosed
+// (SacBurstScope). The ChooseLotusVictims shape; a prompt is skipped once the lands left are exactly the ones owed.
+inline std::vector<int> ChooseEachPlayerSacLandVictims(GameState& state, int controller, int need, int pin,
+                                                       const std::string& source)
+{
+    const std::vector<std::vector<int>> picks = EachPlayerSacLandsPicks(state, controller, need);
+    if (picks.empty()) { return {}; }
+    std::vector<int> v = picks[pin < 0 ? 0 : std::min<std::size_t>(static_cast<std::size_t>(pin), picks.size() - 1)];
+    if (g_play_sacrifice_chooser != nullptr && picks.size() > 1)
+    {
+        std::vector<int> elig;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            const Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
+            if (p.controller_index == controller && p.card.IsLand()) { elig.push_back(i); }
+        }
+        std::vector<int> chosen;
+        for (std::size_t k = 0; k < v.size() && !elig.empty(); ++k)
+        {
+            int def_opt = 0;
+            for (int j = 0; j < static_cast<int>(elig.size()); ++j) { if (elig[j] == v[k]) { def_opt = j; break; } }
+            int c = def_opt;
+            if (elig.size() > v.size() - k)   // forced once the lands left are exactly the ones still owed
+            {
+                const std::vector<int> rest(v.begin() + static_cast<std::ptrdiff_t>(k), v.end());
+                const SacBurstScope burst(static_cast<int>(k), static_cast<int>(v.size()), &rest);
+                c = (*g_play_sacrifice_chooser)(state, controller, source, elig, def_opt);
+                if (c < 0 || c >= static_cast<int>(elig.size())) { c = def_opt; }
+            }
+            chosen.push_back(elig[static_cast<std::size_t>(c)]);
+            elig.erase(elig.begin() + c);
+            for (std::size_t r = k + 1; r < v.size(); ++r)   // keep the later defaults on lands still offered
+            {
+                if (std::find(elig.begin(), elig.end(), v[r]) != elig.end()) { continue; }
+                for (int e : elig)
+                {
+                    if (std::find(chosen.begin(), chosen.end(), e) == chosen.end()
+                        && std::find(v.begin() + static_cast<std::ptrdiff_t>(r) + 1, v.end(), e) == v.end())
+                    { v[r] = e; break; }
+                }
+            }
+        }
+        v = chosen;
+    }
+    return v;
+}
+
+// Each OPPONENT head's victims (card numbers): its OLDEST `need` lands in battlefield order (opponent lands sit at the
+// front in arrival order, MTG_OPP_LANDS_FRONT), all of them when it has no more. The passive opponent's fixed rule --
+// legitimate under the no-greedy rule because the choice is not ours (the annihilator precedent,
+// ApplyAnnihilatorToDeclaredHeads: "The passive defender chooses its oldest N physical permanents"). Per HEAD
+// (opponentdeck::HeadControls): in 2HG each head sacrifices four of its own, which is what the free-turn HeadLocked
+// reads per head.
+inline std::vector<int> OpponentHeadsLandSacrificeVictims(const GameState& state, int need)
+{
+    std::vector<int> out;
+    const int heads = opponentdeck::HasSecondHead(state) ? 2 : 1;
+    for (int head = 1; head <= heads; ++head)
+    {
+        int taken = 0;
+        for (const Permanent& p : state.battlefield)
+        {
+            if (taken >= need) { break; }
+            if (!p.card.IsLand() || !opponentdeck::HeadControls(p, head)) { continue; }
+            out.push_back(p.card.m_number);
+            ++taken;
+        }
+    }
+    return out;
+}
+
+// WILDFIRE'S RESOLUTION. Oracle order: (1) every player's victims chosen from ONE snapshot (CR 101.4, APNAP); (2)
+// our untapped victims float first (FloatLandBeforeSacrifice, as Lotus Field's trigger -- tap-first, sound); (3) all
+// victims leave through the land chokepoint SacrificeLandAt (owner's graveyard, attachments fall off, sacrifice
+// watchers), re-found by NUMBER each time; (4) the CR 704.5m sweep (Utopia Sprawl on a sacrificed Forest); (5) the
+// card's damage_all_creatures to each creature through the Pyroclasm resolver (SweepDamageAmount returns 0 for this
+// card, so neither dispatch site dealt it first). `pin` = the cast's chosen_x - 1 (-1 = the provider's front).
+// Shared by both worlds (EffectHandler::ResolveImpl, TurnSolver apply_one); lockstep.
+inline void ResolveEachPlayerSacrificesLands(GameState& state, int controller, const CardDefinition& def, int pin)
+{
+    const std::string src = def.card.m_name.str();
+    const int need = def.params.each_player_sacrifices_lands;
+    if (need > 0)
+    {
+        std::vector<int> ours;
+        for (int i : ChooseEachPlayerSacLandVictims(state, controller, need, pin, src))
+        {
+            if (i >= 0 && i < static_cast<int>(state.battlefield.size()))
+            { ours.push_back(state.battlefield[static_cast<std::size_t>(i)].card.m_number); }
+        }
+        const std::vector<int> theirs = controller == 0 ? OpponentHeadsLandSacrificeVictims(state, need)
+                                                        : std::vector<int>{};   // only we cast spells here
+        auto find = [&](int num) -> int
+        {
+            for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+            { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == num) { return i; } }
+            return -1;
+        };
+        for (int num : ours)
+        {
+            const int i = find(num);
+            if (i >= 0) { FloatLandBeforeSacrifice(state, controller, i, "in response to the sacrifice"); }
+        }
+        // ...and each untapped mana creature of ours the spell's damage will kill (Birds of Paradise: 4 damage), tapped
+        // with the spell on the stack (USER 2026-12-26, "We should float mana for our line for sure"). The lethality test
+        // is PerformDamageAllCreatures' own (protection from the spell, marked damage + N vs LethalToughness,
+        // indestructible), read on the board before resolution -- where the player taps. A survivor keeps its mana.
+        if (def.params.damage_all_creatures > 0)
+        {
+            std::vector<int> dorks;
+            for (const Permanent& p : state.battlefield)
+            {
+                if (p.controller_index != controller || p.tapped || p.card.IsLand() || !p.card.IsCreature()) { continue; }
+                if (SpellDamageBlockedByProtection(state, p, def.card) || p.HasKeyword(Keyword::Indestructible)
+                    || p.damage + def.params.damage_all_creatures < LethalToughness(p, state)) { continue; }
+                dorks.push_back(p.card.m_number);
+            }
+            for (int num : dorks)
+            {
+                const int i = find(num);
+                if (i >= 0) { FloatManaCreatureBeforeDeath(state, controller, i, "in response to the damage"); }
+            }
+        }
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            std::string names;
+            for (int num : ours)
+            {
+                const int i = find(num);
+                if (i >= 0)
+                { names += (names.empty() ? "" : ", ") + state.battlefield[static_cast<std::size_t>(i)].card.m_name.str(); }
+            }
+            EmitPlayEvent(state.turn_number, "sacrifice",
+                          "\xF0\x9F\x94\xAA " + src + " -- you sacrifice " + (names.empty() ? std::string("nothing") : names)
+                          + "; the opponent sacrifices " + std::to_string(theirs.size()) + " land(s)");
+        }
+        for (int num : ours)   { const int i = find(num); if (i >= 0) { SacrificeLandAt(state, controller, i); } }
+        for (int num : theirs) { const int i = find(num); if (i >= 0) { SacrificeLandAt(state, 1, i); } }
+        SweepOrphanedAuras(state);
+    }
+    if (def.params.damage_all_creatures > 0)   // narrates itself ("4 to each creature")
+    { PerformDamageAllCreatures(state, controller, def, def.params.damage_all_creatures); }
 }
 
 // THE LAND A SACRIFICE-A-LAND CAST IS ABOUT TO SACRIFICE PAYS FIRST (MTG_PAY_PAIN_LAST's companion;
@@ -71514,7 +72568,21 @@ inline bool IsTargetedDestroy(const CardParams& pp)
 // Drown reads the graveyard of the creature's controller, not always the opponent's.
 // The destroy_target family (Black Drain) adds its printed filters: "nonartifact" (Go for the Throat),
 // "nonblack" (Doom Blade -- HasColor, so a hybrid {W/B} card such as Divinity of Pride IS black), and
-// "creature OR PLANESWALKER" (Bloodchief's Thirst); an uncapped destroy_target has no mana-value test.
+// "creature OR PLANESWALKER" (Bloodchief's Thirst), "isn't enchanted" (Brainspoil -- PermanentIsEnchanted); an uncapped
+// destroy_target has no mana-value test.
+//
+// "...that isn't enchanted" (Brainspoil): is any Aura attached to this permanent? An Aura records its host as the
+// host's stable per-copy number (Permanent::aura_attached_to; 0 = unattached), so a host is enchanted exactly when
+// some battlefield permanent names it. Equipment (equipped_to) does not enchant; either controller's Aura counts. A
+// player Curse (CardParams::enchant_player) keeps aura_attached_to == 0 -- it enchants a PLAYER, never this creature
+// (CR 303.4), so a cursed player's creatures are not "enchanted".
+inline bool PermanentIsEnchanted(const GameState& s, const Permanent& target)
+{
+    const int num = target.card.m_number;
+    if (num == 0) { return false; }
+    for (const Permanent& q : s.battlefield) { if (q.aura_attached_to == num) { return true; } }
+    return false;
+}
 inline bool MillRemovalTargetLegal(const GameState& s, int caster, const CardDefinition& spell,
                                    const Permanent& target)
 {
@@ -71525,6 +72593,7 @@ inline bool MillRemovalTargetLegal(const GameState& s, int caster, const CardDef
     if ((!creature && !walker) || !SpellCanTargetPermanent(s, caster, target)) { return false; }
     if (pp.destroy_target_nonartifact && target.card.HasType(CardType::Artifact)) { return false; }
     if (pp.destroy_target_nonblack && target.card.HasColor(Color::Black)) { return false; }
+    if (pp.destroy_target_unenchanted && PermanentIsEnchanted(s, target)) { return false; }
     if (pp.destroy_target && pp.destroy_target_creature_max_mv <= 0
         && !pp.modal_counter_or_destroy_by_controller_graveyard) { return true; }   // uncapped
     const CardDefinition* td = CardDatabase::Instance().LookupCached(target.card);
@@ -72969,6 +74038,7 @@ inline std::string RemovalSelfTargetFoldKey(const GameState& s, const Permanent&
     if (p.enduring_noncreature) { k += "|encr"; }   // Enduring Innocence's noncreature return (gated)
     if (p.chosen_player >= 0) { k += "|cp"; add(p.chosen_player); }   // Stuffy Doll's chosen player (gated)
     if (p.chosen_card_type_p1 != 0) { k += "|ct"; add(p.chosen_card_type_p1); }   // Serra's Emissary's type (gated)
+    if (p.enchanted_player >= 0) { k += "|ep"; add(p.enchanted_player); }   // a Curse's enchanted player (gated)
     if (p.temp_vigilance) { k += "|vig"; }   // End-Raze Forerunners' until-EOT vigilance (gated)
     if (p.temp_attack_despite_defender) { k += "|adf"; }   // Assault Formation's until-EOT grant (gated)
     add(p.damage); add(p.temp_power_bonus); add(p.temp_tough_bonus); add(0);

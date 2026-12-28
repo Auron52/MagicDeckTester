@@ -1,0 +1,75 @@
+{
+ "deck": "decks/Curses/Curses.cod",
+ "turn": 6,
+ "on_the_play": true,
+ "active_life": 20,
+ "opponent_life": 20,
+ "resume_at": "main1",
+ "library_filler": "Forest",
+ "library_size": 30,
+ "depth": 1,
+ "budget_ms": 50,
+ "max_turns": 6,
+ "env": {
+  "MTG_HUMAN_PLAY": "1"
+ },
+ "battlefield": [
+  {
+   "name": "Mountain",
+   "controller": 0,
+   "tapped": false
+  },
+  {
+   "name": "Mountain",
+   "controller": 0,
+   "tapped": false
+  },
+  {
+   "name": "Forest",
+   "controller": 0,
+   "tapped": false
+  },
+  {
+   "name": "Forest",
+   "controller": 0,
+   "tapped": false
+  },
+  {
+   "name": "Forest",
+   "controller": 0,
+   "tapped": false
+  },
+  {
+   "name": "Swamp",
+   "controller": 0,
+   "tapped": false
+  },
+  {
+   "name": "Swamp",
+   "controller": 0,
+   "tapped": false
+  },
+  {
+   "name": "Birds of Paradise",
+   "controller": 0,
+   "tapped": false,
+   "sick": false
+  }
+ ],
+ "hand": [
+  "Wildfire"
+ ],
+ "human_lines": [
+  "cast=Wildfire"
+ ],
+ "expect_dropped": [],
+ "expect_history_contains": [
+  "Wildfire -- you sacrifice",
+  "Wildfire: 4 to each creature"
+ ],
+ "expect_graveyard_contains": [
+  "Wildfire",
+  "Birds of Paradise"
+ ],
+ "comment": "Curses land wipe (int-b 2026-12-24): WILDFIRE SACRIFICES FOUR OF OUR LANDS, THEN DEALS 4 TO EACH CREATURE. Seven lands and a Birds of Paradise; Wildfire resolves in oracle order: our four victims (the menu's front pick -- the scenario harness has no human sacrifice chooser) leave, then its 4 damage kills the Birds (dealt once, by the shared resolver; SweepDamageAmount returns 0 for Wildfire so the generic Pyroclasm dispatch does not deal it first)."
+}

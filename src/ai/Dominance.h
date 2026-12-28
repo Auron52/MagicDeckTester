@@ -227,6 +227,10 @@
 // byte; no size change): DECK CONSTANTS stamped once in
 // StampDeckTraits that only skip provably-empty walks -- identical across every pair of states Build() compares,
 // nothing to fold (the deck_has_land_search argument).
+// 368 -> 368 (2026-12-24, Curses): Permanent gained `enchanted_player` (int8, the player an "Enchant player" Curse is
+// attached to; CardParams::enchant_player), in existing padding after chosen_player -- THE TRIPWIRE DID NOT FIRE.
+// Classification: EXACT-MATCH per-object state (which player a Curse damages / shrinks / counts toward), folded
+// below and in the sim keys, gated on >= 0 (the chosen_player template).
 // 328 -> 336 (2026-11-20, Creature Burn / Keldon Marauders): Permanent gained `time_counters` (VANISHING,
 // CR 702.63), an int with no pad hole left to sit in, so the size moved. Classification: EXACT-MATCH,
 // folded below GATED ON NONZERO -- NOT a directional axis: more time counters is a LONGER life (more
@@ -600,6 +604,9 @@ static_assert(sizeof(Player) == 240,
 // turn boundary, the scripted_upkeep_land_search class), FOLDED in Build() value-gated (and in
 // BuildDedupKey's pending pins); the bool is a DECK CONSTANT stamped once in StampDeckTraits that only
 // skips provably-empty upkeep walks -- nothing to fold.
+// +0 bytes (2026-12-25, Curse of Misfortunes' 4th+ trigger): `scripted_upkeep_gy_reanimate` widened to int32_t (7
+// ordinals x 4 bits) and MOVED into the 4-byte hole after scripted_cheat_choice (gdb ptype /o: 1828; total 2128
+// unchanged). Same value, same Build() fold.
 // +0 bytes (2026-10-28, the payment refine's untapper rule): `deck_has_mana_untapper` (a bool, in the bool padding
 // after deck_has_look_top_watcher). Classification: a DECK CONSTANT stamped once in StampDeckTraits -- identical
 // across every pair of states Build() compares, nothing to fold. It decides whether the payment refine may trade a
@@ -1796,6 +1803,8 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         if (p.chosen_player >= 0) { mfold(0xD011ull); mfold(static_cast<std::uint64_t>(p.chosen_player)); }
         // Serra's Emissary's chosen card type (Wild Pair B4): per-object, exact-match. Nonzero-gated.
         if (p.chosen_card_type_p1 != 0) { mfold(0xC7A7Eull); mfold(static_cast<std::uint64_t>(p.chosen_card_type_p1)); }
+        // A Curse's enchanted player (Curses): per-object, exact-match. >= 0-gated.
+        if (p.enchanted_player >= 0) { mfold(0xC0E5Eull); mfold(static_cast<std::uint64_t>(p.enchanted_player)); }
         if (p.linked_exile_number != 0) { mfold(0x11E7Eull); mfold(static_cast<std::uint64_t>(p.linked_exile_number)); }
         if (p.scepter_imprinted_card_number != 0)
         { mfold(0x5CE971Eull); mfold(static_cast<std::uint64_t>(p.scepter_imprinted_card_number)); }
