@@ -103223,6 +103223,7 @@ static bool AuraLineProvablyShort(const GameState& state, const std::vector<Acti
                 Aura& x = auras[n_aura++];
                 x.host = a.enchant_target; x.units = a.def->params.land_aura_extra_mana; x.member = n_mem;
                 if (a.def->params.etb_choose_color && a.chosen_x >= 1 && a.chosen_x <= 5) { x.mask = 1u << (a.chosen_x - 1); }
+                else if (a.def->params.land_aura_produces.empty()) { x.mask = 0x1Fu; }   // "one mana of any color" (Fertile Ground)
                 else { for (const Color k : a.def->params.land_aura_produces) { x.mask |= 1u << static_cast<int>(k); } }
             }
         }

@@ -1004,6 +1004,21 @@ TEST_CASE("Shrines: the land-Aura line bound, worked by hand")
     CHECK_FALSE(SrShort(v, SrGrowthLine(harvest, 2)));
     v.battlefield[0].charge_counters = 0;
     CHECK(SrShort(v, SrGrowthLine(harvest, 2)));
+    // An Aura that adds one mana of ANY colour (Fertile Ground, {1}{G}; Eldrazi Displacer Flicker, T3). Yavimaya Coast pays
+    // the first Growth, base 1's {C}{G} pays Fertile Ground onto base 2, and base 2's any-colour mana pays the second Growth.
+    GameState f = SrBoard({ "Mariposa Military Base", "Mariposa Military Base", "Yavimaya Coast" });
+    auto aura = [&](const char* name, int host)
+    {
+        Action a = SrGrowthLine(harvest, host)[0];
+        if (a.card_name != "Wild Growth") { a = SrGrowthLine(harvest, host)[1]; }
+        const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+        REQUIRE(d != nullptr);
+        a.card_name = name; a.def = d; a.cost = d->card.m_mana_cost; a.enchant_target = host;
+        return a;
+    };
+    CHECK_FALSE(SrShort(f, { aura("Wild Growth", 1), aura("Wild Growth", 1), aura("Fertile Ground", 2) }));
+    CHECK_FALSE(SrShort(f, { aura("Wild Growth", 1), aura("Wild Growth", 1), aura("Wild Growth", 2) }));     // Coast, then base 1, then base 2
+    CHECK(SrShort(f, { aura("Fertile Ground", 1), aura("Fertile Ground", 1), aura("Wild Growth", 1) }));      // one {G}, and host 1 pays once
     // No claim beside a source the bound does not price.
     GameState m = SrBoard({ "Forest", "Plains", "Plains" });
     m.players[0].swamp_bbbb_emblem = true;
