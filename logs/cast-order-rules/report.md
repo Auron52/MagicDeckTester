@@ -354,3 +354,26 @@ section 6. Where the USER's verdict is "no", the item is deleted, not left as a 
 4. **(d) 7310002**: build the ritual-spend dominance fold (a sound collapse)?
 5. **(a), (b), (c)** each approved as above (items 1-3), and **items 10-11** (Elves Visionary-first; skip the rules
    where the provider's own strict rank orders the pair) worth prototyping?
+
+## 13. Follow-up prototypes after the approval request (2026-12-28, pending CPU verdict)
+
+The uncommitted source on this branch contains three **default-off prototypes**: provider-rank skip
+(`MTG_CAST_ORDER_RULES_LIST_SKIP`), an extort-aware only-short walk (`MTG_CAST_ORDER_RULES_SHORT_EXTORT`), and a
+Cantrips payoff keep (`MTG_PO_PRODUCER_PAYOFF_KEEP`). None is approved or adopted. `mtg.ab4` built these edits and the
+pooled `ab4` batch completed (`build/scratch/cast-order-rules/ab4.DONE`, rc 0).
+
+The provider-rank skip arm versus the original only-short arm played 25 decks x 300, seed 7340001: **0 faster, 0
+slower; all 25 aggregate digests identical; units essentially identical**. Its stats report 518,154 whole rule
+skips, but these were already reverted by the only-short payment walk, so no play gain was expected. The pooled CPU
+comparison is load-confounded (+22.7% overall, +14.1% Panglacial), and `cpu3.sh` is running a paired Panglacial ABBA
+probe on two lane slots. Do not claim the item-11 CPU saving until that probe finishes.
+
+The extort-aware arm on Shades x 300 gains exactly **gi227 T6 -> T5** versus only-short, with 0 slower games; this is
+the earlier enforced-order gain. Shades' digest changes, work units 4,147,271 -> 4,081,665 (-1.58%). Its modeled
+trigger-payment walk is therefore useful in this sample; its generality and CPU cost still need review. There is no
+new cast-order rule in this prototype: it chooses between the already proposed rules order and the given order using
+the modeled extort payment. The `ctrl` jobs (Elves, Selesnya, Stompy, Beasts, Shades) matched the corresponding
+skip-arm digests, so the extort flag did not leak into those controls.
+
+The Cantrips payoff keep is unmeasured and remains default off. Do not include it in an approval request without
+the Cantrips/Storage Lands/Shades/Zombies play and census comparison.
