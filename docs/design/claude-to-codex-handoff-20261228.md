@@ -918,3 +918,47 @@ FreshPGOlauncherreviewnowguardsunder-lockduplicate/exclusiveSTARTED andquarantin
 SRC_TREE onexternalverificationfailure. Exact424/11068trainingverifierpassed6enginefreesynthetic
 cases:completeaccepted;missingjob/shortoutcomes/duplicate/horizon/aggregate-mismatchrejected.
 PGOstillUNLAUNCHEDandheldforactualcorrectnessbug. Noquality/cost/profilegenerationlaunched.
+
+### Shared native-probe fix found; seed2 archived,23:59UTC
+
+Fresh fetch advanced shared149964dc3→a11ed8b59. PRIMARY merged it cleanly at
+9dda4a1b6a0c85d2739390f93d2ab1a8d29637ad, source2bd7bfce1f567ae7b7ddbca41381d466ea0952c0.
+Preserved user test/ref_bench.json and untracked deck/build files, plus child seed2 handoff.
+Read new CLAUDE.md reference-scan changes: default PRIMARY scan; explicit --all for deliberate
+all-worktree audit; before worktree removal scan that checkout. Viewer remains PRIMARY749450.
+
+Shared7befce484 adds NativeWindowClosesOfferProbe: only horizonless Dredge/singleton/Keranos
+offer probes stop after native window; search/live continuations retain their existing semantics.
+Do not broaden this to a blanket continuation scope. GDB r2 first exception stack passes
+AppendSubdecisionAxes→PbAxesAndTwins→BpDeriveContinuationList under ApplyPlanLive, TLS
+t_main_continuation.live=0, g_apd_depth=2, g_live_resolve_depth=1. Greedywindow TLS print failed;
+its value is unknown. R2 DONE rc255 at23:50:54: after continuing first catch, debugger caught a
+second exception and batch quit. No completed4-game baseline/natural-exit claim. Before/after
+binary/source guards passed. Timer1441464 and waiter528 closed; all records preserved.
+
+Combined r6 BUILD.DONE23:49 release=0 tests=0 identity=0; all5 binary hashes frozen.
+VALIDATE.STARTED23:51:01; focused Curses/landwipe/merged checks passed, full units still running.
+Wrapper1412586/native60004, timer1412384/native96832, continuouswaiter464, frozen source31d24.
+Do not mutate candidate until validation and afterguards close. Then merge shared a11 plus
+Curses fixture repair. Read-only merge review predicts only HeuristicArm enum/name tail conflict:
+retain all private slots, append ORCHARD_PREP_FOLD,SPSX_SCRY_FOLD,BP_PRICED_STOP_WALK identically.
+Preserve private PW provider compact and Triple action/pin moves alongside shared BP cache compact.
+New source requires new build/freeze/validation and positive crash replay before fresh PGO.
+
+Curses Windows CI52398487867 failed at23:50:33 on MSVC far macro collision in
+test_curses_landwipe.cpp1343. WildPair near/far collisions are already fixed in shared149.
+Curses owner authorized minimal far→distantKill fixture-only repair/commit/push; no engine changes
+or run. Root will integrate after r6 closes. This is compile failure, no runtime/bucket verdict.
+
+Independent seed10510002 completed CodexT5 extra1/turn_seq6,29 combat damage,43 decisions,
+56CSV integers, zero unresolved engine flags. Original malformed whole-sequence selector caused
+one dropped Kozilek step, recovered same main; separate ** diagnostic validates full sequence.
+262 artifact hashes and before/after identity verified by child. Child bounded goal complete,
+no live engine/timer remains. Root owns final-source stateless reproduction and baseline comparison.
+Old baseline2T5 digest64e930d01ca04fb4 (268494units), so no earlier-win candidate. Sweep now2/16.
+No fresh seed3 engine until merged native fix/binary is ready. Root goal remains active.
+
+PW compact first2/4 pairs exact in turns/digest/units,4/8 jobs complete; remaining pairs and
+automatic cutoff chain still running. No whole-pool parity/cost verdict. Root backup next verified
+timer158 at00:14UTC Dec29; global owner next00:05:04, r6 next00:08:47, probe next00:11:34.
+No verified closed-host continuation: timers/waiters/backup require this active session.
