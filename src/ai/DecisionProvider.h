@@ -5253,6 +5253,28 @@ public:
         return best;
     }
 
+    // GyReturnToHandPickAmong -- Gorgons: Pharika's Mender's filtered "return target creature or enchantment card"
+    // (and any etb_return_gy_types narrowing): the same resolution pick restricted to `legal` (graveyard indices of
+    // the legal cards, never empty); returns an ordinal INTO `legal` (the GyEquipmentReturnPick convention). The
+    // base ranks exactly as GyReturnToHandPick does (nonland first, then highest mana value, then most recent), over
+    // the legal indices only, so the unpinned base can never pick an illegal card. A RESOLUTION pick: the search
+    // branches one cast variant per distinct legal name (plus the decline), so this never decides a searched line.
+    virtual int GyReturnToHandPickAmong(const GameState& s, int controller, const std::vector<int>& legal) const
+    {
+        const std::vector<Card>& gy = s.players[static_cast<std::size_t>(controller)].graveyard;
+        int best = -1; long long best_key = 0;
+        for (int k = 0; k < static_cast<int>(legal.size()); ++k)
+        {
+            const int g = legal[static_cast<std::size_t>(k)];
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(gy[static_cast<std::size_t>(g)]);
+            const Card& c = d ? d->card : gy[static_cast<std::size_t>(g)];
+            const long long key = (c.IsLand() ? 0 : 1LL << 40)
+                                + (static_cast<long long>(c.m_mana_cost.ManaValue()) << 20) + g;
+            if (best < 0 || key > best_key) { best = k; best_key = key; }
+        }
+        return best;
+    }
+
     // EotFaceUpOrder -- MORPH: the ORDER of our face-down permanents for the opponent-end-step flip
     // (SpellEffects.h EotFaceUpMenu). `cands` = (battlefield index, the REAL card's definition), in
     // battlefield order; reorder IN PLACE, never add or drop (an ORDER only: the search fans every

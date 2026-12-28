@@ -2146,6 +2146,9 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     for (const std::string& s : params.value("upkeep_token_keywords", json::array()))
         p.upkeep_token_keywords.push_back(s);
     p.upkeep_draw       = params.value("upkeep_draw", 0);
+    // Gorgons: Damia, Sage of Stone (see CardParams).
+    p.skip_draw_step           = params.value("skip_draw_step", false);
+    p.upkeep_draw_to_hand_size = params.value("upkeep_draw_to_hand_size", 0);
     p.upkeep_life_loss  = params.value("upkeep_life_loss", 0);
     p.upkeep_return_self_from_graveyard = params.value("upkeep_return_self_from_graveyard", false);
     // Spore counters (the Thallid family) -- see the CardParams block for the shared contract.
@@ -2920,6 +2923,15 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.etb_destroy_nonbasic_land_optional =
         params.value("etb_destroy_nonbasic_land_optional", false);
     p.etb_return_gy_to_hand                  = params.value("etb_return_gy_to_hand", false);
+    // Gorgons: Pharika's Mender -- the legal-target type filter and the "you may" decline (see CardParams).
+    if (params.contains("etb_return_gy_types"))
+    {
+        for (const auto& t : params["etb_return_gy_types"])
+        { p.etb_return_gy_type_mask |= Card::Bit(CardTypeFromString(t.get<std::string>())); }
+    }
+    p.etb_return_gy_optional                 = params.value("etb_return_gy_optional", false);
+    if ((p.etb_return_gy_type_mask != 0 || p.etb_return_gy_optional) && !p.etb_return_gy_to_hand)
+        throw std::runtime_error("etb_return_gy_types / etb_return_gy_optional need etb_return_gy_to_hand");
     p.etb_return_equipment_from_gy           = params.value("etb_return_equipment_from_gy", false);
     if (params.contains("eternalize_cost"))
         p.eternalize_cost = ManaCostFromString(params["eternalize_cost"].get<std::string>());
