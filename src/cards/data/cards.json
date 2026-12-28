@@ -25154,6 +25154,20 @@
     "activate_self_deathtouch_cost": "{B}",
     "activate_self_hexproof_cost": "{1}{G}"
    }
+  },
+  {
+   "name": "Xathrid Gorgon",
+   "mana_cost": "{5}{B}",
+   "types": ["Creature"],
+   "subtypes": ["Gorgon"],
+   "keywords": ["Deathtouch"],
+   "power": 3,
+   "toughness": 6,
+   "oracle_text": "Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)\n{2}{B}, {T}: Put a petrification counter on target creature. It gains defender and becomes a colorless artifact in addition to its other types. Its activated abilities can't be activated. (A creature with defender can't attack.) [PETRIFY (PermAbilityMode::TapPetrify, CardParams::tap_petrify_target_cost; resolver ResolveTapPetrify in BOTH worlds and the duel responder). A {T} creature activation: summoning sickness applies (CR 302.6), once per untap. The TARGET is SEARCHED: one activation variant per identity class of legal creature, EITHER side (a creature now -- an animated permanent counts; shroud, hexproof against the other side, protection from the source's colours, hexproof-from-colours respected; human play every legal target); an already petrified creature is excluded as a dominated no-op (a second counter changes only the counter total -- DISCLOSED). Re-checked at resolution (CR 608.2b); a targeted Phantasmal Image copy is sacrificed as it becomes the target. Resolution sets Permanent::petrified -- the EFFECT, INDEFINITE: it survives Xathrid leaving and the counter's removal (Gatherer 2012-07-01) -- and adds a petrification counter (Permanent::petrification_counters). The type-statics refresh applies layer 4 Artifact (Card::kTsAddedArtifact), layer 5 colorless and layer 6 Defender (Card::kTsPetrified) on the object; every activated ability of the object, MANA abilities and loyalty abilities included, is refused at the P16 chokepoints (ActivationBlockedBy / ManaAbilityBlocked); its static and triggered abilities keep working; it still blocks. A new object after a zone change is not petrified (CR 400.7; a card that left gets its printed colour back and loses the granted Defender at the next SBA checkpoint). DUEL: offered in every off-turn window of the opponent's turn at the opponent's creatures (our own are not offered there -- DISCLOSED); a petrify on an opposing projection on our turn crosses to its owner as MsgKind::Petrify; a petrified creature projects with the bit and is re-typed by the receiving refresh. Our main-phase activation itself gets no response window (engine-wide G1 gap). DISCLOSED: under Humility the granted Defender is lost regardless of timestamp order (HasKeyword reads kTsAbilitiesLost); proliferate does not add petrification counters (no reader).]",
+   "template": "custom",
+   "parameters": {
+    "tap_petrify_target_cost": "{2}{B}"
+   }
   }
 ]
 }

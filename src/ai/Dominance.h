@@ -248,6 +248,8 @@
 // Gorgons (2026-12-28): Permanent::monstrous joins the run, and storage_hold_this_turn (a whole bool before it) became a
 // 1-bit member of the same run to make room: 34 bits in 5 bytes from offset 167 (chosen_color stays at 172) -- 344,
 // MEASURED with an offsetof probe under -fsyntax-only (GCC). monstrous is folded EXACT-MATCH in Build when set.
+// Gorgons i4 (Xathrid Gorgon): petrified (1 bit) + petrification_counters (2 bits) join the same run: 37 bits, still
+// inside its 5 bytes -- 344 (this assert is the measurement, checked by -fsyntax-only). Both folded EXACT-MATCH when set.
 static_assert(sizeof(Permanent) == 344,
               "Permanent changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -1910,6 +1912,10 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         // Gorgons: Vraska +1's deterrent (walker_dmg_destroys) -- survives cleanup, lasts until her controller's next
         // turn, EXACT-MATCH (a deterrent walker is not simply better: it is only read by the opponent's attacks). Set-gated.
         if (p.walker_dmg_destroys) { mfold(0x7A5CDE7Eull); }
+        // Gorgons: Xathrid's PETRIFY (indefinite; a petrified creature can neither attack nor activate, yet still blocks
+        // and keeps its statics -- neither side dominates in general) and its counter: EXACT-MATCH, folded when set.
+        if (p.petrified) { mfold(0x9E7A1F1Eull); }
+        if (p.petrification_counters != 0) { mfold(0x9E7AC000ull | p.petrification_counters); }
         if (p.linked_exile_number != 0) { mfold(0x11E7Eull); mfold(static_cast<std::uint64_t>(p.linked_exile_number)); }
         if (!p.lens_imprinted_land.empty())
         { mfold(0x1E45ull); mfold(std::hash<std::string>{}(p.lens_imprinted_land.str())); }

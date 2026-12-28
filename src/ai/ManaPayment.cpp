@@ -587,6 +587,7 @@ static void VerifyPaySnapRestore(const std::vector<Permanent>& now,
         if (a.tez_animated_44 != b.tez_animated_44) { fail(i, "tez_animated_44"); }   // Tezzeret -2
         if (a.monstrous != b.monstrous)               { fail(i, "monstrous"); }   // Gorgons
         if (a.walker_dmg_destroys != b.walker_dmg_destroys) { fail(i, "walker_dmg_destroys"); }   // Gorgons
+        if (a.petrified != b.petrified || a.petrification_counters != b.petrification_counters) { fail(i, "petrified"); }   // Gorgons (Xathrid)
         if (a.temp_evasion != b.temp_evasion)         { fail(i, "temp_evasion"); }
         if (a.paired_with != b.paired_with)           { fail(i, "paired_with"); }
         if (a.exile_at_end != b.exile_at_end)         { fail(i, "exile_at_end"); }
