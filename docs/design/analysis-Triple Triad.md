@@ -89,3 +89,33 @@ the no-bury prune is not needed for it (it removes the back-to-back bury the sha
 * `verify_deck.py --no-sweep --no-network`: coverage PASS (24/24 full), viewer PASS (static), viewer_wiring PASS (8 types),
   provider_policy PASS; FAIL regression_tiers + suite (not in the suite yet); SKIP mismatch / play_invariants / claude_sweep
   (runtime gates not run: no `## Claude-play sweep` section exists for this deck).
+
+## Codex continuation — 2026-12-28 21:06 UTC
+
+Owner `/root`, active global deck-landings goal; same-type standby `/root/continuity_backup`
+has verified repository/tool access and a 30-minute ownership timer. Root status/completion
+watcher cell8 also maintains a separate two-hour check. The active host session is required;
+no verified closed-host continuation guarantee exists.
+
+Current source before this documentation checkpoint is `410080704`. Working tree is clean;
+no new Triple implementation or engine run has started. The older full-unit result at
+`efdb7a1ec` does not certify the later lazy-filter and battlefield-only OwtM changes. A read-only
+Ninja dry-run finds 450 unit-target steps, so this is a broad rebuild and must use the common
+build lock, after the queued Curses/PW builds. Canonical command only: `./build.sh release`,
+then `./build.sh release -- --target mtg-test`, using a two-slot lane capped at 3 GiB per slot.
+
+Prepared queue command: `bash build/scratch/claude-triple-land/build-codex.sh` in PRIMARY.
+It waits for PW `build3-codex.done` rc0, guards this checkpoint's HEAD plus clean source,
+then builds and writes `build/scratch/claude-triple-land/codex-build/DONE`. Process IDs and
+verified completion waiters are recorded in PRIMARY's handoff and scratch watcher inventory
+after launch. Do not edit this tree while its frozen build/verification is pending.
+
+Next: current-source focused/full units and the three OwtM scenarios; then the existing ONE
+pooled cost+held-out A/B manifest (with a newly pinned binary), all slower-game recovery including
+gi103/seed2216104, profile and cost/suite admission, runtime correctness/viewer/Codex-play gates,
+discard/bottoming quality and effort. Full horizon tie-break validation will share one fresh-PGO
+pooled stage with other ready deck streams after their independent tests/A/B/cost checks pass.
+No fresh mulligan-table generation is authorized before all five required deck landings.
+
+Other agents own Curses and Coin worktrees. Root also owns PW; its current source remains frozen
+at `c0f494504`. Preserve PRIMARY's unrelated modified ref_bench and untracked deck folders.
