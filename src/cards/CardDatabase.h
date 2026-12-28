@@ -658,6 +658,15 @@ struct CardParams
     //                                       `no_regen`: "can't be regenerated this turn" -- the creature dealt the
     //                                       damage gets Permanent::cant_regen_this_turn (P9 wired, CR 701.15c)
     //   damage_each_creature_and_player  -- `amount` to each creature and each player (PerformDamageEachCreatureAndPlayer)
+    //   destroy_target_creature          -- Gorgons (Visara the Dreadful): destroy target creature (either side, current
+    //                                       characteristics; the ABILITY form of DestroyTargetLegal: shroud, an opposing
+    //                                       hexproof, protection from the source's colours); `no_regen`: "It can't be
+    //                                       regenerated" (CR 701.15c: DestroyRemoveTogether may_regenerate = false)
+    // Gorgons: `discard` (default true) = the row's cost includes "Discard a card". FALSE = a plain "{cost}, {T}: <effect>"
+    // row (Visara's "{T}: Destroy target creature."): no card is discarded, no madness / Monument fan, no hand needed,
+    // and it is NOT a discard outlet for the hand-count walks (TapDiscardActionDiscards). The family name is historical.
+    // `src_colors` is NOT read from JSON: CardDatabase::LoadFromJson stamps the source card's colour mask on every row
+    // (the ability's protection test, CR 702.16b), so every legality caller gets it without a source lookup.
     struct TapDiscardAbilityParam
     {
         ManaCost    cost;
@@ -665,6 +674,8 @@ struct CardParams
         int         amount   = 0;
         char        color    = 0;
         bool        no_regen = false;
+        bool        discard  = true;          // Gorgons: false = no discard cost (Visara)
+        std::uint32_t src_colors = 0;         // Gorgons: the source card's colours (stamped at load)
     };
     std::vector<TapDiscardAbilityParam> tap_discard_abilities;
     // P18: MONUMENT TO ENDURANCE -- "Whenever you discard a card, choose one that hasn't been chosen this turn --
@@ -7014,6 +7025,19 @@ struct CardParams
     int  monstrosity_counters = 0;
     std::string monstrous_destroy_target_opp_non_subtype;
     std::string monstrous_destroy_all_non_subtype;
+    // ---- Gorgons: Vraska the Unseen -- the -7's Assassin token (its DEFINITION "1/1 Assassin Token") ----
+    //   combat_damage_to_player_loses_game: "Whenever this token deals combat damage to a player, that player loses the
+    //     game." Fired by Combat.cpp FireCombatDamageLoseGame (both damage shapes, both worlds) for a connector the ACTIVE
+    //     player controls: GameState::won_by_effect (the engine's "the opponent lost"). Damage redirected to a
+    //     planeswalker is not damage to a player (never a connector). Vraska's three loyalty effects are free strings
+    //     (LoyaltyAbilityParam::effect): walker_deterrent_until_next_turn / destroy_target_nonland_permanent /
+    //     assassin_tokens_lose_game.
+    bool combat_damage_to_player_loses_game = false;
+    // ---- Gorgons: Gaze of Granite ----
+    //   destroy_each_nonland_mv_le_x: "Destroy each nonland permanent with mana value X or less." (an {X} sorcery). X is a
+    //     SEARCHED cast axis (Action::chosen_x); resolution ResolveDestroyEachNonlandMvLeX (both worlds, both sides,
+    //     simultaneous through DestroyAllTogether). Never a mana reader (kSafe: it destroys our mana sources).
+    bool destroy_each_nonland_mv_le_x = false;
 };
 
 // P22 THE LAND-UNTAP REFUND PREDICATE (control-decks batch 5, shared core C1): how many lands a card's own arrival or

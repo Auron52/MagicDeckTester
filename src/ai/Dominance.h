@@ -1890,6 +1890,9 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         // Gorgons: MONSTROUS (Keepsake Gorgon / Hythonia) -- persistent, EXACT-MATCH (a monstrous Gorgon has no second
         // monstrosity; neither side dominates the other in general), folded when set.
         if (p.monstrous) { mfold(0x30A57E05ull); }
+        // Gorgons: Vraska +1's deterrent (walker_dmg_destroys) -- survives cleanup, lasts until her controller's next
+        // turn, EXACT-MATCH (a deterrent walker is not simply better: it is only read by the opponent's attacks). Set-gated.
+        if (p.walker_dmg_destroys) { mfold(0x7A5CDE7Eull); }
         if (p.linked_exile_number != 0) { mfold(0x11E7Eull); mfold(static_cast<std::uint64_t>(p.linked_exile_number)); }
         if (!p.lens_imprinted_land.empty())
         { mfold(0x1E45ull); mfold(std::hash<std::string>{}(p.lens_imprinted_land.str())); }

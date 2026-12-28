@@ -9702,7 +9702,10 @@ std::vector<int> GenericProvider::XCandidates(const GameState& s, const CardDefi
     // Heliod's {1}{W} is the loop; X = 1 into a Soul Warden trigger is the 4-mana loop), and X = 0 is a
     // real line (a free creature-enter event for Soul Warden / Auriok Champion before the 0/0 dies).
     // So the whole legal range 0..max; a deck provider may narrow it, the generic default must not.
-    if (def.params.enters_with_x_plus_counters)
+    // Gorgons: Gaze of Granite (destroy each nonland permanent with MV <= X, both sides) -- a symmetric sweep like Rolling
+    // Earthquake: max X kills our own Gorgons / Vraska, so no X dominates another in general; the whole range 0..max
+    // (the engine's cheapest-X-per-destroy-set fold narrows it soundly).
+    if (def.params.enters_with_x_plus_counters || def.params.destroy_each_nonland_mv_le_x)
     {
         std::vector<int> all;
         all.reserve(static_cast<std::size_t>(std::max(0, max_affordable)) + 1);
@@ -50156,6 +50159,7 @@ static void RouteSig(const GameState& s, std::vector<long long>& v)
         v.push_back(p.lifegain_counters_used_this_turn); v.push_back(p.chosen_color); v.push_back(p.garth_chosen_mask);
         v.push_back(p.chosen_keyword_mask); v.push_back(p.chosen_subtype_id); v.push_back(p.paired_with);
         if (p.monstrous) { v.push_back(0x30A5); }   // Gorgons: monstrous (gated)
+        if (p.walker_dmg_destroys) { v.push_back(0x7A5C); }   // Gorgons: Vraska +1 deterrent (gated)
         if (p.chosen_player >= 0) { v.push_back(0xD011); v.push_back(p.chosen_player); }   // Stuffy Doll (gated)
         v.push_back(p.damage); v.push_back(p.temp_power_bonus); v.push_back(p.temp_tough_bonus); v.push_back(p.equipped_to);
         v.push_back(p.aura_attached_to); v.push_back(p.pending_death_trigger); v.push_back(p.charge_counters);

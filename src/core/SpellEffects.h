@@ -15873,7 +15873,8 @@ inline bool LandfallTargetFoldKey(const GameState& state, const Permanent& p, st
         || p.RegenShields() != 0                                                   // P9 shield
         || p.cant_regen_this_turn   // P9 (nogreedy): Jaya's "can't be regenerated this turn"
         || p.maze_shield_eot                                                      // W3-OFF: Maze
-        || p.monstrous)                                                           { return false; }   // Gorgons
+        || p.monstrous                                                            // Gorgons
+        || p.walker_dmg_destroys)                                                 { return false; }   // Gorgons: Vraska +1
     if (!mix_doom && (p.temp_haste || p.exile_at_end || p.sac_at_end_step
                       || p.destroy_at_end_if_attacked || p.unearthed))           { return false; }
     if (p.is_animated || p.echo_resolved)                                         { return false; }
@@ -18215,6 +18216,17 @@ inline void ExpireMvAnimations(GameState& state, int player)
         if (any && !p.mv_animated_p0 && !p.mv_animated_p1) { p.ts_anim_stamp = 0; }
     }
     if (any) { TypeStaticsSbaCheckpoint(state); }   // the base P/T returns; a 0/0 it held up no longer exists anyway
+}
+// Gorgons (Vraska the Unseen +1): "Until your next turn" ends as `player`'s turn begins (CR 611.2b, the Karn precedent
+// above): clear Permanent::walker_dmg_destroys on every permanent `player` controls. Called beside ExpireMvAnimations
+// in BOTH worlds (GameEngine::UntapStep, TurnSolver::SimulateEndAndStartNextTurn) but NOT under deck_has_type_statics
+// (the bit is not a type static). A no-op walk for every other deck (the bit is never set).
+inline void ExpireWalkerDeterrents(GameState& state, int player)
+{
+    for (Permanent& p : state.battlefield)
+    {
+        if (p.walker_dmg_destroys && p.controller_index == player) { p.walker_dmg_destroys = false; }
+    }
 }
 
 // A permanent just entered under `controller` at battlefield slot `entered_index`: fire ITS OWN
@@ -22858,6 +22870,13 @@ inline std::string LoyaltyAbilityText(const CardParams::LoyaltyAbilityParam& ab)
                                                  "artifact creature with P/T equal to its mana value" :
         ab.effect == "wish_artifact_or_own_exile"
                                                ? "put an artifact card you own from outside the game or face-up exile into your hand" :
+        // Gorgons: Vraska the Unseen
+        ab.effect == "walker_deterrent_until_next_turn"
+                                               ? "until your next turn, destroy each creature that deals combat damage to this planeswalker" :
+        ab.effect == "destroy_target_nonland_permanent" ? "destroy target nonland permanent" :
+        ab.effect == "assassin_tokens_lose_game"
+                                               ? ("create " + std::to_string(std::max(1, ab.amount)) + " 1/1 black Assassins "
+                                                  "(\"combat damage to a player: that player loses the game\")") :
                                                  ab.effect;
     return (ab.delta >= 0 ? "+" : "") + std::to_string(ab.delta) + ": " + what;
 }
@@ -22921,6 +22940,12 @@ bool PerformLookTakeDig(GameState& state, int controller_index, int count, const
 inline void DestroyNumbersTogether(GameState& state, int controller, const std::vector<int>& numbers,
                                    const std::string& src, bool may_regenerate);
 
+// Gorgons (Vraska the Unseen -3, "Destroy target nonland permanent."): defined below beside the P1a DestroyTargetSpec
+// route (VraskaDestroySpec) -- the target legality (enumeration, the pre-cost check, the human menu) and the resolution
+// (ResolveDestroyTargetSpec: 608.2b re-check, Phantasmal Image copy, indestructible, the leave cascade).
+inline bool VraskaDestroyTargetLegal(const GameState& state, int controller, const Permanent& q, const CardDefinition& d);
+inline void ResolveVraskaDestroy(GameState& state, int controller, const CardDefinition& d, int target_number);
+
 // `count` (default -1 = every legal card): the searched COUNT of an "any number" ability (Nissa's -8:
 // Forests to put). Both callers pass Action::chosen_x - 1, so an action with no pinned count (chosen_x 0)
 // reads -1 and every other ability ignores it.
@@ -22957,6 +22982,20 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         if (!legal) { return; }
     }
     if (ab.effect == "discard_red_damage" && ChandraDiscardTargetStale(state, controller)) { return; }   // P18: stale target
+    // Gorgons (Vraska the Unseen -3): a target is required (CR 602.2b, 601.2c). Autonomous: the PINNED target must be
+    // legal now (a stale plan is a clean no-op, nothing paid -- the destroy_target_creature precedent); unpinned (beyond
+    // the horizon) or human play: some legal target must exist.
+    if (ab.effect == "destroy_target_nonland_permanent")
+    {
+        const bool pinned = g_play_loyalty_chooser == nullptr && elk_target > 0;
+        bool legal = false;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (pinned && q.card.m_number != elk_target) { continue; }
+            if (VraskaDestroyTargetLegal(state, controller, q, *d)) { legal = true; break; }
+        }
+        if (!legal) { return; }
+    }
     if (ab.delta < 0 && w.loyalty < -ab.delta) { return; }   // can't pay the cost
     w.loyalty += ab.delta;
     w.loyalty_activated_this_turn = true;
@@ -23113,6 +23152,43 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
             const int num = state.battlefield[static_cast<std::size_t>(pick)].card.m_number;
             DestroyNumbersTogether(state, controller, std::vector<int>{ num }, d->card.m_name.str() + " " + ab_sign);
         }
+    }
+    // ---- Gorgons: VRASKA THE UNSEEN ------------------------------------------------------------------------------------
+    // +1: "Until your next turn, whenever a creature deals combat damage to Vraska, destroy that creature." A per-object
+    // bit on THIS walker (Permanent::walker_dmg_destroys), read by the shared combat core (Combat.cpp
+    // RouteAttackerToWalker + FlushWalkerDeterrent) and cleared at our next untap (ExpireWalkerDeterrents).
+    else if (ab.effect == "walker_deterrent_until_next_turn")
+    {
+        w.walker_dmg_destroys = true;
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "ability",
+                          d->card.m_name.str() + " " + ab_sign + ": until your next turn, creatures that deal combat "
+                          "damage to her are destroyed");
+        }
+    }
+    // -3: "Destroy target nonland permanent." The searched target rides elk_target (Action::enchant_target, one plan
+    // variant per identity class); human play: a board click over every rules-legal target (Vraska herself included).
+    else if (ab.effect == "destroy_target_nonland_permanent")
+    {
+        int pick = -1;
+        for (int i = 0; elk_target > 0 && i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+            if (q.card.m_number == elk_target && VraskaDestroyTargetLegal(state, controller, q, *d)) { pick = i; break; }
+        }
+        pick = human_target(ab_sign, "destroyed",
+                            [&](const Permanent& q) { return VraskaDestroyTargetLegal(state, controller, q, *d); }, pick);
+        ResolveVraskaDestroy(state, controller, *d,
+                             pick >= 0 ? state.battlefield[static_cast<std::size_t>(pick)].card.m_number : 0);
+    }
+    // -7: "Create three 1/1 black Assassin creature tokens with 'Whenever this token deals combat damage to a player,
+    // that player loses the game.'" The bulk CreateTokens (one event, black, token doublers); the generated name
+    // "1/1 Assassin Token" resolves to the token DEFINITION carrying combat_damage_to_player_loses_game. Vraska at 0
+    // loyalty dies through the existing loyalty-death check.
+    else if (ab.effect == "assassin_tokens_lose_game")
+    {
+        CreateTokens(state, controller, std::max(1, ab.amount), 1, 1, {"Assassin"}, "B");
     }
     // -8: "Target opponent gets an emblem with 'Whenever a player draws a card, you lose 2 life.'" One opponent in
     // 1v1 / goldfish (2HG: the team shares life, so the head is an identity fold).
@@ -29517,6 +29593,65 @@ inline int DestroyAllCreaturesMinPower(GameState& state, int controller, const s
     return DestroyAllTogether(state, controller, CreaturesWithPowerAtLeast(state, min_power), src,
                               /*cant_regenerate=*/false, "creature(s)");
 }
+// ==== GORGONS: GAZE OF GRANITE ("Destroy each nonland permanent with mana value X or less.") =======================
+// An {X} sorcery (CardParams::destroy_each_nonland_mv_le_x). X is a SEARCHED cast axis (Action::chosen_x: TurnSolver's
+// {X} branch emits one cast per admitted X, folded autonomously to the cheapest X of each distinct destroy set on the
+// cast-time board -- a larger X with the same set only spends mana, a sound identity fold; every X 0..max in human play).
+// RESOLUTION (both worlds: EffectHandler::ResolveImpl, TurnSolver apply_one): every nonland permanent of BOTH sides whose
+// mana value NOW is <= X (W14PermanentManaValue: a face-down permanent 0, a token its copiable cost -- 0 for every
+// generated token, a copy the copied card's; the spell itself is on the stack, never on the battlefield) is destroyed
+// SIMULTANEOUSLY through the P2 core DestroyAllTogether (untargeted: shroud / hexproof / protection do not stop it;
+// indestructible stays; regeneration allowed -- no "can't be regenerated" rider; tokens cease to exist; a destroyed
+// Parallax Wave returns what it exiled through the shared leave cascade). THE PRE-FLOAT AXIS (P2's DF / DN): an
+// untapped mana source of ours the sweep takes may be tapped first (CR 605.3a) -- pinned on tutor_target exactly like
+// Wrath ("DF" float every doomed source / "DN" none; unpinned = float).
+inline int W14PermanentManaValue(const Permanent& q);   // defined with Ratchet Bomb (W1-4) further down
+inline bool GazeDooms(const Permanent& q, int x) { return !q.card.IsLand() && W14PermanentManaValue(q) <= x; }
+// The destroy set at X (card numbers, both sides, battlefield order).
+inline void GazeDestroySet(const GameState& state, int x, std::vector<int>& out)
+{
+    out.clear();
+    if (x < 0) { return; }
+    for (const Permanent& q : state.battlefield) { if (GazeDooms(q, x)) { out.push_back(q.card.m_number); } }
+}
+// The untapped mana sources of `controller` the sweep at X would really take (DestroyAllDoomedOwnSources' shape with
+// Gaze's predicate): the DF variant floats each through g_lock_prefloat_hook; the #DV emission gate reads emptiness.
+inline std::vector<int> GazeDoomedOwnSources(const GameState& state, int controller, int x)
+{
+    std::vector<int> out;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller || p.tapped || p.def_absent) { continue; }
+        if (!GazeDooms(p, x) || DestroyLeavesInPlace(state, p)) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || d->params.produces.empty()) { continue; }
+        out.push_back(p.card.m_number);
+    }
+    return out;
+}
+// THE RESOLUTION (both worlds). `x` = the cast's chosen X; `pin` = its tutor_target ("DF" / "DN"; else unpinned).
+inline void ResolveDestroyEachNonlandMvLeX(GameState& state, int controller, const CardDefinition& def, int x,
+                                           const std::string& pin)
+{
+    if (!def.params.destroy_each_nonland_mv_le_x) { return; }
+    bool flt = true;   // unpinned: beyond the horizon (the playout policy) -- a doomed source's mana is free
+    DestroyAllPinFloat(pin, flt);
+    if (flt && g_lock_prefloat_hook != nullptr)
+    {
+        for (int num : GazeDoomedOwnSources(state, controller, x)) { g_lock_prefloat_hook(state, controller, num); }
+    }
+    std::vector<int> nums;
+    GazeDestroySet(state, x, nums);
+    if (nums.empty())
+    {
+        if (g_play_event_sink && !g_tap_speculating)
+        { EmitPlayEvent(state.turn_number, "removal", def.card.m_name.str() + " (X=" + std::to_string(x) + "): nothing to destroy"); }
+        return;
+    }
+    DestroyAllTogether(state, controller, nums, def.card.m_name.str() + " (X=" + std::to_string(x) + ")",
+                       /*cant_regenerate=*/false, "permanent(s)");
+}
+
 // Porphyry Nodes (CardParams::upkeep_destroy_least_power_creature): "At the beginning of your upkeep, destroy the
 // creature with the least power. It can't be regenerated. If two or more creatures are tied for least power, you
 // choose one of them." THE DESTROY HALF ONLY (P2): the upkeep fire site, its per-ordinal pin and the CR 603.3b
@@ -51000,6 +51135,15 @@ inline bool TapDiscardColorMatch(const Card& c, char col)
         default:  return false;
     }
 }
+// Gorgons (Visara the Dreadful): the "destroy target creature" ability's spec -- an ABILITY, exactly one creature.
+inline DestroyTargetSpec TapDestroyCreatureSpec()
+{
+    DestroyTargetSpec spec;
+    spec.type_mask = kDestroyTypeCreature;
+    spec.n_max     = 1;
+    spec.ability   = true;
+    return spec;
+}
 // Is `target` a legal target of ability `ab` NOW (chosen at activation, CR 602.2b; re-checked at resolution, 608.2b)?
 inline bool TapDiscardTargetLegal(const GameState& s, int controller, const CardParams::TapDiscardAbilityParam& ab,
                                   int target)
@@ -51023,11 +51167,27 @@ inline bool TapDiscardTargetLegal(const GameState& s, int controller, const Card
         }
         return false;
     }
+    if (ab.effect == "destroy_target_creature")
+    {
+        // Gorgons (Visara the Dreadful): "Destroy target creature." P1a's DestroyTargetLegal as an ABILITY spec: any
+        // creature NOW (an animated permanent counts), either side; shroud, an opposing hexproof, protection from the
+        // source's colours (an ability: "protection from colored spells" -- Emrakul -- does not stop it, CR 702.16b).
+        // An indestructible creature is a legal target (the destroy then does nothing).
+        for (const Permanent& q : s.battlefield)
+        {
+            if (q.card.m_number != target) { continue; }
+            return DestroyTargetLegal(s, controller, q, TapDestroyCreatureSpec(), ab.src_colors);
+        }
+        return false;
+    }
     return false;
 }
 // Does ability `ab` take a target at all?
 inline bool TapDiscardTargeted(const CardParams::TapDiscardAbilityParam& ab)
-{ return ab.effect == "damage_any_target" || ab.effect == "destroy_target_color_permanent"; }
+{
+    return ab.effect == "damage_any_target" || ab.effect == "destroy_target_color_permanent"
+        || ab.effect == "destroy_target_creature";   // Gorgons: Visara
+}
 // The legal targets of `ab` on this board, in a stable order (face, us, then battlefield order).
 inline std::vector<int> TapDiscardTargets(const GameState& s, int controller, const CardParams::TapDiscardAbilityParam& ab)
 {
@@ -51093,6 +51253,36 @@ inline void ResolveTapDiscardEffect(GameState& state, int controller, const Card
         std::vector<DestroyedTogether> gone;
         std::vector<Permanent> unearth_left;
         DestroyRemoveTogether(state, std::vector<int>{ target }, label, gone, unearth_left);
+        DestroyFireTogether(state, controller, gone, unearth_left);
+    }
+    else if (ab.effect == "destroy_target_creature")
+    {
+        // Gorgons (Visara the Dreadful): "Destroy target creature. It can't be regenerated." The target was re-checked
+        // above (CR 608.2b). Its becomes-the-target triggers resolve first (a Phantasmal Image copy is sacrificed:
+        // nothing is destroyed), then an opposing ward (unpaid: the ability is countered) -- FadeExilePermanent's
+        // order. `no_regen` (CR 701.15c): no regeneration shield is used by this destroy; indestructible still keeps
+        // it (DestroyRemoveTogether). One resolver for the executor, the rollout and the duel menus.
+        if (PermanentBecomesTarget(state, target)) { return; }
+        if (!ward::Settle(state, controller, target, ward::Via::Ability))
+        {
+            if (g_play_event_sink && !g_tap_speculating)
+            { EmitPlayEvent(state.turn_number, "trigger", "ward counters " + label + "'s ability (not paid)"); }
+            return;
+        }
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            for (const Permanent& q : state.battlefield)
+            {
+                if (q.card.m_number != target) { continue; }
+                EmitPlayEvent(state.turn_number, "removal", "\xE2\x9C\x96 " + label + ": destroy " + q.card.m_name.str()
+                              + (ab.no_regen ? " (it can't be regenerated)" : ""));
+                break;
+            }
+        }
+        std::vector<DestroyedTogether> gone;
+        std::vector<Permanent> unearth_left;
+        DestroyRemoveTogether(state, std::vector<int>{ target }, label, gone, unearth_left, /*sba=*/false,
+                              /*may_regenerate=*/!ab.no_regen);
         DestroyFireTogether(state, controller, gone, unearth_left);
     }
 }
@@ -53363,6 +53553,32 @@ inline bool ResolveActivatedDestroy(GameState& state, int controller, int idx, c
     }
     const std::string pin = want > 0 ? DestroyUpToArtEnchPin(std::vector<int>{ want }) : std::string();
     return ResolveDestroyTargetSpec(state, controller, def, spec, def.card.m_color_mask, /*same_name=*/false, pin);
+}
+
+// ==== GORGONS: VRASKA THE UNSEEN -3 ("Destroy target nonland permanent.") =========================================
+// The P1a single destroy route as an ABILITY spec (nonland, exactly one target): shroud, an opposing hexproof and
+// protection from Vraska's colours (B / G) make a permanent illegal; "protection from colored spells" does not (CR
+// 702.16b); an indestructible target is legal and survives; regeneration is allowed. Enumerated by TurnSolver's loyalty
+// block (DestroyTargetClassReps over this spec, restricted / ordered by DecisionProvider::DestroyTargetOptions),
+// resolved here in both worlds (ApplyLoyaltyAbility).
+inline DestroyTargetSpec VraskaDestroySpec()
+{
+    DestroyTargetSpec spec;
+    spec.nonland = true;
+    spec.n_max   = 1;
+    spec.ability = true;
+    return spec;
+}
+inline bool VraskaDestroyTargetLegal(const GameState& state, int controller, const Permanent& q, const CardDefinition& d)
+{
+    return DestroyTargetLegal(state, controller, q, VraskaDestroySpec(), d.card.m_color_mask);
+}
+// `target_number` 0 = unpinned (beyond the horizon: the provider's pick inside ResolveDestroyTargetSpec).
+inline void ResolveVraskaDestroy(GameState& state, int controller, const CardDefinition& d, int target_number)
+{
+    (void)ResolveDestroyTargetSpec(state, controller, d, VraskaDestroySpec(), d.card.m_color_mask, /*same_name=*/false,
+                                   target_number > 0 ? DestroyUpToArtEnchPin(std::vector<int>{ target_number })
+                                                     : std::string());
 }
 
 // ==== GORGONS: MONSTROSITY (Keepsake Gorgon, Hythonia the Cruel; PermAbilityMode::Monstrosity) ====================
@@ -56977,7 +57193,9 @@ inline bool PermAbilitySourceLive(const GameState& state, int controller, int so
             if (td == nullptr || ai < 0 || ai >= static_cast<int>(td->params.tap_discard_abilities.size())) { return false; }
             const CardParams::TapDiscardAbilityParam& ab = td->params.tap_discard_abilities[static_cast<std::size_t>(ai)];
             if (TapDiscardTargeted(ab) && !TapDiscardTargetLegal(state, controller, ab, g_tap_discard_pin.target)) { return false; }
-            if (!ActivationDiscardPayable(state, controller, discard_pin != nullptr ? *discard_pin : std::string()))
+            // Gorgons: a no-discard row (Visara's "{T}: Destroy target creature.") needs no card in hand.
+            if (ab.discard
+                && !ActivationDiscardPayable(state, controller, discard_pin != nullptr ? *discard_pin : std::string()))
             { return false; }
             if (g_tap_discard_pin.rings != 0
                 && (!RingsOfBrighthearthLive(state, controller)
@@ -57632,6 +57850,17 @@ inline std::string PermAbilityLabelFor(PermAbilityMode mode, const CardDefinitio
         return "return this land to hand: search for a "
              + (d->params.tutor_required_subtype.empty() ? std::string("") : d->params.tutor_required_subtype + " ")
              + "card and put it onto the battlefield";
+    }
+    // Gorgons (Visara the Dreadful): a tap-ability source whose rows are ALL no-discard is not "discard a card: ..."
+    // (only a Visara-shaped card has such rows, so Jaya's / Plargg's label -- and every reference keyed on it -- stands).
+    if (mode == PermAbilityMode::TapDiscardAbility && d != nullptr && !d->params.tap_discard_abilities.empty()
+        && std::none_of(d->params.tap_discard_abilities.begin(), d->params.tap_discard_abilities.end(),
+                        [](const CardParams::TapDiscardAbilityParam& r) { return r.discard; }))
+    {
+        const CardParams::TapDiscardAbilityParam& r0 = d->params.tap_discard_abilities.front();
+        if (r0.effect == "destroy_target_creature")
+        { return std::string("destroy target creature") + (r0.no_regen ? " (it can't be regenerated)" : ""); }
+        return "activate its ability";
     }
     // Elvish Clancaller: the find is a card NAMED something (wish_requires_name), not a Merfolk -- the mode's bare
     // label is Seahunter's. Only a named TapTutorPut carries the param, so Seahunter's label is unchanged.
@@ -59209,6 +59438,20 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             const CardParams::TapDiscardAbilityParam& ab = d->params.tap_discard_abilities[static_cast<std::size_t>(pin.ability)];
             const std::string dpin = g_activation_discard_pin != nullptr ? *g_activation_discard_pin : std::string();
             g_activation_discard_pin = nullptr;
+            // Gorgons: a NO-DISCARD row (Visara the Dreadful's "{T}: Destroy target creature."): the {T} (and any mana)
+            // is the whole cost -- no discard, no madness, no Monument trigger, no cycled-or-discarded count. A Rings
+            // copy is still put on the stack above it (it copies any non-mana activated ability, CR 707.10).
+            if (!ab.discard)
+            {
+                if (pin.rings != 0 && RingsOfBrighthearthLive(state, controller))
+                {
+                    if (g_play_event_sink && !g_tap_speculating)
+                    { EmitPlayEvent(state.turn_number, "trigger", "Rings of Brighthearth: copies " + src_name + "'s ability"); }
+                    ResolveTapDiscardEffect(state, controller, *d, ab, pin.copy_target, src_name + " (copy)");
+                }
+                ResolveTapDiscardEffect(state, controller, *d, ab, pin.target, src_name);
+                break;
+            }
             const int hi = ChooseActivationDiscardIndex(state, controller, src_name, dpin);
             if (hi < 0) { break; }   // unreachable after PermAbilitySourceLive
             Player& ap = state.players[controller];

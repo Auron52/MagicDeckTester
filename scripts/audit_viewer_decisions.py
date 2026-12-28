@@ -375,7 +375,8 @@ MANIFEST = {
     # <effect>" -- the card is the `discard` decision at resolution (human play emits one unpinned entry per (ability,
     # target, Rings copy) -- those are main_phase plan entries, added in expected_for_card), its madness answer the
     # `madness` decision.
-    "tap_discard_abilities":      ("discard",         truthy),
+    # Gorgons (Visara the Dreadful): a row with "discard": false has no discard cost -- only a discarding row asks it.
+    "tap_discard_abilities":      ("discard",         lambda v: bool(v) and any(r.get("discard", True) for r in v)),
     # P18 Rings of Brighthearth: the copy (and its target) is a separate main_phase plan entry of the copied activation.
     "copy_activated_ability_cost": ("main_phase",     truthy),
     "etb_bounce_land":       ("bounce",               truthy),
@@ -1451,6 +1452,7 @@ INERT_PARAMS = {
     "equip_scale_power_per_land": "Lashwrithe -- per-Swamp power, a printed constant",
     "equip_scale_tough_per_land": "Lashwrithe -- per-Swamp toughness, a printed constant",
     "living_weapon": "Lashwrithe -- living weapon: MANDATORY Germ token + attach on entry, no choice",
+    "combat_damage_to_player_loses_game": "Vraska the Unseen's Assassin token -- 'that player loses the game' on combat damage to a player; a fixed trigger, no choice",
     "damage_to_opp_hand_distinct_mv_lose": "Atemsis -- the reveal alt-win; the 'may reveal' is a USER-settled SOUND FOLD (reveal iff six classes), so no prompt",
     "cast_color_charge_counter": "Shrine of Burning Rage -- MANDATORY charge counter per red spell cast, no choice",
     "cast_lifegain_per_spell_this_turn": "Aetherflux Reservoir -- MANDATORY cast-trigger lifegain, no choice",
@@ -2791,6 +2793,7 @@ MAINPHASE_PARAMS = {
     # unpruned in human play -- the {X} catalogue row, no new decision type.
     "x_damage_each_creature_and_player": "Rolling Earthquake -- X = a main_phase plan variant (chosen_x, full 0..max range); an untargeted symmetric sweep, so nothing else to choose",
     # ---- W1-3 (2026-12-24) ----
+    "destroy_each_nonland_mv_le_x": "Gaze of Granite -- X = a main_phase plan variant (chosen_x, every X 0..max in human play) + the DF/DN pre-float variants (float_doomed_mana); untargeted, nothing else to choose",
     "drain_x_each_opponent_multiplier": "Debt to the Deathless -- X = a main_phase plan variant (chosen_x, every X 0..max in human play); untargeted, nothing else to choose",
     "gy_return_all_of_chosen_type": "Creeping Renaissance -- the chosen permanent type = one main_phase plan variant per type (tutor_target CR:<Type>, labelled), hand and flashback casts alike",
     "tutor_same_name_as_target_count": "Pack Hunt -- the target creature = one main_phase plan variant per creature name class (tutor_target PH<n>, labelled); the count takes every copy (up to three)",
@@ -3100,7 +3103,9 @@ def expected_for_card(card, deck_cards=None):
                           # W1-2: Ajani Vengeant +1 / -2, Sorin the Mirthless -7, Ob Nixilis Reignited -3
                           "freeze_target_permanent", "damage_any_gain_life", "destroy_target_creature",
                           # P16: Karn, the Great Creator +1 (animate target noncreature artifact)
-                          "animate_target_noncreature_artifact_mv"}:
+                          "animate_target_noncreature_artifact_mv",
+                          # Gorgons: Vraska the Unseen -3 (destroy target nonland permanent)
+                          "destroy_target_nonland_permanent"}:
         exp.add("target")   # Nissa +1: the land target, asked at resolution over the full legal set
     # P18 Chandra Ablaze +1 / -2: the +1's card is the `discard` decision at resolution (its target is a main_phase plan
     # entry per target); a discarded madness card asks `madness`.
@@ -3199,7 +3204,8 @@ def modeled_tokens(card):
     if p.get("incinerator_damage_trigger") or p.get("tap_graveyard_exile_damage", 0) > 0 or any(
         a.get("effect") in {"damage_target_creature", "emblem_spell_cast_damage", "untap_land_animate",
                             "freeze_target_permanent", "damage_any_gain_life", "destroy_target_creature",   # W1-2
-                            "animate_target_noncreature_artifact_mv"}   # P16 Karn +1 (PREMERGE base defect fix: one set)
+                            "animate_target_noncreature_artifact_mv",   # P16 Karn +1 (PREMERGE base defect fix: one set)
+                            "destroy_target_nonland_permanent"}         # Gorgons: Vraska the Unseen -3
         for a in p.get("loyalty_abilities", [])
     ):
         t.add("target")
@@ -3229,9 +3235,10 @@ def modeled_tokens(card):
         t.add("target")
     if p.get("etb_bounce_land"):                                          t.add("bounce")
     if p.get("retrace") or p.get("discard_land_damage"):                  t.add("discard")
-    if p.get("tap_discard_abilities") or any(a.get("effect") in {"discard_red_damage", "wheel_discard_hand_draw"}
-                                             for a in p.get("loyalty_abilities", [])):
-        t.add("discard")   # P18: the discard is a modelled choice (the -2 discards the whole hand: nothing to pick)
+    if any(r.get("discard", True) for r in p.get("tap_discard_abilities") or []) \
+            or any(a.get("effect") in {"discard_red_damage", "wheel_discard_hand_draw"}
+                   for a in p.get("loyalty_abilities", [])):
+        t.add("discard")   # Gorgons: a no-discard row (Visara) asks no card   # P18: the discard is a modelled choice (the -2 discards the whole hand: nothing to pick)
     if (p.get("tap_draw_then_discard") or p.get("post_draw_discard", 0) > 0
             or p.get("tap_post_draw_discard", 0) > 0 or p.get("threshold_loot_cost") is not None):
         t.add("discard")   # Troyan / Study / Magus / Coliseum

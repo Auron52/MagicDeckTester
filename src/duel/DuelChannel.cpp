@@ -768,6 +768,9 @@ PublicView Snapshot(const GameState& s)
         // Gorgons: MONSTROUS is public (CR 701.37b); the responder's off-turn menu reads it off the projection too (no
         // second monstrosity in a later window of the same turn). false for every other permanent.
         q.monstrous         = p.monstrous;
+        // Gorgons (Vraska the Unseen +1): the deterrent is public and lasts through the OTHER side's turn -- its attack
+        // search (ResolveCombatDamage on its own state) reads the bit off this projection (def_absent: never the def).
+        q.walker_dmg_destroys = p.walker_dmg_destroys;
         // R2-33: a planeswalker's loyalty is public and is what the other side attacks / burns; before this a projected
         // walker had loyalty 0, so one point of damage there killed the real one (Diff sent its death).
         q.loyalty           = p.loyalty;
@@ -1983,7 +1986,10 @@ LeafScore DefenderLeaf(const GameState& s, const DecisionProvider* defender_prov
     LeafScore r;
     const Player& me  = s.players[static_cast<std::size_t>(def)];
     const Player& opp = s.players[static_cast<std::size_t>(att)];
-    if (me.HasLost()) { return r; }
+    // Gorgons (Vraska the Unseen's Assassin tokens, combat_damage_to_player_loses_game): `s` is the ATTACKER's state, so
+    // won_by_effect there means the attacker won = the defender LOST -- scored like a lethal hit (the block search then
+    // chumps an Assassin rather than take 1). False in every state without such an effect, so every leaf is unchanged.
+    if (me.HasLost() || s.won_by_effect) { return r; }
     const bool multi_leaf = LeafMultiBlockOn();
     long long my_mat = 0, opp_mat = 0;
     std::vector<RaceAtk> my_atk, opp_atk;

@@ -118,7 +118,8 @@ bool IsCreatureSweeper(const CardDefinition& d)
     if (p.damage_all_creatures > 0 || p.damage_all_creatures_count_creatures || p.bounce_all_creatures
         || p.x_damage_each_creature_and_player || p.x_damage_all_creatures || p.ping_all_amount > 0 || p.etb_opp_creatures_debuff > 0
         || p.exile_all_permanents_hands_graveyards || p.pay_x_life_all_creatures_minus_x
-        || (p.destroy_all_type_mask & CardParams::kDestroyAllCreature) != 0)   // P2: Wrath, Day of Judgment, Jokulhaups
+        || (p.destroy_all_type_mask & CardParams::kDestroyAllCreature) != 0   // P2: Wrath, Day of Judgment, Jokulhaups
+        || p.destroy_each_nonland_mv_le_x)                                    // Gorgons: Gaze of Granite
     { return true; }
     for (const auto& la : p.loyalty_abilities)
     {
@@ -186,6 +187,12 @@ bool IsInteraction(const CardDefinition& d)
         || p.bounce_opponent_nonland_permanent || p.bounce_target_permanent || p.bounce_target_creatures > 0
         || p.destroy_target_creature_max_mv > 0)
     { return true; }
+    // Gorgons: Vraska the Unseen's -3 and Visara the Dreadful's "{T}: Destroy target creature." are interaction with an
+    // opposing threat. (Only the new Gorgons effects: every existing deck's profile is unchanged.)
+    for (const auto& la : p.loyalty_abilities)
+    { if (la.effect == "destroy_target_nonland_permanent") { return true; } }
+    for (const auto& ta : p.tap_discard_abilities)
+    { if (ta.effect == "destroy_target_creature") { return true; } }
     if (IsCreatureSweeper(d) || IsExileRemoval(d)) { return true; }
     return d.card.IsCreature() && d.card.HasKeyword(Keyword::Flash);
 }

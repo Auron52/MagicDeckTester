@@ -227,6 +227,8 @@ static void JsonBattlefield(std::ostream& os, const GameState& s, int controller
         // Gorgons: MONSTROUS (Keepsake Gorgon / Hythonia the Cruel) -- a designation, not a counter, shown as a badge so
         // a human can tell an already-monstrous Gorgon (no second monstrosity) from a fresh one. Absent when not set.
         if (p.monstrous)        { cs.push_back({ "monstrous", "monstrous", 1 }); }
+        // Gorgons (Vraska the Unseen +1): the deterrent -- a human attacking her must see it.
+        if (p.walker_dmg_destroys) { cs.push_back({ "deterrent", "destroys creatures that damage her", 1 }); }
         // num = stable per-copy id; is_aura/is_equip + attached_to let the viewer draw an Aura or
         // an attached Equipment overlapping the creature (m_number) it enchants/equips
         // (0 = unattached). Additive display fields (equipment added 2026-08-14 -- attached
@@ -1012,7 +1014,7 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                                                         : " (leave lands: destroys yours too if one is untapped)";
                 }
                 else if (const CardDefinition* dad = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
-                         dad && dad->params.destroy_all_type_mask != 0
+                         dad && (dad->params.destroy_all_type_mask != 0 || dad->params.destroy_each_nonland_mv_le_x)   // + Gorgons: Gaze
                          && (a.tutor_target.str() == "DF" || a.tutor_target.str() == "DN"))
                 {
                     // P2 destroy all (Jokulhaups, Wrath ...): the searched pre-float axis.
@@ -1474,6 +1476,20 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                 // unpinned Stone Brain -- human play -- asks both at resolution, so it carries no suffix).
                 if (a.ability_mode == Action::AbilityMode::TapSacXTreasures)
                 { tag += " -- X=" + std::to_string(a.chosen_x); }
+                // Gorgons (Visara the Dreadful): a NO-DISCARD tap row's variants differ only by the TARGET (and a Rings
+                // copy's) -- name it. Only a no-discard row is labelled, so Jaya's / Plargg's summaries are unchanged.
+                if (a.ability_mode == Action::AbilityMode::TapDiscardAbility && a.def != nullptr)
+                {
+                    TapDiscardPin tp;
+                    if (DecodeTapDiscardPin(a.tutor_target.str(), tp) && tp.ability >= 0
+                        && tp.ability < static_cast<int>(a.def->params.tap_discard_abilities.size())
+                        && !a.def->params.tap_discard_abilities[static_cast<std::size_t>(tp.ability)].discard && tp.target > 0)
+                    {
+                        tag += " \xE2\x86\x92 " + EnchantTargetName(s, tp.target);
+                        if (tp.rings != 0 && tp.copy_target > 0)
+                        { tag += " (Rings copy \xE2\x86\x92 " + EnchantTargetName(s, tp.copy_target) + ")"; }
+                    }
+                }
                 // Gorgons: Keepsake with no legal target (counters only), Hythonia's pre-float choice.
                 if (IsMonstrosityMode(a.ability_mode) && a.def != nullptr)
                 {
@@ -12112,6 +12128,7 @@ static int RunScenario(const std::filesystem::path& scenario_path)
             p.hone_counters     = e.value("hone_counters", 0);
             p.oil_counters      = e.value("oil_counters", 0);   // Migloz (Beasts E)
             p.monstrous         = e.value("monstrous", false);  // Gorgons: an already-monstrous Gorgon
+            p.walker_dmg_destroys = e.value("walker_dmg_destroys", false);  // Gorgons: Vraska +1 deterrent
             // A staged planeswalker's loyalty (Permanent::loyalty is the source of truth; the Loyalty counter
             // mirrors it for the viewer). Only when the fixture names it, so every existing fixture is unchanged.
             if (e.contains("loyalty"))

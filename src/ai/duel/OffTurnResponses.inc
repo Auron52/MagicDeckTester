@@ -650,9 +650,20 @@ void AbilityOptions(const MenuCtx& c, const std::vector<int>& unusable, std::vec
             }
             for (const CardParams::TapDiscardAbilityParam& ab : pp.tap_discard_abilities)
             {
+                // Gorgons (Visara the Dreadful): a NO-DISCARD row needs no card -- one pseudo-discard (0 = none) below.
+                if (ab.discard && discards.empty()) { continue; }
                 std::vector<int> targets;   // 0 = X's face; -2 = no target (each creature and player)
                 if (ab.effect == "destroy_target_color_permanent")
                 {
+                    if (!RemovalSourceOk(c, src)) { continue; }
+                    targets = XTargets(c, [&](const Permanent& q) { return TapDiscardTargetLegal(X, 1, ab, q.card.m_number); });
+                }
+                else if (ab.effect == "destroy_target_creature")
+                {
+                    // Gorgons (Visara): removal (THE REMOVAL WINDOW RULE, default off: every legal creature of X's in
+                    // every window -- after attackers it removes an attacker from combat, at the end step it is the
+                    // untap-for-our-turn rhythm, after a cast it answers an aura / pump target). OUR OWN creatures are
+                    // not offered off-turn (GAP own_destroy_in_window, the Karakas precedent).
                     if (!RemovalSourceOk(c, src)) { continue; }
                     targets = XTargets(c, [&](const Permanent& q) { return TapDiscardTargetLegal(X, 1, ab, q.card.m_number); });
                 }
@@ -668,12 +679,15 @@ void AbilityOptions(const MenuCtx& c, const std::vector<int>& unusable, std::vec
                     if (c.window == Window::AfterBlockers || c.window == Window::EndStep || c.human) { targets.push_back(-2); }
                 }
                 const CardParams::TapDiscardAbilityParam abv = ab;   // captured by value (the closure outlives the menu)
+                const std::size_t ndisc = abv.discard ? discards.size() : 1;   // Gorgons: one pseudo-discard (none)
                 for (int t : targets)
                 {
-                    for (std::size_t di = 0; di < discards.size(); ++di)
+                    for (std::size_t di = 0; di < ndisc; ++di)
                     {
-                        const int disc = discards[di];
-                        std::string lbl = nm + " (" + abv.effect + ", discard " + dn[di] + ")";
+                        const int disc = abv.discard ? discards[di] : 0;
+                        std::string lbl = abv.discard ? nm + " (" + abv.effect + ", discard " + dn[di] + ")"
+                                        : abv.effect == "destroy_target_creature" ? nm + " (destroy)"   // Gorgons: Visara
+                                        : nm + " (" + abv.effect + ")";
                         if (t != -2) { lbl += " -> " + TargetLabel(X, t); }
                         PushAbility(c, unusable, src, true, false, abv.cost, disc, lbl,
                                     [dd, abv, t, nm](GameState& g) { ResolveTapDiscardEffect(g, 1, *dd, abv, t < 0 ? 0 : t, nm); },
@@ -856,6 +870,18 @@ void PushActiveSpell(GameState const& active, const Card& h, const CardDefinitio
     };
     out.push_back(std::move(o));
 }
+// Gorgons (Visara the Dreadful): the index of the source's NO-DISCARD "destroy target creature" tap row (the P18 family,
+// TapDiscardAbilityParam::discard false), or -1. Only such a row is offered at the active side's own after-blockers
+// priority (Jaya's discard rows stay responder-only, as before).
+int ActiveTapDestroyRow(const CardDefinition& d)
+{
+    for (int i = 0; i < static_cast<int>(d.params.tap_discard_abilities.size()); ++i)
+    {
+        const CardParams::TapDiscardAbilityParam& ab = d.params.tap_discard_abilities[static_cast<std::size_t>(i)];
+        if (!ab.discard && ab.effect == "destroy_target_creature") { return i; }
+    }
+    return -1;
+}
 }  // namespace offturn
 
 // Read BEFORE X's turn (DuelRunner's x_own_windows, on X's state at the end of the other side's turn), so a cheap
@@ -874,6 +900,7 @@ unsigned OffTurnActiveWindows(const GameState& active)
         if (d == nullptr) { continue; }
         any = any || d->params.maze_untap_prevent_attacker;
         any = any || (d->params.monstrosity_cost.has_value() && !p.monstrous);   // Gorgons: monstrosity after blockers
+        any = any || ActiveTapDestroyRow(*d) >= 0;   // Gorgons: Visara's {T} destroy after blockers
 #if MTG_W3OFF_HAVE_W1_2
         any = any || (d->params.tap_ping_damage > 0 && d->params.tap_ping_any_target);
 #endif
@@ -887,6 +914,7 @@ unsigned OffTurnActiveWindows(const GameState& active)
             if (d == nullptr) { continue; }
             any = any || d->params.maze_untap_prevent_attacker;
             any = any || d->params.monstrosity_cost.has_value();   // Gorgons: a Gorgon cast this turn may activate it
+            any = any || ActiveTapDestroyRow(*d) >= 0;   // Gorgons: a hasted / next-turn Visara (cheap over-approximation)
             if (!d->card.IsInstant()) { continue; }
 #if MTG_W3OFF_HAVE_P1A
             any = any || HasExactDestroyTarget(d->params);
@@ -969,6 +997,37 @@ void OffTurnActiveOptions(const GameState& active, const duelhook::PrioritySite&
             }
         }
 #endif
+        // GORGONS: VISARA THE DREADFUL's "{T}: Destroy target creature. It can't be regenerated." at our own after-blockers
+        // priority: kill a BLOCKER (our blocked attacker stays blocked, CR 509.1h, and survives) -- or, by default, any
+        // legal creature of theirs (ActiveTargetNums; THE REMOVAL WINDOW RULE narrows to the blockers). Visara must be
+        // untapped (it did not attack: no vigilance) and able to tap. The whole action is `pay_active`: the {T} (and a
+        // row's mana, if any), then the shared resolver ResolveTapDiscardEffect. Searched against pass; no prune.
+        if (const int row = ActiveTapDestroyRow(*d); row >= 0 && CanTapNow(p, X.battlefield))
+        {
+            const CardParams::TapDiscardAbilityParam abv = d->params.tap_discard_abilities[static_cast<std::size_t>(row)];
+            const ManaCost cost = EffectiveActivationCost(X, 0, p.card, abv.cost);
+            std::vector<int> un{ src };
+            const CardDefinition* dd = d;
+            if (cost.ManaValue() <= 0 || CanPayLive(X, un, cost))
+            {
+                for (int t : ActiveTargetNums(X, site))
+                {
+                    if (!TapDiscardTargetLegal(X, 0, abv, t)) { continue; }
+                    Option o;
+                    o.label = nm + " (destroy) -> " + NameOf(X, t);
+                    o.order_target = t;
+                    o.pay_active = [src, t, dd, abv, cost, nm](GameState& g)
+                    {
+                        const int si = BfIndex(g, src);
+                        if (si < 0 || BfIndex(g, t) < 0) { return; }
+                        g.battlefield[static_cast<std::size_t>(si)].tapped = true;
+                        if (!PayActiveMana(g, cost)) { return; }
+                        ResolveTapDiscardEffect(g, 0, *dd, abv, t, nm);
+                    };
+                    out.push_back(std::move(o));
+                }
+            }
+        }
         if (out.size() != before) { done.push_back(nm); }
     }
     // GORGONS: MONSTROSITY of our own (Keepsake Gorgon / Hythonia the Cruel) after blockers: no {T}, so an ATTACKING
