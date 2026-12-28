@@ -7029,6 +7029,13 @@ struct CardParams
     //     proven-beneficial kind (E50). Declared once by P21 (beside cumulative_upkeep_opp_token); W1-6 reads it.
     bool x_damage_all_creatures = false;
     bool cast_dig_mandatory = false;
+    // CARDS4 (Dig Through Time: "Look at the top seven cards of your library. Put TWO of them into your hand and the
+    // rest on the bottom of your library in any order."): how many cards the CAST look-take dig puts into hand. 1 =
+    // every cast dig before it (Impulse, Silundi Vision, Peer Through Depths: PerformLookTakeDig, byte-identical).
+    // >1 requires cast_dig_mandatory and routes to PerformLookTakeDigMulti: the pick is ONE searched choice over every
+    // distinct NAME-multiset of min(take, looked) cards (LookTakeMultiCandidates; the rank pin Plan::etbdig_choice /
+    // g_scripted_etbdig_choice indexes that list), never a provider front pick inside the window.
+    int  cast_dig_take = 1;
     bool draw_x_gain_life_x = false;
     bool multikick_extra_targets = false;
     std::optional<ManaCost> tap_proliferate_cost;

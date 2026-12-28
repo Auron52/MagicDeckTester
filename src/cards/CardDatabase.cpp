@@ -4144,6 +4144,9 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     // ---- W1-6 (control batch 5) ----
     p.x_damage_all_creatures            = params.value("x_damage_all_creatures", false);
     p.cast_dig_mandatory                = params.value("cast_dig_mandatory", false);
+    p.cast_dig_take                     = params.value("cast_dig_take", 1);   // CARDS4 Dig Through Time
+    if (p.cast_dig_take < 1 || (p.cast_dig_take > 1 && (p.cast_dig_count < p.cast_dig_take || !p.cast_dig_mandatory)))
+    { throw std::runtime_error("cast_dig_take must be 1, or <= cast_dig_count on a cast_dig_mandatory dig"); }
     p.draw_x_gain_life_x                = params.value("draw_x_gain_life_x", false);
     p.multikick_extra_targets           = params.value("multikick_extra_targets", false);
     if (params.contains("tap_proliferate_cost"))

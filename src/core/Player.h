@@ -228,6 +228,11 @@ struct Player
     std::uint8_t nc_keep_info  = 0;
     std::uint8_t nc_priv_draws = 0;
     std::uint8_t nc_landmiss   = 0;
+    // CARDS4 Jaya, Fiery Negotiator -8: the emblems this player holds ("Whenever you cast a red instant or sorcery spell,
+    // copy it twice"); never reset, never lost. Read at the cast in both worlds (JayaEmblemCopies). Fills the pad byte
+    // before staged_cards (-Wpadded, 2026-12-28): sizeof(Player) does not move. Folded nonzero-only in dominance::Build()
+    // and BuildSimKey. 0 for every other deck.
+    std::uint8_t emblem_copy_red_is = 0;
 
     // Cards exiled by "Light Up the Stage" and similar; playable until their expiry turn.
     std::vector<StagedCard> staged_cards;

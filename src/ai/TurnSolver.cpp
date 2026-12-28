@@ -32954,7 +32954,7 @@ static int PutBackAxisWidthUncapped(const GameState& state, const TurnSolver::Pl
         { window += SpellDrawUpperBound(state, d->params, state.active_player_index)
                     + std::max(0, d->params.cast_scry) + std::max(0, d->params.cast_reorder); }
         else if (d->tmpl == CardTemplate::DrawX || d->tmpl == CardTemplate::DrawUntilNonland) { unsafe = true; }
-        if (d->params.cast_dig_count > 0) { window += 1; }   // W1-3: a cast dig adds (at most) one card to the hand
+        if (d->params.cast_dig_count > 0) { window += std::max(1, d->params.cast_dig_take); }   // W1-3: a cast dig adds (at most) cast_dig_take cards (CARDS4)
         if (PutBackPredictionUnsafe(*d)) { unsafe = true; }
     }
     const int k = tap_loot ? bd.params.tap_post_draw_discard : threshold_loot ? 3 : bd.params.put_back_from_hand;
@@ -53391,6 +53391,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     // animating him on the cast turn is worth exactly nothing. Falling through to the
                     // `continue` below is the right answer, not an omission.
                     else if (ab.effect == "soldier_tokens_11")           { extra = ab.amount * DMG; }   // Elspeth +1 (P2)
+                    else if (ab.effect == "monk_token_11_prowess")       { extra = DMG; }   // CARDS4 Jaya +1
                     else if (ab.effect == "destroy_all_creatures_min_power")
                     {
                         // Elspeth -3 the turn she lands (P2; target-free, payable from loyalty 4). The same sound fold as
@@ -55860,6 +55861,53 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     if (!HumanPlayActive()) { continue; }
                     ev = 1;
                 }
+                // ---- CARDS4 JAYA, FIERY NEGOTIATOR (SpellEffects.h ApplyLoyaltyAbility / ResolveJayaImpulse) ----
+                else if (ab.effect == "monk_token_11_prowess")
+                {
+                    // +1: a 1/1 prowess Monk that attacks from next turn. Ordering score only (the rollout prices it).
+                    ev = DMG * std::max(0, ExpectedAttacks(state) - 1);
+                    if (ev <= 0) { ev = 1; }
+                }
+                else if (ab.effect == "impulse_exile_choose_one")
+                {
+                    // -1: the KEEP is SEARCHED -- one action per keep rank (Action::ponder_keep 0 = the provider's front,
+                    // 1 = the other; ApplyLoyaltyAbility's cast_take). An empty library still lets it be activated (it
+                    // spends loyalty and exiles nothing): one action. A human gets both too and is re-asked at
+                    // resolution (the dig chooser's preselect).
+                    const auto& jlib = ap.library;   // a Library (operator[] / size(), as everywhere else here)
+                    int look = std::min(std::max(0, ab.amount), static_cast<int>(jlib.size()));
+                    // Same-name looks are ONE choice (the sound identity fold: either keep leaves the same hand, the
+                    // same exile contents and the same library) -- one action, not two tied variants.
+                    if (look >= 2 && jlib[0].m_name == jlib[1].m_name) { look = 1; }
+                    for (int r = 0; r < std::max(1, look); ++r)
+                    {
+                        Action a;
+                        a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
+                        a.hand_index = -1; a.cost = ManaCost{}; a.sac_source_id = p.card.m_number;
+                        a.loyalty_ability = li; a.ponder_keep = static_cast<decltype(a.ponder_keep)>(r);
+                        a.eval = std::max(1, DMG / 2 - r); a.is_noncreature = true;
+                        actions.push_back(std::move(a));
+                        if (HumanPlayActive()) { break; }   // the human picks at resolution
+                    }
+                    continue;
+                }
+                else if (ab.effect == "attack_trigger_damage_target_creature")
+                {
+                    // -2: "target creature an opponent controls" -- one action per legal target (searched; the
+                    // damage_target_creature shape), none without one (not activatable, CR 601.2c / 602.2b).
+                    for (const Permanent& q : state.battlefield)
+                    {
+                        if (!q.card.IsCreature() && !q.is_animated) { continue; }
+                        if (q.controller_index == state.active_player_index) { continue; }
+                        if (OpposingUntargetable(state, q, state.active_player_index)) { continue; }
+                        Action a; a.kind = Action::Kind::ActivateLoyalty; a.card_name = p.card.m_name;
+                        a.hand_index = -1; a.cost = ManaCost{}; a.sac_source_id = p.card.m_number; a.loyalty_ability = li;
+                        a.enchant_target = q.card.m_number; a.eval = 1; a.is_noncreature = true;
+                        actions.push_back(std::move(a));
+                    }
+                    continue;
+                }
+                else if (ab.effect == "emblem_copy_red_instant_sorcery") { ev = ab.amount * 3 * DMG; }
                 else if (ab.effect == "exile_top_cast_or_damage")
                 {
                     Action a;
@@ -87882,6 +87930,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         int asc_copy_n = 0;
         if (!rip_precast)
         { asc_copy_n = AscensionCopiesAccepted(AscensionCopyTriggers(state, state.active_player_index, def), riders.asc_copies); }
+        // CARDS4 Jaya -8 emblem copies: read at the same point (a copy is not cast, so rip_precast takes none).
+        const int jaya_copy_n = rip_precast ? 0 : JayaEmblemCopies(state, state.active_player_index, def);
         if (!rip_precast)   // a ripple cast fired these at its cast (the handler; PushFreeCast's order)
         {
             // W1-1 E: an Archmage of Echoes token copy's own ETB pins (lockstep: AIEngine::CastSpellFromHand).
@@ -87971,6 +88021,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // keeping the original's target pin; the riders copied below carry the splice pack, so a copy of a spliced spell
         // re-runs its spliced parts (CR 707.10).
         for (int c = 0; c < asc_copy_n; ++c) { spell_copy_pins.push_back(tutor_target); }
+        // CARDS4 Jaya's -8 emblem: after the Ascension copies (the executor's order), each keeping the original's target.
+        for (int c = 0; c < jaya_copy_n; ++c) { spell_copy_pins.push_back(tutor_target); }
         // W1-6 COPY RIDER: one copy per copier cast, after the Ascension copies (the executor's order), each keeping the
         // original's target pin (the copy's new-target choice is the copied spell's own pin family; see SpellEffects.h).
         for (int c = 0; c < copy_rider_cast; ++c) { spell_copy_pins.push_back(tutor_target); }
@@ -90212,12 +90264,9 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         { ResolvePackHunt(state, state.active_player_index, def, tutor_target); }
         // Silundi Vision / Peer Through Depths (W1-3): the shared look-take dig (executor twin in EffectHandler::ResolveImpl,
         // lockstep); the plan's etb-dig pin is in scope (ScriptedEtbDig around the apply).
+        // CARDS4: the shared dispatcher (the multi take for Dig Through Time; else exactly the old single-take call).
         if (!remand_countered && def.params.cast_dig_count > 0)
-        {
-            (void)PerformLookTakeDig(state, state.active_player_index, def.params.cast_dig_count, def.params.cast_dig_types,
-                                     /*max_mv=*/-1, def.card.m_name.str(), nullptr, def.params.cast_dig_bottom_random,
-                                     def.params.cast_dig_mandatory);   // W1-6 Impulse: a mandatory take
-        }
+        { (void)PerformCastDig(state, state.active_player_index, def); }
 
         // Approach of the Second Sun (W1-3): the win, or the card seventh from the top of its owner's library INSTEAD of
         // the graveyard (shared resolver; executor twin in EffectHandler::ResolveImpl before MoveToGraveyard, lockstep).
@@ -94776,6 +94825,8 @@ static void SimulateOneCombat(GameState& state, bool additional)
     // before the Adeline token block, for the same CR 508.4 reason as the quest counters above.
     // Mirrors GameEngine::CombatPhase (executor) -- lockstep.
     ApplyAttackTriggerDamage(state, active, atk_idx);
+    // CARDS4 Jaya -2's delayed "whenever you attack this turn" trigger. Mirrors GameEngine::CombatPhase (lockstep).
+    FireJayaAttackMark(state, active, atk_idx);
 
     // Tectonic Giant's modal attack trigger. Mirrors GameEngine::CombatPhase (lockstep).
     ApplyAttackModalTriggers(state, active, atk_idx);
@@ -95511,6 +95562,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     state.permanent_left_under_control_this_turn = false;
     state.player_dealt_damage_this_turn = {};   // Needle Drop's damaged-this-turn (lockstep w/ GameEngine::UntapStep)
     state.combat_damage_prevented_this_turn = false;   // Kami of False Hope (lockstep w/ GameEngine::UntapStep)
+    state.jaya_attack_mark = 0;   // CARDS4 Jaya -2: "this turn" (lockstep w/ GameEngine::UntapStep)
     ClearFlashbackGrants(state);   // P5 Snapcaster's "until end of turn" grants (lockstep w/ GameEngine::CleanupStep)
     state.ripple_script = RippleScript{};    // the ripple chain script is turn-scoped (lockstep w/ GameEngine::UntapStep)
     state.noncombat_damage_received_this_turn = {};
@@ -106548,7 +106600,8 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
                      || eff == "draw_lose_life"                                       // W1-2 Ob +1
                      || eff == "look_take_dig"                                        // W1-2 Narset -2
                      || (eff == "look_top_take_pay_life_mv" && a.ponder_keep == 1)    // W1-2 Sorin +1 take
-                     || (eff == "wish_artifact_or_own_exile" && !a.tutor_target.empty()))   // P16 Karn -2
+                     || (eff == "wish_artifact_or_own_exile" && !a.tutor_target.empty())   // P16 Karn -2
+                     || eff == "impulse_exile_choose_one")                             // CARDS4 Jaya -1 (staged card)
                     && BpPutInHandEnabled() && BpHandEntryEnabled()) { mask |= 1 << 10; }
             }
         }
@@ -111567,6 +111620,13 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                             FoldSameNameDigRanks(examined, ranked);
                         }
                         k = ranked.size();
+                        // CARDS4 (Dig Through Time, cast_dig_take > 1): the pin indexes the multi-take candidate list
+                        // (every distinct name-multiset pick, LookTakeMultiCandidates) -- the list resolution reads.
+                        if (d->params.cast_dig_take > 1)
+                        {
+                            k = LookTakeMultiCandidates(state, state.active_player_index, examined,
+                                                        d->params.cast_dig_types, d->params.cast_dig_take).size();
+                        }
                     }
                     for (std::size_t c = 1; c < k; ++c)
                     {
@@ -123742,6 +123802,8 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
         // W1-7 S5: Norin's pending battlefield returns (value-gated: empty for every deck without the card).
         for (int code : state.delayed_bf_returns)
         { mix(0xD1BF0E71ull); mix(static_cast<std::uint64_t>(static_cast<std::uint32_t>(code))); }
+        // CARDS4 Jaya -2's this-turn attack mark (value-gated: 0 for every deck without the card).
+        if (state.jaya_attack_mark != 0) { mix(0x1A7A2001ull); mix(static_cast<std::uint64_t>(static_cast<std::uint32_t>(state.jaya_attack_mark))); }
         if (state.boundary_dredge_active) { mix(0xD0ED6E13ull + state.scripted_boundary_dredge_cursor); }
         if (state.scripted_boundary_klothys >= 0) { mix(0x4B4C4F54ull + state.scripted_boundary_klothys); }
         if (state.scripted_boundary_keranos >= 0) { mix(0x4B455241ull + state.scripted_boundary_keranos); }
@@ -125547,6 +125609,8 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         { Fold(k, 0xE3B1E); Fold(k, static_cast<uint64_t>(p.emblem_team_pump)); }
         if (p.emblem_draw_life_loss > 0)   // W1-2 Ob Nixilis -8 emblem: every later draw drains its holder
         { Fold(k, 0x0B8E1); Fold(k, static_cast<uint64_t>(p.emblem_draw_life_loss)); }
+        if (p.emblem_copy_red_is > 0)   // CARDS4 Jaya -8 emblem: every later red instant / sorcery is copied
+        { Fold(k, 0x1A7A8); Fold(k, static_cast<uint64_t>(p.emblem_copy_red_is)); }
         // Hollow One cycle/discard-count: identical shape and reasoning again -- future-determining
         // only for a SAME-TURN cast that reads it, gated on the hand actually holding a
         // cost_less_per_cycle_or_discard card AND the count being nonzero, so every deck without

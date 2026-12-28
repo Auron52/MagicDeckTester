@@ -13446,6 +13446,11 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         const int asc = AscensionCopiesAccepted(AscensionCopyTriggers(state, state.active_player_index, *def),
                                                 riders.asc_copies);
         for (int c = 0; c < asc; ++c) { spell_copy_pins.push_back(tutor_target); }
+        // CARDS4 Jaya, Fiery Negotiator's -8 emblem: "copy it twice" per emblem for a red instant / sorcery we cast (a
+        // trigger, not optional), each copy keeping the original's target (PARTIAL: see JayaEmblemCopies). After the
+        // Ascension copies; the rollout's SPELL-COPY list appends in the same place.
+        const int jaya = JayaEmblemCopies(state, state.active_player_index, *def);
+        for (int c = 0; c < jaya; ++c) { spell_copy_pins.push_back(tutor_target); }
     }
     // On-cast triggers fire when the spell is cast (CR 603.3), before it resolves.
     {

@@ -17095,6 +17095,47 @@
    }
   },
   {
+   "name": "Jaya, Fiery Negotiator",
+   "mana_cost": "{2}{R}{R}",
+   "types": [
+    "Planeswalker"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [
+    "Jaya"
+   ],
+   "keywords": [],
+   "oracle_text": "+1: Create a 1/1 red Monk creature token with prowess.\n−1: Exile the top two cards of your library. Choose one of them. You may play that card this turn.\n−2: Choose target creature an opponent controls. Whenever you attack this turn, Jaya deals damage equal to the number of attacking creatures to that creature.\n−8: You get an emblem with \"Whenever you cast a red instant or sorcery spell, copy it twice. You may choose new targets for the copies.\" [CARDS4 (2026-12-28). Loyalty 4; one loyalty ability per turn at sorcery speed (ActivateLoyalty), usable the turn she enters. +1 monk_token_11_prowess: the shared CreateToken, a 1/1 red Monk with Prowess (FireProwessFor reads the token's keyword); also a cast-turn activation variant. -1 impulse_exile_choose_one (amount 2): exile the top two; the KEEP is SEARCHED (two ActivateLoyalty variants, ponder_keep 0 = the provider's SituationalCardRank front / 1 = the other; re-decided after the look under the blind search; a human picks with the dig chooser, role impulse_keep); the kept card is STAGED playable THIS TURN only (a land through the land drop), the other stays exiled; the staged card opens the hand-entry breakpoint (site 10) so it can be played the same main phase. Not a draw. -2 attack_trigger_damage_target_creature: legal only with an opposing creature (one variant per target, searched); marks it for THIS TURN (GameState::jaya_attack_mark); at each declare-attackers step of the turn in which we attack, Jaya deals damage equal to the number of attacking creatures to it, before blockers (FireJayaAttackMark, both worlds; 'that creature' is not targeted again, so a later hexproof does not stop it; nothing once it left the battlefield). One mark per turn (a second -2 after a legend-rule swap replaces it: disclosed). -8 emblem_copy_red_instant_sorcery (amount 2): Player::emblem_copy_red_is; each red instant or sorcery we CAST is copied twice per emblem through P12's spell-copy machinery (copies are not cast: no prowess, no Shrine counter, no further copies; they resolve before the original). PARTIAL, disclosed: each copy KEEPS the original's target (CR 707.10c 'you may choose new targets' -- the Pyromancer Ascension precedent; the per-copy new-target axis is a hook, docs/design/spell-copy-p12.md); a copy of an untargeted spell (Pyroclasm, Ruination) has no choice. DUEL: the -2 trigger resolves inline at declare attackers (no separate response window for it, disclosed); the emblem is not sent over the duel channel (it only affects our own casts).]",
+   "template": "custom",
+   "parameters": {
+    "loyalty_start": 4,
+    "loyalty_abilities": [
+     {
+      "delta": 1,
+      "effect": "monk_token_11_prowess",
+      "amount": 1
+     },
+     {
+      "delta": -1,
+      "effect": "impulse_exile_choose_one",
+      "amount": 2
+     },
+     {
+      "delta": -2,
+      "effect": "attack_trigger_damage_target_creature",
+      "amount": 0
+     },
+     {
+      "delta": -8,
+      "effect": "emblem_copy_red_instant_sorcery",
+      "amount": 2
+     }
+    ]
+   }
+  },
+  {
    "name": "Watery Grave",
    "mana_cost": "",
    "types": [
@@ -23797,6 +23838,7 @@
   },
   {
    "name": "Embereth Shieldbreaker",
+   "scryfall_name": "Embereth Shieldbreaker // Battle Display",
    "mana_cost": "{1}{R}",
    "types": [
     "Creature"
@@ -24240,6 +24282,28 @@
    "parameters": {
     "draw": 3,
     "delve": true
+   }
+  },
+  {
+   "name": "Dig Through Time",
+   "mana_cost": "{6}{U}{U}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [
+    "Delve"
+   ],
+   "oracle_text": "Delve (Each card you exile from your graveyard while casting this spell pays for {1}.)\nLook at the top seven cards of your library. Put two of them into your hand and the rest on the bottom of your library in any order. [CARDS4 (2026-12-28). DELVE: the shared P5 route (CardParams::delve; Treasure Cruise) -- k <= the generic part left after every reducer (never the {U}{U}; at most 6), k <= the graveyard, the spell never delves itself, mana value stays 8, the exile is paid at casting (a countered Dig keeps them exiled). k is the searched delve cast axis (Action::delve_count), WHICH cards the searched delve pick (distinct name multisets, provider-ordered). LOOK-TAKE TWO: the shared CAST look-take dig (cast_dig_count 7 + cast_dig_types [\"Card\"] + cast_dig_mandatory) with cast_dig_take 2 -> PerformLookTakeDigMulti: look at min(7, library), put exactly min(2, looked) into hand (HandEntryReason::Dig -- NOT a draw: no draw triggers, not capped by Narset or a draw cap, not counted as a draw), the rest on the bottom. WHICH two is ONE searched choice over every distinct name-multiset pair (LookTakeMultiCandidates, at most 21; the cast-dig rank pin Plan::etbdig_choice), re-decided after the look under the blind (non-clairvoyant) search, asked card by card of a human. 'In any order' -> look order: the bottom order is unobservable until the library is drawn through (an identity fold, disclosed). An empty library: the spell does nothing (no deck-out: it is not a draw). DUEL: offered at the other side's END STEP by the own-instant window (one option per affordable delve count k, the delve pick an OwnerChoose at the cast, the look-take pick EotResolveSearched's swept rank pin); the active side's counters may answer it. GOLDFISH: no opponent's-end-step instant window exists there, so it is cast in our own main phases (a known gap shared with every own-turn draw instant).]",
+   "template": "custom",
+   "parameters": {
+    "delve": true,
+    "cast_dig_count": 7,
+    "cast_dig_types": [
+     "Card"
+    ],
+    "cast_dig_mandatory": true,
+    "cast_dig_take": 2
    }
   },
   {
