@@ -122,6 +122,111 @@ inline void AppendActionAxes(std::string& s, const Action& a, const GameState* r
         for (int i = 0; i < kMaxModalModes; ++i)
         { if (a.modal.Has(i) && a.modal.tgt[static_cast<std::size_t>(i)] != 0) { s += "/" + TargetKey(a.modal.tgt[static_cast<std::size_t>(i)], root); } }
     }
+    // THE AXES THE KEY STILL MERGED (logs/duel/rootkey-unpayable.md section 1, 2026-12-28). Every field below is one the
+    // enumeration varies across sibling plans (the plan signature keys it: PlanSignatureFast) and both apply worlds
+    // execute as pinned, decided from visible information at the root. Without a token, plans that differ only there
+    // were ONE vote candidate: each sample scored its own preferred variant and the vote played the lowest proposing
+    // world's variant, an arbitrary representative. A sound refinement: it splits only what was wrongly merged. Left
+    // out on purpose, as before: post-reveal pins (scry_pin, ponder_keep, cont_pins -- the real game's chooser decides
+    // them after the reveal) and bookkeeping that names no decision (hand_index, equiv_tag/ord, cost, def, needs_cast_mask).
+    if (a.untap_pin != 0) { tok("untap", a.untap_pin); }
+    if (a.dies_tuck != 0) { tok("tuck", a.dies_tuck); }
+    if (a.legend_keep != 0) { tok("lk", a.legend_keep); }
+    if (!a.exchange_pin.empty()) { s += " #xc" + a.exchange_pin.str(); }
+    if (!a.pitch_name.empty()) { s += " #pitch" + a.pitch_name.str(); }
+    if (!a.remand_by.empty()) { s += " #rm" + a.remand_by.str(); }
+    if (!a.remand_chain_by.empty()) { s += " #rc" + a.remand_chain_by.str(); }
+    if (a.remand_discard != 0) { tok("rx", a.remand_discard); }
+    if (a.gy_card_number != 0) { s += " #gn" + TargetKey(a.gy_card_number, root); }
+    if (a.gy_cast_source_id >= 0) { tok("lu", a.gy_cast_source_id); }
+    if (a.delve_pick >= 0) { tok("dpick", a.delve_pick); }
+    if (!a.discard_name.empty()) { s += " #dn" + a.discard_name.str(); }
+    if (a.convoke_plan_pip != 0 || a.convoke_plan_other != 0) { tok("cpp", a.convoke_plan_pip); tok("cpo", a.convoke_plan_other); }
+    if (a.copy_rider_n > 0) { tok("cr", a.copy_rider_n); }
+    if (a.asc_copies >= 0) { tok("asc", a.asc_copies); }
+    if (a.loop_count != 0) { tok("loop", a.loop_count); }
+    if (!a.trick_hand_target.empty()) { s += " #th" + a.trick_hand_target; }
+    if (a.trick_put_target) { s += " #tput"; }
+    if (!a.attach_equip_hand.empty()) { s += " #eqh" + a.attach_equip_hand.str(); tok("eqo", a.attach_equip_hand_ord); }
+    if (a.seed_pay_split != 0) { tok("ps", a.seed_pay_split); }
+    if (a.dig_sacrifice) { s += " #digsac"; }
+    if (!a.victim_name.empty()) { s += " #vn" + a.victim_name.str(); }
+    if (a.madness_choice >= 0) { tok("mad", a.madness_choice); tok("marm", a.madness_arm); }
+    if (a.madness_target != 0) { s += " #mt" + TargetKey(a.madness_target, root); }
+    if (a.mint_gain != 0) { tok("mint", a.mint_gain); }
+    if (a.mint_magnet || a.mint_hand_magnet) { tok("mag", (a.mint_magnet ? 1 : 0) + (a.mint_hand_magnet ? 2 : 0)); }
+    if (a.crackle_targets >= 0) { tok("crk", a.crackle_targets); }
+    if (a.alt_cost && a.direct_damage == 0) { s += " #uw"; }   // the unbacked free wipe (PlanSignatureFast's #UW)
+    if (a.rock_mana.Total() > 0)   // a land-put credit variant (PlanSignatureFast's #LP)
+    {
+        const ManaPool& m = a.rock_mana;
+        s += " #lp" + std::to_string(m.white) + "." + std::to_string(m.blue) + "." + std::to_string(m.black) + "."
+           + std::to_string(m.red) + "." + std::to_string(m.green) + "." + std::to_string(m.colorless);
+    }
+    if (a.ripple_pinned)   // the ripple chain's script (PlanSignatureFast's #RP): fixed at the cast, before the reveals
+    {
+        tok("rp", a.ripple_reveals); tok("rpt", a.ripple_take_cap); tok("rpm", a.ripple_mask);
+        tok("rpd", a.ripple_decline); tok("rpf", a.ripple_free_tutor); tok("rpv", a.ripple_free_victim);
+    }
+    // A land played as an ACTION (a continuation's PlayLand) carries the land's own sub-decisions.
+    if (!a.land_fetch_target.empty()) { s += " #lft" + a.land_fetch_target.str(); }
+    if (!a.land_face.empty()) { s += " #lface" + a.land_face.str(); }
+    if (a.land_rad_mode >= 0) { tok("lrad", a.land_rad_mode); }
+    if (!a.land_exchange_pin.empty()) { s += " #lxp" + a.land_exchange_pin.str(); }
+}
+// A pin LIST as one token ("#lsp0,3"): emitted only when non-empty, so an unpinned plan's key is unchanged.
+inline void AppendPinList(std::string& s, const char* t, const std::vector<int>& v, const GameState* root = nullptr,
+                          bool numbers = false)
+{
+    if (v.empty()) { return; }
+    s += " #"; s += t;
+    for (std::size_t i = 0; i < v.size(); ++i)
+    {
+        if (i != 0) { s += ","; }
+        s += numbers ? TargetKey(v[i], root) : std::to_string(v[i]);
+    }
+}
+// THE PLAN-LEVEL ROOT DECISIONS the key merged (same section of logs/duel/rootkey-unpayable.md). Each is decided at this
+// main phase from visible information and executed as pinned by both apply worlds (AIEngine::TakeTurn installs the
+// Scripted* scope or state pin from the committed plan). The case that found it: S7__Cyclone__Merfolk__00 seq 43, a held
+// Scalding Tarn activated inside the plan -- ~30 variants differing only in land_search_pins (WHICH land the in-plan
+// fetch takes) and land_search_act_slot (WHEN it is cracked: before the casts, or in the trailing pass after them) were
+// one candidate, every world proposed it, and the vote played world 0's variant: a TAPPED Xander's Lounge cracked after
+// Brainsurge, which could then not be paid. Ranks / card numbers are as the plan carries them (a land-search pin is an
+// index into the provider-ordered pick list, which is built from the side's own known library: the same list on every
+// sample). Left out, as before: post-reveal pins (scry / etbdig / ponder / putback / look_top / keranos -- re-decided
+// after the reveal), later-window pins (combat, end step, cleanup, next upkeep: the window re-decides or the plan's
+// recorded state pin rides along), breakpoint continuations, and metadata (value, groups, move_tier, labels).
+inline void AppendPlanAxes(std::string& s, const TurnSolver::Plan& p, const GameState* root)
+{
+    auto tok = [&s](const char* t, long long v) { s += " #"; s += t; s += std::to_string(v); };
+    if (p.land_slot != 0) { tok("lslot", p.land_slot); }
+    if (p.rad_mode >= 0) { tok("rad", p.rad_mode); }   // the land's entry pin: a shock's pay (1) / tapped (0), a colour
+    if (p.bounce_choice >= 1) { tok("bounce", p.bounce_choice); }
+    if (!p.land_exchange_pin.empty()) { s += " #lx" + p.land_exchange_pin.str(); }
+    if (p.tutor_choice >= 0) { tok("tut", p.tutor_choice); }
+    AppendPinList(s, "sac", p.sac_pins);
+    AppendPinList(s, "lsp", p.land_search_pins);
+    if (p.land_search_act_slot != -1) { tok("lsa", p.land_search_act_slot); }
+    if (p.land_search_before_land) { s += " #lsb"; }
+    if (p.landfall_target_choice >= 0) { tok("lft", p.landfall_target_choice); }
+    if (p.cast_trigger_target_choice >= 0) { tok("ctt", p.cast_trigger_target_choice); }
+    if (p.etbcounter_choice >= 0) { tok("etbc", p.etbcounter_choice); }
+    if (p.sweep_choice >= 0) { tok("sweep", p.sweep_choice); }
+    if (p.le_fire_choice >= 0) { tok("lef", p.le_fire_choice); }
+    if (p.saga_ch1_choice >= 0) { tok("sch1", p.saga_ch1_choice); }
+    if (p.searched_order) { s += " #so"; }
+    if (p.soulbond_decline) { s += " #nosb"; }
+    AppendPinList(s, "champ", p.champion_pins);
+    AppendPinList(s, "tera", p.call_tera_choices);
+    AppendPinList(s, "dredge", p.dredge_pins, root, /*numbers=*/true);
+    AppendPinList(s, "refl", p.reflect_targets, root, /*numbers=*/true);
+    AppendPinList(s, "inc", p.incinerator_targets, root, /*numbers=*/true);
+    if (!p.exchange_entry_pins.empty())
+    {
+        std::vector<int> v(p.exchange_entry_pins.begin(), p.exchange_entry_pins.end());
+        AppendPinList(s, "xe", v, root, /*numbers=*/true);
+    }
 }
 // The dig axis token (MTG_DIG_SEARCHED_CHOICE's Plan::dig_choice): 2 = the base (the provider's dig gate runs), 1 = dig
 // while affordable, 0 / -1 = no searched dig (0: the twin, the loop suppressed; -1: no sibling exists at this root).
@@ -164,6 +269,7 @@ inline std::string RootKey(const TurnSolver::Plan& p, const GameState* root = nu
     {
         if (p.tapmode_choice != 0) { s += " #tap" + std::to_string(p.tapmode_choice); }
         if (p.freshmode_choice != 0) { s += " #fresh" + std::to_string(p.freshmode_choice); }
+        AppendPlanAxes(s, p, root);
         s += DigToken(p.dig_choice);   // LAST (see KeyAxesOn)
     }
     return s;
@@ -232,6 +338,35 @@ inline int SampleValue(const std::string& want, const std::string& got, int win_
     if (got == want) { return win_turn; }
     if (got == "<none>" && admitted > 0) { return max_turns + 1; }
     return -1;
+}
+
+// A WORLD THAT DID NOT OFFER A LINE THE SIDE'S OWN VIEW OFFERS (logs/duel/rootkey-unpayable.md section 3). `v` is
+// candidate c's value on world k (SampleValue: -1 = absent), `v0` its value on world 0, the side's own view of the real
+// state. A root plan is built from the side's own hand and board, which every world shares; when world 0 offers it and
+// world k does not, what differs is something only that world holds (its forecast of the opponent, its sampled library
+// order feeding a provider rule or an axis width). That is that world's OUTCOME, not proof the line is illegal: it was
+// scored -1 and the candidate DROPPED, so one world's enumeration quirk removed a line legal in the real game
+// (S7__Cyclone__MBurn__02 seq 63, three Seething Song + Cyclone lines). Now it scores no-win there (the pessimistic
+// value, so it can only lose the vote on that world). A plan world 0 does not offer stays absent: it names something
+// the real view does not have.
+inline int AbsentAsNoWin(int v, int k, bool v0_known, int v0, int max_turns)
+{
+    return (v < 0 && k > 0 && v0_known && v0 >= 0) ? max_turns + 1 : v;
+}
+// THE IDLE PASS AS A LINE (same section). The vote keeps a candidate only with a line to play, and a candidate's line is
+// taken only from a search whose root returned it -- which a no-win search never does (FSLineWin returns no line). The
+// idle pass is rarely a world's own proposal, so a pass that won nowhere had no line and was DROPPED as "not playable
+// on every world" (S7__MBurn__Cyclone__00 seq 72, __02 seq 51), against the USER hard rule that "do nothing more" is
+// always an option at every search root. Its line is this: no land, no cast, this phase only.
+inline TurnSolver::SearchLine PassLine(bool is_pre_combat, int max_turns)
+{
+    TurnSolver::SearchLine l;
+    l.win_turn = max_turns + 1;
+    TurnSolver::PhasePlan pp;
+    pp.is_pre_combat = is_pre_combat;
+    pp.plan.land_decided = true;   // "do nothing more": the drop deliberately not made
+    l.phases.push_back(std::move(pp));
+    return l;
 }
 
 // THE AGGREGATE (one candidate's values on the K samples; win turn, max_turns + 1 = no win in that sample).

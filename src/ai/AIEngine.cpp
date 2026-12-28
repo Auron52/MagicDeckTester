@@ -5385,6 +5385,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             }
                         }
                         std::vector<std::string> cand;   // candidate keys: sample order (sample 0 = the K = 1 answer first)
+                        std::map<std::string, TurnSolver::SearchLine> prop_lines;   // a completeness proposal's own line
                         auto add_cand = [&](const std::string& key)
                         {
                             if (key == "<none>") { return false; }
@@ -5502,6 +5503,10 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                         // absent (-1). nck::SampleValue.
                                         values[c][kk] = nck::SampleValue(cand[c], got, pl.win_turn,
                                                                          nck::t_filter.admitted, m_max_turns);
+                                        // Offered by the side's own view, missing here: this world's no-win (NcK.h
+                                        // AbsentAsNoWin). DEFAULT ON, a completeness fix (no lever).
+                                        values[c][kk] = nck::AbsentAsNoWin(values[c][kk], k, known[c][0] != 0,
+                                                                           values[c][0], m_max_turns);
                                         if (values[c][kk] < 0 && (s_fd_trace || EnvOn("MTG_NCK_TRACE")))
                                         {
                                             std::fprintf(stderr, "[nc-k]   absent cand %zu k=%d admitted=%d got {%s}\n",
@@ -5614,7 +5619,12 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                         vp_here ? m_profile.value_play.escalation_r : -1.0,
                                         /*allow_chain_tape=*/!m_in_rollout);
                                     extra += xb.Used();
-                                    add_cand(nck::RootKey(xl, &views[static_cast<std::size_t>(k)]));
+                                    {
+                                        // Keep the proposing search's line: a candidate that then wins nowhere is never
+                                        // handed a line by its scoring searches (FSLineWin returns none on a no-win).
+                                        const std::string xk = nck::RootKey(xl, &views[static_cast<std::size_t>(k)]);
+                                        if (add_cand(xk) && !xl.phases.empty()) { prop_lines.emplace(xk, xl); }
+                                    }
                                 }
                                 if (cand.size() == before) { break; }   // no root plan left unscored on any sample
                                 ++rounds;
@@ -5632,6 +5642,14 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     const int v = values[c][kk];
                                     absent = absent || v < 0;
                                     nowin += v > m_max_turns ? 1 : 0;
+                                }
+                                // A candidate playable on every world with no line of its own (it won nowhere): the
+                                // line its proposing search returned, and for the idle pass the pass itself (NcK.h
+                                // PassLine; the USER hard rule: "do nothing more" is always an option).
+                                if (!absent && bounded[c] == 0 && cline[c].phases.empty())
+                                {
+                                    if (cand[c] == "<pass>") { cline[c] = nck::PassLine(is_pre_combat_main, m_max_turns); }
+                                    else if (auto it = prop_lines.find(cand[c]); it != prop_lines.end()) { cline[c] = it->second; }
                                 }
                                 if (absent || cline[c].phases.empty() || bounded[c] != 0) { ++dropped; continue; }
                                 agg_vals.push_back(values[c]);

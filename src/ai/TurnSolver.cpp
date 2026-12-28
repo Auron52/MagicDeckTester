@@ -1655,6 +1655,13 @@ thread_local std::uint64_t g_dropped_cast_count = 0;
 // ... and the NAMES, for the one caller that wants to label rather than just detect. Null on every
 // other path, so the drop site pays one null check and the search's rollouts allocate nothing.
 thread_local std::vector<std::string>* g_enum_drop_names = nullptr;
+// MTG_DROPPED_LOSES_TIE (DEFAULT ON; =0 restores plan.value alone): SolveWithLookahead's last tie-break ranks a candidate
+// whose root apply dropped a declared cast after one that made every cast (logs/duel/rootkey-unpayable.md section 2).
+static bool DroppedLosesTieOn()
+{
+    static const bool on = EnvOn("MTG_DROPPED_LOSES_TIE", true);
+    return on;
+}
 
 // THE ATTACH-ORDER PROBE (the human cast-ORDER menu only). Armed by AttachCastProbeScope around a trial
 // apply of one ordering; apply_one records, for the top-level plan casts: a HUMAN target-less
@@ -120689,17 +120696,70 @@ static void DuelLandTimingFold(const GameState& state, bool is_pre_combat, std::
         for (std::size_t j = 1; j < p.land_search_pins.size(); ++j) { k += "," + std::to_string(p.land_search_pins[j]); }
         fkey[i] = std::move(k);
     }
-    std::unordered_set<std::string> fshock_tapped;
-    for (std::size_t i = 0; i < plans.size(); ++i) { if (fshock[i] == 2) { fshock_tapped.insert(fkey[i]); } }
-    std::unordered_set<std::string> tapped, held, plain_land, plain_noland;
-    plain_noland.insert(key_of(TurnSolver::Plan{}, false));   // the pass: "do nothing" is always a twin
+    // THE TWIN MUST REALLY MAKE THOSE ACTIONS (logs/duel/rootkey-unpayable.md section 2). The twins are matched on the
+    // DECLARED actions, but the enumeration's subset gate is an upper bound by design (it never rejects a payable subset,
+    // so it admits some it cannot pay: a coloured ritual's float is credited beside the sources that must pay for the
+    // ritual itself -- SequencedRitualCredit checks each ritual alone against the board, never the board LEFT after it).
+    // A cheaper twin that cannot pay its declared casts does not "make the same actions": the apply drops the unpaid
+    // cast. Dropping its costlier twin then deleted the only line that makes them -- a lossy prune, unfindable at any
+    // budget. S7__Cyclone__Stompy__01 seq 47: "Watery Grave TAPPED: Seething Song + Brainsurge + Long-Term Plans" is
+    // admitted (two Islands + two Mountains + RRRRR cover the bag), dropped its PAID twin, and the apply could not pay
+    // Long-Term Plans; the paid Grave was the line that kept a blue/black source for the Toxic Deluge Brainsurge drew.
+    // So a twin counts only when its actions pay AS EXECUTED (SubsetPayableAsExecuted, the executor's payer) on the
+    // board its own land entry makes. The fetch activations are left out of the bill: they cost life, make no mana, and
+    // every twin with one fetches a land that enters TAPPED (the fetched-shock tapped answer), so the board without the
+    // crack is the board the casts really see. A twin whose land is positioned after casts (land_slot != 0) or whose
+    // entry cannot be replayed is not verified, so its sibling is kept. Only REMOVES drops: every plan kept before is kept.
+    std::vector<signed char> twin_ok(plans.size(), -1);
+    auto twin_pays = [&](std::size_t j) -> bool
+    {
+        if (twin_ok[j] >= 0) { return twin_ok[j] != 0; }
+        const TurnSolver::Plan& t = plans[j];
+        bool ok = true;
+        std::vector<Action> bill;
+        for (const Action& a : t.actions) { if (!is_fetch_act(a)) { bill.push_back(a); } }
+        if (!bill.empty())
+        {
+            if (t.land_slot != 0) { ok = false; }
+            else
+            {
+                GameState copy = state;
+                if (!t.land_to_play.empty()
+                    && !PlayLandByName(copy, t.land_to_play, t.fetch_target, true, t.land_face, t.rad_mode,
+                                       t.land_from_top, t.land_from_gy, t.land_exchange_pin.str()))
+                { ok = false; }
+                else
+                {
+                    std::vector<int> sel(bill.size());
+                    for (std::size_t k = 0; k < sel.size(); ++k) { sel[k] = static_cast<int>(k); }
+                    ok = SubsetPayableAsExecuted(copy, bill, sel);
+                }
+            }
+        }
+        twin_ok[j] = ok ? 1 : 0;
+        return ok;
+    };
+    // key -> the plans holding it; `has` asks whether one of them really pays (the pass, index -1, always does).
+    using TwinMap = std::unordered_map<std::string, std::vector<int>>;
+    auto has = [&](const TwinMap& m, const std::string& k) -> bool
+    {
+        auto it = m.find(k);
+        if (it == m.end()) { return false; }
+        for (int j : it->second) { if (j < 0 || twin_pays(static_cast<std::size_t>(j))) { return true; } }
+        return false;
+    };
+    TwinMap fshock_tapped;
+    for (std::size_t i = 0; i < plans.size(); ++i) { if (fshock[i] == 2) { fshock_tapped[fkey[i]].push_back(static_cast<int>(i)); } }
+    TwinMap tapped, held, plain_land, plain_noland;
+    plain_noland[key_of(TurnSolver::Plan{}, false)].push_back(-1);   // the pass: "do nothing" is always a twin
     for (std::size_t i = 0; i < plans.size(); ++i)
     {
         if (acts[i]) { continue; }
-        if (cls[i] == kShockTapped) { tapped.insert(key_of(plans[i], true)); }
-        if (cls[i] == kHold) { held.insert(key_of(plans[i], true)); }
-        if (cls[i] != kCrack) { plain_land.insert(key_of(plans[i], true)); }
-        if (plans[i].land_to_play.empty()) { plain_noland.insert(key_of(plans[i], false)); }
+        const int ii = static_cast<int>(i);
+        if (cls[i] == kShockTapped) { tapped[key_of(plans[i], true)].push_back(ii); }
+        if (cls[i] == kHold) { held[key_of(plans[i], true)].push_back(ii); }
+        if (cls[i] != kCrack) { plain_land[key_of(plans[i], true)].push_back(ii); }
+        if (plans[i].land_to_play.empty()) { plain_noland[key_of(plans[i], false)].push_back(ii); }
     }
     const bool defer_shock = is_pre_combat && state.uses_second_main && SearchedPlayActive() && g_bp_enum_depth == 0
                           && !TurnSolver::InBpContinuation();
@@ -120748,13 +120808,13 @@ static void DuelLandTimingFold(const GameState& state, bool is_pre_combat, std::
         const TurnSolver::Plan& p = plans[i];
         if ((cls[i] != kOther || acts[i]) && extra_drop_open(p)) { continue; }
         bool d = false;
-        if (cls[i] == kShockPay) { d = tapped.count(key_of(p, true)) != 0; }
-        else if (cls[i] == kCrack) { d = held.count(key_of(p, true)) != 0; }
-        else if (cls[i] == kShockTapped && defer_shock && !acts[i]) { d = plain_noland.count(key_of(p, false)) != 0; }
+        if (cls[i] == kShockPay) { d = has(tapped, key_of(p, true)); }
+        else if (cls[i] == kCrack) { d = has(held, key_of(p, true)); }
+        else if (cls[i] == kShockTapped && defer_shock && !acts[i]) { d = has(plain_noland, key_of(p, false)); }
         // WP-L item 1: a fetched shock PAID when its TAPPED twin makes the same actions ("needed now" -> paid).
-        if (!d && fshock[i] == 1) { d = fshock_tapped.count(fkey[i]) != 0; }
+        if (!d && fshock[i] == 1) { d = has(fshock_tapped, fkey[i]); }
         if (!d && acts[i] && cls[i] != kCrack)
-        { d = (p.land_to_play.empty() ? plain_noland.count(key_of(p, false)) : plain_land.count(key_of(p, true))) != 0; }
+        { d = p.land_to_play.empty() ? has(plain_noland, key_of(p, false)) : has(plain_land, key_of(p, true)); }
         if (d) { drop[i] = 1; ++n_drop; }
     }
     if (n_drop == 0) { return; }
@@ -148171,6 +148231,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         int       pass_best_inf    = -1;                   // ...and its winning rollout's inf stamp
         int       pass_best_own    = INT_MIN;              // ...and our life after its own turn (WP-L item 3)
         double    pass_best_lcost  = 0.0;                  // ...and that life's danger cost (MTG_DUEL_LIFE_LEAF)
+        bool      pass_best_drops  = false;                // ...and whether its root apply dropped a declared cast
         bool      pass_has_best    = false;
         if (rt_on) { rt_pass.clear(); }   // the root candidate recorder: this pass's scores
         if (wp_on) { wp_pass.clear(); }
@@ -149321,6 +149382,11 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             // counter so each census block below can ask whether THIS apply dropped one of its own
             // casts -- i.e. whether the duplicate state was manufactured by subset optimism.
             const std::uint64_t dd_drops_before = DedupCensusOn() ? g_dropped_cast_count : 0;
+            // THE DECLARED-vs-REALISED TIE-BREAK (logs/duel/rootkey-unpayable.md section 2): did THIS candidate's root
+            // apply drop one of its own declared casts (the subset gate admits some bags the payer cannot pay)? Read
+            // right after the root apply, before any rollout applies a plan of its own.
+            const std::uint64_t root_drops0 = g_dropped_cast_count;
+            bool root_drops = false;
             const std::uint64_t dd_strand_before =
                 DedupCensusOn() ? g_stranded_activation_count : 0;
             const std::uint64_t dd_strand_td_before =
@@ -149386,6 +149452,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                     PrePlanShareArm(la_pps, copy);   // `copy` is a fresh copy of `state` (no cp_shared)
                     const pofold::Harvest po_h = pofold::ApplyMeasured(
                         po_arm_base(plan), po_arm_r0(plan), po_ci, [&] { pb_fold.ArmTable(plan); ApplyPlanDirect(copy, plan, true); });
+                    root_drops = g_dropped_cast_count != root_drops0;
                     etbc_fold.Record(cp_i, ec_w0, budget != nullptr ? budget->Used() : 0, false,
                                      [&] { return BuildDedupKey(copy); });
                     if (etbc_expect >= 0) { etbc_fold.Check(etbc_expect, BuildDedupKey(copy), state.turn_number); }
@@ -149686,6 +149753,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 {
                     const pofold::Harvest po_h = pofold::ApplyMeasured(
                         po_arm_base(plan), po_arm_r0(plan), po_ci, [&] { pb_fold.ArmTable(plan); ApplyPlanDirect(copy, plan, false); });
+                    root_drops = g_dropped_cast_count != root_drops0;
                     etbc_fold.Record(cand_index, ec_w0, budget != nullptr ? budget->Used() : 0, false,
                                      [&] { return BuildDedupKey(copy); });
                     if (etbc_expect >= 0) { etbc_fold.Check(etbc_expect, BuildDedupKey(copy), state.turn_number); }
@@ -150051,6 +150119,14 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             // plan.value. An ORDER among ties only: every candidate is still scored, none is removed.
             else if (own_life_tie && pass_best_own != INT_MIN && own_after != pass_best_own)
             { better = own_after > pass_best_own; }
+            // A PLAN THAT DOES NOT DO WHAT IT SAYS LOSES THE VALUE TIE (logs/duel/rootkey-unpayable.md section 2). The
+            // last key, plan.value, is the enumeration's value of the DECLARED casts; a candidate whose root apply
+            // dropped one of them reached a smaller line than that value claims, so on an equal win turn with nothing
+            // measured between them it took the tie from a plan that really makes its casts (S7__Cyclone__Stompy__02
+            // seq 37: "Watery Grave tapped: Seething Song + Curator", v=1300, off two untapped lands -- no cast at all).
+            // ORDER among exact ties only: every candidate is still scored, a strictly better line still wins.
+            // DEFAULT ON (a correctness fix to a tie-break key); MTG_DROPPED_LOSES_TIE=0 restores the declared value.
+            else if (DroppedLosesTieOn() && root_drops != pass_best_drops) { better = !root_drops; }
             else { better = plan.value > pass_best.value; }
             if (better)
             {
@@ -150062,6 +150138,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 pass_best_inf  = leaf_inf;
                 pass_best_own  = own_after;
                 pass_best_lcost = own_lcost;
+                pass_best_drops = root_drops;
                 pass_has_best  = true;
             }
             esc_pool.push_back(EscEntry{static_cast<int>(ci), win_turn,

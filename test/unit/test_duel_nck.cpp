@@ -216,6 +216,93 @@ TEST_CASE("duel NC K: the root key names the root decision, not its re-solved co
     CHECK_FALSE(nck::t_filter.active);
 }
 
+// logs/duel/rootkey-unpayable.md section 1: every root dimension the plan carries and both worlds execute as pinned is
+// part of the key (S7__Cyclone__Merfolk__00 seq 43: ~30 in-plan fetch variants were ONE candidate and the vote played an
+// arbitrary one -- a tapped Xander's Lounge that stranded Brainsurge). Post-reveal and later-window pins stay merged.
+TEST_CASE("duel NC K: the root key splits every root decision the plan pins (fetch pick, crack slot, shock pay, ...)")
+{
+    EnsureCardsNck();
+    TurnSolver::Plan base;
+    base.land_decided = true;
+    base.land_to_play = "Forest";
+    Action cast;
+    cast.kind = Action::Kind::CastFromHand;
+    cast.card_name = CardNck("Llanowar Elves", 1).m_name;
+    base.actions.push_back(cast);
+    const std::string k0 = nck::RootKey(base);
+    auto differs = [&](auto edit) { TurnSolver::Plan v = base; edit(v); return nck::RootKey(v) != k0; };
+    // Plan-level root decisions: each one splits.
+    CHECK(differs([](TurnSolver::Plan& v) { v.land_search_pins = { 3 }; }));          // which land the in-plan fetch takes
+    CHECK(differs([](TurnSolver::Plan& v) { v.land_search_act_slot = 0; }));          // crack before the casts
+    CHECK(differs([](TurnSolver::Plan& v) { v.land_search_before_land = true; }));
+    CHECK(differs([](TurnSolver::Plan& v) { v.rad_mode = 0; }));                      // a shock land tapped ...
+    CHECK(differs([](TurnSolver::Plan& v) { v.rad_mode = 1; }));                      // ... or paid
+    CHECK(differs([](TurnSolver::Plan& v) { v.land_slot = -1; }));
+    CHECK(differs([](TurnSolver::Plan& v) { v.sac_pins = { 1 }; }));
+    CHECK(differs([](TurnSolver::Plan& v) { v.tutor_choice = 2; }));
+    CHECK(differs([](TurnSolver::Plan& v) { v.bounce_choice = 1; }));
+    CHECK(differs([](TurnSolver::Plan& v) { v.landfall_target_choice = 1; }));
+    CHECK(differs([](TurnSolver::Plan& v) { v.cast_trigger_target_choice = 1; }));
+    CHECK(differs([](TurnSolver::Plan& v) { v.searched_order = true; }));
+    CHECK(differs([](TurnSolver::Plan& v) { v.soulbond_decline = true; }));
+    CHECK(differs([](TurnSolver::Plan& v) { v.etbcounter_choice = 0; }));
+    CHECK(differs([](TurnSolver::Plan& v) { v.sweep_choice = 1; }));
+    // Two different picks are two candidates; the same pick is one.
+    TurnSolver::Plan p1 = base, p2 = base, p3 = base;
+    p1.land_search_pins = { 0 };
+    p2.land_search_pins = { 3 };
+    p3.land_search_pins = { 3 };
+    CHECK(nck::RootKey(p1) != nck::RootKey(p2));
+    CHECK(nck::RootKey(p2) == nck::RootKey(p3));
+    // Action-level root decisions the old key merged.
+    CHECK(differs([](TurnSolver::Plan& v) { v.actions[0].untap_pin = 1; }));
+    CHECK(differs([](TurnSolver::Plan& v) { v.actions[0].remand_discard = 1; }));
+    CHECK(differs([](TurnSolver::Plan& v) { v.actions[0].asc_copies = 0; }));
+    CHECK(differs([](TurnSolver::Plan& v) { v.actions[0].land_fetch_target = CardNck("Forest", 3).m_name; }));
+    // Post-reveal pins (re-decided after the reveal) and later-window pins stay ONE candidate.
+    CHECK_FALSE(differs([](TurnSolver::Plan& v) { v.scry_choice = 1; }));
+    CHECK_FALSE(differs([](TurnSolver::Plan& v) { v.ponder_choice = 1; }));
+    CHECK_FALSE(differs([](TurnSolver::Plan& v) { v.putback_choice = 1; }));
+    CHECK_FALSE(differs([](TurnSolver::Plan& v) { v.look_top_pins = { 1 }; }));
+    CHECK_FALSE(differs([](TurnSolver::Plan& v) { v.actions[0].scry_pin = 1; }));
+    CHECK_FALSE(differs([](TurnSolver::Plan& v) { v.lackey_choice = 1; }));
+    CHECK_FALSE(differs([](TurnSolver::Plan& v) { v.discard_choice = 1; }));
+    // The idle pass stays one key whatever its axes; the dig token stays LAST (NoDigTwinKey).
+    TurnSolver::Plan pass;
+    pass.land_decided = true;
+    pass.sweep_choice = 1;
+    CHECK(nck::RootKey(pass) == "<pass>");
+    TurnSolver::Plan dig = p2, twin = p2;
+    dig.dig_choice = 2;
+    twin.dig_choice = 0;
+    CHECK(nck::NoDigTwinKey(nck::RootKey(dig)) == nck::RootKey(twin));
+}
+
+// logs/duel/rootkey-unpayable.md section 3: the vote kept a candidate only with a line, and only on every world.
+TEST_CASE("duel NC K: a line the own view offers is never dropped by one world; the idle pass always has a line")
+{
+    const int mt = 20;
+    // Absent on world k > 0 while world 0 (the side's own view) offers it: that world's no-win, not a drop.
+    CHECK(nck::AbsentAsNoWin(-1, 3, true, 7, mt) == mt + 1);
+    CHECK(nck::AbsentAsNoWin(-1, 3, true, mt + 1, mt) == mt + 1);
+    // Absent on the own view itself, or world 0 not yet known: stays absent.
+    CHECK(nck::AbsentAsNoWin(-1, 0, true, -1, mt) == -1);
+    CHECK(nck::AbsentAsNoWin(-1, 3, true, -1, mt) == -1);
+    CHECK(nck::AbsentAsNoWin(-1, 3, false, 7, mt) == -1);
+    // A scored value passes through.
+    CHECK(nck::AbsentAsNoWin(9, 3, true, 7, mt) == 9);
+    // The pass line: one phase, no land, no cast, keyed "<pass>", no win.
+    const TurnSolver::SearchLine pl = nck::PassLine(true, mt);
+    REQUIRE(pl.phases.size() == 1);
+    CHECK(pl.phases.front().is_pre_combat);
+    CHECK(pl.phases.front().plan.actions.empty());
+    CHECK(pl.phases.front().plan.land_decided);
+    CHECK(pl.phases.front().plan.land_to_play.empty());
+    CHECK(pl.win_turn == mt + 1);
+    CHECK(nck::RootKey(pl) == "<pass>");
+    CHECK_FALSE(nck::PassLine(false, mt).phases.front().is_pre_combat);
+}
+
 TEST_CASE("duel NC K: an Aura on a land fetched this turn is one root decision on every sample (target keyed by name)")
 {
     // The defect the nck A/B exposed (duel-nc.md 6.9): fetch -> Utopia Sprawl on the fetched land named the fetched
