@@ -26135,6 +26135,35 @@ static int ActivationEquivTag(const GameState& state, const Permanent& src, cons
                               int mode, const ManaCost& cost, int chosen_x)
 {
     if (!FoldActSourcesOn())            { return 0; }
+    // A PROVIDER-ADMITTED TOKEN (DecisionProvider::TokenActivationSourceFoldAllowed; the Planeswalkers Food powerset, F7).
+    // PermIsPlainForFold refuses every token, because which token a plan spends can be read elsewhere in the plan; a
+    // provider that has checked every such reader in its list may admit one. Membership is then EXACT identity rather than
+    // plainness: the tag mixes the token's full RemovalSelfTargetFoldKey (every per-permanent field, attachments, other
+    // permanents' references to it) and its controller, so only field-identical tokens share a class, and FinalizeFoldTags
+    // still applies both of its conditions and the oldest-first prefix. Only a token reaches the hook (a non-token keeps
+    // the plain path byte-identically), and never in human play.
+    if (src.is_token && !HumanPlayActive() && ResolveProvider(state).TokenActivationSourceFoldAllowed(state, src))
+    {
+        std::uint64_t h = 0x544F4B454E464F4Cull;   // "TOKENFOL": disjoint from the plain path's seed
+        auto mix = [&h](std::uint64_t v)
+        { h ^= v + 0x9e3779b97f4a7c15ull + (h << 6) + (h >> 2); };
+        for (unsigned char c : name) { mix(c); }
+        mix(static_cast<std::uint64_t>(mode));
+        mix(static_cast<std::uint64_t>(chosen_x));
+        mix(static_cast<std::uint64_t>(cost.generic));
+        mix(static_cast<std::uint64_t>(cost.white));
+        mix(static_cast<std::uint64_t>(cost.blue));
+        mix(static_cast<std::uint64_t>(cost.black));
+        mix(static_cast<std::uint64_t>(cost.red));
+        mix(static_cast<std::uint64_t>(cost.green));
+        mix(static_cast<std::uint64_t>(cost.colorless));
+        mix(static_cast<std::uint64_t>(cost.has_x ? 1 : 0));
+        mix(static_cast<std::uint64_t>(cost.x_pips));
+        mix(static_cast<std::uint64_t>(src.controller_index));
+        for (unsigned char c : RemovalSelfTargetFoldKey(state, src)) { mix(c); }
+        const int t = static_cast<int>(h & 0x7fffffff);
+        return t == 0 ? 1 : t;
+    }
     if (!PermIsPlainForFold(state, src)) { return 0; }
     std::uint64_t h = 1469598103934665603ull;
     auto mix = [&h](std::uint64_t v)

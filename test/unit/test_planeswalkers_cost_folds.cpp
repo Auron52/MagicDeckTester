@@ -478,3 +478,123 @@ TEST_CASE("Cost fold F6: a non-token, non-mana-dork class is never folded (the r
     CHECK(FElkTargets(s, 20) == std::vector<int>{ 3, 5 });
     CHECK(FElkTargets(WithProv(s), 20) == std::vector<int>{ 3, 5 });
 }
+
+// ---- F7 FOOD POWERSET (2026-12-28; MTG_PW_FOOD_SOURCE_FOLD, DEFAULT ON): identical Foods join the interchangeable-source
+// fold (k of n, the OLDEST k). Read off the activations' equiv_tag / equiv_ord after CollectActions' FinalizeFoldTags. ----
+namespace
+{
+void FLands(GameState& s, int n, int first_number)
+{
+    for (int i = 0; i < n; ++i)
+    {
+        Permanent p;
+        p.card = FCard("Forest", first_number + i);
+        p.controller_index = p.owner_index = 0;
+        s.battlefield.push_back(p);
+    }
+}
+struct FoodAct { int source; int tag; int ord; };
+std::vector<FoodAct> FFoodActs(const GameState& s)
+{
+    std::vector<FoodAct> out;
+    for (const Action& a : TurnSolver::CollectActionsForTest(s, true))
+    {
+        if (a.kind == Action::Kind::ActivatePermAbility && a.ability_mode == Action::AbilityMode::TapLifegain)
+        { out.push_back({ a.sac_source_id, a.equiv_tag, a.equiv_ord }); }
+    }
+    std::sort(out.begin(), out.end(), [](const FoodAct& x, const FoodAct& y) { return x.source < y.source; });
+    return out;
+}
+}  // namespace
+
+TEST_CASE("Cost fold F7: four identical Foods share one class, ords oldest-first; no provider -> no fold")
+{
+    GameState s = FBase();
+    FLands(s, 4, 60);
+    const std::vector<int> foods = FFoods(s, 4);
+    // No provider: tokens are refused (PermIsPlainForFold) -> every Food activation untagged.
+    const std::vector<FoodAct> raw = FFoodActs(s);
+    REQUIRE(raw.size() == 4);
+    for (const FoodAct& f : raw) { CHECK(f.tag == 0); }
+    // Provider: one nonzero tag, ords 0..3 in battlefield (entry) order -- the canonical prefix eats the oldest first.
+    const std::vector<FoodAct> fa = FFoodActs(WithProv(s));
+    REQUIRE(fa.size() == 4);
+    for (int i = 0; i < 4; ++i)
+    {
+        CHECK(fa[static_cast<std::size_t>(i)].source == foods[static_cast<std::size_t>(i)]);
+        CHECK(fa[static_cast<std::size_t>(i)].tag != 0);
+        CHECK(fa[static_cast<std::size_t>(i)].tag == fa[0].tag);
+        CHECK(fa[static_cast<std::size_t>(i)].ord == i);
+    }
+}
+
+TEST_CASE("Cost fold F7 composes with F6: Oko Elks the YOUNGEST Food, the prefix eats the OLDEST")
+{
+    GameState s = FBase();
+    FLands(s, 4, 60);
+    FPutWalker(s, kOko, 20, 4);
+    const std::vector<int> foods = FFoods(s, 3);
+    const GameState p = WithProv(s);
+    CHECK(FElkTargets(p, 20) == std::vector<int>{ foods.back() });
+    const std::vector<FoodAct> fa = FFoodActs(p);
+    REQUIRE(fa.size() == 3);
+    CHECK(fa.back().source == foods.back());
+    CHECK(fa.back().ord == 2);    // the Elk target is the LAST member: any k < n eats around it
+    CHECK(fa.front().ord == 0);
+}
+
+TEST_CASE("Cost fold F7: Foods that differ are separate classes (made this turn, a counter)")
+{
+    GameState s = FBase();
+    FLands(s, 4, 60);
+    const std::vector<int> foods = FFoods(s, 4);
+    for (Permanent& q : s.battlefield)
+    {
+        if (q.card.m_number == foods[0]) { q.entered_this_turn = true; }                                 // singleton
+        if (q.card.m_number == foods[1]) { q.counters.Add(Counter{Counter::Type::PlusOnePlusOne, 1}); }  // singleton
+    }
+    const std::vector<FoodAct> fa = FFoodActs(WithProv(s));
+    REQUIRE(fa.size() == 4);
+    CHECK(fa[0].tag == 0);   // a class of one folds nothing (FinalizeFoldTags clears it)
+    CHECK(fa[1].tag == 0);
+    CHECK(fa[2].tag != 0);   // foods[2], foods[3]: still identical -> one class of two
+    CHECK(fa[2].tag == fa[3].tag);
+    CHECK(fa[2].ord == 0);
+    CHECK(fa[3].ord == 1);
+}
+
+TEST_CASE("Cost fold F7: OFF while a Nicol Bolas, Planeswalker of ours could +3 our oldest Food")
+{
+    FDef("Nicol Bolas, Planeswalker");
+    GameState s = FBase();
+    FLands(s, 4, 60);
+    FFoods(s, 3);
+    s.players[0].hand.push_back(FCard("Nicol Bolas, Planeswalker", 40));
+    for (const FoodAct& f : FFoodActs(WithProv(s))) { CHECK(f.tag == 0); }
+    GameState b = FBase();
+    FLands(b, 4, 60);
+    FFoods(b, 3);
+    FPutWalker(b, "Nicol Bolas, Planeswalker", 41, 5);
+    for (const FoodAct& f : FFoodActs(WithProv(b))) { CHECK(f.tag == 0); }
+}
+
+TEST_CASE("Cost fold F7: a non-Food token is never admitted (the hook answers for Food only)")
+{
+    const PlaneswalkersProvider& prov = FProv();
+    // F7's search wiring: the deck opts the search's own subset walk into the canonical-prefix fold (default ON).
+    CHECK(prov.FoldSearchOdometerOptIn());
+    GameState s = FBase();
+    FFoods(s, 1);
+    Permanent food = s.battlefield.back();
+    CHECK(prov.TokenActivationSourceFoldAllowed(s, food));
+    Permanent other = food;
+    other.card = FCard("Forest", 70);   // same token flag, not a Food
+    other.is_token = true;
+    CHECK_FALSE(prov.TokenActivationSourceFoldAllowed(s, other));
+    Permanent nontoken = food;
+    nontoken.is_token = false;
+    CHECK_FALSE(prov.TokenActivationSourceFoldAllowed(s, nontoken));
+    Permanent opp = food;
+    opp.controller_index = 1;
+    CHECK_FALSE(prov.TokenActivationSourceFoldAllowed(s, opp));
+}

@@ -2789,6 +2789,18 @@ public:
                                                         int loyalty, const std::vector<int>& reps) const
     { (void)s; (void)walker; (void)ability_index; (void)loyalty; (void)reps; return {}; }
 
+    // TokenActivationSourceFoldAllowed -- may the engine's interchangeable-source fold (TurnSolver's ActivationEquivTag
+    // + FinalizeFoldTags: k of n identical sources, always the OLDEST k, never "which k") treat our TOKEN `src` as a class
+    // member? The engine refuses every token by default (PermIsPlainForFold), because which token an activation spends can
+    // be read by something else in the plan -- a target pinned on a specific token, a provider prune that keeps one member
+    // of an identity class. A provider that has checked EVERY such reader in its list may admit a token here; the engine
+    // then folds only tokens whose RemovalSelfTargetFoldKey (every per-permanent field, attachments, references) and
+    // controller are equal, and still applies FinalizeFoldTags' two conditions (identical actions; one action per source).
+    // An exact identity fold, never a narrowing: the hook may only answer "provably interchangeable here". Never consulted
+    // in human play. DEFAULT false (no token is folded). Planeswalkers Stage 4 memory (F7, the Food powerset).
+    virtual bool TokenActivationSourceFoldAllowed(const GameState& s, const Permanent& src) const
+    { (void)s; (void)src; return false; }
+
     // CastFollowsActivation -- a FIXED within-plan order: should the plan's hand cast of `cast` run right AFTER the
     // plan's trailing board activation `act` (instead of in the cast section, before every trailing activation)?
     // Asked by ApplyPlanDirect (the one applier: search, rollout, d0 runner and executor alike) once per top-level

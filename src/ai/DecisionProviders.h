@@ -5293,6 +5293,16 @@ public:
     // two; never a source whose loss strands a colour a held walker needs, unless every candidate does). DecisionProviders.cpp.
     std::vector<int> OwnPermanentLoyaltyTargets(const GameState& s, const CardDefinition& walker, int ability_index,
                                                 int loyalty, const std::vector<int>& reps) const override;
+    // F7, THE FOOD POWERSET (Stage 4 memory): admits our Food tokens to the engine's interchangeable-source fold (k of n
+    // identical Foods, the oldest k) unless a Nicol Bolas, Planeswalker of ours (battlefield or hand) could name our
+    // oldest Food. MTG_PW_FOOD_SOURCE_FOLD, DEFAULT ON. Soundness argument at the definition (DecisionProviders.cpp).
+    bool TokenActivationSourceFoldAllowed(const GameState& s, const Permanent& src) const override;
+    // ...and F7's other half: the canonical-prefix fold runs on the SEARCH's own subset walk only for a deck that opts in
+    // (DecisionProvider::FoldSearchOdometerOptIn; the greedy walk always applies it), so without this the admitted Foods
+    // would fold in rollouts but not in the searched main whose list is the memory. Also folds the list's other exact
+    // classes there (identical hand copies, plain identical activation sources). Same lever (MTG_PW_FOOD_SOURCE_FOLD);
+    // MTG_FOLD_SEARCH_ODO=0 still hard-disables the walk fold alone. DecisionProviders.cpp.
+    bool FoldSearchOdometerOptIn() const override;
     // THE EXTRA OATH OF NISSA GOES AFTER BOLAS' ABILITY (USER 2026-12-26, a fixed within-plan order, not a branch): with
     // an Oath of Nissa already on our battlefield, the plan's Oath of Nissa cast from hand runs right after its Nicol
     // Bolas, Planeswalker loyalty activation; with none on board the cast stays in the cast section. DEFAULT ON;

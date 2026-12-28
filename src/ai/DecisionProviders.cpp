@@ -89958,6 +89958,27 @@ static bool PwElkIdentityFoldOn()
     static const bool on = EnvOn("MTG_PW_ELK_IDENTITY_FOLD", true);   // F6, DEFAULT ON; =0 keeps every Elk target (A/B arm)
     return on;
 }
+// Could a "destroy target noncreature permanent" loyalty ability of ours (Nicol Bolas, Planeswalker +3) name one of OUR
+// noncreature permanents in this plan? Conservative: any such walker of ours on the battlefield or in hand (a cast variant
+// activates the turn he lands). C1LoyaltyOptions gives that +3 one representative per own identity class -- the FIRST in
+// battlefield order, i.e. the OLDEST member -- which is what F6 (keep the oldest too) and F7 (fold off) protect.
+static bool PwOwnNoncreatureDestroyHeld(const GameState& s, int me)
+{
+    auto plus3 = [](const CardDefinition* d) {
+        if (d == nullptr) { return false; }
+        for (const CardParams::LoyaltyAbilityParam& ab : d->params.loyalty_abilities)
+        { if (ab.effect == "destroy_target_noncreature_permanent") { return true; } }
+        return false;
+    };
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index == me && q.card.HasType(CardType::Planeswalker)
+            && plus3(CardDatabase::Instance().LookupCached(q.card))) { return true; }
+    }
+    for (const Card& c : s.players[static_cast<std::size_t>(me)].hand)
+    { if (c.HasType(CardType::Planeswalker) && plus3(CardDatabase::Instance().LookupCached(c))) { return true; } }
+    return false;
+}
 // F6: is an OWN (printed) Oko +1 at our permanent `target` dropped (another member of its identity class stays)?
 static bool PwElkTargetFolded(const GameState& s, int me, int target)
 {
@@ -89980,27 +90001,59 @@ static bool PwElkTargetFolded(const GameState& s, int me, int target)
         last = q.card.m_number;
     }
     if (members < 2 || target == last) { return false; }
-    if (target == first && !t->card.IsCreature() && !t->is_animated)
-    {
-        // (c): a Nicol Bolas, Planeswalker +3 (own noncreature target) could name the oldest member -> keep it too.
-        auto plus3 = [](const CardDefinition* d) {
-            if (d == nullptr) { return false; }
-            for (const CardParams::LoyaltyAbilityParam& ab : d->params.loyalty_abilities)
-            { if (ab.effect == "destroy_target_noncreature_permanent") { return true; } }
-            return false;
-        };
-        for (const Permanent& q : s.battlefield)
-        {
-            if (q.controller_index == me && q.card.HasType(CardType::Planeswalker)
-                && plus3(CardDatabase::Instance().LookupCached(q.card))) { return false; }
-        }
-        for (const Card& c : s.players[static_cast<std::size_t>(me)].hand)
-        { if (c.HasType(CardType::Planeswalker) && plus3(CardDatabase::Instance().LookupCached(c))) { return false; } }
-    }
+    // (c): a Nicol Bolas, Planeswalker +3 (own noncreature target) could name the oldest member -> keep it too.
+    if (target == first && !t->card.IsCreature() && !t->is_animated && PwOwnNoncreatureDestroyHeld(s, me)) { return false; }
     return true;
 }
 bool PlaneswalkersProvider::RestrictsCollectedActions() const
 { return PwLoyaltyFoldsOn() || PwLockCloseGateOn() || PwElkIdentityFoldOn(); }
+// F7, THE FOOD POWERSET (Stage 4 memory, 2026-12-28; MTG_PW_FOOD_SOURCE_FOLD, DEFAULT ON, =0 the A/B arm). The engine emits
+// one "{2}, {T}, sacrifice: gain 3 life" activation per Food token and folds identical activation sources only for
+// non-tokens (PermIsPlainForFold), so n identical Foods put the full 2^n powerset into every plan list, where the outcome
+// depends only on HOW MANY are eaten (n + 1). This admits our Foods to the engine's own fold: within one exact identity
+// class (RemovalSelfTargetFoldKey + controller, mixed into the tag by ActivationEquivTag) a plan eats the OLDEST k, never
+// "which k" (FinalizeFoldTags' canonical prefix; its two conditions -- identical actions, one action per source -- still
+// apply). SOUND -- every autonomous reader of WHICH Food a plan eats, in this list (re-derive if the list changes):
+//   * Each Food's activation is the only action on that Food as a SOURCE (FinalizeFoldTags' condition 2 checks it).
+//   * Oko, Thief of Crowns +1 (the only option that targets a Food). Printed Oko under F6 names only the YOUNGEST member
+//     y of the class. A dropped plan {Elk y, eat S}, |S| = k, S not the oldest k:
+//       - y not in S: k <= n - 1, so the oldest k exclude y; relabel S onto them, fixing y -> an exact twin.
+//       - y in S: the Elk resolves first (loyalty before board activations in the trailing pass), so "eating" y is no
+//         sacrifice at all: y is an Elk with no abilities (summoning-sick -> the activation is skipped; else the engine taps
+//         the Elk and pays {2} for nothing). Weakly dominated by {Elk y, eat the oldest k - 1}, which the fold keeps (y is
+//         not among them) -- the same board without the wasted {2} and with the Elk untapped.
+//     With F6 OFF (or a borrowed / cast-variant +1) EVERY Food is a target, so any {Elk x, eat S} relabels exactly onto
+//     {Elk x', eat the oldest k} for some x' (x' = x's image under a permutation taking S onto the oldest k).
+//   * Nicol Bolas, Planeswalker +3 at our own noncreature permanent names the OLDEST member of a class (C1LoyaltyOptions'
+//     one representative per class), which the canonical prefix always spends: {destroy the oldest Food, eat k others}
+//     would have no twin. So the fold is OFF while such a walker of ours is on the battlefield or in hand.
+//   * Teferi, Time Raveler -3 never targets our tokens (C1LoyaltyOptions folds an own token to "no target"); every other
+//     own-target loyalty option is human-play only or creature-only (Liliana of the Veil -2 at us: Foods are not creatures);
+//     no card in the list sacrifices, attaches to or pins an artifact token otherwise.
+//   * Everything else reads Foods symmetrically: the sacrifice (a token ceases to exist; LKI death damage is the same for
+//     identical tokens), "gain 3 life", counts of artifacts / tokens (equal for the same k), and later decisions, which see
+//     a board identical up to WHICH identical Foods remain (equal keys: the same tapped / entered-this-turn / counter state).
+// Human play is never folded (FinalizeFoldTags clears tags there; the hook is not consulted).
+static bool PwFoodSourceFoldOn()
+{
+    static const bool on = EnvOn("MTG_PW_FOOD_SOURCE_FOLD", true);   // F7, DEFAULT ON (sound identity fold); =0 restores the powerset
+    return on;
+}
+bool PlaneswalkersProvider::TokenActivationSourceFoldAllowed(const GameState& s, const Permanent& src) const
+{
+    if (!PwFoodSourceFoldOn() || !src.is_token) { return false; }
+    const int me = s.active_player_index;
+    if (src.controller_index != me) { return false; }
+    const CardDefinition* d = src.def_absent ? nullptr : CardDatabase::Instance().LookupCached(src.card);
+    if (d == nullptr || !d->params.tap_lifegain_sacrifice_self || src.card.IsCreature() || src.is_animated) { return false; }
+    return !PwOwnNoncreatureDestroyHeld(s, me);
+}
+// F7's wiring into the SEARCH: the canonical prefix is applied to the search's own subset walk only for a deck that opts in
+// (the greedy walk always applies it). Without it the admitted Foods fold in rollouts but the searched main -- the list that
+// holds the memory -- still enumerates every subset. The opt-in also folds the list's other exact classes in the search
+// (identical hand copies such as two Elspeth, Sun's Champion; identical plain activation sources): the same identity fold
+// the greedy walk has always applied, gated by FinalizeFoldTags' conditions (the knights gi497 hole is closed there).
+bool PlaneswalkersProvider::FoldSearchOdometerOptIn() const { return PwFoodSourceFoldOn(); }
 // Can `ab` add damage to an opponent creature whose remaining lethal damage is `r`, after a sub-lethal hit, so that the
 // two together kill it (F4's finisher test)?
 static bool PwFinishesCreature(const CardParams::LoyaltyAbilityParam& ab, int r)
