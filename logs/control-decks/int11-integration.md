@@ -29,6 +29,16 @@ where they are compiled and unit-tested, in as few builds as possible.
 | 8a | (int11) | -- | ae20ecf8a | ONE real-hand scope for a targeted random discard (2.9) |
 | 9 | wip/ctl-gorgons | 4dc3105b8 aed21b27d 44f21ee5e d2396e9be 52fc54826 7115f5f85 e2fd269f9 24bec0fa0 9e1bc73b8 002860158 5e85563ad | a428b37a9 88120dcd8 5b5726ed0 902be1d4f c7c41202b 729154cde f838d10ad 9db3d1932 b23579387 e46915227 ff35f2176 | CONFLICTS (2.10-2.13) |
 | 9a | (parent decision (b)) | -- | eff719b8a | MTG_DUEL_NC_KEEPCOND default ON; bit-field CHECKs in int() |
+| 9b | (int11, 2nd integrator) | -- | 1a89b4635 fba917540 b4130dcbe | Delver bit-field binds + USER self-prune ruling (2.14); Dig Through Time 'Delve' keyword (another session); phase-2 unit-test fixes (sec. 5) |
+| 9c | wip/duel-basics-order | 0fabdfc48 | b870662de | clean (2.15) |
+
+### 1c. Picks (phase 3, third integrator)
+
+| order | source branch | source commit(s) | int11 commit(s) | notes |
+|---|---|---|---|---|
+| 10 | (int11) | -- | bb1f8c7b5 | Reaper of the Wilds is a duel cross-side card (2.16) |
+| 11 | wip/duel-slowfix (off 8ec5b278d) | 26d31849c 45f74827d a161dfa58 100866461 ba185404d | 689db3881 6eb25634a 5c9a174a7 bad158150 40e6adeb6 | clean (2.18) |
+| 12 | wip/duel-fetchfix (off fba917540) | 24c65653b | 10851367a | clean (2.18) |
 
 ## 2. Conflicts and resolutions
 
@@ -162,6 +172,46 @@ deleted, and the fetch target is ordered, not restricted. `KeepBestBasic` was re
 `BasicDominatesLandDrop` were deleted. No caller of the old names remains in the merged tree (grep of src/ and test/).
 Design note: `logs/duel/duel-basics-order.md`.
 
+### 2.16 Reaper of the Wilds: a duel cross-side card (bb1f8c7b5; fixes the last two int11e failures)
+The death watcher (`ResolveDeathScryWatchers`) and the co-dying look-back (`DeathScryLkiScope::Note`) both look the
+definition up BY NAME, and a def-less duel projection is renamed `"<name> (opp)"` (the 2nd integrator's debug harness:
+`def_absent=1 def=0 name="Reaper of the Wilds (opp)"`), so the projected Reaper never counted a death in the other
+state and `MsgKind::DeathScry` never crossed (test_gorgons_reaper :424-439 and :465). Fix: `any_other_creature_dies_scry`
+joins `DuelCrossSideFromJson`'s kWatch, `activate_self_deathtouch_cost` / `activate_self_hexproof_cost` join kInert, so
+the projection keeps its real name and definition (the WP6 route). The activations cannot run on a projection: every
+offer site (OffTurnResponses' AfterBlockers / AfterCast rows, `ReaperActiveWindows` / `ReaperActiveOptions`,
+`ReaperHexproofAnswerOptions`) reads controller 0's own permanents, and a projection is controller 1 in the other state.
+`DecisionProviders.cpp`'s duplicate-legend stand-down (`DuplicateEntryOrDeathHasUpside`) reads only the controller's own
+permanents, so a def-bearing opposing projection does not move it. test_duel_wp6's positive list gained Reaper.
+
+### 2.17 Verdict: the Gorgons Project drop vs Parallax Wave's linked exile (test_duel.cpp ~1376 / ~1458)
+VERDICT: accept the test-side change; the engine rule stays as b23579387 wrote it. The drop runs only inside
+`duel::Project` (the once-per-turn projection at a side's turn start, DuelRunner ~7045, and the WP9 end-step sync ~6705;
+the other callers are forecast / scratch states), and only for a projection card parked in OUR exile linked to one of OUR
+sources whose same number the other side's CURRENT view shows on its battlefield. Every real view is taken after the other
+side applied the exile: an active side's own Wave exile crosses in the end-of-turn batch that the other side applies before
+any later Snapshot of it (the end-step sync runs after that Apply + bounce), and a responder's Wave park (ApplyResponses)
+is matched by the active side's FadeExilePermanent in its own state at the response. So the view shows the card on the
+battlefield only when the exile really did nothing (CR 608.2b: Reaper hexproof, a pro-white target) or the card has since
+left exile in its owner's state (a new object, CR 400.7: the link is dead). It cannot lose a card a real Wave exiled (the
+real card is visibly on its owner's battlefield) and it removes, never creates, a second copy. Test 9's old input (a
+snapshot taken before the attacker's side applied the exile) does not occur in the real runner. All the other EE Wave
+attack / park tests are unchanged and green in int11g.
+
+### 2.18 Phase 3 picks: wip/duel-slowfix and wip/duel-fetchfix (inference-only branches, first built here)
+Both cherry-picked cleanly (no conflict). slowfix: MTG_NCK_BOUND (a sound bound on the K vote's cross-evaluation, ON),
+P1 MTG_DUEL_CTR_REPLAY_CHARGE (counter replays charge their true game units at a finite budget, inert at b0, ON), P2
+MTG_DUEL_CTR_RESUME (counter replays resume from the forecast's turn-start snapshot, OFF) + MTG_DUEL_CTR_RESUME_VERIFY
+(diagnostic). Design + data: `logs/duel/slow-cases.md`. fetchfix: WP21's fetch rule (c)/(b), when the kept most-colours
+target cannot enter untapped, also offers every non-dominated untapped-capable target (a strict superset of the old
+menu; no lever). Write-up `logs/duel/fetch-target-fix.md`.
+P2 identity check (`MTG_DUEL_CTR_RESUME=1 MTG_DUEL_CTR_RESUME_VERIFY=1`, Cyclone-vs-EE repro, round 1):
+**10 `[ctr-resume] verify` lines, 10 `same=1`, 0 `same=0`** (8 at resume_at=1, 2 at resume_at=2; every one equal in turns
+fingerprint AND units, e.g. 70819/70819). int11g binary, `build/scratch/int11/run1_p2.sh` (run1.sh pointed at the int11
+binary + tree), job CEN__EE__Cyclone__00 gi7020, MTG_DUEL_STOP_AFTER_ROUND=1, box_lane 2 slots, 528 s wall; output
+`build/scratch/int11/p2v/batch.err`. Replays resumed at turn 0 are not verified (from-start by construction). P2's
+default stays OFF (not flipped here); the slow-cases plan's next step is the flag's A/B with P1.
+
 ## 3. Lever table (every lever the integrated branches add or move; defaults unchanged except 2.3 and the parent decisions (a) / (b))
 
 | lever | source | default | meaning of =0 / the other arm |
@@ -175,6 +225,10 @@ Design note: `logs/duel/duel-basics-order.md`.
 | MTG_DUEL_DISCARD_RESOLVE | hiddenhand | ON | real resolution takes the pin / provider front (no searched re-pick) |
 | MTG_EDICT_SELF_PRUNE | 8rack + discardld; default set by USER ruling 2026-12-28 (sec. 2.14) | **ON** (self target PRUNED; was OFF under decision (a)) | ON: Liliana of the Veil -2/-6 and Consuming Vapors (incl. its rebound menu) self targets pruned except where discardld's premise check admits them (own life a loss axis + Vapors' life gain, or a death payoff of ours). =0 re-offers them |
 | MTG_VESS_SELF_PRUNE | int11; default set by USER ruling 2026-12-28 (sec. 2.14) | **ON** (self target PRUNED; was OFF under decision (a)) | ON: Liliana Vess +1 at ourselves only when the provider admits it (OffersDiscardSelfTarget: a madness card in hand). =0 re-offers it unconditionally |
+| MTG_NCK_BOUND | duel-slowfix | ON | =0: every candidate scored on every sample (the old cross-evaluation; sound bound, identity of the vote) |
+| MTG_DUEL_CTR_REPLAY_CHARGE | duel-slowfix (P1) | ON | =0: a counter replay costs the old 2-unit reaction price (re-price only, inert at b0) |
+| MTG_DUEL_CTR_RESUME | duel-slowfix (P2) | **OFF** | =1: resume each counter replay from the forecast's turn-start snapshot (identity claimed; see 2.18 for the verify counts) |
+| MTG_DUEL_CTR_RESUME_VERIFY | duel-slowfix (P2) | OFF | diagnostic: also play each resumed replay from the start, use that one, print `[ctr-resume] verify ... same=0/1` |
 | MTG_DUEL_NC_KEEPCOND | duel NC (base), int11 decision (b) | **ON** (was OFF) | =0: uniform hidden-hand samples, a defect-check arm only. USER 2026-12-28, verbatim: "Mulligans must be taken into account when modelling the opponent's hand; revealed cards must be tracked." |
 
 Phase 2 added no other `MTG_*` lever (grep of every added `EnvOn/EnvInt` in 0eba93017..HEAD). 8 Rack's discard
@@ -190,6 +244,11 @@ self target was already offered. Parent decisions recorded verbatim:
 |---|---|---|---|
 | int11a (burst4, full) | 973e1e29f | build=0 (75 min, 658 steps, NO compile error in any of the four branches) | the burst's own test run was useless: cards.json failed to load ("Unknown keyword: Dredge"), so 471 cases threw; killed it (my run) and re-ran the suite through box_lane on the same binary with the fixed cards.json (`build/scratch/int11/t1.out`) |
 | int11b (burst4, incremental) | 825f0fb8f minus the TurnSolver edit | build=0 (3 min: test TU + link) | diagnostic INFO in the 8 Rack tests; `-tc="8RACK*"`: 21/22 pass, Pack Rat K = 2 plan absent (root-caused, fixed in 825f0fb8f) |
+| int11c (burst4) | 3de00cadc | build=0 test=0, 5991/5991 | phase 1 green; binary was `build/scratch/land1228/bin/mtg` (now `mtg.int11c`) |
+| int11d (burst4) | bc4a6ba88 | build=1 | the Delver bit-field CHECK bind (the only compile error), fixed in 1a89b4635 |
+| int11e (burst4) | 8ec5b278d | build=0; own test run void (cards.json "Unknown keyword: Delve", fixed in fba917540) | rerun on the same binary (box_lane): 6169 cases, 6158 pass, 11 fail (20 assertions); `build/scratch/int11/t_int11e.out`; the 11 are sec. 5 |
+| int11f (burst4) | 10851367a | build=1 (256/659) | test_w3_hold.cpp:530: its scripted H5 replay lambda returned `vector<ForecastTurn>`; duel-slowfix P1 changed `ForecastCounterAlts::make` to return `Made` (turns + units). Fixed in 8717f760e; the 21 other unbuilt TUs depending on the changed duel headers syntax-checked clean first |
+| int11g (burst4) | 8717f760e | **build=0 test=0: 6173/6173 cases, 3971629 assertions** | binary `build/scratch/land1228/bin/mtg` (src_tree 17498fdd9; no older binary was there) |
 
 ## 5. Fixes per source branch
 
@@ -235,6 +294,21 @@ None needed at merge time (build results in sec. 4).
 2. Third pad-byte claimant (2.13): `named_recast_casts` narrowed to int16 to make room.
 3. Permanent bit-field run with Tezzeret (2.11).
 4. Reaper watcher left ungated, reason in 2.13.
+5. (int11e failures, test edits in b4130dcbe) Gorgons keys monstrous / petrified / deterrent bit: the tests compared
+   `DomSnap::exact`, but per-permanent fields fold into the MATCH key; now `CHECK_FALSE(Covers(a,b))` both ways.
+6. Hythonia: the test board's Keepsake Gorgon adds its own Monstrosity rows; the reads filter `sac_source_id == 5`.
+7. Sisters {G}: the "broke" state also taps our Llanowar Elves (it still made {G}).
+8. Reaper duel crossing (:424-439, :465): ENGINE fix bb1f8c7b5 (2.16), Reaper is a duel cross-side card.
+9. Parallax Wave linked-exile tests (test_duel.cpp ~1376 / ~1458) updated to b23579387's Project drop; verdict 2.17.
+
+### wip/ctl-discardld / delver / indestructible / cards4 (int11e failures)
+* discardld: `kicker: inert for every card without a kicker` census 8 -> 9 (Tourach, Dread Cantor). DLD-c deck traits:
+  `ZoneReadsOf(Liliana Vess)` now graveyard | hand (hiddenhand's hidden-hand read covers its +1); the test checks the
+  graveyard bit and hand == `DuelHiddenHandOn()`. (test edits)
+* delver: the bit-field CHECK binds (1a89b4635). indestructible / cards4: none.
+
+### wip/duel-slowfix, wip/duel-fetchfix
+None needed at merge time (int11f result in sec. 4).
 
 ## 6. Deferred validation (one pooled batch for the parent)
 
