@@ -163,6 +163,13 @@ struct CardParams
     static constexpr int kDestroyAnyManaValue = 1000000;
     bool destroy_target_nonartifact = false;
     std::string destroy_target_non_subtype;
+    // 8 Rack R8-H: "Target creature gets -N/-N until end of turn" on a removal-template SPELL (Dismember: 5/5). The loader
+    // also sets destroy_target_creature_max_mv = kDestroyAnyManaValue, so the card rides the Fatal Push family's target
+    // enumeration, legality (MillRemovalTargetLegal), both worlds' casts and the duel W3-OFF menus; the RESOLUTION
+    // (ResolveCreatureRemovalAt) shrinks instead of destroying (ShrinkCreatureUntilEot: a toughness <= 0 death is an SBA,
+    // so indestructible and regeneration do not save it). Magnitudes (positive). 0 = off.
+    int spell_target_minus_power = 0;
+    int spell_target_minus_tough = 0;
     int dredge       = 0; // optional replacement of one draw by milling this many cards
     int power_bonus  = 0;
     int tough_bonus  = 0;
@@ -658,6 +665,8 @@ struct CardParams
     //                                       `no_regen`: "can't be regenerated this turn" -- the creature dealt the
     //                                       damage gets Permanent::cant_regen_this_turn (P9 wired, CR 701.15c)
     //   damage_each_creature_and_player  -- `amount` to each creature and each player (PerformDamageEachCreatureAndPlayer)
+    //   token_copy_self                  -- 8 Rack (Pack Rat): create a token that's a copy of the SOURCE (CR 707.2, its
+    //                                       copiable values; last known information if it left, CR 113.7a)
     struct TapDiscardAbilityParam
     {
         ManaCost    cost;
@@ -665,6 +674,11 @@ struct CardParams
         int         amount   = 0;
         char        color    = 0;
         bool        no_regen = false;
+        // 8 Rack R8-G (Pack Rat: "{2}{B}, Discard a card: Create a token that's a copy of this creature."): NO {T} in the
+        // cost -- repeatable, legal while summoning-sick or tapped (CR 302.6). The K repeats of one main are ONE action
+        // (TapDiscardKBlock): K x the cost folded into Action::cost, one discard pin per activation in discard_name
+        // (oppdiscard-free: kMultiDiscardSep-joined names), the resolver looping K times.
+        bool        no_tap   = false;
     };
     std::vector<TapDiscardAbilityParam> tap_discard_abilities;
     // P18: MONUMENT TO ENDURANCE -- "Whenever you discard a card, choose one that hasn't been chosen this turn --
@@ -1179,6 +1193,10 @@ struct CardParams
     // Permanent::chosen_player (dmgrx::EtbChoosePlayer; the fold / search of design 4.6). It also arms
     // GameState::own_death_live (GoldFishRunner::StampDeckTraits): a Doll that chose us can kill us.
     bool etb_choose_player = false;
+    // 8 Rack R8-E ENSNARING BRIDGE: "Creatures with power greater than the number of cards in your hand can't attack."
+    // A static attack restriction on EVERY creature (both players'), the cap = the fewest cards in hand among the
+    // Bridges' controllers. Read at the attack DECLARATION (BridgeForbidsAttack) and by the attack projections.
+    bool static_attack_max_power_hand_size = false;
     // Stuffy Doll: "{T}: This creature deals N damage to itself" (PermAbilityMode::SelfPing). One damage
     // event through the shared pipeline (dmgrx::DealDamageBatch), so the Doll's own reflection triggers.
     // 0 = inert. self_ping_cost is DERIVED by the loader as an EMPTY ManaCost when N > 0 (the tap is the
@@ -3699,6 +3717,15 @@ struct CardParams
     // N life" (N = 5). The victim is the ENCHANTED player's choice: searched on the upkeep axis when that player is the
     // active (searching) side, the opponent model (DecisionProvider::OpponentEdictVictimOrder) at a notional upkeep.
     int  upkeep_enchanted_player_edict_else_lose_life = 0;
+    // 8 Rack R8-R: the PLAYER-KEYED UPKEEP triggers (PKU) of permanents that are not Auras, resolved by the P26 walk
+    // (PerformEnchantedPlayerUpkeepCurses). THE RACK: "As The Rack enters, choose an opponent. At the beginning of the
+    // chosen player's upkeep, The Rack deals X damage to that player, where X is 3 minus the number of cards in their
+    // hand." -> N (X = N - hand; the choice rides Permanent::chosen_player via etb_choose_player). SHRIEKING AFFLICTION:
+    // "At the beginning of each opponent's upkeep, if that player has one or fewer cards in hand, they lose 3 life." ->
+    // the hand threshold (-1 = off; 0 is a legal threshold) and the life lost.
+    int  upkeep_chosen_player_damage_hand_deficit = 0;
+    int  upkeep_each_opponent_lose_life_hand_at_most = -1;
+    int  upkeep_each_opponent_lose_life_amount = 0;
     // Curse of Surveillance: "any number of target players other than that player each draw cards equal to the number
     // of Curses attached to that player". Two-player: the Aura's controller draws N or declines -- the CONTROLLER's
     // searched choice, on the upkeep axis ordinals taken at the opponent's upkeep (GameState::doth_opp_upkeep_ord).
@@ -6751,6 +6778,15 @@ struct CardParams
     int                      reveal_hand_choose_max_mv  = -1;
     int                      each_other_player_discards = 0;
     bool                     draw_per_card_discarded    = false;
+    // 8 Rack R8-B: OWNER-CHOICE targeted discard ("Target player discards N cards": Raven's Crime N = 1, Wrench Mind
+    // N = 2). The TARGET chooses (CR 701.8): the passive goldfish opponent through its cleanup policy, a duel side's
+    // model of the opponent through the generic non-cleanup ranking (the hidden-hand H6 shape), ourselves (the self
+    // target) through a SEARCHED pin (one cast variant per distinct name multiset, oppdiscard::OwnerPickPin).
+    //   target_player_discards_owner_choice  -- N (0 = off).
+    //   discard_owner_choice_unless_artifact -- Wrench Mind: "... unless they discard an artifact card": the target may
+    //                                           discard ONE artifact card instead (front face, CR 712.8a).
+    int                      target_player_discards_owner_choice  = 0;
+    bool                     discard_owner_choice_unless_artifact = false;
     // Gateway Plaza: "When this land enters, sacrifice it unless you pay {1}." Pay vs sacrifice is a
     // land-entry pin (searched); unaffordable = forced sacrifice. ResolveEtbSacUnlessPay.
     std::optional<ManaCost>  etb_sacrifice_unless_pay;

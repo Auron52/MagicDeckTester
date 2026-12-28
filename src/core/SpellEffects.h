@@ -1032,6 +1032,13 @@ inline void CollectDiscardModalTriggers(const GameState& state, int controller, 
 inline void ResolveChandraAblazeLoyalty(GameState& state, int controller, const CardDefinition& dref,
                                         const CardParams::LoyaltyAbilityParam& ab);   // P18
 inline bool ChandraDiscardTargetStale(const GameState& state, int controller);   // P18
+inline void ResolveLilianaLoyalty(GameState& state, int controller, const CardDefinition& d,
+                                  const CardParams::LoyaltyAbilityParam& ab, int target, const std::string& pin);   // 8 Rack
+// 8 Rack R8-L: the owner-choice discard body (oppdiscard::OwnerChoiceDiscard) lives in core/OpponentDiscard.h, which
+// includes this header; it installs itself here (OpponentDiscard.h, kOwnerChoiceHookInstalled). Process-wide, set once at
+// static initialisation, so the executor and every rollout call the same body.
+using OwnerChoiceDiscardFn = int (*)(GameState& state, int controller, int who, int n, const std::string& src);
+inline OwnerChoiceDiscardFn g_owner_choice_discard_fn = nullptr;
 inline void ResolveDiscardModalTriggers(GameState& state, int controller, const std::vector<int>& ids,
                                         const std::string& cause);
 // The cycle sites discard through the shared DiscardCardFromHand, whose own watcher hook must then stand
@@ -7222,6 +7229,7 @@ inline bool ConvokeBodyTapAbilityLive(const GameState& s, const Permanent& p, co
     return has_tap_ability && CanTapNow(p, s.battlefield, nullptr);
 }
 inline int CombatPowerOf(const Permanent& p, const GameState& state);   // defined far below
+inline bool BridgeForbidsAttack(const GameState& s, const Permanent& p);   // 8 Rack: Ensnaring Bridge (defined far below)
 inline bool CardDefHasManaAbility(const CardDefinition& d);               // defined far below
 inline ConvokeClasses ClassifyConvokeBodiesEx(const GameState& s, int controller, const ConvokeRules& r)
 {
@@ -18873,7 +18881,8 @@ inline int ConsumeProphetsChampionPin()
 inline void ResolveMerfolkChampion(GameState& state, int controller, int entered_index);
 inline void ResolveEachPlayerSacrificeCreatureEtb(GameState& state, int controller,
                                                  int entering_number, int pinned_victim);
-inline void ResolveEachOpponentSacrificesCreaturesEtb(GameState& state, int controller, int n);   // W1-8 Portal
+inline void ResolveEachOpponentSacrificesCreaturesEtb(GameState& state, int controller, int n,
+                                                     const char* src = "Portal to Phyrexia");   // W1-8 Portal; 8 Rack Liliana -2
 namespace dmgrx { inline void EtbChoosePlayer(GameState& s, int controller, int entered_index,
                                               const CardDefinition& def, int etb_kx); }   // DamageReflection.h
 inline void ResolveAltisaurFights(GameState& state, int controller, int self_number, const std::string& pin);
@@ -22801,6 +22810,9 @@ inline std::string LoyaltyAbilityText(const CardParams::LoyaltyAbilityParam& ab)
         ab.effect == "emblem_spell_cast_damage" ? "emblem: each spell cast deals 5 damage to any target" :
         ab.effect == "face_damage"             ? (std::to_string(ab.amount) + " damage") :
         ab.effect == "discard_red_damage"      ? ("discard a card; if it is red, " + std::to_string(ab.amount) + " damage to any target") :   // P18
+        ab.effect == "each_player_discards"    ? std::string("each player discards a card") :   // 8 Rack Liliana +1
+        ab.effect == "target_player_sacrifices_creature" ? std::string("target player sacrifices a creature") :   // -2
+        ab.effect == "piles_target_player_sacrifices" ? std::string("separate target player's permanents into two piles; they sacrifice one") :
         ab.effect == "wheel_discard_hand_draw" ? ("each player discards their hand, then draws " + std::to_string(ab.amount)) :   // P18
         ab.effect == "cast_gy_red_instants_sorceries_free" ? "cast red instants and sorceries from your graveyard free" :   // P18
         ab.effect == "food_token"              ? "create a Food token" :
@@ -23778,6 +23790,9 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
     else if (ab.effect == "discard_red_damage" || ab.effect == "wheel_discard_hand_draw"
              || ab.effect == "cast_gy_red_instants_sorceries_free")
     { ResolveChandraAblazeLoyalty(state, controller, *d, ab); }   // P18 (defined with the P18 core block)
+    else if (ab.effect == "each_player_discards" || ab.effect == "target_player_sacrifices_creature"
+             || ab.effect == "piles_target_player_sacrifices")
+    { ResolveLilianaLoyalty(state, controller, *d, ab, elk_target, cast_option); }   // 8 Rack (defined after the edict block)
     else if (ab.effect == "face_damage")
     {
         // Bolas -9: 7 damage to the opponent's face (the discard-7 / sacrifice-7 riders are
@@ -27483,7 +27498,7 @@ inline void ResolveEachPlayerSacrificeCreatureEtb(GameState& state, int controll
 // then every sacrifice / dies trigger (Fleshbag's shape). DUEL (W3-ZN): on a duel side's REAL state the defender
 // chooses in its own process through duelhook::t_defender_pick (DefenderPick::EdictCreatures: its searched choice over
 // its creature classes, SearchAnnihilator outside combat); the fixed rule remains the prediction in every lookahead.
-inline void ResolveEachOpponentSacrificesCreaturesEtb(GameState& state, int controller, int n)
+inline void ResolveEachOpponentSacrificesCreaturesEtb(GameState& state, int controller, int n, const char* src)
 {
     if (n <= 0) { return; }
     const int who = 1 - controller;
@@ -27554,7 +27569,7 @@ inline void ResolveEachOpponentSacrificesCreaturesEtb(GameState& state, int cont
     {
         std::string names;
         for (const Permanent& v : gone) { names += (names.empty() ? "" : ", ") + v.card.m_name.str(); }
-        EmitPlayEvent(state.turn_number, "sacrifice", "Portal to Phyrexia: the opponent sacrifices " + names);
+        EmitPlayEvent(state.turn_number, "sacrifice", std::string(src) + ": the opponent sacrifices " + names);
     }
     for (const Permanent& v : gone)
     {
@@ -32721,8 +32736,31 @@ inline int PinnedDiscardIndex(const GameState& state, int controller, const std:
 // "Can this activation's discard cost be paid?" -- the ONE predicate the enumeration, the site-9 key
 // and both apply sites read for the Vampires outlets. Pinned: a copy of the pin is in hand. Unpinned
 // (human play, where the card is asked at resolution): any non-staged card is in hand.
+// 8 Rack R8-G: the separator of a K-repeat discard pin (SplitMultiDiscardPin, below).
+inline constexpr char kMultiDiscardSep = '\x1f';
 inline bool ActivationDiscardPayable(const GameState& state, int controller, const std::string& pin)
 {
+    // 8 Rack R8-G: a K-repeat pin ("A<sep>B...": one name per activation, Pack Rat) needs every name's COUNT in hand.
+    if (pin.find(kMultiDiscardSep) != std::string::npos)
+    {
+        std::vector<std::string> need;
+        std::size_t i = 0;
+        while (true)
+        {
+            const std::size_t j = pin.find(kMultiDiscardSep, i);
+            need.push_back(pin.substr(i, j == std::string::npos ? std::string::npos : j - i));
+            if (j == std::string::npos) { break; }
+            i = j + 1;
+        }
+        for (const std::string& n : need)
+        {
+            int have = 0, want = 0;
+            for (const std::string& m : need) { if (m == n) { ++want; } }
+            for (const Card& c : state.players[controller].hand) { if (!c.m_is_staged && c.m_name.str() == n) { ++have; } }
+            if (have < want) { return false; }
+        }
+        return true;
+    }
     if (!pin.empty()) { return PinnedDiscardIndex(state, controller, pin) >= 0; }
     for (const Card& c : state.players[controller].hand) { if (!c.m_is_staged) { return true; } }
     return false;
@@ -40006,6 +40044,9 @@ inline int CreatureSubtypeCount(const GameState& state, int controller_index,
     {
         if (p.controller_index != controller_index)   { continue; }
         if (!p.card.IsCreature() && !p.is_animated)   { continue; }
+        // 8 Rack R8-G: an animated "all creature types" land (Mutavault, Permanent::AnimatedAllTypes, CR 205.3m) has
+        // every subtype -- it is a Rat for Pack Rat. (PermCountsAsSubtype's test, inlined: it is defined later.)
+        if (p.AnimatedAllTypes() && !subtypes.empty()) { ++count; continue; }
         for (const std::string& sub : subtypes)
         {
             if (CardHasSubtype(p.card, sub)) { ++count; break; }   // ONE pool: count once
@@ -42537,10 +42578,55 @@ inline void EpuResolveUnbinding(GameState& state, const std::string& name, int c
 // even if its Aura left in between, CR 113.7a), in the canonical order: the nonactive player's Auras first, then the
 // active player's, each in battlefield order. `cur` = the active (searching) player's upkeep-axis cursor at this site.
 // `opp_turn` = this is the passive opponent's notional upkeep (our draws there are counted on their turn).
+// 8 Rack R8-R: the PLAYER-KEYED UPKEEP (PKU) sources that are not Auras -- The Rack (its chosen player) and Shrieking
+// Affliction (each opponent of its controller, intervening-if: one or fewer cards in hand, CR 603.4 -- checked when it
+// triggers AND on resolution). They join THE WALK below in the same canonical order (nonactive controller first,
+// battlefield order) and resolve in the same process (EpuResolvesHere: the victim's own on a duel real state).
+inline int PkuHandCount(const GameState& state, int player)
+{
+    int n = 0;
+    for (const Card& c : state.players[static_cast<std::size_t>(player)].hand) { if (!c.m_is_staged) { ++n; } }
+    return n;
+}
+inline bool PkuSourceFor(const GameState& state, const Permanent& q, const CardParams& cp, int player)
+{
+    if (cp.upkeep_chosen_player_damage_hand_deficit > 0 && q.chosen_player == player) { return true; }
+    if (cp.upkeep_each_opponent_lose_life_hand_at_most >= 0 && q.controller_index != player
+        && PkuHandCount(state, player) <= cp.upkeep_each_opponent_lose_life_hand_at_most) { return true; }
+    return false;
+}
+// The PKU life `player` loses at each of its upkeeps if the board and its hand stay as they are now (The Rack's X at the
+// current hand + Shrieking Affliction's 3 when it qualifies). The duel race leaf's clock (8 Rack G2); 0 without a source.
+inline int PkuLossPerUpkeep(const GameState& state, int player)
+{
+    if (!state.deck_has_player_auras || player < 0 || player > 1) { return 0; }
+    int n = 0;
+    for (const Permanent& q : state.battlefield)
+    {
+        const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+        if (qd == nullptr || !PkuSourceFor(state, q, qd->params, player)) { continue; }
+        const CardParams& cp = qd->params;
+        if (cp.upkeep_chosen_player_damage_hand_deficit > 0 && q.chosen_player == player)
+        { n += std::max(0, cp.upkeep_chosen_player_damage_hand_deficit - PkuHandCount(state, player)); }
+        if (cp.upkeep_each_opponent_lose_life_hand_at_most >= 0 && q.controller_index != player
+            && PkuHandCount(state, player) <= cp.upkeep_each_opponent_lose_life_hand_at_most)
+        { n += cp.upkeep_each_opponent_lose_life_amount; }
+    }
+    return n;
+}
+inline bool PkuAnySourceFor(const GameState& state, int player)
+{
+    for (const Permanent& q : state.battlefield)
+    {
+        const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+        if (qd != nullptr && PkuSourceFor(state, q, qd->params, player)) { return true; }
+    }
+    return false;
+}
 inline void PerformEnchantedPlayerUpkeepCurses(GameState& state, int enchanted, DothUpkeepCursor* cur, bool opp_turn)
 {
     if (!state.deck_has_player_auras || enchanted < 0) { return; }
-    struct Trig { Card card; std::string name; int controller; const CardParams* cp; };   // cp: the stable definition's
+    struct Trig { Card card; std::string name; int controller; const CardParams* cp; bool pku = false; };   // cp: the stable definition's
     std::vector<Trig> trigs;
     const int active = state.active_player_index;
     for (int pass = 0; pass < 2; ++pass)
@@ -42551,10 +42637,44 @@ inline void PerformEnchantedPlayerUpkeepCurses(GameState& state, int enchanted, 
             if (q.controller_index != want || !IsEpuParams(cp) || !EpuResolvesHere(state, q, cp, enchanted)) { return; }
             trigs.push_back(Trig{ q.card, q.card.m_name.str(), static_cast<int>(q.controller_index), &cp });
         });
+        for (const Permanent& q : state.battlefield)   // 8 Rack R8-R: the PKU sources of this controller
+        {
+            if (q.controller_index != want) { continue; }
+            const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+            if (qd == nullptr || !PkuSourceFor(state, q, qd->params, enchanted)
+                || !EpuResolvesHere(state, q, qd->params, enchanted)) { continue; }
+            trigs.push_back(Trig{ q.card, q.card.m_name.str(), static_cast<int>(q.controller_index), &qd->params, true });
+        }
     }
     for (const Trig& t : trigs)
     {
         if (EpuGameOver(state)) { return; }
+        if (t.pku)
+        {
+            if (t.cp->upkeep_chosen_player_damage_hand_deficit > 0)
+            {
+                // THE RACK: X = N - the cards in their hand ON RESOLUTION (0 or less: no damage).
+                const int x = t.cp->upkeep_chosen_player_damage_hand_deficit - PkuHandCount(state, enchanted);
+                if (x > 0) { EpuDamagePlayer(state, t.controller, enchanted, x, t.name); }
+            }
+            if (t.cp->upkeep_each_opponent_lose_life_hand_at_most >= 0
+                && PkuHandCount(state, enchanted) <= t.cp->upkeep_each_opponent_lose_life_hand_at_most)
+            {
+                // SHRIEKING AFFLICTION: life LOSS (not damage: no prevention), the intervening-if re-checked here.
+                if (LoseLife(state, enchanted, t.cp->upkeep_each_opponent_lose_life_amount) > 0)
+                {
+                    if (enchanted != state.active_player_index) { state.opponent_lost_life_this_turn = true; }
+                    if (g_play_event_sink && !g_tap_speculating)
+                    {
+                        EmitPlayEvent(state.turn_number, "lifeloss", t.name + ": "
+                                      + (enchanted == state.active_player_index ? std::string("you lose ") : std::string("the opponent loses "))
+                                      + std::to_string(t.cp->upkeep_each_opponent_lose_life_amount) + " life");
+                    }
+                    if (state.dmg_events_armed && enchanted == state.active_player_index) { dmgev::SbaCheckpoint(state); }
+                }
+            }
+            continue;
+        }
         if (t.cp->upkeep_enchanted_player_damage_per_curse)
         {
             // CURSE OF THIRST: N = the Curses attached to them ON RESOLUTION (any controller, itself included).
@@ -42587,6 +42707,7 @@ inline void PerformOpponentUpkeepCurses(GameState& state)
     const int opp = 1 - state.active_player_index;
     bool any = false;
     ForEachAuraOnPlayer(state, opp, [&](const Permanent&, const CardParams& cp) { if (IsEpuParams(cp)) { any = true; } });
+    if (!any) { any = PkuAnySourceFor(state, opp); }   // 8 Rack R8-R: The Rack / Shrieking Affliction
     if (!any) { return; }
     DothUpkeepCursor cur;
     cur.pin = state.scripted_doth_put;
@@ -42990,6 +43111,29 @@ inline int CombatPowerOf(const Permanent& p, const GameState& state)
         }
     }
     return pw;
+}
+// 8 Rack R8-E ENSNARING BRIDGE: "Creatures with power greater than the number of cards in your hand can't attack." Every
+// creature on the battlefield, either player's, against every Bridge: the cap is the fewest cards in hand among the
+// Bridges' controllers (a staged card excluded), read NOW (the declaration's board, CR 508.1c -- the power is the
+// creature's full combat power, CombatPowerOf). A "can't" beats "attacks each combat if able" and every pin (CR 101.2).
+// THE ONE PREDICATE: the shared declaration (DeclareAttackerIndices: executor and rollout), the executor's pins
+// (AIEngine::DeclareAttackers), the human duel ask and the attack projections. GAP bridge_duel_hand_count (G3 of the
+// 8 Rack plan): in a duel state the OTHER side's hand is the channel's view (empty until the hidden-hand route arms
+// it), so a projected opposing Bridge reads a cap of 0 there.
+inline bool BridgeForbidsAttack(const GameState& s, const Permanent& p)
+{
+    if (!s.deck_has_attack_statics) { return false; }
+    int cap = -1;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.def_absent || q.card.IsCreature()) { continue; }   // no creature carries the static
+        const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+        if (qd == nullptr || !qd->params.static_attack_max_power_hand_size) { continue; }
+        int h = 0;
+        for (const Card& c : s.players[static_cast<std::size_t>(q.controller_index)].hand) { if (!c.m_is_staged) { ++h; } }
+        cap = cap < 0 ? h : std::min(cap, h);
+    }
+    return cap >= 0 && CombatPowerOf(p, s) > cap;
 }
 
 // THIS combat's damage from a fixed set of DECLARED attackers, named by card number, on board `g`:
@@ -50712,6 +50856,39 @@ struct TapDiscardPin
     std::string mon;
     std::string mad_extra;
 };
+// 8 Rack R8-G (Pack Rat): does EVERY tap_discard ability of this card lack a {T} (`no_tap`)? Such a source's
+// TapDiscardAbility activation does not tap it (repeatable, legal while summoning-sick). False for Jaya / Task Mage /
+// Plargg (each cost has {T}) and every card without the param, so every existing reader is unchanged.
+inline bool TapDiscardAllNoTap(const CardDefinition* d)
+{
+    if (d == nullptr || d->params.tap_discard_abilities.empty()) { return false; }
+    for (const CardParams::TapDiscardAbilityParam& ab : d->params.tap_discard_abilities) { if (!ab.no_tap) { return false; } }
+    return true;
+}
+// THE tap test of an ActivatePermAbility: the mode's ({T} or not, PermAbilityTaps) except a TapDiscardAbility whose
+// card's abilities carry no {T} (Pack Rat). Read by every site that taps the source or reasons about the tap.
+inline bool ActionAbilityTaps(PermAbilityMode m, const CardDefinition* d)
+{
+    if (!PermAbilityTaps(m)) { return false; }
+    return !(m == PermAbilityMode::TapDiscardAbility && TapDiscardAllNoTap(d));
+}
+// 8 Rack R8-G: a K-repeat TapDiscardAbility (Pack Rat's K activations in one action) carries ONE discard pin per
+// activation in Action::discard_name, joined by kMultiDiscardSep (a card name never contains it). Every other discard
+// pin holds a single name, so it never contains the separator.
+inline std::vector<std::string> SplitMultiDiscardPin(const std::string& pin)
+{
+    std::vector<std::string> out;
+    std::size_t i = 0;
+    while (true)
+    {
+        const std::size_t j = pin.find(kMultiDiscardSep, i);
+        out.push_back(pin.substr(i, j == std::string::npos ? std::string::npos : j - i));
+        if (j == std::string::npos) { break; }
+        i = j + 1;
+    }
+    return out;
+}
+
 inline std::string EncodeTapDiscardPin(const TapDiscardPin& p)
 {
     return "@tda/" + std::to_string(p.ability) + "/" + std::to_string(p.target) + "/" + std::to_string(p.rings)
@@ -51236,6 +51413,191 @@ inline bool ChandraDiscardTargetStale(const GameState& state, int controller)
     for (const Permanent& q : state.battlefield)
     { if (q.card.m_number == g_tap_discard_pin.target) { return !BurnPermanentTargetLegal(state, controller, q); } }
     return true;
+}
+
+// ===== 8 RACK R8-L: LILIANA OF THE VEIL ==============================================================================
+// +1 "Each player discards a card." / -2 "Target player sacrifices a creature." / -6 "Separate all permanents target
+// player controls into two piles. That player sacrifices all permanents in the pile of their choice."
+// WHO DECIDES WHAT (no greedy pick of ours in the window):
+//   +1  OUR card: the action's searched pin (Action::discard_name through ActivationDiscardPinScope -- the Chandra Ablaze
+//       "@tda/" route, so the madness answer and Monument modes ride along); an empty hand discards nothing. The
+//       OPPONENT's card: ITS choice (oppdiscard::OwnerChoiceDiscard through g_owner_choice_discard_fn: the goldfish
+//       cleanup policy, the opponent model in a lookahead, the real owner once the duel hidden-hand route records it).
+//       APNAP (CR 101.4): ours first, then theirs; our madness trigger after both discards.
+//   -2  TARGET PLAYER: searched (Action::enchant_target 0 = the opponent, kAbilitySelfTarget = us; the self target only
+//       when the provider admits it, OffersEdictSelfTarget / MTG_UNPRUNED). The VICTIM chooses the creature: the
+//       opponent through the Portal to Phyrexia body (its fixed model in every lookahead; the real duel defender through
+//       duelhook::t_defender_pick); us through the searched pin "@edict/<card number>" (human: the sacrifice click).
+//   -6  TARGET PLAYER as above; the SPLIT is ours (searched pin "@piles/<hex mask over that player's permanents in
+//       battlefield order>"; bit set = pile A); the PILE sacrificed is THAT player's choice: the opponent keeps the pile
+//       of higher static value (LilianaPileValue; ties: it keeps the larger pile, then the pile holding its first
+//       permanent -- a function of the CONTENTS, so the split (A, B) and (B, A) resolve alike, which is what lets the
+//       enumeration fold them). This is the P8 opponent-choice environment model (USER-owned policy, Q12; W0-style
+//       default: it keeps the better half). A self target carries our searched pick: "@piles/<mask>/<0|1>" (the pile WE
+//       sacrifice: 0 = A, 1 = B). GAP liliana_piles_real_pick: a real duel opponent / human opponent does not answer
+//       the pile choice in its own process yet (the prediction decides on both sides).
+inline int LilianaPileValue(const Permanent& p)
+{
+    if (p.card.IsLand()) { return 2; }
+    return 1 + p.card.m_mana_cost.ManaValue();
+}
+inline std::vector<int> LilianaPileMembers(const GameState& state, int who)   // battlefield indices, battlefield order
+{
+    std::vector<int> out;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    { if (state.battlefield[static_cast<std::size_t>(i)].controller_index == who) { out.push_back(i); } }
+    return out;
+}
+inline std::string LilianaPilePin(std::uint64_t mask, int self_pick)
+{
+    char buf[48];
+    if (self_pick < 0) { std::snprintf(buf, sizeof buf, "@piles/%llx", static_cast<unsigned long long>(mask)); }
+    else { std::snprintf(buf, sizeof buf, "@piles/%llx/%d", static_cast<unsigned long long>(mask), self_pick); }
+    return buf;
+}
+inline bool LilianaParsePilePin(const std::string& pin, std::uint64_t& mask, int& self_pick)
+{
+    if (pin.rfind("@piles/", 0) != 0) { return false; }
+    unsigned long long m = 0;
+    int sp = -1;
+    const int got = std::sscanf(pin.c_str() + 7, "%llx/%d", &m, &sp);
+    if (got < 1) { return false; }
+    mask = static_cast<std::uint64_t>(m);
+    self_pick = got >= 2 ? sp : -1;
+    return true;
+}
+// The opponent model's pile to SACRIFICE (0 = A, 1 = B) for a split over `members` (battlefield indices).
+inline int LilianaOpponentSacrificePile(const GameState& state, const std::vector<int>& members, std::uint64_t mask)
+{
+    long long va = 0, vb = 0;
+    int na = 0, nb = 0, first = -1;
+    for (std::size_t k = 0; k < members.size(); ++k)
+    {
+        const bool a = k < 64 && ((mask >> k) & 1u) != 0;
+        const int v = LilianaPileValue(state.battlefield[static_cast<std::size_t>(members[k])]);
+        if (a) { va += v; ++na; } else { vb += v; ++nb; }
+        if (first < 0) { first = a ? 0 : 1; }
+    }
+    if (va != vb) { return va < vb ? 0 : 1; }   // keeps the more valuable pile
+    if (na != nb) { return na < nb ? 0 : 1; }   // then the larger one
+    return first == 0 ? 1 : 0;                   // then the pile holding its first permanent
+}
+inline void ResolveLilianaLoyalty(GameState& state, int controller, const CardDefinition& d,
+                                  const CardParams::LoyaltyAbilityParam& ab, int target, const std::string& pin)
+{
+    const std::string src = d.card.m_name.str();
+    if (ab.effect == "each_player_discards")
+    {
+        g_tap_discard_pinned = false;   // "@tda/" carries no target here (the route's scopes are consumed)
+        const std::string dpin = g_activation_discard_pin != nullptr ? *g_activation_discard_pin : std::string();
+        g_activation_discard_pin = nullptr;
+        if (RingsOfBrighthearthLive(state, controller)) { g_rings_copy_unwired.fetch_add(1, std::memory_order_relaxed); }
+        std::vector<MadnessPending> mq;
+        for (int r = 0; r < std::max(1, ab.amount); ++r)
+        {
+            int hi = (dpin.empty() || r > 0) ? -1 : PinnedDiscardIndex(state, controller, dpin);
+            if (hi < 0) { hi = ChooseActivationDiscardIndex(state, controller, src, std::string()); }
+            if (hi < 0) { break; }   // an empty hand: nothing to discard
+            const std::string nm = state.players[static_cast<std::size_t>(controller)].hand[static_cast<std::size_t>(hi)].m_name.str();
+            DiscardCardFromHand(state, controller, hi, &mq, src);
+            ++state.players[static_cast<std::size_t>(controller)].cards_cycled_or_discarded_this_turn;
+            if (g_play_event_sink && !g_tap_speculating)
+            { EmitPlayEvent(state.turn_number, "ability", src + " +1: you discard " + nm); }
+        }
+        if (g_owner_choice_discard_fn != nullptr)
+        { g_owner_choice_discard_fn(state, controller, 1 - controller, std::max(1, ab.amount), src); }
+        ResolvePendingMadness(state, mq, MadnessWindowNow(state), TakeMadnessPin(), src);
+        return;
+    }
+    const int who = target == kAbilitySelfTarget ? controller : 1 - controller;
+    if (ab.effect == "target_player_sacrifices_creature")
+    {
+        if (who != controller)
+        {
+            ResolveEachOpponentSacrificesCreaturesEtb(state, controller, std::max(1, ab.amount), src.c_str());
+            return;
+        }
+        for (int r = 0; r < std::max(1, ab.amount); ++r)
+        {
+            std::vector<int> legal;   // our creatures (live type), never a walker
+            for (const int num : EdictVictimClasses(state, controller, /*fold=*/false))
+            {
+                for (const Permanent& q : state.battlefield)
+                { if (q.card.m_number == num && (q.card.IsCreature() || q.is_animated)) { legal.push_back(num); break; } }
+            }
+            if (legal.empty()) { return; }
+            int pick = legal.front();
+            if (r == 0 && pin.rfind("@edict/", 0) == 0)
+            {
+                const int want = std::atoi(pin.c_str() + 7);
+                if (std::find(legal.begin(), legal.end(), want) != legal.end()) { pick = want; }
+            }
+            int idx = -1;
+            for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+            { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == pick) { idx = i; break; } }
+            if (g_play_sacrifice_chooser && !g_tap_speculating && legal.size() > 1)
+            {
+                std::vector<int> lidx;
+                int def = 0;
+                for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+                {
+                    const int num = state.battlefield[static_cast<std::size_t>(i)].card.m_number;
+                    if (std::find(legal.begin(), legal.end(), num) == legal.end()) { continue; }
+                    if (i == idx) { def = static_cast<int>(lidx.size()); }
+                    lidx.push_back(i);
+                }
+                const int sel = (*g_play_sacrifice_chooser)(state, controller, src + " -2", lidx, def);
+                if (sel >= 0 && sel < static_cast<int>(lidx.size())) { idx = lidx[static_cast<std::size_t>(sel)]; }
+            }
+            if (idx < 0) { return; }
+            if (g_play_event_sink && !g_tap_speculating)
+            {
+                EmitPlayEvent(state.turn_number, "sacrifice", src + " -2: you sacrifice "
+                              + state.battlefield[static_cast<std::size_t>(idx)].card.m_name.str());
+            }
+            SacrificePermanentAt(state, controller, idx);
+        }
+        return;
+    }
+    if (ab.effect == "piles_target_player_sacrifices")
+    {
+        const std::vector<int> members = LilianaPileMembers(state, who);
+        if (members.empty()) { return; }
+        std::uint64_t mask = 0;
+        int self_pick = -1;
+        if (!LilianaParsePilePin(pin, mask, self_pick)) { mask = 0; }   // unpinned: everything in pile B
+        const int sac_pile = who == controller ? (self_pick == 0 ? 0 : 1)
+                                               : LilianaOpponentSacrificePile(state, members, mask);
+        std::vector<int> gone;   // card numbers (indices shift as each leaves)
+        for (std::size_t k = 0; k < members.size(); ++k)
+        {
+            const bool a = k < 64 && ((mask >> k) & 1u) != 0;
+            if ((a ? 0 : 1) == sac_pile) { gone.push_back(state.battlefield[static_cast<std::size_t>(members[k])].card.m_number); }
+        }
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            std::string names;
+            for (const int num : gone)
+            {
+                for (const Permanent& q : state.battlefield)
+                { if (q.card.m_number == num) { names += (names.empty() ? "" : ", ") + q.card.m_name.str(); break; } }
+            }
+            EmitPlayEvent(state.turn_number, "sacrifice", src + " -6: " + (who == controller ? std::string("you sacrifice ")
+                          : std::string("the opponent sacrifices ")) + (names.empty() ? std::string("nothing") : names));
+        }
+        // One by one through the shared sacrifice primitive (owner's graveyard, watchers, DuelLeave::Sacrifice). GAP
+        // liliana_piles_simultaneous: CR 701.17 makes it one event; a leave-watcher counting the others is the only reader.
+        for (const int num : gone)
+        {
+            for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+            {
+                if (state.battlefield[static_cast<std::size_t>(i)].card.m_number != num
+                    || state.battlefield[static_cast<std::size_t>(i)].controller_index != who) { continue; }
+                SacrificePermanentAt(state, who, i);
+                break;
+            }
+        }
+    }
 }
 
 // ===== VAMPIRES B (2026-10-18): CAPTIVATING VAMPIRE'S STEAL + BLOODLINE KEEPER'S TRANSFORM ==========
@@ -57020,7 +57382,7 @@ inline bool PermAbilitySourceLive(const GameState& state, int controller, int so
         // used to test SacDraw alone; the two Eldrazi mana sinks are the same shape, and requiring
         // an untappable source would have stopped a just-wished Essence Depleter from draining on
         // the turn it lands, and stopped an ATTACKING one from draining at all.
-        if (!PermAbilityTaps(mode)) { return true; }
+        if (!ActionAbilityTaps(mode, CardDatabase::Instance().LookupCached(p.card))) { return true; }   // + Pack Rat
         return !p.tapped && CanTapNow(p, state.battlefield);
     }
     return false;
@@ -58120,9 +58482,9 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             && state.battlefield[i].controller_index == controller) { idx = i; break; }
     }
     if (idx < 0) { return; }
-    if (g_perm_ability_tap_sink != nullptr && &state == g_perm_ability_tap_target && PermAbilityTaps(mode))
-    { g_perm_ability_tap_sink->push_back(source_id); }
     const CardDefinition* d = CardDatabase::Instance().LookupCached(state.battlefield[idx].card);
+    if (g_perm_ability_tap_sink != nullptr && &state == g_perm_ability_tap_target && ActionAbilityTaps(mode, d))
+    { g_perm_ability_tap_sink->push_back(source_id); }
     if (!d) { return; }
     const std::string src_name = state.battlefield[idx].card.m_name.str();
 
@@ -58956,6 +59318,32 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             const CardParams::TapDiscardAbilityParam& ab = d->params.tap_discard_abilities[static_cast<std::size_t>(pin.ability)];
             const std::string dpin = g_activation_discard_pin != nullptr ? *g_activation_discard_pin : std::string();
             g_activation_discard_pin = nullptr;
+            // 8 Rack R8-G (Pack Rat, token_copy_self): K activations in ONE action -- the caller paid K x the cost (folded
+            // into Action::cost); each activation discards its own pinned card (a COST, CR 602.2b) and makes one token
+            // copy of the SOURCE (CR 707.2: copiable values; the Card captured now is its last known information, so a
+            // copy of a token copy is still a Pack Rat). One pin = K 1 (the human-play / unpinned path included).
+            if (ab.effect == "token_copy_self")
+            {
+                const Card src_card = state.battlefield[static_cast<std::size_t>(idx)].card;   // LKI (CR 113.7a)
+                const std::vector<std::string> picks = SplitMultiDiscardPin(dpin);
+                for (const std::string& one : picks)
+                {
+                    const int hk = ChooseActivationDiscardIndex(state, controller, src_name, one);
+                    if (hk < 0) { break; }   // a stale K-pin: ActivationDiscardPayable checked the whole multiset first
+                    const std::string shed_k = state.players[controller].hand[static_cast<std::size_t>(hk)].m_name.str();
+                    std::vector<MadnessPending> mq;
+                    DiscardCardFromHand(state, controller, hk, &mq, src_name);
+                    ++state.players[controller].cards_cycled_or_discarded_this_turn;
+                    ResolvePendingMadness(state, mq, MadnessWindowNow(state), TakeMadnessPin(), src_name);
+                    CreateTokenCopyOfCard(state, controller, src_card);
+                    if (g_play_event_sink && !g_tap_speculating)
+                    {
+                        EmitPlayEvent(state.turn_number, "ability",
+                                      src_name + ": discarded " + shed_k + " (cost) -- create a token copy of " + src_name);
+                    }
+                }
+                break;
+            }
             const int hi = ChooseActivationDiscardIndex(state, controller, src_name, dpin);
             if (hi < 0) { break; }   // unreachable after PermAbilitySourceLive
             Player& ap = state.players[controller];
@@ -81402,6 +81790,23 @@ inline void ResolveCreatureRemovalAt(GameState& state, int bi, const CardDefinit
     const bool destroys = def.params.destroy_target_creature_max_mv > 0
                        || def.params.modal_counter_or_destroy_by_controller_graveyard;
     if (destroys && !MillRemovalTargetLegal(state, caster, def, target)) { return; }
+    // 8 Rack R8-H (Dismember): "Target creature gets -5/-5 until end of turn" -- NOT a destroy. The shrink and its
+    // toughness <= 0 death (an SBA: indestructible and a regeneration shield do not apply, CR 704.5f / 701.15) go
+    // through the shared ShrinkCreatureUntilEot (its death fires OnCreatureDies). Both worlds and the duel menus reach
+    // it through this one resolver.
+    if (def.params.spell_target_minus_power > 0 || def.params.spell_target_minus_tough > 0)
+    {
+        const int num = target.card.m_number;
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "spell",
+                          def.card.m_name.str() + ": " + target.card.m_name.str() + " gets -"
+                          + std::to_string(def.params.spell_target_minus_power) + "/-"
+                          + std::to_string(def.params.spell_target_minus_tough) + " until end of turn");
+        }
+        ShrinkCreatureUntilEot(state, num, -def.params.spell_target_minus_power, -def.params.spell_target_minus_tough);
+        return;
+    }
     // Fatal Push / Drown in the Loch DESTROY (Swords / Path exile): an indestructible creature -- printed, or a Knight
     // under its controller's Knight Exemplar -- is targeted and stays (CR 702.12b). Neither card has a rider to run.
     if (destroys && !PermanentIndestructible(state, target) && ConsumeRegenShield(state, target))

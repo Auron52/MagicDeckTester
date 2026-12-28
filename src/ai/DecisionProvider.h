@@ -3121,6 +3121,16 @@ public:
         }
         return false;
     }
+    // 8 Rack R8-L: OffersEdictSelfTarget -- whether the AUTONOMOUS search enumerates the SELF-target variants of a
+    // "target player sacrifices" loyalty ability (Liliana of the Veil -2 "target player sacrifices a creature", -6 "...
+    // that player sacrifices all permanents in the pile of their choice"). The engine treats the target as a real choice
+    // (Action::enchant_target 0 = the opponent, kAbilitySelfTarget = us; the self variants carry our searched victim /
+    // pile); this hook only RESTRICTS it: the opponent variants are always emitted, the self ones only when this returns
+    // true (or under MTG_UNPRUNED; human play always offers both). DEFAULT false: a PROVIDER PRUNE whose premise is "no
+    // list profits from sacrificing its own creature / half its board to its own walker" -- true for every list that
+    // holds Liliana today (8 Rack). It is LOSSY in principle (a death-trigger list would want it), so it is a USER-owned
+    // prune (open question 8R-L1; default taken: restrict), switchable per provider and by MTG_UNPRUNED.
+    virtual bool OffersEdictSelfTarget(const GameState&, const CardDefinition&) const { return false; }
     // P20: OrderHandDiscardPicks -- the ORDER of the searched pick of a reveal-and-choose discard (Thoughtseize,
     // Inquisition of Kozilek): `names` holds every distinct eligible card name in `target`'s hand, and the search
     // branches over ALL of them (one cast variant each). This hook may only reorder (a binding budget and the playout

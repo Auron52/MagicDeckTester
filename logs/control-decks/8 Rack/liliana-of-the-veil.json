@@ -1,0 +1,88 @@
+{
+  "name": "Liliana of the Veil",
+  "scryfall": {
+    "mana_cost": "{1}{B}{B}",
+    "type_line": "Legendary Planeswalker \u2014 Liliana",
+    "oracle_text": "+1: Each player discards a card.\n\u22122: Target player sacrifices a creature.\n\u22126: Separate all permanents target player controls into two piles. That player sacrifices all permanents in the pile of their choice.",
+    "pt": null,
+    "loyalty": "3"
+  },
+  "decks": {"8 Rack": 4},
+  "tier": "Tier 3: three new loyalty effects on the existing walker framework (loyalty_start / loyalty_abilities, ApplyLoyaltyAbility SpellEffects.h:22926, LoyaltyAbilityText :22781, enumeration TurnSolver.cpp ~56100-56300; attackable walkers + Loyalty across the duel channel, MsgKind::Loyalty R2-33). +1 'each_player_discards': our half SEARCHED with ActivationDiscardClasses (TurnSolver.cpp:44255, Chandra Ablaze's +1 precedent at ~56178), the opponent's half = the owner-choice body (R8-B, ravens-crime.json). -2 'target_player_sacrifices_creature': target-player axis (Sorin -7's destroy_lands_target_player precedent ~56128) + Portal to Phyrexia's opponent-chooses edict ResolveEachOpponentSacrificesCreaturesEtb (:27486, the Fleshbag doctrine) generalised to a target and a count; a self target uses EdictVictimClasses (:42337) searched. -6 'piles': WE separate (searched) the target's permanents into two piles; THEY choose the pile to sacrifice -- the mirror of P8's Fact or Fiction (core/OpponentChoice.h: SeparationOptions :315, OpponentChooses :116 adversarial default, t_real_pick for the real duel opponent).",
+  "goldfish_behaviour": "The passive opponent never attacks, so Liliana is safe and ticks up. +1 each turn: we discard our searched pick (nothing when our hand is empty -- 8 Rack's normal state) and the passive opponent sheds its cleanup card (CleanupShedIndex); its hand stays near 7 (it draws each turn), so the +1 matters only to the free-turn lock / Rack thresholds. -2: the passive opponent has no creatures (no legal sacrifice; the ability can still be activated for the loyalty change -- dominated, the search will not pick it). -6 (loyalty 6 after three +1s): the opponent's permanents are its LANDS; a split it must sacrifice from can cost it lands, and 'no land on its battlefield' is a free-turn LOCK condition (core/FreeTurns.h) -- the opponent model picks the pile that is worse for us (P8 W0 adversarial default), so the split that matters is 'all lands vs nothing' (it sacrifices nothing) versus balanced splits (it keeps the larger). The search finds whatever the split fan admits.",
+  "duel_behaviour": "The deck's engine. +1 every turn keeps both hands empty (we are already hellbent; the opponent loses a card per turn -- The Rack and Shrieking Affliction then fire). -2 kills a lone threat (the opponent chooses which creature if it has several -- weak against tokens). -6 is a near-game-winning board split. The walker can be attacked and burned (R2-33; Ensnaring Bridge protects it from big attackers). Duel needs: (1) the opponent's discard over its REAL hand (owner choice: DiscardOwner) and the opponent model's pick in our lookahead (R8-A/R8-B); (2) the -2 victim and the -6 pile choice are the OPPONENT's decisions: in our lookahead the in-state opponent model decides (the Portal / P8 doctrine); in the real resolution the choice should be the owner's (P8's t_real_pick hook for -6; for -2 today the edict is resolved in OUR process on projections with the doctrine rule -- EDICT-OWNER-CHOICE gap, see risks); (3) the forecast counterfactual for the discarded card (FC-DISCARD) and for the sacrificed permanents (ForecastAlt covers a removed noncreature nonland permanent; creatures get alternatives only in burn cases, DuelChannel.h ~910).",
+  "cards_json_entry": {
+    "name": "Liliana of the Veil",
+    "mana_cost": "{1}{B}{B}",
+    "types": ["Planeswalker"],
+    "supertypes": ["Legendary"],
+    "subtypes": ["Liliana"],
+    "keywords": [],
+    "oracle_text": "+1: Each player discards a card.\n\u22122: Target player sacrifices a creature.\n\u22126: Separate all permanents target player controls into two piles. That player sacrifices all permanents in the pile of their choice. [ALL clauses modelled. +1 each_player_discards: APNAP (CR 101.4) -- our card is SEARCHED (one variant per distinct hand-card name; an empty hand discards nothing and still gains the loyalty), the opponent's is ITS choice (the passive opponent's cleanup policy in goldfish, the opponent model in our duel lookahead, the real owner via DiscardOwner in a duel). -2 target_player_sacrifices_creature: TARGET PLAYER searched (the provider restricts it to the opponent by default); the TARGET chooses the creature (an animated land counts) -- the opponent model in our search (the Portal to Phyrexia rule), our searched pick on a self target. -6 piles_target_player_sacrifices: target player searched (opponent by default); WE separate ALL permanents that player controls into two piles (searched, identical permanents folded), THAT PLAYER chooses the pile it sacrifices (the P8 opponent-choice model: adversarial default; the real duel owner via the R8 real-pick hook). Legendary (legend rule). Loyalty 3; one loyalty ability per turn, sorcery speed.]",
+    "template": "custom",
+    "parameters": {
+      "loyalty_start": 3,
+      "loyalty_abilities": [
+        {"delta": 1, "effect": "each_player_discards", "amount": 1},
+        {"delta": -2, "effect": "target_player_sacrifices_creature", "amount": 1},
+        {"delta": -6, "effect": "piles_target_player_sacrifices", "amount": 0}
+      ]
+    }
+  },
+  "cpp_changes": [
+    {"file": "src/core/SpellEffects.h:22781 LoyaltyAbilityText + :22926 ApplyLoyaltyAbility + the loader's effect whitelist", "function_or_struct": "three effect strings", "what": "'each_player_discards' (amount N), 'target_player_sacrifices_creature' (amount N), 'piles_target_player_sacrifices'; texts 'each player discards a card' / 'target player sacrifices a creature' / 'separate target player's permanents into two piles; they sacrifice one'", "why": "new effects"},
+    {"file": "src/ai/TurnSolver.cpp ~56178 (loyalty enumeration, beside discard_red_damage)", "function_or_struct": "+1 variants", "what": "dpins = ActivationDiscardClasses(state, def) (an empty hand: one variant with no discard); one ActivateLoyalty action per dpin (Action::discard_name); no target", "why": "our discard is a decision with several options: searched, never the provider's front"},
+    {"file": "src/core/SpellEffects.h ApplyLoyaltyAbility each_player_discards", "function_or_struct": "+1 resolution", "what": "APNAP: the controller's discard of the pinned name (DiscardCardFromHand: madness / watchers), then the opponent's OwnerChoiceDiscard(state, controller, opp, 1) (R8-B; executor on a duel real state: RecordOwnerDiscard). Both happen 'simultaneously' for triggers: collect, then discard", "why": "rules order; the opponent decides its own card"},
+    {"file": "src/ai/TurnSolver.cpp ~56128 (destroy_lands_target_player branch)", "function_or_struct": "-2 / -6 target axis", "what": "tg = { 0 (opponent), kAbilitySelfTarget } filtered by a provider RESTRICTION hook (OffersEdictSelfTarget, default false -- self is dominated unless we gain from our own sacrifice, which 8 Rack never does; MTG_UNPRUNED re-opens); for -2 with a self target, cross with EdictVictimClasses (searched victim); for -6 cross with the PILE SPLIT pins (below)", "why": "target player is a decision; the provider may only restrict it (USER-owned prune, like OffersDiscardSelfTarget)"},
+    {"file": "src/core/SpellEffects.h:27486 ResolveEachOpponentSacrificesCreaturesEtb", "function_or_struct": "generalise to SacrificeCreaturesChosenBy(state, controller, victim, n)", "what": "the victim player's choice: opponent -> the existing fixed in-state rule (tokens first, then smallest P+T, then MV: the opponent MODEL, not our pick); self -> the pinned EdictVictimClasses victim", "why": "one edict body for Portal and Liliana -2"},
+    {"file": "src/core/OpponentChoice.h:315 SeparationOptions + :116 OpponentChooses (P8)", "function_or_struct": "-6 piles: ResolveLilianaPiles", "what": "the split pin = a bitmask over the target's permanents in a canonical order (battlefield order of that player's permanents), carried on Action::tutor_target ('LOTV_PILE:<mask>'); enumeration: one variant per split over IDENTITY CLASSES (same name + same state: tapped, counters, attached auras = interchangeable -> the split is a per-class count, and pile A/B symmetry halves it); the opponent's choice is OpponentChooses with an evaluator over PERMANENTS (OppChoiceCardValue's permanent twin: the victim keeps the pile of higher value to it -- W0 adversarial: the pile whose loss is worse for us); real duel opponent through t_real_pick", "why": "our split is searched; their pick is the environment model (USER-owned policy Q12 of the integration plan already covers P8's model)"},
+    {"file": "src/ai/TurnSolver.cpp (ChargeDecisionUnits) for the -6 fan", "function_or_struct": "pile-split pricing", "what": "price each split variant beyond the first few as decision units (a PRICE, inert at unlimited budget), and let the provider ORDER splits (e.g. 'lands vs nonlands', 'best permanent alone', balanced by value first)", "why": "prod over classes of (count+1) can still be large on a wide board; completeness at large budget kept"},
+    {"file": "src/duel/DuelChannel.cpp Diff (Sacrifice msgs) / DuelZoneWire.cpp (DiscardOwner)", "function_or_struct": "duel crossings", "what": "-2 and -6 sacrifices cross as Sacrifice msgs (existing, DuelChannel.cpp:241/1196); the +1 opponent half as DiscardOwner (R8-B)", "why": "existing verbs suffice"}
+  ],
+  "viewer_decisions": [
+    {"choice": "which loyalty ability", "bucket": "plan menu (ActivateLoyalty, LoyaltyAbilityText)", "wiring": "existing"},
+    {"choice": "+1: which card we discard", "bucket": "dig / hand_pick", "wiring": "asked at resolution in human play (empty dpin)"},
+    {"choice": "-2 / -6: target player", "bucket": "target (player)", "wiring": "the human target chooser at activation"},
+    {"choice": "-2 on ourselves: which creature we sacrifice", "bucket": "sacrifice victim (board click)", "wiring": "the Cruel Reality victim prompt route"},
+    {"choice": "-6: the two piles", "bucket": "NEW pile-split prompt (board multi-select: 'pile A')", "wiring": "a board selection over the target's permanents; the opponent model's pick is then shown"},
+    {"choice": "human duel OPPONENT: its +1 discard, its -2 victim, its -6 pile", "bucket": "the opponent's own prompts", "wiring": "DiscardOwner apply / edict prompt / P8 real-pick prompt in the human's process (R9)"}
+  ],
+  "search_decisions": [
+    {"decision": "cast Liliana; which ability each turn (or none)", "how searched": "ActivateLoyalty actions beside pass"},
+    {"decision": "+1: our discarded card", "how searched": "ActivationDiscardClasses variants"},
+    {"decision": "-2 / -6 target player", "how searched": "target axis (provider may restrict self)"},
+    {"decision": "-6: the split", "how searched": "pile-split variants over identity classes, priced"},
+    {"decision": "the opponent's discard / victim / pile", "how searched": "NOT ours: opponent model (lookahead), owner (real duel)"},
+    {"decision": "legend rule with a second Liliana", "how searched": "existing LegendKeepPick (searched); the extra copy is good discard fodder"}
+  ],
+  "tests": [
+    {"what": "+1 with our empty hand: only the opponent discards; loyalty 4", "fails_without": "empty-hand variant"},
+    {"what": "+1 with two distinct cards in our hand: two variants, the pinned one discarded in both worlds", "fails_without": "ActivationDiscardClasses fan"},
+    {"what": "goldfish +1: the passive opponent sheds its CleanupShedIndex card", "fails_without": "owner-choice body"},
+    {"what": "-2 on the opponent with a token and a 3/3: the token is sacrificed (opponent model)", "fails_without": "generalised edict"},
+    {"what": "-2 with an animated Mutavault on the target's side counts as a creature", "fails_without": "is_animated in the legal set (exists in Portal's body)"},
+    {"what": "-6 split fan: 3 identical lands + 1 creature -> the class-count splits only; the opponent sacrifices the pile chosen by the model; a walker at 6 dies after -6", "fails_without": "pile resolver + loyalty death"},
+    {"what": "duel: the opponent's +1 discard crosses as DiscardOwner; a sacrifice crosses as Sacrifice", "fails_without": "R8-A/R8-B"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Raven's Crime / Wrench Mind (8 Rack): OwnerChoiceDiscard (R8-B)",
+    "Chandra Ablaze (Madness, P18): discard-bearing loyalty ability enumeration (ActivationDiscardClasses)",
+    "Sorin the Mirthless -7 (Swamps): target-player loyalty axis precedent",
+    "Portal to Phyrexia (W1-8) / Fleshbag Marauder: the opponent-chooses edict body",
+    "Cruel Reality (P26): EdictVictimClasses, the victim prompt",
+    "Fact or Fiction / Intuition (P8, core/OpponentChoice.h): separation options + opponent-choice environment model",
+    "The Rack / Shrieking Affliction / Ensnaring Bridge (8 Rack): +1 empties both hands"
+  ],
+  "risks": [
+    "EDICT-OWNER-CHOICE: the -2 victim is chosen by a FIXED rule in OUR process on projections (the Portal doctrine), never by the real opponent; in a duel the real opponent might keep a different creature. Fine as a model in the lookahead; for the real resolution a later change could cross an owner-choice edict message (the Cruel Reality model resolves in the victim's process). Flag for the duel review loop.",
+    "-6 split fan size on a wide board (tokens are folded by identity, but distinct permanents multiply); priced, not capped.",
+    "Our +1 discard when we hold a card we need (Dismember) vs. the opponent's card: the search must value the opponent's lost card via the forecast counterfactual or it will under-use +1 when we hold cards.",
+    "Liliana's protection: in the duel the opponent attacks walkers (R2-33); the race clock must count walker damage (MTG_DUEL_PW_LEAF is a USER-owned valuation, default OFF)."
+  ],
+  "user_owned": [
+    "OffersEdictSelfTarget (new provider restriction: -2 / -6 never target ourselves) default false, mirroring the existing OffersDiscardSelfTarget prune -- a lossy prune needs USER agreement; default taken: restrict to the opponent (self is dominated in 8 Rack), MTG_UNPRUNED re-opens.",
+    "The opponent's -6 pile choice policy: P8's open USER question (integration plan section 8, Q12: adversarial W0 default) applies here too."
+  ],
+  "hand_size_notes": "The +1 is symmetric hand attrition that favours the player with the emptier hand -- 8 Rack plays to be hellbent so the +1 costs it nothing. The search needs: (1) our discard as a searched choice with 'nothing' when empty; (2) the opponent's card loss credited (forecast counterfactual FC-DISCARD, and the Rack/Affliction thresholds at its next upkeep via kZoneHand); (3) nothing extra for our own hand beyond Bridge's cap (our hand size enters attack legality)."
+}

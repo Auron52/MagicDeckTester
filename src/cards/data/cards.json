@@ -24285,6 +24285,186 @@
     "counter_unless_discards_hand": true,
     "transmute_cost": "{1}{U}{B}"
    }
+  },
+  {
+   "name": "Dakmor Salvage",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "subtypes": [],
+   "keywords": [
+    "Dredge"
+   ],
+   "oracle_text": "This land enters tapped.\n{T}: Add {B}.\nDredge 2 (If you would draw a card, you may mill two cards instead. If you do, return this card from your graveyard to your hand.) [ALL clauses modelled. enters_tapped; produces B; dredge 2 -- the shared draw replacement (only with at least 2 cards in our library, CR 702.52b), SEARCHED per draw: the draw-step choice rides the plan (next_draw_dredge_choice), mid-turn draws through the dredge chooser; the base provider keeps the full menu (8 Rack routes to EightRackProvider, never GodsProvider's dredge rules).]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "B"
+    ],
+    "enters_tapped": true,
+    "dredge": 2
+   }
+  },
+  {
+   "name": "Dismember",
+   "mana_cost": "{1}{B/P}{B/P}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "({B/P} can be paid with either {B} or 2 life.)\nTarget creature gets -5/-5 until end of turn. [ALL clauses modelled. PHYREXIAN: each {B/P} pip is paid with {B} or 2 life (CR 107.4f) -- one cast variant per life-paid pip count (0 / 1 / 2), SEARCHED, on our own turn (CollectActions' PHYREXIAN post-pass) and in the duel's response windows (the W3-OFF option per pip count); no life variant under 'can't lose life' or at <= 2x pips life. Mana value 3. TARGET: any creature (an animated land included; hexproof / shroud respected), one variant per target identity class (the Fatal Push family's route: spell_target_minus_* sets the no-cap destroy family so the enumeration, legality and both worlds' casts are shared). RESOLUTION: -5/-5 until end of turn (ShrinkCreatureUntilEot): a creature with toughness <= 0 dies as a state-based action (not a destroy: indestructible and regeneration do not save it). GOLDFISH: no opposing creature, so it is cast only at our own creatures (allow_self_target; the provider's restriction as Go for the Throat).]",
+   "template": "removal",
+   "parameters": {
+    "targeting": "creature",
+    "allow_self_target": true,
+    "spell_target_minus_power": 5,
+    "spell_target_minus_tough": 5
+   }
+  },
+  {
+   "name": "Pack Rat",
+   "mana_cost": "{1}{B}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Rat"
+   ],
+   "keywords": [],
+   "power": 0,
+   "toughness": 0,
+   "oracle_text": "Pack Rat's power and toughness are each equal to the number of Rats you control.\n{2}{B}, Discard a card: Create a token that's a copy of this creature. [ALL clauses modelled. CDA: pt_equals_creatures_you_control_subtypes [\"Rat\"] (counts itself, every Rat token copy, and an animated Mutavault -- 'all creature types', CreatureSubtypeCount). ACTIVATION: tap_discard_abilities with no_tap (no {T}: repeatable, legal while summoning-sick or tapped); the discard is a COST (CR 602.2b) and SEARCHED: the K activations of one main are one action (K = 1..what the hand and the mana allow), one discard pin per activation (the multiset of distinct names); every Pack Rat makes the same token, so one canonical source carries the family (identity fold). Effect token_copy_self = a token copy of THIS permanent's copiable values (CR 707.2: a copy of a token copy is still a Pack Rat; counters / pumps are not copied). DUEL: also offered at the other side's end step (one activation per window; a second is a GAP, pack_rat_end_step_repeat). Not modelled: a second activation BEFORE combat that pumps attackers beyond one per main is covered (the K block); responding to removal with an activation (G5).]",
+   "template": "custom",
+   "parameters": {
+    "pt_equals_creatures_you_control_subtypes": [
+     "Rat"
+    ],
+    "tap_discard_abilities": [
+     {
+      "cost": "{2}{B}",
+      "effect": "token_copy_self",
+      "no_tap": true
+     }
+    ]
+   }
+  },
+  {
+   "name": "Raven's Crime",
+   "mana_cost": "{B}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [
+    "Retrace"
+   ],
+   "oracle_text": "Target player discards a card.\nRetrace (You may cast this card from your graveyard by discarding a land card in addition to paying its other costs.) [ALL clauses modelled. TARGET PLAYER: searched (discard_target_player; the self target admitted only by the provider: 8 Rack offers it, 8R-4 default). target_player_discards_owner_choice 1: the TARGET chooses the card -- the passive goldfish opponent through its cleanup policy, a duel side's model of the opponent through the generic discard ranking, ourselves through a SEARCHED pin (one variant per distinct hand name). RETRACE (CR 702.81): cast from the graveyard paying {B} and discarding a LAND card as an additional cost; WHICH land is SEARCHED (one variant per distinct land name in hand, the provider only orders); it returns to the graveyard on resolution. The graveyard cast has the same target axis. One retrace per main per name (a second retrace in the same main comes in the next main). DUEL: the opponent target needs the hidden-hand route (wip/duel-hiddenhand) -- without it the duel state holds no opposing hand and the opponent cast is not offered.]",
+   "template": "custom",
+   "parameters": {
+    "targeting": "player",
+    "discard_target_player": true,
+    "target_player_discards_owner_choice": 1,
+    "retrace": true
+   }
+  },
+  {
+   "name": "Wrench Mind",
+   "mana_cost": "{B}{B}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Target player discards two cards unless they discard an artifact card. [ALL clauses modelled. TARGET PLAYER: searched (discard_target_player; the self target admitted only by the provider). target_player_discards_owner_choice 2 + discard_owner_choice_unless_artifact: the TARGET chooses between discarding one artifact card (only if it holds one; front face) and two cards of its choice (all it has if fewer). The opponent models (the passive goldfish opponent's cleanup policy; a duel side's model of its opponent) discard the artifact whenever they hold one -- an assumed opponent choice, disclosed. Our own (self target) is SEARCHED: one variant per distinct 2-card multiset and per distinct artifact name. DUEL: the real owner's choice of the alternative needs a DiscardOwner wire field (GAP wrench_mind_owner_alt) on top of the hidden-hand route.]",
+   "template": "custom",
+   "parameters": {
+    "targeting": "player",
+    "discard_target_player": true,
+    "target_player_discards_owner_choice": 2,
+    "discard_owner_choice_unless_artifact": true
+   }
+  },
+  {
+   "name": "Liliana of the Veil",
+   "mana_cost": "{1}{B}{B}",
+   "types": [
+    "Planeswalker"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [
+    "Liliana"
+   ],
+   "keywords": [],
+   "oracle_text": "+1: Each player discards a card.\n−2: Target player sacrifices a creature.\n−6: Separate all permanents target player controls into two piles. That player sacrifices all permanents in the pile of their choice. [ALL clauses modelled. +1 each_player_discards: APNAP (CR 101.4) -- our card is SEARCHED (one variant per distinct hand-card name; an empty hand discards nothing and still gains the loyalty), the opponent's is ITS choice (the passive opponent's cleanup policy in goldfish, the opponent model in our duel lookahead, the real owner via DiscardOwner in a duel). -2 target_player_sacrifices_creature: TARGET PLAYER searched (the provider restricts it to the opponent by default); the TARGET chooses the creature (an animated land counts) -- the opponent model in our search (the Portal to Phyrexia rule), our searched pick on a self target. -6 piles_target_player_sacrifices: target player searched (opponent by default); WE separate ALL permanents that player controls into two piles (searched, identical permanents folded), THAT PLAYER chooses the pile it sacrifices (the P8 opponent-choice model: adversarial default; the real duel owner: GAP liliana_piles_real_pick -- the prediction decides on both duel sides today). The opponent's pile model: it keeps the pile of higher static value (land 2, else 1 + mana value; ties: the larger pile, then the pile holding its first permanent). Self targets (-2 / -6) are a provider prune (OffersEdictSelfTarget, default off; MTG_UNPRUNED re-opens; USER question 8R-L1). The -6 sacrifices go one at a time (GAP liliana_piles_simultaneous). The duel opponent's +1 discard is inert until the hidden-hand route lands (a side's state holds no opposing hand). Legendary (legend rule). Loyalty 3; one loyalty ability per turn, sorcery speed.]",
+   "template": "custom",
+   "parameters": {
+    "loyalty_start": 3,
+    "loyalty_abilities": [
+     {
+      "delta": 1,
+      "effect": "each_player_discards",
+      "amount": 1
+     },
+     {
+      "delta": -2,
+      "effect": "target_player_sacrifices_creature",
+      "amount": 1
+     },
+     {
+      "delta": -6,
+      "effect": "piles_target_player_sacrifices",
+      "amount": 0
+     }
+    ]
+   }
+  },
+  {
+   "name": "The Rack",
+   "mana_cost": "{1}",
+   "types": [
+    "Artifact"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "As this artifact enters, choose an opponent.\nAt the beginning of the chosen player's upkeep, this artifact deals X damage to that player, where X is 3 minus the number of cards in their hand. [ALL clauses modelled. AS-ENTERS CHOICE (CR 614.12, a replacement): etb_choose_player -- Permanent::chosen_player (Stuffy Doll's field and route, dmgrx::EtbChoosePlayer): the rules say 'an opponent', the shared route also allows us; choosing ourselves is dominated, so it folds to the opponent wherever Stuffy Doll's fold holds and is a searched ETB axis elsewhere (human: the target prompt). GAP rack_2hg_head: 2HG goldfish reads players[1]'s hand only. TRIGGER: upkeep_chosen_player_damage_hand_deficit 3 -- at the beginning of the chosen player's upkeep, X = 3 - (cards in that player's hand, a staged card excluded) read ON RESOLUTION; X <= 0 deals nothing. DAMAGE (not life loss) from this artifact. Fire sites shared with the P26 EPU set: the passive opponent's notional upkeep (goldfish), the active player's upkeep for the other player's sources (duel: resolves in the chosen player's process, where its real hand is). GOLDFISH: the passive opponent's hand stays near 7, so it rarely deals damage. DUEL: the search's view of the opponent's hand count is the duel channel's (empty until kZoneHand / the hidden-hand route arms it -- G2 of the 8 Rack plan); the REAL trigger resolves in the opponent's process over its real hand.]",
+   "template": "custom",
+   "parameters": {
+    "etb_choose_player": true,
+    "upkeep_chosen_player_damage_hand_deficit": 3
+   }
+  },
+  {
+   "name": "Shrieking Affliction",
+   "mana_cost": "{B}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "At the beginning of each opponent's upkeep, if that player has one or fewer cards in hand, they lose 3 life. [ALL clauses modelled. upkeep_each_opponent_lose_life_hand_at_most 1 + upkeep_each_opponent_lose_life_amount 3: at the beginning of EACH OPPONENT's upkeep (GAP affliction_2hg_head: 2HG goldfish reads players[1]'s hand only), INTERVENING IF (CR 603.4) -- the hand count (a staged card excluded) is checked when it triggers AND on resolution; LIFE LOSS (not damage). Shares the P26 EPU fire sites: the passive opponent's notional upkeep before its draw (goldfish), the active player's upkeep for the other player's sources (duel: resolves in the opponent's process, its real hand). GOLDFISH: the passive opponent's hand stays near 7, so it practically never triggers.]",
+   "template": "custom",
+   "parameters": {
+    "upkeep_each_opponent_lose_life_hand_at_most": 1,
+    "upkeep_each_opponent_lose_life_amount": 3
+   }
+  },
+  {
+   "name": "Ensnaring Bridge",
+   "mana_cost": "{3}",
+   "types": [
+    "Artifact"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Creatures with power greater than the number of cards in your hand can't attack. [ALL clauses modelled. static_attack_max_power_hand_size: while it is on the battlefield, ANY creature (both players', an animated land included) whose power is greater than the number of cards in the BRIDGE CONTROLLER's hand (a staged card excluded) cannot be declared as an attacker (CR 508.1c: checked at the declaration only; a pump after attackers are declared changes nothing). Several Bridges: each applies with its own controller's hand. Checked at the shared declaration (DeclareAttackerIndices: executor and rollout), the executor's pins, the human duel ask and the rollout's attack-damage projection (BridgeForbidsAttack). GAPS: bridge_estimates -- the other lethal / damage estimates (BeginCombatProjectedDamage, OpponentVisibleDamageThisTurn, the duel race clock DefenderLeaf: G3) do not apply it yet; bridge_duel_hand_count -- in a duel the attacking side's state reads the Bridge controller's hand from the channel view, which holds no opposing hand until the hidden-hand route lands (a projected opposing Bridge reads a cap of 0 there). GOLDFISH: binds only our own creatures (the passive opponent never attacks).]",
+   "template": "custom",
+   "parameters": {
+    "static_attack_max_power_hand_size": true
+   }
   }
 ]
 }

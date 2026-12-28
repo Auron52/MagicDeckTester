@@ -1,0 +1,63 @@
+{
+  "name": "Wrench Mind",
+  "scryfall": {
+    "mana_cost": "{B}{B}",
+    "type_line": "Sorcery",
+    "oracle_text": "Target player discards two cards unless they discard an artifact card.",
+    "pt": null
+  },
+  "decks": {"8 Rack": 2},
+  "tier": "Tier 2 (goldfish) / Tier 3 (duel). The owner-choice targeted discard body proposed in ravens-crime.json (R8-B) with N = 2 and an 'unless they discard an artifact card' alternative: the TARGET chooses between discarding ONE artifact card or TWO cards (CR 701.8; 'unless' = the target's choice, made on resolution). Duel: a DiscardOwner message variant carrying the alternative (the owner decides in its own process), and the opponent model in our lookahead.",
+  "goldfish_behaviour": "The passive opponent decides by its cleanup policy: with an artifact card in hand it discards the artifact iff its shed rule would rather lose that one card than its two worst cards (default rule proposed: discard the artifact when it holds one -- one card lost is never worse than two for a player who never casts; the free-turn lock reading prefers losing the artifact too); otherwise two cards by CleanupShedIndex twice. Matters only to the free-turn lock and the Rack / Affliction thresholds (rarely reached in goldfish).",
+  "duel_behaviour": "A 2-for-1 against non-artifact decks (most of the gauntlet), weak against artifact decks (they pitch the cheapest artifact). In the duel the choice is the opponent's: the real resolution crosses as DiscardOwner{amount 2, alt 'artifact'} and the owner picks in its own process (today LDF-OWNER-DISCARD: provider order; target: its searched choice); in our lookahead the opponent MODEL decides over the zone-view hand sample (OWNER-DISCARD-MODEL). The forecast counterfactual (FC-DISCARD) must remove the discarded cards.",
+  "cards_json_entry": {
+    "name": "Wrench Mind",
+    "mana_cost": "{B}{B}",
+    "types": ["Sorcery"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Target player discards two cards unless they discard an artifact card. [ALL clauses modelled. TARGET PLAYER: searched (discard_target_player; opponent by default via OffersDiscardSelfTarget). target_player_discards_owner_choice 2 + discard_owner_choice_unless_artifact: the TARGET chooses on resolution between discarding one artifact card (only if it holds one) and discarding two cards of its choice (all it has if fewer). The choice is the target's: the opponent model in our search (the passive opponent's cleanup policy in goldfish: the artifact when it holds one), the real owner in a duel (DiscardOwner). A self target is our searched choice.]",
+    "template": "custom",
+    "parameters": {
+      "targeting": "player",
+      "discard_target_player": true,
+      "target_player_discards_owner_choice": 2,
+      "discard_owner_choice_unless_artifact": true
+    }
+  },
+  "cpp_changes": [
+    {"file": "src/cards/CardDatabase.h P20 block + loader + kAuditedParams", "function_or_struct": "CardParams", "what": "bool discard_owner_choice_unless_artifact", "why": "the alternative"},
+    {"file": "src/core/OpponentDiscard.h (OwnerChoiceDiscard from ravens-crime.json)", "function_or_struct": "OwnerChoiceDiscard alt branch", "what": "if the alternative is armed and the target holds an artifact card (front face, CR 712.8a), the chooser decides 'artifact (which one)' vs 'two cards (which)': passive goldfish opponent -> artifact (lowest CleanupShedIndex artifact); duel lookahead -> the opponent model (its deck provider ranks: discard the artifact iff its value is below the sum of the two lowest-ranked cards); self target -> our searched pin (variants: each distinct artifact name, and each distinct 2-card multiset -- fold same-name cards)", "why": "the target's decision, modelled, never our greedy pick"},
+    {"file": "src/duel/DuelChannel.h:171 MsgKind::DiscardOwner + DuelZoneWire.cpp Diff/Apply + DuelWire", "function_or_struct": "DiscardOwner alt field", "what": "carry the 'unless artifact' alternative (e.g. amount 2 + name 'unless:artifact'); the owner's Apply makes the choice in its own state (provider order now, its searched choice once LDF-OWNER-DISCARD closes); wire version bump", "why": "the real choice belongs to the owner's process"}
+  ],
+  "viewer_decisions": [
+    {"choice": "target player", "bucket": "target (player)", "wiring": "P20 HumanTargetIndex"},
+    {"choice": "the target's choice (artifact or two cards, and which)", "bucket": "the TARGET's prompt (human opponent in a duel; ourselves on a self target)", "wiring": "new two-step prompt in the owner's process: 'discard an artifact (pick) / discard two cards (pick two)'"}
+  ],
+  "search_decisions": [
+    {"decision": "cast (target the opponent) and when", "how searched": "ordinary enumeration + the P20 target axis"},
+    {"decision": "the opponent's choice", "how searched": "NOT ours: opponent model in the lookahead, owner in the real duel"}
+  ],
+  "tests": [
+    {"what": "goldfish opponent with no artifact discards its two CleanupShedIndex cards", "fails_without": "owner-choice body N = 2"},
+    {"what": "goldfish opponent with an artifact discards only the artifact", "fails_without": "alt branch"},
+    {"what": "target with one card discards it (fewer than two)", "fails_without": "min(n, hand)"},
+    {"what": "an MDFC whose front is an artifact counts as an artifact card (front face)", "fails_without": "front-face test"},
+    {"what": "duel: DiscardOwner with the alternative crosses and the owner applies its choice", "fails_without": "wire alt field"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Raven's Crime (8 Rack): OwnerChoiceDiscard (R8-B)",
+    "Liliana of the Veil +1 (8 Rack): OwnerChoiceDiscard",
+    "Syphon Mind (Reduce Cost Sorceries): the owner-choice body",
+    "Thoughtseize / Inquisition (P20): zone view + forecast counterfactual (R8-A)"
+  ],
+  "risks": [
+    "Opponent-model quality decides the card's value in our search; an arbitrary pick (hand[0] of a sample) makes the search's estimate noise.",
+    "Wire change (DiscardOwner alt) needs a protocol version bump and doc row (duel-protocol-v1.md)."
+  ],
+  "user_owned": [
+    "The passive goldfish opponent's rule for the 'unless artifact' choice (default proposed: discard the artifact whenever it holds one). Only the goldfish passive model; the duel uses the opponent's own policy."
+  ],
+  "hand_size_notes": "Up to two cards off the opponent's hand in one resolution: the fastest route to The Rack's 3 damage and Affliction's threshold. Needs the same engine pieces as Raven's Crime (kZoneHand, opponent model, FC-DISCARD)."
+}

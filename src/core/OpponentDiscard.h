@@ -57,8 +57,10 @@ inline std::string PickName(const std::string& s)
 // ---- classification ---------------------------------------------------------------------------------------------
 inline bool IsRandomDiscard(const CardParams& p) { return p.opp_discard_random > 0 || p.opp_discard_random_x; }
 inline bool IsRevealPick(const CardParams& p)    { return p.reveal_hand_choose_discard; }
+// 8 Rack R8-B: "Target player discards N cards" of the TARGET's choice (Raven's Crime, Wrench Mind).
+inline bool IsOwnerChoice(const CardParams& p)   { return p.target_player_discards_owner_choice > 0; }
 // "Target player discards ...": the shapes ResolveTargetedDiscard resolves.
-inline bool IsTargetedDiscard(const CardParams& p) { return IsRandomDiscard(p) || IsRevealPick(p); }
+inline bool IsTargetedDiscard(const CardParams& p) { return IsRandomDiscard(p) || IsRevealPick(p) || IsOwnerChoice(p); }
 // Every P20 card (the deck-trait scans read this).
 inline bool IsOpponentDiscardCard(const CardParams& p)
 {
@@ -255,6 +257,153 @@ inline int RevealPickIndex(const GameState& state, int who, const CardDefinition
     return best;
 }
 
+// ---- OWNER CHOICE (8 Rack R8-B: Raven's Crime, Wrench Mind; Liliana of the Veil's +1 opponent half) ----------------
+// "Target player discards N cards [unless they discard an artifact card]." The TARGET chooses (CR 701.8b), so who picks
+// depends on who the target is:
+//   * the PASSIVE goldfish opponent (player 1 with a dealt library): its own cleanup policy (opponentdeck::
+//     CleanupShedIndex), exactly as Syphon Mind's each-other-player discard -- the opponent model's decision, not ours;
+//   * ANY OTHER opponent state (a duel side's view of its opponent: a zone-view sample of that hand): the generic
+//     non-cleanup ranking with the DISCARDER as the chooser (ChooseNonCleanupDiscardIndex), never hand[0] -- the
+//     duel hidden-hand H6 shape (logs/duel/duel-hiddenhand.md). The REAL owner's choice in a duel is its own process's
+//     (DiscardOwner, duelhook::g_record_owner_discard once the hidden-hand route lands; the alternative "an artifact"
+//     needs a wire field: GAP wrench_mind_owner_alt, reported);
+//   * OURSELVES (the self target, admitted only by the provider): OUR choice, so SEARCHED -- the cast's pin (OwnerPickPin:
+//     the names, or the artifact alternative), one variant per distinct name multiset (ExpandTargetedDiscardCast). An
+//     unpinned self resolution (human play / the playout beyond the horizon) asks a human (the `dig` chooser) or takes
+//     the provider's ranking front.
+// The unless-artifact alternative (Wrench Mind, front face, CR 712.8a): the opponent models discard the artifact whenever
+// they hold one (one card lost instead of two; an assumed opponent choice, disclosed); our own is a searched variant.
+inline constexpr char kOwnerArtAlt = '\x1e';   // OwnerPickPin's marker of the "discard an artifact" alternative
+inline std::string OwnerPickPin(const std::vector<std::string>& names, bool artifact_alt)
+{
+    std::string s = kPickPrefix;
+    if (artifact_alt) { s += kOwnerArtAlt; }
+    for (std::size_t k = 0; k < names.size(); ++k) { if (k > 0) { s += kMultiDiscardSep; } s += names[k]; }
+    return s;
+}
+inline bool HandCardIsArtifactFront(const Card& c)
+{
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+    return d != nullptr ? d->card.HasType(CardType::Artifact) : c.HasType(CardType::Artifact);
+}
+// The hand index the target's MODEL discards next (see above). `artifacts_only`: restrict to artifact cards (the
+// alternative). -1 = nothing eligible.
+inline int OwnerModelDiscardIndex(const GameState& state, int who, bool artifacts_only, const std::string& src)
+{
+    const std::vector<Card>& hand = state.players[static_cast<std::size_t>(who)].hand;
+    auto eligible = [&](const Card& c) { return !c.m_is_staged && (!artifacts_only || HandCardIsArtifactFront(c)); };
+    if (who == 1 && state.opponent_library_dealt)
+    {
+        const bool by_kind = FreeTurnHurdlesOn() && state.deck_has_free_turn;
+        std::vector<Card> sub;
+        std::vector<int> map;
+        for (int i = 0; i < static_cast<int>(hand.size()); ++i)
+        { if (eligible(hand[static_cast<std::size_t>(i)])) { sub.push_back(hand[static_cast<std::size_t>(i)]); map.push_back(i); } }
+        if (sub.empty()) { return -1; }
+        const int at = opponentdeck::CleanupShedIndex(state, sub, 1, by_kind);
+        return (at >= 0 && at < static_cast<int>(map.size())) ? map[static_cast<std::size_t>(at)] : map.front();
+    }
+    if (!artifacts_only)
+    {
+        const int ci = ChooseNonCleanupDiscardIndex(state, who, src);
+        if (ci >= 0 && ci < static_cast<int>(hand.size()) && eligible(hand[static_cast<std::size_t>(ci)])) { return ci; }
+    }
+    for (int i = 0; i < static_cast<int>(hand.size()); ++i) { if (eligible(hand[static_cast<std::size_t>(i)])) { return i; } }
+    return -1;
+}
+// The lowest-numbered non-staged copy of `name` in `who`'s hand (canonical: the identity fold over same-name copies).
+inline int OwnerNamedIndex(const GameState& state, int who, const std::string& name, bool artifacts_only)
+{
+    const std::vector<Card>& hand = state.players[static_cast<std::size_t>(who)].hand;
+    int best = -1;
+    for (int i = 0; i < static_cast<int>(hand.size()); ++i)
+    {
+        const Card& c = hand[static_cast<std::size_t>(i)];
+        if (c.m_is_staged || c.m_name.str() != name || (artifacts_only && !HandCardIsArtifactFront(c))) { continue; }
+        if (best < 0 || c.m_number < hand[static_cast<std::size_t>(best)].m_number) { best = i; }
+    }
+    return best;
+}
+// THE owner-choice resolution (both worlds): `who` discards `n` cards (all it has if fewer) -- or, with `unless_artifact`,
+// one artifact card instead -- by the chooser above. `pin` = the cast's OwnerPickPin (read only for the self target).
+// Returns the number of cards discarded.
+inline int OwnerChoiceDiscard(GameState& state, int controller, int who, int n, bool unless_artifact,
+                              const std::string& pin, const std::string& src)
+{
+    if (n <= 0 || DiscardableCount(state, who) == 0)
+    {
+        LogDiscard(state, controller, who, src, {}, "an empty hand");
+        return 0;
+    }
+    std::vector<std::string> plan;   // the self target's pinned names, in order
+    bool art_alt = false;
+    bool pinned = false;
+    if (who == controller && IsPickPin(pin))
+    {
+        std::string body = PickName(pin);
+        if (!body.empty() && body[0] == kOwnerArtAlt) { art_alt = true; body.erase(0, 1); }
+        plan = SplitMultiDiscardPin(body);
+        pinned = !plan.empty() && !plan.front().empty();
+    }
+    // Which branch: the artifact alternative or N cards.
+    bool holds_art = false;
+    for (const Card& c : state.players[static_cast<std::size_t>(who)].hand)
+    { if (!c.m_is_staged && HandCardIsArtifactFront(c)) { holds_art = true; break; } }
+    bool use_art = false;
+    if (unless_artifact && holds_art)
+    {
+        use_art = who == controller ? (pinned ? art_alt : false) : true;   // the opponent models: the artifact (see above)
+    }
+    const int count = use_art ? 1 : n;
+    std::vector<std::string> names;
+    for (int k = 0; k < count; ++k)
+    {
+        if (DiscardableCount(state, who) == 0) { break; }
+        int at = -1;
+        if (who == controller)
+        {
+            if (pinned && k < static_cast<int>(plan.size()))
+            { at = OwnerNamedIndex(state, who, plan[static_cast<std::size_t>(k)], use_art); }
+            if (at < 0 && g_play_dig_chooser != nullptr)
+            {
+                // HUMAN PLAY (self target, unpinned): our own hand as a `dig` prompt, the eligible cards selectable.
+                const std::vector<Card>& hand = state.players[static_cast<std::size_t>(who)].hand;
+                std::vector<Card> shown;
+                std::vector<int> legal, at_of;
+                for (int i = 0; i < static_cast<int>(hand.size()); ++i)
+                {
+                    const Card& c = hand[static_cast<std::size_t>(i)];
+                    if (c.m_is_staged) { continue; }
+                    if (!use_art || HandCardIsArtifactFront(c)) { legal.push_back(static_cast<int>(shown.size())); }
+                    shown.push_back(c);
+                    at_of.push_back(i);
+                }
+                const DigRoleScope role("hand_pick");
+                const int r = (*g_play_dig_chooser)(state, controller, src + " (discard from your hand)", shown, legal,
+                                                    legal.empty() ? -1 : legal.front());
+                if (std::find(legal.begin(), legal.end(), r) != legal.end()) { at = at_of[static_cast<std::size_t>(r)]; }
+            }
+            if (at < 0) { at = OwnerModelDiscardIndex(state, who, use_art, src); }   // unpinned: the provider's front
+        }
+        else
+        {
+            at = OwnerModelDiscardIndex(state, who, use_art, src);
+        }
+        if (at < 0) { break; }
+        NoteDiscardLockVeto(state, who, { state.players[static_cast<std::size_t>(who)].hand[static_cast<std::size_t>(at)] });
+        const std::vector<std::string> gone = DiscardIndices(state, controller, who, { at }, src);
+        names.insert(names.end(), gone.begin(), gone.end());
+    }
+    LogDiscard(state, controller, who, src, names, use_art ? "its own choice: an artifact card" : "its own choice");
+    return static_cast<int>(names.size());
+}
+// 8 Rack R8-L: Liliana of the Veil's +1 ("each player discards a card") resolves in SpellEffects.h, which this header
+// includes; its opponent half is this body, installed there once at static initialisation (no pin: the other player
+// chooses its own card).
+inline int OwnerChoiceDiscardHook(GameState& state, int controller, int who, int n, const std::string& src)
+{ return OwnerChoiceDiscard(state, controller, who, n, /*unless_artifact=*/false, std::string(), src); }
+inline const bool kOwnerChoiceHookInstalled = (g_owner_choice_discard_fn = &OwnerChoiceDiscardHook, true);
+
 // ---- THE TARGETED RESOLVER (both worlds) -------------------------------------------------------------------------
 // `player_target`: the cast's Action::player_target (0 = the caster, 1 = the opponent). `chosen_x`: the cast's X (Mind
 // Twist). `pin`: the cast's tutor_target (PickPin(name) for a reveal-and-choose cast; anything else = unpinned).
@@ -268,6 +417,15 @@ inline int ResolveTargetedDiscard(GameState& state, int controller, const CardDe
     const std::string src = def.card.m_name.str();
     const int who = HumanTargetIndex(state, def, controller, TargetIndex(controller, player_target));
     int discarded = 0;
+    // 8 Rack R8-B: owner choice (Raven's Crime, Wrench Mind) -- the TARGET chooses (OwnerChoiceDiscard). Resolved before
+    // (and apart from) the random / reveal shapes: no card carries both.
+    if (IsOwnerChoice(p))
+    {
+        discarded += OwnerChoiceDiscard(state, controller, who, p.target_player_discards_owner_choice,
+                                        p.discard_owner_choice_unless_artifact, pin, src);
+        ApplyLoseLifeOnResolve(state, controller, def);
+        return discarded;
+    }
     if (IsRandomDiscard(p))
     {
         const int n = p.opp_discard_random_x ? std::max(0, chosen_x) : p.opp_discard_random;
@@ -413,6 +571,75 @@ inline void ExpandTargetedDiscardCast(const GameState& state, const ActionT& bas
         if (IsRevealPick(def.params)) { return !RevealPickNames(state, who, def, skip).empty(); }
         return DiscardableCount(state, who, skip) > 0;
     };
+    // 8 Rack R8-B: an OWNER-CHOICE card has no pick axis when the opponent chooses (its model decides: one variant); a
+    // SELF target is OUR choice, so one variant per distinct name multiset of size min(N, hand) (same-name copies are
+    // interchangeable: a sound fold; the order of one resolution's discards is unobservable), plus -- with the unless-
+    // artifact alternative -- one variant per distinct artifact name. Provider ORDER: hand ranking order of the names.
+    if (IsOwnerChoice(def.params) && !human)
+    {
+        for (const int who : { opp, me })
+        {
+            if (who == me && !admit_self) { continue; }
+            if (!holds(who)) { continue; }
+            if (who == opp)
+            {
+                ActionT v = base;
+                v.player_target = static_cast<decltype(v.player_target)>(1);
+                out.push_back(std::move(v));
+                continue;
+            }
+            std::vector<std::pair<std::string, int>> avail;
+            std::vector<std::string> arts;
+            const std::vector<Card>& hand = state.players[static_cast<std::size_t>(me)].hand;
+            int hand_n = 0;
+            for (int i = 0; i < static_cast<int>(hand.size()); ++i)
+            {
+                const Card& c = hand[static_cast<std::size_t>(i)];
+                if (i == base.hand_index || c.m_is_staged) { continue; }
+                ++hand_n;
+                const std::string nm = c.m_name.str();
+                auto it = std::find_if(avail.begin(), avail.end(), [&](const auto& e) { return e.first == nm; });
+                if (it == avail.end()) { avail.push_back({ nm, 1 }); } else { ++it->second; }
+                if (def.params.discard_owner_choice_unless_artifact && HandCardIsArtifactFront(c)
+                    && std::find(arts.begin(), arts.end(), nm) == arts.end()) { arts.push_back(nm); }
+            }
+            const int k = std::min(def.params.target_player_discards_owner_choice, hand_n);
+            std::vector<int> take(avail.size(), 0);
+            int ord = 0;
+            std::function<void(std::size_t, int)> rec = [&](std::size_t from, int left)
+            {
+                if (left == 0)
+                {
+                    std::vector<std::string> names;
+                    for (std::size_t q = 0; q < avail.size(); ++q) { for (int r = 0; r < take[q]; ++r) { names.push_back(avail[q].first); } }
+                    ActionT v = base;
+                    v.player_target = static_cast<decltype(v.player_target)>(0);
+                    v.tutor_target  = OwnerPickPin(names, false);
+                    v.eval          = base.eval - ord++;
+                    out.push_back(std::move(v));
+                    return;
+                }
+                for (std::size_t q = from; q < avail.size(); ++q)
+                {
+                    if (take[q] >= avail[q].second) { continue; }
+                    ++take[q];
+                    rec(q, left - 1);
+                    --take[q];
+                }
+            };
+            // With an artifact in hand the alternative is the target's choice too (both branches are ours to search).
+            if (k > 0) { rec(0, k); }
+            for (const std::string& a : arts)
+            {
+                ActionT v = base;
+                v.player_target = static_cast<decltype(v.player_target)>(0);
+                v.tutor_target  = OwnerPickPin({ a }, true);
+                v.eval          = base.eval - ord++;
+                out.push_back(std::move(v));
+            }
+        }
+        return;
+    }
     if (human)
     {
         // The plan's default target is the OPPONENT (a viewer search-from-here, which has no chooser, must never

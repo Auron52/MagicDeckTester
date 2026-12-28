@@ -197,11 +197,17 @@ static bool DuelCrossSideFromJson(const json& entry)
         "on_cast_trigger_damage", "land_tap_damage_each_player", "each_player_draw_cap_per_turn",
         "each_opponent_draw_cap_per_turn",   // W1-2 Narset
         "any_creature_enters_lifegain", "opp_creature_enters_life_loss", "any_creature_enters_self_counters_power",
-        "opp_dies_life_loss", "endstep_sac_if_no_creatures", "incinerator_damage_trigger" };
+        "opp_dies_life_loss", "endstep_sac_if_no_creatures", "incinerator_damage_trigger",
+        // 8 Rack R8-R: The Rack / Shrieking Affliction resolve on the OTHER player's upkeep, in that player's process
+        // (EpuResolvesHere), so the projection there must keep its definition.
+        "upkeep_chosen_player_damage_hand_deficit", "upkeep_each_opponent_lose_life_hand_at_most" };
     static const std::unordered_set<std::string> kInert = {
         "on_cast_trigger_max_mv", "on_cast_trigger_any_mv", "own_creature_enters_lifegain", "etb_opp_creatures_debuff",
         "ping_all_cost", "ping_all_amount", "protection_from_colors",
-        "cost_less_per_opponent_noncombat_damage" };
+        "cost_less_per_opponent_noncombat_damage",
+        // 8 Rack: The Rack's as-enters choice (a projection never enters; chosen_player crosses on the wire) and
+        // Shrieking Affliction's amount (a qualifier of its watcher).
+        "etb_choose_player", "upkeep_each_opponent_lose_life_amount" };
     bool watcher = false;
     for (auto it = entry["parameters"].begin(); it != entry["parameters"].end(); ++it)
     {
@@ -1897,6 +1903,11 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     { p.destroy_target_creature_max_mv = CardParams::kDestroyAnyManaValue; }
     p.destroy_target_nonartifact = params.value("destroy_target_nonartifact", false);
     p.destroy_target_non_subtype = params.value("destroy_target_non_subtype", std::string());
+    // 8 Rack R8-H (Dismember): "-N/-N until end of turn" rides the destroy family's target route (no mana-value cap).
+    p.spell_target_minus_power = params.value("spell_target_minus_power", 0);
+    p.spell_target_minus_tough = params.value("spell_target_minus_tough", 0);
+    if (p.spell_target_minus_power > 0 || p.spell_target_minus_tough > 0)
+    { p.destroy_target_creature_max_mv = CardParams::kDestroyAnyManaValue; }
     p.revolt_destroy_max_mv = params.value("revolt_destroy_max_mv", 0);
     p.dredge      = params.value("dredge", 0);
     p.power_bonus = params.value("power_bonus", 0);
@@ -2275,6 +2286,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     }
     p.reflect_player_cant_gain_life        = params.value("reflect_player_cant_gain_life", false);
     p.etb_choose_player = params.value("etb_choose_player", false);   // Stuffy Doll
+    p.static_attack_max_power_hand_size = params.value("static_attack_max_power_hand_size", false);   // 8 Rack: Ensnaring Bridge
     p.aura_host_damage_back = params.value("aura_host_damage_back", false);   // Guilty Conscience
     p.self_ping_damage  = params.value("self_ping_damage", 0);         // Stuffy Doll's {T}
     if (p.self_ping_damage > 0) { p.self_ping_cost = ManaCostFromString(std::string{}); }   // {T} is the whole cost
@@ -3018,6 +3030,9 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     // P26: the enchanted-player upkeep (EPU) set + the curse draw hook (CardParams block after Paradox Haze's).
     p.upkeep_enchanted_player_damage_per_curse            = params.value("upkeep_enchanted_player_damage_per_curse", false);
     p.upkeep_enchanted_player_edict_else_lose_life        = params.value("upkeep_enchanted_player_edict_else_lose_life", 0);
+    p.upkeep_chosen_player_damage_hand_deficit    = params.value("upkeep_chosen_player_damage_hand_deficit", 0);      // 8 Rack
+    p.upkeep_each_opponent_lose_life_hand_at_most = params.value("upkeep_each_opponent_lose_life_hand_at_most", -1);  // 8 Rack
+    p.upkeep_each_opponent_lose_life_amount       = params.value("upkeep_each_opponent_lose_life_amount", 0);         // 8 Rack
     p.upkeep_others_draw_per_curse                        = params.value("upkeep_others_draw_per_curse", false);
     p.upkeep_enchanted_player_reveal_until_creature_steal = params.value("upkeep_enchanted_player_reveal_until_creature_steal", false);
     p.curse_enchanted_player_draw_drain                   = params.value("curse_enchanted_player_draw_drain", 0);
@@ -3786,6 +3801,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
             const std::string col = ta.value("color", std::string{});
             ab.color    = col.empty() ? 0 : col[0];
             ab.no_regen = ta.value("no_regen", false);
+            ab.no_tap   = ta.value("no_tap", false);   // 8 Rack R8-G (Pack Rat)
             p.tap_discard_abilities.push_back(std::move(ab));
         }
     }
@@ -4000,6 +4016,9 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.reveal_hand_choose_max_mv                = params.value("reveal_hand_choose_max_mv", -1);
     p.each_other_player_discards               = params.value("each_other_player_discards", 0);
     p.draw_per_card_discarded                  = params.value("draw_per_card_discarded", false);
+    // 8 Rack R8-B: owner-choice targeted discard (Raven's Crime, Wrench Mind).
+    p.target_player_discards_owner_choice      = params.value("target_player_discards_owner_choice", 0);
+    p.discard_owner_choice_unless_artifact     = params.value("discard_owner_choice_unless_artifact", false);
     if (params.contains("etb_sacrifice_unless_pay"))
         p.etb_sacrifice_unless_pay = ManaCostFromString(params["etb_sacrifice_unless_pay"].get<std::string>());
     p.chosen_color_adds_basic_land_type = params.value("chosen_color_adds_basic_land_type", false);

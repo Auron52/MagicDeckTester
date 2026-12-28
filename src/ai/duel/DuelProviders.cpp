@@ -73,6 +73,7 @@
 #include "BorosControlDuel.h"
 #include "CrucibleDuel.h"
 #include "SwampsDuel.h"
+#include "EightRackDuel.h"
 #include "IsochronDuel.h"
 #include "MadnessDuel.h"
 #include "BlueLifegainDuel.h"
@@ -280,6 +281,7 @@ const std::vector<Reg>& Registry()
         { typeid(BorosControlProvider),          &Make<BorosControlDuel> },
         { typeid(CrucibleProvider),              &Make<CrucibleDuel> },
         { typeid(SwampsProvider),                &Make<SwampsDuel> },
+        { typeid(EightRackProvider),             &Make<EightRackDuel> },
         { typeid(IsochronProvider),              &Make<IsochronDuel> },
         { typeid(MadnessProvider),               &Make<MadnessDuel> },
         { typeid(BlueLifegainProvider),          &Make<BlueLifegainDuel> },

@@ -4408,6 +4408,7 @@ std::vector<std::pair<int, int>> HumanAttackDeclaration(HumanSide& human, const 
     for (const Permanent& p : s.battlefield)
     {
         if (p.controller_index != active || !CanAttackFull(p, s.battlefield, active)) { continue; }
+        if (BridgeForbidsAttack(s, p)) { continue; }   // 8 Rack R8-E: Ensnaring Bridge (CR 101.2)
         const int num = p.card.m_number;
         HumanAsk a;
         a.type = "duel_attack";
