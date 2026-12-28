@@ -15264,8 +15264,50 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
     ++postapply::t_depth;
     struct PaDepth { ~PaDepth() { --postapply::t_depth; } } pa_depth;
     OrchardPaymentTriggerScope orchard_trigger(state);
+    // MTG_PAYRANK_TRACE (DIAGNOSTIC, default off): the outermost payments of the mana oracle's engine apply
+    // (linepay ctx 3) -- the bill, what the payment tapped, and the float before and after.
+    static const bool s_prt = EnvOn("MTG_PAYRANK_TRACE");
+    const bool prt = s_prt && linepay::t_ctx_kind == 3 && postapply::t_depth == 1 && !manaoracle::t_float_only
+                  && !t_pay_refining;
+    std::vector<std::pair<int, bool>> prt_pre;
+    ManaPool prt_f0;
+    if (prt)
+    {
+        prt_f0 = state.floating_mana;
+        for (const Permanent& p : state.battlefield) { prt_pre.emplace_back(p.card.m_number, p.tapped); }
+    }
     const bool paid = TapForCostSharedBody(state, cost_in, for_creature,
                                            available, honor_legacy_cco);
+    if (prt)
+    {
+        std::string t;
+        for (const Permanent& p : state.battlefield)
+        {
+            bool was = false, seen = false;
+            for (const auto& q : prt_pre) { if (q.first == p.card.m_number) { was = q.second; seen = true; break; } }
+            if (p.tapped && (!seen || !was)) { t += " " + p.card.m_name.str() + "#" + std::to_string(p.card.m_number); }
+            if (!p.tapped && seen && was) { t += " untap:" + p.card.m_name.str() + "#" + std::to_string(p.card.m_number); }
+        }
+        for (const auto& q : prt_pre)
+        {
+            bool here = false;
+            for (const Permanent& p : state.battlefield) { if (p.card.m_number == q.first) { here = true; break; } }
+            if (!here) { t += " gone#" + std::to_string(q.first); }
+        }
+        auto pool = [](const ManaPool& f)
+        {
+            std::string o;
+            const int v[7] = { f.white, f.blue, f.black, f.red, f.green, f.colorless, f.wild };
+            for (int c = 0; c < 7; ++c) { for (int i = 0; i < v[c]; ++i) { o += "WUBRGC*"[c]; } }
+            return o.empty() ? std::string("-") : o;
+        };
+        const Card* sp = PayingSpellCard();
+        const Card* ab = PayingAbilitySource();
+        std::fprintf(stderr, "[payrank] T%d %s bill=%s for=%s ok=%d tapped=[%s ] float %s -> %s\n", state.turn_number,
+                     g_real_resolution ? "real" : "copy", cost_in.ToString().c_str(),
+                     sp != nullptr ? sp->m_name.str().c_str() : (ab != nullptr ? ("act:" + ab->m_name.str()).c_str() : "?"),
+                     paid ? 1 : 0, t.c_str(), pool(prt_f0).c_str(), pool(state.floating_mana).c_str());
+    }
     if (!paid) { orchard_trigger.Dismiss(); }
     if (pa_rec)
     {

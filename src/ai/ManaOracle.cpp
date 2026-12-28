@@ -1,6 +1,7 @@
 // MANA COMPLETENESS ORACLE -- MTG_MANA_ORACLE. See ManaOracle.h for the mechanism and
 // docs/design/mana-completeness-oracle.md for the invariant, the classes and what is not modelled yet.
 #include "LinePayProbe.h"
+#include "../core/UntapCover.h"   // kUntapCoverAtWill (RefineNoTrade)
 #include "ManaOracle.h"
 extern thread_local int g_tapdbg_oracle_apply;   // TEMP DIAG (claude1115)
 #include "EngineFlags.h"
@@ -435,6 +436,9 @@ bool QuietClass(Cls c)
 { return c == C_DOM_LAND || c == C_PHANTOM || c == C_CONT_DIFFERS || c == C_DROP_COVERED || c == C_HIDDEN_INFO; }
 
 std::atomic<long long> g_cls[C_N];
+// The DOMINATED verdict's reveal rule (AuditPlan): strictly-better candidates set aside because the engine's line drew
+// with mana floating and the candidate's kept sources cannot re-make the float.
+std::atomic<long long> g_dom_reveal_float{0};
 std::atomic<long long> g_decisions{0}, g_plans{0}, g_plans_skipped{0}, g_applies{0}, g_frontiers{0},
                        g_pruned{0}, g_options{0}, g_engine_drop{0}, g_ms{0},
                        g_gate_rejects{0}, g_gate_rejects_checked{0}, g_gate_rejects_skipped{0};
@@ -520,6 +524,8 @@ struct Reporter
         }
         if (g_hit_only_cut.load() != 0)
         { std::fprintf(stderr, "=== MANA ORACLE hit-only cuts: %lld unpayable-payment subtrees not built ===\n", g_hit_only_cut.load()); }
+        if (g_dom_reveal_float.load() > 0)
+        { std::fprintf(stderr, "=== MANA ORACLE dominance reveal rule: %lld candidates set aside (a float made before a draw) ===\n", g_dom_reveal_float.load()); }
         if (g_order_fold.load() != 0)
         { std::fprintf(stderr, "=== MANA ORACLE order fold: %lld order variants are an earlier order's apply (trailing activations) ===\n", g_order_fold.load()); }
         if (g_fed_order_pays.load() != 0 || g_fed_order_tries.load() != 0)
@@ -3662,8 +3668,25 @@ static bool RefineVictimSpentOn()
 static std::uint16_t RefineUntapCover(const GameState& pre)
 {
     static const bool s_on = EnvOn("MTG_PAY_REFINE_UNTAP_COVER", true);
-    return (pre.deck_has_mana_untapper && heurarm::Flag(heurarm::PAY_REFINE_UNTAP_COVER, s_on)) ? pre.deck_untap_cover
-                                                                                                 : std::uint16_t{0};
+    // (The at-will bit, UntapCover.h, is no colour cover: masked off, so the cover reads as it did before the bit.)
+    return (pre.deck_has_mana_untapper && heurarm::Flag(heurarm::PAY_REFINE_UNTAP_COVER, s_on))
+               ? static_cast<std::uint16_t>(pre.deck_untap_cover & ~kUntapCoverAtWill)
+               : std::uint16_t{0};
+}
+
+// THE REFINE'S NO-TRADE RULE (RefinePaymentImpl's `consider`) protects an untap a line can make AFTER the payment.
+// MTG_PAY_REFINE_ATWILL (DEFAULT ON, a sound dominance fold; =0 -> every untapper deck keeps the rule): when every
+// untapper in the deck is a mana face (UntapCover.h kUntapCoverAtWill -- Arbor Elf, Voyaging Satyr: the untap is priced
+// as the Forest's yield inside a payment, never made on its own) there is no such untap, so a released source
+// dominates the source tapped plus its float as in a deck with no untapper. Triple Triad's owned untapper model
+// (triad_rules_observable) keeps the rule. Census 2026-12-27 (logs/payer-rank/report.md): Jumbo Cactuar's 939
+// DOMINATED-LAND flags were the greedy's over-taps around an Arbor Elf (two Forests and a {G}{G} float for Jumbo's
+// {5}{G}{G}), which the refine found and then refused here.
+static bool RefineNoTrade(const GameState& pre)
+{
+    static const bool s_on = EnvOn("MTG_PAY_REFINE_ATWILL", true);
+    return pre.deck_has_mana_untapper
+        && !(s_on && UntapCoverAtWill(pre.deck_untap_cover) && !pre.triad_rules_observable);
 }
 
 // MTG_PAY_REFINE_BOUND_VERIFY=1 (diagnostic only): every refine the release bound answers is answered again with the
@@ -4234,7 +4257,7 @@ bool RefinePayment(const GameState& pre, const GameState& post, const ManaCost& 
     static const bool s_verify = EnvOn("MTG_PAY_REFINE_MEMO_VERIFY");
     // (The masked board the refine builds its table on differs from `pre` only in tapped flags: one useful-colour mask.)
     const int useful = UsefulColorMask(pre, cost);
-    const bool no_trade = pre.deck_has_mana_untapper;
+    const bool no_trade = RefineNoTrade(pre);
     if (!PayRefineMemoOn() || t_plan_srcs != nullptr || pre.casting_library_mask != 0)
     { return RefineImplChecked(pre, post, cost, for_creature, creature_ability, useful, no_trade, out); }
     RefineKey k;
@@ -6474,6 +6497,13 @@ EngineReal EngineApply(const GameState& root, bool pre, const TurnSolver::Plan& 
         }
     };
     static const bool s_tdbg = EnvOn("MTG_TAPDBG");
+    static const bool s_prt = EnvOn("MTG_PAYRANK_TRACE");   // DIAGNOSTIC (ManaPayment.cpp TapForCostShared)
+    if (s_prt)
+    {
+        std::lock_guard<std::mutex> lk(g_print_mu);
+        std::fprintf(stderr, "[payrank] APPLY T%d m%d plan={%s} %s\n", root.turn_number, pre ? 1 : 2,
+                     PlanText(plan).c_str(), BoardText(root).c_str());
+    }
     {
         // A human priority boundary (or another exception) must not leave dangling pointers to e.
         ApplyScope restore;
@@ -6600,38 +6630,15 @@ static bool s_run_wrap()
     static const bool v = EnvOn("MTG_ORACLE_HIDDEN_SCALED", true);
     return v;
 }
-bool TapsHiddenCard(const GameState& root, const Outcome& o, std::string* what)
+// The cards a realisation ending on `end` took off the TOP of the library since `root` (a draw, a reveal, a look --
+// never a search, which takes its card from inside the library): TapsHiddenCard's test, shared with the DOMINATED
+// verdict's reveal rule (AuditPlan). Empty when the library did not shrink.
+std::set<int> TopTakenSet(const GameState& root, const GameState& end)
 {
     const int a = root.active_player_index;
     const Library& lib0 = root.players[a].library;
-    const Library& lib1 = o.St().players[a].library;
-    // A cascade / reveal / ripple free cast came from the library's top.
-    // Keep that provenance in the hook: a later Creative Technique or tutor
-    // shuffle defeats the root/end-library order comparison below. A
-    // Sakashima's Protege revealed by the first cast can copy an entered
-    // Mountain and pay the second cast, but the first plan cannot know that.
-    for (int n : o.top_free_casts)
-    {
-        if (LibraryTopLookable(root) && lib0.size() > 0 && n == lib0.RawAt(0).m_number) { continue; }
-        for (const PayOption& p : o.script)
-        {
-            for (const TurnSolver::PreTap& t : p.taps)
-            {
-                if (t.num != n) { continue; }
-                if (what != nullptr) { *what = t.name + "#" + std::to_string(n) + " (free-cast from the top)"; }
-                return true;
-            }
-        }
-        for (const Card& c : o.St().players[a].graveyard)
-        {
-            if (c.m_number != n) { continue; }
-            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
-            if (d == nullptr || d->params.ritual_floating_mana <= 0) { continue; }
-            if (what != nullptr) { *what = c.m_name.str() + "#" + std::to_string(n) + " (a ritual rippled off the top)"; }
-            return true;
-        }
-    }
-    if (lib1.size() >= lib0.size()) { return false; }
+    const Library& lib1 = end.players[a].library;
+    if (lib1.size() >= lib0.size()) { return {}; }
     std::set<int> still;
     for (std::size_t i = 0; i < lib1.size(); ++i) { still.insert(lib1.RawAt(i).m_number); }
     std::set<int> top;
@@ -6686,6 +6693,42 @@ bool TapsHiddenCard(const GameState& root, const Outcome& o, std::string* what)
         }
     }
     if (!top.empty() && LibraryTopLookable(root)) { top.erase(lib0.RawAt(0).m_number); }
+    return top;
+}
+
+bool TapsHiddenCard(const GameState& root, const Outcome& o, std::string* what)
+{
+    const int a = root.active_player_index;
+    const Library& lib0 = root.players[a].library;
+    const Library& lib1 = o.St().players[a].library;
+    // A cascade / reveal / ripple free cast came from the library's top.
+    // Keep that provenance in the hook: a later Creative Technique or tutor
+    // shuffle defeats the root/end-library order comparison below. A
+    // Sakashima's Protege revealed by the first cast can copy an entered
+    // Mountain and pay the second cast, but the first plan cannot know that.
+    for (int n : o.top_free_casts)
+    {
+        if (LibraryTopLookable(root) && lib0.size() > 0 && n == lib0.RawAt(0).m_number) { continue; }
+        for (const PayOption& p : o.script)
+        {
+            for (const TurnSolver::PreTap& t : p.taps)
+            {
+                if (t.num != n) { continue; }
+                if (what != nullptr) { *what = t.name + "#" + std::to_string(n) + " (free-cast from the top)"; }
+                return true;
+            }
+        }
+        for (const Card& c : o.St().players[a].graveyard)
+        {
+            if (c.m_number != n) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d == nullptr || d->params.ritual_floating_mana <= 0) { continue; }
+            if (what != nullptr) { *what = c.m_name.str() + "#" + std::to_string(n) + " (a ritual rippled off the top)"; }
+            return true;
+        }
+    }
+    if (lib1.size() >= lib0.size()) { return false; }
+    const std::set<int> top = TopTakenSet(root, o.St());
     if (top.empty()) { return false; }
     for (const PayOption& p : o.script)
     {
@@ -7985,6 +8028,39 @@ void AuditPlan(const GameState& root, bool pre, const TurnSolver::Plan& plan, co
     bool covered = false;
     const Outcome* best = nullptr;
     Res best_res;
+    // THE REVEAL RULE (MTG_ORACLE_DOM_REVEAL_FLOAT, DEFAULT ON; =0 flags as before; checker-only). The comparison reads
+    // the END boards without their floating pools (the plan is the whole main phase, so a unit still floating there is
+    // spent on nothing). That is hindsight when the line took cards off the top of the library: a unit the engine's
+    // payment floated BEFORE the draw was an option on the unseen card, and an untapped source that cannot make that
+    // unit again is no cover for it -- the trade (Cascade Bluffs fed for {U}{U} to cycle Curator of Mysteries with a
+    // {U} left for the card it draws, against the Bluffs kept up for a {C}) is decided by the card, which no payment
+    // may read ("we cannot look at our actual future first", USER). So when the engine's line drew or looked
+    // (TopTakenSet) and ended with mana floating, an oracle payment DOMINATES only if the sources it keeps up can
+    // re-make that float (ReachesByTapping, the refine's float test); one that cannot still COVERS the engine's
+    // outcome (no gap), it is just no strictly better payment. Census 2026-12-27: 972 of Unpredictable Cyclone's 1,002
+    // DOMINATED-LAND flags (logs/payer-rank/report.md). The line DREW when the active player's cards_drawn_this_turn rose
+    // (a cycle after Myriad Landscape's shuffling search leaves no library order for TopTakenSet to read) or took cards
+    // off the top. Limitation: the float is read at the END, so a surplus floated AFTER the last draw is excused too.
+    static const bool s_reveal_float = EnvOn("MTG_ORACLE_DOM_REVEAL_FLOAT", true);
+    const bool reveal_float = s_reveal_float && !SelfHasLost(e)
+        && e.floating_mana.Total() + e.floating_creature_mana.Total() + e.floating_bigspell_mana.Total()
+               + e.floating_haste_c > 0
+        && (e.players[static_cast<std::size_t>(e.active_player_index)].cards_drawn_this_turn
+                > root.players[static_cast<std::size_t>(root.active_player_index)].cards_drawn_this_turn
+            || !TopTakenSet(root, e).empty());
+    // A candidate that taps a card the line took off the top (TapsHiddenCard) pays with the draw itself: no cover
+    // either (Mirrorwing Dragon s7310019 T3, Forest#13 off Oracle's Restoration).
+    auto dominance_ok = [&](const Outcome& oc, const GameState& ob, const GameState& eb) -> bool
+    {
+        if (!reveal_float) { return true; }
+        bool aligned = !TapsHiddenCard(root, oc, nullptr);
+        aligned = aligned && ob.battlefield.size() == eb.battlefield.size();
+        for (std::size_t i = 0; aligned && i < eb.battlefield.size(); ++i)
+        { aligned = ob.battlefield[i].card.m_number == eb.battlefield[i].card.m_number; }
+        if (aligned && ReachesByTapping(ob, eb)) { return true; }
+        g_dom_reveal_float.fetch_add(1, std::memory_order_relaxed);
+        return false;
+    };
     for (const Outcome& o : r.outcomes)
     {
         if (!o.Full() || o.line != e_line || CoreKey(o.St()) != ek) { continue; }
@@ -7993,7 +8069,8 @@ void AuditPlan(const GameState& root, bool pre, const TurnSolver::Plan& plan, co
         if (Covers(orr, er, &strict))
         {
             covered = true;
-            if (strict && (best == nullptr || Covers(orr, best_res, nullptr))) { best = &o; best_res = orr; }
+            if (strict && (best == nullptr || Covers(orr, best_res, nullptr)) && dominance_ok(o, o.St(), e))
+            { best = &o; best_res = orr; }
         }
     }
     // Once the active player has lost, later life totals, shuffle order and permanents cannot
@@ -8034,7 +8111,8 @@ void AuditPlan(const GameState& root, bool pre, const TurnSolver::Plan& plan, co
                 bool strict = false;
                 if (!Covers(orr, swept_er, &strict)) { continue; }
                 covered = swept_cover = true;
-                if (strict && (best == nullptr || Covers(orr, best_res, nullptr))) { best = &o; best_res = orr; }
+                if (strict && (best == nullptr || Covers(orr, best_res, nullptr)) && dominance_ok(o, ou, eu))
+                { best = &o; best_res = orr; }
             }
         }
     }
@@ -8093,8 +8171,19 @@ void AuditPlan(const GameState& root, bool pre, const TurnSolver::Plan& plan, co
     {
         std::string what;
         const Cls c = DominanceClass(best_res, swept_cover ? swept_er : er, pre, &what);
+        // Context tags (text only): cards the line took off the library (a draw, a look), and a dominating payment that
+        // taps a card taken off the top (TapsHiddenCard).
+        const int a = root.active_player_index;
+        const long long dl = static_cast<long long>(root.players[a].library.size())
+                           - static_cast<long long>(e.players[a].library.size());
+        std::string tags;
+        if (dl != 0) { tags += " [lib-" + std::to_string(dl) + "]"; }
+        {
+            std::string card;
+            if (TapsHiddenCard(root, *best, &card)) { tags += " [hidden-tap " + card + "]"; }
+        }
         Emit(c, root, pre, plan, what + " -- by paying " + ScriptText(best->script) + "; the engine ended "
-                                 + BoardText(e));
+                                 + BoardText(e) + tags);
     }
 }
 
