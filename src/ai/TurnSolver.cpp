@@ -50268,6 +50268,66 @@ static std::vector<Action> CollectBankManaActions(const GameState& state, bool i
 // Temporary paid-exile adapters may ask for hand-source emission only. Their staged
 // candidate is the explicit hand slot they validate; an unrelated playable top must
 // never be serialized as that candidate (the nested codec has no source-zone rider).
+static bool RolloutFanNarrowActive();   // the tail rollout beyond the horizon (MTG_ROLLOUT_FAN_NARROW); defined below
+// A Krark copy's NEW target beside the original's pinned creature (battlefield index `exclude`): every other legal
+// creature, ordered and identity-folded by the provider (as FieryGambitTargetIndices) with `exclude` left out
+// BEFORE the fold. The copy's "keep" choice (pin 0) covers the original's creature itself, and a creature identical
+// to it is then a different object (two Spirits: the copy may take the other one, so both die and the original still
+// resolves), which folding against the original's creature would lose.
+static std::vector<int> FieryCopyRetargetIndices(const GameState& s, int controller, int exclude)
+{
+    std::vector<int> out;
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    {
+        if (i != exclude && FieryGambitTargetLegal(s, controller, s.battlefield[static_cast<std::size_t>(i)]))
+        { out.push_back(i); }
+    }
+    if (out.size() >= 2) { ResolveProvider(s).FieryTargetCandidates(s, controller, out); }
+    return out;
+}
+// FIERY GAMBIT'S LOSING-FLIP FOLD (MTG_FIERY_FLIP_FOLD, default ON; a sound identity fold, inert in human play).
+// Fiery Gambit has no effect at all unless EVERY flip of its stop is won, so on a stop whose flips include a loss
+// the creature target cannot change the outcome: every target pin yields the same game, and one cast (pin 0, the
+// provider's front) stands for them. The same holds for a Krark copy's own target.
+//
+// Exact, not predicted: an enumeration is taken once at the plan's root and the cast may be applied later in the
+// plan, so the verdict must hold whatever the plan does first. The Gambit's flips read its OWN tape (keyed by its
+// physical card number and that card's event count -- other cards' flips never move it, and the card cannot flip
+// before this cast resolves). What a prefix CAN change is (a) the Krark's Thumb count -- legendary, so 0 or 1, or
+// at most the count already in play -- and (b) whether a Krark copy is made (Krark may be cast first, and Krark's
+// own tape moves with every earlier instant or sorcery). So the verdict is taken over every thumb count in
+// [0, max(1, thumbs now)] and over both "no copy" and "a copy resolves first, keeping or changing the target":
+//   copy_irrelevant     -- the stop's flips [start, start+stop) are not all won at the HIGHEST thumb count (winning
+//                          is monotone in the thumb count: Thumb only adds raw flips), so neither the original
+//                          (no copy) nor a copy (which flips first, from the same index) has any effect;
+//   original_irrelevant -- copy_irrelevant, and after a copy that lost at its first loss (k flips used) the
+//                          original's own stop [start+k, start+k+stop) also holds a loss, at every thumb count.
+// A copy with no effect kills nothing, so the original's target is still legal and it flips as computed.
+// Off on the real state of a flip-blind run (salt 0), where the AI's prediction is not the resolution's tape.
+struct FieryFoldVerdict { bool copy_irrelevant = false; bool original_irrelevant = false; };
+static FieryFoldVerdict FieryFlipFold(const GameState& state, int source_id, int start, int thumbs, int stop)
+{
+    FieryFoldVerdict v;
+    static const bool s_on = EnvOn("MTG_FIERY_FLIP_FOLD", true);
+    if (!s_on || HumanPlayActive() || stop < 1) { return v; }
+    if (state.coin_flip_salt == 0 && gamesetup::BlindFlipsOn()) { return v; }
+    const int t_hi = std::min(8, std::max(1, thumbs));
+    auto first_loss = [&](int from, int t) -> int   // flips used up to and including the first loss; -1 = all won
+    {
+        for (int k = 0; k < stop; ++k)
+        { if (!CoinFlipResultAt(state, source_id, from + k, t, true)) { return k + 1; } }
+        return -1;
+    };
+    if (first_loss(start, t_hi) < 0) { return v; }
+    v.copy_irrelevant = true;
+    for (int t = 0; t <= t_hi; ++t)
+    {
+        const int used = first_loss(start, t);   // > 0: monotone in t, so a loss at t_hi is a loss here too
+        if (used < 0 || first_loss(start + used, t) < 0) { return v; }
+    }
+    v.original_irrelevant = true;
+    return v;
+}
 static std::vector<Action> CollectActions(const GameState& state, bool is_pre_combat,
                                            bool include_orchard_banks = true,
                                            bool include_top_sources = true, bool priority_only = false)
@@ -54820,16 +54880,22 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // the board click asks at the cast and at the copy (g_play_target_chooser).
             std::vector<int> target_pins;
             std::vector<int> copy_pins_base;
+            // The copy's other targets per original pin (index-aligned with target_pins; FieryCopyRetargetIndices):
+            // every legal creature but the original's, identical ones folded among themselves.
+            std::vector<std::vector<int>> copy_pins_by_target;
+            bool copy_fan = false;
             if (HumanPlayActive()) { target_pins.push_back(0); }
             else
             {
                 const int me = state.active_player_index;
                 bool opposing = false;
+                std::vector<int> target_bf;
                 for (int bi : FieryGambitTargetIndices(state, me))
                 {
                     const Permanent& tp = state.battlefield[static_cast<std::size_t>(bi)];
                     opposing = opposing || tp.controller_index != me;
                     target_pins.push_back(tp.card.m_number);
+                    target_bf.push_back(bi);
                 }
                 bool orchard = false, krark = false;
                 for (const Permanent& p : state.battlefield)
@@ -54843,12 +54909,70 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 const bool spirit_later = !opposing && orchard;
                 if (krark)
                 {
+                    copy_fan = true;
                     copy_pins_base = target_pins;
                     if (spirit_later) { copy_pins_base.push_back(kFieryTargetOpposing); }
+                    for (int bi : target_bf)
+                    {
+                        std::vector<int> cps;
+                        for (int ci : FieryCopyRetargetIndices(state, me, bi))
+                        { cps.push_back(state.battlefield[static_cast<std::size_t>(ci)].card.m_number); }
+                        if (spirit_later) { cps.push_back(kFieryTargetOpposing); }
+                        copy_pins_by_target.push_back(std::move(cps));
+                    }
                 }
                 if (spirit_later) { target_pins.push_back(kFieryTargetOpposing); }
+                // BEYOND THE HORIZON (the narrowed tail rollout, MTG_ROLLOUT_FAN_NARROW, default ON): the playout
+                // policy does not branch on the target or the copy's target. It casts the provider's front (pin 0,
+                // resolved at the cast against the board the playout reached) and the copy keeps it. Never armed at
+                // an in-window enumeration, so every target stays searched wherever depth remains (NO GREEDY).
+                if (RolloutFanNarrowActive()) { target_pins.assign(1, 0); copy_fan = false; }
             }
 
+            // BEYOND THE HORIZON (the narrowed tail rollout, MTG_ROLLOUT_FAN_NARROW): the playout does not branch
+            // on the stop either. It plays the one stop the autonomous dedup kept before the stop was keyed (the
+            // highest static eval, the first such): the playout policy of the pre-fix engine, unchanged.
+            if (RolloutFanNarrowActive() && !HumanPlayActive() && stops.size() > 1)
+            {
+                bool win = true;
+                int prev = 0, best = 0, best_eval = -1;
+                for (int stop : stops)
+                {
+                    if (stop < 1 || stop > 128 || stop <= prev) { continue; }
+                    for (int k = prev; k < stop; ++k)
+                    { win = win && CoinFlipPredictAt(state, source_id, start + k, thumbs, true); }
+                    prev = stop;
+                    const int ev = win ? (stop >= 3 ? 900 : stop == 2 ? 600 : 300) : 0;
+                    if (ev > best_eval) { best_eval = ev; best = stop; }
+                }
+                if (best > 0) { stops.assign(1, best); }
+            }
+            // MTG_FIERY_OPPOSING_DOMINANCE (DEFAULT OFF -- a dominance prune awaiting the USER's ruling; not an identity
+            // fold): in the goldfish an opposing creature is inert (it never attacks or blocks, nothing in the deck
+            // counts it) except as a Gambit target, so killing it instead of our creature X leaves a board that has X
+            // where the other has the Spirit. Every later line from the X-dead board is matched from the Spirit-dead
+            // board by aiming at X wherever the other aims at that Spirit (X is always a legal target), reaching the
+            // same board with X alive in between. So, per slot, an own-creature pin is dropped whenever an opposing
+            // creature the other slot does not take exists: (X, keep) when one opposing creature exists; (X, copy c)
+            // when an opposing creature other than c exists; a copy aimed at X when an opposing creature other than
+            // the original's exists. The substitute is always emitted (opposing pins are never dropped).
+            static const bool s_fiery_dom_env = EnvOn("MTG_FIERY_OPPOSING_DOMINANCE");
+            const bool fiery_dom = s_fiery_dom_env && !HumanPlayActive() && target_pins.size() > 1;
+            int fiery_opp_count = 0;
+            if (fiery_dom)
+            {
+                for (const Permanent& p : state.battlefield)
+                {
+                    if (p.controller_index != state.active_player_index
+                        && FieryGambitTargetLegal(state, state.active_player_index, p)) { ++fiery_opp_count; }
+                }
+            }
+            auto fiery_controller_of = [&](int number) -> int
+            {
+                if (number <= 0) { return number == kFieryTargetOpposing ? 1 - state.active_player_index : -1; }
+                for (const Permanent& p : state.battlefield) { if (p.card.m_number == number) { return p.controller_index; } }
+                return -1;
+            };
             int last_stop = 0;
             for (int stop : stops)
             {
@@ -54862,15 +54986,39 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 variant.direct_damage = still_winning && stop >= 2
                     ? 6 * gamesetup::OpponentHeads() : 0;
                 variant.eval += still_winning ? (stop >= 3 ? 900 : stop == 2 ? 600 : 300) : 0;
-                for (int pin : target_pins)
+                // THE LOSING-FLIP FOLD (sound identity fold): the target matters only when every one of the stop's
+                // flips is won ("If you lose a flip, Fiery Gambit has no effect"). See FieryFlipFold.
+                const FieryFoldVerdict fold = FieryFlipFold(state, source_id, start, thumbs, stop);
+                const std::vector<int> pin0(1, 0);
+                const std::vector<int>& pins_here = fold.original_irrelevant ? pin0 : target_pins;
+                for (std::size_t ti = 0; ti < pins_here.size(); ++ti)
                 {
+                    const int pin = pins_here[ti];
                     Action targeted = variant;
                     targeted.enchant_target = pin;
-                    actions.push_back(targeted);
-                    // The copy's other targets (0 = keep this one, emitted just above).
-                    for (int cp : copy_pins_base)
+                    const bool pin_own = fiery_dom && fiery_controller_of(pin) == state.active_player_index;
+                    const bool pin_opp = fiery_controller_of(pin) == 1 - state.active_player_index;
+                    // (own X, keep): dominated by (an opposing creature, keep) whenever one exists.
+                    if (!(pin_own && fiery_opp_count >= 1)) { actions.push_back(targeted); }
+                    if (fold.copy_irrelevant || !copy_fan) { continue; }
+                    // The copy's other targets (0 = keep this one, emitted just above): for a creature pin, every
+                    // OTHER legal creature (identical ones folded among themselves, not against this one); for the
+                    // made-later Spirit pin, every current creature.
+                    const std::vector<int>& cps = ti < copy_pins_by_target.size() && &pins_here == &target_pins
+                        ? copy_pins_by_target[ti] : copy_pins_base;
+                    for (int cp : cps)
                     {
                         if (cp == pin) { continue; }
+                        if (fiery_dom)
+                        {
+                            const int cp_ctl = fiery_controller_of(cp);
+                            const bool cp_opp = cp_ctl == 1 - state.active_player_index;
+                            const bool cp_own = cp_ctl == state.active_player_index;
+                            // An own creature in either slot is dominated by an opposing creature the OTHER slot
+                            // does not already take (see MTG_FIERY_OPPOSING_DOMINANCE).
+                            if (pin_own && fiery_opp_count >= (cp_opp ? 2 : 1)) { continue; }
+                            if (cp_own && fiery_opp_count >= (pin_opp ? 2 : 1)) { continue; }
+                        }
                         Action copied = targeted;
                         copied.fiery_copy_target = cp;
                         actions.push_back(std::move(copied));
@@ -99426,6 +99574,7 @@ static int RolloutTurnDepth() { return t_echo_rollout_turn_depth; }
 // MTG_LINE_PAYER's rollout split (ApplyPlanDirect): a rollout turn at depth <= 0 (the greedy playout past the
 // searcher's horizon) or the narrowed tail rollout.
 static bool InBeyondHorizonRollout() { return t_rollout_narrow || (g_rollout_nest > 0 && t_echo_rollout_turn_depth <= 0); }
+static bool RolloutFanNarrowActive() { return t_rollout_narrow; }
 static void NoteEchoUncoveredSearch(const GameState& s, const Permanent& p, int ordinal, int pin)
 {
     if (ordinal < EchoPinCount(pin) || HumanPlayActive() || !greedywindow::InWindow(0)) { return; }
