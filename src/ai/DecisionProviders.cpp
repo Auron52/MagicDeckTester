@@ -35346,6 +35346,7 @@ namespace
     const GreenStompyProvider    g_green_stompy;
     const PanglacialRampProvider g_panglacial_ramp;
     const WildPairProvider       g_wild_pair;
+    const PlaneswalkersProvider  g_planeswalkers;
 }
 
 // Buyback's card names, interned ONCE per site (perf part 3, 2026-12-13): InternedName("literal") interns through the
@@ -41275,6 +41276,13 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // colourless staple). Must beat `storage_lands` (Rushwood Grove / Hollow Trees), `enchanted_evening` (Sterling
     // Grove) and `gift` (Hunted Horror), so it routes FIRST. See WildPairProvider (DecisionProviders.h).
     bool wild_pair = false;
+    // PLANESWALKERS (2026-12-24). Signature = gated params carried by no other card, OR'd across THREE cards (Oath of
+    // Nissa's walker_spells_any_color_mana, Oath of Liliana's etb_each_opponent_sacrifices_creature /
+    // endstep_walker_entered_zombie, Interplanar Beacon's cast_planeswalker_gain_life), and since batch D Nicol Bolas,
+    // Dragon-God's has_other_walkers_loyalty_abilities (FOUR cards). NOT keyed on loyalty_start / Doubling Season / Birds
+    // (shared with FiveColour, Fungus, Hydras...).
+    // Routes FIRST: the list holds Garruk, Primal Hunter (draw_greatest_power -> `hydras`) and Oko (FiveColour).
+    bool planeswalkers = false;
     bool modern_rw_burn = false;
     bool goblin = false, gift = false, fivec = false, mirrorwing = false, equipment = false;
     bool stompy = false;   // StompySurprise (elf ramp) -- routes to Generic BEFORE the anti check
@@ -41864,6 +41872,10 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
         // + Forgotten Ancient (any-spell cast counter, upkeep move), Garruk, Caller of Beasts (his -3 / -7 effects) and
         // Mosswort Bridge (the hideaway power threshold) -- each carried by no other card in cards.json (checked
         // 2026-12-20), so no other deck's routing moves.
+        if (p.walker_spells_any_color_mana || p.etb_each_opponent_sacrifices_creature
+            || p.endstep_walker_entered_zombie || p.cast_planeswalker_gain_life > 0
+            || p.has_other_walkers_loyalty_abilities)   // batch D: Nicol Bolas, Dragon-God
+        { planeswalkers = true; }
         if (!p.pt_equals_devotion_color.empty() || p.resolve_team_pump_greatest_power
             || p.etb_destroy_artifact_enchantment
             || p.any_spell_cast_self_plus_counters > 0 || p.upkeep_move_self_plus_counters
@@ -42404,6 +42416,9 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // Wild Pair: FIRST -- its signature is carried by no other deck (see the flag); it must beat `storage_lands`
     // (its green storage lands), `enchanted_evening` (Sterling Grove) and `gift` (Hunted Horror).
     if (wild_pair) { return g_wild_pair; }
+    // Planeswalkers: FIRST -- its signature is carried by no other deck (see the flag); it must beat `hydras` (Garruk,
+    // Primal Hunter's draw_greatest_power) and FiveColour (Oko).
+    if (planeswalkers) { return g_planeswalkers; }
     if (green_stompy) { return g_green_stompy; }
     if (shades) { return g_shades; }
     if (triple_triad) { return g_triple_triad; } // before shared ramp/tutor signatures
@@ -92295,4 +92310,685 @@ TopDisposition CantripsProvider::TopDispositionPick(const GameState& s, const st
         out.top_order.assign(plan.keep.begin(),plan.keep.begin()+keep);
     }
     return out;
+}
+
+// ---- PlaneswalkersProvider -----------------------------------------------------------------------------------------
+std::vector<int> PlaneswalkersProvider::EtbDigCandidates(const GameState& s, int controller,
+                                                         const std::vector<Card>& examined,
+                                                         const std::vector<int>& legal) const
+{
+    // Lands we already have (battlefield + hand): "short" below 5 -- the list's walkers cost 3-7, Karn 7. An ORDER only;
+    // every legal name stays in the list, so the searched axis still reaches each.
+    int lands = 0;
+    for (const Permanent& q : s.battlefield)
+    { if (q.controller_index == controller && q.card.IsLand()) { ++lands; } }
+    if (controller >= 0 && controller < static_cast<int>(s.players.size()))
+    { for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand) { if (c.IsLand()) { ++lands; } } }
+    const bool short_lands = lands < 5;
+    auto rank = [&](int i) -> int
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(examined[static_cast<std::size_t>(i)]);
+        const Card& c = d ? d->card : examined[static_cast<std::size_t>(i)];
+        if (c.HasType(CardType::Planeswalker)) { return 0; }
+        if (c.IsLand())                        { return short_lands ? 1 : 3; }
+        return 2;   // creature (Birds of Paradise)
+    };
+    std::vector<int> out;
+    for (int i : legal)
+    {
+        if (i < 0 || i >= static_cast<int>(examined.size())) { continue; }
+        bool seen = false;
+        for (int j : out)
+        { if (examined[static_cast<std::size_t>(j)].m_name == examined[static_cast<std::size_t>(i)].m_name) { seen = true; break; } }
+        if (!seen) { out.push_back(i); }
+    }
+    std::stable_sort(out.begin(), out.end(), [&](int a, int b) { return rank(a) < rank(b); });
+    return out;
+}
+
+// THE LOCK-CLOSE GATE (Planeswalkers batch E, USER rulings 15 / 16, 2026-12-26). The USER: "I would normally prune those
+// because they are insignificant compared to using the ultimate, but I guess we can detect if we are getting close and use
+// them on that turn." / "it seems better to prune, though I agree that keeping them locked out is worth trying if they are
+// locked or getting locked this turn." So Chandra Nalaar -X, Sorin, Grim Nemesis -X and Vraska the Unseen -3 at an
+// OPPONENT permanent (CollectedActionAllowed) and Jace, the Mind Sculptor +2 at the opponent (OffersLoyaltyTargetPlayer)
+// are offered ONLY on a turn where freeturn::LockReachableThisTurn is true -- the opponent is locked already or the lock
+// can complete this turn (src/core/FreeTurns.h: an upper bound, so FALSE proves no line this turn completes the lock).
+// A USER-RULED LOSSY PRUNE, not a soundness fold: on a not-close turn it also drops these abilities' value for a lock on a
+// LATER turn, and Sorin -X's life (the N of his own -9). Never in human play (the hooks are not consulted there) or under
+// MTG_UNPRUNED. MTG_PW_LOCK_CLOSE_GATE (EnvOn, DEFAULT ON; =0 enumerates them every turn, the batch C2 menu).
+static bool PwLockCloseGateOn()
+{
+    static const bool on = EnvOn("MTG_PW_LOCK_CLOSE_GATE", true);   // DEFAULT ON (USER rulings 15 / 16); =0 disables
+    return on;
+}
+// BATCH F (USER ruling 5, 2026-12-26): "I think it makes sense except that Bolas steals the creature which gives us an
+// attacker, Karn can hit any permanent so we should only bound it if we are far off from locking them. Teferi draws a card
+// and shouldn't be bounded for that reason. The rest seem to fit the criteria. We might want to make it slightly less
+// aggressive than locking this turn, locking next turn is possibly okay, but we could test both options."
+//   * The gate now also covers Kaya, Orzhov Usurper -1 and Jace, the Mind Sculptor -1 at an opponent permanent, Liliana of
+//     the Veil -2 at the opponent (OffersLoyaltyTargetPlayer) and Elspeth, Sun's Champion -3 (no target; enumerated only
+//     when an opponent creature has power >= 4 -- its only gain is that removal: our own big creatures dying is a loss).
+//     NOT gated: Nicol Bolas, Planeswalker -2 (the steal is an attacker), Teferi, Time Raveler -3 (it draws a card).
+//   * THE WINDOW (MTG_PW_LOCK_CLOSE_WINDOW, an integer, DEFAULT 1): 1 = the lock must be reachable THIS turn
+//     (freeturn::LockReachableThisTurn, the batch E gate); 2 = by the end of the opponent's turn after our NEXT turn
+//     (freeturn::LockReachableByNextTurn) -- the USER's "slightly less aggressive" option. Values <= 1 read as 1, >= 2 as
+//     2. Default stays 1 until the window A/B (docs/design/analysis-Planeswalkers.md, batch F) -- the USER: "we could test
+//     both options".
+//   * Karn Liberated -3 at an opponent permanent (land or nonland) is bounded only when "far off": offered whenever
+//     freeturn::LockReachableByNextTurn is TRUE, WHATEVER the window lever says (the agent's reading of "far off",
+//     surfaced to the USER).
+static int g_pw_lock_window_test_override = 0;   // unit tests only (PlaneswalkersProvider::SetLockCloseWindowForTest)
+static int PwLockCloseWindowOf(const char* value)
+{
+    if (value == nullptr || *value == '\0') { return 1; }
+    return std::atoi(value) >= 2 ? 2 : 1;
+}
+static int PwLockCloseWindow()
+{
+    if (g_pw_lock_window_test_override != 0) { return g_pw_lock_window_test_override; }
+    // Value-carrying flag (coding-conventions rule 3): DEFAULT 1 (this turn); 2 = by our next turn.
+    static const int w = PwLockCloseWindowOf(std::getenv("MTG_PW_LOCK_CLOSE_WINDOW"));
+    // Per-job override for a pooled A/B (heurarm slot PW_LOCK_CLOSE_WINDOW: true = 2, false = 1; unset = the env value).
+    const std::int8_t o = heurarm::t_arm[static_cast<int>(heurarm::PW_LOCK_CLOSE_WINDOW)];
+    return o < 0 ? w : (o != 0 ? 2 : 1);
+}
+void PlaneswalkersProvider::SetLockCloseWindowForTest(int window) { g_pw_lock_window_test_override = window; }
+int PlaneswalkersProvider::LockCloseWindow() { return PwLockCloseWindow(); }
+int PlaneswalkersProvider::LockCloseWindowOf(const char* value) { return PwLockCloseWindowOf(value); }
+// Is a window-gated ability offered at this state? (The gate's on/off switch is checked by the caller.)
+static bool PwLockWindowOpen(const GameState& s)
+{
+    return PwLockCloseWindow() >= 2 ? freeturn::LockReachableByNextTurn(s) : freeturn::LockReachableThisTurn(s);
+}
+bool PlaneswalkersProvider::OffersLoyaltyTargetPlayer(const GameState& s, const CardDefinition& walker,
+                                                      int ability_index, int player_target) const
+{
+    if (ability_index < 0 || ability_index >= static_cast<int>(walker.params.loyalty_abilities.size())) { return true; }
+    const std::string& eff = walker.params.loyalty_abilities[static_cast<std::size_t>(ability_index)].effect;
+    // BATCH C1 PRUNE OF THE OPPONENT (the only one): Jace, the Mind Sculptor +2 at the opponent is dropped unless the
+    // free-turn rule is armed (freeturn::RuleArmed). Without it the opponent never draws and nothing reads the order of
+    // its library, so looking at / bottoming its top card resolves exactly like keeping our own top card on top (+2
+    // loyalty, nothing else) -- the self line's "keep" variant covers it. Under the rule the opponent's draws decide the
+    // lock (a land or a creature off its top breaks it), so the opponent line is searched.
+    // BATCH E (USER ruling 16, 2026-12-26: "it seems better to prune, though I agree that keeping them locked out is worth
+    // trying if they are locked or getting locked this turn"): under the rule, the opponent line is ALSO dropped on a turn
+    // where the lock cannot complete (freeturn::LockReachableThisTurn false -- the provider's lock-close gate,
+    // MTG_PW_LOCK_CLOSE_GATE, DEFAULT ON). The bottom only changes which card the opponent draws, which matters to no
+    // reader but the lock (its draws are never cast); on a turn the lock cannot complete it is the USER's "insignificant".
+    if (player_target != 0)
+    {
+        if (eff == "look_top_target_player_may_bottom")
+        { return freeturn::RuleArmed(s) && (!PwLockCloseGateOn() || PwLockWindowOpen(s)); }
+        // BATCH F (USER ruling 5): Liliana of the Veil -2 at the opponent (it sacrifices a creature) -- creature removal
+        // the USER put under the same gate.
+        if (eff == "target_player_sacrifices_creature") { return !PwLockCloseGateOn() || PwLockWindowOpen(s); }
+        return true;   // every other opponent line is searched
+    }
+    // BATCH B1 PRUNE: the SELF target of a damage / land-destruction ability is dropped -- Ajani Vengeant -2 and Ral
+    // Zarek -2 (3 damage to us; Ajani's +3 life comes either way), Ajani -7 (destroy all OUR lands), Chandra Nalaar +1
+    // (1 damage to us) and -8 (10 damage to us and each of our creatures). Each self line is the opponent line with a
+    // pure loss for us and no gain for the opponent to undo.
+    // SOUND WHILE: the opponent is the passive goldfish (it never gains from our board shrinking), AND nothing in the
+    // list rewards our own life loss, damage dealt to us, our creatures dying or our lands going to the graveyard
+    // (checked 2026-12-24: no self-damage payoff, no death / landfall-from-graveyard / "lands to graveyard" watcher in
+    // decks/Planeswalkers). A card that adds such a payoff (a Lich, a Spirit of the Labyrinth-type lifegain-from-damage
+    // trigger, a land-recursion engine, a dies-trigger creature worth killing) makes it UNSOUND -- drop the prune then.
+    if (eff == "damage_any_target_gain_life" || eff == "damage_any_target" || eff == "destroy_all_lands_target_player"
+        || eff == "damage_target_player" || eff == "damage_target_player_and_creatures")
+    { return false; }
+    // BATCH C1 PRUNE (2026-12-24), the SELF target of: Karn Liberated +4 (we exile a card from our own hand), Kaya -5 (N
+    // damage to us and N life back: a no-op for -5 loyalty, while the opponent line deals N), Jace -12 (we exile our
+    // own library: we lose at our next draw), Liliana -2 (we sacrifice our own creature), Liliana -6 (our own piles;
+    // it resolves as nothing, the ability's loyalty for no effect). Each self line is a pure loss beside the opponent
+    // line or beside not activating. SOUND WHILE the same conditions as the B1 prune hold (no payoff for our cards
+    // leaving the hand / library, our creatures dying or our permanents being sacrificed -- checked 2026-12-24 against
+    // decks/Planeswalkers; no madness / "exiled from hand" / death / sacrifice watcher). Jace +2 at us is searched.
+    if (eff == "target_player_exiles_hand_card" || eff == "damage_target_player_owned_exile_gain"
+        || eff == "exile_library_shuffle_hand_in" || eff == "target_player_sacrifices_creature"
+        || eff == "separate_piles_target_player_sacrifices")
+    { return false; }
+    return true;
+}
+
+// BATCH F (USER ruling 6, 2026-12-26): "Hmm +3 is a bit tricky because if we don't have the targets we cannot activate it.
+// It might be worth considering the +3 to destroy a land or sprawl if that is the last one required to ultimate next turn.
+// The rest are fine." Refined (USER, same day): "For 6. Bolas' +3 I would try to prune that heuristically just a little.
+// For example picking a land or other permanent we don't need first. Choosing an option that produces fewer colours if we
+// have to choose."
+// WHEN: Nicol Bolas, Planeswalker +3 ("destroy target noncreature permanent") may be aimed at one of OUR noncreature
+// permanents ONLY when (a) no opponent noncreature permanent exists (the engine asks this hook only then: otherwise the
+// +3 is activatable at an opponent target and an own target is a pure loss) and (b) the +3 makes the ultimate payable next
+// turn: loyalty < U <= loyalty + 3, U = the ultimate's cost (the largest minus: 9). Doubling Season never doubles a + COST
+// (SpellEffects.h, the borrowed-cost note), so +3 adds exactly 3.
+// WHICH (a provider ORDER + light PRUNE of the engine's own-class list -- a heuristic, USER-requested):
+//   "needed colours" = every coloured pip of the walker cards in our HAND (held walkers we may cast next turn); none while
+//   an Oath of Nissa of ours stays (walker spells then spend mana as any colour). A candidate is UNSAFE when, without it
+//   (and any Aura on it), no other mana source of ours (land, mana creature, mana rock, Aura on a land) produces some
+//   needed colour. THE "EXTRA" OATH OF NISSA (USER, same day: "An extra Oath of Nissa is probablly the first target." /
+//   "I guess extra in this context could mean that we are casting one or have an extra one in hand. That actually might
+//   suggest a case where we want to cast it late." / "Having it in hand might not be enough, though. Casting it in the plan
+//   would be an option that would make it more of an obvious choice." / "Yes, the extra Oath of NIssa should be cast after
+//   using +3." / "2. I would allow it in one step. Essentially extra Oath of Nissa go after Bolas' ability whereas the
+//   first goes before."): with an Oath of Nissa on our battlefield, a plan's Oath of Nissa cast from hand runs right AFTER
+//   Bolas' activation (CastFollowsActivation below), so the +3 can take the on-board Oath and the cast replaces it -- the
+//   legend rule (EffectHandler::Resolve runs EnforceLegendRule) would otherwise cost a copy anyway. These options are
+//   emitted per activation before any plan is composed, so "a plan that casts the extra Oath" is approximated by "a copy is
+//   in our hand": the on-board Oath class is then PREPENDED (searched FIRST) ahead of the general rule's classes, which
+//   all stay. That only ADDS an option -- every plan with or without the cast is still composed and scored, so a plan
+//   that destroys the Oath and does not recast it is the search's to reject. Without a copy in hand the on-board Oath is
+//   ranked by the general rule below. Tiers:
+//   0 = a permanent we don't need: an Oath of Nissa whose any-colour mana no held walker needs (or with no
+//   walker card left in hand or library), or a land / land Aura whose colours other sources still cover; 1 = any other
+//   land / land Aura; 2 = any other nonland permanent (Doubling Season, a needed Oath, Oath of Liliana's end-step Zombie,
+//   another walker: their
+//   statics / loyalty still matter). Order: safe first, then tier, then FEWER colours produced, then battlefield order.
+//   THE CUT ("just a little"): the best TWO safe classes; a tier-2 class rides along only when no tier-0/1 class is safe;
+//   when no candidate is safe, the single best (the cheapest to lose: lowest tier, fewest colours). So at least one option
+//   always stays when the activation is allowed. Every kept class is SEARCHED.
+// MTG_UNPRUNED lifts (b) and the cut (every class, unordered); human play never asks (the person picks at resolution).
+static bool PwOwnPlusTargetAllowed(const CardDefinition& walker, int ability_index, int loyalty)
+{
+    if (ability_index < 0 || ability_index >= static_cast<int>(walker.params.loyalty_abilities.size())) { return false; }
+    const CardParams::LoyaltyAbilityParam& ab = walker.params.loyalty_abilities[static_cast<std::size_t>(ability_index)];
+    if (ab.effect != "destroy_target_noncreature_permanent" || ab.delta <= 0) { return false; }
+    if (DecisionUnpruned()) { return true; }
+    int ult = 0;
+    for (const CardParams::LoyaltyAbilityParam& o : walker.params.loyalty_abilities) { ult = std::max(ult, -o.delta); }
+    return ult > 0 && loyalty < ult && loyalty + ab.delta >= ult;
+}
+std::vector<int> PlaneswalkersProvider::OwnPermanentLoyaltyTargets(const GameState& s, const CardDefinition& walker,
+                                                                   int ability_index, int loyalty,
+                                                                   const std::vector<int>& reps) const
+{
+    if (reps.empty() || !PwOwnPlusTargetAllowed(walker, ability_index, loyalty)) { return {}; }
+    if (DecisionUnpruned()) { return reps; }
+    const int me = s.active_player_index;
+    const CardDatabase& db = CardDatabase::Instance();
+    auto colour_mask = [](const CardDefinition* d) {
+        unsigned m = 0;
+        if (d == nullptr) { return m; }
+        for (Color c : d->params.produces) { if (c != Color::Colorless) { m |= 1u << static_cast<int>(c); } }
+        return m;
+    };
+    auto find = [&](int number) -> const Permanent* {
+        for (const Permanent& q : s.battlefield) { if (q.card.m_number == number) { return &q; } }
+        return nullptr;
+    };
+    auto on_land = [&](const Permanent& q) {
+        const Permanent* h = q.aura_attached_to != 0 ? find(q.aura_attached_to) : nullptr;
+        return h != nullptr && h->card.IsLand();
+    };
+    auto is_source = [&](const Permanent& q, const CardDefinition* d) {
+        if (d == nullptr) { return false; }
+        return q.card.IsLand() || d->tmpl == CardTemplate::ManaDork || d->params.mana_rock || on_land(q);
+    };
+    bool walker_in_hand_or_library = false;
+    unsigned hand_need = 0;
+    for (const Card& c : s.players[static_cast<std::size_t>(me)].hand)
+    {
+        if (!c.HasType(CardType::Planeswalker)) { continue; }
+        walker_in_hand_or_library = true;
+        const ManaCost& mc = c.m_mana_cost;
+        if (mc.white > 0) { hand_need |= 1u << static_cast<int>(Color::White); }
+        if (mc.blue  > 0) { hand_need |= 1u << static_cast<int>(Color::Blue); }
+        if (mc.black > 0) { hand_need |= 1u << static_cast<int>(Color::Black); }
+        if (mc.red   > 0) { hand_need |= 1u << static_cast<int>(Color::Red); }
+        if (mc.green > 0) { hand_need |= 1u << static_cast<int>(Color::Green); }
+    }
+    for (const Card& c : s.players[static_cast<std::size_t>(me)].library)
+    { if (c.HasType(CardType::Planeswalker)) { walker_in_hand_or_library = true; break; } }
+    struct Cand { int number; bool safe; int tier; int colours; int order; };
+    std::vector<Cand> cands;
+    for (int r : reps)
+    {
+        const Permanent* t = find(r);
+        if (t == nullptr || t->controller_index != me) { continue; }
+        const CardDefinition* td = t->def_absent ? nullptr : db.LookupCached(t->card);
+        // What is left without it (and without an Aura on it).
+        unsigned rest = 0;
+        bool oath_stays = false;
+        for (const Permanent& q : s.battlefield)
+        {
+            if (q.controller_index != me || q.card.m_number == r || q.aura_attached_to == r) { continue; }
+            const CardDefinition* qd = q.def_absent ? nullptr : db.LookupCached(q.card);
+            if (qd != nullptr && qd->params.walker_spells_any_color_mana) { oath_stays = true; }
+            if (is_source(q, qd)) { rest |= colour_mask(qd); }
+        }
+        const unsigned need = oath_stays ? 0u : hand_need;
+        const unsigned own = is_source(*t, td) ? colour_mask(td) : 0u;
+        Cand c;
+        c.number = r;
+        c.safe = (need & ~rest) == 0;
+        const bool landish = t->card.IsLand() || on_land(*t);
+        const bool oath = td != nullptr && !landish && td->params.walker_spells_any_color_mana;
+        if (oath && (c.safe || !walker_in_hand_or_library)) { c.tier = 0; }   // its static has nothing to do
+        else if (landish) { c.tier = (own & ~rest) == 0 ? 0 : 1; }
+        else { c.tier = 2; }
+        c.colours = std::popcount(own);
+        c.order = static_cast<int>(cands.size());
+        cands.push_back(c);
+    }
+    if (cands.empty()) { return {}; }
+    std::stable_sort(cands.begin(), cands.end(), [](const Cand& a, const Cand& b) {
+        if (a.safe != b.safe) { return a.safe; }
+        if (a.tier != b.tier) { return a.tier < b.tier; }
+        if (a.colours != b.colours) { return a.colours < b.colours; }
+        return a.order < b.order;
+    });
+    std::vector<int> out;
+    if (!cands.front().safe) { out.push_back(cands.front().number); }
+    else
+    {
+        const bool better_than_tier2 = cands.front().tier < 2;
+        for (const Cand& c : cands)
+        {
+            if (!c.safe || static_cast<int>(out.size()) >= 2) { break; }
+            if (better_than_tier2 && c.tier >= 2) { continue; }
+            out.push_back(c.number);
+        }
+    }
+    // THE EXTRA OATH (see the header note): a copy of an on-board Oath of Nissa in our hand -> that Oath's class FIRST.
+    if (DefersCastsPastActivations())
+    {
+        for (const Cand& c : cands)
+        {
+            const Permanent* t = find(c.number);
+            const CardDefinition* td = (t == nullptr || t->def_absent) ? nullptr : db.LookupCached(t->card);
+            if (td == nullptr || !td->params.walker_spells_any_color_mana || t->card.IsLand()) { continue; }
+            bool copy_in_hand = false;
+            for (const Card& h : s.players[static_cast<std::size_t>(me)].hand)
+            { if (h.m_name == t->card.m_name) { copy_in_hand = true; break; } }
+            if (!copy_in_hand) { continue; }
+            out.erase(std::remove(out.begin(), out.end(), c.number), out.end());
+            out.insert(out.begin(), c.number);
+            break;
+        }
+    }
+    return out;
+}
+
+// See the header and the OwnPermanentLoyaltyTargets note above. WHEN: the cast is an Oath of Nissa (the
+// walker_spells_any_color_mana card) AND an Oath of Nissa of ours is already on the battlefield (this copy is the
+// "extra" one) AND `act` is a Nicol Bolas, Planeswalker loyalty activation of ours. Then the cast runs right after that
+// activation. With no Oath on board the cast is the "first" Oath and stays in the cast section (before every activation:
+// its any-colour mana then serves the walkers the same plan casts).
+bool PlaneswalkersProvider::DefersCastsPastActivations() const
+{
+    static const bool on = EnvOn("MTG_PW_EXTRA_OATH_LATE", true);   // DEFAULT ON; =0 casts the extra Oath in the cast section
+    return heurarm::Flag(heurarm::PW_EXTRA_OATH_LATE, on);           // per-job override (pooled A/B arms)
+}
+bool PlaneswalkersProvider::CastFollowsActivation(const GameState& s, const CardDefinition& cast, const Action& act) const
+{
+    if (!DefersCastsPastActivations() || act.kind != Action::Kind::ActivateLoyalty
+        || !cast.params.walker_spells_any_color_mana || cast.card.IsLand())
+    { return false; }
+    const int me = s.active_player_index;
+    bool bolas = false, oath_on_board = false;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me) { continue; }
+        if (p.card.m_number == act.sac_source_id && p.card.m_name == "Nicol Bolas, Planeswalker") { bolas = true; }
+        if (p.card.m_name == cast.card.m_name) { oath_on_board = true; }
+    }
+    return bolas && oath_on_board;
+}
+
+// ---- PLANESWALKERS COST FOLDS (2026-12-25, analyze-deck 5f) -----------------------------------------------------------
+// SOUND folds of the loyalty options (C1LoyaltyOptions / the generic emission / the cast + activate table): each drops an
+// option whose outcome is IDENTICAL to, or DOMINATED by, an option that stays (or by not activating), so nothing is made
+// unfindable at any budget. Applied through the collected-action restriction (TurnSolver::CollectActions' tail): the
+// search, the rollout, the d0 runner and the executor lose the same options; human play keeps the full set; MTG_UNPRUNED
+// keeps the full set too. DEFAULT ON (USER 2026-10-01: "collapse unnecessary search as much as possible");
+// MTG_PW_LOYALTY_FOLDS=0 restores the unfolded menu (the A/B arm).
+//   F1 IDENTITY -- a BORROWED loyalty-only ability (Ajani Vengeant +1, Vraska the Unseen +1, Teferi, Time Raveler +1: the
+//      engine resolves each as "+1 loyalty", nothing else) on a borrower that already offers a loyalty-only ability of the
+//      same delta: one representative (the first in LoyaltyAbilityRefs order) stays.
+//   F2 IDENTITY -- a BORROWED Vraska the Unseen -3 ("destroy target nonland permanent") aimed at a creature or planeswalker
+//      when the borrower's own ability of the same cost destroys exactly that ("destroy target creature or planeswalker",
+//      Nicol Bolas, Dragon-God -3): both resolve through ResolveDestroyPermanentsTogether on the same pinned permanent.
+//      (A stale pin -- the target already gone when the activation resolves -- falls back differently, onto a permanent of
+//      OURS when no opponent one is left; such a line is the own-side loss C1/C2 already keep out of autonomous play.)
+//   F3 DOMINANCE -- a BORROWED Ral Zarek -2 at the opponent (3 damage) when the borrower also offers Ajani Vengeant -2 at
+//      the same cost and amount (3 damage AND 3 life). SOUND WHILE nothing in the list rewards a lower life total of ours
+//      (life only feeds Sorin, Grim Nemesis -9's N) and nothing reads which card a damage event names (both checked
+//      2026-12-25 against decks/Planeswalkers).
+//   F4 DOMINANCE -- a SUB-LETHAL Chandra Nalaar -X (own or borrowed: "X damage to target creature", no other effect) when
+//      no other source that could add damage to that creature later THIS TURN is present. Marked damage is read by
+//      nothing but lethality and wears off at cleanup, so a sub-lethal hit with no finisher is dominated by not
+//      activating (the X loyalty for nothing). A finisher that ARRIVES later in the turn (drawn / dug) acts at a later
+//      search root -- a hand-entry continuation (whose candidates keep every walker activation: MTG_BP_NEW_ONLY keys
+//      none) or the second main -- where Chandra, still unactivated, is offered on the post-finisher-arrival board with
+//      the finisher PRESENT, so the combination stays findable there: moving her activation later changes nothing else
+//      (nothing reads her loyalty or the marked damage in between; the opponent's edict picks by toughness, not damage).
+//      "Present" = another walker of ours on the battlefield that has not activated this turn, or a card in our hand,
+//      whose abilities (own; any borrower counts) include Chandra / Sorin -X, or Chandra -8 when its 10 would not be
+//      lethal alone. SOUND WHILE the list has no other way to damage an opponent creature: no burn / fight / pinger, the
+//      opponent never blocks (no combat damage to its creatures), and Ajani -2 / Ral -2 are never ENUMERATED at a
+//      creature autonomously (their creature targets are human play only). A card that adds any of those makes F4 unsound.
+//   F5 DOMINANCE -- on a BORROWER (Nicol Bolas, Dragon-God), the options that only make one OPPONENT TOKEN leave the
+//      battlefield -- destroy it (his own -3, a borrowed Vraska -3), exile it (a borrowed Karn -3 / Kaya -1), bounce it (a
+//      borrowed Jace -1) or deal it exactly lethal damage (a borrowed Chandra -X) -- differ only in the loyalty they cost:
+//      a token that leaves the battlefield by any route ceases to exist (CR 111.7 / 704.5d). So one that costs MORE than
+//      another such option at the same token is dropped (equal cost: the first in LoyaltyAbilityRefs order stays), and
+//      every one of them is dropped beside a borrowed Sorin -X that kills the token for no more loyalty (the same kill
+//      plus X life). SOUND WHILE nothing in the list rewards a lower loyalty (the C2 X > lethal argument), nothing tells
+//      apart HOW an opponent token left (no dies / leaves / exile watcher on opponent permanents; Kaya -5 counts owned
+//      exiled CARDS, never tokens) and life is never a cost (F3) -- all checked 2026-12-25 against decks/Planeswalkers.
+//      Opponent CARDS (never on the battlefield as nonland permanents here: the opponent casts nothing) are not touched.
+//   The X > lethal and X = 0 folds of Chandra -X stay in C1LoyaltyOptions (the engine) as before.
+//   F6 IDENTITY (2026-12-28, Stage 4 memory; its OWN flag MTG_PW_ELK_IDENTITY_FOLD, DEFAULT ON) -- Oko, Thief of Crowns +1
+//      (elk_transform: "target artifact or creature loses all abilities and becomes a green 3/3 Elk") is emitted once PER
+//      candidate permanent, so four identical Food tokens were four Elk options and two identical Birds two: with five
+//      walkers on board the plan list is the cross product of every walker's options (190,608 plans, ~1.4 GB per list on the
+//      heavy Stage 4 boards; docs/design/planeswalkers-stage4-memory.md). Members of one IDENTITY CLASS -- our permanents
+//      whose RemovalSelfTargetFoldKey agrees (every per-permanent field, counters, tapped / summoning-sick / control age,
+//      attack eligibility, token provenance, what is attached to it, anything that references it) -- are one target: the
+//      boards after Elking either differ only in WHICH copy carries which number. One representative per class stays:
+//      the YOUNGEST (last in battlefield order) -- deliberately not the oldest, see below. THE PROOF (why every dropped
+//      plan P, "Elk member i, plus whatever else", keeps a twin that is identical or better):
+//      (a) The only other actions of this list that NAME a member of an Elk-candidate class are: (1) a Food's own
+//          activation (one action PER Food -- token activations never take the equiv-tag "oldest k" source fold, because
+//          PermIsPlainForFold refuses every token -- so the family is closed under any relabelling of identical Foods);
+//          (2) a borrowed Oko +1 on a borrower (Nicol Bolas, Dragon-God) -- F6 never folds a BORROWED +1, so that family
+//          stays closed too; (3) the identity-folded OWN-target options, which name only the class's FIRST (oldest)
+//          member: Teferi, Time Raveler -3 (own NON-token artifact / creature / enchantment, on board or cast-carried, own
+//          or borrowed) and Nicol Bolas, Planeswalker +3 (own noncreature, when the provider admits own targets). Every other
+//          own-permanent target in the list is human play only (Karn -3, Kaya -1, Jace -1, Vraska -3, Chandra / Sorin -X:
+//          C1LoyaltyOptions), and Liliana of the Veil -2 at us is refused by OffersLoyaltyTargetPlayer. A mana dork is
+//          tapped by the mana solver, never named by an action.
+//      (b) If P names i only through (1) / (2), or i is not the oldest member: swap i with the kept youngest member y.
+//          The swapped plan is in the folded list (y is kept; (1) and (2) are closed; a (3) reference names the oldest
+//          member, which is neither i nor y), and it is P relabelled -- the same game, the identical members trading
+//          numbers. This covers the plan's own Food sacrifices, including a plan that sacrifices the very Food it Elks:
+//          its swap does the same to y.
+//      (c) If i is the oldest member AND a (3) option in P names it too: a Teferi -3 at it (it returns to hand) leaves Oko's
+//          +1 with no lasting effect whichever resolves first (a stale pin does nothing, CR 608.2b; a bounced Elk is gone),
+//          so the same plan with Oko +2 instead -- never folded, no target -- has the identical Teferi effect PLUS one more
+//          loyalty and a Food: dominated (nothing in this list rewards a lower loyalty -- F5 -- or is hurt by one more
+//          Food of ours: no card counts or punishes our artifacts or tokens). Nicol Bolas, Planeswalker +3 is DIFFERENT:
+//          after an Elk the +3's pinned noncreature target is a creature, so the +3 destroys nothing (a free +3) -- no
+//          other plan has that outcome. So while a Bolas, Planeswalker that could +3 is ours (on the battlefield or in
+//          hand) the oldest member of a NONCREATURE class is kept as well.
+//      Why the youngest: (b) needs a kept member that (3) never names, and (3) names the oldest. Keeping the oldest would
+//      have made "Teferi bounces one Bird, Oko Elks the other" unfindable. SOUND WHILE: (a) holds -- re-check when a card
+//      adds an own-permanent target, a token-source activation fold, or a non-token Elk candidate with an activated
+//      ability. GUARDED at run time: F6 folds only TOKEN classes and mana-dork-template classes (Birds of Paradise: no
+//      activated ability besides its mana); any other class keeps every member. Applied in the search, the rollout, the
+//      d0 runner and the executor alike (the collected-action restriction); human play keeps every target.
+static bool PwLoyaltyFoldsOn()
+{
+    static const bool on = EnvOn("MTG_PW_LOYALTY_FOLDS", true);   // DEFAULT ON; =0 disables (A/B arm)
+    return on;
+}
+static bool PwElkIdentityFoldOn()
+{
+    static const bool on = EnvOn("MTG_PW_ELK_IDENTITY_FOLD", true);   // F6, DEFAULT ON; =0 keeps every Elk target (A/B arm)
+    return on;
+}
+// Could a "destroy target noncreature permanent" loyalty ability of ours (Nicol Bolas, Planeswalker +3) name one of OUR
+// noncreature permanents in this plan? Conservative: any such walker of ours on the battlefield or in hand (a cast variant
+// activates the turn he lands). C1LoyaltyOptions gives that +3 one representative per own identity class -- the FIRST in
+// battlefield order, i.e. the OLDEST member -- which is what F6 (keep the oldest too) and F7 (fold off) protect.
+static bool PwOwnNoncreatureDestroyHeld(const GameState& s, int me)
+{
+    auto plus3 = [](const CardDefinition* d) {
+        if (d == nullptr) { return false; }
+        for (const CardParams::LoyaltyAbilityParam& ab : d->params.loyalty_abilities)
+        { if (ab.effect == "destroy_target_noncreature_permanent") { return true; } }
+        return false;
+    };
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index == me && q.card.HasType(CardType::Planeswalker)
+            && plus3(CardDatabase::Instance().LookupCached(q.card))) { return true; }
+    }
+    for (const Card& c : s.players[static_cast<std::size_t>(me)].hand)
+    { if (c.HasType(CardType::Planeswalker) && plus3(CardDatabase::Instance().LookupCached(c))) { return true; } }
+    return false;
+}
+// F6: is an OWN (printed) Oko +1 at our permanent `target` dropped (another member of its identity class stays)?
+static bool PwElkTargetFolded(const GameState& s, int me, int target)
+{
+    const Permanent* t = nullptr;
+    for (const Permanent& q : s.battlefield) { if (q.card.m_number == target) { t = &q; break; } }
+    if (t == nullptr || t->controller_index != me) { return false; }
+    if (!t->is_token)   // the run-time guard: tokens, or a mana dork (no activation family to interact with)
+    {
+        const CardDefinition* td = CardDatabase::Instance().LookupCached(t->card);
+        if (td == nullptr || td->tmpl != CardTemplate::ManaDork) { return false; }
+    }
+    // The class: our permanents with an equal RemovalSelfTargetFoldKey. Cheap prefilter (name, token-ness) before the key.
+    const std::string key = RemovalSelfTargetFoldKey(s, *t);
+    int first = 0, last = 0, members = 0;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != me || q.card.m_name_hash != t->card.m_name_hash || q.is_token != t->is_token) { continue; }
+        if (q.card.m_number != target && RemovalSelfTargetFoldKey(s, q) != key) { continue; }
+        if (members++ == 0) { first = q.card.m_number; }
+        last = q.card.m_number;
+    }
+    if (members < 2 || target == last) { return false; }
+    // (c): a Nicol Bolas, Planeswalker +3 (own noncreature target) could name the oldest member -> keep it too.
+    if (target == first && !t->card.IsCreature() && !t->is_animated && PwOwnNoncreatureDestroyHeld(s, me)) { return false; }
+    return true;
+}
+bool PlaneswalkersProvider::RestrictsCollectedActions() const
+{ return PwLoyaltyFoldsOn() || PwLockCloseGateOn() || PwElkIdentityFoldOn(); }
+// F7, THE FOOD POWERSET (Stage 4 memory, 2026-12-28; MTG_PW_FOOD_SOURCE_FOLD, DEFAULT ON, =0 the A/B arm). The engine emits
+// one "{2}, {T}, sacrifice: gain 3 life" activation per Food token and folds identical activation sources only for
+// non-tokens (PermIsPlainForFold), so n identical Foods put the full 2^n powerset into every plan list, where the outcome
+// depends only on HOW MANY are eaten (n + 1). This admits our Foods to the engine's own fold: within one exact identity
+// class (RemovalSelfTargetFoldKey + controller, mixed into the tag by ActivationEquivTag) a plan eats the OLDEST k, never
+// "which k" (FinalizeFoldTags' canonical prefix; its two conditions -- identical actions, one action per source -- still
+// apply). SOUND -- every autonomous reader of WHICH Food a plan eats, in this list (re-derive if the list changes):
+//   * Each Food's activation is the only action on that Food as a SOURCE (FinalizeFoldTags' condition 2 checks it).
+//   * Oko, Thief of Crowns +1 (the only option that targets a Food). Printed Oko under F6 names only the YOUNGEST member
+//     y of the class. A dropped plan {Elk y, eat S}, |S| = k, S not the oldest k:
+//       - y not in S: k <= n - 1, so the oldest k exclude y; relabel S onto them, fixing y -> an exact twin.
+//       - y in S: the Elk resolves first (loyalty before board activations in the trailing pass), so "eating" y is no
+//         sacrifice at all: y is an Elk with no abilities (summoning-sick -> the activation is skipped; else the engine taps
+//         the Elk and pays {2} for nothing). Weakly dominated by {Elk y, eat the oldest k - 1}, which the fold keeps (y is
+//         not among them) -- the same board without the wasted {2} and with the Elk untapped.
+//     With F6 OFF (or a borrowed / cast-variant +1) EVERY Food is a target, so any {Elk x, eat S} relabels exactly onto
+//     {Elk x', eat the oldest k} for some x' (x' = x's image under a permutation taking S onto the oldest k).
+//   * Nicol Bolas, Planeswalker +3 at our own noncreature permanent names the OLDEST member of a class (C1LoyaltyOptions'
+//     one representative per class), which the canonical prefix always spends: {destroy the oldest Food, eat k others}
+//     would have no twin. So the fold is OFF while such a walker of ours is on the battlefield or in hand.
+//   * Teferi, Time Raveler -3 never targets our tokens (C1LoyaltyOptions folds an own token to "no target"); every other
+//     own-target loyalty option is human-play only or creature-only (Liliana of the Veil -2 at us: Foods are not creatures);
+//     no card in the list sacrifices, attaches to or pins an artifact token otherwise.
+//   * Everything else reads Foods symmetrically: the sacrifice (a token ceases to exist; LKI death damage is the same for
+//     identical tokens), "gain 3 life", counts of artifacts / tokens (equal for the same k), and later decisions, which see
+//     a board identical up to WHICH identical Foods remain (equal keys: the same tapped / entered-this-turn / counter state).
+// Human play is never folded (FinalizeFoldTags clears tags there; the hook is not consulted).
+static bool PwFoodSourceFoldOn()
+{
+    static const bool on = EnvOn("MTG_PW_FOOD_SOURCE_FOLD", true);   // F7, DEFAULT ON (sound identity fold); =0 restores the powerset
+    return on;
+}
+bool PlaneswalkersProvider::TokenActivationSourceFoldAllowed(const GameState& s, const Permanent& src) const
+{
+    if (!PwFoodSourceFoldOn() || !src.is_token) { return false; }
+    const int me = s.active_player_index;
+    if (src.controller_index != me) { return false; }
+    const CardDefinition* d = src.def_absent ? nullptr : CardDatabase::Instance().LookupCached(src.card);
+    if (d == nullptr || !d->params.tap_lifegain_sacrifice_self || src.card.IsCreature() || src.is_animated) { return false; }
+    return !PwOwnNoncreatureDestroyHeld(s, me);
+}
+// F7's wiring into the SEARCH: the canonical prefix is applied to the search's own subset walk only for a deck that opts in
+// (the greedy walk always applies it). Without it the admitted Foods fold in rollouts but the searched main -- the list that
+// holds the memory -- still enumerates every subset. The opt-in also folds the list's other exact classes in the search
+// (identical hand copies such as two Elspeth, Sun's Champion; identical plain activation sources): the same identity fold
+// the greedy walk has always applied, gated by FinalizeFoldTags' conditions (the knights gi497 hole is closed there).
+bool PlaneswalkersProvider::FoldSearchOdometerOptIn() const { return PwFoodSourceFoldOn(); }
+// Can `ab` add damage to an opponent creature whose remaining lethal damage is `r`, after a sub-lethal hit, so that the
+// two together kill it (F4's finisher test)?
+static bool PwFinishesCreature(const CardParams::LoyaltyAbilityParam& ab, int r)
+{
+    if (ab.effect == "damage_x_target_creature" || ab.effect == "damage_x_creature_or_walker_gain_life") { return true; }
+    return ab.effect == "damage_target_player_and_creatures" && ab.amount < r;
+}
+// F5's view of one loyalty ability at opponent token `t` (lethal damage `r`) for a borrower at loyalty `loyalty`: 0 = not
+// a token-leaving option there (or unpayable), 1 = a pure "the token leaves" option, 2 = the same plus life (Sorin -X).
+// `cost` receives the loyalty it spends (an -X's X is the lethal amount: the only X C1LoyaltyOptions offers that kills).
+static int PwTokenLeaveKind(const GameState& s, const CardParams::LoyaltyAbilityParam& ab, const Permanent& t, int r,
+                            int loyalty, int& cost)
+{
+    const bool creature = t.card.IsCreature() || t.is_animated;
+    cost = -ab.delta;
+    int kind = 0;
+    if (ab.effect == "destroy_target_creature_or_planeswalker") { kind = (creature || t.card.HasType(CardType::Planeswalker)) ? 1 : 0; }
+    else if (ab.effect == "destroy_target_nonland_permanent")   { kind = t.card.IsLand() ? 0 : 1; }
+    else if (ab.effect == "exile_target_permanent")             { kind = 1; }
+    else if (ab.effect == "exile_target_nonland_permanent_mv_le") { kind = LoyaltyExileNonlandMvTargetLegal(s, t, ab.amount) ? 1 : 0; }
+    else if (ab.effect == "bounce_target_creature")             { kind = creature ? 1 : 0; }
+    else if (ab.effect == "damage_x_target_creature")           { kind = creature ? 1 : 0; cost = r; }
+    else if (ab.effect == "damage_x_creature_or_walker_gain_life") { kind = creature ? 2 : 0; cost = r; }
+    if (kind == 0 || cost < 0 || cost > loyalty) { return 0; }
+    return kind;
+}
+bool PlaneswalkersProvider::CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const
+{
+    (void)is_pre_combat;
+    if (DecisionUnpruned()) { return true; }
+    const bool cast_variant = a.kind == Action::Kind::CastFromHand && a.loyalty_ability >= 0;
+    if (a.kind != Action::Kind::ActivateLoyalty && !cast_variant) { return true; }
+    const CardDefinition* wdef = a.def != nullptr ? a.def : CardDatabase::Instance().Lookup(a.card_name.str());
+    if (wdef == nullptr) { return true; }
+    const int me = s.active_player_index;
+    int activator = a.sac_source_id;   // the walker's permanent number (on board) / its hand card number (cast variant)
+    int target = a.enchant_target;
+    int x = a.chosen_x - 1;
+    if (cast_variant)
+    {
+        const std::vector<Card>& hand = s.players[static_cast<std::size_t>(me)].hand;
+        activator = (a.hand_index >= 0 && a.hand_index < static_cast<int>(hand.size()))
+            ? hand[static_cast<std::size_t>(a.hand_index)].m_number : 0;
+        const CastLoyaltyPin pin = DecodeCastLoyaltyPin(a.tutor_target.str());
+        target = pin.target;
+        x = pin.chosen_x - 1;
+    }
+    const CardParams::LoyaltyAbilityParam* ab = LoyaltyAbilityOf(wdef, a.loyalty_ability);
+    if (ab == nullptr) { return true; }
+    // THE LOCK-CLOSE GATE (batches E / F; the comments at PwLockCloseGateOn): an opponent-side Chandra -X / Sorin -X /
+    // Vraska -3 / Kaya -1 / Jace -1 (own or borrowed, on board or cast-carried) only where the lock is reachable within the
+    // window (MTG_PW_LOCK_CLOSE_WINDOW); Elspeth -3 (no target) the same; Karn -3 at an opponent permanent only where the
+    // lock is reachable by our next turn (the "far off" reading, independent of the window).
+    if (PwLockCloseGateOn())
+    {
+        const std::string& e = ab->effect;
+        const bool windowed = e == "damage_x_target_creature" || e == "damage_x_creature_or_walker_gain_life"
+            || e == "destroy_target_nonland_permanent" || e == "exile_target_nonland_permanent_mv_le"
+            || e == "bounce_target_creature";
+        const bool karn = e == "exile_target_permanent";
+        if ((windowed || karn) && target != 0)
+        {
+            bool opp_target = false;
+            for (const Permanent& q : s.battlefield)
+            { if (q.card.m_number == target) { opp_target = q.controller_index != me; break; } }
+            if (opp_target && !(karn ? freeturn::LockReachableByNextTurn(s) : PwLockWindowOpen(s))) { return false; }
+        }
+        if (e == "destroy_creatures_power_ge" && !PwLockWindowOpen(s)) { return false; }
+    }
+    // F6: an own Oko +1 at a member of an identity class whose kept representative is another member.
+    if (PwElkIdentityFoldOn() && !cast_variant && ab->effect == "elk_transform" && !IsBorrowedLoyalty(a.loyalty_ability)
+        && target != 0 && PwElkTargetFolded(s, me, target))
+    { return false; }
+    if (!PwLoyaltyFoldsOn()) { return true; }
+    const bool borrowed = IsBorrowedLoyalty(a.loyalty_ability);
+    // F5: a token-leaving option on a borrower beside a no-dearer one at the same opponent token.
+    if (BorrowsLoyaltyAbilities(wdef) && target != 0)
+    {
+        const Permanent* t = nullptr;
+        for (const Permanent& q : s.battlefield) { if (q.card.m_number == target) { t = &q; break; } }
+        const int tn = t != nullptr ? t->card.m_number : 0;
+        const bool token = t != nullptr && (t->is_token || tn >= GameState::kFirstOppSpawnNumber
+                                            || (tn >= GameState::kFirstTokenNumber && tn < opponentdeck::kNumberBase));
+        if (token && t->controller_index != me)
+        {
+            int loyalty = 0;
+            if (cast_variant) { loyalty = EntryLoyalty(s, me, *wdef); }
+            else { for (const Permanent& q : s.battlefield) { if (q.card.m_number == activator) { loyalty = q.loyalty; break; } } }
+            const int r = std::max(1, CombatToughnessOf(*t, s) - t->damage);
+            int my_cost = 0;
+            const int my_kind = PwTokenLeaveKind(s, *ab, *t, r, loyalty, my_cost);
+            // Only the lethal X of a Chandra -X is a token-leaving option (a sub-lethal one is F4's).
+            if (my_kind == 1 && !(ab->effect == "damage_x_target_creature" && x != r))
+            {
+                std::vector<LoyaltyAbilityRef> refs;
+                LoyaltyAbilityRefs(s, activator, *wdef, refs);
+                bool before_me = true;   // refs ahead of this action's own (the equal-cost tie-break)
+                for (const LoyaltyAbilityRef& rf : refs)
+                {
+                    if (rf.code == a.loyalty_ability) { before_me = false; continue; }
+                    const CardParams::LoyaltyAbilityParam& o = rf.def->params.loyalty_abilities[static_cast<std::size_t>(rf.li)];
+                    int c = 0;
+                    const int k = PwTokenLeaveKind(s, o, *t, r, loyalty, c);
+                    if (k == 2 && c <= my_cost) { return false; }
+                    if (k == 1 && (c < my_cost || (c == my_cost && before_me))) { return false; }
+                }
+            }
+        }
+    }
+    // F1 / F2 / F3: a borrowed ability beside an equivalent or better one on the SAME borrower.
+    if (borrowed && (ab->effect == "loyalty_only" || ab->effect == "destroy_target_nonland_permanent"
+                     || (ab->effect == "damage_any_target" && a.player_target == 1)))
+    {
+        std::vector<LoyaltyAbilityRef> refs;
+        LoyaltyAbilityRefs(s, activator, *wdef, refs);
+        if (ab->effect == "loyalty_only")
+        {
+            for (const LoyaltyAbilityRef& r : refs)
+            {
+                const CardParams::LoyaltyAbilityParam& o = r.def->params.loyalty_abilities[static_cast<std::size_t>(r.li)];
+                if (o.effect == "loyalty_only" && o.delta == ab->delta) { return r.code == a.loyalty_ability; }   // F1
+            }
+            return true;
+        }
+        if (ab->effect == "destroy_target_nonland_permanent")
+        {
+            const Permanent* t = nullptr;
+            for (const Permanent& q : s.battlefield) { if (target != 0 && q.card.m_number == target) { t = &q; break; } }
+            if (t == nullptr || !(t->card.IsCreature() || t->is_animated || t->card.HasType(CardType::Planeswalker)))
+            { return true; }
+            for (const LoyaltyAbilityRef& r : refs)
+            {
+                const CardParams::LoyaltyAbilityParam& o = r.def->params.loyalty_abilities[static_cast<std::size_t>(r.li)];
+                if (o.effect == "destroy_target_creature_or_planeswalker" && o.delta == ab->delta) { return false; }   // F2
+            }
+            return true;
+        }
+        for (const LoyaltyAbilityRef& r : refs)   // F3
+        {
+            const CardParams::LoyaltyAbilityParam& o = r.def->params.loyalty_abilities[static_cast<std::size_t>(r.li)];
+            if (o.effect == "damage_any_target_gain_life" && o.delta == ab->delta && o.amount >= ab->amount
+                && OffersLoyaltyTargetPlayer(s, *r.def, r.li, 1))
+            { return false; }
+        }
+        return true;
+    }
+    // F4: a sub-lethal Chandra -X with no finisher present.
+    if (ab->effect != "damage_x_target_creature" || x < 1) { return true; }
+    const Permanent* t = nullptr;
+    for (const Permanent& q : s.battlefield) { if (target != 0 && q.card.m_number == target) { t = &q; break; } }
+    if (t == nullptr || t->controller_index == me) { return true; }
+    const int r = std::max(1, CombatToughnessOf(*t, s) - t->damage);   // C1LoyaltyOptions' lethal
+    if (x >= r) { return true; }
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != me || q.card.m_number == activator || q.loyalty_activated_this_turn) { continue; }
+        const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+        if (qd == nullptr || qd->params.loyalty_abilities.empty()) { continue; }
+        if (BorrowsLoyaltyAbilities(qd)) { return true; }
+        for (const CardParams::LoyaltyAbilityParam& o : qd->params.loyalty_abilities) { if (PwFinishesCreature(o, r)) { return true; } }
+    }
+    for (const Card& c : s.players[static_cast<std::size_t>(me)].hand)
+    {
+        if (c.m_number == activator) { continue; }
+        const CardDefinition* cd = CardDatabase::Instance().LookupCached(c);
+        if (cd == nullptr || cd->params.loyalty_abilities.empty()) { continue; }
+        if (BorrowsLoyaltyAbilities(cd)) { return true; }
+        for (const CardParams::LoyaltyAbilityParam& o : cd->params.loyalty_abilities) { if (PwFinishesCreature(o, r)) { return true; } }
+    }
+    return false;
 }

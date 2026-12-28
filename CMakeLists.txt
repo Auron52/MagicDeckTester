@@ -744,6 +744,15 @@ add_executable(mtg-test
     test/unit/test_black_drain_bodies.cpp
     test/unit/test_black_drain_discard.cpp
     test/unit/test_black_drain_liliana.cpp
+    test/unit/test_planeswalkers_batch_a.cpp
+    test/unit/test_planeswalkers_batch_b1.cpp
+    test/unit/test_planeswalkers_batch_b2.cpp
+    test/unit/test_planeswalkers_batch_c1.cpp
+    test/unit/test_planeswalkers_batch_c2.cpp
+    test/unit/test_planeswalkers_batch_d.cpp
+    test/unit/test_planeswalkers_cost_folds.cpp
+    test/unit/test_planeswalkers_batch_e.cpp
+    test/unit/test_planeswalkers_batch_f.cpp
     test/unit/test_black_drain_deluge.cpp
     test/unit/test_donate_control.cpp
     test/unit/test_cipher.cpp
