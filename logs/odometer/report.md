@@ -1,0 +1,133 @@
+# Odometer gates: a payer-derived supply bound (2026-12-28)
+
+Branch `wip/odometer-20261228` (worktree `.claude/worktrees/odometer`), based on `origin/phase-1-2-deck-analyzer`
+`ced176e98`, with the step-2 scoping diagnostic `a5e2ef9ce` (`MTG_GATE_ATTRIB`) cherry-picked as `8ce8c643f`.
+Scope: the two ODOMETER mana gates of the ENUM-GAP census class (a plan-enumerator gate refuses a line the payer can
+pay): the scalar `ManaPruneBound` ("odo-bound") and the selection-exact gate `BuildManaGateIndex` with its emission
+test `SelGateExactRefuses` ("odo-selgate", "odo-selexact"). The walk gates belong to the step2-walks stream and were not
+touched.
+
+## Commits
+
+| hash | what |
+|---|---|
+| `8ce8c643f` | cherry-pick of the step-2 scoping diagnostic (`MTG_GATE_ATTRIB`, `MTG_EF_ADMIT_ANY`, both default OFF) |
+| `1d7804631` | `MTG_ODO_PAYER_SUPPLY` (default ON, `=0` hatch): payer-derived odometer supply; `MTG_GATE_ATTRIB=2` per-action detail |
+| `a44e0edab` | supply bound folds land Auras via `CollectLandAuraFold` (O(board)); the binary measured below |
+| `d37dd277c` | surge relief: a printed-cost surge variant with no surge twin is credited printed - surge (Storage Lands) |
+
+## The change
+
+The odometer prices a selection against `AvailableManaPool(state)` (the accounting pool) plus per-candidate gains.
+The payer's own sound board bound is `UntappedManaUpperBound` (the `PaymentManaCovers` proof: `SourceMaxNetLive` per
+source, which covers scaled lands, devotion, scaled dorks, Lodge bursts, domain, land Auras, Lens, sac fodder and
+on-demand cracks). `BuildOdoLineSupply` (TurnSolver.cpp, before `namespace gateattrib`) derives, once per enumeration:
+
+* `board_extra = max(0, floating + UntappedManaUpperBound(...) - pool.Total())`: added to the gate's `pool_total` and
+  to the scalar bound's extra credit. Never negative, so the bound can only widen.
+* per-candidate line terms (added to that candidate's gate `gain`, and summed into the scalar credit), each a NECESSARY
+  condition of a line the payer can pay, derived from the same per-source maxima:
+  * Accomplished Alchemist (`mana_per_life_gained`): each untapped Alchemist x the candidate's lifegain; an untapper
+    candidate adds one more Alchemist tap plus all lifegain.
+  * Raggadragga (`cast_trigger_untap_pump_target_min_spent`): a qualifying cast untaps the best tappable mana creature.
+  * Devotion lands (Nykthos): lands x the candidate's devotion growth (gate only).
+  * Surge (`d37dd277c`): before any cast this turn, a printed-cost surge variant with no surge-priced twin at the same X,
+    beside another hand-cast candidate, is credited printed - surge (the apply and the walk price it at the surge cost
+    once an enabler precedes it).
+* the cut tables read the same terms, so they stay consistent; `Solve` (the rollout leaf) is untouched.
+
+Every term is LOOSE by construction (it can admit a plan the payer then refuses, a PHANTOM), never tight. No term adds
+a search branch: the odometer walks the same candidate list, and an admitted selection is a plan the enumerator would
+emit with an exact gate. Each admitted plan restores missing completeness ("everything should be findable at unlimited
+or large budgets"); none is a new mana-system branch.
+
+CPU: one `UntappedManaUpperBound` walk (O(board) with the aura fold) and one O(cands) pass per enumeration, with
+early returns when no line term applies. Units on the 51-deck screen: +0.01% in total.
+
+## Census attribution (31 light ENUM-GAP games from the 12-27 census flags, `MTG_GATE_ATTRIB=2`)
+
+Same binary, `MTG_ODO_PAYER_SUPPLY=0` (off) vs default (on). This is the `a44e0edab` build (no surge relief yet).
+
+| gate | off | on |
+|---|---|---|
+| odo-selgate | 57 | 57 |
+| odo-bound | 10 | 8 |
+| odo-selexact | 3 | 2 |
+| ef-no-interact (walks stream) | 45 | 47 |
+| colour-exact | 2 | 2 |
+| unattributed | 17 | 17 |
+| **ENUM-GAP total** | **134** | **133** |
+| PHANTOM | 413 | 413 |
+
+No other class moved (DOMINATED-CREATURE 31, DOMINATED-LAND 108, CONTINUATION-DIFFERS 55, DROP-COVERED 107,
+HIDDEN-INFO 2 in both arms), and no new class appeared.
+
+With the surge relief (`d37dd277c`, same manifest, one arm): ENUM-GAP 133 -> **123**; Storage Lands odo-selgate
+46 -> 24, with 12 of the closed lines now refused further on by `ef-walk-fail` (walks stream); PHANTOM 413 unchanged;
+DOMINATED-LAND 108 -> 114 (the newly admitted plans the oracle finds dominated); no new class. The 24 Storage Lands
+gaps left are LOWER-X variants (Fall of the Titans x2/x3, x5-x7). The oracle enumerates every X; the menu offers the
+largest affordable X, and that plan is now admitted (Crackle x1 + Seething Song + Fall x4: cost 17 against supply 17,
+refused before the fix). The gap join keys on names only, so these show as odo-selgate. They are X-dominated, not gate
+refusals.
+
+Heavy manifest (20 games from the 12-27 census, 13 of 20 jobs finished before I stopped the diagnostic; AA and Coin Flip
+complete): AA's 95 odo-bound gaps all move to `ef-no-interact` (the body's walk-admission whitelist, walks stream);
+ENUM-GAP 133 -> 133 there, PHANTOM unchanged. Coin Flip's 18 odo-bound stay: the oracle pays the second spell with the
+two Treasures Tavern Scoundrel makes when Stitch in Time's coin flip is WON, a realized random outcome. A sound gate must
+not count them ("we cannot look at our actual future first"), so these are oracle clairvoyance, not a bound bug.
+
+Odometer-gate gaps on the light manifest: 70 (57 selgate + 10 bound + 3 selexact) -> 45 (35 + 8 + 2), and 24 of those
+45 are X-dominated. Of the rest, Goblins (5), Mirrorwing (8), Cyclone (4), Keep Mana (2) and Five Colour (1) are not
+odometer-bound defects (table below); Beasts keeps 1 selexact.
+
+Per-deck mechanism of the odometer gaps (from the per-action `[gate-detail]` numbers):
+
+| deck | gate | gaps | mechanism | verdict |
+|---|---|---|---|---|
+| Storage Lands | odo-selgate | 46 | printed-cost Fall of the Titans charged at the printed price; applied at the surge price | odometer soundness bug: FIXED (`d37dd277c`) |
+| Beasts | odo-selexact | 2 -> 1 | no devotion term in the gate (Nykthos) | FIXED (devotion gain) |
+| Boars | odo-bound | 2 -> 0 | Raggadragga's cast-trigger untap | FIXED; now refused by the body's ef-no-interact whitelist (walks stream) |
+| Accomplished Alchemist | odo-bound | (heavy) | lifegain -> Alchemist mana | FIXED; likely re-attributed to ef-no-interact the same way |
+| Goblins | odo-selgate/selexact | 5 | the oracle eats the whole board of Goblins through Skirk Prospector; the candidate `sac:Skirk Prospector` carries the CollectActions burst k (sized to the shortfall of the dearest single spell), and the payer's live sac outlet is off while Mogg War Marshal's death has value | NOT an odometer bound: the burst-count menu (CollectActions layer) |
+| Mirrorwing Dragon | odo-selgate/bound | 8 | the oracle spends a Treasure that entered this turn; the USER fresh-hold doctrine (`PaySacFreshHoldEnabled`) makes it invisible to payment without a copy magnet | oracle-vs-doctrine, not a gate bug |
+| Unpredictable Cyclone | odo-bound | 4 | the oracle's payment uses a land not in hand or on the board in a "no land" plan | census artifact |
+| Keep Mana | odo-bound | 2 | the oracle pays with two Breeding Pools where Nature's Lore puts one | likely oracle artifact (not verified) |
+| Five Colour | odo-selgate | 1 | Garth One-Eye copy cast priced at the copied card's cost; the oracle line omits it | not investigated further |
+
+## Play A/B (held-out seed 8700001, play settings, `MTG_PGO=0` both arms, pooled)
+
+Arms: `mtg.base0` (origin tip + the attribution diagnostic, play-identical to origin) vs `a44e0edab`.
+
+* Screen, 51 decks x 40: 50/51 digests identical, every average identical; units +0.0% almost everywhere (AA +0.3%,
+  Maze's End +0.1%, Niv-Mizzet combo +0.5%), total +0.01%. No slower game. Only Beasts' digest moved.
+* Movers, Beasts x 300: avg 4.9833 on both arms; units +0.23%; no slower or faster game (per-game `[win]` compare).
+* Surge relief (`d37dd277c`), Storage Lands x 300 (the only deck with a surge card): avg 6.1233 -> 6.1200 (better
+  by 0.0033), units +0.05%, one faster game and no slower game. Byte-identity on non-surge decks: Beasts, Goblins and
+  Boars x 40 give the same digests and units as `a44e0edab`.
+
+Slower games: none, so the d8 b0 recovery check has nothing to recover.
+
+## Thread invariance
+
+`a44e0edab`, 40 games @ 8700001, `--threads 1` vs the screen's `--threads 16`: Beasts digest `27fca5737acee3a6` and
+units 887320 in both; AA digest `c18aabea7255b6c3` and units 764431 in both.
+
+## Adoption
+
+The change is a sound widening (completeness), measured play-neutral at the averages, CPU-neutral, thread-invariant.
+It does not meet "many decks gain at play settings" because almost no deck's play moves: the odometer gaps it closes
+are rare at the play root, and several of the closed lines are then refused by the body's ef-no-interact whitelist
+(the walks stream). It is a completeness fix (no flag to adopt; the hatch exists for A/B only) and should land with the
+walks stream so the re-attributed gaps close end to end.
+
+## USER-owned questions (defaults taken)
+
+1. Continuation-routed growth (AA lifegain -> Alchemist, Raggadragga untap) is ALSO reachable via the breakpoint
+   continuation routes. Admitting it at the odometer root duplicates that route for the root plan. Default taken:
+   admit (the brief asks for a sound bound; a root plan the payer pays should be findable).
+2. Should the mana oracle learn the fresh-hold doctrine (a Treasure that entered this turn is unpayable without a copy
+   magnet)? Default: no oracle change here; Mirrorwing's odometer gaps (and probably its 38 ef-no-interact gaps) are
+   reported as doctrine disagreements, not gate bugs.
+3. Follow-up design: replace the hand-listed line terms with an audited-key flag (the `walk_bound_audited` /
+   `fodder_*_audited` load-time whitelist precedent in CardDatabase.cpp) so odometer gain soundness is by construction.
+   Needs a CardDatabase.h change (full rebuild) and a ~1223-key audit. Not started.
