@@ -15,6 +15,8 @@ their full reports, with file and line evidence, sit beside this file. Findings 
 | Build, tests, scripts, process | [tooling.md](tooling.md) | 12 |
 | Play viewer | [viewer.md](viewer.md) | 12 |
 
+A second, wider pass over the whole tree is in [second-pass/](second-pass/README.md).
+
 ## 1. Do first: small fixes that change no play and guard work or results
 
 | # | What | Why it matters | Effort | Source |

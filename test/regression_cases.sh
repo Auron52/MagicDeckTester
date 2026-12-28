@@ -1591,6 +1591,12 @@ REGRESSION_CASES=(
   # d5 2 s) here, 30121 (23 s, 22 s) in overnight.
   "panglacial 3 30001   2 0"
   "panglacial 5 30001   2 0"
+  # Shrines unlimited backstop (2026-12-28): 13 two-game blocks screened (30001..30241 step 20, d3 + d5, abandon_units 2e6). About a
+  # quarter of the d5 games run for minutes to an hour (mostly mulligan bottom trials: no keep table yet), so the rows are single games under 5 s.
+  "shrines 3 30021   1 0"
+  "shrines 5 30021   1 0"
+  "shrines 3 30041   1 0"
+  "shrines 5 30041   1 0"
   # breaching: kitty-shaped two-seed sweep at reduced counts (~0.38/0.56 s/game at the gate
   # budgets => ~7 min ST added, pools inside the existing makespan).
   "breaching 0 2002 1000 0"
@@ -2687,6 +2693,9 @@ OVERNIGHT_CASES=(
   # Panglacial Ramp unlimited backstop: see the regression block for the screen.
   "panglacial 3 30121   2 0"
   "panglacial 5 30121   2 0"
+  # Shrines unlimited backstop (2026-12-28): 13 two-game blocks screened (30001..30241 step 20, d3 + d5, abandon_units 2e6). About a See REGRESSION_CASES.
+  "shrines 3 30241   1 0"
+  "shrines 5 30241   1 0"
   # breaching: kitty-shaped 4-seed sweep at 2x gate budgets. Probed at the ACTUAL overnight
   # budgets 2026-09-03: d3 b20 ~0.43 s/game, d5 b40 ~0.60 s/game (the deck's search plateaus at
   # d3, so 2x budget costs almost nothing over the gates) => ~2.1 core-hours added. Counts obey
