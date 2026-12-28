@@ -128732,6 +128732,12 @@ static std::size_t PbAxesAndTwins(const GameState& state, bool is_pre_combat,
     if (pb_lazy != nullptr && state.triad_rules_observable && PbLazyEtbcTwinsOn() && PbLazyEtbcTwinsEarlyOn()
         && std::any_of(all.begin(), all.end(), [](const TurnSolver::Plan& q) { return q.etbcounter_choice >= 0; }))
     { PbLazyCompactPreparedActions(all, *pb_lazy, /*full_view=*/false, /*etbc_twins_only=*/true); }
+    // PW's residual walker x cast products share actions but retain full vectors in every nested list.
+    // Reuse the exact action-row representation AFTER all axes: preserve the first real representative
+    // of each run, every idle/putback/combat witness, full-list order and the eager memory/cache price.
+    // Other providers remain opted out: a provider may charge the materialized vector's size.
+    if (pb_lazy != nullptr && ResolveProvider(state).CompactMainPlanActions())
+    { PbLazyCompactPreparedActions(all, *pb_lazy, /*full_view=*/false); }
     if (!verify) { return after_axes; }
     const int c1 = t_pb_group_counter;
     t_pb_group_counter = c0;

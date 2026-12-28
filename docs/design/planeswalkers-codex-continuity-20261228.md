@@ -4,7 +4,7 @@ Owner: `/root`, conversation `01a2be46-8058-7091-9a4a-e610d6d5c9d0`; the active 
 
 ## Objective and current stage
 
-Finish the missing USER-directed Planeswalkers discard buckets/pre-table bucket bottoming, and reduce real search cost without changing legal choices, mulligan policy, or shipped play settings. This isolated worktree starts at `a55ac2d60`; the landing worktree remains frozen while its current-source full unit target builds. No new build or simulation has started here.
+Finish the missing USER-directed Planeswalkers discard buckets/pre-table bucket bottoming, and reduce real search cost without changing legal choices, mulligan policy, or shipped play settings. This isolated worktree starts at `a55ac2d60`; the landing worktree remains frozen while its current-source full unit target builds. No new build or simulation has started here. Exact-storage provider opt-in and an eager/lazy PW fixture are now implemented, awaiting compile/runtime verification; bucket implementation is next.
 
 ## Evidence
 

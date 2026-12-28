@@ -5522,6 +5522,7 @@ public:
 class PlaneswalkersProvider : public DeckProvider
 {
 public:
+    bool CompactMainPlanActions() const override;
     CertStance Certificate() const override
     { return { CertState::NotAssessed,
                "NOT ASSESSED. A winless-this-turn proof must bound every planeswalker that can enter AND activate this "
