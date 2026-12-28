@@ -1,0 +1,161 @@
+# Handoff to Codex: Shrines (and Panglacial Ramp follow-ups), 2026-12-28
+
+From the Claude session that analysed Cipher, Panglacial Ramp and Shrines. Written 20:20 UTC. Everything that session was running
+is stopped. Read `CLAUDE.md` first; its rules apply to you too.
+
+## 1. Where things stand
+
+| Deck | State |
+|---|---|
+| Cipher | Done and landed, except mulligan profile and value leaf (not wanted now). Another session has a discard-bucket draft for it on `origin/wip/bucket-drafts-20261227`; do not write a second one. |
+| Panglacial Ramp | Deck is landed. Its discard buckets and bucket bottoming (USER-approved, adopted) are NOT landed; they are in the Shrines batch. |
+| Shrines | Implemented, rebased, built. **Not landed and not playable in the viewer.** One blocking defect (section 2). |
+
+The goal is to land Shrines and the Panglacial follow-ups as ONE batch through the push queue.
+
+**The USER's current direction, verbatim:**
+- "let's work through all of the work except artifact generation for the decks you have been working on."
+- "If you actually run out of work you can start a mulligan profile, but I would prefer that you focus on making the new decks work first, since we have a lot of inference to use. Particularily Shrines whichi is newer."
+- "And, to be clear, Panglacial is one of the decks with referenes and hence a candidate for mulligan profile generation in the event we need that."
+- "Worst case scenario we can fall back to generating a mulligan profile, but I think there is a good chunk of work to do for now."
+- On the codebase review: "Naturally I'm not looking for actual changes yet because I want the changes landing in the repository to slow down before we make any major changes."
+- From an earlier Firebreathing status: "Do not start the mulligan profile."
+
+## 2. Fix this first: the payment shortcut refuses lines that can be paid
+
+`MTG_AURA_LINE_BOUND` is meant to be a proof that a line with land Auras cannot be paid. With verification on, it disagreed with the real
+payers **84 times in 5,559,816 refusals**. The count must be 0. Do not land commit `bff5a3ec4` as it is.
+
+- **Log:** `shrines-land/logs/shrines/ver15.err`, lines 135-154 (the first 20 are printed). All 20 are on one turn-6 Shrines board.
+- **Example:** cast Sanctum of Stone Fangs {1}{B} and Wild Growth {G} on Vivid Meadow #51, or Utopia Sprawl {G} on Breeding Pool #1, with
+  2 mana floating. Vivid Meadow, Breeding Pool #1, Mountain and Island are tapped; Breeding Pool #2, Temple Garden and
+  possibly an untapped Serra's Sanctum are not named as tapped. The Aura's host is already tapped. `walk=1` on six lines means the sequential
+  walk did pay it; on the other printed lines (which add Sterling Grove's {1}) one of the other two payers did.
+- **Code:** `AuraLineProvablyShort` and `AuraLineRefused`, `src/ai/TurnSolver.cpp` about 103871-104140.
+- **Not known:** the cause, and whether the new commit introduced it. Earlier builds showed 0 (`shrines/logs/shrines/t13_aura.err`,
+  `t11_mine.err`), but on other runs. The new commit asks the bound in more places and adds `MTG_AURA_BOUND_ORDER`, so start by running
+  the verification with `MTG_AURA_BOUND_ORDER=0`, then `MTG_AURA_BOUND_PAYERS=0`. Floating mana and an already-tapped host are the
+  things to look at in the example.
+- **Reproduce:** from the `shrines-land` root, run `MTG_AURA_LINE_BOUND_VERIFY=1 <J>/mtg.15 --batch <J>/ver15.json` with only its last 12 jobs
+  (`shr_base_d5_*`, Shrines d5 b20). The log does not say which game it was. The whole file of 120 games took about 7 minutes.
+- **After the fix:** add a unit test for that board, and rerun the whole file with all three verify flags. The other two checks were clean:
+  `MTG_SPS_XMEMO_VERIFY` 0 mismatches, `MTG_CASTDOM_VERIFY` 0 answer and 0 fold mismatches.
+
+Play did not change in the 29 comparison games with the new commit's three levers on or off, so the defect is rare. It still makes legal lines unfindable.
+
+## 3. Branches, trees and files
+
+All worktrees are under `/workspaces/MagicDeckTester/.claude/worktrees/`.
+
+| Worktree / branch | What it is | Pushed to |
+|---|---|---|
+| **`shrines-land`** | THE LANDING BRANCH, tip `bff5a3ec4`, based on shared tip `149964dc3` | `origin/wip/shrines-land-20261228` |
+| **`shrines-perf`** | `shrines-land` + `0191446f9` (two bucket ideas, default OFF) + this document | `origin/wip/shrines-perf-20261228` |
+| `shrines-rb` | earlier rebase, superseded; its uncommitted review file is already committed in `shrines-land` | `origin/wip/shrines-rebased-20261228b` (one later commit is only in the squash) |
+| `shrines` | full unsquashed history; its `logs/shrines/` holds the tools, old results and 12 integrator handoffs | `origin/wip/shrines-analysis-history-20261228` |
+| `panglacial-next` | keep: the primary checkout's binaries came from it | `origin/wip/panglacial-next-20261228` |
+| `review-1227` | detached, no longer needed; remove only with `scripts/safe_worktree_remove.sh` | - |
+
+Commits on `shrines-land`: `a77748292` (Shrines + Panglacial, squashed), `b83e7d72c` and `39980ad6c` (codebase review docs),
+`202a067c5` (bucket bottoming adopted), `bff5a3ec4` (payment cuts, section 2).
+
+Below, `J=/workspaces/MagicDeckTester/build/wt/shrines/scratch/shr` (on the build volume; binaries `mtg.13`, `mtg.14`, `mtg.15`, all manifests).
+`mtg.15` is the build of `shrines-land` at `bff5a3ec4`.
+
+Main documents, all in `shrines-land/docs/design/`: `analysis-Shrines.md` (checkpoint and sweep ledger), `shrines/*.md` (card rulings, discard
+buckets), `bucket-bottoming-test-lever.md`, `analysis-Panglacial Ramp.md`, `codebase-review-2026-12-28/`.
+
+**Leave these alone in the primary checkout** (the USER's own changes): `.vscode/settings.json`, `test/ref_bench.json`, untracked `decks/Shrines/`
+(the USER's decklist).
+
+## 4. Results so far on `mtg.15`
+
+- Rebase neutral: 29 of 29 comparison games have the old build's digest where an old result exists.
+- Payment cuts: 12,613 -> 10,547 CPU s over those 29 games, identical play. The traced slow game (seed 271430024) went 654 -> 244 s.
+- The remaining very slow games are almost all look-ahead bottoming (86-99% of their time), which bucket bottoming replaces.
+- Unit tests: 254/254 cases in the Shrines-related subset (`logs/shrines/unit15.sh`). The full `mtg-test` has NOT been run.
+- Scenarios: 877/877.
+- Verification: FAILED, see section 2.
+- Bucket bottoming for Shrines (ADOPTED), with the library reshuffled after bottoming, d5 b20: Standard 49 pairs, -0.224 turns per mulligan game (se 0.098);
+  2HG 53 pairs, -0.151 (se 0.091). I stopped that run at 322 of 600 jobs, so up to 12 long games are missing. Look-ahead without the reshuffle was not
+  measured; expect ground truth to read slower there, because look-ahead sees the real library.
+
+**Stopped before producing anything:** the baseline profile (about a minute in; `decks/Shrines/` has only the `.cod`), then the prune on/off comparison
+and the held-out games, which never started.
+
+## 5. What remains, in order
+
+1. Fix section 2, rebuild, rerun verification, the unit subset and scenarios.
+2. Baseline profile, from the `shrines-land` root: `python3 scripts/analyze_deck.py decks/Shrines/Shrines.cod --no-rebuild --analyzer-seed 20261228`. An earlier
+   build got through about 450 of 1,000 card-score games in 2 h. Check the profile, commit it, and look at the keep decisions: without a profile the default rules
+   mulliganed "Forest, Verdant Catacombs, Fruitful Harvest, Stomping Ground, Haze, Sphere, Haze" and kept a five-card hand whose only land was Serra's Sanctum.
+3. Prune on/off: `J/cmp_shr.json`, read with `shrines/logs/shrines/tools/arms.py`. Games slower with a prune ON need a `--depth 8 --budget-ms 0` replay. Then
+   `J/held_off.json`. Pairs still to explain: 106, 2090, 2098, 2168, 2184, 2226. `shrines-land/logs/shrines/chain17.sh` has the exact commands for steps 1-3.
+4. Bucket ideas (`0191446f9`; syntax-checked, never built): `MTG_SHRINES_SHED_AURA_WAITS` and `MTG_SHRINES_SHED_CHEAP_SHRINE`. Generator:
+   `shrines-perf/logs/shrines/amend_mk.py`. `J/amend/pre.json` is written (600 d1 games to find mulligans); run it, then `amend_mk.py ab 100` and run
+   `ab.json` (4 arms, Standard and 2HG, fresh seeds). Bring the numbers to the USER; do not adopt silently.
+5. Full `mtg-test`, and the mutation checks (`shrines/logs/shrines/i12/mutants.sh`, paths need updating to `shrines-land`).
+6. Sweep ledger in `analysis-Shrines.md`: 3 flags unresolved. Seed 9111 T6 must list its menu in under 20 s; the other two have fixes and need a replay.
+7. Remaining analyze-deck stages: viewer-decision audit with the profile, mismatch and viewer harnesses, `scripts/verify_deck.py`, and the cost gate
+   `scripts/suite_gate.py --cost decks/Shrines` (0.65x Hinata, bottoming excluded; an exception is the USER's alone).
+8. Rebase if the shared tip moved. Smoke, then regression; the suite rows for Shrines exist in all three tiers but have no ground truth. Panglacial Ramp's
+   ground truth needs re-accepting because of bucket bottoming. Other decks may move, chiefly those with land Auras, plus Storage Lands, Gods and Donate. One overnight run for Shrines only.
+9. Land through `scripts/push_queue.py`, watch CI, update the viewer from the primary checkout.
+10. Only when out of work: Panglacial Ramp mulligan profile, after its buckets have landed.
+
+At 20:15 UTC another session (`batch11-20261228`) held the push-queue lease, so expect a rebase.
+
+## 6. This machine
+
+12 threads, about 10 GB RAM. One heavy process at a time, under `flock /workspaces/MagicDeckTester/build/.heavy.lock`.
+Build with `MTG_PGO=0 MTG_BUILD_STAGED=1 MTG_BUILD_JOBS=4 ./build.sh` (about 20 min incremental). Small jobs go through `scripts/box_lane.sh`.
+Join the push queue at most once per 4 h from here; a lease should last 1-2 h. Full smoke takes about 157 min, so validate before taking the lease.
+Run the engine from a repo root. Per-game JSON traces need `--game-trace-dir`. Do not name C++ variables `far`, `near`, `small` or `interface` (Windows).
+
+The play viewer is running from the primary checkout (http://localhost:8080). It was left up for the USER. Commit and push new files under `references/` at once.
+
+## 7. Questions waiting on the USER
+
+None of them blocks the steps above; the default is what the code does now.
+
+**Shrines**
+1. Discard buckets (all built as "yes"): (a) on three cards, keep two lands and a mana Aura? (b) with fewer than three sources, Sterling Grove over Sanctum of
+   All? (c) Stone Fangs and Fruitful Harvest above a fourth and fifth source? (d) lesser Shrines, best first: Calm Waters, Tranquil Light, Night's Reach, Shattered
+   Heights, Life's Web, Cleansing Fire, with Life's Web above Night's Reach at four or more sources in play? (e) one land drop above minor Shrines until
+   eight sources? Not built: (f) one shared order replacing the separate `kSpare` list? (recommended yes)
+2. Cast order: Utopia Sprawl, Wild Growth, Sanctum of Tranquil Light, Sterling Grove, Sanctum of All, Sanctum of Stone Fangs, Sanctum of Fruitful
+   Harvest, Honden of Infinite Rage, Paradox Haze, Sanctum of Shattered Heights, Sanctum of Calm Waters, Honden of Night's Reach, Honden of Cleansing Fire, Honden of
+   Life's Web, Sphere of Safety. When Serra's Sanctum cannot pay for it in that order, the nearest order that pays is used.
+3. Honden of Night's Reach can lock the opponent out of cards and give free turns: accept? (default yes)
+4. Sanctum of All's fetch order when the search sees no difference: Infinite Rage, Life's Web, Stone Fangs, Calm Waters, Fruitful Harvest, Night's Reach,
+   Cleansing Fire, Tranquil Light, Shattered Heights.
+5. Calm Waters discards by the bucket ladder, and when holding one discard back, the cheapest to lose first after dead legends and lands: Utopia Sprawl, Wild
+   Growth, Sphere of Safety, Cleansing Fire, Life's Web, Night's Reach, Shattered Heights, Tranquil Light, Calm Waters, Sterling Grove, Fruitful Harvest,
+   Paradox Haze, Infinite Rage, Stone Fangs, Sanctum of All.
+6. Fruitful Harvest's colour is picked when the mana is first spent (default yes).
+7. Deferred: Sphere of Safety's attack tax and Tranquil Light's tap ability (provisionally yes).
+8. Sterling Grove skips only legends in play or in hand; a Forest-type land comes first; no fetch holding; Utopia Sprawl's colour is fully searched.
+9. Every heuristic prune (cast dominance, trigger prune, legend prune, Grove trailing, Shattered Heights' discard rule, Calm Waters hold) needs the USER's OK. Ask
+   once step 3 has the numbers.
+
+**Panglacial Ramp:** should extra lands really beat a second Mirari's Wake or Debt? (default yes). Settled already: cast order, land rule, no fetch holding, mulligan settings
+unchanged, discard buckets, bottoming.
+
+**Cyclone** (current behaviour stays)
+1. Remand on our own spells only at mana value 1? (recommend keep)
+2. Stop Long-Term Plans fetching a Seething Song we would draw anyway? (recommend yes; 2 of 200 games changed, one each way)
+3. Keep three limits switched on 2026-10-31 without recorded approval: at most two put-backs for Brainstorm/Brainsurge, Ponder keep-best or shuffle, Curator scry by rule? (recommend keep)
+4. Are these readings right: "missing pieces" = two or more turns from going off; set up only one of two Eldrazi; "spare blue"/"enough mana" = {3}{R}{R} by turn 3? (recommend yes)
+
+**Codebase review** (no changes until the USER says so): order of work; payment tidy-up "step 2"; halving the smallest smoke samples; the Vampires cast order; Vampires and Colossus
+Hammer discard buckets. The review pages list further decisions.
+
+## 8. Known and not fixed
+
+- A line with Sterling Grove's sacrifice is refused by the sequential walk as unmodelled, then paid in one fixed Aura order. A line payable only in another order
+  may never be offered. Found by reading only.
+- The empty-second-main shortcut ignores `HornUncoveredPending`; re-entering main 1 repeats Klothys and rad mill; one identity pass can overrun the budget up to about 25x.
+- Win-turn carry-over between games is fixed for Shrines only. Beasts, Maze's End, Merfolk Turns, Treefolk and Walls still have it; the USER has not decided.
+- `mullgen.sh` compares against static rules when the existing table is only a `.gz`. Do not regenerate existing tables until that is fixed.
+- Autonomous play keeps one enchanted land per plan among equals: no win-turn difference on 152 random boards, which is not a proof.
+- Panglacial Ramp: the AI never casts Farewell or Merciless Eviction (USER ruling); Farewell then Debt is a known limit in human play.
