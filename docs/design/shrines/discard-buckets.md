@@ -219,3 +219,15 @@ Notes for the build:
    is limited by mana. Every other spare land still goes before any live Shrine.
 5. **Order of the minor Shrines:** Calm, Tranquil, Night's Reach, Heights, Web, Cleansing, with Web above Night's Reach from four sources in play. Is Night's Reach worth more because of the free turns? Default: as listed.
 6. **One shared order replacing `kSpare`?** Default: yes.
+
+## 8. Two amendments under test (2026-12-28; both default OFF, the USER's to adopt)
+From the three games the buckets lost in the bottoming comparison that were replayed with traces (seeds 271430024, ...061, ...086). They were
+picked because they were lost, so they are a reason to test, not evidence.
+- **Waiting Aura** (`MTG_SHRINES_SHED_AURA_WAITS`). ...061, down to five: Serra's Sanctum, Sprawl, Wild Growth, two Groves, Calm, Rage. The ladder bottoms
+  both Auras (no green source, slot 20) and keeps both Groves. The look-ahead bottoms the Groves and wins a turn sooner. Amendment: one
+  Aura that waits for green is kept right after the damage Shrine (slot 6).
+- **Cheap Shrine** (`MTG_SHRINES_SHED_CHEAP_SHRINE`). ...086, down to six: Temple Garden, Vivid Meadow, Watery Grave, Wild Growth, two Groves, Calm. The ladder
+  bottoms Calm; the look-ahead bottoms the Watery Grave and wins a turn sooner. Amendment: with three sources and no Shrine kept or in play,
+  one of Calm, Tranquil, Night's Reach, Heights goes ahead of the fourth source. ...024 has the same shape, but the amendment does not
+  change it (its third source is a land at slot 5).
+Test: paired mulligan games, buckets against buckets with one amendment, Standard and 2HG. Results: pending.

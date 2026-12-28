@@ -68402,6 +68402,11 @@ bool On()
     static const bool env = EnvOn("MTG_SHRINES_BUCKET_DISCARD", true);
     return heurarm::Flag(heurarm::SHRINES_BUCKET_DISCARD, env);
 }
+// Two amendments under test (2026-12-28, DEFAULT OFF, the USER's to adopt; docs/design/shrines/discard-buckets.md section 8).
+bool AuraWaits()     // one land Aura still waiting for a green source is kept right after the damage Shrine (6), not at 20
+{ static const bool env = EnvOn("MTG_SHRINES_SHED_AURA_WAITS"); return heurarm::Flag(heurarm::SHRINES_SHED_AURA_WAITS, env); }
+bool CheapShrine()   // with three sources and no Shrine kept or in play, one cheap Shrine goes ahead of the fourth source
+{ static const bool env = EnvOn("MTG_SHRINES_SHED_CHEAP_SHRINE"); return heurarm::Flag(heurarm::SHRINES_SHED_CHEAP_SHRINE, env); }
 enum : unsigned { kW = 1, kU = 2, kB = 4, kR = 8, kG = 16, kAll = 31 };
 constexpr int kSources = 5, kDropUntil = 8;
 enum class Id { Other, Sprawl, Growth, Tranquil, Grove, All, Fangs, Harvest, Rage, Haze, Heights, Calm, Reach, Cleansing, Web, Sphere, Land };
@@ -68611,6 +68616,7 @@ std::vector<int> ShrinesProvider::CleanupDiscardCandidates(const GameState& s,
     take(engine);                                                                                   // 4
     if (lands < 3 && sources < kSources) { take_land(false); }                                      // 5
     if (!burn_in && !burn_engine && !take(burn)) { take(Id::Web); }                                 // 6
+    if (AuraWaits() && !aura_in && (have & kG) == 0 && sources < kSources && !take(Id::Sprawl)) { take(Id::Growth); }
     if (played(Id::Rage) || played(Id::All)) { take(Id::Haze); }                                    // 7
     take(Id::Harvest);                                                                              // 8
     take(Id::All);                                                                                  // 9
@@ -68623,6 +68629,14 @@ std::vector<int> ShrinesProvider::CleanupDiscardCandidates(const GameState& s,
     {
         for (const Id id : { Id::Calm, Id::Tranquil, Id::Reach, Id::Heights, Id::Haze, Id::Cleansing })
         { if (take(id)) { break; } }
+    }
+    if (CheapShrine() && sources >= 3)
+    {
+        bool shrine = false;
+        for (const Permanent& p : s.battlefield) { shrine = shrine || (p.controller_index == me && !p.def_absent && CardHasSubtype(p.card, "Shrine")); }
+        for (const int i : keep) { shrine = shrine || CardHasSubtype(ap.hand[static_cast<std::size_t>(i)], "Shrine"); }
+        if (!shrine)
+        { for (const Id id : { Id::Calm, Id::Tranquil, Id::Reach, Id::Heights }) { if (take(id)) { break; } } }
     }
     while (sources < kSources)                                                                      // 12-13
     {

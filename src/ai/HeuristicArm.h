@@ -1305,6 +1305,8 @@ enum Slot : int
     AURA_BOUND_PAYERS,        // MTG_AURA_BOUND_PAYERS  asks the Aura bound from the filter and executor payers; expanded sites gave false refusals on Shrines. Default OFF pending mana fix
     AURA_BOUND_ORDER,         // MTG_AURA_BOUND_ORDER  ...and knows the Auras resolve in some order: none is paid by the host of a later one (a proof; AuraLineProvablyShort). Default ON
     ASEXEC_XMEMO,             // MTG_ASEXEC_XMEMO  the executor's payer answers an equal question once per game (AsExecutedCrossEnumMemo; an identity). Default ON
+    SHRINES_SHED_AURA_WAITS,  // MTG_SHRINES_SHED_AURA_WAITS  TEST (2026-12-28): Shrines' buckets keep one land Aura that still waits for green, right after the damage Shrine. Default OFF
+    SHRINES_SHED_CHEAP_SHRINE, // MTG_SHRINES_SHED_CHEAP_SHRINE  TEST (2026-12-28): Shrines' buckets keep one cheap Shrine ahead of the fourth source. Default OFF
     COUNT
 };
 
@@ -2554,6 +2556,8 @@ inline const char* Name(int slot)
         "MTG_AURA_BOUND_PAYERS",
         "MTG_AURA_BOUND_ORDER",
         "MTG_ASEXEC_XMEMO",
+        "MTG_SHRINES_SHED_AURA_WAITS",
+        "MTG_SHRINES_SHED_CHEAP_SHRINE",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
