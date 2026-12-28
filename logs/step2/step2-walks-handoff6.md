@@ -20,16 +20,36 @@ branches, `--force-with-lease`; never `phase-1-2-deck-analyzer`; subagents never
 
 ## Running
 
-* Census (task 4), ONE pooled batch, v21, 51 decks x arms off/CONFIRM/FULL (light 40 games, heavy 20, seed 7310001),
-  18 threads, MTG_RSS_CAP_GB=28, MTG_MANA_ORACLE=2 MTG_GATE_ATTRIB=1: chain `$S/cen/run.sh` (pid in `$S/cen/pid`), batch
-  started 10:06 UTC under the bigrun lock, ~4 min per job late on (153 jobs), ETA ~16:00 UTC. Output `$S/cen/on.err`,
-  then `split.py` -> `$S/cen/arm{0,4,1}/` (+ `gate.tsv`), `cmp.py` -> `$S/cen/cmp-m4.txt`, `cmp-m1.txt`; marker
-  `$S/cen/DONE`. `$S/cen/memguard.sh` kills OUR batch if MemAvailable < 3 GB (log `memguard.log`; an orphaned odometer
-  heavy census ran beside it without the lock at the start).
-* Partial (light decks, `$S/cen/partial/`): CONFIRM ~neutral (PHANTOM 8884 -> 8805, ENUM-GAP 100 -> 101, ORACLE-GAP
-  71 -> 56); FULL PHANTOM 8884 -> 10114 (Beasts 1472 -> 2611: plans with `act:Contested Cliffs` whose activation the
-  engine drops; Keep Mana: Myriad Landscape / Eye of Ugin activations) -- MTG_LINEPAYS_ACT_DROP_OK lets the trial say
-  yes with an activation dropped, so FULL's rescues admit activation phantoms the walks refused. ENUM-GAP unchanged.
+* Census (task 4) on v21, ONE pooled batch (arms off/CONFIRM/FULL as per-job `MTG_LINEPAYS_WALKS` flags; light 40 games,
+  heavy 20, seed 7310001; MTG_MANA_ORACLE=2 MTG_GATE_ATTRIB=1). **Run 1** (`$S/cen/run.sh`, 18 threads, cap 28) finished 84
+  of 153 jobs (every light deck + AA, Hinata, Five Colour, Landfall Elementals, Melira Pod, ...) and then ABORTED at 11:33
+  UTC on the RSS cap (rc 137): all 18 workers were on Blood Sun games at once (~1.55 GB each). Its finished jobs are kept.
+* **Run 2** (`$S/cen/run2.sh`, pid in `$S/cen/pid2`, launched 11:37 UTC, waiting on the bigrun lock): the 69 unfinished
+  (deck, arm) jobs split into 5-game chunks (same games: chunk k = seed+5k, game_index 5k; names `<deck>~c<k>__m<a>`),
+  ordered round-robin so concurrent games mix decks; 16 threads, MTG_RSS_CAP_GB=30, `memguard.sh` kills it if
+  MemAvailable < 3 GB. ~1,380 heavy games: expect 3-5 h after the lock. Then `merge.py` (run 1's finished jobs + run 2,
+  chunk names stripped) -> `$S/cen/all/`, `split.py` -> `all/arm{0,4,1}/` + `gate.tsv`, `cmp.py` -> `all/cmp-m4.txt`,
+  `all/cmp-m1.txt`. Marker `$S/cen/DONE2`; status `$S/cen/status`. If it aborts again, rerun with fewer threads.
+* Run-1 results (84 finished jobs, `$S/cen/cmp-m4.txt`, `cmp-m1.txt`; the arm0 CAPPED-DECISION excess there is Blood
+  Sun's partial lines, which merge.py drops):
+
+| class | off | CONFIRM | FULL |
+|---|---|---|---|
+| ENUM-GAP | 261 | 262 | 260 |
+| PHANTOM | 9,788 | 9,710 | 11,035 |
+| APPLY-DROP | 139 | 139 | 134 |
+| APPLY-DROP-ORDER | 76 | 72 | 72 |
+| ORACLE-GAP | 84 | 69 | 124 |
+| UNMODELED | 742 | 727 | 699 |
+| DOMINATED-LAND | 5,649 | 5,624 | 5,319 |
+
+  Gate attribution (gate-attrib lines, all three arms): odo-bound ~1.17M, odo-selgate ~62K, ef-no-interact ~19.5K,
+  odo-selexact ~17.5K, ef-aura-scalar ~8.8K, ef-walk-fail 5,330 / 5,491 / 5,214 (off / CONFIRM / FULL); essentially
+  unchanged by either mode. FULL's PHANTOM rise is new admissions, not a re-labelling: Beasts 1,472 -> 2,611 (plans with
+  `act:Contested Cliffs`, the engine drops the activation), Keep Mana 14 -> 105 (Myriad Landscape / Eye of Ugin
+  activations): MTG_LINEPAYS_ACT_DROP_OK lets the trial say yes with an activation dropped, so FULL's rescues admit
+  activation phantoms the walks refused. ORACLE-GAP rise under FULL is Creature Giving (Forbidden Orchard bank-tap
+  plans, 25 -> 65). CONFIRM: phantoms -1%, everything else flat.
 
 ## Remaining, in order
 
