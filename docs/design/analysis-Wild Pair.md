@@ -1071,3 +1071,12 @@ with him. This is rare enough that I'm okay with it off unless you have numbers 
 The numbers (3-arm A/B above) show it does not: M2 ON 3 slower, 0 faster in 200 paired games, 1.77x units. So
 `MTG_WILDPAIR_M2` now defaults OFF (commit on wip/wildpair-20261225-claude after 2a5e706e6); the usable-this-turn fold stays
 (inert while M2 is off). Next: build + unit tests, Wild Pair smoke/regression GT accept (M2 off moves play), Stage 5.
+
+## 5j suite cost gate + suite entry (2026-12-28, parent session)
+* Probe (one pooled batch, combined Cantrips-B/C + Wild Pair tree dba868f92, `MTG_PGO=0`, 32 workers; `build/scratch/wpcost/`):
+  Wild Pair d5 b20 (play setting, no value_play block) 100 games 1,823 ms / 27,189 units per game; Hinata play row (d5 b30,
+  profile attached) 100 games 16,128 ms / 135,954 units per game. **0.113x Hinata on wall ms (gated), 0.200x on units: PASS**
+  (bar 0.65x). Secondary d3 b10: 0.078x ms. Bottom trials 0 (bucket bottoming ships).
+* Added to `test/regression_cases.sh` as `wildpair` / `wildpair2hg`: the Cantrips ENTRY set in all three tiers, plus
+  budget-0 backstop blocks 30301 (regression) and 30441 (overnight), 3 games at d3 and d5 each (screen: 23 of 28 blocks
+  clean; 30041, 30121, 30341, 30401, 30541 hit the 2M-unit cap).
