@@ -1285,6 +1285,7 @@ enum Slot : int
     WILDPAIR_M2,              // MTG_WILDPAIR_M2  Wild Pair: the restricted post-combat main (opens only when combat created a new Griselbrand pay-7 activation). DEFAULT OFF (USER 2026-12-27: off unless numbers show it matters; A/B: 3 slower, 0 faster, 1.77x units); per-job so its cost A/B pools in ONE batch
     WILDPAIR_M2_USABLE,       // MTG_WILDPAIR_M2_USABLE  Wild Pair: the main-2 draw opens only when a drawn card (the library's top 7k) is usable THIS turn (a land with the drop open, a suspend card, a spell the available mana pays; or mana up + an affordable tutor-to-top / Wild Pair shuffle / life setter). SOUND weak-dominance fold (drawing in the next main 1 dominates), DEFAULT ON (2026-12-26); =0 -> the pre-fold clause. TEMPORARY per-job slot for the 3-arm A/B
     WILDPAIR_BUCKET_BOTTOM,   // MTG_WILDPAIR_BUCKET_BOTTOM: SHIP opt-in (USER 2026-12-27, docs/design/bucket-bottoming-test-lever.md): Wild Pair with NO keep table bottoms by its own discard buckets (DecisionProvider::ShipsBucketBottoming), no trial games. DEFAULT ON; =0 restores the rollouts
+    KEEP_VIA_BUCKETS,         // MTG_KEEP_VIA_BUCKETS: TEST LEVER (USER 2026-12-28, docs/design/keep-table-discard-buckets.md): a deck with NO keep table decides keep vs mulligan by its own bucket keep rule (DecisionProvider::BucketKeep, judged on the hand its discard buckets would keep after bottoming) instead of the static profile filter. Unset = the deck's SHIP default (DecisionProvider::ShipsBucketKeep: every deck OFF); set = an override in either direction. A provider with no rule (Undecided) falls through to the static path
     COUNT
 };
 
@@ -2514,6 +2515,7 @@ inline const char* Name(int slot)
         "MTG_WILDPAIR_M2",
         "MTG_WILDPAIR_M2_USABLE",
         "MTG_WILDPAIR_BUCKET_BOTTOM",
+        "MTG_KEEP_VIA_BUCKETS",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

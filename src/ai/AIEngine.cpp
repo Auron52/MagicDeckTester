@@ -1590,8 +1590,13 @@ void AIEngine::HandleMulligan(GameState& state, int max_turns)
         }
         else
         {
-            const KeepGuard floor =
+            KeepGuard floor =
                 ResolveProvider(state).KeepFloor(ap.hand, mulligan_count, state.on_the_play);
+            // BUCKET KEEP (MTG_KEEP_VIA_BUCKETS, DEFAULT OFF for every deck; docs/design/
+            // keep-table-discard-buckets.md): with no keep table, the deck's bucket keep rule decides after
+            // its keep floor (a USER floor such as the Cantrips Karoo mulligan stays first). Undecided --
+            // the lever off, a table present, or no rule -- leaves the static path below unchanged.
+            if (floor == KeepGuard::Undecided) { floor = BucketKeepDecision(state, mulligan_count); }
             keep = (floor == KeepGuard::ForceKeep)     ? true
                  : (floor == KeepGuard::ForceMulligan) ? false
                  : (static_cast<int>(ap.hand.size()) <= m_profile.stop_at
@@ -3644,6 +3649,46 @@ int AIEngine::DiscardPolicyBottomPick(const GameState& state) const
     const std::vector<int> cand = provider.CleanupDiscardCandidates(pre, &m_profile.required_pieces);
     const int h = static_cast<int>(pre.players[pre.active_player_index].hand.size());
     return (!cand.empty() && cand.front() >= 0 && cand.front() < h) ? cand.front() : -1;
+}
+
+KeepGuard AIEngine::BucketKeepDecision(const GameState& state, int mulligan_count) const
+{
+    // MTG_KEEP_VIA_BUCKETS, 3-state like MTG_BOTTOM_VIA_DISCARD: unset/empty -> the deck's ship default
+    // (DecisionProvider::ShipsBucketKeep; every deck false); "0" -> off; anything else -> on for any deck
+    // whose provider has a rule. The heurarm slot, when set on a job, wins over the env the same way.
+    static const int s_env = []
+    { const char* e = std::getenv("MTG_KEEP_VIA_BUCKETS");
+      if (!e || !*e) { return -1; } return std::string(e) == "0" ? 0 : 1; }();
+    // Pre-profile only: a keep table or a generated keep model owns the decision where one exists.
+    if (m_profile.HasExhaustiveKeep() || !m_profile.keep_model.empty()) { return KeepGuard::Undecided; }
+    const std::int8_t job = heurarm::t_arm[heurarm::KEEP_VIA_BUCKETS];
+    const int override_v  = job >= 0 ? job : s_env;
+    if (override_v == 0) { return KeepGuard::Undecided; }
+    const DecisionProvider& provider = ResolveProvider(state);
+    // The ship default is read on the live state (nothing of ours is in play before the keep), so the
+    // off path never copies a state.
+    if (override_v < 0 && !provider.ShipsBucketKeep(state)) { return KeepGuard::Undecided; }
+    GameState pre = BottomPreGameState(state);
+    if (!provider.HasCleanupDiscardPolicy(pre)) { return KeepGuard::Undecided; }
+    Player& me = pre.players[pre.active_player_index];
+    const std::vector<Card> seven = me.hand;
+    const int target = std::max(0, static_cast<int>(seven.size()) - mulligan_count);
+    {
+        // The hand bucket bottoming would keep: the same one-at-a-time shed BottomCards makes
+        // (DiscardPolicyBottomPick), with the final size visible to the policy.
+        const ScopedBottomKeepTarget keep_target(target);
+        while (static_cast<int>(me.hand.size()) > target)
+        {
+            const std::vector<int> cand = provider.CleanupDiscardCandidates(pre, &m_profile.required_pieces);
+            const int h = static_cast<int>(me.hand.size());
+            const int pick = (!cand.empty() && cand.front() >= 0 && cand.front() < h) ? cand.front() : -1;
+            if (pick < 0) { return KeepGuard::Undecided; }   // no bucket bottom: no bucket keep either
+            me.library.push_back(me.hand[static_cast<std::size_t>(pick)]);
+            me.library.NoteBottomed();
+            me.hand.erase(me.hand.begin() + pick);
+        }
+    }
+    return provider.BucketKeep(pre, seven, mulligan_count, state.on_the_play);
 }
 
 std::uint64_t AIEngine::BlindBottomSeed(const GameState& state)

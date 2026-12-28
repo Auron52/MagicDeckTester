@@ -24982,6 +24982,46 @@ std::vector<int> WildPairProvider::CleanupDiscardCandidates(
     return ranked;
 }
 
+// THE WILD PAIR BUCKET KEEP RULE -- DRAFT for USER review (MTG_KEEP_VIA_BUCKETS, DEFAULT OFF: ShipsBucketKeep stays false;
+// docs/design/keep-table-discard-buckets.md). USER 2026-12-28: "The first step before that is to have the heuristic cover
+// keeps." Judged on `kept`, the hand the Wild Pair buckets keep after bottoming mulligan_count cards, on the empty pre-game
+// board, with the buckets' own measures:
+//   PAIR  = the kept hand holds Wild Pair or a tutor that finds it (Enlightened Tutor, Sterling Grove: the stand-in);
+//   E     = entrants kept (Phyrexian Dreadnought, Hunted Horror, Rhonas);
+//   H     = WpHorizon: the first k (0..3) at which hand + board reach 6 mana on turn next + k (4 = never), the buckets'
+//           delay model (storage lands, depletion lands, Lotus Bloom at their own delays);
+//   GREEN = green mana by turn next + 2 >= 2 (Wild Pair's {G}{G}).
+//   size 7 or 6: KEEP iff PAIR, E >= 1, H <= 2 and GREEN.
+//   size 5:      KEEP iff (PAIR or E >= 1) and H <= 3.
+//   size <= 4:   KEEP.
+// Every other hand is a mulligan. No hand is left Undecided.
+KeepGuard WildPairProvider::BucketKeep(const GameState& kept, const std::vector<Card>&, int, bool) const
+{
+    if (!BucketDiscardOn()) { return KeepGuard::Undecided; }
+    const int me = kept.active_player_index;
+    const auto& hand = kept.players[static_cast<std::size_t>(me)].hand;
+    const int k = static_cast<int>(hand.size());
+    if (k <= 4) { return KeepGuard::ForceKeep; }
+    bool pair = false;
+    int entrants = 0;
+    for (const Card& c : hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        pair |= WpIsWildPair(d) || WpFindsWildPair(d);
+        entrants += WpEntrantRank(d) >= 0;
+    }
+    const std::vector<const CardDefinition*> srcs = WpHandSources(kept, me);
+    const int h = WpHorizon(kept, me, srcs);
+    bool keep = false;
+    if (k >= 6)
+    {
+        const bool green = WpColourSupplyBy(kept, me, kWpGreen, kWpColourWindow, srcs) >= 2;
+        keep = pair && entrants >= 1 && h <= 2 && green;
+    }
+    else { keep = (pair || entrants >= 1) && h <= 3; }
+    return keep ? KeepGuard::ForceKeep : KeepGuard::ForceMulligan;
+}
+
 // ---- Goblins ---------------------------------------------------------------
 
 // Defer the creature-sac outlets (Siege-Gang damage / Pashalik tokens / Skirk's sac-for-mana and its
@@ -92162,6 +92202,43 @@ KeepGuard CantripsProvider::KeepFloor(const std::vector<Card>& hand, int mulliga
     }
     if (karoos > 0 && others == 0) { return KeepGuard::ForceMulligan; }
     return DeckProvider::KeepFloor(hand, mulligan_count, on_the_play);
+}
+// THE CANTRIPS BUCKET KEEP RULE -- DRAFT for USER review (MTG_KEEP_VIA_BUCKETS, DEFAULT OFF: ShipsBucketKeep stays
+// false; docs/design/keep-table-discard-buckets.md). USER 2026-12-28: "The first step before that is to have the
+// heuristic cover keeps." Judged on `kept`, the hand the Cantrips buckets keep after bottoming mulligan_count cards
+// (so a 7 with five lands is judged on the four-land six it would keep). The Karoo floor above runs first.
+//   L = lands in the kept hand that make mana (a bounceland counts only beside a non-bounce land);
+//   S = the kept hand holds a land that makes blue by itself (tier 1 or 2: Island, Steam Vents, Sulfur Falls);
+//   C = cantrips (the chain bucket); threats and Bolt are not cantrips.
+//   size 7 or 6: KEEP iff 2 <= L <= 4, S, and C >= 1.
+//   size 5:      KEEP iff 2 <= L <= 3, S, and C >= 1.
+//   size 4:      KEEP iff L >= 1 and (S or L >= 2).
+//   size <= 3:   KEEP (the Karoo floor has already sent a Karoo-only three to a mulligan).
+// Every other hand is a mulligan. No hand is left Undecided.
+KeepGuard CantripsProvider::BucketKeep(const GameState& kept, const std::vector<Card>&, int, bool) const
+{
+    if (!cantripsbuckets::On()) { return KeepGuard::Undecided; }
+    const auto& hand = kept.players[kept.active_player_index].hand;
+    const int k = static_cast<int>(hand.size());
+    if (k <= 3) { return KeepGuard::ForceKeep; }
+    int lands = 0, karoos = 0, cantrips = 0;
+    bool starter = false;
+    for (const Card& c : hand)
+    {
+        const auto* d = cantripsbuckets::Def(c);
+        if (d && d->card.IsLand())
+        {
+            (d->params.etb_bounce_land ? karoos : lands) += 1;
+            starter |= cantripsbuckets::LandTier(kept, c) <= 2;
+        }
+        cantrips += cantripsbuckets::Chain(c);
+    }
+    const int L = lands + (lands > 0 ? karoos : 0);
+    bool keep = false;
+    if (k >= 6)      { keep = L >= 2 && L <= 4 && starter && cantrips >= 1; }
+    else if (k == 5) { keep = L >= 2 && L <= 3 && starter && cantrips >= 1; }
+    else             { keep = L >= 1 && (starter || L >= 2); }
+    return keep ? KeepGuard::ForceKeep : KeepGuard::ForceMulligan;
 }
 std::vector<int> CantripsProvider::PutBackRanking(const GameState& s, int controller) const
 {

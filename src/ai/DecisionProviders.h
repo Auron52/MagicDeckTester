@@ -483,6 +483,7 @@ public:
     bool HasCleanupDiscardPolicy(const GameState&) const override;   // cantripsbuckets::On()
     bool ShipsBucketBottoming(const GameState&) const override;      // MTG_CANTRIPS_BUCKET_BOTTOM && buckets on
     KeepGuard KeepFloor(const std::vector<Card>&, int, bool) const override;   // MTG_CANTRIPS_KAROO_MULL
+    KeepGuard BucketKeep(const GameState&, const std::vector<Card>&, int, bool) const override;   // MTG_KEEP_VIA_BUCKETS (draft, USER review)
     std::vector<int> CleanupDiscardShedOrder(const GameState&, const std::vector<std::string>*) const override;
     bool CleanupDiscardShedStable() const override;
     std::vector<int> PutBackRanking(const GameState&, int) const override;
@@ -5491,6 +5492,10 @@ public:
     bool HasCleanupDiscardPolicy(const GameState&) const override { return BucketDiscardOn(); }
     // SHIPPED pre-keep-table bucket bottoming (MTG_WILDPAIR_BUCKET_BOTTOM && the buckets on); see the definition.
     bool ShipsBucketBottoming(const GameState& s) const override;
+    // THE WILD PAIR BUCKET KEEP RULE -- DRAFT for USER review (MTG_KEEP_VIA_BUCKETS, DEFAULT OFF; the rule's text at the
+    // definition; docs/design/keep-table-discard-buckets.md).
+    KeepGuard BucketKeep(const GameState& kept, const std::vector<Card>& seven, int mulligan_count,
+                         bool on_the_play) const override;
     // The full shed order (most expendable first; staged cards omitted), before the engine's protections. Exposed for
     // the unit tests.
     static std::vector<int> BucketShedOrder(const GameState& s);

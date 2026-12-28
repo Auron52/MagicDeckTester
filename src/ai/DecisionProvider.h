@@ -1045,6 +1045,25 @@ public:
     // off falls back to the rollouts rather than to the stopgap. Default false.
     virtual bool ShipsBucketBottoming(const GameState&) const { return false; }
 
+    // BucketKeep -- the deck's BUCKET KEEP RULE (USER 2026-12-28: "The first step before that is to have the
+    // heuristic cover keeps."; docs/design/keep-table-discard-buckets.md). The keep/mulligan twin of bucket
+    // bottoming, for a deck with NO keep table (the pre-profile stopgap; in 1v1 the stopgap until generation
+    // is solved). AIEngine::BucketKeepDecision builds the London pre-game state (BottomPreGameState), sheds
+    // `mulligan_count` cards through the deck's own cleanup-discard buckets exactly as bucket bottoming would
+    // (the keep target visible through ai/BottomKeepTarget.h), and hands this hook the result: `kept` is that
+    // pre-game state with the active player's hand = the (7 - mulligan_count)-card hand the buckets keep, and
+    // `seven` the hand as drawn. The rule judges the hand the deck would actually play. ForceKeep / ForceMulligan
+    // decide; Undecided (the default: no rule) falls through to the static profile path unchanged. Each deck's
+    // rule is USER-owned and must be complete: decide every kept size, never "keep good hands".
+    virtual KeepGuard BucketKeep(const GameState& /*kept*/, const std::vector<Card>& /*seven*/,
+                                 int /*mulligan_count*/, bool /*on_the_play*/) const
+    { return KeepGuard::Undecided; }
+
+    // ShipsBucketKeep -- does this deck SHIP its bucket keep rule before it has a keep table? The keep twin of
+    // ShipsBucketBottoming: MTG_KEEP_VIA_BUCKETS (env or heurarm slot), when SET, overrides it in either
+    // direction. Default false; no deck ships it until the USER rules on its rule.
+    virtual bool ShipsBucketKeep(const GameState&) const { return false; }
+
     // CleanupDiscardShedOrder -- the same rule, as the FULL shed ORDER: every card in the hand,
     // most expendable first. It differs from CleanupDiscardCandidates for exactly one reason, and
     // only on the two providers that have it: NARROWING the candidate set is a statement about the

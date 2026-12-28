@@ -584,6 +584,13 @@ public:
     // The state a bucket bottom is asked on: the hand and the rest of the library as they are, an
     // empty battlefield, turn 1, the cleanup step, no land played yet.
     static GameState BottomPreGameState(const GameState& state);
+    // BUCKET KEEP (MTG_KEEP_VIA_BUCKETS, see HandleMulligan; docs/design/keep-table-discard-buckets.md): the
+    // deck's bucket keep rule on the hand in state (the active player's drawn seven), or Undecided when the
+    // lever is off for this deck, the profile carries a keep table or keep model, the provider has no
+    // cleanup-discard policy, or its BucketKeep has no rule. Sheds `mulligan_count` cards through
+    // DiscardPolicyBottomPick on a scratch copy (the real hand is untouched), then asks
+    // DecisionProvider::BucketKeep on the kept hand. Public for test_keep_via_buckets.cpp.
+    KeepGuard BucketKeepDecision(const GameState& state, int mulligan_count) const;
     // BLIND ROLLOUTS (MTG_BOTTOM_BLIND_ROLLOUTS, see BottomCards): the seed of the one re-shuffled
     // library every candidate of a bottoming decision is played against -- a mix of the game seed and
     // the hand's card numbers, never the real order, and a pure function of both (thread-invariant).
