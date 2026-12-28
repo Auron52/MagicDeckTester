@@ -791,3 +791,54 @@ source/unit/scenario/PGO/resource prerequisites. Scratchcodex-play-final-prepare
 22scopedcarddefinitions pinned; source unchanged, latest docs-only WIP3e481524a. FormalCurses
 recipes/verifiers remain prepared, no extraengine. Its activegoal coversremainingverification;
 currentcontext estimate50–70K, no premature/earlyhandoff.
+
+### Active play transport and backup audit,23:15UTC
+
+Standby ownership audit23:14:05 found allownersactive. Timer125closed afterfire; replacement
+**standby145** verified,next23:44:05. No takeover. Root owns currenttask, allrootPW/candidate writes.
+
+Seed2 originalgameframe43 logging replay1413050 remained~3.84GiB under authorized4GB; original
+history has one droppedKozilek due its malformed cast-order selector, classified resolvedprotocol
+usage, distinct from zero unresolved engineflags. Correct ** diagnostic34 is separate proof.
+Root authorized nextinvocation --interactive only after43finishes, samefullprefix/defaults/max8/
+lane1cap4/CPU3, exactargv+stdin/emittedJSON/trace/fullCSV+originalpin archived, no automatic
+mainchoices. This avoids repeating expensive menus at each remainingattack-priority pass without
+changinggamepolicy. No duplicateengine or furthercapraise authorized.
+
+### PW7 pass and combined explicit test build,23:25UTC
+
+PW7 final6dcf023d9 completed **5810/5810 tests,4,101,728/4,101,728 assertions PASS**;
+focused52/52,5333assertions, all8actualPW/FiveColour scenarios and identity PASS.
+validate7-codex/DONE is exactly focused=0/full=0/scenarios=0/identity=0/current6dcsource.
+PW7 timer1412370/native2995 observes completion and closes normally; no engine change sinceac0.
+
+Combinedr6 currentc1a720652 Release completed all36tasks; explicit mtg-test,mtg-curses-test,
+mtg-curses-landwipe-test now42/466compile tasks. Current-source merged test result still pending.
+Build1412569/native31985 and validation1412586/native60004, timer1412384/native96832 and
+continuousroot464 remain. Frozeninputs and cache-copy receipt unchanged. Full formalPGO notrun.
+
+Boundedprobechainr2 advanced on exactPW7success at~23:18:56. Compact wrapper1421579 and
+box_lane1421582 are queued for TWO shared lane slots; **no compactengine/STARTED yet**.
+Fourlane shared baseline/viewer/seed2 usage prevents immediate admission. Do not duplicate or
+claim run results. Timer1415254/native64112/root469 remains. Existinglongjobs preserved.
+
+Seed2frame43engine1413050 remains CPUactive(~halfcore) and3.82GiB undercap4; firstprefix
+consuming bothattacktrigger placements, so runtime cannot specifically be attributed to logging.
+Root additionally authorized NEXTinteractive invocation CPU2 instead ofCPU3, stillONECPU/cap4,
+only after43ends; current43affinity unchanged. This separates it from baselineCPU3 without
+changing visibleCPUcount/searchcachesize. Child audited25mintimer and rearmedverified118;
+rootfirstbackup and standby145acknowledged. Currentframe >10min must remain untouched.
+
+FreshPGO **preparationonly** build/scratch/codex-decks-candidate-20261228-pgo-r1/ captures/checks
+r6source/buildinputs plus allactualdeckcod/txt/jsonassets and transitive trainingscripts/cases.
+Canonical whole-suite manifestpreview **424jobs/11068games**, no fraction/deck/gamesoverride.
+Bothcapture/checkPASS src31d24b055a8f128a30938a690efdffbb43c3bd9b. Proposedcompile1/training
+freshnproc32, runtimecap12/fresh>=14GiB admission,30smonitor with oldPW1CPUtail; standbyreview
+requested. No launcher, allocation, PGOcommand or formalengine started. Before activation require
+mergedfullvalidation, inspectcompactparity, classifycutoffcoverage, trackedactivationreceipt,
+verifiedtimer/waiter/backup and actualsource/traininginputs/finalbin/allocatorchecks.
+
+Curses latestdocs-onlyWIP67cf7ea9d; source00ade07f unchanged,23:22ownershipaudit handled,
+next23:42:13/separate2h00:59:41. Agent preparing deck-prefixed scratchqualitynames/parserfilter
+for eventual SINGLEcrossdeckpool, preservingpreviousrecipes/settings and holdingallengines.
+Root stillactive. No verifiedhost-closure continuation exists; waiters/timers are activesessiononly.
