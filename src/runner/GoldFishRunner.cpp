@@ -755,7 +755,9 @@ bool GoldFishRunner::DeckTouchesOpponentZones(const Decklist& deck)
 //        underestimate: an opponent left with a basic still plays its next land, and that turn is not free).
 //   IN   the P20 opponent discards (control decks; USER Q6 default "trait IN"): opp_discard_random /
 //        opp_discard_random_x (Hymn to Tourach, Mind Twist), reveal_hand_choose_discard (Thoughtseize, Inquisition of
-//        Kozilek), each_other_player_discards (Syphon Mind). Repeated one-for-one discard can strip every nonland card
+//        Kozilek), each_other_player_discards (Syphon Mind), damage_to_opp_discard_random (Hypnotic Specter's damage
+//        trigger) and kicked_etb_opp_discard_random (Tourach, Dread Cantor's kicked ETB) -- the same random discard
+//        through the same body (oppdiscard::ResolveTriggeredRandomDiscard). Repeated one-for-one discard can strip every nonland card
 //        from the opponent's hand; the fairness veto (GameState::discard_lock_veto, USER Q6 default "veto ON") voids a
 //        lock when a discarded card was a nonland permanent the opponent could have cast.
 // MAIN, plus the SIDEBOARD only when a main-deck wish can fetch from it (DeckWishesFromSideboard): an unreachable
@@ -786,7 +788,8 @@ bool GoldFishRunner::DeckMayLockOpponent(const Decklist& deck)
                 || (p.destroy_all_type_mask & (CardParams::kDestroyAllLand | CardParams::kDestroyAllNonbasicLand)) != 0   // P2
                 // P20 (USER Q6 default "trait IN"): the opponent discards (core/OpponentDiscard.h).
                 || p.opp_discard_random > 0 || p.opp_discard_random_x || p.reveal_hand_choose_discard
-                || p.each_other_player_discards > 0)
+                || p.each_other_player_discards > 0
+                || p.damage_to_opp_discard_random > 0 || p.kicked_etb_opp_discard_random > 0)   // Specter, Tourach
             { return true; }
         }
         return false;
@@ -814,7 +817,8 @@ bool GoldFishRunner::DeckLockNeedsLandStrip(const Decklist& deck)
             { return true; }
             // P20: a discard from the opponent's hand breaks the certificate's "our turn leaves its hand alone".
             if (p.opp_discard_random > 0 || p.opp_discard_random_x || p.reveal_hand_choose_discard
-                || p.each_other_player_discards > 0)
+                || p.each_other_player_discards > 0
+                || p.damage_to_opp_discard_random > 0 || p.kicked_etb_opp_discard_random > 0)   // Specter, Tourach
             { return true; }
         }
         return false;

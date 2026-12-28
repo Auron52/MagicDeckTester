@@ -225,6 +225,11 @@ bool CanBlock(const GameState& s, const Permanent& blocker, const Permanent& att
 {
     if (!IsPotentialBlocker(blocker, 1 - attacker.controller_index)) { return false; }
     if (CantBlock(s, blocker)) { return false; }   // "This creature can't block" / an Aura's grant (CR 509.1b)
+    // PROTECTION (CR 702.16e): a creature with protection from a quality can't be blocked by creatures with that quality
+    // (Tourach, Dread Cantor's protection from white; Auriok Champion, Goblin Piledriver; protection from everything:
+    // by any creature, CR 702.16j). An animated enchantment's colour is its card's (Parallax Wave: white); a colourless
+    // blocker is never stopped by a colour protection.
+    if (ProtectedFromSource(attacker, blocker.card.m_color_mask, /*is_spell=*/false)) { return false; }
     const std::uint16_t ev = EvasionOf(s, attacker);
     if (UnblockableEv(s, attacker, ev)) { return false; }
     if ((ev & CardParams::kEvFlying) != 0 && !HasFlying(blocker, s) && !HasReach(blocker, s)) { return false; }
@@ -719,6 +724,11 @@ Duel OneOnOne(const GameState& s, const Permanent& blocker, const Permanent& att
     const bool trample = HasTrample(attacker, s);
     const int b_need = NeedToKill(s, blocker, KillsByDamage(s, attacker));
     const int a_need = NeedToKill(s, attacker, KillsByDamage(s, blocker));
+    // PROTECTION (CR 702.16e; ApplyCombatCreatureDamage's rule): damage from a source of a protected colour is prevented.
+    // The attacker still ASSIGNS lethal to a protected blocker before trampling over (CR 702.19b ignores prevention), so
+    // only the death and the damage dealt change.
+    const bool b_prot = ProtectedFromSource(blocker, attacker.card.m_color_mask, /*is_spell=*/false);
+    const bool a_prot = ProtectedFromSource(attacker, blocker.card.m_color_mask, /*is_spell=*/false);
     int on_b = 0, on_a = 0, total = 0;
     for (int step = 0; step < 2; ++step)
     {
@@ -738,12 +748,12 @@ Duel OneOnOne(const GameState& s, const Permanent& blocker, const Permanent& att
             }
             else { to_b = ap; }
         }
-        if (b_in) { to_a = bp; }
+        if (b_in && !a_prot) { to_a = bp; }
         on_b += to_b;
         on_a += to_a;
         out.to_player += to_p;
         out.b_dealt += to_a;
-        if (b_need != INT_MAX && on_b >= b_need) { out.b_dies = true; }
+        if (!b_prot && b_need != INT_MAX && on_b >= b_need) { out.b_dies = true; }
         if (a_need != INT_MAX && on_a >= a_need) { out.a_dies = true; }
     }
     (void)total;
@@ -769,7 +779,10 @@ struct CFact
     }
 };
 
-CFact FactOf(const GameState& s, const Permanent& p)
+// `against` = the creature this one fights (a blocker's attacker): protection from its colours prevents its damage
+// (CR 702.16e), which the resolver models as a creature that survives combat death (the attacker still assigns lethal
+// to it, CR 702.19b, exactly as for an indestructible blocker).
+CFact FactOf(const GameState& s, const Permanent& p, const Permanent* against = nullptr)
 {
     CFact f;
     f.num = p.card.m_number;
@@ -777,6 +790,7 @@ CFact FactOf(const GameState& s, const Permanent& p)
     f.tough = LethalToughness(p, s) - p.damage;
     f.value = ValueOf(s, p);
     f.indestr = SurvivesCombatDeath(s, p);   // indestructible, Iroas, umbra armor, an affordable regeneration
+    if (against != nullptr && ProtectedFromSource(p, against->card.m_color_mask, /*is_spell=*/false)) { f.indestr = true; }
     f.ds = CreatureHasDoubleStrike(p, s);
     f.fs = f.ds || CreatureHasFirstStrike(p, s);
     f.dt = KillsByDamage(s, p);
@@ -874,7 +888,7 @@ GangOutcome ResolveBlock(const GameState& s, const Permanent& attacker, const st
     for (int num : blockers)
     {
         const int bi = FindByNumber(s, num);
-        if (bi >= 0) { facts.push_back(FactOf(s, s.battlefield[static_cast<std::size_t>(bi)])); }
+        if (bi >= 0) { facts.push_back(FactOf(s, s.battlefield[static_cast<std::size_t>(bi)], &attacker)); }
     }
     std::vector<const CFact*> bl;
     for (const CFact& f : facts) { bl.push_back(&f); }
@@ -899,7 +913,7 @@ Gang BestGang(const GameState& s, const Permanent& attacker, const std::vector<i
     {
         const int bi = FindByNumber(s, num);
         if (bi < 0) { continue; }
-        const CFact f = FactOf(s, s.battlefield[static_cast<std::size_t>(bi)]);
+        const CFact f = FactOf(s, s.battlefield[static_cast<std::size_t>(bi)], &attacker);
         pot.push_back(f.pw * (f.ds ? 2 : 1));
         if (f.dt && f.pw > 0) { any_dt = true; }
         std::size_t c = 0;
@@ -2407,9 +2421,28 @@ Split AssignAttackerDamage(const GameState& s, const Permanent& attacker, int po
     return out;
 }
 
-int ApplyCombatCreatureDamage(GameState& s, const std::vector<CreatureHit>& hits)
+int ApplyCombatCreatureDamage(GameState& s, const std::vector<CreatureHit>& hits_in)
 {
-    if (hits.empty()) { return 0; }
+    if (hits_in.empty()) { return 0; }
+    // PROTECTION (CR 702.16e): damage from a source with a quality the recipient has protection from is prevented (and so
+    // never counts as deathtouch damage). Tourach, Dread Cantor blocking a white creature takes none of its damage. A
+    // filtered copy only when some hit is prevented (every other combat reads `hits_in` itself).
+    std::vector<CreatureHit> live;
+    bool prevented = false;
+    for (std::size_t k = 0; k < hits_in.size(); ++k)
+    {
+        const CreatureHit& h = hits_in[k];
+        const int i = h.amount > 0 ? FindByNumber(s, h.to_number) : -1;
+        const bool prot = i >= 0
+            && ProtectedFromSource(s.battlefield[static_cast<std::size_t>(i)], h.source.m_color_mask, /*is_spell=*/false);
+        if (prot && !prevented)
+        {
+            live.assign(hits_in.begin(), hits_in.begin() + static_cast<std::ptrdiff_t>(k));
+            prevented = true;
+        }
+        if (!prot && prevented) { live.push_back(h); }
+    }
+    const std::vector<CreatureHit>& hits = prevented ? live : hits_in;
     int deaths = 0;
     // A creature a replacement may save (a regeneration shield, umbra armor) is held
     // indestructible while the damage lands: the reflector path's damage event runs its own state-based actions, and the

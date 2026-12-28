@@ -344,7 +344,7 @@ TEST_CASE("Oblivion Ring with no opponent target MUST exile one of ours; it retu
     EePut(g, kGrove, 42);
     EePut(g, kPresence, 41);
     EePut(g, kORing, 30);
-    const std::vector<int> legal = EtbExileNonlandLegal(g, 0, 30);
+    const std::vector<int> legal = EtbExileNonlandLegal(g, 0, 30, EtbExileSourceColors(g, 30, kORing));
     REQUIRE(legal.size() == 1);
     CHECK(g.battlefield[legal[0]].card.m_name.str() == kGrove);
     // No legal target at all -> the trigger is removed (the Grove shrouds the Presence; no Grove case):

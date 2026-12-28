@@ -89,6 +89,7 @@
 #include "../../core/DuelHooks.h"
 #include "../../core/EnvFlags.h"
 #include "../../core/GameState.h"
+#include "../../core/OpponentDiscard.h"   // oppdiscard::IsOpponentDiscardCard (hand_disruption)
 #include "../../core/SpellEffects.h"
 #include "../../core/SubtypeRegistry.h"
 #include "../../deck/DeckLoader.h"
@@ -333,8 +334,13 @@ OpponentProfile DeriveOpponentProfile(const Decklist& opp, const DecisionProvide
         if (IsExileRemoval(*d)) { ++r.exile_removal_cards; }
         if (IsLifePressureCard(*d)) { ++r.life_pressure_cards; }
         if (IsInteraction(*d)) { ++r.interaction_cards; }
-        // Hand disruption (OpponentProfile::hand_disruption): a card that makes the other player discard from hand.
-        if (p.endstep_each_player_discards_hand || p.combat_damage_each_discards > 0) { ++r.discard_cards; }
+        // Hand disruption (OpponentProfile::hand_disruption): a card that makes the other player discard from hand --
+        // Sire of Insanity, Neheb, and every P20 opponent-discard card (oppdiscard::IsOpponentDiscardCard: Hymn to
+        // Tourach, Mind Twist, Thoughtseize, Inquisition of Kozilek, Syphon Mind, Hypnotic Specter, Tourach, Dread
+        // Cantor). A correctness fix of the EE land-drop prune's exception premise ("except perhaps against discard
+        // decks"), which missed every P20 card before 2026-12-28.
+        if (p.endstep_each_player_discards_hand || p.combat_damage_each_discards > 0 || oppdiscard::IsOpponentDiscardCard(p))
+        { ++r.discard_cards; }
         // Nonbasic punisher (OpponentProfile::punishes_nonbasics): Price of Progress.
         if (p.damage_per_nonbasic_land > 0) { ++r.nonbasic_punisher_cards; }
         if (k.IsLand()) { continue; }

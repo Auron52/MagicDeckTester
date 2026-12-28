@@ -1482,6 +1482,10 @@ INERT_PARAMS = {
     "reveal_hand_choose_max_mv": "Inquisition of Kozilek -- the mana-value cap of the pick (rides reveal_hand_choose_discard -> dig)",
     "each_other_player_discards": "Syphon Mind -- each OTHER player discards a card of ITS choice (the passive opponent's cleanup policy); no choice for the caster",
     "draw_per_card_discarded": "Syphon Mind -- the draw count is the number discarded, automatic; the drawn cards are an ordinary cantrip draw",
+    # Discard Land Destruction (2026-12-28): Hypnotic Specter, Tourach, Dread Cantor.
+    "damage_to_opp_discard_random": "Hypnotic Specter -- mandatory untargeted damage trigger; the discarded card is RANDOM (the seeded canonical draw, oppdiscard::RandomDiscardIndices); no choice",
+    "kicked_etb_opp_discard_random": "Tourach, Dread Cantor -- the kicked face's ETB random discard; WHETHER to kick is kicker_cost's main_phase variant, the target is the only opponent, the cards are random: no choice of its own",
+    "opp_discard_self_plus_counter": "Tourach, Dread Cantor -- a mandatory +1/+1 counter per card an opponent discards; no choice",
     # P14 (control decks, 2026-12-24): "Enchant player" Aura statics -- continuous, no choice (the player is the
     # Aura's already-mapped `target` decision, enchant_player).
     "curse_enchanted_player_creatures_power": "Curse of Death's Hold -- the static -1/-1 on the enchanted player's creatures, no choice",
@@ -2433,7 +2437,7 @@ INERT_PARAMS = {
                                   "removes the illegal option rather than offering it; no choice",
     # Duel R2-4 (duel-audit-round2.md): protection from colours / from coloured spells, read by the duel's targeting
     # of a side's own real permanents (Force of Vigor's window, Parallax Wave). A legality restriction, no choice.
-    "protection_from_colors": "static restriction (CR 702.16b targeting) -- removes illegal targets; no choice",
+    "protection_from_colors": "static restriction (CR 702.16b/e: targeting, blocking, combat damage) -- removes illegal targets and blockers, prevents the damage; no choice",
     "protection_from_colored_spells": "static restriction (CR 702.16b targeting) -- removes illegal targets; no choice",
     # --- StompySurprise (mono-green elf ramp) ---
     "etb_life_floor": "automatic ETB life set (Elderscale Wurm), no choice",

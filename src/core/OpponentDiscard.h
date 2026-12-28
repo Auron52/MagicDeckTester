@@ -38,6 +38,7 @@
 #include "SpellEffects.h"
 #include <algorithm>
 #include <functional>   // std::greater
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -62,7 +63,9 @@ inline bool IsTargetedDiscard(const CardParams& p) { return IsRandomDiscard(p) |
 // Every P20 card (the deck-trait scans read this).
 inline bool IsOpponentDiscardCard(const CardParams& p)
 {
-    return IsTargetedDiscard(p) || p.each_other_player_discards > 0;
+    return IsTargetedDiscard(p) || p.each_other_player_discards > 0
+        || p.damage_to_opp_discard_random > 0       // Hypnotic Specter (its damage trigger)
+        || p.kicked_etb_opp_discard_random > 0;     // Tourach, Dread Cantor (its kicked ETB)
 }
 
 // The player index a cast's Action::player_target names: 0 = the caster, anything else = the opponent.
@@ -205,6 +208,79 @@ inline void LogDiscard(const GameState& state, int controller, int who, const st
                   + (names.empty() ? std::string("nothing") : list) + " (" + how + ")");
 }
 
+// THE RANDOM DISCARD BODY (Hymn to Tourach, Mind Twist, Hypnotic Specter's damage trigger, Tourach, Dread Cantor's kicked
+// ETB): `victim` discards min(n, discardable) cards at random (RandomDiscardIndices: canonical order, the seeded draw),
+// each through its owner's DiscardCardFromHand (so the opponent-discard watchers and the graveyard watchers see it), the
+// free-turn fairness veto noted first. One body for every random source. Returns the number of cards discarded.
+// DUEL (W3-ZN CoreRealHandScope): on a duel side's REAL state with the owner's real hand installed (the zone view's
+// kZoneRecvHand), players[1].hand is the owner's REAL hand inside the scope, so the random cards come from it and each
+// is recorded for the owner (a Discard op); not revealed -- the rest of the hand is re-sampled when the scope closes.
+// Inactive everywhere else (a rollout, a goldfish game, a state with no opponent hand view): the body acts on what the
+// state holds. A self target opens no scope (our own hand is real).
+inline int ResolveTriggeredRandomDiscard(GameState& state, int controller, int victim, int n, const std::string& src)
+{
+    if (n <= 0) { return 0; }
+    std::optional<duelhook::CoreRealHandScope> real_hand;
+    if (victim != controller) { real_hand.emplace(state, /*revealed=*/false); }
+    const std::vector<int> idx = RandomDiscardIndices(state, victim, n);
+    std::vector<Card> taken;
+    for (const int i : idx) { taken.push_back(state.players[static_cast<std::size_t>(victim)].hand[static_cast<std::size_t>(i)]); }
+    NoteDiscardLockVeto(state, victim, taken);
+    const std::vector<std::string> names = DiscardIndices(state, controller, victim, idx, src);
+    LogDiscard(state, controller, victim, src, names, "at random");
+    if (real_hand) { real_hand->Close(); }
+    return static_cast<int>(names.size());
+}
+
+// HYPNOTIC SPECTER: "Whenever this creature deals damage to an opponent, that player discards a card at random." The
+// creature at battlefield index `src` just dealt damage to `victim` (one damage EVENT; Combat.cpp calls this once per
+// connector per damage step). A game the damage already ended resolves nothing (state-based actions first, CR 704.3).
+// Returns the cards discarded.
+inline int FireDamageTriggerRandomDiscard(GameState& state, int src, int victim)
+{
+    if (src < 0 || src >= static_cast<int>(state.battlefield.size())) { return 0; }
+    if (state.players[static_cast<std::size_t>(victim)].HasLost() || (victim == 1 && OpponentHasLost(state))) { return 0; }
+    const Permanent& p = state.battlefield[static_cast<std::size_t>(src)];
+    const CardDefinition* d = p.def_absent ? nullptr : CardDatabase::Instance().LookupCached(p.card);
+    if (d == nullptr || d->params.damage_to_opp_discard_random <= 0) { return 0; }
+    const int ctl = p.controller_index;
+    if (ctl == victim) { return 0; }   // "an opponent" only
+    const std::string nm = p.card.m_name.str();   // by value: the discard's watchers may move the battlefield
+    return ResolveTriggeredRandomDiscard(state, ctl, victim, d->params.damage_to_opp_discard_random, nm);
+}
+
+// TOURACH, DREAD CANTOR (kicked): "When Tourach enters, if it was kicked, target opponent discards two cards at random."
+// `face` = the cast's definition at the entry site (the "(Kicked)" face on a kicked cast; the printed card otherwise, and
+// then nothing happens -- the intervening if, CR 603.4, fixed at cast). Called right AFTER the entry, so Tourach's own
+// opponent-discard watcher counts both cards. It resolves even when the legend rule binned this copy (the trigger exists
+// independently of its source, CR 113.7a). 1v1: the only opponent is the target; under player hexproof or hexproof from
+// black it has no legal target and is removed (CR 603.3d). Returns the cards discarded.
+inline int ResolveKickedEtbRandomDiscard(GameState& state, int controller, const CardDefinition& face)
+{
+    const int n = face.params.kicked_etb_opp_discard_random;
+    if (n <= 0 || face.params.kicked_base_name.empty()) { return 0; }
+    const int opp = 1 - controller;
+    if (!PlayerTargetableBy(state, opp, controller)
+        || PlayerHexproofFromBlocks(state, opp, controller, face.card.m_color_mask))
+    {
+        if (g_play_event_sink && !g_tap_speculating)
+        { EmitPlayEvent(state.turn_number, "trigger", face.params.kicked_base_name + ": no legal target -- the trigger is removed"); }
+        return 0;
+    }
+    return ResolveTriggeredRandomDiscard(state, controller, opp, n, face.params.kicked_base_name);
+}
+
+// THE KICKED-CAST NO-OP FOLD's premise (CollectActions' kicker block): is the kicked clause of `printed` (the printed
+// card's params) the ETB random discard ALONE? Then a kicked cast with nothing in the opponent's hand reaches exactly the
+// board the plain cast reaches, for the kicker more (dominated). Any other kicked clause keeps the kicked variant.
+inline bool KickedClauseIsEtbDiscardOnly(const CardParams& printed)
+{
+    return printed.kicked_etb_opp_discard_random > 0 && printed.kicked_creates_tokens == 0
+        && printed.kicked_power_bonus == 0 && printed.kicked_tough_bonus == 0
+        && printed.kicked_enters_with_plus_counters == 0 && !printed.kicked_etb_target_land_island
+        && !printed.kicked_creatures_cant_attack_this_turn && !printed.kicker_is_buyback;
+}
+
 // ---- REVEAL AND CHOOSE ------------------------------------------------------------------------------------------
 // May the caster choose this hand card? Nonland by FRONT face (CR 712.8a: in the hand only the front face's
 // characteristics exist, so a spell//land MDFC is a nonland card) and, with a cap, printed mana value <= cap (an {X}
@@ -270,14 +346,11 @@ inline int ResolveTargetedDiscard(GameState& state, int controller, const CardDe
     int discarded = 0;
     if (IsRandomDiscard(p))
     {
+        // The shared random body (Hypnotic Specter's trigger and Tourach's kicked ETB use it too). n <= 0 (an X of 0)
+        // discards nothing and logs nothing, as before (RandomDiscardIndices returned no index for it).
         const int n = p.opp_discard_random_x ? std::max(0, chosen_x) : p.opp_discard_random;
-        const std::vector<int> idx = RandomDiscardIndices(state, who, n);
-        std::vector<Card> taken;
-        for (const int i : idx) { taken.push_back(state.players[static_cast<std::size_t>(who)].hand[static_cast<std::size_t>(i)]); }
-        NoteDiscardLockVeto(state, who, taken);
-        const std::vector<std::string> names = DiscardIndices(state, controller, who, idx, src);
-        LogDiscard(state, controller, who, src, names, "at random");
-        discarded += static_cast<int>(names.size());
+        if (n > 0) { discarded += ResolveTriggeredRandomDiscard(state, controller, who, n, src); }
+        else { LogDiscard(state, controller, who, src, {}, "at random"); }
     }
     if (IsRevealPick(p))
     {
@@ -366,13 +439,18 @@ inline int ResolveEachOtherPlayerDiscards(GameState& state, int controller, cons
     }
     if (controller == 0 && opponentdeck::HasSecondHead(state))
     {
+        int head2 = 0;
         for (int k = 0; k < each && !state.opponent2_hand.empty(); ++k)
         {
             const int at = opponentdeck::CleanupShedIndex(state, state.opponent2_hand, 2, by_kind);
             names.push_back(state.opponent2_hand[static_cast<std::size_t>(at)].m_name.str());
             state.opponent2_hand.erase(state.opponent2_hand.begin() + at);
             ++discarded;
+            ++head2;
         }
+        // The second head's discards bypass DiscardCardFromHand (no modelled zone): Tourach, Dread Cantor counts them
+        // here (an opponent of player 0; players[1]'s discards above went through DiscardCardFromHand).
+        FireOpponentDiscardWatchers(state, 1, head2);
     }
     LogDiscard(state, controller, opp, src, names, "its own choice");
     return discarded;

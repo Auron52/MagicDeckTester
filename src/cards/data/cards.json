@@ -22452,6 +22452,51 @@
    }
   },
   {
+   "name": "Hypnotic Specter",
+   "mana_cost": "{1}{B}{B}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Specter"
+   ],
+   "keywords": [
+    "Flying"
+   ],
+   "power": 2,
+   "toughness": 2,
+   "oracle_text": "Flying\nWhenever this creature deals damage to an opponent, that player discards a card at random. [MODELLED (Discard Land Destruction, 2026-12). damage_to_opp_discard_random 1: once per combat damage EVENT in which this creature dealt damage to the defending player (Combat.cpp FireCombatDamageOppDiscardRandom, both damage-step shapes, after Neheb's discard and before the Curiosity draws / Atemsis; the executor and the rollout share the combat core), that player discards min(1, hand) card at random through the shared P20 random body (oppdiscard::ResolveTriggeredRandomDiscard, the body Hymn to Tourach and Mind Twist use: canonical card-number order, the seeded draw; every card through the owner's DiscardCardFromHand, so Tourach, Dread Cantor's opponent-discard watcher and the free-turn lock veto see it). Mandatory, untargeted: no choice. Damage to a planeswalker it attacks, damage to a blocker, prevented damage: no trigger; a hit that killed the opponent ends the game first. GOLDFISH: live -- the passive opponent always holds a dealt hand, so each hit discards a random card (Tourach counters; the deck carries the free-turn lock trait). DUEL: the body opens duelhook::CoreRealHandScope, so once the duel hidden-hand route gives a side's state the opponent's hand the executor discards from the REAL hand (a Discard op to the owner) and the search from each sample; until that route lands a duel side's state holds no opponent hand and the trigger does nothing there (the 2 flying damage is unaffected). NONCOMBAT damage by this creature is not wired: no card in its list can make it deal any (Rancid Earth's 1 to each player is Rancid Earth's damage).]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "damage_to_opp_discard_random": 1
+   }
+  },
+  {
+   "name": "Tourach, Dread Cantor",
+   "mana_cost": "{1}{B}",
+   "types": [
+    "Creature"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [
+    "Human",
+    "Cleric"
+   ],
+   "keywords": [],
+   "power": 2,
+   "toughness": 1,
+   "oracle_text": "Kicker {B}{B} (You may pay an additional {B}{B} as you cast this spell.)\nProtection from white\nWhenever an opponent discards a card, put a +1/+1 counter on Tourach.\nWhen Tourach enters, if it was kicked, target opponent discards two cards at random. [MODELLED (Discard Land Destruction, 2026-12). KICKER: kicker_cost {B}{B} -> the DB-synthesized '(Kicked)' face ({1}{B}{B}{B}, CR 601.2b); the kicked cast is a SEARCHED variant beside the plain one, folded away (autonomous play only) when the opponent's hand holds nothing to discard (a sound no-op fold: the kicked clause is the ETB discard alone). Known simplification, disclosed: the kicked face reports mana value 4 rather than 2 (the Cragplate Baloth convention; no reader in its matchups). KICKED ETB: kicked_etb_opp_discard_random 2, an intervening-if trigger read only on the kicked face, resolved AFTER the entry at both cast-entry sites (EffectHandler::EnterBattlefield and TurnSolver's apply_one twin, beside ResolveSquadCopies) through the shared P20 random body (oppdiscard::ResolveKickedEtbRandomDiscard -> ResolveTriggeredRandomDiscard: canonical order, seeded), so its own watcher counts both cards (a kicked Tourach on a 2+ card hand is a 4/3); no legal target under player hexproof / hexproof from black (the trigger is removed). LEGEND RULE: the engine's searched legend_keep; the doomed copy gets no counters, its ETB still resolves. OPPONENT-DISCARD WATCHER: opp_discard_self_plus_counter 1 -- FireOpponentDiscardWatchers (SpellEffects.h), called by DiscardCardFromHand (every real discard, both worlds, any cause: our Hymn / Mind Twist / Hypnotic Specter / the kicked ETB, the opponent's looting, cycling, madness) and by the passive opponent's end-step cleanup (opponentdeck::EndOfTurnCleanup, both heads) and Syphon Mind's 2HG second head: one +1/+1 counter per card any OPPONENT of its controller discards, through PutPlusCounters (doubler-aware). Its own controller's discards never count. PROTECTION FROM WHITE: protection_from_colors [W] -- white spells/abilities can't target it (ProtectedFromSource; Oblivion Ring's ETB target list included), white creatures can't block it (ctrlblock::CanBlock), combat damage from white sources is prevented (ctrlblock::ApplyCombatCreatureDamage). A white Aura spell's targeting is not checked (no white Aura in its matchups). GOLDFISH: live -- the passive opponent's end-step cleanup discards and our discards grow it; protection is inert there. DUEL: our discards count in our state; the opponent's own discards count on Tourach's projection in its state (the projection keeps its definition: a cross-side watcher) and cross back as a Counters message (the Hamletback route); a replayed Discard op is quiet (QuietDiscardScope); a response's discard cost (Foil, grandeur) is credited once in the active state. The lookahead does not credit growth from the opponent's future discards (disclosed). The kicked ETB does nothing in a duel until the duel hidden-hand route gives our state the opponent's hand.]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "kicker_cost": "{B}{B}",
+    "kicked_etb_opp_discard_random": 2,
+    "opp_discard_self_plus_counter": 1,
+    "protection_from_colors": ["W"]
+   }
+  },
+  {
    "name": "Mind Twist",
    "mana_cost": "{X}{B}",
    "types": [

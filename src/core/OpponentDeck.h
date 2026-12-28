@@ -443,23 +443,30 @@ inline int CleanupShedIndex(const GameState& state, const std::vector<Card>& han
     }
     return mdfc_at >= 0 ? mdfc_at : 0;
 }
-inline void EndOfTurnCleanup(GameState& state)
+// Returns the number of cards the opponent's heads discarded (players[1] + the 2HG second head). The CALLER fires the
+// opponent-discard watchers with it (Tourach, Dread Cantor: FireOpponentDiscardWatchers(state, 1, n), SpellEffects.h)
+// -- this header precedes SpellEffects.h, so it cannot call them itself.
+inline int EndOfTurnCleanup(GameState& state)
 {
-    if (!state.opponent_library_dealt || state.opponent_decked) { return; }
+    if (!state.opponent_library_dealt || state.opponent_decked) { return 0; }
     Player& opp = state.players[1];
     const bool by_kind = FreeTurnHurdlesOn() && state.deck_has_free_turn;
+    int discarded = 0;
     while (opp.hand.size() > 7)
     {
         const int at = CleanupShedIndex(state, opp.hand, 1, by_kind);
         opp.graveyard.push_back(opp.hand[static_cast<std::size_t>(at)]);
         opp.hand.erase(opp.hand.begin() + at);
+        ++discarded;
     }
     // The second head discards the same way (into no modelled zone: nothing reads it).
     while (state.opponent2_hand.size() > 7)
     {
         const int at = CleanupShedIndex(state, state.opponent2_hand, 2, by_kind);
         state.opponent2_hand.erase(state.opponent2_hand.begin() + at);
+        ++discarded;
     }
+    return discarded;
 }
 
 // THE mill / exile-from-library primitive: take `n` cards off the top of the opponent's library
