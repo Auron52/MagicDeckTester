@@ -1,0 +1,12 @@
+{
+  "A": {
+    "tree": "/workspaces/MagicDeckTester/.claude/worktrees/coin-fiery-base-20261228",
+    "src": "84a7b6dcda82c45fc084d582dcfc75656f85dce3",
+    "binary_sha256": "9c729239586c6cb6f432fb845e877f58269d669e8812d88ef300c0c400c25240"
+  },
+  "B": {
+    "tree": "/workspaces/MagicDeckTester/.claude/worktrees/coin-fiery-target-20261228",
+    "src": "ca8d46b373cf73073058cda1c4e133f1b4e0f50a",
+    "binary_sha256": "06efac14b234b11b84a736c56371546d316ade6a7b746f9c8dce7d8d48b1cd1d"
+  }
+}
