@@ -277,7 +277,15 @@ stream) reaches Beasts.
 | all turns | T6 | `dc89aa9a4659aaa6` | 44,849 |
 
 The first movement occurs when `AuditDecision` runs on T4; later audits compound it. This is a real oracle-on
-identity break, not a cross-thread effect (the repro used one thread). The exact state leak remains unidentified.
-No Coin Flip census reduction from `a7812482c` is valid for adoption while this persists. The pre-coin-fix code
+identity break, not a cross-thread effect (the repro used one thread). Resolved game traces first differ at T4 MAIN_1:
+both play Mountain and the Combo Off ability, but the oracle-off route wins and the T4-audited route resolves as
+`combo route: no-op`. The leak is the Coin Route trial memo: `WinningLandMemo` keyed a result on `BoardsEqual` but
+omitted `g_coin_flip_worst_case`. An oracle copy that forces every flip to lose cached "no winning land" for the
+same board, then the live `CoinRouteApply` reused that refutation. The WIP fix includes the flip mode in the memo
+key and adds a unit regression test. The Release build passed; all four `coin route:*` unit cases passed (416
+assertions). With the fix, seed 7310009 gi8 wins T4 with digest `0db6ee0b31e737b1` and 44,844 units under both
+T4-only and full oracle audit, exactly matching the oracle-off game. Before the fix those audits won T5 and T6.
+This repairs the demonstrated identity break; a wider oracle-on identity screen is still needed before claiming the
+Coin Flip census reduction. The pre-coin-fix code
 through `895f9f0fe` is named `wip/odometer-no-coin-20261228` for a batch that needs the odometer and fresh-hold
 without this oracle change. The Coin Flip worst-case fix stays on the original WIP branch for further diagnosis.

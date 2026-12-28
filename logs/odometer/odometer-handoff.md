@@ -1,8 +1,10 @@
 # Odometer stream: handoff (2026-12-28 ~11:10 UTC)
 
-**Evening update (Codex, 21:00 UTC):** `ph/g8.sh` completed. Oracle-on identity first breaks when only T4 is
-audited (Coin Flip seed 7310009 gi8: T4 off / T5 only-T4 / T6 all turns; units 44,844 / 44,845 / 44,849).
-See `report.md`'s final section. The exact state leak is open. Branch
+**Evening update (Codex, 21:25 UTC):** The first identity break was a Coin Route trial memo that omitted the oracle's
+forced-loss flip mode from its key. Its cached refutation suppressed a live winning Combo Off. The key now includes
+the mode; the Release build, four focused unit cases (416 assertions), and exact seed 7310009 gi8 under both T4-only
+and full oracle audit passed: T4, original digest and 44,844 units. A wider oracle-on identity screen is still needed.
+See `report.md`'s final section. Branch
 `wip/odometer-no-coin-20261228` points to `895f9f0fe`, before the offending `a7812482c`, so the measured
 odometer/fresh-hold path can be integrated without claiming the invalid Coin Flip census reduction.
 
