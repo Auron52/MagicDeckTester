@@ -104364,8 +104364,21 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
     // Inert (Poll reads no clock and returns false) unless a unit ceiling or a wall cap is armed, and it acts
     // only on a game whose result is discarded.
     static const bool s_enum_walk_poll = EnvOn("MTG_ENUM_WALK_POLL", true);
+    // THE TRIPPED-DERIVATION HALT (MTG_BP_PRICED_HALT, DEFAULT OFF pending its A/B; h102 2026-12-28). Once the breakpoint
+    // derivation's priced stop (MTG_BP_DERIVE_PRICED_STOP, eval_and_push_body) holds, every later visit of this walk is
+    // refused at that same test -- the meter it reads only grows inside the derivation -- yet the odometer kept
+    // walking: Hinata h102 (seed 3105 gi 102, d5 b30, the non-burn cast-scry twins on) refused 268M visits, each after
+    // a Forbidden Orchard selection's OrchardSelectionUsesPreparation (cast-order sort of a copied action list) and the
+    // walk's own payability pruning (45M failed walks re-run by the line payer) -- 79% of a 6,962 s game in
+    // WalkOrchardDomain. The halt ends the walk at the next position instead; the derivation is already reported
+    // interrupted, so its partial list is never cached either way. Not byte-identical by construction: refused visits
+    // were counted (enum_charge.visits) before the refusal, so an armed MTG_ENUM_CHARGE / canon-wave bill sees fewer.
+    static const bool s_bp_priced_halt = EnvOn("MTG_BP_PRICED_HALT");
     auto enum_void_poll = [&]() -> bool
     {
+        if (s_bp_priced_halt && g_bp_enum_depth > 0 && g_bp_derive_interrupted && decisionwork::PricedExceeded()
+            && BpDerivePricedStopOn())
+        { return true; }
         if ((!s_enum_walk_poll && !oracle_bp_cap_watch) || ++g_walk_abandon_acc < kWalkAbandonStride)
         { return false; }
         g_walk_abandon_acc = 0;
