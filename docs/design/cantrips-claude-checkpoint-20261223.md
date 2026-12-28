@@ -998,3 +998,19 @@ Wild Pair rebase+smoke+Stage4 with ShipsBucketBottoming opt-in -> Curses ab2hg -
 **Next:** units on combined tree (box_lane) -> after Stage 4: add Wild Pair regression rows (cost check) -> push_queue
 join -> smoke + regression under hold -> classify slower (d8 ladder) -> accept -> land -> PRIMARY pull + viewer restart.
 Then PW Stage 5 / Curses ab2hg / multi-deck bucket screen. Session cron b8d2c643.
+
+## Snapshot 17 -- 2026-12-28 (pre-compaction)
+
+USER answers 12-28: (1) prune 163 STALE worktrees = YES -> running (`worktree_audit.py --prune-stale --yes`, log
+build/scratch/cantrips-land2/worktree-prune.txt). (2) Cantrips B/C defaults accepted as shipped. (3) Bolas +3: opponent
+permanents stay first -- code already offers own targets ONLY when the opponent has no legal target (TurnSolver.cpp
+~50122); no change; open sub-question (default no): also offer own Oath after opponent targets when the plan recasts an
+extra Oath? (4) Bucket drafts details given (F-1..3, C-1..3, G-1..3, EE-1/2) -- awaiting answers. (5) Coin Flip: USER
+wants a proper BUCKETED discard policy, not the numeric smart-discard reuse -> Opus agent drafting
+docs/design/discard-buckets-coin-flip-draft.md on wip/coin-buckets-draft-20261228 (doc only). Coin Flip stays out of
+the bucket screen until approved.
+
+Combined landing branch wip/cantrips-bc-wildpair-land-20261228 (WP worktree): test file brace fix UNCOMMITTED in
+.claude/worktrees/wildpair-20261225-claude/test/unit/test_bottom_via_discard.cpp (2 closing braces after the Wild Pair
+ship test); test-target rebuild running (log build/scratch/wpland/combo-build2.log). Commit the fix once it compiles,
+then units in box_lane. PW Stage 4 (14 cores cap 17) still running.
