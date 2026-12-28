@@ -180,7 +180,9 @@ static bool BpPutLandReaderFromJson(const json& entry, bool& mana_reader)
 //     opp_dies_life_loss (Massacre Wurm), endstep_sac_if_no_creatures (Pyrohemia: every end step),
 //     incinerator_damage_trigger (Chandra's Incinerator: its controller's noncombat damage to the other player),
 //     opp_discard_self_plus_counter (Tourach, Dread Cantor: the other player's own discards in ITS state grow the
-//     projection; the counters cross as a Counters message, the Hamletback route);
+//     projection; the counters cross as a Counters message, the Hamletback route), any_other_creature_dies_scry (Reaper
+//     of the Wilds: the other player's creature dying in ITS state is counted by the projection, duel_reaper_scries,
+//     and crosses as MsgKind::DeathScry);
 //   kInert -- the ability can never run on a projection, or is right there too: on_cast_trigger_max_mv /
 //     on_cast_trigger_any_mv (qualifiers of the cast watcher), own_creature_enters_lifegain (a projection watches only
 //     the active player's entrants, so "another creature YOU control" never fires there), etb_opp_creatures_debuff
@@ -188,7 +190,8 @@ static bool BpPutLandReaderFromJson(const json& entry, bool& mana_reader)
 //     return there runs only the other watchers), ping_all_cost / ping_all_amount (an activated ability: the
 //     projection's controller never acts in the other state), protection_from_colors (a static the other state
 //     should see), cost_less_per_opponent_noncombat_damage (a cast discount that cannot fire on a projection),
-//     kicker_cost / kicked_etb_opp_discard_random (Tourach: cast and enter only -- a projection never casts or enters).
+//     kicker_cost / kicked_etb_opp_discard_random (Tourach: cast and enter only -- a projection never casts or enters),
+//     activate_self_deathtouch_cost / activate_self_hexproof_cost (Reaper: activated, the controller never acts there).
 // A non-custom template other than vanilla_creature (Eidolon, Spirit) carries behaviour of its own and fails. Every
 // other key -- including a param added later -- fails toward FALSE: the projection stays vanilla, as before E3.
 static bool DuelCrossSideFromJson(const json& entry)
@@ -204,7 +207,11 @@ static bool DuelCrossSideFromJson(const json& entry)
         // 8 Rack R8-R: The Rack / Shrieking Affliction resolve on the OTHER player's upkeep, in that player's process
         // (EpuResolvesHere), so the projection there must keep its definition.
         "upkeep_chosen_player_damage_hand_deficit", "upkeep_each_opponent_lose_life_hand_at_most",
-        "opp_discard_self_plus_counter" };   // Tourach, Dread Cantor
+        "opp_discard_self_plus_counter",     // Tourach, Dread Cantor
+        // Gorgons: Reaper of the Wilds -- a death in the OTHER player's state is counted by our projected Reaper there
+        // (ResolveDeathScryWatchers / DeathScryLkiScope look the definition up BY NAME, so a def-less "(opp)"
+        // projection could never count it and MsgKind::DeathScry never crossed).
+        "any_other_creature_dies_scry" };
     static const std::unordered_set<std::string> kInert = {
         "on_cast_trigger_max_mv", "on_cast_trigger_any_mv", "own_creature_enters_lifegain", "etb_opp_creatures_debuff",
         "ping_all_cost", "ping_all_amount", "protection_from_colors",
@@ -212,7 +219,11 @@ static bool DuelCrossSideFromJson(const json& entry)
         // 8 Rack: The Rack's as-enters choice (a projection never enters; chosen_player crosses on the wire) and
         // Shrieking Affliction's amount (a qualifier of its watcher).
         "etb_choose_player", "upkeep_each_opponent_lose_life_amount",
-        "kicker_cost", "kicked_etb_opp_discard_random" };   // Tourach, Dread Cantor (cast / enter only)
+        "kicker_cost", "kicked_etb_opp_discard_random",     // Tourach, Dread Cantor (cast / enter only)
+        // Reaper of the Wilds' two activations: the projection's controller never acts in the other state (every offer
+        // site -- OffTurnResponses' AfterBlockers / AfterCast, ReaperActiveOptions, ReaperHexproofAnswerOptions -- reads
+        // controller 0's own permanents; a projection is controller 1 there), and its temp bits arrive by wire.
+        "activate_self_deathtouch_cost", "activate_self_hexproof_cost" };
     bool watcher = false;
     for (auto it = entry["parameters"].begin(); it != entry["parameters"].end(); ++it)
     {

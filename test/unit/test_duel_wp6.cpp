@@ -113,7 +113,8 @@ TEST_CASE("Duel WP6: the parameter-key scan admits exactly the cross-side watche
     const CardDatabase& db = CardDatabase::Instance();
     for (const char* n : { "Massacre Wurm", "Pyrohemia", "Auriok Champion", "Soul Warden", "Essence Warden",
                            "Soul's Attendant", "Suture Priest", "Hamletback Goliath", "Manabarbs", "Spellshock",
-                           "Eidolon of the Great Revel", "Spirit of the Labyrinth" })
+                           "Eidolon of the Great Revel", "Spirit of the Labyrinth",
+                           "Reaper of the Wilds" })   // Gorgons: its death watcher counts in the other state
     {
         const CardDefinition* d = db.Lookup(std::string(n));
         REQUIRE_MESSAGE(d != nullptr, n);
