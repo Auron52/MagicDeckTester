@@ -1531,3 +1531,59 @@ combined branch (int11) builds; validation pooled once. Shared agent rules: buil
 - NEXT: fold s7fix-* into int12b -> build -> unit tests -> repro games -> next review set.
 - New USER Q: Cyclone cycler rule -- also forbid cycling the LAST Cyclone? allow one Wraith dig when a held Cyclone is
   one land short? (default: rule unchanged).
+
+## 2026-12-28 ~18:50Z -- PRE-COMPACT #7 (authoritative resume point)
+
+RUNNING
+- int12c build: tree .claude/worktrees/ctl-int11 on branch wip/ctl-int12 (code e16d3273f, docs tip e9626f952, pushed);
+  burst4 marker build/scratch/duel/stage3_stack/burst_int12c.DONE (was 226/664 at 18:37, jobs=4). Waiter bggfxz7yz.
+  Handoff logs/control-decks/int12-handoff.md (in that tree). int12 = int12a (wip/duel-fetchfix 4ed09bb76) +
+  s7fix-exec/burn/tera/cyc/vote + duel-deathrank (D-7 DEATH_RANK ON) + duel-ahprune (D-6 ATTACK_HOLD ON) -- both USER
+  rulings were MISSING from the combined tree until now (set7 + int12a ran without them). Vote tie order (nck::Pick):
+  DR death turn > land key > dropped cast > wasted life > candidate order.
+  New default-ON flags: DEF_HAND_FOV, WAVE_MEASURED_TIE, DUEL_CHOOSER_K, FS_DROPPED_LOSES_TIE, NCK_DROPPED_LOSES_TIE,
+  NCK_WASTED_LIFE_TIE, NCK_RESCORE_NW (x4, 2 cells). OFF levers: DUEL_VIAL_AMBUSH (lossy; needs Merfolk A/B),
+  NCK_RESCORE_OWN, NCK_COMMON_FIDELITY, AH prune levers.
+- winprob A/B on int12a binary: bigq/jobs/18-winprob_int12.job via prio_run (started 16:25Z), dir
+  bigq/winprob_int12 (68/600 at 18:37); waiter bhmmkzvsb on 18-winprob_int12.DONE. Report:
+  python3 build/scratch/duel-winprob/ab/report.py build/scratch/bigq/winprob_int12 . (BASE arm sets DEATH_RANK via
+  manifest flags; int12a has no ATTACK_HOLD default -- equal across arms.)
+- set7: 58/60; last 2 = EE-Cyclone (SIGSTOPped by the int12c burst; resumes after). Dispatcher waiter b57vd154l
+  (next_pairing.sh) -> launch EE-Cyclone reviewer (BRIEF.md + the "already fixed" list as in the EE-MBurn prompt).
+- dr_ab1 (bigq 205) paused behind prio_run. Watcher b9n4o0nzt (claude-watch3.sh 6600; re-arm on exit 75).
+
+DONE THIS STRETCH
+- set7 reviews 9/10 in logs/duel/set7-review/ (all but EE-Cyclone). VERIFY-int12a.md: vote fix 3 PASS / 1 FAIL (fixed
+  by s7fix-vote) / 1 N/A.
+- s7fix docs on each branch: logs/duel/s7fix-<group>.md. Deferred designs: docs/design/duel-own-turn-search-gaps-eot-
+  and-added-permanents.md (cyc: EOT own-instant digit; forecast cannot see permanents we add this turn) and
+  docs/design/duel-forecast-deploy-counterfactual.md (tera: same gap, Image copy) -> ONE implementer later.
+- Disk: worktree prune done (100 left); 50 orphan build/wt dirs deleted (123 GB; volume 36%). Tool:
+  build/scratch/wt_orphans.py [--delete].
+
+NEXT (in order)
+1. int12c green -> cp build/Release/mtg to build/scratch/land1228/bin/mtg.int12; fill int12-integration.md build row,
+   commit -f, push wip/ctl-int12. Red -> fix, int12d.
+2. Repro games on int12 (pooled batch, like build/scratch/duel/int12a_rep): the repros named in each s7fix-<group>.md
+   + rootkey-unpayable.md + VERIFY-int12a.md; verifier agent compares with set7.
+3. EE-Cyclone review; then ONE fix agent for the EE/main-2 group from EE-MBurn.md (+EE-Cyclone): Burn main-2 one-pass
+   re-check ties (Fireblast T2, Chandra -3 vs +1), @burn slot after combat (prowess / Lavamancer fuel), Magma Jet scry
+   ties, EE Wave hitting own EE on lethal turn, off-turn RuledFetchPrune branch offering only Temple Garden, EE
+   skipped T1 Wild Growth, Wave targets not logged; plus Wave counter reserve (lever MTG_DUEL_WAVE_RESERVE_AHEAD, OFF,
+   needs A/B) and Opal-over-Wave (EE-Stompy).
+4. Slow-case re-rank on set7 (Stompy forecasting EE 85-97% of its CPU; S7__EE__MBurn__01 10,286 s; EE-Cyclone tail).
+5. Forecast deploy-counterfactual implementer (one agent, both designs).
+6. Next review set (set8) on the int12 binary after 1-3; A/B list: winprob (running), P2 CTR_RESUME default flip
+   (+P1, Cyclone-EE deals), VIAL_AMBUSH (Merfolk pairings), WAVE_RESERVE_AHEAD (EE).
+
+OPEN USER QUESTIONS (defaults in force)
+- Q1 NCK bound may stop scoring <pass> once it provably cannot win (8.1% -> 16.4%); default: pass always scored.
+- WP21 fetch rule (c) full dominance fold incl. life/basic-ness when unpressured; default: only untapped axis restored.
+- P3 Cyclone counter-replay threat list (lossy); default: none.
+- bigq backlog trim; default: run as queued (winprob moved ahead to int12a binary).
+- Cyclone cycler rule: forbid cycling the LAST Cyclone? allow one Wraith dig when a held Cyclone is one land short?;
+  default: unchanged.
+- New decks' orders/buckets/mulligans (USER answers late 12-29). rootkey exact-tie no-dig order vs Burn. Jaya minor
+  defaults. Older list in control-decks-user-questions.md.
+- Info (not questions): NCK_WASTED_LIFE_TIE ON (narrow; MTG_DUEL_LIFE_TIE stays OFF); NCK_RESCORE_NW ON (budget
+  re-price); DEF_HAND_FOV ON (12-13 ruling: model EE's defence); DUEL_CHOOSER_K ON (win% on an existing choice).
