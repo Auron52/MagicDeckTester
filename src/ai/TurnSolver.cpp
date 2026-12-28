@@ -20435,9 +20435,14 @@ static bool SubsetVampOutletInvalid(const GameState& state, const std::vector<Ac
         const Action& c = cands[static_cast<std::size_t>(idx)];
         if (!c.discard_name.empty())
         {
-            bool found = false;
-            for (auto& pr : pins) { if (pr.first == c.discard_name.str()) { ++pr.second; found = true; break; } }
-            if (!found) { pins.emplace_back(c.discard_name.str(), 1); }
+            // 8 Rack R8-G (int11 fix): a Pack Rat K-block pins one card PER activation, joined by kMultiDiscardSep
+            // (SplitMultiDiscardPin); each name counts against the hand separately. A single-name pin is one entry.
+            for (const std::string& nm : SplitMultiDiscardPin(c.discard_name.str()))
+            {
+                bool found = false;
+                for (auto& pr : pins) { if (pr.first == nm) { ++pr.second; found = true; break; } }
+                if (!found) { pins.emplace_back(nm, 1); }
+            }
         }
         if (c.kind == Action::Kind::SacCreatureOutlet && (c.needs_cast_mask & 2) != 0
             && !c.victim_name.empty() && puts_name(c.victim_name.str()) == 0)
@@ -20790,6 +20795,10 @@ static void BuildVampRulePre(const GameState& state, const std::vector<Action>& 
     {
         const Action& c = cands[j];
         VampCandFacts& x = p.f[j];
+        // 8 Rack R8-G (int11 fix): a multiset discard pin (Pack Rat's K-block) is not one name, which the summary's
+        // rule 1 keys on: leave the summary unbuilt, so every subset of this enumeration takes the original rules
+        // (SubsetVampOutletInvalid), which split the pin per activation.
+        if (c.discard_name.str().find(kMultiDiscardSep) != std::string::npos) { return; }
         const CardDefinition* d = c.def != nullptr ? c.def : VampDefByName(c.card_name);
         x.def = d;
         x.name = &c.card_name.str();

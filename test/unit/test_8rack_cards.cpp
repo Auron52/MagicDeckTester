@@ -252,6 +252,7 @@ TEST_CASE("8RACK Pack Rat: activation without {T} -- offered while summoning-sic
     R8Hand(s, "Thoughtseize", 12);
     std::set<std::string> pins;
     std::set<int> sources;
+    std::string seen;   // every emitted pin (diagnostic on failure)
     for (const Action& a : R8Acts(s))
     {
         if (a.kind != Action::Kind::ActivatePermAbility || a.ability_mode != Action::AbilityMode::TapDiscardAbility) { continue; }
@@ -259,6 +260,11 @@ TEST_CASE("8RACK Pack Rat: activation without {T} -- offered while summoning-sic
         std::sort(picks.begin(), picks.end());
         std::string key;
         for (const std::string& n : picks) { key += n + "+"; }
+        seen += key + "(mv" + std::to_string(a.cost.ManaValue()) + ") ";
+        // The emission bound is OPTIMISTIC (CollectOptimisticTurnMana credits a land drop for a land in hand even after
+        // the drop was made: 6 + 3 here), so a K = 3 block (9 mana) is emitted too and dropped by the real payment
+        // later; the six Swamps afford K <= 2.
+        if (a.cost.ManaValue() > 6) { continue; }
         pins.insert(key);
         sources.insert(a.sac_source_id);
         CHECK(a.cost.ManaValue() == 3 * static_cast<int>(picks.size()));
@@ -266,6 +272,7 @@ TEST_CASE("8RACK Pack Rat: activation without {T} -- offered while summoning-sic
     CHECK(sources == std::set<int>{ rat });
     const std::string sep(1, kMultiDiscardSep);
     // 6 mana, 3 cards: K = 1..2; K = 1 {Swamp}, {Thoughtseize}; K = 2 {Swamp+Swamp}, {Swamp+Thoughtseize}.
+    INFO("emitted: " << seen);
     CHECK(pins == std::set<std::string>{ "Swamp+", "Thoughtseize+", "Swamp+Swamp+", "Swamp+Thoughtseize+" });
 
     // Apply a K = 2 pin: two discards, two token copies, the tapped source stays tapped (no {T} paid).
@@ -311,11 +318,26 @@ TEST_CASE("8RACK Pack Rat: a K = 2 activation plan applies in the rollout (two t
     R8Hand(s, "Swamp", 10);
     R8Hand(s, "Dismember", 11);
     int applied = 0;
+    std::string acts, plans;   // diagnostic on failure
+    for (const Action& a : R8Acts(s))
+    {
+        if (a.kind != Action::Kind::ActivatePermAbility || a.ability_mode != Action::AbilityMode::TapDiscardAbility) { continue; }
+        std::string d = a.discard_name.str();
+        std::replace(d.begin(), d.end(), kMultiDiscardSep, '+');
+        acts += d + "(mv" + std::to_string(a.cost.ManaValue()) + ") ";
+    }
     for (TurnSolver::Plan p : TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true))
     {
         std::string pin;
+        plans += "[";
         for (const Action& a : p.actions)
-        { if (a.ability_mode == Action::AbilityMode::TapDiscardAbility && a.kind == Action::Kind::ActivatePermAbility) { pin = a.discard_name.str(); } }
+        {
+            std::string d = a.discard_name.str();
+            std::replace(d.begin(), d.end(), kMultiDiscardSep, '+');
+            plans += std::to_string(static_cast<int>(a.kind)) + ":" + a.card_name.str() + (d.empty() ? "" : "/" + d) + " ";
+            if (a.ability_mode == Action::AbilityMode::TapDiscardAbility && a.kind == Action::Kind::ActivatePermAbility) { pin = a.discard_name.str(); }
+        }
+        plans += "] ";
         if (SplitMultiDiscardPin(pin).size() != 2) { continue; }
         GameState c = s;
         TurnSolver::ApplyPlanWithRecordsForTest(c, p, /*is_pre_combat=*/true);
@@ -323,6 +345,8 @@ TEST_CASE("8RACK Pack Rat: a K = 2 activation plan applies in the rollout (two t
         CHECK(c.players[0].hand.empty());
         ++applied;
     }
+    INFO("actions: " << acts);
+    INFO("plans: " << plans);
     CHECK(applied >= 1);
 }
 
@@ -648,9 +672,11 @@ TEST_CASE("8RACK Liliana -6: splits over identity classes, (A,B) = (B,A) folded;
     CHECK(board_after(0x9) == std::multiset<std::string>{ "Forest", "Llanowar Elves" });
     // Nothing vs everything: it sacrifices the empty pile.
     CHECK(board_after(0x0).size() == 4);
+    // -6 from 6 pays Liliana to 0 loyalty: the walker goes to the graveyard (CR 704.5i; ApplyLoyaltyAbility's tail).
     GameState r = s;
     R8ApplyLoyalty(r, R8Loyalty(s, 2).front());
-    CHECK(R8Loy(r, lili) == 0);
+    CHECK(R8Loy(r, lili) == -1);
+    CHECK(R8Count(r.players[0].graveyard, "Liliana of the Veil") == 1);
 }
 
 // ---- The Rack / Shrieking Affliction (R8-R) -------------------------------------------------------------------------
