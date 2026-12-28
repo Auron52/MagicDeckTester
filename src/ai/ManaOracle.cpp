@@ -8048,10 +8048,13 @@ void AuditPlan(const GameState& root, bool pre, const TurnSolver::Plan& plan, co
         && (e.players[static_cast<std::size_t>(e.active_player_index)].cards_drawn_this_turn
                 > root.players[static_cast<std::size_t>(root.active_player_index)].cards_drawn_this_turn
             || !TopTakenSet(root, e).empty());
-    auto dominance_ok = [&](const GameState& ob, const GameState& eb) -> bool
+    // A candidate that taps a card the line took off the top (TapsHiddenCard) pays with the draw itself: no cover
+    // either (Mirrorwing Dragon s7310019 T3, Forest#13 off Oracle's Restoration).
+    auto dominance_ok = [&](const Outcome& oc, const GameState& ob, const GameState& eb) -> bool
     {
         if (!reveal_float) { return true; }
-        bool aligned = ob.battlefield.size() == eb.battlefield.size();
+        bool aligned = !TapsHiddenCard(root, oc, nullptr);
+        aligned = aligned && ob.battlefield.size() == eb.battlefield.size();
         for (std::size_t i = 0; aligned && i < eb.battlefield.size(); ++i)
         { aligned = ob.battlefield[i].card.m_number == eb.battlefield[i].card.m_number; }
         if (aligned && ReachesByTapping(ob, eb)) { return true; }
@@ -8066,7 +8069,7 @@ void AuditPlan(const GameState& root, bool pre, const TurnSolver::Plan& plan, co
         if (Covers(orr, er, &strict))
         {
             covered = true;
-            if (strict && (best == nullptr || Covers(orr, best_res, nullptr)) && dominance_ok(o.St(), e))
+            if (strict && (best == nullptr || Covers(orr, best_res, nullptr)) && dominance_ok(o, o.St(), e))
             { best = &o; best_res = orr; }
         }
     }
@@ -8108,7 +8111,7 @@ void AuditPlan(const GameState& root, bool pre, const TurnSolver::Plan& plan, co
                 bool strict = false;
                 if (!Covers(orr, swept_er, &strict)) { continue; }
                 covered = swept_cover = true;
-                if (strict && (best == nullptr || Covers(orr, best_res, nullptr)) && dominance_ok(ou, eu))
+                if (strict && (best == nullptr || Covers(orr, best_res, nullptr)) && dominance_ok(o, ou, eu))
                 { best = &o; best_res = orr; }
             }
         }
