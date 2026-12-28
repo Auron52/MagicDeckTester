@@ -31,6 +31,7 @@
 #include <initializer_list>   // ManaCostDigest packs byte fields
 #include <limits>
 #include <map>       // the payable-order decider's per-shape candidate order (PoSortedCandidates)
+#include <mutex>     // MTG_ORDER_INVENTORY (diagnostic)
 #include <optional>    // TapForCostShared's MTG_RAMP_FEED_ROUTE scope
 #include <type_traits> // derive the hybrid-assignment array size from ManaCost's pip capacity
 #include <unordered_set>   // PoAnyOrderPays' searched (set, walk state) pairs
@@ -7697,6 +7698,57 @@ static bool PoLandAuraDomainOn()
     return heurarm::Flag(heurarm::PO_LAND_AURA_DOMAIN, env_on);
 }
 
+// MTG_ORDER_INVENTORY (DIAGNOSTIC, print-only, DEFAULT OFF; USER 2026-12-28 inventory task): every stage of the apply's
+// cast-order realisation that MOVES the order (the payable-order decider by its admitting domain, the unlock-order
+// domains by name, the aura recheck, the damage walk, the scaled-grower option, the cast-order rules, the dependency
+// passes) is counted, with the provider and the before -> after card sequence, printed at exit. Reads nothing into play.
+static thread_local const char* t_po_domain_name = nullptr;
+extern thread_local const char* t_uo_domain_name;   // TurnSolver.cpp: the unlock-order domain that admitted the walk
+static bool OrderInventoryOn() { static const bool v = EnvOn("MTG_ORDER_INVENTORY"); return v; }
+namespace
+{
+struct OrderInventory
+{
+    std::mutex mu;
+    std::map<std::string, long long> fires, picks;
+    std::atomic<long long> calls{0};
+    ~OrderInventory()
+    {
+        if (!OrderInventoryOn()) { return; }
+        std::fprintf(stderr, "[order-inv] apply calls=%lld\n", calls.load());
+        for (const auto& [k, n] : fires) { std::fprintf(stderr, "[order-inv] fire %s x%lld\n", k.c_str(), n); }
+        for (const auto& [k, n] : picks) { std::fprintf(stderr, "[order-inv] pick %s x%lld\n", k.c_str(), n); }
+    }
+};
+OrderInventory g_order_inv;
+}
+static void OrderInventoryNote(const GameState& state, const std::vector<Action>& acts, const std::vector<int>& before,
+                               const std::vector<int>& after, const std::string& stage)
+{
+    if (before == after) { return; }
+    std::string seq;
+    for (int i : before) { seq += acts[static_cast<std::size_t>(i)].card_name.str() + ","; }
+    seq += " -> ";
+    for (int i : after) { seq += acts[static_cast<std::size_t>(i)].card_name.str() + ","; }
+    const std::lock_guard<std::mutex> lk(g_order_inv.mu);
+    g_order_inv.fires[stage] += 1;
+    g_order_inv.picks[std::string(ResolveProvider(state).Name()) + " | " + stage + " | " + seq] += 1;
+}
+
+// MTG_PO_TRACE (DIAGNOSTIC, print-only, DEFAULT OFF): one line per apply-site decider outcome -- the admitting domain,
+// the starting aggregate pool, the order and what the decider concluded. Used to diagnose orders the walk misjudges.
+static void PoTrace(const GameState& state, const std::vector<Action>& acts, const std::vector<int>& order,
+                    const ManaPool& pool, const char* what, int site)
+{
+    static const bool on = EnvOn("MTG_PO_TRACE");
+    if (!on || site != 0) { return; }
+    std::string seq;
+    for (int i : order) { seq += acts[static_cast<std::size_t>(i)].card_name.str() + ","; }
+    std::fprintf(stderr, "[po-trace] t%d dom=%s pool=W%d U%d B%d R%d G%d C%d wild%d %s order=%s\n", state.turn_number,
+                 t_po_domain_name ? t_po_domain_name : "?", pool.white, pool.blue, pool.black, pool.red, pool.green,
+                 pool.colorless, pool.wild, what, seq.c_str());
+}
+
 static bool PayableCastOrderCoreImpl(const GameState& state, const std::vector<Action>& acts,
                                  std::vector<int>& order, const std::vector<InternedName>* hand_exits,
                                  int extra_wild, int site)
@@ -7705,6 +7757,7 @@ static bool PayableCastOrderCoreImpl(const GameState& state, const std::vector<A
     bool any = false;
     for (int i : order)
     { if (IsFundingProducerCast(acts[i]) || PoIsRevealCostCast(acts[i])) { any = true; break; } }
+    const char* po_dom = any ? "maker/reveal" : nullptr;   // MTG_ORDER_INVENTORY: the admitting domain
     // MTG_PAYABLE_ORDER_RITUALS: a producing cast admits the order too, at the apply site only (see
     // PayableOrderRitualsOn). Evaluated only when the maker / reveal scan found nothing, so such an
     // order holds no reveal-or-pay cast and the walk needs no simulated hand (the hand prices only a
@@ -7714,6 +7767,7 @@ static bool PayableCastOrderCoreImpl(const GameState& state, const std::vector<A
     {
         for (int i : order) { if (PoCreditedProducer(state, acts, acts[i])) { any = true; break; } }
         producer_only = any;
+        if (any) { po_dom = "credited-producer"; }
     }
     // MTG_DOMAIN_WIDEN_ORDER: an order no other producer admits, holding a cast that widens a live
     // domain source -- walked with the sources held back (PoWidenFirstUnpayable).
@@ -7726,6 +7780,7 @@ static bool PayableCastOrderCoreImpl(const GameState& state, const std::vector<A
         {
             for (int i : order) { w_union |= PoWidenMask(acts[i], w_dom); }
             widen_only = any = (w_union != 0);
+            if (widen_only) { po_dom = "domain-widen"; }
         }
     }
     // MTG_PO_LAND_AURA_DOMAIN: an order no other producer admits, holding a land-Aura cast on an
@@ -7741,11 +7796,13 @@ static bool PayableCastOrderCoreImpl(const GameState& state, const std::vector<A
         {
             any = true;
             producer_only = (site == 0);
+            po_dom = "land-aura";
         }
     }
     // MTG_SAC_FODDER_MENU: PayableCastOrderCore's fodder passes judge the order even when no producer domain
     // above admits it (an outlet's fodder is a producer this domain scan does not know).
-    if (!any && (t_po_force || t_po_sacfod != nullptr)) { any = true; }
+    if (!any && (t_po_force || t_po_sacfod != nullptr)) { any = true; po_dom = "sac-fodder"; }
+    t_po_domain_name = po_dom;
     if (!any) { return false; }
     if (PayableOrderDynamicDeclineOn() && PoDynamicDiscount(state, acts, order)) { return false; }
     g_po_stats.domain[site].fetch_add(1, std::memory_order_relaxed);
@@ -7874,7 +7931,7 @@ static bool PayableCastOrderCoreImpl(const GameState& state, const std::vector<A
     };
     std::vector<std::uint16_t> ident_pp(order.size());
     for (std::size_t p = 0; p < ident_pp.size(); ++p) { ident_pp[p] = static_cast<std::uint16_t>(p); }
-    if (pays_at(order, ident_pp.data())) { g_po_stats.default_pays[site].fetch_add(1, std::memory_order_relaxed); return true; }
+    if (pays_at(order, ident_pp.data())) { PoTrace(state, acts, order, pool0, "default-pays", site); g_po_stats.default_pays[site].fetch_add(1, std::memory_order_relaxed); return true; }
 
     // Order-free necessary condition: every cast at its cheapest (reveal granted) against the pool
     // plus EVERY producer's output. A sequential payment implies this aggregate one, so failing it
@@ -7970,7 +8027,7 @@ static bool PayableCastOrderCoreImpl(const GameState& state, const std::vector<A
         // case the aggregate check is no longer a necessary condition; let the
         // exact order walks decide instead of rejecting a legal permutation.
         if (!hybrid_overflow && !bound.CanPay(total))
-        { g_po_stats.bound_fail[site].fetch_add(1, std::memory_order_relaxed); return false; }
+        { PoTrace(state, acts, order, bound, "bound-fail(pool=bound)", site); g_po_stats.bound_fail[site].fetch_add(1, std::memory_order_relaxed); return false; }
     }
 
     // (1) The maker hoist (ApplyEtbTreasureFundingOrder's order), judged reveal-aware.
@@ -8010,6 +8067,7 @@ static bool PayableCastOrderCoreImpl(const GameState& state, const std::vector<A
                             && PoAnyOrderPays(state, acts, order, pool0, producer_only ? nullptr : &hand0, nullptr));
     if (any_none && !s_any_verify)
     {
+        PoTrace(state, acts, order, pool0, "none-pays(any-order)", site);
         g_po_stats.none[site].fetch_add(1, std::memory_order_relaxed);
         return false;
     }
@@ -8037,12 +8095,14 @@ static bool PayableCastOrderCoreImpl(const GameState& state, const std::vector<A
         if (pays_at(trial, perm))
         {
             if (any_none) { g_po_stats.anyorder_mismatch[site].fetch_add(1, std::memory_order_relaxed); }
+            PoTrace(state, acts, trial, pool0, "perm-rescue", site);
             order = trial;
             g_po_stats.perm[site].fetch_add(1, std::memory_order_relaxed);
             return true;
         }
     }
     if (any_checked && !any_none) { g_po_stats.anyorder_mismatch[site].fetch_add(1, std::memory_order_relaxed); }
+    PoTrace(state, acts, order, pool0, "none-pays", site);
     g_po_stats.none[site].fetch_add(1, std::memory_order_relaxed);
     return false;
 }
@@ -8134,6 +8194,10 @@ static void PayableCastOrderCore(const GameState& state, const std::vector<Actio
     // oracle APPLY-DROP-ORDER, Goblins s30125177 T1 {Lackey, Skirk}). Fodder stays the LAST resort: the order
     // is first judged without it, and only when no order pays from the board alone is the walk shown the
     // bodies. Inert (no context) with the lever off, no outlet anywhere, or in human play.
+    const bool inv = OrderInventoryOn() && site == 0;   // MTG_ORDER_INVENTORY (diagnostic)
+    std::vector<int> inv0;
+    if (inv) { inv0 = order; }
+    auto dom = [](const char* d) { return std::string(d != nullptr ? d : "?"); };
     PoSacFodder sf;
     const bool sf_on = order.size() >= 2 && site == 0 && BuildPoSacFodder(state, acts, order, /*order_only=*/false, sf);
     if (!g_pay_fodder_off && order.size() >= 2 && LiveSacPayOutlet(state, state.active_player_index).valid())
@@ -8145,7 +8209,7 @@ static void PayableCastOrderCore(const GameState& state, const std::vector<Actio
             const PoSacScope _sc(nullptr, sf_on);   // judged even outside a producer domain when the plan holds fodder
             found = PayableCastOrderCoreImpl(state, acts, nf, hand_exits, extra_wild, site);
         }
-        if (found) { order.swap(nf); return; }
+        if (found) { if (inv) { OrderInventoryNote(state, acts, inv0, nf, "decider-nofodder:" + dom(t_po_domain_name)); } order.swap(nf); return; }
     }
     else if (sf_on)
     {
@@ -8156,7 +8220,7 @@ static void PayableCastOrderCore(const GameState& state, const std::vector<Actio
             const PoSacScope _sc(nullptr, true);
             found = PayableCastOrderCoreImpl(state, acts, nf, hand_exits, extra_wild, site);
         }
-        if (found) { order.swap(nf); return; }
+        if (found) { if (inv) { OrderInventoryNote(state, acts, inv0, nf, "decider-planoutlet:" + dom(t_po_domain_name)); } order.swap(nf); return; }
     }
     const PoSacScope _sc(sf_on ? &sf : nullptr, false);
     // MTG_PO_UNLOCK_ORDER: nothing above moved the order, and a same-line haste may unlock a mana creature whose
@@ -8165,10 +8229,24 @@ static void PayableCastOrderCore(const GameState& state, const std::vector<Actio
     // MTG_PO_DAMAGE_ORDER: ...and a cast that needs same-turn damage (Needle Drop, spectacle, Incinerator) ordered
     // before the burn that supplies it -- the same walk with the damage modelled (TurnSolver::DamagePayableOrder).
     const bool aggregate_pays = PayableCastOrderCoreImpl(state, acts, order, hand_exits, extra_wild, site);
-    if (aggregate_pays && site == 0) { TurnSolver::AuraPayableOrder(state, acts, order); }
-    if (!aggregate_pays && site == 0
-        && !TurnSolver::UnlockPayableOrder(state, acts, order) && !TurnSolver::DamagePayableOrder(state, acts, order)
-        && ScaledGrowerDeciderOn())
+    if (inv) { OrderInventoryNote(state, acts, inv0, order, "decider:" + dom(t_po_domain_name)); inv0 = order; }
+    if (aggregate_pays && site == 0)
+    {
+        TurnSolver::AuraPayableOrder(state, acts, order);
+        if (inv) { OrderInventoryNote(state, acts, inv0, order, "aura-recheck:" + dom(t_uo_domain_name)); }
+    }
+    bool unl = false, dmg = false;
+    if (!aggregate_pays && site == 0)
+    {
+        unl = TurnSolver::UnlockPayableOrder(state, acts, order);
+        if (inv && unl) { OrderInventoryNote(state, acts, inv0, order, "unlock:" + dom(t_uo_domain_name)); inv0 = order; }
+        if (!unl)
+        {
+            dmg = TurnSolver::DamagePayableOrder(state, acts, order);
+            if (inv && dmg) { OrderInventoryNote(state, acts, inv0, order, "damage-order"); inv0 = order; }
+        }
+    }
+    if (!aggregate_pays && site == 0 && !unl && !dmg && ScaledGrowerDeciderOn())
     {
         // OPTION (a) of the Merfolk Turns ENUM-GAP (MTG_SCALED_GROWER_DECIDER): nothing above moved the order, and a
         // creature cast that grows an untapped Three Tree City may be what funds a later cast -- growth no pool walk
@@ -8180,7 +8258,7 @@ static void PayableCastOrderCore(const GameState& state, const std::vector<Actio
             && !TurnSolver::OrderPaysSequentially(state, acts, order)
             && !TurnSolver::OrderPrepaysWholeTurn(state, acts, order)
             && TurnSolver::OrderPaysSequentially(state, acts, alt))
-        { order.swap(alt); }
+        { if (inv) { OrderInventoryNote(state, acts, inv0, alt, "scaled-grower"); } order.swap(alt); }
     }
 }
 
@@ -8495,12 +8573,19 @@ static void ApplyConvokeShortfallOrder(const GameState& state, const std::vector
 
 void ApplyPayableCastOrder(const GameState& state, const std::vector<Action>& acts, std::vector<int>& order)
 {
+    const bool inv = OrderInventoryOn() && order.size() >= 2;   // MTG_ORDER_INVENTORY (diagnostic)
+    std::vector<int> inv0;
+    if (inv) { g_order_inv.calls.fetch_add(1, std::memory_order_relaxed); inv0 = order; }
+    TurnSolver::ApplyManaCastOrderRules(state, acts, order);   // MTG_CAST_ORDER_RULES: the ideal order, before the decider
+    if (inv) { OrderInventoryNote(state, acts, inv0, order, "cast-order-rules"); }
     if (!PayableOrderOn()) { ApplyEtbTreasureFundingOrder(state, acts, order); }
     else { PayableCastOrderCore(state, acts, order, nullptr, 0, /*site=*/0); }
+    if (inv) { inv0 = order; }
     ApplyAttachSpellDependencyOrder(acts, order);   // structural, last (see ManaPayment.h)
     ApplyConvokeArrivalDependencyOrder(acts, order);   // structural (Vampires item B)
     ApplyConvokeShortfallOrder(state, acts, order);    // structural (mana-clean gate, Vampires)
     ApplyGraveyardCastDependencyOrder(state, acts, order);   // structural (graveyard casts in the sequence)
+    if (inv) { OrderInventoryNote(state, acts, inv0, order, "structural-deps"); inv0 = order; }
     if (order.size() < 2) { return; }
     // Dependency moves can invalidate the aggregate decider's earlier answer. The sequential
     // walk prices both Culling's sacrifice and a ritual that must precede a same-line reducer.
@@ -8527,7 +8612,10 @@ void ApplyPayableCastOrder(const GameState& state, const std::vector<Action>& ac
         }
     }
     if (sac_ritual || (ritual && reducer) || lost_reducer)
-    { TurnSolver::UnlockPayableOrder(state, acts, order); }
+    {
+        TurnSolver::UnlockPayableOrder(state, acts, order);
+        if (inv) { OrderInventoryNote(state, acts, inv0, order, "unlock-trailing:" + std::string(t_uo_domain_name ? t_uo_domain_name : "?")); }
+    }
 }
 
 void ApplyPayableCastOrderAt(const GameState& state, const std::vector<Action>& acts,

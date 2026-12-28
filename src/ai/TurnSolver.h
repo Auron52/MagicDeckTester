@@ -4175,6 +4175,12 @@ public:
     // it. True iff `order` moved. Called by PayableCastOrderCore (ManaPayment.cpp) at the apply site only.
     static bool UnlockPayableOrder(const GameState& state, const std::vector<Action>& acts, std::vector<int>& order);
     static bool AuraPayableOrder(const GameState& state, const std::vector<Action>& acts, std::vector<int>& order);
+    // MTG_CAST_ORDER_RULES (DEFAULT ON) -- the mana cast-order IDEAL ORDER rules (USER 2026-12-28, proposals (a), (b),
+    // (c), (e) of the payer-strands census): grow a count-scaled producer's count before tapping it, cost reducers before
+    // what they discount, land-tap amplifiers first, an X spell after the same-turn producers. One deterministic
+    // permutation of `order`; no search. Called by ApplyPayableCastOrder (ManaPayment.cpp, the apply form) before the
+    // payable-order decider. See the definition for each rule's data key.
+    static void ApplyManaCastOrderRules(const GameState& state, const std::vector<Action>& acts, std::vector<int>& order);
     // TEST HOOK (MTG_UO_DFS_MEMO): the unlock-order tree in any-mode (the enumeration site's question: does some
     // order of `order` pay; `include_given` makes the given order a leaf too), with the transposition memo forced on
     // or off. `probes` / `hits`: the memo's node lookups and the subtrees it skipped. `by_order`: the old

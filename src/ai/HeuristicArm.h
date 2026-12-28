@@ -1279,6 +1279,8 @@ enum Slot : int
     BOTTOM_BLIND_ROLLOUTS,    // MTG_BOTTOM_BLIND_ROLLOUTS: TEST LEVER (same doc, arm B): the bottoming trial games play against ONE library re-shuffled from a seed of (game seed, hand) instead of the real order, shared by every candidate of the decision. Removes the clairvoyance, keeps the rollout judgement. DEFAULT OFF
     CONFOUND_BOTTOM3,         // MTG_CONFOUND_BOTTOM3: TEST LEVER (USER 2026-12-27, docs/design/bucket-bottoming-test-lever.md): per-job MTG_CONFOUND_BOTTOM=3 -- after the London bottoming decision (every route: rollouts, blind, bucket, stopgap, table) reshuffle the remaining library from the game seed AND re-salt the mid-game shuffles, so a clairvoyant bottom's peek is worthless. true = mode 3, false = no confound, unset = the process env (MTG_CONFOUND_BOTTOM3=1 is mode 3, else MTG_CONFOUND_BOTTOM's mode). A slot so the confounded and unconfounded arms of a bottoming A/B pool in ONE batch; the manifest refuses it beside an env MTG_CONFOUND_BOTTOM.
     CANTRIPS_BUCKET_BOTTOM,   // MTG_CANTRIPS_BUCKET_BOTTOM: SHIP opt-in (USER 2026-12-27, docs/design/bucket-bottoming-test-lever.md): Cantrips with NO keep table bottoms by its own discard buckets (CantripsProvider::ShipsBucketBottoming) instead of the clairvoyant rollouts. DEFAULT ON; =0 restores the rollouts. MTG_BOTTOM_VIA_DISCARD, when set, overrides it in either direction. A slot so a pooled A/B carries both arms
+    CAST_ORDER_RULES,         // MTG_CAST_ORDER_RULES  the mana cast-order IDEAL ORDER rules at the apply (TurnSolver::ApplyManaCastOrderRules, before the payable-order decider): (a) creature casts a board/hasted count-scaled mana creature counts go first, cheapest first; (c) land-tap amplifiers first; (b) a cost reducer before the first cast it discounts; (e) an X spell after the last same-turn producer cast. USER 2026-12-28: "All but d) seem to make sense." DEFAULT ON; =0 -> byte-identical
+    AA_WG_FIRST,              // MTG_AA_WG_FIRST  AccomplishedAlchemist: Wild Growth is the ideal first land-Aura cast (ahead of Utopia Sprawl, which kAaV2List lists first); Utopia Sprawl first only as the fallback, when the Wild Growth-first order does not pay the line (TurnSolver::OrderPaysSequentially) and the Sprawl-first order does. USER 2026-12-28. DEFAULT ON; =0 -> kAaV2List's Sprawl-first order
     COUNT
 };
 
@@ -2502,6 +2504,8 @@ inline const char* Name(int slot)
         "MTG_BOTTOM_BLIND_ROLLOUTS",
         "MTG_CONFOUND_BOTTOM3",
         "MTG_CANTRIPS_BUCKET_BOTTOM",
+        "MTG_CAST_ORDER_RULES",
+        "MTG_AA_WG_FIRST",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

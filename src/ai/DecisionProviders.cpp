@@ -69215,9 +69215,69 @@ bool AaHasTappableAlchemist(const GameState& s)
 bool AaFlexTraceOn() { static const bool on = EnvOn("MTG_AA_FLEX_TRACE"); return on; }
 }   // namespace
 
+// ---- WILD GROWTH BEFORE UTOPIA SPRAWL (MTG_AA_WG_FIRST, DEFAULT ON; =0 -> kAaV2List's Sprawl-first order) -------------
+// USER 2026-12-28 (verbatim): "We potentially need a fallback here because the right order depends on our needs. If we
+// needed a different colour than green in our current line then Utopia Sprawl would be better, but usually Wild Growth is
+// better because it makes it easier to cast the Utopia Sprawl when we can use the Wild Growth mana." / "With the Sprawl
+// situation you actually need 2 things: 1. The Sprawl colour is needed 2. We can't or don't want to chain them so that
+// the Sprawl lands on an untapped land. It is because there are two requirements that the Wild Growth would be the
+// default." / "But yes, I'm sure there will be cases where we can't afford to do this. Wild Growth first is the better
+// default because the G can pay for Utopia Sprawl which is given flexibility in the colour to pick, whereas in the other
+// way around the Sprawl may have to choose G or spend G from a dual to play the Wild Growth. But the calculus changes
+// when we aren't making the Utopia Sprawl usable this turn."
+// THE PRIORITY ORDER (two rungs, no search): (1) Wild Growth moved to just before the first Utopia Sprawl -- kept
+// whenever that order pays the line (the enumeration's own sequential walk, TurnSolver::OrderPaysSequentially: live
+// costs, each land Aura's bonus on its declared host). (2) Sprawl first (the list order) only when the Wild Growth-first
+// order does not pay and the Sprawl-first order does: the chain cannot be afforded on this line (Sprawl's colour or its
+// untapped host is what the line needs). Neither pays -> Wild Growth first (the default). MTG_AA_WG_FIRST_STATS prints
+// how often each rung fires.
+namespace
+{
+bool AaWgFirstOn()
+{
+    static const bool s_env = EnvOn("MTG_AA_WG_FIRST", true);   // DEFAULT ON (USER 2026-12-28)
+    return heurarm::Flag(heurarm::AA_WG_FIRST, s_env);
+}
+struct AaWgStats
+{
+    std::atomic<long long> wg_first{0}, sprawl_fallback{0}, neither{0};
+    ~AaWgStats()
+    {
+        if (!EnvOn("MTG_AA_WG_FIRST_STATS")) { return; }
+        std::fprintf(stderr, "[aa-wg-first] wg_first=%lld sprawl_fallback=%lld neither_pays=%lld\n", wg_first.load(),
+                     sprawl_fallback.load(), neither.load());
+    }
+};
+AaWgStats g_aa_wg_stats;
+void AaWildGrowthFirst(const GameState& s, const std::vector<Action>& acts, std::vector<int>& order)
+{
+    if (!AaWgFirstOn() || order.size() < 2) { return; }
+    int ps = -1, pw = -1;
+    for (int pos = 0; pos < static_cast<int>(order.size()); ++pos)
+    {
+        const Action& a = acts[static_cast<std::size_t>(order[static_cast<std::size_t>(pos)])];
+        if (a.kind != Action::Kind::CastFromHand) { continue; }
+        const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
+        if (d == nullptr || !d->params.is_land_aura || d->params.land_aura_extra_mana <= 0) { continue; }
+        if (d->params.etb_choose_color) { if (ps < 0) { ps = pos; } }
+        else if (pw < 0) { pw = pos; }
+    }
+    if (ps < 0 || pw < 0 || pw < ps) { return; }
+    std::vector<int> alt = order;
+    const int w = alt[static_cast<std::size_t>(pw)];
+    alt.erase(alt.begin() + pw);
+    alt.insert(alt.begin() + ps, w);
+    if (TurnSolver::OrderPaysSequentially(s, acts, alt)) { order.swap(alt); g_aa_wg_stats.wg_first.fetch_add(1); return; }
+    if (TurnSolver::OrderPaysSequentially(s, acts, order)) { g_aa_wg_stats.sprawl_fallback.fetch_add(1); return; }
+    order.swap(alt);
+    g_aa_wg_stats.neither.fetch_add(1);
+}
+}   // namespace
+
 void AccomplishedAlchemistProvider::ArrangeCastOrder(const GameState& s, const std::vector<Action>& acts,
                                                      std::vector<int>& order) const
 {
+    if (AaCastOrderV2On()) { AaWildGrowthFirst(s, acts, order); }   // MTG_AA_WG_FIRST (above)
     if (order.size() < 2 || !AaWeatherFlexActive()) { return; }
     int anchor = -1;
     for (int pos = 0; pos < static_cast<int>(order.size()); ++pos)

@@ -10856,6 +10856,257 @@ static bool SpellReducerOrderDomainSel(const GameState& state, const std::vector
     return SpellReducerOrderDomain(state, cands, ord);
 }
 
+// ---- THE MANA CAST-ORDER RULES (MTG_CAST_ORDER_RULES, DEFAULT ON; =0 -> byte-identical to before) -------------------
+// USER 2026-12-28, on the mana oracle's APPLY-DROP-ORDER proposals (a)-(e) as enforced ideal orders with no fallback:
+// "All but d) seem to make sense." Ordering stays an IDEAL ORDER, never a search ("I don't want to search every
+// order"; "The mana system NEVER adds branches"): one deterministic permutation of the plan's own casts, applied at the
+// apply's realisation (ApplyPayableCastOrder) BEFORE the payable-order decider, so the decider starts from the ideal
+// order and its fallback search runs only when that order does not pay. Every rule keys on CARD DATA, never a name:
+//   (a) GROW THE COUNT BEFORE TAPPING IT. With a count-scaled mana creature that can tap this turn (a board Priest of
+//       Titania / Elvish Archdruid / Overgrown Battlement, untapped and able to tap; or one this plan casts with haste),
+//       every creature cast its count includes (ScaledDorkCountsCard) moves to the front, cheapest first: each one
+//       resolved before the producer's tap adds a mana to it. Census (12-27): elves 7310004/7310018/7310023/7310026,
+//       selesnya 7310009/7310038, walls 7310019.
+//   (b) COST REDUCERS FIRST. A reducer cast (any same-turn reducer the flat gate credits: subtype / colour / chosen
+//       creature type / buyback / Anvil -- CountSameTurnReducers) moves to just before the first cast of the order it
+//       discounts, unless that cast is a ritual (it may be what funds the reducer) or a reducer that discounts it back.
+//       Census: buyback 7310012 (Memory Crystal), beasts 7310032 (Urza's Incubator).
+//   (c) MANA AMPLIFIERS FIRST. A land-tap bonus cast (land_tap_bonus: Gauntlet of Power, Vernal Bloom, Mirari's Wake)
+//       with an untapped land of ours it amplifies moves to the front: every land tapped after it yields more.
+//       Census: shades 7310014.
+//   (e) AN X SPELL AFTER THE SAME-TURN PRODUCERS. A cast with {X} in its cost moves to just after the last cast of the
+//       order that the engine credits as same-turn mana (Action::rock_mana: a hasted dork, a rock, a land-tap bonus),
+//       so the X it was chosen at can spend that mana. Census: elves 7310007 (Genesis Wave under Concordant Crossroads).
+// Applied in the order a, c, b, e (a reducer still goes before what it discounts; an X spell still goes last).
+static bool CastOrderRulesOn()
+{
+    static const bool s_on = EnvOn("MTG_CAST_ORDER_RULES", true);   // DEFAULT ON; =0 disables
+    return heurarm::Flag(heurarm::CAST_ORDER_RULES, s_on);
+}
+
+namespace
+{
+// MTG_CAST_ORDER_RULES_STATS (diagnostic, DEFAULT OFF): per rule, how often it moved an order, and every pair it placed
+// against a STRICT rank of the deck's provider (CastOrderLess said the other card first) -- the USER-list conflicts.
+struct CastOrderRuleStats
+{
+    std::mutex mu;
+    long long moved[4] = { 0, 0, 0, 0 };
+    std::map<std::string, long long> conflicts;
+    ~CastOrderRuleStats()
+    {
+        if (!EnvOn("MTG_CAST_ORDER_RULES_STATS")) { return; }
+        std::fprintf(stderr, "[cast-order-rules] moved a=%lld c=%lld b=%lld e=%lld\n", moved[0], moved[1], moved[2],
+                     moved[3]);
+        for (const auto& [k, n] : conflicts) { std::fprintf(stderr, "[cast-order-rules] conflict %s x%lld\n", k.c_str(), n); }
+    }
+};
+CastOrderRuleStats g_cor_stats;
+const CardDefinition* CorDef(const Action& a)
+{ return a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name); }
+}
+
+void TurnSolver::ApplyManaCastOrderRules(const GameState& state, const std::vector<Action>& acts, std::vector<int>& order)
+{
+    if (order.size() < 2 || !CastOrderRulesOn()) { return; }
+    const int me = state.active_player_index;
+    auto is_cast = [&](int i) { return acts[static_cast<std::size_t>(i)].kind == Action::Kind::CastFromHand; };
+    static const bool s_stats = EnvOn("MTG_CAST_ORDER_RULES_STATS");
+    const std::vector<int> given = s_stats ? order : std::vector<int>{};
+    bool moved_any[4] = { false, false, false, false };
+
+    // ---- (a) grow the count before tapping it ----
+    {
+        thread_local std::vector<const CardParams*> prod;
+        prod.clear();
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index != me || p.tapped || p.card.IsLand()) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d == nullptr || !IsScaledManaDork(*d) || d->params.mana_per_life_gained || d->params.mana_per_own_power
+                || !CanTapNow(p, state.battlefield, nullptr)) { continue; }
+            prod.push_back(&d->params);
+        }
+        for (int i : order)
+        {
+            if (!is_cast(i)) { continue; }
+            const Action& a = acts[static_cast<std::size_t>(i)];
+            const CardDefinition* d = CorDef(a);
+            if (d == nullptr || a.alt_cost || !IsScaledManaDork(*d) || d->params.mana_per_life_gained
+                || d->params.mana_per_own_power || d->params.enters_tapped) { continue; }
+            if (d->card.HasKeyword(Keyword::Haste) || HasHasteFromLords(d->card, state.battlefield, me))
+            { prod.push_back(&d->params); }
+        }
+        if (!prod.empty())
+        {
+            auto grows = [&](int i)
+            {
+                if (!is_cast(i)) { return false; }
+                const CardDefinition* d = CorDef(acts[static_cast<std::size_t>(i)]);
+                if (d == nullptr || !d->card.IsCreature() || d->params.champion_merfolk || d->params.devour > 0)
+                { return false; }
+                for (const CardParams* pp : prod) { if (ScaledDorkCountsCard(d->card, *pp)) { return true; } }
+                return false;
+            };
+            thread_local std::vector<int> gr, rest;
+            gr.clear(); rest.clear();
+            for (int i : order) { (grows(i) ? gr : rest).push_back(i); }
+            if (!gr.empty())
+            {
+                std::stable_sort(gr.begin(), gr.end(), [&](int x, int y)
+                { return acts[static_cast<std::size_t>(x)].cost.ManaValue() < acts[static_cast<std::size_t>(y)].cost.ManaValue(); });
+                std::vector<int> nw;
+                nw.reserve(order.size());
+                nw.insert(nw.end(), gr.begin(), gr.end());
+                nw.insert(nw.end(), rest.begin(), rest.end());
+                if (nw != order) { order.swap(nw); moved_any[0] = true; }
+            }
+        }
+    }
+
+    // ---- (c) mana amplifiers first ----
+    {
+        auto amplifies = [&](int i)
+        {
+            if (!is_cast(i)) { return false; }
+            const Action& a = acts[static_cast<std::size_t>(i)];
+            const CardDefinition* d = CorDef(a);
+            if (d == nullptr || a.alt_cost || d->params.land_tap_bonus <= 0 || d->card.IsLand()) { return false; }
+            for (const Permanent& p : state.battlefield)
+            {
+                if (p.controller_index != me || p.tapped || !p.card.IsLand()) { continue; }
+                if (!d->params.land_tap_bonus_subtype.empty() && !CardHasSubtype(p.card, d->params.land_tap_bonus_subtype))
+                { continue; }
+                if (d->params.land_tap_bonus_basic && !IsBasicLandCard(p.card)) { continue; }
+                return true;
+            }
+            return false;
+        };
+        std::vector<int> amp, rest;
+        for (int i : order) { (amplifies(i) ? amp : rest).push_back(i); }
+        if (!amp.empty() && !rest.empty())
+        {
+            amp.insert(amp.end(), rest.begin(), rest.end());
+            if (amp != order) { order.swap(amp); moved_any[1] = true; }
+        }
+    }
+
+    // ---- (b) cost reducers before what they discount ----
+    {
+        auto reducer_of = [&](int i) -> bool
+        {
+            if (!is_cast(i)) { return false; }
+            const CardDefinition* d = CorDef(acts[static_cast<std::size_t>(i)]);
+            return d != nullptr && (IsSpellReducerDef(*d) || d->params.reduces_buyback_generic > 0
+                                    || (d->params.anvil_imprint_nonland && acts[static_cast<std::size_t>(i)].chosen_x > 0));
+        };
+        bool any_red = false;
+        for (int i : order) { if (reducer_of(i)) { any_red = true; break; } }
+        if (any_red)
+        {
+            auto discounts = [&](int r, int k)
+            {
+                if (!is_cast(k) && acts[static_cast<std::size_t>(k)].kind != Action::Kind::CastFromGraveyard) { return false; }
+                const std::vector<int> one{ r };
+                const SameTurnReducerCounts rc = CountSameTurnReducers(state, acts, one);
+                return rc.Any() && SameTurnReducerDiscountFor(state, rc, acts, k) > 0;
+            };
+            for (std::size_t guard = 0; guard < order.size() * order.size(); ++guard)
+            {
+                bool step = false;
+                for (std::size_t pi = 1; pi < order.size() && !step; ++pi)
+                {
+                    const int r = order[pi];
+                    if (!reducer_of(r)) { continue; }
+                    for (std::size_t k = 0; k < pi; ++k)
+                    {
+                        const int c = order[k];
+                        if (!discounts(r, c)) { continue; }
+                        const CardDefinition* dc = CorDef(acts[static_cast<std::size_t>(c)]);
+                        if (dc != nullptr && dc->params.ritual_floating_mana > 0) { break; }   // a ritual may fund it
+                        if (reducer_of(c) && discounts(c, r)) { break; }                     // mutual: keep as given
+                        order.erase(order.begin() + static_cast<std::ptrdiff_t>(pi));
+                        order.insert(order.begin() + static_cast<std::ptrdiff_t>(k), r);
+                        step = true; moved_any[2] = true;
+                        break;
+                    }
+                }
+                if (!step) { break; }
+            }
+        }
+    }
+
+    // ---- (e) an X spell after the same-turn producers ----
+    {
+        int last_prod = -1;
+        for (std::size_t q = 0; q < order.size(); ++q)
+        {
+            const Action& a = acts[static_cast<std::size_t>(order[q])];
+            if (is_cast(order[q]) && !a.alt_cost && a.rock_mana.Total() > 0) { last_prod = static_cast<int>(q); }
+        }
+        if (last_prod > 0)
+        {
+            thread_local std::vector<int> xs;
+            xs.clear();
+            std::vector<int> nw;
+            nw.reserve(order.size());
+            for (std::size_t q = 0; q < order.size(); ++q)
+            {
+                const int i = order[q];
+                const Action& a = acts[static_cast<std::size_t>(i)];
+                const CardDefinition* d = is_cast(i) ? CorDef(a) : nullptr;
+                const bool xspell = d != nullptr && static_cast<int>(q) < last_prod && d->card.m_mana_cost.has_x
+                                    && a.chosen_x > 0 && a.rock_mana.Total() == 0 && !a.alt_cost;
+                if (xspell) { xs.push_back(i); continue; }
+                nw.push_back(i);
+                if (static_cast<int>(q) == last_prod) { nw.insert(nw.end(), xs.begin(), xs.end()); }
+            }
+            if (nw != order) { order.swap(nw); moved_any[3] = true; }
+        }
+    }
+
+    if (s_stats)
+    {
+        // The two-land-Aura census (USER 2026-12-28, Sprawl vs Wild Growth on every deck holding both): which one the
+        // realised order casts first, per provider.
+        int ps = -1, pw = -1;
+        for (int pos = 0; pos < static_cast<int>(order.size()); ++pos)
+        {
+            const Action& a = acts[static_cast<std::size_t>(order[static_cast<std::size_t>(pos)])];
+            const CardDefinition* d = is_cast(order[static_cast<std::size_t>(pos)]) ? CorDef(a) : nullptr;
+            if (d == nullptr || !d->params.is_land_aura || d->params.land_aura_extra_mana <= 0) { continue; }
+            if (d->params.etb_choose_color) { if (ps < 0) { ps = pos; } } else if (pw < 0) { pw = pos; }
+        }
+        if (ps >= 0 && pw >= 0)
+        {
+            const std::lock_guard<std::mutex> lk(g_cor_stats.mu);
+            g_cor_stats.conflicts[std::string("BOTH-AURAS ") + ResolveProvider(state).Name()
+                                  + (ps < pw ? ": colour-Aura first" : ": plain-Aura first")] += 1;
+        }
+    }
+    if (s_stats && (moved_any[0] || moved_any[1] || moved_any[2] || moved_any[3]))
+    {
+        const std::lock_guard<std::mutex> lk(g_cor_stats.mu);
+        for (int r = 0; r < 4; ++r) { g_cor_stats.moved[r] += moved_any[r] ? 1 : 0; }
+        // A pair the rules now cast x-before-y where the provider's comparator STRICTLY ranks y first.
+        for (std::size_t p = 0; p < order.size(); ++p)
+        {
+            for (std::size_t q = p + 1; q < order.size(); ++q)
+            {
+                const Action& x = acts[static_cast<std::size_t>(order[p])];
+                const Action& y = acts[static_cast<std::size_t>(order[q])];
+                if (x.card_name == y.card_name || !CastOrderLess(state, y, x)) { continue; }
+                // only pairs the rules flipped (the given order had y first)
+                const auto gx = std::find(given.begin(), given.end(), order[p]);
+                const auto gy = std::find(given.begin(), given.end(), order[q]);
+                if (gy > gx) { continue; }
+                g_cor_stats.conflicts[std::string(ResolveProvider(state).Name()) + ": " + x.card_name.str() + " before "
+                                      + y.card_name.str()] += 1;
+            }
+        }
+    }
+}
+
 // ---- Same-turn COLOURED-pip reducer credit (Ragemonger) ----------------------------------------
 // The Medallion/Warchief credits above are GENERIC-only; Ragemonger ("Minotaur spells you cast
 // cost {B}{R} less... reduces only the amount of colored mana") takes COLOURED pips off, so its
@@ -17643,8 +17894,10 @@ static bool OrderPaysSequentiallyImpl(const GameState& state, const std::vector<
 
 // See TurnSolver.h and UnlockOrderSearch. The APPLY site: `acts` is the plan, `order` its cast sequence (equips
 // are not in it; the plan's unlock equips join the walk's `sel` exactly as both apply worlds fire them).
+thread_local const char* t_uo_domain_name = nullptr;   // MTG_ORDER_INVENTORY (diagnostic): the admitting domain
 bool TurnSolver::UnlockPayableOrder(const GameState& state, const std::vector<Action>& acts, std::vector<int>& order)
 {
+    t_uo_domain_name = nullptr;
     if (order.size() < 2 || !PoUnlockOrderOn()) { return false; }
     // Same def back-fill as OrderPaysSequentiallyImpl (the walk reads `*a.def`).
     const std::vector<Action>* use = &acts;
@@ -17682,6 +17935,25 @@ bool TurnSolver::UnlockPayableOrder(const GameState& state, const std::vector<Ac
         && !WakeAfterCastDomain(*use, order)
         && !FleshbagReducerOrderDomain(state, *use, order)
         && !SpellReducerOrderDomain(state, *use, order)) { return false; }
+    // MTG_ORDER_INVENTORY (diagnostic, ManaPayment.cpp): name the first domain that admitted the walk.
+    static const bool s_inv = EnvOn("MTG_ORDER_INVENTORY");
+    if (s_inv)
+    {
+        t_uo_domain_name =
+              UnlockOrderHasHaste(*use, order, any_unlock)          ? "haste-unlock"
+            : PlanHasteOrderDomain(state, *use, order)              ? "plan-haste"
+            : DevotionOrderDomain(state, *use, order)               ? "devotion"
+            : LandAuraOrderDomain(state, *use, order)               ? "land-aura"
+            : EtbPutReducerOrderDomain(state, *use, order)          ? "etb-put-reducer"
+            : BeastsLordReducerOrderDomain(state, *use, order)      ? "beasts-lord-reducer"
+            : SacRitualOrderDomain(*use, order)                     ? "sac-ritual"
+            : RitualReducerOrderDomain(*use, order)                 ? "ritual-reducer"
+            : UntapSorceryOrderDomain(*use, order)                  ? "untap-sorcery"
+            : RampAuraAfterPayoffDomain(*use, order)                ? "ramp-aura-after-payoff"
+            : WakeAfterCastDomain(*use, order)                      ? "wake-after-cast"
+            : FleshbagReducerOrderDomain(state, *use, order)        ? "fleshbag-reducer"
+            :                                                         "spell-reducer";
+    }
     const std::vector<int> none;
     const unsigned long long uos_t0 = uostats::On() ? __rdtsc() : 0;
     const bool given_pays = SeqWalkFixedOrder(state, *use, sel, order, none);
