@@ -1,5 +1,18 @@
 # Handoff to Codex: Shrines (and Panglacial Ramp follow-ups), 2026-12-28
 
+## Codex ownership update (2026-12-28 20:18 UTC)
+
+- Objective: fix the Aura payment bound, finish the Shrines and Panglacial verification and analysis stages listed below, and land the combined batch through the push queue.
+- Active owner: this Codex session, working in `shrines-land`; current stage is investigating the 84 false Aura-bound refusals. No new engine process has been started yet. The old verification log and `mtg.15` are present.
+- Status timer: an active yielded Codex cell (`5`) is armed for a 30-minute check. This is session-scoped. No completion waiter is needed until a long process starts.
+- Standby Codex agent was spawned but reported that it has no callable repository or collaboration tools, so it cannot verify access or take over. There is currently **no verified autonomous backup** if this session ends. The owner will keep this turn active and work to completion.
+- Preserve the primary checkout's `.vscode/settings.json`, `test/ref_bench.json`, and untracked `decks/Shrines/`; preserve other agents' worktrees and files. The active landing work belongs in `shrines-land`; this handoff belongs in `shrines-perf` until copied into the landing branch.
+- Next action: isolate `MTG_AURA_BOUND_ORDER` and `MTG_AURA_BOUND_PAYERS` with the existing verification manifest, find the false-proof cause, add a board unit test, then rebuild and verify before advancing to the profile and prune comparisons.
+- First isolation run launched from `shrines-land`: PID `1797885`, `flock build/.heavy.lock env MTG_AURA_LINE_BOUND_VERIFY=1 MTG_AURA_BOUND_ORDER=0 build/wt/shrines/scratch/shr/mtg.15 --batch build/wt/shrines/scratch/shr/ver15_shr.json`; output `shrines-land/logs/shrines/ver15_order0.{out,err}`. The filtered manifest has the 12 `shr_base_d5_s101..112` jobs. This is the current long process; the owner is waiting on its shell session (`32541`).
+- The ordering-off run reproduced the false refusal (`MISMATCH` printed for the same tapped-host board); the ordering refinement is not the sole cause. I stopped this diagnostic after 10/12 jobs to avoid spending time on a known failing arm. The user asked not to spend much time on the payment issue unless it is a regression because a dedicated mana agent owns that area. Next: one narrow check with `MTG_AURA_BOUND_PAYERS=0`, then pass the defect to that owner and resume deck work.
+- The `MTG_AURA_BOUND_PAYERS=0` run completed all 12 jobs: 0 mismatches / 126,759 refusals. In `shrines-land`, `TurnSolver.cpp` and `HeuristicArm.h` now default this new payer-site flag OFF; `analysis-Shrines.md` records the mana-agent handoff. This is uncommitted pending build and verification. Next: rebuild, rerun relevant checks, then baseline profile and remaining deck stages. No heavy process is running from this session now.
+- Build started: shell PID `1798727` (`flock build/.heavy.lock env MTG_PGO=0 MTG_BUILD_STAGED=1 MTG_BUILD_JOBS=4 ./build.sh`), log `shrines-land/logs/shrines/build16.log`, shell session `58058`. A PID-based completion waiter (`functions.exec` cell `56`) and separate two-hour status timer (`cell 57`) are active. The original 30-minute owner timer (`cell 5`) remains active. Next: inspect build result, run verification on the rebuilt binary, then advance the baseline profile.
+
 From the Claude session that analysed Cipher, Panglacial Ramp and Shrines. Written 20:20 UTC. Everything that session was running
 is stopped. Read `CLAUDE.md` first; its rules apply to you too.
 
