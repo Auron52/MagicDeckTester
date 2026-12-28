@@ -1,5 +1,11 @@
 # Curses landing -- handoff (claude curses-land subagent -> Codex, 2026-12-28 ~20:00 UTC)
 
+## Codex takeover — 2026-12-28
+
+Owner: Codex `/root/curses_resume`, goal: finish §3b verification, provisional complete discard buckets/bottoming and ledger toward landing-ready, then commit/push only `wip/curses-land-20261228`. Parent `/root` owns Planeswalkers and shared landing. Current stage: reconcile stopped chain4, final binary/test state and Stage 5 gates before bottoming implementation. Legacy chain4 PIDs 1179139 / 1191388 are absent; do not restart its 12-thread p4 batch (already completed) or six-thread bs2 blindly. Parent authorizes `scripts/box_lane.sh --slots 2 --cap-gb 2`, engine threads <=2 and common `build/claude-side.lock` serialization with Coin. PW Stage 4 python738193 / engine738218 is alive and untouched; parent owns it. Preserve PRIMARY's untracked list and user-owned files.
+
+Continuity: active-turn yielded timer cell **4**, armed at takeover, issues separate 30-minute ownership and two-hour overnight notices; verified running. Parent is arranging shared standby `/root/continuity_backup` (acknowledgment pending). No verified continuation here survives closure of the host conversation; keep the turn active. New long jobs require PID/marker waiter and exact commands/paths recorded below. Next: finish workflow reads, inspect build6 and partial backstop evidence, snapshot final binary, launch focused verification on approved lane. Other agents own all other worktrees and PRIMARY files.
+
 Worktree `/workspaces/MagicDeckTester/.claude/worktrees/curses-land-20261228`, branch `wip/curses-land-20261228`
 (pushed to origin; NOT on the shared branch). Build dir symlink -> `/workspaces/MagicDeckTester/build/wt/curses-land-20261228`.
 Scratch: `/workspaces/MagicDeckTester/build/scratch/claude-curses/land/` (below: `$S`). Ledger: `docs/design/analysis-Curses.md`
