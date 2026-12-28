@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cockatrice_deck version="1">
+    <lastLoadedTimestamp></lastLoadedTimestamp>
+    <deckname></deckname>
+    <format></format>
+    <bannerCard providerId=""></bannerCard>
+    <comments></comments>
+    <tags/>
+    <zone name="main">
+        <card number="3" name="Elspeth, Sun's Champion"/>
+        <card number="3" name="Tezzeret, Betrayer of Flesh"/>
+        <card number="4" name="Boros Signet"/>
+        <card number="2" name="Coldsteel Heart"/>
+        <card number="4" name="Talisman of Creativity"/>
+        <card number="1" name="Sol Ring"/>
+        <card number="4" name="Memory Lapse"/>
+        <card number="2" name="Force Spike"/>
+        <card number="2" name="Spell Pierce"/>
+        <card number="3" name="Austere Command"/>
+        <card number="1" name="Farewell"/>
+        <card number="4" name="Supreme Verdict"/>
+        <card number="2" name="Armageddon"/>
+        <card number="4" name="Ruination"/>
+        <card number="4" name="Darksteel Citadel"/>
+        <card number="8" name="Island"/>
+        <card number="5" name="Plains"/>
+        <card number="2" name="Razortide Bridge"/>
+        <card number="2" name="Rustvale Bridge"/>
+    </zone>
+</cockatrice_deck>
