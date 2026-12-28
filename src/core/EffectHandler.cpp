@@ -225,6 +225,9 @@ void EffectHandler::EnterBattlefield(GameState& state, const StackEntry& entry,
     FireDeferredDevourDeaths(state, entry.controller_index, devoured);
     // SQUAD (Galadhrim Brigade): the entrant's "create that many token copies" trigger. Lockstep twin: apply_one.
     ResolveSquadCopies(state, entry.controller_index, entry.source.m_number, def);
+    // Tourach, Dread Cantor: the kicked face's ETB random discard, AFTER the entry (its own opponent-discard watcher
+    // counts the cards). No-op on every other face. Lockstep twin: apply_one's creature-enter branch.
+    (void)oppdiscard::ResolveKickedEtbRandomDiscard(state, entry.controller_index, def);
 
     // EVOKE (Reveillark, CR 702.75): the evoke-cost cast self-sacrifices once its enter cascade
     // has fired -- through the SHARED cascade, so the LTB (return two power<=2 creatures) fires

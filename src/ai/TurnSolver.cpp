@@ -50971,6 +50971,15 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                         actions.push_back(std::move(v));
                     }
                 }
+                else if (!HumanPlayActive() && oppdiscard::KickedClauseIsEtbDiscardOnly(def.params)
+                         && oppdiscard::DiscardableCount(state, 1 - state.active_player_index) == 0)
+                {
+                    // THE NO-OP FOLD (Tourach, Dread Cantor; SOUND, default ON, no lever: CLAUDE.md "collapse wasted
+                    // search"): the kicked clause is the ETB random discard alone and the opponent holds nothing to
+                    // discard, so the kicked cast reaches the plain cast's board for the kicker more -- dominated; the
+                    // plain cast is enumerated below. In a duel side's state the opponent's hand is what the state holds
+                    // (none until the duel hidden-hand route projects it). Human play keeps both variants.
+                }
                 else { actions.push_back(std::move(a)); }
             }
         }
@@ -64582,7 +64591,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             if (!or_built)
             {
                 const int me = state.active_player_index;
-                const std::vector<int> legal = EtbExileNonlandLegal(state, me, /*source_number=*/0);
+                const std::vector<int> legal = EtbExileNonlandLegal(state, me, /*source_number=*/0,
+                                                                    actions[i].def->card.m_color_mask);   // protection
                 if (legal.size() >= 2)
                 {
                     for (int ti : ResolveProvider(state).EtbExileNonlandTargets(state, me, legal))
@@ -88915,6 +88925,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             FireDeferredDevourDeaths(state, state.active_player_index, devoured);
             // SQUAD (Galadhrim Brigade): K token copies -- lockstep twin of EffectHandler::EnterBattlefield.
             ResolveSquadCopies(state, state.active_player_index, cast_number, def);
+            // Tourach, Dread Cantor's kicked ETB discard -- lockstep twin of EffectHandler::EnterBattlefield.
+            (void)oppdiscard::ResolveKickedEtbRandomDiscard(state, state.active_player_index, def);
 
             // ETB TUTOR-TO-HAND (Ranger-Captain of Eos / Goblin Matron / Ranger of Eos): the fetched
             // card competes for this turn's remaining mana exactly like a tutor SPELL's fetch, but
@@ -95657,7 +95669,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
         if (state.deck_has_eot_tap_put) { PerformEndStepDelayedSacrifices(state); }   // Soulstoke (twin)
         PerformEndStepDelayedReturns(state);   // E46: delayed returns at the opponent's end step (executor twin)
         PerformOpponentEndStepFaceUp(state);   // ...the window: flips, then Soulstoke puts
-        opponentdeck::EndOfTurnCleanup(state);
+        FireOpponentDiscardWatchers(state, 1, opponentdeck::EndOfTurnCleanup(state));   // Tourach (executor twin)
         DayNightTurnBoundary(state);
         return true;
     };

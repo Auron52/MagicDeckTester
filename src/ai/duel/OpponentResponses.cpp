@@ -1980,12 +1980,24 @@ void CounterOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable
                 {
                     std::vector<Card> gy;
                     if (!TakeFromHand(g, hn, gy)) { return; }
-                    for (int pn : set) { (void)DiscardFromHand(g, pn, cause); }
+                    {
+                        const QuietDiscardScope quiet;   // credited in X's state by pay_active (below)
+                        for (int pn : set) { (void)DiscardFromHand(g, pn, cause); }
+                    }
                     for (Card& c2 : gy) { g.players[0].graveyard.push_back(std::move(c2)); }
                     FireOnCastTriggers(g, *dd, 0);   // no mana spent
                 };
+                // THE OPPONENT-DISCARD WATCHERS (Tourach, Dread Cantor): the discards are paid in OUR state after X's
+                // turn (ApplyResponses), where X's board is a projection re-projected before our next turn, so a counter
+                // put there would be lost; they are credited in X's state now, where X's real watcher lives (we are
+                // player 1 there), and the `pay` discards run quiet.
                 const int life = pp.pitch_alt_cost_life;
-                if (life > 0) { o.pay_active = [life](GameState& g) { g.players[1].life -= life; }; }
+                const int k = static_cast<int>(set.size());
+                o.pay_active = [life, k](GameState& g)
+                {
+                    if (life > 0) { g.players[1].life -= life; }
+                    FireOpponentDiscardWatchers(g, /*discarder=*/1, k);
+                };
                 out.push_back(std::move(o));
             }
         }
@@ -2286,7 +2298,10 @@ void GrandeurLockOptions(const duelresp::MenuCtx& c, const std::vector<int>& gon
         const InternedName nm = p.card.m_name;
         Option o;
         o.label = p.card.m_name.str() + " (grandeur: discard another) -> no spells, no attacks this turn";
-        o.pay = [nm](GameState& g) { (void)PayGrandeurCost(g, 0, nm, nm.str()); };
+        // The discard is paid in OUR state after X's turn: quiet there, credited to X's opponent-discard watchers
+        // (Tourach, Dread Cantor) in X's state now (see the Foil option's note).
+        o.pay = [nm](GameState& g) { const QuietDiscardScope quiet; (void)PayGrandeurCost(g, 0, nm, nm.str()); };
+        o.pay_active = [](GameState& g) { FireOpponentDiscardWatchers(g, /*discarder=*/1, 1); };
         o.resolve = [](GameState& g) { ApplyCastLock(g, 0, /*all_no_attack=*/false, /*target_no_attack=*/true); };
         out.push_back(std::move(o));
         break;   // legendary: one source
@@ -3119,6 +3134,7 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
                     {
                         std::vector<MadnessPending> mq;
                         const CycleDiscardScope cds;   // the cycle fires Curator's trigger itself (CycleResolveOwn)
+                        const QuietDiscardScope quiet;   // credited to X's watchers by pay_active (below)
                         (void)DiscardCardFromHand(g, 0, static_cast<int>(it - me.hand.begin()), &mq, cd->card.m_name.str());
                         ResolveEffectMadness(g, mq, cd->card.m_name.str());
                     }
@@ -3134,7 +3150,13 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
                 if (Simulate(own, body, after))   // unpayable (sweep 2, N2): not a legal action, not offered
                 {
                     o.pay = Committed(body);
-                    o.pay_active = TapProjections(TapsOf(own, after));
+                    // Cycling IS discarding (CR 702.29a): X's opponent-discard watchers (Tourach, Dread Cantor) are
+                    // credited in X's state, where X's real watcher lives (see the Foil option's note); `pay` is quiet.
+                    o.pay_active = [taps = TapProjections(TapsOf(own, after))](GameState& g)
+                    {
+                        taps(g);
+                        FireOpponentDiscardWatchers(g, /*discarder=*/1, 1);
+                    };
                     out.push_back(std::move(o));   // resolve: none in X's turn (see the section comment)
                 }
             }

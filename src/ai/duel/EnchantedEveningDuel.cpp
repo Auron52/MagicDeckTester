@@ -1667,7 +1667,7 @@ bool EnchantedEveningDuel::SelfHarmPlan(const GameState& s, const std::vector<Ac
         else if (a.kind == Action::Kind::CastFromHand && a.def != nullptr && a.def->params.etb_exile_nonland_until_leaves)
         {
             bool opposing = false;
-            for (int ti : EtbExileNonlandLegal(s, me, /*source_number=*/0))
+            for (int ti : EtbExileNonlandLegal(s, me, /*source_number=*/0, a.def->card.m_color_mask))
             {
                 if (s.battlefield[static_cast<std::size_t>(ti)].controller_index != me) { opposing = true; break; }
             }
@@ -1711,7 +1711,8 @@ bool ORingHoldOn()
 
 bool EnchantedEveningDuel::ORingOnlyHitsOwnInert(const GameState& s, int me)
 {
-    const std::vector<int> legal = EtbExileNonlandLegal(s, me, /*source_number=*/0);
+    const std::vector<int> legal = EtbExileNonlandLegal(s, me, /*source_number=*/0,
+                                                        EtbExileSourceColors(s, 0, "Oblivion Ring"));   // protection
     if (legal.empty()) { return false; }
     for (int ti : legal)
     {

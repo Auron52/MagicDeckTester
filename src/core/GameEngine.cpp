@@ -404,7 +404,8 @@ static void OpponentEndStepHalf(GameState& state, bool wave_sweep)
     // walk finds no bit here. One bit test per permanent. Rollout twin: SimulateEndAndStartNextTurn's opponent_turn.
     PerformEndStepDelayedReturns(state);
     PerformOpponentEndStepFaceUp(state);
-    opponentdeck::EndOfTurnCleanup(state);
+    // The passive opponent's cleanup discard; Tourach, Dread Cantor counts it (rollout twin: opponent_turn).
+    FireOpponentDiscardWatchers(state, 1, opponentdeck::EndOfTurnCleanup(state));
     DayNightTurnBoundary(state);
 }
 

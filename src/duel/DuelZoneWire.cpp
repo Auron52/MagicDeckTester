@@ -384,7 +384,10 @@ bool ApplyZoneMsg(GameState& s, const Msg& m, std::vector<std::string>* log)
             {
                 if (p.hand[static_cast<std::size_t>(i)].m_number != m.number) { continue; }
                 // The owner's own discard primitive: madness, Curator and graveyard-entry watchers fire HERE. A madness
-                // card is treated as declined (no host for its trigger out of turn: P18's duel routing).
+                // card is treated as declined (no host for its trigger out of turn: P18's duel routing). QUIET for the
+                // opponent-discard watchers (Tourach, Dread Cantor): the active side's state counted this discard on its
+                // real watcher when it resolved; a projection here must not count it again (g_duel_quiet_entrant shape).
+                const QuietDiscardScope quiet;
                 (void)DiscardCardFromHand(s, me, i, nullptr, "discarded by the other side");
                 return true;
             }
@@ -398,6 +401,7 @@ bool ApplyZoneMsg(GameState& s, const Msg& m, std::vector<std::string>* log)
             // choice. A human owner reaches the viewer's non-cleanup discard chooser only if g_play_discard_chooser is
             // installed on the applying thread (not verified for duel play; R9 owns the duel prompt).
             int done = 0;
+            const QuietDiscardScope quiet;   // the active side counted these on its real watchers (see Discard above)
             for (; done < m.amount; ++done)
             {
                 const int idx = ChooseNonCleanupDiscardIndex(s, me, "the other side's effect");
