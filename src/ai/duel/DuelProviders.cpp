@@ -87,6 +87,7 @@
 #include "PingerDuel.h"
 #include "ReduceCostSorceriesDuel.h"
 #include "DelverCounterspellDuel.h"
+#include "GorgonsDuel.h"
 #include "ZombiesDuel.h"
 #include "../HeuristicArm.h"
 #include "../../cards/CardDatabase.h"
@@ -303,6 +304,7 @@ const std::vector<Reg>& Registry()
         { typeid(PingerProvider),                &Make<PingerDuel> },
         { typeid(ReduceCostSorceriesProvider),   &Make<ReduceCostSorceriesDuel> },
         { typeid(DelverCounterspellProvider),    &Make<DelverCounterspellDuel> },
+        { typeid(GorgonsProvider),               &Make<GorgonsDuel> },
         { typeid(ZombiesProvider),               &Make<ZombiesDuel> },
     };
     return r;

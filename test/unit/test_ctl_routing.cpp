@@ -193,6 +193,14 @@ const std::vector<std::pair<const char*, std::vector<std::pair<const char*, int>
               { "Sinkhole", 4 }, { "Liliana Vess", 2 }, { "Phyrexian Arena", 1 }, { "Dimir Aqueduct", 2 },
               { "Strip Mine", 1 }, { "Swamp", 22 }, { "Helldozer", 2 }, { "Hypnotic Specter", 4 },
               { "Tourach, Dread Cantor", 4 } } },
+        { "Gorgons", {
+              { "Exploration", 1 }, { "Urza's Incubator", 2 }, { "Damia, Sage of Stone", 3 }, { "Dimir Aqueduct", 2 },
+              { "Forest", 8 }, { "Reaper of the Wilds", 4 }, { "Sisters of Stone Death", 2 },
+              { "Visara the Dreadful", 2 }, { "Xathrid Gorgon", 1 }, { "Terramorphic Expanse", 3 },
+              { "Birds of Paradise", 3 }, { "Swamp", 5 }, { "Utopia Sprawl", 3 }, { "Island", 1 },
+              { "Kodama's Reach", 4 }, { "Vraska the Unseen", 2 }, { "Gaze of Granite", 1 },
+              { "Hythonia the Cruel", 2 }, { "Keepsake Gorgon", 3 }, { "Pharika's Mender", 4 },
+              { "Overgrown Tomb", 4 } } },
         { "Wizards", {
               { "Azami, Lady of Scrolls", 3 }, { "Patron Wizard", 4 }, { "Stonybrook Banneret", 4 },
               { "Island", 20 }, { "Sage of Epityr", 1 }, { "Faerie Seer", 4 }, { "Cavern of Souls", 1 },
@@ -276,6 +284,8 @@ const std::vector<CtlDeck>& CtlDecks()
         { "Delver Counterspell", "DelverCounterspell", { "Delver of Secrets", "Baral, Chief of Compliance" } },
         { "Discard Land Destruction", "DiscardLandDestruction", { "Rancid Earth", "Helldozer", "Sinkhole",
                                                                   "Rain of Tears", "Tourach, Dread Cantor" } },
+        { "Gorgons", "Gorgons", { "Hythonia the Cruel", "Keepsake Gorgon", "Sisters of Stone Death",
+                                  "Damia, Sage of Stone", "Reaper of the Wilds", "Pharika's Mender" } },
     };
     return v;
 }
