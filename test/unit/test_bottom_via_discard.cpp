@@ -48,6 +48,8 @@ struct ArmScope
 
 const char* kCtDeck = "decks/Cantrips/Cantrips.cod";
 const char* kCtProf = "decks/Cantrips/Cantrips.profile.json";
+const char* kWpDeck = "decks/Wild Pair/Wild Pair.cod";
+const char* kWpProf = "decks/Wild Pair/Wild Pair.profile.json";
 const char* kAaDeck = "decks/Accomplished Alchemist/Accomplished Alchemist.cod";
 const char* kAaProf = "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json";
 
@@ -452,5 +454,79 @@ TEST_CASE("Ship opt-in: Cantrips with no keep table bottoms via its buckets by d
         CHECK(trials > 0);
         { ArmScope arm{{heurarm::CANTRIPS_BUCKET_BOTTOM, 1}}; CHECK(RunBottom(aprof, s, 1, &trials) == base); CHECK(trials > 0); }
         { ArmScope arm{{heurarm::BOTTOM_VIA_DISCARD, 0}}; CHECK(RunBottom(aprof, s, 1, &trials) == base); CHECK(trials > 0); }
+    }
+}
+
+// The same SHIP opt-in for Wild Pair (USER-approved buckets; docs/design/bucket-bottoming-test-lever.md, "Sized A/B:
+// Wild Pair"): its own lever MTG_WILDPAIR_BUCKET_BOTTOM, and the bucket switch MTG_WILDPAIR_BUCKET_DISCARD, turn the
+// rollouts back on, never the stopgap. The two decks' levers are independent.
+TEST_CASE("Ship opt-in: Wild Pair with no keep table bottoms via its buckets by default; overrides restore rollouts")
+{
+    EnsureCardsBvd();
+    const Decklist deck = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath(kWpDeck));
+    const MulliganProfile prof = LoadDeckProfile(ResolveHeuristicDefaultsPath(kWpProf));
+    REQUIRE_FALSE(prof.HasExhaustiveKeep());
+    MulliganProfile tabled = prof;
+    {
+        auto ek = std::make_shared<ExhaustiveKeepPolicy>();
+        ek->buckets = {{"No Such Card"}};
+        ek->max_mull = 1;
+        ek->keep[{7}] = std::vector<char>(4, 1);
+        ek->Index();
+        tabled.exhaustive_keep = ek;
+    }
+    REQUIRE(tabled.HasExhaustiveKeep());
+
+    for (std::uint64_t seed = 83201; seed < 83203; ++seed)
+    {
+        const GameState s = OpeningState(deck, seed);
+        REQUIRE(std::string(ResolveProvider(s).Name()) == "WildPair");
+        REQUIRE(ResolveProvider(s).HasCleanupDiscardPolicy(s));
+        REQUIRE(ResolveProvider(s).ShipsBucketBottoming(s));
+        { ArmScope arm{{heurarm::WILDPAIR_BUCKET_BOTTOM, 0}}; CHECK_FALSE(ResolveProvider(s).ShipsBucketBottoming(s)); }
+        { ArmScope arm{{heurarm::WILDPAIR_BUCKET_DISCARD, 0}};
+          CHECK_FALSE(ResolveProvider(s).HasCleanupDiscardPolicy(s));
+          CHECK_FALSE(ResolveProvider(s).ShipsBucketBottoming(s)); }
+        for (int n = 1; n <= 2; ++n)
+        {
+            INFO("Wild Pair seed " << seed << " N = " << n);
+            int trials = -1;
+            // Default: the buckets, no trial games, identical to forcing the lever on.
+            const std::vector<int> dflt = RunBottom(prof, s, n, &trials);
+            CHECK(trials == 0);
+            CHECK(dflt == SequentialCleanupPicks(s, prof, n));
+            { ArmScope arm{{heurarm::BOTTOM_VIA_DISCARD, 1}}; CHECK(RunBottom(prof, s, n) == dflt); }
+            // MTG_BOTTOM_VIA_DISCARD=0: the shipped rollouts are back.
+            std::vector<int> roll;
+            { ArmScope arm{{heurarm::BOTTOM_VIA_DISCARD, 0}}; roll = RunBottom(prof, s, n, &trials); }
+            CHECK(trials > 0);
+            // MTG_WILDPAIR_BUCKET_BOTTOM=0: the same rollouts, never the stopgap.
+            { ArmScope arm{{heurarm::WILDPAIR_BUCKET_BOTTOM, 0}};
+              CHECK(RunBottom(prof, s, n, &trials) == roll); CHECK(trials > 0); }
+            // MTG_WILDPAIR_BUCKET_DISCARD=0: rollouts too (their trial games then discard by the generic ranking, so
+            // only the route is checked, not the pick).
+            { ArmScope arm{{heurarm::WILDPAIR_BUCKET_DISCARD, 0}}; RunBottom(prof, s, n, &trials); CHECK(trials > 0); }
+            // A keep table present: the ship default stands down and the rollouts decide.
+            CHECK(RunBottom(tabled, s, n, &trials) == roll);
+            CHECK(trials > 0);
+            { ArmScope arm{{heurarm::BOTTOM_VIA_DISCARD, 1}}; CHECK(RunBottom(tabled, s, n, &trials) == dflt); CHECK(trials == 0); }
+        }
+    }
+    // The levers are per deck: the Wild Pair lever leaves Cantrips shipping, and a non-opted deck stays on rollouts.
+    {
+        const Decklist ct = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath(kCtDeck));
+        const GameState s = OpeningState(ct, 83211);
+        ArmScope arm{{heurarm::WILDPAIR_BUCKET_BOTTOM, 0}};
+        CHECK(ResolveProvider(s).ShipsBucketBottoming(s));
+    }
+    {
+        const Decklist aa = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath(kAaDeck));
+        const MulliganProfile aprof = LoadDeckProfile(ResolveHeuristicDefaultsPath(kAaProf));
+        const GameState s = OpeningState(aa, 83101);
+        ArmScope arm{{heurarm::WILDPAIR_BUCKET_BOTTOM, 1}};
+        CHECK_FALSE(ResolveProvider(s).ShipsBucketBottoming(s));
+        int trials = -1;
+        RunBottom(aprof, s, 1, &trials);
+        CHECK(trials > 0);
     }
 }

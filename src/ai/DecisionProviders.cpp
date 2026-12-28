@@ -24420,6 +24420,18 @@ bool WildPairProvider::BucketDiscardOn()
 
 bool WildPairProvider::CleanupDiscardShedStable() const { return !BucketDiscardOn(); }
 
+// SHIPPED pre-keep-table bottoming (USER 2026-12-27: "we should slowly move to bucket bottoming, starting with Cantrips";
+// Wild Pair's buckets are USER-approved: "If I approved them then yes"; docs/design/bucket-bottoming-test-lever.md,
+// "Sized A/B: Wild Pair"). Bucket vs confounded shipped rollouts: std -0.002 +- 0.009, 2HG -0.008 +- 0.009 turns per
+// game (population); bottoming wall 19.4 -> 2.2 s (std) and 40.9 -> 5.9 s (2HG) per mulligan game. DEFAULT ON; =0
+// restores the clairvoyant rollouts. With the buckets themselves off (MTG_WILDPAIR_BUCKET_DISCARD=0) the rollouts come
+// back too, never the generic stopgap. A deck with a keep table is unaffected (AIEngine::BottomCards).
+bool WildPairProvider::ShipsBucketBottoming(const GameState& s) const
+{
+    static const bool on = EnvOn("MTG_WILDPAIR_BUCKET_BOTTOM", true);   // DEFAULT ON; =0 rollouts
+    return heurarm::Flag(heurarm::WILDPAIR_BUCKET_BOTTOM, on) && HasCleanupDiscardPolicy(s);
+}
+
 namespace
 {
 constexpr int kWpManaTarget = 6;   // Wild Pair's mana value: "spend either 6 or more mana in one turn"
