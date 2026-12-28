@@ -25,8 +25,8 @@ branch, `--force-with-lease`; never the shared branch; subagents never push phas
   `$S/ab15/r_*`): the two CONFIRM processes differ on 1,180 / 8,000 games.
 * v19 (= cdd1e1c0a): AA200 CONFIRM 2 threads twice + 1 thread: 0/200 differ, and gi 127 etc. equal the clean values;
   off v19 == off v18 (0/200). AA + Maze gi 0-99 at 2 threads (`$S/v19/inv2`) == the 32-thread pooled big run, all
-  three arms (0/200 each). `$S/v19/inv1` (1 thread) was still running at handoff: check `python3 $S/nd/wcmp.py
-  $S/ab19/big.<arm>.err $S/v19/inv1.<arm>.err` after `python3 $S/armsplit.py $S/v19/inv1`.
+  three arms (0/200 each), and so does the 1-thread run `$S/v19/inv1` (0/200 each, all three arms): thread
+  invariance holds at 1 / 2 / 32 threads (pooled, mixed decks and arms) for off, CONFIRM and FULL.
 * v19 pooled A/B (`$S/ab19/big.*`, seed 8960001, 8,000 games/arm): CONFIRM +1.5% CPU, play 0 faster / 1 slower
   (+1 turn); FULL +8.8%, 1 / 3 (+2). Over +25%: CONFIRM EDF +25.4; FULL EDF +48.9, Beasts +42.4, Sea +37.6, Jumbo +35.1.
 * d8 b0 (`$S/ab19/d8.*`): Cyclone gi 219 / 239 (FULL) recover. **Treasure Hunt gi 123 does NOT recover**: off T4,
@@ -34,7 +34,6 @@ branch, `--force-with-lease`; never the shared branch; subagents never push phas
 
 ## Running / queued jobs (all mine; lane jobs via scripts/box_lane.sh)
 
-* `$S/v19/val.sh` in the lane: inv1 (last run) -> `$S/v19/DONE`.
 * `$S/th/run.sh` (lane, 1 slot): TH gi 123 at d8 b0 with MTG_NC_SEARCH=0/1, all three arms, game logs in
   `$S/th/logs_nc{0,1}/` -> `$S/th/DONE`. Clairvoyance test for the one non-recovering game.
 * `$S/perf/run.sh` (lane, 1 slot): flat perf, EDF + Beasts 30 games, FULL vs off -> `$S/perf/*.top.txt`, `$S/perf/DONE`.
@@ -43,7 +42,7 @@ branch, `--force-with-lease`; never the shared branch; subagents never push phas
 
 ## Next, in order
 
-1. inv1 == big run (all arms) -> thread invariance at 1 / 2 / 32 threads complete. If any differ, the fix is incomplete.
+1. (done: inv1 == big run, all arms.)
 2. Treasure Hunt gi 123: if MTG_NC_SEARCH=1 makes off T5 too, it is clairvoyance (excepted). Otherwise root-cause
    with `MTG_LINEPAYS_WALKS_TRACE=4` (or the turn it diverges) on the d8 b0 game: which subset the trial vetoed that
    the off arm's native walk admitted, and whether off's realised line really paid it.

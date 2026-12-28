@@ -378,3 +378,15 @@ mover, so no 300-game follow-up and no slower game to replay. The fast path of `
 sink unconditionally (one more load), which also makes the trial's own strict counter redundant (removed; its
 depth guard stays). It is a play change in principle (wherever a search-time sink meets a nested sub-search), so the
 landing needs smoke + regression GT through the normal flow.
+
+### Thread invariance after the fix (v19)
+
+AA200 (seed 8940001) CONFIRM at 2 threads twice and at 1 thread: identical per-game digests and units (0/200), and the
+previously contaminated games (gi 127-142) take their clean values; off v19 == off v18. AA + Maze's End gi 0-99 of the
+A/B's seed, all three arms, at 2 threads (`$S/v19/inv2`) and at 1 thread (`$S/v19/inv1`): equal to the 32-thread
+pooled run's games on digest and units, 0/200 per arm per configuration.
+
+### Slower games at d8 b0 (v19)
+
+Cyclone gi 219 / 239 (FULL) recover (T4 = off). Treasure Hunt gi 123 does not: off T4, CONFIRM T5, FULL T5 at d8 b0.
+The MTG_NC_SEARCH=1 clairvoyance check is queued (`$S/th/`); open for handoff 6.
