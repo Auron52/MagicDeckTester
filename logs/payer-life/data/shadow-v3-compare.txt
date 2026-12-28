@@ -1,0 +1,14 @@
+identity: 12 jobs identical, 0 differ, 5 with different units, 0 unpaired; 120 games per arm
+   cmc_burn c000: units noshadow 27786 shadow 27426
+   cmc_burn c010: units noshadow 20249 shadow 20238
+   melira_pod c000: units noshadow 645449 shadow 644543
+   melira_pod c010: units noshadow 613848 shadow 613665
+   selesnya_lifegain c010: units noshadow 37173 shadow 37059
+
+deck                         games    off s noshadow s  shadow s  release cost before    after check saves
+cmc_burn                        20        -        4.3       4.5                    -        -       +3.9%
+eldrazi_displacer_flicker       20        -       18.8      19.3                    -        -       +2.5%
+elves                           20        -        4.4       4.7                    -        -       +5.6%
+fungus                          20        -        4.7       3.8                    -        -      -19.1%
+melira_pod                      20        -       49.4      59.5                    -        -      +20.5%
+selesnya_lifegain               20        -       10.6      10.2                    -        -       -3.4%

@@ -1,0 +1,21 @@
+class totals (base -> new):
+  CONTINUATION-DIFFERS         6 ->       6
+  DOMINATED-LAND             706 ->     706
+  DOMINATED-LIFE            1375 ->    1373
+  DROP-COVERED                 9 ->       9
+per deck changes:
+  melira_pod                 DOMINATED-LIFE 1375->1373
+flags opened at decisions also audited in base (by class): Counter()
+flags opened at decisions not flagged in base (by class): Counter()
+DOMINATED-LIFE decisions: base 11 new 11 closed 0 opened 0
+   still/new: ('melira_pod', '7310004', '3', '3', '1')
+   still/new: ('melira_pod', '7310005', '4', '4', '1')
+   still/new: ('melira_pod', '7310007', '6', '5', '1')
+   still/new: ('melira_pod', '7310008', '7', '5', '1')
+   still/new: ('melira_pod', '7310009', '8', '5', '1')
+   still/new: ('melira_pod', '7310010', '9', '4', '1')
+   still/new: ('melira_pod', '7310013', '12', '4', '1')
+   still/new: ('melira_pod', '7310014', '13', '5', '1')
+   still/new: ('melira_pod', '7310016', '15', '4', '1')
+   still/new: ('melira_pod', '7310017', '16', '4', '1')
+   still/new: ('melira_pod', '7310019', '18', '4', '1')

@@ -1,0 +1,42 @@
+class totals (base -> new):
+  CAPPED                      68 ->      73
+  CAPPED-DECISION            826 ->     792
+  CONTINUATION-DIFFERS        34 ->       6
+  DOMINATED-LAND            1068 ->     947
+  DOMINATED-LIFE           10361 ->    1473
+  DOMINATED-OTHER             26 ->      23
+  DROP-COVERED               166 ->     164
+  ENUM-GAP                     2 ->       2
+  ORACLE-GAP                 251 ->       0
+  PHANTOM                    147 ->     147
+  UNMODELED                 1369 ->    1383
+per deck changes:
+  eldrazi_displacer_flicker  CAPPED 68->73, CAPPED-DECISION 826->792, DOMINATED-LAND 110->124, DOMINATED-LIFE 241->100, DOMINATED-OTHER 26->23, DROP-COVERED 84->90, UNMODELED 1369->1383
+  fungus                     DOMINATED-LAND 4->2
+  landfall_elementals        DOMINATED-LAND 398->115, DOMINATED-LIFE 56->0, DROP-COVERED 67->59
+  melira_pod                 CONTINUATION-DIFFERS 34->6, DOMINATED-LAND 556->706, DOMINATED-LIFE 10064->1373, ORACLE-GAP 251->0
+flags opened at decisions also audited in base (by class): Counter({'DOMINATED-LAND': 12, 'CAPPED': 4, 'UNMODELED': 4, 'DOMINATED-OTHER': 1})
+flags opened at decisions not flagged in base (by class): Counter()
+DOMINATED-LIFE decisions: base 37 new 22 closed 15 opened 0
+   still/new: ('eldrazi_displacer_flicker', '7310001', '0', '4', '1')
+   still/new: ('eldrazi_displacer_flicker', '7310004', '3', '4', '1')
+   still/new: ('eldrazi_displacer_flicker', '7310005', '4', '3', '1')
+   still/new: ('eldrazi_displacer_flicker', '7310006', '5', '4', '1')
+   still/new: ('eldrazi_displacer_flicker', '7310011', '10', '2', '1')
+   still/new: ('eldrazi_displacer_flicker', '7310013', '12', '4', '1')
+   still/new: ('eldrazi_displacer_flicker', '7310014', '13', '3', '1')
+   still/new: ('eldrazi_displacer_flicker', '7310015', '14', '3', '1')
+   still/new: ('eldrazi_displacer_flicker', '7310016', '15', '3', '1')
+   still/new: ('eldrazi_displacer_flicker', '7310018', '17', '4', '1')
+   still/new: ('eldrazi_displacer_flicker', '7310019', '18', '4', '1')
+   still/new: ('melira_pod', '7310004', '3', '3', '1')
+   still/new: ('melira_pod', '7310005', '4', '4', '1')
+   still/new: ('melira_pod', '7310007', '6', '5', '1')
+   still/new: ('melira_pod', '7310008', '7', '5', '1')
+   still/new: ('melira_pod', '7310009', '8', '5', '1')
+   still/new: ('melira_pod', '7310010', '9', '4', '1')
+   still/new: ('melira_pod', '7310013', '12', '4', '1')
+   still/new: ('melira_pod', '7310014', '13', '5', '1')
+   still/new: ('melira_pod', '7310016', '15', '4', '1')
+   still/new: ('melira_pod', '7310017', '16', '4', '1')
+   still/new: ('melira_pod', '7310019', '18', '4', '1')

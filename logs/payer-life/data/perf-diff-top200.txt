@@ -1,0 +1,203 @@
+# perf cycles:u samples, release off vs on, CMC Burn + Fungus + Selesnya 120 games each (Profile build a4306eb20)
+# total off 75785 on 100851 diff 25066
+# diff  off  on  symbol
+   1273    3445    4718  ApplyPlanDirectBody(GameState&, TurnSolver::Plan const&, TurnSolver::Plan const&, bool, std::vector<Action, std::allocator<Action> >*, BpPrefixSnap*, BpPrefixSn
+   1098    2190    3288  __memmove_avx512_unaligned_erms |- -
+    954    2920    3874  BuildSimKeyBase(GameState const&, int, bool) |- -
+    718    1200    1918  GameState::operator=(GameState const&) [clone .isra.0] |- -
+    513    1133    1646  operator new(unsigned long) |- -
+    468     918    1386  bool TapForCostSharedOnceImpl(GameState&, ManaCost const&, bool, unsigned long, ManaPool*, bool)::{lambda(auto:1&, Color, bool, bool)#1}::operator()<{lambda(aut
+    405    1131    1536  (anonymous namespace)::CollectActivationKeys(GameState const&, int, Permanent const&, int&, std::vector<unsigned long, std::allocator<unsigned long> >&) |- -
+    340    2121    2461  CollectActions(GameState const&, bool, bool, bool, bool) |- -
+    298      57     355  ApplyPlanDirectLifePay(GameState&, TurnSolver::Plan const&, bool, std::vector<Action, std::allocator<Action> >*, BpPrefixSnap*, BpPrefixSnap const*, int, bool*,
+    269     551     820  TapForCostSharedOnceImpl(GameState&, ManaCost const&, bool, unsigned long, ManaPool*, bool) |- -
+    228     477     705  (anonymous namespace)::ManaCacheKey(GameState const&, ManaCost const&, bool, unsigned long, int, bool, bool, ManaPool const&, unsigned long&, unsigned long&, st
+    217     650     867  TurnSolver::BatchPrepayMainCasts(GameState&, std::vector<Action, std::allocator<Action> > const&, bool, bool, bool) |- -
+    200     379     579  std::vector<Card, std::allocator<Card> >::operator=(std::vector<Card, std::allocator<Card> > const&) [clone .isra.0] |- -
+    191     406     597  TapForCostSharedCore(GameState&, ManaCost const&, bool, ManaPool*, bool) |- -
+    184    1207    1391  EnumeratePlansCoreOnBoard(GameState const&, bool, bool) |- -
+    178      95     273  Card::operator==(Card const&) const |- -
+    171     100     271  ManaCost::operator==(ManaCost const&) const |- -
+    168     218     386  std::vector<int, std::allocator<int> >::operator=(std::vector<int, std::allocator<int> > const&) [clone .isra.0] |- -
+    164     584     748  operator delete(void*, unsigned long) |- -
+    161     346     507  TurnSolver::ComputePlanTraits(GameState const&, std::vector<Action, std::allocator<Action> > const&) |- -
+    160    1030    1190  AppendSubdecisionAxes(GameState const&, bool, std::vector<TurnSolver::Plan, std::allocator<TurnSolver::Plan> >&, bool, PbLazyLayout*) |- -
+    159     383     542  FsOrderSig(GameState const&) |- -
+    157     404     561  TapForCostSharedImpl(GameState&, ManaCost const&, bool, ManaPool*, bool) |- -
+    154     613     767  PlanOpensBreakpoint(GameState const&, TurnSolver::Plan const&, bool) |- -
+    152      80     232  GameState::operator=(GameState&&) [clone .isra.0] |- -
+    148     432     580  BuildSimKeyBase(GameState const&, int, bool)::{lambda()#1}::operator()() const [clone .isra.0] |- -
+    146     246     392  SnapPayFields(std::vector<Permanent, std::allocator<Permanent> > const&, std::vector<PermPaySnap, std::allocator<PermPaySnap> >&) |- -
+    144     183     327  EffectiveProduces(GameState const&, int, CardDefinition const&, bool) |- -
+    141     195     336  TapSourceIntoFloat(GameState&, int, Permanent&, CardDefinition const&, Color, ManaPool&, ManaPool*, bool, std::vector<int, std::allocator<int> > const*) |- -
+    138     340     478  PayContextDigest() |- -
+    137     284     421  TapForCostBacktrackTop(GameState&, ManaCost const&, bool, ManaPool, std::vector<Color, std::allocator<Color> > const*, std::unordered_set<TapBacktrackMemoKey, T
+    134     297     431  FireOnCastTriggers(GameState&, CardDefinition const&, int, int*, bool) |- -
+    129     567     696  SimulateEndAndStartNextTurn(GameState&, CrossingResume) |- -
+    127     292     419  TapForCostSharedBody(GameState&, ManaCost const&, bool, ManaPool*, bool)::{lambda()#1}::operator()() const |- -
+    125     207     332  BuildBreakpointKey(GameState const&, bool, bool) |- -
+    123     139     262  ApplyPreTapImpl(GameState&, TurnSolver::PreTap const&, bool, HumanPreTapOffer const*, int) |- -
+    123     400     523  ComputeLordBonus(Card const&, GameState const&, int, bool, Permanent const*, std::vector<int, std::allocator<int> > const*, std::vector<int, std::allocator<int>
+    123     290     413  free |- -
+    113     181     294  TapForCostShared(GameState&, ManaCost const&, bool, ManaPool*, bool) |- -
+    112     226     338  manaoracle::(anonymous namespace)::BuildSources(GameState const&, bool, std::vector<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char
+    107     186     293  LandAuraBonus(GameState const&, Permanent const&) |- -
+    106     726     832  GameState::GameState(GameState const&) |- -
+    105     149     254  FireEtbWatchers(GameState&, int, int, bool) |- -
+    105     294     399  LandTypeChangedToIsland(GameState const&, Permanent const&) |- -
+    105     313     418  LiveManaGrant(GameState const&, int) |- -
+     99     281     380  FoldPhysicalCards(TranspositionTable::Key&, GameState const&) |- -
+     99     177     276  HasHasteFromLords(Card const&, std::vector<Permanent, std::allocator<Permanent> > const&, int, bool, std::vector<int, std::allocator<int> > const*) |- -
+     98     227     325  SpendFloatingTowardCost(ManaPool&, ManaCost&, bool) |- -
+     94      35     129  GameState::operator==(GameState const&) const |- -
+     94     189     283  PlayableTopSpellNumber(GameState const&) |- -
+     91     240     331  Player::operator=(Player const&) [clone .isra.0] |- -
+     91      92     183  TurnSolver::CastPutACardPermanent(std::vector<int, std::allocator<int> > const&, GameState const&, std::__cxx11::basic_string<char, std::char_traits<char>, std:
+     90     198     288  LiveSacPayOutlet(GameState const&, int) |- -
+     90     155     245  std::_Hash_bytes(void const*, unsigned long, unsigned long) |- -
+     90     262     352  std::_Hashtable<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::pair<std::__cxx11::basic_string<char, std::char_traits<cha
+     89     260     349  TapForCostBacktrackWorker(GameState&, ManaCost const&, bool, ManaPool, std::vector<Color, std::allocator<Color> > const*, std::unordered_set<TapBacktrackMemoKey
+     87     192     279  BpAvailablePermAbilityModes(GameState const&, Permanent const&, CardDefinition const&, ManaPool const&) |- -
+     86     141     227  GenericProvider::ManaSourceRank(GameState const&, CardDefinition const&) const |- -
+     85     130     215  EffectiveProducesFor(GameState const&, int, CardDefinition const&, Permanent const*, bool) |- -
+     79     183     262  GameState::~GameState() |- -
+     79     308     387  GatherBoardSources(std::vector<Permanent, std::allocator<Permanent> > const&, int) |- -
+     79     177     256  SacrificeDepletedLands(GameState&) |- -
+     77      90     167  CommitPaySacSacrifices(GameState&, int) |- -
+     75     101     176  FireOwnEtbTriggersBody(GameState&, int, int, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, int) |- -
+     75     155     230  ManaDefOf(GameState const&, Permanent const&, ManaGrant const&) |- -
+     74     200     274  __strcmp_evex |- -
+     73     296     369  __memcmp_evex_movbe |- -
+     72     120     192  manaoracle::(anonymous namespace)::AddCostColors(int&, ManaCost const&) |- -
+     68     144     212  ActLineHoldMask(GameState const&, ManaCost const&) |- -
+     68     160     228  manaoracle::(anonymous namespace)::PayEnum::Dfs(unsigned long, int const*, int) |- -
+     66      37     103  GameState::GameState(GameState&&) |- -
+     66     291     357  malloc |- -
+     65     683     748  SimulateUpkeepAfterArrivals(GameState&) |- -
+     64     133     197  manaoracle::RefinePaymentImpl(GameState const&, GameState const&, ManaCost const&, bool, bool, int, bool, manaoracle::PayOption&) |- -
+     63     166     229  HasAnyDigSource(GameState const&) |- -
+     61     100     161  bool std::operator==<char, std::char_traits<char>, std::allocator<char> >(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&
+     60      98     158  manaoracle::(anonymous namespace)::CoversBoards(GameState const&, GameState const&, bool, bool*) |- -
+     59     182     241  ActionFoldSig(Action const&) |- -
+     59      81     140  TapForCostSharedOnceImpl(GameState&, ManaCost const&, bool, unsigned long, ManaPool*, bool)::{lambda(ManaPool const&, bool, bool)#1}::operator()(ManaPool const&
+     58     176     234  BuildSubsetFilterPre(GameState const&, std::vector<Action, std::allocator<Action> > const&) |- -
+     58      92     150  manaoracle::(anonymous namespace)::UsefulColorMask(GameState const&, ManaCost const&) |- -
+     57     160     217  FinalizeFoldTags(GameState const&, std::vector<Action, std::allocator<Action> >&) |- -
+     57     128     185  std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >::_M_dispose() |- -
+     55     225     280  ApplyPlanDirect(GameState&, TurnSolver::Plan const&, bool, std::vector<Action, std::allocator<Action> >*, BpPrefixSnap*, BpPrefixSnap const*, int, bool*, TurnSo
+     55     177     232  OrchardPaymentTriggerScope::OrchardPaymentTriggerScope(GameState&) |- -
+     54     250     304  BuildColorFeasibility(GameState const&, bool, Permanent const*, bool) |- -
+     54      88     142  SacOutletEatHasValue(GameState const&, int, CardParams const&) |- -
+     54      89     143  std::_Hashtable<manaoracle::(anonymous namespace)::RefineKey, std::pair<manaoracle::(anonymous namespace)::RefineKey const, manaoracle::(anonymous namespace)::R
+     53      66     119  TapForCostSharedOnceImpl(GameState&, ManaCost const&, bool, unsigned long, ManaPool*, bool)::{lambda(Permanent const&, CardDefinition const&)#1}::operator()(Per
+     53     139     192  TurnSolver::SolveWithLookahead(GameState const&, bool, int, int, SearchBudget*, bool, bool, TranspositionTable*, int*, int*, TurnSolver::ObservedContinuation*) 
+     53     236     289  __strlen_evex |- -
+     53      99     152  lifechange::LockedNow(GameState const&, int) |- -
+     52     152     204  __memset_avx512_unaligned_erms |- -
+     51     139     190  AvailableManaPool(GameState const&, Permanent const*) |- -
+     50     118     168  AddSourceToPool(ManaPool&, GameState const&, CardDefinition const&, int, Permanent const*) |- -
+     50      40      90  BoardSources::~BoardSources() |- -
+     49      39      88  Permanent::operator==(Permanent const&) const |- -
+     49      75     124  __tls_init |- -
+     49      54     103  void std::__merge_sort_with_buffer<SpendFloatingTowardCost(ManaPool&, ManaCost&, bool)::Ent*, SpendFloatingTowardCost(ManaPool&, ManaCost&, bool)::Ent*, __gnu_c
+     48     216     264  SimulateOneCombatAfterTitan(GameState&, int, std::vector<int, std::allocator<int> >&, std::vector<DeclaredAttackTrigger, std::allocator<DeclaredAttackTrigger> >
+     47      79     126  TurnSolver::PostEntryActivationPending(GameState const&, std::vector<unsigned long, std::allocator<unsigned long> > const&) |- -
+     47     141     188  std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >::basic_string(std::__cxx11::basic_string<char, std::char_traits<char>, std::allo
+     46     114     160  GameState::GameState() |- -
+     46      69     115  PrepayWildTrueLoad(GameState const&, int, WildTrueRec&) |- -
+     46     114     160  TurnSolver::WritePostApplyStatePins(GameState&, TurnSolver::Plan const&) |- -
+     46      32      78  linepay::(anonymous namespace)::Transfer(GameState const&, GameState const&, GameState const&, GameState&, std::__cxx11::basic_string<char, std::char_traits<cha
+     46     109     155  std::vector<StackEntry, std::allocator<StackEntry> >::operator=(std::vector<StackEntry, std::allocator<StackEntry> > const&) [clone .isra.0] |- -
+     45      66     111  DrawHowlingMineCards(GameState&, int, GameLogger*) |- -
+     45     192     237  TurnSolver::SolveUncachedBody(GameState const&, bool, TurnSolver::GreedyPermit const&, bool, GameState const*) |- -
+     45     229     274  manaoracle::RefinePayment(GameState const&, GameState const&, ManaCost const&, bool, bool, manaoracle::PayOption&) |- -
+     44      35      79  CanTapNow(Permanent const&, std::vector<Permanent, std::allocator<Permanent> > const&, HasteSources const*) [clone .constprop.0] |- -
+     44     120     164  CardHasSubtype(Card const&, std::basic_string_view<char, std::char_traits<char> >) |- -
+     44     177     221  UntappedManaUpperBound(GameState const&, bool, unsigned long, int, std::vector<std::pair<int, int>, std::allocator<std::pair<int, int> > > const*) |- -
+     44      82     126  std::_Function_handler<void (std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, bool, bool, int, bool, int, std::__cxx11::b
+     43     122     165  ManaTapOfferFor(GameState const&, Permanent const&, bool, CardDefinition const**, bool) |- -
+     42      69     111  (anonymous namespace)::PayRefineSnap::Take(GameState const&, ManaPool const*) |- -
+     42      79     121  ApplyPlanDirectLinePay(GameState&, TurnSolver::Plan const&, bool, std::vector<Action, std::allocator<Action> >*, BpPrefixSnap*, BpPrefixSnap const*, int, bool*,
+     42      75     117  ManaSubtypeGateLive(GameState const&, int, CardDefinition const&) |- -
+     41     223     264  (anonymous namespace)::PayRefineAfter(GameState&, ManaCost const&, bool, ManaPool*, bool, (anonymous namespace)::PayRefineSnap const&) |- -
+     40      25      65  ConcretiseHumanFloat(GameState&, int, ConcreteSite) |- -
+     40     231     271  EffectiveSpellCostImpl(CardDefinition const&, GameState const&, int, ManaCost const*, int*, bool, int, bool, int) |- -
+     40     501     541  FSLineWin(GameState const&, int, int, int, bool, TranspositionTable*, FSLineCache*, SearchBudget*) |- -
+     40      21      61  LineCastCostTotal(std::vector<Action, std::allocator<Action> > const&) |- -
+     40      21      61  ScaledDorkCount(GameState const&, int, CardDefinition const&) |- -
+     40      24      64  linepay::(anonymous namespace)::InsertCKey(std::set<std::vector<int, std::allocator<int> >, std::less<std::vector<int, std::allocator<int> > >, std::allocator<s
+     39     133     172  OpponentHasLost(GameState const&) |- -
+     38      40      78  ApplyRewind::ApplyRewind(std::vector<Action, std::allocator<Action> > const*, bool const*, TurnSolver::PassiveBreakpointRecords const*) |- -
+     38      42      80  EnforceWorldRule(GameState&) |- -
+     38      44      82  ProviderHoldUpTargets(GameState const&, ManaCost const&, (anonymous namespace)::HoldTargets&) |- -
+     38     223     261  TurnSolver::Plan::~Plan() |- -
+     38      39      77  linepay::(anonymous namespace)::GenEnum::Next(GameState&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&, bool*) [clone .const
+     38      45      83  std::_Rb_tree_insert_and_rebalance(bool, std::_Rb_tree_node_base*, std::_Rb_tree_node_base*, std::_Rb_tree_node_base&) |- -
+     38      70     108  std::vector<int, std::allocator<int> >::_M_fill_assign(unsigned long, int const&) |- -
+     38     152     190  std::vector<int, std::allocator<int> >::vector(std::vector<int, std::allocator<int> > const&) |- -
+     37     123     160  DecisionUnpruned(UnprunedGate) |- -
+     37      51      88  TurnSolver::ApplyManaUnlockEquips(GameState&, std::vector<Action, std::allocator<Action> > const&, std::vector<Action, std::allocator<Action> >*) |- -
+     36     129     165  PlanSignatureFast(TurnSolver::Plan const&, bool, bool, bool, bool) |- -
+     36     163     199  std::vector<Action, std::allocator<Action> >::~vector() |- -
+     36     118     154  std::vector<Permanent, std::allocator<Permanent> >::operator=(std::vector<Permanent, std::allocator<Permanent> > const&) [clone .isra.0] |- -
+     36     175     211  std::vector<int, std::allocator<int> >::push_back(int const&) |- -
+     35       8      43  ApplyRewind::RestoreOutputs(std::vector<Action, std::allocator<Action> >*, BpPrefixSnap*, bool*, TurnSolver::PassiveBreakpointRecords*) const |- -
+     35     104     139  BuildDedupKeyBeforeLandSearchPins(GameState const&) |- -
+     35     105     140  manaoracle::(anonymous namespace)::PayFieldsDigest(GameState const&) |- -
+     35      85     120  std::vector<Permanent, std::allocator<Permanent> >::vector(std::vector<Permanent, std::allocator<Permanent> > const&) |- -
+     34      66     100  ManaPool::AddPool(ManaPool const&) |- -
+     34      12      46  Player::operator==(Player const&) const |- -
+     34      49      83  TurnSolver::ActivationTapReserve(GameState const&, std::vector<Action, std::allocator<Action> > const&) |- -
+     34      48      82  TurnSolver::Plan::Plan() |- -
+     34     240     274  TurnSolver::Plan::Plan(TurnSolver::Plan&&) |- -
+     34      97     131  bool PlayLandCore<PlayLandFromHand(GameState&, unsigned long, CardDefinition const&, LandPlayOptions const&)::{lambda()#1}>(GameState&, Card const&, CardDefinit
+     33      98     131  AddSourceToPool(ManaPool&, GameState const&, CardDefinition const&, int, Permanent const*)::SnowTag::~SnowTag() |- -
+     33      54      87  ManaPool::Add(Color, int) |- -
+     33     124     157  TapFlowInfeasible(GameState const&, ManaCost const&, bool, ManaPool const&, std::vector<Color, std::allocator<Color> > const*, unsigned long, std::vector<std::p
+     33      84     117  int& std::vector<int, std::allocator<int> >::emplace_back<int>(int&&) [clone .isra.0] |- -
+     33      33      66  std::_Rb_tree<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::pair<std::__cxx11::basic_string<char, std::char_traits<char>
+     32      75     107  PermanentManaYield(GameState const&, Permanent const&, CardDefinition const&) |- -
+     32      20      52  TapForCostBacktrackPass(GameState&, ManaCost const&, bool, ManaPool, std::vector<Color, std::allocator<Color> > const*, std::unordered_set<TapBacktrackMemoKey, 
+     32      42      74  std::__detail::_Prime_rehash_policy::_M_need_rehash(unsigned long, unsigned long, unsigned long) const |- -
+     31     147     178  Action::Action(Action const&) |- -
+     31      28      59  DepletionSbaAtResolution::~DepletionSbaAtResolution() |- -
+     31      17      48  LineHasteTakerCount(std::vector<Action, std::allocator<Action> > const&) |- -
+     31      98     129  PayableCastOrderCoreImpl(GameState const&, std::vector<Action, std::allocator<Action> > const&, std::vector<int, std::allocator<int> >&, std::vector<InternedNam
+     31      74     105  linepay::CastPre(GameState const&, ManaCost const&, bool, Card const&, int, int, char const*, char const*, int, bool, int, bool) [clone .part.0] |- -
+     30     165     195  Action::~Action() |- -
+     30      55      85  BankFoldTapAll(GameState&, bool, bool, GameLogger*, char const*, bool) |- -
+     30      41      71  NoteDoublerDeferPayableExact(GameState&, std::vector<Action, std::allocator<Action> > const&, bool, bool, bool) |- -
+     30      51      81  OrchardPaymentTriggerScope::~OrchardPaymentTriggerScope() |- -
+     30      40      70  PerformLandSearch(GameState&, int, LandSearchSpec const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, int, char cons
+     29      24      53  LineFloatTapFirstPlan(GameState const&, ManaCost const&, bool, int&, unsigned long&) [clone .constprop.0] |- -
+     29      65      94  PlayLandFromHand(GameState&, unsigned long, CardDefinition const&, LandPlayOptions const&) |- -
+     29     174     203  ResolveCombatDamage(GameState&, std::vector<int, std::allocator<int> > const&, int, bool, int) |- -
+     29     106     135  std::vector<int, std::allocator<int> >::_M_move_assign(std::vector<int, std::allocator<int> >&&, std::integral_constant<bool, true>) [clone .isra.0] |- -
+     28      10      38  LineReducerCredit(GameState const&, std::vector<Action, std::allocator<Action> > const&, std::vector<int, std::allocator<int> > const&) |- -
+     28      23      51  SourceColorCapLive(GameState const&, Permanent const&, CardDefinition const&, unsigned char&, int&, unsigned long) |- -
+     28      47      75  TurnSolver::OwedActsJointPrepay(GameState&, std::vector<Action, std::allocator<Action> > const&) |- -
+     28     150     178  TurnSolver::Plan& std::vector<TurnSolver::Plan, std::allocator<TurnSolver::Plan> >::emplace_back<TurnSolver::Plan>(TurnSolver::Plan&&) [clone .isra.0] |- -
+     28      38      66  manaoracle::(anonymous namespace)::OracleScratch::OracleScratch(GameState const&) |- -
+     28      28      56  memmove@plt |- -
+     28      62      90  void std::__introsort_loop<__gnu_cxx::__normal_iterator<Library::ShuffleByKey(unsigned long)::Deco*, std::vector<Library::ShuffleByKey(unsigned long)::Deco, std
+     27      25      52  ApplyPayableCastOrder(GameState const&, std::vector<Action, std::allocator<Action> > const&, std::vector<int, std::allocator<int> >&) |- -
+     27     124     151  BuildAttackTapCtx(GameState const&, bool, int, std::vector<AttackingManaSource, std::allocator<AttackingManaSource> > const&, std::vector<Action, std::allocator
+     27      29      56  BuildBigOnlyCtx(GameState const&) |- -
+     27      44      71  PerformUpkeepMoveSelfCounters(GameState&) |- -
+     27      31      58  std::vector<IncineratorDamageTrigger, std::allocator<IncineratorDamageTrigger> >::operator=(std::vector<IncineratorDamageTrigger, std::allocator<IncineratorDama
+     26      41      67  CanTapNow(Permanent const&, std::vector<Permanent, std::allocator<Permanent> > const&, HasteSources const*) |- -
+     26      73      99  EnumeratePlansWithLandBase(GameState const&, bool, PbLazyLayout*) |- -
+     26      80     106  HasHasteFromEquip(Permanent const&, std::vector<Permanent, std::allocator<Permanent> > const&, int, std::vector<int, std::allocator<int> > const*) |- -
+     26      67      93  PerformUpkeepUntapAll(GameState&, bool, GameLogger*) |- -
+     26       3      29  PoDynamicDiscount(GameState const&, std::vector<Action, std::allocator<Action> > const&, std::vector<int, std::allocator<int> > const&) |- -
+     26      39      65  SubsetHasDuplicateSacSource(std::vector<Action, std::allocator<Action> > const&, std::vector<int, std::allocator<int> > const&, int, bool, unsigned int, DupComp
+     26       7      33  SubtypeSet::operator==(SubtypeSet const&) const [clone .part.0] |- -
+     26     133     159  SweepOrphanedAuras(GameState&) [clone .isra.0] |- -
+     26      24      50  linepay::(anonymous namespace)::RecList::emplace_back() |- -
+     26      45      71  manaoracle::(anonymous namespace)::MeasureFace(GameState const&, manaoracle::(anonymous namespace)::Face&) |- -
+     26     211     237  std::_Hashtable<unsigned long, std::pair<unsigned long const, (anonymous namespace)::ManaCacheEntry>, std::allocator<std::pair<unsigned long const, (anonymous n
+     26     238     264  std::vector<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::allocator<std::__cxx11::basic_string<char, std::char_traits<ch
+     25      16      41  DropOfHoneyStateCheck(GameState&) |- -
+     25      39      64  FireAttackOneOrMoreTokens(GameState&, int, std::vector<int, std::allocator<int> > const&) |- -
+     25      78     103  LensBonusCount(GameState const&, Permanent const&) [clone .part.0] |- -
+     25      12      37  SacPayPlanFodderCount(GameState const&, int, SacPayOutlet const&) |- -

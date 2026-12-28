@@ -431,6 +431,123 @@ Expected: the release's cost roughly halves (to ~8-10% on the three decks); the 
 LifeRelBetter, remain. Roughly neutral looks out of reach without dropping work the release needs, so the 1v1-only
 arm stays the fallback for the USER's decision.
 
+## 12. Can the release be made faster? (2026-12-28, session 5; USER: *"I'm okay with making it 1v1 specific potentially but I think we first evaluate if we can make it faster."*)
+
+**Answer: not with an exact change. Both exact folds of the first held pass were built, verified decision-exact, measured,
+and deleted (`a4306eb20`); a perf profile finds no non-essential hot spot; the release's cost is the held re-applies
+themselves.** Branch head `a4306eb20` (src `cb2c0b2b`) is the release exactly as before the shadow work (identity below).
+
+### 12.1 The two exits of pass 0 (measured, deleted)
+
+Pass 0 re-makes the payer's own line in 56% of armed lines (v2: 65,249 of 117,287), so folding those exactly was the
+obvious lever (section 11's proposal).
+* **The payment-level shadow** (`MTG_LINE_PAYER_LIFE_SHADOW`): each outermost payment that moved `t_alt` paid again under
+  the hold from a pre-payment copy; pass 0 skipped when all came out equal. VERIFY (120 games): BAD=0, P2DIFF=0. Live
+  (`v2`, 120 games x 2 arms): digests identical on 12/12 jobs; folded 22,738 of 69,274 armed lines (not folded: 32,432
+  an unequal held payment, 8,798 the line read the budget, 5,306 a `t_alt` move outside an outermost payment). Its cost:
+  448K pre-payment copies (274 ms) + 72K held payments (647 ms) + compares (98 ms), against ~1.0 s of pass 0 saved:
+  **CPU noshadow -> shadow -1.4..+4.2% per deck, i.e. neutral** (`data/shadow-v2-stats.txt`).
+* **The checkpoint kind** (`..._SHADOW_KIND=ckpt`): no pre-copy; the own line records each `t_alt` payment's result, pass 0
+  runs and is stopped after the last matching checkpoint. VERIFY (`v3v`): BAD=0 over 24,702 predictions. Live (`v3`):
+  digests identical 12/12; 22,880 folds, but each skips only the remainder of pass 0 after its last checkpoint (the
+  pained payment is usually the line's last), and 18,094 lines were refused for budget reads. By the counters that is
+  a few tenths of a percent of CPU; the measured column (`data/shadow-v3-compare.txt`) is lane noise (Melira +20.5%,
+  Fungus -19.1%: the process ran ~1.7x slower than during v2).
+* **Both moved work units on the same 5 of 12 jobs** (the fold arm always lower: CMC c000 27,786 -> 27,426, Melira c000
+  645,449 -> 644,543, ...). The handoff's suspect, the priced decision ceiling, is NOT the cause: `v2px` (both arms
+  `MTG_DECISION_PRICED_X=0`) shows the identical drift (`data/shadow-v2px-compare.txt`). The replayed work estimate
+  (taken from the cold own line) is not what the warm real pass 0 counts (VERIFY: WDIFF 6,799 / 24,357), so neither fold
+  is work-exact. Moot now: neither saved CPU, so the (i)/(ii) work-pricing question does not arise.
+* **Deleted** (dead levers): `MTG_LINE_PAYER_LIFE_SHADOW`, `_SHADOW_VERIFY`, `_SHADOW_KIND`, the heurarm slot,
+  `lifepay::t_shadow/t_shadow_depth/t_p2would/t_folds/ShadowPay`, the `t_p2would` sites in ManaPayment.cpp and
+  BatchPrepayMainCasts, and the shadow unit case (whose `folds_total > 0` assertion was the only failure of Windows CI
+  run 52303183683 on `e9969d9b0`). The oracle's `MTG_ORACLE_DOM_REVEAL_LIFE` (task 4) stays. **Identity of the deletion:**
+  the s1 batch's `on` chunks c000/c010 equal the pre-deletion binary's `noshadow` arm (v2) on all 12 jobs, digests AND
+  units.
+
+### 12.2 Where the CPU goes (perf, Profile build of `a4306eb20`)
+
+`perf record -e cycles:u` on CMC Burn, Fungus, Selesnya, 120 games each, release off vs on on the same games, 2 threads
+in the lane (`build/scratch/payer-life4/perf/`, per-symbol diff in `data/perf-diff-top200.txt`): 75,785 -> 100,851
+samples. The extra 25,066 by family: ordinary apply bodies (`ApplyPlanDirectBody`, plays, casts, triggers) 8.8%, GameState
+copies and allocation 18.9%, payment (greedy, joint prepay, refine trigger) 13.2%, sim / breakpoint / mana-cache keys
+7.1% (partly the payment refine's memo keys, `MidTurnStateKeyOfPayment`), plan enumeration 6.4% (the apply's own
+activation snapshots, and presumably LifeRelBetter's main-2 menus; the truncated stacks do not say), the refine's oracle enumeration 3.5%, combat 1.2%, and a long tail (41%) of the same machinery.
+The release's own code (`ApplyPlanDirectLifePay` self) is 1.2%. **There is no hot spot to cut: the extra CPU IS the held
+re-applies (pass 0, 1, 2) doing an ordinary apply's work**, which matches the instrumented split (section 11: one held
+pass costs about one own apply). A DWARF call-graph run was taken too, but its 16 KB stacks truncate before the
+release's frame, so it only confirms the leaf families.
+
+### 12.3 Cheaper exact formulations considered (none adoptable)
+
+* *Skip lines whose payments touch no life-costing source*: already the shape (no pain -> no pass; `no_alt` exit).
+* *Cheaper per-pass setup*: the entry copy and the reject's re-apply are ~0 (section 11); the pass IS the apply.
+* *Avoid whole-plan re-runs*: the shadow (re-pay one payment) and the checkpoints (stop pass 0 early) are exactly this,
+  and both are neutral (12.1). Resuming pass 0 at the first differing payment would need the apply to resume mid-cast,
+  which the apply cannot do; resuming at an action boundary saves only the prefix, and for multi-cast lines the joint
+  prepay pays every cast at the top.
+* *A tighter gate for pass 1* (Selesnya: 11,183 runs for 113 acceptances, ~30% of its pass time): pass 1 can only win when
+  a per-cast payment sees mana the joint prepay could not (a rock cast earlier, a hasty dork, a scaler a cast grows).
+  Writing that test is re-modelling the payer's source set, the duplicate-model shape section 11's spare-source bound
+  failed with (1,414 Fungus lines it called hopeless differed). Not shipped.
+* *A cheaper pip trigger*: `t_alt` is pip-level and the payment-level answer needs the payment run (that is the shadow).
+* *Budget-reading lines*: folding them would let a held pass's budget read come out differently than assumed. Not exact.
+
+### 12.4 The CPU table (s1: one pooled batch, `mtg.final` = `a4306eb20`, Release, `MTG_PGO=0`, 32 threads under the big-run lock, arms interleaved in 10-game chunks, seed 9740001, 300 games per deck per arm; `data/s1-cpu.txt`)
+
+| deck | release off (s) | on (s) | release cost | units | avg win turn off / on | outcome |
+|---|---:|---:|---:|---:|---|---|
+| Selesnya Lifegain | 123.1 | 153.1 | **+24.4%** | +1.44% | 4.590 / 4.590 | identical |
+| CMC Burn | 54.8 | 65.8 | **+20.1%** | +2.09% | 4.407 / 4.407 | identical |
+| Fungus | 103.4 | 122.6 | **+18.6%** | -0.27% | 4.513 / 4.513 | identical |
+| Melira Pod | 1,518.2 | 1,634.1 | +7.6% | +1.13% | 4.667 / 4.663 | 1 game a turn faster |
+| Eldrazi Displacer Flicker | 583.1 | 610.3 | +4.7% | +0.47% | 4.010 / 4.010 | identical |
+| Elves (no pain source: noise floor) | 48.4 | 47.6 | -1.6% | 0.00% | 4.173 / 4.173 | identical |
+
+Before / after this session's speed work: the same (nothing adopted; the shipped tree is identity-verified against the
+pre-shadow release). This is the cleanest measurement so far (pooled, 300 games, both arms side by side in one process);
+it replaces section 11's lane numbers (+16.8 / +18.0 / +20.3%).
+
+### 12.5 Census
+
+`mtg.final` (`a4306eb20`), the census1227 corpus (seed 7310001; light = Selesnya 40 games at 32 threads, heavy = EDF,
+Fungus, Landfall Elementals, Melira Pod 20 games at 20 threads), under the big-run lock 18:12-18:50 UTC;
+`logs/mana_oracle/plfinal-{light,heavy,melira-nolife}`, comparisons `data/plfinal-{light,heavy}-cmp.txt` and
+`data/plfinal-melira-reveal-cmp.txt` (exit 1 = MISS lines, the census's normal result).
+
+| deck | DOMINATED-LIFE census1227 -> now | decisions |
+|---|---:|---:|
+| Melira Pod | 10,064 -> 1,373 | 17 -> 11 |
+| Eldrazi Displacer Flicker | 241 -> 100 | 18 -> 11 |
+| Landfall Elementals | 56 -> 0 | 2 -> 0 |
+| Selesnya Lifegain | 50 -> 27 | 16 -> 7 |
+| Fungus | 0 -> 0 | - |
+| **total** | **10,411 -> 1,500 (-85.6%)** (section 3.1's final: 1,632, -84%; the EDF fixes of 10.3 add the rest) | **53 -> 29, 0 opened** |
+
+No flag of any class opened at a decision that was clean in the base. Opened flags at decisions already flagged in the
+base: DOMINATED-LAND 12, CAPPED 4, UNMODELED 4, DOMINATED-OTHER 1 (EDF and Melira; the LAND ones are the "life now right,
+land dominance shows" shape of section 3). ORACLE-GAP 251 -> 0 and CONTINUATION-DIFFERS 34 -> 6 on Melira are batch 9's.
+
+**The oracle's life reveal rule (`MTG_ORACLE_DOM_REVEAL_LIFE`, default ON, task 4): Melira 1,375 (rule off) -> 1,373
+(rule on), 0 decisions closed.** It works as written (a DOMINATED-LIFE candidate that taps a card taken off the top does not
+dominate), but section 10.4's hypothesis that the Melira residuals are mostly that reveal shape is refuted: only 2 flags
+are. The 11 Melira decisions (Birthing Pod / Chord of Calling turns with Kitchen Finks and Celes) remain open and
+untraced; the next step stays a single-game trace (`MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=<t>`) of 7310014 gi13 T5
+(the largest).
+
+### 12.6 Unit tests
+
+`mtg-test` built on `a4306eb20` (Release, lane); `-tc='*life*,*Aura*,*aura*,*1v1*'`: **409 / 409 cases, 29,714
+assertions, 0 failures** (the life release, painless-Aura-pip, EDF tap-ahead and 1v1-arm suites; the deleted shadow case is
+gone). `build/scratch/payer-life4/utest.log`.
+
+### 12.7 For the USER (the coordinator puts this to the USER; not decided here)
+
+ON everywhere vs 1v1-only (`MTG_LINE_PAYER_LIFE_1V1_ONLY=1`, byte-identical to the release off in goldfish, section
+10.2). In goldfish the release costs +19..24% CPU on the three Tomb / painland-heavy decks and +5..8% on EDF / Melira, buys
+one game a turn faster in 1,800 (Melira), and closes the oracle's DOMINATED-LIFE class (section 12.5). No exact way to
+make it materially cheaper was found (12.1-12.3).
+
 ## 5. For the USER
 
 1. **CPU -- your decision, now that the cache numbers are in (section 7).** The cache was built, verified exact and
@@ -476,3 +593,6 @@ Session 3, rebased onto `4df8cc9d7` (batch 9, "Payer strands"):
 `mtg-test` was built and run after the rebase (section 10.3): full binary 5,463/5,464 before the tap-ahead premise
 fix, then the EDF + life + Aura suites 89/89 and the **full binary on the final tree (`mtg-test.edf4`): 5,466 / 5,466
 cases, 3,917,745 assertions, 0 failed**.
+
+Session 5 (2026-12-28): `f593f3356`/`e9969d9b0` the shadow + checkpoint kind (measured, section 12.1); `a4306eb20` both
+deleted (no CPU saved), the oracle life reveal rule kept; section 12 + `make_cpu_manifest.py` / `cpu_compare.py`.

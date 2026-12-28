@@ -1,0 +1,2 @@
+[life-shadow] pays=0 precheck_skip=0 copies=0 shadows=78758 equal=25368 unequal=22314 exc=0 budget=0 ms=0.0 | lines=70893 folded=0 not_folded: dead=4653 uncovered=1126 budget=18094 | verify n=24702 BAD=0 WDIFF=0 P2DIFF=0
+[life-shadow-cost] copy ms=96.8 held ms=0.0 cmp ms=80.0 | alt moved with no shadow=0 | budget own reads=18094 preads=18094 binds=0 gw=4298 dw=4298; shadow reads=0 preads=0 binds=0 gw=0 dw=0

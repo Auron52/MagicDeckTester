@@ -1,0 +1,20 @@
+class totals (base -> new):
+  APPLY-DROP-ORDER             3 ->       3
+  CONTINUATION-DIFFERS        29 ->      29
+  DOMINATED-CREATURE          14 ->      13
+  DOMINATED-LAND              74 ->      71
+  DOMINATED-LIFE              50 ->      27
+  PHANTOM                      9 ->       9
+  UNMODELED                    3 ->       3
+per deck changes:
+  selesnya_lifegain          DOMINATED-CREATURE 14->13, DOMINATED-LAND 74->71, DOMINATED-LIFE 50->27
+flags opened at decisions also audited in base (by class): Counter()
+flags opened at decisions not flagged in base (by class): Counter()
+DOMINATED-LIFE decisions: base 16 new 7 closed 9 opened 0
+   still/new: ('selesnya_lifegain', '7310001', '0', '3', '1')
+   still/new: ('selesnya_lifegain', '7310010', '9', '3', '1')
+   still/new: ('selesnya_lifegain', '7310016', '15', '7', '1')
+   still/new: ('selesnya_lifegain', '7310017', '16', '4', '1')
+   still/new: ('selesnya_lifegain', '7310029', '28', '3', '1')
+   still/new: ('selesnya_lifegain', '7310037', '36', '5', '1')
+   still/new: ('selesnya_lifegain', '7310038', '37', '3', '1')
