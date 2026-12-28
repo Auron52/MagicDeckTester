@@ -408,6 +408,7 @@ const char* MsgKindName(MsgKind k)
     case MsgKind::HandExile: return "hand-exile";          // W3-ZN
     case MsgKind::LibExile: return "library-exile";
     case MsgKind::ShuffleDraw: return "shuffle-draw";
+    case MsgKind::Petrify: return "petrify";               // Gorgons (Xathrid Gorgon)
     }
     return "?";
 }
@@ -771,6 +772,12 @@ PublicView Snapshot(const GameState& s)
         // Gorgons (Vraska the Unseen +1): the deterrent is public and lasts through the OTHER side's turn -- its attack
         // search (ResolveCombatDamage on its own state) reads the bit off this projection (def_absent: never the def).
         q.walker_dmg_destroys = p.walker_dmg_destroys;
+        // Gorgons (Xathrid Gorgon): PETRIFIED is public and indefinite. The projection card is built from the printed base
+        // (colour, types, no Defender), so the bit travels and the receiving state's type-statics refresh applies layers
+        // 4 / 5 / 6 there (Project refreshes when a projection arrives petrified); the P16 chokepoints read the bit
+        // directly. The counter count travels too (TotalCountersOn).
+        q.petrified              = p.petrified;
+        q.petrification_counters = p.petrification_counters;
         // R2-33: a planeswalker's loyalty is public and is what the other side attacks / burns; before this a projected
         // walker had loyalty 0, so one point of damage there killed the real one (Diff sent its death).
         q.loyalty           = p.loyalty;
@@ -856,6 +863,8 @@ Given Project(GameState& s, const PublicView& v)
         for (const auto& [num, st] : p15_stamps)   // P15: keep a surviving projection's 7b timestamp
         { if (num == pp.perm.card.m_number) { s.battlefield.back().ts_stamp = st; break; } }
         g.perms.emplace_back(pp.perm.card.m_number, pp.perm.tapped);
+        // Gorgons (Xathrid): the petrify baseline Diff measures from.
+        if (pp.perm.petrified) { g.petrified.emplace_back(pp.perm.card.m_number, static_cast<int>(pp.perm.petrification_counters)); }
         if (pp.perm.islandize_target != 0) { s.deck_has_islandize = true; }   // a stamp: true is always sound
         // An Image can copy Incinerator even when the opponent's deck has no printed copy.
         // Its projected trigger needs damage history on this active side.
@@ -876,6 +885,9 @@ Given Project(GameState& s, const PublicView& v)
     }
     // W3-CC: our LENT cards' views are our real cards (their abilities act on our turn; a departure goes to our zone).
     if (HydrateLentViews(s) > 0 && s.deck_has_type_statics) { RefreshTypeStatics(s); }
+    // Gorgons (Xathrid Gorgon): a projection arriving petrified gets its layers 4 / 5 / 6 here (its card is the printed
+    // base). Only when one exists -> every other game is unchanged.
+    else if (!g.petrified.empty() && s.deck_has_type_statics) { RefreshTypeStatics(s); }
     // W3-MODAL (C8): the other side's permanents we control (Diff reports each one that leaves).
     for (const Permanent& p : s.battlefield) { if (StolenHere(p)) { g.stolen.push_back(p.card.m_number); } }
     // WP8 (R2-16): the other side searched since our last turn.
@@ -1264,6 +1276,15 @@ std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vecto
                 const bool now = LandTypeChangedToIsland(s, p);
                 const bool was = std::find(g.island.begin(), g.island.end(), num) != g.island.end();
                 if (now != was) { out.push_back(Msg{ MsgKind::Island, own, now ? 1 : 0, p.card.m_name.str() }); }
+            }
+            // Gorgons (Xathrid Gorgon): the projection was petrified here (our Xathrid on our turn), or got another
+            // petrification counter: the owner's real permanent takes the effect and the counter count (absolute).
+            if (p.petrified)
+            {
+                int was_pc = -1;
+                for (const auto& [pn, pc] : g.petrified) { if (pn == num) { was_pc = pc; break; } }
+                if (was_pc < 0 || was_pc != static_cast<int>(p.petrification_counters))
+                { out.push_back(Msg{ MsgKind::Petrify, own, static_cast<int>(p.petrification_counters), p.card.m_name.str() }); }
             }
             continue;
         }
@@ -1761,6 +1782,23 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
             name = m.name;
             applied = ApplyZoneMsg(s, m, log) ? 1 : 0;
             break;
+        case MsgKind::Petrify:
+        {
+            // Gorgons (Xathrid Gorgon): our permanent was petrified in the other state (the effect is indefinite: it
+            // survives Xathrid and the counter). Set the effect and the counter count on our REAL permanent and refresh
+            // the type statics (layer 4 Artifact, 5 colorless, 6 Defender). A permanent that left meanwhile: nothing.
+            const int bi = FindBf(s, m.number);
+            if (bi < 0 || s.battlefield[static_cast<std::size_t>(bi)].controller_index != s.active_player_index) { break; }
+            Permanent& q = s.battlefield[static_cast<std::size_t>(bi)];
+            name = q.card.m_name.str();
+            q.petrified = true;
+            q.petrification_counters = static_cast<std::uint8_t>(std::clamp(m.amount, 0, 3));
+            s.deck_has_type_statics = true;                       // a stamp: true is always sound
+            s.deck_act_statics |= GameState::kActStaticPetrify;   // (ArmCrossSide already set both for a Xathrid list)
+            RefreshTypeStatics(s);
+            applied = 1;
+            break;
+        }
         case MsgKind::Loyalty:
         {
             // R2-33: our planeswalker lost `amount` loyalty in the other state (its projection was attacked or burned

@@ -153,7 +153,7 @@ TEST_CASE("W3-ZN ZoneReadsOf arms the zone view for the opponent-zone cards (and
 TEST_CASE("W3-ZN wire version 6: the new messages and the Steal reanimate sub-kind (5) round-trip")
 {
     EnsureCardsLoadedZn();
-    CHECK(duel::wire::kVersion == 6);
+    CHECK(duel::wire::kVersion >= 6);   // Gorgons (Xathrid) bumped it to 7: the kinds here still round-trip
     for (const duel::MsgKind k : { duel::MsgKind::HandExile, duel::MsgKind::LibExile, duel::MsgKind::ShuffleDraw })
     {
         duel::Msg m;

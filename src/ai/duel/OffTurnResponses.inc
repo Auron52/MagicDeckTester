@@ -612,6 +612,26 @@ void AbilityOptions(const MenuCtx& c, const std::vector<int>& unusable, std::vec
                 }
             }
         }
+        // GORGONS: XATHRID GORGON'S PETRIFY (implementer i4; SpellEffects.h "GORGONS: PETRIFY"). "{2}{B}, {T}: ... target
+        // creature ... gains defender and becomes a colorless artifact ... Its activated abilities can't be activated."
+        // Instant speed, so offered in every off-turn window (AllOffWindows: the non-damage removal default): before
+        // attacks (the draw step / beginning of combat) Defender stops the attack; any time it stops a creature's
+        // activated abilities (mana abilities too: a mana elf). One option per legal creature of X's (XTargets: the
+        // removal window rule, default OFF, and the identity fold); resolved in X's state, where the creature is X's REAL
+        // permanent (its petrify projects back to us at the next handoff). DISCLOSED: our own creatures are not offered
+        // here (petrifying our own creature on X's turn only costs us). Defender after attackers are declared does not
+        // remove an attacker (offered anyway: it still stops the creature's activations and future attacks).
+        if (pp.tap_petrify_target_cost.has_value() && tap_ok && !RespActBlocked(c, p) && RemovalSourceOk(c, src))
+        {
+            const ManaCost cost = EffectiveActivationCost(own, 0, p.card, *pp.tap_petrify_target_cost);
+            const std::uint32_t col = p.card.m_color_mask;
+            for (int t : XTargets(c, [&](const Permanent& q) { return TapPetrifyTargetLegal(X, 1, col, q); }))
+            {
+                if (c.window == Window::AfterCast && Narrow(c) && !SpellThreatens(c, src) && !In(SpellTargetNums(X, c.site), t)) { continue; }
+                PushAbility(c, unusable, src, /*tap=*/true, false, cost, 0, nm + " (petrify) -> " + NameOf(X, t),
+                            [t, col, nm](GameState& g) { (void)ResolveTapPetrify(g, 1, nm, col, t); }, {}, out, t);
+            }
+        }
 #if MTG_W3OFF_HAVE_W1_2
         // TAP PINGERS (PG4: Razorfin Hunter, Goblin Sharpshooter): the Lavamancer shape. Goblin Sharpshooter's "whenever
         // a creature dies, untap" does not fire for our projection during X's turn (G8: our triggers resolve after the
@@ -853,6 +873,7 @@ unsigned OffTurnWindows(const GameState& own)
         // Gorgons: Reaper of the Wilds -- deathtouch after blockers, hexproof in response to a spell (no {T}).
         if (pp.activate_self_deathtouch_cost.has_value()) { m |= WindowBit(Window::AfterBlockers); }
         if (pp.activate_self_hexproof_cost.has_value())   { m |= WindowBit(Window::AfterCast); }
+        if (pp.tap_petrify_target_cost.has_value() && !p.tapped) { m |= AllOffWindows(); }   // Gorgons: Xathrid's petrify
 #if MTG_W3OFF_HAVE_W1_2
         if (pp.tap_ping_damage > 0 && pp.tap_ping_any_target)
         { m |= WindowBit(Window::AfterAttackers) | WindowBit(Window::AfterBlockers) | WindowBit(Window::EndStep) | WindowBit(Window::AfterCast); }

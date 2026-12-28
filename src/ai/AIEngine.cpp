@@ -8943,6 +8943,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                   || a.ability_mode == Action::AbilityMode::TapBounceLegend         // Karakas's (W1-1 F)
                                   || IsTypedDestroyAbilityMode(a.ability_mode)                      // P1b destroy targets
                                   || IsMonstrosityMode(a.ability_mode)                              // Gorgons: trigger target
+                                  || IsTapPetrifyMode(a.ability_mode)                               // Gorgons: Xathrid's target
                                   || a.ability_mode == Action::AbilityMode::TapGrantArtifact        // Liquimetal's (P15)
                                   || a.ability_mode == Action::AbilityMode::GrantLifelink;          // Heliod's (duel, R2-64)
             const bool untap_land = a.ability_mode == Action::AbilityMode::UntapLand;

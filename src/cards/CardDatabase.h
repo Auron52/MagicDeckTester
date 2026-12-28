@@ -7063,6 +7063,11 @@ struct CardParams
     //     SEARCHED cast axis (Action::chosen_x); resolution ResolveDestroyEachNonlandMvLeX (both worlds, both sides,
     //     simultaneous through DestroyAllTogether). Never a mana reader (kSafe: it destroys our mana sources).
     bool destroy_each_nonland_mv_le_x = false;
+    // ---- Gorgons: Xathrid Gorgon -- PETRIFY (PermAbilityMode::TapPetrify; implementer i4) ----
+    //   tap_petrify_target_cost: "{cost}, {T}: Put a petrification counter on target creature. It gains defender and
+    //     becomes a colorless artifact in addition to its other types. Its activated abilities can't be activated."
+    //     The target is any creature (either side), SEARCHED (TapPetrifyTargetLegal). Absent = no such ability.
+    std::optional<ManaCost> tap_petrify_target_cost;
 };
 
 // P22 THE LAND-UNTAP REFUND PREDICATE (control-decks batch 5, shared core C1): how many lands a card's own arrival or

@@ -1596,6 +1596,8 @@ inline std::uint8_t CtlLayerBits(const CardParams& q)
     if (q.static_all_lands_creatures_1_1)               { b |= GameState::kCtlLayerLandCreature; }
     if (q.static_all_permanents_artifacts || !q.tap_grant_artifact_type_target.empty())
     { b |= GameState::kCtlLayerArtifact; }
+    // Gorgons: Xathrid Gorgon's petrify (Artifact in layer 4, colorless in 5, Defender in 6) rides the same refresh.
+    if (q.tap_petrify_target_cost.has_value()) { b |= GameState::kCtlLayerArtifact; }
     if (!q.all_lands_gain_basic_land_type.empty())      { b |= GameState::kCtlLayerLandTypes; }
     if (q.static_spend_mana_any_color || q.static_all_cards_colorless) { b |= GameState::kCtlLayerAnyColor; }
     if (q.enters_exchange_control_shared_type) { b |= GameState::kCtlExchangeWatcher; }   // P27 (not a layer; same stamp)
@@ -1618,6 +1620,8 @@ inline std::uint8_t ActStaticBits(const CardParams& q)
     { if (ab.effect == "wish_artifact_or_own_exile") { b |= GameState::kActStaticName; } }
     // P14 x P16 GLUE: Overwhelming Splendor's clause 3 (curse_enchanted_player_activation_lock, P14's param).
     if (q.curse_enchanted_player_activation_lock) { b |= GameState::kActStaticPlayer; }
+    // Gorgons: Xathrid Gorgon -- "Its activated abilities can't be activated" on a petrified object (mana abilities too).
+    if (q.tap_petrify_target_cost.has_value()) { b |= GameState::kActStaticPetrify; }
     return b;
 }
 // P16: the kind of ability an activation is (ActivationBlocked, defined beside LandTapSick below): a MANA ability
@@ -1655,6 +1659,7 @@ inline TypeStaticsPresent TypeStaticsOnBattlefield(const GameState& state)
     {
         const Permanent& p = state.battlefield[i];
         if (p.coated_artifact_eot || p.mv_animated_p0 || p.mv_animated_p1) { ++out.grants; }
+        else if (p.petrified) { ++out.grants; }   // Gorgons: Xathrid's petrify (layers 4 / 5 / 6 on the object)
         if (p.def_absent) { continue; }
         const CardDefinition* d = OriginalDefOf(p.card);
         if (d == nullptr) { continue; }
@@ -6251,6 +6256,7 @@ inline int TotalCountersOn(const Permanent& p)
     int n = 0;
     for (const Counter& c : p.counters) { n += c.count; }
     ForEachDedicatedCounterField(p, [&n](const char*, const int& v) { n += v; });
+    n += p.petrification_counters;   // Gorgons (Xathrid): a 2-bit field cannot bind the list's int& -- counted here
     return n;
 }
 
@@ -6264,6 +6270,7 @@ inline void RemoveAllCounters(Permanent& p)
 {
     p.counters.clear();
     ForEachDedicatedCounterField(p, [](const char*, auto& v) { v = 0; });
+    p.petrification_counters = 0;   // Gorgons (Xathrid): the counter goes; Permanent::petrified (the effect) STAYS
     p.loyalty = 0;
     RefreshCounterThresholdKeywords(p);
 }
@@ -12710,7 +12717,8 @@ struct ActProhibitors
     std::vector<InternedName> needle_names;   // the chosen names of every Needle (empty names skipped)
     std::uint8_t karn_ctrl_mask = 0;          // bit c = a Karn static controlled by player c
     std::uint8_t locked_players = 0;          // bit p = player p is activation-locked (Splendor; P14 glue)
-    bool Any() const { return !needle_names.empty() || karn_ctrl_mask != 0 || locked_players != 0; }
+    bool petrified_any = false;               // Gorgons: some battlefield permanent is petrified (Xathrid Gorgon)
+    bool Any() const { return !needle_names.empty() || karn_ctrl_mask != 0 || locked_players != 0 || petrified_any; }
 };
 // P14's hook (defined with the player Auras; declared again here so the order of the two blocks does not matter).
 inline bool PlayerActivationLocked(const GameState& state, int player);
@@ -12727,6 +12735,7 @@ inline ActProhibitors GatherActProhibitors(const GameState& s)
     }
     for (const Permanent& p : s.battlefield)
     {
+        if (p.petrified) { out.petrified_any = true; }   // Gorgons (a def-absent projection can be petrified too)
         if (p.def_absent) { continue; }
         // LookupCached: a prohibitor that is itself a creature under Humility reads its vanilla twin (P15) and so stops
         // applying -- right, it lost its abilities (CR 613.1f).
@@ -12750,6 +12759,9 @@ inline bool ActivationBlockedBy(const ActProhibitors& pr, const Card& source, co
                                 ActKind kind)
 {
     (void)activator;
+    // Gorgons (Xathrid Gorgon): "Its activated abilities can't be activated" -- EVERY kind, mana and loyalty included
+    // (it names no exception), granted abilities included; a per-object effect, so read off the source permanent.
+    if (pr.petrified_any && src_perm != nullptr && src_perm->petrified) { return true; }
     if (kind != ActKind::Mana)
     {
         for (const InternedName& n : pr.needle_names) { if (source.m_name == n) { return true; } }
@@ -12769,6 +12781,9 @@ inline bool ActivationBlocked(const GameState& s, const Card& source, const Perm
                               ActKind kind)
 {
     if (s.deck_act_statics == 0) { return false; }
+    // Gorgons: a petrified source is refused first (one bit; never set without Xathrid Gorgon, so every other deck's
+    // answer is unchanged), before the mana early exit below that is Karn's alone.
+    if (src_perm != nullptr && src_perm->petrified) { return true; }
     if (kind == ActKind::Mana && (s.deck_act_statics & GameState::kActStaticOppArtifacts) == 0) { return false; }
     const ActProhibitors pr = GatherActProhibitors(s);
     return pr.Any() && ActivationBlockedBy(pr, source, src_perm, activator, kind);
@@ -12790,6 +12805,9 @@ inline bool ActivationBlockedPerm(const GameState& s, const Permanent& p, ActKin
 // are the hottest code in the engine.
 inline bool ManaAbilityBlocked(const GameState& s, const Permanent& p)
 {
+    // Gorgons (Xathrid Gorgon): a petrified permanent's MANA abilities can't be activated either (a petrified Llanowar
+    // Elves / Birds of Paradise / animated land taps for nothing). One bit, never set without the card.
+    if (p.petrified) { return true; }
     if ((s.deck_act_statics & GameState::kActStaticOppArtifacts) == 0) { return false; }
     if (!p.card.HasType(CardType::Artifact)) { return false; }
     for (const Permanent& k : s.battlefield)
@@ -15883,7 +15901,8 @@ inline bool LandfallTargetFoldKey(const GameState& state, const Permanent& p, st
         || p.maze_shield_eot                                                      // W3-OFF: Maze
         || p.monstrous                                                            // Gorgons
         || p.temp_deathtouch                                                      // Gorgons: Reaper
-        || p.walker_dmg_destroys)                                                 { return false; }   // Gorgons: Vraska +1
+        || p.walker_dmg_destroys                                                  // Gorgons: Vraska +1
+        || p.petrified || p.petrification_counters != 0)                          { return false; }   // Gorgons (Xathrid)
     if (!mix_doom && (p.temp_haste || p.exile_at_end || p.sac_at_end_step
                       || p.destroy_at_end_if_attacked || p.unearthed))           { return false; }
     if (p.is_animated || p.echo_resolved)                                         { return false; }
@@ -16759,6 +16778,7 @@ inline std::string DescribeCountersOn(const Permanent& p)
         }
     }
     ForEachDedicatedCounterField(p, [&add](const char* name, const int& v) { add(v, name); });
+    add(p.petrification_counters, "petrification");   // Gorgons (Xathrid): the 2-bit field, outside the list
     return out;
 }
 
@@ -17949,6 +17969,29 @@ inline ProjectedPtMods ProjectionPtMods(const Permanent& p)
     return out;
 }
 
+// Gorgons (Xathrid Gorgon; implementer i4): the PRINTED definition of a card for the petrify undo -- its own definition,
+// else (a def-absent duel projection, named "<name> (opp)") the definition of its printed name; nullptr for a card with
+// neither (a definition-less token).
+inline const CardDefinition* PetrifyPrintedDefOf(const Card& c)
+{
+    if (const CardDefinition* d = CardDatabase::Instance().LookupCached(c)) { return d; }
+    static const std::string kSuffix = " (opp)";
+    const std::string& n = c.m_name.str();
+    if (n.size() > kSuffix.size() && n.compare(n.size() - kSuffix.size(), kSuffix.size(), kSuffix) == 0)
+    { return CardDatabase::Instance().Lookup(n.substr(0, n.size() - kSuffix.size())); }
+    return nullptr;
+}
+// Undo Card::kTsPetrified (layers 5 / 6 of Permanent::petrified): the printed colour back, Defender off unless printed.
+// A card with no definition at all (a definition-less token) keeps colorless and Defender: it is either still petrified
+// on the battlefield (the next re-apply sets exactly that again) or gone (a token off the battlefield ceases to exist).
+// Called with Humility's m_def already reset (RestoreTypeStatics' order), so the lookup reads the real definition.
+inline void RestorePetrifiedPrinted(Card& c)
+{
+    const CardDefinition* d = PetrifyPrintedDefOf(c);
+    if (d == nullptr) { return; }
+    c.m_color_mask = d->card.m_color_mask;
+    if (!d->card.HasKeyword(Keyword::Defender)) { c.RemoveKeyword(Keyword::Defender); }
+}
 // Undo what the last type-statics refresh added to this card (Card::m_ts_mask): exactly the bits it records, never a
 // type the card had of its own. Safe on any card in any zone; a no-op on a clean card.
 inline void RestoreTypeStatics(Card& c)
@@ -17959,6 +18002,7 @@ inline void RestoreTypeStatics(Card& c)
     if (m & Card::kTsAddedCreature)    { c.RemoveType(CardType::Creature); }
     if (m & Card::kTsAddedArtifact)    { c.RemoveType(CardType::Artifact); }   // P15 (Lattice / Liquimetal / Karn)
     if (m & Card::kTsAbilitiesLost)    { c.m_def = nullptr; }   // P15 (Humility): re-resolves the real definition
+    if (m & Card::kTsPetrified)        { RestorePetrifiedPrinted(c); }   // Gorgons: Xathrid (layers 5 / 6)
     if (m & Card::kTsSetPt)
     {
         c.m_power     = (m & Card::kTsHadPower) ? std::optional<int>(c.m_ts_saved_power) : std::nullopt;
@@ -18124,8 +18168,8 @@ inline bool RefreshTypeStaticsP15(GameState& state, const TypeStaticsPresent& ts
         Card& c = p.card;
         if (ts.ee && !c.IsEnchantment())
         { c.AddType(CardType::Enchantment); c.m_ts_mask |= Card::kTsAddedEnchantment; }
-        if ((ts.lattice || p.coated_artifact_eot) && !c.HasType(CardType::Artifact))
-        { c.AddType(CardType::Artifact); c.m_ts_mask |= Card::kTsAddedArtifact; }
+        if ((ts.lattice || p.coated_artifact_eot || p.petrified) && !c.HasType(CardType::Artifact))
+        { c.AddType(CardType::Artifact); c.m_ts_mask |= Card::kTsAddedArtifact; }   // Gorgons: + Xathrid's petrify
         if (p.mv_animated_p0 || p.mv_animated_p1)
         {
             if (!c.IsCreature()) { c.AddType(CardType::Creature); c.m_ts_mask |= Card::kTsAddedCreature; }
@@ -18147,6 +18191,18 @@ inline bool RefreshTypeStaticsP15(GameState& state, const TypeStaticsPresent& ts
         }
         if (ts.lp > 0 && c.IsLand() && !c.IsCreature())
         { c.AddType(CardType::Creature); c.m_ts_mask |= Card::kTsAddedCreature; }
+    }
+    // ---- LAYERS 5 / 6: Gorgons (Xathrid Gorgon) -- a petrified object is colorless (5) and gains Defender (6), on the
+    // copy (Card::kTsPetrified; RestoreTypeStatics undoes it from the printed definition). Indefinite: Permanent::petrified
+    // never clears on the battlefield. DISCLOSED: inside layer 6 the timestamp order against Humility is not modelled
+    // (Humility's ability loss hides the granted Defender whichever is newer: HasKeyword reads kTsAbilitiesLost).
+    for (Permanent& p : state.battlefield)
+    {
+        if (!p.petrified) { continue; }
+        Card& c = p.card;
+        c.m_color_mask = 0;
+        if (!c.HasKeyword(Keyword::Defender)) { c.AddKeyword(Keyword::Defender); }
+        c.m_ts_mask |= Card::kTsPetrified;
     }
     // ---- LAYER 6 ----
     if (ts.humility > 0)
@@ -18193,8 +18249,20 @@ inline bool RefreshTypeStaticsP15(GameState& state, const TypeStaticsPresent& ts
 // (hands, graveyards, exile) is scrubbed here, after the leave's triggers were evaluated. DISCLOSED: a card tucked into
 // a LIBRARY keeps the bit until it is drawn (it is then scrubbed from the hand at the next checkpoint). Gated on the
 // per-game stamp (kCtlLayerAbilityLoss): every deck without Humility pays one bit test.
+// Gorgons (Xathrid Gorgon): the same trap for a PETRIFIED card that left (colorless, Defender on the card until the
+// scrub): every hand / graveyard / exile card carrying Card::kTsPetrified gets its printed characteristics back (CR
+// 400.7). Gated on the per-game stamp (kActStaticPetrify): every deck without Xathrid pays one bit test.
+inline void ScrubPetrifiedOffBattlefield(GameState& state)
+{
+    if ((state.deck_act_statics & GameState::kActStaticPetrify) == 0) { return; }
+    auto scrub = [](std::vector<Card>& zone)
+    { for (Card& c : zone) { if (c.m_ts_mask & Card::kTsPetrified) { RestoreTypeStatics(c); } } };
+    for (Player& pl : state.players) { scrub(pl.hand); scrub(pl.graveyard); }
+    scrub(state.exile);
+}
 inline void ScrubAbilityLossOffBattlefield(GameState& state)
 {
+    ScrubPetrifiedOffBattlefield(state);   // Gorgons (its own gate; called first so neither gate hides the other)
     if ((state.deck_ctl_layers & GameState::kCtlLayerAbilityLoss) == 0) { return; }
     auto scrub = [](std::vector<Card>& zone)
     { for (Card& c : zone) { if (c.m_ts_mask & Card::kTsAbilitiesLost) { RestoreTypeStatics(c); } } };
@@ -57070,6 +57138,12 @@ inline bool TapGrantArtifactTargetLegal(const GameState& state, int controller, 
 inline bool TapGrantArtifactTargetLive(const GameState& state, int controller, const CardDefinition& src, int want);
 inline bool ResolveTapGrantArtifact(GameState& state, int controller, const CardDefinition& src,
                                     const std::string& src_name, int want);
+// Gorgons: Xathrid Gorgon's petrify (PermAbilityMode::TapPetrify) -- defined beside Liquimetal's resolver ("GORGONS:
+// PETRIFY"). `src_colors` = the source's colours now (protection from the source).
+inline bool TapPetrifyTargetLegal(const GameState& state, int controller, std::uint32_t src_colors, const Permanent& t);
+inline bool TapPetrifyTargetLive(const GameState& state, int controller, std::uint32_t src_colors, int want);
+inline bool ResolveTapPetrify(GameState& state, int controller, const std::string& src_name, std::uint32_t src_colors,
+                              int want);
 
 // ---- W1-8: THE CONFUSION SIDEBOARD ARTIFACTS (Treasure Vault, Relic of Progenitus, The Stone Brain) ---------------
 // THE PIN CARRIER for the four W1-8 activation modes (IsW18Mode): `x` = Action::chosen_x (Treasure Vault's X; Relic's
@@ -57512,6 +57586,14 @@ inline bool PermAbilitySourceLive(const GameState& state, int controller, int so
             if (ad == nullptr || ad->params.tap_grant_artifact_type_target.empty()) { return false; }
             if (!TapGrantArtifactTargetLive(state, controller, *ad, g_tap_target_pump_pin.target)) { return false; }
         }
+        // Gorgons: Xathrid Gorgon's petrify -- the source carries it and the pinned TARGET is still legal (CR 602.2b; a
+        // stale plan is a clean no-op, nothing paid or tapped). Unpinned (human play): any legal target.
+        if (IsTapPetrifyMode(mode))
+        {
+            const CardDefinition* ad = CardDatabase::Instance().LookupCached(p.card);
+            if (ad == nullptr || !ad->params.tap_petrify_target_cost.has_value()) { return false; }
+            if (!TapPetrifyTargetLive(state, controller, p.card.m_color_mask, g_tap_target_pump_pin.target)) { return false; }
+        }
         // W1-6 Karn's Bastion: the source still carries the proliferate (an Islandized land has lost it, CR 305.7). No
         // target (CR 701.34: the choice is made on resolution), so a proliferate with no candidate left is still a
         // legal activation that does nothing -- the emission never offers one, but a stale plan pays and resolves.
@@ -57852,6 +57934,7 @@ inline const char* PermAbilityLabel(PermAbilityMode mode)
         case PermAbilityMode::ExileSelfExileAllGyDraw: return "exile it: exile all graveyards, draw a card";
         case PermAbilityMode::StoneBrainExtirpate: return "exile it: name a card, exile up to four from the opponent's graveyard, hand and library";
         case PermAbilityMode::Monstrosity:    return "monstrosity";   // Gorgons (Keepsake Gorgon / Hythonia the Cruel)
+        case PermAbilityMode::TapPetrify:     return "petrify target creature (defender, colorless artifact, no activated abilities)";   // Gorgons (Xathrid)
         default:                              return "activate";
     }
 }
@@ -59806,6 +59889,16 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             g_tap_target_pump_pin.target = 0;
             g_tap_target_pump_pin.x      = 0;
             (void)ResolveMonstrosity(state, controller, idx, *d, want, flt);
+            break;
+        }
+        case PermAbilityMode::TapPetrify:
+        {
+            // Gorgons: Xathrid Gorgon. The {2}{B} and the {T} were paid by the caller; the target is the searched pin
+            // (TapTargetPumpPinScope's target), CONSUMED here; the shared resolver re-checks legality (CR 608.2b).
+            const int want = g_tap_target_pump_pin.target;
+            g_tap_target_pump_pin.target = 0;
+            (void)ResolveTapPetrify(state, controller, src_name, state.battlefield[static_cast<std::size_t>(idx)].card.m_color_mask,
+                                    want);
             break;
         }
         case PermAbilityMode::Grandeur:
@@ -76951,6 +77044,7 @@ inline bool SacLandTwins(const GameState& state, const Permanent& a, const Perma
             || p->temp_deathtouch   // Gorgons: Reaper of the Wilds' until-EOT deathtouch
             || p->cant_regen_this_turn                                                 // P9 Jaya's bit
             || p->monstrous                                                            // Gorgons: monstrous
+            || p->petrified || p->petrification_counters != 0                          // Gorgons: Xathrid's petrify
             || p->marked_for_destruction || p->islandize_target != 0 || p->paired_with != 0
             || p->aura_attached_to != 0 || p->equipped_to != 0) { return false; }
     }
@@ -80962,6 +81056,84 @@ inline bool ResolveTapGrantArtifact(GameState& state, int controller, const Card
     return true;
 }
 
+// ==== GORGONS: PETRIFY (Xathrid Gorgon; PermAbilityMode::TapPetrify; implementer i4) ================================
+// "{2}{B}, {T}: Put a petrification counter on target creature. It gains defender and becomes a colorless artifact in
+// addition to its other types. Its activated abilities can't be activated. (A creature with defender can't attack.)"
+// ONE resolver for both worlds (ApplyPermAbility: the executor and the rollout) and the duel responder (OffTurnResponses
+// .inc, PETRIFY).
+//   * TARGET: a creature NOW (an animated permanent counts), either side, an ABILITY's target (shroud, hexproof against
+//     the other side, protection from the source's colours, hexproof-from-colours: DestroyTargetLegal's ability tests).
+//     An ALREADY petrified creature is excluded: a second activation adds only a petrification counter, which nothing in
+//     any pool reads but the counter total -- a dominated no-op (DISCLOSED approximation of that counter).
+//   * RESOLUTION: re-checked (CR 608.2b; a stale pin does nothing, no substitution). Permanent::petrified (the EFFECT:
+//     indefinite -- Gatherer 2012-07-01, it outlives Xathrid and the counter) + one petrification counter (saturating at
+//     3), then the type-statics refresh applies layer 4 Artifact, layer 5 colorless, layer 6 Defender; the P16
+//     chokepoints refuse every activated ability of the object (ActivationBlockedBy / ManaAbilityBlocked). Static and
+//     triggered abilities keep working. Defender after attackers were declared does not remove an attacker.
+//   * A targeted Phantasmal Image copy is sacrificed as it becomes the target (WP6), before the ability resolves.
+inline bool TapPetrifyTargetLegal(const GameState& state, int controller, std::uint32_t src_colors, const Permanent& t)
+{
+    if (t.petrified) { return false; }   // a dominated no-op (see above)
+    DestroyTargetSpec spec;
+    spec.type_mask = kDestroyTypeCreature;
+    spec.ability   = true;
+    spec.n_max     = 1;
+    return DestroyTargetLegal(state, controller, t, spec, src_colors);
+}
+inline bool TapPetrifyTargetLive(const GameState& state, int controller, std::uint32_t src_colors, int want)
+{
+    for (const Permanent& t : state.battlefield)
+    {
+        if (want > 0 && t.card.m_number != want) { continue; }
+        if (TapPetrifyTargetLegal(state, controller, src_colors, t)) { return true; }
+    }
+    return false;
+}
+// `want` > 0 = the pinned target; 0 = unpinned (human play: the board-click target; otherwise the first legal one -- the
+// playout policy beyond the horizon only). True when a creature was petrified.
+inline bool ResolveTapPetrify(GameState& state, int controller, const std::string& src_name, std::uint32_t src_colors,
+                              int want)
+{
+    std::vector<int> legal;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        const Permanent& t = state.battlefield[static_cast<std::size_t>(i)];
+        if (want > 0 && t.card.m_number != want) { continue; }
+        if (TapPetrifyTargetLegal(state, controller, src_colors, t)) { legal.push_back(i); }
+    }
+    if (legal.empty()) { return false; }
+    int pick = 0;
+    if (want <= 0 && g_play_loyalty_chooser != nullptr && !g_tap_speculating && legal.size() > 1)
+    {
+        const int c = (*g_play_loyalty_chooser)(state, controller, src_name,
+                                                 "petrify target creature (defender, colorless artifact, its activated "
+                                                 "abilities can't be activated)", legal, 0);
+        if (c >= 0 && c < static_cast<int>(legal.size())) { pick = c; }
+    }
+    const int num = state.battlefield[static_cast<std::size_t>(legal[static_cast<std::size_t>(pick)])].card.m_number;
+    if (SacrificeTargetedImageCopy(state, num))
+    {
+        if (g_play_event_sink && !g_tap_speculating)
+        { EmitPlayEvent(state.turn_number, "removal", "\xE2\x9C\x96 " + src_name + ": its target (a Phantasmal Image copy) was sacrificed"); }
+        return false;
+    }
+    int ti = -1;   // re-found: the sacrifice check may have reshaped the battlefield
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == num) { ti = i; break; } }
+    if (ti < 0) { return false; }
+    Permanent& t = state.battlefield[static_cast<std::size_t>(ti)];
+    t.petrified = true;
+    if (t.petrification_counters < 3) { t.petrification_counters = static_cast<std::uint8_t>(t.petrification_counters + 1); }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "ability",
+                      src_name + ": " + t.card.m_name.str()
+                      + " is petrified (defender, a colorless artifact, its activated abilities can't be activated)");
+    }
+    RefreshTypeStatics(state);
+    return true;
+}
+
 // STEP THROUGH: "Return two target creatures to their owners' hands." (CardParams::bounce_target_creatures = 2.) The
 // unordered PAIR is the searched axis: the cast carries the first target's number in enchant_target and the second's
 // as a decimal in tutor_target (BounceTargetPairEncode; one cast variant per identity-folded pair, keyed #B2). ONE
@@ -82002,6 +82174,8 @@ inline std::string RemovalSelfTargetFoldKey(const GameState& s, const Permanent&
     if (p.RegenShields() != 0) { k += "|rg"; add(p.RegenShields()); }   // P9 regeneration shields (gated)
     if (p.cant_regen_this_turn) { k += "|nrg"; }   // P9 (Jaya), set-gated
     if (p.monstrous) { k += "|mon"; }   // Gorgons: monstrous (set-gated)
+    if (p.petrified) { k += "|pet"; }   // Gorgons: Xathrid's petrify (set-gated)
+    if (p.petrification_counters != 0) { k += "|pc"; add(p.petrification_counters); }   // Gorgons (set-gated)
     add(p.damage); add(p.temp_power_bonus); add(p.temp_tough_bonus); add(p.pending_death_trigger);
     add(p.charge_counters); add(p.verse_counters); add(p.lore_counters); add(p.storage_counters);
     add(p.loyalty); add(p.ice_counters); add(p.age_counters); add(p.spore_counters);
