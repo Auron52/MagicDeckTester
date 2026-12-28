@@ -268,3 +268,30 @@ queued behind the PW baseline build. No shared-branch landing or new profile gen
 - Triple remains410080704, no newengine/build started. Read-only current-source unit Ninja dry-run
   needs450steps, so no bounded incremental exception. Keep sourcefreeze +queue behind PW/Curses.
   Cost/A-B, recoverygi103, profile/suite/gates remainowed. No fresh mulligan-table generation started.
+
+### Codex verification queue, 21:06 UTC
+
+- Coin current-source units PASS **5701/5701**, **4,097,767** assertions; wall523.11s,
+  peak1,585,096KiB. Its B wrapper1264140 waits the side lock after Curses backstop screen.
+- Curses inherited-snapshot remaining14 backstop jobs (42games) finished rc0 at21:06;
+  owner must inspect timings and recheck selected rows on the final binary. Final build remains
+  pending. Panglacial data commit is cherry-picked as ed2e73b25; offline audit1124cardsPASS.
+- PW post-build validation wrapper **1267167**, native **60226**, completion waiter **159**,
+  waits build3rc0. Command `bash build/scratch/claude-pw-land/validate3-codex.sh`: side lock,
+  lane2/cap3GB, focused fixtures plus generic lazy/kill-only tests, full units,8scenarios.
+  Source/scenario cleanliness and c0f identity are checked AFTER admission; binary hashes are
+  captured there and rechecked with source at completion. Old waiting wrapper1264243 was
+  stopped before tests solely to strengthen this guard; its waiter151 exit is expected.
+- Triple tracked continuation checkpoint **84251d935** pushed to wip/triple-land-20261228.
+  Source frozen; broad canonical Release+mtg-test build queued in wrapper **1265801**, native
+  **88557**, completion waiter **156**, behind PWbuild3success and common build lock.
+  Command `bash build/scratch/claude-triple-land/build-codex.sh`; logs/markers under
+  `build/scratch/claude-triple-land/codex-build/`. No Triple engine run yet.
+- Root independent consolidated owner watcher **1266490**, native **44621**, cell **157**
+  verified armed: 30-minute ownership/progress, separate7200sstatus, all current completion
+  markers. Script `build/scratch/codex-deck-owner-watch-20261228.py`, JSONL sibling evidence.
+  This supplements old Stage4watcher8 and does not end when Stage4 completes. Standby32 covers.
+- Root owns the eventual combined fresh-PGO, full24K-per-deck horizon tie-break stage for
+  independently validated ready PW/Curses (and Triple if ready); Curses will not duplicate it.
+  This mandatory stage stays pending until source/tests/A-B/cost gates pass. No closed-host
+  continuation guarantee has been established; keep the current turn active.
