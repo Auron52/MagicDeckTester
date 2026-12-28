@@ -662,7 +662,7 @@ TEST_CASE("5d fix: Oko +1 offers a creature whose power >= 3 comes from counters
     CHECK_FALSE(FHas(t, 32));    // base power 3: the Elk is no better
 }
 
-TEST_CASE("Planeswalkers compact action rows retain every eager plan and idle pass")
+TEST_CASE("Planeswalkers compact action rows retain every eager plan and idle-only list")
 {
     struct ArmRestore
     {
@@ -701,19 +701,31 @@ TEST_CASE("Planeswalkers compact action rows retain every eager plan and idle pa
     auto compact = TurnSolver::EnumerateMainPlansSeq(s, true);
     REQUIRE(compact.size() == eager.size());
     CHECK(compact.RealSize() < baseline.RealSize());
-    bool idle = false, cast_activation = false;
+    bool cast_activation = false;
     for (std::size_t i = 0; i < eager.size(); ++i)
     {
         CAPTURE(i);
         const auto& p = compact.At(i, storage);
         CHECK(p == eager[i]);
         CHECK(compact.Shared(i).actions == eager[i].actions);
-        idle = idle || p.actions.empty();
         for (const Action& a : p.actions)
         { cast_activation = cast_activation || (a.hand_index >= 0 && a.loyalty_ability >= 0); }
     }
-    CHECK(idle);
     CHECK(cast_activation);
+    // This enumerator leaves a missing idle pass to its searched host. An
+    // empty base does return an idle-only list: retain that real idle entry.
+    GameState idle_state = WithProv(FBase());
+    idle_state.players[0].lands_played_this_turn = 1;
+    heurarm::t_arm[heurarm::PW_COMPACT_ACTIONS] = 0;
+    const auto idle_eager = TurnSolver::EnumerateMainPlansSeq(idle_state, true);
+    heurarm::t_arm[heurarm::PW_COMPACT_ACTIONS] = 1;
+    const auto idle_compact = TurnSolver::EnumerateMainPlansSeq(idle_state, true);
+    REQUIRE(idle_eager.size() == 1);
+    REQUIRE(idle_compact.size() == idle_eager.size());
+    TurnSolver::Plan idle_storage;
+    const TurnSolver::Plan idle = idle_eager.At(0, idle_storage);
+    CHECK(idle.actions.empty());
+    CHECK(idle_compact.At(0, storage) == idle);
     CHECK_FALSE(GenericProvider{}.CompactMainPlanActions());
 }
 
