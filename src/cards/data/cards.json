@@ -24743,9 +24743,7 @@
     "Instant"
    ],
    "subtypes": [],
-   "keywords": [
-    "Delve"
-   ],
+   "keywords": [],
    "oracle_text": "Delve (Each card you exile from your graveyard while casting this spell pays for {1}.)\nLook at the top seven cards of your library. Put two of them into your hand and the rest on the bottom of your library in any order. [CARDS4 (2026-12-28). DELVE: the shared P5 route (CardParams::delve; Treasure Cruise) -- k <= the generic part left after every reducer (never the {U}{U}; at most 6), k <= the graveyard, the spell never delves itself, mana value stays 8, the exile is paid at casting (a countered Dig keeps them exiled). k is the searched delve cast axis (Action::delve_count), WHICH cards the searched delve pick (distinct name multisets, provider-ordered). LOOK-TAKE TWO: the shared CAST look-take dig (cast_dig_count 7 + cast_dig_types [\"Card\"] + cast_dig_mandatory) with cast_dig_take 2 -> PerformLookTakeDigMulti: look at min(7, library), put exactly min(2, looked) into hand (HandEntryReason::Dig -- NOT a draw: no draw triggers, not capped by Narset or a draw cap, not counted as a draw), the rest on the bottom. WHICH two is ONE searched choice over every distinct name-multiset pair (LookTakeMultiCandidates, at most 21; the cast-dig rank pin Plan::etbdig_choice), re-decided after the look under the blind (non-clairvoyant) search, asked card by card of a human. 'In any order' -> look order: the bottom order is unobservable until the library is drawn through (an identity fold, disclosed). An empty library: the spell does nothing (no deck-out: it is not a draw). DUEL: offered at the other side's END STEP by the own-instant window (one option per affordable delve count k, the delve pick an OwnerChoose at the cast, the look-take pick EotResolveSearched's swept rank pin); the active side's counters may answer it. GOLDFISH: no opponent's-end-step instant window exists there, so it is cast in our own main phases (a known gap shared with every own-turn draw instant).]",
    "template": "custom",
    "parameters": {
