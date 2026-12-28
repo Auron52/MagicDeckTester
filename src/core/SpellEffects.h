@@ -30597,7 +30597,11 @@ inline int ExileUntilLeavesPinTarget(const std::string& pin)
     return n;
 }
 
-inline std::vector<int> EtbExileNonlandLegal(const GameState& state, int controller, int source_number)
+// `src_colors` = the Oblivion Ring's colours (a Card::Bit(Color) mask): a permanent with protection from one of them is
+// not a legal target (CR 702.16b; Tourach, Dread Cantor's protection from white vs Oblivion Ring). Every caller passes
+// the source's colours, so the enumeration, the resolution and the duel menus agree.
+inline std::vector<int> EtbExileNonlandLegal(const GameState& state, int controller, int source_number,
+                                             std::uint32_t src_colors)
 {
     std::vector<int> legal;
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
@@ -30606,15 +30610,26 @@ inline std::vector<int> EtbExileNonlandLegal(const GameState& state, int control
         if (q.card.m_number == source_number || q.card.IsLand()) { continue; }   // "another", "nonland"
         if (PermanentHasShroud(q, state)) { continue; }
         if (OpposingHexproof(state, q, controller)) { continue; }
+        if (ProtectedFromSource(q, src_colors, /*is_spell=*/false)) { continue; }   // an ability of the O-Ring's colours
         legal.push_back(i);
     }
     return legal;
+}
+// The colours of the Oblivion Ring whose enters trigger is resolving: the source permanent's (by card number), else
+// (it already left: last known information, CR 608.2h) the named card's printed colours.
+inline std::uint32_t EtbExileSourceColors(const GameState& state, int source_number, const std::string& src_name)
+{
+    for (const Permanent& p : state.battlefield)
+    { if (source_number != 0 && p.card.m_number == source_number) { return p.card.m_color_mask; } }
+    const CardDefinition* d = CardDatabase::Instance().Lookup(src_name);
+    return d != nullptr ? d->card.m_color_mask : 0u;
 }
 
 inline void ResolveEtbExileNonlandUntilLeaves(GameState& state, int controller, int source_number,
                                               const std::string& src_name, const std::string& pin)
 {
-    const std::vector<int> legal = EtbExileNonlandLegal(state, controller, source_number);
+    const std::vector<int> legal = EtbExileNonlandLegal(state, controller, source_number,
+                                                        EtbExileSourceColors(state, source_number, src_name));
     if (legal.empty())
     {
         if (g_play_event_sink && !g_tap_speculating)
@@ -32648,6 +32663,48 @@ inline std::vector<ManaCost> MadnessCostsFor(const GameState& state, int owner, 
     return out;
 }
 
+// THE QUIET DISCARD (duel): a discard this state REPLAYS that the other side's state already counted on its real
+// watchers -- duel::ApplyZoneMsg's Discard / DiscardOwner (the active side resolved our discard against its copy of our
+// hand, where its real Tourach saw it), and a responder's discard cost paid in its own state after the turn (credited
+// in the active state by the option's pay_active). The g_duel_quiet_entrant precedent. False everywhere else, so every
+// goldfish / control / rollout discard is seen.
+inline thread_local bool g_duel_quiet_discard = false;
+struct QuietDiscardScope
+{
+    bool prev;
+    QuietDiscardScope() : prev(g_duel_quiet_discard) { g_duel_quiet_discard = true; }
+    ~QuietDiscardScope() { g_duel_quiet_discard = prev; }
+    QuietDiscardScope(const QuietDiscardScope&) = delete;
+    QuietDiscardScope& operator=(const QuietDiscardScope&) = delete;
+};
+// TOURACH, DREAD CANTOR: "Whenever an opponent discards a card, put a +1/+1 counter on Tourach." `discarder` discarded
+// `n` cards (one trigger per card, CR 603.2c). Every permanent with opp_discard_self_plus_counter controlled by ANOTHER
+// player gets n x that many counters through PutPlusCounters (a put: a counter doubler applies). Its own controller's
+// discards never count. A def-absent duel projection has no abilities; a cross-side projection (CardDatabase.cpp
+// DuelCrossSideFromJson: the watcher is on kWatch) keeps its definition, so the OTHER player's own discards in ITS
+// state grow it there and the counters cross back as a Counters message (DuelChannel Diff, the Hamletback route). The
+// legend rule's doomed entrant gets none (it is put into the graveyard before the trigger could resolve on it). Called
+// by DiscardCardFromHand (every real discard, both worlds) and by the two opponent-discard paths that bypass it (the
+// passive opponent's end-step cleanup, opponentdeck::EndOfTurnCleanup's callers, and the 2HG second head's discards).
+// One battlefield walk per discard event; nothing changes for a board without the watcher.
+inline void FireOpponentDiscardWatchers(GameState& state, int discarder, int n)
+{
+    if (n <= 0 || g_duel_quiet_discard) { return; }
+    for (Permanent& p : state.battlefield)
+    {
+        if (p.controller_index == discarder || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || d->params.opp_discard_self_plus_counter <= 0 || DoomedEntrant(p, state)) { continue; }
+        const int k = n * d->params.opp_discard_self_plus_counter;
+        PutPlusCounters(state, p, k);
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "trigger", p.card.m_name.str() + ": an opponent discarded "
+                          + std::to_string(n) + " -- +" + std::to_string(k) + " +1/+1 counter" + (k == 1 ? "" : "s"));
+        }
+    }
+}
+
 inline DiscardDest DiscardCardFromHandImpl(GameState& state, int controller, int hand_idx,
                                            std::vector<MadnessPending>* mq, const std::string& cause);
 inline DiscardDest DiscardCardFromHand(GameState& state, int controller, int hand_idx,
@@ -32663,6 +32720,8 @@ inline DiscardDest DiscardCardFromHand(GameState& state, int controller, int han
     std::vector<int> mon_ids;
     CollectDiscardModalTriggers(state, controller, mon_ids);
     const DiscardDest dest = DiscardCardFromHandImpl(state, controller, hand_idx, mq, cause);
+    // Tourach, Dread Cantor (any destination: a madness exile is still a discard, CR 702.35a).
+    FireOpponentDiscardWatchers(state, controller, 1);
     if (scry_n > 0) { ResolveDiscardScryTriggers(state, controller, scry_n, -1); }
     if (!mon_ids.empty()) { ResolveDiscardModalTriggers(state, controller, mon_ids, cause); }
     return dest;

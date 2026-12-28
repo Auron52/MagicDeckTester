@@ -381,8 +381,12 @@ struct CardParams
     // Piledriver: blue). `protection_from_colored_spells`: "protection from spells that are one or more colors" (Emrakul,
     // the Aeons Torn) -- spells only, so an ability (Parallax Wave) still targets it. Inert against the goldfish (it never
     // targets); read by ProtectedFromSource (SpellEffects.h) at the duel's targeting of a side's own real permanents.
-    // The combat halves of protection (blocking, damage prevention) are NOT modelled (no opposing colour in a duel
-    // matchup reaches them yet).
+    // The combat halves (2026-12-28, Tourach, Dread Cantor vs Enchanted Evening's white animated enchantments; CR
+    // 702.16e): a creature with protection can't be blocked by a creature of that colour (ctrlblock::CanBlock), and
+    // combat damage from a source of that colour is prevented (Combat.cpp SplitAttackerDamage, ctrlblock::
+    // ApplyCombatCreatureDamage, and the block planner's OneOnOne / FactOf). Oblivion Ring's enters trigger respects it
+    // (EtbExileNonlandLegal). NOT modelled: a white AURA spell's targeting (CreatureTargetableByAuraSpell) and
+    // noncombat damage prevention (no such source in a matchup yet).
     std::uint32_t protection_from_colors = 0;
     bool protection_from_colored_spells = false;
 
@@ -4715,6 +4719,11 @@ struct CardParams
     // universal enter cascade off the PRINTED card, which the kicked face has already been swapped back to. An
     // unkicked cast and every put route enter with none. 0 = none -> byte-identical.
     int  kicked_enters_with_plus_counters = 0;
+    // Tourach, Dread Cantor (Discard Land Destruction 2026-12): "When Tourach enters, if it was kicked, target opponent
+    // discards N cards at random." An intervening-if ETB (CR 603.4) read ONLY on the DB-synthesized "(Kicked)" face
+    // (kicked_base_name set), AFTER the entry, at both cast-entry sites (EffectHandler::EnterBattlefield and TurnSolver's
+    // apply_one twin) by oppdiscard::ResolveKickedEtbRandomDiscard (the shared P20 random body). 0 = none.
+    int  kicked_etb_opp_discard_random = 0;
     // Berserk: "At the beginning of the next end step, destroy that creature if it attacked this
     // turn." -> Permanent::destroy_at_end_if_attacked on the target, swept at the beginning of the end
     // step in BOTH worlds (DestroyAttackedAtEndStep): DESTROYED (indestructible survives, no sacrifice
@@ -6763,6 +6772,14 @@ struct CardParams
     int                      reveal_hand_choose_max_mv  = -1;
     int                      each_other_player_discards = 0;
     bool                     draw_per_card_discarded    = false;
+    // Hypnotic Specter: "Whenever this creature deals damage to an opponent, that player discards N card(s) at random."
+    // Once per combat damage event in which this creature dealt damage to the defending player (Combat.cpp
+    // FireCombatDamageOppDiscardRandom -> oppdiscard::FireDamageTriggerRandomDiscard -> ResolveTriggeredRandomDiscard).
+    int                      damage_to_opp_discard_random = 0;
+    // Tourach, Dread Cantor: "Whenever an opponent discards a card, put N +1/+1 counter(s) on this." One trigger per
+    // card any OPPONENT of the controller discards (FireOpponentDiscardWatchers, SpellEffects.h: DiscardCardFromHand,
+    // the passive opponent's cleanup, the 2HG second head's discards). Its controller's own discards never count.
+    int                      opp_discard_self_plus_counter = 0;
     // Gateway Plaza: "When this land enters, sacrifice it unless you pay {1}." Pay vs sacrifice is a
     // land-entry pin (searched); unaffordable = forced sacrifice. ResolveEtbSacUnlessPay.
     std::optional<ManaCost>  etb_sacrifice_unless_pay;

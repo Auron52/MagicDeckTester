@@ -4,6 +4,7 @@
 #include "../cards/CardDatabase.h"
 #include "../core/GameLogger.h"
 #include "../core/SpellEffects.h"
+#include "../core/OpponentDiscard.h"   // Hypnotic Specter (oppdiscard::FireDamageTriggerRandomDiscard)
 #include "../core/DamageEvents.h"   // dmgev::t_pay_hold (MTG_FB_HOLD_BANKED)
 #include "EngineFlags.h"
 #include "ManaPayment.h"           // AvailableManaPool
@@ -240,6 +241,18 @@ static void FireCombatDamageHandMvAltWin(GameState& state, const std::vector<int
         if (d == nullptr || d->params.damage_to_opp_hand_distinct_mv_lose <= 0) { continue; }
         (void)ResolveHandMvAltWin(state, src);
     }
+}
+
+// HYPNOTIC SPECTER: "Whenever this creature deals damage to an opponent, that player discards a card at random." Once
+// per connector per damage step (the damage EVENT: a double striker's second step is its own event, reached by the
+// two-step path's second call). After Neheb's discard (the controller orders this combat's triggers, and neither
+// reads the other's result), before the Curiosity draws and Atemsis. `damaging_idx` holds only creatures that dealt
+// damage to the defending PLAYER (a walker hit, a blocked creature's damage and prevented damage never enter it).
+// Executor + rollout share it. One param test per connector when no Specter is on the board.
+static void FireCombatDamageOppDiscardRandom(GameState& state, int opp_idx, const std::vector<int>& damaging_idx)
+{
+    // Bounds, the "game already over" guard (state-based actions first, CR 704.3) and the param test are inside.
+    for (int src : damaging_idx) { (void)oppdiscard::FireDamageTriggerRandomDiscard(state, src, opp_idx); }
 }
 
 // MTG_COMBAT_STABLE_SOURCES (SpellEffects.h CombatStableSourcesOn): re-find each recorded battlefield position by the
@@ -507,9 +520,17 @@ static int SplitAttackerDamage(const GameState& s, BlockCtx& bc, std::size_t k, 
     { if (FindPermNumber(s, num) >= 0 && !RegenLeftCombat(num)) { live.push_back(num); } }
     const ctrlblock::Split sp = ctrlblock::AssignAttackerDamage(s, a, power, !bc.plan.by_atk[k].empty(), live);
     const bool dt = !sp.to_blockers.empty() && ctrlblock::KillsByDamage(s, a);   // deathtouch, Stinkweed Imp, Coatl
+    int prevented = 0;
     for (const auto& [num, amt] : sp.to_blockers)
-    { bc.hits.push_back(ctrlblock::CreatureHit{ a.card, a.controller_index, num, amt, dt }); }
-    dealt_total = sp.Total();
+    {
+        // PROTECTION (CR 702.16e): a blocker protected from the attacker's colours is dealt none of it (the assignment
+        // above still gave it lethal first, CR 702.19b), so it counts toward neither the hit nor lifelink.
+        const int bi = FindPermNumber(s, num);
+        if (bi >= 0 && ProtectedFromSource(s.battlefield[static_cast<std::size_t>(bi)], a.card.m_color_mask, /*is_spell=*/false))
+        { prevented += amt; continue; }
+        bc.hits.push_back(ctrlblock::CreatureHit{ a.card, a.controller_index, num, amt, dt });
+    }
+    dealt_total = sp.Total() - prevented;
     return sp.to_player;
 }
 
@@ -931,6 +952,8 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
         if (stable) { RefindCombatSources(state, active, step_idx, step_id); }
         FireNehebCombatDamageDiscards(state, active, step_idx);
         if (stable) { RefindCombatSources(state, active, step_idx, step_id); }   // a madness cast can remove
+        FireCombatDamageOppDiscardRandom(state, opp_idx, step_idx);   // Hypnotic Specter (this step's connectors)
+        if (stable) { RefindCombatSources(state, active, step_idx, step_id); }   // a discard watcher can remove
         // A double striker connects in BOTH steps, so it draws once per step -- the two events the
         // single-step loop used to count as `ds ? 2 : 1` -- and a first step's draws (and the pings
         // they start) resolve before the regular step.
@@ -1312,6 +1335,9 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
     // combat, since this fires after damage has already been dealt.
     FireNehebCombatDamageDiscards(state, active, damaging_idx);
     if (stable) { RefindCombatSources(state, active, damaging_idx, damaging_id); }   // a madness cast can remove
+    // Hypnotic Specter's random discard (see the helper).
+    FireCombatDamageOppDiscardRandom(state, opp_idx, damaging_idx);
+    if (stable) { RefindCombatSources(state, active, damaging_idx, damaging_id); }   // a discard watcher can remove
     // Curiosity / Tandem Lookout's damage->draw grants and the Niv ping loop (see the helper). In this
     // single-step path every connector dealt ONE combat-damage event: a double striker takes the
     // two-step path, which fires the grants once per step.
