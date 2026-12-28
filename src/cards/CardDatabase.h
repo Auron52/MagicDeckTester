@@ -6582,6 +6582,11 @@ struct CardDefinition
     bool etbc_board_inert = false;
     bool etbc_top_play    = false;
     bool etbc_moves_top   = false;
+    // MANA-INERT for the engine-wide phantom-ritual fold (TurnSolver SubsetRitualPhantom): a NONLAND card whose every
+    // parameter and keyword is on a WHITELIST of effects that cannot add mana, lower a cost, untap a source, put a land
+    // or a token onto the battlefield, give haste, or cast a card from a library this turn (RitualFoldInertFromJson).
+    // A whitelist on purpose: an unknown or new mechanic reads as NOT inert, which only declines the fold.
+    bool ritual_fold_inert = false;
     // "This definition returns ITSELF FROM THE GRAVEYARD on a landfall" (Bloodghast;
     // CardParams::landfall_return_self_from_gy). Deliberately NOT part of DefHasLandfallTrigger /
     // landfall_watcher: a Bloodghast ON THE BATTLEFIELD watches nothing (CR 113.6k), and folding it in

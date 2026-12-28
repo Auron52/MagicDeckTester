@@ -50482,6 +50482,21 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         // Incubator cast earlier in this plan may reduce Kaheera's printed cost;
         // both apply worlds pay that spell cost from the resulting board exactly.
         cast.cost.generic = 3;
+        // ...plus the printed cost's COLOURED part (MTG_COMPANION_PIP_BOUND, default ON; =0 is the before arm).
+        // A cost reducer lowers the generic part only (CR 601.2f; every engine reducer -- Incubator,
+        // Warchief, Medallions, Hinata -- is generic), so the coloured / hybrid / {C} pips are paid after the
+        // fee on every board. Without them the menu offered "fee + cast" on three or four mana (Beasts: 405
+        // mana-oracle PHANTOMs, 2026-12-28 census): the apply paid the fee and dropped the cast, a plan the
+        // fee-only sibling already holds. Declined (fee-only bound) for anything that can pay a coloured pip
+        // other than with mana or charge it differently: X, phyrexian, twobrid, convoke, delve.
+        static const bool s_pip_bound = EnvOn("MTG_COMPANION_PIP_BOUND", true);
+        const ManaCost& printed = cd->card.m_mana_cost;
+        if (heurarm::Flag(heurarm::COMPANION_PIP_BOUND, s_pip_bound) && !printed.has_x && printed.phyrexian_count == 0 && printed.twobrid_count == 0
+            && !cd->params.convoke && !cd->params.delve)
+        {
+            cast.cost = printed;
+            cast.cost.generic = 3;
+        }
         cast.eval = EvalCard(*cd, state);
         cast.is_noncreature = false;
         cast.card_mv = cd->card.m_mana_cost.ManaValue();
@@ -68197,6 +68212,299 @@ static int RitualFloatColorIndex(const Action& a)
     }
 }
 
+// THE PHANTOM RITUAL, ENGINE-WIDE (MTG_RITUAL_PHANTOM_FOLD, DEFAULT ON; =0 is the before arm). The subset walks credit
+// a ritual's gross float to the pool before anything is ordered (the flat sum), so a ritual "pays" its own cost: the
+// 2026-12-28 mana-oracle census counted 3,300 PHANTOM plans (of 7,107) that hold a ritual, in Unpredictable Cyclone,
+// Worldfire, Storage Lands and Shadowborn -- "Seething Song + Brainstorm" on ONE land, "Seething Song + Curator of
+// Mysteries" on three (the Song takes all three and floats red only, so {U}{U} is unpayable). The apply skips what it
+// cannot pay and realises one of the subset's own sub-subsets, which the menu holds on its own; the phantom only costs a
+// subtree. Storage Lands' provider fold (SubsetRitualUnfundable) is the first cut; this is its general form, sound for
+// any deck because it bounds every way mana can appear before a ritual:
+//   * MEMBERS. Each non-ritual member must be MANA-INERT (CardDefinition::ritual_fold_inert: every parameter and
+//     keyword on a whitelist of effects that add no mana, lower no cost, untap nothing, put no land or token onto the
+//     battlefield, grant no haste and cast nothing from a library) and be a hand cast, a {0} suspend or a cycle/dig.
+//     Any other kind declines. A whitelist, so a mechanic nobody has read declines rather than folds.
+//   * THE BOARD. Lands are the pool's (`pool` holds every source's tap, storage counters, on-demand cracks); a
+//     nonland permanent must be mana-inert or a plain rock / dork the pool counts. Anything that casts from a library
+//     (cascade, ripple, Unpredictable Cyclone, a free cast) or reduces a cost declines.
+//   * CARDS THAT ENTER HAND MID-PLAN. A member may draw (Brainstorm, a cycle), and a continuation may then cast the new
+//     card or another card still in hand. So when the subset has any non-ritual member, every card in the library and
+//     every hand card outside the subset is a possible funder: a land declines while a land drop is open; a card that
+//     is not mana-inert declines (a cast-less suspend card such as Lotus Bloom makes none this turn); a fixed-colour
+//     ritual is credited at its net if the most mana that can exist reaches its cost (a fixpoint over all of them).
+// Then two necessary conditions, both upper bounds on supply and lower bounds on demand:
+//   (1) a ritual's cost must not exceed the base supply + every other ritual's net that could precede it;
+//   (2) COLOUR. Every ritual floats a fixed colour set F. The FIRST ritual cast is paid from base supply alone (nothing
+//       else makes mana before it), and every coloured pip of a non-ritual member outside F ({C} included) can only be
+//       paid from base supply too. So base supply >= the cheapest ritual's cost + those pips. Skipped when a filter /
+//       conversion source is untapped (it turns float into another colour), a member sacrifices for mana, or any
+//       ritual floats a chosen colour.
+// The human-play menu and the MTG_UNPRUNED audit arm keep the full menu (the same exemptions as the provider fold).
+static bool RitualPhantomFoldOn()
+{
+    static const bool on = EnvOn("MTG_RITUAL_PHANTOM_FOLD", true);   // DEFAULT ON; =0 disables
+    return heurarm::Flag(heurarm::RITUAL_PHANTOM_FOLD, on) && !HumanPlayActive();
+}
+// A card that can CAST a card from a library (or from hand for free) this turn: its free cast may be a ritual. (Belt and
+// braces on top of the whitelist: a land or a plain mana source is not whitelisted, so it is screened here.)
+static bool CastsFromLibraryOrFree(const CardParams& p)
+{
+    return p.cascade_max_mv > 0 || p.grants_ripple > 0 || p.ripple > 0 || p.cycle_draw_exile_shared_type_freecast
+        || p.free_hand_or_top_cast_once_own_turn || p.shuffle_reveal_freecast || p.etb_exile_free_cast_max_mv > 0
+        || p.cast_from_library_while_searching || p.impulse_float_amount > 0 || p.combat_damage_free_cast
+        || !p.saga_ch1_free_cast_creature_colors.empty();
+}
+// A nonland permanent the pool already counts in full: a mana rock or dork whose only parameters are its output.
+static bool PlainTapSourceForFold(const CardDefinition& d)
+{
+    const CardParams& pr = d.params;
+    if (pr.produces.empty() || !(pr.mana_rock || d.tmpl == CardTemplate::ManaDork)) { return false; }
+    return pr.mana_per_creature_subtype.empty() && !pr.mana_per_life_gained && pr.sac_for_mana_amount == 0
+        && !IsManaConversionSource(pr) && pr.land_tap_bonus == 0 && !pr.untap_x_mana_sources
+        && pr.loyalty_abilities.empty() && !pr.sac_creature_outlet && pr.ritual_floating_mana == 0;
+}
+// THE DAMAGE-GATED PHANTOM (MTG_DAMAGE_GATE_PHANTOM_FOLD, DEFAULT ON; =0 is the before arm). Needle Drop ("any target
+// that was dealt damage this turn") cannot be cast with no damaged target (CR 601.2c; the apply's DamagedTargetCastLegal
+// refuses it before paying). The menu offered "land + Needle Drop" on turn 1 anyway: 2026-12-28 census, 1 Drop Burn,
+// ~340 of its 392 PHANTOM plans. True -- fold -- when no target was dealt damage yet, EVERY member of the subset is such
+// a spell (so nothing in the plan deals damage before the first of them), nothing on the board can deal damage while
+// mana is made (a pain source, a damaging mana tap), and no creature of ours can still attack (a cast the plan places
+// after combat would see its damage). The plan then realises its land alone, which the menu holds.
+static bool DamageGatePhantomFoldOn()
+{
+    static const bool on = EnvOn("MTG_DAMAGE_GATE_PHANTOM_FOLD", true);   // DEFAULT ON; =0 disables
+    return heurarm::Flag(heurarm::DAMAGE_GATE_PHANTOM_FOLD, on) && !HumanPlayActive();
+}
+static bool SubsetDamageGatePhantom(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel,
+                                    int& board_state)
+{
+    if (sel.empty()) { return false; }
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.kind != Action::Kind::CastFromHand || a.def == nullptr || !a.def->params.target_dealt_damage_this_turn)
+        { return false; }
+    }
+    // Per enumeration: 1 = foldable board, 0 = not (computed once).
+    if (board_state < 0)
+    {
+        const int me = state.active_player_index;
+        board_state = DamagedThisTurnTargetExists(state, me) ? 0 : 1;
+        for (const Permanent& p : state.battlefield)
+        {
+            if (board_state == 0) { break; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d == nullptr) { board_state = 0; break; }
+            const CardParams& pr = d->params;
+            if (pr.tap_self_damage > 0 || pr.tap_self_damage_any_mode || pr.tap_mana_damage_each_opponent > 0
+                || pr.land_tap_damage_each_player > 0 || pr.tap_damage_each_opponent > 0)
+            { board_state = 0; }
+            // A creature that can still attack may deal combat damage before a cast the plan places after combat.
+            if (p.controller_index == me && (p.card.IsCreature() || p.is_animated)
+                && CanAttackFull(p, state.battlefield, me))
+            { board_state = 0; }
+        }
+    }
+    return board_state == 1;
+}
+
+struct RitualFoldRit { long long cost, net; int colour; };
+// The per-enumeration half of SubsetRitualPhantom (built once per enumeration, on first use): the board's verdict and
+// every outside card's verdict as a possible mid-plan funder.
+struct RitualFoldBoard
+{
+    bool built = false, board_ok = true, library_ok = true, filter = false;
+    std::vector<RitualFoldRit> library_rits;
+    std::vector<signed char> hand_kind;            // per hand card: 0 inert, 1 ritual (hand_rits[h]), -1 declines
+    std::vector<RitualFoldRit> hand_rits;
+};
+static void BuildRitualFoldBoard(const GameState& state, RitualFoldBoard& b)
+{
+    b.built = true;
+    const int me = state.active_player_index;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != me) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { b.board_ok = false; return; }
+        // A land's mana is the pool's (AvailableManaPool: its tap, storage counters, an on-demand crack); a land that
+        // can also cast from a library or lower a cost declines. A nonland permanent must be mana-inert, or a plain
+        // tap source the pool already counts (a rock or dork with nothing but its `produces`).
+        const CardParams& pr = d->params;
+        if (CastsFromLibraryOrFree(pr) || pr.hinata_cost_reducer || !pr.reduces_spell_color.empty()
+            || !pr.reduces_spell_subtype.empty() || pr.sac_outlet_add_mana_amount > 0) { b.board_ok = false; return; }
+        if (p.card.IsLand() || d->ritual_fold_inert) { continue; }
+        if (!PlainTapSourceForFold(*d)) { b.board_ok = false; return; }
+    }
+    b.filter = HasUntappedFilterSource(state);
+    const Player& ap = state.players[static_cast<std::size_t>(me)];
+    const bool drop_open = ap.lands_played_this_turn < ap.LandDropsAvailable();
+    // -1 declines, 0 makes no mana this turn, 1 a fixed-colour ritual (filled into `r`).
+    auto classify = [&](const Card& c, RitualFoldRit& r) -> int
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { return -1; }
+        const CardParams& pr = d->params;
+        if (d->card.IsLand()) { return drop_open ? -1 : 0; }
+        if (CastsFromLibraryOrFree(pr)) { return -1; }
+        if (pr.ritual_floating_mana > 0)
+        {
+            if (pr.ritual_float_gy_self_bonus || pr.ripple > 0 || pr.ritual_float_color.empty()) { return -1; }
+            const long long cost = d->card.m_mana_cost.ManaValue();
+            const char cc = pr.ritual_float_color[0];
+            r.colour = cc == 'W' ? 0 : cc == 'U' ? 1 : cc == 'B' ? 2 : cc == 'R' ? 3 : cc == 'G' ? 4 : 5;
+            r.cost = cost;
+            r.net = std::max(0LL, static_cast<long long>(pr.ritual_floating_mana) - cost);
+            return 1;
+        }
+        // A card with no mana cost that only suspends (Lotus Bloom: sac for mana once it is on the battlefield) makes
+        // no mana THIS turn: it can neither be cast nor come off suspend before its counters run out.
+        if (d->card.m_mana_cost.ManaValue() == 0 && pr.suspend_time_counters > 0 && !d->card.m_mana_cost.has_x
+            && pr.produces.empty() && !pr.mana_rock && d->tmpl != CardTemplate::ManaDork)
+        { return 0; }
+        return d->ritual_fold_inert ? 0 : -1;
+    };
+    for (const Card& c : ap.library)
+    {
+        RitualFoldRit r{};
+        const int k = classify(c, r);
+        if (k < 0) { b.library_ok = false; break; }
+        if (k == 1) { b.library_rits.push_back(r); }
+    }
+    b.hand_kind.assign(ap.hand.size(), 0);
+    b.hand_rits.assign(ap.hand.size(), RitualFoldRit{});
+    for (std::size_t h = 0; h < ap.hand.size(); ++h)
+    { b.hand_kind[h] = static_cast<signed char>(classify(ap.hand[h], b.hand_rits[h])); }
+}
+static bool SubsetRitualPhantom(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel,
+                                const ManaPool& pool, RitualFoldBoard& board)
+{
+    // Cheap pre-pass: a subset without a ritual is not this fold's.
+    bool any_ritual = false;
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.kind == Action::Kind::CastFromHand && a.ritual_float > 0) { any_ritual = true; break; }
+    }
+    if (!any_ritual) { return false; }
+    long long supply = static_cast<long long>(pool.Total());
+    if (!FloatLeftoverManaEnabled())
+    { supply += state.floating_mana.Total() + state.floating_creature_mana.Total() + state.floating_bigspell_mana.Total(); }
+    std::vector<RitualFoldRit> rits;          // the subset's rituals
+    bool other_member = false, sac_member = false, colour_ok = RitualFloatColorExactOn();
+    long long sel_nets = 0;
+    int demand[6] = { 0, 0, 0, 0, 0, 0 };   // W U B R G C pips of the non-ritual members
+    std::vector<std::pair<int, int>> hybrid;   // their hybrid pips (first, second colour)
+    auto add_pips = [&](const ManaCost& c)
+    {
+        demand[0] += c.white; demand[1] += c.blue; demand[2] += c.black; demand[3] += c.red; demand[4] += c.green;
+        demand[5] += c.colorless;
+        for (int i = 0; i < c.hybrid_count && i < 6; ++i)
+        { hybrid.emplace_back(c.hybrid_pair[i] >> 4, c.hybrid_pair[i] & 0xF); }
+    };
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.kind == Action::Kind::Suspend)
+        {
+            if (a.cost.ManaValue() > 0) { return false; }
+            other_member = true;
+            continue;
+        }
+        if (a.kind == Action::Kind::SacForMana)
+        { sel_nets += std::max(0, static_cast<int>(a.ritual_float)); sac_member = true; continue; }
+        if (a.kind == Action::Kind::DigDraw)
+        {
+            const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+            if (d == nullptr || !(d->ritual_fold_inert || d->card.IsLand())) { return false; }
+            other_member = true; add_pips(a.cost); continue;
+        }
+        if (a.kind != Action::Kind::CastFromHand || a.def == nullptr) { return false; }
+        const CardParams& pr = a.def->params;
+        if (CastsFromLibraryOrFree(pr)) { return false; }
+        if (a.ritual_float > 0)
+        {
+            if (a.ripple_chain_float > 0 || pr.ritual_float_gy_self_bonus || a.free_cast || a.alt_cost) { return false; }
+            const int col = RitualFloatColorIndex(a);
+            if (col < 0) { colour_ok = false; }
+            const long long cost = a.cost.ManaValue();
+            rits.push_back({ cost, std::max(0LL, static_cast<long long>(a.ritual_float) - cost), std::max(col, 0) });
+            if (pr.draw > 0 || pr.cast_draw > 0) { other_member = true; }
+            continue;
+        }
+        if (!a.def->ritual_fold_inert) { return false; }
+        other_member = true;
+        add_pips(a.cost);
+    }
+    if (!board.built) { BuildRitualFoldBoard(state, board); }
+    if (!board.board_ok) { return false; }
+    // CARDS THAT MAY BE CAST MID-PLAN: the library and the rest of the hand, once anything in the subset can draw.
+    std::vector<RitualFoldRit> extra;
+    if (other_member)
+    {
+        if (!board.library_ok) { return false; }
+        extra = board.library_rits;
+        std::vector<char> member(board.hand_kind.size(), 0);
+        for (int j : sel)
+        {
+            const Action& a = cands[static_cast<std::size_t>(j)];
+            if (a.kind == Action::Kind::CastFromHand && a.hand_index >= 0
+                && static_cast<std::size_t>(a.hand_index) < member.size())
+            { member[static_cast<std::size_t>(a.hand_index)] = 1; }
+        }
+        for (std::size_t h = 0; h < board.hand_kind.size(); ++h)
+        {
+            if (member[h]) { continue; }
+            if (board.hand_kind[h] < 0) { return false; }
+            if (board.hand_kind[h] == 1) { extra.push_back(board.hand_rits[h]); }
+        }
+    }
+    for (const RitualFoldRit& r : rits) { sel_nets += r.net; }
+    // The most mana that can exist from `base` plus every outside ritual whose cost that total reaches (a fixpoint;
+    // an outside ritual may precede any subset ritual). `used` marks the outside rituals reached.
+    auto reach = [&](long long base, std::vector<char>* used) -> long long
+    {
+        long long avail = base;
+        std::vector<char> u(extra.size(), 0);
+        for (bool grew = true; grew; )
+        {
+            grew = false;
+            for (std::size_t i = 0; i < extra.size(); ++i)
+            {
+                if (u[i] || extra[i].cost > avail) { continue; }
+                u[i] = 1; avail += extra[i].net; grew = true;
+            }
+        }
+        if (used != nullptr) { *used = std::move(u); }
+        return avail;
+    };
+    // (1) every subset ritual must be castable before it pays for anything.
+    for (const RitualFoldRit& r : rits)
+    {
+        if (r.cost > reach(supply + sel_nets - r.net, nullptr)) { return true; }
+    }
+    // (2) colour.
+    if (!colour_ok || sac_member || board.filter) { return false; }
+    std::vector<char> used;
+    reach(supply + sel_nets, &used);
+    bool fcol[6] = { false, false, false, false, false, false };
+    long long first = std::numeric_limits<long long>::max();
+    for (const RitualFoldRit& r : rits) { fcol[r.colour] = true; first = std::min(first, r.cost); }
+    for (std::size_t i = 0; i < extra.size(); ++i)
+    {
+        if (!used[i]) { continue; }
+        fcol[extra[i].colour] = true; first = std::min(first, extra[i].cost);
+    }
+    long long d = 0;
+    for (int c = 0; c < 6; ++c) { if (!fcol[c]) { d += demand[c]; } }
+    // A hybrid pip sits on its first colour in the flat ints; a float of its second colour can pay it.
+    for (const auto& h : hybrid)
+    {
+        if (h.first >= 0 && h.first < 6 && h.second >= 0 && h.second < 6 && !fcol[h.first] && fcol[h.second]) { --d; }
+    }
+    return supply < first + d;
+}
+
 // Move the subset's FIXED-colour ritual credit out of `ec.wild` / `ecn.wild` into its own colour --
 // at most what the credit actually put into wild (eff.wild above the board's own), so a sequenced
 // correction that already handed some back is respected. Returns true when anything moved. Only ever
@@ -74564,6 +74872,10 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
     const int  ritual_spend_named_bf   = ritual_spend_prune_on ? SacNamedCreaturesOnBattlefield(state) : 0;
     const bool ritual_phantom_prune_on = ResolveProvider(state).PrunesUnfundableRitual()
                                       && !DecisionUnpruned(UnprunedGate::PayoffPrune);
+    const bool ritual_phantom_fold_on = RitualPhantomFoldOn() && !DecisionUnpruned(UnprunedGate::PayoffPrune);
+    RitualFoldBoard ritual_fold_board;   // built on the fold's first ritual-holding subset
+    const bool damage_gate_fold_on = DamageGatePhantomFoldOn() && !DecisionUnpruned(UnprunedGate::PayoffPrune);
+    int damage_gate_board = -1;          // SubsetDamageGatePhantom's per-enumeration board verdict
     // ON-DEMAND sac-for-mana (Lotus Bloom; IsOnDemandSacDef) under the payoff prune and its storm-hold rule.
     // The crack is no plan action any more, so SubsetWastesAccelerant cannot see a subset that SPENDS it: the
     // payer cracks the Lotus at the cast the board cannot pay without it. A subset whose cost is payable only
@@ -75156,6 +75468,8 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
         // ...and the PHANTOM ritual (PrunesUnfundableRitual; Storage Lands): a ritual no order can cast. Lockstep twin in
         // EnumeratePlans.
         if (ritual_phantom_prune_on && SubsetRitualUnfundable(state, cands, sel, pool)) { return; }
+        if (ritual_phantom_fold_on && SubsetRitualPhantom(state, cands, sel, pool, ritual_fold_board)) { return; }
+        if (damage_gate_fold_on && SubsetDamageGatePhantom(state, cands, sel, damage_gate_board)) { return; }
         // Reject two SacForMana of the same source (its colour variants are mutually exclusive). Inert
         // without a SacForMana action (Lotus Bloom) -> byte-identical.
         // EnumeratePlanPositions' SacDupFold relies on this test being reached unconditionally by
@@ -103866,6 +104180,10 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
     const int  ritual_spend_named_bf   = ritual_spend_prune_on ? SacNamedCreaturesOnBattlefield(state) : 0;
     const bool ritual_phantom_prune_on = ResolveProvider(state).PrunesUnfundableRitual()
                                       && !DecisionUnpruned(UnprunedGate::PayoffPrune);
+    const bool ritual_phantom_fold_on = RitualPhantomFoldOn() && !DecisionUnpruned(UnprunedGate::PayoffPrune);
+    RitualFoldBoard ritual_fold_board;   // built on the fold's first ritual-holding subset
+    const bool damage_gate_fold_on = DamageGatePhantomFoldOn() && !DecisionUnpruned(UnprunedGate::PayoffPrune);
+    int damage_gate_board = -1;          // SubsetDamageGatePhantom's per-enumeration board verdict
     // ...and the reducer sink's "is a ritual needed?" facts (MTG_PAYOFF_REDUCER_SINK_NEEDED), once per
     // enumeration; only the branch-list prune below reads them.
     const ReducerSinkCtx reducer_ctx = payoff_prune_on ? BuildReducerSinkCtx(state) : ReducerSinkCtx{};
@@ -105054,6 +105372,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
         if (ritual_spend_prune_on && SubsetRitualSpendsNothing(cands, sel, &pool, ritual_spend_granter_bf, ritual_spend_named_bf)) { return; }
         // ...and the PHANTOM ritual (PrunesUnfundableRitual; Storage Lands). Lockstep twin of Solve's.
         if (ritual_phantom_prune_on && SubsetRitualUnfundable(state, cands, sel, pool)) { return; }
+        if (ritual_phantom_fold_on && SubsetRitualPhantom(state, cands, sel, pool, ritual_fold_board)) { return; }
+        if (damage_gate_fold_on && SubsetDamageGatePhantom(state, cands, sel, damage_gate_board)) { return; }
         // Reject two SacForMana of the same source (mutually-exclusive colour variants). Inert
         // without a SacForMana action -> byte-identical.
         // EnumeratePlanPositions' SacDupFold relies on this test being reached unconditionally by
