@@ -108,3 +108,30 @@ are shed in step 2 (orchestrator default; they are also not green, so they are n
    discarded early if needed, I think."*
 2. LOCKED: spare EE / Opalescence are drafted as dead (the lock only ends by our own choice). Under the lock FoV
    (not Verse) is the kept answer, because Verse needs mana and FoV can be pitched.
+3. SETTLED (USER 2026-12-28): spare Parallax Waves (the list has 4, not the 1 this draft assumed). Verbatim: *"Three is
+   not good, no. 2 Might be worth it in a matchup where you need to drop it early and risk running out of counters or
+   we expect removal to hit it. Generally, however, you would prefer to have something more useful than a multiple."*
+   -> a 3rd or later Wave is DEAD (no removal value). A 2nd Wave ranks below a non-duplicate useful card by default; it
+   rises only in a matchup where (a) the Wave must come down early and its 5 counters can run out (a creature-heavy
+   opponent), or (b) the opponent's deck can remove it (enchantment removal in its decklist).
+4. SETTLED (USER 2026-12-28): build it for 1v1 now. Verbatim: *"We should be working to make a useful discard heuristic
+   for 1v1. Generally it is a similar idea, but we occasionally need to tweak the value of certain cards, particularly
+   removal."*
+
+### Status of the 1v1 build (2026-12-28)
+
+The duel work already built this policy on `feature/control-mode`: `src/ai/duel/EeHandEval.{h,cpp}`
+(`MTG_DUEL_EE_HANDEVAL`, default ON per the USER, commits 9fb5a6728 / 2c6801644). It uses these buckets as marginal-value
+curves net of board, plus an opponent-aware INTERACTION bucket (removal scaled by what the opponent's decklist holds),
+and drives the cleanup shed, the London bottom and a stopgap keep. Its design doc is
+`docs/design/duel-keep-policy-proposal.md` on that branch.
+
+**Owed there by ruling 3** (not yet done; the code belongs to the duel work):
+* `ComputeSlots` routes EVERY spare Wave (2nd, 3rd, 4th) into the INTERACTION bucket and takes
+  `max(lock-duplicate value, removal value)`. Against a creature deck (T = 1) a 3rd Wave is worth about 0.48 (0.80 x
+  the curve's 0.6), above a 5th mana source (0.30) and a Presence filling no slot (0.35). Ruling 3 makes a 3rd+ Wave
+  DEAD: only the 2nd copy may take a removal value.
+* A 2nd Wave currently takes the FULL removal value (0.80 against Stompy or Merfolk, the same as Oblivion Ring). Ruling
+  3 says a duplicate is generally worth less than a useful non-duplicate. Proposed: scale the 2nd Wave's removal value
+  below a fresh removal spell's, and add the opponent's enchantment-removal density (how much of its decklist can
+  destroy, exile or bounce an enchantment) as a second reason to keep it.
