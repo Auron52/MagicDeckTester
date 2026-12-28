@@ -243,6 +243,29 @@ stats sets and the 1,200-game side-by-side's `final` arm: avg win turns identica
 Nothing here needs a different cast order or convoke choice except Selesnya's scaled-dork lines. The EDF fixes change
 default (non-hold) payment, so each is a play change for a held-out A/B; not landed here.
 
+## 10. Session 3 (2026-12-27/28): rebase onto batch 9, the 1v1-only arm, the EDF payer fixes
+
+### 10.1 Rebase and identity
+
+Rebased onto `origin/phase-1-2-deck-analyzer` `4df8cc9d7` (batch 9, payer strands; clean, no conflicts). On the 20-game
+stats sets (seed 9750001; Selesnya, Fungus, CMC Burn, Melira Pod, EDF), the rebased binary with every lever of this
+branch off (`MTG_LINE_PAYER_LIFE=0 MTG_PAINLESS_AURA_WILD_SPARE=0 MTG_TAPAHEAD_PAIN_COVER=0`) against batch 9's own
+validation build (`7dfdbe76b`, `HEAD:src` 70bb64cd): **identical digests and identical work units on all five decks**.
+
+### 10.2 The 1v1-only arm (`MTG_LINE_PAYER_LIFE_1V1_ONLY`, `c80ecf682`, DEFAULT OFF)
+
+A ready default flip for the USER's pending decision (section 5.1). `=1` runs the release, and with it every held pass,
+only under `triad_rules_observable` -- the 1v1 signal the release's own trade test and the attack release already read
+(the control-mode signal replaces it when 1v1 lands); goldfish then pays the payer's own line. Default OFF keeps today's
+behaviour (the release everywhere). Heurarm slot, so an A/B pools both arms.
+
+* Goldfish, arm on vs release off: **identical digests and identical units** on the five stats sets (one pooled batch,
+  `build/scratch/payer-life3/gate.out`).
+* Unit tests (`test/unit/test_line_payer_life.cpp`): goldfish with the arm on pays the payer's line (the Fungus 1065
+  board: the Tomb pays, life 18); under 1v1 rules the release still runs and takes a dominating line (Blood Scrivener
+  {1}{B} off Llanowar Wastes + Birds of Paradise: the {B} from Birds and the {1} from the Wastes' {C}, life 20; 19 with
+  the release off), with the arm on and off.
+
 ## 5. For the USER
 
 1. **CPU -- your decision, now that the cache numbers are in (section 7).** The cache was built, verified exact and
