@@ -112398,6 +112398,9 @@ static int PlanOpensBreakpoint(const GameState& state, const TurnSolver::Plan& p
         // Pairs with MTG_BP_NODE_S10 -- marking alone cannot host, and hosting alone is never selected.
         if (BpPutInHandEnabled() && BpHandEntryEnabled() && d->params.etb_dig_count > 0)
         { mask |= 1 << 10; }
+        // One with the Multiverse's cast arms a site-10 re-solve when it brings a free hand-or-top cast online
+        // (apply_one, FreeHandOrTopCastNewlyLive); claimed here so the mask never under-states it.
+        if (BpPutInHandEnabled() && d->params.free_hand_or_top_cast_once_own_turn) { mask |= 1 << 10; }
         // ...AND THE ROUTES THE AUDIT NAMED (MTG_BP_CANON_AUDIT, 2026-09-22). Each of these really
         // does arm site 10 -- the arming is OUTCOME-keyed ("did the hand gain a card?"), so it fires
         // whatever the route -- and each was left unmarked, i.e. unchallengeable:

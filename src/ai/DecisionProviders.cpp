@@ -429,9 +429,12 @@ const char* TripleTriadProvider::CastOrderTierName(int rank) const
 // tutors without a consumer, so the chain "tutor, top cast, tutor, top cast" in ONE main needs a re-solve after EACH
 // tutor; the site-10 top-spell arming gives one per main. The Stompy reset (TopResolveActive: a tutor-to-top arms the
 // deferred re-solve, re-arming inside continuations) does exactly that. Scoped to boards where a One with the Multiverse
-// is ours on the battlefield or in hand -- the only same-main consumer of a stacked card -- so a game without it pays
-// nothing; hand OR battlefield so the plan-root breakpoint mask and the mid-plan apply read the same answer after it is
-// cast. DEFAULT ON (a completeness fix, measured for cost); =0 -> the one-arming-per-main behaviour.
+// is ours ON THE BATTLEFIELD -- the only same-main consumer of a stacked card -- so a game without it pays nothing. NOT
+// while it is only in hand (2026-12-28: hand-or-battlefield cost Triple seed 2216104 gi103 932 s against 28 s, an
+// uncastable 8-drop arming a re-solve at every tutor of every turn): "tutor, cast it, top cast" needs no tutor arming,
+// since casting it arms its own re-solve (apply_one's FreeHandOrTopCastNewlyLive site-10 arming, claimed in the plan
+// breakpoint mask as bit 10), and every tutor after it in the main sees it on the battlefield. DEFAULT ON (a
+// completeness fix, measured for cost); =0 -> the one-arming-per-main behaviour.
 bool TripleTriadProvider::TopResolveOptInAt(const GameState& s) const
 {
     static const bool on = EnvOn("MTG_TRIPLE_TOP_RESOLVE", true);   // DEFAULT ON; =0 off
@@ -441,11 +444,6 @@ bool TripleTriadProvider::TopResolveOptInAt(const GameState& s) const
     {
         if (p.controller_index != me) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (d != nullptr && d->params.cast_spells_from_library_top) { return true; }
-    }
-    for (const Card& c : s.players[me].hand)
-    {
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
         if (d != nullptr && d->params.cast_spells_from_library_top) { return true; }
     }
     return false;

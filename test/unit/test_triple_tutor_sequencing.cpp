@@ -228,14 +228,14 @@ TEST_CASE("Triple no-bury: the filter is not live with one tutor and nothing sta
 
 // ---- THE TUTOR-TO-TOP RESET WHILE ONE WITH THE MULTIVERSE IS OURS --------------------------------------------------------
 
-TEST_CASE("Triple top reset: armed only while a One with the Multiverse is ours (hand or battlefield)")
+TEST_CASE("Triple top reset: armed only while a One with the Multiverse is ours on the battlefield")
 {
     GameState s = FreshTts();
     TripleTriadProvider tp;
     CHECK_FALSE(tp.TopResolveOptIn());
     CHECK_FALSE(tp.TopResolveOptInAt(s));
     s.players[0].hand.push_back(CardTts("One with the Multiverse", 1));
-    CHECK(tp.TopResolveOptInAt(s));
+    CHECK_FALSE(tp.TopResolveOptInAt(s));   // in hand only: its own cast arms the re-solve (site 10)
     s.players[0].hand.clear();
     s.battlefield.push_back(PermTts("One with the Multiverse", 2, 1));   // the opponent's: not ours
     CHECK_FALSE(tp.TopResolveOptInAt(s));
