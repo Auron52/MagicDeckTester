@@ -1,0 +1,70 @@
+{
+  "jobs": [
+    {
+      "name": "std_gi240_d5b80",
+      "deck": "/workspaces/MagicDeckTester/.claude/worktrees/coin-fiery-target-20261228/decks/Coin Flip/Coin Flip.cod",
+      "profile": "/workspaces/MagicDeckTester/.claude/worktrees/coin-fiery-target-20261228/decks/Coin Flip/Coin Flip.profile.json",
+      "games": 1,
+      "depth": 5,
+      "budget_ms": 80,
+      "seed": 61241,
+      "game_index": 240,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "std_gi240_d5b320",
+      "deck": "/workspaces/MagicDeckTester/.claude/worktrees/coin-fiery-target-20261228/decks/Coin Flip/Coin Flip.cod",
+      "profile": "/workspaces/MagicDeckTester/.claude/worktrees/coin-fiery-target-20261228/decks/Coin Flip/Coin Flip.profile.json",
+      "games": 1,
+      "depth": 5,
+      "budget_ms": 320,
+      "seed": 61241,
+      "game_index": 240,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "std_gi240_d8b0",
+      "deck": "/workspaces/MagicDeckTester/.claude/worktrees/coin-fiery-target-20261228/decks/Coin Flip/Coin Flip.cod",
+      "profile": "/workspaces/MagicDeckTester/.claude/worktrees/coin-fiery-target-20261228/decks/Coin Flip/Coin Flip.profile.json",
+      "games": 1,
+      "depth": 8,
+      "budget_ms": 0,
+      "seed": 61241,
+      "game_index": 240,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "std_gi49_d5b80",
+      "deck": "/workspaces/MagicDeckTester/.claude/worktrees/coin-fiery-target-20261228/decks/Coin Flip/Coin Flip.cod",
+      "profile": "/workspaces/MagicDeckTester/.claude/worktrees/coin-fiery-target-20261228/decks/Coin Flip/Coin Flip.profile.json",
+      "games": 1,
+      "depth": 5,
+      "budget_ms": 80,
+      "seed": 61050,
+      "game_index": 49,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "std_gi49_d5b320",
+      "deck": "/workspaces/MagicDeckTester/.claude/worktrees/coin-fiery-target-20261228/decks/Coin Flip/Coin Flip.cod",
+      "profile": "/workspaces/MagicDeckTester/.claude/worktrees/coin-fiery-target-20261228/decks/Coin Flip/Coin Flip.profile.json",
+      "games": 1,
+      "depth": 5,
+      "budget_ms": 320,
+      "seed": 61050,
+      "game_index": 49,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "std_gi49_d8b0",
+      "deck": "/workspaces/MagicDeckTester/.claude/worktrees/coin-fiery-target-20261228/decks/Coin Flip/Coin Flip.cod",
+      "profile": "/workspaces/MagicDeckTester/.claude/worktrees/coin-fiery-target-20261228/decks/Coin Flip/Coin Flip.profile.json",
+      "games": 1,
+      "depth": 8,
+      "budget_ms": 0,
+      "seed": 61050,
+      "game_index": 49,
+      "ignore_play_profile": true
+    }
+  ]
+}

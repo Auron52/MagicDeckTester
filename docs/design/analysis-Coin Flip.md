@@ -1126,3 +1126,54 @@ on T3); gi304 casts Fiery in main 1 at T6 instead of base's main-2 chain (budget
 games; unit run below.
 
 Unit run (build of 8f08ef3a7's source): 5698/5698 test cases pass, including the 14 Fiery cases (795 assertions).
+
+
+## Fiery searched-target round3 held-out validation — 2026-12-28
+
+The frozen `addd7992d` engine remains **held on the wip branch**: net turns are positive, so the standing
+net <= 0 adoption gate fails. No shared landing or GT accept. `MTG_FIERY_OPPOSING_DOMINANCE=0` explicitly;
+its disposition remains the user's decision. The engine source tree is
+`ca8d46b373cf73073058cda1c4e133f1b4e0f50a`.
+
+Round3 adds opposing-entry-age, copy-swap and stop identity folds, and extends Fiery playout narrowing to
+all beyond-horizon rollout turns. Historical A is **149964dc3**. The exact 500 held-out jobs reuse r2's
+A results and play settings: 400 std, 100 2HG, d5 b20, shipped profile, seed/gi paired. Deck, profile,
+card data and complete deck-folder bytes match A. Round3 B ran as **one 500-job, two-thread pool** under
+the common side lock and lane2, 4 GiB process cap, MTG_PGO=0. These resource settings differ from the
+historical A run; turns and work units are compared, observed wall times are not a speed claim.
+
+| Format | Games | A mean turn | B mean turn | Net turns | Slower / faster | Identical digest | A units/game | B units/game | Work ratio | Excluding bottoming |
+|---|---:|---:|---:|---:|---|---:|---:|---:|---:|---:|
+| Standard | 400 | 4.3775 | 4.3825 | +2 | 2 / 0 | 384 | 231096.98 | 241172.45 | 1.043598 | 1.052972 |
+| 2HG | 100 | 4.54 | 4.54 | 0 | 0 / 0 | 96 | 142446.41 | 174283.50 | 1.223502 | 1.250829 |
+| All | 500 | 4.410 | 4.414 | +2 | 2 / 0 | 480 | 213366.866 | 227794.66 | 1.067620 | 1.084655 |
+
+Only gi49 (6→7) and gi240 (4→5) remain slower. Gi304 and gi369 return to A's exact digests at the original
+settings. 2HG gi57 retains A's T6 and digest but uses 7023711 units versus A's 4976817; it is the final
+expensive tail. B completed rc0 at 22:07:48 UTC: observed wall **3731.76 s**, maxRSS **3407524 KiB**.
+Historical A: wall 3022.50 s, maxRSS 2079512 KiB, with different thread/load conditions.
+
+Current-source canonical incremental build (`./build.sh release -- --target mtg mtg-test`) passed:
+28.82 s, 1625844 KiB maxRSS. Full unit target passed **5701/5701 cases, 4097767/4097767 assertions**:
+523.11 s, 1585096 KiB maxRSS. The unit-only lifetime repair makes `GambitCasts` own Action values rather
+than returning pointers into temporary `CollectActionsForTest` vectors; engine source stayed frozen.
+
+Evidence: `logs/coin-fiery/round3-{A,B}.out.gz`, B stderr, A/B time files, `round3-comparison.json`,
+`round3-manifest-B.json`, full unit output/error archives and `round3-units.time`. Strict comparator rejects
+missing, duplicate or incomplete rows. Manifest SHA256:
+`255aadc2d3e34e42a408fd470bfefb4c54fc19601f67342b6b33e69a83ec4117`.
+
+**Recovery completed rc0**, all six jobs with explicit ignore-play-profile:
+
+| Game | A / B turn | d5 b80 | d5 b320 | d8 b0 | Classification |
+|---|---|---|---|---|---|
+| gi240 | 4 / 5 | T4, 72049 units | T4, 78580 units | T4, 5946 units | Budget-sensitive |
+| gi49 | 6 / 7 | T7, 2919268 units | T7, 3671089 units | T6, 6603164 units | Horizon-sensitive at tested budgets |
+
+Both slower games recover at unlimited. The pooled ladder finished at 22:16:09 UTC: observed wall
+478.43 s, maxRSS 2158496 KiB, two threads / 4 GiB cap. Full rows, manifest, stderr and classification
+are preserved under `logs/coin-fiery/round3-recovery*`.
+
+Causal trace classification remains in progress; tracked continuity:
+`docs/design/coin-fiery-round3-continuity-20261228.md`. Parent-approved original-setting trace replays
+follow (one gi49+gi240 pool per immutable A/B binary); no active source or binary changes.
