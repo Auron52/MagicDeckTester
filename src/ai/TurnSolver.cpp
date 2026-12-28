@@ -58918,7 +58918,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     for (int tgt : elk_targets)
                     {
                         // TARGET-AWARE value: the Elk sets base P/T to 3/3, so the gain is
-                        // (3 - the body's current power) -- 3 for a Food/artifact, 3 for a 0/1
+                        // (3 - the body's BASE power) -- 3 for a Food/artifact, 3 for a 0/1
                         // dork, 0 for something already 3 power. A flat value here made the
                         // GREEDY d0 policy Elk a mana dork as readily as a Food (measured: smoke
                         // fivecolour d0 6.1850 -> 6.1940), because "loses all abilities" kills
@@ -58930,14 +58930,14 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                         for (const Permanent& q : state.battlefield)
                         {
                             if (q.card.m_number != tgt) { continue; }
-                            if (q.card.IsCreature()) { gain -= std::max(0, q.EffectivePower()); }
+                            if (q.card.IsCreature()) { gain -= std::max(0, q.card.m_power.value_or(0)); }
                             const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
                             if (qd && (qd->tmpl == CardTemplate::ManaDork || !qd->params.produces.empty()))
                             { costs_mana = true; }
                             break;
                         }
-                        // gain <= 0 is a VALUE gate (Elking a body already at 3 power is a
-                        // downgrade), not a legality one -- it stands down for a human.
+                        // The gain gate must use the same BASE power as the target filter: counters
+                        // survive Elking. It stands down for a human (legality is broader).
                         if (gain <= 0 && !HumanPlayActive()) { continue; }
                         Action ea;
                         ea.kind            = Action::Kind::ActivateLoyalty;
