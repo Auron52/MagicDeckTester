@@ -2679,6 +2679,12 @@ public:
         for (int n = 1; n <= max_count; ++n) { out.push_back(n); }
         return out;
     }
+    // FieryTargetCandidates -- Fiery Gambit's "target creature" (and a Krark copy's new target). `indices` arrives
+    // holding EVERY legal creature target (battlefield indices, board order, at least two); the enumeration emits
+    // one cast per survivor, so this hook may only ORDER the list and drop EXACTLY interchangeable duplicates --
+    // never a value prune. The front is the unpinned default and the playout policy beyond the horizon.
+    // Generic: every target, in board order.
+    virtual void FieryTargetCandidates(const GameState&, int /*controller*/, std::vector<int>& /*indices*/) const {}
 
     // UntapActivationCounts -- how many times to activate an ACTIVATED UNTAPPER (Action::Kind::
     // ActivateUntap: Crab Umbra, Galvanic Alchemist's granted untap, Staff of Domination's untap-target

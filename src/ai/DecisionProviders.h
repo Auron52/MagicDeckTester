@@ -7338,6 +7338,7 @@ public:
     int YusriFlipCount(const GameState& s, const Permanent& source, int max_count) const override;
     std::vector<int> FieryStopCounts(const GameState& s, const Card& source,
                                     int max_count) const override;
+    void FieryTargetCandidates(const GameState& s, int controller, std::vector<int>& indices) const override;
     bool ShouldAttackWith(const GameState& s, const Permanent& attacker) const override;
     bool RestrictedSecondMainLive(const GameState& s) const override;
     bool MayOpenRestrictedSecondMain() const override { return true; }

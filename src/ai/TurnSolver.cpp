@@ -3948,6 +3948,8 @@ static std::vector<std::string> PlanActionKeys(const TurnSolver::Plan& p)
         if (a.ascension_copy_count >= 0) { k += "/AC" + std::to_string(a.ascension_copy_count); }
         // Spellskite's redirect of a trick: a different line from the same cast unredirected.
         if (a.trick_redirect != 0)    { k += "/RD" + std::to_string(a.trick_redirect); }
+        // Fiery Gambit's Krark-copy target: a different line from the same cast keeping the original's.
+        if (a.fiery_copy_target != 0) { k += "/FC" + std::to_string(a.fiery_copy_target); }
         // A trick's own searched scry (Loran's Escape, step 9d): keep vs bottom are two lines. Set-gated.
         if (a.scry_pin >= 0)          { k += "/SC" + std::to_string(a.scry_pin); }
         // Delve's searched exile count: a different payment (cards vs mana) of the same cast.
@@ -16496,7 +16498,7 @@ struct KH { std::size_t operator()(const K& k) const { return static_cast<std::s
 struct Entry { bool verdict = false; std::vector<Action> acts; long long work[workctr::kKinds] = {}; unsigned long long cp_reads = 0; };
 constexpr std::size_t kMaxBytes = std::size_t{32} << 20;   // per thread: stored Actions, approximated by sizeof
 // VERIFY diagnostic: per-field census of EVERY Action member on an action difference (declaration order).
-#define SPSX_FIELDS(X) X(kind) X(steal_spec) X(card_name) X(hand_index) X(equiv_tag) X(equiv_ord) X(cost) X(sacrifice_land) X(discard_lands) X(vial_bf_index) X(dig_sacrifice) X(land_face) X(land_fetch_target) X(land_rad_mode) X(land_from_top) X(land_exile_number) X(cast_from_top) X(cast_card_number) X(free_mana_source_number) X(exile_cast_source_number) X(alt_cost) X(awaken) X(alt_lifegain) X(tutor_target) X(ability_mode) X(ritual_float) X(rock_mana) X(chosen_x) X(splice_count) X(chosen_float_color) X(ritual_taps) X(sac_source_id) X(sac_victim_id) X(needs_cast_mask) X(victim_name) X(discard_name) X(sac_count) X(pooled_sac) X(vamp_casts_needed) X(madness_choice) X(madness_arm) X(madness_mv) X(convoke_plan_pip) X(convoke_plan_other) X(player_target) X(dies_tuck) X(legend_keep) X(scry_pin) X(delve_exile) X(library_casts) X(gy_cast_source_id) X(gy_exile_mode) X(loyalty_ability) X(free_cast) X(phyrexian_life) X(twobrid_colored) X(convoke_green) X(convoke_other) X(soulfire_own_targets) X(mint_gain) X(mint_hand_magnet) X(mint_magnet) X(crackle_targets) X(max_casts_after) X(enchant_target) X(trick_hand_target) X(trick_put_target) X(attach_equip_id) X(draw_target) X(attach_equip_hand) X(attach_equip_hand_ord) X(evoke) X(emerge) X(adventure) X(bestow) X(kicked) X(face_down) X(trick_redirect) X(cont_pins) X(ponder_keep) X(devour_count) X(seed_pay_split) X(replicate_count) X(remand_by) X(remand_slot) X(remand_chain_by) X(pitch_name) X(pitch_slot) X(eval) X(direct_damage) X(is_noncreature) X(card_mv) X(vial_attack_power) X(haste_attack_power) X(haste_rider_hand) X(cond_artifact_haste_power) X(adds_durable_artifact) X(haste_prowess) X(is_draw) X(has_spectacle) X(surge_pending) X(is_draw_until_nonland) X(discard_land_damage) X(ripple_pinned) X(ripple_reveals) X(ripple_take_cap) X(ripple_mask) X(ripple_decline) X(ripple_free_tutor) X(ripple_free_victim) X(ripple_granter_req) X(ripple_chain_float) X(def) X(breakpoint_casts) X(rec_mana_casts) X(rec_pump_target) X(rec_payment_traits) X(rec_line_hold) X(rec_main_preparation) X(rec_bp_ord) X(rec_orchard_collection_prefix)
+#define SPSX_FIELDS(X) X(kind) X(steal_spec) X(card_name) X(hand_index) X(equiv_tag) X(equiv_ord) X(cost) X(sacrifice_land) X(discard_lands) X(vial_bf_index) X(dig_sacrifice) X(land_face) X(land_fetch_target) X(land_rad_mode) X(land_from_top) X(land_exile_number) X(cast_from_top) X(cast_card_number) X(free_mana_source_number) X(exile_cast_source_number) X(alt_cost) X(awaken) X(alt_lifegain) X(tutor_target) X(ability_mode) X(ritual_float) X(rock_mana) X(chosen_x) X(splice_count) X(chosen_float_color) X(ritual_taps) X(sac_source_id) X(sac_victim_id) X(needs_cast_mask) X(victim_name) X(discard_name) X(sac_count) X(pooled_sac) X(vamp_casts_needed) X(madness_choice) X(madness_arm) X(madness_mv) X(convoke_plan_pip) X(convoke_plan_other) X(player_target) X(dies_tuck) X(legend_keep) X(scry_pin) X(delve_exile) X(library_casts) X(gy_cast_source_id) X(gy_exile_mode) X(loyalty_ability) X(free_cast) X(phyrexian_life) X(twobrid_colored) X(convoke_green) X(convoke_other) X(soulfire_own_targets) X(mint_gain) X(mint_hand_magnet) X(mint_magnet) X(crackle_targets) X(max_casts_after) X(enchant_target) X(trick_hand_target) X(trick_put_target) X(attach_equip_id) X(draw_target) X(attach_equip_hand) X(attach_equip_hand_ord) X(evoke) X(emerge) X(adventure) X(bestow) X(kicked) X(face_down) X(trick_redirect) X(fiery_copy_target) X(cont_pins) X(ponder_keep) X(devour_count) X(seed_pay_split) X(replicate_count) X(remand_by) X(remand_slot) X(remand_chain_by) X(pitch_name) X(pitch_slot) X(eval) X(direct_damage) X(is_noncreature) X(card_mv) X(vial_attack_power) X(haste_attack_power) X(haste_rider_hand) X(cond_artifact_haste_power) X(adds_durable_artifact) X(haste_prowess) X(is_draw) X(has_spectacle) X(surge_pending) X(is_draw_until_nonland) X(discard_land_damage) X(ripple_pinned) X(ripple_reveals) X(ripple_take_cap) X(ripple_mask) X(ripple_decline) X(ripple_free_tutor) X(ripple_free_victim) X(ripple_granter_req) X(ripple_chain_float) X(def) X(breakpoint_casts) X(rec_mana_casts) X(rec_pump_target) X(rec_payment_traits) X(rec_line_hold) X(rec_main_preparation) X(rec_bp_ord) X(rec_orchard_collection_prefix)
 inline constexpr const char* kFieldNames[] = {
 #define SPSX_NAME(f) #f,
 SPSX_FIELDS(SPSX_NAME)
@@ -26112,6 +26114,8 @@ static std::uint64_t ActionFoldSig(const Action& a)
     if (a.draw_target != 0) { FoldMix(h, 0xD7A6ull + static_cast<std::uint64_t>(a.draw_target)); }
     // Spellskite's trick redirect (Action::trick_redirect): a searched axis, folded only when set.
     if (a.trick_redirect != 0) { FoldMix(h, 0x5E11ull + static_cast<std::uint64_t>(a.trick_redirect)); }
+    // Fiery Gambit's Krark-copy target (Action::fiery_copy_target): a searched axis, folded only when set.
+    if (a.fiery_copy_target != 0) { FoldMix(h, 0xF1C0ull + static_cast<std::uint64_t>(a.fiery_copy_target)); }
     if (a.scry_pin >= 0) { FoldMix(h, 0x5C21ull + static_cast<std::uint64_t>(a.scry_pin)); }   // a trick's own scry (9d)
     if (a.delve_exile >= 0) { FoldMix(h, 0xDE17Eull + static_cast<std::uint64_t>(a.delve_exile)); }   // delve count
     if (a.library_casts != 0) { FoldMix(h, 0x11BCA57ull + static_cast<std::uint64_t>(a.library_casts)); }   // library-search casts
@@ -36354,6 +36358,8 @@ static uint64_t BpCandFingerprint(const TurnSolver::Plan& p, int blind = kBlindN
         if (a.ascension_copy_count >= 0) { fold(0xAC05ull + static_cast<uint64_t>(a.ascension_copy_count) * 1019); }   // "AC"
         // Spellskite's trick redirect: a must-fold (redirected vs not are two plays). Set-gated.
         if (a.trick_redirect != 0) { fold(0x5244ull + static_cast<uint64_t>(a.trick_redirect) * 1009); }   // "RD"
+        // Fiery Gambit's Krark-copy target: a must-fold (two copy targets are two plays). Set-gated.
+        if (a.fiery_copy_target != 0) { fold(0x4643ull + static_cast<uint64_t>(a.fiery_copy_target) * 1021); }   // "FC"
         if (a.scry_pin >= 0) { fold(0x5343ull + static_cast<uint64_t>(a.scry_pin) * 1013); }   // "SC": a trick's own scry (9d)
         if (a.delve_exile >= 0) { fold(0x4456ull + static_cast<uint64_t>(a.delve_exile) * 1031); }   // "DV": delve count
         if (a.library_casts != 0) { fold(0x4C43ull + static_cast<uint64_t>(a.library_casts) * 1033); }   // "LC": library-search casts
@@ -36777,6 +36783,8 @@ static std::string ExactFalseActionDiff(const Action& x, const Action& y)
     { add("draw_target", std::to_string(x.draw_target), std::to_string(y.draw_target)); }
     if (x.trick_redirect != y.trick_redirect)
     { add("trick_redirect", std::to_string(x.trick_redirect), std::to_string(y.trick_redirect)); }
+    if (x.fiery_copy_target != y.fiery_copy_target)
+    { add("fiery_copy_target", std::to_string(x.fiery_copy_target), std::to_string(y.fiery_copy_target)); }
     if (x.scry_pin != y.scry_pin)
     { add("scry_pin", std::to_string(x.scry_pin), std::to_string(y.scry_pin)); }
     if (x.delve_exile != y.delve_exile)
@@ -51088,8 +51096,9 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             if (def.params.fiery_gambit)
             {
                 // Fiery Gambit may target our own creature when no opponent
-                // creature exists. The target remains mandatory at casting.
-                if (FindSurvivingOwnCreature(state, state.active_player_index, 0) < 0)
+                // creature exists. The target remains mandatory at casting
+                // (CR 601.2c); WHICH creature is searched at the emission below.
+                if (FieryGambitTargetIndices(state, state.active_player_index).empty())
                 { continue; }
             }
             else if (FindOwnProwessBurnTarget(state, def) < 0) { continue; }
@@ -54799,6 +54808,47 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             }
             else { stops = ResolveProvider(state).FieryStopCounts(state, source_card, 128); }
 
+            // THE TARGET IS SEARCHED (no greedy pick inside the window): one variant per legal creature target,
+            // ours and the opponent's, in the provider's order (FieryGambitTargetIndices: it may only order and
+            // drop exact duplicates), pinned on enchant_target. Chosen while casting, BEFORE the cost is paid
+            // (CR 601.2c), so a Spirit an Orchard makes paying this Gambit is not a candidate; a Spirit made by an
+            // EARLIER cast of the same plan is, through kFieryTargetOpposing (offered only while no opposing
+            // creature exists yet and we control an untapped Orchard). A Krark copy may choose a new target
+            // ("you may choose new targets for the copy"), a second searched pin (fiery_copy_target): keep the
+            // original's (0), any other candidate, or an opposing creature made after enumeration -- the copy is
+            // created after the payment, so this Gambit's own Orchard Spirit qualifies. Human play pins nothing:
+            // the board click asks at the cast and at the copy (g_play_target_chooser).
+            std::vector<int> target_pins;
+            std::vector<int> copy_pins_base;
+            if (HumanPlayActive()) { target_pins.push_back(0); }
+            else
+            {
+                const int me = state.active_player_index;
+                bool opposing = false;
+                for (int bi : FieryGambitTargetIndices(state, me))
+                {
+                    const Permanent& tp = state.battlefield[static_cast<std::size_t>(bi)];
+                    opposing = opposing || tp.controller_index != me;
+                    target_pins.push_back(tp.card.m_number);
+                }
+                bool orchard = false, krark = false;
+                for (const Permanent& p : state.battlefield)
+                {
+                    if (p.controller_index != me) { continue; }
+                    const CardDefinition* pd = CardDatabase::Instance().LookupCached(p.card);
+                    if (!pd) { continue; }
+                    orchard = orchard || (pd->params.taps_spawn_opp_token && !p.tapped);
+                    krark = krark || pd->params.krark_cast_flip;
+                }
+                const bool spirit_later = !opposing && orchard;
+                if (krark)
+                {
+                    copy_pins_base = target_pins;
+                    if (spirit_later) { copy_pins_base.push_back(kFieryTargetOpposing); }
+                }
+                if (spirit_later) { target_pins.push_back(kFieryTargetOpposing); }
+            }
+
             int last_stop = 0;
             for (int stop : stops)
             {
@@ -54812,7 +54862,20 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 variant.direct_damage = still_winning && stop >= 2
                     ? 6 * gamesetup::OpponentHeads() : 0;
                 variant.eval += still_winning ? (stop >= 3 ? 900 : stop == 2 ? 600 : 300) : 0;
-                actions.push_back(std::move(variant));
+                for (int pin : target_pins)
+                {
+                    Action targeted = variant;
+                    targeted.enchant_target = pin;
+                    actions.push_back(targeted);
+                    // The copy's other targets (0 = keep this one, emitted just above).
+                    for (int cp : copy_pins_base)
+                    {
+                        if (cp == pin) { continue; }
+                        Action copied = targeted;
+                        copied.fiery_copy_target = cp;
+                        actions.push_back(std::move(copied));
+                    }
+                }
             }
             continue;
         }
@@ -71814,6 +71877,8 @@ namespace solvememo
                 || x.ascension_copy_count != y.ascension_copy_count
                 || x.attach_equip_id != y.attach_equip_id || x.draw_target != y.draw_target
                 || x.trick_redirect != y.trick_redirect || x.scry_pin != y.scry_pin
+                || x.fiery_copy_target != y.fiery_copy_target
+                || (x.enchant_target != y.enchant_target && x.def && x.def->params.fiery_gambit)
                 || x.delve_exile != y.delve_exile || x.library_casts != y.library_casts)
             { return false; }
         }
@@ -86463,6 +86528,13 @@ static std::vector<GameLogger::TargetDesc> ApplyLogCastTargets(const GameState& 
                                             : RemovalOpponentTargetIndex(state, me));
                 break;
             }
+            // Fiery Gambit: the creature apply_one targeted before payment (its caller passes that number here).
+            if (def.params.fiery_gambit)
+            {
+                for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+                { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == enchant_target) { add_perm(i); break; } }
+                break;
+            }
             auto first_opp_creature = [&]() -> int
             {
                 for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
@@ -90204,7 +90276,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 return -1;
             };
             if (def.params.targeting == Targeting::Creature && !IsTargetedDestroy(def.params)
-                && !RemovalSearchesForController(def))
+                && !RemovalSearchesForController(def) && !def.params.fiery_gambit)   // Fiery: its pin, below
             {
                 int idx = def.params.target_own_creature ? FindBestOwnAttacker(state, me)
                         : def.params.controller_lifegain_equals_power ? FindLifegainRemovalTarget(state, me)
@@ -90513,14 +90585,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         int fiery_target_number = 0;
         if (def.params.fiery_gambit)
         {
-            int ti = -1;
-            for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
-            {
-                const Permanent& p = state.battlefield[static_cast<std::size_t>(bi)];
-                if (p.controller_index != state.active_player_index && p.card.IsCreature())
-                { ti = bi; break; }
-            }
-            if (ti < 0) { ti = FindSurvivingOwnCreature(state, state.active_player_index, 0); }
+            // The plan's SEARCHED target (enchant_target; 0 = unpinned: the provider's front). A pin that is no
+            // longer a legal target is a stale variant: not cast, exactly as the executor (CastSpellFromHand).
+            int ti = FieryGambitPinnedTargetIndex(state, state.active_player_index, enchant_target);
             // A spell's target is chosen while casting it, before mana abilities
             // pay its cost. In human play, an Orchard tapped for this Gambit can
             // create a Spirit only AFTER this chooser has seen the board.
@@ -90901,8 +90968,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         {
             if (pump_pre) { g_apply_log_pump_set = 1; g_apply_log_pump_num = pump_pre_num; g_apply_log_pump_name = pump_pre_name; }
             ApplyLogCast(state, def, cast_number, physical_cast_card.m_name.str(), log_paid_cost, chosen_x, alt_lifegain,
-                         from_graveyard, riders, enchant_target, tutor_target,
-                         def.params.damage_equals_top_mv ? &soulfire_targets : nullptr, mana_waived);
+                         from_graveyard, riders, def.params.fiery_gambit ? fiery_target_number : enchant_target,
+                         tutor_target, def.params.damage_equals_top_mv ? &soulfire_targets : nullptr, mana_waived);
             g_apply_log_pump_set = 0;
         }
         // "As an additional cost to cast this spell, sacrifice a creature" -- the GENERIC route
@@ -91556,13 +91623,10 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 {
                     // The copy inherits the target chosen before the original spell's
                     // cost was paid. Krark then permits its controller to change it.
-                    int victim = -1;
-                    for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
-                    {
-                        if (state.battlefield[static_cast<std::size_t>(bi)].card.m_number
-                            == fiery_target_number)
-                        { victim = bi; break; }
-                    }
+                    // ...the SEARCHED copy target (CastRiders::fiery_copy_target; 0 = keep the original's),
+                    // through the shared resolver the executor's KrarkCoin trigger uses.
+                    int victim = FieryGambitCopyTargetIndex(state, state.active_player_index,
+                                                            riders.fiery_copy_target, fiery_target_number);
                     if (g_play_target_chooser)
                     {
                         const std::vector<ChosenTarget> suggested = victim >= 0
@@ -92123,9 +92187,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 // the executor + enumeration gate (FindOwnProwessBurnTarget).
                 if (ci < 0)
                 {
-                    ci = def.params.fiery_gambit
-                        ? FindSurvivingOwnCreature(state, state.active_player_index, 0)
-                        : FindOwnProwessBurnTarget(state, def);
+                    // (Fiery Gambit's pinned target was checked legal just above: no fallback pick.)
+                    ci = def.params.fiery_gambit ? -1 : FindOwnProwessBurnTarget(state, def);
                 }
                 // Human-play targeting (Searing Blood / Searing Blaze): let the player pick WHICH
                 // creature takes the burn -- opponent's (default) or their own (cast for prowess). The
@@ -101833,6 +101896,13 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (d && d->params.buyback_sacrifice_islands > 0)
                 { w.Put("#BB"); w.Put(act.tutor_target); }
                 if (act.player_target != 0) { w.Put("#PT"); w.Int(act.player_target); }   // target player
+                // FIERY GAMBIT: the stop count, the searched creature target and the Krark copy's target are
+                // three searched axes of one cast; distinct values are distinct plays (lockstep with the legacy key).
+                if (d && d->params.fiery_gambit)
+                {
+                    w.Put("#FG"); w.Int(act.chosen_x); w.Put('/'); w.Int(act.enchant_target);
+                    w.Put('/'); w.Int(act.fiery_copy_target);
+                }
                 if (d && (d->params.convoke || d->params.tutor_mv_max_is_x))
                 {
                     w.Put("#X"); w.Int(act.chosen_x); w.Put("#T"); w.Put(act.tutor_target);
@@ -109009,6 +109079,13 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                         // the enumeration emitted would never be weighed. VALUE-gated (only the
                         // opponent variant carries it), so the self cast keeps the bare-name signature.
                         if (act.player_target != 0) { k += "#PT"; k += std::to_string(act.player_target); }
+                        // Fiery Gambit's stop / target / Krark-copy target (lockstep with PlanSignatureFast).
+                        if (cd && cd->params.fiery_gambit)
+                        {
+                            k += "#FG"; k += std::to_string(act.chosen_x); k += '/';
+                            k += std::to_string(act.enchant_target); k += '/';
+                            k += std::to_string(act.fiery_copy_target);
+                        }
                         // Chord of Calling: X, the fetch target AND the convoke tap counts are all
                         // real decisions (core invariant; the MTG_SIG_X_AUDIT class -- without the
                         // gate the autonomous dedup collapses the X axis). Gated on the params so
@@ -109555,6 +109632,9 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                 // Spellskite's trick redirect.
                 if (act.trick_redirect != 0)
                 { sub.push_back("rd" + act.card_name + ">" + std::to_string(act.trick_redirect)); }
+                // Fiery Gambit's Krark-copy target (never set under human play; keyed for completeness).
+                if (act.fiery_copy_target != 0)
+                { sub.push_back("fc" + act.card_name + ">" + std::to_string(act.fiery_copy_target)); }
                 // Morph: a face-down cast is its own human choice.
                 if (act.face_down != 0) { sub.push_back("fd" + std::to_string(act.face_down) + act.card_name); }
             }

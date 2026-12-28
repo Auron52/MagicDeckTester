@@ -1,0 +1,40 @@
+{
+  "_comment": "Fiery Gambit's target is SEARCHED (2026-12-28). The pre-fix engine fixed it to our highest-toughness creature (Yusri, 2/3), which the 3 damage kills, so a Gambit cost it the flyer's later attacks: on this seed it never cast one and had not won by turn 6 (opponent on 11). Aiming the turn-4 Gambit at the summoning-sick Imperial Recruiter keeps Yusri swinging: 6 + 2 on turn 4, 2 + 6 on turn 5 = 16.",
+  "deck": "decks/Coin Flip/Coin Flip.cod",
+  "seed": 4,
+  "turn": 4,
+  "resume_at": "main1",
+  "lands_played_this_turn": 1,
+  "opponent_life": 16,
+  "battlefield": [
+    {
+      "name": "Mountain"
+    },
+    {
+      "name": "Mountain"
+    },
+    {
+      "name": "Mountain"
+    },
+    {
+      "name": "Krark's Thumb"
+    },
+    {
+      "name": "Yusri, Fortune's Flame"
+    },
+    {
+      "name": "Imperial Recruiter",
+      "sick": true
+    }
+  ],
+  "hand": [
+    "Fiery Gambit",
+    "Fiery Gambit"
+  ],
+  "library_filler": "Swords to Plowshares",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 0,
+  "max_turns": 6,
+  "expect_win_turn": 5
+}

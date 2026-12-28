@@ -2355,8 +2355,23 @@ bool EffectHandler::ResolveTriggered(GameState& state, const StackEntry& entry,
                     StackEntry copy = original;
                     copy.is_copy = true;
                     copy.casting_announcement = false;
-                    // Krark permits new targets for the copy. Fiery Gambit is the
-                    // creature-targeted spell in this deck; offer the live board.
+                    // Krark permits new targets for the copy: the plan's SEARCHED copy target
+                    // (fiery_copy_target; 0 = keep the original's), through the resolver the
+                    // rollout's apply_one uses. Human play then offers the live board.
+                    if (def.params.fiery_gambit && original.fiery_copy_target != 0)
+                    {
+                        const int ci = FieryGambitCopyTargetIndex(state, entry.controller_index,
+                                                                  original.fiery_copy_target, original.enchant_target);
+                        if (ci >= 0)
+                        {
+                            copy.targets.clear();
+                            Target t;
+                            t.type = Target::Type::Permanent;
+                            t.permanent_index = ci;
+                            copy.targets.push_back(t);
+                            copy.enchant_target = state.battlefield[static_cast<std::size_t>(ci)].card.m_number;
+                        }
+                    }
                     if (def.params.fiery_gambit && g_play_target_chooser)
                     {
                         std::vector<ChosenTarget> suggested;

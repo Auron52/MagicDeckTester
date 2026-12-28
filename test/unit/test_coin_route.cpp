@@ -5,12 +5,17 @@
 // copy; the apply plays the identical procedure on the live state (all-or-nothing).
 #include <doctest/doctest.h>
 
+#include "ai/AIEngine.h"
 #include "ai/DecisionProviders.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
+#include "core/EffectHandler.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
 #include "core/OpponentDeck.h"
+#include "core/SpellEffects.h"
+
+#include <algorithm>
 
 #include <string>
 #include <vector>
@@ -133,4 +138,244 @@ TEST_CASE("coin route: no finisher, or no mana for the pieces, emits nothing")
     CHECK_FALSE(CoinRoutePiecesInPlace(poor, 0));     // three untapped lands cannot cast both creatures
     CHECK(CoinRouteApply(poor, 0) == 0);
     CHECK(poor.players[0].hand.size() == 3);          // all-or-nothing: nothing was played
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// FIERY GAMBIT'S TARGET IS SEARCHED (no greedy pick inside the window). The old engine fixed it: the first opposing
+// creature, else our HIGHEST-toughness creature (cards.json damage 0 made FindSurvivingOwnCreature's filter inert),
+// i.e. Tavern Scoundrel or Yusri, both of which die to the 3 damage. Now every legal creature is its own cast
+// variant (enchant_target), in CoinFlipProvider's order, with identical opposing Spirits folded to one; a Krark copy's
+// retarget is a second pin (fiery_copy_target). Both worlds read the shared resolvers (SpellEffects.h).
+namespace
+{
+int FirstNumbered(const GameState& s, const std::string& name)
+{
+    for (const Permanent& p : s.battlefield) { if (p.card.m_name.str() == name) { return p.card.m_number; } }
+    return 0;
+}
+std::vector<const Action*> GambitCasts(const std::vector<Action>& acts, int stop)
+{
+    std::vector<const Action*> out;
+    for (const Action& a : acts)
+    {
+        if (a.kind == Action::Kind::CastFromHand && a.def != nullptr && a.def->params.fiery_gambit
+            && a.chosen_x == stop)
+        { out.push_back(&a); }
+    }
+    return out;
+}
+bool OnBoard(const GameState& s, int number)
+{
+    for (const Permanent& p : s.battlefield) { if (p.card.m_number == number) { return true; } }
+    return false;
+}
+// A board where Fiery Gambit has five creatures to choose from: two identical opposing Spirits, Scoundrel, Recruiter.
+GameState GambitBoard()
+{
+    GameState s = FreshCr(12);
+    PutCr(s, "Tavern Scoundrel");
+    PutCr(s, "Imperial Recruiter");
+    SpawnOpponentSpirit(s);
+    SpawnOpponentSpirit(s);
+    HandCr(s, "Fiery Gambit");
+    return s;
+}
+int GambitHandNumber(const GameState& s)
+{
+    for (const Card& c : s.players[0].hand) { if (c.m_name.str() == "Fiery Gambit") { return c.m_number; } }
+    return 0;
+}
+}   // namespace
+
+TEST_CASE("fiery target: every distinct legal creature is a cast variant, opposing Spirits folded, in the provider order")
+{
+    GameState s = GambitBoard();
+    const int scoundrel = FirstNumbered(s, "Tavern Scoundrel");
+    const int recruiter = FirstNumbered(s, "Imperial Recruiter");
+    int spirit = 0, spirits = 0;
+    for (const Permanent& p : s.battlefield)
+    { if (p.controller_index == 1 && p.card.IsCreature()) { ++spirits; if (spirit == 0) { spirit = p.card.m_number; } } }
+    REQUIRE(spirits == 2);
+    // The provider: the Spirit representative, then Recruiter (spent tutor), then Scoundrel (the Treasure engine).
+    const std::vector<int> order = FieryGambitTargetIndices(s, 0);
+    REQUIRE(order.size() == 3);
+    CHECK(s.battlefield[static_cast<std::size_t>(order[0])].card.m_number == spirit);
+    CHECK(s.battlefield[static_cast<std::size_t>(order[1])].card.m_number == recruiter);
+    CHECK(s.battlefield[static_cast<std::size_t>(order[2])].card.m_number == scoundrel);
+    // A Spirit that is NOT identical (tapped) is a distinct choice and is kept.
+    GameState hurt = s;
+    for (Permanent& p : hurt.battlefield) { if (p.controller_index == 1) { p.tapped = true; break; } }
+    CHECK(FieryGambitTargetIndices(hurt, 0).size() == 4);
+    // The enumeration: for each stop, one cast per candidate, same order; no Krark -> no copy pins.
+    const std::vector<Action> acts = TurnSolver::CollectActionsForTest(s, true);
+    const std::vector<const Action*> one = GambitCasts(acts, 1);
+    REQUIRE(one.size() == 3);
+    CHECK(one[0]->enchant_target == spirit);
+    CHECK(one[1]->enchant_target == recruiter);
+    CHECK(one[2]->enchant_target == scoundrel);
+    for (const Action* a : one) { CHECK(a->fiery_copy_target == 0); }
+    // Our creatures only: both are offered (the old engine offered Scoundrel alone).
+    GameState own = s;
+    own.battlefield.erase(std::remove_if(own.battlefield.begin(), own.battlefield.end(),
+        [](const Permanent& p) { return p.controller_index == 1; }), own.battlefield.end());
+    const std::vector<const Action*> own_one = GambitCasts(TurnSolver::CollectActionsForTest(own, true), 1);
+    REQUIRE(own_one.size() == 2);
+    CHECK(own_one[0]->enchant_target == recruiter);
+    CHECK(own_one[1]->enchant_target == scoundrel);
+}
+
+TEST_CASE("fiery target: under Krark each target also branches on the copy's new target")
+{
+    GameState s = GambitBoard();
+    PutCr(s, "Krark, the Thumbless");
+    const int krark = FirstNumbered(s, "Krark, the Thumbless");
+    const std::vector<int> order = FieryGambitTargetIndices(s, 0);
+    REQUIRE(order.size() == 4);   // Spirit, Recruiter, Krark, Scoundrel
+    CHECK(s.battlefield[static_cast<std::size_t>(order[2])].card.m_number == krark);
+    const std::vector<const Action*> one = GambitCasts(TurnSolver::CollectActionsForTest(s, true), 1);
+    // 4 targets x (keep + 3 other copy targets).
+    REQUIRE(one.size() == 16);
+    for (const Action* a : one)
+    {
+        CHECK(a->enchant_target > 0);
+        CHECK(a->fiery_copy_target != a->enchant_target);
+    }
+}
+
+TEST_CASE("fiery target: an untapped Orchard with no opposing creature adds the made-later Spirit pin")
+{
+    GameState s = FreshCr(12);
+    PutCr(s, "Tavern Scoundrel");
+    PutCr(s, "Forbidden Orchard");
+    PutCr(s, "Krark, the Thumbless");
+    HandCr(s, "Fiery Gambit");
+    const std::vector<const Action*> one = GambitCasts(TurnSolver::CollectActionsForTest(s, true), 1);
+    int opposing_orig = 0, opposing_copy = 0;
+    for (const Action* a : one)
+    {
+        opposing_orig += a->enchant_target == kFieryTargetOpposing;
+        opposing_copy += a->fiery_copy_target == kFieryTargetOpposing;
+    }
+    CHECK(opposing_orig >= 1);
+    CHECK(opposing_copy >= 1);
+    // The pin resolves to nothing while no opposing creature exists (a stale variant: not cast)...
+    CHECK(FieryGambitPinnedTargetIndex(s, 0, kFieryTargetOpposing) < 0);
+    // ...and to the Spirit once an earlier tap made one.
+    SpawnOpponentSpirit(s);
+    const int at = FieryGambitPinnedTargetIndex(s, 0, kFieryTargetOpposing);
+    REQUIRE(at >= 0);
+    CHECK(s.battlefield[static_cast<std::size_t>(at)].controller_index == 1);
+}
+
+TEST_CASE("fiery target: the rollout and the executor hit the pinned creature; a stale pin is not cast")
+{
+    GameState base = GambitBoard();
+    const int scoundrel = FirstNumbered(base, "Tavern Scoundrel");
+    const int recruiter = FirstNumbered(base, "Imperial Recruiter");
+    const int gambit = GambitHandNumber(base);
+    // A tape where the Gambit's first flip wins (3 damage lands).
+    do { ++base.game_seed; } while (!CoinFlipResultAt(base, gambit, 0, 0, true));
+    const CardDefinition& def = DefCr("Fiery Gambit");
+    for (const int pin : {recruiter, scoundrel})
+    {
+        CAPTURE(pin);
+        Action cast;
+        for (const Action& a : TurnSolver::CollectActionsForTest(base, true))
+        {
+            if (a.def == &def && a.chosen_x == 1 && a.enchant_target == pin && a.fiery_copy_target == 0)
+            { cast = a; break; }
+        }
+        REQUIRE(cast.def == &def);
+        // Rollout (ApplyPlan): the pinned creature dies, the other lives.
+        GameState roll = base;
+        TurnSolver::Plan plan; plan.actions.push_back(cast);
+        TurnSolver::ApplyPlan(roll, plan, true);
+        CHECK_FALSE(OnBoard(roll, pin));
+        CHECK(OnBoard(roll, pin == recruiter ? scoundrel : recruiter));
+        // Executor: the spell goes on the stack aimed at the same creature.
+        GameState exec = base;
+        AIEngine ai;
+        REQUIRE(ai.CastMainSpell(exec, cast, true));
+        REQUIRE_FALSE(exec.stack.empty());
+        const StackEntry& top = exec.stack.back();
+        CHECK(top.enchant_target == pin);
+        REQUIRE(top.targets.size() == 1);
+        CHECK(exec.battlefield[static_cast<std::size_t>(top.targets.front().permanent_index)].card.m_number == pin);
+    }
+    // A pin that is no longer on the battlefield: neither world casts the Gambit.
+    Action stale;
+    for (const Action& a : TurnSolver::CollectActionsForTest(base, true))
+    { if (a.def == &def && a.chosen_x == 1 && a.enchant_target == recruiter) { stale = a; break; } }
+    REQUIRE(stale.def == &def);
+    GameState gone = base;
+    gone.battlefield.erase(std::remove_if(gone.battlefield.begin(), gone.battlefield.end(),
+        [&](const Permanent& p) { return p.card.m_number == recruiter; }), gone.battlefield.end());
+    GameState roll = gone;
+    TurnSolver::Plan plan; plan.actions.push_back(stale);
+    TurnSolver::ApplyPlan(roll, plan, true);
+    CHECK(GambitHandNumber(roll) == gambit);
+    CHECK(OnBoard(roll, scoundrel));
+    GameState exec = gone;
+    AIEngine ai;
+    CHECK_FALSE(ai.CastMainSpell(exec, stale, true));
+    CHECK(GambitHandNumber(exec) == gambit);
+}
+
+TEST_CASE("fiery target: Krark's copy takes its searched target in both worlds, so the original still resolves")
+{
+    GameState base = GambitBoard();
+    PutCr(base, "Krark, the Thumbless");
+    // Only our creatures: the copy must not kill the original's target.
+    base.battlefield.erase(std::remove_if(base.battlefield.begin(), base.battlefield.end(),
+        [](const Permanent& p) { return p.controller_index == 1; }), base.battlefield.end());
+    const int scoundrel = FirstNumbered(base, "Tavern Scoundrel");
+    const int recruiter = FirstNumbered(base, "Imperial Recruiter");
+    const int krark = FirstNumbered(base, "Krark, the Thumbless");
+    const int gambit = GambitHandNumber(base);
+    // Krark wins its flip, and the copy's and the original's first Gambit flips both win (one shared source tape:
+    // the copy flips events 0.., the original the next).
+    do { ++base.game_seed; }
+    while (!CoinFlipResultAt(base, krark, 0, 0, true) || !CoinFlipResultAt(base, gambit, 0, 0, true)
+           || !CoinFlipResultAt(base, gambit, 1, 0, true));
+    const CardDefinition& def = DefCr("Fiery Gambit");
+    Action cast;
+    for (const Action& a : TurnSolver::CollectActionsForTest(base, true))
+    {
+        if (a.def == &def && a.chosen_x == 1 && a.enchant_target == scoundrel && a.fiery_copy_target == recruiter)
+        { cast = a; break; }
+    }
+    REQUIRE(cast.def == &def);
+    // Rollout: the copy kills Recruiter, the original then kills Scoundrel.
+    GameState roll = base;
+    TurnSolver::Plan plan; plan.actions.push_back(cast);
+    TurnSolver::ApplyPlan(roll, plan, true);
+    CHECK_FALSE(OnBoard(roll, recruiter));
+    CHECK_FALSE(OnBoard(roll, scoundrel));
+    CHECK(OnBoard(roll, krark));
+    // Executor: the cast stamps the copy pin; the KrarkCoin trigger's copy is aimed at Recruiter.
+    GameState exec = base;
+    AIEngine ai;
+    REQUIRE(ai.CastMainSpell(exec, cast, true));
+    const StackEntry* spell = nullptr;
+    const StackEntry* trigger = nullptr;
+    for (const StackEntry& e : exec.stack)
+    {
+        if (e.type == StackEntry::EntryType::Spell) { spell = &e; }
+        if (e.trigger_kind == StackEntry::TriggerKind::KrarkCoin) { trigger = &e; }
+    }
+    REQUIRE(spell != nullptr);
+    REQUIRE(trigger != nullptr);
+    CHECK(spell->enchant_target == scoundrel);
+    CHECK(spell->fiery_copy_target == recruiter);
+    const StackEntry trig = *trigger;
+    exec.stack.erase(exec.stack.begin() + (trigger - exec.stack.data()));
+    REQUIRE(EffectHandler::Resolve(exec, trig, def));
+    REQUIRE_FALSE(exec.stack.empty());
+    const StackEntry& copy = exec.stack.back();
+    CHECK(copy.is_copy);
+    CHECK(copy.enchant_target == recruiter);
+    // Keeping the original's target (pin 0) is unchanged: the copy inherits it.
+    StackEntry keep = *spell;
+    keep.fiery_copy_target = 0;
+    CHECK(FieryGambitCopyTargetIndex(exec, 0, keep.fiery_copy_target, keep.enchant_target) >= 0);
 }

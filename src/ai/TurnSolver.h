@@ -855,6 +855,13 @@ struct Action
                                        // twin). Threaded to ResolveSoloTargetTrick through CastRiders
                                        // (rollout apply_one; executor StackEntry::trick_redirect).
                                        // 0 = no redirect (every other action).
+    int         fiery_copy_target = 0; // FIERY GAMBIT under Krark ("you may choose new targets for the
+                                       // copy"): the searched target of the Krark COPY. 0 = the copy keeps
+                                       // the original's target (enchant_target); > 0 = that creature's
+                                       // m_number; kFieryTargetOpposing = an opposing creature made after
+                                       // enumeration (an Orchard Spirit). Threaded through CastRiders
+                                       // (rollout apply_one; executor StackEntry::fiery_copy_target, read
+                                       // when EffectHandler resolves the KrarkCoin trigger). 0 elsewhere.
     std::shared_ptr<const ContPins> cont_pins;
                                        // Set ONLY on the first recorded action of a breakpoint
                                        // continuation whose plan carried during-cast pins (see
@@ -1343,6 +1350,8 @@ struct CastRiders
     int      gy_cast_source_id = -1;
     // Action::trick_redirect (Spellskite): the redirect target of a solo-target trick, 0 = none.
     int      trick_redirect    = 0;
+    // Action::fiery_copy_target (Fiery Gambit's Krark copy target; 0 = keep the original's).
+    int      fiery_copy_target = 0;
     // Action::face_down (morph): the FACE-DOWN cast -- {3} and the "<name> (Face-down)" face.
     std::int8_t face_down      = 0;
     // Action::kick_count (multikicker / squad): which "(Kicked xK)" face the kicked cast swaps in.
@@ -1386,6 +1395,7 @@ struct CastRiders
         r.face_down         = a.face_down;
         r.kick_count        = a.kick_count;
         r.trick_redirect    = a.trick_redirect;
+        r.fiery_copy_target = a.fiery_copy_target;
         r.gy_cast_source_id = a.gy_cast_source_id;
         r.awaken = a.awaken;
         r.loyalty_ability = a.loyalty_ability;

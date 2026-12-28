@@ -1,0 +1,24 @@
+{
+  "_comment": "Krark's copy of Fiery Gambit may choose a new target; that choice is SEARCHED (fiery_copy_target, 2026-12-28). The copy resolves first: aimed at the original's target, its 3 damage kills it and the original fizzles (6 damage). Aimed at our OTHER creature, both resolve: 6 + 6 = 12, lethal this turn. Neither creature can attack (both entered this turn) and there is no other damage, so only the retargeted copy wins on turn 4; keeping the copy's target does not: at depth 0 (no search) this board ends on 6. Seed 3: Krark and both Gambits win their flips (Krark's Thumb is legendary, so one copy).",
+  "deck": "decks/Coin Flip/Coin Flip.cod",
+  "seed": 3,
+  "turn": 4,
+  "resume_at": "main1",
+  "lands_played_this_turn": 1,
+  "opponent_life": 12,
+  "battlefield": [
+    { "name": "Mountain" },
+    { "name": "Mountain" },
+    { "name": "Mountain" },
+    { "name": "Krark's Thumb" },
+    { "name": "Krark, the Thumbless", "sick": true },
+    { "name": "Tavern Scoundrel", "sick": true }
+  ],
+  "hand": [ "Fiery Gambit" ],
+  "library_filler": "Swords to Plowshares",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 0,
+  "max_turns": 4,
+  "expect_win_turn": 4
+}

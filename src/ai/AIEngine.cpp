@@ -8015,6 +8015,20 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
                 entry.targets.push_back(pt);
                 break;
             }
+            // FIERY GAMBIT: the plan's SEARCHED target (enchant_target; 0 = unpinned: the provider's front),
+            // through the resolver the rollout's apply_one uses. A pin that is no longer legal is a stale variant:
+            // not cast (CR 601.2c), before anything is paid -- lockstep with apply_one's early return.
+            if (def->params.fiery_gambit)
+            {
+                const int fidx = FieryGambitPinnedTargetIndex(state, state.active_player_index, enchant_target);
+                if (fidx < 0) { return; }
+                Target ft;
+                ft.type            = Target::Type::Permanent;
+                ft.permanent_index = fidx;
+                entry.targets.push_back(ft);
+                entry.fiery_copy_target = riders.fiery_copy_target;   // the Krark copy's searched target
+                break;
+            }
             // Own-creature pump (Invigorate) targets the controller's best attacker; Swords (the
             // controller-lifegain removal) targets the opponent's LARGEST creature ONLY with an enabler
             // in play (else -1 -> not cast; see FindLifegainRemovalTarget); other creature-targeting

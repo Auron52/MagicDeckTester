@@ -36616,6 +36616,69 @@ std::vector<int> CoinFlipProvider::FieryStopCounts(
     return out;
 }
 
+// Fiery Gambit's target (a SEARCHED axis -- one cast per candidate; see FieryGambitTargetIndices). This hook only
+// ORDERS the legal targets and drops EXACT duplicates; the front is the unpinned default and the playout policy.
+//
+// EXACT-DUPLICATE PRUNE (sound identity fold): two candidates with the same controller, name and current power /
+// toughness that LegendCopiesInterchangeable finds field-identical apart from the card number and board slot (same
+// tapped state, age, token-ness, counters; no damage, attachments, pumps, end-step riders or links on either) are
+// one choice: 3 damage to either leaves boards that differ only in which number survives. The opponent's Orchard
+// Spirit tokens are the common case. Anything that can tell two creatures apart keeps both.
+//
+// ORDER (DRAFTED for the USER's review, 2026-12-28; a FULL order, one rank per item, least costly death first):
+//   1  an opposing creature (the goldfish opponent's Orchard Spirits never block or attack: dead weight)
+//   2  our creature that SURVIVES 3 damage (toughness minus marked damage > 3; none in the current list)
+//   3  our creature that is no card of this list (a token or a foreign permanent)
+//   4  Imperial Recruiter (its ETB tutor is spent; a 1/1 body)
+//   5  Krark, the Thumbless (the copy/bounce engine; a 2/2)
+//   6  Yusri, Fortune's Flame (the attacking flip source)
+//   7  Frenetic Efreet (the {0} flip engine of the Tavern + Efreet go-off)
+//   8  Tavern Scoundrel (the Treasure engine every won flip feeds)
+// Two copies of one card: a tapped one before an untapped one, then board order. Param-keyed, no names.
+void CoinFlipProvider::FieryTargetCandidates(const GameState& s, int controller, std::vector<int>& indices) const
+{
+    auto rank = [&](const Permanent& p) -> int
+    {
+        if (p.controller_index != controller) { return 1; }
+        if (p.EffectiveToughness() - p.damage > 3) { return 2; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || p.is_token) { return 3; }
+        const CardParams& q = d->params;
+        if (q.tutor_to_hand) { return 4; }
+        if (q.krark_cast_flip) { return 5; }
+        if (q.attack_coin_flips_max > 0) { return 6; }
+        if (q.frenetic_coin_ability) { return 7; }
+        if (q.coin_win_treasure > 0 || q.tavern_flip_cost.has_value()) { return 8; }
+        return 3;
+    };
+    std::stable_sort(indices.begin(), indices.end(), [&](int a, int b)
+    {
+        const Permanent& pa = s.battlefield[static_cast<std::size_t>(a)];
+        const Permanent& pb = s.battlefield[static_cast<std::size_t>(b)];
+        const int ra = rank(pa), rb = rank(pb);
+        if (ra != rb) { return ra < rb; }
+        if (pa.tapped != pb.tapped) { return pa.tapped; }
+        return a < b;
+    });
+    std::vector<int> kept;
+    kept.reserve(indices.size());
+    for (int i : indices)
+    {
+        const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+        bool dup = false;
+        for (int k : kept)
+        {
+            const Permanent& q = s.battlefield[static_cast<std::size_t>(k)];
+            if (q.controller_index == p.controller_index && q.card.m_name == p.card.m_name
+                && q.EffectivePower() == p.EffectivePower() && q.EffectiveToughness() == p.EffectiveToughness()
+                && LegendCopiesInterchangeable(s, {std::min(i, k), std::max(i, k)}))
+            { dup = true; break; }
+        }
+        if (!dup) { kept.push_back(i); }
+    }
+    indices.swap(kept);
+}
+
 std::vector<std::string> CoinFlipProvider::TutorCandidates(
     const GameState& s, int controller, const CardParams& pp) const
 {

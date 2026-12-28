@@ -83,6 +83,7 @@ inline void FoldOwnedStackEntry(const StackEntry& entry, Emit emit)
     emit(pool.colorless); emit(pool.wild); emit(pool.wild_c); emit(pool.wild_phantom);
     emit(pool.wild_conv); emit(pool.snow_units);
     emit(entry.evoke); emit(entry.face_up_on_resolve); emit(entry.trick_redirect);
+    if (entry.fiery_copy_target != 0) { emit(entry.fiery_copy_target); }   // set only on a Fiery Gambit
     emit(entry.dies_tuck); emit(entry.legend_keep); emit(entry.scry_pin); emit(entry.browbeat_flip);
     emit(entry.modal_opp_draw_picks); emit(entry.player_target); emit(entry.haste_from_mana);
     emit(static_cast<std::uint64_t>(entry.trigger_kind)); emit(entry.is_copy);

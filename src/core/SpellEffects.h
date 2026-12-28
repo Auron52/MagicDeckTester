@@ -73578,6 +73578,59 @@ inline void ResolveFieryGambitRiders(GameState& state, int controller, int wins)
     }
 }
 
+// FIERY GAMBIT'S TARGET ("3 damage to target creature" after one won flip) is a SEARCHED axis: the enumeration emits
+// one cast per legal creature (ours and the opponent's) and pins it on Action::enchant_target; a Krark copy's
+// "you may choose new targets" is a second searched pin, Action::fiery_copy_target. CR 601.2c: the target is
+// chosen while casting, BEFORE mana abilities pay -- a Spirit an Orchard makes paying THIS Gambit is not a legal
+// target of the original (it is of a Krark copy, created later). Shared by the rollout's apply_one, the executor's
+// CastSpellFromHand and EffectHandler's KrarkCoin trigger so both worlds read one rule.
+//   pin > 0                    -> that creature (by m_number), if it is still a legal target;
+//   pin == kFieryTargetOpposing -> the first legal OPPOSING creature in board order (a Spirit made after the
+//                                 enumeration by an earlier cast's Orchard tap; opposing Spirits are identical);
+//   pin == 0                   -> unpinned: the provider's front candidate (FieryGambitTargetIndices).
+inline constexpr int kFieryTargetOpposing = -1;
+inline bool FieryGambitTargetLegal(const GameState& s, int controller, const Permanent& p)
+{
+    return p.card.IsCreature() && SpellCanTargetPermanent(s, controller, p);
+}
+// Every legal creature target, in board order, then ORDERED (and exactly-identical duplicates dropped) by the deck's
+// provider (DecisionProvider::FieryTargetCandidates). The front is the unpinned default and the playout's policy.
+inline std::vector<int> FieryGambitTargetIndices(const GameState& s, int controller)
+{
+    std::vector<int> out;
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    { if (FieryGambitTargetLegal(s, controller, s.battlefield[static_cast<std::size_t>(i)])) { out.push_back(i); } }
+    if (out.size() >= 2) { ResolveProvider(s).FieryTargetCandidates(s, controller, out); }
+    return out;
+}
+inline int FieryGambitPinnedTargetIndex(const GameState& s, int controller, int pin)
+{
+    if (pin == 0)
+    {
+        const std::vector<int> c = FieryGambitTargetIndices(s, controller);
+        return c.empty() ? -1 : c.front();
+    }
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    {
+        const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+        if (!FieryGambitTargetLegal(s, controller, p)) { continue; }
+        if (pin > 0 ? p.card.m_number == pin
+                    : pin == kFieryTargetOpposing && p.controller_index != controller) { return i; }
+    }
+    return -1;
+}
+// A Krark copy's target: the pinned new target when it is legal, else the original's (original_number). -1 = none
+// legal (the copy then fizzles on its own target check, as the original does).
+inline int FieryGambitCopyTargetIndex(const GameState& s, int controller, int copy_pin, int original_number)
+{
+    if (copy_pin != 0)
+    {
+        const int i = FieryGambitPinnedTargetIndex(s, controller, copy_pin);
+        if (i >= 0) { return i; }
+    }
+    return original_number > 0 ? FieryGambitPinnedTargetIndex(s, controller, original_number) : -1;
+}
+
 // =================================================================================================
 // RIPPLE (CR 702.60) -- Thrumming Stone, "Spells you cast have ripple 4" (Shadowborn INT-3, 2026-11-03)
 // =================================================================================================

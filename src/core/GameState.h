@@ -248,6 +248,9 @@ struct StackEntry
     int                 trick_redirect = 0;         // Spellskite redirect of a solo-target trick (the
                                         // Spellskite's m_number; Action::trick_redirect via CastRiders).
                                         // 0 = none. Read by EffectHandler's ResolveSoloTargetTrick call.
+    int                 fiery_copy_target = 0;      // Fiery Gambit: the searched target of a Krark copy
+                                        // (Action::fiery_copy_target via CastRiders; 0 = keep the original's).
+                                        // Read when EffectHandler resolves the KrarkCoin trigger.
     std::int8_t         dies_tuck      = 0;         // Ilharg's death "may" (Action::dies_tuck via CastRiders):
                                         // 0 none, 1 tuck, 2 leave. Stamped by the executor's cast site;
                                         // EffectHandler::Resolve installs it (DiesTuckPinScope) for the
