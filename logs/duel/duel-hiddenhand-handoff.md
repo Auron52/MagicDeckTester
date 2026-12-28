@@ -27,7 +27,9 @@ d49baa564 (origin/feature/control-mode was still 3d246d288 at start). Worktree:
   - Unit tests `test/unit/test_duel_hiddenhand.cpp` (registered in CMakeLists.txt).
 
 ## Running jobs
-* Burst build `hh1` (PID 2865337, `burst4.sh ... duel-hiddenhand hh1 test`), queued behind rootkey / cards4a / delver
+* UPDATE: burst `hh1` ended `build=cancelled test=cancelled` (cancelled before compiling; not by this agent). Nothing
+  is running. Step 1 below starts with a fresh burst4.sh build of the committed tree.
+* (was) Burst build `hh1` (PID 2865337, `burst4.sh ... duel-hiddenhand hh1 test`), queued behind rootkey / cards4a / delver
   bursts. Marker: `build/scratch/duel/stage3_stack/burst_hh1.DONE` ("build=RC test=RC"); logs `burst_hh1.build.out`,
   `burst_hh1.test.out`. It builds the tree as committed. Binary afterwards: `build/wt/duel-hiddenhand/Release/mtg`.
 * No games running. Prepared, not run: `build/scratch/hiddenhand/run_arm.sh <arm> <binary>` (5 sanity duels from
