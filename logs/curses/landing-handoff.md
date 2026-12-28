@@ -1,6 +1,6 @@
 # Curses landing -- handoff (claude curses-land subagent -> Codex, 2026-12-28 ~20:00 UTC)
 
-## Current owner state — 23:15 UTC (supersedes historical snapshots below)
+## Current owner state — 23:12 UTC (supersedes historical snapshots below)
 
 Owner Codex `/root/curses_resume`; same active objective/goal. Source is frozen at unit/scenario-tested checkpoint272de0274 on wip/curses-land-20261228; later local changes are matrix/docs only; final source hash599files is `7cda1682f97ad69f22700b5f61e72570a2933fc2cf7cda0f1c6a17b525ddc0ea`. Final canonical build1281759/native69239/waiter238 PASSEDrc0 at22:09:32 (all478normal targets after staged heavy1/normal4). Source before/after hashes match exactly. Compiler1293633/monitor1293634 finished; one inherited AA enum deprecation warning, no errors. First build1214304 is historical NON-FINAL evidence. Unit/scenario wrappers are admitted only when their small-lane slots free; no tests had started when identities were captured22:10.
 
@@ -606,7 +606,7 @@ Scratch `prepare_changed_replays.py` requires the strict successful complete-poo
 Latest portable preparation is `combined-pgo-recipes-20261228-2307/PREPARATION.json`, prepared23:05:42UTC at stable8a712fa77; it includes the replay helper,5pinned tool/parser copies,7candidate dependencies and the preparation utility's own SHA256. Prior receipts are preserved. Actual finalPGO source/binary receipt and parent allocation remain prerequisites; no Curses formal engine/build has started. Windows CI still BuildRelease at23:05 with its existing verified watch.
 
 
-### 23:15 UTC final Codex-play schedule prepared (UNRUN)
+### 23:12 UTC final Codex-play schedule prepared (UNRUN)
 
 Parent explicitly requires current-bucket judgment and will supply fresh same-type Codex per-game agents when slots permit. Scratch `codex-play-final-prepared/{schedule.json,agent-template.md,cards.main.json}` prepares16distinct actual seeds:8standard99240001..99240008 (20life,1opponent head),8two-head99241001..99241008 (30life,2heads), gameindices0..7performat only vary passive spawning. No known suite token/scratch seed-range/inherited8450001..8450016 overlap. Each benchmark uses shipped d5b20/max8; both benchmark/protocol use threads1 and parent-approved lane/affinity. Exact USER pruneON, amendmentOFF, N4/N5, bucket flagsON are explicit; unrelated bottom/oracle/shuffle-salt test environments are cleared.
 
