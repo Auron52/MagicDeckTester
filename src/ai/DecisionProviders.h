@@ -5641,6 +5641,28 @@ public:
                "bound must price them first." }; }
 };
 
+// Discard Land Destruction (USER list 2026-12-28): mono-black discard (Hymn, Mind Twist, Hypnotic Specter, Tourach,
+// Liliana Vess +1) plus land destruction (Sinkhole, Rain of Tears, Rancid Earth, Strip Mine, Helldozer). Its own
+// provider, not Swamps': the two share only Hymn / Mind Twist / Go for the Throat / Phyrexian Arena, and Swamps' plan
+// (Swamp-count threats, sweepers, Worldfire) does not fit an LD + discard creature deck. The cast order, discard / LD
+// target orders, own discard buckets and keep policy are USER-owned drafts (docs/design/analysis-Discard Land
+// Destruction.md, questions DLD-*); until answered it plays the generic tiers.
+class DiscardLandDestructionProvider : public DeckProvider
+{
+public:
+    const char* Name() const override { return "DiscardLandDestruction"; }
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed,
+               "NOT ASSESSED. Discard Land Destruction (control-deck onboarding 2026-12-28): land destruction "
+               "(Sinkhole, Rain of Tears, Rancid Earth, Strip Mine, Helldozer) and discard (Hymn, Mind Twist, "
+               "Specter, Tourach, Liliana Vess) into Specter / Tourach / Helldozer beats. A winless-this-turn bound "
+               "must price them first." }; }
+    // Same-turn "cast Liliana Vess AND activate" plan variants (DecisionProvider::SearchesWalkerCastActivation).
+    // A completeness opt-in for a new deck (no ground truth to move): without it the autonomous search can never
+    // use Liliana the turn she is cast unless a later main re-enumerates her. It only ADDS lines.
+    bool SearchesWalkerCastActivation() const override { return true; }
+};
+
 class ArcaneProvider : public DeckProvider
 {
 public:

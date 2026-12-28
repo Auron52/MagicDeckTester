@@ -80,6 +80,7 @@
 #include "ArtifactDestructionDuel.h"
 #include "RedLandDestructionDuel.h"
 #include "IndestructibleControlDuel.h"
+#include "DiscardLandDestructionDuel.h"
 #include "ArcaneDuel.h"
 #include "GrandeurDuel.h"
 #include "HumilityDuel.h"
@@ -295,6 +296,7 @@ const std::vector<Reg>& Registry()
         { typeid(ArtifactDestructionProvider),   &Make<ArtifactDestructionDuel> },
         { typeid(RedLandDestructionProvider),    &Make<RedLandDestructionDuel> },
         { typeid(IndestructibleControlProvider), &Make<IndestructibleControlDuel> },
+        { typeid(DiscardLandDestructionProvider), &Make<DiscardLandDestructionDuel> },
         { typeid(ArcaneProvider),                &Make<ArcaneDuel> },
         { typeid(GrandeurProvider),              &Make<GrandeurDuel> },
         { typeid(HumilityProvider),              &Make<HumilityDuel> },

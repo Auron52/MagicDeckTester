@@ -260,6 +260,7 @@ add_library(mtg-core STATIC
     src/ai/duel/ArtifactDestructionDuel.cpp
     src/ai/duel/RedLandDestructionDuel.cpp
     src/ai/duel/IndestructibleControlDuel.cpp
+    src/ai/duel/DiscardLandDestructionDuel.cpp
     src/ai/duel/ArcaneDuel.cpp
     src/ai/duel/GrandeurDuel.cpp
     src/ai/duel/HumilityDuel.cpp

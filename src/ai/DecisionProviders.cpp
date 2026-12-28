@@ -28670,6 +28670,7 @@ namespace
     const ArtifactDestructionProvider  g_artifact_destruction;
     const RedLandDestructionProvider   g_red_land_destruction;
     const IndestructibleControlProvider g_indestructible_control;
+    const DiscardLandDestructionProvider g_discard_land_destruction;
     const ArcaneProvider               g_arcane;
     const GrandeurProvider             g_grandeur;
     const HumilityProvider             g_humility;
@@ -28764,6 +28765,7 @@ const std::vector<const DecisionProvider*>& AllDecisionProviderInstances()
         &g_artifact_destruction,
         &g_red_land_destruction,
         &g_indestructible_control,
+        &g_discard_land_destruction,
         &g_arcane,
         &g_grandeur,
         &g_humility,
@@ -31459,6 +31461,10 @@ const DecisionProvider* ControlDeckProvider(const Decklist& deck)
     if (any({ "Tezzeret, Betrayer of Flesh", "Austere Command", "Darksteel Citadel" })) { return &g_indestructible_control; }
     if (any({ "Molten Rain", "Stone Rain", "Pillage", "Ruination", "Roiling Terrain" }))
     { return &g_red_land_destruction; }
+    // Discard Land Destruction (2026-12-28): its black LD and Tourach. Hymn, Mind Twist, Hypnotic Specter, Liliana Vess,
+    // Victim of Night and Consuming Vapors are deliberately NOT terms (generic black staples another list could add).
+    if (any({ "Rancid Earth", "Helldozer", "Sinkhole", "Rain of Tears", "Tourach, Dread Cantor" }))
+    { return &g_discard_land_destruction; }
     if (any({ "Eerie Procession", "Evermind", "Psychic Puppetry", "Peer Through Depths", "Reach Through Mists" }))
     { return &g_arcane; }
     if (any({ "Linessa, Zephyr Mage", "Oriss, Samite Guardian", "Pack Hunt", "Creeping Renaissance" }))
