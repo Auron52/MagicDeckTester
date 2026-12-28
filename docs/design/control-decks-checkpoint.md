@@ -1505,3 +1505,29 @@ combined branch (int11) builds; validation pooled once. Shared agent rules: buil
 - Open USER Qs added: Q1 NCK bound may stop scoring <pass> once it provably cannot win the vote (8.1% -> 16.4% of
   stage 2; default: pass always fully scored); WP21 (c) full dominance fold incl. life/basic-ness when unpressured
   (default no: only the untapped axis restored).
+
+## 2026-12-28 ~16:40Z -- set7 reviewed (8/10), int12a green, winprob A/B on int12a running, 4 fix agents
+
+- int11g (8717f760e) green 6173/6173 = int11 + Reaper fix + slowfix (NCK_BOUND on, P1 on, P2 off; P2 identity verify
+  10/10 same=1) + fetchfix. Binary build/scratch/land1228/bin/mtg; wip/ctl-int11 40db5ef21.
+- set7 (60 games, prio_run 17-set7) ran on int11g; 57/60 at 16:25 (EE-Cyclone / EE-MBurn tail). Reviews in
+  logs/duel/set7-review/<Pairing>.md: Cyclone-Stompy, Merfolk-Stompy, MBurn-Stompy, Cyclone-Merfolk, MBurn-Merfolk,
+  Cyclone-MBurn, EE-Merfolk, EE-Stompy done; EE-Cyclone, EE-MBurn pending (next_pairing.sh dispatcher,
+  set7/dispatched.txt).
+- Vote/unpayable root causes fixed on wip/duel-fetchfix 4ed09bb76 (cc9f83cb2): RootKey encodes every pinned root
+  decision; vote never drops an own-view line or <pass> (hard rule); DuelLandTimingFold verifies the twin pays;
+  MTG_DROPPED_LOSES_TIE on. int12a (ctl-int11 tree fast-forwarded to 4ed09bb76) green 6175/6175. 6 repro games in
+  build/scratch/duel/int12a_rep (winners unchanged); verifier agent writing set7-review/VERIFY-int12a.md.
+- winprob A/B re-run on int12a: bigq/jobs/18-winprob_int12.job via prio_run (16:25Z), 600 jobs, dir
+  bigq/winprob_int12; old 201 moved to bigq/held/. Report: duel-winprob/ab/report.py <dir>.
+- Fix agents (inference only, shared brief logs/duel/set7-review/FIX-BRIEF.md, branches wip/s7fix-<group> off
+  wip/duel-fetchfix): tera (Terastodon prune/targets, Image copy + FoV pitch model gaps), burn (opponent-turn combat
+  windows, Blaze self-target, target ties, Vial ambush attacks, trace gaps), exec (2c executor idles on unexecutable
+  plan; Utopia Sprawl enchant-Forest SBA; Wave fading log), cyc (Brainstorm v300 vs Ponder played, put-back vs walk,
+  EOT cantrips, Wraith timing, last-Cyclone cycle data for USER).
+- Pending groups: vote noise (one non-monotone nw world flips Stompy to pass, EE-Stompy 01), all-in 0% attack
+  (Merfolk-Stompy 01 seq 43), EE items after EE-Cyclone/EE-MBurn reviews (Wave counter reserve = existing lever
+  MTG_DUEL_WAVE_RESERVE_AHEAD, Opal-over-Wave), slow-case re-rank (Stompy forecasting EE = 85-97% of its CPU).
+- NEXT: fold s7fix-* into int12b -> build -> unit tests -> repro games -> next review set.
+- New USER Q: Cyclone cycler rule -- also forbid cycling the LAST Cyclone? allow one Wraith dig when a held Cyclone is
+  one land short? (default: rule unchanged).
