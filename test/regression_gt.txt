@@ -1,4 +1,4 @@
-# Regression ground truth -- commit 45f2006ce  date 2026-12-28
+# Regression ground truth -- commit df2fcf1fa  date 2026-12-28
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
@@ -7,6 +7,8 @@
 # accepted-with-regressions (overnight, 2026-12-09): Keep Mana keep-table adoption (K=17 fast): every changed game attributed by keep_adoption_attribution.py to a mulligan-count/bottom/bottom-order change; the 7 same-hand games reproduce the table-OFF digest under MTG_EXHAUSTIVE_BOTTOM=0 (bottoming-method residue). Net faster on every tier.
 # accepted-with-regressions (overnight, 2026-12-15): CMC Burn K17 user bucket merges: all 25 cases improve; all 14325 physical games replayed, 6968 mull-count + 4212 bottom + 212 order-only changes, 0 unexplained; 581 searched slowdowns all changed starting hands (483 mull-count, 98 bottom). KEEP -0.207750t and confound3 BOTTOM -0.181750t pass. Regression/overnight measured source c9aec00fb0c0af967049a904d9ab6256edc08f6b; current 25e8bfb96a4b328d3ea800ba13ae843796f99181 smoke reproduces all 1175 CMC turns/digests exactly; later Buyback/Anvil/Scepter/Ascension/suspend changes not remeasured in preserved deeper tiers. See docs/design/cmc-burn-mulligan-adoption-20261215-codex.md and physical-parity-reviewed.json.
 # accepted-with-regressions (overnight, 2026-12-15): CMC Burn canonical leafless d6/b20/single/relaxed-alpha play policy: all 25 current-source cases/14325 physical games reviewed; 21 searched slower games all recover at4x/16x, net +15 turns (d0 0/10000, d3 +10/1725, solo play +4/2100, 2HG +1/500). All214 changed games exact proper old/no-sidecar and new paired traces, same openings/mulligans. Smoke units .690x (solo play .561x, 2HG .582x, d3 1.150x); documented cost/quality trade retained. Learned model DISABLED; no trust depth. All25cases now measured on source25e8bfb96a4b328d3ea800ba13ae843796f99181, superseding the previous CMC deeper-tier source limit. See docs/design/cmc-burn-valueleaf-adoption-20261215-codex.md.
+# accepted-with-regressions (smoke, 2026-12-28): Cantrips B/C buckets + 3-card V1 + Karoo mulligan (USER 12-27/28; 1000-seed A/B Std -0.009 se 0.009, 2HG -0.005) move only the cantrips keys; 1 searched slower (cantrips2hg gi12) is churn, better at 16x. Wild Pair added (4 new keys, cost 0.113x Hinata).
+# accepted-with-regressions (regression, 2026-12-28): Cantrips B/C buckets + 3-card V1 + Karoo mulligan (USER 12-27/28; 1000-seed A/B Std -0.009 se 0.009, 2HG -0.005) move only the 5 cantrips keys; all 8 searched slower games are budget churn (recover at 4x/16x, 2 better). Wild Pair added (7 new keys incl. backstop 30301, cost 0.113x Hinata).
 # Key: <deck>_<mode>_d<depth>_s<seed> = <avg>[/<play_digest>]   (avg = mean turn-to-win, unwon = max_turns+1)
 # Modes: smoke (<15m), regression (<45m), overnight (full sweep; host-dependent); seeds disjoint.
 
@@ -43,10 +45,14 @@ coinflip_smoke_d0_s1001=5.8450/44f89312feb1b786
 coinflip_smoke_d3_s1001=4.0000/8d7cca698a71a893
 coinflip_smoke_d5_s1001=4.1000/de0100fc8d5984bf
 coinflip2hg_smoke_d5_s1001=4.1000/032d60b2b8f1a9d6
-cantrips_smoke_d0_s1001=6.0880/f181d7e93bd68a76
-cantrips_smoke_d3_s1001=5.1000/05edeae2500e95e2
-cantrips_smoke_d5_s1001=5.3500/79b7da603b456a83
-cantrips2hg_smoke_d5_s1001=5.2500/856488d8c55e46a1
+cantrips_smoke_d0_s1001=6.1130/4f8607bf54d019d9
+cantrips_smoke_d3_s1001=5.1000/47ecc84c55e3ce98
+cantrips_smoke_d5_s1001=5.3250/2ae1020236046294
+cantrips2hg_smoke_d5_s1001=5.3000/f748c074d6db9805
+wildpair_smoke_d0_s1001=7.1920/d8731059b2e287e5
+wildpair_smoke_d3_s1001=5.7000/c3c2d353da1ce65f
+wildpair_smoke_d5_s1001=5.7000/55a9cd5cdf5295f3
+wildpair2hg_smoke_d5_s1001=6.3500/dc9b809b367f4cb0
 elves_smoke_d0_s1001=4.7580/a3c17dd0b07feaca
 elves_smoke_d3_s1001=4.7000/e3785116cca7e44b
 elves_smoke_d5_s1001=4.4500/6b71ef8cfd33d4d8
@@ -391,11 +397,16 @@ coinflip_regression_d3_s2002=4.0667/a79ca8e04b406a42
 coinflip_regression_d5_s2002=4.0667/c8b032cb4836dbd6
 coinflip_regression_d5_s3003=4.2667/46c6fa7c7f1ee223
 coinflip2hg_regression_d5_s2002=4.1333/648e4277ed5216f8
-cantrips_regression_d0_s2002=6.0470/7510fd60b610a120
-cantrips_regression_d3_s2002=5.0667/59de39866ed95950
-cantrips_regression_d5_s2002=5.2500/d5f64e86873da4c3
-cantrips_regression_d5_s3003=5.2833/ac7af9332b73a346
-cantrips2hg_regression_d5_s2002=5.1333/df310a5d06af49c1
+cantrips_regression_d0_s2002=6.0790/e8c38fe1e761eafe
+cantrips_regression_d3_s2002=5.0667/3fc385577d2c1ab7
+cantrips_regression_d5_s2002=5.2833/86fe5154c68f7efd
+cantrips_regression_d5_s3003=5.3000/0f057636a0dfa338
+cantrips2hg_regression_d5_s2002=5.1667/c742a29d247bec37
+wildpair_regression_d0_s2002=7.0520/8ec866a6ae084c31
+wildpair_regression_d3_s2002=5.4000/8a098822daf88a66
+wildpair_regression_d5_s2002=5.5167/9ec436ed607b4d2f
+wildpair_regression_d5_s3003=5.6000/895eaf777b6f5870
+wildpair2hg_regression_d5_s2002=6.1667/f4c315153ba620fb
 elves_regression_d0_s2002=4.7100/851475b960350607
 elves_regression_d3_s2002=4.2000/341deddf7c0f8f31
 elves_regression_d5_s2002=4.2500/f17767d6d49348f9
@@ -427,6 +438,8 @@ coinflip_regression_d3_s30001=3.6667/0f9e59353e1c6d7f
 coinflip_regression_d5_s30001=3.6667/0f9e59353e1c6d7f
 cantrips_regression_d3_s30541=5.0000/c35633056b8a6e46
 cantrips_regression_d5_s30541=5.0000/c35633056b8a6e46
+wildpair_regression_d3_s30301=4.6667/320f24e00e090e25
+wildpair_regression_d5_s30301=4.6667/320f24e00e090e25
 mazesend_regression_d3_s30121=5.0000/e2dafed5a9ca8ba6
 mazesend_regression_d5_s30121=5.0000/e2dafed5a9ca8ba6
 mazesend_regression_d3_s30081=6.0000/b15c9d3fd1c65a13
