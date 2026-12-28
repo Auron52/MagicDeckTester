@@ -3141,6 +3141,10 @@ public:
     // becomes 0", poison, opponent mill or alternate win; no extra combat). With the opt-in that m2 is not
     // searched there at all (an empty plan, which kills nobody either). Default false -> never engages.
     virtual bool PostCombatCannotKillOptIn() const { return false; }
+    // A SOUND state certificate that no FREE turn can follow the rest of this turn. Only the
+    // cutoff kill-only identity consumes it; it makes no claim about extra turns or later rounds.
+    // Default false preserves the ordinary reachable-free-turn stand-down.
+    virtual bool FreeTurnImpossibleThisTurn(const GameState&) const { return false; }
     // HorizonM2GradeInertOptIn -- opt IN to MTG_HORIZON_M2_NO_REACH (TurnSolver.cpp, SolveSecondMainInSearch). On the
     // HORIZON turn (turn == max_turns) a rollout's answer is its this-turn kill test plus, with no kill, the graded
     // no-win leaf (leafeval::Quantity) of the state it ends in. The DECK vouches that nothing it can do after combat

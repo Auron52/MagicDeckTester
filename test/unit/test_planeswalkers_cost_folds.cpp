@@ -14,6 +14,7 @@
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/GameState.h"
+#include "core/FreeTurns.h"
 #include "core/HeuristicDefaults.h"
 #include "core/OpponentDeck.h"
 #include "core/SpellEffects.h"
@@ -683,6 +684,9 @@ TEST_CASE("Planeswalkers compact action rows retain every eager plan and idle pa
     FPutWalker(s, "Oko, Thief of Crowns", 21, 4);
     FPutWalker(s, "Nissa, Voice of Zendikar", 22, 3);
     FBirds(s, 31);
+    const int second_bird = FBirds(s, 32);
+    s.battlefield[static_cast<std::size_t>(second_bird)].counters.Add(Counter{Counter::Type::PlusOnePlusOne, 1});
+    // Different counter classes retain both legal Oko targets at the same base-power gain.
     FFoods(s, 2);
     FPutBody(s, kOpp + 1, 1, 2, 2);
     s.players[0].hand = {FCard("Gideon, Ally of Zendikar", 40)};
@@ -852,4 +856,50 @@ TEST_CASE("Planeswalkers lethal Chandra promotion uses Beacon's real spell bill"
     CHECK(PlaneswalkersProvider::BucketCardRank(s, FDef("Chandra Nalaar")) == 0);
     s.battlefield.back().tapped = true;
     CHECK(PlaneswalkersProvider::BucketCardRank(s, FDef("Chandra Nalaar")) > 0);
+}
+
+TEST_CASE("Planeswalkers cutoff certificate excludes terminal exits and reachable extra turns")
+{
+    struct ArmRestore
+    {
+        std::int8_t saved = heurarm::t_arm[heurarm::PW_KILL_ONLY_LOCK_BOUND];
+        ~ArmRestore() { heurarm::t_arm[heurarm::PW_KILL_ONLY_LOCK_BOUND] = saved; }
+    } restore;
+    heurarm::t_arm[heurarm::PW_KILL_ONLY_LOCK_BOUND] = 1;
+    GameState s = WithProv(FBase());
+    s.players[0].library = {FCard("Ral Zarek", 50)}; // fully reachable, entry4 cannot ultimate
+    s.players[1].hand = {FCard("Forest", 51), FCard("Forest", 52),
+                         FCard("Lightning Bolt", 53), FCard("Lightning Bolt", 54)};
+    for (int i = 1; i <= 2; ++i)
+    {
+        Permanent p; p.card = FCard("Forest", i); p.controller_index = p.owner_index = 1;
+        s.battlefield.push_back(p);
+    }
+    if (!FreeTurnsOn())
+    {
+        CHECK_FALSE(FProv().FreeTurnImpossibleThisTurn(s));
+        return;
+    }
+    CHECK_FALSE(freeturn::LockReachableThisTurn(s));
+    CHECK(FProv().FreeTurnImpossibleThisTurn(s));
+    CHECK_FALSE(GenericProvider{}.FreeTurnImpossibleThisTurn(s));
+    heurarm::t_arm[heurarm::PW_KILL_ONLY_LOCK_BOUND] = 0;
+    CHECK_FALSE(FProv().FreeTurnImpossibleThisTurn(s));
+    heurarm::t_arm[heurarm::PW_KILL_ONLY_LOCK_BOUND] = 1;
+    GameState q = s; q.opponent_plays_lands = false;
+    CHECK_FALSE(FProv().FreeTurnImpossibleThisTurn(q));
+    q = s; q.opponent_decked = true;
+    CHECK_FALSE(FProv().FreeTurnImpossibleThisTurn(q));
+    q = s; q.deck_has_free_turn = false;
+    CHECK_FALSE(FProv().FreeTurnImpossibleThisTurn(q));
+    q = s; q.pending_free_turn = true;
+    CHECK_FALSE(FProv().FreeTurnImpossibleThisTurn(q));
+    q = s; q.pending_extra_turns = 1;
+    CHECK_FALSE(FProv().FreeTurnImpossibleThisTurn(q));
+    q = s; q.players[0].library.push_back(FCard("Lightning Bolt", 60));
+    CHECK_FALSE(FProv().FreeTurnImpossibleThisTurn(q)); // unknown-to-bound effect: fail closed
+    q = s; FPutWalker(q, "Ral Zarek", 61, 7);
+    CHECK_FALSE(FProv().FreeTurnImpossibleThisTurn(q)); // reachable extra turn: bound fails closed
+    q = s; FPutWalker(q, "Nicol Bolas, Dragon-God", 62, 5);
+    CHECK_FALSE(FProv().FreeTurnImpossibleThisTurn(q)); // borrower: fail closed
 }
