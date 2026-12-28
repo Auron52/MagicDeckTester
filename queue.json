@@ -8,6 +8,13 @@
    "id": "839667a3a15d:batch11-20261228",
    "joined": "2026-12-28T18:17:12Z",
    "note": ""
+  },
+  {
+   "branch": "phase-1-2-deck-analyzer",
+   "host": "8854e545ddab",
+   "id": "8854e545ddab:phase-1-2-deck-analyzer",
+   "joined": "2026-12-28T21:17:19Z",
+   "note": "Recursion suite and costbar v6; Grozoth determinism; Flicker when verified"
   }
  ]
 }
