@@ -66220,6 +66220,17 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         static const bool s_single_fold_env = EnvOn("MTG_SCRY_TWIN_SINGLE_FOLD", true);
         const bool scry_single = heurarm::Flag(heurarm::SCRY_TWIN_SINGLE_FOLD, s_single_fold_env)
             && !DecisionUnpruned() && ResolveProvider(state).ScrySingleCandidate(state);
+        // NON-BURN SCOPE (MTG_CAST_SCRY_OPT_IN, heurarm CAST_SCRY_OPT_IN, DEFAULT ON). Until 25402952e this pass
+        // twinned DirectDamage casts only; that commit (for Cantrips' Opt / Preordain and the Ring-tempt scry) dropped
+        // the template test, so every Preordain deck (Hinata, NivMizzetCombo, Worldfire, Donate) and Loran's Escape's
+        // base cast (Stuffy Doll, already fanned by step 9d) were twinned with no per-deck A/B or prune. Hinata h102
+        // (seed 3105 gi 102, d5 b30): each Preordain became 5 casts, the turn search ran out of budget a turn earlier
+        // (T5 -> T6) and its breakpoint derivations ran past the priced ceiling (268M refused visits, 45M failed
+        // payability walks re-run by the line payer): 50 s -> 6,962 s. A non-burn cast scry is now twinned only for
+        // a provider that opts in (SearchesNonBurnCastScry: Cantrips). The Ring-tempt scry keeps its twins.
+        static const bool s_opt_in_env = EnvOn("MTG_CAST_SCRY_OPT_IN", true);
+        const bool non_burn_opt_in = !heurarm::Flag(heurarm::CAST_SCRY_OPT_IN, s_opt_in_env)
+            || ResolveProvider(state).SearchesNonBurnCastScry(state);
         std::vector<Action> scry_twins;
         scry_twins.reserve(actions.size());
         for (Action& a : actions)
@@ -66227,6 +66238,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             const CardDefinition* d = (a.kind == Action::Kind::CastFromHand)
                 ? (a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name)) : nullptr;
             int scry_count = d == nullptr ? 0 : d->params.cast_scry;
+            if (d != nullptr && d->tmpl != CardTemplate::DirectDamage && !non_burn_opt_in) { scry_count = 0; }
             if (!state.stack_rules_observable && d != nullptr && d->params.etb_ring_tempts > 0)
             {
                 auto inspect = [&](const Card& card)

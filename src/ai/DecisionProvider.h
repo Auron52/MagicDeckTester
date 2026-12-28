@@ -915,6 +915,14 @@ public:
     // menu. Default false leaves every existing provider unchanged.
     virtual bool ScrySingleCandidate(const GameState& s) const { (void)s; return false; }
 
+    // SearchesNonBurnCastScry -- does this deck's search twin a NON-burn spell's own scry (Preordain / Opt
+    // `cast_scry` on a draw spell, Loran's Escape's untwinned base cast) per disposition (Action::scry_pin)?
+    // Burn (Magma Jet, DirectDamage) is always twinned (MTG_CAST_SCRY_SEARCH). The USER's engine-wide ruling
+    // (2026-11-17, docs/design/searched-scry-disposition.md) rolls each scry site out PER DECK with its own
+    // A/B and prune; 25402952e extended the twin to every cast_scry deck at once (Hinata h102, 2026-12-28:
+    // 50 s -> 1.9 h, T5 -> T6). Default false: the pre-25402952e shape. MTG_CAST_SCRY_OPT_IN=0 twins all.
+    virtual bool SearchesNonBurnCastScry(const GameState& s) const { (void)s; return false; }
+
     // ScryKeptOrder -- the ORDER prune of a scry / surveil look (USER 2026-11-22: "we should certainly consider
     // pruning orderings of the top. Those should be something the heuristic can handle."). `kept` holds the look
     // indices of ONE set of cards kept on top, ascending (look order). A provider that owns the order of that set

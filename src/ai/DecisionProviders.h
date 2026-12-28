@@ -493,6 +493,7 @@ public:
     bool ReorderKeepShuffleOnly(const GameState&) const override;
     bool ReorderSingleCandidate(const GameState&) const override;
     bool ScrySingleCandidate(const GameState&) const override;
+    bool SearchesNonBurnCastScry(const GameState&) const override { return true; }   // Opt / Preordain twins (its analysis)
     bool ScryKeptOrder(const GameState&, const std::vector<Card>&, std::vector<int>&) const override;
     TopDisposition TopDispositionPick(const GameState&, const std::vector<Card>&, LookKind, int) const override;
     bool OffersOpponentLookTarget(const GameState&, const CardDefinition&) const override;
