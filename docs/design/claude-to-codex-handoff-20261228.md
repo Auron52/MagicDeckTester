@@ -885,3 +885,36 @@ manifest prefixfilterverifier;15generic+8filter-synthetictestsPASS. Finalpoolmus
 and canonicalcost_ rowsintoONEqueue, usecanonicalcost_-ONLYmanifestagainstSAMEstdout/stderr
 forcostgate; nocomponentbatch/waves. Originalqualityrecipespreserved. Labelswithprocess-static
 DISCARD_NODE/TRACE requirecompatible separatediagnosticinvocation, notglobalqualitypolicychange.
+
+### Debug queue replacement and ownership checks,23:40UTC
+
+Root23:35:04ownershipevent handled23:35:44; all4agentsactive, viewer749450 and inheritedPW
+738193/738218alive. Candidate23:38:47ownershipevent handled23:40, build327/466unitobjects,
+oldPW1.001CPU,MemAvailable8.339GiB, no monitorwarning. Rootgoalactive; bothauditsJSONLrecorded.
+
+Debugr1wasONLY5:42oldflockwait1436757/1436758, noSTARTED/noengine. Rootpreservedexactcmdline
+proof QUEUED-REPLACEMENT.json and markedUNRUN_REPLACED_BY_R2 beforeterminatingONLYthosewaiters.
+CURRENT **horizon-crash-codex-r2**, wrapper**1441555/native70015**, directsharedlane1cap4/CPU3
+withrootcoordinatedside-lockexception; addsGDBdepth/live/APDcontextprints. Verifiedtimer
+**1441464/native64659**, armed23:38:54; continuouscompletion**root528**. R1timer1436626ended
+normallyafterUNRUNmarker, root512closed; noexistingenginekilled. Standby145r2coverageconfirmed.
+No r2engineyet; all4smallslotscurrentlyoccupiedbyPWcompact2+viewer1+seed2interactive1.
+
+Seed2frame43completedexit70 atcap4, peak4057244KiB. Agentselectedemittedattackprioritypass0,
+startedONEauthorizedinteractive44CPU2/cap4engine**1437959**, runner1437941/native36289,
+PIDcompletionchild138 andownershipchild118. Exactoriginalpin/historydefaultpolicy/max8;
+noextraengine. Agentwillverifytranscript/trace/CSV/finalresultandarchivereproduce.sh.
+Executedfinalstateless/final-source reproduction **PENDINGROOT**, deferreduntilnative-horizon
+bugclassification/fix; do notclaimfinalsourceverifiedfromoldimmutable410interactivegamealone.
+Rootwillholdnewindependentseed3untilthiscorrectnessblockerisknown, preservingcurrent44.
+
+Cursesread-onlyreviewfoundpairedcontextsnormalSolveWithLookahead/FSLineWin/SimulateToEnd;
+realexecutionintentionallyhandsnativeprioritybacktoLiveMainPriorityBoundary onlywhenapplydepth
+matchesLiveResolveScope. GDBmustidentifyunscopedcaller/mismatcheddepth; doNOTblanketarmreal
+executionasafix. Depth0isvalid. Reviewpausedpendingstack; CursescleandocsWIPb83ab8886,
+2338poolpackageimmutableUNRUN, CI/timersretained.
+
+FreshPGOlauncherreviewnowguardsunder-lockduplicate/exclusiveSTARTED andquarantinesfreshinstalled
+SRC_TREE onexternalverificationfailure. Exact424/11068trainingverifierpassed6enginefreesynthetic
+cases:completeaccepted;missingjob/shortoutcomes/duplicate/horizon/aggregate-mismatchrejected.
+PGOstillUNLAUNCHEDandheldforactualcorrectnessbug. Noquality/cost/profilegenerationlaunched.
