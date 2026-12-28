@@ -302,7 +302,7 @@ TEST_CASE("CARDS4 Jaya -8: the emblem copies each red instant or sorcery twice p
     C4Jaya(s, 70, 8);
     CHECK(JayaEmblemCopies(s, 0, C4Def("Lightning Bolt")) == 0);
     ApplyLoyaltyAbility(s, 0, 70, 3);
-    CHECK(s.players[0].emblem_copy_red_is == 1);
+    CHECK(int(s.players[0].emblem_copy_red_is) == 1);   // a bit-field since int11
     CHECK(JayaEmblemCopies(s, 0, C4Def("Lightning Bolt")) == 2);
     CHECK(JayaEmblemCopies(s, 0, C4Def("Pyroclasm")) == 2);
     CHECK(JayaEmblemCopies(s, 0, C4Def("Counterspell")) == 0);   // blue

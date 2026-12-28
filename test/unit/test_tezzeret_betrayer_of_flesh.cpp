@@ -396,7 +396,7 @@ TEST_CASE("Tezzeret -6: the emblem; an artifact tapped for mana draws a card, a 
     const int wi = TzPut(s, kTez, 70);
     s.battlefield[static_cast<std::size_t>(wi)].loyalty = 6;
     ApplyLoyaltyAbility(s, 0, 70, 2, 0);
-    CHECK(s.players[0].emblem_artifact_tap_draw == 1);
+    CHECK(int(s.players[0].emblem_artifact_tap_draw) == 1);   // a bit-field since int11
 
     GameState a = TzBoard();
     a.players[0].emblem_artifact_tap_draw = 1;

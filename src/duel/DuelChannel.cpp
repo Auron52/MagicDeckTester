@@ -3001,7 +3001,7 @@ void DeterminiseSample(GameState& s, int player, std::uint64_t seed, int sample)
     s.top_stacked_card_number = -1;
     hidden_nums.reserve(pool.size());
     for (const Card& c : pool) { hidden_nums.push_back(c.m_number); }   // (sorted: the canonical order)
-    // MULLIGAN-KEEP CONDITIONING (nckeep, duel-nc.md 7.9; off unless MTG_DUEL_NC_KEEPCOND / MTG_DUEL_NC_LANDMISS): the
+    // MULLIGAN-KEEP CONDITIONING (nckeep, duel-nc.md 7.9; MTG_DUEL_NC_KEEPCOND DEFAULT ON since int11, MTG_DUEL_NC_LANDMISS off): the
     // unknown hand is a draw from the posterior given the other side's keep and its public plays since, instead of a
     // uniform draw. The library is the rest of the pool, shuffled with the sample's own seed. False = the uniform path.
     if ((nckeep::t_keepcond || nckeep::t_landmiss) && t_nc_known && !revealed)

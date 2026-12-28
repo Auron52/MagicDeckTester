@@ -22,7 +22,10 @@ namespace nckeep
 {
 bool KeepCondFlag()
 {
-    static const bool env = EnvOn("MTG_DUEL_NC_KEEPCOND", false);   // DEFAULT OFF until its A/B (duel-nc.md 7.9)
+    // DEFAULT ON (int11 parent decision (b), USER ruling 2026-12-28, verbatim: "Mulligans must be taken into account when
+    // modelling the opponent's hand; revealed cards must be tracked."). A modelling requirement, not a lever to earn:
+    // =0 is a defect-check arm only (duel-nc.md 7.9).
+    static const bool env = EnvOn("MTG_DUEL_NC_KEEPCOND", true);
     return heurarm::Flag(heurarm::DUEL_NC_KEEPCOND, env);
 }
 bool LandMissFlag()
