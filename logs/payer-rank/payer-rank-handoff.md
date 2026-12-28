@@ -15,7 +15,12 @@ Worktree `/workspaces/MagicDeckTester/.claude/worktrees/payer-rank`, branch `wip
 * Measurements (pre-rebase binary): see report section 4. Screen 51x40: 0 faster, 0 slower. Jumbo / Green Stompy x 300:
   0 / 0, units +0.33% / +0.24%. Census DOMINATED-LAND 6,268 -> 4,962, no new class.
 
-## Running at handoff
+## Identity check (rebased build, DONE)
+
+Jumbo + Green Stompy x 20, box_lane 2 slots, fix 1 off vs on: digests IDENTICAL (jumbo 7897ac551b52e4d7, green_stompy
+69f2beb8924c105e). Units: jumbo 116,801 -> 118,098 (+1.1%), green_stompy 458,716 -> 461,455 (+0.6%). Force-pushed.
+
+## Running at handoff (now finished)
 
 * `id/chain.sh` (PID 2258014): waits for the rebased build (`build4.log` DONE), copies it to `mtg.rb`, then runs the
   fix 1 on/off identity check through box_lane (2 slots): Jumbo + Green Stompy x 20, `id/off.out` vs `id/on.out`, DONE
