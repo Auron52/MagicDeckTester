@@ -92351,7 +92351,7 @@ int FixedRank(const CardDefinition& d)
     { if (d.card.m_name == order[i]) { return i; } }
     return 100;
 }
-struct Source { unsigned mask = 0; int yield = 0; bool land = false; };
+struct Source { unsigned mask = 0, walker_mask = 0; int yield = 0; bool land = false; };
 Source HandSource(const GameState& s, const CardDefinition& d)
 {
     Source out;
@@ -92361,34 +92361,43 @@ Source HandSource(const GameState& s, const CardDefinition& d)
     out.mask = Mask(d.params.produces);
     if (d.params.etb_bounce_land || d.params.reflecting || d.params.fed_two_colors_walker_only)
     {
-        bool other_land = false, backing = false;
+        bool other_land = false, backing = false, feeder = false;
         unsigned backing_mask = 0;
         for (const Permanent& q : s.battlefield)
         {
-            if (q.controller_index != s.active_player_index || !q.card.IsLand() || q.def_absent) { continue; }
+            if (q.controller_index != s.active_player_index || q.def_absent || q.pay_sac_eaten) { continue; }
             const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
             if (!qd) { continue; }
+            feeder = feeder || !EffectiveProducesFor(s, s.active_player_index, *qd, &q, false).empty();
+            if (!q.card.IsLand()) { continue; }
             other_land = true;
             if (!qd->params.reflecting)
             {
                 const auto& colors = EffectiveProducesFor(s, s.active_player_index, *qd, &q, false);
-                backing = backing || !colors.empty(); backing_mask |= Mask(colors);
+                backing = backing || !colors.empty();
+                // Pool reflects the colours Beacon could produce, without its spending restriction.
+                backing_mask |= qd->params.fed_two_colors_walker_only ? 31u : Mask(colors);
             }
         }
         for (const Card& q : s.players[s.active_player_index].hand)
         {
-            if (!q.IsLand()) { continue; }
             const CardDefinition* qd = CardDatabase::Instance().LookupCached(q);
-            if (!qd || q.m_name == d.card.m_name) { continue; }
+            if (!qd || q.m_name == d.card.m_name || q.m_is_staged) { continue; }
+            feeder = feeder || !qd->params.produces.empty();
+            if (!q.IsLand()) { continue; }
             other_land = true;
             if (!qd->params.reflecting)
-            { backing = backing || !qd->params.produces.empty(); backing_mask |= Mask(qd->params.produces); }
+            {
+                backing = backing || !qd->params.produces.empty();
+                backing_mask |= qd->params.fed_two_colors_walker_only ? 31u : Mask(qd->params.produces);
+            }
         }
         if (d.params.reflecting) { out.yield = backing ? 1 : 0; out.mask = backing_mask; }
         if (d.params.etb_bounce_land && !other_land) { out.yield = 0; }
         // Beacon's fed output converts a feeder; it never adds a second net mana source.
-        if (d.params.fed_two_colors_walker_only) { out.yield = 1; out.mask = other_land ? 31u : 0u; }
+        if (d.params.fed_two_colors_walker_only) { out.yield = 1; out.mask = 0; out.walker_mask = feeder ? 31u : 0u; }
     }
+    out.walker_mask |= out.mask;
     return out;
 }
 int BoardSources(const GameState& s)
@@ -92465,7 +92474,7 @@ std::vector<int> PlaneswalkersProvider::BucketShedOrder(const GameState& s)
     std::vector<int> lands, birds, walkers, seasons, oaths, other, dead;
     int board_lands = 0, board_sources = pwbuckets::BoardSources(s);
     bool season_board = false, oath_board = false;
-    std::array<int, 5> supply{};
+    std::array<int, 5> supply{}, walker_supply{};
     for (const Permanent& p : s.battlefield)
     {
         if (p.controller_index != me || p.def_absent || p.pay_sac_eaten) { continue; }
@@ -92475,8 +92484,12 @@ std::vector<int> PlaneswalkersProvider::BucketShedOrder(const GameState& s)
         season_board = season_board || d->params.doubles_counters;
         oath_board = oath_board || d->params.walker_spells_any_color_mana;
         unsigned mask = pwbuckets::Mask(EffectiveProducesFor(s, me, *d, &p, false));
-        if (d->params.fed_two_colors_walker_only && board_sources > 1) { mask = 31u; }
-        for (int c = 0; c < 5; ++c) { if (mask & (1u << c)) { ++supply[c]; } }
+        const unsigned walker_mask = d->params.fed_two_colors_walker_only && board_sources > 1 ? 31u : mask;
+        for (int c = 0; c < 5; ++c)
+        {
+            if (mask & (1u << c)) { ++supply[c]; }
+            if (walker_mask & (1u << c)) { ++walker_supply[c]; }
+        }
     }
     for (int i = 0; i < n; ++i)
     {
@@ -92492,27 +92505,34 @@ std::vector<int> PlaneswalkersProvider::BucketShedOrder(const GameState& s)
         else if (d->params.walker_spells_any_color_mana) { oaths.push_back(i); }
         else { other.push_back(i); }
     }
-    std::array<int, 5> all_supply = supply;
+    std::array<int, 5> all_supply = supply, all_walker_supply = walker_supply;
     int total_sources = board_sources;
     for (int i = 0; i < n; ++i)
     {
         total_sources += sources[i].yield;
-        for (int c = 0; c < 5; ++c) { if (sources[i].mask & (1u << c)) { ++all_supply[c]; } }
+        for (int c = 0; c < 5; ++c)
+        {
+            if (sources[i].mask & (1u << c)) { ++all_supply[c]; }
+            if (sources[i].walker_mask & (1u << c)) { ++all_walker_supply[c]; }
+        }
     }
     const bool fixes_walkers = oath_board || !oaths.empty();
     auto distance = [&](int i)
     {
         int out = std::max(0, defs[i]->card.m_mana_cost.ManaValue() - total_sources);
-        if (!fixes_walkers)
+        const bool walker = defs[i]->card.HasType(CardType::Planeswalker);
+        if (!fixes_walkers || !walker)
         {
             const auto need = pwbuckets::Pips(*defs[i]);
-            for (int c = 0; c < 5; ++c) { out += std::max(0, need[c] - all_supply[c]); }
+            const auto& available = walker ? all_walker_supply : all_supply;
+            for (int c = 0; c < 5; ++c) { out += std::max(0, need[c] - available[c]); }
         }
         return out;
     };
     auto tie = [&](int i)
     { return std::make_tuple(defs[i] ? pwbuckets::FixedRank(*defs[i]) : 100, hand[i].m_name.str(), hand[i].m_number); };
     std::vector<std::string> seen;
+    std::vector<bool> low_duplicate(n, false);
     std::vector<int> ordered_walkers;
     while (!walkers.empty())
     {
@@ -92524,18 +92544,19 @@ std::vector<int> PlaneswalkersProvider::BucketShedOrder(const GameState& s)
             return std::make_tuple(low_duplicate, distance(i), BucketCardRank(s, *defs[i]), tie(i));
         };
         auto pick = std::min_element(walkers.begin(), walkers.end(), [&](int a, int b) { return key(a) < key(b); });
+        low_duplicate[*pick] = std::get<0>(key(*pick));
         ordered_walkers.push_back(*pick); seen.push_back(hand[*pick].m_name.str()); walkers.erase(pick);
     }
     // Colour coverage is for the two kept walkers plus Season/Oath. Oath erases walker colour distance only.
-    std::array<int, 5> need{};
-    auto add_need = [&](int i)
+    std::array<int, 5> need{}, walker_need{};
+    auto add_need = [&](int i, std::array<int, 5>& target)
     {
         const auto pips = pwbuckets::Pips(*defs[i]);
-        for (int c = 0; c < 5; ++c) { need[c] = std::max(need[c], pips[c]); }
+        for (int c = 0; c < 5; ++c) { target[c] = std::max(target[c], pips[c]); }
     };
     if (!fixes_walkers)
-    { for (std::size_t k = 0; k < std::min<std::size_t>(2, ordered_walkers.size()); ++k) { add_need(ordered_walkers[k]); } }
-    if (!seasons.empty()) { add_need(seasons.front()); }
+    { for (std::size_t k = 0; k < std::min<std::size_t>(2, ordered_walkers.size()); ++k) { add_need(ordered_walkers[k], walker_need); } }
+    if (!seasons.empty()) { add_need(seasons.front(), need); }
     if (!oaths.empty() || !birds.empty()) { need[4] = std::max(need[4], 1); }
     std::vector<int> mana_keep, mana_extra;
     int source_count = board_sources;
@@ -92547,18 +92568,24 @@ std::vector<int> PlaneswalkersProvider::BucketShedOrder(const GameState& s)
             {
                 int cover = 0;
                 for (int c = 0; c < 5; ++c)
-                { if ((sources[i].mask & (1u << c)) && supply[c] < need[c]) { ++cover; } }
+                { if (((sources[i].mask & (1u << c)) && supply[c] < need[c])
+                    || ((sources[i].walker_mask & (1u << c)) && walker_supply[c] < walker_need[c])) { ++cover; } }
                 return std::make_tuple(-cover, tie(i));
             };
             auto pick = std::min_element(pool.begin(), pool.end(), [&](int a, int b) { return key(a) < key(b); });
             const int i = *pick; pool.erase(pick);
             bool color_needed = false;
             for (int c = 0; c < 5; ++c)
-            { color_needed = color_needed || ((sources[i].mask & (1u << c)) && supply[c] < need[c]); }
+            { color_needed = color_needed || ((sources[i].mask & (1u << c)) && supply[c] < need[c])
+                    || ((sources[i].walker_mask & (1u << c)) && walker_supply[c] < walker_need[c]); }
             if (quota > 0 || color_needed)
             {
                 mana_keep.push_back(i); --quota; source_count += sources[i].yield;
-                for (int c = 0; c < 5; ++c) { if (sources[i].mask & (1u << c)) { ++supply[c]; } }
+                for (int c = 0; c < 5; ++c)
+                {
+                    if (sources[i].mask & (1u << c)) { ++supply[c]; }
+                    if (sources[i].walker_mask & (1u << c)) { ++walker_supply[c]; }
+                }
             }
             else { mana_extra.push_back(i); }
         }
@@ -92583,8 +92610,7 @@ std::vector<int> PlaneswalkersProvider::BucketShedOrder(const GameState& s)
     {
         auto key = [&](int i)
         {
-            bool duplicate = defs[i]->card.HasType(CardType::Planeswalker) && pwbuckets::OnBoard(s, *defs[i])
-                && !pwbuckets::UltimateOnEntry(s, *defs[i]);
+            const bool duplicate = low_duplicate[i];
             return std::make_tuple(duplicate, distance(i), BucketCardRank(s, *defs[i]), tie(i));
         };
         return key(a) < key(b);

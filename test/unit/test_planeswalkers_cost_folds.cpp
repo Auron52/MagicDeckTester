@@ -785,3 +785,46 @@ TEST_CASE("Planeswalkers bucket discard keeps staged and required-piece protecti
     REQUIRE(protected_pick.size() == 1);
     CHECK(protected_pick.front() != 0);
 }
+
+TEST_CASE("Planeswalkers buckets keep unrestricted green beside Beacon")
+{
+    GameState s = WithProv(FBase());
+    for (int i = 1; i <= 6; ++i)
+    {
+        Permanent p; p.card = FCard("Mountain", i); p.controller_index = p.owner_index = 0;
+        s.battlefield.push_back(p);
+    }
+    s.players[0].hand = {FCard("Interplanar Beacon", 20), FCard("Forest", 21), FCard("Doubling Season", 22)};
+    auto rank = PlaneswalkersProvider::BucketShedOrder(s);
+    REQUIRE(rank.size() == 3);
+    CHECK(rank.front() == 0); // Beacon's coloured output cannot pay Season's GG.
+    s.players[0].hand[0] = FCard("Reflecting Pool", 20);
+    s.players[0].hand[2] = FCard("Oath of Nissa", 22);
+    Permanent beacon; beacon.card = FCard("Interplanar Beacon", 23); beacon.controller_index = beacon.owner_index = 0;
+    s.battlefield.push_back(beacon);
+    rank = PlaneswalkersProvider::BucketShedOrder(s);
+    REQUIRE(rank.size() == 3);
+    CHECK(rank.front() == 1); // Pool reflects Beacon's colours as unrestricted mana.
+    s.battlefield.pop_back();
+    s.players[0].hand.push_back(FCard("Interplanar Beacon", 23));
+    rank = PlaneswalkersProvider::BucketShedOrder(s);
+    CHECK(std::find(rank.begin(), rank.end(), 3) < std::find(rank.begin(), rank.end(), 0));
+}
+
+TEST_CASE("Planeswalkers bucket overflow retains hand-duplicate classification")
+{
+    GameState s = WithProv(FBase());
+    for (int i = 1; i <= 6; ++i)
+    {
+        Permanent p; p.card = FCard("Forest", i); p.controller_index = p.owner_index = 0;
+        s.battlefield.push_back(p);
+    }
+    Permanent oath; oath.card = FCard("Oath of Nissa", 20); oath.controller_index = oath.owner_index = 0;
+    s.battlefield.push_back(oath);
+    s.players[0].hand = {FCard("Ral Zarek", 21), FCard("Ral Zarek", 22),
+                         FCard("Teferi, Time Raveler", 23), FCard("Kaya, Orzhov Usurper", 24)};
+    const auto rank = PlaneswalkersProvider::BucketShedOrder(s);
+    REQUIRE(rank.size() == 4);
+    CHECK(rank.front() == 1);
+    CHECK(rank[1] == 3);
+}
