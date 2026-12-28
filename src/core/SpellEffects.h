@@ -1539,6 +1539,9 @@ inline void ResolveNonbasicLandDamage(GameState& state, int controller, int mult
 inline void ApplyBlink(GameState&, int controller, int source_id, int target_id,
                        bool returns_tapped, bool permanents_ok);
 inline void FireLeavesBattlefieldTriggers(GameState&, int controller, const Card& left);
+// Gorgons (Sisters of Stone Death): a source carrying return_exiled_with_self_cost LEFT -- every card "exiled with" that
+// object stays in exile but is linked to no object any more (CR 607.2a / 400.7). Defined beside SistersExileLinked.
+inline void ClearExiledWithLinks(GameState& state, int source_number);
 // The SIMULTANEOUS-leave twin of FireLeavesBattlefieldTriggers (Worldfire's mass exile); defined beside
 // UnearthedLeftBattlefield. Saproling Burst's LTB body, defined beside the fading upkeep.
 inline void PermanentsLeftBattlefieldTogether(GameState& state, const std::vector<Permanent>& departed);
@@ -15899,6 +15902,7 @@ inline bool LandfallTargetFoldKey(const GameState& state, const Permanent& p, st
         || p.RegenShields() != 0                                                   // P9 shield
         || p.cant_regen_this_turn   // P9 (nogreedy): Jaya's "can't be regenerated this turn"
         || p.maze_shield_eot                                                      // W3-OFF: Maze
+        || p.must_block_source != 0                                               // Gorgons: Sisters' requirement
         || p.monstrous                                                            // Gorgons
         || p.temp_deathtouch                                                      // Gorgons: Reaper
         || p.walker_dmg_destroys                                                  // Gorgons: Vraska +1
@@ -21698,6 +21702,10 @@ inline void FireLeavesBattlefieldTriggers(GameState& state, int controller, cons
     if ((d && (d->params.etb_exile_nonland_until_leaves || d->params.fade_exile_target_creature))
         || left.m_number >= GameState::kDuelProjectionBase)
     { ReturnExiledUntilLeaves(state, left); }
+    // Gorgons (Sisters of Stone Death): "a creature card exiled with Sisters" names THIS object (CR 607.2a); once it
+    // left, a later Sisters (a new object, CR 400.7 -- this engine keeps m_number across zones) must not see the old
+    // cards, which stay in exile for good. Param-gated (one optional test).
+    if (d && d->params.return_exiled_with_self_cost.has_value()) { ClearExiledWithLinks(state, left.m_number); }
     // Brutal Cathar // Moonrage Brute (either face): "until this creature leaves the battlefield"
     // ends NOW (CR 610.3) -- the linked card returns at the leave, not at the next day/night turn
     // boundary (which stays as the backstop sweep for leave paths that bypass this hook). And a
@@ -31146,6 +31154,145 @@ inline bool FadeExilePermanent(GameState& state, int controller, int source_numb
     FireLeavesBattlefieldTriggers(state, leaving.controller_index, dead);
     RefreshDevotionCreatures(state);
     RefreshTypeStatics(state);   // Enchanted Evening / Opalescence (layer 4 / 7b; retypes only)
+    RefreshReconfigureCreatures(state);
+    SweepOrphanedAuras(state);
+    return true;
+}
+
+// ==== GORGONS: SISTERS OF STONE DEATH -- THE "EXILED WITH" LINK (implementer i4) ====================================
+// "{B}{G}: Exile target creature blocking or blocked by Sisters of Stone Death." + "{2}{B}: Put a creature card exiled
+// with Sisters of Stone Death onto the battlefield under your control." (CardParams::exile_combat_partner_cost /
+// return_exiled_with_self_cost.) The LINK (CR 607.2a): a card the exile ability exiles is parked in GameState::exile with
+// m_staged_expiry = kExiledWithBase - (2 * source_number + owner) -- a NEW range disjoint from every other linked-exile
+// marker (Cathar's -0x10.., Skyclave's / the Merfolk champion's -0x20.., the champions' -0x30.., exile-until-leaves'
+// -0x40..). Unlike exile-until-leaves it NEVER returns by itself: when the source leaves the battlefield the cards stay
+// in exile and the link dies (ClearExiledWithLinks, from FireLeavesBattlefieldTriggers: m_staged_expiry = 0). The source
+// records an ORDER-FREE DIGEST of its linked set in Permanent::linked_exile_number (RestampExiledWithLinks, the
+// RestampFadeExileLinks recipe), so every state key / dominance fold that reads that field separates two Sisters with
+// different linked sets. A TOKEN exiled ceases to exist (CR 111.8): nothing is linked. Inert for every other card.
+constexpr int kExiledWithBase = -0x50000000;
+inline bool CardIsExiledWith(const Card& c)
+{
+    return !c.m_is_staged && c.m_staged_expiry <= kExiledWithBase && c.m_staged_expiry > kExiledWithBase - 0x08000000;
+}
+inline int ExiledWithSource(const Card& c) { return (kExiledWithBase - c.m_staged_expiry) >> 1; }
+inline int ExiledWithOwner(const Card& c)  { return (kExiledWithBase - c.m_staged_expiry) & 1; }
+inline int ExiledWithMarker(int source_number, int owner) { return kExiledWithBase - (2 * source_number + (owner & 1)); }
+
+// Recompute the source's linked-set digest from the exile zone (order-free: a commutative sum). 0 = nothing linked.
+inline void RestampExiledWithLinks(GameState& state, int source_number)
+{
+    std::uint64_t acc = 0;
+    bool any = false;
+    for (const Card& c : state.exile)
+    {
+        if (!CardIsExiledWith(c) || ExiledWithSource(c) != source_number) { continue; }
+        std::uint64_t h = (static_cast<std::uint64_t>(static_cast<std::uint32_t>(c.m_number)) << 1)
+                        | static_cast<std::uint64_t>(ExiledWithOwner(c));
+        h = (h + 0x5157E25ull + 0x9E3779B97F4A7C15ull) * 0xBF58476D1CE4E5B9ull;
+        acc += h ^ (h >> 31);
+        any = true;
+    }
+    for (Permanent& p : state.battlefield)
+    {
+        if (p.card.m_number != source_number) { continue; }
+        p.linked_exile_number = any ? static_cast<int>((acc & 0x3FFFFFFFull) | 0x40000000ull) : 0;
+        break;
+    }
+}
+
+inline void ClearExiledWithLinks(GameState& state, int source_number)
+{
+    for (Card& c : state.exile)
+    {
+        if (CardIsExiledWith(c) && ExiledWithSource(c) == source_number) { c.m_staged_expiry = 0; }
+    }
+}
+
+// A cost `k` times over (the {B}{G} of k exiles in one window). Flat pips only: Sisters' costs carry no hybrid / X.
+inline ManaCost ScaledPlainCost(const ManaCost& c, int k)
+{
+    ManaCost out = c;
+    out.generic = c.generic * k; out.white = c.white * k; out.blue = c.blue * k; out.black = c.black * k;
+    out.red = c.red * k; out.green = c.green * k; out.colorless = c.colorless * k;
+    return out;
+}
+
+// May Sisters' exile ability TARGET `q` (an ability of the Sisters' colours; shroud, hexproof against the other side,
+// protection from the source -- DestroyTargetLegal's ability tests)? The "blocking or blocked by Sisters" half is the
+// CALLER's: only the combat windows know the rows (OpponentResponses.cpp ActiveCombatPartnerExiles, the responder menu,
+// the lookahead answer ctrlblock::SistersBlockAnswer).
+inline bool SistersExileTargetable(const GameState& state, int controller, std::uint32_t src_colors, const Permanent& q)
+{
+    if (q.card.m_number == 0 || !(q.card.IsCreature() || q.is_animated)) { return false; }
+    DestroyTargetSpec spec;
+    spec.type_mask = kDestroyTypeCreature;
+    spec.ability   = true;
+    spec.n_max     = 1;
+    return DestroyTargetLegal(state, controller, q, spec, src_colors);
+}
+
+// One exile by Sisters' ability (the cost is the caller's: mana, no {T}). The FadeExilePermanent body with the
+// "exiled with" marker instead of exile-until-leaves (a separate function so Parallax Wave's route stays byte-identical):
+// a Phantasmal Image copy is sacrificed as it becomes the target, an opposing ward is settled, a token ceases to exist,
+// attachments fall off, the departed card's own leave trigger fires and the board refreshes. Returns false when the
+// target is gone (CR 608.2b). A DUEL projection exiled here is parked as the projection card with the marker: it is the
+// active side's copy of the owner's card (the owner's own state exiles it through Diff's Exile message, and Project keeps
+// this linked copy -- DuelChannel.cpp OwnExiledWith).
+inline bool SistersExileLinked(GameState& state, int controller, int source_number, const std::string& src_name,
+                               int target_number)
+{
+    int bi = -1;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == target_number) { bi = i; break; } }
+    if (bi < 0) { return false; }
+    if (target_number != source_number && PermanentBecomesTarget(state, target_number)) { return true; }
+    if (target_number != source_number && !ward::Settle(state, controller, target_number, ward::Via::Ability))
+    {
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "trigger",
+                          state.battlefield[static_cast<std::size_t>(bi)].card.m_name.str()
+                          + "'s ward counters " + src_name + "'s exile (not paid)");
+        }
+        return true;
+    }
+    bi = -1;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)   // re-find (a ward payment / sacrifice)
+    { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == target_number) { bi = i; break; } }
+    if (bi < 0) { return false; }
+    const Permanent leaving = state.battlefield[static_cast<std::size_t>(bi)];
+    const Card dead = leaving.card;
+    const bool token = leaving.is_token || GameState::IsSpawnNumber(dead.m_number);
+    const bool self = target_number == source_number;   // Sisters exiling itself (legal in a weird combat): no link
+    state.NoteDuelLeave(dead.m_number, GameState::DuelLeave::Exile);
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "ability",
+                      "\xF0\x9F\x97\xBF " + src_name + ": exiles "
+                      + (leaving.controller_index == controller ? std::string("your ") : std::string("the opponent's "))
+                      + dead.m_name.str()
+                      + (token ? std::string(" (a token: it ceases to exist)") : std::string(" (exiled with it)")));
+    }
+    if (!token)
+    {
+        Card c = RevealedCard(dead);
+        c.m_is_staged     = false;
+        c.m_staged_expiry = self ? 0 : ExiledWithMarker(source_number, leaving.owner_index);
+        state.exile.push_back(c);
+    }
+    state.battlefield.erase(state.battlefield.begin() + bi);
+    ResolveAthreosExile(state, leaving);
+    for (Permanent& o : state.battlefield)
+    {
+        if (o.equipped_to      == dead.m_number) { o.equipped_to      = 0; }
+        if (o.aura_attached_to == dead.m_number) { o.aura_attached_to = 0; }
+    }
+    if (leaving.controller_index == state.active_player_index) { state.permanent_left_under_control_this_turn = true; }
+    if (!token && !self) { RestampExiledWithLinks(state, source_number); }
+    FireLeavesBattlefieldTriggers(state, leaving.controller_index, dead);
+    RefreshDevotionCreatures(state);
+    RefreshTypeStatics(state);
     RefreshReconfigureCreatures(state);
     SweepOrphanedAuras(state);
     return true;
@@ -57145,6 +57292,151 @@ inline bool TapPetrifyTargetLive(const GameState& state, int controller, std::ui
 inline bool ResolveTapPetrify(GameState& state, int controller, const std::string& src_name, std::uint32_t src_colors,
                               int want);
 
+// ==== GORGONS: SISTERS OF STONE DEATH -- THE MAIN-PHASE ACTIVATIONS (implementer i4) ================================
+// ONE resolver per ability for both worlds (ApplyPermAbility: the executor and the rollout) and the duel responder menu
+// (OffTurnResponses.inc). The linked exile itself is SistersExileLinked ("GORGONS: SISTERS OF STONE DEATH -- THE
+// 'EXILED WITH' LINK", beside Parallax Wave's FadeExilePermanent).
+//
+// (1) "{G}: Target creature blocks Sisters of Stone Death this turn if able." (PermAbilityMode::TargetMustBlockSelf.)
+//   * TARGET: any creature NOW (an animated permanent counts), either side, an ABILITY's target (shroud, hexproof against
+//     the other side, protection from the source's colours: SistersExileTargetable). A creature already carrying THIS
+//     Sisters' requirement is excluded (re-targeting adds nothing -- a no-op).
+//   * RESOLUTION: re-checked (CR 608.2b; a stale pin does nothing). A targeted Phantasmal Image copy is sacrificed as it
+//     becomes the target; an opposing ward is settled; then Permanent::must_block_source = this Sisters (until end of
+//     turn). ctrlblock::RequirementsObeyed makes every block declaration of the turn obey it (CR 509.1c).
+//   * VOID REQUIREMENTS (the emission's SOUND fold, MustBlockTargetMatters): the requirement changes a declaration only
+//     on an OPPOSING creature, in a combat still ahead this turn, in a game where the opponent blocks at all (ctrl_block
+//     != 0: a goldfish / 2HG / viewer game never blocks). Anywhere else the activation's only effect is the targeting
+//     itself, which matters only for a creature with a becomes-the-target trigger (Phantasmal Image's copy). Human play
+//     is offered every legal target regardless.
+inline bool HasBecomesTargetTrigger(const Permanent& q)
+{
+    if (q.copy_printed_name.empty()) { return false; }
+    const CardDefinition* pd = CardDatabase::Instance().Lookup(q.copy_printed_name);
+    return pd != nullptr && pd->params.enter_as_copy_of_creature;
+}
+inline bool MustBlockTargetLegal(const GameState& state, int controller, const Permanent& src, const Permanent& t)
+{
+    if (t.must_block_source == src.card.m_number) { return false; }   // already forced onto this Sisters: a no-op
+    return SistersExileTargetable(state, controller, src.card.m_color_mask, t);
+}
+inline bool MustBlockTargetMatters(const GameState& state, int controller, const Permanent& t, bool combat_ahead)
+{
+    if (HasBecomesTargetTrigger(t)) { return true; }
+    return combat_ahead && t.controller_index != controller && state.ctrl_block != 0;
+}
+inline bool MustBlockTargetLive(const GameState& state, int controller, const Permanent& src, int want)
+{
+    for (const Permanent& t : state.battlefield)
+    {
+        if (want > 0 && t.card.m_number != want) { continue; }
+        if (MustBlockTargetLegal(state, controller, src, t)) { return true; }
+    }
+    return false;
+}
+inline bool ResolveMustBlockSelf(GameState& state, int controller, int source_number, const std::string& src_name,
+                                 int want)
+{
+    int si = -1;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == source_number) { si = i; break; } }
+    if (si < 0) { return false; }   // Sisters left: "blocks Sisters" names an object that is gone (void)
+    std::vector<int> legal;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        const Permanent& t = state.battlefield[static_cast<std::size_t>(i)];
+        if (want > 0 && t.card.m_number != want) { continue; }
+        if (MustBlockTargetLegal(state, controller, state.battlefield[static_cast<std::size_t>(si)], t)) { legal.push_back(i); }
+    }
+    if (legal.empty()) { return false; }
+    int pick = 0;
+    if (want <= 0 && g_play_loyalty_chooser != nullptr && !g_tap_speculating && legal.size() > 1)
+    {
+        const int c = (*g_play_loyalty_chooser)(state, controller, src_name,
+                                                 "target creature blocks Sisters of Stone Death this turn if able", legal, 0);
+        if (c >= 0 && c < static_cast<int>(legal.size())) { pick = c; }
+    }
+    const int num = state.battlefield[static_cast<std::size_t>(legal[static_cast<std::size_t>(pick)])].card.m_number;
+    if (PermanentBecomesTarget(state, num)) { return false; }   // a Phantasmal Image copy: sacrificed
+    if (!ward::Settle(state, controller, num, ward::Via::Ability)) { return false; }   // ward unpaid: countered
+    for (Permanent& t : state.battlefield)
+    {
+        if (t.card.m_number != num) { continue; }
+        t.must_block_source = source_number;
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "ability",
+                          src_name + ": " + t.card.m_name.str() + " blocks " + src_name + " this turn if able");
+        }
+        return true;
+    }
+    return false;
+}
+
+// (3) "{2}{B}: Put a creature card exiled with Sisters of Stone Death onto the battlefield under your control."
+// (PermAbilityMode::ReturnExiledWithSelf.) No target: the card is chosen on resolution, and WHICH one is SEARCHED (one
+// action per option, pinned on sac_victim_id = the exile card's m_number). THE OPTIONS: the cards in exile linked to THIS
+// Sisters (CardIsExiledWith, ExiledWithSource) that are creature CARDS by their definition (ZoneCard); `fold` keeps the
+// lowest-numbered card of each (owner, name) -- two copies of one card are the same object to play (the P7 identity
+// fold). THE PUT: a NEW object (CR 400.7) under our control, its OWNER unchanged (ExiledWithOwner: it goes to its owner's
+// zone when it leaves), summoning sick, no counters; its enter triggers are ours (PutCardOntoBattlefield's cascade).
+// Then the legend rule and the zero-toughness drain (ResolveGyReanimate's tail), and the source's link digest restamped.
+inline std::vector<int> ReturnExiledWithOptions(const GameState& state, int source_number, bool fold)
+{
+    std::vector<int> out;
+    std::vector<std::pair<int, std::string>> seen;
+    std::vector<const Card*> cards;
+    for (const Card& c : state.exile)
+    {
+        if (!CardIsExiledWith(c) || ExiledWithSource(c) != source_number) { continue; }
+        if (!ZoneCard(c).IsCreature()) { continue; }
+        cards.push_back(&c);
+    }
+    std::sort(cards.begin(), cards.end(), [](const Card* a, const Card* b) { return a->m_number < b->m_number; });
+    for (const Card* c : cards)
+    {
+        if (fold)
+        {
+            const std::pair<int, std::string> k{ ExiledWithOwner(*c), c->m_name.str() };
+            if (std::find(seen.begin(), seen.end(), k) != seen.end()) { continue; }
+            seen.push_back(k);
+        }
+        out.push_back(c->m_number);
+    }
+    return out;
+}
+inline bool ResolveReturnExiledWith(GameState& state, int controller, int source_number, const std::string& src_name,
+                                    int want)
+{
+    std::vector<int> opts = ReturnExiledWithOptions(state, source_number, /*fold=*/false);
+    if (want > 0) { opts.erase(std::remove_if(opts.begin(), opts.end(), [want](int n) { return n != want; }), opts.end()); }
+    if (opts.empty()) { return false; }   // the linked card left exile (CR 608.2b): nothing happens
+    // Unpinned (the playout beyond the horizon / the depth-0 runner): the lowest-numbered option. Every searched and
+    // human activation carries its card (human play lists one plan entry per linked card, TurnSolver
+    // EmitSistersActivations), so no chooser is needed here.
+    const int pick = 0;
+    const int num = opts[static_cast<std::size_t>(pick)];
+    int ei = -1;
+    for (int i = 0; i < static_cast<int>(state.exile.size()); ++i)
+    { if (state.exile[static_cast<std::size_t>(i)].m_number == num) { ei = i; break; } }
+    if (ei < 0) { return false; }
+    Card back = state.exile[static_cast<std::size_t>(ei)];
+    const int owner = ExiledWithOwner(back);
+    state.exile.erase(state.exile.begin() + ei);
+    back.m_staged_expiry = 0;
+    bool legendary = false;
+    {
+        PutEventVerbScope verb("put onto the battlefield");
+        const int idx = PutCardOntoBattlefield(state, controller, back, src_name, 0, false, owner);
+        legendary = idx >= 0 && idx < static_cast<int>(state.battlefield.size())
+                 && state.battlefield[static_cast<std::size_t>(idx)].card.HasSupertype(Supertype::Legendary);
+    }
+    if (legendary) { EnforceLegendRule(state, controller); }
+    DrainPendingZeroToughness(state);
+    RestampExiledWithLinks(state, source_number);
+    return true;
+}
+
 // ---- W1-8: THE CONFUSION SIDEBOARD ARTIFACTS (Treasure Vault, Relic of Progenitus, The Stone Brain) ---------------
 // THE PIN CARRIER for the four W1-8 activation modes (IsW18Mode): `x` = Action::chosen_x (Treasure Vault's X; Relic's
 // tap target 1 = the opponent / 2 = ourselves; Stone Brain's take code, StoneBrainTakeCode), `name` = Action::
@@ -57594,6 +57886,22 @@ inline bool PermAbilitySourceLive(const GameState& state, int controller, int so
             if (ad == nullptr || !ad->params.tap_petrify_target_cost.has_value()) { return false; }
             if (!TapPetrifyTargetLive(state, controller, p.card.m_color_mask, g_tap_target_pump_pin.target)) { return false; }
         }
+        // Gorgons: Sisters of Stone Death's {G} (the pinned target still legal) and {2}{B} (the pinned linked card still
+        // in exile, linked to THIS object). A stale plan is a clean no-op (CR 602.2b), nothing paid.
+        if (mode == PermAbilityMode::TargetMustBlockSelf)
+        {
+            const CardDefinition* ad = CardDatabase::Instance().LookupCached(p.card);
+            if (ad == nullptr || !ad->params.target_must_block_self_cost.has_value()) { return false; }
+            if (!MustBlockTargetLive(state, controller, p, g_tap_target_pump_pin.target)) { return false; }
+        }
+        if (mode == PermAbilityMode::ReturnExiledWithSelf)
+        {
+            const CardDefinition* ad = CardDatabase::Instance().LookupCached(p.card);
+            if (ad == nullptr || !ad->params.return_exiled_with_self_cost.has_value()) { return false; }
+            const std::vector<int> opts = ReturnExiledWithOptions(state, p.card.m_number, /*fold=*/false);
+            const int want = g_tap_target_pump_pin.target;
+            if (opts.empty() || (want > 0 && std::find(opts.begin(), opts.end(), want) == opts.end())) { return false; }
+        }
         // W1-6 Karn's Bastion: the source still carries the proliferate (an Islandized land has lost it, CR 305.7). No
         // target (CR 701.34: the choice is made on resolution), so a proliferate with no candidate left is still a
         // legal activation that does nothing -- the emission never offers one, but a stale plan pays and resolves.
@@ -57935,6 +58243,8 @@ inline const char* PermAbilityLabel(PermAbilityMode mode)
         case PermAbilityMode::StoneBrainExtirpate: return "exile it: name a card, exile up to four from the opponent's graveyard, hand and library";
         case PermAbilityMode::Monstrosity:    return "monstrosity";   // Gorgons (Keepsake Gorgon / Hythonia the Cruel)
         case PermAbilityMode::TapPetrify:     return "petrify target creature (defender, colorless artifact, no activated abilities)";   // Gorgons (Xathrid)
+        case PermAbilityMode::TargetMustBlockSelf:  return "target creature blocks it this turn if able";   // Gorgons (Sisters)
+        case PermAbilityMode::ReturnExiledWithSelf: return "put a creature card exiled with it onto the battlefield under your control";   // Gorgons (Sisters)
         default:                              return "activate";
     }
 }
@@ -59899,6 +60209,23 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             g_tap_target_pump_pin.target = 0;
             (void)ResolveTapPetrify(state, controller, src_name, state.battlefield[static_cast<std::size_t>(idx)].card.m_color_mask,
                                     want);
+            break;
+        }
+        case PermAbilityMode::TargetMustBlockSelf:
+        {
+            // Gorgons: Sisters of Stone Death's {G}. The mana was paid by the caller (no {T}); the target is the searched
+            // pin (TapTargetPumpPinScope's target), CONSUMED here; the resolver re-checks legality (CR 608.2b).
+            const int want = g_tap_target_pump_pin.target;
+            g_tap_target_pump_pin.target = 0;
+            (void)ResolveMustBlockSelf(state, controller, source_id, src_name, want);
+            break;
+        }
+        case PermAbilityMode::ReturnExiledWithSelf:
+        {
+            // Gorgons: Sisters of Stone Death's {2}{B}. The pin is the linked exile card's number (CONSUMED here).
+            const int want = g_tap_target_pump_pin.target;
+            g_tap_target_pump_pin.target = 0;
+            (void)ResolveReturnExiledWith(state, controller, source_id, src_name, want);
             break;
         }
         case PermAbilityMode::Grandeur:
@@ -67780,6 +68107,7 @@ inline void EotWindowEndOfTurnReset(GameState& state)
         p.temp_tough_bonus      = 0;
         p.temp_base_set         = false;
         p.maze_shield_eot       = false;   // W3-OFF
+        p.must_block_source     = 0;       // Gorgons: Sisters' blocking requirement (lockstep w/ CleanupStep)
         p.temp_haste            = false;
         p.temp_lifelink         = false;
         p.temp_double_strike    = false;
@@ -77042,6 +77370,7 @@ inline bool SacLandTwins(const GameState& state, const Permanent& a, const Perma
             || p->RegenShields() != 0                                                  // P9 shield
             || p->maze_shield_eot   // W3-OFF: Maze of Ith's until-EOT prevention
             || p->temp_deathtouch   // Gorgons: Reaper of the Wilds' until-EOT deathtouch
+            || p->must_block_source != 0   // Gorgons: Sisters' blocking requirement
             || p->cant_regen_this_turn                                                 // P9 Jaya's bit
             || p->monstrous                                                            // Gorgons: monstrous
             || p->petrified || p->petrification_counters != 0                          // Gorgons: Xathrid's petrify
@@ -82167,6 +82496,7 @@ inline std::string RemovalSelfTargetFoldKey(const GameState& s, const Permanent&
     if (p.return_at_end_step) { k += "|ret"; }   // Ilharg put body: returns to hand at end step (gated)
     if (p.temp_deathtouch) { k += "|dt"; }   // Gorgons: Reaper of the Wilds' until-EOT deathtouch (gated)
     if (p.maze_shield_eot) { k += "|mz"; }   // W3-OFF: Maze of Ith's until-EOT combat-damage prevention (gated)
+    if (p.must_block_source != 0) { k += "|mb"; add(p.must_block_source); }   // Gorgons: Sisters' blocking requirement (gated)
     if (p.enduring_noncreature) { k += "|encr"; }   // Enduring Innocence's noncreature return (gated)
     if (p.chosen_player >= 0) { k += "|cp"; add(p.chosen_player); }   // Stuffy Doll's chosen player (gated)
     if (p.temp_vigilance) { k += "|vig"; }   // End-Raze Forerunners' until-EOT vigilance (gated)

@@ -573,7 +573,21 @@ enum class PermAbilityMode
     // SEARCHED (one action per identity class of legal creature, either side) and rides Action::sac_victim_id
     // (TapTargetPumpPinScope's target). Appended LAST so every existing mode's numeric value is kept.
     TapPetrify,
+    // Gorgons (Sisters of Stone Death; implementer i4): "{G}: Target creature blocks Sisters of Stone Death this turn if
+    // able." (CardParams::target_must_block_self_cost; resolver ResolveMustBlockSelf, SpellEffects.h "GORGONS: SISTERS").
+    // NO {T} (in PermAbilityTaps' exclusion list): legal while summoning-sick / tapped / attacking, repeatable while mana
+    // lasts. The TARGET is SEARCHED and rides Action::sac_victim_id (TapTargetPumpPinScope's target).
+    TargetMustBlockSelf,
+    // Gorgons (Sisters of Stone Death; implementer i4): "{2}{B}: Put a creature card exiled with Sisters of Stone Death
+    // onto the battlefield under your control." (CardParams::return_exiled_with_self_cost; resolver
+    // ResolveReturnExiledWith). NO {T}. WHICH linked card is SEARCHED: its exile m_number rides Action::sac_victim_id
+    // (TapTargetPumpPinScope's target). Both appended LAST so every existing mode's numeric value is kept.
+    ReturnExiledWithSelf,
 };
+// Gorgons (Sisters of Stone Death): the two pinned activations (target creature / linked exile card on sac_victim_id).
+// Read beside IsTapPetrifyMode at every pin / signature / label site that lists the target-carrying modes.
+inline bool IsSistersPinnedMode(PermAbilityMode m)
+{ return m == PermAbilityMode::TargetMustBlockSelf || m == PermAbilityMode::ReturnExiledWithSelf; }
 // Gorgons: the petrify activation (Xathrid Gorgon). Its own predicate, read beside IsMonstrosityMode at every pin /
 // signature / label site that lists the target-carrying modes.
 inline bool IsTapPetrifyMode(PermAbilityMode m) { return m == PermAbilityMode::TapPetrify; }
@@ -656,7 +670,9 @@ inline bool PermAbilityTaps(PermAbilityMode m)
         && m != PermAbilityMode::SacDestroyTarget     // P1b Sylvok Replica: "{G}, Sacrifice this creature" -- no {T}
         && m != PermAbilityMode::DestroyArtifactMvX   // P1b Gorilla Shaman: "{X}{X}{1}:" -- no {T}
         && m != PermAbilityMode::ExileSelfExileAllGyDraw    // W1-8 Relic of Progenitus: "{1}, Exile this artifact" -- no {T}
-        && m != PermAbilityMode::Monstrosity;               // Gorgons: "{5}{B}{B}: Monstrosity 1" -- no {T}
+        && m != PermAbilityMode::Monstrosity                // Gorgons: "{5}{B}{B}: Monstrosity 1" -- no {T}
+        && m != PermAbilityMode::TargetMustBlockSelf        // Gorgons: Sisters' "{G}: target creature blocks" -- no {T}
+        && m != PermAbilityMode::ReturnExiledWithSelf;      // Gorgons: Sisters' "{2}{B}: put a creature card" -- no {T}
     // SacLandSearch (Evolving Wilds / Myriad Landscape) is deliberately ABSENT: its cost has {T}.
     // SacLifePerCreature (Blighted Steppe) and TapLifegain (Wellwisher) are deliberately ABSENT --
     // this is an EXCLUSION list, so anything not named here taps, which is what both want. Adding
@@ -1316,6 +1332,18 @@ struct Permanent
     // Opalescence and a Humility would merge, and diverge only when the newer one leaves).
     std::uint16_t ts_stamp         = 0;
     std::uint16_t ts_anim_stamp    = 0;
+    // Gorgons (Sisters of Stone Death; implementer i4): a TARGETED BLOCKING REQUIREMENT on THIS creature -- the
+    // card.m_number of the creature it "blocks this turn if able" (Sisters' "{G}: Target creature blocks Sisters of Stone
+    // Death this turn if able", CR 509.1c). 0 = none. A full int (the source can be a token >= 1000 or a duel projection
+    // >= 700000). Set only by ResolveMustBlockSelf (both worlds; a projection in the duel attacker's state, which is the
+    // state every block declaration of that combat is computed in -- locally or through the split's exported state, so
+    // it rides the duel wire); obeyed by ctrlblock::RequirementsObeyed / RulePlan / EnumerateDeclarations; cleared at
+    // cleanup in lockstep with maze_shield_eot (GameEngine CleanupStep, the rollout's twin, the lookahead's resets). A
+    // requirement naming an attacker that is not attacking is void (CR 509.1c: only the attacking creatures matter).
+    // Sits in the 4-byte pad after ts_anim_stamp (offset 324, MEASURED with an offsetof probe): sizeof stays 344.
+    // FUTURE-DETERMINING within the turn: folded NONZERO-gated beside maze_shield_eot in every state key. Never set for
+    // any other deck -> byte-identical.
+    int           must_block_source = 0;
     // THE PER-PERMANENT IMPRINT SLOT: the name of the card this permanent's optional imprint trigger exiled.
     // Extraplanar Lens: a land; P13 (CardParams::etb_imprint_hand_nonland / etb_imprint_instant_max_mv): the hand
     // card Semblance Anvil (any nonland card) or Isochron Scepter (an instant, MV <= 2) exiled. Empty means the

@@ -4181,6 +4181,13 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     // ---- Gorgons: Xathrid Gorgon -- petrify (see CardParams) ----
     if (params.contains("tap_petrify_target_cost"))
         p.tap_petrify_target_cost = ManaCostFromString(params["tap_petrify_target_cost"].get<std::string>());
+    // ---- Gorgons: Sisters of Stone Death -- the three activated abilities (see CardParams) ----
+    if (params.contains("target_must_block_self_cost"))
+        p.target_must_block_self_cost = ManaCostFromString(params["target_must_block_self_cost"].get<std::string>());
+    if (params.contains("exile_combat_partner_cost"))
+        p.exile_combat_partner_cost = ManaCostFromString(params["exile_combat_partner_cost"].get<std::string>());
+    if (params.contains("return_exiled_with_self_cost"))
+        p.return_exiled_with_self_cost = ManaCostFromString(params["return_exiled_with_self_cost"].get<std::string>());
 
     return p;
 }

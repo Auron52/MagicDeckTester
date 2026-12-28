@@ -478,14 +478,54 @@ static bool AfterBlockersWindow(GameState& s, const std::vector<int>& atk_in, in
 // The policy is FIXED (exile the fewest targetable blockers that save each attacker the blocks kill, most valuable
 // attacker first), not searched: it is part of the standing attack / combat exemption for the lookahead's simulated
 // combat (parent ruling 2026-12-24), like the lookahead's blocks themselves. The real game's answer is searched.
+// Gorgons (Sisters of Stone Death; implementer i4): the same standing model for Sisters' "{B}{G}: Exile target creature
+// blocking or blocked by Sisters" (ctrlblock::SistersBlockAnswer's FIXED policy: every targetable blocker of an attacking
+// Sisters, most valuable first, while the {B}{G}s stay payable). Each exile pays its mana (TapForCostShared on the
+// lookahead state, the SaveFromCombatDeath regeneration precedent) and links the card to the paying Sisters
+// (SistersExileLinked). The Sisters stays blocked (its row keeps the departed blockers). Search and rollout only.
+static bool SistersAnswerModel(GameState& s, const std::vector<int>& atk_in, int& declared_n, BlockCtx& bc,
+                               std::vector<int>& atk_out)
+{
+    const std::vector<ctrlblock::OwnExile> ex = ctrlblock::SistersBlockAnswer(s, atk_in, bc.plan);
+    if (ex.empty()) { return false; }
+    const int me = s.battlefield[static_cast<std::size_t>(atk_in[0])].controller_index;
+    const std::vector<std::vector<int>> rows = bc.plan.by_atk;
+    std::vector<int> nums;
+    for (int i : atk_in) { nums.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
+    const bool spec = g_tap_speculating;
+    g_tap_speculating = true;   // the lookahead's model of our answer: no play events, ever
+    bool any = false;
+    for (const ctrlblock::OwnExile& e : ex)
+    {
+        const int si = FindPermNumber(s, e.source);
+        if (si < 0) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(s.battlefield[static_cast<std::size_t>(si)].card);
+        if (d == nullptr || !d->params.exile_combat_partner_cost.has_value()) { continue; }
+        const ManaCost cost = EffectiveActivationCost(s, me, s.battlefield[static_cast<std::size_t>(si)].card,
+                                                      *d->params.exile_combat_partner_cost);
+        ManaPool avail = AvailableManaPool(s);
+        if (!avail.CanPay(cost) || !TapForCostShared(s, cost, false, &avail, false)) { break; }
+        const int sj = FindPermNumber(s, e.source);   // re-found (a sacrificed mana source shifts the board)
+        if (sj < 0) { continue; }
+        const std::string name = s.battlefield[static_cast<std::size_t>(sj)].card.m_name.str();
+        if (SistersExileLinked(s, me, e.source, name, e.target)) { any = true; }
+    }
+    g_tap_speculating = spec;
+    if (!any) { return false; }
+    RebuildAfterBlockers(s, nums, rows, declared_n, bc, atk_out);
+    return true;
+}
+
 static bool AttackerAnswerModel(GameState& s, const std::vector<int>& atk_in, int& declared_n, BlockCtx& bc,
                                 std::vector<int>& atk_out)
 {
     if (!bc.on || atk_in.empty() || !s.duel_hex_search || !ctrlblock::AttackerAnswerModelled()) { return false; }
     const int me = s.battlefield[static_cast<std::size_t>(atk_in[0])].controller_index;
-    if (ctrlblock::OwnFadeExileCapacity(s, me) <= 0) { return false; }
+    // Gorgons: no fade-exile source -> Sisters' exile answer (inert without an attacking, blocked Sisters). No list holds
+    // both a Parallax Wave and a Sisters, so the two answers are never combined (stated).
+    if (ctrlblock::OwnFadeExileCapacity(s, me) <= 0) { return SistersAnswerModel(s, atk_in, declared_n, bc, atk_out); }
     const ctrlblock::BlockAnswer ans = ctrlblock::AttackerBlockAnswer(s, atk_in, bc.plan);
-    if (ans.exiles.empty()) { return false; }
+    if (ans.exiles.empty()) { return SistersAnswerModel(s, atk_in, declared_n, bc, atk_out); }
     const std::vector<std::vector<int>> rows = bc.plan.by_atk;
     std::vector<int> nums;
     for (int i : atk_in) { nums.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
@@ -1505,6 +1545,7 @@ static bool FbNextTurnLethal(GameState& probe, std::vector<int>& idx, FbPayer pa
         p.SetRegenShields(0);   // P9: shields end at cleanup
         p.maze_shield_eot = false;   // W3-OFF
         p.temp_deathtouch = false;   // Gorgons: Reaper of the Wilds' until-EOT deathtouch
+        p.must_block_source = 0;     // Gorgons: Sisters' "this turn" blocking requirement
         p.cant_regen_this_turn = false;   // P9: Jaya's "this turn" ends with them
     }
     probe.floating_mana = ManaPool{};

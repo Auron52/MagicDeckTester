@@ -1301,6 +1301,10 @@ BOARD_ACTIVATIONS = {
     "monstrosity_cost":                          ("activate",       present,  "monstrosity_cost"),
     # Gorgons: Xathrid Gorgon's petrify ({2}{B}, {T}: target creature).
     "tap_petrify_target_cost":                   ("activate",       present,  "tap_petrify_target_cost"),
+    # Gorgons: Sisters of Stone Death -- {G} "target creature blocks it this turn if able" and {2}{B} "put a creature
+    # card exiled with it onto the battlefield" (no {T}); the {B}{G} combat exile is a combat-window option (below).
+    "target_must_block_self_cost":               ("activate",       present,  "target_must_block_self_cost"),
+    "return_exiled_with_self_cost":              ("activate",       present,  "return_exiled_with_self_cost"),
     "firebreathing_discard":                     ("activate",       truthy,   "firebreathing_cost"),
     "attach_all_equipment_cost":                 ("verb:attachall", truthy,   "attach_all_equipment_cost"),
     "tap_put_from_hand_cost":                    ("verb:sfput",     truthy,   "tap_put_from_hand_cost"),
@@ -2864,6 +2868,10 @@ MAINPHASE_PARAMS = {
     "monstrosity_cost": "Keepsake Gorgon / Hythonia {cost}: Monstrosity N = a main_phase board activation (ActivatePermAbility/Monstrosity, no {T}); in the duel the same activation is a responder option in every off-turn window and at our own after-blockers priority (MenuCtx::human keeps every option)",
     "monstrous_destroy_target_opp_non_subtype": "Keepsake Gorgon's monstrous trigger TARGET = one main_phase plan variant per legal target under human play (sac_victim_id, `destroy_target` on the action, #P in the plan signature); one no-target variant when none is legal; one responder option per target in the duel",
     "tap_petrify_target_cost": "Xathrid Gorgon {2}{B},{T}: petrify target creature = a main_phase board activation (ActivatePermAbility/TapPetrify), the TARGET one plan variant per legal creature under human play (sac_victim_id, `petrify_target` on the action, #P in the plan signature); in the duel one responder option per opposing creature in every off-turn window (MenuCtx::human keeps every option)",
+    # ---- Gorgons (2026-12-28): Sisters of Stone Death ----
+    "target_must_block_self_cost": "Sisters of Stone Death {G}: target creature blocks it this turn if able = a main_phase board activation (ActivatePermAbility/TargetMustBlockSelf, no {T}), the TARGET one plan variant per legal creature under human play (sac_victim_id, `must_block_target` on the action); the requirement (`must_block` badge) binds every block declaration (CR 509.1c: Blocking RequirementsObeyed; the human defender's HumanBlocks offers only the obeying blocks); duel: a responder option only at an opposing Image copy (a becomes-target trigger), otherwise void",
+    "exile_combat_partner_cost": "Sisters of Stone Death {B}{G}: exile target creature blocking or blocked by it = a COMBAT-window option: our own combat after blockers (duel ActiveCombatPartnerExiles, one option per payable subset of its blockers, smaller first, plus do-nothing; a human active side is asked 'Use an ability?') and the opponent's combat (OffTurnResponses.inc AbilityOptions after blockers, one option per attacker our Sisters blocks); goldfish inert (nothing blocks)",
+    "return_exiled_with_self_cost": "Sisters of Stone Death {2}{B}: put a creature card exiled with it onto the battlefield under your control = a main_phase board activation (ActivatePermAbility/ReturnExiledWithSelf), one plan variant per linked exiled card (`exiled_card` on the action); duel: a responder option in every off-turn window, and the stolen card crosses to the owner's side via Steal kStealFromExile",
     "monstrous_destroy_all_non_subtype": "Hythonia's untargeted wipe -- no target; the only choice is the pre-float of doomed mana sources = two main_phase plan variants (chosen_x 1 / 2, `float_doomed_mana` on the action) when a doomed untapped source exists",
 }
 

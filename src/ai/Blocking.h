@@ -183,6 +183,14 @@ bool HasLure(const GameState& s, const Permanent& p);
 // of them, except where no legal declaration can obey it (a menace lure attacker fewer than two creatures can block;
 // a "can't be blocked by more than one creature" lure attacker that is already blocked).
 bool LureObeyed(const GameState& s, const std::vector<int>& atk_idx, const Plan& plan);
+// Gorgons (Sisters of Stone Death): the generalised CR 509.1c check -- lure AND the targeted "blocks <attacker> this turn
+// if able" requirement (Permanent::must_block_source). LureObeyed is this function (kept for its callers). Every
+// declaration route (LegalDeclaration, RulePlan, EnumerateDeclarations, the duel's searched / human defender) obeys it.
+bool RequirementsObeyed(const GameState& s, const std::vector<int>& atk_idx, const Plan& plan);
+// The attacker index (atk_idx order) blocker `b` is required to block by a targeted requirement, -1 = none / void.
+int ForcedAttackerOf(const GameState& s, const std::vector<int>& atk_idx, const Permanent& b);
+// Does any potential blocker carry a live targeted requirement against one of these attackers?
+bool AnyForcedBlocker(const GameState& s, const std::vector<int>& atk_idx);
 // Before the state-based actions of a block step: the replacements that keep a creature dealt lethal (or destroying)
 // damage alive -- a regeneration shield (paid; the creature is tapped, its damage removed and it leaves combat, P9/E16;
 // a shield already up -- either player's -- is used by the SBA instead, never bought twice), umbra armor (the Aura is
@@ -391,6 +399,15 @@ struct AttackerAnswerModelScope
     AttackerAnswerModelScope& operator=(const AttackerAnswerModelScope&) = delete;
 };
 bool AttackerAnswerModelled();
+// Gorgons (Sisters of Stone Death; implementer i4): THE SAME STANDING MODEL for Sisters' "{B}{G}: Exile target creature
+// blocking or blocked by Sisters" on the ATTACKER's side -- a FIXED lookahead policy (the parent ruling 2026-12-24's
+// combat exemption; the real game's answer is the searched after-blockers window, opresp::ActiveCombatPartnerExiles):
+// for each attacking Sisters of `me` (most valuable first), every live blocker of it that it can target, most valuable
+// first, while the accumulated {B}{G}s stay payable from the active player's untapped mana (AvailableManaPool). A duel
+// side's state on its own turn only (duel_hex_search, me == active); empty elsewhere. `source` = the paying Sisters.
+// DISCLOSED: it ignores main-2 mana competition. RuleKills reads it too: a killed Sisters whose every blocker the policy
+// exiles is not threatened.
+std::vector<OwnExile> SistersBlockAnswer(const GameState& s, const std::vector<int>& atk_idx, const Plan& plan);
 // ---- THE LOOP AS THE ATTACKER'S ANSWER (EE fix F4, ee-census-losses D3; MTG_EE_ANSWER_LOOP, heurarm EE_ANSWER_LOOP,
 // DEFAULT ON) --------------------------------------------------------------------------------------------------------
 // Root cause of D3 (Stompy__EE__09 r6, MTG_DUEL_LA_TRACE): in every Opalescence line the lookahead attacked with the

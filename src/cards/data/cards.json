@@ -24476,6 +24476,29 @@
    "parameters": {
     "tap_petrify_target_cost": "{2}{B}"
    }
+  },
+  {
+   "name": "Sisters of Stone Death",
+   "mana_cost": "{4}{B}{B}{G}{G}",
+   "types": [
+    "Creature"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [
+    "Gorgon"
+   ],
+   "keywords": [],
+   "power": 7,
+   "toughness": 5,
+   "oracle_text": "{G}: Target creature blocks Sisters of Stone Death this turn if able.\n{B}{G}: Exile target creature blocking or blocked by Sisters of Stone Death.\n{2}{B}: Put a creature card exiled with Sisters of Stone Death onto the battlefield under your control. [Three activated abilities, no {T} (legal while summoning-sick, tapped or attacking; repeatable while mana lasts). (1) target_must_block_self_cost {G} (PermAbilityMode::TargetMustBlockSelf; resolver ResolveMustBlockSelf in BOTH worlds): a BLOCKING REQUIREMENT on the TARGET (Permanent::must_block_source = this object, until end of turn, CR 509.1c). Every block declaration obeys it (ctrlblock::RequirementsObeyed in LegalDeclaration / EnumerateDeclarations, RulePlan step 0b, the duel's searched and human defenders; the field crosses the split on the duel wire): a forced creature able to block Sisters blocks it, or blocks a lure attacker it is also required to block (one requirement either way). TARGET: any creature an ability of Sisters may target (shroud, hexproof, protection respected); a creature already forced onto this Sisters is not offered. SEARCHED: one main-phase action per identity class of target whose requirement can matter -- an opposing creature with a combat still ahead in a game where the opponent blocks, or a creature with a becomes-the-target trigger (a Phantasmal Image copy, sacrificed); every other target is a void requirement (sound fold). Human play: every legal target. On the opponent's turn it is offered only at a Phantasmal Image copy. TIMING APPROXIMATION (disclosed): activated in main 1 (legal) rather than in the beginning-of-combat step (no active-side window there); it reveals the forced creature before attacks. (2) exile_combat_partner_cost {B}{G}: exile target creature blocking or blocked by Sisters -- DUEL ONLY (combat needs an opponent that blocks / attacks): our combat after blockers, every payable subset of Sisters' targetable blockers (opresp::ActiveCombatPartnerExiles, a human active side asked too); the opponent's combat after blockers, the attacker our blocking Sisters blocks (responder option). The exiled card is LINKED to this object (kExiledWithBase, CR 607.2a): it never returns by itself; when Sisters leaves the battlefield the link dies and the card stays exiled (CR 400.7). A token ceases to exist (CR 111.8); a Phantasmal Image copy is sacrificed as it becomes the target. A blocked Sisters stays blocked (no damage to the player). THE LOOKAHEAD (search / rollout) models our answer with a FIXED policy (the standing combat exemption): every targetable blocker of an attacking Sisters, most valuable first, while the {B}{G}s stay payable -- it ignores main-2 mana competition (disclosed); RuleKills reads the same policy (a killed Sisters whose blockers it exiles is not threatened). DISCLOSED: the opponent's lookahead (DuelDefenderModel) does not model a blocking Sisters exiling its attacker. (3) return_exiled_with_self_cost {2}{B} (PermAbilityMode::ReturnExiledWithSelf; resolver ResolveReturnExiledWith): put a creature CARD linked to this Sisters onto the battlefield UNDER OUR CONTROL -- a new object, summoning sick, its owner unchanged (it goes to its owner's zone when it leaves), its enter triggers ours. WHICH card is SEARCHED (one action per (owner, name); human play every linked card), in our main phases and at instant speed in every off-turn window. DUEL CROSSING: a linked card is the owner's card kept as a projection in our exile across projections; the return crosses as Steal kStealFromExile (the owner lends it out of its exile); exiled and returned in the same turn it crosses as a plain steal of the owner's permanent (disclosed: the owner's state never sees the leave). Wire version 8.]",
+   "template": "custom",
+   "parameters": {
+    "target_must_block_self_cost": "{G}",
+    "exile_combat_partner_cost": "{B}{G}",
+    "return_exiled_with_self_cost": "{2}{B}"
+   }
   }
 ]
 }

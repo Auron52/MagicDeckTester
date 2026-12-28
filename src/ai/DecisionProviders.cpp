@@ -50162,6 +50162,7 @@ static void RouteSig(const GameState& s, std::vector<long long>& v)
         v.push_back(p.chosen_keyword_mask); v.push_back(p.chosen_subtype_id); v.push_back(p.paired_with);
         if (p.monstrous) { v.push_back(0x30A5); }   // Gorgons: monstrous (gated)
         if (p.walker_dmg_destroys) { v.push_back(0x7A5C); }   // Gorgons: Vraska +1 deterrent (gated)
+        if (p.must_block_source != 0) { v.push_back(0x5B10); v.push_back(p.must_block_source); }   // Gorgons: Sisters (gated)
         if (p.petrified || p.petrification_counters != 0) { v.push_back(0x9E7A); v.push_back(p.petrification_counters); }   // Gorgons: Xathrid (gated)
         if (p.chosen_player >= 0) { v.push_back(0xD011); v.push_back(p.chosen_player); }   // Stuffy Doll (gated)
         v.push_back(p.damage); v.push_back(p.temp_power_bonus); v.push_back(p.temp_tough_bonus); v.push_back(p.equipped_to);

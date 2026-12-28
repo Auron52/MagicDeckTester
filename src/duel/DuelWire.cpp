@@ -247,6 +247,7 @@ static_assert(sizeof(Card) == 136, "Card changed: put the new member on the duel
     X("monument_b0", monument_b0, bool) X("monument_b1", monument_b1, bool) X("monument_b2", monument_b2, bool)       \
     X("maze_shield_eot", maze_shield_eot, bool)                                                                       \
     X("temp_deathtouch", temp_deathtouch, bool)   /* Gorgons: Reaper of the Wilds */                                \
+    X("must_block_source", must_block_source, int)   /* Gorgons (Sisters of Stone Death): the forced block crosses the split */ \
     X("cant_regen_this_turn", cant_regen_this_turn, bool)   /* P9 (Jaya) */                                         \
     X("hexfrom_w", hexfrom_w, bool) X("hexfrom_u", hexfrom_u, bool) X("hexfrom_b", hexfrom_b, bool)  /* P24 */        \
     X("hexfrom_r", hexfrom_r, bool) X("hexfrom_g", hexfrom_g, bool)                                                   \
@@ -515,6 +516,7 @@ json GivenToJson(const Given& g)
     j["library"] = g.library;
     j["island"] = g.island;
     if (!g.stolen.empty()) { j["stolen"] = g.stolen; }   // W3-MODAL (optional: absent = no steal)
+    if (!g.exiled_with.empty()) { j["exiled_with"] = g.exiled_with; }   // Gorgons (Sisters; optional, absent = none)
     if (!g.petrified.empty())   // Gorgons (Xathrid; optional: absent = no petrified projection, every older message)
     {
         json pt = json::array();
@@ -554,6 +556,7 @@ Given GivenFromJson(const json& j)
     if (j.contains("emblems"))
     { for (const json& e : j.at("emblems")) { g.emblems.emplace_back(e.at(0).get<std::string>(), e.at(1).get<int>()); } }
     if (j.contains("stolen")) { g.stolen = j.at("stolen").get<std::vector<int>>(); }   // W3-MODAL
+    if (j.contains("exiled_with")) { g.exiled_with = j.at("exiled_with").get<std::vector<int>>(); }   // Gorgons (Sisters)
     if (j.contains("petrified"))   // Gorgons (Xathrid)
     { for (const json& p : j.at("petrified")) { g.petrified.emplace_back(p.at(0).get<int>(), p.at(1).get<int>()); } }
     return g;

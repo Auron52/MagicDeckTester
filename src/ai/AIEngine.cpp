@@ -8944,6 +8944,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                   || IsTypedDestroyAbilityMode(a.ability_mode)                      // P1b destroy targets
                                   || IsMonstrosityMode(a.ability_mode)                              // Gorgons: trigger target
                                   || IsTapPetrifyMode(a.ability_mode)                               // Gorgons: Xathrid's target
+                                  || IsSistersPinnedMode(a.ability_mode)                            // Gorgons: Sisters' target / card
                                   || a.ability_mode == Action::AbilityMode::TapGrantArtifact        // Liquimetal's (P15)
                                   || a.ability_mode == Action::AbilityMode::GrantLifelink;          // Heliod's (duel, R2-64)
             const bool untap_land = a.ability_mode == Action::AbilityMode::UntapLand;

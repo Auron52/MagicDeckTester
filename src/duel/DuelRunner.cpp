@@ -1761,12 +1761,22 @@ ctrlblock::Plan HumanBlocks(HumanSide& h, const GameState& s, const std::vector<
         q.type = "duel_block";
         q.active = &s;
         q.prompt = "Block with " + PermLabel(s, b) + "?";
-        q.options.push_back(HumanOption{ "No block", {} });
+        // Gorgons (Sisters of Stone Death): a creature FORCED to block an attacking Sisters this turn (must_block_source,
+        // CR 509.1c) and able to: only "Block <Sisters>" (or a lure attacker it can block -- one requirement either way)
+        // is offered, and the prompt says why. A menace / max-one Sisters keeps the full menu (the repair below fixes it).
+        const int fk = ctrlblock::ForcedAttackerOf(s, atk_idx, b);
+        const bool forced = fk >= 0
+            && ctrlblock::CanBlock(s, b, s.battlefield[static_cast<std::size_t>(atk_idx[static_cast<std::size_t>(fk)])])
+            && !ctrlblock::HasMenace(s.battlefield[static_cast<std::size_t>(atk_idx[static_cast<std::size_t>(fk)])], s)
+            && !ctrlblock::MaxOneBlocker(s, s.battlefield[static_cast<std::size_t>(atk_idx[static_cast<std::size_t>(fk)])]);
+        if (forced) { q.prompt += " (it must block " + PermLabel(s, s.battlefield[static_cast<std::size_t>(atk_idx[static_cast<std::size_t>(fk)])]) + " this turn if able)"; }
+        else { q.options.push_back(HumanOption{ "No block", {} }); }
         std::vector<std::size_t> ks;
         for (std::size_t k = 0; k < atk_idx.size(); ++k)
         {
             const Permanent& a = s.battlefield[static_cast<std::size_t>(atk_idx[k])];
             if (!ctrlblock::CanBlock(s, b, a)) { continue; }
+            if (forced && static_cast<int>(k) != fk && !ctrlblock::HasLure(s, a)) { continue; }
             ks.push_back(k);
             q.options.push_back(HumanOption{ "Block " + PermLabel(s, a) + " (attacking " + AttackedLabel(s, a) + ")",
                                              { a.card.m_number } });
@@ -1774,7 +1784,9 @@ ctrlblock::Plan HumanBlocks(HumanSide& h, const GameState& s, const std::vector<
         if (ks.empty()) { continue; }
         q.extra_json = "\"blocker\": " + std::to_string(FrameNumber(b.card.m_number)) + ", " + atk_json;
         const int pick = h.Ask(q);
-        if (pick > 0) { plan.by_atk[ks[static_cast<std::size_t>(pick - 1)]].push_back(b.card.m_number); }
+        if (forced)   // no "No block" entry: option i is ks[i] (the default 0 = its Sisters or the first lure attacker)
+        { plan.by_atk[ks[static_cast<std::size_t>(std::clamp(pick, 0, static_cast<int>(ks.size()) - 1))]].push_back(b.card.m_number); }
+        else if (pick > 0) { plan.by_atk[ks[static_cast<std::size_t>(pick - 1)]].push_back(b.card.m_number); }
     }
     if (!ctrlblock::LegalDeclaration(s, atk_idx, plan))
     {
@@ -2836,6 +2848,7 @@ static bool ActiveAfterBlockersPut(RespCtx& r, GameState& s, const duelhook::Pri
         }
         opresp::ActiveBlockExiles(s, site, opts);   // the fade-exile answer to blocks (USER 2026-12-24)
         opresp::ReaperActiveOptions(s, site, opts);   // Gorgons: Reaper of the Wilds' deathtouch (human included)
+        opresp::ActiveCombatPartnerExiles(s, site, opts);   // Gorgons: Sisters' {B}{G} exiles (a human is asked too)
     }
     if (opts.empty()) { return false; }
     // A HUMAN active side picks its own answer (the duel human channel; "pass" first and the default).
@@ -2843,7 +2856,7 @@ static bool ActiveAfterBlockersPut(RespCtx& r, GameState& s, const duelhook::Pri
     {
         HumanAsk a;
         a.type = "duel_window";
-        a.prompt = "Your attackers are blocked (after-blockers, before combat damage). Use your fade counters?";
+        a.prompt = "Your attackers are blocked (after-blockers, before combat damage). Use an ability?";
         a.extra_json = std::string("\"window\": \"") + duelhook::WindowName(site.window) + "\"";
         a.options.push_back(HumanOption{ "Pass", {} });
         for (const duelresp::Option& o : opts) { a.options.push_back(HumanOption{ o.label, {} }); }
