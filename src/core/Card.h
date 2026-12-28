@@ -219,6 +219,9 @@ enum class Keyword
     // definition; a projection has none (DuelChannel Snapshot), so the snapshot bakes this tag and ProtectedFromSource
     // reads it. Never in cards.json (KeywordFromString does not map it); set only by the duel snapshot.
     ProtectionFromColoredSpells,
+    // Rebound (Consuming Vapors): an INERT keyword-ability tag like Suspend -- the mechanic is CardParams::rebound
+    // (the exile-on-resolution redirect + CastOffRebound). Kept so Scryfall's keywords array stays verbatim.
+    Rebound,
     // Sentinel: MUST stay last. Keyword ordinals are bit indices into Card::m_keyword_mask (uint64_t).
     KeywordCount_
 };

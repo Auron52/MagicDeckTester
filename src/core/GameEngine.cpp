@@ -886,17 +886,21 @@ void GameEngine::UpkeepStep(GameState& state)
         {
             RealStutNodeFn fn; void* owner; const GameState* st;   // the enclosing game's (a bottom trial nests)
             RealLandNodeFn land_fn; void* land_owner; const GameState* land_st;
+            RealReboundNodeFn rb_fn; void* rb_owner; const GameState* rb_st;   // REBOUND (Consuming Vapors)
             RealStutNodeScope(AIEngine* ai, const GameState* s)
                 : fn(t_real_stut_node), owner(t_real_stut_owner), st(t_real_stut_state),
-                  land_fn(t_real_land_node), land_owner(t_real_land_owner), land_st(t_real_land_state)
+                  land_fn(t_real_land_node), land_owner(t_real_land_owner), land_st(t_real_land_state),
+                  rb_fn(t_real_rebound_node), rb_owner(t_real_rebound_owner), rb_st(t_real_rebound_state)
             {
                 t_real_stut_node = &AIEngine::RealStutNodeThunk; t_real_stut_owner = ai; t_real_stut_state = s;
                 t_real_land_node = &AIEngine::RealLandNodeThunk; t_real_land_owner = ai; t_real_land_state = s;
+                t_real_rebound_node = &AIEngine::RealReboundNodeThunk; t_real_rebound_owner = ai; t_real_rebound_state = s;
             }
             ~RealStutNodeScope()
             {
                 t_real_stut_node = fn; t_real_stut_owner = owner; t_real_stut_state = st;
                 t_real_land_node = land_fn; t_real_land_owner = land_owner; t_real_land_state = land_st;
+                t_real_rebound_node = rb_fn; t_real_rebound_owner = rb_owner; t_real_rebound_state = rb_st;
             }
         } _rsn(&m_ai, &state);
         ProcessSuspendArrivals(state, state.active_player_index);

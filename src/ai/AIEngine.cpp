@@ -3795,6 +3795,28 @@ int AIEngine::RealLandNodeThunk(void* owner, GameState& state, int controller, c
 {
     return static_cast<AIEngine*>(owner)->DecideResolutionLand(state, controller, pp, card, ctx);
 }
+// REBOUND (Consuming Vapors): the real upkeep's rebound node, under the same guards, scopes and per-decision budget as the
+// land node. -1 (unsearched) leaves the arrival's pin / the provider default. A pick other than the committed line's
+// assumption (rank 0, the playout's) clears that line.
+int AIEngine::DecideResolutionRebound(GameState& state, int controller, const Card& card, const SuspendArrivalCtx& ctx)
+{
+    if (m_in_rollout || m_lookahead_depth <= 0 || HumanPlayActive() || m_external_chooser) { return -1; }
+    UnbudgetedPlayScope _unbudgeted_play(m_budget_ms <= 0);
+    TurnSolver::SearchLeafDepthScope _sld(m_profile.search_leaf_depth, m_profile.search_leaf_first_turn_depth);
+    DeckShapeScope _shape(m_profile);
+    SearchBudget budget = DecisionBudget();
+    std::optional<GameState> _bsv;
+    const GameState& view = blindsearch::View(state, _bsv, 0x5245424Eull);   // "REBN"
+    const int rank = TurnSolver::ChooseRealResolutionRebound(view, controller, card, ctx, m_lookahead_depth, m_max_turns,
+                                                             &budget, m_search_post_combat);
+    if (rank > 0) { m_committed_line.clear(); }
+    return rank;
+}
+int AIEngine::RealReboundNodeThunk(void* owner, GameState& state, int controller, const Card& card,
+                                   const SuspendArrivalCtx& ctx)
+{
+    return static_cast<AIEngine*>(owner)->DecideResolutionRebound(state, controller, card, ctx);
+}
 
 void AIEngine::DecideAttackLand(GameState& state, const std::vector<int>& attackers, bool additional,
                                 const std::vector<AttackLandSearchTrigger>* captured)
@@ -12625,6 +12647,25 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
                 // P11 Orim's Chant: the target player is the plan's (Action::player_target; 1 = the opponent, the base
                 // cast; 0 = ourselves, appended last), or the human's players-only board click (the extra-turn shape;
                 // the default is the plan's). Resolved by ResolveTargetPlayerCastLock (twin: apply_one).
+                t.player_index = riders.player_target != 0 ? opp_index : state.active_player_index;
+                if (g_play_target_chooser != nullptr)
+                {
+                    const std::vector<ChosenTarget> picked = (*g_play_target_chooser)(
+                        state, *def, state.active_player_index, 1, 0,
+                        { ChosenTarget{ 0, t.player_index, 0 } });
+                    if (!picked.empty() && picked[0].kind == 0
+                        && (picked[0].index == state.active_player_index || picked[0].index == opp_index))
+                    { t.player_index = picked[0].index; }
+                }
+                entry.player_target = t.player_index == opp_index ? 1 : 0;
+            }
+            else if (def->params.target_player_sacrifices_creature > 0)
+            {
+                // Consuming Vapors (the edict): the target player is the plan's (Action::player_target; 1 = the
+                // opponent, the base cast; 0 = ourselves, offered only when the provider admits it), or the human's
+                // players-only board click (the Orim's Chant shape; the default is the plan's). The self victim rides
+                // entry.enchant_target (stamped above from the Action). Resolved by ResolveTargetPlayerSacrificesCreatures
+                // (twin: apply_one).
                 t.player_index = riders.player_target != 0 ? opp_index : state.active_player_index;
                 if (g_play_target_chooser != nullptr)
                 {

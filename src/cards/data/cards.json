@@ -20886,6 +20886,25 @@
    }
   },
   {
+   "name": "Consuming Vapors",
+   "mana_cost": "{3}{B}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [
+    "Rebound"
+   ],
+   "oracle_text": "Target player sacrifices a creature of their choice. You gain life equal to that creature's toughness.\nRebound (If you cast this spell from your hand, exile it as it resolves. At the beginning of your next upkeep, you may cast this card from exile without paying its mana cost.) [ALL clauses modelled. TARGET PLAYER: a SEARCHED axis (Action::player_target, the Orim's Chant shape) -- the opponent is the base cast; the caster only when the provider admits it (DecisionProvider::OffersEdictSelfTarget, shared with Liliana of the Veil's -2: by default admitted only where 'sacrificing our own creature is dominated' fails -- the spell's life gain while our own life can lose the game (own_death_live: a duel side / control game), or one of our creatures has a death payoff -- so never in a goldfish; MTG_UNPRUNED re-opens), one variant per own victim identity class (Action::enchant_target). THE PLAYER CHOOSES THE CREATURE (CR 701.17a; target_player_sacrifices_creature 1, Portal to Phyrexia's edict body SacrificeCreaturesChosenBy): the opponent by its in-state rule (tokens first, then the smallest power + toughness, then mana value) in every search, rollout and goldfish game, and in its own process on a duel's real state (duelhook::t_defender_pick); ourselves by the searched pin (human play: the sacrifice click). Creatures only (an animated land counts; planeswalkers do not). gain_life_sacrificed_toughness: the victim's toughness by last-known information (counters, pumps, lords, equipment: LethalToughness read before it leaves); nothing sacrificed -> no life. REBOUND (CR 702.88, rebound): a HAND cast that RESOLVES is exiled as a Player::suspended_cards entry flagged rebound, due at our next upkeep (ExileWithRebound, both worlds' zone move); countered / Remanded -> no rebound. At that upkeep (both worlds' shared arrival path ProcessSuspendArrivals -> CastOffRebound) we MAY cast it free: SEARCHED per arrival (cast at the opponent / at ourselves per victim when admitted / decline) on the per-arrival suspend-burn pin stream (the BoundaryFan digit, the executor's crossing node), and decided AT THE UPKEEP by the executor's rebound resolution node when unpinned or on a duel side's real state (the opponent's turn between may have changed the board); the target is re-chosen then. Declined or cast-locked (Orim's Chant) -> it stays in exile for good. The rebound cast is a real cast (spells-cast and mana-value counters, cast triggers; a duel opponent's AfterCast window may counter it) and goes to the graveyard when it resolves. Not modelled: a free cast from another effect (cascade) would still count as 'from hand' (no such source in the pool). Goldfish: the passive opponent has no creature, so both casts do nothing (a faithful dead card).]",
+   "template": "custom",
+   "parameters": {
+    "targeting": "player",
+    "target_player_sacrifices_creature": 1,
+    "gain_life_sacrificed_toughness": true,
+    "rebound": true
+   }
+  },
+  {
    "name": "Rend Flesh",
    "mana_cost": "{2}{B}",
    "types": [

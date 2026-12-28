@@ -1648,6 +1648,7 @@ static Keyword KeywordFromString(const std::string& s)
     if (s == "Unearth")       { return Keyword::Unearth; }    // inert tag; mechanic is param-modelled  // inert tag; main-deck card, no companion zone
     if (s == "Multikicker")   { return Keyword::Multikicker; } // inert tag; param-modelled (multikicker_cost)
     if (s == "Squad")         { return Keyword::Squad; }       // inert tag; param-modelled (squad_cost)
+    if (s == "Rebound")       { return Keyword::Rebound; }     // inert tag; param-modelled (rebound)
     throw std::runtime_error("Unknown keyword: " + s);
 }
 
@@ -2889,6 +2890,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.cast_quest_counter_same_name_gy = params.value("cast_quest_counter_same_name_gy", 0);
     p.cast_copy_spell_min_quest       = params.value("cast_copy_spell_min_quest", 0);
     p.suspend_time_counters     = params.value("suspend_time_counters", 0);
+    p.rebound                   = params.value("rebound", false);   // Consuming Vapors (CR 702.88)
     if (params.contains("suspend_cost"))   // Search for Tomorrow "Suspend 2--{G}"; absent = {0}
         p.suspend_cost = ManaCostFromString(params["suspend_cost"].get<std::string>());
     p.sac_for_mana_amount       = params.value("sac_for_mana_amount", 0);
@@ -4108,6 +4110,8 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
         p.stone_brain_extirpate_cost = ManaCostFromString(params["stone_brain_extirpate_cost"].get<std::string>());
     p.stone_brain_extirpate_max              = params.value("stone_brain_extirpate_max", 0);
     p.etb_each_opponent_sacrifices_creatures = params.value("etb_each_opponent_sacrifices_creatures", 0);
+    p.target_player_sacrifices_creature      = params.value("target_player_sacrifices_creature", 0);
+    p.gain_life_sacrificed_toughness         = params.value("gain_life_sacrificed_toughness", false);
     p.upkeep_gy_reanimate_any_graveyard      = params.value("upkeep_gy_reanimate_any_graveyard", false);
     p.upkeep_gy_reanimate_add_subtype        = params.value("upkeep_gy_reanimate_add_subtype", std::string{});
     // Interned at LOAD (single-threaded), so the runtime append (ResolveUpkeepReanimate: push_back_id of Id()) never

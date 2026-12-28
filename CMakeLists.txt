@@ -956,6 +956,7 @@ add_executable(mtg-test
     test/unit/test_ctl_discardld_a.cpp   # Discard Land Destruction (a): Sinkhole, Rain of Tears, Rancid Earth, Helldozer, Victim of Night
     test/unit/test_ctl_discardld_b.cpp   # Discard LD b: Hypnotic Specter, Tourach (watcher, kicked ETB, protection in combat)
     test/unit/test_ctl_discardld_c.cpp   # Discard Land Destruction: Liliana Vess (owner-choice +1, -2 tutor to top, -8 mass reanimate)
+    test/unit/test_ctl_discardld_d.cpp   # Discard Land Destruction (d): Consuming Vapors -- edict, LKI life, rebound
     test/unit/test_ctl_p1b.cpp   # P1b: typed destroy-target route, activations + combat triggers (control decks)
     test/unit/test_ctl_w1_7.cpp  # W1-7: Confusion creatures (S4 self-bounce, S5 Norin, S6 artifact tokens, Chamber, Ronin, Henge)
 )

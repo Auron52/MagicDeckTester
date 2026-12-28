@@ -3061,6 +3061,11 @@ struct CardParams
     // counter is removed and the card is cast off suspend into play). 0 = not suspendable -> every
     // other deck is byte-identical.
     int suspend_time_counters = 0;
+    // REBOUND (CR 702.88; Consuming Vapors): a spell cast FROM HAND that resolves is exiled instead of going to the
+    // graveyard, as a Player::suspended_cards entry flagged rebound (due at the caster's next upkeep); at that upkeep
+    // the caster MAY cast it free (CastOffRebound, both worlds' shared arrival path ProcessSuspendArrivals). Cast /
+    // target / decline is a SEARCHED per-arrival upkeep pin (the suspend-burn stream). Countered / fizzled: no rebound.
+    bool rebound = false;
     // The SUSPEND COST ("Suspend 2--{G}": Search for Tomorrow). nullopt = {0} (Lotus Bloom), so every
     // existing suspend card is byte-identical: the Suspend action's cost is suspend_cost.value_or({})
     // and the apply sites pay it only when its mana value is > 0 (stranded -> no suspend).
@@ -6915,6 +6920,15 @@ struct CardParams
     // Portal to Phyrexia: "When this artifact enters, each opponent sacrifices three creatures of their choice." N; the
     // OPPONENT chooses (a fixed in-state rule here, the Fleshbag doctrine: not our decision).
     int                      etb_each_opponent_sacrifices_creatures = 0;
+    // Consuming Vapors (Discard Land Destruction) / Liliana of the Veil -2 (8 Rack, the same name): "Target player
+    // sacrifices N creature(s) of their choice." N (0 = off). The TARGET is a searched axis (Action::player_target:
+    // 1 = the opponent = the base cast; 0 = the caster, only when DecisionProvider::OffersEdictSelfTarget admits it,
+    // one variant per own victim identity class on Action::enchant_target). The VICTIM is the target player's choice
+    // (SacrificeCreaturesChosenBy, Portal's body: the opponent by its in-state rule / its own duel pick).
+    int                      target_player_sacrifices_creature = 0;
+    // ...and "You gain life equal to that creature's toughness" (last-known information: LethalToughness read before
+    // the sacrifice; nothing sacrificed -> no life). ResolveTargetPlayerSacrificesCreatures.
+    bool                     gain_life_sacrificed_toughness = false;
     // ...and "At the beginning of your upkeep, put target creature card from A graveyard onto the battlefield under your
     // control. It's a Phyrexian in addition to its other types." The Emeria route (upkeep_gy_reanimate, NOT may) with the
     // options widened to the opponent's graveyard, and the subtype the returned creature gains.

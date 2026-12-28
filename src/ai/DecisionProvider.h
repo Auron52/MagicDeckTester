@@ -3121,22 +3121,23 @@ public:
         }
         return false;
     }
-    // 8 Rack R8-L: OffersEdictSelfTarget -- whether the AUTONOMOUS search enumerates the SELF-target variants of a
-    // "target player sacrifices" loyalty ability (Liliana of the Veil -2 "target player sacrifices a creature", -6 "...
-    // that player sacrifices all permanents in the pile of their choice"). The engine treats the target as a real choice
-    // (Action::enchant_target 0 = the opponent, kAbilitySelfTarget = us; the self variants carry our searched victim /
-    // pile); this hook only RESTRICTS it: the opponent variants are always emitted, the self ones only when this returns
-    // true (or under MTG_UNPRUNED; human play always offers both). The PRUNE (returning false) has the premise "no list
-    // profits from sacrificing its own creature / half its board to its own walker" -- true for every list that holds
-    // Liliana today (8 Rack). It is LOSSY in principle (a death-trigger list would want it), so it is a USER-owned prune
-    // (open question 8R-L1) and, as a new lossy prune without data or USER agreement, DEFAULTS OFF (int11 parent
-    // correction 2026-12-28): the self targets are OFFERED. MTG_EDICT_SELF_PRUNE=1 switches the prune on (A/B arm);
-    // a provider may still override.
-    virtual bool OffersEdictSelfTarget(const GameState&, const CardDefinition&) const
-    {
-        static const bool prune = EnvOn("MTG_EDICT_SELF_PRUNE", false);
-        return !prune;
-    }
+    // OffersEdictSelfTarget -- whether the AUTONOMOUS search enumerates the SELF target of a "target player sacrifices"
+    // effect: the spell (CardParams::target_player_sacrifices_creature: Consuming Vapors, resolved identically in both
+    // worlds by ResolveTargetPlayerSacrificesCreatures, Action::player_target) and Liliana of the Veil's loyalty -2
+    // ("target player sacrifices a creature") / -6 (the piles; Action::enchant_target 0 = the opponent,
+    // kAbilitySelfTarget = us, the self variants carrying our searched victim / pile). This hook only RESTRICTS it: the
+    // opponent target is always offered, the self target only when this returns true (or under MTG_UNPRUNED; human play
+    // always offers both). The SAME answer gates Vapors' rebound upkeep menu.
+    // DEFAULT (int11 parent decision (a), 2026-12-28: a new lossy prune without data or USER agreement defaults OFF):
+    // the self target is OFFERED. MTG_EDICT_SELF_PRUNE=1 switches the prune on (an A/B arm); then (out of line,
+    // DecisionProviders.cpp) the self target is still admitted where the prune's premise ("sacrificing our own creature
+    // is dominated by not doing it") fails -- (a) the spell gains life from the victim's toughness and our own life can
+    // lose the game (GameState::own_death_live), or (b) one of our creatures has a death payoff (SelfSacHasDeathPayoff).
+    // USER-owned (open questions 8R-L1 / DLD-5). A provider may still override.
+    virtual bool OffersEdictSelfTarget(const GameState& s, const CardDefinition& def) const;
+    // The rebound menu rank taken where no searched pin covers the arrival (beyond the horizon only: the playout, the d0
+    // runner). 0 = cast it at the opponent (ReboundMenu's front); the menu's last entry is DECLINE.
+    virtual int ReboundDefaultRank(const GameState& s, const CardDefinition& def) const { (void)s; (void)def; return 0; }
     // P20: OrderHandDiscardPicks -- the ORDER of the searched pick of a reveal-and-choose discard (Thoughtseize,
     // Inquisition of Kozilek): `names` holds every distinct eligible card name in `target`'s hand, and the search
     // branches over ALL of them (one cast variant each). This hook may only reorder (a binding budget and the playout
