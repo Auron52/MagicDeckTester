@@ -638,4 +638,73 @@ inline int LandTieKey(int provider_key, bool plays_land, bool provider_hold, boo
     if (provider_hold) { return plays_land ? 1 : 0; }
     return plays_land ? 0 : 1;
 }
+
+// THE EXACT-TIE ORDER, CONTINUED: THE ROOT PLAN'S REALISED COST (logs/duel/s7fix-vote.md item 1). Within an equal land key
+// (`land_key`, LandTieKey or 0), a candidate whose root apply DROPPED a declared cast sorts after one that made every cast
+// (`drop_on`), then one that spent our life for nothing (`wasted`, WastedLife) after one that did not (`waste_on`). The
+// value is a single sortable key for Pick's `tie`: the land key still decides first. ORDER only, never a removal.
+inline int CostTieKey(int land_key, bool dropped, bool wasted, bool drop_on, bool waste_on)
+{
+    return land_key * 4 + ((drop_on && dropped) ? 2 : 0) + ((waste_on && wasted) ? 1 : 0);
+}
+// Life spent for nothing by a root plan: its apply cost our life (`life_lost` > 0: a fetch, a paid shock, Street Wraith)
+// and did nothing with it -- no spell cast (`casts_made` == 0) and no declared action besides casts, the land and fetch
+// cracks (`other_actions` == 0). `casts_made` < 0 = not measured: never wasted (the old order).
+inline bool WastedLife(int life_lost, int casts_made, int other_actions)
+{
+    return life_lost > 0 && casts_made == 0 && other_actions == 0;
+}
+
+// THE DECIDING NO-WIN CELLS (MTG_NCK_RESCORE_NW; logs/duel/s7fix-vote.md item 3). Under a budget a restricted score's "no
+// win" is not a refutation, and one such world can outvote seven wins. The cells worth one re-score at a larger budget:
+// for each kept candidate (`keep[c]`: fully scored, playable everywhere) other than the current pick (Pick without tie
+// keys), with between 1 and `max_cells` no-win worlds, its no-win worlds not yet re-scored (`redone[c][k]` == 0), when
+// its best case -- those worlds a win on the current turn `now` -- would beat or tie the pick. At most `max_cands`
+// candidates, the best best-cases first (then the lower index). Pure; unit-tested.
+struct Cell
+{
+    std::size_t c = 0;
+    int k = 0;
+};
+inline std::vector<Cell> RescoreTargets(const std::vector<std::vector<int>>& values, const std::vector<char>& keep,
+                                        const std::vector<std::vector<char>>& redone, int now, int max_turns,
+                                        int max_cells, int max_cands)
+{
+    std::vector<Cell> out;
+    int best = -1;
+    Agg ba;
+    for (std::size_t c = 0; c < values.size(); ++c)
+    {
+        if (c >= keep.size() || keep[c] == 0) { continue; }
+        const Agg a = Aggregate(values[c], max_turns);
+        if (best < 0 || Better(a, ba)) { best = static_cast<int>(c); ba = a; }
+    }
+    if (best < 0) { return out; }
+    struct Hit { std::size_t c; Agg opt; std::vector<int> open; };
+    std::vector<Hit> hits;
+    for (std::size_t c = 0; c < values.size(); ++c)
+    {
+        if (c >= keep.size() || keep[c] == 0 || static_cast<int>(c) == best) { continue; }
+        int nw = 0;
+        std::vector<int> open;
+        std::vector<int> opt = values[c];
+        for (std::size_t k = 0; k < values[c].size(); ++k)
+        {
+            if (values[c][k] <= max_turns) { continue; }
+            ++nw;
+            const bool done = c < redone.size() && k < redone[c].size() && redone[c][k] != 0;
+            if (!done) { open.push_back(static_cast<int>(k)); opt[k] = now; }
+        }
+        if (nw == 0 || nw > max_cells || open.empty()) { continue; }
+        const Agg oa = Aggregate(opt, max_turns);
+        if (Better(ba, oa)) { continue; }   // even every open world won now cannot beat or tie the pick
+        hits.push_back(Hit{ c, oa, std::move(open) });
+    }
+    std::stable_sort(hits.begin(), hits.end(), [](const Hit& x, const Hit& y) { return Better(x.opt, y.opt); });
+    for (std::size_t h = 0; h < hits.size() && static_cast<int>(h) < max_cands; ++h)
+    {
+        for (int k : hits[h].open) { out.push_back(Cell{ hits[h].c, k }); }
+    }
+    return out;
+}
 }   // namespace nck

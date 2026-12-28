@@ -770,3 +770,82 @@ TEST_CASE("wave measured ties: a wave variant takes an equal win turn only by a 
     // shape: Ponder v=100 in wave 0, Brainstorm v=300 in a deferred wave, both no win, no leaf graded).
     CHECK_FALSE(wavetie::Takes(wavetie::Best{ true, kNoWin, kInv }, kNoWin, kInv, false, true, true, true));
 }
+
+// logs/duel/s7fix-vote.md item 1: the vote's exact-tie order prices the root plan's realised cost.
+TEST_CASE("duel NC K: an exact tie ranks a dropped cast, then life spent for nothing, after an honest twin")
+{
+    constexpr int kMax = 15;
+    constexpr int kNoWin = kMax + 1;
+    // The land key decides first: a clean plan with a worse land key still sorts after a dropping one with a better key.
+    CHECK(nck::CostTieKey(0, true, false, true, true) < nck::CostTieKey(1, false, false, true, true));
+    // Within one land key: clean < wasted life < dropped cast < both.
+    CHECK(nck::CostTieKey(0, false, false, true, true) < nck::CostTieKey(0, false, true, true, true));
+    CHECK(nck::CostTieKey(0, false, true, true, true) < nck::CostTieKey(0, true, false, true, true));
+    CHECK(nck::CostTieKey(0, true, false, true, true) < nck::CostTieKey(0, true, true, true, true));
+    // Levers off: the land key alone (the old order).
+    CHECK(nck::CostTieKey(1, true, true, false, false) == nck::CostTieKey(1, false, false, false, false));
+    // Wasted life: life lost, no spell cast, nothing else done. Not measured (casts < 0) is never wasted.
+    CHECK(nck::WastedLife(3, 0, 0));
+    CHECK_FALSE(nck::WastedLife(3, 1, 0));    // the life bought a spell
+    CHECK_FALSE(nck::WastedLife(3, 0, 1));    // ...or another action (Curator cycling)
+    CHECK_FALSE(nck::WastedLife(0, 0, 0));    // the pass
+    CHECK_FALSE(nck::WastedLife(3, -1, 0));   // unmeasured
+    // S7__Cyclone__Stompy__02 r2 seq 23: eight candidates, every aggregate equal (nw nw T5 nw nw T5 nw nw). Candidate 0
+    // cracks the Tarn for an untapped Steam Vents, paid (3 life), in front of an unpayable Seething Song (dropped); 1 is
+    // the idle pass; 2 cracks and cycles Curator. Before, candidate 0 won on index; now the pass does.
+    const std::vector<int> row = { kNoWin, kNoWin, 5, kNoWin, kNoWin, 5, kNoWin, kNoWin };
+    const std::vector<std::vector<int>> vals = { row, row, row };
+    const std::vector<int> tie = { nck::CostTieKey(0, true, nck::WastedLife(3, 0, 0), true, true),
+                                   nck::CostTieKey(0, false, nck::WastedLife(0, 0, 0), true, true),
+                                   nck::CostTieKey(0, false, nck::WastedLife(1, 0, 1), true, true) };
+    CHECK(nck::Pick(vals, kMax) == 0);
+    CHECK(nck::Pick(vals, kMax, {}, tie) == 1);
+    // A difference in samples won still decides first: the dropping plan with one more winning world is played.
+    std::vector<std::vector<int>> v2 = vals;
+    v2[0][0] = 9;
+    CHECK(nck::Pick(v2, kMax, {}, tie) == 0);
+}
+
+// logs/duel/s7fix-vote.md item 3: a no-win world that decides the vote is re-scored at a larger budget.
+TEST_CASE("duel NC K: only a deciding no-win cell is re-scored, once")
+{
+    constexpr int kMax = 15;
+    constexpr int kNoWin = kMax + 1;
+    constexpr int kNow = 3;
+    // S7__EE__Stompy__01 seq 28: the pass wins 8/8 at T4-T7, Archdruid + Llanowar 7/8 at T4-T5 with world 0 "nw".
+    const std::vector<std::vector<int>> v = { { 7, 5, 4, 5, 6, 7, 5, 5 },
+                                              { kNoWin, 4, 4, 4, 4, 5, 4, 4 } };
+    std::vector<std::vector<char>> redone(2, std::vector<char>(8, 0));
+    const std::vector<char> keep = { 1, 1 };
+    REQUIRE(nck::Pick(v, kMax) == 0);
+    auto cells = nck::RescoreTargets(v, keep, redone, kNow, kMax, 2, 2);
+    REQUIRE(cells.size() == 1);
+    CHECK(cells[0].c == 1);
+    CHECK(cells[0].k == 0);
+    // Re-scored once: never again.
+    redone[1][0] = 1;
+    CHECK(nck::RescoreTargets(v, keep, redone, kNow, kMax, 2, 2).empty());
+    redone[1][0] = 0;
+    // Not kept (bounded / absent somewhere): never.
+    CHECK(nck::RescoreTargets(v, { 1, 0 }, redone, kNow, kMax, 2, 2).empty());
+    // More no-win worlds than MTG_NCK_RESCORE_CELLS: not an outlier, not re-scored.
+    std::vector<std::vector<int>> v3 = v;
+    v3[1][1] = kNoWin; v3[1][2] = kNoWin;
+    CHECK(nck::RescoreTargets(v3, keep, redone, kNow, kMax, 2, 2).empty());
+    CHECK(nck::RescoreTargets(v3, keep, redone, kNow, kMax, 3, 2).size() == 3);
+    // A no-win that cannot change the pick even as a win this turn: not re-scored.
+    const std::vector<std::vector<int>> v4 = { { 4, 4, 4, 4, 4, 4, 4, 4 },
+                                               { kNoWin, 12, 12, 12, 12, 12, 12, 12 } };
+    CHECK(nck::RescoreTargets(v4, keep, redone, kNow, kMax, 2, 2).empty());
+    // The pick's own no-win worlds are never re-scored (they can only make it better).
+    const std::vector<std::vector<int>> v5 = { { kNoWin, 4, 4, 4, 4, 4, 4, 4 },
+                                               { kNoWin, kNoWin, 9, 9, 9, 9, 9, 9 } };
+    for (const nck::Cell& cc : nck::RescoreTargets(v5, keep, redone, kNow, kMax, 2, 2)) { CHECK(cc.c == 1); }
+    // At most `max_cands` candidates, the best best case first.
+    const std::vector<std::vector<int>> v6 = { { 5, 5, 5, 5 }, { kNoWin, 4, 4, 4 }, { kNoWin, 5, 5, 5 }, { kNoWin, 6, 6, 6 } };
+    std::vector<std::vector<char>> r6(4, std::vector<char>(4, 0));
+    auto c6 = nck::RescoreTargets(v6, { 1, 1, 1, 1 }, r6, kNow, kMax, 2, 2);
+    REQUIRE(c6.size() == 2);
+    CHECK(c6[0].c == 1);
+    CHECK(c6[1].c == 2);
+}

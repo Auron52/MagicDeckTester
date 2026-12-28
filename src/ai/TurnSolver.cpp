@@ -1663,6 +1663,28 @@ static bool DroppedLosesTieOn()
     static const bool on = EnvOn("MTG_DROPPED_LOSES_TIE", true);
     return on;
 }
+// MTG_FS_DROPPED_LOSES_TIE (DEFAULT ON; =0 restores "the first plan to reach the win turn keeps it"): the same rule at an
+// FSLineWin PASS ROOT (logs/duel/s7fix-vote.md item 1). That loop keeps the FIRST plan to reach a win turn and searches
+// every later one only for a strictly better turn, so a plan whose root apply DROPPED a declared cast (the subset gate
+// admits some bags the payer cannot pay) kept a tie against a later twin that really makes the cast. S7__Cyclone__
+// Merfolk__00 r3 seq 43, world 2: "Tarn > Xander's Lounge (tapped) + Brainsurge" (Brainsurge unpaid) reached T9 first and
+// every crack-first twin that pays Brainsurge was cut at "no better than T9", so the vote played the unpaid variant.
+// Now, while the incumbent dropped a cast, a plan whose apply dropped none is searched with the INCLUSIVE cut (it may tie)
+// and takes an equal win turn. ORDER among equal win turns only: a strictly better line still wins, nothing is removed,
+// and a dropping plan is still kept when no clean plan ties it. Pass root only (the committed decision); costs only the
+// inclusive searches made while a dropping incumbent holds the root.
+static bool FsDroppedLosesTieOn()
+{
+    static const bool on = EnvOn("MTG_FS_DROPPED_LOSES_TIE", true);
+    return on;
+}
+// A line whose root plan a wave variant (or any unmeasured route) took: its realised cost is not known.
+static inline void ClearRootCost(TurnSolver::SearchLine& l)
+{
+    l.root_drops = -1;
+    l.root_life_lost = 0;
+    l.root_casts = -1;
+}
 
 // THE ATTACH-ORDER PROBE (the human cast-ORDER menu only). Armed by AttachCastProbeScope around a trial
 // apply of one ordering; apply_one records, for the top-level plan casts: a HUMAN target-less
@@ -139718,6 +139740,9 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
     int  best_sidx = std::numeric_limits<int>::max();   // static index of the plan holding `best`
     bool idh_pending = false;         // the hinted plan ended the node early; the lower-index plans are still owed
     bool idh_pending_break = false;   // ...and that end was the COMPLETE-NODES break, not a return
+    // THE DROPPED-CAST TIE AT A PASS ROOT (FsDroppedLosesTieOn): whether the incumbent's root apply dropped a declared cast.
+    const bool drop_tie_root = bp_root && FsDroppedLosesTieOn();
+    bool best_drops = false;
     PrePlanShare fsw_pps;   // every plan below is applied to a fresh copy of `state` (LoadPlanState)
     std::unordered_set<std::size_t> m1_canon_bases;   // MTG_BP_CANON_WAVE: base plans that took the canon
     // MTG_BP_DEV_SEQ: the reach of every variant this loop applied itself (wave 0, the node's children).
@@ -139737,11 +139762,33 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
         // Stable root rule: once the hinted plan (position 0) is scored, the lower-index plans keep the static
         // tie-break iff its win turn got worse than one pass ago (or it found none).
         if (idh_root_stable && p_pos == 1 && best.win_turn > idh_prev_win) { idh_tie = true; }
+        // This plan's realised root cost (pass root only), set right after its apply (a node child: its prefix plus its
+        // own resume). Before the apply it reads "no drop", so a pre-apply cut is the inclusive (conservative) one.
+        bool p_drops = false;
+        int  p_life_lost = 0, p_casts = -1;
+        // The dropped-cast tie (FsDroppedLosesTieOn): a clean plan may tie a dropping incumbent, and takes the tie.
+        auto drop_tie = [&]() -> bool
+        { return drop_tie_root && best_drops && !p_drops && best.win_turn <= max_turns; };
         // The incumbent as this plan's children see it: inclusive when this plan would win a tie (see above).
         auto cut_best = [&]() -> int
-        { return (idh_tie && p_sidx < best_sidx && best.win_turn <= max_turns) ? best.win_turn + 1 : best.win_turn; };
+        {
+            return ((idh_tie && p_sidx < best_sidx && best.win_turn <= max_turns) || drop_tie())
+                 ? best.win_turn + 1 : best.win_turn;
+        };
         auto idh_tie_wins = [&](int w) -> bool
         { return idh_tie && p_sidx < best_sidx && w == best.win_turn && w <= max_turns; };
+        auto drop_tie_wins = [&](int w) -> bool { return drop_tie() && w == best.win_turn; };
+        // The new incumbent's realised root cost (both on `best`, for the vote, and for the tie above).
+        auto stamp_root_cost = [&]()
+        {
+            best_drops = p_drops;
+            if (bp_root)
+            {
+                best.root_drops = p_drops ? 1 : 0;
+                best.root_life_lost = p_life_lost;
+                best.root_casts = p_casts;
+            }
+        };
         // Value-guided escalation beam: expand only the top-W value-ranked plans (g_esc_beam_width), but only at
         // near-leaf nodes (beam_here); the top plies keep full exploration so the committed play is never pruned.
         // 0 = unlimited = byte-identical. pre is value-ordered above, so this keeps the best W lines.
@@ -140128,7 +140175,16 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
         const bool m1_dvs = m1_devseq && p.bp_choice >= 0 && !p.bp_all;
         if (m1_dvs) { g_bp_seen_last = 0; g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0; }
         const unsigned long long dvs_lat_apply0 = g_devseq_latent_n;   // MTG_DEV_SEQ_TAIL_SKIP (the apply skip)
+        const std::uint64_t root_drop0 = g_dropped_cast_count;          // the root plan's realised cost (stamp_root_cost)
         ApplyPlanDirect(s, p, true, &bp, node_host_here ? &node_snap : nullptr);
+        if (bp_root)
+        {
+            const int me_i = state.active_player_index;
+            p_drops = g_dropped_cast_count != root_drop0;
+            p_life_lost = std::max(0, state.players[me_i].life - s.players[me_i].life);
+            p_casts = s.spells_cast_this_turn - state.spells_cast_this_turn;
+        }
+        const bool node_prefix_drops = p_drops;   // a breakpoint node's shared prefix (its children add their own)
         const bool dvs_apply_latent = g_devseq_latent_n != dvs_lat_apply0;
         const int  dvs_apply_n = g_bp_cands_last, dvs_apply_m = g_bp_demoted_last;
         if (m1_dvs && !node_snap.pending && DevSeqSeedWorth(p.bp_at, g_bp_seen_last, g_bp_seen_latent, g_bp_canon_drop_mask, g_bp_scoped_mask))
@@ -140384,7 +140440,15 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
                     g_bp_cands_last   = 0;
                     g_bp_demoted_last = 0;
                     if (m1_devseq) { g_bp_seen_latent = 0; g_bp_scoped_mask = 0; g_bp_canon_drop_mask = 0; }   // the resume seeds g_bp_seen_last itself
+                    const std::uint64_t child_drop0 = g_dropped_cast_count;
                     ApplyPlanDirect(s3, v, true, &bp3, nullptr, &node_snap);
+                    if (bp_root)   // this child's realised root cost: the shared prefix's plus its own resume
+                    {
+                        const int me_i = state.active_player_index;
+                        p_drops = node_prefix_drops || g_dropped_cast_count != child_drop0;
+                        p_life_lost = std::max(0, state.players[me_i].life - s3.players[me_i].life);
+                        p_casts = s3.spells_cast_this_turn - state.spells_cast_this_turn;
+                    }
                     if (m1_devseq && DevSeqSeedWorth(v.bp_at, g_bp_seen_last, g_bp_seen_latent, g_bp_canon_drop_mask, g_bp_scoped_mask))
                     { m1_dvs_seeds.push_back(DevSeqSeed{ static_cast<std::size_t>(p_pos), v.bp_at, v.bp_choice, g_bp_seen_last, g_bp_seen_latent, g_bp_canon_drop_mask, g_bp_scoped_mask }); }
                     if (k == 0) { pb_node.TakeChannel(); }
@@ -140474,10 +140538,11 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
                     FDTRACE_OPT(v, tail.win_turn, best.win_turn, 'c');
                     FswDeclinedTrace(state, depth, v, "node-child", bp3, s3, tail.win_turn, best.win_turn);
                     if (tail.win_turn < node_best_val) { node_best_val = tail.win_turn; }
-                    if (tail.win_turn < best.win_turn || idh_tie_wins(tail.win_turn))
+                    if (tail.win_turn < best.win_turn || idh_tie_wins(tail.win_turn) || drop_tie_wins(tail.win_turn))
                     {
                         if (p_pos > 0) { idh_pending = false; }   // a lower-index plan takes the held end over
                         best_sidx = p_sidx;
+                        stamp_root_cost();
                         if (s_rollout_stats)
                         {
                             bpnode::g_adopted.fetch_add(1, std::memory_order_relaxed);
@@ -140915,10 +140980,11 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
         if (tie_scan_here) { tie_scan.emplace_back(tail.win_turn, PlanActionKeys(p)); }
         if (bp_root && FsRootDumpTurn() == state.turn_number) { FsDumpPlan("tail", p, tail.win_turn); }
         FDTRACE_OPT(p, tail.win_turn, best.win_turn, 'p');
-        if (tail.win_turn < best.win_turn || idh_tie_wins(tail.win_turn))
+        if (tail.win_turn < best.win_turn || idh_tie_wins(tail.win_turn) || drop_tie_wins(tail.win_turn))
         {
             if (p_pos > 0) { idh_pending = false; }   // a lower-index plan takes the held end over
             best_sidx = p_sidx;
+            stamp_root_cost();
             best.win_turn = tail.win_turn;
             oo_best_idx = static_cast<int>(pre_i);
             best.phases.clear();
@@ -141204,6 +141270,7 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
                     if (BpWaveProbeOn()) { g_bp_wave_probe.improved.fetch_add(1); }
                     best.win_turn = tail.win_turn;
                     best.phases.clear();
+                    ClearRootCost(best);   // a wave variant took the root: its realised cost is not measured
                     TurnSolver::Plan p_rec = v;
                     p_rec.breakpoint_actions = std::move(bp);
                     StampBoundaryPins(p_rec, tail);
@@ -141353,6 +141420,7 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
                     if (groupwave::ProbeOn()) { groupwave::g_probe.improved.fetch_add(1); }
                     best.win_turn = tail.win_turn;
                     best.phases.clear();
+                    ClearRootCost(best);   // a wave variant took the root: its realised cost is not measured
                     TurnSolver::Plan p_rec = v;
                     p_rec.breakpoint_actions = bp_out;
                     StampBoundaryPins(p_rec, tail);
@@ -141455,6 +141523,7 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
             {
                 best.win_turn = tail.win_turn;
                 best.phases.clear();
+                ClearRootCost(best);   // a wave variant took the root: its realised cost is not measured
                 TurnSolver::Plan p_rec = v;
                 p_rec.breakpoint_actions = bp_out;
                 StampBoundaryPins(p_rec, tail);
