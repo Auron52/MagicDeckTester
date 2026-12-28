@@ -25,6 +25,17 @@ Scratch: `/workspaces/MagicDeckTester/build/scratch/payer-rank/`.
   the line" signal (the line hold omits activations outside a joint prepay) -> written up as an open item, not built.
 * No payer change in this round, so no play A/B was owed.
 
+## Update 05:16 UTC
+
+* Windows CI 52213970178 FAILED one assertion: the reveal-point unit test's last CHECK (a bare middle-card erase,
+  unshuffled, reads as top-taken through TopTakenSet's wrap test -- by design). Fixed the TEST (the search now ends with
+  a shuffle): **4a5ed4198**, pushed. New CI run **52230164584** -- check it (`gh run view 52230164584`).
+* Cyclone rule-OFF arm finished: `pr-rp0-cyc` DOMINATED-LAND 931, all other classes equal to `pr-rp1-cyc` (80). In
+  the report.
+* `ut.sh` (first unit run) compiled the OLD test file and will fail that CHECK; ignore its result. `ut2chain.sh`
+  (PID 2325778) waits for `ut.DONE`, then reruns incrementally via box_lane: outputs `ut2.build.log`, `ut2.run.log`,
+  marker `ut2.DONE`. That is the run to record.
+
 ## Running at handoff (all mine)
 
 1. `rp/lane.sh` via box_lane (lane PID 2277341): now in the Cyclone census rule-OFF arm (`pr-rp0-cyc`), marker
