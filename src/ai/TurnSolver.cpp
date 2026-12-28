@@ -103179,7 +103179,11 @@ static void BuildOdoLineSupply(const GameState& state, const ManaPool& pool, con
     if (!OdoPayerSupplyOn()) { return; }
     const int fl = static_cast<int>(state.floating_mana.Total() + state.floating_creature_mana.Total()
                                     + state.floating_bigspell_mana.Total());
-    out.board_extra = std::max(0, fl + UntappedManaUpperBound(state, /*for_creature=*/true, /*reserved_mask=*/0)
+    // The aura fold makes the walk O(board) (an empty fold = no land Aura, the exact answer then).
+    static thread_local std::vector<std::pair<int, int>> s_fold;
+    CollectLandAuraFold(state, state.active_player_index, s_fold);
+    out.board_extra = std::max(0, fl + UntappedManaUpperBound(state, /*for_creature=*/true, /*reserved_mask=*/0,
+                                                              /*stop_at=*/-1, &s_fold)
                                       - static_cast<int>(pool.Total()));
     const int act = state.active_player_index;
     int n_alch = 0, n_rag = 0, rag_min = std::numeric_limits<int>::max(), best_creature = 0, alch_now = 0;
