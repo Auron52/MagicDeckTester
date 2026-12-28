@@ -133,10 +133,96 @@ unit suite was not run; that is the overnight tier's job.
      play consequence is small: the land kept up usually has nothing left to pay for.
   2. Scaled-producer timing across casts (Wellwisher, Elves): tap the Archdruid or Priest first and pay later casts
      from its burst, rather than spending Forests on the early casts.
-* **Unpredictable Cyclone's remaining ~900 flags** keep the engine's float AND an extra land, so they pass the reveal
-  rule. They look like a Cascade Bluffs (filter land) over-tap in the continuation, but are not root-caused.
+* **Unpredictable Cyclone's remaining ~900 flags**: root-caused in section 7 (oracle hindsight across a mid-line
+  draw); the reveal-point rule removes them.
 * **Blood Sun's City of Brass flags** are life ranking, which belongs to the payer-life agent
   (wip/payer-life-20261227).
 * Adoption: fix 1 is a sound fold that changes no game outcome on 2,640 held-out games and costs about +0.3% units on
   the two decks it reaches. Fix 2 is checker-only. Both are DEFAULT ON on this branch. Fix 1 is a play change, so
   landing it needs accepted smoke/regression GT for Jumbo Cactuar / Green Stompy (if they are in the suite).
+
+## 7. Unpredictable Cyclone root cause and the reveal-point rule (2026-12-28, second agent)
+
+**Verdict: an oracle false positive of the second NC shape, not a payer over-tap.** Step-by-step comparison of the
+engine's traced payments (`MTG_PAYRANK_TRACE=1`, `t6/err`, `t7/err`) with the oracle's `pay1..payN`:
+
+* seed 7310040 gi39 T4 `{no land + cast:Ponder + dig:Curator}` (358 of Cyclone's ~931 light lines). Engine: Ponder off
+  Island#20; Ponder draws Brainstorm; the continuation casts Brainstorm off Island#19; Curator's cycle `{U}` off
+  Steam Vents fed into Cascade Bluffs (`{U}{U}`, one `{U}` floating). Oracle: Ponder off Island#19 fed into Bluffs
+  (`{U}{U}`), the spare `{U}` floated THROUGH Ponder's draw and spent on Brainstorm, the cycle off Steam Vents, so
+  Island#20 stays up. That trade (an Island and Bluffs for one floating `{U}`) is good only because the draw was a
+  one-mana blue spell: hindsight about the revealed card. The honest alternative (the cycle off Steam Vents alone,
+  Bluffs kept) was already set aside by fix 2, since Bluffs cannot re-make the `{U}`.
+* seed 7310007 gi6 T4 `{land=Myriad Landscape + dig:Unpredictable Cyclone}`: engine cycles off Island + Island, draws
+  Ponder, pays Ponder off Steam Vents + Bluffs; oracle cycles off Bluffs:C + Island and pays Ponder off the other
+  Island. Before the cycle's draw neither board covers the other ({Steam Vents, Bluffs} vs {Island, Steam Vents});
+  the drawn Ponder decides it.
+* seed 7310004 gi3 T5 (Ponder + Ponder + dig), seed 7310008 gi7 T5 (Brainstorm then Landscape + Curator), seed 7310007
+  gi6 T5 (Long-Term Plans): the same shape, a Bluffs feed made before a draw and spent on what the draw revealed.
+* The engine's own floats (a `{U}` left by a Bluffs feed before a cycle or a cantrip) are a tie, not a defect: the
+  float can pay a revealed one-drop or a Curator cycle that the kept Bluffs (`{C}` only) cannot, and the Bluffs keeps
+  its `{C}` for later phases. Neither dominates under NC.
+
+**Fix: MTG_ORACLE_DOM_REVEAL_POINT** (oracle, checker-only, DEFAULT ON; =0 the verdict as before). A payment made before
+a mid-line draw or reveal is judged at the first board the revealed cards can influence:
+
+* `RevealTrack` (ManaOracle.h): armed on one apply's board. The payer's outermost payment entry
+  (`TapForCostSharedCore`, before the oracle hook dispatch) and the two tap-ahead sites report each payment request on
+  that board (`NoteRevealPay`, a null-pointer test elsewhere: play is unchanged). A request made after the line drew
+  (`cards_drawn_this_turn` rose) or took cards off the top (`TopTakenSet`, which ignores searches) since the previous
+  request records the board as it stands. Nothing is recorded before the first payment.
+* `EngineApply` records the engine line's reveal points (`EngineReal::reveal_pts`). A candidate that strictly
+  dominates at the end is replayed with the same tracker (`ReplayScriptRevealPoints`). It DOMINATES only if it meets
+  the same number of reveal points and, at each one, stands on the same battlefield (same order, same library size
+  and draw count) and covers the engine's board there, floating pools included, by tapping what it kept up
+  (`ReachesByTapping`, the refine's float test). Otherwise it still COVERS (no gap); it is no strictly better payment.
+  The candidate's later payments then differ only in what the revealed cards let both sides see.
+* The oracle reads no payer code: the tracker is a board snapshot at each payment request, and the comparison is the
+  oracle's own cover test. Fix 2 (end-of-line float) is unchanged and runs first.
+* Unit test: `test_mana_oracle.cpp` "reveal points record the first payment board after a draw, not after a search".
+  Its first version modelled a search as a bare middle-card erase without the shuffle; TopTakenSet's wrap test (by
+  design) reads an unshuffled library that lost a card as top-taken, so Windows CI (run 52213970178) failed the last
+  CHECK. The test now shuffles after the search, as every search does. Linux, 4a5ed4198 build: `mtg-test -tc="*reveal point*,*oracle*,*refine*"` 77 test cases passed, 0 failed (111,363 assertions).
+
+## 8. The next DOMINATED-LAND decks after fixes 1+2 (classification, light/heavy census 12-28 `pr-new-*`)
+
+Samples are the top distinct decisions per deck (`build/scratch/payer-rank/sample.py`), traced where noted
+(`t8`, `t9`, `t10`: `MTG_PAYRANK_TRACE=1 MTG_TAPDBG=1`). No clean single-payment payer fix was found among them, so no
+payer change was made in this round.
+
+| deck | lines / distinct | mechanism | kind |
+|---|---|---|---|
+| melira_pod | 568 / 67 | Birthing Pod / Chord of Calling victims: the oracle taps Ignoble Hierarch / Birds for mana before the Pod or Chord sacrifices or convokes them later in the line | line-doomed victims (open item 1) |
+| beasts | 511 / 134 | Stomping Ground under two or three Utopia Sprawls (3-4 mana per tap). Single payment, traced (s7310022 T3/T4, companion fee `{3}`): the greedy taps Forest#12, then Stomping Ground for `{R}`, and floats `{R}`; Stomping Ground alone pays exactly. The refine finds it and refuses: the released Forest cannot re-make the `{R}`, and nothing in the rest of the line spends red. Most other lines are cross-cast (Kaheera cast off three Forests, then the fee off Stomping Ground's burst with `{G}` floating). | (a) payer, but line-informed: see below |
+| stompy_surprise | 432 / 51 | Natural Order's later victims | line-doomed victims (open item 1) |
+| wellwisher_elves / elves | 413 / 153, 249 / 84 | scaled producers tapped late | scaled-producer timing (open item 2) |
+| jumbo_cactuar | 376 / 57 | after fix 1: Arbor Elf / producers fetched mid-line by Green Sun's Zenith or Tooth and Nail, used by later casts | cross-cast ordering (line-level) |
+| accomplished_alchemist | 206 / 81 | Seedcradle Witch (paid untapper) + Alchemist's burst across casts | line-level; the paid-untapper cover already handles the per-source case |
+| five_colour | 139 / 34 | Ancient Cornucopia + Mana Cannons + Garth: keep-floating across three casts | cross-cast ordering |
+| coin_flip | 122 / 66 | traced (s7310005 T3 Gamble): Gamble is paid with one Mountain (correct); the continuation then taps Forbidden Orchard (a deliberate tap, `{R}` floating unused). The oracle pays Gamble with the Orchard and keeps the Mountain. | line-level / continuation-chosen (c) |
+| blood_sun | 266 / 116 | City of Brass where the Lotus sources sufficed | life ranking, payer-life agent |
+
+**The Beasts single-payment case is a real over-tap whose fix needs the line.** Mid-phase, `{R}` floating plus an
+untapped Forest is not dominated by two untapped Forests: Contested Cliffs (`{R}{G}`, `{T}`) needs the red. The
+oracle calls it dominated only because the END board drops the float. So the refine is right to refuse without line
+knowledge. A sound fix is "at the line's LAST payment (nothing left in the line's bill, no activation still to pay,
+no unseen opener), a float the line can no longer spend is worth nothing", which lets the refine release the Forest.
+It is not built: `g_line_unpaid_cost` holds activations only under a joint prepay (`ManaPayment.h`), so "the hold is
+empty" does not prove the line is done (a later `act:Contested Cliffs` would lose its red: APPLY-DROP). It needs an
+explicit "final payment of the line" signal from both apply worlds (TurnSolver's apply_one and the executor, in
+lockstep), which is a line-level change with lockstep risk. Recorded as open item 3 below.
+
+### Measurements (binary `mtg.rp` = 1062d5c18)
+
+* **Play is unchanged** (the rule is checker-only): Jumbo Cactuar, Unpredictable Cyclone, Green Stompy x 20 (seed
+  8700001, max_turns 8), `mtg.rb` (1f2e7722a) vs `mtg.rp`: digests and units IDENTICAL on all three
+  (`build/scratch/payer-rank/rp/id.{old,new}.out`).
+* **Cyclone census** (light corpus args: 40 games, seed 7310001, `--no-identity`, `rp/` lane run at 2 threads):
+  DOMINATED-LAND **931 -> 80** (80 distinct plans -> 10). Every other class identical (APPLY-DROP-ORDER 8,
+  CONTINUATION-DIFFERS 994, DROP-COVERED 1637, ENUM-GAP 8, HIDDEN-INFO 5, ORACLE-GAP 40, PHANTOM 3025). The reveal-point
+  rule set aside 4,565 candidates; fix 2 set aside 3,874. No new class. The rule-OFF arm on the same binary
+  (`pr-rp0-cyc`) has DOMINATED-LAND 931 and every other class equal to the ON arm, so the drop is the rule alone.
+* The 80 left (10 decisions) all hold `act:Myriad Landscape` between a cantrip's draw and Cyclone's cycle: the candidate
+  differs from the engine only after the first reveal and covers it at each reveal point, so they are judged as
+  dominances made with the same knowledge. Not examined further (they may be a real Bluffs-feed ranking question on the
+  Landscape's `{2}`).

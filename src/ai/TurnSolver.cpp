@@ -90567,6 +90567,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             // MANA ORACLE (ManaOracle.h): on the oracle's own copy the tap-ahead is the oracle's choice --
             // every set of sources to tap ahead is a scripted step -- not this heuristic's. Null elsewhere.
             const bool oracle_owns = manaoracle::t_hook != nullptr && &state == manaoracle::t_hook->target;
+            // MANA ORACLE reveal points (RevealTrack): a tap-ahead is a payment request too. Records only.
+            if (def.params.untap_x_mana_sources || def.params.etb_untap_lands > 0) { manaoracle::NoteRevealPay(state); }
             // A failed untap-ritual payment rolls its tap-ahead back (TapAheadUndo; executor twin: CastSpellFromHand).
             TapAheadUndo _tau;
             bool ritual_taps_valid = true;
