@@ -13678,13 +13678,15 @@ std::vector<Permanent*> AIEngine::DeclareAttackers(GameState& state)
     }
     // P11 (core/CastLock.h): a no-attack lock beats the scripted / control-mode pins above (CR 101.2); the natural
     // declaration (DeclareAttackerIndices) already declares nothing. The pins were consumed as usual.
-    if (CantAttackThisTurn(state, state.active_player_index)) { attackers.clear(); }
     // 8 Rack R8-E: Ensnaring Bridge's "can't attack" beats the pins above too (the natural declaration already applied it).
+    // (int11 fix: placed BEFORE the lock test, which heads an if / else-if chain with the human declaration below; between
+    // them it captured the else-if, so a Bridge-armed state -- every unstamped one, DEFAULT TRUE -- never asked the human.)
     if (state.deck_has_attack_statics && !attackers.empty())
     {
         attackers.erase(std::remove_if(attackers.begin(), attackers.end(), [&](const Permanent* p)
         { return BridgeForbidsAttack(state, *p); }), attackers.end());
     }
+    if (CantAttackThisTurn(state, state.active_player_index)) { attackers.clear(); }
     // (PREMERGE-INT: the human declaration below is not asked while the lock holds.)
     // A HUMAN DUEL SIDE DECLARES ITS OWN ATTACK (duel Claude-play sweep 2: Cyclone N3, MBurn flag 3; CR 508.1a/b): which
     // creatures attack and, for each, the player or a planeswalker. The engine's declaration above is only the frames'
