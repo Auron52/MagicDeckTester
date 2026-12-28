@@ -1,0 +1,86 @@
+{
+  "name": "Pharika's Mender",
+  "scryfall": {
+    "mana_cost": "{3}{B}{G}",
+    "type_line": "Creature — Gorgon",
+    "oracle_text": "When this creature enters, you may return target creature or enchantment card from your graveyard to your hand.",
+    "pt": "4/3"
+  },
+  "tier": "Tier 2: rides the existing Timeless Witness / Eternal Witness machinery (etb_return_gy_to_hand) plus two small new params -- a card-type filter on the legal set and a searched DECLINE variant for 'you may'.",
+  "goldfish_behaviour": "A 4/3 that regrows a creature or enchantment (Damia, Reaper, Gorgons, Birds, Utopia Sprawl, Exploration). Live in goldfish exactly as in the duel; param-gated, so Eternal Witness / Timeless Witness decks are byte-identical (no filter, no decline).",
+  "duel_behaviour": "Same resolution in each side's own state (FireOwnEtbTriggers cascade, executor and rollout share ResolveEtbReturnGyToHand). It has its own enters trigger, so the responder's EtbTrigger window opens automatically (CardDatabase.cpp:305-330 derives self_etb_trigger from any etb_* key) -- nothing in the small set answers a graveyard target. The graveyard is public, so NC needs nothing. With Damia out, a returned card shrinks Damia's next refill by one (the hand fills to 7 either way: a chosen card replaces a random draw) -- one reason the 'may' is searched rather than folded.",
+  "cards_json_entry": {
+    "name": "Pharika's Mender",
+    "mana_cost": "{3}{B}{G}",
+    "types": ["Creature"],
+    "subtypes": ["Gorgon"],
+    "keywords": [],
+    "power": 4,
+    "toughness": 3,
+    "oracle_text": "When this creature enters, you may return target creature or enchantment card from your graveyard to your hand. [ETB: etb_return_gy_to_hand -- the Timeless Witness machinery -- narrowed by etb_return_gy_types [Creature, Enchantment]: the legal set is the graveyard's creature and enchantment CARDS, read off the card definition (a Kodama's Reach, a land or Urza's Incubator is never a target). Targeted, so with no legal card in the graveyard the trigger is removed (CR 603.3d). WHICH card is SEARCHED on the cast path: one CastFromHand variant per distinct LEGAL graveyard name (tutor_target, #G in the plan signature; same-name copies are interchangeable, a lossless fold), plus the unpinned base, which takes DecisionProvider::GyReturnToHandPick over the LIVE legal set at resolution (the only way to return a card that reached the graveyard earlier in the same plan). 'You MAY' is modelled (etb_return_gy_optional): one more searched variant DECLINES (kGyReturnDeclineTarget) -- not folded, because with Damia, Sage of Stone a returned card replaces a random refill draw, and a hand at seven makes the return a cleanup discard. Rollout leaves keep only the base. Human play: no named variants -- the dig chooser asks at resolution with the whole graveyard shown and only the creature / enchantment cards legal; 'take nothing' declines.]",
+    "template": "vanilla_creature",
+    "parameters": {
+      "etb_return_gy_to_hand": true,
+      "etb_return_gy_types": ["Creature", "Enchantment"],
+      "etb_return_gy_optional": true
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h:3360 (beside etb_return_gy_to_hand; doc block 3319) + CardDatabase.cpp:2919",
+      "function_or_struct": "CardParams",
+      "what": "std::uint32_t etb_return_gy_type_mask = 0 (parsed from the etb_return_gy_types name list into CardType bits; 0 = any card, the Witness behaviour); bool etb_return_gy_optional = false.",
+      "why": "Reusing etb_return_gy_to_hand keeps every existing reader working unchanged: the gw post-pass (TurnSolver.cpp:63289), the plan signature #G keys (TurnSolver.cpp:97345, :103295), the draw-classification sets (:33119, :33150, :109028, :115450), GoldFishRunner GyR_AllNames (GoldFishRunner.cpp:1037), self_etb_trigger."
+    },
+    {
+      "file": "src/core/SpellEffects.h:31453 (ResolveEtbReturnGyToHand) + its call at :20507 (FireOwnEtbTriggers)",
+      "function_or_struct": "ResolveEtbReturnGyToHand",
+      "what": "Add a `const CardParams* p` (or mask + optional) argument; the call at 20507 passes `&p`; the morph call at 43252 passes nullptr (unchanged behaviour). Build `legal` = graveyard indices whose DEFINITION card (ZoneCard / LookupCached, as GraveyardEquipmentIndices 31503 does) has a type in the mask (mask 0 = all). legal empty -> return. chosen == kGyReturnDeclineTarget (new constexpr string beside kTutorDeclineTarget, SpellEffects.h:2394) and optional -> return (log a 'declines' play event). Pin match only inside `legal`. Unpinned -> provider pick restricted to legal (see next item). Human (g_play_dig_chooser, chosen.empty()): examined = whole graveyard, legal = the filtered indices; c == -1 and optional -> decline; c in legal -> pick; prompt even for a single legal card when optional (a decline is a real option).",
+      "why": "Forge Anew's ResolveEtbReturnGyEquipment (31517) is exactly the filtered shape (legal subset, pin within legal, provider pick by legal ordinal, dig chooser with only legal clickable); Elvish Harbinger's tutor_optional / kTutorDeclineTarget (CardDatabase.h:2042, SpellEffects.h:2355-2394) is the searched-decline precedent."
+    },
+    {
+      "file": "src/ai/DecisionProvider.h:5241",
+      "function_or_struct": "GyReturnToHandPick",
+      "what": "Add an overload taking `const std::vector<int>& legal` (returns an ordinal into legal, the GyEquipmentReturnPick convention); the base ranks exactly as today (nonland first, then highest MV, then most recent) over the legal indices. The old signature forwards with all indices (byte-identical for the Witnesses).",
+      "why": "The unpinned base / beyond-horizon policy must never pick an illegal card (a Forest would be today's fallback when the graveyard's highest-MV nonland is a sorcery? -- no: Kodama's Reach (MV 3) would be picked, which Mender cannot target)."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp:63289-63322 (TIMELESS WITNESS post-pass)",
+      "function_or_struct": "CollectActions gw post-pass",
+      "what": "Read the cast def's mask: only names whose definition matches the mask get a variant. If etb_return_gy_optional and at least one legal name exists: append one more variant with tutor_target = kGyReturnDeclineTarget. If NO legal name: emit no variants (the base resolves to nothing, CR 603.3d). Still gated on the decision space (g_search_candidate_enum || root) and !HumanPlayActive().",
+      "why": "Without the filter the search would waste variants on illegal names that silently fall back to the provider pick (duplicate plans); without the decline variant the 'may' is a greedy collapse."
+    },
+    {
+      "file": "src/core/SpellEffects.h ~7052 (the comment naming the Witness rollout convention) -- check only",
+      "function_or_struct": "rollout ETB path",
+      "what": "Confirm the rollout's creature-enter branch passes act.tutor_target as chosen_tutor to FireOwnEtbTriggers (it does for the Witness), so the decline sentinel and named pins reach the resolver in both worlds.",
+      "why": "Lockstep executor/rollout."
+    }
+  ],
+  "viewer_decisions": [
+    { "choice": "which creature/enchantment card to return, or decline", "bucket": "B (resolution-time choice)", "wiring": "g_play_dig_chooser at resolution (source 'Pharika's Mender (return from graveyard)'), examined = whole graveyard, legal = creature/enchantment cards, -1 = take nothing (GameLogger.h:583-594 semantics). Duel human: verify HumanSide installs the dig chooser on the human side's real turn (the Witness path already relies on it in goldfish claude-play)." }
+  ],
+  "search_decisions": [
+    { "decision": "which card to return", "how searched": "one CastFromHand variant per distinct legal graveyard name + unpinned base (live graveyard, provider pick among legal)." },
+    { "decision": "decline ('you may')", "how searched": "one extra variant pinned to kGyReturnDeclineTarget; the search branches over it like any other variant. Not a prune: never removed." }
+  ],
+  "tests": [
+    { "what": "Filter: graveyard [Forest, Kodama's Reach, Birds of Paradise, Exploration]; Mender resolves unpinned -> returns Birds or Exploration (provider: highest-MV nonland among legal = Birds MV1 vs Exploration MV1 -> most recent), never Kodama's Reach (today's unfiltered pick, MV 3) or Forest.", "fails_without": "the legal filter in ResolveEtbReturnGyToHand / GyReturnToHandPick" },
+    { "what": "Pin outside legal ('Kodama's Reach') is ignored and resolves as the base; pin 'Exploration' returns Exploration.", "fails_without": "pin matching restricted to legal" },
+    { "what": "Decline: chosen = kGyReturnDeclineTarget -> graveyard unchanged, hand unchanged.", "fails_without": "the decline branch" },
+    { "what": "Graveyard holding only lands/sorceries -> nothing returned, no crash, no variants emitted.", "fails_without": "CR 603.3d empty legal set" },
+    { "what": "CollectActions: a hand Mender + graveyard [Forest, Birds, Birds, Exploration] in the decision space -> exactly base + 2 named (Birds, Exploration) + 1 decline = 4 Mender casts.", "fails_without": "the post-pass filter + decline variant" },
+    { "what": "Regression: Eternal Witness with the same graveyard still emits base + 4 names (Forest included), no decline; resolves Kodama's Reach unpinned (unchanged).", "fails_without": "(guards byte-identity for the Witness decks)" }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Eternal Witness / Timeless Witness (AccomplishedAlchemist, Prevent Damage sideboards): same param and resolver -- must stay byte-identical",
+    "Forge Anew (Colossus Hammer): the filtered-graveyard shape copied here",
+    "Damia, Sage of Stone (return target; hand-size interaction), Reaper of the Wilds (dead creatures are this card's targets)",
+    "Grandeur drafts (Unburial Rites / Reanimate / Creeping Renaissance): graveyard targeting by type -- a shared type-filter helper could serve both"
+  ],
+  "risks": [
+    "The gw post-pass handles CastFromHand only (TurnSolver.cpp:63306); Mender has no other entry route in this deck (no Vial/flicker/reanimation), so the unpinned base on a put path is the existing Witness convention.",
+    "GyReturnToHandPick overrides in deck providers (none found besides the base) must adopt the legal-list overload."
+  ]
+}

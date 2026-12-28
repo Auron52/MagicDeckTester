@@ -1,0 +1,106 @@
+{
+  "name": "Damia, Sage of Stone",
+  "scryfall": {
+    "mana_cost": "{4}{B}{G}{U}",
+    "type_line": "Legendary Creature — Gorgon Wizard",
+    "oracle_text": "Deathtouch\nSkip your draw step.\nAt the beginning of your upkeep, if you have fewer than seven cards in hand, draw cards equal to the difference.",
+    "pt": "4/4"
+  },
+  "tier": "Tier 2 (two small new params + one shared resolver; no new mechanic class). Deathtouch is data (Keyword::Deathtouch, read by CreatureHasDeathtouch SpellEffects.h:12296). Legend rule is existing and searched.",
+  "goldfish_behaviour": "A 7-mana draw engine: from the turn after it lands we skip the draw step and refill to 7 at upkeep. Both new clauses run in goldfish exactly as in the duel (param-gated, lockstep executor/rollout), so goldfish is faithful. Deathtouch is inert vs the passive goldfish opponent (it never blocks). No other deck carries the params -> byte-identical for every other deck.",
+  "duel_behaviour": "Each duel side runs its own GameEngine; Damia's two clauses live in that side's executor (GameEngine::UpkeepStep / DrawStep) and its rollout (SimulateEndAndStartNextTurn / SimulateRolloutDrawToMain), and the other side's forecast of our turn plays a COPY of our engine (DuelRunner FovForecast / PlayForecast), so one implementation covers own play, our rollouts and the opponent's forecast. Non-clairvoyant (duel-nc.md): the refill draws from the (sampled, in search) library through the normal AttemptDrawIntoHand chokepoint; the draws happen at upkeep, before the main-phase search root, so the root always sees them -- no NC-specific code. Deathtouch matters a lot in the duel (blocks vs Stompy/Merfolk fatties, kills Opalescence-animated enchantments).",
+  "cards_json_entry": {
+    "name": "Damia, Sage of Stone",
+    "mana_cost": "{4}{B}{G}{U}",
+    "types": ["Creature"],
+    "supertypes": ["Legendary"],
+    "subtypes": ["Gorgon", "Wizard"],
+    "keywords": ["Deathtouch"],
+    "power": 4,
+    "toughness": 4,
+    "oracle_text": "Deathtouch\nSkip your draw step.\nAt the beginning of your upkeep, if you have fewer than seven cards in hand, draw cards equal to the difference. [Three clauses, all modelled. (1) Deathtouch: the keyword (CreatureHasDeathtouch, combat + blocks + duel projection). (2) skip_draw_step: while we control it, our draw step draws nothing (GameEngine::DrawStep and the rollout's SimulateRolloutDrawToMain, lockstep; CR 614.10 skip) -- no draw-step draw, so no Howling Mine draw and no miracle reveal of a draw-step draw; the Saga lore counter still comes (CR 714.3b: it is a precombat-main event, not a draw-step one). Duel: the DrawStep priority window still opens -- with no upkeep window (duel-stack-priority G7) it stands for the responder's last upkeep priority after this trigger, the same point. (3) upkeep_draw_to_hand_size 7: PerformUpkeepDrawToHandSize, called FIRST among our beginning-of-upkeep triggers in GameEngine::UpkeepStep and SimulateEndAndStartNextTurn (one body, lockstep). Intervening-if (CR 603.4): checked as the upkeep begins and again on resolution; resolving it first leaves nothing between the two checks (and the duel has no upkeep window), so one read is exact. Draws 7 - hand, each a real draw (cards_drawn_this_turn; HandEntryReason::Draw); an empty library loses (CR 704.5b), the draw step's convention. Damia-first is the controller's dominant order (CR 603.3b): a later Arena/Squee/delayed draw then adds on top of the 7 instead of being absorbed by the refill; stated approximation: near deck-out drawing fewer could be better, and no deck running Damia has another upkeep-draw card. Mandatory: no choice, no viewer decision. LEGEND RULE: three copies -- a duplicate cast is SEARCHED (Action::legend_keep keep-oldest / keep-newest twin; human: the LegendKeepPick prompt); the binned copy DIES (Reaper of the Wilds scries; Pharika's Mender can return it).]",
+    "template": "vanilla_creature",
+    "parameters": {
+      "skip_draw_step": true,
+      "upkeep_draw_to_hand_size": 7
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h (beside upkeep_draw, ~line 781) + CardDatabase.cpp (beside params.value(\"upkeep_draw\"), ~line 2145)",
+      "function_or_struct": "CardParams",
+      "what": "bool skip_draw_step = false; int upkeep_draw_to_hand_size = 0; parsed with params.value(...). Both 0/false for every other card.",
+      "why": "No skip-draw or draw-to-N exists anywhere (grep skip_draw / 'fewer than seven' / 'Skip your draw step' finds nothing)."
+    },
+    {
+      "file": "src/core/SpellEffects.h (next to PerformUpkeepDrawLossAndSelfReturn, ~40575)",
+      "function_or_struct": "new inline bool PerformUpkeepDrawToHandSize(GameState&) and inline bool SkipsDrawStep(const GameState&, int player)",
+      "what": "PerformUpkeepDrawToHandSize: for each permanent controlled by active player with upkeep_draw_to_hand_size N>0 (legend rule -> at most one Damia per player, but loop per copy for generality, re-reading hand size per copy), if hand.size() < N draw N - hand.size() via AttemptDrawIntoHand(state, me, HandEntryReason::Draw); on !satisfied set player_lost_on_draw and return false; bump cards_drawn_this_turn by drawn_count; emit g_play_draw_sink / g_reveal_logger->LogDraw / EmitPlayEvent exactly as the Arena block (40623-40645) does. SkipsDrawStep: any permanent controlled by `player` with skip_draw_step (def_absent / projections excluded: IsDuelProjectionNumber).",
+      "why": "One body for executor and rollout = lockstep by construction (the Arena/Squee precedent). Copy the Arena draw loop verbatim for the logging/reveal sinks."
+    },
+    {
+      "file": "src/core/GameEngine.cpp:854-873 (UpkeepStep)",
+      "function_or_struct": "GameEngine::UpkeepStep",
+      "what": "Call `if (!PerformUpkeepDrawToHandSize(state)) { MarkLostOnDraw(state); return; }` as the FIRST upkeep trigger -- immediately after `state.step = Step::Upkeep;` and before PerformEpharaUpkeep (Damia-first dominance; Ephara/Arena/pending draws then stack on top).",
+      "why": "Beginning-of-upkeep trigger, executor side. At the top of UpkeepStep (not UpkeepTail) so a ResumeAt::UpkeepTail resume never re-runs it (the Asylum Visitor convention, comment at 865)."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp:95401-95412 (SimulateEndAndStartNextTurn upkeep block)",
+      "function_or_struct": "SimulateEndAndStartNextTurn",
+      "what": "Same call at the same relative point (before PerformEpharaUpkeep at 95401): `if (!PerformUpkeepDrawToHandSize(state)) { return false; }`.",
+      "why": "Rollout lockstep twin (the search's future turns refill too). Test via TurnSolver::SimulateEndAndStartNextTurnForTest."
+    },
+    {
+      "file": "src/core/GameEngine.cpp:1579-1640 (DrawStep)",
+      "function_or_struct": "GameEngine::DrawStep",
+      "what": "After the on-the-play early return: `if (SkipsDrawStep(state, state.active_player_index)) { AdvanceSagas(state); ResolveStack(state); <FloatLeftoverMana reset as at 1631>; log a 'DRAW (skipped: Damia)' marker if m_logger; return; }`. Must return BEFORE AttemptDrawIntoHand, ResolvePendingMiracle, DrawHowlingMineCards and ResolveDrawTriggers (no draw step -> none of them happen).",
+      "why": "CR 614.10 / 500.?: a skipped step does not happen. Sagas still advance (CR 714.3b ties the lore counter to the precombat main, the engine merely does it here)."
+    },
+    {
+      "file": "src/ai/TurnSolver.cpp:94819-94850 (SimulateRolloutDrawToMain)",
+      "function_or_struct": "SimulateRolloutDrawToMain",
+      "what": "Same skip at the top: when SkipsDrawStep -> skip AttemptDrawIntoHand / FlushKeranos / miracle / Howling Mine / draw pings, still AdvanceSagas, the float reset, and the phase / boundary_dredge writes at the end.",
+      "why": "Rollout lockstep twin of DrawStep. Note: boundary dredge (scripted_boundary_dredge) replaces the DRAW-STEP draw; with no draw-step draw it must not be consumed -- leave it untouched on the skip path."
+    },
+    {
+      "file": "src/core/GameEngine.cpp:548-560 (RunTurnFrom, ResumeAt::Draw)",
+      "function_or_struct": "GameEngine::RunTurnFrom",
+      "what": "NO change in behaviour: DrawStep() returns early on the skip path, and the duel DrawStep window (WP10d) still opens. Add a comment that with no upkeep window (G7) it stands in for the responder's last priority in our upkeep (after Damia's trigger, before main 1).",
+      "why": "Keeps the responder's pre-main window (Ranger-Captain lock, an instant) in the same position; removing it would strip the opponent of its only pre-main priority."
+    },
+    {
+      "file": "src/ai/DecisionProviders.cpp:2343 (DuplicateEntryOrDeathHasUpside)",
+      "function_or_struct": "DuplicateEntryOrDeathHasUpside",
+      "what": "Make the new Reaper param (any_other_creature_dies_scry, see reaper-of-the-wilds.json) count as a dies-watcher that fires on the binned legend copy, so OfferDuplicateLegendCast does not prune a second Damia while a Reaper is out. Damia's own template is vanilla_creature (on the prune whitelist), so without this the prune would apply whenever Damia's own entry is inert.",
+      "why": "USER 2026-09-18 rule: never prune a duplicate legend whose entering or dying has upside."
+    }
+  ],
+  "viewer_decisions": [
+    { "choice": "none for the trigger (mandatory, no target, no 'may')", "bucket": "no decision", "wiring": "Play events + draw sink only (the Arena block's logging)." },
+    { "choice": "legend rule keep when a second Damia resolves", "bucket": "existing", "wiring": "LegendKeepPick human prompt (main.cpp 'Legend rule: choose <name> to keep'); searched twin in autonomous play." }
+  ],
+  "search_decisions": [
+    { "decision": "cast a duplicate Damia / which copy to keep", "how searched": "existing Action::legend_keep twin (keep-oldest / keep-newest) in CollectActions; OfferDuplicateLegendCast prune must see Reaper's dies-watcher (above)." },
+    { "decision": "the refill itself", "how searched": "no decision (mandatory, count fixed by hand size)." }
+  ],
+  "tests": [
+    { "what": "PerformUpkeepDrawToHandSize: Damia controlled by us with hand 3 -> draws 4 (hand 7, cards_drawn_this_turn 4); hand 7 -> draws 0; hand 9 -> draws 0 (no discard); opponent's Damia (controller 1) does nothing on our upkeep.", "fails_without": "the param/resolver" },
+    { "what": "Damia with library of 2 and hand 3: returns false, player_lost_on_draw set (CR 704.5b, draw-step convention).", "fails_without": "the empty-library branch" },
+    { "what": "Rollout: TurnSolver::SimulateEndAndStartNextTurnForTest on a board with Damia and hand 2: after the crossing hand.size()==7 exactly (refill 5, NO draw-step draw -> not 8).", "fails_without": "the rollout upkeep call AND the SimulateRolloutDrawToMain skip (each alone gives 3 or 8)" },
+    { "what": "Executor: GameEngine::AdvanceToFirstMainForTest with Damia, hand 2, Howling Mine-free board -> hand 7 at main 1; with Damia removed -> hand 3.", "fails_without": "UpkeepStep call + DrawStep skip" },
+    { "what": "Draw step skip keeps the Saga lore counter: a Saga + Damia board advances one chapter across the crossing in both worlds.", "fails_without": "AdvanceSagas on the skip path (guards a regression of the early return)" },
+    { "what": "Order: Damia + Phyrexian Arena, hand 3 -> after upkeep hand 8 (Damia first, then Arena on top), life -1.", "fails_without": "placing Damia's call first" }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Reaper of the Wilds (a legend-rule death of a duplicate Damia is a creature dying -> scry)",
+    "Pharika's Mender (returns a dead Damia; a returned card shrinks Damia's next refill by one -- why Mender's 'may' decline is searched)",
+    "Phyrexian Arena / Squee (Swamps, Madness drafts): same upkeep-trigger site, PerformUpkeepDrawLossAndSelfReturn"
+  ],
+  "risks": [
+    "Any heuristic/evaluator that assumes one natural draw per turn (duel win-probability features, NcK keep conditions, hold-vs-deploy) misreads a Damia board; none is deck-specific today, flag if Gorgons play looks hand-starved/over-full.",
+    "Paradox Haze extra upkeeps would need the call inside the per-step body (no Haze in any Damia deck; mention in the bracket if one appears).",
+    "Asylum Visitor (opponent-controlled, each player's upkeep) APNAP ordering vs Damia is not modelled (no small-set deck runs it).",
+    "Replay/log: the per-side log should show the refill under the upkeep off-phase (UpkeepOffPhase) and no DRAW phase; check the duel replay viewer tolerates a turn with no DRAW phase."
+  ]
+}

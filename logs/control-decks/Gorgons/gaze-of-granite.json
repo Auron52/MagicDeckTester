@@ -1,0 +1,69 @@
+{
+  "name": "Gaze of Granite",
+  "scryfall": {
+    "mana_cost": "{X}{B}{B}{G}",
+    "type_line": "Sorcery",
+    "oracle_text": "Destroy each nonland permanent with mana value X or less.",
+    "pt": null
+  },
+  "tier": "Tier 2 (new param + resolver on the existing P2 destroy-all core, the existing {X} cast-variant branch shape (Debt to the Deathless / Starstorm), and the existing DF/DN pre-float axis)",
+  "goldfish_behaviour": "The passive opponent has only lands (nonland permanents only if it makes tokens: MV 0). So Gaze destroys only our own permanents (Birds, Utopia Sprawl, Exploration MV1; Urza's Incubator MV3; Reaper of the Wilds MV4; Gorgons/Vraska MV 5-8) -- a near-dead draw in goldfish; the search should decline it (it only loses our permanents unless a death payoff such as Reaper's scry pays). Not a bug: faithful.",
+  "duel_behaviour": "The deck's mass removal. Untargeted (beats Enchanted Evening's Sterling Grove shroud and hexproof), symmetric, both sides, tokens are MV 0, lands never. X is the real decision: X<=3 clears Stompy/Merfolk/Cyclone 1-3 drops and keeps our MV4+ Gorgons (losing Birds/Sprawl/Exploration/Incubator); X=4 adds Parallax Wave / Opalescence (EE) but also our Reaper of the Wilds; X>=5 hits our own Gorgons and Vraska. Destroying Parallax Wave returns everything it exiled (shared destroy cascade). Indestructible stays; regeneration applies (no 'can't be regenerated' rider). Opponent responses must see it: EE's Wave-in-response save (EnchantedEveningDuel MassThreat), a Boros Charm indestructible response (OpponentResponses DestroysPermanents).",
+  "cards_json_entry": {
+    "name": "Gaze of Granite",
+    "mana_cost": "{X}{B}{B}{G}",
+    "types": ["Sorcery"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Destroy each nonland permanent with mana value X or less. [Gorgons (2026-12-28). destroy_each_nonland_mv_le_x: X is a SEARCHED cast axis (chosen_x; one CastFromHand per X, the Debt to the Deathless shape), folded autonomously to the cheapest X of each distinct destroy set on the cast-time board (a larger X with the same set only spends mana: sound identity fold); every X 0..max in human play. Resolution: every nonland permanent of both sides whose mana value (W14PermanentManaValue: face-down 0, tokens their copiable cost, 0 for every generated token) is <= X, destroyed simultaneously through the P2 DestroyAllTogether core (indestructible stays, regeneration allowed, tokens cease, owners' graveyards, leave cascade). The P2 pre-float axis (DF / DN) applies when the sweep would take an untapped mana source of ours (Birds).]",
+    "template": "custom",
+    "parameters": { "destroy_each_nonland_mv_le_x": true }
+  },
+  "cpp_changes": [
+    { "file": "src/cards/CardDatabase.h (beside destroy_all_type_mask ~6537) + CardDatabase.cpp (~3151)", "function_or_struct": "CardParams", "what": "bool destroy_each_nonland_mv_le_x = false; parsed with params.value(...). Also add the key to whatever reviewed key lists a new param must join (kSafe mana-reader scan at CardDatabase.cpp ~120 does NOT apply: it is a board-destroying spell -> leave it off kSafe, i.e. a mana reader conservatively).", "why": "New param." },
+    { "file": "src/core/SpellEffects.h (beside ResolveDestroyAll ~29474 / W14RatchetDestroySet ~56180)", "function_or_struct": "new GazeDestroySet(state, x, out) + ResolveDestroyEachNonlandMvLeX(state, controller, def, x, pin)", "what": "GazeDestroySet: every battlefield permanent with !q.card.IsLand() && W14PermanentManaValue(q) <= x (both sides; the spell itself is on the stack). Move W14PermanentManaValue's definition above (or forward-declare it) and make it return 0 for a duel face-down projection too (name 'Face-down creature' / def_absent face-down, which FaceDownRealDef cannot see). Resolver: bool flt = true; DestroyAllPinFloat(pin, flt); if (flt && g_lock_prefloat_hook) tap every untapped doomed own mana source first; then DestroyAllTogether(state, controller, nums, def.card.m_name.str(), /*cant_regenerate=*/false, \"permanent(s)\"). Generalise DestroyAllDoomedOwnSources (29433) to take a predicate (std::function<bool(const Permanent&)>) with the mask overload delegating, so the DF set is computed from GazeDestroySet's predicate at the cast's X. Refinement worth adding: an untapped land enchanted by a doomed land_aura_extra_mana Aura (our Utopia Sprawl) is also a pre-float source (tapping it before the Aura dies keeps the extra mana).", "why": "Resolution, symmetric, on the shared simultaneous destroy." },
+    { "file": "src/core/EffectHandler.cpp ResolveImpl custom-spell branch (~1068, beside ResolveDestroyAll)", "function_or_struct": "executor resolution", "what": "if (def.params.destroy_each_nonland_mv_le_x) ResolveDestroyEachNonlandMvLeX(state, entry.controller_index, def, entry.chosen_x.value_or(0), entry.tutor_target);", "why": "Executor world." },
+    { "file": "src/ai/TurnSolver.cpp apply_one sorcery dispatch (~89932, beside ResolveDestroyAll)", "function_or_struct": "rollout resolution", "what": "if (!remand_countered && def.params.destroy_each_nonland_mv_le_x) ResolveDestroyEachNonlandMvLeX(state, state.active_player_index, def, chosen_x, tutor_target); (lockstep twin).", "why": "Rollout world." },
+    { "file": "src/ai/TurnSolver.cpp CollectActions {X} branches (~49287, copy the Debt to the Deathless block)", "function_or_struct": "X cast variants", "what": "New block before the terminal continue: base = EffectiveCost, pool = turn_pool()+floating, pips = x_pips (1), excess = XSpellUnabsorbedReduction, xmax = (pool - base.MV + excess)/pips; if xmax < 0 continue. For x in ResolveProvider(state).XCandidates(state, def, xmax) (restrict only, 0<=x<=xmax): AUTONOMOUS SOUND FOLD (skip in HumanPlayActive / DecisionUnpruned): keep x only if it is the CHEAPEST X producing its destroy set, i.e. x == 0 or some nonland permanent on the board has W14PermanentManaValue == x; drop an x whose destroy set is empty (the Starstorm X=0 precedent: nothing reads a no-op cast in this list; open it unpruned/human). One Action per kept x: kind CastFromHand, hand_index i, cost = base + x*pips - excess generic, chosen_x = x, eval = max(1, sum of opposing MV destroyed - sum of own MV destroyed) (ordering only), direct_damage 0, is_noncreature true, card_mv. chosen_x is keyed automatically (#XV, CastKeysX: every has_x card, TurnSolver.cpp:97151/97324).", "why": "X is searched; the fold removes only dominated variants." },
+    { "file": "src/ai/DecisionProviders.cpp GenericProvider::XCandidates (9676)", "function_or_struct": "XCandidates", "what": "New branch for destroy_each_nonland_mv_le_x returning the whole 0..max_affordable (the symmetric-sweeper argument: no X dominates another in general; the engine's board fold narrows). The generic {max_affordable} default is WRONG here (max X kills our own Gorgons/Vraska).", "why": "Without it the search sees only max X -- a greedy pick." },
+    { "file": "src/ai/TurnSolver.cpp #DV pre-float post-pass (~64471)", "function_or_struct": "DF / DN axis", "what": "Extend `dall` to destroy_each_nonland_mv_le_x: doomed = !DoomedOwnSources(state, me, Gaze predicate at actions[i].chosen_x).empty(); pin DF on the base, push a DN copy when doomed. Both signature builders key tutor_target for these casts: add the param to the #DV condition at TurnSolver.cpp ~97329 and ~103270.", "why": "Tapping a doomed Birds into the float before the sweep is a real decision (sound all-or-none fold already settled for P2)." },
+    { "file": "src/main.cpp (~1011)", "function_or_struct": "main_phase menu tag", "what": "Add the param to the DF/DN tag condition beside destroy_all_type_mask.", "why": "Viewer label of the pre-float variants." },
+    { "file": "src/ai/TurnSolver.cpp OrderingPlacesSweeperBeforeGrant (26447), EnumeratePlansCore setup+sweep (104870), ComputePlanTraits own_board_hazard (77421); src/core/RevelationPackages.h (77)", "function_or_struct": "sweep classification", "what": "Add destroy_each_nonland_mv_le_x wherever destroy_all_type_mask / x_damage_all_creatures classify a cast as a sweep / own-board hazard / possible destroyer of our enchantments.", "why": "Plan traits and setup-before-sweep ordering must know it." },
+    { "file": "src/ai/duel/EnchantedEveningDuel.cpp MassThreat (~645-670)", "function_or_struct": "MassThreat", "what": "Branch: for d.params.destroy_each_nonland_mv_le_x, every responder permanent that is nonland, W14PermanentManaValue <= e.chosen_x.value_or(0) and !PermanentIndestructible -> threatened (drives EE's Wave-in-response save).", "why": "EE must be able to answer the sweep the way it answers Wrath." },
+    { "file": "src/ai/duel/OpponentResponses.cpp DestroysPermanents (~1568)", "function_or_struct": "DestroysPermanents", "what": "|| d.params.destroy_each_nonland_mv_le_x", "why": "Boros Charm mode-2 response offered against it." },
+    { "file": "src/ai/duel/DuelProviders.cpp IsCreatureSweeper (~115) / IsInteraction", "function_or_struct": "opponent profile", "what": "Add the param to IsCreatureSweeper (Ghalta-style hold-back reads has_sweepers).", "why": "The opponent's provider profile of Gorgons." },
+    { "file": "scripts/audit_viewer_decisions.py (~2837 manifest)", "function_or_struct": "param manifest", "what": "\"destroy_each_nonland_mv_le_x\": \"Gaze of Granite -- X = a main_phase plan variant (chosen_x, every X 0..max in human play) + the DF/DN pre-float variants; untargeted, nothing else to choose\".", "why": "Viewer audit." }
+  ],
+  "viewer_decisions": [
+    { "choice": "X", "bucket": "A", "wiring": "main_phase plan variants (one per X, every X 0..max in human play; no payment-time X chooser for a custom-template cast -- the Debt / Starstorm precedent)." },
+    { "choice": "float mana from doomed sources first (DF) vs not (DN)", "bucket": "A", "wiring": "existing P2 main_phase variants, tag at main.cpp ~1011." }
+  ],
+  "search_decisions": [
+    { "decision": "cast or not; X", "how searched": "one CastFromHand per admitted X (shared hand_index, mutually exclusive); GenericProvider returns 0..max, the engine folds to the cheapest X per distinct destroy set (sound on the cast-time board) and drops empty-set X autonomously." },
+    { "decision": "pre-float doomed sources", "how searched": "DF / DN variants (the settled all-or-none fold)." },
+    { "decision": "main 1 vs main 2", "how searched": "both mains enumerate the cast (sweep before combat to clear blockers vs after attacking with creatures it would kill)." }
+  ],
+  "tests": [
+    { "what": "card data: has_x, x_pips 1, base {B}{B}{G}, param true", "fails_without": "cards.json + parse" },
+    { "what": "resolution X=1 (shared resolver, both worlds via EffectHandler and apply_one): our Birds / Utopia Sprawl / Exploration and an opposing 1-drop and an opposing MV-0 token are destroyed; lands, our MV3 Incubator, an opposing MV2 creature stay; an indestructible MV1 stays", "fails_without": "resolver + both dispatch calls" },
+    { "what": "X=4 vs Enchanted Evening: Parallax Wave (with a creature exiled) and Opalescence destroyed, the exiled creature returns; a shroud (Sterling Grove) enchantment is destroyed too (untargeted)", "fails_without": "untargeted resolver" },
+    { "what": "enumeration: board MVs {0 token, 1, 3, 5} with 6 mana spare -> autonomous X variants exactly {0,1,3,5}; no opposing/own nonland permanents of MV 2 means no X=2; human play offers 0..max; with no MV-0 permanent X=0 is not offered autonomously", "fails_without": "X branch + fold + GenericProvider branch" },
+    { "what": "executor/rollout lockstep: a plan casting Gaze X=3 replays to the same board in AIEngine as in ApplyPlanDirect", "fails_without": "both dispatch sites" },
+    { "what": "pre-float: an untapped Birds doomed at X=1 -> DF and DN variants both emitted; DF floats its mana before it dies", "fails_without": "#DV extension" },
+    { "what": "duel: MassThreat lists the responder's Wave/Opalescence for chosen_x 4 and not for 3; DestroysPermanents and IsCreatureSweeper true", "fails_without": "duel predicate additions" }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Vraska the Unseen (this deck): the shared destroy core; Reaper of the Wilds' dies->scry fires off the sweep's deaths; Pharika's Mender can return a swept creature/enchantment",
+    "Hythonia the Cruel (this deck, monstrosity 'destroy all non-Gorgon creatures'): the same DestroyAllTogether core -- implement both against it",
+    "Wrath of God / Day of Judgment / Jokulhaups / Ruination / Elspeth -3 (Boros Control P2): DestroyAllTogether, DestroyAllDoomedOwnSources, the DF/DN pre-float axis",
+    "Ratchet Bomb (Artifact Destruction W1-4): W14PermanentManaValue / W14RatchetDestroySet (exact MV) -- Gaze is the <= X sibling",
+    "Debt to the Deathless / Starstorm (Reduce Cost Sorceries / Braid of Fire): the {X} cast-variant branch and GenericProvider::XCandidates full-range precedent"
+  ],
+  "risks": [
+    "The threshold fold is exact on the cast-time board. A permanent entering in response with an MV between thresholds (the small set's only flash permanent is Merfolk's Vodalian Hexcatcher) would make a cheaper folded X miss it; the search does not model that response at X-choice time anyway. If the integrator wants it airtight in the duel, add max-affordable X as one extra variant.",
+    "Goldfish: Gaze only destroys our own permanents, so it is a dead card there; the search should decline it. If a provider prune is wanted ('a sweep that kills nothing of the opponent is not cast'), it belongs in GorgonsProvider (restrict only), never the engine.",
+    "W14PermanentManaValue does not see a duel face-down projection as MV 0 (def_absent); fix it in the shared helper (no small-set opponent uses face-down cards, so low impact).",
+    "The P2 note says the channel's Destroy message does not carry 'can't be regenerated'; Gaze has no such rider, so no gap here."
+  ]
+}

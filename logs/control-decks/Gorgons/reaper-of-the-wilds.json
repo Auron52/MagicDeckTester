@@ -1,0 +1,130 @@
+{
+  "name": "Reaper of the Wilds",
+  "scryfall": {
+    "mana_cost": "{2}{B}{G}",
+    "type_line": "Creature — Gorgon",
+    "oracle_text": "Whenever another creature dies, scry 1.\n{B}: This creature gains deathtouch until end of turn.\n{1}{G}: This creature gains hexproof until end of turn.",
+    "pt": "4/5"
+  },
+  "tier": "Tier 3 (three pieces of new infrastructure: an any-creature dies-watcher that scries, a temp-deathtouch bit with instant-speed activations in the duel windows, and a hexproof-in-response route that makes the opposing spell/ability fizzle -- CR 608.2b -- which no card has wired yet: Everybody Lives!'s duel response is still 'NOT MODELLED YET', SpellEffects.h:36898).",
+  "goldfish_behaviour": "Scry 1 per other creature death is live (legend-rule deaths, sacrifices, our own removal). The two activations are dead in goldfish: the passive opponent never blocks and never targets, so deathtouch and hexproof change nothing (a sound statement, put it in the bracket). No TurnSolver main-phase Action is needed for them (never better than holding the mana).",
+  "duel_behaviour": "All three clauses matter. (1) Scry: every creature death on EITHER side, including the opponent's creatures dying on THEIR turn in THEIR state (e.g. an attacker blocked by our Gorgons) -- that case needs a duel crossing (below). (2) {B} deathtouch after blocks: on the opponent's turn when Reaper blocks (responder AfterBlockers menu, FirebreathOptions shape) and on our turn when Reaper is blocked (active after-blockers menu, OffTurnActiveOptions shape). (3) {1}{G} hexproof: on the opponent's turn in response to their spell targeting Reaper (responder AfterCast menu, EE Loop shape: the spell's only target becomes illegal -> it does not resolve), and on our turn as the ACTIVE side's answer to a responder's targeted instant / Wave activation (RegenAnswerOptions shape) -- which needs the responder option to re-check target legality on resolution.",
+  "cards_json_entry": {
+    "name": "Reaper of the Wilds",
+    "mana_cost": "{2}{B}{G}",
+    "types": ["Creature"],
+    "subtypes": ["Gorgon"],
+    "keywords": [],
+    "power": 4,
+    "toughness": 5,
+    "oracle_text": "Whenever another creature dies, scry 1.\n{B}: This creature gains deathtouch until end of turn.\n{1}{G}: This creature gains hexproof until end of turn. [Three clauses, all modelled. (1) any_other_creature_dies_scry 1: a dies-watcher on the OnCreatureDies hub (every creature death, either controller, tokens included -- CR 700.4), one scry 1 per Reaper per OTHER creature that died; a leaves-the-battlefield trigger, so a Reaper dying in the same event still sees the others (CR 603.10a, last-known information). Each trigger resolves through the shared ScryTop (keep/bottom; human: the top chooser; non-clairvoyant duel: decided at the reveal by the blind outcome chooser). Duel: a death of the opponent's own creature in the opponent's state is counted by our projected Reaper there (GameState::duel_reaper_scries) and crosses as a DeathScry message our state resolves on our real library at the start of our next turn under the blind chooser; a death replayed by the channel (g_duel_quiet_dead) is not counted twice. (2) activate_self_deathtouch_cost {B}: Permanent::temp_deathtouch, read by CreatureHasDeathtouch (combat assignment, blocks, the duel projection), cleared at every cleanup site; offered at instant speed in the duel's after-blockers windows only (responder: Reaper blocks an attacker its damage would not kill; active: Reaper is blocked by a creature its damage would not kill), a searched option beside pass. (3) activate_self_hexproof_cost {1}{G}: Permanent::temp_hexproof (the Everybody Lives! bit, honoured by every opposing-target test), offered in response to an opposing spell or ability that targets this Reaper (responder after-cast window; active-side answer to the responder's action); the opposing object's only target becomes illegal and it does not resolve (CR 608.2b), or loses that target. Goldfish: (2) and (3) are inert (the passive opponent neither blocks nor targets), so they are never offered there.]",
+    "template": "vanilla_creature",
+    "parameters": {
+      "any_other_creature_dies_scry": 1,
+      "activate_self_deathtouch_cost": "{B}",
+      "activate_self_hexproof_cost": "{1}{G}"
+    }
+  },
+  "cpp_changes": [
+    {
+      "file": "src/cards/CardDatabase.h (beside untap_self_on_any_creature_dies, ~2452) + CardDatabase.cpp",
+      "function_or_struct": "CardParams",
+      "what": "int any_other_creature_dies_scry = 0; std::optional<ManaCost> activate_self_deathtouch_cost, activate_self_hexproof_cost (parse like firebreathing_cost). Add any_other_creature_dies_scry to GatherBoardSources' bs.dwatch predicate (SpellEffects.h:12455) so the prefiltered mass-death path still sees Reaper. Stamp a deck trait GameState::deck_has_death_scry (StampDeckTraits) so the hub check is one bool for every other deck.",
+      "why": "Closest siblings: Goblin Sharpshooter's untap_self_on_any_creature_dies (UntapOnAnyCreatureDies, SpellEffects.h:22293) for the any-creature hub; Curator of Mysteries' cycle_or_discard_trigger_scry (ResolveDiscardScryTriggers, SpellEffects.h:81133) for the scry-1-per-trigger resolution."
+    },
+    {
+      "file": "src/core/SpellEffects.h OnCreatureDies (22312; beside UntapOnAnyCreatureDies / FireProjectionOppDies at 22345-22347)",
+      "function_or_struct": "new ResolveDeathScryWatchers(state, dead_card, dead_number)",
+      "what": "If deck_has_death_scry and dead_card.IsCreature(): for each REAL (non-projection, !def_absent) permanent w with any_other_creature_dies_scry, w.card.m_number != dead number, w.controller_index == state.active_player_index (ScryTop reads the ACTIVE library, SpellEffects.h:71018; in a duel side's own state the active player is always that side): if g_duel_quiet_dead != 0 (we are inside the channel's Apply, between turns, no blind chooser installed) add to Player::pending_death_scry; else ScryTop(state, 1, \"Reaper of the Wilds (a creature died)\") once per trigger. For each PROJECTION w (duel, the other side's Reaper in our state): count only deaths of creatures that are NOT projections (our own creatures dying in our state) and are not g_duel_quiet_dead replays -> ++state.duel_reaper_scries (saturating uint8). A projection's death of ITS side's creature is NOT counted (that creature crosses as Dies to its owner, whose real Reaper fires there via ApplyOwnerOp -> DestroyFireTogether -> OnCreatureDies).",
+      "why": "Hub precedent: OnCreatureDies is 'the hub every creature death reaches'; projection rule precedent: FireProjectionOppDies (13923) and its g_duel_quiet_dead exclusion. Exactly-once accounting across the two states."
+    },
+    {
+      "file": "src/core/SpellEffects.h death batch sites: ApplyMassDeathBulk (~33225), the per-death SBA loop (~33300-33330), DestroyRemoveTogether/DestroyFireTogether, EnforceLegendRule (44643, already 'erase first then OnCreatureDies'), GameEngine::CheckStateBasedActions",
+      "function_or_struct": "LKI for co-dying Reapers",
+      "what": "Thread-local scope `DeathScryBatch` holding the Reapers (controller, number) that leave in the SAME event, set by each batch site before its erase and cleared after its OnCreatureDies loop; ResolveDeathScryWatchers counts live Reapers PLUS batch Reapers (excluding the dead creature itself). Without it a Reaper killed in the same combat-damage step / sweeper as another creature misses the trigger (the hub walks the live board after the erase), and the one-by-one SBA loop makes it order-dependent.",
+      "why": "CR 603.10a: 'whenever another creature dies' looks back in time. A Reaper trading in combat beside another blocker is a common duel line."
+    },
+    {
+      "file": "src/core/GameState.h (padding beside duel_guide_reveals, ~911) + src/core/Player.h",
+      "function_or_struct": "GameState::duel_reaper_scries (uint8), Player::pending_death_scry (uint8)",
+      "what": "duel_reaper_scries: reset by the duel Project (DuelChannel.cpp:894 beside duel_guide_reveals), not folded into dominance (history). pending_death_scry: resolved at the top of OUR next real turn (GameEngine::RunDuelTurn inside AIEngine::BlindRealTurnScope, before the untap step) as that many ScryTop(1); folded into BuildSimKey only when nonzero (it is consumed before any search root, so normally never seen by a search).",
+      "why": "Precedent: Goblin Guide's RevealTopLand (GameState.h:905-911, DuelChannel.cpp:1155 emit, :1626 apply). The deferral to our turn start is decision-equivalent (nothing reads or draws our library between the opponent's end and our untap in the small set) and puts the scry under the NC blind chooser (duel-nc.md 3: installed only by TakeTurn / RunDuelTurn) instead of the provider's ScryKeepOnTop."
+    },
+    {
+      "file": "src/duel/DuelChannel.h:158 (MsgKind) + DuelChannel.cpp (Diff ~1155, Apply ~1626, name table ~400) + DuelWire.cpp:389 (kind names)",
+      "function_or_struct": "MsgKind::DeathScry",
+      "what": "Diff: `if (s.duel_reaper_scries > 0) out.push_back(Msg{ MsgKind::DeathScry, 0, s.duel_reaper_scries, \"Reaper of the Wilds\" });`. Apply (owner's state): `p.pending_death_scry += amount` (log line only, no play event -- the RevealTopLand comment's replay-checker rule). Append the kind LAST (wire version bump per the C8/W3-CC convention).",
+      "why": "The opponent's own creatures dying on the opponent's turn (blocked by our deathtouch Gorgons -- this deck's core interaction) are otherwise invisible to our real Reaper: Project (DuelChannel.cpp:802) replaces the foreign view wholesale, no death event crosses."
+    },
+    {
+      "file": "src/core/Permanent.h (bitfield run near maze_shield_eot / hexfrom_*, ~1020-1040; 2 bits free per the hexfrom comment -- integrator confirms sizeof) + HasKeyword (1284)",
+      "function_or_struct": "Permanent::temp_deathtouch : 1",
+      "what": "New until-EOT bit. CreatureHasDeathtouch (SpellEffects.h:12296): `if (creature.temp_deathtouch) return true;` first line. Clear at every site that clears temp_hexproof: Blocking.cpp:1651, TurnSolver.cpp:95065, GameEngine.cpp:2787, SpellEffects.h:51762 and :66998. Fold where temp_hexproof is folded: TurnSolver.cpp:47546, :51636, :125804, SpellEffects.h:14129 (fold refusal list), Dominance.h:1062 (clean-boundary assertion). Duel wire: DuelWire.cpp:229 X(\"temp_deathtouch\", ...) beside temp_hexproof.",
+      "why": "No temp deathtouch exists (only printed / lord / Equipment grants). temp_hexproof already exists (Permanent.h:759) and is honoured by OpposingHexproof (SpellEffects.h:9147) -> reuse it for clause (3)."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp (new section 4c beside FirebreathOptions 1267 / RegenOptions 1394), wired into Menu() at ~4129 and Windows() at ~4092",
+      "function_or_struct": "ReaperKeywordOptions(const MenuCtx&, unusable, out)  [responder, opponent's turn]",
+      "what": "AfterBlockers: for each attacker row containing our Reaper's projection (rows[k] has kProjBase+num whose owner def has activate_self_deathtouch_cost): offer 'Reaper of the Wilds gains deathtouch' iff !temp_deathtouch already, the attacker is not indestructible, and Reaper's combat power < the attacker's remaining lethal toughness (else deathtouch adds nothing -- a sound prune, FirebreathOptions' `pw >= need` rule; with a shared row always offer). pay = PayMana(own, unusable, cost) (Committed/Simulate as FirebreathOptions); pay_active = TapProjections(TapsOf(own, after)); resolve = set temp_deathtouch on the projection in X. AfterCast (and EtbTrigger when the trigger targets): if SpellTargetsOf(act, *c.site->spell).perm contains Reaper's projection and Reaper lacks hexproof: offer 'Reaper gains hexproof'; resolve sets temp_hexproof on the projection; if every permanent target is that Reaper and no player target -> o.counter = Option::Counter::Graveyard (CR 608.2b; EE Loop precedent EnchantedEveningDuel.cpp:1030-1056); with a player target too and a fixed-burn pin -> o.drop_spell_targets = {proj}; partial index targets -> not offered (EE precedent). Windows(): add `ab | WindowBit(Window::AfterCast)` while we control a creature with either cost and can pay it.",
+      "why": "Responder-side instant activations already follow this exact shape (firebreathing pump after blocks; regeneration after a cast). SpellTargetsOf lives in EnchantedEveningDuel.cpp:735 -- hoist it (and struct SpellTargets) to a shared duel header so both decks use one reader."
+    },
+    {
+      "file": "src/ai/duel/OffTurnResponses.inc (OffTurnActiveOptions 822, OffTurnActiveWindows 785) + DuelRunner.cpp:2823 ActiveAfterBlockersPut",
+      "function_or_struct": "active side's after-blockers menu  [our turn]",
+      "what": "Reaper attacking and blocked by a creature its power would not kill (or several blockers): offer 'Reaper gains deathtouch' (pay_active: PayActiveMana(g, cost); set temp_deathtouch on Reaper in our own state). Deathtouch also changes damage ASSIGNMENT among several blockers (1 lethal each, CR 702.2c) -- so always offer when multi-blocked. OffTurnActiveWindows: the after-blockers bit while we control such a Reaper. HUMAN GAP: ActiveAfterBlockersPut offers OffTurnActiveOptions to the AI only (`if (human == nullptr)` at DuelRunner.cpp:2833); add this builder outside that gate (or lift the gate for it) so a human Gorgons player is asked.",
+      "why": "Our TurnSolver is response-blind (duel-stack-priority G9) and its combat runs before this window; the searched window is where the active side's after-block tricks live (Maze, pinger, Vial lord put)."
+    },
+    {
+      "file": "src/ai/duel/OpponentResponses.cpp Answers() 4495 (beside RegenAnswerOptions call)",
+      "function_or_struct": "ReaperHexproofAnswerOptions(const CounterCtx&, out)  [our turn, answering the responder]",
+      "what": "When c.answering->target_numbers contains our Reaper (active-state number) and we can pay {1}{G}: offer hexproof; pay_active = PayMana(act, none, cost); resolve sets temp_hexproof. Prune (sound, the RegenAnswerOptions dry-run style): offer only if the answered option would remove/kill/tap Reaper without it.",
+      "why": "Responder instant burn at Reaper on our turn (Midrange Burn), EE's Wave exiling an attacking/blocking Reaper."
+    },
+    {
+      "file": "src/duel/DuelExchange.cpp:518-529 (BeginResolve) or a Menu() post-pass in OpponentResponses.cpp (~4140, the Prowess wrapper's spot)",
+      "function_or_struct": "CR 608.2b re-check for the RESPONDER's targeted options",
+      "what": "Responder options today re-check only 'target left' (BurnOptions resolve, OpponentResponses.cpp:993). Give every responder option whose target_numbers are all permanents a default targets_legal = 'at least one target still present and !OpposingUntargetable(active, perm, /*caster=*/1)'. EE's Wave options: OwnWaveSeq is called with check=false (EnchantedEveningDuel.cpp:1064) -- the resolve path must re-check FadeExileTargetLegal (which already tests OpposingHexproof) so a hexproofed Reaper is not exiled.",
+      "why": "Without it our hexproof answer is paid and then the burn/exile resolves anyway. This is generic infrastructure (any future hexproof/protection answer needs it)."
+    },
+    {
+      "file": "src/ai/DecisionProviders.cpp:2343 DuplicateEntryOrDeathHasUpside",
+      "function_or_struct": "duplicate-legend prune",
+      "what": "Count any_other_creature_dies_scry as a dies-watcher that fires for any creature type.",
+      "why": "Damia's legend-rule death then has upside (see damia-sage-of-stone.json)."
+    }
+  ],
+  "viewer_decisions": [
+    { "choice": "each scry 1 (keep on top / bottom)", "bucket": "B (real decision at resolution)", "wiring": "existing g_play_top_chooser inside ScryTop (EnumerateTopDispositions); one prompt per trigger, source 'Reaper of the Wilds (a creature died)'. Duel human: confirm HumanSide installs the top chooser for the deferred pending_death_scry resolution too." },
+    { "choice": "deathtouch / hexproof activation in a duel window (responder)", "bucket": "B", "wiring": "automatic: GenericWindowY shows Menu() options to a human responder as HumanOption labels." },
+    { "choice": "deathtouch when our attacking Reaper is blocked (active)", "bucket": "B", "wiring": "NEW: ActiveAfterBlockersPut's human branch (DuelRunner.cpp:2833-2858) currently offers only ActiveBlockExiles -- add the Reaper builder there." },
+    { "choice": "hexproof as an answer on our turn", "bucket": "B", "wiring": "the human active side's answer prompt (Answers route); verify it lists non-counter answers (RegenAnswerOptions precedent)." }
+  ],
+  "search_decisions": [
+    { "decision": "activate deathtouch / hexproof or pass", "how searched": "exchange search over [pass, options] (exch::Exchange, Cap2), scored by FovForecast; pass always offered and wins ties. Prunes stated above are sound dominances (deathtouch that cannot change a kill; hexproof when nothing targets it)." },
+    { "decision": "scry disposition at a real resolution", "how searched": "NC duel: BlindChooseOutcome over TopDispositionCandidates (ChooseTopDisposition, SpellEffects.h:70455). Inside a search on a sampled library a scry takes HeuristicTopDisposition unless pinned -- the established NC design (a pin chosen against a sampled library is ignored at the real reveal, duel-nc.md 2.5). Optional refinement (not required): a Curator-style j-pin (ResolveDiscardScryTriggers' exact fold 'N scry-1s = bottom the top j') if goldfish Gorgons play is ever measured." },
+    { "decision": "deathtouch on a blocked attacking Reaper vs the defender's blocks", "how searched": "the defender's blocks are decided first (DuelDefenderModel); our response after blocks is searched. The defender model does not anticipate an activatable deathtouch (heuristic follow-up for the opponent providers, not a rules gap)." }
+  ],
+  "tests": [
+    { "what": "Hub: our Reaper + an opposing 2/2 destroyed (DoDestroy) -> exactly one scry 1 (library top moved when HeuristicTopDisposition bottoms, or a scripted g_scripted_top_choice pin observed consumed); Reaper itself dying -> no scry; a token dying -> scry.", "fails_without": "ResolveDeathScryWatchers in OnCreatureDies" },
+    { "what": "LKI: two Reapers + a 2/2 all destroyed together (DestroyRemoveTogether) -> 2 + 2 + ... = each Reaper scries for each OTHER dead creature (Reaper A: B and the 2/2 = 2; Reaper B: 2) = 4 scries total.", "fails_without": "the DeathScryBatch scope (gives 0)" },
+    { "what": "Duel crossing: a state with our Reaper as a PROJECTION (number >= kDuelProjectionBase, controller 1) and the active side's own creature dying by SBA -> duel_reaper_scries == 1; our own creature's projection dying -> 0 (crosses as Dies); a death applied under g_duel_quiet_dead -> 0. Diff emits DeathScry amount 1; Apply in the owner state sets pending_death_scry 1.", "fails_without": "the projection counting + MsgKind" },
+    { "what": "temp_deathtouch: a 4/5 Reaper blocking a 6/6 -> 6/6 survives; with temp_deathtouch set -> 6/6 dies (ResolveCombatDamage); cleared at cleanup in GameEngine and the rollout; two boards differing only in temp_deathtouch have different sim keys.", "fails_without": "CreatureHasDeathtouch read + cleanup + fold" },
+    { "what": "Responder menu (test_ctl_p9.cpp:400 shape, P9Duel/P9Ours/P9Theirs/P9Menu helpers): our Reaper projection blocking a 6/6 attacker with a Swamp untapped -> option 'Reaper of the Wilds gains deathtouch' exists, resolve sets temp_deathtouch on kProjBase+num, pay taps the Swamp; blocking a 2/2 -> not offered; no black source -> not offered.", "fails_without": "ReaperKeywordOptions AfterBlockers" },
+    { "what": "AfterCast: an opposing Lightning Bolt StackEntry targeting our Reaper projection with {1}{G} available -> option 'Reaper gains hexproof' with counter == Option::Counter::Graveyard; a Bolt at our face -> not offered; Searing Blaze pinned at Reaper + player -> drop_spell_targets == {proj}.", "fails_without": "ReaperKeywordOptions AfterCast" },
+    { "what": "Answer: responder BurnOptions option targeting our Reaper on our turn; after ReaperHexproofAnswerOptions' resolve, the burn option's targets_legal returns false (exchange fizzles it) and Reaper keeps its damage at 0.", "fails_without": "the CR 608.2b re-check for responder options" },
+    { "what": "Active after-blockers: our attacking Reaper blocked by a 5/5 -> OffTurnActiveOptions lists the deathtouch option; resolve kills the 5/5 at combat damage.", "fails_without": "the active builder" }
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Damia, Sage of Stone / Visara / Keepsake Gorgon / Hythonia / Sisters of Stone Death / Xathrid Gorgon (this deck's deathtouch blockers and destroy effects: every kill they make feeds the scry, and opponents' attackers dying on THEIR turn is exactly the DeathScry crossing)",
+    "Everybody Lives! (Boros Control draft): temp_hexproof + the hexproof-in-response fizzle route -- this card builds the duel half that draft left NOT MODELLED; reuse it there",
+    "Goblin Sharpshooter (Pinger): same any-creature dies hub, and its stated DUEL PARTIAL (a death in the other side's state) is the gap the DeathScry crossing closes -- the same mechanism could cross an untap",
+    "Curator of Mysteries (Cyclone): scry-1-per-trigger resolution"
+  ],
+  "risks": [
+    "G1 (duel-stack-priority.md): no priority after an ACTIVATED ability on the active side's turn -- a hexproof answer to the opponent's Parallax Wave / pinger activation on THEIR turn has no window. Verify whether W3 closed it; if not, it is a duel-layer gap this card inherits (state it in the bracket, the Sharpshooter precedent).",
+    "Option::Counter::Graveyard for a now-illegal target is the EE precedent but is not literally 'countered' (CR 608.2b: removed, not countered); an uncounterable opposing spell (none in the small set) must still fizzle -- check the driver does not refuse Counter::Graveyard on can't-be-countered spells.",
+    "Hold-vs-deploy (DuelHold) does not know that keeping {B} / {1}{G} open protects Reaper; GorgonsDuel may want a provider rule later (heuristic, not correctness).",
+    "Scry inside the search (sampled library) uses the provider heuristic; harmless under NC by design, but goldfish Gorgons (if ever played) would want the j-pin."
+  ]
+}

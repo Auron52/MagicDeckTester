@@ -1,0 +1,69 @@
+{
+  "name": "Hythonia the Cruel",
+  "scryfall": {
+    "mana_cost": "{4}{B}{B}",
+    "type_line": "Legendary Creature \u2014 Gorgon",
+    "oracle_text": "Deathtouch\n{6}{B}{B}: Monstrosity 3. (If this creature isn't monstrous, put three +1/+1 counters on it and it becomes monstrous.)\nWhen Hythonia becomes monstrous, destroy all non-Gorgon creatures.",
+    "pt": "4/6"
+  },
+  "tier": "Tier 3 (MONSTROSITY, shared with Keepsake Gorgon -- design lives in keepsake-gorgon.json; the trigger reuses the P2 destroy-all core)",
+  "rulings_used": [
+    "Monstrosity rules exactly as Keepsake (CR 701.37; the object designation; the trigger only if it became monstrous on resolution; no {T}).",
+    "The trigger has NO target: it resolves even if Hythonia has left by then (it already triggered), and it cannot fizzle.",
+    "'destroy all non-Gorgon creatures': SYMMETRIC (both sides), untargeted, simultaneous (one DestroyAllTogether: indestructible stays, regeneration allowed, every creature dies at once so Reaper of the Wilds' 'another creature dies' scry and dies triggers see them all). 'non-Gorgon' reads LIVE subtypes (PermCountsAsSubtype); 'creature' reads live type (an Opalescence-animated enchantment or land IS a creature then).",
+    "Legendary: the engine-wide legend rule applies (2 copies in the list).",
+    "Urza's Incubator reduces the cast to {2}{B}{B}, not the activation."
+  ],
+  "goldfish_behaviour": "A 4/6 deathtouch body; the passive opponent has no creatures, so the 8-mana monstrosity only kills our own Birds of Paradise / Vraska Assassin tokens and adds three counters (7/9). Offered; the search prices it (usually dominated). Byte-identity elsewhere via param gating.",
+  "duel_behaviour": "A one-sided Wrath on a body: every creature in the Gorgons list except Birds of Paradise is a Gorgon (Damia, Reaper, Sisters, Visara, Xathrid, Keepsake, Pharika's Mender), so the wipe is almost free for us. vs Stompy: kills the elf army, Hornet Queen and its insects, Craterhoof board (Worldspine Wurm's death makes 5/5 tokens -- they are not destroyed, they arrive after; Ulamog-like indestructibles survive). vs Merfolk: wipes the board (a Phantasmal Image copying one of our Gorgons is a Gorgon and SURVIVES; correct by the rules). vs Cyclone: Emrakul dies (shuffles back), both Ulamogs survive (indestructible). vs Midrange Burn: wipes the creatures; Chandra (planeswalker) untouched. vs Enchanted Evening: under Opalescence every non-Aura enchantment of theirs is a creature -> destroyed; WITH Enchanted Evening also out, every non-Aura permanent of BOTH sides (our lands included, all are enchantments then) except a lone Opalescence is a creature -> our lands die too. That is a real searched trade-off, not a reason to restrict. 8 mana at instant speed: end of the opponent's turn, after their attack (kill attackers before damage), or in response to removal on Hythonia (the activation resolves first).",
+  "cards_json_entry": {
+    "name": "Hythonia the Cruel",
+    "mana_cost": "{4}{B}{B}",
+    "types": ["Creature"],
+    "supertypes": ["Legendary"],
+    "subtypes": ["Gorgon"],
+    "keywords": ["Deathtouch"],
+    "power": 4,
+    "toughness": 6,
+    "oracle_text": "Deathtouch\n{6}{B}{B}: Monstrosity 3. (If this creature isn't monstrous, put three +1/+1 counters on it and it becomes monstrous.)\nWhen Hythonia becomes monstrous, destroy all non-Gorgon creatures. [MONSTROSITY (PermAbilityMode::Monstrosity, CardParams::monstrosity_cost / monstrosity_counters; shared with Keepsake Gorgon). No {T}: legal while summoning sick / tapped, at instant speed; not offered once monstrous (Permanent::monstrous, an object designation cleared by any zone change). The TRIGGER (monstrous_destroy_all_non_subtype \"Gorgon\") destroys every creature, BOTH sides, that does not count as a Gorgon as it resolves (live type and subtypes: an Opalescence-animated permanent is a creature; a Phantasmal Image copying a Gorgon is a Gorgon), through the P2 simultaneous destroy (DestroyAllTogether: indestructible stays, regeneration allowed). No target, so it cannot fizzle and resolves even if Hythonia left. Duel: offered in the responder's off-turn windows; the trigger opens an InlineTrigger priority point; our-turn activations get no response window (engine-wide G1 gap).]",
+    "template": "custom",
+    "parameters": {
+      "monstrosity_cost": "{6}{B}{B}",
+      "monstrosity_counters": 3,
+      "monstrous_destroy_all_non_subtype": "Gorgon"
+    }
+  },
+  "cpp_changes": [
+    {"file": "(all of keepsake-gorgon.json's Monstrosity plumbing)", "function_or_struct": "PermAbilityMode::Monstrosity, Permanent::monstrous, CardParams monstrosity_cost / monstrosity_counters, EmitMonstrosityVariants, the pin lists, the key folds, OffTurnResponses AbilityOptions", "what": "Shared; Hythonia adds only the second trigger effect below. EmitMonstrosityVariants emits ONE variant (no target axis) for a source whose trigger is monstrous_destroy_all_non_subtype.", "why": "Design once."},
+    {"file": "src/cards/CardDatabase.h", "function_or_struct": "CardParams", "what": "std::string monstrous_destroy_all_non_subtype; (loader beside destroy_all_types, CardDatabase.h ~l.6531).", "why": "Data-driven trigger effect."},
+    {"file": "src/core/SpellEffects.h", "function_or_struct": "ResolveMonstrosity (new, see Keepsake) -- the destroy-all branch", "what": "After counters + monstrous + the InlineTrigger priority point (descriptor: Triggered, source = Hythonia, no target): collect every battlefield card number with (q.card.IsCreature() || q.is_animated) && !PermCountsAsSubtype(q, sub) (SpellEffects.h:51248) and call DestroyAllTogether(state, controller, nums, \"Hythonia the Cruel\", /*cant_regenerate=*/false, \"creature(s)\") (SpellEffects.h ~l.29440, the one simultaneous destroy every P2 effect uses; Elspeth's -3 is the ability precedent). No pre-float axis (DestroyAllPinFloat is the spell's; our only doomed mana source is Birds -- and with EE + Opalescence our lands: a mana ability may be activated while the trigger is on the stack, CR 605.3a. DISCLOSE or reuse the P2 'DF'/'DN' float pin on the activation variant when DestroyAllDoomedOwnSources(state, me, creature-mask-with-non-Gorgon filter) is non-empty -- recommended: reuse, two variants, the integration-plan section 8 fold is sound here too).", "why": "Reuse P2's destroy core; the float axis is the same rules question as Jokulhaups."},
+    {"file": "src/ai/duel/OffTurnResponses.inc", "function_or_struct": "offturn::AbilityOptions", "what": "Hythonia option: PushAbility(..., tap=false, sac=false, cost {6}{B}{B}, label \"Hythonia the Cruel: monstrosity 3\"); resolve in X: return if BfIndex(g, kProjBase+src) < 0 (Hythonia gone: no trigger); AddPlusCounters(projection, 3) (crosses via MsgKind::Counters); then DestroyAllTogether over X's creatures not counting as Gorgon, OUR projections included (Birds) -- their deaths cross back through DuelChannel Diff (verify with a test: our real Birds must die). resolve_own: set monstrous on our real Hythonia.", "why": "Instant speed in the duel."}
+  ],
+  "viewer_decisions": [
+    {"choice": "whether / when to activate Monstrosity", "bucket": "A", "wiring": "main_phase plan variant (one per source; two if the float pin is adopted); duel responder option."},
+    {"choice": "float mana from doomed sources before the wipe (only if the P2 float pin is reused)", "bucket": "A", "wiring": "the P2 'DF'/'DN' variants already listed by the viewer's main_phase menu for Jokulhaups."}
+  ],
+  "search_decisions": [
+    {"decision": "activate or not / timing", "how searched": "Activation variant vs 'do nothing more' (main phase) and vs pass (each responder window)."},
+    {"decision": "float doomed mana (EE + Opalescence boards)", "how searched": "Two variants DF / DN (the sound all-or-none fold) if adopted; otherwise disclosed."}
+  ],
+  "tests": [
+    {"what": "Hythonia monstrosity: board = Hythonia, own Birds of Paradise, own Keepsake Gorgon, opposing Llanowar Elves + opposing indestructible creature + opposing Phantasmal Image copying a Gorgon -> Hythonia 7/9 monstrous; Birds and Elves destroyed; Keepsake, the indestructible creature and the Image survive; lockstep rollout vs executor.", "fails_without": "no Monstrosity / destroy-all-non-subtype"},
+    {"what": "Opalescence + Enchanted Evening board: our Forest (an enchantment creature) and their Parallax Wave (4/4) are destroyed; a lone Opalescence survives (not a creature).", "fails_without": "a type check reading printed types"},
+    {"what": "Trigger resolves after Hythonia leaves: at the InlineTrigger point the responder destroys Hythonia -> the wipe still happens (no target, cannot fizzle).", "fails_without": "resolver aborting on a gone source after it triggered"},
+    {"what": "Already monstrous: not offered, and a forced activation is a no-op (no wipe).", "fails_without": "no monstrous gate"},
+    {"what": "Duel responder end-step option: the wipe in X kills X's creatures and our projected Birds; after the channel replay our real Birds is in our graveyard and Hythonia has exactly 3 counters.", "fails_without": "no off-turn option / double counters"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Keepsake Gorgon (Monstrosity design, resolver, key folds -- see keepsake-gorgon.json)",
+    "Wrath of God / Day of Judgment / Elspeth's -3 (Boros Control drafts: the P2 DestroyAllTogether core)",
+    "Reaper of the Wilds ('whenever another creature dies, scry 1' fires per creature of the simultaneous wipe)",
+    "Gaze of Granite (another sweeper in the list)"
+  ],
+  "risks": [
+    "Under EE + Opalescence the wipe takes our lands: the search must see it (it does, through the live type check). Do NOT add a provider prune refusing the activation on such boards without USER agreement.",
+    "Doomed-mana float: without the DF/DN axis a doomed Birds/land cannot float first (minor loss; disclose if not built).",
+    "The duel's Diff must replay our projected creatures' deaths with dies triggers in our state (Reaper's scry); verify."
+  ]
+}
