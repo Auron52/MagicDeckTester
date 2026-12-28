@@ -166226,6 +166226,20 @@ static BpEnumEntry* BpEnumEntryFor(const GameState& state, bool is_pre_combat,
         // (docs/design/edf-slow-rollout-tail-2026-10-17.md section 7). Trimmed before it is priced.
         plans.shrink_to_fit();
         demoted.shrink_to_fit();
+        // MTG_BP_STORE_COMPACT (DEFAULT ON; =0 stores the real entries whole; orchard-walk-cost 2026-12-28). Hold the
+        // stored list's adjacent runs of plans that differ only in their actions as exact action-index rows
+        // (PbLazyCompactPreparedActions, the Triad memory fix, kFanPreparedActions): the same plan at every index of
+        // View(), each action stored once. A cast_scry card's twins (Action::scry_pin, 25402952e) multiply the lists
+        // that hold it -- 82% of the plans Hinata h102 stored were twins -- and 2.2x fewer bytes per list keeps a
+        // decision's working set inside the shared pool. Only a list with no selection over it (the bp order is
+        // empty unless a sort or stamp ran), since a new fan would renumber the order's per-fan stamps. WALL-ONLY:
+        // pool admission is result-neutral (see plancache), and View() is unchanged.
+        static const bool s_store_compact = EnvOn("MTG_BP_STORE_COMPACT", true);
+        if (s_store_compact && !HumanPlayActive() && plans_ord.perm.empty() && plans_ord.fan_bp_base.empty()
+            && !plans_ord.stamp_self)
+        {
+            PbLazyCompactPreparedActions(plans, plans_lz, /*full_view=*/false, /*etbc_twins_only=*/false);
+        }
         // M1: a lazy list is priced as the materialised list it stands for (BpLazyFullBytes: exact, the
         // shrunk list has no growth slack to reproduce), so the pool admits it exactly when it admitted the
         // whole list -- the same residency, the same units (MTG_PLAN_CACHE_STORED_PRICE=0). M2, the shipped
