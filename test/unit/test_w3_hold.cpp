@@ -507,11 +507,12 @@ TEST_CASE("W3-HOLD H5: a Remand on a forecast spell switches the line to the cou
     made = 0;
     auto ctr = std::make_shared<duel::ForecastCounterAlts>();
     const duel::Forecast main_fc = fc;
-    ctr->make = [main_fc](const std::vector<int>& chain)
+    ctr->make = [main_fc](const std::vector<int>& chain) -> duel::ForecastCounterAlts::Made
     {
         ++made;
         std::vector<duel::ForecastTurn> out;
-        if (chain != std::vector<int>{ duel::PackStrike(1, 0, 1) }) { return main_fc.turns; }
+        // duel-slowfix P1: `make` returns the replay's turns and its game units (0 here: no game is played).
+        if (chain != std::vector<int>{ duel::PackStrike(1, 0, 1) }) { return { main_fc.turns, 0 }; }
         duel::ForecastTurn t1 = main_fc.turns[0];
         t1.events[0].countered = 2;
         t1.events[0].produced.clear();
@@ -526,7 +527,7 @@ TEST_CASE("W3-HOLD H5: a Remand on a forecast spell switches the line to the cou
         t2.burn = 0;
         out.push_back(t1);
         out.push_back(t2);
-        return out;
+        return { out, 0 };
     };
     fc.ctr = ctr;
     duel::t_lookahead.forecast = &fc;
