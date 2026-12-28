@@ -102,7 +102,7 @@ games), and is handled on its own branch.
 
 Of the other drafts the reviewers listed: Accomplished Alchemist's order was adopted on 2026-11-19 and Donate's buckets were
 superseded, so their old switches are candidates for deletion. The Cyclone proposals and the payment cast-order proposals (a)-(e)
-still need tracing to their documents before they are put to the USER.
+are traced in `open-proposals-traced.md`: four Cyclone questions are open for the USER; (a)-(e) still need measuring first.
 
 ## 6. Cache test across decks
 

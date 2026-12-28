@@ -146,7 +146,7 @@ Read-only. Nothing was built or run. Labels: MEASURED = counted or replayed by a
 - **Risk:** the first changes nothing in use. The second changes Critter Lifegain and Lifegain Heliod Combo if removed. **Effort:** S. **Verify:** smoke for the first; paired A/B on those two decks for the second.
 
 ## For the USER to consider
-- **Drafts parked behind default-off levers.** The code marks these as waiting for you: `MTG_VAMPIRES_ORDER` and `MTG_VAMPIRES_BUCKET_DISCARD` (since 2026-10-18), `MTG_COLOSSUS_BUCKET_DISCARD`, `MTG_AA_CAST_ORDER` (2026-10-21), `MTG_DONATE_PUTBACK_BUCKETS`, and several Cyclone cantrip proposals. I did not check whether each was already put to you or replaced by a later version. Reviewing them in one sitting would let the losing code be deleted (item 5).
+- **Drafts parked behind default-off levers.** The code marks these as waiting for you: `MTG_VAMPIRES_ORDER` and `MTG_VAMPIRES_BUCKET_DISCARD` (since 2026-10-18), `MTG_COLOSSUS_BUCKET_DISCARD`, `MTG_AA_CAST_ORDER` (2026-10-21), `MTG_DONATE_PUTBACK_BUCKETS`, and several Cyclone cantrip proposals (traced since: most are answered or superseded, see `open-proposals-traced.md`). I did not check whether each was already put to you or replaced by a later version. Reviewing them in one sitting would let the losing code be deleted (item 5).
 
 ## Checked and found sound
 - All 86 current decks reach their own provider, and none shares one (by replay).

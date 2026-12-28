@@ -236,8 +236,8 @@ Creatures, +9,550% on Jumbo).
 ## For the USER to consider
 - Whether step 2 (item 5) should be the next payment project. In the recorded census, refused-but-payable lines are now
   far more common than dropped casts, and single-card fixes have not reduced them.
-- The cast-order proposals (a) to (e) already waiting for you. They cover the dropped casts caused by order, which no
-  payment change here will fix.
+- Not yet: the cast-order proposals (a) to (e), for casts dropped because of their order. They have no win-turn measurement,
+  so they are agent work first (`open-proposals-traced.md`).
 
 ## Checked and found sound (READ)
 - `AuraLineProvablyShort`: only relaxes the real rules, exempts human play, has a verify mode.
