@@ -763,3 +763,31 @@ continuously rearm in cell438 (prior418finished its5min poll, no CI process stop
 Next: PW7full/scenarios, candidate current-source fullvalidation, bounded probes, freshPGO, baseline
 profiles, formalquality/cost/allslowerrecoveries, current independent sweeps and full24K/deck horizon
 checks, then acceptedalltiers/GT/sharedlanding. No new keep/value generation before all5landings.
+
+### Probe receipt and final-source review,23:13UTC
+
+Standby final r6/test review clean: PW7 and candidate costfold fixture bytes identical; substantive
+all-plan/index/Shared-action equality, smallerRealSize, mixedcast+activationcoverage retained,
+emptylistcontract nowcorrect. Frozen candidate unit tree99838825 (fullhash in r6/frozen-source.json),
+all9inputtrees and7recipe/cache hashes match. Candidate-local nlohmann copy independently verified
+HEAD/tag9cca280a4d0ccf0c08f47a99aa71d1b0e52f8d03/tree5af76d5aa32f4b473b5dd7f82fb9f2a4257322c6,
+clean; dependency-copy.verified.json also records exact compiledheaderblob. No source/guard defect
+found; fulltests govern final verdict. Candidate monitored available6.94GiB23:12:48 duringheavycompile,
+oldPW1.001CPU, no warning. Existinglaneadmission prevents extra allocations when memory insufficient.
+
+Current CI exactheads: PW**52405531440/6dcf023d9**, combined**52405532126/c1a720652**, native
+43224/24426 continuouscompletion**467**,60s.189/771runs52404943163/52404942327 likewise
+**cancelled,jobs[]**, not compilerfailures. Coin52383382674 and Curses52398487867 still actual
+WindowsBuildRelease; respective inherited/root and Curseswatchers retained.
+
+ONLY unrun compact/cutoff recipes repinned to final6dcf023d9/validate7; priorpre-finalcopies retained.
+Replacement boundedprobechain **build/scratch/claude-pw-land/probe-chain-codex-r2/**, native20624,
+verifiedtimer**1415254/native64112** armed23:11:34 (30min+2h), continuouscompletion**469**. It waits
+exactPW7full/scenario/identitysuccess. No probeengine started. RootPGO preparation remains unlaunched.
+
+Curses owner prepared UNRUN finalCodexschedule16distinctseeds:8Std99240001..8,8HG99241001..8,
+explicitshippedsettings/defaultbucket/masterprune environment and invalidPGObin placeholder,
+source/unit/scenario/PGO/resource prerequisites. Scratchcodex-play-final-prepared schedule/template/
+22scopedcarddefinitions pinned; source unchanged, latest docs-only WIP3e481524a. FormalCurses
+recipes/verifiers remain prepared, no extraengine. Its activegoal coversremainingverification;
+currentcontext estimate50–70K, no premature/earlyhandoff.
