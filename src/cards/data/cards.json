@@ -25106,6 +25106,38 @@
    "parameters": {
     "destroy_each_nonland_mv_le_x": true
    }
+  },
+  {
+   "name": "Pharika's Mender",
+   "mana_cost": "{3}{B}{G}",
+   "types": ["Creature"],
+   "subtypes": ["Gorgon"],
+   "keywords": [],
+   "power": 4,
+   "toughness": 3,
+   "oracle_text": "When this creature enters, you may return target creature or enchantment card from your graveyard to your hand. [ETB: etb_return_gy_to_hand -- the Timeless Witness machinery (ResolveEtbReturnGyToHand from the shared own-ETB cascade FireOwnEtbTriggers, so executor and rollout run one body) -- narrowed by etb_return_gy_types [Creature, Enchantment]: the legal set is the graveyard's creature and enchantment CARDS, read off the card DEFINITION (a Kodama's Reach, a land or a sorcery is never a target). Targeted, so with no legal card in the graveyard the trigger is removed (CR 603.3d). WHICH card is SEARCHED on the cast path: one CastFromHand variant per distinct LEGAL graveyard name (tutor_target, #G in the plan signature; same-name copies are interchangeable, a lossless fold), plus the unpinned base, which takes DecisionProvider::GyReturnToHandPickAmong over the LIVE legal set at resolution (nonland first, then highest mana value, then most recent -- the only way to return a card that reached the graveyard earlier in the same plan); a pin outside the legal set resolves as the base. 'You MAY' is modelled (etb_return_gy_optional): one more searched variant DECLINES (kGyReturnDeclineTarget, 'return nothing') whenever a legal target exists -- not folded, because with Damia, Sage of Stone a returned card replaces a random refill draw, and a hand at seven makes the return a cleanup discard. Rollout leaves keep only the base. Put paths (none in this list) take the base. Human play: no named variants -- the dig chooser asks at resolution with the whole graveyard shown and only the creature / enchantment cards legal (prompted even for a single legal card); 'take nothing' declines. Duel: the enters trigger opens the responder's EtbTrigger window like any own ETB; the graveyard is public, so non-clairvoyant play needs nothing extra.]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "etb_return_gy_to_hand": true,
+    "etb_return_gy_types": ["Creature", "Enchantment"],
+    "etb_return_gy_optional": true
+   }
+  },
+  {
+   "name": "Damia, Sage of Stone",
+   "mana_cost": "{4}{B}{G}{U}",
+   "types": ["Creature"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Gorgon", "Wizard"],
+   "keywords": ["Deathtouch"],
+   "power": 4,
+   "toughness": 4,
+   "oracle_text": "Deathtouch\nSkip your draw step.\nAt the beginning of your upkeep, if you have fewer than seven cards in hand, draw cards equal to the difference. [Three clauses, all modelled. (1) Deathtouch: the keyword (CreatureHasDeathtouch: combat damage, blocks, the duel projection); inert against the passive goldfish opponent, which never blocks. (2) skip_draw_step: while we control it, our draw step draws nothing (SkipsDrawStep, read by GameEngine::DrawStep and the rollout's SimulateRolloutDrawToMain, lockstep; CR 614.10) -- no draw-step draw, so no Howling Mine draw, no miracle reveal and no draw ping of a draw-step draw; the Saga lore counter still comes (CR 714.3b ties it to the precombat main) and no DRAW phase is logged (the on-the-play first turn's shape). Duel: the DrawStep priority window still opens -- with no upkeep window it stands for the responder's last priority in our upkeep, after the refill. (3) upkeep_draw_to_hand_size 7: PerformUpkeepDrawToHandSize, called FIRST among our beginning-of-upkeep triggers in GameEngine::UpkeepStep and the rollout's SimulateEndAndStartNextTurn (one body, lockstep). Intervening-if (CR 603.4): checked as the upkeep begins and again on resolution; resolving it first leaves nothing between the two checks, so one read is exact. Draws 7 minus the cards in hand (staged exiled cards are not in the hand), each a real draw (cards_drawn_this_turn); an empty library loses (CR 704.5b), the draw step's convention; a hand of seven or more draws nothing (no discard). Damia-first is the controller's dominant order (CR 603.3b): a later Phyrexian Arena / Ephara / delayed draw adds on top of the seven instead of being absorbed by the refill; stated approximation: near deck-out drawing fewer could be better, and no deck running Damia has another upkeep-draw card. Mandatory: no choice, no viewer decision (a play event names the refill). Under Humility the ability-loss twin carries no params, so both clauses stop. LEGEND RULE: a duplicate cast is SEARCHED (Action::legend_keep twins, folded to keep-old when nothing distinguishes the copies; human: the LegendKeepPick prompt); the binned copy DIES (Reaper of the Wilds scries; Pharika's Mender can return it), so the duplicate-legend prune stands down while a Reaper is out.]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "skip_draw_step": true,
+    "upkeep_draw_to_hand_size": 7
+   }
   }
 ]
 }

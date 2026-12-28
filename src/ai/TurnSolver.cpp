@@ -64155,12 +64155,22 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 || !actions[i].def->params.etb_return_gy_to_hand) { continue; }
             if (!actions[i].tutor_target.str().empty()) { continue; }
             const Player& gp = state.players[state.active_player_index];
+            // Gorgons: Pharika's Mender -- only LEGAL names (etb_return_gy_type_mask; 0 = any card, the Witnesses)
+            // get a variant (an illegal pin would resolve as the base: a duplicate plan), and "you may"
+            // (etb_return_gy_optional) adds ONE searched DECLINE variant (kGyReturnDeclineTarget) while a legal
+            // target exists -- not folded: with Damia, Sage of Stone a returned card replaces a random refill
+            // draw, and at seven cards the return is a cleanup discard. No legal name -> no variants (the base
+            // resolves to nothing, CR 603.3d).
+            const std::uint32_t gw_mask = actions[i].def->params.etb_return_gy_type_mask;
             std::vector<std::string> names;
             for (const Card& gc : gp.graveyard)
             {
+                if (gw_mask != 0 && (ZoneCard(gc).m_type_mask & gw_mask) == 0) { continue; }
                 const std::string nm = gc.m_name.str();
                 if (std::find(names.begin(), names.end(), nm) == names.end()) { names.push_back(nm); }
             }
+            if (actions[i].def->params.etb_return_gy_optional && !names.empty())
+            { names.push_back(kGyReturnDeclineTarget); }
             for (const std::string& nm : names)
             {
                 Action v = actions[i];               // copy BEFORE push_back (reallocation)
@@ -95781,6 +95791,10 @@ static bool SimulateUpkeepAfterArrivals(GameState& state);   // its second half 
 static bool SimulateRolloutDrawToMain(GameState& state)
 {
     Player& ap = state.ActivePlayer();
+    // Gorgons: Damia, Sage of Stone -- "Skip your draw step": no draw, miracle, Howling Mine draw or draw ping; the Saga
+    // lore counter, the float reset and the main-1 head below still run (lockstep twin of GameEngine::DrawStep's skip).
+    if (!SkipsDrawStep(state, state.active_player_index))
+    {
     // Draw
     const DrawAttemptResult turn_draw = AttemptDrawIntoHand(state, state.active_player_index,
                                                             HandEntryReason::DrawStep);
@@ -95793,6 +95807,7 @@ static bool SimulateRolloutDrawToMain(GameState& state)
     // The Niv draw/damage loop: the draw step's draw pings here, before the Saga lore counter
     // (lockstep with GameEngine::DrawStep). No-op without the loop.
     if (state.deck_has_draw_ping) { ResolveDrawTriggers(state); }
+    }
     // SAGA lore counter + chapter, CR 714.2b -- the lockstep twin of GameEngine::DrawStep's call.
     // Must stay on THIS side of the draw: a chapter that reads the hand (chapter I's free cast)
     // would otherwise see a different hand in the two worlds.
@@ -96364,6 +96379,9 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     // No-op for every deck without a suspended card -> byte-identical.
     // Asylum Visitor (Vampires A1) FIRST -- lockstep twin of the top of GameEngine::UpkeepStep. An
     // empty-library draw is the draw step's loss (the caller's `return false` convention).
+    // Gorgons: Damia, Sage of Stone's refill to seven comes before every other upkeep trigger (lockstep twin: the top of
+    // GameEngine::UpkeepStep). A no-op without the param.
+    if (!PerformUpkeepDrawToHandSize(state)) { return false; }
     PerformEpharaUpkeep(state);
     if (state.deck_has_turn_gods) { FlushKeranosTriggers(state); }
     if (state.player_lost_on_draw) { return false; }

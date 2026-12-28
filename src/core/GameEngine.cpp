@@ -857,6 +857,10 @@ void GameEngine::UntapStep(GameState& state)
 void GameEngine::UpkeepStep(GameState& state)
 {
     state.step = Step::Upkeep;
+    // Gorgons: Damia, Sage of Stone's refill to seven -- FIRST among our upkeep triggers (the controller's dominant
+    // order: every later upkeep draw adds on top). Here at the top of UpkeepStep, so a ResumeAt::UpkeepTail resume never
+    // re-runs it. A no-op without the param. Lockstep twin: SimulateEndAndStartNextTurn.
+    if (!PerformUpkeepDrawToHandSize(state)) { MarkLostOnDraw(state); return; }
     PerformEpharaUpkeep(state);
     if (state.deck_has_turn_gods) { FlushKeranosTriggers(state); }
     if (state.player_lost_on_draw) { return; }
@@ -1594,6 +1598,27 @@ void GameEngine::DrawStep(GameState& state)
     if (state.on_the_play && state.TurnSeq() == 1)
     {
         ResolveStack(state);
+        return;
+    }
+
+    // Gorgons: Damia, Sage of Stone -- "Skip your draw step." (CR 614.10: a skipped step does not happen): no draw, so no
+    // miracle reveal, Howling Mine draw or draw ping; the Saga lore counter (a precombat-main event, CR 714.3b) and the
+    // CR 500.4 float reset still happen. The duel's DrawStep priority window (RunTurnFrom) still opens: with no upkeep
+    // window it stands for the responder's last priority in our upkeep, after the refill. Lockstep twin:
+    // SimulateRolloutDrawToMain. A no-op without the param.
+    if (SkipsDrawStep(state, state.active_player_index))
+    {
+        // No DRAW phase is logged (nothing was drawn) -- the on-the-play first turn's shape above.
+        if (g_play_event_sink && !g_tap_speculating)
+        { EmitPlayEvent(state.turn_number, "draw", "Draw step skipped (Damia, Sage of Stone)"); }
+        AdvanceSagas(state);
+        ResolveStack(state);
+        if (FloatLeftoverManaEnabled())
+        {
+            state.floating_mana = ManaPool{}; state.floating_creature_mana = ManaPool{};
+            state.floating_bigspell_mana = ManaPool{}; state.floating_bigspell_pp = nullptr;
+            state.floating_haste_c = 0;
+        }
         return;
     }
 
