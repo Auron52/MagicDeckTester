@@ -51,8 +51,8 @@ Check each with `kill -0 <pid>` / `ps` before relying on it.
 |---|---|---|---|
 | **Planeswalkers Stage 4** (`analyze_deck.py`, holds `build/claude-box.lock`, cores 0-19, cap 18) | python 738193, mtg-analyze 738218 | `build/scratch/claude-planeswalkers/stage4.{json,err}`; `stage4.done` = finished (`rc=`) | Started 10:15 UTC. 650/1000 card-score games at 19:15, long tail (single games 15-90 min). Script: `stage4_f7.sh`. If it died: rerun that script (it rebuilds, takes the box lock). It is the input to the PW landing. |
 | **Play viewer** on :8080 | `ps aux \| grep tools/play/server.js` | `build/scratch/claude-cantrips-20261223/viewer.log` | If it is gone, restart it FROM PRIMARY ONLY: `cd /workspaces/MagicDeckTester && MDT_REFERENCE_BACKUP_DIR=/home/vscode/.claude/mdt-reference-backups ./play.sh --no-open`. Check `python3 scripts/check_references_safe.py` first. |
-| Curses chain3 (Stage 4 on cores 20-27, then a p3 batch on 20-31; holds `build/claude-side.lock`) | pid 1119756 (see `build/claude-side.lock.owner`) | `build/scratch/claude-curses/land/chain3.DONE` | See the Curses handoff. |
-| Coin Fiery round 3 (build, then a 500-game A/B on the side slot) | see `build/claude-side.lock.owner` when it takes the slot | `build/scratch/coin-fiery-ab/r3*` | May not have started; see the Coin handoff. |
+| Curses chain4 (budget-0 backstop screen; holds `build/claude-side.lock`) | bash 1179139, mtg 1191388 | `build/scratch/claude-curses/land/chain4.DONE` | See 3b. |
+| Coin Fiery round 3 A/B | NOT running (stopped before it started) | `build/scratch/coin-fiery-ab/r3/run_b.sh` → `r3/b.DONE` | Codex runs it; see 3d. |
 
 **Box layout used:** `build/claude-box.lock` = the ONE big process (owner line in `.owner`); `build/claude-side.lock`
 = side slot, `taskset -c 20-31`, `--threads 12` (batches ignore taskset), `MTG_RSS_CAP_GB=4`, light runs only; builds
@@ -68,17 +68,57 @@ stream. Worktrees are under `/workspaces/MagicDeckTester/.claude/worktrees/`.
 - Handoff: `.claude/worktrees/pw-land-20261228/logs/planeswalkers/landing-handoff.md`.
 - Engine work (F6 Oko identity fold `MTG_PW_ELK_IDENTITY_FOLD`, F7 Food count fold `MTG_PW_FOOD_SOURCE_FOLD`, both ON)
   is on `wip/planeswalkers-20261224-claude`; F6/F7 change play, so the landing needs a smoke + regression GT accept.
-- Waits on Stage 4 (`stage4.done`) for the profile, then the cost probe (`suite_gate.py --cost`), suite rows, landing.
+- Pushed at **a55ac2d60**: c4f1d0951 (50 PW commits squashed onto c33d6c797), e715b14c3 (rebase fixups), 4adfbe158
+  (three 5d sweep fixes: empty charge-counter land colour, Elk has no live abilities, Oko +1 tests base power), a55ac2d60
+  (ledger sweep section: 15 games, 0 unresolved flags). `verify_deck.py --no-sweep`: all PASS except suite membership.
+- Running: rebuild at 4adfbe158 (`build/scratch/claude-pw-land/build2.sh`, PID 1163859, markers `build2.status`,
+  `build2.done`). Scripts ready: `build/scratch/claude-pw-land/cost/run.sh` (final pooled cost probe, box lock) and
+  `bs/run.sh` (backstop screen); suite rows drafted (not applied) in `logs/planeswalkers/suite-rows-draft.txt`.
+- **Cost bar is the risk:** early read (no profile, 4+4 games) **FAILS at 1.688x Hinata ms** (PW 98,160 vs Hinata
+  58,165 ms/game; 1.451x units), and bottoming is 94% of PW wall. The bar excludes bottoming, but re-measure with the
+  final probe. If it fails: do NOT add suite rows, never propose an exception; getting PW under 0.65x by search /
+  per-node performance becomes the first PW goal.
+- Remaining: build2 → `mtg-test` (box_lane) + 8 scenarios → on `stage4.done` rc 0 copy the profile from the OLD
+  worktree (`planeswalkers-20261224-claude/decks/Planeswalkers/Planeswalkers.profile.json`) and commit → cost probe →
+  if PASS: backstop screen, apply suite rows → `verify_deck.py` with the sweep → land via §4 (GT accept for F6/F7, the
+  5d fixes and FiveColour moves).
 - Open USER sub-question (default no): Bolas +3, also offer our own Oath after opponent targets when the plan recasts
   an extra Oath?
 
 ### 3b. Curses landing: `wip/curses-land-20261228` (worktree `curses-land-20261228`)
 - Handoff: `.claude/worktrees/curses-land-20261228/logs/curses/landing-handoff.md`.
-- Steps: rebase, build, units, Stage 4 profile, Stage 5, the ab2hg A/B, suite rows, cost probe, backstop, landing.
+- Pushed at **b2d940f5e** (on origin c33d6c797; handoff force-added). Not landing-ready yet.
+- Done: squashed rebase f4b5cd1b6; build fixes 85cd7071a (brace; also carries the smoke/regression/overnight-entry
+  rows for `curses`/`curses2hg`, reword or split before landing) + 0e26e5ead (GameState size 2056); 0-power attackers
+  stay home ad693b036 (ON; Birds-attack flag seed 8450003); transmute amendment 1e2d98227 (OFF, USER Q); Stage 4
+  profile c8df4fc03; viewer menu label for an Aura whose host an earlier Jokulhaups destroyed fc4dedfbd (seed 8450016).
+- Results: units on 1e2d98227 56/56 + 62/62, scenarios 870/870, `mtg-test` 5783/5783 (fc4dedfbd untested beyond its
+  repro). Cost gate PASS 0.165x Hinata ms (0.295x units; bottoming ~78% of cost; old profile, pre-attack-fix binary).
+  ab2hg (200 games each, old profile): 1v1 prune on 6.045 (se 0.068); 2HG clock 5 6.525, clock 4 6.545 (supports N=5),
+  prune off 6.495. New batch (1500 games): amendment 2HG −4 turns with 0 slower, 1v1 −1. Attack fix changed 0/400
+  games: check whether the switch reaches it in batch. Claude-play sweep 16 games: engine 16/16 at 6.00, Claude 15 at
+  6.07; both real flags fixed.
+- Running: **chain4** (bash 1179139; holds `claude-side.lock`), last step the budget-0 backstop screen (mtg 1191388)
+  → `build/scratch/claude-curses/land/chain4.DONE`.
+- Remaining, in order: confirm fc4dedfbd leaves play unchanged + rerun tests → read the backstop screen, add those rows
+  → explain the attack fix's 0 changes → Stage 5 (5a non-convergence/divergence, 5c2 tie-break check ~10 h on 12
+  cores, 5h viewer decision audit, `verify_deck.py`) → **draft Curses discard buckets + bucket bottoming** (standing
+  USER rule; not drafted yet) → update `docs/design/analysis-Curses.md` → land via §4.
 
 ### 3c. Triple Triad toward the suite: `wip/triple-land-20261228` (worktree `triple-land-20261228`)
 - Handoff: `.claude/worktrees/triple-land-20261228/logs/triple/landing-handoff-20261228.md`.
-- Gap list, a tutor-stack prune, two completeness gaps, a crash being bisected, then the cost probe.
+- Pushed at **410080704**, clean tree, nothing running. Handoff is on disk only (`logs/` is gitignored).
+- Built: discard buckets + bucket bottoming (ON), the USER's cast order, tutor-stack prune (ON), same-main One with the
+  Multiverse free cast, tutor-to-top re-solve (`TopResolveOptInAt`), 3 new scenarios (pass on 410080704, fail on shared).
+  Late fixes: lazy plan-list filter without expansion (6f5b575bd), segfault on seed 2216104 g103 (3e0075773), re-solve
+  only with One with the Multiverse on the battlefield (g103 932 s → 20.7 s, but now unwon; the 932 s run won T8 →
+  include it in the recovery check).
+- NOT yet verified: `mtg-test` last passed at efdb7a1ec (5711/5711), needs rebuild + rerun; Stage 4 profile never produced.
+- Next: rebuild + `mtg-test` → `SNAP=410080704 bash build/scratch/claude-triple-land/cost/run.sh` under the box lock
+  (cost probe + held-out A/B; bar ≈ 10.5 s/game) → slower-game recovery → Stage 4 → suite rows + backstop → Stage 5.
+- Open USER Q: the discard draft puts Congregation at Dawn 2nd-to-go in a bottom-1 hand, against the USER's "I
+  essentially always hold it"; kept as drafted. (Also: "keep the best land for next turn" is approximated by always
+  keeping one land.)
 - **Triple runs have OOM'd the box:** every Triple engine run goes on the box lock with `MTG_RSS_CAP_GB=17`.
 
 ### 3d. Coin Flip: Fiery Gambit searched target: `wip/coin-fiery-target-20261228` (worktree `coin-fiery-target-20261228`)
@@ -89,8 +129,19 @@ stream. Worktrees are under `/workspaces/MagicDeckTester/.claude/worktrees/`.
   b20; MTG_PGO=0): net **+4 / 0** turns (std / 2HG), 4 slower, 0 faster, units 1.063x, peak RSS 3.93 GB vs 2.08 GB.
   All 4 slower games recover (gi240, gi304 at b80; gi49, gi369 at d8 b0). FAILS the "net ≤ 0" bar.
   With `MTG_FIERY_OPPOSING_DOMINANCE` (default OFF, USER's call): +2 / 0, 1.040x, 1.89 GB.
-- Round 3 (in progress): find sound identity folds / budget re-prices that bring net to ≤ 0, rerun the 500-game A/B.
-- Output: `build/scratch/coin-fiery-ab/r2/` (round 2), `r3*` (round 3).
+- Round 3 pushed at **addd7992d** (all sound identity folds, ON, unit-tested): opposing-creature age fold
+  (`LegendCopiesInterchangeable` param), original/copy swap fold (never for Tavern Scoundrel-like creatures), all-won stop
+  > 3 folds to 3 when no win trigger / Krark, playout narrowing extended to every beyond-horizon rollout. Fiery + coin
+  units 21/21; full `mtg-test` NOT run (expect 5,701).
+  Single-game check at d5 b20: gi304 and gi369 now play the base's game exactly; gi240 (T4→T5) and gi49 (T6→T7) unchanged.
+  gi240 root cause: budget binds at the T2 decision; the extra Gambit choices at T4/T5 starve the 3rd pass that finds
+  the base's Sulfur Falls line.
+- **Round 3 A/B NOT run.** Next: full `mtg-test` → `build/scratch/coin-fiery-ab/r3/run_b.sh` (DONE marker `r3/b.DONE`;
+  needs `claude-side.lock`) → compare against `r2/A.out` (base = 149964dc3, still origin head) → recovery ladder on any
+  slower game → update the ledger, push wip. If still > 0, no further identity fold is known; the remaining options
+  (dominance prune, budget-staged wave) are USER decisions.
+- Handoff on disk only: `.claude/worktrees/coin-fiery-target-20261228/logs/coin-fiery/handoff.md`. Output:
+  `build/scratch/coin-fiery-ab/r2/`, `r3/`.
 
 ### 3e. Keep-via-buckets (keep rule for decks with NO keep table): `wip/keeptable-discard-20261228`
 - Handoff: `.claude/worktrees/keeptable-discard-20261228/logs/keeptable-discard/handoff.md`; design
@@ -143,4 +194,7 @@ Status timers: CLAUDE.md "Codex IDE equivalent" (PID-based waiter, 2-hour status
 - **Bucket drafts:** Firebreathing F-1..F-3, Cipher C-1..C-3, Green Stompy G-1..G-3.
 - **Enchanted Evening:** make the Wave change on `feature/control-mode` ourselves? Default no.
 - **PW Bolas +3 own Oath** (3a). Default no.
+- **Curses transmute amendment** (1e2d98227: keep Bloodletting beside Thirst when a Misfortunes is ours; 2HG −4 turns,
+  0 slower over 1500 games). Default: the USER's prune exactly, amendment OFF.
+- **Triple Congregation at Dawn** discard rank vs "I essentially always hold it" (3c). Default: as drafted.
 - **Mulligan-profile deck** after all landings. Default: resume Donate K17.
