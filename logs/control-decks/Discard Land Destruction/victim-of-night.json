@@ -1,0 +1,78 @@
+{
+  "name": "Victim of Night",
+  "scryfall": {
+    "mana_cost": "{B}{B}",
+    "type_line": "Instant",
+    "oracle_text": "Destroy target non-Vampire, non-Werewolf, non-Zombie creature.",
+    "pt": null
+  },
+  "decks": {"Discard Land Destruction": 2},
+  "tier": "Tier 1-2: a data change plus a one-line generalisation of an existing param. The Go for the Throat / Rend Flesh family (W1-3: destroy_target_creature_any_mv + a target restriction, read by the ONE legality predicate MillRemovalTargetLegal, SpellEffects.h:79450) already does everything; Rend Flesh's restriction destroy_target_non_subtype is a single string, Victim needs THREE subtypes. Generalise that field to a list (the JSON key accepts a string OR an array). No new param, no new code path: the enumerator, both worlds' casts, the resolution re-check (CR 608.2b), the viewer and the duel W3-OFF responder family all already read the predicate / the field.",
+  "design_choice_param": "The brief suggested a new key (e.g. destroy_target_exclude_subtypes). Recommended instead: keep the existing key destroy_target_non_subtype and change CardParams::destroy_target_non_subtype from std::string to std::vector<std::string> (loader accepts \"Spirit\" or [\"Vampire\",\"Werewolf\",\"Zombie\"]). Why: (1) one restriction, one field, one predicate; (2) every gate that arms the family tests `!pp.destroy_target_non_subtype.empty()` -- OffTurnResponses.inc lines 302, 698, 813, 923 -- and std::vector::empty() compiles unchanged, so Victim JOINS the W3-OFF off-turn removal family with zero edits there; a new key would need a fifth disjunct at each of those four sites and would be silently missing from any one forgotten; (3) audit_viewer_decisions.py:1606 already classifies the key. Only two consumers read it as a string (main.cpp:8676 viewer text, test_ctl_w1_3.cpp:218). If the integrator prefers a separate key anyway, the four OffTurnResponses gates and audit_viewer_decisions.py MUST learn it.",
+  "goldfish_behaviour": "The passive opponent has no creatures (no spawn source in this deck), so Victim's only legal targets are OUR creatures: Hypnotic Specter (Specter) and Tourach, Dread Cantor (Human Cleric) are legal; Helldozer is a Zombie Giant -> NOT a legal target. allow_self_target true (the GftT shape): the self-target variants are emitted (one per identity class, #MR) and the search never prefers killing its own creature unless something pays for it (nothing in this deck does) -- a faithful dead card in goldfish, like Go for the Throat in Swamps.",
+  "duel_behaviour": "Instant-speed removal for the opponent's creatures: main-phase cast through the shared W1-3 route (MillRemovalTargetLegal, searched target per identity class), AND the off-turn W3-OFF removal responder family (OffTurnResponses.inc:299-315 responder menu at X's windows: after attackers / after blockers / end step under THE REMOVAL WINDOW RULE; :922-931 the active side's own after-blockers option; :696-699 and :811-813 the window-opening predicates) -- all four already gate on `pp.destroy_target_nonartifact || !pp.destroy_target_non_subtype.empty()` and call MillRemovalTargetLegal, so with the vector field Victim is offered there automatically, never on a Vampire / Werewolf / Zombie attacker. Duel opponents it cannot touch: Zombies, Vampires (and any Werewolf); an all-creature-types animation (Mutavault: Permanent::AnimatedAllTypes) and a changeling (the pool convention: a changeling's cards.json subtypes list every creature type; none exists today) are Zombies too -> illegal, CR 702.73a / 205.3b. Classification: DuelProviders.cpp:186 already counts it as instant removal (destroy_target_creature_max_mv > 0), IsExileRemoval false (a destroy: the creature goes to the graveyard). Lands Victim in the forecast exactly as GftT (no new forecast path).",
+  "cards_json_entry": {
+    "name": "Victim of Night",
+    "mana_cost": "{B}{B}",
+    "types": ["Instant"],
+    "subtypes": [],
+    "keywords": [],
+    "oracle_text": "Destroy target non-Vampire, non-Werewolf, non-Zombie creature. [The Fatal Push / Go for the Throat / Rend Flesh family (W1-3): destroy_target_creature_any_mv (no mana-value cap) + destroy_target_non_subtype [\"Vampire\", \"Werewolf\", \"Zombie\"] -- MillRemovalTargetLegal refuses a permanent that counts as ANY of them NOW (PermCountsAsSubtype: the live subtypes; an all-creature-types animation such as Mutavault, and a changeling, whose cards.json subtypes list every creature type, count as all three). Either side's creature is legal (allow_self_target; our own Helldozer is a Zombie and is never a legal target); THE TARGET IS SEARCHED, one plan variant per identity class (#MR). Re-checked on resolution (CR 608.2b: an illegal target -> nothing happens, the card still goes to the graveyard). Indestructible: targeted, stays (CR 702.12b). A destroyed creature dies through OnCreatureDies (E15). DUEL: cast in our main phases AND off-turn through the W3-OFF instant-removal responder family (after attackers / after blockers / the end step), the same route as Go for the Throat.]",
+    "template": "removal",
+    "parameters": {
+      "targeting": "creature",
+      "allow_self_target": true,
+      "destroy_target_creature_any_mv": true,
+      "destroy_target_non_subtype": ["Vampire", "Werewolf", "Zombie"]
+    }
+  },
+  "cpp_changes": [
+    {"file": "src/cards/CardDatabase.h:161-165", "function_or_struct": "CardParams::destroy_target_non_subtype", "what": "std::string -> std::vector<std::string>; comment: 'Rend Flesh: non-Spirit; Victim of Night: non-Vampire, non-Werewolf, non-Zombie -- any listed subtype makes the target illegal'", "why": "three excluded subtypes"},
+    {"file": "src/cards/CardDatabase.cpp:1899", "function_or_struct": "params loader", "what": "accept a string (one entry; empty string = none) or an array of strings", "why": "Rend Flesh's existing row stays valid; Victim uses the array"},
+    {"file": "src/core/SpellEffects.h:79459", "function_or_struct": "MillRemovalTargetLegal", "what": "loop the list: any PermCountsAsSubtype(target, sub) -> false", "why": "the ONE legality predicate (enumerator, AIEngine cast arm :12576, TurnSolver :52829 / :89016, resolution :81404, main.cpp:8962 viewer, OffTurnResponses x4)"},
+    {"file": "src/main.cpp:8675-8676", "function_or_struct": "viewer target-effect text", "what": "join the list: 'destroyed (target non-Vampire, non-Werewolf, non-Zombie creature)'", "why": "the only string-typed consumer"},
+    {"file": "test/unit/test_ctl_w1_3.cpp:218", "function_or_struct": "W1-3 GftT / Rend test", "what": "CHECK(rend.params.destroy_target_non_subtype == std::vector<std::string>{\"Spirit\"})", "why": "type change"},
+    {"file": "src/cards/data/cards.json + src/cards/data/scryfall_reference.json", "function_or_struct": "card rows", "what": "the entry above; scryfall_reference row {cmc 2.0, keywords [], mana_cost {B}{B}, oracle_text, type_line Instant} (the Go for the Throat row shape, scryfall_reference.json:3991)", "why": "new card"}
+  ],
+  "implementation_steps": [
+    {"file": "src/cards/CardDatabase.h", "function": "struct CardParams (W1-3 block)", "approx_line": 156, "change": "Replace `std::string destroy_target_non_subtype;` with `std::vector<std::string> destroy_target_non_subtype;   // Rend Flesh {\"Spirit\"}; Victim of Night {\"Vampire\",\"Werewolf\",\"Zombie\"}: ANY listed subtype makes a target illegal`. Update the comment lines 161-163 to say 'the listed subtypes'. (Check sizeof(CardParams) is not pinned by a static_assert; grep `sizeof(CardParams)` -- if pinned, update it.)"},
+    {"file": "src/cards/CardDatabase.cpp", "function": "the removal-family params loader", "approx_line": 1899, "change": "```cpp\np.destroy_target_non_subtype.clear();\nif (params.contains(\"destroy_target_non_subtype\"))\n{\n    const auto& v = params[\"destroy_target_non_subtype\"];\n    if (v.is_string()) { if (!v.get<std::string>().empty()) { p.destroy_target_non_subtype.push_back(v.get<std::string>()); } }\n    else if (v.is_array()) { for (const auto& e : v) { p.destroy_target_non_subtype.push_back(e.get<std::string>()); } }\n}\n```"},
+    {"file": "src/core/SpellEffects.h", "function": "MillRemovalTargetLegal", "approx_line": 79459, "change": "```cpp\nfor (const std::string& sub : pp.destroy_target_non_subtype)\n{ if (PermCountsAsSubtype(target, sub)) { return false; } }\n```\n(replaces the two-line single-string test; PermCountsAsSubtype at :51248 already covers AnimatedAllTypes and the changeling convention)."},
+    {"file": "src/main.cpp", "function": "the viewer's target-effect description chain", "approx_line": 8675, "change": "```cpp\n: mill_removal && !def.params.destroy_target_non_subtype.empty()\n    ? [&]{ std::string s = \"destroyed (target \"; for (std::size_t k = 0; k < def.params.destroy_target_non_subtype.size(); ++k) { s += (k ? \", non-\" : \"non-\") + def.params.destroy_target_non_subtype[k]; } return s + \" creature)\"; }()\n```"},
+    {"file": "src/ai/duel/OffTurnResponses.inc", "function": "W1_3 family gates (:302, :698, :813, :923)", "approx_line": 302, "change": "NO EDIT (vector::empty() keeps compiling). Update the comment at :300 to read 'Go for the Throat / Rend Flesh / Victim of Night'."},
+    {"file": "test/unit/test_ctl_w1_3.cpp", "function": "TEST_CASE W1-3 Go for the Throat / Rend Flesh", "approx_line": 218, "change": "the vector comparison; plus the new test case below"},
+    {"file": "src/cards/data/cards.json; src/cards/data/scryfall_reference.json", "function": "card rows", "approx_line": 20600, "change": "add the entry after Rend Flesh; add the scryfall_reference row (alphabetical)"},
+    {"file": "scripts/audit_viewer_decisions.py", "function": "inert-key description map", "approx_line": 1606, "change": "extend the text: 'Rend Flesh's / Victim of Night's target FILTER (non-Spirit; non-Vampire/Werewolf/Zombie)' -- and check the script tolerates a list value for this key (it is a description-only entry, so it should)"}
+  ],
+  "viewer_decisions": [
+    {"choice": "which creature to destroy (either side, legal ones only)", "bucket": "target (creature board click)", "wiring": "existing removal-template target route; MillRemovalTargetLegal filters the offered set (main.cpp:8962)"},
+    {"choice": "duel off-turn: cast Victim in X's after-attackers / after-blockers / end-step window", "bucket": "the responder's window menu (W3-OFF)", "wiring": "existing OffTurnResponses menu; the human responder sees it as a window option"}
+  ],
+  "search_decisions": [
+    {"decision": "cast or not; which legal creature", "how searched": "one plan variant per target identity class (FoldedTargetNumbers, #MR) -- existing W1-3 route"},
+    {"decision": "duel: respond off-turn with Victim on which attacker / at the end step", "how searched": "W3-OFF responder menu options, scored by the duel window scorer (existing)"}
+  ],
+  "tests": [
+    {"what": "card data: Victim's destroy_target_non_subtype == {Vampire, Werewolf, Zombie}, max_mv == kDestroyAnyManaValue; Rend Flesh still == {Spirit}", "fails_without": "the array loader (a string-only params.value would throw on the array)"},
+    {"what": "legality: Bloodthrone Vampire (Vampire), Moonrage Brute (Werewolf), Diregraf Ghoul (Zombie) are illegal; Llanowar Elves and Ornithopter of Paradise (artifact creature -- legal for Victim, illegal for GftT) legal; an animated Mutavault (AnimatedAllTypes) illegal", "fails_without": "the loop over the list in MillRemovalTargetLegal (a single-subtype test misses Werewolf and Zombie)"},
+    {"what": "resolution: ResolveCreatureRemovalAt destroys Llanowar Elves, refuses Diregraf Ghoul (stays on the battlefield)", "fails_without": "the predicate change"},
+    {"what": "W3-OFF: the responder (duel, test_w3_off.cpp Fresh() board) holding Victim of Night is offered it at X's after-attackers window on a non-Zombie attacker and NOT on a Diregraf Ghoul attacker", "fails_without": "a separate-key design that forgot an OffTurnResponses gate (guards the vector choice)"}
+  ],
+  "unit_test_sketch": {
+    "model_on": "test/unit/test_ctl_w1_3.cpp TEST_CASE 'W1-3 Go for the Throat / Rend Flesh: ...' (line 212; helpers W3Def / W3Board / W3Put / W3Index) for the predicate; test/unit/test_w3_off.cpp (Maze of Ith responder cases, lines 150-190; helpers Load / Real / Fresh / Find) for the off-turn offer.",
+    "cases": [
+      "TEST_CASE(\"W1-3 Victim of Night: non-Vampire / non-Werewolf / non-Zombie; an all-types animation is all three\") { const CardDefinition& v = W3Def(\"Victim of Night\"); CHECK(v.params.destroy_target_creature_max_mv == CardParams::kDestroyAnyManaValue); CHECK(v.params.destroy_target_non_subtype == std::vector<std::string>{\"Vampire\",\"Werewolf\",\"Zombie\"}); GameState s = W3Board(); W3Put(s, \"Bloodthrone Vampire\", 31, 1); W3Put(s, \"Moonrage Brute\", 32, 1); W3Put(s, \"Diregraf Ghoul\", 33, 1); W3Put(s, \"Llanowar Elves\", 34, 1); W3Put(s, \"Ornithopter of Paradise\", 35, 1); W3Put(s, \"Mutavault\", 36, 1); s.battlefield[W3Index(s,36)].is_animated = true; auto legal = [&](int n){ return MillRemovalTargetLegal(s, 0, v, s.battlefield[W3Index(s,n)]); }; CHECK_FALSE(legal(31)); CHECK_FALSE(legal(32)); CHECK_FALSE(legal(33)); CHECK(legal(34)); CHECK(legal(35)); CHECK_FALSE(legal(36)); GameState r = s; ResolveCreatureRemovalAt(r, W3Index(r,33), v, 0, -1); CHECK(W3Index(r,33) >= 0); ResolveCreatureRemovalAt(r, W3Index(r,34), v, 0, -1); CHECK(W3Index(r,34) < 0); }  -- fails without the list loop (31/32/33 at least two of them legal) and without the array loader (throws at load).",
+      "TEST_CASE(\"W3-OFF Victim of Night joins the W1-3 off-turn removal family; never on a Zombie attacker\") -- responder side holds Victim + {B}{B} untapped; X attacks with Llanowar Elves and Diregraf Ghoul; at the after-attackers window the menu (OpponentResponses route used by the Maze cases) holds a Victim option targeting the Elves and none targeting the Ghoul. Fails without the family gate seeing the param."
+    ]
+  },
+  "deferrals": [],
+  "shared_with": [
+    "Go for the Throat (this deck, 1 copy; Swamps draft go-for-the-throat.json): same W1-3 route and W3-OFF family",
+    "Rend Flesh (Arcane): the field being generalised -- its row is unchanged (string still accepted)"
+  ],
+  "risks": [
+    "A changeling in a future opponent list must list every creature type in its cards.json subtypes (the pool convention, stated in Flamekin Bladewhirl's note); otherwise Victim would wrongly target it. No changeling exists in cards.json today.",
+    "A transformed / day-night Werewolf back face that loses the Werewolf type is read live (PermCountsAsSubtype on the permanent as it is now) -- correct by construction."
+  ],
+  "user_owned": []
+}

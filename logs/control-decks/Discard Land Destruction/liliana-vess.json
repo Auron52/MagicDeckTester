@@ -1,0 +1,228 @@
+{
+  "name": "Liliana Vess",
+  "scryfall": {
+    "mana_cost": "{3}{B}{B}",
+    "type_line": "Legendary Planeswalker \u2014 Liliana",
+    "oracle_text": "+1: Target player discards a card.\n\u22122: Search your library for a card, then shuffle and put that card on top.\n\u22128: Put all creature cards from all graveyards onto the battlefield under your control.",
+    "pt": null,
+    "loyalty": "5"
+  },
+  "decks": {"Discard Land Destruction": 2},
+  "tier": "Tier 3 overall: three new loyalty effects on the existing walker framework (loyalty_start / loyalty_abilities, ApplyLoyaltyAbility SpellEffects.h:22926, LoyaltyAbilityText :22791, enumeration TurnSolver.cpp:55467-56430, the two trailing-pass call sites TurnSolver.cpp:92896 / AIEngine.cpp:9721). +1 = Tier 3 only because the owner-choice targeted discard body (R8-B OwnerChoiceDiscard) does not exist yet; once R8-B lands the +1 is Tier 2. -2 = Tier 2 (PerformTutor with a derived any-card-to-top spec, the Sterling Grove activated_tutor precedent). -8 = Tier 2 (the P7/Portal both-graveyards reanimate primitives, ReanimateEligibleIn :53769 + PutCardOntoBattlefield under GraveyardEnterScope, in a mass loop). Nothing deferred.",
+  "goldfish_behaviour": "The passive opponent never attacks and casts nothing, so Liliana is never pressured and only ticks up. +1 (target opponent, the default and in practice the only autonomous target): the passive opponent sheds its own cleanup choice (opponentdeck::CleanupShedIndex, the Syphon Mind rule) -- its worst card; it draws each turn and plays only lands, so its hand stays near 7 and the discard matters only to the FREE-TURN LOCK (core/FreeTurns.h: a hand with no nonland card) and the lock veto (NoteDiscardLockVeto). With the opponent's hand empty the +1 still banks loyalty (never folded: a loyalty ability is not a spell that would only spend mana). -2: the main goldfish use -- a SEARCHED tutor-to-top of any library card (Tourach / Hypnotic Specter for clock, Sinkhole / Rain of Tears / Strip Mine for the lock, Mind Twist with Dark Ritual, Phyrexian Arena, the 2nd Liliana); the card is the next draw. -8 (reachable T+3 after casting: 5 -> 6 -> 7 -> 8): our creatures rarely die in goldfish (no opposing removal), so the graveyards hold mostly the passive opponent's DISCARDED creature cards (Hymn / +1 / Specter discards of its dealt hand) plus our own self-discards; the -8 takes them all under our control (summoning sick). Rare in goldfish; the search finds it when it pays.",
+  "duel_behaviour": "A five-mana card-advantage engine that must be protected. +1 every turn strips the opponent's hand by ITS OWN choice (weaker than Thoughtseize per activation, repeatable; pairs with Hymn / Specter / Tourach to empty the hand; each opposing discard grows Tourach). Order matters with Hypnotic Specter: the owner-choice +1 BEFORE a random Specter hit is better for us (the opponent pitches its worst card first, then the random hit lands on the better remainder) and a pre-combat +1 grows Tourach before it attacks -- main 1 is the natural slot, no second-main trigger. -2 finds the right answer for the matchup (Sinkhole / Rain of Tears vs a greedy mana base, Go for the Throat / Victim of Night vs a threat, Mind Twist when the opponent is full). -8 (after three +1s) steals every creature card in BOTH graveyards -- the opponent's dead threats and our own Specters / Tourachs (a reanimated Tourach was NOT kicked: its graveyard card is the base face, UnkickedSpellCard / kicked_base_name, so no kicked ETB; and two Tourachs reanimated together meet the legend rule once, after the whole -8). The opponent attacks Liliana (R2-33: the attacker's searched attack-a-planeswalker axis, TurnSolver.cpp:118075) and burns her (BurnPermanentTargetLegal; damage crosses as MsgKind::Loyalty). Duel pieces: (1) the +1's opponent half = the owner-choice body with the hidden-hand route's H6 (our lookahead models the opponent's pick with ChooseNonCleanupDiscardIndex on the zone-view sample; the executor records g_record_owner_discard so the owner discards its REAL card in its own process via DiscardOwner -- still the owner's provider order, named gap LDF-OWNER-DISCARD); (2) the +1 is a no-op in the duel until H1 stamps kZoneHand for this card (IsOpponentDiscardCard must learn the loyalty effect) -- the loyalty is still gained; (3) the discard's value to the lookahead is H3's hand counterfactual (FC-DISCARD); without it the search sees only the loyalty; (4) the -8 needs kZoneGraveyard in ZoneReadsOf, then every opposing card it takes crosses through the EXISTING DiffZones branch as Steal kStealReanimate (DuelZoneWire.cpp:270-285, the W3-ZN reanimate route) -- no new message; (5) the -2 reads only our own real library (nothing crosses; the card is NOT revealed, so it must not be marked m_public_known).",
+  "cards_json_entry": {
+    "name": "Liliana Vess",
+    "mana_cost": "{3}{B}{B}",
+    "types": ["Planeswalker"],
+    "supertypes": ["Legendary"],
+    "subtypes": ["Liliana"],
+    "keywords": [],
+    "oracle_text": "+1: Target player discards a card.\n\u22122: Search your library for a card, then shuffle and put that card on top.\n\u22128: Put all creature cards from all graveyards onto the battlefield under your control. [ALL clauses modelled. Enters with loyalty 5; one loyalty ability per turn at sorcery speed; legend rule engine-enforced (searched keep; a Liliana of the Veil is a different name and coexists). +1 target_player_discards_owner_choice 1: the TARGET PLAYER is searched (the opponent; ourselves only when the provider admits it -- DecisionProvider::OffersDiscardSelfTarget, MTG_UNPRUNED re-opens); the TARGET chooses the card (CR 701.8): the passive goldfish opponent by its cleanup policy (CleanupShedIndex), the opponent model in a duel lookahead (ChooseNonCleanupDiscardIndex), the real owner in a duel's real resolution (DiscardOwner); on a self target our card is a searched pin (one variant per distinct hand name). An empty hand discards nothing and the +1 still adds loyalty. -2 tutor_any_card_to_top: SEARCHED, one variant per distinct library card name; the library is shuffled, then the card is put on top, NOT revealed (owner-known top, never public). -8 reanimate_all_creatures_all_graveyards: every creature card in both graveyards enters under our control at once (owners kept: a stolen card that dies goes to its owner's graveyard, CR 400.3), each through the enter cascade; the legend rule and SBAs once after all have entered; a kicked creature returns unkicked.]",
+    "template": "custom",
+    "parameters": {
+      "loyalty_start": 5,
+      "loyalty_abilities": [
+        {"delta": 1, "effect": "target_player_discards_owner_choice", "amount": 1},
+        {"delta": -2, "effect": "tutor_any_card_to_top"},
+        {"delta": -8, "effect": "reanimate_all_creatures_all_graveyards"}
+      ]
+    }
+  },
+  "implementation_steps": [
+    {
+      "order": 1,
+      "file": "src/core/OpponentDiscard.h (R8-B -- skip this step if the 8 Rack integrator already landed it)",
+      "function": "OwnerChoiceDiscard (new), ResolveEachOtherPlayerDiscards (:346, refactored onto it)",
+      "approx_line": "346-382 (on wip/duel-hiddenhand the same function carries the H6 lines; FACTOR AFTER hiddenhand lands or carry its two H6 hunks into the new body)",
+      "change": "ONE owner-choice body, named and shaped exactly as R8-B (8rack-integration-plan.md row R8-B, ravens-crime.json cpp_changes[2]) so either implementation merges: `inline int OwnerChoiceDiscard(GameState& state, int controller, int who, int n, const std::string& src, const std::string& self_pin = std::string())`. Loop k < n: if DiscardableCount(state, who) == 0 break; pick `at`: (a) who == controller (self target) -> `self_pin.empty() ? ChooseActivationDiscardIndex(state, controller, src, std::string()) : PinnedDiscardIndex(state, controller, self_pin)` (unpinned = the human `discard` decision at a real resolution / the provider front; a stale pin falls back the same way, the Chandra +1 rule); (b) who == 1 && state.opponent_library_dealt (passive goldfish) -> opponentdeck::CleanupShedIndex(state, hand, 1, by_kind) with by_kind = FreeTurnHurdlesOn() && state.deck_has_free_turn; (c) duel receiver (DuelRecvHand(state) && DuelHiddenHandOn(), H6) -> ChooseNonCleanupDiscardIndex(state, who, src); else 0. Skip staged cards (the existing while loop). NoteDiscardLockVeto(state, who, {card}); DiscardIndices(state, controller, who, {at}, src) (owner's DiscardCardFromHand: madness / Tourach's 'whenever an opponent discards' watcher fire there). After the loop: LogDiscard(..., who == controller ? \"your choice\" : \"its own choice\"); and (H6) `if (discarded > 0 && who != controller && who == 1 && DuelRecvHand(state) && duelhook::g_record_owner_discard) duelhook::g_record_owner_discard(state, discarded);`. Return discarded. ResolveEachOtherPlayerDiscards becomes `OwnerChoiceDiscard(state, controller, 1 - controller, each, src)` + its unchanged 2HG second-head loop + its log (keep its log text so Syphon Mind's viewer history is byte-identical; move LogDiscard out of the body or give the body a `bool log` flag)."
+    },
+    {
+      "order": 2,
+      "file": "src/core/OpponentDiscard.h",
+      "function": "IsOpponentDiscardCard (:63) + a new LoyaltyDiscardsOpponent helper",
+      "approx_line": "58-66",
+      "change": "`inline bool LoyaltyDiscardsOpponent(const CardParams& p) { for (const auto& ab : p.loyalty_abilities) { if (ab.effect == \"target_player_discards_owner_choice\" || ab.effect == \"each_player_discards\") return true; } return false; }` (each_player_discards = 8 Rack's Liliana of the Veil +1: add both now so the integrator does not have to touch it twice) and `IsOpponentDiscardCard` returns `IsTargetedDiscard(p) || p.each_other_player_discards > 0 || p.target_player_discards_owner_choice > 0 /*R8-B*/ || LoyaltyDiscardsOpponent(p)`. Do NOT touch IsTargetedDiscard: it drives the CastFromHand post-pass (TurnSolver.cpp:63640) and EffectHandler.cpp:662, which must never see a walker. This one predicate is what the hidden-hand route's H1 line in ZoneReadsOf reads (`if (oppdiscard::IsOpponentDiscardCard(d.params)) bits |= kZoneHand;`), so the +1 gets the opponent's hand in the duel for free once H1 lands."
+    },
+    {
+      "order": 3,
+      "file": "src/cards/CardDatabase.h",
+      "function": "CardParams (tutor block)",
+      "approx_line": "2030 (beside tutor_to_top)",
+      "change": "`bool tutor_top_hidden = false;` -- DERIVED-SPEC ONLY (never read from cards.json, so no loader line and no kAuditedParams entry): a tutor_to_top whose card is NOT revealed (Liliana Vess -2; Vampiric Tutor later). Comment: Mystical / Enlightened / Worldly Tutor say 'reveal it', this one does not. Do NOT put tutor_to_top on Liliana's own params: ~30 provider sites (DecisionProviders.cpp 22351, 24181, 31454-32624, 46822 ...) read tutor_to_top on decklist cards as archetype signatures ('anti', Worldly Tutor lines) -- the Sterling Grove activated_tutor rationale (CardDatabase.h:7426-7432)."
+    },
+    {
+      "order": 4,
+      "file": "src/core/SpellEffects.cpp",
+      "function": "PerformTutor, the tutor_to_top branch",
+      "approx_line": "525-533",
+      "change": "`if (duelhook::t_track_public && !pp.tutor_top_hidden) { c.m_public_known = true; }` (was unconditional). Everything else unchanged: ShuffleAfterSearch BEFORE the put (\"then shuffle and put that card on top\", already the order at :521), library.insert(begin) marks the top owner-known (Library::KnownInsert), top_stacked_turn / top_stacked_card_number set (a deliberate stack). The EmitReveal at :549 is the owner's viewer history (disposition 'to top'): keep it (see risks for the human-duel viewer)."
+    },
+    {
+      "order": 5,
+      "file": "src/core/SpellEffects.h",
+      "function": "new AnyCardToTopTutorSpec() + forward declarations before ApplyLoyaltyAbility",
+      "approx_line": "beside the PerformTutor declaration (:5932) for the spec; beside DestroyAllLandsOf's declaration (:22913) for the two resolvers",
+      "change": "(a) `inline const CardParams& AnyCardToTopTutorSpec() { static const CardParams s = [] { CardParams p; p.tutor_to_top = true; p.tutor_top_hidden = true; return p; }(); return s; }` -- empty tutor_types = 'a card' (GenericTutorList: type_ok = tutor_types.empty()), tutor_optional false (a must-search; a whiff on an empty library still shuffles via HumanFailToFindShuffles). (b) `void ResolveTargetPlayerDiscardsLoyalty(GameState& state, int controller, const CardDefinition& walker, int amount, int target_pin);` -- NON-inline, defined in SpellEffects.cpp (step 7) because OpponentDiscard.h includes SpellEffects.h, so inline code here cannot call oppdiscard:: (the PerformTutor 'body in SpellEffects.cpp' precedent). (c) `inline int ReanimateAllCreatureCards(GameState& state, int controller, const std::string& src);` (defined in step 8, beside ReanimatePutPinned)."
+    },
+    {
+      "order": 6,
+      "file": "src/core/SpellEffects.h",
+      "function": "ApplyLoyaltyAbility (:22926) + LoyaltyAbilityText (:22791) + LoyaltyVariantSuffix (:22880)",
+      "approx_line": "new branches beside 'destroy_lands_target_player' (:23063); texts beside the W1-2 block (:22840)",
+      "change": "Branches: `else if (ab.effect == \"target_player_discards_owner_choice\") { ResolveTargetPlayerDiscardsLoyalty(state, controller, *d, std::max(1, ab.amount), elk_target); }` (elk_target = Action::enchant_target: 0 = the opponent, kAbilitySelfTarget = us -- the Ajani -7 encoding; ApplyCastLoyaltyActivation passes the default 0 = the opponent). `else if (ab.effect == \"tutor_any_card_to_top\") { PerformTutor(state, controller, AnyCardToTopTutorSpec(), cast_option, d->card.m_name.str() + \" -2\", /*human_repick=*/false); }` (cast_option = Action::tutor_target = the searched NAME; an empty pin -- human play -- takes PerformTutor's empty-target route, which asks g_play_tutor_chooser at a real resolution and takes the provider front only in the permitted greedy playout; a pinned name no longer in the library (a same-plan draw took it) is the existing fail-to-find + shuffle). `else if (ab.effect == \"reanimate_all_creatures_all_graveyards\") { ReanimateAllCreatureCards(state, controller, d->card.m_name.str()); }`. The loyalty is paid above (:22957) before the effect; the walker-death check at the end (:23860) bins Liliana after a -8 from exactly 8 or a -2 from exactly 2 (the ability still resolved, CR 113.7a -- order is unobservable here: Liliana is not a creature card). Texts: `\"target player discards a card (their choice)\"`, `\"search your library for a card; shuffle; put it on top\"`, `\"put all creature cards from all graveyards onto the battlefield under your control\"`. LoyaltyVariantSuffix: `if (e == \"tutor_any_card_to_top\") return tutor_target.empty() ? std::string() : \" -- \" + tutor_target;` and `if (e == \"target_player_discards_owner_choice\" && enchant_target == kAbilitySelfTarget) return \" -- you\";` (history labels / line-checker dedup; human menus carry one action each, re-asked at resolution)."
+    },
+    {
+      "order": 7,
+      "file": "src/core/SpellEffects.cpp (add `#include \"OpponentDiscard.h\"`)",
+      "function": "ResolveTargetPlayerDiscardsLoyalty (new)",
+      "approx_line": "after PerformTutor (~650)",
+      "change": "```\nvoid ResolveTargetPlayerDiscardsLoyalty(GameState& state, int controller, const CardDefinition& walker, int amount, int target_pin)\n{\n    // the activation-time pin (the ActivationDiscardPinScope both trailing passes install for this action)\n    const std::string self_pin = g_activation_discard_pin ? *g_activation_discard_pin : std::string();\n    g_activation_discard_pin = nullptr;   // consumed (the Chandra +1 discipline)\n    int planned = target_pin == kAbilitySelfTarget ? controller : 1 - controller;\n    // HUMAN PLAY: both players offered at resolution, the plan's target preselected (P20's HumanTargetIndex, factored so\n    // its discard_target_player gate does not apply to a walker: oppdiscard::AskHumanPlayerTarget(state, walker, controller, planned))\n    const int who = oppdiscard::AskHumanPlayerTarget(state, walker, controller, planned);\n    const std::string src = walker.card.m_name.str() + \" +1\";\n    (void)oppdiscard::OwnerChoiceDiscard(state, controller, who, amount, src, who == controller ? self_pin : std::string());\n}\n```\nFactor OpponentDiscard.h:112 HumanTargetIndex into an ungated `AskHumanPlayerTarget(state, def, controller, planned)` (the g_play_target_chooser call) and keep HumanTargetIndex as `def.params.discard_target_player ? AskHumanPlayerTarget(...) : planned` (byte-identical for P20). No RealHandScope here: an owner-choice discard never reveals or reads the real hand in our process (the owner picks in its own, H6)."
+    },
+    {
+      "order": 8,
+      "file": "src/core/SpellEffects.h",
+      "function": "ReanimateAllCreatureCards (new)",
+      "approx_line": "after ReanimatePutPinned (:53951-53980)",
+      "change": "```\ninline int ReanimateAllCreatureCards(GameState& state, int controller, const std::string& src)\n{\n    GyReanimateFilter f;            // default = any creature card (UpkeepGyReanimateFilter's shape)\n    struct Pick { int owner; Card card; };\n    std::vector<Pick> picks;\n    for (int pass = 0; pass < 2; ++pass)          // ours, then the opponent's (APNAP-ish order is unobservable)\n    {\n        const int owner = pass == 0 ? controller : 1 - controller;\n        if (owner < 0 || owner >= (int)state.players.size()) continue;\n        auto& gy = state.players[owner].graveyard;\n        for (int i = (int)gy.size() - 1; i >= 0; --i)\n            if (ReanimateEligibleIn(gy[i], f, owner, controller)) { picks.push_back({owner, gy[i]}); gy.erase(gy.begin() + i); }\n    }\n    if (picks.empty()) return 0;\n    {\n        GyEnterBatchScope one_event;   // ONE simultaneous event (Celes-style 'one or more' watchers fire once)\n        for (const Pick& p : picks)\n        { GraveyardEnterScope from_gy; PutCardOntoBattlefield(state, controller, p.card, src, 0, false, p.owner, false, false); }\n    }\n    EnforceLegendRule(state, controller);      // once, after the whole event (two Tourachs -> the searched keep)\n    DrainPendingZeroToughness(state);\n    if (g_play_event_sink && !g_tap_speculating) EmitPlayEvent(state.turn_number, \"return\", src + \" -8: \" + std::to_string(picks.size()) + \" creature card(s) from all graveyards\");\n    return (int)picks.size();\n}\n```\nAll cards leave the graveyards BEFORE any enters (a reanimated creature's ETB must not see the others still in a graveyard). ReanimateEligibleIn already handles our numbers, the passive opponent's band and duel projections (kDuelProjectionBase), excludes tokens, and reads the definition (ZoneCard: an MDFC's front face). Put in graveyard order reversed back to original (reverse `picks` per owner) so the enter order is deterministic in both worlds. 2HG: the second head has no modelled graveyard (disclosed)."
+    },
+    {
+      "order": 9,
+      "file": "src/ai/TurnSolver.cpp",
+      "function": "CollectActions, the planeswalker loyalty loop",
+      "approx_line": "three new branches beside 'wish_artifact_or_own_exile' (:55973) / 'destroy_lands_target_player' (:56108); each ends in `continue` (emitted per variant)",
+      "change": "+1 `target_player_discards_owner_choice`: TARGET axis on enchant_target. Opponent (0): ALWAYS one variant, never folded -- an empty opposing hand still banks the loyalty (eval: DiscardableCount(state, opp) > 0 ? DMG/2 : 1, ordering only). Self (kAbilitySelfTarget): only when `HumanPlayActive() == false && (DecisionUnpruned() || ResolveProvider(state).OffersDiscardSelfTarget(state, *pd))` (the P20 restriction hook, reused with the walker's def: its default admits the self target exactly when our hand holds a madness card -- never in this deck); crossed with our discarded card: `dpins = any_card ? ActivationDiscardClasses(state, *pd) : {\"\"}` (the Chandra +1 code at :56188-56194), one action per pin on Action::discard_name, eval 0. HUMAN PLAY: ONE action (enchant_target 0), the target asked at resolution over both players and our card (if self) by the `discard` decision. -2 `tutor_any_card_to_top`: autonomous: one action per distinct name of `RankedTutorCandidates(ResolveProvider(state), state, me, AnyCardToTopTutorSpec())` (already deduped/provider-ORDERED; the Grove hand-lead code at :45846-45850), tutor_target = name, eval = DMG/2 - k (ordering only: the playout beyond the horizon takes the provider front); none when the library is empty (a whiff only loses loyalty: dominated by not activating). HUMAN PLAY: one action with an empty pin (the name is asked at resolution by PerformTutor's chooser; no library contents on the menu). -8 `reanimate_all_creatures_all_graveyards`: one action; SOUND FOLD (autonomous only): skip when no creature card is in either graveyard AND none can reach one before the trailing activation (no creature on the battlefield, no creature card in either hand) -- the plan's earlier removal / Hymn can feed it; eval = sum over graveyard creature cards of printed power * DMG (floor 1). The loop's own guards already give once per turn per walker (loyalty_activated_this_turn) and cost payability (:55481); sorcery speed = main-phase enumeration only; plan exclusivity per walker = the sac_source_id family key (:65708)."
+    },
+    {
+      "order": 10,
+      "file": "src/ai/TurnSolver.cpp :92886-92897 and src/ai/AIEngine.cpp :9710-9722 (the two trailing passes, lockstep)",
+      "function": "ActivateLoyalty apply",
+      "approx_line": "the `if (p18_tda)` scope block",
+      "change": "Install the discard pin for a self-target +1 too: after the p18_tda block add `else if (!a.discard_name.str().empty()) { _discard_pin.emplace(&a.discard_name.str()); }` in BOTH passes (no other loyalty action sets discard_name today, so every existing walker is byte-identical). ApplyLoyaltyAbility already receives enchant_target (the +1 target) and tutor_target (the -2 name) in both passes."
+    },
+    {
+      "order": 11,
+      "file": "src/ai/TurnSolver.cpp :53354-53420",
+      "function": "the walker cast-variant table (SearchesWalkerCastActivation)",
+      "approx_line": "after the 'draw_lose_life' row",
+      "change": "`else if (ab.effect == \"target_player_discards_owner_choice\") { extra = DMG / 2; }` -- the cast-turn +1 at the OPPONENT (ApplyCastLoyaltyActivation passes elk_target 0). The -2 (needs a name pin) and the self target (needs a discard pin) are deliberately absent, as Sorin's +1 is: no cast-rider field carries their pins; they are reached from the next main phase. The -8 is never payable on the cast turn (5 < 8). The generic gate is MTG_WALKER_CAST_ACTIVATE (default OFF): the Discard LD provider should return true from SearchesWalkerCastActivation (the CritterLifegain precedent): it only ADDS lines (cast + same-turn +1), so it is completeness, not a lossy lever -- without it a goldfish game with no second main can never activate Liliana the turn she is cast."
+    },
+    {
+      "order": 12,
+      "file": "src/duel/DuelZoneWire.cpp",
+      "function": "ZoneReadsOf",
+      "approx_line": "89-104",
+      "change": "`for (const auto& ab : p.loyalty_abilities) { if (ab.effect == \"reanimate_all_creatures_all_graveyards\") bits |= kZoneGraveyard; }` (beside the Portal line :103). The hand bit comes from H1's IsOpponentDiscardCard line once wip/duel-hiddenhand lands (step 2 makes the predicate see the +1); until then the +1 is a duel no-op apart from the loyalty. Nothing else is new on the wire: the -8's stolen cards cross through DiffZones' existing kStealReanimate branch (:270-285); the +1's real discard is H6's DiscardOwner."
+    },
+    {
+      "order": 13,
+      "file": "src/runner/GoldFishRunner.cpp",
+      "function": "DeckMayLockOpponent (:765), DeckLockNeedsLandStrip (:807), DeckGraveyardReaders (:942)",
+      "approx_line": "787-790, 816-818, 1044-1046",
+      "change": "Lock trait + the land-strip certificate's 'our turn leaves its hand alone' precondition (SOUNDNESS: missing it makes the certificate trust a hand the +1 can change): add `|| LoyaltyDiscardsOpponent(p)` to both P20 conditions -- simplest: include core/OpponentDiscard.h and replace both explicit P20 param lists with `oppdiscard::IsOpponentDiscardCard(p)` (identical for every existing card; picks up R8-B's param too). EOT dominance graveyard axis (SOUNDNESS-CRITICAL, 'a reader with no bit drops reachable lines'): in the main-deck loop add `for (const auto& la : p.loyalty_abilities) { if (la.effect == \"reanimate_all_creatures_all_graveyards\") m |= GyR_BothCreatureNames; }`."
+    },
+    {
+      "order": 14,
+      "file": "src/ai/duel/DuelProviders.cpp",
+      "function": "the OpponentProfile builder (hand_disruption, :337)",
+      "approx_line": "337",
+      "change": "SHARED deck-level fix (not Liliana's alone): hand_disruption counts only Sire / Neheb today, so an opponent facing this deck (Hymn x4, Mind Twist, Specter x4, Tourach x4, Liliana x2) believes it faces no discard and keeps its land-drop prune (USER 2026-12-19's exception exists exactly for discard decks). Count `oppdiscard::IsOpponentDiscardCard(p)` cards (and the Specter / Tourach params once those drafts land). Flag to the integrator; it moves other duels (any list holding a P20 card), so validate as a play change."
+    },
+    {
+      "order": 15,
+      "file": "scripts/audit_viewer_decisions.py",
+      "function": "expected_for_card (:3085-3100) + modeled_tokens (:3188-3250)",
+      "approx_line": "3085, 3192, 3225, 3240",
+      "change": "loyalty_effects rows: 'target_player_discards_owner_choice' -> exp {'target', 'discard'} and modeled 'target' + 'discard'; 'tutor_any_card_to_top' -> 'search' (both functions)."
+    },
+    {
+      "order": 16,
+      "file": "src/cards/data/cards.json",
+      "function": "new entry",
+      "approx_line": "alphabetical",
+      "change": "the cards_json_entry above. Deck provider (Discard LD, a new DuelBase/Generic subclass): OffersDiscardSelfTarget default (inherited), SearchesWalkerCastActivation true (step 11)."
+    }
+  ],
+  "cpp_changes": [
+    {"file": "src/core/OpponentDiscard.h", "function_or_struct": "OwnerChoiceDiscard (R8-B), IsOpponentDiscardCard, LoyaltyDiscardsOpponent, AskHumanPlayerTarget", "what": "the shared owner-choice body (steps 1-2, 7)", "why": "the target chooses the card; one body for Syphon Mind, Raven's Crime, Wrench Mind, both Lilianas"},
+    {"file": "src/cards/CardDatabase.h", "function_or_struct": "CardParams::tutor_top_hidden", "what": "derived-spec bool", "why": "an unrevealed tutor-to-top must not become public in a duel NC game"},
+    {"file": "src/core/SpellEffects.cpp", "function_or_struct": "PerformTutor; ResolveTargetPlayerDiscardsLoyalty", "what": "public mark gated; the +1 resolver (non-inline, reaches oppdiscard::)", "why": "steps 4, 7"},
+    {"file": "src/core/SpellEffects.h", "function_or_struct": "ApplyLoyaltyAbility, LoyaltyAbilityText, LoyaltyVariantSuffix, AnyCardToTopTutorSpec, ReanimateAllCreatureCards", "what": "three effect branches + texts + the mass reanimate", "why": "steps 5, 6, 8"},
+    {"file": "src/ai/TurnSolver.cpp", "function_or_struct": "loyalty enumeration, cast-variant table, rollout trailing pass", "what": "searched variants (target x own pin; tutor name; -8 fold); pin install", "why": "no greedy pick in the window: every choice is a variant"},
+    {"file": "src/ai/AIEngine.cpp", "function_or_struct": "executor trailing pass :9710-9722", "what": "the same discard-pin install", "why": "lockstep"},
+    {"file": "src/duel/DuelZoneWire.cpp", "function_or_struct": "ZoneReadsOf", "what": "kZoneGraveyard for the -8 (hand via H1)", "why": "the -8 must see the opposing graveyard"},
+    {"file": "src/runner/GoldFishRunner.cpp", "function_or_struct": "DeckMayLockOpponent, DeckLockNeedsLandStrip, DeckGraveyardReaders", "what": "loyalty-effect scans", "why": "free-turn trait + certificate soundness + EOT dominance soundness"},
+    {"file": "src/ai/duel/DuelProviders.cpp", "function_or_struct": "OpponentProfile hand_disruption", "what": "count P20 / loyalty discard cards", "why": "the opponent's land-drop prune must know it faces discard (shared deck-level)"},
+    {"file": "scripts/audit_viewer_decisions.py", "function_or_struct": "manifest rows", "what": "target/discard/search tokens for the new effects", "why": "5h viewer gate stays exhaustive"}
+  ],
+  "viewer_decisions": [
+    {"choice": "which loyalty ability (or none)", "bucket": "A: plan menu main_phase, `loyalty` sub-decision (LoyaltyAbilityText)", "wiring": "existing; one action per ability in human play"},
+    {"choice": "+1: target player", "bucket": "A: `target` (player) -- g_play_target_chooser over both players, the plan's target preselected", "wiring": "AskHumanPlayerTarget (P20's HumanTargetIndex, factored ungated) at resolution"},
+    {"choice": "+1 on ourselves: which card we discard", "bucket": "A: `discard` (ChooseActivationDiscardIndex unpinned -> the human non-cleanup discard decision)", "wiring": "existing route via OwnerChoiceDiscard's self branch"},
+    {"choice": "+1 at the passive goldfish opponent: its card", "bucket": "none (the opponent's own choice, CleanupShedIndex); logged as 'the opponent discards X (its own choice)'", "wiring": "n/a"},
+    {"choice": "-2: which card", "bucket": "A: `search` / tutor decision (AskHumanTutorPick from PerformTutor's empty-target route)", "wiring": "human play emits the -2 with an empty pin, asked at resolution over the live library"},
+    {"choice": "-8", "bucket": "none (no choice; legend rule keep with two Tourachs is the existing legend prompt)", "wiring": "existing"},
+    {"choice": "duel, human vs engine: the ENGINE's Liliana +1 targets the human -- the human chooses its own discard", "bucket": "B (owned by R9 / LDF-OWNER-DISCARD): DiscardOwner applies in the human's process through ChooseNonCleanupDiscardIndex; it reaches the viewer's discard chooser only if g_play_discard_chooser is installed on the applying thread (DuelZoneWire.cpp:351 notes it is unverified)", "wiring": "verify / wire in R9; until then the human's card is the provider's pick (a viewer gap to disclose)"},
+    {"choice": "duel, human plays Discard LD: +1 at the engine opponent", "bucket": "none for the human (the engine owner picks in its own process)", "wiring": "H6 DiscardOwner"}
+  ],
+  "search_decisions": [
+    {"decision": "cast Liliana (and, with the provider opt-in, +1 at the opponent the same turn)", "how searched": "cast + cast-variant (step 11)"},
+    {"decision": "which ability each turn, or none", "how searched": "ActivateLoyalty actions beside the idle pass (do-nothing always stays)"},
+    {"decision": "+1 target player", "how searched": "enchant_target axis {opponent, self}; self restricted by OffersDiscardSelfTarget (provider RESTRICTION, MTG_UNPRUNED re-opens)"},
+    {"decision": "+1 self: our discarded card", "how searched": "ActivationDiscardClasses pins on Action::discard_name"},
+    {"decision": "+1 opponent: its card", "how searched": "NOT ours: its policy (goldfish CleanupShedIndex; duel lookahead ChooseNonCleanupDiscardIndex on each K sample; real game its own process)"},
+    {"decision": "-2 card name", "how searched": "one variant per distinct library name (RankedTutorCandidates over AnyCardToTopTutorSpec: provider-ordered, never narrowed)"},
+    {"decision": "legend rule with the 2nd Liliana / two reanimated Tourachs", "how searched": "existing searched LegendKeepPick in EnforceLegendRule (a fresh Liliana can activate again the same turn: per-object loyalty_activated_this_turn)"}
+  ],
+  "unit_test_sketch": {
+    "model_on": "test/unit/test_ctl_w1_2.cpp (W12Put / W12Loyalty / W12Plan helpers, the Ajani -7 and Sorin rollout==executor cases :589-688) for the walker mechanics; test/unit/test_ctl_p20.cpp (BaseP20 / GiveOpp / HandNumbers / CollectActionsForTest, the Syphon Mind case :394) for the owner-choice discard; test/unit/test_ctl_w1_8.cpp (:456, Portal upkeep: Real() numbers in both graveyards, owner kept) for the -8. New file test/unit/test_ctl_discardld_vess.cpp, added to the unit list in CMakeLists.txt (beside test_ctl_w1_2.cpp at :666).",
+    "asserts": [
+      "params: Lookup(\"Liliana Vess\") has loyalty_start 5 and the three effects in order (fails without the cards.json entry).",
+      "+1 goldfish: opponent_library_dealt = true, opponent hand {Forest 100001, Lightning Bolt 100002, Shivan Dragon 100003}; ApplyLoyaltyAbility(s,0,50,0,0) -> opponent hand size 2, the discarded number == CleanupShedIndex's pick on the pre-state hand, loyalty 6 (fails without OwnerChoiceDiscard / the branch).",
+      "+1 with the opponent's hand EMPTY: still offered by CollectActionsForTest (an ActivateLoyalty with loyalty_ability 0, enchant_target 0) and applying it gives loyalty 6, nothing discarded (fails if the P20 empty-hand no-op fold is copied onto the walker).",
+      "+1 target axis: GenericProvider -> exactly one +1 action (target 0); with test_ctl_p20.cpp's SelfDiscardProvider and two distinct names in our hand -> +1 actions with enchant_target == kAbilitySelfTarget, one per name (discard_name set), plus the opponent one (fails without the axis / ActivationDiscardClasses cross).",
+      "+1 self lockstep: plan {+1 self, discard_name \"Swamp\"}: TurnSolver::ApplyPlan and the executor (MtgTestSeam::CommitPhasePlan + TakeTurn) both leave the Swamp in our graveyard and the other card in hand (fails without the pin install in BOTH trailing passes).",
+      "+1 duel H6 (after hiddenhand lands): state.duel_send_zones |= 0x80, opponent hand sample {A,B}: the opponent's discarded card == ChooseNonCleanupDiscardIndex's pick, never hand[0] by default; with a counting stub in duelhook::g_record_owner_discard it is called once with 1 (fails without the H6 lines in the shared body).",
+      "-2 enumeration: library {Sinkhole x2, Mind Twist, Swamp x5} -> exactly three -2 actions with tutor_target {Sinkhole, Mind Twist, Swamp} (dedup), none with an empty library (fails without the per-name fan / the empty fold).",
+      "-2 resolution: pin \"Mind Twist\" -> library.front().m_name == \"Mind Twist\", library size unchanged, loyalty 3, library.KnownAt(0) true, top_stacked_card_number == its number; with duelhook::t_track_public = true the card's m_public_known stays FALSE (fails without tutor_top_hidden); rollout and executor agree on the top card (same ShuffleAfterSearch ordinal).",
+      "-8 resolution: loyalty 8; our graveyard {Hypnotic Specter 10, Swamp 11}, opponent graveyard {Goblin Guide 100030, Lightning Bolt 100032}; after the -8: Specter and Goblin Guide on the battlefield under controller 0, Goblin Guide owner_index 1, both entered_this_turn, Swamp and Bolt still in the graveyards, Liliana gone (loyalty 0 -> graveyard) (fails without ReanimateAllCreatureCards / the death check ordering).",
+      "-8 legend + kicker: two Tourach, Dread Cantor (base face) in our graveyard -> after the -8 exactly one Tourach on the battlefield, the other in our graveyard (legend rule once, after the event), and the opponent's hand size unchanged (an unkicked Tourach's ETB does not fire) (fails if the legend rule runs per put or if the kicked ETB fires).",
+      "-8 fold: no creature card in any graveyard, hand or battlefield -> no -8 action autonomously; HumanPlayActive -> offered (fails without the fold / without the human exemption).",
+      "traits: DeckMayLockOpponent and !DeckLockNeedsLandStrip for a list {Liliana Vess, Swamp}; DeckGraveyardReaders has GyR_BothCreatureNames; duel::ZoneReadsOf(Liliana Vess) has kZoneGraveyard (fails without steps 12-13)."
+    ]
+  },
+  "tests": [
+    {"what": "+1 owner-choice in goldfish, loyalty gained on an empty hand", "fails_without": "OwnerChoiceDiscard + the never-fold rule"},
+    {"what": "+1 target axis and the self pin, rollout == executor", "fails_without": "the axis + the pin install in both trailing passes"},
+    {"what": "-2 per-name fan, top placement, owner-known not public", "fails_without": "AnyCardToTopTutorSpec + tutor_top_hidden"},
+    {"what": "-8 both graveyards, owners kept, legend rule once, unkicked Tourach", "fails_without": "ReanimateAllCreatureCards"},
+    {"what": "deck traits / ZoneReadsOf / gy reader mask", "fails_without": "steps 12-13"}
+  ],
+  "deferrals": [],
+  "shared_with": [
+    "Liliana of the Veil (8 Rack, R8-F): the SAME owner-choice body for its +1 opponent half (each_player_discards); both effect names added to LoyaltyDiscardsOpponent in one go; both reuse ActivationDiscardClasses for OUR card; the legend rule is by name (Vess and LotV coexist).",
+    "Raven's Crime / Wrench Mind (8 Rack, R8-B): OwnerChoiceDiscard(state, controller, who, n, src[, self_pin]) and the target_player_discards_owner_choice name -- this loyalty effect uses the CardParams field's name so the integrator can merge either implementation.",
+    "Syphon Mind (Reduce Cost Sorceries): the body is factored out of its ResolveEachOtherPlayerDiscards; must stay byte-identical.",
+    "Hymn to Tourach / Mind Twist (this deck, Swamps): the P20 target hook OffersDiscardSelfTarget and HumanTargetIndex (factored to AskHumanPlayerTarget); the lock-trait list.",
+    "wip/duel-hiddenhand H1/H3/H6: the duel half (hand on the wire via IsOpponentDiscardCard, the hand counterfactual, the owner-choice model + RecordOwnerDiscard). Conflict: H6 edits ResolveEachOtherPlayerDiscards -- factor after it lands.",
+    "Tourach, Dread Cantor (this deck): its 'whenever an opponent discards' counter fires from the +1 through DiscardCardFromHand (in the duel: in the owner's process -- the Tourach draft owns that cross-side watcher); its kicked ETB must stay off on a -8 return.",
+    "Hypnotic Specter (this deck): random discard after the owner-choice +1 is the better order (main 1).",
+    "Reanimate / Animate Dead (Grandeur, P7) and Portal to Phyrexia (W1-8): ReanimateEligibleIn, the kStealReanimate duel crossing, GyR_BothCreatureNames.",
+    "Sterling Grove / Mystical / Enlightened / Worldly / Personal Tutor: PerformTutor's to-top route (the derived-spec precedent is Grove's activated_tutor); Vampiric Tutor would reuse tutor_top_hidden.",
+    "Ajani Vengeant -7 (Boros Control): the enchant_target player encoding {0, kAbilitySelfTarget}; Karn -2 (Artifact Destruction): the tutor_target name pin on a loyalty action; Chandra Ablaze +1 (Madness): the discard pin on a loyalty action."
+  ],
+  "risks": [
+    "The include direction: OpponentDiscard.h includes SpellEffects.h, so the +1 resolver must be a non-inline function in SpellEffects.cpp (step 7). An inline definition in a header would only link where OpponentDiscard.h happens to be included.",
+    "Walker value in the search: nothing values loyalty statically. It is hashed (TurnSolver.cpp:767) and dominance-compared (:82465), but no leaf term reads it, in goldfish or in the duel's scoring. A walker's worth arrives only through activations inside the depth window and the playout. The -8 threat is therefore invisible until it is reachable within depth, and in the duel our block search defends Liliana only under MTG_DUEL_PW_LEAF, which is USER-owned and default OFF (R2-33). With it OFF, our Specters and Tourachs never block to save her. That is existing USER-owned valuation work, not a new lever.",
+    "A pin planned on the pre-plan board can go stale before the trailing activation (a same-plan draw takes the -2's named card; a same-plan cast takes the self +1's pinned card). PerformTutor's drift guard then fails to find and shuffles. The discard falls back to the unpinned route, the existing Chandra and Grove behaviour, and is counted by g_activation_discard_unpinned. The deck has no same-turn cantrip, so this should be rare.",
+    "Self-target restriction premise: discarding our own card beats making the opponent discard only when we profit from discarding (madness), which OffersDiscardSelfTarget's default already admits. There is a second case in the duel, though: with our hand EMPTY, self-target is the 'loyalty only' +1, and it beats targeting the opponent when the opponent profits from discarding (madness cards, Library of Leng, Wild Mongrel; the Madness deck as opponent). Recommended completeness add, default ON with no USER question: in a duel, emit the self variant when our hand is empty and the opposing list holds a discard payoff.",
+    "-8 enters creatures one at a time under a batch scope, the Reveillark precedent, not truly simultaneously. A 'whenever another creature enters' watcher that enters EARLY in the loop does see the later ones. One that enters LATE misses the earlier ones, and CR 603.6a says it should see them. No card in this deck has such a watcher, but a duel opponent's reanimated creature might (disclose). An opposing creature's own ETB choices go through PutCardOntoBattlefield's kEtbKxHeuristic, the same existing rule as P7 Reanimate.",
+    "Human-duel viewer: PerformTutor emits the searched card into the reveal sinks. If the engine side's -2 history reaches the human's viewer, the hidden name leaks. The same path already exists for Demonic Tutor; check the duel viewer's filter during the 5h audit.",
+    "Branching: up to ~17 distinct library names for the -2, plus the +1 and the -8, on every Liliana turn. A provider may ORDER the names (or prune with USER sign-off, data first); the tutor axis has no width since 2026-11-22.",
+    "The opponent profile's hand_disruption miscount (step 14) predates this card and is deck-level. Fixing it moves the duels of every list that holds a P20 card."
+  ],
+  "user_owned": [
+    "None new. OffersDiscardSelfTarget's default (opponent only unless a madness card) is the existing P20 completeness rule, reused; the duel empty-hand self variant (risks) ADDS lines, so it is default ON. MTG_DUEL_PW_LEAF (R2-33) stays the USER's existing open valuation lever; it matters more for this deck (a 5-mana walker with blockers available)."
+  ],
+  "second_main": "Main-1 card. The pre-combat +1 grows Tourach before it attacks, and the owner-choice discard should come before a random Specter hit. No combat-enabled play is added, so no second-main trigger is needed. The provider's SearchesWalkerCastActivation opt-in (step 11) is what gives the cast turn's +1."
+}

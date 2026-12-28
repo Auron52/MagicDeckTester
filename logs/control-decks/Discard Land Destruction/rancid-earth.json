@@ -1,0 +1,163 @@
+{
+ "name": "Rancid Earth",
+ "scryfall": {
+  "mana_cost": "{1}{B}{B}",
+  "type_line": "Sorcery",
+  "oracle_text": "Destroy target land.\nThreshold \u2014 If there are seven or more cards in your graveyard, instead destroy that land and Rancid Earth deals 1 damage to each creature and each player.",
+  "pt": null
+ },
+ "tier": "Tier 2: a new RIDER param on the live P1a route (the Molten Rain / Roiling Terrain rider shape) that calls the existing shared sweeper PerformDamageEachCreatureAndPlayer (SpellEffects.h ~31570; Pyrohemia / Rolling Earthquake / Jaya), plus one new graveyard-reader bit (GyR_SelfSize) so the TT / dominance keys can see the threshold switch, plus adding the param to the existing sweeper-hazard predicates. No threshold reader exists to reuse: the only graveyard-count conditions in the tree are Cephalid Coliseum's ThresholdLoot liveness (SpellEffects.h ~56661, `graveyard.size() < 7`) and Visions of Beyond's draw_if_any_graveyard_at_least (SpellDrawCount ~703). Neither is a param this card can share; inline the `>= 7` test in the rider (or add a one-line `inline bool HasThreshold(const GameState&, int controller)` beside SpellDrawCount and make ThresholdLoot's check call it too -- optional tidy-up, byte-identical).",
+ "rules_notes": [
+  "Threshold is checked AS THE SPELL RESOLVES, before anything happens (it selects which effect happens, an 'instead' replacing the whole first sentence). Rancid Earth itself is on the stack, so it is not counted; a land it destroys (even one of ours) is not yet in the graveyard when the check is made. Verified in both worlds: the executor's MoveToGraveyard runs AFTER ResolveDestroyTarget (EffectHandler.cpp ~605-606), and the rollout files the resolved sorcery AFTER its resolver (TurnSolver.cpp ~89929 resolver, ~89949 graveyard).",
+  "CR 608.2b: target gone / illegal at resolution -> the spell does not resolve: NO damage either, threshold or not (the ResolveDestroyTargetSpec false return already suppresses every rider).",
+  "Indestructible target: the spell resolves, the land stays, the damage still happens (it does not depend on the destroy).",
+  "The damage is ONE event from a black sorcery we control: 1 to every creature on both sides (ours included: Tourach, Dread Cantor 2/1 dies unless it has a counter; Hypnotic Specter 2/2 and Helldozer 6/5 survive), then 1 to each player (us included). It is mandatory once threshold is on -- the caster cannot choose the plain mode.",
+  "Both players reaching 0 in the one event is a DRAW (CR 104.4a); the shared helper already models it on the armed path; on the unarmed path own death is read by OpponentHasLost via own_death_live (true on every duel side, DuelChannel.cpp ~4325)."
+ ],
+ "goldfish_behaviour": "Below threshold: exactly Stone Rain (free-turn lock + spawn land requirement; lock trait already IN through the Land mask). At threshold: the same land destruction plus 1 damage to the opponent (per head in 2HG: OpponentHeads), 1 to each opponent spawn, 1 to each of OUR creatures (Tourach dies), and 1 to us. The opponent damage is real goldfish value (the kill clock). Our 1 point is inert in the goldfish for this deck: own_death_live is false unless the deck arms the damage-event model (GoldFishRunner.cpp ~2541: only Tamanoa / pain-land / lifegain-replacement cards arm it), and the passive opponent never hits us. Second-main relevant (2c-bis) at threshold: casting AFTER combat lets an X/1 (Tourach) attack first; casting before combat clears an opposing X/1 spawn blocker (goldfish never blocks, so in the goldfish only the first matters).",
+ "duel_behaviour": "Below threshold: mana denial priced by the W3-LDF land counterfactual (no trait gate; joins automatically). At threshold it is also a 1-damage sweeper: kills Merfolk lords / 1-toughness Stompy creatures / mana dorks and pings both faces, and it kills our own Tourach. Both effects flow through the shared helper in our side's state; the opponent sees deaths and life through the channel (Pyrohemia / Rolling Earthquake precedent). Own death: own_death_live is true on every duel side, so a cast that kills us is scored as such by the rollout (no prune needed). The OPPONENT'S response menu must know the spell damages its creatures (opresp SpellDamagesOurCreatures: a regeneration shield in response) -- see implementation_steps. The search sees the threshold switch because the resolver reads the live graveyard in both worlds, and (after step 5) the TT / dominance keys fold the graveyard size.",
+ "cards_json_entry": {
+  "name": "Rancid Earth",
+  "mana_cost": "{1}{B}{B}",
+  "types": ["Sorcery"],
+  "subtypes": [],
+  "keywords": [],
+  "oracle_text": "Destroy target land.\nThreshold \u2014 If there are seven or more cards in your graveyard, instead destroy that land and Rancid Earth deals 1 damage to each creature and each player. [P1a TYPED DESTROY-TARGET ROUTE (SpellEffects.h DestroyTargetSpec / ResolveDestroyTarget, both worlds): the single target is a SEARCHED cast axis -- one cast variant per identity class of legal target, either side, pinned FV<n>; the provider may only restrict / order it (root: the USER's S13 own-target prune, MTG_UNPRUNE=counterdestroy restores our own targets; human play is offered every class); no legal target -> not castable. CR 608.2b: gone or illegal on resolution -> the spell does not resolve (no damage either). THRESHOLD: destroy_target_threshold_damage_each 1 -- the caster's graveyard is counted AS IT RESOLVES, before the destroy (Rancid Earth is on the stack and not counted; the destroyed land is not yet there); at 7+ the land is destroyed and then ONE damage event deals 1 to each creature (both sides, ours included) and each player through the shared PerformDamageEachCreatureAndPlayer (Pyrohemia's helper: simultaneous creature damage, one lethality check, then the players; both players to 0 is a draw). Mandatory once threshold is on. The graveyard SIZE is folded into the search keys (GyR_SelfSize) so two states either side of threshold never merge. GOLDFISH: in the free-turn lock trait; at threshold also 1 to the opponent (per head). DUEL: the lost land is priced by the W3-LDF land counterfactual. DEFERRED: the opponent cannot crack a targeted fetchland in response.]",
+  "template": "custom",
+  "parameters": {
+   "destroy_target_types": ["Land"],
+   "destroy_target_threshold_damage_each": 1
+  }
+ },
+ "cpp_changes": [
+  { "file": "src/cards/CardDatabase.h / .cpp", "function_or_struct": "CardParams::destroy_target_threshold_damage_each (int)", "what": "New P1a rider param + loader + validation (requires destroy_target_type_mask != 0).", "why": "The threshold switch." },
+  { "file": "src/core/SpellEffects.h", "function_or_struct": "ResolveDestroyTarget (~53110)", "what": "Read threshold BEFORE the core resolve; after a resolved destroy, call PerformDamageEachCreatureAndPlayer.", "why": "Both worlds call this one resolver: lockstep for free." },
+  { "file": "src/core/GameState.h + src/runner/GoldFishRunner.cpp (DeckGraveyardReaders) + src/ai/Dominance.h + src/ai/TurnSolver.cpp (BuildSimKey)", "function_or_struct": "GyR_SelfSize = 1u << 15", "what": "A deck carrying the param folds the graveyard SIZE into the dominance / sim keys.", "why": "SOUNDNESS: no existing bit folds the size (GyR_DescendCount folds it but also arms the descend feature), so two states at 6 vs 7 cards would share a TT / dominance key and the search could not tell a sweep from a plain Stone Rain." },
+  { "file": "src/core/DamageReflection.h, src/ai/duel/OpponentResponses.cpp, src/ai/TurnSolver.cpp (x2), src/core/SpellEffects.h (MinusXSurvivorShrinkMatters), src/ai/duel/DuelProviders.cpp", "function_or_struct": "the sweeper predicates", "what": "Add the param beside x_damage_each_creature_and_player.", "why": "Each is a completeness / soundness list of 'spells that damage creatures'." }
+ ],
+ "implementation_steps": [
+  {
+   "file": "src/cards/CardDatabase.h",
+   "function": "CardParams, P1a rider block",
+   "approx_line": "6455-6486 (after destroy_target_no_regenerate)",
+   "change": "Add `int destroy_target_threshold_damage_each = 0;` with a comment in the block's style: \"Threshold -- If there are seven or more cards in your graveyard, instead destroy that land and ~ deals N damage to each creature and each player (Rancid Earth, N = 1): the CASTER's graveyard counted as the spell resolves, before the destroy (the card itself is on the stack); the damage is one PerformDamageEachCreatureAndPlayer event, only when the spell resolved.\""
+  },
+  {
+   "file": "src/cards/CardDatabase.cpp",
+   "function": "param loader, P1a block",
+   "approx_line": "3118 (after destroy_target_no_regenerate)",
+   "change": "`p.destroy_target_threshold_damage_each = params.value(\"destroy_target_threshold_damage_each\", 0);` and `if (p.destroy_target_threshold_damage_each > 0 && p.destroy_target_type_mask == 0) throw std::runtime_error(\"destroy_target_threshold_damage_each needs destroy_target_types\");`"
+  },
+  {
+   "file": "src/core/SpellEffects.h",
+   "function": "ResolveDestroyTarget",
+   "approx_line": "53110-53147",
+   "change": "Before the ResolveDestroyTargetSpec call:\n```\n// Rancid Earth: threshold is read AS IT RESOLVES, before the destroy (the card is on the stack, the land not yet in\n// the graveyard). Both worlds file the resolved sorcery only after this resolver (EffectHandler ~606, apply_one ~89949).\nconst bool threshold_sweep = p.destroy_target_threshold_damage_each > 0 && controller >= 0\n    && static_cast<int>(state.players[static_cast<std::size_t>(controller)].graveyard.size()) >= 7;\n```\nAfter the existing riders (before destroy_then_draw, i.e. in printed order after the destroy):\n```\nif (threshold_sweep) { PerformDamageEachCreatureAndPlayer(state, controller, def, p.destroy_target_threshold_damage_each); }\n```\nPerformDamageEachCreatureAndPlayer is defined at ~31570, above the resolver, so no forward declaration. It emits its own play event; add one more in the rider's style if desired (\"threshold: 1 to each creature and each player\")."
+  },
+  {
+   "file": "src/core/GameState.h",
+   "function": "enum GyReader",
+   "approx_line": 142,
+   "change": "Add `GyR_SelfSize = 1u << 15,  // THRESHOLD (Rancid Earth): the SIZE of the caster's graveyard decides a spell's effect (7+). Folds the size only -- no names, no types.`"
+  },
+  {
+   "file": "src/runner/GoldFishRunner.cpp",
+   "function": "DeckGraveyardReaders",
+   "approx_line": "942-1025 (mainboard loop, beside the delve line ~1025)",
+   "change": "`if (p.destroy_target_threshold_damage_each > 0) { m |= GyR_SelfSize; }` with a comment naming the reader (ResolveDestroyTarget's threshold test)."
+  },
+  {
+   "file": "src/ai/Dominance.h",
+   "function": "Build (gy projection, ~1511 / ~1711)",
+   "approx_line": "1512",
+   "change": "`const bool gy_size = ModelReadsFeature(s, MidGameFeature::GraveyardSize) || (s.deck_gy_readers & GyR_SelfSize) != 0;` -- the existing `if (gy_size) { fold(0x5123); fold(size); }` then folds it. NOTE the separate `fold(gy_size ? 0x11A : 0x11B)` at ~1519 also changes for these decks only (harmless: a per-deck constant). Add a classification line in the header notes (~505 style): 'GyR_SelfSize is a new bit in deck_gy_readers, not a new field; sizeof unchanged.'"
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp",
+   "function": "BuildSimKey, per-player graveyard section",
+   "approx_line": "125605 (beside the GyR_DescendCount fold)",
+   "change": "`if ((state.deck_gy_readers & GyR_SelfSize) != 0) { Fold(k, 0x5E1F + static_cast<uint64_t>(pi)); Fold(k, static_cast<uint64_t>(p.graveyard.size())); }` (an unstamped state has deck_gy_readers = 0xFFFFFFFF, so it folds -- the safe direction, as the descend comment argues)."
+  },
+  {
+   "file": "src/core/DamageReflection.h",
+   "function": "DefCanDamageCreatures",
+   "approx_line": 984,
+   "change": "Add `|| d.params.destroy_target_threshold_damage_each > 0` (SOUNDNESS: the header says every route into DealDamageBatch must be listed or the reflection probe is skipped)."
+  },
+  {
+   "file": "src/ai/duel/OpponentResponses.cpp",
+   "function": "SpellDamagesOurCreatures",
+   "approx_line": 1342,
+   "change": "Add `|| d.params.destroy_target_threshold_damage_each > 0` -- the responder's regeneration-shield option in response to our spell (offered unconditionally on the param; the search scores a needless shield)."
+  },
+  {
+   "file": "src/ai/TurnSolver.cpp",
+   "function": "OrderingPlacesSweeperBeforeGrant (~26437) and the two board-hazard scans (~77421 own_board_hazard, ~77501 pd_hazard_other)",
+   "approx_line": "26446, 77421, 77501",
+   "change": "Add `|| d->params.destroy_target_threshold_damage_each > 0` beside x_damage_each_creature_and_player in all three (they gate folds / orderings that are sound only when no cast in the plan damages our board). Conservative on the param, not on the live graveyard count: an over-report only declines a fold. (The ~18412 site is ModernRwBurn-only; leave it.)"
+  },
+  {
+   "file": "src/core/SpellEffects.h",
+   "function": "MinusXSurvivorShrinkMatters",
+   "approx_line": "52458-52480 (the hand scan)",
+   "change": "Add `|| p.destroy_target_threshold_damage_each > 0` to the damage-sweep list (a Toxic Deluge X-fold is unsound when a later damage sweep can exploit lowered toughness). Inert for this deck (no -X/-X sweeper), required for list completeness."
+  },
+  {
+   "file": "src/ai/duel/DuelProviders.cpp",
+   "function": "IsCreatureSweeper",
+   "approx_line": 114,
+   "change": "Add `|| p.destroy_target_threshold_damage_each > 0` (the opponent profile's has_sweepers, which Ghalta-style hold-back reads under USER ruling 6). It is a real creature sweeper once threshold is on; flag in the integration record since it moves the OPPONENT's play in duels against this deck."
+  },
+  {
+   "file": "scripts/audit_viewer_decisions.py",
+   "function": "INERT_PARAMS",
+   "approx_line": "~1475 (beside tap_sac_destroy_land_nonbasic_only)",
+   "change": "`\"destroy_target_threshold_damage_each\": \"Rancid Earth -- the threshold switch is read at resolution (mandatory, no choice); the target rides destroy_target_types (main_phase)\",`"
+  },
+  {
+   "file": "src/cards/data/cards.json",
+   "function": "(data)",
+   "approx_line": "alphabetical",
+   "change": "Add the cards_json_entry above."
+  }
+ ],
+ "viewer_decisions": [
+  { "choice": "Cast Rancid Earth (when / which main, i.e. before or after combat at threshold)", "bucket": "A -- main_phase plan action", "wiring": "Existing cast entry; main 2 only if the deck's searched second main is open (see risks)." },
+  { "choice": "Which land to destroy", "bucket": "A -- main_phase plan variant per legal target (FV<n>)", "wiring": "Existing P1a fan." },
+  { "choice": "Threshold mode", "bucket": "none (mandatory, rules-determined)", "wiring": "INERT_PARAMS entry." }
+ ],
+ "search_decisions": [
+  { "decision": "Whether / when to cast (and in which main)", "how searched": "Subset walk empty choice; the main-1 / main-2 placement only where the deck's searched second main is open." },
+  { "decision": "Which land", "how searched": "One variant per identity class; provider ORDER + S13 prune only." },
+  { "decision": "Whether the sweep happens", "how searched": "Not a choice: read off the live graveyard in both worlds. What IS a choice is ordering it against other graveyard-feeding actions in the same turn (Dark Ritual resolving, Sinkhole, a Strip Mine sacrifice, a chump death): at 6 cards, casting Rancid Earth first is the plain mode, after them the sweep. That order is the deck's CAST ORDER (USER-owned), so it is searched only as far as the cast-order ranges allow -- see the question in risks." }
+ ],
+ "unit_test_sketch": {
+  "model_on": "test/unit/test_ctl_p1a.cpp, case 'P1a Molten Rain / Roiling Terrain: the damage riders read the land's last known information' (direct ResolveDestroyTarget calls on P1Board) plus P1Worlds for the lockstep case",
+  "asserts": [
+   "below threshold: players[0].graveyard holds 6 cards (any P1Card), opponent Mountain 100061, our Tourach-like 2/1 (any 2/1 creature in cards.json, e.g. use P1Put with a known 2/1) and an opponent 1/1 -> ResolveDestroyTarget(g, 0, P1Def(\"Rancid Earth\"), Pin(100061)) is true; 100061 gone; both lives unchanged; both creatures alive (fails with the rider reading >= 6, i.e. counting the card on the stack).",
+   "at threshold: 7 graveyard cards -> land gone, players[0].life == L-1, players[1].life == L-1, our 2/1 and their 1/1 dead (in their owners' graveyards), a 2/2 alive with 1 damage (fails without the rider).",
+   "the destroyed land does not count: 6 cards and the target is OUR OWN Swamp -> no damage (fails if the check runs after the destroy).",
+   "fizzle: 7 cards, Pin(424242) -> returns false, no damage, no deaths (fails if the sweep runs before / outside the resolved branch).",
+   "lockstep: P1Worlds Run on an EnumerateMainPlans plan casting Rancid Earth with 6 cards in our graveyard (threshold reached only if the card on the stack were counted) -> in BOTH worlds no life changes; repeat with 7 -> both worlds L-1 / L-1 and identical boards (fails if either world files the card before the resolver).",
+   "keys: GoldFishRunner::DeckGraveyardReaders(P1DeckWith(\"Rancid Earth\")) & GyR_SelfSize != 0; and two otherwise identical stamped states with 6 vs 7 graveyard cards produce different TurnSolver sim keys / Dominance keys (fails without the GyR_SelfSize fold; find the existing key-differs test pattern by grepping test/unit for GyR_DescendCount).",
+   "DefCanDamageCreatures(P1Def(\"Rancid Earth\")) is true; opresp::SpellDamagesOurCreatures(P1Def(\"Rancid Earth\")) is true (if exposed in OpponentResponses.h; otherwise skip)."
+  ]
+ },
+ "tests": [
+  { "what": "Threshold off at 6 (card on the stack not counted), on at 7; own destroyed land not counted; fizzle deals nothing", "fails_without": "the rider and its read-before-destroy placement" },
+  { "what": "Executor and rollout agree at 6 and at 7", "fails_without": "lockstep filing order (already true; the test pins it)" },
+  { "what": "6-vs-7 graveyard states key differently", "fails_without": "GyR_SelfSize" }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Sinkhole, Rain of Tears, Stone Rain package (the P1a route and land order)",
+  "Pyrohemia / Rolling Earthquake / Jaya Ballard (PerformDamageEachCreatureAndPlayer)",
+  "Tourach, Dread Cantor and Hypnotic Specter in this deck (own creatures the sweep hits: Tourach 2/1 dies unless grown); Liliana Vess +1 targeting OURSELVES is a way to fuel threshold (Liliana's agent: the +1's target player must be a searched axis including us)"
+ ],
+ "risks": [
+  "USER QUESTION (cast order, USER-owned): when the graveyard sits at 5-6, Rancid Earth's position relative to other graveyard-feeding actions in the same turn (Dark Ritual resolving to pay for it, Sinkhole / Rain of Tears, Strip Mine's sacrifice) decides plain vs sweep -- and with Tourach on board the sweep also kills our own creature. Proposed default for the deck's cast order: give Rancid Earth a RANGE spanning the other sorceries so both orders are searched.",
+  "USER QUESTION (main split, USER-owned): at threshold Rancid Earth is second-main relevant (attack with Tourach first, then sweep; or sweep first to clear X/1 blockers in the duel). Default: open the searched second main for this deck (GoldFishRunner::DeckUsesSecondMain ~59) if it is not already open for the deck's other cards.",
+  "Pre-existing, noted while reading (not this card's bug): (a) Roiling Terrain reads the OPPONENT's graveyard land count (GraveyardLandFuel) but DeckGraveyardReaders sets no bit for it, so Red Land Destruction's keys can merge states differing only in lands in the opponent's graveyard (fix: GyR_TypeCounts for destroy_target_damage_controller_gy_lands); (b) PerformDamageEachCreatureAndPlayer charges OUR side `amt` once, so under 2HG our teammate's 1 point ('each player') is not charged to the shared team life (Pyrohemia / Rolling Earthquake have the same shape) -- verify before any 2HG measurement of this deck.",
+  "No self-lethal prune is proposed (Pyrohemia has one, PingAllSelfSafe): in the duel own_death_live makes the rollout score the suicide, and a both-dead DRAW can beat a certain loss under the win% objective; in the goldfish our life is not live for this deck. If the USER wants Pyrohemia's lossless 'never offered when lethal to self' rule here, it is a provider restriction, not engine code."
+ ]
+}

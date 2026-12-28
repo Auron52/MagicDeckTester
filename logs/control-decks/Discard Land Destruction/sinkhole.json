@@ -1,0 +1,77 @@
+{
+ "name": "Sinkhole",
+ "scryfall": {
+  "mana_cost": "{B}{B}",
+  "type_line": "Sorcery",
+  "oracle_text": "Destroy target land.",
+  "pt": null
+ },
+ "tier": "Tier 1 (data only). The P1a typed destroy-target route (SpellEffects.h DestroyTargetSpec / ResolveDestroyTarget) is live in this tree (Stone Rain, Molten Rain, Pillage and Roiling Terrain ship on it), and so is the W3-LDF land counterfactual in the duel forecast. No code keys on red or on Stone Rain's name: DestroyTargetLegal reads src_colors only for protection / hexproof-from-colours (SpellEffects.h ~29176-29180), the root DestroyTargetOptions land order is colour-agnostic, and the only 'Stone Rain' string in src is the RedLandDestruction PROVIDER SIGNATURE (DecisionProviders.cpp ~31418: selects the Red LD provider by name; it does not gate the route).",
+ "rules_notes": [
+  "Target: any land on either side (an animated land and Dryad Arbor count, current types), respecting shroud, an opponent's hexproof, protection from black, hexproof from black (Veil of Summer). Indestructible: resolves, nothing destroyed. Target gone / illegal at resolution: does not resolve (CR 608.2b), goes to the graveyard.",
+  "The land goes to its OWNER's graveyard (CR 701.8a); a token land ceases to exist. Sorcery timing (CR 307.1).",
+  "{B}{B} with 4 Dark Ritual: turn-1 Ritual -> Sinkhole is the classic line; the Ritual's floated BBB pays it through the normal ritual path (nothing card-specific)."
+ ],
+ "goldfish_behaviour": "Identical to Stone Rain (Red Land Destruction stone-rain.json): the goldfish opponent is a real 50-list deal (opponentdeck::Deal) that plays its leftmost land each turn; destroying them feeds ONLY the free-turn lock (GoldFishRunner::DeckMayLockOpponent -- already IN via destroy_target_type_mask & kDestroyTypeLand, GoldFishRunner.cpp ~784) and the spawn land requirement, both read in both worlds by the lock check, so the search sees the value. Cheaper than Stone Rain, so it competes better in a turn. Not second-main relevant.",
+ "duel_behaviour": "Mana denial on our turn. The duel search prices the lost land through W3-LDF (DuelLandForecast.cpp RemovalCounterfactual + DuelRunner.cpp ~4721 MakeForecast's lazy removal alt over Y's starting nontoken lands). NOTE ON THE 'LD TRAIT': W3-LDF has NO deck-trait gate -- the land counterfactual is built (lazily) for every forecast and consulted whenever a lookahead line removed one of Y's starting lands, so a new LD card joins it automatically. The only LD param LIST in the tree is the goldfish free-turn lock trait (DeckMayLockOpponent), which already covers destroy_target_types [Land]. The opponent side sees the destroy through the channel's MsgKind::Destroy. Residual (shared, disclosed on Stone Rain): a real opponent cracks a targeted fetchland in response; not offered.",
+ "cards_json_entry": {
+  "name": "Sinkhole",
+  "mana_cost": "{B}{B}",
+  "types": ["Sorcery"],
+  "subtypes": [],
+  "keywords": [],
+  "oracle_text": "Destroy target land. [P1a TYPED DESTROY-TARGET ROUTE (SpellEffects.h DestroyTargetSpec / ResolveDestroyTarget, both worlds): the single target is a SEARCHED cast axis -- one cast variant per identity class of legal target, either side, pinned FV<n> (TurnSolver's typed-destroy fan); the provider may only restrict / order it (root: the USER's S13 own-target prune, MTG_UNPRUNE=counterdestroy restores our own targets; human play is offered every class); no legal target -> not castable. Legality reads the permanent's current types, then shroud, an opponent's hexproof and protection from black. CR 608.2b: the target is re-checked on resolution; gone or illegal -> the spell does not resolve (graveyard). An indestructible target stays and the spell still resolves. A beyond-horizon cast takes the provider's order (the first opponent class) and is not made when there is none. GOLDFISH: the passive opponent has real lands (USER 2026-11-17), so its lands are the targets; this card puts the deck in the free-turn lock trait (DeckMayLockOpponent). LAND ORDER (root provider, ORDER only): the opponent's only source of a colour > a nonbasic > untapped > fetchlands last. DUEL: the lost land is priced by the W3-LDF land counterfactual (DuelLandForecast.cpp). DEFERRED: the opponent cannot crack a targeted fetchland in response.]",
+  "template": "custom",
+  "parameters": {
+   "destroy_target_types": ["Land"]
+  }
+ },
+ "cpp_changes": [],
+ "implementation_steps": [
+  {
+   "file": "src/cards/data/cards.json",
+   "function": "(data)",
+   "approx_line": "beside Stone Rain (alphabetical position per the file's convention)",
+   "change": "Add the cards_json_entry above verbatim. Nothing else: HasExactDestroyTarget(p) (SpellEffects.h ~29132) routes it in EffectHandler::ResolveImpl (~603) and TurnSolver apply_one (~89928); FanTypedDestroyTargets (TurnSolver.cpp ~65226) emits the per-class casts; DeckMayLockOpponent already reads the mask; scripts/audit_viewer_decisions.py already registers destroy_target_types (MANIFEST ~820)."
+  },
+  {
+   "file": "src/ai/DecisionProviders.cpp",
+   "function": "SelectDecisionProvider signature ladder (~31390-31430)",
+   "approx_line": 31418,
+   "change": "NOT this card's job (the integrator's provider step): the deck must NOT match the Red LD signature (it does not: none of Molten Rain / Stone Rain / Pillage / Ruination / Roiling Terrain), and it does not match Swamps (Korlash / Lashwrithe / Consuming Corruption / Nightmare). Give the new deck its own provider keyed on e.g. { \"Rancid Earth\", \"Helldozer\", \"Sinkhole\" } placed BEFORE any broader signature that might catch Hymn / Mind Twist."
+  }
+ ],
+ "viewer_decisions": [
+  { "choice": "Cast Sinkhole (when / which main)", "bucket": "A -- main_phase plan action", "wiring": "Existing cast entry." },
+  { "choice": "Which land to destroy (either side)", "bucket": "A -- main_phase plan variant per legal target (destroy_target pin FV<n>); board-click target in human play", "wiring": "Existing P1a fan; human play offers every legal target class (DestroyTargetSearchReps skips the provider under HumanPlayActive)." }
+ ],
+ "search_decisions": [
+  { "decision": "Whether / when to cast", "how searched": "Subset walk's empty choice; every main the enumerator serves." },
+  { "decision": "Which land", "how searched": "One cast variant per identity class (DestroyTargetClassReps / CastTriggerTargetFoldKey), pinned FV<n>; provider ORDER + S13 own-target prune only." }
+ ],
+ "unit_test_sketch": {
+  "model_on": "test/unit/test_ctl_p1a.cpp (P1Board / P1Put / P1Card / Pin / P1Pins / P1Plan / P1Worlds / P1DeckWith; cases 'P1a Smash: one searched variant per target class ...' and 'P1a goldfish lock trait')",
+  "asserts": [
+   "params: P1Def(\"Sinkhole\").params.destroy_target_type_mask == kDestroyTypeLand (fails without the entry: Lookup returns null, REQUIRE fails).",
+   "fan: board with 2 Swamps of ours untapped + opponent Mountain 100030, Mountain 100031, Stomping Ground 100032; Sinkhole in hand -> P1Pins(EnumerateMainPlans(s,true), \"Sinkhole\") == {Pin(one Mountain), Pin(100032)} (plus our own lands only when DecisionUnpruned(UnprunedGate::CounterDestroy)); no \"\" pin.",
+   "lockstep: P1Worlds Run on the Pin(100032) plan -> in both worlds 100032 is in players[1].graveyard, Sinkhole in players[0].graveyard, the Mountains untouched.",
+   "colour independence: the same fan with Sinkhole replaced by Stone Rain (and 3 Mountains of ours) yields the same pin set (the route is not keyed on red).",
+   "lock trait: GoldFishRunner::DeckMayLockOpponent(P1DeckWith(\"Sinkhole\")) is true."
+  ]
+ },
+ "tests": [
+  { "what": "Sinkhole carries destroy_target_types [Land] and fans one cast per opposing land class", "fails_without": "the cards.json entry" },
+  { "what": "Lockstep destroy in both worlds; lock trait true", "fails_without": "the cards.json entry" }
+ ],
+ "deferrals": [],
+ "shared_with": [
+  "Rain of Tears (identical entry, different cost)",
+  "Rancid Earth (same route + the threshold sweep rider)",
+  "Red Land Destruction: Stone Rain / Molten Rain / Pillage / Roiling Terrain (the same route; already shipped)",
+  "Strip Mine, Helldozer (the land ORDER, the W3-LDF valuation, the lock trait)"
+ ],
+ "risks": [
+  "Provider selection (not this card): the deck needs its own provider signature or it falls through to a generic one; check it does not land on RedLandDestruction (it will not by name) and that the root land order is what the USER wants for this deck.",
+  "Shared fetchland-response gap (Stone Rain draft)."
+ ]
+}
