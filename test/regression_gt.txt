@@ -1,4 +1,4 @@
-# Regression ground truth -- commit 074a0255b  date 2026-12-28
+# Regression ground truth -- commit 45f2006ce  date 2026-12-28
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
@@ -7,8 +7,6 @@
 # accepted-with-regressions (overnight, 2026-12-09): Keep Mana keep-table adoption (K=17 fast): every changed game attributed by keep_adoption_attribution.py to a mulligan-count/bottom/bottom-order change; the 7 same-hand games reproduce the table-OFF digest under MTG_EXHAUSTIVE_BOTTOM=0 (bottoming-method residue). Net faster on every tier.
 # accepted-with-regressions (overnight, 2026-12-15): CMC Burn K17 user bucket merges: all 25 cases improve; all 14325 physical games replayed, 6968 mull-count + 4212 bottom + 212 order-only changes, 0 unexplained; 581 searched slowdowns all changed starting hands (483 mull-count, 98 bottom). KEEP -0.207750t and confound3 BOTTOM -0.181750t pass. Regression/overnight measured source c9aec00fb0c0af967049a904d9ab6256edc08f6b; current 25e8bfb96a4b328d3ea800ba13ae843796f99181 smoke reproduces all 1175 CMC turns/digests exactly; later Buyback/Anvil/Scepter/Ascension/suspend changes not remeasured in preserved deeper tiers. See docs/design/cmc-burn-mulligan-adoption-20261215-codex.md and physical-parity-reviewed.json.
 # accepted-with-regressions (overnight, 2026-12-15): CMC Burn canonical leafless d6/b20/single/relaxed-alpha play policy: all 25 current-source cases/14325 physical games reviewed; 21 searched slower games all recover at4x/16x, net +15 turns (d0 0/10000, d3 +10/1725, solo play +4/2100, 2HG +1/500). All214 changed games exact proper old/no-sidecar and new paired traces, same openings/mulligans. Smoke units .690x (solo play .561x, 2HG .582x, d3 1.150x); documented cost/quality trade retained. Learned model DISABLED; no trust depth. All25cases now measured on source25e8bfb96a4b328d3ea800ba13ae843796f99181, superseding the previous CMC deeper-tier source limit. See docs/design/cmc-burn-valueleaf-adoption-20261215-codex.md.
-# accepted-with-regressions (smoke, 2026-12-27): Cantrips landing + bucket bottoming shipped for Cantrips (USER 2026-12-27), rebased on batch 9 (4df8cc9d7). Same 40 failing keys as the pre-batch9 run, and per-game identical to the accepted pre-batch9 smoke on all searched keys (audit: searched slower=0 play-changed=0; d0: pd 53 play-changed, avg 7.225->7.223). Pre-batch9 classification: 16 searched slower = 10 churn + 3 Cantrips mulligan games (bucket bottoming) + 3 recover at d8 (worldfire d5 gi17 std/2hg, hinata d5 gi11).
-# accepted-with-regressions (regression, 2026-12-28): Cantrips landing post-batch9 rebase: 455/79 + 7 new. 72 failing keys are byte-identical to the pre-batch9 Cantrips run (land4), previously accepted on the branch (4 searched-slower niv d5 s2002 games classified then); 7 keys (edf d5 s3003, fivecolour x4, mazesend d5 s1041, pd d0) changed digest only, same score as batch9 GT. No new searched slowdowns.
 # Key: <deck>_<mode>_d<depth>_s<seed> = <avg>[/<play_digest>]   (avg = mean turn-to-win, unwon = max_turns+1)
 # Modes: smoke (<15m), regression (<45m), overnight (full sweep; host-dependent); seeds disjoint.
 
@@ -340,9 +338,9 @@ shades_smoke_d0_s1001=6.4040/2c689ae39ace1d95
 shades_smoke_d3_s1001=5.5800/ee36fe249efb2df8
 shades_smoke_d5_s1001=5.3700/3efb8dc8f10f8f90
 shades2hg_smoke_d5_s1001=5.6000/700b895b12c4a442
-greenstompy_smoke_d0_s1001=5.3570/d973e258774264bb
-greenstompy_smoke_d3_s1001=5.1200/93a29cc0e0ea2ee8
-greenstompy_smoke_d5_s1001=5.1333/27beb7b271a75999
+greenstompy_smoke_d0_s1001=5.3570/853af6eb392a8f68
+greenstompy_smoke_d3_s1001=5.1200/9601ff7ae8be86f2
+greenstompy_smoke_d5_s1001=5.1333/dca6d30887c741d3
 
 # --- regression ---
 creaturelessburn_regression_d3_s30002=4.3333/e7039a932bc7e12a
@@ -874,7 +872,7 @@ shades_regression_d3_s2002=5.4000/54d2c960a6d258e5
 shades_regression_d5_s2002=5.2267/c61cad71d778094d
 shades_regression_d5_s3003=5.3200/68e74b55758fe4df
 shades2hg_regression_d5_s2002=5.4133/44707cf80a392341
-greenstompy_regression_d0_s2002=5.3580/86bb53f2e51bfb58
+greenstompy_regression_d0_s2002=5.3560/20010b0ea7251436
 greenstompy_regression_d3_s2002=5.0800/9a518bb8dc22a151
 greenstompy_regression_d5_s2002=5.0600/9cf62348490a4aa4
 greenstompy_regression_d5_s3003=5.2300/ab6d3e2008f2593d
