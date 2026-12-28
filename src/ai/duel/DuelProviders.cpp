@@ -448,6 +448,14 @@ void RuledFetchPrune(const GameState& state, int controller, std::vector<std::st
                      bool pressured, const CardDefinition* fetch, bool basics_first)
 {
     if (cands.size() <= 1) { return; }
+    // THE BASICS RULE (DuelProviders.h; USER 2026-12-26, verbatim: "Yes, against burn we should be using basics
+    // whenever possible. (as long as it doesn't mess up our mana)"; USER 2026-12-28: "When I say basics against burn I
+    // mean for fetch lands and even then it is not a hard prune as we need to fill in our colours."): against a
+    // nonbasic punisher, the basic target that pays everything the best target pays (its need score is the best)
+    // moves to the FRONT, on our turn or theirs. An ORDER: (a)-(c) below still decide what else stays, and a one-target
+    // outcome keeps this basic beside its pick (keep() below), so neither the basic nor the rule-less pick becomes
+    // unfindable.
+    const bool basic_front = basics_first && BestBasicFirst(state, controller, cands, off_turn);
     // LAND NEED (MTG_DUEL_LAND_NEED, default on): each target's pip-level need score (LandNeedScore); 0 everywhere when
     // the lever is off, which leaves every choice below exactly as before.
     const bool use_need = DuelLandNeedOn();
@@ -461,10 +469,6 @@ void RuledFetchPrune(const GameState& state, int controller, std::vector<std::st
             best_need = std::max(best_need, need[i]);
         }
     }
-    // THE BASICS RULE (USER 2026-12-26, verbatim: "Yes, against burn we should be using basics whenever possible. (as
-    // long as it doesn't mess up our mana)"): against a nonbasic punisher, the basic target that pays everything the best
-    // target pays (its need score is the best) is the one target, on our turn or theirs.
-    if (basics_first && KeepBestBasic(state, controller, cands, off_turn)) { return; }
     const std::vector<int> missing = MissingColourRequirements(state, controller);
     int most = -1, most_cols = -1, most_cover = -1;   // the most-colours land (then the most needs met; then order)
     int basic = -1, basic_cover = -1;                 // the basic meeting the most needs (then order)
@@ -485,7 +489,14 @@ void RuledFetchPrune(const GameState& state, int controller, std::vector<std::st
         { basic = static_cast<int>(i); basic_cover = cover; }
         best_cover = std::max(best_cover, cover);
     }
-    auto keep = [&](int i) { const std::string n = cands[static_cast<std::size_t>(i)]; cands.assign(1, n); };
+    // One target -- plus, when the basics rule fronted a basic (cands[0]), that basic first: the rule orders, so a
+    // single-target outcome here may not drop the basic it ranks first (nor may the rule drop this pick).
+    auto keep = [&](int i)
+    {
+        const std::string n = cands[static_cast<std::size_t>(i)];
+        if (basic_front && i != 0) { const std::string b = cands.front(); cands.assign({ b, n }); return; }
+        cands.assign(1, n);
+    };
     // (a) false -- the mana is not needed this turn (the end-of-opponent's-turn crack): the most-colours land, tapped.
     if (off_turn) { keep(most); return; }
     // (b) false -- no needed colour that a basic would not give: a basic (the most-colours land when none is a target).
@@ -814,7 +825,7 @@ int LandNeedScoreOf(const GameState& state, int controller, const std::vector<st
     return LandNeedScore(state, controller, v);
 }
 
-bool KeepBestBasic(const GameState& state, int controller, std::vector<std::string>& cands, bool off_turn)
+bool BestBasicFirst(const GameState& state, int controller, std::vector<std::string>& cands, bool off_turn)
 {
     if (cands.size() <= 1) { return false; }
     std::vector<int> need(cands.size(), 0);
@@ -829,7 +840,7 @@ bool KeepBestBasic(const GameState& state, int controller, std::vector<std::stri
         const CardDefinition* d = CardDatabase::Instance().Lookup(cands[i]);
         if (d == nullptr || !IsBasicLandDef(*d)) { any_nonbasic = true; }
     }
-    if (!any_nonbasic) { return false; }   // all basic: the rule has nothing to choose
+    if (!any_nonbasic) { return false; }   // all basic: the rule has nothing to order
     // A basic paying as much as the best target (coarse score); among those, the one making the short colour.
     int pick = -1;
     for (std::size_t i = 0; i < cands.size(); ++i)
@@ -839,28 +850,16 @@ bool KeepBestBasic(const GameState& state, int controller, std::vector<std::stri
         if (pick < 0 || need[i] > need[static_cast<std::size_t>(pick)]) { pick = static_cast<int>(i); }
     }
     if (pick < 0) { return false; }
-    const std::string n = cands[static_cast<std::size_t>(pick)];
-    cands.assign(1, n);
+    // An ORDER (USER 2026-12-28: "not a hard prune"): the basic first, every other target kept in its order.
+    std::rotate(cands.begin(), cands.begin() + pick, cands.begin() + pick + 1);
     return true;
 }
 
-bool BasicDominatesLandDrop(const GameState& state, int controller, const CardDefinition& land)
+void PutFirst(std::vector<std::string>& cands, const std::string& name)
 {
-    if (!land.card.IsLand() || IsBasicLandDef(land)) { return false; }
-    // A fetchland's choice is its target (DuelFetchTargets / the land-search order), never the drop.
-    if (!land.params.fetch_land_types.empty() || land.params.land_search_count > 0) { return false; }
-    const int mine = LandNeedScore(state, controller, { &land });
-    std::vector<std::string> seen;
-    for (const Card& c : state.players[static_cast<std::size_t>(controller)].hand)
-    {
-        if (c.m_impulse_no_land) { continue; }
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
-        if (d == nullptr || !IsBasicLandDef(*d)) { continue; }
-        if (std::find(seen.begin(), seen.end(), c.m_name.str()) != seen.end()) { continue; }
-        seen.push_back(c.m_name.str());
-        if (LandNeedCoarse(LandNeedScore(state, controller, { d })) >= LandNeedCoarse(mine)) { return true; }
-    }
-    return false;
+    const auto it = std::find(cands.begin(), cands.end(), name);
+    if (it != cands.end()) { std::rotate(cands.begin(), it, it + 1); }
+    else { cands.insert(cands.begin(), name); }
 }
 
 void DuelLandPickOrder(const GameState& state, int controller, bool basics_first, bool by_need,

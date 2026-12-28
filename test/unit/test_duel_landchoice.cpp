@@ -1,7 +1,10 @@
 // set6 fix A (land choice, 2026-12-26): THE BASICS RULE (USER 2026-12-26, verbatim: "Yes, against burn we should be
-// using basics whenever possible. (as long as it doesn't mess up our mana)") and LAND NEED (pip-level colour need in a
-// duel side's fetch / land-search choice). ai/duel/DuelProviders.h: LandNeedScore, KeepBestBasic,
-// BasicDominatesLandDrop, DuelLandPickOrder, RuledFetchPrune(basics_first); DuelBase.h: the provider wiring.
+// using basics whenever possible. (as long as it doesn't mess up our mana)"; ORDER-ONLY since the USER's 2026-12-28
+// clarification: "When I say basics against burn I mean for fetch lands and even then it is not a hard prune as we need
+// to fill in our colours. [...] For regular non-basics you play them whenever it is convenient, taking advantage of
+// cases where we don't need the mana in particular.") and LAND NEED (pip-level colour need in a duel side's fetch /
+// land-search choice). ai/duel/DuelProviders.h: LandNeedScore, BestBasicFirst, DuelLandPickOrder,
+// RuledFetchPrune(basics_first); DuelBase.h: the provider wiring.
 #include <doctest/doctest.h>
 
 #include "ai/DecisionProviders.h"
@@ -19,6 +22,7 @@
 #include "deck/DeckLoader.h"
 #include "duel/DuelChannel.h"
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -110,36 +114,47 @@ TEST_CASE("LAND NEED: EE's fetch takes the second white source for {W}{W}, not a
     }
 }
 
-TEST_CASE("BASICS RULE: a fetch takes the basic that pays what the dual pays, else leaves the dual")
+TEST_CASE("BASICS RULE: a fetch ORDERS first the basic that pays what the dual pays; the nonbasic stays a target")
 {
-    {   // board Forest, hand Sterling Grove ({G}{W}): Plains pays the W exactly as Temple Garden does
+    {   // board Forest, hand Sterling Grove ({G}{W}): Plains pays the W exactly as Temple Garden does -> Plains first,
+        // and Forest and Temple Garden stay, in their order (an ORDER, never a restriction: USER 2026-12-28)
         GameState s = BaseL();
         Board(s, "Forest");
         Hand(s, "Sterling Grove");
         V c{ "Forest", "Plains", "Temple Garden" };
-        CHECK(duelprov::KeepBestBasic(s, 0, c));
-        CHECK(c == V{ "Plains" });
-        // ...the end-of-turn crack too (rule (a) alone would take Temple Garden, the most colours)
+        CHECK(duelprov::BestBasicFirst(s, 0, c));
+        CHECK(c == V{ "Plains", "Forest", "Temple Garden" });
+        // ...the end-of-turn crack: rule (a) alone takes Temple Garden (the most colours, tapped); vs a punisher the
+        // basic leads and Temple Garden is still offered (fetching a nonbasic vs burn stays findable)
         V d{ "Forest", "Plains", "Temple Garden" };
         duelprov::RuledFetchPrune(s, 0, d, true, true, nullptr, true);
-        CHECK(d == V{ "Plains" });
+        CHECK(d == V{ "Plains", "Temple Garden" });
         V e{ "Forest", "Plains", "Temple Garden" };
         duelprov::RuledFetchPrune(s, 0, e, true, true, nullptr, false);
         CHECK(e == V{ "Temple Garden" });
+        // ...our turn: WP21's own rule (b) (no needed colour the dual gives that a basic does not -- a USER-ruled prune
+        // independent of the basics rule) keeps the basic, with or without the basics rule
+        V f{ "Forest", "Plains", "Temple Garden" };
+        duelprov::RuledFetchPrune(s, 0, f, false, true, nullptr, true);
+        CHECK(f == V{ "Plains" });
+        V g{ "Forest", "Plains", "Temple Garden" };
+        duelprov::RuledFetchPrune(s, 0, g, false, true, nullptr, false);
+        CHECK(g == V{ "Plains" });
     }
-    {   // no lands yet: a basic leaves one of Grove's two colours uncastable -- that messes up our mana, the dual stays
+    {   // no lands yet: a basic leaves one of Grove's two colours uncastable -- that messes up our mana: no reorder
         GameState s = BaseL();
         Hand(s, "Sterling Grove");
         V c{ "Forest", "Plains", "Temple Garden" };
-        CHECK_FALSE(duelprov::KeepBestBasic(s, 0, c));
-        CHECK(c.size() == 3);
+        CHECK_FALSE(duelprov::BestBasicFirst(s, 0, c));
+        CHECK(c == V{ "Forest", "Plains", "Temple Garden" });
     }
-    {   // no Plains among the targets: Forest does not pay W, so Temple Garden stays
+    {   // no Plains among the targets: Forest does not pay W, so Temple Garden is not moved behind it
         GameState s = BaseL();
         Board(s, "Forest");
         Hand(s, "Sterling Grove");
-        V c{ "Forest", "Temple Garden" };
-        CHECK_FALSE(duelprov::KeepBestBasic(s, 0, c));
+        V c{ "Temple Garden", "Forest" };
+        CHECK_FALSE(duelprov::BestBasicFirst(s, 0, c));
+        CHECK(c == V{ "Temple Garden", "Forest" });
     }
     {   // EE vs Midrange Burn game 1 (set6 re-run): Temple Garden + Wild Growth in play, hand Opalescence, Sterling Grove,
         // Idyllic Tutor, Enchantress's Presence, Wild Growth: both basics tie on matched pips; W is the colour short
@@ -152,54 +167,52 @@ TEST_CASE("BASICS RULE: a fetch takes the basic that pays what the dual pays, el
         Hand(s, "Wild Growth");
         CHECK(duelprov::LandNeedScoreOf(s, 0, V{ "Plains" }) > duelprov::LandNeedScoreOf(s, 0, V{ "Forest" }));
         V c{ "Forest", "Plains" };
-        // all basic: KeepBestBasic leaves it to the ruled prune / search
-        CHECK_FALSE(duelprov::KeepBestBasic(s, 0, c));
+        // all basic: BestBasicFirst leaves it to the ruled prune / search
+        CHECK_FALSE(duelprov::BestBasicFirst(s, 0, c));
+        CHECK(c == V{ "Forest", "Plains" });
         V d{ "Forest", "Plains", "Temple Garden" };
-        CHECK(duelprov::KeepBestBasic(s, 0, d, true));
-        CHECK(d == V{ "Plains" });
+        CHECK(duelprov::BestBasicFirst(s, 0, d, true));
+        CHECK(d == V{ "Plains", "Forest", "Temple Garden" });
     }
     {   // EE vs Midrange Burn game 0 (set6 re-run), our turn: Plains in play, hand Forest x2, Opalescence x2, Sterling
         // Grove, Force of Vigor, Enchanted Evening. W is the short colour, so Temple Garden's tie-break beats Forest's --
-        // but Forest pays as much (coarse score): the basics rule keeps Forest, not the shock
+        // but Forest pays as much (coarse score): the basics rule puts Forest first, and the shock stays a target
         GameState s = BaseL();
         Board(s, "Plains");
         for (const char* n : { "Forest", "Forest", "Opalescence", "Opalescence", "Sterling Grove", "Force of Vigor",
                                "Enchanted Evening" })
         { Hand(s, n); }
         V c{ "Forest", "Plains", "Temple Garden" };
-        CHECK(duelprov::KeepBestBasic(s, 0, c));
-        CHECK(c == V{ "Forest" });
+        CHECK(duelprov::BestBasicFirst(s, 0, c));
+        CHECK(c == V{ "Forest", "Plains", "Temple Garden" });   // Forest already leads; nothing dropped
     }
     {   // the end-of-turn crack with a second fetch in hand (EE vs Midrange Burn, set6): next turn's Heath finds the other
-        // colour, so a basic now does not mess up the mana -- but on our turn (the mana is needed now) the dual stays
+        // colour, so a basic now does not mess up the mana -- but on our turn (the mana is needed now) no basic leads
         GameState s = BaseL();
         Hand(s, "Sterling Grove");
         Hand(s, "Windswept Heath");
         V c{ "Forest", "Plains", "Temple Garden" };
-        CHECK(duelprov::KeepBestBasic(s, 0, c, true));
-        CHECK(c.size() == 1);
-        CHECK(c[0] != "Temple Garden");
+        CHECK(duelprov::BestBasicFirst(s, 0, c, true));
+        CHECK(c.size() == 3);
+        CHECK(c.front() != "Temple Garden");
+        CHECK(std::find(c.begin(), c.end(), "Temple Garden") != c.end());
         V d{ "Forest", "Plains", "Temple Garden" };
-        CHECK_FALSE(duelprov::KeepBestBasic(s, 0, d, false));
+        CHECK_FALSE(duelprov::BestBasicFirst(s, 0, d, false));
+        CHECK(d == V{ "Forest", "Plains", "Temple Garden" });
     }
-    {   // all basic: nothing for the rule to choose
+    {   // all basic: nothing for the rule to order
         GameState s = BaseL();
         V c{ "Forest", "Plains" };
-        CHECK_FALSE(duelprov::KeepBestBasic(s, 0, c));
+        CHECK_FALSE(duelprov::BestBasicFirst(s, 0, c));
     }
-}
-
-TEST_CASE("BASICS RULE: the land drop holds a nonbasic back while a basic pays as much")
-{
-    GameState s = BaseL();
-    Hand(s, "Mountain");
-    Hand(s, "Steam Vents");
-    Hand(s, "Lightning Bolt");
-    CHECK(duelprov::BasicDominatesLandDrop(s, 0, DefL("Steam Vents")));
-    CHECK_FALSE(duelprov::BasicDominatesLandDrop(s, 0, DefL("Mountain")));          // a basic is never held
-    CHECK_FALSE(duelprov::BasicDominatesLandDrop(s, 0, DefL("Scalding Tarn")));     // a fetch's choice is its target
-    Hand(s, "Brainstorm");   // now blue is wanted too: Steam Vents pays a colour the Mountain cannot
-    CHECK_FALSE(duelprov::BasicDominatesLandDrop(s, 0, DefL("Steam Vents")));
+    {   // PutFirst: moves a present name to the front (the rest in order), inserts an absent one
+        V c{ "Forest", "Temple Garden", "Plains" };
+        duelprov::PutFirst(c, "Plains");
+        CHECK(c == V{ "Plains", "Forest", "Temple Garden" });
+        V d{ "Temple Garden" };
+        duelprov::PutFirst(d, "Plains");
+        CHECK(d == V{ "Plains", "Temple Garden" });
+    }
 }
 
 TEST_CASE("LAND NEED: Myriad Landscape's two Mountains come first when the hand needs red (set6 item 2)")
@@ -254,19 +267,36 @@ TEST_CASE("BASICS RULE + LAND NEED: wired through the duel provider only, on a d
     Hand(s, "Steam Vents");
     Hand(s, "Lightning Bolt");
     const CardDefinition& vents = DefL("Steam Vents");
-    {
+    {   // NO land-drop rule (USER 2026-12-28: "For regular non-basics you play them whenever it is convenient"): Steam
+        // Vents is offered against a punisher even though the Mountain in hand pays the Bolt as well; the search decides
         DuelThread t;
-        CHECK_FALSE(d_burn->LandPlayOffered(s, 0, vents));
+        CHECK(d_burn->LandPlayOffered(s, 0, vents));
         CHECK(d_calm->LandPlayOffered(s, 0, vents));
         CHECK(gold.LandPlayOffered(s, 0, vents));
-        CHECK(d_burn->GreedyLandHonoursOffer());
+        CHECK(d_burn->GreedyLandHonoursOffer() == gold.GreedyLandHonoursOffer());   // the deck's greedy, unchanged
     }
-    CHECK(d_burn->LandPlayOffered(s, 0, vents));   // not a duel side's real decision (goldfish, mulligan): unchanged
-    {   // the lever off
+    CHECK(d_burn->LandPlayOffered(s, 0, vents));
+    // The fetch: the end-of-turn crack vs a punisher (board Forest, hand Sterling Grove) offers Plains FIRST and Temple
+    // Garden too; without a punisher, WP21's rule (a) alone (the most-colours land, tapped).
+    GameState f = BaseL();
+    Board(f, "Forest");
+    Hand(f, "Sterling Grove");
+    {
+        DuelThread t;
+        V c{ "Forest", "Plains", "Temple Garden" };
+        d_burn->DuelFetchTargets(f, 0, c, true, nullptr);
+        CHECK(c == V{ "Plains", "Temple Garden" });
+        V d{ "Forest", "Plains", "Temple Garden" };
+        d_calm->DuelFetchTargets(f, 0, d, true, nullptr);
+        CHECK(d == V{ "Temple Garden" });
+    }
+    {   // the lever off: as without a punisher
         DuelThread t;
         ArmScope a;
         heurarm::t_arm[heurarm::DUEL_BASICS_VS_PUNISHER] = 0;
-        CHECK(d_burn->LandPlayOffered(s, 0, vents));
+        V c{ "Forest", "Plains", "Temple Garden" };
+        d_burn->DuelFetchTargets(f, 0, c, true, nullptr);
+        CHECK(c == V{ "Temple Garden" });
     }
     // Myriad Landscape (count 2, basic only, sharing a type) short on red with two Cyclones in hand: the Mountains lead
     // and the Cyclone doctrine's two searched picks both stay.
