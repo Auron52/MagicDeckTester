@@ -100,7 +100,6 @@ thread_local bool g_combo_off_finish = false;
 // impossible: a counter that missed a clear-site would read low and let a human chooser fire
 // inside the search, whereas a sticky flag can only ever be stale TRUE (= today's slow path).
 thread_local bool g_play_hooks_installed = false;
-thread_local int g_pause_sink_strict = 0;   // see GameLogger.h
 
 void PauseHookAuditFail()
 {

@@ -1211,19 +1211,18 @@ struct PlayDropSinkScope
 // flag would permanently kill the fast path on every logged/digest run -- strictly worse than today,
 // where the outer pause nulls it and the nested pauses (the hot case) still hit the fast path.
 extern thread_local bool g_play_hooks_installed;
-// A LIVE CAST SINK UNDER A NESTED PAUSE (g_pause_sink_strict). The fast path below checks the human hooks through
-// the sticky flag, which a search-time drop sink does not set (the LinePays trial, the Elves cast-order shortfall
-// probe, AIEngine's line validation, the mana oracle's EngineApply). So in batch a pause NESTED under such a sink
-// (a sub-search inside the trial's apply) left the sink live: the sub-search's own hypothetical drops landed in it,
-// while in the viewer (hooks installed -> the full path) the same pause nulled it. Worse, the LinePays trial's
-// fail-fast throws from the sink: a sub-search's drop threw TrialAbort out through search code that is not
-// exception-safe, leaving per-thread state behind that outlived the game, so a game's play depended on what its
-// worker had played before it (CONFIRM / FULL not thread-invariant, 2026-12-28). > 0: a pause constructed while the
-// cast sink is live takes the full path, so the sink is null for the nested scope, as in the viewer. The trial holds
-// it for its apply (TurnSolver.cpp LinePaysWalkRoute). MTG_PAUSE_SINK_STRICT (A/B lever, DEFAULT OFF while measured):
-// every search-time sink gets the same rule.
-extern thread_local int g_pause_sink_strict;
-inline bool PauseSinkStrictAll() { static const bool v = EnvOn("MTG_PAUSE_SINK_STRICT"); return v; }
+// A LIVE CAST SINK UNDER A NESTED PAUSE. The fast path below checks the human hooks through the sticky flag, which a
+// search-time drop sink does not set (the LinePays trial, the Elves cast-order shortfall probe, AIEngine's line
+// validation, the mana oracle's EngineApply). Until 2026-12-28 a pause NESTED under such a sink (a sub-search inside
+// the sink's apply) therefore left the sink live in batch: the sub-search's own hypothetical drops landed in it, while
+// in the viewer (hooks installed -> the full path) the same pause nulled it. Worse, the LinePays trial's fail-fast
+// throws from its sink: a sub-search's drop threw TrialAbort out through search code that is not exception-safe, and
+// what that left behind outlived the game, so a game's play depended on what its worker had played before it
+// (CONFIRM / FULL not thread-invariant; logs/step2/step2-walks-report.md, handoff 5). So the fast path also requires
+// a null cast sink: a pause built while one is live takes the full path and nulls it for its scope, in batch exactly
+// as in the viewer, and the sink sees only the drops of the apply that installed it. Measured play-neutral with the
+// trial off: 51 decks x 40 games at play settings, 0 of 2,040 games moved (digest), CPU -0.0% (MTG_PAUSE_SINK_STRICT,
+// the A/B lever, deleted after its A/B).
 struct DredgeChooser;
 extern thread_local DredgeChooser* g_dredge_chooser;
 void PauseHookAuditFail();
@@ -1366,8 +1365,7 @@ struct RevealLogPause
         const bool no_hooks = (mode == 0) ? !g_play_hooks_installed : AllPlayHooksNull();
         if (mode == 2 && !g_play_hooks_installed && !no_hooks) { PauseHookAuditFail(); }
         noop = !g_real_resolution && g_reveal_logger == nullptr && g_apply_logger == nullptr && no_hooks
-            && (g_play_dropped_cast_sink == nullptr
-                || (g_pause_sink_strict == 0 && !heurarm::Flag(heurarm::PAUSE_SINK_STRICT, PauseSinkStrictAll())));
+            && g_play_dropped_cast_sink == nullptr;   // a live search-time sink: null it (see above)
         if (noop) { return; }
         saved = g_reveal_logger; saved_real = g_real_resolution; saved_chooser = g_play_top_chooser;
         saved_apply_logger = g_apply_logger; g_apply_logger = nullptr;

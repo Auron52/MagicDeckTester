@@ -12014,8 +12014,8 @@ inline void NoteCmp(int kind, const GameState& state, const std::vector<Action>&
 // TrialAbort when its sink is this one: the verdict is "no" from the first drop, so nothing after it is applied.
 inline thread_local const void* t_failfast = nullptr;
 // The trial's own apply depth (g_apd_depth inside its ApplyPlanDirectBody): fail-fast throws only for a drop at that
-// depth. A deeper apply belongs to a sub-search inside the trial's apply; under g_pause_sink_strict its pause nulls
-// the sink, so none reaches it (g_nested_drop counts any that still does: a sub-search without a pause).
+// depth. A deeper apply belongs to a sub-search inside the trial's apply, whose pause nulls the sink (RevealLogPause:
+// a live cast sink takes the full path), so none reaches it (g_nested_drop counts any that still does).
 inline thread_local int t_trial_apd = -1;
 inline std::atomic<long long> g_nested_drop{0};
 struct TrialAbort {};
@@ -86852,10 +86852,9 @@ static int LinePaysWalkRoute(const GameState& state, const std::vector<Action>& 
             struct PairBack { const std::vector<std::string>* p; ~PairBack() { g_play_dropped_reason_pair = p; } } _pb{ saved_pair };
             g_act_drop_sink = &t_act_drops;
             lpwalk::t_failfast = lpwalk::FailFastOn() ? &t_cast_drops : nullptr;
+            // The sink is the trial's apply's alone: a pause nested inside it (a sub-search) nulls it (RevealLogPause, a
+            // live cast sink takes the full path), and fail-fast throws only at the trial's own apply depth.
             lpwalk::t_trial_apd = g_apd_depth + 1;
-            // The sink is the trial's apply's alone: a pause nested inside it (a sub-search) nulls it, as the viewer's
-            // full pause path always did (g_pause_sink_strict, GameLogger.h).
-            struct StrictPause { StrictPause() { ++g_pause_sink_strict; } ~StrictPause() { --g_pause_sink_strict; } } _sp;
             t_atkrel_entry = &state;
             lpwalk::t_rp_pending = 0; lpwalk::t_rp_trial_apd = g_apd_depth + 1;   // MTG_LINEPAYS_REUSE_PROBE
             // MTG_LINEPAYS_TRIAL_NOBILL (DIAGNOSTIC, default off): the trial's work counters (the priced decision
