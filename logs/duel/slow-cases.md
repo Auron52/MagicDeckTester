@@ -136,6 +136,14 @@ Evidence: repro r1 (int10d, CEN__EE__Cyclone__00 gi 7020, `MTG_DUEL_FC_TRACE=1`,
   Every replay diverges from its main forecast at forecast turn 1 (14) or 2 (9), the turn of a Remand strike; the board
   shows the struck spell missing (e.g. sample 0: `casts=[Wild Growth; Enchantress's Presence]`, board without the
   Presence). Per sample: 0 to 8 replays (sample 0: 8, sample 6: 7).
+* **All three rounds (r1 finished 11:57 UTC).** Cyclone's EE forecasts: 31 / 67 / 105 games per round (8 main each),
+  wall 357 / 1506 / 864 s; main forecasts 350 s, counterfactual games (counter replays + removal alternatives) **2379 s =
+  87%**. Side totals for the 3 rounds: Cyclone fresh 1266 s, dev (forecasts of EE) 2675 s; EE fresh 519 s, dev (of
+  Cyclone) 360 s. Over all 211 counterfactual games of both payers, turns identical to their base game are **24% of wall
+  and of units** (`fcprefix.py`; first differing turn: 0 for 135 -- removal alternatives differ from turn 0 --, 1 for 51,
+  2 for 24). Struck spells over the 3 rounds (`fcstruck.py`): Sterling Grove 27, Enchantress's Presence 20, Wild Growth
+  13, Parallax Wave 12, Opalescence 9, Utopia Sprawl 8, Enchanted Evening 5, Idyllic Tutor 4, Exploration 2, Oblivion
+  Ring 1 (plus Ponder 4, Brainsurge 3, Brainstorm 2 in EE's forecasts of Cyclone).
 * **Why so many.** DuelHold.cpp ~379-395 (`Walk::Events`): when the reaction walk counters a forecast cast with a
   counter that RETURNS the spell (Remand), it reads `src.ctr->Turns(chain)` -- the forecast game replayed from its start
   with the strike chain applied (`CounterAltsFor`, DuelRunner.cpp ~4609: `PlayForecast(..., &chain)`), memoised per
