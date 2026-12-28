@@ -288,7 +288,13 @@ T4-only and full oracle audit, exactly matching the oracle-off game. Before the 
 The 40-game Coin Flip screen (seed 7310001, gi0–39) also passed oracle-on identity after the fix: all 40 win turns,
 aggregate digest `1eefb17ef6c63be9`, average T4.6000, and 20,230,224 work units matched the oracle-off arm.
 This is the only deck whose list contains the coin-flip cards involved in the change. The oracle-on arm spent
-3,543,598 CPU ms versus 1,061,491 off; that is audit overhead, not a play difference. A new fixed-binary oracle
-census is still needed before claiming the earlier Coin Flip ENUM-GAP reduction. The pre-coin-fix code
-through `895f9f0fe` is named `wip/odometer-no-coin-20261228` for a batch that needs the odometer and fresh-hold
-without this oracle change. The Coin Flip worst-case fix stays on the original WIP branch for further diagnosis.
+3,543,598 CPU ms versus 1,061,491 off; that is audit overhead, not a play difference. The pre-coin-fix code
+through `895f9f0fe` is named `wip/odometer-no-coin-20261228` as a fallback that carries the odometer and
+fresh-hold without the Coin Flip oracle change.
+
+The fixed-binary census has now completed (`logs/mana_oracle/odo-coin-fixed/report.md`, 20 games, seed 7310001,
+same game set as `odo-a-before-coin_flip`). ENUM-GAP falls **18 -> 0**, MISS 19 -> 10, ORACLE-GAP remains 0, and
+the 178 audited decisions are unchanged. UNMODELED flags fall 151 -> 23; CAPPED stays 216. The oracle script's
+exit code 1 reports the ten remaining misses, not a failed run. Together with the 40-game oracle-on/off play
+identity screen, this validates the coin-flip worst-case oracle model and its memo-key isolation. The WIP branch is
+ready for a future push-queue batch after the Orchard/reference batch lands.
