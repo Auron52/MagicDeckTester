@@ -755,29 +755,58 @@ TEST_CASE("Shrines: the last turn scores one plan per class of Shrines put down"
     CHECK(folds_any(SrBoard({ "Forest", "Honden of Infinite Rage" }, many)));
 }
 
+namespace
+{
+SrRoll SrLadder(const GameState& s, int max_turns, int aspiration)
+{
+    SrArm a(heurarm::SHRINES_LADDER_ASPIRATION, aspiration);
+    TurnSolver::ClearPerGameCaches();
+    TranspositionTable tt;
+    SearchBudget b(50'000'000);
+    const int w = TurnSolver::FullSearchLineHybrid(s, 3, max_turns, /*second_main=*/false, &tt, &b, nullptr, 0, 20).win_turn;
+    return { w, b.Used() };
+}
+}
+
 TEST_CASE("Shrines: the ladder's deeper passes start at the win in hand")
 {
-    long long total[2] = { 0, 0 };
-    int won = 0;
+    // Three casts compete for five lands and the one that wins first is listed last, before the horizon: the two listed
+    // before it need only be searched as far as the win the pass before found. (Where the first plan listed is the winner, or
+    // the win is on the last turn, the bound has nothing to cut.)
+    GameState s = SrBoard({ "Temple Garden", "Breeding Pool", "Overgrown Tomb", "Mountain" },
+                          { "Sphere of Safety", "Paradox Haze", "Sanctum of Calm Waters", "Swamp" },
+                          { "Honden of Infinite Rage", "Plains", "Honden of Night's Reach", "Sanctum of Stone Fangs", "Island",
+                            "Honden of Cleansing Fire", "Honden of Life's Web", "Swamp", "Sterling Grove", "Sanctum of Tranquil Light" });
+    s.turn_number = 4;
+    s.players[0].lands_played_this_turn = 0;
+    s.opponent_plays_lands = false;
+    const SrRoll off = SrLadder(s, 10, 0), on = SrLadder(s, 10, 1);
+    MESSAGE("ladder units without the bound " << off.units << ", with it " << on.units);
+    CHECK(on.win == off.win);
+    CHECK(on.win < 10);
+    CHECK(on.units < off.units);
+    // And no win turn moves on the last-turn boards.
     for (int life : { 9, 16, 24, 32 })
     {
-        GameState s = SrLastTurn(life);
-        s.turn_number = 5;
-        int win[2] = { 0, 0 };
-        for (int on : { 0, 1 })
-        {
-            SrArm a(heurarm::SHRINES_LADDER_ASPIRATION, on);
-            TurnSolver::ClearPerGameCaches();
-            TranspositionTable tt;
-            SearchBudget b(50'000'000);
-            win[on] = TurnSolver::FullSearchLineHybrid(s, 3, 8, /*second_main=*/false, &tt, &b, nullptr, 0, 20).win_turn;
-            total[on] += b.Used();
-        }
-        CHECK(win[1] == win[0]);
-        won += win[1] <= 8 ? 1 : 0;
+        GameState t = SrLastTurn(life);
+        t.turn_number = 5;
+        CHECK(SrLadder(t, 8, 1).win == SrLadder(t, 8, 0).win);
     }
-    CHECK(won > 0);
-    CHECK(total[1] < total[0]);
+}
+
+TEST_CASE("Shrines: the ladder's bound is not carried from one game to the next")
+{
+    // Two games of one seed on one worker thread: the first one's win turn bounded the second one's first pass too tightly,
+    // which was then searched twice.
+    GameState first = SrLastTurn(16), second = SrLastTurn(24);
+    first.turn_number = second.turn_number = 5;
+    second.game_seed = first.game_seed + 1;
+    const SrRoll alone = SrLadder(second, 8, 1);
+    second.game_seed = first.game_seed;
+    REQUIRE(SrLadder(first, 8, 1).win < alone.win);
+    const SrRoll after = SrLadder(second, 8, 1);
+    CHECK(after.win == alone.win);
+    CHECK(after.units == alone.units);
 }
 
 TEST_CASE("Human menu: over the order bound each cast set is listed once, in an order that makes every cast")
@@ -1025,31 +1054,65 @@ TEST_CASE("Shrines: the land-Aura line bound, worked by hand")
     CHECK_FALSE(SrShort(m, SrGrowthLine(harvest, 1)));
 }
 
+namespace
+{
+// Does applying `line` cast every card of it?
+bool SrMadeInFull(const GameState& s, const TurnSolver::Plan& line)
+{
+    GameState w = s;
+    TurnSolver::ApplyPlan(w, line, true);
+    std::map<std::string, int> cast;
+    for (const Action& x : line.actions) { ++cast[x.card_name.str()]; }
+    return std::all_of(cast.begin(), cast.end(), [&](const auto& c) { return SrCount(w, c.first) == SrCount(s, c.first) + c.second; });
+}
+}
+
 TEST_CASE("Shrines: the land-Aura line bound refuses no line that is made in full, and moves no menu")
 {
-    int made = 0;
     for (const GameState& s : SrMenuBoards())
     {
         std::vector<std::string> on, off;
         { SrArm a(heurarm::AURA_LINE_BOUND, 1); on = SrMenu(s); }
         { SrArm a(heurarm::AURA_LINE_BOUND, 0); off = SrMenu(s); }
         CHECK(on == off);
-        SrArm a(heurarm::AURA_LINE_BOUND, 0);
+    }
+    // Every line with a mana Aura (the dominance fold off: it leaves only the largest), on the board as it is and with each
+    // land tapped in turn. The apply is the reference: what it makes in full the bound may not refuse.
+    int made = 0, refused = 0;
+    SrArm bound(heurarm::AURA_LINE_BOUND, 0), fold(heurarm::SHRINES_CAST_DOMINANCE, 0);
+    for (GameState s : SrMenuBoards())
+    {
+        // The bound reads the board after the land drop, so the drop is made here.
+        for (std::size_t k = 0; k < s.players[0].hand.size(); ++k)
+        {
+            const std::string name = s.players[0].hand[k].m_name.str();
+            if (name != "Forest" && name != "Plains" && name != "Mountain") { continue; }
+            s.players[0].hand.erase(s.players[0].hand.begin() + static_cast<std::ptrdiff_t>(k));
+            SrPut(s, name.c_str(), 40);
+            break;
+        }
+        s.players[0].lands_played_this_turn = 1;
         TurnSolver::ClearPerGameCaches();
         for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
         {
-            if (p.actions.empty() || !p.land_to_play.empty()) { continue; }
-            GameState w = s;
-            TurnSolver::ApplyPlan(w, p, true);
-            std::map<std::string, int> cast;
-            bool only_casts = true;
-            for (const Action& x : p.actions) { only_casts = only_casts && x.kind == Action::Kind::CastFromHand; ++cast[x.card_name.str()]; }
-            const bool full = only_casts && std::all_of(cast.begin(), cast.end(),
-                [&](const auto& c) { return SrCount(w, c.first) == SrCount(s, c.first) + c.second; });
-            if (!full) { continue; }
-            ++made;
-            CHECK_FALSE(SrShort(s, p.actions));
+            const bool casts = std::all_of(p.actions.begin(), p.actions.end(), [](const Action& x) { return x.kind == Action::Kind::CastFromHand; });
+            if (!casts || !(SrCasts(p).count("Wild Growth") || SrCasts(p).count("Utopia Sprawl"))) { continue; }
+            for (std::size_t k = 0; k <= s.battlefield.size(); ++k)
+            {
+                GameState t = s;
+                if (k < s.battlefield.size())
+                {
+                    if (t.battlefield[k].tapped || !t.battlefield[k].card.IsLand()) { continue; }
+                    t.battlefield[k].tapped = true;
+                }
+                const bool full = SrMadeInFull(t, p), refuse = SrShort(t, p.actions);
+                made += full ? 1 : 0;
+                refused += refuse ? 1 : 0;
+                CHECK_FALSE((full && refuse));
+            }
         }
     }
+    MESSAGE("land-Aura lines made in full " << made << ", refused " << refused);
     CHECK(made > 20);
+    CHECK(refused > 20);
 }

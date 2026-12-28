@@ -154391,6 +154391,7 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
         // _pabx: a failed bounded attempt is spent but kept out of the pass cost the start gate reads.
         static thread_local std::string s_pab_key; static thread_local bool s_pab = false, s_pab1 = false, s_pabx = false, s_pabb = false, s_pabc = false, s_pabk = false, s_pce = false, s_pck = false, s_pcke = false, s_pabv = false, s_pab_sparse_asp = true;
         static thread_local unsigned long long s_pab_seed = 0; static thread_local int s_pab_win = 0, s_pab_gate = -1, s_pab_turn = 0; static thread_local bool s_pabt = false;
+        static thread_local std::uint64_t s_pab_gen = 0;   // the game (spsx::t_game_gen) s_pab_win was written in
         if (s_pab_key != valuearm::t_deck_key || s_pab_gate != valuearm::t_deck_sampled_gate
             || s_pab_sparse_asp != valuearm::t_deck_sparse_aspiration)
         {
@@ -154434,10 +154435,13 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
         // deck that opts in, with _pabt's rule (a mulligan trial game shares the seed: its late commits bound nothing here).
         const bool lad_asp = ResolveProvider(state).LadderAspiration();
         const bool ab_on = s_pab || lad_asp, ab1_on = s_pab1 || lad_asp, abc_on = s_pabc || lad_asp, abt_on = s_pabt || lad_asp;
+        // The seed alone does not name a game: a batch's d3 and d5 jobs share it, and so do mulligan trial games. An opted-in
+        // deck reads the bound only in the game that wrote it. The sparse-ladder decks (s_pab) still match on the seed.
+        const bool ab_game = !lad_asp || s_pab_gen == spsx::t_game_gen;
         const bool p18_ab_top = ab_on && p16K == 0 && p16::t_hyb_nest == 1 && g_fsline_nest == 0 && g_rollout_nest == 0
                              && (!vl_active || (s_pabv && vl_constant));
         const int p18_ab_w = (pass_depth >= 2 && prev_committed == pass_depth - 1 && (!s_pabk || p18_ab_p1)) ? prev_line.win_turn
-                           : (pass_depth == 1 && ab1_on && s_pab_seed == static_cast<unsigned long long>(state.game_seed)
+                           : (pass_depth == 1 && ab1_on && ab_game && s_pab_seed == static_cast<unsigned long long>(state.game_seed)
                               && (!abt_on || s_pab_turn <= state.turn_number)) ? s_pab_win : 0;
         const int p18_ab = (p18_ab_top && p18_ab_w >= state.turn_number && p18_ab_w <= max_turns) ? p18_ab_w : 0;
         const int pass_cut = (p16K > 0 && pass_depth == p16K && p16::t_oracle_W > 0)
@@ -154537,7 +154541,7 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
         line = attempt;
         committed_depth = pass_depth;
         prev_line = line; prev_committed = committed_depth;   // this pass completed
-        if (p18_ab_top) { s_pab_seed = static_cast<unsigned long long>(state.game_seed); s_pab_win = line.win_turn; s_pab_turn = state.turn_number; }
+        if (p18_ab_top) { s_pab_seed = static_cast<unsigned long long>(state.game_seed); s_pab_win = line.win_turn; s_pab_turn = state.turn_number; s_pab_gen = spsx::t_game_gen; }
         // _pabb: a bounded pass 1 answered from the game cache is no predictor of pass 2 (its leaves are, pass 2's are
         // not): HO2 Mill 19410160 T2 c1 110 units (heur's unbounded 4825) -> a 62k pass 2; 19410210 131 -> 153k. The
         // bootstrap estimate reads pass 1 with its hits priced at their stored cost (rgc::E::cost).
