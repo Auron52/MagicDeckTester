@@ -607,3 +607,62 @@ Coin retain their own source. No host-closure continuation guarantee; active tur
   22:31:37 only after a genuine slot freed. Require exact original B500 turns/digests before causal
   interpretation because affinity changes engine cache sizing. Owner timer124 retained; no extra
   games, altered search settings or candidate adoption.
+
+### Fixture correction, Curses convergence, and replacement verification, 22:52 UTC
+
+- PW build3 Release passed but explicit mtg-test failed on a new cutoff fixture's unsupported
+  initializer-list Library assignment. The first correction (aead88cf7) also failed: Library has
+  no clear(). Both failed logs/markers are preserved. Root checked core/Library.h and replaced
+  setup with its supported default construction/move assignment plus push_back. Final test-only
+  correction **805079bfb00e94f1ed0a93290e483baa067a3e8f** is pushed on PW landing; isolated PW
+  **1f0d4cec9** carries the same fix. No engine source changed.
+- Combined r1 and r2 stopped before compilation at their PW prerequisite guard; neither is a
+  tested candidate. All old freezes, recipes and failed markers remain intact. Curses matrix-only
+  2123b6d01 was independently imported as e93e3ed2e. Candidate fixture fix **8a712fa771ff5c1a54916b707fd7fd7b0b36be65**
+  is pushed. Engine tree remains **31d24b055a8f128a30938a690efdffbb43c3bd9b**.
+- Current PW build5 wrapper **1391488/native21995** and validation **1391562/native17847** use
+  build/scratch/claude-pw-land/{build5-codex.sh,validate5-codex.sh}; exact source805079bfb.
+  Combined replacement **build/scratch/codex-decks-candidate-20261228-r3/** has fresh immutable
+  frozen-source.json capturing corrected unit tree plus source, scenarios, CMake/presets/build
+  scripts and all six recipe hashes. Build **1391686/native2907** waits exact PW5 success; validation
+  **1391716/native14419** requires current explicit unit/focused-target builds and all binary identities.
+  Full merged units, focused suites,21 positive scenarios and Triple negativecontrol remain owed.
+- Verified dedicated timers **1391419/native57958** (PW5) and **1391459/native82545** (combinedr3)
+  armed22:51:42/43:30min ownership audits and separate2h checks, plus both completion markers each.
+  Six completion/timer waiters active **rootcell415**. Root157/8 and standby125 remain active;
+  no verified closed-host continuation. Root remains sole writer for PW/Triple/candidate.
+- Curses source272de0274 fullunits5794/5794,4,103,335assertions and all870scenarios PASS with
+  unchanged source/five-binary fingerprints. Full spine has10PASS,1nonblockingSKIP and one blocking
+  regression_tiers PARTIAL (no accepted GT in all3tiers); do not claim complete gate success.
+  Bounded350mechanical games complete. Sole outlier seed2045/gi43:d3b10 T6,d5b20 T7,d5b80 T7,
+  d5b320 T6,d8b0 T6; d3/unlimitedd8 fullturnJSON identical, same keptseven/no cleanup discard,
+  so buckets did not cause it. Allfive recovery jobs rc0 and identities rechecked22:44:54.
+  Owner pushed matrix2123b6d01 and evidence70d8011adda54260146b32334153abd294103c7b; source clean.
+  Formal Curses pools remain unlaunched, max8, waiting combined current-source PGO.
+- Coin bounded round3 complete, pushed7a8216fc06881b214da49dc4b0111f88aa53bf50. B500 net+2Std/0HG,
+  both slower recover atd8b0; exact four causal traces reproduced original digests and show earlier
+  sequencing choices, not divergent Fiery targets. Candidate held/defaultOFF, no further adoption.
+  Root inherits Windows run52383382674/head2d55415e4 watchPID1257955,60s/log
+  build/scratch/coin-fiery-ab/r3/ci-current-watch.out. Old89a8bbe96 red is the already fixed Action
+  test defect; distinguish it from corrected current CI. Coin agent ended its bounded objective.
+- Fresh same-type Codex agent /root/triple_play_s10510001 owns only its git-tracked game handoff
+  and scratchseed10510001. Active goal, timerchildcell2 (next23:10:42), root first backup and
+  standby125 fallback verified. Game progressed through Multiverse/Emrakul extra turns; no certified
+  state bug. Full choiceCSV plus cast-order sidechannel required. Optimistic proposal606 needed
+  explicit Garden tap->Elf untap->Triad line, validated and resolved; expected proposal contract.
+  Game finished at22:53 with Codex win round4/extra2/turn_seq6, life13 vs-14;51 decisions,0unresolved engine flags/step_dropped. Plans-truncated warning disclosed. Same-seed autonomous baselineT5; opener alignment/causal AI classification still owed. Parent will integrate full51-decision CSV plus cast-order pin.15–20 distinct fresh-agent games remain the sweep target.
+- Root's single16-job autonomous comparison pool **1381094/native60885/completion385**, engine
+  1381143, began22:41:42 on immutable410 Triple binary, lane1cap4/taskset3, max8/defaultprofile
+  absent/source842/deck/card/bin guards. Five results by22:51; not yet complete. Child may inspect
+  only opening/mulligan data, keeping decisions independent. Mechanical16seed sweep still in its
+  targeted Congregation check: ordered package may already be encoded in upkeep_priority tutor
+  resolution labels rather than separate reorder prompt. Actual frame proof pending; no gate pass
+  or frozen-auditor edit while its existing guarded run remains active.
+- Root ownership22:35 check handled; inherited PW Stage4 advanced throughgi756 by22:51, still
+  ~one CPU. Preserve738193/738218. Primary viewer749450 healthy. Unrelated primary
+  test/ref_bench.json, untracked decks/build files and other owners' trees remain untouched.
+
+Next: finish PW5 and combinedr3 current-source tests, fix any failures, then fresh combined PGO
+before formal long quality/cost/miner pools. Complete independent play, all slower recoveries, full
+24K-per-deck horizon checks and accepted tiers/GT before reviewable shared landing. Keep active
+through dependent stages; no new keep/value generation until all five required decks have landed.
