@@ -92313,6 +92313,13 @@ TopDisposition CantripsProvider::TopDispositionPick(const GameState& s, const st
 }
 
 // ---- PlaneswalkersProvider -----------------------------------------------------------------------------------------
+bool PlaneswalkersProvider::CompactMainPlanActions() const
+{
+    // DEFAULT ON; =0 restores eager vectors. Exact representation, never a search restriction.
+    static const bool on = EnvOn("MTG_PW_COMPACT_ACTIONS", true);
+    return heurarm::Flag(heurarm::PW_COMPACT_ACTIONS, on);
+}
+
 std::vector<int> PlaneswalkersProvider::EtbDigCandidates(const GameState& s, int controller,
                                                          const std::vector<Card>& examined,
                                                          const std::vector<int>& legal) const

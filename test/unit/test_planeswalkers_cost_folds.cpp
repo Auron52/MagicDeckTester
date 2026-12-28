@@ -10,6 +10,7 @@
 #include <doctest/doctest.h>
 
 #include "ai/DecisionProviders.h"
+#include "ai/HeuristicArm.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/GameState.h"
@@ -650,4 +651,56 @@ TEST_CASE("5d fix: Oko +1 offers a creature whose power >= 3 comes from counters
     const std::vector<int> t = FElkTargets(s, 20);   // no provider: the engine's candidate set
     CHECK(FHas(t, 31));          // Elk 3/3 + six counters = 9/9: an upgrade
     CHECK_FALSE(FHas(t, 32));    // base power 3: the Elk is no better
+}
+
+TEST_CASE("Planeswalkers compact action rows retain every eager plan and idle pass")
+{
+    struct ArmRestore
+    {
+        std::int8_t saved = heurarm::t_arm[heurarm::PW_COMPACT_ACTIONS];
+        ~ArmRestore() { heurarm::t_arm[heurarm::PW_COMPACT_ACTIONS] = saved; }
+    } restore;
+    HumanPlaySuppress autonomous;
+    GameState s = WithProv(FBase());
+    s.players[0].lands_played_this_turn = 1;
+    int number = 1;
+    for (const char* name : {"Mountain", "Mountain", "Forest", "Forest", "Island", "Plains"})
+    {
+        Permanent p;
+        p.card = FCard(name, number++);
+        p.controller_index = p.owner_index = 0;
+        s.battlefield.push_back(p);
+    }
+    FPutWalker(s, "Ral Zarek", 20, 4);
+    FPutWalker(s, "Oko, Thief of Crowns", 21, 4);
+    FPutWalker(s, "Nissa, Voice of Zendikar", 22, 3);
+    FBirds(s, 31);
+    FFoods(s, 2);
+    FPutBody(s, kOpp + 1, 1, 2, 2);
+    s.players[0].hand = {FCard("Gideon, Ally of Zendikar", 40)};
+
+    heurarm::t_arm[heurarm::PW_COMPACT_ACTIONS] = 0;
+    auto baseline = TurnSolver::EnumerateMainPlansSeq(s, true);
+    std::vector<TurnSolver::Plan> eager;
+    TurnSolver::Plan storage;
+    for (std::size_t i = 0; i < baseline.size(); ++i) { eager.push_back(baseline.At(i, storage)); }
+    REQUIRE(eager.size() > 4);
+    heurarm::t_arm[heurarm::PW_COMPACT_ACTIONS] = 1;
+    auto compact = TurnSolver::EnumerateMainPlansSeq(s, true);
+    REQUIRE(compact.size() == eager.size());
+    CHECK(compact.RealSize() < baseline.RealSize());
+    bool idle = false, cast_activation = false;
+    for (std::size_t i = 0; i < eager.size(); ++i)
+    {
+        CAPTURE(i);
+        const auto& p = compact.At(i, storage);
+        CHECK(p == eager[i]);
+        CHECK(compact.Shared(i).actions == eager[i].actions);
+        idle = idle || p.actions.empty();
+        for (const Action& a : p.actions)
+        { cast_activation = cast_activation || (a.hand_index >= 0 && a.loyalty_ability >= 0); }
+    }
+    CHECK(idle);
+    CHECK(cast_activation);
+    CHECK_FALSE(GenericProvider{}.CompactMainPlanActions());
 }

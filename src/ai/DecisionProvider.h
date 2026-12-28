@@ -1889,6 +1889,11 @@ public:
     // byte-identical by construction).
     virtual int PlanListPricePer() const { return 0; }
 
+    // Exact storage only: final adjacent plans with the same non-action fields may share an action pool.
+    // Full-list indices, action contents/capacities and eager cache prices stay unchanged. Opt-in while
+    // legacy materialized-vector consumers are audited; this does not prune or rank a legal option.
+    virtual bool CompactMainPlanActions() const { return false; }
+
     // Extra Turns may try a depth-zero continuation through consecutive own turns.
     // The solver accepts it only after simulation reaches a real same-round win.
     virtual bool ExtraTurnChainWalkEnabled() const { return false; }
