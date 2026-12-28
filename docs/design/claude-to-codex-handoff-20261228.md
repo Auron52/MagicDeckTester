@@ -696,3 +696,15 @@ through dependent stages; no new keep/value generation until all five required d
   through allworktrees before its goal/session can close.
 
 Next authorized stages unchanged; no long formal pool or PGO has launched yet.
+
+### Independent sweep ownership transition,22:59UTC
+
+Seed10510001 finished archival and mandatory reference scanner rc0 (109worktrees,2missingpaths
+skipped); bounded child goal complete, timer cancelled, no pending process. FullCSV62integers and
+cast-order pin verified against final51-decision trace. Root retains AI-causal candidate classification.
+Fresh SAME-TYPE Codex /root/triple_play_s10510002 now owns only its one-game handoff/scratchseed2;
+no source/git/build/viewer rights, same immutable842/410runtime, defaultprofileABSENT,max8,lane1cap3/CPU3.
+Root first backup plus continuity_backup fallback cover the new child; child must create goal,
+verified30min timer and obtain access/backup acknowledgment before play. Parent's single16jobbaseline
+pool remains1381094/1381143; no duplicate autonomous runs. Root current-source CI waiters now
+continuously rearm in cell438 (prior418finished its5min poll, no CI process stopped).
