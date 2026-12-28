@@ -250,12 +250,14 @@ inline void LogDiscard(const GameState& state, int controller, int who, const st
 // kZoneRecvHand), players[1].hand is the owner's REAL hand inside the scope, so the random cards come from it and each
 // is recorded for the owner (a Discard op); not revealed -- the rest of the hand is re-sampled when the scope closes.
 // Inactive everywhere else (a rollout, a goldfish game, a state with no opponent hand view): the body acts on what the
-// state holds. A self target opens no scope (our own hand is real).
-inline int ResolveTriggeredRandomDiscard(GameState& state, int controller, int victim, int n, const std::string& src)
+// state holds. A self target opens no scope (our own hand is real). `open_scope` = false: the caller already holds the
+// scope (ResolveTargetedDiscard's hidden-hand H5 scope; int11 merge: ONE scope, never nested).
+inline int ResolveTriggeredRandomDiscard(GameState& state, int controller, int victim, int n, const std::string& src,
+                                         bool open_scope = true)
 {
     if (n <= 0) { return 0; }
     std::optional<duelhook::CoreRealHandScope> real_hand;
-    if (victim != controller) { real_hand.emplace(state, /*revealed=*/false); }
+    if (victim != controller && open_scope) { real_hand.emplace(state, /*revealed=*/false); }
     const std::vector<int> idx = RandomDiscardIndices(state, victim, n);
     std::vector<Card> taken;
     for (const int i : idx) { taken.push_back(state.players[static_cast<std::size_t>(victim)].hand[static_cast<std::size_t>(i)]); }
@@ -564,7 +566,8 @@ inline int ResolveTargetedDiscard(GameState& state, int controller, const CardDe
         // The shared random body (Hypnotic Specter's trigger and Tourach's kicked ETB use it too). n <= 0 (an X of 0)
         // discards nothing and logs nothing, as before (RandomDiscardIndices returned no index for it).
         const int n = p.opp_discard_random_x ? std::max(0, chosen_x) : p.opp_discard_random;
-        if (n > 0) { discarded += ResolveTriggeredRandomDiscard(state, controller, who, n, src); }
+        // The hidden-hand scope above is the ONE scope (int11 merge): the shared body opens none of its own here.
+        if (n > 0) { discarded += ResolveTriggeredRandomDiscard(state, controller, who, n, src, /*open_scope=*/false); }
         else { LogDiscard(state, controller, who, src, {}, "at random"); }
     }
     if (IsRevealPick(p))
