@@ -842,3 +842,46 @@ Curses latestdocs-onlyWIP67cf7ea9d; source00ade07f unchanged,23:22ownershipaudit
 next23:42:13/separate2h00:59:41. Agent preparing deck-prefixed scratchqualitynames/parserfilter
 for eventual SINGLEcrossdeckpool, preservingpreviousrecipes/settings and holdingallengines.
 Root stillactive. No verifiedhost-closure continuation exists; waiters/timers are activesessiononly.
+
+### Natural Triple baseline crash and diagnostic ownership,23:34UTC
+
+Immutable410 SINGLE16game baseline naturally ended **rc134 at23:30:13**, completedseeds1–12
+only;13–16 missing. Final exception **std::logic_error: native main continuation has no current
+search horizon**. Preserve originalDONE/out/err/traces/identity/time; partialbatch is NOTPASS.
+Lastcompleted seed12T5; seed6 eventuallyT5 after2171146ms, seed8T6,seed11T4. No cancellation.
+Root preparing causaldebug beforemissinggamesrepeat; PGO/formal activation held forclassification.
+
+New rootowned **build/scratch/claude-triple-land/horizon-crash-codex-r1/** exact originaljobs13–16,
+immutable410/source842/profileABSENT guards, gdb catch std::logic_error +allthreadbacktrace,
+thencontinue to naturalexit; side+lane1cap4/CPU3. Wrapper **1436757/native31161**, queuedside
+behindactivePWcompact; noengine/STARTED yet. Verified30min+separate2htimer **1436626/native70289**
+armed23:32:42, continuouscompletion **root512**. Standby145explicitlyacknowledgedcoverage; root
+activegoal/backupremain. Cursesagent doingread-only callcontextreview, noengine/sourcewrite.
+Existingseed2frame43 remainsunchanged >20min; noexceptionreportedbythatframe.
+
+BaselinefreedlaneallowedPWcompact actualengine **1434822**, wrapper1434768, STARTED~23:30.
+TwoCPUs0,1/threads2/cap6. Originalchain20624/timer1415254/root469willinspectexactparitythen
+cutoff8jobs; do notduplicatethese. Combinedr6 explicitunitbuild190/466 now; frozeninputsunchanged.
+
+OlderPW Windowsrun52386909106/headac0failedC2679 in test_planeswalkers_cost_folds.cpp:892:
+initializer-listassignmenttoLibrary, alreadyfixedbycurrent6dc test-onlycommit. Exactfailurelog
+ci-ac0fedd0b-failed.log. Current6dcWindowsrunningBuildRelease; currentc1acandidatepending.
+
+PGOpreparation reviewfixed missingtransitivedeck_registry.py and ALLactualdeckfiles inclcompressed
+keep-table sidecars; ownreceipt/launcher/trainingverifier and sanitizedMTG_/PGO_/GIT_CONFIG_ env
+alsofrozen. Canonicalwhole-suitepreview424jobs11068games unchanged; DUMP_WINS+strict exactnames/
+played/gi/horizon/aggregatechecks required. Proposedsoft10240MB/hard12GiB/fresh14GiB and compile1/
+freshnproctraining remainUNLAUNCHED. Newhigh-cap smallframesmustbeheldduringtrainingramp;
+30smonitoraloneisnotreservation. Launcher manualactivation.json deliberatelyabsent, verifiesall
+prereqs, rechecksduplicatestartunderlocks/exclusiveSTARTED, quarantinesfreshPGOSRC_TREEifexternal
+verificationfails. Pre-reviewfreezesretained; latestcapture/checkPASS. Standbyreviewingfinalguards.
+
+Rootqualitypreparation **build/scratch/codex-decks-formal-quality-20261228/prepare.py** notinvoked:
+requiresfreshPGO+existingbaselineprofiles. Definesunchanged2000PWbottom+2000PW/FiveColourplay+
+2800Triplequality components, unique pw_bottom_/pw_play_/triple_ prefixes; copiesALLstemassets
+inclautomaticgzipkeepsidecar soqualityrowscannotpollutecanonicalcostgate. Cursesownerprepared
+UNRUN2800-jobcomponent **codex-shared-quality-prepared-2338**, reusable strict fullsharedoutput/
+manifest prefixfilterverifier;15generic+8filter-synthetictestsPASS. Finalpoolmustappendallquality
+and canonicalcost_ rowsintoONEqueue, usecanonicalcost_-ONLYmanifestagainstSAMEstdout/stderr
+forcostgate; nocomponentbatch/waves. Originalqualityrecipespreserved. Labelswithprocess-static
+DISCARD_NODE/TRACE requirecompatible separatediagnosticinvocation, notglobalqualitypolicychange.
