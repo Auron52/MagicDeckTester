@@ -1,3 +1,12 @@
 {
- "entries": []
+ "entries": [
+  {
+   "branch": "wip/orchard-walk-cost-20261228",
+   "head_since": "2026-12-28T22:37:41Z",
+   "host": "839667a3a15d",
+   "id": "839667a3a15d:wip/orchard-walk-cost-20261228",
+   "joined": "2026-12-28T22:37:41Z",
+   "note": "Orchard walk cost and primary reference scan"
+  }
+ ]
 }
