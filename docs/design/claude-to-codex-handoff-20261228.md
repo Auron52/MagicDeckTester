@@ -387,7 +387,7 @@ support arm-specific RSS claims. PW offline field audit **1134cardsPASS**, zero 
   skipped. No references or worktrees removed. Evidence:
   build/scratch/codex-deck-reference-safety-20261228-2128.txt.
 - Prepared only PW8-job cutoff fork-oracle manifest (d3b10/d5b20, four seeds) and complete paired
-  play-fix summary parser; no engine run. Claudе-play skill read for the upcoming **Codex-play**
+  play-fix summary parser; no engine run. Claude-play skill read for the upcoming **Codex-play**
   Triple sweep; distinct seeds and exact plan indices required. All new PW source remains uncompiled.
 - Shared discard label trace identifies the heuristic by name, not physical card identity. Curses
   evidence parser now certifies duplicate-name classes only when their labels agree, persists/counts
@@ -400,3 +400,47 @@ recovery; then combine ready source for the mandatory fresh-PGO full24K-per-deck
 reviewable shared landing. Other owners retain Curses and Coin source; preserve unrelated primary
 test/ref_bench.json and untracked deck/build files. No verified continuation after host closure exists;
 keep the current turn active through the remaining authorized work.
+
+### Triple checks and corrected PGO sequence, 21:54 UTC
+
+- Root corrected the earlier PGO/leaf grouping: after independently validated source and units,
+  combine ready Curses+PW (+Triple if ready) in a root-owned candidate WIP and build **fresh PGO
+  BEFORE formal long A/B, cost and miner runs**. Full24K-per-deck horizon-leaf evaluation follows
+  correctness/quality/cost gates. Curses acknowledged and will supply its tested checkpoint after
+  final units. No formal long pool has started on the unvalidated candidate.
+- Curses queued spine replacement **1299147/native37233/completion282** is now verified: same full
+  verify_deck gates, source guard, side lock +lane2cap2 +explicit affinity0-1. Old waiting1265942
+  never ran tests; its waiter186 rc143 is expected. Unit1279717/w231 unchanged. Final build reached
+  152/478 by21:52, monitor11–12GiB available and inherited PW1CPU. No final test result yet.
+- Triple mechanical viewer check **1300193/native70509/completion234** runs16 **distinct seeds**
+  10400001..10400016, max8, explicit default policy (profile absent), lane1cap4 and affinity0.
+  Source84251d935 has only documentation after410080704; immutable bin/mtg-410080704 matches the
+  worktree mtg SHA256 **35a7c188b46bd7dece3859edb2b3d28e959e1a102657661a0de975b4585d1e1b**.
+  Script build/scratch/claude-triple-land/viewer-codex/run.sh guards source/deck/cards/binary identity;
+  at least five seeds reached so far. This is mechanical coverage, **independent Codex-play still owed**.
+- Replaced ONLY prerequisite-waiting Triple build1265801 before any compile. CURRENT
+  **1304404/native42460/completion247**, same frozen84251d935 and stable codex-build/DONE, waits PW
+  build3 then commonbuildlock. Staged heavy1/normal4 iff fresh available>=10GiB, else lane2cap3;
+  independent30smonitor, full source/unit/scenario/build-script porcelain guards before/after and
+  binary SHA256 capture. Old waiter156 rc143 expected.
+- Triple current-source verification is queued **1306943/native75109/completion257**:
+  build/scratch/claude-triple-land/validate-codex/run.sh, lane1cap3/affinity0, waits successful
+  explicit test-target build. Focused Triple/lazy fixtures, full units, all3OwtM scenarios and an
+  OFF negative control requiring the chain's expectedT5->T6 regression; source/artifact guards.
+- PW cutoff-oracle runner/parser prepared, NOT launched. Independent review tightened it to require
+  complete8game results, exactly one complete global exit summary reconciled with per-job counts,
+  exact_pairs>0 and mismatch/lost0. Raw verified includes finite-cut pairs; exact_pairs subtracts
+  bound_same and bound_diff. Synthetic parser checks accepted exact coverage and rejected missing
+  global summary, only finite-cut coverage, global-only pipe loss and missing game.
+- PW compact/play-fix parsers now allow free_avg/extra_avg before bottom timing fields; quality
+  parsers reject duplicates and require the exact manifest game set. Curses applied equivalent
+  scratch-only hardening. These are evidence-script checks, not engine correctness evidence.
+- Standby ownership audit21:45 found all owners active; replacement30min timer **87** verified,
+  next about22:15. Root watcher157 still active. Primary viewer749450 remains listening127.0.0.1:8080.
+- Primary merged already-shipped shared149964dc3 (Windows near/far test-local rename) to prevent
+  carrying that known CI failure in future checkpoints; no shared-branch push. Unrelated modified
+  test/ref_bench.json and untracked primary files remain preserved. Root will inspect CI on each fire.
+
+Next root stage remains current-source test evidence, followed by the prepared small diagnostic
+probes and candidate PGO integration. Root owns PW/Triple and eventual shared landing; Curses and
+Coin retain their own source. No host-closure continuation guarantee; active turn remains required.
