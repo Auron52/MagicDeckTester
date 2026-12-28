@@ -1,0 +1,17 @@
+# Coin Fiery round3 continuation — 2026-12-28
+
+Objective: complete current-source full units and held-out round3 B versus historical r2 A, recover every slower game at d8 b0, report std/2HG turns, units and observed wall/RSS, then commit/push only wip/coin-fiery-target-20261228. Never land a net-positive change or enable the user-owned opposing dominance prune.
+
+Owner: Codex /root/coin_round3. Root /root is first backup and /root/continuity_backup explicitly acknowledged coverage through root. One active writer. No host-closure-surviving timer/waiter/backup guarantee exists; owner keeps this turn active.
+
+Source: addd7992d; A base149964dc3 (not older1c03cf1c4 in root summary). Original detail: logs/coin-fiery/handoff.md and analysis-Coin Flip.md. Current stage: build approved and about to queue behind PW on common build/claude-build.lock, scripts/box_lane.sh2slots cap3GB/slot. Full build: ./build.sh release -- --target mtg mtg-test. No simulation launched.
+
+Active-turn status timer functions.exec cell3 is verified running; every30min reads handoff and process state; separate2h status notification. Completion waiter will accompany each long job. These cannot wake a closed host session.
+
+Commands/results: /workspaces/MagicDeckTester/build/scratch/coin-fiery-ab/r3/ holds build.pid, build.log, build.time, build.DONE. Build wrapper acquires /workspaces/MagicDeckTester/build/claude-build.lock before entering2-slot lane. Next: full mtg-test through lane, then ONE500-job B manifest through2threads + common claude-side.lock after Curses. No numerical play settings changed. MTG_PGO=0 on historical A and B; MTG_FIERY_OPPOSING_DOMINANCE=0 explicit on B. Historical A supports turn/work comparison only; observed wall/RSS will be reported without cross-run speed claim.
+
+Other agents own primary PW/global workflow and Curses worktree; do not alter their files/runs. Preserve inherited PW run. Curses chain4 has priority on side lock.
+
+Completed evidence inherited: round3 Fiery/coin21/21,1451assertions; full units pending. r2 net+4std/0twoHG,4slower, all recover; round3 slow4 restores gi304/369, gi49/240 remain slower. Remaining run and recovery are mandatory. Drafted rankings must be full, one item per line, distinct ranks; do not change target order during measurement.
+
+Next action: verify build PID and completion, full units, prepare frozen500-job manifest and matching parser, coordinate Curses side handoff, run B, compare every result, pool recovery ladder for every slower game, update ledger and wip push. Goal active through verification and handoff, complete only when all these outputs are delivered.
