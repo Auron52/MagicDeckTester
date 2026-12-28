@@ -114,6 +114,7 @@ declare -A DECK_FILE=(
   [buyback]=decks/Buyback/Buyback.cod
   [coinflip]="decks/Coin Flip/Coin Flip.cod"
   [cantrips]=decks/Cantrips/Cantrips.cod
+  [wildpair]="decks/Wild Pair/Wild Pair.cod"
   [elves]=decks/Elves/Elves.cod
   [wwelves]="decks/Wellwisher Elves/Wellwisher Elves.cod"
   [storagelands]="decks/Storage Lands/Storage Lands.cod"
@@ -200,6 +201,7 @@ declare -A DECK_PROF=(
   [buyback]=decks/Buyback/Buyback.profile.json
   [coinflip]="decks/Coin Flip/Coin Flip.profile.json"
   [cantrips]=decks/Cantrips/Cantrips.profile.json
+  [wildpair]="decks/Wild Pair/Wild Pair.profile.json"
   [elves]=decks/Elves/Elves.profile.json
   [wwelves]="decks/Wellwisher Elves/Wellwisher Elves.profile.json"
   [storagelands]="decks/Storage Lands/Storage Lands.profile.json"
@@ -318,6 +320,16 @@ SMOKE_CASES=(
   "cantrips     3 1001   10 10"
   "cantrips     5 1001   40 20"
   "cantrips2hg  5 1001   20 20"
+  # wildpair (Wild Pair, W/B/G Wild Pair power+toughness chains): ADDED 2026-12-28 at the Wild Pair landing
+  # (docs/design/analysis-Wild Pair.md), all three tiers at once, pre-keep-table ENTRY set, P5 shape (d5 b20 play
+  # rows, one small d3 b10 sanity row). WildPairProvider, no value_play block -> play rows are d5 b20. No keep table
+  # / value leaf yet, so GT WILL move when they land. Bucket bottoming ships (MTG_WILDPAIR_BUCKET_BOTTOM).
+  # Cost gate (probe 2026-12-28, build/scratch/wpcost): 0.113x Hinata ms at play settings (1,823 vs 16,128 ms/game).
+  # wildpair2hg: small searched 2HG canary (30 team life, two heads).
+  "wildpair     0 1001 1000 0"
+  "wildpair     3 1001   10 10"
+  "wildpair     5 1001   40 20"
+  "wildpair2hg  5 1001   20 20"
   # elves (Elves, mono-G): ADDED 2026-11-26 by the analysis (docs/design/analysis-Elves.md), all three tiers at
   # once, pre-keep-table ENTRY set, P5 shape (d5 b20 play rows, one small d3 b10 sanity row). ElvesProvider (derives
   # SelesnyaLifegainProvider), no value_play block -> play rows are d5 b20. No keep table / value leaf yet, so GT WILL
@@ -1105,6 +1117,12 @@ REGRESSION_CASES=(
   "cantrips     5 2002   60 20"
   "cantrips     5 3003   60 20"
   "cantrips2hg  5 2002   30 20"
+  # wildpair: ENTRY set (see the SMOKE block, 2026-12-28).
+  "wildpair     0 2002 1000 0"
+  "wildpair     3 2002   15 10"
+  "wildpair     5 2002   60 20"
+  "wildpair     5 3003   60 20"
+  "wildpair2hg  5 2002   30 20"
   # elves: see the SMOKE block (2026-11-26 entry set).
   "elves        0 2002 1000 0"
   "elves        3 2002   15 10"
@@ -1171,6 +1189,12 @@ REGRESSION_CASES=(
   # d5 game exists for the overnight half. Screen: build/scratch/cantrips-land/bs-screen/ (primary checkout).
   "cantrips     3 30541    1 0"
   "cantrips     5 30541    1 0"
+  # Wild Pair unlimited backstop (2026-12-28): screened 28 blocks (30001..30541 step 20, 3 games each, d3+d5,
+  # abandon_units 2000000, MTG_SLOW_GAME_MS=5000; combined Cantrips-B/C + Wild Pair tree dba868f92): 23 of 28 blocks
+  # finish every game at both depths; 5 blocks hit the cap (30041, 30121, 30341, 30401, 30541). 30301: d3 1.75 s /
+  # 22k units, d5 1.46 s / 18k units for all 3 games. 30441 goes to OVERNIGHT. Screen: build/scratch/wpcost/bs/.
+  "wildpair     3 30301    3 0"
+  "wildpair     5 30301    3 0"
   # Maze's End unlimited backstop (2026-11-18): budget-0 play is DEGENERATE on this deck -- screened 28 blocks
   # (30001..30541 step 20; 10 games each for 30001..30181, 3 for the rest; d3+d5, abandon_units 2000000,
   # MTG_SLOW_GAME_MS=5000, 8 workers): 171 of 246 games hit the 2M-unit cap (12-110 s each). No block's first
@@ -1968,6 +1992,16 @@ OVERNIGHT_CASES=(
   "cantrips     5  5005  300 20"
   "cantrips     5  6006  300 20"
   "cantrips     5  7007  300 20"
+  # wildpair: overnight ENTRY set (2026-12-28; the Cantrips shape). No wildpair2hg overnight rows.
+  "wildpair     0  4004 2000 0"
+  "wildpair     0  6006 2000 0"
+  "wildpair     0  8008 2000 0"
+  "wildpair     0 10010 2000 0"
+  "wildpair     3  4004   25 10"
+  "wildpair     5  4004  300 20"
+  "wildpair     5  5005  300 20"
+  "wildpair     5  6006  300 20"
+  "wildpair     5  7007  300 20"
   # elves: overnight FULL set (2026-11-27, resized from the ENTRY set just before the keep-table adoption and
   # accepted with the profile ABSENT). Landfall's shape: similar per-game cost (suite_cost 1499 vs 1352 ms/game).
   # No elves2hg overnight rows (the smoke/regression canary covers the 2HG path).
@@ -2033,6 +2067,9 @@ OVERNIGHT_CASES=(
   # 30501 gi1: the row's seed is 30502 (= 30501 + 1) and the 6th column pins game_index 1, as in the screen. There is
   # NO overnight d5 row: no other d5 game in the 168-game screen finished under the 2M-unit cap.
   "cantrips     3 30502    1 0 1"
+  # Wild Pair unlimited backstop: see the REGRESSION block (screen 2026-12-28). 30441: d3 1.44 s, d5 0.93 s (3 games).
+  "wildpair     3 30441    3 0"
+  "wildpair     5 30441    3 0"
   # Maze's End unlimited backstop: same 2026-11-18 screen (see the REGRESSION half). 30341 gi0 and 30441 gi0
   # finished under 5 s at both depths.
   "mazesend     3 30341    1 0"
