@@ -1,7 +1,17 @@
 # PHANTOM plans: mechanism census and candidate folds (2026-12-28)
 
 Status: **WIP.** Source `aa9325837` builds in Release (`build/scratch/phantom/build0.DONE`, rc 0). The before/after
-oracle census and held-out play A/B completed; the focused unit build is running. Do not land from this report yet.
+oracle census and held-out play A/B completed. The post-census soundness guard builds in Release and its focused
+PHANTOM units pass (7 cases, 212 assertions); the changed source still needs census/play remeasurement before landing.
+
+Post-census soundness review found that the ritual fold's start-board pool is not an upper bound when an untapper can
+reuse a high-yield land, a scaled mana creature can grow after another cast, or a land's output scales with
+creatures/devotion. The WIP source now declines the fold on those boards, including Wirewood Lodge, Voyaging Satyr,
+Marwyn and Nykthos. Outside Desperate Rituals also decline it: their splice mana can exceed the ordinary cast net.
+`test_phantom_plans.cpp` has a tapped Lotus Field + Voyaging Satyr regression case. The incremental build passed
+(`build/scratch/phantom/test-build2.log`, `test-build3.log`), the seven focused cases passed, and the changed
+storage-lands case passed (90 assertions). The census and play A/B above are for the preceding source commit and
+must be rechecked if the guard changes their decisions.
 
 ## Baseline mechanism census
 
@@ -51,8 +61,13 @@ Light PHANTOM falls by 1,271 (23.5%): Worldfire 1,110→506, Cyclone 3,025→2,4
 Beasts 643→620. The heavy tier's PHANTOM count does not move. Light decisions move 2,024→2,008, and the play
 digests for Beasts and Cyclone change, so the raw oracle-gap increase cannot be read as seven new defects on
 identical decision states. The seven additional Beasts reports are one T5 plan in gi33 (Packleader, Wild Growth,
-Kaheera); Cyclone contributes eight additional APPLY-DROP-ORDER reports, offset by two fewer Beasts reports. Both
-need case review after the held-out play A/B. The pooled A/B (`ab/run_ab.sh`, 12 decks × 200 games × two arms)
+Kaheera); its engine outcome casts the first two and drops Kaheera. The paired off-arm gi33 board already has
+Kaheera on the battlefield, while the on-arm board has Herald of Ilharg instead, so these are not the same
+decision. Cyclone contributes eight additional
+APPLY-DROP-ORDER reports (gi22 and gi30 newly appear, gi12 disappears), offset by two fewer Beasts reports. In
+both gi22 and gi30, the off/on T4 boards and hands differ before the reported plan. These are changed census
+decisions, not an identical-board regression claim. The pooled A/B (`ab/run_ab.sh`, 12 decks ×
+200 games × two arms)
 acquired the big-run lock at 21:59 UTC.
 
 ## Held-out play A/B (2026-12-28, 22:15 UTC)

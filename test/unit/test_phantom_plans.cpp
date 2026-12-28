@@ -154,6 +154,26 @@ TEST_CASE("phantom plans: with the land drop open a drawn land could fund the So
     CHECK(PPCasting(two, { "Seething Song", "Brainstorm" }) == off_n);
 }
 
+TEST_CASE("phantom plans: a land untapper makes the snapshot pool unsafe as a ritual bound")
+{
+    PPSearched sp;
+    // Voyaging Satyr can untap a tapped Lotus Field, yielding three red mana for Song, while Steam Vents pays
+    // Brainstorm's blue pip. AvailableManaPool sees only Vents + Satyr (two units), since Field and Forest start
+    // tapped. The ritual subset must stay in the menu for the literal untap route to realise it.
+    GameState s = PPBoard({ "Steam Vents", "Forest", "Lotus Field" },
+                          { "Seething Song", "Brainstorm" }, { "Island" });
+    PPPut(s, "Voyaging Satyr", 30);
+    for (Permanent& p : s.battlefield)
+    { if (p.card.m_name.str() == "Forest" || p.card.m_name.str() == "Lotus Field") { p.tapped = true; } }
+    int off_n = 0;
+    {
+        PPArm off(heurarm::RITUAL_PHANTOM_FOLD, 0);
+        off_n = PPCasting(s, { "Seething Song", "Brainstorm" });
+    }
+    CHECK(off_n > 0);
+    CHECK(PPCasting(s, { "Seething Song", "Brainstorm" }) == off_n);
+}
+
 TEST_CASE("phantom plans: Needle Drop with no damaged target is folded; after damage it stays")
 {
     PPSearched sp;

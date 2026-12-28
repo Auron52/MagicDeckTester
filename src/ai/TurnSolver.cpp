@@ -68254,12 +68254,17 @@ static bool CastsFromLibraryOrFree(const CardParams& p)
         || p.cast_from_library_while_searching || p.impulse_float_amount > 0 || p.combat_damage_free_cast
         || !p.saga_ch1_free_cast_creature_colors.empty();
 }
-// A nonland permanent the pool already counts in full: a mana rock or dork whose only parameters are its output.
+// A nonland permanent the pool already counts in full: a fixed-output mana rock or dork. A scaled source or land
+// untapper can make more mana after another cast or by reusing a high-yield land, so the start-board pool is not an
+// upper bound for it.
 static bool PlainTapSourceForFold(const CardDefinition& d)
 {
     const CardParams& pr = d.params;
     if (pr.produces.empty() || !(pr.mana_rock || d.tmpl == CardTemplate::ManaDork)) { return false; }
-    return pr.mana_per_creature_subtype.empty() && !pr.mana_per_life_gained && pr.sac_for_mana_amount == 0
+    return !IsScaledManaDork(d) && !pr.untap_target_land && !pr.untap_creature_cost.has_value()
+        && !pr.untap_target_creature_cost.has_value() && !pr.self_untap_cost.has_value()
+        && !pr.untap_enchanted_cost.has_value() && !pr.soulbond_grants_untap_self_cost.has_value()
+        && !pr.untap_pump_cost.has_value() && pr.sac_for_mana_amount == 0
         && !IsManaConversionSource(pr) && pr.land_tap_bonus == 0 && !pr.untap_x_mana_sources
         && pr.loyalty_abilities.empty() && !pr.sac_creature_outlet && pr.ritual_floating_mana == 0;
 }
@@ -68333,7 +68338,15 @@ static void BuildRitualFoldBoard(const GameState& state, RitualFoldBoard& b)
         const CardParams& pr = d->params;
         if (CastsFromLibraryOrFree(pr) || pr.hinata_cost_reducer || !pr.reduces_spell_color.empty()
             || !pr.reduces_spell_subtype.empty() || pr.sac_outlet_add_mana_amount > 0) { b.board_ok = false; return; }
-        if (p.card.IsLand() || d->ritual_fold_inert) { continue; }
+        // A land that untaps a mana creature, or whose tap grows with creatures/devotion, can raise supply after the
+        // snapshot. Wirewood Lodge and Nykthos are examples; do not infer an upper bound from the flat pool there.
+        if (p.card.IsLand())
+        {
+            if (pr.untap_creature_cost.has_value() || pr.untap_target_land || IsScaledManaLand(*d))
+            { b.board_ok = false; return; }
+            continue;
+        }
+        if (d->ritual_fold_inert) { continue; }
         if (!PlainTapSourceForFold(*d)) { b.board_ok = false; return; }
     }
     b.filter = HasUntappedFilterSource(state);
@@ -68349,7 +68362,10 @@ static void BuildRitualFoldBoard(const GameState& state, RitualFoldBoard& b)
         if (CastsFromLibraryOrFree(pr)) { return -1; }
         if (pr.ritual_floating_mana > 0)
         {
-            if (pr.ritual_float_gy_self_bonus || pr.ripple > 0 || pr.ritual_float_color.empty()) { return -1; }
+            // Desperate Ritual can be spliced onto a different Arcane cast and float mana without spending this
+            // card or its printed cost; its ordinary cast net is not an upper bound for a possible continuation.
+            if (pr.ritual_float_gy_self_bonus || pr.splice_onto_arcane || pr.ripple > 0
+                || pr.ritual_float_color.empty()) { return -1; }
             const long long cost = d->card.m_mana_cost.ManaValue();
             const char cc = pr.ritual_float_color[0];
             r.colour = cc == 'W' ? 0 : cc == 'U' ? 1 : cc == 'B' ? 2 : cc == 'R' ? 3 : cc == 'G' ? 4 : 5;
