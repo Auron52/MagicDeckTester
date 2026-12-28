@@ -95875,6 +95875,8 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     // No-op for every deck without a suspended card -> byte-identical.
     // Asylum Visitor (Vampires A1) FIRST -- lockstep twin of the top of GameEngine::UpkeepStep. An
     // empty-library draw is the draw step's loss (the caller's `return false` convention).
+    // Gorgons: Reaper of the Wilds' owed duel scries first (lockstep twin: the top of GameEngine::UpkeepStep).
+    ResolvePendingDeathScries(state);
     // Gorgons: Damia, Sage of Stone's refill to seven comes before every other upkeep trigger (lockstep twin: the top of
     // GameEngine::UpkeepStep). A no-op without the param.
     if (!PerformUpkeepDrawToHandSize(state)) { return false; }
@@ -125395,6 +125397,9 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         { Fold(k, 0xDE1A7D00 + pi24); Fold(k, static_cast<uint64_t>(pl.pending_upkeep_draws)); }
         if (pl.pending_upkeep_may_draw != 0)
         { Fold(k, 0xDE1A7D10 + pi24); Fold(k, static_cast<uint64_t>(pl.pending_upkeep_may_draw)); }
+        // Gorgons: Reaper of the Wilds' owed duel scries (Player::pending_death_scry; resolved at the next upkeep).
+        if (pl.pending_death_scry != 0)
+        { Fold(k, 0xDEA75C10 + pi24); Fold(k, static_cast<uint64_t>(pl.pending_death_scry)); }
     }
     // Screaming Nemesis's rest-of-game lock (GameState::cant_gain_life_rest_of_game_mask): folded only
     // when set, like the turn-scoped lock above -> every other deck keeps its exact prior key.

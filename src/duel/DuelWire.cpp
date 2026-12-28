@@ -399,8 +399,10 @@ const char* const kMsgNames[] = { "Life", "Poison", "Destroy", "Exile", "Bounce"
                                   // W3-ZN (wire version 5)
                                   "HandExile", "LibExile", "ShuffleDraw",
                                   // Gorgons (Xathrid Gorgon)
-                                  "Petrify" };
-static_assert(sizeof(kMsgNames) / sizeof(kMsgNames[0]) == static_cast<std::size_t>(MsgKind::Petrify) + 1,
+                                  "Petrify",
+                                  // Gorgons (Reaper of the Wilds, wire version 9)
+                                  "DeathScry" };
+static_assert(sizeof(kMsgNames) / sizeof(kMsgNames[0]) == static_cast<std::size_t>(MsgKind::DeathScry) + 1,
               "a MsgKind was added: name it on the duel wire (and in docs/design/duel-protocol-v1.md 3.3)");
 const char* const kLifeEvNames[] = { "?", "Damage", "Gain", "SourceDealt" };
 const char* const kBlocksNames[] = { "Searched", "Rule", "None" };

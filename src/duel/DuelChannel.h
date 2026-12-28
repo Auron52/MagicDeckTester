@@ -217,7 +217,12 @@ enum class MsgKind : std::uint8_t { Life, Poison, Destroy, Exile, Bounce, Tap, G
                                     // Gorgons (Xathrid Gorgon; implementer i4): the OWNER's permanent `number` was petrified
                                     // in the sender's state (Xathrid's activation on its projection there: Permanent::
                                     // petrified, indefinite) and carries `amount` petrification counters now (absolute).
-                                    Petrify };
+                                    Petrify,
+                                    // Gorgons (Reaper of the Wilds; wire version 9): the OWNER's Reaper(s), projected in the
+                                    // sender's state, saw `amount` creature deaths there ("Whenever another creature dies,
+                                    // scry 1": GameState::duel_reaper_scries). The owner queues them (Player::
+                                    // pending_death_scry) and scries on its real library at the top of its next upkeep.
+                                    DeathScry };
 // W3-CC: MsgKind::Steal's sub-kinds (Msg::amount). 0 and 1 are W3-MODAL's C8; 2..4 are W3-CC's (wire version 5).
 inline constexpr int kStealTake           = 0;   // the sender took the receiver's permanent
 inline constexpr int kStealGive           = 1;   // the receiver controls the sender's permanent (`gift` = it)

@@ -1378,16 +1378,19 @@ void OffTurnActiveOptions(const GameState& active, const duelhook::PrioritySite&
 // ---- 7d. GORGONS: Reaper of the Wilds at the ACTIVE side's own after-blockers priority (implementer 3) ---------------
 // Kept out of OffTurnActiveOptions on purpose: that menu is AI-only (DuelRunner ActiveAfterBlockersPut's human gate,
 // PREMERGE-INT), and a human Gorgons player must be asked too. DuelRunner calls these OUTSIDE the gate, for both kinds
-// of active side. ReaperActiveWindows: the after-blockers bit while we control a Reaper (read at the turn's start).
+// of active side. ReaperActiveWindows: the after-blockers bit while we control a Reaper or a Xathrid Gorgon (read at the
+// turn's start; a Reaper / Xathrid cast this turn cannot attack or tap: summoning sick -- a hand copy is not read).
 unsigned ReaperActiveWindows(const GameState& active)
 {
     for (const Permanent& p : active.battlefield)
     {
         if (p.controller_index != 0) { continue; }
         const CardDefinition* d = Def(p.card);
-        if (d != nullptr && d->params.activate_self_deathtouch_cost.has_value()) { return WindowBit(Window::AfterBlockers); }
+        if (d == nullptr) { continue; }
+        if (d->params.activate_self_deathtouch_cost.has_value()) { return WindowBit(Window::AfterBlockers); }
+        if (d->params.tap_petrify_target_cost.has_value()) { return WindowBit(Window::AfterBlockers); }   // Xathrid
     }
-    return 0u;   // (a Reaper cast this turn cannot attack: summoning sick)
+    return 0u;
 }
 void ReaperActiveOptions(const GameState& active, const duelhook::PrioritySite& site, std::vector<Option>& out)
 {
@@ -1396,12 +1399,12 @@ void ReaperActiveOptions(const GameState& active, const duelhook::PrioritySite& 
     // after-blockers priority, for our ATTACKING Reaper that is blocked: offered when it can change a kill -- several
     // blockers (deathtouch also lets it assign just 1 lethal damage to each, CR 702.2c / 510.1c), or a lone blocker that
     // is not indestructible and whose remaining toughness its combat power does not cover (a sound dominance). The bit is
-    // set on our own permanent (our state; our cleanup ends it). Searched against pass. (Hexproof on our turn would answer
-    // the responder's targeted action: not offered here -- see the card's PARTIAL note.)
+    // set on our own permanent (our state; our cleanup ends it). Searched against pass. One option per blocked Reaper (no
+    // name fold: two Reapers blocked by different creatures are different choices). Hexproof on our turn is the ANSWER to
+    // the responder's targeted action (OpponentResponses.cpp ReaperHexproofAnswerOptions), not an option here.
     if (site.window != Window::AfterBlockers || site.atk_idx == nullptr || site.blocks == nullptr) { return; }
     const GameState& X = active;
     {
-        std::vector<std::string> rdone;
         const std::vector<std::vector<int>>& rows = *site.blocks;
         for (std::size_t k = 0; k < site.atk_idx->size() && k < rows.size(); ++k)
         {
@@ -1423,8 +1426,6 @@ void ReaperActiveOptions(const GameState& active, const duelhook::PrioritySite& 
             }
             if (!useful) { continue; }
             const std::string nm = p.card.m_name.str();
-            const std::string key = nm + "#" + std::to_string(rows[k].size());
-            if (std::find(rdone.begin(), rdone.end(), key) != rdone.end()) { continue; }
             const ManaCost cost = EffectiveActivationCost(X, 0, p.card, *d->params.activate_self_deathtouch_cost);
             std::vector<int> un{ p.card.m_number };
             if (!CanPayLive(X, un, cost)) { continue; }
@@ -1440,7 +1441,52 @@ void ReaperActiveOptions(const GameState& active, const duelhook::PrioritySite& 
                 if (si >= 0) { g.battlefield[static_cast<std::size_t>(si)].temp_deathtouch = true; }
             };
             out.push_back(std::move(o));
-            rdone.push_back(key);
+        }
+    }
+    // GORGONS: XATHRID GORGON'S PETRIFY at our own after-blockers priority ("{2}{B}, {T}: Put a petrification counter on
+    // target creature. It gains defender and becomes a colorless artifact in addition to its other types. Its activated
+    // abilities can't be activated."): an untapped Xathrid (it did not attack) able to tap, aimed at a legal creature of
+    // the responder's -- by default any (ActiveTargetNums; THE REMOVAL WINDOW RULE narrows to the blockers): a blocker
+    // stays blocking (defender does not remove it from combat), but it loses its activated abilities before damage (a
+    // regeneration, a pump, a sacrifice outlet) and every later attack. One option per identity class (Fold). The whole
+    // action is `pay_active`: the {T}, the mana, then the shared resolver ResolveTapPetrify (both worlds' resolver; the
+    // responder's permanent is a projection here, so its petrify crosses to its owner as MsgKind::Petrify). Searched
+    // against pass; no prune. Here (not in the AI-only OffTurnActiveOptions) so a human Gorgons player is asked too.
+    {
+        for (const Permanent& p : X.battlefield)
+        {
+            if (p.controller_index != 0 || p.tapped) { continue; }
+            const CardDefinition* d = Def(p.card);
+            if (d == nullptr || !d->params.tap_petrify_target_cost.has_value()) { continue; }
+            if (!CanTapNow(p, X.battlefield) || ActivationBlocked(X, p.card, &p, 0, ActKind::Other)) { continue; }
+            const ManaCost cost = EffectiveActivationCost(X, 0, p.card, *d->params.tap_petrify_target_cost);
+            std::vector<int> un{ p.card.m_number };
+            if (!CanPayLive(X, un, cost)) { continue; }
+            const int src = p.card.m_number;
+            const std::uint32_t col = p.card.m_color_mask;
+            const std::string nm = p.card.m_name.str();
+            std::vector<int> cand;
+            for (int t : ActiveTargetNums(X, site))
+            {
+                const int i = BfIndex(X, t);
+                if (i >= 0 && TapPetrifyTargetLegal(X, 0, col, X.battlefield[static_cast<std::size_t>(i)])) { cand.push_back(t); }
+            }
+            for (int t : Fold(X, cand))
+            {
+                Option o;
+                o.label = nm + " (petrify) -> " + NameOf(X, t);
+                o.order_target = t;
+                o.pay_active = [src, cost, col, nm, t](GameState& g)
+                {
+                    const int si = BfIndex(g, src);
+                    if (si < 0 || BfIndex(g, t) < 0) { return; }
+                    g.battlefield[static_cast<std::size_t>(si)].tapped = true;
+                    std::vector<int> unp{ src };
+                    if (!PayMana(g, unp, cost)) { return; }
+                    (void)ResolveTapPetrify(g, 0, nm, col, t);
+                };
+                out.push_back(std::move(o));
+            }
         }
     }
 }

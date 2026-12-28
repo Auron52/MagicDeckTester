@@ -855,6 +855,10 @@ void GameEngine::UntapStep(GameState& state)
 void GameEngine::UpkeepStep(GameState& state)
 {
     state.step = Step::Upkeep;
+    // Gorgons: Reaper of the Wilds' scries owed from the other side's duel turn (ResolvePendingDeathScries): those
+    // triggers resolved during that turn, so they come before every upkeep trigger. A no-op without the debt. Lockstep
+    // twin: SimulateEndAndStartNextTurn.
+    ResolvePendingDeathScries(state);
     // Gorgons: Damia, Sage of Stone's refill to seven -- FIRST among our upkeep triggers (the controller's dominant
     // order: every later upkeep draw adds on top). Here at the top of UpkeepStep, so a ResumeAt::UpkeepTail resume never
     // re-runs it. A no-op without the param. Lockstep twin: SimulateEndAndStartNextTurn.

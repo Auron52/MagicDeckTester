@@ -22413,7 +22413,8 @@ inline void UntapOnAnyCreatureDies(GameState& state)
 // so each batch death site records the Reapers leaving with the batch in this scope before its OnCreatureDies loop
 // (DeathScryLkiScope::Note per dead card); the watcher counts live Reapers plus the recorded ones, never the dead
 // creature itself ("another"). Nested scopes stack (a death trigger's own batch pushes on top and pops back).
-// A duel PROJECTION is never a watcher here: the real Reaper lives in the other side's state (see the card's PARTIAL).
+// A duel PROJECTION of the other side's Reaper is recorded too: it cannot scry here, but the deaths it saw are COUNTED
+// (GameState::duel_reaper_scries) and cross to its owner as MsgKind::DeathScry (see ResolveDeathScryWatchers).
 struct DeathScryLki { int number; int controller; int n; std::string name; };
 inline thread_local std::vector<DeathScryLki> g_death_scry_lki;
 struct DeathScryLkiScope
@@ -22425,7 +22426,7 @@ struct DeathScryLkiScope
     DeathScryLkiScope& operator=(const DeathScryLkiScope&) = delete;
     void Note(const Card& c, int controller)
     {
-        if (c.m_number == 0 || c.m_number >= GameState::kDuelProjectionBase) { return; }
+        if (c.m_number == 0) { return; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
         if (d == nullptr || d->params.any_other_creature_dies_scry <= 0) { return; }
         g_death_scry_lki.push_back({ c.m_number, controller, d->params.any_other_creature_dies_scry, c.m_name.str() });
@@ -82390,28 +82391,85 @@ inline void ResolveDiscardScryTriggers(GameState& state, int controller, int n, 
 // ScriptedTopChoice(-1) so no outer pin (a land drop's, a burn's) is consumed by it. Inside a search the disposition is
 // ScryTop's own (HeuristicTopDisposition unless pinned) -- the convention of every mid-resolution scry watcher (Curator's
 // discard watcher, Marit Lage's Slumber). Under Humility LookupCached returns the ability-loss twin: no trigger.
+// THE DUEL CROSSING (exactly once across the two states):
+//   * a death the duel channel REPLAYS here (duel::Apply's Dies / Destroy / Sacrifice of our permanent, between our
+//     turns: g_duel_quiet_dead != 0) happened on the other side's turn: our real Reaper's trigger is QUEUED
+//     (Player::pending_death_scry) and resolved at the top of our next upkeep (ResolvePendingDeathScries), where the real
+//     turn's choosers decide it -- the non-clairvoyant blind chooser is installed only for our own turn, so resolving it
+//     inside the replay would take the provider's disposition with no search. Nothing reads or draws our library between
+//     the other side's turn and our upkeep, so the deferral is decision-equivalent;
+//   * the other side's Reaper is a PROJECTION here (controller != active, number >= kDuelProjectionBase): each death of a
+//     creature of THIS side's (not a projection: a projection's death crosses to its owner as Dies, whose real Reaper
+//     queues above) that is not a replay is COUNTED (GameState::duel_reaper_scries, one per trigger); the duel Diff sends
+//     the count as MsgKind::DeathScry and the owner queues it the same way. Goldfish and control states hold no
+//     projections and never replay, so both branches are dead there (byte-identical).
 inline void ResolveDeathScryWatchers(GameState& state, const Card& dead_card)
 {
     std::vector<std::pair<int, std::string>> fires;   // (scry N, source name) per trigger
+    int proj_fires = 0;                               // the other side's projected Reapers' triggers (counted, crossed)
     const int me = state.active_player_index;
+    const bool dead_is_projection = IsDuelProjectionNumber(dead_card.m_number);
+    const bool replay = g_duel_quiet_dead != 0;
     for (const Permanent& w : state.battlefield)
     {
-        if (w.controller_index != me || w.def_absent || w.card.m_number == dead_card.m_number
-            || w.card.m_number >= GameState::kDuelProjectionBase) { continue; }
+        if (w.def_absent || w.card.m_number == dead_card.m_number) { continue; }
+        const bool proj = IsDuelProjectionNumber(w.card.m_number);
+        if (proj ? w.controller_index == me : w.controller_index != me) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(w.card);
         if (d == nullptr || d->params.any_other_creature_dies_scry <= 0) { continue; }
+        if (proj)
+        {
+            if (!dead_is_projection && dead_card.m_number != g_duel_quiet_dead)
+            { proj_fires += d->params.any_other_creature_dies_scry; }
+            continue;
+        }
         fires.emplace_back(d->params.any_other_creature_dies_scry, w.card.m_name.str());
     }
     for (const DeathScryLki& r : g_death_scry_lki)
     {
-        if (r.controller != me || r.number == dead_card.m_number) { continue; }
+        if (r.number == dead_card.m_number) { continue; }
+        const bool proj = IsDuelProjectionNumber(r.number);
+        if (proj ? r.controller == me : r.controller != me) { continue; }
         bool live = false;   // a recorded Reaper still on the battlefield (a nested batch) is already counted above
         for (const Permanent& w : state.battlefield) { if (w.card.m_number == r.number) { live = true; break; } }
-        if (!live) { fires.emplace_back(r.n, r.name); }
+        if (live) { continue; }
+        if (proj)
+        {
+            if (!dead_is_projection && dead_card.m_number != g_duel_quiet_dead) { proj_fires += r.n; }
+            continue;
+        }
+        fires.emplace_back(r.n, r.name);
     }
+    if (proj_fires > 0)
+    { state.duel_reaper_scries = static_cast<std::uint8_t>(std::min(255, static_cast<int>(state.duel_reaper_scries) + proj_fires)); }
     if (fires.empty()) { return; }
+    if (replay)
+    {
+        Player& pl = state.players[static_cast<std::size_t>(me)];
+        int owed = pl.pending_death_scry;
+        for (const auto& f : fires) { owed += f.first; }
+        pl.pending_death_scry = static_cast<std::uint8_t>(std::min(255, owed));
+        return;
+    }
     const ScriptedTopChoice _no_pin(-1);
     for (const auto& [n, src] : fires) { ScryTop(state, n, src + " (a creature died: scry)"); }
+}
+
+// Gorgons: Reaper of the Wilds' scries owed from the other side's duel turn (Player::pending_death_scry; see
+// ResolveDeathScryWatchers' DUEL CROSSING). Resolved at the TOP of the active player's upkeep in both worlds (GameEngine::
+// UpkeepStep and TurnSolver's SimulateEndAndStartNextTurn), before every other upkeep trigger -- the triggers resolved
+// during the other side's turn, so they come before Damia's refill and any upkeep draw. One scry 1 per owed trigger,
+// each through the shared ScryTop: a non-clairvoyant duel side's real upkeep decides it with the blind outcome chooser
+// (installed for its real turn: AIEngine::BlindRealTurnScope), a human with the top chooser, a search with ScryTop's own
+// rule. ScriptedTopChoice(-1): no outer pin is consumed. A no-op (one byte test) for every player without the debt.
+inline void ResolvePendingDeathScries(GameState& state)
+{
+    Player& pl = state.players[static_cast<std::size_t>(state.active_player_index)];
+    if (pl.pending_death_scry == 0) { return; }
+    const int owed = pl.pending_death_scry;
+    pl.pending_death_scry = 0;
+    const ScriptedTopChoice _no_pin(-1);
+    for (int k = 0; k < owed; ++k) { ScryTop(state, 1, "Reaper of the Wilds (a creature died: scry)"); }
 }
 
 

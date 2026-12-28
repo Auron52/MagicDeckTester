@@ -228,6 +228,15 @@ struct Player
     std::uint8_t nc_keep_info  = 0;
     std::uint8_t nc_priv_draws = 0;
     std::uint8_t nc_landmiss   = 0;
+    // Gorgons (Reaper of the Wilds): scry-1 triggers of THIS player's real Reaper(s) owed from the other side's turn of a
+    // duel -- a death replayed by the duel channel in this state (a Dies / Destroy / Sacrifice message: g_duel_quiet_dead)
+    // and the DeathScry message (a death the other state's projection of our Reaper saw). Resolved one scry 1 each at the
+    // TOP of this player's next upkeep (ResolvePendingDeathScries, SpellEffects.h; both worlds), so the disposition is
+    // decided by the real turn's choosers (the non-clairvoyant blind chooser, a human's top chooser) instead of in the
+    // channel's replay. Saturating at 255. 0 for every player outside a duel with a Reaper. Folded into dominance::Build
+    // and BuildSimKey when nonzero. LAYOUT: the last pad byte after nc_landmiss (offset 159, MEASURED with an offsetof
+    // probe; sizeof(Player) unchanged).
+    std::uint8_t pending_death_scry = 0;
 
     // Cards exiled by "Light Up the Stage" and similar; playable until their expiry turn.
     std::vector<StagedCard> staged_cards;
