@@ -38,18 +38,19 @@ shared branch). Scratch `$S=/workspaces/MagicDeckTester/build/scratch/step2-walk
 - Route B (walks paying through the line payer per cast) = what the native walks already do since the line payer is
   unconditional; their unsoundness is the resolution model, not the payment. Not a candidate (report section).
 
+## Measured since the draft
+- IDENTITY: v11 flag-off == landed batch 9 on ident.json, 25/25 digests (`$S/cn1/{b9,v11}.dig`).
+- Cheap-refusal shadow (FULL, v11, 51 census decks, 352 games): UNSOUND -- 3,201 violations (Concordant Crossroads
+  haste dorks, Glittering Wish + Wild Growth, Birds / Pilgrim arrivals), and it would save only 17% of the fail-fast
+  time. Fail-fast "no" trials are 75% of FULL's trial time (25.8 of 34.1 s; yes 6.0 s, act-only no 2.4 s). Keep
+  `MTG_LINEPAYS_CHEAP_NO` default 0; the next design is RestBound with OBSERVED arrivals (report, last section).
+
 ## Running at handoff (all mine)
-- `$S/cn1/run.sh` under `flock /workspaces/MagicDeckTester/build/scratch/line-payer/bigrun.lock` (pid in `$S/cn1/pid`;
-  waiting for the lock, held by payer-rank's census): b9 off vs v11 off on `$S/ident.json` (flag-off IDENTITY: compare
-  `digest=` lines of `$S/cn1/b9.off.out` and `$S/cn1/v11.off.out`), then the FULL cheap-no SHADOW on the 51 census decks
-  (`$S/censusdecks.json`, 352 games, seed 7320001) -> `$S/cn1/m1cn.err` (`[linepays-cheapno]` line: VIOLATIONS must be
-  0; `[linepays-walks] trial_ms by verdict` gives the fail-fast share). Status `$S/cn1/status`, DONE `$S/cn1/DONE`.
-- build12 (`$S/build12.log`, DONE `$S/build12.DONE`) -> chained: copy to `$S/mtg.v12`, then the T6 trace
-  (`$S/g266/run8.sh`, 1 lane slot) -> `$S/g266/v12tr6.err`, DONE `$S/g266/DONE8`.
-- Unit build (post-rebase full mtg-test rebuild, 372 TUs, ~100 done) queued after run9: `$S/buildt13.log`, DONE
-  `$S/buildt13.DONE` (my earlier buildt11/12 were stopped to free the lane for soundness runs; objects persist). Then run
-  `bash scripts/box_lane.sh --slots 1 -- build/Release/mtg-test -tc="*stale activation*"` and the whole oracle file
-  (`-sf=*test_mana_oracle*`), modes 0/4/1 as in `$S/unit9.sh`.
+- Unit build `$S/buildt13.log` (DONE `$S/buildt13.DONE`), then CHAINED v13 build `$S/build13.log` -> `$S/mtg.v13`
+  (DONE `$S/build13.DONE`). Nothing else. (cn1 big run finished: `$S/cn1/`.)
+- After buildt13: run the oracle test file at mode 0 via
+  `bash scripts/box_lane.sh --slots 1 -- build/Release/mtg-test -sf="*test_mana_oracle*"` (item 3 must pass), then
+  modes 4/1 as in `$S/unit9.sh`. NOTE buildt13 links the v12 core (ACT_DROP_OK still off by default there).
 
 ## What remains, in order
 1. v13 (= HEAD 097857c24: ACT_DROP_OK default on) is CHAINED after the unit build: `$S/build13.log`, binary copied to
@@ -59,8 +60,9 @@ shared branch). Scratch `$S=/workspaces/MagicDeckTester/build/scratch/step2-walk
    NOTE the cheap-no shadow in cn1 runs v11 (strict veto): its VIOLATION count is still the right soundness check
    (the bound only refuses on a CAST-level shortfall), but its yes/no split moves with ACT_DROP_OK.
 2. Unit: test_mana_oracle green at mode 0 (item 3), then triage the m4/m1 unit failures listed in handoff 2.
-3. Identity (cn1 first arm pair) and the cheap-no shadow verdict (0 violations required). If sound and it cuts most of
-   the fail-fast time, make `MTG_LINEPAYS_CHEAP_NO` default ON under mode 1 (it is a sound identity cut: a provable no).
+3. FULL's CPU: build the RestBound-with-observed-arrivals refusal (report, last section: carry the subset's
+   resolutions unpaid, refuse only when the summed bill + arrival-aware split cannot be paid), shadow-verify it on
+   `$S/censusdecks.json` (0 violations), and measure the fail-fast time it removes. Then decide FULL vs CONFIRM.
 4. v11+ paired A/B (held-out seed, play settings, MTG_PGO=0 both arms, one pooled batch per arm, concurrent arms at
    nproc/2 threads each, under the big-run lock), CONFIRM and FULL(+cheap-no) vs off; census m4/m1 vs a NEW flag-off
    census baseline on the rebased tree (batch 9 changes the census; c9-off-* is pre-rebase).

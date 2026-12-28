@@ -200,3 +200,33 @@ native yeses) are resolution-model differences, not payment differences. So rout
 and the false noes the step exists to remove. It cannot replace the trial; making it sound means making the walk an
 applier, which is route A's trial. Route B is therefore not a candidate; the comparison is route A's cheap refusal
 against no refusal.
+
+### Identity on the rebased tree
+
+v11 (rebased onto batch 9, every change of this handoff, flag off) vs the landed batch-9 smoke binary on ident.json (25
+decks x 12 games, seed 8800001, 32 threads): all 25 digests IDENTICAL (`$S/cn1/{b9,v11}.dig`; only bottom_msec timing
+differs).
+
+### Route A measured: the summed-bill refusal is UNSOUND and too narrow -- not adoptable as built
+
+FULL mode + `MTG_LINEPAYS_CHEAP_NO=2` (shadow), v11, the 51 census decks (352 games, seed 7320001, 32 threads):
+
+| | |
+|---|---|
+| trials | 474,599 (ok 45,311; fail-fast no 411,169) |
+| trial time by verdict | yes 6.0 s, **fail-fast no 25.8 s (75%)**, activation-only no 2.4 s; total 34.1 s |
+| refusals | 44,900 of 830,728 routed calls; of the classed: 31.0K fail-fast no, **2,198 yes = VIOLATIONS (3,201 incl. memo hits)** |
+| time the refusals would save | 4.4 s of the 25.8 s fail-fast time (17%); the bound itself costs 1.2 s |
+
+The violations name what a parameter-based arrival credit cannot see: `{Galadhrim Brigade, Concordant Crossroads,
+Llanowar Elves}` (a haste enabler makes the subset's own dorks tap the same turn), `{Glittering Wish, Wild Growth}`
+and `+ Birds of Paradise / Avacyn's Pilgrim` (a wished Aura and a dork arriving). Most subsets also bail (the walk bound
+bails on most producers), so coverage is small exactly where the cost is. Conclusion: a refusal whose arrivals are
+PREDICTED from card parameters is the second-applier problem again; it is not sound by construction. Default stays 0.
+
+What the data says instead: the fail-fast "no" trials are 75% of FULL's trial time, so a sound cheap refusal is still
+the lever. The sound shape is the line payer's own RestBound relaxation with OBSERVED arrivals: carry the board through
+the subset's resolutions WITHOUT paying (every source that arrives is then on the board, `ArrivalColours` reads what it
+can make, a sacrificed source is put back), and refuse only if the summed bill (plus the arrival-aware split) cannot be
+paid from it. Sound for the same reason RestBound is; its cost is one unpaid apply (no payer, no backtracker), which is
+what has to be measured against the ~60 us fail-fast trial. Not built in this handoff.
