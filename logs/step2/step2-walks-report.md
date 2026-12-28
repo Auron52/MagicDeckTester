@@ -316,3 +316,42 @@ after one game of each of the other 24 decks on one thread. So in the A/B's conf
 once, a loaded box) the trial arms played differently from the same arms in any smaller configuration. Off is stable:
 its A/B outcomes equal every rerun. Being measured: the A/B shape repeated (off once, CONFIRM twice, concurrently) to
 see whether CONFIRM is reproducible against itself, and the AA job re-run alone.
+
+## Handoff 5 (2026-12-28): the nondeterminism, root-caused
+
+### The reproducer
+
+* AA (gi 0-199, CONFIRM, v18 = HEAD b3dbd88b6 + the `MTG_DUMP_WINS_DETAIL` diagnostic) at `--threads 2`, run twice:
+  **10 of 200 games differ in units (1 in digest)**, all on one worker after a different set of predecessor games.
+  Off, same shape, twice: **0 of 200**. (`$S/nd/aad.{m4a,m4b,m0a,m0b}.*`, compare `python3 $S/nd/wcmp.py A.err B.err`.)
+* Single-threaded, history fixed by `skip_games` (`$S/hb/`): gi 127 alone = 3,772 units; after worker 0's history from
+  run A = 3,772; after run B's history (which adds gi 124-126) = **3,478**, exactly what run B reported. A per-thread
+  carrier, not a race: a game's play depended on what its worker had played before it.
+* The A/B shape repeated (v18, three concurrent 10-thread processes, `$S/ab15/r_*`): off equals the v16 off arm on
+  every game; the two CONFIRM processes differ from each other on **1,180 of 8,000 games** (digest or units; 67 in win
+  turn), across Maze's End 203, Walls 184, AA 173, Sea 166, Shades 165, Niv-Mizzet 159, EDF 82, Storage 31, Hinata 17.
+  Both CONFIRM runs are slower than off by about the same amount (+57 / +56 net turns), so the contamination is
+  systematic in aggregate while per-game random; the solo Maze runs (only Maze games on a worker) never met it.
+
+### The mechanism
+
+In batch, `RevealLogPause` takes its fast path whenever no HUMAN hook is installed (`g_play_hooks_installed`), and that
+test does not see a search-time drop sink. The trial installs one (`g_play_dropped_cast_sink = &t_cast_drops`), so a
+pause NESTED inside the trial's apply -- a sub-search, e.g. a breakpoint continuation's searched plan, or a native walk's
+unlock apply -- left the sink live. A nested `ApplyPlanDirectBody` has its own empty `sink_stack`, so its drops passed
+`semantic_sink_empty()`: they were recorded in the trial's sink and **fail-fast threw `TrialAbort` from inside the
+sub-search**, unwinding search code that is not exception-safe (manual save/restore pairs such as
+`g_plan_reserved_sources` around `ApplyManaUnlockEquips`, `g_live_d0_pass2_handoff`, `g_bp_hook_site_empty_default`).
+What it left behind outlived the game. In the viewer the same nested pause takes the full path and nulls the sink, so
+the trial also answered differently there (a sub-search's hypothetical drop vetoed the plan in batch only).
+
+### The fix (cdd1e1c0a)
+
+* The trial holds `g_pause_sink_strict` (core/GameLogger.h) for its apply: a pause built while the cast sink is live
+  takes the full path, so nested scopes see a null sink, as the viewer always did. The sink is the trial's own apply's.
+* Fail-fast throws only at the trial's own apply depth (`lpwalk::t_trial_apd`); a deeper drop that still reaches the
+  sink (a sub-apply without a pause) is counted (`nested_drop=` on the stats line) and not thrown.
+* `MTG_PAUSE_SINK_STRICT` (heurarm slot, DEFAULT OFF, A/B lever): the same rule for every search-time sink (the
+  handoff-4 batch/viewer divergence of the Elves probe, AIEngine line validation and the mana oracle).
+* `MTG_LINEPAYS_WALKS` is now value-carrying per job (manifest `"flags": {"MTG_LINEPAYS_WALKS": 4}`), so the arms
+  pool in one batch. `MTG_DUMP_WINS_DETAIL` (diagnostic): per game digest, units, worker, worker ordinal.
