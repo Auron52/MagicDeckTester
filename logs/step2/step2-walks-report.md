@@ -145,20 +145,32 @@ MTG_LINE_PAYER_ACTS) with no conflicts. Flag-off identity against the landed bat
   game recovers at d5 b0 and d8 b0 (handoff 2), i.e. it meets the d8 b0 bar. Not caused by billing (NOBILL), routing
   inside an apply, the memo, or activation-only verdicts (`MTG_LINEPAYS_ACT_DROP_OK=1`, new diagnostic: still T6).
 
-### Maze's End gi 266 (seed 8910267, d8 b0: off T6, CONFIRM / FULL T7) -- a FALSE "no", fixed
+### Maze's End gi 266 (seed 8910267, d8 b0: off T6, CONFIRM / FULL T7) -- the veto of activation-only drops, fixed
 
 * Play first differs at T4 (off: Boros Guildgate + Maze's End activation, fetching Baldur's Gate; CONFIRM: the land only).
   No trial runs on T2-T5 boards; all 257 run on T6 boards inside the T4 search (`rnest` 0 and 1), and CONFIRM vetoed
-  every one of them (0 yes): `{Guild Summit, ..., Maze's End activation}` -> `Maze's End (activation)` unpaid.
-* SHADOW mode (the trial runs, the native verdict is kept) wins T6: the trial leaves no trace, the verdict is the cause.
-* Mechanism: the walk asks about a subset BEFORE the plan's axes are expanded. Guild Summit's Gate count is a searched
-  ETB axis (`chosen_x` = N + 1, 0 = unpinned); the trial applied the unpinned cast, which resolves at the provider's
-  pay-first default and tapped the Gates the trailing Maze's End activation needed. The decline clone (N = 0) pays the
-  whole subset -- the native walk, which never taps for the ETB, admitted it. So the trial refused a line the search can
-  play: a false "no".
-* Fix (TurnSolver.cpp, the trial's probe plan): a searched resolution choice that spends mana sources is taken at its
-  mana-maximal value -- an unpinned Guild Summit is pinned to N = 0 for the trial. No branch is added (the trial is still
-  one apply; the decline clone is already on every Summit axis).
+  every one (0 yes): `{..., Maze's End activation}` -> `Maze's End (activation)` unpaid (a few `noTap` on doubles).
+* SHADOW mode (trial runs, native verdict kept) wins T6: the trial leaves no trace; the verdict is the cause.
+* The vetoes are TRUE drops (trace with drop reasons, v12): e.g. `{Exploration, Guild Summit, Maze's End act}` off
+  Rakdos, Boros, Baldur's Gate and two Gond Gates: "Maze's End's ability costs {3}; only 2 mana available" -- 6 mana
+  for a 7-mana subset; the native walk's yes was a phantom.
+* But the phantom is a DISTINCT payable cast line: the declared activation shapes the casts' own choices (Guild Summit's
+  pay-first Gate count holds the Gates the activation would spend), so its realisation is reproduced by no other plan
+  on the menu, and vetoing it loses the line. Proof: with activation-only drops (act sink, or the cast sink's
+  "<card> (activation)" names) answering YES (`MTG_LINEPAYS_ACT_DROP_OK=1`), CONFIRM and FULL both win T6 (25 trials,
+  25 yes).
+* Fix: `MTG_LINEPAYS_ACT_DROP_OK` is now DEFAULT ON under the trial (=0 restores the strict veto). The trial vetoes a
+  subset only when a CAST of it drops. Same rule as the census's (item 3 below). Not yet re-measured on the 18 d8slow
+  games or the A/B (needs the next build).
+* Also in: Guild Summit's searched ETB count is pinned to N = 0 (decline) in the trial's probe (an unpinned cast
+  resolves at the provider's default and answers for one clone only). It did NOT change gi 266 by itself (still T7).
+
+### Item 3: the activation-only ENUM-GAP (unit test_mana_oracle.cpp:915)
+
+`EnumGapPlan` (ManaOracle.cpp): when no full realisation of the gate-refused plan exists and the engine's own apply pays
+every cast but drops activations, the plan less those activations (each removed once, by the card name in the drop
+text) is judged instead -- an ENUM-GAP exactly when that reduced plan is nowhere on the menu or in the enumeration, as
+the silent skip used to give. The test's expectation is unchanged. (Unit run pending: the post-rebase mtg-test rebuild.)
 
 ### FULL mode's CPU: the two routes the parent asked to compare
 

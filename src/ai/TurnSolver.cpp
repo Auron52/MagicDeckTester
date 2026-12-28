@@ -86874,9 +86874,7 @@ static int LinePaysWalkRoute(const GameState& state, const std::vector<Action>& 
         // choice); an unpinned action resolves at the provider's default, which answers for one clone only. Guild Summit
         // (etb_tap_subtype_draw: "you may tap any number of untapped Gates", the count searched on the ETB choice axis,
         // chosen_x = N + 1, 0 = unpinned) is pinned to N = 0, which taps no Gate: the decline clone is on every axis.
-        // Maze's End seed 8910267 gi 266 (d8 b0: T7 instead of T6): the unpinned Summit's pay-first count tapped the Gates
-        // the plan's trailing Maze's End activation needed, so every {Summit, ..., Maze's End} subset was vetoed while its
-        // decline clone pays (the native walk, which never taps for the ETB, admitted them).
+        // (The decline clone is the one whose casts and activations the rest of the subset can still pay.)
         for (Action& a : probe.actions)
         {
             if (a.kind == Action::Kind::CastFromHand && a.def != nullptr && !a.def->params.etb_tap_subtype_draw.empty()
@@ -86939,9 +86937,15 @@ static int LinePaysWalkRoute(const GameState& state, const std::vector<Action>& 
             if (s_nobill) { --workctr::t_mute; }
             if (nb_budget != nullptr && nb_budget->Used() > nb_u0) { nb_budget->Refund(nb_budget->Used() - nb_u0); }
         }
-        // MTG_LINEPAYS_ACT_DROP_OK (DIAGNOSTIC, default off): a trial whose only drops are activations answers yes (the
-        // apply realises the plan without them, as a native yes does) -- tests whether vetoing such plans loses lines.
-        static const bool s_act_ok = EnvOn("MTG_LINEPAYS_ACT_DROP_OK");
+        // MTG_LINEPAYS_ACT_DROP_OK (DEFAULT ON under MTG_LINEPAYS_WALKS; =0 the strict veto): a trial that paid every cast
+        // and dropped only activations (the act sink, or the cast sink's "<card> (activation)" names) answers YES. Such a
+        // plan is still a payable cast line, and a DISTINCT one: the declared activation shapes the casts' own choices
+        // (Guild Summit's pay-first Gate count holds the Gates the activation would spend), so no other plan on the menu
+        // reproduces its realisation, and vetoing it loses the line. Maze's End seed 8910267 gi 266, d8 b0: the strict
+        // veto refused all 257 `{..., Maze's End activation}` subsets on T6 boards (each truly unpayable: {3} with 2 mana
+        // left) and won T7 in CONFIRM and FULL; with this on, both win T6 like the native walk. (The census treats the
+        // same realisation the same way: ManaOracle.cpp EnumGapPlan, activation-only drops stand for the reduced plan.)
+        static const bool s_act_ok = EnvOn("MTG_LINEPAYS_ACT_DROP_OK", true);
         // An activation the trailing pass reports through the CAST sink (ActivatePermAbility, PutFromHandAbility: named
         // "<card> (activation)") is an activation drop too.
         bool casts_paid = true;

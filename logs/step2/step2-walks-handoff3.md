@@ -26,16 +26,13 @@ shared branch). Scratch `$S=/workspaces/MagicDeckTester/build/scratch/step2-walk
 - gi 4 (Maze, s8910005, d5 b20): NOT a false no. All trials are inside rollouts (rnest=1) on `{X, Maze's End act}`
   subsets the applier really drops; NOMEMO, NOBILL, ACT_DROP_OK all still T6; recovers at d5/d8 b0 (meets the bar).
   Memo hypothesis refuted (the game-scoped key holds every library in full).
-- gi 266 (Maze, s8910267, d8 b0, off T6 / m4 T7 / m1 T7): divergence at T4 (off plays Boros Guildgate + Maze's End act
-  fetching Baldur's Gate; m4 the land only). No trial on T2-T5; all 257 trials on T6 boards (inside the T4 search,
-  rnest 0 and 1), and EVERY one says no (ok=0): `{..., Maze's End act}` -> `cast:Maze's End (activation)` unpaid (and a
-  few `noTap` on double activations). SHADOW (mode 3) = T6, so the verdicts are the cause, not a trace.
-  The Summit pin (v11) did NOT fix it (still T7, still ok=0) -- the veto is on every Maze activation subset, Summit or
-  not (`{Sylvan Scrying, Maze act}`, `{Exploration, Exploration, Maze act}`). NEXT: read `$G/v12tr6.err`
-  (`G=$S/g266`, the v12 trace with drop reasons and boards) to see why the trial's apply cannot pay Maze's End's {3}
-  where the native walk (and the real apply of the emitted plan, in off mode) can. Candidates: the probe misses a plan
-  field the emitted plan carries (tutor target / land-entry pin `chosen_x`, a breakpoint or pin), or the trial's board
-  (the enumerated board with the land played) differs from the apply's (Gond Gate's untapped-Gate replacement).
+- gi 266 (Maze, s8910267, d8 b0, off T6 / m4 T7 / m1 T7): ROOT CAUSE FOUND. Divergence at T4; all 257 trials are on
+  T6 boards inside the T4 search and all vetoed `{..., Maze's End act}` as "Maze's End's ability costs {3}; only 2 mana
+  available" -- TRUE drops (6 mana for a 7-mana subset; the native yes is a phantom), but each phantom is a distinct
+  payable cast line (the declared activation shapes Guild Summit's pay-first Gate count etc.), reproduced by no other
+  plan. With activation-only drops answering yes (`MTG_LINEPAYS_ACT_DROP_OK=1`, v12) m4 and m1 both win T6.
+  FIX COMMITTED (not yet built): `MTG_LINEPAYS_ACT_DROP_OK` DEFAULT ON (=0 strict veto). SHADOW (mode 3) = T6. The
+  Summit N=0 pin alone did not change gi 266 (kept: an unpinned cast answers for one clone only).
 - Cheap refusal shadow on gi 4 FULL: 43 of 74 routed calls refused, all 38 classed trials were fail-fast noes, 0
   violations. Census-deck shadow: `$S/cn1` (below).
 - Route B (walks paying through the line payer per cast) = what the native walks already do since the line payer is
@@ -49,13 +46,18 @@ shared branch). Scratch `$S=/workspaces/MagicDeckTester/build/scratch/step2-walk
   0; `[linepays-walks] trial_ms by verdict` gives the fail-fast share). Status `$S/cn1/status`, DONE `$S/cn1/DONE`.
 - build12 (`$S/build12.log`, DONE `$S/build12.DONE`) -> chained: copy to `$S/mtg.v12`, then the T6 trace
   (`$S/g266/run8.sh`, 1 lane slot) -> `$S/g266/v12tr6.err`, DONE `$S/g266/DONE8`.
-- Unit build chained after build12: `$S/buildt12.log`, DONE `$S/buildt12.DONE`. Then run
+- Unit build (post-rebase full mtg-test rebuild, 372 TUs, ~100 done) queued after run9: `$S/buildt13.log`, DONE
+  `$S/buildt13.DONE` (my earlier buildt11/12 were stopped to free the lane for soundness runs; objects persist). Then run
   `bash scripts/box_lane.sh --slots 1 -- build/Release/mtg-test -tc="*stale activation*"` and the whole oracle file
   (`-sf=*test_mana_oracle*`), modes 0/4/1 as in `$S/unit9.sh`.
 
 ## What remains, in order
-1. gi 266 root cause from the v12 trace; fix the trial (a false no is a soundness bug); re-check gi 266 at d8 b0 in
-   m4 and m1, and the 18 d8slow games (`$S/d8slow.json`, script `$S/d8slow.sh`, binary -> the fixed one).
+1. BUILD v13 (= HEAD: ACT_DROP_OK default on) with `./build.sh release -- --target mtg` via box_lane (the unit build
+   below uses the same build dir: never two builds there at once). Re-check gi 266 (d8 b0) and gi 4 (d5 b20) in m4 and
+   m1 (scripts `$S/g266/run9.sh`, `$S/g4/run.sh` -- point them at mtg.v13 and drop the ACT_DROP_OK env), then the 18
+   d8slow games (`$S/d8slow.json`, `$S/d8slow.sh`, modes 0/4/1) -- every one must recover at d8 b0.
+   NOTE the cheap-no shadow in cn1 runs v11 (strict veto): its VIOLATION count is still the right soundness check
+   (the bound only refuses on a CAST-level shortfall), but its yes/no split moves with ACT_DROP_OK.
 2. Unit: test_mana_oracle green at mode 0 (item 3), then triage the m4/m1 unit failures listed in handoff 2.
 3. Identity (cn1 first arm pair) and the cheap-no shadow verdict (0 violations required). If sound and it cuts most of
    the fail-fast time, make `MTG_LINEPAYS_CHEAP_NO` default ON under mode 1 (it is a sound identity cut: a provable no).
