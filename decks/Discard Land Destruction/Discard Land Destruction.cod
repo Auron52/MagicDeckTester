@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cockatrice_deck version="1">
+    <lastLoadedTimestamp></lastLoadedTimestamp>
+    <deckname></deckname>
+    <format></format>
+    <bannerCard providerId=""></bannerCard>
+    <comments></comments>
+    <tags/>
+    <zone name="main">
+        <card number="1" name="Consuming Vapors" setShortName="AFC" collectorNumber="96" uuid="7b6e74a3-f390-4ad2-93de-930af0e5585c"/>
+        <card number="1" name="Go for the Throat" setShortName="ACR" collectorNumber="91" uuid="4f95ad5d-d0c7-4a65-9e46-1d33abbf77aa"/>
+        <card number="1" name="Mind Twist" setShortName="MB2" collectorNumber="184" uuid="2d1bbd3c-c730-4912-b322-33c7b37fba3f"/>
+        <card number="1" name="Rain of Tears" setShortName="10E" collectorNumber="170" uuid="5811f4ee-f352-4b41-8f56-da0cb7f3f11b"/>
+        <card number="4" name="Hymn to Tourach" setShortName="PLST" collectorNumber="EMA-92" uuid="607fee04-2247-40c6-afaa-d7df694f7008"/>
+        <card number="2" name="Victim of Night" setShortName="DDQ" collectorNumber="67" uuid="c128272d-4611-477c-84b9-081bddcc7188"/>
+        <card number="4" name="Rancid Earth" setShortName="TOR" collectorNumber="78" uuid="23d07a96-85ba-4714-94a5-4a8125954f58"/>
+        <card number="4" name="Dark Ritual" setShortName="FCA" collectorNumber="8" uuid="7cc0cfe1-7f13-4b1b-9a37-33ef457d3c62"/>
+        <card number="4" name="Sinkhole" setShortName="30A" collectorNumber="126" uuid="875737f1-bc26-42a4-ac8f-a2dc8bd55e43"/>
+        <card number="2" name="Liliana Vess" setShortName="PIO" collectorNumber="335" uuid="b00880d0-a319-46ca-ba8c-fdde59ca74e5"/>
+        <card number="1" name="Phyrexian Arena" setShortName="FDC" collectorNumber="123" uuid="e6db1ad2-ed85-4084-976e-da1933f4d008"/>
+        <card number="2" name="Dimir Aqueduct" setShortName="CLU" collectorNumber="233" uuid="83f4c3a8-e1fc-4bf2-8135-bf906c639f6d"/>
+        <card number="1" name="Strip Mine" setShortName="EOS" collectorNumber="40" uuid="62aa232c-6034-4417-95a6-77b3a81c505c"/>
+        <card number="22" name="Swamp" setShortName="ACR" collectorNumber="105" uuid="c163a697-01ee-4a55-814f-b0ba79be3a7f"/>
+        <card number="2" name="Helldozer" setShortName="PLST" collectorNumber="RAV-88" uuid="ab4c9575-146d-4438-8a92-3012708058d0"/>
+        <card number="4" name="Hypnotic Specter" setShortName="PLST" collectorNumber="M10-100" uuid="8034cac3-d696-43f0-97fa-0c0efbae9edd"/>
+        <card number="4" name="Tourach, Dread Cantor" setShortName="PLST" collectorNumber="MH2-102" uuid="b68666cc-78d9-4f04-861b-b5b8485c89c3"/>
+    </zone>
+</cockatrice_deck>
