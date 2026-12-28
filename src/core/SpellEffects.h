@@ -83745,6 +83745,7 @@ inline std::string RemovalSelfTargetFoldKey(const GameState& s, const Permanent&
     if (p.RegenShields() != 0) { k += "|rg"; add(p.RegenShields()); }   // P9 regeneration shields (gated)
     if (p.cant_regen_this_turn) { k += "|nrg"; }   // P9 (Jaya), set-gated
     if (p.monstrous) { k += "|mon"; }   // Gorgons: monstrous (set-gated)
+    if (p.walker_dmg_destroys) { k += "|vdet"; }   // Gorgons: Vraska +1 deterrent (set-gated; merge fix-up, fail-closed)
     if (p.petrified) { k += "|pet"; }   // Gorgons: Xathrid's petrify (set-gated)
     if (p.petrification_counters != 0) { k += "|pc"; add(p.petrification_counters); }   // Gorgons (set-gated)
     add(p.damage); add(p.temp_power_bonus); add(p.temp_tough_bonus); add(p.pending_death_trigger);

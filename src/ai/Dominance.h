@@ -250,6 +250,9 @@
 // MEASURED with an offsetof probe under -fsyntax-only (GCC). monstrous is folded EXACT-MATCH in Build when set.
 // Gorgons i4 (Xathrid Gorgon): petrified (1 bit) + petrification_counters (2 bits) join the same run: 37 bits, still
 // inside its 5 bytes -- 344 (this assert is the measurement, checked by -fsyntax-only). Both folded EXACT-MATCH when set.
+// Gorgons merge (2026-12-28): with i2's walker_dmg_destroys (Vraska +1) and i3's temp_deathtouch (Reaper) the run holds
+// 39 bits (monstrous 34, walker_dmg_destroys 35, temp_deathtouch 36, petrified 37, petrification_counters 38-39) of
+// its 40: 344 still (this assert, checked by -fsyntax-only on the merged tree). ONE free bit left in the run.
 static_assert(sizeof(Permanent) == 344,
               "Permanent changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
