@@ -92451,15 +92451,8 @@ int PlaneswalkersProvider::BucketCardRank(const GameState& s, const CardDefiniti
     if (d.card.m_name == "Chandra Nalaar" && pwbuckets::UltimateOnEntry(s, d)
         && s.players[1 - s.active_player_index].life <= 10)
     {
-        ManaCost cost = d.card.m_mana_cost;
-        for (const Permanent& q : s.battlefield)
-        {
-            const CardDefinition* qd = q.controller_index == s.active_player_index && !q.def_absent
-                ? CardDatabase::Instance().LookupCached(q.card) : nullptr;
-            if (qd && qd->params.walker_spells_any_color_mana)
-            { cost = ManaCost{}; cost.generic = d.card.m_mana_cost.ManaValue(); break; }
-        }
-        if (AvailableManaPool(s).CanPay(cost)) { return 0; }
+        // Use the shared spell bill: Oath and Beacon have different colour permissions.
+        if (AvailableManaPool(s).CanPay(EffectiveSpellCost(d, s))) { return 0; }
     }
     return rank;
 }

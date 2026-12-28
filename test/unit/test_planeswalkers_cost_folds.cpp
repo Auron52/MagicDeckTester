@@ -828,3 +828,20 @@ TEST_CASE("Planeswalkers bucket overflow retains hand-duplicate classification")
     CHECK(rank.front() == 1);
     CHECK(rank[1] == 3);
 }
+
+TEST_CASE("Planeswalkers lethal Chandra promotion uses Beacon's real spell bill")
+{
+    GameState s = WithProv(FBase());
+    Permanent season; season.card = FCard("Doubling Season", 20); season.controller_index = season.owner_index = 0;
+    s.battlefield.push_back(season);
+    int num = 1;
+    for (const char* name : {"Mountain", "Forest", "Forest", "Forest", "Interplanar Beacon"})
+    {
+        Permanent p; p.card = FCard(name, num++); p.controller_index = p.owner_index = 0;
+        s.battlefield.push_back(p);
+    }
+    s.players[1].life = 10;
+    CHECK(PlaneswalkersProvider::BucketCardRank(s, FDef("Chandra Nalaar")) == 0);
+    s.battlefield.back().tapped = true;
+    CHECK(PlaneswalkersProvider::BucketCardRank(s, FDef("Chandra Nalaar")) > 0);
+}

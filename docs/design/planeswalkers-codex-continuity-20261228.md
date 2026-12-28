@@ -40,3 +40,11 @@ Pool missing Beacon's reflected unrestricted colours, Oath erasing non-walker co
 and overflow re-sorting losing the hand-duplicate classification. Separate unrestricted/walker
 supply and need arrays now carry the restriction, and duplicate classification survives the floor
 selection. Focused fixtures were added. All changes remain uncompiled and unmeasured WIP.
+
+A follow-up source check also replaced the lethal-Chandra promotion's manually reconstructed
+bill with the shared `EffectiveSpellCost`, so Beacon's restricted walker fix is honoured as well
+as Oath. Added a five-source Beacon fixture. No compile/runtime evidence yet. Prepared (not
+launched) exact-storage pooled manifest: `build/scratch/claude-pw-land/compact-codex/manifest.json`,
+off/on gi3/5/6/7 with both new bucket flags OFF and a profile-free scratch deck. Arm-specific
+peak RSS cannot be inferred from one pooled process; only paired timing/units/digests and an
+overall process peak may be reported from that run.
