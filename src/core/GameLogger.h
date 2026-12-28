@@ -1227,6 +1227,15 @@ struct PlayDropSinkScope
 // flag would permanently kill the fast path on every logged/digest run -- strictly worse than today,
 // where the outer pause nulls it and the nested pauses (the hot case) still hit the fast path.
 extern thread_local bool g_play_hooks_installed;
+// A LIVE CAST SINK UNDER A NESTED PAUSE. The fast path below checks the human hooks through the sticky flag, which a
+// search-time drop sink does not set (the Elves cast-order shortfall probe, AIEngine's line validation, the mana
+// oracle's EngineApply). Until 2026-12-28 a pause NESTED under such a sink (a sub-search inside the sink's apply)
+// therefore left the sink live in batch: the sub-search's own hypothetical drops landed in it, while in the viewer
+// (hooks installed -> the full path) the same pause nulled it, so batch and viewer could disagree on what a probe
+// saw. So the fast path also requires a null cast sink: a pause built while one is live takes the full path and nulls
+// it for its scope, in batch exactly as in the viewer, and the sink sees only the drops of the apply that installed
+// it. Measured play-neutral: 51 decks x 40 games at play settings, 0 of 2,040 games moved (digest), CPU -0.0%
+// (wip/step2-walks-20261227, logs/step2/step2-walks-report.md, handoff 5).
 struct DredgeChooser;
 extern thread_local DredgeChooser* g_dredge_chooser;
 void PauseHookAuditFail();
@@ -1370,7 +1379,8 @@ struct RevealLogPause
         const int  mode     = PauseHookMode();
         const bool no_hooks = (mode == 0) ? !g_play_hooks_installed : AllPlayHooksNull();
         if (mode == 2 && !g_play_hooks_installed && !no_hooks) { PauseHookAuditFail(); }
-        noop = !g_real_resolution && g_reveal_logger == nullptr && g_apply_logger == nullptr && no_hooks;
+        noop = !g_real_resolution && g_reveal_logger == nullptr && g_apply_logger == nullptr && no_hooks
+            && g_play_dropped_cast_sink == nullptr;   // a live search-time sink: null it (see above)
         if (noop) { return; }
         saved = g_reveal_logger; saved_real = g_real_resolution; saved_chooser = g_play_top_chooser;
         saved_apply_logger = g_apply_logger; g_apply_logger = nullptr;
