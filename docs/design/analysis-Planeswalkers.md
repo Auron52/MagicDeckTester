@@ -804,3 +804,37 @@ Stage 4 profile still queued on build/claude-box.lock (stage4_chain.sh).
   searched, -9 faithful); Liliana -6 mixed keep, no self target; lock-close predicate + provider gate (MTG_PW_LOCK_CLOSE_GATE,
   default on); Five Colour now lock-trait (GT expected to move). Commits 1fb6bfe15, a49a691dc, b7046b156 + this ledger.
   Full mtg-test 5487/5489 (the two known failures).
+
+## Claude-play sweep
+- commit: `e715b14c3` (landing branch `wip/pw-land-20261228`, rebased on origin c33d6c797); fixes for the flags at `4adfbe158`
+- seeds: 2612280 games: 15 (game indices 0-14; d5 b20, the shipped play setting; NO profile -- Stage 4 had not landed)
+- driver: Claude (Opus) agents, one per game, every engine call through `scripts/box_lane.sh`
+- flags: 0 unresolved
+
+Results (ai = the search's win turn, claude = the agent's): gi0 7/7, gi1 6/6, gi2 6/6, gi3 8/7, gi4 6/6, gi5 6/6, gi6 6/6,
+gi7 7/6, gi8 6/6, gi9 6/6, gi10 5/5, gi11 6/6, gi12 6/- (stopped at the step cap in an extra turn), gi13 8/8, gi14 8/8.
+Checked across the sample and correct: Doubling Season doubles ENTRY loyalty only (never a + cost), doubles tokens and
++1/+1 counters; one activation per walker per turn; Beacon +1 life per Beacon per walker spell and its fed mode; Oath of
+Nissa any-colour walker payment and dig legality; Oath of Liliana edict and end-step Zombie (only on a walker-entered turn,
+doubled under a Season); Vraska's Assassins win; Sorin -9 count; Bolas -9 discards / sacrifices (ruling 13's mixed keep);
+Ral -7 extra turns; legend rule; Teferi -3 / Sanctuary bounce; viewer decisions bounce, dig, discard, legend_keep, scry,
+target, mulligan, bottom.
+
+Flags, all FIXED at `4adfbe158` (unit-tested in `test_planeswalkers_cost_folds.cpp`):
+1. (gi6, gi12) An EMPTY Vivid Grove / Crag / Marsh / Meadow tapped for {U}: `EffectiveProducesFor`'s zero-counter branch
+   returned {U} for every coloured land (right only for Vivid Creek); the backtracker then took a counter it did not have
+   (Crag at -1). Now the land's own counter-free colour.
+2. (gi4, gi5) A plan "Oko +1 at a Food, then that Food's sacrifice" tapped the Elk and paid {2} for nothing:
+   `PermAbilitySourceLive` now refuses a source with no definition (the Elk), in both worlds.
+3. (gi1) The search's Oko +1 candidates dropped any creature with EFFECTIVE power >= 3, so a Birds carrying six +1/+1
+   counters (Nissa -2 under Doubling Season) could not be Elked into a 9/9. Now BASE power (counters survive the Elk).
+
+Not defects / recorded for later (not flags):
+* (gi6, gi10, gi11) The mana solver sometimes spends a Vivid charge counter where a counter-free payment exists (a finite
+  resource spent early; what exposed flag 1). Allocation quality, the mana solver's job (USER 2026-12-16 rule); open item.
+* (gi3, gi9, gi10, gi11) The legend rule for a second Oath of Nissa is applied after its ETB dig resolves, not before
+  (CR 704.3): identical outcome (the copies are identical), display order only.
+* (gi7) The pre-bucket cleanup-discard default shed Doubling Season on T2 (the search's own game did too): the drafted PW
+  discard buckets (revision 1, USER answers 2026-12-27) are not built yet.
+* (gi12) The search's Oko +1 candidates also require CanAttackFull (untapped), so "Elk a tapped dork now to attack in the
+  coming extra turn" is never searched -- a breadth filter in the engine, noted.
