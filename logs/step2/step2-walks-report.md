@@ -355,3 +355,26 @@ the trial also answered differently there (a sub-search's hypothetical drop veto
   handoff-4 batch/viewer divergence of the Elves probe, AIEngine line validation and the mana oracle).
 * `MTG_LINEPAYS_WALKS` is now value-carrying per job (manifest `"flags": {"MTG_LINEPAYS_WALKS": 4}`), so the arms
   pool in one batch. `MTG_DUMP_WINS_DETAIL` (diagnostic): per game digest, units, worker, worker ordinal.
+
+### The paired A/B again (v19 = cdd1e1c0a; ONE pooled batch, 32 threads; `$S/ab19/big.*`, split with `armsplit.py`)
+
+Arms off / CONFIRM / FULL as per-job flags, 25 decks, 8,000 games per arm, held-out seed 8960001, play settings,
+MTG_PGO=0, pooled with the MTG_PAUSE_SINK_STRICT screen below (28,080 games, 42 min). `nested_drop=0` on the stats line.
+
+| | CPU total | over +25% | play vs off (faster / slower / net turns) |
+|---|---|---|---|
+| CONFIRM (4) | **+1.5%** | EDF +25.4% (Jumbo +16.3, Beasts +14.7, Sea +12.5) | **0 / 1 / +1** (Treasure Hunt gi 123, T4 -> T5) |
+| FULL (1) | **+8.8%** | EDF +48.9, Beasts +42.4, Sea +37.6, Jumbo +35.1 (AA +12.5, Hinata +9.0) | **1 / 3 / +2** (EDF gi 87 faster; Treasure Hunt gi 123, Cyclone gi 219 / 239 slower) |
+
+So the v16 A/B's +44 / +53 was the carrier, not the trial's verdict: Maze's End and AA are now digest-identical to off
+in CONFIRM, and win-turn identical in FULL. Per-deck tables `$S/ab19/big.{m4,m1}.cmp.txt`, moved games
+`big.{m4,m1}.moved.tsv`. (The plan pool refused 2,489 stores in this 32-thread run; the `[determinism]` line reports
+the shared admission as hit-equals-miss priced.)
+
+### MTG_PAUSE_SINK_STRICT (the handoff-4 batch/viewer divergence): adopted, lever deleted (e8379211d)
+
+Same batch, trial off, 51 census decks x 40 games, seed 8970001: **0 of 2,040 games moved** (digest), CPU -0.0%. No
+mover, so no 300-game follow-up and no slower game to replay. The fast path of `RevealLogPause` now requires a null cast
+sink unconditionally (one more load), which also makes the trial's own strict counter redundant (removed; its
+depth guard stays). It is a play change in principle (wherever a search-time sink meets a nested sub-search), so the
+landing needs smoke + regression GT through the normal flow.
