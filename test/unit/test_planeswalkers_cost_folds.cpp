@@ -745,7 +745,7 @@ TEST_CASE("Planeswalkers buckets discard a stranded Pool before live walkers")
     CHECK(rank.front() == 0); // Birds is not another LAND for Pool
 }
 
-TEST_CASE("Planeswalkers discard evidence fan retains the full protected bucket order")
+TEST_CASE("Planeswalkers discard evidence fan retains every legal bucket candidate")
 {
     struct ArmRestore
     {
@@ -761,7 +761,9 @@ TEST_CASE("Planeswalkers discard evidence fan retains the full protected bucket 
     heurarm::t_arm[heurarm::PW_DISCARD_FAN] = 0;
     CHECK(FProv().CleanupDiscardCandidates(s, &required) == std::vector<int>{full.front()});
     heurarm::t_arm[heurarm::PW_DISCARD_FAN] = 1;
-    CHECK(FProv().CleanupDiscardCandidates(s, &required) == full);
+    const auto legal = FProv().CleanupDiscardCandidates(s, &required);
+    CHECK(legal == std::vector<int>{2, 1}); // required Ral is legal but kept behind spare Forest.
+    CHECK(std::find(legal.begin(), legal.end(), 0) == legal.end()); // staged Oath is in exile.
     CHECK(full.front() == 2); // staged Oath and the required Ral still use engine protection.
 }
 

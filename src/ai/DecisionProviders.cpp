@@ -92647,7 +92647,15 @@ std::vector<int> PlaneswalkersProvider::CleanupDiscardCandidates(
     // TESTING ONLY: Stage 5i grades the bucket's first pick against EVERY legal searched shed.
     // Normal play keeps one candidate; a one-candidate evidence trace cannot grade the policy.
     static const bool fan = EnvOn("MTG_PW_DISCARD_FAN"); // DEFAULT OFF; never set in production play
-    if (!heurarm::Flag(heurarm::PW_DISCARD_FAN, fan) && out.size() > 1) { out.resize(1); }
+    if (heurarm::Flag(heurarm::PW_DISCARD_FAN, fan))
+    {
+        // The generic ranking keeps staged cards LAST as a fallback; the legacy evidence
+        // executor trials every returned index, so exclude those exiled objects altogether.
+        const auto& hand = s.players[s.active_player_index].hand;
+        out.erase(std::remove_if(out.begin(), out.end(), [&](int i)
+        { return hand[static_cast<std::size_t>(i)].m_is_staged; }), out.end());
+    }
+    else if (out.size() > 1) { out.resize(1); }
     return out;
 }
 
