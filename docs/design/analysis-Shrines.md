@@ -151,6 +151,12 @@ These are small paired samples, and billed units are not elapsed CPU. The trigge
 
 Against the earlier `mtg.8`, five games improved by one turn (2039, 2092, 2184, 2203, 2234) and three slowed by one turn (2090, 2098, 2226): net two turns faster across 199. Seed 2184 is back to T7, matching `mtg.10` and `mtg.6`; its `mtg.8` T8 was transient. Against `mtg.6`, 17 games improved and two slowed (2098, 2226), net 15 turns faster. The three `mtg.8` slowdowns remain to classify with larger-budget replays; no payment inference follows from these aggregate results. Keep current prune defaults pending the pooled real-ms cost gate and those quality checks.
 
+## Profile-backed verification on the Aura-fix build (2026-12-29)
+
+The static deck gate on `mtg.17` reports 33/33 cards at full coverage, all six viewer decision types mapped, and provider policy clean (`logs/shrines/verify_profile17.log`). It still reports missing suite ground truth in all three tiers and the open seed-9111 menu timing target. The live viewer auditor drove 20 games, seeds 9301–9320, with the committed profile and surfaced every expected type: `choose_color`, `dig`, `discard`, `land_entry`, `target`, and `tutor_etb` (`logs/shrines/viewer_audit17.log`; Stage 5h PASS). Its oracle-text cross-check only listed the existing disclosed inert/deferred choices and implemented target, discard, and search effects.
+
+GitHub Actions run `52414463421` on the Aura-fix commit `0d45fe6ed` passed the Release build, full `ctest` unit target (`mtg-test`), and viewer checks. Later landing commits are profile and documentation only. The local focused Apex regression passed 1/1 case and 37/37 assertions, and the Shrines subset passed 254/254 cases; scenarios passed 877/877. The own-death mutation check against the saved pre-fix archive fails the new test as intended (1 case, 4 failed assertions), while the current subset passes it (`logs/shrines/mutant17/owndeath_run.log`). The other menu/Heights mutation checks remain.
+
 ## Claude-play sweep
 - commit: `6abbc212b`
 - seeds: 9101-9116 games: 16
