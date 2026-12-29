@@ -354,11 +354,17 @@ TEST_CASE("s8fix hulk2-1/2/3: chapter-I variants -- ranks from 0, the decline, t
 
 TEST_CASE("s8fix hulk2-1/2: keys and continuation pins carry the new chapter-I values")
 {
+    // A chapter I fires only when a Saga enters, so a real plan carrying a chapter-I value is never empty; give these a
+    // land drop (an empty plan keys as "<pass>" before any axis is read, nck::RootKey).
     TurnSolver::Plan p;
+    p.land_decided = true;
+    p.land_to_play = "Forest";
     p.saga_ch1_choice = kSagaCh1GhaltaHold + 2;
     const std::string k = nck::RootKey(p);
     CHECK(k.find("#sch1gh2") != std::string::npos);
     TurnSolver::Plan q;
+    q.land_decided = true;
+    q.land_to_play = "Forest";
     q.saga_ch1_choice = 2;
     const std::string kq = nck::RootKey(q);
     CHECK(kq.find("#sch12") != std::string::npos);
