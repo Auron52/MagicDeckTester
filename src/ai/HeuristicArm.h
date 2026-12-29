@@ -1292,7 +1292,7 @@ enum Slot : int
     WK_SILVERBLADE_ORDER,     // MTG_WK_SILVERBLADE_ORDER  WhiteKnights Q121/Q123: conditional Silverblade slot and ready-creature tie. DEFAULT OFF until paired validation
     CMC_BURN_ORDER,          // MTG_CMC_BURN_ORDER  CMC Burn: USER-approved nine-name order, including opaque Throes/Blast sets. DEFAULT ON after neutral 1000/500 paired check
     BURN_EIDOLON_LAST,       // MTG_BURN_EIDOLON_LAST  Burn: after an Eidolon cast, no further cast this turn. USER-approved 2026-12-29; default ON after 1000/500 paired check
-    CG_CROP_ORDER,           // MTG_CG_CROP_ORDER  Creature Giving Q88-Q90: Scrying before Crop, Crop after watchers when payable, then a post-Crop continuation. DEFAULT OFF until paired validation
+    CG_CROP_ORDER,           // MTG_CG_CROP_ORDER  Creature Giving Q88-Q90: Scrying before Crop, Crop after watchers when payable, then a post-Crop continuation. DEFAULT ON after NC exact replay
     COUNT
 };
 

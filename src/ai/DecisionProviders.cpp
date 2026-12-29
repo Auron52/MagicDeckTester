@@ -27854,9 +27854,9 @@ static bool CgOrderReviewEnabled()
 static bool CgCropOrderEnabled()
 {
     // USER Q88-Q90 (2026-10-14). The old rank-5 Crop cast trails every other
-    // cast because of its land-sacrifice cost. Keep the amendment isolated
-    // until the ranked cast, fetched-land continuation and paired play pass.
-    static const bool on = EnvOn("MTG_CG_CROP_ORDER");  // DEFAULT OFF; =1 trials the complete amendment
+    // cast because of its land-sacrifice cost. The two persistent exact
+    // slowdowns were post-shuffle clairvoyance: both tied with NC search.
+    static const bool on = EnvOn("MTG_CG_CROP_ORDER", true);  // DEFAULT ON; =0 restores the inherited order
     return CgOrderReviewEnabled() && heurarm::Flag(heurarm::CG_CROP_ORDER, on);
 }
 
