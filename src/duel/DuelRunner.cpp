@@ -3420,7 +3420,6 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
     // responder. The split runs the same real choice on Y's thread. Capture the committed pair in
     // both routes and carry its events back to the human history; searched copies stay paused.
     std::vector<PlayEvent> responder_events;
-    const int y_life_in_x_view0 = s.players[1].life;   // s8fix-burn2 item 3b (below)
     HumanSide* const event_human = HumanResponder(&r);
     bool pair_countered;
     exch::Node rn = exch::RootNode();   // the real path's node: its Y-side ops and chain outcome are read below
@@ -3501,18 +3500,16 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
     // THE RESPONDER'S OWN LIFE PAYMENTS REACH THE ACTIVE SIDE NOW (s8fix-burn2 item 3b; set8 S8__Merfolk__MBurn__00 r4 seq
     // 39-42). Y's side of the real path ran on `ys` (Y's state along it; Y's real state takes rn.yops later), so life Y
     // paid as a COST there -- Merfolk tapped Waterlogged Grove ("{T}, Pay 1 life") for the Hexcatcher it flashed in --
-    // never touched X's view of Y: X's real state read Y at 15 for the rest of the turn, while Y was at 14, and its
-    // opponent_lost_life_this_turn stayed false, so Light Up the Stage's spectacle (CR 702.137a: "if an opponent lost life
-    // this turn") was not castable for {R}. Y's life reached X only at the next turn's SYNC. The part of Y's loss along
-    // the path that X's view did not already see (damage X's own objects dealt is applied to X's state by the exchange) is
-    // mirrored here: X's view of Y's life, the spectacle flag, and the baseline correction booked for the turn's Diff
-    // (RespCtx::y_window_life_paid). A responder whose life does not count (life_taken_only) keeps the old view; the flag
-    // is set either way, since it records only that the life was lost.
+    // never touched X's view of Y unless the option's projection (pay_active) mirrored it: X's real state read Y at 15 for
+    // the rest of the turn, while Y was at 14, and its opponent_lost_life_this_turn stayed false, so Light Up the Stage's
+    // spectacle (CR 702.137a: "if an opponent lost life this turn") was not castable for {R}. Y's life reached X only at
+    // the next turn's SYNC. The exchange measures both halves per Y act (Fin::y_cost_life in Y's tracked state,
+    // Fin::y_cost_life_seen in X's view); the unmirrored part is applied here to X's view of Y and booked for the turn's
+    // Diff (RespCtx::y_window_life_paid), and the spectacle flag is set. A responder whose life does not count
+    // (life_taken_only) keeps the old view; the flag is set either way, since it records only that the life was lost.
     {
-        const int y_loss = own.players[0].life - ys.players[0].life;
-        const int seen = y_life_in_x_view0 - s.players[1].life;
-        const int extra = y_loss - std::max(0, seen);
-        if (y_loss > 0 && s.active_player_index == 0) { s.opponent_lost_life_this_turn = true; }
+        const int extra = rn.fin.y_cost_life - std::max(0, rn.fin.y_cost_life_seen);
+        if (rn.fin.y_cost_life > 0 && s.active_player_index == 0) { s.opponent_lost_life_this_turn = true; }
         if (extra > 0 && r.y_life_counts)
         {
             s.players[1].life -= extra;
