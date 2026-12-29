@@ -1036,3 +1036,12 @@ three standard games earlier and one later in 1,000 pairs, and wins six
 2HG games earlier and none later in 500 pairs. Standard index 629 stays
 T4 generic versus T5 reviewed even at depth 8 / unlimited. A trace is
 queued. Keep Boars at check-validation until the cause is understood.
+
+## 48. Mirrorwing: approved Gold Rush placement still owed
+
+The October USER answer Q113 approves Gold Rush preferably after Fists,
+with the existing funding ladder walking it earlier only when needed,
+under its own lever and paired check before adoption. The current
+provider still prefers rank 15, before Fists at 16. This is a reviewed
+order position that is not yet applied; the tracker retains
+check-validation until it is implemented and measured.
