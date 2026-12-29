@@ -929,3 +929,12 @@ current nonland names, the watcher/Well/Heliod/Voice/Speaker chain,
 Glowrider's tax, and Ancestor's Prophet's five-Cleric action. The
 watcher fix stays ON in both arms; the complete draft is unreviewed,
 unimplemented and unvalidated.
+
+## 38. Giants: complete current main-deck draft
+
+The October Giants draft had the reducer, watcher and lord dependencies
+but retained several ties. `docs/design/giants-order-review-2026-12-29.md`
+now assigns distinct positions to all thirteen current nonland names,
+with cheapest-first among the independent mid-cost Giants. It preserves
+the searched tutor, attack, equip and firebreathing decisions. The
+full-order proposal is unreviewed, unimplemented and unvalidated.
