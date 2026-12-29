@@ -4236,6 +4236,30 @@ bool SpellTakesFetch(const duelresp::MenuCtx& c, int num)
         if (d->params.kicked_etb_target_land_island && e.source.m_name.str().find("(Kicked)") != std::string::npos)
         { return true; }
     }
+    // s9fix-rules item 5 (S9__Stompy__EE__02 seq 30-32): a spell that PUTS an enters-destroy creature -- Natural Order
+    // fetching Terastodon, or fetching Ghalta who puts Terastodon from hand, or a Ghalta cast doing so -- carries the
+    // searched Terastodon targets on its put carrier ("<name>@TD<n>,...#K<k>", SpellEffects.h TeraPutChoicePin). The
+    // put creature's enters trigger is never a cast, so before this no window opened at all and the targeted fetch was
+    // destroyed. Its targets are chosen when that trigger goes on the stack, after the spell resolves; the crack is
+    // offered in response to the SPELL, the cast Terastodon's own stated approximation (one priority earlier: the
+    // trigger then targets what is left; the s8fix-pin re-decide re-picks the put's pinned targets on the new board).
+    // A pin naming our fetch takes it; an UNPINNED put of an enters-destroy creature (its targets are picked at
+    // resolution) is treated as a cast one is. Not covered: a put by an ability (Call of the Wild's activation).
+    {
+        std::string name, opp_pin;
+        int own_k = 0;
+        std::vector<int> tera;
+        const std::string carrier = ImprintPutChoiceBase(e.tutor_target);
+        if (SplitTeraPutChoice(carrier, name, opp_pin, own_k) && TeraOppPinTargets(opp_pin, tera))
+        {
+            if (std::find(tera.begin(), tera.end(), kProjBase + num) != tera.end()) { return true; }
+        }
+        else if (d != nullptr && !d->card.IsCreature())
+        {
+            const CardDefinition* put = CardDatabase::Instance().Lookup(TeraPutChoiceName(carrier));
+            if (put != nullptr && put->card.IsCreature() && put->params.etb_destroy_own_noncreature_max > 0) { return true; }
+        }
+    }
     const GameState& X = *c.active;
     for (const Target& t : e.targets)
     {
