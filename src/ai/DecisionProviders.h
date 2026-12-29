@@ -1119,9 +1119,14 @@ public:
     // on the battlefield, or in hand and castable. MTG_PD_ZENITH_SKIP_DINA, default ON. Search only.
     PutPolicy PutTargetPolicy(const GameState& s, int controller) const override;
     bool      PutTargetOk(const PutPolicy& pol, const CardDefinition& d) const override;
-    // The cast-order DRAFT (MTG_PD_CAST_ORDER, default OFF): tutors, gain, drains, fuel enablers,
-    // amplifiers, finishers -- see the .cpp. Off -> the generic rank.
+    // The USER's cast order, default ON. MTG_PD_REVIEWED_ORDER stages the later
+    // reviewed GSZ target slot and Vito/Dina ordering search, default OFF.
     int  CastOrderRank(const GameState&, const CardDefinition&) const override;
+    int  CastOrderActionRank(const GameState&, const Action&, int rank) const override;
+    bool WantsCastOrderingSearch() const override;
+    bool CastOrderingCandidates(const GameState&, const std::vector<Action>& plan_actions,
+                                const std::vector<Action>& reorder,
+                                std::vector<std::vector<int>>& out) const override;
     // If the preferred order cannot pay every cast at low life, move only
     // visible Rolling Earthquakes earlier, choosing the nearest payable order.
     void ArrangeCastOrder(const GameState&, const std::vector<Action>&,
