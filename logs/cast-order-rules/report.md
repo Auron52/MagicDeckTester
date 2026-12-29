@@ -1070,6 +1070,13 @@ first part, but the producer-funded continuation and payable late
 fallback still need implementation and measurement. The tracker keeps
 this reviewed order at check-validation.
 
+The Q88–Q90 amendment is now staged in an isolated default-OFF trial
+(`docs/design/creature-giving-crop-order-trial-2026-12-29.md`): Scrying
+rank 5, watcher rank 8, Crop rank 9, Crop in the ordered sac-land path.
+The existing site-10 put-permanent breakpoint is the proposed
+producer-funded continuation. Build, line scenarios and paired
+validation remain pending; the shipped default is unchanged.
+
 ## 50. White Knights: complete review found, implementation incomplete
 
 The October USER answers Q121-Q125 approve a complete White Knights
