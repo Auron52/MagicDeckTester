@@ -83960,8 +83960,9 @@ inline bool CycleHitCastable(const GameState& s, int controller, const CardDefin
 }
 
 // The viewer / log record of the walk (both sinks; nulled in search). `cast` = the hit was cast.
+// `not_cast_why` (log only; s8fix-cycee item 3): why a found hit was not cast, shown in its disposition. Null = the old text.
 inline void EmitCycloneWalk(const GameState& s, const CardDefinition& replacer, const CardDefinition& cycled,
-                            const CycleWalk& w, bool cast)
+                            const CycleWalk& w, bool cast, const char* not_cast_why = nullptr)
 {
     if (!RevealVisible()) { return; }
     std::vector<int> kept, bottomed;
@@ -83970,8 +83971,14 @@ inline void EmitCycloneWalk(const GameState& s, const CardDefinition& replacer, 
     {
         const bool is_hit = w.have && n == w.hit.m_number;
         if (is_hit && cast) { kept.push_back(n); disp.push_back("cast (free)"); }
-        else { bottomed.push_back(n); disp.push_back(is_hit ? "found, not cast: bottom (random order)"
-                                                           : "bottom (random order)"); }
+        else
+        {
+            bottomed.push_back(n);
+            disp.push_back(!is_hit ? std::string("bottom (random order)")
+                           : not_cast_why != nullptr
+                               ? std::string("found, not cast (") + not_cast_why + "): bottom (random order)"
+                               : std::string("found, not cast: bottom (random order)"));
+        }
     }
     std::string types;
     const unsigned m = CycleWalkTypeMask(cycled.card);
