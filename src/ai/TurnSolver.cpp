@@ -151096,43 +151096,6 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             }
         }
     }
-    // THE LIFE TWIN, site 2 (LifeTwin.h; MTG_LIFE_TWIN_TIE, DEFAULT ON, duel sides only). When NO pass committed a
-    // candidate (every one died on the opponent's first notional turn, so none was ranked), best_plan is the front plan:
-    // the busiest, and among equal plays the one whose fetch crack (+1 value) or paid shock is listed first. Those lines
-    // are all equal to the search (dead next turn on this sample), so among best_plan's life twins -- the same plays on
-    // another mana base -- the one whose own apply spends the least of our life is played instead. The forecast is one
-    // sample: the life kept is exactly what lets us survive an opponent who does not have it (S8__EE__Stompy__02 seq 34:
-    // the in-play Wooded Foothills cracked, unpinned, for an untapped Temple Garden, 3 life, where the basic Forest made
-    // the same Utopia Sprawl + Sterling Grove for 1). An ORDER among unranked equal lines: it costs one apply per twin of
-    // the front plan, only when nothing was committed, and removes nothing.
-    if (lifetwin::TieLive(state) && !any_pass_committed && candidates.size() > 1)
-    {
-        const int me_i = state.active_player_index;
-        auto measure = [&](const Plan& p) -> lifetwin::RootCost
-        {
-            GameState copy = state;
-            RevealLogPause quiet;
-            const std::uint64_t d0 = g_dropped_cast_count;
-            ApplyPlanDirect(copy, p, is_pre_combat);
-            lifetwin::RootCost rc;
-            rc.key = lifetwin::SpellsKey(p, state);
-            rc.life_lost = std::max(0, state.players[static_cast<std::size_t>(me_i)].life
-                                       - copy.players[static_cast<std::size_t>(me_i)].life);
-            rc.drops = g_dropped_cast_count != d0;
-            rc.casts = copy.spells_cast_this_turn - state.spells_cast_this_turn;
-            return rc;
-        };
-        lifetwin::RootCost brc = measure(best_plan);
-        if (brc.life_lost > 0)
-        {
-            for (const Plan& c : candidates)
-            {
-                if (lifetwin::SpellsKey(c, state) != brc.key) { continue; }
-                const lifetwin::RootCost crc = measure(c);
-                if (lifetwin::Order(crc, brc) < 0) { best_plan = c; brc = crc; }
-            }
-        }
-    }
 
     // ---- CONDEMNATION ESCALATION (the lossless beam; MTG_CONDEMN_ESCALATE, default ON) --------
     // The condemnation filter inside the candidates' interior m2 projections is a lossy
