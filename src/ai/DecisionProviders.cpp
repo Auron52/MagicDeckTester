@@ -95699,8 +95699,8 @@ bool CursesProvider::CurseTutorFoldProven(const GameState& s, const std::vector<
 // CURSE OF MISFORTUNES: NO DECLINE WHILE A CURSE CAN BE ADDED -- a USER-RULED PRUNE (DEFAULT ON under
 // MTG_CURSES_PRUNE; off in human play and under MTG_UNPRUNED). The USER's words, verbatim (2026-12-26): "I don't think
 // declining is worth it for Curse of Misfortunes as long as we have a curse to add. (you cannot add duplicates so it is
-// possible to run out, though most of the time they die first)". The resolver asks this only when the trigger's menu is
-// non-empty (a legal, differently-named Curse is in the library), so the decline stays exactly when nothing is addable.
+// possible to run out, though most of the time they die first)". The resolver checks the full legal-name set before
+// this hook, even when the folded suffix is empty. Failed search/shuffle remains a separate searched outcome.
 // Onto the opponent's heads only: a Misfortunes on US (never cast here -- the self-curse prune) keeps its decline.
 bool CursesProvider::CurseTutorPrunesDecline(const GameState& s, int controller, int player) const
 {
