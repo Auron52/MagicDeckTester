@@ -1,5 +1,31 @@
 # Claude → Codex handoff: deck landings
 
+## Current build preparation — 2026-12-29 01:49 UTC
+
+Linear private checkpoint **00c515c1973506dfe5e7b17058bc922dcd47a03f** pushed; production source
+**4e60c49202a12901a51f7b82d4be8912ef720cee**. Independent Curses review PASS: all30 affected
+source files retained, shared-only exact65d/private-only exact1618, every added line retained
+in the three intersecting files, all1252slot/name pairs exact and aligned. SharedGT/cost exact65d;
+worst-coin RAII/memo and PW/Triple/sharedBP compact/native paths preserved. No source blocker.
+
+Fresh recipes in `build/scratch/codex-decks-linear-20261229/` are frozen UNSTARTED. Identity
+checks source/test/scripts/decks/allbuildinputs, ownrecipe hashes and clean exact dependency
+cache before/after. Preserved pre-extension freezes document adding the explicit positive fork
+check before admission. Launcher strips inherited MTG_/PGO_/GIT_CONFIG_, pins adopted process
+payer supply1/diagnostic flags0/PGO0, and exact process-local Git cache rewrite. Full suite uses
+normal M2/FREE defaults; only the separate positive subprocess pins VERIFY1/FREE1/M2=0 and
+must pass strict global/per-job exactfork/lost0 accounting. Focused/full/21scenarios+negative
+and all5binary/source identities must pass freshly; no old proof is transplanted.
+
+Dedicated verified native watcher **1487543/native65836** armed01:48:03, ownership every20min
+(next02:08:03), separate2h03:48:03, monitors BUILD.DONE+VALIDATE.DONE. Global1477214/notifier270
+remain active; dynamic routes now include linear/watch.jsonl and linear/CI.DONE. New Windows
+run **52427856236** is in_progress for00c515c19. Build/validation not yet launched at this
+checkpoint: next exact commands `python3 build/scratch/codex-decks-linear-20261229/launch.py build`
+and same `launch.py validate`. Build waits old clean-default full allzero before common lock;
+stagedheavy1/normal4 atfresh>=10GiB, otherwise smalllane2/cap3/jobs2, with30sRAM/oldPW monitor.
+Append exact PIDs/native sessions after verified launch; Curses backup is reviewing recipes.
+
 ## Current linear integration — 2026-12-29 01:46 UTC
 
 Global owner `/root/continuity_backup` remains ACTIVE on the same unfinished goal; verified
