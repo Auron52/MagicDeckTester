@@ -1727,3 +1727,21 @@ OPEN USER QUESTIONS (defaults in force)
   Wave held; Stompy mana-creature blocks; Merfolk free attackers; Burn vs EE lock; Craterhoof into Image; cycler data).
 - NEXT: fold s9fix-* + slow-merfolk -> int13e; Cyclone-EE review when set9 ends; abd1 table; next A/B adds
   MTG_DUEL_LANDHATE_NEED, MTG_DUEL_LEAF_CYCLE_FOV, burn-alone/H6-alone if burnh6 moves.
+
+## 2026-12-29 ~22:30Z update (pre-compact)
+- **slow-merfolk DONE** (335K, not resumed): cause = s8fix-leaf MTG_DUEL_LA_OPP_HOLDBACK (correct model; Merfolk worlds now see
+  T5 kills -> disagree -> NC-K completeness round). Merfolk-off-holdback replay: 2,508 s -> 118 s. Round overshoots its
+  720K pool (1.37M), 59% duplicate sweep variants. wip/slow-merfolk f86266ada2 + 1ce5c3570e (syntax only):
+  (a1) MTG_SWEEP_AXIS_ENGINE_GATE DEFAULT ON (sound fold; unit test OWED) -> fold into int13e;
+  (b) MTG_NCK_COMPLETENESS_PRICE DEFAULT OFF (re-price, inert at unlimited) -> next A/B (needs heurarm slot?).
+  (a2) duplicate recognition of excluded plans: designed only. Report logs/duel/slow-merfolk-nck.md (PRIMARY, uncommitted
+  -- copy into the int13e fold commit).
+- **s9fix-vote2 DONE** (126K): wip/s9fix-vote2 76a2ff0f81, ba747bb3d4, 4b89d2977d. Item 1 NOT greedy (all 316 fallback
+  candidates dead; EE dead anyway). Item 2 idle pass 0 at full-line main1/main2/NC chooser. Item 3 MTG_FS_HELD_TIE_END
+  DEFAULT ON (also moves GOLDFISH GT for ritual decks Dragonstorm/Hinata -- note at landing). Item 6
+  MTG_NCK_SPARE_INSTANT_TIE DEFAULT ON. Items 4/5 no change (5 = "deferred twins" design, needs build + A/B).
+  USER Q22: vote key (2) summed win turns -- full key / after exact-tie keys / >=1 turn in >=2 worlds (default no change).
+- Still running: s9fix-rules, s9fix-life2, s9fix-deck; abd1 (int13d1, cap 24); int13d2 unit tests; set9 last game
+  S9__Cyclone__EE__01 (then Cyclone-EE review with set9-review/BRIEF.md).
+- USER Qs added this session: 17 LTP_LAND widening; 18 Wraith/Curator cycler rules; 19 Toxic Deluge goldfish-inert bottom
+  vs Merfolk (keep data); 20 LANDHATE_NEED into next A/B; 21 COMPLETENESS_PRICE; 22 vote key (2).
