@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 14:12 UTC. This is the short current-state index for
+Updated 2026-12-29 14:14 UTC. This is the short current-state index for
 [the original handoff](claude-to-codex-handoff-20261228.md), whose historical evidence
 and unresolved requirements remain authoritative. This workflow is **not complete**.
 
@@ -19,6 +19,19 @@ engine HOLD; its formal play gate remains open.
 No duplicate global owner, engine launch or shared push. ROOT holds the push lease.
 
 ## Running work and exact next transition
+
+**14:12 patched gi67 ACTIVE:** Backup independently rehashed521inputs/5recipes and
+all three unit closure inventories; actual acknowledgment recorded before ROOT release
+178fc68a30fa1d451597ac738cad8de5062e0cc87e660b2309525e51b298698d at21,367,324KiB free.
+Exact command below launched from W3; native39624/completioncell1776 yielded and
+wait-verified. Runner1678659/start20190677, child1678665/start20190941 and guard
+1678666/start20190941; actual GUARD.ARMED verified, stderr phase6 RunGame-T8.
+Same-Codex backup file-only relay852 binds all three identities and run markers;
+ROOT is sole native consumer. Initial RSS~250MiB/ownswap0/PSI0, no outcome yet.
+Next collect normal/guard closure, inspect actual memory and any refusal rows, then
+advance repair or current-source verification. W3 source a75b10d897 is also now
+pushed to origin/codex/triple-dig-lazy-20261229 as a parked tested candidate; this
+is not adoption. PRIMARY checkpoint e4a654c48e pushed to existing WIP remote.
 
 **14:12 focused verification CLOSED PASS; patched gi67 release pending:** Same frozen
 W3 a75b10d897/source0d6c14dbd35 and fresh canonical unit binary69f553f7 passed
