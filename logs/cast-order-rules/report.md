@@ -1884,8 +1884,9 @@ slower game. The rank arm tied all standard turns and was one turn
 faster in 2HG, with CPU ratios 0.988 / 0.990. The pair arm had exactly
 the same win turns as the rank arm, but CPU ratios 1.130 / 1.171 versus
 the inherited base. The rank amendment clears the paired validation
-bar; the searched pair alternative remains OFF pending the USER's CPU
-tradeoff decision.
+bar and is default ON in the isolated White Knights branch. The
+searched pair alternative remains OFF pending the USER's CPU tradeoff
+decision.
 
 ## 119. Burn: straight Blood-first retested against the condition
 
