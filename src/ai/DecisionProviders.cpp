@@ -18431,7 +18431,15 @@ bool WhiteKnightsProvider::CastOrderingCandidates(const GameState& s,
             const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
             if (a.kind != Action::Kind::CastFromHand || d == nullptr || !d->card.IsCreature()
                 || d->params.soulbond) { continue; }
-            const int power = d->card.m_power.value_or(0);
+            Permanent entrant;
+            entrant.card = d->card;
+            entrant.controller_index = s.active_player_index;
+            entrant.owner_index = s.active_player_index;
+            // Include board anthems and Adeline's entry-time creature count,
+            // rather than treating her printed */4 as a zero-power partner.
+            const int power = SoulbondCandidatePower(s, s.active_player_index, entrant)
+                            + ProjectedEntryCdaPower(*d, s, s.active_player_index)
+                            - DynamicBasePower(*d, s, s.active_player_index);
             if (power > best_power) { best_pos = pos; best_power = power; }
         }
         if (best_pos < 0) { continue; }

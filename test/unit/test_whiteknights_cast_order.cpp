@@ -1,4 +1,4 @@
-// White Knights' USER-approved Silverblade placement and equal-power partner tie (Q121/Q123).
+// White Knights' USER-approved Silverblade placement and pairing alternatives (Q121-Q123).
 #include <doctest/doctest.h>
 
 #include "ai/DecisionProviders.h"
@@ -126,4 +126,18 @@ TEST_CASE("White Knights searches pair-now and pair-with-new-strong-creature ord
     REQUIRE(provider.CastOrderingCandidates(s, actions, actions, orders));
     REQUIRE(orders.size() == 1);
     CHECK((orders[0] == std::vector<int>{2, 0, 1}));
+
+    s.battlefield[0].tapped = false;
+    WkPut(s, "Worthy Knight", 2);
+    WkPut(s, "Accorder Paladin", 3);
+    WkPut(s, "Dauntless Bodyguard", 4);
+    Action adeline;
+    adeline.kind = Action::Kind::CastFromHand;
+    adeline.card_name = "Adeline, Resplendent Cathar";
+    adeline.def = &WkDef("Adeline, Resplendent Cathar");
+    actions.push_back(adeline);
+    orders.clear();
+    REQUIRE(provider.CastOrderingCandidates(s, actions, actions, orders));
+    REQUIRE(orders.size() == 2);
+    CHECK(actions[static_cast<std::size_t>(orders[1][1])].card_name == "Adeline, Resplendent Cathar");
 }
