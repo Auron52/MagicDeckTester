@@ -1618,3 +1618,24 @@ OPEN USER QUESTIONS (defaults in force)
   logs/duel/set7-review/VERIFY-int12d.md).
 - NOT resumed (memory): winprob A/B (bigq/winprob_int12, 234/600, --resume ok; int12a binary), dr_ab1 (bigq not
   restarted). Resume winprob only after set8, alone.
+
+## 2026-12-29 ~05:45Z -- PRE-COMPACT #8 (authoritative resume point)
+- wip/ctl-int12 tip f8d8f09d1 (pushed) = int12e (int12d + s7fix-ce + fcost) + s7fix-v12 (955017c23 Spreading Seas
+  aura orphan rules bug; f8fcbfd1a defender-hand FoV model reads every dealt hand; 99f56ac89 Cyclone go-off floating mana
+  MTG_CYC_GOOFF_POOL + walk-safe put-back MTG_CYC_PB_WALK_PLAN + count=1 trace; f7577ca60 MTG_IDLE_BEFORE_NEG_WIN order
+  only; 0ee62493f MTG_DUEL_LEAF_EOT_BASE; doc logs/duel/s7fix-v12.md). All new flags default ON.
+- RUNNING: int12e unit tests (burst_int12e.DONE; ce+fcost check only); int12f build (burst4, burst_int12f.DONE).
+  bigq/chain_set8f.sh: int12f green -> freeze into duel/set8 (+ land1228/bin/mtg.int12f) and prio_run
+  bigq/jobs/21-set8e.job (60 S8__ + 4 F0__ MTG_FCAST_SOUND_FOLDS=0 identity arms, digests must equal S8__ twins + 2 R12__
+  leftover repros). Red -> bigq/chain_set8f.HELD (fix, rebuild int12g, relaunch chain).
+- Then: set8/next_pairing.sh waiter -> per-pairing Opus reviewers (logs/duel/set8-review/, brief = set7-review/BRIEF.md
+  with set8 paths; "already fixed" = s7fix-*.md + fcost + v12). Check F0__ identity. Verify v12 repros (s7fix-v12.md) and
+  CE repros (s7fix-ce.md) inside set8 where deals overlap, else a small repro batch after set8.
+- Reviews done: logs/duel/set7-review/{Cyclone-EE.md, VERIFY-int12d.md} (uncommitted, host drive). forecast-cost.md is on
+  wip/ctl-int12 (logs/duel/).
+- NOT resumed (memory, one big job): winprob A/B (bigq/winprob_int12 234/600, --resume), dr_ab1/bigq. Resume after set8.
+- Housekeeping: watcher logs/duel/claude-watch3.sh 6600 (re-arm on 75); status cron 853277d7 (session-only).
+- OPEN USER QUESTIONS (defaults in force): EE cast order Calming Verse vs same-turn enchantments (default unchanged);
+  MTG_NCK_MAIN2 (OFF, A/B); MTG_DUEL_LEAF_BURN (OFF, A/B vs Burn; needed for the Swiftspear block); EE T1 Wild Growth:
+  RESCORE_CELLS=5 vs COMMON_FIDELITY (no change, 3-arm A/B); L1 fewer forecasts (no); P4 stage-2 half budget
+  (unchanged); MTG_EE_LANDDROP_P2 (OFF; removes idle pass); + the PRE-COMPACT #7 list.
