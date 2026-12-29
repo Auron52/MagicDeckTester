@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 14:34 UTC. This is the short current-state index for
+Updated 2026-12-29 14:43 UTC. This is the short current-state index for
 [the original handoff](claude-to-codex-handoff-20261228.md), whose historical evidence
 and unresolved requirements remain authoritative. This workflow is **not complete**.
 
@@ -19,6 +19,31 @@ engine HOLD; its formal play gate remains open.
 No duplicate global owner, engine launch or shared push. ROOT holds the push lease.
 
 ## Running work and exact next transition
+
+**14:43 integration gap found while b6 build remains frozen/ACTIVE:** ROOT inspected
+`PbLazyDigOn`, `HeuristicArm.h` and BatchRunner ParseJob. The default-on lazy dig
+switch currently reads only process environment and is absent from the dense
+per-job slot/name registry. A ONE pooled ON/OFF manifest would therefore reject
+its OFF flag. Separate-process a75 unit arms remain valid historical evidence.
+Triple prepares a minimal SCRATCH slot/name/override-reader patch plus scoping/cache
+review; no W3 edits while build pins are active. Let the current four-target build
+finish, preserve its actual results, then integrate reviewed support and rebuild/
+verify that final source before final-F PGO capture. Do not relabel b6 as per-job
+ready. Latest actual build14:42:30 was69/466, no abort/errors, main linked; exact
+runner/ownedroot/guard IDs live. Native28306/completioncell1831 unchanged.
+
+Curses sealed NEW unactivated bootstrap revision2 at
+`codex-w3-source-bootstrap-pgo-revision2-proposal-20261229/PREPARATION.json`
+SHA01003789ab13c05de4eef4751a9e8ac326e538a03e33122f7c53c688f6753959.
+ROOT read full actual delta and mapping checks, independently rehashed22 artifacts.
+Both prepared dependency sources and actual pgo-work clones are physically resolved,
+fully rehashed, emitted and merged into flat training_inputs; omitted/changed/
+aliased maps fail closed.17 engine-free synthetic checks/11 ASTs reported PASS.
+Original17 artifacts preserved. Explicit protected PID adds1669191. Candidate pins
+remain intentionally provisional; no capture/preview/build/engine/activation.
+ROOT final-F acceptance, actual resources and fresh runtime capture remain owed.
+Curses now inspects a minimal ONEpool lazyrepair_ paired amendment; no generation.
+
 
 **14:33 canonical exact-shell four-target build ACTIVE:** Backup independently
 rehashed all956inputs/4recipes and acknowledged one build. ROOT release14ebc0bd823883a55db1ae9bb20214e9f721db5f85aa14b7434179c9d61a4aad
