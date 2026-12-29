@@ -1781,3 +1781,22 @@ both won on T4 with the same play digest. A disjoint 1,000-standard /
 binary. The pilot's 31–38% CPU increase remains material, so the
 held-out result must weigh both turns and CPU before this default-ON
 reviewed order is called validated.
+
+## 112. Alchemist, Dragonstorm and Morph: disjoint held-out results
+
+The frozen PH PGO binary completed all 180 paired jobs (1,000 standard
+and 500 2HG games per deck) in
+`build/scratch/reviewed-order-heldout-20261229/`. Each pair changes only
+its deck's reviewed order flag; the generic prototype is OFF in both arms.
+
+| Deck | Standard faster/slower | 2HG faster/slower | Net turns saved, standard / 2HG | CPU ratio, standard / 2HG |
+|---|---:|---:|---:|---:|
+| Accomplished Alchemist | 10/0 | 7/1 | 10 / 7 | 1.017 / 0.997 |
+| Dragonstorm | 3/1 | 2/1 | 2 / 1 | 0.636 / 0.615 |
+| Morph | 5/0 | 6/1 | 6 / 5 | 0.953 / 0.947 |
+
+Four slower games remain: Alchemist 2HG gi348, Dragonstorm standard
+gi607 and 2HG gi118, and Morph 2HG gi259. Their eight exact-seed
+depth-8/unlimited jobs are queued in `d8.json` beside the paired
+manifest. The three orders remain `reviewed_enabled_check_validation`
+until all four slower cases recover or the affected orders are amended.
