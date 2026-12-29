@@ -63,3 +63,38 @@ the replay on the forecast side's deck being able to remove that card type at al
 `ForecastAlt`'s "a side whose deck cannot remove ... read none of them"), so most lines pay nothing. Cost and
 memoisation follow `ForecastAlt`'s laziness. Until this exists, the gap is theme 1 (the win-turn plateau): the win%
 objective prices "cycle now" over "cycle later" only once the forecast can take the engine away.
+
+## Gap A, reverse face: the end-step window cannot value holding a card for next turn's sequencing (int12d verify, 2026-12-29)
+
+Found by the int12d verification (`logs/duel/set7-review/VERIFY-int12d.md`, new misplay 3). Analysed by the s7fix-v12
+agent (`logs/duel/s7fix-v12.md`, item 6). No code change.
+
+**Symptom.** S7__Stompy__Cyclone__00 (gi 9750), r5 seq 82. Cyclone (B) was at 4 life with Unpredictable Cyclone in
+play. It cycled Street Wraith in Stompy's end-step window (down to 2 life). The Cyclone walk hit another Street Wraith.
+On its own turn Cyclone then drew Brainsurge, which stacked two Emrakuls on top. At 2 life it could no longer pay for
+its last Wraith cycle. Holding the Wraith would have allowed Brainsurge, then the Wraith cycle onto the stacked Emrakul.
+
+**What the window saw.** `window end-step: cycle Street Wraith [options=1 leaves=16 keys
+2/0/10/0/1988/70/-148->10/10/13/3/2000/91/8]`: one option beside the pass, 16 leaves. The cycle's leaf ranks tier 10
+against the pass's tier 2. The window scores "cycle now" on the leaf the walk reaches, across sampled libraries that
+Cyclone has not stacked. It scores "pass" on a leaf that does not contain the own turn's "dig, then cycle onto the dug
+card" sequence. That is the same missing crossing as Gap A, looked at from the window's side. The own-turn search
+cannot see an end-step cast. The end-step window cannot see what the held card is worth in next turn's main phase.
+
+**Why this is not a fix target on its own.** The line the verification names as better depends on the draw. It needed
+Cyclone's NEXT draw to be Brainsurge, and Cyclone could not know that at the end step: its library had not been looked
+at, and the Wraith cycle was the only dig available there. A clairvoyant win is not a regression (USER 10-13). What is
+real is the structural asymmetry: the pass branch is priced without its best follow-up. The shared fix is Gap A's
+crossing digit. Once the own-turn search and the window share one boundary, the window's pass leaf includes "untap,
+draw, and cycle in main with whatever was drawn". Validate it as part of Gap A, not separately.
+
+## Not a gap: Cyclone__Stompy__00 r2 seq 29-30 (Tarn crack after Brainstorm), int12d verify misplay 4
+
+Cyclone (A) cast Brainstorm in r1 (seq 16) and put Long-Term Plans on top with Ulamog second. It drew Long-Term Plans
+at r2. That made Ulamog the NEXT draw (r3), and the go-off was not reachable before r4. The r2 Scalding Tarn crack then
+shuffled the library. The search does know the top it set up: `Library::KnownAt` positions survive the blind copy (the
+s7fix-cyc doc: "the two put-back cards stay KNOWN on top"). Every world's root options at seq 29 start with the same
+`land=Scalding Tarn + 30:Scalding Tarn(x1) ...` plans; the vote's `[exec-drop]` line confirms it. Shuffling away an
+Ulamog that would have been drawn into hand, dead there before the go-off, is defensible play. It is not a
+known-top modelling defect. The fetched Lounge entering tapped makes this a close call, but not a misplay that a
+modelling fix would change.
