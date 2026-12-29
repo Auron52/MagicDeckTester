@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 22:09 UTC. The existing goal and work remain **ACTIVE**.
+Updated 2026-12-29 22:29 UTC. The existing goal and work remain **ACTIVE**.
 ROOT is sole source integrator, runtime owner, native collector and pusher.
 Do not end this turn or mark the goal complete at an intermediate milestone.
 
@@ -47,7 +47,79 @@ cumulative goal usage for it. Apply the250K handoff rule when actually observabl
 - Verification timer1758783 closed naturally20:51:43 after all8source gates;
   native61903/cell2486 collected0. No further fires owed for that closed phase.
 
-## ACTIVE W4 ordinary bootstrap PGO
+## ACTIVE W4 Stage4: Curses
+
+The revised binder native91981/cell2841 collected0. All511 whole deck assets
+copied; config830f8673328bb2c19e31bba45486e75f6ca8b6eac75f0449b4b4452c0713c4a1,
+source acceptance76815ac0fe0c5448ce8edc1bc5482872c1c314eb82bcb9ece55e4c82eb54ffd4.
+Scope S=`build/scratch/codex-w4-stage4-20261229/`. ROOT compared the actual
+bindings to its request and accepted the unchanged13recipes; backup independently
+checked bindings/recipes and actual watcher identities at22:28:14.
+
+Curses activation SHA db685358cdccd17eb44543d03b7b9c8d68ffb5b53e0a7228f9073c4ced113bae,
+actual22:28:43.175458; all three armed events observed. Exact launch, cwd=S:
+`PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3.12 /workspaces/MagicDeckTester/build/scratch/codex-w4-stage4-20261229/run_one.draft.py /workspaces/MagicDeckTester/build/scratch/codex-w4-stage4-20261229/activations/Curses.json Curses`.
+
+**Runner native87817 / sole cell2857 ACTIVE**, PID1792572/start23170930.
+No interpreter options. Store `w4_stage4_curses_runner_result` on actual exit.
+ROOT alone collects all four distinct native sessions/cells:
+
+| Mode | PID/start | Native / cell |
+|---|---|---|
+| ownership_30min |1792216/23159403|81487/2851|
+| status_2hour |1792248/23160283|49308/2852|
+| completion_waiter |1792269/23161043|71410/2853|
+
+Watcher command is the same absolute interpreter, S/continuity.py, mode,
+S/activations/Curses.json, Curses; cwd=S, no interpreter options. Stores are
+`w4_stage4_curses_watch_<mode>_result`. Native launch mappings are also saved in
+ROOT scratch/W4-STAGE4-CURSES-WATCHER-NATIVE-REGISTRATIONS.json (not collections).
+Directly inspect file-only events; cells cover native completion. Next Curses
+ownership22:58:43, separate2h00:28:43 on2026-12-30. ROOT global22:33:32 also owes
+the separate two-hour audit. Runner first checks full inputs/locks/admission;
+inputs.before absent at22:29 is a start phase, not an engine completion.
+
+Next: verify actual admission/provider/analysis progress; on each timer fire
+fresh goal/all4 and reviewed Stage4 live audit. Collect runner and EACH watcher
+cell, write truthful native/external watcher receipts, invoke strict Stage4
+closure. Only after ACCEPTED_BASELINE_PRODUCT_ONLY start Triple Triad, then PW.
+Keep UNLABELLED/bound obligations explicit. No current profile/adoption credit.
+
+## CLOSED PASS W4 ordinary bootstrap PGO
+
+Actual native25073/cell2677 and all three watcher natives20028/87825/13687
+(cell2673) collected0. Typed DONE build0/verification0; truthful native receipt.
+Strict external closure native13848 collected0:
+`ROOT-CLOSURE.json` SHA8fccbef1d6364a1531539cf2c50f4085180abad0fa16e762e25ec0ea283456da.
+All424jobs/11068games complete;15512R3samples/856capturedIDs absent;
+peak8635268KiB/minavailable12666768KiB/ownedSwap0. All bootstrap watchers
+closed naturally; no more bootstrap timer fires owed. ROOT global timer remains.
+Source-bootstrap baseline-only; all later formal gates still pending.
+
+Next Stage4 resource capture native26818 collected1 BEFORE output/probes on
+the sealed original binder's `closed(row)` expecting starttime, while actual
+strict-bootstrap guard/sample rows have start. Failure preserved in ROOT scratch
+`W4-STAGE4-RESOURCE-CAPTURE-2216-FAILURE.json`; resource output ABSENT, Stage4
+was still pristine. NEW identity revision2 proposal
+`codex-w4-stage4-identity-binding-revision2-proposal-20261229/`, PREPARATION
+19f50b60893c367a86d2ad99d2b8fb329e15aba63f843e50ad2c6ba07159643b,
+binder7ead6936afff69f8476ef59d938ae88e37f89f3938883d348b00e737e26ba744.
+ROOT reviewed exact diff/fixture/all29artifacts/originals/24runtime recipes;
+all other binder AST and resource code unchanged. Reviewfb786a140efbef300a882fa48e19d145f8bc0419530b675558e83a2d60e85be4.
+Accepts validated start/starttime, conflicting values and matching Z/X rejected.
+Actual revised resource capture87627/cell2836 collected0; fields
+842f0597a8b17672ccc0e632d228d9ac32b110d3c6b6165319ec0cae9f834d7e.
+Fresh22:21:41/nproc32/available21055600KiB/own leases free/exact USER tail;
+no max-worker-fit claim. Actual revised binder91981/cell2841 CLOSED0,
+PID1791326/start23132084, ROOT sole collector. Request
+W4-STAGE4-BINDING-REQUEST-REVISION2-2223.json SHA
+3d79f97c54ed6160e3ec2604cae0cd514eaf53eab7db91c0a5241ddfe41e8711.
+At22:26 it was copying the whole511asset tree (408copied/733154728bytes).
+The complete binding and current Curses runner are recorded above.
+No blind retry/source/runtime recipe changes. Archive/finalPGO preparations
+must follow the corrected upstream identities.
+
+The following launch details are historical, retained for provenance:
 
 Scope `build/scratch/codex-w4-source-bootstrap-pgo-20261229/` (D below).
 Actual command, cwd=D, no interpreter options:
@@ -55,7 +127,7 @@ Actual command, cwd=D, no interpreter options:
 It acquires owned-work leases and executes ordinary `./build.sh pgo` in W4,
 whole-suite noarg/fulltraining. Never substitute a manual or shortened training.
 
-**Native25073 sole completioncell2677 ACTIVE**, store `w4_bootstrap_native_result`.
+**Native25073 sole completioncell2677 CLOSED0**, store `w4_bootstrap_native_result`.
 ROOT alone consumes it; do not raw-poll native from another cell.
 Runner1774157/start22681774; actual build root1774298 and guard1774299,
 bothstart22685037. STARTED exists. Instrumented compilation completed all38steps;
@@ -82,7 +154,7 @@ Three distinct watcher receipts ROOT+backup kernelverified21:06:37, armed21:07:0
 | status_2hour |1773939 /22674616|87825|
 | completion_waiter |1773940 /22674616|13687|
 
-All three sole completioncell2673 ACTIVE. JS stores
+All three sole completioncell2673 CLOSED0. JS stores
 `w4_bootstrap_watch_<mode>_result`. Actual22:07:01.177030fire audited22:08 with
 native93740collected0/full live audit and freshgoal/all4, journal appended.
 Next scheduled ownership22:37:00 (from
@@ -154,7 +226,7 @@ PREPARATIONb0bff1262ffb52c86ce103491e5d4ae8c36531eb059a4b1f5b71af937cc6b105,
 helpera4b3c7f47f8d13540c16b10df078d23ba1311cc57f18d78e43db96f399a2b90f.
 Read its CLI first. It requires actual whole training/positive counts/profdata,
 all pins/receipts/R3 samples and exact closed identities/session, not just DONE.
-No source-bootstrap closure exists yet. Formal work remains pending after PASS.
+The actual strict source-bootstrap closure above is PASS. Formal work remains pending.
 
 ## Frozen source and eight CLOSED PASS source gates
 
@@ -251,6 +323,28 @@ natives54702/64590. Do not claim watch native collection until its actual result
 2. Review/close all3 products, then adopt ONLY those3 reviewed profiles linearly.
    SECOND ordinary final-profile PGO, wholeassets/noarg/fulltraining, new capture
    and closure. Preserve previous bins/deps/logs/profdata before any overwrite.
+   NEW W4 construction/binding proposal
+   `codex-w4-final-profile-pgo-construction-proposal-20261229/`, PREPARATION
+   ea201eee50b8a9835fdab2a808b9190abb8f5acead953c5c040099781a86b82b,
+   prepare.py b11f270f10376f351d476377039b60564183748711386aabd1551c3a4236830a.
+   ROOT fully reviewed new prepare.py/templates/LONGTAIL.diff/reuse metadata;
+   all15artifacts and referenced recipes/upstreams/AST PASS. Longtail changes only
+   runner+exact reviewed helper; continuous original check+box.check+guard seal.
+   ROOT static review9a5f650d72968102715621965224b68a5443504d6a73b59eafcafd2b0e5abe35.
+   Actual construction c68c45 exit0: `codex-w4-final-profile-pgo-longtail-20261229/`
+   has only13recipes+CONSTRUCTION. Actual adoption/archive/final pins/acceptance/
+   allocation/config/preview/activation remain UNSET; no engine or build.
+   Archive copy uses NEW upstream-only revision2 proposal
+   `codex-w4-stage4-archive-copy-upstream-revision2-proposal-20261229/`,
+   PREPARATION286704f6a33bb297ec41ee719e9d8444ec886848398b667fdb2f8d4b1cb28d75.
+   ROOT same static review covers exact unchanged archive utility, corrected
+   binder/resource paths, all9artifacts/6upstreams/13recipes. Original below is
+   preserved historical; invoke revision2 only after actual3closures/reviews/diskcheck.
+   NEW final-profile strict closure preparation (ROOT review still OWED):
+   `codex-w4-final-profile-pgo-closure-helper-proposal-20261229/`, PREPARATION
+   f6cb0408ebf3d8e97514f51dcc83a006f968daed1451a678e21ab9dec21510e3,
+   helper91faf40b50ade911f8c6e9dd4902aef44574b02ec288118cbd31bb2bd10c8fd7.
+   No actual future closure/native/training/profile acceptance exists yet.
    NEW uninvoked archive-copy proposal
    `codex-w4-stage4-archive-copy-proposal-20261229/`, PREPARATION
    a50673069439ca745101f330a2ad067ab8813447a223fd861a24098eed49f258,
