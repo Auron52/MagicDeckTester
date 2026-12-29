@@ -2067,3 +2067,16 @@ still had 29 faster / 9 slower standard and 10 faster / 3 slower 2HG
 games. The old exact batch was stopped after five jobs when this trial
 started. The full order remains default OFF pending cycling CPU repair
 and exact-depth replays of the retained arm.
+
+## 128. Creature Giving non-clairvoyant exact verdict
+
+The two residual slower standard seeds from §126 were replayed with
+`MTG_NC_SEARCH=1`, depth 8 and unlimited budget on the same isolated
+Crop-order binary. Both losses disappeared: gi300 was turn 6 in both
+arms, and gi598 was turn 5 in both arms. The inherited gi300 turn-4
+line in the clairvoyant run depended on shuffling away an Enlightened
+Tutor target and receiving a known Crop Rotation draw; the NC result
+supports the post-shuffle clairvoyance classification. The isolated
+Crop switch now defaults ON on `wip/cg-order-20261229`.
+It still needs current shared-source integration and the smoke gate
+before landing. The separate Orchard land-timing item remains open.
