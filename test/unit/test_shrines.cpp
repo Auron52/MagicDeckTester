@@ -164,7 +164,7 @@ TEST_CASE("Shrines: Utopia Sprawl moves first when its colour must fund a later 
     CHECK_FALSE(TurnSolver::OrderPaysSequentially(s, acts, order));
     CHECK(TurnSolver::OrderPaysSequentially(s, acts, { 1, 0, 2 }));
     CHECK(TurnSolver::AuraPayableOrder(s, acts, order));
-    CHECK(order == std::vector<int>{ 1, 0, 2 });
+    CHECK(order == (std::vector<int>{ 1, 0, 2 }));
 
     OnBoard(s, "Swamp", 4);                        // Both orders now pay; preserve Wild Growth first.
     order = { 0, 1, 2 };
