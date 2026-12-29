@@ -1,15 +1,15 @@
 # Claude → Codex handoff: deck landings
 
-## Active ownership; baseline continuity reviewed — 2026-12-29 04:06 UTC
+## Active ownership; baseline continuity reviewed — 2026-12-29 04:09 UTC
 
 Global04:04:11 event delivered by direct active-cell poll553 and audited04:05–04:06: goal
 ACTIVE; owner/Curses fallback/heldseed3 running; exact global/PGO/training/oldPW/viewer/backup
 PIDs nonzombie and starttimes unchanged. Current Linux5934/5934 and Windows52427856236 PASS
 remain valid. Inherited PW latestgi834/RSS4.71GiB; fresh~16.18GiB, trainingunadmitted and
 baselineactivation absent. Preserve absolute oldPW natural-end gate. Backup71dca1b58 pushed.
-Nextglobal04:24:11/separate2h05:04:11; PGO04:07:12/04:37:12. Poll553 actually delivered45s
-status notifications and returned OWNER_INSPECT_NOW on the native timer; replacement555 is
-verified live. ONLY silent old toolrelay524 closed; native1516145 and all timers/jobs unchanged.
+Nextglobal04:24:11/separate2h05:04:11; PGO04:37:12 owner+separate2h. Poll553 delivered45s
+status notifications and returned OWNER_INSPECT_NOW on the native timer;555 then delivered the PGO04:07 event and ended. Current562 is
+verified live, with its own20min audit fallback and exact critical-process liveness checks. ONLY silent old toolrelay524 closed; native1516145 and all timers/jobs unchanged.
 Durable read-only snapshot helper: continuity scratch/status_snapshot.py. No closed-host guarantee.
 
 Unstarted baseline continuity.py independent review is clean after correcting atomic publication,
@@ -17,9 +17,16 @@ strict integer-zero DONE checks, preserved identity receipts and process-exit ra
 exclusive-intent+atomically publish actual /proc self identity before preflight/engine; separate
 watch/completion pin receipt bytes, live argv/cwd, exact PID/starttime, phase/complete events and
 30min/separate2h status. Neither is armed; activation/allocation absent. Only unactivated baseline
-scratch recipes changed; frozen source/assets/bootstrap-r3 recipes remain untouched. Reviewed
-baseline resource budget/cache follow-up pending; final baselines/formalquality/cost/Codex-play/
+scratch recipes changed; frozen source/assets/bootstrap-r3 recipes remain untouched. Independent memory review closed: default nominal Tier1+shared cache4064.875MiB can exceed
+cap14/admit25% threshold3584MiB. Proposed soft10240 reduces nominal to3400MiB but does not
+ensure RSS safety/parallel admission;35% threshold5017.6MiB leaves more nominal headroom. Runner
+now requires explicit soft allocation budget; actual allocation remainsUNSET/unactivated.
+Final baselines/formalquality/cost/Codex-play/
 GT/landing remain owed. No baseline, formal pool or release helper executed.
+
+PGO04:07:12 event audited04:08:33: exact child1508049 FD79 and FIFO dev2128/inode1668576
+match, FIONREAD0 and actual train.err+train.log contain zero[win]. All exact jobs/watchers live;
+oldPW latestgi836, Stage4.done absent. No release invoked. Concrete audit in continuity/audits.jsonl.
 
 ## Current linear Windows PASS; verified relay — 2026-12-29 03:42 UTC
 
