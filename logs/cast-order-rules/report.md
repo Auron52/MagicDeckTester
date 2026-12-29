@@ -888,15 +888,17 @@ later. In 500 2HG pairs it also won two games one turn earlier and none
 later. Search CPU was slightly lower in both formats. The complete
 reviewed order remains enabled and is marked validated.
 
-## 34. Fluctuator: reviewed full order confirmed; current check queued
+## 34. Fluctuator: reviewed full order validated
 
 `docs/design/fluctuator-cast-order-2026-10-14.md` records the USER's
 approval of the complete Fluctuator order, including cycling last. The
 current report shows every main-deck nonland name in a distinct position,
 with a second Fluctuator moving later when a copy is already out. Its
-funded-set amendment remains ON in both arms. A fresh paired standard/2HG
-check of only `MTG_FLUCT_ORDER` is queued; the tracker now reflects the
-reviewed default-ON order while validation remains pending.
+funded-set amendment remained ON in both arms. A fresh guarded-source
+check of only `MTG_FLUCT_ORDER` changed no win turn in 1,000 standard or
+500 2HG pairs; 67 and 37 play digests differed. The reviewed default-ON
+order is marked validated:
+`docs/design/fluctuator-order-current-validation-2026-12-29.md`.
 
 ## 35. Mill: complete current main-deck draft
 
