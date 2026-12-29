@@ -98,3 +98,42 @@ s7fix-cyc doc: "the two put-back cards stay KNOWN on top"). Every world's root o
 Ulamog that would have been drawn into hand, dead there before the go-off, is defensible play. It is not a
 known-top modelling defect. The fetched Lounge entering tapped makes this a close call, but not a misplay that a
 modelling fix would change.
+
+## Gap C: an off-turn Cyclone walk never casts an Ulamog (set8 review, s8fix-cycee item 2, 2026-12-29)
+
+**Symptom.** S8__Cyclone__EE__00 seq 96 (gi 9720). At EE's r7 end step Cyclone cycled Curator of Mysteries with a KNOWN
+Ulamog, the Infinite Gyre on top (its own r5 Brainstorm put it there). The walk revealed Ulamog and bottomed it; the two
+Street Wraith walks that followed cast Curator and Emrakul. A free Ulamog's cast trigger ("destroy target permanent")
+could have destroyed the Parallax Wave EE had just cast, the card that exiled Emrakul before attackers on r7. No record
+showed the walk (fixed for the log: s8fix-cycee item 3 emits it, with the reason below).
+
+**What it is NOT.** Not the target menu. The shared chooser (`CastTriggerTargetClasses`, SpellEffects.h) offers every
+permanent on the battlefield, either side, opposing hexproof/shroud excluded, and the duel provider orders the
+opponent's permanents first (`DuelBase::CastTriggerTargetOrder`). On Cyclone's own turn an Ulamog's trigger can and does
+target the other side's projections, and `CycloneProvider::FreeCastTakeDominated` proves the take dominant whenever
+enough opposing targets exist. The reviewer's guess (a forced own target) does not apply.
+
+**The cause.** The off-turn walk runs in the RESPONDER's own state (`opresp::CycleResolveOwn`, OpponentResponses.cpp,
+inside the cycle option's `pay`), queued as an owner op and applied after the other side's turn. That state cannot reach
+the active side's permanents, and its projections of them date from before the turn (the Wave cast this turn is not
+there). So `FreeCastUnsupported` refuses a hit whose cast trigger acts on the other side (both Ulamogs) and the hit is
+declined to the bottom: the stated gap in OpponentResponses.h "NOT OFFERED YET".
+
+**Shape of a fix (not built: the first user of an untested exchange mechanism, and a two-state effect).**
+1. The cycle option captures the walk's hit at menu time (a walk on a copy of the owner state; the first card sharing a
+   type with the cycled card), so the follow-up below knows it is an Ulamog.
+2. `Option::on_resolve_push` (DuelResponse.h; no option sets it today, DuelExchange.cpp's own note) returns one
+   follow-up per opposing target class in the ACTIVE state (X's own permanents; Y's ability: the mirror of
+   `OpposingUntargetable`; identical permanents folded; pairs for Ceaseless Hunger's two targets), `push_decider = 1`
+   (Y), `push_may = true` ("decline" = the hit is not cast). Only when the Cyclone's projection is still on X's
+   battlefield (a Force of Vigor in response makes the cycle a plain draw).
+3. Each follow-up: `obj = Triggered`; `resolve` destroys / exiles the target in X's state
+   (`ctrlinject::ApplyOwnerOp(Destroy|Exile)`, the route Force of Vigor's resolve uses); `targets_legal` re-checks it
+   (CR 608.2b); `pay` (Y's state, after the cycle's own pay) takes the hit out of the bottom pile by number and free-casts
+   it with the targeted trigger entry removed from Y's stack (the trigger's effect is X's `resolve`), then resolves Y's
+   stack. `CycleResolveOwn` keeps declining the hit itself, so the decline child and the old line coincide.
+4. The forced own-target case (fewer opposing targets than the trigger needs) stays declined, as
+   `FreeCastTakeDominated` already treats it as a searched decline.
+5. Tests: a DuelExchange unit test for a follow-up's `resolve` on X plus its `pay` on Y in path order (the exchange and
+   DuelHold's H3b path both read `on_resolve_push`), and the seq-96 repro: the walk REVEAL must read "cast (free)" and
+   EE's Wave must be gone before Cyclone's r7 combat.
