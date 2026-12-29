@@ -534,6 +534,7 @@ add_executable(mtg-test
     test/unit/test_s7fix_burn.cpp   # set7 burn group: combat-window lord kills, own-side burn pins, Vial ambush, cast log
     test/unit/test_s7fix_ee.cpp     # set7 ee group: Chandra +1 root key, punisher basic beside the ruled pick, deciding cells
     test/unit/test_s8fix_burn.cpp   # set8 burn group: PoP net value, idle pass value 0, after-attackers Bolt menu
+    test/unit/test_s8fix_burn2.cpp  # set8 burn group 2: Incinerator order axis, suspended-burn node, vote neg-cast key
     test/unit/test_w3_trig.cpp
     test/unit/test_duel_wp10d.cpp
     test/unit/test_counterspells_cards.cpp

@@ -99759,9 +99759,10 @@ void TurnSolver::SoundFoldCounters(long long out[5])
 // noncombat damage to an opponent, this creature deals that much damage to target creature or planeswalker that
 // player controls" -- a trigger only a permanent ALREADY on the battlefield has, so which burn resolves before it
 // enters decides which damage it converts.
-// THE FIX (completeness, no flag-gated capability): for every plan that casts an Incinerator-trigger card AFTER (in the
-// canonical order) a cast that deals face damage (Action::direct_damage > 0), offer searched_order twins with the
-// Incinerator moved to just before each such face-damage cast; the rest of the casts keep the canonical order and the
+// THE FIX (completeness, no flag-gated capability): for every plan that casts an Incinerator-trigger card together with
+// a cast that deals face damage (Action::direct_damage > 0), offer searched_order twins with the Incinerator moved to
+// just before each face-damage cast canonically ahead of it, and to just after each one canonically behind it (so the
+// axis is complete whatever rank the deck gives the Incinerator; MidrangeBurn ranks it last); the rest of the casts keep the canonical order and the
 // base plan stays as it is. Each twin is applied once and dropped when it reaches the base plan's (or an earlier
 // twin's) end-of-phase state -- an identity fold, the cast-ordering expansion's own dedup. The twins then go through
 // the subdecision axes like any plan, so the Incinerator trigger's target fans for each (AppendSubdecisionAxes).
@@ -99813,16 +99814,18 @@ static void AppendIncineratorOrderVariants(const GameState& state, bool is_pre_c
     std::stable_sort(casts.begin(), casts.end(), [&](int x, int y)
     { return CastOrderLess(state, p.actions[static_cast<std::size_t>(x)], p.actions[static_cast<std::size_t>(y)]); });
     std::vector<std::vector<int>> orders;
-    for (std::size_t q = 1; q < casts.size(); ++q)
+    for (std::size_t q = 0; q < casts.size(); ++q)
     {
         if (!IsIncineratorTriggerCast(p.actions[static_cast<std::size_t>(casts[q])])) { continue; }
-        for (std::size_t k = 0; k < q; ++k)
+        for (std::size_t k = 0; k < casts.size(); ++k)
         {
-            if (p.actions[static_cast<std::size_t>(casts[k])].direct_damage <= 0) { continue; }
+            if (k == q || p.actions[static_cast<std::size_t>(casts[k])].direct_damage <= 0) { continue; }
+            // k < q: the Incinerator moves to just BEFORE face cast k (it then triggers on it); k > q: to just AFTER it
+            // (it then takes its discount). Either way the set of face casts on each side of it changes.
             std::vector<int> o = casts;
             const int moved = o[q];
             o.erase(o.begin() + static_cast<std::ptrdiff_t>(q));
-            o.insert(o.begin() + static_cast<std::ptrdiff_t>(k), moved);
+            o.insert(o.begin() + static_cast<std::ptrdiff_t>(k), moved);   // k > q: index k is now just past cast k
             if (std::find(orders.begin(), orders.end(), o) == orders.end()) { orders.push_back(std::move(o)); }
         }
     }
