@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 18:43 UTC. This is the current handoff; work is **not complete**.
+Updated 2026-12-29 18:47 UTC. This is the current handoff; work is **not complete**.
 The [original handoff](claude-to-codex-handoff-20261228.md) and the preserved
 [full dated history](codex-active-state-history-20261229-1502.md) retain all prior
 evidence and rulings. Historical PASS is never current-source PASS.
@@ -25,6 +25,22 @@ Keep the turn active through all dependent stages. Never end merely because a jo
 ## Current execution state (supersedes older chronological entries below)
 
 LATEST18:43: NEW Stage4 longtail scope BOUND and Curses actual runner ACTIVE.
+At18:46 Curses provider preflight and ALL1000/d5 scoring complete, baseline profile
+written, cost NO_COST_INTERACTIONS. Required400/d3b10 discard evidence completed
+naturally and conditional40/d3b0 shed census now ACTIVE. Correct PGO binaries/argv
+actually kernel sampled: scoring1740269/start21819208; discard evidence1740496/
+start21825975 and census1740579/start21827678, --threads32 and canonical census0.
+Analysis owned root1740266/guard1740267 bothstart21819110; keep until typed phase
+DONE, do not require individual scoring/evidence child live after natural finish.
+Latest RSS3268280KiB/free17397040/normalPSI/ownedSwap0/noabort. Source frozen.
+ROOT closure-only utility prepared OUTSIDE13captured recipes, UNRUN:
+`build/scratch/codex-root-resume-20261229/close_stage4.py` SHA
+41ef1c72f222f69f83ae708144feaae96f370603f19fce56913cd0593bd461c0.
+After2339 actualcollection record NATIVE-COMPLETION with actual native19101/cell2339/
+exit; then strict independent audit of immutable outputs/resources/closedIDs.
+Backup ownership18:44:11 audited18:44:32/all4+goal/actualanalysis root+guard and
+protected identities; relay1002. Next backupownershipAND2h19:04:11. Curses fallback
+18:42 audited18:42:34, next19:02:15/separate2h18:59:41. No ownership change.
 `build/scratch/codex-w3-stage4-longtail-20261229/` config7e7a59df4cd67ae76505bba3fcdda068965c1ba423227530a5d4b77ec7a9e05d;
 source acceptancef2006e12516d34527081fb33e19f7ba0407d658d989e06142d4f7f3604ec2710.
 Binding utility native73357 collected0;4298code/511assets/77bootstrapreceipts/3native
