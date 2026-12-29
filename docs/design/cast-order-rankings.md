@@ -111,6 +111,12 @@ d0 red on held-out (the residual class DRAWS INTO its Aria a turn after a clean-
 Scoped-arm evidence: train green-or-flat, held-out 7 green / 5 flat / 0 red, per-game
 12 faster / 0 slower. GT rebaselined all three modes.
 
+**2026-12-29 completion:** the USER approved Enlightened Tutor after
+Idyllic Tutor (Q85), a declared land-first slot (Q86), and the enforced
+main split as this deck's main-1-first rule (Q87). The isolated
+`MTG_AL_TUTOR_LAND_ORDER` switch now implements the first two default
+ON for Anti-Lifegain only; current-source validation is pending.
+
 ```
 # Cast order -- decks/Anti-Lifegain/Anti-Lifegain.cod
 # provider: AntiLifegain   ideal-order draw tier: off   cantrip max mv: 1
@@ -120,27 +126,29 @@ Scoped-arm evidence: train green-or-flat, held-out 7 green / 5 flat / 0 red, per
 # rank  range      main  n  mv  card
 #
 # [LAND] LAND DROP: no cantrip in the deck, so nothing wants to precede it -> FIRST
-  land    -   m1    -  -   (the turn's land drop)   -- before every cast at depth 0; SEARCHED (folded into the plan) at depth > 0
+  land    -   m1    -  -   (the turn's land drop)   -- declared START; SEARCHED (folded into the plan) at depth > 0
 #
 # [0] ENABLER (lifegain->loss): first, so same-turn payloads see the flip
   0     -   m1    4  3  Tainted Remedy
   0     -   m1    4  4  Plague Drone
 #
 # [10] CREATURE: before noncreature spells (prowess catches later casts)
-  10     -   m2    4  1  Birds of Paradise
+  10     -   m1    4  1  Birds of Paradise
   10     -   m1    4  1  Ignoble Hierarch
 #
 # [19] CAST PAYOFF (verse): before the spells that feed it
   19     -   m1    4  3  Aria of Flame
 #
 # [20] other noncreature spell
-  20     -   m1    1  1  Enlightened Tutor
-  20     -   m2    2  3  Fiery Justice
+  20     -  both   2  3  Fiery Justice
   20     -   m1    2  3  Idyllic Tutor
   20     -   m1    4  3  Invigorate
 #
 # [21] POWER-PAYOFF (Swords): after the pumps that raise the power it pays
   21     -   m1    3  1  Swords to Plowshares
+#
+# [22] TOP-SETTER: after Idyllic Tutor and every same-turn shuffle
+  22     -   m1    1  1  Enlightened Tutor
 #
 # [24] GIFT BODY: an alt-cost gift wearing a creature's clothes -- with the m2 group
   24     -   m2    4  4  Skyshroud Cutter
