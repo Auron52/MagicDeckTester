@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 16:11 UTC. This is the current handoff; work is **not complete**.
+Updated 2026-12-29 16:23 UTC. This is the current handoff; work is **not complete**.
 The [original handoff](claude-to-codex-handoff-20261228.md) and the preserved
 [full dated history](codex-active-state-history-20261229-1502.md) retain all prior
 evidence and rulings. Historical PASS is never current-source PASS.
@@ -91,29 +91,49 @@ the scope finding. ROOT applied exact reviewed bytes and committed/pushed fceca.
 Resolution of all19 assertions explicitly UNVERIFIED. Other4 old units unrun; their
 old source pins are now intentionally stale and must never be released.
 
-**CURRENT RUN:** `codex-triple-storage-oracle-build-20261229` canonical same five
-target incremental build.986 fresh input pins/four byteidentical reviewed recipes;
+`codex-triple-storage-oracle-build-20261229` canonical same five-target build
+now CLOSED PASS.986 fresh input pins/four byteidentical reviewed recipes;
 proposal3dbd2621390dbc2fdddd2a29e8b9c9bdb9938bf0d83d9f89e9ede1a39704ace2,
 static-only source acceptancefd0f69a84a4b81f980be99052fd373ffe4d0ffb3d55c01094f17dc9d01e3fda9,
 backup independently rehashed/ACKed. ROOTrelease
 b306f57ba3998835581d7dc6f10e25d8b3c4031ac9d7f1c6ec71ba57d9055f02.
 Actual outer cwdW3: `bash /workspaces/MagicDeckTester/scripts/box_lane.sh --slots 2 --cap-gb 4 -- taskset -c 20,21 env MTG_BUILD_JOBS=2 python3 -u /workspaces/MagicDeckTester/build/scratch/codex-triple-storage-oracle-build-20261229/build.py`.
-Native26117/completion waiter cell2039 ACTIVE, ROOT sole consumer; waiter verified.
-Runner1707119/start20902086, root1707152/guard1707153/start20902615 live; guard
-ARMED,11steps/current~1.6GiB/free~19GiB/swap0/noabort. Same j2/lane2x4=8GiB/fresh14/
-floor6/R3 measured RAM build exception. No engine/unit execution yet.
+Native26117/completioncell2039 actually collected0. Runner1707119/start20902086,
+root1707152/guard1707153/start20902615 absent/sessionmembers0,command0/guard0.
+ROOTclosure2a2b05a5dd3334e5e699d4dd1611a29f3fcb1a9ae47b314433b494675be47dd7:
+986 inputs/four recipes stable,1174samples/peak4920776KiB/minfree16532440/swap0.
+No engine execution during build; same j2/lane2x4=8GiB/fresh14/floor6/R3.
+Current binary SHA focused198f309f98f4ae9d972242776d68710399b072804571b19b0c94e300f1ddbd34,
+diag92ee5758345623ea97e6cba70b8c2c2d447ddf1c821f3439db6d2ac06834064e.
 NEW `codex-triple-oracle-corrected-unit{,-eager,-unsearched,-on,-full}-20261229`
-and `codex-triple-gi67-oracle-corrected-20261229` hold rebound runtime recipes only;
-actual new build closure/binary pins/unit releases and diagnostic still required.
+unit proposals now have991fresh pins/four recipes and actual runner AST preflights
+PASS (positive/missing-ACK/wrong-variant). Existing independent unit-contract review
+retained; ROOT locally verified fresh pins and proceeded with reversible default
+test without waiting for another permission barrier. Backup subsequently rehashed
+allfive proposals independently PASS.
+
+**LATEST ACTUAL UNIT:** default corrected suite STILL FAILS169cases/161PASS/8FAIL,
+13216assertions/17FAIL (prior19). Native47980/completion2059 collected1; engine1/
+supervisor125; no resource abort. ROOTrelease
+d4fe7f909c7b35799e6f1dbbdb38d5cbcf09f40202752e2ca78d75727da20b88.
+ROOTclosure47f1697e32512200145236f19e25701ef60fedf4144c619f1df01c7f92e63c0e:
+runner1708869/start20948970/root1708884/guard1708885/start20949462 absent;7samples/
+peak83948KiB/minfree21367004/owned swap0; runner checked991pins before/after.
+No other corrected unit/diagnostic/PGO executed. Source fceca remains frozen.
+Curses prepares NEW helper-only bounded failure diagnostics (precise predicate,
+index, capacity field/aggregate-price/group-map collision); no more speculative
+contract relaxation. ROOT reviews/applies/builds and runs precise diagnostic next.
+`codex-triple-gi67-oracle-corrected-20261229` remains recipe-only/unactivated.
 Backup file-only relay908 covers builds/units/gi67 markers/global/inheritedPW.
 
 ## Exact next stages
 
-1. Collect actual current canonical build native26117 via waiter2039, verify0/all
-   exact IDs absent/no session descendants/pinned inputs/guard and binary hashes.
-   Bind NEW five units to this source/build and rerun full default first; preserve
-   original failed evidence. If actual assertion failure remains, stop progression
-   and obtain precise bounded helper predicate/field evidence before another fix.
+1. Current build fully closed PASS and corrected default actual8cases/17assertions
+   FAIL preserved above. Review Curses NEW helper-only diagnostics, apply/freeze/
+   canonical rebuild and obtain precise failing predicate/field/price/group witness.
+   Diagnose observed cause before any further correction; no dependent PGO/gi67.
+   Routine reversible tests need ROOT local verification, not repeated reviewer
+   permission. Independent code review remains useful for genuinely new changes.
 2. Fresh canonical focused unit binary: full default suite, separate PB_LAZY_DIG=0,
    separate DIG_SEARCHED_CHOICE=0, explicit PB_LAZY_DIG=1; broad current mtg-test.
    NEW recipe-only directories are
@@ -201,6 +221,21 @@ preserving ALL sidecars/omitted depth/exact existing jobs at actual d7/b40. No s
 change. Curses implements new scratch helpers/reporter/six-prefix verifier with
 small meaningful engine-free fixtures; real preparation/manifest/runtime remain HOLD.
 Keep original design and its correction. Do not omit control or force depth5.
+
+NEW final-profile ordinary PGO proposal (UNACTIVATED)
+`codex-w3-final-profile-pgo-proposal-20261229` PREPARATION
+09d63a7bfe41d9ec22eee8922d20f7098ebf6ef4c2517117b48d45112de01710/21artifacts.
+ROOT read full SEMANTIC.diff/README/REUSE: six exact bootstrap R3/runtime/allocation
+helpers +exact Stage4 inspector; distinct final-profile acceptance/three-profile
+linear adoption and immutable closed Stage4 archive chain. Exact NEWG fingerprint
+algorithm/file_count,validation_complete,true/all5absolute final_profiles and
+physical prepared+compiled dependency flat inputs/guard receipts. Eight semantic
+fixtures/13AST reportedPASS; archive/adoption/lifecycle/actual G interoperability
+UNRUN. Source/pins/config/allocation/resources/capture/runtime UNSET; no readiness
+or final training claim. ROOT conditional static CODE/PIN receipt
+717fbf824aa548365bd812700ac8aa259097b8a89b2d4148b144a04fec95e224: all21
+artifacts rehashed/full newprofiles.py read via semantic diff; no further adapter
+expansion. Actual prerequisites/archive/adoption/G interoperability still required.
 
 ## Preserved results and limits
 
