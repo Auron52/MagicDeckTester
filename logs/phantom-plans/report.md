@@ -123,8 +123,48 @@ with different digests, as before. The fresh full sweep began at 04:31 UTC.
 The five held-out slower games were also rerun at depth 8, budget 0 on the
 corrected binary (`ab/replay3.out`): Beasts gi139 T5, Worldfire gi49 T4, gi57
 T5 and gi141 T5 all recover their off-arm turns. Worldfire gi166 remains T4
-against its off-arm T3. A fresh paired `MTG_NC_SEARCH=1` check for gi166 is
-running to confirm the earlier clairvoyance classification.
+against its off-arm T3. A fresh paired `MTG_NC_SEARCH=1` check for gi166 on
+the corrected binary (`ab/gi166-nc3.out`) returned T5 in both arms, with the
+same per-arm digest and work units as the earlier check: off 226,461, on
+646,277. Thus the ordinary off-arm T3 advantage relies on revealed future
+information. The paired run took much longer under the simultaneous full
+regression load; the work units did not increase.
+
+## Corrected-source full gate and changed-game audit (2026-12-29)
+
+The second `bash test/regression.sh --both` finished all 334 smoke and 548
+regression jobs (`build/scratch/phantom/landing3-both.log`). The expected GT
+drift produced exit 1: 15 smoke and 24 regression configurations changed.
+The 992-case regression unit target passed before the batch. All 860 scenarios
+passed; the strict viewer check covered 1,163 references with zero play drift
+and zero enum gaps; both required beats passed. `check_gt_logs.py` found all
+1,948 committed GT cases consistent. No GT has been accepted yet.
+
+The searched per-game audit has smoke 3 slower, 5 faster and 67 same-score
+play changes; regression 4 slower, 10 faster and 204 same-score play changes.
+Six slower games are the already replayed Beasts/Cyclone/Worldfire cases above.
+The seventh is Cantrips smoke gi29 T5→T6. With all three PHANTOM folds off at
+its original depth-5, 20 ms setting, the corrected binary still wins T6, so
+that change comes from restoring searched-play scope. At depth 5, 80 ms and
+320 ms it wins T5 (`can29-budget.out`), confirming budget churn. Its required
+depth-8, budget-0 replay is running (`can29-d8.*`).
+
+At depth 0 the audit has smoke 53 slower, 212 faster and 517 same-score play
+changes; regression 54 slower, 219 faster and 480 same-score play changes.
+Beasts improves 5.526→5.327 in smoke and 5.562→5.363 in regression. Cantrips
+worsens 6.113→6.155 and 6.078→6.112; this is the removed cross-game
+searched-play leak, not a PHANTOM-fold effect. Fold-off spot checks show
+Beasts smoke gi49 T5 off/T6 on, gi29 T7 off/T5 on, and Cantrips gi27 T6 off
+as in the corrected default. The searched same-score changes are confined to
+the fold-affected Beasts, Cyclone, Worldfire and 1-drop Burn groups, plus
+Cantrips from the scope fix; no unrelated deck changed. Their per-deck counts
+and a few representative lines were inspected in the run audit.
+
+The PHANTOM branch released its push-queue head at 05:58 UTC while the
+Cantrips depth-8 replay continues. The waiting `phase-1-2-deck-analyzer`
+session is now the queue head. Before PHANTOM lands, rejoin the queue, rebase
+onto any intervening shared-branch landing, rebuild, and repeat the required
+validation and per-game audit. The current GT remains unaccepted.
 
 Post-census soundness review found that the ritual fold's start-board pool is not an upper bound when an untapper can
 reuse a high-yield land, a scaled mana creature can grow after another cast, or a land's output scales with

@@ -476,8 +476,15 @@ Do this:
   full smoke/regression sweep started at 04:19 UTC but stopped at its unit-test
   gate before any games. Observed-continuation fixtures depended on the old
   searched-play state leak; the corrected fixtures now pass all 992 regression
-  unit cases. The branch left the push queue for the fix and needs a fresh full
-  sweep. No GT was accepted.
+  unit cases. The branch left the push queue for the fix, rejoined, and the
+  fresh full sweep completed 334 smoke and 548 regression jobs. Scenarios,
+  strict viewer references and required beats passed; expected GT drift is
+  under per-game audit. Six searched slowdowns recover at depth 8; the new
+  Cantrips smoke gi29 recovers at 4× budget and its depth-8 replay is running.
+  The corrected non-clairvoyant Worldfire gi166 pair both win T5. No GT has
+  been accepted yet. PHANTOM released the push-queue head at 05:58 UTC so the
+  waiting `phase-1-2-deck-analyzer` landing can proceed during the replay;
+  PHANTOM must rejoin, rebase if needed, and repeat its gate before landing.
   Details and evidence are in
   `logs/phantom-plans/report.md`.
 - Cast-order follow-up prototypes are committed default-off at `94ba15bf3`.
