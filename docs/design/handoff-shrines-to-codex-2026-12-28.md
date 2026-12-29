@@ -120,6 +120,8 @@
 
 - At 08:08 UTC the full profile-backed `verify_deck.py decks/Shrines/Shrines.cod` gate started under the heavy lock: shell PID `1923609`, Python PID `1923616`, session `8235`, completion waiter cell `1728`, log `shrines-land/logs/shrines/verify_full17.log`. This runs the Scryfall cost audit, viewer sweep, default 2×60-game mismatch arms at d3/d5, and play invariants; missing suite ground truth and the open menu flag may leave a nonzero final gate even if the runtime checks pass. No second heavy engine is running. Perf build and mutant compile continue in one-slot lanes. Next inspect every gate result, fix any true mismatch, then run pooled cost and amendment A/B.
 
+- At 08:10 UTC `python3 scripts/check_references_safe.py` finished exit 0 after scanning 40 checkouts/worktrees: every untracked or modified reference game is on origin or the autosave branch. Its waiter cell `1712` is closed. The full Shrines verification gate is in the live viewer sweep; amendment build is at 32/38; mutant compile remains active.
+
 From the Claude session that analysed Cipher, Panglacial Ramp and Shrines. Written 20:20 UTC. Everything that session was running
 is stopped. Read `CLAUDE.md` first; its rules apply to you too.
 
