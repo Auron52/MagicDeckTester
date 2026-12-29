@@ -985,3 +985,13 @@ both formats. The October record also has three depth-3 Giada-counter
 slower games that persisted at depth 8. Their exact current-source
 replays are queued; keep the tracker at check-validation until that
 audit finishes.
+
+## 43. Jumbo Cactuar: reviewed full order confirmed, validation pending
+
+`docs/design/analysis-Jumbo Cactuar.md` records the USER's review of
+the complete thirteen-position table on 2026-11-11 and subsequent
+rulings for tutor-target placement, one-mana Auras, Chariot, Surrak,
+equip timing and the narrow Overgrowth breakpoint. The current report
+has thirteen distinct ranks, with Wild Growth before Utopia Sprawl and
+both before Overgrowth by default. Move Jumbo from audit-needed to
+reviewed-enabled-check-validation; a fresh paired check remains owed.
