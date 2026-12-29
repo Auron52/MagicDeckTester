@@ -105,9 +105,35 @@ exact-tie bit plays the cheaper one.
 The vote agent's `MTG_NCK_RESCORE_WT` (wip/s8fix-vote) re-scores the win-turn deficit cells. That addresses the same
 cases by re-pricing (a sound shape), and should be measured first. This lever is the fallback if it does not.
 
-## Item 3: S8__EE__Stompy__02 seq 34 (in-play Foothills cracked to an untapped Temple Garden)
+## Item 3: the two EE-Stompy instances (coordinator addition)
 
-(see below; filled from the replay)
+**S8__EE__Stompy__02 seq 34** (r3, an in-play Wooded Foothills cracked to an untapped Temple Garden, 18 -> 15, then
+Utopia Sprawl + Sterling Grove). A basic Forest made the same plays for 1 life.
+
+- **Replay 1** (set8 binary, `MTG_TRACE_SOLVE=1 MTG_TRACE_SOLVE_TURN=3 MTG_DUEL_STOP_AFTER_ROUND=3`, one slot on the
+  lane, `build/scratch/s8fix-life/r1/`) reproduced the play exactly (life 18 -> 15, the second Temple Garden #41
+  untapped).
+- All 8 worlds were no-win, so the play fell to the fallback SolveWithLookahead. Its top-level root had 41
+  candidates. 33 died on the opponent's first notional turn and were never ranked. The 8 ranked ones all read
+  `win=16 tb=kOppDeathBase-4` (dead on turn 4): five `spells[Sterling Grove]` at v=101 (the crack's +1, one per fetch
+  pin and unpinned), one at v=100, and two passes. The exact tie went to the first v=101 plan, the unpinned crack, which
+  takes the provider's front pick, the untapped Temple Garden.
+- This is item 1's first site exactly, with the life twin key ahead of `plan.value`. The crack-to-Forest pin (1 life)
+  is a twin (same plays, same land status), so it now takes the tie. If the v=100 plan pays without a drop, it is a
+  0-life twin and takes it instead.
+- (Log note: the why tool labelled this decision "no pass committed (a forced or single line)". The replay shows the
+  fallback committed passes 0-4, so that record belongs to another solve of the turn. It is viewer labelling only, and
+  I did not chase it.)
+
+**S8__Stompy__EE__02 seq 15-16** (r2, Foothills -> untapped Temple Garden + Sterling Grove, 3 life, where the
+`>Forest` pin cost 1).
+
+- World 6, the only world with a win, reached T8 first with the unpinned crack. The `>Forest` pin read "no better than
+  T8" (the FSLineWin strict cut, item 1's second site). Under the fix it is searched inclusively, and an equal T8
+  replaces the incumbent.
+- In the vote, the unpinned candidate and the `>Forest` candidate tied exactly at 1/8. `nck::WastedLife` did not apply
+  (Sterling Grove was cast). The twin bit (item 1's third site) now gives the tie to the 1-life twin.
+- Not replayed. The vote table and world 6's option list in the set8 trace are enough to read the mechanism.
 
 ## What each set8 seq should do under the combined build
 
@@ -117,6 +143,7 @@ cases by re-pricing (a sound shape), and should be measured first. This lever is
 | S8__Merfolk__EE__01 seq 36 | the no-win fallback plays a 0-life twin of `+ Enchantress's Presence` (Plains / Forest / uncracked Foothills), not the fetch-and-shock |
 | S8__EE__Merfolk__01 seq 26 | each world keeps a twin that does not crack (if it reaches T7); seq 42: worlds 1/2 propose `Plains + Opalescence` if it reaches T8/T10 |
 | S8__Stompy__EE__02 seq 15-16 | world 6 proposes the `>Forest` pin; the vote's exact tie goes to the 1-life twin |
+| S8__EE__Stompy__02 seq 34 | the fallback's exact tie (all ranked lines dead on turn 4) goes to the crack-to-Forest pin (or a 0-life twin): EE at 17 (or 18), not 15 |
 | Cyclone G2 seq 5, Merfolk-Stompy g1 seq 9, Turntimber pays | unchanged by the default (noise edges); `MTG_NCK_LIFE_TWIN_POOL=1` would change them |
 
 ## Repros for the combined build
@@ -127,7 +154,10 @@ cases by re-pricing (a sound shape), and should be measured first. This lever is
    and the played land is the Forest (EE at 20, not 18).
 3. S8__Stompy__EE__02, round 2, B main 1, with `MTG_NCK_TRACE=1`. If the unpinned crack and the `>Forest` pin are
    still both candidates, the vote plays the pin.
-4. `MTG_LIFE_TWIN_TIE=0` on any of these restores the set8 play (the control arm).
+4. S8__EE__Stompy__02, round 3, A main 1, as replay 1 (`MTG_TRACE_SOLVE=1 MTG_TRACE_SOLVE_TURN=3
+   MTG_DUEL_STOP_AFTER_ROUND=3`). The top-level block commits a twin that keeps more life: the turn-3 board shows a
+   Forest (or no new land), and EE is at 17 or 18, not 15.
+5. `MTG_LIFE_TWIN_TIE=0` on any of these restores the set8 play (the control arm).
 
 ## Files
 
