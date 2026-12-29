@@ -1084,3 +1084,18 @@ Global00:05 audit and r6/probe00:08:47/00:11:34 audits were handled and recorded
 Backup158 fired00:14 and was replaced by verified179, next00:44. Curses owner audit00:22 handled,
 next00:42:14/separate2h00:59:41. Seed3 remains prepared, goal/timer active, no engine or baseline
 main-action/result exposure. No verified host-closure continuation exists; ROOT keeps this turn active.
+
+R7 launch verified at00:26:48: build wrapper1463143/native90946, compiler1463151,30s monitor1463152;
+validation wrapper1463189/native68895 waits for exact buildPASS. Dedicated timer1463075/native57080
+armed00:26:38, next ownership00:56:38/separate2h02:26:38. Continuous PID completion waiterROOT628
+is running. Fresh MemAvailable15,315,940KiB admitted staged heavy1/normal4 through the common lock;
+latest monitor oldPW1.001CPU, no warning. Frozen identity capturePASS src037644499a78f317b5d940a61ad9590905fc5641.
+Backup179 explicitly acknowledged all three processes/waiter. Do not mutate r7 inputs while active.
+
+Curses independent preservation/latch review is clean: all1,483 nonblank private TurnSolver addition
+lines remain verbatim; DecisionProviders.cpp/.h, GameState, SpellEffects, Combat.cpp/.h and
+GoldFishRunner.cpp/.h equal c1. Distinct provider/BP cache compaction stages coexist; native helper
+and dropped-cast sink guard retained. Its receipt is Curses docs-only7a97d9172, source unchanged.
+R7 Windows run52416847661/head ec9d is pending,60s watcher wrapper/native53735, completionROOT631;
+exact PID in r7/ci-watch.pid. Earlier r6 run52405532126 was superseded/cancelled with jobs[];
+ci-superseded.json preserves that status, which is not a compiler failure. Fresh Windows result pending.
