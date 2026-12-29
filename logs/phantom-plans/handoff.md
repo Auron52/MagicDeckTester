@@ -34,9 +34,9 @@ running at depth 8, budget 0 in `build/scratch/phantom/can29-d8.*`.
 
 PHANTOM released the push-queue head at 05:58 UTC so the waiting
 `phase-1-2-deck-analyzer` session could land. Next: finish the Cantrips replay;
-build and recheck the new Gamble/graveyard-shuffler guards and Hinata census;
-join the queue, wait for head, rebase onto any intervening landing, rebuild,
-repeat the required full gate and changed-game audit, accept smoke/regression
+join the queue, wait for head, rebase onto any intervening landing, then build
+and recheck the new Gamble/graveyard-shuffler guards and Hinata census. Repeat
+the required full gate and changed-game audit, accept smoke/regression
 GT with its regression rationale, run `test/check_gt_logs.py` and the primary
 reference check, then land and watch Windows CI. The existing full-gate result
 and detailed per-game evidence are in the report and

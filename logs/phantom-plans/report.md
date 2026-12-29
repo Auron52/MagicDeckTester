@@ -1,13 +1,12 @@
 # PHANTOM plans: mechanism census and candidate folds (2026-12-28)
 
-Status: **WIP.** Source `aa9325837` builds in Release (`build/scratch/phantom/build0.DONE`, rc 0). The before/after
-oracle census and held-out play A/B completed. The post-census soundness guards build in Release (engine and tests) and the
-focused PHANTOM units pass (8 cases, 226 assertions). The corrected source was remeasured on Black Drain and
-Dragonstorm (the two affected held-out decks), 200 games each: their aggregate win turn, digest and work units are
-identical to the previous on arm. The Dragonstorm 20-game oracle census has MISS=0 and ORACLE-GAP=0, with eight
-PHANTOM flags. One Dragonstorm game with 0 ms elapsed was omitted from the per-game timing diagnostic; the
-200-game aggregate still matches. The rebased branch's full landing sweep has now
-completed; its changed-game audit and depth-8 replays are described below.
+Status: **WIP.** The corrected measured Release binary is
+`build/scratch/phantom/mtg.ph2`; its oracle census, held-out play A/B and full
+smoke/regression gate completed. A later source guard (`cee9f7345`) for Gamble
+and graveyard shufflers has not been built or remeasured yet. Cantrips smoke
+gi29's depth-8 replay is running, and the PHANTOM branch is outside the push
+queue while another session lands. The measurements and outstanding checks are
+described below.
 
 ## Rebased landing sweep (2026-12-29)
 
