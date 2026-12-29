@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 09:53 UTC. This is the short current-state index for
+Updated 2026-12-29 10:28 UTC. This is the short current-state index for
 [the original handoff](claude-to-codex-handoff-20261228.md), whose historical evidence
 and unresolved requirements remain authoritative. This workflow is **not complete**.
 
@@ -19,6 +19,71 @@ engine HOLD after completing development play/replay; its formal gate remains op
 No duplicate global owner, engine launch or shared push. ROOT holds the push lease.
 
 ## Running work and exact next transition
+
+**10:28 actual attempt4 launched:** ROOT release4bc5055a614b22624283dd15f27ac84b42b08be12490c573ecea6c3cdbe9e96c,
+activationc20ec6f102c1e61036a47024a6c34b52131fa45961b4aa215be1f177e11cf280.
+Fresh release memory16,039,744KiB/globalPSI0; backup independent exactwatchers ACK,
+file-only710 active. Same allocation and all guards, no PW release/autoretry.
+Runner PID1611342/start18844695/native50253; exact argv
+`python3 /absolute/S/run_one.py 'Triple Triad'`, cwdS. ROOT sole completion1295
+actually yielded/wait-verified; dualwatcher1287 remains sole nativeconsumer.
+Current preflight/phase must be checked, then provider/guard/actualCPU20 engine.
+On completion independently verify all products/diagnostics/resources/terminalprovider
+role, then prepare truthful next PW lineage; old PW proposals are INELIGIBLE.
+If failure, preserve and return to review, never blindretry. ROOTtimer next10:33:33
+ownership AND separate2h; backupnext10:44:11/separate11:04:11. Active goal continues.
+
+**10:27 setup repair ready for fresh ROOT release:** full revision2 review PASS,
+ROOT review8c4fe458521bb9273624a412e40ef2cd82b040fdd1fb25e5fcc6f22624508f0c.
+Verified39proposal+18actualupstream pins,111rawfixture files,5actual harmless
+adapter integrations+26lineage cases; unchanged old-history dependency stub in
+new isolated fixtures explicitly disclosed. All fixture sessions/guards closed.
+Actual full A1/A2/A3 plus history7f55 independently validated. Setupobserver1606943
+absent. A3 run has12entries:11files plus empty provider-supervision directory.
+ROOT moved5closedcanonicalpaths into NEW
+`S/relocated-oneworker-setup-canonical-20261229-1030/`, seal
+b65dd4fad1be5d1ce4cd910812fa0a7d34e3b2b477d7e0fc7d4a6420958e9b50;
+logical original→A3 and actual relocation mappings explicit, all raw bytes unchanged.
+New setup history `S/imports/Triple-oneworker-setup-repair/HISTORY.json`
+2ce46276600a262a66f50a9376d4f2dad97c7379fe516310e544c7b6f2076aab,
+old7f55 and three failure archives unchanged. ONLY runner0d3affd14831a5f38a658274a900c40202a395c4569c1cd3c34d85eea5390dd3
+and supervised47ed196a296a2cf4c96a2d06f215e9c4570114554e4d53bdae14ea9102adaa95
+deployed; other13recipes unchanged. Attempt3 release stays immutable.
+Fresh watch1610546/start18831696/native23235 and completion1610547/same/native21496
+actual verified_live10:25:52; ROOT sole native relay1287 yielded and wait-verified.
+Receipt6149f45f26609073d00c3d8a6303b4f8e150fdebf8febf885c7c8d096cfece84.
+Fresh31samples globalPSI0/minfree16,134,532KiB/hostswapstable3,423,476.
+No attempt4release/activation/engine yet; exact backup ACK/final fresh resources
+and new ROOT release required. Same canonical1000/d5b20/seed20261230/statickeep/
+CPU20/discard1 and all memory/swap/PSI thresholds. No fit or PSI-remedy claim.
+
+Donate FALLBACK-ANALYSIS9d3dae78691ed63215c8e45a2c200a4f3334735b8d79818dc3ec20ace7ecd516
+read fully by ROOT: three cases use hybrid current-turn line; gi16draft enters
+real fallback and completed subdepth0/1, no verified win. Immediate ranking now
+attributed; exact nested Cruise/Blood execution/payment/drop causal witness still
+missing. All Donate engines closed/source/assets unchanged. Agent prepares only
+a scratch observational patch proposal, no worktree/source/build/engine authority.
+Complete repair and USER full-order review remain required before Donate K17.
+
+**10:17 continuing work:** ROOT active, no new baseline engine running after setup
+failure. Revision2 proposal preparation reports five actual harmless supervision
+integration cases PASS (including original assertion reproduction, normal guard
+closure and owned cleanup); full code/lineage/templates review still pending.
+No live relocation/capture/deploy/activation/new launch from that proposal yet.
+Donate `fallback_diagnostics.py` completed four exact slower-hand d5b20/T8 games
+on oneCPU26/lane1/cap4: wrapper1608207/start18761328/native70175; ROOT1267 collected
+all4rc0. Full-play/control equality and all8inputpins validated; ROOT-RESULTS SHA
+ddc68a9e547bf2f584f81fd69076932c5e36ba1dab47faec6da5511362aa6832.
+Known TRACE_SOLVE side effect can disable inner tie pruning; no claim of identical
+inner exploration/canonical cost. Census files are TSV despite .jsonl extension.
+Three T1 cases show only Hybrid/root2; draft94026 also shows fallback/root1 with
+four trace blocks. Detailed final-candidate analysis ongoing. Earlier ROOT message
+claiming zero trace blocks across allfour was an overgeneralization from a single
+sample; the fourth log does contain them. No source/order/profile/default changes.
+Existing-hook audit d739551fe3c11fa8a4b8c790e6c9f73954f800a7c7dba6f082c75651278b5ad1
+finds no complete observational per-cast/payment/drop stream for the nested state;
+FD adds extra replay and other existing payment hooks have different scopes.
+Reference-safety audit10:16 PASS; protected ref_bench c3881193 unchanged. W clean.
 
 **10:11 setup failure; no active new baseline:** attempt3 runner1606671/start18730707
 andwatch1605777/completion1605786 naturally closed; ROOT1256/1249 collected.
