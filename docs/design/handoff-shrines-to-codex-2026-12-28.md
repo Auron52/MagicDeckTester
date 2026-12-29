@@ -92,6 +92,8 @@
 
 - At 07:20 UTC the owner 30-minute timer fired; process health and standby were checked, and the next owner timer is armed in yielded cell `1479` (due about 07:50). The separate two-hour timer remains cell `1269` (due about 08:24). Standby `/root/shrines_standby2` remains active with verified timer cell `30` and no writes. Keep-rule pilot engine PID `1908692` is CPU active at 81/160 output lines after 25 minutes; waiter cell `1323` remains active. Completed `both` pairs show T7→T6 on seed 9 and T8→T6 on seed 26, with no slower paired win yet; individual arms are incomplete. Perf amendment build is still compiling `ProviderHeuristicRequired.cpp` at step 11/38, waiter cell `1114`; MemAvailable ~4.9 GB. The old own-death archive mutation check completed as the expected failure: 1 doctest failed, 4/153 assertions failed (`shrines-land/logs/shrines/mutant17/owndeath_run.log`), confirming the current test detects the pre-fix behavior; its compile waiter cell `1460` is closed. Next: finish pilot and perf build, then run the fold/Heights mutation when memory allows.
 
+- The landing ledger now records profile-backed Stage 5h viewer PASS, CI full-unit evidence, and the expected own-death mutant failure in commit `e52bba773`, pushed to `origin/wip/shrines-land-20261228`. No engine or profile source changed. The keep pilot and perf amendment build continue as above.
+
 From the Claude session that analysed Cipher, Panglacial Ramp and Shrines. Written 20:20 UTC. Everything that session was running
 is stopped. Read `CLAUDE.md` first; its rules apply to you too.
 
