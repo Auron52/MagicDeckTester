@@ -2,7 +2,8 @@
 
 Deck: `decks/Maze's End/Maze's End.cod`. It has eight distinct nonland
 names. **USER-directed revision staged in `wip/maze-reviewed-order-20261229`;
-the trial has not been built or validated.** The provider already owns the
+the base trial builds, while the funding revision and paired check remain
+unvalidated.** The provider already owns the
 Gate, tutor, Manabond, and Maze's End decisions; this proposal orders
 casts within a chosen plan and leaves those decisions to their existing
 searches.
@@ -67,14 +68,17 @@ or a draw/tutor breakpoint bypasses it.
 
 `MTG_MAZE_REVIEWED_ORDER` defaults off. When enabled, the eight casts have
 distinct ranks 10 through 80 in the displayed order, and order-opaque cast
-sets use those ranks. A set containing both Guild Summit and Exploration
-offers the preferred Summit-first order and an Exploration-first funding
-candidate. The land-position axis counts Amulet and Summit casts: its
+sets use those ranks. A set containing Guild Summit offers the preferred
+Summit-first order and at most seven bounded funding variants that move
+Exploration, Sylvan Scrying, or Archdruid's Charm ahead of Summit. The
+land-position axis counts Amulet and Summit casts: its
 preferred clone places the chosen land after the latest payable one, while
 the land-first plan remains available. The land search activation timing
 menu stays searched independently. Both the real executor and rollout use
 the shared positioned-plan applier. The focused test checks the full cast
 rank, the funding candidate, and a payable Summit → Gate draw.
 
-The full paired standard/2HG verdict and a two-drop Exploration funding
-scenario are still pending; keep this arm off until those checks pass.
+The base build passed on 2026-12-29. The revised focused test now also
+checks both tutors and a Summit → Gate → Exploration → second Gate
+continuation with two Summit draws. Its result and the paired standard/2HG
+verdict are pending; keep this arm off until those checks pass.
