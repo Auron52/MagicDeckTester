@@ -1,6 +1,38 @@
 # Claude → Codex handoff: deck landings
 
 
+
+## PRIMARY shared refresh and independent development result — 2026-12-29 05:13:43 UTC
+
+PRIMARY merged latestshared65d cleanly at a8363c320, source d072ca25ba9a017ff468842d17dd4bc83e3cdea0.
+Current remote shared was independently queried and remains65d. User modifiedtest/ref_bench.json
+SHA95f0153b18788d264ba0a00e22c66f96a8eb434c0b4d33b2f7f9e5c3255424b4 and untrackedCurses/PW
+assets preserved; owned child handoff left to child. FrozenlinearW4e60/PGOr4 inputs unchanged.
+Viewer749450 remains PRIMARY, no restart. Build refresh recipePREPARED at
+`build/scratch/codex-primary-shared-refresh-20261229/run.py`: permitted SMALLlane1/cap3/CPU21,
+one compiler, PRIMARY-only lock/output tree (distinct from frozenlinearbuild). This uses the
+repo's small-worktree-build permission beside big/tail work, not a second full-core build.
+Normal configure uses same nlohmannv3.11.3; standby confirms no same-output conflict. Preserve
+its PRIMARY dependency checkout HEAD/tree/clean status because r4's fileURL cache uses it.
+Recipe guards source+scripts/userbenchmark/dependency/vieweridentity and HTTP200, records actual
+PID/start,30min/independent2h counters,2s resource samples, atomicDONE/binaryhashes. Optional own
+small build aborts its exact owned tree if freshRAM<6GiB, preserving inheritedPW and PGOr4;
+no target includes their PIDs. STARTED05:13:53 wrapper1539781/start16960703/native77932; owned time/build1539816/16960818.
+Active completionrelay770 is armed/wait-verified; backup607 exact read-only coverage acknowledged,
+603 still coversr4. Wrapper30min next05:43:53/separate2h07:13:53 and2s resource sampling exist.
+Initial compile2/23, fresh11.52GiB/noabort/DONE at05:15; existingviewer remains749450 PRIMARY.
+No implicit closed-host continuation guarantee.
+
+Seed10510003 development reached win round5/extra2/turn_seq7 after51decisions, player11/opponent-14,
+all frameidentityguardsPASS/no selected-line drops/resourcefailures/confirmeddefects. Exactsame
+CSV/pin replay nowPASS: stdout and51decisiontrace byte-identical; every traceobject/choice matches
+original frames/CSV, allguardsPASS. Peak78,760KiB. ROOT independently verified archivedtarSHA
+e9bf217d4922fe84de061a715801007f5b1576bd2dcb141a4fc63e7295a2e62f,389unique safe members.
+SummarySHA6db80c029c1e5520fc9865b9fb980706112fa6d063a482eccf87931aa2ecf06d; traceSHA
+1dbc757afbd1806bc3de9d285a52d793a78f732b51968f707fac15724ab8d8a1. Full reproducibleCSV/pins
+in childtrackedhandoff; scratcharchive/receipts preserved. GoalACTIVE and HOLD pendingfinalformal
+PGO/profile-backed rebind. This is development evidence, never final formalgamecount.
+
 ## Measured-memory PGO replacement prepared — 2026-12-29 04:51:58 UTC
 
 ROOT owns the same ACTIVE replacement goal; continuity_backup explicitly acknowledges same-Codex
