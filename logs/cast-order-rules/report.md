@@ -1814,3 +1814,15 @@ saved). CPU ratios were 0.974 / 0.982 and work-unit ratios were 0.986 /
 depth-8/unlimited replay jobs queued in `d8.json`. The default-OFF
 reviewed order remains a trial until that replay and a disjoint held-out
 check establish the validation verdict.
+
+## 114. Mill reviewed action order: pilot improves turns but costs CPU
+
+The revised cycle-to-Visions breakpoint test passed with the full
+focused suite (2 cases / 48 assertions). The 300-standard / 150-2HG
+paired pilot at `build/scratch/mill-reviewed-order/` found 29 faster /
+9 slower in standard (20 net turns saved, plus one additional win) and
+10 faster / 3 slower in 2HG (7 net turns saved). Work-unit ratios were
+1.536 / 1.386 and CPU ratios were 1.618 / 1.369. The `d8.json`
+manifest contains 24 exact-depth jobs for all 12 slower games. The
+reviewed order remains default OFF: those replays and a reduction in the
+large CPU cost are needed before a held-out adoption check.
