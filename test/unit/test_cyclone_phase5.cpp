@@ -537,3 +537,28 @@ TEST_CASE("Cyclone s8fix-cycee: Long-Term Plans admits a land when the held Cycl
         CHECK(Prov5().TutorCandidates(s, 0, lp) == std::vector<std::string>{ kEmrakul });
     }
 }
+
+// s8fix-cycee item 3 (log only): the walk REVEAL names why a found hit was not cast; without a reason the old text.
+TEST_CASE("Cyclone s8fix-cycee: EmitCycloneWalk names why a found hit was not cast")
+{
+    EnsureCards5();
+    std::vector<PlayReveal> sink;
+    std::vector<PlayReveal>* const saved = g_play_reveal_sink;
+    g_play_reveal_sink = &sink;
+    GameState s = Base5(3, {});
+    CycleWalk w;
+    w.seen_nums  = { 600, 601 };
+    w.seen_names = { "Island", kGyre };
+    w.have = true;
+    w.hit  = Card5(kGyre, 601);
+    EmitCycloneWalk(s, Def5(kCyclone), Def5(kCurator), w, /*cast=*/false, "not offered in a response window");
+    EmitCycloneWalk(s, Def5(kCyclone), Def5(kCurator), w, /*cast=*/false);
+    EmitCycloneWalk(s, Def5(kCyclone), Def5(kCurator), w, /*cast=*/true);
+    g_play_reveal_sink = saved;
+    REQUIRE(sink.size() == 3);
+    REQUIRE(sink[0].disposition.size() == 2);
+    CHECK(sink[0].disposition[1].find("not offered in a response window") != std::string::npos);
+    CHECK(sink[0].disposition[0].find("bottom") != std::string::npos);
+    CHECK(sink[1].disposition[1] == "found, not cast: bottom (random order)");
+    CHECK(sink[2].disposition[1] == "cast (free)");
+}
