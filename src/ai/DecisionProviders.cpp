@@ -18376,6 +18376,11 @@ static bool WkSilverbladeOrderEnabled()
     static const bool on = EnvOn("MTG_WK_SILVERBLADE_ORDER");  // DEFAULT OFF until paired validation
     return heurarm::Flag(heurarm::WK_SILVERBLADE_ORDER, on);
 }
+static bool WkPairOrderEnabled()
+{
+    static const bool on = EnvOn("MTG_WK_PAIR_ORDER"); // DEFAULT OFF; Q122 searched alternative
+    return WkSilverbladeOrderEnabled() && heurarm::Flag(heurarm::WK_PAIR_ORDER, on);
+}
 
 int WhiteKnightsProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
 {
@@ -18399,6 +18404,44 @@ const char* WhiteKnightsProvider::CastOrderTierName(int rank) const
         if (rank == 11) { return "SILVERBLADE: no strong ready partner, after the tribe"; }
     }
     return KnightsProvider::CastOrderTierName(rank);
+}
+
+bool WhiteKnightsProvider::WantsCastOrderingSearch() const { return WkPairOrderEnabled(); }
+
+bool WhiteKnightsProvider::CastOrderingCandidates(const GameState& s,
+    const std::vector<Action>& /*plan_actions*/, const std::vector<Action>& reorder,
+    std::vector<std::vector<int>>& out) const
+{
+    if (!WkPairOrderEnabled()) { return false; }
+    std::vector<int> canonical;
+    for (int i = 0; i < static_cast<int>(reorder.size()); ++i) { canonical.push_back(i); }
+    std::stable_sort(canonical.begin(), canonical.end(), [&](int x, int y)
+    { return CastOrderLess(s, reorder[static_cast<std::size_t>(x)], reorder[static_cast<std::size_t>(y)]); });
+    out.push_back(canonical); // Silverblade pairs with the ready creature already on the board.
+    for (int silver_pos = 0; silver_pos < static_cast<int>(canonical.size()); ++silver_pos)
+    {
+        const Action& silver = reorder[static_cast<std::size_t>(canonical[static_cast<std::size_t>(silver_pos)])];
+        const CardDefinition* sd = silver.def ? silver.def : CardDatabase::Instance().Lookup(silver.card_name);
+        if (silver.kind != Action::Kind::CastFromHand || sd == nullptr
+            || !sd->params.soulbond_grants_double_strike || CastOrderRank(s, *sd) != 9) { continue; }
+        int best_pos = -1, best_power = 1;
+        for (int pos = silver_pos + 1; pos < static_cast<int>(canonical.size()); ++pos)
+        {
+            const Action& a = reorder[static_cast<std::size_t>(canonical[static_cast<std::size_t>(pos)])];
+            const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
+            if (a.kind != Action::Kind::CastFromHand || d == nullptr || !d->card.IsCreature()
+                || d->params.soulbond) { continue; }
+            const int power = d->card.m_power.value_or(0);
+            if (power > best_power) { best_pos = pos; best_power = power; }
+        }
+        if (best_pos < 0) { continue; }
+        std::vector<int> later = canonical;
+        const int body = later[static_cast<std::size_t>(best_pos)];
+        later.erase(later.begin() + best_pos);
+        later.insert(later.begin() + silver_pos, body);
+        out.push_back(std::move(later)); // the new body is available when Silverblade resolves.
+    }
+    return true;
 }
 
 int WhiteKnightsProvider::SoulbondPartner(const GameState& s, int controller, const Permanent& source,

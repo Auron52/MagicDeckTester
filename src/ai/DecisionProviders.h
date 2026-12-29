@@ -1837,6 +1837,10 @@ public:
     const char* Name() const override { return "WhiteKnights"; }
     int CastOrderRank(const GameState& s, const CardDefinition& def) const override;
     const char* CastOrderTierName(int rank) const override;
+    bool WantsCastOrderingSearch() const override;
+    bool CastOrderingCandidates(const GameState& s, const std::vector<Action>& plan_actions,
+                                const std::vector<Action>& reorder,
+                                std::vector<std::vector<int>>& out) const override;
     int SoulbondPartner(const GameState& s, int controller, const Permanent& source,
                         const std::vector<int>& candidate_bf_indices) const override;
     // The USER-settled WhiteKnights cleanup-discard rule (2026-10-09,

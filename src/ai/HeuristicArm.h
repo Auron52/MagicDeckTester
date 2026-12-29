@@ -1291,6 +1291,7 @@ enum Slot : int
     CAST_ORDER_RULES_SHORT_EXTORT,// MTG_CAST_ORDER_RULES_SHORT_EXTORT  PROTOTYPE (Shades gi227, default OFF): ONLY-SHORT's "does the given order pay" walk also makes the extort payments the apply will make (the plan's pin / pay-spare, ResolveExtortTrigger on the walk's board); the given order is kept only when it pays and drains at least as often as the rules' order. =0 -> the plain walk
     PO_PRODUCER_PAYOFF_KEEP,  // MTG_PO_PRODUCER_PAYOFF_KEEP  PROTOTYPE (Cantrips family-off finding, default OFF): the payable-order decider's credited-producer domain is not admitted by a CANTRIP producer (Manamorphose) placed after a same-plan cast-trigger payoff permanent (Guttersnipe / Fiery Inscription / Talrand), so the decider no longer hoists it over the payoff its cast was arranged to trigger. =0 -> as before
     WK_SILVERBLADE_ORDER,     // MTG_WK_SILVERBLADE_ORDER  WhiteKnights Q121/Q123: conditional Silverblade slot and ready-creature tie. DEFAULT OFF until paired validation
+    WK_PAIR_ORDER,            // MTG_WK_PAIR_ORDER         WhiteKnights Q122: search pair-now against casting a stronger hand creature before Silverblade. DEFAULT OFF
     BURN_EIDOLON_LAST,       // MTG_BURN_EIDOLON_LAST  Burn: after an Eidolon cast, no further cast this turn. USER approved 2026-12-29; DEFAULT ON after 1000/500 paired check
     FC5_SCALING_LADDER,      // MTG_5C_SCALING_LADDER  Five Colour: admit the approved scaling-dork funding ladder without rank-sorting opaque Garth casts. DEFAULT ON, held-out A/B pending
     CMC_BURN_ORDER,          // MTG_CMC_BURN_ORDER  CMC Burn: USER-approved nine-name order, including opaque Throes/Blast sets. DEFAULT ON after neutral 1000/500 paired check
@@ -2530,6 +2531,7 @@ inline const char* Name(int slot)
         "MTG_CAST_ORDER_RULES_SHORT_EXTORT",
         "MTG_PO_PRODUCER_PAYOFF_KEEP",
         "MTG_WK_SILVERBLADE_ORDER",
+        "MTG_WK_PAIR_ORDER",
         "MTG_BURN_EIDOLON_LAST",
         "MTG_5C_SCALING_LADDER",
         "MTG_CMC_BURN_ORDER",

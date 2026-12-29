@@ -30,6 +30,12 @@ struct WkArm
     ~WkArm() { heurarm::t_arm[heurarm::WK_SILVERBLADE_ORDER] = -1; }
 };
 
+struct WkPairArm
+{
+    explicit WkPairArm(int v) { heurarm::t_arm[heurarm::WK_PAIR_ORDER] = v; }
+    ~WkPairArm() { heurarm::t_arm[heurarm::WK_PAIR_ORDER] = -1; }
+};
+
 void WkPut(GameState& s, const char* name, int number, bool fresh = false, bool tapped = false)
 {
     Permanent p;
@@ -88,4 +94,35 @@ TEST_CASE("White Knights Silverblade equal-power pairing prefers the attacker")
         WkArm arm(1);
         CHECK(provider.SoulbondPartner(s, 0, source, candidates) == 2);
     }
+}
+
+TEST_CASE("White Knights searches pair-now and pair-with-new-strong-creature orders")
+{
+    const WhiteKnightsProvider provider;
+    GameState s;
+    s.active_player_index = 0;
+    s.turn_number = 4;
+    WkPut(s, "Venerable Knight", 1); // ready 2-power partner
+    WkArm rank(1);
+    WkPairArm pair(1);
+    std::vector<Action> actions;
+    for (const char* name : {"Hero of Bladehold", "Silverblade Paladin", "Worthy Knight"})
+    {
+        Action a;
+        a.kind = Action::Kind::CastFromHand;
+        a.card_name = name;
+        a.def = &WkDef(name);
+        actions.push_back(a);
+    }
+    REQUIRE(provider.WantsCastOrderingSearch());
+    std::vector<std::vector<int>> orders;
+    REQUIRE(provider.CastOrderingCandidates(s, actions, actions, orders));
+    REQUIRE(orders.size() == 2);
+    CHECK((orders[0] == std::vector<int>{2, 1, 0})); // pair Silverblade now
+    CHECK((orders[1] == std::vector<int>{2, 0, 1})); // cast Hero, then pair Silverblade with it
+    s.battlefield[0].tapped = true; // no ready partner: the normal late Silverblade slot suffices
+    orders.clear();
+    REQUIRE(provider.CastOrderingCandidates(s, actions, actions, orders));
+    REQUIRE(orders.size() == 1);
+    CHECK((orders[0] == std::vector<int>{2, 0, 1}));
 }
