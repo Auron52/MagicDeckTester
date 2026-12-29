@@ -950,3 +950,14 @@ Shaman before Incubator, cheapest-first Dragons, Greaves, and Bolt.
 The tracker moves from audit-needed to draft-unreviewed. A current-source
 validation should follow review of those exact positions, not substitute
 for it.
+
+## 40. Shadowborn Apostle: full order enabled, one review item remains
+
+The current report shows twelve distinct ranks under the default-ON
+`MTG_SB_CAST_ORDER`. The USER ruled on land, Dark Ritual, Culling,
+Thrumming Stone, Apostles, the Demon order and the activation timing.
+`docs/design/shadowborn-main-phase-and-cast-order-draft.md` section 6,
+question 6 still leaves the agent's tutor/suspend tail unconfirmed:
+Demonic Tutor before Diabolic Intent, both after the bodies, then
+Profane Tutor and Lotus Bloom. Mark the complete order as awaiting
+review of that item before the current-source validation verdict.
