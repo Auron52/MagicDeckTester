@@ -1223,6 +1223,7 @@ enum Slot : int
     DUEL_LEAF_CLOCK_H6,       // MTG_DUEL_LEAF_CLOCK_H6  per-job arm of MTG_DUEL_LEAF_CLOCK_HORIZON (DuelChannel.cpp LeafClockHorizon; a VALUATION, USER-owned): on = the env horizon if set, else 6; off = 0 (no horizon); unset = the env value. DEFAULT unset.
     EE_TUTOR_FADING_WAVE,     // MTG_EE_TUTOR_FADING_WAVE  s9fix-deck item 1 (R13__Merfolk__EE__00 seq 73): a WIDENING of the USER's EE tutor rule B -- a Parallax Wave held only by FADING Waves (0 fade counters, or 1 on our own turn; none in hand) no longer blocks a second Wave from the Grove / Idyllic Tutor list (eeprune::WaveHeldOnlyFading). Nothing removed. DEFAULT ON; =0 -> the old rule B (the A/B control arm; the USER owns the rule)
     DUEL_LEAF_MANA,           // MTG_DUEL_LEAF_MANA  s9fix-deck item 2 (S9__Merfolk__Stompy__02 seq 21): a VALUATION of the duel race leaf (DuelChannel.cpp DefenderLeaf, block / Wave / defender-choice searches only) -- while the defender is under no pressure (their race clock > MTG_DUEL_LEAF_MANA_CALM turns, default 3), its surviving mana creatures' next-turn mana ranks right after the tier, before the clocks. DEFAULT OFF (the USER's call)
+    DUEL_SUSPEND_KVOTE,       // MTG_DUEL_SUSPEND_KVOTE  s9fix-suspend (S9__EE__MBurn__01 seq 42: a suspended Rift Bolt at Burn's own face): a duel side's upkeep RESOLUTION nodes -- the suspended-burn target (TurnSolver::ChooseRealResolutionSuspendBurn) and the rebound option (...Rebound) -- score every option on the side's NC-K joint samples and pick by nck::Pick (samples won = win probability, then summed win turn, the later death, sample 0's graded leaf, the lower rank) instead of ONE win turn on ONE sample. Every legal option stays scored (no prune). Duel real turns only (nck::t_k > 1); goldfish byte-identical. DEFAULT ON (the USER's ruled objective: win%, 2026-12-26); =0 -> the single-sample node (the A/B control arm). Read on the deciding side's thread
     COUNT
 };
 
@@ -2390,6 +2391,7 @@ inline const char* Name(int slot)
         "MTG_DUEL_LEAF_CLOCK_H6",
         "MTG_EE_TUTOR_FADING_WAVE",
         "MTG_DUEL_LEAF_MANA",
+        "MTG_DUEL_SUSPEND_KVOTE",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

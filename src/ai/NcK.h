@@ -12,6 +12,7 @@
 #include "TurnSolver.h"
 #include "../core/EnvFlags.h"   // EnvOn: MTG_NCK_KEY_AXES
 #include "../core/OpponentDiscard.h"   // duel hidden hand: the pick-free root key
+#include "HeuristicArm.h"   // heurarm::DUEL_SUSPEND_KVOTE (ResolutionNodeK)
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -35,6 +36,21 @@ inline void InstallSample(int k) { if (t_sample != nullptr) { t_sample(t_sample_
 // turn; installed by the duel runner beside t_sample.
 using ViewSampleFn = void (*)(GameState& view, int k);
 inline thread_local ViewSampleFn t_view_sample = nullptr;
+
+// THE K OF THE UPKEEP RESOLUTION NODES (MTG_DUEL_SUSPEND_KVOTE, heurarm DUEL_SUSPEND_KVOTE; DEFAULT ON; =0 = the single
+// sample; logs/duel/s9fix-suspend.md). The suspended-burn target node and the rebound node
+// (TurnSolver::ChooseRealResolutionSuspendBurn / ...Rebound) inherited the goldfish shape: each option scored by ONE win
+// turn on ONE sample. On a duel side's real turn (t_k > 1) they score every option on the side's K joint samples and pick
+// by Pick (samples won first: the USER's win-probability objective, 2026-12-26). S9__EE__MBurn__01 seq 42: one sample's
+// opponent model stopped attacking at low life, so a suspended Rift Bolt at EE's face read "no win" and at Burn's own
+// face "T8", and the Bolt hit Burn. 1 outside a duel side's real turn (goldfish, a forecast thread, a window), so those
+// keep the single-sample node byte-identical. Read on the deciding side's thread (per-job arm: one side can run it off).
+inline int ResolutionNodeK()
+{
+    static const bool env = EnvOn("MTG_DUEL_SUSPEND_KVOTE", true);
+    if (t_k <= 1 || !heurarm::Flag(heurarm::DUEL_SUSPEND_KVOTE, env)) { return 1; }
+    return std::min(t_k, 16);
+}
 
 // THE ROOT KEY: what the side commits to at the root before the hidden cards are known -- the land decision (with its
 // sub-decisions: the fetch target and the face) and the actions in order (card, X, targets). Not the recorded

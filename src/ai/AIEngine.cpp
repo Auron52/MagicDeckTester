@@ -3950,6 +3950,24 @@ int AIEngine::RealLandNodeThunk(void* owner, GameState& state, int controller, c
 {
     return static_cast<AIEngine*>(owner)->DecideResolutionLand(state, controller, pp, card, ctx);
 }
+// Joint sample k's view for an upkeep resolution node's K-sample vote (MTG_DUEL_SUSPEND_KVOTE; TurnSolver.cpp
+// ChooseResolutionNodeOverSamples): the main-phase vote's sample-k view of the REAL state -- the side's unseen library
+// blinded under the node's key mixed with k, then the other side's hidden cards re-dealt for sample k (W3-LDF,
+// nck::t_view_sample). Called with nck::InstallSample(k) in force. Sample 0 is the node's own view (blindsearch::View).
+static std::function<GameState(int)> ResolutionNodeSampleView(const GameState& real, std::uint64_t tag)
+{
+    return [&real, tag](int k)
+    {
+        GameState kv = real;
+        if (blindsearch::On())
+        {
+            blindsearch::BlindInPlace(kv, blindsearch::Mix(blindsearch::Key(real, tag, true),
+                                                           0x4B53414D50ull + static_cast<std::uint64_t>(k)));
+        }
+        if (nck::t_view_sample != nullptr) { nck::t_view_sample(kv, k); }
+        return kv;
+    };
+}
 // REBOUND (Consuming Vapors): the real upkeep's rebound node, under the same guards, scopes and per-decision budget as the
 // land node. -1 (unsearched) leaves the arrival's pin / the provider default. A pick other than the committed line's
 // assumption (rank 0, the playout's) clears that line.
@@ -3962,8 +3980,12 @@ int AIEngine::DecideResolutionRebound(GameState& state, int controller, const Ca
     SearchBudget budget = DecisionBudget();
     std::optional<GameState> _bsv;
     const GameState& view = blindsearch::View(state, _bsv, 0x5245424Eull);   // "REBN"
+    // THE DUEL K-SAMPLE VOTE (MTG_DUEL_SUSPEND_KVOTE, DEFAULT ON; nck::ResolutionNodeK): K = 1 off a duel side's real turn.
+    const int nk = nck::ResolutionNodeK();
+    const std::function<GameState(int)> sample_view = ResolutionNodeSampleView(state, 0x5245424Eull);
     const int rank = TurnSolver::ChooseRealResolutionRebound(view, controller, card, ctx, m_lookahead_depth, m_max_turns,
-                                                             &budget, m_search_post_combat);
+                                                             &budget, m_search_post_combat, nk,
+                                                             nk > 1 ? &sample_view : nullptr);
     if (rank > 0) { m_committed_line.clear(); }
     return rank;
 }
@@ -3985,8 +4007,12 @@ int AIEngine::DecideResolutionSuspendBurn(GameState& state, int controller, cons
     SearchBudget budget = DecisionBudget();
     std::optional<GameState> _bsv;
     const GameState& view = blindsearch::View(state, _bsv, 0x5342524Eull);   // "SBRN"
+    // THE DUEL K-SAMPLE VOTE (MTG_DUEL_SUSPEND_KVOTE, DEFAULT ON; nck::ResolutionNodeK): K = 1 off a duel side's real turn.
+    const int nk = nck::ResolutionNodeK();
+    const std::function<GameState(int)> sample_view = ResolutionNodeSampleView(state, 0x5342524Eull);
     const int rank = TurnSolver::ChooseRealResolutionSuspendBurn(view, controller, card, at, ctx, m_lookahead_depth,
-                                                                 m_max_turns, &budget, m_search_post_combat);
+                                                                 m_max_turns, &budget, m_search_post_combat, nk,
+                                                                 nk > 1 ? &sample_view : nullptr);
     if (rank > 0) { m_committed_line.clear(); }
     return rank;
 }
