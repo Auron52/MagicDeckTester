@@ -84,7 +84,7 @@ offered. PROVISIONAL deferral: the attack tax.
 **Sanctum of Tranquil Light {W}.** A one-mana Shrine: +1 to every Shrine count, +1 Sanctum mana, counts to six, legal for Sanctum of All.
 Its {5}{W} ability (minus {1} per Shrine; generic only, so never below {W}) taps a creature. Nothing reads an opposing creature's tapped
 state and tapping our own Spirit is never better. Precedents: Rimescale Dragon (USER-approved 2026-10-04), Shacklegeist and Staff of
-Domination (both still provisional). PROVISIONAL deferral: the ability; cost to the user: they cannot choose it in the viewer.
+Domination (both still provisional). USER-approved 2026-12-29 goldfish deferral: the ability; cost to the user: they cannot choose it in the viewer.
 
 **Sanctum of Shattered Heights {2}{R}.** A Shrine body, plus "{1}, Discard a land card or Shrine card: X damage to target creature or
 planeswalker". This is NOT provably inert:
@@ -269,14 +269,14 @@ Scenarios (test/scenarios/shrines_*.json, `expect_win_turn`):
 | Fetch target, shock payment | land drop / activation | exists |
 | Sanctum / Meadow manual tap | pre-tap faces (MP:19820, 20031) | free; test it |
 | Heights: which card, which target | new `main_phase` ability + `target` | NEW: add rows to scripts/audit_viewer_decisions.py and tools/play/DECISIONS.md |
-| Tranquil Light tap; Sphere tax | none | disclosed deferral, PROVISIONAL |
+| Tranquil Light tap; Sphere tax | none | Tranquil Light goldfish deferral approved; Sphere tax provisional |
 
 ## 12. Order of work
 Meadow fix and entry; Sanctum count and payer sites with tests 1-3; growth sites with test 4; provider and routing (after the siblings'
 params exist); Heights; duplicate-legend fold; lead-twin fold. Riskiest: the growth and memo sites of section 1.
 
 ## 13. For the USER
-1. Approve or change the cast order (especially Sanctum of All at 10 versus 5).
-2. Sign off the two deferrals: Sphere's attack tax, Tranquil Light's tap ability.
+1. Cast and activation order accepted 2026-12-29; Wild Growth before Utopia Sprawl, with the payable colour fallback above.
+2. Tranquil Light's tap ability deferral approved 2026-12-29. Sphere's attack tax deferral remains provisional.
 3. Any limit on Grove targets beyond dropping legends we already have? Default: none.
 4. Land, fetch and Sprawl colour preferences as drafted?
