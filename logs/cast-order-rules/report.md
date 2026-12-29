@@ -972,3 +972,14 @@ order flag: 1,000 standard pairs had two faster and no slower wins;
 `docs/design/stuffy-order-current-validation-2026-12-29.md` records the
 results. The complete reviewed order remains enabled and is marked
 validated.
+
+## 42. Angels: reviewed full order validated
+
+`docs/design/angels-cast-order-2026-10-14.md` records the USER-approved
+fourteen-position order and its two conditional placements. A fresh
+guarded-source A/B varied only `MTG_ANGELS_ORDER`:
+`docs/design/angels-order-current-validation-2026-12-29.md`. In 1,000
+standard pairs the order won sixteen games earlier and none later; in
+500 2HG pairs it won seven earlier and none later. Search units fell in
+both formats. The full reviewed order remains enabled and is marked
+validated.
