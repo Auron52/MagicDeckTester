@@ -1,5 +1,26 @@
 # Claude → Codex handoff: deck landings
 
+## Verified linear queue — 2026-12-29 01:50 UTC
+
+Build wrapper **1487979/native43471**, validation **1487984/native79771** are live and queued,
+with actual sanitized `/proc` environment and PID starttimes preserved in
+`codex-decks-linear-20261229/launch-processes.json`. No BUILD.STARTED yet: old default full
+1483680 is still active and must close allzero. Curses independent runner/identity review PASS;
+full defaults and child-only positive overrides are correctly isolated.
+
+Dedicated exact-PID/starttime completion waiter **1488060/native45783** explicitly emitted
+verified-live and monitors BOTH marker completion and wrapper death without a marker, so a
+missing marker cannot silently strand the next stage. Native ownership/separate2h watcher
+1487543/native65836 remains active. Windows52427856236 has owned60s watcher **1488067/native99393**,
+CI.DONE marker routed to notifications. Source remains4e60; only documentation commits follow
+private00c515c19. No shared push or active run cancellation.
+
+Filesystem notifier **cell304** explicitly emitted verified-live and registered BOTH linear
+watch/completion files, then was rechecked running. It polls dynamic routes every20s. Old270
+was closed ONLY after304verification; no native timer/process was stopped. The global1477214
+20min/2h schedule remains next02:04:10/03:04:10, linear1487543next02:08:03/03:48:03. Same-Codex
+Curses backup retains20min ownership checks. No host-closure survival guarantee exists.
+
 ## Current build preparation — 2026-12-29 01:49 UTC
 
 Linear private checkpoint **00c515c1973506dfe5e7b17058bc922dcd47a03f** pushed; production source
