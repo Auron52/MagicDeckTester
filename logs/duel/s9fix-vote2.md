@@ -1,7 +1,7 @@
 # s9fix-vote2: the NC-K vote / pass root / fallback (set9 review items)
 
 Agent s9fix-vote2, 2026-12-29. Branch `wip/s9fix-vote2` off `origin/wip/ctl-int13` e5f3cc098 (int13d2). Inference
-first: no build, no unit-test run. Changed translation units pass `g++ -fsyntax-only` with the ctl-int11 flags
+first: no build, no unit-test run. All changed translation units (TurnSolver.cpp, AIEngine.cpp, test_s9fix_vote2.cpp; NcK.h through both) pass `g++ -fsyntax-only` (RC=0) with the ctl-int11 flags
 (`logs/duel/s9fix-vote2-syntax.sh <files>`). Replays on the frozen set9 binary through the small-job lane (listed per
 item). `nck::RootKey`'s key axes are untouched (the slow-merfolk agent owns the vote-key cost regression).
 
@@ -31,7 +31,7 @@ no creature and no instant-speed answer, facing Kumena's Speaker 4/3, Merfolk Mi
 (10 power, two lords). EE had THREE lands after the fetch (Forest, Plains, the fetched land; Sterling Grove is not a
 land). Neither line puts a Wave on the battlefield before that attack: the worlds' line (Grove, then sacrifice Grove for
 Parallax Wave) puts the Wave on TOP of the library (drawn next turn), and Idyllic Tutor -> Wave leaves no mana to cast
-it. So every one of the 122 candidates died on Merfolk's turn 4, no pass committed, and `best_plan` stayed
+it. So every one of the 316 SolveWithLookahead candidates (122 full-line root options) died on Merfolk's turn 4, no pass committed, and `best_plan` stayed
 `candidates.front()` (the s8fix-cyc site-2 rule then probes front() for a dropped cast / own death this turn; front()
 was clean). The real game agrees: Merfolk attacked for 16 and EE died at -8.
 
@@ -43,7 +43,7 @@ move order; the Idyllic Tutor line is among the "... 114 more" (the review's "Id
 printed 8 rows only). Game 9 seq 39 is the same shape (the review itself: "no line survives: 12 damage against 8, no
 WW").
 
-**Replay** (1 of 3): `build/scratch/s9fix-vote2/r1/` -- REPLAY1_RESULT
+**Replay** (1 of 3, the only one spent): `build/scratch/s9fix-vote2/r1/`. CONFIRMED on the set9 binary (`MTG_TRACE_SOLVE=1 MTG_TRACE_SOLVE_TURN=3 MTG_FD_TRACE=1 MTG_NCK_TRACE=1 MTG_DUEL_STOP_AFTER_ROUND=3`, 1 thread, 2017 s wall). The replay reproduces seq 37-41 byte for byte (Foothills, crack, Idyllic Tutor paid {2}{W} -> Enchanted Evening to hand). Trace: all 8 worlds `win=16 {<none>}`, `proposed=0 cands=0`, `[fd] T3 pre=1 FALLBACK lookahead`, then `[trace] T3 top-level depth=5 sub_depth=0..4 main1 candidates=316` with NO `-> T3 COMMITTED` line for any of the five passes (every earlier turn's lookahead prints one), i.e. every candidate died on the first notional turn and `best_plan = candidates.front()`.
 
 **Open design point (not a USER question yet; recorded for the duel design).** When every candidate dies on the first
 notional turn, the K-sample information is not used at all (the fallback is sample 0 alone) and the tie among
