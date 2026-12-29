@@ -1,5 +1,37 @@
 # Claude → Codex handoff: deck landings
 
+## Current shared-integration checkpoint — 2026-12-29 01:40 UTC
+
+Owner `/root/continuity_backup` ACTIVE, same goal; Curses explicitly acknowledged global backup
+also covers the new isolated linear integration. Original root errored; seed3 remains held.
+
+- Shared branch advanced froma11 to **65d037567f7df965d654dcd2e0c8c67767ea2e8f**, approved batch13:
+  default-ON payer-derived odometer supply/landAura/surge relaxation, oracle fresh-hold/worst-case
+  coin handling with memo-mode isolation, and acceptedGT. These can affect PW/Curses/Triple;
+  old037 evidence stays valid historically but does not certify the new source.
+- Existing private1618 candidate and clean-default full **1483680/native50744** remain frozen
+  and running. No active engine/test/source was cancelled for the shared refresh. R7 pass and
+  positive1fork/3skips/zero mismatch/bounds/lost remain preserved.
+- Prepare NEW linked worktree `.claude/worktrees/decks-linear-20261229-codex`, branch
+  `wip/decks-linear-20261229-codex`, from65d. Exact binary private delta a11→1618 is saved at
+  `build/scratch/codex-decks-linear-20261229/private-a11-to-1618.patch`, SHA256
+  **1284894195bdd3dcd7226ccdd18c44130d8d22cb2989a908b3601821373ca413**. `PREPARED.json` records exact base/private hashes and scope. Next commands:
+  `git worktree add -b wip/decks-linear-20261229-codex .claude/worktrees/decks-linear-20261229-codex 65d037567f7df965d654dcd2e0c8c67767ea2e8f`, then
+  `git -C .claude/worktrees/decks-linear-20261229-codex apply --3way /workspaces/MagicDeckTester/build/scratch/codex-decks-linear-20261229/private-a11-to-1618.patch`.
+  Preserve all pushed histories; no rebase/reset or new merge commit. Do not build until conflicts,
+  source preservation and resource admission are reviewed. Curses is doing bounded read-only
+  source-overlap review; it owns no integration writes.
+- PGO-r2 remains unlaunched/stale-source preparation. Fresh current-source r3 receipts will be
+  created only after linear integration/full verification, keeping old preparations intact.
+  The inherited PW admission/future-growth risk remains; no training tokens are released while
+  old738193/738218 remain active. Mechanical viewer must finish before next PGO compilation.
+- Candidate Windows ec9 run52416847661 is still building. Test-only1618 run52424618827 is pending
+  behind it; new owned watch **1484256/native86345**, dynamic notifier270 routecandidate_test_ci.
+  Workflow cancel-in-progress=false; running CI was not cancelled. Isolated Curses87ee Windows
+  actualFAIL contains only73inheritedWildPair macro errors already fixed in candidate; both Curses
+  TUs compiled, unit/viewer SKIPPED. Owner artifacts/classification are tracked8f8f7d35d.
+
+
 ## Current guard checkpoint — 2026-12-29 01:33 UTC
 
 Global owner `/root/continuity_backup` and same-Codex backup `/root/curses_resume` remain active;
