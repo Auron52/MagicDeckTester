@@ -234,4 +234,10 @@ void TriggerMenu(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& out)
 // nobody may copy it on (the chain ends there: the executor's ContinueChainLightning is skipped the same way). The
 // exchange (DuelExchange.cpp FinishResolve) resets it before an object's resolve and reads it after.
 inline thread_local int t_chain_copy_resolved = -1;
+// S8 stompy item 2 (set8 S8__MBurn__Stompy__00 seq 24): the provider's tutor names (RankedTutorCandidates, deduped) read
+// on a copy of `g` whose library of `controller` is sorted by name, so the list depends on the library's CONTENTS and
+// not its order. A resolution choice (duelresp::OwnerChoose) is an INDEX into this list and the window's search applies
+// it after NcBlind re-samples our library per determinisation; with library-order ties the same index named different
+// cards in different samples. Used by the end-step instant tutor and the typecycling tutor find.
+std::vector<std::string> OrderFreeTutorNames(const GameState& g, int controller, const CardParams& p);
 }  // namespace opresp

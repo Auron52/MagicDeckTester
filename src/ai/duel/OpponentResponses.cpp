@@ -450,6 +450,19 @@ std::vector<std::pair<int, std::string>> VialImageGhaltaMasks(const GameState& o
     return out;
 }
 
+// S8 stompy item 2 (set8 S8__MBurn__Stompy__00 seq 24): THE TUTOR NAMES OF A RESOLUTION CHOICE, independent of the
+// library's ORDER. An OwnerChoose candidate is an INDEX into this list, and the window's search applies it in the
+// scorer's copy of our state after NcBlind has re-sampled our library for that determinisation (FovForecast), while
+// exch::Combine adds the K samples' scores per index and the label comes from the real state. Providers list names in
+// library order wherever their own rule leaves ties (GenericProvider::TutorCandidates is pure library order; Stompy
+// appends its scaled dorks in it), so the same index named Priest of Titania in one determinisation and Elvish
+// Archdruid in the next: Worldly Tutor's Priest scored better in 6 of 8 samples, the mixed index carrying the
+// "Archdruid" label won, and Archdruid went on top. Reading the provider on a copy whose library is sorted by name
+// makes the list a function of the library's CONTENTS (what a search sees), so every determinisation, the probe and
+// the real application agree. The provider's ranking is untouched; only its library-order tie-breaks become canonical.
+// A rules-neutral consistency fix (no lever): the order of a hidden library is not something the choice may read.
+// opresp::OrderFreeTutorNames (declared in OpponentResponses.h) is defined at the end of this file.
+
 // The ETB tutor axis of a put creature (Flamekin Harbinger: "search your library for an Elemental card ... put it on
 // top"). NO GREEDY in the window: the menu branches over it exactly as the main-phase tutor axis does -- one option
 // per distinct name the deck's provider ranks (RankedTutorCandidates; the provider restricts and orders, it does not
@@ -3045,9 +3058,8 @@ void CastOwnInstant(GameState& g, int hn, bool human, int untap_pin = 0, bool fl
     if (IsInstantTutor(d))
     {
         // The card: every name the provider ranks (RankedTutorCandidates; it restricts and orders, it does not pick).
-        std::vector<std::string> names;
-        for (const std::string& n : RankedTutorCandidates(ResolveProvider(g), g, 0, p))
-        { if (std::find(names.begin(), names.end(), n) == names.end()) { names.push_back(n); } }
+        // S8 stompy item 2: in a library-order-free order (OrderFreeTutorNames), so a searched index names one card.
+        const std::vector<std::string> names = OrderFreeTutorNames(g, 0, p);
         duelresp::OwnerChoice oc;
         oc.what = d->card.m_name.str() + " (the card)";
         oc.n = static_cast<int>(names.size());
@@ -5269,3 +5281,22 @@ void duelresp::Responder::DeeperExchangeMenu(const ExchangeCtx& c, std::vector<O
 
 // W3-TRIG: trigger response windows (OpponentResponses.h TriggerWindowKinds / TriggerMenu).
 #include "TriggerResponses.inc"
+
+namespace opresp
+{
+// S8 stompy item 2: see the comment above PutTutorTargets and OpponentResponses.h.
+std::vector<std::string> OrderFreeTutorNames(const GameState& g, int controller, const CardParams& p)
+{
+    GameState c = g;
+    std::vector<Card> lib(c.players[static_cast<std::size_t>(controller)].library.begin(),
+                          c.players[static_cast<std::size_t>(controller)].library.end());
+    std::stable_sort(lib.begin(), lib.end(),
+                     [](const Card& a, const Card& b) { return a.m_name.str() < b.m_name.str(); });
+    auto& dst = c.players[static_cast<std::size_t>(controller)].library;
+    for (std::size_t i = 0; i < lib.size() && i < dst.size(); ++i) { dst[i] = lib[i]; }
+    std::vector<std::string> out;
+    for (const std::string& n : RankedTutorCandidates(ResolveProvider(c), c, controller, p))
+    { if (std::find(out.begin(), out.end(), n) == out.end()) { out.push_back(n); } }
+    return out;
+}
+}  // namespace opresp
