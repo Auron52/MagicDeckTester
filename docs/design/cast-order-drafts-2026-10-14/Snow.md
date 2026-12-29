@@ -1,5 +1,12 @@
 # Snow -- cast-order draft (2026-10-14)
 
+**2026-12-29 current-source check:** the existing default-ON order
+passed 1,000 standard and 500 2HG paired games with its only slower
+game recovered at depth 8/unlimited. See
+`docs/design/snow-order-current-validation-2026-12-29.md`. The proposed
+Slumber-before-Astrolabe swap below was not part of that check and
+still awaits USER review.
+
 ## 1. Status: **(A) USER order shipped, default ON**
 
 * `MTG_SNOW_CAST_ORDER` is `EnvOn(..., true)` (`src/ai/DecisionProviders.cpp:4241-4245`). Turned ON 2026-10-04 in `9be68a01`

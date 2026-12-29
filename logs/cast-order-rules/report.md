@@ -1451,17 +1451,18 @@ Grace recursion, Speaker's life gate, Jitte equip/gain, and Clue draw.
 It keeps the current phase policy; the USER's broader main-2 split is a
 separate trial. No complete Martyr order is enabled yet.
 
-## 84. Snow: full current-source batch complete; one replay pending
+## 84. Snow: current default-ON order validated
 
 The frozen current-source `MTG_SNOW_CAST_ORDER` paired batch finished
 1,000 standard pairs with one earlier win (gi408 T7 to T6) and no
 slower wins. All 500 2HG pairs finished with no earlier win and one
-slower win, gi437 T6 to T7; the final 50 pairs tied. Its exact
-depth-8/unlimited two-arm replay is queued in
-`build/scratch/snow-order-current/replay.*` under the small lane.
-Search units are nearly flat (standard 60.50M vs 60.42M off; 2HG
-49.09M vs 48.84M off). Snow stays at check-validation until the
-slower game is replayed.
+slower win, gi437 T6 to T7; the final 50 pairs tied. The slower game
+was replayed under both flags at depth 8/unlimited
+budget and both arms won T6. Search units were nearly flat (standard
+60.50M vs 60.42M off; 2HG 49.09M vs 48.84M off). The existing
+USER-reviewed order passes and remains default ON; the older draft's
+Slumber-before-Astrolabe amendment is separate and unapproved. See
+`docs/design/snow-order-current-validation-2026-12-29.md`.
 
 ## 85. Firebreathing: complete action order drafted
 
@@ -1532,3 +1533,20 @@ extra turns. It preserves the USER-approved conditional main-2 and
 Seahunter/Prophets policies and leaves the generic payable-order
 decider in place. The complete cast order awaits USER review,
 implementation, and paired validation.
+
+## 93. Storage Lands: complete action order drafted
+
+`docs/design/storage-lands-order-review-2026-12-29.md` covers all nine
+nonland names, eleven land names, storage/depletion mana choices,
+Lotus Bloom suspend and sacrifice, surge, and the one-spell Feat closer.
+It preserves the USER's Drop, ritual, and X-burn policies. The full
+action order awaits USER review, implementation, and paired validation.
+
+## 94. Worldfire: complete action order drafted
+
+`docs/design/worldfire-order-review-2026-12-29.md` covers all thirteen
+nonland names, nine land names, Bloom and Halberdier suspend, the
+USER-held Rift Bolt suspend, the two top tutors and four draw spells,
+storage mana, Song→Feat, and the Worldfire closer. It preserves the
+USER's missing-piece tutor and Rift hold restrictions. The full order
+awaits USER review, implementation, and paired validation.
