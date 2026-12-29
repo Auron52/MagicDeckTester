@@ -1221,7 +1221,7 @@ function retargetPlanAura(planIdx, num) {
   renderBoard();
   return true;
 }
-function clearPlan() { S.plan=[]; S.segmentsLeft=0; S.leMode=false; S.vialMode=null; S.blinkMode=null; S.tapMode=false; S.tapPick=null; S.repeatPick=null; S.loopPick=null; S.macroRun=null; S.freeEquipPick=null; S.passArm=null; hideVerdict(); renderBoard(); }
+function clearPlan() { S.plan=[]; S.segmentsLeft=0; S.mainContinuation=null; S.leMode=false; S.vialMode=null; S.blinkMode=null; S.tapMode=false; S.tapPick=null; S.repeatPick=null; S.loopPick=null; S.macroRun=null; S.freeEquipPick=null; S.passArm=null; hideVerdict(); renderBoard(); }
 
 // ---- rendering -------------------------------------------------------------
 // Colored counter badges for a permanent {counters:[{kind,label,count}]}. One circle per kind.
@@ -2784,8 +2784,11 @@ function wireComboOffButton(){
 function renderComboOff(){
   const el = $('combooff'); if (el) { el.style.display='none'; el.innerHTML=''; }
 }
+function boardPrioritySegment(d){
+  return !!(d && d.type==='upkeep_priority' && ['upkeep','main'].includes(d.priority_window));
+}
 function boardUpkeepSegment(d){
-  return !!(d && d.type==='upkeep_priority' && d.priority_window==='upkeep');
+  return boardPrioritySegment(d) && d.priority_window==='upkeep';
 }
 function upkeepStopEnabled(){
   const deck=$('deck').value;
@@ -2813,6 +2816,18 @@ function autoPassUpkeep(d, commit=pushChoice){
   if(!pass || (opts.length>1 && upkeepStopEnabled())) return false;
   d._autoStep=true;
   commit(d,pass.index,pass.label||'Pass upkeep priority');
+  return true;
+}
+function autoPassMainContinuation(d, commit=pushChoice){
+  const run=S.mainContinuation;
+  if(!run?.started || turnKey(d)!==run.turn || !boardPrioritySegment(d) || d.priority_window!=='main'
+      || (S.upkeepRun?.items||[]).length || (S.upkeepPlan||[]).length) return false;
+  const pass=(d.options||[]).find(o=>o.kind==='pass');
+  if(!pass) return false;
+  // A queued line resolves each step before its next step. Native priority
+  // boundaries split the commits, while effect/target choices remain interactive.
+  d._autoStep=true;
+  commit(d,pass.index,pass.label||'Resolve queued spell');
   return true;
 }
 function upkeepPlanKey(o){
@@ -2843,12 +2858,12 @@ function continueUpkeepPlan(d, commit=pushChoice){
   // Announcing a spell can open another priority menu (Pass to resolve) before
   // the engine asks for its target. Keep the board pick through that menu.
   if(!run.items.length){ if(!(run.targetStack||[]).length) S.upkeepRun=null; return false; }
-  if(!boardUpkeepSegment(d) || turnKey(d)!==run.turn){ S.upkeepRun=null; return false; }
+  if(!boardPrioritySegment(d) || turnKey(d)!==run.turn){ S.upkeepRun=null; return false; }
   const next=run.items[0];
   const option=(d.options||[]).find(o=>upkeepPlanKey(o)===next.key);
   if(!option){
     S.upkeepRun=null;
-    flashHint('The next upkeep action is no longer legal. Choose a new plan from this board.');
+    flashHint('The next planned response is no longer legal. Choose a new plan from this board.');
     return false;
   }
   run.items.shift();
@@ -2892,7 +2907,7 @@ function renderBoard() {
   // clickable) underneath.
   const isMain = !S.over && d.type === 'main_phase';
   const dec = (!S.over && SUBDECISIONS.includes(d.type)) ? d.type : null;
-  const upkeepSegment = boardUpkeepSegment(d);
+  const upkeepSegment = boardPrioritySegment(d);
   const boardClick = dec==='target' || dec==='bounce' || dec==='sacrifice' || dec==='legend_keep' || dec==='vial_charge' || dec==='attach_host' || dec==='flicker' || dec==='champion' || dec==='face_up' || dec==='treasurify';
   if (boardClick && S._selFor !== d.decision_index) initBoardSel(d);
   // HAND-CLICK decisions -- the hand's answer to boardClick. The objects being chosen among are
@@ -3180,7 +3195,7 @@ function renderBoard() {
     }
     h += `<div class="zone hand"><h3>Hand (${hnorm.length})`+
          (handClick?` <span class="help">click a highlighted card to cast it for free — ✓ marks your pick</span>`
-         : upkeepSegment?` <span class="help">highlighted instants can be cast during upkeep</span>`:'')+
+         : upkeepSegment?` <span class="help">click highlighted cards to plan a response</span>`:'')+
          `</h3><div class="row">`+(hrow||'<span class="hint">none</span>')+`</div></div>`;
   }
   if (me.graveyard && me.graveyard.length) {
@@ -4625,7 +4640,10 @@ function applyAccepted(planIndex, label, planView) {
   // committed leaves it, and advanceTo auto-commits the next segment. `auto` groups the segments
   // for undo, so stepping back rolls the whole human-declared line, not half of it.
   const chaining = (S.segmentsLeft||0) > 0;
-  (S.steps=S.steps||[]).push({ n:1, auto:!!(S.decision && S.decision._autoStep) || chaining, co:coKey });
+  const continuation=S.mainContinuation;
+  (S.steps=S.steps||[]).push({ n:1, auto:!!(S.decision && S.decision._autoStep)
+      || (continuation ? continuation.started : chaining), co:coKey });
+  if(continuation) continuation.started=true;
   // LOOP MACRO: log the segment that just committed, so "do that again ×N" can be asked AFTER the
   // loop has been played once rather than having to be set up before it. Keyed by S.steps.length so
   // an undo drops it for free (pruneCommitted) -- rollbackStep pops steps, and a record whose step
@@ -4769,6 +4787,17 @@ function orderAuditHtml(oa) {
   return `<div class="hint" style="margin-top:6px"><b>Mana check:</b> no way of tapping this board pays for every spell, `
     + `in this order or any other order tried.</div>`;
 }
+function priorityBoundaryRoute(plan,v){
+  const boundary='priority is required before the remaining queued steps; commit the prefix first';
+  if(v.verdict!=='illegal' || v.failed_action!==boundary || !String(v.reason||'').includes(boundary)) return null;
+  const segment=LB.segmentParts(plan||[])[0]||[];
+  const first=segment.findIndex(p=>!LB.isPreTap(p));
+  if(first<0 || !segment.slice(first+1).some(p=>!LB.isPreTap(p))) return null;
+  // Keep payment taps with the first step; retry its exact prefix against the
+  // engine, then retain everything after it in the existing segmented queue.
+  const next=segment[first+1];
+  return plan.map(p=>p===next ? Object.assign({},p,{defer:true}) : p);
+}
 function handleVerdict(v, line) {
   // applyAccepted reads this validation's `search_lines` for the plan it commits (searchNoteFor).
   S.lastValidation = v;
@@ -4777,6 +4806,13 @@ function handleVerdict(v, line) {
   if (v.verdict==='accept') return applyAccepted(v.plan_index, v.matched_summary || line,
                                                  validationPlanView(v, v.plan_index));
   if (v.verdict==='choose') return renderChooseDialog(v, line);   // central image dialog, not the side panel
+  const priorityRoute=priorityBoundaryRoute(S.plan,v);
+  if(priorityRoute){
+    S.mainContinuation=S.mainContinuation||{turn:turnKey(S.decision),phase:S.decision.phase,started:false};
+    S.plan=priorityRoute; hideVerdict(); renderBoard();
+    commitLine();
+    return;
+  }
   // A newly played fetch cannot pay a cast until it is cracked on the next main-phase
   // decision. When the engine says the queued order cannot pay, insert that activation
   // and keep the rest of the user's line queued. The land-search target remains a real
@@ -4815,7 +4851,7 @@ function handleVerdict(v, line) {
   // Power. A reject means "your intended turn didn't happen" -> hand control back; the user re-declares
   // Pass phase / Pass turn on the next decision. (Commit-phase never sets the flag, so it's unaffected.)
   S.commitTurn = null; S.commitTurnPasses = 0;
-  S.segmentsLeft = 0;   // a rejected segment stops the multi-land chain (viewer issue #7)
+  S.segmentsLeft = 0; S.mainContinuation=null; // a real rejection stops the committed continuation
   // A MACRO STOPS HONESTLY, AND SAYS WHERE (line macros). A Repeat/Loop expansion is many queued
   // lines; when one of them does not validate the ones before it ARE played and the ones after it
   // are stale -- they were written against a board the chain never reached. So: drop the rest of
@@ -5127,7 +5163,7 @@ function toggleSel(d, key, max){
 // Add highlight classes + click handlers to the real board for an active target/bounce/vial decision.
 function wireDecisionBoard(d, dec){
   const board=$('board');
-  if (boardUpkeepSegment(d)) {
+  if (boardPrioritySegment(d)) {
     if (S._upkeepFor!==d.decision_index) { S._upkeepFor=d.decision_index; S.upkeepFocus=null; }
     const opts=d.options||[];
     const choose=(matches,zone,num,name)=>{
@@ -5295,7 +5331,7 @@ function renderDecisionPanel(d, dec){
   const panelScroll=sameDecision ? panel.scrollTop : 0;
   const gridScroll=sameDecision ? [...panel.querySelectorAll('.tutgrid')].map(g=>g.scrollTop) : [];
   const isLook = dec==='scry'||dec==='surveil'||dec==='reorder'||dec==='exile_reorder'||dec==='bottom_order';
-  const isModal = isLook || dec==='attack_defender' || (dec==='upkeep_priority' && !boardUpkeepSegment(d)) || dec==='dig' || dec==='discard' || dec==='dredge' || dec==='expressive_iteration' || dec==='retrace_discard'
+  const isModal = isLook || dec==='attack_defender' || (dec==='upkeep_priority' && !boardPrioritySegment(d)) || dec==='dig' || dec==='discard' || dec==='dredge' || dec==='expressive_iteration' || dec==='retrace_discard'
                 || dec==='replicate' || dec==='mulligan' || dec==='bottom' || dec==='land_entry' || dec==='dragon' || dec==='sac_tutor' || dec==='revive' || dec==='rummage'
                 || dec==='lightpaws' || dec==='firebreathe' || dec==='storage_hold' || dec==='jitte' || dec==='choose_color' || dec==='choose_creature_type' || dec==='choose_abilities' || dec==='creature_type' || dec==='choose_card_type'
                 || dec==='lackey_put' || dec==='demonstrate' || dec==='echo' || dec==='tutor_etb' // centered card-image modals
@@ -6073,7 +6109,7 @@ function commitAttackDefender(d,index){
 }
 function upkeepPriorityPanelHtml(d){
   const attack=d.priority_window==='attack', cleanup=d.priority_window==='cleanup', main=d.priority_window==='main';
-  if (boardUpkeepSegment(d)) {
+  if (boardPrioritySegment(d)) {
     const opts=d.options||[];
     const focus=S.upkeepFocus;
     const aim=S.upkeepAim;
@@ -6087,7 +6123,7 @@ function upkeepPriorityPanelHtml(d){
       (o.kind!=='spell' || !hand.some(c=>(o.cast_card_number>0 && c.num===o.cast_card_number) ||
         (!o.cast_card_number && c.name===o.name))));
     const plan=S.upkeepPlan||[];
-    let html='<h3>Upkeep plan</h3><div class="sub">Click highlighted cards and abilities to add them in order. Add Pass to resolve a spell or advance; choose targets on the board when prompted.</div>';
+    let html=`<h3>${main?'Main phase response plan':'Upkeep plan'}</h3><div class="sub">Click highlighted cards and abilities to add them in order. Add Pass to resolve a spell or advance; choose targets on the board when prompted.</div>`;
     if(plan.length) html+=`<div class="chips">${plan.map((p,i)=>`<span class="chip"><b>${i+1}.</b> ${esc(p.label)} <button type="button" data-upkeep-remove="${i}" title="Remove from plan">×</button></span>`).join('')}</div>`;
     if(aim) html+=`<div class="sub">${esc(aim.name)} — click ${aim.step===2?'the second':'a highlighted'} target on the board or life total.</div>`;
     if(focus && focused.length) html+=`<div class="sub">${esc(focus.name)} — add an action</div>`;
@@ -8179,6 +8215,11 @@ function advanceTo(dec) { (dec&&dec.mdfc_backs||[]).forEach(n=>MDFC_BACKS.add(n)
   // back to the win -- so you could never land INSIDE the winning turn to inspect the board (e.g. "where
   // did Lathliss go"). Consume the flag so normal forward interaction resumes on the next decision.
   const undoing = S.undoing; S.undoing = false;
+  if(S.mainContinuation && (undoing || !dec || turnKey(dec)!==S.mainContinuation.turn
+      || (dec.type==='main_phase' && (dec.phase!==S.mainContinuation.phase || !S.plan.length))
+      || (dec.type==='upkeep_priority' && dec.priority_window!=='main'))){
+    S.mainContinuation=null; S.segmentsLeft=0;
+  }
   if (undoing || (S.upkeepRun && dec &&
       (turnKey(dec)!==S.upkeepRun.turn || dec.type==='main_phase')))
   { S.upkeepRun=null; S.upkeepPlan=[]; }
@@ -8215,6 +8256,7 @@ function advanceTo(dec) { (dec&&dec.mdfc_backs||[]).forEach(n=>MDFC_BACKS.add(n)
   if (!undoing && coinFlipBatchAuto(dec)) return;
   if (!undoing && continueUpkeepTarget(dec)) return;
   if (!undoing && autoPassUpkeep(dec)) return;
+  if (!undoing && autoPassMainContinuation(dec)) return;
   // Options-menu "let AI decide": auto-reply the heuristic default without surfacing the modal
   // (default for the repetitive shock/reveal land-entry choice). Short-circuits before rendering.
   if (autoResolveDecision(dec)) return;
@@ -8280,7 +8322,7 @@ function flashHint(msg) { const ve=$('verdict'); ve.className=''; ve.style.displ
 function showResult(r) {
   if($('coinbatchstop')) hideDecPanel();
   S.coinFlipBatch=null;
-  S.over=true; S.result=r; S.commitTurn=null; S.upkeepRun=null; S.upkeepPlan=[];   // game over -> end queued runs
+  S.over=true; S.result=r; S.commitTurn=null; S.mainContinuation=null; S.segmentsLeft=0; S.upkeepRun=null; S.upkeepPlan=[];   // game over -> end queued runs
   // Keep Undo usable AFTER a win (the win can arrive via commitLine/showResult, which bypasses step()
   // where the button state is otherwise set) so the user can step back into the winning turn to inspect.
   $('undo').disabled = !(S.steps && S.steps.length);
@@ -8393,7 +8435,7 @@ async function nextGame() {
 // by undo() (user-initiated) and rollbackLine() (auto-reject of an unpayable line). Returns false if
 // there was nothing to pop. Callers then step() to replay + re-log the returned decision exactly.
 function rollbackStep() {
-  S.coinFlipBatch=null;
+  S.coinFlipBatch=null; S.mainContinuation=null; S.segmentsLeft=0;
   if (!(S.steps&&S.steps.length)) return false;
   S.sacBurst=null;   // a queued multi-victim sacrifice belongs to the click being rolled back
   S.gyExBurst=null; S._gyExFor=null; S.gyExSel=null;   // likewise the queued second exile-cost card

@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 12:44 UTC. This is the short current-state index for
+Updated 2026-12-29 12:54 UTC. This is the short current-state index for
 [the original handoff](claude-to-codex-handoff-20261228.md), whose historical evidence
 and unresolved requirements remain authoritative. This workflow is **not complete**.
 
@@ -19,6 +19,29 @@ engine HOLD after completing development play/replay; its formal gate remains op
 No duplicate global owner, engine launch or shared push. ROOT holds the push lease.
 
 ## Running work and exact next transition
+
+**12:54 USER Cantrips main-priority rejection fixed and tested:** Reported artifact
+`logs/play/rejections/Cantrips_cod_s1_gi0_t4.json` remains untouched. Its Bolt29→Ponder41
+queue, Guttersnipe14 and exact16-choice prefix reproduce a native priority boundary,
+not an impossible spell order. ROOT changed only the viewer client: explicit native
+boundary rejection splits and revalidates the prefix, retains the queued suffix and
+exact order, resolves native main pass indices while that committed same-main plan
+is in flight, and resumes at the next main frame. Required Ponder/target/trigger
+choices remain interactive. Actual main priority uses board hand/source/target plans;
+upkeep opt-out stays scoped to upkeep. Wrong phase/turn, Clear, real rejection, Undo,
+result/new session stop continuation. First manually committed prefix is an Undo
+anchor; automatic passes/subsequent prefixes do not erase older user decisions.
+Independent Triple review found no remaining concrete blocker. Focused real saved
+Cantrips replay plus synthetic board/actual-pass/guard/Undo checks PASS (native20000,
+closed0); focused existing upkeep+realCantrips flow PASS (native8823, closed0).
+Node syntax and git diff checks PASS. No engine/server/API/profile/source freeze
+change, no viewer restart or reload of the user's current browser game. ROOT lands
+and pushes the client/test/DECISIONS change; original server749450 serves it on next
+page load. An old open tab keeps old JS; do not reload an unfinished user game.
+Memory diagnostic build meanwhile CLOSED PASS: binary d44569326190beec3fa25e06bd5019dc92fbe79487af9c3d7da491334517aee0,
+BUILD-REVIEWad189cf3791fc298b0c5fa6d585885f12b27046dddb6cf33545353acf4958584.
+No core rebuilt/no diagnostic engine yet. Next ROOT reviews final harness provenance,
+explicit command/config and fresh resource/continuity before one bounded replay.
 
 **12:44 diagnostic wrapper review and allocator observation confirmed:** Exact
 harness lives in `codex-triple-gi67-diagnostic-20261229/harness-preparation/gi67.cpp`;

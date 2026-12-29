@@ -1944,6 +1944,230 @@ async function testCantripsUpkeepFlow() {
   return fails;
 }
 
+// Main priority uses the same board controls as upkeep, but the saved upkeep
+// preference must not pass a main window without a committed continuation.
+function testMainPriorityBoard(win) {
+  const st=S(win), fails=[], chk=(ok,msg)=>{if(!ok) fails.push(msg);};
+  const d={type:'upkeep_priority',decision_index:1101,priority_window:'main',turn:4,phase:'pre_main',
+    stack_size:1,me:{life:20,library_size:40,graveyard:[],hand:[
+      {name:'Lightning Bolt',num:29,kind:'nonpermanent'},
+      {name:'Ponder',num:41,kind:'nonpermanent'}],battlefield:[
+      {name:'Island',num:18,idx:0,is_land:true,taps:'U'},
+      {name:'Guttersnipe',num:14,idx:1,is_land:false,power:2,toughness:2}]},
+    opponent:{life:21,battlefield:[{name:'1/1 Creature',num:77,idx:2,is_land:false}]},options:[
+      {index:37,kind:'pass',label:'Pass — resolve stack'},
+      {index:4,kind:'mana',name:'Island',card_number:18,label:'Island: add U'},
+      {index:8,kind:'mana',name:'Island',card_number:18,label:'Island: other offered mode'},
+      {index:11,kind:'spell',name:'Lightning Bolt',cast_card_number:29,
+        target_first:0,target_second:-2,label:'Lightning Bolt → opponent'},
+      {index:12,kind:'spell',name:'Lightning Bolt',cast_card_number:29,
+        target_first:77,target_second:-2,label:'Lightning Bolt → 1/1 Creature'}]};
+  st.decision=d; st.over=false; st.busy=false; st.plan=[]; st.segmentsLeft=0;
+  st.upkeepPlan=[]; st.upkeepRun=null; st.upkeepAim=null;
+  win.renderBoard();
+  chk(win.document.getElementById('decpanel').classList.contains('prompt') &&
+      win.document.getElementById('decback').style.display==='none',
+      'main priority still uses a modal instead of board controls');
+  chk(!!win.document.querySelector('.zone.hand [data-upkeep-hand="29"].selectable'),
+      'main-priority instant is not available from its hand card');
+  chk(!!win.document.querySelector('.zone.hand [data-name="Ponder"].handdim'),
+      'main-priority sorcery absent from the offered menu is not dimmed');
+  const island=win.document.querySelector('#playfield [data-num="18"]');
+  chk(island?.classList.contains('selectable'),'main-priority offered mana source is inaccessible');
+  island?.click();
+  chk(!!win.document.querySelector('[data-upkeep-stage="4"]') &&
+      !!win.document.querySelector('[data-upkeep-stage="8"]'),
+      'main-priority mana variants are not reachable from the source');
+  win.document.querySelector('[data-upkeep-stage="8"]')?.click();
+  const replies=[], commit=(frame,index)=>replies.push({index,auto:!!frame._autoStep});
+  win.resolveUpkeepPlan(d,commit);
+  chk(replies.at(-1)?.index===8,'main-priority board plan lost the chosen mana index');
+  st.upkeepRun=null; st.upkeepPlan=[]; st.decision=d; win.renderBoard();
+  win.document.querySelector('.zone.hand [data-upkeep-hand="29"]')?.click();
+  chk(!!st.upkeepAim && !!win.document.querySelector('.zone.oppz [data-num="77"].selectable'),
+      'main-priority spell did not enter board targeting');
+  win.document.querySelector('.zone.oppz [data-num="77"]')?.click();
+  chk(st.upkeepPlan[0]?.key===win.upkeepPlanKey(d.options[4]),
+      'main-priority board target did not retain its exact option');
+  win.resolveUpkeepPlan(d,commit);
+  chk(replies.at(-1)?.index===12 && st.upkeepRun?.pendingTarget===77,
+      'main-priority target was lost before actual resolution');
+  const target={type:'target',source:'Lightning Bolt',turn:4,phase:'pre_main',me:d.me,opponent:d.opponent,
+    options:[{index:45,targets:[{kind:'player',index:1}]},
+             {index:46,targets:[{kind:'permanent',index:2}]}]};
+  win.continueUpkeepTarget(target,commit);
+  chk(replies.at(-1)?.index===46 && !st.upkeepRun,
+      'main-priority staged target did not confirm its actual resolution index');
+  st.upkeepPlan=[]; st.upkeepRun=null;
+  const auto=[];
+  const pass=(frame,index)=>auto.push({index,auto:!!frame._autoStep});
+  st.mainContinuation=null;
+  chk(!win.autoPassMainContinuation(d,pass),'main priority auto-passed without a committed continuation');
+  st.mainContinuation={turn:win.turnKey(d),phase:'pre_main',started:false};
+  chk(!win.autoPassMainContinuation(d,pass),'main priority auto-passed before any prefix committed');
+  st.mainContinuation.started=true;
+  chk(win.autoPassMainContinuation(d,pass) && auto.at(-1)?.index===37 && auto.at(-1)?.auto,
+      'committed continuation did not pass the actual menu index as an Undo-grouped step');
+  chk(!win.autoPassMainContinuation({...d,type:'target'},pass),
+      'continuation auto-passed a required target');
+  chk(!win.autoPassMainContinuation({...d,options:[{index:5,kind:'trigger'}]},pass),
+      'continuation auto-selected a mandatory trigger order');
+  chk(!win.autoPassMainContinuation({...d,turn:5},pass),
+      'continuation auto-passed a later turn');
+  st.upkeepPlan=[{kind:'spell'}];
+  chk(!win.autoPassMainContinuation(d,pass),'continuation overtook a staged response');
+  st.upkeepPlan=[];
+  const boundary='priority is required before the remaining queued steps; commit the prefix first';
+  const original=[{name:'Lightning Bolt',kind:'nonpermanent',num:29},
+    {name:'Ponder',kind:'nonpermanent',num:41}], verdict={verdict:'illegal',failed_action:boundary,
+    reason:'your order cannot be played as queued: '+boundary};
+  const routed=win.priorityBoundaryRoute(original,verdict);
+  chk(routed?.length===2 && routed[0]===original[0] && routed[1].num===41 &&
+      routed[1].defer && !original[1].defer,
+      'priority route did not preserve Bolt/Ponder order and physical identity while splitting the suffix');
+  chk(!win.priorityBoundaryRoute(original,{...verdict,failed_action:'cast Lightning Bolt'}),
+      'priority route hid a different validation failure');
+  chk(!win.priorityBoundaryRoute(original.slice(0,1),verdict),
+      'priority route retried a line with no splittable suffix');
+  st.mainContinuation=null;
+  return fails;
+}
+
+async function testCantripsMainPriorityFlow() {
+  const win=buildDom(), fails=[], chk=(ok,msg)=>{if(!ok) fails.push(msg);};
+  // Saved rejection Cantrips_cod_s1_gi0_t4.json, copied deliberately rather than
+  // depending on an untracked user artifact. Logger gameIndex is zero here.
+  const prior=[1,0,16,-1,-1,0,167,-1,-1,0,2,0,0,-1,-1,0];
+  const pins={6:['**','land=Cascade Bluffs','cast=Guttersnipe']};
+  const traffic=[];
+  try {
+    await settle(win);
+    win.document.getElementById('deck').value='Cantrips'; win.fillVersions();
+    win.document.getElementById('seed').value='1';
+    const fetch=win.fetch;
+    win.fetch=async (url,opts)=>{
+      const response=await fetch(url,opts), data=await response.json();
+      if(url==='/api/step' || url==='/api/validate') {
+        const body=JSON.parse(opts.body), d=data.decision;
+        traffic.push({url,choices:body.choices.slice(),line:body.line,kind:data.kind,verdict:data.verdict,
+          reason:data.reason,decision:d && {type:d.type,source:d.source,phase:d.phase,turn:d.turn,
+            decision_index:d.decision_index,priority_window:d.priority_window,
+            pass:(d.options||[]).find(o=>o.kind==='pass')?.index},
+          queued:S(win).plan.map(p=>({name:p.name,num:p.num,kind:p.kind}))});
+      }
+      return {ok:response.ok,json:()=>Promise.resolve(data)};
+    };
+    const restore=async ()=>{
+      const st=S(win);
+      win.clearPlan();
+      Object.assign(st,{choices:prior.slice(),steps:prior.map(()=>({n:1,auto:false})),
+        castOrder:JSON.parse(JSON.stringify(pins)),history:[],checkpoints:[],committed:[],
+        lastGy:{},lastCasts:new Set(),decision:null,prev:null,over:false,busy:false,
+        hadReject:false,lastValidation:null,commitTurn:null,commitTurnPasses:0,upkeepPlan:[],upkeepRun:null});
+      await win.step(); await settle(win);
+      const d=st.decision;
+      chk(d?.type==='main_phase' && d.turn===4 && d.phase==='pre_main',
+          'saved Cantrips prefix did not reach turn-four pre-main');
+      chk(d?.me?.battlefield?.some(p=>p.name==='Guttersnipe' && p.num===14),
+          'saved prefix did not retain physical Guttersnipe #14');
+      chk([29,41].every(num=>d?.me?.hand?.some(c=>c.num===num)),
+          'saved prefix did not retain Bolt #29 and Ponder #41');
+      st.plan=[{name:'Lightning Bolt',kind:'nonpermanent',num:29},
+               {name:'Ponder',kind:'nonpermanent',num:41}];
+      win.renderBoard();
+      await win.commitLine(); await settle(win);
+    };
+    await restore();
+    let undoChecked=false, ponder=null;
+    for(let count=0;count<24 && !S(win).over;count++) {
+      const st=S(win), d=st.decision;
+      if(!d) break;
+      chk(!st.hadReject,'Bolt → Ponder reached the illegal-line panel');
+      // Inspect an automatic tail while stopped at the next real user choice.
+      // Undo must remove it with its user anchor, retaining the exact earlier
+      // choices/pins, and must not restart the queued suffix on the replay.
+      if(!undoChecked && st.steps.at(-1)?.auto && st.choices.length>prior.length) {
+        let anchor=st.steps.length-1;
+        while(anchor>0 && st.steps[anchor].auto) anchor--;
+        const keep=st.steps.slice(0,anchor).reduce((n,s)=>n+(s.n||0),0);
+        const expected=st.choices.slice(0,keep);
+        chk(keep>=prior.length,'first committed prefix became automatic and would undo an older user action');
+        const removedPins=st.steps.slice(anchor).filter(s=>s.co!=null).map(s=>String(s.co));
+        await win.undo(); await settle(win);
+        chk(JSON.stringify(st.choices)===JSON.stringify(expected),
+            'Undo did not remove automatic main passes with exactly their preceding user action');
+        chk(!st.plan.length && !(st.segmentsLeft||0),'Undo retained a queued suffix or live continuation');
+        chk(removedPins.every(key=>!(key in st.castOrder)),'Undo retained a removed segment cast-order pin');
+        chk(JSON.stringify(st.castOrder[6])===JSON.stringify(pins[6]),'Undo removed the older Guttersnipe pin');
+        undoChecked=true;
+        await restore();
+        continue;
+      }
+      if(['dig','reorder','scry'].includes(d.type) && /Ponder/i.test(d.source||'')) {
+        ponder=d;
+        const choices=st.choices.slice();
+        await settle(win);
+        chk(JSON.stringify(st.choices)===JSON.stringify(choices) && st.decision===d,
+            'mandatory Ponder choice was answered automatically');
+        chk(win.document.getElementById('decpanel').style.display!=='none',
+            'mandatory Ponder choice has no interactive controls');
+        break;
+      }
+      if(d.type==='upkeep_priority' && d.priority_window==='main') {
+        chk(win.document.getElementById('decpanel').classList.contains('prompt') &&
+            win.document.getElementById('decback').style.display==='none',
+            'actual main-priority rest point blocks the board');
+        const pass=(d.options||[]).find(o=>o.kind==='pass');
+        if(pass) {
+          // The last spell has no remaining queued suffix; this is the explicit
+          // user pass needed to reach Ponder's real resolution choice.
+          chk(!st.plan.some(p=>p.name==='Ponder'), 'pending Ponder continuation stopped at optional main priority');
+          win.pushChoice(d,pass.index,pass.label); await settle(win); continue;
+        }
+        const trigger=(d.options||[]).find(o=>o.kind==='trigger');
+        if(trigger) { win.pushChoice(d,trigger.index,'Test: explicit trigger order'); await settle(win); continue; }
+      }
+      if(d.type==='target') {
+        const opponent=(d.options||[]).find(o=>o.targets?.length===1 &&
+          o.targets[0].kind==='player' && o.targets[0].index===1);
+        chk(!!opponent,'expected an explicit opponent target for the pending burn spell');
+        if(!opponent) break;
+        win.pushChoice(d,opponent.index,'Test: choose opponent'); await settle(win); continue;
+      }
+      // A real target-variant picker may precede announcement. This is an
+      // explicit test choice, never a priority auto-pass or a Ponder look choice.
+      if(d.type==='main_phase' && st.lastValidation?.verdict==='choose' &&
+          st.plan[0]?.name==='Lightning Bolt') {
+        const v=st.lastValidation, pick=(v.variants||[]).find(x=>
+          (x.subs||[]).some(s=>/opponent/i.test(s.choice||''))) || v.variants?.[0];
+        chk(!!pick,'Bolt target-variant picker has no actual variant');
+        if(!pick) break;
+        win.applyAccepted(pick.plan_index,pick.label,win.validationPlanView(v,pick.plan_index));
+        await settle(win); continue;
+      }
+      fails.push('unexpected Cantrips continuation rest: '+JSON.stringify({type:d.type,source:d.source,phase:d.phase}));
+      break;
+    }
+    chk(undoChecked,'actual main-priority continuation exposed no automatic tail for the Undo check');
+    chk(!!ponder,'Bolt → Ponder did not reach the mandatory Ponder resolution choice');
+    const boundary=traffic.find(r=>r.url==='/api/step' && r.decision?.priority_window==='main' &&
+      r.queued.some(p=>p.name==='Ponder' && p.num===41));
+    chk(!!boundary,'physical Ponder #41 was not retained through actual main priority');
+    if(boundary) {
+      const passed=traffic.some(r=>r.url==='/api/step' && r.choices.length>boundary.choices.length &&
+        boundary.choices.every((v,i)=>r.choices[i]===v) &&
+        r.choices[boundary.choices.length]===boundary.decision.pass);
+      chk(passed,'continuation did not record the actual main-menu pass index');
+    }
+    const accepted=traffic.filter(r=>r.url==='/api/validate' && r.verdict==='accept').map(r=>r.line||'');
+    const bolt=accepted.findIndex(line=>line.includes('cast=Lightning Bolt') && !line.includes('cast=Ponder'));
+    const p=accepted.findIndex((line,i)=>i>bolt && line.includes('cast=Ponder') && !line.includes('cast=Lightning Bolt'));
+    chk(bolt>=0 && p>bolt,'validated commits did not preserve separate Bolt-before-Ponder segments');
+    chk(!S(win).hadReject,'priority segmentation surfaced an illegal verdict to the user');
+  } finally { win.close(); }
+  return fails;
+}
+
 // MORPH hand badges, DOM-only (Den Protector: the face-down cast, down+up at once, and the hand-source
 // "↑ flip it" that turns the face-down copy queued THIS line face up where it sits in the queue).
 function testMorphHandBadges(win) {
@@ -3052,6 +3276,17 @@ async function testMorph() {
     if(!fails.length) console.log('✓ upkeep board plans, per-deck opt-in, automatic passes and Undo');
     process.exit(fails.length?1:0);
   }
+  if (process.argv.includes('--only-main-priority')) {
+    let fails;
+    try {
+      const w=buildDom(); await settle(w);
+      try { fails=testMainPriorityBoard(w); } finally { w.close(); }
+      fails.push(...await testCantripsMainPriorityFlow());
+    } catch(e) { console.error('main priority: harness error: '+(e.stack||e)); process.exit(2); }
+    fails.forEach(m=>console.error('main priority: '+m));
+    if(!fails.length) console.log('✓ main-priority board controls, exact Cantrips queue, required Ponder choice and Undo');
+    process.exit(fails.length?1:0);
+  }
   if (process.argv.includes('--only-plan-ahead')) {
     let fails;
     try { fails = await testPlanAhead(); }
@@ -3207,6 +3442,16 @@ async function testMorph() {
     const buFails = testBraidUpkeepSegment(win);
     if (buFails.length) { anyFail = true; console.log(`✗ Braid upkeep segment: ${buFails.length} fail`); buFails.forEach(m => console.log('  - ' + m)); }
     else { console.log('✓ Braid upkeep uses highlighted hand/board actions and a bottom prompt'); }
+    const mpFails = testMainPriorityBoard(win);
+    if (mpFails.length) { anyFail = true; console.log(`✗ main-priority board: ${mpFails.length} fail`); mpFails.forEach(m => console.log('  - '+m)); }
+    else { console.log('✓ main priority exposes offered spells, mana modes and targets on the board'); }
+  }
+  {
+    let fails;
+    try { fails=await testCantripsMainPriorityFlow(); }
+    catch(e) { console.error('✗ main priority: harness error: '+(e.stack||e)); process.exit(2); }
+    if(fails.length) { anyFail=true; console.log(`✗ Cantrips main-priority continuation: ${fails.length} fail`); fails.forEach(m=>console.log('  - '+m)); }
+    else console.log('✓ Cantrips Bolt → Ponder retains its continuation across priority, choices and Undo');
   }
   // The primary button must not pass the phase because a commit emptied the queue under it
   // (needs a real frame with a floating pool, so it runs on its own).
