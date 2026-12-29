@@ -107,6 +107,66 @@ bool CanPay(GameState s, const std::string& cost)
 { return TapForCostDirect(s, ParseManaCostText(cost), false); }
 }
 
+TEST_CASE("Shrines: reviewed cast order and trailing activation order")
+{
+    GameState s = Board({ "Forest" });
+    ShrinesProvider p;
+    const std::vector<const char*> order = {
+        "Wild Growth", "Utopia Sprawl", kLight, "Sterling Grove", kAll, kFangs, kFruit,
+        kRage, kHaze, kHeight, kCalm, kReach, kFire, kWeb, "Sphere of Safety" };
+    for (std::size_t i = 0; i < order.size(); ++i)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(order[i]);
+        REQUIRE(d != nullptr);
+        CHECK(p.CastOrderRank(s, *d) == static_cast<int>(i) + 1);
+        CHECK(p.CastOrderTierName(static_cast<int>(i) + 1) != nullptr);
+    }
+    Action height;
+    height.kind = Action::Kind::ActivatePermAbility;
+    height.ability_mode = Action::AbilityMode::DiscardDamageCreature;
+    Action grove = height;
+    grove.ability_mode = Action::AbilityMode::SacTutorTop;
+    const CardDefinition* hd = CardDatabase::Instance().Lookup(kHeight);
+    const CardDefinition* gd = CardDatabase::Instance().Lookup("Sterling Grove");
+    REQUIRE(hd != nullptr);
+    REQUIRE(gd != nullptr);
+    CHECK(p.ActivationOrderRankForAction(s, *hd, height)
+          < p.ActivationOrderRankForAction(s, *gd, grove));
+}
+
+TEST_CASE("Shrines: Utopia Sprawl moves first when its colour must fund a later cast")
+{
+    GameState s = Board({ "Forest", "Forest", "Plains" });
+    ShrinesProvider p;
+    s.m_provider = &p;
+    s.deck_has_land_aura = true;
+    auto cast = [&](const char* name, int number, int host)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+        REQUIRE(d != nullptr);
+        s.players[0].hand.push_back(ShrineCard(name, number));
+        Action a;
+        a.kind = Action::Kind::CastFromHand;
+        a.card_name = name;
+        a.def = d;
+        a.cost = d->card.m_mana_cost;
+        a.is_noncreature = true;
+        a.card_mv = a.cost.ManaValue();
+        a.enchant_target = host;
+        return a;
+    };
+    Action growth = cast("Wild Growth", 10, 1);   // Forest #1 will pay for Growth, so the Aura is inert this turn.
+    Action sprawl = cast("Utopia Sprawl", 11, 2);
+    sprawl.chosen_x = 3;                            // Black: the extra mana on Forest #2 funds Stone Fangs.
+    Action fangs = cast(kFangs, 12, 0);
+    const std::vector<Action> acts = { growth, sprawl, fangs };
+    std::vector<int> order = { 0, 1, 2 };
+    CHECK_FALSE(TurnSolver::OrderPaysSequentially(s, acts, order));
+    CHECK(TurnSolver::OrderPaysSequentially(s, acts, { 1, 0, 2 }));
+    CHECK(TurnSolver::AuraPayableOrder(s, acts, order));
+    CHECK(order == std::vector<int>{ 1, 0, 2 });
+}
+
 TEST_CASE("Shrines: each Honden reads the live Shrine count at the upkeep")
 {
     GameState s = Board({ kRage, kFire, kFangs });

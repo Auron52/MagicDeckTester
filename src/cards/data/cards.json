@@ -22887,7 +22887,7 @@
    "supertypes": ["Legendary"],
    "subtypes": ["Shrine"],
    "keywords": [],
-   "oracle_text": "{5}{W}: Tap target creature. This ability costs {1} less to activate for each Shrine you control. [PROVISIONAL DEFERRAL, awaiting the USER: the activated ability is not modelled. The goldfish opponent's creatures never attack or block, so tapping one changes nothing. It counts as a Shrine and as an enchantment.]",
+   "oracle_text": "{5}{W}: Tap target creature. This ability costs {1} less to activate for each Shrine you control. [Goldfish deferral approved by the USER 2026-12-29: the activated ability is not modelled. The goldfish opponent's creatures never attack or block, so tapping one changes nothing. It counts as a Shrine and as an enchantment.]",
    "template": "custom",
    "parameters": {"inert_abilities_reviewed": true}
   },

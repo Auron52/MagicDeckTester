@@ -5531,7 +5531,7 @@ public:
                "cast of the turn, and from Spirits in combat; it is doubled at six Shrines and repeated per Paradox Haze. "
                "A winless-turn bound must price Sanctum of All's puts (each adds a Shrine before the Hondens resolve)." }; }
     const char* Name() const override { return "Shrines"; }
-    // The deck's one full cast order (PROVISIONAL, the USER's to set). See the definition.
+    // The USER's reviewed cast order (2026-12-29). See the definition for the Aura payment fallback.
     int         CastOrderRank(const GameState& s, const CardDefinition& def) const override;
     const char* CastOrderTierName(int rank) const override;
     bool        CastOrderTotalByName() const override { return true; }
@@ -5539,6 +5539,9 @@ public:
     // Every spell of the list is an enchantment whose triggers wait for an upkeep, a draw step or a first main phase.
     // What the order does change, Serra's Sanctum's yield and a land Aura's mana, is payment.
     bool        CastOrderOnlyPays() const override { return true; }
+    // Main-phase board abilities run after casts. Grove's tutor runs last; its separate upkeep window remains available.
+    int         ActivationOrderRankForAction(const GameState& s, const CardDefinition& d,
+                                             const Action& a) const override;
     // Sterling Grove: no legend we already control or hold (a second copy is worth nothing in play). Every other name stays.
     std::vector<std::string> TutorCandidates(const GameState& s, int controller, const CardParams& pp) const override;
     bool TutorNeedsCandidate(const GameState& s, int controller, const CardParams& pp) const override;

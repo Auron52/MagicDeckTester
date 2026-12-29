@@ -1,5 +1,11 @@
 # Shrines: deck analysis ledger
 
+## Cast and activation order accepted (USER, 2026-12-29)
+
+The user accepted the fifteen-card cast order with **Wild Growth before Utopia Sprawl**. Wild Growth can supply the green mana for Sprawl; the nearest payable-order fallback may put Sprawl first when its chosen colour is needed and its host would be tapped before that mana could be used. The other ranks remain as listed in the handoff. `ShrinesProvider::CastOrderRank` records this preference. A narrow Shrines pair domain in `LandAuraOrderDomain` admits the payable-order rescue; its order test covers a Forest/Forest/Plains line in which Sprawl must provide black for Stone Fangs. This change is unbuilt and unverified as of the 10:25 UTC edit.
+
+Main-phase activations follow the casts. Shattered Heights' searched discard, when useful to put a Shrine in the graveyard for Sanctum of All, runs before Sterling Grove's tutor; Grove is the last main-phase activation and also retains its separate upkeep option. Sanctum of Tranquil Light's tap ability is inert against the goldfish opponent and remains unmodelled with the user's approval. Shattered Heights' ordinary damage activation is pruned in the goldfish, while its graveyard setup line remains available. No change to the Sphere of Safety deferral was requested.
+
 ## Payment-bound regression triage (2026-12-28, Codex)
 
 The `bff5a3ec4` payment cuts expanded `MTG_AURA_LINE_BOUND` to the filter and executor payers. In the 12 `shr_base_d5_s101..112` verification games, the expanded sites falsely refused payable lines on a turn-6 board with two floating mana and an Aura target already tapped. Turning `MTG_AURA_BOUND_ORDER` off still reproduced the mismatch. Turning `MTG_AURA_BOUND_PAYERS` off completed all 12 games with **0 mismatches / 126,759 refusals**. The landing branch now defaults the expanded payer sites off, preserving the earlier bound sites and the executor memo. The dedicated mana agent can use `logs/shrines/ver15.err` and `logs/shrines/ver15_order0.err` for the false-refusal board; this deck batch does not attempt a new proof.
@@ -40,12 +46,12 @@ Oracle data as fetched from Scryfall: `logs/shrines/research/scryfall.json`.
   Shattered Heights, legend-rule fold, Sterling Grove, ShrinesProvider.
 
 ## USER decisions, open (default taken)
-1. Cast order (draft in `shrines/rest.md` section 6). Parent recommends Sanctum of All at 5, ahead of Stone Fangs and the three-drops. Provisional: 5.
+1. Cast order: resolved 2026-12-29 as recorded above; Sanctum of All remains rank 5.
 2. Honden of Night's Reach can lock the opponent (free turns, like Sire of Insanity). Provisional: yes.
 3. Sanctum of All's preference order beyond the horizon (`shrines/upkeep.md` section 10). Provisional: as drafted.
 4. Calm Waters discard order (orders only, prunes nothing). Provisional: as drafted.
 5. Viewer: Fruitful Harvest's colour is chosen when first spending the mana. Provisional: yes.
-6. Deferrals: Sphere of Safety's attack tax; Sanctum of Tranquil Light's tap ability. Provisional: deferred, both bracket-noted.
+6. Deferrals: Sphere of Safety's attack tax remains provisional. The user approved pruning Sanctum of Tranquil Light's tap ability in goldfishing on 2026-12-29.
 7. Grove targets: only legends already in play or in hand are dropped. Land / fetch order, no fetch holding, Sprawl colour fully searched. Provisional.
 
 ## Checkpoint 2026-12-27: part 1 integrated

@@ -68189,11 +68189,12 @@ bool ControlsShrineTutor(const GameState& s, int me)
     }
     return false;
 }
-// The provisional order, 1..15 (0 = not a card of the list).
+// The USER-reviewed order, 1..15 (0 = not a card of the list). Wild Growth normally funds Utopia Sprawl;
+// the payable-order rescue may reverse them when Sprawl's colour is needed from a host tapped to cast Growth.
 int ShrinesOrder(const CardDefinition& def)
 {
     static const std::array<const char*, 15> kOrder = {
-        "Utopia Sprawl", "Wild Growth", "Sanctum of Tranquil Light", "Sterling Grove", "Sanctum of All",
+        "Wild Growth", "Utopia Sprawl", "Sanctum of Tranquil Light", "Sterling Grove", "Sanctum of All",
         "Sanctum of Stone Fangs", "Sanctum of Fruitful Harvest", "Honden of Infinite Rage", "Paradox Haze",
         "Sanctum of Shattered Heights", "Sanctum of Calm Waters", "Honden of Night's Reach", "Honden of Cleansing Fire",
         "Honden of Life's Web", "Sphere of Safety" };
@@ -68204,7 +68205,7 @@ int ShrinesOrder(const CardDefinition& def)
 }
 }   // namespace
 
-// PROVISIONAL (the USER's to set). No enchantment here has a cast or enter trigger and this turn's upkeep and first-main
+// USER-reviewed 2026-12-29. No enchantment here has a cast or enter trigger and this turn's upkeep and first-main
 // triggers are over, so the order only moves mana: the mana Auras first, then cheap cards (each grows Serra's Sanctum),
 // Sanctum of All as soon as it can be paid, generic-heavy cards last, where the Sanctum's {W} can pay.
 int ShrinesProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
@@ -68215,12 +68216,25 @@ int ShrinesProvider::CastOrderRank(const GameState& s, const CardDefinition& def
 const char* ShrinesProvider::CastOrderTierName(int rank) const
 {
     static const std::array<const char*, 16> kTier = { "",
-        "UTOPIA SPRAWL: mana this turn", "WILD GROWTH: mana this turn", "SANCTUM OF TRANQUIL LIGHT", "STERLING GROVE",
+        "WILD GROWTH: mana this turn", "UTOPIA SPRAWL: coloured mana this turn", "SANCTUM OF TRANQUIL LIGHT", "STERLING GROVE",
         "SANCTUM OF ALL", "SANCTUM OF STONE FANGS", "SANCTUM OF FRUITFUL HARVEST", "HONDEN OF INFINITE RAGE", "PARADOX HAZE",
         "SANCTUM OF SHATTERED HEIGHTS", "SANCTUM OF CALM WATERS", "HONDEN OF NIGHT'S REACH", "HONDEN OF CLEANSING FIRE",
         "HONDEN OF LIFE'S WEB", "SPHERE OF SAFETY" };
     if (rank >= 1 && rank <= 15) { return kTier[static_cast<std::size_t>(rank)]; }
     return DeckProvider::CastOrderTierName(rank);
+}
+
+int ShrinesProvider::ActivationOrderRankForAction(const GameState& s, const CardDefinition& d,
+                                                   const Action& a) const
+{
+    // The trailing pass runs after all casts. Shattered Heights is offered only when its discard can advance
+    // Sanctum of All; Grove's tutor belongs at the end, after any other useful main-phase activation.
+    if (a.kind == Action::Kind::ActivatePermAbility)
+    {
+        if (a.ability_mode == Action::AbilityMode::DiscardDamageCreature) { return 10; }
+        if (a.ability_mode == Action::AbilityMode::SacTutorTop) { return 20; }
+    }
+    return DeckProvider::ActivationOrderRankForAction(s, d, a);
 }
 
 std::vector<std::string> ShrinesProvider::TutorCandidates(const GameState& s, int controller, const CardParams& pp) const

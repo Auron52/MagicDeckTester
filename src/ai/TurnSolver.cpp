@@ -9932,7 +9932,24 @@ static bool LandAuraOrderDomain(const GameState& state, const std::vector<Action
 {
     static const bool on = EnvOn("MTG_PO_LAND_AURA_ORDER", true); // DEFAULT ON; =0 disables
     static const bool rock_order = EnvOn("MTG_PO_LAND_AURA_ROCK_ORDER", true); // DEFAULT ON; =0 disables
-    if (!on || order.size() < 2 || std::strcmp(ResolveProvider(state).Name(), "SeaCreatures") != 0) { return false; }
+    if (!on || order.size() < 2) { return false; }
+    const char* deck = ResolveProvider(state).Name();
+    if (std::strcmp(deck, "Shrines") == 0)
+    {
+        // Wild Growth is first by default. If its host consumes the only green source while Sprawl's
+        // chosen colour is needed later, Sprawl must be cast first onto a still-untapped Forest.
+        // Only search the extra order when both Auras occur in this cast set.
+        bool growth = false, sprawl = false;
+        for (int j : order)
+        {
+            const Action& a = acts[static_cast<std::size_t>(j)];
+            if (a.kind != Action::Kind::CastFromHand || a.enchant_target <= 0) { continue; }
+            growth |= a.card_name == "Wild Growth";
+            sprawl |= a.card_name == "Utopia Sprawl";
+        }
+        return growth && sprawl;
+    }
+    if (std::strcmp(deck, "SeaCreatures") != 0) { return false; }
     for (std::size_t i = 0; i < order.size(); ++i)
     {
         const Action& a = acts[static_cast<std::size_t>(order[i])];
