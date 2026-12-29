@@ -97,3 +97,20 @@ Joraga; `listX` without that hoist keeps T4. `listX` also ties generic in all
 seven exact historical games at current d8/b0. A current-engine full A/B and
 depth-8 checks on any *new* slower games remain. Do not develop a conditional
 Visionary priority unless the full A/B shows that `listX` still needs one.
+
+## 2026-12-29 scope and latest rulings
+
+The USER identified Shrines, Panglacial Ramp, Cipher, Recursion, Last Stand,
+Flicker, Grozoth, Triple Triad, Planeswalkers, Curses and Coin Flip as under
+substantial concurrent work. Defer their order work. The matching four keys
+in the current 85-deck goldfish suite are marked `deferred_active` in the
+tracker; the others are outside that snapshot. Donate remains USER-paused.
+New decks in the 1v1 branch are lower priority: finish orders for all decks
+that will be goldfished first. Order work on those 1v1 decks does not block
+merging or rebasing the 1v1 branch.
+
+The USER chose to **keep Wild Growth before Utopia Sprawl** as the stated
+default, even though that A/B had no measured game or census change. Treat it
+as an amendment to the adopted AA V2 deck order, with the documented
+line-dependent Sprawl fallback, and include it in the full order review and
+validation. The earlier generic rule pass remains diagnostic only.

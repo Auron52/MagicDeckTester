@@ -503,13 +503,25 @@ rank report can describe an unapproved proposal. The older
 (AA V2 and Soldiers are examples), so source and dated rulings take precedence.
 
 Defer decks undergoing substantial concurrent work: those agents may produce
-their own reviewed orders. Donate is known paused; additional active decks
-should be marked deferred as they are identified. Start with the disabled
-reviewed Elves order, then the unreviewed complete drafts and decks without
-an order. Investigate deeper residual payment problems after a deck's order
-has cleared review and validation. The other drafts are review work, not a
-reason to hold PHANTOM's independent validation or to keep the generic rule
-pass alive.
+their own reviewed orders. On 2026-12-29 the USER identified Shrines,
+Panglacial Ramp, Cipher, Recursion, Last Stand, Flicker, Grozoth,
+Triple Triad, Planeswalkers, Curses and Coin Flip as active. The tracker marks
+the four matching suite keys (Panglacial Ramp, Cipher, Eldrazi Displacer
+Flicker and Coin Flip) `deferred_active`; the other named decks are outside
+this 85-key snapshot and stay out of this pass. Donate is USER-paused.
+
+The USER also says the new decks in the 1v1 branch should be left alone until
+goldfish deck orders are finished. Their order integration is lower priority
+and does not block merging or rebasing the 1v1 branch. The 85-key tracker is
+a snapshot of the current goldfish suite, not a promise that the 1v1 branch
+has been inventoried. Add those decks only after the goldfish pass and branch
+integration.
+
+Start with the disabled reviewed Elves order, then the unreviewed complete
+drafts and decks without an order that are free of concurrent work. Investigate
+deeper residual payment problems after a deck's order has cleared review and
+validation. The other drafts are review work, not a reason to hold PHANTOM's
+independent validation or to keep the generic rule pass alive.
 
 ## 16. Elves: recheck the historical seven on the current engine (2026-12-29)
 
