@@ -1336,6 +1336,11 @@ void EnchantedEveningDuel::DuelResponseMenu(const duelresp::MenuCtx& c, std::vec
                 for (int j = 0; j < k; ++j) { t.push_back(tg[static_cast<std::size_t>(j)].second); }
                 out.push_back(OppExileOption(act, w, t, "Parallax Wave exiles " + NamesOf(act, t) + " before it leaves "
                                              + why, Option::Counter::None));
+                // s9fix-rules item 2 (S9__Merfolk__EE__00 seq 53-55): the spell still resolves, and its targets are
+                // battlefield INDICES that this exile just moved (their creatures sit before our projections), so the
+                // driver must re-find them by card number. Without it Sink into Stupor's index read past the Wave,
+                // the target check failed (CR 608.2b) and the spell went to the graveyard with the Wave still there.
+                out.back().remap_spell_targets = true;
             }
         }
     };
