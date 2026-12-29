@@ -1550,3 +1550,21 @@ USER-held Rift Bolt suspend, the two top tutors and four draw spells,
 storage mana, Song→Feat, and the Worldfire closer. It preserves the
 USER's missing-piece tutor and Rift hold restrictions. The full order
 awaits USER review, implementation, and paired validation.
+
+## 95. Sea Creatures: complete action order drafted
+
+`docs/design/sea-creatures-order-review-2026-12-29.md` covers all
+sixteen nonland names, eight land names, the USER's conditional
+Spawning-Kraken main 1 and full searched main 2, payback mana,
+Saga/Leviathan draw, Sin harvest, Gorger exile, and inert Whelming
+Wave. The full preferred cast order awaits USER review, implementation,
+and paired validation.
+
+## 96. Shades: complete action order drafted
+
+`docs/design/shades-order-review-2026-12-29.md` covers all fourteen
+nonland names, Swamp and Myriad Landscape, Bauble and Myriad search,
+Liliana loyalty, Arena draw, Ghast extort, Nirkana pump, tutors and
+flashback, and max-X Exsanguinate. It preserves the USER's current
+restriction and target policies. The full cast order awaits USER
+review, implementation, and paired validation.
