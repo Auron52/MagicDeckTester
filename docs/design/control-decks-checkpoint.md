@@ -1659,3 +1659,20 @@ OPEN USER QUESTIONS (defaults in force)
 - Next: int13b green -> repro batch of the fix repros + set9 (fresh deals) with A/B arms for USER levers (MAIN2, LEAF_BURN+
   CLOCK_HORIZON, LEAF_EXPOSURE, FCAST_CF_CHARGE R1, FCAST_TURN_POOL R2) -> reviews -> next fix round. winprob A/B (int12a,
   234/600) parked (stale binary). ONE big job at a time (OOM lesson).
+
+## 2026-12-29 ~12:30Z -- int13c green-built, SET9 RUNNING (authoritative resume point)
+- int13a build=0 test=0. int13b build=0, tests running. int13c (= int13b + s8fix-burn2 6 commits + s8fix-lazyfc 95a74775a)
+  built rc=0 at wip/ctl-int13 cc9aa4b3f (pushed); its tests are running (burst_int13c.*). Conflicts: AIEngine.cpp neg-tie
+  condition (kept both terms), DuelRunner.cpp MakeForecast -> lazyfc FillForecast (took lazyfc, ported int13's mana-creature
+  counterfactual block into FillForecast; read via Body()). All 19 ruled/fix defaults verified ON in the frozen tree.
+- set8 complete 66/66 (R12__EE__MBurn__01: EE won T6, 16,116 s wall / 11,278 CPU-s -- new slowest game).
+- SET9 = build/scratch/duel/set9 (binary int13c, HEAD.txt, cards.json frozen), bigq/jobs/22-set9.job via prio_run,
+  launched 12:15:42Z, 20 workers. 100 jobs: 35 R13__ repros (set8 games cited by the s8fix records, same seeds),
+  4 R13__*__lzoff identity twins (MTG_FCAST_LAZY=0 both sides; digests must equal the R13__ twins; also fc_made(on) ==
+  fc_read(off) per half-turn), R13__EE__MBurn__01__s7seed, 60 fresh S9__ (seeds 104xxxxx, gi 98xx). LPT weights = set8 CPU.
+  Generator: set9/mk_manifest.py [extra R13 names] (cycee/eefov EE-Cyclone repros get appended in a later run).
+- Uncommitted in ctl-int11 (int13d prep): HeuristicArm slots MTG_DUEL_LEAF_EXPOSURE + MTG_DUEL_LEAF_CLOCK_H6 (per-job arms for
+  the A/B). Still running: fix agents s8fix-cycee, s8fix-eefov (inference + single replays).
+- NEXT: set9 done -> per-pairing reviews (set8-review BRIEF adapted) + lazyfc identity check + slow-case re-rank; fold
+  cycee/eefov + the arm slots -> int13d -> A/B batch (MAIN2, LEAF_BURN+CLOCK_H6 pair and each alone, LEAF_EXPOSURE,
+  FCAST_CF_CHARGE, FCAST_TURN_POOL; each arm paired with an int13d control on the same seeds).
