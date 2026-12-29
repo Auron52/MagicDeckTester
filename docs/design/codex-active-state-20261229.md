@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 16:36 UTC. This is the current handoff; work is **not complete**.
+Updated 2026-12-29 16:44 UTC. This is the current handoff; work is **not complete**.
 The [original handoff](claude-to-codex-handoff-20261228.md) and the preserved
 [full dated history](codex-active-state-history-20261229-1502.md) retain all prior
 evidence and rulings. Historical PASS is never current-source PASS.
@@ -123,25 +123,36 @@ No other corrected unit/diagnostic/PGO executed. Historical fceca failure preser
 ROOT fully read/applied helper-only first-failure diagnostic patch a1c38f731aba17bfa09f8afa815e78c52a49f26fc142db9ba97bc5f1792ed801,
 receipt3fbff18ef83717428ea8dbb128471d83246325811ea6ba0738e45c972eafef4f.
 All predicates/expectations unchanged; no output on success. W3 new0b2376b2a5
-clean/pushed. NEW canonical five-target build ACTIVE:
-`codex-triple-storage-witness-build-20261229/`,994 freshly checked pins/four
-byte-identical reviewed recipes, same exact outer command as above with witness
-directory. Native90074/completioncell2091, runner1712121/start21043847;
-ROOT sole native consumer. Established runtime-contract ACK retained; ROOT locally
-verified binding, full diagnostic diff and fresh admission. No build/test success yet.
-Next: close build, run diagnostic default, read actual first failure before correction.
+clean/pushed. NEW canonical five-target witness build CLOSED PASS:
+`codex-triple-storage-witness-build-20261229/`,994 pins/four byte-identical recipes,
+same j2/R3 contract. Native90074/completion2091 collected0; runner1712121/start21043847,
+root1712154/guard1712155/start21044369 absent/sessionmembers0. Closure
+8f266f3b6ec34fb522968c3f0884c430ff19910626db253864dc30491c457ceb:
+1223samples/peak4924144KiB/owned swap0, every input/binary rehashed.
+Diagnostic default `codex-triple-storage-witness-unit-20261229/` CLOSED actualFAIL:
+native37888/completion2104 collected1,169cases/8FAIL/13216assertions/17FAIL.
+999pins checked before/after; no resource abort/owned swap0. ROOTclosure
+0478772f9e9e8a4198c1cd3c53a41983ce13f7fe7425b03e59fbc5a7bd28cf86.
+Actual witnesses:3 lazy-then-eager reverse group-map collisions from independently
+generated halves,13 eager-then-lazy aggregate prices from reused vector capacities
+(actions6/7,pins1,strings30),1 restored-live string30/16. ROOT and Curses traced last
+reference: layout-free eager clones copyconstruct16; historical lazy-cast barrier
+fresh Synth assignment retains30. Need independent PB_LAZY_DIG0 legacy-barrier
+reference retaining all other fan flags for strict LIVE/EntryHeap/ordered-fan checks;
+by-value/cache-copy remains eager_materialised. Curses owns NEW scratch proposal
+only; ROOT source/build/runtime owner. No assertion removal or production change.
+All dependent runtime HOLD until actual corrected units pass. Standbys/timers live.
 `codex-triple-gi67-oracle-corrected-20261229` remains recipe-only/unactivated.
 Backup file-only relay925 covers builds/units/gi67 markers/global/inheritedPW; new witness build relayed to backup.
 
 ## Exact next stages
 
-1. Corrected default actual8cases/17assertions FAIL preserved above. NEW helper-only
-   diagnostic source0b2376b2a5 is pushed; canonical five-target witness build90074/
-   completion2091 ACTIVE. Close it, bind/run diagnostic default and obtain precise
-   failing predicate/field/price/group witness.
-   Diagnose observed cause before any further correction; no dependent PGO/gi67.
-   Routine reversible tests need ROOT local verification, not repeated reviewer
-   permission. Independent code review remains useful for genuinely new changes.
+1. Diagnostic source0b2376b2a5 build and witness unit fully closed above. Review
+   Curses helper-only observed-oracle correction: preserve actual mixed-half group
+   partitions, fresh second mixed destination, independent old-barrier live reference.
+   Apply/push/canonical rebuild then run all five actual unit scopes and gi67. No
+   dependent PGO until passing gates. Routine reversible tests use existing reviewed
+   execution contracts with ROOT local binding verification, no repeat permission.
 2. Fresh canonical focused unit binary: full default suite, separate PB_LAZY_DIG=0,
    separate DIG_SEARCHED_CHOICE=0, explicit PB_LAZY_DIG=1; broad current mtg-test.
    NEW recipe-only directories are
