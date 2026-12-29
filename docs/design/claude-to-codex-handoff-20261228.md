@@ -1,6 +1,6 @@
 # Claude → Codex handoff: deck landings
 
-## ROOT resumed with replacement active goal — 2026-12-29 04:48 UTC
+## ROOT resumed with replacement active goal — 2026-12-29 04:45 UTC
 
 ROOT explicitly accepted globalownership04:30UTC from continuity_backup; backup acknowledged
 standby/firstbackup role with existing20minwatch1477214 and45s directpoll569; Curses fallback.
@@ -36,8 +36,8 @@ formal verification. ROOT firstbackup, continuity fallback; child owns perframeh
 PGO04:37 ownership AND independent2h event audited by ROOT04:42: exact live PID/starttimes,
 FIFO0, zero training/admission, baselineactivation absent; oldPW latest852, RSS4.70GiB, fresh15.9.
 This is a fresh observation, not a worst-case reservation. NextPGO05:07:12/separate2h06:37:12.
-Global04:44 event delivered by backupdirectpoll569, audited ROOT04:48: all exact processes
-retained, training/unadmitted and baselinesabsent; oldPW latest856, fresh15.6GiB. Nextglobal
+Global04:44 event delivered by backupdirectpoll569, audited ROOT04:45: all exact processes
+retained, training/unadmitted and baselinesabsent; oldPW latest854, fresh15.82GiB. Nextglobal
 05:04:11 owner+separate2h; ROOT ownwatch next05:03:33/separate2h06:33:33.
 ROOT reviews limited-token admission separately with same-Codex standby: idle BatchRunner
 workers retain their engine caches outside the token loop, so two active tokens do NOT prove
