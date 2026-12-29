@@ -107,6 +107,14 @@ Donate K17 generation. Historical measured losses or implemented OFF default do
 not establish acceptance. Propagated verbatim to all3 agents. Cast-order approval
 confirmed for Cantrips/WildPair/PW/Curses/Triple; Coin/ModernAuras/Buyback/BloodSun
 full-order acceptance remains unverified rather than inferred from existing rules.
+The directive applies to agent-proposed and USER-proposed orders generally; it is
+now recorded in CLAUDE.md's existing user-owned decision rule. ROOT is investigating
+Donate without altering frozen W/source/assets. Current Donate provider has no
+breakpoint-condemnation opt-in; a latest-rank range alone is therefore not a repair.
+The historical codex-donate trace directory is absent here: its ledger reports are
+historical evidence, not newly inspected raw traces. Fresh reproduction remains owed.
+Triple agent has a bounded independent read-only diagnosis assignment, with formal
+play still HOLD; Curses prepares a new isolated PW retry2-lineage revision only.
 
 **Historical launch (08:44), superseded by resource failure above.**
 Curses N2 read-only plan PASS da90931b28a8388562468119ef949f4d477d4f3f92030a493a04b30bef6820ba;
