@@ -2231,9 +2231,19 @@ static bool MillReviewedOrderOn()
     return heurarm::Flag(heurarm::MILL_REVIEWED_ORDER, s_env);
 }
 
+// Measurement-only ablation of the approved order. DEFAULT 7 preserves the
+// complete trial: 1 = cast ranks, 2 = Crab/land and Oboro timing,
+// 4 = searched cycling.
+// Each setting needs its own process because this is an EnvInt, not a per-job arm.
+static int MillReviewedParts()
+{
+    static const int s_parts = EnvInt("MTG_MILL_REVIEWED_PARTS", 7);
+    return MillReviewedOrderOn() ? (s_parts & 7) : 0;
+}
+
 int MillProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
 {
-    if (!MillReviewedOrderOn()) { return GenericProvider::CastOrderRank(s, def); }
+    if (!(MillReviewedParts() & 1)) { return GenericProvider::CastOrderRank(s, def); }
     const std::string& name = def.card.m_name.str();
     if (name == "Ruin Crab")                { return 10; }
     if (name == "Hedron Crab")              { return 11; }
@@ -2251,7 +2261,7 @@ int MillProvider::CastOrderRank(const GameState& s, const CardDefinition& def) c
 
 const char* MillProvider::CastOrderTierName(int rank) const
 {
-    if (!MillReviewedOrderOn()) { return GenericProvider::CastOrderTierName(rank); }
+    if (!(MillReviewedParts() & 1)) { return GenericProvider::CastOrderTierName(rank); }
     switch (rank)
     {
         case 10: return "RUIN CRAB: before the land entry";
@@ -2269,15 +2279,15 @@ const char* MillProvider::CastOrderTierName(int rank) const
     }
 }
 
-bool MillProvider::CastOrderTotalByName() const { return MillReviewedOrderOn(); }
-bool MillProvider::OrderOpaqueCastsByRank() const { return MillReviewedOrderOn(); }
-bool MillProvider::LandEntrySpotsRule(const GameState&) const { return MillReviewedOrderOn(); }
+bool MillProvider::CastOrderTotalByName() const { return (MillReviewedParts() & 1) != 0; }
+bool MillProvider::OrderOpaqueCastsByRank() const { return (MillReviewedParts() & 1) != 0; }
+bool MillProvider::LandEntrySpotsRule(const GameState&) const { return (MillReviewedParts() & 2) != 0; }
 bool MillProvider::LandSearchActivationsTrail(const GameState&) const { return false; }
-bool MillProvider::CyclesAreSearched() const { return MillReviewedOrderOn(); }
+bool MillProvider::CyclesAreSearched() const { return (MillReviewedParts() & 4) != 0; }
 
 std::vector<std::string> MillProvider::SearchedCycleSources(const GameState& s) const
 {
-    if (!MillReviewedOrderOn()) { return {}; }
+    if (!(MillReviewedParts() & 4)) { return {}; }
     for (const Card& card : s.ActivePlayer().hand)
     {
         if (card.m_is_staged || card.m_name != "Fractured Sanity") { continue; }
@@ -2292,7 +2302,7 @@ std::vector<std::string> MillProvider::SearchedCycleSources(const GameState& s) 
 bool MillProvider::PlanMoveOrderFront(const GameState& s, const std::vector<Action>& cands,
                                      const std::vector<int>& sel, bool /*projected_lethal*/) const
 {
-    if (!MillReviewedOrderOn()) { return false; }
+    if (!(MillReviewedParts() & 4)) { return false; }
     const bool visions_held = std::any_of(s.ActivePlayer().hand.begin(), s.ActivePlayer().hand.end(),
         [](const Card& card) { return card.m_name == "Visions of Beyond"; });
     if (!visions_held) { return false; }
@@ -2344,7 +2354,7 @@ bool MillProvider::OffersSelfBounce(const GameState& state, const CardDefinition
     // The reviewed action table keeps the earlier bounce line when a held
     // land would otherwise suppress it: bounce now, cast a Crab, then replay
     // Oboro for another entry is a searched timing choice.
-    if (MillReviewedOrderOn()) { return true; }
+    if (MillReviewedParts() & 2) { return true; }
     for (const Card& held : state.players[state.active_player_index].hand)
     {
         const CardDefinition* held_def = CardDatabase::Instance().LookupCached(held);

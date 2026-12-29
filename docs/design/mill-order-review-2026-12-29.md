@@ -9,6 +9,11 @@ adopted. The focused order and cycle-to-Visions tests passed (48/48
 assertions). The first 300-standard / 150-2HG paired pilot improved net
 win turns but had 12 slower games and used 62% / 37% more CPU; exact
 replays and CPU work are pending.
+The CPU diagnosis can set `MTG_MILL_REVIEWED_PARTS` in a separate process:
+bit 1 is the cast ranks, bit 2 the Crab/land and Oboro timing, and bit 4 searched
+Fractured Sanity cycling. The default value 7 retains the complete
+approved trial; zero isolates the inherited behavior while the order
+flag is on. This is an ablation control, not adoption of a partial order.
 The same-plan cycle seed still resolves after its casts; the trial offers and
 prioritizes a standalone cycle followed by a breakpoint re-solve, which can
 cast Visions on the post-cycle board. The focused scenario confirms that
@@ -65,3 +70,23 @@ standard and 2HG play with only the order flag varied, replay slower
 games at depth 8/unlimited budget, and run the scoped oracle and viewer
 checks. Keep the arm off if the complete order loses at the shipped
 setting.
+
+## Component attribution (50 standard + 50 2HG paired games)
+
+`MTG_MILL_REVIEWED_PARTS=0` with the order flag on was byte-identical
+to the inherited off arm in both cells. Mask 7 reproduced the original
+complete pilot's digests and work units in both cells. Thus the
+measurement switch preserves both endpoints.
+
+| Mask | Component | Standard work vs inherited | 2HG work vs inherited | Faster / slower games (standard; 2HG) |
+|---:|---|---:|---:|---|
+| 1 | Cast ranks | 0.996x | 0.966x | 4 / 1; 0 / 0 |
+| 2 | Crab/land and Oboro timing | 1.032x | 1.056x | 0 / 1; 0 / 1 |
+| 4 | Searched Fractured Sanity cycling | 1.537x | 1.661x | 4 / 2; 0 / 0 |
+| 7 | Complete order | 1.628x | 1.499x | 10 / 3; 0 / 2 |
+
+Searched cycling accounts for most of the extra work. The complete
+order's other components interact with it, so the ratios do not add.
+These 100 games attribute cost; they do not validate a partial order.
+The full order stays OFF while its 12 slower pilot games are replayed at
+depth 8 and the cycling search is made cheaper.
