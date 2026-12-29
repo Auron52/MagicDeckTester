@@ -2821,11 +2821,13 @@ function autoPassUpkeep(d, commit=pushChoice){
 function autoPassMainContinuation(d, commit=pushChoice){
   const run=S.mainContinuation;
   if(!run?.started || turnKey(d)!==run.turn || !boardPrioritySegment(d) || d.priority_window!=='main'
+      || d.opponent_stack_pending!==false
       || (S.upkeepRun?.items||[]).length || (S.upkeepPlan||[]).length) return false;
   const pass=(d.options||[]).find(o=>o.kind==='pass');
   if(!pass) return false;
-  // A queued line resolves each step before its next step. Native priority
-  // boundaries split the commits, while effect/target choices remain interactive.
+  // Ordinary plans resolve their own spells, including the last one. Opposing
+  // stack entries retain the response board. Older binaries lack that evidence,
+  // so their windows remain interactive rather than guessing who acted.
   d._autoStep=true;
   commit(d,pass.index,pass.label||'Resolve queued spell');
   return true;
@@ -4079,6 +4081,12 @@ async function commitLine() {
   // pending "Pass turn", or advanceTo's commit-turn skip would pass the whole turn on the next
   // frame anyway and the guard would have protected nothing.
   if (passNeedsConfirm()) { S.commitTurn = null; S.commitTurnPasses = 0; return; }
+  if(S.decision?.type==='main_phase' && S.plan.length){
+    S.plan=sequentialMainPlan(S.plan);
+    // Arm before the first commit, including a single/final cast. The first
+    // segment remains the user Undo anchor; its later steps are continuations.
+    S.mainContinuation=S.mainContinuation||{turn:turnKey(S.decision),phase:S.decision.phase,started:false};
+  }
   S.busy=true;
   const btn=$('commit'); if(btn){btn.disabled=true; btn.textContent='Checking…';}
   // A plan holding TWO land drops (a Scale the Heights bonus) is committed as consecutive SEGMENTS:
@@ -4786,6 +4794,14 @@ function orderAuditHtml(oa) {
   if (oa.partial) return `<div class="hint" style="margin-top:6px"><b>Mana check:</b> no verdict — ${esc(oa.partial)}.</div>`;
   return `<div class="hint" style="margin-top:6px"><b>Mana check:</b> no way of tapping this board pays for every spell, `
     + `in this order or any other order tried.</div>`;
+}
+function sequentialMainPlan(plan){
+  const casts=p=>!LB.isPreTap(p) && !['land','le','vial'].includes(p.kind)
+    && ['cast','casttop','castexile'].includes(LB.lineVerb(p));
+  // End each segment at its cast. A following payment tap belongs to the next
+  // segment, exactly where it was queued; leading payments stay with this one.
+  return (plan||[]).map((p,i)=>i>0 && casts(plan[i-1]) && !p.defer
+    ? Object.assign({},p,{defer:true}) : p);
 }
 function priorityBoundaryRoute(plan,v){
   const boundary='priority is required before the remaining queued steps; commit the prefix first';

@@ -1412,12 +1412,25 @@ Ring bearer designation reuses the board `sacrifice` chooser with
 loot reuses mandatory `discard`, and Galadriel uses `scry`. Ring progress and
 object designation are visible in live boards and saved phase snapshots.
 Cast payoffs, Ring ETB and Portent delayed draws use actual stack entries. The
-existing `upkeep_priority` board response plan also serves main-phase stack windows;
-instants can be cast before a Ring temptation resolves. Queued main lines retain their
-remaining steps across these boundaries, validating each prefix on its actual board.
+existing `upkeep_priority` board response plan also serves main-phase stack windows.
+An ordinary main plan casts and resolves one spell at a time, including its final or
+only spell. Its later actions remain queued in the declared order; each prefix is
+validated on the board reached after the preceding spell resolves. Leading mana
+payments, stated rest and untap demand travel with their actual committing segment.
+Creating a plan does not request holding priority or responding to one's own spells.
+Explicit response plans remain available when the opponent has a stack action.
+Rare deliberate responses to one's own spell or ability may eventually need an
+explicit in-response plan marker (for example, the Parallax Wave/Opalescence
+permanent-exile interaction). USER identified this as future design, not the meaning
+of an ordinary plan; Enchanted Evening now belongs to the 1v1 control branch. No new
+marker is implemented here, and the existing response board remains available.
 Resolving the earlier spell can still ask for its targets or Ponder/scry choices;
-those choices are never replaced by an automatic pass. Undo stops the continuation. Bearers and Galadriel
+those choices are never replaced by an automatic pass. The additive priority-frame
+`opponent_stack_pending` boolean checks every stack entry's controller, including an
+opposing entry below our own response. Automatic plan resolution requires explicit
+`false`; older binaries without this field retain interactive main response windows.
+Undo and Clear stop the continuation. Bearers and Galadriel
 scry choices are enumerated from the live resolution state. Payment-owned search
 menus leave numerical mana allocation to the shared payer, including Cascade
 Bluffs; explicit human manual taps remain available. Token metadata and mandatory
-effect payloads remain automatic; their response windows are interactive.
+effect payloads remain automatic; opposing response windows are interactive.

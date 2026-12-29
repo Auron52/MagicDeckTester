@@ -1949,7 +1949,7 @@ async function testCantripsUpkeepFlow() {
 function testMainPriorityBoard(win) {
   const st=S(win), fails=[], chk=(ok,msg)=>{if(!ok) fails.push(msg);};
   const d={type:'upkeep_priority',decision_index:1101,priority_window:'main',turn:4,phase:'pre_main',
-    stack_size:1,me:{life:20,library_size:40,graveyard:[],hand:[
+    stack_size:1,opponent_stack_pending:false,me:{life:20,library_size:40,graveyard:[],hand:[
       {name:'Lightning Bolt',num:29,kind:'nonpermanent'},
       {name:'Ponder',num:41,kind:'nonpermanent'}],battlefield:[
       {name:'Island',num:18,idx:0,is_land:true,taps:'U'},
@@ -2014,6 +2014,10 @@ function testMainPriorityBoard(win) {
       'continuation auto-selected a mandatory trigger order');
   chk(!win.autoPassMainContinuation({...d,turn:5},pass),
       'continuation auto-passed a later turn');
+  chk(!win.autoPassMainContinuation({...d,opponent_stack_pending:true},pass),
+      'ordinary plan skipped an opposing stack action');
+  chk(!win.autoPassMainContinuation({...d,opponent_stack_pending:undefined},pass),
+      'older binary without stack ownership metadata silently skipped a response');
   st.upkeepPlan=[{kind:'spell'}];
   chk(!win.autoPassMainContinuation(d,pass),'continuation overtook a staged response');
   st.upkeepPlan=[];
@@ -2029,11 +2033,83 @@ function testMainPriorityBoard(win) {
       'priority route hid a different validation failure');
   chk(!win.priorityBoundaryRoute(original.slice(0,1),verdict),
       'priority route retried a line with no splittable suffix');
+  const leading={kind:'pretap',name:'Island',num:18,color:'U'};
+  const between={kind:'pretap',name:'Sulfur Falls',num:56,color:'U'};
+  const ordered=[leading,original[0],between,original[1]];
+  const sequential=win.sequentialMainPlan(ordered);
+  const parts=win.LineBuild.segmentParts(sequential);
+  chk(parts.length===2 && parts[0].length===2 && parts[0][0]===leading && parts[0][1]===original[0]
+      && parts[1][0].num===56 && parts[1][1]===original[1],
+      'proactive one-spell segmentation moved a leading or interleaved payment tap');
+  chk(JSON.stringify(win.sequentialMainPlan(sequential))===JSON.stringify(sequential),
+      'proactive one-spell segmentation changed an already split queue');
   st.mainContinuation=null;
   return fails;
 }
 
-async function testCantripsMainPriorityFlow() {
+async function testSequentialPlanPaymentPins() {
+  const win=buildDom(), fails=[], chk=(ok,msg)=>{if(!ok) fails.push(msg);};
+  try {
+    await settle(win);
+    const st=S(win), lines=[], commits=[], originalFetch=win.fetch;
+    const d={type:'main_phase',decision_index:1201,main_ordinal:17,turn:4,phase:'pre_main',
+      me:{life:20,library_size:40,graveyard:[],hand:[
+        {name:'Lightning Bolt',num:29,kind:'nonpermanent',cost:'{R}'},
+        {name:'Ponder',num:41,kind:'nonpermanent',cost:'{U}'}],battlefield:[]},
+      opponent:{life:21,battlefield:[]},plans:[]};
+    Object.assign(st,{decision:d,prev:null,over:false,busy:false,plan:[
+      {kind:'pretap',name:'Sulfur Falls',num:56,color:'R'},
+      {name:'Lightning Bolt',kind:'nonpermanent',num:29},
+      {kind:'pretap',name:'Island',num:18,color:'U'},
+      {name:'Ponder',kind:'nonpermanent',num:41}],
+      choices:[],steps:[],history:[],checkpoints:[],castOrder:{},
+      rest:[{kind:'atk',name:'Guttersnipe',num:14}],restKey:win.turnKey(d),
+      mainContinuation:null,segmentsLeft:0,upkeepRun:null,upkeepPlan:[]});
+    // Keep the production commit/advance/pin path; only the engine verdict and
+    // subsequent frame transport are supplied by this DOM fixture.
+    win.fetch=(url,opts)=>{
+      if(url==='/api/step') throw new Error('payment-pin fixture must not invoke an engine');
+      if(url!=='/api/validate') return originalFetch(url,opts);
+      const body=JSON.parse(opts.body), n=lines.length;
+      lines.push(body.line);
+      const card=n===0?'Lightning Bolt':'Ponder';
+      return Promise.resolve({ok:true,json:()=>Promise.resolve({kind:'validation',verdict:'accept',
+        plan_index:7+n,matched_summary:'cast '+card,
+        matched_plans:[{index:7+n,actions:[{card,is_cast:true}],cast_order_canonical:[card]}]})});
+    };
+    win.step=()=>commits.push(JSON.parse(JSON.stringify({choices:st.choices,castOrder:st.castOrder})));
+    await win.commitLine(); await settle(win);
+    chk(lines.length===1 && commits.length===1,'first prefix did not validate and commit exactly once');
+    const first=st.castOrder['17']||[];
+    chk(first.includes('tap=Sulfur Falls#56:R') && first.includes('cast=Lightning Bolt') &&
+        !first.includes('tap=Island#18:U') && !first.includes('cast=Ponder'),
+        'first committed pin misplaced a payment or cast from the second segment');
+    chk(first.includes('need=U') && first.includes('rest=cast/41//Ponder') &&
+        first.includes('rest=atk/14//Guttersnipe'),
+        'first committed pin lost later-spell demand or the planned attack');
+    chk(lines[0]?.split(';seq=')[1]===first.slice(1).join('|'),
+        'first validation and actual commit disagree on tap/need/rest order');
+    chk(st.plan.length===2 && st.plan[0].kind==='pretap' && st.plan[0].num===18 &&
+        st.plan[1].num===41 && st.steps[0]?.auto===false,
+        'first commit lost its remaining payment/cast or its manual Undo anchor');
+    win.advanceTo({...d,decision_index:1202,main_ordinal:18,
+      me:{...d.me,hand:d.me.hand.slice(1)}});
+    await settle(win);
+    const second=st.castOrder['18']||[];
+    chk(lines.length===2 && commits.length===2,'remaining segment did not continue exactly once');
+    chk(second.includes('tap=Island#18:U') && second.includes('cast=Ponder') &&
+        !second.includes('need=U') && !second.includes('rest=cast/41//Ponder') &&
+        second.includes('rest=atk/14//Guttersnipe'),
+        'second commit retained stale spell demand or lost its own payment/planned attack');
+    chk(lines[1]?.split(';seq=')[1]===second.slice(1).join('|'),
+        'second validation and actual commit disagree on tap/rest order');
+    chk(!st.plan.length && st.steps[1]?.auto===true,
+        'final segment was not consumed as the original plan continuation');
+  } finally { win.close(); }
+  return fails;
+}
+
+async function testCantripsMainPriorityFlow(singleCast=false) {
   const win=buildDom(), fails=[], chk=(ok,msg)=>{if(!ok) fails.push(msg);};
   // Saved rejection Cantrips_cod_s1_gi0_t4.json, copied deliberately rather than
   // depending on an untracked user artifact. Logger gameIndex is zero here.
@@ -2052,6 +2128,7 @@ async function testCantripsMainPriorityFlow() {
         traffic.push({url,choices:body.choices.slice(),line:body.line,kind:data.kind,verdict:data.verdict,
           reason:data.reason,decision:d && {type:d.type,source:d.source,phase:d.phase,turn:d.turn,
             decision_index:d.decision_index,priority_window:d.priority_window,
+            opponent_stack_pending:d.opponent_stack_pending,
             pass:(d.options||[]).find(o=>o.kind==='pass')?.index},
           queued:S(win).plan.map(p=>({name:p.name,num:p.num,kind:p.kind}))});
       }
@@ -2074,6 +2151,7 @@ async function testCantripsMainPriorityFlow() {
           'saved prefix did not retain Bolt #29 and Ponder #41');
       st.plan=[{name:'Lightning Bolt',kind:'nonpermanent',num:29},
                {name:'Ponder',kind:'nonpermanent',num:41}];
+      if(singleCast) st.plan.pop();
       win.renderBoard();
       await win.commitLine(); await settle(win);
     };
@@ -2103,7 +2181,14 @@ async function testCantripsMainPriorityFlow() {
         await restore();
         continue;
       }
-      if(['dig','reorder','scry'].includes(d.type) && /Ponder/i.test(d.source||'')) {
+      if(singleCast && d.type==='main_phase' && st.choices.length>prior.length && !st.plan.length) {
+        ponder=d; // the only spell resolved without asking for a self-response
+        chk(d.turn===4 && d.phase==='pre_main','single Bolt advanced past its original main phase');
+        chk(!d.me?.hand?.some(c=>c.num===29) && d.me?.hand?.some(c=>c.num===41),
+            'single Bolt did not resolve independently of the unqueued Ponder');
+        break;
+      }
+      if(!singleCast && ['dig','reorder','scry'].includes(d.type) && /Ponder/i.test(d.source||'')) {
         ponder=d;
         const choices=st.choices.slice();
         await settle(win);
@@ -2119,10 +2204,9 @@ async function testCantripsMainPriorityFlow() {
             'actual main-priority rest point blocks the board');
         const pass=(d.options||[]).find(o=>o.kind==='pass');
         if(pass) {
-          // The last spell has no remaining queued suffix; this is the explicit
-          // user pass needed to reach Ponder's real resolution choice.
-          chk(!st.plan.some(p=>p.name==='Ponder'), 'pending Ponder continuation stopped at optional main priority');
-          win.pushChoice(d,pass.index,pass.label); await settle(win); continue;
+          fails.push('ordinary plan stopped for its own response, including its final spell; metadata='+
+            JSON.stringify(d.opponent_stack_pending));
+          break;
         }
         const trigger=(d.options||[]).find(o=>o.kind==='trigger');
         if(trigger) { win.pushChoice(d,trigger.index,'Test: explicit trigger order'); await settle(win); continue; }
@@ -2149,11 +2233,15 @@ async function testCantripsMainPriorityFlow() {
       break;
     }
     chk(undoChecked,'actual main-priority continuation exposed no automatic tail for the Undo check');
-    chk(!!ponder,'Bolt → Ponder did not reach the mandatory Ponder resolution choice');
+    chk(!!ponder,singleCast?'single Bolt did not resolve back to the main phase':
+      'Bolt → Ponder did not reach the mandatory Ponder resolution choice');
     const boundary=traffic.find(r=>r.url==='/api/step' && r.decision?.priority_window==='main' &&
-      r.queued.some(p=>p.name==='Ponder' && p.num===41));
-    chk(!!boundary,'physical Ponder #41 was not retained through actual main priority');
+      (singleCast || r.queued.some(p=>p.name==='Ponder' && p.num===41)));
+    chk(!!boundary,singleCast?'single Bolt did not exercise actual native priority':
+      'physical Ponder #41 was not retained through actual main priority');
     if(boundary) {
+      chk(boundary.decision.opponent_stack_pending===false,
+          'actual binary lacks explicit own-stack metadata; rebuild PRIMARY before claiming opponent-aware flow');
       const passed=traffic.some(r=>r.url==='/api/step' && r.choices.length>boundary.choices.length &&
         boundary.choices.every((v,i)=>r.choices[i]===v) &&
         r.choices[boundary.choices.length]===boundary.decision.pass);
@@ -2162,7 +2250,10 @@ async function testCantripsMainPriorityFlow() {
     const accepted=traffic.filter(r=>r.url==='/api/validate' && r.verdict==='accept').map(r=>r.line||'');
     const bolt=accepted.findIndex(line=>line.includes('cast=Lightning Bolt') && !line.includes('cast=Ponder'));
     const p=accepted.findIndex((line,i)=>i>bolt && line.includes('cast=Ponder') && !line.includes('cast=Lightning Bolt'));
-    chk(bolt>=0 && p>bolt,'validated commits did not preserve separate Bolt-before-Ponder segments');
+    chk(bolt>=0 && (singleCast ? p<0 : p>bolt),
+        'validated commits did not preserve the one-spell queue and its declared order');
+    chk(!traffic.some(r=>r.url==='/api/validate' && r.verdict==='illegal'),
+        'ordinary spell plan waited for an illegal verdict instead of splitting proactively');
     chk(!S(win).hadReject,'priority segmentation surfaced an illegal verdict to the user');
   } finally { win.close(); }
   return fails;
@@ -3276,15 +3367,21 @@ async function testMorph() {
     if(!fails.length) console.log('✓ upkeep board plans, per-deck opt-in, automatic passes and Undo');
     process.exit(fails.length?1:0);
   }
-  if (process.argv.includes('--only-main-priority')) {
+  if (process.argv.includes('--only-main-priority') || process.argv.includes('--only-main-priority-dom')) {
     let fails;
     try {
       const w=buildDom(); await settle(w);
       try { fails=testMainPriorityBoard(w); } finally { w.close(); }
-      fails.push(...await testCantripsMainPriorityFlow());
+      fails.push(...await testSequentialPlanPaymentPins());
+      if(!process.argv.includes('--only-main-priority-dom')) {
+        fails.push(...await testCantripsMainPriorityFlow());
+        fails.push(...await testCantripsMainPriorityFlow(true));
+      }
     } catch(e) { console.error('main priority: harness error: '+(e.stack||e)); process.exit(2); }
     fails.forEach(m=>console.error('main priority: '+m));
-    if(!fails.length) console.log('✓ main-priority board controls, exact Cantrips queue, required Ponder choice and Undo');
+    if(!fails.length) console.log(process.argv.includes('--only-main-priority-dom')
+      ? '✓ main-priority board controls, opponent/legacy guards and proactive one-spell segmentation (DOM only)'
+      : '✓ main-priority board controls, sequential/single Cantrips casts, required Ponder choice and Undo');
     process.exit(fails.length?1:0);
   }
   if (process.argv.includes('--only-plan-ahead')) {
@@ -3448,7 +3545,7 @@ async function testMorph() {
   }
   {
     let fails;
-    try { fails=await testCantripsMainPriorityFlow(); }
+    try { fails=[...await testSequentialPlanPaymentPins(),...await testCantripsMainPriorityFlow(),...await testCantripsMainPriorityFlow(true)]; }
     catch(e) { console.error('✗ main priority: harness error: '+(e.stack||e)); process.exit(2); }
     if(fails.length) { anyFail=true; console.log(`✗ Cantrips main-priority continuation: ${fails.length} fail`); fails.forEach(m=>console.log('  - '+m)); }
     else console.log('✓ Cantrips Bolt → Ponder retains its continuation across priority, choices and Undo');

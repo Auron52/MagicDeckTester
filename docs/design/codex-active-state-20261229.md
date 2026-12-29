@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 12:54 UTC. This is the short current-state index for
+Updated 2026-12-29 13:11 UTC. This is the short current-state index for
 [the original handoff](claude-to-codex-handoff-20261228.md), whose historical evidence
 and unresolved requirements remain authoritative. This workflow is **not complete**.
 
@@ -19,6 +19,74 @@ engine HOLD after completing development play/replay; its formal gate remains op
 No duplicate global owner, engine launch or shared push. ROOT holds the push lease.
 
 ## Running work and exact next transition
+
+**13:11 sequential plan follow-up validated, landing now:** Rebuilt PRIMARY
+Release75f6392c4288547c09d1f870740e7c5ce30d22190191735ac079cb958db9de18.
+A2 native24360/cell1644 collected0; command0/guard0, all exact build identities
+closed; only main.cpp compilation+link, peak1,974,984KiB/ownswap0/minfree14,126,340KiB.
+Actual `--only-main-priority` PASS native70991: two queued casts and single Bolt
+resolve without own-response stops; Ponder remains interactive, exact order/pins
+and Undo hold. Actual `--only-upkeep` PASS native97313; shared completion cell1649
+collected0 for both. Expanded DOM/transport checks native7558 PASS, node syntax/
+git diff checks PASS. PRIMARY reference scan --fetch native49334 PASS; protected
+benchmark SHA remains c3881193ecb4f7d70ab178b974dcd797c24064254fac0d4a05f1ca8b28403ebb.
+ROOT lands only explicit owned source/client/test/DECISIONS/handoff paths and pushes
+the existing WIP remote branch. User's current browser/interactive game is never
+reloaded or restarted. New engine metadata is available in new games; old binaries
+retain interactive fallback. This UI completion does not complete the ACTIVE
+deck-landings goal; next inspect Curses' heap allocation attribution and repair it.
+
+**13:09 diagnostic failure CLOSED with live heaps; viewer build ACTIVE:** Exact
+gi67 reproduces the within-game burst: RESOURCE.ABORT13:07:08.632018 solely owned
+RSS+swap>=8GiB, tree8,406,004KiB/ownswap0/free8,062,624KiB/PSI.32/.26 normal.
+Strict DONE125/FAILED_PRESERVED_NO_RETRY, no formal credit. Native26094/cell1621
+collected exit1; runner1661485/child1661486/guard1661487 exact IDs all absent.
+Bounded heap dumps at1/2/4/6GiB captured, each~55KiB; Curses owns offline jeprof
+allocation analysis only. Preserve failed outputs; no retry or increased cap inferred.
+
+Independent Curses viewer review found no concrete blocker, receipt
+`codex-viewer-main-sequential-independent-review-curses-20261229/RECEIPT.json`
+f13ecb0704a408d80f48ed267163b627837e21df684077fe53d91f8d03794469.
+Triple added DOM transport checks for both validation/commit pins, later blue mana
+need/rest, interleaved taps and user-first/auto-second Undo anchors; PASS.
+ROOT PRIMARY serializer rebuild now active in
+`build/scratch/codex-viewer-sequential-build-a2-20261229/`, native24360 and verified
+completion cell1644. Canonical `./build.sh release -- --target mtg`, common build
+lock, CPU22/lane1/cap3/floor6/fresh14; memory diagnostic already closed.
+Prior A1 wrapper failed copied-supervisor cap4 preflight assertion before any build
+child or engine; preserved separately, A2 cap3 consistent. No frozen W change.
+Next collect build; run actual focused two-/single-cast Cantrips and upkeep checks,
+review/commit/push follow-up, inspect heap verdict and implement evidenced repair.
+
+**13:04 USER plan semantics follow-up and gi67 diagnostic ACTIVE:** USER clarified:
+“when I create a plan we should be casting one spell at a time. It does not imply
+stack responses”; an explicit “in-response” representation needs later design.
+Parallax Wave/Opalescence is an example to preserve, but Enchanted Evening moved
+to the 1v1 control branch. Do not invent that representation in this fix.
+Triple agent owns follow-up `tools/play/index.html`, `test/viewer_client_check.js`,
+`tools/play/DECISIONS.md` and only `WriteUpkeepPriorityDecisionJson` in `src/main.cpp`.
+Prepared proactive one-cast segmentation includes single/final spells, retains
+payment taps/order/Undo and required effect choices; response-board plans remain.
+Additive `opponent_stack_pending` checks every stack controller; auto-pass requires
+explicit false, with interactive fallback on legacy binaries. DOM checks PASS;
+ROOT must coordinate PRIMARY Release build and real two-/single-cast replay after
+the memory diagnostic resource stage. No PRIMARY build yet; frozen W unchanged.
+Initial Cantrips fix47674dc431 and diagnostic-preparation5a81edb735 are pushed.
+
+ROOT launched the one reviewed diagnostic13:02:35 from frozen W:
+`bash /workspaces/MagicDeckTester/scripts/box_lane.sh --slots 1 --cap-gb 8 -- taskset -c 20 python3 -u /workspaces/MagicDeckTester/build/scratch/codex-triple-gi67-diagnostic-20261229/run.py`.
+298 input and5 recipe hashes PASS immediately before launch; available16,103,972KiB.
+`ROOT-RELEASE.json`6f35bcf1e4363e9baeecedf7aa0befb35f8f6e5d0f2919aa0df3ebb114be64df
+binds one exact seed23261297/gi67/d5b20/T8/defaultTwoDrop/no-spawn diagnostic only.
+Native26094 completion waiter cell1621 actually running/verified; runner1661485/
+start19773149, child1661486/start19773235, guard1661487/start19773235.
+`run/supervision/GUARD.ARMED` verified and heap observer writes phase6 samples.
+No DONE yet; no formal baseline/profile/recovery credit and no retry permission.
+Backup relay795 notified to bind actual identities/markers. ROOT timer1526885
+fired13:03:32; all4agents/exact globals+oldPW+viewer+diagnostic identities audited.
+Next inspect diagnostic completion and sampled heap stacks, then act on evidence;
+do not enlarge cap or silently replace canonical failed A5. Closed-host wake remains
+unavailable; keep the current turn active. User benchmark/decks/oldPW untouched.
 
 **12:54 USER Cantrips main-priority rejection fixed and tested:** Reported artifact
 `logs/play/rejections/Cantrips_cod_s1_gi0_t4.json` remains untouched. Its Bolt29→Ponder41

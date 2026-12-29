@@ -6186,7 +6186,11 @@ static void WriteUpkeepPriorityDecisionJson(std::ostream& os, const GameState& s
     DecisionJson json(os, decision_index);
     json.Type("upkeep_priority").Source(attack ? "Declare attackers" : cleanup ? "Cleanup" : main_phase ? "Main phase" : "Upkeep")
         .Turn(state).Board(state).Str("priority_window", window)
-        .Int("stack_size", static_cast<int>(state.stack.size()));
+        .Int("stack_size", static_cast<int>(state.stack.size()))
+        // Ordinary viewer plans resolve their own casts one at a time. An
+        // opposing entry anywhere below our response still needs human priority.
+        .Bool("opponent_stack_pending", std::any_of(state.stack.begin(), state.stack.end(),
+            [&](const StackEntry& entry) { return entry.controller_index != state.active_player_index; }));
     static constexpr const char* colors[]{"white", "blue", "black", "red", "green", "colorless"};
     const auto searches = GameEngine::UpkeepLandSearchOptions(state);
     json.Array("options", choices.size(), [&](std::size_t i)
