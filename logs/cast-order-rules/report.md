@@ -1706,7 +1706,10 @@ counts (ON versus OFF), then ON/OFF recorded CPU ratio:
 The slower-game replays are queued at exact depth 8, unlimited budget:
 Stompy 2HG gi18; Hydras 2HG gi36/72; Hinata standard
 gi9/111/181/219/279 and 2HG gi87. This pilot supports a larger held-out
-check for Alchemist, Dragonstorm, and Morph. Critter and Heliod changed
+check for Alchemist, Dragonstorm, and Morph. That disjoint 1,000-standard
+and 500-2HG check per deck is queued at
+`build/scratch/reviewed-order-heldout-20261229/` with a frozen copy of
+the same PGO binary. Critter and Heliod changed
 no win turn in the pilot, while Stompy's CPU cost is substantial for its
 small turn gain. Hydras and Hinata cannot be called validated until the
 slower replays recover or their orders are amended.
