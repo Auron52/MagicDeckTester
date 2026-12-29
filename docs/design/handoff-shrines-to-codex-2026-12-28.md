@@ -112,6 +112,8 @@
 
 - At 07:57 UTC the small keep-hand trace batch finished cleanly, 12/12 games, exit 0 (`shrines-land/logs/shrines/keep_ab/trace_changed.{out,err}` and JSON traces). All three curve-only slow seeds keep one-land seven-card hands while baseline, `min2`, and combined mulligan to the same two-land hands. The trace confirms a keep-policy cause for those regressions; it does not decide whether the combined change is beneficial on fresh seeds. Trace waiter cell `1590` is closed.
 
+- At 07:59 UTC the perf build reached its large `src/main.cpp` compile (PID `1919204`, O3) while mutant `TurnSolver` compile PID `1916405` held 3.6 GB RSS and MemAvailable fell below 3 GB. I sent `SIGSTOP` to mutant compiler PID `1916405` and verified state `T` to prevent its memory from growing during `main.cpp`; its shell and waiter cell `1657` stay active. Resume it with `kill -CONT 1916405` after perf `main.cpp` finishes, and verify state `R`. Pilot is 153/160 result lines, including 39 combined/base pairs with net four faster turns and no slower pair; six ultra-long jobs remain.
+
 From the Claude session that analysed Cipher, Panglacial Ramp and Shrines. Written 20:20 UTC. Everything that session was running
 is stopped. Read `CLAUDE.md` first; its rules apply to you too.
 
