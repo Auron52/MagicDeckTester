@@ -793,3 +793,16 @@ and Borderguard after the other Kithkin permanents. The existing
 turn-one Vial candidate heuristic and upkeep charge decision remain
 separate. This is unreviewed, unimplemented and unvalidated; a
 default-OFF arm and focused reveal/entry/Vial checks precede USER review.
+
+## 27. Modern Auras: complete current main-deck draft
+
+`docs/design/modern-auras-order-review-2026-12-29.md` gives each of the
+13 current nonland main-deck cards a distinct position. Hosts precede
+the Auras, unrestricted Auras enable Daybreak Coronet, and Keen Sense
+is attached before combat so its damage draw can open main 2. A
+searched self-Path needs an early exception to avoid enchanting a
+creature about to be exiled. Existing fetch hold and Horizon Canopy dig
+remain separate decisions. The similarly named Auras deck has a
+USER-approved order, but its Light-Paws/Kor watcher dependencies do not
+transfer to this list. The proposal is unreviewed, unimplemented and
+unvalidated; its complete default-OFF arm and A/B are next.
