@@ -1404,7 +1404,7 @@ Fiery Islet draw, Grim Lavamancer activation, Chandra's loyalty choices,
 and the existing Fireblast/spectacle/Incinerator dependencies. It awaits
 USER review; no new Midrange Burn order is enabled.
 
-## 79. Landfall: every slower replay recovered, aggregate holdout queued
+## 79. Landfall: reviewed order validated on disjoint 2HG holdout
 
 The current-source reviewed order's first paired batch had one faster
 and one slower standard game in 1,000 pairs, and two faster and three
@@ -1413,10 +1413,15 @@ gi600 and 2HG gi268, gi322, and gi334 all tied their off-arm win turn
 in exact depth-8/unlimited replays. The 2HG replay of gi268 took about
 44 minutes across the two arms; the other four 2HG arm jobs were quick.
 All replays used the same frozen `mtg.ph4` binary as the paired batch.
-A disjoint 1,000-pair 2HG holdout is queued in
-`build/scratch/landfall-order-current/heldout2hg/` under the small lane.
-The tracker remains at check-validation until that result and any new
-slower replays are classified.
+A disjoint 1,000-pair 2HG holdout in
+`build/scratch/landfall-order-current/heldout2hg/` completed with four
+faster and one slower game, net three turns saved. Its changed game
+indices were 1158 (6→5), 1343 (5→6), 1411 (6→5), 1478 (6→5), and
+1589 (7→6). The only slower game, gi1343, tied at T5 in an exact
+depth-8/unlimited replay in both arms. The reviewed order meets the
+same slower-game recovery criterion as the initial batch and is
+marked validated; the off and on states still produce different
+paths and digests in some tied games.
 
 ## 80. Creatureless Burn: complete action order drafted
 
