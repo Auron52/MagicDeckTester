@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 16:44 UTC. This is the current handoff; work is **not complete**.
+Updated 2026-12-29 16:47 UTC. This is the current handoff; work is **not complete**.
 The [original handoff](claude-to-codex-handoff-20261228.md) and the preserved
 [full dated history](codex-active-state-history-20261229-1502.md) retain all prior
 evidence and rulings. Historical PASS is never current-source PASS.
@@ -26,9 +26,9 @@ Keep the turn active through all dependent stages. Never end merely because a jo
 
 W3 = `/workspaces/MagicDeckTester/.claude/worktrees/triple-dig-lazy-20261229-codex`.
 Clean/pushed branch `codex/triple-dig-lazy-20261229`, current HEAD
-`0b2376b2a524c20c8ee029971d0d7525f88b50b6`, source
-`243cea9b8066830bd2002d3c29fd478d79a78e6b`, cpp
-`6d85dc8f50fb75cc1075d59a9ecd1977468eeb0688a22d84794060ab1b9bd88f`.
+`3e19c4f92f12f013a184fa886c5c33bc1d12bd2b`, source
+`f2f9ce82f54cc8adccaaba9dfea020221fa0262c`, cpp
+`f1649f17a5ffddf47808af96d0c3671738762592d5388ccab844059492f76851`.
 Only shared storage test helper changed since cbdff/sourceb154; production storage
 unchanged. Original failed source/build/units remain preserved historical evidence.
 Both reviewed Python native-exit fixes applied only after old build closure.
@@ -139,20 +139,32 @@ generated halves,13 eager-then-lazy aggregate prices from reused vector capaciti
 reference: layout-free eager clones copyconstruct16; historical lazy-cast barrier
 fresh Synth assignment retains30. Need independent PB_LAZY_DIG0 legacy-barrier
 reference retaining all other fan flags for strict LIVE/EntryHeap/ordered-fan checks;
-by-value/cache-copy remains eager_materialised. Curses owns NEW scratch proposal
-only; ROOT source/build/runtime owner. No assertion removal or production change.
-All dependent runtime HOLD until actual corrected units pass. Standbys/timers live.
+by-value/cache-copy remains eager_materialised. Curses NEW helper-only109line patch
+`codex-triple-storage-oracle-witness-correction-proposal-20261229/`:
+ecdbfc3fcb8f0fb5e0b1ca313f2abf44d97d61caaba7b02e6ffe8214b5bb7d4e,
+receipt55ed98981ccfed47202c1fe91c20c769722840190a7df09d2de42c337db70cc4.
+ROOT fully read diff/analysis/receipt and independently checked same semantics,
+complete group partitions, all strict capacity/price/marker checks retained.
+Applied exact bytes, clean/pushed3e19c4f92f; no production change. NEW canonical
+5target build ACTIVE `codex-triple-observed-oracle-build-20261229/`:
+1003pins locally verified/same4recipes/j2R3, release
+57524b52481ae4215f4d9e34f27ac5e79bd79c816bc13826a7ac3c319502ccc3.
+Outer actual command substitutes observed-oracle-build directory in earlier exact
+box_lane2/cap4/taskset20,21/MTG_BUILD_JOBS2/python3 build.py command.
+Native3948/completion2123 verified, ROOT sole consumer. Five recipe-only NEW scopes
+`codex-triple-observed-oracle-unit{,-eager,-unsearched,-on,-full}-20261229` ready;
+no proposal/release/unit runtime yet. All dependent PGO/gi67 HOLD until actual tests.
+Standbys/timers live; inherited PW/viewer preserved.
 `codex-triple-gi67-oracle-corrected-20261229` remains recipe-only/unactivated.
 Backup file-only relay925 covers builds/units/gi67 markers/global/inheritedPW; new witness build relayed to backup.
 
 ## Exact next stages
 
-1. Diagnostic source0b2376b2a5 build and witness unit fully closed above. Review
-   Curses helper-only observed-oracle correction: preserve actual mixed-half group
-   partitions, fresh second mixed destination, independent old-barrier live reference.
-   Apply/push/canonical rebuild then run all five actual unit scopes and gi67. No
-   dependent PGO until passing gates. Routine reversible tests use existing reviewed
-   execution contracts with ROOT local binding verification, no repeat permission.
+1. Observed helper correction3e19c4f92f pushed; canonical5target build3948/cell2123
+   ACTIVE. Close/review current build, bind actual binary/input receipts into five
+   NEW observed-oracle unit scopes and run sequentially. Preserve any failure; no
+   dependent PGO until all actualunits plus gi67. ROOT locally verifies unchanged
+   execution-contract binding and proceeds without redundant permission.
 2. Fresh canonical focused unit binary: full default suite, separate PB_LAZY_DIG=0,
    separate DIG_SEARCHED_CHOICE=0, explicit PB_LAZY_DIG=1; broad current mtg-test.
    NEW recipe-only directories are
