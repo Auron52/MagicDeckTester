@@ -1426,9 +1426,11 @@ T1 land and dork, then T2 Elder, and does not cast Spider at all in its
 T3 line. Its T4 casts another Elder and Nicol Bolas, winning by combat
 on T5. The divergence begins at T1; the traces alone do not prove
 which order constraint prevents the off line. A reconstructed T3 board
-with the off-arm permanents and hand is queued in
-`build/scratch/fivecolour-order-current/gi724-t3-*-scenario.json` to
-test that line under both order flags. Keep the baseline marked failed
+with the off-arm permanents and visible hand was run under both flags in
+`build/scratch/fivecolour-order-current/gi724-t3-*-scenario.json`.
+Both one-turn scenarios played only Windswept Heath and reported no win;
+their Progenitus filler and one-turn horizon make this probe
+non-discriminating. Keep the baseline marked failed
 until the narrower cause is demonstrated and a repaired order passes a
 fresh paired check.
 
@@ -1449,15 +1451,17 @@ Grace recursion, Speaker's life gate, Jitte equip/gain, and Clue draw.
 It keeps the current phase policy; the USER's broader main-2 split is a
 separate trial. No complete Martyr order is enabled yet.
 
-## 84. Snow: one slower 2HG case awaiting exact replay
+## 84. Snow: full current-source batch complete; one replay pending
 
-The frozen current-source `MTG_SNOW_CAST_ORDER` paired batch has
-finished 1,000 standard pairs with one earlier win (gi408 T7 to T6)
-and no slower wins. The first 450 of 500 2HG pairs have no earlier
-win and one slower win, gi437 T6 to T7. Its exact depth-8/unlimited
-two-arm replay is queued in `build/scratch/snow-order-current/replay.*`
-under the small lane. The final 50 2HG pairs remain in progress. Snow
-stays at check-validation until both complete.
+The frozen current-source `MTG_SNOW_CAST_ORDER` paired batch finished
+1,000 standard pairs with one earlier win (gi408 T7 to T6) and no
+slower wins. All 500 2HG pairs finished with no earlier win and one
+slower win, gi437 T6 to T7; the final 50 pairs tied. Its exact
+depth-8/unlimited two-arm replay is queued in
+`build/scratch/snow-order-current/replay.*` under the small lane.
+Search units are nearly flat (standard 60.50M vs 60.42M off; 2HG
+49.09M vs 48.84M off). Snow stays at check-validation until the
+slower game is replayed.
 
 ## 85. Firebreathing: complete action order drafted
 
@@ -1500,4 +1504,31 @@ nonland names, five land names, and the opaque draw, top/put-back, mana
 choice, and delayed Portent windows. It preserves the USER-approved
 Probe-life, Portent target, and goldfish priority prunes. The full
 payoff-then-cantrip order is a proposal and awaits USER review,
+implementation, and paired validation.
+
+## 90. Treefolk: complete action order drafted
+
+`docs/design/treefolk-order-review-2026-12-29.md` covers all twelve
+nonland names, Forest, Harbinger's full tutor menu, Leaf-Crowned Elder
+kinship, Generous Ent cycling, Scurry Oak evolve, and Guardian's
+pre-combat buff. It awaits USER review, implementation, and paired
+validation.
+
+## 91. Walls: complete action order drafted
+
+`docs/design/walls-order-review-2026-12-29.md` covers all twelve
+nonland names, ten land names, and the Zenith put, Arcades/Wall draw,
+Formation grant and pump, Battlement mana, and Jaddi landfall windows.
+It preserves the USER's existing Zenith target rules and attack policy.
+The full order awaits USER review, implementation, and paired
+validation.
+
+## 92. Merfolk Turns: complete action order drafted
+
+`docs/design/merfolk-turns-order-review-2026-12-29.md` covers all
+thirteen nonland names, four land names, Vial and Seahunter puts,
+Greaves/Sovereign evasion, City growth, Pilgrimage taps, and Prophets
+extra turns. It preserves the USER-approved conditional main-2 and
+Seahunter/Prophets policies and leaves the generic payable-order
+decider in place. The complete cast order awaits USER review,
 implementation, and paired validation.
