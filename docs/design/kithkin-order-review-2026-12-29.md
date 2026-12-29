@@ -1,7 +1,7 @@
 # Kithkin: complete current-list order proposal
 
-**Status:** unreviewed draft. No Kithkin cast-order arm is implemented or
-enabled. The current 60-card main deck has eleven distinct nonland cards
+**Status:** unreviewed draft, implemented behind default-OFF
+`MTG_KITHKIN_ORDER`. The current 60-card main deck has eleven distinct nonland cards
 and no sideboard. It uses one main phase; no card creates a postcombat
 resource. The search still chooses which actions belong in a line.
 
@@ -34,8 +34,30 @@ selection still decides the action set. The Vial charge, Pride's combat
 payment, target choice for Unexpectedly Absent, and creature-type choice
 are decisions on their own surfaces, not extra main-phase casts.
 
-Before USER review: implement all positions behind a default-OFF
-Kithkin arm, test Stalwart reveal preservation, Mimic/Borderguard entry
-ordering, Vial puts, Figure forms, and Mutavault timing. Then run paired
-standard and 2HG play-setting games, replay all slower games at depth 8
-with unlimited budget, and check the oracle census.
+The Release build passed, and `--cast-order-report` prints all eleven
+distinct ranks in the proposed order. A paired shipped-setting pilot
+(depth 6, 30 ms, value-play) ran 200 standard and 100 2HG games per arm.
+Standard: one faster (gi129, turn 5 to 4), three slower (gi74, gi98,
+gi166, each turn 4 to 5), 89 play-digest changes, +3.913% work units and
++4.623% CPU. 2HG: one faster (gi51, turn 6 to 5), none slower, 58
+play-digest changes, -0.331% work units and +0.535% CPU. Exact
+depth-8/unlimited-budget replay of all five changed-turn games tied
+the win turn in both arms. These pilot shifts depend on the budget.
+
+The independent held-out comparison ran 2,000 standard and 1,000 2HG
+pairs at the same shipped setting. Standard: 8 faster, 12 slower (net
++4 win turns), 997 play-digest changes, +2.299% work units and +2.066%
+CPU. 2HG: 4 faster, 9 slower (net +5 win turns), 579 play-digest
+changes, +0.391% work units and +2.745% CPU. Exact depth-8/unlimited
+replay of all 33 changed-turn games tied 32 win turns; standard gi350
+remained slower, turn 4 to 5. In the gi350 trace, the OFF arm casts a
+turn-one Aether Vial, then Vial-puts Stalwart and Knight on subsequent
+turns. The ON arm chooses turn-one Stalwart despite Vial's preferred
+cast rank, casts Vial on turn three, and loses the turn-four kill.
+The order influences plan choice as well as the sequence within a
+chosen plan. This draft is rejected for adoption and remains OFF.
+
+Before a revised proposal is reviewed: account for the gi350 Vial
+decision, test Stalwart/Mimic/Borderguard/Vial/Figure/Mutavault ordering,
+then run a new paired comparison and oracle census. Do not spend effort
+on isolated tie tweaks while other decks still lack full orders.

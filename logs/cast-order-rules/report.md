@@ -787,12 +787,15 @@ unvalidated proposal; measure a default-OFF arm before USER review.
 
 `docs/design/kithkin-order-review-2026-12-29.md` covers all eleven
 distinct nonland main-deck cards, Vial puts, Figure form activations and
-Mutavault animation. It puts Goldmeadow Stalwart early to preserve its
-hand reveal, Metallic Mimic before later Kithkin entries for counters,
-and Borderguard after the other Kithkin permanents. The existing
-turn-one Vial candidate heuristic and upkeep charge decision remain
-separate. This is unreviewed, unimplemented and unvalidated; a
-default-OFF arm and focused reveal/entry/Vial checks precede USER review.
+Mutavault animation. The isolated `wip/kithkin-order-20261229` branch
+implements it default OFF and builds. A 200-standard/100-2HG pilot was
+mixed. The independent 2,000-standard/1,000-2HG held-out check is worse:
+standard 8 faster/12 slower, 2HG 4 faster/9 slower. Depth-8/unlimited
+replay tied 32 of the 33 changed-turn cases; standard gi350 persists at
+T4->T5. Its OFF trace casts a turn-one Vial and Vial-puts two creatures;
+the ON trace casts Stalwart turn one and delays Vial to turn three despite
+Vial's top cast rank. Reject this version for adoption. A revised full
+proposal can be considered after other unordered decks are drafted.
 
 ## 27. Modern Auras: complete current main-deck draft
 
