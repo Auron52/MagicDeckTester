@@ -590,7 +590,7 @@ def gate_provider_policy(deck_path, profile):
     man.write_text(json.dumps({"jobs": [job]}, indent=1))
     rc, out, err = run([BIN, "--batch", str(man)])
     lines = (out + err).splitlines()
-    if rc != 0 and not any(l.startswith("[play]") for l in lines):
+    if rc != 0:
         return Gate("provider_policy", ERROR, True, f"routing batch failed (exit {rc}): {err.strip()[-300:]}")
     flagged = []
     for line in lines:
