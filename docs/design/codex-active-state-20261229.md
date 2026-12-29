@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 22:52 UTC. The existing goal and work remain **ACTIVE**.
+Updated 2026-12-29 23:07 UTC. The existing goal and work remain **ACTIVE**.
 ROOT is sole source integrator, runtime owner, native collector and pusher.
 Do not end this turn or mark the goal complete at an intermediate milestone.
 
@@ -18,7 +18,7 @@ Triple Triad. Cantrips/WildPair already landed. Then authorized Coin/bucket/keep
 work. Donate K17 only after all five landings, repaired FULL order and USER
 acceptance. No early exhaustive keep/value generation.
 
-All four same-Codex agents running at ROOT's fresh22:47 goal/status audit:
+All four same-Codex agents running at ROOT's fresh23:04 goal/status audit:
 ROOT; first standby `continuity_backup`; fallback/reviewer `curses_resume`;
 Triple reviewer `triple_play_s10510003`. One owner. Standby takes over the SAME
 objective only when ROOT ends/inactive. The host scheduler was tested and lacks
@@ -31,13 +31,18 @@ cumulative goal usage for it. Apply the250K handoff rule when actually observabl
   separate22:33:31.856352 two-hour fires audited by NEW Stage4 request2233,
   native68466/cell2869 collected0; freshgoal/all4, source/assets/tools/bootstrap,
   protected refs/files/processes, exact3watchers/runner/guard/children PASS.
-  No pending observations. Nextownership23:03:32, separate2h00:33:32 Dec30.
+  No pending observations. Latest actual23:03:31.817430 ownership fire audited after freshgoal/all4;
+  reviewed live audit native28706/cell2922 collected0/report23:06:37.021581,
+  SHA376ab2190058b6be0259ba68422c3c488cc6ab6d0635162f17b5fe6091f70425.
+  No pending observations/ANALYSIS guarded/protected inputs and processes exact.
+  Nextownership23:33:32, separate2h00:33:32 Dec30.
 - Standby1477214/start15462477: ownership+separate2h audited21:04:37;
-  latest22:44:11.402031fire audited22:44:13; nextownership AND separate23:04:11.
+  latest23:04:11.405883 ownership AND23:04:11.406020 separate2h fires
+  audited23:04:24; nextownership23:24:11/separate01:04:11 Dec30.
   Silent file-only relay1077 closed ONLY after direct verified checks; active
   standby turn now handles45second file checks. No owned native/timer touched.
-- Curses1316224/start14370717: actual22:42fire audited22:42:39;
-  next23:02:16/separate22:59:41.
+- Curses1316224/start14370717: actual23:02fire audited23:02:31 and separate2h22:59:41 audited23:00:12;
+  nextownership23:22:16/separate00:59:41 Dec30.
   Verified replacement file-only relay1722, old1681 closed after verification.
   Resource/tail and archive-copy helpers sealed/reviewed, fallback standby.
   No actual copy/invocation, source or runtime changes.
@@ -75,8 +80,13 @@ Watcher command is the same absolute interpreter, S/continuity.py, mode,
 S/activations/Curses.json, Curses; cwd=S, no interpreter options. Stores are
 `w4_stage4_curses_watch_<mode>_result`. Native launch mappings are also saved in
 ROOT scratch/W4-STAGE4-CURSES-WATCHER-NATIVE-REGISTRATIONS.json (not collections).
-Directly inspect file-only events; cells cover native completion. Next Curses
-ownership22:58:43, separate2h00:28:43 on2026-12-30. ROOT global ownership+two-hour
+Directly inspect file-only events; cells cover native completion. Actual Curses
+ownership22:58:43.147315 audited after freshgoal/all4; reviewed absolute-path
+audit native51523/cell2917 collected0/report23:02:10.293715,
+SHA86742a7e45207a5dfca9deba5e9a5d2aa19c8bf8c98984bbf73ba73dd6aaa72f.
+First relative-request invocation rejected pre-check rc1; failure preserved outside
+runtime, then absolute invocation PASS/no pending observations. No runtime edit.
+Next Curses ownership23:28:43, separate2h00:28:43 on2026-12-30. ROOT global ownership+two-hour
 fires22:33 audited with native68466/cell2869 collected0. New request
 W4-STAGE4-CURSES-LIVE-AUDIT-REQUEST-2233.json SHA
 f76a31ea34c5531cc5b4bea5376bab4b7542650861ff4529deb046fb2aacada0;
@@ -86,11 +96,15 @@ Provider supervision command0/guard0. Analysis root1793221/start23188059,
 guard1793222/start23188060. The1000-game scoring/profile stage is complete.
 All400discard evidence outcomes are complete. The40-game unbounded d3 census
 has39outcomes; finalgi29 remains active, native1793836/start23197941. Actual
-22:48:15 CPU207197ticks versus179001 at22:43:33 proves continued work; one R
-worker1793868/89372ticks. External ROOT scratch/w4-curses-census-progress.jsonl
+23:01:19 CPU285632ticks versus239197 at22:53:35 proves continued work.
+Actual23:06 heartbeat stillgi29/one busyworker/RSS2.6GiB, pressure normal/ownedSwap0. External ROOT scratch/w4-curses-census-progress.jsonl
 records observations. Guard normal/ownedSwap0,
-no ABORT or final DONE. Inputs/admission receipts exist. ROOT next23:03:32,
+no ABORT or final DONE. Inputs/admission receipts exist. ROOT next23:33:32,
 separate00:33:32 Dec30.
+Actual audit tool results saved ROOT scratch/W4-STAGE4-AUDIT-ACTUAL-COLLECTIONS-2307.json.
+PRIMARY reference-safety scan native74103 actually collected0 at22:56; every
+untracked/modified reference protected onorigin/autosave. Checkpoint8899900d70
+pushed to origin/wip/cantrips-ckpt-20261228; user dirty/untracked files untouched.
 
 Next: verify actual admission/provider/analysis progress; on each timer fire
 fresh goal/all4 and reviewed Stage4 live audit. Collect runner and EACH watcher
