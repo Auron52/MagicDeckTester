@@ -30850,6 +30850,29 @@ inline bool DestroyUpToArtEnchPinIllegalOn(const GameState& state, int controlle
     }
     return false;
 }
+// s9fix-rules item 4 (S9__Stompy__EE__01 seq 89-97): THE CAST-TIME TARGET CHECK of a pinned Force of Vigor (CR 601.2c:
+// each target is chosen as the spell is cast and must be on the battlefield then). The typed-destroy post-pass pins the
+// target set on the EMISSION board, and a plan may remove a pinned permanent before the Force is cast -- there, Oblivion
+// Ring's mandatory enters trigger exiled the Sol Ring that "Oblivion Ring + Force of Vigor>FV<Sol Ring>" also pinned, and
+// the Force was cast for {2}{G}{G} and resolved on nothing. A pinned number no longer on the battlefield cannot be
+// chosen, so the pinned cast is not made (nothing paid, the card stays in hand). SOUND: the legal remainder of the set
+// is its own pinned variant ("FV" alone, or the surviving target), so the line folds into an existing one; a number
+// that enters EARLIER in the same plan is on the battlefield by the time this runs. A target still on the battlefield
+// but no longer legal (a lock-entrant set cast before the entrant) keeps the resolution re-check, as before. Unpinned /
+// malformed pins pass (the resolver's own pick). Lockstep: AIEngine::CastSpellFromHand and TurnSolver's apply_one.
+inline bool DestroyUpToArtEnchCastLegal(const GameState& state, const CardDefinition& def, const std::string& pin)
+{
+    if (def.params.destroy_up_to_artifacts_enchantments <= 0) { return true; }
+    std::vector<int> nums;
+    if (!DestroyUpToArtEnchPinTargets(pin, nums)) { return true; }
+    for (int n : nums)
+    {
+        if (std::none_of(state.battlefield.begin(), state.battlefield.end(),
+                         [n](const Permanent& q) { return q.card.m_number == n; }))
+        { return false; }
+    }
+    return true;
+}
 // W1-2 Ajani Vengeant -7 ("Destroy all lands target player controls"): every land `who` controls at resolution, destroyed
 // together (indestructible survives, CR 702.12b); the destroy's watchers fire once, after all of them left.
 inline void DestroyAllLandsOf(GameState& state, int controller, int who, const std::string& src)

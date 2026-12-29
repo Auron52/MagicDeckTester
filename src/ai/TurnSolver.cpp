@@ -87744,6 +87744,17 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             }
             return;
         }
+        // ...nor a pinned Force of Vigor whose pinned target left before the cast (s9fix-rules item 4, CR 601.2c; the
+        // SHARED DestroyUpToArtEnchCastLegal; AIEngine::CastSpellFromHand returns before paying on the same predicate).
+        if (!DestroyUpToArtEnchCastLegal(state, def, tutor_target))
+        {
+            if (sink_stack.empty() && g_play_dropped_cast_sink)
+            {
+                PlayReportDrop(name, PlayDropReasonWanted()
+                    ? name + " has no legal target: its chosen target left the battlefield" : std::string());
+            }
+            return;
+        }
         if (riders.awaken && AwakenLandTargetIndex(state, state.active_player_index, enchant_target) < 0)
         { return; }
         // PITCH EVOKE (Fury "Evoke--Exile a red card from your hand"): the evoke's cost is a hand card.

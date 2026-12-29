@@ -157,6 +157,65 @@ TEST_CASE("Duel sweep 2 fixb EE N1: a Force of Vigor pin naming a land still in 
     CHECK_FALSE(DestroyUpToArtEnchPinIllegalOn(s, 0, *fov, "FV19"));
 }
 
+// s9fix-rules item 4 (S9__Stompy__EE__01 seq 89-97): "Oblivion Ring + Force of Vigor>FV<Sol Ring>" -- O-Ring's
+// mandatory enters trigger exiled the Sol Ring first and the Force was cast for {2}{G}{G} on nothing. A pinned target
+// that is no longer on the battlefield cannot be chosen (CR 601.2c): the pinned cast is not made, nothing is paid and
+// the card stays in hand (the empty set "FV" is its own variant). Both apply worlds read DestroyUpToArtEnchCastLegal.
+TEST_CASE("s9fix-rules item 4: a Force of Vigor pinned to a permanent that left is not cast")
+{
+    Load();
+    const CardDefinition* fov = CardDatabase::Instance().Lookup("Force of Vigor");
+    REQUIRE(fov != nullptr);
+    auto board = []
+    {
+        GameState s = Board();
+        s.players[0].lands_played_this_turn = 1;
+        for (int k = 0; k < 4; ++k) { Put(s, "Forest", 1 + k, 0); }
+        Put(s, "Sol Ring", 46, 1);
+        s.players[0].hand.push_back(Real("Force of Vigor", 20));
+        for (int k = 0; k < 10; ++k) { s.players[0].library.push_back(Real("Forest", 100 + k)); }
+        return s;
+    };
+    auto plan = [&](const GameState& s, const std::string& pin)
+    {
+        Action a;
+        a.kind = Action::Kind::CastFromHand;
+        a.card_name = fov->card.m_name;
+        a.def = fov;
+        a.cost = EffectiveSpellCost(*fov, s, 1);
+        a.hand_index = 0;
+        a.tutor_target = pin;
+        TurnSolver::Plan p;
+        p.actions.push_back(a);
+        return p;
+    };
+    GameState s = board();
+    CHECK(DestroyUpToArtEnchCastLegal(s, *fov, "FV46"));
+    CHECK(DestroyUpToArtEnchCastLegal(s, *fov, "FV"));
+    CHECK_FALSE(DestroyUpToArtEnchCastLegal(s, *fov, "FV46,99"));
+    CHECK(DestroyUpToArtEnchCastLegal(s, *CardDatabase::Instance().Lookup("Lava Spike"), "FV99"));   // not a Force
+    // Control: the Sol Ring is there -- the Force is cast and destroys it.
+    {
+        GameState g = board();
+        TurnSolver::ApplyPlan(g, plan(g, "FV46"), /*is_pre_combat=*/true);
+        CHECK_FALSE(OnBattlefield(g, 46));
+        CHECK(InGraveyard(g, "Force of Vigor"));
+    }
+    // The Sol Ring left first (exiled, as O-Ring's trigger did): the pinned Force stays in hand, its mana unspent.
+    {
+        GameState g = board();
+        Permanent ring = g.battlefield.back();
+        g.battlefield.pop_back();
+        g.exile.push_back(ring.card);
+        CHECK_FALSE(DestroyUpToArtEnchCastLegal(g, *fov, "FV46"));
+        TurnSolver::ApplyPlan(g, plan(g, "FV46"), /*is_pre_combat=*/true);
+        CHECK_FALSE(InGraveyard(g, "Force of Vigor"));
+        REQUIRE(g.players[0].hand.size() == 1);
+        CHECK(g.players[0].hand[0].m_name.str() == "Force of Vigor");
+        CHECK(std::none_of(g.battlefield.begin(), g.battlefield.end(), [](const Permanent& p) { return p.tapped; }));
+    }
+}
+
 TEST_CASE("Duel sweep 2 fixb Hexcatcher 4e: the counter prediction runs on a search copy, never on the real state")
 {
     Load();

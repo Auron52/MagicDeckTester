@@ -13204,6 +13204,9 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     // ...and Needle Drop with no target dealt damage this turn (the SHARED DamagedTargetCastLegal;
     // lockstep twin of apply_one's guard).
     if (!DamagedTargetCastLegal(state, state.active_player_index, *def)) { return; }
+    // ...and a pinned Force of Vigor whose pinned target left before the cast (s9fix-rules item 4; the SHARED
+    // DestroyUpToArtEnchCastLegal; lockstep twin of apply_one's guard).
+    if (!DestroyUpToArtEnchCastLegal(state, *def, tutor_target)) { return; }
     if (riders.awaken && AwakenLandTargetIndex(state, state.active_player_index, enchant_target) < 0)
     { return; }
     // PITCH EVOKE (Fury): the evoke's cost is a hand card (riders.pitch_name). No such card left -> the
