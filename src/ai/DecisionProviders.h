@@ -1639,6 +1639,8 @@ DigOffer DigOfferPrunedToGate();
 class TreasureHuntProvider : public DeckProvider
 {
 public:
+    int         CastOrderRank(const GameState&, const CardDefinition&) const override;
+    bool        OrderOpaqueCastsByRank() const override;
     // STOP EMITTING THE BREAKPOINT CHAIN ARM on this deck (DecisionProvider::BpChainSlotOptIn).
     // The arm reserves a slot for the continuation that CONTINUES the chain; the fleet screen
     // found that case (`past_W`) is 0.29% of all chain applies across the whole suite, and the
