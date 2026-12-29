@@ -3,6 +3,9 @@
 // is played from; MakeForecast (DuelRunner.cpp) builds the lazy maker. Reached only by the duel's race lookahead and
 // the unit tests: goldfish and control games never call in here.
 #include "DuelChannel.h"
+#include "../ai/HeuristicArm.h"
+#include "../ai/SearchBudget.h"
+#include "../ai/TurnSolver.h"
 #include "../core/EnvFlags.h"
 
 #include <algorithm>
@@ -10,6 +13,7 @@
 #include <cstddef>
 #include <memory>
 #include <mutex>
+#include <set>
 #include <vector>
 
 namespace duel
@@ -30,10 +34,65 @@ bool InCards(const std::vector<Card>& z, int number)
 
 bool HandCfOn() { static const bool v = EnvOn("MTG_DUEL_HAND_CF", true); return v; }   // DEFAULT ON; =0 disables
 
-const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const Forecast& fc,
-                                                       std::vector<int>* removed_nums)
+// FCOST R1 (DuelChannel.h ChargeForecastCf). DEFAULT OFF: a play change (a binding budget stops a line's later waves
+// once it has paid for the counterfactual games it read); adoption is the USER's after a held-out A/B. Per job (heurarm
+// FCAST_CF_CHARGE): read on the thread of the decision that reads the forecast, so a duel side's job flags arm it for
+// that side's own searches.
+bool FcastCfChargeOn()
 {
-    if (!fc.removal || !fc.removal->make) { return nullptr; }
+    static const bool env = EnvOn("MTG_FCAST_CF_CHARGE");   // DEFAULT OFF (a re-price: A/B + the USER's call)
+    return heurarm::Flag(heurarm::FCAST_CF_CHARGE, env);
+}
+
+// FCOST S1 / S2 / S3 (logs/duel/forecast-cost.md section 5): the sound folds of the counterfactual selection -- no
+// selection beyond the forecast horizon, the least-burning scan stops at the first burn 0, and the [duel-dev] log no
+// longer forces a lazy alternative. Each is an identity for every result the search reads (see the sites), so DEFAULT
+// ON; =0 restores the full scans (the V2 identity check's control arm, and a bisect handle). Per job for S1 / S2 (heurarm
+// FCAST_SOUND_FOLDS, read on the deciding side's thread); the S3 log site reads it on the duel driver's thread.
+bool FcastSoundFoldsOn()
+{
+    static const bool env = EnvOn("MTG_FCAST_SOUND_FOLDS", true);   // DEFAULT ON; =0 disables
+    return heurarm::Flag(heurarm::FCAST_SOUND_FOLDS, env);
+}
+
+// THE CHARGE (R1). INERT AT AN UNLIMITED BUDGET, by construction: `budget` is TurnSolver::DecisionBudget(), which is null
+// when the decision's budget is unlimited (--budget-ms 0) or no decision frame is open, and the first test returns
+// before anything is touched -- no unit consumed, no cache note, no memo entry. So at an unlimited budget every line
+// reads exactly the counterfactuals it read with the lever off, and nothing the search can find changes: the lever
+// only re-prices work at a finite budget (CLAUDE.md "A BUDGET MAY RE-PRICE WORK, IT MAY NOT MAKE A LINE UNFINDABLE").
+// ONCE PER DECISION AND GAME (P1's rule): the game is computed once per forecast, so a second read in the same decision
+// costs nothing real; the first read pays whether it played the game or found it memoised, so the charge is a function
+// of the decision's own reads (never of which thread or decision happened to play it first). MTG_CACHE_HIT_CHARGE: what
+// a read pays depends on this per-decision set, so a cacheable computation that reaches it is not stored
+// (NoteChargingSubsearch, as P1 and the equip route's walk). Attributed to the census's react_replay bucket (P1's): both
+// are forecast games a lookahead line opened.
+long long ChargeForecastCfTo(SearchBudget* budget, std::uint64_t epoch, const void* id, long long units)
+{
+    if (budget == nullptr) { return 0; }   // unlimited (or no decision frame): inert
+    if (id == nullptr || units <= 0) { return 0; }
+    TurnSolver::NoteChargingSubsearch();
+    struct Paid
+    {
+        std::uint64_t epoch = ~0ULL;
+        std::set<const void*> seen;
+    };
+    static thread_local Paid paid;
+    if (paid.epoch != epoch) { paid.seen.clear(); paid.epoch = epoch; }
+    if (!paid.seen.insert(id).second) { return 0; }
+    TurnSolver::ChargeReactReplayUnits(budget, units);
+    return units;
+}
+
+long long ChargeForecastCf(const void* id, long long units)
+{
+    if (!FcastCfChargeOn()) { return 0; }
+    return ChargeForecastCfTo(TurnSolver::DecisionBudget(), TurnSolver::DecisionEpoch(), id, units);
+}
+
+const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const Forecast& fc,
+                                                       std::vector<int>* removed_nums, CfRead* read)
+{
+    if (!fc.removal || (!fc.removal->make && !fc.removal->make_u)) { return nullptr; }
     bool land_gone = false;
     for (const int n : fc.start_lands) { if (FindOnBf(s, n) < 0) { land_gone = true; break; } }
     // DUEL HIDDEN HAND H3 (FC-DISCARD; MTG_DUEL_HAND_CF, DEFAULT ON): the line's opponent hand against the hand this
@@ -119,9 +178,15 @@ const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const
     // returns. Built once, outside the map lock (a build plays a forecast game).
     std::call_once(entry->once, [&]
     {
-        entry->turns = ra.make(removed);
+        if (ra.make_u) { entry->turns = ra.make_u(removed, &entry->units); }   // FCOST R1: metered
+        else { entry->turns = ra.make(removed); }
         ra.made.fetch_add(1, std::memory_order_relaxed);
     });
+    if (read != nullptr)
+    {
+        read->id = entry.get();   // the set's one game (entries are never erased while the forecast lives)
+        read->units = entry->units;
+    }
     return &entry->turns;   // the entry lives in the cache as long as the forecast does
 }
 

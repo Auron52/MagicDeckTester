@@ -2,6 +2,10 @@
 // opponent graveyard / hand / player-attachment state on the duel wire (DuelChannel.h ZoneView, DuelWire).
 #include <doctest/doctest.h>
 
+#include "ai/ForecastTurnPool.h"
+#include "ai/GameWorkMeter.h"
+#include "ai/HeuristicArm.h"
+#include "ai/SearchBudget.h"
 #include "cards/CardDatabase.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
@@ -10,6 +14,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -613,4 +618,291 @@ TEST_CASE("W3-LDF review: DiffZones names a sample hand card taken outside the r
         CHECK(notes.empty());
     }
     duel::t_zone_gap = nullptr;
+}
+
+
+// ==== FCOST (logs/duel/forecast-cost.md; logs/duel/fcost-impl.md): the forecast-cost folds and re-prices ====
+namespace
+{
+// A per-job lever override for the scope of one block (heurarm::t_arm is this thread's job arm).
+struct ArmScopeFc
+{
+    heurarm::Slot slot;
+    std::int8_t saved;
+    ArmScopeFc(heurarm::Slot s, int v) : slot(s), saved(heurarm::t_arm[s]) { heurarm::t_arm[s] = static_cast<std::int8_t>(v); }
+    ~ArmScopeFc() { heurarm::t_arm[slot] = saved; }
+};
+
+// What a lookahead turn left on our state: alive, our life, the battlefield's numbers (sorted).
+struct OutcomeFc
+{
+    bool alive = false;
+    int life = 0;
+    std::vector<int> bf;
+    bool operator==(const OutcomeFc& o) const { return alive == o.alive && life == o.life && bf == o.bf; }
+};
+OutcomeFc RunHookFc(GameState a)
+{
+    OutcomeFc o;
+    o.alive = duel::LookaheadOpponentCombat(a);
+    o.life = a.players[0].life;
+    for (const Permanent& p : a.battlefield) { o.bf.push_back(p.card.m_number); }
+    std::sort(o.bf.begin(), o.bf.end());
+    return o;
+}
+
+// The opponent's board now: Forest #20, and the noncreature permanents `engines`; the forecast's `turns` rounds.
+struct FcFixture
+{
+    duel::PublicView v;
+    duel::Forecast fc;
+    std::map<int, int> alt_calls;   // engine number -> games played
+    int removal_calls = 0;
+};
+duel::ForecastTurn TurnFc(const duel::PublicView& end, int burn)
+{
+    duel::ForecastTurn ft;
+    ft.end = end;
+    ft.burn = burn;
+    return ft;
+}
+// `alt_end(n)`: the end board of engine n's counterfactual (its burn in `alt_burn`), 3 rounds, metered at 4000 units.
+std::unique_ptr<FcFixture> MakeFcFixture(const std::vector<int>& engines, const std::map<int, int>& alt_burn,
+                                         const std::map<int, int>& alt_body, int horizon)
+{
+    auto f = std::make_unique<FcFixture>();
+    GameState now = FreshLdf();
+    PutLdf(now, "Forest", 20, CardType::Land);
+    for (int n : engines) { PutLdf(now, "Engine", n, CardType::Enchantment); }
+    f->v = duel::Snapshot(now);
+    f->fc.base_turn = 3;
+    f->fc.horizon = horizon;
+    for (const duel::PubPerm& pp : f->v.perms) { f->fc.start.push_back(pp.perm.card.m_number); }
+    f->fc.turns = { TurnFc(f->v, 0), TurnFc(f->v, 0), TurnFc(f->v, 0) };
+    FcFixture* const fx = f.get();
+    for (int n : engines)
+    {
+        GameState g = now;   // the counterfactual's board: without n, with its own new body (if any)
+        g.battlefield.erase(g.battlefield.begin() + FindLdf(g, n));
+        auto body = alt_body.find(n);
+        if (body != alt_body.end()) { PutLdf(g, "Bear", body->second, CardType::Creature, 2, 2); }
+        const duel::PublicView end = duel::Snapshot(g);
+        auto b = alt_burn.find(n);
+        const int burn = b != alt_burn.end() ? b->second : 0;
+        f->fc.alt.push_back(duel::ForecastAlt::MakeLazyMetered(kPL + n, [fx, n, end, burn](long long* units)
+        {
+            ++fx->alt_calls[n];
+            if (units != nullptr) { *units = 4000; }
+            return std::vector<duel::ForecastTurn>{ TurnFc(end, burn), TurnFc(end, 0), TurnFc(end, 0) };
+        }));
+    }
+    f->fc.start_lands = { kPL + 20 };
+    auto ra = std::make_shared<duel::ForecastRemovalAlt>();
+    ra->make_u = [fx](const std::vector<duel::ForecastRemoval>&, long long* units)
+    {
+        ++fx->removal_calls;
+        if (units != nullptr) { *units = 7000; }
+        return std::vector<duel::ForecastTurn>{ TurnFc(fx->v, 0), TurnFc(fx->v, 0), TurnFc(fx->v, 0) };
+    };
+    f->fc.removal = ra;
+    return f;
+}
+// Our state at the opponent's notional turn k of the forecast, with `gone` of its permanents destroyed by our line.
+GameState LineFc(const duel::PublicView& v, const std::vector<int>& gone, int k)
+{
+    GameState a = FreshLdf();
+    a.players[0].life = 10;
+    duel::Project(a, v);
+    for (int n : gone)
+    {
+        const int i = FindLdf(a, kPL + n);
+        REQUIRE(i >= 0);
+        a.players[1].graveyard.push_back(a.battlefield[static_cast<std::size_t>(i)].card);
+        a.battlefield.erase(a.battlefield.begin() + i);
+    }
+    a.turn_number = 3 + k - 1;   // the forecast was made for our turn 3: its turn k follows our turn 3 + k - 1
+    return a;
+}
+void LookaheadFc(const duel::Forecast* fc)
+{
+    duel::t_lookahead = duel::LookaheadCfg{};
+    duel::t_lookahead.unlimited = true;
+    duel::t_lookahead.blocks = duel::Blocks::Searched;
+    duel::t_lookahead.forecast = fc;
+}
+}  // namespace
+
+// FCOST S1: a lookahead turn past the forecast's horizon reads no forecast turn whatever source it selects, so it no
+// longer selects one: a line that removed a permanent (or a land) at notional turn 4 plays no counterfactual game. The
+// outcome of every turn, inside the horizon and beyond it, is the one the full selection gives (MTG_FCAST_SOUND_FOLDS=0).
+TEST_CASE("FCOST S1: no counterfactual is selected or played beyond the forecast horizon; outcomes unchanged")
+{
+    EnsureCardsLoadedLdf();
+    for (const int k : { 4, 6, 2, 1 })
+    {
+        for (const bool land : { false, true })
+        {
+            CAPTURE(k);
+            CAPTURE(land);
+            // Two identical fixtures: one played with the folds (default), one with the full selection.
+            auto on = MakeFcFixture({ 9 }, {}, {}, /*horizon=*/3);
+            auto off = MakeFcFixture({ 9 }, {}, {}, /*horizon=*/3);
+            const std::vector<int> gone{ land ? 20 : 9 };
+            LookaheadFc(&on->fc);
+            const OutcomeFc o_on = RunHookFc(LineFc(on->v, gone, k));
+            const long long alt_used_on = duel::t_lookahead.dev_alt_used;
+            OutcomeFc o_off;
+            {
+                ArmScopeFc arm(heurarm::FCAST_SOUND_FOLDS, 0);
+                LookaheadFc(&off->fc);
+                o_off = RunHookFc(LineFc(off->v, gone, k));
+            }
+            CHECK(o_on == o_off);   // the selection's result is unchanged
+            const int played_on = land ? on->removal_calls : on->alt_calls[9];
+            const int played_off = land ? off->removal_calls : off->alt_calls[9];
+            CHECK(played_off == 1);   // the full selection plays the counterfactual on its first touch, at any k
+            if (k > 3)
+            {
+                CHECK(played_on == 0);      // beyond the horizon: never played
+                CHECK(alt_used_on == 0);    // ...and not counted as read
+            }
+            else
+            {
+                CHECK(played_on == 1);      // inside it: played and read exactly as before
+                CHECK(alt_used_on == 1);
+            }
+        }
+    }
+    // A hand-built forecast (horizon unknown, -1) selects at every k, as before the fold.
+    {
+        auto u = MakeFcFixture({ 9 }, {}, {}, /*horizon=*/-1);
+        LookaheadFc(&u->fc);
+        (void)RunHookFc(LineFc(u->v, { 9 }, 5));
+        CHECK(u->alt_calls[9] == 1);
+    }
+    duel::t_lookahead = duel::LookaheadCfg{};
+}
+
+// FCOST S2: the least-burning scan picks the strictly least-burning missing alternative (board order on ties); a burn
+// sum of 0 cannot be beaten, so it stops there. Engines #9 (burns 5), #10 (0, develops Bear #30), #11 (0, develops Bear
+// #31) all removed: both scans select #10 (its Bear develops, #11's does not), and the fold never plays #11's game.
+TEST_CASE("FCOST S2: the least-burning alternative scan stops at the first burn 0 with the same selection")
+{
+    EnsureCardsLoadedLdf();
+    const std::map<int, int> burn{ { 9, 5 }, { 10, 0 }, { 11, 0 } };
+    const std::map<int, int> body{ { 10, 30 }, { 11, 31 } };
+    auto on = MakeFcFixture({ 9, 10, 11 }, burn, body, 3);
+    auto off = MakeFcFixture({ 9, 10, 11 }, burn, body, 3);
+    LookaheadFc(&on->fc);
+    const OutcomeFc o_on = RunHookFc(LineFc(on->v, { 9, 10, 11 }, 1));
+    OutcomeFc o_off;
+    {
+        ArmScopeFc arm(heurarm::FCAST_SOUND_FOLDS, 0);
+        LookaheadFc(&off->fc);
+        o_off = RunHookFc(LineFc(off->v, { 9, 10, 11 }, 1));
+    }
+    CHECK(o_on == o_off);
+    CHECK(o_on.alive);
+    CHECK(o_on.life == 10);   // #10's counterfactual burns nothing (not #9's 5)
+    CHECK(std::find(o_on.bf.begin(), o_on.bf.end(), kPL + 30) != o_on.bf.end());   // #10's game was the one read
+    CHECK(std::find(o_on.bf.begin(), o_on.bf.end(), kPL + 31) == o_on.bf.end());
+    CHECK(off->alt_calls[9] == 1);
+    CHECK(off->alt_calls[10] == 1);
+    CHECK(off->alt_calls[11] == 1);   // the full scan played #11 and never read it
+    CHECK(on->alt_calls[9] == 1);
+    CHECK(on->alt_calls[10] == 1);
+    CHECK(on->alt_calls[11] == 0);    // the fold stopped at #10's burn 0
+    // Burn 0 first in board order: nothing after it is played.
+    auto first = MakeFcFixture({ 10, 9, 11 }, burn, body, 3);
+    LookaheadFc(&first->fc);
+    (void)RunHookFc(LineFc(first->v, { 9, 10, 11 }, 1));
+    CHECK(first->alt_calls[10] == 1);
+    CHECK(first->alt_calls[9] == 0);
+    CHECK(first->alt_calls[11] == 0);
+    duel::t_lookahead = duel::LookaheadCfg{};
+}
+
+// FCOST R1 (MTG_FCAST_CF_CHARGE): the charge is once per decision and game, and INERT with no finite decision budget --
+// TurnSolver::DecisionBudget() is null at an unlimited budget, as it is here with no decision frame open -- so with the
+// lever on, every line reads exactly what it reads with the lever off. The metered makers carry their game units.
+TEST_CASE("FCOST R1: a counterfactual's charge is once per decision and inert without a finite budget")
+{
+    EnsureCardsLoadedLdf();
+    // The core, with a budget given.
+    int a = 0, b = 0;
+    CHECK(duel::ChargeForecastCfTo(nullptr, 1, &a, 5000) == 0);   // unlimited: nothing
+    SearchBudget budget(1000000);
+    CHECK(duel::ChargeForecastCfTo(&budget, 7, &a, 5000) == 5000);
+    const long long used1 = budget.Used();
+    CHECK(used1 > 0);
+    CHECK(duel::ChargeForecastCfTo(&budget, 7, &a, 5000) == 0);   // the same game, same decision: paid already
+    CHECK(budget.Used() == used1);
+    CHECK(duel::ChargeForecastCfTo(&budget, 7, &b, 3000) == 3000);
+    CHECK(duel::ChargeForecastCfTo(&budget, 8, &a, 5000) == 5000);   // the next decision pays again
+    CHECK(duel::ChargeForecastCfTo(&budget, 8, nullptr, 5000) == 0); // an unmetered / eager alternative
+    CHECK(duel::ChargeForecastCfTo(&budget, 8, &b, 0) == 0);
+    // The public entry: off by default; on, still inert with no finite decision budget.
+    CHECK_FALSE(duel::FcastCfChargeOn());
+    CHECK(duel::ChargeForecastCf(&a, 5000) == 0);
+    {
+        ArmScopeFc arm(heurarm::FCAST_CF_CHARGE, 1);
+        CHECK(duel::FcastCfChargeOn());
+        CHECK(duel::ChargeForecastCf(&a, 5000) == 0);
+        // The hook with the lever on reads exactly what it reads with it off (removal alternative and land set).
+        for (const int gone : { 9, 20 })
+        {
+            CAPTURE(gone);
+            auto on = MakeFcFixture({ 9 }, { { 9, 4 } }, {}, 3);
+            LookaheadFc(&on->fc);
+            const OutcomeFc o_on = RunHookFc(LineFc(on->v, { gone }, 1));
+            auto off = MakeFcFixture({ 9 }, { { 9, 4 } }, {}, 3);
+            OutcomeFc o_off;
+            {
+                ArmScopeFc arm0(heurarm::FCAST_CF_CHARGE, 0);
+                LookaheadFc(&off->fc);
+                o_off = RunHookFc(LineFc(off->v, { gone }, 1));
+            }
+            CHECK(o_on == o_off);
+            if (gone == 9)
+            {
+                CHECK(o_on.life == 6);                   // the counterfactual's burn 4 was read
+                CHECK(on->fc.alt[0].Units() == 4000);    // ...and its game's units travelled with it
+                CHECK(on->fc.alt[0].GameId() != nullptr);
+            }
+            else { CHECK(on->removal_calls == 1); }
+        }
+    }
+    duel::t_lookahead = duel::LookaheadCfg{};
+}
+
+// FCOST R2 (MTG_FCAST_TURN_POOL; ai/ForecastTurnPool.h): inside an armed forecast turn a decision's budget is capped at
+// what the turn's pool has left (never below 1 unit); unarmed, or for an unlimited budget, the limit is unchanged -- so at
+// an unlimited budget the pool can never make a line unfindable.
+TEST_CASE("FCOST R2: the forecast-turn pool caps a finite decision budget and leaves an unlimited one alone")
+{
+    const long long used0 = gamework::t_used;   // this thread's game meter, restored at the end
+    CHECK(fcastpool::CapUnits(18000) == 18000);   // unarmed: unchanged
+    CHECK(fcastpool::CapUnits(0) == 0);           // unlimited: unchanged
+    {
+        const fcastpool::TurnScope pool(54000);
+        CHECK(fcastpool::CapUnits(18000) == 18000);   // the turn's first decision: its full budget
+        CHECK(fcastpool::CapUnits(0) == 0);           // an unlimited budget is never capped
+        gamework::Add(40000);                          // the turn's decisions so far spent 40000
+        CHECK(fcastpool::CapUnits(18000) == 14000);
+        gamework::Add(20000);                          // overspent (a pass may overrun its own budget)
+        CHECK(fcastpool::CapUnits(18000) == 1);        // a spent pool is 1 unit, never 0 (which would mean unlimited)
+        CHECK_FALSE(SearchBudget(fcastpool::CapUnits(18000)).Unlimited());
+        {
+            const fcastpool::TurnScope next(54000);    // the next turn: a fresh pool
+            CHECK(fcastpool::CapUnits(18000) == 18000);
+        }
+        CHECK(fcastpool::CapUnits(18000) == 1);        // restored on exit
+    }
+    {
+        const fcastpool::TurnScope unarmed(0);         // the lever off, or an unlimited model budget: pool_units 0
+        gamework::Add(100000);
+        CHECK(fcastpool::CapUnits(18000) == 18000);
+    }
+    CHECK(fcastpool::CapUnits(18000) == 18000);
+    gamework::t_used = used0;
 }

@@ -4050,8 +4050,25 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
         // (Our permanents that change its development -- the named gap LDF-X-STATIC -- are not covered.)
         csrc.ctr = cfg.forecast->ctr.get();   // W3-HOLD H5: the replays of the forecast this turn reads
         csrc.base = -1;
+        const int k = s.turn_number - cfg.forecast->base_turn + 1;
+        // FCOST S1 (logs/duel/forecast-cost.md S1; MTG_FCAST_SOUND_FOLDS, DEFAULT ON): NO SELECTION BEYOND THE HORIZON.
+        // The source chosen below is read only as (*src)[k - 1] under `k >= 1 && k <= src->size()`, and no source holds
+        // more than Forecast::horizon entries (every game of the forecast is played for `horizon` rounds, one entry per
+        // round). So for k outside [1, horizon] nothing reads the choice, and choosing played a counterfactual game on
+        // its first touch for nothing -- most rollout turns are past forecast turn 3, and that is where Ulamog, Emrakul's
+        // annihilator and Terastodon remove permanents. An identity for every result the search reads: the lazy games
+        // are pure functions charged to no budget (R1 charges only inside the horizon, below), so skipping a read changes
+        // only when, if ever, a game is played. Only the instrumentation counters dev_alt_used / dev_land_alt_used drop
+        // (they no longer count turns that read nothing). The counter-replay read further down is kept as it was: a chain
+        // is created (and its replay played) by the reaction walk inside the horizon, so a read beyond it is a memo hit
+        // that computes nothing -- and it carries P1's charge and cache note, which byte-identity must not move.
+        const int hz = cfg.forecast->horizon;
+        const bool inside = hz < 0 || (k >= 1 && k <= hz);   // hz < 0: a hand-built forecast (unit tests), as before
+        const bool select = inside || !FcastSoundFoldsOn();
         std::vector<int> land_removed;
-        const std::vector<ForecastTurn>* land = RemovalCounterfactual(s, *cfg.forecast, &land_removed);
+        CfRead land_read;
+        const std::vector<ForecastTurn>* land = select ? RemovalCounterfactual(s, *cfg.forecast, &land_removed, &land_read)
+                                                       : nullptr;
         if (land != nullptr)
         {
             src = land;
@@ -4059,9 +4076,15 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
             // PREMERGE-W3 (LDF x HOLD H5): a land counterfactual has no counter counterfactuals of its own, so a returned
             // counter on this line falls back to the H3 struck model (CtrSource::ctr null = none available).
             csrc.ctr = nullptr;
+            if (inside) { ChargeForecastCf(land_read.id, land_read.units); }   // FCOST R1 (inert unless on and budgeted)
         }
-        else
+        else if (select)
         {
+            // FCOST S2 (MTG_FCAST_SOUND_FOLDS): the scan picks the STRICTLY least-burning missing alternative, board order
+            // on ties. Every turn's burn is max(0, ...) (PlayForecast), so a sum of 0 cannot be beaten and no later
+            // alternative replaces it (the comparison is strict): stopping at the first 0 selects exactly what the full
+            // scan selects, without playing the alternatives after it (Enchanted Evening's forecasts always burn 0).
+            const bool stop_at_zero = FcastSoundFoldsOn();
             int src_burn = INT_MAX;
             for (std::size_t ai = 0; ai < cfg.forecast->alt.size(); ++ai)
             {
@@ -4069,7 +4092,9 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
                 if (FindBf(s, fa.num) >= 0) { continue; }
                 int b = 0;
                 for (const ForecastTurn& t : fa.Turns()) { b += t.burn; }
+                if (inside) { ChargeForecastCf(fa.GameId(), fa.Units()); }   // FCOST R1: each game the scan read
                 if (b < src_burn) { src = &fa.Turns(); src_burn = b; csrc.ctr = fa.ctr.get(); csrc.base = static_cast<int>(ai); }
+                if (stop_at_zero && src_burn == 0) { break; }
             }
         }
         if (src != &cfg.forecast->turns) { ++cfg.dev_alt_used; }
@@ -4093,7 +4118,6 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
                 ++cfg.react_ctr_turns;
             }
         }
-        const int k = s.turn_number - cfg.forecast->base_turn + 1;
         csrc.k = k;
         if (k >= 1 && k <= static_cast<int>(src->size()))
         {

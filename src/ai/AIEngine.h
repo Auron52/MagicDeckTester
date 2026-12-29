@@ -9,6 +9,7 @@
 #include "TurnSolver.h"
 #include "TranspositionTable.h"
 #include "SearchBudget.h"
+#include "ForecastTurnPool.h"   // FCOST R2: DecisionBudget()'s forecast-turn cap
 #include <cstdint>
 #include <cstdlib>
 #include <deque>
@@ -416,8 +417,16 @@ private:
     int                      m_lookahead_depth   = 0;
     int                      m_budget_ms         = 0;   // virtual-ms search budget (see SearchBudget)
     long long                m_budget_units_override = -1;   // >0: per-decision budget in raw units (bottoming eval only; see BottomCards)
+    // FCOST R2 (ai/ForecastTurnPool.h): inside a forecast turn with the pool armed, the per-decision budget is capped at
+    // what the turn's pool has left. Unarmed (everywhere but a forecast game with MTG_FCAST_TURN_POOL on) and at an
+    // unlimited budget, CapUnits returns the limit unchanged, so this is exactly the old budget.
     SearchBudget DecisionBudget() const
-    { return m_budget_units_override > 0 ? SearchBudget(m_budget_units_override) : SearchBudget::FromVirtualMs(m_budget_ms); }
+    {
+        if (m_budget_units_override > 0) { return SearchBudget(m_budget_units_override); }
+        const SearchBudget b = SearchBudget::FromVirtualMs(m_budget_ms);
+        const long long capped = fcastpool::CapUnits(b.Limit());
+        return capped == b.Limit() ? b : SearchBudget(capped);
+    }
     // Depth-0 "Sylvan Scrying before the land drop" defer (LandDropAfterHandLandTutor): set when
     // the pre-combat land block holds the drop for a hand-land tutor, consumed (and cleared) by
     // the post-cast play in the same TakeTurn -- never carried across turns.

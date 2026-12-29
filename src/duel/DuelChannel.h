@@ -22,6 +22,7 @@
 
 struct CardDefinition;
 class DecisionProvider;
+class SearchBudget;   // FCOST R1: ChargeForecastCfTo (ai/SearchBudget.h)
 namespace duelresp { class Responder; }   // W3-HOLD: LookaheadCfg::responder (ai/duel/DuelResponse.h)
 
 namespace duel
@@ -957,7 +958,12 @@ struct ForecastAlt
     {
         std::once_flag once;
         std::function<std::vector<ForecastTurn>()> make;
+        // FCOST R1 (logs/duel/forecast-cost.md; MTG_FCAST_CF_CHARGE): the metered maker MakeForecast installs instead of
+        // `make` -- the same game, which also reports its game units (PlayForecast's stats[2]) into `units`, the price a
+        // reading decision pays under R1. Exactly one of make / make_u is set.
+        std::function<std::vector<ForecastTurn>(long long* units)> make_u;
         std::vector<ForecastTurn> turns;
+        long long units = 0;   // the game's units (0: unmetered -- a unit test's maker, or not yet played)
         std::atomic<bool> done{ false };
     };
     int num = 0;                    // the projection number of the removed permanent
@@ -970,13 +976,21 @@ struct ForecastAlt
         Lazy& l = *lazy;
         std::call_once(l.once, [&l]
         {
-            l.turns = l.make();
+            if (l.make_u) { l.turns = l.make_u(&l.units); }
+            else { l.turns = l.make(); }
             l.make = nullptr;
+            l.make_u = nullptr;
             l.done.store(true, std::memory_order_release);
         });
         return l.turns;
     }
     bool Ready() const { return !lazy || lazy->done.load(std::memory_order_acquire); }
+    // FCOST R1: the game units of the alternative's game, valid after Turns() (0 when unmetered or computed up front:
+    // MTG_DUEL_ALT_LAZY=0 meters nothing, so R1 charges nothing on that legacy route).
+    long long Units() const { return (lazy && Ready()) ? lazy->units : 0; }
+    // FCOST R1: the identity of the alternative's one game (shared by every copy), the key of R1's once-per-decision
+    // charge. Null for an alternative computed up front.
+    const void* GameId() const { return lazy.get(); }
     // A lazy alternative of `num`, played by `make` on its first read.
     static ForecastAlt MakeLazy(int num, std::function<std::vector<ForecastTurn>()> make)
     {
@@ -984,6 +998,15 @@ struct ForecastAlt
         fa.num = num;
         fa.lazy = std::make_shared<Lazy>();
         fa.lazy->make = std::move(make);
+        return fa;
+    }
+    // ...and the metered form (FCOST R1): `make` also writes the game's units.
+    static ForecastAlt MakeLazyMetered(int num, std::function<std::vector<ForecastTurn>(long long* units)> make)
+    {
+        ForecastAlt fa;
+        fa.num = num;
+        fa.lazy = std::make_shared<Lazy>();
+        fa.lazy->make_u = std::move(make);
         return fa;
     }
     std::shared_ptr<const ForecastCounterAlts> ctr;   // W3-HOLD H5: this alternative's counter counterfactuals (below)
@@ -1074,9 +1097,13 @@ struct ForecastRemovalAlt
     {
         std::once_flag once;
         std::vector<ForecastTurn> turns;
+        long long units = 0;   // FCOST R1: the game's units (0 when the maker is unmetered)
     };
-    // make(removed): the forecast played without `removed`. Set by MakeForecast; a unit test may set its own.
+    // make(removed): the forecast played without `removed`. A unit test may set its own.
     std::function<std::vector<ForecastTurn>(const std::vector<ForecastRemoval>&)> make;
+    // FCOST R1: the metered maker MakeForecast sets (used instead of `make` when set): the same game, which also writes
+    // its game units.
+    std::function<std::vector<ForecastTurn>(const std::vector<ForecastRemoval>&, long long* units)> make_u;
     // Keyed by (num, dest, pos) of every removal, sorted. Entries are never erased (the returned turns stay valid).
     mutable std::mutex mu;
     mutable std::map<std::vector<std::array<int, 3>>, std::shared_ptr<Entry>> cache;
@@ -1085,6 +1112,12 @@ struct ForecastRemovalAlt
 struct Forecast
 {
     int base_turn = 0;              // our turn_number during the real turn this forecast was made for
+    // FCOST S1 (logs/duel/forecast-cost.md): the number of rounds every game of this forecast was ASKED to play
+    // (MakeForecast's `turns`). The main forecast and every counterfactual (ForecastAlt, ForecastRemovalAlt,
+    // ForecastCounterAlts) is played by PlayForecast with that same `turns`, one entry per round, so none of them holds
+    // more than `horizon` entries, and a lookahead turn k > horizon reads no forecast turn whichever source it selected.
+    // -1 = unknown (a hand-built forecast in a unit test): the hook then selects as it always did.
+    int horizon = -1;
     std::vector<int> start;         // the projection numbers on the board it was made from
     std::vector<ForecastTurn> turns;
     std::vector<ForecastAlt> alt;   // counterfactuals (above); empty unless "develop_alt" is on
@@ -1107,8 +1140,26 @@ struct Forecast
 // counterfactual, or null when the line removed none of the forecast side's starting lands (the caller then reads
 // ForecastAlt / the forecast exactly as before).
 // `removed_nums` (optional) receives the projection numbers of the removals the read was keyed on.
+// `read` (optional, FCOST R1) receives the read game's identity (its cache entry) and game units.
+struct CfRead
+{
+    const void* id = nullptr;
+    long long units = 0;
+};
 const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const Forecast& fc,
-                                                       std::vector<int>* removed_nums = nullptr);
+                                                       std::vector<int>* removed_nums = nullptr, CfRead* read = nullptr);
+// FCOST R1 (logs/duel/forecast-cost.md R1; MTG_FCAST_CF_CHARGE, DEFAULT OFF until its A/B and the USER's call): a
+// removal / land / hand counterfactual game a lookahead line reads INSIDE the forecast horizon is charged to the reading
+// decision's budget at its own game units, once per decision and game -- P1's shape for counter replays
+// (DuelHold.h ChargeCtrReplay). A RE-PRICE, never a gate: with no finite decision budget (TurnSolver::DecisionBudget()
+// is null at an unlimited budget and outside a decision frame) nothing is charged and nothing else happens, so every
+// line reads exactly what it reads with the lever off. Returns the units charged (0 = inert / already paid / off).
+long long ChargeForecastCf(const void* id, long long units);
+// ...its core with the budget and the decision epoch given (the unit test's seam; ChargeForecastCf passes
+// TurnSolver::DecisionBudget() / DecisionEpoch()). Ignores the lever.
+long long ChargeForecastCfTo(SearchBudget* budget, std::uint64_t epoch, const void* id, long long units);
+bool FcastCfChargeOn();     // MTG_FCAST_CF_CHARGE (per job: heurarm FCAST_CF_CHARGE)
+bool FcastSoundFoldsOn();   // MTG_FCAST_SOUND_FOLDS (DEFAULT ON; =0 restores the S1 / S2 / S3 full scans)
 // W3-LDF: apply `removed` to the forecast side's OWN state `st` (player 0 = that side): each starting-board permanent
 // (found by its owner number) leaves the battlefield for its destination; a token ceases to exist. Pure state edit, no
 // triggers (as ForecastAlt's erase: the forecast starts after the removal happened).

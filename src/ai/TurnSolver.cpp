@@ -145898,7 +145898,10 @@ TurnSolver::SearchLine TurnSolver::FullSearchLineHybrid(const GameState& state, 
             const EscalationBudgetChoice ch = ChooseEscalationBudget(shared_rem, budget_ms, esc_pol);
             if (ch.fresh)
             {
-                esc_alloc_budget = SearchBudget::FromVirtualMs(ch.ms);
+                // FCOST R2 (ForecastTurnPool.h, via AIEngine.h): inside a forecast turn with the pool armed, the
+                // escalation's fresh allocation is capped at what the turn has left, as the decision's own budget is
+                // (else the pool would bound the probe but not the escalation). Unarmed: the same limit, byte-identical.
+                esc_alloc_budget = SearchBudget(fcastpool::CapUnits(SearchBudget::FromVirtualMs(ch.ms).Limit()));
                 esc_budget = &esc_alloc_budget;
             }
         }

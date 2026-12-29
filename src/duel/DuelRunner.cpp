@@ -4405,10 +4405,29 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
     const duelhook::CastRecordFn saved_record = duelhook::t_fc_cast_record;
     t_cast_rec = &rec;
     duelhook::t_fc_cast_record = &RecordCast;
+    // FCOST R2 (ai/ForecastTurnPool.h; MTG_FCAST_TURN_POOL, DEFAULT OFF until its A/B and the USER's call): the decisions
+    // of one forecast TURN (an extra turn taken in the same round is a turn of its own, with its own pool) share a pool of
+    // MTG_FCAST_TURN_POOL_MULT x the model's decision budget. Armed only at a FINITE model budget (pool_units stays 0 at
+    // budget_ms <= 0, and CapUnits never caps an unlimited budget), so an unlimited forecast is untouched. Read here, on
+    // the forecast game's thread, which carries the forecast subject's job flags (PrepareForecastThread).
+    static const bool s_pool_env = EnvOn("MTG_FCAST_TURN_POOL");   // DEFAULT OFF (a re-price: A/B + the USER's call)
+    static const double s_pool_mult = []
+    {
+        const char* e = std::getenv("MTG_FCAST_TURN_POOL_MULT");   // value flag (default 3); <= 0 -> 3
+        const double v = (e != nullptr && *e) ? std::atof(e) : 3.0;
+        return v > 0.0 ? v : 3.0;
+    }();
+    long long pool_units = 0;
+    if (heurarm::Flag(heurarm::FCAST_TURN_POOL, s_pool_env))
+    {
+        const SearchBudget model = SearchBudget::FromVirtualMs(ycfg.ModelBudgetMs());
+        if (!model.Unlimited()) { pool_units = std::max(1LL, SearchBudget::SatMulD(s_pool_mult, model.Limit())); }
+    }
     // One turn of the forecast side into `ft` (`rec_turn`: the H5 recorder's turn number, 0 = never struck). `k` is the
     // forecast round (trace only).
     auto play_turn = [&](ForecastTurn& ft, int k, int rec_turn)
     {
+        const fcastpool::TurnScope pool_scope(pool_units);   // FCOST R2: this turn's pool (unarmed at 0)
         cap.ft = &ft;
         cap.combat_dmg = 0;
         const int life0 = st.players[1].life;
@@ -4926,6 +4945,37 @@ void ForecastViewLibrary(PublicView& xv, const GameState& xst, bool y_reads_lib,
     xv.library = HiddenLibrary(xst, fseed ^ 0x46434C4942ull);
 }
 
+// FCOST S3 (logs/duel/forecast-cost.md S3; MTG_FCAST_SOUND_FOLDS, DEFAULT ON): the [duel-dev] line's alternatives of
+// sample 0. It summed fa.Turns() for every one ("the log forces a lazy one"), which played every lazy alternative of
+// sample 0 in every `log: true` batch, defeating the lazy fix there (set7: 126 forced in Cyclone's 53 Enchanted Evening
+// forecast rounds). Now a not-yet-played alternative prints `alt#<n>:lazy`; a played one (or one computed up front,
+// MTG_DUEL_ALT_LAZY=0) prints its burn as before. LOG ONLY: a lazy game is a pure function of the forecast's inputs, so
+// when (or whether) the log plays it changes no game; the duel digests are unchanged. =0 restores the forcing log.
+static std::string DevAltLog(const Forecast& fc)
+{
+    std::string fl;
+    const bool fold = FcastSoundFoldsOn();
+    for (const ForecastAlt& fa : fc.alt)
+    {
+        if (fold && !fa.Ready()) { fl += " alt#" + std::to_string(fa.num - kProjBase) + ":lazy"; continue; }
+        int b = 0;
+        for (const ForecastTurn& ft : fa.Turns()) { b += ft.burn; }
+        fl += " alt#" + std::to_string(fa.num - kProjBase) + ":burn=" + std::to_string(b);
+    }
+    return fl;
+}
+
+// FCOST O1: a side's CPU so far in this duel, by the same sum as its final [duel] / [duel-cost] figure (`finish`): its
+// own pooled thread's CPU since the duel took it plus every scratch booking (mulligan, forecasts and their
+// counterfactuals, pitch, exchange, devil, windows, sweeps). Two readings bracket a half-turn, so the [duel-turn] line
+// can carry the turn's CPU. Log only (cfg.log): runs a no-op read on the side's thread, which changes nothing in play.
+static long long SideCpuSoFarUs(Side& x)
+{
+    long long own = 0;
+    x.thread.Run([&] { own = ThisThreadCpuUs() - x.thread.cpu_base; });
+    return own + x.mull_cpu_us + x.dev_cpu_us + x.pitch_cpu_us + x.xc_cpu_us + x.gd_cpu_us + x.fov_cpu_us + x.sw_cpu_us;
+}
+
 // Y's next `turns` turns, played by a COPY of Y's engine at Y's settings on a COPY of Y's state whose hidden zones are
 // one seeded determinisation, on a scratch thread (Y's own thread-local caches are never touched; the scratch thread's
 // per-game caches are cleared first, as at any game start). The copy's opponent (X) is passive: X's board as it stands.
@@ -4936,6 +4986,7 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
 {
     Forecast fc;
     fc.base_turn = base_turn;
+    fc.horizon = turns;   // FCOST S1: every game below is played for `turns` rounds (DuelChannel.h Forecast::horizon)
     for (const PubPerm& pp : yv.perms) { fc.start.push_back(pp.perm.card.m_number); }
     PooledThread f;
     f.Run([&]
@@ -4994,9 +5045,11 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
                     // First read from any thread (ForecastAlt::Turns: once, synchronised): the side's own thread or
                     // a scratch copy of the side holding this forecast (ScratchModelScope). The CPU is booked under a
                     // lock, since alternatives of one forecast may be first read on different threads.
-                    fa = ForecastAlt::MakeLazy(fa.num,
+                    // FCOST R1: metered -- the game's units (PlayForecast's stats[2]) travel with it, the price a
+                    // reading decision pays under MTG_FCAST_CF_CHARGE. Recording them changes nothing in the game.
+                    fa = ForecastAlt::MakeLazyMetered(fa.num,
                                                [ycfg, yai, alt_st, turns, seed, abandon_units, gi, lazy_cpu_us, sample,
-                                                alt_snaps]()
+                                                alt_snaps](long long* units)
                     {
                         std::vector<ForecastTurn> out;
                         PooledThread t;
@@ -5004,8 +5057,10 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
                         {
                             const long long l0 = ThisThreadCpuUs();
                             PrepareForecastThread(*ycfg, gi);
-                            out = PlayForecast(*ycfg, *yai, *alt_st, turns, seed, abandon_units, sample, nullptr, nullptr,
+                            long long stats[3] = { 0, 0, 0 };
+                            out = PlayForecast(*ycfg, *yai, *alt_st, turns, seed, abandon_units, sample, stats, nullptr,
                                                nullptr, nullptr, alt_snaps.get());
+                            if (units != nullptr) { *units = stats[2]; }
                             TurnSolver::ClearPerGameCaches();
                             BookLazyCpu(lazy_cpu_us, ThisThreadCpuUs() - l0);
                         });
@@ -5037,8 +5092,9 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
                 auto base_st = std::make_shared<const GameState>(st0);
                 const SideConfig* ycfg = Y.cfg;
                 auto ra = std::make_shared<ForecastRemovalAlt>();
-                ra->make = [ycfg, yai, base_st, turns, seed, abandon_units, gi, lazy_cpu_us, sample]
-                           (const std::vector<ForecastRemoval>& removed)
+                // FCOST R1: the metered maker (ForecastRemovalAlt::make_u): the game's units travel with its entry.
+                ra->make_u = [ycfg, yai, base_st, turns, seed, abandon_units, gi, lazy_cpu_us, sample]
+                             (const std::vector<ForecastRemoval>& removed, long long* units)
                 {
                     GameState alt = *base_st;
                     ApplyForecastRemovals(alt, removed);   // the board entries (a hand entry is skipped there)
@@ -5050,8 +5106,10 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
                     {
                         const long long l0 = ThisThreadCpuUs();
                         PrepareForecastThread(*ycfg, gi);
-                        out = PlayForecast(*ycfg, *yai, std::move(alt), turns, seed, abandon_units, sample, nullptr,
+                        long long stats[3] = { 0, 0, 0 };
+                        out = PlayForecast(*ycfg, *yai, std::move(alt), turns, seed, abandon_units, sample, stats,
                                            nullptr, &hand);
+                        if (units != nullptr) { *units = stats[2]; }
                         TurnSolver::ClearPerGameCaches();
                         BookLazyCpu(lazy_cpu_us, ThisThreadCpuUs() - l0);
                     });
@@ -6864,6 +6922,9 @@ DuelResult RunDuel(const DuelConfig& cfg)
             const bool extra_turn = oi > 0 && order[oi - 1] == xp;   // the other side took no turn before this one
             Side& X = *xp;
             Side& Y = (xp == &A) ? B : A;
+            // FCOST O1: both sides' CPU at the half-turn's start (log only), for [duel-turn]'s cpu_ms / dev_ms / opp_cpu_ms.
+            const long long cpu0_x = cfg.log ? SideCpuSoFarUs(X) : 0, cpu0_y = cfg.log ? SideCpuSoFarUs(Y) : 0;
+            const long long dev0_x = X.dev_cpu_us;
             if (dpe_ctl != nullptr && dpe_step(dpe_ht++, round, X))
             {
                 over = true;
@@ -6995,14 +7056,11 @@ DuelResult RunDuel(const DuelConfig& cfg)
                    + std::to_string(ft.extra.back().attackers.size()))
                 + (ft.opp_alt_loss ? " altloss" : "") + "]";
                     }
-                    for (const ForecastAlt& fa : fc->alt)
-                    {
-                        int b = 0;
-                        for (const ForecastTurn& ft : fa.Turns()) { b += ft.burn; }   // (the log forces a lazy one)
-                        fl += " alt#" + std::to_string(fa.num - kProjBase) + ":burn=" + std::to_string(b);
-                    }
-                    Trace("[duel-dev] job=%s gi=%d round=%d by=%s life=%d turns=%zu%s\n", cfg.job, gi,
-                                 round, name(X), xv.life, fc->turns.size(), fl.c_str());
+                    fl += DevAltLog(*fc);   // FCOST S3: a lazy alternative not yet played prints as lazy
+                    // FCOST O1: cpu_ms = the thread CPU of this round's main forecasts (all K samples; the
+                    // counterfactuals read during the turn show in [duel-turn]'s dev_ms).
+                    Trace("[duel-dev] job=%s gi=%d round=%d by=%s life=%d turns=%zu%s cpu_ms=%lld\n", cfg.job, gi,
+                                 round, name(X), xv.life, fc->turns.size(), fl.c_str(), fcpu / 1000);
                 }
             }
             pv.life = ViewLife(Y);
@@ -7469,8 +7527,13 @@ DuelResult RunDuel(const DuelConfig& cfg)
             Y.fov_cpu_pitch_us += Y.resp.fov_cpu_pitch_us;
             if (cfg.log)
             {
-                std::fprintf(stderr, "[duel-turn] job=%s gi=%d round=%d side=%s life=%d/%d opp_view=%d\n", cfg.job,
-                             gi, round, name(X), X.st.players[0].life, Y.st.players[0].life, X.st.players[1].life);
+                // FCOST O1: cpu_ms = the active side's CPU over this half-turn (its own search, its forecast of the other
+                // side and the counterfactuals its lines read, its windows); dev_ms = the forecast part of it (main
+                // forecasts + counterfactuals); opp_cpu_ms = the responder's CPU in the same span (its windows / blocks).
+                std::fprintf(stderr, "[duel-turn] job=%s gi=%d round=%d side=%s life=%d/%d opp_view=%d cpu_ms=%lld dev_ms=%lld "
+                             "opp_cpu_ms=%lld\n", cfg.job, gi, round, name(X), X.st.players[0].life, Y.st.players[0].life,
+                             X.st.players[1].life, (SideCpuSoFarUs(X) - cpu0_x) / 1000, (X.dev_cpu_us - dev0_x) / 1000,
+                             (SideCpuSoFarUs(Y) - cpu0_y) / 1000);
                 for (const std::string& m : applied)
                 { std::fprintf(stderr, "[duel-msg] job=%s gi=%d round=%d from=%s %s\n", cfg.job, gi, round, name(X), m.c_str()); }
                 for (const std::string& m : bounced)
