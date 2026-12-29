@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 14:22 UTC. This is the short current-state index for
+Updated 2026-12-29 14:34 UTC. This is the short current-state index for
 [the original handoff](claude-to-codex-handoff-20261228.md), whose historical evidence
 and unresolved requirements remain authoritative. This workflow is **not complete**.
 
@@ -19,6 +19,48 @@ engine HOLD; its formal play gate remains open.
 No duplicate global owner, engine launch or shared push. ROOT holds the push lease.
 
 ## Running work and exact next transition
+
+**14:33 canonical exact-shell four-target build ACTIVE:** Backup independently
+rehashed all956inputs/4recipes and acknowledged one build. ROOT release14ebc0bd823883a55db1ae9bb20214e9f721db5f85aa14b7434179c9d61a4aad
+passed fresh21,226,276KiB. From W3: `bash /workspaces/MagicDeckTester/scripts/box_lane.sh --slots 2 --cap-gb 4 -- taskset -c 20,21 python3 -u /workspaces/MagicDeckTester/build/scratch/codex-triple-dig-exact-shell-build-20261229/build.py`.
+Native28306/completioncell1831 actually yielded and wait-verified; runner1683708/
+start20317838, ownedroot1683741/start20318363, guard1683742/start20318363 and
+GUARD.ARMED verified. Backup file-only relay863 covers actual identities/markers;
+ROOT is sole native consumer. Build starts467steps; no unit or engine executed yet.
+Next collect strict successful build/binary receipt, then default/eager/unsearched
+focused processes and fullunit process, then one new bounded gi67 observation.
+Four unit runners and `codex-triple-gi67-exact-shell-20261229/` are prepared only,
+with no release/process; diagnostic requires all four closed unit results. Keep
+W3 b6/sourcee48e and all source/build inputs frozen while this stage is active.
+
+ROOT14:33:32 ownership AND separate2h fires audited14:33:56: sameACTIVEgoal/all4agents,
+all9exact global/build/oldPW/viewer identities live; old PW evidence375665CPUticks,
+controllerchild1669191 unchanged and Stage4.done absent. NextROOT15:03:32 ownership,
+separate16:33:32. Closed-host wake remains unavailable; active-session continuation
+and backup remain verified. Candidate b6 is pushed on its existing remote branch.
+
+**14:31 final exact-shell candidate frozen; canonical build release pending:** Clean
+W3 commitb6aeeedf196d382001e44521ac6393cdbd8109aa/sourcee48e2d4cf4370fd2143bd4c95abc5943429ba805
+contains the exact-shell follow-up, strict append capacity/price oracles and ROOT's
+exact current-viewer serializer port. cppfacfc651f3c8413fca73ecb5709eb466a8194294b146d07158289421c73d8ef8,
+headerd2cf unchanged, testa171779f98e501abcb276bc80765eaa3a9f4cf7eb26fdb01b8d205264c1b63ae.
+Independent Curses scoped static CODE PASS; append-test gap is closed. Review directory
+`codex-triple-exact-shell-review-curses-20261229/`, supplemental receipt053a6a90850ed0d6f608af74a34b01865d5ea7b810106c4c370e6277881c4ae1
+binds explicit a75..b6 actual-reviewed.diff5f939a6e. Original receipt and its empty
+diff from the commit/seal race remain preserved. ROOT independently read full diff,
+follow-up test delta and exact main.cpp port. Execution and adoption gates remain owed.
+
+Build proposal `codex-triple-dig-exact-shell-build-20261229/PROPOSED-RELEASE.json`
+f8f5df3e5068928c8c81cb61fc38b4f505659d4047400fa1470b11859a11b0b2 pins956inputs/4recipes,
+ROOT SOURCE-ACCEPTANCEd4aea775f8a822adb10fad5c78598dbcca00d9ccd932b3b59621ac2d30a18e2c.
+Canonical ./build.sh Release targets mtg, focusedunit, gi67diagnostic and fullmtg-test;
+same measured RAM-limited j2/CPU20,21/lane2×cap4=8GiB/fresh14/floor6. Backup rehash/
+actual acknowledgment and fresh ROOT release precede launch. No build or engine yet.
+Old a75 committed source and actual unit/diagnostic executables were separately
+archived BEFORE overwrite at `codex-triple-a75-source-binaries-preservation-20261229/`,
+PRESERVATION3dfcaa9768363f938b10f607203349d957df928265fc27c3a1b5b7000d454b95.
+Next build -> focused default/eager/unsearched and fresh full units -> bounded new
+exact gi67 observation -> current-source PGO/profile sequence. W3 is on source HOLD.
 
 **14:19 patched gi67 CLOSED PASS; exact-shell follow-up now in progress:** Native39624/
 cell1776 collected0; actual winT7. Command0/guard0, all exact runner/child/guard IDs
