@@ -158,6 +158,8 @@ TEST_CASE("EE fix F1: Sink into Stupor on a lone Parallax Wave -- the Wave spend
     { if (o.label.find("before it leaves in response to Sink into Stupor") != std::string::npos) { spends.push_back(&o); } }
     REQUIRE(spends.size() == 3);
     for (const duelresp::Option* o : spends) { CHECK(o->counter == duelresp::Option::Counter::None); }
+    // s9fix-rules item 2: the spell still resolves, so its index targets must be re-found after the exile moved them.
+    for (const duelresp::Option* o : spends) { CHECK(o->remap_spell_targets); }
     const duelresp::Option& all = *spends.front();
     CHECK(all.label.find("Cosi's Trickster") != std::string::npos);
     CHECK(all.label.find("Merfolk Mistbinder") != std::string::npos);
@@ -174,6 +176,9 @@ TEST_CASE("EE fix F1: Sink into Stupor on a lone Parallax Wave -- the Wave spend
     CHECK(AtE(a, kP + 2)->fade_counters == 2);
     REQUIRE(AtE(o, 2) != nullptr);
     CHECK(AtE(o, 2)->fade_counters == 2);
+    // s9fix-rules item 2: the exile moved the Wave's projection, so Sink's ORIGINAL index no longer names it (the
+    // reason remap_spell_targets is required; the driver re-finds the target by card number).
+    CHECK(IdxE(a, kP + 2) != sink.targets.front().permanent_index);
     // Sink resolves: the Wave's projection leaves (bounced); its linked cards come back as new, summoning-sick objects.
     a.active_player_index = 0;
     const int wi = IdxE(a, kP + 2);
