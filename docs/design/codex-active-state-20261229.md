@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 18:57 UTC. This is the current handoff; work is **not complete**.
+Updated 2026-12-29 19:05 UTC. This is the current handoff; work is **not complete**.
 The [original handoff](claude-to-codex-handoff-20261228.md) and the preserved
 [full dated history](codex-active-state-history-20261229-1502.md) retain all prior
 evidence and rulings. Historical PASS is never current-source PASS.
@@ -47,6 +47,24 @@ native19101/cell2339 ACTIVE. Close it correctly; then resolve viewer findings an
 continue the convergence workflow, including any genuinely invalidated stages.
 ROOT references scanner native67063 collected0 at18:53: all refs protected onorigin/
 autosave; gitstatusreferences empty. Viewer never restarted or modified.
+Oko advisory now source-confirmed classifier falsepositive: full legal human
+target resolver/loyalty JSON/board picker exists. No dynamic credit and no broad
+Oko AI completeness claim. Triple prepared UNAPPLIED static audit correction
+`build/scratch/codex-viewer-static-mapping-correction-proposal-20261229/`:
+PREPARATION875e50da56a8792044b27d6cc8a995d2f87f25193e0cb7b84664dee835c9c00b,
+patch4d945052782ebe640b100908389d8a0a65d1ef8fc3c4938253ba53d24fe88852.
+Two audit fixes: add elk_transform to target primitive set; correct set-expression
+precedence that spuriously expected target even on Food-only/nonloyalty cards.
+Four meaningful pure unittest methods actualPASS; originalnegativecontrolexit1/
+fivefailingassertions; patchcheckexit0. ROOT fully read patch/test/README/CHECKS and
+independently rehashed all6 artifacts. W3/source/runtime unchanged. Integrate
+serially with future Misfortunes correction after currentactualrun closure.
+ROOT ownership19:03:32 audited19:03:47: freshACTIVEgoal/all4/actual15currentand
+closed-phaseidentities/W3clean3e19/protectedhashesstable/refsstatusclean/normalPSI/
+ownedSwap0; recordedownership-audits.jsonl. Next19:33:32/separate2h20:33:32.
+BackupownershipAND2h19:04:11 audited19:04:25/all4+goal/exactcurrentIDs; no takeover/
+nativeconsumption. Nextbackupownership19:24:11/separate2h21:04:11. Triple own goal/
+timercell3/all4 audited18:57:18; nextownershipby19:27, no ownedlongcommand.
 
 LATEST18:43: NEW Stage4 longtail scope BOUND and Curses actual runner ACTIVE.
 At18:46 Curses provider preflight and ALL1000/d5 scoring complete, baseline profile
