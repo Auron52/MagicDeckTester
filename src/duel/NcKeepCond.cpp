@@ -166,6 +166,21 @@ bool ConditionedHand(const GameState& s, int player, const std::vector<Card>& po
     for (const StackEntry& e : s.stack)
     { if (e.controller_index == player && e.type == StackEntry::EntryType::Spell) { add(e.source); } }
     for (const Card& c : known_hand) { add(c); }
+    // M IS A SET: ITS ORDER IS THE CARD NUMBER, NOT THE ZONE SCAN (s8fix-eefov item 1; MTG_DUEL_NC_KEEPCOND_SORTED, DEFAULT
+    // ON, =0 restores the zone-scan order). The posterior reads M only as a set, but the cache key and the trials' draws
+    // (`mi`) read it in order, and the scan order follows the ZONE each card is in. So a window candidate that moves a
+    // stamped card between public zones (Force of Vigor destroying a land played from hand: battlefield -> graveyard) drew
+    // a DIFFERENT hidden hand on the same determinisation seed as pass. Common random numbers broke exactly between the
+    // candidates being compared. S8__EE__Cyclone__01 r5 seq 72 (MTG_FOV_DUMP): in every determinisation the leaves that
+    // destroyed Cascade Bluffs or a Mountain (stamped) carried another hand than pass, the one that destroyed the fetched
+    // Steam Vents (unstamped) the same hand. The window picked FoV-on-two-lands by ONE determinisation's outcome
+    // (6 -> 7), a det in which pass's hand walked into Emrakul and the lands lines' hands did not. Sorting makes the trial
+    // set a function of the evidence set alone: the same distribution, now paired across candidates (sound).
+    static const bool s_sorted = EnvOn("MTG_DUEL_NC_KEEPCOND_SORTED", true);
+    if (s_sorted)
+    {
+        std::sort(M.begin(), M.end(), [](const Card* a, const Card* b) { return a->m_number < b->m_number; });
+    }
     const int m = static_cast<int>(M.size());
     const int P = static_cast<int>(pool.size());
     const int H = static_cast<int>(hu);

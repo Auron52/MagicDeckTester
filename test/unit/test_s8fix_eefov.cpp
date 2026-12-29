@@ -3,6 +3,8 @@
 //   1  S8__EE__Cyclone__01 seq 72: the after-cast window on Unpredictable Cyclone pitched Force of Vigor on two LANDS; the
 //      window's leaf plays the rest of Cyclone's turn with no response windows, so a held Force could never meet the cycle.
 //      MTG_DUEL_LEAF_CYCLE_FOV (DEFAULT OFF, a playout rule): the leaf's responder destroys the replacer at a replaced cycle.
+//      MTG_DUEL_NC_KEEPCOND_SORTED (DEFAULT ON, sound): the keep-conditioned hidden hand no longer changes when a candidate
+//      moves a stamped card between public zones, so the window compares its candidates on paired samples.
 //   3  S8__EE__Cyclone__00 seq 43-44: the development forecast built no counterfactual for the Cyclone that EE's own
 //      Opalescence animates (it read as a creature), so Force of Vigor on it changed nothing in any world.
 //      MTG_DUEL_FC_ALT_ANIMATED (DEFAULT ON): the counterfactual test reads the printed card.
@@ -12,6 +14,7 @@
 #include <doctest/doctest.h>
 
 #include "ai/DecisionProviders.h"
+#include "ai/MulliganProfile.h"
 #include "ai/TurnSolver.h"
 #include "ai/duel/DuelProviders.h"
 #include "ai/duel/EnchantedEveningDuel.h"
@@ -20,7 +23,9 @@
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
 #include "duel/DuelChannel.h"
+#include "duel/NcKeepCond.h"
 
+#include <algorithm>
 #include <optional>
 #include <string>
 #include <vector>
@@ -271,4 +276,102 @@ TEST_CASE("s8fix-eefov item 1: the leaf's responder meets a replaced cycle with 
         CycleBoard(xs, ys, true, false, /*cyclone=*/false);
         CHECK_FALSE(duel::DuelLeafCycleFovForTest(xs, ys, wraith, nullptr));
     }
+}
+
+// ---- item 1 (second half): the keep-conditioned hidden hand is paired across candidates ----------------------------------
+// S8__EE__Cyclone__01 r5 seq 72 (MTG_FOV_DUMP): inside one determinisation, the leaves whose Force destroyed a land played
+// from Cyclone's hand (stamped m_priv_hand) carried another hidden hand than pass. nckeep::ConditionedHand read its evidence
+// set M in ZONE-SCAN order (battlefield before graveyard), so moving a stamped card between public zones changed the cache
+// key and the trials' draws. MTG_DUEL_NC_KEEPCOND_SORTED (DEFAULT ON) orders M by card number: the same seed now draws the
+// same hand whichever public zone the evidence sits in.
+namespace
+{
+MulliganProfile& EfProfile()
+{
+    static MulliganProfile p = []
+    {
+        MulliganProfile q;
+        q.min_lands = 2;
+        q.max_lands = 5;
+        q.min_playable = 0;
+        q.curve_check = CurveCheck::None;
+        q.stop_at = 4;
+        return q;
+    }();
+    return p;
+}
+struct EfNcFlags
+{
+    bool canon, known, kc, lm;
+    EfNcFlags() : canon(duel::t_nc_canon), known(duel::t_nc_known), kc(nckeep::t_keepcond), lm(nckeep::t_landmiss)
+    {
+        duel::t_nc_canon = true;
+        duel::t_nc_known = true;
+        nckeep::t_keepcond = true;
+        nckeep::t_landmiss = false;
+    }
+    ~EfNcFlags() { duel::t_nc_canon = canon; duel::t_nc_known = known; nckeep::t_keepcond = kc; nckeep::t_landmiss = lm; }
+};
+// Player 0 kept 7 (3 Forests + 4 spells, stamped) and drew nothing, then played two of the Forests. `destroyed`: the
+// FIRST of them (#100) was since destroyed (graveyard), the second (#101) is still on the battlefield.
+GameState EfKeptState(bool destroyed)
+{
+    GameState s;
+    s.active_player_index = 1;
+    s.turn_number = 3;
+    s.m_required_pieces = &EfProfile().required_pieces;
+    static const char* kSpells[] = { "Lightning Bolt", "Llanowar Elves", "Goblin Guide" };
+    std::vector<Card> deck;
+    for (int i = 0; i < 40; ++i) { deck.push_back(i < 10 ? EvCard("Forest", 100 + i) : EvCard(kSpells[i % 3], 100 + i)); }
+    Player& p = s.players[0];
+    const std::vector<int> kept = { 0, 1, 2, 10, 11, 12, 13 };
+    for (int i = 0; i < 40; ++i)
+    {
+        if (std::find(kept.begin(), kept.end(), i) != kept.end()) { continue; }
+        p.library.push_back(deck[static_cast<std::size_t>(i)]);
+    }
+    for (int i : kept)
+    {
+        Card c = deck[static_cast<std::size_t>(i)];
+        c.m_priv_hand = true;
+        if (i == 0 || i == 1)
+        {
+            if (i == 0 && destroyed) { p.graveyard.push_back(c); continue; }
+            Permanent pm;
+            pm.card = c;
+            pm.owner_index = pm.controller_index = 0;
+            s.battlefield.push_back(pm);
+            continue;
+        }
+        p.hand.push_back(c);
+    }
+    p.nc_keep_info = 0x80;   // recorded, on the draw, 0 mulligans
+    return s;
+}
+std::vector<int> EfHandNums(const GameState& s)
+{
+    std::vector<int> r;
+    for (const Card& c : s.players[0].hand) { r.push_back(c.m_number); }
+    std::sort(r.begin(), r.end());
+    return r;
+}
+}  // namespace
+
+TEST_CASE("s8fix-eefov item 1: a stamped card moving between public zones does not change the conditioned hand")
+{
+    EfNcFlags f;
+    int same = 0, n = 0;
+    for (std::uint64_t seed = 1; seed <= 60; ++seed)
+    {
+        GameState a = EfKeptState(false);
+        GameState b = EfKeptState(true);
+        duel::DeterminiseSample(a, 0, seed, 1);
+        duel::DeterminiseSample(b, 0, seed, 1);
+        REQUIRE(a.players[0].hand.size() == 5u);
+        REQUIRE(b.players[0].hand.size() == 5u);
+        same += EfHandNums(a) == EfHandNums(b) ? 1 : 0;
+        ++n;
+    }
+    MESSAGE("same hidden hand on the same seed: " << same << "/" << n);
+    CHECK(same == n);
 }

@@ -1,6 +1,6 @@
 # Duel responder windows: the value of a HELD counter (design, deferred)
 
-Status: DESIGN, not built (s7fix-ce item 2, 2026-12-29). Code read on `wip/ctl-int12` 46c9f370f. Related designs:
+Status: DESIGN, not built (s7fix-ce item 2, 2026-12-29); section 7: the Force-at-the-cycle instance is built behind a default-OFF lever (s8fix-eefov item 1). Code read on `wip/ctl-int12` 46c9f370f. Related designs:
 `duel-hold-vs-deploy.md` (WP-C6: the OWN-turn search's value of open mana; its H4 stage is the window-coherence lever
 `MTG_DUEL_HOLD_WINDOW_EOT`), `duel-control-response-architecture.md` (the exchange), `duel-horizon-and-win-probability.md`
 (objective and horizon).
@@ -87,3 +87,28 @@ counts plies only when a side dies). Belongs with the win-probability horizon wo
 
 The pitched-Force-of-Vigor pattern (Cyclone's own-turn search not pricing EE's free end-step FoV) is the deferred
 "no end-step digit in the own-turn search" design (`duel-own-turn-search-gaps-eot-and-added-permanents.md`).
+
+## 7. set8 evidence: Force of Vigor at the cycle (s8fix-eefov item 1, 2026-12-29)
+
+**The case.** S8__EE__Cyclone__01 r5 seq 72: in the after-cast window on Unpredictable Cyclone, EE pitched Force of Vigor
+on two of Cyclone's lands (`6/0/8/4005/-5000/-16/13 -> 7/0/10/2004/-4993/-73/27`). The Cyclone resolved and the Street
+Wraith cycle (2 life, no mana) walked into Emrakul. The set7 answer, in 4 of 6 games, was the Force at the cycle (the real
+game's `CycleResponse` window destroys the replacer and the cycle just draws). The window's leaf cannot see that answer for
+the reason in section 2: the rest of Cyclone's turn is played with no windows, so the held Force is worth nothing at the
+cycle. The replay (`MTG_FOV_DUMP`, record `logs/duel/s8fix-eefov.md` item 1) also showed a SECOND defect that made the
+pick noise: the candidates were not compared on paired hidden hands (the keep-conditioning evidence set was read in
+zone order; fixed as `MTG_DUEL_NC_KEEPCOND_SORTED`, default ON). After that fix, a land pair can still win the window on
+tier alone (Cyclone's next turn is slower), because the pass leaf still cannot hold the Force for the cycle.
+
+**What was built (option A, applied to Force of Vigor at a replaced cycle).** `MTG_DUEL_LEAF_CYCLE_FOV` (default OFF,
+`DuelRunner.cpp` `LeafCycleResponse`): while `FovForecast` step 1 plays the rest of the active side's turn, a cycle whose
+draw a replacer (`cycle_draw_exile_shared_type_freecast`) would replace meets the responder's Force of Vigor whenever the
+responder still holds one it can pay on its state with the turn's and the leaf's responses paid (mana first, else the
+pitch). The Force destroys the replacer(s) it may legally target, and its cost joins the leaf's responder record. It is a
+playout rule past the window's search (a permitted greedy, like H4's end-step playout), so it needs the duel A/B in
+section 5 step 3 and the USER's ruling before it ships.
+
+**Remainders.** Only the rest of the CURRENT turn (step 1); a Cyclone cast in a later forecast turn meets no Force. A
+counter held for a later spell (Remand on Opalescence, section 1) is still the general option A, not built. If the A/B
+shows the cycle rule helps, the general rule (`MTG_DUEL_WINDOW_HELD_COUNTER`) can reuse the same pattern: a
+response hook installed only inside the leaf, saved and restored around `PlayOutFrom`.
