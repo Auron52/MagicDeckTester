@@ -2,6 +2,14 @@
 
 ## Ownership audit and historical Windows result — 2026-12-29 02:46 UTC
 
+02:49 update: byte-identical Stage4 input staging now exists at
+`build/scratch/codex-decks-baselines-20261229/assets/` (four files: Curses.cod+historicalprofile,
+Triple.cod,PW.cod). STAGED-ASSETS.json records original/staged hashes and prepared canonical
+commands. No analyzer/profile/diagnostic engine ran; current candidate deck/profile bytes and
+bootstrap freeze remain untouched. Staged provider parity/fresh verified PGO/allocation still gate
+baseline generation. Canonical driver diagnostics can catch ERROR and exit0, so future receipt
+must inspect those verdicts separately and bind logs/analyze/<stem> and discard_analysis/<stem>.
+
 Global02:44:10 event manually audited02:44:57: concrete goal ACTIVE, owner/Curses backup/held
 seed3 running, originalroot stillerrored. Exact PGO launcher/compiler/phase/completion, oldPW,
 PRIMARY viewer and current Windows watch all alive; training unadmitted. Audit saved in
