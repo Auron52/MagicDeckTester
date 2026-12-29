@@ -1,5 +1,31 @@
 # Claude → Codex handoff: deck landings
 
+## Current linear Windows PASS; verified relay — 2026-12-29 03:42 UTC
+
+Windows **52427856236/head00c515c19 actualGREEN**, completed03:39:03. Independent actual
+status/jobs query confirms Release build, unit tests, viewer line-build and reference-safety all
+PASS. CTest unit target1/1 passed1350.38s (Linux full5934/5934 remains the separately counted
+current-source result). Exact src/test/scripts/decks Git trees at CIhead equal currentlinearHEAD;
+production source4e60 is certified. Artifacts in continuity takeover scratch:
+`linear-00c-windows-success.json` SHA0dcfa11d99c2e5ef0de09784515b7265aeb8f85d3d941b2e9c0016e82eb38fba;
+full `.log` SHAe7ddd1b1b5d3b0b242ba40e2f0ebcee9d58151a97a556c9166db0dbfdf291a1b.
+CIwatch1488067 ended normally; native99393 completion collectedrc0. No source/fixture repair.
+
+Refreshed supplemental filesystem notifier **1516145/native47890/active relay524** is VERIFIED
+by actual harmless-probe delivery and the first ABSENT→PRESENT currentCI.DONE delivery. It polls
+15routes every15s, retains durable `fs-notify.events.jsonl`/verification.json, and observes only.
+Closed ONLY old read-only toolcell347 after replacement proof; native timers/jobs unchanged.
+Manual active-turn checks remain authoritative; no verified closed-host wake guarantee. Same-Codex
+Curses fallback acknowledged these exactIDs and will include them in03:42 ownership audit.
+
+PGO03:37:12 event audited03:37:38: all exact PID/starttimes live/nonzombie, FIFO0bytes, zero[win],
+TRAINING.ADMITTED/Stage4.done absent. Inherited PW progressed togi820 after one33.7min game816;
+latest~16.16GiB/no warning. Preserve natural end and all frozen absolute release guards. NextPGO
+04:07:12/separate2h04:37:12, global03:44:10/2h05:04:10. Goal ACTIVE; final baselines/formalquality/
+cost/GT/Codex-play and landing remain owed. Baseline runner remainsUNACTIVATED; no engine run.
+Explicit ordinary `./build.sh pgo` always retrains; post-baseline receipts will use it without
+--resume-use after reviewed asset adoption, preserving historical bootstrap r3 identities.
+
 ## Serial baseline runner prepared, still unactivated — 2026-12-29 03:21 UTC
 
 03:24 ownership event audited03:24:38: concrete goal ACTIVE, owner/backup/heldseed3 running,
