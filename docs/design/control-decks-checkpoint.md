@@ -1745,3 +1745,22 @@ OPEN USER QUESTIONS (defaults in force)
   S9__Cyclone__EE__01 (then Cyclone-EE review with set9-review/BRIEF.md).
 - USER Qs added this session: 17 LTP_LAND widening; 18 Wraith/Curator cycler rules; 19 Toxic Deluge goldfish-inert bottom
   vs Merfolk (keep data); 20 LANDHATE_NEED into next A/B; 21 COMPLETENESS_PRICE; 22 vote key (2).
+
+## 2026-12-29 ~23:55Z update (int13e building)
+- wip/ctl-int13 tip **233d648319** (pushed) = int13d2 e5f3cc098 + s9fix-vote2 + slow-merfolk (+ its record) + s9fix-deck +
+  s9fix-rules (items 1,2,4,5,6; item 3 diagnosis) + sweep-gate unit test + set6 C(3) test fix + s9fix-suspend
+  (MTG_DUEL_SUSPEND_KVOTE ON) + s9fix-life2 (items 1-5,7,8; item 6 still on its replay) + s9fix-eecyc
+  (MTG_DUEL_LA_ATTACK_MILL ON, Wave begin-combat menu by params, MTG_DUEL_REPLY_LEAVES ON).
+  One conflict: life2 x vote2 progress-tie check in TurnSolver.cpp -> kept vote2's `!tie_owed` (covers life_tie); TU syntax rc=0.
+- int13d2 units: 6281/6282; the one failure (test_ee_selfharm set6 C(3) control arm) was an outdated CHECK -> fixed e3de838d99.
+- Burst int13e launched 23:50Z via **burst5.sh** (= burst4 + MemAvailable job cap in locked mode; jobs=5 beside abd1),
+  memguard on ninja 308184. Marker build/scratch/duel/stage3_stack/burst_int13e.DONE.
+- set9 DONE (100/100). Cyclone-EE review written (logs/duel/set9-review/Cyclone-EE.md): EE 4-2; Ulamog attack mill decided
+  both Cyclone wins (-> eecyc fix); Gap B / Gap D decided games (-> s9fix-cycgap running); slow game
+  S9__Cyclone__EE__01 25,488 CPU-s, forecasting EE's turns 67-94% (-> s9slow-cyc running).
+- Running: abd1 (int13d1), agents s9fix-life2 (item 6), s9fix-cycgap, s9slow-cyc.
+- NEXT: int13e units + repros (vote2, deck, rules, suspend S9__EE__MBurn__01 seq 42, eecyc seeds 10400023/10410023/10400022);
+  fold cycgap + slow-cyc + life2 item 6 -> int13f; abd1 table; next A/B adds MTG_DUEL_LANDHATE_NEED, MTG_DUEL_LEAF_CYCLE_FOV,
+  MTG_DUEL_LEAF_MANA, MTG_NCK_COMPLETENESS_PRICE.
+- New USER Qs: 23 (EE tutor fading-Wave: 1 counter on opp turn?), 24 (LTP fetching Emrakul w/o cycler), 25 (curator_spare
+  with two Curators), FoV bottomed vs Cyclone (keep data).
