@@ -34795,6 +34795,48 @@ static void BackTierBehindIdlePass(const GameState& state, std::vector<TurnSolve
     }
     plans.swap(out);
 }
+// "DO NOTHING MORE" BEFORE A LETHAL-LOOKING PLAN THAT COSTS VALUE (v12, VERIFY-int12d ee item 4; MTG_IDLE_BEFORE_NEG_WIN,
+// DEFAULT ON, =0 = the old order). MoveOrderLess puts every wins_this_turn plan first, and the cast-nothing plans -- the
+// DEFER branch's pass and each land-only "play this land, cast nothing" baseline (value 0), and the appended idle pass --
+// never carry that static flag. FSLineWin ends a node at the first plan that kills this turn, so on a turn the board's
+// attack is already lethal, a plan whose own value is NEGATIVE (Parallax Wave exiling our own Wave or Sterling Grove: the
+// s7fix-ee eval -1; Burn's own-side burn pin) was committed before "do nothing more" was ever tried: S7__EE__MBurn__00 r6
+// seq 106 (the Wave self-blinked on the kill turn, all 8 worlds "a this-turn kill on the first option"), S7__Merfolk__EE__02
+// r7 seq 101 (our Grove exiled). Here every cast-nothing plan with value >= 0 that sorts behind the FIRST wins_this_turn
+// plan of negative value moves, in order, to just before it. ORDER only: every plan stays, the idle pass included (it only
+// moves forward), and a negative plan the kill needs is still committed when the cast-nothing plans do not kill. A
+// positive-value lethal plan keeps its place ahead of them. bp_base is remapped as in BackTierBehindIdlePass. Skipped on a
+// lazy list and in human play.
+static void IdleBeforeNegativeWinner(std::vector<TurnSolver::Plan>& plans, bool lazy)
+{
+    static const bool s_on = EnvOn("MTG_IDLE_BEFORE_NEG_WIN", true);
+    if (!s_on || lazy || HumanPlayActive() || plans.size() < 2) { return; }
+    const std::size_t n = plans.size();
+    std::size_t f = n;
+    for (std::size_t i = 0; i < n; ++i) { if (plans[i].wins_this_turn && plans[i].value < 0) { f = i; break; } }
+    if (f == n) { return; }
+    auto cast_nothing = [](const TurnSolver::Plan& q)
+    { return q.actions.empty() && q.breakpoint_actions.empty() && q.value >= 0 && !q.wins_this_turn; };
+    std::vector<std::size_t> order;
+    order.reserve(n);
+    for (std::size_t i = 0; i < f; ++i) { order.push_back(i); }
+    for (std::size_t i = f + 1; i < n; ++i) { if (cast_nothing(plans[i])) { order.push_back(i); } }
+    if (order.size() == f) { return; }   // no cast-nothing plan behind it
+    order.push_back(f);
+    for (std::size_t i = f + 1; i < n; ++i) { if (!cast_nothing(plans[i])) { order.push_back(i); } }
+    std::vector<int> remap(n, -1);
+    for (std::size_t k = 0; k < n; ++k) { remap[order[k]] = static_cast<int>(k); }
+    std::vector<TurnSolver::Plan> out;
+    out.reserve(n);
+    for (std::size_t k = 0; k < n; ++k) { out.push_back(std::move(plans[order[k]])); }
+    for (TurnSolver::Plan& q : out)
+    {
+        if (q.bp_base >= 0 && q.bp_base < static_cast<int>(n)) { q.bp_base = remap[static_cast<std::size_t>(q.bp_base)]; }
+    }
+    plans.swap(out);
+}
+// Test hook: see TurnSolver.h.
+void TurnSolver::IdleBeforeNegativeWinnerForTest(std::vector<Plan>& plans) { IdleBeforeNegativeWinner(plans, false); }
 // A SUB-DECISION AXIS VARIANT: a plan that differs from a sibling base plan only by a pinned
 // resolution choice (breakpoint continuation, scry/ponder/tutor/dig pick, discard, Emiel counter,
 // end-of-main-1 sweep, ...). The post-apply state dedup may SKIP such a plan when an earlier
@@ -139383,6 +139425,7 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
             PbLazyOrderAppendReal(pre, pre_lazy, pre_ord, idle_at);
         }
         BackTierBehindIdlePass(state, pre, pre_lazy.active);   // provider opt-in (IdlePassBeforeBackTier); ORDER only
+        IdleBeforeNegativeWinner(pre, pre_lazy.active);        // v12: the pass before a value-costing kill; ORDER only
         if (winlesscert::StatsOn())
         {
             const unsigned long long np = pre_view.size();
