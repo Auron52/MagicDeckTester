@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 07:35 UTC. This is the short current-state index for
+Updated 2026-12-29 07:50 UTC. This is the short current-state index for
 [the original handoff](claude-to-codex-handoff-20261228.md), whose historical evidence
 and unresolved requirements remain authoritative. This workflow is **not complete**.
 
@@ -37,6 +37,14 @@ checked complete424-job/11,068-game coverage, receipt.py check, frozen assets/so
 both binary hashes, SRC_TREE/TRAINED_ON, both jemalloc links and profile-data presence.
 `ROOT-ACCEPTED.json` binds receipts/profile-data hashes; this is bootstrap PGO only.
 Final-profile asset changes still require ordinary canonical retraining.
+Before future rebuild/input adoption, ROOT copied and hash-checked705 worktree files
+(including148 physical source files, frozen decks, installed binaries, train logs/manifest,
+profdata, actual pgo-work CMakeCache/build.ninja and stamps) plus54 r4 files into
+`build/scratch/codex-pgo-r4-provenance-archive-20261229/`;950,183,323bytes.
+ARCHIVE.json SHA7f743bcda9a86605dde01ba92c6faaa5a1f940342d794b19a3ddbe6fd04785e9.
+Initial preparation only created empty destination then failed on nonexistent installed
+PGO/CMakeCache; correction retained, actual pgo-work cache archived. No inputs changed.
+Do not overwrite this archive when new ordinary PGO replaces live train/profdata/binaries.
 PGO mtg SHA53144163aaeaea9e91328af8c55a4ad1dd0c60b19535d3e0eaa81d8a99c1ebe2;
 analyzer93bcdaf2fd6321ab29578590cd652ef88b162483329bb226d554ed6befdee9e3.
 Wrapper/controller/guard/training naturally closed. No abort or guard-death marker.
@@ -87,6 +95,17 @@ After strict allzero driver/product/identity DONE inspect bound full diagnostics
 source/PGO/binaries/assets/guard/resource evidence before any profile adoption.
 H outputs stay isolated; successful Curses integration into the parent serial plan
 requires explicit receipt/product transfer, not a duplicate Curses run.
+Concrete unapplied integration:
+`build/scratch/codex-curses-postbaseline-integration-20261229/`.
+ROOT reviewed full importer/helper and runner/watcher patches;30 Python-only cases PASS.
+Fixed lexical-vs-physical /proc/exe comparison for symlinked build path. Frozen PREPARED
+SHA955b28e3a92817c85b38d0b5906e67cc74cb20763fde90e151b7d90368a1a978,
+helperdd48827df28e072d20c115a0242dfef966044e519a7c022052d883ce0d02a5f9.
+After strict H completion and watcher/runner natural exits, run read-only import plan,
+review full actual proofs, bind tool/plan hashes and apply once. Copies exact completed
+H run recursively preserving actual H argv/cwd, archives original11 parent recipes,
+atomically transfers ONLY Curses profile and seals separate import receipt/hashguard.
+Partial import gates shut/no blind retry. No live plan/import has run yet.
 
 Inherited USER PW Stage4 is in `.claude/worktrees/planeswalkers-20261224-claude`,
 launched by `build/scratch/claude-planeswalkers/stage4_f7.sh`; outputs stage4.err,
@@ -109,8 +128,20 @@ RESOURCE-PROPOSALS.json. Do not bypass fail-closed verification or auto-adopt.
 
 The Curses overlap was independently reviewed as above; ROOT replaces ONLY its
 old-PW-natural-end prerequisite under CLAUDE.md's next-big long-tail exception.
-Default parent recipes/allocation remain unactivated; Triple/PW still require oldPW
-natural completion and fresh resource review. Tier1Ledger.h and MemBudget.cpp match
+Default parent recipes/allocation remain unactivated; current defaults still require oldPW
+natural completion and fresh resource review. To avoid another long-tail wait after H
+closes, ROOT reviewed an additional UNAPPLIED Triple-only S runner delta in
+`build/scratch/codex-triple-baseline-overlap-proposal-20261229/`. PREPARATION
+SHA77a6f646aed1a897da4eb168c4b51f41b5de0d53378421082f4a51eae4c03add;54
+engine-free cases PASS. All3ORDER/seeds/Spaths retained; Triple uses2CPUs20,21,
+soft2048/cap8/fresh14GiB/continuous6GiB, same mutual-supervision/ownedSwap0/one
+hostswap baseline64MiB/PSI checks. Resource note compares current storage fixes to
+historical corrected native96 peak~7.04GiB; two heavy games can still exceed8GiB.
+No full1000/current2worker fit claim. PW keeps old-PW-end+box-lock/defaultreview.
+ROOT-REVIEW.json permits consideration only after accepted H+sealed Curses import,
+fresh admission/timers/backup/15recipe activation. No T deployment/activation/engine.
+Future S continuity commands MUST use python3 with no interpreter -u flag and absolute
+S/continuity.py paths from S cwd, matching exact watcher argv validator. Tier1Ledger.h and MemBudget.cpp match
 old Curses1e2d98227 success; no Tier1 increase since that8/cap4 success.
 
 After validated final profiles are adopted, ordinary canonical PGO must be retrained
@@ -194,9 +225,13 @@ and completion waiters. ROOT07:33:33 event audited07:34:05 with fresh ACTIVEgoal
 all9 exact ROOT/global/oldPW/H runner/watch/completion/supervisor/guard IDs live;
 all4agents running. Independent backup relay delivered same ROOT event07:33:54.
 Latest global07:24:11 event audited07:24:28. Next ROOT08:03:33/separate08:33:33;
-global07:44:11/separate09:04:11; H07:44:11/separate09:14:11.
-Backup file-only637 is verified running; ROOT935/945 remain sole H native consumers,
-public relay948 actualfacts every45sec. Ended PGO relays735/846/909 were collected;
+global08:04:11/separate09:04:11; H08:14:11/separate09:14:11.
+H07:44:11 event delivered by935 and ROOT audited07:44:34 with freshACTIVEgoal,
+all9 critical IDs live, guard6684/ownSwap0/noabort; backup event audited07:44:56.
+Latest census39/40 is a live one-core tail (PID1566346/start17743854); no DONE.
+Backup file-only640 is verified running; ROOT935/945 remain sole H native consumers,
+public file-only relay976 replaced948, showing actual400/400 evidence and39/40census
+outcome counters every45sec; no engine/native-consumer change. Ended PGO relays735/846/909 were collected;
 no stale training process is expected live. ROOT timer695 remains active.
 These and the acknowledged standby are **active-session mechanisms only**.
 
