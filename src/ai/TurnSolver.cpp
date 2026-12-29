@@ -136374,10 +136374,125 @@ int TurnSolver::ChooseRealResolutionLand(const GameState& state, int controller,
     }
     return chosen;
 }
+// THE DUEL K-SAMPLE VOTE OF THE UPKEEP RESOLUTION NODES (MTG_DUEL_SUSPEND_KVOTE, heurarm DUEL_SUSPEND_KVOTE, DEFAULT ON;
+// nck::ResolutionNodeK has the why; logs/duel/s9fix-suspend.md). The rebound and suspended-burn nodes below score each
+// option by ONE SimulateToEnd win turn on ONE sample, with no win probability and no tie-break: the goldfish shape. On a
+// duel side's real turn (K > 1) every option is scored on the side's K joint samples instead, the way the duel's own
+// resolution choosers score (AIEngine::BlindChooseOutcome under MTG_DUEL_OUTCOME_K): sample 0 is the node's own view,
+// sample k (built once by `sample_view(k)` while nck::InstallSample(k) holds that sample's forecast of the other side)
+// is the side's unseen library re-dealt under key k and the other side's hidden cards re-dealt (nck::t_view_sample). The
+// pick is nck::Pick: samples won (the win probability inside the horizon, USER 2026-12-26), the summed win turn, the
+// later death on the samples not won (the published DR / survival leaf, nck::SurvivalTurn; an upkeep or arrival that
+// kills us is a death now), sample 0's graded no-win leaf as a rank, then the lower rank (rank 0 keeps an exact tie).
+//   * Every option stays scored on every sample: no option is removed, no greedy pick (each is a searched line).
+//   * No branch-and-bound cut across ranks: a later win still counts towards the samples won, so every (rank, sample)
+//     runs to its natural end (cut = max_turns + 1).
+//   * The budget: ONE budget, the node's own DecisionBudget, as before. The deepening runs pass by pass over ALL
+//     samples, so the samples are always compared at the same depth; a pass the budget cut short is discarded, as in
+//     the single-sample node (pass 0 always stands). At an unlimited budget every pass runs on every sample: K times
+//     the single-sample node's work, nothing unfindable.
+//   * A sample whose option count differs from sample 0's (it cannot on a shared board: the options are visible
+//     permanents and players) is left out rather than mis-mapped.
+// `apply(ce, view, r)` puts option r of view `view` (0 = `state`, k = sample k) on `ce` and finishes the arrivals.
+namespace
+{
+int ChooseResolutionNodeOverSamples(const GameState& state, int controller, int width, int nck_k,
+                                    const std::function<GameState(int)>& sample_view,
+                                    const std::function<int(const GameState&)>& width_of,
+                                    const std::function<void(GameState&, int, int)>& apply, int depth, int max_turns,
+                                    SearchBudget* budget, bool second_main, std::string* trace)
+{
+    struct Sample { int k; GameState view; };
+    std::vector<Sample> extra;          // samples 1..K-1 that kept sample 0's option count (built on pass 0)
+    std::vector<int> ks{ 0 };           // the joint-sample index of each scored sample (ks[0] = sample 0)
+    const int K = std::max(1, std::min(nck_k, 16));
+    std::vector<TranspositionTable> tts(static_cast<std::size_t>(K));   // one per sample: forecasts differ per sample
+    int installed = 0;                  // the sample whose forecast is installed (the caller's is sample 0)
+    auto install = [&](int k) { if (k != installed) { nck::InstallSample(k); installed = k; } };
+    RevealLogPause _rlp;
+    int chosen = -1;
+    for (int sub = 0; sub <= depth - 1; ++sub)
+    {
+        if (sub > 0 && budget != nullptr && (budget->Exhausted() || budget->Overrun())) { break; }
+        CrossingPassCeiling _cpc(budget, sub);   // a pass that will be discarded stops where it becomes discardable
+        if (sub == 0)
+        {
+            for (int k = 1; k < K; ++k)
+            {
+                install(k);
+                GameState v = sample_view(k);
+                if (width_of(v) != width) { continue; }
+                extra.push_back(Sample{ k, std::move(v) });
+                ks.push_back(k);
+            }
+        }
+        const std::size_t S = ks.size();
+        std::vector<std::vector<int>> vals(static_cast<std::size_t>(width), std::vector<int>(S, max_turns + 1));
+        std::vector<std::vector<int>> surv(static_cast<std::size_t>(width), std::vector<int>(S, max_turns + 1));
+        std::vector<long long> tb0(static_cast<std::size_t>(width), leafeval::kInvalid);
+        for (std::size_t si = 0; si < S; ++si)
+        {
+            install(ks[si]);
+            const GameState& view = si == 0 ? state : extra[si - 1].view;
+            for (int r = 0; r < width; ++r)
+            {
+                GameState ce = view;
+                apply(ce, static_cast<int>(si), r);
+                int wt = max_turns + 1;
+                long long tb = leafeval::kInvalid;
+                bool dead = ce.players[static_cast<std::size_t>(controller)].life <= 0;
+                if (!dead && SimulateUpkeepAfterArrivals(ce))
+                {
+                    leafeval::t_tb = leafeval::kInvalid;   // this rollout's leaf publishes into it, or not
+                    leafeval::t_life = leafeval::kInvalid;
+                    wt = SimulateToEnd(std::move(ce), sub, max_turns, budget, max_turns + 1, second_main,
+                                       &tts[static_cast<std::size_t>(ks[si])]);
+                    tb = leafeval::t_tb;
+                }
+                else { dead = true; }   // the arrival or the rest of the upkeep lost us the game
+                vals[static_cast<std::size_t>(r)][si] = wt;
+                surv[static_cast<std::size_t>(r)][si] = dead ? 0 : nck::SurvivalTurn(tb, max_turns);
+                if (si == 0) { tb0[static_cast<std::size_t>(r)] = dead ? nck::kTbOwnDeath : tb; }
+            }
+        }
+        install(0);
+        // A pass the budget cut short is not a completed pass: keep the shallower answer (pass 0 always stands).
+        if (sub > 0 && budget != nullptr && (budget->Exhausted() || budget->Overrun())) { break; }
+        // Sample 0's graded leaf as a rank (lower tb = better): BlindChooseOutcome's last valued key.
+        std::vector<int> cost(static_cast<std::size_t>(width), 0);
+        for (int i = 0; i < width; ++i)
+        {
+            for (int j = 0; j < width; ++j)
+            { if (tb0[static_cast<std::size_t>(j)] < tb0[static_cast<std::size_t>(i)]) { ++cost[static_cast<std::size_t>(i)]; } }
+        }
+        const int pick = nck::Pick(vals, max_turns, {}, {}, surv, cost);
+        chosen = pick >= 0 ? pick : 0;
+        if (trace != nullptr)
+        {
+            *trace = "d" + std::to_string(sub) + " K=" + std::to_string(S);
+            for (int r = 0; r < width; ++r)
+            {
+                *trace += " r" + std::to_string(r) + "=";
+                for (std::size_t si = 0; si < S; ++si)
+                {
+                    const int v = vals[static_cast<std::size_t>(r)][si];
+                    *trace += (si == 0 ? "" : ",") + (v > max_turns ? std::string("-")
+                                                                      : "T" + std::to_string(v));
+                    if (v > max_turns) { *trace += "s" + std::to_string(surv[static_cast<std::size_t>(r)][si]); }
+                }
+            }
+        }
+    }
+    install(0);
+    return chosen;
+}
+}   // namespace
+
 // REBOUND (Consuming Vapors; TurnSolver.h has the why): the ChooseRealResolutionLand shape over ReboundMenu.
 int TurnSolver::ChooseRealResolutionRebound(const GameState& state, int controller, const Card& card,
                                             const SuspendArrivalCtx& ctx, int depth, int max_turns,
-                                            SearchBudget* budget, bool second_main)
+                                            SearchBudget* budget, bool second_main, int nck_k,
+                                            const std::function<GameState(int)>* sample_view)
 {
     if (depth <= 0) { return -1; }
     const CardDefinition* def = CardDatabase::Instance().LookupCached(card);
@@ -136385,6 +136500,35 @@ int TurnSolver::ChooseRealResolutionRebound(const GameState& state, int controll
     const std::vector<ReboundOpt> menu = ReboundMenu(state, controller, *def);
     const int width = static_cast<int>(menu.size());
     if (width <= 1) { return -1; }
+    if (nck_k > 1 && sample_view != nullptr && *sample_view)
+    {
+        // The duel K-sample vote (ChooseResolutionNodeOverSamples). Each sample applies ITS OWN menu's entry r.
+        std::vector<std::vector<ReboundOpt>> menus{ menu };
+        static const bool s_trace = EnvOn("MTG_SUSPEND_BURN_NODE_TRACE");   // diagnostic only (both upkeep nodes)
+        std::string trace;
+        const int rank = ChooseResolutionNodeOverSamples(
+            state, controller, width, nck_k, *sample_view,
+            [&](const GameState& v)
+            {
+                menus.push_back(ReboundMenu(v, controller, *def));
+                const int w = static_cast<int>(menus.back().size());
+                if (w != width) { menus.pop_back(); }   // left out: keep menus[] aligned with the scored samples
+                return w;
+            },
+            [&](GameState& ce, int view, int r)
+            {
+                ApplyReboundOption(ce, controller, card, *def,
+                                   menus[static_cast<std::size_t>(view)][static_cast<std::size_t>(r)]);
+                FinishSuspendArrivalsForNode(ce, controller, card, ctx, /*file_card=*/false);
+            },
+            depth, max_turns, budget, second_main, s_trace ? &trace : nullptr);
+        if (s_trace)
+        {
+            std::fprintf(stderr, "[rebound-node] T%d %s width=%d rank=%d %s\n", state.turn_number,
+                         card.m_name.str().c_str(), width, rank, trace.c_str());
+        }
+        return rank;
+    }
     RevealLogPause _rlp;
     TranspositionTable tt;
     int chosen = -1;
@@ -136417,7 +136561,8 @@ int TurnSolver::ChooseRealResolutionRebound(const GameState& state, int controll
 // state, and the node pointer is cleared while it runs). Rank 0 keeps every tie (the provider's front, face first).
 int TurnSolver::ChooseRealResolutionSuspendBurn(const GameState& state, int controller, const Card& card, std::size_t at,
                                                 const SuspendArrivalCtx& ctx, int depth, int max_turns,
-                                                SearchBudget* budget, bool second_main)
+                                                SearchBudget* budget, bool second_main, int nck_k,
+                                                const std::function<GameState(int)>* sample_view)
 {
     if (depth <= 0) { return -1; }
     const CardDefinition* def = CardDatabase::Instance().LookupCached(card);
@@ -136425,6 +136570,31 @@ int TurnSolver::ChooseRealResolutionSuspendBurn(const GameState& state, int cont
     const int width = static_cast<int>(FixedBurnCandidates(state, controller, *def, false, true).size());
     if (width <= 1) { return -1; }
     static const bool s_trace = EnvOn("MTG_SUSPEND_BURN_NODE_TRACE");   // diagnostic only
+    if (nck_k > 1 && sample_view != nullptr && *sample_view)
+    {
+        // The duel K-sample vote (ChooseResolutionNodeOverSamples). Rank r is pinned on each sample's own copy, so the
+        // arrival's cast maps it against that sample's own FixedBurnCandidates (the same visible targets on every one).
+        std::string trace;
+        const int rank = ChooseResolutionNodeOverSamples(
+            state, controller, width, nck_k, *sample_view,
+            [&](const GameState& v)
+            { return static_cast<int>(FixedBurnCandidates(v, controller, *def, false, true).size()); },
+            [&](GameState& ce, int /*view*/, int r)
+            {
+                ce.scripted_suspend_burn_cursor = at;
+                if (ce.scripted_suspend_burn_targets.size() <= at) { ce.scripted_suspend_burn_targets.resize(at + 1, 0); }
+                ce.scripted_suspend_burn_targets[at] = r;
+                CastOffSuspend(ce, controller, card);
+                FinishSuspendArrivalsForNode(ce, controller, card, ctx, /*file_card=*/false);
+            },
+            depth, max_turns, budget, second_main, s_trace ? &trace : nullptr);
+        if (s_trace)
+        {
+            std::fprintf(stderr, "[suspend-burn-node] T%d %s width=%d rank=%d %s\n", state.turn_number,
+                         card.m_name.str().c_str(), width, rank, trace.c_str());
+        }
+        return rank;
+    }
     RevealLogPause _rlp;
     TranspositionTable tt;
     int chosen = -1;

@@ -3565,17 +3565,27 @@ public:
     // any duel real state (SpellEffects.h t_real_rebound_node has the why). One copy per ReboundMenu entry, each applying
     // that option, finishing the arrivals and the upkeep, then searched (the ChooseRealResolutionLand shape). Returns the
     // rank, or -1 (one option).
+    // THE DUEL K-SAMPLE VOTE (MTG_DUEL_SUSPEND_KVOTE, heurarm DUEL_SUSPEND_KVOTE; DEFAULT ON; logs/duel/s9fix-suspend.md):
+    // `nck_k` > 1 (a non-clairvoyant duel side's real turn, AIEngine::DecideResolutionRebound / ...SuspendBurn) scores
+    // every option on K joint samples -- `state` is sample 0, `sample_view(k)` builds sample k's view (its own blind
+    // library order and the other side's re-dealt hidden cards) while nck::InstallSample(k) holds that sample's forecast
+    // -- and picks by nck::Pick (samples won = the win probability inside the horizon, then the summed win turn, then the
+    // later death on the samples not won, then sample 0's graded leaf, then the lower rank). `nck_k` <= 1 or a null
+    // `sample_view` is the single-sample node below, byte-identical.
     static int ChooseRealResolutionRebound(const GameState& state, int controller, const Card& card,
                                            const SuspendArrivalCtx& ctx, int depth, int max_turns,
-                                           SearchBudget* budget, bool second_main);
+                                           SearchBudget* budget, bool second_main, int nck_k = 1,
+                                           const std::function<GameState(int)>* sample_view = nullptr);
     // SUSPENDED BURN (Rift Bolt; s8fix-burn2 item 2a): the executor's resolution node for a fixed-burn arrival's TARGET at
     // the REAL upkeep -- unpinned, or any duel real state (SpellEffects.h t_real_sburn_node has the why). One copy per
     // FixedBurnCandidates rank, each casting the arrival at that target (CastOffSuspend with the rank pinned at ordinal
     // `at`), finishing the arrivals and the upkeep, then searched (the ChooseRealResolutionRebound shape). Returns the
     // rank, or -1 (one target).
+    // `nck_k` / `sample_view`: the duel K-sample vote, as ChooseRealResolutionRebound's (MTG_DUEL_SUSPEND_KVOTE).
     static int ChooseRealResolutionSuspendBurn(const GameState& state, int controller, const Card& card, std::size_t at,
                                                const SuspendArrivalCtx& ctx, int depth, int max_turns,
-                                               SearchBudget* budget, bool second_main);
+                                               SearchBudget* budget, bool second_main, int nck_k = 1,
+                                               const std::function<GameState(int)>* sample_view = nullptr);
     static int ChooseRealAttackLand(const GameState& state, const std::vector<int>& attackers,
                                     bool additional, int depth, int max_turns, SearchBudget* budget,
                                     bool second_main,
