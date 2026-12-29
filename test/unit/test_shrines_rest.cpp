@@ -27,7 +27,7 @@
 namespace
 {
 const std::vector<const char*> kSrOrder = {
-    "Utopia Sprawl", "Wild Growth", "Sanctum of Tranquil Light", "Sterling Grove", "Sanctum of All", "Sanctum of Stone Fangs",
+    "Wild Growth", "Utopia Sprawl", "Sanctum of Tranquil Light", "Sterling Grove", "Sanctum of All", "Sanctum of Stone Fangs",
     "Sanctum of Fruitful Harvest", "Honden of Infinite Rage", "Paradox Haze", "Sanctum of Shattered Heights",
     "Sanctum of Calm Waters", "Honden of Night's Reach", "Honden of Cleansing Fire", "Honden of Life's Web",
     "Sphere of Safety" };
@@ -1272,9 +1272,9 @@ TEST_CASE("A line Serra's Sanctum cannot pay in the rank order is cast in one it
                                    "Honden of Infinite Rage", "Sanctum of Stone Fangs", "Sterling Grove" },
                                  { "Sanctum of Tranquil Light", "Honden of Cleansing Fire", "Sanctum of Fruitful Harvest",
                                    "Sanctum of Shattered Heights" })) > 0);
-    // One green land: Wild Growth on the Sanctum pays for Utopia Sprawl, not the other way round.
+    // Growth now precedes Sprawl by default, so this formerly rescued line needs no order reversal.
     CHECK(SrOrderRescues(SrBoard({ "Serra's Sanctum", "Overgrown Tomb", "Godless Shrine", "Honden of Infinite Rage", "Sphere of Safety" },
-                                 { "Wild Growth", "Utopia Sprawl" })) > 0);
+                                 { "Wild Growth", "Utopia Sprawl" })) == 0);
 }
 
 TEST_CASE("The rank order stays wherever it makes every cast, and without Serra's Sanctum nothing moves")

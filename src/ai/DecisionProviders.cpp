@@ -68418,7 +68418,7 @@ bool On()
 }
 enum : unsigned { kW = 1, kU = 2, kB = 4, kR = 8, kG = 16, kAll = 31 };
 constexpr int kSources = 5, kDropUntil = 8;
-enum class Id { Other, Sprawl, Growth, Tranquil, Grove, All, Fangs, Harvest, Rage, Haze, Heights, Calm, Reach, Cleansing, Web, Sphere, Land };
+enum class Id { Other, Growth, Sprawl, Tranquil, Grove, All, Fangs, Harvest, Rage, Haze, Heights, Calm, Reach, Cleansing, Web, Sphere, Land };
 Id IdOf(const CardDefinition& d)   // in ShrinesOrder's numbering
 { return d.card.IsLand() ? Id::Land : static_cast<Id>(ShrinesOrder(d)); }
 unsigned Bit(Color c)
@@ -68791,7 +68791,7 @@ int ShrinesProvider::CastDominanceKeep(const GameState& s, const PlanView& v) co
         // Cheapest to lose first: Utopia Sprawl, Wild Growth, Sphere of Safety, Cleansing Fire, Life's Web, Night's Reach,
         // Shattered Heights, Tranquil Light, Calm Waters, Sterling Grove, Fruitful Harvest, Paradox Haze, Infinite Rage,
         // Stone Fangs, Sanctum of All. PROVISIONAL, the USER's to set.
-        static const std::array<int, 16> kSpare = { 99, 0, 1, 7, 9, 15, 14, 10, 13, 12, 6, 8, 5, 3, 4, 2 };   // by ShrinesOrder
+        static const std::array<int, 16> kSpare = { 99, 1, 0, 7, 9, 15, 14, 10, 13, 12, 6, 8, 5, 3, 4, 2 };   // by ShrinesOrder
         auto cost = [&](const Card& c)
         {
             const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
