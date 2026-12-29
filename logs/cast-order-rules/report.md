@@ -1669,3 +1669,12 @@ and searches a Fractured Sanity cycle as a standalone breakpoint before
 Visions. Its same-plan cycle seed remains after casts, so that specific
 interleave needs a scenario check. The build, paired games, and slower-game
 replays are pending. Neither isolated source branch is in this CAST branch.
+
+## 105. Prevent Damage main-2 sweep staged
+
+`e090ef81f` on `wip/pd-m2-sweep-20261229` stages the USER-approved Q13
+repair, building on the Q11-Q12 trial. With `MTG_PD_ALL_M2=1`, the real
+executor and rollout sweep pain lands after main 2, payment deferral can
+reserve a source for that sweep, and the sweep no longer holds a land for a
+further main. The existing flag remains default OFF. Focused scenario tests
+were added; compilation, paired play, and slower-game replays are pending.
