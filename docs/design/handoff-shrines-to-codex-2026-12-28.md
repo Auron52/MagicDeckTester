@@ -102,6 +102,8 @@
 
 - At 07:46 UTC the fold/Heights old-behavior mutation check was started in the one-slot small lane: shell PID `1916384`, compile PID `1916404`, script `shrines-land/logs/shrines/mutant17/fold_heights.sh`, log `fold_heights_build.log`, session `66764`, completion waiter cell `1572`. The script compiles a mutant of the current `TurnSolver.cpp` with the two prior fixes removed and runs the two targeted doctests, expecting failure. This does not change tracked source. Keep-rule pilot PID `1908692` and perf build PID `1895603` remain active; do not duplicate them.
 
+- At 07:48 UTC a small one-thread trace batch was started for the three curve-only slow seeds 10, 29, and 38 under all four keep arms, at depth 1 / budget 3 ms, to inspect opening mulligan and bottom choices without repeating their expensive depth-5 games. Engine PID `1916803`, session `65461`, waiter cell `1590`; manifest `shrines-land/logs/shrines/keep_ab/trace_changed.json`, output `trace_changed.{out,err}`, full logs under `trace_changed/`. This is a small-lane job beside the 12-thread pilot, not a second large run.
+
 From the Claude session that analysed Cipher, Panglacial Ramp and Shrines. Written 20:20 UTC. Everything that session was running
 is stopped. Read `CLAUDE.md` first; its rules apply to you too.
 
