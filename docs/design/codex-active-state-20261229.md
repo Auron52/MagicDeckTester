@@ -24,6 +24,30 @@ Keep the turn active through all dependent stages. Never end merely because a jo
 
 ## Current execution state (supersedes older chronological entries below)
 
+LATEST19:22: Misfortunes patch actually integrated in W4 committed2674ccdd1f,
+plus independent-review doc correction81534bc0ff. Independent Triple static review
+rehashes19 artifacts and finds no production blocker; old choice streams encountering
+formerly absent prompts are not claimed cross-source replay-compatible. Actual ROOT
+Python mapping tests2PASS/loyaltytests4PASS; actual real-client jsdom tutor/history
+fixture exit0/no failures (native50663), no engine/server/viewer run. Receipt in
+ROOT scratch/W4-PURE-TESTS.json SHA26a1a9fc5674aaca79c9140e570c25b1327ee5f182b1a65bdef9b04f6a227427.
+Fresh guarded canonical5target build scope `codex-curses-failsearch-build-20261229/`
+constructed from exact proven R3 helpers; driver changes only W4 path/localbuildlock,
+process-local dependencycache/timer binding. Guard thresholds unchanged:2compilejobs/
+CPU20,21/8GiB wholeownedcap/soft2048/fresh14/floor6/ownedSwap0/hostgrowth64MiB.
+Actual full hostaffinity32; limited RAM compilation exception measured priorpeak4925236.
+Use primary box_lane2slots at4GiBperslot; independentW4output/local lock avoids
+queuing behind own W3 globalbuildlease. No source/binary/run overwrite.
+Timer1748782/start22042120 armed19:20:43; native54392 sole relaycell2412 verifiedactive.
+Nextownership19:50:43/separate2h21:20:43; globalROOT30mintimer unchanged. Backup
+received scope/markers for same-goal read-only coverage. ROOT actual release capture
+native62335 collected before launch; release records fullcurrent source/decks/cache/
+tools inputs, freshmemory and exact5recipe hashes. Build not launched as of this entry.
+Next: release canonical five targets with actualnativecompletioncell, verify watchdog/
+owned roots and products, run required current-source focused/fullunits and protocol
+checks; preserve W3 actualCurses row to natural closure independently.
+
+
 LATEST19:20: ROOT preserves W3/current PGO and active Curses run unchanged, and
 created separate W4 `.claude/worktrees/curses-upkeep-search-20261229-codex`, branch
 `codex/curses-upkeep-search-20261229`, from clean3e19. ROOT alone writes/builds it;
