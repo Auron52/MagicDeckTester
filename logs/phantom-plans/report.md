@@ -213,12 +213,14 @@ count says nothing about the earlier Scrying Sheets flags.
 
 All three are subset admission changes; they do not add payer branches or cast orders. The `MTG_UNPRUNED` audit arm and human play retain the full menu.
 
-## Verification still required
+## Verification status
 
-1. Focused `mtg-test --test-case="phantom plans*"` and storage-lands unit test after the queued unit build.
-2. Before/after oracle census: `build/scratch/phantom/census.sh`; compare class totals, deck breakdown and any new classes. A PHANTOM reduction alone is insufficient if a payable plan disappears.
-3. Held-out play A/B: `build/scratch/phantom/ab/run_ab.sh`; inspect every changed game and replay any slower game at d8 b0. Check unit and CPU costs.
-4. Ground truth and reference check as part of the eventual landing batch.
+The focused PHANTOM and storage-lands units, the 992-case regression unit gate,
+the corrected-source oracle census, and the held-out play A/B completed. The
+changed-game audit and all but one required depth-8 replay completed; Cantrips
+smoke gi29 is still running. After the next shared-branch landing, PHANTOM needs
+the queue-head rebase and validation, then ground-truth acceptance and a fresh
+primary reference check before landing.
 
 ## Candidate census result (2026-12-28, 21:59 UTC)
 
