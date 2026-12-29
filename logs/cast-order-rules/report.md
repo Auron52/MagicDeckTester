@@ -1051,8 +1051,10 @@ provider still prefers rank 15, before Fists at 16. This is a reviewed
 order position that is not yet applied; the tracker retains
 check-validation until it is implemented and measured. Q112 separately
 approves Ancestral Anger before Oracle's Restoration; an isolated
-default-OFF `MTG_MW_ANGER_FIRST` arm now implements that placement and
-awaits the same paired gate.
+default-OFF `MTG_MW_ANGER_FIRST` arm now implements that placement.
+Q113's preferred Gold Rush slot and payable fallback ladder are staged
+under a separate default-OFF `MTG_MW_GOLD_AFTER_FISTS` arm. Build and
+independent/combined paired measurement are pending.
 
 ## 49. Creature Giving: Crop's reviewed slot is still bypassed
 

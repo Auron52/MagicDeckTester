@@ -7,6 +7,11 @@ branch implements that position behind default-OFF
 `MTG_MW_ANGER_FIRST`, pending a paired check before adoption. The rank
 scale leaves a position for Oracle while preserving the existing Gold
 Rush funding ladder.
+Q113 is staged separately behind default-OFF
+`MTG_MW_GOLD_AFTER_FISTS`: its preferred Gold Rush slot follows Fists,
+then the funding ladder tries before Fists, before the draws, and after
+the magnets as needed. Both arms await independent and combined A/B
+measurement.
 
 Provider `MirrorwingProvider` (src/ai/DecisionProviders.{h,cpp}). Current list = `v3-heroism-draught`
 (adopted 2026-08-30): 4 Mirrorwing, 4 Zada, 4 Frontline Heroism, 4 Hierarch, 4 Mystic, 4 Fists,

@@ -43690,12 +43690,18 @@ static bool MwAngerFirstEnabled()
     return heurarm::Flag(heurarm::MW_ANGER_FIRST, on);
 }
 
+static bool MwGoldAfterFistsEnabled()
+{
+    static const bool on = EnvOn("MTG_MW_GOLD_AFTER_FISTS");  // DEFAULT OFF until Q113 A/B
+    return heurarm::Flag(heurarm::MW_GOLD_AFTER_FISTS, on);
+}
+
 static bool MwExpandedOrderEnabled()
 {
     // Leave a position between the draw tricks while keeping the Gold Rush
     // funding rungs after Twinflame and before the draws. Only the current
     // reviewed Mirrorwing arm uses these expanded rank numbers.
-    return MwAngerFirstEnabled();
+    return MwAngerFirstEnabled() || MwGoldAfterFistsEnabled();
 }
 
 // Bodies a card supplies to the Mirrorwing/Zada fan-out. A "body" is anything that puts a creature
@@ -43780,7 +43786,8 @@ int MirrorwingProvider::CastOrderRank(const GameState& s, const CardDefinition& 
             if (expanded && MwAngerFirstEnabled() && def.params.cast_lifegain > 0) { return 29; }
             return expanded ? 28 : 14;
         }
-        if (def.params.creates_treasures > 0)             { return expanded ? 30 : 15; }
+        if (def.params.creates_treasures > 0)
+        { return MwGoldAfterFistsEnabled() ? 34 : (expanded ? 30 : 15); }
         if (def.params.pump_per_life_gained_power > 0)    { return expanded ? 36 : 18; }
         const int generic = GenericProvider::CastOrderRank(s, def);
         return expanded && generic >= 14 ? generic * 2 : generic;
@@ -43822,6 +43829,7 @@ const char* MirrorwingProvider::CastOrderTierName(int rank) const
             case 29: return "ORACLE'S RESTORATION: draw and life gain before Draught";
             case 30: return "GOLD RUSH: after the draws; funding ladder walks it earlier";
             case 32: return "PAYOFF (Fists): after every draw it counts";
+            case 34: return "GOLD RUSH: preferred after Fists; funding ladder walks it earlier when needed";
             case 36: return "DRAUGHT: last -- X counts the turn's prior lifegain";
             default: break;
         }
@@ -43878,10 +43886,12 @@ std::vector<int> MirrorwingProvider::CastOrderFallbackRanks(const GameState& s,
     // magnets) -- each earlier rung only while FirstUnpayablePos says the line cannot be paid.
     if (MirrorwingOrderedEnabled() && def.params.creates_treasures > 0)
     {
-        const int preferred = MwExpandedOrderEnabled() ? 30 : 15;
+        const bool after_fists = MwGoldAfterFistsEnabled();
+        const int preferred = after_fists ? 34 : (MwExpandedOrderEnabled() ? 30 : 15);
         // ...unless it is not POSITIVE here, in which case there is no early slot to walk to.
         if (GoldRushLadderPositiveEnabled()
             && TreasureSpellNetMana(s, s.active_player_index, def) < 0) { return { preferred }; }
+        if (after_fists) { return { 34, 30, 13, 6 }; }
         return { preferred, 13, 6 };
     }
     return {};
