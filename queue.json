@@ -2,11 +2,10 @@
  "entries": [
   {
    "branch": "wip/phantom-plans-20261228",
-   "head_since": "2026-12-29T01:01:29Z",
-   "heartbeat": "2026-12-29T04:22:20Z",
+   "head_since": "2026-12-29T04:22:51Z",
    "host": "839667a3a15d",
    "id": "839667a3a15d:wip/phantom-plans-20261228",
-   "joined": "2026-12-29T01:01:29Z",
+   "joined": "2026-12-29T04:22:51Z",
    "note": "PHANTOM subset folds landing validation"
   }
  ]
