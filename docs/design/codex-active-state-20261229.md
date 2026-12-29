@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 14:02 UTC. This is the short current-state index for
+Updated 2026-12-29 14:12 UTC. This is the short current-state index for
 [the original handoff](claude-to-codex-handoff-20261228.md), whose historical evidence
 and unresolved requirements remain authoritative. This workflow is **not complete**.
 
@@ -19,6 +19,33 @@ engine HOLD; its formal play gate remains open.
 No duplicate global owner, engine launch or shared push. ROOT holds the push lease.
 
 ## Running work and exact next transition
+
+**14:12 focused verification CLOSED PASS; patched gi67 release pending:** Same frozen
+W3 a75b10d897/source0d6c14dbd35 and fresh canonical unit binary69f553f7 passed
+all168 focused cases/14,069 assertions. Separate old eager arm passed5/1,287;
+separate searched-choice-off arm passed4/4,185. Native39111/cell1762,
+31642/cell1766 and14951/cell1769 all collected0; every supervisor command0/guard0,
+all exact owned identities absent, no abort. ROOT-CLOSURE.json in each corresponding
+`build/scratch/codex-triple-dig-lazy-unit{,-eager,-unsearched}-20261229/`
+seals actual outputs and source/release evidence. No gameplay/adoption credit.
+Default ROOT releasee584631a, eager1a64620f, unsearchedabf97945; all500input/4recipe
+pins independently acknowledged by continuity and Curses reviewers.
+
+Next one patched-source diagnostic proposal is prepared, UNACTIVATED:
+`build/scratch/codex-triple-gi67-lazy-dig-20261229/PROPOSED-RELEASE.json`
+e50d945a0d7e593abd3dc2776818921bf745452a8390bf244265b6cf09c25796 pins521inputs/5recipes,
+including all successful build sources and all three unit closures/results. Same
+seed23261297/gi67/d5b20/T8/defaultTwoDrop/no-spawn workload, CPU20/slot1/cap8,
+fresh14/floor6. Canonical W3 harnesscc8c2d79 has never executed. Backup actual
+rehash/ack, fresh resources and ROOT release precede launch. Exact next command
+from W3: `bash /workspaces/MagicDeckTester/scripts/box_lane.sh --slots 1 --cap-gb 8 -- taskset -c 20 python3 -u /workspaces/MagicDeckTester/build/scratch/codex-triple-gi67-lazy-dig-20261229/run.py`.
+Collect actual memory/refusal trace and completed result; no larger cap, baseline
+retry, profile/quality/adoption credit is implied. W3 and frozen W remain unchanged.
+
+ROOT14:03:32 ownership fire audited14:04:03, ACTIVE goal and all4 owners/exact timer
+identities live; next14:33:33 ownership AND separate two-hour status. Old PW
+controller738193/start10128183 and evidence child1669191/start19945512 remain
+protected; stage4.done absent. PRIMARY viewer749450/start10229910 unchanged.
 
 **14:02 canonical full-source build CLOSED PASS; focused unit releases pending:** W3
 commit a75b10d8973055a3430c6c62a6c6e483e168a4b1/source0d6c14dbd35a52cd8d9d2bf0deb8296eafb9bc95
