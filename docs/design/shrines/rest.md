@@ -158,26 +158,28 @@ Calm Waters' discard does the same thing for free; firstmain.md must keep Shrine
 - LegendKeepIndex: default (keep the oldest).
 - Second main: not needed. Nothing here gains from combat first (DeckUsesSecondMain false).
 
-### DRAFT cast order, for the USER to approve (not decided)
+### Accepted cast order (USER, 2026-12-29)
 No enchantment here has a cast or enter trigger, and this turn's upkeep and first-main triggers are already over when we cast. So the order
 only affects mana: Auras first, cheap cards early (each grows Serra's Sanctum), generic-heavy cards last, where Sanctum's {W} can pay.
-1. Utopia Sprawl: mana this turn, and the colour we lack.
-2. Wild Growth: mana this turn, {G} only.
+1. Wild Growth: mana this turn, {G} can pay for Utopia Sprawl.
+2. Utopia Sprawl: mana this turn, and the colour we lack. It moves before Wild Growth when that colour is needed and its host would be tapped before its mana could be used.
 3. Sanctum of Tranquil Light: one mana, pays itself back through an untapped Serra's Sanctum.
 4. Sterling Grove: two mana, and its tutor is available afterwards.
-5. Sanctum of Stone Fangs: cheapest damage Shrine.
-6. Sanctum of Fruitful Harvest: three mana, repays X next turn.
-7. Honden of Infinite Rage: three mana, main damage.
-8. Paradox Haze: a second upkeep, needs Hondens or Sanctum of All to matter.
-9. Sanctum of Shattered Heights: three mana, mostly a Shrine count.
-10. Sanctum of All: five coloured pips and no generic, so Sanctum's extra {W} cannot help; pay it from the coloured lands first.
+5. Sanctum of All: five coloured pips and no generic; pay it when those colours are available.
+6. Sanctum of Stone Fangs: cheapest damage Shrine.
+7. Sanctum of Fruitful Harvest: three mana, repays X next turn.
+8. Honden of Infinite Rage: three mana, main damage.
+9. Paradox Haze: a second upkeep, needs Hondens or Sanctum of All to matter.
+10. Sanctum of Shattered Heights: three mana, mostly a Shrine count.
 11. Sanctum of Calm Waters: {3}{U}, cards next turn.
 12. Honden of Night's Reach: {3}{B}, no effect on the goldfish beyond the count.
 13. Honden of Cleansing Fire: {3}{W}, life only.
 14. Honden of Life's Web: {4}{G}, bodies that attack a turn later.
 15. Sphere of Safety: {4}{W}, last; an enchantment count only.
 WHICH cards are cast is always searched. The order matters when a set is payable one way only, and for the d0 runner and playouts.
-There, a cheap-first order spends mana on 8, 9 before 10; if the USER wants Sanctum of All ahead of the three-drops, move it to 5.
+The nearest payable order rescues a set when the preferred order cannot fund it.
+
+Main-phase activation order follows all casts: Shattered Heights' graveyard setup for Sanctum of All, then Sterling Grove's tutor at the end. Grove also retains its upkeep option. Tranquil Light's tap ability and Shattered Heights' damage-only activations are prunable in goldfishing (USER, 2026-12-29).
 
 ### DRAFT lands and fetches (USER-owned)
 - A Forest-typed land first (Sprawl host, {G}): Temple Garden, Breeding Pool, Stomping Ground, Overgrown Tomb, basic Forest.
