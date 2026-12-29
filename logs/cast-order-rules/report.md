@@ -1629,3 +1629,11 @@ Vial puts, madness and Blood outlets, Bloodghast landfall, and both
 main phases. The cast/action order awaits USER review and paired
 validation; the separate cleanup-discard bucket proposal is not
 adopted by this draft.
+
+## 103. USER review index
+
+`docs/design/mana-cast-order-review-index-2026-12-29.md` links the 39
+current complete drafts that still need explicit USER review. The TSV
+remains the implementation and paired-validation tracker. The index
+helps review the full action tables deck by deck without treating an
+agent's written draft as approval.
