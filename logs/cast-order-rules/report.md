@@ -357,7 +357,7 @@ section 6. Where the USER's verdict is "no", the item is deleted, not left as a 
 
 ## 13. Follow-up prototypes after the approval request (2026-12-28, pending CPU verdict)
 
-The uncommitted source on this branch contains three **default-off prototypes**: provider-rank skip
+The committed follow-up source (`94ba15bf3`) contains three **default-off prototypes**: provider-rank skip
 (`MTG_CAST_ORDER_RULES_LIST_SKIP`), an extort-aware only-short walk (`MTG_CAST_ORDER_RULES_SHORT_EXTORT`), and a
 Cantrips payoff keep (`MTG_PO_PRODUCER_PAYOFF_KEEP`). None is approved or adopted. `mtg.ab4` built these edits and the
 pooled `ab4` batch completed (`build/scratch/cast-order-rules/ab4.DONE`, rc 0).
@@ -386,4 +386,9 @@ Zombies. Cantrips improves 5.2200→5.1400 turns with 22 faster and 2 slower gam
 T5→T6). Work units fall 222,788,319→162,568,854 (−27.0%); CPU falls 5,130,813→3,647,809 ms
 (−28.9% in the pooled run). The other three decks have identical average, digest and work units in both arms.
 Their CPU readings are load sensitive and do not establish a speed change. The two slower Cantrips games are
-queued for paired d8/b0 replay. The oracle census is still required before an adoption recommendation.
+queued for paired d8/b0 replay. An initial replay manifest used the pooled job's
+starting seed with the changed game index; it played different physical games
+and was stopped after the seed error was found. The corrected manifest
+(`build/scratch/cast-order-rules/po-keep-replay2.json`, seeds 7340024 and
+7340126 for gi23 and gi125) is running. The oracle census is still required
+before an adoption recommendation.
