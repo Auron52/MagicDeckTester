@@ -568,3 +568,19 @@ The next step is a full current-engine A/B of the USER-reviewed list with
 Crossroads-late (`listX`). A conditional Visionary priority is worth testing
 only if that A/B exposes losses that require it. Do not mistake this case for
 a tap-order defect or turn the unconditional proposal on.
+
+## 17. Fungus v3: replace the stale order draft
+
+`docs/design/cast-order-drafts-2026-10-14/Fungus.md` describes the retired
+Fungus v1 list, including Mycoloth and a Simic Growth Chamber. The shipped
+v3 deck has neither and adds Brightcap Badger, Saproling Burst, Saproling
+Migration and Shroofus Sproutsire. It has no deck-scoped cast-order hook.
+The current full-list review proposal is
+`docs/design/fungus-order-review-2026-12-29.md`: distinct positions for
+every nonland main-deck card, Badger's adventure and Migration's kicked
+variant, the non-mana token activations, and an explicit payable fallback.
+It preserves the USER's earlier Season-before-token/counter direction.
+It is **unreviewed, unimplemented and unvalidated**; the tracker remains
+`draft_unreviewed`. Next: implement behind a default-OFF Fungus arm, run
+focused ordering cases and held-out standard/2HG A/B, then submit the
+measured full list for USER review.
