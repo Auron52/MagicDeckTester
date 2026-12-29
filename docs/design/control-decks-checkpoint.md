@@ -1639,3 +1639,23 @@ OPEN USER QUESTIONS (defaults in force)
   MTG_NCK_MAIN2 (OFF, A/B); MTG_DUEL_LEAF_BURN (OFF, A/B vs Burn; needed for the Swiftspear block); EE T1 Wild Growth:
   RESCORE_CELLS=5 vs COMMON_FIDELITY (no change, 3-arm A/B); L1 fewer forecasts (no); P4 stage-2 half budget
   (unchanged); MTG_EE_LANDDROP_P2 (OFF; removes idle pass); + the PRE-COMPACT #7 list.
+
+## 2026-12-29 ~10:15Z -- set8 reviewed, s8fix round folded into wip/ctl-int13 (int13b building)
+- Set8 (int12f f8d8f09d1, 66 jobs) done except R12__EE__MBurn__01; all 4 F0__ identity arms == S8__ twins (S1-S3 sound).
+  Reviews: logs/duel/set8-review/<Pairing>.md (10 files, host drive, uncommitted) + SLOW.md (CPU: own search 58%,
+  forecasts 18%, CF games 17%; EE-vs-Cyclone = 32% of CPU). Briefs: set8-review/BRIEF.md, FIX-BRIEF.md.
+- Fix branches (all pushed, syntax-checked only): wip/s8fix-{wwh,block,leaf,life,vote,wave,pin,burn,cyc,stompy,floor,hulk2}
+  folded into wip/ctl-int13 in the ctl-int11 worktree (local, not pushed yet). int13a = int12 + block/wwh/leaf/life
+  (build ok, tests running); int13b = + vote/wave/pin/burn/cyc/stompy/floor/hulk2 (burst queued 10:12Z).
+  Conflict resolutions: CMakeLists test lists (union); TurnSolver FSLineWin (leaf progress tie + life twin, both kept);
+  TurnSolver flag block (progress tie + dedup clean rep); DuelChannel DefenderLeaf (exposure/horizon + life floor).
+- Still running (inference): wip/s8fix-burn2 (off s8fix-burn), -lazyfc (lazy forecasts), -cycee, -eefov.
+- New defaults ON: MTG_DUEL_BLOCK_STAGE, MTG_NCKEEP_RETURN_STAMP, MTG_DUEL_LA_OPP_HOLDBACK, MTG_DUEL_PROGRESS_TIE (USER Q),
+  MTG_LIFE_TWIN_TIE, MTG_NCK_RESCORE_FIDELITY, MTG_DUEL_FC_MANA_CF, MTG_NCK_RESCORE_DEEPEN, MTG_DUEL_WAVE_STAGE,
+  MTG_RESP_REDECIDE, MTG_DEDUP_CLEAN_REP, MTG_DUEL_LIFE_FLOOR_PROJ, MTG_SAGA_CH1_SCOPE; Hulk freed creature = real cast;
+  Trickster opp-shuffle; idle pass value 0; PoP net value; dig loop removed in-window; order-free tutor names.
+  New OFF levers (USER): MTG_DUEL_LEAF_EXPOSURE, MTG_DUEL_LEAF_CLOCK_HORIZON (pair with MTG_DUEL_LEAF_BURN),
+  MTG_NCK_LIFE_TWIN_POOL.
+- Next: int13b green -> repro batch of the fix repros + set9 (fresh deals) with A/B arms for USER levers (MAIN2, LEAF_BURN+
+  CLOCK_HORIZON, LEAF_EXPOSURE, FCAST_CF_CHARGE R1, FCAST_TURN_POOL R2) -> reviews -> next fix round. winprob A/B (int12a,
+  234/600) parked (stale binary). ONE big job at a time (OOM lesson).
