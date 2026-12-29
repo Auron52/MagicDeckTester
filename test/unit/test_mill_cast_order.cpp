@@ -27,6 +27,11 @@ TEST_CASE("Mill reviewed action order keeps fetch timing searched and cycles bef
         "Surgical Extraction", "Tasha's Hideous Laughter",
         "Fatal Push", "Drown in the Loch", "Counterspell"
     };
+    const CardDefinition* oboro = CardDatabase::Instance().Lookup("Oboro, Palace in the Clouds");
+    const CardDefinition* island = CardDatabase::Instance().Lookup("Island");
+    REQUIRE(oboro != nullptr);
+    REQUIRE(island != nullptr);
+    s.players[0].hand.push_back(island->card);
     struct Arm
     {
         explicit Arm(int value) { heurarm::t_arm[heurarm::MILL_REVIEWED_ORDER] = value; }
@@ -37,6 +42,7 @@ TEST_CASE("Mill reviewed action order keeps fetch timing searched and cycles bef
         CHECK_FALSE(provider.LandEntrySpotsRule(s));
         CHECK_FALSE(provider.CyclesAreSearched());
         CHECK_FALSE(provider.OrderOpaqueCastsByRank());
+        CHECK_FALSE(provider.OffersSelfBounce(s, *oboro));
     }
     Arm on(1);
     CHECK(provider.LandEntrySpotsRule(s));
@@ -44,6 +50,7 @@ TEST_CASE("Mill reviewed action order keeps fetch timing searched and cycles bef
     CHECK(provider.CyclesAreSearched());
     CHECK(provider.OrderOpaqueCastsByRank());
     CHECK(provider.CastOrderTotalByName());
+    CHECK(provider.OffersSelfBounce(s, *oboro));
     TurnSolver::Plan p;
     for (int i = static_cast<int>(want.size()) - 1; i >= 0; --i)
     {

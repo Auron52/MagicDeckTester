@@ -2341,6 +2341,10 @@ bool MillProvider::OffersSelfBounce(const GameState& state, const CardDefinition
 {
     if (def.card.m_name != "Oboro, Palace in the Clouds" || HumanPlayActive()
         || DecisionUnpruned(UnprunedGate::OboroBounce)) { return true; }
+    // The reviewed action table keeps the earlier bounce line when a held
+    // land would otherwise suppress it: bounce now, cast a Crab, then replay
+    // Oboro for another entry is a searched timing choice.
+    if (MillReviewedOrderOn()) { return true; }
     for (const Card& held : state.players[state.active_player_index].hand)
     {
         const CardDefinition* held_def = CardDatabase::Instance().LookupCached(held);

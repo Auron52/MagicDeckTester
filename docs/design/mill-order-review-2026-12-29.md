@@ -3,7 +3,9 @@
 **Status:** USER approved the complete revised action order on 2026-12-29.
 An isolated default-OFF trial (`MTG_MILL_REVIEWED_ORDER`) stages the cast
 slots, late Visions, Crab-before-land preference, held-fetch timing, and
-searched Fractured Sanity cycling. It is not yet validated or adopted.
+searched Fractured Sanity cycling. It also offers Oboro self-bounce with a
+land in hand, retaining the early landfall line. It is not yet validated or
+adopted.
 The same-plan cycle seed still resolves after its casts; the trial offers and
 prioritizes a standalone cycle followed by a breakpoint re-solve, which can
 cast Visions on the post-cycle board. Check that route in paired play and a
