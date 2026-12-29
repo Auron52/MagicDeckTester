@@ -948,7 +948,10 @@ For the modelled player p (always player 0 of its own state at every determinisa
   (a one-bit field beside `m_public_known`: Card is fully packed, so the two share its last byte; sizeof(Card) = 136 and
   sizeof(Player) = 256 unchanged, measured). A rejected 7 or a bottomed card is never stamped: an `Opening` entry clears it.
 * **The private entries since** (`Player::nc_priv_draws`): `EnterHand` counts every draw / dig after the keep and stamps
-  the card; a public entry clears the stamp (the card is known, not sampled).
+  the card; a fresh public entry (reveal, tutor, stage) clears the stamp (the card is known, not sampled). A RETURN to the
+  hand (countered to hand, bounced, recurred) KEEPS the stamp the card carried (s8fix-wwh, `MTG_NCKEEP_RETURN_STAMP`, default
+  on): the stamp is its provenance, and 7.9.3 counts "private-entry cards now known in hand" in m. Clearing it dropped the
+  card from M (a phantom put-back) and broke common random numbers between a counter window's pass and Remand leaves.
 * **The cards that left the hand publicly** = every card of p in a public zone (battlefield, graveyard, exile, the stack,
   the known hand) carrying `m_priv_hand`: the stamp travels with the card, so no hand-exit hook is needed (there is no
   choke point for leaving the hand). A face-down cast counts as an exit of unknown identity.

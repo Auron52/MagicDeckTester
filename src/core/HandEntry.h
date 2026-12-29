@@ -272,14 +272,30 @@ inline void NotePublicEntry(Card& c, HandEntryReason why)
 // kept hand (a draw, a dig) is stamped Card::m_priv_hand and counted in Player::nc_priv_draws (the count is public: the
 // other side sees each draw). An opening-hand entry is stamped later, only for the KEPT hand (StampKeptHand), so a
 // rejected or bottomed card never carries the mark; a public entry clears it (the card is known, not sampled).
+// A RETURN KEEPS ITS STAMP (set8 review G3 seq 29; MTG_NCKEEP_RETURN_STAMP, DEFAULT ON, =0 restores the clear). A card
+// that comes BACK to the hand publicly -- countered to hand (Remand), a permanent bounced, a card recurred from the
+// graveyard -- keeps whatever m_priv_hand it carried: the stamp is the card's provenance (it entered the hand privately
+// once, and that entry is counted in n_open + d), and duel-nc.md 7.9.3's accounting counts "private-entry cards now known
+// in hand" in m. Clearing it dropped the card from M, so the sampler invented a phantom put-back (x + 1), and it broke
+// common random numbers across a window's candidates: Remand's leaf (the spell back in the known hand, unstamped) drew a
+// different hidden hand from pass's leaf (the spell on the stack, stamped) in every determinisation, so the comparison
+// was sampling noise. A card that never entered privately carries no stamp and is unchanged. Fresh public entries
+// (reveal, tutor, stage) still clear it.
+inline bool NcKeepReturnStampOn()
+{
+    static const bool on = EnvOn("MTG_NCKEEP_RETURN_STAMP", true);   // DEFAULT ON; =0 disables
+    return on;
+}
 inline void NoteKeepEvidence(Player& p, Card& c, HandEntryReason why)
 {
     if (!duelhook::t_track_keep) { return; }
     switch (why)
     {
         case HandEntryReason::Opening: c.m_priv_hand = false; return;
-        case HandEntryReason::Reveal: case HandEntryReason::Tutor: case HandEntryReason::Stage:
         case HandEntryReason::Bounce: case HandEntryReason::Recur: case HandEntryReason::Countered:
+            if (!NcKeepReturnStampOn()) { c.m_priv_hand = false; }
+            return;
+        case HandEntryReason::Reveal: case HandEntryReason::Tutor: case HandEntryReason::Stage:
         case HandEntryReason::StagedMerge:
             c.m_priv_hand = false; return;
         default:
