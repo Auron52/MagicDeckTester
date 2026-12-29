@@ -74,6 +74,9 @@ public:
     bool IdlePassBeforeBackTier(const GameState& s) const override;
     // The predicate itself (exposed for the unit test).
     static bool SelfHarmPlan(const GameState& s, const std::vector<Action>& cands, const std::vector<int>& sel);
+    // s8fix-eefov item 4 (MTG_EE_WAVE_ATTACK_BACK, DEFAULT ON, ORDER only): a Wave that could attack this turn exiling itself
+    // or our own Sterling Grove (the self-blink reset) is ordered last and behind the pass. The predicate (unit test).
+    static bool WaveAttackForfeitPlan(const GameState& s, const std::vector<Action>& cands, const std::vector<int>& sel);
 
     // OBLIVION RING HOLD (set6 review C2 follow-up, 2026-12-27; MTG_EE_ORING_HOLD, DEFAULT OFF -- a lossy prune, adoption
     // needs data + the USER): an Oblivion Ring cast whose every legal enters-trigger target is one of our OWN blink-inert
