@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 19:38 UTC. Work and the existing goal remain **ACTIVE**.
+Updated 2026-12-29 19:55 UTC. Work and the existing goal remain **ACTIVE**.
 ROOT is sole source integrator, runtime owner, native-result collector and pusher.
 This checkpoint supersedes the chronological entries in the
 [19:38 archive](codex-active-state-history-20261229-1938.md), which preserves every
@@ -29,9 +29,9 @@ fresh ACTIVE goal/all4/exact19 current+closed-phase identities, clean W3/W4,
 5908 W4 input hashes, protected hashes/references stable, normal PSI/ownedSwap0.
 Journal: `build/scratch/codex-root-resume-20261229/ownership-audits.jsonl`.
 Next ROOT ownership20:03:32, separate two-hour status20:33:32.
-Backup1477214/start15462477 audited19:24:38; next19:44:11, separate21:04:11.
-Curses1316224/start14370717 audited19:22:47; next19:42:16, separate20:59:41.
-Triple timercell3 verified19:18; next audit by19:48. Backup file relay1012 and
+Backup1477214/start15462477 audited19:45:04; next20:04:11, separate21:04:11.
+Curses1316224/start14370717 audited19:42:47; next20:02:16, separate20:59:41.
+Triple timercell3 verified19:46:20; next audit by20:16. Backup file relay1024 and
 Curses active relay1591 observe exact identities/markers; never consume ROOT natives.
 No actual context/subagent_tokens counter is exposed to Curses; cumulative goal
 usage is not that metric. Apply the250K handoff trigger when actually observable,
@@ -42,7 +42,11 @@ never invent an earlier threshold.
 W3 `.claude/worktrees/triple-dig-lazy-20261229-codex`, branch
 `codex/triple-dig-lazy-20261229`, clean/pushed/frozen3e19c4f92f12f013a184fa886c5c33bc1d12bd2b,
 source f2f9ce82f54cc8adccaaba9dfea020221fa0262c. Preserve its source, dependencies,
-PGO binaries, profdata and actual active Curses evidence unchanged.
+PGO binaries, profdata and actual closed Curses evidence unchanged.
+Historical W3 canonical5target build, all5unitvariants and exactgi67 CLOSED PASS.
+W3 ordinary bootstrap also CLOSED PASS:424jobs/11068games, native18254/cell2218
+collected0, ROOT-CLOSUREa1c95397f9359091632399cda9eb8f80012559983f5c863416e9776882f8b255.
+These remain historical after the W4 correction. Complete artifacts are archived.
 
 W4 `.claude/worktrees/curses-upkeep-search-20261229-codex`, branch
 `codex/curses-upkeep-search-20261229`, clean/pushed81534bc0ffab096267c08c6d62a2b8c706ac1707,
@@ -79,11 +83,13 @@ bothstart22051579; outer box_lane1749231. Separate W4 Linux-volume output/local
 build lock preserve W3's own ongoing global leases. Two compile jobs/CPU20,21 are
 measured RAM/small-lane exceptions; full fresh host affinity32. Whole owned8GiB,
 soft2048MiB/fresh14GiB/floor6GiB/ownedSwap0/hostgrowth64MiB, unchanged R3 PSI policy.
-Compile95/502 at19:37:54, no abort. No build/C++PASS yet.
+Compile205/502 at19:48:59, no abort. No build/C++PASS yet.
 
 **Native73997, completioncell2415 ACTIVE; ROOT sole consumer.**
 When cell completes inspect `load("w4_build_native_result")`; never consume native
-separately. Timer1748782/start22042120 armed19:20:43, nextownership19:50:43 and
+separately. Timer1748782/start22042120 armed19:20:43; actual19:50:44 fire audited
+19:54:50 with fresh ACTIVE goal/all4, exact live/closed IDs,5908inputs, protected
+hashes/references and normal PSI/ownedSwap0. Nextownership20:20:43 and
 separate2h21:20:43; native54392 sole relaycell2412 ACTIVE. It closes after DONE.
 Backup acknowledged exact new identities/markers. After actual build collection,
 write true NATIVE-COMPLETION.json (native73997/cell"2415"/actual exit), wait watcher
@@ -107,33 +113,29 @@ andnative64590/run52595468412 (81534bc0ff), `gh run watch --interval 60 --exit-s
 Inspect stored `w4_ci_<runid>` and actual per-OS results when done; pivot on red.
 No Windows result yet. No CI wait blocks local work.
 
-## Actual old-source Curses Stage4 still running
+## Actual old-source Curses Stage4 CLOSED PASS
 
 Scope `build/scratch/codex-w3-stage4-longtail-20261229/`, config7e7a59df4cd67ae76505bba3fcdda068965c1ba423227530a5d4b77ec7a9e05d,
 source acceptancef2006e12516d34527081fb33e19f7ba0407d658d989e06142d4f7f3604ec2710.
 Curses activation3542a7f64f65c8a66284239aacfc1023eaf03cd9618d4a0856ceb057d8c83aaa.
-Runner1739773/start21809152; **native19101/completioncell2339 ACTIVE**, ROOT sole
-consumer. Cell stores `stage4_curses_native_result` on actual collection.
-Three armed watchers1739758/1739759/1739757 allstart21808675 (ownership/status/completion).
-Next row ownership19:41:49, separate2h20:41:49. ROOT audit helper is external
-`audit_stage4_live.py`; handles global or explicit per-row fire file and W4 build.
+**Native19101/completioncell2339 collected0 at19:48:59**, now CLOSED. True native
+receipt and typed DONE driver/product/identity all0; all3 supervision command/guard0.
+ROOT close utility native2704 collected0. Immutable ROOT-CLOSED-REVIEW SHA
+a1b4c876a99d462fa3e0fedb90efc9d5a0840deac16fa0d624c7fb0d3bd446b4,
+status ACCEPTED_BASELINE_PRODUCT_ONLY;17 exact owned identities naturally closed.
+Provider PASS;1000d5 scoring/profile complete; cost NO_COST_INTERACTIONS;
+400d3b10 evidence and40d3b0 census complete. Profile SHA
+1f66376eba210c4fefcacbd23fdc1d873bf45dbf0cdee9e54431e82cc8a51875.
+Own global leases now naturally free. No old-source Triple/PW activation or profile
+adoption. Preserve entire reviewed run unchanged; this is historical after W4 fix.
 
-Provider PASS; all1000/d5 scoring complete/profile written; cost NO_COST_INTERACTIONS;
-400/d3b10 discard evidence complete. Conditional40/d3b0 census39/40, onlygi29 pending.
-Actual native1740579/start21827678, worker1740611/start21827693 advancing CPU;
-analysis ownedroot1740266/guard1740267 bothstart21819110 remain live. Memory/PSI
-normal, ownedSwap0/noabort. Do not cancel or edit source/recipes/settings.
-Actual log `W3/logs/discard_analysis/Curses/shed_census/batch.err` has `[win] job=... gi=...`.
-Do not mistake absent unpublished batch.out for failure. Further canonical conditional
-branches and terminal verification remain owed. No Triple/PW row activated.
-
-After actual2339 collection write true NATIVE-COMPLETION.json then let watchers close.
-Run external ROOT `close_stage4.py` SHA
-f7a3e660730654d4836c22a1f66c6c26ca2a193ee92bb016d56f2cc011a8d4f0.
-Requires true native0/typed all3DONE/noabort, exact products/settings/rawdiagnostics/
-resources/input/binary closure and profile-only asset delta. Immutable review status
-ACCEPTED_BASELINE_PRODUCT_ONLY is OLD SOURCE after W4 fix; never adopt it as current.
-Do not automatically activate old-source Triple/PW. Preserve W3 evidence unchanged.
+New conditional gap: DISCARD_UNLABELLED,0 labeled decisions/400games; census1real,
+58208rollout sheds,20123under4lands. Fresh W4 Stage4 must determine whether it
+persists. If so, bound MTG_SHED_WORST=1 versus default with at least150games/cell
+before claiming discard policy inert/complete. Existing seven-arm Curses formal
+template has NO MTG_SHED_WORST arm; bucket/generic comparisons do not cover it.
+Integrate any actual required quality component truthfully into the future ONE
+formal pool before activation; retain the single canonical Hinata/cost batch.
 
 ## Next work, in order
 
@@ -154,12 +156,16 @@ Do not automatically activate old-source Triple/PW. Preserve W3 evidence unchang
    fully read/rehashed. No pins/config/acceptance/resources/preview/watchers/activation.
    After real build/unit/gi67 closures capture actual W4 source plus changed viewer,
    WHOLE assets and actual prepared/compiled deps, fresh tool/PATH/interpreter/cache,
-   source acceptance and exact closedIDs. Use canonical noarg whole-suite preview,
+   source acceptance and exact closedIDs. Sealed UNINVOKED binding proposal
+   `codex-w4-bootstrap-binding-utility-proposal-20261229/`, PREPARATION
+   5a2aa70b588c1784006f2f80f5773b500a83ade132f35ef1d2fffd9f52a0bec7,
+   utility3acbfbb36f13da67bd03cd1eb73b34674612b843c723c565c9a20385c1ecfd8c;
+   ROOT review remains owed. It requires all8 fresh closures and fresh physical
+   inputs; resource/tail inputs remain unset. Use canonical noarg whole-suite preview,
    ordinary ./build.sh pgo/fulltraining, compile2/full fresh-affinity workers/14GiB/
    soft2048/fresh16/floor6/R3/no fit claim. Retain exact TailBoxLease checks if inherited
-   USER box lease persists. Do not queue forever behind an own old tail: inspect the
-   actual blocking lease and use the existing longtail CPU rule only with concrete,
-   reviewed fresh proof; never change USER settings or a frozen running recipe.
+   USER box lease persists. Own W3 leases are now free; no own-tail workaround is
+   needed. Never change USER settings or a frozen running recipe.
 3. Serial NEW-source Stage4 Curses20261229/Triple20261230/PW20261231. Rebind fresh
    source/bootstrap/assets/inputs/resources; old W3 scope is not editable/reusable.
    Canonical1000d5b20, cost200x2 if relevant, discard400d3b10 plus canonical conditional
@@ -204,3 +210,6 @@ plans/Braid of Fire. Future explicit in-response belongs to1v1 control Enchanted
 Evening work. Donate was NEVER accepted OFF: repair and show FULL distinct order,
 one item per line, get USER acceptance before post-five-landings K17. W2 Donate
 repair dirtyTurnSolver remains HOLD/preserved; see archive for exact witnesses.
+Read-only next-repair report `build/scratch/codex-donate-full-order-next-repair-report-20261229/`
+PREPARATIONabe638a8107712a9654cddcbe88526e9cc4223f36b84e3a1a549756c18a116dc
+is prepared, ROOT read/review owed. No repair, order adoption or acceptance credit.
