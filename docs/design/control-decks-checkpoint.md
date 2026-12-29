@@ -1676,3 +1676,7 @@ OPEN USER QUESTIONS (defaults in force)
 - NEXT: set9 done -> per-pairing reviews (set8-review BRIEF adapted) + lazyfc identity check + slow-case re-rank; fold
   cycee/eefov + the arm slots -> int13d -> A/B batch (MAIN2, LEAF_BURN+CLOCK_H6 pair and each alone, LEAF_EXPOSURE,
   FCAST_CF_CHARGE, FCAST_TURN_POOL; each arm paired with an int13d control on the same seeds).
+- ~13:00Z update: int13b test=1 and int13c test=1 -- the SAME single case (test_duel_s8fix_hulk2.cpp:355, synthetic empty
+  plans key as <pass>); fixed test-only in 292e848bb. burn2 + lazyfc's 7 new cases pass. wip/ctl-int13 tip now 292e848bb
+  (5eb4a2cc0 arm slots + test fix on top of int13c cc9aa4b3f). set9 running 20/20. eefov pushed f2986539d (item 1a + test),
+  replay r2 for item 2 running; cycee (231K tokens, near handoff) replay r2 running. Fold both -> int13d when final.
