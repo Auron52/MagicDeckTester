@@ -1753,3 +1753,14 @@ using the CAST Release build. The generic cast-order prototype is OFF
 in both arms. This replaces the older pre-batch-11 evidence; focused
 payable-fallback checks, any slower-game replays, and the mana oracle
 census remain before adoption.
+
+## 110. Critter and Heliod: neutral-pilot orders enter held-out check
+
+The 300-standard / 150-2HG current-source pilot changed no win turn for
+either fully reviewed, default-ON order. A disjoint 1,000-standard /
+500-2HG paired check for each is queued at
+`build/scratch/reviewed-order-neutral-heldout-20261229/`, using the same
+frozen PH PGO binary as the pilot. Only each deck's own order flag varies
+within its pair; the generic cast-order prototype is OFF in both arms.
+Both tracker rows stay `reviewed_enabled_check_validation` until this
+check and any slower-game replays finish.
