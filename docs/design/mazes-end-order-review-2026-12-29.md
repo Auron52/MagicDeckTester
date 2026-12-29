@@ -2,10 +2,10 @@
 
 Deck: `decks/Maze's End/Maze's End.cod`. It has eight distinct nonland
 names. **USER-directed revision staged in `wip/maze-reviewed-order-20261229`;
-the funding revision builds and all three focused scenarios pass (60/60
-assertions), but the paired pilot remains unvalidated.** In 300 standard
-and 150 2HG pairs it was 13/12 and 4/4 faster/slower, with CPU ratios
-1.399 and 1.312. Sixteen slower games need exact replay, and the CPU
+the payable-Summit guard builds and all three focused scenarios pass
+(69/69 assertions), but the paired pilot remains unvalidated.** In 300
+standard and 150 2HG pairs it was 13/12 and 4/3 faster/slower, with CPU
+ratios 1.268 and 1.204. Fifteen slower games need exact replay, and the CPU
 cost needs repair. The provider already owns the
 Gate, tutor, Manabond, and Maze's End decisions; this proposal orders
 casts within a chosen plan and leaves those decisions to their existing
@@ -81,7 +81,15 @@ menu stays searched independently. Both the real executor and rollout use
 the shared positioned-plan applier. The focused test checks the full cast
 rank, the funding candidate, and a payable Summit → Gate draw.
 
-The base build passed on 2026-12-29. The revised focused test now also
+The base build passed on 2026-12-29. The revised focused test also
 checks both tutors and a Summit → Gate → Exploration → second Gate
-continuation with two Summit draws. Its result and the paired standard/2HG
-verdict are pending; keep this arm off until those checks pass.
+continuation with two Summit draws. The payable-Summit guard keeps the
+preferred order alone when Summit is already payable and the plan has
+no Amulet; the funding alternatives remain when Summit is not yet
+payable. Its focused suite passed 3 cases / 69 assertions. A matched
+300-standard / 150-2HG pilot gave 13 faster / 12 slower standard and
+4 faster / 3 slower 2HG games. Work ratios were 1.153 / 1.158 and CPU
+ratios were 1.268 / 1.204. This lowers the earlier pilot's CPU ratios
+of 1.399 / 1.312 and recovers one 2HG slower game. All off-arm wins
+files are byte-identical to the earlier pilot. Keep this arm off until
+the remaining slower games and CPU cost have a validation verdict.

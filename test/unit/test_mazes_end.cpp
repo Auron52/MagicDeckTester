@@ -429,6 +429,19 @@ TEST_CASE("Maze's End reviewed order ranks all eight casts and searches Explorat
     { return before_summit(order, "Sylvan Scrying"); }));
     CHECK(std::any_of(orders.begin(), orders.end(), [&](const auto& order)
     { return before_summit(order, "Archdruid's Charm"); }));
+
+    std::vector<Action> without_amulet(actions.begin() + 1, actions.end());
+    GameState payable = s;
+    for (int i = 0; i < 3; ++i) { MPut(payable, "Island", 800 + i); }
+    orders.clear();
+    REQUIRE(prov.CastOrderingCandidates(payable, without_amulet, without_amulet, orders));
+    CHECK(orders.size() == 1); // Summit can be paid before any funding cast.
+
+    GameState needs_funding = s;
+    for (int i = 0; i < 2; ++i) { MPut(needs_funding, "Island", 810 + i); }
+    orders.clear();
+    REQUIRE(prov.CastOrderingCandidates(needs_funding, without_amulet, without_amulet, orders));
+    CHECK(orders.size() > 1); // Funding alternatives remain when Summit is not yet payable.
 }
 
 TEST_CASE("Maze's End reviewed land slot draws from a Gate played after Guild Summit")
