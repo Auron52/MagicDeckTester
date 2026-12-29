@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 14:43 UTC. This is the short current-state index for
+Updated 2026-12-29 14:50 UTC. This is the short current-state index for
 [the original handoff](claude-to-codex-handoff-20261228.md), whose historical evidence
 and unresolved requirements remain authoritative. This workflow is **not complete**.
 
@@ -19,6 +19,66 @@ engine HOLD; its formal play gate remains open.
 No duplicate global owner, engine launch or shared push. ROOT holds the push lease.
 
 ## Running work and exact next transition
+
+**14:49 NEW pooled-arm canonical four-target build ACTIVE:** ROOT applied the exact
+reviewed production/unit patches after b6 closure. Clean W3 commit
+fe42f900de762c10e683900067ed72f7737e2b07/sourceb1540783e7d142b2ad1a3c38c81ec9b5973a4667,
+pushed to existing origin/codex/triple-dig-lazy-20261229 (native33764 collected0).
+Current cppf5b7c9ccbc9301e5ad05a4c2388cfba3607308082ce52a4241e42f9d7b667dfd,
+HeuristicArm.hd565fe3cdc3c928af10751bf871dcebf3aeb3cc6f0a2a97980f85dc6ed87ac3c,
+bloodsunteste101e32d9e624c5bc873d84fabcd4e8e82e966b088d72e937468fa9700b316fc.
+All current-source executions remain pending; no final-F PGO acceptance yet.
+
+BuildD `codex-triple-dig-pooled-arm-build-20261229/` proposal
+ a15cf34b9f6d05d47ee8075e853b2d2149fb6ca9ba95188be838f7431ebaa08b,
+ROOT static source-acceptance26b414a8eb2b485e37a18d8d318edfd46c5808f49ab7f8c1368da813009dbf06;
+backup independently rehashed965inputs/four unchanged recipes/cleanfe42-sourceb154
+and old partial closure before release. ROOTrelease094a90422dbdfa9d4d72c5326c71f28423ce973fd221c30e58b594c8029a0030,
+fresh21,178,812KiB. From W3 exact command:
+`bash /workspaces/MagicDeckTester/scripts/box_lane.sh --slots 2 --cap-gb 4 -- taskset -c 20,21 python3 -u /workspaces/MagicDeckTester/build/scratch/codex-triple-dig-pooled-arm-build-20261229/build.py`.
+Same j2/lane2×4=8GiB/fresh14/floor6 guard and canonical four targets. Native42387/
+completioncell1876 actually yielded and wait-verified; ROOT sole consumer. Runner
+1688203/start20415189, ownedroot1688239/start20415717, guard1688240/sameStart;
+actual GUARD.ARMED verified. Initial486steps, no errors/abort or engine execution.
+Keep W3 and all965inputs frozen; backup prepares file-only coverage of actual IDs.
+
+Next collect strict successful current build/binary receipt, then five NEW prepared
+unit directories `codex-triple-dig-pooled-arm-unit{,-eager,-unsearched,-on,-full}-20261229/`.
+Default full focused suite; eagerPB=0; unsearched-choice0; explicitPB=1; broad fullunits.
+All have no release/process; prepared gi67D `codex-triple-gi67-pooled-arm-20261229/`
+requires every one of the five closed successful unit scopes and new build pins.
+ExplicitON runnera6bf5405de31e89e8e1b1b47ef2b00a8fa3d5ebaab2c4921bbe45f44be58cefd;
+gi67runner9d62e30aeb66442b0446f73fd5d816647cfd6ddbfacd0908e1eba40030274e62.
+Then same bounded seed23261297/gi67/T8/d5b20 diagnostic; afterward reviewed final-F
+source-bootstrap PGO -> fresh3Stage4 -> exactprofileadoption -> final-profilePGO ->
+ONE amended quality/cost pool. Curses read-only amendment proposes1600OFF versus
+1600reusedON across PW/Curses/Triple/FiveColour,11212jobs/11650games total, still
+unactivated and not accepted for launch. All adoption/recovery/global gates remain.
+
+
+**14:46 ROOT own b6 build SUPERSEDED/CLOSED, no verification PASS:** Required
+HeuristicArm slot is an mtg-test PCH input, invalidating every full-unit TU. ROOT
+explicitly stopped only its own development build's exact new session at110/466
+to avoid finishing a superseded full-test compile. All956inputs/clean b6 source
+matched before stop; actual linked b6 mtg was copied first to buildD's
+`partial-preserved/mtg` SHA09eb2e2b7a7fe6dddfba3aa91cf169002e1e6a9ab0acfe87ba37f31c276113c6.
+ROOT-SUPERSESSION/SIGNALS record nine exact owned signals; protected PW controller,
+PW child and PRIMARY viewer identities survived unchanged. No engine/unit executed.
+Native28306/completioncell1831 collected; DONEbuild125/engine0, ownedcommand-15,
+no RESOURCE.ABORT. All runner1683708/root1683741/guard1683742 identities and owned
+members are absent; backup independently confirmed14:46:33. ROOT-CLOSURE
+8dfe794b242e7c20f4a8fe0a062026cbfea61aa9e8d2e99727ff6d3d35024779 seals partial
+outputs, samples2996/peak6,170,660KiB/minfree15,324,872. This is partial, not PASS.
+
+Next minimal scratch `codex-triple-lazy-dig-pooled-arm-patch-20261229/pooled-arm.patch`
+c3dcb500ded11263055ca7227ce86b94fd60b533580227937e490651a1ec432c adds an appended
+dense slot/name and override-before-env reader; unit patch304c74c2a460066fe7ff5835dfaf4a3674f127ef78ff6f9e81e56830e8a0e67c
+switches OFF/ON/unset on a reused thread and checks retained layout/full storage.
+ROOT read both fully; Curses independent review pending. W3 has not changed yet.
+After review integrate/commit, new canonical build and exact-source four unit arms,
+then bounded gi67, then fresh final-F bootstrap PGO. Existing unactivated b6 unit/
+diagnostic recipes cannot claim current-source success and must be rebound anew.
+
 
 **14:43 integration gap found while b6 build remains frozen/ACTIVE:** ROOT inspected
 `PbLazyDigOn`, `HeuristicArm.h` and BatchRunner ParseJob. The default-on lazy dig
