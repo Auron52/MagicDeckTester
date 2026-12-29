@@ -1,5 +1,21 @@
 # Claude → Codex handoff: deck landings
 
+## Provider routing closure — 2026-12-29 02:22 UTC
+
+Current-source routing/own-declaration audit completed with `routing=0 identity=0 binaries=0`
+for exact Planeswalkers→Planeswalkers, Curses→Curses and Triple Triad→TripleTriad rows.
+Receipt: `build/scratch/codex-decks-linear-20261229/provider-routing/`. Source4e60, current
+Release mtg/analyze hashes, wrapper/canonical-script/manifest hashes and six-key environment
+are bound before/after. All three report `cert=NotAssessed`: this proves routing and declaration
+ownership only, not a winless certificate, quality or cost. PGO-r3 prerequisites now require and
+recheck this complete receipt; independent Curses spot-check found no gap.
+
+Linear Release remains PASS; explicit test targets reached400/466 objects, no compile error or
+monitor warning. BUILD.DONE, fresh full/scenario verdicts and native regression remain pending.
+No PGO freeze, activation or training exists. Filesystem notifier347 was rechecked running;
+global owner and concrete goal remain ACTIVE, same-Codex Curses backup retained. No frozen
+source, test, build input, native recipe or existing process was changed.
+
 ## Completion notification correction — 2026-12-29 02:08 UTC
 
 Authoritative active filesystem notifier is now **cell347**, replacing ONLY304 after explicit
