@@ -982,3 +982,37 @@ ROOT firstbackup/continuity_backup fallback. Preparation only: scoped card reads
 no engine until ROOT supplies final immutable merged binary/identity/allocation. Baseline main
 actions/results and prior seed choices must remain unread by the fresh child. Child owns only
 its handoff/scratch namespace; ROOT owns integration/git and final-source reproduction.
+
+### Ownership audit and exact probe classification,00:05UTC Dec29
+
+Global timer1266490 fired00:05:04, ROOT handled00:05:24 and recorded JSONL audit: all4 agents
+active, PRIMARY build1456003 and frozen r6 validation1412586 live, inherited PW738218/viewer749450
+preserved. Primary30s monitor shows oldPW1.002CPU and MemAvailable10.6–12.6GiB, no warning.
+Next globalowner00:35:04; r6owner00:08:47/probeowner00:11:34/backup158at00:14 remain armed.
+
+Curses read-only mapping identifies immutable842 AppendSubdecisionAxes lambda#2 specifically
+as dredge_offer_probe (125991–126007; ApplyPlanDirect126006), not Keranos. ProbeScope sets its
+depth to caller+1; live=0 makes shared7bef searchable-early-return false regardless of unknown
+greedydepth. Exact runtime pointers were not printed; shared-fix positive replay remains owed.
+Curses fixture-only repair87ee0ebd95d60dc5253c28e64c770ef2a0d588e9 pushed, source00ade unchanged.
+Current CursesWindows52412770672 watched60s1455617/native66636/completionchild564; WIP still
+contains old WildPair near/far fixtures, so eventual combined Windows run required. Latest child
+docs-only ca47e5e23. Child nextowner00:22:14/separate2h00:59:41.
+
+Fresh seed3 repo/tools/scoped24carddefs ready; concrete game goal active, verified recurring
+30min timer childcell3. ROOT firstbackup and continuity_backup fallback both acknowledged.
+No engine invoked and no baseline main actions/results exposed; hold for immutable final binary.
+PWcompact6/8 jobs now complete, all3 exact pairs turns/digest/units agree. No full-pool/cost claim.
+
+Prepared UNLAUNCHED r7 recipes at scratch/codex-decks-candidate-20261229-r7/: copies of canonical
+build/explicitunits/scenarios/identity/timer with additional exact r6 validation prerequisite.
+No source freeze or activation yet. PRIMARY build owns common lock; no parallel new compile.
+
+Added engine-free scratch/codex-decks-formal-quality-20261228/verify_pool.py: requires exactly
+five prefixes pw_bottom_,pw_play_,triple_,curses_,canonicalcost_; exact disjoint component union
+matching full pooled manifest; no unknown/malformed result/outcome records; full integer token
+boundary; delegates all strict component played/gi/horizon/aggregate checks against SAME logs.
+16 meaningful synthetic cases PASS, including component omitted from BOTH manifests and wt=5junk;
+standby final read-only review has no remaining concrete blocking finding. Immutable Curses2338
+unchanged. Activation must hash this wrapper, generic dependency and full intended component
+manifests/inventories/settings/counts before ONE pooled10050-game run. No engine was launched.
