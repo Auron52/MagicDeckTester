@@ -262,7 +262,21 @@ inline std::string RootKey(const TurnSolver::Plan& p, const GameState* root = nu
 {
     const bool axes = KeyAxesOn();
     if (p.actions.empty() && (!p.land_decided || p.land_to_play.empty()))
-    { return axes ? std::string("<pass>") + DigToken(p.dig_choice) : std::string("<pass>"); }
+    {
+        if (!axes) { return std::string("<pass>"); }
+        // THE PASS'S ATTACK HOLDS ARE A ROOT DECISION (s8fix-burn2 item 3c; MTG_NCK_PASS_HOLD_KEY, DEFAULT ON, =0 the old
+        // single key). A duel side's attack-hold fan (MTG_DUEL_ATTACK_HOLD) gives the idle pass variants that keep a
+        // creature home (hold codes in Plan::reflect_targets, read by AttackWith at the REAL declaration), and a
+        // non-empty plan already keys them (AppendPlanAxes' #refl). The pass key dropped them, so "pass and attack" and
+        // "pass and hold the Incinerator" were one candidate: every world proposed "<pass> dig", the agreement shortcut
+        // played world 0's variant, and an unsick 6/6 trample stayed home with no vote ever seeing the choice (set8
+        // S8__Merfolk__MBurn__00 r4 seq 39-42). Keyed apart, each is its own candidate and is scored on every world. The
+        // pure pass (no pin) keeps the key "<pass>"; an identity split, nothing removed.
+        static const bool s_hold_key = EnvOn("MTG_NCK_PASS_HOLD_KEY", true);
+        std::string s = "<pass>";
+        if (s_hold_key) { AppendPinList(s, "refl", p.reflect_targets, root, /*numbers=*/true); }
+        return s + DigToken(p.dig_choice);
+    }
     std::string s = p.land_decided ? "land=" + p.land_to_play : "land=(heuristic)";
     if (!p.fetch_target.empty()) { s += ">" + p.fetch_target; }
     if (!p.land_face.empty()) { s += "/" + p.land_face; }
