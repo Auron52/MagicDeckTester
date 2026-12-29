@@ -1221,6 +1221,8 @@ enum Slot : int
     DUEL_LIFE_FLOOR_PROJ,     // MTG_DUEL_LIFE_FLOOR_PROJ  s8fix-floor item 1 (S8__MBurn__Stompy__02 seq 57, a RULES-MODELLING FIX, CR 614): Elderscale Wurm's ongoing damage floor ("damage that would reduce your life total to less than 7 reduces it to 7 instead") was applied only to the opponent's REAL life events (DuelChannel ReplayLife); every PROJECTION of damage to a player ignored it -- the forecast's burn and the lookahead's combat, the race leaf, the hold-back clock projection, the engine's combat and burn damage to a player in any search. core/LifeFloor.h is now the one helper every such site asks. DEFAULT ON; =0 -> the projections ignore the floor again (the A/B control arm; ReplayLife keeps it either way).
     DUEL_LEAF_EXPOSURE,       // MTG_DUEL_LEAF_EXPOSURE  per-job arm of the s8fix-block leaf exposure key (duel/DuelChannel.cpp LeafExposureOn; a VALUATION, USER-owned, DEFAULT OFF). Registered so one pooled batch runs the A/B.
     DUEL_LEAF_CLOCK_H6,       // MTG_DUEL_LEAF_CLOCK_H6  per-job arm of MTG_DUEL_LEAF_CLOCK_HORIZON (DuelChannel.cpp LeafClockHorizon; a VALUATION, USER-owned): on = the env horizon if set, else 6; off = 0 (no horizon); unset = the env value. DEFAULT unset.
+    EE_TUTOR_FADING_WAVE,     // MTG_EE_TUTOR_FADING_WAVE  s9fix-deck item 1 (R13__Merfolk__EE__00 seq 73): a WIDENING of the USER's EE tutor rule B -- a Parallax Wave held only by FADING Waves (0 fade counters, or 1 on our own turn; none in hand) no longer blocks a second Wave from the Grove / Idyllic Tutor list (eeprune::WaveHeldOnlyFading). Nothing removed. DEFAULT ON; =0 -> the old rule B (the A/B control arm; the USER owns the rule)
+    DUEL_LEAF_MANA,           // MTG_DUEL_LEAF_MANA  s9fix-deck item 2 (S9__Merfolk__Stompy__02 seq 21): a VALUATION of the duel race leaf (DuelChannel.cpp DefenderLeaf, block / Wave / defender-choice searches only) -- while the defender is under no pressure (their race clock > MTG_DUEL_LEAF_MANA_CALM turns, default 3), its surviving mana creatures' next-turn mana ranks right after the tier, before the clocks. DEFAULT OFF (the USER's call)
     COUNT
 };
 
@@ -2386,6 +2388,8 @@ inline const char* Name(int slot)
         "MTG_DUEL_LIFE_FLOOR_PROJ",
         "MTG_DUEL_LEAF_EXPOSURE",
         "MTG_DUEL_LEAF_CLOCK_H6",
+        "MTG_EE_TUTOR_FADING_WAVE",
+        "MTG_DUEL_LEAF_MANA",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

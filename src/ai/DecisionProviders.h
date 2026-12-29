@@ -5450,6 +5450,11 @@ bool GrovePrelockException(const GameState& s, int controller);
 // ...and its SECOND-OPALESCENCE extension: EE not ours, an Opalescence on our battlefield, none in hand -> the enchantment
 // tutors may fetch a second Opalescence (after the missing lock pieces). Seed 10000 gi=50.
 bool SecondOpalExtension(const GameState& s, int controller);
+// s9fix-deck item 1: MTG_EE_TUTOR_FADING_WAVE (heurarm EE_TUTOR_FADING_WAVE, DEFAULT ON, a widening) and its test -- a
+// Parallax Wave is held only by fading Waves (none in hand; every Wave on our battlefield has 0 fade counters, or 1 on
+// our own turn), so the tutor list admits a second Wave.
+bool FadingWaveTutorOn();
+bool WaveHeldOnlyFading(const GameState& s, int controller);
 }
 
 // WIZARDS (mono-blue Wizard tribal on Aether Vial: Azami / Patron Wizard / Archmage of Echoes / Thassa's Oracle /

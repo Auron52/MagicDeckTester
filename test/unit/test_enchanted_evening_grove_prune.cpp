@@ -287,7 +287,7 @@ TEST_CASE("EE prune B5: Presence pruned while a lock piece is fetchable and mana
         AddLands(s, 3, 2);
         s.players[0].hand.push_back(GpCard(kEE, 200));
         GpPut(s, kOpal, 201);
-        GpPut(s, kWave, 202);
+        s.battlefield[static_cast<std::size_t>(GpPut(s, kWave, 202))].fade_counters = 5;   // a live Wave (s9fix-deck item 1: 0 = fading)
         CheckBoth(s, { kPres });
     }
     {   // a lock piece missing but none left in the library (not fetchable): Presence offered
@@ -304,7 +304,7 @@ TEST_CASE("EE prune B5: Presence pruned while a lock piece is fetchable and mana
         AddLands(s, 3, 2);
         s.players[0].hand.push_back(GpCard(kEE, 200));
         GpPut(s, kOpal, 201);
-        GpPut(s, kWave, 202);
+        s.battlefield[static_cast<std::size_t>(GpPut(s, kWave, 202))].fade_counters = 5;   // a live Wave (s9fix-deck item 1: 0 = fading)
         GpPut(s, kPres, 203);
         CheckBoth(s, {});
     }
@@ -316,7 +316,7 @@ TEST_CASE("EE prune B7: nothing kept -> Idyllic Tutor is not cast, the Grove is 
     AddLands(s, 3, 3);   // 6 mana, 3 white: fine
     s.players[0].hand.push_back(GpCard(kEE, 200));
     GpPut(s, kOpal, 201);
-    GpPut(s, kWave, 202);
+    s.battlefield[static_cast<std::size_t>(GpPut(s, kWave, 202))].fade_counters = 5;   // a live Wave (s9fix-deck item 1: 0 = fading)
     GpPut(s, kPres, 203);
     GpPut(s, kGrove, 204);
     s.players[0].hand.push_back(GpCard(kTutor, 205));

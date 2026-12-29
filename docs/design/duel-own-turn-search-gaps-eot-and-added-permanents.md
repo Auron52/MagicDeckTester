@@ -64,6 +64,17 @@ the replay on the forecast side's deck being able to remove that card type at al
 memoisation follow `ForecastAlt`'s laziness. Until this exists, the gap is theme 1 (the win-turn plateau): the win%
 objective prices "cycle now" over "cycle later" only once the forecast can take the engine away.
 
+### Gap B, set9 face: an added creature the forecast side can COPY (s9fix-deck item 5, 2026-12-29)
+
+R13__Stompy__Merfolk__02 seq 55 (logs/duel/set9-review/Merfolk-Stompy.md): Stompy at 5 cast Natural Order -> Ghalta
+(putting Craterhoof), all 8 worlds `win T5`; Merfolk's T5 Phantasmal Image copied the Craterhoof (haste, team pump,
+trample) for lethal. Merfolk runs 4 Images (public list) and held 2 hidden cards. Same cause as Gap B: Merfolk's forecast
+was played on the pre-turn board, so a sampled Image copies something that was there (or is not cast), and no world can
+see the copied Craterhoof; all 8 worlds' root lists were identical. The fix shape above covers it if the "with our
+addition" counterfactual's trigger also admits a forecast side whose decklist holds a COPY effect for a creature
+(Phantasmal Image's enter-as-a-copy) or a steal, not only removal. The copy case is the costlier miss: the added creature
+is not merely lost, it is turned against us on the same turn (haste via the copied ETB).
+
 ## Gap A, reverse face: the end-step window cannot value holding a card for next turn's sequencing (int12d verify, 2026-12-29)
 
 Found by the int12d verification (`logs/duel/set7-review/VERIFY-int12d.md`, new misplay 3). Analysed by the s7fix-v12
