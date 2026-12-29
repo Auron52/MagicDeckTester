@@ -2143,12 +2143,23 @@ LeafScore DefenderLeaf(const GameState& s, const DecisionProvider* defender_prov
             if (p.controller_index == def) { my_mat += v; } else { opp_mat += v; }
         }
         if (!CreatureNow(p)) { continue; }
-        const int pw = std::max(0, CombatPowerOf(p, s));
+        // v12 (VERIFY-int12d new misplay 1, S7__MBurn__EE__02 r3 seq 39-40): every race turn this leaf counts is a LATER
+        // turn, after this turn's cleanup has ended the until-end-of-turn effects (CR 514.2) -- prowess triggers, a
+        // Craterhoof's +X/+X, a pump spell, a 7b "becomes X/Y until end of turn" (all carried in temp_*_bonus). A 4/5
+        // Swiftspear pumped by three prowess triggers was raced as a 4-power attacker on every future turn, so EE at 7
+        // read "block" (7 life / 4 = 2 turns) as no better than taking 4 and keeping its 3/3 chump, and died to exact
+        // lethal. The race now uses the power and toughness without those bonuses; the board material (my_mat /
+        // opp_mat) and the "lethally damaged now" test keep this turn's values. MTG_DUEL_LEAF_EOT_BASE (DEFAULT ON; =0 =
+        // the old race on this turn's pumped values).
+        static const bool s_eot_base = EnvOn("MTG_DUEL_LEAF_EOT_BASE", true);
+        const int pw_now = std::max(0, CombatPowerOf(p, s));
         const int lt = LethalToughness(p, s);
         if (lt - p.damage <= 0) { continue; }   // lethally damaged: gone at the next state-based check
         // A survivor's marked damage wears off at cleanup, so under t_leaf_heal it counts at full toughness in the
         // board and as a blocker in the race (t_leaf_heal off: the remaining toughness, the exp4 model).
-        const int tg = std::max(0, t_leaf_heal ? lt : lt - p.damage);
+        const int tg_now = std::max(0, t_leaf_heal ? lt : lt - p.damage);
+        const int pw = s_eot_base ? std::max(0, pw_now - p.temp_power_bonus) : pw_now;   // the race's (future) power
+        const int tg = s_eot_base ? std::max(1, tg_now - p.temp_tough_bonus) : tg_now;   // ...and toughness
         const bool fly = ctrlblock::HasFlying(p, s);
         RaceAtk a{ pw, fly, 1, WaveTargetable(p, s) };
         if (pw > 0 && multi_leaf)
@@ -2189,8 +2200,8 @@ LeafScore DefenderLeaf(const GameState& s, const DecisionProvider* defender_prov
         // 8 Rack G3 (Ensnaring Bridge): a creature the Bridge forbids NOW does not race (the clock assumes the Bridge
         // controller's hand stays as it is -- the deck keeps it at 0-1); it still blocks. One bool test without a Bridge.
         const bool races = pw > 0 && !(s.deck_has_attack_statics && BridgeForbidsAttack(s, p));
-        if (p.controller_index == def) { my_mat += pw + tg; if (races) { my_atk.push_back(a); } my_blk.push_back(b); }
-        else                           { opp_mat += pw + tg; if (races) { opp_atk.push_back(a); } opp_blk.push_back(b); }
+        if (p.controller_index == def) { my_mat += pw_now + tg_now; if (races) { my_atk.push_back(a); } my_blk.push_back(b); }
+        else                           { opp_mat += pw_now + tg_now; if (races) { opp_atk.push_back(a); } opp_blk.push_back(b); }
     }
     constexpr int kInf = 1000;
     auto score_with = [&](const std::vector<RaceAtk>& mine, const std::vector<RaceAtk>& oatk,
