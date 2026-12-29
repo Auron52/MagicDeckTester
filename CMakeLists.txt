@@ -891,3 +891,20 @@ endif()
 # /proc/self/exe -- a route Windows does not have -- so on MSVC every test threw "Cannot open card
 # data file". Pinning the working directory makes it deterministic on both, independent of that walk.
 add_test(NAME unit COMMAND mtg-test WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+
+# Scoped lazy-dig repair checks. Both targets use this checkout's canonical core;
+# no imported archive, alternate core flags or ordinary-build dependency is added.
+add_executable(mtg-triple-dig-lazy-test EXCLUDE_FROM_ALL
+    tools/diagnostics/triple_dig_test_main.cpp
+    test/unit/test_bloodsun_perf.cpp
+    test/unit/test_triad_permissions.cpp
+    test/unit/test_dig_searched_choice.cpp)
+target_link_libraries(mtg-triple-dig-lazy-test PRIVATE mtg-core doctest::doctest)
+
+# Linux-only observational jemalloc replay of analyzer gi67. This is a diagnostic,
+# not a baseline; profiling must be enabled explicitly and validates itself at runtime.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND MTG_USE_FAST_ALLOC AND JEMALLOC_LIB)
+    add_executable(mtg-triple-gi67-diagnostic EXCLUDE_FROM_ALL
+        tools/diagnostics/triple_gi67.cpp)
+    target_link_libraries(mtg-triple-gi67-diagnostic PRIVATE mtg-core)
+endif()
