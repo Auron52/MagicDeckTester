@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 11:37 UTC. This is the short current-state index for
+Updated 2026-12-29 11:47 UTC. This is the short current-state index for
 [the original handoff](claude-to-codex-handoff-20261228.md), whose historical evidence
 and unresolved requirements remain authoritative. This workflow is **not complete**.
 
@@ -19,6 +19,27 @@ engine HOLD after completing development play/replay; its formal gate remains op
 No duplicate global owner, engine launch or shared push. ROOT holds the push lease.
 
 ## Running work and exact next transition
+
+**11:47 preparation review and build progress:** D4 remainsRUNNING, TurnSolver and
+DecisionProviders compiledsuccessfully, thenGameEngine/SpellEffects; actualoptimizedRelease
+binary/strictclosurestillpending. No source/recipe/order/defaultadoption. A5 stillongoing;
+latestloggedslowgi29, protectedoldPWthrough972. ExistingROOTnative1422/1378/1375 retained.
+Eight-games proposal fullROOTreview5edd66c4fdbc26fc990cc47725546e20ba496b62f3444fa12ad37bdc97b1ecbe
+andindependentc6a437b2bbe8c2a1c21f0dd50585223f1897b55cb938f007505ad4e18d442674 PASSconditional.
+NEW `build/scratch/codex-donate-witness-games-20261229/` contains8exactrecipes+PREPARATION+
+ROOTmarkeronly, stillUNBOUND: noPREPARED/capturedbuilt/release/run. Onlyafteractualsuccessful
+D4closure+ROOToptimization/source/guardreviewmayROOTexplicitlycapture/release8diagnostics.
+FuturePW-after-A5 code-only candidate PREPaf9eee01fa111956356dc5b2a0000818de84b4c3495d6af4a98d63c5dfc7d633
+fullROOTreviewa21bbe2926068f2c07998ec08f7b69674f7bd4a52f91a8de9c17ccf941a59a80 and
+independent65e215d7eb0dbe9dc0eef1156c41dd1d0b261d7c17929f57456cb9889e871804 PASSconditional.
+All104pins/18actualupstreamfiles match. ActualA5success/strictproducts/source/assets/diagnostics/
+separateterminalrole/historyarchive/fresh2workerpressure+resourcereviewstillrequired;
+noactualarchive/deploy/release/engine, allcurrentSbytesunchanged. IfinheritedPWendsfirst,
+thisoverlaproutefailsandrequiresfreshmaximum-concurrencyreview. No futureapprovalimplied.
+Backup11:44auditactual/ACTIVEgoal/all4agents/all13IDs; next12:04:11/separate13:04:11;
+file-onlyrelay766verified11:44:55. Curses11:42eventaudited11:42:40/relay1099heartbeat,
+next12:02:15/separate12:59:41. PRIMARYreferenceaudit --fetch completedPASS11:45–46,
+allnew/modifiedrefsprotectedorigin/autosave. ROOTownnext12:03:33/separate12:33:33.
 
 **11:37 D4 diagnostic build RUNNING; A5 baseline still RUNNING:**
 ROOT verified all489W2source/11runtime recipes/currentA5activationcd4d… and independent
