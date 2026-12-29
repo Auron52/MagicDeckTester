@@ -525,6 +525,7 @@ add_executable(mtg-test
     test/unit/test_s8fix_stompy.cpp
     test/unit/test_s8fix_floor.cpp
     test/unit/test_s7fix_ce.cpp   # s7fix-ce: NC-K land-only twin, exchange redundant-counter fold
+    test/unit/test_s8fix_lazyfc.cpp   # s8fix-lazyfc: lazy main forecast per world (MTG_FCAST_LAZY)
     test/unit/test_duel_midburn.cpp
     test/unit/test_w3_ldf.cpp   # W3-LDF
     test/unit/test_w3_zn.cpp    # W3-ZN opponent zones and defender choices

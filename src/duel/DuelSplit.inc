@@ -2938,6 +2938,7 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
     if (X.cfg->land_life && round > 1 && !extra_turn) { EndOfTurnFetchCracks(X, round, cfg, gi); }
     std::optional<Forecast> fc;
     std::vector<Forecast> fck;   // K JOINT SAMPLES: forecasts 1..K-1 (fc is sample 0), as RunDuel
+    std::function<void()> dev_log;   // S8FIX LAZYFC: the deferred [duel-dev] line (printed before [duel-turn])
     const int nk = (X.cfg->nc && X.cfg->human == nullptr) ? std::max(1, X.cfg->nc_k) : 1;
     if (X.cfg->race && X.cfg->develop)
     {
@@ -2953,18 +2954,15 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
         X.dev_cpu_us += fcpu;
         if (cfg.log)
         {
-            std::string fl;
-            for (const ForecastTurn& ft : fc->turns)
+            // FCOST O1 / S3 / S8FIX LAZYFC (DuelRunner.cpp DevForecastLog, as RunDuel): deferred forecasts print after the turn.
+            const int life = xv.life;
+            dev_log = [&cfg, gi, round, xname, life, fcpu, &fc, &fck]
             {
-                fl += " [burn=" + std::to_string(ft.burn) + " atk=" + std::to_string(ft.attackers.size())
-                    + " perms=" + std::to_string(ft.end.perms.size()) + ForecastHitsLog(ft)
-                + (ft.extra.empty() ? std::string() : " extra=" + std::to_string(ft.extra.size()) + ":atk="
-                   + std::to_string(ft.extra.back().attackers.size()))
-                + (ft.opp_alt_loss ? " altloss" : "") + "]";
-            }
-            fl += DevAltLog(*fc);   // FCOST S3 (DuelRunner.cpp DevAltLog): a lazy alternative not yet played prints as lazy
-            std::fprintf(stderr, "[duel-dev] job=%s gi=%d round=%d by=%s life=%d turns=%zu%s cpu_ms=%lld\n", cfg.job, gi,
-                         round, xname, xv.life, fc->turns.size(), fl.c_str(), fcpu / 1000);   // FCOST O1
+                const FcReads rd = CountFcReads(fc, fck);
+                std::fprintf(stderr, "[duel-dev] job=%s gi=%d round=%d by=%s life=%d %s cpu_ms=%lld\n", cfg.job, gi, round,
+                             xname, life, DevForecastLog(*fc).c_str(), (fcpu + rd.lazy_us) / 1000);
+            };
+            if (!(fc->lazy && fc->lazy->deferred)) { dev_log(); dev_log = nullptr; }   // up front: printed now
         }
     }
     pv.life = yb.view_life;
@@ -3112,9 +3110,12 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
     const std::vector<std::string> rlines = Y.EndHalf();
     if (cfg.log)
     {
-        std::fprintf(stderr, "[duel-turn] job=%s gi=%d round=%d side=%s life=%d/%d opp_view=%d cpu_ms=%lld dev_ms=%lld\n",
-                     cfg.job, gi, round, xname, X.st.players[0].life, Y.Life(), X.st.players[1].life,
-                     (SideCpuSoFarUs(X) - cpu0_x) / 1000, (X.dev_cpu_us - dev0_x) / 1000);   // FCOST O1
+        if (dev_log) { dev_log(); }   // S8FIX LAZYFC: the deferred [duel-dev] line
+        const FcReads rd = CountFcReads(fc, fck);   // S8FIX LAZYFC: fc_read / fc_made / fc_k (LOG ONLY)
+        std::fprintf(stderr, "[duel-turn] job=%s gi=%d round=%d side=%s life=%d/%d opp_view=%d cpu_ms=%lld dev_ms=%lld "
+                     "fc_read=%d fc_made=%d fc_k=%d\n", cfg.job, gi, round, xname, X.st.players[0].life, Y.Life(),
+                     X.st.players[1].life, (SideCpuSoFarUs(X) - cpu0_x) / 1000, (X.dev_cpu_us - dev0_x) / 1000,   // FCOST O1
+                     rd.read, rd.made, rd.k);
         for (const std::string& m : applied)
         { std::fprintf(stderr, "[duel-msg] job=%s gi=%d round=%d from=%s %s\n", cfg.job, gi, round, xname, m.c_str()); }
         for (const std::string& m : bounced)

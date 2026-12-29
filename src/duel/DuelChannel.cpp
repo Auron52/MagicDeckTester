@@ -4285,16 +4285,33 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
     hold::CtrSource csrc;   // W3-HOLD H5: where this turn's forecast came from (for a returned counter's replay)
     if (cfg.forecast != nullptr)
     {
+        // S8FIX LAZYFC (DuelChannel.h ForecastLazy; MTG_FCAST_LAZY): the forecast's content is read through Body(), which
+        // plays a deferred forecast on its first read. A turn that reads no forecast content does not ask for it: beyond
+        // the horizon (k outside [1, horizon]) with the S1 fold on and no returned-counter chain on the line, nothing
+        // below reads the content -- no source is selected (S1), the counter read is skipped (no chain), and no source
+        // holds more than `horizon` entries, so ft stays null whatever the source -- and the stub's base_turn / horizon /
+        // start (made up front) are all this turn reads. Every result is the one Body() would give: the deferred game is a
+        // pure function of the forecast's frozen inputs, charged to no budget. Only the read mark differs, the same in
+        // both lever positions (Body() marks in both), so fc_read (lever off) equals fc_made (lever on).
+        const Forecast* fcp = cfg.forecast;
+        {
+            const int k0 = s.turn_number - cfg.forecast->base_turn + 1;
+            const int hz0 = cfg.forecast->horizon;
+            const bool unread = hz0 >= 0 && (k0 < 1 || k0 > hz0) && FcastSoundFoldsOn() && s.duel_fc_ctr.empty();
+            if (!unread) { fcp = &cfg.forecast->Body(); }
+            else if (cfg.forecast->Played()) { fcp = &cfg.forecast->Content(); }   // else the stub (nothing is read)
+        }
+        const Forecast& F = *fcp;
         // COUNTERFACTUALS (DuelChannel.h ForecastAlt): a permanent of its starting board that this line removed
         // switches the forecast to the one played without it. Several removed: the one whose forecast burns us least
         // (ties: board order) -- the removals' effects are not combined (a known approximation).
-        const std::vector<ForecastTurn>* src = &cfg.forecast->turns;
+        const std::vector<ForecastTurn>* src = &F.turns;
         // W3-LDF (DuelChannel.h ForecastRemovalAlt): a line that removed one of its starting lands reads the forecast
         // played without everything it removed; any other line reads ForecastAlt / the forecast exactly as before.
         // (Our permanents that change its development -- the named gap LDF-X-STATIC -- are not covered.)
-        csrc.ctr = cfg.forecast->ctr.get();   // W3-HOLD H5: the replays of the forecast this turn reads
+        csrc.ctr = F.ctr.get();   // W3-HOLD H5: the replays of the forecast this turn reads
         csrc.base = -1;
-        const int k = s.turn_number - cfg.forecast->base_turn + 1;
+        const int k = s.turn_number - F.base_turn + 1;
         // FCOST S1 (logs/duel/forecast-cost.md S1; MTG_FCAST_SOUND_FOLDS, DEFAULT ON): NO SELECTION BEYOND THE HORIZON.
         // The source chosen below is read only as (*src)[k - 1] under `k >= 1 && k <= src->size()`, and no source holds
         // more than Forecast::horizon entries (every game of the forecast is played for `horizon` rounds, one entry per
@@ -4306,12 +4323,12 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
         // (they no longer count turns that read nothing). The counter-replay read further down is kept as it was: a chain
         // is created (and its replay played) by the reaction walk inside the horizon, so a read beyond it is a memo hit
         // that computes nothing -- and it carries P1's charge and cache note, which byte-identity must not move.
-        const int hz = cfg.forecast->horizon;
+        const int hz = F.horizon;
         const bool inside = hz < 0 || (k >= 1 && k <= hz);   // hz < 0: a hand-built forecast (unit tests), as before
         const bool select = inside || !FcastSoundFoldsOn();
         std::vector<int> land_removed;
         CfRead land_read;
-        const std::vector<ForecastTurn>* land = select ? RemovalCounterfactual(s, *cfg.forecast, &land_removed, &land_read)
+        const std::vector<ForecastTurn>* land = select ? RemovalCounterfactual(s, F, &land_removed, &land_read)
                                                        : nullptr;
         if (land != nullptr)
         {
@@ -4330,9 +4347,9 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
             // scan selects, without playing the alternatives after it (Enchanted Evening's forecasts always burn 0).
             const bool stop_at_zero = FcastSoundFoldsOn();
             int src_burn = INT_MAX;
-            for (std::size_t ai = 0; ai < cfg.forecast->alt.size(); ++ai)
+            for (std::size_t ai = 0; ai < F.alt.size(); ++ai)
             {
-                const ForecastAlt& fa = cfg.forecast->alt[ai];
+                const ForecastAlt& fa = F.alt[ai];
                 if (FindBf(s, fa.num) >= 0) { continue; }
                 int b = 0;
                 for (const ForecastTurn& t : fa.Turns()) { b += t.burn; }
@@ -4341,16 +4358,16 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
                 if (stop_at_zero && src_burn == 0) { break; }
             }
         }
-        if (src != &cfg.forecast->turns) { ++cfg.dev_alt_used; }
+        if (src != &F.turns) { ++cfg.dev_alt_used; }
         // W3-HOLD H5 (DuelChannel.h ForecastCounterAlts, GameState::duel_fc_ctr): this line returned a forecast spell to
         // its owner's hand / library top earlier (Remand, Memory Lapse): it reads that forecast REPLAYED with the strikes,
         // and stays on the forecast the first strike was recorded against.
         if (!s.duel_fc_ctr.empty())
         {
             const int base = s.duel_fc_ctr[0];
-            const ForecastCounterAlts* ctr = base < 0 ? cfg.forecast->ctr.get()
-                                           : static_cast<std::size_t>(base) < cfg.forecast->alt.size()
-                                                 ? cfg.forecast->alt[static_cast<std::size_t>(base)].ctr.get() : nullptr;
+            const ForecastCounterAlts* ctr = base < 0 ? F.ctr.get()
+                                           : static_cast<std::size_t>(base) < F.alt.size()
+                                                 ? F.alt[static_cast<std::size_t>(base)].ctr.get() : nullptr;
             if (ctr != nullptr)
             {
                 const std::vector<int> key(s.duel_fc_ctr.begin() + 1, s.duel_fc_ctr.end());
@@ -4370,14 +4387,14 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
             {
                 // W3-LDF: what the line removed is not "already there" -- a bounced land the counterfactual replays
                 // from hand is new on its first turn (its removed permanents are absent from that forecast otherwise).
-                for (const int n : cfg.forecast->start)
+                for (const int n : F.start)
                 {
                     if (std::find(land_removed.begin(), land_removed.end(), n) == land_removed.end())
                     { prev_end.push_back(n); }
                 }
                 prev = &prev_end;
             }
-            else if (k == 1) { prev = &cfg.forecast->start; }
+            else if (k == 1) { prev = &F.start; }
             else
             {
                 // The board the previous round ENDED with: its last extra turn's, when it took any (ForecastTurn::extra).

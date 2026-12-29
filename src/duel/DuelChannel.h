@@ -1161,8 +1161,25 @@ struct ForecastRemovalAlt
     mutable std::map<std::vector<std::array<int, 3>>, std::shared_ptr<Entry>> cache;
     mutable std::atomic<long long> made{ 0 };   // instrumentation: distinct sets played
 };
+struct ForecastLazy;   // S8FIX LAZYFC (below)
+// S8FIX LAZYFC (logs/duel/s8fix-lazyfc.md; MTG_FCAST_LAZY, DEFAULT ON, =0 plays every main forecast up front as before).
+// A Forecast made by MakeForecast is a STUB plus its lazy state: the stub always holds base_turn, horizon, start and the
+// dealt hand (det_hand / det_hidden / det_hand_on / det_hand_dealt -- the cheap determinisation, made up front because
+// the receiver's hand is aligned to it at the turn's start and the defender-hand model reads it); the forecast GAME and
+// everything built from it (turns, alt, start_lands, removal, ctr) is played on the first Body() call, from any thread.
+// READ THE GAME'S CONTENT ONLY THROUGH Body(): under the lever the stub's turns / alt / removal / ctr / start_lands are
+// empty. A hand-built forecast (unit tests) has no lazy state and Body() is the forecast itself.
 struct Forecast
 {
+    // The forecast's content (turns, alt, start_lands, removal, ctr, and the det_* fields, which equal the stub's):
+    // played on the first call when deferred (std::call_once; every reader waits for that one game), else this forecast
+    // itself. Marks the forecast as READ (the [duel-turn] fc_read counter) in both modes.
+    const Forecast& Body() const;
+    // True when the content is there without playing anything (computed up front, or deferred and already played).
+    bool Played() const;
+    // The content when Played() (no read mark, never plays): the log lines' view. Undefined to call when !Played().
+    const Forecast& Content() const;
+    std::shared_ptr<ForecastLazy> lazy;   // MakeForecast's (null: a hand-built forecast)
     int base_turn = 0;              // our turn_number during the real turn this forecast was made for
     // FCOST S1 (logs/duel/forecast-cost.md): the number of rounds every game of this forecast was ASKED to play
     // (MakeForecast's `turns`). The main forecast and every counterfactual (ForecastAlt, ForecastRemovalAlt,
@@ -1199,6 +1216,36 @@ struct Forecast
     // other side reads this side's hand (det_hand_on false: the hidden-hand readers above stay off and det_hidden empty).
     bool det_hand_dealt = false;
 };
+// S8FIX LAZYFC: a MakeForecast forecast's lazy state, shared by every copy of the stub. `deferred` is fixed before the
+// forecast is shared (false: the content was computed up front and the stub is the content; only `read` is used).
+// `make` fills `body` with exactly what the eager MakeForecast puts in a forecast (it plays the same game from the same
+// frozen inputs: Y's state and engine as of the forecast, the shared seed and the sample), on a fresh scratch thread.
+struct ForecastLazy
+{
+    bool deferred = false;
+    std::once_flag once;
+    std::function<void(Forecast& body)> make;
+    Forecast body;
+    std::atomic<bool> done{ false };
+    std::atomic<bool> read{ false };   // instrumentation: some reader asked for the content (Body())
+    long long cpu_us = 0;              // instrumentation: the deferred game's CPU (written inside the once, read after done)
+};
+inline const Forecast& Forecast::Body() const
+{
+    if (!lazy) { return *this; }
+    ForecastLazy& l = *lazy;
+    if (!l.read.load(std::memory_order_relaxed)) { l.read.store(true, std::memory_order_relaxed); }
+    if (!l.deferred) { return *this; }
+    std::call_once(l.once, [&l]
+    {
+        l.make(l.body);
+        l.make = nullptr;
+        l.done.store(true, std::memory_order_release);
+    });
+    return l.body;
+}
+inline bool Forecast::Played() const { return !lazy || !lazy->deferred || lazy->done.load(std::memory_order_acquire); }
+inline const Forecast& Forecast::Content() const { return (lazy && lazy->deferred) ? lazy->body : *this; }
 // W3-LDF: the forecast turns lookahead line `s` (our state; the forecast side is player 1) reads under the land
 // counterfactual, or null when the line removed none of the forecast side's starting lands (the caller then reads
 // ForecastAlt / the forecast exactly as before).

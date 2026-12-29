@@ -4349,6 +4349,22 @@ static std::string FcFingerprint(const std::vector<ForecastTurn>& f)
     return o;
 }
 
+// DUEL HIDDEN HAND H2 (+ v12): the hand a forecast's determinisation dealt, from the determinised state `st` (player 0 =
+// the forecast side). PlayForecast records it right after DeterminiseSample; S8FIX LAZYFC's up-front step (MakeForecast)
+// records the same from the same determinisation without playing the game. MakeForecast drops det_hand_on / det_hidden
+// afterwards when the other side reads no hand (`hh` false).
+static void RecordDealtHand(Forecast& out, const GameState& st)
+{
+    out.det_hand = st.players[0].hand;
+    out.det_hidden.clear();
+    for (const Card& c : st.players[0].hand) { out.det_hidden.push_back(kProjBase + c.m_number); }
+    for (std::size_t i = 0; i < st.players[0].library.size(); ++i)
+    { out.det_hidden.push_back(kProjBase + st.players[0].library.RawAt(i).m_number); }
+    std::sort(out.det_hidden.begin(), out.det_hidden.end());
+    out.det_hand_on = true;
+    out.det_hand_dealt = true;   // v12: the defender-hand model's hand (MakeForecast keeps it when !hh)
+}
+
 // One forecast game: `turns` turns of Y from `st` (X's board projected in), its hidden zones determinised with `seed`,
 // played by a COPY of Y's engine `yai` at Y's settings. Runs on the CALLER's thread, which must be a scratch thread
 // prepared as MakeForecast prepares one (InstallThreadSettings + the goldfish setup's side effects); its per-game
@@ -4388,17 +4404,7 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
     DeterminiseSample(st, 0, seed, sample);   // sample 0 = Determinise(seed); k > 0 = joint sample k (NcK.h)
     // DUEL HIDDEN HAND (logs/duel/duel-hiddenhand.md): H2 records the hand this determinisation dealt (the receiver's
     // hand is aligned to it) and the hidden pool's numbers; H3's hand counterfactual edits the dealt hand as the line did.
-    if (det_out != nullptr)
-    {
-        det_out->det_hand = st.players[0].hand;
-        det_out->det_hidden.clear();
-        for (const Card& c : st.players[0].hand) { det_out->det_hidden.push_back(kProjBase + c.m_number); }
-        for (std::size_t i = 0; i < st.players[0].library.size(); ++i)
-        { det_out->det_hidden.push_back(kProjBase + st.players[0].library.RawAt(i).m_number); }
-        std::sort(det_out->det_hidden.begin(), det_out->det_hidden.end());
-        det_out->det_hand_on = true;
-        det_out->det_hand_dealt = true;   // v12: the defender-hand model's hand (MakeForecast keeps it when !hh)
-    }
+    if (det_out != nullptr) { RecordDealtHand(*det_out, st); }
     if (hand_edits != nullptr && !hand_edits->empty()) { ApplyForecastHandEdits(st, *hand_edits); }
     // NC (SideConfig::nc of the forecast side; an A/B arm sets both sides alike): re-key the salts, so a fetch or tutor in the
     // forecast does not land on Y's real post-shuffle order.
@@ -4913,6 +4919,19 @@ namespace
 // LAZY COUNTERFACTUALS (DuelChannel.h ForecastAlt; MTG_DUEL_ALT_LAZY, DEFAULT ON, =0 restores the eager loop).
 static bool AltLazyOn() { static const bool v = EnvOn("MTG_DUEL_ALT_LAZY", true); return v; }
 
+// S8FIX LAZYFC (logs/duel/s8fix-lazyfc.md; DuelChannel.h ForecastLazy): MTG_FCAST_LAZY, DEFAULT ON (a sound fold: every
+// read sees the forecast the up-front route computes, and a forecast nobody reads is never played); =0 plays every main
+// forecast up front, exactly as before (the identity check's control arm). Per job (heurarm FCAST_LAZY), read on the duel
+// driver's thread in MakeForecast, so the job's "flags" (side A's block) govern BOTH sides' forecasts.
+// t_fcast_lazy_force: the unit tests' seam (-1 = the lever; 0 / 1 = forced on this thread).
+thread_local int t_fcast_lazy_force = -1;
+static bool FcastLazyOn()
+{
+    if (t_fcast_lazy_force >= 0) { return t_fcast_lazy_force != 0; }
+    static const bool env = EnvOn("MTG_FCAST_LAZY", true);   // DEFAULT ON; =0 disables
+    return heurarm::Flag(heurarm::FCAST_LAZY, env);
+}
+
 // A lazy counterfactual's CPU into `lazy_cpu_us` (MakeForecast's): every lazy alternative of one forecast -- removal
 // (ForecastAlt), land (W3-LDF ForecastRemovalAlt), counter (W3-HOLD ForecastCounterAlts) -- may be first read on a
 // different thread (the scratch-race forecast follow-up), so every booking takes this one lock (W3-LDF review item 5).
@@ -5035,6 +5054,52 @@ static std::string DevAltLog(const Forecast& fc)
     return fl;
 }
 
+// The [duel-dev] line's forecast part for sample 0: "turns=<n>", each turn, and the alternatives (DevAltLog), from its
+// content. S8FIX LAZYFC: a deferred forecast that nothing has read prints "turns=lazy" -- the log never plays it (as S3
+// for the alternatives) -- and with the lever on the line is printed after the turn (RunDuel / RunSplitHalf), so it shows
+// the forecast whenever the turn read it. LOG ONLY.
+static std::string DevForecastLog(const Forecast& fc0)
+{
+    if (!fc0.Played()) { return "turns=lazy"; }
+    const Forecast& fc = fc0.Content();
+    std::string fl = "turns=" + std::to_string(fc.turns.size());
+    for (const ForecastTurn& ft : fc.turns)
+    {
+        fl += " [burn=" + std::to_string(ft.burn) + " atk=" + std::to_string(ft.attackers.size())
+            + " perms=" + std::to_string(ft.end.perms.size()) + ForecastHitsLog(ft)
+            + (ft.extra.empty() ? std::string() : " extra=" + std::to_string(ft.extra.size()) + ":atk="
+               + std::to_string(ft.extra.back().attackers.size()))
+            + (ft.opp_alt_loss ? " altloss" : "") + "]";
+    }
+    fl += DevAltLog(fc);   // FCOST S3: a lazy alternative not yet played prints as lazy
+    return fl;
+}
+
+// S8FIX LAZYFC instrumentation (LOG ONLY; the [duel-turn] fc_read / fc_made / fc_k fields): of this half-turn's K main
+// forecasts, how many some reader asked for (Body()) and how many were computed (up front: all K; deferred: the ones
+// played), and the deferred games' CPU (for the [duel-dev] line's cpu_ms). Read after the turn, when every reader is done.
+// The identity check: fc_made with the lever on equals fc_read with it off, half-turn by half-turn.
+struct FcReads
+{
+    int k = 0, read = 0, made = 0;
+    long long lazy_us = 0;
+};
+static FcReads CountFcReads(const std::optional<Forecast>& fc, const std::vector<Forecast>& fck)
+{
+    FcReads r;
+    const auto one = [&r](const Forecast& f)
+    {
+        ++r.k;
+        const bool deferred = f.lazy && f.lazy->deferred;
+        if (f.lazy && f.lazy->read.load(std::memory_order_relaxed)) { ++r.read; }
+        if (!deferred) { ++r.made; }
+        else if (f.lazy->done.load(std::memory_order_acquire)) { ++r.made; r.lazy_us += f.lazy->cpu_us; }
+    };
+    if (fc) { one(*fc); }
+    for (const Forecast& f : fck) { one(f); }
+    return r;
+}
+
 // FCOST O1: a side's CPU so far in this duel, by the same sum as its final [duel] / [duel-cost] figure (`finish`): its
 // own pooled thread's CPU since the duel took it plus every scratch booking (mulligan, forecasts and their
 // counterfactuals, pitch, exchange, devil, windows, sweeps). Two readings bracket a half-turn, so the [duel-turn] line
@@ -5046,10 +5111,166 @@ static long long SideCpuSoFarUs(Side& x)
     return own + x.mull_cpu_us + x.dev_cpu_us + x.pitch_cpu_us + x.xc_cpu_us + x.gd_cpu_us + x.fov_cpu_us + x.sw_cpu_us;
 }
 
+// THE FORECAST'S CONTENT (MakeForecast's game and everything built from it), on the calling thread, which must be a
+// scratch thread prepared by PrepareForecastThread(*ycp, gi): the main game of Y from `st0` (Y's state with X's board
+// projected in), its dealt hand (det_*; dropped again when `hh` is false), and with `with_alt` the counterfactuals.
+// `fc.start` must be set first (the land counterfactuals read it). `yai_main` plays the main game (and the counterfactuals
+// when MTG_DUEL_ALT_LAZY=0); `yai_shared` (null on the up-front route) is the frozen copy the lazy counterfactuals share --
+// on the up-front route they copy `yai_main` here, as they always did, and on the deferred route (S8FIX LAZYFC)
+// `yai_main` IS that frozen copy, so both routes hand every game an engine equal to Y's engine as of the forecast.
+static void FillForecast(Forecast& fc, const SideConfig* ycp, const AIEngine& yai_main,
+                         const std::shared_ptr<const AIEngine>& yai_shared, const GameState& st0, bool hh, int turns,
+                         std::uint64_t seed, long long abandon_units, int gi, bool with_alt, long long* lazy_cpu_us,
+                         int sample)
+{
+    const auto yai_of = [&]() -> std::shared_ptr<const AIEngine>
+    { return yai_shared ? yai_shared : std::make_shared<const AIEngine>(yai_main); };
+    // MTG_DUEL_CTR_RESUME (FcSnap above): the main forecast records its turn-start snapshots for its counter replays.
+    std::shared_ptr<FcSnapStore> main_snaps;
+    if (with_alt && AltLazyOn() && CtrResumeOn()) { main_snaps = std::make_shared<FcSnapStore>(); }
+    // v12 (VERIFY-int12d tera item 4): the dealt hand is recorded in EVERY main forecast, because the defender-hand
+    // model reads it (DuelChannel.cpp DefenderHandForModel -> ApplyDefenderHandForce, MTG_DUEL_DEF_HAND_FOV, DEFAULT
+    // ON). It used to be recorded only under `hh`, so against a list with no hand reader (Stompy vs EE) the hook
+    // always returned null and EE's sampled Force of Vigor never met a Craterhoof swing (S7__EE__Stompy__01 r4: all
+    // 8 worlds "win T4"). Without `hh` the hidden-hand state is dropped again, so every hand reader (hand
+    // counterfactual, zone wire) sees exactly what it saw before: det_hand_on false, det_hidden empty.
+    fc.turns = PlayForecast(*ycp, yai_main, st0, turns, seed, abandon_units, sample, nullptr, nullptr, nullptr,
+                            &fc, main_snaps.get());
+    if (!hh) { fc.det_hand_on = false; fc.det_hidden.clear(); }
+    if (with_alt)
+    {
+        // COUNTERFACTUALS (DuelChannel.h ForecastAlt): without each noncreature nonland permanent of Y's, and when
+        // the forecast burns us, without each nontoken creature as well (Suture Priest, Plague Drone: a creature
+        // can be the burn engine).
+        bool burns = false;
+        for (const ForecastTurn& ft : fc.turns) { burns = burns || ft.burn > 0; }
+        // LAZY: the inputs are frozen here (Y's engine and state as of this forecast); the game is played the
+        // first time a lookahead line reads it, on a fresh scratch thread prepared exactly as this one was.
+        std::shared_ptr<const AIEngine> yai;
+        if (AltLazyOn()) { yai = yai_of(); }
+        // W3-HOLD H5: the main forecast's counter counterfactuals (lazy: nothing is played until a line reads one).
+        if (yai)
+        {
+            fc.ctr = CounterAltsFor(ycp, yai, std::make_shared<const GameState>(st0), turns, seed, abandon_units, gi,
+                                    lazy_cpu_us, sample, main_snaps);
+        }
+        for (std::size_t i = 0; i < st0.battlefield.size(); ++i)
+        {
+            const Permanent& p = st0.battlefield[i];
+            if (p.controller_index != 0 || p.card.IsLand()) { continue; }
+            if ((p.card.IsCreature() || p.is_animated) && (!burns || p.is_token)) { continue; }
+            GameState alt = st0;
+            const bool token = alt.battlefield[i].is_token;
+            Card gone = alt.battlefield[i].card;
+            alt.battlefield.erase(alt.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
+            if (!token) { alt.players[0].graveyard.push_back(std::move(gone)); }
+            ForecastAlt fa;
+            fa.num = kProjBase + p.card.m_number;
+            if (yai)
+            {
+                auto alt_st = std::make_shared<const GameState>(std::move(alt));
+                const SideConfig* ycfg = ycp;
+                // MTG_DUEL_CTR_RESUME: the alternative's own game records the snapshots its counter replays resume
+                // from (its replays are read only after it was played: a line reads fa.ctr through fa.Turns()).
+                std::shared_ptr<FcSnapStore> alt_snaps;
+                if (CtrResumeOn()) { alt_snaps = std::make_shared<FcSnapStore>(); }
+                // First read from any thread (ForecastAlt::Turns: once, synchronised): the side's own thread or
+                // a scratch copy of the side holding this forecast (ScratchModelScope). The CPU is booked under a
+                // lock, since alternatives of one forecast may be first read on different threads.
+                // FCOST R1: metered -- the game's units (PlayForecast's stats[2]) travel with it, the price a
+                // reading decision pays under MTG_FCAST_CF_CHARGE. Recording them changes nothing in the game.
+                fa = ForecastAlt::MakeLazyMetered(fa.num,
+                                           [ycfg, yai, alt_st, turns, seed, abandon_units, gi, lazy_cpu_us, sample,
+                                            alt_snaps](long long* units)
+                {
+                    std::vector<ForecastTurn> out;
+                    PooledThread t;
+                    t.Run([&]
+                    {
+                        const long long l0 = ThisThreadCpuUs();
+                        PrepareForecastThread(*ycfg, gi);
+                        long long stats[3] = { 0, 0, 0 };
+                        out = PlayForecast(*ycfg, *yai, *alt_st, turns, seed, abandon_units, sample, stats, nullptr,
+                                           nullptr, nullptr, alt_snaps.get());
+                        if (units != nullptr) { *units = stats[2]; }
+                        TurnSolver::ClearPerGameCaches();
+                        BookLazyCpu(lazy_cpu_us, ThisThreadCpuUs() - l0);
+                    });
+                    return out;
+                });
+                fa.ctr = CounterAltsFor(ycfg, yai, alt_st, turns, seed, abandon_units, gi, lazy_cpu_us, sample,
+                                        alt_snaps);   // H5 (after MakeLazy, which builds a fresh alternative)
+            }
+            else { fa.turns = PlayForecast(*ycp, yai_main, std::move(alt), turns, seed, abandon_units, sample); }
+            fc.alt.push_back(std::move(fa));
+        }
+        // W3-LDF: LAND COUNTERFACTUALS (DuelChannel.h ForecastRemovalAlt). Y's nontoken lands on the starting
+        // board, and a maker that plays this same forecast (same frozen state, engine copy, seed and sample) without
+        // a lookahead line's removed set. Always lazy: the set is the line's, never known here. A copy of the
+        // frozen state and of the engine is the whole cost when no line removes a land.
+        // Only lands in the starting VIEW (fc.start, what the lookahead side's state was given): a land of Y's state
+        // that view did not carry could never be "found" in a lookahead line, so it would read as removed in every
+        // line and break the identity below (review hardening; Snapshot sends every Y permanent today).
+        for (const Permanent& p : st0.battlefield)
+        {
+            if (p.controller_index != 0 || !p.card.IsLand() || p.is_token) { continue; }
+            const int num = kProjBase + p.card.m_number;
+            if (std::find(fc.start.begin(), fc.start.end(), num) != fc.start.end()) { fc.start_lands.push_back(num); }
+        }
+        // MANA-CREATURE COUNTERFACTUALS (DuelChannel.h Forecast::start_mana; MTG_DUEL_FC_MANA_CF, DEFAULT ON): Y's
+        // nontoken mana creatures in the starting view, read by the same set-keyed maker as the lands.
+        if (FcManaCfOn())
+        {
+            for (const Permanent& p : st0.battlefield)
+            {
+                if (p.controller_index != 0 || p.card.IsLand() || p.is_token || !(p.card.IsCreature() || p.is_animated))
+                { continue; }
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+                if (d == nullptr || d->tmpl != CardTemplate::ManaDork) { continue; }
+                const int num = kProjBase + p.card.m_number;
+                if (std::find(fc.start.begin(), fc.start.end(), num) != fc.start.end()) { fc.start_mana.push_back(num); }
+            }
+        }
+        // DUEL HIDDEN HAND H3: the same maker carries a line's hand entries (applied after the determinisation).
+        if (!fc.start_lands.empty() || !fc.start_mana.empty() || (fc.det_hand_on && HandCfOn()))
+        {
+            if (!yai) { yai = yai_of(); }
+            auto base_st = std::make_shared<const GameState>(st0);
+            const SideConfig* ycfg = ycp;
+            auto ra = std::make_shared<ForecastRemovalAlt>();
+            // FCOST R1: the metered maker (ForecastRemovalAlt::make_u): the game's units travel with its entry.
+            ra->make_u = [ycfg, yai, base_st, turns, seed, abandon_units, gi, lazy_cpu_us, sample]
+                         (const std::vector<ForecastRemoval>& removed, long long* units)
+            {
+                GameState alt = *base_st;
+                ApplyForecastRemovals(alt, removed);   // the board entries (a hand entry is skipped there)
+                std::vector<ForecastRemoval> hand;
+                for (const ForecastRemoval& r : removed) { if (r.dest >= 4) { hand.push_back(r); } }
+                std::vector<ForecastTurn> out;
+                PooledThread t;
+                t.Run([&]
+                {
+                    const long long l0 = ThisThreadCpuUs();
+                    PrepareForecastThread(*ycfg, gi);
+                    long long stats[3] = { 0, 0, 0 };
+                    out = PlayForecast(*ycfg, *yai, std::move(alt), turns, seed, abandon_units, sample, stats,
+                                       nullptr, &hand);
+                    if (units != nullptr) { *units = stats[2]; }
+                    TurnSolver::ClearPerGameCaches();
+                    BookLazyCpu(lazy_cpu_us, ThisThreadCpuUs() - l0);
+                });
+                return out;
+            };
+            fc.removal = std::move(ra);
+        }
+    }
+}
+
 // Y's next `turns` turns, played by a COPY of Y's engine at Y's settings on a COPY of Y's state whose hidden zones are
 // one seeded determinisation, on a scratch thread (Y's own thread-local caches are never touched; the scratch thread's
 // per-game caches are cleared first, as at any game start). The copy's opponent (X) is passive: X's board as it stands.
-// `lazy_cpu_us` receives the CPU of the counterfactuals computed later, on first read (X's thread adds it there).
+// `lazy_cpu_us` receives the CPU of the counterfactuals computed later, on first read (X's thread adds it there), and under
+// MTG_FCAST_LAZY the CPU of the deferred main game; `cpu_us` = the CPU spent here (with the lever: the dealt hand only).
 Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv, int base_turn, int turns,
                       std::uint64_t seed, long long abandon_units, int gi, bool with_alt, long long& cpu_us,
                       long long* lazy_cpu_us, int sample = 0)
@@ -5058,6 +5279,11 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
     fc.base_turn = base_turn;
     fc.horizon = turns;   // FCOST S1: every game below is played for `turns` rounds (DuelChannel.h Forecast::horizon)
     for (const PubPerm& pp : yv.perms) { fc.start.push_back(pp.perm.card.m_number); }
+    // S8FIX LAZYFC (MTG_FCAST_LAZY, DEFAULT ON): defer the game to its first read (ForecastLazy). Read on the calling
+    // thread (the duel driver: the job's side-A flags govern both sides' forecasts). The lazy state also carries the
+    // read mark in the up-front position (=0), which computes exactly what it computed before.
+    const bool lazy = FcastLazyOn();
+    fc.lazy = std::make_shared<ForecastLazy>();
     PooledThread f;
     f.Run([&]
     {
@@ -5070,144 +5296,48 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
         // DUEL HIDDEN HAND H2/H3: recorded only when the other side reads Y's hand (Y's send stamp, ArmCrossSide), so a
         // duel whose lists hold no hand reader builds exactly the forecast it did before.
         const bool hh = oppdiscard::DuelHiddenHandOn() && (Y.st.duel_send_zones & kZoneHand) != 0;
-        // MTG_DUEL_CTR_RESUME (FcSnap above): the main forecast records its turn-start snapshots for its counter replays.
-        std::shared_ptr<FcSnapStore> main_snaps;
-        if (with_alt && AltLazyOn() && CtrResumeOn()) { main_snaps = std::make_shared<FcSnapStore>(); }
-        // v12 (VERIFY-int12d tera item 4): the dealt hand is recorded in EVERY main forecast, because the defender-hand
-        // model reads it (DuelChannel.cpp DefenderHandForModel -> ApplyDefenderHandForce, MTG_DUEL_DEF_HAND_FOV, DEFAULT
-        // ON). It used to be recorded only under `hh`, so against a list with no hand reader (Stompy vs EE) the hook
-        // always returned null and EE's sampled Force of Vigor never met a Craterhoof swing (S7__EE__Stompy__01 r4: all
-        // 8 worlds "win T4"). Without `hh` the hidden-hand state is dropped again, so every hand reader (hand
-        // counterfactual, zone wire) sees exactly what it saw before: det_hand_on false, det_hidden empty.
-        fc.turns = PlayForecast(*Y.cfg, *Y.ai, st0, turns, seed, abandon_units, sample, nullptr, nullptr, nullptr,
-                                &fc, main_snaps.get());
-        if (!hh) { fc.det_hand_on = false; fc.det_hidden.clear(); }
-        if (with_alt)
+        if (!lazy)
         {
-            // COUNTERFACTUALS (DuelChannel.h ForecastAlt): without each noncreature nonland permanent of Y's, and when
-            // the forecast burns us, without each nontoken creature as well (Suture Priest, Plague Drone: a creature
-            // can be the burn engine).
-            bool burns = false;
-            for (const ForecastTurn& ft : fc.turns) { burns = burns || ft.burn > 0; }
-            // LAZY: the inputs are frozen here (Y's engine and state as of this forecast); the game is played the
-            // first time a lookahead line reads it, on a fresh scratch thread prepared exactly as this one was.
-            std::shared_ptr<const AIEngine> yai;
-            if (AltLazyOn()) { yai = std::make_shared<const AIEngine>(*Y.ai); }
-            // W3-HOLD H5: the main forecast's counter counterfactuals (lazy: nothing is played until a line reads one).
-            if (yai)
+            FillForecast(fc, Y.cfg, *Y.ai, nullptr, st0, hh, turns, seed, abandon_units, gi, with_alt, lazy_cpu_us, sample);
+        }
+        else
+        {
+            // S8FIX LAZYFC: THE DEALT HAND NOW, THE GAME ON ITS FIRST READ. The determinisation PlayForecast would make
+            // (the same state, seed and sample, on a thread prepared the same way), recorded as it records it: the
+            // receiver's hand is aligned to it at the turn's start (AlignOpponentHandToForecast) and the defender-hand model
+            // reads every world's (DefenderHandForModel), whether or not the game is ever read.
             {
-                fc.ctr = CounterAltsFor(Y.cfg, yai, std::make_shared<const GameState>(st0), turns, seed, abandon_units, gi,
-                                        lazy_cpu_us, sample, main_snaps);
+                GameState dealt = st0;
+                DeterminiseSample(dealt, 0, seed, sample);
+                RecordDealtHand(fc, dealt);
+                if (!hh) { fc.det_hand_on = false; fc.det_hidden.clear(); }
             }
-            for (std::size_t i = 0; i < st0.battlefield.size(); ++i)
+            // The game's inputs, frozen here: Y's projected state, a copy of Y's engine (Y's own engine and state may
+            // change before the first read -- the split's direct route forecasts from Y's REAL side), Y's config (it
+            // outlives the duel's forecasts, as the lazy counterfactuals already assume), the seed and the sample.
+            auto st_c = std::make_shared<const GameState>(std::move(st0));
+            auto yai = std::make_shared<const AIEngine>(*Y.ai);
+            ForecastLazy* const lz = fc.lazy.get();
+            lz->deferred = true;
+            lz->make = [ycp = Y.cfg, yai, st_c, hh, start = fc.start, base_turn, turns, seed, abandon_units, gi, with_alt,
+                        lazy_cpu_us, sample, lz](Forecast& body)
             {
-                const Permanent& p = st0.battlefield[i];
-                if (p.controller_index != 0 || p.card.IsLand()) { continue; }
-                if ((p.card.IsCreature() || p.is_animated) && (!burns || p.is_token)) { continue; }
-                GameState alt = st0;
-                const bool token = alt.battlefield[i].is_token;
-                Card gone = alt.battlefield[i].card;
-                alt.battlefield.erase(alt.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
-                if (!token) { alt.players[0].graveyard.push_back(std::move(gone)); }
-                ForecastAlt fa;
-                fa.num = kProjBase + p.card.m_number;
-                if (yai)
+                body.base_turn = base_turn;
+                body.horizon = turns;
+                body.start = start;
+                PooledThread t;
+                t.Run([&]
                 {
-                    auto alt_st = std::make_shared<const GameState>(std::move(alt));
-                    const SideConfig* ycfg = Y.cfg;
-                    // MTG_DUEL_CTR_RESUME: the alternative's own game records the snapshots its counter replays resume
-                    // from (its replays are read only after it was played: a line reads fa.ctr through fa.Turns()).
-                    std::shared_ptr<FcSnapStore> alt_snaps;
-                    if (CtrResumeOn()) { alt_snaps = std::make_shared<FcSnapStore>(); }
-                    // First read from any thread (ForecastAlt::Turns: once, synchronised): the side's own thread or
-                    // a scratch copy of the side holding this forecast (ScratchModelScope). The CPU is booked under a
-                    // lock, since alternatives of one forecast may be first read on different threads.
-                    // FCOST R1: metered -- the game's units (PlayForecast's stats[2]) travel with it, the price a
-                    // reading decision pays under MTG_FCAST_CF_CHARGE. Recording them changes nothing in the game.
-                    fa = ForecastAlt::MakeLazyMetered(fa.num,
-                                               [ycfg, yai, alt_st, turns, seed, abandon_units, gi, lazy_cpu_us, sample,
-                                                alt_snaps](long long* units)
-                    {
-                        std::vector<ForecastTurn> out;
-                        PooledThread t;
-                        t.Run([&]
-                        {
-                            const long long l0 = ThisThreadCpuUs();
-                            PrepareForecastThread(*ycfg, gi);
-                            long long stats[3] = { 0, 0, 0 };
-                            out = PlayForecast(*ycfg, *yai, *alt_st, turns, seed, abandon_units, sample, stats, nullptr,
-                                               nullptr, nullptr, alt_snaps.get());
-                            if (units != nullptr) { *units = stats[2]; }
-                            TurnSolver::ClearPerGameCaches();
-                            BookLazyCpu(lazy_cpu_us, ThisThreadCpuUs() - l0);
-                        });
-                        return out;
-                    });
-                    fa.ctr = CounterAltsFor(ycfg, yai, alt_st, turns, seed, abandon_units, gi, lazy_cpu_us, sample,
-                                            alt_snaps);   // H5 (after MakeLazy, which builds a fresh alternative)
-                }
-                else { fa.turns = PlayForecast(*Y.cfg, *Y.ai, std::move(alt), turns, seed, abandon_units, sample); }
-                fc.alt.push_back(std::move(fa));
-            }
-            // W3-LDF: LAND COUNTERFACTUALS (DuelChannel.h ForecastRemovalAlt). Y's nontoken lands on the starting
-            // board, and a maker that plays this same forecast (same frozen state, engine copy, seed and sample) without
-            // a lookahead line's removed set. Always lazy: the set is the line's, never known here. A copy of the
-            // frozen state and of the engine is the whole cost when no line removes a land.
-            // Only lands in the starting VIEW (fc.start, what the lookahead side's state was given): a land of Y's state
-            // that view did not carry could never be "found" in a lookahead line, so it would read as removed in every
-            // line and break the identity below (review hardening; Snapshot sends every Y permanent today).
-            for (const Permanent& p : st0.battlefield)
-            {
-                if (p.controller_index != 0 || !p.card.IsLand() || p.is_token) { continue; }
-                const int num = kProjBase + p.card.m_number;
-                if (std::find(fc.start.begin(), fc.start.end(), num) != fc.start.end()) { fc.start_lands.push_back(num); }
-            }
-            // MANA-CREATURE COUNTERFACTUALS (DuelChannel.h Forecast::start_mana; MTG_DUEL_FC_MANA_CF, DEFAULT ON): Y's
-            // nontoken mana creatures in the starting view, read by the same set-keyed maker as the lands.
-            if (FcManaCfOn())
-            {
-                for (const Permanent& p : st0.battlefield)
-                {
-                    if (p.controller_index != 0 || p.card.IsLand() || p.is_token || !(p.card.IsCreature() || p.is_animated))
-                    { continue; }
-                    const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-                    if (d == nullptr || d->tmpl != CardTemplate::ManaDork) { continue; }
-                    const int num = kProjBase + p.card.m_number;
-                    if (std::find(fc.start.begin(), fc.start.end(), num) != fc.start.end()) { fc.start_mana.push_back(num); }
-                }
-            }
-            // DUEL HIDDEN HAND H3: the same maker carries a line's hand entries (applied after the determinisation).
-            if (!fc.start_lands.empty() || !fc.start_mana.empty() || (fc.det_hand_on && HandCfOn()))
-            {
-                if (!yai) { yai = std::make_shared<const AIEngine>(*Y.ai); }
-                auto base_st = std::make_shared<const GameState>(st0);
-                const SideConfig* ycfg = Y.cfg;
-                auto ra = std::make_shared<ForecastRemovalAlt>();
-                // FCOST R1: the metered maker (ForecastRemovalAlt::make_u): the game's units travel with its entry.
-                ra->make_u = [ycfg, yai, base_st, turns, seed, abandon_units, gi, lazy_cpu_us, sample]
-                             (const std::vector<ForecastRemoval>& removed, long long* units)
-                {
-                    GameState alt = *base_st;
-                    ApplyForecastRemovals(alt, removed);   // the board entries (a hand entry is skipped there)
-                    std::vector<ForecastRemoval> hand;
-                    for (const ForecastRemoval& r : removed) { if (r.dest >= 4) { hand.push_back(r); } }
-                    std::vector<ForecastTurn> out;
-                    PooledThread t;
-                    t.Run([&]
-                    {
-                        const long long l0 = ThisThreadCpuUs();
-                        PrepareForecastThread(*ycfg, gi);
-                        long long stats[3] = { 0, 0, 0 };
-                        out = PlayForecast(*ycfg, *yai, std::move(alt), turns, seed, abandon_units, sample, stats,
-                                           nullptr, &hand);
-                        if (units != nullptr) { *units = stats[2]; }
-                        TurnSolver::ClearPerGameCaches();
-                        BookLazyCpu(lazy_cpu_us, ThisThreadCpuUs() - l0);
-                    });
-                    return out;
-                };
-                fc.removal = std::move(ra);
-            }
+                    const long long l0 = ThisThreadCpuUs();
+                    PrepareForecastThread(*ycp, gi);
+                    FillForecast(body, ycp, *yai, yai, *st_c, hh, turns, seed, abandon_units, gi, with_alt, lazy_cpu_us,
+                                 sample);
+                    TurnSolver::ClearPerGameCaches();
+                    const long long d = ThisThreadCpuUs() - l0;
+                    lz->cpu_us = d;
+                    BookLazyCpu(lazy_cpu_us, d);   // X's dev CPU, as a lazy counterfactual's
+                });
+            };
         }
         TurnSolver::ClearPerGameCaches();
         cpu_us = ThisThreadCpuUs() - c0;
@@ -6440,6 +6570,28 @@ bool DuelScratchSweepForTest(const SideConfig& xcfg, const AIEngine& xai, const 
     return SweepWindow(x, own_end, /*round=*/1, cfg, gi, fc);
 }
 
+// TEST ENTRY (test_s8fix_lazyfc.cpp): MakeForecast of Y (config `ycfg`, a copy of engine `yai`, state `yst`) against X's
+// view `xv`, with MTG_FCAST_LAZY forced to `lazy` for the call (S8FIX LAZYFC). `lazy_cpu_us` receives the deferred game's
+// and the counterfactuals' CPU as X's dev CPU would. `ycfg` and `lazy_cpu_us` must outlive every read of the result.
+Forecast DuelMakeForecastForTest(const SideConfig& ycfg, const AIEngine& yai, const GameState& yst, const PublicView& xv,
+                                 int base_turn, int turns, std::uint64_t seed, int gi, bool with_alt, int sample, bool lazy,
+                                 long long* lazy_cpu_us)
+{
+    Side y;
+    y.cfg = &ycfg;
+    y.ai.emplace(yai);
+    y.st = yst;
+    const PublicView yv = Snapshot(yst);
+    long long cpu = 0;
+    const int saved = t_fcast_lazy_force;
+    t_fcast_lazy_force = lazy ? 1 : 0;
+    Forecast fc = MakeForecast(y, yv, xv, base_turn, turns, seed, /*abandon_units=*/0, gi, with_alt, cpu, lazy_cpu_us, sample);
+    t_fcast_lazy_force = saved;
+    return fc;
+}
+// TEST ENTRY (test_s8fix_lazyfc.cpp): a forecast's turns as the CTR_RESUME check compares them (FcFingerprint).
+std::string DuelForecastFingerprintForTest(const std::vector<ForecastTurn>& f) { return FcFingerprint(f); }
+
 bool SweepEngineOut(const GameState& st)
 {
     if (!st.deck_has_wave_opal_sweep) { return false; }
@@ -7120,6 +7272,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
             // DEVELOPMENT FORECAST of Y for X's lookahead (before pv's life is replaced: the forecast reads Y's state).
             std::optional<Forecast> fc;
             std::vector<Forecast> fck;   // K JOINT SAMPLES: forecasts 1..K-1 (fc is sample 0)
+            std::function<void()> dev_log;   // S8FIX LAZYFC: the deferred [duel-dev] line (printed before [duel-turn])
             if (X.cfg->race && X.cfg->develop)
             {
                 const std::uint64_t fseed = (Y.cfg->seed * 0x9E3779B97F4A7C15ull) ^ (static_cast<std::uint64_t>(round) << 32)
@@ -7139,20 +7292,18 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 X.dev_cpu_us += fcpu;
                 if (cfg.log)
                 {
-                    std::string fl;
-                    for (const ForecastTurn& ft : fc->turns)
-                    {
-                        fl += " [burn=" + std::to_string(ft.burn) + " atk=" + std::to_string(ft.attackers.size())
-                            + " perms=" + std::to_string(ft.end.perms.size()) + ForecastHitsLog(ft)
-                + (ft.extra.empty() ? std::string() : " extra=" + std::to_string(ft.extra.size()) + ":atk="
-                   + std::to_string(ft.extra.back().attackers.size()))
-                + (ft.opp_alt_loss ? " altloss" : "") + "]";
-                    }
-                    fl += DevAltLog(*fc);   // FCOST S3: a lazy alternative not yet played prints as lazy
                     // FCOST O1: cpu_ms = the thread CPU of this round's main forecasts (all K samples; the
-                    // counterfactuals read during the turn show in [duel-turn]'s dev_ms).
-                    Trace("[duel-dev] job=%s gi=%d round=%d by=%s life=%d turns=%zu%s cpu_ms=%lld\n", cfg.job, gi,
-                                 round, name(X), xv.life, fc->turns.size(), fl.c_str(), fcpu / 1000);
+                    // counterfactuals read during the turn show in [duel-turn]'s dev_ms). S8FIX LAZYFC: with deferred
+                    // forecasts the line waits for the turn's end (dev_log below), where it adds the deferred games' CPU.
+                    const int life = xv.life;
+                    const char* const by = name(X);
+                    dev_log = [&cfg, gi, round, by, life, fcpu, &fc, &fck]
+                    {
+                        const FcReads rd = CountFcReads(fc, fck);
+                        Trace("[duel-dev] job=%s gi=%d round=%d by=%s life=%d %s cpu_ms=%lld\n", cfg.job, gi, round, by,
+                              life, DevForecastLog(*fc).c_str(), (fcpu + rd.lazy_us) / 1000);
+                    };
+                    if (!(fc->lazy && fc->lazy->deferred)) { dev_log(); dev_log = nullptr; }   // up front: printed now
                 }
             }
             pv.life = ViewLife(Y);
@@ -7424,7 +7575,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                     const LookaheadCfg& la = t_lookahead;
                     std::fprintf(stderr, "[fc-read] job=%s gi=%d round=%d by=%s fc_turns=%zu hook_calls=%lld reads=%lld "
                                  "beyond=%lld extra=%lld burn=%lld alt_loss=%lld dev_added=%lld kills=%lld\n", cfg.job, gi,
-                                 round, name(X), fc->turns.size(), la.hook_calls - la_fc0.hook_calls,
+                                 round, name(X), fc->Played() ? fc->Content().turns.size() : std::size_t{ 0 }, la.hook_calls - la_fc0.hook_calls,
                                  la.dev_reads - la_fc0.dev_reads, la.dev_beyond - la_fc0.dev_beyond,
                                  la.dev_extra - la_fc0.dev_extra, la.dev_burn - la_fc0.dev_burn,
                                  la.dev_alt_loss - la_fc0.dev_alt_loss, la.dev_added - la_fc0.dev_added,
@@ -7626,10 +7777,15 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 // FCOST O1: cpu_ms = the active side's CPU over this half-turn (its own search, its forecast of the other
                 // side and the counterfactuals its lines read, its windows); dev_ms = the forecast part of it (main
                 // forecasts + counterfactuals); opp_cpu_ms = the responder's CPU in the same span (its windows / blocks).
+                if (dev_log) { dev_log(); }   // S8FIX LAZYFC: the deferred [duel-dev] line
+                // S8FIX LAZYFC: fc_read / fc_made / fc_k = of the K main forecasts, those some reader asked for, those
+                // computed (up front: all), and K (CountFcReads). LOG ONLY.
+                const FcReads rd = CountFcReads(fc, fck);
                 std::fprintf(stderr, "[duel-turn] job=%s gi=%d round=%d side=%s life=%d/%d opp_view=%d cpu_ms=%lld dev_ms=%lld "
-                             "opp_cpu_ms=%lld\n", cfg.job, gi, round, name(X), X.st.players[0].life, Y.st.players[0].life,
-                             X.st.players[1].life, (SideCpuSoFarUs(X) - cpu0_x) / 1000, (X.dev_cpu_us - dev0_x) / 1000,
-                             (SideCpuSoFarUs(Y) - cpu0_y) / 1000);
+                             "opp_cpu_ms=%lld fc_read=%d fc_made=%d fc_k=%d\n", cfg.job, gi, round, name(X),
+                             X.st.players[0].life, Y.st.players[0].life, X.st.players[1].life,
+                             (SideCpuSoFarUs(X) - cpu0_x) / 1000, (X.dev_cpu_us - dev0_x) / 1000,
+                             (SideCpuSoFarUs(Y) - cpu0_y) / 1000, rd.read, rd.made, rd.k);
                 for (const std::string& m : applied)
                 { std::fprintf(stderr, "[duel-msg] job=%s gi=%d round=%d from=%s %s\n", cfg.job, gi, round, name(X), m.c_str()); }
                 for (const std::string& m : bounced)
