@@ -800,6 +800,29 @@ public:
 };
 }
 
+TEST_CASE("Lazy dig rows: per-job overrides beat the environment and restore cleanly")
+{
+    struct RestoreArm
+    {
+        heurarm::Arm saved = heurarm::t_arm;
+        ~RestoreArm() { heurarm::t_arm = saved; TurnSolver::ClearPerGameCaches(); }
+    } restore;
+    const DigOfferProviderPf provider({true, true, DigOffer::Plans::All});
+    GameState s = UlamogBoardPf(); s.m_provider = &provider;
+    for (const int arm : {0, 1, -1, 1, 0})
+    {
+        heurarm::t_arm[heurarm::PB_LAZY_DIG] = static_cast<std::int8_t>(arm);
+        TurnSolver::ClearPerGameCaches(); // actual batch games start with this same reset
+        std::size_t lazy_n = 0;
+        const auto plans = TurnSolver::LazySubdecisionAxesViewForTest(s, true, UlamogPlansPf(), lazy_n);
+        CHECK_FALSE(plans.empty());
+        const bool enabled = arm < 0 ? EnvOn("MTG_PB_LAZY_DIG", true) : arm != 0;
+        CHECK((lazy_n > 0) == (enabled && EnvOn("MTG_PB_LAZY_CANDS", true)
+                              && BloodSunProvider().LazyCastTriggerTargetFan()));
+        REQUIRE(TurnSolver::LazySubdecisionStorageMatchesForTest(s, true, UlamogPlansPf()));
+    }
+}
+
 TEST_CASE("Lazy dig rows: choices, drop coverage and inherited targets preserve order, folds and copy price")
 {
     for (const int choices : {1, 2, 3})
