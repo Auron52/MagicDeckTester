@@ -1027,3 +1027,12 @@ zero slower standard games, and two faster and one slower 2HG games.
 The 2HG slow seed 9890373 ties T5/T5 at depth 5 / 100 ms and depth 8 /
 unlimited. The complete USER-reviewed order passes validation and
 remains default ON.
+
+## 47. Boars: aggregate better, one persistent slower game
+
+`docs/design/boars-order-current-validation-2026-12-29.md` records a
+guarded-source check of the USER-approved default-ON order. It wins
+three standard games earlier and one later in 1,000 pairs, and wins six
+2HG games earlier and none later in 500 pairs. Standard index 629 stays
+T4 generic versus T5 reviewed even at depth 8 / unlimited. A trace is
+queued. Keep Boars at check-validation until the cause is understood.
