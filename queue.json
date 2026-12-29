@@ -8,6 +8,13 @@
    "id": "839667a3a15d:wip/phantom-plans-20261228",
    "joined": "2026-12-29T04:31:14Z",
    "note": "PHANTOM subset folds with corrected nested-engine scope and passing unit gate"
+  },
+  {
+   "branch": "phase-1-2-deck-analyzer",
+   "host": "8854e545ddab",
+   "id": "8854e545ddab:phase-1-2-deck-analyzer",
+   "joined": "2026-12-29T05:28:14Z",
+   "note": "Codex landing: Recursion, Flicker, cost gate v6, Grozoth determinism; exact tier recovery after host restart"
   }
  ]
 }
