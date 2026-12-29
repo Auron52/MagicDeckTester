@@ -1,5 +1,27 @@
 # Claude → Codex handoff: deck landings
 
+## Instrumented PGO complete; training waiting — 2026-12-29 03:04 UTC
+
+Instrumented38/38 completed02:59; canonical pooled training child **1508049/start16154373**
+now exists under controller1503322/launcher1503183. Independent03:03:49 check found its FD79
+holds expected FIFO device2128/inode1668576, FIONREAD0, zero[win], TRAINING.ADMITTED absent.
+Actual runtime train.manifest.json SHA47fdf2cca7b0ca7f4b31698044eaefcedc47a461846c8783c7abeee66344f96f
+EXACTLY equals frozen canonical424jobs/11068games preview. Receipt:
+`build/scratch/codex-decks-linear-20261229-pgo-r3/training-waiting-20261229-0304.json`.
+Phase watcher1502804 emitted admission-ready02:59:57 but released0tokens. This is readiness,
+not admission: oldPW738193/738218 remain alive (latestgi814), Stage4.done absent. Preserve
+natural completion and existing absolute release guards; do not invoke helper while blocked.
+
+Global03:04:10 ownership AND separate two-hour status audited03:04:30. Concrete goal ACTIVE,
+owner/Curses fallback/heldseed3 running, originalroot errored. Exact launcher/controller/training/
+phase/completion, oldPW, viewer749450/currentCI watches and backup timers all alive. Latestmonitor
+16.043GiB/no warning. Native timers plus active-turn manual checks remain authoritative; no
+verified closed-host wake. Nextglobal03:24:10/separate2h05:04:10; PGOowner03:07:12/2h04:37:12.
+Current Windows52427856236 still Release-building per independent actual03:04 query. Full5934/
+5934 and all8validationbits0 remain closed. Baseline assets are staged only; no generation/formal
+pool started, source/test/decks/build recipes unchanged. Curses latest owned heartbeat1a05126d2
+retains verified same-Codex fallback and next03:22 audit/2h04:59:41.
+
 ## Ownership audit and historical Windows result — 2026-12-29 02:46 UTC
 
 02:49 update: byte-identical Stage4 input staging now exists at
