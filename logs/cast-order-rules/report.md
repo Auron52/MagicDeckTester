@@ -876,3 +876,14 @@ ON in both arms and varied only `MTG_PIRATES_CAST_ORDER`:
 10 faster/0 slower standard wins in 1,000 pairs and 4 faster/0 slower
 2HG wins in 500 pairs, at lower search work. This reviewed order is
 marked enabled and validated; no amendment is proposed.
+
+## 33. Spirits: reviewed full order validated
+
+The USER approved the complete fourteen-position Spirits order on
+2026-11-14, including distinct ranks for the six- and seven-mana cards.
+`docs/design/spirits-order-current-validation-2026-12-29.md` records a
+fresh guarded-source A/B with only `MTG_SPIRITS_CAST_ORDER` varied. In
+1,000 standard pairs the order won two games one turn earlier and none
+later. In 500 2HG pairs it also won two games one turn earlier and none
+later. Search CPU was slightly lower in both formats. The complete
+reviewed order remains enabled and is marked validated.

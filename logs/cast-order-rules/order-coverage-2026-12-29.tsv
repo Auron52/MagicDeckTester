@@ -62,7 +62,7 @@ hydras	decks/Hydras/Hydras.cod	Hydras	DeckProvider	14	8	4	yes	yes	HydrasProvider
 martyr	decks/Martyr Lifegain/Martyr Lifegain.cod	MartyrLifegain	EquipmentProvider	16	8	7	no	no	EquipmentProvider	-	-	audit_needed	available	check provider, USER review record, full coverage, validation, default
 redelem	decks/Red Elementals/Red Elementals.cod	RedElementals	DeckProvider	12	2	10	no	no	-	-	-	draft_needed	available	no deck-scoped cast ordering hook; audit USER notes before drafting
 morph	decks/Morph/Morph.cod	Morph	DeckProvider	12	5	6	yes	no	MorphProvider	-	-	reviewed_enabled_check_validation	available	MTG_MORPH_CAST_ORDER_R8
-spirits	decks/Spirits/Spirits.cod	Spirits	DeckProvider	14	14	1	yes	yes	SpiritsProvider	SpiritsProvider	-	reviewed_enabled_check_validation	available	MTG_SPIRITS_CAST_ORDER
+spirits	decks/Spirits/Spirits.cod	Spirits	DeckProvider	14	14	1	yes	yes	SpiritsProvider	SpiritsProvider	docs/design/spirits-order-current-validation-2026-12-29.md	reviewed_enabled_validated	available	USER-approved complete 14-position order default ON; current 1000 standard 2 faster/0 slower and 500 2HG 2 faster/0 slower
 mill	decks/Mill/Mill.cod	Mill	DeckProvider	11	2	9	no	no	-	-	docs/design/cast-order-drafts-2026-10-14/Mill.md	draft_needed	available	historical draft exists; refresh to complete distinct ranks, check USER review record, validate
 boars	decks/Boars/Boars.cod	Boars	DeckProvider	12	10	2	yes	no	BoarsProvider	-	-	reviewed_enabled_check_validation	available	MTG_BOARS_CAST_ORDER
 sea	decks/Sea Creatures/Sea Creatures.cod	SeaCreatures	DeckProvider	16	3	9	no	no	-	-	-	draft_needed	available	no deck-scoped cast ordering hook; audit USER notes before drafting
