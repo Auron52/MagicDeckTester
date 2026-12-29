@@ -398,7 +398,7 @@ inline int FloorFitDepth(int dpass, int dtop, int floor)
     if (floor <= 0) { return dpass; }
     return std::max(dpass, std::min(floor, dtop));
 }
-// THE DECIDING-CELL RE-SCORE'S FIDELITY FLOOR (MTG_NCK_RESCORE_FIDELITY; logs/duel/s8fix-vote.md item 1).
+// THE DECIDING-CELL RE-SCORE'S FIDELITY FLOOR (MTG_NCK_RESCORE_FIDELITY; logs/duel/s8fix-vote.md item a).
 // FloorFitDepth clamps the floor to the probe's depth, so a candidate whose leafless probe stopped shallower than its
 // rival's could never be valued at the rival's rollout depth however much budget it was given: S8__Cyclone__Stompy__01
 // seq 25 world 6, the idle pass won T7 at its d3 rollout pass, the land-only twin read "no win" at d2 and stayed at d2
@@ -912,15 +912,8 @@ inline bool WastedLife(int life_lost, int casts_made, int other_actions)
 // between them; s7fix-ee item 6), those worlds not yet re-scored (`redone[c][k]` == 0), when
 // its best case -- those worlds a win on the current turn `now` -- would beat or tie the pick. At most `max_cands`
 // candidates, the best best-cases first (then the lower index). Pure; unit-tested.
-// THE DECIDING WIN-TURN CELLS (MTG_NCK_RESCORE_WT, `max_wt_cells` > 0; logs/duel/s8fix-vote.md item 1). The same budget
-// argument holds for a LATER win: a restricted score that ended before its earlier win was found reads a later one. Both
-// candidates win the world, so the vote is decided on the summed win turn, and a candidate that adds a land and a mana
-// creature lost on one or a few worlds by one turn (S8__Merfolk__Stompy__01 seq 25 world 3; S8__Stompy__Merfolk__02 seq 9
-// worlds 1, 2, 5 at a d4 no-leaf pass). A bigger board is a bigger tree, so the SAME budget reaches a shallower fidelity
-// on the candidate that develops more: the bias runs one way, against development. With `max_wt_cells` > 0 a world where
-// the candidate wins LATER than the pick is a deficit cell too; a candidate qualifies with at most `max_cells` no-win
-// deficits and at most max(max_cells, max_wt_cells) deficits in all. `max_wt_cells` = 0: exactly the no-win rule above.
-// Cell::pick is the current pick (the caller floors the re-score's fidelity at the pick's on that world).
+// Cell::pick is the current pick (the caller floors the re-score's fidelity at the pick's on that world,
+// MTG_NCK_RESCORE_FIDELITY; logs/duel/s8fix-vote.md item a).
 struct Cell
 {
     std::size_t c = 0;
@@ -929,7 +922,7 @@ struct Cell
 };
 inline std::vector<Cell> RescoreTargets(const std::vector<std::vector<int>>& values, const std::vector<char>& keep,
                                         const std::vector<std::vector<char>>& redone, int now, int max_turns,
-                                        int max_cells, int max_cands, int max_wt_cells = 0)
+                                        int max_cells, int max_cands)
 {
     std::vector<Cell> out;
     int best = -1;
@@ -947,29 +940,22 @@ inline std::vector<Cell> RescoreTargets(const std::vector<std::vector<int>>& val
     {
         if (c >= keep.size() || keep[c] == 0 || static_cast<int>(c) == best) { continue; }
         int nw = 0;
-        int wt = 0;   // win-turn deficits (MTG_NCK_RESCORE_WT): the pick wins this world EARLIER
         std::vector<int> open;
         std::vector<int> opt = values[c];
         for (std::size_t k = 0; k < values[c].size(); ++k)
         {
-            const int pv = k < values[static_cast<std::size_t>(best)].size() ? values[static_cast<std::size_t>(best)][k]
-                                                                             : max_turns + 1;
+            if (values[c][k] <= max_turns) { continue; }
             // A world where the PICK has no win either decides nothing between them (s7fix-ee item 6; S7__MBurn__EE__00
             // seq 6: world 3 was no-win for every candidate, so the T1 crack + Wild Growth candidate counted 3 no-win
             // worlds, one over MTG_NCK_RESCORE_CELLS, and its two deciding worlds 0 and 5 were never re-scored). Such a
             // world is neither counted nor re-scored; the cap still bounds the deciding cells.
-            if (pv > max_turns) { continue; }
-            if (values[c][k] <= max_turns)
-            {
-                // A win no later than the pick's decides nothing against it; a later one is a win-turn deficit.
-                if (max_wt_cells <= 0 || values[c][k] <= pv) { continue; }
-                ++wt;
-            }
-            else { ++nw; }
+            if (k < values[static_cast<std::size_t>(best)].size()
+                && values[static_cast<std::size_t>(best)][k] > max_turns) { continue; }
+            ++nw;
             const bool done = c < redone.size() && k < redone[c].size() && redone[c][k] != 0;
             if (!done) { open.push_back(static_cast<int>(k)); opt[k] = now; }
         }
-        if (nw + wt == 0 || nw > max_cells || nw + wt > std::max(max_cells, max_wt_cells) || open.empty()) { continue; }
+        if (nw == 0 || nw > max_cells || open.empty()) { continue; }
         const Agg oa = Aggregate(opt, max_turns);
         if (Better(ba, oa)) { continue; }   // even every open world won now cannot beat or tie the pick
         hits.push_back(Hit{ c, oa, std::move(open) });

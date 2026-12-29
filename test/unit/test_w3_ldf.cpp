@@ -907,7 +907,7 @@ TEST_CASE("FCOST R2: the forecast-turn pool caps a finite decision budget and le
     gamework::t_used = used0;
 }
 
-// logs/duel/s8fix-vote.md item 4 (MTG_DUEL_FC_MANA_CF, DEFAULT ON): a line in which one of the forecast side's starting
+// logs/duel/s8fix-vote.md item d (MTG_DUEL_FC_MANA_CF, DEFAULT ON): a line in which one of the forecast side's starting
 // MANA CREATURES is gone (it chump-blocked our attack, our removal hit it) reads the removal counterfactual, as a line
 // that removed one of its lands does -- the forecast replayed without what the line removed, not the development that
 // creature's mana paid for (S8__Stompy__Merfolk__02 seq 45: two chump-blocking elves, then the forecast's Craterhoof).

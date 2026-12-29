@@ -5872,21 +5872,12 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             {
                                 static const int s_cells = std::max(1, EnvInt("MTG_NCK_RESCORE_CELLS", 2));
                                 static const int s_mult = std::max(2, EnvInt("MTG_NCK_RESCORE_MULT", 4));
-                                // THE DECIDING WIN-TURN CELLS (MTG_NCK_RESCORE_WT, DEFAULT ON, =0 the no-win cells alone;
-                                // logs/duel/s8fix-vote.md item 1; NcK.h RescoreTargets): a world where the candidate wins
-                                // LATER than the pick is re-scored too, up to MTG_NCK_RESCORE_WT_CELLS (3) deficit worlds per
-                                // candidate. The same budget argument as a no-win: a bigger board is a bigger tree, so one
-                                // decision budget reaches a shallower fidelity on the candidate that develops more, and the
-                                // per-world comparison is biased against development (S8__Stompy__Merfolk__02 seq 9: Forest +
-                                // Llanowar read T5 on worlds 1, 2, 5 at a d4 no-leaf pass that found nothing, where Forest
-                                // alone was verified T4 at d4). Re-pricing only: a value moves only to an EARLIER win.
-                                static const bool s_rescore_wt = EnvOn("MTG_NCK_RESCORE_WT", true);
-                                static const int s_wt_cells = s_rescore_wt ? std::max(1, EnvInt("MTG_NCK_RESCORE_WT_CELLS", 3)) : 0;
                                 // THE RE-SCORE'S FIDELITY FLOOR (MTG_NCK_RESCORE_FIDELITY, DEFAULT ON, =0 off; NcK.h
                                 // FloorFitDepthPast): the re-scored cell's FIT rollout pass runs at least as deep as the PICK's
                                 // on that world, past the candidate's own probe depth if need be. Without it a 4x budget
                                 // could not lift the cell above the depth its own probe stopped at (S8__Cyclone__Stompy__01
                                 // seq 25 world 6: the idle pass won T7 at d3, the land-only twin stayed at d2 at 1x and 4x).
+                                // A sound re-pricing of one search (logs/duel/s8fix-vote.md item a): deeper, never narrower.
                                 static const bool s_rescore_fid = EnvOn("MTG_NCK_RESCORE_FIDELITY", true);
                                 for (int rr = 0; rr < 2; ++rr)
                                 {
@@ -5902,8 +5893,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                         keep[c] = ok ? 1 : 0;
                                     }
                                     const std::vector<nck::Cell> cells =
-                                        nck::RescoreTargets(values, keep, redone, state.turn_number, m_max_turns, s_cells, 2,
-                                                            s_wt_cells);
+                                        nck::RescoreTargets(values, keep, redone, state.turn_number, m_max_turns, s_cells, 2);
                                     if (cells.empty()) { break; }
                                     for (const nck::Cell& rc : cells)
                                     {
@@ -5921,9 +5911,10 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                         }
                                         redone[rc.c][kk] = 1;
                                         ++n_rescored;
-                                        // Only an earlier win replaces the old value (a no-win, or a later win, keeps it).
+                                        // A no-win keeps the old value and its depth; a win replaces both (every re-scored
+                                        // cell was a no-win).
                                         const int nv = values[rc.c][kk];
-                                        if (nv < 0 || nv > m_max_turns || (old >= 0 && old <= m_max_turns && nv >= old))
+                                        if (nv < 0 || nv > m_max_turns)
                                         { values[rc.c][kk] = old; fdepth[rc.c][kk] = old_fd; }
                                         if (s_fd_trace || s_nck_trace)
                                         {
