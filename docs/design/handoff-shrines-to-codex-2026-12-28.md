@@ -72,6 +72,8 @@
 
 - At about 06:10 UTC the held-out engine fell to ~2.3 GB RSS with only five long-tail jobs left, restoring >2 GB MemAvailable. I resumed the paused full-test compiler with `kill -CONT 1898362`; `ps` confirmed state `R`. There is **no paused test child now**. Held-out engine PID `1894663` and perf `TurnSolver.cpp` compile PID `1896603` remain CPU active.
 
+- At 06:20 UTC the owner 30-minute timer fired and was rearmed in yielded cell `1259`; the separate two-hour timer remains cell `951`. Held-out engine PID `1894663` has completed 195/199 jobs and is CPU active on four slow tails; completion waiter `892` remains active. Perf compiler PID `1896603` is CPU active at ~4.6 GB RSS, still compiling `TurnSolver.cpp`; build waiter `1114` remains active. Full test build PID `1886349` has reached object 114/435, waiter `985` active. With MemAvailable ~1.5 GB, I temporarily sent `SIGSTOP` to its current compiler child **PID `1901240`** (`test_walls_cards.cpp`), confirmed state `T`; resume with `kill -CONT 1901240` when the perf object finishes or the held-out batch releases memory. This avoids three compilers/engine processes growing together. The static viewer audit (`--no-sweep`) passed its 33-card decision mapping; live sweep remains pending.
+
 From the Claude session that analysed Cipher, Panglacial Ramp and Shrines. Written 20:20 UTC. Everything that session was running
 is stopped. Read `CLAUDE.md` first; its rules apply to you too.
 
