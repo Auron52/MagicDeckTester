@@ -141,4 +141,8 @@ The exception is an earlier Wave window with more than 16 subsets, if one exists
 ## Replay of the set8 binary (old code), to confirm the mechanism
 
 `build/scratch/s8fix-wave/r1/` (one-job manifest, `MTG_DUEL_SWEEP_KEYS_DIAG=1`: one `[duel-wavediag]` line per scored
-subset). Result: see the section appended below.
+subset). The game replayed **byte-identical** to set8: same `a_digest=d79b9e1344b72ed8 b_digest=a180adb8664b8506`,
+winner A in round 7, B at -53. EE's real round-7 window (`real=1 active=0 ... lives=17/10`, err.txt lines
+1795899-1795914) scored exactly **16 subsets: 1 with n=0, 6 with n=1, 9 with n=2. Every one had keys `0/0/0/0/0`
+(tier 0, dead)**, and none had 3+ exiles. That is the cut described above, confirmed on the set8 binary. (err.txt is
+145 MB of diag output and lives on the build volume only.)
