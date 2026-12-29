@@ -487,9 +487,9 @@ check the provider implementation, review record, validation and actual
 default for each. The durable tracker is
 `logs/cast-order-rules/order-coverage-2026-12-29.tsv`: it has 84 live
 goldfish keys plus one provisional Wild Pair row absent from this tree.
-The live-key stages are thirteen reviewed and validated, 24 reviewed and
+The live-key stages are thirteen reviewed and validated, 25 reviewed and
 awaiting validation, one reviewed but disabled (Elves), sixteen
-unreviewed drafts, twenty needing a complete draft, nine needing a
+unreviewed drafts, twenty needing a complete draft, eight needing a
 provenance audit, and one USER-paused (Donate). These are **triage
 statuses, not completion counts**; four of the live keys are deferred
 while other agents work on those decks.
@@ -1067,3 +1067,14 @@ pass places Crop after all other casts. The Burn per-deck
 first part, but the producer-funded continuation and payable late
 fallback still need implementation and measurement. The tracker keeps
 this reviewed order at check-validation.
+
+## 50. White Knights: complete review found, implementation incomplete
+
+The October USER answers Q121-Q125 approve a complete White Knights
+order: the inherited Knights positions, a conditional Silverblade slot,
+both searched pairing choices, a ready-creature tie preference, and
+single-main play. The current `WhiteKnightsProvider` inherits the
+default-ON Knights order, but its Silverblade condition and searched
+pairing twin are not delivered. Move it from provenance audit to
+reviewed-check-validation, with implementation and paired validation
+owed.
