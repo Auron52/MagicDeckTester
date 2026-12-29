@@ -61,3 +61,10 @@ per-card priorities and explicit payment fallbacks for affected decks, then
 implement the approved result in each deck provider and measure it. Do not
 land the generic apply-site pass based on the old section 11 recommendations.
 The earlier "remaining: none" status above is superseded by this work.
+
+For decks/Elves specifically, the 2026-12-06 USER-reviewed cheapest-first
+`ElvesExplicitOrder` already puts Clancaller before Magistrate, but its default
+is OFF for that deck after unrecovered depth-8 slowdowns (ON for Wellwisher).
+The generic `(a)` pass only masks that gap in some games. See report section 14;
+amend and resubmit the existing Elves order rather than treating `(a)` as a new
+Elves priority. Keep the distinct tap-choice issue Elves 7310033 separate.

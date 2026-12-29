@@ -417,13 +417,14 @@ Panglacial and Beasts conflicts in section 7). A CastOrderPin protects a
 provider's trial, not every use of its ranked order. Thus neither guard by
 itself meets the review requirement.
 
-Before any cast-order adoption, draft the *actual* order and fallback for each
-affected deck in its provider: every card governed by the order on its own line
-with a distinct rank, including cards that the current generic pass leaves
-unlisted. Show the proposed conditional moves and the exact condition for
-trying a fallback when the preferred order cannot pay. Put `(a)`/`(b)`/`(c)`
-only into decks whose complete order and fallback the USER approves. Preserve
-the existing USER orders until their proposed amendments have that approval.
+Before any cast-order adoption, start from each affected deck's existing
+reviewed order, then draft the *actual* amended order and fallback in its
+provider: every card governed by the order on its own line with a distinct
+rank, including cards that the current generic pass leaves unlisted. Show the
+proposed conditional moves and the exact condition for trying a fallback when
+the preferred order cannot pay. Put `(a)`/`(b)`/`(c)` only into decks whose
+complete order and fallback the USER approves. Preserve the existing USER
+orders until their proposed amendments have that approval.
 Then measure the provider implementation against both the current tree and the
 prototype, including per-game changes, oracle flags and CPU, and add tests for
 the reviewed order and fallback. Do not land `MTG_CAST_ORDER_RULES` as a
@@ -434,13 +435,25 @@ The inventory in section 10 also shows older payable-order fallback families.
 It is a map for subsequent review of their priority and cost, not implicit
 approval of those families or permission to replace a deck's reviewed order.
 
-**Separate cast order from tap choice in rule (a).** The Elves 7310004 T3
-plan needs Elvish Clancaller before Immaculate Magistrate: Clancaller adds to
-the Elvish Archdruid already on the board, whose later tap then pays for the
+**Elves already has the reviewed cheapest-first order, but it is OFF for that
+deck.** `ElvesBaseProvider::ElvesExplicitOrder` puts Elvish Clancaller (rank
+80) before Immaculate Magistrate (rank 160), as the USER requested. It is ON
+for Wellwisher Elves and default OFF for decks/Elves after the 2026-12-06
+analysis found 20 unrecovered depth-8 slowdowns with the then-current list
+(seven after two measured amendments; `docs/design/analysis-Elves.md` §Elves
+cast order). Thus Elves 7310004 T3 uses the generic comparator and its
+Magistrate-before-Clancaller order. The `(a)` generic pass partially restores
+the user's list in that case. The integration task is to root-cause and amend
+the existing Elves list and bring its default to the USER for a decision, not
+approve a new generic `(a)` overlay as a substitute. The source list also has
+some shared ranks from before the 2026-12-26 distinct-rank rule; an amendment
+must give every governed card its own rank.
+
+**Separate cast order from tap choice.** In Elves 7310004 T3, Clancaller adds
+to the Archdruid already on the board, whose later tap can then pay for the
 Magistrate. The reverse spell order cannot pay both; delaying the tap alone
-cannot supply mana to a creature cast later. This is a real cast-order fallback
-for review. In contrast, Elves 7310033 T4 has a suitable cast order but the
-payer taps Archdruid before Llanowar Elves grows it (section 3). That is a
-payment-source choice to fix in the payer, without changing the reviewed cast
-order. Classify every `(a)` census case by this distinction before drafting
-its deck-specific order.
+cannot supply mana to a creature cast later. In contrast, Elves 7310033 T4
+has a suitable cast order but the payer taps Archdruid before Llanowar Elves
+grows it (section 3). That is a payment-source choice to fix in the payer,
+without changing the reviewed cast order. Classify every `(a)` census case by
+this distinction before changing a deck's order.
