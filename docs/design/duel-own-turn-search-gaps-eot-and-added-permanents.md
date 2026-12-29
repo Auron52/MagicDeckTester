@@ -75,6 +75,30 @@ addition" counterfactual's trigger also admits a forecast side whose decklist ho
 (Phantasmal Image's enter-as-a-copy) or a steal, not only removal. The copy case is the costlier miss: the added creature
 is not merely lost, it is turned against us on the same turn (haste via the copied ETB).
 
+### Gap B: BUILT for noncreature additions (s9fix-cycgap item 1, 2026-12-29; `logs/duel/s9fix-cycgap.md`)
+
+`MTG_DUEL_FC_ADD_CF` (heurarm `DUEL_FC_ADD_CF`, DEFAULT ON, a model completeness fix; `=0` = the forecast as made).
+Not the separate lazy object the shape above proposed: the additions ride the land / hand counterfactual's set-keyed
+cache (`ForecastRemovalAlt`), so a line that both removed one of their lands and added a Cyclone reads ONE game with both.
+* `MakeForecast` / `FillForecast` records `Forecast::start_ours` (our projection numbers on the board the forecast was
+  played against) and always builds the set-keyed maker.
+* `RemovalCounterfactual` (the lookahead hook's read) lists each of our permanents that is not in `start_ours` and is
+  eligible (`FcAddEligible`: ours, nontoken, nonland, PRINTED noncreature, not an Aura) as a `ForecastRemoval` with
+  `dest = 8`, its projection (`SnapshotPerm`, Snapshot's per-permanent body), and the round it entered: `k` when
+  `entered_this_turn` (our untap clears it, so it entered in the turn just played), else 1. The key packs that round
+  and a hash of the projection (`FcAddKey`), so a cached game is a pure function of its key.
+* The maker plays the same forecast game (same seed, sample, engine copy) and `PlayForecast` puts each addition on the
+  forecast side's board at the start of its round (`InsertForecastAdditions`, then the type statics: under their
+  Opalescence our Cyclone is a 5/5 there). Its hits (ForecastHit) are applied to the line as for any forecast turn.
+* Stated approximations: a permanent added in round 2 is dated to round 1 when read at round 3 (the mark is gone by
+  then); a line with an addition reads no H5 counter replay (as a land counterfactual).
+* NOT covered: creatures (the Craterhoof copy face above, and an Emrakul put at the end step), and the other side's
+  answers in OUR turn (a Force of Vigor pitched at our end step, the Wave + Opalescence loop at our begin combat): the
+  forecast is the other side's turns only. See Gap D's residual below.
+* Cost: one lazy forecast game per distinct addition set a lookahead line reaches inside the horizon, per forecast. For
+  Cyclone that is the Cyclone at its round (at most one key per round). Enchanted Evening adds several enchantments a
+  turn, and a Wave's fade count is part of the key, so EE's own-turn searches may build several per world: measure.
+
 ## Gap A, reverse face: the end-step window cannot value holding a card for next turn's sequencing (int12d verify, 2026-12-29)
 
 Found by the int12d verification (`logs/duel/set7-review/VERIFY-int12d.md`, new misplay 3). Analysed by the s7fix-v12
@@ -199,3 +223,15 @@ of the second Wraith cycle (3 to 1). The next step is one more replay with `MTG_
    held-out duel A/B on the Cyclone pairings. Note that part 1 makes it mostly redundant.
 None is contained: parts 1 and 2 are the existing deferred gaps, and part 3 touches the FSLine tie keys every deck
 reads.
+
+### Gap D: BUILT as a turn-order / label correction (s9fix-cycgap item 2, 2026-12-29; `logs/duel/s9fix-cycgap.md`)
+
+Recurred in 4 of 6 set9 Cyclone-EE games. Not built as part 3's tie-break: the label itself was wrong.
+`MTG_DUEL_GAINED_EXTRA_ROUND` (heurarm `DUEL_GAINED_EXTRA_ROUND`, DEFAULT ON; `=0` = the old labelling). When the
+opponent's regular turn in a duel LOOKAHEAD crossing gained us an extra turn (the end-step walk into Emrakul), the next
+turn is our next ROUND and the extra turn follows it with no opponent turn between (`GameState::AdvanceTurnCounter`'s
+`regular_first`, in `SimulateEndAndStartNextTurn` and its rollout twin `GameEngine::RunTurnFrom`). This is the order
+and label the real driver already uses (WP-C2: "round=T+1 ... takes an extra turn (gained on the other side's turn)").
+The end-step line's kill now scores T+1, so a cycle-now kill in the current round strictly beats it; the old model's
+phantom opponent turn after the extra turn is gone too. Inert outside a duel side's lookahead. Residual: EE's answers
+inside our own turn (FoV pitched at our end step) are still not modelled, so the pass line is not punished there.

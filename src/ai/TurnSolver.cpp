@@ -96529,12 +96529,17 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     }
     // FREE TURNS (MTG_FREE_TURNS; core/FreeTurns.h): lockstep twin of RunTurnFrom's lock check, at the same
     // instant (after the opponent's regular turn). Consumed by the AdvanceTurnCounter below.
+    // GAINED EXTRA TURN (MTG_DUEL_GAINED_EXTRA_ROUND, EngineFlags.h; executor twin: RunTurnFrom's m_regular_first_state):
+    // our extra turn gained DURING the opponent's regular turn (a walk into Emrakul at their end step, in the duel hook)
+    // follows our next ordinary turn, which is a new round. False outside a duel side's lookahead.
+    bool regular_first = false;
     if (!state.NextExtraTurnIsOurs() && !state.opponent_decked)
     {
         const int reach_audit = freeturn::ReachAuditBefore(state);   // MTG_FREE_TURN_REACH_AUDIT (no behaviour)
         if (!opponent_turn()) { return false; }
         freeturn::NoteOpponentTurnEnd(state);
         freeturn::ReachAuditAfter(state, reach_audit);
+        regular_first = duelhook::t_opp_combat != nullptr && state.NextExtraTurnIsOurs() && DuelGainedExtraRoundOn();
     }
     PerformLastChanceTreasure(state);   // Heap Gate's last-chance Treasure (Maze's End P5; executor twin, same position)
     state.scripted_eot_face_up = -1;   // twin of RunTurnFrom's expiry
@@ -96545,7 +96550,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     // DAY / NIGHT turn-based check (CR 726.3a) -- lockstep twin of GameEngine::RunTurnFrom's call,
     // at the same instant (spells_cast_this_turn still OUR turn's count). No-op unless a daybound
     // card has set the designation.
-    if (state.NextExtraTurnIsOurs()) { DayNightTurnBoundary(state); }
+    if (state.NextExtraTurnIsOurs() && !regular_first) { DayNightTurnBoundary(state); }   // the opponent's turn ran it
     // If that draw DECKED them, stop here without advancing the counter. Every caller's ordinary
     // OpponentHasLost check returns `state.turn_number`, so incrementing first would make the
     // rollout report the win a full turn later than the executor does -- the executor checks
@@ -96563,7 +96568,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     // AdvanceTurnCounter, shared with GameEngine::RunTurnFrom). ++turn_number for every other deck.
     if (kobtime::t_on) { kobtime::t_adv = std::chrono::steady_clock::now(); kobtime::t_hit = true; }
     const int round_before_advance = state.turn_number;
-    state.AdvanceTurnCounter();
+    state.AdvanceTurnCounter(regular_first);
     // MTG_KO_CROSS_ROUND_STOP (KillOnlyBoundaryEndsGame's crossing only, keyed on its copy): the caller's answer is
     // "the opponent lost AND turn_number is still this turn"; the counter has just moved on and never moves back, so
     // the rest of this function cannot change that answer (false). Stop here. An extra or free turn keeps the round,

@@ -111,6 +111,10 @@ private:
     int          m_stop_after_turn = 0;   // SetStopAfterTurn
     bool         m_duel_real_side = false;      // SetDuelRealSide (WP9)
     int          m_deferred_opp_end_steps = 0;  // end-step halves owed to the duel driver (WP9)
+    // MTG_DUEL_GAINED_EXTRA_ROUND (ai/EngineFlags.h): the state whose just-ended opponent turn (a duel lookahead rollout)
+    // gained it an extra turn, so its next RunTurnFrom(NewTurn) is an ordinary new round with the extra turn after it
+    // (GameState::AdvanceTurnCounter regular_first; solver twin SimulateEndAndStartNextTurn). Consumed (cleared) there.
+    const GameState* m_regular_first_state = nullptr;
 
     void RunTurn(GameState& state);
     void RunTurnFrom(GameState& state, ResumeAt from);

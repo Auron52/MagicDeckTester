@@ -3,14 +3,25 @@
 //      permanents since the forecast (ours, nontoken, nonland, printed noncreature, not an Aura) reads the forecast
 //      replayed with it projected onto the forecast side's board from the round it entered (RemovalCounterfactual's
 //      dest-8 entries, InsertForecastAdditions), so the other side's own engine may answer it.
+//   2. MTG_DUEL_GAINED_EXTRA_ROUND (Gap D, DEFAULT ON, a model correction): an extra turn of ours gained DURING the
+//      opponent's turn in a duel lookahead (the walk into Emrakul at their end step) follows our next ordinary turn,
+//      a new round, with no opponent turn between (GameState::AdvanceTurnCounter regular_first, both worlds).
 #include <doctest/doctest.h>
 
+#include "ai/AIEngine.h"
+#include "ai/EngineFlags.h"
 #include "ai/HeuristicArm.h"
+#include "ai/MulliganProfile.h"
+#include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
+#include "core/DuelHooks.h"
+#include "core/GameEngine.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
 #include "duel/DuelChannel.h"
+#include "mtg_test_seam.h"
 
+#include <cstdlib>
 #include <memory>
 #include <string>
 #include <vector>
@@ -226,4 +237,163 @@ TEST_CASE("s9fix-cycgap item 1: additions enter the forecast side's board at the
     other[0].dest = 0;
     other[0].add = std::make_shared<const Permanent>(second);
     CHECK(duel::InsertForecastAdditions(y, other, 1) == 0);
+}
+
+// ---- item 2: an extra turn gained during the opponent's turn (MTG_DUEL_GAINED_EXTRA_ROUND) ----
+namespace
+{
+// Our end step, round 3, with a library to draw from (nothing else: the transition alone is under test).
+GameState CycgapEndStep()
+{
+    EnsureCardsLoadedCycgap();
+    GameState s;
+    s.active_player_index = 0;
+    s.turn_number = 3;
+    s.phase = Phase::Ending;
+    s.step = Step::End;
+    s.players[0].life = 20;
+    s.players[1].life = 20;
+    s.players[0].lands_played_this_turn = 1;
+    const CardDefinition* d = CardDatabase::Instance().Lookup("Island");
+    REQUIRE(d != nullptr);
+    for (int k = 0; k < 8; ++k)
+    {
+        Card c = d->card;
+        c.m_number = 900 + k;
+        s.players[0].library.push_back(c);
+    }
+    return s;
+}
+void BackToEndStep(GameState& s)
+{
+    s.phase = Phase::Ending;
+    s.step = Step::End;
+}
+// The lookahead's opponent turn (the duel hook): its FIRST call gives us an extra turn, as our walk into Emrakul at the
+// opponent's end step does (duel/DuelHold.cpp Walk::EndStep -> the cast trigger's QueueExtraTurn).
+int g_cg_opp_turns = 0;
+bool CgGainExtraOnce(GameState& s)
+{
+    if (++g_cg_opp_turns == 1) { s.QueueExtraTurn(0); }
+    return true;
+}
+bool CgCountOnly(GameState&)
+{
+    ++g_cg_opp_turns;
+    return true;
+}
+struct CgHookScope
+{
+    explicit CgHookScope(duelhook::OppCombatFn f, int force) { duelhook::t_opp_combat = f; gainedextra::t_force = force; g_cg_opp_turns = 0; }
+    ~CgHookScope() { duelhook::t_opp_combat = nullptr; gainedextra::t_force = -1; }
+};
+}  // namespace
+
+TEST_CASE("s9fix-cycgap item 2: the gained-extra-turn round's slot and default")
+{
+    CHECK(std::string(heurarm::Name(heurarm::DUEL_GAINED_EXTRA_ROUND)) == "MTG_DUEL_GAINED_EXTRA_ROUND");
+    if (std::getenv("MTG_DUEL_GAINED_EXTRA_ROUND") == nullptr) { CHECK(DuelGainedExtraRoundOn()); }   // DEFAULT ON
+}
+
+TEST_CASE("s9fix-cycgap item 2: AdvanceTurnCounter's regular_first starts the round and keeps the extra turn")
+{
+    GameState s;
+    s.turn_number = 3;
+    s.QueueExtraTurn(0);
+    s.AdvanceTurnCounter(/*regular_first=*/true);
+    CHECK(s.turn_number == 4);
+    CHECK_FALSE(s.in_extra_turn);
+    CHECK(s.pending_extra_turns == 1);
+    CHECK(s.NextExtraTurnIsOurs());
+    s.AdvanceTurnCounter();
+    CHECK(s.turn_number == 4);
+    CHECK(s.in_extra_turn);
+    CHECK(s.pending_extra_turns == 0);
+    CHECK(s.extra_turns_taken == 1);
+    CHECK(s.TurnSeq() == 5);
+}
+
+TEST_CASE("s9fix-cycgap item 2: the lookahead -- an extra turn gained on the opponent's turn follows our next round")
+{
+    SUBCASE("on: round 4, then the extra turn in round 4, then the opponent's turn and round 5")
+    {
+        CgHookScope hook(&CgGainExtraOnce, 1);
+        GameState s = CycgapEndStep();
+        REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(s));
+        CHECK(g_cg_opp_turns == 1);
+        CHECK(s.turn_number == 4);              // a win here is no longer a round-3 (this-turn) kill
+        CHECK_FALSE(s.in_extra_turn);
+        CHECK(s.pending_extra_turns == 1);
+        BackToEndStep(s);
+        REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(s));
+        CHECK(g_cg_opp_turns == 1);             // no opponent turn before the extra turn (CR 500.7)
+        CHECK(s.turn_number == 4);              // extra turns do not count (USER 2026-10-26)
+        CHECK(s.in_extra_turn);
+        CHECK(s.pending_extra_turns == 0);
+        BackToEndStep(s);
+        REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(s));
+        CHECK(g_cg_opp_turns == 2);
+        CHECK(s.turn_number == 5);
+        CHECK_FALSE(s.in_extra_turn);
+    }
+    SUBCASE("off (=0, the A/B control): the old labelling -- the extra turn keeps round 3, then a phantom opponent turn")
+    {
+        CgHookScope hook(&CgGainExtraOnce, 0);
+        GameState s = CycgapEndStep();
+        REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(s));
+        CHECK(s.turn_number == 3);
+        CHECK(s.in_extra_turn);
+        CHECK(s.pending_extra_turns == 0);
+        BackToEndStep(s);
+        REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(s));
+        CHECK(g_cg_opp_turns == 2);
+        CHECK(s.turn_number == 4);
+    }
+    SUBCASE("unchanged: an extra turn gained on OUR turn (Emrakul cast in our main) is taken at once in the same round")
+    {
+        CgHookScope hook(&CgCountOnly, 1);
+        GameState s = CycgapEndStep();
+        s.QueueExtraTurn(0);
+        REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(s));
+        CHECK(g_cg_opp_turns == 0);
+        CHECK(s.turn_number == 3);
+        CHECK(s.in_extra_turn);
+    }
+    SUBCASE("unchanged: no duel hook (goldfish) -- nothing can be gained on the opponent's turn")
+    {
+        gainedextra::t_force = 1;
+        GameState s = CycgapEndStep();
+        REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(s));
+        CHECK(s.turn_number == 4);
+        CHECK(s.pending_extra_turns == 0);
+        gainedextra::t_force = -1;
+    }
+}
+
+TEST_CASE("s9fix-cycgap item 2: the rollout twin (GameEngine::RunTurnFrom) labels the gained extra turn the same way")
+{
+    for (int force : { 1, 0 })
+    {
+        CAPTURE(force);
+        AIEngine ai{ MulliganProfile::DefaultProfile(), 3, 20 };
+        GameEngine ge{ ai };
+        MtgTestSeam::AiSetInRollout(ai, true);   // the duel hook runs in a lookahead rollout only
+        CgHookScope hook(&CgGainExtraOnce, force);
+        GameState s = CycgapEndStep();
+        REQUIRE(ge.AdvanceToFirstMainForTest(s));
+        CHECK(g_cg_opp_turns == 1);
+        if (force == 1)
+        {
+            CHECK(s.turn_number == 4);
+            CHECK_FALSE(s.in_extra_turn);
+            CHECK(s.pending_extra_turns == 1);
+        }
+        else
+        {
+            CHECK(s.turn_number == 3);
+            CHECK(s.in_extra_turn);
+            CHECK(s.pending_extra_turns == 0);
+        }
+        MtgTestSeam::AiSetInRollout(ai, false);
+    }
 }
