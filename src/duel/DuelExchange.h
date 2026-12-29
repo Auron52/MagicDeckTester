@@ -167,6 +167,11 @@ struct Fin
     std::vector<int> departed;   // resolve_with_departures' report
     bool departures = false;     // a resolve_with_departures ran
     int x_dmg = 0;               // life X lost to Y's resolving objects (RespCtx::x_window_dmg)
+    // Life Y paid as a COST of its own acts, in Y's tracked state (a pain land tapped for a flashed Hexcatcher), and the
+    // part of it Y's projections (Option::pay_active) mirrored into X's view of Y. The driver books the difference into
+    // X's view (s8fix-burn2 item 3b). 0 / 0 with Y untracked. Not part of SameFin (the real path reads it once).
+    int y_cost_life = 0;
+    int y_cost_life_seen = 0;
     int chain_last = -1;         // the chain_hit of the last chain copy that resolved; -1 when the last was countered
 };
 

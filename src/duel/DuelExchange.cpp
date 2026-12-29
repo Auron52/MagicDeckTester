@@ -372,6 +372,8 @@ void Exchange::Act(GameState& x, GameState* y, Node& n, const OptPtr& o, int who
     }
     else
     {
+        const int y_seen0 = x.players[1].life;
+        const int y_life0 = (y != nullptr && lim_.track_owner) ? y->players[0].life : 0;
         if (op.pay_active) { op.pay_active(x); }
         if (op.card_number != 0)
         {
@@ -390,6 +392,8 @@ void Exchange::Act(GameState& x, GameState* y, Node& n, const OptPtr& o, int who
             q.opt = o;
             PushYOp(y, n, std::move(q));
         }
+        n.fin.y_cost_life_seen += y_seen0 - x.players[1].life;
+        if (y != nullptr && lim_.track_owner) { n.fin.y_cost_life += y_life0 - y->players[0].life; }
         if (op.remap_spell_targets) { n.fin.remap = true; }   // apply_pair: read from the Y act whatever resolves
         // Duel sweep 2 fix 4 (1), moved here from the one-level apply_pair (PREMERGE-INT): the option's "becomes the
         // target" triggers (Option::target_numbers; a Phantasmal Image copy's sacrifice) go on the stack above it and
