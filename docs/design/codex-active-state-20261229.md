@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 16:47 UTC. This is the current handoff; work is **not complete**.
+Updated 2026-12-29 16:56 UTC. This is the current handoff; work is **not complete**.
 The [original handoff](claude-to-codex-handoff-20261228.md) and the preserved
 [full dated history](codex-active-state-history-20261229-1502.md) retain all prior
 evidence and rulings. Historical PASS is never current-source PASS.
@@ -146,31 +146,41 @@ receipt55ed98981ccfed47202c1fe91c20c769722840190a7df09d2de42c337db70cc4.
 ROOT fully read diff/analysis/receipt and independently checked same semantics,
 complete group partitions, all strict capacity/price/marker checks retained.
 Applied exact bytes, clean/pushed3e19c4f92f; no production change. NEW canonical
-5target build ACTIVE `codex-triple-observed-oracle-build-20261229/`:
-1003pins locally verified/same4recipes/j2R3, release
-57524b52481ae4215f4d9e34f27ac5e79bd79c816bc13826a7ac3c319502ccc3.
-Outer actual command substitutes observed-oracle-build directory in earlier exact
-box_lane2/cap4/taskset20,21/MTG_BUILD_JOBS2/python3 build.py command.
-Native3948/completion2123 verified, ROOT sole consumer. Five recipe-only NEW scopes
-`codex-triple-observed-oracle-unit{,-eager,-unsearched,-on,-full}-20261229` ready;
-no proposal/release/unit runtime yet. All dependent PGO/gi67 HOLD until actual tests.
+5target build CLOSED PASS `codex-triple-observed-oracle-build-20261229/`:
+1003pins/same4recipes/j2R3; native3948/completion2123 collected0, runner1714921/
+start21116246/root1714956/start21116779/guard1714957/start21116780 absent.
+Closure4fd6630c1387070b22293069c1458e8190fbf8c7a8cfe2d40783c360b7da49e7:
+1185samples/peak4925236KiB/owned swap0. All5 current unit releases freshly bound
+1008pins each/actualASTpreflightPASS, unchanged execution contract reused.
+NEW scopes `codex-triple-observed-oracle-unit{,-eager,-unsearched,-on,-full}-20261229`:
+- Default10596/cell2134 collected0,169cases/14183assertions PASS, closure
+  75b58608ecbbc9a08c16b9d4eb571b293e39934b99f986da99ee3129e12f592c.
+- Eager93695/cell2137 collected0,6cases/1401assertions PASS, closure
+  d1c49347adb299545570e8a30122d0d82b347b2ec942e9d47d03c5682f0f348e.
+- Unsearched98185/cell2139 collected0,5cases/4299assertions PASS, closure
+  c7679f018d2d24a4d44f0d16f5beec67f78ce7fa16b96759ac69a9c1d9562fdc.
+- ExplicitON96054/cell2142 collected0,6cases/1401assertions PASS, closure
+  2be555533e63df446f4708233ea55b26dda7b945277cdd26d38767be25b69ed9.
+All4 zero witness failures, closed exactrunner/root/guard IDs; actual runtime only,
+no formal/gameplay adoption credit. Source3e19 remains frozen.
+- Full90917/completion2145 ACTIVE, runner1716663/start21165043, native child1716675;
+  ROOT sole native consumer; actual8GiB guard armed, no result yet.
+NEW `codex-triple-gi67-observed-oracle-20261229/` recipe-only scope prepared; same
+exact seed23261297/gi67/d5b20/T8/defaultTwoDrop diagnostic. Await all5actual unit
+closures before inputbinding/release. PGO and formal stages remain unexecuted.
 Standbys/timers live; inherited PW/viewer preserved.
 `codex-triple-gi67-oracle-corrected-20261229` remains recipe-only/unactivated.
 Backup file-only relay925 covers builds/units/gi67 markers/global/inheritedPW; new witness build relayed to backup.
 
 ## Exact next stages
 
-1. Observed helper correction3e19c4f92f pushed; canonical5target build3948/cell2123
-   ACTIVE. Close/review current build, bind actual binary/input receipts into five
-   NEW observed-oracle unit scopes and run sequentially. Preserve any failure; no
-   dependent PGO until all actualunits plus gi67. ROOT locally verifies unchanged
-   execution-contract binding and proceeds without redundant permission.
-2. Fresh canonical focused unit binary: full default suite, separate PB_LAZY_DIG=0,
-   separate DIG_SEARCHED_CHOICE=0, explicit PB_LAZY_DIG=1; broad current mtg-test.
-   NEW recipe-only directories are
-   `codex-triple-oracle-corrected-unit{,-eager,-unsearched,-on,-full}-20261229/`.
-   Fresh pins/releases must bind actual current closed build and both Python fixes.
-   The unsearched filter is only Lazy dig rows*, excluding old live Canopy fixture.
+1. Source3e19 canonical build and4 unit scopes PASS. Fullunit90917/cell2145 is
+   ACTIVE; collect actual result, close exactIDs/review failures if any. ROOT sole
+   native consumer; do not duplicate/restart. Existing unit contracts locally bound.
+2. Only after fullunitPASS: bind/review/release NEWgi67 observed-oracle scope with
+   current build1003pins, diagnostic binary, all5actual unit outputs/closures and
+   exact frozen source/deck/jemalloc; same established guarded oneattempt contract.
+   Close diagnostic then bootstrap ordinaryPGO and later dependent stages.
 3. One bounded fresh-AI diagnostic seed23261297/gi67/T8/d5b20/defaultTwoDrop,
    CPU20/cap8/fresh14/floor6, jemalloc+existing print trace. Prepared
    `codex-triple-gi67-oracle-corrected-20261229/` requires all five closed NEW unit processes;
