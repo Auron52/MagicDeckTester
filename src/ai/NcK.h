@@ -422,6 +422,36 @@ struct FitFloorPastScope
     FitFloorPastScope(const FitFloorPastScope&) = delete;
     FitFloorPastScope& operator=(const FitFloorPastScope&) = delete;
 };
+// THE DECIDING-CELL RE-SCORE'S DEPTH (MTG_NCK_RESCORE_DEEPEN, DEFAULT ON, =0 off; logs/duel/s8fix-vote.md item f).
+// Every restricted cell on world k is searched to depths[k], the depth that world's OWN unrestricted search reached under
+// one decision budget, and the 4x re-score called the same search, so it could only add budget, never depth. A cell
+// that was already complete at that depth then re-ran as the identical search (S8__MBurn__EE__02 seq 6, world 2: White's
+// Utopia Sprawl read no-win at d1 in 275 units, and at 4x read no-win at d1 in the same 275 units; it decided the game).
+// The re-score now asks for the deepest depth any world of this decision reached, and at least one more than this
+// world's own, capped at the play depth `cap` (and 15). It never asks for less than depths[k]. The search is anytime
+// (iterative deepening under the same 4x budget), so asking deeper re-prices the cell: it spends the budget the
+// shallow request left unused and can only add depth. Pure; unit-tested.
+inline int RescoreDepth(const std::vector<int>& depths, int k, int cap)
+{
+    if (k < 0 || static_cast<std::size_t>(k) >= depths.size()) { return 0; }
+    const int own = depths[static_cast<std::size_t>(k)];
+    int dmax = own;
+    for (const int d : depths) { dmax = std::max(dmax, d); }
+    const int want = std::min(std::max(dmax, own + 1), std::min(cap, 15));
+    return std::max(want, own);
+}
+// A re-run that cannot change the result (the same lever). Holds when the cell's search had nothing left to spend more
+// budget on:
+//   - its leafless probe committed every depth it was asked for (reached >= want);
+//   - its one FIT rollout pass ran at that full depth (fit_depth >= want; a FIT pass is never deeper than its search,
+//     and once chosen it runs to completion);
+//   - it never exhausted its budget (used < limit, a finite limit).
+// Another budget changes none of those choices: same depth, same pass, same leaf. Any path that did not record a FIT
+// depth (fit_depth 0: the ladder, a failed single pass) is NOT treated as identical and re-runs as before.
+inline bool RescoreSameSearch(int want, int reached, int fit_depth, long long used, long long limit)
+{
+    return want > 0 && reached >= want && fit_depth >= want && limit > 0 && used < limit;
+}
 // Which (candidate, sample) values to re-score: `fdepth[c][k]` is the FIT rollout depth behind `values[c][k]` (0 =
 // unknown or no pass). On each sample, every present candidate (values >= 0) with a known depth below the deepest known
 // depth among that sample's present candidates gets one target, floored at that deepest depth. Unknown depths neither

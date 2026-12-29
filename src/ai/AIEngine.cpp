@@ -5573,6 +5573,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             // values[c][k]: candidate c's win turn on sample k; lines_ck holds a playable line for c.
                             std::vector<std::vector<int>> values;
                             std::vector<std::vector<int>> fdepth;   // FIT rollout depth behind values[c][k] (0 = unknown)
+                            // csame[c][k]: the cell's last search could not change at another budget (NcK.h RescoreSameSearch).
+                            std::vector<std::vector<char>> csame;
                             std::vector<TurnSolver::SearchLine> cline;
                             std::vector<int> cdepth;
                             const long long pool = DecisionBudget().Unlimited() ? -1
@@ -5600,12 +5602,14 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 if (k < line_k[c]) { cline[c] = l; cdepth[c] = d; line_k[c] = k; }
                             };
                             // Candidate c on sample k (installed by the caller), the root restricted to it.
-                            auto eval = [&](std::size_t c, int k, long long mult = 1)
+                            // want_depth > 0: the depth asked for instead of the world's own (the re-score, NcK.h RescoreDepth).
+                            auto eval = [&](std::size_t c, int k, long long mult = 1, int want_depth = 0)
                             {
                                 const std::size_t kk = static_cast<std::size_t>(k);
                                 known[c][kk] = 1;
                                 nck::FilterScope _f(true, { cand[c] }, &views[kk]);
-                                int pd = depths[kk];
+                                const int want = want_depth > 0 ? want_depth : depths[kk];
+                                int pd = want;
                                 // mult > 1: the deciding-cell re-score (below) re-prices this one search, never at an unlimited budget.
                                 SearchBudget pb = mult > 1 ? SearchBudget(DecisionBudget().Limit() * mult) : DecisionBudget();
                                 nck::t_fit_depth = 0;   // MTG_NCK_COMMON_FIDELITY's record (NcK.h; written by the FIT pass)
@@ -5616,7 +5620,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                                           + (mult > 1 ? " -- deciding-cell re-score at " + std::to_string(mult) + "x budget" : "");
                                 }
                                 TurnSolver::SearchLine pl = TurnSolver::FullSearchLineHybrid(
-                                    views[kk], depths[kk], m_max_turns, m_search_post_combat,
+                                    views[kk], want, m_max_turns, m_search_post_combat,
                                     nullptr, &pb, &pd, escalate_below, static_cast<int>(m_budget_ms * mult),
                                     m_profile.value_no_fallback, m_profile.value_fallback_take_at,
                                     vp_beam ? m_profile.value_play.beam_width : -1,
@@ -5626,11 +5630,15 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     /*allow_chain_tape=*/!m_in_rollout);
                                 extra += pb.Used();
                                 fdepth[c][kk] = nck::t_fit_depth;
+                                if (c < csame.size() && kk < csame[c].size())
+                                {
+                                    csame[c][kk] = nck::RescoreSameSearch(want, pd, nck::t_fit_depth, pb.Used(), pb.Limit()) ? 1 : 0;
+                                }
                                 const std::string got = nck::RootKey(pl, &views[kk]);
                                 if (s_fd_trace || s_nck_trace)
                                 {
                                     std::fprintf(stderr, "[nc-k]   score c=%zu k=%d want_depth=%d reached=%d used=%lld "
-                                                 "admitted=%d win=%d got {%s}\n", c, k, depths[kk], pd,
+                                                 "admitted=%d win=%d got {%s}\n", c, k, want, pd,
                                                  static_cast<long long>(pb.Used()), nck::t_filter.admitted,
                                                  pl.win_turn, got.c_str());
                                 }
@@ -5667,6 +5675,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 const std::size_t n = cand.size();
                                 values.resize(n, std::vector<int>(static_cast<std::size_t>(K), m_max_turns + 1));
                                 fdepth.resize(n, std::vector<int>(static_cast<std::size_t>(K), 0));
+                                csame.resize(n, std::vector<char>(static_cast<std::size_t>(K), 0));
                                 cline.resize(n);
                                 cdepth.resize(n, searched_depth);
                                 known.resize(n, std::vector<char>(static_cast<std::size_t>(K), 0));
@@ -5879,6 +5888,15 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 // seq 25 world 6: the idle pass won T7 at d3, the land-only twin stayed at d2 at 1x and 4x).
                                 // A sound re-pricing of one search (logs/duel/s8fix-vote.md item a): deeper, never narrower.
                                 static const bool s_rescore_fid = EnvOn("MTG_NCK_RESCORE_FIDELITY", true);
+                                // THE RE-SCORE'S DEPTH (MTG_NCK_RESCORE_DEEPEN, DEFAULT ON, =0 the world's own depth and every
+                                // re-run, as before; NcK.h RescoreDepth / RescoreSameSearch; logs/duel/s8fix-vote.md item f):
+                                // the deciding cell is searched to the deepest depth any world of this decision reached (at
+                                // least one more than its own world's, at most the play depth), under the same 4x budget; a
+                                // cell that cannot go deeper and whose search was already complete is not re-run (the result
+                                // could not change). Cost per cell: unchanged, at most MTG_NCK_RESCORE_MULT x the decision
+                                // limit (plus the FIT pass's proportional overrun ceiling), as every re-score; a skipped cell
+                                // costs nothing. A sound re-pricing: deeper, never narrower.
+                                static const bool s_rescore_deep = EnvOn("MTG_NCK_RESCORE_DEEPEN", true);
                                 for (int rr = 0; rr < 2; ++rr)
                                 {
                                     std::vector<char> keep(cand.size(), 0);
@@ -5900,6 +5918,19 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                         const std::size_t kk = static_cast<std::size_t>(rc.k);
                                         const int old = values[rc.c][kk];
                                         const int old_fd = fdepth[rc.c][kk];
+                                        const int want = s_rescore_deep ? nck::RescoreDepth(depths, rc.k, m_lookahead_depth)
+                                                                        : depths[kk];
+                                        if (s_rescore_deep && want <= depths[kk] && csame[rc.c][kk] != 0)
+                                        {
+                                            // No deeper depth to ask for, and the search was complete: identical at 4x.
+                                            redone[rc.c][kk] = 1;
+                                            if (s_fd_trace || s_nck_trace)
+                                            {
+                                                std::fprintf(stderr, "[nc-k]   rescore cand %zu k=%d skipped (complete at d%d)\n",
+                                                             rc.c, rc.k, want);
+                                            }
+                                            continue;
+                                        }
                                         // The pick's FIT depth on this world, when it is deeper than the cell's own.
                                         const int pick_fd = rc.pick < fdepth.size() ? fdepth[rc.pick][kk] : 0;
                                         const int floor = (s_rescore_fid && pick_fd > old_fd) ? pick_fd : 0;
@@ -5907,7 +5938,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                         {
                                             nck::FitFloorScope _ff(floor);
                                             nck::FitFloorPastScope _fp(floor > 0);
-                                            eval(rc.c, rc.k, s_mult);
+                                            eval(rc.c, rc.k, s_mult, want > depths[kk] ? want : 0);
                                         }
                                         redone[rc.c][kk] = 1;
                                         ++n_rescored;
@@ -5918,9 +5949,10 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                         { values[rc.c][kk] = old; fdepth[rc.c][kk] = old_fd; }
                                         if (s_fd_trace || s_nck_trace)
                                         {
-                                            std::fprintf(stderr, "[nc-k]   rescore cand %zu k=%d x%d floor=%d (pick %zu d%d, cell d%d->d%d): %d -> %d\n",
-                                                         rc.c, rc.k, s_mult, floor, rc.pick, pick_fd, old_fd, fdepth[rc.c][kk],
-                                                         old, values[rc.c][kk]);
+                                            std::fprintf(stderr, "[nc-k]   rescore cand %zu k=%d x%d want=d%d (world d%d) floor=%d "
+                                                         "(pick %zu d%d, cell d%d->d%d): %d -> %d\n",
+                                                         rc.c, rc.k, s_mult, want, depths[kk], floor, rc.pick, pick_fd, old_fd,
+                                                         fdepth[rc.c][kk], old, values[rc.c][kk]);
                                         }
                                     }
                                 }
