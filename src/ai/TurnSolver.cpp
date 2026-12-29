@@ -103908,6 +103908,10 @@ static bool AuraLineProvablyShort(const GameState& state, const std::vector<Acti
         non_white += c.ManaValue() - c.generic - c.white;
         if (cast)
         {
+            // A spell in this subset can add mana when it resolves (Apex of Power, for example).
+            // The Aura assignment below only models land taps and Aura bonuses; refusing such a
+            // subset would treat that resolution mana as unavailable and reject a payable line.
+            if (a.def != nullptr && a.def->params.impulse_float_amount > 0) { return false; }
             casts.push_back(j);
             m.grows = CastGrowsEnchantmentLand(a);
             if (a.def != nullptr && a.def->params.is_land_aura && a.def->params.land_aura_extra_mana > 0)
