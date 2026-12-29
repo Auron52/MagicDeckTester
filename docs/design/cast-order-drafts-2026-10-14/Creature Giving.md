@@ -131,3 +131,23 @@ by accident, because Crop always goes last.
   * The rank-6 tier text calls Scrying-before-land an open item, but it is delivered (d0 hook + d5 re-solve).
   * cast-order-rankings.md says "the ranks are the whole delivery". That is not true for Crop.
 * **These change play.** Adopting them is the USER's call, with the standard bar (held-out, every deck <= 0).
+
+## 8. Crop-order validation (2026-12-29)
+
+The USER approved Q88–Q90. The isolated default-off trial passed its
+focused unit (14 assertions). A disjoint 1,000-standard / 500-2HG pair
+found 5 faster / 5 slower standard and 4 faster / 5 slower 2HG games,
+with one net turn lost in each format. Eight of the ten slower games
+recovered at depth 8 with unlimited budget. Standard gi300 and gi598
+still lost a turn under the clairvoyant search: the inherited gi300
+line cast Enlightened Tutor and then shuffled with Crop Rotation,
+using a known post-shuffle draw to win on turn 4.
+
+The required `MTG_NC_SEARCH=1` replay at the same depth and unlimited
+budget removed both residual losses: gi300 tied turn 6 / turn 6, and
+gi598 tied turn 5 / turn 5 (inherited / approved). This classifies the
+two exact slowdowns as future-draw clairvoyance effects, rather than a
+remaining loss from the reviewed Crop sequence. The isolated switch now
+defaults ON. A current shared-source integration check and smoke gate
+remain before landing it. The separate Forbidden Orchard land-timing
+item in section 5 is still open.

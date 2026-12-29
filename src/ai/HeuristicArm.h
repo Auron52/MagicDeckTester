@@ -1294,7 +1294,7 @@ enum Slot : int
     BURN_EIDOLON_LAST,       // MTG_BURN_EIDOLON_LAST  Burn: after an Eidolon cast, no further cast this turn. USER approved 2026-12-29; DEFAULT ON after 1000/500 paired check
     FC5_SCALING_LADDER,      // MTG_5C_SCALING_LADDER  Five Colour: admit the approved scaling-dork funding ladder without rank-sorting opaque Garth casts. DEFAULT ON, held-out A/B pending
     CMC_BURN_ORDER,          // MTG_CMC_BURN_ORDER  CMC Burn: USER-approved nine-name order, including opaque Throes/Blast sets. DEFAULT ON after neutral 1000/500 paired check
-    CG_CROP_ORDER,           // MTG_CG_CROP_ORDER  Creature Giving Q88-Q90: Scrying before Crop, Crop after watchers when payable, then a post-Crop continuation. DEFAULT OFF until paired validation
+    CG_CROP_ORDER,           // MTG_CG_CROP_ORDER  Creature Giving Q88-Q90: Scrying before Crop, Crop after watchers when payable, then a post-Crop continuation. DEFAULT ON after NC exact replay
     COUNT
 };
 
