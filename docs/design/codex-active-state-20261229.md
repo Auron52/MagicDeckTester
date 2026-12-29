@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 06:11 UTC. This is the short current-state index for
+Updated 2026-12-29 06:20 UTC. This is the short current-state index for
 [the original handoff](claude-to-codex-handoff-20261228.md), whose historical evidence
 and unresolved requirements remain authoritative. This workflow is **not complete**.
 
@@ -51,8 +51,9 @@ Counts can pause during expensive individual games; inspect CPU and heartbeat st
 Read-only current check:
 `python3 build/scratch/codex-decks-linear-20261229-pgo-r4/status_snapshot.py`.
 ROOT's completion relay is functions cell735; timer relay695; backup relay603.
-ROOT progress observer PID1548021/start17184797/native71359 is owned by relay846,
-which emits actual facts every45 seconds. Do not concurrently consume another
+ROOT progress observer PID1548021/start17184797/native71359 is owned by relay846.
+Public relay887 reads its progress.jsonl every45 seconds and has been wait-verified
+emitting actual facts; it consumes no native session. Do not concurrently consume another
 relay's native session. The observer starts, stops and adopts nothing.
 
 **Next action:** continue observing training through canonical profile-use/LTO build.
@@ -95,13 +96,25 @@ missing accounting tails now fail. Thirty engine-free cases PASS; immutable2338
 component verifier is unchanged and prior pool verifier is archived. At activation,
 pin updated verifier plus imported verifier and complete intended inventories.
 Generated component reports require verified links/copies of the SAME whole-pool
-out.txt into component directories; their local manifests remain filtered. Do not
+out.txt into PW/Triple directories; their local manifests remain filtered. Curses
+summaries instead receive the absolute shared-pool directory argument. Do not
 launch separate component batches. Prepared settings match historical jobs.
 Independent read-only recheck matched the frozen main.cpp grammar and all30
 acceptance/rejection outcomes and reasons. Pool verifier SHA256:
 `968637a1018aee25e1ff9c3a10ca1497767df5edf7b73fd0afc3e379a2c1fafe`.
 ROOT06:03:33/global06:04:11 timer events inspected; ownership stays ACTIVE.
 Training reached969 records by06:09:13 with two busy workers/no guard reasons.
+
+prepare.py now includes the remaining Curses2,800 jobs but is still **uninvoked**.
+It requires all final profiles/PGO, verifies immutable2338 hashes, rebinds only
+deck/profile paths and creates a NEW scoped component/report receipt without old
+cost/dependency claims. Its actual rebind loop preserves all2,800 names/settings
+in engine-free AST validation; independent integration review found no blocker.
+SHA256 `34220934c73dc7dccbb6cdc4594516300a29306a2bb911afce3807c6def88774`.
+Later prepare all9,600 quality jobs plus12 canonical cost jobs, then assemble the
+exact9,612-job/10,050-game full manifest and freeze its intended union. Oracle
+shares existing Curses bucket rows; do not duplicate400 baseline games or import
+the historical cost recipe. No formal pool, generator or diagnostic was launched.
 
 ## Completed evidence and limits
 
