@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 14:14 UTC. This is the short current-state index for
+Updated 2026-12-29 14:22 UTC. This is the short current-state index for
 [the original handoff](claude-to-codex-handoff-20261228.md), whose historical evidence
 and unresolved requirements remain authoritative. This workflow is **not complete**.
 
@@ -19,6 +19,40 @@ engine HOLD; its formal play gate remains open.
 No duplicate global owner, engine launch or shared push. ROOT holds the push lease.
 
 ## Running work and exact next transition
+
+**14:19 patched gi67 CLOSED PASS; exact-shell follow-up now in progress:** Native39624/
+cell1776 collected0; actual winT7. Command0/guard0, all exact runner/child/guard IDs
+absent and all521inputs unchanged at closure. ROOT-CLOSURE17a30057ecae49dab73e9e3d02386c40fb267346736aa0e7e61ae70ed4eaa3ab
+seals28payloads; backup independently rehashed. Peak7,314,500KiB, minfree14,151,960,
+ownswap0. This is development diagnostic evidence only, not a canonical baseline or
+quality/neutrality proof. Different stored admission can alter the searched line.
+
+Six large refusal rows (110102/170852/198773/319093/185766/206250 virtual candidates)
+all identify k5 Wooded Foothills/Breeding Pool with land string source16/fresh30/copy16;
+action capacities3 and other displayed string/vector capacities match. Thus the
+conservative fallback still causes large eager allocations even though this game
+finished. ROOT authorized Triple's exact-shell follow-up on W3 owned TurnSolver.cpp/.h,
+focused tests and handoff; no build/engine until stable independent review. Proposal
+`codex-triple-lazy-dig-string-capacity-followup-20261229/PROPOSAL.md` SHA941c08df5f9f900fa99640bfa9e11a68388cbc718c90c5a27b434b973cf2a70e.
+Preserve live/in-place base capacity30 versus by-value/layout-copy16 API contracts;
+all non-string capacity mismatch fallback stays. Charge new mode/shell allocations.
+Closed a75/source0d6c receipts remain historical; never relabel them as new-source PASS.
+
+ROOT separately ported primary90bb93d0db's exact opponent_stack_pending metadata hunk
+to W3 src/main.cpp so final source F includes the fixed viewer before expensive
+profiles. Triple owns no main.cpp writes. No current new build/engine. Inherited
+old PW/controller/evidence and PRIMARY viewer remain protected and unchanged.
+
+Post-repair review `codex-postrepair-transition-review-curses-20261229/PLAN.md`,
+receipt915a5222c601c3ee866acd509fbe865e41a482a485a14cef6052399bc7a670f4, requires
+accepted finalF -> NEW ordinary bootstrap PGO/noargs preview -> NEW canonical
+Curses/Triple/PW Stage4 -> exact3profile adoption -> SECOND ordinary final-profile
+PGO -> reviewed ONE quality/cost pool. H/r4/S/P2 remain valid historical4e60 artifacts,
+not current-F evidence. Existing prepared10050 pool lacks lazyON/OFF; add an explicit
+paired same-apparatus admission/play comparison and slower-game recovery before
+release/adoption. Curses prepares only a new minimal fail-closed bootstrap proposal.
+ROOT owns new captures, allocation review, release, execution, integration and push.
+PRIMARY reference --fetch scan native14560/cell1784 collected0: all protected.
 
 **14:12 patched gi67 ACTIVE:** Backup independently rehashed521inputs/5recipes and
 all three unit closure inventories; actual acknowledgment recorded before ROOT release
