@@ -88,11 +88,27 @@ See `logs/cast-order-rules/report.md` section 16 on branch
 `build/scratch/cast-order-rules/`. This targeted recheck does not establish
 that the complete order is ready to enable.
 
-Before a USER default decision: run a fresh standard and 2HG held-out
-paired A/B on the current engine for `listX`, check every slower game at
-d8/b0 (and non-clairvoyant search where relevant), and measure its work and
-CPU. Then implement and measure the unique ranks against that validated
-`listX` baseline. Check the oracle census
+A new 2,000-standard / 1,000-2HG paired sample on the same binary found
+24 faster / 2 slower standard games and 19 faster / 8 slower 2HG games.
+Nine of those ten slower games still lose a turn at exact depth 8 with no
+budget limit. The existing list without Crossroads-late gives the same
+result in all ten, so the present proposal **fails the adoption bar**.
+In representative traces the listed Visionary-before-Priest priority
+leads the search to choose a weaker early mana plan; a separate payment
+trial accounts for one more loss. See the cast-order report section 19.
+The full sample of unconditional Visionary-first has 21 faster / 0 slower
+standard games and 19 faster / 3 slower 2HG games, compared with the
+generic order. Its exact-depth loss at historical 2HG seed `9462001+191`
+still rules it out. Moving Visionary after Priest (prototype rank 75)
+leaves all nine unrecovered `listX` losses at T5 in the exact replay, so
+that prototype has been reverted. The table above remains the previously
+reviewed list, not an adopted amendment.
+
+Before a USER default decision: repair or remove every remaining
+unrecovered slowdown. Repeat the full
+paired A/B on disjoint standard and 2HG seeds and measure CPU and work.
+Then implement and measure the unique ranks against the validated
+amended baseline. Check the oracle census
 and focused provider tests. Bring the exact table, ladder, outcome deltas
 and remaining losses to the USER for approval; until then Elves stays OFF
 and Wellwisher keeps its current reviewed order.
