@@ -1802,3 +1802,15 @@ gi607 and 2HG gi118, and Morph 2HG gi259. Their eight exact-seed
 depth-8/unlimited jobs are queued in `d8.json` beside the paired
 manifest. The three orders remain `reviewed_enabled_check_validation`
 until all four slower cases recover or the affected orders are amended.
+
+## 113. Creature Giving reviewed Crop order: focused test and pilot
+
+The focused Crop ordering scenario passed 1 case / 14 assertions. The
+300-standard / 150-2HG paired pilot at
+`build/scratch/creature-giving-crop-order/` found 1 faster / 1 slower in
+standard (net zero turns) and 2 faster / 0 slower in 2HG (two turns
+saved). CPU ratios were 0.974 / 0.982 and work-unit ratios were 0.986 /
+1.001. The standard slower game, gi160 T4→T5, has two exact-seed
+depth-8/unlimited replay jobs queued in `d8.json`. The default-OFF
+reviewed order remains a trial until that replay and a disjoint held-out
+check establish the validation verdict.
