@@ -39,8 +39,14 @@ An independent 2,000-standard / 1,000-2HG holdout used seeds from
 | Standard | 2,000 | 2 | 0 | 297 | 0.96020 | 0.97301 |
 | 2HG | 1,000 | 2 | 1 | 173 | 0.92013 | 0.96075 |
 
-The 2HG slower game is index 372, T5 to T6. It is net one turn faster
-in that format, but exact depth-5 / 100 ms and depth-8 / unlimited
-replays are still queued to check recovery. The holdout and replay
-artifacts are in `build/scratch/blackdrain-order-holdout/`. Keep the
-tracker at `reviewed_enabled_check_validation` until the replay verdict.
+The 2HG slower game is index 372, T5 to T6 at the shipped depth-5 /
+20 ms setting. The exact per-game seed is 9890373 (base 9890001 plus
+index 372). On that seed, both arms win T5 at depth 5 / 100 ms and at
+depth 8 / unlimited budget. A first replay used the next seed by
+mistake and was discarded; `replay-exact.json` is the corrected run.
+The holdout and replay artifacts are in
+`build/scratch/blackdrain-order-holdout/`.
+
+**Verdict:** the complete USER-reviewed order remains default ON and
+passes current-source validation. Both sampled slow games recover with
+more search, and the independent holdout is net faster in each format.

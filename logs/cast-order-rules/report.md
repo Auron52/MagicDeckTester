@@ -487,7 +487,7 @@ check the provider implementation, review record, validation and actual
 default for each. The durable tracker is
 `logs/cast-order-rules/order-coverage-2026-12-29.tsv`: it has 84 live
 goldfish keys plus one provisional Wild Pair row absent from this tree.
-The live-key stages are ten reviewed and validated, 27 reviewed and
+The live-key stages are twelve reviewed and validated, 25 reviewed and
 awaiting validation, one reviewed but disabled (Elves), sixteen
 unreviewed drafts, twenty needing a complete draft, nine needing a
 provenance audit, and one USER-paused (Donate). These are **triage
@@ -974,7 +974,7 @@ order flag: 1,000 standard pairs had two faster and no slower wins;
 results. The complete reviewed order remains enabled and is marked
 validated.
 
-## 42. Angels: reviewed full order, historical recovery pending
+## 42. Angels: reviewed full order validated
 
 `docs/design/angels-cast-order-2026-10-14.md` records the USER-approved
 fourteen-position order and its two conditional placements. A fresh
@@ -983,9 +983,9 @@ guarded-source A/B varied only `MTG_ANGELS_ORDER`:
 standard pairs the order won sixteen games earlier and none later; in
 500 2HG pairs it won seven earlier and none later. Search units fell in
 both formats. The October record also has three depth-3 Giada-counter
-slower games that persisted at depth 8. Their exact current-source
-replays are queued; keep the tracker at check-validation until that
-audit finishes.
+slower games that persisted at depth 8. Exact current-source replays of
+all three tie in win turn at both the original and depth-8 settings.
+The complete reviewed order is validated and stays default ON.
 
 ## 43. Jumbo Cactuar: reviewed full order confirmed, validation pending
 
@@ -1017,3 +1017,13 @@ The inventory carried a Wild Pair row, but its deck path and provider
 are absent from this checkout's current tree. Related WIP branches
 exist. It is deferred until it joins the goldfish set; no order work
 on that branch is part of this batch.
+
+## 46. Black Drain: held-out slow game recovered
+
+`docs/design/blackdrain-order-current-validation-2026-12-29.md` has the
+guarded-source pilot and independent holdout. The pilot's one slower
+standard game recovered at more search. The holdout had two faster and
+zero slower standard games, and two faster and one slower 2HG games.
+The 2HG slow seed 9890373 ties T5/T5 at depth 5 / 100 ms and depth 8 /
+unlimited. The complete USER-reviewed order passes validation and
+remains default ON.
