@@ -836,6 +836,11 @@ struct RespSearchResult
     int demoted = 0;     // race_ties: the option that beat pass only below the race keys (0 = none)
     FovScore best_score; // the responder's answered score of its choice
     FovScore pass_score;
+    // LOG ONLY (set8 review G3 seq 29): the best NON-pass candidate's score, so a window that passes shows what it
+    // passed over. Without it a pass logs "keys P->P" (best_score IS pass_score), which reads as "the option scored
+    // exactly equal to pass". has_alt = false when the decider had no candidate but pass.
+    FovScore alt_score;
+    bool has_alt = false;
 };
 
 // ---- DEVELOPMENT FORECAST (spec 2.4; manifest "develop", DEFAULT OFF: an opponent model, like "race") ------------
