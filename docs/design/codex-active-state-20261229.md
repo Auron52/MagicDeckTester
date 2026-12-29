@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 16:56 UTC. This is the current handoff; work is **not complete**.
+Updated 2026-12-29 17:05 UTC. This is the current handoff; work is **not complete**.
 The [original handoff](claude-to-codex-handoff-20261228.md) and the preserved
 [full dated history](codex-active-state-history-20261229-1502.md) retain all prior
 evidence and rulings. Historical PASS is never current-source PASS.
@@ -161,30 +161,34 @@ NEW scopes `codex-triple-observed-oracle-unit{,-eager,-unsearched,-on,-full}-202
   c7679f018d2d24a4d44f0d16f5beec67f78ce7fa16b96759ac69a9c1d9562fdc.
 - ExplicitON96054/cell2142 collected0,6cases/1401assertions PASS, closure
   2be555533e63df446f4708233ea55b26dda7b945277cdd26d38767be25b69ed9.
-All4 zero witness failures, closed exactrunner/root/guard IDs; actual runtime only,
+- Full90917/completion2145 collected0,5939cases/4110044assertions PASS, closure
+  4b52c565396c03756366f836d4b7aa32065be2836015d31340096804273d4062.
+All5 zero witness failures, closed exactrunner/root/guard IDs; actual runtime only,
 no formal/gameplay adoption credit. Source3e19 remains frozen.
-- Full90917/completion2145 ACTIVE, runner1716663/start21165043, native child1716675;
-  ROOT sole native consumer; actual8GiB guard armed, no result yet.
-NEW `codex-triple-gi67-observed-oracle-20261229/` recipe-only scope prepared; same
-exact seed23261297/gi67/d5b20/T8/defaultTwoDrop diagnostic. Await all5actual unit
-closures before inputbinding/release. PGO and formal stages remain unexecuted.
+NEW `codex-triple-gi67-observed-oracle-20261229/` exact same oneattempt diagnostic
+ACTIVE: seed23261297/gi67/d5b20/T8/freshdefaultTwoDrop/noopponentspawns,
+CPU20/lane1/cap8/fresh14/floor6/R3/jemalloc +existing materialization printtrace.
+1036current inputpins include currentbuild1003/source/harness/deck/jemalloc and
+ALL5actual unit outputs/releases/closures. ActualrunnerASTpreflightPASS; established
+execution contract reused under ROOT local verification. Release
+603d841614d672b77362522504cf61880c7cd05900ae0ff4de2df220a4b6b770.
+Native38657/completion2165; runner1718537/start21223609, root1718553/start21224100,
+guard1718554/start21224101 armed. ROOT sole native consumer. Last stageRunGame-T8;
+no diagnostic verdict yet. PGO and formal stages remain unexecuted.
 Standbys/timers live; inherited PW/viewer preserved.
 `codex-triple-gi67-oracle-corrected-20261229` remains recipe-only/unactivated.
 Backup file-only relay925 covers builds/units/gi67 markers/global/inheritedPW; new witness build relayed to backup.
 
 ## Exact next stages
 
-1. Source3e19 canonical build and4 unit scopes PASS. Fullunit90917/cell2145 is
-   ACTIVE; collect actual result, close exactIDs/review failures if any. ROOT sole
-   native consumer; do not duplicate/restart. Existing unit contracts locally bound.
-2. Only after fullunitPASS: bind/review/release NEWgi67 observed-oracle scope with
-   current build1003pins, diagnostic binary, all5actual unit outputs/closures and
-   exact frozen source/deck/jemalloc; same established guarded oneattempt contract.
-   Close diagnostic then bootstrap ordinaryPGO and later dependent stages.
-3. One bounded fresh-AI diagnostic seed23261297/gi67/T8/d5b20/defaultTwoDrop,
-   CPU20/cap8/fresh14/floor6, jemalloc+existing print trace. Prepared
-   `codex-triple-gi67-oracle-corrected-20261229/` requires all five closed NEW unit processes;
-   unactivated, no engine yet. Preserve complete actual memory/result/closure.
+1. Source3e19 canonical build andALL5actual unit scopes PASS. Exact NEWgi67
+   native38657/cell2165 ACTIVE; collect actual result, close exactIDs and inspect
+   complete actual memory/result/witness. Preserve any failure; no blindretry.
+2. After gi67PASS: freshcapture accepted finalF source/wholeasset/tool/dependency
+   pins and currentbuild+fiveunit+gi67 receipts. Historical provisional a75 pins
+   remain ineligible. ROOT sole source/runtime owner; existing reviewed contracts
+   locally rebound without repetitive permission barriers.
+3. Same bounded diagnostic settings/closure above; no quality/cost/formal credit.
 4. Accepted final-F -> NEW ordinary source-bootstrap `./build.sh pgo`, no args/resume.
    NEW no-argument preview must match actual complete canonical training inventory;
    never substitute historical424jobs/11068games. Actual maximum-affinity training
@@ -324,18 +328,17 @@ untracked build.lock/run4.pid/decks/Curses/decks/Planeswalkers. Never stage user
 New/modified references must be committed+pushed immediately; PRIMARY scanner --fetch
 native83546 collected0 around14:52, all references protected on origin/autosave.
 Fresh PRIMARY --fetch scanner native1077 collected0 around15:20; all protected.
-Latest --fetch native84397/completioncell2022 actually collected0 around16:06; all
-modified/untracked references protected on origin/autosave.
+Latest --fetch native71695 actually collected0 around16:58; every modified/untracked
+reference protected on origin/autosave. Earlier84397/cell2022 also closed0 at16:06.
 Triple-owned tracked docs/design/triple-codex-play-s10510003-20261229.md handoff
 delta was ROOT-read and checkpointed/pushed in e4475e844b.
 
 ## Timers and continuity
 
-ROOT1526885/start16718807: actual16:33:32 ownership AND separate2h fires audited
-16:34:17; ACTIVEgoal/all4agents/six exact global/protected IDs; oldPW CPU advancing,
-protected benchmark/viewer hashes stable, source0b2376 frozen, witness build next.
-Prior16:32:48 snapshot was PRE-fire, corrected explicitly in audit log. Next ownership
-17:03:32, separate2h18:33:32. Build completioncell2091 active/verified.
+ROOT1526885/start16718807:17:03:32 ownership fire audited17:04:14; ACTIVEgoal/
+all4agents/six exactglobal/protectedIDs live, W3clean3e19, all5unitPASS, free21301992KiB,
+oldPW advancing/no stage4.done, userbench/viewer hashes unchanged. NEWgi67 launched
+with completion2165verified. Nextownership17:33:32; separate2h18:33:32.
 Backup1477214/start15462477:16:04 fire audited16:04:33; all4running/globalIDs/
 protectedoldPWlive, ACTIVE goal/unitfailureHOLD. Next16:24:11, separate2h17:04:11.
 Curses1316224/start14370717:16:02 event delivered16:02:30/audited16:03:16; next16:22:15.
