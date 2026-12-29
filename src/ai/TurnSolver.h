@@ -3726,6 +3726,9 @@ public:
     // held lazily after the append (0 = the layout was materialised, or there was none).
     static std::vector<Plan> IdlePassAppendViewForTest(const GameState& state, bool is_pre_combat,
                                                        std::vector<Plan> plans, bool lazy, std::size_t& lazy_entries);
+    // Test hook (v12, MTG_IDLE_BEFORE_NEG_WIN): FSLineWin's reorder of a sorted list -- every cast-nothing plan behind the
+    // first wins_this_turn plan of negative value moves, in order, to just before it (ORDER only).
+    static void IdleBeforeNegativeWinnerForTest(std::vector<Plan>& plans);
     // Test hook (searched echo, MTG_ECHO_AXIS): the rollout's turn boundary itself (end step, cleanup,
     // untap, upkeep -- echo included -- and the draw), exactly as every search host runs it. False = the
     // game ended on the boundary (an empty-library draw).

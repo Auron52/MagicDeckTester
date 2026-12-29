@@ -7,10 +7,13 @@
 //   3  Cyclone's put-back (S7__MBurn__Cyclone__00 T4 seq 44): the go-off estimate ignored the floating Song mana (k = 1
 //      at a resolution about to cast the Cyclone), and with no Eldrazi held the plan admission left the JUNK pair alone
 //      -- a Street Wraith on top of this turn's walk. The walk-safe JUNK plan widens the admission.
+//   4  FSLineWin's first-kill return committed a value-costing lethal plan (Parallax Wave exiling our own Wave) before
+//      the cast-nothing plans, which never carry wins_this_turn (S7__EE__MBurn__00 r6 seq 106).
 #include <doctest/doctest.h>
 
 #include "ai/DecisionProviders.h"
 #include "ai/HeuristicArm.h"
+#include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/DuelHooks.h"
 #include "core/EffectHandler.h"
@@ -304,5 +307,58 @@ TEST_CASE("v12 item 3b: the walk-safe plan stays out when the go-off is not this
         const std::vector<std::vector<std::string>> fan = V12Fan(s);
         REQUIRE(fan.size() == 1);
         CHECK_FALSE(V12HasCreature(fan[0]));
+    }
+}
+
+TEST_CASE("v12 item 4: do nothing more is tried before a lethal-looking plan of negative value (order only)")
+{
+    using P = TurnSolver::Plan;
+    auto plan = [](const std::string& tag, int value, bool wins, bool cast)
+    {
+        P p;
+        p.value = value;
+        p.wins_this_turn = wins;
+        p.land_decided = true;
+        p.land_to_play = tag == "land" ? "Temple Garden" : "";
+        if (cast) { Action a; a.card_name = InternedName(tag); p.actions.push_back(a); }
+        return p;
+    };
+    auto tags = [](const std::vector<P>& v)
+    {
+        std::vector<std::string> out;
+        for (const P& p : v)
+        {
+            if (!p.actions.empty()) { out.push_back(p.actions.front().card_name.str()); }
+            else { out.push_back(p.land_to_play.empty() ? "pass" : "land"); }
+        }
+        return out;
+    };
+    SUBCASE("EE's kill turn: every lethal plan is an own-target Wave (-1); the cast-nothing plans move ahead of it")
+    {
+        // MoveOrderPlans' order: the wins tier first (both Waves), then the cast-nothing plans (value 0, no flag).
+        std::vector<P> v = { plan("WaveSelf", -1, true, true), plan("WaveGrove", -1, true, true),
+                             plan("pass", 0, false, false), plan("land", 0, false, false), plan("Verse", -3, false, true) };
+        TurnSolver::IdleBeforeNegativeWinnerForTest(v);
+        CHECK(tags(v) == std::vector<std::string>{ "pass", "land", "WaveSelf", "WaveGrove", "Verse" });
+    }
+    SUBCASE("a positive lethal plan keeps its place ahead of the pass; only the negative ones go behind it")
+    {
+        std::vector<P> v = { plan("Bolt", 3, true, true), plan("WaveSelf", -1, true, true), plan("pass", 0, false, false) };
+        TurnSolver::IdleBeforeNegativeWinnerForTest(v);
+        CHECK(tags(v) == std::vector<std::string>{ "Bolt", "pass", "WaveSelf" });
+    }
+    SUBCASE("no negative lethal plan: unchanged")
+    {
+        std::vector<P> v = { plan("Bolt", 3, true, true), plan("Shock", 1, false, true), plan("pass", 0, false, false) };
+        TurnSolver::IdleBeforeNegativeWinnerForTest(v);
+        CHECK(tags(v) == std::vector<std::string>{ "Bolt", "Shock", "pass" });
+    }
+    SUBCASE("bp_base back-pointers follow the move")
+    {
+        std::vector<P> v = { plan("WaveSelf", -1, true, true), plan("WaveVariant", -1, true, true), plan("pass", 0, false, false) };
+        v[1].bp_base = 0;   // a variant of plan 0
+        TurnSolver::IdleBeforeNegativeWinnerForTest(v);
+        REQUIRE(tags(v) == std::vector<std::string>{ "pass", "WaveSelf", "WaveVariant" });
+        CHECK(v[2].bp_base == 1);
     }
 }
