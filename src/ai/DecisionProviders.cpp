@@ -2356,6 +2356,69 @@ const char* BoarsProvider::CastOrderTierName(int rank) const
     return nullptr;
 }
 
+// Complete current-list Kithkin draft (docs/design/kithkin-order-review-2026-12-29.md).
+// Default OFF until the USER reviews the distinct positions and the paired
+// validation is complete. A Vial put takes its creature's rank in CastOrderLess.
+static bool KithkinOrderEnabled()
+{
+    static const bool on = EnvOn("MTG_KITHKIN_ORDER");
+    return heurarm::Flag(heurarm::KITHKIN_ORDER, on);
+}
+
+int KithkinProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    if (!KithkinOrderEnabled()) { return DeckProvider::CastOrderRank(s, def); }
+    static const std::pair<const char*, int> kRows[] = {
+        {"Aether Vial", 10}, {"Goldmeadow Stalwart", 20}, {"Figure of Destiny", 30},
+        {"Metallic Mimic", 40}, {"Wizened Cenn", 50}, {"Militia's Pride", 60},
+        {"Knight of Meadowgrain", 70}, {"Cenn's Heir", 80}, {"Adaptive Automaton", 90},
+        {"Kinsbaile Borderguard", 100}, {"Unexpectedly Absent", 110},
+    };
+    for (const auto& [name, rank] : kRows)
+    { if (def.card.m_name == name) { return rank; } }
+    return 200 + DeckProvider::CastOrderRank(s, def);
+}
+
+int KithkinProvider::LandDropCastOrderRank() const
+{ return KithkinOrderEnabled() ? 0 : DeckProvider::LandDropCastOrderRank(); }
+
+bool KithkinProvider::CastOrderTotalByName() const
+{ return KithkinOrderEnabled() || DeckProvider::CastOrderTotalByName(); }
+
+const char* KithkinProvider::CastOrderTierName(int rank) const
+{
+    if (!KithkinOrderEnabled()) { return DeckProvider::CastOrderTierName(rank); }
+    switch (rank)
+    {
+        case 10: return "VIAL: cast before future upkeep counters";
+        case 20: return "STALWART: reveal a Kithkin still in hand before other Kithkin casts";
+        case 30: return "FIGURE: one-mana body before later creatures";
+        case 40: return "MIMIC: later Kithkin entries get +1/+1 counters";
+        case 50: return "CENN: lord before combat; Kithkin permanent for Borderguard";
+        case 60: return "PRIDE: Kithkin permanent for Borderguard; attack payment is later";
+        case 70: return "KNIGHT: two-mana body";
+        case 80: return "HEIR: two-mana body; attack pump counts later tokens";
+        case 90: return "AUTOMATON: lord and Kithkin permanent after Mimic";
+        case 100: return "BORDERGUARD: entry counters count earlier Kithkin permanents";
+        case 110: return "ABSENT: target spell after the board development";
+        default: return rank >= 200 ? "UNLISTED: generic rank, then by name" : nullptr;
+    }
+}
+
+int KithkinProvider::ActivationOrderRankForAction(const GameState& s, const CardDefinition& d,
+                                                   const Action& a) const
+{
+    if (!KithkinOrderEnabled()) { return DeckProvider::ActivationOrderRankForAction(s, d, a); }
+    if (a.kind == Action::Kind::ActivatePermAbility && d.card.m_name == "Figure of Destiny")
+    {
+        if (a.ability_mode == Action::AbilityMode::FigureTwo) { return 120; }
+        if (a.ability_mode == Action::AbilityMode::FigureFour) { return 130; }
+        if (a.ability_mode == Action::AbilityMode::FigureEight) { return 140; }
+    }
+    if (a.kind == Action::Kind::AnimateLand && d.card.m_name == "Mutavault") { return 150; }
+    return 900;
+}
+
 uint16_t KithkinProvider::ChosenCreatureSubtypeId(const GameState& state, int controller,
                                                    const CardDefinition& entering) const
 {

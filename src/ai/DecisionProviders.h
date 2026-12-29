@@ -991,6 +991,12 @@ public:
 class KithkinProvider : public DeckProvider
 {
 public:
+    int CastOrderRank(const GameState& state, const CardDefinition& def) const override;
+    int LandDropCastOrderRank() const override;
+    bool CastOrderTotalByName() const override;
+    const char* CastOrderTierName(int rank) const override;
+    int ActivationOrderRankForAction(const GameState& state, const CardDefinition& def,
+                                     const Action& action) const override;
     uint16_t ChosenCreatureSubtypeId(const GameState& state, int controller,
                                       const CardDefinition& entering) const override;
     bool ArchetypeCardValue(const GameState& state, const CardDefinition& def,
