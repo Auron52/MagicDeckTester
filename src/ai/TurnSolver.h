@@ -3862,6 +3862,8 @@ public:
     static bool LazyTutorRunStorageMatchesForTest(int variant);
     static bool LazyPreparedActionStorageMatchesForTest(int variant);
     static bool LazyLandSearchActionStorageMatchesForTest(int variant);
+    // Synthetic mixed scalar dig/put-back view; streams slots and checks fold identity without a full Plan list.
+    static bool LazyDigRowsStorageMatchesForTest(int count);
     static bool LazySubdecisionStorageMatchesForTest(const GameState& state, bool is_pre_combat,
                                                       const std::vector<Plan>& plans);
 
