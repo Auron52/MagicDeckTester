@@ -38397,14 +38397,21 @@ PreventDamageProvider::TutorCandidates(const GameState& s, int controller, const
 //      order ranks it LAST, 30, the Eidolon self-ping tier, which is backwards here)
 //   20 the other noncreature spells (Living Wish, Manabarbs, Beseech the Queen)
 //   25 Rolling Earthquake, 26 Pyrohemia -- the finishers, last, with the whole engine out.
-// Within a rank the search's plan order stands. Params only.
+// Within a rank the plan's hand order stands, except for the staged searched
+// Vito/Dina pair below.
+static bool PdReviewedOrderOn()
+{
+    static const bool s_env = EnvOn("MTG_PD_REVIEWED_ORDER"); // DEFAULT OFF; =1 trials Q11-Q12
+    return heurarm::Flag(heurarm::PD_REVIEWED_ORDER, s_env);
+}
+
 int PreventDamageProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
 {
     static const bool s_env = EnvOn("MTG_PD_CAST_ORDER", true);   // DEFAULT ON; =0 -> generic
     if (heurarm::Flag(heurarm::PD_CAST_ORDER, s_env))
     {
         const CardParams& p = def.params;
-        if (p.tutor_to_battlefield_single)                 { return 10; }
+        if (p.tutor_to_battlefield_single)                 { return PdReviewedOrderOn() ? 11 : 10; }
         if (def.card.IsCreature())
         {
             if (PdEngineRole(&def) == kPdGain || p.prevent_noncombat_to_self_gain) { return 10; }
@@ -38417,6 +38424,59 @@ int PreventDamageProvider::CastOrderRank(const GameState& s, const CardDefinitio
         return 20;
     }
     return GenericProvider::CastOrderRank(s, def);
+}
+
+int PreventDamageProvider::CastOrderActionRank(const GameState&, const Action& a, int rank) const
+{
+    if (!PdReviewedOrderOn() || a.kind != Action::Kind::CastFromHand
+        || a.card_name != "Green Sun's Zenith") { return rank; }
+    if (a.tutor_target == kTutorDeclineTarget) { return 20; }
+    const CardDefinition* target = CardDatabase::Instance().LookupInterned(a.tutor_target);
+    return PdEngineRole(target) == kPdDina ? 12 : rank;
+}
+
+bool PreventDamageProvider::WantsCastOrderingSearch() const
+{ return PdReviewedOrderOn() && !DecisionUnpruned(UnprunedGate::SearchOrder); }
+
+bool PreventDamageProvider::CastOrderingCandidates(const GameState& s,
+                                                   const std::vector<Action>& /*plan_actions*/,
+                                                   const std::vector<Action>& reorder,
+                                                   std::vector<std::vector<int>>& out) const
+{
+    if (!PdReviewedOrderOn()) { return false; }
+    std::vector<int> canonical(reorder.size());
+    for (int i = 0; i < static_cast<int>(canonical.size()); ++i) { canonical[i] = i; }
+    std::stable_sort(canonical.begin(), canonical.end(), [&](int x, int y)
+    { return CastOrderLess(s, reorder[static_cast<std::size_t>(x)], reorder[static_cast<std::size_t>(y)]); });
+    out.push_back(canonical);
+
+    // Only the two drain-class orders are ambiguous. Keep every other cast in
+    // its reviewed slot, and preserve order among copies of the same drain.
+    std::vector<int> positions, vito, dina;
+    for (int pos = 0; pos < static_cast<int>(canonical.size()); ++pos)
+    {
+        const Action& a = reorder[static_cast<std::size_t>(canonical[static_cast<std::size_t>(pos)])];
+        const CardDefinition* def = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
+        int role = PdEngineRole(def);
+        if (def != nullptr && def->params.tutor_to_battlefield_single)
+        { role = PdEngineRole(CardDatabase::Instance().LookupInterned(a.tutor_target)); }
+        if (role != kPdVito && role != kPdDina) { continue; }
+        positions.push_back(pos);
+        (role == kPdVito ? vito : dina).push_back(canonical[static_cast<std::size_t>(pos)]);
+    }
+    if (vito.empty() || dina.empty()) { return true; }
+    for (bool vito_first : {true, false})
+    {
+        std::vector<int> candidate = canonical;
+        std::size_t cursor = 0;
+        for (int i : (vito_first ? vito : dina))
+        { candidate[static_cast<std::size_t>(positions[cursor++])] = i; }
+        for (int i : (vito_first ? dina : vito))
+        { candidate[static_cast<std::size_t>(positions[cursor++])] = i; }
+        if (std::find(out.begin(), out.end(), candidate) == out.end())
+        { out.push_back(std::move(candidate)); }
+    }
+    return true;
 }
 
 void PreventDamageProvider::ArrangeCastOrder(const GameState& s,

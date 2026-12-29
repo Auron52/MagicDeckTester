@@ -17,6 +17,7 @@
 #include <doctest/doctest.h>
 
 #include "ai/DecisionProviders.h"
+#include "ai/HeuristicArm.h"
 #include "ai/ManaPayment.h"
 #include "cards/CardDatabase.h"
 #include "deck/DeckLoader.h"
@@ -87,6 +88,64 @@ int Me(const GameState& s)  { return s.players[0].life; }
 int Opp(const GameState& s) { return s.players[1].life; }
 
 }   // namespace
+
+TEST_CASE("Prevent Damage reviewed order places Zenith by target and searches only the drain pair")
+{
+    GameState s = Board();
+    const auto cast = [](const char* name, const char* target = "")
+    {
+        const CardDefinition* def = CardDatabase::Instance().Lookup(name);
+        REQUIRE(def != nullptr);
+        Action a;
+        a.kind = Action::Kind::CastFromHand;
+        a.def = def;
+        a.card_name = name;
+        a.tutor_target = target;
+        a.cost = def->card.m_mana_cost;
+        return a;
+    };
+    const Action tamanoa = cast("Tamanoa");
+    const Action zenith = cast("Green Sun's Zenith", "Tamanoa");
+    const Action zenith_dina = cast("Green Sun's Zenith", "Dina, Soul Steeper");
+    const Action zenith_fail = cast("Green Sun's Zenith", kTutorDeclineTarget);
+    const Action vito = cast("Vito, Thorn of the Dusk Rose");
+    const Action dina = cast("Dina, Soul Steeper");
+    const Action spellshock = cast("Spellshock");
+    const auto rank = [&](const Action& a)
+    { return Prov().CastOrderActionRank(s, a, Prov().CastOrderRank(s, *a.def)); };
+    struct Arm
+    {
+        explicit Arm(int value) { heurarm::t_arm[heurarm::PD_REVIEWED_ORDER] = value; }
+        ~Arm() { heurarm::t_arm[heurarm::PD_REVIEWED_ORDER] = -1; }
+    };
+    {
+        Arm off(0);
+        CHECK(rank(tamanoa) == rank(zenith));
+        CHECK_FALSE(Prov().WantsCastOrderingSearch());
+    }
+    {
+        Arm on(1);
+        CHECK(rank(tamanoa) == 10);
+        CHECK(rank(zenith) == 11);
+        CHECK(rank(zenith_dina) == 12);
+        CHECK(rank(zenith_fail) == 20);
+        CHECK(rank(vito) == rank(dina));
+        CHECK(Prov().WantsCastOrderingSearch());
+        const std::vector<Action> plan = {vito, spellshock, dina, zenith, tamanoa};
+        std::vector<std::vector<int>> orders;
+        REQUIRE(Prov().CastOrderingCandidates(s, plan, plan, orders));
+        REQUIRE(orders.size() == 2);
+        for (const std::vector<int>& order : orders)
+        {
+            REQUIRE(order.size() == plan.size());
+            CHECK(plan[static_cast<std::size_t>(order[0])].card_name == "Tamanoa");
+            CHECK(plan[static_cast<std::size_t>(order[1])].card_name == "Green Sun's Zenith");
+            CHECK(plan[static_cast<std::size_t>(order[4])].card_name == "Spellshock");
+        }
+        CHECK(plan[static_cast<std::size_t>(orders[0][2])].card_name == "Vito, Thorn of the Dusk Rose");
+        CHECK(plan[static_cast<std::size_t>(orders[1][2])].card_name == "Dina, Soul Steeper");
+    }
+}
 
 TEST_CASE("Prevent Damage activation hold keeps a cast-needed green source free")
 {
