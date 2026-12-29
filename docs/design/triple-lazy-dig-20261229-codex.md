@@ -1,4 +1,4 @@
-# Triple dig-axis lazy storage — exact-string follow-up ready for build review
+# Triple dig-axis lazy storage — pooled-arm support awaiting canonical verification
 
 Owner: Codex `/root/triple_play_s10510003`; ROOT is global/source integration/runtime owner and first same-Codex backup; `/root/continuity_backup` fallback. Same formal Triple verification goal `01a2bf19-8366-7343-80df-770cf77ccbb4` remains ACTIVE. Ownership status timer cell3 verified running. No detached host-closure wake is promised.
 
@@ -31,3 +31,39 @@ Prepared patch and readme are in PRIMARY scratch `build/scratch/codex-triple-laz
 Next: Curses static review on these exact hashes, ROOT freeze/canonical build (including current mtg and broad unit target), the same three separate focused arms, then ROOT's guarded exact gi67 rerun. All remain UNRUN for this follow-up. No own live compiler/engine; active same objective/timer/backup and formal HOLD continue.
 
 Curses follow-up review identified a post-append test-oracle gap (values/groups only). Added strict live/by-value capacity and full-price checks after both mixed append directions; production implementation unchanged. `append-oracle-delta.patch` and `APPEND-ORACLE-DELTA.json` preserve this small delta separately from the original prepared patch. Current cpp hash above includes that helper-only delta; static whitespace check PASS, runtime tests still UNRUN.
+
+## Pooled-arm registration — ROOT integration 2026-12-29 14:48 UTC
+
+ROOT found the default-on lazy-dig reader was process-global only, so the required
+ONE pooled ON/OFF manifest would reject `MTG_PB_LAZY_DIG` as an unknown job lever.
+ROOT applied the independently reviewed minimal scratch patches after its own
+b6 development build closed as explicitly superseded at110/466. That partial build
+is NOT PASS; its actual linked mtg is separately preserved, no tests/engine ran.
+Protected inherited PW and PRIMARY viewer identities remained unchanged.
+
+Production delta: append PB_LAZY_DIG to the dense enum and matching name table,
+then consult heurarm::Flag before the existing static EnvOn default. Existing slot
+ordinals do not move. BatchRunner installs the entire thread-local Arm before engine
+construction; game start clears candidate caches; BP/SPSX scopes already bind the
+whole Arm. Shared physical byte admission remains measured policy B, not neutrality.
+New test switches0/1/unset/1/0 on one reused thread with actual retained-layout and
+full materialization/storage assertions, including process environment0 and searched-
+choice0 arms. Header-only TLS fixture is prepared but unrun; no extra target added.
+
+Curses independent conditional static PASS receipt
+`e054cd9e1aff8f202d7caed4c341753f4fe6cb4463c1dc24706aea89fb5bb45f`
+in `codex-triple-lazy-dig-pooled-arm-independent-review-curses-20261229/`.
+ROOT separately read full production/unit patches and relevant batch/cache sites.
+Patch c3dcb500ded11263055ca7227ce86b94fd60b533580227937e490651a1ec432c;
+unit304c74c2a460066fe7ff5835dfaf4a3674f127ef78ff6f9e81e56830e8a0e67c.
+
+Current applied hashes:
+- src/ai/HeuristicArm.h: `d565fe3cdc3c928af10751bf871dcebf3aeb3cc6f0a2a97980f85dc6ed87ac3c`
+- src/ai/TurnSolver.cpp: `f5b7c9ccbc9301e5ad05a4c2388cfba3607308082ce52a4241e42f9d7b667dfd`
+- test/unit/test_bloodsun_perf.cpp: `e101e32d9e624c5bc873d84fabcd4e8e82e966b088d72e937468fa9700b316fc`
+
+Next ROOT freezes this source, performs fresh canonical four-target build, default/
+eager/unsearched focused unit processes and full units, then bounded gi67. Exact
+current-source runtime remains UNRUN. Only after those close may final-F bootstrap
+PGO/profile capture proceed. No formal quality/cost/recovery/adoption credit.
+ROOT owns all runtime/push; Triple formal goal/timer/backup and HOLD remain ACTIVE.

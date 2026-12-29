@@ -5786,7 +5786,7 @@ static bool PbLazyCandsOn()
 static bool PbLazyDigOn()
 {
     static const bool v = EnvOn("MTG_PB_LAZY_DIG", true); // DEFAULT ON; =0 keeps the dig materialization barrier
-    return v;
+    return heurarm::Flag(heurarm::PB_LAZY_DIG, v); // per-job override wins over the process default
 }
 static bool PbLazyCandsVerifyOn()
 {
