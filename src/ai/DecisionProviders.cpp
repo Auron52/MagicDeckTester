@@ -16487,6 +16487,23 @@ DigOffer DecisionProvider::DigOfferAt(const GameState& s) const
 
 // ---- TreasureHuntProvider ---------------------------------------------------
 
+static bool TreasureHuntCastOrderOn()
+{
+    static const bool on = EnvOn("MTG_TH_CAST_ORDER");   // DEFAULT OFF: draft awaits measurement and USER review
+    return heurarm::Flag(heurarm::TH_CAST_ORDER, on);
+}
+
+int TreasureHuntProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    if (!TreasureHuntCastOrderOn()) { return DeckProvider::CastOrderRank(s, def); }
+    if (def.params.discard_land_damage > 0) { return 12; }          // Land's Edge: damage outlet before draws
+    if (def.tmpl == CardTemplate::DrawUntilNonland) { return 14; }  // Treasure Hunt: information before Throes
+    if (def.params.cascade_max_mv > 0) { return 16; }               // hand-cast Throes of Chaos
+    return 100 + DeckProvider::CastOrderRank(s, def);
+}
+
+bool TreasureHuntProvider::OrderOpaqueCastsByRank() const { return TreasureHuntCastOrderOn(); }
+
 bool TreasureHuntProvider::HasAnyDigSource (const GameState& s) const { return ::HasAnyDigSource(s); }
 bool TreasureHuntProvider::ShouldConsiderDig(const GameState& s) const
 {
