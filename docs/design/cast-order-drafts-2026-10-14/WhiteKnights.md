@@ -159,3 +159,15 @@ The land drop goes FIRST, because the deck has no draw. Remote Farm enters tappe
 - **Probes** (read-only, under `build/scratch/castorder/probe_WhiteKnights/`): `run.sh` (boards A/B) and `weak.sh`
   (board W). B (Worthy Knight + Silverblade, ready Venerable) pairs with Venerable only because it holds the lower
   card number.
+
+## 8. Current validation (2026-12-29)
+
+The USER approved the conditional Silverblade rank and partner tie.
+The focused pair scenario passes 27 assertions. A disjoint 1,000-standard
+/ 500-2HG check of the rank arm found no slower win: standard turns all
+tied, and one 2HG win came a turn earlier. CPU ratios versus inherited
+White Knights were 0.988 / 0.990. The approved rank and partner rule
+are now default ON. The separate searched pair-now alternative had the
+same win turns in this check while increasing CPU to 1.130 / 1.171
+versus inherited behavior, so it remains default OFF pending the USER's
+tradeoff decision.

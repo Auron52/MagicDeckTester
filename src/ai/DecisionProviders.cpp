@@ -18373,7 +18373,7 @@ std::vector<int> KnightsProvider::EtbDigCandidates(const GameState& s, int contr
 // pairing with this turn's entrant is a separate lever (Q122), measured separately.
 static bool WkSilverbladeOrderEnabled()
 {
-    static const bool on = EnvOn("MTG_WK_SILVERBLADE_ORDER");  // DEFAULT OFF until paired validation
+    static const bool on = EnvOn("MTG_WK_SILVERBLADE_ORDER", true);  // DEFAULT ON after paired validation
     return heurarm::Flag(heurarm::WK_SILVERBLADE_ORDER, on);
 }
 static bool WkPairOrderEnabled()
