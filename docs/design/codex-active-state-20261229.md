@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 19:05 UTC. This is the current handoff; work is **not complete**.
+Updated 2026-12-29 19:20 UTC. This is the current handoff; work is **not complete**.
 The [original handoff](claude-to-codex-handoff-20261228.md) and the preserved
 [full dated history](codex-active-state-history-20261229-1502.md) retain all prior
 evidence and rulings. Historical PASS is never current-source PASS.
@@ -23,6 +23,33 @@ Only active-session timers/waiters/backup are verified; closed-host recovery is 
 Keep the turn active through all dependent stages. Never end merely because a job started.
 
 ## Current execution state (supersedes older chronological entries below)
+
+LATEST19:20: ROOT preserves W3/current PGO and active Curses run unchanged, and
+created separate W4 `.claude/worktrees/curses-upkeep-search-20261229-codex`, branch
+`codex/curses-upkeep-search-20261229`, from clean3e19. ROOT alone writes/builds it;
+continuity_backup acknowledged same-goal coverage. Audit-only elk/precedence fix
+actually applied, pure4-test unittest PASS and diff-check PASS; committed8d8c90946a
+and remote branch independently observed at that exact commit. No W4 build/engine
+or live viewer activity yet. A reviewed isolated two-slot canonical Release build
+may run beside W3's one-worker census tail; future PGO/profiles/formal products
+must be freshly bound to corrected source, never relabeled old evidence.
+Curses sealed Misfortunes fail-to-find proposal in
+`build/scratch/codex-misfortunes-fail-to-find-proposal-20261229/`, PREPARATION
+3a99633f3643c2df1b631774480760ce433fb45ce85c56b3865f87d8c719a4f6,
+patchaf9eb01e1696dfc577025543c71f8b69a17b759464de8bebe9cd2d52f0e20b61.
+ROOT read all proposed production changes/tests and independently rehashed all19
+artifacts. Integrating in W4 only: legal names + failure + separate decline,
+full human prompt including empty legal menu, indexed text-only failure outcome,
+provider-owned decline prune, no forced later-fetch suffix, checked capacity and
+folded/unfolded final-state regression tests. Actual C++/protocol/client/build
+verification still owed. No source-neutrality/breadth/cost claim.
+Curses19:11:49 ownership fire actually audited19:16:42: fresh goal/all4, exact
+runtime/global/protected identities, cleanW3/protected hashes/references, normal
+pressure/ownedSwap0. Analysis still live, gi29 only pending; 39/40 census outcomes.
+Next row ownership19:41:49, separate2h20:41:49. ROOTnext19:33:32/separate20:33:32.
+Curses fallback actual18:59:41 independent2h and19:02:16 ownership events audited
+19:17:03, fresh ACTIVEgoal/all4/exacttimerIDs; next19:22:16/separate20:59:41.
+
 
 LATEST18:57 next-stage amendment: ROOT ran actual current-source static-only viewer
 mapping checks for all3 decks (allcollected0, zero unclassified-param selfguard
