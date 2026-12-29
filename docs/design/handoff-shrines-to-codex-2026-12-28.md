@@ -136,6 +136,8 @@
 
 - The networked static verifier completed with the expected nonzero aggregate result only for missing suite GT in smoke/regression/overnight and the recorded open seed-9111 menu timing flag. Its independent gates passed: 33/33 full coverage, Scryfall mana costs, 1,127-card field snapshot with 24 existing allowlisted divergences, viewer static wiring (six types), suite membership, and provider policy (`shrines-land/logs/shrines/verify_static_network17.log`). The landing ledger records this. The pooled cost gate is building its regression unit target before the batch; memory remains adequate.
 
+- At 08:42 UTC the first cost gate attempt was interrupted (SIGINT to process group `1926582`) during its regression unit-target build: `regression.sh` defaulted to 12 compiler jobs, consumed nearly all 10 GB RAM and 4.6 GB swap, and progressed only 16/34 objects after about 10 minutes. No cost batch had started. All its compiler processes exited and memory recovered. The gate was restarted under the heavy lock with `MTG_BUILD_JOBS=2 MTG_PGO=0`: shell PID `1931074`, session `71784`, log `shrines-land/logs/shrines/cost17b.log`, completion waiter session `56246`; this is the sole current heavy job. The landing network-static ledger commit `c051c5cf8` and perf handoff commit `7c9d39e38` are local; two landing push attempts failed because `github.com` DNS did not resolve, so retry later. Standby was notified.
+
 From the Claude session that analysed Cipher, Panglacial Ramp and Shrines. Written 20:20 UTC. Everything that session was running
 is stopped. Read `CLAUDE.md` first; its rules apply to you too.
 
