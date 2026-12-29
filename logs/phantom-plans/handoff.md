@@ -1,14 +1,41 @@
-# PHANTOM admission folds: handoff (2026-12-28)
+# PHANTOM admission folds: handoff (2026-12-29)
 
-Worktree: `.claude/worktrees/phantom-plans`; branch: `wip/phantom-plans-20261228`.
-Source baseline: `aa9325837`. Measurements and rationale: `logs/phantom-plans/report.md`.
+Worktree: `.claude/worktrees/phantom-plans`; branch:
+`wip/phantom-plans-20261228`. Baseline shared branch:
+`65d037567` (Odometer batch 13). Full rationale and audit:
+`logs/phantom-plans/report.md`.
 
-The candidate folds three known classes of unpayable plan at admission: ritual subsets that cannot fund their ritual or coloured follow-up, Needle Drop without a possible damaged target, and Kaheera fee-plus-cast without enough coloured mana. Each has a default-on A/B flag. The independent mana oracle and `MTG_UNPRUNED` retain their full menus. A subsequent soundness review added guards for land untappers, scalable mana sources (including domain mana and graveyard-land mana), and splice mana. They build and pass the focused tests; play/census remeasurement is pending the large-run slot.
+The candidate folds three known unpayable-plan classes at admission: ritual
+subsets that cannot fund a ritual or its coloured follow-up, Needle Drop with
+no possible damaged target, and Kaheera fee-plus-cast without enough coloured
+mana. Each flag defaults on. Soundness guards decline the ritual fold when a
+land untapper, scaled/domain/graveyard mana source or splice can defeat its
+start-board bound. The independent mana oracle and `MTG_UNPRUNED` keep their
+full menus. A separate `AIEngine` scope fix restores the caller's searched-play
+mode after a nested response engine, removing cross-game thread-state leakage.
 
-Validation so far:
+The corrected Release binary is `build/scratch/phantom/mtg.ph2`. The focused
+PHANTOM and storage-lands units pass; the regression gate passed 992 unit cases
+and 3,405,066 assertions. The light oracle census has PHANTOM 5,425 off to
+4,166 on (−23.2%) with no new flag class. A narrowed relevant heavy pair is
+class-identical (PHANTOM 218 in both arms). The held-out A/B (12 decks × 200
+paired games) gains seven net turns; work-unit ratio 0.9968. Four of its five
+slower games recover their old turns at depth 8, budget 0. Worldfire gi166 is
+a clairvoyance exception: its corrected non-clairvoyant pair both win T5.
 
-- Release engine and focused `mtg-test` builds passed. After the soundness guards, `phantom plans*` passed 8 cases and 226 assertions; the changed storage-lands case passed 90 assertions. Logs: `build/scratch/phantom/{test-build2.log,test-build3.log,unit-phantom2.log,unit-storage2.log,domain2-build.log,domain2-unit.log}`.
-- Light PHANTOM flags: 5,409 off, 4,138 on (23.5% fewer); heavy: 284 both arms. The light oracle's seven extra ORACLE-GAP flags are all one changed Beasts gi33 decision. Cyclone gained six net APPLY-DROP-ORDER flags through changed play. See the report for the full table and the residual mechanisms.
-- Held-out A/B: 12 decks × 200 paired games. Net seven turns gained and work-unit ratio 0.9969. Five slower games: four recover the off-arm turn at d8/b0. Worldfire gi166 is a clairvoyance exception: off T3 vs on T4 with future knowledge, but both reach T5 with `MTG_NC_SEARCH=1` at d8/b0.
+The corrected full `regression.sh --both` completed 334 smoke and 548
+regression jobs, all 860 scenarios, 1,163 strict viewer references with zero
+play drift/enum gap, and both required beats. Expected GT drift remains
+unaccepted. The per-game audit has seven searched slowdowns; six recover at
+depth 8, budget 0. The seventh, Cantrips smoke gi29 T5→T6, is independent of
+the three PHANTOM folds, wins T5 at four times its play budget, and is still
+running at depth 8, budget 0 in `build/scratch/phantom/can29-d8.*`.
 
-Before landing: recheck census/play identity on the corrected source. The new Beasts/Cyclone oracle signatures occur on different off/on starting boards, as documented in the report. Include any adoptable candidate in a normal push-queue batch with the required build, smoke/GT audit and primary reference check. Do not infer a wall-time speedup from the loaded A/B host.
+PHANTOM released the push-queue head at 05:58 UTC so the waiting
+`phase-1-2-deck-analyzer` session could land. Next: finish the Cantrips replay;
+join the queue, wait for head, rebase onto any intervening landing, rebuild,
+repeat the required full gate and changed-game audit, accept smoke/regression
+GT with its regression rationale, run `test/check_gt_logs.py` and the primary
+reference check, then land and watch Windows CI. The existing full-gate result
+and detailed per-game evidence are in the report and
+`build/scratch/phantom/landing3-both.log`.
