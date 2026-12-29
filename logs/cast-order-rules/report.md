@@ -1713,3 +1713,17 @@ the same PGO binary. Critter and Heliod changed
 no win turn in the pilot, while Stompy's CPU cost is substantial for its
 small turn gain. Hydras and Hinata cannot be called validated until the
 slower replays recover or their orders are amended.
+
+## 107. Burn straight Blood-first: current-source isolation queued
+
+The USER asked whether Searing Blood can simply precede Searing Blaze
+in every board, instead of using the conditional ordering. The older
+unconditional `o123b` arm failed the 2HG net-turn bar, but it did not
+hold the later kill-trigger and Eidolon fixes fixed. The default-OFF
+`MTG_BURN_BLOOD_STRAIGHT` trial at `7c01ff146` changes only the Blood
+rank, including when Blood alone kills its target. A matched 1,000
+standard / 500 2HG comparison against current conditional Blood-first
+is queued in `build/scratch/burn-blood-straight-20261229/`. Both arms pin
+the same reviewed Burn order, Eidolon-last rule, broad Light Up rule,
+and generic cast-order prototype OFF. Its result and any slower-game
+replays are pending; the conditional amendment remains under review.
