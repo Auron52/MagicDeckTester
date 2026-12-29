@@ -117,4 +117,5 @@ Defaults confirmed in the tree: `EnvOn("MTG_DUEL_DEATH_RANK", true)` (TurnSolver
 | tag | tip | result |
 |---|---|---|
 | int12b | fe130c9ba | ABORTED at 7/670 (jobs=4): tie order corrected, burst killed by PID, its ninja/cc1plus killed |
-| int12c | e16d3273f | PENDING: marker build/scratch/duel/stage3_stack/burst_int12c.DONE |
+| int12c | e16d3273f | build OK; unit 6198/6199: `duel NC K: the sound bound drops only candidates that can never be picked` FAILED (2 of 4000 random tables) -- real defect: deathrank put Agg::surv into nck::Better and CannotBeat compared the leader against BestCase (surv 0), so exact (1)(2) ties were cut before the DR/land/cost keys. Fixed 637915d5e (BetterOnWinTurns) |
+| int12d | 637915d5e (+ s7fix-ee d69294b60) | GREEN: build OK, unit 6202/6202. Binary build/scratch/land1228/bin/mtg.int12d; frozen in build/scratch/duel/int12_rep (28-game repro batch, prio 2026-12-29 01:50Z) |
