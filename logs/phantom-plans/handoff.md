@@ -29,23 +29,22 @@ turns; work-unit ratio 0.9968. Its five slower games are unchanged from the
 earlier source: four recover at depth 8, budget 0, and Worldfire gi166 is a
 clairvoyance exception (its corrected non-clairvoyant pair both win T5).
 
-The corrected full `regression.sh --both` completed 334 smoke and 548
+The guarded-source queue-head full `regression.sh --both` completed 334 smoke and 548
 regression jobs, all 860 scenarios, 1,163 strict viewer references with zero
 play drift/enum gap, and both required beats. Expected GT drift remains
 unaccepted. The per-game audit has seven searched slowdowns; six recover at
-depth 8, budget 0. The seventh, Cantrips smoke gi29 T5→T6, is independent of
+depth 8, budget 0 on the guarded `mtg.ph4` binary (`landing-replay4.out`).
+The seventh, Cantrips smoke gi29 T5→T6, is independent of
 the three PHANTOM folds, wins T5 at four times its play budget, and is still
 running at depth 8, budget 0 in `build/scratch/phantom/can29-d8.*`.
 
-PHANTOM released the push-queue head at 05:58 UTC for another landing session;
-that session later left without moving the shared branch, and PHANTOM remains
-outside the queue. Next: join the queue, fetch and rebase if origin moved, then
-repeat the required full gate and changed-game audit on the guarded source
-while the Cantrips depth-8 replay continues. Release the queue head if that
-replay remains pending after validation and another session needs to land.
-Accept smoke/regression GT with
+PHANTOM rejoined and is the push-queue head; the guarded-source gate ended
+09:24 UTC. Its expected exit 1 is solely GT drift (15 smoke, 24 regression
+configs); `landing4-gtcheck.log` confirms all 1,948 committed cases
+consistent. No other queue entry was waiting at the last status check.
+Wait for Cantrips' exact replay, or requeue if another session needs the
+head before it finishes. Then accept smoke/regression GT with
 its regression rationale, run `test/check_gt_logs.py` and the fast primary
-reference check, then land and watch Windows CI. The earlier full-gate result
-and detailed per-game evidence are in the report and
-`build/scratch/phantom/landing3-both.log`; the guarded regression unit gate
-has already passed separately (`guarded-regunit-run.log`).
+reference check, land and watch Windows CI. The detailed gate and per-game
+evidence is in the report and `build/scratch/phantom/landing4-both.log`;
+the guarded regression unit gate passed separately (`guarded-regunit-run.log`).

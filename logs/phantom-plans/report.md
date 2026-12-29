@@ -267,9 +267,36 @@ The guarded-source focused units, paired oracle census, held-out A/B and
 targeted Hinata pair completed. Its regression unit target also passed all 992
 cases and 3,405,066 assertions (`guarded-regunit-run.log`). The earlier
 corrected source passed its full game gate and all but one required depth-8
-replay; Cantrips smoke gi29 is still running. Before
-landing, PHANTOM needs the queue-head validation and changed-game audit,
-ground-truth acceptance and a fresh primary reference check.
+replay; Cantrips smoke gi29 is still running. The guarded-source queue-head
+gate and audit are now complete below. GT acceptance and the primary
+reference check remain before landing.
+
+### Guarded-source queue-head gate (2026-12-29, 08:03–09:24 UTC)
+
+`build/scratch/phantom/landing4-both.log` ran the guarded-source `mtg.ph4`
+(`1d37e0e50`) through the full combined smoke and regression gate: all
+334 smoke and 548 regression jobs completed. The regression unit target,
+860 scenarios, 1,163 strict viewer references (zero play drift or enum
+gap), and both required-beat games passed. Expected GT drift made the
+command exit 1: 15 smoke and 24 regression configurations changed;
+`landing4-gtcheck.log` reports all 1,948 committed GT cases consistent.
+No source or GT was changed during this gate.
+
+The guarded-source audit found the same **seven** slower searched games
+as the corrected-source run: smoke 3 slower / 5 faster / 65 same-score
+play changes, regression 4 slower / 10 faster / 202 same-score play
+changes. Depth-0 has smoke 53 slower / 212 faster and regression 54
+slower / 219 faster. The seven slower game keys are Cantrips smoke gi29,
+Cyclone smoke gi65, Worldfire smoke gi25, Beasts regression gi27,
+and Cyclone regression 2HG gi45 plus standard gi8 and gi15.
+
+The other six were rerun as 12 exact-seed paired jobs on **this guarded
+binary** at depth 8, budget 0 (`landing-replay4.out`, manifest
+`landing-replay2.json`). Every on-arm reaches the off-arm win turn:
+Beasts 4/4; Cyclone smoke 5/5, 2HG 3/3, standard 4/4 and 4/4;
+Worldfire 4/4. Cantrips smoke gi29's independent exact depth-8 replay
+remains in flight. Accepting GT and landing still wait on that result,
+the final audit decision, and the primary reference check.
 
 ## Candidate census result (2026-12-28, 21:59 UTC)
 
