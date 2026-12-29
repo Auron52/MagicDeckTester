@@ -70,6 +70,8 @@
 
 - At about 06:06 UTC, with the held-out engine at ~3.7 GB RSS and the perf `TurnSolver.cpp` compiler at ~3.8 GB RSS, MemAvailable fell to ~1.2 GB. I sent `SIGSTOP` to the full-test compile child **PID `1898362`** (test_x_hydras.cpp) to avoid a third CPU/memory growth while the perf object finishes; the full-test shell/ninja and completion waiter cell `985` remain active. **Resume it with `kill -CONT 1898362` as soon as perf build advances past its `TurnSolver.cpp` object or the held-out batch exits.** This is a temporary pause, not a failed build. The perf build and held-out engine remain CPU active.
 
+- At about 06:10 UTC the held-out engine fell to ~2.3 GB RSS with only five long-tail jobs left, restoring >2 GB MemAvailable. I resumed the paused full-test compiler with `kill -CONT 1898362`; `ps` confirmed state `R`. There is **no paused test child now**. Held-out engine PID `1894663` and perf `TurnSolver.cpp` compile PID `1896603` remain CPU active.
+
 From the Claude session that analysed Cipher, Panglacial Ramp and Shrines. Written 20:20 UTC. Everything that session was running
 is stopped. Read `CLAUDE.md` first; its rules apply to you too.
 
