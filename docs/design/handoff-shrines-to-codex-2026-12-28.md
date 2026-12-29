@@ -100,6 +100,8 @@
 
 - At 07:40 UTC the keep pilot reached 120/160 lines. `curve_none` has a second slower searched game, seed 38 T6→T7, in addition to seed 10 T5→T8; it also improves seeds 3, 9, 11, 20, 26, so the matched net is not sufficient to adopt without classifying those regressions. `both` remains four turns faster on three seeds (9, 26, 35) with no slower matched game among 38 complete pairs. Early `min2` outputs match baseline, including seed 3 where it cancels the curve-only gain. Wait for all four arms and replay changed starting hands at greater budget before selecting the profile. Perf build is still active at 16/38.
 
+- At 07:46 UTC the fold/Heights old-behavior mutation check was started in the one-slot small lane: shell PID `1916384`, compile PID `1916404`, script `shrines-land/logs/shrines/mutant17/fold_heights.sh`, log `fold_heights_build.log`, session `66764`, completion waiter cell `1572`. The script compiles a mutant of the current `TurnSolver.cpp` with the two prior fixes removed and runs the two targeted doctests, expecting failure. This does not change tracked source. Keep-rule pilot PID `1908692` and perf build PID `1895603` remain active; do not duplicate them.
+
 From the Claude session that analysed Cipher, Panglacial Ramp and Shrines. Written 20:20 UTC. Everything that session was running
 is stopped. Read `CLAUDE.md` first; its rules apply to you too.
 
