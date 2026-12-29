@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 17:42 UTC. This is the current handoff; work is **not complete**.
+Updated 2026-12-29 18:04 UTC. This is the current handoff; work is **not complete**.
 The [original handoff](claude-to-codex-handoff-20261228.md) and the preserved
 [full dated history](codex-active-state-history-20261229-1502.md) retain all prior
 evidence and rulings. Historical PASS is never current-source PASS.
@@ -114,12 +114,23 @@ and confirms47fdf2cc frozen hash. Prior ROOT-cwd path-resolution audit error pre
 as ROOT-TRAINING-OBSERVATION.ROOT-CWD-ERROR.json; it is not execution evidence.
 Closure-only utility prepared OUTSIDE immutable runtime scope:
 `build/scratch/codex-root-resume-20261229/close_bootstrap_longtail.py` (UNRUN).
+Utility SHA3648752f268041b5ab36d50bec0de508e0e964e7b9c3232a98ee5eb01a1b50c1.
 After actual completioncell2218 result: record real native18254 collection in
 scope/NATIVE-COMPLETION.json with native_session_id18254/completion_cell"2218"/
 actual_collected_exit_code, then run `/usr/bin/python3.12 -B` on that utility.
 It requires typed allzero DONE/noabort, independently rehashes all receipt/training/
 binary/nonempty-profdata maps, checks every sampled owned PID/start closed and
 guard samples/onebaseline/ownedSwap0, and writes ROOT-CLOSURE only on actualPASS.
+LATEST18:04 actualtraining417/424jobs11060/11068outcomes (8games/7jobs remain),
+RSS4598456KiB/available15954868KiB/normalPSI/ownedSwap0/noabort. Actual native18254 /
+completioncell2218 still ACTIVE; no LTO/complete-training verdict yet. ROOT PGO-mode
+ownership timer fire18:00 audited18:01:34, then global18:03:32 audited18:04:13:
+ACTIVEgoal/all4agents/13 exact core/protected/runtime IDs, W3clean3e19 and protected
+bench/viewer hashes stable; oldPW still advancing/no stage4.done. Both audits recorded
+in root ownership-audits.jsonl. Next global ownership AND separate2h18:33:32.
+Backup18:04:11 audited18:04:25/all4+exact runtime/global/protected IDs live; relay979
+current. Next backupownership18:24:11/separate2h19:04:11. Curses18:02 audited18:02:31,
+next18:22:15/separate2h18:59:41. ROOT remains sole owner; all source/proposals frozen.
 ROOT17:33:32 ownership fire audited17:34:14: ACTIVEgoal/all4agents/13exactglobal+
 protected+runtime IDs, W3clean3e19, bench/viewer hashes stable, oldtail advancing.
 Recorded ownership-audits.jsonl; nextownership18:03:32, separate2h18:33:32.
