@@ -18836,7 +18836,20 @@ static int EvalCard(const CardDefinition& def, const GameState& state, int chose
         const int damage = def.params.damage_per_nonbasic_land > 0
             ? NonbasicLandDamage(state, 1 - state.active_player_index, def.params.damage_per_nonbasic_land)
             : def.params.damage;
-        return NetOpponentSwing(def, state, damage) * DMG - penalty;
+        // "EACH PLAYER" DAMAGE HITS US TOO (set8 fix, burn group item 1; S8__EE__MBurn__02 seq 25, S8__MBurn__EE__02 seq
+        // 48). Price of Progress deals twice our own nonbasic count to US as well (ResolveNonbasicLandDamage resolves both
+        // sides), but this term read the opponent's half only: with the opponent on zero nonbasics and our Fiery Islet in
+        // play it scored 0 against the appended pass, and won the main-2 equal-win-turn tie (plan.value, the pass loop's
+        // last key) for 0 damage to them and 2 to us -- the card that later would have dealt 6. The cast's value is the
+        // NET swing, our own damage at the same unit (the NetOpponentSwing convention: life given is life lost). The
+        // reach term (Action::direct_damage) stays the opponent's half: it is what can kill them. ORDER among equal-win-
+        // turn lines only (plan.value and the beyond-horizon greedy's subset value): nothing is removed at any budget, and
+        // a cast that changes the win turn (a prowess / spectacle line) is still found by the win-turn keys ahead of it.
+        // Every other DirectDamage card is untouched (only PoP carries damage_per_nonbasic_land in the shipped pool).
+        const int self_damage = def.params.damage_per_nonbasic_land > 0
+            ? NonbasicLandDamage(state, state.active_player_index, def.params.damage_per_nonbasic_land)
+            : 0;
+        return (NetOpponentSwing(def, state, damage) - self_damage) * DMG - penalty;
     }
 
     if (def.params.spell_mill_opponent > 0 || def.params.spell_exile_opponent_until_mv > 0)
@@ -120413,7 +120426,16 @@ static void AppendSwlIdlePass(const GameState& state, bool is_pre_combat, std::v
     // Appended beside other plans it is the PASS, never a greedy land play (a drop still open here means the
     // provider folded the no-land family away -- NoLandPlanDominated -- and the pass outranks that prune).
     // The lone-pass case keeps its historical Plan{}.
-    if (idle_at > 0) { candidates.back().land_decided = true; }
+    // ITS VALUE IS 0, THE ENUMERATED CAST-NOTHING PLAN'S (set8 fix, burn group item 1b). Plan::value defaults to -1, the
+    // "nothing castable" sentinel, and the appended pass kept it, while the enumerator's own cast-nothing plans (the
+    // no-land pass of the DEFER branch, each land-only baseline) carry value 0 (an empty action sum). plan.value is the
+    // pass loop's last key, so the sentinel made "do nothing more" lose every exact tie it reached against a plan
+    // valued -1 -- precisely the plans valued -1 ON PURPOSE to lose that tie: a burn pin aimed at our own side and an
+    // exile of our own permanent (the s7fix burn item 2 / ee item 4 eval -1), each listed before the pass and so kept on
+    // the tie. It also kept the pass out of IdleBeforeNegativeWinner's cast-nothing set (value >= 0). A plan valued >= 0
+    // keeps every tie it had (the comparison is strict and the pass comes last), so only those deliberate -1 plans move.
+    // ORDER among exact ties only; the pass and its axis clones (copied from it below) stay scored as before.
+    if (idle_at > 0) { candidates.back().land_decided = true; candidates.back().value = 0; }
     // A pre-combat pass gets every sub-decision axis an enumerated plan would (the no-dig twin and
     // every pin it carries into this turn's combat and beyond -- AppendIdlePassAxes); a post-combat
     // one only its no-dig twin (its combat is over).
