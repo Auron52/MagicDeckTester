@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 10:28 UTC. This is the short current-state index for
+Updated 2026-12-29 10:43 UTC. This is the short current-state index for
 [the original handoff](claude-to-codex-handoff-20261228.md), whose historical evidence
 and unresolved requirements remain authoritative. This workflow is **not complete**.
 
@@ -19,6 +19,71 @@ engine HOLD after completing development play/replay; its formal gate remains op
 No duplicate global owner, engine launch or shared push. ROOT holds the push lease.
 
 ## Running work and exact next transition
+
+**10:43 current owner action — third global-pressure failure preserved:** no new
+baseline engine or build running. Actual attempt4 aborted10:38:57 after2448guard
+samples, globalPSIsome/full.18/.18, own223,096KiB/swap0/free16,211,684KiB,
+hostswapdelta−820KiB. Entireguardpeak670,316KiB/minfree14,881,920KiB/ownswap0;
+observerpeak680,296KiB. DONE125/99/99/errorcanonicaldriverfailed. Setup repair
+worked/provider0/0/actualCPU20 analyzer; this is a third GLOBALPSI failure, separate
+from A3 setup failure, and lowering workers did not prevent it. Lastcompleted
+slowgamegi6, not the earlier gi8 boundary; elapsedguard621.667s, not identical14min.
+ROOT1295runner/1287watchers collected/naturalclosure; all exactowned IDs andobserver
+1611652 absent. Assets unchanged. Failureclassification
+c6b7af21bad947abcb97bf6a36eb19dfc09648c98772f0c0815bb785b6be8d36.
+ImmutableCOPYONLY A4 `S/failed-attempts/Triple-Triad-oneworker-hostPSI-20261229-103857/`
+55files+seals, ARCHIVE76efccd23ea381b5ad8615620f332c6ff0e0b253763917644864f24cb0ee7758,
+COMPLETE06f8da2bf61aa266f13c785b060c9e7527da8bfc348111b29966b95e9a8006f9.
+Canonicalclosedpaths retained; no retry/relocation/newactivation. A1/A2/A3/old7f55/
+setup2ce remain unchanged. All existingPW candidates ineligible for actualuse.
+
+Donate diagnosticbuild prepared8c989d... received bounded independentcode-only
+PASS, but NEVER RELEASED/LAUNCHED. Its protected-baseline noabort preflight now
+correctly rejects A4failure; preparation is stale for runtime. No build retry,
+compiler, simulator or profile change. Isolatedobservationalsourcepatch retained.
+ROOT now runs ONLY read-only pressure attribution: exact command
+`taskset -c 26 python3 /absolute/D/pressure_observer.py`,
+D=`build/scratch/codex-donate-witness-build-20261229`, PID1615749/start18928038/
+native48217; ROOTsolecompletion1326 yielded/waitverified. Scriptrecords900s at1sec
+(or oldPWnaturalcompletion): synchronizedhost/cgroupPSI/counters/events/limits,
+allvisibleprocessmajorfaultdeltas and exactoldPWstatus/IO. No signals,tuning,cache
+intervention or engine/build. Actualsamples20verified10:42:04. HostfullPSItotal
+rose21,960microseconds afterA4failure beforethatpoint, with no new ownedengine/build;
+this alone doesnotidentifycause. Currentcgroupunbounded/events0. Review attribution
+and whether exactglobalPSIcutoffs are ROOTchoices versus userrequirements before
+any newly reviewed allocation. CurrentRAM/swap safety unchanged. No fifthbaseline.
+Backupglobal716verified10:39:41; ROOTtimer11:03:33/separate12:33:33 coversobserver.
+Closed-hostcontinuationunavailable; keepROOTturnACTIVE. Next: inspectobserverpulse
+correlation and actualoldPWnaturalprogress, then evidence-basedresourcereview.
+
+**10:38 actual baseline and Donate build preparation:** attempt4 STARTED10:28:33,
+providerCPU20 session1611653/guard1611654 naturally closed0/0; analysisroot1611666/
+start18849141, guard1611667/same, PGOanalyzer1611719/start18849289 allCPU20.
+Guard2140 at10:37:39 own227,620KiB/swap0/free15,547,440KiB/globalPSI0/noabort.
+Canonical1000card scoring underway; no product completion yet. ROOT1287/1295 sole
+native consumers live; backup file713 actual verified10:34:11. ROOT10:33:32
+ownership AND separate2h events audited10:34:16 with ACTIVEgoal/all4agents/
+12exactidentities. Next ROOTownership11:03:33/separate12:33:33.
+
+ROOT created isolated `.claude/worktrees/donate-order-repair-20261229-codex`,
+branchwip/donate-order-repair-20261229-codex fromd889/4e60; checkout1612974/
+start18869129/native71019 completed0, soleROOT1309 collected. Observationalpatch
+b41acd98e4778bddc6401100fea674aee47491bbd45b71ad98e41fecb1193be1 applied ONLYthere,
+TurnSolverf70fa30d2bdd4964d019b59f2cb63412659e52433ba98a662d10f276e4764cf9.
+No policy/default change or runtime validation. Scratchprivatebuild preparation
+`build/scratch/codex-donate-witness-build-20261229/PREPARED.json`
+8c989d8af0c85a6328177066b2e9d1cc85737cff792b19a3b2041a618f0ce4e5 binds489sourcefiles
+and5recipes. Derives exactacceptedSsupervision; CPU24/cap6GiB/floor10GiB stricter,
+adds currentbaselineIDs toprotectedset, allswap/PSI/liveness/ownedkill unchanged.
+ACTUAL harmlessCPU24/cap6 guard→Pythonchild→naturalclosure PASS/IDsclosed.
+No build yet; backup independentread-only review+freshROOTrelease pending.
+Planned exact command: `bash /absolute/PRIMARY/scripts/box_lane.sh --slots 1
+--cap-gb 6 -- taskset -c 24 python3 /absolute/D/run.py`, cwdnewW. Child ONLY
+`bash /absolute/newW/build.sh release -- --target mtg`; compile1 exception for
+measured4GiB-heavyTU and existingoldPW/Triple. Fresh14GiB admission/continuous10GiB
+free floor/owncap6GiB; onguardfailure preserveandreview, no blindretry. ROOTtimers,
+backup and exact nativecompletion must coverbuild; no closed-hostguarantee.
+W/PRIMARYsource, baselinePGO/assets and protecteduserfiles unchanged.
 
 **10:28 actual attempt4 launched:** ROOT release4bc5055a614b22624283dd15f27ac84b42b08be12490c573ecea6c3cdbe9e96c,
 activationc20ec6f102c1e61036a47024a6c34b52131fa45961b4aa215be1f177e11cf280.

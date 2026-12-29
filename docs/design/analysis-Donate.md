@@ -184,6 +184,34 @@ Next attribution: actual per-cast/payment/continuation witness and final root
 comparison/depth, then a motivated full-order repair and measured validation.
 Full-order repair, held-out validation and complete USER review remain owed.
 
+Four further fallback/census replays also completed0 and retained the exact
+opening/mulligan/result/turns/seed of their controls; all8 input pins match.
+`fallback-diagnostics/ROOT-RESULTS.json` SHA
+ddc68a9e547bf2f584f81fd69076932c5e36ba1dab47faec6da5511362aa6832.
+The census is TSV despite its .jsonl extension. Both81024 arms and94026 generic
+use a nonempty Hybrid current-turn line with no fresh real T1 fallback.94026
+draft instead enters the fallback, completes subdepth0/1 and ranks no-win leaf
+quantities: first Ponder beats five alternatives on leaf quantity, passes on
+plan value, and an exact-tied Ponder by incumbent order. This attributes the
+immediate selection, not the earlier nested Cruise/Blood execution difference.
+TRACE_SOLVE can disable nested tie pruning, so realized-game equality does not
+certify identical internal exploration or canonical cost. The fourth log has
+four trace headers; an earlier claim of silence in allfour was corrected.
+Independent `FALLBACK-ANALYSIS.md` SHA
+9d3dae78691ed63215c8e45a2c200a4f3334735b8d79818dc3ec20ace7ecd516.
+
+The next prepared diagnostic is a temporary, observational TurnSolver patch,
+`build/scratch/codex-donate-nested-cast-witness-proposal-20261229/`, patch SHA
+b41acd98e4778bddc6401100fea674aee47491bbd45b71ad98e41fecb1193be1.
+It reuses the existing root-simulation/seed selectors to print the actual
+post-order dispatch, physical cast attempts, existing payment results,
+committed delve costs, continuation choice and scope exit for the two first
+divergent Cruise/Blood contexts. It adds no trial apply, policy flag or tie-prune
+change. The proposal is not compiled or runtime-validated yet. ROOT is creating
+the separate diagnostic checkout `donate-order-repair-20261229-codex` from frozen
+4e60 source; W/PRIMARY source and the running Triple baseline remain unchanged.
+No order repair or adoption follows from this preparation.
+
 Independent40-trace review `codex-donate-completed-pair-review-20261229/ACTUAL-PAIR.md`
 SHA d726c4cdf28aa7dbcb93b7416ae73bb61961257b620e2b9c38679c385bcc3ac6;
 read with `ADDENDUM.md` SHA10c777cec8faf790844979ab2ef56a466dd563a8236298308ebf8673963b57f5.
