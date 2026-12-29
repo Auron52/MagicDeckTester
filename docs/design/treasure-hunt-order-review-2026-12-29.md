@@ -1,7 +1,8 @@
 # Treasure Hunt cast order: current-list proposal (2026-12-29)
 
-**Status:** complete draft for USER review; implemented behind default-OFF
-`MTG_TH_CAST_ORDER` for measurement. It has not been validated or approved.
+**Status:** complete draft for USER review; the cast portion is implemented
+behind default-OFF `MTG_TH_CAST_ORDER` for measurement. The full action
+order has not been validated or approved.
 This replaces the cast portion of the 2026-10-14 draft, whose land-drop
 repair has since shipped separately.
 
@@ -22,10 +23,15 @@ The land drop remains a separate search decision. The USER-reviewed rule
 holds it until after Treasure Hunt or Throes when those can be cast without
 it. The depth-zero held-drop replay and provider hook mentioned as pending
 in the October draft are now implemented (`MTG_DRAW_HELD_DROP_REPLAY`,
-`TreasureHuntProvider::LandDropAfterDrawEngine`). This draft does not
+`TreasureHuntProvider::LandDropAfterDrawEngine`). The cast arm does not
 change either rule. When the proposed full cast order cannot be paid,
 the existing payable-order fallback may choose another legal order;
 the table is the preferred order, not a ban on those casts.
+
+The depth-zero hold hook currently recognizes a payable Treasure Hunt,
+but not a Throes-only hand. The searched strict-flood gate handles
+Throes at depth above zero. Extend the depth-zero hook before calling
+the full land-and-cast action order implemented.
 
 The current static `--cast-order-report` prints a generic "land first"
 line for this deck because Treasure Hunt is not classified as an ideal

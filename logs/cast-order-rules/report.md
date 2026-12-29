@@ -1752,7 +1752,11 @@ check is queued at `build/scratch/treasure-hunt-order-current-20261229/`
 using the CAST Release build. The generic cast-order prototype is OFF
 in both arms. This replaces the older pre-batch-11 evidence; focused
 payable-fallback checks, any slower-game replays, and the mana oracle
-census remain before adoption.
+census remain before adoption. The static `--cast-order-report` prints a
+generic land-first line despite the payable Treasure Hunt hold hook, and
+the depth-zero hook does not yet hold for a Throes-only hand. The latter
+is an implementation gap in the complete action order, separate from
+this cast-arm paired comparison.
 
 ## 110. Critter and Heliod: neutral-pilot orders enter held-out check
 
