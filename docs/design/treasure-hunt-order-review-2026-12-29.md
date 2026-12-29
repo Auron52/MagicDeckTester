@@ -27,6 +27,12 @@ change either rule. When the proposed full cast order cannot be paid,
 the existing payable-order fallback may choose another legal order;
 the table is the preferred order, not a ban on those casts.
 
+The current static `--cast-order-report` prints a generic "land first"
+line for this deck because Treasure Hunt is not classified as an ideal
+cantrip. That line does not describe the provider's payable-draw hold
+condition. The focused play check below must establish the actual land
+timing; the report wording is a separate display gap.
+
 Treasure Hunt and Throes are opaque breakpoint spells, so ranking alone
 would do nothing. The proposed arm also opts this provider into
 `OrderOpaqueCastsByRank` in both apply paths. The October probes found
