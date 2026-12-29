@@ -196,6 +196,15 @@ preceding source commit and must be rechecked if the guards change their decisio
 
 The first four rows are the candidate's targeted set. The other rows require separate work after this branch's verdict; this change does not claim to remove all PHANTOM flags.
 
+The corrected-source on-arm light census plus the narrowed heavy pair still
+contain 668 first-drop land/permanent activations: Myriad Landscape 351
+(Cyclone 326, Shades 25) and Contested Cliffs 317 (Beasts). Cyclone has 26
+Myriad drops where the proposed plan also plays Myriad Landscape, but 300
+occur with a different or no land drop. These are the next activation cluster
+to diagnose at its admission site; the same-land observation alone does not
+explain the larger group. The narrowed heavy pair excludes Snow, so this
+count says nothing about the earlier Scrying Sheets flags.
+
 ## Admission sites and candidate
 
 - `SubsetRitualPhantom` in `TurnSolver.cpp`, called at both the greedy solve and plan enumeration subset gates, declines only when a ritual cannot be funded from an optimistic supply bound, or its fixed-colour float cannot pay the plan's other coloured pips. It includes possible library/hand funders after a draw; unfamiliar effects decline the fold through `ritual_fold_inert` in `CardDatabase.cpp`. Flag: `MTG_RITUAL_PHANTOM_FOLD`, default on in the candidate.
