@@ -17105,7 +17105,7 @@ bool TreasureHuntProvider::ShouldCastDrawEngine(const GameState& s, int controll
     return false;
 }
 
-// ---- TreasureHuntProvider::LandDropAfterDrawEngine: "Treasure Hunt before the land drop" (depth 0) ------
+// ---- TreasureHuntProvider::LandDropAfterDrawEngine: draw engine before the land drop (depth 0) ------
 // The depth-0 half of the deck's land rule (the USER's "don't play a land BEFORE TH/Throes; the
 // after-play is a search decision", docs/design/th-keep-model-overmulligans-th-hands.md). When a
 // Treasure Hunt in hand is castable from the board's mana WITHOUT the drop and no enabler is out --
@@ -17117,8 +17117,7 @@ bool TreasureHuntProvider::ShouldCastDrawEngine(const GameState& s, int controll
 //
 // Moved here from AIEngine::TakeTurn's pre-combat land block 2026-10-14 (USER: engine-side deck rules
 // move into their deck's provider), byte-identical. The engine block (2026-06-10) priced the cast as a
-// literal {1}{U}; this reads the card's own cost, which is that same {1}{U} for Treasure Hunt, the only
-// DrawUntilNonland card in cards.json.
+// literal {1}{U}; this reads each card's own cost, including Throes of Chaos's {3}{R}.
 bool TreasureHuntProvider::LandDropAfterDrawEngine(const GameState& s, int controller) const
 {
     for (const Permanent& p : s.battlefield)
@@ -17132,8 +17131,8 @@ bool TreasureHuntProvider::LandDropAfterDrawEngine(const GameState& s, int contr
     for (const Card& c : s.players[controller].hand)
     {
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
-        if (!d || d->tmpl != CardTemplate::DrawUntilNonland) { continue; }
-        return avail.CanPay(d->card.m_mana_cost);
+        if (!d || (d->tmpl != CardTemplate::DrawUntilNonland && d->params.cascade_max_mv <= 0)) { continue; }
+        if (avail.CanPay(d->card.m_mana_cost)) { return true; }
     }
     return false;
 }
