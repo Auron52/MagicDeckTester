@@ -1835,6 +1835,10 @@ public:
                "creature's damage is not deferred to the next turn. Any 'provably winless this turn' "
                "bound that ignores the double-strike activation is simply wrong." }; }
     const char* Name() const override { return "WhiteKnights"; }
+    int CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    const char* CastOrderTierName(int rank) const override;
+    int SoulbondPartner(const GameState& s, int controller, const Permanent& source,
+                        const std::vector<int>& candidate_bf_indices) const override;
     // The USER-settled WhiteKnights cleanup-discard rule (2026-10-09,
     // docs/design/whiteknights-discard-policy.md): the Knights curve rule plus the extras -- Swords /
     // Unexpectedly Absent shed first, Sol Ring and Remote Farm count as mana (one source each toward the

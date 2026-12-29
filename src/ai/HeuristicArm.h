@@ -1290,6 +1290,7 @@ enum Slot : int
     CAST_ORDER_RULES_LIST_SKIP,// MTG_CAST_ORDER_RULES_LIST_SKIP  PROTOTYPE (approval item 11, default OFF): a cast-order rule (a)/(b)/(c) never moves a cast past one the deck provider's OWN list puts first (TurnSolver::ApplyManaCastOrderRules, CorListFixes: the provider's strict rank differs from the generic tier's, or both ranks are the provider's own). =0 -> as before
     CAST_ORDER_RULES_SHORT_EXTORT,// MTG_CAST_ORDER_RULES_SHORT_EXTORT  PROTOTYPE (Shades gi227, default OFF): ONLY-SHORT's "does the given order pay" walk also makes the extort payments the apply will make (the plan's pin / pay-spare, ResolveExtortTrigger on the walk's board); the given order is kept only when it pays and drains at least as often as the rules' order. =0 -> the plain walk
     PO_PRODUCER_PAYOFF_KEEP,  // MTG_PO_PRODUCER_PAYOFF_KEEP  PROTOTYPE (Cantrips family-off finding, default OFF): the payable-order decider's credited-producer domain is not admitted by a CANTRIP producer (Manamorphose) placed after a same-plan cast-trigger payoff permanent (Guttersnipe / Fiery Inscription / Talrand), so the decider no longer hoists it over the payoff its cast was arranged to trigger. =0 -> as before
+    WK_SILVERBLADE_ORDER,     // MTG_WK_SILVERBLADE_ORDER  WhiteKnights Q121/Q123: conditional Silverblade slot and ready-creature tie. DEFAULT OFF until paired validation
     COUNT
 };
 
@@ -2524,6 +2525,7 @@ inline const char* Name(int slot)
         "MTG_CAST_ORDER_RULES_LIST_SKIP",
         "MTG_CAST_ORDER_RULES_SHORT_EXTORT",
         "MTG_PO_PRODUCER_PAYOFF_KEEP",
+        "MTG_WK_SILVERBLADE_ORDER",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
