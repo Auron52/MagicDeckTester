@@ -140477,7 +140477,16 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
     {
         const TurnSolver::Plan& p = pre_view.At(pre_i, pre_syn);
         const int p_pos  = static_cast<int>(pre_i);
-        if (idh_pending && p_pos > idh_rot) { break; }   // every lower-index plan was tried: the held end stands
+        // Every lower-index plan was tried: the held end stands -- unless it spent our life and its cheaper twins are
+        // still owed (the life-twin hold, life_hold_root): then the scan goes on for those twins only (life_past_idh).
+        bool life_past_idh = false;
+        if (idh_pending && p_pos > idh_rot)
+        {
+            if (!(life_hold_root && best_twin_valid && best_twin.life_lost > 0 && best.win_turn > state.turn_number
+                  && best.win_turn <= max_turns))
+            { break; }
+            life_past_idh = true;
+        }
         const int p_sidx = idh_static_idx(p_pos);
         // Stable root rule: once the hinted plan (position 0) is scored, the lower-index plans keep the static
         // tie-break iff its win turn got worse than one pass ago (or it found none).
@@ -140780,7 +140789,7 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
         // THE LIFE-TWIN HOLD (life_hold_root): under a held in-horizon win only the incumbent's twins (the same plays,
         // SpellsKey) are owed; anything else could only tie, and a tie keeps the incumbent. Not applied, as the progress
         // tie's skip.
-        if (life_pending && p_tkey() != best_twin.key)
+        if ((life_pending || life_past_idh) && p_tkey() != best_twin.key)
         {
             if (rec_vals) { node_vals.push_back(max_turns + 1); }
             if (beam_here) { --_beam_i; }
@@ -141571,7 +141580,7 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
         }
         // THE LIFE-TWIN HOLD, after the apply: a plan with the incumbent's plays that did not spend strictly less of our
         // life (or realised something else: a drop, another cast count, a dig) can only tie, and a tie keeps the incumbent.
-        if (life_pending && !life_tie())
+        if ((life_pending || life_past_idh) && !life_tie())
         {
             if (rec_vals) { node_vals.push_back(max_turns + 1); }
             if (beam_here) { --_beam_i; }

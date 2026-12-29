@@ -6,11 +6,13 @@
 // dropped (a shock paid untapped, a painland, Turntimber's 3-life face, a basic), whether a fetch is cracked and for what.
 // Concretely (SpellsKey): every declared action except the land drop (PlayLand) and the land-search activations (fetch
 // cracks) -- each as its kind, card, X, tutor target and every root-decision axis nck::AppendActionAxes names -- plus the
-// plan-level choices that are not about the mana base (dig, tutor pick, sacrifice pins, reflection / attack-hold pins,
-// the tap and freshness modes, the banked-hold and dork-release variants), plus whether a land is dropped at all. An
+// plan-level choices that are not about the mana base (tutor pick, sacrifice pins, reflection / attack-hold pins, the tap
+// and freshness modes, the banked-hold and dork-release variants), plus whether a land is dropped at all. (The DIG is
+// compared as realised, RootCost::dug, not as declared: s9fix-life2 item 2.) An
 // Aura's target that is one of OUR LANDS is keyed as "a land" (Utopia Sprawl on the Temple Garden just played vs on the
 // Forest just played is the same play on a different mana base); any other target keeps its number. Both plans must
-// also have realised the same thing at their root apply: the same dropped-cast status and the same number of spells cast.
+// also have realised the same thing at their root apply: the same dropped-cast status, the same number of spells cast and
+// the same dig (whether the apply's cycle / sac-to-draw loop ran).
 //
 // THE RULE: among life twins that the search scores EXACTLY equal (same win turn, same own-death status, same graded leaf
 // where it is live), the one that spent less of our life this turn ranks first -- ahead of Plan::value, whose only
