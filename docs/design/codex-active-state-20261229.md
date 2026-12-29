@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 06:20 UTC. This is the short current-state index for
+Updated 2026-12-29 06:53 UTC. This is the short current-state index for
 [the original handoff](claude-to-codex-handoff-20261228.md), whose historical evidence
 and unresolved requirements remain authoritative. This workflow is **not complete**.
 
@@ -31,9 +31,10 @@ PGO has 424 canonical jobs / 11,068 games, with manifest SHA256
 `47fdf2cca7b0ca7f4b31698044eaefcedc47a461846c8783c7abeee66344f96f`.
 The measured RAM exception uses two actual training workers, 3 GiB RSS cap,
 2048 MiB soft budget, and one compiler/LTO worker while the inherited PW run lives.
-At 06:01:45, 927 completion records were observed; all ten registered process
-identities were live, available RAM 15.21 GiB, PSI full avg10 zero, no abort marker.
-Counts can pause during expensive individual games; inspect CPU and heartbeat state.
+Training exited naturally at06:49 after all11,068 outcomes. Independent read-only
+verification confirms every424 manifest jobs/counts/gi/horizon/mean plus full current
+stdout row grammar; receipt training.readonly-verified.json. Canonical profile-use/LTO
+build is now running (7/32 steps at06:51:58), no abort/DONE or PGO adoption yet.
 
 | Role | PID | `/proc` starttime |
 | --- | ---: | ---: |
@@ -50,9 +51,13 @@ Counts can pause during expensive individual games; inspect CPU and heartbeat st
 
 Read-only current check:
 `python3 build/scratch/codex-decks-linear-20261229-pgo-r4/status_snapshot.py`.
-ROOT's completion relay is functions cell735; timer relay695; backup relay603.
+Training PID1533385 is now closed as expected; other identities remain the current
+phase's targets. ROOT's completion relay is functions cell735; timer relay695.
+Backup's own relay603 ended on training closure and was replaced by verified618,
+which accepts the expected build transition and still watches remaining processes.
 ROOT progress observer PID1548021/start17184797/native71359 is owned by relay846.
-Public relay887 reads its progress.jsonl every45 seconds and has been wait-verified
+Public relay909 replaced only file-reader887 after training ended, to report build
+steps rather than missing CPU fields. It reads progress.jsonl every45 seconds, verified
 emitting actual facts; it consumes no native session. Do not concurrently consume another
 relay's native session. The observer starts, stops and adopts nothing.
 
@@ -80,6 +85,17 @@ These are proposals, not proof that the complete current run fits or finishes.
 Reviewed affinity reaches analyzer/provider/diagnostics and explicit discard workers.
 Pin all eleven required recipe/proof files, including affinity.synthetic.json and
 RESOURCE-PROPOSALS.json. Do not bypass fail-closed verification or auto-adopt.
+
+To avoid an unnecessary wait if PGO finishes before inherited PW, Curses agent owns
+ONLY new `curses-overlap-proposal/` beneath baseline scratch: a concrete unactivated
+Curses-only2CPU/soft2048/cap3 alternative, with all canonical samples/depth/diagnostics
+unchanged, next-big serialization and an independently supervised owned-process
+guard (conservative6GiB available-RAM floor). ROOT must independently review before
+changing any default recipe or launching. No overlap is authorized by that proposal
+alone, no current-source1000-game completion/safety claim, no blind retry. Existing
+32/cap18 default and old-PW-end prerequisite remain in force pending that review.
+Correction from exact source comparison: Tier1Ledger.h and MemBudget.cpp match
+old Curses1e2d98227 success; no Tier1 increase occurred since that8/cap4 success.
 
 After validated final profiles are adopted, ordinary canonical PGO must be retrained
 against the changed assets. `build/scratch/codex-decks-formal-quality-20261228/`
@@ -145,8 +161,10 @@ candidates after CRLF normalization, but check for new edits before landing.
 Reference files are commit-only; promptly protect any new viewer references on origin.
 
 Native ownership timers check at most30 minutes, with independent two-hour timers
-and completion waiters. At this checkpoint next ROOT06:03:33, backup06:04:11,
-PGO phase06:23:48; independent status06:33:33/07:04:11/06:53:48 respectively.
+and completion waiters. ROOT06:33:33 owner AND separate two-hour events inspected
+06:34:10, goal reverified ACTIVE; inherited PW passed900/1000 and noDONE.
+Next ROOT07:03:33/separate08:33:33; backup07:04:11 (also separate two-hour);
+PGO phase06:53:48 (also separate two-hour), whose actual fire must be inspected.
 They and the acknowledged standby are verified **active-session mechanisms only**.
 
 Closed-conversation continuation was tested and **is unavailable on this host**.
