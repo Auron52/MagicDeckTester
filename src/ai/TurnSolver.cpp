@@ -1678,6 +1678,36 @@ static bool FsDroppedLosesTieOn()
     static const bool on = EnvOn("MTG_FS_DROPPED_LOSES_TIE", true);
     return on;
 }
+// MTG_DEDUP_CLEAN_REP (DEFAULT ON; =0 restores "the first candidate to reach a post-apply state represents it"): set8
+// s8fix-cyc item 3. The enumerator is deliberately OPTIMISTIC (MTG_RITUAL_SEQ_CREDIT=1: a ritual's float is credited
+// even where the ritual cannot be paid), so "Scalding Tarn + Seething Song + Brainsurge" on two lands is a candidate;
+// its apply drops both casts and reaches exactly the state of its honest subset. SolveWithLookahead's post-apply dedup
+// then kept whichever applied FIRST -- the busier, higher-value plan, i.e. the one that drops -- and skipped the honest
+// twin before it was scored, so MTG_DROPPED_LOSES_TIE (which prefers the plan that makes its casts on an exact tie) never
+// saw the pair: the no-win fallback committed a plan whose casts the real board cannot make (S8__MBurn__Cyclone__01 r2,
+// S8__Cyclone__MBurn__02 r4, the Cyclone-Stompy/Merfolk "unpayable Song" instances; [exec-drop] then had to re-solve).
+// Now a candidate that reaches an already-seen key WITHOUT a drop, where the kept candidate DROPPED, is scored instead
+// of skipped (once per key), and the existing tie key hands it the tie: same state, same score, and it does what it
+// says. Nothing is removed and no line becomes unfindable; the cost is at most one extra (transposition-shared)
+// rollout per dropping representative. Every candidate, every deck: wherever a dropping plan represents a state, its
+// honest twin is the better representative.
+static bool DedupCleanRepOn()
+{
+    static const bool on = EnvOn("MTG_DEDUP_CLEAN_REP", true);
+    return on;
+}
+// The honest-representative decision at a dedup collision (pure; unit-tested): score the repeat iff it dropped no cast
+// and the kept candidate for `key` did -- at most once per key (the entry is consumed).
+template <typename KeySet, typename Key>
+static bool DedupCleanRepTakes(KeySet& drop_rep_keys, const Key& key, bool repeat_dropped)
+{
+    if (repeat_dropped) { return false; }
+    return drop_rep_keys.erase(key) != 0;
+}
+bool DedupCleanRepTakesForTest(std::unordered_set<int>& keys, int key, bool repeat_dropped)
+{
+    return DedupCleanRepTakes(keys, key, repeat_dropped);
+}
 // A line whose root plan a wave variant (or any unmeasured route) took: its realised cost is not known.
 static inline void ClearRootCost(TurnSolver::SearchLine& l)
 {
@@ -149022,6 +149052,9 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         bool bp_variants_here = cands.Lazy();   // every lazy entry (put-back clone, look-top variant) is PlanDupSkippable
         for (const Plan& p : candidates) { if (bp_variants_here) { break; } if (PlanDupSkippable(p)) { bp_variants_here = true; break; } }
         std::unordered_set<TranspositionTable::Key, TranspositionTable::KeyHash> bp_seen_states;
+        // THE HONEST REPRESENTATIVE (DedupCleanRepOn): the post-apply keys whose first (kept) candidate DROPPED one of its
+        // own declared casts. A later candidate that reaches the same key without a drop is scored rather than skipped.
+        std::unordered_set<TranspositionTable::Key, TranspositionTable::KeyHash> drop_rep_keys;
         LandTwinSet bp_twins;   // P5b-3: the land-order twins beside it (see LandTwinSet)
         // The bounce fold (see BounceFoldMemo), wherever the post-apply dedup it replaces runs.
         BounceFoldMemo bounce_fold;
@@ -149950,8 +149983,19 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                     ((reframe_seen.count(ek) != 0 || bp_seen_states.count(ek) != 0)
                          ? g_put_bounce_verify_ok : g_put_bounce_verify_bad).fetch_add(1, std::memory_order_relaxed);
                 }
-                if (CandDedupActive() && !reframe_seen.insert(EotHoldFoldKey(BuildDedupKey(copy), plan)).second)
-                { ++candidates_done; continue; }
+                // A candidate whose apply came off a shared combat-pin state applied nothing itself, so root_drops cannot
+                // describe it: it never takes part in the honest-representative rule.
+                const bool clean_rep_live = DedupCleanRepOn() && cp_shared == nullptr;
+                if (CandDedupActive())
+                {
+                    const TranspositionTable::Key rk = EotHoldFoldKey(BuildDedupKey(copy), plan);
+                    if (!reframe_seen.insert(rk).second)
+                    {
+                        if (!(clean_rep_live && DedupCleanRepTakes(drop_rep_keys, rk, root_drops)))
+                        { ++candidates_done; continue; }
+                    }
+                    else if (clean_rep_live && root_drops) { drop_rep_keys.insert(rk); }
+                }
                 // The post-apply key, through the combat-pin share's prefix cache when it can be: a
                 // cached base banks its prefix, a sharing variant finishes the base's prefix with its
                 // own pins (EXACT -- see BuildDedupKeyBeforeLandSearchPins). Anything else: the full key.
@@ -149979,8 +150023,15 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 // P5b-3: the exact key as always; a land-order twin is a duplicate only of an uncut evaluation.
                 if (bp_variants_here
                     && [&] { const TranspositionTable::Key raw = post_apply_key();
-                             return LandTwinDup(bp_seen_states, bp_twins, copy, raw, EotHoldFoldKey(raw, plan),
-                                                [&](const TranspositionTable::Key& k) { return EotHoldFoldKey(k, plan); }); }()
+                             const TranspositionTable::Key exact = EotHoldFoldKey(raw, plan);
+                             // The honest representative (see drop_rep_keys): an EXACT repeat of a key whose kept
+                             // candidate dropped a declared cast is scored when this one dropped none.
+                             if (clean_rep_live && bp_seen_states.count(exact) != 0
+                                 && DedupCleanRepTakes(drop_rep_keys, exact, root_drops)) { return false; }
+                             const bool dup = LandTwinDup(bp_seen_states, bp_twins, copy, raw, exact,
+                                                [&](const TranspositionTable::Key& k) { return EotHoldFoldKey(k, plan); });
+                             if (!dup && clean_rep_live && root_drops) { drop_rep_keys.insert(exact); }
+                             return dup; }()
                     && PlanDupSkippable(plan))
                 {
                     if (plan.bp_choice < 0) { g_axis_dup_skips.fetch_add(1, std::memory_order_relaxed); }
@@ -150304,6 +150355,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 && !(plan.value > pass_best.value)
                 && !(own_life_tie && own_after > pass_best_own)   // WP-L 3: it can win a tie on our life
                 && !(life_leaf && own_lcost < pass_best_lcost - life_leaf_thr)   // Q3: ...or on its life's danger
+                && !(DroppedLosesTieOn() && pass_best_drops && !root_drops)       // ...or on making its casts
                 && (pass_best_inf >= 0 || !state.inf_life_possible || !leafeval::InfWinTie()))
             {
                 if (pass_best_win <= copy.turn_number)
@@ -151005,23 +151057,49 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
     // nothing was committed. DEFAULT ON; MTG_OWN_DEATH_RANKS_LAST=0 restores front().
     {
         static const bool s_own_death_last_fb = EnvOn("MTG_OWN_DEATH_RANKS_LAST", true);
-        if (s_own_death_last_fb && !any_pass_committed && state.own_death_live && candidates.size() > 1)
+        // ...AND A PLAN THAT DOES NOT DO WHAT IT SAYS RANKS BEHIND ONE THAT DOES (set8 s8fix-cyc item 3; the pass loop's
+        // MTG_DROPPED_LOSES_TIE at this site). front() is the busiest plan by the enumeration's DECLARED value, and the
+        // optimistic enumerator declares casts the board cannot pay: S8__Cyclone__Stompy__01 r4 (every line dead to the
+        // Stompy swing, no pass committed) played "Tarn + Seething Song + Brainsurge" -- Song cast off three lands, then
+        // Brainsurge unpayable off the red-only float -- over the plain Tarn + Brainsurge. Among candidates no pass
+        // ranked, the first whose apply drops no declared cast (and, on an own-death deck, does not kill us this turn)
+        // is taken; with none such, the own-death rule above alone. Order only: every candidate stays, front() is
+        // probed first (one apply when it is clean), and this runs only when nothing was committed.
+        const bool drop_rule = DroppedLosesTieOn();
+        const bool death_rule = s_own_death_last_fb && state.own_death_live;
+        if (!any_pass_committed && candidates.size() > 1 && (death_rule || drop_rule))
         {
-            auto kills_us_now = [&](const Plan& p)
+            struct Probe { bool kills = false; bool drops = false; };
+            auto probe = [&](const Plan& p)
             {
                 GameState copy = state;
                 RevealLogPause quiet;
+                const std::uint64_t d0 = g_dropped_cast_count;
                 ApplyPlanDirect(copy, p, is_pre_combat);
-                if (is_pre_combat && !OpponentHasLost(copy) && !SelfHasLost(copy))
-                { const EotHoldCombatScope _eh(p); SimulateCombat(copy); }
-                return !OpponentHasLost(copy) && SelfHasLost(copy);
+                Probe r;
+                r.drops = g_dropped_cast_count != d0;
+                if (death_rule)
+                {
+                    if (is_pre_combat && !OpponentHasLost(copy) && !SelfHasLost(copy))
+                    { const EotHoldCombatScope _eh(p); SimulateCombat(copy); }
+                    r.kills = !OpponentHasLost(copy) && SelfHasLost(copy);
+                }
+                return r;
             };
-            if (kills_us_now(candidates.front()))
+            auto fine = [&](const Probe& r) { return !r.kills && !(drop_rule && r.drops); };
+            const Probe f = probe(candidates.front());
+            if (!fine(f))
             {
+                std::size_t first_alive = f.kills ? candidates.size() : 0;
+                std::size_t pick = candidates.size();
                 for (std::size_t i = 1; i < candidates.size(); ++i)
                 {
-                    if (!kills_us_now(candidates[i])) { best_plan = candidates[i]; break; }
+                    const Probe r = probe(candidates[i]);
+                    if (!r.kills && first_alive == candidates.size()) { first_alive = i; }
+                    if (fine(r)) { pick = i; break; }
                 }
+                if (pick == candidates.size()) { pick = first_alive; }   // none clean: the own-death rule alone
+                if (pick < candidates.size() && pick != 0) { best_plan = candidates[pick]; }
             }
         }
     }
