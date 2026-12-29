@@ -1045,3 +1045,15 @@ under its own lever and paired check before adoption. The current
 provider still prefers rank 15, before Fists at 16. This is a reviewed
 order position that is not yet applied; the tracker retains
 check-validation until it is implemented and measured.
+
+## 49. Creature Giving: Crop's reviewed slot is still bypassed
+
+The October USER answers Q88-Q90 approve delivering Crop Rotation at
+its ranked slot, letting it wait until after watchers when the line
+pays either way, and putting Sylvan Scrying before Crop. The provider
+currently ranks Crop at 5 and Scrying at 6, while the shared sac-land
+pass places Crop after all other casts. The Burn per-deck
+`SacLandCastsInOrder` route supplies a lockstep entry point for the
+first part, but the producer-funded continuation and payable late
+fallback still need implementation and measurement. The tracker keeps
+this reviewed order at check-validation.
