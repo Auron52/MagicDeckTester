@@ -159,6 +159,8 @@ The static deck gate on `mtg.17` reports 33/33 cards at full coverage, all six v
 
 The separate play-protocol invariant sweep on the same `mtg.17` binary passed 8 games / 264 decisions on seed bases 7001 and 8001, with no hard violations or advisories (`logs/shrines/play_invariants17.json`). This covers replay determinism, decision integrity, and game progress; the mismatch arms and full one-command `verify_deck.py` gate remain separate.
 
+The first arm of the 36-seed multi-depth sanity sample (seeds 280100–280135) completed at depth 0: 36/36 wins, mean turn 8.139, median 8, range 6–9 (`logs/shrines/sanity17_d0.out`). Depths 3 and 5 remain to run on the same seeds before judging monotonicity and inspecting moved games. This small depth-0 arm used the one-core lane while the pooled cost batch held the heavy lock.
+
 GitHub Actions run `52414463421` on the Aura-fix commit `0d45fe6ed` passed the Release build, full `ctest` unit target (`mtg-test`), and viewer checks. Later landing commits are profile and documentation only. The local focused Apex regression passed 1/1 case and 37/37 assertions, and the Shrines subset passed 254/254 cases; scenarios passed 877/877. The own-death mutation check against the saved pre-fix archive fails the new test as intended (1 case, 4 failed assertions), while the current subset passes it (`logs/shrines/mutant17/owndeath_run.log`). The fold and Shattered Heights mutation check also failed both targeted tests as intended (2 cases, 4/246 assertions failed; `logs/shrines/mutant17/fold_heights_build.log`). The current Shrines subset passes both.
 
 ## Claude-play sweep
