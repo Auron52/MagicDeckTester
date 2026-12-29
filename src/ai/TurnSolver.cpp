@@ -135697,21 +135697,171 @@ bool TurnSolver::LazyDigRowsStorageMatchesForTest(int count)
 bool TurnSolver::LazySubdecisionStorageMatchesForTest(const GameState& state, bool pre,
                                                        const std::vector<Plan>& input)
 {
-    // Independent eager/lazy runs consume process-unique IDs. Compare their equality partitions,
-    // including the inverse map; never rewrite production groups just to make a test agree.
-    const auto same = [](const std::vector<Plan>& a, const std::vector<Plan>& b)
+    // Temporary helper-only failure witnesses: no output on success, one cause per invocation.
+    bool reported = false;
+    const char* phase = "initial";
+    const auto fail = [&](const char* tag, int line, long long i = -1,
+                          long long got = 0, long long expected = 0)
     {
-        if (a.size() != b.size()) { return false; }
-        std::unordered_map<int,int> forward, reverse;
-        for (std::size_t i = 0; i < a.size(); ++i)
+        if (!reported)
         {
-            if ((a[i].dig_group == 0) != (b[i].dig_group == 0)) { return false; }
-            if (a[i].dig_group != 0
-                && (forward.emplace(a[i].dig_group,b[i].dig_group).first->second != b[i].dig_group
-                    || reverse.emplace(b[i].dig_group,a[i].dig_group).first->second != a[i].dig_group)) { return false; }
-            Plan p = a[i]; p.dig_group = b[i].dig_group;
-            if (!(p == b[i])) { return false; }
+            std::fprintf(stderr, "[storage-oracle-fail] phase=%s tag=%s line=%d index=%lld pre=%d input=%zu got=%lld expected=%lld\n",
+                         phase, tag, line, i, pre ? 1 : 0, input.size(), got, expected);
+            std::fflush(stderr);
+            reported = true;
         }
+        return false;
+    };
+    const auto difference = [](const char* field, std::size_t got, std::size_t expected)
+    { return std::string(field) + " got=" + std::to_string(got) + " expected=" + std::to_string(expected); };
+    std::function<std::string(const Action&,const Action&,const std::string&)> action_capacity;
+    action_capacity = [&](const Action& x, const Action& y, const std::string& path) -> std::string
+    {
+        if (x.breakpoint_casts.capacity() != y.breakpoint_casts.capacity())
+        { return path + "." + difference("breakpoint_casts.capacity", x.breakpoint_casts.capacity(), y.breakpoint_casts.capacity()); }
+        if (x.trick_hand_target.capacity() != y.trick_hand_target.capacity())
+        { return path + "." + difference("trick_hand_target.capacity", x.trick_hand_target.capacity(), y.trick_hand_target.capacity()); }
+        if (x.breakpoint_casts.size() != y.breakpoint_casts.size())
+        { return path + "." + difference("breakpoint_casts.size", x.breakpoint_casts.size(), y.breakpoint_casts.size()); }
+        for (std::size_t j = 0; j < x.breakpoint_casts.size(); ++j)
+        {
+            const auto d = action_capacity(x.breakpoint_casts[j], y.breakpoint_casts[j], path + ".breakpoint_casts[" + std::to_string(j) + "]");
+            if (!d.empty()) { return d; }
+        }
+        return {};
+    };
+    const auto capacity_difference = [&](const Plan& x, const Plan& y) -> std::string
+    {
+        if (x.actions.capacity() != y.actions.capacity())
+        { return difference("actions.capacity", x.actions.capacity(), y.actions.capacity()); }
+        if (x.breakpoint_actions.capacity() != y.breakpoint_actions.capacity())
+        { return difference("breakpoint_actions.capacity", x.breakpoint_actions.capacity(), y.breakpoint_actions.capacity()); }
+        if (x.would_drop.capacity() != y.would_drop.capacity())
+        { return difference("would_drop.capacity", x.would_drop.capacity(), y.would_drop.capacity()); }
+        if (x.sac_pins.capacity() != y.sac_pins.capacity())
+        { return difference("sac_pins.capacity", x.sac_pins.capacity(), y.sac_pins.capacity()); }
+        if (x.land_search_pins.capacity() != y.land_search_pins.capacity())
+        { return difference("land_search_pins.capacity", x.land_search_pins.capacity(), y.land_search_pins.capacity()); }
+        if (x.champion_pins.capacity() != y.champion_pins.capacity())
+        { return difference("champion_pins.capacity", x.champion_pins.capacity(), y.champion_pins.capacity()); }
+        if (x.prophets_sac_choice.capacity() != y.prophets_sac_choice.capacity())
+        { return difference("prophets_sac_choice.capacity", x.prophets_sac_choice.capacity(), y.prophets_sac_choice.capacity()); }
+        if (x.mihail_pay_choice.bits.capacity() != y.mihail_pay_choice.bits.capacity())
+        { return difference("mihail_pay_choice.bits.capacity", x.mihail_pay_choice.bits.capacity(), y.mihail_pay_choice.bits.capacity()); }
+        if (x.look_top_pins.capacity() != y.look_top_pins.capacity())
+        { return difference("look_top_pins.capacity", x.look_top_pins.capacity(), y.look_top_pins.capacity()); }
+        if (x.dredge_pins.capacity() != y.dredge_pins.capacity())
+        { return difference("dredge_pins.capacity", x.dredge_pins.capacity(), y.dredge_pins.capacity()); }
+        if (x.keranos_targets.capacity() != y.keranos_targets.capacity())
+        { return difference("keranos_targets.capacity", x.keranos_targets.capacity(), y.keranos_targets.capacity()); }
+        if (x.next_draw_dredge_pins.capacity() != y.next_draw_dredge_pins.capacity())
+        { return difference("next_draw_dredge_pins.capacity", x.next_draw_dredge_pins.capacity(), y.next_draw_dredge_pins.capacity()); }
+        if (x.incinerator_targets.capacity() != y.incinerator_targets.capacity())
+        { return difference("incinerator_targets.capacity", x.incinerator_targets.capacity(), y.incinerator_targets.capacity()); }
+        if (x.reflect_targets.capacity() != y.reflect_targets.capacity())
+        { return difference("reflect_targets.capacity", x.reflect_targets.capacity(), y.reflect_targets.capacity()); }
+        if (x.bp_pre.capacity() != y.bp_pre.capacity())
+        { return difference("bp_pre.capacity", x.bp_pre.capacity(), y.bp_pre.capacity()); }
+        if (x.land_to_play.capacity() != y.land_to_play.capacity())
+        { return difference("land_to_play.capacity", x.land_to_play.capacity(), y.land_to_play.capacity()); }
+        if (x.fetch_target.capacity() != y.fetch_target.capacity())
+        { return difference("fetch_target.capacity", x.fetch_target.capacity(), y.fetch_target.capacity()); }
+        if (x.land_face.capacity() != y.land_face.capacity())
+        { return difference("land_face.capacity", x.land_face.capacity(), y.land_face.capacity()); }
+        if (x.actions.size() != y.actions.size())
+        { return difference("actions.size", x.actions.size(), y.actions.size()); }
+        if (x.breakpoint_actions.size() != y.breakpoint_actions.size())
+        { return difference("breakpoint_actions.size", x.breakpoint_actions.size(), y.breakpoint_actions.size()); }
+        if (x.would_drop.size() != y.would_drop.size())
+        { return difference("would_drop.size", x.would_drop.size(), y.would_drop.size()); }
+        for (std::size_t j = 0; j < x.actions.size(); ++j)
+        {
+            const auto d = action_capacity(x.actions[j], y.actions[j], "actions[" + std::to_string(j) + "]");
+            if (!d.empty()) { return d; }
+        }
+        for (std::size_t j = 0; j < x.breakpoint_actions.size(); ++j)
+        {
+            const auto d = action_capacity(x.breakpoint_actions[j], y.breakpoint_actions[j], "breakpoint_actions[" + std::to_string(j) + "]");
+            if (!d.empty()) { return d; }
+        }
+        for (std::size_t j = 0; j < x.would_drop.size(); ++j)
+        {
+            if (x.would_drop[j].capacity() != y.would_drop[j].capacity())
+            { return "would_drop[" + std::to_string(j) + "]." + difference("capacity", x.would_drop[j].capacity(), y.would_drop[j].capacity()); }
+        }
+        return "none in PbSamePlanCapacities fields";
+    };
+    const auto witness = [&](const Plan& x, const Plan& y)
+    {
+        const auto d = capacity_difference(x, y);
+        std::fprintf(stderr, "[storage-oracle-field] phase=%s first=%.512s plan_bytes=%zu/%zu actions_payload=%zu/%zu breakpoint_replay=%zu/%zu prep_upkeep=%zu/%zu prep_main=%zu/%zu setup=%d/%d orchard=%d/%d groups=%d/%d\n",
+                     phase, d.c_str(), ApproxPlanBytes(x), ApproxPlanBytes(y),
+                     [&] { std::size_t n=0; for (const auto& z : x.actions) { n += ApproxActionPayloadBytes(z); } return n; }(),
+                     [&] { std::size_t n=0; for (const auto& z : y.actions) { n += ApproxActionPayloadBytes(z); } return n; }(),
+                     ApproxReplayTraitsBytes(x.breakpoint_actions), ApproxReplayTraitsBytes(y.breakpoint_actions),
+                     ApproxPreparationBytes(x.upkeep_responses), ApproxPreparationBytes(y.upkeep_responses),
+                     ApproxPreparationBytes(x.main_preparation), ApproxPreparationBytes(y.main_preparation),
+                     x.main_setup_prefix ? 1 : 0, y.main_setup_prefix ? 1 : 0,
+                     x.orchard_collection_prefix ? 1 : 0, y.orchard_collection_prefix ? 1 : 0, x.dig_group, y.dig_group);
+        std::fflush(stderr);
+    };
+    const auto capacities = [&](const char* tag, int line, std::size_t i, const Plan& x, const Plan& y)
+    {
+        if (PbSamePlanCapacities(x, y)) { return true; }
+        fail(tag, line, static_cast<long long>(i), static_cast<long long>(ApproxPlanBytes(x)), static_cast<long long>(ApproxPlanBytes(y)));
+        witness(x, y);
+        return false;
+    };
+    const auto vector_price = [](const std::vector<Plan>& records)
+    { std::size_t n=0; for (const auto& p : records) { n += ApproxPlanBytes(p); } return n; };
+    // Independent eager/lazy runs consume process-unique IDs. Preserve the original equality-partition test.
+    const auto same = [&](const char* tag, const std::vector<Plan>& x, const std::vector<Plan>& y)
+    {
+        if (x.size() != y.size()) { return fail(tag, __LINE__, -1, static_cast<long long>(x.size()), static_cast<long long>(y.size())); }
+        std::unordered_map<int,int> forward, reverse;
+        for (std::size_t i = 0; i < x.size(); ++i)
+        {
+            const auto groups = [&](const char* reason, int mapped)
+            {
+                fail(tag, __LINE__, static_cast<long long>(i), x[i].dig_group, y[i].dig_group);
+                std::fprintf(stderr, "[storage-oracle-group] phase=%s reason=%s index=%zu groups=%d/%d zero=%d/%d mapped=%d forward_size=%zu reverse_size=%zu materialised_bytes=%zu/%zu\n",
+                             phase, reason, i, x[i].dig_group, y[i].dig_group,
+                             x[i].dig_group == 0 ? 1 : 0, y[i].dig_group == 0 ? 1 : 0, mapped, forward.size(), reverse.size(), vector_price(x), vector_price(y));
+                std::fflush(stderr);
+                return false;
+            };
+            if ((x[i].dig_group == 0) != (y[i].dig_group == 0)) { return groups("zero/nonzero", 0); }
+            if (x[i].dig_group != 0)
+            {
+                const int mapped_forward = forward.emplace(x[i].dig_group,y[i].dig_group).first->second;
+                if (mapped_forward != y[i].dig_group) { return groups("forward-map-collision", mapped_forward); }
+                const int mapped_reverse = reverse.emplace(y[i].dig_group,x[i].dig_group).first->second;
+                if (mapped_reverse != x[i].dig_group) { return groups("reverse-map-collision", mapped_reverse); }
+            }
+            Plan p = x[i]; p.dig_group = y[i].dig_group;
+            if (!(p == y[i]))
+            {
+                fail(tag, __LINE__, static_cast<long long>(i));
+                const auto d = PbPlanMemberDiff(p, y[i]);
+                std::fprintf(stderr, "[storage-oracle-value] phase=%s index=%zu groups=%d/%d members=%.512s\n", phase, i, x[i].dig_group, y[i].dig_group, d.c_str());
+                std::fflush(stderr);
+                return false;
+            }
+        }
+        return true;
+    };
+    const auto price_entry = [&](const char* tag, std::size_t i, const std::vector<Plan>& records,
+                                  const PbLazyLayout& layout, std::size_t orig, const Plan& expected)
+    {
+        std::size_t li = 0, f = 0; int k = 0;
+        const bool fan = layout.Locate(orig, li, f, k);
+        const std::size_t actual = fan ? layout.EntryHeapBytes(f) + sizeof(Plan) : ApproxPlanBytes(records[li]);
+        if (actual == ApproxPlanBytes(expected)) { return false; }
+        std::fprintf(stderr, "[storage-oracle-price-entry] phase=%s tag=%s index=%zu original=%zu fan=%d f=%zu k=%d kind=%d exact=%d width=%d offset=%zu entry_bytes=%zu/%zu\n",
+                     phase, tag, i, orig, fan ? 1 : 0, f, k, fan ? static_cast<int>(layout.fan_kind[f]) : -1,
+                     fan && layout.ExactShell(f) ? 1 : 0, fan ? static_cast<int>(layout.fan_pin_w[f]) : 0,
+                     fan ? static_cast<std::size_t>(layout.fan_pin_off[f]) : 0, actual, ApproxPlanBytes(expected));
+        witness(fan ? layout.protos[f] : records[li], expected);
         return true;
     };
     std::vector<Plan> eager = input, real = input;
@@ -135719,18 +135869,21 @@ bool TurnSolver::LazySubdecisionStorageMatchesForTest(const GameState& state, bo
     AppendSubdecisionAxes(state, pre, eager);
     AppendSubdecisionAxes(state, pre, real, false, &lz);
     const CandSeq view(real, &lz), eager_view(eager);
+    phase = "initial-materialised";
     const auto materialised = view.Materialised();
     // Materialised() on an eager view returns a vector copy. Compare the same public API:
     // a live eager barrier may retain string spare capacity that its returned copy sheds.
     const auto eager_materialised = eager_view.Materialised();
-    if (!same(materialised, eager_materialised)) { return false; }
+    if (!same("materialised-values", materialised, eager_materialised)) { return false; }
+    phase = "initial-in-place";
     auto in_place = real;
     auto in_place_lz = lz;
     PbLazyMaterialize(in_place, in_place_lz);
     const std::vector<Plan> eager_in_place = eager; // the same initial vector-copy operation as in_place
-    if (!same(in_place, eager_in_place)) { return false; }
+    if (!same("in-place-values", in_place, eager_in_place)) { return false; }
     // A cache copy copies each materialized Plan. The row-backed copy must reproduce those capacities too,
     // including by-value and in-place consumers; checking only Plan== or the last group misses this contract.
+    phase = "cache-copy";
     const std::vector<Plan> expected_copy = eager_materialised;
     auto copied_real = real;
     auto copied_lz = lz;
@@ -135738,33 +135891,43 @@ bool TurnSolver::LazySubdecisionStorageMatchesForTest(const GameState& state, bo
     auto copied_in_place = copied_real;
     auto copied_in_place_lz = copied_lz;
     PbLazyMaterialize(copied_in_place, copied_in_place_lz);
-    if (!same(copied_full, expected_copy) || !same(copied_in_place, expected_copy)) { return false; }
+    if (!same("copied-full-values", copied_full, expected_copy) || !same("copied-in-place-values", copied_in_place, expected_copy)) { return false; }
     std::size_t copied_price = 0;
     for (std::size_t i = 0; i < expected_copy.size(); ++i)
     {
-        if (!PbSamePlanCapacities(copied_full[i], expected_copy[i])
-            || !PbSamePlanCapacities(copied_in_place[i], expected_copy[i])) { return false; }
+        if (!capacities("copied-full-capacity", __LINE__, i, copied_full[i], expected_copy[i])
+            || !capacities("copied-in-place-capacity", __LINE__, i, copied_in_place[i], expected_copy[i])) { return false; }
         copied_price += ApproxPlanBytes(expected_copy[i]);
     }
     if (copied_lz.active && BpLazyFullBytes(copied_real, copied_lz, CandOrder{}) != static_cast<long long>(copied_price))
-    { return false; }
+    {
+        fail("copied-full-aggregate-price", __LINE__, -1, BpLazyFullBytes(copied_real, copied_lz, CandOrder{}), static_cast<long long>(copied_price));
+        for (std::size_t i=0; i<expected_copy.size(); ++i)
+        { if (price_entry("copied", i, copied_real, copied_lz, i, expected_copy[i])) { break; } }
+        return false;
+    }
+    phase = "dig-fold";
     DigFoldMemo dig_a, dig_b; dig_a.on = dig_b.on = true;
     Plan dig_scratch;
     for (std::size_t i = 0; i < eager.size(); ++i)
     {
         const auto& p = view.At(i, dig_scratch);
-        if (dig_a.Declines(eager[i]) != dig_b.Declines(p)) { return false; }
+        const int expected_decline = dig_a.Declines(eager[i]);
+        const int actual_decline = dig_b.Declines(p);
+        if (expected_decline != actual_decline) { return fail("dig-fold-declines", __LINE__, static_cast<long long>(i), actual_decline, expected_decline); }
         const bool saved = g_apd_last_dug;
         g_apd_last_dug = i % 2 != 0;
         dig_a.Record(eager[i], true, static_cast<int>(i));
         dig_b.Record(p, true, static_cast<int>(i));
         g_apd_last_dug = saved;
     }
+    phase = "returned-capacities";
     for (std::size_t i = 0; i < eager.size(); ++i)
     {
-        if (!PbSamePlanCapacities(materialised[i], eager_materialised[i])
-            || !PbSamePlanCapacities(in_place[i], eager_in_place[i])) { return false; }
+        if (!capacities("materialised-capacity", __LINE__, i, materialised[i], eager_materialised[i])
+            || !capacities("in-place-capacity", __LINE__, i, in_place[i], eager_in_place[i])) { return false; }
     }
+    phase = "restored-live";
     auto live_real = real;
     auto live_lz = lz;
     for (std::size_t f = 0; f < live_lz.protos.size(); ++f)
@@ -135777,24 +135940,39 @@ bool TurnSolver::LazySubdecisionStorageMatchesForTest(const GameState& state, bo
         // This copy restores only ExactShell prototypes to their original live shell. Legacy fans
         // retain the historical copied-layout materialization above, not a new live-capacity promise.
         const bool exact = fan && lz.ExactShell(f);
-        if (!PbSamePlanCapacities(live_real[i], exact ? eager[i] : in_place[i])) { return false; }
+        if (!capacities("live-restored-capacity", __LINE__, i, live_real[i], exact ? eager[i] : in_place[i])) { return false; }
     }
+    phase = "put-bounce-fold";
     PutBounceFold a, b;
     a.BuildInPlanView(eager, eager_view, true);
     b.BuildInPlanView(real, view, true);
     if (a.on != b.on || a.base_of != b.base_of || a.is_base != b.is_base
-        || a.dev_ord != b.dev_ord || a.dev_val != b.dev_val) { return false; }
+        || a.dev_ord != b.dev_ord || a.dev_val != b.dev_val)
+    {
+        fail("put-bounce-fold", __LINE__, -1, b.on ? 1 : 0, a.on ? 1 : 0);
+        std::fprintf(stderr, "[storage-oracle-fold] on=%d base_of=%d is_base=%d dev_ord=%d dev_val=%d (1=equal)\n",
+                     a.on == b.on ? 1 : 0, a.base_of == b.base_of ? 1 : 0, a.is_base == b.is_base ? 1 : 0,
+                     a.dev_ord == b.dev_ord ? 1 : 0, a.dev_val == b.dev_val ? 1 : 0);
+        std::fflush(stderr);
+        return false;
+    }
+    phase = "direct-live-prices";
     for (std::size_t i = 0; i < eager.size(); ++i)
     {
         std::size_t li = 0, f = 0;
         int k = 0;
         if (lz.active && lz.Locate(i, li, f, k))
         {
-            if (lz.EntryHeapBytes(f) + sizeof(Plan) != ApproxPlanBytes(eager[i])) { return false; }
+            if (lz.EntryHeapBytes(f) + sizeof(Plan) != ApproxPlanBytes(eager[i]))
+            {
+                fail("live-entry-price", __LINE__, static_cast<long long>(i), static_cast<long long>(lz.EntryHeapBytes(f) + sizeof(Plan)), static_cast<long long>(ApproxPlanBytes(eager[i])));
+                price_entry("live", i, real, lz, i, eager[i]);
+                return false;
+            }
             if (lz.ExactShell(f))
             {
                 Plan scratch;
-                if (!PbSamePlanCapacities(view.At(i, scratch), eager[i])) { return false; }
+                if (!capacities("direct-exact-At-capacity", __LINE__, i, view.At(i, scratch), eager[i])) { return false; }
             }
         }
     }
@@ -135817,18 +135995,29 @@ bool TurnSolver::LazySubdecisionStorageMatchesForTest(const GameState& state, bo
         const auto matches = [&](const CandOrder& candidate_order, const std::vector<Plan>& reference)
         {
             const auto got = CandSeq(ordered_real, &lz, &candidate_order).Materialised();
-            if (!same(got, reference)) { return false; }
+            if (!same("ordered-values", got, reference)) { return false; }
             std::size_t bytes = 0;
             for (std::size_t i = 0; i < got.size(); ++i)
             {
-                if (ApproxPlanBytes(got[i]) != ApproxPlanBytes(reference[i])) { return false; }
+                if (ApproxPlanBytes(got[i]) != ApproxPlanBytes(reference[i]))
+                { fail("ordered-entry-price", __LINE__, static_cast<long long>(i), static_cast<long long>(ApproxPlanBytes(got[i])), static_cast<long long>(ApproxPlanBytes(reference[i]))); witness(got[i], reference[i]); return false; }
                 const std::size_t orig = candidate_order.perm.empty() ? i : candidate_order.perm[i];
                 std::size_t li = 0, f = 0; int k = 0;
                 const bool fan = lz.Locate(orig, li, f, k);
                 bytes += ApproxPlanBytes(fan ? eager[orig] : eager_materialised[orig]);
             }
-            return BpLazyFullBytes(ordered_real, lz, candidate_order) == static_cast<long long>(bytes);
+            const long long actual = BpLazyFullBytes(ordered_real, lz, candidate_order);
+            if (actual == static_cast<long long>(bytes)) { return true; }
+            fail("ordered-aggregate-price", __LINE__, -1, actual, static_cast<long long>(bytes));
+            for (std::size_t i=0; i<got.size(); ++i)
+            {
+                const std::size_t orig = candidate_order.perm.empty() ? i : candidate_order.perm[i];
+                std::size_t li=0, f=0; int k=0; const bool fan=lz.Locate(orig, li, f, k);
+                if (price_entry("ordered", i, ordered_real, lz, orig, fan ? eager[orig] : eager_materialised[orig])) { break; }
+            }
+            return false;
         };
+        phase = "stable-order";
         if (!matches(order, expected)) { return false; }
         CandOrder selected_order = order;
         selected_order.perm.clear();
@@ -135839,8 +136028,10 @@ bool TurnSolver::LazySubdecisionStorageMatchesForTest(const GameState& state, bo
             selected_order.perm.push_back(order.perm[i]);
             selected.push_back(expected[i]);
         }
+        phase = "selected-order";
         if (!matches(selected_order, selected)) { return false; }
         const int hint = static_cast<int>(expected.size() / 2);
+        phase = "rotated-order";
         PbLazyRotateFs(ordered_real, order, hint);
         std::rotate(expected.begin(), expected.begin() + hint, expected.begin() + hint + 1);
         for (Plan& p : expected)
@@ -135855,14 +136046,15 @@ bool TurnSolver::LazySubdecisionStorageMatchesForTest(const GameState& state, bo
     {
         const CandSeq mixed(mixed_real, &mixed_lz);
         const auto copied = mixed.Materialised();
-        if (!same(copied, mixed_expected)) { return false; }
+        if (!same("mixed-copied-values", copied, mixed_expected)) { return false; }
         std::size_t price = 0;
         Plan scratch;
         for (std::size_t i = 0; i < mixed_expected.size(); ++i)
         {
-            if (!PbSamePlanCapacities(copied[i], mixed_expected[i])) { return false; }
+            if (!capacities("mixed-copied-capacity", __LINE__, i, copied[i], mixed_expected[i])) { return false; }
             const Plan& at = mixed.At(i, scratch);
-            if (!(at == copied[i])) { return false; }
+            if (!(at == copied[i]))
+            { fail("mixed-At-value", __LINE__, static_cast<long long>(i)); const auto d = PbPlanMemberDiff(at, copied[i]); std::fprintf(stderr, "[storage-oracle-value] phase=%s index=%zu groups=%d/%d members=%.512s\n", phase, i, at.dig_group, copied[i].dig_group, d.c_str()); std::fflush(stderr); return false; }
             // Derive the required shell mode from the ORIGINAL source half. Trusting the appended
             // result's mode here would let a lost marker silently disable its own capacity check.
             const std::size_t n = eager_materialised.size();
@@ -135874,17 +136066,24 @@ bool TurnSolver::LazySubdecisionStorageMatchesForTest(const GameState& state, bo
             std::size_t li = 0, f = 0; int k = 0;
             const bool actual_exact = mixed_lz.active && mixed_lz.Locate(i, li, f, k)
                 && mixed_lz.ExactShell(f);
-            if (actual_exact != expected_exact) { return false; }
+            if (actual_exact != expected_exact) { return fail("mixed-exact-marker", __LINE__, static_cast<long long>(i), actual_exact ? 1 : 0, expected_exact ? 1 : 0); }
             // Legacy At readers deliberately reuse scratch capacities; Materialised copy-constructs
             // land/tutor fans instead. ExactShell alone promises a fresh, capacity-exact At result.
-            if (expected_exact && !PbSamePlanCapacities(at, mixed_expected[i])) { return false; }
+            if (expected_exact && !capacities("mixed-exact-At-capacity", __LINE__, i, at, mixed_expected[i])) { return false; }
             price += ApproxPlanBytes(mixed_expected[i]);
         }
-        return BpLazyFullBytes(mixed_real, mixed_lz, CandOrder{}) == static_cast<long long>(price);
+        const long long actual = BpLazyFullBytes(mixed_real, mixed_lz, CandOrder{});
+        if (actual == static_cast<long long>(price)) { return true; }
+        fail("mixed-aggregate-price", __LINE__, -1, actual, static_cast<long long>(price));
+        for (std::size_t i=0; i<mixed_expected.size(); ++i)
+        { if (price_entry("mixed", i, mixed_real, mixed_lz, i, mixed_expected[i])) { break; } }
+        return false;
     };
+    phase = "lazy-then-eager";
     PbLazyAppend(mixed_real, mixed_lz, std::vector<Plan>(eager_materialised), PbLazyLayout{});
     if (!mixed_matches()) { return false; }
     mixed_real = eager_materialised; mixed_lz = PbLazyLayout{};
+    phase = "eager-then-lazy";
     original_first = false;
     PbLazyAppend(mixed_real, mixed_lz, std::vector<Plan>(real), PbLazyLayout(lz));
     if (!mixed_matches()) { return false; }
@@ -135901,7 +136100,8 @@ bool TurnSolver::LazySubdecisionStorageMatchesForTest(const GameState& state, bo
     for (Plan& p : expected_tail) { p.main_preparation = script; }
     eager.insert(eager.end(), expected_tail.begin(), expected_tail.end());
     PbLazyAppend(real, lz, std::move(tail), std::move(tail_lz));
-    return same(CandSeq(real, &lz).Materialised(), eager);
+    phase = "lazy-plus-lazy-script-tail";
+    return same("script-tail-values", CandSeq(real, &lz).Materialised(), eager);
 }
 
 static std::vector<TurnSolver::Plan> MainPreparationPlans(const GameState& state, bool pre,
