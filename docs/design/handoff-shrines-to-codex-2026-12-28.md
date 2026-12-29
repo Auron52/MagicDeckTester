@@ -80,6 +80,8 @@
 
 - At 06:35 UTC the perf `TurnSolver.cpp` compiler PID `1896603` finished and the build advanced to step 3/38, releasing enough memory (MemAvailable ~5.5 GB). I resumed the paused full-test compiler child with `kill -CONT 1901240`; `ps` confirmed state `R`. No compiler is paused now. Held-out engine PID `1894663` is CPU active on its final seed 2094 (198/199 results); viewer audit flock PID `1902569` remains queued. Perf and full-test build completion waiters remain cells `1114` and `985`.
 
+- At about 06:36 UTC the held-out batch completed **199/199** jobs, exit 0 (`shrines-land/logs/shrines/held17.out`, waiter cell `892` closed). All 199 win turns match `mtg.10` (mean 6.558); digests differ only on seeds 2033 and 2263 with unchanged wins. Mean billed units 47,582 versus 45,204 on `mtg.10`; concurrent builds make the CPU comparison uncontrolled. Versus `mtg.8`, five games improve and three slow (2090, 2098, 2226), net two turns faster; see `analysis-Shrines.md` for exact seed lists. The queued live viewer audit acquired the heavy lock: Python PID `1903847`, shell session `28563`, completion waiter cell `1284`, log `shrines-land/logs/shrines/viewer_audit17.log`. It is driving 20 seed-9301 games with the committed profile. Next: inspect the audit result, then run perf pre/AB once its build finishes and the lock is free.
+
 From the Claude session that analysed Cipher, Panglacial Ramp and Shrines. Written 20:20 UTC. Everything that session was running
 is stopped. Read `CLAUDE.md` first; its rules apply to you too.
 
