@@ -5031,6 +5031,10 @@ public:
     // payable-prefix probe ran), and no land-search ACTIVATION position twins (Plan::land_search_act_slot)
     // -- the activations stay in the trailing pass. Landfall's USER rule. Base: false (every spot).
     virtual bool LandEntrySpotsRule(const GameState& s) const { (void)s; return false; }
+    // Landfall couples its preferred land-drop spots with a trailing land-search
+    // activation. Mill keeps the same drop preference but searches a held fetch
+    // before or after its Crabs. Default preserves the existing coupling.
+    virtual bool LandSearchActivationsTrail(const GameState& s) const { return LandEntrySpotsRule(s); }
     // KarooEntryObserver -- the PRUNE on the Karoo drop's searched POSITION (MTG_KAROO_POSITION;
     // Plan::land_slot <= -2, TurnSolver::KarooSlotCounts). The engine's axis is "play the Karoo right
     // BEFORE the r-th counted cast-section action" (a hand cast, a graveyard cast or a Vial put) besides

@@ -590,6 +590,16 @@ public:
     // Mill's Watery Grave preference is its own fetch rule.
     bool FetchLineRankEnabled(const GameState&) const override { return false; }
     const char* Name() const override { return "Mill"; }
+    int CastOrderRank(const GameState&, const CardDefinition&) const override;
+    const char* CastOrderTierName(int rank) const override;
+    bool CastOrderTotalByName() const override;
+    bool OrderOpaqueCastsByRank() const override;
+    bool LandEntrySpotsRule(const GameState&) const override;
+    bool LandSearchActivationsTrail(const GameState&) const override;
+    std::vector<std::string> SearchedCycleSources(const GameState&) const override;
+    bool CyclesAreSearched() const override;
+    bool PlanMoveOrderFront(const GameState&, const std::vector<Action>& cands,
+                            const std::vector<int>& sel, bool projected_lethal) const override;
     // "A provider heuristic is EXPECTED" (ProviderHeuristicRequired.h): its periodic Hedron Crab target policy (HedronMillTargetPolicyPeriod 4) is this deck's policy.
     bool ImplementsRequiredHeuristic(RequiredHeuristic h) const override
     { return h == RequiredHeuristic::HedronMillTarget; }

@@ -1,9 +1,17 @@
 # Mill: complete current-list cast-order proposal
 
-**Status:** USER approved the complete revised action order on 2026-12-29:
-Visions of Beyond has a single late slot, the land and nonmana abilities
-appear below, and Fractured Sanity cycling precedes Visions. The order
-remains unimplemented and unvalidated. The current
+**Status:** USER approved the complete revised action order on 2026-12-29.
+An isolated default-OFF trial (`MTG_MILL_REVIEWED_ORDER`) stages the cast
+slots, late Visions, Crab-before-land preference, held-fetch timing, and
+searched Fractured Sanity cycling. It is not yet validated or adopted.
+The same-plan cycle seed still resolves after its casts; the trial offers and
+prioritizes a standalone cycle followed by a breakpoint re-solve, which can
+cast Visions on the post-cycle board. Check that route in paired play and a
+focused scenario before treating the ability row as fully implemented.
+
+The approved table has a single late Visions of Beyond slot, the land and
+nonmana abilities below, and Fractured Sanity cycling before Visions. The
+order remains unvalidated. The current
 60-card goldfish list has eleven distinct nonland names. This proposal
 supersedes the provisional 2026-10-14 draft, which predated card coverage,
 the dedicated `MillProvider`, the fifty-deck passive opponent pool, and
@@ -44,8 +52,8 @@ All casts are in the deck's single main phase. Distinct trailing ranks
 keep the never-cast cards in the full review surface while the existing
 `NeverCast` policy stays in force.
 
-Implement the **complete** USER-approved proposal
-behind a default-OFF Mill flag. Pin both land positions, the threshold
+Validate the complete USER-approved proposal behind the default-OFF Mill
+flag. Pin both land positions, the threshold
 behavior at exactly 20, free opponent-turn Archive Trap, Surgical's deferred
 target, Fractured Sanity cycling and Oboro bounce. Measure paired
 standard and 2HG play with only the order flag varied, replay slower

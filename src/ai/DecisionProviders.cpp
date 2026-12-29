@@ -2225,6 +2225,91 @@ static bool StuffyStep9bUnpruned(UnprunedGate g)
     return true;
 }
 
+static bool MillReviewedOrderOn()
+{
+    static const bool s_env = EnvOn("MTG_MILL_REVIEWED_ORDER"); // DEFAULT OFF; =1 trials the reviewed order
+    return heurarm::Flag(heurarm::MILL_REVIEWED_ORDER, s_env);
+}
+
+int MillProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    if (!MillReviewedOrderOn()) { return GenericProvider::CastOrderRank(s, def); }
+    const std::string& name = def.card.m_name.str();
+    if (name == "Ruin Crab")                { return 10; }
+    if (name == "Hedron Crab")              { return 11; }
+    if (name == "Glimpse the Unthinkable")   { return 20; }
+    if (name == "Fractured Sanity")          { return 21; }
+    if (name == "Archive Trap")              { return 22; }
+    if (name == "Visions of Beyond")         { return 23; }
+    if (name == "Surgical Extraction")       { return 24; }
+    if (name == "Tasha's Hideous Laughter")  { return 25; }
+    if (name == "Fatal Push")               { return 30; }
+    if (name == "Drown in the Loch")        { return 31; }
+    if (name == "Counterspell")             { return 32; }
+    return 100 + GenericProvider::CastOrderRank(s, def);
+}
+
+const char* MillProvider::CastOrderTierName(int rank) const
+{
+    if (!MillReviewedOrderOn()) { return GenericProvider::CastOrderTierName(rank); }
+    switch (rank)
+    {
+        case 10: return "RUIN CRAB: before the land entry";
+        case 11: return "HEDRON CRAB: before the land entry";
+        case 20: return "GLIMPSE: fixed mill";
+        case 21: return "FRACTURED SANITY: cast for fixed mill";
+        case 22: return "ARCHIVE TRAP: main-phase paid cast";
+        case 23: return "VISIONS: one late threshold slot";
+        case 24: return "SURGICAL: after mill and Visions";
+        case 25: return "TASHA: exiles rather than mills";
+        case 30: return "FATAL PUSH: goldfish inert";
+        case 31: return "DROWN: goldfish inert";
+        case 32: return "COUNTERSPELL: goldfish inert";
+        default: return nullptr;
+    }
+}
+
+bool MillProvider::CastOrderTotalByName() const { return MillReviewedOrderOn(); }
+bool MillProvider::OrderOpaqueCastsByRank() const { return MillReviewedOrderOn(); }
+bool MillProvider::LandEntrySpotsRule(const GameState&) const { return MillReviewedOrderOn(); }
+bool MillProvider::LandSearchActivationsTrail(const GameState&) const { return false; }
+bool MillProvider::CyclesAreSearched() const { return MillReviewedOrderOn(); }
+
+std::vector<std::string> MillProvider::SearchedCycleSources(const GameState& s) const
+{
+    if (!MillReviewedOrderOn()) { return {}; }
+    for (const Card& card : s.ActivePlayer().hand)
+    {
+        if (card.m_is_staged || card.m_name != "Fractured Sanity") { continue; }
+        const CardDefinition* def = CardDatabase::Instance().LookupCached(card);
+        if (def != nullptr && def->params.cycling_cost.has_value()
+            && CyclingLifePayable(s, s.active_player_index, *def))
+        { return {"Fractured Sanity"}; }
+    }
+    return {};
+}
+
+bool MillProvider::PlanMoveOrderFront(const GameState& s, const std::vector<Action>& cands,
+                                     const std::vector<int>& sel, bool /*projected_lethal*/) const
+{
+    if (!MillReviewedOrderOn()) { return false; }
+    const bool visions_held = std::any_of(s.ActivePlayer().hand.begin(), s.ActivePlayer().hand.end(),
+        [](const Card& card) { return card.m_name == "Visions of Beyond"; });
+    if (!visions_held) { return false; }
+    bool cycle = false;
+    for (int index : sel)
+    {
+        const Action& action = cands[static_cast<std::size_t>(index)];
+        if (action.kind == Action::Kind::CastFromHand && action.card_name == "Visions of Beyond")
+        { return false; }
+        if (action.kind == Action::Kind::DigDraw && action.card_name == "Fractured Sanity")
+        { cycle = true; }
+    }
+    // A standalone cycle opens the draw breakpoint, where Visions is offered
+    // on the post-cycle board. The combined same-plan seed runs after casts.
+    return cycle;
+}
+
 std::vector<std::string> MillProvider::FetchCandidates(
     const GameState& state, int controller, const CardParams& fetch_pp) const
 {

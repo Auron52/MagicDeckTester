@@ -124046,7 +124046,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         //     order). A deck whose USER rule puts the activations at the END emits no twin
         //     (DecisionProvider::LandEntrySpotsRule -- Landfall; pruned like the land pick: human play
         //     and MTG_UNPRUNE=landpick keep every position).
-        const bool acts_at_end = ResolveProvider(state).LandEntrySpotsRule(state)
+        const bool acts_at_end = ResolveProvider(state).LandSearchActivationsTrail(state)
                               && !HumanPlayActive() && !DecisionUnpruned(UnprunedGate::LandPick);
         AxisTrace("pre-actslot", state, all);
         if (state.deck_has_land_search && !cont_axes_only && !acts_at_end && !t_rollout_narrow)
