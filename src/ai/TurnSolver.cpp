@@ -135868,6 +135868,23 @@ bool TurnSolver::LazySubdecisionStorageMatchesForTest(const GameState& state, bo
     PbLazyLayout lz;
     AppendSubdecisionAxes(state, pre, eager);
     AppendSubdecisionAxes(state, pre, real, false, &lz);
+    // Live capacity is the old LAZY-cast barrier's contract, not the layout-free eager clone's.
+    // Keep every other fan/axis flag identical, force only this experiment off, and independently
+    // execute the old route. Its final materialization is the actual old consumer operation.
+    std::vector<Plan> barrier = input;
+    PbLazyLayout barrier_lz;
+    {
+        struct RestoreDigArm
+        {
+            std::int8_t saved = heurarm::t_arm[heurarm::PB_LAZY_DIG];
+            ~RestoreDigArm() { heurarm::t_arm[heurarm::PB_LAZY_DIG] = saved; }
+        } restore;
+        heurarm::t_arm[heurarm::PB_LAZY_DIG] = 0;
+        AppendSubdecisionAxes(state, pre, barrier, false, &barrier_lz);
+    }
+    PbLazyMaterialize(barrier, barrier_lz);
+    phase = "legacy-barrier-reference";
+    if (!same("legacy-barrier-values", barrier, eager)) { return false; }
     const CandSeq view(real, &lz), eager_view(eager);
     phase = "initial-materialised";
     const auto materialised = view.Materialised();
@@ -135937,10 +135954,10 @@ bool TurnSolver::LazySubdecisionStorageMatchesForTest(const GameState& state, bo
     {
         std::size_t li = 0, f = 0; int k = 0;
         const bool fan = lz.active && lz.Locate(i, li, f, k);
-        // This copy restores only ExactShell prototypes to their original live shell. Legacy fans
-        // retain the historical copied-layout materialization above, not a new live-capacity promise.
+        // ExactShell preserves the old lazy barrier's fresh assignment, including non-SSO growth.
+        // Legacy fans still use the copied-layout contract checked above.
         const bool exact = fan && lz.ExactShell(f);
-        if (!capacities("live-restored-capacity", __LINE__, i, live_real[i], exact ? eager[i] : in_place[i])) { return false; }
+        if (!capacities("live-restored-capacity", __LINE__, i, live_real[i], exact ? barrier[i] : in_place[i])) { return false; }
     }
     phase = "put-bounce-fold";
     PutBounceFold a, b;
@@ -135963,16 +135980,16 @@ bool TurnSolver::LazySubdecisionStorageMatchesForTest(const GameState& state, bo
         int k = 0;
         if (lz.active && lz.Locate(i, li, f, k))
         {
-            if (lz.EntryHeapBytes(f) + sizeof(Plan) != ApproxPlanBytes(eager[i]))
+            if (lz.EntryHeapBytes(f) + sizeof(Plan) != ApproxPlanBytes(barrier[i]))
             {
-                fail("live-entry-price", __LINE__, static_cast<long long>(i), static_cast<long long>(lz.EntryHeapBytes(f) + sizeof(Plan)), static_cast<long long>(ApproxPlanBytes(eager[i])));
-                price_entry("live", i, real, lz, i, eager[i]);
+                fail("live-entry-price", __LINE__, static_cast<long long>(i), static_cast<long long>(lz.EntryHeapBytes(f) + sizeof(Plan)), static_cast<long long>(ApproxPlanBytes(barrier[i])));
+                price_entry("live", i, real, lz, i, barrier[i]);
                 return false;
             }
             if (lz.ExactShell(f))
             {
                 Plan scratch;
-                if (!capacities("direct-exact-At-capacity", __LINE__, i, view.At(i, scratch), eager[i])) { return false; }
+                if (!capacities("direct-exact-At-capacity", __LINE__, i, view.At(i, scratch), barrier[i])) { return false; }
             }
         }
     }
@@ -136004,7 +136021,7 @@ bool TurnSolver::LazySubdecisionStorageMatchesForTest(const GameState& state, bo
                 const std::size_t orig = candidate_order.perm.empty() ? i : candidate_order.perm[i];
                 std::size_t li = 0, f = 0; int k = 0;
                 const bool fan = lz.Locate(orig, li, f, k);
-                bytes += ApproxPlanBytes(fan ? eager[orig] : eager_materialised[orig]);
+                bytes += ApproxPlanBytes(fan ? barrier[orig] : eager_materialised[orig]);
             }
             const long long actual = BpLazyFullBytes(ordered_real, lz, candidate_order);
             if (actual == static_cast<long long>(bytes)) { return true; }
@@ -136013,7 +136030,7 @@ bool TurnSolver::LazySubdecisionStorageMatchesForTest(const GameState& state, bo
             {
                 const std::size_t orig = candidate_order.perm.empty() ? i : candidate_order.perm[i];
                 std::size_t li=0, f=0; int k=0; const bool fan=lz.Locate(orig, li, f, k);
-                if (price_entry("ordered", i, ordered_real, lz, orig, fan ? eager[orig] : eager_materialised[orig])) { break; }
+                if (price_entry("ordered", i, ordered_real, lz, orig, fan ? barrier[orig] : eager_materialised[orig])) { break; }
             }
             return false;
         };
@@ -136038,12 +136055,15 @@ bool TurnSolver::LazySubdecisionStorageMatchesForTest(const GameState& state, bo
         { if (p.bp_base == hint) { p.bp_base = 0; } else if (p.bp_base >= 0 && p.bp_base < hint) { ++p.bp_base; } }
         if (!matches(order, expected)) { return false; }
     }
-    const auto mixed_expected = [&]
-    { auto both = eager_materialised; both.insert(both.end(), eager_materialised.begin(), eager_materialised.end()); return both; }();
     auto mixed_real = real; auto mixed_lz = lz;
     bool original_first = true;
     const auto mixed_matches = [&]
     {
+        // These halves come from independent enumerations. Preserve their independent group IDs
+        // in the reference instead of falsely joining the eager partition to both halves.
+        auto mixed_expected = original_first ? materialised : eager_materialised;
+        const auto& expected_tail = original_first ? eager_materialised : materialised;
+        mixed_expected.insert(mixed_expected.end(), expected_tail.begin(), expected_tail.end());
         const CandSeq mixed(mixed_real, &mixed_lz);
         const auto copied = mixed.Materialised();
         if (!same("mixed-copied-values", copied, mixed_expected)) { return false; }
@@ -136082,7 +136102,9 @@ bool TurnSolver::LazySubdecisionStorageMatchesForTest(const GameState& state, bo
     phase = "lazy-then-eager";
     PbLazyAppend(mixed_real, mixed_lz, std::vector<Plan>(eager_materialised), PbLazyLayout{});
     if (!mixed_matches()) { return false; }
-    mixed_real = eager_materialised; mixed_lz = PbLazyLayout{};
+    // A second fresh append scenario: copy assignment into the prior list would retain the old
+    // Plans' Action/pin/string buffers, unlike the freshly copied reference and incoming source.
+    mixed_real = std::vector<Plan>(eager_materialised); mixed_lz = PbLazyLayout{};
     phase = "eager-then-lazy";
     original_first = false;
     PbLazyAppend(mixed_real, mixed_lz, std::vector<Plan>(real), PbLazyLayout(lz));
