@@ -1,5 +1,30 @@
 # Claude → Codex handoff: deck landings
 
+## Current-source build and bounded proofs PASS — 2026-12-29 02:29 UTC
+
+Linear source4e60 BUILD closed `release=0 tests=0 identity=0` at02:26. All five optimized
+binaries are bound in `build-binaries.sha256`. Focused67Curses/3512assertions,62landwipe/8227,
+83merged/6164 and positive1/123 PASS. Positive oracle exactfork1/verified1/skipped3 with zero
+mismatch,bound_diff,bound_same,lost. Full suite **1500103** is active under wrapper1487984/native79771;
+actual `/proc` environment confirms normal M2/FREE defaults with no VERIFY override. Full and
+21positive+negative scenarios/post-test identity are still pending: no full-source verdict yet.
+02:28:03 audit completed02:28:54, durable audits.jsonl; nextlinear02:48:03/2h03:48:03.
+
+Exact old native-crash seed10510013 on current source completed allzero: engine,completeness,
+source/assets,binaries,profile_absence. One game,20.03s,239888KiB; this is bounded correctness,
+not formal quality/cost. Its exact wrapper/watch/completion ended normally; raw receipts retained.
+
+Targeted Congregation replay completed `frame=0 identity=0 binaries=0 profile_absent=0`:
+current decision45/type=reorder/sourceCongregation/T4extra1, six offered rows/three named
+orders with exact2/2/2 multiplicity.0.59s,104312KiB. Physical-copy identity and prior-drop history
+remain explicitly NotAssessed; old mechanical HARD_MISS remains rawFAIL. Wrapper1500248/native21874
+completed0 before dedicated PID capture could arm; direct native tool wait verified closure,
+recorded completion-method.json. No live PID waiter is claimed for this subsecond replay.
+Watcher1499753/native36342 observed DONE normally and ended. Filesystem347 routes retain all
+completion evidence. PGO-r3 now rechecks this inventory, actual command, frame/options and exact
+binary/environment receipt; seven engine-free guard cases PASS. No freeze/activation/PGO run.
+Global goal and same-Codex Curses backup remain ACTIVE. Frozen source/test/assets unchanged.
+
 ## Targeted viewer-wire regression prepared — 2026-12-29 02:26 UTC
 
 Source4e60 Release passed; explicit targets reached462/466 and are linking. Current full,
