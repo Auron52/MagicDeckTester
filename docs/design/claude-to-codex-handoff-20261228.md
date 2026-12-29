@@ -20,7 +20,7 @@ original root remains errored. Goal is unfinished and ACTIVE. Seed3 remains prep
   exact positive recipe/input hashes and all5current binaries, reparses positive fork proof, and
   removes all MTG_/PGO_/GIT_CONFIG_ overrides before setting only RSS3/PGO0. In particular M2 and
   FREE_TURNS are UNSET. No rebuild needed: same explicit-built unit binary is retained.
-  Next command (not yet launched at this checkpoint):
+  Started01:33:50: **PID1483680/native50744** with exact command:
   `bash scripts/box_lane.sh --slots 1 --cap-gb 3 -- taskset -c 0 python3 -u build/scratch/claude-pw-land/kill-only-default-full-codex/run.py`.
   Dedicated watcher1483452/native65347 verified armed01:33:03, nextownership01:53:03,
   separate2h03:33:03. Keep the old positive scope immutable and require clean-default DONE
