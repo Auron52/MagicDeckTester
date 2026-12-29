@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 20:39 UTC. Work and the existing goal remain **ACTIVE**.
+Updated 2026-12-29 21:01 UTC. Work and the existing goal remain **ACTIVE**.
 ROOT is sole source integrator, runtime owner, native-result collector and pusher.
 This checkpoint supersedes the chronological entries in the
 [19:38 archive](codex-active-state-history-20261229-1938.md), which preserves every
@@ -29,13 +29,13 @@ fresh ACTIVE goal/all4/exact current+closed-phase identities, clean W3/W4,
 5908 W4 input hashes, protected hashes/references stable, normal PSI/ownedSwap0.
 Journal: `build/scratch/codex-root-resume-20261229/ownership-audits.jsonl`.
 Next ROOT ownership21:03:32, separate two-hour status22:33:32.
-Backup1477214/start15462477 audited20:24:32; next20:44:11, separate21:04:11.
-Curses1316224/start14370717 audited20:23:07; next20:42:16, separate20:59:41.
-Triple timercell3 verified20:15:22; next audit by20:45. Backup file relay1042 and
+Backup1477214/start15462477 audited20:44:18; next21:04:11, separate21:04:11.
+Curses1316224/start14370717 audited two-hour20:59:41 at21:00:31; nextownership21:02:16, separate22:59:41.
+Triple timercell3 verified20:41:34; next audit by21:11. Backup file relay1059 and
 Curses active relay1633 observe exact identities/markers; never consume ROOT natives.
-Verification timer1758783/start22269059 independently verified by ROOT/backup;
-native61903 sole completioncell2486 ACTIVE. Actual20:28:33 fire, freshgoal/all4
-checked; audit utility47980 collected0. Nextownership20:58:33, separate2h21:58:33.
+Verification timer1758783/start22269059 CLOSED naturally20:51:43 after all8source
+closures. Native61903/cell2486 collected0; actual20:28:33 fire audited, utility47980
+collected0. No further verification fires owed; fresh bootstrap timers are next.
 No actual context/subagent_tokens counter is exposed to Curses; cumulative goal
 usage is not that metric. Apply the250K handoff trigger when actually observable,
 never invent an earlier threshold.
@@ -137,8 +137,20 @@ Closure8305f9650fa721a3d3022873c0790a04f97944de98bf067e69cb1823941c5046:
 The four aa-route APPLY replay diagnostics match the old passing suite; actual
 typed DONE and native/supervision/guard are all0. True native receipt saved.
 Same outer lane1/cap8/CPU20/cwdW4 command with scope codex-curses-failsearch-unit-full-20261229/run.py.
-All six unit variants CLOSED PASS. Actual gi67 prepare88288 pending collection;
-next review release/backup coverage, run/collect/close exactgi67 before fresh PGO.
+All six unit variants CLOSED PASS. Actual gi67 prepare88288 collected0; releaseea5b8160175091f80ff8be5979c34b5b724768e407598a529587a8b5478116cd,
+7620inputs/all6unitclosures checked. ROOT reviewed captured argv/env/resources;
+backup ACK covers run/process.json and exact identities on publication.
+Exactgi67 native84646/completioncell2596 collected0; storesw4_gi67_native_result.
+Actual strict result win_turn7, typed DONE/supervision/guard0.
+ROOT close helper94253 collected0, strict closure1bb19946349a79aea347ece1a548bb05d18b260dbc19967e4f536344f0a27d1c:
+1293samples/peak692916KiB/ownedSwap0/all captured IDs absent, exact session empty.
+PASS_DIAGNOSTIC_ONLY; no formal quality/cost/adoption credit.
+Runner1768946/start22532065, engine1769065/start22535274; current logical run
+started20:42:22, backup independently verified exact driver20:42:51.
+All8source gates CLOSED PASS. Exact prior command/cwdW4:
+`bash /workspaces/MagicDeckTester/scripts/box_lane.sh --slots 1 --cap-gb 8 -- taskset -c 20 /usr/bin/python3.12 -B /workspaces/MagicDeckTester/build/scratch/codex-curses-failsearch-gi67-20261229/run.py`.
+Verification timer1758783 plus ROOT global timer cover the attempt. True native
+receipt saved after actual collection. No retry or changed-result adoption.
 No parallel engines.
 
 Actual pure checks: loyalty4tests PASS, Misfortunes mapping2tests PASS, real jsdom
@@ -154,7 +166,10 @@ d78dfc64e91a81f9d1f5e8be156dd60ad0322ad86400122b4f9a349f856c4cd4.
 CI watches ACTIVEcell2431, sole consumers native54702/run52594960011 (2674ccdd1f)
 andnative64590/run52595468412 (81534bc0ff), `gh run watch --interval 60 --exit-status`.
 Inspect stored `w4_ci_<runid>` and actual per-OS results when done; pivot on red.
-No Windows result yet. No CI wait blocks local work.
+Actual gh API21:00 confirms run52594960011 Windows SUCCESS: configure/build/unit/
+viewer line-build/reference-safety all passed, completed20:51:44. The final comment-only
+81534 run remains separately watched; native watch results not yet claimed collected.
+No CI wait blocks local work.
 
 ## Actual old-source Curses Stage4 CLOSED PASS
 
@@ -223,7 +238,27 @@ formal pool before activation; retain the single canonical Hinata/cost batch.
    proposal415a80e73dbb3ab0a4c31190f8948c742dcec4b1e74533ab5379298f2a992183;
    strict bootstrap closureb0bff1262ffb52c86ce103491e5d4ae8c36531eb059a4b1f5b71af937cc6b105;
    live audit revision2 PREPARATION4a56b6187a80275501cff8ef3ff7f3639f1562d70e4ca6d328d0e9a3fecfb562.
-   All actual invocations remain unset. Original live-audit lexical-W cwd check was
+   Resource capture native63848 collected0: exact approved request
+   `ROOT scratch/W4-BOOTSTRAP-RESOURCE-REQUEST.json` SHA1f88315d04ae250fcc5002fd4624b84e4451a4375f245fc9de38722c3975ff2a
+   binds actual8closure hashes. Actual resource fields SHA65c812e334ab3081049555cc09d8ec711671aa5b0c92090e3d1f6417faf0461e:
+   fresh32affinity/nproc, available21217336KiB/PSI0; compile2/cap14/fresh16/floor6/
+   soft2048/R3/ownSwap0/hostgrowth64MiB unchanged. Existing host swap2405056KiB
+   is not owned swap and not the future runtime baseline. Both owned-work leases
+   naturally free at two NB EX observations; own new FDs closed. Exact inherited
+   roles/FD9/immutablefiles freshly match, no USER process/lease control.
+   Original binding native46629 collected1 before any bound files: helper wrongly
+   expected build/Release/CMakeCache.txt and single-config CMAKE_BUILD_TYPE. Actual
+   canonical build is Ninja Multi-Config with root build/CMakeCache.txt. Original request
+   W4-BOOTSTRAP-BINDING-REQUEST.json SHA87d9b68a5a34d866d475abc7e59e2c6163933dd6dcdbd0b22789559286e58ed1.
+   Preserved original utility/request/failure; no source/runtime recipe/guard change.
+   NEW minimal binding revision2 PREPARATIONfbfac4672760ebc4127a29260d4682f04b99cdff08aca1a80e7159ce0d8aef0d,
+   utilityc10733d23fc8cee36719083781dcabd0c2f59656458c9000a209f3f11678af5b.
+   ROOT and Curses independent review actual cache/Release command; no blocker.
+   Revision2 checks actual configured Release plus exact completed canonical release
+   argv; compiler/ninja/jemalloc checks unchanged. New request6477c61e45d7344fc35620c5a5fa6c4490d8ebca47034cae4c5e9a30d4a2f999
+   additionally pins revision/review/diff. Actual revised binder42898 ACTIVE. No blind
+   retry/overwrite. No preview/PGO activation yet. Runtime takes fresh after-lock swap.
+   Original live-audit lexical-W cwd check was
    rejected; revision2 requires explicit exact resolved W4/build symlink binding.
 3. Serial NEW-source Stage4 Curses20261229/Triple20261230/PW20261231. Rebind fresh
    source/bootstrap/assets/inputs/resources; old W3 scope is not editable/reusable.
@@ -263,7 +298,14 @@ and inverse, only SHED_WORST differs:800new one-game jobs/400pairs,12012jobs/
 12450games total, seventh disjoint shedbound_ component. Preserve original11212jobs,
 1600lazy pairs,12canonicalcost jobs/450games unchanged. It bounds full-fan ranking,
 not exact shipping search-surface parity; retain scope/coverage and all losses.
-Curses reviewer owns preparation only, no actual trigger/factory/manifest/engine.
+NEW sealed proposal `codex-curses-shed-bound-formal-pool-proposal-20261229/`
+PREPARATION28bf694141363ab071ca542b499c315f8d1706ec5ccded27f597e88130176d47.
+ROOT read README/all8deltas/new reporter/trigger; rehashed40artifacts/21originals,
+AST16PASS. Triple independent review found no static blocker,17scoped synthetic
+checks reportedPASS. ROOT conditionalstatic receipt3d71c1527fbce7643c973264f36bb4635cc671fb87fca25bc4cebf47c45ec974.
+Source/trigger/finalPGO/resources/runtime remain unset. Future construction must
+preserve relative sibling guard/helpers layout or explicitly rebind and pin it;
+never run inside the sealed proposal. No factory, manifest or engine invocation.
 
 ## Protected inherited work and PRIMARY
 
@@ -282,7 +324,7 @@ Preserve modified test/ref_bench.json and untracked build.lock/run4.pid/decks/Cu
 decks/Planeswalkers; never stage/revert/move them. References scanner native56851
 collected0 at20:00: all protected onorigin/autosave, references status clean. Commit
 and push new references immediately in their own tree, never move/delete/revert.
-PRIMARY branch primary/phase-1-2-20261228, last pushed2b050b190a to existing
+PRIMARY branch primary/phase-1-2-20261228, last pushed91aeae32b0 to existing
 origin/wip/cantrips-ckpt-20261228; subsequent checkpoint deltas remain local.
 Batch later checkpoint pushes with meaningful work.
 
