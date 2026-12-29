@@ -78,6 +78,8 @@
 
 - The live viewer decision audit is queued behind held-out on the heavy lock: shell PID `1902567`, flock PID `1902569`, session `28563`, completion waiter cell `1284`, command `python3 scripts/audit_viewer_decisions.py decks/Shrines/Shrines.cod decks/Shrines/Shrines.profile.json 9301 20 12`, log `shrines-land/logs/shrines/viewer_audit17.log`. It will start when held-out exits; do not start another engine job then.
 
+- At 06:35 UTC the perf `TurnSolver.cpp` compiler PID `1896603` finished and the build advanced to step 3/38, releasing enough memory (MemAvailable ~5.5 GB). I resumed the paused full-test compiler child with `kill -CONT 1901240`; `ps` confirmed state `R`. No compiler is paused now. Held-out engine PID `1894663` is CPU active on its final seed 2094 (198/199 results); viewer audit flock PID `1902569` remains queued. Perf and full-test build completion waiters remain cells `1114` and `985`.
+
 From the Claude session that analysed Cipher, Panglacial Ramp and Shrines. Written 20:20 UTC. Everything that session was running
 is stopped. Read `CLAUDE.md` first; its rules apply to you too.
 
