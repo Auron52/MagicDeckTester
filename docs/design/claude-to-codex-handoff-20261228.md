@@ -3,7 +3,7 @@
 ## Codex takeover — 2026-12-28
 
 - Active owner: Codex `/root`, conversation `01a2be46-8058-7091-9a4a-e610d6d5c9d0`; objective is the full remaining workflow below. Concrete Codex goal created and active.
-- Current checkpoint (2026-12-29 00:40 UTC): PRIMARY viewer engine refreshed; combined r6 validation closed with one classified scheduling-dependent fixture failure; shared native-probe fix and both fixture repairs integrated into candidate ec9d10a70. Fresh r7 rebuild is active and full validation is queued. The goal remains active and the deck landings, formal gates and post-landing work remain unfinished. Historical takeover stage: verified the inherited state and read authoritative workflows. PRIMARY remains on `primary/phase-1-2-20261228`; existing changes to `test/ref_bench.json` and untracked `decks/Curses/`, `decks/Planeswalkers/`, `build.lock`, `run4.pid` are not owned by this takeover and must be preserved.
+- Current checkpoint (2026-12-29 00:38 UTC): PRIMARY viewer engine refreshed; combined r6 validation closed with one classified scheduling-dependent fixture failure; shared native-probe fix and both fixture repairs integrated into candidate ec9d10a70. Fresh r7 rebuild is active and full validation is queued. The goal remains active and the deck landings, formal gates and post-landing work remain unfinished. Historical takeover stage: verified the inherited state and read authoritative workflows. PRIMARY remains on `primary/phase-1-2-20261228`; existing changes to `test/ref_bench.json` and untracked `decks/Curses/`, `decks/Planeswalkers/`, `build.lock`, `run4.pid` are not owned by this takeover and must be preserved.
 - Confirmed alive: Planeswalkers Stage 4 python PID **738193**, engine PID **738218**; viewer PID **749450**. Stage 4 latest completed card-score index observed: **676**; no completion marker yet. Output paths and exact inherited commands remain in §2.
 - Next actions: finish reading applicable skills; restart PW build2 and Curses chain4 after checking locks/resources and their scripts; run the corresponding tests and continue each stream in §3. Do not duplicate or interrupt Stage 4.
 - Continuity VERIFIED for active turns: `/root/continuity_backup` confirmed filesystem/shell access and its yielded 30-minute ownership timer (agent cell 2), covering root, Curses and Coin. First standby lacked tools and was replaced. Root watcher cell **8**, shell session **25579**, checks Stage 4 PID/marker every 30 seconds, emits ownership/progress notifications every 30 minutes and independent status notifications every two hours. None is proven to survive a closed conversation; keep the owner turn active.
@@ -1100,7 +1100,7 @@ R7 Windows run52416847661/head ec9d is pending,60s watcher wrapper/native53735, 
 exact PID in r7/ci-watch.pid. Earlier r6 run52405532126 was superseded/cancelled with jobs[];
 ci-superseded.json preserves that status, which is not a compiler failure. Fresh Windows result pending.
 
-### Ownership and native-positive preparation, 00:40 UTC Dec29
+### Ownership and native-positive preparation, 00:38 UTC Dec29
 
 ROOT handled global00:35 ownership audit at00:35:16; all recorded owner/build/validation,
 PW738218, viewer749450, mechanical1300244 and compact1434822 processes were alive. Goal remains
@@ -1128,3 +1128,8 @@ Curses2338 remains immutable10artifactshaPASS/unlaunched. Its final compaction r
 moved pin_flat/action_pool and original offsets/indices, separate BP/PW call sites and authoritative
 deck identity preserved. Remaining2800quality,200discard labels,pilot4/full600,16freshCodexgames,
 full5c2/GT retain their required final-source PGO checks. No formal gate is claimed complete.
+
+Native-positive wrapper queued at00:37:47: PID1466698/native37189. Dedicated watcher1466672/
+native98957 armed00:37:43, nextowner01:07:43/separate2h02:37:43. Continuous PIDcompletion/
+watch waiterROOT651 verified running; backup acknowledged allIDs. No STARTED/engine yet; it
+waits for r7 BUILD.DONE then FIFO-ordered box_lane1/cap4. Handoff008daa02c was pushed first.
