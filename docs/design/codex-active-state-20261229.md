@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 18:47 UTC. This is the current handoff; work is **not complete**.
+Updated 2026-12-29 18:51 UTC. This is the current handoff; work is **not complete**.
 The [original handoff](claude-to-codex-handoff-20261228.md) and the preserved
 [full dated history](codex-active-state-history-20261229-1502.md) retain all prior
 evidence and rulings. Historical PASS is never current-source PASS.
@@ -32,10 +32,15 @@ actually kernel sampled: scoring1740269/start21819208; discard evidence1740496/
 start21825975 and census1740579/start21827678, --threads32 and canonical census0.
 Analysis owned root1740266/guard1740267 bothstart21819110; keep until typed phase
 DONE, do not require individual scoring/evidence child live after natural finish.
-Latest RSS3268280KiB/free17397040/normalPSI/ownedSwap0/noabort. Source frozen.
+Latest18:50 census39/40, onlygi29 pending; native1740579/start21827678 has one
+CPU-advancing worker in canonical d3/b0. RSS2495648KiB/free18182176/normalPSI/
+ownedSwap0/noabort. Source frozen. Progress observations in ROOT scratch
+stage4-progress.jsonl, outside immutable captured recipes/inputs.
 ROOT closure-only utility prepared OUTSIDE13captured recipes, UNRUN:
 `build/scratch/codex-root-resume-20261229/close_stage4.py` SHA
-41ef1c72f222f69f83ae708144feaae96f370603f19fce56913cd0593bd461c0.
+f7a3e660730654d4836c22a1f66c6c26ca2a193ee92bb016d56f2cc011a8d4f0.
+Narrow Curses closure review also bound runner process hash and all3 watcher
+registrations to captured inputs/activation; ASTPASS, no runtime recipe changes.
 After2339 actualcollection record NATIVE-COMPLETION with actual native19101/cell2339/
 exit; then strict independent audit of immutable outputs/resources/closedIDs.
 Backup ownership18:44:11 audited18:44:32/all4+goal/actualanalysis root+guard and
