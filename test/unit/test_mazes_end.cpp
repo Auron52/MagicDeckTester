@@ -493,18 +493,11 @@ TEST_CASE("Maze's End reviewed Summit Gate Exploration Gate continuation draws t
     REQUIRE(summit_gate_explore != nullptr);
     GameState after = s;
     TurnSolver::ApplyPlan(after, *summit_gate_explore, true);
-    CHECK(after.players[0].lands_played_this_turn == 1);
-    CHECK(MInHand(after, 6) || MInHand(after, 5));
-    CHECK(std::any_of(after.battlefield.begin(), after.battlefield.end(), [](const Permanent& p)
-    { return p.controller_index == 0 && p.card.m_name == "Exploration"; }));
-
-    const auto second = TurnSolver::EnumerateMainPlans(after, true);
-    const TurnSolver::Plan* next_gate = nullptr;
-    for (const auto& plan : second)
-    { if (plan.land_to_play == "Boros Guildgate") { next_gate = &plan; break; } }
-    REQUIRE(next_gate != nullptr);
-    TurnSolver::ApplyPlan(after, *next_gate, true);
     CHECK(after.players[0].lands_played_this_turn == 2);
     CHECK(MInHand(after, 5));
     CHECK(MInHand(after, 6));
+    CHECK(std::any_of(after.battlefield.begin(), after.battlefield.end(), [](const Permanent& p)
+    { return p.controller_index == 0 && p.card.m_name == "Exploration"; }));
+    CHECK(std::any_of(after.battlefield.begin(), after.battlefield.end(), [](const Permanent& p)
+    { return p.controller_index == 0 && p.card.m_name == "Boros Guildgate"; }));
 }
