@@ -887,3 +887,23 @@ fresh guarded-source A/B with only `MTG_SPIRITS_CAST_ORDER` varied. In
 later. In 500 2HG pairs it also won two games one turn earlier and none
 later. Search CPU was slightly lower in both formats. The complete
 reviewed order remains enabled and is marked validated.
+
+## 34. Fluctuator: reviewed full order confirmed; current check queued
+
+`docs/design/fluctuator-cast-order-2026-10-14.md` records the USER's
+approval of the complete Fluctuator order, including cycling last. The
+current report shows every main-deck nonland name in a distinct position,
+with a second Fluctuator moving later when a copy is already out. Its
+funded-set amendment remains ON in both arms. A fresh paired standard/2HG
+check of only `MTG_FLUCT_ORDER` is queued; the tracker now reflects the
+reviewed default-ON order while validation remains pending.
+
+## 35. Mill: complete current main-deck draft
+
+The October Mill draft assumed its cards and opponent land model were
+unimplemented; those assumptions are now stale. The new
+`docs/design/mill-order-review-2026-12-29.md` covers all eleven current
+nonland names, Crab-before-land when payable, threshold-dependent Visions,
+opponent-turn free Archive Trap, and the existing Surgical/Oboro decisions.
+It is unreviewed, unimplemented and unvalidated. Its full default-OFF arm
+and paired check precede USER review.
