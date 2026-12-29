@@ -1,8 +1,9 @@
 # Maze's End: complete cast-order proposal (2026-12-29)
 
 Deck: `decks/Maze's End/Maze's End.cod`. It has eight distinct nonland
-names and no deck-scoped cast-order hook. **USER-directed revision for a
-measured trial; no new order has been implemented or validated.** The provider already owns the
+names and no deck-scoped cast-order hook in the inherited build.
+**USER-directed order staged in an isolated branch, default OFF; focused
+test passed, paired trial remains unvalidated.** The provider already owns the
 Gate, tutor, Manabond, and Maze's End decisions; this proposal orders
 casts within a chosen plan and leaves those decisions to their existing
 searches.
@@ -62,3 +63,15 @@ Implement the trial order in both executor and rollout, report
 the actual rank and land-timing behavior, and run paired standard and
 2HG seeds. A rank-only implementation is insufficient if the land drop
 or a draw/tutor breakpoint bypasses it.
+
+## Current isolated trial
+
+The payable-Summit guard keeps the preferred order alone when Summit
+is already payable and the plan has no Amulet; the funding alternatives
+remain when Summit is not yet payable. The focused suite passed 3 cases
+/ 69 assertions. A matched 300-standard / 150-2HG pilot found 13
+faster / 12 slower standard and 4 faster / 3 slower 2HG games. Work
+ratios were 1.153 / 1.158 and CPU ratios were 1.268 / 1.204, down from
+the earlier 1.399 / 1.312 CPU ratios. All off-arm wins files match the
+earlier pilot byte for byte. Fifteen slower games remain for exact-depth
+replay, and the order stays default OFF pending validation.

@@ -1899,3 +1899,17 @@ The historical 2HG 1/1 seed 11671355 gi1354, which once lost a turn
 under unconditional Blood-first, now tied T6 in both arms. The 3/3
 seed 11670487 gi486 tied T5. The straight rule remains a default-OFF
 trial until the USER reviews this replacement of the condition.
+
+## 120. Maze's End: payable-Summit guard retest
+
+The revised isolated Maze arm skips funding-order alternatives when
+Guild Summit is already payable before a land drop and the plan has no
+Amulet. The focused suite passed 3 cases / 69 assertions. The matched
+300-standard / 150-2HG pilot at
+`build/scratch/maze-reviewed-order/payable-guard-games/` found 13
+faster / 12 slower standard and 4 faster / 3 slower 2HG games. The
+off-arm wins files are byte-identical to the earlier pilot. Work ratios
+fell from 1.185 / 1.182 to 1.153 / 1.158, and CPU ratios from 1.399 /
+1.312 to 1.268 / 1.204. One 2HG slower game recovered; 15 slower
+games remain. The trial remains default OFF pending exact-depth replay
+and a CPU verdict.
