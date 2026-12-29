@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 17:37 UTC. This is the current handoff; work is **not complete**.
+Updated 2026-12-29 17:42 UTC. This is the current handoff; work is **not complete**.
 The [original handoff](claude-to-codex-handoff-20261228.md) and the preserved
 [full dated history](codex-active-state-history-20261229-1502.md) retain all prior
 evidence and rulings. Historical PASS is never current-source PASS.
@@ -101,6 +101,12 @@ Actual STARTED/build.log subsequently confirmed: instrumented build stage1/3 act
 5/38 objects at17:36. Private owned root1723764/start21385502 and guard1723765/
 start21385503; current RSS6708680KiB, available14143764KiB, owned swap0/normal PSI/
 no abort. Backup relay975 independently verified exact runner/root/guard/three watchers.
+At17:42 all38 instrumented build steps completed; actual canonical training phase2/3
+ACTIVE,424jobs/11068games. Actual train.manifest SHA matches frozen raw preview
+47fdf2cca7b0ca7f4b31698044eaefcedc47a461846c8783c7abeee66344f96f exactly.
+Observed native instrumented mtg1726426/start21448607, physical
+build/wt/triple-dig-lazy-20261229-codex/pgo-work/mtg, affinity32. Initial training
+guardRSS578556KiB/normalPSI/noabort; no completed-training or maximum-worker fit claim.
 ROOT17:33:32 ownership fire audited17:34:14: ACTIVEgoal/all4agents/13exactglobal+
 protected+runtime IDs, W3clean3e19, bench/viewer hashes stable, oldtail advancing.
 Recorded ownership-audits.jsonl; nextownership18:03:32, separate2h18:33:32.
