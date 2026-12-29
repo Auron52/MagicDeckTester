@@ -809,3 +809,16 @@ remain separate decisions. The similarly named Auras deck has a
 USER-approved order, but its Light-Paws/Kor watcher dependencies do not
 transfer to this list. The proposal is unreviewed, unimplemented and
 unvalidated; its complete default-OFF arm and A/B are next.
+
+## 28. 1 Drop Burn: reviewed full order validated
+
+The USER approved the one-card-per-rank order and activations on
+2026-11-18, then the held-card main-2 and conditional Fireblast changes
+on 2026-11-19. The current main deck still has twelve distinct nonland
+names; the current report prints twelve distinct approved ranks.
+`docs/design/one-drop-burn-order-validation-2026-12-29.md` records a
+fresh guarded-source 1,000-standard/500-2HG paired check with only
+`MTG_ONEDROPBURN_ORDER` varied. Standard: 13 faster/5 slower, -39.644%
+units. 2HG: 12 faster/4 slower, -21.429% units. Every slower shipped
+game tied at depth 8/unlimited budget. This order is fully reviewed,
+enabled and validated; no change is proposed.
