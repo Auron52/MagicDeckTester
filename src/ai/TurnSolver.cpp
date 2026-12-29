@@ -10893,12 +10893,16 @@ struct CastOrderRuleStats
     std::mutex mu;
     long long moved[3] = { 0, 0, 0 };
     long long reverted[3] = { 0, 0, 0 };   // MTG_CAST_ORDER_RULES_ONLY_SHORT: a move undone because the given order paid
+    long long list_skip_partial = 0, list_skip_whole = 0;   // MTG_CAST_ORDER_RULES_LIST_SKIP: a move cut / undone by the list
+    long long extort_walks = 0, extort_flips = 0;           // MTG_CAST_ORDER_RULES_SHORT_EXTORT: walked / rules' order won
     std::map<std::string, long long> conflicts;
     ~CastOrderRuleStats()
     {
         if (!EnvOn("MTG_CAST_ORDER_RULES_STATS")) { return; }
         std::fprintf(stderr, "[cast-order-rules] moved a=%lld c=%lld b=%lld | only-short kept-given a=%lld c=%lld b=%lld\n",
                      moved[0], moved[1], moved[2], reverted[0], reverted[1], reverted[2]);
+        std::fprintf(stderr, "[cast-order-rules] list-skip partial=%lld whole=%lld | short-extort walked=%lld rules-order-won=%lld\n",
+                     list_skip_partial, list_skip_whole, extort_walks, extort_flips);
         for (const auto& [k, n] : conflicts) { std::fprintf(stderr, "[cast-order-rules] conflict %s x%lld\n", k.c_str(), n); }
     }
 };
@@ -10906,6 +10910,97 @@ CastOrderRuleStats g_cor_stats;
 const CardDefinition* CorDef(const Action& a)
 { return a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name); }
 }
+
+// MTG_CAST_ORDER_RULES_LIST_SKIP (PROTOTYPE, DEFAULT OFF; approval item 11). Does the deck provider's OWN cast-order list
+// fix cast `x` before cast `y`? The provider's rank must put x strictly first, and that placement must be the list's, not
+// the generic tier's every deck shares (GenericProvider::CastOrderRank, the tier the rules exist to refine): either the
+// generic tier does not put x strictly first (the list split a generic tie or reversed it: Beasts' Kaheera 7 before
+// Krosan Warchief, Panglacial's Exploration 1 before Mirari's Wake 3), or the provider assigns BOTH cards a rank of its
+// own (a rank different from the generic one: the USER's Stompy list, Sol Ring [2] = 500 before Priest of Titania [3] =
+// 600, where the generic tier happens to agree). A provider that only delegates (Shades: every rank IS the generic one)
+// fixes nothing, so its generic-tier conflicts (Gauntlet of Power before Dark Ritual, Urza's Incubator before a Beast)
+// stay the rules' to move. Pure card-data reads, no walk.
+namespace
+{
+struct CorListRanks
+{
+    std::vector<int> pr, gr;          // per acts index: provider rank, generic rank
+    std::vector<char> ok;
+    bool Fixes(int x, int y) const
+    {
+        const std::size_t a = static_cast<std::size_t>(x), b = static_cast<std::size_t>(y);
+        if (!ok[a] || !ok[b] || pr[a] >= pr[b]) { return false; }
+        return !(gr[a] < gr[b]) || (pr[a] != gr[a] && pr[b] != gr[b]);
+    }
+};
+// Move `order` from `given` toward the rules' order by adjacent swaps, never swapping a pair the list fixes. With no
+// fixed pair this reaches the rules' order exactly (a bubble sort by rules position); a fixed pair can only be passed
+// by swapping it directly, so every list-fixed pair keeps its given relative order.
+bool CorKeepListPairs(const GameState& state, const std::vector<Action>& acts, const std::vector<int>& given,
+                      std::vector<int>& order)
+{
+    const DecisionProvider& prov = ResolveProvider(state);
+    const GenericProvider* gp = dynamic_cast<const GenericProvider*>(&prov);
+    if (gp == nullptr) { return false; }
+    thread_local CorListRanks r;
+    thread_local std::vector<int> tpos;
+    r.pr.assign(acts.size(), 0); r.gr.assign(acts.size(), 0); r.ok.assign(acts.size(), 0);
+    tpos.assign(acts.size(), 0);
+    for (std::size_t p = 0; p < order.size(); ++p) { tpos[static_cast<std::size_t>(order[p])] = static_cast<int>(p); }
+    for (int i : given)
+    {
+        const Action& a = acts[static_cast<std::size_t>(i)];
+        if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::CastFromGraveyard) { continue; }
+        const CardDefinition* d = CorDef(a);
+        if (d == nullptr) { continue; }
+        const std::size_t u = static_cast<std::size_t>(i);
+        r.pr[u] = prov.CastOrderActionRank(state, a, prov.CastOrderRank(state, *d));
+        r.gr[u] = gp->GenericProvider::CastOrderRank(state, *d);
+        r.ok[u] = 1;
+    }
+    std::vector<int> cur = given;
+    for (bool step = true; step; )
+    {
+        step = false;
+        for (std::size_t p = 0; p + 1 < cur.size(); ++p)
+        {
+            const int x = cur[p], y = cur[p + 1];
+            if (tpos[static_cast<std::size_t>(y)] < tpos[static_cast<std::size_t>(x)] && !r.Fixes(x, y))
+            { std::swap(cur[p], cur[p + 1]); step = true; }
+        }
+    }
+    if (cur == order) { return false; }
+    order.swap(cur);
+    return true;
+}
+// MTG_CAST_ORDER_RULES_SHORT_EXTORT (PROTOTYPE, DEFAULT OFF): could an extort trigger be paid in this plan's apply? An
+// extort permanent of ours on the battlefield or cast by the plan, and a pin that pays some trigger (a set bit) or the
+// beyond-horizon pay-spare policy. Unpinned with no pay-spare declines every trigger: the plain walk is then exact.
+bool CorExtortLive(const GameState& state, const std::vector<Action>& acts)
+{
+    const MihailPayChoices& pin = state.scripted_mihail_pay_choice;
+    bool pays = pin.IsPinned() ? false : pin.PaySpare();
+    if (pin.IsPinned()) { for (std::uint8_t b : pin.bits) { if (b != 0) { pays = true; break; } } }
+    if (!pays) { return false; }
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.controller_index != state.active_player_index || q.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d != nullptr && d->params.extort > 0) { return true; }
+    }
+    for (const Action& a : acts)
+    {
+        if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::CastFromGraveyard) { continue; }
+        const CardDefinition* d = CorDef(a);
+        if (d != nullptr && d->params.extort > 0) { return true; }
+    }
+    return false;
+}
+}
+// The extort-aware sequential walk (defined after OrderPaysSequentiallyImpl): OrderPaysSequentially's walk with each
+// cast's extort triggers resolved on the walk's board as the apply resolves them (pin / pay-spare); `drains` = paid.
+static bool OrderPaysSequentiallyExtort(const GameState& state, const std::vector<Action>& acts,
+                                        const std::vector<int>& order, int& drains);
 
 void TurnSolver::ApplyManaCastOrderRules(const GameState& state, const std::vector<Action>& acts, std::vector<int>& order)
 {
@@ -11050,9 +11145,51 @@ void TurnSolver::ApplyManaCastOrderRules(const GameState& state, const std::vect
     // broke under the enforced rules, as did the USER's Stompy and Panglacial lists (Sol Ring before the scaling elves;
     // Exploration before Mirari's Wake) wherever those pay. A walk is spent only on an order a rule moved.
     // =0 -> the rules are enforced on every order (the 12-28 brief's "enforced ideal orders").
+    // MTG_CAST_ORDER_RULES_LIST_SKIP (PROTOTYPE, DEFAULT OFF): a rule never moves a cast past one the deck's own list
+    // puts first (CorKeepListPairs). Panglacial's Mirari's Wake then stays behind Exploration and Stompy's scaling elves
+    // behind Sol Ring, so the order is the given one and ONLY-SHORT spends no walk on it.
+    static const bool s_list_skip_env = EnvOn("MTG_CAST_ORDER_RULES_LIST_SKIP");
+    if (order != given0 && heurarm::Flag(heurarm::CAST_ORDER_RULES_LIST_SKIP, s_list_skip_env))
+    {
+        std::vector<int> target = order;
+        if (CorKeepListPairs(state, acts, given0, target))
+        {
+            if (s_stats)
+            {
+                const std::lock_guard<std::mutex> lk(g_cor_stats.mu);
+                (target == given0 ? g_cor_stats.list_skip_whole : g_cor_stats.list_skip_partial) += 1;
+            }
+            order.swap(target);
+        }
+        if (order == given0) { return; }
+    }
     static const bool s_only_short_env = EnvOn("MTG_CAST_ORDER_RULES_ONLY_SHORT", true);
+    // MTG_CAST_ORDER_RULES_SHORT_EXTORT (PROTOTYPE, DEFAULT OFF; Shades gi227): "the given order pays" is judged with
+    // the extort payments the apply will make. Both orders of {Increasing Ambition, Gauntlet of Power} pay the casts on
+    // five Swamps under a Crypt Ghast, but only Gauntlet first leaves the {B} the plan's extort pin pays; the plain walk
+    // prices no trigger, kept Ambition first and lost the drain. The rules' order replaces a paying given order only
+    // when it pays with its extorts and drains more (or the given order does not pay once its extorts are made).
+    // No new order and no branch: the same one rules order or the given one, judged by a fuller walk.
+    static const bool s_short_extort_env = EnvOn("MTG_CAST_ORDER_RULES_SHORT_EXTORT");
+    auto given_keeps = [&]() -> bool
+    {
+        if (!OrderPaysSequentially(state, acts, given0)) { return false; }
+        if (!heurarm::Flag(heurarm::CAST_ORDER_RULES_SHORT_EXTORT, s_short_extort_env) || !CorExtortLive(state, acts))
+        { return true; }
+        int dg = 0, dr = 0;
+        const bool rp = OrderPaysSequentiallyExtort(state, acts, order, dr);
+        const bool gp = rp && OrderPaysSequentiallyExtort(state, acts, given0, dg);
+        const bool rules_win = rp && (!gp || dr > dg);
+        if (s_stats)
+        {
+            const std::lock_guard<std::mutex> lk(g_cor_stats.mu);
+            g_cor_stats.extort_walks += 1;
+            g_cor_stats.extort_flips += rules_win ? 1 : 0;
+        }
+        return !rules_win;
+    };
     if (order != given0 && heurarm::Flag(heurarm::CAST_ORDER_RULES_ONLY_SHORT, s_only_short_env)
-        && OrderPaysSequentially(state, acts, given0))
+        && given_keeps())
     {
         if (s_stats)
         {
@@ -15472,6 +15609,50 @@ static bool PoDamageOrderOn()
 // pays. Off (every caller but DamagePayableOrder), the walk is byte-identical. The noncombat-damage counter that
 // Chandra's Incinerator reads is already modelled by the walk (deck_tracks_noncombat_damage).
 static thread_local bool t_seq_walk_damage = false;
+// MTG_CAST_ORDER_RULES_SHORT_EXTORT (OrderPaysSequentiallyExtort): while set, SeqWalkFixedOrder resolves each paid cast's
+// extort triggers on its board as the apply does (SeqWalkExtortAtCast) and counts the drains paid into *t_seq_walk_extort.
+// Taken (and cleared) at the walk's entry, so a nested walk (a line-payer demand walk) never sees it; null for every
+// other caller, so every other walk is byte-identical.
+static thread_local int* t_seq_walk_extort = nullptr;
+// FireOnCastTriggers' extort half on the walk's scratch board: one trigger per extort instance of ours on the battlefield
+// (the cast spell is not on it yet), each resolved exactly as ResolveExtortTrigger resolves it -- the plan's pin on the
+// shared trigger-ordinal stream, else the beyond-horizon pay-spare test -- minus the drain (the walk prices mana only)
+// and the viewer prompt (a walk never asks). Returns the payments made.
+static int SeqWalkExtortAtCast(GameState& cp)
+{
+    static const ManaCost kExtortCost = []
+    {
+        ManaCost c;   // {W/B}, exactly as ResolveExtortTrigger builds it
+        c.white = 1;
+        c.hybrid_count = 1;
+        c.hybrid_pair[0] = static_cast<uint8_t>((static_cast<int>(Color::White) << 4) | static_cast<int>(Color::Black));
+        return c;
+    }();
+    const int me = cp.active_player_index;
+    int n = 0;
+    for (const Permanent& q : cp.battlefield)
+    {
+        if (q.controller_index != me || q.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d != nullptr && d->params.extort > 0) { n += d->params.extort; }
+    }
+    int paid = 0;
+    std::vector<int> held;
+    for (int k = 0; k < n; ++k)
+    {
+        const std::size_t ordinal = cp.scripted_mihail_trigger_ordinal++;
+        bool pay = cp.scripted_mihail_pay_choice.Paid(ordinal);
+        held.clear();
+        if (!pay && !cp.scripted_mihail_pay_choice.IsPinned() && cp.scripted_mihail_pay_choice.PaySpare())
+        { pay = PayDrawPlayoutSpare(cp, me, kExtortCost, cp.scripted_mihail_pay_choice, &held, /*needs_library=*/false); }
+        if (!pay) { continue; }
+        PayDrawSetTapped(cp, held, true);
+        const bool ok = TapForCostDirect(cp, kExtortCost, false);
+        PayDrawSetTapped(cp, held, false);
+        paid += ok ? 1 : 0;
+    }
+    return paid;
+}
 struct SeqWalkDamageScope
 {
     bool prev;
@@ -15503,6 +15684,11 @@ static bool SeqWalkFixedOrderImpl(const GameState& state, const std::vector<Acti
                                   bool vial_in_order, UnlockOrderDfs* dfs)
 {
     if (fail_at != nullptr) { *fail_at = -1; }
+    // MTG_CAST_ORDER_RULES_SHORT_EXTORT: this walk's drain counter (restored on exit, so a re-run walk counts afresh).
+    int* const walk_ext = t_seq_walk_extort;
+    struct WalkExtRestore { int* p; ~WalkExtRestore() { t_seq_walk_extort = p; } } _wext{ walk_ext };
+    t_seq_walk_extort = nullptr;
+    if (walk_ext != nullptr) { *walk_ext = 0; }
     int walk_pos = -1;   // index into `ord` of the cast being paid (reported through fail_at)
     static const bool _dbg = EnvOn("MTG_DBG_SEQ");   // the same static read as the caller's
     const DecisionProvider& prov = ResolveProvider(state);
@@ -15950,6 +16136,7 @@ static bool SeqWalkFixedOrderImpl(const GameState& state, const std::vector<Acti
                                        a.soulfire_own_targets, /*readiness_route=*/true); }
         if (announcement && !announcement->CommitForInlineResolution()) { return false; }
         free_source_claim.Commit();
+        if (walk_ext != nullptr) { *walk_ext += SeqWalkExtortAtCast(cp); }   // MTG_CAST_ORDER_RULES_SHORT_EXTORT
         if (a.direct_damage > 0 && def.tmpl == CardTemplate::DirectDamage
             && cp.deck_tracks_noncombat_damage)
         {
@@ -17887,6 +18074,20 @@ static bool OrderPaysSequentiallyImpl(const GameState& state, const std::vector<
     // The prefix rule's exclusions (see OrderPaysSequentially): `ord` == `order` exactly when no Vial put
     // or free attach was skipped, so a walk index is then an `order` position.
     if (!ok && walk_fail >= 0 && charged.empty() && ord.size() == order.size()) { *fail_pos = walk_fail; }
+    return ok;
+}
+
+// MTG_CAST_ORDER_RULES_SHORT_EXTORT: OrderPaysSequentiallyImpl with the extort triggers resolved (SeqWalkExtortAtCast).
+// Not memoised (paymemo keys the plain verdict); called only on an extort-live order a rule moved.
+static bool OrderPaysSequentiallyExtort(const GameState& state, const std::vector<Action>& acts,
+                                        const std::vector<int>& order, int& drains)
+{
+    drains = 0;
+    int* const prev = t_seq_walk_extort;
+    t_seq_walk_extort = &drains;
+    int fp = -1;
+    const bool ok = OrderPaysSequentiallyImpl(state, acts, order, &fp);
+    t_seq_walk_extort = prev;
     return ok;
 }
 

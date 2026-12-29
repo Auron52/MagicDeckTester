@@ -7765,7 +7765,46 @@ static bool PayableCastOrderCoreImpl(const GameState& state, const std::vector<A
     bool producer_only = false;
     if (!any && site == 0 && PayableOrderRitualsOn())
     {
-        for (int i : order) { if (PoCreditedProducer(state, acts, acts[i])) { any = true; break; } }
+        // MTG_PO_PRODUCER_PAYOFF_KEEP (PROTOTYPE, DEFAULT OFF; the Cantrips family-off finding, 2026-12-28): a producer
+        // that is itself a CANTRIP (Manamorphose: draw_spell, {1}{R/G} -> two mana of any colours, draw) does not admit
+        // an order in which a same-plan CAST-TRIGGER PAYOFF permanent comes before it (Guttersnipe / Fiery Inscription:
+        // 2 to each opponent per instant or sorcery cast; Talrand: a 2/2 Drake). The cantrip-first arrangement
+        // (ApplyCantripFirstOrder, MayPrecedeCantrip's VALUE clause) puts that payoff ahead of the cantrips precisely so
+        // the cantrip's own cast triggers it; the decider's hoist of the cantrip-producer over it (to make its two mana
+        // pay the payoff) silently drops the trigger the plan was arranged for. Without the admission the order is
+        // realised as given (the payoff, then the cantrip only if it still pays) -- exactly the family-off realisation
+        // for that order, and only there. Inert for every deck without a drawing producer (Cantrips alone holds one).
+        static const bool s_payoff_keep_env = EnvOn("MTG_PO_PRODUCER_PAYOFF_KEEP");
+        const bool s_payoff_keep = heurarm::Flag(heurarm::PO_PRODUCER_PAYOFF_KEEP, s_payoff_keep_env);
+        auto payoff_before = [&](std::size_t pos) -> bool
+        {
+            for (std::size_t k = 0; k < pos; ++k)
+            {
+                const Action& b = acts[static_cast<std::size_t>(order[k])];
+                const CardDefinition* bd = b.def ? b.def : CardDatabase::Instance().Lookup(b.card_name);
+                if (b.kind != Action::Kind::CastFromHand || bd == nullptr || bd->card.IsInstant() || bd->card.IsSorcery())
+                { continue; }
+                if (bd->params.cast_trigger_instant_sorcery_damage_each_opponent > 0
+                    || bd->params.cast_trigger_instant_sorcery_tokens > 0
+                    || bd->params.cast_trigger_instant_sorcery_draw > 0
+                    || bd->params.instant_sorcery_cast_count_damage)
+                { return true; }
+            }
+            return false;
+        };
+        for (std::size_t pos = 0; pos < order.size(); ++pos)
+        {
+            const Action& a = acts[static_cast<std::size_t>(order[pos])];
+            if (!PoCreditedProducer(state, acts, a)) { continue; }
+            if (s_payoff_keep)
+            {
+                const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
+                if (d != nullptr && d->tmpl == CardTemplate::DrawSpell && (d->card.IsInstant() || d->card.IsSorcery())
+                    && payoff_before(pos))
+                { continue; }
+            }
+            any = true; break;
+        }
         producer_only = any;
         if (any) { po_dom = "credited-producer"; }
     }

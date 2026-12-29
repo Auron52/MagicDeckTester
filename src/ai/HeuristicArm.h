@@ -1282,6 +1282,9 @@ enum Slot : int
     CAST_ORDER_RULES,         // MTG_CAST_ORDER_RULES  the mana cast-order IDEAL ORDER rules at the apply (TurnSolver::ApplyManaCastOrderRules, before the payable-order decider): (a) creature casts a board/hasted count-scaled mana creature counts go first, cheapest first; (c) land-tap amplifiers first; (b) a cost reducer before the first cast it discounts ((e), an X spell after the producers, was dropped: it never moved an order). USER 2026-12-28: "All but d) seem to make sense." DEFAULT ON; =0 -> byte-identical
     AA_WG_FIRST,              // MTG_AA_WG_FIRST  AccomplishedAlchemist: Wild Growth is the ideal first land-Aura cast (ahead of Utopia Sprawl, which kAaV2List lists first); Utopia Sprawl first only as the fallback, when the Wild Growth-first order does not pay the line (TurnSolver::OrderPaysSequentially) and the Sprawl-first order does. USER 2026-12-28. DEFAULT ON; =0 -> kAaV2List's Sprawl-first order
     CAST_ORDER_RULES_ONLY_SHORT,// MTG_CAST_ORDER_RULES_ONLY_SHORT  MTG_CAST_ORDER_RULES applies its order only when the given order does not pay sequentially (a paying order keeps the deck's own arrangement: Beasts' Kaheera-before-Warchief, the Elves ladder, the USER's Stompy / Panglacial lists). DEFAULT ON pending the USER; =0 -> enforced on every order
+    CAST_ORDER_RULES_LIST_SKIP,// MTG_CAST_ORDER_RULES_LIST_SKIP  PROTOTYPE (approval item 11, default OFF): a cast-order rule (a)/(b)/(c) never moves a cast past one the deck provider's OWN list puts first (TurnSolver::ApplyManaCastOrderRules, CorListFixes: the provider's strict rank differs from the generic tier's, or both ranks are the provider's own). =0 -> as before
+    CAST_ORDER_RULES_SHORT_EXTORT,// MTG_CAST_ORDER_RULES_SHORT_EXTORT  PROTOTYPE (Shades gi227, default OFF): ONLY-SHORT's "does the given order pay" walk also makes the extort payments the apply will make (the plan's pin / pay-spare, ResolveExtortTrigger on the walk's board); the given order is kept only when it pays and drains at least as often as the rules' order. =0 -> the plain walk
+    PO_PRODUCER_PAYOFF_KEEP,  // MTG_PO_PRODUCER_PAYOFF_KEEP  PROTOTYPE (Cantrips family-off finding, default OFF): the payable-order decider's credited-producer domain is not admitted by a CANTRIP producer (Manamorphose) placed after a same-plan cast-trigger payoff permanent (Guttersnipe / Fiery Inscription / Talrand), so the decider no longer hoists it over the payoff its cast was arranged to trigger. =0 -> as before
     COUNT
 };
 
@@ -2508,6 +2511,9 @@ inline const char* Name(int slot)
         "MTG_CAST_ORDER_RULES",
         "MTG_AA_WG_FIRST",
         "MTG_CAST_ORDER_RULES_ONLY_SHORT",
+        "MTG_CAST_ORDER_RULES_LIST_SKIP",
+        "MTG_CAST_ORDER_RULES_SHORT_EXTORT",
+        "MTG_PO_PRODUCER_PAYOFF_KEEP",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

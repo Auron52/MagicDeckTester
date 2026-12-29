@@ -380,5 +380,10 @@ new cast-order rule in this prototype: it chooses between the already proposed r
 the modeled extort payment. The `ctrl` jobs (Elves, Selesnya, Stompy, Beasts, Shades) matched the corresponding
 skip-arm digests, so the extort flag did not leak into those controls.
 
-The Cantrips payoff keep is unmeasured and remains default off. Do not include it in an approval request without
-the Cantrips/Storage Lands/Shades/Zombies play and census comparison.
+The Cantrips payoff keep remains default off. The pooled play A/B (`po-keep.json`, 300 games per arm,
+seed 7340001, `build/scratch/cast-order-rules/po-keep.out`) completed on Cantrips, Storage Lands, Shades and
+Zombies. Cantrips improves 5.2200→5.1400 turns with 22 faster and 2 slower games (gi23 and gi125, both
+T5→T6). Work units fall 222,788,319→162,568,854 (−27.0%); CPU falls 5,130,813→3,647,809 ms
+(−28.9% in the pooled run). The other three decks have identical average, digest and work units in both arms.
+Their CPU readings are load sensitive and do not establish a speed change. The two slower Cantrips games are
+queued for paired d8/b0 replay. The oracle census is still required before an adoption recommendation.
