@@ -505,6 +505,31 @@ bool ReadsOpponentLibrary(const std::vector<Card>& mainboard)
     return false;
 }
 
+// s9fix-rules item 1 (DuelChannel.h). The ways a card of this deck can come to hold an opposing permanent's abilities:
+// an enter-as-copy replacement (CR 707.2: the copy has the copied object's abilities, its attack trigger included)
+// and the modelled control changes (Archmage's Charm's mode, the exchange on enter, the tap-N steal, Curse of
+// Unbinding's reveal). A steal route not listed here keeps the pre-fix behaviour (the stolen reader exiles nothing).
+bool AcquiresOpposingAbilities(const std::vector<Card>& mainboard)
+{
+    for (const Card& c : mainboard)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { continue; }
+        const CardParams& p = d->params;
+        if (p.EntersAsCopy() || p.modal_steal_max_mv >= 0 || p.enters_exchange_control_shared_type
+            || p.steal_tap_count > 0 || p.upkeep_enchanted_player_reveal_until_creature_steal)
+        { return true; }
+        for (const ModalMode mm : p.modal_modes) { if (mm == ModalMode::GainControlNonlandMvLe) { return true; } }
+    }
+    return false;
+}
+
+bool ReadsOpponentLibrary(const std::vector<Card>& mainboard, const std::vector<Card>& other_mainboard)
+{
+    return ReadsOpponentLibrary(mainboard)
+        || (AcquiresOpposingAbilities(mainboard) && ReadsOpponentLibrary(other_mainboard));
+}
+
 bool HandRevealed(const GameState& s, int player)
 {
     if (!revealed_hands::Any()) { return false; }

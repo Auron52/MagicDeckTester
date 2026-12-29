@@ -290,6 +290,13 @@ PublicView Snapshot(const GameState& s);
 // it (Unexpectedly Absent: its X is a depth in that library -- WP19e), so its duel state needs the other side's library?
 // And the determinised library of `s`'s player 0 (see PublicView::library).
 bool ReadsOpponentLibrary(const std::vector<Card>& mainboard);
+// s9fix-rules item 1: the same question for a deck that can come to hold one of the OTHER deck's library readers --
+// a copy of it (an enter-as-copy card: Phantasmal Image copying Ulamog, the Ceaseless Hunger) or the original (a
+// steal). True when `mainboard` reads by itself, or when it AcquiresOpposingAbilities and `other_mainboard` reads.
+// Without it a Merfolk Image-Ulamog's attack trigger met an empty, undealt projected library and exiled nothing
+// (S9__Cyclone__Merfolk__00 seq 94 / 129): ApplyAttackExileDefenderTop returns at !opponent_library_dealt.
+bool AcquiresOpposingAbilities(const std::vector<Card>& mainboard);
+bool ReadsOpponentLibrary(const std::vector<Card>& mainboard, const std::vector<Card>& other_mainboard);
 // NC public card knowledge (t_nc_known): the hand cards the viewer knows (publicly entered, staged, or the whole hand
 // while it is revealed, HandRevealed) stay out of the pool the library is drawn from.
 std::vector<Card> HiddenLibrary(const GameState& s, std::uint64_t seed);

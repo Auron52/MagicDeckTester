@@ -1556,6 +1556,16 @@ TEST_CASE("Duel library: mill and exile-top cross as counts from the owner's rea
     CHECK(duel::ReadsOpponentLibrary({ CardD("Hedron Crab", 1) }));
     CHECK(duel::ReadsOpponentLibrary({ CardD("Tasha's Hideous Laughter", 1) }));
     CHECK_FALSE(duel::ReadsOpponentLibrary({ CardD("Goblin Guide", 1), CardD("Island", 2) }));
+    // s9fix-rules item 1 (S9__Cyclone__Merfolk__00 seq 94 / 129): a deck that can copy (Phantasmal Image) one of the
+    // OTHER deck's library readers (Ulamog, the Ceaseless Hunger's attack trigger) reads its library too; a deck with no
+    // copy / steal card, or facing no reader, does not.
+    CHECK(duel::AcquiresOpposingAbilities({ CardD("Phantasmal Image", 1) }));
+    CHECK_FALSE(duel::AcquiresOpposingAbilities({ CardD("Goblin Guide", 1), CardD("Island", 2) }));
+    CHECK(duel::ReadsOpponentLibrary({ CardD("Phantasmal Image", 1), CardD("Island", 2) },
+                                     { CardD("Ulamog, the Ceaseless Hunger", 3) }));
+    CHECK_FALSE(duel::ReadsOpponentLibrary({ CardD("Island", 1) }, { CardD("Ulamog, the Ceaseless Hunger", 3) }));
+    CHECK_FALSE(duel::ReadsOpponentLibrary({ CardD("Phantasmal Image", 1) }, { CardD("Goblin Guide", 3) }));
+    CHECK(duel::ReadsOpponentLibrary({ CardD("Hedron Crab", 1) }, { CardD("Goblin Guide", 3) }));
     GameState mill = Fresh(), ee = Fresh();
     for (int i = 0; i < 20; ++i) { ee.players[0].library.push_back(CardD(i % 2 ? "Island" : "Forest", 10 + i)); }
     ee.players[0].hand.push_back(CardD("Oblivion Ring", 40));
