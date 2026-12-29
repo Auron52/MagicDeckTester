@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 13:11 UTC. This is the short current-state index for
+Updated 2026-12-29 13:19 UTC. This is the short current-state index for
 [the original handoff](claude-to-codex-handoff-20261228.md), whose historical evidence
 and unresolved requirements remain authoritative. This workflow is **not complete**.
 
@@ -19,6 +19,29 @@ engine HOLD after completing development play/replay; its formal gate remains op
 No duplicate global owner, engine launch or shared push. ROOT holds the push lease.
 
 ## Running work and exact next transition
+
+**13:19 heap evidence sealed; one print-only discriminator prepared:** UI follow-up
+90bb93d0db successfully pushed, native71783 closed0; original viewer serves identical
+new clientb204f6e6ec05a5da74c306a412bdf3cbb2f63e4ff5bf94234cf363d0022c4901.
+Full diagnostic closure efe2fb37e300407d5b276b82cccdb9a085fb78766529c3ad4cc827db22b78644
+pins18 stable payloads in place, independently rehashed. Offline jeprof receipt
+c8db416a7ecc666bfd1d95dad88328d5b408f5c25809b70fecc2e7f0e4c1880e and new tracked
+[allocation evidence](triple-triad-dig-axis-memory-20261229.md) identify the specific
+dig materialization barrier, line123739, with typed symbols and call-site disassembly.
+At6GiB, estimated live Action copies+Plan backing arrays account for98.17%; cumulative
+98.5% in AppendSubdecisionAxes/PbAxesAndTwins is overlapping, not additive. No cache
+cap, source repair, completed-game or baseline credit. ROOT verified receipt inputs.
+
+Triple owns a scratch-only lossless lazy-dig proposal; no source/build/game authority.
+Actual original fan kinds remain unobserved, so k5-only repair is conditional. ROOT
+prepared `build/scratch/codex-triple-gi67-kindtrace-20261229/`, same harness/source/
+298input pins and unchanged guard/limits, adding ONLY existing print-only
+`MTG_PB_LAZY_MAT_TRACE=1`. All3 read sites reviewed as print/counter-only. Purpose:
+capture line123739 real/lazy counts and kN fan kinds before selecting representation.
+ROOT-REVIEW84434fe9486fbd7be3edcf6abaf31505f47ffc5d0a51b7f98947a3b2b69b945e,
+PROPOSED-RELEASE8de17c285193504d7481c8b3eab6e7f1ebefec910b7c88e8f6ada685db052f80.
+No ROOT-RELEASE/run yet: backup review/ack and fresh14GiB precede one diagnostic.
+No baseline retry, larger cap or eligibility change. ROOT retains sole runtime/push.
 
 **13:11 sequential plan follow-up validated, landing now:** Rebuilt PRIMARY
 Release75f6392c4288547c09d1f870740e7c5ce30d22190191735ac079cb958db9de18.
