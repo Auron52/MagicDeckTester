@@ -4,12 +4,14 @@
 //              cast-order rank (S8__MBurn__Merfolk__00 seq 57-59: Fireblast before the Incinerator, the trigger lost);
 //   item 2a -- a suspended burn spell's target is searched at its REAL cast from exile (the resolution node) on a duel's
 //              real state even when a crossing pinned it a turn early, and only there (never a copy);
+//   item 3c -- the idle pass's attack-hold codes are part of its vote key (pass-and-hold is not pass-and-attack);
 //   item 4  -- the vote's exact-tie cost key orders a plan holding a net-negative cast after one that does not.
 #include <doctest/doctest.h>
 
 #include "ai/NcK.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
+#include "core/DamageReflection.h"
 #include "core/DuelResponseHooks.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
@@ -192,4 +194,20 @@ TEST_CASE("s8fix burn2 item 4: the vote's cost key puts a net-negative cast afte
     CHECK(nck::CostTieKey(0, false, false, true, true, true, false) == clean);   // the lever off: no order change
     // The old three-argument shape still orders land first, then the cost bits.
     CHECK(nck::CostTieKey(1, false, false, false, false) > nck::CostTieKey(0, true, true, true, true));
+}
+
+TEST_CASE("s8fix burn2 item 3c: the idle pass's attack holds are part of its vote key")
+{
+    TurnSolver::Plan pass;
+    CHECK(nck::RootKey(pass) == "<pass>");   // the pure pass keeps its key (every "<pass>" reader is unchanged)
+    TurnSolver::Plan hold = pass;
+    hold.reflect_targets.push_back(dmgrx::kCombatPinMark);
+    hold.reflect_targets.push_back(dmgrx::AttackHoldCode(5));   // keep creature #5 home (the attack-hold fan's variant)
+    const std::string hk = nck::RootKey(hold);
+    CHECK(hk != nck::RootKey(pass));
+    CHECK(hk.rfind("<pass>", 0) == 0);
+    TurnSolver::Plan hold2 = pass;
+    hold2.reflect_targets.push_back(dmgrx::kCombatPinMark);
+    hold2.reflect_targets.push_back(dmgrx::AttackHoldCode(6));
+    CHECK(nck::RootKey(hold2) != hk);         // holding a different creature is a different decision
 }
