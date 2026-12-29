@@ -2390,26 +2390,13 @@ ClockProjection ProjectAttack(const GameState& s, int me, const std::vector<int>
     return ProjectFrom(g, me, attackers, /*triggered=*/false);
 }
 
-std::vector<int> TeamHeld(const GameState& s, int me, const AttackOracle& oracle)
+// TeamHeld's decision for a given candidate list (battlefield indices of `me`'s would-attack creatures; `forced` = the
+// card numbers among them that always attack). Shared by TeamHeld (its candidates from the provider oracle, cached per
+// board) and TeamHeldAmong (the duel lookahead's opponent attack, s8fix-leaf item 1). Moved here unchanged.
+static std::vector<int> TeamHeldCore(const GameState& s, int me, const std::vector<int>& cand_idx,
+                                     const std::vector<int>& forced)
 {
-    std::vector<long long> key = TeamKey(s, me);
-    if (t_team.valid && t_team.key == key) { return t_team.held; }
     std::vector<int> held;
-    // The candidates: what the provider would attack with were this rule absent; always-attackers are never held.
-    std::vector<int> cand_nums, cand_idx, forced;
-    {
-        HoldSuppress hs;
-        for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
-        {
-            const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
-            if (p.controller_index != me || !CanAttackFull(p, s.battlefield, me)) { continue; }
-            if (!oracle.would_attack || !oracle.would_attack(p)) { continue; }
-            cand_nums.push_back(p.card.m_number);
-            cand_idx.push_back(i);
-            if (oracle.always_attacks && oracle.always_attacks(p)) { forced.push_back(p.card.m_number); }
-        }
-    }
-    if (!cand_idx.empty())
     {
         GameState g = s;
         // The declare-attackers triggers as if every candidate attacks (battle cry, Piledriver, tokens joining).
@@ -2494,10 +2481,40 @@ std::vector<int> TeamHeld(const GameState& s, int me, const AttackOracle& oracle
             }
         }
     }
+    return held;
+}
+
+std::vector<int> TeamHeld(const GameState& s, int me, const AttackOracle& oracle)
+{
+    std::vector<long long> key = TeamKey(s, me);
+    if (t_team.valid && t_team.key == key) { return t_team.held; }
+    // The candidates: what the provider would attack with were this rule absent; always-attackers are never held.
+    std::vector<int> cand_nums, cand_idx, forced;
+    {
+        HoldSuppress hs;
+        for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+        {
+            const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+            if (p.controller_index != me || !CanAttackFull(p, s.battlefield, me)) { continue; }
+            if (!oracle.would_attack || !oracle.would_attack(p)) { continue; }
+            cand_nums.push_back(p.card.m_number);
+            cand_idx.push_back(i);
+            if (oracle.always_attacks && oracle.always_attacks(p)) { forced.push_back(p.card.m_number); }
+        }
+    }
+    std::vector<int> held;
+    if (!cand_idx.empty()) { held = TeamHeldCore(s, me, cand_idx, forced); }
     t_team.valid = true;
     t_team.key.swap(key);
     t_team.held = held;
     return held;
+}
+
+std::vector<int> TeamHeldAmong(const GameState& s, int me, const std::vector<int>& cand_idx,
+                               const std::vector<int>& forced)
+{
+    if (cand_idx.empty() || !BlockingOn(s) || DefenderPolicy(s) == Policy::None) { return {}; }
+    return TeamHeldCore(s, me, cand_idx, forced);
 }
 
 bool HoldBackAttacker(const GameState& s, const Permanent& attacker, const AttackOracle& oracle)

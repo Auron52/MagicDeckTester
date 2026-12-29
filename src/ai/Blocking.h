@@ -349,6 +349,13 @@ bool HoldBackAttacker(const GameState& s, const Permanent& attacker, const Attac
 bool HoldBackAttackerOld(const GameState& s, const Permanent& attacker);
 // The team's held set (card numbers) for `me` on this board (the cached decision HoldBackAttacker reads).
 std::vector<int> TeamHeld(const GameState& s, int me, const AttackOracle& oracle);
+// The same team decision for an EXPLICIT candidate list (battlefield indices of `me`'s creatures that would attack;
+// `forced` = card numbers among them that always attack, never held), uncached. Empty when the list is empty or blocking
+// is off on `s`. The duel lookahead's model of the OTHER side's attack reads it (DuelChannel.cpp
+// LookaheadOpponentCombatImpl, MTG_DUEL_LA_OPP_HOLDBACK): the mirrored scratch state there has no provider and its
+// projections no definitions, so the candidates are given, not asked of an oracle.
+std::vector<int> TeamHeldAmong(const GameState& s, int me, const std::vector<int>& cand_idx,
+                               const std::vector<int>& forced);
 
 // ---- THE ATTACKER'S OWN ANSWER TO BLOCKS (duel; USER 2026-12-24) ------------------------------------------------------
 // USER: "With the combo active we should be attacking with at least Parallax Wave every turn." / "there is no
