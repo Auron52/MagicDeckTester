@@ -2946,8 +2946,8 @@ def expected_for_card(card, deck_cards=None):
     loyalty_effects = {a.get("effect") for a in p.get("loyalty_abilities", [])}
     if "exile_top_cast_or_damage" in loyalty_effects:
         exp.add("free_cast")  # paid_cast=true; reuses the optional-cast protocol
-    if loyalty_effects & {"damage_target_creature", "emblem_spell_cast_damage", "untap_land_animate",
-                          "swamps_pump_or_shrink_target"} | B1_TARGET_LOYALTY_EFFECTS:
+    if loyalty_effects & ({"damage_target_creature", "emblem_spell_cast_damage", "untap_land_animate",
+                           "swamps_pump_or_shrink_target"} | B1_TARGET_LOYALTY_EFFECTS):
         exp.add("target")   # Nissa +1: the land target, asked at resolution over the full legal set
     if "search_swamp_to_hand" in loyalty_effects:
         exp.add("tutor_etb")   # Liliana of the Dark Realms +1: the Swamp pick (PerformLandSearch's prompt)
@@ -3072,6 +3072,8 @@ ORACLE_PATTERNS = [
 B1_TARGET_LOYALTY_EFFECTS = {"damage_any_target_gain_life", "damage_any_target", "damage_target_player",
                              "damage_x_target_creature", "damage_target_player_and_creatures",
                              "untap_own_mana_permanent",
+                             # Oko +1: artifact or creature, through the full legal loyalty target chooser.
+                             "elk_transform",
                              # Planeswalkers batch B2 (2026-12-24), both HUMAN-PLAY-ONLY abilities whose target is the
                              # board click at resolution (g_play_loyalty_chooser over the full legal set): Sorin, Grim
                              # Nemesis -X (target creature or planeswalker; X rides main_phase plan variants) and Vraska
