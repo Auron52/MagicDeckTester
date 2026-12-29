@@ -20,7 +20,17 @@ Inherited USER PW738193/738218 was never signalled/restarted/paused; source/asse
 This replaces an agent-chosen zero-game admission experiment under CLAUDE's own-experiment
 exception; it does not reclassify the protected inherited user run. Frozenr3 recipes preserved.
 
-R4 `build/scratch/codex-decks-linear-20261229-pgo-r4/` is PREPARED ONLY: no activation/launcher/engine; canonical input capture is in progress. Canonical11068games, allseeds/depth/budgets/assets/source unchanged; actual
+R4 `build/scratch/codex-decks-linear-20261229-pgo-r4/` final canonical input capture PASS:
+424jobs/11068games; all actual asset hashes and manifest equal r3 exactly. Prior unused capture
+and recipes preserved verbatim in unused-pre-final-continuity-freeze/ after final review added
+zombie rejection and atomicDONE publication. No activation/engine yet. Waiting wrapper1532660/
+start16840231/native74499; phasewatch1532668/start16840348/native55801 armed04:53:48 with
+next05:23:48/separate2h06:53:48; exactPID completion1532673/start16840464/native82708.
+All non-Z identities verified. ROOT continuous relay735 is armed and wait-verified running;
+ROOTwatch1526885/relay695 remain active. Standby final read-back reports no remaining concrete
+defect; exact armed identities are being independently checked before atomic activation.
+
+Canonical11068games, allseeds/depth/budgets/assets/source unchanged; actual
 PGO_THREADS2, RSS3GiB, soft2048MiB, compile1, affinity still32. Measured RAM exception: inherited
 PW varies4.8→11.6GiB recently and historicalpeak15,430,948KiB on23.46GiB host. Two ACTUAL
 persistent worker engines yield nominal928MiB cache allocations plus uncapped transients;
