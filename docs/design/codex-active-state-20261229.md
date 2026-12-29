@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 09:29 UTC. This is the short current-state index for
+Updated 2026-12-29 09:53 UTC. This is the short current-state index for
 [the original handoff](claude-to-codex-handoff-20261228.md), whose historical evidence
 and unresolved requirements remain authoritative. This workflow is **not complete**.
 
@@ -19,6 +19,30 @@ engine HOLD after completing development play/replay; its formal gate remains op
 No duplicate global owner, engine launch or shared push. ROOT holds the push lease.
 
 ## Running work and exact next transition
+
+**09:53 current action:** ROOT remains active and owns Donate paired-screen completion
+native relay1179 (underlying63954, wrapper1598384/start18511024); no other native
+consumer. Read-only progress1182 and backup file-only692 cover that screen. At09:51
+285/320 trace files existed; no DONE. Completed seed81010 Std pairs lose one turn
+at gi14 at both d3 and d5; seed94010 Std d5 equal averages and d3 draft gains one
+turn. Both completed HG d5 pairs and first HG d3 pair have equal averages; paired
+per-game classification still owed. Prepared `inspect_screen.py` strictly requires
+all16 jobs/320 complete unique traces, exact seeds/indexes and unchanged8inputpins
+before writing RESULTS. Prepared `recovery.py` then replays every distinct slower
+target with both orders at d5b20/b80/b320 and d8b0, all traces, same shipped apparatus.
+Neither script has run yet. No order repair/adoption/default change is claimed.
+Independent first40trace receipt ACTUAL-PAIR must be read with ADDENDUM: cap4 is
+PER SLOT, so two slots give engine8GiB. gi14 first divergence is T1 Brainstorm
+versus wait, same opening/keep, no Probe anywhere; target effective seed81024/gi14.
+ROOT has authorized a NEW isolated one-worker Triple proposal for code/negative
+review only, after reading the resource recommendation. ActualCPU20/discard1 can
+remove simultaneous heavy games but is no demonstrated remedy for GLOBAL PSI.
+Both failures, guards/thresholds and canonical1000 counts must remain preserved;
+no third baseline engine, S deployment, path relocation or PW release authorized.
+ROOT ownership timer1526885 and backup1477214 exact starts verified09:51; oldPW
+738193/10128183+738218/10128340 and PRIMARY viewer749450/10229910 unchanged.
+Next ROOT10:03:33/separate10:33:33; backup10:04:11/separate11:04:11.
+Reference-safety audit completed09:45 PASS, protected ref_bench c3881193 unchanged.
 
 Frozen worktree: `.claude/worktrees/decks-linear-20261229-codex`.
 Production source tree: `4e60c49202a12901a51f7b82d4be8912ef720cee`.
