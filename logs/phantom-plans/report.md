@@ -183,8 +183,10 @@ One further soundness pass removed Gamble's random-discard parameter from the
 mana-inert whitelist. A Gamble can discard a graveyard shuffler, then a later
 draw can reach a ritual that was not in the start library/hand scan. The fold
 also declines when a graveyard shuffler is already on the battlefield or when
-the subset ritual sacrifices a creature (Culling the Weak can sacrifice a
-shuffler cast earlier in the same plan). These guards and the corrected Hinata
+the subset or a possible drawn ritual sacrifices a creature (Culling the Weak
+can sacrifice a shuffler cast earlier in the same plan). A surge-cost ritual
+also declines because its printed cost is not a safe reachability threshold.
+These guards and the corrected Hinata
 coverage are newer than the measurements above and await build and census.
 An untapped filter or ramp-filter source also declines the entire fold: its
 conversion can turn one floating ritual mana into two units, so the flat

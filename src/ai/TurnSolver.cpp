@@ -68369,6 +68369,7 @@ static void BuildRitualFoldBoard(const GameState& state, RitualFoldBoard& b)
             // Desperate Ritual can be spliced onto a different Arcane cast and float mana without spending this
             // card or its printed cost; its ordinary cast net is not an upper bound for a possible continuation.
             if (pr.ritual_float_gy_self_bonus || pr.splice_onto_arcane || pr.ripple > 0
+                || pr.sac_additional_creature || pr.surge_cost.has_value()
                 || pr.ritual_float_color.empty()) { return -1; }
             const long long cost = d->card.m_mana_cost.ManaValue();
             const char cc = pr.ritual_float_color[0];
@@ -68447,6 +68448,7 @@ static bool SubsetRitualPhantom(const GameState& state, const std::vector<Action
             // Culling the Weak can sacrifice a graveyard shuffler as its additional cost, returning a previously
             // spent funder to the library before a later draw. The current-library fixpoint does not cover that.
             if (a.ripple_chain_float > 0 || pr.ritual_float_gy_self_bonus || pr.sac_additional_creature
+                || pr.surge_cost.has_value()
                 || a.free_cast || a.alt_cost) { return false; }
             const int col = RitualFloatColorIndex(a);
             if (col < 0) { colour_ok = false; }
