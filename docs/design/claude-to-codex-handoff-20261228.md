@@ -1,15 +1,16 @@
 # Claude → Codex handoff: deck landings
 
-## Active ownership; baseline continuity reviewed — 2026-12-29 04:09 UTC
+## Active ownership; baseline continuity reviewed — 2026-12-29 04:26 UTC
 
-Global04:04:11 event delivered by direct active-cell poll553 and audited04:05–04:06: goal
+Global04:24:11 event delivered by direct active-cell poll562 and audited04:25–04:26: goal
 ACTIVE; owner/Curses fallback/heldseed3 running; exact global/PGO/training/oldPW/viewer/backup
 PIDs nonzombie and starttimes unchanged. Current Linux5934/5934 and Windows52427856236 PASS
-remain valid. Inherited PW latestgi834/RSS4.71GiB; fresh~16.18GiB, trainingunadmitted and
-baselineactivation absent. Preserve absolute oldPW natural-end gate. Backup71dca1b58 pushed.
-Nextglobal04:24:11/separate2h05:04:11; PGO04:37:12 owner+separate2h. Poll553 delivered45s
-status notifications and returned OWNER_INSPECT_NOW on the native timer;555 then delivered the PGO04:07 event and ended. Current562 is
-verified live, with its own20min audit fallback and exact critical-process liveness checks. ONLY silent old toolrelay524 closed; native1516145 and all timers/jobs unchanged.
+remain valid. Inherited PW latestgi844/RSS4.71GiB; fresh~16.22GiB, trainingunadmitted and
+baselineactivation absent. Preserve absolute oldPW natural-end gate. Backupf77b33e4f pushed.
+Nextglobal04:44:11/separate2h05:04:11; PGO04:37:12 owner+separate2h. Prior directpolls
+553/555/562 each delivered actual native timer events. Current569 is VERIFIED live and remains
+active across routine audit notifications, with45s exact snapshots and independent20min audit
+fallback; it returns on phase completion or critical process death. No repeated routine rearming. ONLY silent old toolrelay524 closed; native1516145 and all timers/jobs unchanged.
 Durable read-only snapshot helper: continuity scratch/status_snapshot.py. No closed-host guarantee.
 
 Unstarted baseline continuity.py independent review is clean after correcting atomic publication,
