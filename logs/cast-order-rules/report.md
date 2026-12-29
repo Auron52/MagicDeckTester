@@ -2040,3 +2040,30 @@ one fewer opposing Spirit and wins on turn 5. This looks like the
 old order exploiting a known post-shuffle draw. The required
 `MTG_NC_SEARCH=1` exact replay for gi300 and gi598 is queued before
 classifying either as a clairvoyance exception.
+
+## 127. Mill approved order: cost attributed to searched cycling
+
+The isolated Mill branch added a measurement-only
+`MTG_MILL_REVIEWED_PARTS` mask (default 7, retaining the full trial):
+1 = cast ranks, 2 = Crab/land and Oboro timing, 4 = searched Fractured
+Sanity cycling. On the first 50 standard and 50 2HG pilot games, mask 0
+with the order flag on matched the inherited off arm exactly in both
+digests and work units. Mask 7 reproduced the original full-trial
+digests and work units. Relative to mask 0, ranks alone used 0.996x /
+0.966x work, land/Oboro alone 1.032x / 1.056x, and cycling alone
+1.537x / 1.661x. The full arm used 1.628x / 1.499x. Component
+interactions prevent adding these ratios, but searched cycling is the
+clear CPU driver. The mask-4 traces initially suggested an order
+inversion in 2HG gi39, but Visions drew the Fractured Sanity that was
+then cycled: it could not have gone first. A trial filter now removes
+same-plan Visions-plus-cycle shapes when both are already available.
+Its first 50/50 check moved no win turn and reduced work by 4.4% /
+3.8%, but changed three standard play digests; the larger paired pilot
+was then checked on all 300 standard / 150 2HG pilot seeds: four
+standard and two 2HG play digests changed versus the unfiltered full
+order, with every win turn tied. Work fell 4.2% / 4.2%, but the
+filtered full arm still used 1.472x / 1.327x the inherited work and
+still had 29 faster / 9 slower standard and 10 faster / 3 slower 2HG
+games. The old exact batch was stopped after five jobs when this trial
+started. The full order remains default OFF pending cycling CPU repair
+and exact-depth replays of the retained arm.
