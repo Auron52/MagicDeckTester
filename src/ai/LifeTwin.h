@@ -48,6 +48,17 @@ inline bool TieOn()
 }
 // The tie is live on this node: the lever on and a duel side's state.
 inline bool TieLive(const GameState& s) { return s.duel_hex_search && TieOn(); }
+// THE HOLD (s9fix-life2 item 4; DEFAULT ON, =0 disables; read only where TieLive holds): at a decision's pass root
+// (FSLineWin), an in-horizon win whose root apply spent our life does not end the node at once -- the later plans that
+// make the same plays (its twins) are still scored, and the progress tie's "leaves the opponent no lower" skip does not
+// skip them. Before it the first in-horizon win returned (or held only for opponent-life progress), so the cheaper twin
+// the tie order prefers was never measured (S9__Cyclone__Merfolk__01 seq 24: one option scored, Sink into Stupor's land
+// face paid 3 life with a basic Island in hand). A tie order's completeness, not a prune: it only adds searches of twins.
+inline bool HoldOn()
+{
+    static const bool on = EnvOn("MTG_LIFE_TWIN_HOLD", true);
+    return on;
+}
 
 // LEVER MTG_NCK_LIFE_TWIN_POOL (DEFAULT OFF -- it trades a MEASURED per-world difference for life, so it is the USER's
 // call). In the K-sample vote, a cheaper life twin takes, on every world, the better of its own value and its pricier
@@ -105,7 +116,11 @@ inline std::uint64_t SpellsKey(const TurnSolver::Plan& p, const GameState& root)
         k += " #"; k += t;
         for (int x : v) { k += ","; k += std::to_string(x); }
     };
-    tok("dig", p.dig_choice);
+    // NOT the declared dig choice (Plan::dig_choice: the base 2 runs the provider's dig gate, 0 / -1 none). A base
+    // whose apply did not dig made exactly the plays of a plan with no dig at all, and a Horizon land (Waterlogged
+    // Grove, Fiery Islet) carries the base on every plan that drops it, so keyed by the declaration "Grove + Master
+    // dig" was never a twin of "Island + Master" (set9: R13__MBurn__Merfolk__01 seq 29, the exact tie Merfolk died at 0
+    // over). What the apply REALLY did is RootCost::dug, compared by Twins (s9fix-life2 item 2).
     tok("tut", p.tutor_choice);
     tok("tap", p.tapmode_choice);
     tok("fresh", p.freshmode_choice);
@@ -124,10 +139,11 @@ struct RootCost
     int  life_lost = 0;      // our life the root apply cost (>= 0)
     bool drops = false;      // the root apply dropped a declared cast
     int  casts = -1;         // spells the root apply cast
+    bool dug = false;        // the root apply's dig loop ran (a cycle / sac-to-draw: g_apd_last_dug), s9fix-life2 item 2
 };
 inline bool Twins(const RootCost& a, const RootCost& b)
 {
-    return a.casts >= 0 && b.casts >= 0 && a.key == b.key && a.drops == b.drops && a.casts == b.casts;
+    return a.casts >= 0 && b.casts >= 0 && a.key == b.key && a.drops == b.drops && a.casts == b.casts && a.dug == b.dug;
 }
 // < 0: `a` ranks first (a twin of `b` that spent strictly less life); > 0: `b` does; 0: no order from this key.
 inline int Order(const RootCost& a, const RootCost& b)

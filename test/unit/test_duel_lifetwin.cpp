@@ -10,10 +10,14 @@
 //   * The vote's exact-tie bit (TwinWasteBits through nck::CostTieKey / nck::Pick): the cheaper twin takes an exact
 //     tie; a difference in samples won still decides first.
 //   * The OFF lever's pooling (PoolTwins): a cheaper twin takes the better of the two values on every world.
+//   * s9fix-life2: the declared dig choice is not part of the key (a Horizon land's dig base that did not dig is the same
+//     play as a basic's plan); what the apply really dug (RootCost::dug) must match. The upkeep {1} spares a land
+//     Aura's host when a plain land the host dominates can pay (upkeeppay::AuraHostSitOut).
 #include <doctest/doctest.h>
 
 #include "ai/LifeTwin.h"
 #include "ai/NcK.h"
+#include "ai/UpkeepAuraHost.h"
 #include "cards/CardDatabase.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
@@ -159,4 +163,70 @@ TEST_CASE("life twin: the OFF lever pools a cheaper twin with its pricier twin's
     lifetwin::PoolTwins(vals, rc);
     CHECK(vals[0] == std::vector<int>{ 5, 12, 6, 6, kNoWin, 6, 6, 6 });       // the pricier twin is unchanged
     CHECK(vals[1] == std::vector<int>{ 5, 12, 6, 6, kNoWin, 6, 6, -1 });      // absent stays absent
+}
+
+TEST_CASE("life twin (s9fix-life2 item 2): the declared dig is not the play; the realised dig is")
+{
+    const GameState s = RootLt();
+    // R13__MBurn__Merfolk__01 seq 29: "Waterlogged Grove + Master dig" (the dig base, dig_choice 2) vs "Island + Master"
+    // (no dig source: -1). The base did not dig, so the two make the same plays on two mana bases.
+    auto grove = PlanLt("Waterlogged Grove", { CastLt("Enchantress's Presence", 60) });
+    grove.dig_choice = 2;
+    auto island = PlanLt("Island", { CastLt("Enchantress's Presence", 60) });
+    island.dig_choice = -1;
+    auto twin0 = grove;
+    twin0.dig_choice = 0;
+    CHECK(lifetwin::SpellsKey(grove, s) == lifetwin::SpellsKey(island, s));
+    CHECK(lifetwin::SpellsKey(twin0, s) == lifetwin::SpellsKey(island, s));
+    const std::uint64_t k = lifetwin::SpellsKey(island, s);
+    lifetwin::RootCost g{ k, 1, false, 1 }, i{ k, 0, false, 1 };
+    CHECK(lifetwin::Order(i, g) < 0);                                   // no dig on either: the 0-life plan ranks first
+    lifetwin::RootCost dug = g; dug.dug = true;
+    CHECK(lifetwin::Order(i, dug) == 0);                                // the Grove line drew a card: a different play
+    CHECK(lifetwin::TwinWasteBits({ g, i }) == std::vector<int>{ 1, 0 });
+}
+
+namespace
+{
+Permanent LandLt(const std::string& name, int number, bool tapped = false)
+{
+    Permanent p;
+    p.card = CardLt(name, number);
+    p.controller_index = p.owner_index = 0;
+    p.tapped = tapped;
+    return p;
+}
+}  // namespace
+
+TEST_CASE("upkeep {1} spares a land Aura's host when a land the host dominates can pay (s9fix-life2 item 5)")
+{
+    EnsureCardsLifeTwin();
+    // R13__EE__Stompy__00 seq 60: Plains, Plains, Forest #20, Forest #18 enchanted with Wild Growth; Sterling Grove's {1}.
+    GameState s;
+    s.active_player_index = 0;
+    s.deck_has_land_aura = true;
+    s.battlefield.push_back(LandLt("Plains", 10));
+    s.battlefield.push_back(LandLt("Plains", 11));
+    s.battlefield.push_back(LandLt("Forest", 20));
+    s.battlefield.push_back(LandLt("Forest", 18));
+    Permanent wg = LandLt("Wild Growth", 30);
+    wg.aura_attached_to = 18;
+    s.battlefield.push_back(wg);
+    ManaCost one;
+    one.generic = 1;
+    const std::vector<std::size_t> sit = upkeeppay::AuraHostSitOut(s, one);
+    // Everything untapped of ours sits out except the plain Forest (G, which the host also makes): the Plains are not
+    // dominated (W), the host is the land being spared.
+    CHECK(sit == std::vector<std::size_t>{ 0, 1, 3, 4 });
+    // A coloured cost is left to the payer.
+    ManaCost g1;
+    g1.green = 1;
+    CHECK(upkeeppay::AuraHostSitOut(s, g1).empty());
+    // No plain land the host dominates (the Forest tapped): pay as before.
+    s.battlefield[2].tapped = true;
+    CHECK(upkeeppay::AuraHostSitOut(s, one).empty());
+    // No live host (the Aura gone): pay as before.
+    s.battlefield[2].tapped = false;
+    s.battlefield.pop_back();
+    CHECK(upkeeppay::AuraHostSitOut(s, one).empty());
 }
