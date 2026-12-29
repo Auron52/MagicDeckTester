@@ -20,6 +20,92 @@ No duplicate global owner, engine launch or shared push. ROOT holds the push lea
 
 ## Running work and exact next transition
 
+**10:11 setup failure; no active new baseline:** attempt3 runner1606671/start18730707
+andwatch1605777/completion1605786 naturally closed; ROOT1256/1249 collected.
+STARTED10:09:34, phase staged-provider-supervised, DONE99/99/99/error empty.
+ROOT diagnosed S/supervised.py:21 still assertscpus==[20,21], incompatible with
+actualCPU20. It fails after creating the empty provider-supervision directory,
+BEFORE command.json or blocked child/guard Popen. No provider child/analyzer/scoring
+launched. Observer1sample peak51,776KiB/free15,973,580; assets unchanged. This is
+a wrapper integration error ROOT missed in review, not a PSI/resource or engine bug.
+ROOT-TRIPLE-ONEWORKER-SETUP-FAILURE-REVIEW SHA466f5d854618605871f51933627c2a69d394ad555f78c8cda456596764765447.
+Full COPY-ONLY A3 failed-attempts/Triple-Triad-oneworker-setup-20261229-100934/
+ARCHIVEb9635a604aab70d8195577e27dc455a80817a4fe94c575fe3325c2883dbccb67,
+COMPLETEb5378263189020fd2d25aea44b17cebfdeeb7aa82be2b13348e51c6d97ad0002,
+34files+seals includes12runfiles/15executedrecipes/activation/watchlogs/ROOTreviews.
+Canonical attempt3 paths remain; do not overwrite or retry blindly. A1/A2/new
+history7f55, source/assets/PGO/protected user files unchanged.
+Curses authorized NEW revision2 proposal only: narrowlyCPU20 supervisor assertion,
+actual harmless supervised-child normal/die/stall integration fixtures (previous
+47 tests never invoked that adapter), truthful nextattempt4 lineage binding A3
+separately from both PSI failures and allowing only runner+supervised changes.
+All memory/swap/PSI/liveness guards/canonical1000 remain unchanged. ROOT owns actual
+archive/relocation/deploy/newreview/launch; none authorized yet. Backupglobal706
+active, no obsoleteSprocess required alive; ROOTtimer/goal continue. Donate repair
+diagnostics continue independently; no order disabling or adoption.
+
+**10:08 actual one-worker release:** ROOT completed separate review after all
+Donate jobs closed and quiet/final fresh observations. Explicit release
+3ff415cf5aef3e7f055aea57a51d80325670a0283b06c661be66aa2c457fb099;
+activationa8906c40c398c7ed2166721d40734c70b99e3d905e996e4307495097276146e8.
+This supersedes the no-third-identical-retry hold ONLY for one different actualCPU20/
+discard1 guarded allocation, not a PSI-remedy or fit claim, no PW release/autoretry.
+Both failure archives unchanged. Closed retry2 canonical5paths moved to NEW
+S/relocated-retry2-canonical-20261229-1005/; seal00ca800802a17718759052d92b25fb55c910b15ab3a26a3b68f8b75061bdd515,
+approvalce6e3739a086112abaf87064566322ee2f43c60a3a5348e5c1c2962534ca97c1.
+New fully validated17file executed recipe/activation/approval history
+S/imports/Triple-pre-oneworker/HISTORY.json SHA7f55a20014ceaea3b50078871cc9233dda21098f09e0a4cbd16f545e560ba0d6.
+ONLY reviewed runner639c0f... deployed; other14recipes unchanged. Fresh watchers
+watch1605777/start18714304/native12131 andcompletion1605786/start18714420/native13271,
+both verified_live10:06:21/22; ROOT sole dualnative1249 yielded/wait-verified.
+Independent backup ACK exactIDs, file-only701 active. Watcher receipt7626a85cbd15c8d1ffef678d9fe47ebc1f84547484ef8e46a9b5cf58d088b70e.
+Fresh release available16,134,772KiB/PSI0; PGOreceiptcheckPASS4e60/424/11068.
+ROOT now launches exact `python3 /absolute/S/run_one.py 'Triple Triad'`, cwdS;
+actual identity/completion receipt follows. Same canonical1000/d5b20/seed20261230/
+statickeep/all diagnostics and all guard thresholds. Protected inherited PW untouched.
+Backup next10:24:11/separate11:04:11; ROOTnext10:33:33/separate10:33:33.
+
+**Current handoff after Donate diagnostics:** all Donate engines naturally closed.
+Screen320/16jobs strictPASS; recovery16/16jobs strictPASS, ROOT native1218 collected;
+both distinct losses recover at b80/b320 and d8b0, no opening/keep differences.
+Recovery RESULTS SHAe849966146c8bdc97645ebf5c3342c14d3e102ab2c5a62905c649e5eea2b908e.
+Diagnostic wrapper1604542/start18676799/native75182 closed all4rc0, ROOT1230 collected;
+every full-play trace matches the plain screen control. ROOT-RESULTS SHA
+17a930cfa17ae9811772820eca3af04c8ec15194fef986ced5b00d27652fc602.
+Independent SOURCE-CONTRACTS e48a5c988e765e5f58598977cf495f5067a1e8d6a375abadd27f0c2b1cc7f874
+narrows T1 offers/ordering and lists diagnostics; detailed actual log analysis ongoing.
+Finite-budget recovery is not a causal repair/adoption claim. Complete order repair,
+held-out/blind checks and USER review remain mandatory before Donate K17.
+
+NEW one-worker Triple proposal code-reviewed by ROOT, frozen/unapplied at
+`build/scratch/codex-triple-oneworker-baseline-proposal-20261229/`:
+PREPARATION56d3988107480aee4d30d22ac5a2ed325e56007791fc43985cbd7d0ba822d218,
+39pins/19upstream/actualbotharchives+canonicalretry2bytes independently verified;
+47 engine-free cases reportedPASS (ROOT read tests, no redundant rerun).
+ROOT-REVIEW d3175a033a20b5b9fcbacb86930e0428dff0df6fa0fb8edb66cd4172a2082e0e
+is CODE PASS conditional actual relocation/history/watchers/backup/resource release.
+Candidate runner639c0f0fbb6de7376f145ad86da2d9b272744df9c082412a2cda815da5cc11d6,
+actualCPU20/discard1, other14recipes/guard thresholds/canonical1000 unchanged.
+Fresh post-Donate quiet31samples10:01:36–10:02:36 has globalPSIall0/minfree16,309,724KiB,
+hostswapstable3,436,520KiB; exact inheritedPW~one CPU/RSS5.36–5.38GB/swap762124KiB.
+ROOT now performs separate explicit preserved retry2 relocation and captures new
+history BEFORE deploying only reviewed runner. Old5canonicalpaths will move to
+a NEW sealed relocation directory, with logical mappings into immutable A2;
+both failed archives remain byte-identical. No third engine/PW release yet.
+ROOT10:03:33 timer audited10:03:57 ACTIVE/all4agents/all6criticalIDs and all Donate
+closures; nextROOT10:33:33 plus separate2h10:33:33. Backupglobal-only695 active;
+next10:04:11/separate11:04:11. PRIMARY viewer/protected user files untouched.
+
+**10:00 bounded diagnostic addition:** recovery has completed both81024 d8b0 arms
+atT6 with equal digest861f8eadfa97ac27, remaining14 jobs pending. ROOT prepares and
+launches `root_diagnostics.py`: four sequential d5b20/T8 games, both slower Std
+seeds/globalgi and both orders, existing FS_ROOT_DUMP=1/SIM+FSW_TURN1/BOARD/LINE
+and trajectory hooks. No PLAN_DUMP extra applies or TRACE_SOLVE tie-prune change.
+One actualCPU26/lane1/cap4GiB/soft2048 beside recoveryCPU24,25/lane2: three small
+cores total within user limit4, no new big run. Fresh RAM/PSI checked, box admission
+required. Diagnostic traces must match plain controls before attribution and are
+not canonical cost evidence. Actual PID/native/backup receipt follows launch.
+
 **09:56 Donate transition:** screen naturally closed returncode0/16jobs/320games;
 ROOT collected native1179 and progress1182. Strict inspector passed all320 unique
 traces/seed-index-results/16 rows/8inputpins. RESULTS.json SHA

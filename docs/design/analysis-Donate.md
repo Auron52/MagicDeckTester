@@ -159,7 +159,29 @@ This is a diagnostic sample, not held-out adoption evidence or a repaired order.
 ROOT launched `recovery.py` at09:56 UTC with16 single-game jobs covering both slower
 targets, both orders, d5b20/b80/b320/d8b0, all full traces and seed81024 trajectories.
 ActualCPU24,25/lane2/per-slotcap4→engine8GiB/soft2048; exact manifests and process
-receipts under `screen-recoveries/`. Completion and interpretation pending.
+receipts under `screen-recoveries/`. All16 games completed0 and passed ROOT's
+strict row/trace/input/control validation; native completion1218 collected.
+Recovery RESULTS SHAe849966146c8bdc97645ebf5c3342c14d3e102ab2c5a62905c649e5eea2b908e.
+Both losses recover by b80 and b320:81024 bothT6,94026 bothT7. At d8b0 both targets
+areT6 in both arms;81024 even has equal digest861f8eadfa97ac27. All16 retain the
+same seven-card opening/keep, with no bottoming confound. This demonstrates
+finite-budget sensitivity for these two hands, not the precise cause or a repair.
+
+Four additional T1 root/rollout diagnostic replays on oneCPU26 completed0; all
+full-play payloads match their screen controls exactly. ROOT-RESULTS SHA
+17a930cfa17ae9811772820eca3af04c8ec15194fef986ced5b00d27652fc602.
+The captured root pass offers/scans the initial Brainstorm and Ponder choices;
+it is d1 with beyond-horizon tail estimates, not a verified final d5 ladder.
+In81024 the draft wait tail estimatesT6 but actual play winsT7 after later
+re-solving changes its T3 land/fetch and T4 payoff. Both cases first show changed
+nested simulated states under the same printed Cruise/Blood plan labels, retaining
+versus removing Persecutor. Labels are plan vectors, not actual cast/drop/payment
+witnesses; do not infer a precise skipped-cast cause or impossible Donate from them.
+Independent exact log/source analysis:
+`codex-donate-completed-pair-review-20261229/DIAGNOSTIC-ANALYSIS.md`, SHA
+72d27e1db11d05a943a9e127476b60a675ac0063b4a09490e4ce97c91732df14.
+Next attribution: actual per-cast/payment/continuation witness and final root
+comparison/depth, then a motivated full-order repair and measured validation.
 Full-order repair, held-out validation and complete USER review remain owed.
 
 Independent40-trace review `codex-donate-completed-pair-review-20261229/ACTUAL-PAIR.md`
