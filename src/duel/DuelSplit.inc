@@ -2905,6 +2905,10 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
     HalfOut out;
     const int gi = cfg.game_index;
     const char* xname = X.cfg->name.c_str();
+    // FCOST O1 (as RunDuel): the active side's CPU at the half-turn's start (log only). The responder may live in the
+    // other process, so the split's [duel-turn] carries no opp_cpu_ms.
+    const long long cpu0_x = cfg.log ? SideCpuSoFarUs(X) : 0;
+    const long long dev0_x = X.dev_cpu_us;
     auto sweep_out = [&] { bool o = false; X.thread.Run([&] { o = SweepEngineOut(X.st); }); return o; };
     int deferred_ends = 0;
     X.thread.Run([&] { deferred_ends = X.engine->TakeDeferredOpponentEndSteps(); });
@@ -2956,14 +2960,9 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
                    + std::to_string(ft.extra.back().attackers.size()))
                 + (ft.opp_alt_loss ? " altloss" : "") + "]";
             }
-            for (const ForecastAlt& fa : fc->alt)
-            {
-                int b = 0;
-                for (const ForecastTurn& ft : fa.Turns()) { b += ft.burn; }
-                fl += " alt#" + std::to_string(fa.num - kProjBase) + ":burn=" + std::to_string(b);
-            }
-            std::fprintf(stderr, "[duel-dev] job=%s gi=%d round=%d by=%s life=%d turns=%zu%s\n", cfg.job, gi, round,
-                         xname, xv.life, fc->turns.size(), fl.c_str());
+            fl += DevAltLog(*fc);   // FCOST S3 (DuelRunner.cpp DevAltLog): a lazy alternative not yet played prints as lazy
+            std::fprintf(stderr, "[duel-dev] job=%s gi=%d round=%d by=%s life=%d turns=%zu%s cpu_ms=%lld\n", cfg.job, gi,
+                         round, xname, xv.life, fc->turns.size(), fl.c_str(), fcpu / 1000);   // FCOST O1
         }
     }
     pv.life = yb.view_life;
@@ -3111,8 +3110,9 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
     const std::vector<std::string> rlines = Y.EndHalf();
     if (cfg.log)
     {
-        std::fprintf(stderr, "[duel-turn] job=%s gi=%d round=%d side=%s life=%d/%d opp_view=%d\n", cfg.job, gi, round,
-                     xname, X.st.players[0].life, Y.Life(), X.st.players[1].life);
+        std::fprintf(stderr, "[duel-turn] job=%s gi=%d round=%d side=%s life=%d/%d opp_view=%d cpu_ms=%lld dev_ms=%lld\n",
+                     cfg.job, gi, round, xname, X.st.players[0].life, Y.Life(), X.st.players[1].life,
+                     (SideCpuSoFarUs(X) - cpu0_x) / 1000, (X.dev_cpu_us - dev0_x) / 1000);   // FCOST O1
         for (const std::string& m : applied)
         { std::fprintf(stderr, "[duel-msg] job=%s gi=%d round=%d from=%s %s\n", cfg.job, gi, round, xname, m.c_str()); }
         for (const std::string& m : bounced)
