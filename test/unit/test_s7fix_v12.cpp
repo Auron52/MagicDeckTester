@@ -4,8 +4,13 @@
 //      that was then last (an opposing Parallax Wave projection) to the Forest (S7__Merfolk__EE__02 r6 seq 91).
 //   2  The defender-hand hook (core/DuelHooks.h g_defender_hand) returned null in every duel whose active list holds no
 //      hand reader: the forecast recorded its dealt hand only for the hidden-hand readers (S7__EE__Stompy__01 r4).
+//   3  Cyclone's put-back (S7__MBurn__Cyclone__00 T4 seq 44): the go-off estimate ignored the floating Song mana (k = 1
+//      at a resolution about to cast the Cyclone), and with no Eldrazi held the plan admission left the JUNK pair alone
+//      -- a Street Wraith on top of this turn's walk. The walk-safe JUNK plan widens the admission.
 #include <doctest/doctest.h>
 
+#include "ai/DecisionProviders.h"
+#include "ai/HeuristicArm.h"
 #include "cards/CardDatabase.h"
 #include "core/DuelHooks.h"
 #include "core/EffectHandler.h"
@@ -156,4 +161,148 @@ TEST_CASE("v12 item 2: the defender-hand model reads the dealt hand of every mai
     CHECK(duelhook::g_defender_hand(s) != nullptr);
 
     duel::t_lookahead.forecast = old;
+}
+
+namespace
+{
+const CycloneProvider& V12Cyc() { static const CycloneProvider cp; return cp; }
+
+struct V12Arm
+{
+    heurarm::Arm saved;
+    V12Arm() : saved(heurarm::t_arm) {}
+    V12Arm& Set(heurarm::Slot slot, int v) { heurarm::t_arm[static_cast<int>(slot)] = static_cast<std::int8_t>(v); return *this; }
+    ~V12Arm() { heurarm::t_arm = saved; }
+};
+
+GameState V12CycState(const std::vector<std::pair<std::string, bool>>& bf, const std::vector<std::string>& hand)
+{
+    V12LoadCards();
+    GameState s;
+    s.m_provider          = &V12Cyc();
+    s.active_player_index = 0;
+    s.turn_number         = 4;
+    s.on_the_play         = true;
+    s.players[0].life     = 18;
+    s.players[1].life     = 20;
+    s.players[0].lands_played_this_turn = 1;
+    s.deck_has_extra_turn = true;
+    s.deck_has_cycle_draw_replacement = true;
+    int num = 100;
+    for (const auto& [n, tapped] : bf)
+    {
+        Permanent p;
+        p.card             = V12Card(n, num++);
+        p.controller_index = 0;
+        p.owner_index      = 0;
+        p.tapped           = tapped;
+        s.battlefield.push_back(p);
+    }
+    for (const std::string& n : hand) { s.players[0].hand.push_back(V12Card(n, num++)); }
+    std::vector<Card> l;
+    for (int k = 0; k < 12; ++k) { l.push_back(V12Card("Island", 900 + k)); }
+    s.players[0].library.assign(l.begin(), l.end());
+    return s;
+}
+
+std::vector<std::vector<std::string>> V12Fan(const GameState& s)
+{
+    std::vector<std::vector<std::string>> out;
+    const int n = PutBackPickAt(s, 0, 2, 0).count;
+    for (int r = 0; r < n; ++r)
+    {
+        const PutBackPick pk = PutBackPickAt(s, 0, 2, r);
+        std::vector<std::string> names;
+        for (int j = 0; j < pk.take; ++j) { names.push_back(s.players[0].hand[static_cast<std::size_t>(pk.idx[j])].m_name.str()); }
+        out.push_back(names);
+    }
+    return out;
+}
+
+bool V12HasCreature(const std::vector<std::string>& names)
+{
+    for (const std::string& n : names)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(n);
+        if (d != nullptr && d->card.IsCreature()) { return true; }
+    }
+    return false;
+}
+}   // namespace
+
+TEST_CASE("v12 item 3a: the Cyclone go-off estimate counts this turn's floating mana (a resolved Seething Song)")
+{
+    // T4 of S7__MBurn__Cyclone__00 at the Brainstorm's resolution: every land tapped (Song + Brainstorm paid), the Song's
+    // five red floating, Cyclone and two Street Wraiths in hand.
+    GameState s = V12CycState({ { "Myriad Landscape", true }, { "Mountain", true }, { "Island", true }, { "Steam Vents", true } },
+                              { "Unpredictable Cyclone", "Ponder", "Street Wraith", "Brainstorm", "Myriad Landscape",
+                                "Street Wraith", "Toxic Deluge" });
+    V12Arm arm;
+    arm.Set(heurarm::CYCLONE_CANTRIP_ORDER, 1);
+    CantripReadiness before;
+    REQUIRE(V12Cyc().CantripReadinessOf(s, 0, before));
+    CHECK(before.k >= 1);              // nothing untapped, nothing floating: the Cyclone is next turn's
+    s.floating_mana.red = 5;
+    CantripReadiness after;
+    REQUIRE(V12Cyc().CantripReadinessOf(s, 0, after));
+    CHECK(after.k == 0);               // the floating five pay the Cyclone now
+    CHECK(after.c >= 1);
+    CHECK_FALSE(after.missing_piece);
+    // The rank cache key carries the floating count (the estimate reads it).
+    std::vector<std::uint64_t> k0, k1;
+    GameState t = s;
+    t.floating_mana.red = 0;
+    if (V12Cyc().CantripOrderKey(s, 0, k0) && V12Cyc().CantripOrderKey(t, 0, k1)) { CHECK(k0 != k1); }
+}
+
+TEST_CASE("v12 item 3b: going off this turn with no Eldrazi held, a JUNK pair holding a walk-stopping creature is "
+          "joined by the walk-safe put-back")
+{
+    // Cyclone on the battlefield, three untapped Islands (k = 0, a Wraith cycle payable), no Eldrazi in hand. The core
+    // keeps one cycler, the land and Ponder, so JUNK = the second Street Wraith + Toxic Deluge: the Wraith would be the
+    // walk's hit.
+    const GameState s = V12CycState({ { "Unpredictable Cyclone", false }, { "Island", false }, { "Island", false }, { "Island", false } },
+                                    { "Street Wraith", "Street Wraith", "Toxic Deluge", "Ponder", "Myriad Landscape" });
+    V12Arm arm;
+    arm.Set(heurarm::CYCLONE_CANTRIP_ORDER, 1).Set(heurarm::CYCLONE_PB_PLANS, 1).Set(heurarm::CYCLONE_CANTRIP_SITUATIONAL, 0);
+    CantripReadiness r;
+    REQUIRE(V12Cyc().CantripReadinessOf(s, 0, r));
+    REQUIRE(r.k == 0);
+    const std::vector<std::vector<std::string>> fan = V12Fan(s);
+    REQUIRE(fan.size() == 2);
+    CHECK(V12Cyc().CantripFanCap(s, true) == 2);   // the fan stays at most two wide
+    int stopper = 0, safe = 0;
+    for (const auto& p : fan) { (V12HasCreature(p) ? stopper : safe) += 1; }
+    CHECK(stopper == 1);   // the JUNK pick (kept: nothing the old admission held is dropped)
+    CHECK(safe == 1);      // the walk-safe pick: no creature above the walk
+    // The reference enumeration agrees rank for rank.
+    const std::vector<std::vector<int>> ref = PutBackCandidates(s, 0, 2);
+    REQUIRE(ref.size() == fan.size());
+    for (std::size_t q = 0; q < ref.size(); ++q)
+    {
+        std::vector<std::string> rn;
+        for (int hi : ref[q]) { rn.push_back(s.players[0].hand[static_cast<std::size_t>(hi)].m_name.str()); }
+        CHECK(rn == fan[q]);
+    }
+}
+
+TEST_CASE("v12 item 3b: the walk-safe plan stays out when the go-off is not this turn or JUNK already holds no creature")
+{
+    V12Arm arm;
+    arm.Set(heurarm::CYCLONE_CANTRIP_ORDER, 1).Set(heurarm::CYCLONE_PB_PLANS, 1).Set(heurarm::CYCLONE_CANTRIP_SITUATIONAL, 0);
+    SUBCASE("k >= 1 (no Cyclone castable this turn): JUNK alone, as before")
+    {
+        const GameState s = V12CycState({ { "Island", true }, { "Island", true }, { "Island", true } },
+                                        { "Unpredictable Cyclone", "Street Wraith", "Street Wraith", "Toxic Deluge", "Ponder",
+                                          "Myriad Landscape" });
+        CHECK(V12Fan(s).size() == 1);
+    }
+    SUBCASE("k = 0 but the JUNK pair holds no creature: JUNK alone")
+    {
+        const GameState s = V12CycState({ { "Unpredictable Cyclone", false }, { "Island", false }, { "Island", false }, { "Island", false } },
+                                        { "Street Wraith", "Toxic Deluge", "Remand", "Ponder", "Myriad Landscape" });
+        const std::vector<std::vector<std::string>> fan = V12Fan(s);
+        REQUIRE(fan.size() == 1);
+        CHECK_FALSE(V12HasCreature(fan[0]));
+    }
 }
