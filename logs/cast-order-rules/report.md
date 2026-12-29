@@ -854,3 +854,25 @@ faster/0 slower 2HG games in 500 pairs, with lower search work.
 Breaching's 1,000 standard and 500 2HG shipped-play pairs were
 byte-identical; its order unit and scenario still exercise the later
 multi-cast case. Both orders are marked reviewed, enabled and validated.
+
+## 31. Colossus Hammer: reviewed cast-and-equip order validated
+
+The full 2026-10-18 USER-approved order remains default ON. The current
+report has a distinct rank for each of its fifteen nonland names
+(Path to Exile is never cast), and the equip actions have their reviewed
+trailing positions. `docs/design/colossus-order-current-validation-2026-12-29.md`
+records a guarded-source A/B with only `MTG_COLOSSUS_ORDER` varied:
+62 faster/0 slower in 1,000 standard pairs and 30 faster/0 slower in
+500 2HG pairs. Search work fell to 0.97053x and 0.87164x. The order
+is marked reviewed, enabled and validated; no change is proposed.
+
+## 32. Pirates: reviewed conditional order validated
+
+The 2026-09-27 USER-reviewed Pirates order still has one distinct rank
+per current nonland name, with Daring Buccaneer's reviewed reveal
+condition. A fresh current-source A/B kept the payable-order fallback
+ON in both arms and varied only `MTG_PIRATES_CAST_ORDER`:
+`docs/design/pirates-order-current-validation-2026-12-29.md`. It found
+10 faster/0 slower standard wins in 1,000 pairs and 4 faster/0 slower
+2HG wins in 500 pairs, at lower search work. This reviewed order is
+marked enabled and validated; no amendment is proposed.
