@@ -1568,3 +1568,31 @@ Liliana loyalty, Arena draw, Ghast extort, Nirkana pump, tutors and
 flashback, and max-X Exsanguinate. It preserves the USER's current
 restriction and target policies. The full cast order awaits USER
 review, implementation, and paired validation.
+
+## 97. Beasts: complete action order drafted
+
+`docs/design/beasts-order-review-2026-12-29.md` covers all seventeen
+nonland names and nine land names. It preserves the existing
+Packleader→Kaheera→Warchief draw exception and Warchief-first payable
+rescue, with Growth before Sprawl, reducer and Packleader setup,
+Bellower puts, walker loyalty, and Craterhoof finish. The full order
+awaits USER review, implementation, and paired validation.
+
+## 98. Melira Pod: complete action order drafted
+
+`docs/design/melira-pod-order-review-2026-12-29.md` refreshes the
+October tiered draft into twenty distinct nonland slots and eight land
+names. It retains both-main search, Celes before Recruiter/Reveillark,
+fresh-body convoke before Chord, and Chord before Pod with payable
+rescue. The October same-main persist-body engine gap remains separate.
+The complete order awaits USER review, implementation, and paired
+validation.
+
+## 99. Gods: complete action order drafted
+
+`docs/design/gods-order-review-2026-12-29.md` covers all twenty-three
+nonland names and seven land names. It places loot/dredge setup before
+Replenish and specifies a future/human God hardcast priority while
+retaining the USER-approved autonomous hardcast prune through turn
+eight. The complete action order and dormant hardcast slots await USER
+review; no current goldfish cast is enabled by the draft.
