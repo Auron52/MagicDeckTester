@@ -1097,3 +1097,22 @@ games, plus 15 earlier and zero later in 500 2HG games. Search units
 fell in both modes and CPU was flat or lower. The order remains
 default ON; details are in
 `docs/design/dragons-order-current-validation-2026-12-29.md`.
+
+## 53. CMC Burn: complete order drafted for review
+
+`docs/design/cmc-burn-order-review-2026-12-29.md` proposes a distinct
+position for each of the nine nonland names, with Kaboom! before its
+Shadow payoff and Draco before Earthquake Dragon. It explicitly keeps
+Blast of Genius and Throes of Chaos in their positions despite their
+order-opaque casts. The land-first exception for an already payable
+Blast is left as a specific USER review choice. No source order change
+is made before review.
+
+## 54. Kitty Equipment: current list validated
+
+The USER-approved `MTG_KE_ORDER` on the current Kitty Equipment list
+won six standard and three 2HG games earlier, none later, in 1,000 and
+500 paired games respectively. Search work fell slightly. The order
+remains default ON; this verdict applies to the current list, not its
+older v1/v2 variants. See
+`docs/design/kitty-equipment-order-current-validation-2026-12-29.md`.
