@@ -86,6 +86,8 @@
 
 - At 06:50 UTC the owner 30-minute timer fired and was rearmed in yielded cell `1350`; the separate two-hour timer remains cell `1269` (due about 08:24). The live viewer audit Python PID `1903847` is active, having reached seed 9313/20, with completion waiter cell `1284`. The 160-job keep-rule pilot remains queued on the same lock (flock PID `1904758`, waiter cell `1323`). The perf amendment build is at step 5/38 after its large `TurnSolver.cpp` object completed (waiter cell `1114`); full `mtg-test` build is at object 128/435 (waiter cell `985`). No compiler is paused; MemAvailable is about 6.8 GB. Next: inspect the audit result, then the queued paired pilot, finish both builds, and measure the default-OFF bucket amendments before deciding whether to adopt any heuristic change.
 
+- At 06:55 UTC the live profile-backed viewer-decision audit completed with exit 0 (`shrines-land/logs/shrines/viewer_audit17.log`): all six expected decision types (`choose_color`, `dig`, `discard`, `land_entry`, `target`, `tutor_etb`) surfaced across seeds 9301-9320; Stage 5h PASS. The queued keep-rule pilot acquired the heavy lock; engine PID `1908692`, waiter cell `1323`, output `keep_ab/ab40.{out,err}`. The audit waiter cell `1284` is closed. Next: compare pilot outcomes before editing the profile; continue the two builds.
+
 From the Claude session that analysed Cipher, Panglacial Ramp and Shrines. Written 20:20 UTC. Everything that session was running
 is stopped. Read `CLAUDE.md` first; its rules apply to you too.
 
