@@ -68,6 +68,55 @@ and must precede resuming Donate K17 generation against a frozen play policy.
 The separate main-2-only experiment is a separate decision; this correction does
 not claim it received cast-order approval either.
 
+## Full-order repair investigation — 2026-12-29
+
+The correction above is also recorded in `CLAUDE.md` for all proposed orders.
+ROOT and an independent Codex reviewer inspected the current PRIMARY provider,
+card definitions, shared cast comparator, Brainstorm resolution and continuation
+contracts. This is read-only diagnosis on source tree
+`d072ca25ba9a017ff468842d17dd4bc83e3cdea0`, not a measured repair or adoption.
+The historical `build/scratch/codex-donate` directory is absent in this checkout;
+its older traces are described by this ledger but have not been freshly inspected
+or reproduced. The earlier 5.25 baseline and later 5.30 same-binary comparison
+are different experiments and must not be combined.
+
+The first repair hypothesis is the interaction of Probe-before-Brainstorm with
+the put-back policy. With the same two chosen casts, matching Probe payment,
+at least four library cards and no intervening action or interaction, Probe
+first can reveal four fresh cards; Brainstorm first normally returns cards that
+the subsequent Probe redraws. A restricted/default return pair can lose that
+benefit. This does not establish universal dominance: with exactly three cards
+left, Brainstorm-first can draw three, return two and safely Probe, whereas
+Probe-first can attempt a fourth fresh draw and lose. Payment, life, fetches,
+known top and actual chosen casts must be held explicit. Brainstorm's draws and
+returns are one resolution; a fetch cannot intervene inside it.
+
+Current Donate does not opt into breakpoint condemnation, so adding a latest-rank
+range alone would be inert. The separate generic cantrip-order diagnostic is
+default off and must not be assumed active. A correct printed rank table also
+does not prove that every continuation realizes the promised order. The other
+priority checks are Ponder selection and budget/tie effects, known-top/fetch
+behavior, cleanup losing a needed Illusions, and any continuation that changes
+the order of already chosen casts. None is yet established as the current cause.
+
+Next executable work: reconstruct effective seeds81010/81015/81017 with original
+game indices0/5/7, d3/b10 and d5/b20, T8, recording exact current inputs and
+distinguishing reconstruction from exact historical reproduction. Capture physical
+cards, Probe payment, actual cast order, look/return/discard choices, known masks,
+fetch/shuffle state and continuation scores/depths. Add focused scenarios for
+the proven mechanism, including low life, small library, duplicate cantrips,
+no-shuffle returns, cleanup, delve and the Persecutor lock. Repair the responsible
+provider rule or execution path, then measure the complete deterministic order
+with every slower game classified and fresh held-out/blind checks. No ties,
+silent candidate widening or order disabling are authorized by this investigation.
+Present the full order and its state conditions for USER review before Donate K17.
+
+Independent note:
+`build/scratch/codex-donate-full-order-repair-review-20261229/DIAGNOSIS.md`,
+SHA256 `e2bb00675248934ce0fc83aab62e256b3528a0ae0609e117fbef85b640b24008`.
+The current Triple baseline's frozen worktree, source and assets remain unchanged;
+no Donate engine, build, flag, profile or default changed during this investigation.
+
 ## User rulings (verbatim where available)
 
 - 2026-12-09 USER: *"the intention is to use 12 cores for landing CMC burn and 6 for the analysis."*
