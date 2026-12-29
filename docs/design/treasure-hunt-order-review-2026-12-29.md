@@ -69,6 +69,17 @@ show the arm ran, but no slower game needs an exact-depth replay. The USER's
 full-order review, focused ordering/fallback checks and an oracle census
 remain before adoption.
 
+The separate payable-Throes depth-zero held-drop hook passed its
+focused scenario (39 assertions). A later four-arm 300-standard /
+150-2HG pilot compared inherited, held-drop, cast-order and both.
+Every paired win turn tied. The held-drop arm's wins files were
+byte-identical to inherited in all nine blocks, so the sample did not
+exercise a play change from that hook. The cast-order arm changed play
+digests with no win-turn change; its CPU ratios were 1.013 / 0.976.
+The combined arm's CPU ratios were 1.026 / 0.940. Both trial levers
+stay default OFF pending USER review and the remaining focused and
+oracle checks.
+
 
 ## Current-list name audit (2026-12-29)
 

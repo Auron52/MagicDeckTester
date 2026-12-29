@@ -138,3 +138,23 @@ No ranges: no card here trades its position for affordability.
 - Stale comments: DecisionProviders.h:471 still says "the cast-order DRAFT (MTG_PD_CAST_ORDER, default
   OFF): tutors, gain, drains, ...". The .cpp says "within a rank the search's plan order stands". It is
   hand order.
+
+## 8. Current isolated trial (2026-12-29)
+
+The USER-approved Zenith-after-Tamanoa and searched Vito/Dina order is
+implemented behind `MTG_PD_REVIEWED_ORDER`, default OFF. The repaired
+end-of-main-2 pain sweep is implemented with `MTG_PD_ALL_M2`, also
+default OFF. The Q13 focused test passed 2 cases / 30 assertions.
+
+A four-arm pilot of 300 standard and 150 2HG paired seeds found the
+reviewed cast order alone tied every win turn, with CPU ratios 1.026 /
+1.033 versus the inherited order. ALL_M2 alone and combined with the
+order each had one faster and three slower standard games (two net
+turns lost), with every 2HG win turn tied. The combined arm's CPU
+ratios were 0.947 / 0.932. Exact depth-8/unlimited replays recovered
+standard gi42 and gi113, but gi210 remained T7 with the inherited
+phase and T8 with ALL_M2. Its traces diverge on turn 3: the inherited
+line casts Rhox Faithmender, while the ALL_M2 line casts Vito in its
+second main and delays Rhox to turn 5. The phase amendment stays OFF
+pending repair. The cast-order amendment needs a disjoint held-out
+check before default adoption.

@@ -1914,3 +1914,91 @@ fell from 1.185 / 1.182 to 1.153 / 1.158, and CPU ratios from 1.399 /
 1.312 to 1.268 / 1.204. One 2HG slower game recovered; 15 slower
 games remain. The trial remains default OFF pending exact-depth replay
 and a CPU verdict.
+
+## 121. Prevent Damage: reviewed order and main-2 sweep pilot
+
+The isolated Q13 main-2 sweep built and its focused test passed 2 cases
+/ 30 assertions. The four-arm pilot at
+`build/scratch/pd-reviewed-order/` ran 300 standard and 150 2HG seeds
+per arm. Relative to the inherited order/phase baseline, the reviewed
+Zenith and Vito/Dina order alone tied every win turn, with work ratios
+1.002 / 1.006 and CPU ratios 1.026 / 1.033. The repaired ALL_M2 phase
+alone was 1 faster / 3 slower in standard (two net turns lost) and tied
+all 2HG turns; work ratios were 0.871 / 0.925 and CPU ratios 0.911 /
+0.918. The combined arm had exactly the same win turns as ALL_M2, with
+CPU ratios 0.947 / 0.932. Standard gi42, gi113 and gi210 each lost one
+turn under the combined arm; the six exact-depth/unlimited jobs in
+`d8.json` completed, with gi210 still one turn slower (§122). The
+reviewed order remains a default-OFF trial pending a held-out check,
+and the main-2 amendment needs repair before adoption.
+
+## 122. Exact-depth outcomes for the queued reviewed orders
+
+The short queued depth-8/unlimited paired replays completed:
+
+| Deck | Shipped-setting slower case(s) | Exact-depth result |
+|---|---|---|
+| Accomplished Alchemist | 2HG gi348 | both T5 |
+| Dragonstorm | standard gi607; 2HG gi118 | both T5; both T7 |
+| Morph | 2HG gi259 | still T4→T5 |
+| Creature Giving | standard gi160 | both T4 |
+| Critter Lifegain | 2HG gi412 | still T4→T5 |
+| Stompy Surprise | standard gi792; 2HG gi188, gi414 | both T4; both T3; both T4 |
+| Hydras | 2HG gi36, gi72 | gi36 both T6; gi72 still T5→T6 |
+| Prevent Damage combined ALL_M2 | standard gi42, gi113, gi210 | first two both T6; gi210 still T7→T8 |
+
+Alchemist and Dragonstorm now meet the reviewed-order validation bar
+on the pilot plus disjoint held-out check: their only slower cases
+recover at exact depth. Stompy's sampled slower cases also recover,
+but its held-out CPU rise (1.467 standard, 1.242 2HG) still needs a
+cost verdict. Creature Giving needs a disjoint held-out check. The
+persistent Critter, Morph and Hydras cases remain validation failures
+to diagnose; the Prevent Damage main-2 amendment stays OFF. Frozen PH
+PGO source was used for Alchemist, Dragonstorm, Morph, Critter, Stompy
+and Hydras; the CAST binary for Creature Giving; and the isolated PD
+binary for Prevent Damage.
+
+## 123. Treasure Hunt payable-Throes and cast-order pilot
+
+The depth-zero payable-Throes held-drop scenario passed 1 case / 39
+assertions. The four-arm pilot at
+`build/scratch/th-land-hold-complete-20261229/` ran 300 standard and
+150 2HG seeds each for inherited, held-drop, cast-order and both.
+Every paired win turn tied. The held-drop arm's wins files were
+byte-identical to inherited in all nine blocks, so this sample did not
+exercise a play change from that hook. The cast-order arm changed play
+digests but tied wins; work ratios were 0.999 / 1.000 and CPU ratios
+1.013 / 0.976. The combined arm likewise tied wins, with work ratios
+0.999 / 1.000 and CPU ratios 1.026 / 0.940. Both levers stay default
+OFF while the full action order awaits USER review.
+
+## 124. Persistent slower replay traces
+
+The exact-depth traces at
+`build/scratch/persistent-reviewed-order-traces-20261229/traces/`
+confirm the three frozen-PH failures are real choices, not missing
+win-file output:
+
+- Critter 2HG gi412: inherited starts with Remote Farm, then casts
+  Soul's Attendant and Voice of the Blessed on turn 2, winning turn 4.
+  Reviewed order starts with Plains and Attendant on turn 1, delays
+  Voice, and wins turn 5. The earliest divergence is the land-and-cast
+  choice, not a relative ordering of two selected casts.
+- Hydras 2HG gi72: inherited casts Vernal Bloom on turn 3 after the
+  suspended Search for Tomorrow has supplied the fourth Forest, then
+  two Neverwinter Hydras on turn 4, winning turn 5. Reviewed order
+  spends turn 3 on one Hydra and delays Bloom to turn 5, winning turn
+  6. The approved Bloom-before-Hydra rank applies inside a selected
+  plan; the search chose a different cast set.
+- Morph 2HG gi259: inherited holds Might of Old Krosa until the turn-4
+  Wild Defiance / double-strike line and wins turn 4. Reviewed order
+  spends Might on turn 2, delays Legion Leadership, and wins turn 5.
+  The cast-order tier does not itself require an early-turn Might;
+  the turn-plan choice diverges.
+
+Prevent Damage standard gi210 also diverges before the winning turn:
+the inherited phase casts Rhox Faithmender on turn 3, while ALL_M2
+casts Vito in main 2 and waits until turn 5 for Rhox, losing turn 7
+lethal. Those phase/cast-set choices need targeted repairs and new
+paired checks; changing rank alone is not yet justified by these
+traces.
