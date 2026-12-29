@@ -2620,3 +2620,51 @@ TEST_CASE("mana oracle: the fast Pareto cover test agrees with the map walk")
         REQUIRE(manaoracle::ParetoFastAgreesForTest(y, y));
     }
 }
+
+// THE REVEAL POINTS (manaoracle::RevealTrack; MTG_ORACLE_DOM_REVEAL_POINT). The DOMINATED verdict judges a payment made
+// before a mid-line draw on the board of the first payment request after that draw. The tracker records exactly those
+// boards: nothing before the first payment, a board after a draw or a card taken off the top, nothing after a search
+// (a card taken from inside the library), and nothing for a payment on any other state object.
+TEST_CASE("mana oracle: reveal points record the first payment board after a draw, not after a search")
+{
+    EnsureOracleCards();
+    GameState s = Board({ "Forest", "Forest", "Forest", "Forest" });
+    for (int i = 0; i < 6; ++i)
+    {
+        const CardDefinition* def = CardDatabase::Instance().Lookup("Forest");
+        REQUIRE(def != nullptr);
+        Card c = def->card;
+        c.m_number = 100 + i;
+        s.players[0].library.push_back(c);
+    }
+    manaoracle::RevealTrack rt;
+    rt.target = &s;
+    manaoracle::RevealTrack* const saved = manaoracle::t_reveal_track;
+    manaoracle::t_reveal_track = &rt;
+    REQUIRE(TapForCostDirect(s, Cost(1), false));          // the first request: nothing to compare with
+    CHECK(rt.points.empty());
+    REQUIRE(TapForCostDirect(s, Cost(1), false));          // nothing revealed since
+    CHECK(rt.points.empty());
+    s.players[0].hand.push_back(s.players[0].library.DrawTop());   // a draw
+    ++s.players[0].cards_drawn_this_turn;
+    GameState other = s;
+    REQUIRE(TapForCostDirect(other, Cost(1), false));      // another state object: not tracked
+    CHECK(rt.points.empty());
+    REQUIRE(TapForCostDirect(s, Cost(1), false));
+    REQUIRE(rt.points.size() == 1);
+    int tapped = 0;
+    for (const Permanent& p : rt.points[0].battlefield) { tapped += p.tapped ? 1 : 0; }
+    CHECK(tapped == 2);                                     // the board as the request found it, before it paid
+    // A search: a card from inside the library, then the shuffle every search ends with (TopTakenSet reads an
+    // UNshuffled library that lost a card as one rotated by reveals, so the shuffle is part of the shape).
+    {
+        std::vector<Card> lib(s.players[0].library.begin(), s.players[0].library.end());
+        lib.erase(lib.begin() + 2);
+        std::reverse(lib.begin(), lib.end());
+        s.players[0].library.assign(lib.begin(), lib.end());
+    }
+    s.battlefield[0].tapped = false;
+    REQUIRE(TapForCostDirect(s, Cost(1), false));
+    CHECK(rt.points.size() == 1);
+    manaoracle::t_reveal_track = saved;
+}

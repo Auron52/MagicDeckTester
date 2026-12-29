@@ -48,6 +48,7 @@ thread_local bool  t_float_only   = false;
 thread_local bool  t_gate_observe = false;
 thread_local int   t_seq_step     = -1;
 thread_local RouteTape* t_route_tape = nullptr;
+thread_local RevealTrack* t_reveal_track = nullptr;
 
 void NoteTopFreeCast(const GameState& state, int card_number)
 {
@@ -439,6 +440,9 @@ std::atomic<long long> g_cls[C_N];
 // The DOMINATED verdict's reveal rule (AuditPlan): strictly-better candidates set aside because the engine's line drew
 // with mana floating and the candidate's kept sources cannot re-make the float.
 std::atomic<long long> g_dom_reveal_float{0};
+// ...and the reveal-point rule: candidates set aside because, at a board where the line had just drawn or revealed,
+// their earlier payments left resources that do not cover the engine's.
+std::atomic<long long> g_dom_reveal_point{0};
 std::atomic<long long> g_decisions{0}, g_plans{0}, g_plans_skipped{0}, g_applies{0}, g_frontiers{0},
                        g_pruned{0}, g_options{0}, g_engine_drop{0}, g_ms{0},
                        g_gate_rejects{0}, g_gate_rejects_checked{0}, g_gate_rejects_skipped{0};
@@ -526,6 +530,8 @@ struct Reporter
         { std::fprintf(stderr, "=== MANA ORACLE hit-only cuts: %lld unpayable-payment subtrees not built ===\n", g_hit_only_cut.load()); }
         if (g_dom_reveal_float.load() > 0)
         { std::fprintf(stderr, "=== MANA ORACLE dominance reveal rule: %lld candidates set aside (a float made before a draw) ===\n", g_dom_reveal_float.load()); }
+        if (g_dom_reveal_point.load() > 0)
+        { std::fprintf(stderr, "=== MANA ORACLE dominance reveal points: %lld candidates set aside (a payment before a reveal that does not cover the engine's) ===\n", g_dom_reveal_point.load()); }
         if (g_order_fold.load() != 0)
         { std::fprintf(stderr, "=== MANA ORACLE order fold: %lld order variants are an earlier order's apply (trailing activations) ===\n", g_order_fold.load()); }
         if (g_fed_order_pays.load() != 0 || g_fed_order_tries.load() != 0)
@@ -6458,6 +6464,14 @@ std::vector<TurnSolver::Plan> OtherOrders(const TurnSolver::Plan& plan, bool wit
     return out;
 }
 
+// MTG_ORACLE_DOM_REVEAL_POINT (DEFAULT ON; =0 -> no reveal points recorded, the verdict as before; checker-only):
+// see the reveal-point rule in AuditPlan.
+bool RevealPointRuleOn()
+{
+    static const bool v = EnvOn("MTG_ORACLE_DOM_REVEAL_POINT", true);
+    return v;
+}
+
 // The engine's own realisation of a plan (no hook: exactly what the search scores).
 struct EngineReal
 {
@@ -6466,6 +6480,7 @@ struct EngineReal
     std::shared_ptr<const RouteTape> route;   // a ComboRoute plan's recorded links (RouteTape)
     std::vector<int>         sweep_taps;               // Outcome::sweep_taps, for the engine's own line
     int                      presweep_life[2] = { 0, 0 };
+    std::vector<GameState>   reveal_pts;               // RevealTrack::points of the engine's own apply
     bool Full() const { return cast.empty() && act.empty(); }
 };
 bool HasComboRoute(const TurnSolver::Plan& plan)
@@ -6483,11 +6498,13 @@ EngineReal EngineApply(const GameState& root, bool pre, const TurnSolver::Plan& 
         std::vector<std::string>* saved_cast = g_play_dropped_cast_sink;
         std::vector<std::string>* saved_act = g_act_drop_sink;
         RouteTape* saved_tape = t_route_tape;
+        RevealTrack* saved_reveal = t_reveal_track;
         std::vector<int>* saved_sweep_sink = g_endm1_sweep_tap_sink;
         const GameState* saved_sweep_target = g_endm1_sweep_tap_target;
         bool debug_incremented = false;
         ~ApplyScope()
         {
+            t_reveal_track = saved_reveal;
             g_endm1_sweep_tap_sink = saved_sweep_sink;
             g_endm1_sweep_tap_target = saved_sweep_target;
             if (debug_incremented) { --g_tapdbg_oracle_apply; }
@@ -6531,7 +6548,12 @@ EngineReal EngineApply(const GameState& root, bool pre, const TurnSolver::Plan& 
         g_endm1_sweep_tap_sink   = &e.sweep_taps;
         g_endm1_sweep_tap_target = &e.st;
         linepay::CtxScope _linepay_ctx(e.st, 3);   // MTG_LINEPAY_PROBE: frames of the oracle's engine apply count as "oracle"
+        // The reveal points of the engine's own line (RevealTrack; MTG_ORACLE_DOM_REVEAL_POINT), for the DOMINATED verdict.
+        RevealTrack rt;
+        if (RevealPointRuleOn()) { rt.target = &e.st; t_reveal_track = &rt; }
         TurnSolver::ApplyPlan(e.st, plan, pre);
+        t_reveal_track = restore.saved_reveal;
+        e.reveal_pts = std::move(rt.points);
         if (!e.sweep_taps.empty()) { e.presweep_life[0] = g_endm1_presweep_life[0]; e.presweep_life[1] = g_endm1_presweep_life[1]; }
     }
     if (s_tdbg)
@@ -6830,6 +6852,21 @@ bool ReplayScript(const GameState& root, bool pre, const TurnSolver::Plan& plan,
     ++t_dec_applies;
     g_applies.fetch_add(1, std::memory_order_relaxed);
     return h.tap_error.empty() && !h.frontier && h.next == script.size() && cast_drops.empty() && act_drops.empty();
+}
+
+// ReplayScript with the reveal points of the replay recorded (RevealTrack): `points` gets every board on which the
+// replayed line first paid after a draw or a reveal.
+bool ReplayScriptRevealPoints(const GameState& root, bool pre, const TurnSolver::Plan& plan,
+                              const std::vector<PayOption>& script, GameState& out, std::vector<GameState>& points)
+{
+    RevealTrack rt;
+    rt.target = &out;
+    RevealTrack* const saved = t_reveal_track;
+    t_reveal_track = &rt;
+    const bool ok = ReplayScript(root, pre, plan, script, out);
+    t_reveal_track = saved;
+    points = std::move(rt.points);
+    return ok;
 }
 
 // A CONTINUATION LAND PAID A CAST THE DECK'S PROVIDER REFUSES THERE. The ENUM-GAP pass's paying realisation of a
@@ -8050,16 +8087,57 @@ void AuditPlan(const GameState& root, bool pre, const TurnSolver::Plan& plan, co
             || !TopTakenSet(root, e).empty());
     // A candidate that taps a card the line took off the top (TapsHiddenCard) pays with the draw itself: no cover
     // either (Mirrorwing Dragon s7310019 T3, Forest#13 off Oracle's Restoration).
+    // THE REVEAL POINTS (MTG_ORACLE_DOM_REVEAL_POINT, DEFAULT ON; =0 -> the verdict as before; checker-only). The rule
+    // above judges a float at the END. A payment made BEFORE a mid-line draw or reveal is judged there too, by needs only
+    // the revealed card creates. Unpredictable Cyclone s7310040 T4 {Ponder + dig:Curator}: the engine pays Ponder with
+    // an Island, Ponder draws Brainstorm, and the continuation casts it off the other Island. The oracle's candidate
+    // feeds Cascade Bluffs for {U}{U} to pay Ponder, floats the {U} through the draw, spends it on Brainstorm, and so
+    // keeps an Island up at the end: a trade (an untapped Island and Bluffs for one {U}) that only the drawn Brainstorm
+    // makes good. 358 of the census's ~930 Cyclone DOMINATED-LAND lines were that one decision. A payment may not read
+    // the card ("We need to make the tricky payment decision before we reveal the new cards", USER). So at every
+    // REVEAL POINT of the engine's line -- the board of its first payment request after a draw or a card taken off the
+    // top (RevealTrack, recorded by EngineApply) -- the candidate, replayed with the same tracker, must stand on the
+    // same battlefield and cover the engine's board there, floating pools included, by tapping what it kept up
+    // (ReachesByTapping). Its later payments then differ from the engine's only in what the revealed cards let both
+    // see. A candidate that fails still COVERS (no gap); it is no strictly better payment. A replay that does not
+    // reproduce the candidate or meets a different number of reveal points is set aside the same way.
+    auto points_ok = [&](const Outcome& oc) -> bool
+    {
+        if (er_in.reveal_pts.empty()) { return true; }
+        std::vector<GameState> opts;
+        GameState out;
+        bool ok = ReplayScriptRevealPoints(root, pre, plan, oc.script, out, opts) && opts.size() == er_in.reveal_pts.size();
+        for (std::size_t k = 0; ok && k < opts.size(); ++k)
+        {
+            const GameState& ob = opts[k];
+            const GameState& eb = er_in.reveal_pts[k];
+            const int a = eb.active_player_index;
+            ok = ob.battlefield.size() == eb.battlefield.size()
+              && ob.players[static_cast<std::size_t>(a)].library.size() == eb.players[static_cast<std::size_t>(a)].library.size()
+              && ob.players[static_cast<std::size_t>(a)].cards_drawn_this_turn
+                     == eb.players[static_cast<std::size_t>(a)].cards_drawn_this_turn;
+            for (std::size_t i = 0; ok && i < eb.battlefield.size(); ++i)
+            { ok = ob.battlefield[i].card.m_number == eb.battlefield[i].card.m_number; }
+            ok = ok && ReachesByTapping(ob, eb);
+        }
+        if (!ok) { g_dom_reveal_point.fetch_add(1, std::memory_order_relaxed); }
+        return ok;
+    };
     auto dominance_ok = [&](const Outcome& oc, const GameState& ob, const GameState& eb) -> bool
     {
-        if (!reveal_float) { return true; }
-        bool aligned = !TapsHiddenCard(root, oc, nullptr);
-        aligned = aligned && ob.battlefield.size() == eb.battlefield.size();
-        for (std::size_t i = 0; aligned && i < eb.battlefield.size(); ++i)
-        { aligned = ob.battlefield[i].card.m_number == eb.battlefield[i].card.m_number; }
-        if (aligned && ReachesByTapping(ob, eb)) { return true; }
-        g_dom_reveal_float.fetch_add(1, std::memory_order_relaxed);
-        return false;
+        if (reveal_float)
+        {
+            bool aligned = !TapsHiddenCard(root, oc, nullptr);
+            aligned = aligned && ob.battlefield.size() == eb.battlefield.size();
+            for (std::size_t i = 0; aligned && i < eb.battlefield.size(); ++i)
+            { aligned = ob.battlefield[i].card.m_number == eb.battlefield[i].card.m_number; }
+            if (!aligned || !ReachesByTapping(ob, eb))
+            {
+                g_dom_reveal_float.fetch_add(1, std::memory_order_relaxed);
+                return false;
+            }
+        }
+        return points_ok(oc);
     };
     for (const Outcome& o : r.outcomes)
     {
@@ -8424,6 +8502,20 @@ GapVerdict EnumGapPlan(const GameState& state, bool pre, const TurnSolver::Plan&
     return hidden;
 }
 } // namespace
+
+void NoteRevealPayImpl(const GameState& s)
+{
+    RevealTrack& t = *t_reveal_track;
+    if (t.requests > 0)
+    {
+        const int a = s.active_player_index;
+        const bool drew = s.players[static_cast<std::size_t>(a)].cards_drawn_this_turn
+                        > t.last.players[static_cast<std::size_t>(a)].cards_drawn_this_turn;
+        if (drew || !TopTakenSet(t.last, s).empty()) { t.points.push_back(s); }
+    }
+    ++t.requests;
+    t.last = s;
+}
 
 void NoteContinuation(const GameState& s, const TurnSolver::Plan& cp)
 {

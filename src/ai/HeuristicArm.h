@@ -1314,6 +1314,9 @@ enum Slot : int
     TRIPLE_CAST_ORDER,        // MTG_TRIPLE_CAST_ORDER  Triple Triad: the USER-approved (2026-12-27) FULL 15-card cast order (TripleTriadProvider::CastOrderRank; docs/design/cast-order-drafts-cantrips-pw-triple.md). DEFAULT ON; =0 -> the generic rank
     TRIPLE_TUTOR_NO_BURY,     // MTG_TRIPLE_TUTOR_NO_BURY  Triple Triad: the USER's tutor-stack prune (2026-12-27, DEFAULT ON by USER ruling): no search-to-top tutor while a card an earlier tutor stacked this turn is still unconsumed on top (or our own tutor-to-top is the top stack object), and no base plan holding two tutor-to-top casts with no consumer between. Provider RESTRICTION only; =0 -> every tutor offered
     TRIPLE_TOP_RESOLVE,       // MTG_TRIPLE_TOP_RESOLVE  Triple Triad: the tutor-to-TOP reset (TopResolveActive) while a One with the Multiverse is ours, hand or battlefield (TripleTriadProvider::TopResolveOptInAt) -- completeness for "tutor, top cast, tutor, top cast" in one main. DEFAULT ON; =0 off. Per-job for the pooled A/B
+    ORCHARD_PREP_FOLD,        // MTG_ORCHARD_PREP_FOLD: the plan-owned Orchard walk answers its per-selection "first opener is a payoff?" test from per-candidate opener/payoff flags, and memoises the rest per walk with each scry twin read as its base. EXACT (byte-identical), DEFAULT ON (orchard-walk-cost 2026-12-28); a slot only so a pooled batch can carry an identity arm
+    SPSX_SCRY_FOLD,           // MTG_SPSX_SCRY_FOLD: the SubsetPayableSequential cross-enumeration memo treats a cast's scry twins (Action::scry_pin) as one walk -- the payment walk never resolves the spell, so the pin is unread there. Verdict-exact; it moves the priced meter (a twin is served the first twin's recorded walk price instead of re-walking warm), hence a per-job slot for its A/B. DEFAULT ON (orchard-walk-cost 2026-12-28)
+    BP_PRICED_STOP_WALK,      // MTG_BP_PRICED_STOP_WALK: once MTG_BP_DERIVE_PRICED_STOP interrupts a breakpoint-continuation derivation (its list is discarded: EMPTY, never stored), the enumerating walk stops at once instead of visiting every remaining odometer position only to refuse it. Removes pure waste (Hinata h102: 268M refused visits, ~80% of the game's derivation odometer); it moves the priced meter (the refused visits were billed as kOdoVisit), hence a per-job slot for its A/B. DEFAULT ON (orchard-walk-cost 2026-12-28)
     COUNT
 };
 
@@ -2572,6 +2575,9 @@ inline const char* Name(int slot)
         "MTG_TRIPLE_CAST_ORDER",
         "MTG_TRIPLE_TUTOR_NO_BURY",
         "MTG_TRIPLE_TOP_RESOLVE",
+        "MTG_ORCHARD_PREP_FOLD",
+        "MTG_SPSX_SCRY_FOLD",
+        "MTG_BP_PRICED_STOP_WALK",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

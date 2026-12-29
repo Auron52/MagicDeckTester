@@ -299,6 +299,14 @@ function testScanner() {
   git(repo, 'worktree', 'add', '-q', '-b', 'fw', wt);
   const rel = path.join('references', 'Deck', 'claude_s7_gi6.json');
   fs.writeFileSync(path.join(wt, rel), '{"only":"here"}\n');
+  const localScript = path.join(repo, 'scripts', 'check_references_safe.py');
+  fs.mkdirSync(path.dirname(localScript), { recursive: true });
+  fs.copyFileSync(path.join(ROOT, 'scripts', 'check_references_safe.py'), localScript);
+  const primaryScan = spawnSync('python3', [localScript], { cwd: wt, encoding: 'utf8' });
+  chk(primaryScan.status === 0, `default scanner checks only the primary checkout (exit ${primaryScan.status})`);
+  const allScan = spawnSync('python3', [localScript, '--all'], { cwd: wt, encoding: 'utf8' });
+  chk(allScan.status === 1 && allScan.stdout.includes('claude_s7_gi6.json'),
+      `--all scanner finds an unsafe linked worktree (exit ${allScan.status})`);
   const scan = () => spawnSync('python3', [path.join(ROOT, 'scripts', 'check_references_safe.py'), wt], { encoding: 'utf8' });
   let r = scan();
   chk(r.status === 1 && r.stdout.includes('claude_s7_gi6.json'), `scanner flags an untracked reference (exit ${r.status})`);
@@ -309,6 +317,15 @@ function testScanner() {
     chk(r2.status === 0, `after the autosave push the scanner passes (exit ${r2.status}) ${r2.stdout.split('\n').slice(-2).join(' ')}`);
     const r3 = spawnSync('bash', [path.join(ROOT, 'scripts', 'safe_worktree_remove.sh'), wt, '--force'], { encoding: 'utf8' });
     chk(r3.status === 0 && !fs.existsSync(wt), 'safe_worktree_remove.sh removes a SAFE worktree');
+    const historical = path.join('references', 'Deck', 'historical.json');
+    fs.writeFileSync(path.join(repo, historical), '{"protected":"history"}\n');
+    git(repo, 'add', historical); git(repo, 'commit', '-q', '-m', 'historical reference');
+    git(repo, 'push', '-q', 'origin', 'main');
+    git(repo, 'rm', '-q', historical); git(repo, 'commit', '-q', '-m', 'remove historical reference');
+    git(repo, 'push', '-q', 'origin', 'main');
+    fs.writeFileSync(path.join(repo, historical), '{"protected":"history"}\n');
+    const r4 = spawnSync('python3', [localScript], { cwd: repo, encoding: 'utf8' });
+    chk(r4.status === 0, `a matching blob in origin branch history protects a reference (exit ${r4.status})`);
   });
 }
 
