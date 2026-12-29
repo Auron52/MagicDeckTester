@@ -1139,3 +1139,35 @@ confirmed by ROOT gh run view00:40; all Release build, units, viewer line-build 
 safety steps passed. Exact JSON archived coin-fiery-ab/r3/ci-current-success.json. Dominance
 remains OFF/not adopted: the500-game quality result was still net+2 Standard and neutral2HG;
 CI success does not change that verdict. PW52405531440 and combined52416847661 remain building.
+
+### Baseline convergence and inherited entry-row provenance, 00:46 UTC Dec29
+
+Curses inherited ENTRY rows first appeared accidentally in85cd7071a (12:15:50 Dec28), before
+its cost receipt. Later historical same6job/270game pool completed16:11:11, batch0/gate0:
+Curses100 d5b20 vs Hinata100 d5b30, own bottom time excluded,4074.5/24679.1ms=0.165x;
+d3 Curses20 vs Hinata50 secondary0.077x. Binary0e26e5ead and Dec26 profile predate current
+holds/buckets. This is historical cost evidence, not final-source admission. Candidate draft
+rows/PGO preview are preserved; fresh <=0.65 same-final-binary/samepool cost and GT remain
+mandatory before shared publication. PW/Triple have no suite entries yet.
+
+Candidate Curses baseline is newer than that historical cost profile: exact c8df4fc037026b58b33818b30963f0e94327fbdb,
+SHA2569315f25d89f85a44a7a17761094f501f636667033405f65f7120a4aa1fe40cd8. Stage4 completed
+19:01:30 Dec28 (1000/1000 d5 scores,22cards,seed20261228,providerPASS), generated at1e2d98227
+after hold/ad693 and amendment defaultOFF. It predates final272de bucket/per-head/oracle fixes.
+Analyze-deck convergence requires Stage2 fixes→Stage4 regeneration→Stage5 reverify: add
+**final combined-source canonical Curses baseline regeneration** after freshPGO, alongside the
+already-owed Triple baseline. No exhaustive keep/mulligan/value generation is authorized yet.
+Curses owner is updating its ledger to close this documentation gap. Review final PW baseline
+provenance too; preserve current738218 run and never treat a historical receipt as final.
+If regenerated baseline assets change a canonical training deck, retrain whole canonical PGO
+on those final assets before formal gates; preserve bootstrap training lineage separately.
+
+Prepared unstarted PGO r2 phase_watch.py (included in recipe hashes) wakes ROOT when current
+STARTED+realFIFO+fresh train.err contains its exact guarded jobserver marker; never releases
+any tokens. It retains30min ownership/separate2h/completion events. Independent review clean.
+At actual launch arm it plus continuous completion/phase waiter, then run release_training.py
+only after its independent live-descendant/FIFO/source/RAM gates. No PGO freeze/activation/run.
+
+PW chain00:41:34 ownership event handled00:41:44 (6/8compact,3exactpairs,gi7active,cutoffqueued).
+Curses00:42 event handled00:42:47, next01:02:14/separate2h00:59:41. Backup179 completed00:44;
+replacement197 verified, next01:14. ROOT remains active; all timers are active-session guarantees.
