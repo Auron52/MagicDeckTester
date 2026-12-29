@@ -1273,6 +1273,38 @@ Plan RulePlan(const GameState& s, const std::vector<int>& atk_idx)
     return plan;
 }
 
+namespace
+{
+// The damage attacker k sends to the player under `pl` -- RulePlan step 4's `incoming` term, read off card numbers.
+int ToPlayer(const GameState& s, const std::vector<int>& atk_idx, const Plan& pl, std::size_t k)
+{
+    const std::vector<int>& bl = pl.by_atk[k];
+    const Permanent& a = s.battlefield[static_cast<std::size_t>(atk_idx[k])];
+    if (bl.empty()) { return UnblockedDamage(s, a); }
+    if (bl.size() == 1)
+    {
+        const int bi = FindByNumber(s, bl[0]);
+        return bi < 0 ? 0 : OneOnOne(s, s.battlefield[static_cast<std::size_t>(bi)], a).to_player;
+    }
+    if (!HasTrample(a, s)) { return 0; }
+    int nd = 0;
+    for (int num : bl)
+    {
+        const int bi = FindByNumber(s, num);
+        if (bi >= 0) { nd += NeedToKill(s, s.battlefield[static_cast<std::size_t>(bi)], KillsByDamage(s, a)); }
+    }
+    const int grow = RampageOf(a) * static_cast<int>(bl.size() - 1);   // CR 702.23
+    return std::max(0, UnblockedDamage(s, a) + grow - nd);
+}
+}  // namespace
+
+int IncomingDamage(const GameState& s, const std::vector<int>& atk_idx, const Plan& plan)
+{
+    int t = 0;
+    for (std::size_t k = 0; k < atk_idx.size() && k < plan.by_atk.size(); ++k) { t += ToPlayer(s, atk_idx, plan, k); }
+    return t;
+}
+
 void SurviveReassign(const GameState& s, const std::vector<int>& atk_idx, Plan& plan)
 {
     const std::size_t na = atk_idx.size();
@@ -1280,31 +1312,7 @@ void SurviveReassign(const GameState& s, const std::vector<int>& atk_idx, Plan& 
     const int defender = 1 - s.battlefield[static_cast<std::size_t>(atk_idx[0])].controller_index;
     const int life = s.players[static_cast<std::size_t>(defender)].life;
     auto aperm = [&](std::size_t k) -> const Permanent& { return s.battlefield[static_cast<std::size_t>(atk_idx[k])]; };
-    // The damage attacker k sends to the player under `pl` -- RulePlan step 4's `incoming` term, read off card numbers.
-    auto to_player = [&](const Plan& pl, std::size_t k) -> int {
-        const std::vector<int>& bl = pl.by_atk[k];
-        const Permanent& a = aperm(k);
-        if (bl.empty()) { return UnblockedDamage(s, a); }
-        if (bl.size() == 1)
-        {
-            const int bi = FindByNumber(s, bl[0]);
-            return bi < 0 ? 0 : OneOnOne(s, s.battlefield[static_cast<std::size_t>(bi)], a).to_player;
-        }
-        if (!HasTrample(a, s)) { return 0; }
-        int nd = 0;
-        for (int num : bl)
-        {
-            const int bi = FindByNumber(s, num);
-            if (bi >= 0) { nd += NeedToKill(s, s.battlefield[static_cast<std::size_t>(bi)], KillsByDamage(s, a)); }
-        }
-        const int grow = RampageOf(a) * static_cast<int>(bl.size() - 1);   // CR 702.23
-        return std::max(0, UnblockedDamage(s, a) + grow - nd);
-    };
-    auto incoming = [&](const Plan& pl) {
-        int t = 0;
-        for (std::size_t k = 0; k < na; ++k) { t += to_player(pl, k); }
-        return t;
-    };
+    auto incoming = [&](const Plan& pl) { return IncomingDamage(s, atk_idx, pl); };
     int cur = incoming(plan);
     if (cur < life) { return; }
     std::vector<int> blockers;   // the defender's potential blockers, battlefield order

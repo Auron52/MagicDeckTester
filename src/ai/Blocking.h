@@ -265,6 +265,11 @@ Plan RulePlan(const GameState& s, const std::vector<int>& atk_idx);
 // menace pair never) that lowers the damage coming the most, until it is below the defender's life; if no sequence of
 // moves gets there, `plan` is left exactly as it was. Public for the memoisation reference (test_ctrl_block.cpp).
 void SurviveReassign(const GameState& s, const std::vector<int>& atk_idx, Plan& plan);
+// The combat damage that reaches the defending player under `plan` (SurviveReassign's / RulePlan step 4's `incoming`
+// term): an unblocked attacker its UnblockedDamage, a single block OneOnOne's to_player, several blockers the trample
+// excess over their lethal damage (rampage counted). An ESTIMATE on combat facts only (no tricks, no damage prevention
+// beyond what those readers see): a caller may ORDER declarations by it (SearchBlocks' survival stage), never decide.
+int IncomingDamage(const GameState& s, const std::vector<int>& atk_idx, const Plan& plan);
 
 // Every DISTINCT legal declaration for this combat, for the driver's clairvoyant sweep (a `block:R:i` pin); the rule
 // (RulePlan) never enumerates. Two symmetries are folded, each a sound identity: INTERCHANGEABLE BLOCKERS (same name,
@@ -280,6 +285,11 @@ void SurviveReassign(const GameState& s, const std::vector<int>& atk_idx, Plan& 
 std::vector<Plan> EnumerateDeclarations(const GameState& s, const std::vector<int>& atk_idx, int cap, int* total,
                                         bool* capped = nullptr);
 constexpr int kEnumerateCap = 64;
+// S8 (set8 Merfolk__Stompy__01 seq 54): the finite-budget block search's ADMISSION POOL. SearchBlocks enumerates up to
+// this many declarations (fewest blockers first), stages them (the ones the defender survives by IncomingDamage first)
+// and scores the first kEnumerateCap of that order. A PRICE on enumeration, never read at an unlimited budget (there
+// every declaration is enumerated and scored).
+constexpr int kEnumerateStagePool = 4096;
 constexpr int kEnumerateCountLimit = 1000000;
 constexpr long long kEnumerateNodeLimit = 4000000;
 // The index in `cands` (an EnumerateDeclarations list for the same combat) of the declaration equivalent to `plan`

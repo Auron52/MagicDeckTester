@@ -6374,11 +6374,25 @@ inline void PutPlusCounters(GameState& state, Permanent& p, int n)
 // dominance). Recognised by NAME, as the duel menus recognise Vodalian Hexcatcher: the goldfish card data marks the
 // trigger a USER-approved partial whose premise ("the passive opponent never shuffles") the land model's fetch breaks.
 // One trigger per shuffle per Trickster (each resolves on its own; no stack interaction in the pool).
+// S8 item 3 (set8 S8__Merfolk__Stompy__01 seq 39): in the SHUFFLER's duel state the other side's Trickster is a
+// def-absent PROJECTION named "Cosi's Trickster (opp)" (duel::Project; it is not a cross-side card), so the exact-name
+// test never matched it there: Stompy's Natural Order (and every other own-turn search: Worldly Tutor, a fetch cracked
+// on its turn, Ponder's shuffle, a whiff) gave the real Trickster nothing, and only the end-of-turn crack (DuelRunner
+// EndOfTurnFetchCracks, which fires on the owner's real state) reached it. The projection's name now matches too; its
+// counter crosses back as the channel's COUNTERS message (Diff), as Hamletback's does. The end-of-turn crack is not
+// counted twice: its counter on the projection is erased by the next Project before any Diff of that state.
+inline bool IsCosisTricksterName(const std::string& n)
+{
+    static const std::string kName = "Cosi's Trickster";
+    static const std::string kProj = "Cosi's Trickster (opp)";
+    return n == kName || n == kProj;
+}
 inline void FireOpponentShuffleWatchers(GameState& state, int shuffler)
 {
     for (Permanent& p : state.battlefield)
     {
-        if (p.controller_index == shuffler || p.card.m_name != "Cosi's Trickster" || !p.card.IsCreature()) { continue; }
+        if (p.controller_index == shuffler || !IsCosisTricksterName(p.card.m_name.str()) || !p.card.IsCreature())
+        { continue; }
         PutPlusCounters(state, p, 1);
     }
 }
