@@ -395,3 +395,10 @@ the first pair. It was stopped to free the two-core lane for PHANTOM landing
 unit failures; `po-keep-replay2.err` and its partial output are retained. There
 is no corrected-seed depth-8 verdict yet. The oracle census is also still
 required before an adoption recommendation.
+
+An attempted Cantrips 40-game oracle census on `mtg.ab4` at seed 7310001
+(`cast-order-po-keep-{off,on}`, 2026-12-29) is **invalid**: both arms aborted
+on the first game with `native main continuation has no current search horizon`
+before producing a complete report. The binary predates batch 11's native
+continuation fix. Rebase and rebuild this prototype on the landed engine before
+repeating the census; the generated zero-flag headers are not verdicts.
