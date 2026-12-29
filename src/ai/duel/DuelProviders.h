@@ -179,4 +179,7 @@ bool TeraMenuPrune(const GameState& s, int controller, const CardDefinition& def
 // targets. The same verdict and target order as the searched menu decide this fallback.
 void TeraDefaultOpposingPick(const GameState& s, int controller, const CardDefinition& def,
                              const OpponentProfile& opp, std::vector<int>& out);
+// s9fix-rules item 6 (DuelBase::IslandizeNoOpLast): "Enchanted land is an Island" changes nothing on `land` -- it is
+// islandized already (LandTypeChangedToIsland), or a basic whose only land type is Island.
+bool IslandizeIsNoOp(const GameState& s, const Permanent& land);
 }  // namespace duelprov

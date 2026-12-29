@@ -84,6 +84,13 @@ inline bool Mer4On()
     static const bool s_env = EnvOn("MTG_DUEL_MER4", true);   // DEFAULT ON (USER Q5 2026-12-22); =0 disables
     return heurarm::Flag(heurarm::DUEL_MER4, s_env);
 }
+// s9fix-rules item 6: an islandize host on which "is an Island" changes nothing goes after the opposing hosts it would
+// change (IslandizeNoOpLast). DEFAULT ON; =0 restores the previous order. An ORDER only (every host stays a variant).
+inline bool IslandizeNoOpLastOn()
+{
+    static const bool s_env = EnvOn("MTG_DUEL_ISLANDIZE_NOOP_LAST", true);
+    return s_env;
+}
 // Fire census (MTG_DUEL_THREAT_CENSUS=1): a hook call whose ORDER or option SET the threat rules changed (search nodes
 // included). One stderr line at the first such call per (job, rule, site) on this thread and at every power of two
 // after it, so the last line's n bounds the count. Diagnostic only; never read by play.
@@ -636,7 +643,51 @@ public:
         if (land_numbers != before) { duelprov::ThreatCensus("NEED", "islandize"); }
     }
     void IslandizeHostOrder(const GameState& s, int controller, std::vector<int>& land_numbers) const override
-    { LandHateNeedOrder(s, controller, land_numbers, [](int) { return 0; }); }
+    {
+        LandHateNeedOrder(s, controller, land_numbers, [](int) { return 0; });
+        IslandizeNoOpLast(s, controller, land_numbers);
+    }
+    // s9fix-rules item 6 (S9__Stompy__Merfolk__01 seq 46; S9__Cyclone__Merfolk__00 seq 125): an OPPOSING land that is
+    // already an Island, by an islandize effect on it (the first Spreading Seas, a kicked Tide Shaper, Harbinger) or as a
+    // basic whose only land type is Island, is unchanged by "Enchanted land is an Island": a second Seas there only
+    // cantrips. Nothing in this side's model of the opponent's next turns prices an islandized land, so the hosts tie
+    // and the first in order was taken -- battlefield order, which put Seas #2 on the land Seas #1 already held (Stompy
+    // kept its last Forest and later cast World War Hulk off it). Such hosts go after the opposing lands the effect would
+    // change, keeping the incoming order inside each group (a stable partition). ORDER only: every host stays a searched
+    // variant (a redundant Seas can still be right, e.g. against a Seas being removed), so nothing is unfindable. It
+    // supersedes the land-hate NEED order (MTG_DUEL_LANDHATE_NEED, USER-owned, OFF) for this case only: with NEED on, a
+    // no-op host already scores zero need; NEED's ranking among the lands that DO change is untouched. Run last, after
+    // MER4 / NEED, so their order survives inside each group. Own lands and the "no land" entry keep their place.
+    void IslandizeNoOpLast(const GameState& s, int controller, std::vector<int>& land_numbers) const
+    {
+        if (land_numbers.size() < 2 || !duelprov::IslandizeNoOpLastOn()) { return; }
+        auto group = [&](int num) -> int   // 0: an opposing land it changes, 1: an opposing no-op, 2: anything else
+        {
+            for (const Permanent& q : s.battlefield)
+            {
+                if (num == 0 || q.card.m_number != num) { continue; }
+                if (q.controller_index == controller || !q.card.IsLand()) { return 2; }
+                return duelprov::IslandizeIsNoOp(s, q) ? 1 : 0;
+            }
+            return 2;
+        };
+        std::vector<std::pair<int, int>> keyed;
+        keyed.reserve(land_numbers.size());
+        for (int num : land_numbers) { keyed.emplace_back(group(num), num); }
+        // Only the opposing groups move relative to each other; an own land / "no land" entry keeps its slot.
+        std::vector<std::size_t> opp_slots;
+        std::vector<int> opp_change, opp_noop;
+        for (std::size_t k = 0; k < keyed.size(); ++k)
+        {
+            if (keyed[k].first == 2) { continue; }
+            opp_slots.push_back(k);
+            (keyed[k].first == 0 ? opp_change : opp_noop).push_back(keyed[k].second);
+        }
+        if (opp_change.empty() || opp_noop.empty()) { return; }
+        std::size_t j = 0;
+        for (int num : opp_change) { land_numbers[opp_slots[j++]] = num; }
+        for (int num : opp_noop) { land_numbers[opp_slots[j++]] = num; }
+    }
     // The index INTO `legal` of the opposing permanent first in the threat order (MER3 `restrict`: only the owner's
     // answer-first class while one is on the battlefield), or -1 when none is opposing.
     int BestOpposingThreat(const GameState& s, int controller, const std::vector<int>& legal, bool restrict) const

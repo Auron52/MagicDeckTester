@@ -1447,4 +1447,14 @@ void TeraDefaultOpposingPick(const GameState& s, int controller, const CardDefin
         { out.push_back(s.battlefield[static_cast<std::size_t>(reps[i])].card.m_number); }
     }
 }
+bool IslandizeIsNoOp(const GameState& s, const Permanent& land)
+{
+    if (LandTypeChangedToIsland(s, land)) { return true; }
+    const CardDefinition* d = land.def_absent ? nullptr : CardDatabase::Instance().LookupCached(land.card);
+    const Card& c = d != nullptr ? d->card : land.card;
+    if (!c.HasSupertype(Supertype::Basic)) { return false; }
+    bool island = false;
+    for (const std::string& t : c.m_subtypes) { if (t == "Island") { island = true; } else { return false; } }
+    return island;
+}
 }  // namespace duelprov
