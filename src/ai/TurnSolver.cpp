@@ -68236,9 +68236,9 @@ static int RitualFloatColorIndex(const Action& a)
 //   (1) a ritual's cost must not exceed the base supply + every other ritual's net that could precede it;
 //   (2) COLOUR. Every ritual floats a fixed colour set F. The FIRST ritual cast is paid from base supply alone (nothing
 //       else makes mana before it), and every coloured pip of a non-ritual member outside F ({C} included) can only be
-//       paid from base supply too. So base supply >= the cheapest ritual's cost + those pips. Skipped when a filter /
-//       conversion source is untapped (it turns float into another colour), a member sacrifices for mana, or any
-//       ritual floats a chosen colour.
+//       paid from base supply too. So base supply >= the cheapest ritual's cost + those pips. The whole fold declines
+//       with an untapped filter / conversion source, which can also amplify float. Only this colour test is skipped
+//       when a member sacrifices for mana or a ritual floats a chosen colour.
 // The human-play menu and the MTG_UNPRUNED audit arm keep the full menu (the same exemptions as the provider fold).
 static bool RitualPhantomFoldOn()
 {

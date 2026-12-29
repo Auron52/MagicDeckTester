@@ -223,15 +223,17 @@ TEST_CASE("phantom plans: a graveyard shuffler or sacrifice ritual declines the 
     CHECK(PPCasting(board, { "Seething Song", "Brainstorm" }) == board_off);
 
     // A creature sacrificed to Culling the Weak may be a shuffler cast earlier in the same plan.
-    GameState sacrifice = PPBoard({ "Swamp" }, { "Culling the Weak", "Ponder" }, { "Island" });
-    PPPut(sacrifice, "Ornithopter", 31);
+    GameState sacrifice = PPBoard({ "Swamp", "Island", "Island" },
+                                  { "Culling the Weak", "Curator of Mysteries" },
+                                  { "Emrakul, the Aeons Torn", "Island" });
+    PPPut(sacrifice, "Shield Sphere", 31);
     int sac_off = 0;
     {
         PPArm off(heurarm::RITUAL_PHANTOM_FOLD, 0);
-        sac_off = PPCasting(sacrifice, { "Culling the Weak", "Ponder" });
+        sac_off = PPCasting(sacrifice, { "Culling the Weak", "Curator of Mysteries" });
     }
     CHECK(sac_off > 0);
-    CHECK(PPCasting(sacrifice, { "Culling the Weak", "Ponder" }) == sac_off);
+    CHECK(PPCasting(sacrifice, { "Culling the Weak", "Curator of Mysteries" }) == sac_off);
 }
 
 TEST_CASE("phantom plans: Needle Drop with no damaged target is folded; after damage it stays")
