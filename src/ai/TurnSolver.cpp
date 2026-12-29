@@ -140215,6 +140215,17 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
     const bool life_tie_root = bp_root && lifetwin::TieLive(state);
     lifetwin::RootCost best_twin;
     bool best_twin_valid = false;
+    // THE LIFE-TWIN HOLD (LifeTwin.h HoldOn; MTG_LIFE_TWIN_HOLD, DEFAULT ON; s9fix-life2 item 4): an in-horizon win whose
+    // root apply spent our life is HELD while the later plans that are its cheaper life twins are tried, exactly as the
+    // progress tie holds one for the plans that leave the opponent lower. Without it the first in-horizon win returned at
+    // once (or, under the progress tie, every later plan leaving the opponent no lower was skipped), so the twin the tie
+    // order prefers was never scored: S9__Cyclone__Merfolk__01 seq 24, `Sink into Stupor/back[rad]: Master` (3 life)
+    // committed off a pass that scored ONE option while a basic Island in hand made the same play for 0. Decision root only
+    // (no rollout pays for it). Every other plan is skipped as before: an in-horizon win is the global minimum, so nothing
+    // later can beat it, only tie, and only a cheaper twin takes a tie.
+    const bool life_hold_root = life_tie_root && g_rollout_nest == 0 && lifetwin::HoldOn();
+    bool life_pending = false;
+    bool life_pending_break = false;   // ...and the held end is the COMPLETE-NODES break, not a return
     PrePlanShare fsw_pps;   // every plan below is applied to a fresh copy of `state` (LoadPlanState)
     std::unordered_set<std::size_t> m1_canon_bases;   // MTG_BP_CANON_WAVE: base plans that took the canon
     // MTG_BP_DEV_SEQ: the reach of every variant this loop applied itself (wave 0, the node's children).
@@ -140238,6 +140249,7 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
         // own resume). Before the apply it reads "no drop", so a pre-apply cut is the inclusive (conservative) one.
         bool p_drops = false;
         int  p_life_lost = 0, p_casts = -1;
+        bool p_dug = false;   // the life twin's realised dig (LifeTwin.h RootCost::dug)
         // The dropped-cast tie (FsDroppedLosesTieOn): a clean plan may tie a dropping incumbent, and takes the tie.
         auto drop_tie = [&]() -> bool
         { return drop_tie_root && best_drops && !p_drops && best.win_turn <= max_turns; };
@@ -140262,7 +140274,8 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
         auto life_tie = [&]() -> bool
         {
             return life_tie_root && best_twin_valid && best.win_turn <= max_turns && best_twin.life_lost > p_life_lost
-                && p_drops == best_twin.drops && (p_casts < 0 || p_casts == best_twin.casts) && p_tkey() == best_twin.key;
+                && p_drops == best_twin.drops && (p_casts < 0 || (p_casts == best_twin.casts && p_dug == best_twin.dug))
+                && p_tkey() == best_twin.key;
         };
         // The incumbent as this plan's children see it: inclusive when this plan would win a tie (see above).
         auto cut_best = [&]() -> int
@@ -140283,6 +140296,7 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
                 best.root_drops = p_drops ? 1 : 0;
                 best.root_life_lost = p_life_lost;
                 best.root_casts = p_casts;
+                best.root_dug = p_dug;
             }
             if (life_tie_root)
             {
@@ -140290,6 +140304,7 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
                 best_twin.life_lost = p_life_lost;
                 best_twin.drops = p_drops;
                 best_twin.casts = p_casts;
+                best_twin.dug = p_dug;
                 best_twin_valid = p_casts >= 0;
             }
         };
@@ -140518,6 +140533,15 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
                 }
             }
         }
+        // THE LIFE-TWIN HOLD (life_hold_root): under a held in-horizon win only the incumbent's twins (the same plays,
+        // SpellsKey) are owed; anything else could only tie, and a tie keeps the incumbent. Not applied, as the progress
+        // tie's skip.
+        if (life_pending && p_tkey() != best_twin.key)
+        {
+            if (rec_vals) { node_vals.push_back(max_turns + 1); }
+            if (beam_here) { --_beam_i; }
+            continue;
+        }
         // ---- THE DIG FOLD (MTG_DIG_SEARCHED_CHOICE; see DigFoldMemo) ------------------------------
         // A no-dig twin whose base's apply did not dig IS that apply; declined before ConsumeAt,
         // leaving what the post-apply dedup's skip would have left (the base's key is already in
@@ -140687,8 +140711,10 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
             p_drops = g_dropped_cast_count != root_drop0;
             p_life_lost = std::max(0, state.players[me_i].life - s.players[me_i].life);
             p_casts = s.spells_cast_this_turn - state.spells_cast_this_turn;
+            p_dug = g_apd_last_dug;   // published on the apply's exit (the etb fold's skip republishes its base's)
         }
-        const bool node_prefix_drops = p_drops;   // a breakpoint node's shared prefix (its children add their own)
+        const bool node_prefix_drops = p_drops;
+        const bool node_prefix_dug = p_dug;   // a breakpoint node's shared prefix (its children add their own)
         const bool dvs_apply_latent = g_devseq_latent_n != dvs_lat_apply0;
         const int  dvs_apply_n = g_bp_cands_last, dvs_apply_m = g_bp_demoted_last;
         if (m1_dvs && !node_snap.pending && DevSeqSeedWorth(p.bp_at, g_bp_seen_last, g_bp_seen_latent, g_bp_canon_drop_mask, g_bp_scoped_mask))
@@ -140960,6 +140986,7 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
                         p_drops = node_prefix_drops || g_dropped_cast_count != child_drop0;
                         p_life_lost = std::max(0, state.players[me_i].life - s3.players[me_i].life);
                         p_casts = s3.spells_cast_this_turn - state.spells_cast_this_turn;
+                        p_dug = node_prefix_dug || g_apd_last_dug;
                     }
                     if (m1_devseq && DevSeqSeedWorth(v.bp_at, g_bp_seen_last, g_bp_seen_latent, g_bp_canon_drop_mask, g_bp_scoped_mask))
                     { m1_dvs_seeds.push_back(DevSeqSeed{ static_cast<std::size_t>(p_pos), v.bp_at, v.bp_choice, g_bp_seen_last, g_bp_seen_latent, g_bp_canon_drop_mask, g_bp_scoped_mask }); }
@@ -141276,12 +141303,20 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
         if (prog_root)
         {
             p_opp_life = s.players[static_cast<std::size_t>(1 - state.active_player_index)].life;
-            if (prog_pending && p_opp_life >= prog_life)
+            if (prog_pending && p_opp_life >= prog_life && !life_tie())   // (a cheaper life twin is still owed: see life_hold_root)
             {
                 if (rec_vals) { node_vals.push_back(max_turns + 1); }
                 if (beam_here) { --_beam_i; }
                 continue;
             }
+        }
+        // THE LIFE-TWIN HOLD, after the apply: a plan with the incumbent's plays that did not spend strictly less of our
+        // life (or realised something else: a drop, another cast count, a dig) can only tie, and a tie keeps the incumbent.
+        if (life_pending && !life_tie())
+        {
+            if (rec_vals) { node_vals.push_back(max_turns + 1); }
+            if (beam_here) { --_beam_i; }
+            continue;
         }
         // COMBAT-PIN FOLD (MTG_COMBAT_PIN_FOLD): the la_cand loop's rule on this frontier. A
         // contested dork attack evaluates a second combat from the pre-combat snapshot, so such a
@@ -141551,6 +141586,14 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
                     prog_pending_break = BpWaveCompleteNodes() && BpWavesHere(budget);
                     continue;
                 }
+                // THE LIFE-TWIN HOLD (life_hold_root): the win spent our life, so its cheaper twins are still owed.
+                if (life_hold_root && !idh_pending && tail.win_turn > state.turn_number && best_twin_valid
+                    && best_twin.life_lost > 0)
+                {
+                    life_pending = true;
+                    life_pending_break = BpWaveCompleteNodes() && BpWavesHere(budget);
+                    continue;
+                }
                 // COMPLETE NODES: this win is only known-optimal if every shallower pass was a
                 // complete refutation, which a budget-truncated wave phase cannot promise. Break
                 // instead of returning so this node's own deferred ranks get a chance to beat it.
@@ -141582,9 +141625,10 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
     }
     // THE HELD PROGRESS END (FsProgressTieOn): every later plain plan was tried; the incumbent (the opponent lowest among
     // the plans tied on the win turn) ends the node exactly as the first in-horizon win would have.
-    else if (prog_pending)
+    // THE HELD LIFE-TWIN END (life_hold_root) the same way: every later cheaper twin was tried.
+    else if (prog_pending || life_pending)
     {
-        if (prog_pending_break) { deferred_win = true; }
+        if (prog_pending ? prog_pending_break : life_pending_break) { deferred_win = true; }
         else
         {
             FSLineStoreWin(lc, key_win, best, state, &key, OF_UNITS());
@@ -148951,6 +148995,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         double    pass_best_lcost  = 0.0;                  // ...and that life's danger cost (MTG_DUEL_LIFE_LEAF)
         bool      pass_best_drops  = false;                // ...and whether its root apply dropped a declared cast
         int       pass_best_casts  = -1;                   // ...and the spells its own turn cast (the life twin)
+        int       pass_best_dug    = -1;                   // ...and whether its dig loop ran (-1 unknown; the life twin)
         bool      pass_has_best    = false;
         if (rt_on) { rt_pass.clear(); }   // the root candidate recorder: this pass's scores
         if (wp_on) { wp_pass.clear(); }
@@ -149039,13 +149084,14 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         // spent less of our life ranks first. Measured from each candidate's own turn (own_after, root_casts below).
         const bool twin_tie = lifetwin::TieLive(state);
         // The life-twin record of a candidate against the pass's best (`casts` = the spells its own turn cast).
-        auto twin_cost = [&](const Plan& pl, int own, bool drops, int casts) -> lifetwin::RootCost
+        auto twin_cost = [&](const Plan& pl, int own, bool drops, int casts, int dug) -> lifetwin::RootCost
         {
             lifetwin::RootCost rc;
             rc.key = lifetwin::SpellsKey(pl, state);
             rc.life_lost = std::max(0, state.players[static_cast<std::size_t>(state.active_player_index)].life - own);
             rc.drops = drops;
-            rc.casts = casts;
+            rc.casts = dug < 0 ? -1 : casts;   // an unknown dig: unmeasured, never a twin
+            rc.dug = dug > 0;
             return rc;
         };
         // Q3: the own-life DANGER term (DecisionProvider::OwnLifeDangerLeaf; MTG_DUEL_LIFE_LEAF, default off): on an equal
@@ -150123,6 +150169,9 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             // right after the root apply, before any rollout applies a plan of its own.
             const std::uint64_t root_drops0 = g_dropped_cast_count;
             bool root_drops = false;
+            // ...and did its dig loop run (the life twin's RootCost::dug; s9fix-life2 item 2)? 0 / 1 read off the apply's
+            // g_apd_last_dug; -1 = no apply of its own (a combat-pin share): never a twin.
+            int root_dug = -1;
             const std::uint64_t dd_strand_before =
                 DedupCensusOn() ? g_stranded_activation_count : 0;
             const std::uint64_t dd_strand_td_before =
@@ -150189,6 +150238,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                     const pofold::Harvest po_h = pofold::ApplyMeasured(
                         po_arm_base(plan), po_arm_r0(plan), po_ci, [&] { pb_fold.ArmTable(plan); ApplyPlanDirect(copy, plan, true); });
                     root_drops = g_dropped_cast_count != root_drops0;
+                    root_dug = g_apd_last_dug ? 1 : 0;
                     etbc_fold.Record(cp_i, ec_w0, budget != nullptr ? budget->Used() : 0, false,
                                      [&] { return BuildDedupKey(copy); });
                     if (etbc_expect >= 0) { etbc_fold.Check(etbc_expect, BuildDedupKey(copy), state.turn_number); }
@@ -150508,6 +150558,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                     const pofold::Harvest po_h = pofold::ApplyMeasured(
                         po_arm_base(plan), po_arm_r0(plan), po_ci, [&] { pb_fold.ArmTable(plan); ApplyPlanDirect(copy, plan, false); });
                     root_drops = g_dropped_cast_count != root_drops0;
+                    root_dug = g_apd_last_dug ? 1 : 0;
                     etbc_fold.Record(cand_index, ec_w0, budget != nullptr ? budget->Used() : 0, false,
                                      [&] { return BuildDedupKey(copy); });
                     if (etbc_expect >= 0) { etbc_fold.Check(etbc_expect, BuildDedupKey(copy), state.turn_number); }
@@ -150715,8 +150766,8 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 if (twin_order_memo == 2)
                 {
                     twin_order_memo = (twin_tie && pass_has_best && pass_best_own != INT_MIN && own_after != pass_best_own)
-                        ? lifetwin::Order(twin_cost(plan, own_after, root_drops, root_casts),
-                                          twin_cost(pass_best, pass_best_own, pass_best_drops, pass_best_casts))
+                        ? lifetwin::Order(twin_cost(plan, own_after, root_drops, root_casts, root_dug),
+                                          twin_cost(pass_best, pass_best_own, pass_best_drops, pass_best_casts, pass_best_dug))
                         : 0;
                 }
                 return twin_order_memo;
@@ -150930,6 +150981,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 pass_best_lcost = own_lcost;
                 pass_best_drops = root_drops;
                 pass_best_casts = root_casts;
+                pass_best_dug   = root_dug;
                 pass_has_best  = true;
             }
             esc_pool.push_back(EscEntry{static_cast<int>(ci), win_turn,

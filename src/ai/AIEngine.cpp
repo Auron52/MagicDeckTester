@@ -19,6 +19,7 @@
 #include "Combat.h"
 #include "EngineFlags.h"
 #include "NcK.h"
+#include "UpkeepAuraHost.h"
 #include "LifeTwin.h"   // the life-twin tie (logs/duel/s8fix-life.md)
 #include "RootTrace.h"   // the duel replay's decision labels (log only)
 #include "TurnSolver.h"
@@ -6075,6 +6076,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     rc.life_lost = tl.root_life_lost;
                                     rc.drops = tl.root_drops > 0;
                                     rc.casts = tl.root_casts;
+                                    rc.dug = tl.root_dug;
                                     twin_rc.push_back(rc);
                                 }
                                 if (lifetwin::PoolOn()) { lifetwin::PoolTwins(agg_vals, twin_rc); }
@@ -12922,8 +12924,21 @@ bool AIEngine::CastUpkeepTutor(GameState& state, int hand_number, const std::str
             const CardDefinition* gd = CardDatabase::Instance().LookupCached(p.card);
             if (!gd || gd->activated_tutor == nullptr || !gd->params.sac_tutor_top_cost.has_value()) { return false; }
             const ManaCost cost = EffectiveActivationCost(state, me, p.card, *gd->params.sac_tutor_top_cost);
+            // s9fix-life2 item 5: a dominated source pays first (upkeeppay::AuraHostSitOut, UpkeepAuraHost.h); the sit-outs are untapped again
+            // whatever happens, and the plain payment runs if the spared sources cannot pay.
+            bool paid = false;
+            {
+                const std::vector<std::size_t> sit = upkeeppay::AuraHostSitOut(state, cost);
+                if (!sit.empty())
+                {
+                    for (std::size_t k : sit) { state.battlefield[k].tapped = true; }
+                    ManaPool avail0 = AvailableManaPool(state);
+                    paid = TapForCost(state, cost, avail0, /*for_creature=*/false);
+                    for (std::size_t k : sit) { state.battlefield[k].tapped = false; }
+                }
+            }
             ManaPool avail = AvailableManaPool(state);
-            if (!TapForCost(state, cost, avail, /*for_creature=*/false)) { return false; }
+            if (!paid && !TapForCost(state, cost, avail, /*for_creature=*/false)) { return false; }
             for (int j = 0; j < static_cast<int>(state.battlefield.size()); ++j)
             {
                 if (state.battlefield[static_cast<std::size_t>(j)].card.m_number == hand_number)

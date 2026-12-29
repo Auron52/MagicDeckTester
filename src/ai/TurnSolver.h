@@ -5014,6 +5014,7 @@ public:
         int root_drops = -1;      // 1: the root apply dropped a declared cast (g_dropped_cast_count moved), 0: none
         int root_life_lost = 0;   // our life the root apply cost (a fetch, a paid shock, Street Wraith), >= 0
         int root_casts = -1;      // spells the root apply cast (GameState::spells_cast_this_turn delta)
+        bool root_dug = false;    // the root apply's dig loop ran (g_apd_last_dug; the life twin, LifeTwin.h RootCost::dug)
     };
 
     // fd-oracle diagnostic (MTG_FD_ORACLE only, inert otherwise): the smallest WIN-CLAIMING estimate
