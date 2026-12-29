@@ -1720,10 +1720,24 @@ The USER asked whether Searing Blood can simply precede Searing Blaze
 in every board, instead of using the conditional ordering. The older
 unconditional `o123b` arm failed the 2HG net-turn bar, but it did not
 hold the later kill-trigger and Eidolon fixes fixed. The default-OFF
-`MTG_BURN_BLOOD_STRAIGHT` trial at `7c01ff146` changes only the Blood
+`MTG_BURN_BLOOD_STRAIGHT` trial at `88107341a` changes only the Blood
 rank, including when Blood alone kills its target. A matched 1,000
 standard / 500 2HG comparison against current conditional Blood-first
 is queued in `build/scratch/burn-blood-straight-20261229/`. Both arms pin
 the same reviewed Burn order, Eidolon-last rule, broad Light Up rule,
 and generic cast-order prototype OFF. Its result and any slower-game
 replays are pending; the conditional amendment remains under review.
+
+## 108. White Knights' approved pairing alternative staged
+
+The Q121/Q123 Silverblade rank and ready-partner tie had a neutral
+300-standard / 150-2HG pilot, but Q122's pair-with-new-strong-creature
+choice was still missing. The isolated `bb59bd8f4` trial adds a searched
+cast-order candidate: when Silverblade has a ready partner, the search
+also tries casting the strongest later hand creature immediately before
+Silverblade. The existing partner choice then sees that new creature.
+`MTG_WK_PAIR_ORDER` is default OFF and requires the existing default-OFF
+`MTG_WK_SILVERBLADE_ORDER` rank arm. A focused order test and a matched
+baseline / rank-only / rank-plus-pair pilot are queued at
+`build/scratch/whiteknights-pair-order-20261229/`. Build, paired verdict,
+and slower-game replays remain pending.
