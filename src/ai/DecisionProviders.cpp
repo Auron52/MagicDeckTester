@@ -39624,9 +39624,19 @@ bool JumboCactuarProvider::PostCreatureTutorBreakpoint(
     return false;
 }
 
+namespace
+{
+bool JumboCastOrderOn()
+{
+    static const bool on = EnvOn("MTG_JUMBO_CAST_ORDER", true);  // DEFAULT ON; =0 -> generic order
+    return heurarm::Flag(heurarm::JUMBO_CAST_ORDER, on);
+}
+}
+
 int JumboCactuarProvider::CastOrderRank(const GameState& s,
                                        const CardDefinition& d) const
 {
+    if (!JumboCastOrderOn()) { return DeckProvider::CastOrderRank(s, d); }
     // The deck's complete, tie-free cast order. In particular a one-mana Aura
     // can fund Overgrowth on the same turn; generic rank 5 ties all three and
     // its name tie break incorrectly puts Overgrowth first. Keep the list in
@@ -39656,6 +39666,7 @@ int JumboCactuarProvider::CastOrderRank(const GameState& s,
 int JumboCactuarProvider::CastOrderActionRank(const GameState&,
                                              const Action& a, int base_rank) const
 {
+    if (!JumboCastOrderOn()) { return base_rank; }
     // Two GSZs (or a GSZ plus Finale) can put both bodies in one turn. The
     // action's pinned target, unlike the spell name, distinguishes their order.
     // USER 2026-11-11: a tutor ranked by its target "should always go after the
@@ -39862,6 +39873,7 @@ void JumboCactuarProvider::ArrangeCastOrder(const GameState& s,
                                              const std::vector<Action>& acts,
                                              std::vector<int>& order) const
 {
+    if (!JumboCastOrderOn()) { return; }
     // USER 2026-11-11 and handoff 2026-11-14: move Overgrowth ahead of an earlier
     // one-mana Aura only at its own land's mana breakpoint when the ranked order
     // fails and the moved order pays every cast.

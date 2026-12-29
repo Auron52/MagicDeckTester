@@ -994,6 +994,7 @@ rulings for tutor-target placement, one-mana Auras, Chariot, Surrak,
 equip timing and the narrow Overgrowth breakpoint. The current report
 has thirteen distinct ranks, with Wild Growth before Utopia Sprawl and
 both before Overgrowth by default. Move Jumbo from audit-needed to
-reviewed-enabled-check-validation. The current order has no A/B flag,
-so a fresh paired check requires an isolated default-OFF comparison arm
-before validation.
+reviewed-enabled-check-validation. An isolated `MTG_JUMBO_CAST_ORDER`
+switch now makes a generic-rank OFF arm possible while keeping the
+reviewed order default ON. Rebuild after the source branch is current,
+then run the paired check before validation.
