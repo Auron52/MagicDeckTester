@@ -732,6 +732,14 @@ bool GoldFishRunner::DeckTouchesOpponentZones(const Decklist& deck, bool library
             // Dimir Machinations may target the opponent: its look reads and exiles the opponent library's top
             // cards card by card (Blood Sun step 5).
             if (def->params.look_top_target_player_exile_reorder > 0 || def->params.cast_reorder_target_player) { return true; }
+            // Planeswalkers batch C1 (2026-12-24): Jace, the Mind Sculptor +2 (looks at / bottoms the opponent's top
+            // card) and -12 (exiles the opponent's library, then it shuffles its hand in -- opponent_decked) read and
+            // move the opponent's library card by card.
+            for (const CardParams::LoyaltyAbilityParam& ab : def->params.loyalty_abilities)
+            {
+                if (ab.effect == "look_top_target_player_may_bottom" || ab.effect == "exile_library_shuffle_hand_in")
+                { return true; }
+            }
             if (def->params.spell_mill_opponent > 0
                 || def->params.spell_exile_opponent_until_mv > 0
                 || def->params.landfall_mill_opponent > 0
@@ -777,6 +785,64 @@ bool GoldFishRunner::DeckTouchesOpponentZones(const Decklist& deck, bool library
 //        (FreeTurns.h HeadLocked), so against a list whose nonlands are all that colour she empties its castable hand.
 //        She touches neither the opponent's hand nor its library, so DeckLockNeedsLandStrip is unchanged; the
 //        reachable-lock certificate discounts the picked colour instead (deck_has_opp_cast_color_block).
+//   IN   the loyalty effect destroy_all_lands_target_player (Ajani Vengeant -7, Planeswalkers batch B1 2026-12-24):
+//        destroys every land the targeted opponent head controls -- the mass form of the single-target removals above
+//        (same lock test: a turn the opponent ends with a land is never free). It acts on the battlefield only, never
+//        the hand, so DeckLockNeedsLandStrip's certificate (annihilator's argument) still covers it.
+//   Planeswalkers batch C1 (2026-12-24), the loyalty effects that strip the opponent's lands or hand:
+//   IN   exile_target_permanent (Karn Liberated -3): exiles any opponent permanent, a land included -- a single-target
+//        land removal (USER 2026-11-22 ruling above).
+//   IN   target_player_exiles_hand_card (Karn +4) and each_player_discards_one (Liliana of the Veil +1): the opponent
+//        loses a hand card (its own pick, the cleanup rule); repeated, they empty its nonland hand.
+//   IN   exile_library_shuffle_hand_in (Jace, the Mind Sculptor -12): the opponent's hand goes into its library
+//        (and the library to exile) -- its hand is emptied at once.
+//   IN   separate_piles_target_player_sacrifices (Liliana -6): the opponent sacrifices a pile, lands included.
+//   OUT  exile_target_nonland_permanent_mv_le (Kaya -1), bounce_target_creature (Jace -1),
+//        target_player_sacrifices_creature (Liliana -2): never a land or a hand card (Jace -1 even ADDS one) -- the
+//        steal_tap_count reason. They are still ENUMERATED at opponent creatures: the lock needs "no creature" too.
+//   OUT  exile_from_single_graveyard_gain_if_creature (Kaya +1), damage_target_player_owned_exile_gain (Kaya -5),
+//        look_top_target_player_may_bottom (Jace +2): strip nothing.
+//   Planeswalkers batch C2 (2026-12-24):
+//   OUT  bounce_up_to_one_art_cre_ench_draw (Teferi, Time Raveler -3): an artifact / creature / enchantment only, never a
+//        land or a hand card (a bounced opponent CARD would even ADD one -- unreachable: the opponent never casts, so its
+//        only nonland permanents are spawn tokens, which cease to exist). Enumerated at opponent creatures anyway.
+//   OUT  damage_x_target_creature (Chandra Nalaar -X), damage_x_creature_or_walker_gain_life (Sorin, Grim Nemesis -X),
+//        destroy_target_nonland_permanent (Vraska the Unseen -3), destroy_creatures_power_ge (Elspeth, Sun's Champion
+//        -3): creatures / nonland permanents only -- the steal_tap_count reason; enumerated at opponent targets since
+//        C2 because the lock needs "no creature" too.
+//   OUT  dig_noncreature_nonland_bottom_random (Narset, Parter of Veils -2): our own library only. (Narset's static,
+//        "each opponent can't draw more than one card each turn", is inert: the opponent draws exactly one card a turn
+//        and nothing in the list makes it draw more.)
+//   Planeswalkers batch D (2026-12-24), Nicol Bolas, Dragon-God:
+//   IN   draw_then_opponents_exile_hand_or_permanent (+1): each opponent exiles a card from its hand OR a permanent it
+//        controls (its own pick, the cleanup rule extended -- a land in play included); repeated, it empties its hand.
+//   OUT  destroy_target_creature_or_planeswalker (-3): creatures / planeswalkers only (the steal_tap_count reason);
+//        enumerated at opponent creatures because the lock needs "no creature" too.
+//   OUT  opponents_without_legend_creature_or_walker_lose (-8): a win, not a lock.
+//   The STATIC (has_other_walkers_loyalty_abilities) lends Bolas the abilities of the walkers beside him: every such
+//   lender is a card of the same list (the passive opponent controls no planeswalker), so its effect is audited on its
+//   own row above -- the static adds no effect of its own.
+//   (Planeswalkers batch E, 2026-12-26: the USER replaced Dragon-God with Nicol Bolas, Planeswalker in the list; Dragon-God
+//   stays a card for a later screen, and the rows above stay because they audit EFFECTS, not the list.)
+//   Nicol Bolas, Planeswalker (re-reviewed in batch E; Five Colour runs him too):
+//   IN   destroy_target_noncreature_permanent (+3): destroys an opponent noncreature permanent, a land included -- a
+//        single-target land removal (USER 2026-11-22 ruling above). It was a HOLE in this list from 2026-11-17 (when the
+//        passive opponent got real lands and the old +3 began resolving onto them) until batch E: Five Colour carries the
+//        trait from batch E on.
+//   IN   damage_target_player_discard_sacrifice (-9): the opponent discards seven cards (its whole hand on our turn) and
+//        sacrifices seven permanents, lands included.
+//   OUT  gain_control_target_creature (-2): a creature only, never a land or a hand card (the steal_tap_count reason);
+//        enumerated at opponent creatures because the lock needs "no creature" too.
+//   IN   destroy_all_artifacts_creatures_lands (Jokulhaups; Curses 2026-12-24): destroys every opposing land and
+//        creature (spawn bodies included). A turn the opponent then ends with a land (its drop refills the
+//        battlefield) is still not free; only a turn it ends with no land and no creature is.
+//   IN   each_player_sacrifices_lands (Wildfire, 4; Curses 2026-12-24): each head sacrifices its four oldest lands
+//        (all of them at <= 4) and the card's 4 damage kills its spawns of toughness <= 4.
+//   OUT  enchanted_upkeep_sac_creature_or_lose_life (Cruel Reality; Curses 2026-12-26): the opponent sacrifices a
+//        CREATURE (or loses 5 life) at its upkeep -- never a land or a hand card. It helps a lock another card made (the
+//        creature half of LockHolds) but cannot make one, and it touches neither the hand nor the library, so the
+//        reachable-lock certificate (DeckLockNeedsLandStrip) needs no edit either.
+//   OUT  enchanted_draw_life_drain (Curse of Fool's Wisdom; Curses 2026-12-26): life only, at the opponent's draw.
 // MAIN, plus the SIDEBOARD only when a main-deck wish can fetch from it (DeckWishesFromSideboard): an unreachable
 // sideboard card never resolves (Vampires holds Worldfire in a wishless sideboard). A deck this misses still
 // receives the credit in play (the lock check is general, USER 2026-11-21); only the search's turn-edge prunes stay
@@ -801,8 +867,19 @@ bool GoldFishRunner::DeckMayLockOpponent(const Decklist& deck)
                 || p.etb_destroy_artifact_enchantment_land || p.sac_outlet_destroy_nonbasic_land
                 || p.saga_ch3_gain_control_opp_permanent || p.cast_trigger_destroy_target_permanents > 0
                 || p.etb_exile_target_permanent > 0 || p.dies_exile_target_permanent > 0    // Ashen Rider (B4)
-                || p.opponents_cant_cast_chosen_color)                                        // Iona (Wild Pair)
+                || p.opponents_cant_cast_chosen_color                                         // Iona (Wild Pair)
+                || p.destroy_all_artifacts_creatures_lands || p.each_player_sacrifices_lands > 0)
             { return true; }
+            for (const CardParams::LoyaltyAbilityParam& ab : p.loyalty_abilities)
+            {
+                if (ab.effect == "destroy_all_lands_target_player" || ab.effect == "exile_target_permanent"
+                    || ab.effect == "target_player_exiles_hand_card" || ab.effect == "each_player_discards_one"
+                    || ab.effect == "exile_library_shuffle_hand_in" || ab.effect == "separate_piles_target_player_sacrifices"
+                    || ab.effect == "draw_then_opponents_exile_hand_or_permanent"
+                    || ab.effect == "destroy_target_noncreature_permanent"
+                    || ab.effect == "damage_target_player_discard_sacrifice")
+                { return true; }
+            }
         }
         return false;
     };
@@ -832,6 +909,13 @@ bool GoldFishRunner::DeckMayLockOpponent(const Decklist& deck)
 //     FreeTurnMayFollow false for good -- both "no free turn".
 // So these two widen the set of decks the certificate serves without changing what it claims. Sire of Insanity
 // (discards the hand at an end step, possibly the opponent's) and Worldfire (exiles the hand) stay out.
+// THE TWO LAND WIPES ARE CERTIFIED TOO (Curses 2026-12-24), by the same argument and with no code change:
+//   * Jokulhaups (destroy_all_artifacts_creatures_lands) and Wildfire (each_player_sacrifices_lands) are SORCERIES:
+//     they resolve on one of our turns, act on the BATTLEFIELD only (lands, creatures, artifacts; Wildfire's damage
+//     on creatures), and never touch the opponent's hand or library. However many lands they strip, the sure land in
+//     hand is dropped on the opponent's coming turn and is still there when that turn ends, so the head ends it
+//     controlling a land and holding a nonland -- exactly the annihilator case above. Neither is a DeckTouchesOpponentZones
+//     card, so DeckLockNeedsLandStrip needs no edit; MTG_FREE_TURN_REACH_AUDIT checks both halves in play.
 bool GoldFishRunner::DeckLockNeedsLandStrip(const Decklist& deck)
 {
     if (DeckTouchesOpponentZones(deck, /*library_exile_attack=*/false)) { return false; }
@@ -843,6 +927,18 @@ bool GoldFishRunner::DeckLockNeedsLandStrip(const Decklist& deck)
             const CardParams& p = def->params;
             if (p.exile_all_permanents_hands_graveyards || p.endstep_each_player_discards_hand)
             { return true; }
+            // Planeswalkers batch C1: the loyalty effects that take a card from the opponent's HAND (Karn +4,
+            // Liliana +1; Jace -12 is already out through DeckTouchesOpponentZones). Batch D: Nicol Bolas, Dragon-God +1.
+            // Batch E: Nicol Bolas, Planeswalker -9 (the opponent discards seven cards). His +3 acts on the battlefield
+            // only (a single-target land removal: the certificate's own case), so it stays out of this list.
+            for (const CardParams::LoyaltyAbilityParam& ab : p.loyalty_abilities)
+            {
+                if (ab.effect == "target_player_exiles_hand_card" || ab.effect == "each_player_discards_one"
+                    || ab.effect == "exile_library_shuffle_hand_in"
+                    || ab.effect == "draw_then_opponents_exile_hand_or_permanent"
+                    || ab.effect == "damage_target_player_discard_sacrifice")
+                { return true; }
+            }
         }
         return false;
     };
@@ -995,7 +1091,19 @@ std::uint32_t GoldFishRunner::DeckGraveyardReaders(const Decklist& deck)
         // -6 returns the highest-MV MULTICOLORED card, and its all-colors rider makes Treasures
         // (a sac-for-mana source -> the colour-demand scan below).
         for (const CardParams::LoyaltyAbilityParam& la : p.loyalty_abilities)
-        { if (la.effect == "regrow_multicolored") { m |= GyR_MulticolorNames | GyR_ColorDemand; } }
+        {
+            if (la.effect == "regrow_multicolored") { m |= GyR_MulticolorNames | GyR_ColorDemand; }
+            // Kaya, Orzhov Usurper (Planeswalkers batch C1, 2026-12-24). +1 reads EITHER graveyard's creature / noncreature
+            // CARD counts (tokens excluded) and moves cards to exile, and -5 reads the cards a player OWNS in exile. All
+            // names, both graveyards: GyR_TypeCounts counts a creature TOKEN in the graveyard as a creature card and has
+            // no noncreature-total, and GyR_GraveyardSize counts only OUR number band (the opponent's cards are
+            // 100000+). With every graveyard name folded, the opponent's owned-exile count is IMPLIED by the folded
+            // zones (its dealt cards = hand (size + names) + battlefield + graveyard + library, the library folded
+            // card by card whenever one of our effects moves it -- DeckTouchesOpponentZones), so the exile zone itself
+            // needs no fold; our own owned-exile count matters only to a self-targeted -5 (pruned autonomously).
+            if (la.effect == "exile_from_single_graveyard_gain_if_creature"
+                || la.effect == "damage_target_player_owned_exile_gain") { m |= GyR_AllNames; }
+        }
         // -- MISSED CLASS 2: the Land's Edge definition lookup falls through hand -> library ->
         // GRAVEYARD (DecisionProviders.cpp), so a graveyard copy can decide the extra-lethal model.
         if (p.discard_land_damage > 0)       { m |= GyR_LandsEdgeNames; }
@@ -1706,6 +1814,12 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
             if (d && (d->params.cast_trigger_extra_turns > 0
                       || d->params.extra_turns_on_resolve > 0
                       || d->params.combat_damage_sac_merfolk_extra_turn)) { return true; }
+            // Ral Zarek -7 (Planeswalkers batch B1): a loyalty ability that takes extra turns.
+            if (d)
+            {
+                for (const CardParams::LoyaltyAbilityParam& ab : d->params.loyalty_abilities)
+                { if (ab.effect == "extra_turns_coin_flips") { return true; } }
+            }
         }
         return false;
     }();
@@ -2279,8 +2393,10 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         // today, so it plays correctly; a future stamp that does must follow transform_back_name.
         bool transform = false, tap_steal = false;
         bool land_ability_loss = false;   // Blood Sun (GameState::deck_has_land_ability_loss)
+        bool land_wipe = false;           // Jokulhaups / Wildfire (GameState::deck_has_land_wipe)
         bool type_statics = false;        // Enchanted Evening / Opalescence (GameState::deck_has_type_statics)
         bool opp_discard_watcher = false; // Tourach (GameState::deck_has_opp_discard_watcher)
+        bool player_curses = false, curse_pt = false;   // Curses (GameState::deck_has_player_curses / _curse_pt)
         auto scan = [&](const std::vector<Card>& zone)
         {
             for (const Card& c : zone)
@@ -2289,11 +2405,16 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 if (!d) { continue; }
                 if (d->params.garth_copy_ability)             { garth = true; }
                 if (d->params.lands_lose_nonmana_abilities)   { land_ability_loss = true; }
+                if (d->params.destroy_all_artifacts_creatures_lands || d->params.each_player_sacrifices_lands > 0)
+                { land_wipe = true; }
                 if (d->params.opponent_discard_plus_counters > 0) { opp_discard_watcher = true; }
                 if (d->params.dredge > 0)                    { dredge = true; }
                 if (d->params.keranos_first_draw || d->params.mogis_opponent_upkeep
                     || d->params.klothys_first_main || d->params.ephara_upkeep_draw)
                 { turn_gods = true; }
+                if (d->params.enchant_player)                 { player_curses = true; }
+                if (d->params.enchant_player && (d->params.enchanted_creatures_power != 0
+                                                 || d->params.enchanted_creatures_toughness != 0)) { curse_pt = true; }
                 if (d->params.ascend)                         { ascend = true; }
                 if (d->params.creature_requires_devotion > 0) { devotion = true; }
                 if (d->params.static_all_permanents_enchantments
@@ -2521,6 +2642,9 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         // Same reasoning, no lever: a clear bit PROVES no Blood Sun can be on the battlefield, so every
         // LandNonManaAbilitiesSuppressed walk is dead code for that deck (core/LandAbilityLoss.h).
         state.deck_has_land_ability_loss = garth || land_ability_loss;
+        // Same discipline (Curses 2026-12-24): a clear bit proves no land wipe can resolve, so the land-position
+        // axis stays closed for every deck without one (LandOrderMatters).
+        state.deck_has_land_wipe         = garth || land_wipe;
         // THE SELF-GUARD (docs/design/blood-sun-pipeline.md 2.4): a Blood Sun list must not hold a land whose
         // ability Blood Sun removes but no chokepoint gates -- that land would keep playing its ability. Loud, at
         // setup, before any game: the fix is to gate the ability (or drop the land), never to play on.
@@ -2632,6 +2756,11 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         // damage->draw grant, so every ResolveDrawTriggers flush and the combat hook are dead code.
         state.deck_has_draw_ping           = garth || draw_ping;
         state.deck_has_turn_gods            = garth || turn_gods;
+        // Curses (enchant_player): a clear bit proves no permanent can be a player Curse, so the upkeep walk, the
+        // opponent-turn kill credit, the P/T scan and the negative-static SBA sweeps are dead code. Garth copies
+        // no Aura, so he does not hold these open.
+        state.deck_has_player_curses        = player_curses;
+        state.deck_has_curse_pt             = curse_pt;
         state.deck_has_dredge              = garth || dredge;
         state.deck_has_cond_haste          = garth || cond_haste;
         // Same reasoning, no lever: a clear bit proves no permanent can watch the opponent's life loss,
@@ -3001,6 +3130,7 @@ void GoldFishRunner::StampReachableOpponentRules(GameState& state, const Decklis
     state.deck_has_gy_shuffle = state.deck_has_gy_shuffle || rules.deck_has_gy_shuffle;
     state.deck_has_islandize = state.deck_has_islandize || rules.deck_has_islandize;
     state.deck_has_land_ability_loss = state.deck_has_land_ability_loss || rules.deck_has_land_ability_loss;
+    state.deck_has_land_wipe = state.deck_has_land_wipe || rules.deck_has_land_wipe;
     state.deck_has_land_aura = state.deck_has_land_aura || rules.deck_has_land_aura;
     state.deck_has_land_etb_target = state.deck_has_land_etb_target || rules.deck_has_land_etb_target;
     state.deck_has_land_search = state.deck_has_land_search || rules.deck_has_land_search;

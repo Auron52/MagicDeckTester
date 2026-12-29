@@ -1,0 +1,22 @@
+{
+  "deck": "decks/Planeswalkers/Planeswalkers.cod",
+  "turn": 6,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 2,
+  "library_filler": "Plains",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 50,
+  "max_turns": 10,
+  "_comment": "Planeswalkers batch D (2026-12-25). NICOL BOLAS, DRAGON-GOD BORROWS A LOYALTY ABILITY: Bolas (L4) and Chandra Nalaar (L6) on the battlefield, no creature, no card in hand, the opponent at 2. Chandra's own +1 deals 1; the only second point this turn is Bolas activating CHANDRA's +1 ('Nicol Bolas has all loyalty abilities of all other planeswalkers on the battlefield'), aimed at the opponent (the target-player axis, the provider prunes the self target). expect_win_turn 6. WHY IT DISCRIMINATES: Bolas's own abilities deal no damage (+1 draws and makes the opponent exile, -3 needs a creature or walker, -8 needs 8 loyalty), so without the borrowed ability enumerated on Bolas, resolved off the LENDER's definition and paid from Bolas's loyalty, the earliest win is turn 7.",
+  "battlefield": [
+    { "name": "Nicol Bolas, Dragon-God", "loyalty": 4 },
+    { "name": "Chandra Nalaar", "loyalty": 6 },
+    { "name": "Island" },
+    { "name": "Swamp" },
+    { "name": "Mountain" }
+  ],
+  "hand": [],
+  "expect_win_turn": 6
+}

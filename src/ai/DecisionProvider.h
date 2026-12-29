@@ -1889,6 +1889,11 @@ public:
     // byte-identical by construction).
     virtual int PlanListPricePer() const { return 0; }
 
+    // Exact storage only: final adjacent plans with the same non-action fields may share an action pool.
+    // Full-list indices, action contents/capacities and eager cache prices stay unchanged. Opt-in while
+    // legacy materialized-vector consumers are audited; this does not prune or rank a legal option.
+    virtual bool CompactMainPlanActions() const { return false; }
+
     // Extra Turns may try a depth-zero continuation through consecutive own turns.
     // The solver accepts it only after simulation reaches a real same-round win.
     virtual bool ExtraTurnChainWalkEnabled() const { return false; }
@@ -2098,6 +2103,14 @@ public:
     // items 4-6), which the card definition alone cannot express.
     virtual int CastOrderActionRank(const GameState& s, const Action& a, int rank) const
     { (void)s; (void)a; return rank; }
+
+    // TransmuteInCastSequence -- the MAIN plan's TRANSMUTE (a from-hand Channel-kind activation carrying
+    // CardParams::transmute_cost) joins the canonical ordered cast sequence at its CastOrderActionRank, in both apply
+    // worlds (TransmuteRidesCastSequence, ManaPayment.h), instead of the trailing activation pass. ORDER only: the
+    // same plans with the same actions, applied in a different sequence -- no option is added or removed. A
+    // continuation's transmute, a searched / human (explicit) order and human play keep the trailing pass. First user:
+    // Curses (USER 2026-12-26, "We should brainspoil transmute earlier"). Default false -> byte-identical.
+    virtual bool TransmuteInCastSequence(const GameState&) const { return false; }
 
     // CastOrderTotalByName -- the deck's cast order is TOTAL: two casts of DIFFERENT cards whose sort
     // keys tie are ordered by card NAME, never left to plan (= hand) order, which nothing searches.
@@ -2856,6 +2869,56 @@ public:
     virtual bool SearchesWalkerCastActivation() const
     { return EnvOn("MTG_WALKER_CAST_ACTIVATE"); }
 
+    // OffersLoyaltyTargetPlayer -- the TARGET-PLAYER axis of a loyalty ability (CardParams::LoyaltyAbilityParam::
+    // target_player; Planeswalkers batch A, 2026-12-24). The ENGINE offers BOTH players for such an ability as
+    // separate ActivateLoyalty actions (Action::player_target: 0 = the walker's controller, 1 = the opponent),
+    // folded into every plan / dedup / fold key and resolved by ApplyLoyaltyAbility against that player. USER
+    // 2026-10-22 / 2026-12-20: "target player" effects enumerate both players in the engine; ONLY a provider may
+    // prune. This hook RESTRICTS that set: return false to drop the (walker, ability, player_target) option.
+    // DEFAULT true (both searched). Never consulted in human play (the person is offered both) or under
+    // MTG_UNPRUNED. An override must name, at the override, when its prune stops being sound.
+    virtual bool OffersLoyaltyTargetPlayer(const GameState& s, const CardDefinition& walker, int ability_index,
+                                           int player_target) const
+    { (void)s; (void)walker; (void)ability_index; (void)player_target; return true; }
+
+    // OwnPermanentLoyaltyTargets -- which of OUR OWN noncreature permanents a "destroy target noncreature permanent"
+    // loyalty ability (Nicol Bolas, Planeswalker +3) may be aimed at in autonomous play. The engine (C1LoyaltyOptions)
+    // consults it ONLY when no opponent target exists (so the ability is otherwise not activatable), passing one
+    // representative m_number per own identity class (`reps`; the walker's own name excluded); the hook returns the
+    // admitted ones IN SEARCH ORDER (a subset of reps; empty = none). Every returned class is SEARCHED -- never collapse a
+    // decision to one option it did not branch on except where the hook's own documented rule keeps one. `loyalty` is
+    // the walker's loyalty when it activates. DEFAULT empty (own targets are human play only, the Karn -3 precedent).
+    // Never consulted in human play (the person gets the full rules-legal set at resolution). Planeswalkers batch F
+    // (USER ruling 6 + its refinement, 2026-12-26).
+    virtual std::vector<int> OwnPermanentLoyaltyTargets(const GameState& s, const CardDefinition& walker, int ability_index,
+                                                        int loyalty, const std::vector<int>& reps) const
+    { (void)s; (void)walker; (void)ability_index; (void)loyalty; (void)reps; return {}; }
+
+    // TokenActivationSourceFoldAllowed -- may the engine's interchangeable-source fold (TurnSolver's ActivationEquivTag
+    // + FinalizeFoldTags: k of n identical sources, always the OLDEST k, never "which k") treat our TOKEN `src` as a class
+    // member? The engine refuses every token by default (PermIsPlainForFold), because which token an activation spends can
+    // be read by something else in the plan -- a target pinned on a specific token, a provider prune that keeps one member
+    // of an identity class. A provider that has checked EVERY such reader in its list may admit a token here; the engine
+    // then folds only tokens whose RemovalSelfTargetFoldKey (every per-permanent field, attachments, references) and
+    // controller are equal, and still applies FinalizeFoldTags' two conditions (identical actions; one action per source).
+    // An exact identity fold, never a narrowing: the hook may only answer "provably interchangeable here". Never consulted
+    // in human play. DEFAULT false (no token is folded). Planeswalkers Stage 4 memory (F7, the Food powerset).
+    virtual bool TokenActivationSourceFoldAllowed(const GameState& s, const Permanent& src) const
+    { (void)s; (void)src; return false; }
+
+    // CastFollowsActivation -- a FIXED within-plan order: should the plan's hand cast of `cast` run right AFTER the
+    // plan's trailing board activation `act` (instead of in the cast section, before every trailing activation)?
+    // Asked by ApplyPlanDirect (the one applier: search, rollout, d0 runner and executor alike) once per top-level
+    // plan, on the board the plan starts from, for each (hand cast, trailing ActivateLoyalty) pair -- and only when
+    // DefersCastsPastActivations() is true, so every deck that overrides neither pays one virtual call per apply and
+    // is byte-identical. NOT a branch: the plan is applied in exactly one order, decided here. Never in human play
+    // (the person's own order stands). A cast held for an activation that never runs is cast at the end of the
+    // main trailing pass. Planeswalkers (USER 2026-12-26): "2. I would allow it in one step. Essentially extra Oath
+    // of Nissa go after Bolas' ability whereas the first goes before."
+    virtual bool DefersCastsPastActivations() const { return false; }
+    virtual bool CastFollowsActivation(const GameState& s, const CardDefinition& cast, const Action& act) const
+    { (void)s; (void)cast; (void)act; return false; }
+
     // LandAuraHostCandidates -- which LANDS an "Enchant land" Aura may be cast onto, as m_numbers.
     // Empty means "no narrowing" (every land the controller has). Generic returns empty; only a
     // deck that actually plays land auras has a reason to narrow, and it must justify it, because
@@ -3086,6 +3149,10 @@ public:
     // becomes 0", poison, opponent mill or alternate win; no extra combat). With the opt-in that m2 is not
     // searched there at all (an empty plan, which kills nobody either). Default false -> never engages.
     virtual bool PostCombatCannotKillOptIn() const { return false; }
+    // A SOUND state certificate that no FREE turn can follow the rest of this turn. Only the
+    // cutoff kill-only identity consumes it; it makes no claim about extra turns or later rounds.
+    // Default false preserves the ordinary reachable-free-turn stand-down.
+    virtual bool FreeTurnImpossibleThisTurn(const GameState&) const { return false; }
     // HorizonM2GradeInertOptIn -- opt IN to MTG_HORIZON_M2_NO_REACH (TurnSolver.cpp, SolveSecondMainInSearch). On the
     // HORIZON turn (turn == max_turns) a rollout's answer is its this-turn kill test plus, with no kill, the graded
     // no-win leaf (leafeval::Quantity) of the state it ends in. The DECK vouches that nothing it can do after combat
@@ -4614,6 +4681,12 @@ public:
     // (the reset is half of that design). Default false -> byte-identical for every other deck,
     // including the other tutor_to_top decks (Enlightened Tutor, Giant Harbinger, Forerunner).
     virtual bool TopResolveOptIn() const { return false; }
+    // TopResolveOptInAt -- the same opt-in, scoped to a BOARD: true arms the tutor-to-TOP reset on this state only (read
+    // through TopResolveActive(state) like the deck-level answer). Triple Triad: while a One with the Multiverse is ours
+    // (battlefield or hand), its cast-from-top is a same-main consumer of every stacked card, so "tutor, top cast, tutor,
+    // top cast" needs a re-solve after each tutor (docs/design/triple-tutor-sequencing-investigation.md 3b). Must be a
+    // function of cards that do not leave both zones mid-plan, so the plan-root mask and the apply agree. Default false.
+    virtual bool TopResolveOptInAt(const GameState&) const { return false; }
 
     // Float-colour collapse for "add N mana of ANY ONE colour" effects (HEURISTIC, provider-owned; NOT
     // byte-identical). These effects emit one cast/sac variant PER candidate colour, and with several Lotus
@@ -5967,6 +6040,23 @@ public:
         return out;
     }
 
+    // ---- CURSES LAND WIPES (2026-12-24, int-b; docs/design/analysis-Curses.md) ----------------------------------
+    // SpellLandSacrificeRanking -- the ORDER of the land classes of a SPELL's "each player sacrifices N lands of their
+    // choice" menu (EachPlayerSacLandsPicks, core/SpellEffects.h: Wildfire). ORDER only -- every multiset is offered
+    // whatever this returns; it moves which pick is the front (the beyond-horizon playout's, the d0 runner's, the human
+    // default). Battlefield indices of `land_indices`, best victim first. Base: the Lotus ranking (lowest per-tap yield
+    // first, then tapped first), so a deck without an override sees exactly the Lotus Field order.
+    virtual std::vector<int> SpellLandSacrificeRanking(const GameState& s, int controller,
+                                                       const std::vector<int>& land_indices) const
+    { return LotusSacrificeRanking(s, controller, land_indices); }
+    // SpellLandSacrificeRestrict -- a provider RESTRICTION of that menu (multisets of battlefield indices): it may
+    // only DROP entries, never add or reorder one, and only for a proven dominance. Called on the RESOLUTION board
+    // only (never on the count-only width menu), autonomous play only (the caller skips it in human play).
+    // Default: keep all. CursesProvider: CursesWipeKeepDominance (DecisionProviders.cpp).
+    virtual void SpellLandSacrificeRestrict(const GameState& s, int controller, int need,
+                                            std::vector<std::vector<int>>& picks) const
+    { (void)s; (void)controller; (void)need; (void)picks; }
+
     // CrossingDumpWithoutLandDominated -- Manabond's end-step "you may reveal your hand and put all land cards
     // from it onto the battlefield. If you do, discard your hand" with NO land in hand: "yes" only discards the
     // hand. A RESTRICTION hook (Maze's End I3b; core/SpellEffects.h PerformEndStepManabond): true drops "yes"
@@ -6165,6 +6255,44 @@ public:
     // spends a card, mana and life and shrinks the opponent's hand -- fewer later cleanup-discard counters).
     virtual bool OffersDiscardSpellTarget(const GameState&, const CardDefinition&, bool /*at_opponent*/) const
     { return true; }
+    // OffersCurseTarget -- may the AUTONOMOUS search enumerate the cast of an "Enchant player" Aura
+    // (CardParams::enchant_player; Curses 2026-12-24) at player `who` (0 = us, 1 = the opponent / 2HG head 1, 2 = 2HG
+    // head 2)? The ENGINE offers every player (CollectActions' enchant-player pass); false RESTRICTS that target away.
+    // DEFAULT true for every player -> NO pruning (orchestrator decision 1: the prune lives in the deck's provider,
+    // the USER's target-player rule "allow either and heuristically prune the target to be yourself"). CursesProvider
+    // prunes `who == 0` (its proof is in its override). Never consulted in human play (asked at resolution) nor under
+    // MTG_UNPRUNED. A 2HG head fold may live ONLY in a provider override, with a comment proving it.
+    virtual bool OffersCurseTarget(const GameState&, const CardDefinition&, int /*who*/) const { return true; }
+    // ---- CURSE OF MISFORTUNES (SpellEffects.h "CURSE OF MISFORTUNES"; Curses 2026-12-24) -------------------------
+    // CurseTutorOrder -- ORDERS the legal Curse names (`legal`, first-occurrence library order) for a Misfortunes
+    // trigger onto `player`, at that player's FIRST trigger of the upkeep. ORDER only: the resolver keeps every legal
+    // name (dropped ones are appended); rank 0 is the menu's front (the beyond-horizon playout and the first branch).
+    // CurseTutorFoldProven -- may the same-upkeep ORDER fold run over these names (its proof obligations are at the
+    // fold's comment)? Base: false (no fold without a proof). CurseTutorPlayoutDeclines -- the UNPINNED answer (beyond
+    // the horizon only) declines. Base: when the Curse would go onto its own controller.
+    virtual std::vector<std::string> CurseTutorOrder(const GameState&, int /*controller*/, int /*player*/,
+                                                     const std::vector<std::string>& legal) const
+    { return legal; }
+    virtual bool CurseTutorFoldProven(const GameState&, const std::vector<std::string>&) const { return false; }
+    virtual bool CurseTutorPlayoutDeclines(const GameState&, int controller, int player) const
+    { return player == controller; }
+    // CurseTutorPrunesDecline -- a USER-ruled provider PRUNE of the searched "you may" decline: when true and the
+    // trigger's menu is non-empty, the search (the Emeria-pin boundary fan: UpkeepReanimatePickProbe::may) is not offered
+    // the decline digit, and -- under the same-upkeep order fold -- a trigger's menu keeps only the names that leave a
+    // name for each later trigger on that player (so "fetch the last name, then nothing" cannot stand in for a decline).
+    // Never consulted in human play (every name and the decline are asked there). Base: false (decline searched).
+    virtual bool CurseTutorPrunesDecline(const GameState&, int /*controller*/, int /*player*/) const { return false; }
+    // CurseTutorExcludes -- a provider RESTRICTION of a Misfortunes trigger's searched menu: when true, `name` is taken off
+    // the menu (the boundary fan and the unpinned pick both read that menu), unless it is the menu's ONLY name (the
+    // resolver never empties a menu by exclusion). Never consulted in human play (every name is asked there). Base:
+    // false (every legal name searched).
+    virtual bool CurseTutorExcludes(const GameState&, int /*controller*/, int /*player*/, const std::string& /*name*/) const
+    { return false; }
+    // FoldsBurnHeadsByDamageMultiplier -- 2HG with Curse of Bloodletting (FixedBurnCandidates): keep only the face pin
+    // of the opposing head with the higher damage multiplier (head 1 on a tie). A provider FOLD; the override must
+    // prove it. Base: false (both heads searched). Never consulted in human play or under MTG_UNPRUNED, and applied only
+    // to the ENUMERATION list (never the cast-time legality list), so the override vouches for the board at enumeration.
+    virtual bool FoldsBurnHeadsByDamageMultiplier(const GameState&) const { return false; }
     // OffersSelfDiscardName -- for a self-targeted "you choose a nonland card" discard (Thoughtseize at OURSELVES,
     // discard_target_player_chosen_nonland), may autonomous play bin a card of THIS name? The engine emits one cast
     // variant per distinct nonland name in hand; false RESTRICTS a name away AT EMISSION. Restricting here rather than
@@ -6230,6 +6358,11 @@ public:
     // MEMORY bound: the verdicts are the verdicts on the materialised list, entry for entry. Default false:
     // byte-identical. ElvesBaseProvider (both Elves decks): true (the Visionary pay-draw fan, kFanPayDraw).
     virtual bool PlanListAdmitReadsLazyViews(const GameState&) const { return false; }
+    // PlanListAdmitActionsOnly -- with PlanListAdmitReadsLazyViews: the verdict reads ONLY a view's actions and land, so
+    // every entry of a lazy fan (which never varies them) shares its prototype's verdict, for EVERY fan kind. The engine
+    // then asks one view per fan and copies the verdict over the fan instead of one view per clone (and never
+    // materialises a non-pay-draw layout for it). Default false. TripleTriadProvider (the tutor-stack prune): true.
+    virtual bool PlanListAdmitActionsOnly(const GameState&) const { return false; }
 
     // OrderDefenderAttackGrantTargets -- Assault Formation's "{G}: Target creature with defender can attack this
     // turn as though it didn't have defender" (PermAbilityMode::GrantAttackDespiteDefender): ORDER `idx` (battlefield

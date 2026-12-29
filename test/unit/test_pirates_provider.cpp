@@ -433,6 +433,9 @@ TEST_CASE("Pirates routing: every deck in decks/ resolves exactly as before, Pir
         // Wild Pair (2026-12-25): WildPairProvider (cast order, Dreadnought/Ashen Rider prunes, Iona colour, discard
         // buckets), routed on the Wild Pair card.
         {"Wild Pair", "WildPair"},
+        // Curses (2026-12-24): CursesProvider, routed FIRST on enchant_player (the five Curses) /
+        // destroy_target_unenchanted (Brainspoil); without it the list would ride Generic.
+        {"Curses", "Curses"},
     };
 
     namespace fs = std::filesystem;

@@ -320,6 +320,247 @@ bool TripleTriadProvider::LazyCastTriggerTargetFan() const
     return on;
 }
 
+// ---- THE CAST ORDER (USER-approved 2026-12-27) -----------------------------------------------------------------------
+// docs/design/cast-order-drafts-cantrips-pw-triple.md, "Triple Triad (15 nonland names)"; USER: "Cantrips and Triple orders
+// OK as drafted", answer 12 ("I think that order is reasonable, since we might choose to free cast the Triple Triad if
+// nothing else good shows up"), answer 13 (the tutor order "shouldn't matter much here because they all mess each other
+// up"). ONE rank per card, every card of the list distinct (USER 2026-12-26: "we should make the order full with one item
+// per line"); keyed off card params, as the Wild Pair order is. The reasons, per rank (the draft's table):
+//   10 Utopia Sprawl       a 1-mana land Aura on an untapped Forest gives its mana back the same turn
+//   20 Wild Growth         same reason (+{G})
+//   30 Overgrowth          net -1 mana the turn it lands: after the 1-mana Auras, before the bigger spells it helps pay for
+//   40 Arbor Elf           sick this turn, so position does not matter; fixed with the mana pieces
+//   50 Voyaging Satyr      same
+//   60 One with the Multiverse   before every spell it can make free (its free cast is live the turn it lands)
+//   70 Triple Triad        before the tutors, so each card they stack is what Triad exiles at our next upkeep
+//   80 Kozilek             its cast trigger draws 4: the first creature, so those cards are in hand for the rest of the turn
+//   90 Emrakul             its extra-turn trigger does not depend on position
+//  100 Ulamog              its cast trigger exiles two permanents; fixed here
+//  110 Platinum Emperion   "your life total can't change": after anything this turn that pays life
+//  120 Terastodon          last creature: it destroys up to three of OUR noncreature permanents, already tapped
+//  130 Enlightened Tutor   the tutors go last; Enlightened first of the three (USER: "the weakest of the search-to-top")
+//  140 Worldly Tutor       before Congregation, so it does not bury Congregation's ordered package
+//  150 Congregation at Dawn  LAST: its 3-card package is ordered as a unit (USER: "I essentially always hold it")
+// An off-list card (a screening arm) lands after the list at 200 + its generic rank. MTG_TRIPLE_CAST_ORDER (DEFAULT ON,
+// per-job heurarm slot so its A/B pools in one batch); =0 -> the generic rank.
+namespace
+{
+constexpr int kTtRankSprawl      = 10;
+constexpr int kTtRankWildGrowth  = 20;
+constexpr int kTtRankOvergrowth  = 30;
+constexpr int kTtRankArborElf    = 40;
+constexpr int kTtRankSatyr       = 50;
+constexpr int kTtRankMultiverse  = 60;
+constexpr int kTtRankTriad       = 70;
+constexpr int kTtRankKozilek     = 80;
+constexpr int kTtRankEmrakul     = 90;
+constexpr int kTtRankUlamog      = 100;
+constexpr int kTtRankEmperion    = 110;
+constexpr int kTtRankTerastodon  = 120;
+constexpr int kTtRankEnlightened = 130;
+constexpr int kTtRankWorldly     = 140;
+constexpr int kTtRankCongregation = 150;
+constexpr int kTtRankOffList     = 200;
+
+bool TripleCastOrderOn()
+{
+    static const bool on = EnvOn("MTG_TRIPLE_CAST_ORDER", true);   // DEFAULT ON (USER-approved order); =0 generic
+    return heurarm::Flag(heurarm::TRIPLE_CAST_ORDER, on);
+}
+}   // namespace
+
+int TripleTriadProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    if (!TripleCastOrderOn()) { return DeckProvider::CastOrderRank(s, def); }
+    const CardParams& q = def.params;
+    const bool creature = def.card.IsCreature();
+    if (q.is_land_aura && q.etb_choose_color)                       { return kTtRankSprawl; }
+    if (q.is_land_aura && q.land_aura_extra_mana == 1)              { return kTtRankWildGrowth; }
+    if (q.is_land_aura && q.land_aura_extra_mana >= 2)              { return kTtRankOvergrowth; }
+    if (creature && q.untap_target_land && !q.untap_target_land_subtype.empty()) { return kTtRankArborElf; }
+    if (creature && q.untap_target_land)                            { return kTtRankSatyr; }
+    if (q.free_hand_or_top_cast_once_own_turn)                      { return kTtRankMultiverse; }
+    if (q.upkeep_triad_exile_free_play)                             { return kTtRankTriad; }
+    if (creature && q.cast_trigger_draw > 0)                        { return kTtRankKozilek; }
+    if (creature && q.cast_trigger_extra_turns > 0)                 { return kTtRankEmrakul; }
+    if (creature && q.cast_trigger_exile_target_permanents > 0)     { return kTtRankUlamog; }
+    if (creature && q.controller_life_cant_change)                  { return kTtRankEmperion; }
+    if (creature && q.etb_destroy_own_noncreature_max > 0)          { return kTtRankTerastodon; }
+    if (q.tutor_to_top && q.tutor_top_count > 1)                    { return kTtRankCongregation; }
+    if (q.tutor_to_top)
+    {
+        const bool creature_tutor = std::find(q.tutor_types.begin(), q.tutor_types.end(), "Creature") != q.tutor_types.end();
+        return creature_tutor ? kTtRankWorldly : kTtRankEnlightened;
+    }
+    return kTtRankOffList + DeckProvider::CastOrderRank(s, def);
+}
+
+bool TripleTriadProvider::CastOrderTotalByName() const { return TripleCastOrderOn(); }
+
+const char* TripleTriadProvider::CastOrderTierName(int rank) const
+{
+    if (!TripleCastOrderOn()) { return DeckProvider::CastOrderTierName(rank); }
+    switch (rank)
+    {
+        case kTtRankSprawl:       return "UTOPIA SPRAWL: a 1-mana land Aura pays itself back the same turn";
+        case kTtRankWildGrowth:   return "WILD GROWTH: a 1-mana land Aura (+{G})";
+        case kTtRankOvergrowth:   return "OVERGROWTH: net -1 the turn it lands, before what it helps pay for";
+        case kTtRankArborElf:     return "ARBOR ELF: sick this turn; fixed with the mana pieces";
+        case kTtRankSatyr:        return "VOYAGING SATYR: sick this turn; fixed with the mana pieces";
+        case kTtRankMultiverse:   return "ONE WITH THE MULTIVERSE: before every spell it can make free";
+        case kTtRankTriad:        return "TRIPLE TRIAD: before the tutors, so their stacked card is its next flip";
+        case kTtRankKozilek:      return "KOZILEK: first creature, its draw 4 is in hand for the rest of the turn";
+        case kTtRankEmrakul:      return "EMRAKUL: extra-turn trigger, order-neutral";
+        case kTtRankUlamog:       return "ULAMOG: cast-trigger exile, order-neutral";
+        case kTtRankEmperion:     return "PLATINUM EMPERION: after anything this turn that pays life";
+        case kTtRankTerastodon:   return "TERASTODON: last creature, destroys our already-tapped noncreatures";
+        case kTtRankEnlightened:  return "ENLIGHTENED TUTOR: the tutors go last (USER: the weakest of the three)";
+        case kTtRankWorldly:      return "WORLDLY TUTOR: before Congregation, so it does not bury its package";
+        case kTtRankCongregation: return "CONGREGATION AT DAWN: LAST, its 3-card package ordered as a unit";
+        default: break;
+    }
+    return rank >= kTtRankOffList ? "OFF-LIST card: after the list, in its generic order" : nullptr;
+}
+
+// ---- THE TUTOR-TO-TOP RESET WHILE ONE WITH THE MULTIVERSE IS OURS (MTG_TRIPLE_TOP_RESOLVE) -------------------------------
+// Completeness (docs/design/triple-tutor-sequencing-investigation.md R3/3b; USER 2026-12-27: "we should consider the order
+// where we do cast before and after one of these effects ... you kind of have to consider before any card is put on top
+// and after a card is put on top by a tutor to get the whole picture"). With the no-bury prune a plan never holds two
+// tutors without a consumer, so the chain "tutor, top cast, tutor, top cast" in ONE main needs a re-solve after EACH
+// tutor; the site-10 top-spell arming gives one per main. The Stompy reset (TopResolveActive: a tutor-to-top arms the
+// deferred re-solve, re-arming inside continuations) does exactly that. Scoped to boards where a One with the Multiverse
+// is ours ON THE BATTLEFIELD -- the only same-main consumer of a stacked card -- so a game without it pays nothing. NOT
+// while it is only in hand (2026-12-28: hand-or-battlefield cost Triple seed 2216104 gi103 932 s against 28 s, an
+// uncastable 8-drop arming a re-solve at every tutor of every turn): "tutor, cast it, top cast" needs no tutor arming,
+// since casting it arms its own re-solve (apply_one's FreeHandOrTopCastNewlyLive site-10 arming, claimed in the plan
+// breakpoint mask as bit 10), and every tutor after it in the main sees it on the battlefield. DEFAULT ON (a
+// completeness fix, measured for cost); =0 -> the one-arming-per-main behaviour.
+bool TripleTriadProvider::TopResolveOptInAt(const GameState& s) const
+{
+    static const bool on = EnvOn("MTG_TRIPLE_TOP_RESOLVE", true);   // DEFAULT ON; =0 off
+    if (!heurarm::Flag(heurarm::TRIPLE_TOP_RESOLVE, on) || HumanPlayActive()) { return false; }
+    const int me = s.active_player_index;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.cast_spells_from_library_top) { return true; }
+    }
+    return false;
+}
+
+// ---- THE TUTOR-STACK PRUNE (MTG_TRIPLE_TUTOR_NO_BURY) ------------------------------------------------------------------
+// USER 2026-12-27, VERBATIM (docs/design/cast-order-drafts-cantrips-pw-triple.md): "13. ... casting multiple of these
+// without casting or drawing the top card is going to be dominated by holding the one that was wasted, except maybe due to
+// clairvoyance." / "13. Yes, the point of my prune is that it only applies to cases where the cards on top are unused. If
+// we draw or Triad or Multiverse them then it doesn't apply." / "we, first of all, need to avoid doing multiple in the
+// upkeep before Triad (though we could do one before and one after) and multiple during the turn if no draw or Multiverse
+// cast-from-top is present, but we should consider the order where we do cast before and after one of these effects." /
+// default: "Yes, it should be on by default. As usual we should test it out, but I expect there to be no issues beyond
+// the odd clairvoyance seeing different draws."
+// The design (docs/design/triple-tutor-sequencing-investigation.md 3a) is the BACKWARD check: a tutor is refused only at
+// the moment it would bury a stacked card nothing has consumed. Consumption is only ever from the top, in order (the draw,
+// Triad's upkeep exile, One with the Multiverse's top cast), so "the first card a tutor placed is still on top" is exactly
+// "nothing it placed was used" (Congregation's package: one card consumed and the check stands down). The do-nothing
+// option, the one-before / one-after Triad interleave and "tutor, top cast, tutor" are all untouched.
+bool TripleTriadProvider::TutorNoBuryOn()
+{
+    static const bool on = EnvOn("MTG_TRIPLE_TUTOR_NO_BURY", true);   // DEFAULT ON (USER 2026-12-27); =0 every tutor
+    return heurarm::Flag(heurarm::TRIPLE_TUTOR_NO_BURY, on);
+}
+
+// The library top is still the first card a search-to-top tutor placed (GameState::top_stacked_card_number, stamped by
+// PerformTutor / the ordered package with the card's identity, so a consumed stack self-invalidates). The turn bound only
+// guards a stale stamp: a stacked card never survives our next draw step on top.
+bool TripleTriadProvider::StackedTopUnconsumed(const GameState& s)
+{
+    if (s.top_stacked_card_number <= 0) { return false; }
+    const Player& ap = s.ActivePlayer();
+    if (ap.library.empty() || ap.library.front().m_number != s.top_stacked_card_number) { return false; }
+    return s.top_stacked_turn >= s.TurnSeq() - 1;
+}
+
+namespace
+{
+bool TtTutorToTopDef(const CardDefinition* d) { return d != nullptr && d->params.tutor_to_top && !d->card.IsCreature(); }
+const CardDefinition* TtActionDef(const Action& a)
+{ return a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name); }
+// A plan cast that provably does NOT consume the library top before the tutors that follow it: every card of the list
+// but Kozilek (its cast trigger draws 4), keyed off params. Anything else -- a top cast (it IS a consumer), an off-list
+// card, a non-cast action -- counts as a possible consumer, so the plan filter below only ever under-prunes.
+bool TtProvablyNonConsumer(const Action& a)
+{
+    if (a.kind != Action::Kind::CastFromHand || a.cast_from_top) { return false; }
+    const CardDefinition* d = TtActionDef(a);
+    if (d == nullptr) { return false; }
+    const CardParams& q = d->params;
+    if (q.cast_trigger_draw > 0) { return false; }
+    return q.is_land_aura || q.untap_target_land || q.free_hand_or_top_cast_once_own_turn || q.upkeep_triad_exile_free_play
+        || q.cast_trigger_extra_turns > 0 || q.cast_trigger_exile_target_permanents > 0 || q.controller_life_cant_change
+        || q.etb_destroy_own_noncreature_max > 0 || TtTutorToTopDef(d);
+}
+}   // namespace
+
+// THE PRIORITY HOST (upkeep, main preparation, in-response windows; UpkeepPriority.h's Spell section). Refuses a
+// tutor-to-top cast (1) while a stacked card is unconsumed on top (R1: one before Triad's exile, the next only after it
+// resolves), and (2) while our own tutor-to-top spell is the TOP stack object: the new one resolves first and the one
+// below then shuffles its card away (the same dominated shape as casting it second). Pass / resolve is always offered.
+bool TripleTriadProvider::OffersPriorityInstantCast(const GameState& s, const Action& a) const
+{
+    if (!TutorNoBuryOn() || a.cast_from_top) { return true; }
+    if (!TtTutorToTopDef(TtActionDef(a))) { return true; }
+    if (StackedTopUnconsumed(s)) { return false; }
+    if (!s.stack.empty())
+    {
+        const StackEntry& top = s.stack.back();
+        if (top.type == StackEntry::EntryType::Spell && top.controller_index == s.active_player_index
+            && TtTutorToTopDef(CardDatabase::Instance().LookupCached(top.source)))
+        { return false; }
+    }
+    return true;
+}
+
+// THE BASE PLAN LIST (R2): live only when a plan could bury -- two tutor-to-top cards in hand, or one with a stacked card
+// unconsumed on top. One hand scan per enumeration.
+bool TripleTriadProvider::PlanListFilterLive(const GameState& s) const
+{
+    if (!TutorNoBuryOn()) { return false; }
+    int tutors = StackedTopUnconsumed(s) ? 1 : 0;
+    for (const Card& c : s.ActivePlayer().hand)
+    {
+        if (TtTutorToTopDef(CardDatabase::Instance().LookupCached(c)) && ++tutors >= 2) { return true; }
+    }
+    return false;
+}
+
+// Removes a plan whose tutor-to-top casts (plus an unconsumed stacked top) number two or more while EVERY other action of
+// the plan is a provable non-consumer: in any execution order the later tutor then shuffles away a card nothing used.
+// Order-independent and one-sided (a plan holding any possible consumer is kept), so it never removes the interleave
+// "top cast, tutor" or a Kozilek draw between. The empty plan (do nothing) holds no tutor and is never removed.
+void TripleTriadProvider::PlanListAdmit(const GameState& s, const std::vector<PlanView>& plans,
+                                        std::vector<char>& admit) const
+{
+    const int stacked = StackedTopUnconsumed(s) ? 1 : 0;
+    TurnSolver::Plan lazy_copy;
+    for (std::size_t i = 0; i < plans.size(); ++i)
+    {
+        // A lazy view's own actions (a prepared-actions fan varies them) come through CopyPlanView; the engine hands
+        // this filter one view per fan of any other kind (PlanListAdmitActionsOnly), so the copy is per fan, not per
+        // clone.
+        const PlanView& pv = plans[i];
+        if (pv.lazy != nullptr) { TurnSolver::CopyPlanView(pv.plan, pv.lazy, pv.lazy_fan, pv.lazy_k, lazy_copy); }
+        const std::vector<Action>& acts = pv.lazy != nullptr ? lazy_copy.actions : *pv.actions;
+        int tutors = stacked;
+        bool consumer = false;
+        for (const Action& a : acts)
+        {
+            if (!TtProvablyNonConsumer(a)) { consumer = true; break; }
+            if (TtTutorToTopDef(TtActionDef(a))) { ++tutors; }
+        }
+        if (!consumer && tutors >= 2) { admit[i] = 0; }
+    }
+}
+
 namespace {
 // What Congregation at Dawn is set up for (USER 2026-12-18; docs/design/triple-preparation-branching-20261218-claude.md).
 struct TripleCongPlan
@@ -686,6 +927,512 @@ std::vector<int> TripleTriadProvider::LandAuraHostCandidates(const GameState& s,
         ++ready;
     }
     return out;
+}
+
+// ---- TripleTriadProvider::CleanupDiscardCandidates -- the cleanup-discard BUCKETS (MTG_TRIPLE_BUCKET_DISCARD) ----------
+// The USER-ruled policy: docs/design/discard-bucket-drafts-curses-pw-triple.md ("## Triple Triad", superseded where they
+// differ by "Triple Triad: Eldrazi rule (revision 1)" and "Triple Triad: mana quotas (USER Q8)"). The rulings, VERBATIM:
+//   Q7 (2026-12-27): "If we have no way to get it then perhaps. If we have Enlightened Tutor to put One with the Multiverse
+//      on top for Triple Triad certainly not."
+//   Q8 (2026-12-27): "If we don't have Triple Triad or a route to it we should try our best to get mana for it nonetheless
+//      while attempting to work toward the mana for One with the Multiverse as a backup plan. So we aim for Triple Triad
+//      first, (3RRR) but still try to get the mana for One with the Multiverse (6UU) if hand space permits."
+//   Form (2026-12-27): "When I say I want a full order I mean a full cast order, not for the discard heuristic. The discard
+//      heuristic is usually bucketing and, while we sometimes want to separate the buckets it doesn't require one item per
+//      line." -- but no tie falls to hand order: every comparison ends on params, a fixed per-card order, then the name.
+//   Purpose (2026-12-27): "The purpose of doing this stage early is to cover us prior to having a mulligan profile with a
+//      sensible set of rules. We don't expect it to be perfect."
+//   Draft quotes the policy rests on: "we only need 2 forests, 3 red, 2 blue and 1 white in the ideal situation", "Forests
+//      are important up front, though, as we are heavily reliant on Green acceleration.", "If you have no Triple Triad or
+//      One with the Multiverse you should get one.", Congregation: "I essentially always hold it", Emperion: "I would skip
+//      Platinum Emperion unless nothing else is available", "Enlightened Tutor is the weakest of the search-to-top
+//      effects", "One with the Multiverse can cash any Emrakul (or other tough eldrazi in hand) into a card on the field".
+// Every role is read off the card's PARAMS through its definition (a hand card is a name-only placeholder): Triple Triad
+// upkeep_triad_exile_free_play; One with the Multiverse free_hand_or_top_cast_once_own_turn; Congregation tutor_to_top
+// with tutor_top_count >= 2; Enlightened Tutor tutor_to_top for an Enchantment; Worldly Tutor tutor_to_top for a Creature;
+// accelerants a land Aura with land_aura_extra_mana or a creature that produces mana; Platinum Emperion
+// controller_life_cant_change; Terastodon etb_destroy_own_noncreature_max; the Eldrazi a creature of subtype Eldrazi.
+//
+// SOURCES = mana units: each land 1 (a fetch too), each land Aura its land_aura_extra_mana (Overgrowth 2), each mana
+// creature 1; board first (net of board), then the kept hand cards. RED / BLUE = the sources able to make that colour.
+//
+// THE KEEP SET (quota-first, board netted first, analyze-deck 5i), in keep priority:
+//   LAND FLOOR   hand lands until board + kept lands >= 3 and at least one hand land is kept (next turn's drop; with
+//                fewer than 2 board lands that is 2 or 3 hand lands), plus a Forest-typed land / a red source while
+//                board + kept has none. Inside the floor a land that adds a missing Forest or red wins.
+//   ENGINE       one Triple Triad, net of board (a Triad on our battlefield fills it). With none held or out, ONE
+//                Enlightened Tutor as its proxy.
+//   TRIAD MANA   (USER Q8) sources to 6 with RRR covered, whether or not a Triad is held: lands then accelerants, a pick
+//                that covers a missing red pip first; Utopia Sprawl / Arbor Elf only with a Forest-typed host.
+//   CONGREGATION one ("I essentially always hold it").
+//   THREAT LINES One with the Multiverse (one, net of board) unless it is WEAK (below); one Enlightened Tutor as the
+//                route to One with the Multiverse while Eldrazi are held and no One with the Multiverse is (Q7: "that
+//                Enlightened Tutor is kept even past the Triad-proxy quota"), or as the free-drop stacker while Triad is
+//                on our battlefield; one Worldly Tutor; the Eldrazi while a route exists, Emrakul > Kozilek > Ulamog.
+//                PROMOTED (One with the Multiverse on our battlefield, or a kept strong one castable next turn): the
+//                Eldrazi become the top threats, Emrakul > Kozilek > Ulamog > Terastodon > Emperion (Emperion only with
+//                One with the Multiverse on our battlefield), ahead of the tutors.
+//   OWTM MANA    (USER Q8, "if hand space permits") sources to 8 with UU covered: the last quota kept.
+// THE SHED ORDER (first shed first):
+//   1. Platinum Emperion, unless One with the Multiverse is on our battlefield.
+//   2. The Eldrazi with NO way to get One with the Multiverse (Q7: none on our battlefield, none in hand, no Enlightened
+//      Tutor in hand): Emrakul (its shuffle returns it), Kozilek (shuffles), Ulamog. With a deliberately stacked library
+//      top only Ulamog sheds here; the shufflers go to 7.
+//   3. Extra tutors: Enlightened Tutor past its quotas, then Worldly Tutor, then Congregation past one. Then off-list cards.
+//   4. The mana past both quotas: Sprawl / Arbor Elf with no Forest-typed host (and any accelerant with no land at all),
+//      Jetmir's Garden (enters tapped), basics, shocks, fetches, then accelerants.
+//   5. One with the Multiverse while WEAK (its UU is not covered by board + hand and a Triad is kept or out), an extra
+//      One with the Multiverse, then a second Triad.
+//   6. Terastodon (unless promoted).
+//   7. With a stacked top: the shuffling Eldrazi with no route.
+//   8. The keep set in reverse: OWTM MANA (reverse pick), THREAT LINES (reverse), CONGREGATION, TRIAD MANA past the floor
+//      (reverse pick), ENGINE, LAND FLOOR (reverse pick).
+// AGENT READINGS (each a default taken without the USER; listed in the landing report):
+//   (a) Engine above the Triad mana past the floor. The draft sheds "the kept set, in reverse" with Mana as bucket 1, and
+//       Q8 grew the mana quota to 6 sources from hand; read literally, a 7-card hand of six mana cards and a Triad would
+//       bottom the Triad to keep a sixth source. "We aim for Triple Triad first" orders the Triad mana over the One with
+//       the Multiverse mana, not over Triad itself, so only the land floor outranks the engine.
+//   (b) "Lands, then accelerants" is the land floor first (the draft's ">= 3 lands, Forest-typed and red" quota); past it
+//       an accelerant beats a further land (one land drop a turn), matching the draft's overflow order, which sheds
+//       surplus lands before "accelerants past 3".
+//   (c) A fetch (board or hand) is a Forest-typed land and makes any colour: every fetch in the list reaches Stomping
+//       Ground (a red Forest) and Breeding Pool (a blue Forest). The draft: "Fetches count for both".
+//   (d) A Forest-typed host is a Forest-typed land or a fetch on our battlefield or anywhere in hand (the draft's "on the
+//       board or in hand"). An accelerant with no land at all on our battlefield or in hand is dead too.
+//   (e) RRR and UU are counted independently (the two enablers are cast on different turns), so a dual-capable source
+//       (a fetch, Utopia Sprawl in hand) counts toward both. Mana creatures and green Auras count green only; a Utopia
+//       Sprawl on the battlefield counts its chosen colour.
+//   (f) With Triple Triad on our battlefield the TRIAD MANA quota is met (it is cast) and only the land floor stays; the
+//       draft's mid-game example then sheds Jetmir's Garden and Wild Growth as written.
+//   (g) One Enlightened Tutor is kept as a threat line while Triad is on our battlefield (it stacks a free drop: USER
+//       2026-12-18, "most redundant search-to-top effects should just be used to drop something for free with Triple
+//       Triad"). Without it the draft's own mid-game example would shed the Enlightened Tutor first.
+//   (h) A kept One with the Multiverse is "castable next turn" when board sources + one land drop from hand >= 8 and board
+//       blue + a blue land drop >= 2. WEAK (shed tier 5) reads the hand's UU with every non-dead hand source.
+//   (i) Terastodon (not promoted) sheds as overflow (tier 6) before the One with the Multiverse mana, and with a route the
+//       Eldrazi are kept above it: Q7 keeps them ("certainly not" shed), the draft's tier list sheds Terastodon first.
+//   (j) With a stacked top the shuffling Eldrazi move to the last overflow tier (the draft: they "lose their cheap shed
+//       status, because their shuffle would destroy the stack").
+// ONE index per consultation through CleanupDiscardRankingWithOrder (5i rule 5: the staged-card and required-piece
+// protections stay engine-enforced). Not prefix-stable (the quotas read the hand), so the engine re-ranks after every
+// shed. DEFAULT ON (USER-directed); =0 -> the generic max-MV ranking. Per-job heurarm lever, so the bucket A/B vs generic
+// pools in one batch.
+bool TripleTriadProvider::BucketDiscardOn()
+{
+    static const bool on = EnvOn("MTG_TRIPLE_BUCKET_DISCARD", true);   // DEFAULT ON (USER-directed); =0 -> generic
+    return heurarm::Flag(heurarm::TRIPLE_BUCKET_DISCARD, on);
+}
+
+bool TripleTriadProvider::CleanupDiscardShedStable() const { return !BucketDiscardOn(); }
+
+// SHIPPED pre-keep-table bottoming (USER 2026-12-27: bucket bottoming ships pre-profile per deck, "picking up any deck
+// that is really costly in the suite that has a discard policy and no mulligan profile ... start cutting costs early so
+// the mulligan profile is not a huge holdup"; docs/design/bucket-bottoming-test-lever.md). Triple Triad's suite cost is
+// 96-99% bottoming trial games. DEFAULT ON; =0 restores the clairvoyant rollouts. With the buckets themselves off
+// (MTG_TRIPLE_BUCKET_DISCARD=0) the rollouts come back too, never the generic stopgap. A deck with a keep table is
+// unaffected (AIEngine::BottomCards).
+bool TripleTriadProvider::ShipsBucketBottoming(const GameState& s) const
+{
+    static const bool on = EnvOn("MTG_TRIPLE_BUCKET_BOTTOM", true);   // DEFAULT ON; =0 rollouts
+    return heurarm::Flag(heurarm::TRIPLE_BUCKET_BOTTOM, on) && HasCleanupDiscardPolicy(s);
+}
+
+namespace
+{
+enum class TtdRole { Triad, Owtm, Et, Cong, Worldly, Land, Accel, Eldrazi, Terastodon, Emperion, Other };
+
+bool TtdListHas(const std::vector<std::string>& v, const char* t) { return std::find(v.begin(), v.end(), t) != v.end(); }
+
+TtdRole TtdRoleOf(const CardDefinition* d)
+{
+    if (d == nullptr) { return TtdRole::Other; }
+    const CardParams& p = d->params;
+    if (p.upkeep_triad_exile_free_play)        { return TtdRole::Triad; }
+    if (p.free_hand_or_top_cast_once_own_turn) { return TtdRole::Owtm; }
+    if (d->card.IsLand())                      { return TtdRole::Land; }
+    if (p.tutor_to_top)
+    {
+        if (p.tutor_top_count >= 2)                  { return TtdRole::Cong; }
+        if (TtdListHas(p.tutor_types, "Enchantment")) { return TtdRole::Et; }
+        if (TtdListHas(p.tutor_types, "Creature"))    { return TtdRole::Worldly; }
+        return TtdRole::Other;
+    }
+    if (p.is_land_aura && p.land_aura_extra_mana > 0)   { return TtdRole::Accel; }
+    if (d->card.IsCreature() && !p.produces.empty())   { return TtdRole::Accel; }   // Arbor Elf, Voyaging Satyr
+    if (p.controller_life_cant_change)                 { return TtdRole::Emperion; }
+    if (p.etb_destroy_own_noncreature_max > 0)         { return TtdRole::Terastodon; }
+    if (d->card.IsCreature() && CardHasSubtype(d->card, "Eldrazi")) { return TtdRole::Eldrazi; }
+    return TtdRole::Other;
+}
+
+bool TtdHas(const std::vector<Color>& v, Color c) { return std::find(v.begin(), v.end(), c) != v.end(); }
+bool TtdIsFetch(const CardDefinition* d) { return d != nullptr && !d->params.fetch_land_types.empty(); }
+
+// A HAND mana card's facts (lands and accelerants).
+struct TtdMana
+{
+    int  yield = 0;          // sources it adds
+    bool red = false, blue = false;
+    bool land = false, forest = false, tapped = false;
+    bool needs_forest = false;   // Utopia Sprawl / Arbor Elf
+};
+TtdMana TtdManaOf(const CardDefinition* d)
+{
+    TtdMana m;
+    const CardParams& p = d->params;
+    if (d->card.IsLand())
+    {
+        m.land = true;
+        m.yield = 1;
+        m.tapped = p.enters_tapped;
+        const bool fetch = TtdIsFetch(d);   // AGENT READING (c): a fetch is a Forest and any colour
+        m.forest = fetch || CardHasSubtype(d->card, "Forest");
+        m.red  = fetch || TtdHas(p.produces, Color::Red);
+        m.blue = fetch || TtdHas(p.produces, Color::Blue);
+        return m;
+    }
+    if (p.is_land_aura)
+    {
+        m.yield = p.land_aura_extra_mana;
+        // A chosen-colour Aura (Utopia Sprawl) names its colour as it enters: any colour from hand.
+        m.red  = TtdHas(p.land_aura_produces, Color::Red);
+        m.blue = TtdHas(p.land_aura_produces, Color::Blue);
+        m.needs_forest = p.land_aura_host_subtype == "Forest";
+        return m;
+    }
+    m.yield = 1;   // a mana creature: green only (AGENT READING (e))
+    m.needs_forest = p.untap_target_land_subtype == "Forest";
+    return m;
+}
+
+// The fixed per-card keep order of the mana cards (best kept first), the tie-break after every param key. Off-list
+// mana cards 100, then by name.
+int TtdManaKeepRank(const CardDefinition* d)
+{
+    static const char* const kOrder[] = { "Overgrowth", "Arbor Elf", "Utopia Sprawl", "Wild Growth", "Voyaging Satyr",
+                                          "Wooded Foothills", "Windswept Heath", "Misty Rainforest", "Stomping Ground",
+                                          "Sacred Foundry", "Breeding Pool", "Temple Garden", "Forest",
+                                          "Jetmir's Garden" };
+    for (int i = 0; i < static_cast<int>(sizeof(kOrder) / sizeof(kOrder[0])); ++i)
+    { if (d->card.m_name == kOrder[i]) { return i; } }
+    return 100;
+}
+
+// The overflow mana class (lower = shed first): Jetmir's Garden (enters tapped), basics, shocks, other lands, fetches,
+// accelerants. Dead accelerants are shed before every class.
+int TtdManaShedClass(const CardDefinition* d)
+{
+    if (!d->card.IsLand())                          { return 5; }
+    if (d->params.enters_tapped)                    { return 0; }
+    if (d->card.HasSupertype(Supertype::Basic))     { return 1; }
+    if (d->params.etb_pay_life_to_untap > 0)        { return 2; }
+    if (TtdIsFetch(d))                              { return 4; }
+    return 3;
+}
+
+// The Eldrazi order: Emrakul, Kozilek, Ulamog -- the shufflers first (a shed one returns to the library), then the larger
+// mana value, then the name. It is the no-route SHED order and, promoted, the KEEP order.
+bool TtdEldraziBefore(const CardDefinition* a, const CardDefinition* b)
+{
+    const bool sa = a->params.put_into_graveyard_shuffles_graveyard, sb = b->params.put_into_graveyard_shuffles_graveyard;
+    if (sa != sb) { return sa; }
+    const int ma = a->card.m_mana_cost.ManaValue(), mb = b->card.m_mana_cost.ManaValue();
+    if (ma != mb) { return ma > mb; }
+    return a->card.m_name.str() < b->card.m_name.str();
+}
+}   // namespace
+
+std::vector<int> TripleTriadProvider::BucketShedOrder(const GameState& s)
+{
+    const int me = s.active_player_index;
+    const Player& ap = s.players[static_cast<std::size_t>(me)];
+    const int n = static_cast<int>(ap.hand.size());
+    auto at = [](int i) { return static_cast<std::size_t>(i); };
+    auto def_of = [](const Card& c) { return CardDatabase::Instance().LookupCached(c); };
+
+    // ---- board census (ours only; an opponent's permanents never count) -----------------------------------------------
+    bool triad_board = false, owtm_board = false, forest_board = false;
+    int src = 0, red = 0, blue = 0, lands_board = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent || p.pay_sac_eaten) { continue; }
+        const CardDefinition* d = def_of(p.card);
+        if (d == nullptr) { continue; }
+        const CardParams& pp = d->params;
+        triad_board = triad_board || pp.upkeep_triad_exile_free_play;
+        owtm_board  = owtm_board || pp.free_hand_or_top_cast_once_own_turn;
+        if (p.card.IsLand())
+        {
+            const bool fetch = TtdIsFetch(d);
+            ++lands_board; ++src;
+            forest_board = forest_board || fetch || LandHasSubtypeNow(s, p, "Forest");
+            red  += (fetch || TtdHas(pp.produces, Color::Red)) ? 1 : 0;
+            blue += (fetch || TtdHas(pp.produces, Color::Blue)) ? 1 : 0;
+        }
+        else if (pp.is_land_aura && pp.land_aura_extra_mana > 0 && p.aura_attached_to > 0)
+        {
+            src += pp.land_aura_extra_mana;
+            const std::vector<Color>& col = pp.etb_choose_color ? LandAuraProducesFor(*d, p) : pp.land_aura_produces;
+            red  += TtdHas(col, Color::Red) ? 1 : 0;
+            blue += TtdHas(col, Color::Blue) ? 1 : 0;
+        }
+        else if (d->card.IsCreature() && !pp.produces.empty())
+        {
+            ++src;   // a mana creature: green only
+        }
+    }
+    const int src_board = src, blue_board = blue;
+
+    // ---- partition the hand -----------------------------------------------------------------------------------------
+    std::vector<const CardDefinition*> defs(at(n), nullptr);
+    for (int i = 0; i < n; ++i) { if (!ap.hand[at(i)].m_is_staged) { defs[at(i)] = def_of(ap.hand[at(i)]); } }
+    std::vector<int> triads, owtms, ets, congs, worldlys, mana, eldrazi, teras, emperions, others;
+    for (int i = 0; i < n; ++i)
+    {
+        if (ap.hand[at(i)].m_is_staged) { continue; }   // CleanupDiscardRankingWithOrder protects it
+        switch (TtdRoleOf(defs[at(i)]))
+        {
+            case TtdRole::Triad:      triads.push_back(i); break;
+            case TtdRole::Owtm:       owtms.push_back(i); break;
+            case TtdRole::Et:         ets.push_back(i); break;
+            case TtdRole::Cong:       congs.push_back(i); break;
+            case TtdRole::Worldly:    worldlys.push_back(i); break;
+            case TtdRole::Land:
+            case TtdRole::Accel:      mana.push_back(i); break;
+            case TtdRole::Eldrazi:    eldrazi.push_back(i); break;
+            case TtdRole::Terastodon: teras.push_back(i); break;
+            case TtdRole::Emperion:   emperions.push_back(i); break;
+            case TtdRole::Other:      others.push_back(i); break;
+        }
+    }
+    auto by_name = [&](std::vector<int>& v)
+    {
+        std::stable_sort(v.begin(), v.end(), [&](int a, int b)
+        { return ap.hand[at(a)].m_name.str() < ap.hand[at(b)].m_name.str(); });
+    };
+    by_name(others);
+    std::stable_sort(eldrazi.begin(), eldrazi.end(), [&](int a, int b)
+    { return TtdEldraziBefore(defs[at(a)], defs[at(b)]); });
+
+    // ---- the mana cards: dead ones out, then the greedy pick (floor, Triad mana, One with the Multiverse mana) --------
+    bool forest_anywhere = forest_board, land_anywhere = lands_board > 0;
+    std::vector<TtdMana> facts(at(n));
+    for (int i : mana)
+    {
+        facts[at(i)] = TtdManaOf(defs[at(i)]);
+        if (facts[at(i)].land) { land_anywhere = true; forest_anywhere = forest_anywhere || facts[at(i)].forest; }
+    }
+    std::vector<int> dead, pool;
+    for (int i : mana)
+    {
+        const TtdMana& m = facts[at(i)];
+        const bool is_dead = !m.land && (!land_anywhere || (m.needs_forest && !forest_anywhere));   // AGENT READING (d)
+        (is_dead ? dead : pool).push_back(i);
+    }
+    std::vector<int> floor_pick, triad_pick, owtm_pick;
+    {
+        int lands = lands_board, hand_lands = 0;
+        bool forest = forest_board;
+        enum class Phase { Triad, Owtm, Done } phase = Phase::Triad;
+        while (!pool.empty() && phase != Phase::Done)
+        {
+            bool pool_land = false, pool_forest_land = false, pool_red_land = false;
+            for (int i : pool)
+            {
+                const TtdMana& m = facts[at(i)];
+                pool_land = pool_land || m.land;
+                pool_forest_land = pool_forest_land || (m.land && m.forest);
+                pool_red_land = pool_red_land || (m.land && m.red);
+            }
+            const bool floor_open = pool_land && (lands < 3 || hand_lands < 1 || (!forest && pool_forest_land)
+                                                  || (red == 0 && pool_red_land));
+            const bool triad_phase = phase == Phase::Triad;
+            struct Key { int floor, floor_sub, covers, accel, yield, untapped, keep; std::string name; int idx; };
+            auto key_of = [&](int i)
+            {
+                const TtdMana& m = facts[at(i)];
+                const bool in_floor = floor_open && m.land;
+                const int sub = in_floor ? (((!forest && m.forest) ? 2 : 0) + ((red == 0 && m.red) ? 1 : 0)) : 0;
+                // AGENT READING (f): with Triad on our battlefield its RRR is moot (no red-cover preference).
+                const int covers = triad_phase ? ((!triad_board && red < 3 && m.red) ? 1 : 0)
+                                               : ((blue < 2 && m.blue) ? 1 : 0);
+                return Key{ in_floor ? 1 : 0, sub, covers, m.land ? 0 : 1, m.yield, m.tapped ? 0 : 1,
+                            TtdManaKeepRank(defs[at(i)]), ap.hand[at(i)].m_name.str(), i };
+            };
+            auto better = [](const Key& a, const Key& b)
+            {
+                if (a.floor != b.floor)         { return a.floor > b.floor; }
+                if (a.floor_sub != b.floor_sub) { return a.floor_sub > b.floor_sub; }
+                if (a.covers != b.covers)       { return a.covers > b.covers; }
+                if (a.accel != b.accel)         { return a.accel > b.accel; }
+                if (a.yield != b.yield)         { return a.yield > b.yield; }
+                if (a.untapped != b.untapped)   { return a.untapped > b.untapped; }
+                if (a.keep != b.keep)           { return a.keep < b.keep; }
+                if (a.name != b.name)           { return a.name < b.name; }
+                return a.idx < b.idx;           // identical cards (same name): which copy is immaterial
+            };
+            std::size_t best = 0;
+            Key bk = key_of(pool[0]);
+            for (std::size_t k = 1; k < pool.size(); ++k)
+            {
+                Key kk = key_of(pool[k]);
+                if (better(kk, bk)) { best = k; bk = std::move(kk); }
+            }
+            // Does the pick serve the open quota? Floor: always. Triad mana (AGENT READING (f): met with Triad out):
+            // sources below 6, or a missing red pip it covers. One with the Multiverse mana: below 8, or a blue pip.
+            bool serves;
+            if (bk.floor) { serves = true; }
+            else if (triad_phase) { serves = !triad_board && (src < 6 || bk.covers); }
+            else { serves = src < 8 || bk.covers; }
+            if (!serves)
+            {
+                phase = triad_phase ? Phase::Owtm : Phase::Done;   // re-pick from the same pool under the next quota
+                continue;
+            }
+            const int pick = pool[best];
+            const TtdMana& m = facts[at(pick)];
+            (bk.floor ? floor_pick : triad_phase ? triad_pick : owtm_pick).push_back(pick);
+            src += m.yield;
+            red += m.red ? 1 : 0;
+            blue += m.blue ? 1 : 0;
+            if (m.land) { ++lands; ++hand_lands; forest = forest || m.forest; }
+            pool.erase(pool.begin() + static_cast<std::ptrdiff_t>(best));
+        }
+    }
+    // The overflow (dead first, then by class, then the fixed keep order reversed, then the name).
+    std::vector<int> mana_over = pool;
+    std::stable_sort(mana_over.begin(), mana_over.end(), [&](int a, int b)
+    {
+        const int ca = TtdManaShedClass(defs[at(a)]), cb = TtdManaShedClass(defs[at(b)]);
+        if (ca != cb) { return ca < cb; }
+        const int ka = TtdManaKeepRank(defs[at(a)]), kb = TtdManaKeepRank(defs[at(b)]);
+        if (ka != kb) { return ka > kb; }
+        return ap.hand[at(a)].m_name.str() < ap.hand[at(b)].m_name.str();
+    });
+    std::stable_sort(dead.begin(), dead.end(), [&](int a, int b)
+    {
+        const int ka = TtdManaKeepRank(defs[at(a)]), kb = TtdManaKeepRank(defs[at(b)]);
+        if (ka != kb) { return ka > kb; }
+        return ap.hand[at(a)].m_name.str() < ap.hand[at(b)].m_name.str();
+    });
+
+    // ---- ENGINE, tutors, One with the Multiverse ---------------------------------------------------------------------
+    std::vector<int> extra_triads, extra_owtms, extra_ets, extra_worldly, extra_congs;
+    int engine = -1;
+    if (!triad_board && !triads.empty()) { engine = triads.front(); }
+    for (int i : triads) { if (i != engine) { extra_triads.push_back(i); } }
+    const bool triad_kept = triad_board || engine >= 0;
+    std::size_t et_next = 0;
+    if (engine < 0 && !triad_board && !ets.empty()) { engine = ets[et_next++]; }   // the Triad proxy
+    const bool owtm_hand = !owtms.empty();
+    const bool route = owtm_board || owtm_hand || !ets.empty();   // Q7: a way to get One with the Multiverse
+    // Q7: "that Enlightened Tutor is kept even past the Triad-proxy quota"; AGENT READING (g): the free-drop stacker.
+    const bool et_route_needed = !eldrazi.empty() && !owtm_board && !owtm_hand;
+    int threat_et = -1;
+    if ((et_route_needed || triad_board) && et_next < ets.size()) { threat_et = ets[et_next++]; }
+    for (std::size_t k = et_next; k < ets.size(); ++k) { extra_ets.push_back(ets[k]); }
+    const int worldly = worldlys.empty() ? -1 : worldlys.front();
+    for (std::size_t k = 1; k < worldlys.size(); ++k) { extra_worldly.push_back(worldlys[k]); }
+    const int cong = congs.empty() ? -1 : congs.front();
+    for (std::size_t k = 1; k < congs.size(); ++k) { extra_congs.push_back(congs[k]); }
+
+    int owtm_strong = -1, owtm_weak = -1;
+    if (!owtm_board && owtm_hand)
+    {
+        // WEAK: its UU not covered by board + every live hand source, while a Triad is kept or out (draft tier 5).
+        int blue_all = blue_board;
+        for (int i : mana)
+        {
+            if (std::find(dead.begin(), dead.end(), i) != dead.end()) { continue; }
+            blue_all += facts[at(i)].blue ? 1 : 0;
+        }
+        if (blue_all < 2 && triad_kept) { owtm_weak = owtms.front(); } else { owtm_strong = owtms.front(); }
+    }
+    for (int i : owtms) { if (i != owtm_strong && i != owtm_weak) { extra_owtms.push_back(i); } }
+    // PROMOTION: One with the Multiverse on our battlefield, or the kept strong one castable next turn (AGENT READING (h)).
+    bool castable_next = false;
+    if (owtm_strong >= 0)
+    {
+        bool land_drop = false, blue_drop = false;
+        for (int i : mana)
+        {
+            if (!facts[at(i)].land) { continue; }
+            land_drop = true;
+            blue_drop = blue_drop || facts[at(i)].blue;
+        }
+        castable_next = src_board + (land_drop ? 1 : 0) >= 8 && blue_board + (blue_drop ? 1 : 0) >= 2;
+    }
+    const bool promoted = owtm_board || castable_next;
+    const bool stacked = s.top_stacked_card_number > 0 && !ap.library.empty()
+                      && ap.library.front().m_number == s.top_stacked_card_number;
+
+    // ---- the shed order, first shed first -------------------------------------------------------------------------------
+    std::vector<int> shed;
+    shed.reserve(at(n));
+    auto put_all = [&](const std::vector<int>& v) { for (int i : v) { shed.push_back(i); } };
+    auto put_rev = [&](const std::vector<int>& v) { for (auto it = v.rbegin(); it != v.rend(); ++it) { shed.push_back(*it); } };
+    auto put = [&](int i) { if (i >= 0) { shed.push_back(i); } };
+    if (!owtm_board) { put_all(emperions); }                                              // 1
+    std::vector<int> late_shufflers;
+    if (!route)                                                                           // 2
+    {
+        for (int i : eldrazi)
+        {
+            if (stacked && defs[at(i)]->params.put_into_graveyard_shuffles_graveyard) { late_shufflers.push_back(i); }
+            else { shed.push_back(i); }
+        }
+    }
+    put_all(extra_ets);                                                                   // 3
+    put_all(extra_worldly);
+    put_all(extra_congs);
+    put_all(others);
+    put_all(dead);                                                                        // 4
+    put_all(mana_over);
+    put(owtm_weak);                                                                       // 5
+    put_all(extra_owtms);
+    put_all(extra_triads);
+    if (!promoted) { put_all(teras); }                                                    // 6
+    put_all(late_shufflers);                                                              // 7
+    // 8: the keep set in reverse.
+    put_rev(owtm_pick);
+    std::vector<int> threats;   // best kept first
+    auto keep = [&](int i) { if (i >= 0) { threats.push_back(i); } };
+    keep(owtm_strong);
+    if (promoted)
+    {
+        for (int i : eldrazi) { keep(i); }
+        for (int i : teras) { keep(i); }
+        if (owtm_board) { for (int i : emperions) { keep(i); } }
+        keep(threat_et);
+        keep(worldly);
+    }
+    else
+    {
+        keep(threat_et);
+        keep(worldly);
+        if (route) { for (int i : eldrazi) { keep(i); } }
+    }
+    put_rev(threats);
+    put(cong);
+    put_rev(triad_pick);
+    put(engine);
+    put_rev(floor_pick);
+    return shed;
+}
+
+std::vector<int> TripleTriadProvider::CleanupDiscardCandidates(
+    const GameState& s, const std::vector<std::string>* required_pieces) const
+{
+    if (!BucketDiscardOn() || s.players[static_cast<std::size_t>(s.active_player_index)].hand.empty())
+    { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
+    std::vector<int> ranked = CleanupDiscardRankingWithOrder(s, required_pieces, BucketShedOrder(s));
+    if (ShedStats::Enabled())
+    {
+        const std::vector<int> gen = GenericProvider::CleanupDiscardCandidates(s, required_pieces);
+        ShedStats::CountPolicy(!ranked.empty() && !gen.empty() && ranked.front() != gen.front());
+    }
+    if (ranked.size() > 1) { ranked.resize(1); }
+    return ranked;
 }
 
 int DecisionProvider::ProphetsMerfolkVictimWidth(
@@ -2833,8 +3580,8 @@ static const UnpruneWords& UnpruneMask()
 
 bool DecisionUnpruned()
 {
-    static const bool v = EnvOn("MTG_UNPRUNED");
-    if (!v) { return false; }
+    static const bool v = EnvOn("MTG_UNPRUNED"); // DEFAULT OFF; per-job oracle arm overrides the env
+    if (!heurarm::Flag(heurarm::UNPRUNED, v)) { return false; }
     if (g_unpruned_suppressed) { return false; }     // the hand-back plays the SHIPPED search (GameLogger.h)
     if (UnpruneHumanSuppressed()) { return false; }
     return true;
@@ -35346,6 +36093,9 @@ namespace
     const GreenStompyProvider    g_green_stompy;
     const PanglacialRampProvider g_panglacial_ramp;
     const WildPairProvider       g_wild_pair;
+    const PlaneswalkersProvider  g_planeswalkers;
+
+    const CursesProvider         g_curses;
 }
 
 // Buyback's card names, interned ONCE per site (perf part 3, 2026-12-13): InternedName("literal") interns through the
@@ -41278,6 +42028,22 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // colourless staple). Must beat `storage_lands` (Rushwood Grove / Hollow Trees), `enchanted_evening` (Sterling
     // Grove) and `gift` (Hunted Horror), so it routes FIRST. See WildPairProvider (DecisionProviders.h).
     bool wild_pair = false;
+    // PLANESWALKERS (2026-12-24). Signature = gated params carried by no other card, OR'd across THREE cards (Oath of
+    // Nissa's walker_spells_any_color_mana, Oath of Liliana's etb_each_opponent_sacrifices_creature /
+    // endstep_walker_entered_zombie, Interplanar Beacon's cast_planeswalker_gain_life), and since batch D Nicol Bolas,
+    // Dragon-God's has_other_walkers_loyalty_abilities (FOUR cards). NOT keyed on loyalty_start / Doubling Season / Birds
+    // (shared with FiveColour, Fungus, Hydras...).
+    // Routes FIRST: the list holds Garruk, Primal Hunter (draw_greatest_power -> `hydras`) and Oko (FiveColour).
+    bool planeswalkers = false;
+
+    // CURSES (2026-12-24): the deck's own new params, carried by no other card -- enchant_player (Curse of Thirst /
+    // Misfortunes / Bloodletting / Cruel Reality / Fool's Wisdom; the old list's Pierced Heart / Death's Hold) and
+    // Brainspoil's destroy_target_unenchanted --
+    // OR-ed across six cards so no single deckbuilding swap loses the routing. EXCLUDED, with reasons: Utopia Sprawl /
+    // Birds / Kodama's Reach (generic green ramp), Toxic Deluge / Diabolic Tutor (shared with Black Drain / Donate),
+    // Lightning Bolt and the fetch / shock lands (staples). OR-ed with the land wipes (CursesWipeSignature: Jokulhaups'
+    // destroy_all_artifacts_creatures_lands, Wildfire's each_player_sacrifices_lands -- carried by no other deck).
+    bool curses = false;
     bool modern_rw_burn = false;
     bool goblin = false, gift = false, fivec = false, mirrorwing = false, equipment = false;
     bool stompy = false;   // StompySurprise (elf ramp) -- routes to Generic BEFORE the anti check
@@ -41668,6 +42434,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
         if (p.upkeep_triad_exile_free_play) { triple_triad = true; }
         if (p.cast_creature_enter_tutor_same_total_pt || p.etb_sacrifice_unless_sac_total_power > 0)
         { wild_pair = true; }
+        if (p.enchant_player || p.destroy_target_unenchanted || CursesWipeSignature(p)) { curses = true; }
         if (p.frenetic_coin_ability || p.coin_win_treasure || p.coin_flip_double
             || p.attack_coin_flips_max > 0)
         { coin_flip = true; }
@@ -41867,6 +42634,10 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
         // + Forgotten Ancient (any-spell cast counter, upkeep move), Garruk, Caller of Beasts (his -3 / -7 effects) and
         // Mosswort Bridge (the hideaway power threshold) -- each carried by no other card in cards.json (checked
         // 2026-12-20), so no other deck's routing moves.
+        if (p.walker_spells_any_color_mana || p.etb_each_opponent_sacrifices_creature
+            || p.endstep_walker_entered_zombie || p.cast_planeswalker_gain_life > 0
+            || p.has_other_walkers_loyalty_abilities)   // batch D: Nicol Bolas, Dragon-God
+        { planeswalkers = true; }
         if (!p.pt_equals_devotion_color.empty() || p.resolve_team_pump_greatest_power
             || p.etb_destroy_artifact_enchantment
             || p.any_spell_cast_self_plus_counters > 0 || p.upkeep_move_self_plus_counters
@@ -42407,6 +43178,12 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // Wild Pair: FIRST -- its signature is carried by no other deck (see the flag); it must beat `storage_lands`
     // (its green storage lands), `enchanted_evening` (Sterling Grove) and `gift` (Hunted Horror).
     if (wild_pair) { return g_wild_pair; }
+    // Planeswalkers: FIRST -- its signature is carried by no other deck (see the flag); it must beat `hydras` (Garruk,
+    // Primal Hunter's draw_greatest_power) and FiveColour (Oko).
+    if (planeswalkers) { return g_planeswalkers; }
+
+    // Curses: FIRST -- its signature is carried by no other deck (see the flag), so the position is free.
+    if (curses) { return g_curses; }
     if (green_stompy) { return g_green_stompy; }
     if (shades) { return g_shades; }
     if (triple_triad) { return g_triple_triad; } // before shared ramp/tutor signatures
@@ -56189,7 +56966,8 @@ static bool StompyNoTargetRankEnabled()
 
 bool TopResolveActive(const GameState& s)
 {
-    return TopResolveEnabled() || ResolveProvider(s).TopResolveOptIn();
+    const DecisionProvider& prov = ResolveProvider(s);
+    return TopResolveEnabled() || prov.TopResolveOptIn() || prov.TopResolveOptInAt(s);
 }
 
 namespace
@@ -59605,6 +60383,7 @@ static void RouteSig(const GameState& s, std::vector<long long>& v)
         v.push_back(p.chosen_keyword_mask); v.push_back(p.chosen_subtype_id); v.push_back(p.paired_with);
         if (p.chosen_player >= 0) { v.push_back(0xD011); v.push_back(p.chosen_player); }   // Stuffy Doll (gated)
         if (p.chosen_card_type_p1 != 0) { v.push_back(0xC7A7E); v.push_back(p.chosen_card_type_p1); }   // Emissary (gated)
+        if (p.enchanted_player >= 0) { v.push_back(0xC0E5E); v.push_back(p.enchanted_player); }   // Curse (gated)
         v.push_back(p.damage); v.push_back(p.temp_power_bonus); v.push_back(p.temp_tough_bonus); v.push_back(p.equipped_to);
         v.push_back(p.aura_attached_to); v.push_back(0);
         if (p.delayed_death_head != 0)
@@ -61878,6 +62657,7 @@ static std::uint64_t BoardKey(const GameState& s, int me)
         if (p.controller_index != me) { continue; }
         Mix(h, static_cast<std::uint64_t>(p.card.m_number) * 11
                + (p.tapped ? 1 : 0) + (p.aura_attached_to != 0 ? 64ULL * static_cast<std::uint64_t>(p.aura_attached_to) : 0));
+        if (p.enchanted_player >= 0) { Mix(h, 0xC0E5Eull ^ static_cast<std::uint64_t>(p.enchanted_player)); }   // Curse (gated)
         // EQUIPMENT ATTACHMENT, which this key used to omit entirely -- it hashed `aura_attached_to`
         // and not `equipped_to`, so two boards differing only in which Equipment sits on which host
         // shared an entry. On an equipment deck mid-chain that is not a corner case, it is the
@@ -87748,6 +88528,205 @@ void BloodSunProvider::LotusSacrificeRestrict(const GameState& s, int controller
     picks.push_back(std::move(keep));
 }
 
+// ==== CURSES LAND WIPES: the provider rules (Curses 2026-12-24, int-b; docs/design/analysis-Curses.md) ===============
+// Free functions holding the bodies of CursesProvider's land-wipe rules. CursesProvider is created on the parallel
+// int-a1 branch; each function below is // wired into CursesProvider at merge (the override list is in the int-b
+// report). Every rule is a provider RESTRICTION or ORDER (never a pick), skipped in human play and under MTG_UNPRUNED.
+
+// (W1) A LAND WIPE THAT REMOVES NOTHING OF THE OPPONENT'S IS NOT OFFERED (MTG_CURSES_WIPE_FOLD, DEFAULT ON; =0 always
+// offers it; a SOUND fold -- the MTG_SHADES_WIPE_FOLD shape). For CursesProvider::OffersCastNow: true = do NOT offer.
+//   * Jokulhaups, with no opposing artifact, creature (an animated land included) or land that is not indestructible;
+//   * Wildfire, with no opposing land and no opposing creature its 4 damage can reach (not indestructible, not
+//     protected from the spell). A creature its damage cannot kill alone still counts: Lightning Bolt in the same turn
+//     can finish it, so only an opponent with NO damageable creature at all is folded.
+// PROOF: the cast then changes nothing on the opponent's side, so it cannot advance the free-turn lock (FreeTurns.h reads
+// only the opposing lands, creatures and hand) nor deal damage to the opponent. Its remaining effects are the destruction
+// or sacrifice of our own permanents, 4 damage to our creatures, and the card plus {4}{R}{R} spent. Nothing in the
+// Curses 60 rewards any of that: no death / leave / sacrifice / landfall / cast / spells-cast watcher, no graveyard or
+// hand-size reader (Brainspoil only targets a creature, Kodama's Reach searches the LIBRARY, the Curses read only the
+// enchanted player). So not casting weakly dominates; the same plan without the wipe is in the list. Our own actions this
+// turn never give the opponent a permanent (no Orchard, no Donate in the list), so the root's answer holds for the turn.
+// CAVEAT (re-check on a list change): a death / cast / graveyard payoff added to the list breaks the proof.
+bool CursesWipeFoldOn()
+{
+    static const bool on = EnvOn("MTG_CURSES_WIPE_FOLD", true);   // DEFAULT ON; =0 always offers the land wipes
+    return on;
+}
+bool CursesWipeRemovesNothing(const GameState& s, int controller, const CardDefinition& def)
+{
+    const bool jok = def.params.destroy_all_artifacts_creatures_lands;
+    const bool wf  = def.params.each_player_sacrifices_lands > 0;
+    if ((!jok && !wf) || HumanPlayActive() || DecisionUnpruned() || !CursesWipeFoldOn()) { return false; }
+    if (controller != s.active_player_index) { return false; }
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index == controller) { continue; }
+        const bool indestructible = q.HasKeyword(Keyword::Indestructible);
+        if (jok && !indestructible
+            && (q.card.IsLand() || q.card.IsCreature() || q.is_animated || q.card.HasType(CardType::Artifact)))
+        { return false; }
+        if (wf && q.card.IsLand()) { return false; }
+        if (wf && def.params.damage_all_creatures > 0 && q.card.IsCreature() && !indestructible
+            && !SpellDamageBlockedByProtection(s, q, def.card))
+        { return false; }
+    }
+    return true;
+}
+
+// A land whose ONLY job on the battlefield is to tap for one mana with no side effect, and whose identity is its printed
+// colours and land types: the precondition of the keep-dominance below on both sides of a comparison. No counters or
+// attachments (an Utopia Sprawl host is its own class -- SacLandTwins), no creature, no ability beyond mana that Blood
+// Sun's classification calls ungated (a fetchland, a manland, a storage land: CardDefinition::land_ungated_ability), no
+// tap rider (pain, depletion, an Orchard Spirit, energy, a spend restriction), no changing land type.
+static const CardDefinition* CursesWipePlainManaLand(const GameState& s, int controller, const Permanent& p)
+{
+    if (p.controller_index != controller || !p.card.IsLand() || p.card.IsCreature() || p.is_animated
+        || !p.counters.empty() || p.aura_attached_to != 0 || p.equipped_to != 0 || p.def_absent)
+    { return nullptr; }
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.aura_attached_to == p.card.m_number || q.equipped_to == p.card.m_number) { return nullptr; }
+    }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+    if (d == nullptr || !d->land_ungated_ability.empty()) { return nullptr; }
+    const CardParams& q = d->params;
+    if (ManaProducedPerTap(*d) != 1 || q.tap_self_damage > 0 || q.tap_self_damage_any_mode
+        || q.tap_opponent_lifegain > 0 || q.taps_spawn_opp_token || q.enters_tapped_with_depletion > 0
+        || q.storage_land || q.domain_mana || q.colored_creature_only || q.creature_mana_only
+        || q.mana_only_spell_min_mv > 0 || q.mana_only_spell_or_x || q.energy_per_colored_tap > 0
+        || q.can_animate || q.chosen_color_adds_basic_land_type
+        || IsManaConversionSource(q) || IsPaySacSource(*d) || IsScaledManaLand(*d)
+        || d->card.m_subtypes.AllNonbasicLandTypes() || LandTypeChangedToIsland(s, p))
+    { return nullptr; }
+    return d;
+}
+// Does keeping `b` do everything keeping `a` does? Both plain mana lands (above); b makes every colour a makes
+// (EffectiveProducesFor), has every land type a has (LandHasSubtypeNow -- Forest is what Utopia Sprawl enchants), and can
+// tap whenever a can (!b.tapped || a.tapped).
+static bool CursesWipeKeeperCovers(const GameState& s, int controller, const Permanent& b, const CardDefinition& bd,
+                                   const Permanent& a, const CardDefinition& ad)
+{
+    if (b.tapped && !a.tapped) { return false; }
+    const std::vector<Color>& bc = EffectiveProducesFor(s, controller, bd, &b);
+    for (Color c : EffectiveProducesFor(s, controller, ad, &a))
+    { if (std::find(bc.begin(), bc.end(), c) == bc.end()) { return false; } }
+    for (const std::string& t : ad.card.m_subtypes) { if (!LandHasSubtypeNow(s, b, t)) { return false; } }
+    return true;
+}
+
+// (W2) WILDFIRE KEEP-DOMINANCE (MTG_CURSES_WILDFIRE_KEEP_FOLD, DEFAULT ON; =0 keeps the whole menu; a SOUND fold). For
+// CursesProvider::SpellLandSacrificeRestrict (the RESOLUTION board; battlefield indices). A pick P is dropped when some land
+// `a` it KEEPS and some land `b` it SACRIFICES satisfy "b strictly covers a as a keeper" (CursesWipeKeeperCovers one way
+// and not the other). PROOF: the swapped pick P' = P - b + a is in the menu (a's class has a copy left, and every class
+// multiset is generated), and it is weakly better: the victims float first, so a victim's mana this phase is the same
+// one unit either way, and the kept b can make every colour, fill every land type and tap whenever a could, for the rest
+// of the game. Nothing in the Curses pool rewards a land being basic or reads lands in a graveyard (the Lake of the Dead
+// fold-2 argument, ChooseSubtypeLandSacrifice, with the same disclosed caveat). Strict covering is a strict partial
+// order (a product of preorders), so the pick that maximises any linear extension over its kept lands is never dropped,
+// and the last pick is never dropped in any case. Worked example: keep 1 of {Overgrown Tomb, Forest, Swamp, Mountain x2}
+// -- "keep Forest" and "keep Swamp" drop (the Tomb covers both), "keep Tomb" and "keep Mountain" survive ({R} is not in
+// the Tomb). A -1 entry (a count-only virtual class) is never dominated nor dominating; the engine never passes one here.
+bool CursesWildfireKeepFoldOn()
+{
+    static const bool on = EnvOn("MTG_CURSES_WILDFIRE_KEEP_FOLD", true);   // DEFAULT ON; =0 keeps every pick
+    return on;
+}
+void CursesWipeKeepDominance(const GameState& s, int controller, int need, std::vector<std::vector<int>>& picks)
+{
+    (void)need;
+    if (picks.size() <= 1 || HumanPlayActive() || DecisionUnpruned() || !CursesWildfireKeepFoldOn()) { return; }
+    std::vector<int> lands;
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    {
+        const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+        if (p.controller_index == controller && p.card.IsLand()) { lands.push_back(i); }
+    }
+    auto strictly = [&](int bi, int ai) -> bool
+    {
+        if (bi < 0 || ai < 0) { return false; }
+        const Permanent& b = s.battlefield[static_cast<std::size_t>(bi)];
+        const Permanent& a = s.battlefield[static_cast<std::size_t>(ai)];
+        const CardDefinition* bd = CursesWipePlainManaLand(s, controller, b);
+        const CardDefinition* ad = CursesWipePlainManaLand(s, controller, a);
+        if (bd == nullptr || ad == nullptr) { return false; }
+        return CursesWipeKeeperCovers(s, controller, b, *bd, a, *ad)
+            && !CursesWipeKeeperCovers(s, controller, a, *ad, b, *bd);
+    };
+    std::vector<std::vector<int>> kept;
+    for (const std::vector<int>& pick : picks)
+    {
+        bool dominated = false;
+        for (int a : lands)
+        {
+            if (std::find(pick.begin(), pick.end(), a) != pick.end()) { continue; }   // a is sacrificed
+            for (int b : pick) { if (strictly(b, a)) { dominated = true; break; } }
+            if (dominated) { break; }
+        }
+        if (!dominated) { kept.push_back(pick); }
+    }
+    if (!kept.empty() && kept.size() < picks.size()) { picks = std::move(kept); }
+}
+
+// (W3) WILDFIRE VICTIM ORDER (ORDER only: every multiset stays offered; it sets the menu's FRONT -- the beyond-horizon
+// playout's, the d0 runner's and the human default). For CursesProvider::SpellLandSacrificeRanking: `base` is
+// DeckProvider::SpellLandSacrificeRanking's order (the Lotus ranking). Sacrificed first: tapped plain lands, then the
+// other plain lands, fewest colours first (a basic before a dual before Savage Lands); kept last: an uncracked fetchland
+// (it can still find any land type next turn) and an Utopia Sprawl host (two mana a tap). Stable within each band.
+std::vector<int> CursesWipeSacrificeRanking(const GameState& s, int controller, std::vector<int> base)
+{
+    auto band = [&](int i) -> int
+    {
+        const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+        const CardDefinition* d = CursesWipePlainManaLand(s, controller, p);
+        if (d == nullptr) { return 10; }   // fetchland, Sprawl host, any land with more to it
+        const int colours = static_cast<int>(EffectiveProducesFor(s, controller, *d, &p).size());
+        return (p.tapped ? 0 : 1) + 2 * std::min(colours, 4);
+    };
+    std::stable_sort(base.begin(), base.end(), [&](int a, int b) { return band(a) < band(b); });
+    return base;
+}
+
+// (W4) CAST ORDER AROUND THE LAND WIPES -- since the USER's order (2026-12-26) the FALLBACK for a card OUTSIDE the list
+// only: every listed card has its own rank in CursesListCastRank (Jokulhaups 1, Wildfire 2 -- "treat it the same as
+// Jokulhaups", USER 2026-12-26 -- ahead of everything). The ranks below apply only to a wipe / mana card the list does not
+// hold; the proofs still justify Reach 45 < sacrifice-wipe 50 < Birds 55 for such a card. Historical contract (2026-12-24):
+// for CursesProvider::CastOrderRank: returns true and sets `rank` for a land wipe
+// or a permanent mana producer; false leaves the card to CursesProvider's own rank, which must stay BELOW 40 for every
+// card the wipes are order-neutral against (the Curses -- they enchant a PLAYER and survive -- Lightning Bolt, Diabolic
+// Tutor, Brainspoil, Toxic Deluge: none leaves a permanent the wipes remove, and damage / -X/-X marked this turn stack
+// with Wildfire's 4 in either order).
+//   40  Jokulhaups.
+//   45  Kodama's Reach (a spell that puts a land onto the battlefield) and Utopia Sprawl (a land Aura): AFTER Jokulhaups,
+//       which would destroy the land they put / the Forest they enchant -- after it, paid from the float of the destroyed
+//       lands (ResolveDestroyAllArtifactsCreaturesLands floats every untapped land first), Reach's land survives, and a
+//       Sprawl is castable only on a Forest played or put after the wipe (else the plan drops it, which equals not
+//       casting it). BEFORE Wildfire: Reach before it adds one more land to choose the four victims from, and
+//       "sacrifice 4 of N+1" contains every outcome of "sacrifice 4 of N, then add the Reach land" at the same total
+//       mana; a Sprawl before it can enchant the Forest the pick then keeps (the same board as Sprawl after) and its
+//       extra mana can help pay. Weak dominance both ways.
+//   50  Wildfire.
+//   55  Birds of Paradise (a creature mana source): after BOTH wipes -- a Birds cast this turn is summoning-sick (no
+//       mana before the wipe) and dies to either (destroyed / 4 damage), while one cast after survives.
+// Jokulhaups and Wildfire in one main costs twelve mana; the two orders above are each the dominant one when only one
+// wipe is in the plan.
+bool CursesWipeCastOrderRank(const CardDefinition& def, int& rank)
+{
+    const CardParams& p = def.params;
+    if (p.destroy_all_artifacts_creatures_lands) { rank = 40; return true; }
+    if (p.each_player_sacrifices_lands > 0)      { rank = 50; return true; }
+    if (def.card.IsCreature() && !p.produces.empty()) { rank = 55; return true; }
+    if (p.is_land_aura
+        || (p.land_search_on_resolve && p.land_search_count > p.land_search_to_hand
+            && (def.card.IsInstant() || def.card.IsSorcery())))
+    { rank = 45; return true; }
+    return false;
+}
+// The opponent-only predicate the routing ORs into CursesProvider's signature (DetectDecisionProvider): a land wipe.
+bool CursesWipeSignature(const CardParams& p)
+{
+    return p.destroy_all_artifacts_creatures_lands || p.each_player_sacrifices_lands > 0;
+}
+
 // Blood Sun perf step: the nested round-win stop (DecisionProvider::NestedRoundWinStop's proof). Not a USER prune: an
 // identity fold, so it is NOT gated on MTG_BLOODSUN_USER_PRUNE; MTG_BLOODSUN_ROUND_WIN_STOP=0 restores the old order of
 // work (the A/B arm that shows the fold changes no win turn).
@@ -92298,4 +93277,2445 @@ TopDisposition CantripsProvider::TopDispositionPick(const GameState& s, const st
         out.top_order.assign(plan.keep.begin(),plan.keep.begin()+keep);
     }
     return out;
+}
+
+// ---- PlaneswalkersProvider -----------------------------------------------------------------------------------------
+bool PlaneswalkersProvider::CompactMainPlanActions() const
+{
+    // DEFAULT ON; =0 restores eager vectors. Exact representation, never a search restriction.
+    static const bool on = EnvOn("MTG_PW_COMPACT_ACTIONS", true);
+    return heurarm::Flag(heurarm::PW_COMPACT_ACTIONS, on);
+}
+
+// USER-amended buckets, 2026-12-27: mana, two walkers, one Season and one Oath; overflow only then sheds.
+// Duplicates are LIVE (a fresh walker can activate after the old one); surplus mana goes before them.
+// Revision history and provisional interpretation details: discard-bucket-drafts-curses-pw-triple.md.
+namespace pwbuckets
+{
+unsigned Mask(const std::vector<Color>& colors)
+{
+    unsigned out = 0;
+    for (Color c : colors) { if (c != Color::Colorless) { out |= 1u << static_cast<unsigned>(c); } }
+    return out;
+}
+std::array<int, 5> Pips(const CardDefinition& d)
+{
+    const ManaCost& m = d.card.m_mana_cost;
+    return {m.white, m.blue, m.black, m.red, m.green};
+}
+int FixedRank(const CardDefinition& d)
+{
+    // Every card in the shipped list has a distinct final tie-break, independent of hand order.
+    static const char* const order[] = {
+        "Ral Zarek", "Vraska the Unseen", "Sorin, Grim Nemesis", "Garruk, Primal Hunter", "Chandra Nalaar",
+        "Elspeth, Sun's Champion", "Gideon, Ally of Zendikar", "Oath of Nissa", "Ajani Vengeant",
+        "Nicol Bolas, Planeswalker", "Oko, Thief of Crowns", "Nissa, Voice of Zendikar", "Jace, the Mind Sculptor",
+        "Teferi, Time Raveler", "Narset, Parter of Veils", "Liliana of the Veil", "Kaya, Orzhov Usurper",
+        "Karn Liberated", "Doubling Season", "Birds of Paradise", "Interplanar Beacon", "Vivid Grove",
+        "Vivid Creek", "Vivid Crag", "Vivid Marsh", "Vivid Meadow", "Reflecting Pool", "Forest", "Island",
+        "Mountain", "Plains", "Swamp", "Selesnya Sanctuary", "Oath of Liliana"};
+    for (int i = 0; i < static_cast<int>(std::size(order)); ++i)
+    { if (d.card.m_name == order[i]) { return i; } }
+    return 100;
+}
+struct Source { unsigned mask = 0, walker_mask = 0; int yield = 0; bool land = false; };
+Source HandSource(const GameState& s, const CardDefinition& d)
+{
+    Source out;
+    out.land = d.card.IsLand();
+    if (!out.land && (!d.card.IsCreature() || d.params.produces.empty())) { return out; }
+    out.yield = std::max(1, d.params.produces_amount);
+    out.mask = Mask(d.params.produces);
+    if (d.params.etb_bounce_land || d.params.reflecting || d.params.fed_two_colors_walker_only)
+    {
+        bool other_land = false, backing = false, feeder = false;
+        unsigned backing_mask = 0;
+        for (const Permanent& q : s.battlefield)
+        {
+            if (q.controller_index != s.active_player_index || q.def_absent || q.pay_sac_eaten) { continue; }
+            const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+            if (!qd) { continue; }
+            feeder = feeder || !EffectiveProducesFor(s, s.active_player_index, *qd, &q, false).empty();
+            if (!q.card.IsLand()) { continue; }
+            other_land = true;
+            if (!qd->params.reflecting)
+            {
+                const auto& colors = EffectiveProducesFor(s, s.active_player_index, *qd, &q, false);
+                backing = backing || !colors.empty();
+                // Pool reflects the colours Beacon could produce, without its spending restriction.
+                backing_mask |= qd->params.fed_two_colors_walker_only ? 31u : Mask(colors);
+            }
+        }
+        for (const Card& q : s.players[s.active_player_index].hand)
+        {
+            const CardDefinition* qd = CardDatabase::Instance().LookupCached(q);
+            if (!qd || q.m_name == d.card.m_name || q.m_is_staged) { continue; }
+            feeder = feeder || !qd->params.produces.empty();
+            if (!q.IsLand()) { continue; }
+            other_land = true;
+            if (!qd->params.reflecting)
+            {
+                backing = backing || !qd->params.produces.empty();
+                backing_mask |= qd->params.fed_two_colors_walker_only ? 31u : Mask(qd->params.produces);
+            }
+        }
+        if (d.params.reflecting) { out.yield = backing ? 1 : 0; out.mask = backing_mask; }
+        if (d.params.etb_bounce_land && !other_land) { out.yield = 0; }
+        // Beacon's fed output converts a feeder; it never adds a second net mana source.
+        if (d.params.fed_two_colors_walker_only) { out.yield = 1; out.mask = 0; out.walker_mask = feeder ? 31u : 0u; }
+    }
+    out.walker_mask |= out.mask;
+    return out;
+}
+int BoardSources(const GameState& s)
+{
+    int out = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != s.active_player_index || p.def_absent || p.pay_sac_eaten) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (!d || (!p.card.IsLand() && !p.card.IsCreature())) { continue; }
+        if (!EffectiveProducesFor(s, s.active_player_index, *d, &p, false).empty())
+        { out += std::max(1, d->params.produces_amount); }
+    }
+    return out;
+}
+bool OnBoard(const GameState& s, const CardDefinition& d)
+{
+    return std::any_of(s.battlefield.begin(), s.battlefield.end(), [&](const Permanent& p)
+    { return p.controller_index == s.active_player_index && !p.def_absent && !p.pay_sac_eaten
+          && p.card.m_name == d.card.m_name; });
+}
+bool UltimateOnEntry(const GameState& s, const CardDefinition& d)
+{
+    if (d.params.loyalty_abilities.empty()) { return false; }
+    int cost = 0;
+    for (const auto& a : d.params.loyalty_abilities)
+    { if (a.effect != "restart_game_unmodelled") { cost = std::max(cost, -a.delta); } }
+    // Narset/Teferi's repeatable minus is not an ultimate; the duplicate promotion is the USER's
+    // Season-powered ultimate-on-arrival case, not merely a renewed loyalty activation.
+    return cost >= d.params.loyalty_start && cost > 0
+        && EntryLoyalty(s, s.active_player_index, d) > d.params.loyalty_start
+        && EntryLoyalty(s, s.active_player_index, d) >= cost;
+}
+} // namespace pwbuckets
+
+// The existing lock bound treats our whole library as reachable, overcounts mana, Seasons and
+// every strip capacity, and fails closed on unknown effects, borrowers and reachable extra turns.
+// Its FALSE result is therefore a certificate for this deck's closed card/token pool. The early
+// terminal/rule-disabled FALSE exits are NOT that proof, so exclude them and any already queued free
+// turn. Extra turns keep their existing kill-only scoring; this opt-in says nothing about them.
+bool PlaneswalkersProvider::FreeTurnImpossibleThisTurn(const GameState& s) const
+{
+    static const bool on = EnvOn("MTG_PW_KILL_ONLY_LOCK_BOUND", true); // DEFAULT ON; =0 original stand-down
+    if (!heurarm::Flag(heurarm::PW_KILL_ONLY_LOCK_BOUND, on) || s.active_player_index != 0
+        || !freeturn::RuleArmed(s) || !s.opponent_plays_lands || s.opponent_decked
+        || OpponentHasLost(s) || s.pending_free_turn || s.pending_extra_turns > 0 || !s.extra_turn_order.empty())
+    { return false; }
+    return !freeturn::LockReachableThisTurn(s);
+}
+
+bool PlaneswalkersProvider::BucketDiscardOn()
+{
+    static const bool on = EnvOn("MTG_PW_BUCKET_DISCARD", true); // DEFAULT ON; =0 generic ranking
+    return heurarm::Flag(heurarm::PW_BUCKET_DISCARD, on);
+}
+bool PlaneswalkersProvider::CleanupDiscardShedStable() const { return !BucketDiscardOn(); }
+bool PlaneswalkersProvider::ShipsBucketBottoming(const GameState& s) const
+{
+    static const bool on = EnvOn("MTG_PW_BUCKET_BOTTOM", true); // DEFAULT ON; =0 trial rollouts
+    return heurarm::Flag(heurarm::PW_BUCKET_BOTTOM, on) && HasCleanupDiscardPolicy(s);
+}
+int PlaneswalkersProvider::BucketCardRank(const GameState& s, const CardDefinition& d)
+{
+    const int rank = pwbuckets::FixedRank(d) * 10 + 10;
+    if (d.card.m_name == "Narset, Parter of Veils" && pwbuckets::BoardSources(s) >= 6) { return 55; }
+    if (d.card.m_name == "Chandra Nalaar" && pwbuckets::UltimateOnEntry(s, d)
+        && s.players[1 - s.active_player_index].life <= 10)
+    {
+        // Use the shared spell bill: Oath and Beacon have different colour permissions.
+        if (AvailableManaPool(s).CanPay(EffectiveSpellCost(d, s))) { return 0; }
+    }
+    return rank;
+}
+
+std::vector<int> PlaneswalkersProvider::BucketShedOrder(const GameState& s)
+{
+    const int me = s.active_player_index;
+    const auto& hand = s.players[me].hand;
+    const int n = static_cast<int>(hand.size());
+    std::vector<const CardDefinition*> defs(n);
+    std::vector<pwbuckets::Source> sources(n);
+    std::vector<int> lands, birds, walkers, seasons, oaths, other, dead;
+    int board_lands = 0, board_sources = pwbuckets::BoardSources(s);
+    bool season_board = false, oath_board = false;
+    std::array<int, 5> supply{}, walker_supply{};
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent || p.pay_sac_eaten) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (!d) { continue; }
+        board_lands += p.card.IsLand();
+        season_board = season_board || d->params.doubles_counters;
+        oath_board = oath_board || d->params.walker_spells_any_color_mana;
+        unsigned mask = pwbuckets::Mask(EffectiveProducesFor(s, me, *d, &p, false));
+        const unsigned walker_mask = d->params.fed_two_colors_walker_only && board_sources > 1 ? 31u : mask;
+        for (int c = 0; c < 5; ++c)
+        {
+            if (mask & (1u << c)) { ++supply[c]; }
+            if (walker_mask & (1u << c)) { ++walker_supply[c]; }
+        }
+    }
+    for (int i = 0; i < n; ++i)
+    {
+        if (hand[i].m_is_staged) { continue; } // shared ranking protects staged cards
+        defs[i] = CardDatabase::Instance().LookupCached(hand[i]);
+        const CardDefinition* d = defs[i];
+        if (!d) { other.push_back(i); continue; }
+        sources[i] = pwbuckets::HandSource(s, *d);
+        if (d->card.IsLand()) { (sources[i].yield ? lands : dead).push_back(i); }
+        else if (d->card.IsCreature() && !d->params.produces.empty()) { birds.push_back(i); }
+        else if (d->card.HasType(CardType::Planeswalker)) { walkers.push_back(i); }
+        else if (d->params.doubles_counters) { seasons.push_back(i); }
+        else if (d->params.walker_spells_any_color_mana) { oaths.push_back(i); }
+        else { other.push_back(i); }
+    }
+    std::array<int, 5> all_supply = supply, all_walker_supply = walker_supply;
+    int total_sources = board_sources;
+    for (int i = 0; i < n; ++i)
+    {
+        total_sources += sources[i].yield;
+        for (int c = 0; c < 5; ++c)
+        {
+            if (sources[i].mask & (1u << c)) { ++all_supply[c]; }
+            if (sources[i].walker_mask & (1u << c)) { ++all_walker_supply[c]; }
+        }
+    }
+    const bool fixes_walkers = oath_board || !oaths.empty();
+    auto distance = [&](int i)
+    {
+        int out = std::max(0, defs[i]->card.m_mana_cost.ManaValue() - total_sources);
+        const bool walker = defs[i]->card.HasType(CardType::Planeswalker);
+        if (!fixes_walkers || !walker)
+        {
+            const auto need = pwbuckets::Pips(*defs[i]);
+            const auto& available = walker ? all_walker_supply : all_supply;
+            for (int c = 0; c < 5; ++c) { out += std::max(0, need[c] - available[c]); }
+        }
+        return out;
+    };
+    auto tie = [&](int i)
+    { return std::make_tuple(defs[i] ? pwbuckets::FixedRank(*defs[i]) : 100, hand[i].m_name.str(), hand[i].m_number); };
+    std::vector<std::string> seen;
+    std::vector<bool> low_duplicate(n, false);
+    std::vector<int> ordered_walkers;
+    while (!walkers.empty())
+    {
+        auto key = [&](int i)
+        {
+            const bool duplicate = pwbuckets::OnBoard(s, *defs[i])
+                || std::find(seen.begin(), seen.end(), hand[i].m_name.str()) != seen.end();
+            const bool low_duplicate = duplicate && !pwbuckets::UltimateOnEntry(s, *defs[i]);
+            return std::make_tuple(low_duplicate, distance(i), BucketCardRank(s, *defs[i]), tie(i));
+        };
+        auto pick = std::min_element(walkers.begin(), walkers.end(), [&](int a, int b) { return key(a) < key(b); });
+        low_duplicate[*pick] = std::get<0>(key(*pick));
+        ordered_walkers.push_back(*pick); seen.push_back(hand[*pick].m_name.str()); walkers.erase(pick);
+    }
+    // Colour coverage is for the two kept walkers plus Season/Oath. Oath erases walker colour distance only.
+    std::array<int, 5> need{}, walker_need{};
+    auto add_need = [&](int i, std::array<int, 5>& target)
+    {
+        const auto pips = pwbuckets::Pips(*defs[i]);
+        for (int c = 0; c < 5; ++c) { target[c] = std::max(target[c], pips[c]); }
+    };
+    if (!fixes_walkers)
+    { for (std::size_t k = 0; k < std::min<std::size_t>(2, ordered_walkers.size()); ++k) { add_need(ordered_walkers[k], walker_need); } }
+    if (!seasons.empty()) { add_need(seasons.front(), need); }
+    if (!oaths.empty() || !birds.empty()) { need[4] = std::max(need[4], 1); }
+    std::vector<int> mana_keep, mana_extra;
+    int source_count = board_sources;
+    auto mana_pick = [&](std::vector<int> pool, int quota)
+    {
+        while (!pool.empty())
+        {
+            auto key = [&](int i)
+            {
+                int cover = 0;
+                for (int c = 0; c < 5; ++c)
+                { if (((sources[i].mask & (1u << c)) && supply[c] < need[c])
+                    || ((sources[i].walker_mask & (1u << c)) && walker_supply[c] < walker_need[c])) { ++cover; } }
+                return std::make_tuple(-cover, tie(i));
+            };
+            auto pick = std::min_element(pool.begin(), pool.end(), [&](int a, int b) { return key(a) < key(b); });
+            const int i = *pick; pool.erase(pick);
+            bool color_needed = false;
+            for (int c = 0; c < 5; ++c)
+            { color_needed = color_needed || ((sources[i].mask & (1u << c)) && supply[c] < need[c])
+                    || ((sources[i].walker_mask & (1u << c)) && walker_supply[c] < walker_need[c]); }
+            if (quota > 0 || color_needed)
+            {
+                mana_keep.push_back(i); --quota; source_count += sources[i].yield;
+                for (int c = 0; c < 5; ++c)
+                {
+                    if (sources[i].mask & (1u << c)) { ++supply[c]; }
+                    if (sources[i].walker_mask & (1u << c)) { ++walker_supply[c]; }
+                }
+            }
+            else { mana_extra.push_back(i); }
+        }
+    };
+    const int land_quota = std::max(std::max(0, 5 - board_lands), board_lands < 3 ? 2 : 0);
+    // The six-source parent quota is fungible: no Birds means an extra land, and a shortage of lands
+    // may keep more than the preferred two Birds. Sub-quotas express the mix, never a hard loss of mana.
+    mana_pick(lands, birds.empty() ? std::max(land_quota, 6 - board_sources) : land_quota);
+    mana_pick(birds, std::max(0, 6 - source_count));
+
+    std::vector<int> keep = mana_keep;
+    const std::size_t floor = std::min<std::size_t>(2, ordered_walkers.size());
+    keep.insert(keep.end(), ordered_walkers.begin(), ordered_walkers.begin() + floor);
+    int season = !season_board && !seasons.empty() ? seasons.front() : -1;
+    int oath = !oath_board && !oaths.empty() ? oaths.front() : -1;
+    if (season >= 0) { keep.push_back(season); }
+    if (oath >= 0) { keep.push_back(oath); }
+    std::vector<int> live_extra(ordered_walkers.begin() + floor, ordered_walkers.end());
+    for (int i : seasons) { if (i != season) { live_extra.push_back(i); } }
+    for (int i : oaths) { if (i != oath) { live_extra.push_back(i); } }
+    std::sort(live_extra.begin(), live_extra.end(), [&](int a, int b)
+    {
+        auto key = [&](int i)
+        {
+            const bool duplicate = low_duplicate[i];
+            return std::make_tuple(duplicate, distance(i), BucketCardRank(s, *defs[i]), tie(i));
+        };
+        return key(a) < key(b);
+    });
+    std::sort(mana_extra.begin(), mana_extra.end(), [&](int a, int b) { return tie(a) < tie(b); });
+    std::sort(other.begin(), other.end(), [&](int a, int b) { return tie(a) < tie(b); });
+    std::sort(dead.begin(), dead.end(), [&](int a, int b) { return tie(a) < tie(b); });
+    std::vector<int> shed = dead;
+    shed.insert(shed.end(), other.rbegin(), other.rend());
+    shed.insert(shed.end(), mana_extra.rbegin(), mana_extra.rend());
+    shed.insert(shed.end(), live_extra.rbegin(), live_extra.rend());
+    shed.insert(shed.end(), keep.rbegin(), keep.rend());
+    return shed;
+}
+std::vector<int> PlaneswalkersProvider::CleanupDiscardShedOrder(
+    const GameState& s, const std::vector<std::string>* required_pieces) const
+{
+    if (!BucketDiscardOn()) { return DeckProvider::CleanupDiscardShedOrder(s, required_pieces); }
+    return CleanupDiscardRankingWithOrder(s, required_pieces, BucketShedOrder(s));
+}
+std::vector<int> PlaneswalkersProvider::CleanupDiscardCandidates(
+    const GameState& s, const std::vector<std::string>* required_pieces) const
+{
+    if (!BucketDiscardOn()) { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
+    auto out = CleanupDiscardShedOrder(s, required_pieces);
+    // TESTING ONLY: Stage 5i grades the bucket's first pick against EVERY legal searched shed.
+    // Normal play keeps one candidate; a one-candidate evidence trace cannot grade the policy.
+    static const bool fan = EnvOn("MTG_PW_DISCARD_FAN"); // DEFAULT OFF; never set in production play
+    if (heurarm::Flag(heurarm::PW_DISCARD_FAN, fan))
+    {
+        // The generic ranking keeps staged cards LAST as a fallback; the legacy evidence
+        // executor trials every returned index, so exclude those exiled objects altogether.
+        const auto& hand = s.players[s.active_player_index].hand;
+        out.erase(std::remove_if(out.begin(), out.end(), [&](int i)
+        { return hand[static_cast<std::size_t>(i)].m_is_staged; }), out.end());
+    }
+    else if (out.size() > 1) { out.resize(1); }
+    return out;
+}
+
+std::vector<int> PlaneswalkersProvider::EtbDigCandidates(const GameState& s, int controller,
+                                                         const std::vector<Card>& examined,
+                                                         const std::vector<int>& legal) const
+{
+    // Lands we already have (battlefield + hand): "short" below 5 -- the list's walkers cost 3-7, Karn 7. An ORDER only;
+    // every legal name stays in the list, so the searched axis still reaches each.
+    int lands = 0;
+    for (const Permanent& q : s.battlefield)
+    { if (q.controller_index == controller && q.card.IsLand()) { ++lands; } }
+    if (controller >= 0 && controller < static_cast<int>(s.players.size()))
+    { for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand) { if (c.IsLand()) { ++lands; } } }
+    const bool short_lands = lands < 5;
+    auto rank = [&](int i) -> int
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(examined[static_cast<std::size_t>(i)]);
+        const Card& c = d ? d->card : examined[static_cast<std::size_t>(i)];
+        if (c.HasType(CardType::Planeswalker)) { return 0; }
+        if (c.IsLand())                        { return short_lands ? 1 : 3; }
+        return 2;   // creature (Birds of Paradise)
+    };
+    std::vector<int> out;
+    for (int i : legal)
+    {
+        if (i < 0 || i >= static_cast<int>(examined.size())) { continue; }
+        bool seen = false;
+        for (int j : out)
+        { if (examined[static_cast<std::size_t>(j)].m_name == examined[static_cast<std::size_t>(i)].m_name) { seen = true; break; } }
+        if (!seen) { out.push_back(i); }
+    }
+    std::stable_sort(out.begin(), out.end(), [&](int a, int b) { return rank(a) < rank(b); });
+    return out;
+}
+
+// THE LOCK-CLOSE GATE (Planeswalkers batch E, USER rulings 15 / 16, 2026-12-26). The USER: "I would normally prune those
+// because they are insignificant compared to using the ultimate, but I guess we can detect if we are getting close and use
+// them on that turn." / "it seems better to prune, though I agree that keeping them locked out is worth trying if they are
+// locked or getting locked this turn." So Chandra Nalaar -X, Sorin, Grim Nemesis -X and Vraska the Unseen -3 at an
+// OPPONENT permanent (CollectedActionAllowed) and Jace, the Mind Sculptor +2 at the opponent (OffersLoyaltyTargetPlayer)
+// are offered ONLY on a turn where freeturn::LockReachableThisTurn is true -- the opponent is locked already or the lock
+// can complete this turn (src/core/FreeTurns.h: an upper bound, so FALSE proves no line this turn completes the lock).
+// A USER-RULED LOSSY PRUNE, not a soundness fold: on a not-close turn it also drops these abilities' value for a lock on a
+// LATER turn, and Sorin -X's life (the N of his own -9). Never in human play (the hooks are not consulted there) or under
+// MTG_UNPRUNED. MTG_PW_LOCK_CLOSE_GATE (EnvOn, DEFAULT ON; =0 enumerates them every turn, the batch C2 menu).
+static bool PwLockCloseGateOn()
+{
+    static const bool on = EnvOn("MTG_PW_LOCK_CLOSE_GATE", true);   // DEFAULT ON (USER rulings 15 / 16); =0 disables
+    return on;
+}
+// BATCH F (USER ruling 5, 2026-12-26): "I think it makes sense except that Bolas steals the creature which gives us an
+// attacker, Karn can hit any permanent so we should only bound it if we are far off from locking them. Teferi draws a card
+// and shouldn't be bounded for that reason. The rest seem to fit the criteria. We might want to make it slightly less
+// aggressive than locking this turn, locking next turn is possibly okay, but we could test both options."
+//   * The gate now also covers Kaya, Orzhov Usurper -1 and Jace, the Mind Sculptor -1 at an opponent permanent, Liliana of
+//     the Veil -2 at the opponent (OffersLoyaltyTargetPlayer) and Elspeth, Sun's Champion -3 (no target; enumerated only
+//     when an opponent creature has power >= 4 -- its only gain is that removal: our own big creatures dying is a loss).
+//     NOT gated: Nicol Bolas, Planeswalker -2 (the steal is an attacker), Teferi, Time Raveler -3 (it draws a card).
+//   * THE WINDOW (MTG_PW_LOCK_CLOSE_WINDOW, an integer, DEFAULT 1): 1 = the lock must be reachable THIS turn
+//     (freeturn::LockReachableThisTurn, the batch E gate); 2 = by the end of the opponent's turn after our NEXT turn
+//     (freeturn::LockReachableByNextTurn) -- the USER's "slightly less aggressive" option. Values <= 1 read as 1, >= 2 as
+//     2. Default stays 1 until the window A/B (docs/design/analysis-Planeswalkers.md, batch F) -- the USER: "we could test
+//     both options".
+//   * Karn Liberated -3 at an opponent permanent (land or nonland) is bounded only when "far off": offered whenever
+//     freeturn::LockReachableByNextTurn is TRUE, WHATEVER the window lever says (the agent's reading of "far off",
+//     surfaced to the USER).
+static int g_pw_lock_window_test_override = 0;   // unit tests only (PlaneswalkersProvider::SetLockCloseWindowForTest)
+static int PwLockCloseWindowOf(const char* value)
+{
+    if (value == nullptr || *value == '\0') { return 1; }
+    return std::atoi(value) >= 2 ? 2 : 1;
+}
+static int PwLockCloseWindow()
+{
+    if (g_pw_lock_window_test_override != 0) { return g_pw_lock_window_test_override; }
+    // Value-carrying flag (coding-conventions rule 3): DEFAULT 1 (this turn); 2 = by our next turn.
+    static const int w = PwLockCloseWindowOf(std::getenv("MTG_PW_LOCK_CLOSE_WINDOW"));
+    // Per-job override for a pooled A/B (heurarm slot PW_LOCK_CLOSE_WINDOW: true = 2, false = 1; unset = the env value).
+    const std::int8_t o = heurarm::t_arm[static_cast<int>(heurarm::PW_LOCK_CLOSE_WINDOW)];
+    return o < 0 ? w : (o != 0 ? 2 : 1);
+}
+void PlaneswalkersProvider::SetLockCloseWindowForTest(int window) { g_pw_lock_window_test_override = window; }
+int PlaneswalkersProvider::LockCloseWindow() { return PwLockCloseWindow(); }
+int PlaneswalkersProvider::LockCloseWindowOf(const char* value) { return PwLockCloseWindowOf(value); }
+// Is a window-gated ability offered at this state? (The gate's on/off switch is checked by the caller.)
+static bool PwLockWindowOpen(const GameState& s)
+{
+    return PwLockCloseWindow() >= 2 ? freeturn::LockReachableByNextTurn(s) : freeturn::LockReachableThisTurn(s);
+}
+bool PlaneswalkersProvider::OffersLoyaltyTargetPlayer(const GameState& s, const CardDefinition& walker,
+                                                      int ability_index, int player_target) const
+{
+    if (ability_index < 0 || ability_index >= static_cast<int>(walker.params.loyalty_abilities.size())) { return true; }
+    const std::string& eff = walker.params.loyalty_abilities[static_cast<std::size_t>(ability_index)].effect;
+    // BATCH C1 PRUNE OF THE OPPONENT (the only one): Jace, the Mind Sculptor +2 at the opponent is dropped unless the
+    // free-turn rule is armed (freeturn::RuleArmed). Without it the opponent never draws and nothing reads the order of
+    // its library, so looking at / bottoming its top card resolves exactly like keeping our own top card on top (+2
+    // loyalty, nothing else) -- the self line's "keep" variant covers it. Under the rule the opponent's draws decide the
+    // lock (a land or a creature off its top breaks it), so the opponent line is searched.
+    // BATCH E (USER ruling 16, 2026-12-26: "it seems better to prune, though I agree that keeping them locked out is worth
+    // trying if they are locked or getting locked this turn"): under the rule, the opponent line is ALSO dropped on a turn
+    // where the lock cannot complete (freeturn::LockReachableThisTurn false -- the provider's lock-close gate,
+    // MTG_PW_LOCK_CLOSE_GATE, DEFAULT ON). The bottom only changes which card the opponent draws, which matters to no
+    // reader but the lock (its draws are never cast); on a turn the lock cannot complete it is the USER's "insignificant".
+    if (player_target != 0)
+    {
+        if (eff == "look_top_target_player_may_bottom")
+        { return freeturn::RuleArmed(s) && (!PwLockCloseGateOn() || PwLockWindowOpen(s)); }
+        // BATCH F (USER ruling 5): Liliana of the Veil -2 at the opponent (it sacrifices a creature) -- creature removal
+        // the USER put under the same gate.
+        if (eff == "target_player_sacrifices_creature") { return !PwLockCloseGateOn() || PwLockWindowOpen(s); }
+        return true;   // every other opponent line is searched
+    }
+    // BATCH B1 PRUNE: the SELF target of a damage / land-destruction ability is dropped -- Ajani Vengeant -2 and Ral
+    // Zarek -2 (3 damage to us; Ajani's +3 life comes either way), Ajani -7 (destroy all OUR lands), Chandra Nalaar +1
+    // (1 damage to us) and -8 (10 damage to us and each of our creatures). Each self line is the opponent line with a
+    // pure loss for us and no gain for the opponent to undo.
+    // SOUND WHILE: the opponent is the passive goldfish (it never gains from our board shrinking), AND nothing in the
+    // list rewards our own life loss, damage dealt to us, our creatures dying or our lands going to the graveyard
+    // (checked 2026-12-24: no self-damage payoff, no death / landfall-from-graveyard / "lands to graveyard" watcher in
+    // decks/Planeswalkers). A card that adds such a payoff (a Lich, a Spirit of the Labyrinth-type lifegain-from-damage
+    // trigger, a land-recursion engine, a dies-trigger creature worth killing) makes it UNSOUND -- drop the prune then.
+    if (eff == "damage_any_target_gain_life" || eff == "damage_any_target" || eff == "destroy_all_lands_target_player"
+        || eff == "damage_target_player" || eff == "damage_target_player_and_creatures")
+    { return false; }
+    // BATCH C1 PRUNE (2026-12-24), the SELF target of: Karn Liberated +4 (we exile a card from our own hand), Kaya -5 (N
+    // damage to us and N life back: a no-op for -5 loyalty, while the opponent line deals N), Jace -12 (we exile our
+    // own library: we lose at our next draw), Liliana -2 (we sacrifice our own creature), Liliana -6 (our own piles;
+    // it resolves as nothing, the ability's loyalty for no effect). Each self line is a pure loss beside the opponent
+    // line or beside not activating. SOUND WHILE the same conditions as the B1 prune hold (no payoff for our cards
+    // leaving the hand / library, our creatures dying or our permanents being sacrificed -- checked 2026-12-24 against
+    // decks/Planeswalkers; no madness / "exiled from hand" / death / sacrifice watcher). Jace +2 at us is searched.
+    if (eff == "target_player_exiles_hand_card" || eff == "damage_target_player_owned_exile_gain"
+        || eff == "exile_library_shuffle_hand_in" || eff == "target_player_sacrifices_creature"
+        || eff == "separate_piles_target_player_sacrifices")
+    { return false; }
+    return true;
+}
+
+// BATCH F (USER ruling 6, 2026-12-26): "Hmm +3 is a bit tricky because if we don't have the targets we cannot activate it.
+// It might be worth considering the +3 to destroy a land or sprawl if that is the last one required to ultimate next turn.
+// The rest are fine." Refined (USER, same day): "For 6. Bolas' +3 I would try to prune that heuristically just a little.
+// For example picking a land or other permanent we don't need first. Choosing an option that produces fewer colours if we
+// have to choose."
+// WHEN: Nicol Bolas, Planeswalker +3 ("destroy target noncreature permanent") may be aimed at one of OUR noncreature
+// permanents ONLY when (a) no opponent noncreature permanent exists (the engine asks this hook only then: otherwise the
+// +3 is activatable at an opponent target and an own target is a pure loss) and (b) the +3 makes the ultimate payable next
+// turn: loyalty < U <= loyalty + 3, U = the ultimate's cost (the largest minus: 9). Doubling Season never doubles a + COST
+// (SpellEffects.h, the borrowed-cost note), so +3 adds exactly 3.
+// WHICH (a provider ORDER + light PRUNE of the engine's own-class list -- a heuristic, USER-requested):
+//   "needed colours" = every coloured pip of the walker cards in our HAND (held walkers we may cast next turn); none while
+//   an Oath of Nissa of ours stays (walker spells then spend mana as any colour). A candidate is UNSAFE when, without it
+//   (and any Aura on it), no other mana source of ours (land, mana creature, mana rock, Aura on a land) produces some
+//   needed colour. THE "EXTRA" OATH OF NISSA (USER, same day: "An extra Oath of Nissa is probablly the first target." /
+//   "I guess extra in this context could mean that we are casting one or have an extra one in hand. That actually might
+//   suggest a case where we want to cast it late." / "Having it in hand might not be enough, though. Casting it in the plan
+//   would be an option that would make it more of an obvious choice." / "Yes, the extra Oath of NIssa should be cast after
+//   using +3." / "2. I would allow it in one step. Essentially extra Oath of Nissa go after Bolas' ability whereas the
+//   first goes before."): with an Oath of Nissa on our battlefield, a plan's Oath of Nissa cast from hand runs right AFTER
+//   Bolas' activation (CastFollowsActivation below), so the +3 can take the on-board Oath and the cast replaces it -- the
+//   legend rule (EffectHandler::Resolve runs EnforceLegendRule) would otherwise cost a copy anyway. These options are
+//   emitted per activation before any plan is composed, so "a plan that casts the extra Oath" is approximated by "a copy is
+//   in our hand": the on-board Oath class is then PREPENDED (searched FIRST) ahead of the general rule's classes, which
+//   all stay. That only ADDS an option -- every plan with or without the cast is still composed and scored, so a plan
+//   that destroys the Oath and does not recast it is the search's to reject. Without a copy in hand the on-board Oath is
+//   ranked by the general rule below. Tiers:
+//   0 = a permanent we don't need: an Oath of Nissa whose any-colour mana no held walker needs (or with no
+//   walker card left in hand or library), or a land / land Aura whose colours other sources still cover; 1 = any other
+//   land / land Aura; 2 = any other nonland permanent (Doubling Season, a needed Oath, Oath of Liliana's end-step Zombie,
+//   another walker: their
+//   statics / loyalty still matter). Order: safe first, then tier, then FEWER colours produced, then battlefield order.
+//   THE CUT ("just a little"): the best TWO safe classes; a tier-2 class rides along only when no tier-0/1 class is safe;
+//   when no candidate is safe, the single best (the cheapest to lose: lowest tier, fewest colours). So at least one option
+//   always stays when the activation is allowed. Every kept class is SEARCHED.
+// MTG_UNPRUNED lifts (b) and the cut (every class, unordered); human play never asks (the person picks at resolution).
+static bool PwOwnPlusTargetAllowed(const CardDefinition& walker, int ability_index, int loyalty)
+{
+    if (ability_index < 0 || ability_index >= static_cast<int>(walker.params.loyalty_abilities.size())) { return false; }
+    const CardParams::LoyaltyAbilityParam& ab = walker.params.loyalty_abilities[static_cast<std::size_t>(ability_index)];
+    if (ab.effect != "destroy_target_noncreature_permanent" || ab.delta <= 0) { return false; }
+    if (DecisionUnpruned()) { return true; }
+    int ult = 0;
+    for (const CardParams::LoyaltyAbilityParam& o : walker.params.loyalty_abilities) { ult = std::max(ult, -o.delta); }
+    return ult > 0 && loyalty < ult && loyalty + ab.delta >= ult;
+}
+std::vector<int> PlaneswalkersProvider::OwnPermanentLoyaltyTargets(const GameState& s, const CardDefinition& walker,
+                                                                   int ability_index, int loyalty,
+                                                                   const std::vector<int>& reps) const
+{
+    if (reps.empty() || !PwOwnPlusTargetAllowed(walker, ability_index, loyalty)) { return {}; }
+    if (DecisionUnpruned()) { return reps; }
+    const int me = s.active_player_index;
+    const CardDatabase& db = CardDatabase::Instance();
+    auto colour_mask = [](const CardDefinition* d) {
+        unsigned m = 0;
+        if (d == nullptr) { return m; }
+        for (Color c : d->params.produces) { if (c != Color::Colorless) { m |= 1u << static_cast<int>(c); } }
+        return m;
+    };
+    auto find = [&](int number) -> const Permanent* {
+        for (const Permanent& q : s.battlefield) { if (q.card.m_number == number) { return &q; } }
+        return nullptr;
+    };
+    auto on_land = [&](const Permanent& q) {
+        const Permanent* h = q.aura_attached_to != 0 ? find(q.aura_attached_to) : nullptr;
+        return h != nullptr && h->card.IsLand();
+    };
+    auto is_source = [&](const Permanent& q, const CardDefinition* d) {
+        if (d == nullptr) { return false; }
+        return q.card.IsLand() || d->tmpl == CardTemplate::ManaDork || d->params.mana_rock || on_land(q);
+    };
+    bool walker_in_hand_or_library = false;
+    unsigned hand_need = 0;
+    for (const Card& c : s.players[static_cast<std::size_t>(me)].hand)
+    {
+        if (!c.HasType(CardType::Planeswalker)) { continue; }
+        walker_in_hand_or_library = true;
+        const ManaCost& mc = c.m_mana_cost;
+        if (mc.white > 0) { hand_need |= 1u << static_cast<int>(Color::White); }
+        if (mc.blue  > 0) { hand_need |= 1u << static_cast<int>(Color::Blue); }
+        if (mc.black > 0) { hand_need |= 1u << static_cast<int>(Color::Black); }
+        if (mc.red   > 0) { hand_need |= 1u << static_cast<int>(Color::Red); }
+        if (mc.green > 0) { hand_need |= 1u << static_cast<int>(Color::Green); }
+    }
+    for (const Card& c : s.players[static_cast<std::size_t>(me)].library)
+    { if (c.HasType(CardType::Planeswalker)) { walker_in_hand_or_library = true; break; } }
+    struct Cand { int number; bool safe; int tier; int colours; int order; };
+    std::vector<Cand> cands;
+    for (int r : reps)
+    {
+        const Permanent* t = find(r);
+        if (t == nullptr || t->controller_index != me) { continue; }
+        const CardDefinition* td = t->def_absent ? nullptr : db.LookupCached(t->card);
+        // What is left without it (and without an Aura on it).
+        unsigned rest = 0;
+        bool oath_stays = false;
+        for (const Permanent& q : s.battlefield)
+        {
+            if (q.controller_index != me || q.card.m_number == r || q.aura_attached_to == r) { continue; }
+            const CardDefinition* qd = q.def_absent ? nullptr : db.LookupCached(q.card);
+            if (qd != nullptr && qd->params.walker_spells_any_color_mana) { oath_stays = true; }
+            if (is_source(q, qd)) { rest |= colour_mask(qd); }
+        }
+        const unsigned need = oath_stays ? 0u : hand_need;
+        const unsigned own = is_source(*t, td) ? colour_mask(td) : 0u;
+        Cand c;
+        c.number = r;
+        c.safe = (need & ~rest) == 0;
+        const bool landish = t->card.IsLand() || on_land(*t);
+        const bool oath = td != nullptr && !landish && td->params.walker_spells_any_color_mana;
+        if (oath && (c.safe || !walker_in_hand_or_library)) { c.tier = 0; }   // its static has nothing to do
+        else if (landish) { c.tier = (own & ~rest) == 0 ? 0 : 1; }
+        else { c.tier = 2; }
+        c.colours = std::popcount(own);
+        c.order = static_cast<int>(cands.size());
+        cands.push_back(c);
+    }
+    if (cands.empty()) { return {}; }
+    std::stable_sort(cands.begin(), cands.end(), [](const Cand& a, const Cand& b) {
+        if (a.safe != b.safe) { return a.safe; }
+        if (a.tier != b.tier) { return a.tier < b.tier; }
+        if (a.colours != b.colours) { return a.colours < b.colours; }
+        return a.order < b.order;
+    });
+    std::vector<int> out;
+    if (!cands.front().safe) { out.push_back(cands.front().number); }
+    else
+    {
+        const bool better_than_tier2 = cands.front().tier < 2;
+        for (const Cand& c : cands)
+        {
+            if (!c.safe || static_cast<int>(out.size()) >= 2) { break; }
+            if (better_than_tier2 && c.tier >= 2) { continue; }
+            out.push_back(c.number);
+        }
+    }
+    // THE EXTRA OATH (see the header note): a copy of an on-board Oath of Nissa in our hand -> that Oath's class FIRST.
+    if (DefersCastsPastActivations())
+    {
+        for (const Cand& c : cands)
+        {
+            const Permanent* t = find(c.number);
+            const CardDefinition* td = (t == nullptr || t->def_absent) ? nullptr : db.LookupCached(t->card);
+            if (td == nullptr || !td->params.walker_spells_any_color_mana || t->card.IsLand()) { continue; }
+            bool copy_in_hand = false;
+            for (const Card& h : s.players[static_cast<std::size_t>(me)].hand)
+            { if (h.m_name == t->card.m_name) { copy_in_hand = true; break; } }
+            if (!copy_in_hand) { continue; }
+            out.erase(std::remove(out.begin(), out.end(), c.number), out.end());
+            out.insert(out.begin(), c.number);
+            break;
+        }
+    }
+    return out;
+}
+
+// See the header and the OwnPermanentLoyaltyTargets note above. WHEN: the cast is an Oath of Nissa (the
+// walker_spells_any_color_mana card) AND an Oath of Nissa of ours is already on the battlefield (this copy is the
+// "extra" one) AND `act` is a Nicol Bolas, Planeswalker loyalty activation of ours. Then the cast runs right after that
+// activation. With no Oath on board the cast is the "first" Oath and stays in the cast section (before every activation:
+// its any-colour mana then serves the walkers the same plan casts).
+bool PlaneswalkersProvider::DefersCastsPastActivations() const
+{
+    static const bool on = EnvOn("MTG_PW_EXTRA_OATH_LATE", true);   // DEFAULT ON; =0 casts the extra Oath in the cast section
+    return heurarm::Flag(heurarm::PW_EXTRA_OATH_LATE, on);           // per-job override (pooled A/B arms)
+}
+bool PlaneswalkersProvider::CastFollowsActivation(const GameState& s, const CardDefinition& cast, const Action& act) const
+{
+    if (!DefersCastsPastActivations() || act.kind != Action::Kind::ActivateLoyalty
+        || !cast.params.walker_spells_any_color_mana || cast.card.IsLand())
+    { return false; }
+    const int me = s.active_player_index;
+    bool bolas = false, oath_on_board = false;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me) { continue; }
+        if (p.card.m_number == act.sac_source_id && p.card.m_name == "Nicol Bolas, Planeswalker") { bolas = true; }
+        if (p.card.m_name == cast.card.m_name) { oath_on_board = true; }
+    }
+    return bolas && oath_on_board;
+}
+
+// ---- PLANESWALKERS COST FOLDS (2026-12-25, analyze-deck 5f) -----------------------------------------------------------
+// SOUND folds of the loyalty options (C1LoyaltyOptions / the generic emission / the cast + activate table): each drops an
+// option whose outcome is IDENTICAL to, or DOMINATED by, an option that stays (or by not activating), so nothing is made
+// unfindable at any budget. Applied through the collected-action restriction (TurnSolver::CollectActions' tail): the
+// search, the rollout, the d0 runner and the executor lose the same options; human play keeps the full set; MTG_UNPRUNED
+// keeps the full set too. DEFAULT ON (USER 2026-10-01: "collapse unnecessary search as much as possible");
+// MTG_PW_LOYALTY_FOLDS=0 restores the unfolded menu (the A/B arm).
+//   F1 IDENTITY -- a BORROWED loyalty-only ability (Ajani Vengeant +1, Vraska the Unseen +1, Teferi, Time Raveler +1: the
+//      engine resolves each as "+1 loyalty", nothing else) on a borrower that already offers a loyalty-only ability of the
+//      same delta: one representative (the first in LoyaltyAbilityRefs order) stays.
+//   F2 IDENTITY -- a BORROWED Vraska the Unseen -3 ("destroy target nonland permanent") aimed at a creature or planeswalker
+//      when the borrower's own ability of the same cost destroys exactly that ("destroy target creature or planeswalker",
+//      Nicol Bolas, Dragon-God -3): both resolve through ResolveDestroyPermanentsTogether on the same pinned permanent.
+//      (A stale pin -- the target already gone when the activation resolves -- falls back differently, onto a permanent of
+//      OURS when no opponent one is left; such a line is the own-side loss C1/C2 already keep out of autonomous play.)
+//   F3 DOMINANCE -- a BORROWED Ral Zarek -2 at the opponent (3 damage) when the borrower also offers Ajani Vengeant -2 at
+//      the same cost and amount (3 damage AND 3 life). SOUND WHILE nothing in the list rewards a lower life total of ours
+//      (life only feeds Sorin, Grim Nemesis -9's N) and nothing reads which card a damage event names (both checked
+//      2026-12-25 against decks/Planeswalkers).
+//   F4 DOMINANCE -- a SUB-LETHAL Chandra Nalaar -X (own or borrowed: "X damage to target creature", no other effect) when
+//      no other source that could add damage to that creature later THIS TURN is present. Marked damage is read by
+//      nothing but lethality and wears off at cleanup, so a sub-lethal hit with no finisher is dominated by not
+//      activating (the X loyalty for nothing). A finisher that ARRIVES later in the turn (drawn / dug) acts at a later
+//      search root -- a hand-entry continuation (whose candidates keep every walker activation: MTG_BP_NEW_ONLY keys
+//      none) or the second main -- where Chandra, still unactivated, is offered on the post-finisher-arrival board with
+//      the finisher PRESENT, so the combination stays findable there: moving her activation later changes nothing else
+//      (nothing reads her loyalty or the marked damage in between; the opponent's edict picks by toughness, not damage).
+//      "Present" = another walker of ours on the battlefield that has not activated this turn, or a card in our hand,
+//      whose abilities (own; any borrower counts) include Chandra / Sorin -X, or Chandra -8 when its 10 would not be
+//      lethal alone. SOUND WHILE the list has no other way to damage an opponent creature: no burn / fight / pinger, the
+//      opponent never blocks (no combat damage to its creatures), and Ajani -2 / Ral -2 are never ENUMERATED at a
+//      creature autonomously (their creature targets are human play only). A card that adds any of those makes F4 unsound.
+//   F5 DOMINANCE -- on a BORROWER (Nicol Bolas, Dragon-God), the options that only make one OPPONENT TOKEN leave the
+//      battlefield -- destroy it (his own -3, a borrowed Vraska -3), exile it (a borrowed Karn -3 / Kaya -1), bounce it (a
+//      borrowed Jace -1) or deal it exactly lethal damage (a borrowed Chandra -X) -- differ only in the loyalty they cost:
+//      a token that leaves the battlefield by any route ceases to exist (CR 111.7 / 704.5d). So one that costs MORE than
+//      another such option at the same token is dropped (equal cost: the first in LoyaltyAbilityRefs order stays), and
+//      every one of them is dropped beside a borrowed Sorin -X that kills the token for no more loyalty (the same kill
+//      plus X life). SOUND WHILE nothing in the list rewards a lower loyalty (the C2 X > lethal argument), nothing tells
+//      apart HOW an opponent token left (no dies / leaves / exile watcher on opponent permanents; Kaya -5 counts owned
+//      exiled CARDS, never tokens) and life is never a cost (F3) -- all checked 2026-12-25 against decks/Planeswalkers.
+//      Opponent CARDS (never on the battlefield as nonland permanents here: the opponent casts nothing) are not touched.
+//   The X > lethal and X = 0 folds of Chandra -X stay in C1LoyaltyOptions (the engine) as before.
+//   F6 IDENTITY (2026-12-28, Stage 4 memory; its OWN flag MTG_PW_ELK_IDENTITY_FOLD, DEFAULT ON) -- Oko, Thief of Crowns +1
+//      (elk_transform: "target artifact or creature loses all abilities and becomes a green 3/3 Elk") is emitted once PER
+//      candidate permanent, so four identical Food tokens were four Elk options and two identical Birds two: with five
+//      walkers on board the plan list is the cross product of every walker's options (190,608 plans, ~1.4 GB per list on the
+//      heavy Stage 4 boards; docs/design/planeswalkers-stage4-memory.md). Members of one IDENTITY CLASS -- our permanents
+//      whose RemovalSelfTargetFoldKey agrees (every per-permanent field, counters, tapped / summoning-sick / control age,
+//      attack eligibility, token provenance, what is attached to it, anything that references it) -- are one target: the
+//      boards after Elking either differ only in WHICH copy carries which number. One representative per class stays:
+//      the YOUNGEST (last in battlefield order) -- deliberately not the oldest, see below. THE PROOF (why every dropped
+//      plan P, "Elk member i, plus whatever else", keeps a twin that is identical or better):
+//      (a) The only other actions of this list that NAME a member of an Elk-candidate class are: (1) a Food's own
+//          activation (one action PER Food -- token activations never take the equiv-tag "oldest k" source fold, because
+//          PermIsPlainForFold refuses every token -- so the family is closed under any relabelling of identical Foods);
+//          (2) a borrowed Oko +1 on a borrower (Nicol Bolas, Dragon-God) -- F6 never folds a BORROWED +1, so that family
+//          stays closed too; (3) the identity-folded OWN-target options, which name only the class's FIRST (oldest)
+//          member: Teferi, Time Raveler -3 (own NON-token artifact / creature / enchantment, on board or cast-carried, own
+//          or borrowed) and Nicol Bolas, Planeswalker +3 (own noncreature, when the provider admits own targets). Every other
+//          own-permanent target in the list is human play only (Karn -3, Kaya -1, Jace -1, Vraska -3, Chandra / Sorin -X:
+//          C1LoyaltyOptions), and Liliana of the Veil -2 at us is refused by OffersLoyaltyTargetPlayer. A mana dork is
+//          tapped by the mana solver, never named by an action.
+//      (b) If P names i only through (1) / (2), or i is not the oldest member: swap i with the kept youngest member y.
+//          The swapped plan is in the folded list (y is kept; (1) and (2) are closed; a (3) reference names the oldest
+//          member, which is neither i nor y), and it is P relabelled -- the same game, the identical members trading
+//          numbers. This covers the plan's own Food sacrifices, including a plan that sacrifices the very Food it Elks:
+//          its swap does the same to y.
+//      (c) If i is the oldest member AND a (3) option in P names it too: a Teferi -3 at it (it returns to hand) leaves Oko's
+//          +1 with no lasting effect whichever resolves first (a stale pin does nothing, CR 608.2b; a bounced Elk is gone),
+//          so the same plan with Oko +2 instead -- never folded, no target -- has the identical Teferi effect PLUS one more
+//          loyalty and a Food: dominated (nothing in this list rewards a lower loyalty -- F5 -- or is hurt by one more
+//          Food of ours: no card counts or punishes our artifacts or tokens). Nicol Bolas, Planeswalker +3 is DIFFERENT:
+//          after an Elk the +3's pinned noncreature target is a creature, so the +3 destroys nothing (a free +3) -- no
+//          other plan has that outcome. So while a Bolas, Planeswalker that could +3 is ours (on the battlefield or in
+//          hand) the oldest member of a NONCREATURE class is kept as well.
+//      Why the youngest: (b) needs a kept member that (3) never names, and (3) names the oldest. Keeping the oldest would
+//      have made "Teferi bounces one Bird, Oko Elks the other" unfindable. SOUND WHILE: (a) holds -- re-check when a card
+//      adds an own-permanent target, a token-source activation fold, or a non-token Elk candidate with an activated
+//      ability. GUARDED at run time: F6 folds only TOKEN classes and mana-dork-template classes (Birds of Paradise: no
+//      activated ability besides its mana); any other class keeps every member. Applied in the search, the rollout, the
+//      d0 runner and the executor alike (the collected-action restriction); human play keeps every target.
+static bool PwLoyaltyFoldsOn()
+{
+    static const bool on = EnvOn("MTG_PW_LOYALTY_FOLDS", true);   // DEFAULT ON; =0 disables (A/B arm)
+    return on;
+}
+static bool PwElkIdentityFoldOn()
+{
+    static const bool on = EnvOn("MTG_PW_ELK_IDENTITY_FOLD", true);   // F6, DEFAULT ON; =0 keeps every Elk target (A/B arm)
+    return on;
+}
+// Could a "destroy target noncreature permanent" loyalty ability of ours (Nicol Bolas, Planeswalker +3) name one of OUR
+// noncreature permanents in this plan? Conservative: any such walker of ours on the battlefield or in hand (a cast variant
+// activates the turn he lands). C1LoyaltyOptions gives that +3 one representative per own identity class -- the FIRST in
+// battlefield order, i.e. the OLDEST member -- which is what F6 (keep the oldest too) and F7 (fold off) protect.
+static bool PwOwnNoncreatureDestroyHeld(const GameState& s, int me)
+{
+    auto plus3 = [](const CardDefinition* d) {
+        if (d == nullptr) { return false; }
+        for (const CardParams::LoyaltyAbilityParam& ab : d->params.loyalty_abilities)
+        { if (ab.effect == "destroy_target_noncreature_permanent") { return true; } }
+        return false;
+    };
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index == me && q.card.HasType(CardType::Planeswalker)
+            && plus3(CardDatabase::Instance().LookupCached(q.card))) { return true; }
+    }
+    for (const Card& c : s.players[static_cast<std::size_t>(me)].hand)
+    { if (c.HasType(CardType::Planeswalker) && plus3(CardDatabase::Instance().LookupCached(c))) { return true; } }
+    return false;
+}
+// F6: is an OWN (printed) Oko +1 at our permanent `target` dropped (another member of its identity class stays)?
+static bool PwElkTargetFolded(const GameState& s, int me, int target)
+{
+    const Permanent* t = nullptr;
+    for (const Permanent& q : s.battlefield) { if (q.card.m_number == target) { t = &q; break; } }
+    if (t == nullptr || t->controller_index != me) { return false; }
+    if (!t->is_token)   // the run-time guard: tokens, or a mana dork (no activation family to interact with)
+    {
+        const CardDefinition* td = CardDatabase::Instance().LookupCached(t->card);
+        if (td == nullptr || td->tmpl != CardTemplate::ManaDork) { return false; }
+    }
+    // The class: our permanents with an equal RemovalSelfTargetFoldKey. Cheap prefilter (name, token-ness) before the key.
+    const std::string key = RemovalSelfTargetFoldKey(s, *t);
+    int first = 0, last = 0, members = 0;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != me || q.card.m_name_hash != t->card.m_name_hash || q.is_token != t->is_token) { continue; }
+        if (q.card.m_number != target && RemovalSelfTargetFoldKey(s, q) != key) { continue; }
+        if (members++ == 0) { first = q.card.m_number; }
+        last = q.card.m_number;
+    }
+    if (members < 2 || target == last) { return false; }
+    // (c): a Nicol Bolas, Planeswalker +3 (own noncreature target) could name the oldest member -> keep it too.
+    if (target == first && !t->card.IsCreature() && !t->is_animated && PwOwnNoncreatureDestroyHeld(s, me)) { return false; }
+    return true;
+}
+bool PlaneswalkersProvider::RestrictsCollectedActions() const
+{ return PwLoyaltyFoldsOn() || PwLockCloseGateOn() || PwElkIdentityFoldOn(); }
+// F7, THE FOOD POWERSET (Stage 4 memory, 2026-12-28; MTG_PW_FOOD_SOURCE_FOLD, DEFAULT ON, =0 the A/B arm). The engine emits
+// one "{2}, {T}, sacrifice: gain 3 life" activation per Food token and folds identical activation sources only for
+// non-tokens (PermIsPlainForFold), so n identical Foods put the full 2^n powerset into every plan list, where the outcome
+// depends only on HOW MANY are eaten (n + 1). This admits our Foods to the engine's own fold: within one exact identity
+// class (RemovalSelfTargetFoldKey + controller, mixed into the tag by ActivationEquivTag) a plan eats the OLDEST k, never
+// "which k" (FinalizeFoldTags' canonical prefix; its two conditions -- identical actions, one action per source -- still
+// apply). SOUND -- every autonomous reader of WHICH Food a plan eats, in this list (re-derive if the list changes):
+//   * Each Food's activation is the only action on that Food as a SOURCE (FinalizeFoldTags' condition 2 checks it).
+//   * Oko, Thief of Crowns +1 (the only option that targets a Food). Printed Oko under F6 names only the YOUNGEST member
+//     y of the class. A dropped plan {Elk y, eat S}, |S| = k, S not the oldest k:
+//       - y not in S: k <= n - 1, so the oldest k exclude y; relabel S onto them, fixing y -> an exact twin.
+//       - y in S: the Elk resolves first (loyalty before board activations in the trailing pass), so "eating" y is no
+//         sacrifice at all: y is an Elk with no abilities (summoning-sick -> the activation is skipped; else the engine taps
+//         the Elk and pays {2} for nothing). Weakly dominated by {Elk y, eat the oldest k - 1}, which the fold keeps (y is
+//         not among them) -- the same board without the wasted {2} and with the Elk untapped.
+//     With F6 OFF (or a borrowed / cast-variant +1) EVERY Food is a target, so any {Elk x, eat S} relabels exactly onto
+//     {Elk x', eat the oldest k} for some x' (x' = x's image under a permutation taking S onto the oldest k).
+//   * Nicol Bolas, Planeswalker +3 at our own noncreature permanent names the OLDEST member of a class (C1LoyaltyOptions'
+//     one representative per class), which the canonical prefix always spends: {destroy the oldest Food, eat k others}
+//     would have no twin. So the fold is OFF while such a walker of ours is on the battlefield or in hand.
+//   * Teferi, Time Raveler -3 never targets our tokens (C1LoyaltyOptions folds an own token to "no target"); every other
+//     own-target loyalty option is human-play only or creature-only (Liliana of the Veil -2 at us: Foods are not creatures);
+//     no card in the list sacrifices, attaches to or pins an artifact token otherwise.
+//   * Everything else reads Foods symmetrically: the sacrifice (a token ceases to exist; LKI death damage is the same for
+//     identical tokens), "gain 3 life", counts of artifacts / tokens (equal for the same k), and later decisions, which see
+//     a board identical up to WHICH identical Foods remain (equal keys: the same tapped / entered-this-turn / counter state).
+// Human play is never folded (FinalizeFoldTags clears tags there; the hook is not consulted).
+static bool PwFoodSourceFoldOn()
+{
+    static const bool on = EnvOn("MTG_PW_FOOD_SOURCE_FOLD", true);   // F7, DEFAULT ON (sound identity fold); =0 restores the powerset
+    return on;
+}
+bool PlaneswalkersProvider::TokenActivationSourceFoldAllowed(const GameState& s, const Permanent& src) const
+{
+    if (!PwFoodSourceFoldOn() || !src.is_token) { return false; }
+    const int me = s.active_player_index;
+    if (src.controller_index != me) { return false; }
+    const CardDefinition* d = src.def_absent ? nullptr : CardDatabase::Instance().LookupCached(src.card);
+    if (d == nullptr || !d->params.tap_lifegain_sacrifice_self || src.card.IsCreature() || src.is_animated) { return false; }
+    return !PwOwnNoncreatureDestroyHeld(s, me);
+}
+// F7's wiring into the SEARCH: the canonical prefix is applied to the search's own subset walk only for a deck that opts in
+// (the greedy walk always applies it). Without it the admitted Foods fold in rollouts but the searched main -- the list that
+// holds the memory -- still enumerates every subset. The opt-in also folds the list's other exact classes in the search
+// (identical hand copies such as two Elspeth, Sun's Champion; identical plain activation sources): the same identity fold
+// the greedy walk has always applied, gated by FinalizeFoldTags' conditions (the knights gi497 hole is closed there).
+bool PlaneswalkersProvider::FoldSearchOdometerOptIn() const { return PwFoodSourceFoldOn(); }
+// Can `ab` add damage to an opponent creature whose remaining lethal damage is `r`, after a sub-lethal hit, so that the
+// two together kill it (F4's finisher test)?
+static bool PwFinishesCreature(const CardParams::LoyaltyAbilityParam& ab, int r)
+{
+    if (ab.effect == "damage_x_target_creature" || ab.effect == "damage_x_creature_or_walker_gain_life") { return true; }
+    return ab.effect == "damage_target_player_and_creatures" && ab.amount < r;
+}
+// F5's view of one loyalty ability at opponent token `t` (lethal damage `r`) for a borrower at loyalty `loyalty`: 0 = not
+// a token-leaving option there (or unpayable), 1 = a pure "the token leaves" option, 2 = the same plus life (Sorin -X).
+// `cost` receives the loyalty it spends (an -X's X is the lethal amount: the only X C1LoyaltyOptions offers that kills).
+static int PwTokenLeaveKind(const GameState& s, const CardParams::LoyaltyAbilityParam& ab, const Permanent& t, int r,
+                            int loyalty, int& cost)
+{
+    const bool creature = t.card.IsCreature() || t.is_animated;
+    cost = -ab.delta;
+    int kind = 0;
+    if (ab.effect == "destroy_target_creature_or_planeswalker") { kind = (creature || t.card.HasType(CardType::Planeswalker)) ? 1 : 0; }
+    else if (ab.effect == "destroy_target_nonland_permanent")   { kind = t.card.IsLand() ? 0 : 1; }
+    else if (ab.effect == "exile_target_permanent")             { kind = 1; }
+    else if (ab.effect == "exile_target_nonland_permanent_mv_le") { kind = LoyaltyExileNonlandMvTargetLegal(s, t, ab.amount) ? 1 : 0; }
+    else if (ab.effect == "bounce_target_creature")             { kind = creature ? 1 : 0; }
+    else if (ab.effect == "damage_x_target_creature")           { kind = creature ? 1 : 0; cost = r; }
+    else if (ab.effect == "damage_x_creature_or_walker_gain_life") { kind = creature ? 2 : 0; cost = r; }
+    if (kind == 0 || cost < 0 || cost > loyalty) { return 0; }
+    return kind;
+}
+bool PlaneswalkersProvider::CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const
+{
+    (void)is_pre_combat;
+    if (DecisionUnpruned()) { return true; }
+    const bool cast_variant = a.kind == Action::Kind::CastFromHand && a.loyalty_ability >= 0;
+    if (a.kind != Action::Kind::ActivateLoyalty && !cast_variant) { return true; }
+    const CardDefinition* wdef = a.def != nullptr ? a.def : CardDatabase::Instance().Lookup(a.card_name.str());
+    if (wdef == nullptr) { return true; }
+    const int me = s.active_player_index;
+    int activator = a.sac_source_id;   // the walker's permanent number (on board) / its hand card number (cast variant)
+    int target = a.enchant_target;
+    int x = a.chosen_x - 1;
+    if (cast_variant)
+    {
+        const std::vector<Card>& hand = s.players[static_cast<std::size_t>(me)].hand;
+        activator = (a.hand_index >= 0 && a.hand_index < static_cast<int>(hand.size()))
+            ? hand[static_cast<std::size_t>(a.hand_index)].m_number : 0;
+        const CastLoyaltyPin pin = DecodeCastLoyaltyPin(a.tutor_target.str());
+        target = pin.target;
+        x = pin.chosen_x - 1;
+    }
+    const CardParams::LoyaltyAbilityParam* ab = LoyaltyAbilityOf(wdef, a.loyalty_ability);
+    if (ab == nullptr) { return true; }
+    // THE LOCK-CLOSE GATE (batches E / F; the comments at PwLockCloseGateOn): an opponent-side Chandra -X / Sorin -X /
+    // Vraska -3 / Kaya -1 / Jace -1 (own or borrowed, on board or cast-carried) only where the lock is reachable within the
+    // window (MTG_PW_LOCK_CLOSE_WINDOW); Elspeth -3 (no target) the same; Karn -3 at an opponent permanent only where the
+    // lock is reachable by our next turn (the "far off" reading, independent of the window).
+    if (PwLockCloseGateOn())
+    {
+        const std::string& e = ab->effect;
+        const bool windowed = e == "damage_x_target_creature" || e == "damage_x_creature_or_walker_gain_life"
+            || e == "destroy_target_nonland_permanent" || e == "exile_target_nonland_permanent_mv_le"
+            || e == "bounce_target_creature";
+        const bool karn = e == "exile_target_permanent";
+        if ((windowed || karn) && target != 0)
+        {
+            bool opp_target = false;
+            for (const Permanent& q : s.battlefield)
+            { if (q.card.m_number == target) { opp_target = q.controller_index != me; break; } }
+            if (opp_target && !(karn ? freeturn::LockReachableByNextTurn(s) : PwLockWindowOpen(s))) { return false; }
+        }
+        if (e == "destroy_creatures_power_ge" && !PwLockWindowOpen(s)) { return false; }
+    }
+    // F6: an own Oko +1 at a member of an identity class whose kept representative is another member.
+    if (PwElkIdentityFoldOn() && !cast_variant && ab->effect == "elk_transform" && !IsBorrowedLoyalty(a.loyalty_ability)
+        && target != 0 && PwElkTargetFolded(s, me, target))
+    { return false; }
+    if (!PwLoyaltyFoldsOn()) { return true; }
+    const bool borrowed = IsBorrowedLoyalty(a.loyalty_ability);
+    // F5: a token-leaving option on a borrower beside a no-dearer one at the same opponent token.
+    if (BorrowsLoyaltyAbilities(wdef) && target != 0)
+    {
+        const Permanent* t = nullptr;
+        for (const Permanent& q : s.battlefield) { if (q.card.m_number == target) { t = &q; break; } }
+        const int tn = t != nullptr ? t->card.m_number : 0;
+        const bool token = t != nullptr && (t->is_token || tn >= GameState::kFirstOppSpawnNumber
+                                            || (tn >= GameState::kFirstTokenNumber && tn < opponentdeck::kNumberBase));
+        if (token && t->controller_index != me)
+        {
+            int loyalty = 0;
+            if (cast_variant) { loyalty = EntryLoyalty(s, me, *wdef); }
+            else { for (const Permanent& q : s.battlefield) { if (q.card.m_number == activator) { loyalty = q.loyalty; break; } } }
+            const int r = std::max(1, CombatToughnessOf(*t, s) - t->damage);
+            int my_cost = 0;
+            const int my_kind = PwTokenLeaveKind(s, *ab, *t, r, loyalty, my_cost);
+            // Only the lethal X of a Chandra -X is a token-leaving option (a sub-lethal one is F4's).
+            if (my_kind == 1 && !(ab->effect == "damage_x_target_creature" && x != r))
+            {
+                std::vector<LoyaltyAbilityRef> refs;
+                LoyaltyAbilityRefs(s, activator, *wdef, refs);
+                bool before_me = true;   // refs ahead of this action's own (the equal-cost tie-break)
+                for (const LoyaltyAbilityRef& rf : refs)
+                {
+                    if (rf.code == a.loyalty_ability) { before_me = false; continue; }
+                    const CardParams::LoyaltyAbilityParam& o = rf.def->params.loyalty_abilities[static_cast<std::size_t>(rf.li)];
+                    int c = 0;
+                    const int k = PwTokenLeaveKind(s, o, *t, r, loyalty, c);
+                    if (k == 2 && c <= my_cost) { return false; }
+                    if (k == 1 && (c < my_cost || (c == my_cost && before_me))) { return false; }
+                }
+            }
+        }
+    }
+    // F1 / F2 / F3: a borrowed ability beside an equivalent or better one on the SAME borrower.
+    if (borrowed && (ab->effect == "loyalty_only" || ab->effect == "destroy_target_nonland_permanent"
+                     || (ab->effect == "damage_any_target" && a.player_target == 1)))
+    {
+        std::vector<LoyaltyAbilityRef> refs;
+        LoyaltyAbilityRefs(s, activator, *wdef, refs);
+        if (ab->effect == "loyalty_only")
+        {
+            for (const LoyaltyAbilityRef& r : refs)
+            {
+                const CardParams::LoyaltyAbilityParam& o = r.def->params.loyalty_abilities[static_cast<std::size_t>(r.li)];
+                if (o.effect == "loyalty_only" && o.delta == ab->delta) { return r.code == a.loyalty_ability; }   // F1
+            }
+            return true;
+        }
+        if (ab->effect == "destroy_target_nonland_permanent")
+        {
+            const Permanent* t = nullptr;
+            for (const Permanent& q : s.battlefield) { if (target != 0 && q.card.m_number == target) { t = &q; break; } }
+            if (t == nullptr || !(t->card.IsCreature() || t->is_animated || t->card.HasType(CardType::Planeswalker)))
+            { return true; }
+            for (const LoyaltyAbilityRef& r : refs)
+            {
+                const CardParams::LoyaltyAbilityParam& o = r.def->params.loyalty_abilities[static_cast<std::size_t>(r.li)];
+                if (o.effect == "destroy_target_creature_or_planeswalker" && o.delta == ab->delta) { return false; }   // F2
+            }
+            return true;
+        }
+        for (const LoyaltyAbilityRef& r : refs)   // F3
+        {
+            const CardParams::LoyaltyAbilityParam& o = r.def->params.loyalty_abilities[static_cast<std::size_t>(r.li)];
+            if (o.effect == "damage_any_target_gain_life" && o.delta == ab->delta && o.amount >= ab->amount
+                && OffersLoyaltyTargetPlayer(s, *r.def, r.li, 1))
+            { return false; }
+        }
+        return true;
+    }
+    // F4: a sub-lethal Chandra -X with no finisher present.
+    if (ab->effect != "damage_x_target_creature" || x < 1) { return true; }
+    const Permanent* t = nullptr;
+    for (const Permanent& q : s.battlefield) { if (target != 0 && q.card.m_number == target) { t = &q; break; } }
+    if (t == nullptr || t->controller_index == me) { return true; }
+    const int r = std::max(1, CombatToughnessOf(*t, s) - t->damage);   // C1LoyaltyOptions' lethal
+    if (x >= r) { return true; }
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != me || q.card.m_number == activator || q.loyalty_activated_this_turn) { continue; }
+        const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+        if (qd == nullptr || qd->params.loyalty_abilities.empty()) { continue; }
+        if (BorrowsLoyaltyAbilities(qd)) { return true; }
+        for (const CardParams::LoyaltyAbilityParam& o : qd->params.loyalty_abilities) { if (PwFinishesCreature(o, r)) { return true; } }
+    }
+    for (const Card& c : s.players[static_cast<std::size_t>(me)].hand)
+    {
+        if (c.m_number == activator) { continue; }
+        const CardDefinition* cd = CardDatabase::Instance().LookupCached(c);
+        if (cd == nullptr || cd->params.loyalty_abilities.empty()) { continue; }
+        if (BorrowsLoyaltyAbilities(cd)) { return true; }
+        for (const CardParams::LoyaltyAbilityParam& o : cd->params.loyalty_abilities) { if (PwFinishesCreature(o, r)) { return true; } }
+    }
+    return false;
+}
+
+// ---- CursesProvider (DecisionProviders.h; Curses deck 2026-12-24) ---------------------------------------------------
+static int CursesHeadUpkeepLoss(const std::vector<std::string>& on, int& creatures);
+namespace cursesbuckets
+{
+bool On()
+{
+    static const bool on = EnvOn("MTG_CURSES_BUCKET_DISCARD", true); // DEFAULT ON, PROVISIONAL USER review
+    return heurarm::Flag(heurarm::CURSES_BUCKET_DISCARD, on);
+}
+const CardDefinition* Def(const Card& c) { return CardDatabase::Instance().LookupCached(c); }
+bool Ramp(const Card& c)
+{ return c.m_name == "Birds of Paradise" || c.m_name == "Utopia Sprawl" || c.m_name == "Kodama's Reach"; }
+bool Wipe(const Card& c) { return c.m_name == "Jokulhaups" || c.m_name == "Wildfire"; }
+unsigned Colours(const Card& c)
+{
+    const auto* d = Def(c);
+    if (!d) { return 0; }
+    unsigned bits = discard_dist::ColourBits(d);
+    if (c.m_name == "Utopia Sprawl" || c.m_name == "Kodama's Reach")
+    { bits = (1u << static_cast<int>(Color::Black)) | (1u << static_cast<int>(Color::Red))
+             | (1u << static_cast<int>(Color::Green)); }
+    return bits;
+}
+bool Forest(const Card& c)
+{
+    // Both fetches have Forest-typed shocks in this list; no library-order or hidden-hand read.
+    return CardHasSubtype(c, "Forest") || c.m_name == "Bloodstained Mire" || c.m_name == "Wooded Foothills";
+}
+}
+
+// FULL, DISTINCT KEEP rank for this list; role quotas and castability precede this final tie-break.
+// This is the AI draft, not a claim of USER approval (docs/design/analysis-Curses.md).
+int CursesProvider::DiscardKeepRank(const CardDefinition& d) const
+{
+    const std::string& n = d.card.m_name.str();
+    if (n == "Curse of Misfortunes") { return 1; }
+    if (n == "Brainspoil") { return 2; }
+    if (n == "Curse of Thirst") { return 3; }
+    if (n == "Curse of Bloodletting") { return 4; }
+    if (n == "Cruel Reality") { return 5; }
+    if (n == "Curse of Fool's Wisdom") { return 6; }
+    if (n == "Jokulhaups") { return 7; }
+    if (n == "Wildfire") { return 8; }
+    if (n == "Lightning Bolt") { return 9; }
+    if (n == "Kodama's Reach") { return 10; }
+    if (n == "Utopia Sprawl") { return 11; }
+    if (n == "Birds of Paradise") { return 12; }
+    if (n == "Toxic Deluge") { return 13; }
+    if (n == "Wooded Foothills") { return 14; }
+    if (n == "Bloodstained Mire") { return 15; }
+    if (n == "Overgrown Tomb") { return 16; }
+    if (n == "Stomping Ground") { return 17; }
+    if (n == "Blood Crypt") { return 18; }
+    if (n == "Savage Lands") { return 19; }
+    if (n == "Forest") { return 20; }
+    if (n == "Swamp") { return 21; }
+    if (n == "Mountain") { return 22; }
+    return 1000;
+}
+
+std::vector<int> CursesProvider::CleanupDiscardShedOrder(
+    const GameState& s, const std::vector<std::string>* required) const
+{
+    if (!cursesbuckets::On()) { return DeckProvider::CleanupDiscardCandidates(s, required); }
+    const int me = s.active_player_index;
+    const auto& hand = s.players[me].hand;
+    const int n = static_cast<int>(hand.size());
+    std::vector<char> used(hand.size(), 0);
+    std::vector<int> keep;
+    int board_mana = 0, board_lands = 0, creatures = 0;
+    bool engine_board = false, other_curse_board = false, curse_board = false, forest_board = false;
+    const int heads_n = std::max(1, gamesetup::OpponentHeads());
+    std::map<int, int> head_bodies;
+    std::set<int> thirst_heads;
+    std::array<int, 5> supply{};
+    auto credit = [&](unsigned bits)
+    { for (int k = 0; k < 5; ++k) { if (bits & (1u << k)) { ++supply[static_cast<std::size_t>(k)]; } } };
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me)
+        {
+            creatures += p.card.IsCreature() || p.is_animated;
+            // Both heads share controller1; ownership is the opponent card-number band.
+            if (p.card.IsCreature() || p.is_animated || p.card.HasType(CardType::Planeswalker))
+            { for (int h = 1; h <= heads_n; ++h) { if (opponentdeck::HeadControls(p, h)) { ++head_bodies[h]; } } }
+            continue;
+        }
+        const auto* d = cursesbuckets::Def(p.card);
+        if (!d) { continue; }
+        engine_board = engine_board || p.card.m_name == "Curse of Misfortunes";
+        curse_board = curse_board || d->params.enchant_player;
+        other_curse_board = other_curse_board || (d->params.enchant_player && p.card.m_name != "Curse of Misfortunes");
+        if (p.card.m_name == "Curse of Thirst" && p.enchanted_player > 0) { thirst_heads.insert(p.enchanted_player); }
+        forest_board = forest_board || (p.card.IsLand() && CardHasSubtype(p.card, "Forest"));
+        board_lands += p.card.IsLand();
+        if (p.card.IsLand() || d->tmpl == CardTemplate::ManaDork)
+        {
+            ++board_mana;
+            unsigned bits = 0;
+            for (Color c : EffectiveProducesFor(s, me, *d, &p))
+            { if (c != Color::Colorless) { bits |= 1u << static_cast<int>(c); } }
+            credit(bits);
+        }
+        if (d->params.is_land_aura && d->params.land_aura_extra_mana > 0)
+        {
+            board_mana += d->params.land_aura_extra_mana;
+            unsigned bits = 0;
+            for (Color c : LandAuraProducesFor(*d, p))
+            { if (c != Color::Colorless) { bits |= 1u << static_cast<int>(c); } }
+            credit(bits);
+        }
+    }
+    bool creatureless_head = false, creatureless_without_thirst = false;
+    for (int h = 1; h <= heads_n; ++h)
+    {
+        if (head_bodies[h] == 0)
+        { creatureless_head = true; creatureless_without_thirst = creatureless_without_thirst || thirst_heads.count(h) == 0; }
+    }
+    bool forest = forest_board, engine_hand = false, red_hand = false;
+    for (const Card& c : hand)
+    {
+        forest = forest || cursesbuckets::Forest(c);
+        engine_hand = engine_hand || c.m_name == "Curse of Misfortunes";
+        const auto* d = cursesbuckets::Def(c);
+        red_hand = red_hand || (d && d->card.m_mana_cost.red > 0);
+    }
+    auto tie = [&](int a, int b)
+    {
+        const Card& ca = hand[a]; const Card& cb = hand[b];
+        const auto* da = cursesbuckets::Def(ca); const auto* db = cursesbuckets::Def(cb);
+        const int ra = da ? DiscardKeepRank(*da) : 1000, rb = db ? DiscardKeepRank(*db) : 1000;
+        if (ra != rb) { return ra < rb; }
+        if (ca.m_name != cb.m_name) { return ca.m_name.str() < cb.m_name.str(); }
+        return ca.m_number < cb.m_number;
+    };
+    auto best = [&](auto accept, auto better)
+    {
+        int out = -1;
+        for (int i = 0; i < n; ++i)
+        { if (!used[i] && PutBackEligible(hand[i]) && accept(i) && (out < 0 || better(i, out))) { out = i; } }
+        return out;
+    };
+    int hand_lands = 0, hand_ramp = 0;
+    auto add = [&](int i)
+    {
+        if (i < 0) { return; }
+        used[i] = 1; keep.push_back(i);
+        if (hand[i].IsLand() || cursesbuckets::Ramp(hand[i]))
+        { hand_lands += hand[i].IsLand(); hand_ramp += cursesbuckets::Ramp(hand[i]); credit(cursesbuckets::Colours(hand[i])); }
+    };
+    auto named = [&](const char* name) { return best([&](int i) { return hand[i].m_name == name; }, tie); };
+    auto source_better = [&](int a, int b)
+    {
+        auto score = [&](int i)
+        {
+            const unsigned bits = cursesbuckets::Colours(hand[i]);
+            int missing = 0;
+            for (const auto& need : {std::pair<Color,int>{Color::Black, 1}, {Color::Red, red_hand ? 1 : 0}, {Color::Green, 1}})
+            { if ((bits & (1u << static_cast<int>(need.first))) && supply[static_cast<int>(need.first)] < need.second) { ++missing; } }
+            const auto* d = cursesbuckets::Def(hand[i]);
+            return std::make_tuple(missing, !forest_board && cursesbuckets::Forest(hand[i]) ? 1 : 0,
+                                  d && !d->params.enters_tapped ? 1 : 0);
+        };
+        return score(a) != score(b) ? score(a) > score(b) : tie(a, b);
+    };
+    auto land = [&]() { return best([&](int i) { return hand[i].IsLand(); }, source_better); };
+    auto mana = [&]()
+    { return best([&](int i) { return hand[i].IsLand() || (cursesbuckets::Ramp(hand[i])
+                         && (hand[i].m_name != "Utopia Sprawl" || forest)); }, source_better); };
+    // Visible castability: held drops plus Birds/Sprawl which can actually be deployed now.
+    // Next-turn Cruel Reality untaps those sources and permits one additional held drop. Fetch
+    // choices use this LIST's typed targets, never library contents/order; Reach's unseen basics
+    // are deliberately not promised. Try both land orders: Savage now + Forest next differs from
+    // Forest now + Savage next. The shared payer enforces colours and source costs.
+    std::map<std::pair<std::string, bool>, bool> payable_cache;
+    auto payable = [&](const CardDefinition& d, bool next)
+    {
+        const auto key = std::make_pair(d.card.m_name.str(), next);
+        const auto cached = payable_cache.find(key);
+        if (cached != payable_cache.end()) { return cached->second; }
+        const ManaCost& bill = d.card.m_mana_cost;
+        int upper = board_mana + (next ? 2 : 1);
+        for (const Card& c : hand)
+        { if (c.m_name == "Utopia Sprawl" || (next && c.m_name == "Birds of Paradise")) { ++upper; } }
+        if (upper < bill.ManaValue()) { payable_cache[key] = false; return false; }
+        std::vector<char> spent(n, 0);
+        auto lands = [&](const GameState& at, int i)
+        {
+            std::vector<GameState> out;
+            const auto* ld = cursesbuckets::Def(hand[i]);
+            if (!ld || !ld->card.IsLand()) { return out; }
+            std::vector<const CardDefinition*> targets;
+            if (ld->params.land_search_activation_sacrifice_self)
+            {
+                for (const char* name : {"Forest", "Swamp", "Mountain", "Overgrown Tomb", "Stomping Ground", "Blood Crypt"})
+                {
+                    const auto* td = CardDatabase::Instance().Lookup(name);
+                    if (!td) { continue; }
+                    for (const auto& type : ld->params.fetch_land_types)
+                    { if (CardHasSubtype(td->card, type)) { targets.push_back(td); break; } }
+                }
+            }
+            else { targets.push_back(ld); }
+            for (const auto* td : targets)
+            {
+                GameState future = at;
+                const int fetch_life = ld->params.land_search_activation_sacrifice_self
+                    ? ld->params.land_search_activation_life_cost : 0;
+                if (future.players[me].life <= fetch_life) { continue; }
+                future.players[me].life -= fetch_life;
+                Permanent p; p.card = td->card; p.card.m_number = hand[i].m_number;
+                p.controller_index = p.owner_index = me;
+                p.tapped = td->params.enters_tapped;
+                if (td->params.etb_pay_life_to_untap > 0)
+                {
+                    // A shock can enter tapped now, preserve life for a later fetch, and untap next turn.
+                    GameState tapped = future; p.tapped = true;
+                    tapped.battlefield.push_back(p); out.push_back(std::move(tapped));
+                    if (future.players[me].life <= td->params.etb_pay_life_to_untap) { continue; }
+                    future.players[me].life -= td->params.etb_pay_life_to_untap; p.tapped = false;
+                }
+                future.battlefield.push_back(p); out.push_back(std::move(future));
+            }
+            return out;
+        };
+        auto check = [&](auto&& self, const GameState& at, bool open_drop) -> bool
+        {
+            GameState final = at;
+            if (next)
+            {
+                final.floating_mana.Clear();
+                for (Permanent& p : final.battlefield)
+                { if (p.controller_index == me && !p.skip_next_untap)
+                  { p.tapped = false; p.entered_this_turn = false; p.gained_control_this_turn = false; } }
+            }
+            if (LineBillPayableFor(final, bill, false)) { return true; }
+            if (next)
+            {
+                for (int i = 0; i < n; ++i)
+                { if (!spent[i]) { for (const GameState& drop : lands(final, i))
+                  { if (LineBillPayableFor(drop, bill, false)) { return true; } } } }
+            }
+            if (open_drop)
+            {
+                for (int i = 0; i < n; ++i)
+                {
+                    if (spent[i]) { continue; }
+                    spent[i] = 1;
+                    for (const GameState& drop : lands(at, i))
+                    { if (self(self, drop, false)) { spent[i] = 0; return true; } }
+                    spent[i] = 0;
+                }
+            }
+            for (int i = 0; i < n; ++i)
+            {
+                if (spent[i] || (hand[i].m_name != "Utopia Sprawl" && (!next || hand[i].m_name != "Birds of Paradise"))) { continue; }
+                const auto* rd = cursesbuckets::Def(hand[i]);
+                if (!rd || !LineBillPayableFor(at, rd->card.m_mana_cost, rd->card.IsCreature())) { continue; }
+                GameState paid = at;
+                if (!TapForCostDirect(paid, rd->card.m_mana_cost, rd->card.IsCreature())) { continue; }
+                spent[i] = 1;
+                Permanent p; p.card = hand[i]; p.controller_index = p.owner_index = me; p.entered_this_turn = true;
+                if (hand[i].m_name == "Birds of Paradise")
+                { paid.battlefield.push_back(p); if (self(self, paid, open_drop)) { spent[i] = 0; return true; } }
+                else
+                {
+                    for (const Permanent& host : paid.battlefield)
+                    {
+                        if (host.controller_index != me || !host.card.IsLand() || !CardHasSubtype(host.card, "Forest")) { continue; }
+                        for (Color colour : {Color::Black, Color::Red, Color::Green})
+                        {
+                            GameState with_aura = paid;
+                            p.aura_attached_to = host.card.m_number; p.chosen_color = static_cast<int>(colour);
+                            with_aura.battlefield.push_back(p);
+                            if (self(self, with_aura, open_drop)) { spent[i] = 0; return true; }
+                        }
+                    }
+                }
+                spent[i] = 0;
+            }
+            return false;
+        };
+        const bool yes = check(check, s, s.players[me].lands_played_this_turn < s.players[me].LandDropsAvailable());
+        payable_cache[key] = yes; return yes;
+    };
+    auto curse_rank = [&](int i)
+    {
+        const auto* d = cursesbuckets::Def(hand[i]);
+        if (hand[i].m_name == "Cruel Reality" && creatureless_without_thirst && d && payable(*d, true)) { return 0; }
+        if (hand[i].m_name == "Curse of Thirst") { return 1; }
+        if (hand[i].m_name == "Curse of Misfortunes") { return 2; }
+        if (hand[i].m_name == "Brainspoil") { return 4; }
+        // USER revision 3: keep these over the tutor only when payable; Cruel Reality gets one held extra drop.
+        const bool live = d && payable(*d, hand[i].m_name == "Cruel Reality" && creatureless_head);
+        if (hand[i].m_name == "Curse of Bloodletting") { return live ? 3 : 5; }
+        if (hand[i].m_name == "Cruel Reality") { return live ? 3 : 6; }
+        if (hand[i].m_name == "Curse of Fool's Wisdom") { return live ? 3 : 7; }
+        return 100;
+    };
+    auto curse_better = [&](int a, int b)
+    {
+        const int ra = curse_rank(a), rb = curse_rank(b);
+        return ra != rb ? ra < rb : tie(a, b);
+    };
+    auto is_curse = [&](int i)
+    { const auto* d = cursesbuckets::Def(hand[i]); return d && d->params.enchant_player; };
+    // The USER-reviewed unrolled keep order (revision 3), net of board. A short hand truncates it
+    // naturally; every consultation rebuilds the same priorities for the final London kept size.
+    // Lethal Bloodletting and its burn stay above normal quotas. Life loss is computed separately
+    // by CursesHeadUpkeepLoss and is never doubled, including in the shared-life 2HG projection.
+    int bolts = 0;
+    for (const Card& c : hand) { bolts += c.m_name == "Lightning Bolt"; }
+    const int blood = named("Curse of Bloodletting");
+    bool lethal = false;
+    CardDefinition lethal_package;
+    bool package_payable = false;
+    int payable_bolts = 0;
+    if (blood >= 0)
+    {
+        lethal_package = *cursesbuckets::Def(hand[blood]);
+        const ManaCost one = lethal_package.card.m_mana_cost;
+        for (int count = bolts; count >= 0; --count)
+        {
+            lethal_package.card.m_name = std::string("Curses held lethal package ") + std::to_string(count);
+            lethal_package.card.m_mana_cost = one;
+            lethal_package.card.m_mana_cost.red += count;
+            if (payable(lethal_package, false)) { package_payable = true; payable_bolts = count; break; }
+        }
+    }
+    if (package_payable)
+    {
+        std::map<int, std::vector<std::string>> heads;
+        std::map<int, int> bodies = head_bodies;
+        for (int h = 1; h <= heads_n; ++h) { heads[h]; }
+        for (const Permanent& p : s.battlefield)
+        {
+            if (p.controller_index == me && p.enchanted_player > 0 && CardHasSubtype(p.card, "Curse"))
+            { heads[p.enchanted_player].push_back(p.card.m_name.str()); }
+        }
+        for (const auto& target : heads)
+        {
+            int due = 0, mult = 2;
+            for (const auto& h : heads)
+            {
+                auto on = h.second;
+                if (h.first == target.first)
+                {
+                    for (const std::string& name : on)
+                    { const auto* d = CardDatabase::Instance().Lookup(name);
+                      if (d && d->params.enchanted_player_damage_multiplier > 1) { mult *= d->params.enchanted_player_damage_multiplier; } }
+                    on.push_back("Curse of Bloodletting");
+                }
+                int count = bodies[h.first];
+                due += CursesHeadUpkeepLoss(on, count);
+            }
+            lethal = lethal || due + 3 * payable_bolts * mult >= s.players[1 - me].life;
+        }
+    }
+    if (lethal)
+    {
+        add(blood);
+        for (int count = 0; count < payable_bolts; ++count)
+        { const int i = named("Lightning Bolt"); if (i < 0) { break; } add(i); }
+    }
+    if (supply[static_cast<int>(Color::Black)] == 0)
+    { add(best([&](int i) { return hand[i].IsLand() && (cursesbuckets::Colours(hand[i]) & (1u << static_cast<int>(Color::Black))); }, source_better)); }
+    if (board_lands + hand_lands < 1) { add(land()); }
+    if (red_hand && supply[static_cast<int>(Color::Red)] == 0)
+    { add(best([&](int i) { return hand[i].IsLand() && (cursesbuckets::Colours(hand[i]) & (1u << static_cast<int>(Color::Red))); }, source_better)); }
+    if (board_lands + hand_lands < 2) { add(land()); }
+    if (!engine_board) { add(named(engine_hand ? "Curse of Misfortunes" : "Brainspoil")); }
+    if (board_lands + hand_lands < 3) { add(land()); }
+    if (!other_curse_board)
+    { add(best([&](int i)
+      { return (is_curse(i) && hand[i].m_name != "Curse of Misfortunes")
+               || ((engine_board || engine_hand) && hand[i].m_name == "Brainspoil"); }, curse_better)); }
+    bool curse_kept = false;
+    for (int i : keep) { curse_kept = curse_kept || is_curse(i) || hand[i].m_name == "Brainspoil"; }
+    const int jok = curse_board || curse_kept ? named("Jokulhaups") : -1;
+    add(jok);
+    if (board_mana + hand_lands + hand_ramp < 6)
+    { add(best([&](int i) { return cursesbuckets::Ramp(hand[i]) && (hand[i].m_name != "Utopia Sprawl" || forest); }, source_better)); }
+    if (board_lands + hand_lands < 4 && board_mana + hand_lands + hand_ramp < 5) { add(land()); }
+    while (board_mana + hand_lands + hand_ramp < 5)
+    { const int i = mana(); if (i < 0) { break; } add(i); }
+    // Best extra Curse may outrank Brainspoil; first Brainspoil is always ahead of the sixth mana.
+    bool brain_kept = false;
+    for (int i : keep) { brain_kept = brain_kept || hand[i].m_name == "Brainspoil"; }
+    const int follow = !brain_kept && (engine_board || engine_hand) ? named("Brainspoil") : -1;
+    if (follow >= 0)
+    {
+        while (true)
+        { const int i = best(is_curse, curse_better); if (i < 0 || !curse_better(i, follow)) { break; } add(i); }
+        add(follow);
+    }
+    if (board_mana + hand_lands + hand_ramp < 6) { add(mana()); }
+    add(best(is_curse, curse_better));
+    add(named("Lightning Bolt"));
+    if (jok < 0) { add(named("Wildfire")); }
+    if (creatures > 0 && curse_board) { add(named("Toxic Deluge")); }
+    while (true) { const int i = best(is_curse, curse_better); if (i < 0) { break; } add(i); }
+    auto overflow_mana_better = [&](int a, int b)
+    {
+        auto score = [&](int i)
+        {
+            const Card& c = hand[i];
+            if (c.m_name == "Utopia Sprawl" && !forest) { return -1; }
+            if (s.turn_number >= 5 && (c.m_name == "Birds of Paradise" || c.m_name == "Kodama's Reach")) { return 0; }
+            const auto* d = cursesbuckets::Def(c);
+            if (c.IsLand() && d && d->card.HasSupertype(Supertype::Basic)) { return 1; }
+            return 2;
+        };
+        return score(a) != score(b) ? score(a) > score(b) : source_better(a, b);
+    };
+    while (true)
+    {
+        const int i = best([&](int x) { return hand[x].IsLand() || cursesbuckets::Ramp(hand[x]); }, overflow_mana_better);
+        if (i < 0) { break; }
+        add(i);
+    }
+    while (true) { const int i = named("Brainspoil"); if (i < 0) { break; } add(i); }
+    while (true) { const int i = named("Lightning Bolt"); if (i < 0) { break; } add(i); }
+    while (true)
+    { const int i = best([&](int x) { return cursesbuckets::Wipe(hand[x]); }, tie); if (i < 0) { break; } add(i); }
+    while (true) { const int i = best([](int) { return true; }, tie); if (i < 0) { break; } add(i); }
+    std::reverse(keep.begin(), keep.end());
+    // USER approved reversing the old madness-order deferral: a payable madness card is shed first
+    // at a real cleanup. Bottoms are put on the library bottom, not discarded, and never do this.
+    if (g_bottom_keep_target < 0 && s.step == Step::Cleanup)
+    {
+        for (int i : keep)
+        {
+            const auto* d = cursesbuckets::Def(hand[i]);
+            if (d && d->params.madness_cost && LineBillPayableFor(s, *d->params.madness_cost, false))
+            { keep.erase(std::find(keep.begin(), keep.end(), i)); keep.insert(keep.begin(), i); break; }
+        }
+    }
+    return CleanupDiscardRankingWithOrder(s, required, keep);
+}
+std::vector<int> CursesProvider::CleanupDiscardCandidates(
+    const GameState& s, const std::vector<std::string>* required) const
+{
+    auto out = CleanupDiscardShedOrder(s, required);
+    static const bool fan = EnvOn("MTG_CURSES_DISCARD_FAN"); // DEFAULT OFF; offline searched-discard evidence only
+    if (cursesbuckets::On() && !HumanPlayActive() && !DecisionUnpruned()
+        && !heurarm::Flag(heurarm::CURSES_DISCARD_FAN, fan) && out.size() > 1) { out.resize(1); }
+    return out;
+}
+bool CursesProvider::CleanupDiscardShedStable() const { return !cursesbuckets::On(); }
+bool CursesProvider::HasCleanupDiscardPolicy(const GameState&) const { return cursesbuckets::On(); }
+bool CursesProvider::ShipsBucketBottoming(const GameState& s) const
+{
+    static const bool on = EnvOn("MTG_CURSES_BUCKET_BOTTOM", true); // DEFAULT ON per standing intent, PROVISIONAL review
+    return heurarm::Flag(heurarm::CURSES_BUCKET_BOTTOM, on) && HasCleanupDiscardPolicy(s);
+}
+
+// One switch for the deck's prunes: MTG_CURSES_PRUNE (DEFAULT ON; =0 is a measurement arm that offers every option).
+// Human play and MTG_UNPRUNED are never pruned.
+static bool CursesPruneLive()
+{
+    static const bool s_on = EnvOn("MTG_CURSES_PRUNE", true);
+    return s_on && !HumanPlayActive() && !DecisionUnpruned();
+}
+
+// ENCHANT PLAYER: never ourselves. PROOF (list-specific; re-audit if the list changes): every Curse is weakly dominated
+// on ourselves in the goldfish. Thirst / the Pierced Heart deal damage to their player -- on us at best nothing (our
+// life is inert: this list arms no damage-event card, so own_death_live is false), on the opponent the clock. Death's
+// Hold shrinks the enchanted player's creatures -- ours are only Birds of Paradise (0/1: it would die), the opponent's
+// are the scheduled spawns. Cruel Reality (the 2026-12-26 list) makes its player sacrifice a creature or lose 5 -- on us
+// a Birds or 5 life, never a gain; on the opponent a spawn or 5 of its life. Curse of Fool's Wisdom drains 2 per card its
+// player draws -- on us net 0 (lose 2, gain 2; not even modelled), on the opponent 2 off its life per draw. Bloodletting
+// doubles damage to its player; we never take damage that matters. Misfortunes
+// fetches a Curse onto the player IT enchants, so on us it would put more dominated Curses on us. A Curse on us also
+// raises only OUR Curse count, which only a Thirst on us reads. Nothing in the list profits from our life loss, our
+// creatures dying or Curses on us, and the cast is otherwise identical (same mana, same card spent). The idle pass and
+// every opposing-head cast stay offered. 2HG: both heads stay searched (no head fold -- symmetry breaks on spawns
+// (head 1), per-head Curse counts and per-head Bloodletting).
+// A 0-POWER ATTACKER STAYS HOME (MTG_CURSES_HOLD_ZERO_POWER, DEFAULT ON; found by the 2026-12-28 claude-play sweep,
+// seed 8450003: Birds swung for 0 and Cruel Reality was then unaffordable in main 2). PROOF (list-specific; re-audit if
+// the list changes): the passive opponent never blocks, so an attacker that deals 0 combat damage (AttackPowerOf, auras
+// and equipment included) changes nothing at the opponent; the list holds no attack trigger, exalted, raid or
+// attacked-this-turn reader (AttackHasNonPowerValue checks the engine's two attack-value params, so a future card that
+// adds one is still attacked with). Attacking only TAPS the creature (Birds has no vigilance), which removes its mana
+// from main 2 and the end step; holding keeps everything attacking keeps. So holding weakly dominates. A creature with
+// power > 0 (a spawn we never control; a pumped body) keeps the generic attack. Lockstep: AttackWith feeds every
+// declaration and projection, so search and executor agree. Not human-gated: combat is never a human choice here.
+static bool CursesHoldZeroPowerOn()
+{
+    static const bool env = EnvOn("MTG_CURSES_HOLD_ZERO_POWER", true);   // DEFAULT ON (sound dominance); =0 attack-all
+    return heurarm::Flag(heurarm::CURSES_HOLD_ZERO_POWER, env);
+}
+bool CursesProvider::ShouldAttackWith(const GameState& s, const Permanent& attacker) const
+{
+    if (!CursesHoldZeroPowerOn()) { return DeckProvider::ShouldAttackWith(s, attacker); }
+    if (AttackPowerOf(s, attacker) > 0 || AttackHasNonPowerValue(s, attacker))
+    { return DeckProvider::ShouldAttackWith(s, attacker); }
+    return false;
+}
+
+bool CursesProvider::OffersCurseTarget(const GameState& s, const CardDefinition& def, int who) const
+{
+    (void)s; (void)def;
+    return who != 0 || !CursesPruneLive();
+}
+
+// BRAINSPOIL ON OUR OWN CREATURE: never. PROOF (list-specific): the only creature we can ever control is Birds of
+// Paradise (every other card is a land, an instant / sorcery or a player Curse; no token makers; Diabolic Tutor,
+// Transmute, Kodama's Reach and Misfortunes fetch only list cards). Birds has no dies / leaves trigger, no undying /
+// persist; nothing in the list reads our creature deaths, our creature count, our graveyard's creatures, revolt or a
+// spells-cast count; the free-turn lock counts only OPPOSING creatures (freeturn::LockHolds). So the own-target cast
+// loses Brainspoil, a mana source and five mana for nothing: dominated by the same plan without the cast (the idle
+// pass is always offered). At a hand-size cleanup the cast equals discarding Brainspoil AND losing Birds -- strictly
+// worse than discarding Brainspoil, which the cleanup chooser can do. Opponent victims are always offered.
+bool CursesProvider::OffersDestroyOwnTarget(const GameState& s, const CardDefinition& spell, const Permanent& victim) const
+{
+    (void)s; (void)spell; (void)victim;
+    return !CursesPruneLive();
+}
+
+// (W5) THE CURSES-WORKING GATE ON THE LAND WIPES -- a LOSSY narrowing, USER-RULED DEFAULT ON (2026-12-25). NOT a
+// dominance proof: a land wipe with no Curse working can still be the best goldfish line (a free-turn lock, a spawn
+// that would block). The USER ruled it out anyway; their words, verbatim:
+//   "As a side note Jokulhaups has actual lock potential, though it doesn't lock an opponent with lands in hand."
+//   "It is the kind that is probably pure downside, except if you already have curses working on board, especially
+//    Curse of Misfortunes."
+//   "Yes, it isn't always worth it to do this in goldfishing, so it is fine to skip playing it. This will still
+//    underestimate the power of Jokulhaups which usually ends the game when Curse of Misfortunes is out, but will at
+//    least give it some upside."
+//   "And yes, Wildfire is a poor man's version of Jokulhaups. Worth considering in the same places if it would fully
+//    wipe the opponent's board."
+// THE RULE (a provider RESTRICTION at CollectActions -- the search, breakpoint continuations, the rollouts / beyond-
+// horizon playout and the d0 runner's re-solves all ask OffersCastNow there, so every world agrees; the search still
+// branches over everything admitted, and the idle pass is untouched):
+//   * Jokulhaups (MTG_CURSES_JOKULHAUPS_GATE): offered only while "curses [are] working on board" -- a Curse of Thirst,
+//     a Curse of the Pierced Heart (the two that deal damage), a Cruel Reality or a Curse of Fool's Wisdom (they take
+//     the opponent's life every turn: the 2026-12-26 list; AGENT DEFAULT, surfaced to the USER) or a Curse of
+//     Misfortunes (which fetches them, the USER's "especially") that we control enchants an opposing player (any 2HG
+//     head). Curse of Bloodletting does NOT count on
+//     its own: it deals no damage, it only doubles damage some other source deals -- with a damage Curse beside it that
+//     Curse already opens the gate, and alone it doubles only a later Lightning Bolt, which after the wipe has lost
+//     our mana too. Curse of Death's Hold does not count (no damage; after the wipe the opponent has no creatures).
+//     "Already ... on board": the Curse must be on the battlefield in the state the cast is collected from, so a plan
+//     casting a Curse and then Jokulhaups in the SAME main is not offered (nine-plus mana; a disclosed consequence).
+//   * Wildfire (MTG_CURSES_WILDFIRE_GATE): offered only under the same Curse condition AND when it "would fully wipe the
+//     opponent's board": every opposing head holds four lands or fewer (all of them sacrificed -- exactly
+//     OpponentHeadsLandSacrificeVictims' set) and every opposing nonland creature dies to its 4 damage, read through
+//     the engine's live values (marked damage + 4 >= LethalToughness, which includes Curse of Death's Hold's -1/-1 via
+//     ComputeLordBonus; not indestructible; not protected from the spell) -- the same test PerformDamageAllCreatures
+//     applies. Independent of the Jokulhaups switch.
+// Off in human play, under MTG_UNPRUNED and under MTG_CURSES_PRUNE=0 (CursesPruneLive); =0 on either switch offers that
+// wipe everywhere. Both switches are heurarm slots (per-job "flags" in a pooled A/B batch).
+bool CursesJokulhaupsGateOn()
+{
+    static const bool on = EnvOn("MTG_CURSES_JOKULHAUPS_GATE", true);   // DEFAULT ON (USER ruling); =0 offers it everywhere
+    return heurarm::Flag(heurarm::CURSES_JOKULHAUPS_GATE, on);
+}
+bool CursesWildfireGateOn()
+{
+    static const bool on = EnvOn("MTG_CURSES_WILDFIRE_GATE", true);   // DEFAULT ON (USER ruling); =0 offers it everywhere
+    return heurarm::Flag(heurarm::CURSES_WILDFIRE_GATE, on);
+}
+bool CursesWorkingOnOpponent(const GameState& s, int controller)
+{
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != controller || p.enchanted_player < 0 || p.enchanted_player == controller
+            || p.def_absent)
+        { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        const CardParams& q = d->params;
+        if (q.enchanted_upkeep_damage_per_curse || q.enchanted_upkeep_damage > 0 || q.upkeep_curse_tutor
+            || q.enchanted_upkeep_sac_creature_or_lose_life > 0 || q.enchanted_draw_life_drain > 0) { return true; }
+    }
+    return false;
+}
+bool CursesWildfireFullyWipesOpponent(const GameState& s, int controller, const CardDefinition& def)
+{
+    const int need = def.params.each_player_sacrifices_lands;
+    if (need <= 0) { return false; }
+    int opp_lands = 0;
+    for (const Permanent& q : s.battlefield)
+    { if (q.controller_index != controller && q.card.IsLand()) { ++opp_lands; } }
+    if (static_cast<int>(OpponentHeadsLandSacrificeVictims(s, need).size()) != opp_lands) { return false; }
+    return CursesWildfireKillsEveryOpposingCreature(s, controller, def);
+}
+// The creature half of the full-wipe test: every opposing nonland creature dies to the spell's damage by the engine's live
+// values (marked damage + damage >= LethalToughness; not indestructible; not protected).
+bool CursesWildfireKillsEveryOpposingCreature(const GameState& s, int controller, const CardDefinition& def)
+{
+    const int dmg = def.params.damage_all_creatures;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index == controller || q.card.IsLand() || !(q.card.IsCreature() || q.is_animated)) { continue; }
+        if (dmg <= 0 || q.HasKeyword(Keyword::Indestructible) || SpellDamageBlockedByProtection(s, q, def.card)
+            || q.damage + dmg < LethalToughness(q, s))
+        { return false; }
+    }
+    return true;
+}
+// ---- THE CURSE CLOCK (USER 2026-12-26) -------------------------------------------------------------------------------
+// The USER's words, verbatim: "1. Any of those three are okay if testing them looks good, but I would lean more toward 5
+// or 4. That said, the bigger question is actually turns remaining to the kill. It should be something like 4 or 5 at
+// most, possibly 4." and "2. I actually prefer Thirst if we are playing a thirst this turn from hand. They add up super
+// quickly and can be followed up by bloodletting next turn for lethal. Cruel Reality is a good option if not and they
+// don't have a bunch of critters to sacrifice. Bloodletting is usually only a better play when it sets up lethal with
+// lightning bolt or if there is already damage represented. Your order is reasonable, but you need to take the
+// situations I mentioned into account."
+//
+// A Curse's role, read from its PARAMS (so a renamed / reprinted Curse classifies itself).
+enum class CurseRole { Thirst, Pierced, Cruel, Wisdom, Misfortunes, Bloodletting, Other };
+static CurseRole CurseRoleOf(const CardDefinition* d)
+{
+    if (d == nullptr) { return CurseRole::Other; }
+    const CardParams& q = d->params;
+    if (q.enchanted_upkeep_damage_per_curse)              { return CurseRole::Thirst; }
+    if (q.enchanted_upkeep_damage > 0)                    { return CurseRole::Pierced; }
+    if (q.enchanted_upkeep_sac_creature_or_lose_life > 0) { return CurseRole::Cruel; }
+    if (q.enchanted_draw_life_drain > 0)                  { return CurseRole::Wisdom; }
+    if (q.upkeep_curse_tutor)                             { return CurseRole::Misfortunes; }
+    if (q.enchanted_player_damage_multiplier > 1)         { return CurseRole::Bloodletting; }
+    return CurseRole::Other;
+}
+static CurseRole CurseRoleOfName(const std::string& n) { return CurseRoleOf(CardDatabase::Instance().Lookup(n)); }
+
+// One head's NEXT opposing-upkeep (+ draw step) life change from the Curses named in `on`: Thirst deals the count of
+// Curses attached, each Pierced Heart 1 -- both DAMAGE, times the product of the Bloodletting multipliers; Cruel Reality
+// takes a creature while `creatures` > 0 (decremented, one per Cruel Reality) and otherwise 5 LIFE LOSS; Fool's Wisdom 2
+// LIFE LOSS for the one card the head draws. Life loss is never doubled.
+static int CursesHeadUpkeepLoss(const std::vector<std::string>& on, int& creatures)
+{
+    int mult = 1, thirst = 0, pierced = 0, loss = 0;
+    for (const std::string& n : on)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(n);
+        switch (CurseRoleOf(d))
+        {
+        case CurseRole::Thirst:       ++thirst; break;
+        case CurseRole::Pierced:      pierced += d->params.enchanted_upkeep_damage; break;
+        case CurseRole::Bloodletting: mult *= d->params.enchanted_player_damage_multiplier; break;
+        case CurseRole::Wisdom:       loss += d->params.enchanted_draw_life_drain; break;
+        case CurseRole::Cruel:
+            if (creatures > 0) { --creatures; } else { loss += d->params.enchanted_upkeep_sac_creature_or_lose_life; }
+            break;
+        default: break;
+        }
+    }
+    const int n_curses = static_cast<int>(on.size());
+    return (thirst * n_curses + pierced) * mult + loss;
+}
+
+// THE SITUATIONAL MISFORTUNES ORDER (USER 2026-12-26 ruling 2, above, REFINED the same day: "2. That works, but I would
+// probably prioritize Cruel Reality higher if they have no creatures and we have no Curse of Thirst followup, because
+// they lose 5 a turn. We can check if what is represented by adding the other curse is more than 5." and "No it doesn't need to beat
+// 5 if the opponent has creatures to soak up the damage and we aren't going to wipe."), over `legal`
+// for one head with the Curses `on` attached. ORDER only: the search still branches over every legal name in the
+// window; this is the first branch and the beyond-horizon pick. Priority:
+//   1. Bloodletting when it SETS UP LETHAL by the next opposing upkeep: a Bolt castable this turn (doubled: 6) plus that
+//      upkeep's loss with Bloodletting attached reaches `life`, or that upkeep's doubled Thirst damage plus other loss
+//      does on its own (a Thirst attached);
+//   2. Thirst when we hold a Curse of Thirst castable this turn and none is attached (the "Thirst followup");
+//   3. otherwise the Curse whose MARGINAL next-upkeep loss is largest: Loss(on + X) - Loss(on) by CursesHeadUpkeepLoss
+//      (adding any Curse raises each attached Thirst's count; Bloodletting doubles damage, not life loss; Cruel Reality
+//      counts 5 only when the head has NO creatures or `wipe_coming` (we hold a castable sweeper, USER 2026-12-26: then
+//      Cruel Reality is a branch valued 5; without one CurseTutorExcludes takes it off the menu) -- otherwise it takes a
+//      creature and adds 0 here). Ties, and
+//   4. every remaining name, in the tie order Cruel Reality > Thirst > Bloodletting > Fool's Wisdom, then Misfortunes,
+//      Pierced Heart, and anything else in legal order.
+//
+// BLOODLETTING'S PLACE (USER 2026-12-27, VERBATIM, six lines in order):
+//   "Bloodletting is arguably above Fool's Wisdom or Cruel Reality when I think about it. The reason is that you can
+//    search for a Bloodletting and play Bloodletting in the same turn causing damage x4. So I probably should mention that
+//    option for the prune as well. If we have a damage source already or want to play Bloodletting this turn for some
+//    reason getting Bloodletting with Curse of Misfortunes is pretty good." / "(and 5 mana is easier than 6 or 7 as long
+//    as we have the 2 red)"
+//   "It is still worse than curse of thirst because that sets up the kill next turn with Bloodletting, but still a good
+//    option."
+//   "The problem with the Bloodletting is that if you search and play it this turn you get no damage. However, it still
+//    hits for quite a lot on the next turn when Curse of Thirst drops."
+//   "But typically you would prefer to drop Curse of Thirst first and then get bloodletting and play the extra one next
+//    turn."
+//   "I don't think Bloodletting is a better choice than Curse of Thirst for Brainspoil. I was talking about what you search
+//    with Curse of Misfortunes. That is the case where, if you knew you were playing Bloodletting this turn, you might
+//    search for Bloodletting to have 2 for a subsequent turn. (because you cannot do this later)"
+//   "But you would still prefer to hold it if there isn't something crucial to play next turn and there typically isn't."
+// So, under MTG_CURSES_TUTOR_BLOOD_PROMOTE (DEFAULT ON; =0 the order above exactly, tie order included), after rule 2:
+//   2a. Thirst when no damage Curse (Thirst / Pierced Heart) is attached to that head and a Thirst is legal (Thirst first,
+//       Bloodletting and the extra copy on a later turn) -- preceded by Cruel Reality when the head has no creatures (or
+//       we hold a castable sweeper) and there is no Thirst followup (the 2026-12-26 refinement, which is more specific);
+//   2b. otherwise Bloodletting when a damage Curse is attached to that head or burn is castable this turn. Holding a
+//       Bloodletting does NOT promote it (the x4 deals nothing on its own, and the hand copy is usually held). The "last
+//       chance" line (fetch one, cast the hand copy this turn: Misfortunes can never fetch a name already attached) stays
+//       findable -- ORDER only, the search branches over every fetch in the window and over casting or holding the copy;
+//   the tie order becomes Thirst > Bloodletting > Cruel Reality > Fool's Wisdom (then as above).
+// `blood_promote` gates 2a / 2b (the provider's situational call passes the lever; the clock's projection passes false,
+// so only the tie order reaches it). The Brainspoil transmute is NOT affected (the fifth line).
+bool CursesTutorBloodPromoteOn()
+{
+    static const bool env = EnvOn("MTG_CURSES_TUTOR_BLOOD_PROMOTE", true);   // DEFAULT ON (USER 2026-12-27); =0 old order
+    return heurarm::Flag(heurarm::CURSES_TUTOR_BLOOD_PROMOTE, env);
+}
+static int CurseTutorTieRank(CurseRole r)
+{
+    if (CursesTutorBloodPromoteOn())
+    {
+        switch (r)
+        {
+        case CurseRole::Thirst:       return 0;
+        case CurseRole::Bloodletting: return 1;
+        case CurseRole::Cruel:        return 2;
+        case CurseRole::Wisdom:       return 3;
+        case CurseRole::Misfortunes:  return 4;
+        case CurseRole::Pierced:      return 5;
+        default:                      return 6;
+        }
+    }
+    switch (r)
+    {
+    case CurseRole::Cruel:        return 0;
+    case CurseRole::Thirst:       return 1;
+    case CurseRole::Bloodletting: return 2;
+    case CurseRole::Wisdom:       return 3;
+    case CurseRole::Misfortunes:  return 4;
+    case CurseRole::Pierced:      return 5;
+    default:                      return 6;
+    }
+}
+std::vector<std::string> CursesSituationalTutorOrder(const std::vector<std::string>& legal,
+                                                     const std::vector<std::string>& on, int life, int head_creatures,
+                                                     bool thirst_castable, bool bolt_castable, bool wipe_coming,
+                                                     bool blood_promote, bool burn_castable)
+{
+    if (wipe_coming) { head_creatures = 0; }
+    auto has_role = [&](CurseRole r) -> const std::string*
+    {
+        for (const std::string& n : legal) { if (CurseRoleOfName(n) == r) { return &n; } }
+        return nullptr;
+    };
+    bool thirst_on = false, damage_on = false;
+    for (const std::string& n : on)
+    {
+        const CurseRole r = CurseRoleOfName(n);
+        if (r == CurseRole::Thirst) { thirst_on = true; }
+        if (r == CurseRole::Thirst || r == CurseRole::Pierced) { damage_on = true; }
+    }
+    std::vector<std::string> out;
+    auto push = [&](const std::string* n)
+    { if (n != nullptr && std::find(out.begin(), out.end(), *n) == out.end()) { out.push_back(*n); } };
+    auto loss_with = [&](const std::string* x)
+    {
+        std::vector<std::string> with = on;
+        if (x != nullptr) { with.push_back(*x); }
+        int cr = head_creatures;
+        return CursesHeadUpkeepLoss(with, cr);
+    };
+    // 1. Bloodletting sets up lethal.
+    const std::string* blood = has_role(CurseRole::Bloodletting);
+    if (blood != nullptr)
+    {
+        const int due = loss_with(blood);
+        int mult = 1;
+        for (const std::string& n : on)
+        {
+            const CardDefinition* d = CardDatabase::Instance().Lookup(n);
+            if (CurseRoleOf(d) == CurseRole::Bloodletting) { mult *= d->params.enchanted_player_damage_multiplier; }
+        }
+        mult *= CardDatabase::Instance().Lookup(*blood)->params.enchanted_player_damage_multiplier;
+        const bool bolt_lethal = bolt_castable && 3 * mult + due >= life;
+        const bool thirst_lethal = thirst_on && due >= life;
+        if (bolt_lethal || thirst_lethal) { push(blood); }
+    }
+    // 2. The Thirst followup.
+    if (thirst_castable && !thirst_on) { push(has_role(CurseRole::Thirst)); }
+    // 2a / 2b. Bloodletting's place (USER 2026-12-27, above): Thirst first while no damage Curse is attached; otherwise
+    // Bloodletting once a damage source is in place.
+    if (blood_promote && CursesTutorBloodPromoteOn())
+    {
+        const std::string* thirst = has_role(CurseRole::Thirst);
+        if (!damage_on && thirst != nullptr)
+        {
+            // The more specific 2026-12-26 refinement keeps precedence: "I would probably prioritize Cruel Reality higher
+            // if they have no creatures and we have no Curse of Thirst followup, because they lose 5 a turn." The
+            // Bloodletting thread above was about Thirst vs Bloodletting, never Cruel Reality (coordinator 2026-12-27,
+            // USER to confirm). So on a head with no creatures (or a castable sweeper) and no Thirst followup, Cruel
+            // Reality goes ahead of Thirst; 2a then applies among the remaining names. The USER confirmed both sides
+            // (2026-12-27, VERBATIM): "If you have a thirst in hand you are likely to play getting it first would be
+            // better than dropping Cruel reality." / "Otherwise Cruel Reality on a creatureless opponent would be
+            // better." / "Because it does more immediately in that case." "Likely to play" = `thirst_castable`: in hand
+            // and payable this turn from the mana available at the trigger, counting the turn's untapped land drop from
+            // hand (CursesTutorSituationOf) -- the same test as rule 2, which already puts that Thirst first.
+            if (head_creatures == 0 && !thirst_castable) { push(has_role(CurseRole::Cruel)); }
+            push(thirst);
+        }
+        else if (damage_on || burn_castable || bolt_castable) { push(blood); }
+    }
+    // 3. Largest marginal next-upkeep loss (ties by the tie order), 4. the rest in the tie order.
+    std::vector<const std::string*> rest;
+    for (const std::string& n : legal) { rest.push_back(&n); }
+    std::stable_sort(rest.begin(), rest.end(), [](const std::string* x, const std::string* y)
+                     { return CurseTutorTieRank(CurseRoleOfName(*x)) < CurseTutorTieRank(CurseRoleOfName(*y)); });
+    const int base = loss_with(nullptr);
+    const std::string* best = nullptr;
+    int best_m = 0;
+    for (const std::string* n : rest)
+    {
+        const int m = loss_with(n) - base;
+        if (best == nullptr || m > best_m) { best = n; best_m = m; }
+    }
+    push(best);
+    for (const std::string* n : rest) { push(n); }
+    return out;
+}
+
+// THE TURNS-TO-KILL PROJECTION: the first opposing upkeep k (1 = the next one) at which the Curses ALREADY attached to
+// the opposing heads -- plus what each attached Curse of Misfortunes fetches at each of OUR upkeeps before upkeep k
+// (a legal name still in our library, by CursesSituationalTutorOrder with nothing castable: after the wipe we have no
+// mana) -- bring the shared opposing life to 0, or 0 when that does not happen within `max_k`. Per head, summed
+// against the shared life (2HG). `creatures` after the wipe: 0 (Jokulhaups destroys them; the Wildfire gate requires a
+// full wipe). Bolt after the wipe is ignored (no mana). The scheduled spawns are not projected.
+// The projection's body. `extra` (when non-null): that Curse is fetched onto `extra_head` now (taken from the library).
+// `live_creatures`: each head keeps its live creatures and planeswalkers, and every Cruel Reality upkeep with one there
+// costs a sacrifice instead of 5 (counts persist across upkeeps); false = 0 creatures (after the wipe, as the gate needs).
+static int CursesProjectKill(const GameState& s, int controller, int max_k, int extra_head, const std::string* extra,
+                             bool live_creatures)
+{
+    std::map<int, std::vector<std::string>> heads;
+    if (extra != nullptr) { heads[extra_head].push_back(*extra); }
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != controller || p.enchanted_player < 0 || p.enchanted_player == controller
+            || p.def_absent || !CardHasSubtype(p.card, "Curse")) { continue; }
+        heads[p.enchanted_player].push_back(p.card.m_name.str());
+    }
+    if (heads.empty()) { return 0; }
+    std::map<std::string, int> lib;
+    for (const Card& c : s.players[static_cast<std::size_t>(controller)].library)
+    { if (CardHasSubtype(c, "Curse")) { ++lib[c.m_name.str()]; } }
+    if (extra != nullptr) { --lib[*extra]; }
+    std::map<int, int> creatures;
+    if (live_creatures)
+    {
+        for (const Permanent& q : s.battlefield)
+        {
+            if (heads.count(q.controller_index) != 0 && !q.card.IsLand()
+                && (q.card.IsCreature() || q.is_animated || q.card.HasType(CardType::Planeswalker))) { ++creatures[q.controller_index]; }
+        }
+    }
+    int life = s.players[static_cast<std::size_t>(1 - controller)].life;
+    for (int k = 1; k <= max_k; ++k)
+    {
+        if (k >= 2)
+        {
+            for (auto& h : heads)
+            {
+                int n_mis = 0;
+                for (const std::string& n : h.second) { if (CurseRoleOfName(n) == CurseRole::Misfortunes) { ++n_mis; } }
+                for (int m = 0; m < n_mis; ++m)
+                {
+                    std::vector<std::string> legal;
+                    for (const auto& e : lib)
+                    {
+                        if (e.second > 0 && std::find(h.second.begin(), h.second.end(), e.first) == h.second.end())
+                        { legal.push_back(e.first); }
+                    }
+                    if (legal.empty()) { break; }
+                    const std::vector<std::string> ord
+                        = CursesSituationalTutorOrder(legal, h.second, life, creatures[h.first], false, false, false);
+                    h.second.push_back(ord.front());
+                    --lib[ord.front()];
+                }
+            }
+        }
+        int total = 0;
+        for (const auto& h : heads) { total += CursesHeadUpkeepLoss(h.second, creatures[h.first]); }
+        life -= total;
+        if (life <= 0) { return k; }
+    }
+    return 0;
+}
+int CursesProjectedKillUpkeep(const GameState& s, int controller, int max_k)
+{
+    return CursesProjectKill(s, controller, max_k, -1, nullptr, false);
+}
+
+// N for the gate (MTG_CURSES_WIPE_KILL_TURNS, heurarm integer slot). DEFAULT 4 (the USER's lean); 0 = the old on-board
+// test (CursesWorkingOnOpponent), kept as a TEMPORARY selector for the A/B until the USER decides.
+int CursesWipeKillTurns()
+{
+    static const int env = std::max(0, EnvInt("MTG_CURSES_WIPE_KILL_TURNS", 4));   // DEFAULT 4 (USER lean); 0 = old gate
+    return heurarm::Int(heurarm::CURSES_WIPE_KILL_TURNS, env);
+}
+
+// N for THIS game: 2HG gets its own N (MTG_CURSES_WIPE_KILL_TURNS_2HG, DEFAULT 5). USER 2026-12-27, VERBATIM, after being
+// told a single Cruel Reality needs 6 upkeeps against 2HG's shared 30 life: "Good point, maybe we should make it 5 turns
+// in 2HG." The 1v1 selector 0 (the old on-board gate, A/B only) applies to both formats.
+int CursesWipeKillTurns(const GameState& s)
+{
+    const int n = CursesWipeKillTurns();
+    if (n == 0 || !opponentdeck::HasSecondHead(s)) { return n; }
+    static const int env2 = std::max(1, EnvInt("MTG_CURSES_WIPE_KILL_TURNS_2HG", 5));   // DEFAULT 5 (USER 2026-12-27)
+    return std::max(1, heurarm::Int(heurarm::CURSES_WIPE_KILL_TURNS_2HG, env2));        // per-job integer lever (A/B)
+}
+
+bool CursesWipeGateRefuses(const GameState& s, int controller, const CardDefinition& def)
+{
+    const bool jok = def.params.destroy_all_artifacts_creatures_lands;
+    const bool wf  = def.params.each_player_sacrifices_lands > 0;
+    if (!jok && !wf) { return false; }
+    if (jok && !CursesJokulhaupsGateOn()) { return false; }
+    if (wf && !jok && !CursesWildfireGateOn()) { return false; }
+    if (!CursesPruneLive()) { return false; }
+    // THE CURSE CLOCK (USER 2026-12-26, above): the attached Curses must kill within N opposing upkeeps after the wipe.
+    // N == 0: the old "a working Curse is on board" test (the temporary A/B selector).
+    const int n = CursesWipeKillTurns(s);
+    if (n > 0 ? CursesProjectedKillUpkeep(s, controller, n) == 0 : !CursesWorkingOnOpponent(s, controller)) { return true; }
+    return wf && !jok && !CursesWildfireFullyWipesOpponent(s, controller, def);
+}
+
+// TOXIC DELUGE (opted in above): offered only while an opponent creature is on the battlefield. PROVISIONAL
+// (orchestrator decision 6, USER sign-off owed): an opposing creature at the end of the opponent's turn breaks the
+// free-turn lock, and the Deluge is the list's sweeper for spawns Wildfire's 4 damage leaves alive; with no opposing
+// creature it only pays life and kills our own Birds. Every other card: offered (Generic).
+// BRAINSPOIL'S CAST: never offered (MTG_CURSES_BRAINSPOIL_CAST_PRUNE) -- a LOSSY narrowing, USER-RULED DEFAULT ON
+// (2026-12-26). NOT a dominance proof. The USER's words, verbatim: "We should brainspoil transmute earlier. Honestly
+// casting brainspoil should probably be pruned in goldfishing." Its TRANSMUTE is a separate Channel-kind activation
+// (TurnSolver's transmute emission), never asked here, so it stays offered. THE DISCLOSED TRADE: an opposing creature
+// still breaks the free-turn lock and turns Cruel Reality's 5 life into a sacrificed spawn; Lightning Bolt (3 damage),
+// Wildfire's 4 and Toxic Deluge still kill spawns, but a spawn only Brainspoil could kill (toughness 4+ after Wildfire,
+// Deluge not affordable) now survives. Off in human play, under MTG_UNPRUNED and under MTG_CURSES_PRUNE=0
+// (CursesPruneLive); =0 offers the cast everywhere. A heurarm slot (per-job "flags" in a pooled A/B batch).
+bool CursesBrainspoilCastPruneOn()
+{
+    static const bool on = EnvOn("MTG_CURSES_BRAINSPOIL_CAST_PRUNE", true);   // DEFAULT ON (USER ruling); =0 offers the cast
+    return heurarm::Flag(heurarm::CURSES_BRAINSPOIL_CAST_PRUNE, on);
+}
+static bool CursesIsBrainspoilCast(const CardDefinition& def)
+{
+    return def.params.transmute_cost.has_value() && def.params.destroy_target;
+}
+
+bool CursesProvider::OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const
+{
+    // The USER's Brainspoil cast prune (lossy, default ON; above). The transmute is not a cast and never reaches here.
+    if (CursesIsBrainspoilCast(def) && CursesBrainspoilCastPruneOn() && CursesPruneLive()) { return false; }
+    // (W1) a land wipe that removes nothing of the opponent's: not offered (sound fold; its own switch
+    // MTG_CURSES_WIPE_FOLD, skipped in human play / MTG_UNPRUNED inside the function).
+    if (CursesWipeRemovesNothing(s, controller, def)) { return false; }
+    // (W5) the USER's Curses-working gate (lossy, default ON; above).
+    if (CursesWipeGateRefuses(s, controller, def)) { return false; }
+    if (!def.params.pay_x_life_all_creatures_minus_x || !CursesPruneLive()) { return true; }
+    for (const Permanent& p : s.battlefield)
+    { if (p.controller_index != controller && (p.card.IsCreature() || p.is_animated)) { return true; } }
+    return false;
+}
+
+// A Curse's greedy value (d0 / beyond-horizon ORDERING only -- EvalCard's provider slot): the extra damage it adds at
+// the enchanted player's NEXT upkeep (head 1, the target the search offers first), in DMG units -- every Thirst already
+// there deals one more, a Thirst deals the new count, the Pierced Heart 1 -- times that player's Curse damage
+// multiplier (Bloodletting's hook), plus half a unit per opponent creature Death's Hold kills outright. LIFE LOSS is
+// added UNSCALED (Bloodletting doubles damage only): Cruel Reality's 5 when that player controls no creature, else half
+// a unit (one creature sacrificed); Curse of Fool's Wisdom's 2 for the one card that player draws each turn.
+bool CursesProvider::ArchetypeCardValue(const GameState& s, const CardDefinition& def, int dmg_unit, int& out) const
+{
+    const CardParams& p = def.params;
+    if (!p.enchant_player) { return DeckProvider::ArchetypeCardValue(s, def, dmg_unit, out); }
+    const int who = 1;
+    int thirsts = 0, spawns_killed = 0;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.enchanted_player != who || q.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d != nullptr && d->params.enchanted_upkeep_damage_per_curse) { ++thirsts; }
+    }
+    if (p.enchanted_creatures_toughness < 0)
+    {
+        for (const Permanent& q : s.battlefield)
+        {
+            if (q.controller_index == who && q.card.IsCreature()
+                && LethalToughness(q, s) + p.enchanted_creatures_toughness <= 0) { ++spawns_killed; }
+        }
+    }
+    int per_upkeep = thirsts;
+    if (p.enchanted_upkeep_damage_per_curse) { per_upkeep += CursesAttachedTo(s, who) + 1; }
+    per_upkeep += p.enchanted_upkeep_damage;
+    int life_loss = p.enchanted_draw_life_drain;   // one draw per turn
+    if (p.enchanted_upkeep_sac_creature_or_lose_life > 0)
+    {
+        if (CurseSacVictimIndex(s, who) < 0) { life_loss += p.enchanted_upkeep_sac_creature_or_lose_life; }
+        else                                 { ++spawns_killed; }
+    }
+    out = per_upkeep * CurseDamageMultiplier(s, who) * dmg_unit + life_loss * dmg_unit + spawns_killed * (dmg_unit / 2);
+    return true;
+}
+
+// THE USER'S CAST ORDER (USER 2026-12-26; docs/design/analysis-Curses.md "Cast order"). The USER's words, verbatim:
+//   "I do think that Jokulhaups should be first, though, with lands second (if possible, otherwise before Jokulhaups)
+//    and Utopia Sprawl immediately following those two because it can me mana-neutral if used early."
+//   "Yes, that makes sense, though we should make the order full with one item per line. I don't like unlisted orders
+//    because they act different based on hand order."
+//   "And yes, Wildfire is a poor man's version of Jokulhaups. Worth considering in the same places if it would fully
+//    wipe the opponent's board."
+//   (asked whether Wildfire stays after the land drop / Sprawl / Reach or goes first like Jokulhaups:)
+//   "1. Let's treat it the same as Jokulhaups I suppose."
+//   (asked about Bolt < Brainspoil < Deluge:) "2. We should brainspoil transmute earlier. Honestly casting brainspoil
+//    should probably be pruned in goldfishing."
+// So EVERY nonland card of the list has its own rank (no tie, no fall-through to Generic -- test_curses.cpp asserts it
+// for the decklist), and CastOrderTotalByName breaks any tie a card outside the list could still meet by name.
+// THE LIST is the USER's physical list of 2026-12-26 (decks/Curses/Curses.cod). One item per line:
+//    1 Jokulhaups            USER: first (the Curses survive it; everything after is paid from its float, which the
+//                            wipe makes from every doomed untapped land -- SpellEffects.h).
+//    2 Wildfire              USER 2026-12-26: "treat it the same as Jokulhaups" -- right after it, ahead of the land
+//                            drop and Sprawl. A land or Sprawl host put before it may be among the four sacrificed
+//                            (the pick chooses; the old weak-dominance order put Wildfire after them -- superseded by
+//                            the ruling); one put after it survives.
+//      [land drop]           USER: second if possible -- NOT a rank: the searched land-position axis (Plan::land_slot,
+//                            LandOrderMatters via deck_has_land_wipe; Jokulhaups AND Wildfire are PutsLandfallWatchers,
+//                            and LandSlotWatchersFirst puts them first) offers "land first", "land right after
+//                            Jokulhaups" and "land right after Wildfire" (after both when both are cast); ordering only.
+//    3 Utopia Sprawl         USER: right after those (mana-neutral early); a Forest played after the wipe hosts it.
+//    4 Brainspoil TRANSMUTE  USER: "transmute earlier" -- an ACTIVATION, ranked through CastOrderActionRank and
+//                            sequenced among the casts by TransmuteInCastSequence (MTG_CURSES_TRANSMUTE_IN_ORDER), so
+//                            the found Curse is in hand before the plan casts its Curses.
+//   10 Curse of Bloodletting before every damage spell: a Bloodletting cast this main doubles this main's Bolt.
+//   11 Curse of Thirst       the Curses enchant a player and have no enter trigger, so order among them is free; fixed
+//   12 Cruel Reality         in the Misfortunes front order (Thirst > Cruel Reality > Fool's Wisdom), then Misfortunes.
+//   13 Curse of Fool's Wisdom
+//   14 Curse of Misfortunes  last Curse (it adds nothing this turn).
+//   20 Lightning Bolt        after Bloodletting (doubled); first of the targeted spells (cheapest).
+//   21 Brainspoil (CAST)     targeted removal before the mass removal; the cast is PRUNED by default
+//                            (MTG_CURSES_BRAINSPOIL_CAST_PRUNE, USER 2026-12-26) -- ranked for human play and the =0 arm.
+//   22 Toxic Deluge          mass -X/-X after the targeted spells.
+//   45 Kodama's Reach        after both wipes (its land survives them).
+//   55 Birds of Paradise     after both wipes: cast this turn it is summoning-sick (no mana before a wipe) and dies.
+// A card outside this list (the old list's Pierced Heart, Death's Hold, Diabolic Tutor) falls back below (a Curse: 17;
+// else CursesWipeCastOrderRank / Generic), ties broken by name.
+static int CursesListCastRank(const CardDefinition& def)
+{
+    static const std::pair<const char*, int> kOrder[] = {
+        { "Jokulhaups", 1 },             { "Wildfire", 2 },                 { "Utopia Sprawl", 3 },
+        { "Curse of Bloodletting", 10 }, { "Curse of Thirst", 11 },         { "Cruel Reality", 12 },
+        { "Curse of Fool's Wisdom", 13 },{ "Curse of Misfortunes", 14 },    { "Lightning Bolt", 20 },
+        { "Brainspoil", 21 },            { "Toxic Deluge", 22 },            { "Kodama's Reach", 45 },
+        { "Birds of Paradise", 55 },
+    };
+    const std::string n = def.card.m_name.str();
+    for (const auto& e : kOrder) { if (n == e.first) { return e.second; } }
+    return -1;
+}
+// The transmute's own line of the order (item 4 above): any transmute action of this deck.
+static constexpr int kCursesTransmuteRank = 4;
+
+int CursesProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    const int listed = CursesListCastRank(def);
+    if (listed >= 0) { return listed; }
+    // A card outside the list (a future edit): a Curse with the Curses, a land wipe / mana producer by its params
+    // (CursesWipeCastOrderRank), else Generic. CastOrderTotalByName orders any tie by name.
+    if (def.params.enchant_player) { return 17; }
+    int rank = 0;
+    if (CursesWipeCastOrderRank(def, rank)) { return rank; }
+    return DeckProvider::CastOrderRank(s, def);
+}
+
+// The TRANSMUTE's rank (CastOrderKeyOf asks this with its card's rank): item 4, right after Utopia Sprawl. Read only for
+// an action that rides the cast sequence (InsertSequencedTransmutes) -- a cast keeps its card's rank.
+int CursesProvider::CastOrderActionRank(const GameState& s, const Action& a, int rank) const
+{
+    (void)s;
+    if (a.kind != Action::Kind::Channel) { return rank; }
+    const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+    return (d != nullptr && d->params.transmute_cost.has_value()) ? kCursesTransmuteRank : rank;
+}
+
+// "We should brainspoil transmute earlier" (USER 2026-12-26): the transmute rides the main plan's ordered cast sequence
+// at item 4 instead of the trailing activation pass (DecisionProvider::TransmuteInCastSequence). ORDER only -- the same
+// plans with the same actions. MTG_CURSES_TRANSMUTE_IN_ORDER (heurarm slot), DEFAULT ON; =0 the trailing pass. Not
+// tied to MTG_CURSES_PRUNE (it removes nothing). Human play orders its own steps (TransmuteRidesCastSequence is false).
+// BRAINSPOIL'S TRANSMUTE TARGET ORDER (USER 2026-12-27, VERBATIM): "If we haven't prune the transmute for Brainspoil it
+// should almost always go for Curse of Misfortunes, with the exception being when you already have one. When you do, Curse
+// of Thirst is usually a good follow-up." ORDER only: the transmute emitter makes one searched variant per name this
+// returns (TurnSolver, "Dimir House Guard TRANSMUTE"), so nothing is removed; this sets the first variant (the search's
+// first branch) and the beyond-horizon / d0 pick. Read from params (upkeep_curse_tutor = Misfortunes, enchanted_upkeep_
+// damage_per_curse = Thirst). "Already have one" = a Misfortunes we control on the battlefield or in our hand. Only the
+// transmute's synthesized exact-MV search (tutor_exact_mv > 0, tutor_to_hand) is reordered; every other tutor is Generic.
+std::vector<std::string> CursesProvider::TutorCandidates(const GameState& s, int controller, const CardParams& pp) const
+{
+    std::vector<std::string> names = DeckProvider::TutorCandidates(s, controller, pp);
+    if (pp.tutor_exact_mv <= 0 || !pp.tutor_to_hand || names.size() <= 1) { return names; }
+    auto is_mis = [](const CardDefinition* d) { return d != nullptr && d->params.upkeep_curse_tutor; };
+    auto is_thirst = [](const CardDefinition* d) { return d != nullptr && d->params.enchanted_upkeep_damage_per_curse; };
+    bool have_mis = false;
+    for (const Permanent& p : s.battlefield)
+    { if (p.controller_index == controller && is_mis(CardDatabase::Instance().LookupCached(p.card))) { have_mis = true; } }
+    for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+    { if (is_mis(CardDatabase::Instance().LookupCached(c))) { have_mis = true; } }
+    auto rank = [&](const std::string& n)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(n);
+        if (!have_mis && is_mis(d)) { return 0; }
+        if (is_thirst(d)) { return 1; }
+        return 2;
+    };
+    std::stable_sort(names.begin(), names.end(),
+                     [&](const std::string& a, const std::string& b) { return rank(a) < rank(b); });
+    // THE PRUNE (USER 2026-12-27, VERBATIM: "I'm not sure we should try every order. It seems better to try a full prune and
+    // see what we come up with."): MTG_CURSES_TRANSMUTE_TARGET_PRUNE, LOSSY, USER-RULED DEFAULT ON, per-job heurarm slot
+    // for its A/B against the order alone. Keeps ONLY the first name when it is the rule's pick (Misfortunes, or Thirst
+    // once we have a Misfortunes); when neither is in the library the full ordered list stays. Off in human play, under
+    // MTG_UNPRUNED and MTG_CURSES_PRUNE=0 (CursesPruneLive).
+    static const bool s_prune = EnvOn("MTG_CURSES_TRANSMUTE_TARGET_PRUNE", true);   // DEFAULT ON (USER ruling); =0 order only
+    if (heurarm::Flag(heurarm::CURSES_TRANSMUTE_TARGET_PRUNE, s_prune) && CursesPruneLive() && rank(names.front()) < 2)
+    {
+        // THE BLOODLETTING EXCEPTION (USER 2026-12-27, VERBATIM: "It's arguable whether there might be cases where
+        // Bloodletting is worthwhile. Maybe if you have a hand that would be lethal after landing it via bolts? If using
+        // Curse of Thirst to damage in their upkeep we are probably better off playing another of those. We can play with
+        // it a bit to see if there is a counterexample of this sort."): Bloodletting stays a SEARCHED second variant when
+        // the burn in our hand (instants / sorceries with a `damage` param that can hit a player), doubled by Bloodletting
+        // on top of any already attached, plus that doubling of the attached Curses' next-upkeep damage, reaches the
+        // opposing life. Mana is not checked (the search decides whether the line is affordable).
+        std::string blood;
+        for (const std::string& n : names)
+        {
+            const CardDefinition* d = CardDatabase::Instance().Lookup(n);
+            if (d != nullptr && d->params.enchanted_player_damage_multiplier > 1) { blood = n; break; }
+        }
+        bool keep_blood = false;
+        if (!blood.empty() && blood != names.front())
+        {
+            int burn = 0;
+            for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+            {
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+                if (d != nullptr && (d->card.IsInstant() || d->card.IsSorcery()) && d->params.damage > 0
+                    && (d->params.targeting == Targeting::Any || d->params.targeting == Targeting::Player)) { burn += d->params.damage; }
+            }
+            int mult = 2;
+            std::vector<std::string> on;
+            for (const Permanent& p : s.battlefield)
+            {
+                if (p.controller_index != controller || p.enchanted_player < 0 || p.enchanted_player == controller) { continue; }
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+                if (d == nullptr || !CardHasSubtype(p.card, "Curse")) { continue; }
+                if (d->params.enchanted_player_damage_multiplier > 1) { mult *= d->params.enchanted_player_damage_multiplier; }
+                on.push_back(p.card.m_name.str());
+            }
+            on.push_back(blood);
+            int cr = 0;
+            const int upkeep = CursesHeadUpkeepLoss(on, cr);
+            const int life = s.players[static_cast<std::size_t>(1 - controller)].life;
+            keep_blood = burn > 0 && burn * mult + upkeep >= life;
+        }
+        // THE PROPOSED AMENDMENT (agent, 2026-12-28; USER-owned, DEFAULT OFF until the USER rules): with a Misfortunes
+        // already ours, Bloodletting stays a second searched variant beside Thirst. Root cause from the ab2hg A/B (prune
+        // off was faster in 2HG gi47 / gi107 / gi182 by fetching Bloodletting): Misfortunes' next upkeep fetches Thirst
+        // anyway (CursesSituationalTutorOrder, rule 2a), so the transmute's Thirst duplicates it while Bloodletting
+        // doubles the Thirst + Bolt damage that follows (the USER's own Misfortunes line 1, "If we have a damage source
+        // already ... getting Bloodletting ... is pretty good").
+        static const bool s_blood_mis = EnvOn("MTG_CURSES_TRANSMUTE_BLOOD_WITH_MIS");   // DEFAULT OFF (USER-owned)
+        if (!keep_blood && have_mis && !blood.empty() && blood != names.front()
+            && heurarm::Flag(heurarm::CURSES_TRANSMUTE_BLOOD_WITH_MIS, s_blood_mis))
+        { keep_blood = true; }
+        names.resize(1);
+        if (keep_blood) { names.push_back(blood); }
+    }
+    return names;
+}
+
+bool CursesProvider::TransmuteInCastSequence(const GameState& s) const
+{
+    (void)s;
+    static const bool on = EnvOn("MTG_CURSES_TRANSMUTE_IN_ORDER", true);   // DEFAULT ON (USER ruling); =0 trailing pass
+    return heurarm::Flag(heurarm::CURSES_TRANSMUTE_IN_ORDER, on);
+}
+
+const char* CursesProvider::CastOrderTierName(int rank) const
+{
+    switch (rank)
+    {
+    case 1:  return "JOKULHAUPS: first (USER 2026-12-26); the land drop's position after it is searched";
+    case 2:  return "WILDFIRE: with Jokulhaups (USER 2026-12-26: treat it the same); the land drop's position after it is searched";
+    case 3:  return "UTOPIA SPRAWL: right after the wipes and the land drop (USER: mana-neutral early)";
+    case 4:  return "BRAINSPOIL TRANSMUTE: before the Curses (USER 2026-12-26: transmute earlier)";
+    case 10: return "CURSE OF BLOODLETTING: before every damage spell (doubles this main's Bolt)";
+    case 11: return "CURSE OF THIRST";
+    case 12: return "CRUEL REALITY";
+    case 13: return "CURSE OF FOOL'S WISDOM";
+    case 14: return "CURSE OF MISFORTUNES: last Curse (adds nothing this turn)";
+    case 17: return "CURSE outside the list (enchant player)";
+    case 20: return "LIGHTNING BOLT: after Bloodletting; first targeted spell";
+    case 21: return "BRAINSPOIL (cast; pruned by default, USER 2026-12-26): targeted removal before the mass removal";
+    case 22: return "TOXIC DELUGE: mass removal after the targeted spells";
+    case 40: return "LAND WIPE outside the list (destroy all lands)";
+    case 45: return "KODAMA'S REACH / LAND-PUTTING SPELL: after the wipes";
+    case 50: return "SACRIFICE-LANDS WIPE outside the list";
+    case 55: return "BIRDS OF PARADISE / MANA CREATURE: after both wipes (a sick Birds dies to either)";
+    default: break;
+    }
+    return DeckProvider::CastOrderTierName(rank);
+}
+
+bool CursesProvider::CastOrderTotalByName() const { return true; }
+
+// BOLT AT OUR OWN FACE OR OUR OWN CREATURE: never (MTG_CURSES_PRUNE). PROOF (list-specific): our only creature is
+// Birds of Paradise (no dies / leaves trigger; nothing reads our creature deaths -- the Brainspoil proof above), and
+// nothing in the list profits from damage to us or a lower life total of ours (no damage-to-you watcher, no
+// life-threshold payoff; our life is read only as the loss condition and as payment capacity for fetch / shock /
+// Deluge, which lower life can only hurt). So the same plan with the Bolt at the opponent's face weakly dominates.
+bool CursesProvider::PrunesOwnFixedBurnTargets() const { return CursesPruneLive(); }
+
+// 2HG BOLT HEAD FOLD (MTG_CURSES_PRUNE). PROOF: the two opposing heads share one life total (players[1].life), so a
+// face hit's only head-dependent outcome in this engine is Curse of Bloodletting's multiplier (dmgscale: head 1 and
+// head 2 differ only in the Curses enchanting each; MarkPlayerDealtDamage / receipts credit the one opposing player
+// either way, and the list holds no "dealt damage this turn" payoff). Equal multipliers: an IDENTITY (the same state);
+// a lower one: strictly DOMINATED (less life lost, nothing else differs). Keeping the higher-multiplier head (head 1 on
+// a tie) therefore loses no line. Human play and MTG_UNPRUNED keep both heads.
+// The proof holds for the board the Bolt RESOLVES on, so the fold runs only on the enumeration list (FixedBurnCandidates'
+// `pending` path; the cast-time legality list is never folded) and only while no card the plan can still cast this turn
+// changes a head multiplier: a multiplier Curse in hand (Bloodletting onto head 2, then Bolt head 2), or a tutor /
+// transmute in hand while the library holds one (Brainspoil's transmute: fetch, cast, Bolt; any tutor_to_hand card). Curse of
+// Misfortunes on the battlefield does NOT disable it: its put happens at OUR UPKEEP, which no plan enumerated in this
+// turn's mains can reach before its Bolt resolves (the next turn's mains are enumerated afresh after that upkeep).
+static bool CursesHeadMultiplierMayChangeThisTurn(const GameState& s)
+{
+    const CardDatabase& db = CardDatabase::Instance();
+    bool library_has = false;
+    for (const Card& c : s.players[0].library)
+    {
+        const CardDefinition* d = db.LookupCached(c);
+        if (d && d->params.enchanted_player_damage_multiplier != 1) { library_has = true; break; }
+    }
+    for (const Card& c : s.players[0].hand)
+    {
+        const CardDefinition* d = db.LookupCached(c);
+        if (!d) { continue; }
+        if (d->params.enchanted_player_damage_multiplier != 1) { return true; }
+        if (library_has && (d->params.tutor_to_hand || d->params.transmute_cost.has_value())) { return true; }
+    }
+    return false;
+}
+bool CursesProvider::FoldsBurnHeadsByDamageMultiplier(const GameState& s) const
+{ return CursesPruneLive() && !CursesHeadMultiplierMayChangeThisTurn(s); }
+
+// CURSE OF MISFORTUNES' FRONT (ORDER only; a FULL order over every Curse name the list holds, one rank each -- the USER's
+// drafted-orders rule): Bloodletting > Thirst > Cruel Reality > Curse of Fool's Wisdom > Misfortunes (never legal while
+// its own name is attached; ranked for completeness). Bloodletting doubles every later hit (Thirst, Bolt); Thirst grows
+// with each Curse and, beside a Bloodletting, already deals 6+ a turn; Cruel Reality is 5 life (or one spawn) a turn;
+// Fool's Wisdom 2 a turn. Names outside the list (the old list's Pierced Heart, Death's Hold) follow, then anything
+// else. AGENT ORDER (surfaced): it is the beyond-horizon playout's pick and the fan's first branch; the search decides
+// inside the window.
+// What a Misfortunes trigger onto `player` reads of the board (USER 2026-12-26). "Castable this turn" = in our hand and
+// its cost payable from the mana available now (the trigger resolves in our upkeep, before the main phase). `sweeper`:
+// a Jokulhaups, a Toxic Deluge, or a Wildfire whose damage kills every opposing creature, castable this turn.
+// `creatures`: the head's creatures (what Cruel Reality would take).
+CursesTutorSituation CursesTutorSituationOf(const GameState& s, int controller, int player)
+{
+    CursesTutorSituation t;
+    if (controller < 0 || controller > 1) { return t; }
+    // "This turn" includes the turn's land drop: the trigger resolves in our upkeep, before it. An untapped-entering land
+    // in hand with the drop open adds one mana of any colour (2026-12-26: gi119 of the clock measurement -- Jokulhaups
+    // castable only with the drop, so the restriction pulled Cruel Reality and the clock then refused the lock).
+    ManaPool pool = AvailableManaPool(s);
+    const Player& me = s.players[static_cast<std::size_t>(controller)];
+    if (me.lands_played_this_turn < me.LandDropsAvailable())
+    {
+        for (const Card& c : me.hand)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d != nullptr && d->card.IsLand() && !d->params.enters_tapped) { ++pool.wild; break; }
+        }
+    }
+    for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || !pool.CanPay(d->card.m_mana_cost)) { continue; }
+        if (CurseRoleOf(d) == CurseRole::Thirst) { t.thirst_castable = true; }
+        if (d->card.m_name.str() == "Lightning Bolt") { t.bolt_castable = true; }
+        if ((d->card.IsInstant() || d->card.IsSorcery()) && d->params.damage > 0
+            && (d->params.targeting == Targeting::Any || d->params.targeting == Targeting::Player))
+        { t.burn_castable = true; }   // burn that can hit a player (Bloodletting's promotion, USER 2026-12-27)
+        if (d->params.destroy_all_artifacts_creatures_lands || d->params.pay_x_life_all_creatures_minus_x) { t.sweeper = true; }
+        if (d->params.each_player_sacrifices_lands > 0 && CursesWildfireKillsEveryOpposingCreature(s, controller, *d))
+        { t.sweeper = true; }
+    }
+    for (const Permanent& p : s.battlefield)
+    { if (p.controller_index == player && (p.card.IsCreature() || p.is_animated)) { ++t.creatures; } }
+    return t;
+}
+
+// MTG_CURSES_TUTOR_CR_NEEDS_SWEEPER (heurarm slot; LOSSY provider restriction, USER-suggested 2026-12-26, DEFAULT ON).
+// The USER's words, verbatim: "I meant that we might need to branch when the opponent has creatures and it isn't clear
+// whether we will be clearing things for cruel reality. I suppose we could branch only when we have a sweeper. Maybe we
+// could even discard the Cruel Reality line when we don't play a sweeper." So, onto a head WITH a creature: holding a
+// castable sweeper, Cruel Reality stays a searched branch (valued 5 for order); without one, it is taken off the
+// Misfortunes menu (never the last name -- the resolver keeps a menu non-empty). A head with no creatures: unchanged.
+// The TUTOR only -- casting Cruel Reality from hand is not restricted. Off in human play, under MTG_UNPRUNED and under
+// MTG_CURSES_PRUNE=0 (CursesPruneLive).
+bool CursesTutorCrNeedsSweeperOn()
+{
+    static const bool env = EnvOn("MTG_CURSES_TUTOR_CR_NEEDS_SWEEPER", true);   // DEFAULT ON (USER suggestion); =0 offers it
+    return heurarm::Flag(heurarm::CURSES_TUTOR_CR_NEEDS_SWEEPER, env);
+}
+bool CursesProvider::CurseTutorExcludes(const GameState& s, int controller, int player, const std::string& name) const
+{
+    if (player == controller || !CursesPruneLive() || !CursesTutorCrNeedsSweeperOn()) { return false; }
+    if (CurseRoleOfName(name) != CurseRole::Cruel) { return false; }
+    const CursesTutorSituation t = CursesTutorSituationOf(s, controller, player);
+    if (t.creatures == 0 || t.sweeper) { return false; }
+    // Q15 (USER 2026-12-27, VERBATIM): "15. Sure that makes sense. Naturally we should not skip it if we run out of other
+    // curses to search. Any curse is better than no curse, but it should be skipped if we have options that help our
+    // clock." and, on what "helps our clock" means: "Helps our clock is entirely about a projection. If it doesn't speed
+    // it up then we don't need to consider it. So this means that if we need the life loss now and will just have
+    // creatures sacrificed instead it doesn't help our clock. However, if we are farther out from winning, it might help
+    // even with a creature that needs to be sacrificed first." / "But either way, when no other curses remain you still
+    // would grab cruel reality."
+    // So a name HELPS THE CLOCK iff fetching it onto this head makes the projected kill upkeep (CursesProjectKill with
+    // live creatures: each Cruel Reality upkeep with a creature or planeswalker on the head is a sacrifice, not 5;
+    // Misfortunes' later fetches included) EARLIER than not fetching anything; "no kill within the window" counts as
+    // never. Cruel Reality comes off only when it does NOT help AND some other legal name does. Visible state only.
+    constexpr int kWindow = 12;
+    auto kill = [&](const std::string* x)
+    {
+        const int k = CursesProjectKill(s, controller, kWindow, player, x, true);
+        return k == 0 ? kWindow + 1 : k;
+    };
+    const int none = kill(nullptr);
+    if (kill(&name) < none) { return false; }
+    for (const std::string& n : CurseTutorLegalNames(s, controller, player))
+    {
+        if (CurseRoleOfName(n) == CurseRole::Cruel) { continue; }
+        if (kill(&n) < none) { return true; }
+    }
+    return false;
+}
+
+std::vector<std::string> CursesProvider::CurseTutorOrder(const GameState& s, int controller, int player,
+                                                         const std::vector<std::string>& legal) const
+{
+    // THE USER'S SITUATIONAL ORDER (2026-12-26 ruling 2; CursesSituationalTutorOrder). MTG_CURSES_TUTOR_SITUATIONAL=0
+    // restores the fixed order below (the A/B hatch). "Castable this turn": the card in our hand and its cost payable
+    // from the mana available now (the trigger resolves in our upkeep, before the main phase).
+    static const bool situational = EnvOn("MTG_CURSES_TUTOR_SITUATIONAL", true);   // DEFAULT ON (USER ruling); =0 fixed order
+    if (situational && controller >= 0 && controller < 2)
+    {
+        const CursesTutorSituation t = CursesTutorSituationOf(s, controller, player);
+        return CursesSituationalTutorOrder(legal, CurseNamesAttachedTo(s, player),
+                                           s.players[static_cast<std::size_t>(1 - controller)].life, t.creatures,
+                                           t.thirst_castable, t.bolt_castable, t.sweeper,
+                                           CursesTutorBloodPromoteOn(), t.burn_castable);
+    }
+    auto rank = [](const std::string& n) -> int
+    {
+        if (n == "Curse of Bloodletting")      { return 0; }
+        if (n == "Curse of Thirst")            { return 1; }
+        if (n == "Cruel Reality")              { return 2; }
+        if (n == "Curse of Fool's Wisdom")     { return 3; }
+        if (n == "Curse of Misfortunes")       { return 4; }
+        if (n == "Curse of the Pierced Heart") { return 5; }
+        if (n == "Curse of Death's Hold")      { return 6; }
+        return 7;
+    };
+    std::vector<std::string> out = legal;
+    std::stable_sort(out.begin(), out.end(), [&](const std::string& a, const std::string& b) { return rank(a) < rank(b); });
+    return out;
+}
+
+// THE MISFORTUNES ORDER FOLD'S PROOF (SpellEffects.h "THE SAME-UPKEEP ORDER FOLD"), by NAME so a new Curse gets no fold
+// until it is checked: every name is in {Thirst, Bloodletting, Death's Hold, the Pierced Heart, Misfortunes, Cruel
+// Reality, Curse of Fool's Wisdom}. Cruel Reality / Fool's Wisdom (re-proved 2026-12-26): neither has an enter trigger
+// or an "as enters" choice; Cruel Reality acts only at the opposing upkeep (sacrifice a creature or lose 5 -- reads that
+// player's creatures, which no other Curse's upkeep trigger changes), Fool's Wisdom only when that player draws; both
+// are order-free against every other put. Card by
+// card from cards.json: none has an enter trigger or an "as enters" choice; nothing in the Curses list watches an
+// enchantment / Aura entering (Utopia Sprawl's colour choice is its own entry, not a watcher); Thirst's and the Pierced
+// Heart's damage at the opposing upkeep are summed and Bloodletting multiplies each hit, so their battlefield order
+// changes only which trigger resolves first (the kill lands in the same upkeep either way); Death's Hold is a static
+// -1/-1 whose SBA deaths happen at the checkpoint after each put, the same deaths in either order (no opposing-creature
+// death watcher in the list); a Misfortunes is never put (its own name is always attached). CAVEAT: a Curse with an
+// enter trigger or an enchantment-enters watcher added to the list breaks it (and gets no fold by name).
+bool CursesProvider::CurseTutorFoldProven(const GameState& s, const std::vector<std::string>& names) const
+{
+    (void)s;
+    for (const std::string& n : names)
+    {
+        if (n != "Curse of Thirst" && n != "Curse of Bloodletting" && n != "Curse of Death's Hold"
+            && n != "Curse of the Pierced Heart" && n != "Curse of Misfortunes" && n != "Cruel Reality"
+            && n != "Curse of Fool's Wisdom") { return false; }
+    }
+    return true;
+}
+
+// CURSE OF MISFORTUNES: NO DECLINE WHILE A CURSE CAN BE ADDED -- a USER-RULED PRUNE (DEFAULT ON under
+// MTG_CURSES_PRUNE; off in human play and under MTG_UNPRUNED). The USER's words, verbatim (2026-12-26): "I don't think
+// declining is worth it for Curse of Misfortunes as long as we have a curse to add. (you cannot add duplicates so it is
+// possible to run out, though most of the time they die first)". The resolver asks this only when the trigger's menu is
+// non-empty (a legal, differently-named Curse is in the library), so the decline stays exactly when nothing is addable.
+// Onto the opponent's heads only: a Misfortunes on US (never cast here -- the self-curse prune) keeps its decline.
+bool CursesProvider::CurseTutorPrunesDecline(const GameState& s, int controller, int player) const
+{
+    (void)s;
+    return player != controller && CursesPruneLive();
+}
+
+void CursesProvider::SpellLandSacrificeRestrict(const GameState& s, int controller, int need,
+                                                std::vector<std::vector<int>>& picks) const
+{
+    CursesWipeKeepDominance(s, controller, need, picks);   // (W2) sound; its own switch + human / unpruned skip inside
+}
+
+std::vector<int> CursesProvider::SpellLandSacrificeRanking(const GameState& s, int controller,
+                                                           const std::vector<int>& land_indices) const
+{
+    return CursesWipeSacrificeRanking(s, controller, DeckProvider::SpellLandSacrificeRanking(s, controller, land_indices));
 }

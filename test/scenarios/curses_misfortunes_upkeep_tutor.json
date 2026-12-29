@@ -1,0 +1,24 @@
+{
+  "_comment": [
+    "Curses (2026-12-24, int-a2). Curse of Misfortunes + Curse of Thirst on an opponent at 6. After our turn 3 the",
+    "opposing upkeep's Thirst deals 2 (-> 4). At our turn-4 upkeep the Misfortunes trigger (searched at the T3->T4",
+    "crossing) fetches a Curse: Bloodletting (Thirst 3 x 2 = 6) or the Pierced Heart (3 + 1 = 4) kills at the next",
+    "opposing upkeep, credited to our turn 4; Death's Hold (3) or declining (2) do not. No other damage source",
+    "(Swamps only, empty hand). The executor fetched Bloodletting (the provider's front, first among the tied kills):",
+    "4 - 6 = -2 (confirmed by a Release run)."
+  ],
+  "deck": "decks/Curses/Curses.cod",
+  "turn": 3, "on_the_play": true, "active_life": 20, "opponent_life": 6,
+  "resume_at": "main1",
+  "battlefield": [
+    { "name": "Curse of Misfortunes", "enchanted_player": 1 },
+    { "name": "Curse of Thirst", "enchanted_player": 1 },
+    { "name": "Swamp" }, { "name": "Swamp" }
+  ],
+  "hand": [],
+  "library_top": [ "Swamp", "Curse of Death's Hold", "Curse of the Pierced Heart", "Curse of Bloodletting" ],
+  "library_filler": "Swamp", "library_size": 30,
+  "depth": 2, "budget_ms": 50, "max_turns": 6,
+  "expect_win_turn": 4,
+  "expect_opponent_life": -2
+}
