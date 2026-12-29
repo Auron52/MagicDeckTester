@@ -114,6 +114,8 @@
 
 - At 07:59 UTC the perf build reached its large `src/main.cpp` compile (PID `1919204`, O3) while mutant `TurnSolver` compile PID `1916405` held 3.6 GB RSS and MemAvailable fell below 3 GB. I sent `SIGSTOP` to mutant compiler PID `1916405` and verified state `T` to prevent its memory from growing during `main.cpp`; its shell and waiter cell `1657` stay active. Resume it with `kill -CONT 1916405` after perf `main.cpp` finishes, and verify state `R`. Pilot is 153/160 result lines, including 39 combined/base pairs with net four faster turns and no slower pair; six ultra-long jobs remain.
 
+- At 08:05 UTC the perf `src/main.cpp` compiler finished (build step 28/38). I resumed the paused fold/Heights mutant compiler with `kill -CONT 1916405` and verified state `R`; MemAvailable was about 3.7 GB. Both completion waiters remain active (`1114` perf build, `1657` mutant), and pilot PID `1908692` remains the only large engine process.
+
 From the Claude session that analysed Cipher, Panglacial Ramp and Shrines. Written 20:20 UTC. Everything that session was running
 is stopped. Read `CLAUDE.md` first; its rules apply to you too.
 
