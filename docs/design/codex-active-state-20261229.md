@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 17:31 UTC. This is the current handoff; work is **not complete**.
+Updated 2026-12-29 17:37 UTC. This is the current handoff; work is **not complete**.
 The [original handoff](claude-to-codex-handoff-20261228.md) and the preserved
 [full dated history](codex-active-state-history-20261229-1502.md) retain all prior
 evidence and rulings. Historical PASS is never current-source PASS.
@@ -97,6 +97,27 @@ ownership30/status2h/completion. Actual launcher1723614/start21382125, native182
 completioncell2218 VERIFIED running; ROOT sole native consumer. Initial exact-tail
 mode recorded, frozen recheck active before STARTED at17:31; no ABORT. Backup sent
 scope/IDs/markers for read-only relay. Keep all11 captured recipes/inputs immutable.
+Actual STARTED/build.log subsequently confirmed: instrumented build stage1/3 active,
+5/38 objects at17:36. Private owned root1723764/start21385502 and guard1723765/
+start21385503; current RSS6708680KiB, available14143764KiB, owned swap0/normal PSI/
+no abort. Backup relay975 independently verified exact runner/root/guard/three watchers.
+ROOT17:33:32 ownership fire audited17:34:14: ACTIVEgoal/all4agents/13exactglobal+
+protected+runtime IDs, W3clean3e19, bench/viewer hashes stable, oldtail advancing.
+Recorded ownership-audits.jsonl; nextownership18:03:32, separate2h18:33:32.
+
+Future Stage4 same-lock blocker confirmed: original runner takes box EX nonblocking
+and would abort if inherited tail persists. ROOT mechanically integrated unchanged
+reviewed TailBoxLease into NEW unactivated `codex-w3-stage4-longtail-20261229/`;
+13recipes, all511 whole source deck assets copied and physically checked byte-exact.
+Runnera589a61bf70f4d81e7a02bddc98f98d55e936bf71356fc7d37f2086ff8ac7b26;
+CONSTRUCTION6f6e1d546465c185e1f85319522a654dcaf83f95187e13b89dbfa27399b05050.
+ROOT read full narrow diff: next-big first/build/namespace locks retained, same
+composed check for all3 phases/final, seal raw lineage before resource inventory,
+close only owned box descriptor. Existing R3 and guard/observer/diagnostic/product
+code unchanged; actual14 helper fixtures reused, AST confirms3 ongoing callbacks.
+Actual successful closed bootstrap/fresh tail proof/resources/source acceptance/
+config/watchers/activation still required. No Stage4 engine executed; original
+Stage4 construction and both source/asset inventories remain preserved.
 
 Exact NEXT ACTION: monitor actual ordinary bootstrap PGO through compile/training/
 LTO/verification; inspect real result/resource/complete canonical training and close
