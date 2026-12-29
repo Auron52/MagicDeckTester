@@ -1,8 +1,10 @@
 # CMC Burn: complete cast-order proposal (2026-12-29)
 
 Deck: `decks/CMC Burn/CMC Burn.cod`, 60 cards, nine distinct nonland
-names. Provider: `CmcBurnProvider`. **Draft for USER review; no order is
-implemented or validated.** The current `--cast-order-report` gives all
+names. Provider: `CmcBurnProvider`. **USER-approved 2026-12-29; implemented
+behind default-ON `MTG_CMC_BURN_ORDER` in the isolated cast-order branch.
+The 1,000-standard / 500-2HG paired check tied all win turns; the focused
+opaque-plan unit test is pending.** The pre-trial `--cast-order-report` gives all
 five creature names rank 10 and all four spells rank 20. Throes of Chaos
 and Blast of Genius are order-opaque, so a rank alone would not deliver
 their reviewed position; implementation must order those cast sets in
@@ -11,9 +13,16 @@ both the executor and search rollout.
 ## Proposed order
 
 Keep the land drop first at depth 0, and searched as part of the plan at
-positive depth. The list has no cheap draw engine. A castable Blast of
-Genius can draw a better land before the drop; that exception is a
-separate choice below.
+positive depth, including the choice not to play a land. The USER ruled
+that this is fine for goldfishing. In a non-clairvoyant 1v1 setting,
+cheap cantrips may justify a different land timing, but that does not
+alter this goldfish order.
+
+The land-drop choice covers Mountain, Island, Swamp, Ancient Tomb,
+Krosan Verge, Stomping Ground, Sacred Foundry, Myriad Landscape,
+Ziatora's Proving Ground, Savai Triome, Raugrin Triome, Zagoth Triome,
+Blood Crypt, Boseiju, Who Endures, and Scalding Tarn. The placement
+rule does not replace the existing land and fetch choices.
 
 | Position | Card | Reason for this slot |
 |---:|---|---|
@@ -39,16 +48,28 @@ Throes of Chaos, Blast of Genius and the creatures have an `m2`
 baseline label. Actual board-dependent pulls can change a label. This
 proposal leaves that phase policy for separate measurement.
 
-## Review decisions
+## Review resolution (USER, 2026-12-29)
 
-1. Approve the nine-position order above, including Kaboom! before
-   Shadow and Draco before Earthquake Dragon?
-2. Keep the default land-first slot even when Blast of Genius is already
-   payable, or let Blast draw three before choosing the land drop in that
-   specific case? **Proposed default: land first** pending an isolated
-   measurement of the conditional case.
+The USER approved all nine nonland positions. Land-first is acceptable
+for goldfishing so long as the search can decline the drop. No special
+Blast of Genius exception is required for this list.
 
-After review, implement the full order behind a CMC Burn-only A/B switch,
-including the opaque-cast delivery and both search/executor paths. Check
+The full order is staged behind a CMC Burn-only A/B switch, including
+the opaque-cast delivery hook shared by search and executor. Check
 the report, run paired standard and 2HG seeds, and replay every later win
 at higher search depth before adoption.
+
+## First current-source validation
+
+The built `MTG_CMC_BURN_ORDER=1` report lists the nine approved names at
+ranks 1–9 in precisely the table's order. A paired pilot on the frozen
+`mtg.approved1` binary found no win-turn differences in 300 standard and
+150 2HG games (`build/scratch/cast-order-rules/cmc-pilot/paired.*`). Work
+units were identical in both arms. A separate full held-out comparison on
+the same frozen binary (`build/scratch/cast-order-rules/cmc-full/paired.*`)
+also found **zero faster and zero slower win turns** in 1,000 standard and
+500 2HG pairs. Nine standard games and one 2HG game changed their play
+digest; work units changed by only -3 and -27 respectively. The focused
+opaque-plan unit test is in the pending test build. The USER-approved,
+measured-neutral order is now enabled by default pending that final
+current-source test.

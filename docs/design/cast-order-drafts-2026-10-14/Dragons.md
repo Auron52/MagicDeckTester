@@ -1,11 +1,10 @@
 # Dragons: cast-order draft (2026-10-14)
 
-**Review resolution:** the USER approved the five agent-filled positions
-in `docs/design/cast-order-review-2026-10-14.md` Q92, kept Fire Diamond
-with the rocks in Q93, confirmed single-main in Q94, and approved the
-rankings update in Q95. The complete implemented order is reviewed;
-current-source paired validation remains pending. The questions in
-section 5 below are historical and answered.
+**Review status (2026-12-29):** the USER approved the complete order below,
+with Lathliss first and Scourge second among Dragons.
+Fire Diamond stays with the rocks and single-main remains the current
+policy. Current-source paired validation of the implemented order is in
+`docs/design/dragons-order-current-validation-2026-12-29.md`.
 
 Deck: `decks/Dragons/Dragons.cod`, provider `DragonsProvider`. Lands: 18 Mountain, 3 Gruul Turf, 2 Haven of the Spirit Dragon.
 

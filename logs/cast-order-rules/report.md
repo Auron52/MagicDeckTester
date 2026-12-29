@@ -725,21 +725,23 @@ The analysis ledger records that the depth-zero/beyond-horizon runner
 still plays the land first. Keep the draft unreviewed until that gap and
 the full current behavior are validated; do not mix it into this trial.
 
-## 22. Burn: existing reviewed order needs three final USER decisions
+## 22. Burn: cross-main Eidolon approved; compare Light Up readings cleanly
 
 The current nine-name Burn list matches the fully ordered list in
 `docs/design/burn-cast-order-2026-10-15.md`. The USER accepted its main
 order on 2026-10-14, and the provider ships it default ON with a scoped
 arm, total name tie-break, opaque-cast sorting and Shard Volley in-order.
-The 2026-10-15 report has measured validation and still records three
-open review items: conditional Searing Blood before Searing Blaze when
-Blood alone cannot kill, Eidolon last across *both* mains (currently
-last only inside a main), and the broad main-2 allowance after Light Up
-the Stage (the narrower exiled-cards-only reading measured worse).
-The first and third already ship as defaults pending explicit approval;
-the second needs implementation and measurement if approved. Sent these
-three decisions to the USER while continuing the order inventory. Do not
-mark Burn fully reviewed/validated yet.
+On 2026-12-29 the USER approved implementing and measuring Eidolon last
+across *both* mains. The USER asked whether unconditional Blood-first
+works: the old `o123b` arm failed the net-turn bar in 2HG at shipped
+settings (4 faster, 7 slower, net +3 turns), while conditional Blood-first
+met it. The conditional amendment remains under review. The USER also
+asked why the exiled-cards-only Light Up rule measured worse. Audit found
+the old `o123n` arm used literal Blaze-first and lacked the later
+kill-trigger projection fix, whereas the shipped broad arm `o123ck` had
+both. This is a confounded comparison. Run matched broad and narrow arms
+with conditional Blood-first and kill-trigger credit both ON; inspect
+slower games before deciding the rule. Do not mark Burn fully reviewed yet.
 
 ## 23. Slivers: full USER order applied; isolate final validation
 
@@ -901,15 +903,16 @@ check of only `MTG_FLUCT_ORDER` changed no win turn in 1,000 standard or
 order is marked validated:
 `docs/design/fluctuator-order-current-validation-2026-12-29.md`.
 
-## 35. Mill: complete current main-deck draft
+## 35. Mill: complete revised action order approved
 
 The October Mill draft assumed its cards and opponent land model were
 unimplemented; those assumptions are now stale. The new
 `docs/design/mill-order-review-2026-12-29.md` covers all eleven current
-nonland names, Crab-before-land when payable, threshold-dependent Visions,
-opponent-turn free Archive Trap, and the existing Surgical/Oboro decisions.
-It is unreviewed, unimplemented and unvalidated. Its full default-OFF arm
-and paired check precede USER review.
+nonland names, Crab-before-land when payable, one late Visions slot,
+opponent-turn free Archive Trap, and the fetch, Oboro and Fractured
+Sanity cycling actions. The USER approved the full action table on
+2026-12-29 with cycling before Visions. Implementation and validation
+remain.
 
 ## 36. Red Elementals: complete current main-deck draft
 
@@ -952,16 +955,15 @@ confirms single-main, and Q95 approves writing the complete order into
 the rankings. Dragons is therefore reviewed-enabled-check-validation;
 run a current-source paired check before marking it validated.
 
-## 40. Shadowborn Apostle: full order enabled, one review item remains
+## 40. Shadowborn Apostle: full order reviewed, validation pending
 
 The current report shows twelve distinct ranks under the default-ON
 `MTG_SB_CAST_ORDER`. The USER ruled on land, Dark Ritual, Culling,
 Thrumming Stone, Apostles, the Demon order and the activation timing.
-`docs/design/shadowborn-main-phase-and-cast-order-draft.md` section 6,
-question 6 still leaves the agent's tutor/suspend tail unconfirmed:
+The USER approved the final tutor/suspend tail on 2026-12-29:
 Demonic Tutor before Diabolic Intent, both after the bodies, then
-Profane Tutor and Lotus Bloom. Mark the complete order as awaiting
-review of that item before the current-source validation verdict.
+Profane Tutor and Lotus Bloom. The complete enabled order now awaits
+current-source validation. The main-phase proposal is a separate axis.
 
 ## 41. Stuffy Doll: reviewed full order validated
 
@@ -1074,10 +1076,12 @@ The October USER answers Q121-Q125 approve a complete White Knights
 order: the inherited Knights positions, a conditional Silverblade slot,
 both searched pairing choices, a ready-creature tie preference, and
 single-main play. The current `WhiteKnightsProvider` inherits the
-default-ON Knights order, but its Silverblade condition and searched
-pairing twin are not delivered. Move it from provenance audit to
-reviewed-check-validation, with implementation and paired validation
-owed.
+default-ON Knights order. The Silverblade condition and ready-partner
+tie are staged behind a default-OFF arm. Its first paired pilot tied
+every win turn in 300 standard and 150 2HG games
+(`build/scratch/whiteknights-order-current/pilot.*`). The searched
+pairing twin remains undelivered, so this is not yet a validated full
+order.
 
 ## 51. Goldfish order scope and 1v1 branch priority
 
@@ -1089,24 +1093,27 @@ their order integration is lower priority and does not block the 1v1
 branch merge or rebase. Do not spend this pass on small tweaks for decks
 without an order: draft a complete order for review instead.
 
-## 52. Dragons: complete reviewed order validated
+## 52. Dragons: complete order reviewed and validated
 
-The PHANTOM guarded-source paired check of the USER-approved 14-position
+The PHANTOM guarded-source paired check of the implemented 14-position
 Dragons order had 37 earlier and zero later wins in 1,000 standard
 games, plus 15 earlier and zero later in 500 2HG games. Search units
-fell in both modes and CPU was flat or lower. The order remains
-default ON; details are in
+fell in both modes and CPU was flat or lower. The USER approved the
+complete displayed order on 2026-12-29, including Lathliss before
+Scourge. The order remains default ON; details are in
 `docs/design/dragons-order-current-validation-2026-12-29.md`.
 
-## 53. CMC Burn: complete order drafted for review
+## 53. CMC Burn: complete reviewed order staged for validation
 
 `docs/design/cmc-burn-order-review-2026-12-29.md` proposes a distinct
 position for each of the nine nonland names, with Kaboom! before its
 Shadow payoff and Draco before Earthquake Dragon. It explicitly keeps
 Blast of Genius and Throes of Chaos in their positions despite their
-order-opaque casts. The land-first exception for an already payable
-Blast is left as a specific USER review choice. No source order change
-is made before review.
+order-opaque casts. The USER approved the nine positions and kept the
+goldfish land-first slot on 2026-12-29, provided the search can decline
+the land drop. `MTG_CMC_BURN_ORDER` now stages all nine positions behind a
+default-OFF arm, with `OrderOpaqueCastsByRank` delivering the Throes and
+Blast positions. Build, report, and paired validation are still pending.
 
 ## 54. Kitty Equipment: current list validated
 
@@ -1134,8 +1141,11 @@ the experimental generic cast-order prototype OFF. Anger-before-Oracle
 (Q112) moved no win turn against the existing order. Gold Rush after
 Fists (Q113) moved standard game index 80 from T4 to T5, both alone and
 combined with the Anger change; 2HG had no moved turn. Gold Rush's
-switch remains default OFF. Exact-seed higher-depth replay is queued;
-the validation verdict waits for it and then a current-source check.
+switch remains default OFF. Exact-seed replays at depth 5/budget 100 and
+depth 8/unlimited retained that T4-to-T5 loss. The Q113 placement fails
+the every-slower-game adoption gate; inspect this line before changing
+its default. The Anger amendment still needs a larger current-source
+check.
 Artifacts: `build/scratch/mirrorwing-order-current/`.
 
 ## 57. Jumbo Cactuar: approved full order pilot
@@ -1146,3 +1156,252 @@ improvement with no later win in 250 2HG pairs. Search work rose 2.1%
 and 1.1% respectively. This supports keeping the reviewed default-ON
 order while a current-source larger check remains owed. Artifacts:
 `build/scratch/jumbo-order-current/`.
+
+## 58. Five Colour: approved scaling-dork ladder staged for validation
+
+The October review Q99-Q100 approved the earlier August rule: with
+Greaves live, prefer a scaling mana creature after the casts that
+complete its domain, then move it to rank 9 if that order cannot pay.
+`FiveColourProvider::CastOrderFallbackRanks` returns those two rungs,
+and the shared ladder now has a funding-only provider opt-in. The
+default-ON `MTG_5C_SCALING_LADDER` arm enables it without rank-sorting
+Garth's order-opaque activations or enabling other ideal/cost-efficient
+ranges. The first build and separate 1,000-standard / 500-2HG paired
+comparison of the ladder tied every win turn. The frozen-source
+baseline `MTG_5C_ORDER` comparison finished: 1,000 standard pairs were
+16 faster, 2 slower, net -14 turns; 500 2HG pairs were 8 faster, 0
+slower, net -8. Search units were 0.994 (standard) and 0.935 (2HG)
+of generic. At depth 8/unlimited, standard gi896 tied at turn 4, but
+gi724 remained slower (turn 5 versus turn 4). The baseline order therefore
+fails the every-slower-game gate. The focused scaling-dork scenario also
+won turn 4 with either ladder setting, so it is not a discriminating
+regression for the funding fallback.
+
+## 59. Prevent Damage: approved refinements still unapplied
+
+The October review Q11-Q13 approved putting Green Sun's Zenith
+strictly after Tamanoa (with a target-dependent rank), searching both
+Vito/Dina cast orders, and measuring the all-main-2 pain sweep before
+adoption. The current provider still puts Tamanoa and Zenith in the
+same rank-10 hand-order tie, and Vito/Dina in the same rank-12 tie. Its
+`ArrangeCastOrder` addresses a low-life Rolling Earthquake payment case,
+not those approved ties. Treat this as implementation work before
+full-order validation; a generic-vs-current A/B alone cannot settle it.
+The existing provider hooks can deliver the two cast-order amendments:
+`CastOrderActionRank` reads Zenith's selected `tutor_target`, and a
+targeted `CastOrderingCandidates` supplies just the two Vito/Dina
+permutations when both are in a plan. Keep the main-2 sweep measurement
+separate from these order changes.
+
+## 60. Scope of the order pass
+
+The completion target is a USER-reviewed, validated order for every deck in
+the current goldfish matrix. Implement already-reviewed orders first and
+prepare complete drafts for decks without one. Defer Shrines, Panglacial Ramp,
+Cipher, Recursion, Last Stand, Flicker, Grozoth, Triple Triad, Planeswalkers,
+Curses, Coin Flip, and Donate while their other work is active or paused. New
+decks on the 1v1 branch are outside this pass. Their order integration can
+happen after the current goldfish decks and does not block the 1v1 merge or
+rebase.
+
+## 61. Maze's End: complete action order directed for a trial
+
+`docs/design/mazes-end-order-review-2026-12-29.md` now places the land
+drop in the displayed order. The USER directed a payable Guild Summit →
+land drop → Exploration line, an earlier funding fallback, and Burgeoning
+later near Manabond. All eight nonland names have distinct preferred
+positions. Implement and measure the full trial before adoption.
+
+## 62. Niv-Mizzet: current enabled order fails paired validation
+
+The current-source `MTG_NIV_CAST_ORDER` comparison at shipped settings
+finished (`build/scratch/niv-order-current/paired.*`, frozen `mtg.ph4`).
+In 1,000 standard paired games, order ON was 10 faster and 16 slower,
+net +6 turns. In 500 2HG pairs it was 3 faster and 14 slower, net +15.
+The order is enabled but not validated. Replay slower seeds at exact
+depth/unlimited budget and investigate the first structural losses before
+claiming the reviewed order is implemented successfully.
+
+## 63. Burn narrower main-2 rule: clean comparison
+
+The old narrow arm was confounded by a different Searing Blood order and
+missing kill-trigger credit. A new matched A/B varied only
+`MTG_BURN_M2_NARROW`, with the other five shipped Burn flags ON. On 1,000
+standard games, narrow had 0 faster and 1 slower; on 500 2HG games,
+0 faster and 1 slower. The exact traces show the shared cause: a main-2
+Light Up reveals a Mountain that pays for an already-held Skullcrack
+(standard gi 504) or Lightning Bolt (2HG gi 153). Narrow forbids those
+hand casts after Light Up. Exact depth-8/unlimited replays kept both
+one-turn losses, so the narrower rule fails the no-unrecovered-slowdown
+bar. Keep the broad rule enabled.
+
+## 64. Buyback: complete order drafted for review
+
+`docs/design/buyback-order-review-2026-12-29.md` covers all ten current
+nonland names and the land, fetch, bounce, imprint, convoke, buyback and
+draw windows. It is a proposal awaiting USER review; no Buyback order has
+been enabled from this draft.
+
+## 65. Shadowborn Apostle: current-source order validation
+
+The USER has reviewed the complete rank list, including the tutor and
+suspend tail. A frozen `mtg.ph4` paired batch varied only
+`MTG_SB_CAST_ORDER` (`build/scratch/shadowborn-order-current/paired.*`).
+Order ON was 58 faster and 5 slower in 1,000 standard games, net 58 turns
+faster, and 43 faster and 5 slower in 500 2HG games, net 45 turns faster.
+Work units fell about 1% in both formats; CPU rose 3.7% standard and 1.9%
+2HG. The ten slower games completed exact depth-8/unlimited replays. Eight
+recover to ties; standard gi655 and 2HG gi447 remain one turn slower.
+Their traces have the same dependency: Thrumming Stone is already payable,
+then Culling the Weak funds a subsequent Apostle. The fixed Culling-before-Stone
+order blocks that sequence. The OFF lines cast Stone, Culling, Apostle in that
+order, ripple into the Apostle army on turn 3, and win on turn 4. The ON lines
+win on turn 5. A funding exception is awaiting USER review; the current
+implementation fails the every-slower-game adoption gate.
+
+## 66. CMC Burn: reviewed order built and pilot tied
+
+The built cast-order report places all nine USER-approved names at
+ranks 1–9. The default-OFF arm's first current-source paired pilot
+(`build/scratch/cast-order-rules/cmc-pilot/paired.*`) tied win turns in
+300 standard and 150 2HG games with identical work units. A full
+held-out 1,000-standard / 500-2HG paired run also tied every win turn;
+only 9/1 play digests changed, with work units -3/-27. The
+USER-approved order is now default ON in the isolated branch. The
+focused opaque-plan unit test is queued for the next source build; do
+not mark the order validated until that passes.
+
+## 67. Burn cross-main Eidolon trial: planning loss
+
+The default-OFF `MTG_BURN_EIDOLON_M2` trial forbids an autonomous
+main-1 Eidolon so its cast can fall after the other actions in main 2.
+It tied 300 standard games; in 150 2HG games it had 0 faster and 1
+slower (gi 25, T7 to T8). The exact depth-8/unlimited replay tied at
+T7. At shipped depth the trial casts Bolt on T2 and delays Eidolon until
+T4 main 2; depth 8 chooses Eidolon T2 main 2. Main-2 planning and
+post-Light-Up continuation order need repair before adopting the
+USER-requested cross-main placement.
+
+## 68. Burn cross-main Eidolon: revised trial
+
+The first prototype forbade every main-1 Eidolon, including a T2 cast
+that would already finish that turn's spells. Its single 2HG slowdown
+was a finite-budget planning miss. The revised `MTG_BURN_EIDOLON_LAST`
+permits that main-1 cast, then filters all later hand casts in either
+main once Eidolon has resolved. Its same-plan rank remains last. The
+frozen `mtg.eidlast1` pilot tied all 300 standard and 150 2HG games.
+The held-out batch tied all 1,000 standard games and had one faster,
+zero slower in 500 2HG games. CPU fell 1.7% / 3.6% and work units fell
+1.7% / 2.8% respectively. The arm is default ON in the isolated branch;
+the focused current-source unit test is pending.
+
+## 69. Five Colour funding ladder: first pilot
+
+The USER-approved rank-9 funding fallback is now wired through
+`CastOrderFundingLadderEnabled` behind default-ON
+`MTG_5C_SCALING_LADDER`. Its first frozen-binary paired pilot tied every
+win turn in 300 standard and 150 2HG games, with less than 0.1% work-unit
+change. A full held-out 1,000-standard / 500-2HG comparison likewise tied
+every win turn, with only 1/2 play digests changed and 0.02% extra work
+units. The known T4 funding probe won turn 4 in both arms; it does not
+isolate the ladder effect. This neutral verdict is distinct from the
+existing Five Colour order's baseline A/B, which has a persistent
+depth-8 slowdown.
+
+## 70. Wellwisher Elves: reviewed order validated
+
+The current-source paired batch for the reviewed, default-ON
+`MTG_ELVES_CAST_ORDER` had 21 faster and no slower games in 1,000 standard
+games, and 11 faster and one slower in 500 2HG games. The one slower 2HG
+game, gi490, tied at turn 4 in both arms at depth 5/budget 100 and at
+depth 8/unlimited. This meets the per-game recovery and aggregate adoption
+checks for this deck.
+
+## 71. Zombies: complete action order drafted
+
+`docs/design/zombies-order-review-2026-12-29.md` proposes distinct
+positions for all thirteen nonland names and includes the Swamp drop,
+Culling victim, Gravecrawler graveyard cast, Lord/Reaper/Dread
+activations, and the Fleshbag/Merchant dependency. It awaits USER
+review; no order from this draft is enabled.
+
+## 72. Partial orders moved to the complete-draft queue
+
+The provider and current-list audit found no complete USER-reviewed order
+for Midrange Burn, Modern RW Burn, Creature Burn, Creatureless Burn,
+Merfolk, Extra Turns, Martyr Lifegain, or Green Stompy. Their existing
+hooks cover only selected cards or inherited tiers; the tracker now
+marks them `draft_needed` with the uncovered scope. Green Stompy's
+existing Wild Growth-before-Utopia Sprawl preference remains part of its
+future full draft.
+
+## 73. Merfolk: complete action order drafted
+
+`docs/design/merfolk-order-review-2026-12-29.md` covers all twelve
+nonland names, the land and MDFC drop, Aether Vial's upkeep and put
+choices, and Waterlogged Grove's draw. It preserves the already
+implemented Silvergill-first and Image-last positions as a proposal for
+the USER to review with the rest. No new Merfolk order is enabled.
+
+## 74. Reviewed-order validation matrix prepared
+
+`build/scratch/reviewed-order-matrix-20261229/pilot.json` holds a
+paired 300-standard / 150-2HG pilot for eight available reviewed,
+default-ON orders: Hinata, Dragonstorm, Stompy Surprise, Critter
+Lifegain, Lifegain Heliod Combo, Hydras, Morph, and Accomplished
+Alchemist. Each job varies only that deck's order flag. The matrix is
+queued behind the focused current-source test build. Its queued script
+first builds a fresh PGO binary in the frozen phantom worktree, then
+runs the paired pilot under the same big-run lock. Per-game slower-case
+replays will still be required before any deck moves to validated.
+
+## 75. Green Stompy: complete action order drafted
+
+`docs/design/green-stompy-order-review-2026-12-29.md` now lists all
+eighteen nonland names, Forest and Mosswort Bridge drops, and the
+relevant Elf, Greaves, Garruk, Ancient, and Bridge actions. It keeps
+the already reviewed Stampede-last rule and the USER's Wild Growth
+before Utopia Sprawl preference. The full proposal awaits USER review;
+no new Green Stompy order is enabled.
+
+## 76. Extra Turns: existing line table completed for review
+
+`docs/design/cast-order-drafts-2026-11-09/Extra Turns.md` already has
+distinct positions for the thirteen nonland names and both land types.
+I added Myriad Landscape's activation and explicitly retained Lens's
+imprint, Expropriate's vote, and Ulamog's target choices. The Horn/Lens
+timing in that document is already adopted; USER review of the **full**
+current-list sequence and actions is still outstanding. The tracker now
+marks it `draft_unreviewed` rather than treating its older partial
+provider hooks as a missing draft.
+
+## 77. Modern RW Burn: complete action order drafted
+
+`docs/design/modern-rw-burn-order-review-2026-12-29.md` proposes a
+complete twelve-name mainboard sequence, with separate Rift Bolt
+suspend and hardcast modes, land/fetch timing for Searing Blaze,
+Sunbaked Canyon draw, and a cross-main Eidolon-last rule for USER
+review. The existing spectacle and same-main Eidolon ranks remain the
+only enabled portions. No new Modern RW Burn order is enabled.
+
+## 78. Midrange Burn: complete action order drafted
+
+`docs/design/midrange-burn-order-review-2026-12-29.md` proposes all
+thirteen nonland names, with Rift Bolt suspend and hardcast modes,
+Fiery Islet draw, Grim Lavamancer activation, Chandra's loyalty choices,
+and the existing Fireblast/spectacle/Incinerator dependencies. It awaits
+USER review; no new Midrange Burn order is enabled.
+
+## 79. Landfall: every slower replay recovered, aggregate holdout queued
+
+The current-source reviewed order's first paired batch had one faster
+and one slower standard game in 1,000 pairs, and two faster and three
+slower 2HG games in 500 pairs (net one turn worse in 2HG). Standard
+gi600 and 2HG gi268, gi322, and gi334 all tied their off-arm win turn
+in exact depth-8/unlimited replays. The 2HG replay of gi268 took about
+44 minutes across the two arms; the other four 2HG arm jobs were quick.
+All replays used the same frozen `mtg.ph4` binary as the paired batch.
+A disjoint 1,000-pair 2HG holdout is queued in
+`build/scratch/landfall-order-current/heldout2hg/` under the small lane.
+The tracker remains at check-validation until that result and any new
+slower replays are classified.

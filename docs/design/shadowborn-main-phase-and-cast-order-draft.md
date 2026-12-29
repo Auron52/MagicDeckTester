@@ -1,8 +1,19 @@
-# Shadowborn Apostle: per-card main phase + full cast order (DRAFT for the USER)
+# Shadowborn Apostle: per-card main phase + full cast order
 
-Status: **DRAFT, nothing adopted, no engine or play change.** Main-phase placement and cast order are
-USER-owned decisions (CLAUDE.md). This page is the proposal for you to edit. Nothing ships until you
-answer the questions in section 6.
+Status update (2026-12-29): **The full cast order is USER-reviewed and
+default ON; current-source validation found two persistent slow games.** The USER approved
+the last open tie-break in section 6, question 6: Demonic Tutor before
+Diabolic Intent, followed by Profane Tutor and Lotus Bloom suspends.
+The historical main-phase proposal and its measurements below are a
+separate decision; this status does not adopt that proposal.
+
+The 1,000 standard / 500 2HG current-source paired check was net faster by
+58 / 45 turns. Eight of ten slower games recovered at depth 8 with unlimited
+budget, but standard gi655 and 2HG gi447 remained one turn slower. In both,
+the OFF line paid for Thrumming Stone first, then cast Culling the Weak to
+fund an Apostle under Stone; the ripple army won on turn 4. The fixed
+Culling-before-Stone rank prevented that order. A funding exception is under
+USER review; this implementation is not yet validated.
 
 USER, 2026-11-04 (verbatim): *"For 4, yes let's draft one up. If we don't have an order we should
 make that as well."* Item 4 was this: the search offers every card in BOTH the pre-combat and the
@@ -181,7 +192,7 @@ fine in my opinion. I sometimes cast it late, but that doesn't really matter at 
 | 7 | Abhorrent Overlord (hard cast) | **ordered** (was a plan-order tie at 10) | Last of the Demons: its devotion count includes the Apostles' {B} and the other Demons' pips. USER 2026-11-04: *"I guess technically Overlord should go last of the demons because of devotion, but this is such a minor detail and I doubt if it would ever come up by turn 8."* |
 | 8 | Jetmir (cannot be cast) | **ordered** (tie at 10) | Listed only so the order is total. |
 | 9 | Demonic Tutor | ordered (tie at 20) | After the bodies; the shuffle comes after the chain has used the top of the library. |
-| 10 | Diabolic Intent | ordered (tie at 20) | Victim is a sick Apostle from this turn's chain. DT before Intent is an arbitrary tie-break (q6). |
+| 10 | Diabolic Intent | ordered (tie at 20) | Victim is a sick Apostle from this turn's chain. The USER approved Demonic Tutor first on 2026-12-29. |
 | 11 | Profane Tutor (suspend) | ordered (tie at 20) | A suspend; position only decides which mana pays {1}{B}. |
 | 12 | Lotus Bloom (suspend {0}) | ordered (tie at 20) | Costs nothing, so its position does not matter. |
 
@@ -334,8 +345,9 @@ wall time):
    A scenario test of "land, Ritual, Apostle, Culling (eating it), Stone, Apostles" on an empty board first.
 5. **Scope:** searched play only (d0 keeps its greedy second chance, as Fungus does), or every
    depth? Default: searched only.
-6. **The tutor ties:** Demonic Tutor before Diabolic Intent, both after the bodies; suspends last.
-   Fine as a total order? (I found no interaction that decides it.)
+6. **The tutor ties: ANSWERED (USER 2026-12-29).** Demonic Tutor before
+   Diabolic Intent, both after the bodies; then Profane Tutor and Lotus
+   Bloom suspends. The USER approved this tail as the total order.
 7. **Order of the hard-cast Demons: ANSWERED (USER 2026-11-04)** -- Reaper, Sire, then Overlord last (devotion). Also: *"The flip side to that is that if we sacrifice things to get there then it could end up with less harpies, but overall I don't think this matters."* (Hard-cast Reaper and Sire sacrifice nothing; Diabolic Intent is ranked after the Overlord; only Culling, ranked before the Stone by ruling, eats a body first.)
 ## 7. Built and measured (2026-11-04, branch `sb-mainphase`; ALL THREE LEVERS DEFAULT OFF, pending the USER)
 

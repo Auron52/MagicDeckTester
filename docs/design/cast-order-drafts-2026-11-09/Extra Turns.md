@@ -2,7 +2,7 @@
 
 ## Status
 
-**Adopted timing rule.** The table below resolves the ordering questions for Extra
+**Adopted timing rule; full USER review pending.** The table below resolves the ordering questions for Extra
 Turns. It is a line-level rule, not a static `CastOrderRank` table: whether Horn
 draws from this land, whether acceleration fits, and whether the chain survives
 depend on the whole selected line and its exact payments. The engine searches
@@ -45,6 +45,13 @@ All ordinary casts are in the deck's single main phase.
 | 13 | Walk the Aeons, plain or buyback | Last among the ordinary turn spells so that other spells are used first. Buy back only when sacrificing three Islands leaves enough mana for the next necessary turn spell or repeat Walk; otherwise cast it plain. If it is the only way to maintain the chain now, cast it now rather than wait for an imaginary later slot. |
 | 14 | Ulamog, the Ceaseless Hunger | Cast after a selected turn spell unless a turn is already queued. It does not grant a turn, so it needs a queued turn or a turn spell in the same line to get an attack. Search must account for its mandatory two-target exile trigger. |
 | 15 | Mind Stone sacrifice for a card | This is an **activation**, not a cast. Normally cash in a surplus Stone after its mana is no longer needed. If no turn spell is available and drawing one is the way to keep the chain, move the activation **before any discretionary mana spending** and re-plan from the card drawn. |
+| 16 | Myriad Landscape sacrifice for two Snow-Covered Islands | This is an **activation**, not a land drop or cast. Use it after spending the Landscape's current-turn mana when its {2}, tap, sacrifice cost can be paid and the fetched lands will help later turns. Its shuffle may change the next draw; re-plan after resolution. The activation may move earlier when it is the only way to develop the next turn's mana. |
+
+Lens's optional imprint target is searched when Lens resolves; declining
+the imprint remains legal. Ulamog's two cast-trigger exile targets and
+Expropriate's vote choices also remain searched. Ordinary land taps and
+Mind Stone taps are mana-payment actions when a cost needs them, rather
+than fixed rows in the order.
 
 ## Rules that outrank the nominal slots
 

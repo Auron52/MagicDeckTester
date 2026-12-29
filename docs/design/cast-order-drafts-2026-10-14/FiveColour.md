@@ -100,6 +100,18 @@ Checked:
 Not measured as a whole. Item 1 changes play and needs the usual held-out A/B on FiveColour, with the value leaf and
 keep table in place.
 
+**2026-12-29 implementation check:** the USER approved item 1 with rank 9
+as the funding fallback. `MTG_5C_SCALING_LADDER` is default ON behind the
+Five Colour provider's `CastOrderFundingLadderEnabled` hook. A frozen
+`mtg.approved1` pilot varying only that flag tied every win turn in 300
+standard and 150 2HG pairs; work units changed by less than 0.1%.
+The full held-out 1,000-standard / 500-2HG A/B also tied every win turn,
+changing only 1 standard and 2 2HG play digests. Work units rose
+0.02% in each format; CPU was within 0.5% of the OFF arm. The known T4
+funding probe is queued before the ladder is called validated. The baseline existing
+`MTG_5C_ORDER` separately measured 16 faster / 2 slower standard and
+8 faster / 0 slower 2HG; its two slower standard seeds are under replay.
+
 ## 5. Questions for the USER
 
 1. Wire your 08-19 scaling-dork rule (ideal slot, else in front) as written? It has never run. Default: **yes**,

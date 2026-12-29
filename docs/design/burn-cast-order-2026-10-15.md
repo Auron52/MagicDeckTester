@@ -98,13 +98,27 @@ Blood cannot kill alone, else Searing Blaze > Searing Blood} > Skullcrack > Ligh
 ON PENDING THE USER (see "Defaults"). (The first A/B's `o1b` / `o123b` measured the UNCONDITIONAL form; the
 conditional form is `...c` in the follow-up.)
 
-### Not built: Eidolon last across BOTH mains (an option for the USER)
+### Trial: Eidolon last across BOTH mains (`MTG_BURN_EIDOLON_LAST`)
 
 "Eidolon is the turn's last cast" holds within each main (rank 40). Across mains, an Eidolon cast in main
 1 still pings a main-2 Light Up (draft scenario s2a: Eidolon main 1, Light Up main 2 for {R} -> 2 to us).
-Restricting Eidolon to main 2 would make it the turn's last cast exactly and looks sound in a goldfish (no
-haste, no prowess, the opponent casts nothing, main 2's mana is main 1's), but the USER did not ask for a
-main-1 restriction, so it is reported as an option, not built.
+The USER approved implementing and measuring the cross-main placement on
+2026-12-29. The first default-OFF prototype (`MTG_BURN_EIDOLON_M2` in
+the frozen `mtg.approved1` binary) removed Eidolon from main-1 autonomous
+cast options while keeping it in main 2; human play remained unrestricted.
+Eidolon has no haste, but this still hurt planning: the first paired pilot
+(`build/scratch/cast-order-rules/burneid-pilot/paired.*`)
+tied all 300 standard games; in 150 2HG games it had 0 faster and 1 slower
+(gi 25, T7 to T8). That slowdown recovers at depth 8/unlimited budget:
+both arms win T7. The shipped-depth search spends its T2 mana on Lightning
+Bolt and delays Eidolon until T4 main 2, missing two turns of its attack
+damage. At depth 8 it casts Eidolon T2 main 2 and recovers the T7 kill.
+The revised default-OFF `MTG_BURN_EIDOLON_LAST` permits an Eidolon as the
+last main-1 cast when nothing follows it. Once Eidolon resolves, its
+provider filter removes every later hand cast in either main, including
+Light Up's continuation. Within a plan Eidolon's rank still puts it last.
+This revision needs a new paired A/B and a continuation check before
+adoption; the first prototype remains only a historical measurement.
 
 ## Part 2 -- the main-2 rule (`MTG_BURN_M2_RULE`, `MTG_BURN_M2_NARROW`)
 
@@ -253,13 +267,32 @@ UNCONDITIONAL Blood-first (first A/B; superseded by `c`). The SHIPPED defaults a
 | `o123c` | 6/0 **-6** u0.48 | 11/1 **-10** u0.85 | 1303/713 **-540** | 4/5 **+1** u0.62 **2 nr** | 20/10 **-10** u0.85 **1 nr** | 761/432 **-295** **1 nr*** | fails |
 | **`o123ck` (SHIPPED)** | 6/0 **-6** u0.48 | 11/1 **-10** u0.85 | 1328/713 **-565** | 4/3 **-1** u0.62 | 22/8 **-14** u0.85 | 764/432 **-298** **1 nr*** | MEETS (see *) |
 | `o123sc` | 6/0 **-6** u0.48 | 10/1 **-9** u0.85 | 25/4 **-21** | 4/5 **+1** u0.62 **2 nr** | 19/9 **-10** u0.85 **1 nr** | 56/1 **-55** | fails |
-| `o123n` (narrow) | 4/10 **+6** u0.44 | 11/26 **+15** u0.83 | 1299/715 **-533** | 4/20 **+17** u0.61 | 15/22 **+7** u0.84 | 754/439 **-280** | fails (net) |
+| `o123n` (narrow) | 4/10 **+6** u0.44 | 11/26 **+15** u0.83 | 1299/715 **-533** | 4/20 **+17** u0.61 | 15/22 **+7** u0.84 | 754/439 **-280** | fails (net; confounded) |
 | `o123b` | 6/1 **-5** u0.48 | 10/2 **-8** u0.85 | 1301/718 **-533** | 4/7 **+3** u0.62 | 18/12 **-6** u0.85 | 756/433 **-289** | fails (net) |
 | `o1b` | 2/1 **-1** u0.95 | 0/1 **+1** u0.99 | 24/13 **-11** | 1/1 **+0** u0.99 | 8/2 **-6** u0.99 | 52/2 **-50** | fails (net) |
 
 (`o123n`, `o123b`, `o1b` fail on net alone, so their slower games were not put through recovery.) d0 has no
 search, so no `u`. Wall-clock is NOT compared: the arms and the base ran in different batches, and the `off` arm
 -- identical games, identical units -- read 1.8x the base's ms, i.e. box load, not work.
+
+**2026-12-29 audit:** `o123n` is not a controlled comparison with the shipped `o123ck`:
+the narrow arm had literal Blaze-first and lacked the subsequent kill-trigger
+projection fix. The USER requested an explanation of the worse result. A matched
+broad/narrow A/B held `MTG_BURN_ORDER`, `MTG_BURN_M2_RULE`,
+`MTG_BURN_BLOOD_FIRST`, `MTG_KILL_TRIGGER_COMBO`, and
+`MTG_SPECTACLE_PLAN_CREDIT` ON in both arms, varying only
+`MTG_BURN_M2_NARROW`. On 1,000 shipped-policy standard games, the narrow
+arm had 0 faster and 1 slower (gi 504, T4 to T5). On 500 2HG games, it had
+0 faster and 1 slower (gi 153, T5 to T6). Thus the old table overstated
+the loss from narrowing, but a clean comparison still finds two slower
+games. Exact-game traces explain both: standard gi 504 casts a main-2
+Light Up on T3, plays the Mountain it revealed, then spends that mana on
+a **Skullcrack already in hand** and wins T4. 2HG gi 153 does the same
+on T4 with a **Lightning Bolt already in the opening hand** and wins T5.
+The narrow rule forbids those hand spells after the main-2 Light Up; its
+searched alternatives win T5 and T6 respectively. Exact depth-8/unlimited
+replays reproduced T4/T5 and T5/T6 with no recovery
+(`build/scratch/burn-narrow-matched/d8/paired.*`). Keep the broad rule.
 
 **\* burn2hg d0 seed 11689717 gi 8716 -- the only slower game of the shipped arm that does not recover, and it
 is pre-existing.** Base d0: T5; every credit arm d0: T6 (T2: the greedy now casts Shard Volley, sacrificing a
@@ -322,7 +355,8 @@ As of this commit (the defaults ARE arm `o123ck`, verified byte-identical above)
 | `MTG_BURN_ORDER` | **ON** | meets the bar with the Blood-first amendment (`o1c`, `o1ck`, `o12ck`, `o123ck`) |
 | `MTG_BURN_BLOOD_FIRST` (conditional) | **ON, PENDING THE USER** | the USER's literal list fails the bar: 2 slower games not recovered at d8 b0 with the order alone (burn2hg ship gi 386, d3 gi 2736), 18 with parts 2-3; the amendment is the smallest change that passes. `=0` gives the literal list |
 | `MTG_BURN_M2_RULE` (broad) | **ON** | meets the bar with the kill-trigger fix (`o12ck`, `o123ck`); halves the searched work |
-| `MTG_BURN_M2_NARROW` | OFF | measured worse in every searched cell (+6 / +15 / +17 / +7) -- a USER question, default unchanged |
+| `MTG_BURN_M2_NARROW` | OFF | a clean matched rerun found two unrecovered one-turn losses; exiled Mountain pays an already-held hand spell after main-2 Light Up |
+| `MTG_BURN_EIDOLON_LAST` | **ON in the isolated cast-order branch** | revised cross-main-last rule; allows a main-1 Eidolon when no later casts occur, then excludes later casts after it; held-out 1,000 standard pairs tied and 500 2HG pairs had one faster, none slower, with lower CPU |
 | `MTG_SPECTACLE_PLAN_CREDIT` (EngineFlags.h) | **ON** | all six cells net <= 0 (burn d0 -565, burn2hg d0 -298); one d0 slower game not recovered, pre-existing (above) |
 | `MTG_KILL_TRIGGER_COMBO` (EngineFlags.h) | **ON** | a projection-accuracy fix; it is what lets parts 2 and 3 meet the bar; byte-identical on every other deck |
 | `MTG_SPECTACLE_CREDIT_SEARCH_ONLY` | OFF | a measured alternative: it gives up the credit's d0 gain (-21 vs -565) and, without the kill-trigger fix, failed burn2hg ship (+1) |
@@ -338,11 +372,15 @@ integrator re-runs and accepts smoke and regression; the overnight rows wait for
    Blaze-first is right (gi 1354) -- so the amendment applies only in the first case. With your literal list
    the order fails the bar on 2 games by itself and on 18 with parts 2-3; with the amendment it meets it.
    Keep it, or `MTG_BURN_BLOOD_FIRST=0`?
-2. **Eidolon of the Great Revel last across BOTH mains** (not built). Within a main it is last; an Eidolon cast
-   in main 1 still pings a main-2 Light Up (2 to us). Build "Eidolon only in main 2"?
-3. **The "played off" reading** of your main-2 rule. Shipped broad (once a main-2 Light Up was cast, any spell
-   may follow in that main); the narrow reading (only the cards it exiled) measured worse in every searched
-   cell (`o123n`). Confirm broad?
+2. **Eidolon of the Great Revel last across BOTH mains:** the USER approved the trial. The first main-2-only
+   implementation lost one shipped-depth 2HG game; the search recovers at depth 8. The revised
+   `MTG_BURN_EIDOLON_LAST` permits main-1 Eidolon as the final cast. Its matched
+   300-standard / 150-2HG pilot tied every win turn, and its held-out
+   1,000-standard / 500-2HG check had zero slower games and one faster
+   2HG game. CPU fell 1.7% standard and 3.6% 2HG. The default is ON in
+   the isolated branch; the current-source unit test is pending.
+3. **The "played off" reading** of your main-2 rule: the clean rerun confirms the broad reading is needed.
+   Exiled land can fund an already-held hand spell; excluding it loses two turns irrecoverably at depth 8.
 4. **burn2hg d0 gi 8716** -- the credit's one non-recovered slower game; the base's own d8 b0 is the same T6, so
    I classed it pre-existing. Agree?
 5. **The credit in the search only** (`MTG_SPECTACLE_CREDIT_SEARCH_ONLY`) is measured and OFF: it keeps the

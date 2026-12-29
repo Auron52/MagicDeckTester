@@ -33,6 +33,14 @@ generic).
 
 ## Cast order -- the USER's (2026-10-31; `MTG_NIV_CAST_ORDER`, DEFAULT ON)
 
+**Current validation note (2026-12-29):** The frozen current-source
+1,000-standard / 500-2HG paired comparison does not meet the adoption
+bar: the reviewed order was 10 faster and 16 slower in standard
+(net +6 turns), and 3 faster and 14 slower in 2HG (net +15).
+Exact depth-8/unlimited replays of representative slow games are running.
+The older measurements below document the original adoption; they do not
+validate the current source.
+
 Before this the deck had NO cast order of its own: `NivMizzetComboProvider` overrode none of the order hooks,
 so the generic tiers applied (Sol Ring and Izzet Signet TIED at 5, hand order deciding -- the Signet-first drop
 in `mana-completeness-oracle.md` 13.7). The USER asked for one (*"we will need to make a cast order for Niv"*),
