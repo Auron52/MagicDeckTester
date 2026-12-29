@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 09:01 UTC. This is the short current-state index for
+Updated 2026-12-29 09:14 UTC. This is the short current-state index for
 [the original handoff](claude-to-codex-handoff-20261228.md), whose historical evidence
 and unresolved requirements remain authoritative. This workflow is **not complete**.
 
@@ -57,19 +57,47 @@ separate09:04:11. Backup file-only relay664 verified08:34. Active-session only:
 the host's tested scheduling cannot resume this repository after conversation closure.
 ROOT must keep this turn active and execute dependent stages.
 
-**Current transition (09:01): Triple baseline FAILED under its resource guard.**
-No retry or PW transition is released. Preserve the exact run, original activation,
-recipes and partial outputs. At08:59:09 guard sample3376 saw host memory PSI
-some/full avg10=0.9percent; owned tree490016KiB/swap0/free16,298,156KiB. The guard
-correctly stopped its owned session; no owned RSS/swap/floor breach or OOM is
-established. Typed failure DONE is driver125/product99/identity99 plus error;
-it is NOT a completed baseline. Both S watchers reported failure08:59:17 and
-naturally ended; actual runner/root/guard/analyzer are closed. ROOT relays1081/1085
-completed, progress1093 stops on DONE. Standby global-only674 verified-live/waited
-09:00:08 replaces671; do not expect old S watcher identities live. Current Curses
-sealed import remains valid. Root/global/protected oldPW/viewer continue live.
-ROOT must classify exact resource evidence and fresh conditions before proposing
-any next attempt; no blind restart, partial adoption or guard weakening.
+**Current transition (09:14): reviewed Triple retry2 is running.**
+First attempt FAILED under GLOBAL memory pressure at08:59:09 (some/full avg10=.9%).
+Owned tree490016KiB/swap0/free16,298,156KiB then; all3377samples peak895440KiB,
+minfree14,417,232KiB/maxownSwap0. This is resource-limited partial work, not a completed
+baseline; no OOM, engine defect or source of global pressure established.
+ROOT collected finished relays1081/1085/1093; old runner/root/guard/analyzer/watchers
+are closed. No partial adoption and no PW transition. Curses seal remains accepted.
+
+Full failed31-file run, executed15recipes, actual activation, old watch logs/IDs and
+ROOT reviews preserved under S/failed-attempts/Triple-Triad-hostPSI-20261229-085909/;
+ARCHIVE585ec7b91d01ba506ebe16057a825aa985ac2ee2d2d40290a96ba108e54eda16,
+56files+explicit original-path→archived-path map, raw historical argv/cwd untouched.
+Closed canonical run/watch logs relocated only after exact closure and full-byte
+verification; all old proof bytes retained. Source/r4/H/Curses/assets unchanged.
+New read-only quiet check09:03:25–09:04:25:31 samples/60sec, some/full avg10 all0,
+minfree16,406,404KiB. Fresh09:08 free16,223,716KiB/PSI0. ROOT reviewed ONE retry with
+IDENTICAL15recipes/2CPU20,21/soft2048/cap8/fresh14/floor6/swap/PSI thresholds and
+canonical1000/d5/b20/seed20261230/all diagnostics. Repeat failure means review;
+no automatic retry or weakened guard. ROOT-TRIPLE-RETRY2-RELEASE-REVIEW.json records
+classification/archive/quiet/fresh evidence; new activation0705f2e0ec18af60b17f5ba75c3aed95eda8a46677a060f27ad7fa7257dae89c.
+
+New watchers watch1589938/start18354422/native10025, completion1589939/start18354422/
+native36578; exact no-u absolute S/continuity.py modes/cwd. ROOT sole native consumer
+relay1122 yielded/wait-verified; both verified_live09:06:20, next30min09:36:20/
+separate2h11:36:20. Receipt S/watchers.retry2.verified.json. Standby global-only677
+verified09:05:22, acknowledges reviewed one-retry transition and is verifying newIDs.
+Backup acknowledged actual new watcher IDs09:07:51 before launch. Retry2 runner
+1590731/start18368867/native65350 has exact unchanged no-u absolute S/run_one.py
+argv/cwd. ROOT sole native completion relay1128 yielded/wait-verified. Backup's
+file-only681 independently verified live runner and canonical start. STARTED09:09:14;
+canonical analysis09:09:15 root1591048/start18373153, guard1591049/same start,
+PGO analyzer1591051/start18373280, actual CPUs20,21. Provider supervision0/0.
+At09:13:32 owned tree495632KiB/ownswap0/free15,689,464KiB/PSI0; no abort/DONE.
+New immutable S/TRIPLE-LAUNCH.retry2.verified.json
+SHA0ea20f7928186f97af3f715f763b23e794bad2803a477287af4cc9beb6361e10
+binds actual identities, ACKs, activation/review/archive/watchers and live sample.
+No completion/profile adoption claim. Reference safety audit09:14 PASS.
+All earlier launch details below are historical, including now-ineligible original
+PW candidate activation linkage: prepare a NEW PW lineage revision later if needed.
+Root09:03:33 ownership audited ACTIVE/all5critical IDs; next09:33:33/separate10:33:33.
+Backup09:04:11 ownership+2h audited09:05:04; next09:24:11/separate11:04:11.
 
 **USER correction (09:00): Donate order-OFF approval is unsupported and withdrawn.**
 Verbatim: "No such ruling ever exists. If the order you propose or I propose doesn't match our needs we should make it do so, not turn it off."
