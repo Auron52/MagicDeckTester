@@ -372,29 +372,32 @@ are the whole delivery (the Anti-Lifegain shape, no opaque hook).
 
 ## Dragons
 
-```
-# Cast order -- decks/Dragons/Dragons.cod
-# provider: Generic   ideal-order draw tier: off   cantrip max mv: 1
-# deck flags: feeds_combat=yes uses_second_main=no enabler_pull=no castpayoff_pull=no
-# main = BASELINE: board-dependent pulls (haste from a lord in play, hand haste access, a scaling attacker) can move a creature m2 -> m1 in an actual game.
-#
-# rank  range      main  n  mv  card
-#
-# [LAND] LAND DROP: no cantrip in the deck, so nothing wants to precede it -> FIRST
-  land    -   m1    -  -   (the turn's land drop)   -- before every cast at depth 0; SEARCHED (folded into the plan) at depth > 0
-#
-# [5] MANA ROCK: online for the rest of the line
-  5     -   m1    1  1  Sol Ring
-#
-# [10] CREATURE: before noncreature spells (prowess catches later casts)
-  10     -   m1    4  5  Scourge of Valkas
-  10     -   m1    3  6  Lathliss, Dragon Queen
-  10     -   m2    3  8  Utvara Hellkite
-#
-# [20] other noncreature spell
-  20     -   m2    4  1  Lightning Bolt
-  20     -   m1    1  2  Lightning Greaves
-```
+The complete `DragonsProvider` order ships default ON through
+`MTG_DRAGONS_ORDER`. The USER approved the five filled-in placements in
+`cast-order-review-2026-10-14.md` Q92, kept Fire Diamond with the rocks
+in Q93, and confirmed every cast stays in main 1 in Q94. Identical
+copies are adjacent; distinct names have separate positions.
+
+| Position | Card |
+|---:|---|
+| Land | Land drop first |
+| 1 | Sol Ring |
+| 2 | Mind Stone |
+| 3 | Fire Diamond |
+| 4 | Dragon Tempest |
+| 5 | Dragonspeaker Shaman |
+| 6 | Urza's Incubator |
+| 7 | Lathliss, Dragon Queen |
+| 8 | Scourge of Valkas |
+| 9 | Atsushi, the Blazing Sky |
+| 10 | Glorybringer |
+| 11 | Inferno of the Star Mounts |
+| 12 | Utvara Hellkite |
+| 13 | Lightning Greaves |
+| 14 | Lightning Bolt |
+
+The current-source paired validation is pending. The detailed card-text
+reasons and original probes are in `cast-order-drafts-2026-10-14/Dragons.md`.
 
 ## Dragonstorm
 

@@ -18,6 +18,7 @@
 #include <functional>
 #include <atomic>
 #include <cstdint>
+#include <cstring>   // std::strcmp (keep the Anti-Lifegain completion off ModernRwBurn)
 #include <algorithm>   // std::stable_sort (OrderEntriesByEtbValue payoff-ordering primitive)
 #include <tuple>       // std::make_tuple (CombatCheatCandidates ranking key)
 #include <mutex>
@@ -13681,6 +13682,12 @@ static bool AlOrderReviewEnabled()
     return on;
 }
 
+static bool AlTutorLandOrderOn()
+{
+    static const bool on = EnvOn("MTG_AL_TUTOR_LAND_ORDER", true);  // DEFAULT ON; =0 -> prior order
+    return AlOrderReviewEnabled() && heurarm::Flag(heurarm::AL_TUTOR_LAND_ORDER, on);
+}
+
 int AntiLifegainProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
 {
     if (AlOrderReviewEnabled())
@@ -13699,6 +13706,10 @@ int AntiLifegainProvider::CastOrderRank(const GameState& s, const CardDefinition
         static const int s_swords_rank = EnvInt("MTG_AL_SWORDS_RANK", 21);
         if (p.controller_lifegain_equals_power) { return s_swords_rank; }
         if (p.alt_lifegain_cost > 0 && def.card.IsCreature() && !p.lifegain_to_loss) { return 24; }
+        // USER 2026-10-14 Q85: Idyllic's later shuffle would erase Enlightened's top placement.
+        // ModernRwBurn inherits this provider but has its own unreviewed cast order.
+        if (AlTutorLandOrderOn() && std::strcmp(Name(), "AntiLifegain") == 0 && p.tutor_to_top)
+        { return 22; }
         // REDUNDANT ENABLER demotion (MTG_AL_RED_ENABLER, measurement lever 2026-08-21): with a
         // lifegain->loss effect ALREADY LIVE, a second copy is a near-dead card (the USER's
         // 2026-08-07 interchangeable-required ruling: "you only need one at a time" -- encoded
@@ -13716,6 +13727,19 @@ int AntiLifegainProvider::CastOrderRank(const GameState& s, const CardDefinition
             && ::RemedyActive(s, s.active_player_index)) { return 25; }
     }
     return GenericProvider::CastOrderRank(s, def);
+}
+
+const char* AntiLifegainProvider::CastOrderTierName(int rank) const
+{
+    if (rank == 22 && AlTutorLandOrderOn() && std::strcmp(Name(), "AntiLifegain") == 0)
+    { return "ENLIGHTENED TUTOR: after Idyllic Tutor and other same-turn shuffles"; }
+    return GenericProvider::CastOrderTierName(rank);
+}
+
+int AntiLifegainProvider::LandDropCastOrderRank() const
+{
+    // USER 2026-10-14 Q86: this deck has no cast-draw reason to hold the land.
+    return AlTutorLandOrderOn() && std::strcmp(Name(), "AntiLifegain") == 0 ? 0 : -1;
 }
 
 // MTG_AL_PHASE -- the REAL m1/m2 split for Anti-Lifegain (USER ruling 2026-08-21:

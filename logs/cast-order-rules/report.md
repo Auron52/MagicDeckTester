@@ -480,18 +480,19 @@ approval items in section 11 remain historical prototype evidence.
 
 This table lists the decks implicated by the generic-rule prototypes; it is
 not the coverage goal. The USER's goal is a complete, USER-reviewed and
-validated order for **every deck**. The live suite has 85 deck keys
+validated order for **every deck**. The live suite has 84 deck keys
 (`test/regression_cases.sh`); use the `--cast-order-report` inventory at
 `build/scratch/cast-order-rules/inventory-20261229/` as a triage input, then
 check the provider implementation, review record, validation and actual
-default for each. The durable 85-key tracker is
-`logs/cast-order-rules/order-coverage-2026-12-29.tsv`: 35 have a source-recorded
-reviewed order enabled but still need a completion-standard validation audit;
-one reviewed order is disabled (Elves); five are unreviewed drafts; 28 need
-a complete deck order drafted (24 directly inherit the generic ranks and four
-were already identified from the mana cases); Donate is deferred; and 15
-still need a provenance audit before assigning a stage. These are **triage
-statuses, not completion counts**.
+default for each. The durable tracker is
+`logs/cast-order-rules/order-coverage-2026-12-29.tsv`: it has 84 live
+goldfish keys plus one provisional Wild Pair row absent from this tree.
+The live-key stages are ten reviewed and validated, 27 reviewed and
+awaiting validation, one reviewed but disabled (Elves), sixteen
+unreviewed drafts, twenty needing a complete draft, nine needing a
+provenance audit, and one USER-paused (Donate). These are **triage
+statuses, not completion counts**; four of the live keys are deferred
+while other agents work on those decks.
 The tracker also records whether that provider directly overrides
 `CastOrderRank` or `ArrangeCastOrder`, its direct base class, and the nearest
 deck-specific source for each inherited hook. A missing deck-scoped hook identifies a
@@ -508,14 +509,14 @@ Panglacial Ramp, Cipher, Recursion, Last Stand, Flicker, Grozoth,
 Triple Triad, Planeswalkers, Curses and Coin Flip as active. The tracker marks
 the four matching suite keys (Panglacial Ramp, Cipher, Eldrazi Displacer
 Flicker and Coin Flip) `deferred_active`; the other named decks are outside
-this 85-key snapshot and stay out of this pass. Donate is USER-paused.
+this 84-key suite and stay out of this pass. Donate is USER-paused.
 
 The USER also says the new decks in the 1v1 branch should be left alone until
 goldfish deck orders are finished. Their order integration is lower priority
-and does not block merging or rebasing the 1v1 branch. The 85-key tracker is
-a snapshot of the current goldfish suite, not a promise that the 1v1 branch
-has been inventoried. Add those decks only after the goldfish pass and branch
-integration.
+and does not block merging or rebasing the 1v1 branch. The live 84-key
+part of the tracker is a snapshot of the current goldfish suite, not a
+promise that the 1v1 branch has been inventoried. Add those decks only
+after the goldfish pass and branch integration.
 
 Start with the disabled reviewed Elves order, then the unreviewed complete
 drafts and decks without an order that are free of concurrent work. Investigate
@@ -939,17 +940,17 @@ with cheapest-first among the independent mid-cost Giants. It preserves
 the searched tutor, attack, equip and firebreathing decisions. The
 full-order proposal is unreviewed, unimplemented and unvalidated.
 
-## 39. Dragons: full order is implemented, but five positions lack USER review
+## 39. Dragons: full reviewed order, current validation pending
 
 The 2026-09-04 USER rulings fixed the order's skeleton: land, rocks,
 Dragon Tempest, reducers, Lathliss, Scourge, and distinct positions.
-The current report has fourteen unique ranks, default ON. However,
-`docs/design/cast-order-drafts-2026-10-14/Dragons.md` identifies five
-agent-filled choices without explicit USER sign-off: rock suborder,
-Shaman before Incubator, cheapest-first Dragons, Greaves, and Bolt.
-The tracker moves from audit-needed to draft-unreviewed. A current-source
-validation should follow review of those exact positions, not substitute
-for it.
+The current report has fourteen unique ranks, default ON. The newer
+tracker initially missed the archived USER answers in
+`docs/design/cast-order-review-2026-10-14.md`: Q92 approves all five
+agent-filled positions, Q93 keeps Fire Diamond with the rocks, Q94
+confirms single-main, and Q95 approves writing the complete order into
+the rankings. Dragons is therefore reviewed-enabled-check-validation;
+run a current-source paired check before marking it validated.
 
 ## 40. Shadowborn Apostle: full order enabled, one review item remains
 
@@ -998,3 +999,21 @@ reviewed-enabled-check-validation. An isolated `MTG_JUMBO_CAST_ORDER`
 switch now makes a generic-rank OFF arm possible while keeping the
 reviewed order default ON. Rebuild after the source branch is current,
 then run the paired check before validation.
+
+## 44. Anti-Lifegain: archived approval delivered, validation pending
+
+The October review records USER yes on Q85-Q87: Enlightened Tutor after
+Idyllic Tutor at rank 22, a declared land-first slot, and the enforced
+main split as the deck's main-1-first rule. The first two positions were
+absent from the current provider. An isolated default-ON
+`MTG_AL_TUTOR_LAND_ORDER` now adds them only for Anti-Lifegain;
+Modern RW Burn inherits the provider but remains outside this change.
+Build and paired validation remain pending, so the tracker stays at
+reviewed-enabled-check-validation.
+
+## 45. Wild Pair is outside the current goldfish tree
+
+The inventory carried a Wild Pair row, but its deck path and provider
+are absent from this checkout's current tree. Related WIP branches
+exist. It is deferred until it joins the goldfish set; no order work
+on that branch is part of this batch.

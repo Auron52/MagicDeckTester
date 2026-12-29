@@ -1,9 +1,18 @@
 # Anti-Lifegain: cast-order draft (2026-10-14)
 
+**Review resolution and implementation status (2026-12-29):** the USER
+approved section 5's three questions in
+`docs/design/cast-order-review-2026-10-14.md` Q85-Q87. The isolated
+cast-order branch now places Enlightened Tutor at rank 22 after Idyllic
+Tutor and declares the land-first slot under default-ON
+`MTG_AL_TUTOR_LAND_ORDER`. The new switch affects Anti-Lifegain only;
+current-source paired validation remains pending. The questions below
+are historical and answered.
+
 Provider `AntiLifegainProvider`. Report: `build/scratch/castorder/reports/Anti-Lifegain.txt`.
 Probes: `build/scratch/castorder/probe_Anti-Lifegain/` (scenarios `t5_et_first.json` / `t5_it_first.json`, and two single games).
 
-## 1. Status: (A), with two items still open from the 2026-08-18 review
+## 1. Historical status: (A), with two items then open from the 2026-08-18 review
 
 **(A) Your order is shipped and ON by default.** Two review rounds on 2026-08-18
 (`docs/design/cast-order-ideal-with-ranges.md` "USER REVIEW: Anti-Lifegain";
@@ -12,7 +21,7 @@ Probes: `build/scratch/castorder/probe_Anti-Lifegain/` (scenarios `t5_et_first.j
 * `MTG_ORDER_RECHECK` is ON (`src/ai/ManaPayment.cpp:3461`). This is the Remedy/Silence alternation at the tail.
 * The m1/m2 labels are now **enforced**, no longer advisory: `MTG_AL_PHASE` is ON (:5058, adopted 2026-08-22), with `MTG_AL_DORK_M1` (:5138) and `MTG_AL_CONDEMN` (:5091).
 
-**Still open from your 2026-08-18 review:**
+**Items that were still open when this draft was written:**
 * **Instruction 1, "m1 cards should be first in the order if there is no reason to do it otherwise".** It was built as `MTG_ORDER_M1_FIRST` and has been **OFF since 2026-08-18** (`ManaPayment.cpp:2666`). It measured neutral, and turning it on changes 7 decks' digests. Leaving it off was an agent's call to "schedule deliberately". You never made that decision. For this deck, the enforced split (adopted 08-22) already does what you asked; see Q3.
 * **"Land drops should be ordered for decks. In this case, it should be put at the start, since there is no draw."** Play already does this; see §2. What is missing is the declaration. A per-deck hook, `LandDropCastOrderRank`, was added later (2026-08-27; `DecisionProvider.h:1214`). Hinata, Mirrorwing, Snow and Kitty use it to declare "start". Anti-Lifegain never adopted it and still returns -1, meaning "no declared slot". See Q2.
 
