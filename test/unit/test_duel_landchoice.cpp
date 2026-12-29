@@ -18,6 +18,7 @@
 #include "core/DuelResponseHooks.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
+#include "core/SpellEffects.h"
 #include "core/SubtypeRegistry.h"
 #include "deck/DeckLoader.h"
 #include "duel/DuelChannel.h"
@@ -421,6 +422,21 @@ TEST_CASE("FETCH RESPONSE: a held fetch is cracked in response to a spell that t
     tera.source = CardL("Terastodon");
     tera.controller_index = 0;
     CHECK(!FetchMenu(b, tera).empty());
+    // s9fix-rules item 5 (S9__Stompy__EE__02 seq 30-32): a Natural Order that PUTS Terastodon (directly, or through
+    // Ghalta) carries Terastodon's searched targets on its put carrier. Naming our Heath: the crack is offered; naming
+    // only the Forest: not; an unpinned Terastodon put: offered (its targets are picked at resolution).
+    StackEntry order;
+    order.type = StackEntry::EntryType::Spell;
+    order.source = CardL("Natural Order");
+    order.controller_index = 0;
+    order.tutor_target = TeraPutChoicePin("Ghalta, Stampede Tyrant", TeraOppPin({ duel::kProjBase + 5 }), 0);
+    CHECK(!FetchMenu(b, order).empty());
+    order.tutor_target = TeraPutChoicePin("Terastodon", TeraOppPin({ duel::kProjBase + 6 }), 0);
+    CHECK(FetchMenu(b, order).empty());
+    order.tutor_target = std::string("Terastodon");
+    CHECK(!FetchMenu(b, order).empty());
+    order.tutor_target = std::string("Craterhoof Behemoth");
+    CHECK(FetchMenu(b, order).empty());
     // At 1 life the crack cannot be paid.
     FetchBoard low = MakeFetchBoard();
     low.own.players[0].life = 1;
