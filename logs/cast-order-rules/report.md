@@ -584,3 +584,15 @@ It is **unreviewed, unimplemented and unvalidated**; the tracker remains
 `draft_unreviewed`. Next: implement behind a default-OFF Fungus arm, run
 focused ordering cases and held-out standard/2HG A/B, then submit the
 measured full list for USER review.
+
+## 18. Selesnya Lifegain: refresh for the current list
+
+The 2026-10-14 Selesnya agent draft likewise describes an old list: its
+Avatar, Accomplished Alchemist, Wellwisher, Blossoming Sands and Selesnya
+Sanctuary are absent from the current deck. The refreshed full-list
+proposal at `docs/design/selesnya-lifegain-order-review-2026-12-29.md`
+orders the three one-mana Elves distinctly before scaled mana, then the
+current lifegain payoffs, Wave, Feed/Heroes and Craterhoof, with the
+non-mana life and draw activations named. The remaining oracle life
+flags will be classified as cast-sequence or payer-tap issues during
+validation. This is a **draft**, not a USER-reviewed or enabled order.
