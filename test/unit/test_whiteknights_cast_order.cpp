@@ -54,6 +54,7 @@ TEST_CASE("White Knights Silverblade rank uses a ready unpaired partner with pow
 {
     const WhiteKnightsProvider provider;
     GameState s;
+    s.m_provider = &provider;
     s.active_player_index = 0;
     s.turn_number = 4;
     const CardDefinition& silverblade = WkDef("Silverblade Paladin");
@@ -101,6 +102,7 @@ TEST_CASE("White Knights searches pair-now and pair-with-new-strong-creature ord
 {
     const WhiteKnightsProvider provider;
     GameState s;
+    s.m_provider = &provider;
     s.active_player_index = 0;
     s.turn_number = 4;
     WkPut(s, "Venerable Knight", 1); // ready 2-power partner
