@@ -249,3 +249,7 @@ mtg.9 is the scratch build of b786c2d64, mtg.10 of 525c25a24. The other 3e249e51
 
 **Not a defect here:** a dead Spirit token stays listed in our graveyard (9108, 9113). Known engine-wide modelling, described in
 `SpellEffects.h`; no effect in these games. No rules flags: 9104, 9106, 9109, 9114, 9115.
+
+## Cost optimization check (2026-12-29)
+
+The post-order official pooled gate failed at 0.661× against its 0.65× real-ms limit (`logs/shrines/cost19.log`, `cost19.rc=4`). Search units per Shrines game were lower than the pre-order run despite higher wall time. Commit `3c88f5b14` removes temporary target-vector construction in two Shattered Heights liveness callers while preserving target legality and actual enumeration. The optimized full Release build passed (`logs/shrines/opt20-build.rc=0`), and focused Shattered Heights tests passed 7/7 cases and 936/936 assertions (`opt20-focused.rc=0`). A controlled old/new replay of saved seed 9103 yielded byte-identical menu output (SHA-256 `10418b95...d10b8306e9`) with exit 70 on both and about 2.1 seconds wall time per binary. The official same-run pooled cost rerun is active as `cost20`; no performance claim will be made until its final verdict.
