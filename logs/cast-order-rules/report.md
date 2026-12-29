@@ -1088,3 +1088,12 @@ this pass and will be integrated after the goldfish decks are finished;
 their order integration is lower priority and does not block the 1v1
 branch merge or rebase. Do not spend this pass on small tweaks for decks
 without an order: draft a complete order for review instead.
+
+## 52. Dragons: complete reviewed order validated
+
+The PHANTOM guarded-source paired check of the USER-approved 14-position
+Dragons order had 37 earlier and zero later wins in 1,000 standard
+games, plus 15 earlier and zero later in 500 2HG games. Search units
+fell in both modes and CPU was flat or lower. The order remains
+default ON; details are in
+`docs/design/dragons-order-current-validation-2026-12-29.md`.
