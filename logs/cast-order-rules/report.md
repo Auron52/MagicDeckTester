@@ -753,8 +753,14 @@ the USER order together with the replicate top-count change; the combined
 run had slower games, and a later manland reserve removed four of six.
 The remaining exact 2HG gi191 loss was attributed to deletion of the
 unpinned replicate variant, not the order. A current-engine B6-only
-paired check will separate order effects from replicate changes before
-marking this deck fully validated. No order amendment is proposed.
+check now separates the effects: 5,000 standard pairs and 5,000 2HG
+pairs each found five order-ON faster games, zero slower games and
+slightly lower work. Matching 5,000-game mana-oracle censuses with the
+order OFF and ON both found zero MISS, ORACLE-GAP, UNMODELED and CAPPED;
+oracle on/off play was identical within each arm. Only DOMINATED-LAND
+appeared, 552 OFF versus 550 ON. See
+`docs/design/slivers-cast-order-validation-2026-12-29.md`. The complete
+reviewed order is now marked validated; no amendment is proposed.
 
 ## 24. Knights: partial approved order, complete unique-position draft
 
@@ -822,3 +828,16 @@ fresh guarded-source 1,000-standard/500-2HG paired check with only
 units. 2HG: 12 faster/4 slower, -21.429% units. Every slower shipped
 game tied at depth 8/unlimited budget. This order is fully reviewed,
 enabled and validated; no change is proposed.
+
+## 29. Auras: reviewed full order validated on current source
+
+`docs/design/auras-order-current-validation-2026-12-29.md` records a
+fresh guarded-source check of the USER's complete 18-position order.
+The order alone changed no win turn in 1,000 standard and 500 2HG
+paired games, with 249 and 127 changed play digests and essentially
+unchanged search work. The two historical 2HG slower seeds were rerun:
+the d3/b10 loss is gone, and the d0 T4-to-T5 loss now recovers to T4
+at depth 8/unlimited budget. Thus the historical October non-recovery
+verdict does not carry over to the current source. The reviewed order
+stays default ON and is marked validated. The optional MV-aware
+Light-Paws fetch rule remains default OFF; its policy is separate.
