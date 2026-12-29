@@ -84,6 +84,8 @@
 
 - A paired pilot for the baseline profile's suspicious keep rules is queued behind the viewer audit on the same heavy lock: 40 fresh seeds × 4 arms (baseline, `curve_check=none`, `min_lands=2`, both), depth 5 / budget 20 ms, manifest `shrines-land/logs/shrines/keep_ab/ab40.json`; shell PID `1904756`, flock PID `1904758`, session `67740`, completion waiter cell `1323`, output `keep_ab/ab40.{out,err}`. It will start only after the viewer audit exits. Do not duplicate it. Compare paired mulligan and win-turn outcomes before changing the shipped profile; the larger `ab100.json` is ready only if the pilot needs more evidence.
 
+- At 06:50 UTC the owner 30-minute timer fired and was rearmed in yielded cell `1350`; the separate two-hour timer remains cell `1269` (due about 08:24). The live viewer audit Python PID `1903847` is active, having reached seed 9313/20, with completion waiter cell `1284`. The 160-job keep-rule pilot remains queued on the same lock (flock PID `1904758`, waiter cell `1323`). The perf amendment build is at step 5/38 after its large `TurnSolver.cpp` object completed (waiter cell `1114`); full `mtg-test` build is at object 128/435 (waiter cell `985`). No compiler is paused; MemAvailable is about 6.8 GB. Next: inspect the audit result, then the queued paired pilot, finish both builds, and measure the default-OFF bucket amendments before deciding whether to adopt any heuristic change.
+
 From the Claude session that analysed Cipher, Panglacial Ramp and Shrines. Written 20:20 UTC. Everything that session was running
 is stopped. Read `CLAUDE.md` first; its rules apply to you too.
 
