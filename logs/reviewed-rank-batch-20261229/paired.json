@@ -1,0 +1,1404 @@
+{
+  "jobs": [
+    {
+      "name": "wk_std_0000_off",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600001,
+      "game_index": 0,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": false
+      }
+    },
+    {
+      "name": "wk_std_0000_on",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600001,
+      "game_index": 0,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": true
+      }
+    },
+    {
+      "name": "wk_std_0050_off",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600051,
+      "game_index": 50,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": false
+      }
+    },
+    {
+      "name": "wk_std_0050_on",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600051,
+      "game_index": 50,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": true
+      }
+    },
+    {
+      "name": "wk_std_0100_off",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600101,
+      "game_index": 100,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": false
+      }
+    },
+    {
+      "name": "wk_std_0100_on",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600101,
+      "game_index": 100,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": true
+      }
+    },
+    {
+      "name": "wk_std_0150_off",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600151,
+      "game_index": 150,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": false
+      }
+    },
+    {
+      "name": "wk_std_0150_on",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600151,
+      "game_index": 150,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": true
+      }
+    },
+    {
+      "name": "wk_std_0200_off",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600201,
+      "game_index": 200,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": false
+      }
+    },
+    {
+      "name": "wk_std_0200_on",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600201,
+      "game_index": 200,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": true
+      }
+    },
+    {
+      "name": "wk_std_0250_off",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600251,
+      "game_index": 250,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": false
+      }
+    },
+    {
+      "name": "wk_std_0250_on",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600251,
+      "game_index": 250,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": true
+      }
+    },
+    {
+      "name": "wk_std_0300_off",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600301,
+      "game_index": 300,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": false
+      }
+    },
+    {
+      "name": "wk_std_0300_on",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600301,
+      "game_index": 300,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": true
+      }
+    },
+    {
+      "name": "wk_std_0350_off",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600351,
+      "game_index": 350,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": false
+      }
+    },
+    {
+      "name": "wk_std_0350_on",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600351,
+      "game_index": 350,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": true
+      }
+    },
+    {
+      "name": "wk_std_0400_off",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600401,
+      "game_index": 400,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": false
+      }
+    },
+    {
+      "name": "wk_std_0400_on",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600401,
+      "game_index": 400,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": true
+      }
+    },
+    {
+      "name": "wk_std_0450_off",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600451,
+      "game_index": 450,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": false
+      }
+    },
+    {
+      "name": "wk_std_0450_on",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600451,
+      "game_index": 450,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": true
+      }
+    },
+    {
+      "name": "wk_std_0500_off",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600501,
+      "game_index": 500,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": false
+      }
+    },
+    {
+      "name": "wk_std_0500_on",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600501,
+      "game_index": 500,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": true
+      }
+    },
+    {
+      "name": "wk_std_0550_off",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600551,
+      "game_index": 550,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": false
+      }
+    },
+    {
+      "name": "wk_std_0550_on",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600551,
+      "game_index": 550,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": true
+      }
+    },
+    {
+      "name": "wk_std_0600_off",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600601,
+      "game_index": 600,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": false
+      }
+    },
+    {
+      "name": "wk_std_0600_on",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600601,
+      "game_index": 600,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": true
+      }
+    },
+    {
+      "name": "wk_std_0650_off",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600651,
+      "game_index": 650,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": false
+      }
+    },
+    {
+      "name": "wk_std_0650_on",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600651,
+      "game_index": 650,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": true
+      }
+    },
+    {
+      "name": "wk_std_0700_off",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600701,
+      "game_index": 700,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": false
+      }
+    },
+    {
+      "name": "wk_std_0700_on",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600701,
+      "game_index": 700,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": true
+      }
+    },
+    {
+      "name": "wk_std_0750_off",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600751,
+      "game_index": 750,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": false
+      }
+    },
+    {
+      "name": "wk_std_0750_on",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600751,
+      "game_index": 750,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": true
+      }
+    },
+    {
+      "name": "wk_std_0800_off",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600801,
+      "game_index": 800,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": false
+      }
+    },
+    {
+      "name": "wk_std_0800_on",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600801,
+      "game_index": 800,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": true
+      }
+    },
+    {
+      "name": "wk_std_0850_off",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600851,
+      "game_index": 850,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": false
+      }
+    },
+    {
+      "name": "wk_std_0850_on",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600851,
+      "game_index": 850,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": true
+      }
+    },
+    {
+      "name": "wk_std_0900_off",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600901,
+      "game_index": 900,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": false
+      }
+    },
+    {
+      "name": "wk_std_0900_on",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600901,
+      "game_index": 900,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": true
+      }
+    },
+    {
+      "name": "wk_std_0950_off",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600951,
+      "game_index": 950,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": false
+      }
+    },
+    {
+      "name": "wk_std_0950_on",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12600951,
+      "game_index": 950,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": true
+      }
+    },
+    {
+      "name": "wk_2hg_0000_off",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12700001,
+      "game_index": 0,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": false
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    },
+    {
+      "name": "wk_2hg_0000_on",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12700001,
+      "game_index": 0,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": true
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    },
+    {
+      "name": "wk_2hg_0050_off",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12700051,
+      "game_index": 50,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": false
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    },
+    {
+      "name": "wk_2hg_0050_on",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12700051,
+      "game_index": 50,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": true
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    },
+    {
+      "name": "wk_2hg_0100_off",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12700101,
+      "game_index": 100,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": false
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    },
+    {
+      "name": "wk_2hg_0100_on",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12700101,
+      "game_index": 100,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": true
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    },
+    {
+      "name": "wk_2hg_0150_off",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12700151,
+      "game_index": 150,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": false
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    },
+    {
+      "name": "wk_2hg_0150_on",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12700151,
+      "game_index": 150,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": true
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    },
+    {
+      "name": "wk_2hg_0200_off",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12700201,
+      "game_index": 200,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": false
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    },
+    {
+      "name": "wk_2hg_0200_on",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12700201,
+      "game_index": 200,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": true
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    },
+    {
+      "name": "wk_2hg_0250_off",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12700251,
+      "game_index": 250,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": false
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    },
+    {
+      "name": "wk_2hg_0250_on",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12700251,
+      "game_index": 250,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": true
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    },
+    {
+      "name": "wk_2hg_0300_off",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12700301,
+      "game_index": 300,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": false
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    },
+    {
+      "name": "wk_2hg_0300_on",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12700301,
+      "game_index": 300,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": true
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    },
+    {
+      "name": "wk_2hg_0350_off",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12700351,
+      "game_index": 350,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": false
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    },
+    {
+      "name": "wk_2hg_0350_on",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12700351,
+      "game_index": 350,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": true
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    },
+    {
+      "name": "wk_2hg_0400_off",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12700401,
+      "game_index": 400,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": false
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    },
+    {
+      "name": "wk_2hg_0400_on",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12700401,
+      "game_index": 400,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": true
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    },
+    {
+      "name": "wk_2hg_0450_off",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12700451,
+      "game_index": 450,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": false
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    },
+    {
+      "name": "wk_2hg_0450_on",
+      "deck": "decks/White Knights/White Knights.cod",
+      "profile": "decks/White Knights/White Knights.profile.json",
+      "games": 50,
+      "seed": 12700451,
+      "game_index": 450,
+      "flags": {
+        "MTG_WK_SILVERBLADE_ORDER": true
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    },
+    {
+      "name": "pd_std_0000_off",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620001,
+      "game_index": 0,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": false
+      }
+    },
+    {
+      "name": "pd_std_0000_on",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620001,
+      "game_index": 0,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": true
+      }
+    },
+    {
+      "name": "pd_std_0050_off",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620051,
+      "game_index": 50,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": false
+      }
+    },
+    {
+      "name": "pd_std_0050_on",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620051,
+      "game_index": 50,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": true
+      }
+    },
+    {
+      "name": "pd_std_0100_off",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620101,
+      "game_index": 100,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": false
+      }
+    },
+    {
+      "name": "pd_std_0100_on",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620101,
+      "game_index": 100,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": true
+      }
+    },
+    {
+      "name": "pd_std_0150_off",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620151,
+      "game_index": 150,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": false
+      }
+    },
+    {
+      "name": "pd_std_0150_on",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620151,
+      "game_index": 150,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": true
+      }
+    },
+    {
+      "name": "pd_std_0200_off",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620201,
+      "game_index": 200,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": false
+      }
+    },
+    {
+      "name": "pd_std_0200_on",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620201,
+      "game_index": 200,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": true
+      }
+    },
+    {
+      "name": "pd_std_0250_off",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620251,
+      "game_index": 250,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": false
+      }
+    },
+    {
+      "name": "pd_std_0250_on",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620251,
+      "game_index": 250,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": true
+      }
+    },
+    {
+      "name": "pd_std_0300_off",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620301,
+      "game_index": 300,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": false
+      }
+    },
+    {
+      "name": "pd_std_0300_on",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620301,
+      "game_index": 300,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": true
+      }
+    },
+    {
+      "name": "pd_std_0350_off",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620351,
+      "game_index": 350,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": false
+      }
+    },
+    {
+      "name": "pd_std_0350_on",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620351,
+      "game_index": 350,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": true
+      }
+    },
+    {
+      "name": "pd_std_0400_off",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620401,
+      "game_index": 400,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": false
+      }
+    },
+    {
+      "name": "pd_std_0400_on",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620401,
+      "game_index": 400,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": true
+      }
+    },
+    {
+      "name": "pd_std_0450_off",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620451,
+      "game_index": 450,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": false
+      }
+    },
+    {
+      "name": "pd_std_0450_on",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620451,
+      "game_index": 450,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": true
+      }
+    },
+    {
+      "name": "pd_std_0500_off",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620501,
+      "game_index": 500,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": false
+      }
+    },
+    {
+      "name": "pd_std_0500_on",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620501,
+      "game_index": 500,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": true
+      }
+    },
+    {
+      "name": "pd_std_0550_off",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620551,
+      "game_index": 550,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": false
+      }
+    },
+    {
+      "name": "pd_std_0550_on",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620551,
+      "game_index": 550,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": true
+      }
+    },
+    {
+      "name": "pd_std_0600_off",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620601,
+      "game_index": 600,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": false
+      }
+    },
+    {
+      "name": "pd_std_0600_on",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620601,
+      "game_index": 600,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": true
+      }
+    },
+    {
+      "name": "pd_std_0650_off",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620651,
+      "game_index": 650,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": false
+      }
+    },
+    {
+      "name": "pd_std_0650_on",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620651,
+      "game_index": 650,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": true
+      }
+    },
+    {
+      "name": "pd_std_0700_off",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620701,
+      "game_index": 700,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": false
+      }
+    },
+    {
+      "name": "pd_std_0700_on",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620701,
+      "game_index": 700,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": true
+      }
+    },
+    {
+      "name": "pd_std_0750_off",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620751,
+      "game_index": 750,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": false
+      }
+    },
+    {
+      "name": "pd_std_0750_on",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620751,
+      "game_index": 750,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": true
+      }
+    },
+    {
+      "name": "pd_std_0800_off",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620801,
+      "game_index": 800,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": false
+      }
+    },
+    {
+      "name": "pd_std_0800_on",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620801,
+      "game_index": 800,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": true
+      }
+    },
+    {
+      "name": "pd_std_0850_off",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620851,
+      "game_index": 850,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": false
+      }
+    },
+    {
+      "name": "pd_std_0850_on",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620851,
+      "game_index": 850,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": true
+      }
+    },
+    {
+      "name": "pd_std_0900_off",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620901,
+      "game_index": 900,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": false
+      }
+    },
+    {
+      "name": "pd_std_0900_on",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620901,
+      "game_index": 900,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": true
+      }
+    },
+    {
+      "name": "pd_std_0950_off",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620951,
+      "game_index": 950,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": false
+      }
+    },
+    {
+      "name": "pd_std_0950_on",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12620951,
+      "game_index": 950,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": true
+      }
+    },
+    {
+      "name": "pd_2hg_0000_off",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12720001,
+      "game_index": 0,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": false
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    },
+    {
+      "name": "pd_2hg_0000_on",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12720001,
+      "game_index": 0,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": true
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    },
+    {
+      "name": "pd_2hg_0050_off",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12720051,
+      "game_index": 50,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": false
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    },
+    {
+      "name": "pd_2hg_0050_on",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12720051,
+      "game_index": 50,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": true
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    },
+    {
+      "name": "pd_2hg_0100_off",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12720101,
+      "game_index": 100,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": false
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    },
+    {
+      "name": "pd_2hg_0100_on",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12720101,
+      "game_index": 100,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": true
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    },
+    {
+      "name": "pd_2hg_0150_off",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12720151,
+      "game_index": 150,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": false
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    },
+    {
+      "name": "pd_2hg_0150_on",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12720151,
+      "game_index": 150,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": true
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    },
+    {
+      "name": "pd_2hg_0200_off",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12720201,
+      "game_index": 200,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": false
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    },
+    {
+      "name": "pd_2hg_0200_on",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12720201,
+      "game_index": 200,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": true
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    },
+    {
+      "name": "pd_2hg_0250_off",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12720251,
+      "game_index": 250,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": false
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    },
+    {
+      "name": "pd_2hg_0250_on",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12720251,
+      "game_index": 250,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": true
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    },
+    {
+      "name": "pd_2hg_0300_off",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12720301,
+      "game_index": 300,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": false
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    },
+    {
+      "name": "pd_2hg_0300_on",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12720301,
+      "game_index": 300,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": true
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    },
+    {
+      "name": "pd_2hg_0350_off",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12720351,
+      "game_index": 350,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": false
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    },
+    {
+      "name": "pd_2hg_0350_on",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12720351,
+      "game_index": 350,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": true
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    },
+    {
+      "name": "pd_2hg_0400_off",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12720401,
+      "game_index": 400,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": false
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    },
+    {
+      "name": "pd_2hg_0400_on",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12720401,
+      "game_index": 400,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": true
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    },
+    {
+      "name": "pd_2hg_0450_off",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12720451,
+      "game_index": 450,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": false
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    },
+    {
+      "name": "pd_2hg_0450_on",
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+      "games": 50,
+      "seed": 12720451,
+      "game_index": 450,
+      "flags": {
+        "MTG_PD_REVIEWED_ORDER": true
+      },
+      "starting_life": 30,
+      "opponent_heads": 2
+    }
+  ]
+}

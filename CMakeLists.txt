@@ -619,6 +619,7 @@ add_executable(mtg-test
     test/unit/test_selesnyalifegain_discard.cpp
     test/unit/test_knights_discard.cpp
     test/unit/test_whiteknights_discard.cpp
+    test/unit/test_whiteknights_cast_order.cpp
     test/unit/test_slivers_discard.cpp
     test/unit/test_zombies_discard.cpp
     test/unit/test_slivers_replicate_searched.cpp

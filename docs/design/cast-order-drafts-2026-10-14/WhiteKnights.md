@@ -171,3 +171,8 @@ are now default ON. The separate searched pair-now alternative had the
 same win turns in this check while increasing CPU to 1.130 / 1.171
 versus inherited behavior, so it remains default OFF pending the USER's
 tradeoff decision.
+
+The current shared-source integration check repeated 1,000 standard and
+500 2HG paired games with only the Silverblade rank flag varied. Every
+win turn tied. Work ratios were 1.000 / 1.000 and CPU ratios 0.988 /
+0.995. The separate pair-search alternative was not part of this arm.
