@@ -68337,7 +68337,10 @@ static void BuildRitualFoldBoard(const GameState& state, RitualFoldBoard& b)
         // can also cast from a library or lower a cost declines. A nonland permanent must be mana-inert, or a plain
         // tap source the pool already counts (a rock or dork with nothing but its `produces`).
         const CardParams& pr = d->params;
-        if (CastsFromLibraryOrFree(pr) || pr.hinata_cost_reducer || !pr.reduces_spell_color.empty()
+        // A graveyard shuffler can put an earlier mana maker back into the library when it dies; the outside-card
+        // scan below only sees the current library and hand. Decline rather than bound that changing library.
+        if (CastsFromLibraryOrFree(pr) || pr.put_into_graveyard_shuffles_graveyard
+            || pr.hinata_cost_reducer || !pr.reduces_spell_color.empty()
             || !pr.reduces_spell_subtype.empty() || pr.sac_outlet_add_mana_amount > 0) { b.board_ok = false; return; }
         // A land that untaps a mana creature, or whose tap grows with creatures/devotion, can raise supply after the
         // snapshot. Wirewood Lodge and Nykthos are examples; do not infer an upper bound from the flat pool there.
@@ -68441,7 +68444,10 @@ static bool SubsetRitualPhantom(const GameState& state, const std::vector<Action
         if (CastsFromLibraryOrFree(pr)) { return false; }
         if (a.ritual_float > 0)
         {
-            if (a.ripple_chain_float > 0 || pr.ritual_float_gy_self_bonus || a.free_cast || a.alt_cost) { return false; }
+            // Culling the Weak can sacrifice a graveyard shuffler as its additional cost, returning a previously
+            // spent funder to the library before a later draw. The current-library fixpoint does not cover that.
+            if (a.ripple_chain_float > 0 || pr.ritual_float_gy_self_bonus || pr.sac_additional_creature
+                || a.free_cast || a.alt_cost) { return false; }
             const int col = RitualFloatColorIndex(a);
             if (col < 0) { colour_ok = false; }
             const long long cost = a.cost.ManaValue();

@@ -91,12 +91,13 @@ decisions rather than identical-board regressions.
 The heavy comparison was narrowed to Shadowborn Apostle, Dragonstorm and
 Shades, 20 games each at the same seed (`ph3-heavy-{off,on}` and
 `cmp3-heavy.txt`). Every class and the 496 decisions are identical: PHANTOM
-218→218, ENUM-GAP 4→4 and APPLY-DROP-ORDER 18→18. Hinata was excluded because
-its deck has no ritual, Needle Drop or companion card that can activate the
-three candidate folds, and the held-out Hinata off/on play digests are
-identical. A full four-deck heavy off arm (`ph2-heavy-off`) was stopped after
-four Hinata oracle games had each run for over half an hour; its partial logs
-are retained. The narrowed pair includes every heavy deck with a fold trigger.
+218→218, ENUM-GAP 4→4 and APPLY-DROP-ORDER 18→18. Hinata was excluded for
+runtime, not because it lacks a fold trigger: its list contains Irencrag Feat
+and Gamble. The held-out Hinata off/on play digests are identical, but that is
+not an oracle census. A full four-deck heavy off arm (`ph2-heavy-off`) was
+stopped after four Hinata oracle games had each run for over half an hour; its
+partial logs are retained. Hinata still needs a paired oracle check before a
+complete heavy-corpus verdict.
 
 The first corrected-source `regression.sh --both` attempt stopped before the
 game batch: its `mtg-regression-test` gate found five observed-continuation
@@ -178,6 +179,14 @@ builds passed (`build/scratch/phantom/test-build2.log`, `test-build3.log`, `engi
 (90 assertions). A direct Deathrite-plus-cycle menu test was removed because the search records DigDraw in the
 continuation, not in top-level plan actions; it did not exercise this fold. The census and play A/B above are for the
 preceding source commit and must be rechecked if the guards change their decisions.
+
+One further soundness pass removed Gamble's random-discard parameter from the
+mana-inert whitelist. A Gamble can discard a graveyard shuffler, then a later
+draw can reach a ritual that was not in the start library/hand scan. The fold
+also declines when a graveyard shuffler is already on the battlefield or when
+the subset ritual sacrifices a creature (Culling the Weak can sacrifice a
+shuffler cast earlier in the same plan). These guards and the corrected Hinata
+coverage are newer than the measurements above and await build and census.
 
 ## Baseline mechanism census
 

@@ -281,6 +281,8 @@ static void DupLegendBytesFromJson(const json& entry, bool& dup_legend_inert, bo
 //     and its optional ETB counter (the watcher itself: counters, never an entry).
 // CardDefinition::ritual_fold_inert. Every key here was read against its effect code (2026-12-28): none of them makes
 // mana, lowers a cost, untaps, puts a land or a token onto the battlefield, grants haste, or casts from a library.
+// Random discard is excluded: Gamble can discard an Emrakul, shuffle a ritual from the graveyard into the library,
+// and then draw it; the fold's current library/hand scan would miss that funder.
 static bool RitualFoldInertFromJson(const json& entry)
 {
     static const std::set<std::string> kSafeParams = {
@@ -294,7 +296,7 @@ static bool RitualFoldInertFromJson(const json& entry)
         "cast_trigger_destroy_target_permanents", "attack_exile_defender_top", "sacrifice_when_no_creatures",
         "upkeep_destroy_least_power_creature", "endstep_each_player_discards_hand",
         "endstep_destroy_excluded_subtype", "endstep_morbid_destroy_target_creature", "counters_target_spell_to_hand",
-        "discard_random_after_tutor", "pay_x_life_all_creatures_minus_x", "surge_cost", "discount_max_targets",
+        "pay_x_life_all_creatures_minus_x", "surge_cost", "discount_max_targets",
         "discount_targets_scale_x", "discount_self_safe", "discount_targets_permanents", "upkeep_sacrifice_creature",
         "exile_all_permanents_hands_graveyards"};
     static const std::set<std::string> kSafeKeywords = {

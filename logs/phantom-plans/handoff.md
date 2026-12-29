@@ -17,8 +17,9 @@ mode after a nested response engine, removing cross-game thread-state leakage.
 The corrected Release binary is `build/scratch/phantom/mtg.ph2`. The focused
 PHANTOM and storage-lands units pass; the regression gate passed 992 unit cases
 and 3,405,066 assertions. The light oracle census has PHANTOM 5,425 off to
-4,166 on (−23.2%) with no new flag class. A narrowed relevant heavy pair is
-class-identical (PHANTOM 218 in both arms). The held-out A/B (12 decks × 200
+4,166 on (−23.2%) with no new flag class. A narrowed three-deck heavy pair is
+class-identical (PHANTOM 218 in both arms); Hinata still needs a paired oracle
+check because its Irencrag Feat is a ritual. The held-out A/B (12 decks × 200
 paired games) gains seven net turns; work-unit ratio 0.9968. Four of its five
 slower games recover their old turns at depth 8, budget 0. Worldfire gi166 is
 a clairvoyance exception: its corrected non-clairvoyant pair both win T5.
@@ -33,6 +34,7 @@ running at depth 8, budget 0 in `build/scratch/phantom/can29-d8.*`.
 
 PHANTOM released the push-queue head at 05:58 UTC so the waiting
 `phase-1-2-deck-analyzer` session could land. Next: finish the Cantrips replay;
+build and recheck the new Gamble/graveyard-shuffler guards and Hinata census;
 join the queue, wait for head, rebase onto any intervening landing, rebuild,
 repeat the required full gate and changed-game audit, accept smoke/regression
 GT with its regression rationale, run `test/check_gt_logs.py` and the primary

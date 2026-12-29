@@ -472,8 +472,12 @@ Do this:
   worktree now carries a scoped restoration fix and a focused test. Its corrected
   binary passed a fresh 12-deck, 2,400-game held-out A/B with a net seven-turn
   gain. The corrected light oracle census removed 1,259 PHANTOM flags (5,425 to
-  4,166), with no new class; the relevant heavy pair was class-identical. The
-  full smoke/regression sweep started at 04:19 UTC but stopped at its unit-test
+  4,166), with no new class; a three-deck heavy pair was class-identical.
+  Hinata has Irencrag Feat and remains outside that pair pending an expensive
+  oracle check. A later soundness pass conservatively excluded Gamble random
+  discard and graveyard-shuffler routes from the ritual fold; those guards
+  still need a fresh build and census. The full smoke/regression sweep started
+  at 04:19 UTC but stopped at its unit-test
   gate before any games. Observed-continuation fixtures depended on the old
   searched-play state leak; the corrected fixtures now pass all 992 regression
   unit cases. The branch left the push queue for the fix, rejoined, and the

@@ -87,6 +87,7 @@ TEST_CASE("phantom plans: the mana-inert whitelist reads cantrips as inert and m
     CHECK_FALSE(PPDef("Exploration").ritual_fold_inert);          // an extra land drop
     CHECK_FALSE(PPDef("Thrumming Stone").ritual_fold_inert);      // ripple casts from the library
     CHECK_FALSE(PPDef("Unpredictable Cyclone").ritual_fold_inert);// a free cast from the library
+    CHECK_FALSE(PPDef("Gamble").ritual_fold_inert);               // may discard a graveyard shuffler, then draw a funder
     CHECK_FALSE(PPDef("Island").ritual_fold_inert);               // a land
 }
 
@@ -190,6 +191,32 @@ TEST_CASE("phantom plans: a domain mana dork can grow after an inert cast")
     }
     CHECK(off_n > 0);
     CHECK(PPCasting(s, { "Galerider Sliver", "Seething Song" }) == off_n);
+}
+
+TEST_CASE("phantom plans: a graveyard shuffler or sacrifice ritual declines the start-library bound")
+{
+    PPSearched sp;
+    // A shuffler already on the battlefield can die during the line and put an earlier funder back into the library.
+    GameState board = PPBoard({ "Steam Vents" }, { "Seething Song", "Brainstorm" }, { "Island" });
+    PPPut(board, "Emrakul, the Aeons Torn", 30);
+    int board_off = 0;
+    {
+        PPArm off(heurarm::RITUAL_PHANTOM_FOLD, 0);
+        board_off = PPCasting(board, { "Seething Song", "Brainstorm" });
+    }
+    CHECK(board_off > 0);
+    CHECK(PPCasting(board, { "Seething Song", "Brainstorm" }) == board_off);
+
+    // A creature sacrificed to Culling the Weak may be a shuffler cast earlier in the same plan.
+    GameState sacrifice = PPBoard({ "Swamp" }, { "Culling the Weak", "Ponder" }, { "Island" });
+    PPPut(sacrifice, "Ornithopter", 31);
+    int sac_off = 0;
+    {
+        PPArm off(heurarm::RITUAL_PHANTOM_FOLD, 0);
+        sac_off = PPCasting(sacrifice, { "Culling the Weak", "Ponder" });
+    }
+    CHECK(sac_off > 0);
+    CHECK(PPCasting(sacrifice, { "Culling the Weak", "Ponder" }) == sac_off);
 }
 
 TEST_CASE("phantom plans: Needle Drop with no damaged target is folded; after damage it stays")
