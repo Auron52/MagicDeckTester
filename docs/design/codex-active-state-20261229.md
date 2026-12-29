@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 13:36 UTC. This is the short current-state index for
+Updated 2026-12-29 13:50 UTC. This is the short current-state index for
 [the original handoff](claude-to-codex-handoff-20261228.md), whose historical evidence
 and unresolved requirements remain authoritative. This workflow is **not complete**.
 
@@ -19,6 +19,34 @@ engine HOLD; its formal play gate remains open.
 No duplicate global owner, engine launch or shared push. ROOT holds the push lease.
 
 ## Running work and exact next transition
+
+**13:50 W3 implementation frozen; canonical build release being reviewed:** W3
+commit a75b10d8973055a3430c6c62a6c6e483e168a4b1/source0d6c14dbd35a52cd8d9d2bf0deb8296eafb9bc95
+contains scalar dig rows, all-retained-fan capacity fallback, exact later consumers,
+focused tests and isolated canonical-core test/gi67 targets. Static independent
+Curses review CONDITIONAL CODE PASS receipt03731f298194d18bccc9087752b75dbc75fed55332522572354b1227dc257d6f
+binds cppb87f3b4/headerd2cfe4/test208818b; ROOT independently inspected and rehashed.
+No built or runtime result yet and no quality/adoption claim. W/source4e60 is intact.
+
+Build proposal `build/scratch/codex-triple-dig-lazy-build-20261229/PROPOSED-RELEASE.json`
+49a7cca8e83652680b2893725893a7ee3a85cfe17d12681f7a832ecb9271333d pins495inputs/4recipes,
+awaiting backup hash acknowledgment and fresh memory before ROOT release. Exact
+command from W3: `bash /workspaces/MagicDeckTester/scripts/box_lane.sh --slots 2
+--cap-gb 4 -- taskset -c 20,21 python3 -u /workspaces/MagicDeckTester/build/scratch/codex-triple-dig-lazy-build-20261229/build.py`.
+Cap is2×4=8GiB; two jobs are an explicit RAM-limited compile exception. No engine
+launch in this stage. Unit/default, separate eager-hatch and searched-choice-off
+runners and same-workload patched gi67 are prepared but UNACTIVATED. Each requires
+actual successful build receipt, pinned unchanged inputs and its own ROOT release.
+PRIMARY reference safety --fetch PASS native8798. User benchmark/deck files untouched.
+
+**USER overnight continuation, 13:41 UTC:** “Please continue autonomously overnight.”
+Continue the same ACTIVE objective through implementation, verification and dependent
+stages without ending the turn at a running job. Existing ROOT30-minute ownership
+and separate2-hour status timer, per-process completion waiter and same-Codex backup
+remain required. The previously tested host automation cannot access this repository;
+closed-conversation recovery remains unavailable. Keep the active turn and checkpoint
+material changes. This request does not authorize stopping inherited PW or skipping
+quality/cost/recovery/adoption gates.
 
 **13:36 ownership audit; inherited PW advances naturally:** ROOT verified the same
 ACTIVE goal, all four agent owners, exact timer identities and the live primary
