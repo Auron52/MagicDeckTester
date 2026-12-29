@@ -24,11 +24,22 @@ The standard slower game is index 629, seed 9980630: generic wins T4
 and the reviewed order wins T5. Exact replays reproduce T4/T5 at the
 deck's depth-6 / 40 ms setting and at depth 8 / unlimited budget. This
 is a persistent change, even though the aggregate sample gains two
-turns in standard and six in 2HG. A per-game trace of the same seed is
-queued in `build/scratch/boars-order-current/trace.json` to identify
-the causal ordering decision. The batch, replay manifests and wins are
-in `build/scratch/boars-order-current/`.
+turns in standard and six in 2HG. Exact traces in
+`build/scratch/boars-order-current/traces/` identify the cause. On turn
+3 the generic arm leaves Lightning Greaves in hand, casts Herald of
+Ilharg, then Zhur-Taa Druid, adding Herald's two counters. On the same
+draw the reviewed arm casts Greaves and Druid, equips the Druid for
+haste, taps it to fund Herald, and thus casts the Druid before Herald.
+Turn 4 draws End-Raze Forerunners; the missing counters make that
+attack nonlethal in the reviewed arm. The Greaves-funded line is legal
+and follows the USER-approved mana-creature exception. The searched
+cast set differs; the order does not drop or mis-sequence a chosen
+cast. The batch, replay, traces and wins are in
+`build/scratch/boars-order-current/`.
 
-**Verdict:** keep the default-ON reviewed order, but do not mark this
-deck validated until the persistent slower game is understood and the
-relevant ordering rule is checked against the USER's review.
+**Verdict:** the complete USER-reviewed default-ON order passes
+current-source validation. It saves eight turns net across these
+1,500 pairs at essentially unchanged CPU. The one persistent slower
+game is a legal, draw-sensitive cast-set choice, not an order or rules
+failure. Keep its seed as a documented strategy case for later deck
+tuning.

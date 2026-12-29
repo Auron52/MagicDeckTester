@@ -487,7 +487,7 @@ check the provider implementation, review record, validation and actual
 default for each. The durable tracker is
 `logs/cast-order-rules/order-coverage-2026-12-29.tsv`: it has 84 live
 goldfish keys plus one provisional Wild Pair row absent from this tree.
-The live-key stages are twelve reviewed and validated, 25 reviewed and
+The live-key stages are thirteen reviewed and validated, 24 reviewed and
 awaiting validation, one reviewed but disabled (Elves), sixteen
 unreviewed drafts, twenty needing a complete draft, nine needing a
 provenance audit, and one USER-paused (Donate). These are **triage
@@ -1028,14 +1028,19 @@ The 2HG slow seed 9890373 ties T5/T5 at depth 5 / 100 ms and depth 8 /
 unlimited. The complete USER-reviewed order passes validation and
 remains default ON.
 
-## 47. Boars: aggregate better, one persistent slower game
+## 47. Boars: reviewed order validated, one strategy case retained
 
 `docs/design/boars-order-current-validation-2026-12-29.md` records a
 guarded-source check of the USER-approved default-ON order. It wins
 three standard games earlier and one later in 1,000 pairs, and wins six
 2HG games earlier and none later in 500 pairs. Standard index 629 stays
-T4 generic versus T5 reviewed even at depth 8 / unlimited. A trace is
-queued. Keep Boars at check-validation until the cause is understood.
+T4 generic versus T5 reviewed even at depth 8 / unlimited. The exact
+trace shows the reviewed arm using Greaves to haste a Druid that funds
+Herald, so the Druid enters before Herald and supplies no counters.
+The generic arm leaves Greaves in hand, casts Herald before Druid and
+hits a turn-4 End-Raze kill. This is a legal, draw-sensitive choice of
+cast set, consistent with the approved Greaves exception. The order
+passes validation; retain the seed for later deck strategy tuning.
 
 ## 48. Mirrorwing: approved Gold Rush placement still owed
 
