@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 07:15 UTC. This is the short current-state index for
+Updated 2026-12-29 07:17 UTC. This is the short current-state index for
 [the original handoff](claude-to-codex-handoff-20261228.md), whose historical evidence
 and unresolved requirements remain authoritative. This workflow is **not complete**.
 
@@ -62,12 +62,22 @@ next07:44:11/separate09:14:11. Same-Codex continuity_backup acknowledges backup.
 `watchers.verified.json` records identities. Active-session mechanisms only.
 
 Exact next command from absolute H cwd:
-`python3 -u /workspaces/MagicDeckTester/build/scratch/codex-decks-baselines-20261229/curses-overlap-proposal/run_one.candidate.py Curses`.
+`python3 /workspaces/MagicDeckTester/build/scratch/codex-decks-baselines-20261229/curses-overlap-proposal/run_one.candidate.py Curses`.
+ROOT first invocation mistakenly added interpreter `-u`, rejected by exact argv assertion
+before process registration/STARTED/activation read or any engine. Preserved
+LAUNCH.INTENT.preflight-argv-failure and PREFLIGHT-ARGV-FAILURE.json; reviewed retry
+uses exact no-flag argv above with all recipe/activation bytes unchanged.
 H activation pins source/PGO/parent11recipe/H6recipe hashes and reviewed allocation:
 actual CPUs20,21;2 workers;cap3GiB/soft2048MiB/admit35;fresh+continuous6GiB floor;
 owned swap forbidden/host swap growth64MiB versus ONE baseline shared by both phases;
 RSS+swap per-process and aggregate session3GiB, PSI checks, exact-owned-only signals.
 Canonical1000/d5/seed20261229/all diagnostics unchanged; no false small-lane claim.
+H runner1564562/start17694290/native50468 is live; ROOT relay945 is sole native
+consumer, verified yielded/waited. STARTED07:16:18, staged provider command0/guard0;
+canonical analysis since07:16:19. Actual analyzer1564654 inherited CPUs20,21;
+resource sample07:16:42 tree279584KiB/free15.66GiB, no abort;100/1000 at07:17.
+File-only public progress relay948 emits actual sampled facts every45sec, verified.
+ROOT source/refsafe audit07:17 PASS; no unprotected new references.
 Measure exception rationale in activation: old8/cap4 success,12/cap4 failures and
 nominal cache424MiB vs1408MiB; current completion unproven. No inherited PW changes.
 Retain any partial products; on failure inspect before next launch, no blind retry.
