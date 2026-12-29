@@ -1,0 +1,119 @@
+{
+  "card_scores": {
+    "Breeding Pool": [
+      0.1006962025316458
+    ],
+    "Forest": [
+      -0.22900407035363557
+    ],
+    "Honden of Cleansing Fire": [
+      -0.14937943262411402
+    ],
+    "Honden of Infinite Rage": [
+      0.1798020715824018
+    ],
+    "Honden of Life's Web": [
+      -0.02157413183614132
+    ],
+    "Honden of Night's Reach": [
+      -0.09206121472979412
+    ],
+    "Island": [
+      -0.13310185185185208
+    ],
+    "Misty Rainforest": [
+      0.2136608032631111
+    ],
+    "Mountain": [
+      -0.11597294284945647
+    ],
+    "Overgrown Tomb": [
+      0.05336422319908163
+    ],
+    "Paradox Haze": [
+      -0.02212710916040539
+    ],
+    "Plains": [
+      -0.21820533769063122
+    ],
+    "Sacred Foundry": [
+      -0.036356678147723365
+    ],
+    "Sanctum of All": [
+      0.4088432643229911,
+      -0.21101593442018984
+    ],
+    "Sanctum of Calm Waters": [
+      0.0721849444327951
+    ],
+    "Sanctum of Fruitful Harvest": [
+      0.22678941559665144
+    ],
+    "Sanctum of Shattered Heights": [
+      -0.2149969470668358
+    ],
+    "Sanctum of Stone Fangs": [
+      0.08639466840052012
+    ],
+    "Sanctum of Tranquil Light": [
+      -0.20332021855227556
+    ],
+    "Serra's Sanctum": [
+      -0.12377889976400613
+    ],
+    "Sphere of Safety": [
+      -0.25727777628719384
+    ],
+    "Sterling Grove": [
+      -0.08176537683673768,
+      -0.5559270226382651
+    ],
+    "Stomping Ground": [
+      0.054086538461538325
+    ],
+    "Swamp": [
+      -0.17517875383043968
+    ],
+    "Temple Garden": [
+      0.14585137085137045
+    ],
+    "Utopia Sprawl": [
+      0.20447465307278367,
+      -0.12663952962460368
+    ],
+    "Verdant Catacombs": [
+      0.22478354978354975
+    ],
+    "Vivid Creek": [
+      -0.1629554306987
+    ],
+    "Vivid Meadow": [
+      0.1394804388909261
+    ],
+    "Watery Grave": [
+      0.03085714285714314
+    ],
+    "Wild Growth": [
+      0.21008760336819865,
+      -0.4200976637303713
+    ],
+    "Windswept Heath": [
+      0.20674497326650965
+    ],
+    "Wooded Foothills": [
+      0.03988790624886285
+    ]
+  },
+  "hand_score_threshold": -1e+18,
+  "mulligan": {
+    "bottom_order": "count_first",
+    "curve_check": "two_drop",
+    "max_lands": 5,
+    "min_color_sources": {},
+    "min_lands": 1,
+    "min_playable": 0,
+    "required_pieces": [],
+    "stop_at": 4
+  },
+  "version": 1
+}
