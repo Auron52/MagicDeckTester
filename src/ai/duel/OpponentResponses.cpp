@@ -2856,11 +2856,13 @@ void CycleResolveOwn(GameState& g, const CardDefinition& cyc)
     // W3-EOT light-up [W1-1]: typecycling searches INSTEAD of drawing (CR 702.29e): no draw, so no draw replacement (the
     // Cyclone walk) and no draw trigger. Before this hook a duel end-step islandcycle DREW a card.
     if (IsTypecycler(cyc)) { EotTypecycleResolveOwn(g, cyc); return; }
-    if (CycleDrawReplacer(g, 0, cyc) == nullptr) { TrickDraw(g, 0, 1); return; }
+    const CardDefinition* const rep = CycleDrawReplacer(g, 0, cyc);
+    if (rep == nullptr) { TrickDraw(g, 0, 1); return; }
     CycleWalk w;
     WalkExileUntilSharedType(g, 0, CycleWalkTypeMask(cyc.card), w);
     const CardDefinition* hd = w.have ? Def(w.hit) : nullptr;
-    const bool castable = w.have && CycleHitCastable(g, 0, hd) && !FreeCastUnsupported(*hd);
+    const bool hit_castable = w.have && CycleHitCastable(g, 0, hd);
+    const bool castable = hit_castable && !FreeCastUnsupported(*hd);
     // Candidate 0 = the provider's default (TakeFreeCast, or a provably dominant take), 1 = the other.
     const bool def_take = castable && ResolveCycleFreeCastChoice(g, 0, *hd, true, -1, nullptr) != kCycFcDecline;
     auto finish = [](GameState& h, CycleWalk wk, bool take)
@@ -2870,6 +2872,7 @@ void CycleResolveOwn(GameState& g, const CardDefinition& cyc)
         if (!cast && wk.have) { wk.rest.push_back(std::move(wk.hit)); }
         BottomInRandomOrder(h, 0, std::move(wk.rest));
         if (cast) { ResolveOwnStack(h); }
+        return cast;
     };
     bool take = def_take;
     if (castable)
@@ -2881,7 +2884,28 @@ void CycleResolveOwn(GameState& g, const CardDefinition& cyc)
         oc.describe = [def_take](int i) { return (i == 0) == def_take ? std::string("cast it") : std::string("decline"); };
         take = duelresp::OwnerChoose(g, oc) == 0 ? def_take : !def_take;
     }
-    finish(g, std::move(w), take);
+    // s8fix-cycee item 3 (LOG ONLY): the walk's steps and the free-cast outcome as a REVEAL, the executor's own record
+    // (EmitCycloneWalk, AIEngine's cycle site). Before this an end-step walk that cast nothing left no record at all
+    // (S8__Cyclone__EE__00 seq 96: a known Ulamog, the Infinite Gyre revealed and bottomed unseen). The reason a found
+    // hit was not cast is named. Emitted only where a reveal logger is live: on the real path Y's off-phase RESPONSE
+    // log (DuelRunner: nothing there folds into Y's digest), never in a paused reconstruction.
+    const bool show = RevealVisible();
+    CycleWalk shown;
+    if (show) { shown = w; }
+    const bool cast = finish(g, std::move(w), take);
+    if (show)
+    {
+        const char* why_not = nullptr;
+        if (shown.have && !cast)
+        {
+            why_not = !hit_castable ? "not castable"
+                    : !castable     ? "not offered in a response window: its cast trigger acts on the other side or holds"
+                                      " its own choice (OpponentResponses.h NOT OFFERED YET)"
+                    : !take         ? "declined"
+                                    : "the free cast failed";
+        }
+        EmitCycloneWalk(g, *rep, cyc, shown, cast, why_not);
+    }
 }
 
 // Does X's spell on the stack threaten our permanent `num` (its projection targeted, or a spell that destroys
