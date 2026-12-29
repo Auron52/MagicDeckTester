@@ -2,8 +2,11 @@
 
 Deck: `decks/Maze's End/Maze's End.cod`. It has eight distinct nonland
 names. **USER-directed revision staged in `wip/maze-reviewed-order-20261229`;
-the base trial builds, while the funding revision and paired check remain
-unvalidated.** The provider already owns the
+the funding revision builds and all three focused scenarios pass (60/60
+assertions), but the paired pilot remains unvalidated.** In 300 standard
+and 150 2HG pairs it was 13/12 and 4/4 faster/slower, with CPU ratios
+1.399 and 1.312. Sixteen slower games need exact replay, and the CPU
+cost needs repair. The provider already owns the
 Gate, tutor, Manabond, and Maze's End decisions; this proposal orders
 casts within a chosen plan and leaves those decisions to their existing
 searches.
