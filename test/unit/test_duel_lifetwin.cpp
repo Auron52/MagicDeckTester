@@ -1,0 +1,162 @@
+// THE LIFE TWIN (src/ai/LifeTwin.h; logs/duel/s8fix-life.md). Our life spent for nothing loses an exact tie: of two root
+// plans that make the same plays this turn on a different mana base (a paid shock vs a basic, a fetch crack vs a free
+// land, a painland vs a fastland), the one that spent less of our life ranks first among equal scores. USER 2026-12-28:
+// "the damage should be taken exactly when we need to take it to play our spells".
+//
+//   * SpellsKey: the land drop and the fetch cracks are not part of it; an Aura on one of OUR lands is "a land"; any
+//     other difference in the plays (a different spell, X, a non-land target, dropping a land at all) is.
+//   * Order / Twins: only twins are ordered, only by life, and only when both realised the same thing (drop status,
+//     spells cast); an unmeasured plan is never a twin.
+//   * The vote's exact-tie bit (TwinWasteBits through nck::CostTieKey / nck::Pick): the cheaper twin takes an exact
+//     tie; a difference in samples won still decides first.
+//   * The OFF lever's pooling (PoolTwins): a cheaper twin takes the better of the two values on every world.
+#include <doctest/doctest.h>
+
+#include "ai/LifeTwin.h"
+#include "ai/NcK.h"
+#include "cards/CardDatabase.h"
+#include "core/GameState.h"
+#include "core/HeuristicDefaults.h"
+
+#include <string>
+#include <vector>
+
+namespace
+{
+void EnsureCardsLifeTwin()
+{
+    static const bool loaded = []
+    {
+        CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
+        return true;
+    }();
+    REQUIRE(loaded);
+}
+Card CardLt(const std::string& name, int number)
+{
+    const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+    REQUIRE_MESSAGE(d != nullptr, "card not in cards.json: ", name);
+    Card c     = d->card;
+    c.m_number = number;
+    return c;
+}
+Action CastLt(const std::string& name, int number, int enchant_target = 0, int x = 0)
+{
+    Action a;
+    a.kind = Action::Kind::CastFromHand;
+    a.card_name = CardLt(name, number).m_name;
+    a.enchant_target = enchant_target;
+    a.chosen_x = x;
+    return a;
+}
+TurnSolver::Plan PlanLt(const std::string& land, std::vector<Action> acts)
+{
+    TurnSolver::Plan p;
+    p.land_decided = true;
+    p.land_to_play = land;
+    p.actions = std::move(acts);
+    return p;
+}
+// S8__EE__Merfolk__02 seq 10's root: Temple Garden #41 and Forest #17 in hand, Utopia Sprawl #30 in hand, an opposing
+// creature #90 on the battlefield, a Forest #50 in the library.
+GameState RootLt()
+{
+    EnsureCardsLifeTwin();
+    GameState s;
+    s.active_player_index = 0;
+    s.duel_hex_search = true;
+    s.players[0].hand.push_back(CardLt("Temple Garden", 41));
+    s.players[0].hand.push_back(CardLt("Forest", 17));
+    s.players[0].hand.push_back(CardLt("Utopia Sprawl", 30));
+    s.players[0].hand.push_back(CardLt("Wooded Foothills", 57));
+    s.players[0].hand.push_back(CardLt("Plains", 18));
+    s.players[0].hand.push_back(CardLt("Enchantress's Presence", 60));
+    Permanent opp;
+    opp.card = CardLt("Llanowar Elves", 90);
+    opp.controller_index = opp.owner_index = 1;
+    s.battlefield.push_back(opp);
+    std::vector<Card> lib = { CardLt("Forest", 50), CardLt("Plains", 51) };
+    s.players[0].library.assign(lib.begin(), lib.end());
+    return s;
+}
+}  // namespace
+
+TEST_CASE("life twin: the key takes out the mana base and keeps every play")
+{
+    const GameState s = RootLt();
+    // Temple Garden paid + Sprawl on it vs Forest + Sprawl on it: one play on two mana bases.
+    const auto tg = PlanLt("Temple Garden", { CastLt("Utopia Sprawl", 30, 41, 1) });
+    const auto fo = PlanLt("Forest", { CastLt("Utopia Sprawl", 30, 17, 1) });
+    CHECK(lifetwin::SpellsKey(tg, s) == lifetwin::SpellsKey(fo, s));
+    // ...a fetched land in the library is one of our lands too.
+    CHECK(lifetwin::SpellsKey(PlanLt("Wooded Foothills", { CastLt("Utopia Sprawl", 30, 50, 1) }), s)
+          == lifetwin::SpellsKey(fo, s));
+    // A different colour choice (X) is a different play.
+    CHECK(lifetwin::SpellsKey(PlanLt("Forest", { CastLt("Utopia Sprawl", 30, 17, 5) }), s) != lifetwin::SpellsKey(fo, s));
+    // A target that is not our land keeps its number.
+    CHECK(lifetwin::SpellsKey(PlanLt("Forest", { CastLt("Utopia Sprawl", 30, 90, 1) }), s) != lifetwin::SpellsKey(fo, s));
+    // S8__Merfolk__EE__01 seq 36: Foothills cracked (any target) + Presence vs Plains + Presence.
+    Action crack;
+    crack.kind = Action::Kind::ActivatePermAbility;
+    crack.ability_mode = Action::AbilityMode::SacLandSearch;
+    crack.card_name = CardLt("Wooded Foothills", 57).m_name;
+    crack.sac_source_id = 57;
+    crack.chosen_x = 1;
+    REQUIRE(TurnSolver::IsLandSearchActivation(crack));
+    const auto fetch = PlanLt("Wooded Foothills", { crack, CastLt("Enchantress's Presence", 60) });
+    const auto plains = PlanLt("Plains", { CastLt("Enchantress's Presence", 60) });
+    CHECK(lifetwin::SpellsKey(fetch, s) == lifetwin::SpellsKey(plains, s));
+    // Casting nothing is not a twin of casting Presence; dropping no land is not a twin of dropping one.
+    CHECK(lifetwin::SpellsKey(PlanLt("Plains", {}), s) != lifetwin::SpellsKey(plains, s));
+    TurnSolver::Plan noland = plains;
+    noland.land_to_play.clear();
+    CHECK(lifetwin::SpellsKey(noland, s) != lifetwin::SpellsKey(plains, s));
+}
+
+TEST_CASE("life twin: only twins are ordered, by life, when both realised the same thing")
+{
+    lifetwin::RootCost shock{ 7, 3, false, 1 }, basic{ 7, 1, false, 1 }, other{ 8, 0, false, 1 };
+    CHECK(lifetwin::Order(basic, shock) < 0);
+    CHECK(lifetwin::Order(shock, basic) > 0);
+    CHECK(lifetwin::Order(other, shock) == 0);                          // different plays: no order from life
+    CHECK(lifetwin::Order(basic, basic) == 0);                          // equal life: no order
+    lifetwin::RootCost dropped = basic; dropped.drops = true;
+    CHECK(lifetwin::Order(dropped, shock) == 0);                        // a dropped cast: not the same realisation
+    lifetwin::RootCost fewer = basic; fewer.casts = 0;
+    CHECK(lifetwin::Order(fewer, shock) == 0);                          // fewer spells cast: not a twin
+    lifetwin::RootCost unmeasured = basic; unmeasured.casts = -1;
+    CHECK(lifetwin::Order(unmeasured, shock) == 0);                     // unmeasured: never a twin
+}
+
+TEST_CASE("life twin: the vote's exact tie goes to the cheaper twin; samples won still decide first")
+{
+    constexpr int kMax = 15;
+    constexpr int kNoWin = kMax + 1;
+    // S8__Stompy__EE__02 seq 15: the unpinned crack (Temple Garden untapped, 3 life) and the pinned crack to a basic
+    // Forest (1 life) tied exactly at 1/8 (T8 on world 6); the unpinned plan won on candidate order.
+    const std::vector<int> row = { kNoWin, kNoWin, kNoWin, kNoWin, kNoWin, kNoWin, 8, kNoWin };
+    const std::vector<std::vector<int>> vals = { row, row };
+    const std::vector<lifetwin::RootCost> rc = { { 5, 3, false, 1 }, { 5, 1, false, 1 } };
+    const std::vector<int> bits = lifetwin::TwinWasteBits(rc);
+    CHECK(bits == std::vector<int>{ 1, 0 });
+    std::vector<int> cost;
+    for (std::size_t i = 0; i < rc.size(); ++i) { cost.push_back(nck::CostTieKey(0, false, bits[i] != 0, true, true)); }
+    CHECK(nck::Pick(vals, kMax) == 0);
+    CHECK(nck::Pick(vals, kMax, {}, {}, {}, cost) == 1);
+    // One more winning world for the pricier twin still decides first.
+    std::vector<std::vector<int>> v2 = vals;
+    v2[0][0] = 9;
+    CHECK(nck::Pick(v2, kMax, {}, {}, {}, cost) == 0);
+}
+
+TEST_CASE("life twin: the OFF lever pools a cheaper twin with its pricier twin's values")
+{
+    constexpr int kNoWin = 16;
+    // S8__Merfolk__Stompy__00 seq 9: Grove + Speaker (1 life) read T12 on world 1 where Sanctum + Speaker read no-win.
+    std::vector<std::vector<int>> vals = { { 5, 12, 6, 6, kNoWin, 6, 6, 6 },      // Grove (pricier)
+                                           { 5, kNoWin, 6, 6, kNoWin, 6, 6, -1 } }; // Sanctum (cheaper; absent on 7)
+    const std::vector<lifetwin::RootCost> rc = { { 9, 1, false, 1 }, { 9, 0, false, 1 } };
+    lifetwin::PoolTwins(vals, rc);
+    CHECK(vals[0] == std::vector<int>{ 5, 12, 6, 6, kNoWin, 6, 6, 6 });       // the pricier twin is unchanged
+    CHECK(vals[1] == std::vector<int>{ 5, 12, 6, 6, kNoWin, 6, 6, -1 });      // absent stays absent
+}

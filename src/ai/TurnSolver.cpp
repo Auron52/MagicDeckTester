@@ -87,6 +87,7 @@
 #include <x86intrin.h>
 #endif
 #include "NcK.h"
+#include "LifeTwin.h"   // the life-twin tie (logs/duel/s8fix-life.md)
 #include <unordered_set>
 #include <utility>
 
@@ -139873,6 +139874,11 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
     // THE DROPPED-CAST TIE AT A PASS ROOT (FsDroppedLosesTieOn): whether the incumbent's root apply dropped a declared cast.
     const bool drop_tie_root = bp_root && FsDroppedLosesTieOn();
     bool best_drops = false;
+    // THE LIFE TWIN AT A PASS ROOT (LifeTwin.h; MTG_LIFE_TWIN_TIE, DEFAULT ON, duel sides only): the incumbent's realised
+    // root cost as a twin record (valid once a plan holding `best` was measured at this root).
+    const bool life_tie_root = bp_root && lifetwin::TieLive(state);
+    lifetwin::RootCost best_twin;
+    bool best_twin_valid = false;
     PrePlanShare fsw_pps;   // every plan below is applied to a fresh copy of `state` (LoadPlanState)
     std::unordered_set<std::size_t> m1_canon_bases;   // MTG_BP_CANON_WAVE: base plans that took the canon
     // MTG_BP_DEV_SEQ: the reach of every variant this loop applied itself (wave 0, the node's children).
@@ -139899,15 +139905,35 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
         // The dropped-cast tie (FsDroppedLosesTieOn): a clean plan may tie a dropping incumbent, and takes the tie.
         auto drop_tie = [&]() -> bool
         { return drop_tie_root && best_drops && !p_drops && best.win_turn <= max_turns; };
+        // THE LIFE TWIN (life_tie_root): while the incumbent spent our life, a plan making the same plays on another mana
+        // base (lifetwin::SpellsKey; keyed once per plan, root only) is searched with the INCLUSIVE cut, and an equal win
+        // turn replaces the incumbent when this plan's apply spent strictly less life. Before the apply its life reads 0 and
+        // its cast count "unmeasured", so a pre-apply cut is the inclusive (conservative) one. S8__EE__Merfolk__02 seq 10:
+        // on all 8 worlds "Temple Garden paid + Utopia Sprawl" reached T7 first and "Forest + Utopia Sprawl" read only "no
+        // better than T7" under the strict cut; the shock was paid and EE died at exactly -1. ORDER among equal win turns
+        // only: a strictly better line still wins, nothing is removed, and an early end (a this-turn kill, an in-horizon
+        // verified win) still returns at once as before.
+        std::uint64_t p_tkey_v = 0;
+        bool p_tkey_done = false;
+        auto p_tkey = [&]() -> std::uint64_t
+        {
+            if (!p_tkey_done) { p_tkey_v = lifetwin::SpellsKey(p, state); p_tkey_done = true; }
+            return p_tkey_v;
+        };
+        auto life_tie = [&]() -> bool
+        {
+            return life_tie_root && best_twin_valid && best.win_turn <= max_turns && best_twin.life_lost > p_life_lost
+                && p_drops == best_twin.drops && (p_casts < 0 || p_casts == best_twin.casts) && p_tkey() == best_twin.key;
+        };
         // The incumbent as this plan's children see it: inclusive when this plan would win a tie (see above).
         auto cut_best = [&]() -> int
         {
-            return ((idh_tie && p_sidx < best_sidx && best.win_turn <= max_turns) || drop_tie())
+            return ((idh_tie && p_sidx < best_sidx && best.win_turn <= max_turns) || drop_tie() || life_tie())
                  ? best.win_turn + 1 : best.win_turn;
         };
         auto idh_tie_wins = [&](int w) -> bool
         { return idh_tie && p_sidx < best_sidx && w == best.win_turn && w <= max_turns; };
-        auto drop_tie_wins = [&](int w) -> bool { return drop_tie() && w == best.win_turn; };
+        auto drop_tie_wins = [&](int w) -> bool { return (drop_tie() || life_tie()) && w == best.win_turn; };
         // The new incumbent's realised root cost (both on `best`, for the vote, and for the tie above).
         auto stamp_root_cost = [&]()
         {
@@ -139917,6 +139943,14 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
                 best.root_drops = p_drops ? 1 : 0;
                 best.root_life_lost = p_life_lost;
                 best.root_casts = p_casts;
+            }
+            if (life_tie_root)
+            {
+                best_twin.key = p_tkey();
+                best_twin.life_lost = p_life_lost;
+                best_twin.drops = p_drops;
+                best_twin.casts = p_casts;
+                best_twin_valid = p_casts >= 0;
             }
         };
         // Value-guided escalation beam: expand only the top-W value-ranked plans (g_esc_beam_width), but only at
@@ -140643,7 +140677,7 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
                         TurnSolver::SearchLine win = { state.turn_number, { { true, std::move(p_rec) } } };
                         if (idh_hold_for(p_pos, state.turn_number))   // held: a lower-index plan may kill this turn too (static tie-break)
                         {
-                            best = std::move(win); best_sidx = p_sidx; oo_best_idx = p_pos;
+                            best = std::move(win); best_sidx = p_sidx; oo_best_idx = p_pos; best_twin_valid = false;
                             idh_pending = true; idh_pending_break = false;
                             node_best_val = state.turn_number;
                             break;
@@ -140877,7 +140911,7 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
             TurnSolver::SearchLine win = { state.turn_number, { { true, std::move(p_rec) } } };
             if (idh_hold_for(p_pos, state.turn_number))   // held: a lower-index plan may kill this turn too (static tie-break)
             {
-                best = std::move(win); best_sidx = p_sidx; oo_best_idx = p_pos;
+                best = std::move(win); best_sidx = p_sidx; oo_best_idx = p_pos; best_twin_valid = false;
                 idh_pending = true; idh_pending_break = false;
                 if (rec_vals) { node_vals.push_back(state.turn_number); }
                 continue;
@@ -140971,7 +141005,7 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
                 TurnSolver::SearchLine win = { state.turn_number, { { true, std::move(p_rec) } } };
                 if (idh_hold_for(p_pos, state.turn_number))   // held (static tie-break), as above
                 {
-                    best = std::move(win); best_sidx = p_sidx; oo_best_idx = p_pos;
+                    best = std::move(win); best_sidx = p_sidx; oo_best_idx = p_pos; best_twin_valid = false;
                     idh_pending = true; idh_pending_break = false;
                     if (rec_vals) { node_vals.push_back(state.turn_number); }
                     continue;
@@ -148529,6 +148563,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         int       pass_best_own    = INT_MIN;              // ...and our life after its own turn (WP-L item 3)
         double    pass_best_lcost  = 0.0;                  // ...and that life's danger cost (MTG_DUEL_LIFE_LEAF)
         bool      pass_best_drops  = false;                // ...and whether its root apply dropped a declared cast
+        int       pass_best_casts  = -1;                   // ...and the spells its own turn cast (the life twin)
         bool      pass_has_best    = false;
         if (rt_on) { rt_pass.clear(); }   // the root candidate recorder: this pass's scores
         if (wp_on) { wp_pass.clear(); }
@@ -148612,6 +148647,20 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         // WP-L item 3: the own-life tie-break is live on this node (the provider decides: a duel side, a life-pressure
         // opponent, the lever on). One virtual call per pass.
         const bool own_life_tie = ResolveProvider(state).OwnLifeTieBreak(state);
+        // THE LIFE TWIN (LifeTwin.h; MTG_LIFE_TWIN_TIE, DEFAULT ON, duel sides only): on an equal win turn and an equal (or
+        // unmeasured) graded leaf, of two plans that make the same plays this turn on a different mana base, the one that
+        // spent less of our life ranks first. Measured from each candidate's own turn (own_after, root_casts below).
+        const bool twin_tie = lifetwin::TieLive(state);
+        // The life-twin record of a candidate against the pass's best (`casts` = the spells its own turn cast).
+        auto twin_cost = [&](const Plan& pl, int own, bool drops, int casts) -> lifetwin::RootCost
+        {
+            lifetwin::RootCost rc;
+            rc.key = lifetwin::SpellsKey(pl, state);
+            rc.life_lost = std::max(0, state.players[static_cast<std::size_t>(state.active_player_index)].life - own);
+            rc.drops = drops;
+            rc.casts = casts;
+            return rc;
+        };
         // Q3: the own-life DANGER term (DecisionProvider::OwnLifeDangerLeaf; MTG_DUEL_LIFE_LEAF, default off): on an equal
         // win turn, a line whose life spent this turn costs more than `life_leaf_thr` win probability more than the best's
         // (against this opponent's life-danger curve) ranks below it, above the graded leaf. Off: never read.
@@ -150248,6 +150297,22 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             // OUR LIFE once this candidate's own turn is applied (WP-L item 3, the own-life tie-break below): what the
             // plan itself spent (fetches, shocks, pain), before the opponent's notional turn.
             const int own_after = copy.players[static_cast<std::size_t>(state.active_player_index)].life;
+            const int root_casts = copy.spells_cast_this_turn - state.spells_cast_this_turn;   // the life twin's cast count
+            // THE LIFE TWIN against the pass's best (LifeTwin.h): < 0 = this candidate is a twin that kept more of our
+            // life. Computed lazily, once, and only where it can matter (a duel side, a best to compare with, a different
+            // life total); pass_best does not change between here and this candidate's ranking below.
+            int twin_order_memo = 2;   // 2 = not computed yet
+            auto twin_order = [&]() -> int
+            {
+                if (twin_order_memo == 2)
+                {
+                    twin_order_memo = (twin_tie && pass_has_best && pass_best_own != INT_MIN && own_after != pass_best_own)
+                        ? lifetwin::Order(twin_cost(plan, own_after, root_drops, root_casts),
+                                          twin_cost(pass_best, pass_best_own, pass_best_drops, pass_best_casts))
+                        : 0;
+                }
+                return twin_order_memo;
+            };
             const double own_lcost = life_leaf ? ResolveProvider(state).OwnLifeDangerCost(state, life_leaf_root, own_after)
                                                : 0.0;
             const BoundaryChoice sla_bc = BoundaryChooseByRollout(copy, sub_depth, max_turns, budget,
@@ -150299,6 +150364,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             else if (tie_prune_here && pass_has_best && pass_best_win <= max_turns
                 && !(plan.value > pass_best.value)
                 && !(own_life_tie && own_after > pass_best_own)   // WP-L 3: it can win a tie on our life
+                && !(twin_tie && own_after > pass_best_own && twin_order() < 0)   // ...or as the best's cheaper life twin
                 && !(life_leaf && own_lcost < pass_best_lcost - life_leaf_thr)   // Q3: ...or on its life's danger
                 && (pass_best_inf >= 0 || !state.inf_life_possible || !leafeval::InfWinTie()))
             {
@@ -150420,6 +150486,14 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             else if (life_leaf && std::fabs(own_lcost - pass_best_lcost) > life_leaf_thr)
             { better = own_lcost < pass_best_lcost; }   // Q3 own-life danger (MTG_DUEL_LIFE_LEAF, default off)
             else if (tb_live && leaf_tb != pass_best_tb) { better = leaf_tb < pass_best_tb; }
+            // THE LIFE TWIN (LifeTwin.h; MTG_LIFE_TWIN_TIE, DEFAULT ON, duel sides only). On an equal win turn and an equal
+            // (or unmeasured) graded leaf, of two plans making the same plays on a different mana base, the one that spent
+            // less of our life this turn ranks first, ahead of plan.value (whose only difference between such twins is the
+            // fetch crack's generic +1) and of the enumeration order (a paid shock is listed before a basic). S8__Merfolk__EE
+            // __01 seq 36: every line died on the forecast's turn 4, and Wooded Foothills -> Temple Garden paid (3 life,
+            // v=101) beat Plains + the same Enchantress's Presence (0 life, v=100); EE then died at exactly 0. ORDER among
+            // exact ties only: every candidate is still scored, none is removed.
+            else if (twin_tie && twin_order() != 0) { better = twin_order() < 0; }
             // THE OWN-LIFE TIE-BREAK (WP-L item 3; DecisionProvider::OwnLifeTieBreak, a duel side facing a life-pressure
             // opponent with MTG_DUEL_LIFE_TIE on -- DEFAULT OFF, the USER's call). On an equal win turn and an equal (or
             // unmeasured) graded leaf, the line that spent less of OUR life this turn ranks first, ahead of the busier
@@ -150446,6 +150520,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 pass_best_own  = own_after;
                 pass_best_lcost = own_lcost;
                 pass_best_drops = root_drops;
+                pass_best_casts = root_casts;
                 pass_has_best  = true;
             }
             esc_pool.push_back(EscEntry{static_cast<int>(ci), win_turn,

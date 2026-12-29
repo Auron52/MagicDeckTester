@@ -18,6 +18,7 @@
 #include "Combat.h"
 #include "EngineFlags.h"
 #include "NcK.h"
+#include "LifeTwin.h"   // the life-twin tie (logs/duel/s8fix-life.md)
 #include "RootTrace.h"   // the duel replay's decision labels (log only)
 #include "TurnSolver.h"
 #include "UpkeepWindow.h"   // P21: the own-upkeep window (its Cursor / Option for the live node)
@@ -5933,6 +5934,26 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 agg_vals.push_back(values[c]);
                                 agg_idx.push_back(c);
                             }
+                            // THE LIFE TWIN (LifeTwin.h; logs/duel/s8fix-life.md item 1c): each aggregated candidate's realised
+                            // root cost as a twin record (SearchLine::root_*, stamped by FSLineWin; unmeasured = never a twin),
+                            // for the exact-tie bit below (MTG_LIFE_TWIN_TIE, DEFAULT ON) and the lever MTG_NCK_LIFE_TWIN_POOL
+                            // (DEFAULT OFF, the USER's call: a cheaper twin takes the better of its own and its pricier twin's
+                            // value on every world, so a one-world noise edge no longer decides which land pays the same plays).
+                            std::vector<lifetwin::RootCost> twin_rc;
+                            if ((lifetwin::TieOn() || lifetwin::PoolOn()) && agg_idx.size() > 1)
+                            {
+                                for (std::size_t i : agg_idx)
+                                {
+                                    const TurnSolver::SearchLine& tl = cline[i];
+                                    lifetwin::RootCost rc;
+                                    rc.key = lifetwin::SpellsKey(tl.phases.front().plan, views[0]);
+                                    rc.life_lost = tl.root_life_lost;
+                                    rc.drops = tl.root_drops > 0;
+                                    rc.casts = tl.root_casts;
+                                    twin_rc.push_back(rc);
+                                }
+                                if (lifetwin::PoolOn()) { lifetwin::PoolTwins(agg_vals, twin_rc); }
+                            }
                             // EXACT TIES keep the root's own land-drop order (nck::LandTieKey; duel-nc.md 6.10): the deck's
                             // LandPlanTieKey, else develop first unless the provider banks the drop -- the same order
                             // EnumeratePlansWithLand gives equal plans inside one sample's search. ORDER only: a tie on
@@ -5955,7 +5976,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             // the candidate order.
                             std::vector<int> tie;
                             std::vector<int> cost;
-                            if ((s_nck_land_tie || s_nck_drop_tie || s_nck_waste_tie) && agg_idx.size() > 1)
+                            if ((s_nck_land_tie || s_nck_drop_tie || s_nck_waste_tie || !twin_rc.empty()) && agg_idx.size() > 1)
                             {
                                 static const bool s_develop_rule = !EnvOn("MTG_NO_DEVELOP_TIEBREAK");
                                 const GameState& tv = views[0];   // the blind view: a provider never reads our real library
@@ -5980,6 +6001,15 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     cost.push_back(nck::CostTieKey(0, tl.root_drops > 0,
                                                                    nck::WastedLife(tl.root_life_lost, tl.root_casts, other),
                                                                    s_nck_drop_tie, s_nck_waste_tie));
+                                }
+                                // ...and a candidate with a CHEAPER LIFE TWIN (the same plays on another mana base, its root apply
+                                // spending strictly less of our life) takes the same "life spent for nothing" bit: the life it
+                                // paid bought none of its plays (LifeTwin.h; USER 2026-12-28: "the damage should be taken exactly
+                                // when we need to take it to play our spells"). ORDER among exact ties only.
+                                if (lifetwin::TieOn() && twin_rc.size() == cost.size())
+                                {
+                                    const std::vector<int> tw = lifetwin::TwinWasteBits(twin_rc);
+                                    for (std::size_t i = 0; i < cost.size(); ++i) { if (tw[i] != 0 && (cost[i] & 1) == 0) { cost[i] += 1; } }
                                 }
                                 // LEVER MTG_NCK_VALUE_TIE (default OFF; EE duel T1-pass check, logs/duel/cast-order/
                                 // findings.md; int12: ranks the COST key, so it sits after death turn, land and cost): within an
