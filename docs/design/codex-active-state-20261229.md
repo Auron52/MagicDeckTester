@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 06:53 UTC. This is the short current-state index for
+Updated 2026-12-29 07:15 UTC. This is the short current-state index for
 [the original handoff](claude-to-codex-handoff-20261228.md), whose historical evidence
 and unresolved requirements remain authoritative. This workflow is **not complete**.
 
@@ -31,41 +31,50 @@ PGO has 424 canonical jobs / 11,068 games, with manifest SHA256
 `47fdf2cca7b0ca7f4b31698044eaefcedc47a461846c8783c7abeee66344f96f`.
 The measured RAM exception uses two actual training workers, 3 GiB RSS cap,
 2048 MiB soft budget, and one compiler/LTO worker while the inherited PW run lives.
-Training exited naturally at06:49 after all11,068 outcomes. Independent read-only
-verification confirms every424 manifest jobs/counts/gi/horizon/mean plus full current
-stdout row grammar; receipt training.readonly-verified.json. Canonical profile-use/LTO
-build is now running (7/32 steps at06:51:58), no abort/DONE or PGO adoption yet.
+Training exited naturally at06:49 after all11,068 outcomes. Canonical profile-use/LTO
+completed at07:13 with strict integer `DONE {build:0,verification:0}`. ROOT independently
+checked complete424-job/11,068-game coverage, receipt.py check, frozen assets/source,
+both binary hashes, SRC_TREE/TRAINED_ON, both jemalloc links and profile-data presence.
+`ROOT-ACCEPTED.json` binds receipts/profile-data hashes; this is bootstrap PGO only.
+Final-profile asset changes still require ordinary canonical retraining.
+PGO mtg SHA53144163aaeaea9e91328af8c55a4ad1dd0c60b19535d3e0eaa81d8a99c1ebe2;
+analyzer93bcdaf2fd6321ab29578590cd652ef88b162483329bb226d554ed6befdee9e3.
+Wrapper/controller/guard/training naturally closed. No abort or guard-death marker.
+Never adopt r3: preserved as an explicitly superseded zero-game failed attempt.
 
-| Role | PID | `/proc` starttime |
-| --- | ---: | ---: |
-| PGO wrapper | 1532660 | 16840231 |
-| PGO phase watcher | 1532668 | 16840348 |
-| PGO completion waiter | 1532673 | 16840464 |
-| PGO build controller | 1533207 | 16850457 |
-| PGO resource guard | 1533208 | 16850457 |
-| PGO training | 1533385 | 16851473 |
-| ROOT timer | 1526885 | 16718807 |
-| Global backup timer | 1477214 | 15462477 |
-| Inherited PW controller | 738193 | 10128183 |
-| Inherited PW engine | 738218 | 10128340 |
+ROOT ownership timer1526885/start16718807 and global backup timer1477214/start15462477
+remain live. Latest ROOT07:03:33 and global07:04:11+independent2h were audited;
+next ROOT07:33:33/separate08:33:33, global07:24:11/separate09:04:11.
 
-Read-only current check:
-`python3 build/scratch/codex-decks-linear-20261229-pgo-r4/status_snapshot.py`.
-Training PID1533385 is now closed as expected; other identities remain the current
-phase's targets. ROOT's completion relay is functions cell735; timer relay695.
-Backup's own relay603 ended on training closure and was replaced by verified618,
-which accepts the expected build transition and still watches remaining processes.
-ROOT progress observer PID1548021/start17184797/native71359 is owned by relay846.
-Public relay909 replaced only file-reader887 after training ended, to report build
-steps rather than missing CPU fields. It reads progress.jsonl every45 seconds, verified
-emitting actual facts; it consumes no native session. Do not concurrently consume another
-relay's native session. The observer starts, stops and adopts nothing.
+**Current transition:** ROOT independently reviewed and activates the isolated Curses
+next-big long-tail overlap after PGO PASS. Review receipt:
+`build/scratch/codex-curses-overlap-review-20261229/ROOT-REVIEW.json`.
+Twenty-one guard and16 continuity cases independently PASS, zero engine invocations.
+Frozen H PREPARATION SHA e8c7ef36055b9bb7927df7da03dd74ffc7ff5f2d144b5105c3270dc9b1473d68.
+H=`build/scratch/codex-decks-baselines-20261229/curses-overlap-proposal/`.
+ROOT owns H activation/launch/runtime; curses_resume authored frozen helpers and is
+read-only fallback. No source/helper/recipe edits during run. Other high-cap work held.
 
-**Next action:** continue observing training through canonical profile-use/LTO build.
-Accept only strict `DONE` with integer `build:0, verification:0` plus inspected
-training.complete, full manifest coverage, allocator, source, asset and binary
-identity evidence. A running process or partial training is not PGO completion.
-Never adopt r3: it is preserved as an explicitly superseded zero-game failed attempt.
+H watches are armed: watch1564110/start17682669/native54887 and
+completion1564111/start17682669/native41258, ROOT sole native-consumer relay935,
+verified yielded/waited. H watch checks ownership every30min and independently2h;
+next07:44:11/separate09:14:11. Same-Codex continuity_backup acknowledges backup.
+`watchers.verified.json` records identities. Active-session mechanisms only.
+
+Exact next command from absolute H cwd:
+`python3 -u /workspaces/MagicDeckTester/build/scratch/codex-decks-baselines-20261229/curses-overlap-proposal/run_one.candidate.py Curses`.
+H activation pins source/PGO/parent11recipe/H6recipe hashes and reviewed allocation:
+actual CPUs20,21;2 workers;cap3GiB/soft2048MiB/admit35;fresh+continuous6GiB floor;
+owned swap forbidden/host swap growth64MiB versus ONE baseline shared by both phases;
+RSS+swap per-process and aggregate session3GiB, PSI checks, exact-owned-only signals.
+Canonical1000/d5/seed20261229/all diagnostics unchanged; no false small-lane claim.
+Measure exception rationale in activation: old8/cap4 success,12/cap4 failures and
+nominal cache424MiB vs1408MiB; current completion unproven. No inherited PW changes.
+Retain any partial products; on failure inspect before next launch, no blind retry.
+After strict allzero driver/product/identity DONE inspect bound full diagnostics,
+source/PGO/binaries/assets/guard/resource evidence before any profile adoption.
+H outputs stay isolated; successful Curses integration into the parent serial plan
+requires explicit receipt/product transfer, not a duplicate Curses run.
 
 Inherited USER PW Stage4 is in `.claude/worktrees/planeswalkers-20261224-claude`,
 launched by `build/scratch/claude-planeswalkers/stage4_f7.sh`; outputs stage4.err,
@@ -86,16 +95,11 @@ Reviewed affinity reaches analyzer/provider/diagnostics and explicit discard wor
 Pin all eleven required recipe/proof files, including affinity.synthetic.json and
 RESOURCE-PROPOSALS.json. Do not bypass fail-closed verification or auto-adopt.
 
-To avoid an unnecessary wait if PGO finishes before inherited PW, Curses agent owns
-ONLY new `curses-overlap-proposal/` beneath baseline scratch: a concrete unactivated
-Curses-only2CPU/soft2048/cap3 alternative, with all canonical samples/depth/diagnostics
-unchanged, next-big serialization and an independently supervised owned-process
-guard (conservative6GiB available-RAM floor). ROOT must independently review before
-changing any default recipe or launching. No overlap is authorized by that proposal
-alone, no current-source1000-game completion/safety claim, no blind retry. Existing
-32/cap18 default and old-PW-end prerequisite remain in force pending that review.
-Correction from exact source comparison: Tier1Ledger.h and MemBudget.cpp match
-old Curses1e2d98227 success; no Tier1 increase occurred since that8/cap4 success.
+The Curses overlap was independently reviewed as above; ROOT replaces ONLY its
+old-PW-natural-end prerequisite under CLAUDE.md's next-big long-tail exception.
+Default parent recipes/allocation remain unactivated; Triple/PW still require oldPW
+natural completion and fresh resource review. Tier1Ledger.h and MemBudget.cpp match
+old Curses1e2d98227 success; no Tier1 increase since that8/cap4 success.
 
 After validated final profiles are adopted, ordinary canonical PGO must be retrained
 against the changed assets. `build/scratch/codex-decks-formal-quality-20261228/`
