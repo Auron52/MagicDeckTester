@@ -13754,6 +13754,13 @@ static int RunCastOrderReport(const Decklist& deck, const std::string& deck_path
                   << "  " << r.mv << "  " << r.name
                   << (r.note.empty() ? "" : "   -- " + r.note) << "\n";
     }
+    if (std::string(prov.Name()) == "AccomplishedAlchemist"
+        && EnvOn("MTG_AA_CAST_ORDER_V2", true) && EnvOn("MTG_AA_WG_FIRST", true))
+    {
+        std::cout << "#\n# [AA LAND AURAS] Dynamic preferred order: Wild Growth before Utopia Sprawl"
+                     " when that whole line pays; Sprawl first if only that order pays."
+                     " The rank table above is the Sprawl-first fallback.\n";
+    }
     // THE DIG IS PART OF THE ORDER TOO, and it is always LAST (USER 2026-10-14, Fluctuator: "cycling
     // always goes at the end. (that should also be placed)"). Like the land drop it is not a cast and
     // has no rank, so a report built out of ranks never showed it. Print where it happens: the dig
