@@ -346,3 +346,24 @@ PREPARATION9ba6efd47b384daf93e49e03d2db1da1870873201767a20937aa811ef0b297e1;
 closes prior three production/fixture/mode/flat-map findings by code review.
 ROOT final review and actual final3profiles/adoption/canonicalpreview/resources/
 activation remain owed. No actual PGO build/capture/adoption launched by proposal.
+
+ROOT checkpoint410bbcd09 pushed to origin/wip/cantrips-ckpt-20261228 at08:46.
+Read-only Triple progress relay1093 verified yielded/waited08:47; emits actual
+guard/CPU/memory/slow-game facts every45s while ROOT keeps turn active.
+P2 ROOT code-review PASS after26 hashes/full production runtime/runner/receipt/contract
+review; actual final-profile/adoption/resource/preview/activation gates still owed.
+
+PW-only post-Triple overlap candidate is prepared UNAPPLIED:
+`build/scratch/codex-pw-baseline-overlap-proposal-20261229/`. PREPARATION
+3b5dcb91d853b0568891c9bca7d61e647b3db9bf9f1b5261742bdd29678b08ab;
+ROOT reviewed full runner/history/archive/tests/templates and verified14 hashes plus
+current15 S recipes/activation unchanged.29focused engine-free cases PASS. Candidate
+permits onlyPW/seed20261231/all canonical diagnostics and SAME mutual guard2CPU20,21/
+soft2048/cap8/fresh14/floor6. Conditional actual use only after ROOT accepts strict
+closed Triple product/diagnostics/resources and exclusive archive of exact executed
+15recipes+activation+boundROOTrelease review and recursive Triple run. Keep current
+watchers/other14recipe bytes/oldTripleallocation/Cursesseal/source/PGO unchanged.
+Must freshly review actual inheritedPW still-live longtail and RAM/PSI/swap before
+release. If inherited tail ends, overlap candidate rejects and needs different
+launch allocation review. No archive/deployment/PWactivation/engine exists yet;
+ROOT sole owner. Existing S activation remains the original Triple-only one.
