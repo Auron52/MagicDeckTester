@@ -5850,8 +5850,9 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             // Budget-staged completeness rounds (see above).
                             // THE COMPLETENESS ROUND'S PRICE (MTG_NCK_COMPLETENESS_PRICE, DEFAULT OFF until its A/B; logs/duel/
                             // slow-merfolk-nck.md). The pool test above runs once per ROUND, but a round costs K proposal searches
-                            // plus K restricted cells per candidate it finds, so one round overshot the K-budget pool 13x
-                            // (R13__Stompy__Merfolk__00 r2 side B: pool 144,000 units, extra 1,929,404; 8 new candidates x 8 worlds).
+                            // plus K restricted cells per candidate it finds, so one round overshot the K-budget pool 2.7x
+                            // (R13__Stompy__Merfolk__00 r2 side B: turn budget 100 ms -> pool 720,000 units, extra 1,929,404;
+                            // the round found 8 new candidates, scored on 8 worlds after the test had passed).
                             // On: a round starts only if the pool left can pay its K searches and one candidate's K cells, and it
                             // ADMITS the new candidates the pool left can score on every world, the most-proposed first (then
                             // discovery order); the rest are not candidates at this budget. A re-pricing: pool < 0 (unlimited)
