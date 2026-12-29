@@ -1,5 +1,24 @@
 # Claude → Codex handoff: deck landings
 
+## Targeted viewer-wire regression prepared — 2026-12-29 02:26 UTC
+
+Source4e60 Release passed; explicit targets reached462/466 and are linking. Current full,
+scenario and native verdicts remain pending. Global02:24:10 audit completed02:24:41 with all
+recorded scopes alive, goal ACTIVE and same-Codex backup retained; next02:44:10/2h03:04:10.
+
+Prepared `build/scratch/claude-triple-land/congregation-wire-linear/`: exact archived seed10510001
+f034 CSV/cast-order prefix, replayed with current merged Release after exact allzero BUILD.
+Lane1/cap4/CPU2, one bounded decision replay. Frozen own recipes/history/deck/cards/build
+identity, profile absent, clean ODO1/GATE0/EF0/PGO0 environment. It requires decision45,
+Congregation reorder atT4extra1 and six offered rows with exact2/2/2 named-order multiplicity.
+Physical-copy identity and prior-drop history are explicitly NotAssessed; this is current-source
+wiring evidence only, not a new independent game, quality/cost verdict or remapping of the old
+mechanical HARD_MISS. Curses independent review closed both claim-limit findings before launch.
+Pre-review inventory is retained. Watcher **1499753/native36342** verified armed02:25:56;
+next ownership02:45:56/separate2h04:25:56. Notifier347 dynamic routes include wire watch and
+exact completion files. Queue command pending: `bash build/scratch/claude-triple-land/congregation-wire-linear/queue.sh`;
+append exact wrapper/completion PIDs on launch. No source/test/recipe in existing scopes changed.
+
 ## Provider routing closure — 2026-12-29 02:22 UTC
 
 Current-source routing/own-declaration audit completed with `routing=0 identity=0 binaries=0`
