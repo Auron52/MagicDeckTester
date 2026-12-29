@@ -1,5 +1,26 @@
 # Claude → Codex handoff: deck landings
 
+## Ownership audit and Release milestone — 2026-12-29 02:05 UTC
+
+Global02:04:10 event delivered by filesystem notifier304; audited02:04:47. Owner/goal ACTIVE,
+Curses backup and held seed3 active, oldroot stillerrored. All exact linear build/compiler/monitor/
+validation/watch/completion/CI and native queue/watch/completion PIDs alive. Audit is durable in
+`codex-continuity-takeover-20261229/audits.jsonl`; nextglobal02:24:10/separate03:04:10.
+Curses backup independently audited02:02:39, receipt9f30c9cf2, next02:22:14/2h02:59:41.
+
+Linear current-source Release **PASS**02:04, all36normal objects+links completed after staged
+heavyobjects. Explicit `mtg-test mtg-curses-test mtg-curses-landwipe-test` compilation now active
+(~6/466 initially); BUILD.DONE is absent until ALL targets and source/recipe/cache identity pass.
+No unit/scenario/native/formal PASS claimed for4e60 yet. Source identity recheckedPASS after
+Curses docs-only synchronization. Monitor freshavailable11.9GiB/no warnings, oldPW~1CPU.
+Inherited PW historical scoring reached800/1000, latestcompletedgi805; preserve it unchanged.
+Eight current-source leaf-checker tests PASS with ResourceWarnings-as-errors; exact script/test
+hashes and command saved `codex-decks-linear-20261229/static-python-tests.json`.
+
+Current private checkpoint8ee2f4919 pushed; PRIMARY625c9387f pushed to the private checkpoint
+ref. Shared branch unchanged; unrelated PRIMARY edits and references preserved. No PGO freeze,
+activation or training exists, and no new high-capacity child frame has been admitted.
+
 ## Mechanical closure and per-deck provenance — 2026-12-29 01:58 UTC
 
 Old410 Triple mechanical viewer audit1300244 naturally ended01:55:34, rc1, source842 and all
