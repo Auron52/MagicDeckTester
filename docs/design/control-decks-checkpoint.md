@@ -1680,3 +1680,26 @@ OPEN USER QUESTIONS (defaults in force)
   plans key as <pass>); fixed test-only in 292e848bb. burn2 + lazyfc's 7 new cases pass. wip/ctl-int13 tip now 292e848bb
   (5eb4a2cc0 arm slots + test fix on top of int13c cc9aa4b3f). set9 running 20/20. eefov pushed f2986539d (item 1a + test),
   replay r2 for item 2 running; cycee (231K tokens, near handoff) replay r2 running. Fold both -> int13d when final.
+
+## 2026-12-29 ~17:50Z -- cycee folded, int13d1 built, abd1 A/B RUNNING beside set9's tail
+
+- **s8fix-cycee DONE** (274K, not resumed): wip/s8fix-cycee 9f9acdd5c..52b47e3e8 cherry-picked onto wip/ctl-int13 ->
+  tip **7712f5886** (pushed; tree = merge-tree simulation). Items 1 (MTG_CYCLONE_LTP_LAND, DEFAULT ON, widening of the
+  USER's LTP rule -> USER Q) and 3 (walk log) fixed; 2 (Gap C, off-turn walk never casts Ulamog) and 4 (Gap D, end-step
+  extra turn ties a cycle-now kill) root-caused in docs/design/duel-own-turn-search-gaps-eot-and-added-permanents.md.
+- **s8fix-eefov still running** (238K; profiled replay r3 for item 2). Its pushed 240da69ed + f2986539d fold onto
+  7712f5886 with conflicts resolved in build/scratch/int13d_sim/ (DuelRunner.cpp: union of lazyfc FcastLazyOn + eefov
+  ForecastAltSkipsAsCreature; FillForecast's creature-skip line ported to ForecastAltSkipsAsCreature; CMakeLists union).
+  Simulated result 83c98860e. Apply (temp-index recipe) when eefov sends its FINAL report -> int13d2 burst.
+- **burst int13d1** (tip 7712f5886): build=0 at ~17:47Z; unit test phase running (burst_int13d1.DONE pending).
+- **set9**: 88/100 at 16:37Z, tail (Cyclone/EE games 4-5 h each). Waiter on 22-set9.DONE.
+- **abd1 A/B RUNNING** (launched 17:49Z via prio_run, job 23-abd1, beside set9's tail; RSS cap 14): build/scratch/duel/abd1,
+  binary int13d1, 360 games = 6 arms x 60 fresh paired deals (seeds 105xxxxx, gi 99xx): ctl, main2 (MTG_NCK_MAIN2),
+  burnh6 (LEAF_BURN + LEAF_CLOCK_H6), expo (LEAF_EXPOSURE) on SIDE A ONLY; cfchg (FCAST_CF_CHARGE), tpool
+  (FCAST_TURN_POOL) on BOTH sides. Est ~900K CPU-s (~12 h on 20 cores). Waiter on 23-abd1.DONE. Burn-alone / H6-alone
+  arms only if burnh6 moves.
+- set9 review brief + tools READY: logs/duel/set9-review/BRIEF.md, build/scratch/set9tools (old = set8; diff.py maps
+  R13__ -> S8__).
+- NEXT: set9 done -> 10 Opus pairing reviewers + lazyfc identity (4 lzoff pairs) + slow re-rank (S9 per-game CPU is HIGHER
+  than set8's: EE/Stompy 5330 vs 1747 CPU-s -- check whether that is deals or int13c). eefov final -> fold -> int13d2.
+  abd1 done -> per-arm paired win table + CPU, review divergent games (X-3b).
