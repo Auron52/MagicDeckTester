@@ -907,3 +907,13 @@ nonland names, Crab-before-land when payable, threshold-dependent Visions,
 opponent-turn free Archive Trap, and the existing Surgical/Oboro decisions.
 It is unreviewed, unimplemented and unvalidated. Its full default-OFF arm
 and paired check precede USER review.
+
+## 36. Red Elementals: complete current main-deck draft
+
+`docs/design/red-elementals-order-review-2026-12-29.md` covers all twelve
+current nonland names and the live Soulstoke put, Legion trick, Hellspark
+unearth, Firecat morph, Thunderkin attack and Nova champion decisions.
+It preserves the existing hardcast-Nova main-2 rule and the fixed
+Soulstoke-put-before-Legion reference line. The full order is unreviewed,
+unimplemented and unvalidated; the current generic order-opaque safeguard
+stays ON until a complete default-OFF arm passes its paired check.
