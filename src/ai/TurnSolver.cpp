@@ -9924,8 +9924,9 @@ static bool DevotionOrderDomain(const GameState& state, const std::vector<Action
 // the host taps to fund the weaker one. The fixed rank order puts Wild Growth
 // ahead of Overgrowth and can spend the only
 // early green on Growth (Sea Creatures s30120020). Price other orders only for
-// this shared-host interaction, in both the menu and the apply fallback. Sea
-// alone uses the domain for now: applying it to other Aura decks moved Jumbo
+// this interaction, in both the menu and the apply fallback. Shrines also
+// prices its Wild Growth/Sprawl pair when the chosen colour must arrive before
+// Growth taps its host. Applying this broadly to other Aura decks moved Jumbo
 // and EDF d0 games later in the 2026-12-09 combined regression.
 static bool LandAuraOrderDomain(const GameState& state, const std::vector<Action>& acts,
                                 const std::vector<int>& order)
