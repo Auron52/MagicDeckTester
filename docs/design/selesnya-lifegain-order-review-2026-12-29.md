@@ -79,4 +79,4 @@ measured full list and fallbacks for USER review before enabling it.
 
 ## Current-list name audit (2026-12-29)
 
-The current main-deck land names covered by the land-drop row are **Forest**, **Branchloft Pathway**, **Razorverge Thicket**. The land drop and each land activation remain separate actions under the existing deck rules.
+The current main-deck land names covered by the land-drop row are **Forest**, **Blighted Steppe**, **Wirewood Lodge**, **Brushland**, **Branchloft Pathway**, **Horizon Canopy**, **Razorverge Thicket**. The land drop and each land activation remain separate actions under the existing deck rules.

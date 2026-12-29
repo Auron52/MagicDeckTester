@@ -45,4 +45,4 @@ slower game at depth 8/unlimited budget, and check the oracle census.
 
 ## Current-list name audit (2026-12-29)
 
-The current main-deck land names covered by the land-drop row are **Blood Crypt**, **Mountain**, **Unclaimed Territory**, **Bloodstained Mire**, **Secluded Courtyard**, **Cavern of Souls**. The land drop and each land activation remain separate actions under the existing deck rules.
+The current main-deck land names covered by the land-drop row are **Blood Crypt**, **Mountain**, **Rakdos Carnarium**, **Unclaimed Territory**, **Bloodstained Mire**, **Secluded Courtyard**, **Cavern of Souls**. The land drop and each land activation remain separate actions under the existing deck rules.

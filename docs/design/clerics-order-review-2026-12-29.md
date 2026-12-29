@@ -48,4 +48,4 @@ at the shipped setting; keep the existing watcher fix on in both arms.
 
 ## Current-list name audit (2026-12-29)
 
-The current main-deck land names covered by the land-drop row are **Plains**, **Orzhov Basilica**, **Cavern of Souls**. The land drop and each land activation remain separate actions under the existing deck rules.
+The current main-deck land names covered by the land-drop row are **Plains**, **Orzhov Basilica**, **Cavern of Souls**, **Westvale Abbey**. The land drop and each land activation remain separate actions under the existing deck rules.

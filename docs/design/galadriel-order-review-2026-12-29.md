@@ -36,4 +36,4 @@ depth-zero implementation.
 
 ## Current-list name audit (2026-12-29)
 
-The current main-deck land names covered by the land-drop row are **Crystal Grotto**, **Temple of Abandon**, **Temple of Deceit**, **Temple of Enlightenment**, **Temple of Epiphany**, **Temple of Malady**, **Temple of Malice**, **Temple of Mystery**, **Temple of Plenty**, **Temple of Triumph**, **Zhalfirin Void**. The land drop and each land activation remain separate actions under the existing deck rules.
+The current main-deck land names covered by the land-drop row are **Crystal Grotto**, **Temple of Abandon**, **Temple of Deceit**, **Temple of Enlightenment**, **Temple of Epiphany**, **Temple of Malady**, **Temple of Malice**, **Temple of Mystery**, **Temple of Plenty**, **Temple of Triumph**, **The Grey Havens**, **Zhalfirin Void**, **Rumble Arena**, and **Saprazzan Skerry**. The land drop and each land activation remain separate actions under the existing deck rules.

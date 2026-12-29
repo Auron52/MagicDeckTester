@@ -46,4 +46,4 @@ proposal loses at the shipped setting.
 
 ## Current-list name audit (2026-12-29)
 
-The current main-deck land names covered by the land-drop row are **Mountain**. The land drop and each land activation remain separate actions under the existing deck rules.
+The current main-deck land names covered by the land-drop row are **Mountain**, **Fiery Islet**. The land drop and each land activation remain separate actions under the existing deck rules.
