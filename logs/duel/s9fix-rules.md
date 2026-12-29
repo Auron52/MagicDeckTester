@@ -8,7 +8,7 @@ ctl-int11's compile flags. The parent's combined build runs the tests and the re
 |---|---|---|---|---|
 | 1 | Image-Ulamog's attack trigger exiles nothing | the copier's side never received the other side's library | reads_lib also when the deck can copy / steal a reader | rules fix, no flag |
 | 2 | Sink into Stupor on Parallax Wave fizzled after the Wave's response | F1 response moved battlefield indices; the spell's index target was not re-found | F1 options set `remap_spell_targets` | rules fix, no flag |
-| 3 | suspended Rift Bolt hit Burn's own face | SEARCHED (node r0=no win, r1=T8): Burn's rollouts never finish a low-life EE that holds blockers; root of that not pinned | NOT FIXED (needs a 4th traced replay) | - |
+| 3 | suspended Rift Bolt hit Burn's own face | SEARCHED, one sample, win-turn scored: r0 Fireblasts the lands away to put EE at 3, then EE holds and Burn never wins; r1 wins only because EE races at higher life | NOT FIXED: needs duel K-sample / win% scoring in the node (build + A/B) | - |
 | 4 | O-Ring and Force of Vigor both pinned to one Sol Ring | FV's pin was made on the emission board; no cast-time target check | a pinned FV whose pinned target left is not cast (CR 601.2c) | rules fix (sound fold), no flag |
 | 5 | no fetch response to a PUT Terastodon's trigger | the fetch-response menu only knew a CAST Terastodon / a direct target | read the put carrier's Terastodon targets (Natural Order / Ghalta) | completeness, under the existing MTG_DUEL_FETCH_RESPONSE (ON) |
 | 6 | Seas #2 on the land Seas #1 already islandized | hosts tie (nothing prices islandize); battlefield order picked | no-op islandize hosts ordered after the opposing lands it changes | ORDER only, `MTG_DUEL_ISLANDIZE_NOOP_LAST` default ON (USER question below) |
@@ -118,6 +118,64 @@ side A's end to the node line) is `build/scratch/s9fix-rules/burn3/err.txt`. r0'
 and r1's is 194774-225688.
 
 **Kind:** none shipped. A correct fix would be a play change (the rollout model).
+
+### Item 3, replay 4 (coordinator-approved): the mechanism, and why there is still no clean fix
+
+Same manifest and lane. `MTG_TRACE_SOLVE=1 MTG_TRACE_SOLVE_TURN=6 MTG_TRACE_SOLVE_BOARD=1` prints Burn's board, hand
+and lives under every searched T6 decision inside the node's rollouts (and inside round-3 forecasts). Filtered output:
+`build/scratch/s9fix-rules/burn4/err.txt` (12,263 lines, ending at the same `rank=1 d4 r0=T16 r1=T8` node line).
+
+The three suspects, in order:
+1. **No usable draw in the hidden-info copy: NO.** `blindsearch::View` (AIEngine.cpp, `BlindInPlace` -> `nclib::BlindCopy`)
+   only reshuffles the unseen cards. The library is intact, and the rollouts draw real cards: Chandra's Incinerator,
+   Monastery Swiftspear, Chandra Torch of Defiance, Fiery Islet, Searing Blaze. The node does score ONE sampled order per
+   rank (one blind copy, one forecast). That matters below, but it is not the "nothing drawn" defect.
+2. **The late-turn default play aims burn at creatures: NO.** Past the window (T7+, `depth <= 0` -> `Solve(...,
+   GreedyPermit(HorizonLeaf))`, TurnSolver.cpp ~148503) Burn has nothing to aim. In the traced T6 boards Burn holds
+   Chandra, two Searing Blazes, Skewer and Swiftspear: no 1-mana face burn. It also has no mana to cast them (point 3).
+3. **Fireblast leaves Burn with no lands: YES. This is what starves the face-hit rollouts.** Of 1,548 traced T6 Burn
+   boards, **none holds a Mountain**. 1,127 are completely empty, and the rest hold only Incinerator, Swiftspear or a
+   freshly played Fiery Islet. Burn had exactly two Mountains at the T3 upkeep. In r0 EE enters its T3 at 9 and its T4 at
+   3 (replay 3). The 6 points between come from Burn's searched T4, which casts Fireblast (sacrifice two Mountains, 4
+   damage) plus Skewer. Every candidate in those passes scores `win=16` (no win), so the pick between them is made by the
+   graded no-win leaf (`tb`). That leaf prefers lower opponent life, so it picks the line that spends the whole mana base
+   to put EE at 3. After that Burn is landless and topdecking, with no castable face burn in its sampled draws. EE, at 3,
+   holds every blocker ("opp holds 4 of 4"), so the rollout never wins (r0 = T16).
+
+**Why r1 (our own face) scores T8 instead.** r1's searched turns also Fireblast (its T6 boards are landless too: life
+10-13, empty board). The difference is EE's lookahead behaviour. Its life stays at 9-15, so the race model attacks with
+the animated Presences and Wave (T7: `combat atk=3 ... us=1 them=9`). The attackers stay tapped through Burn's turn, and
+Burn's Incinerator connects; in some rollouts that closes by T8. So the self-hit's "win" comes from the opponent model
+racing, and the face hit's "no win" from the same model holding back at 3 life. The deciding asymmetry is the opponent
+model's hold-or-race choice, keyed on its own life. Burn's real draws are not involved.
+
+**Mechanism, stated once.** `TurnSolver::ChooseRealResolutionSuspendBurn` (TurnSolver.cpp ~136389) scores each rank
+with ONE `SimulateToEnd` win turn on ONE blind copy and ONE development forecast. It reads no graded leaf and no win
+probability, so "T8 in this one sample" strictly beats "no win in this one sample". The duel's own root decisions do not
+work that way: they score over the NC-K joint samples (K=8) and break no-win ties on the graded leaf / survival key
+(`leafeval::WinProbOn`, `MTG_DUEL_DEATH_RANK`). The node inherited the goldfish shape of the rebound node
+(`ChooseRealResolutionRebound`, just above it). In a duel, one sample's opponent behaviour decides it. In this sample,
+lowering EE's life makes EE stop attacking, so the line that damages EE looks worse. That is backwards under the USER's
+win-probability objective, and it rests on a single sample.
+
+**Why no fix is committed (and nothing is flagged on).**
+- The sound fix is to score the node the way the duel root scores. On a duel side: evaluate each rank over the same NC-K
+  samples, compare win probability (wins within the horizon across samples), and break ties with the published graded
+  leaf / survival key. That touches the K-sample plumbing in AIEngine / DuelRunner, and it changes play on every
+  suspend-burn (and rebound) arrival in duels. It needs a build, units, the recovery check and a held-out duel A/B. It
+  cannot be written and checked with syntax-only.
+- **Returning -1 (unsearched, rank 0 = face) on duel sides** would make this seq correct. It would also be a greedy pick
+  inside the search window, which the no-greedy hard rule forbids.
+- **A self-target prune** for the small set is ruled out by the USER (small-set decks keep self-target lines).
+- **Leaf-only change** (break the node's no-win ties on the leaf, and score a single sample's no-win with the
+  survival key): not enough here. r1 is a strict win-turn improvement (T8 < T16), not a tie.
+
+**Owed (for whoever takes it, with a build):** the duel K-sample / win-probability scoring for
+`ChooseRealResolutionSuspendBurn` and `ChooseRealResolutionRebound` (play change, default ON once the A/B passes).
+After it, S9__EE__MBurn__01 seq 42 should send the Bolt at EE's face. The node line here (`r0=T16 r1=T8`) is the
+regression repro. Separately, the T4 Fireblast that spends Burn's whole mana base on a no-win plateau is chosen by the
+graded no-win leaf's "lower opponent life" preference. That is the leaf's design, not a defect, but it is why every r0
+future is landless.
 
 ## Item 4. Oblivion Ring and Force of Vigor at the same Sol Ring (S9__Stompy__EE__01 seq 89-97)
 
