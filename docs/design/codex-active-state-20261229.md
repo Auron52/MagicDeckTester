@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 11:02 UTC. This is the short current-state index for
+Updated 2026-12-29 11:16 UTC. This is the short current-state index for
 [the original handoff](claude-to-codex-handoff-20261228.md), whose historical evidence
 and unresolved requirements remain authoritative. This workflow is **not complete**.
 
@@ -19,6 +19,59 @@ engine HOLD after completing development play/replay; its formal gate remains op
 No duplicate global owner, engine launch or shared push. ROOT holds the push lease.
 
 ## Running work and exact next transition
+
+**11:16 DonateD3 actual build now RUNNING, superseding the prepared-only paragraph:**
+ROOTrelease7f2070f4906983bb9c35672046003411e6547eb5363f2e4263e15bf7c3f3710a
+at fresh15,562,664KiB/globalPSI0 afterbackup740verified11:14:49. Exact command fromW2:
+`MTG_BUILD_JOBS=1 MTG_RSS_CAP_GB=6 bash /workspaces/MagicDeckTester/scripts/box_lane.sh --slots 1 --cap-gb 6 -- taskset -c 24 python3 -B /workspaces/MagicDeckTester/build/scratch/codex-donate-witness-build-revision3-20261229/run.py`.
+D3STARTED11:15:27.700243; outerbox1623648, actor1623660/start19130132/native17759.
+ROOTsolecompletion1393 actuallyyielded/waitverified, coversallwrapper/preflight exits.
+Ownedroot1623669/guard1623670 bothstart19130368; initialhostswap3423164. Currentfirst
+heavycompiler1623821/start19131758 (32buildactions); allactualownedchildrenCPU24.
+Source489unchanged andcapturedA5cd4d… remainsbound; NO Sactivation/recipechanges untilD3closes.
+RuntimeD3process SHA1bf32fc0334922811af2ffdb5dd42fe3cbced48a5702c2f8027bd4c48f6f1a36.
+Backup742 emittedverified_live11:15:55/waitconfirmed coversall13exactA5/D3/global/oldPW
+IDs andmarkers; ROOT1375/1378/1393 remainsole nativeconsumers. ProtectedoldPW untouched.
+No acceptedD3binary yet. Next strictnaturalclosure/source489/optimization/binary/
+guard review, then4uninstrumentedcontrol+4rootdiagnostic single-game equivalents,
+requiring actualwitnesscoverage beforecausalclaim. Tripleagentprepares NEWrunneronly;
+no engines/source/order/default/adoption authority. CanonicalA5continues unchanged.
+
+**11:14 current runtime supersedes the dated no-run sections below:**
+Canonical Triple attempt5 STARTED11:10:45.995945, providercommand0/guard0, analysis
+11:10:47.943924. Runner1621917/start19097744/native80924, ROOTsolecompletion1378
+actuallyyielded/waitverified (covers preflightmissingDONE too). Watch1621288/start19087333/
+native70831 andcompletion1621314/start19087450/native34748 emittedverified_live;
+ROOT1375 soledualrelay yielded/waitverified. Analysisroot1622219/guard1622220 both
+start19102391, actualPGOanalyzer1622254/start19102530. CPU20/discard1/canonical1000d5b20/
+seed20261230/all diagnostics unchanged. Sample577 at11:13:14 owned298200KiB/swap0/
+free15388484/globalPSI0/window-normal/gap.256s. RUN initialhostswap3423812.
+
+Activationcd4d454935620d6a55441a1cf24ff426bd695a0956d9675d0329bb74b1e906bc;
+ROOTrelease368a3012b00d0b1c7ac14eb7bdc7bb69e3750688e98984bf78c4bef34c81730e;
+NEWhistorye6849970b31d06219e6916567ac0df9947f5f3376e91e42125603aae69ef2c1e at
+S/imports/Triple-pressure-duration-gap-attempt5. R3PREPc2bf960d…/54pins, ROOTreview
+f9091102… andindependentb3b73dc… PASS. Exact15recipes changeONLYrunner38b462…/guard8ae089…;
+CPU20supervisor47ed196… stays unchanged. ROOT prospective policy e0d3bc0… accepts
+sampled OR1percent/10seconds, severe10/5 immediate, gap>=2seconds failclosed,
+finite0..100PSI, independentper-phase windows and unchanged immediateRAM/swap/liveness.
+A4canonical5closedpaths physicallyrelocated NEW S/relocated-oneworker-pressure-canonical-20261229-1106/
+35rawfiles/seal6533a8d…; ROOTrelocationreview5c32a2a…; A4archive76efccd… unchanged.
+
+DonateD3 code reviewed, build NOT YET released at this timestamp:
+proposal PREPfab7d1fe…/23artifacts and489W2source match; ROOTreview3e33cd2… plus
+Cursesindependentb5e58985… PASS. Runtime new `codex-donate-witness-build-revision3-20261229/`
+PREPARED b3d8fbdeb7d12943ec68294dd5ad46e00be735b1d2648540e735636eda1ebae8 binds11recipes
+and actualA5activation bytes separately from immutable A4/D2 failures. D3guardd5db4e…
+embeds exactsharedR3controllercac880… with cap6/floor10/fresh14/CPU24/compiler1/lane1.
+Next ROOT backupack/freshresources/release/canonicalbuild.sh mtg/nativewaiter; no simulators
+until strictbuilt/source/optimization/closure review. DO NOT change Sactivation or
+recipes until D3 closes, even if baseline completes; D3 final identity requires them.
+
+ROOT11:03:32 ownershipevent audited11:03:57: ACTIVEgoal/all4agents/exact6nativeIDs;
+next11:33:33/separate12:33:33. Backup11:04 ownership+2h audited; next11:24:11/separate13:04:11,
+readonlyrelay738 coversactualA5/exact10IDs and global/oldPW. Curses1076 relay actualheartbeat.
+All inheritedPW untouched. Currentcheckpointbc14db8c29 pushed. No fullbaseline acceptance yet.
 
 **11:02 current state supersedes the dated running/build/policy sections below:**
 D2 stopped at10:50:50.773 on GLOBAL someavg10=1.04/full=.92, owned1,911,820KiB,
