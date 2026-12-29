@@ -1,6 +1,51 @@
 # Claude → Codex handoff: deck landings
 
-## Current Codex ownership — 2026-12-29 00:50 UTC
+## Active Codex takeover — 2026-12-29 01:03 UTC
+
+This section supersedes the previous owner snapshot below. Original `/root` is
+**errored/inactive** according to `collaboration.list_agents`; the host reported an automatic
+cybersecurity-risk flag. The authorized work remains the ordinary game-simulator workflow;
+no safety restriction is bypassed. Active global owner is now **`/root/continuity_backup`**,
+concrete goal ACTIVE in conversation `01a2be48-92f5-7193-9cb1-96729168ff3c`, resuming the same
+unfinished objective: PW/Curses/Triple verification and landings, Coin follow-through, PRIMARY
+viewer, then authorized keep/mulligan work only after all five required decks have landed.
+
+- Replacement Codex spawn was rejected: **agent thread limit reached**. Existing same-Codex
+  `/root/curses_resume` explicitly acknowledged global backup coverage while retaining its own
+  Curses objective/freeze. It has verified tools and native timer1316224, ownership every20min
+  (next01:22:14), separate2h02:59:41; tracked receiptc9b7c166c. It takes over only if the new
+  global owner ends/inactive with unfinished work. Seed3 remains preparation-only and unexposed
+  to baseline game choices. No verified host-closure wake/continuation guarantee exists.
+- New owner's timer197 remains active, next01:14UTC. Dedicated owned watcher
+  `build/scratch/codex-continuity-takeover-20261229/watch.py`, PID **1477214**, native session
+  **3219**, yielded completion/notification cell **212**, was verified armed01:04:10UTC. It
+  watches exact PIDs/markers, audits ownership every20min (next01:24:10), and has a separate
+  recurring2h status event (next03:04:10). Original native watchers remain alive; root-only
+  tool cells are not assumed to wake the new owner.
+- Frozen combined candidate remains `ec9d10a70`, source
+  `037644499a78f317b5d940a61ad9590905fc5641`. **Do not mutate frozen r7 inputs.**
+  R7 BUILD.DONE is now `release=0 tests=0 identity=0`; validation1463189/native68895 remains live.
+  Build1463143 ended normally. Fresh focused/full/scenario/binary/source results are still owed.
+- Native positive wrapper1466698 ended with allzero bits at01:02:11:
+  `engine=0 complete=0 identity=0 assets=0 binaries=0 profile_absent=0`.
+  This proves the one old crashing seed10510013 completed on source037; it is not formal quality.
+- PW compact8/8 exact pairs PASS remains preserved. Cutoff chain ended
+  `compact=0 cutoff=1`; engine batch itselfrc0, parser rejected missing/duplicate global fork
+  summary. Inspect actual stderr/counters before any coverage or cutoff adoption claim. Original
+  receipts are immutable evidence, not a passing gate.
+- Preserve inherited PW738193/738218, old Triple mechanical1300244 and PRIMARY viewer749450;
+  all were alive at takeover. No cancellation, new engine, source change or PGO activation occurred.
+  PRIMARY unrelated `test/ref_bench.json`, seed3 handoff edit, untracked deck assets/build.lock/run4.pid
+  remain owned by others. Shared-branch push remains prohibited for subagents; prepare all remaining
+  reviewable work and use only private checkpoint branches within the inherited authorization.
+
+Next: arm/verify owned completion and2h watchers, inspect r7 validation and native-positive receipt,
+classify cutoff parser rejection, continue the prepared bootstrapPGO→final-source baseline profiles
+→PGOretraining if assets change→single formalquality/cost pool and required follow-ups. Five Colour
+remains an existing-deck shared-Oko regression arm with shipped profile/table inputs pinned; no new
+Five Colour Stage4 generation is inferred unless its checks open its own convergence loop.
+
+## Previous Codex ownership — 2026-12-29 00:50 UTC
 
 This section supersedes historical process/next-action snapshots below. Objective remains the
 full authorized workflow; no landing or formal gate is complete merely because a process started.
