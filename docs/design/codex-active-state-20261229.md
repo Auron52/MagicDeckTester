@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 07:50 UTC. This is the short current-state index for
+Updated 2026-12-29 08:11 UTC. This is the short current-state index for
 [the original handoff](claude-to-codex-handoff-20261228.md), whose historical evidence
 and unresolved requirements remain authoritative. This workflow is **not complete**.
 
@@ -51,8 +51,10 @@ Wrapper/controller/guard/training naturally closed. No abort or guard-death mark
 Never adopt r3: preserved as an explicitly superseded zero-game failed attempt.
 
 ROOT ownership timer1526885/start16718807 and global backup timer1477214/start15462477
-remain live. Latest ROOT07:03:33 and global07:04:11+independent2h were audited;
-next ROOT07:33:33/separate08:33:33, global07:24:11/separate09:04:11.
+remain live. Latest ROOT08:03:33 and global08:04:11 were audited with fresh ACTIVE
+goal and exact critical identities. Next ROOT08:33:33 ownership and separate2h;
+global08:24:11 ownership/separate09:04:11. Backup ACK08:10 verifies repository access
+and file-only relay645; no closed-host continuation claim.
 
 **Current transition:** ROOT independently reviewed and activates the isolated Curses
 next-big long-tail overlap after PGO PASS. Review receipt:
@@ -66,7 +68,7 @@ read-only fallback. No source/helper/recipe edits during run. Other high-cap wor
 H watches are armed: watch1564110/start17682669/native54887 and
 completion1564111/start17682669/native41258, ROOT sole native-consumer relay935,
 verified yielded/waited. H watch checks ownership every30min and independently2h;
-next07:44:11/separate09:14:11. Same-Codex continuity_backup acknowledges backup.
+next08:14:11/separate09:14:11. Same-Codex continuity_backup acknowledges backup.
 `watchers.verified.json` records identities. Active-session mechanisms only.
 
 Exact next command from absolute H cwd:
@@ -86,7 +88,7 @@ canonical analysis since07:16:19. Actual analyzer1564654 inherited CPUs20,21;
 scoring1000/1000 complete by07:23; all400 evidence outcomes emitted. At07:34
 the required40-game shed census remains active, ownswap0/noabort; latestguard4197
 records tree656216KiB/free15.55GiB. No baseline DONE/profile adoption yet.
-File-only public progress relay948 emits actual sampled facts every45sec, verified.
+File-only public progress relay976 emits actual sampled facts every45sec, verified.
 ROOT source/refsafe audit07:17 PASS; no unprotected new references.
 Measure exception rationale in activation: old8/cap4 success,12/cap4 failures and
 nominal cache424MiB vs1408MiB; current completion unproven. No inherited PW changes.
@@ -229,7 +231,7 @@ global08:04:11/separate09:04:11; H08:14:11/separate09:14:11.
 H07:44:11 event delivered by935 and ROOT audited07:44:34 with freshACTIVEgoal,
 all9 critical IDs live, guard6684/ownSwap0/noabort; backup event audited07:44:56.
 Latest census39/40 is a live one-core tail (PID1566346/start17743854); no DONE.
-Backup file-only640 is verified running; ROOT935/945 remain sole H native consumers,
+Backup file-only645 is verified running; ROOT935/945 remain sole H native consumers,
 public file-only relay976 replaced948, showing actual400/400 evidence and39/40census
 outcome counters every45sec; no engine/native-consumer change. Ended PGO relays735/846/909 were collected;
 no stale training process is expected live. ROOT timer695 remains active.
@@ -243,3 +245,48 @@ Read-only local Codex doctor found an ephemeral app server, no running persisten
 daemon and no systemd-run/at/crontab. CLI help is not proof of durable continuation;
 no daemon or duplicate CLI agent was started. **Keep the current turn active and
 advance dependent stages; never describe a background process as autonomous completion.**
+
+## Latest tail diagnosis and prepared review (08:11 UTC)
+
+Curses remains39/40 census at08:10, pendinggi29, engine1566346/start17743854
+using about one CPU; ownswap0/noabort/guard heartbeat live. No DONE/import/activation.
+A non-stopping5sec perf sample at08:02 recorded248 user-cycle samples/0lost;
+flat samples include breakpoint plan lookup17.64%, plan enumeration9.52% and
+action collection3.93%, plus mana enumeration. This is active search evidence,
+not proof of termination or a specific bug. No signals/settings/new engine. Receipt:
+`build/scratch/codex-curses-tail-profile-20261229/RECEIPT.json`, SHA256
+9bef17271ef6587417607268de12caa0740e7584edf54eb5645173d59df64c31.
+
+ROOT reviewed new formal-pool guard integration at
+`build/scratch/codex-formal-pool-guard-integration-proposal-20261229/`.
+PREPARATION SHA c6f6faeba6c7db380b5883dc2eac16b6784d79323788648a110e72f6d14df47a;
+47artifact hashes match.75 Python-only checks reported. New normalized allocation,
+private blocked child, independent resource/mutual-liveness guard and stable launcher
+identity replace the rejected inline observer. LAUNCH.DONE follows all reports;
+engine DONE alone is insufficient. CODE_REVIEW_PASS is conditional: independent
+review by curses_resume and isolated actual3-watcher handshake fixture by Triple
+author are pending. No real positive capture/generator/engine/activation.
+
+ROOT reviewed post-profile ordinary PGO proposal at
+`build/scratch/codex-postprofiles-pgo-proposal-20261229/`. PREPARED SHA
+8d2494f008018f4bbe7b631a9da5d3ede961caff6aafbe498e839f7d679b4ba1;
+15artifact hashes match,34 Python-only checks reported. It requires exact original
+archive, unchanged4294 physical code/test/scripts/build files plus dependencies,
+ROOT-reviewed3 closed baselines and one committed exact3-profile asset adoption.
+Historical validation scope stays explicit; fresh no-deck-args preview determines
+canonical counts, then ordinary ./build.sh pgo (never resume-use) verifies all
+training/per-game/source/allocator/profdata evidence and emits the formal adapter.
+Concrete resource supervision/continuity and actual adopted prerequisites remain
+absent; code review does not authorize a launch. Existing r4 prerequisite helper
+cannot be reused after adoption because it pins original assets/Triple absence.
+
+ROOT sole runtime owner/native consumers935/945; all agents remain active on their
+existing goals/timers and do not duplicate H. Next actual transition stays strict
+H full closure -> read-only N plan/ROOT acceptance -> sealed import -> fresh
+resource/continuity15recipe T activation -> canonical Triple baseline.
+
+Independent G review found a concrete unresolved gap: exact watcher identities are
+checked before reports but not again before final LAUNCH.DONE after potentially
+long report work. ROOT changed its review status to BLOCKED_CODE_REVIEW_FINDING;
+author is preparing a separate delta and harmless watcher-death-during-report
+fixture, preserving original47 artifacts. No runtime acceptance/activation.
