@@ -934,3 +934,81 @@ TEST_CASE("Planeswalkers cutoff certificate excludes terminal exits and reachabl
     q = s; FPutWalker(q, "Nicol Bolas, Dragon-God", 62, 5);
     CHECK_FALSE(FProv().FreeTurnImpossibleThisTurn(q)); // borrower: fail closed
 }
+
+#if !defined(_WIN32)
+namespace
+{
+struct FKillOnlyArmPin
+{
+    heurarm::Slot slot;
+    std::int8_t previous;
+    FKillOnlyArmPin(heurarm::Slot s, int value) : slot(s), previous(heurarm::t_arm[s])
+    { heurarm::t_arm[slot] = static_cast<std::int8_t>(value); }
+    ~FKillOnlyArmPin() { heurarm::t_arm[slot] = previous; }
+};
+struct FKillOnlyVerifyScope
+{
+    FKillOnlyVerifyScope() { TurnSolver::SetKillOnlyVerifyForTest(true); }
+    ~FKillOnlyVerifyScope() { TurnSolver::SetKillOnlyVerifyForTest(false); }
+};
+}
+
+TEST_CASE("Planeswalkers cutoff certificate positively arms the exact fork oracle")
+{
+    FKillOnlyArmPin kill(heurarm::LEAF_KILL_ONLY, 1);
+    FKillOnlyArmPin extra(heurarm::LEAF_KILL_ONLY_EXTRA, 1);
+    FKillOnlyArmPin nom2(heurarm::LEAF_KILL_ONLY_NOM2, 1);
+    GameState s = WithProv(FBase());
+    s.deck_has_extra_turn = true;
+    s.deck_free_turn_hand_intact = false;
+    s.uses_second_main = false;
+    s.players[0].lands_played_this_turn = 1;
+    s.players[0].library = Library{}; // Remove FBase's deliberately unknown Lightning Bolt.
+    s.opponent_library_dealt = true;
+    for (int i = 0; i < 20; ++i)
+    {
+        s.players[0].library.push_back(FCard("Forest", 100 + i));
+        s.players[1].library.push_back(FCard("Forest", 600 + i));
+    }
+    s.players[1].hand = {FCard("Forest", 502), FCard("Forest", 503),
+                         FCard("Lightning Bolt", 504), FCard("Lightning Bolt", 505)};
+    for (int i = 0; i < 2; ++i)
+    {
+        Permanent ours; ours.card = FCard("Forest", 1 + i);
+        ours.controller_index = ours.owner_index = 0; s.battlefield.push_back(ours);
+        Permanent theirs; theirs.card = FCard("Forest", 500 + i);
+        theirs.controller_index = theirs.owner_index = 1; s.battlefield.push_back(theirs);
+    }
+    FPutWalker(s, "Ral Zarek", 10, 4); // Nonlethal +1/-2 choices, no reachable -7 today.
+    REQUIRE(FreeTurnsOn());
+    REQUIRE(freeturn::RuleArmed(s));
+    REQUIRE(freeturn::FreeTurnMayFollow(s)); // The generic hand certificate must not bypass the PW gate.
+    REQUIRE_FALSE(freeturn::LockReachableThisTurn(s));
+    REQUIRE(M2FixModeFor(s) == 0);
+    REQUIRE_FALSE(FProv().MayOpenRestrictedSecondMain());
+    FKillOnlyVerifyScope verify;
+    for (int enabled : {0, 1})
+    {
+        CAPTURE(enabled);
+        FKillOnlyArmPin bound(heurarm::PW_KILL_ONLY_LOCK_BOUND, enabled);
+        CHECK(FProv().FreeTurnImpossibleThisTurn(s) == (enabled != 0));
+        TurnSolver::ClearPerGameCaches();
+        TurnSolver::KillOnlyTally tally;
+        const int result = TurnSolver::SimulateToEndForTest(s, 1, 8, s.turn_number, false, &tally);
+        CHECK(result == 9);
+        CHECK(tally.mismatches == 0);
+        CHECK(tally.bound == 0);
+        if (enabled != 0)
+        {
+            CHECK(tally.armed >= 1);
+            CHECK(tally.skipped >= 1);
+            CHECK(tally.verified >= 1);
+        }
+        else
+        {
+            CHECK(tally.armed == 0);
+            CHECK(tally.verified == 0);
+        }
+    }
+}
+#endif
