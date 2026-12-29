@@ -115377,7 +115377,35 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     if (!cont_axes_only && is_pre_combat && !HumanPlayActive())
     {
         const int ctrl = state.active_player_index;
+        // THE PAIN HALF NEEDS A GAIN ENGINE (MTG_SWEEP_AXIS_ENGINE_GATE, DEFAULT ON, =0 the old "armed is live";
+        // logs/duel/slow-merfolk-nck.md). TapPainSourcesIfUseful returns before tapping anything unless WE control a
+        // Purity (prevent_noncombat_to_self_gain) or a Tamanoa (noncreature_damage_lifegain), and pin 1 differs from the
+        // rule (-1) nowhere else (PainDeferQuery reads only pin 0). A duel side whose own list holds a pain land is
+        // ARMED (DuelChannel.cpp PrepareDuelState, OwnListArmsPainPay: the pain-aware payer), so every one of its
+        // searches emitted a "sweep anyway" variant that can never change a state: one wasted apply per base plan in
+        // every search, and -- because the NC-K exclusion round removes the base before its apply, so the post-apply
+        // dedup has nothing to skip the twin against -- a fresh NC-K candidate scored on all K worlds (18% of set9's
+        // scoring searches). The gate is a sound identity fold: an engine on the battlefield (any controller: a
+        // control change could hand it to us) or anywhere in our own reachable cards keeps the axis exactly as before.
         bool live = state.dmg_events_armed;
+        static const bool s_engine_gate = EnvOn("MTG_SWEEP_AXIS_ENGINE_GATE", true);
+        if (live && s_engine_gate)
+        {
+            auto engine = [](const Card& c)
+            {
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+                return d != nullptr && (d->params.noncreature_damage_lifegain || d->params.prevent_noncombat_to_self_gain);
+            };
+            bool reach = false;
+            for (const Permanent& pm : state.battlefield) { if (engine(pm.card)) { reach = true; break; } }
+            const Player& me = state.players[static_cast<std::size_t>(ctrl)];
+            for (std::size_t i = 0; !reach && i < me.hand.size(); ++i) { reach = engine(me.hand[i]); }
+            for (std::size_t i = 0; !reach && i < me.library.size(); ++i) { reach = engine(me.library[i]); }
+            for (std::size_t i = 0; !reach && i < me.graveyard.size(); ++i) { reach = engine(me.graveyard[i]); }
+            for (std::size_t i = 0; !reach && i < me.sideboard.size(); ++i) { reach = engine(me.sideboard[i]); }
+            for (std::size_t i = 0; !reach && i < state.exile.size(); ++i) { reach = engine(state.exile[i]); }
+            live = reach;
+        }
         if (!live && ResolveProvider(state).OpponentLifegainUseful(state, ctrl))
         {
             for (const Permanent& pm : state.battlefield)

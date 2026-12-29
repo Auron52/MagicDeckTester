@@ -5608,6 +5608,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         int n_bound = 0;   // candidates dropped by the sound bound (MTG_NCK_BOUND) before a full score
                         int n_rescored = 0;   // deciding no-win cells re-scored at a larger budget (MTG_NCK_RESCORE_NW)
                         long long extra = 0;
+                        // MTG_NCK_COMPLETENESS_PRICE's meter (log + pricing only): units and count of the restricted scoring searches.
+                        long long cell_units = 0, n_cells = 0;
                         const int n_prop = static_cast<int>(cand.size());
                         TurnSolver::SearchLine chosen = line;
                         int chosen_depth = searched_depth;
@@ -5702,6 +5704,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     vp_here ? m_profile.value_play.escalation_r : -1.0,
                                     /*allow_chain_tape=*/!m_in_rollout);
                                 extra += pb.Used();
+                                cell_units += pb.Used(); ++n_cells;
                                 fdepth[c][kk] = nck::t_fit_depth;
                                 if (c < csame.size() && kk < csame[c].size())
                                 {
@@ -5845,10 +5848,24 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             };
                             score(0);
                             // Budget-staged completeness rounds (see above).
+                            // THE COMPLETENESS ROUND'S PRICE (MTG_NCK_COMPLETENESS_PRICE, DEFAULT OFF until its A/B; logs/duel/
+                            // slow-merfolk-nck.md). The pool test above runs once per ROUND, but a round costs K proposal searches
+                            // plus K restricted cells per candidate it finds, so one round overshot the K-budget pool 13x
+                            // (R13__Stompy__Merfolk__00 r2 side B: pool 144,000 units, extra 1,929,404; 8 new candidates x 8 worlds).
+                            // On: a round starts only if the pool left can pay its K searches and one candidate's K cells, and it
+                            // ADMITS the new candidates the pool left can score on every world, the most-proposed first (then
+                            // discovery order); the rest are not candidates at this budget. A re-pricing: pool < 0 (unlimited)
+                            // never reads it, so every root plan stays findable, and a larger budget admits proportionally more.
+                            // The stage-2 vote (every proposal, the idle pass, the land twins) is untouched.
+                            static const bool s_comp_price = EnvOn("MTG_NCK_COMPLETENESS_PRICE");
                             for (;;)
                             {
                                 if (pool >= 0 && extra >= pool) { break; }
+                                const long long cell_est = n_cells > 0 ? std::max(1LL, cell_units / n_cells) : 0;
+                                if (s_comp_price && pool >= 0 && cell_est > 0
+                                    && extra + 2LL * static_cast<long long>(K) * cell_est > pool) { break; }
                                 const std::size_t before = cand.size();
+                                std::map<std::string, int> comp_votes;   // completeness proposals per new key (the admission order)
                                 for (int k = 0; k < K; ++k)
                                 {
                                     nck::InstallSample(k);
@@ -5878,9 +5895,26 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                         // handed a line by its scoring searches (FSLineWin returns none on a no-win).
                                         const std::string xk = nck::RootKey(xl, &views[static_cast<std::size_t>(k)]);
                                         if (add_cand(xk) && !xl.phases.empty()) { prop_lines.emplace(xk, xl); }
+                                        ++comp_votes[xk];
                                     }
                                 }
                                 if (cand.size() == before) { break; }   // no root plan left unscored on any sample
+                                if (s_comp_price && pool >= 0 && cell_est > 0)
+                                {
+                                    const long long left = pool - extra;
+                                    const long long per = static_cast<long long>(K) * cell_est;
+                                    const std::size_t afford = left > 0 ? static_cast<std::size_t>(left / per) : 0;
+                                    std::stable_sort(cand.begin() + static_cast<std::ptrdiff_t>(before), cand.end(),
+                                                     [&](const std::string& a, const std::string& b)
+                                                     { return comp_votes[a] > comp_votes[b]; });
+                                    if (cand.size() - before > afford) { cand.resize(before + afford); }
+                                    if (s_fd_trace || s_nck_trace)
+                                    {
+                                        std::fprintf(stderr, "[nc-k]   completeness price: left=%lld cell=%lld admit=%zu\n",
+                                                     left, cell_est, cand.size() - before);
+                                    }
+                                    if (cand.size() == before) { break; }   // the pool cannot score one more candidate
+                                }
                                 ++rounds;
                                 score(before);
                             }
