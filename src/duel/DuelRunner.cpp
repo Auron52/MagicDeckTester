@@ -5093,8 +5093,22 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
                 const int num = kProjBase + p.card.m_number;
                 if (std::find(fc.start.begin(), fc.start.end(), num) != fc.start.end()) { fc.start_lands.push_back(num); }
             }
+            // MANA-CREATURE COUNTERFACTUALS (DuelChannel.h Forecast::start_mana; MTG_DUEL_FC_MANA_CF, DEFAULT ON): Y's
+            // nontoken mana creatures in the starting view, read by the same set-keyed maker as the lands.
+            if (FcManaCfOn())
+            {
+                for (const Permanent& p : st0.battlefield)
+                {
+                    if (p.controller_index != 0 || p.card.IsLand() || p.is_token || !(p.card.IsCreature() || p.is_animated))
+                    { continue; }
+                    const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+                    if (d == nullptr || d->tmpl != CardTemplate::ManaDork) { continue; }
+                    const int num = kProjBase + p.card.m_number;
+                    if (std::find(fc.start.begin(), fc.start.end(), num) != fc.start.end()) { fc.start_mana.push_back(num); }
+                }
+            }
             // DUEL HIDDEN HAND H3: the same maker carries a line's hand entries (applied after the determinisation).
-            if (!fc.start_lands.empty() || (fc.det_hand_on && HandCfOn()))
+            if (!fc.start_lands.empty() || !fc.start_mana.empty() || (fc.det_hand_on && HandCfOn()))
             {
                 if (!yai) { yai = std::make_shared<const AIEngine>(*Y.ai); }
                 auto base_st = std::make_shared<const GameState>(st0);

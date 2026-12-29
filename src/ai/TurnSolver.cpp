@@ -145634,9 +145634,11 @@ TurnSolver::SearchLine TurnSolver::FullSearchLineHybrid(const GameState& state, 
                 // COMMON FIDELITY FLOOR (NcK.h; MTG_NCK_COMMON_FIDELITY's re-score sets it, 0 otherwise = unchanged):
                 // run the pass at least as deep as the sample's deepest rival pass, never deeper than the probe. The
                 // overrun ceiling and the step-shallower retry below still bound it. Outermost hybrid search only.
+                // The deciding-cell re-score (MTG_NCK_RESCORE_FIDELITY) may take the floor past the probe's depth, up to
+                // this search's own depth (NcK.h FloorFitDepthPast); otherwise exactly FloorFitDepth.
                 if (nck::t_fsh_nest == 1 && g_rollout_nest == 0)
                 {
-                    dpass = nck::FloorFitDepth(dpass, dtop, nck::t_fit_floor);
+                    dpass = nck::FloorFitDepthPast(dpass, dtop, depth, nck::t_fit_floor);
                 }
                 static const bool s_p12_fit_trace = EnvOn("MTG_P12_FIT_TRACE");   // P12 diagnostic, print-only
                 if (s_p12_fit_trace)

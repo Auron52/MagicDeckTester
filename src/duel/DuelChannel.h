@@ -1124,6 +1124,13 @@ struct Forecast
     // W3-LDF (above): the forecast side's NONTOKEN lands on the starting board (projection numbers) and the lazy
     // set-keyed counterfactual. Empty / null unless "develop_alt" is on.
     std::vector<int> start_lands;
+    // MANA-CREATURE COUNTERFACTUALS (MTG_DUEL_FC_MANA_CF, DEFAULT ON; logs/duel/s8fix-vote.md item 4): the forecast side's
+    // NONTOKEN mana creatures (CardTemplate::ManaDork) on the starting board. A lookahead line in which one of them is gone
+    // (it chump-blocked our attack, our removal hit it) reads the removal counterfactual exactly as a line that removed a
+    // land does: the forecast replayed without everything the line removed. Before this the forecast kept casting what
+    // that creature's mana paid for (S8__Stompy__Merfolk__02 seq 45: Merfolk's all-in attack forced Stompy to chump with
+    // both mana elves, and the forecast still hard-cast the Craterhoof their mana paid for). Empty unless "develop_alt".
+    std::vector<int> start_mana;
     std::shared_ptr<const ForecastRemovalAlt> removal;
     // W3-HOLD H5: the counter counterfactuals of `turns` (above); null unless "develop_alt" is on with lazy alternatives
     // (MTG_DUEL_ALT_LAZY, default on) -- then a returned counter falls back to the H3 struck model.
@@ -1150,6 +1157,7 @@ struct CfRead
     const void* id = nullptr;
     long long units = 0;
 };
+bool FcManaCfOn();   // MTG_DUEL_FC_MANA_CF (Forecast::start_mana), DEFAULT ON
 const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const Forecast& fc,
                                                        std::vector<int>* removed_nums = nullptr, CfRead* read = nullptr);
 // FCOST R1 (logs/duel/forecast-cost.md R1; MTG_FCAST_CF_CHARGE, DEFAULT OFF until its A/B and the USER's call): a
