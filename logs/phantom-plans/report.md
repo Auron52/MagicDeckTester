@@ -1,12 +1,11 @@
 # PHANTOM plans: mechanism census and candidate folds (2026-12-28)
 
-Status: **WIP.** The corrected measured Release binary is
-`build/scratch/phantom/mtg.ph2`; its oracle census, held-out play A/B and full
-smoke/regression gate completed. A later source guard (`cee9f7345`) for Gamble
-and graveyard shufflers has not been built or remeasured yet. Cantrips smoke
-gi29's depth-8 replay is running, and the PHANTOM branch is outside the push
-queue while another session lands. The measurements and outstanding checks are
-described below.
+Status: **WIP.** The guarded Release binary is
+`build/scratch/phantom/mtg.ph4`. Its paired oracle census and focused tests
+passed; the fresh held-out A/B is running. The full smoke/regression gate below
+predates the last soundness guards. Cantrips smoke gi29's depth-8 replay is
+running, and the PHANTOM branch is outside the push queue pending validation.
+The measurements and outstanding checks are described below.
 
 ## Rebased landing sweep (2026-12-29)
 
@@ -186,13 +185,25 @@ also declines when a graveyard shuffler is already on the battlefield or when
 the subset or a possible drawn ritual sacrifices a creature (Culling the Weak
 can sacrifice a shuffler cast earlier in the same plan). A surge-cost ritual
 also declines because its printed cost is not a safe reachability threshold.
-These guards and the corrected Hinata
-coverage are newer than the measurements above and await build and census.
+These guards are newer than the earlier measurements above; Hinata still needs
+paired oracle coverage.
 An untapped filter or ramp-filter source also declines the entire fold: its
 conversion can turn one floating ritual mana into two units, so the flat
 start-board pool is not an upper bound even for the amount test. The earlier
 guard had skipped only the fold's colour test. A focused Cascade Bluffs case
-now checks this conservative decline; it too awaits build and remeasurement.
+checks this conservative decline.
+
+The guarded `mtg.ph4` build passed ten focused PHANTOM cases (271 assertions)
+and the storage-lands interaction case (90 assertions). The fresh paired oracle
+light census (`ph4-light-{off,on}`, five decks × 40 games, seed 7310001) has
+PHANTOM 5,425→4,393 (−1,032, 19.0%), ENUM-GAP 45→45 and ORACLE-GAP 42→49.
+APPLY-DROP-ORDER is 10→17; no new class appeared. The seven extra oracle gaps
+are all Beasts gi33, whose on-arm board and hand are absent from the off-arm
+flags. The extra drop-order reports are Cyclone gi22 and gi30 on similarly
+changed boards. The fold-off counts and decision totals exactly match the
+previous corrected-source baseline. The three-deck heavy pair is unchanged in
+both arms: 496 decisions, PHANTOM 218, ENUM-GAP 4 and APPLY-DROP-ORDER 18.
+The paired reports are `cmp4-light.txt` and `cmp4-heavy.txt`.
 
 ## Baseline mechanism census
 
@@ -220,6 +231,12 @@ to diagnose at its admission site; the same-land observation alone does not
 explain the larger group. The narrowed heavy pair excludes Snow, so this
 count says nothing about the earlier Scrying Sheets flags.
 
+In the corrected light on-arm flags, 319 Myriad rows and 317 Contested Cliffs
+rows each come from ten distinct board-and-hand states. Three of the ten Cliffs
+states have Cavern of Souls on the board, whose creature-only coloured mana
+cannot pay the fight activation. This may explain those rows; the other
+decisions still need an admission-site trace before a fold.
+
 ## Admission sites and candidate
 
 - `SubsetRitualPhantom` in `TurnSolver.cpp`, called at both the greedy solve and plan enumeration subset gates, declines only when a ritual cannot be funded from an optimistic supply bound, or its fixed-colour float cannot pay the plan's other coloured pips. It includes possible library/hand funders after a draw; unfamiliar effects decline the fold through `ritual_fold_inert` in `CardDatabase.cpp`. Flag: `MTG_RITUAL_PHANTOM_FOLD`, default on in the candidate.
@@ -230,12 +247,12 @@ All three are subset admission changes; they do not add payer branches or cast o
 
 ## Verification status
 
-The focused PHANTOM and storage-lands units, the 992-case regression unit gate,
-the corrected-source oracle census, and the held-out play A/B completed. The
-changed-game audit and all but one required depth-8 replay completed; Cantrips
-smoke gi29 is still running. After the next shared-branch landing, PHANTOM needs
-the queue-head rebase and validation, then ground-truth acceptance and a fresh
-primary reference check before landing.
+The guarded-source focused units and paired oracle census completed. The
+earlier corrected source passed its 992-case regression unit gate, held-out
+play A/B, full game gate and all but one required depth-8 replay; Cantrips
+smoke gi29 is still running. The guarded held-out A/B is running. Before
+landing, PHANTOM needs the queue-head validation and changed-game audit,
+ground-truth acceptance and a fresh primary reference check.
 
 ## Candidate census result (2026-12-28, 21:59 UTC)
 
