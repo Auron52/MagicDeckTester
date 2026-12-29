@@ -141809,6 +141809,17 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
         if (tie_scan_here) { tie_scan.emplace_back(tail.win_turn, PlanActionKeys(p)); }
         if (bp_root && FsRootDumpTurn() == state.turn_number) { FsDumpPlan("tail", p, tail.win_turn); }
         FDTRACE_OPT(p, tail.win_turn, best.win_turn, 'p');
+        // MTG_LIFE_TWIN_TRACE (print only): an equal in-horizon win at the pass root, and the twin records it was read
+        // against.
+        if (life_tie_root && tail.win_turn == best.win_turn && tail.win_turn <= max_turns && lifetwin::TraceOn())
+        {
+            std::fprintf(stderr, "[life-twin] fs T%d win=%d cand{land=%s lost=%d casts=%d drops=%d dug=%d key=%s} "
+                         "best{valid=%d lost=%d casts=%d drops=%d dug=%d} same_key=%d life_tie=%d\n",
+                         state.turn_number, tail.win_turn, p.land_to_play.c_str(), p_life_lost, p_casts, p_drops ? 1 : 0,
+                         p_dug ? 1 : 0, lifetwin::SpellsKeyText(p, state).c_str(), best_twin_valid ? 1 : 0,
+                         best_twin.life_lost, best_twin.casts, best_twin.drops ? 1 : 0, best_twin.dug ? 1 : 0,
+                         p_tkey() == best_twin.key ? 1 : 0, life_tie() ? 1 : 0);
+        }
         if (tail.win_turn < best.win_turn || idh_tie_wins(tail.win_turn) || drop_tie_wins(tail.win_turn)
             || prog_tie_wins(tail.win_turn))
         {
@@ -149258,6 +149269,9 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         long long remaining_at_start = budget ? budget->Remaining() : LLONG_MAX;
         // The combat-pin share's per-pass cache: a base candidate's post-apply state, by index.
         std::unordered_map<int, GameState> cp_cache;
+        // ...and whether that base's apply dug (g_apd_last_dug): a sharing variant applies nothing itself and made the
+        // base's plays, so its life-twin record takes the base's realised dig (s9fix-life2 item 2).
+        std::unordered_map<int, bool> cp_dug;
         // ...and that base's post-apply dedup-key PREFIX (BuildDedupKeyBeforeLandSearchPins), filled
         // the first time the base's own key is built: a sharing variant's state differs from the base's
         // only in the land-search pins, so its key is the prefix plus FoldLandSearchStatePins.
@@ -150474,7 +150488,12 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             if (is_pre_combat && !cp_base_of.empty() && cp_base_of[cp_i] >= 0)
             {
                 const auto it = cp_cache.find(cp_base_of[cp_i]);
-                if (it != cp_cache.end()) { cp_shared = &it->second; }
+                if (it != cp_cache.end())
+                {
+                    cp_shared = &it->second;
+                    const auto dit = cp_dug.find(cp_base_of[cp_i]);
+                    if (dit != cp_dug.end()) { root_dug = dit->second ? 1 : 0; }
+                }
             }
             GameState copy = cp_shared != nullptr ? *cp_shared : state;
             // Make g_bp_cands_last describe THIS apply (same reset FSLineWin does, same reason).
@@ -150555,6 +150574,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                         && g_bp_latent9_last == latent9_before)
                     {
                         cp_cache.emplace(static_cast<int>(cp_i), copy);
+                        cp_dug[static_cast<int>(cp_i)] = root_dug > 0;
                         g_cpshare_cached.fetch_add(1, std::memory_order_relaxed);
                     }
                 }
@@ -151260,6 +151280,19 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             // DEFAULT ON (a correctness fix to a tie-break key); MTG_DROPPED_LOSES_TIE=0 restores the declared value.
             else if (DroppedLosesTieOn() && root_drops != pass_best_drops) { better = !root_drops; }
             else { better = plan.value > pass_best.value; }
+            // MTG_LIFE_TWIN_TRACE (print only): the two life-twin records this equal-win-turn comparison read.
+            if (twin_tie && pass_has_best && win_turn == pass_best_win && lifetwin::TraceOn())
+            {
+                const lifetwin::RootCost tc = twin_cost(plan, own_after, root_drops, root_casts, root_dug);
+                const lifetwin::RootCost tb = twin_cost(pass_best, pass_best_own, pass_best_drops, pass_best_casts, pass_best_dug);
+                std::fprintf(stderr, "[life-twin] swl T%d sub=%d win=%d cand{land=%s own=%d lost=%d casts=%d drops=%d dug=%d key=%s} "
+                             "best{land=%s own=%d lost=%d casts=%d drops=%d dug=%d key=%s} tb=%lld/%lld order=%d better=%d\n",
+                             state.turn_number, sub_depth, win_turn, plan.land_to_play.c_str(), own_after, tc.life_lost, tc.casts,
+                             tc.drops ? 1 : 0, root_dug, lifetwin::SpellsKeyText(plan, state).c_str(),
+                             pass_best.land_to_play.c_str(), pass_best_own, tb.life_lost, tb.casts, tb.drops ? 1 : 0,
+                             pass_best_dug, lifetwin::SpellsKeyText(pass_best, state).c_str(), leaf_tb, pass_best_tb,
+                             twin_order(), better ? 1 : 0);
+            }
             if (better)
             {
                 pass_best_win = win_turn;

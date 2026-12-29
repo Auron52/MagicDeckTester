@@ -33,6 +33,7 @@
 // FSLineWin pass root, the K-sample vote's exact-tie order). One shared reader here (coding-conventions rule 4).
 #include "NcK.h"
 #include "TurnSolver.h"
+#include "../cards/CardDatabase.h"
 #include "../core/EnvFlags.h"
 #include "../core/GameState.h"
 #include <algorithm>
@@ -75,6 +76,17 @@ inline bool PoolOn()
     return on;
 }
 
+// A hand or library card's land-ness. Read off its DEFINITION: a hand / library Card is a name-only placeholder
+// (DeckLoader::MakePlaceholder) whose own type masks are EMPTY, so `c.IsLand()` is false for every real hand land.
+// (s9fix-life2 items 1 and 3: that made every Aura on a land still in hand or library -- Wild Growth / Utopia Sprawl on
+// the Temple Garden or the Forest just played, or on the land a fetch finds -- keep its card number in the key, so a
+// paid shock + Wild Growth and a basic + Wild Growth were never twins at any of the three sites. The unit test's cards
+// carried their full definitions, which hid it.) A card the database does not know keeps its own masks.
+inline bool ZoneCardIsLand(const Card& c)
+{
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+    return d != nullptr ? d->card.IsLand() : c.IsLand();
+}
 // Card number `n` is a land of the side's own (battlefield, hand or library) on `root`.
 inline bool OwnLand(const GameState& root, int n)
 {
@@ -85,17 +97,17 @@ inline bool OwnLand(const GameState& root, int n)
         if (q.card.m_number == n) { return q.controller_index == me && q.card.IsLand(); }
     }
     const Player& pl = root.players[static_cast<std::size_t>(me)];
-    for (const Card& c : pl.hand) { if (c.m_number == n) { return c.IsLand(); } }
+    for (const Card& c : pl.hand) { if (c.m_number == n) { return ZoneCardIsLand(c); } }
     for (std::size_t i = 0; i < pl.library.size(); ++i)
     {
         const Card& c = pl.library.RawAt(i);
-        if (c.m_number == n) { return c.IsLand(); }
+        if (c.m_number == n) { return ZoneCardIsLand(c); }
     }
     return false;
 }
 
 // The plan's plays this turn with the mana base taken out (see the header). Order-free over the actions.
-inline std::uint64_t SpellsKey(const TurnSolver::Plan& p, const GameState& root)
+inline std::string SpellsKeyText(const TurnSolver::Plan& p, const GameState& root)
 {
     std::vector<std::string> toks;
     toks.reserve(p.actions.size());
@@ -131,7 +143,19 @@ inline std::uint64_t SpellsKey(const TurnSolver::Plan& p, const GameState& root)
     list("sac", p.sac_pins);
     list("refl", p.reflect_targets);
     for (const std::string& s : toks) { k += " + "; k += s; }
-    return static_cast<std::uint64_t>(std::hash<std::string>{}(k));
+    return k;
+}
+inline std::uint64_t SpellsKey(const TurnSolver::Plan& p, const GameState& root)
+{
+    return static_cast<std::uint64_t>(std::hash<std::string>{}(SpellsKeyText(p, root)));
+}
+// MTG_LIFE_TWIN_TRACE (print only, default off): each site prints the two records it compared, so a twin that did not
+// pair can be read off a replay (which field differed). Set9 S9__EE__Stompy__02 seq 31 (SolveWithLookahead: two exactly
+// tied `spells[Wild Growth]` plans, Temple Garden paid vs Forest, and the paid one kept the tie) is why it exists.
+inline bool TraceOn()
+{
+    static const bool on = EnvOn("MTG_LIFE_TWIN_TRACE");
+    return on;
 }
 
 // What a root plan realised at its apply, for the twin test. `casts` < 0 = not measured: never a twin.

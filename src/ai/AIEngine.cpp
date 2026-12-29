@@ -6138,6 +6138,13 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     rc.drops = tl.root_drops > 0;
                                     rc.casts = tl.root_casts;
                                     rc.dug = tl.root_dug;
+                                    if (lifetwin::TraceOn())   // MTG_LIFE_TWIN_TRACE (print only)
+                                    {
+                                        std::fprintf(stderr, "[life-twin] vote T%d c=%zu land=%s lost=%d casts=%d drops=%d dug=%d key=%s\n",
+                                                     state.turn_number, i, tl.phases.front().plan.land_to_play.c_str(),
+                                                     rc.life_lost, rc.casts, rc.drops ? 1 : 0, rc.dug ? 1 : 0,
+                                                     lifetwin::SpellsKeyText(tl.phases.front().plan, views[0]).c_str());
+                                    }
                                     twin_rc.push_back(rc);
                                 }
                                 if (lifetwin::PoolOn()) { lifetwin::PoolTwins(agg_vals, twin_rc); }
