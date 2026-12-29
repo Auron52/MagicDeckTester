@@ -1877,5 +1877,25 @@ the searched pair-now alternative on 300 standard and 150 2HG seeds.
 Every win turn tied. Relative to the inherited order, the rank arm's
 CPU ratios were 1.080 / 0.959 and the pair arm's were 1.255 / 1.091;
 work changed by at most 0.8%. The focused pair-order scenario passed
-27 assertions. Both amendments remain default OFF pending a disjoint
-larger check and a CPU verdict, especially for the searched pair arm.
+27 assertions.
+
+The disjoint 1,000-standard / 500-2HG three-arm check then found no
+slower game. The rank arm tied all standard turns and was one turn
+faster in 2HG, with CPU ratios 0.988 / 0.990. The pair arm had exactly
+the same win turns as the rank arm, but CPU ratios 1.130 / 1.171 versus
+the inherited base. The rank amendment clears the paired validation
+bar; the searched pair alternative remains OFF pending the USER's CPU
+tradeoff decision.
+
+## 119. Burn: straight Blood-first retested against the condition
+
+On the current CAST source, `MTG_BURN_BLOOD_STRAIGHT` was compared with
+the enabled conditional Blood-before-Blaze rule while cross-main
+Eidolon-last stayed ON and narrow Light Up stayed OFF. Two disjoint
+1,000-standard / 500-2HG paired sets each tied every win turn: 2,000
+standard and 1,000 2HG pairs total. Work was flat, and CPU ratios were
+1.002 / 1.000 in the first set and 0.988 / 0.998 in the holdout.
+The historical 2HG 1/1 seed 11671355 gi1354, which once lost a turn
+under unconditional Blood-first, now tied T6 in both arms. The 3/3
+seed 11670487 gi486 tied T5. The straight rule remains a default-OFF
+trial until the USER reviews this replacement of the condition.

@@ -98,6 +98,14 @@ Blood cannot kill alone, else Searing Blaze > Searing Blood} > Skullcrack > Ligh
 ON PENDING THE USER (see "Defaults"). (The first A/B's `o1b` / `o123b` measured the UNCONDITIONAL form; the
 conditional form is `...c` in the follow-up.)
 
+**Current-source retest, 2026-12-29:** a new straight Blood-first arm tied
+the conditional arm in two disjoint 1,000-standard / 500-2HG paired sets
+(3,000 total paired games), with flat work and CPU. The old 1/1 seed
+11671355 gi1354 now tied T6 in both arms. This does not erase the older
+trace above; it shows that the current source no longer reproduces that
+one-turn loss. The USER's choice between straight and conditional is
+pending.
+
 ### Trial: Eidolon last across BOTH mains (`MTG_BURN_EIDOLON_LAST`)
 
 "Eidolon is the turn's last cast" holds within each main (rank 40). Across mains, an Eidolon cast in main
