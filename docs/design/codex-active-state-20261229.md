@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 07:17 UTC. This is the short current-state index for
+Updated 2026-12-29 07:35 UTC. This is the short current-state index for
 [the original handoff](claude-to-codex-handoff-20261228.md), whose historical evidence
 and unresolved requirements remain authoritative. This workflow is **not complete**.
 
@@ -75,7 +75,9 @@ Canonical1000/d5/seed20261229/all diagnostics unchanged; no false small-lane cla
 H runner1564562/start17694290/native50468 is live; ROOT relay945 is sole native
 consumer, verified yielded/waited. STARTED07:16:18, staged provider command0/guard0;
 canonical analysis since07:16:19. Actual analyzer1564654 inherited CPUs20,21;
-resource sample07:16:42 tree279584KiB/free15.66GiB, no abort;100/1000 at07:17.
+scoring1000/1000 complete by07:23; all400 evidence outcomes emitted. At07:34
+the required40-game shed census remains active, ownswap0/noabort; latestguard4197
+records tree656216KiB/free15.55GiB. No baseline DONE/profile adoption yet.
 File-only public progress relay948 emits actual sampled facts every45sec, verified.
 ROOT source/refsafe audit07:17 PASS; no unprotected new references.
 Measure exception rationale in activation: old8/cap4 success,12/cap4 failures and
@@ -116,6 +118,14 @@ against the changed assets. `build/scratch/codex-decks-formal-quality-20261228/`
 contains an **uninvoked** 10,050-game quality/cost pool (9,600 quality +450 cost),
 one Hinata cost arm and complete-inventory checks. Cost must be <=0.65 Hinata,
 every slower case recovered at b80/b320/d8b0, and per-deck aggregate net<=0.
+New UNACTIVATED shared-pool wrapper/inventory proposal:
+`build/scratch/codex-formal-pool-runner-proposal-20261229/HANDOFF.md`.
+Independent literal9612/10050 inventory contract has10 engine-free checks PASS,
+including coordinated trimming/field drift. Source148 physical files and26 template
+references pinned. Capture rejects missing/fake ordinary final-profile PGO.
+Runtime launch.draft.py is explicitly NOT ACCEPTED pending ROOT guard integration:
+its inline observer lacks ownedRSS+swap/ownedSwap/PSI and mutual-liveness/arm-before-exec.
+No generator, positive profile capture, pool engine, release or adoption occurred.
 Final profile-backed Codex sweeps, per-deck 24K5c2, miner/labels/GT/viewer gates,
 registration/PGO lineage, landing/push and PRIMARY viewer verification remain owed.
 FiveColour existing apparatus stays pinned unless a demonstrated defect requires work.
@@ -172,14 +182,23 @@ build.lock and run4.pid. Exact raw user deck/benchmark originals were copied wit
 metadata under `build/scratch/codex-primary-shared-refresh-20261229/user-originals/`,
 receipt user-originals.json. Originals remain unchanged. Curses/PW list contents match
 candidates after CRLF normalization, but check for new edits before landing.
+07:21 fresh scan found benchmark SHA changed to
+`c3881193ecb4f7d70ab178b974dcd797c24064254fac0d4a05f1ca8b28403ebb`;
+source left untouched and new metadata-preserving snapshot added under user-originals,
+receipt preservation-updates.jsonl. All three raw user deck hashes remain unchanged.
+Shared remote still65d037567f at07:21.
 Reference files are commit-only; promptly protect any new viewer references on origin.
 
 Native ownership timers check at most30 minutes, with independent two-hour timers
-and completion waiters. ROOT06:33:33 owner AND separate two-hour events inspected
-06:34:10, goal reverified ACTIVE; inherited PW passed900/1000 and noDONE.
-Next ROOT07:03:33/separate08:33:33; backup07:04:11 (also separate two-hour);
-PGO phase06:53:48 (also separate two-hour), whose actual fire must be inspected.
-They and the acknowledged standby are verified **active-session mechanisms only**.
+and completion waiters. ROOT07:33:33 event audited07:34:05 with fresh ACTIVEgoal,
+all9 exact ROOT/global/oldPW/H runner/watch/completion/supervisor/guard IDs live;
+all4agents running. Independent backup relay delivered same ROOT event07:33:54.
+Latest global07:24:11 event audited07:24:28. Next ROOT08:03:33/separate08:33:33;
+global07:44:11/separate09:04:11; H07:44:11/separate09:14:11.
+Backup file-only637 is verified running; ROOT935/945 remain sole H native consumers,
+public relay948 actualfacts every45sec. Ended PGO relays735/846/909 were collected;
+no stale training process is expected live. ROOT timer695 remains active.
+These and the acknowledged standby are **active-session mechanisms only**.
 
 Closed-conversation continuation was tested and **is unavailable on this host**.
 The supplemental hourly task actually ran05:52:29–05:53:26 in a separate ChatGPT
