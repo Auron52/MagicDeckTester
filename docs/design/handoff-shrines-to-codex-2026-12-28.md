@@ -74,6 +74,10 @@
 
 - At 06:20 UTC the owner 30-minute timer fired and was rearmed in yielded cell `1259`; the separate two-hour timer remains cell `951`. Held-out engine PID `1894663` has completed 195/199 jobs and is CPU active on four slow tails; completion waiter `892` remains active. Perf compiler PID `1896603` is CPU active at ~4.6 GB RSS, still compiling `TurnSolver.cpp`; build waiter `1114` remains active. Full test build PID `1886349` has reached object 114/435, waiter `985` active. With MemAvailable ~1.5 GB, I temporarily sent `SIGSTOP` to its current compiler child **PID `1901240`** (`test_walls_cards.cpp`), confirmed state `T`; resume with `kill -CONT 1901240` when the perf object finishes or the held-out batch releases memory. This avoids three compilers/engine processes growing together. The static viewer audit (`--no-sweep`) passed its 33-card decision mapping; live sweep remains pending.
 
+- At 06:24 UTC the separate two-hour long-run timer fired and was rearmed in yielded cell `1269`; the owner 30-minute timer is cell `1259`. Held-out engine PID `1894663` is CPU active with 196/199 results, waiter `892`. Perf compiler PID `1896603` remains CPU active on its large `TurnSolver.cpp` object (~4.6 GB RSS), waiter `1114`. Full test build PID `1886349` remains active at object 114/435, with child `1901240` intentionally paused (`T`) until memory improves, waiter `985`. MemAvailable ~1.6 GB; no duplicate job started.
+
+- The live viewer decision audit is queued behind held-out on the heavy lock: shell PID `1902567`, flock PID `1902569`, session `28563`, completion waiter cell `1284`, command `python3 scripts/audit_viewer_decisions.py decks/Shrines/Shrines.cod decks/Shrines/Shrines.profile.json 9301 20 12`, log `shrines-land/logs/shrines/viewer_audit17.log`. It will start when held-out exits; do not start another engine job then.
+
 From the Claude session that analysed Cipher, Panglacial Ramp and Shrines. Written 20:20 UTC. Everything that session was running
 is stopped. Read `CLAUDE.md` first; its rules apply to you too.
 
