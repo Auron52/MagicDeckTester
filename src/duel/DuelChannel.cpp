@@ -2106,7 +2106,7 @@ bool LeafExposureOn()
 {
     // S8 item 2: a VALUATION (the order of the leaf's keys), so the USER's call: DEFAULT OFF, =1 on.
     static const bool env = EnvOn("MTG_DUEL_LEAF_EXPOSURE");
-    return env;
+    return heurarm::Flag(heurarm::DUEL_LEAF_EXPOSURE, env);   // per-job arm (manifest "flags")
 }
 
 int LeafClockHorizon()
@@ -2115,7 +2115,9 @@ int LeafClockHorizon()
     // 0 (DEFAULT, unset) = off, N > 0 = the horizon in the attacker's turns. A unit test pins it via t_leaf_clock_horizon.
     if (t_leaf_clock_horizon >= 0) { return t_leaf_clock_horizon; }
     static const int env = std::max(0, EnvInt("MTG_DUEL_LEAF_CLOCK_HORIZON", 0));
-    return env;
+    // Per-job arm MTG_DUEL_LEAF_CLOCK_H6 (a boolean manifest lever): unset keeps the env value; on = the env horizon,
+    // or 6 when the env leaves it off; off = 0.
+    return heurarm::Flag(heurarm::DUEL_LEAF_CLOCK_H6, env > 0) ? (env > 0 ? env : 6) : 0;
 }
 
 static bool PwLeafOn()
