@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 20:17 UTC. Work and the existing goal remain **ACTIVE**.
+Updated 2026-12-29 20:39 UTC. Work and the existing goal remain **ACTIVE**.
 ROOT is sole source integrator, runtime owner, native-result collector and pusher.
 This checkpoint supersedes the chronological entries in the
 [19:38 archive](codex-active-state-history-20261229-1938.md), which preserves every
@@ -24,17 +24,18 @@ access: closed-host continuation is unavailable. Active-session timers, completi
 cells and acknowledged backups are verified. Keep this turn active; a started
 process or a status update is never completion.
 
-ROOT ownership timer1526885/start16718807: actual20:03:31 fire audited20:04:06,
+ROOT ownership timer1526885/start16718807: actual20:33:31 ownership AND separate2h fires audited20:38:42,
 fresh ACTIVE goal/all4/exact current+closed-phase identities, clean W3/W4,
 5908 W4 input hashes, protected hashes/references stable, normal PSI/ownedSwap0.
 Journal: `build/scratch/codex-root-resume-20261229/ownership-audits.jsonl`.
-Next ROOT ownership20:33:32, separate two-hour status20:33:32.
-Backup1477214/start15462477 audited20:04:22; next20:24:11, separate21:04:11.
-Curses1316224/start14370717 audited20:03:18; next20:22:16, separate20:59:41.
-Triple timercell3 verified20:15:22; next audit by20:45. Backup file relay1032 and
+Next ROOT ownership21:03:32, separate two-hour status22:33:32.
+Backup1477214/start15462477 audited20:24:32; next20:44:11, separate21:04:11.
+Curses1316224/start14370717 audited20:23:07; next20:42:16, separate20:59:41.
+Triple timercell3 verified20:15:22; next audit by20:45. Backup file relay1042 and
 Curses active relay1633 observe exact identities/markers; never consume ROOT natives.
 Verification timer1758783/start22269059 independently verified by ROOT/backup;
-native61903 sole completioncell2486 ACTIVE. Nextownership20:28:33, separate2h21:58:33.
+native61903 sole completioncell2486 ACTIVE. Actual20:28:33 fire, freshgoal/all4
+checked; audit utility47980 collected0. Nextownership20:58:33, separate2h21:58:33.
 No actual context/subagent_tokens counter is exposed to Curses; cumulative goal
 usage is not that metric. Apply the250K handoff trigger when actually observable,
 never invent an earlier threshold.
@@ -90,7 +91,7 @@ Timer54392/cell2412 also collected0, exact timer closed naturally. ROOT build
 closure2ffafac168e8c11d1978283b438e54fe48665e143bc3c66d461067116fdbc25d:
 5908inputs/12208samples/1771closedIDs/1541actual dependencyfiles;
 peak8085812KiB under8GiB, minimumavailable11021716KiB, ownedSwap0/noabort.
-No engine/gameplay PASS yet.
+Build-only receipt; actual current-source unit evidence follows.
 
 **Native73997/cell2415 and timer54392/cell2412 CLOSED/collected0.**
 Timer1748782/start22042120 armed19:20:43; actual19:50:44 fire audited
@@ -101,12 +102,44 @@ True NATIVE-COMPLETION.json recorded. External ROOT helper `close_w4_build.py` S
 rehashes all inputs/binaries, actual compiled deps, samples and all exact closed
 owned identities. Utility native85836 collected0. It is OUTSIDE frozen runtime recipes.
 
-**Misfortunes focused unit ACTIVE:** release4696dc54969625d8acc2c307b1f9ad6dc9c80c3dc135968aec5c716c9bee8ab6,
+**Misfortunes focused unit CLOSED PASS:** release4696dc54969625d8acc2c307b1f9ad6dc9c80c3dc135968aec5c716c9bee8ab6,
 5913fresh inputs; actual prepare20213collected0/available15999796KiB.
-Native90411 sole completioncell2527; stores w4_misfortunes_native_result.
+Native90411/completioncell2527 collected0. ROOT closure
+bfd9bd759addd340d026c5646901bf0194bd525b14043159db017ce30e02dbe5:
+24cases/2043assertions, zero failures; native13388 closure utility collected0.
 Exact command/cwdW4: `bash /workspaces/MagicDeckTester/scripts/box_lane.sh --slots 1 --cap-gb 8 -- taskset -c 20 /usr/bin/python3.12 -B /workspaces/MagicDeckTester/build/scratch/codex-curses-failsearch-unit-misfortunes-20261229/run.py`.
-Collect actual result, write typed true native receipt, then close_w4_unit.py misfortunes.
-Never consume native separately. Verification timer2486/global/backup cover this scope.
+True native receipt saved. Verification timer2486/global/backup cover the sequence.
+
+**Default Triple-focused unit CLOSED PASS:** release63907e7d5857ef546c5ac7d66583d7bdf48cd182a01d57a9e16a246958d850ef,
+prepare87148/native6574/cell2535 collected0; strict closure utility23091collected0,
+closure63b988e0497b0f6dae1788d8bbdc46769cb1bb61f5794096f54a954b1243c793:
+169cases/14183assertions, zero failures. True native receipt saved.
+
+**Eager unit CLOSED PASS:** release93b9505fe311cb9c8e8a66bd27eeec6246e601d50cb974ac1fe9f6522f735a09,
+prepare71944/native52014/cell2544 collected0; closure utility52483collected0,
+closuree681d44b24bba0388e16bac26a0d8008a24a5198f7ee69d8aa50e101b6c50b59:
+6cases/1401assertions, zero failures. True native receipt saved.
+
+**Unsearched unit CLOSED PASS:** releaseec64871a7e8760d88f27ffc70b3153bcf3ad369a7419e9f21d57bff1f17e0401,
+prepare63852/native47954/cell2550 collected0; closure utility14471collected0,
+closure8443ad892a6a244a0c89af511cad160346e973df8ccd29cf634a07bae566960c:
+5cases/4299assertions, zero failures. True native receipt saved.
+
+**ExplicitON unit CLOSED PASS:** releaseb96e2a7b356cac3875f203e2bfd02a6f522897d07afcdb94f6d1ceacf3369379,
+prepare83688/native66767/cell2558 collected0; closure utility84441collected0,
+closure179cae0c3f9497349e459705c7ab2914a92423e477f1a84eab3c806390772137:
+6cases/1401assertions, zero failures. True native receipt saved.
+
+**Full unit CLOSED PASS:** release41ae7fe5945deb43991b31058fc1b2d124725131768b2547623d14ba771f0abc,
+prepare17805/native12492/cell2564 collected0; strict closure utility69265 collected0.
+Closure8305f9650fa721a3d3022873c0790a04f97944de98bf067e69cb1823941c5046:
+5945cases/4110363assertions, zero failures, all captured owned IDs absent.
+The four aa-route APPLY replay diagnostics match the old passing suite; actual
+typed DONE and native/supervision/guard are all0. True native receipt saved.
+Same outer lane1/cap8/CPU20/cwdW4 command with scope codex-curses-failsearch-unit-full-20261229/run.py.
+All six unit variants CLOSED PASS. Actual gi67 prepare88288 pending collection;
+next review release/backup coverage, run/collect/close exactgi67 before fresh PGO.
+No parallel engines.
 
 Actual pure checks: loyalty4tests PASS, Misfortunes mapping2tests PASS, real jsdom
 `tutorPanelHtml`/commit history fixture PASS including empty-menu option/index/
@@ -149,7 +182,8 @@ formal pool before activation; retain the single canonical Hinata/cost batch.
 
 ## Next work, in order
 
-1. W4 build CLOSED; focused Misfortunes unit now ACTIVE. Seven fresh verification
+1. W4 build/Misfortunes unit CLOSED; remaining verification follows live status above.
+   Seven fresh verification
    constructions: `codex-curses-failsearch-verification-construction-20261229/`,
    PREPARATION09e3d2b4c5a0902527d970f2cdb44e1a60ed9f59bc76e21e98c3e7358aabb0c1.
    ROOT read all runner deltas and rehashed35 artifacts. All21 R3 helper transfers
@@ -159,7 +193,7 @@ formal pool before activation; retain the single canonical Hinata/cost batch.
    actual binary hashes remain unset. No old outputs copied. External ROOT helpers
    `prepare_w4_unit.py` SHAb06acdc6396ad9cff109db599cb18d734790c6544159d66d81df7eedac70e2c1
    and `close_w4_unit.py` SHA6be04a3a20cc8aea06001cadd6bbf173fff99a4e0c7b76d4f5409751ff97287f
-   are reviewed; prepare ran only Misfortunes so far, close still UNRUN. Reason-only
+   are reviewed; actual per-variant results are recorded above. Reason-only
    external helper update acknowledges W3 is now closed; runtime recipes unchanged.
    Keep every failed attempt; fix causes, no cap-raise workaround.
    Exactgi67 external helper proposal `codex-curses-failsearch-gi67-helpers-proposal-20261229/`,
@@ -184,6 +218,13 @@ formal pool before activation; retain the single canonical Hinata/cost batch.
    soft2048/fresh16/floor6/R3/no fit claim. Retain exact TailBoxLease checks if inherited
    USER box lease persists. Own W3 leases are now free; no own-tail workaround is
    needed. Never change USER settings or a frozen running recipe.
+   Additional ROOT fully read/rehashed conditional static reviews recorded in
+   `ROOT scratch/W4-FUTURE-UTILITIES-STATIC-REVIEW.json`: fresh bootstrap resource
+   proposal415a80e73dbb3ab0a4c31190f8948c742dcec4b1e74533ab5379298f2a992183;
+   strict bootstrap closureb0bff1262ffb52c86ce103491e5d4ae8c36531eb059a4b1f5b71af937cc6b105;
+   live audit revision2 PREPARATION4a56b6187a80275501cff8ef3ff7f3639f1562d70e4ca6d328d0e9a3fecfb562.
+   All actual invocations remain unset. Original live-audit lexical-W cwd check was
+   rejected; revision2 requires explicit exact resolved W4/build symlink binding.
 3. Serial NEW-source Stage4 Curses20261229/Triple20261230/PW20261231. Rebind fresh
    source/bootstrap/assets/inputs/resources; old W3 scope is not editable/reusable.
    Fresh `codex-w4-stage4-20261229/` constructed actual0/native23738collected:
@@ -208,6 +249,22 @@ formal pool before activation; retain the single canonical Hinata/cost batch.
    GT/all-tier membership/landing. Full preparation/proposal hashes and limits are
    in the19:38 archive; actual formal factory/capture/activation/runtime UNSET.
 
+## Conditional discard bound finding
+
+Read-only report `build/scratch/codex-curses-shed-bound-pool-review-20261229/REVIEW.md`
+SHAbd19754b08c05d111528aa9c3f0b7fe04d20c73bce165b2892fd69da6bc9d0fe read by ROOT.
+Actual W4 SpellEffects.h1002-1010 gates inversion on candidate size>1; Curses
+shipping candidates are one even while rollout reads its full separate shed order.
+Thus SHED_WORST alone on current bucket rows is inert, not evidence of a zero bound.
+The standing analyze-deck/design fan caveat prescribes full-fan comparison. Keep
+source frozen. Conditional on fresh W4 UNLABELLED plus positive-rollout evidence,
+prepare NEW sealed pool revision with200seeds per format, FAN=true in BOTH base
+and inverse, only SHED_WORST differs:800new one-game jobs/400pairs,12012jobs/
+12450games total, seventh disjoint shedbound_ component. Preserve original11212jobs,
+1600lazy pairs,12canonicalcost jobs/450games unchanged. It bounds full-fan ranking,
+not exact shipping search-surface parity; retain scope/coverage and all losses.
+Curses reviewer owns preparation only, no actual trigger/factory/manifest/engine.
+
 ## Protected inherited work and PRIMARY
 
 Never signal/unlock/restart/retune USER shell737432/start10125292,
@@ -225,8 +282,8 @@ Preserve modified test/ref_bench.json and untracked build.lock/run4.pid/decks/Cu
 decks/Planeswalkers; never stage/revert/move them. References scanner native56851
 collected0 at20:00: all protected onorigin/autosave, references status clean. Commit
 and push new references immediately in their own tree, never move/delete/revert.
-PRIMARY branch primary/phase-1-2-20261228, last pushedb09c4efc35 to existing
-origin/wip/cantrips-ckpt-20261228; subsequent checkpointb4a1fdae12 also pushed.
+PRIMARY branch primary/phase-1-2-20261228, last pushed2b050b190a to existing
+origin/wip/cantrips-ckpt-20261228; subsequent checkpoint deltas remain local.
 Batch later checkpoint pushes with meaningful work.
 
 Ordinary viewer plans cast and resolve one spell at a time, required card choices
