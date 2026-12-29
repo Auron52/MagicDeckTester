@@ -1838,3 +1838,22 @@ Work-unit ratios were 1.185 / 1.182 and CPU ratios were 1.399 / 1.312.
 The `d8.json` manifest holds 32 exact-depth jobs for the 16 slower
 games. The USER-directed order remains default OFF; the CPU increase
 and slower cases require repair or recovery before a held-out check.
+
+## 116. Critter, Lifegain Heliod and Stompy: disjoint held-out checks
+
+The frozen PH PGO binary completed 1,000-standard and 500-2HG pairs per
+deck in `build/scratch/reviewed-order-neutral-heldout-20261229/` and
+`build/scratch/stompy-order-heldout-20261229/`. The manifests omit the
+generic prototype flag, which the PH binary does not contain.
+
+| Deck | Standard faster/slower | 2HG faster/slower | CPU ratio, standard / 2HG | Verdict |
+|---|---:|---:|---:|---|
+| Critter Lifegain | 1/0 | 0/1 | 1.025 / 1.023 | 2HG gi412 T4→T5 exact replay queued |
+| Lifegain Heliod Combo | 1/0 | 1/0 | 0.975 / 0.953 | reviewed default-ON order validated |
+| Stompy Surprise | 3/1 | 5/2 | 1.467 / 1.242 | three slower exact replays queued; CPU cost too high |
+
+Stompy's earlier 2HG pilot slow gi18 tied at exact depth eight, but the
+three new held-out slower games need their own replays. Critter and
+Stompy remain `reviewed_enabled_check_validation`; Heliod moves to
+`reviewed_enabled_validated` because neither pilot nor held-out check
+found a slower game and CPU fell in both held-out formats.
