@@ -84,3 +84,68 @@ TEST_CASE("Mill reviewed action order keeps fetch timing searched and cycles bef
     CHECK_FALSE(provider.PlanMoveOrderFront(s, cands, {1}, false));
     CHECK(provider.NeverCast(*CardDatabase::Instance().Lookup("Fatal Push")));
 }
+
+TEST_CASE("Mill reviewed order cycles Fractured Sanity into a Visions threshold breakpoint")
+{
+    static const bool loaded = []
+    {
+        CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
+        return true;
+    }();
+    REQUIRE(loaded);
+    const std::int8_t old = heurarm::t_arm[heurarm::MILL_REVIEWED_ORDER];
+    struct Restore { std::int8_t old; ~Restore() { heurarm::t_arm[heurarm::MILL_REVIEWED_ORDER] = old; } } restore{old};
+    heurarm::t_arm[heurarm::MILL_REVIEWED_ORDER] = 1;
+    static const MillProvider provider;
+    GameState s;
+    s.m_provider = &provider;
+    s.active_player_index = 0;
+    s.turn_number = 3;
+    s.phase = Phase::PreCombatMain;
+    s.players[0].life = s.players[1].life = 20;
+    s.opponent_library_dealt = true;
+    auto named = [](const char* name, int id)
+    {
+        Card card = CardDatabase::Instance().Lookup(name)->card;
+        card.m_number = id;
+        return card;
+    };
+    for (int i = 0; i < 3; ++i)
+    {
+        Permanent land;
+        land.card = named("Island", 10 + i);
+        land.controller_index = 0;
+        s.battlefield.push_back(land);
+    }
+    s.players[0].hand.push_back(named("Fractured Sanity", 20));
+    s.players[0].hand.push_back(named("Visions of Beyond", 21));
+    for (int i = 0; i < 8; ++i) { s.players[0].library.push_back(named("Island", 30 + i)); }
+    for (int i = 0; i < 19; ++i) { s.players[1].graveyard.push_back(named("Swamp", 100 + i)); }
+    for (int i = 0; i < 30; ++i) { s.players[1].library.push_back(named("Swamp", 200 + i)); }
+
+    const auto first = TurnSolver::EnumerateMainPlans(s, true);
+    const TurnSolver::Plan* cycle = nullptr;
+    for (const auto& plan : first)
+    {
+        if (plan.actions.size() == 1 && plan.actions[0].kind == Action::Kind::DigDraw
+            && plan.actions[0].card_name == "Fractured Sanity")
+        { cycle = &plan; break; }
+    }
+    REQUIRE(cycle != nullptr);
+    GameState after_cycle = s;
+    TurnSolver::ApplyPlan(after_cycle, *cycle, true);
+    CHECK(after_cycle.players[1].graveyard.size() == 23);
+    CHECK(after_cycle.players[0].library.size() == 7);
+
+    const auto second = TurnSolver::EnumerateMainPlans(after_cycle, true);
+    const TurnSolver::Plan* visions = nullptr;
+    for (const auto& plan : second)
+    {
+        if (plan.actions.size() == 1 && plan.actions[0].kind == Action::Kind::CastFromHand
+            && plan.actions[0].card_name == "Visions of Beyond")
+        { visions = &plan; break; }
+    }
+    REQUIRE(visions != nullptr);
+    TurnSolver::ApplyPlan(after_cycle, *visions, true);
+    CHECK(after_cycle.players[0].library.size() == 4);
+}
