@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 15:04 UTC. This is the current handoff; work is **not complete**.
+Updated 2026-12-29 15:17 UTC. This is the current handoff; work is **not complete**.
 The [original handoff](claude-to-codex-handoff-20261228.md) and the preserved
 [full dated history](codex-active-state-history-20261229-1502.md) retain all prior
 evidence and rulings. Historical PASS is never current-source PASS.
@@ -46,7 +46,7 @@ Native42387, completioncell1876 actually yielded/wait-verified; ROOT sole native
 Runner1688203/start20415189; ownedroot1688239/start20415717;
 guard1688240/start20415717; actual GUARD.ARMED verified.
 Backup file-only relay872 watches these exact identities/markers and global/PW.
-At15:03:50 build90/486, mtg linked, full-unit TUs compiling; no abort/errors/engine execution.
+At15:15 build203/486, mtg linked, full-unit TUs compiling; no abort/errors/engine execution.
 The two large compiler jobs stayed under8GiB, then RSS fell substantially.
 Collect actual DONE/build binaries, source/input stability and exact closure before edits.
 
@@ -56,10 +56,25 @@ return PASS. Triple prepared minimal condition fix (all rc!=0 => ERROR) and four
 mocked tests, keeping BIN/command unchanged. Proposal
 `codex-provider-policy-exit-fix-proposal-20261229/`, patchd6292a00f70874daabe35310176e3a1ddf8f835af29f81e7bc87cbc8de27ba09,
 receipt3b21f801f585556c5050b4e99d51a4afecbd34d844fb0e9d982ef2554af73634;
-ROOT/independent full patch review pending. Apply only after current965-pin build
+ROOT and backup independently read/rehashed the full patch and tests; static PASS.
+Apply only after current965-pin build
 closes, then a NEW quick canonical incremental four-target build with updated script
 pins (src tree remains b154 if no engine edit). Do not execute current prepared units
 against changed script pins or falsely claim the gate's PASS proves native rc0.
+ROOT also confirmed provider_audit.py ignores its native subprocess returncode;
+the separate minimal fail-closed return2 fix and mocked tests at
+test/test_provider_audit_exit.py are ROOT-read and independently static-reviewed.
+Patchb3146b3e4758a164d10ad5fff39587d3d8d031d25eb86c37d45b7048feb3f393;
+author receiptb43e3b08ad407c4f6595e95b56310faf3ea3085276121cc14fa212ebbb2e58f7;
+backup review207fb0a7057188b591391c0719de64747abfa90bc2f1be95bc92490c041f6d55.
+Four mocked cases reportedPASS. Integrate both verification-only Python fixes
+after current build closure and before final-F/PGO; BIN/argv/manifest stay unchanged.
+
+New construction-only future recipes are in
+codex-triple-verification-fixes-build-20261229 (CONSTRUCTION c5531d9c0146c7faa0b809ba8b4e9cca2e118725d25a649ee131f71ff7c77d1f),
+codex-triple-verified-source-unit{,-eager,-unsearched,-on,-full}-20261229,
+and codex-triple-gi67-verified-source-20261229. They rebind build/unit paths and
+explicitly require both new test inputs. No final source pins, releases or execution.
 
 ## Exact next stages
 
@@ -164,14 +179,14 @@ self-response dialogs. Upkeep default off; deck opt-in uses board plans. Exact c
 opponent_stack_pending serializer hunk is in W3. Future explicit in-response belongs
 with1v1 control work, not ordinary goldfish planning. No outstanding viewer fix known.
 
-PRIMARY branch primary/phase-1-2-20261228, last pushed7ba8a248b9 to existing
+PRIMARY branch primary/phase-1-2-20261228, last pushede4475e844b to existing
 origin/wip/cantrips-ckpt-20261228. Root owns push. Preserve user test/ref_bench.json
 SHA c3881193ecb4f7d70ab178b974dcd797c24064254fac0d4a05f1ca8b28403ebb,
 untracked build.lock/run4.pid/decks/Curses/decks/Planeswalkers. Never stage userfiles.
 New/modified references must be committed+pushed immediately; PRIMARY scanner --fetch
 native83546 collected0 around14:52, all references protected on origin/autosave.
-Triple-owned tracked docs/design/triple-codex-play-s10510003-20261229.md has a new
-handoff delta awaiting explicit-path ROOT checkpoint; do not lose it.
+Triple-owned tracked docs/design/triple-codex-play-s10510003-20261229.md handoff
+delta was ROOT-read and checkpointed/pushed in e4475e844b.
 
 ## Timers and continuity
 
@@ -181,8 +196,8 @@ oldPW evidence CPU555023ticks advancing, stage4.done absent. Next15:33:32,
 separate2h16:33:32.
 Backup1477214/start15462477:15:04:11 ownership AND independent2h fired/audited
 15:04:20; all4running/currentexactIDs live. Next15:24:11, separate2h17:04:11.
-Curses1316224/start14370717: next owner15:02:15; independent2h14:59:41 audited
-15:00:17, next16:59:41. Triple timercell3 acknowledged live.
+Curses1316224/start14370717:15:02:15 owner audited15:02:49; next15:22:15.
+Independent2h14:59:41 audited15:00:17, next16:59:41. Triple timercell3 acknowledged live.
 Audit every fire: active goal/all owners/exact PID+start identities, real progress/
 resources/markers, inheritedPW/viewer and source ownership; record audit, advance
 finished next stage. Keep build completioncell1876 and backuprelay872 alive.
