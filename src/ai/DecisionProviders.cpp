@@ -27851,18 +27851,28 @@ static bool CgOrderReviewEnabled()
     return on;
 }
 
+static bool CgCropOrderEnabled()
+{
+    // USER Q88-Q90 (2026-10-14). The old rank-5 Crop cast trails every other
+    // cast because of its land-sacrifice cost. Keep the amendment isolated
+    // until the ranked cast, fetched-land continuation and paired play pass.
+    static const bool on = EnvOn("MTG_CG_CROP_ORDER");  // DEFAULT OFF; =1 trials the complete amendment
+    return CgOrderReviewEnabled() && heurarm::Flag(heurarm::CG_CROP_ORDER, on);
+}
+
+bool CreatureGivingProvider::SacLandCastsInOrder() const { return CgCropOrderEnabled(); }
+
 int CreatureGivingProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
 {
     if (CgOrderReviewEnabled())
     {
         const CardParams& p = def.params;
-        // The USER's order (2026-08-19). Land drop is already before every cast at d0, which is
-        // the ruled "land first -- more options for sacrifice"; Crop Rotation follows at 5.
-        // Sylvan Scrying's BEFORE-LAND ideal ("it can fetch another Forbidden Orchard") cannot be
-        // expressed by a cast rank -- the land drop is not a cast -- and is recorded as the
-        // shared land-two-position open item (same gap as Mirrorwing's ruling).
-        if (p.tutor_land_to_battlefield)            { return 5;  }  // Crop Rotation: mana-neutral, first cast
-        if (p.tutor_to_hand)                        { return 6;  }  // Sylvan Scrying: early (land ideal, see above)
+        // The land-drop defer already places a payable Scrying before the drop;
+        // the USER then wants the drop before Crop for more sacrifice choices.
+        // Under Q88-Q90, watchers precede Crop when payable. If Crop's fetched
+        // land is needed, its post-cast continuation can cast them afterward.
+        if (p.tutor_land_to_battlefield)            { return CgCropOrderEnabled() ? 9 : 5; }
+        if (p.tutor_to_hand)                        { return CgCropOrderEnabled() ? 5 : 6; }
         if (p.etb_opp_creates_tokens > 0)           { return 12; }  // Hunted Phantasm: after the watchers
         if (p.etb_opp_creatures_debuff > 0)         { return 28; }  // Massacre Wurm: LAST -- gifts enter first, then die for 2 each
         if (p.opp_creature_enters_life_loss > 0
@@ -27944,9 +27954,15 @@ const char* CreatureGivingProvider::CastOrderTierName(int rank) const
     if (!CgOrderReviewEnabled()) { return nullptr; }
     switch (rank)
     {
-        case 5:  return "CROP ROTATION: mana-neutral, right after the land (land first = more sacrifice options)";
-        case 6:  return "SYLVAN SCRYING: early -- its before-land ideal (fetch another Orchard) is the land-two-position open item";
+        case 5:  return CgCropOrderEnabled()
+                        ? "SYLVAN SCRYING: before the land when payable; before Crop"
+                        : "CROP ROTATION: ranked after land but applied in the trailing sac-land pass";
+        case 6:  return CgCropOrderEnabled() ? nullptr
+                        : "SYLVAN SCRYING: before the land when payable";
         case 8:  return "WATCHER: Suture Priest / Wardens before every giver (each gifted body billed on entry)";
+        case 9:  return CgCropOrderEnabled()
+                        ? "CROP ROTATION: after watchers when payable; fetched-land continuation funds later casts"
+                        : nullptr;
         case 12: return "GIVER (Phantasm): after the watchers";
         case 22: return "ENLIGHTENED TUTOR: after every same-turn shuffle (to-top placement dies to one)";
         case 28: return "MASSACRE WURM: LAST -- enemy creatures are created first, then swept for 2 each";
