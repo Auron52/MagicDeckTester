@@ -1,6 +1,10 @@
 # Curses landing -- handoff (claude curses-land subagent -> Codex, 2026-12-28 ~20:00 UTC)
 
-## Current owner state — ownership audit 02:02:39 UTC, 2026-12-29 (supersedes historical snapshots below)
+## Current owner state — ownership audit 02:22:40 UTC, 2026-12-29 (supersedes historical snapshots below)
+
+02:22:14 event delivered by notifier655 and audited02:22:40. GoalACTIVE, own9f30/source00ade clean, no local Curses engine/build. Coordinator continuity_backup and held seed3 running, originalroot stillerrored. Read current global handoff; exact native1316224/global1477214 plus all recorded linear build/compiler/monitor/validation/completion/CI/nativequeue PIDs verified alive. Linear Release passed; unit target compile observed411/466, full/new-source scenarios and native regression remain pending. InheritedPW738218 remains preserved around4.78GiB. Next own audit02:42:14UTC, separate2h02:59:41UTC; same-type global backup coverage retained, no host-closure guarantee.
+
+Coordinator authoritative notifier is now verifiedlive347, replacing ONLY304; its explicitABSENT route states notify first marker creation. Actual02:08event and providerDONE delivery verified by coordinator. Routing-only canonical audit onsource4e60 completed allzero for exact PW→Planeswalkers/Curses→Curses/Triple→TripleTriad; independent read-only receipt check confirmed script/wrapper/manifest/environment/source/mtg+analyze identities bound. All3cert=NotAssessed, so no winless-certificate/quality/cost claim. PGO-r3 now binds this routing receipt but remains UNFROZEN/UNLAUNCHED; final baseline regeneration and formal gates remain owed. No source, engine, profile, GT or cost mutation from this stream.
 
 02:02:14 native event delivered directly by verified notifier655 and audited02:02:39. GoalACTIVE; own WIP7b6bd28cf clean, source00ade unchanged, no Curses engine/build. Coordinator continuity_backup and held Triple-play running, originalroot errored. Current global handoff read. Native1316224/global1477214 alive; linear build1487979/validation1487984/watch1487543/completion1488060/CI1488067 and compiler1489277/monitor1489278 all verified alive. Native-linear queued1490078/watch1490072/completion1490135 also alive, no diagnostic engine yet. Next Curses ownership02:22:14UTC, separate2h02:59:41UTC; same-type global backup coverage remains active, no host-closure guarantee.
 
