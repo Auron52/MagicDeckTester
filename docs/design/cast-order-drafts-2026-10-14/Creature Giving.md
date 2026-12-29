@@ -131,3 +131,17 @@ by accident, because Crop always goes last.
   * The rank-6 tier text calls Scrying-before-land an open item, but it is delivered (d0 hook + d5 re-solve).
   * cast-order-rankings.md says "the ranks are the whole delivery". That is not true for Crop.
 * **These change play.** Adopting them is the USER's call, with the standard bar (held-out, every deck <= 0).
+
+## 8. 2026-12-29 approved-order trial
+
+The USER approved Q88-Q90, and `MTG_CG_CROP_ORDER` stages the complete
+Crop amendment default OFF. Its focused 14 assertions pass. A disjoint
+1,000-standard / 500-2HG paired check gave 5 faster / 5 slower standard
+games and 4 faster / 5 slower 2HG games; each format lost one net turn.
+At depth 8 with unlimited budget, eight of the ten slower games recover,
+but standard gi300 and gi598 still lose a turn. The trial therefore stays
+OFF. In gi300 the old order shuffles away an Enlightened Tutor target
+with Crop Rotation and then draws a second Crop from the known shuffled
+library, fetching an extra Forbidden Orchard; a nonclairvoyant exact
+replay is queued to check whether that is the exception. See
+`logs/cast-order-rules/report.md` §126 for the trace and seed details.

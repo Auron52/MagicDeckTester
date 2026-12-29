@@ -2026,7 +2026,17 @@ also one net turn lost. Work ratios were 0.991 / 0.987 and CPU ratios
 but the held-out run adds ten slower seeds. The first ten exact-depth
 jobs cover all five slower standard seeds. Three recover (gi231, gi253,
 gi795), while gi300 and gi598 still lose a turn at depth 8 with
-unlimited budget. The five 2HG slower seeds are still running. This
-fails the adoption bar independently of search budget, so the Crop
-trial remains default OFF. A full trace of gi300 is queued after the
-held-out batch to identify the earliest divergence.
+unlimited budget. All five slower 2HG seeds recover at exact depth.
+Thus eight of ten slower games recover, but the two persistent standard
+losses fail the adoption bar. The Crop trial remains default OFF. A
+full trace of gi300 shows the first divergence on turn 2. With the
+trial off, the executor casts Enlightened Tutor for Tree of Tales,
+then Crop Rotation shuffles that target away; the seeded next draw
+is another Crop, which fetches a second Forbidden Orchard on turn 3
+and gives Defense of the Heart enough opposing creatures to win on
+turn 4. With the approved order on, Crop precedes Enlightened Tutor;
+the tutor's Defense survives to the turn-3 draw, but the board has
+one fewer opposing Spirit and wins on turn 5. This looks like the
+old order exploiting a known post-shuffle draw. The required
+`MTG_NC_SEARCH=1` exact replay for gi300 and gi598 is queued before
+classifying either as a clairvoyance exception.
