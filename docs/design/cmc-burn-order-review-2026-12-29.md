@@ -4,7 +4,7 @@ Deck: `decks/CMC Burn/CMC Burn.cod`, 60 cards, nine distinct nonland
 names. Provider: `CmcBurnProvider`. **USER-approved 2026-12-29; implemented
 behind default-ON `MTG_CMC_BURN_ORDER` in the isolated cast-order branch.
 The 1,000-standard / 500-2HG paired check tied all win turns; the focused
-opaque-plan unit test is pending.** The pre-trial `--cast-order-report` gives all
+opaque-plan unit passed 1 case / 24 assertions on the built source.** The pre-trial `--cast-order-report` gives all
 five creature names rank 10 and all four spells rank 20. Throes of Chaos
 and Blast of Genius are order-opaque, so a rank alone would not deliver
 their reviewed position; implementation must order those cast sets in
@@ -54,10 +54,12 @@ The USER approved all nine nonland positions. Land-first is acceptable
 for goldfishing so long as the search can decline the drop. No special
 Blast of Genius exception is required for this list.
 
-The full order is staged behind a CMC Burn-only A/B switch, including
-the opaque-cast delivery hook shared by search and executor. Check
-the report, run paired standard and 2HG seeds, and replay every later win
-at higher search depth before adoption.
+The complete order is default ON under a CMC Burn-only switch, including
+the opaque-cast delivery hook shared by search and executor. The current
+1,000 standard and 500 2HG pairs moved no win turn, so there was no
+slower game to replay. The focused test checked all nine ranks and the
+realized order of a reversed opaque cast set. The order has passed its
+current-source validation gate.
 
 ## First current-source validation
 

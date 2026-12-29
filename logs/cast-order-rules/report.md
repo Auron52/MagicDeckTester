@@ -1079,7 +1079,8 @@ single-main play. The current `WhiteKnightsProvider` inherits the
 default-ON Knights order. The Silverblade condition and ready-partner
 tie are staged behind a default-OFF arm. Its first paired pilot tied
 every win turn in 300 standard and 150 2HG games
-(`build/scratch/whiteknights-order-current/pilot.*`). The searched
+(`build/scratch/whiteknights-order-current/pilot.*`), and the focused
+current-source tests passed 2 cases / 16 assertions. The searched
 pairing twin remains undelivered, so this is not yet a validated full
 order.
 
@@ -1268,8 +1269,9 @@ ranks 1–9. The default-OFF arm's first current-source paired pilot
 held-out 1,000-standard / 500-2HG paired run also tied every win turn;
 only 9/1 play digests changed, with work units -3/-27. The
 USER-approved order is now default ON in the isolated branch. The
-focused opaque-plan unit test is queued for the next source build; do
-not mark the order validated until that passes.
+current-source opaque-plan unit passed 1 case / 24 assertions, including
+all nine ranks and a reversed cast set containing draw/cascade spells.
+The complete CMC Burn order is validated.
 
 ## 67. Burn cross-main Eidolon trial: planning loss
 
@@ -1292,8 +1294,11 @@ main once Eidolon has resolved. Its same-plan rank remains last. The
 frozen `mtg.eidlast1` pilot tied all 300 standard and 150 2HG games.
 The held-out batch tied all 1,000 standard games and had one faster,
 zero slower in 500 2HG games. CPU fell 1.7% / 3.6% and work units fell
-1.7% / 2.8% respectively. The arm is default ON in the isolated branch;
-the focused current-source unit test is pending.
+1.7% / 2.8% respectively. The arm is default ON in the isolated branch.
+The focused current-source cross-main test passed 1 case / 44
+assertions. This amendment is validated; the separate Blood/Blaze
+condition and narrow Light Up reading keep the Burn deck's overall
+review open.
 
 ## 69. Five Colour funding ladder: first pilot
 
