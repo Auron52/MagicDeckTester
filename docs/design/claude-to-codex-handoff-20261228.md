@@ -1,5 +1,26 @@
 # Claude → Codex handoff: deck landings
 
+## Serial baseline runner prepared, still unactivated — 2026-12-29 03:21 UTC
+
+`codex-decks-baselines-20261229/run_one.py` is prepared/AST-checked only. No activation.json,
+allocation or baseline engine exists. It requires completed externally verified bootstrapPGO,
+exact current5binary/source proof, canonical staged inputs/argv, same-Codex backup/held frames,
+exact live watch+completion PID/starttime and fresh reviewed RSS+2GiB free reservation. Runs are
+serialized Curses→Triple→PW under next-big+box locks. After-lock checks repeat recipes/activation,
+PGO/prior receipts and outputs, exact staged inventories, nonzombie watchers and empty diagnostic
+logs, closing independent review's queue-wait/preservation gaps. No sample/depth/budget/worker
+reduction and no automatic adoption or blind retry. Only selected expected output profile may
+change; prior outputs, diagnostics, source/assets/PGO/recipes are rechecked and hashed.
+
+Required hashed resource_monitor.py samples exact process-tree PID/starttime/exe/CPU/RSS,
+MemAvailable and phase/progress every2s through provider→canonical analyzer+diagnostics→checks.
+It is observation, not allocation enforcement. Monitor must arm/live, stop/join and have its
+log/summary hashed BEFORE successful DONE. Engine-free smoke r2 passed2positive samples,
+wrong-starttime and actualzombie rejection; zero engine invocations. Product checker25 cases
+remainPASS; legacy diagnostic per-game/strict searched-discard quality remainNotAssessed.
+Current source4e60/PGo-r3 frozen recipes remain untouched. PGOtraining still0tokens/0wins while
+oldPW738193/738218 naturally progresses (last printedgi814); no release helper invoked.
+
 ## Baseline product checks prepared; no generation — 2026-12-29 03:11 UTC
 
 Scratch baseline `inspect_output.py` now passes25 engine-free integrity cases. Independent
