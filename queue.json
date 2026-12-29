@@ -1,3 +1,12 @@
 {
- "entries": []
+ "entries": [
+  {
+   "branch": "wip/phantom-plans-20261228",
+   "head_since": "2026-12-29T08:01:55Z",
+   "host": "839667a3a15d",
+   "id": "839667a3a15d:wip/phantom-plans-20261228",
+   "joined": "2026-12-29T08:01:55Z",
+   "note": "Codex PHANTOM guarded admission folds; full guarded-source gate and Cantrips depth-8 replay pending"
+  }
+ ]
 }
