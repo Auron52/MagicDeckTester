@@ -18992,6 +18992,66 @@ std::vector<int> KnightsProvider::EtbDigCandidates(const GameState& s, int contr
     return out;
 }
 
+// ---- WhiteKnightsProvider: reviewed Silverblade position and partner tie --------------------------
+// USER Q121/Q123, docs/design/cast-order-review-2026-10-14.md. The rank is deck-local: moving it
+// onto VialProvider would also change Knights, Soldiers and Slivers. The searched alternative to
+// pairing with this turn's entrant is a separate lever (Q122), measured separately.
+static bool WkSilverbladeOrderEnabled()
+{
+    static const bool on = EnvOn("MTG_WK_SILVERBLADE_ORDER");  // DEFAULT OFF until paired validation
+    return heurarm::Flag(heurarm::WK_SILVERBLADE_ORDER, on);
+}
+
+int WhiteKnightsProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    if (!WkSilverbladeOrderEnabled() || !def.params.soulbond_grants_double_strike)
+    { return KnightsProvider::CastOrderRank(s, def); }
+    for (const Permanent& c : s.battlefield)
+    {
+        if (c.controller_index != s.active_player_index || !c.card.IsCreature() || !c.CanAttack()) { continue; }
+        if (SoulbondNumberIsClaimed(s, c.controller_index, c.card.m_number)
+            || SoulbondPartnerIndex(c, s) >= 0) { continue; }
+        if (SoulbondCandidatePower(s, c.controller_index, c) >= 2) { return 9; }
+    }
+    return 11;
+}
+
+const char* WhiteKnightsProvider::CastOrderTierName(int rank) const
+{
+    if (WkSilverbladeOrderEnabled())
+    {
+        if (rank == 9) { return "SILVERBLADE: ready 2-power partner, after Worthy Knight"; }
+        if (rank == 11) { return "SILVERBLADE: no strong ready partner, after the tribe"; }
+    }
+    return KnightsProvider::CastOrderTierName(rank);
+}
+
+int WhiteKnightsProvider::SoulbondPartner(const GameState& s, int controller, const Permanent& source,
+                                          const std::vector<int>& candidate_bf_indices) const
+{
+    const CardDefinition* d = source.def_absent ? nullptr : CardDatabase::Instance().LookupCached(source.card);
+    if (!WkSilverbladeOrderEnabled() || d == nullptr || !d->params.soulbond_grants_double_strike)
+    { return KnightsProvider::SoulbondPartner(s, controller, source, candidate_bf_indices); }
+    int best_num = 0, best_pw = -1;
+    bool best_ready = false;
+    for (int idx : candidate_bf_indices)
+    {
+        if (idx < 0 || idx >= static_cast<int>(s.battlefield.size())) { continue; }
+        const Permanent& c = s.battlefield[static_cast<std::size_t>(idx)];
+        if (c.card.m_number == source.card.m_number) { continue; }
+        const int pw = SoulbondCandidatePower(s, controller, c);
+        const bool ready = c.CanAttack();
+        if (pw > best_pw || (pw == best_pw && ready && !best_ready)
+            || (pw == best_pw && ready == best_ready && best_num != 0 && c.card.m_number < best_num))
+        {
+            best_num = c.card.m_number;
+            best_pw = pw;
+            best_ready = ready;
+        }
+    }
+    return best_num;
+}
+
 // ---- WhiteKnightsProvider::CleanupDiscardCandidates ---------------------------------------------
 // USER (2026-10-09, docs/design/whiteknights-discard-policy.md): "Knights curve rule + the extras" --
 // Swords / Unexpectedly Absent shed first (removal is inert against the goldfish), Sol Ring and Remote
