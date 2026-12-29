@@ -104,6 +104,8 @@
 
 - At 07:48 UTC a small one-thread trace batch was started for the three curve-only slow seeds 10, 29, and 38 under all four keep arms, at depth 1 / budget 3 ms, to inspect opening mulligan and bottom choices without repeating their expensive depth-5 games. Engine PID `1916803`, session `65461`, waiter cell `1590`; manifest `shrines-land/logs/shrines/keep_ab/trace_changed.json`, output `trace_changed.{out,err}`, full logs under `trace_changed/`. This is a small-lane job beside the 12-thread pilot, not a second large run.
 
+- At 07:50 UTC the owner 30-minute timer fired. I checked process health and verified standby `/root/shrines_standby2` remains running; the new owner timer is yielded cell `1609` (due about 08:20). The separate two-hour timer remains cell `1269` (due about 08:24). Pilot PID `1908692` is CPU active at 150/160 result lines; trace PID `1916803` is CPU active at 6/12 results; mutant compile PID `1916405` and perf build PID `1895603` remain active. No process is duplicated. Next inspect completions, then decide keep rule from full pairs and trace evidence.
+
 From the Claude session that analysed Cipher, Panglacial Ramp and Shrines. Written 20:20 UTC. Everything that session was running
 is stopped. Read `CLAUDE.md` first; its rules apply to you too.
 
