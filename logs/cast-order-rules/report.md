@@ -1606,3 +1606,15 @@ historical Bruna draft also gained the full printed Bruna name. The
 Vampires and Green Stompy tracker document pointers were repaired.
 This is a coverage audit, not USER review or validation. The active
 Coin Flip agent remains deferred, and Wildpair is not in this tree.
+
+## 101. Superseded Cyclone and Bruna drafts refreshed
+
+`docs/design/unpredictable-cyclone-order-review-2026-12-29.md` replaces
+the stale October Cyclone pointer. It gives the current thirteen
+nonland names and nine lands an action order with searched cantrip
+shuffle alternatives, the USER's cycle preference, and a proposed
+Curator-before-Song position. It does not enable the old order or its
+draw-turn restriction. `docs/design/bruna-order-review-2026-12-29.md`
+replaces the old Greaves-last proposal with fifteen nonland slots,
+eight lands, cast-Greaves-before-dorks, separate equip, and main-2
+Colossification casts. Both await USER review and paired validation.
