@@ -20,6 +20,17 @@ No duplicate global owner, engine launch or shared push. ROOT holds the push lea
 
 ## Running work and exact next transition
 
+**13:20 fan-kind discriminator ACTIVE:** Backup independently checked all298input/
+5recipe pins, single print-only delta and unchanged guard/source/harness, and
+acknowledged one attempt. ROOT-RELEASE07e610473b37b6b792882e37f5484c129038ceb60c723e4cbd738ac69bedd02e
+released13:19:24 at MemAvailable16,021,396KiB. Exact same outer lane/CPU20/run.py
+command as prior diagnostic, substituting `codex-triple-gi67-kindtrace-20261229`.
+Native24767 completion cell1671 actually running and wait-verified. Runner1666511/
+start19874101, child1666513/start19874186, guard1666514/start19874186 and ARM
+verified; backup relay810 notified with actual identities. No materialization rows
+yet at13:20. Next inspect actual line123739 kN counts, collect natural/guard closure,
+then choose a lossless representation; no baseline retry or source change yet.
+
 **13:19 heap evidence sealed; one print-only discriminator prepared:** UI follow-up
 90bb93d0db successfully pushed, native71783 closed0; original viewer serves identical
 new clientb204f6e6ec05a5da74c306a412bdf3cbb2f63e4ff5bf94234cf363d0022c4901.
