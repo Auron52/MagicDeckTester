@@ -1,5 +1,25 @@
 # Claude → Codex handoff: deck landings
 
+## Baseline product checks prepared; no generation — 2026-12-29 03:11 UTC
+
+Scratch baseline `inspect_output.py` now passes25 engine-free integrity cases. Independent
+Curses review found and corrected acceptance of matching but noncanonical keep settings: checker
+now requires the exact default8-field static keep and strict integer types/version. Frozen deck/
+cards evidence confirms each of these3 lists has a1MV nonland, so two_drop is the canonical curve
+check. It requires complete1000/d5 score progress, saved/returned score+keep equality, finite1–4
+marginals, no learned/exhaustive product, providerPASS and no caught diagnosticERROR/SKIPPED.
+It explicitly does NOT certify legacy discard labels or diagnostic per-game completeness; policy
+adoption and later strict searched-discard gates remain separate. Assets remain staged only.
+
+Resource review is recorded in `codex-decks-baselines-20261229/PREPARED.json`; allocation remains
+UNSET/unactivated. Defaultfresh32 workers plus RSS admission cannot prove safety: cold workers
+can start before memory rises, and later diagnostic batches lack analyzer admission. Historical
+PW/Curses/Triple OOMs and older reduced-worker completions are disclosed; current compact8game
+2thread peak does not bound32workers. Preserve canonical sampling/depth/budget, serial single-big
+allocation and held other high-cap frames; review fresh caps/admission after verifiedbootstrapPGO
+and inheritedPW natural completion. No baseline engine, source/deck change or PGO recipe edit.
+PGO03:07 ownership event audited03:07:41 with all exactPIDs alive/zero admission; next03:37/2h04:37.
+
 ## Instrumented PGO complete; training waiting — 2026-12-29 03:04 UTC
 
 Instrumented38/38 completed02:59; canonical pooled training child **1508049/start16154373**
