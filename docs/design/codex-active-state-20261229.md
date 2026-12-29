@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 18:40 UTC. This is the current handoff; work is **not complete**.
+Updated 2026-12-29 18:43 UTC. This is the current handoff; work is **not complete**.
 The [original handoff](claude-to-codex-handoff-20261228.md) and the preserved
 [full dated history](codex-active-state-history-20261229-1502.md) retain all prior
 evidence and rulings. Historical PASS is never current-source PASS.
@@ -23,6 +23,30 @@ Only active-session timers/waiters/backup are verified; closed-host recovery is 
 Keep the turn active through all dependent stages. Never end merely because a job started.
 
 ## Current execution state (supersedes older chronological entries below)
+
+LATEST18:43: NEW Stage4 longtail scope BOUND and Curses actual runner ACTIVE.
+`build/scratch/codex-w3-stage4-longtail-20261229/` config7e7a59df4cd67ae76505bba3fcdda068965c1ba423227530a5d4b77ec7a9e05d;
+source acceptancef2006e12516d34527081fb33e19f7ba0407d658d989e06142d4f7f3604ec2710.
+Binding utility native73357 collected0;4298code/511assets/77bootstrapreceipts/3native
+roles/1102external inputs physically checked, current PGO plus same-source Release
+terminal provider probe. Fresh available20902460KiB, affinity/workers32, analyze
+admit25pct, cap14GiB/soft2048MiB/fresh16GiB/floor6GiB/ownedSwap0/hostgrowth64MiB/
+unchangedR3; guarded admission only, no maximum-worker memory-fit claim.
+Fresh exact protected tail proof7c76b1f1db7d4429e4cab9a6afd4c85a96016b5a249501283f4de8de9103a132,
+ROOTreview19e1d48d06b02faeebcc447a9c21edc5d511b0ca9d8ed43b131434228f53a390,
+actual same-helper leasepreflightPASS; no inherited USER mutation.
+Curses activation3542a7f64f65c8a66284239aacfc1023eaf03cd9618d4a0856ceb057d8c83aaa,
+registration helper native88199 collected0. Three armed exact watchers ownership
+1739758/status1739759/completion1739757 allstart21808675. Runner1739773/start21809152,
+native19101/completioncell2339 VERIFIED ACTIVE; ROOT sole native consumer. Exact:
+`PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3.12 /workspaces/MagicDeckTester/build/scratch/codex-w3-stage4-longtail-20261229/run_one.draft.py /workspaces/MagicDeckTester/build/scratch/codex-w3-stage4-longtail-20261229/activations/Curses.json Curses`
+cwd scope. Initially full input recheck before locks/provider; no abort. Backup
+acknowledged new scope then received exactIDs/markers for read-only relay. Keep13
+runtime recipes/config/acceptance/activation immutable. ROOT global next19:03:32/
+separate2h20:33:32; Curses watcher ownership19:11:49/separate2h20:41:49.
+Next: follow provider/scoring/default cost+discard/guarded product verification,
+collect2339 actual result; independently review/close complete products before
+activating TripleTriad, then Planeswalkers. No source/profile adoption yet.
 
 LATEST18:40: ordinary current-source bootstrap PGO CLOSED PASS. Actual native18254/
 completion2218 collected0 at18:39, recorded NATIVE-COMPLETION.json. Final typed
