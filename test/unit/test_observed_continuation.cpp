@@ -392,6 +392,12 @@ GameState NativeRecruiterBoard(int recruiters = 1, bool begin = true)
     if (begin) { NativeBeginMain(state); }
     return state;
 }
+struct NativeSearchedPlayScope
+{
+    bool saved = g_searched_play;
+    NativeSearchedPlayScope() { TurnSolver::SetSearchedPlay(true); }
+    ~NativeSearchedPlayScope() { TurnSolver::SetSearchedPlay(saved); }
+};
 TurnSolver::Plan NativeRecruiterPlan(bool empty, int recruiters = 1)
 {
     auto plan = ObservedBolt();
@@ -417,6 +423,7 @@ TurnSolver::Plan NativeRecruiterPlan(bool empty, int recruiters = 1)
 void CheckNativeRecruiter(bool empty, bool base_empty = false, bool explicit_order = false,
                           bool orchard = false)
 {
+    const NativeSearchedPlayScope searched_play;
     GameState source = NativeRecruiterBoard(1, !orchard);
     if (orchard)
     {
@@ -582,6 +589,7 @@ TEST_CASE("observed native event: stale phase and extra choice context clear pen
 }
 TEST_CASE("observed native event: zero-event implicit declined root land is frozen separately from root scopes")
 {
+    const NativeSearchedPlayScope searched_play;
     GameState source = NativeRecruiterBoard(1, false);
     source.players[0].hand.clear();
     source.players[0].lands_played_this_turn = 0;
@@ -655,6 +663,7 @@ TurnSolver::ObservedContinuation NativeOwnedTrail(const TurnSolver::ObservedPhas
 
 TEST_CASE("observed suffix owner: exact native phase advances only at the completed real boundary")
 {
+    const NativeSearchedPlayScope searched_play;
     const GameState source = NativeRecruiterBoard();
     GameState scored = source;
     auto capture = TurnSolver::ObserveNativePhaseForTest(scored, NativeRecruiterPlan(false), true);
@@ -678,6 +687,7 @@ TEST_CASE("observed suffix owner: exact native phase advances only at the comple
 
 TEST_CASE("observed suffix owner: wrong completed board clears the remaining conditional suffix")
 {
+    const NativeSearchedPlayScope searched_play;
     const GameState source = NativeRecruiterBoard();
     GameState scored = source;
     auto capture = TurnSolver::ObserveNativePhaseForTest(scored, NativeRecruiterPlan(false), true);
@@ -700,6 +710,7 @@ TEST_CASE("observed suffix owner: wrong completed board clears the remaining con
 
 TEST_CASE("observed suffix owner: terminal equality is checked after the actual main boundary")
 {
+    const NativeSearchedPlayScope searched_play;
     GameState source = NativeRecruiterBoard(1, false);
     source.players[0].hand = {ObservedCard("Lightning Bolt", 7)};
     source.players[1].life = 3;

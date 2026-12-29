@@ -75,6 +75,43 @@ were 0.9968, and wall milliseconds 0.9672 on the loaded host. Five games were
 slower: Beasts gi139 and Worldfire gi49, gi57, gi141 and gi166. The corrected
 source's oracle census and full landing sweep follow this comparison.
 
+## Corrected-source oracle census (2026-12-29)
+
+The fresh light pair on `mtg.ph2` used the same five decks, 40 games each and
+seed 7310001. The off arm is `ph2-light-off`; the on arm is `ph3-light-on`.
+`build/scratch/phantom/cmp3-light.txt` compares their flags. PHANTOM fell
+5,425→4,166 (−1,259, 23.2%); ENUM-GAP stayed 45; ORACLE-GAP rose 42→49;
+APPLY-DROP-ORDER rose 10→16. Decisions changed 2,024→2,008, with no new
+flag class. The seven additional oracle gaps are Beasts gi33 T5; the extra
+drop-order reports are Cyclone gi22/30 T4, partly offset by removals. In all
+three cases the off/on board and hand differ before the reported plan. The
+signature set is the same as the preceding census, and these are changed
+decisions rather than identical-board regressions.
+
+The heavy comparison was narrowed to Shadowborn Apostle, Dragonstorm and
+Shades, 20 games each at the same seed (`ph3-heavy-{off,on}` and
+`cmp3-heavy.txt`). Every class and the 496 decisions are identical: PHANTOM
+218→218, ENUM-GAP 4→4 and APPLY-DROP-ORDER 18→18. Hinata was excluded because
+its deck has no ritual, Needle Drop or companion card that can activate the
+three candidate folds, and the held-out Hinata off/on play digests are
+identical. A full four-deck heavy off arm (`ph2-heavy-off`) was stopped after
+four Hinata oracle games had each run for over half an hour; its partial logs
+are retained. The narrowed pair includes every heavy deck with a fold trigger.
+
+The first corrected-source `regression.sh --both` attempt stopped before the
+game batch: its `mtg-regression-test` gate found five observed-continuation
+test failures and then crashed after a failed assertion. Those fixtures had
+implicitly inherited `g_searched_play=true` from a temporary depth-1 engine
+used during setup. Scoped restoration makes their subsequent scoring run with
+the prior mode, while their real replay engine explicitly uses depth 1. The
+affected fixtures now set searched-play mode for the entire scoring/replay
+scope. The first focused rebuild cleared those five failures and exposed two
+later cases that the crash had skipped; they received the same scope. The
+second rebuild passed all 992 regression unit cases and 3,405,066 assertions
+(`observed-fix2-build.log`, `observed-fix2-unit.log`). A new full sweep is
+still required; no GT was accepted from the stopped attempt. The branch left
+the push queue while the failed gate was fixed.
+
 Post-census soundness review found that the ritual fold's start-board pool is not an upper bound when an untapper can
 reuse a high-yield land, a scaled mana creature can grow after another cast, or a land's output scales with
 creatures/devotion. The WIP source now declines the fold on those boards, including Wirewood Lodge, Voyaging Satyr,

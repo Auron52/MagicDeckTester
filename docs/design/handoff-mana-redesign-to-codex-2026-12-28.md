@@ -471,8 +471,13 @@ Do this:
   `AIEngine` leaving `g_searched_play` changed on its worker thread. The PHANTOM
   worktree now carries a scoped restoration fix and a focused test. Its corrected
   binary passed a fresh 12-deck, 2,400-game held-out A/B with a net seven-turn
-  gain. The oracle census is running and the full landing sweep is queued behind
-  it before GT acceptance.
+  gain. The corrected light oracle census removed 1,259 PHANTOM flags (5,425 to
+  4,166), with no new class; the relevant heavy pair was class-identical. The
+  full smoke/regression sweep started at 04:19 UTC but stopped at its unit-test
+  gate before any games. Observed-continuation fixtures depended on the old
+  searched-play state leak; the corrected fixtures now pass all 992 regression
+  unit cases. The branch left the push queue for the fix and needs a fresh full
+  sweep. No GT was accepted.
   Details and evidence are in
   `logs/phantom-plans/report.md`.
 - Cast-order follow-up prototypes are committed default-off at `94ba15bf3`.
