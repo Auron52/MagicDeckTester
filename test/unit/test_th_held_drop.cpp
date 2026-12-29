@@ -1,4 +1,4 @@
-// Treasure Hunt's depth-0 "Treasure Hunt before the land drop" rule
+// Treasure Hunt's depth-0 "Treasure Hunt or Throes before the land drop" rule
 // (DecisionProvider::LandDropAfterDrawEngine) and its held-drop replay.
 //
 // The board is the cast-order probe A2 as the T4 pre-combat main sees it: four lands (Island, Steam Vents
@@ -16,6 +16,7 @@
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -151,6 +152,25 @@ TEST_CASE("LandDropAfterDrawEngine: TreasureHuntProvider holds the drop for a ca
         for (Permanent& p : s.battlefield) { p.tapped = true; }
         CHECK_FALSE(ThProv().LandDropAfterDrawEngine(s, 0));
     }
+}
+
+TEST_CASE("LandDropAfterDrawEngine: a payable Throes also holds the land drop")
+{
+    GameState s = BoardA2(18, kSixIslands);
+    auto& hand = s.players[0].hand;
+    hand.erase(std::remove_if(hand.begin(), hand.end(), [](const Card& c)
+        { return c.m_name == kTH; }), hand.end());
+    hand.push_back(CardThd("Throes of Chaos", 100));
+    CHECK(ThProv().LandDropAfterDrawEngine(s, 0));
+
+    // A blue-starved Treasure Hunt must not mask a payable red Throes.
+    hand.push_back(CardThd(kTH, 101));
+    for (Permanent& p : s.battlefield)
+    { if (p.card.IsLand()) { p.card = CardThd("Mountain", p.card.m_number); } }
+    CHECK(ThProv().LandDropAfterDrawEngine(s, 0));
+
+    s.battlefield[0].tapped = true;
+    CHECK_FALSE(ThProv().LandDropAfterDrawEngine(s, 0));
 }
 
 TEST_CASE("d0 one applier: the drop held for Treasure Hunt is played that main when Treasure Hunt is not cast")
