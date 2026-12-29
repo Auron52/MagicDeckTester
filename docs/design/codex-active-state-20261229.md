@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 18:29 UTC. This is the current handoff; work is **not complete**.
+Updated 2026-12-29 18:35 UTC. This is the current handoff; work is **not complete**.
 The [original handoff](claude-to-codex-handoff-20261228.md) and the preserved
 [full dated history](codex-active-state-history-20261229-1502.md) retain all prior
 evidence and rulings. Historical PASS is never current-source PASS.
@@ -31,7 +31,20 @@ ACTIVE, ROOT sole consumer. No finalDONE/closed-PASS claim until actual collecti
 and independent closure audit. Runtime source/recipes/resources remain unchanged.
 Backup ownership18:24:11 audited18:24:22; allfour goals/agents and exact remaining
 runtime/global/USER/viewer identities live. Next backup18:44:11, separate2h19:04:11.
-ROOT next global ownership AND separate2h18:33:32; actual PGO ownership about18:30.
+Actual PGO ownership18:30:41 audited18:31:39; global ownership AND separate2h
+18:33:32 both audited18:34:06, freshly ACTIVEgoal/all4agents/13exactidentities/
+W3clean3e19/protected hashes stable/references clean/normalPSI/ownedswap0. Recorded
+ownership-audits.jsonl. Next ROOT ownership19:03:32, separate2h20:33:32.
+Main mtg has linked; analyzer final phase now7/8 at18:34, still actual ACTIVE.
+Closure-only utility tightened positive PID/string-start and exact native/training
+types; new SHA44a04e32a18adf2db1e319eba42840de54c710cacaa74227ffaa7a4c01f4c417,
+ASTPASS and Curses narrow static review. Runtime11 recipes remain unchanged.
+Binding-only `build/scratch/codex-root-resume-20261229/prepare_stage4.py` prepared,
+UNRUN: requires actual bootstrap ROOT-CLOSURE, reobserves exact tail/FD/input bytes,
+full511assets/4298code/current binaries/dependencies, fresh affinity/memory, sameR3.
+Curses narrow static review found no concrete config-shape blocker. If protected
+tail naturally ends before binding, adapt capture to ordinary acquired box EX;
+never assume stale live identities. This utility does not launch any engine.
 Next: collect2218, record true native result, run prepared closure utility, then
 freshly bind/activate serial Curses/TripleTriad/Planeswalkers Stage4 longtail scope.
 
