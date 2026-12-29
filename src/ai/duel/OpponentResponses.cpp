@@ -5046,6 +5046,30 @@ namespace opresp
 // NOT offered there in R5 (a stated gap): the window menu's options are built on the root state, and nothing re-checks
 // their legality after the exchange's earlier acts spent mana. A deck that needs them deeper overrides
 // DuelExchangeMenu with node-built options (R6 / R7 bring the modal and composite shapes).
+// THE REDUNDANT SECOND COUNTER (OpponentResponses.h; S7__EE__Cyclone__01 seq 85-86). Cyclone Remanded Exploration and,
+// holding priority (117.3c stacking), Remanded the same Exploration again. The second resolved first and returned it; the
+// first then had no target, fizzled (608.2b) and drew nothing: two Remands and 4 mana for one Remand's effect. The fold
+// is SOUND for two copies of one unconditional counter at the same object, whoever holds priority:
+//   * if the holder passes, either the other player passes too and the first copy resolves (the object is countered,
+//     exactly the outcome the second copy would give, minus the second card and its mana), or the other player acts --
+//     and then the holder gets priority again before anything below resolves (117.3b-d), so "cast the second copy
+//     now" is still available at that point, with strictly more information;
+//   * the copies are the same card, so neither has an effect or rider the other lacks, and a copy has no tax, discard
+//     rider or resolution-time bound the other player could dodge (the caller restricts the fold to Hard / Remand /
+//     LibraryTop).
+// The later act needs one more exchange act than the stacked one, so under the depth-wave PRICE (AdmitWaves) it may sit
+// past a finite budget's last wave: the fold is exact at an unlimited budget (every wave) and a re-pricing below it.
+bool RedundantSameCounter(const duelresp::ExchangeCtx& c, int holder, int target_ordinal, const CardDefinition* d)
+{
+    static const bool on = EnvOn("MTG_EXCH_REDUNDANT_COUNTER_FOLD", true);
+    if (!on || c.human || d == nullptr || target_ordinal < 0) { return false; }
+    for (const duelresp::ExchangeCtx::Item& it : c.stack)
+    {
+        if (!it.gone && it.ctrl == holder && it.target == target_ordinal && it.def == d) { return true; }
+    }
+    return false;
+}
+
 void ExchangeMenu(const duelresp::ExchangeCtx& c, std::vector<duelresp::Option>& out)
 {
     if (c.active == nullptr) { return; }
@@ -5085,6 +5109,9 @@ void ExchangeMenu(const duelresp::ExchangeCtx& c, std::vector<duelresp::Option>&
             const CtrKind k = HandCounterKind(d);
             if (k == CtrKind::None || k == CtrKind::Charm || !CounterLegal(k, d, f, ctrl_gy)) { continue; }
             if (x_holds && k == CtrKind::Tax && other_pays(d->params.counter_unless_pays)) { continue; }   // THE PRUNES
+            if ((k == CtrKind::Hard || k == CtrKind::Remand || k == CtrKind::LibraryTop)
+                && RedundantSameCounter(c, holder, t.ordinal, d))
+            { continue; }   // a sound fold: a copy of this counter already targets this object (s7fix-ce item 4)
             if (std::find(names.begin(), names.end(), h.m_name.str()) != names.end()) { continue; }
             names.push_back(h.m_name.str());
             const int hn = h.m_number;

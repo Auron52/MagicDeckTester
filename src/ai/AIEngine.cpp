@@ -5542,6 +5542,21 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         if (n_prop > 1 || lone)
                         {
                             if (!pass_yields) { add_cand("<pass>"); }
+                            // THE LAND-ONLY TWINS (nck::LandOnlyTwin; MTG_NCK_LAND_TWIN, DEFAULT ON; logs/duel/s7fix-ce.md
+                            // item 1): each proposal's land decision with nothing after it, beside the idle pass. Added,
+                            // never substituted; a twin no world can play is absent everywhere and dropped by the bound.
+                            if (nck::LandTwinOn())
+                            {
+                                for (int k = 0; k < K; ++k)
+                                {
+                                    const TurnSolver::SearchLine& pl = lines[static_cast<std::size_t>(k)];
+                                    TurnSolver::Plan twin;
+                                    if (pl.phases.empty() || !nck::LandOnlyTwin(pl.phases.front().plan, twin)) { continue; }
+                                    const std::string tk = nck::RootKey(twin, &views[static_cast<std::size_t>(k)]);
+                                    if (add_cand(tk))
+                                    { prop_lines.emplace(tk, nck::LandTwinLine(twin, is_pre_combat_main, m_max_turns)); }
+                                }
+                            }
                             // values[c][k]: candidate c's win turn on sample k; lines_ck holds a playable line for c.
                             std::vector<std::vector<int>> values;
                             std::vector<std::vector<int>> fdepth;   // FIT rollout depth behind values[c][k] (0 = unknown)
