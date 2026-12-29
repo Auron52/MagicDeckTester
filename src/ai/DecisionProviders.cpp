@@ -43684,6 +43684,20 @@ static bool MirrorwingOrderedEnabled()
     return on;
 }
 
+static bool MwAngerFirstEnabled()
+{
+    static const bool on = EnvOn("MTG_MW_ANGER_FIRST");  // DEFAULT OFF until Q112 A/B
+    return heurarm::Flag(heurarm::MW_ANGER_FIRST, on);
+}
+
+static bool MwExpandedOrderEnabled()
+{
+    // Leave a position between the draw tricks while keeping the Gold Rush
+    // funding rungs after Twinflame and before the draws. Only the current
+    // reviewed Mirrorwing arm uses these expanded rank numbers.
+    return MwAngerFirstEnabled();
+}
+
 // Bodies a card supplies to the Mirrorwing/Zada fan-out. A "body" is anything that puts a creature
 // on the board for a magnet to copy onto -- which is NOT the same as being a creature.
 //
@@ -43746,6 +43760,7 @@ int MirrorwingProvider::CastOrderRank(const GameState& s, const CardDefinition& 
 {
     if (MirrorwingOrderedEnabled())
     {
+        const bool expanded = MwExpandedOrderEnabled();
         // The FULL reviewed order (USER 2026-08-18). No card in this deck carries more than one
         // of these params except Fists of Flame (cast_draw AND pump_per_cards_drawn), so the
         // payoff check precedes the draw check. Creatures fall through to Generic's 10.
@@ -43758,11 +43773,17 @@ int MirrorwingProvider::CastOrderRank(const GameState& s, const CardDefinition& 
         if (!def.card.IsCreature() && MwBodyCount(def) > 0) { return 6; }
         if (def.params.trick_token_power > 0)             { return 11; }  // Libation: body-maker, before the doubler
         if (def.params.token_copy_of_target)              { return 12; }  // Twinflame: doubler, after every other body
-        if (def.params.pump_per_cards_drawn_power > 0)    { return 16; }  // Fists: the payoff, after every draw
-        if (def.params.cast_draw > 0)                     { return 14; }  // draws: Anger / Expedite / Impolite / Scale
-        if (def.params.creates_treasures > 0)             { return 15; }  // Gold Rush: preferred slot = after the draws
-        if (def.params.pump_per_life_gained_power > 0)    { return 18; }  // Draught: X counts the turn's PRIOR gains
-        return GenericProvider::CastOrderRank(s, def);
+        if (def.params.pump_per_cards_drawn_power > 0)    { return expanded ? 32 : 16; }
+        if (def.params.cast_draw > 0)
+        {
+            // Q112: Oracle's life gain belongs after Anger's draw, before Draught.
+            if (expanded && MwAngerFirstEnabled() && def.params.cast_lifegain > 0) { return 29; }
+            return expanded ? 28 : 14;
+        }
+        if (def.params.creates_treasures > 0)             { return expanded ? 30 : 15; }
+        if (def.params.pump_per_life_gained_power > 0)    { return expanded ? 36 : 18; }
+        const int generic = GenericProvider::CastOrderRank(s, def);
+        return expanded && generic >= 14 ? generic * 2 : generic;
     }
     if (def.params.copies_solo_targeted_spells) { return 5; }    // magnet first of the bodies
     if (def.params.token_copy_of_target)        { return 12; }   // after every creature (10), before tricks (20)
@@ -43793,6 +43814,18 @@ int MirrorwingProvider::LandDropCastOrderRank() const
 const char* MirrorwingProvider::CastOrderTierName(int rank) const
 {
     if (!MirrorwingOrderedEnabled()) { return nullptr; }
+    if (MwExpandedOrderEnabled())
+    {
+        switch (rank)
+        {
+            case 28: return "DRAW: after the bodies, Ancestral Anger before Oracle when Q112 is on";
+            case 29: return "ORACLE'S RESTORATION: draw and life gain before Draught";
+            case 30: return "GOLD RUSH: after the draws; funding ladder walks it earlier";
+            case 32: return "PAYOFF (Fists): after every draw it counts";
+            case 36: return "DRAUGHT: last -- X counts the turn's prior lifegain";
+            default: break;
+        }
+    }
     switch (rank)
     {
         case 5:  return "MAGNET: the copy target must exist before any trick";
@@ -43845,10 +43878,11 @@ std::vector<int> MirrorwingProvider::CastOrderFallbackRanks(const GameState& s,
     // magnets) -- each earlier rung only while FirstUnpayablePos says the line cannot be paid.
     if (MirrorwingOrderedEnabled() && def.params.creates_treasures > 0)
     {
+        const int preferred = MwExpandedOrderEnabled() ? 30 : 15;
         // ...unless it is not POSITIVE here, in which case there is no early slot to walk to.
         if (GoldRushLadderPositiveEnabled()
-            && TreasureSpellNetMana(s, s.active_player_index, def) < 0) { return { 15 }; }
-        return { 15, 13, 6 };
+            && TreasureSpellNetMana(s, s.active_player_index, def) < 0) { return { preferred }; }
+        return { preferred, 13, 6 };
     }
     return {};
 }

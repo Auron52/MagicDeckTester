@@ -1,5 +1,13 @@
 # Mirrorwing Dragon: cast-order draft (2026-10-14)
 
+**2026-12-29 implementation note:** the USER approved Ancestral Anger
+before Oracle's Restoration in Q112 of
+`docs/design/cast-order-review-2026-10-14.md`. The isolated cast-order
+branch implements that position behind default-OFF
+`MTG_MW_ANGER_FIRST`, pending a paired check before adoption. The rank
+scale leaves a position for Oracle while preserving the existing Gold
+Rush funding ladder.
+
 Provider `MirrorwingProvider` (src/ai/DecisionProviders.{h,cpp}). Current list = `v3-heroism-draught`
 (adopted 2026-08-30): 4 Mirrorwing, 4 Zada, 4 Frontline Heroism, 4 Hierarch, 4 Mystic, 4 Fists,
 4 Gold Rush, 4 Ancestral Anger, 3 Oracle's Restoration, 4 Fortifying Draught, 21 lands.

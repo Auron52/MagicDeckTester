@@ -1049,7 +1049,10 @@ with the existing funding ladder walking it earlier only when needed,
 under its own lever and paired check before adoption. The current
 provider still prefers rank 15, before Fists at 16. This is a reviewed
 order position that is not yet applied; the tracker retains
-check-validation until it is implemented and measured.
+check-validation until it is implemented and measured. Q112 separately
+approves Ancestral Anger before Oracle's Restoration; an isolated
+default-OFF `MTG_MW_ANGER_FIRST` arm now implements that placement and
+awaits the same paired gate.
 
 ## 49. Creature Giving: Crop's reviewed slot is still bypassed
 

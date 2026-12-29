@@ -78,6 +78,7 @@ enum Slot : int
     BP_CONDEMN_MANA_SITE,     // MTG_BP_CONDEMN_MANA_SITE_EXEMPT  a MANA-ADDING site condemns nothing
     BP_CONDEMN_TREASURE_POS,  // MTG_BP_CONDEMN_TREASURE_SITE_POSITIVE  ...only when it NET-added mana
     MW_GR_LADDER_POS,         // MTG_MW_GR_LADDER_POSITIVE  Gold Rush walks earlier only when positive
+    MW_ANGER_FIRST,           // MTG_MW_ANGER_FIRST  Mirrorwing USER Q112: Ancestral Anger before Oracle's Restoration, so the later Oracle life gain feeds Draught. DEFAULT OFF until the approved order amendment passes paired validation; =0 -> their old rank tie
     BP_CONDEMN_LAND,          // MTG_BP_CONDEMN_LAND       the LAND DROP is a slot: passing it condemns held lands
     ROLLOUT_LAND_RANKER,      // MTG_ROLLOUT_LAND_RANKER   rollout drop uses the EXECUTOR's ranker
     BP_CONDEMN_LAND_SETTLED,  // MTG_BP_CONDEMN_LAND_SETTLED   no condemning while the drop is pending
@@ -1343,6 +1344,7 @@ inline const char* Name(int slot)
         "MTG_BP_CONDEMN_MANA_SITE_EXEMPT",
         "MTG_BP_CONDEMN_TREASURE_SITE_POSITIVE",
         "MTG_MW_GR_LADDER_POSITIVE",
+        "MTG_MW_ANGER_FIRST",
         "MTG_BP_CONDEMN_LAND",
         "MTG_ROLLOUT_LAND_RANKER",
         "MTG_BP_CONDEMN_LAND_SETTLED",
