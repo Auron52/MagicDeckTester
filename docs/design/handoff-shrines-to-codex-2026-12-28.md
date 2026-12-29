@@ -108,6 +108,8 @@
 
 - At 07:55 UTC the depth-1 trace identified the mechanism of the largest curve-only regression. Seed 10 with `curve_check=none,min_lands=1` keeps seven cards with Serra's Sanctum as its sole land and wins T8 at shipped depth 5; baseline and the combined (`curve_check=none,min_lands=2`) rule mulligan that hand, keep Temple Garden + Stomping Ground with Wild Growth/Utopia Sprawl, and win T5. The combined rule matches baseline on this seed. Keep curve-only unshipped; await the other two slow-seed traces and the full pilot.
 
+- By 07:57 UTC all three `curve_none` slow-seed traces were available. Seed 29 keeps Verdant Catacombs as its lone land with two Cleansing Fires, two Calm Waters, Wild Growth, and Haze; seed 38 keeps Breeding Pool as its lone land with two Utopia Sprawls, Wild Growth, Infinite Rage, Calm Waters, and Grove. Both baseline and combined mulligan these hands to two-land hands; the shipped-depth curve-only outcomes are one turn slower on each. This reinforces keeping curve-only OFF. The last two `min2` trace jobs and eight very long shipped-depth pilot jobs remain. Perf build passed step 25/38; mutant compile remains active.
+
 From the Claude session that analysed Cipher, Panglacial Ramp and Shrines. Written 20:20 UTC. Everything that session was running
 is stopped. Read `CLAUDE.md` first; its rules apply to you too.
 
