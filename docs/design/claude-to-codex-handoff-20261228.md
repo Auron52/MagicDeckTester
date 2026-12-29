@@ -1,6 +1,6 @@
 # Claude → Codex handoff: deck landings
 
-## ROOT resumed with replacement active goal — 2026-12-29 04:36:37 UTC
+## ROOT resumed with replacement active goal — 2026-12-29 04:48 UTC
 
 ROOT explicitly accepted globalownership04:30UTC from continuity_backup; backup acknowledged
 standby/firstbackup role with existing20minwatch1477214 and45s directpoll569; Curses fallback.
@@ -23,14 +23,26 @@ free memory fell to7.57–13.3GiB at04:31–04:34. Thus the original fresh>=14Gi
 continuously met; do not blindly release32trainingtokens based on an earlier16GiB snapshot.
 No PGO release/helper/amendment has executed.
 
-Next ROOT action: advance bounded small-memory independent correctness while preserving
-queuedPGO/source/asset/final-baseline contracts. Seed10510003 may run ONLY its initial stateless
-frame on the immutable currentlinear Release binary, one box_lane slot cap2, as quick development
-correctness; retain highcapframes hold and all formalPGO/profile gates. This is not final formal
-sweep completion. Owner must first guard source/bin/cards/deck/profileabsence and scoped current
-carddefs; report openingmetadata only, independent of encoded baseline actions/results. No later
-frame until resource review. ROOT firstbackup, continuity fallback; child updates trackedhandoff
-before launch. Exact binary receipt is currentlinear/build-binaries.sha256.
+Seed10510003 pilot through unanswered decision10 completed: ten serial frames all exit70,
+all source/binary/cards/deck/profileabsence guards PASS, peak60,116KiB,0.20–0.44s/frame.
+No resource failure/selected-line drop/confirmed rules defect. Exact choices/pins and raw
+receipts archived in child handoff/scratch. ROOT now authorized continuing this DEVELOPMENT
+game through gameend OR first resource/identity/protocol defect OR200decisions, then HOLD.
+Immutable currentlinear Release, absent sibling profile, one box_lane slot cap2 CPU20,
+sanitized defaults and fresh RAM before every stateless serial frame; no baseline actions/results,
+retry or larger cap. Full final PGO/profile-backed sweep remains owed; do not count this pilot as
+formal verification. ROOT firstbackup, continuity fallback; child owns perframehandoff/receipts.
+
+PGO04:37 ownership AND independent2h event audited by ROOT04:42: exact live PID/starttimes,
+FIFO0, zero training/admission, baselineactivation absent; oldPW latest852, RSS4.70GiB, fresh15.9.
+This is a fresh observation, not a worst-case reservation. NextPGO05:07:12/separate2h06:37:12.
+Global04:44 event delivered by backupdirectpoll569, audited ROOT04:48: all exact processes
+retained, training/unadmitted and baselinesabsent; oldPW latest856, fresh15.6GiB. Nextglobal
+05:04:11 owner+separate2h; ROOT ownwatch next05:03:33/separate2h06:33:33.
+ROOT reviews limited-token admission separately with same-Codex standby: idle BatchRunner
+workers retain their engine caches outside the token loop, so two active tokens do NOT prove
+only two retained worker footprints. No amendment or release has been made. Existing frozen
+recipes remain unchanged and no oldPW worker/cap/process has been altered.
 
 Previous backup checkpoints/provenance follow; this ownership header supersedes old owner labels.
 
