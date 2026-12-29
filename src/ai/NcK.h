@@ -218,7 +218,10 @@ inline void AppendPlanAxes(std::string& s, const TurnSolver::Plan& p, const Game
     // only when >= 0, the decline and the heuristic pick (-1) were ONE candidate "World War Hulk", each world scored
     // whichever its search preferred and the vote played world 0's variant (there: the decline). -1 stays unkeyed (the
     // base plan); -2 keys as "#sch1-2". Decided from the own hand at the root (no reveal before chapter I).
-    if (p.saga_ch1_choice != -1) { tok("sch1", p.saga_ch1_choice); }
+    // s8fix-hulk2 item 1: a freed Ghalta's hold-back (kSagaCh1GhaltaHold + mask) keys as "#sch1gh<mask>" -- each mask a
+    // root decision of its own, distinct from the plain rank that frees Ghalta and puts every creature.
+    if (SagaCh1IsGhaltaHold(p.saga_ch1_choice)) { tok("sch1gh", p.saga_ch1_choice - kSagaCh1GhaltaHold); }
+    else if (p.saga_ch1_choice != -1) { tok("sch1", p.saga_ch1_choice); }
     if (p.searched_order) { s += " #so"; }
     if (p.soulbond_decline) { s += " #nosb"; }
     AppendPinList(s, "champ", p.champion_pins);

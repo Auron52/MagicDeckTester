@@ -166,6 +166,29 @@ inline bool TurnOver() { return t_turn_over; }
 // goldfish, control, mulligan, search and rollout thread.
 inline thread_local bool t_resolution_changed = false;
 
+// RE-DECIDING A RESOLUTION-TIME PIN INSIDE A RESOLUTION (s8fix-hulk2 item 1; ai/RespRedecide.h). World War Hulk's freed
+// creature is cast INSIDE the Saga's resolution (SpellEffects.h CastSagaFreedCreature), never on state.stack, so the
+// executor's after-response re-decision in GameEngine::ResolveStack (AIEngine::RedecideAfterResponse) cannot reach a
+// freed Ghalta's hold-back. ResolveStack installs this around a duel side's real resolution (RedecideScope): `fn(ctx,
+// state, entry, def)` re-decides the entry's Ghalta hold-back in place (true = changed); `responded` = a window on the
+// resolving spell itself (the Saga) already changed our state. Null on every goldfish, search, rollout and forecast path.
+using RedecideFn = bool (*)(void* ctx, const GameState& s, StackEntry& entry, const CardDefinition& def);
+struct Redecide
+{
+    RedecideFn fn = nullptr;
+    void* ctx = nullptr;
+    bool responded = false;
+};
+inline thread_local Redecide t_redecide;
+struct RedecideScope
+{
+    Redecide saved = t_redecide;
+    RedecideScope(RedecideFn fn, void* ctx, bool responded) { t_redecide = Redecide{ fn, ctx, responded }; }
+    ~RedecideScope() { t_redecide = saved; }
+    RedecideScope(const RedecideScope&) = delete;
+    RedecideScope& operator=(const RedecideScope&) = delete;
+};
+
 // The attackers `nums` (card numbers, in atk_idx order) re-found after a window changed the board: those still on the
 // battlefield attacking under the active player's control keep their order; `declared_n` becomes how many of the first
 // `declared_before` are left (CR 506.4: a creature removed from combat stops being an attacking creature).

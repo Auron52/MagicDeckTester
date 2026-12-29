@@ -72786,6 +72786,17 @@ struct ScriptedEtbDig
 // its own sentinel because a rank of 0 already means "the heuristic's top pick".
 inline constexpr int kSagaCh1Heuristic = -1;   // no pin: the trial-on-a-copy scoring decides
 inline constexpr int kSagaCh1Decline   = -2;   // the permission goes deliberately unused
+// FREE GHALTA WITH A HOLD-BACK (s8fix-hulk2 item 1; logs/duel/s8fix-hulk2.md). kSagaCh1GhaltaHold + m (m = 1..11)
+// frees GHALTA, STAMPEDE TYRANT by name (whatever its rank in cand_slots) and pins its enters trigger's hold-back to
+// mask m, read on the hand AT THE TRIGGER exactly as a cast Ghalta's unbound mask is (GhaltaHoldbackClasses: classes by
+// mana value, highest first; 1..7 hold the masked classes, 8 holds every creature, 9 + ci one copy of class ci). The
+// put-all free Ghalta is the plain rank (or the heuristic) and needs no value here. Before this the freed Ghalta always
+// put every creature in hand: nothing armed g_ghalta_put_choice at chapter I, so its "unpinned = put all" branch was a
+// fixed pick inside the search window (S8__Stompy__EE__00 seq 48: the free Ghalta dumped Craterhoof's pump on a
+// non-lethal round 4). One int on the existing axis, so every site that already carries / folds / keys / captures
+// saga_ch1_choice (plan hash and equality, bp capture and resume, ContPins, the TT key fold) carries this too.
+inline constexpr int kSagaCh1GhaltaHold = 100;
+inline constexpr bool SagaCh1IsGhaltaHold(int k) { return k > kSagaCh1GhaltaHold && k <= kSagaCh1GhaltaHold + 11; }
 extern thread_local int g_scripted_saga_ch1;
 
 struct ScriptedSagaCh1
@@ -75711,8 +75722,14 @@ inline int OwnAttackingPower(const GameState& state, int controller)
 // bookkeeping is lockstep; the windows open only on a duel side's REAL state (duelhook::t_real), the recorder only on a
 // forecast's own state (it checks the pointer itself), so every search / rollout / goldfish copy gets the bookkeeping
 // alone.
+// `ghalta_carrier` (s8fix-hulk2 item 1): non-null only when the freed creature is a Ghalta. In: its hold-back carrier
+// ("" = put all, else "@GH<mask>[#numbers]", the plan's kSagaCh1GhaltaHold pin). It rides the entry the way a cast
+// Ghalta's does (chosen_x = the mask, tutor_target = the carrier), so a window's probe resolves the choice the plan made.
+// Out: the hold-back to resolve with -- re-decided (AIEngine::RedecideAfterResponse through duelhook::t_redecide, the
+// s8fix-pin item 1 chooser) when a window on this creature, or one on the Saga that freed it, changed our real state.
 inline bool CastSagaFreedCreature(GameState& state, int controller, const Card& card,
-                                  std::function<void(GameState&)>* etb_after)
+                                  std::function<void(GameState&)>* etb_after,
+                                  std::string* ghalta_carrier = nullptr)
 {
     const CardDefinition* d = CardDatabase::Instance().LookupCached(card);
     if (d == nullptr) { return true; }   // unreachable (candidates are database creatures); resolve as before
@@ -75744,6 +75761,14 @@ inline bool CastSagaFreedCreature(GameState& state, int controller, const Card& 
     entry.source.m_priv_hand = card.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
     entry.controller_index = controller;
     entry.cast_from_hand = true;
+    if (ghalta_carrier != nullptr)
+    {
+        std::string gh_base;
+        int gh_kx = 0;
+        if (!SplitGhaltaPutChoice(*ghalta_carrier, gh_base, gh_kx)) { gh_kx = 0; }
+        entry.chosen_x = gh_kx;
+        entry.tutor_target = *ghalta_carrier;
+    }
     // W3-HOLD H1 / H5: a development forecast records it; a counter counterfactual's replay may counter it (the
     // recorder moved the card), exactly as GameEngine::ResolveStack's call does for a spell from the stack.
     if (duelhook::t_fc_cast_record != nullptr && controller == state.active_player_index
@@ -75756,7 +75781,8 @@ inline bool CastSagaFreedCreature(GameState& state, int controller, const Card& 
     duelhook::PrioritySite site;
     site.window = duelhook::Window::AfterCast;
     site.spell = &entry;
-    if (duelhook::t_priority(state, site)) { duelhook::t_resolution_changed = true; }
+    bool responded = false;   // a window on THIS creature changed our real state (s8fix-hulk2 item 1)
+    if (duelhook::t_priority(state, site)) { duelhook::t_resolution_changed = true; responded = true; }
     if (duelhook::TurnOver()) { return false; }   // the response ended the game (CR 704.5a)
     if (site.countered) { return false; }         // the counter moved the card (MoveCounteredSpell)
     // WP10e: a creature with its own enters trigger -- the responder's priority while that trigger waits.
@@ -75765,9 +75791,22 @@ inline bool CastSagaFreedCreature(GameState& state, int controller, const Card& 
         duelhook::PrioritySite et;
         et.window = duelhook::Window::EtbTrigger;
         et.spell = &entry;
-        if (duelhook::t_priority(state, et)) { duelhook::t_resolution_changed = true; }
+        if (duelhook::t_priority(state, et)) { duelhook::t_resolution_changed = true; responded = true; }
         if (duelhook::TurnOver()) { return false; }
         if (et.after_resolve && etb_after != nullptr) { *etb_after = std::move(et.after_resolve); }
+    }
+    // A FREED GHALTA'S HOLD-BACK AFTER A RESPONSE (s8fix-hulk2 item 1; the s8fix-pin item 1 case, ai/RespRedecide.h). Its
+    // "put any number" is decided as its enters trigger resolves (CR 608.2), after the response, so a hold-back pinned
+    // for the board before a response (to this creature, or to the World War Hulk that freed it: t_redecide.responded)
+    // is re-decided on the board as it now stands, the pin first (an exact tie keeps it). The freed creature is not on
+    // state.stack, so GameEngine::ResolveStack's own call never saw it. Installed by ResolveStack around a duel side's
+    // real resolution only; the chooser applies its own gates (searched play, the provider's OffersPutSubset).
+    if (ghalta_carrier != nullptr && duelhook::t_redecide.fn != nullptr
+        && (responded || duelhook::t_redecide.responded))
+    {
+        (void)duelhook::t_redecide.fn(duelhook::t_redecide.ctx, state, entry, *d);
+        const int kx = entry.chosen_x.value_or(0);
+        *ghalta_carrier = kx > 0 ? entry.tutor_target : std::string();
     }
     return true;
 }
@@ -75882,6 +75921,10 @@ inline void PerformSagaFreeCast(GameState& state, int controller, const CardPara
                 // decides at the trigger, set7 item tera-2): the trial's Terastodon takes the provider pick.
                 struct CallOff { bool was = g_tera_call_active; CallOff() { g_tera_call_active = false; }
                                  ~CallOff() { g_tera_call_active = was; } } call_off;
+                // ...nor an armed Ghalta hold-back belonging to another put (s8fix-hulk2): a trial Ghalta puts all.
+                struct GhaltaOff { GhaltaPutChoice was = g_ghalta_put_choice;
+                                   GhaltaOff() { g_ghalta_put_choice = GhaltaPutChoice{}; }
+                                   ~GhaltaOff() { g_ghalta_put_choice = was; } } ghalta_off;
                 PutCardOntoBattlefield(trial, controller, c, source_name);
             }
             int board = 0;
@@ -75903,12 +75946,24 @@ inline void PerformSagaFreeCast(GameState& state, int controller, const CardPara
     // The RANK indexes cand_slots, which was just built from the LIVE hand, so it is inherently a
     // resolution-state pick; out of range clamps to the last candidate (duplicate-not-whiff) since
     // the plan's own creature casts shrink this list between pinning and reading.
+    int ghalta_hold = 0;   // kSagaCh1GhaltaHold + m: free Ghalta by name, hold-back mask m (s8fix-hulk2 item 1)
     if (g_scripted_saga_ch1 != kSagaCh1Heuristic)
     {
         const int k = g_scripted_saga_ch1;
         g_scripted_saga_ch1 = kSagaCh1Heuristic;
         if (k == kSagaCh1Decline) { return; }   // permission deliberately unused (CR 601.2b)
-        if (k >= 0)
+        if (SagaCh1IsGhaltaHold(k))
+        {
+            // No Ghalta among the candidates (the plan cast it first, or it is not in hand): the pin has nothing to
+            // name and the heuristic pick stands -- a duplicate of the base plan, never a different card by rank.
+            for (int slot : cand_slots)
+            {
+                const CardDefinition* gd = CardDatabase::Instance().LookupCached(pl.hand[slot]);
+                if (gd != nullptr && gd->params.etb_put_creature_cards_from_hand)
+                { pick = slot; ghalta_hold = k - kSagaCh1GhaltaHold; break; }
+            }
+        }
+        else if (k >= 0)
         { pick = cand_slots[std::min<std::size_t>(static_cast<std::size_t>(k), cand_slots.size() - 1)]; }
     }
 
@@ -75943,8 +75998,18 @@ inline void PerformSagaFreeCast(GameState& state, int controller, const CardPara
 
     const Card chosen = pl.hand[pick];
     pl.hand.erase(pl.hand.begin() + pick);
+    // A FREED GHALTA'S HOLD-BACK (s8fix-hulk2 item 1): "" = put every creature (the plain rank / the heuristic pick),
+    // else the plan's searched mask (kSagaCh1GhaltaHold + m), unbound to card numbers: the classes are read on the hand
+    // at the trigger, after the plan's own casts left it. Only for a Ghalta (the human chooser may have picked another).
+    const CardDefinition* chosen_def = CardDatabase::Instance().LookupCached(chosen);
+    const bool chosen_ghalta = chosen_def != nullptr && chosen_def->params.etb_put_creature_cards_from_hand;
+    std::string ghalta_carrier = chosen_ghalta && ghalta_hold > 0 ? GhaltaPutChoicePin(std::string(), ghalta_hold)
+                                                                  : std::string();
+    if (s_trace && chosen_ghalta)
+    { std::fprintf(stderr, "[saga] T%d chapter I frees %s hold=%d\n", state.turn_number, chosen.m_name.str().c_str(), ghalta_hold); }
     std::function<void(GameState&)> etb_after;   // a duel EtbTrigger response's part on the entering creature
-    if (!CastSagaFreedCreature(state, controller, chosen, &etb_after)) { return; }   // countered: never enters
+    if (!CastSagaFreedCreature(state, controller, chosen, &etb_after, chosen_ghalta ? &ghalta_carrier : nullptr))
+    { return; }   // countered: never enters
     const PutEventVerbScope verb("cast without paying its mana cost");   // the event text (duel sweep 11)
     // TERASTODON ON THE FREE CAST (set7 S7__Stompy__Cyclone__00 seq 57-61). A freed Terastodon -- or one a freed
     // Ghalta puts from hand -- enters with no cast-plan pin, so its "up to three targets" used to be the provider's
@@ -75954,7 +76019,27 @@ inline void PerformSagaFreeCast(GameState& state, int controller, const CardPara
     // trigger probe branches the menu, which always holds the empty choice). Inert wherever no menu is installed
     // (goldfish, human play, a plan with no trigger choices, the rollout beyond the horizon).
     TeraCallActiveScope tera_trigger_scope;
-    PutCardOntoBattlefield(state, controller, chosen, source_name);
+    {
+        // The freed Ghalta's enters trigger reads g_ghalta_put_choice (its put has no etb_kx). Installed for exactly
+        // this put, and EXPLICITLY disarmed for put-all, so an outer armed choice can never be consumed by it.
+        struct FreedGhaltaChoice
+        {
+            GhaltaPutChoice saved = g_ghalta_put_choice;
+            bool on;
+            FreedGhaltaChoice(bool ghalta, const std::string& carrier) : on(ghalta)
+            {
+                if (!on) { return; }
+                g_ghalta_put_choice = GhaltaPutChoice{};
+                std::string base;
+                int mask = 0;
+                std::vector<int> numbers;
+                if (SplitGhaltaPutChoice(carrier, base, mask, &numbers))
+                { g_ghalta_put_choice = { mask, true, std::move(numbers) }; }
+            }
+            ~FreedGhaltaChoice() { if (on) { g_ghalta_put_choice = saved; } }
+        } freed_ghalta_choice(chosen_ghalta, ghalta_carrier);
+        PutCardOntoBattlefield(state, controller, chosen, source_name);
+    }
     // WP10e: the EtbTrigger response's part that acts on the creature, right after it (and its inline enters trigger)
     // resolved -- GameEngine::ResolveStack's t_after_resolve point. Empty everywhere but a duel side's real turn.
     if (etb_after) { etb_after(state); }

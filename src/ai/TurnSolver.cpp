@@ -115642,7 +115642,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     // consume the pin.
     //
     // WIDTH is the distinct red/green creature NAMES in hand -- the same equivalence
-    // PerformSagaFreeCast enumerates (copies are fungible; the first is cast) -- capped at 3, plus
+    // PerformSagaFreeCast enumerates (copies are fungible; the first is cast) -- every one (no cap since s8fix-hulk2), plus
     // the decline. Sized off the CURRENT hand, which OVERSTATES the list the chapter will see: the
     // plan's own creature casts leave the hand first (creatures rank 10, the Saga's enchantment
     // 20). Overshoot is safe -- the rank clamps to the last candidate -- and undershoot is not
@@ -115680,12 +115680,84 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             }
             // One candidate means PerformSagaFreeCast skips its scoring entirely, so the only real
             // decision left is take-it-or-decline -- still worth the one variant.
-            const int W = std::min<int>(3, static_cast<int>(names.size()));
+            // NO WIDTH CAP (s8fix-hulk2 item 3): W was min(3, names), so a fourth distinct red/green creature in hand
+            // could be freed only if the heuristic happened to pick it -- unfindable at any budget. USER 2026-11-22: "I
+            // don't like widths period because they provide either too many or too few options. My preference is to
+            // fully open it up and prune with a heuristic as needed." (A provider prune may narrow it; none exists.)
+            const int W = static_cast<int>(names.size());
+            // ONLY WHERE A CHAPTER I CAN FIRE (s8fix-hulk2 item 2, a sound fold; MTG_SAGA_CH1_SCOPE, default ON, =0 restores
+            // the old emission onto every base plan). The pin is consumed by a chapter I resolving inside THIS plan's
+            // apply, so a plan that neither casts nor puts such a Saga gets inert duplicates of itself ("Elvish Archdruid
+            // #sch11" reached the set8 vote as its own candidate). Kept: a plan casting one (kTrSaga1), a reveal-and-put
+            // plan (kTrWave, it may put one) and any other action naming one (a Vial put). A BREAKPOINT CONTINUATION that
+            // casts the Saga (pin record item 2's caveat: it runs under the parent's scope) needs no parent variant: the
+            // continuation is a plan of the breakpoint's own derivation list, which fans this same axis (cont_axes_only
+            // keeps it), and every member of that list is a bp_choice rank of the parent (wave 0, then the deferred
+            // waves: all of them at a large budget). The derivation's chapter-I variant installs its pick over the
+            // parent's (ContPinScope) -- the decline included since this change (ContPins::Any / ContPinScope read
+            // `!= kSagaCh1Heuristic`; before, a continuation's decline variant was dropped there and replayed the
+            // parent's pin, so only a parent "#sch1-2" could decline in a continuation). So "parent variant x
+            // continuation" is the same line as "base parent x the continuation's own variant": a fold, budget
+            // re-pricing at most, nothing unfindable.
+            static const bool s_ch1_scope = EnvOn("MTG_SAGA_CH1_SCOPE", true);
+            auto ch1_can_fire = [&](std::size_t pi) -> bool
+            {
+                if (!s_ch1_scope) { return true; }
+                if ((plan_traits(pi) & (kTrSaga1 | kTrWave)) != 0) { return true; }
+                for (const Action& a : all[pi].actions)
+                {
+                    if (a.kind == Action::Kind::CastFromHand) { continue; }   // kTrSaga1 already read every cast
+                    const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
+                    if (d != nullptr && !d->params.saga_ch1_free_cast_creature_colors.empty()) { return true; }
+                }
+                return false;
+            };
+            // THE FREED GHALTA'S HOLD-BACK (s8fix-hulk2 item 1; completeness, no flag). A cast Ghalta's "put any number"
+            // is searched over hold-back masks (CollectActions' GHALTA HOLD-BACK post-pass, behind the provider's
+            // OffersPutSubset); chapter I's freed Ghalta had no such axis, so it always put every creature in hand, a
+            // fixed pick inside the search window. Per base plan that casts the Saga while a Ghalta is in hand:
+            // kSagaCh1GhaltaHold + mask (free Ghalta by name, hold `mask`), the masks read on the hand AT THE TRIGGER.
+            // Sized off the CURRENT hand minus the Ghalta, which overstates the classes the trigger will see exactly as
+            // W overstates the ranks (the plan's casts may leave first, or -- under a searched cast order -- after the
+            // Saga, so the plan's own casts are NOT subtracted): every mask over the first min(3, total) classes, since
+            // a class can only move UP the mana-value ranking as others leave; one-copy 9 + ci for every ci a duplicated
+            // class could reach (its rank or above); hold-all 8 when more than three classes exist. An overshoot is an
+            // inert duplicate (a bit for a class that is gone), never a missing line.
+            const CardDefinition* ghalta_def = CardDatabase::Instance().Lookup("Ghalta, Stampede Tyrant");
+            std::vector<int> ghalta_masks;
+            if (ghalta_def != nullptr && names.count(ghalta_def->card.m_name.str()) != 0
+                && ResolveProvider(state).OffersPutSubset(state, state.active_player_index, *ghalta_def))
+            {
+                // GhaltaHoldbackClasses over the hand minus Ghalta, unbounded: creature names by mana value (highest
+                // first, then name) with their copy counts.
+                std::map<std::string, int> mv_of, count_of;
+                for (const Card& raw : s1_ap.hand)
+                {
+                    if (raw.m_is_staged) { continue; }
+                    const CardDefinition* d = CardDatabase::Instance().LookupCached(raw);
+                    const Card& c = d ? d->card : raw;
+                    if (!c.IsCreature() || c.m_name.str() == ghalta_def->card.m_name.str()) { continue; }
+                    mv_of[c.m_name.str()] = c.m_mana_cost.ManaValue();
+                    ++count_of[c.m_name.str()];
+                }
+                std::vector<std::pair<std::string, int>> ranked(mv_of.begin(), mv_of.end());
+                std::sort(ranked.begin(), ranked.end(), [](const auto& x, const auto& y)
+                { return x.second != y.second ? x.second > y.second : x.first < y.first; });
+                const int total = static_cast<int>(ranked.size());
+                const int n = std::min(3, total);
+                for (int mask = 1; mask < (1 << n); ++mask) { ghalta_masks.push_back(mask); }
+                int dup_reach = -1;   // the lowest-ranked duplicated class's rank: 9 + ci for every ci up to it
+                for (int r = 0; r < total; ++r)
+                { if (count_of[ranked[static_cast<std::size_t>(r)].first] >= 2) { dup_reach = r; } }
+                for (int ci = 0; ci < n && ci <= dup_reach; ++ci) { ghalta_masks.push_back(9 + ci); }
+                if (total > 3) { ghalta_masks.push_back(8); }
+            }
             if (W >= 1)
             {
                 std::vector<TurnSolver::Plan> extra;
-                for (const TurnSolver::Plan& p : all)
+                for (std::size_t pi = 0, n_base = all.size(); pi < n_base; ++pi)
                 {
+                    const TurnSolver::Plan& p = all[pi];
                     // Base plans only -- one axis at a time, so cost stays additive.
                     if (p.scry_choice >= 0 || p.bp_choice >= 0 || p.tutor_choice >= 0
                         || p.etbdig_choice >= 0 || p.lackey_choice >= 0 || p.ponder_choice >= 0 || p.putback_choice >= 0
@@ -115696,8 +115768,13 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                         || p.attack_attach_choice >= 0 || p.attack_reanimate_choice >= 0 || p.attack_choose_mode_choice >= 0 || p.attack_destroy_choice >= 0 || p.combat_dig_choice >= 0 || p.trigger_ext_choice >= 0
                         || p.saga_target_choice >= 0 || p.grace_choice >= 0 || p.upkeep_gy_reanimate_choice >= 0 || p.demon_trigger_choice >= 0 || p.saga_ch1_choice != -1
                         || !p.sac_pins.empty()) { continue; }
-                    // k = 0 is the heuristic's own pick, which the base plan already carries.
-                    for (int k = 1; k < W; ++k)
+                    if (!ch1_can_fire(pi)) { continue; }
+                    // The base plan carries the HEURISTIC pick (-1: PerformSagaFreeCast's trial-on-a-copy scoring), which
+                    // is NOT rank 0: rank k names cand_slots[k], the k-th distinct red/green creature in HAND ORDER. So
+                    // every rank 0..W-1 is a variant (s8fix-hulk2 item 3; before, k started at 1 on the premise "k = 0
+                    // is the heuristic's own pick", and the first creature in hand was unreachable whenever the scoring
+                    // preferred another). One candidate: the heuristic IS rank 0, so no rank variant.
+                    for (int k = (W >= 2 ? 0 : 1); k < W; ++k)
                     {
                         TurnSolver::Plan v = p;
                         v.saga_ch1_choice = k;
@@ -115706,6 +115783,15 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     TurnSolver::Plan d = p;
                     d.saga_ch1_choice = kSagaCh1Decline;
                     extra.push_back(std::move(d));
+                    if ((plan_traits(pi) & kTrSaga1) != 0)
+                    {
+                        for (int mask : ghalta_masks)
+                        {
+                            TurnSolver::Plan g = p;
+                            g.saga_ch1_choice = kSagaCh1GhaltaHold + mask;
+                            extra.push_back(std::move(g));
+                        }
+                    }
                 }
                 TRACE("sagach1", "T%d %zu plan(s) -> %zu chapter-I variant(s) (W=%d)",
                       state.turn_number, all.size(), extra.size(), W);

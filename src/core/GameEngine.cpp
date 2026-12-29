@@ -2942,6 +2942,11 @@ int duelhook::ChainCopyPriority(GameState& s, const CardDefinition& def)
     return TurnOver() ? -1 : site.chain_next;
 }
 
+// duelhook::t_redecide's function (s8fix-hulk2 item 1): a resolution-time pin re-decided inside a resolution (World War
+// Hulk's freed Ghalta) goes to the same chooser as a spell on the stack.
+static bool RedecideInResolution(void* ai, const GameState& s, StackEntry& entry, const CardDefinition& def)
+{ return static_cast<AIEngine*>(ai)->RedecideAfterResponse(s, entry, def); }
+
 void GameEngine::ResolveStack(GameState& state)
 {
     while (!state.stack.empty())
@@ -3074,7 +3079,15 @@ void GameEngine::ResolveStack(GameState& state)
              && (entry.source.IsInstant() || entry.source.IsSorcery()))
                 ? ctrlsched::ResolveBegin(state, entry.source.m_name.str(), entry.source.m_number, entry.controller_index)
                 : -1;
-        EffectHandler::Resolve(state, entry, *def);
+        {
+            // s8fix-hulk2 item 1: a pin decided INSIDE this resolution (World War Hulk's freed Ghalta hold-back) is
+            // re-decided after a response too (duelhook::t_redecide). A duel side's real spell only; null elsewhere.
+            std::optional<duelhook::RedecideScope> redecide_scope;
+            if (duelhook::t_priority != nullptr && duelhook::t_real == &state
+                && entry.type == StackEntry::EntryType::Spell && entry.controller_index == state.active_player_index)
+            { redecide_scope.emplace(&RedecideInResolution, static_cast<void*>(&m_ai), responded_to_spell); }
+            EffectHandler::Resolve(state, entry, *def);
+        }
         // A duel window inside the resolution (the Chain Lightning copy: duelhook::ChainCopyPriority) changed the state:
         // the plan that cast the spell is stale; a copy that ended the game ends the turn here (CR 704.5a). Both are
         // false (two thread-local reads) everywhere but a duel side's real turn.

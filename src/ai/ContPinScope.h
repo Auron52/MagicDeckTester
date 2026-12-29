@@ -52,7 +52,9 @@ struct ContPinScope
             st.scripted_mihail_trigger_ordinal = 0;
         }
         if (p->etbdig     >= 0) { etbdig.emplace(p->etbdig); }
-        if (p->saga_ch1   >= 0) { saga_ch1.emplace(p->saga_ch1); }
+        // Chapter I's DECLINE (kSagaCh1Decline, -2) is a pick like a rank (s8fix-hulk2 item 2): `>= 0` dropped it, so a
+        // continuation's own decline variant replayed whatever pin the outer plan left (the heuristic, as a rule).
+        if (p->saga_ch1 != kSagaCh1Heuristic) { saga_ch1.emplace(p->saga_ch1); }
         if (p->ponder     >= 0) { ponder.emplace(p->ponder); }
         if (p->etbcounter >= 0) { etbcounter.emplace(p->etbcounter); }
         if (p->tutor      >= 0) { tutor.emplace(p->tutor); }

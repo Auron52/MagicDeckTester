@@ -515,6 +515,7 @@ add_executable(mtg-test
     test/unit/test_duel_wp8.cpp
     test/unit/test_s7fix_exec.cpp
     test/unit/test_duel_s8fix_pin.cpp
+    test/unit/test_duel_s8fix_hulk2.cpp   # s8fix-hulk2: freed Ghalta hold-back, chapter-I scope + rank 0
     test/unit/test_s7fix_v12.cpp
     test/unit/test_s7fix_ce.cpp   # s7fix-ce: NC-K land-only twin, exchange redundant-counter fold
     test/unit/test_duel_midburn.cpp
