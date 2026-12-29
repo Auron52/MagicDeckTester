@@ -84337,6 +84337,75 @@ bool MazeRestrictLandTargets(const GameState& s, int ctrl, std::vector<std::stri
 }
 }
 
+// The USER's complete Maze's End order (2026-12-29). The land has a searched
+// position: after a payable Guild Summit for its Gate draw, or earlier when the
+// drop is needed to pay the prefix. Exploration-before-Summit is a second
+// searched cast order for turns that need its extra drop to fund Summit.
+static bool MazeReviewedOrderOn()
+{
+    static const bool on = EnvOn("MTG_MAZE_REVIEWED_ORDER"); // DEFAULT OFF
+    return heurarm::Flag(heurarm::MAZE_REVIEWED_ORDER, on);
+}
+
+int MazesEndProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    if (!MazeReviewedOrderOn()) { return DeckProvider::CastOrderRank(s, def); }
+    const std::string& n = def.card.m_name.str();
+    if (n == "Amulet of Vigor")   { return 10; }
+    if (n == "Guild Summit")      { return 20; }
+    if (n == "Exploration")       { return 30; }
+    if (n == "Sylvan Scrying")    { return 40; }
+    if (n == "Archdruid's Charm") { return 50; }
+    if (n == "Burgeoning")        { return 60; }
+    if (n == "Manabond")          { return 70; }
+    if (n == "Gates Ablaze")      { return 80; }
+    return 100 + DeckProvider::CastOrderRank(s, def);
+}
+
+bool MazesEndProvider::CastOrderTotalByName() const { return MazeReviewedOrderOn(); }
+bool MazesEndProvider::OrderOpaqueCastsByRank() const { return MazeReviewedOrderOn(); }
+bool MazesEndProvider::WantsCastOrderingSearch() const
+{ return MazeReviewedOrderOn() && !DecisionUnpruned(UnprunedGate::SearchOrder); }
+
+bool MazesEndProvider::CastOrderingCandidates(const GameState& s,
+    const std::vector<Action>& /*plan_actions*/, const std::vector<Action>& reorder,
+    std::vector<std::vector<int>>& out) const
+{
+    if (!MazeReviewedOrderOn()) { return false; }
+    std::vector<int> canonical;
+    for (int i = 0; i < static_cast<int>(reorder.size()); ++i) { canonical.push_back(i); }
+    std::stable_sort(canonical.begin(), canonical.end(), [&](int x, int y)
+    { return CastOrderLess(s, reorder[static_cast<std::size_t>(x)], reorder[static_cast<std::size_t>(y)]); });
+    out.push_back(canonical);
+    bool summit = false, exploration = false;
+    for (int i : canonical)
+    {
+        summit |= reorder[static_cast<std::size_t>(i)].card_name == "Guild Summit";
+        exploration |= reorder[static_cast<std::size_t>(i)].card_name == "Exploration";
+    }
+    if (!summit || !exploration) { return true; }
+    std::vector<int> early;
+    for (int i : canonical)
+    { if (reorder[static_cast<std::size_t>(i)].card_name == "Exploration") { early.push_back(i); } }
+    for (int i : canonical)
+    { if (reorder[static_cast<std::size_t>(i)].card_name != "Exploration") { early.push_back(i); } }
+    // Amulet still leads; move Exploration only ahead of Summit.
+    std::stable_partition(early.begin(), early.end(), [&](int i)
+    { return reorder[static_cast<std::size_t>(i)].card_name == "Amulet of Vigor"; });
+    if (early != canonical) { out.push_back(std::move(early)); }
+    return true;
+}
+
+bool MazesEndProvider::LandEntrySpotsRule(const GameState&) const { return MazeReviewedOrderOn(); }
+bool MazesEndProvider::LandSearchActivationsTrail(const GameState&) const { return false; }
+bool MazesEndProvider::LandPositionCastsMatter(const GameState&) const { return MazeReviewedOrderOn(); }
+bool MazesEndProvider::LandPositionCastCounts(const GameState&, const Action& a) const
+{
+    return MazeReviewedOrderOn() && a.kind == Action::Kind::CastFromHand
+        && (a.card_name == "Amulet of Vigor" || a.card_name == "Guild Summit");
+}
+bool MazesEndProvider::LandPositionKeepsCastOrder() const { return MazeReviewedOrderOn(); }
+
 std::vector<std::string>
 MazesEndProvider::TutorCandidates(const GameState& s, int controller, const CardParams& pp) const
 {

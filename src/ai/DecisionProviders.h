@@ -6862,6 +6862,18 @@ public:
     bool ProvenWinlessThisTurn(const GameState& s, int controller) const override;
     static int MazeWinlessBound(const GameState& s);
     const char* Name() const override { return "MazesEnd"; }
+    int CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    bool CastOrderTotalByName() const override;
+    bool OrderOpaqueCastsByRank() const override;
+    bool WantsCastOrderingSearch() const override;
+    bool CastOrderingCandidates(const GameState& s, const std::vector<Action>& plan_actions,
+                                const std::vector<Action>& reorder,
+                                std::vector<std::vector<int>>& out) const override;
+    bool LandEntrySpotsRule(const GameState& s) const override;
+    bool LandSearchActivationsTrail(const GameState& s) const override;
+    bool LandPositionCastsMatter(const GameState& s) const override;
+    bool LandPositionCastCounts(const GameState& s, const Action& a) const override;
+    bool LandPositionKeepsCastOrder() const override;
     std::vector<std::string> TutorCandidates(const GameState& s, int controller, const CardParams& pp) const override;
     bool TapTutorPutCandidates(const GameState& s, const CardDefinition& source,
                                std::vector<std::string>& names) const override;
