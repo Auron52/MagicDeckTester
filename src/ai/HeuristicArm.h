@@ -1295,6 +1295,7 @@ enum Slot : int
     FC5_SCALING_LADDER,      // MTG_5C_SCALING_LADDER  Five Colour: admit the approved scaling-dork funding ladder without rank-sorting opaque Garth casts. DEFAULT ON, held-out A/B pending
     CMC_BURN_ORDER,          // MTG_CMC_BURN_ORDER  CMC Burn: USER-approved nine-name order, including opaque Throes/Blast sets. DEFAULT ON after neutral 1000/500 paired check
     CG_CROP_ORDER,           // MTG_CG_CROP_ORDER  Creature Giving Q88-Q90: Scrying before Crop, Crop after watchers when payable, then a post-Crop continuation. DEFAULT OFF until paired validation
+    MAZE_REVIEWED_ORDER,     // MTG_MAZE_REVIEWED_ORDER  Maze's End complete USER-directed cast and land-position order. DEFAULT OFF until paired validation
     COUNT
 };
 
@@ -2534,6 +2535,7 @@ inline const char* Name(int slot)
         "MTG_5C_SCALING_LADDER",
         "MTG_CMC_BURN_ORDER",
         "MTG_CG_CROP_ORDER",
+        "MTG_MAZE_REVIEWED_ORDER",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

@@ -1,8 +1,8 @@
 # Maze's End: complete cast-order proposal (2026-12-29)
 
 Deck: `decks/Maze's End/Maze's End.cod`. It has eight distinct nonland
-names and no deck-scoped cast-order hook. **USER-directed revision for a
-measured trial; no new order has been implemented or validated.** The provider already owns the
+names. **USER-directed revision staged in `wip/maze-reviewed-order-20261229`;
+the trial has not been built or validated.** The provider already owns the
 Gate, tutor, Manabond, and Maze's End decisions; this proposal orders
 casts within a chosen plan and leaves those decisions to their existing
 searches.
@@ -62,3 +62,19 @@ Implement the trial order in both executor and rollout, report
 the actual rank and land-timing behavior, and run paired standard and
 2HG seeds. A rank-only implementation is insufficient if the land drop
 or a draw/tutor breakpoint bypasses it.
+
+## Isolated trial implementation
+
+`MTG_MAZE_REVIEWED_ORDER` defaults off. When enabled, the eight casts have
+distinct ranks 10 through 80 in the displayed order, and order-opaque cast
+sets use those ranks. A set containing both Guild Summit and Exploration
+offers the preferred Summit-first order and an Exploration-first funding
+candidate. The land-position axis counts Amulet and Summit casts: its
+preferred clone places the chosen land after the latest payable one, while
+the land-first plan remains available. The land search activation timing
+menu stays searched independently. Both the real executor and rollout use
+the shared positioned-plan applier. The focused test checks the full cast
+rank, the funding candidate, and a payable Summit → Gate draw.
+
+The full paired standard/2HG verdict and a two-drop Exploration funding
+scenario are still pending; keep this arm off until those checks pass.
