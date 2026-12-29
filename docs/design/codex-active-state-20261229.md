@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 16:23 UTC. This is the current handoff; work is **not complete**.
+Updated 2026-12-29 16:36 UTC. This is the current handoff; work is **not complete**.
 The [original handoff](claude-to-codex-handoff-20261228.md) and the preserved
 [full dated history](codex-active-state-history-20261229-1502.md) retain all prior
 evidence and rulings. Historical PASS is never current-source PASS.
@@ -26,9 +26,9 @@ Keep the turn active through all dependent stages. Never end merely because a jo
 
 W3 = `/workspaces/MagicDeckTester/.claude/worktrees/triple-dig-lazy-20261229-codex`.
 Clean/pushed branch `codex/triple-dig-lazy-20261229`, current HEAD
-`fceca24f911c936569b0e50c1abf3d555b5b732e`, source
-`f2cdc5c9e49f1d5b1d833b0558e20cc2827e66b0`, cpp
-`87e36dcb5af5f79ef0571d5666bba5618d5b127f8cc762fb5e4bb199cc2cab17`.
+`0b2376b2a524c20c8ee029971d0d7525f88b50b6`, source
+`243cea9b8066830bd2002d3c29fd478d79a78e6b`, cpp
+`6d85dc8f50fb75cc1075d59a9ecd1977468eeb0688a22d84794060ab1b9bd88f`.
 Only shared storage test helper changed since cbdff/sourceb154; production storage
 unchanged. Original failed source/build/units remain preserved historical evidence.
 Both reviewed Python native-exit fixes applied only after old build closure.
@@ -119,18 +119,26 @@ d4fe7f909c7b35799e6f1dbbdb38d5cbcf09f40202752e2ca78d75727da20b88.
 ROOTclosure47f1697e32512200145236f19e25701ef60fedf4144c619f1df01c7f92e63c0e:
 runner1708869/start20948970/root1708884/guard1708885/start20949462 absent;7samples/
 peak83948KiB/minfree21367004/owned swap0; runner checked991pins before/after.
-No other corrected unit/diagnostic/PGO executed. Source fceca remains frozen.
-Curses prepares NEW helper-only bounded failure diagnostics (precise predicate,
-index, capacity field/aggregate-price/group-map collision); no more speculative
-contract relaxation. ROOT reviews/applies/builds and runs precise diagnostic next.
+No other corrected unit/diagnostic/PGO executed. Historical fceca failure preserved.
+ROOT fully read/applied helper-only first-failure diagnostic patch a1c38f731aba17bfa09f8afa815e78c52a49f26fc142db9ba97bc5f1792ed801,
+receipt3fbff18ef83717428ea8dbb128471d83246325811ea6ba0738e45c972eafef4f.
+All predicates/expectations unchanged; no output on success. W3 new0b2376b2a5
+clean/pushed. NEW canonical five-target build ACTIVE:
+`codex-triple-storage-witness-build-20261229/`,994 freshly checked pins/four
+byte-identical reviewed recipes, same exact outer command as above with witness
+directory. Native90074/completioncell2091, runner1712121/start21043847;
+ROOT sole native consumer. Established runtime-contract ACK retained; ROOT locally
+verified binding, full diagnostic diff and fresh admission. No build/test success yet.
+Next: close build, run diagnostic default, read actual first failure before correction.
 `codex-triple-gi67-oracle-corrected-20261229` remains recipe-only/unactivated.
-Backup file-only relay908 covers builds/units/gi67 markers/global/inheritedPW.
+Backup file-only relay925 covers builds/units/gi67 markers/global/inheritedPW; new witness build relayed to backup.
 
 ## Exact next stages
 
-1. Current build fully closed PASS and corrected default actual8cases/17assertions
-   FAIL preserved above. Review Curses NEW helper-only diagnostics, apply/freeze/
-   canonical rebuild and obtain precise failing predicate/field/price/group witness.
+1. Corrected default actual8cases/17assertions FAIL preserved above. NEW helper-only
+   diagnostic source0b2376b2a5 is pushed; canonical five-target witness build90074/
+   completion2091 ACTIVE. Close it, bind/run diagnostic default and obtain precise
+   failing predicate/field/price/group witness.
    Diagnose observed cause before any further correction; no dependent PGO/gi67.
    Routine reversible tests need ROOT local verification, not repeated reviewer
    permission. Independent code review remains useful for genuinely new changes.
@@ -276,7 +284,7 @@ self-response dialogs. Upkeep default off; deck opt-in uses board plans. Exact c
 opponent_stack_pending serializer hunk is in W3. Future explicit in-response belongs
 with1v1 control work, not ordinary goldfish planning. No outstanding viewer fix known.
 
-PRIMARY branch primary/phase-1-2-20261228, last pushed2ccb4ca393 to existing
+PRIMARY branch primary/phase-1-2-20261228, last pushedbf5de88f70 to existing
 origin/wip/cantrips-ckpt-20261228. Root owns push. Preserve user test/ref_bench.json
 SHA c3881193ecb4f7d70ab178b974dcd797c24064254fac0d4a05f1ca8b28403ebb,
 untracked build.lock/run4.pid/decks/Curses/decks/Planeswalkers. Never stage userfiles.
@@ -290,10 +298,11 @@ delta was ROOT-read and checkpointed/pushed in e4475e844b.
 
 ## Timers and continuity
 
-ROOT1526885/start16718807:16:03:32 fire audited16:04:04; ACTIVE goal/all4agents/
-six exact global/protected IDs live, sourceclean/frozen, unitfailureclosed and source
-review underway, free21343720KiB, oldPW CPU advancing/stage4.done absent, userbench/
-viewer hashes unchanged. Next16:33:32 plus separate2h16:33:32.
+ROOT1526885/start16718807: actual16:33:32 ownership AND separate2h fires audited
+16:34:17; ACTIVEgoal/all4agents/six exact global/protected IDs; oldPW CPU advancing,
+protected benchmark/viewer hashes stable, source0b2376 frozen, witness build next.
+Prior16:32:48 snapshot was PRE-fire, corrected explicitly in audit log. Next ownership
+17:03:32, separate2h18:33:32. Build completioncell2091 active/verified.
 Backup1477214/start15462477:16:04 fire audited16:04:33; all4running/globalIDs/
 protectedoldPWlive, ACTIVE goal/unitfailureHOLD. Next16:24:11, separate2h17:04:11.
 Curses1316224/start14370717:16:02 event delivered16:02:30/audited16:03:16; next16:22:15.
