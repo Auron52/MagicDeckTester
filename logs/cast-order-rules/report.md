@@ -1741,3 +1741,15 @@ Silverblade. The existing partner choice then sees that new creature.
 baseline / rank-only / rank-plus-pair pilot are queued at
 `build/scratch/whiteknights-pair-order-20261229/`. Build, paired verdict,
 and slower-game replays remain pending.
+
+## 109. Treasure Hunt complete order: current-source check queued
+
+The complete three-cast Treasure Hunt draft, including retrace, cycling,
+outlet activation and the already reviewed held land drop, is awaiting
+the USER's review. Its default-OFF `MTG_TH_CAST_ORDER` arm is present in
+the current CAST source, so a disjoint 1,000-standard / 500-2HG paired
+check is queued at `build/scratch/treasure-hunt-order-current-20261229/`
+using the CAST Release build. The generic cast-order prototype is OFF
+in both arms. This replaces the older pre-batch-11 evidence; focused
+payable-fallback checks, any slower-game replays, and the mana oracle
+census remain before adoption.
