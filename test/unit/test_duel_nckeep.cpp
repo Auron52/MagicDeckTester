@@ -342,3 +342,73 @@ TEST_CASE("nckeep: a card cast from the kept hand keeps its hand mark on the bat
     CHECK(s.battlefield.back().card.m_number == 7);
     CHECK(bool(s.battlefield.back().card.m_priv_hand));
 }
+
+// SET8 FIX wwh-3 (logs/duel/s8fix-wwh.md; S8__Cyclone__Stompy__02 seq 29): a spell of the modelled side countered back to
+// its hand (Remand) keeps its kept-hand mark (MTG_NCKEEP_RETURN_STAMP, default on). The window's pass leaf has the spell
+// on the stack (marked, in M) and its Remand leaf has it back in the known hand: with the mark kept, both leaves draw the
+// SAME hidden hand and library from the same determinisation seed (common random numbers), and no phantom put-back is
+// invented. Before, the Remand leaf's M lost the card and every determinisation drew a different hand.
+TEST_CASE("nckeep: a spell countered back to hand keeps its mark, so the window's leaves share one sample")
+{
+    for (std::uint64_t seed = 1; seed <= 60; ++seed)
+    {
+        GameState pass = KcState();
+        Player& pp = pass.players[0];
+        auto it = std::find_if(pp.hand.begin(), pp.hand.end(), [](const Card& c) { return !IsLandKc(c); });
+        REQUIRE(it != pp.hand.end());
+        const Card spell = *it;
+        pp.hand.erase(it);
+        StackEntry e;
+        e.type = StackEntry::EntryType::Spell;
+        e.source = spell;   // cast from the kept hand: the mark rides along
+        e.controller_index = 0;
+        pass.stack.push_back(e);
+        GameState remand = pass;
+        remand.stack.clear();
+        {
+            const bool tk = duelhook::t_track_keep, tp = duelhook::t_track_public;
+            duelhook::t_track_keep = true;
+            duelhook::t_track_public = true;
+            EnterHand(remand, 0, spell, HandEntryReason::Countered);
+            duelhook::t_track_keep = tk;
+            duelhook::t_track_public = tp;
+        }
+        const Card& back = remand.players[0].hand.back();
+        CHECK(bool(back.m_priv_hand));       // provenance kept: it entered the hand privately once
+        CHECK(bool(back.m_public_known));    // and the other side saw it come back
+        Flags f(true, false);
+        duel::DeterminiseSample(pass, 0, seed, 0);
+        duel::DeterminiseSample(remand, 0, seed, 0);
+        std::vector<int> rh = Nums(remand.players[0].hand);
+        rh.erase(std::remove(rh.begin(), rh.end(), spell.m_number), rh.end());
+        CHECK(Nums(pass.players[0].hand) == rh);
+        std::vector<int> pl, rl;
+        for (std::size_t i = 0; i < pass.players[0].library.size(); ++i) { pl.push_back(pass.players[0].library.RawAt(i).m_number); }
+        for (std::size_t i = 0; i < remand.players[0].library.size(); ++i) { rl.push_back(remand.players[0].library.RawAt(i).m_number); }
+        CHECK(pl == rl);
+    }
+}
+
+TEST_CASE("nckeep: bounce / recur / countered keep the mark; a fresh public entry still clears it")
+{
+    EnsureCardsKc();
+    GameState s;
+    Player& p = s.players[0];
+    const bool saved = duelhook::t_track_keep;
+    duelhook::t_track_keep = true;
+    for (HandEntryReason why : { HandEntryReason::Countered, HandEntryReason::Bounce, HandEntryReason::Recur })
+    {
+        Card marked = CardKc("Forest", 40);
+        marked.m_priv_hand = true;
+        EnterHand(s, 0, marked, why);
+        CHECK(bool(p.hand.back().m_priv_hand));
+        EnterHand(s, 0, CardKc("Forest", 41), why);   // never entered privately: no mark to keep
+        CHECK_FALSE(bool(p.hand.back().m_priv_hand));
+    }
+    Card tutored = CardKc("Forest", 42);
+    tutored.m_priv_hand = true;
+    EnterHand(s, 0, tutored, HandEntryReason::Tutor);
+    CHECK_FALSE(bool(p.hand.back().m_priv_hand));
+    CHECK(p.nc_priv_draws == 0);   // none of these is a private draw
+    duelhook::t_track_keep = saved;
+}
