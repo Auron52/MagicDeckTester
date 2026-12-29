@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 13:50 UTC. This is the short current-state index for
+Updated 2026-12-29 13:52 UTC. This is the short current-state index for
 [the original handoff](claude-to-codex-handoff-20261228.md), whose historical evidence
 and unresolved requirements remain authoritative. This workflow is **not complete**.
 
@@ -20,7 +20,7 @@ No duplicate global owner, engine launch or shared push. ROOT holds the push lea
 
 ## Running work and exact next transition
 
-**13:50 W3 implementation frozen; canonical build release being reviewed:** W3
+**13:52 W3 frozen; canonical full-source build ACTIVE:** W3
 commit a75b10d8973055a3430c6c62a6c6e483e168a4b1/source0d6c14dbd35a52cd8d9d2bf0deb8296eafb9bc95
 contains scalar dig rows, all-retained-fan capacity fallback, exact later consumers,
 focused tests and isolated canonical-core test/gi67 targets. Static independent
@@ -30,7 +30,12 @@ No built or runtime result yet and no quality/adoption claim. W/source4e60 is in
 
 Build proposal `build/scratch/codex-triple-dig-lazy-build-20261229/PROPOSED-RELEASE.json`
 49a7cca8e83652680b2893725893a7ee3a85cfe17d12681f7a832ecb9271333d pins495inputs/4recipes,
-awaiting backup hash acknowledgment and fresh memory before ROOT release. Exact
+backup rehash/ack13:51:05 PASS. ROOT-RELEASEfb4076c2ddd7cb9b105c05bf29761348953de6716b449278534d5119840c77ef
+released one build only; STARTED13:51:42.991985 at21,262,148KiB available. Native94545,
+completion cell1741 yielded and wait-verified. Runner1674236/start20067748, owned
+build session1674242/start20067947 and guard1674243/start20067947; GUARD.ARMED
+verified. New canonical v9fs build symlink created; configure/build underway. No
+DONE/binary receipt yet. Backup binds these IDs and file markers only. Exact
 command from W3: `bash /workspaces/MagicDeckTester/scripts/box_lane.sh --slots 2
 --cap-gb 4 -- taskset -c 20,21 python3 -u /workspaces/MagicDeckTester/build/scratch/codex-triple-dig-lazy-build-20261229/build.py`.
 Cap is2×4=8GiB; two jobs are an explicit RAM-limited compile exception. No engine
