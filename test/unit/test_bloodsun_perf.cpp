@@ -831,6 +831,7 @@ TEST_CASE("Lazy dig rows: a later Mihail timing axis copies unmarked bases and e
     Action put = CastPf("Emperor Mihail II"); put.kind = Action::Kind::ActivateVial;
     plans[0].actions.insert(plans[0].actions.begin(), put);
     plans[2].actions.insert(plans[2].actions.begin(), put); // two target fan runs plus the appended dig block
+    for (auto& p : plans) { p.fetch_target = "Wooded Foothills"; } // live later-axis barrier must preserve strings too
     REQUIRE(TurnSolver::LazySubdecisionStorageMatchesForTest(s, true, plans));
     const auto got = TurnSolver::SubdecisionAxesForTest(s, true, plans);
     bool base_clone = false, sibling_clone = false;
@@ -845,26 +846,31 @@ TEST_CASE("Lazy dig rows: a later Mihail timing axis copies unmarked bases and e
     CHECK(base_clone); CHECK(sibling_clone);
 }
 
-TEST_CASE("Lazy dig rows: non-copy-exact strings take the old materialization path")
+TEST_CASE("Lazy dig rows: fresh string shells preserve live, by-value and cache-copy capacities")
 {
     const DigOfferProviderPf provider({true, true, DigOffer::Plans::All});
-    GameState s = UlamogBoardPf(); s.m_provider = &provider;
-    auto plans = UlamogPlansPf();
-    for (auto& p : plans) { p.fetch_target = "1234567890123456"; } // fresh assignment grows past SSO; a copy shrinks
-    std::size_t lazy_n = 0;
-    (void)TurnSolver::LazySubdecisionAxesViewForTest(s, true, plans, lazy_n);
-    CHECK(lazy_n == 0);
-    // The barrier used to materialize uncovered fans too. A safe covered source does not
-    // justify retaining an uncovered source with a different assignment/copy capacity.
     const DigOfferProviderPf drop_provider({true, true, DigOffer::Plans::SacDrawDrop});
-    s.m_provider = &drop_provider;
-    plans = UlamogPlansPf();
-    plans[0].land_to_play = "Horizon Canopy";
-    plans[2].land_to_play = "Forest";
-    plans[2].fetch_target = "1234567890123456";
-    (void)TurnSolver::LazySubdecisionAxesViewForTest(s, true, plans, lazy_n);
-    CHECK(lazy_n == 0);
-    REQUIRE(TurnSolver::LazySubdecisionStorageMatchesForTest(s, true, plans));
+    for (const int field : {0, 1, 2})
+    for (const bool mixed : {false, true})
+    {
+        GameState s = UlamogBoardPf(); s.m_provider = mixed ? &drop_provider : &provider;
+        auto plans = UlamogPlansPf();
+        plans[0].land_to_play = "Horizon Canopy";
+        plans[2].land_to_play = "Forest";
+        const auto set_name = [&](TurnSolver::Plan& p)
+        {
+            if (field == 0) { p.land_to_play = "Wooded Foothills"; }
+            if (field == 1) { p.fetch_target = "Misty Rainforest"; }
+            if (field == 2) { p.land_face = "1234567890123456"; }
+        };
+        if (mixed) { set_name(plans[2]); } // safe covered source plus nonexact uncovered scalar fans
+        else { for (auto& p : plans) { set_name(p); } }
+        std::size_t lazy_n = 0;
+        (void)TurnSolver::LazySubdecisionAxesViewForTest(s, true, plans, lazy_n);
+        CHECK((lazy_n > 0) == (EnvOn("MTG_PB_LAZY_DIG", true) && EnvOn("MTG_PB_LAZY_CANDS", true)
+                              && provider.LazyCastTriggerTargetFan()));
+        REQUIRE(TurnSolver::LazySubdecisionStorageMatchesForTest(s, true, plans));
+    }
 }
 
 TEST_CASE("Lazy dig rows: large synthetic mixed view streams without materializing Plan or Action arrays")
