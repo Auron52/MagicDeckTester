@@ -917,3 +917,13 @@ It preserves the existing hardcast-Nova main-2 rule and the fixed
 Soulstoke-put-before-Legion reference line. The full order is unreviewed,
 unimplemented and unvalidated; the current generic order-opaque safeguard
 stays ON until a complete default-OFF arm passes its paired check.
+
+## 37. Clerics: complete current main-deck draft
+
+`docs/design/analysis-Clerics.md` explicitly calls its shipped watcher
+order provisional and USER-owned. The new
+`docs/design/clerics-order-review-2026-12-29.md` covers all fifteen
+current nonland names, the watcher/Well/Heliod/Voice/Speaker chain,
+Glowrider's tax, and Ancestor's Prophet's five-Cleric action. The
+watcher fix stays ON in both arms; the complete draft is unreviewed,
+unimplemented and unvalidated.
