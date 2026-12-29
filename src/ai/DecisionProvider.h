@@ -6276,11 +6276,10 @@ public:
     virtual bool CurseTutorFoldProven(const GameState&, const std::vector<std::string>&) const { return false; }
     virtual bool CurseTutorPlayoutDeclines(const GameState&, int controller, int player) const
     { return player == controller; }
-    // CurseTutorPrunesDecline -- a USER-ruled provider PRUNE of the searched "you may" decline: when true and the
-    // trigger's menu is non-empty, the search (the Emeria-pin boundary fan: UpkeepReanimatePickProbe::may) is not offered
-    // the decline digit, and -- under the same-upkeep order fold -- a trigger's menu keeps only the names that leave a
-    // name for each later trigger on that player (so "fetch the last name, then nothing" cannot stand in for a decline).
-    // Never consulted in human play (every name and the decline are asked there). Base: false (decline searched).
+    // CurseTutorPrunesDecline -- the USER-ruled provider PRUNE of optional decline (no search, no shuffle), while
+    // a Curse is addable. This never prunes the distinct search/fail/shuffle outcome. Base false; human play offers
+    // decline independently, and the Curses override stands down under MTG_UNPRUNED. A fold-empty suffix is not proof
+    // that no Curse is addable: the resolver tests the full legal set before consulting this named hook.
     virtual bool CurseTutorPrunesDecline(const GameState&, int /*controller*/, int /*player*/) const { return false; }
     // CurseTutorExcludes -- a provider RESTRICTION of a Misfortunes trigger's searched menu: when true, `name` is taken off
     // the menu (the boundary fan and the unpinned pick both read that menu), unless it is the menu's ONLY name (the
