@@ -48,6 +48,7 @@
 #include <cstdlib>
 #include <limits>
 #include <optional>
+#include <stdexcept>
 #include <string_view>   // CardMatchesTypeName: size-first literal compares (no strlen per probe)
 #include <unordered_map>
 #include <unordered_set>
@@ -49573,30 +49574,22 @@ inline void PerformUpkeepGyReanimate(GameState& state, const UpkeepGyReanimateSn
 // then the Curse SBA checkpoint (a put Death's Hold kills 1-toughness spawns), then "then shuffle" (ShuffleAfterSearch),
 // all inside a SearchPutTriggerScope (CR 603.3: draw watchers wait for the shuffle). The LOWEST-NUMBERED library copy of
 // the chosen name is put (copies are the same card; independence from the library's order makes the fold below exact).
-// "You may": declining = no search, no shuffle (the engine's tutor_optional convention, HumanFailToFindShuffles). With no
-// legal Curse the trigger does nothing.
+// "You may": decline does not search or shuffle. A distinct fail-to-find SEARCHES and shuffles even when no
+// legal name exists (CR 701.23b, 2026-11-06). Human play offers both; search keeps fail-to-find as a real branch.
 //
-// WHICH CURSE (or decline) IS SEARCHED, on the EMERIA UPKEEP PIN (Plan::upkeep_gy_reanimate_choice ->
-// GameState::scripted_upkeep_gy_reanimate): the same packed code per trigger ordinal (kUpkeepReanimatePinBits each;
-// kUpkeepReanimateDecline = decline; a rank past the menu clamps to its last name, duplicate-not-whiff) and the same
-// boundary-fan digit (TurnSolver.cpp BoundaryFan's emeria_ digit, fed by t_upkeep_reanimate_pick_probe), decided where the
-// search crosses into that upkeep and at the executor's crossing node (ChooseRealCrossingReanimate). Every key, fold and
-// plan site that carries the Emeria pin therefore carries this one. Misfortunes' ordinals FOLLOW Emeria's (`ordinal_base`
-// = Emeria's trigger count this upkeep; both resolvers read the one pin, Emeria first), so a deck holding both is one
-// odometer: the field is shared, never overloaded. A trigger past kUpkeepReanimateMaxOrdinals (7: an 8th simultaneous
-// Misfortunes, unreachable with the list's copies) would take the unpinned answer. Unpinned (-1) = the provider's playout
-// policy (CurseTutorPlayoutDeclines ? decline : the menu's front), the permitted policy beyond the horizon.
+// The shared Emeria pin remains four bits per ordinal: 0..menu.size()-1 put a name, menu.size() searches and fails,
+// 15 declines. The checked name bound reserves ONE real outcome without dropping a name: at most 14 names plus
+// fail-to-find fit. The current database has seven Curse definitions. A future wider menu fails loudly until its
+// representation is extended; neither a truncation nor a provider prune substitutes for that extension.
+// Misfortunes ordinals follow Emeria's; the existing boundary fan reads size = names + fail and may = decline.
+// Unpinned (-1) remains the provider's beyond-horizon playout: decline or the first name (no name -> decline).
 //
-// THE SAME-UPKEEP ORDER FOLD (MTG_CURSE_TUTOR_FOLDS, DEFAULT ON; =0 is a measurement arm; a SOUND identity fold, run only
-// when the provider proves its precondition, DecisionProvider::CurseTutorFoldProven). Within one upkeep the triggers on
-// ONE player that fetch the name SET S, in any order and with declines anywhere, reach one state: the lowest-numbered
-// copy of each name is put whatever the order; each fetch shuffles once, so |S| shuffles happen in every order, the last
-// at the same search ordinal, and the stable shuffle (Library::ShuffleByKey) orders the library by a pure function of
-// (seed, m_number), so the final library is identical; the provider proves nothing reads the Curses' entry order (no
-// enter trigger, no enchantment-enters watcher, order-invariant upkeep sums). So ordinal j offers only names AFTER the
-// last name this upkeep already fetched onto that player (in the provider's order, computed once per player at its first
-// trigger), and nothing but decline after a decline. Gated on StableShuffleEnabled() (the legacy Fisher-Yates reads the
-// current order) and never in human play (a fold would narrow the human's menu).
+// SAME-UPKEEP ORDER FOLD: for the provider-proved order-free names and stable shuffle, a name SET S plus F failed
+// searches reaches the same state in any order: the same lowest-numbered copies are put and |S|+F searches occur.
+// The final stable shuffle depends on the final search ordinal and card numbers, not the preceding library order.
+// Keep sorted puts; after a decline no further put is needed to represent a final set, but failures remain real
+// choices at every later ordinal. A failure never closes the name sequence. No menu suffix is removed to force
+// later puts: a later failure is distinct from the USER-pruned decline. Human play never uses this fold.
 struct UpkeepCurseTutorSnapshot { std::vector<std::pair<int, int>> triggers; };   // (source m_number, enchanted player)
 inline UpkeepCurseTutorSnapshot SnapshotUpkeepCurseTutor(const GameState& state)
 {
@@ -49633,10 +49626,18 @@ inline std::vector<std::string> CurseTutorLegalNames(const GameState& s, int con
     }
     return out;
 }
+inline constexpr const char* kCurseTutorFailToFind = "(search: find nothing, then shuffle)";
+inline int CurseTutorSearchOptionCount(std::size_t names)
+{
+    if (names >= static_cast<std::size_t>(kUpkeepReanimateMaxRanks))
+    { throw std::logic_error("Curse of Misfortunes: legal names plus fail-to-find exceed the upkeep pin"); }
+    return static_cast<int>(names) + 1;
+}
 // The provider's order of the legal names (a permutation: names it drops are appended, names not legal are removed).
 inline std::vector<std::string> CurseTutorOrdered(const GameState& s, int controller, int player)
 {
     const std::vector<std::string> legal = CurseTutorLegalNames(s, controller, player);
+    (void)CurseTutorSearchOptionCount(legal.size());   // check the FULL set, before any provider restriction or fold
     std::vector<std::string> out;
     for (const std::string& nm : ResolveProvider(s).CurseTutorOrder(s, controller, player, legal))
     {
@@ -49647,7 +49648,7 @@ inline std::vector<std::string> CurseTutorOrdered(const GameState& s, int contro
     return out;
 }
 // One trigger's menu at its resolution: `order` restricted to the names still legal and -- when the fold holds -- to the
-// names after `last_pos` (nothing after a decline). Capped at kUpkeepReanimateMaxRanks entries (the pin's rank width).
+// names after `last_pos` (no further put after a decline). Never truncate legal names to fit the pin.
 inline std::vector<std::string> CurseTutorMenu(const GameState& s, int controller, int player,
                                                const std::vector<std::string>& order, int last_pos, bool declined,
                                                bool fold)
@@ -49668,7 +49669,6 @@ inline std::vector<std::string> CurseTutorMenu(const GameState& s, int controlle
             if (std::find(legal.begin(), legal.end(), nm) == legal.end()) { continue; }
             if (exclude && prov.CurseTutorExcludes(s, controller, player, nm)) { continue; }
             menu.push_back(nm);
-            if (static_cast<int>(menu.size()) == kUpkeepReanimateMaxRanks) { break; }
         }
         if (!may_exclude) { break; }
     }
@@ -49719,60 +49719,53 @@ inline void PerformUpkeepCurseTutor(GameState& state, const UpkeepCurseTutorSnap
                                                        last_pos[static_cast<std::size_t>(P)],
                                                        declined[static_cast<std::size_t>(P)],
                                                        fold[static_cast<std::size_t>(P)]);
-        // THE DECLINE PRUNE (DecisionProvider::CurseTutorPrunesDecline; CursesProvider, USER 2026-12-26: "I don't think
-        // declining is worth it for Curse of Misfortunes as long as we have a curse to add"). With an addable Curse the
-        // decline digit is not searched; under the order fold a pick that would leave a later trigger on P nothing (the
-        // fold offers only names AFTER it) is a decline in disguise, so the menu drops its last `need_after` names --
-        // `later` triggers follow on P, and min(later, |menu| - 1) of them can still fetch. Exact: our own puts are the
-        // only thing that changes a later trigger's legal names within the upkeep, and they remove only names at or
-        // before the pick. The probe and the pin decode both read this menu, so the fan and the resolution agree.
-        const bool no_decline = !human && !menu.empty() && prov.CurseTutorPrunesDecline(state, me, P);
-        if (no_decline && fold[static_cast<std::size_t>(P)])
-        {
-            int later = 0;
-            for (std::size_t k = j + 1; k < snap.triggers.size(); ++k) { if (snap.triggers[k].second == P) { ++later; } }
-            const int need_after = std::min(later, static_cast<int>(menu.size()) - 1);
-            if (need_after > 0) { menu.resize(menu.size() - static_cast<std::size_t>(need_after)); }
-        }
+        // Only the named provider hook removes decline; its USER ruling does not remove fail-to-find.
+        // Test the full legal set: an order-fold-empty suffix does not make a still-addable Curse disappear.
+        const bool no_decline = !human && !CurseTutorLegalNames(state, me, P).empty()
+            && prov.CurseTutorPrunesDecline(state, me, P);
         const int ord = ordinal_base + static_cast<int>(j);
         if (UpkeepReanimatePickProbe* pr = t_upkeep_reanimate_pick_probe; pr != nullptr && ord < kUpkeepReanimateMaxOrdinals)
         {
             pr->n = std::max(pr->n, ord + 1);
-            pr->size[ord] = std::min<int>(static_cast<int>(menu.size()), kUpkeepReanimateMaxRanks);
-            pr->may[ord]  = !menu.empty() && !no_decline;
+            pr->size[ord] = CurseTutorSearchOptionCount(menu.size());
+            pr->may[ord]  = !no_decline;
         }
-        std::string pick;   // empty = decline / nothing to do
-        if (!menu.empty())
+        std::string pick;
+        bool failed_search = false;
+        if (pin >= 0 && ord < kUpkeepReanimateMaxOrdinals)
         {
-            if (pin < 0 || ord >= kUpkeepReanimateMaxOrdinals)
-            { if (!prov.CurseTutorPlayoutDeclines(state, me, P)) { pick = menu.front(); } }
-            else
-            {
-                const int code = (pin >> (kUpkeepReanimatePinBits * ord)) & kUpkeepReanimatePinMask;
-                if (code != kUpkeepReanimateDecline)
-                { pick = menu[static_cast<std::size_t>(std::min(code, static_cast<int>(menu.size()) - 1))]; }
-            }
+            const int code = (pin >> (kUpkeepReanimatePinBits * ord)) & kUpkeepReanimatePinMask;
+            if (code == static_cast<int>(menu.size())) { failed_search = true; }
+            else if (code != kUpkeepReanimateDecline && !menu.empty())
+            { pick = menu[static_cast<std::size_t>(std::min(code, static_cast<int>(menu.size()) - 1))]; }
         }
-        // Human play (`tutor_etb`): EVERY legal name, unfolded and unpruned, provider order first; -1 = decline ("you may").
+        else if (!menu.empty() && !prov.CurseTutorPlayoutDeclines(state, me, P)) { pick = menu.front(); }
+        // HUMAN: every legal name plus explicit search/fail/shuffle, including when no legal name exists. -1 declines.
         if (g_play_tutor_chooser != nullptr)
         {
-            const std::vector<std::string> cands = CurseTutorOrdered(state, me, P);
-            if (!cands.empty())
-            {
-                int def = -1;
-                for (int k = 0; k < static_cast<int>(cands.size()); ++k)
-                { if (cands[static_cast<std::size_t>(k)] == pick) { def = k; break; } }
-                const std::string label = std::string("Curse of Misfortunes")
-                    + (P == 2 ? " (upkeep, onto the opponent's second head)" : P == me ? " (upkeep, onto you)" : " (upkeep)");
-                const int r = (*g_play_tutor_chooser)(state, me, label, cands, def, {});
-                pick = (r >= 0 && r < static_cast<int>(cands.size())) ? cands[static_cast<std::size_t>(r)] : std::string();
-            }
+            std::vector<std::string> cands = CurseTutorOrdered(state, me, P);
+            int def = failed_search ? static_cast<int>(cands.size()) : -1;
+            for (int k = 0; k < static_cast<int>(cands.size()); ++k)
+            { if (cands[static_cast<std::size_t>(k)] == pick) { def = k; break; } }
+            const int fail_rank = static_cast<int>(cands.size());
+            cands.push_back(kCurseTutorFailToFind);
+            const std::string label = std::string("Curse of Misfortunes")
+                + (P == 2 ? " (upkeep, onto the opponent's second head)" : P == me ? " (upkeep, onto you)" : " (upkeep)");
+            const int r = (*g_play_tutor_chooser)(state, me, label, cands, def, {});
+            failed_search = r == fail_rank;
+            pick = (r >= 0 && r < fail_rank) ? cands[static_cast<std::size_t>(r)] : std::string();
+        }
+        if (failed_search)
+        {
+            SearchPutTriggerScope trigger_scope(state);
+            WhiffShuffle(state, me, "Curse of Misfortunes (upkeep)");
+            continue;   // no put, but unlike decline this does not close the sorted name sequence
         }
         if (pick.empty())
         {
             declined[static_cast<std::size_t>(P)] = true;
-            if (g_play_event_sink != nullptr && !menu.empty() && !TapSpeculatingNow())
-            { EmitPlayEvent(state.turn_number, "trigger", "Curse of Misfortunes (upkeep): searched for nothing"); }
+            if (g_play_event_sink != nullptr && !TapSpeculatingNow())
+            { EmitPlayEvent(state.turn_number, "trigger", "Curse of Misfortunes (upkeep): declines to search"); }
             continue;
         }
         const std::vector<std::string>& o = order[static_cast<std::size_t>(P)];

@@ -370,6 +370,23 @@ async function testMagusUpkeepPanel() {
 async function testTutorSearchedMarks() {
   // USER 2026-11-11: show which tutor options the search plays out ("searched") and its pick ("recommended").
   const win = buildDom(), fails = [];
+  const failedSearch = { type: 'tutor_etb', source: 'Curse of Misfortunes (upkeep)', heuristic_default: -1,
+    candidates: [{ index: 0, name: '(search: find nothing, then shuffle)', search_fail: true }] };
+  const failHtml = win.tutorPanelHtml(failedSearch);
+  if (!(failHtml.includes('Search, find nothing, then shuffle'))) fails.push('fail-to-find must be explicit');
+  if (!(failHtml.includes('data-opt="0"'))) fails.push('fail-to-find retains its reply index');
+  if (!(failHtml.includes('data-opt="-1"') && failHtml.includes('Decline — do not search'))) fails.push('decline remains distinct');
+  if (failHtml.includes('<img')) fails.push('search failure is an outcome, not a nonexistent card image');
+  const legacyFail = { ...failedSearch, candidates: [{ index: 0, name: '(search: find nothing, then shuffle)' }] };
+  if (win.tutorPanelHtml(legacyFail).includes('<img')) fails.push('legacy explicit sentinel must render as an outcome');
+  const savedPushChoice = win.pushChoice, committed = [];
+  win.pushChoice = (d, index, label) => committed.push({ index, label });
+  win.commitTutor(failedSearch, 0); win.commitTutor(failedSearch, -1);
+  win.pushChoice = savedPushChoice;
+  if (committed[0].index !== 0 || committed[0].label.includes('searched up') || !committed[0].label.includes('shuffled'))
+    fails.push('failed search history keeps index and describes no card fetch');
+  if (committed[1].index !== -1 || !committed[1].label.includes('declined the search'))
+    fails.push('decline history keeps -1 and remains distinct');
   const marked = { type: 'tutor_etb', source: 'Living Wish', heuristic_default: 1,
     candidates: [{ index: 0, name: 'Arbor Elf', suggested: true }, { index: 1, name: 'Accomplished Alchemist', suggested: true },
                  { index: 2, name: 'Eternal Witness' }] };

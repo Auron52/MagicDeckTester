@@ -3239,7 +3239,7 @@ def modeled_tokens(card):
         t.add("target")
     if p.get("etb_choose_card_type_protection"):   # Serra's Emissary (Wild Pair B4)
         t.add("choose_card_type")
-    if p.get("transmute_cost") or p.get("life_gated_put_creatures_cost"):
+    if p.get("transmute_cost") or p.get("life_gated_put_creatures_cost") or p.get("upkeep_curse_tutor"):
         t.add("search")
     # Seahunter / Maze's End / Elvish Clancaller: "{cost}, {T}: Search your library for ..." -- the find rides the
     # TapTutorPut main_phase plan variants (one per distinct legal name + fail-to-find).

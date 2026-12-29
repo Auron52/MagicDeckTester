@@ -6459,6 +6459,7 @@ static void WriteTutorDecisionJson(std::ostream& os, const GameState& s, const s
     d.Array("candidates", candidates.size(), [&](std::size_t i)
     {
         os << "{ \"index\": " << i << ", \"name\": "; JsonStr(os, candidates[i]);
+        if (candidates[i] == kCurseTutorFailToFind) { os << ", \"search_fail\": true"; }
         if (std::find(suggested.begin(), suggested.end(), static_cast<int>(i)) != suggested.end())
         { os << ", \"suggested\": true"; }
         os << " }";
@@ -6471,6 +6472,8 @@ static void WriteTutorDecisionJson(std::ostream& os, const GameState& s, const s
     { d.Note("reply a candidate index to return that target card from your graveyard to your hand. This choice is mandatory; -1 uses the AI's target."); }
     else if (upkeep_cast)
     { d.Note("reply a candidate index to cast this tutor during upkeep and put that card on top before your draw, or -1 to hold the tutor. The chosen cast pays its mana cost now."); }
+    else if (std::find(candidates.begin(), candidates.end(), kCurseTutorFailToFind) != candidates.end())
+    { d.Note("reply a card index to find that card, or the explicit search/fail index to find nothing and shuffle; -1 declines without searching or shuffling."); }
     else
     { d.Note("reply a candidate index to search that card up, or -1 to decline the optional search. Default = the AI's pick."); }
 }

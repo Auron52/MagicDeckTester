@@ -39,6 +39,7 @@
 #include <map>
 #include <set>
 #include <string>
+#include <tuple>
 #include <vector>
 
 namespace
@@ -756,54 +757,52 @@ TEST_CASE("Misfortunes in the rollout: the upkeep pin is consumed at our next up
 
 // USER 2026-12-26: "I don't think declining is worth it for Curse of Misfortunes as long as we have a curse to add."
 // CursesProvider::CurseTutorPrunesDecline (MTG_CURSES_PRUNE): with an addable Curse the decline digit is not searched.
-TEST_CASE("Misfortunes boundary fan: one crossing per legal name, the provider's front first, NO decline; covered = none")
+TEST_CASE("Misfortunes boundary fan: every name plus failed search; only optional decline is provider-pruned")
 {
     const GameState board = MisBoard(1);
     CHECK(Prov().CurseTutorPrunesDecline(board, 0, 1));
     CHECK_FALSE(Prov().CurseTutorPrunesDecline(board, 0, 0));   // onto us: the decline stays
     CHECK_FALSE(Gen().CurseTutorPrunesDecline(board, 0, 1));    // base: decline searched
     const auto pins = TurnSolver::UpkeepPickBoundaryPinsForTest(board);
-    REQUIRE(pins.size() == 4);   // 4 names, the decline pruned
+    REQUIRE(pins.size() == 5);   // 4 names plus failed search, the decline pruned
     CHECK((pins.front() & kUpkeepReanimatePinMask) == 0);
     for (int p : pins) { CHECK((p & kUpkeepReanimatePinMask) != kUpkeepReanimateDecline); }
     GameState covered = board; covered.scripted_upkeep_gy_reanimate = 1;
     CHECK(TurnSolver::UpkeepPickBoundaryPinsForTest(covered) == std::vector<int>{ -1 });
 }
 
-TEST_CASE("Misfortunes decline prune: nothing addable -> nothing to decide; under the order fold no pick strands a later trigger")
+TEST_CASE("Misfortunes: no legal Curse still searches fail/shuffle separately from decline")
 {
-    // Nothing addable (the library's only Curse is the attached name): no digit, the trigger does nothing.
     GameState none = Base();
     none.players[0].library.push_back(CC("Curse of Misfortunes", 40));
     none.battlefield.push_back(Curse("Curse of Misfortunes", 10, 1));
-    CHECK(TurnSolver::UpkeepPickBoundaryPinsForTest(none).size() == 1);
-    GameState n2 = none;
-    PerformUpkeepCurseTutor(n2, SnapshotUpkeepCurseTutor(n2), -1, 0);
-    CHECK(CursesOn(n2, 1) == std::vector<std::string>{ "Curse of Misfortunes" });
-    // Two triggers on one player, four legal names: every crossing fetches TWO distinct names (C(4,2) = 6), never one --
-    // "fetch the last name, then nothing" (a decline in disguise under the fold) is not offered either.
-    const GameState two = MisBoard(2);
-    const auto pins = TurnSolver::UpkeepPickBoundaryPinsForTest(two);
-    CHECK(pins.size() == 6);
-    std::set<std::vector<std::string>> outcomes;
+    const auto pins = TurnSolver::UpkeepPickBoundaryPinsForTest(none);
+    CHECK(pins == std::vector<int>{ 0, kUpkeepReanimateDecline });
     for (int p : pins)
     {
-        GameState g = two;
+        GameState g = none;
         PerformUpkeepCurseTutor(g, SnapshotUpkeepCurseTutor(g), p, 0);
-        const auto on = CursesOn(g, 1);
-        CHECK(on.size() == 4);   // two Misfortunes + two fetched
-        outcomes.insert(on);
+        CHECK(CursesOn(g, 1) == CursesOn(none, 1));
+        CHECK(g.players[0].library.size() == none.players[0].library.size());
+        CHECK(g.search_count == none.search_count + (p == 0 ? 1 : 0));
     }
-    CHECK(outcomes.size() == 6);
-    // One addable name, two triggers: the first fetches it, the second has nothing left (no decline needed).
-    GameState one = Base();
-    one.players[0].library.push_back(CC("Curse of Thirst", 40));
-    one.battlefield.push_back(Curse("Curse of Misfortunes", 10, 1));
-    one.battlefield.push_back(Curse("Curse of Misfortunes", 11, 1));
-    const auto p1 = TurnSolver::UpkeepPickBoundaryPinsForTest(one);
-    REQUIRE(p1.size() == 1);
-    PerformUpkeepCurseTutor(one, SnapshotUpkeepCurseTutor(one), p1.front(), 0);
-    CHECK(CursesOn(one, 1).size() == 3);
+}
+
+TEST_CASE("Misfortunes: failure never closes later puts and last-name put can precede failure")
+{
+    GameState before = MisBoard(2), after = before;
+    const int names = static_cast<int>(CurseTutorOrdered(before, 0, 1).size());
+    PerformUpkeepCurseTutor(before, SnapshotUpkeepCurseTutor(before), Pin2(names, 0), 0);
+    CHECK(CursesOn(before, 1).size() == 3);
+    CHECK(before.search_count == 2);
+    // Last name has an empty folded suffix, whose rank0 is now a failed search, not a dropped trigger.
+    PerformUpkeepCurseTutor(after, SnapshotUpkeepCurseTutor(after), Pin2(names - 1, 0), 0);
+    CHECK(CursesOn(after, 1).size() == 3);
+    CHECK(after.search_count == 2);
+    bool found = false;
+    for (int p : TurnSolver::UpkeepPickBoundaryPinsForTest(MisBoard(2)))
+    { if (p == Pin2(names - 1, 0)) { found = true; } }
+    CHECK(found);
 }
 
 // 2d review finding 3 (NO-GREEDY): the 4th simultaneous Misfortunes trigger is searched, not collapsed to the playout's
@@ -840,6 +839,102 @@ TEST_CASE("Misfortunes: a 4th simultaneous trigger is searched (int32 pin, 7 ord
     CHECK(ord3.count(kUpkeepReanimateDecline) == 0);   // the USER's decline prune (2026-12-26): a name is addable
     static_assert(sizeof(GameState::scripted_upkeep_gy_reanimate) == 4);
     static_assert(sizeof(TurnSolver::Plan::upkeep_gy_reanimate_choice) == 4);
+}
+
+TEST_CASE("Misfortunes: full unpruned fan keeps names, failure and decline")
+{
+    const CuArm full(heurarm::UNPRUNED, 1);
+    const auto pins = TurnSolver::UpkeepPickBoundaryPinsForTest(MisBoard(1));
+    CHECK(pins == std::vector<int>{ 0, 1, 2, 3, 4, kUpkeepReanimateDecline });
+}
+
+TEST_CASE("Misfortunes: pin capacity is checked, not truncated or silently pruned")
+{
+    CHECK(CurseTutorSearchOptionCount(0) == 1);
+    CHECK(CurseTutorSearchOptionCount(14) == 15); // ranks0..13 names, rank14 failure, code15 decline
+    CHECK_THROWS_AS(CurseTutorSearchOptionCount(15), std::logic_error);
+    CHECK_THROWS_AS(CurseTutorSearchOptionCount(16), std::logic_error);
+    const int packed = Pin2(14, kUpkeepReanimateDecline);
+    CHECK((packed & kUpkeepReanimatePinMask) == 14);
+    CHECK(((packed >> kUpkeepReanimatePinBits) & kUpkeepReanimatePinMask) == kUpkeepReanimateDecline);
+    const int seventh = 14 << (6 * kUpkeepReanimatePinBits);
+    CHECK(seventh >= 0);
+    CHECK(((seventh >> (6 * kUpkeepReanimatePinBits)) & kUpkeepReanimatePinMask) == 14);
+}
+
+TEST_CASE("Misfortunes: failed search is distinct in the seventh shared upkeep ordinal")
+{
+    const GameState board = MisBoard(1);
+    const int fail = static_cast<int>(CurseTutorOrdered(board, 0, 1).size());
+    const int shift = 6 * kUpkeepReanimatePinBits;
+    GameState f = board, d = board;
+    // The low Emeria digit is already present; Misfortunes reads only its supplied ordinal base.
+    PerformUpkeepCurseTutor(f, SnapshotUpkeepCurseTutor(f), 2 | (fail << shift), 6);
+    PerformUpkeepCurseTutor(d, SnapshotUpkeepCurseTutor(d), 2 | (kUpkeepReanimateDecline << shift), 6);
+    CHECK(CursesOn(f, 1) == CursesOn(board, 1));
+    CHECK(CursesOn(d, 1) == CursesOn(board, 1));
+    CHECK(f.search_count == board.search_count + 1);
+    CHECK(d.search_count == board.search_count);
+}
+
+TEST_CASE("Misfortunes: human reply indices distinguish name, search failure, and optional decline")
+{
+    const GameState board = MisBoard(1);
+    const auto names = CurseTutorOrdered(board, 0, 1);
+    int reply = -1, calls = 0;
+    std::vector<std::string> seen;
+    TutorChooser ask = [&](const GameState&, int, const std::string& source,
+                           const std::vector<std::string>& choices, int, const std::vector<int>&) -> int
+    { ++calls; seen = choices; CHECK(source.find("Curse of Misfortunes") == 0); return reply; };
+    struct Scope
+    {
+        TutorChooser* old;
+        explicit Scope(TutorChooser* p) : old(g_play_tutor_chooser) { g_play_tutor_chooser = p; }
+        ~Scope() { g_play_tutor_chooser = old; }
+    } scope(&ask);
+    for (int answer : { -1, 0, static_cast<int>(names.size()) })
+    {
+        reply = answer;
+        GameState g = board;
+        PerformUpkeepCurseTutor(g, SnapshotUpkeepCurseTutor(g), -1, 0);
+        auto want = names; want.push_back(kCurseTutorFailToFind);
+        CHECK(seen == want);
+        CHECK(g.search_count == board.search_count + (answer < 0 ? 0 : 1));
+        CHECK(CursesOn(g, 1).size() == (answer == 0 ? 2 : 1));
+        CHECK(g.players[0].library.size() == board.players[0].library.size() - (answer == 0 ? 1 : 0));
+    }
+    GameState empty = Base(); empty.battlefield.push_back(Curse("Curse of Misfortunes", 10, 1));
+    for (int answer : { -1, 0 })
+    {
+        reply = answer; GameState g = empty;
+        PerformUpkeepCurseTutor(g, SnapshotUpkeepCurseTutor(g), -1, 0);
+        CHECK(seen == std::vector<std::string>{ kCurseTutorFailToFind });
+        CHECK(g.search_count == empty.search_count + (answer == 0 ? 1 : 0));
+    }
+    CHECK(calls == 5);
+}
+
+TEST_CASE("Misfortunes: sorted-put fold preserves complete outcomes including failed-search ordinals")
+{
+    struct Folded : CursesProvider
+    { bool CurseTutorPrunesDecline(const GameState&, int, int) const override { return false; } } folded;
+    struct Unfolded : Folded
+    { bool CurseTutorFoldProven(const GameState&, const std::vector<std::string>&) const override { return false; } } unfolded;
+    using Key = std::tuple<std::vector<std::string>, std::vector<int>, std::uint64_t>;
+    auto outcomes = [](const DecisionProvider& provider)
+    {
+        GameState board = MisBoard(3); board.m_provider = &provider;
+        std::set<Key> out;
+        for (int pin : TurnSolver::UpkeepPickBoundaryPinsForTest(board))
+        {
+            GameState g = board; PerformUpkeepCurseTutor(g, SnapshotUpkeepCurseTutor(g), pin, 0);
+            std::vector<int> library;
+            for (std::size_t i = 0; i < g.players[0].library.size(); ++i) { library.push_back(g.players[0].library[i].m_number); }
+            out.emplace(CursesOn(g, 1), library, g.search_count);
+        }
+        return out;
+    };
+    CHECK(outcomes(folded) == outcomes(unfolded));
 }
 
 TEST_CASE("Misfortunes 2HG: it fetches onto the head it enchants, testing that head's names only")

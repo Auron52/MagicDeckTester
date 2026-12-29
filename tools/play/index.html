@@ -6119,13 +6119,17 @@ function tutorPanelHtml(d){
   // "searched" badge + ring; the AI pick is the recommendation. The tiles keep their order (replays index into it).
   cands.forEach(c=>{
     const def=c.index===d.heuristic_default;
+    if(c.search_fail || c.name==='(search: find nothing, then shuffle)'){
+      h+=`<button class="${def?'primary':'ghost'}" data-opt="${c.index}">Search, find nothing, then shuffle${def?' · AI':''}</button>`;
+      return;
+    }
     h+=`<span class="cardmini tdig${def?' def':''}${c.suggested?' suggested':''}" data-opt="${c.index}" data-name="${esc(c.name)}" title="${esc(c.name)}${c.suggested?' (searched by the deck\'s candidate rule)':''}">`+
        `<img loading="lazy" src="${scryImg(c.name,'small')}" onerror="this.style.opacity=.15"/><em>${esc(c.name)}</em>`+
        (def?`<span class="deftag">${anySearched?'recommended':'AI pick'}</span>`:'')+
        (c.suggested?`<span class="suggbadge" title="the engine's search tries this card">searched</span>`:'')+`</span>`;
   });
   h+=`</div><div class="pbtns" style="margin-top:10px"><span class="spacer"></span>`+
-     `<button class="${d.heuristic_default===-1?'primary':'ghost'}" data-opt="-1">${d.from_graveyard?'Use AI target':d.upkeep_cast?'Hold tutor':'Decline — search for nothing'}${d.heuristic_default===-1?'  ·  AI':''}</button></div>`;
+     `<button class="${d.heuristic_default===-1?'primary':'ghost'}" data-opt="-1">${d.from_graveyard?'Use AI target':d.upkeep_cast?'Hold tutor':'Decline — do not search'}${d.heuristic_default===-1?'  ·  AI':''}</button></div>`;
   return h;
 }
 // Echo pay-or-sacrifice panel: central modal, BINARY. At upkeep an echo creature is sacrificed unless
@@ -7327,7 +7331,7 @@ function commitTutor(d, oi){
   const target=oi<0||!c ? (d.candidates||[]).find(x=>x.index===d.heuristic_default) : c;
   pushChoice(d, oi, `${d.source||'Tutor'}: ${d.from_graveyard
     ? ('returned '+(target?target.name:'AI target')+' from graveyard')
-    : oi<0||!c?(d.upkeep_cast?'held for later':'declined the search'):'searched up '+c.name}`);
+    : oi<0||!c?(d.upkeep_cast?'held for later':'declined the search'):(c.search_fail || c.name==='(search: find nothing, then shuffle)')?'searched, found nothing, then shuffled':'searched up '+c.name}`);
 }
 function commitEcho(d, v){ pushChoice(d, v, `Echo ${d.creature||''}: ${v?'pay':'sacrifice'}`); }
 // Multi-select discard: cleanup sheds rebase each next pick onto the shrinking hand. A looting
