@@ -1649,3 +1649,23 @@ current complete drafts that still need explicit USER review. The TSV
 remains the implementation and paired-validation tracker. The index
 helps review the full action tables deck by deck without treating an
 agent's written draft as approval.
+
+## 104. Prevent Damage and Mill approved orders staged in isolated trials
+
+Prevent Damage's approved Q11-Q12 amendments are staged at `0bc36f8eb`
+on `wip/pd-reviewed-order-20261229`: Zenith follows Tamanoa when fetching
+it, joins the drains when fetching Dina, and moves to the noncreature tail
+when failing to find. A targeted candidate generator tries both Vito/Dina
+orders while preserving the other cast slots. `MTG_PD_REVIEWED_ORDER` is
+default OFF. The focused build is running; Q13's matched end-of-main-2
+pain sweep and paired validation are still owed.
+
+Mill's approved action order is staged at `fb5960d96` on
+`wip/mill-reviewed-order-20261229`, default OFF under
+`MTG_MILL_REVIEWED_ORDER`. The trial binds all eleven cast names, prefers
+the latest payable land entry after the Crabs, retains the held-fetch
+activation position search, offers Oboro self-bounce with a held land,
+and searches a Fractured Sanity cycle as a standalone breakpoint before
+Visions. Its same-plan cycle seed remains after casts, so that specific
+interleave needs a scenario check. The build, paired games, and slower-game
+replays are pending. Neither isolated source branch is in this CAST branch.
