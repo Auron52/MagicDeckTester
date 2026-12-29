@@ -3723,6 +3723,9 @@ public:
     // Test hook (Boars I5a): AppendSubdecisionAxes over `plans` (the base plans of one enumeration node), exactly
     // as the search fans them; returns the list with every axis variant appended.
     static std::vector<Plan> SubdecisionAxesForTest(const GameState& state, bool is_pre_combat, std::vector<Plan> plans);
+    // How many searched end-of-main-1 "sweep anyway" variants (Plan::sweep_choice = 1) AppendSubdecisionAxes has
+    // emitted in this process (TurnSolver.cpp g_axis_sweep_vars; process-global, so read it as a before/after delta).
+    static long long AxisSweepVarsForTest();
     // Test hook (Blood Sun perf part 3): the same axes with the LAZY clone layout requested (MTG_PB_LAZY_CANDS), as
     // SolveWithLookahead asks for it. Returns the list as the scorer indexes it (the lazy view, position by position)
     // and sets `lazy_entries` to how many of its entries were held lazily (never built as Plans by the axes).

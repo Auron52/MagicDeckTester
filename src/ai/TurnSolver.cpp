@@ -121911,6 +121911,7 @@ std::vector<TurnSolver::Plan> TurnSolver::SubdecisionAxesForTest(const GameState
     AppendSubdecisionAxes(state, is_pre_combat, plans);
     return plans;
 }
+long long TurnSolver::AxisSweepVarsForTest() { return g_axis_sweep_vars.load(); }
 
 std::vector<TurnSolver::Plan> TurnSolver::LazySubdecisionAxesViewForTest(const GameState& state, bool is_pre_combat,
                                                                          std::vector<Plan> plans,
