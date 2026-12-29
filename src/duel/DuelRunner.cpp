@@ -4328,6 +4328,7 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
         { det_out->det_hidden.push_back(kProjBase + st.players[0].library.RawAt(i).m_number); }
         std::sort(det_out->det_hidden.begin(), det_out->det_hidden.end());
         det_out->det_hand_on = true;
+        det_out->det_hand_dealt = true;   // v12: the defender-hand model's hand (MakeForecast keeps it when !hh)
     }
     if (hand_edits != nullptr && !hand_edits->empty()) { ApplyForecastHandEdits(st, *hand_edits); }
     // NC (SideConfig::nc of the forecast side; an A/B arm sets both sides alike): re-key the salts, so a fetch or tutor in the
@@ -5003,8 +5004,15 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
         // MTG_DUEL_CTR_RESUME (FcSnap above): the main forecast records its turn-start snapshots for its counter replays.
         std::shared_ptr<FcSnapStore> main_snaps;
         if (with_alt && AltLazyOn() && CtrResumeOn()) { main_snaps = std::make_shared<FcSnapStore>(); }
+        // v12 (VERIFY-int12d tera item 4): the dealt hand is recorded in EVERY main forecast, because the defender-hand
+        // model reads it (DuelChannel.cpp DefenderHandForModel -> ApplyDefenderHandForce, MTG_DUEL_DEF_HAND_FOV, DEFAULT
+        // ON). It used to be recorded only under `hh`, so against a list with no hand reader (Stompy vs EE) the hook
+        // always returned null and EE's sampled Force of Vigor never met a Craterhoof swing (S7__EE__Stompy__01 r4: all
+        // 8 worlds "win T4"). Without `hh` the hidden-hand state is dropped again, so every hand reader (hand
+        // counterfactual, zone wire) sees exactly what it saw before: det_hand_on false, det_hidden empty.
         fc.turns = PlayForecast(*Y.cfg, *Y.ai, st0, turns, seed, abandon_units, sample, nullptr, nullptr, nullptr,
-                                hh ? &fc : nullptr, main_snaps.get());
+                                &fc, main_snaps.get());
+        if (!hh) { fc.det_hand_on = false; fc.det_hidden.clear(); }
         if (with_alt)
         {
             // COUNTERFACTUALS (DuelChannel.h ForecastAlt): without each noncreature nonland permanent of Y's, and when

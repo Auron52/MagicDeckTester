@@ -4463,7 +4463,8 @@ namespace
 const std::vector<Card>* DefenderHandForModel(const GameState& s)
 {
     const Forecast* f = t_lookahead.forecast;
-    if (f == nullptr || !f->det_hand_on || s.turn_number != f->base_turn) { return nullptr; }
+    // v12: det_hand_dealt (every main forecast), not det_hand_on (set only when the other side reads this hand).
+    if (f == nullptr || !(f->det_hand_dealt || f->det_hand_on) || s.turn_number != f->base_turn) { return nullptr; }
     return &f->det_hand;
 }
 [[maybe_unused]] const bool s_defender_hand_registered = (duelhook::g_defender_hand = &DefenderHandForModel, true);

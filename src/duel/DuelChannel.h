@@ -1135,6 +1135,10 @@ struct Forecast
     bool det_hand_on = false;
     std::vector<Card> det_hand;
     std::vector<int> det_hidden;
+    // v12 (tera-4 follow-up): det_hand holds the dealt hand for the DEFENDER-HAND MODEL (core/DuelHooks.h
+    // g_defender_hand, ai/DuelDefenderModel.h ApplyDefenderHandForce) in EVERY main forecast, also when no card of the
+    // other side reads this side's hand (det_hand_on false: the hidden-hand readers above stay off and det_hidden empty).
+    bool det_hand_dealt = false;
 };
 // W3-LDF: the forecast turns lookahead line `s` (our state; the forecast side is player 1) reads under the land
 // counterfactual, or null when the line removed none of the forecast side's starting lands (the caller then reads
