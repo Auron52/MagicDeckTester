@@ -408,10 +408,27 @@ TEST_CASE("Maze's End reviewed order ranks all eight casts and searches Explorat
     CHECK(prov.OrderOpaqueCastsByRank());
     std::vector<std::vector<int>> orders;
     REQUIRE(prov.CastOrderingCandidates(s, actions, actions, orders));
-    REQUIRE(orders.size() == 2);
+    REQUIRE(orders.size() == 8);
     CHECK(actions[static_cast<std::size_t>(orders[0][1])].card_name == "Guild Summit");
     CHECK(actions[static_cast<std::size_t>(orders[1][1])].card_name == "Exploration");
     CHECK(actions[static_cast<std::size_t>(orders[1][2])].card_name == "Guild Summit");
+    for (const auto& order : orders)
+    { CHECK(actions[static_cast<std::size_t>(order[0])].card_name == "Amulet of Vigor"); }
+    auto before_summit = [&](const std::vector<int>& order, const char* name)
+    {
+        int chosen = -1, summit = -1;
+        for (int pos = 0; pos < static_cast<int>(order.size()); ++pos)
+        {
+            const auto& card = actions[static_cast<std::size_t>(order[static_cast<std::size_t>(pos)])].card_name;
+            if (card == name) { chosen = pos; }
+            if (card == "Guild Summit") { summit = pos; }
+        }
+        return chosen >= 0 && summit >= 0 && chosen < summit;
+    };
+    CHECK(std::any_of(orders.begin(), orders.end(), [&](const auto& order)
+    { return before_summit(order, "Sylvan Scrying"); }));
+    CHECK(std::any_of(orders.begin(), orders.end(), [&](const auto& order)
+    { return before_summit(order, "Archdruid's Charm"); }));
 }
 
 TEST_CASE("Maze's End reviewed land slot draws from a Gate played after Guild Summit")
@@ -441,4 +458,53 @@ TEST_CASE("Maze's End reviewed land slot draws from a Gate played after Guild Su
     TurnSolver::ApplyPlan(after, *chosen, true);
     CHECK(after.players[0].lands_played_this_turn == 1);
     CHECK(MInHand(after, 3)); // Gate entered with Summit already present.
+}
+
+TEST_CASE("Maze's End reviewed Summit Gate Exploration Gate continuation draws twice")
+{
+    LoadMazeCards();
+    const std::int8_t old = heurarm::t_arm[heurarm::MAZE_REVIEWED_ORDER];
+    struct Restore { std::int8_t old; ~Restore() { heurarm::t_arm[heurarm::MAZE_REVIEWED_ORDER] = old; } } restore{old};
+    heurarm::t_arm[heurarm::MAZE_REVIEWED_ORDER] = 1;
+    static const MazesEndProvider prov;
+    GameState s = MBase();
+    s.m_provider = &prov;
+    s.deck_has_static_land_drops = true;
+    s.players[0].lands_played_this_turn = 0;
+    MPut(s, "Amulet of Vigor", 600);
+    for (int i = 0; i < 3; ++i) { MPut(s, "Island", 700 + i); }
+    s.players[0].hand.push_back(MCard("Guild Summit", 1));
+    s.players[0].hand.push_back(MCard("Exploration", 2));
+    s.players[0].hand.push_back(MCard("Simic Guildgate", 3));
+    s.players[0].hand.push_back(MCard("Boros Guildgate", 4));
+    s.players[0].library.push_back(MCard("Forest", 5));
+    s.players[0].library.push_back(MCard("Forest", 6));
+
+    const auto first = TurnSolver::EnumerateMainPlans(s, true);
+    const TurnSolver::Plan* summit_gate_explore = nullptr;
+    for (const auto& plan : first)
+    {
+        if (plan.land_to_play != "Simic Guildgate" || plan.land_slot != 1) { continue; }
+        if (plan.actions.size() != 2) { continue; }
+        if (plan.actions[0].card_name == "Guild Summit"
+            && plan.actions[1].card_name == "Exploration")
+        { summit_gate_explore = &plan; break; }
+    }
+    REQUIRE(summit_gate_explore != nullptr);
+    GameState after = s;
+    TurnSolver::ApplyPlan(after, *summit_gate_explore, true);
+    CHECK(after.players[0].lands_played_this_turn == 1);
+    CHECK(MInHand(after, 6) || MInHand(after, 5));
+    CHECK(std::any_of(after.battlefield.begin(), after.battlefield.end(), [](const Permanent& p)
+    { return p.controller_index == 0 && p.card.m_name == "Exploration"; }));
+
+    const auto second = TurnSolver::EnumerateMainPlans(after, true);
+    const TurnSolver::Plan* next_gate = nullptr;
+    for (const auto& plan : second)
+    { if (plan.land_to_play == "Boros Guildgate") { next_gate = &plan; break; } }
+    REQUIRE(next_gate != nullptr);
+    TurnSolver::ApplyPlan(after, *next_gate, true);
+    CHECK(after.players[0].lands_played_this_turn == 2);
+    CHECK(MInHand(after, 5));
+    CHECK(MInHand(after, 6));
 }

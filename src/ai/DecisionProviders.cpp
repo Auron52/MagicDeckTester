@@ -84339,8 +84339,8 @@ bool MazeRestrictLandTargets(const GameState& s, int ctrl, std::vector<std::stri
 
 // The USER's complete Maze's End order (2026-12-29). The land has a searched
 // position: after a payable Guild Summit for its Gate draw, or earlier when the
-// drop is needed to pay the prefix. Exploration-before-Summit is a second
-// searched cast order for turns that need its extra drop to fund Summit.
+// drop is needed to pay the prefix. Exploration or a land tutor may move
+// before Summit when that earlier action funds the preferred cast.
 static bool MazeReviewedOrderOn()
 {
     static const bool on = EnvOn("MTG_MAZE_REVIEWED_ORDER"); // DEFAULT OFF
@@ -84377,22 +84377,40 @@ bool MazesEndProvider::CastOrderingCandidates(const GameState& s,
     std::stable_sort(canonical.begin(), canonical.end(), [&](int x, int y)
     { return CastOrderLess(s, reorder[static_cast<std::size_t>(x)], reorder[static_cast<std::size_t>(y)]); });
     out.push_back(canonical);
-    bool summit = false, exploration = false;
+    bool summit = false;
+    int present = 0;
+    auto funding_bit = [&](int i)
+    {
+        const auto& name = reorder[static_cast<std::size_t>(i)].card_name;
+        if (name == "Exploration") { return 1; }
+        if (name == "Sylvan Scrying") { return 2; }
+        if (name == "Archdruid's Charm") { return 4; }
+        return 0;
+    };
     for (int i : canonical)
     {
         summit |= reorder[static_cast<std::size_t>(i)].card_name == "Guild Summit";
-        exploration |= reorder[static_cast<std::size_t>(i)].card_name == "Exploration";
+        present |= funding_bit(i);
     }
-    if (!summit || !exploration) { return true; }
-    std::vector<int> early;
-    for (int i : canonical)
-    { if (reorder[static_cast<std::size_t>(i)].card_name == "Exploration") { early.push_back(i); } }
-    for (int i : canonical)
-    { if (reorder[static_cast<std::size_t>(i)].card_name != "Exploration") { early.push_back(i); } }
-    // Amulet still leads; move Exploration only ahead of Summit.
-    std::stable_partition(early.begin(), early.end(), [&](int i)
-    { return reorder[static_cast<std::size_t>(i)].card_name == "Amulet of Vigor"; });
-    if (early != canonical) { out.push_back(std::move(early)); }
+    if (!summit) { return true; }
+    // The preferred Summit-first order remains first. These at most seven
+    // bounded funding fallbacks move only the named prerequisite casts; the
+    // payer and land-position search still decide whether each line works.
+    for (int mask = 1; mask <= 7; ++mask)
+    {
+        if ((mask & present) != mask) { continue; }
+        std::vector<int> early;
+        for (int i : canonical)
+        { if (reorder[static_cast<std::size_t>(i)].card_name == "Amulet of Vigor") { early.push_back(i); } }
+        for (int i : canonical)
+        { if ((funding_bit(i) & mask) != 0) { early.push_back(i); } }
+        for (int i : canonical)
+        {
+            if (reorder[static_cast<std::size_t>(i)].card_name != "Amulet of Vigor"
+                && (funding_bit(i) & mask) == 0) { early.push_back(i); }
+        }
+        if (early != canonical) { out.push_back(std::move(early)); }
+    }
     return true;
 }
 
