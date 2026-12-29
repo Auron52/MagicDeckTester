@@ -329,6 +329,7 @@ unset(CMAKE_POLICY_VERSION_MINIMUM)
 enable_testing()
 add_executable(mtg-test
     test/unit/test_cantrips.cpp
+    test/unit/test_curses.cpp
     test/unit/test_mana_payment.cpp
     test/unit/test_deeproot_pilgrimage.cpp
     test/unit/test_hand_demand_pay.cpp
@@ -744,6 +745,15 @@ add_executable(mtg-test
     test/unit/test_black_drain_bodies.cpp
     test/unit/test_black_drain_discard.cpp
     test/unit/test_black_drain_liliana.cpp
+    test/unit/test_planeswalkers_batch_a.cpp
+    test/unit/test_planeswalkers_batch_b1.cpp
+    test/unit/test_planeswalkers_batch_b2.cpp
+    test/unit/test_planeswalkers_batch_c1.cpp
+    test/unit/test_planeswalkers_batch_c2.cpp
+    test/unit/test_planeswalkers_batch_d.cpp
+    test/unit/test_planeswalkers_cost_folds.cpp
+    test/unit/test_planeswalkers_batch_e.cpp
+    test/unit/test_planeswalkers_batch_f.cpp
     test/unit/test_black_drain_deluge.cpp
     test/unit/test_donate_control.cpp
     test/unit/test_cipher.cpp
@@ -769,7 +779,10 @@ add_executable(mtg-test
     test/unit/test_wildpair_b6c.cpp
     test/unit/test_wildpair_rulings.cpp
     test/unit/test_wildpair_discard.cpp
+    test/unit/test_triple_discard.cpp
+    test/unit/test_triple_tutor_sequencing.cpp
     test/unit/test_wildpair_rulings1226.cpp
+    test/unit/test_curses_landwipe.cpp
 )
 target_link_libraries(mtg-test PRIVATE mtg-core doctest::doctest)
 # Focused rules and searched-choice gate for the Cantrips integration.
@@ -780,6 +793,16 @@ target_link_libraries(mtg-cantrips-test PRIVATE mtg-core doctest::doctest)
 add_executable(mtg-cipher-test EXCLUDE_FROM_ALL
     test/unit/cantrips_main.cpp test/unit/test_cipher.cpp)
 target_link_libraries(mtg-cipher-test PRIVATE mtg-core doctest::doctest)
+# Curses onboarding (2026-12-24): the Enchant-player Curse model, Kodama's Reach / Savage Lands, Brainspoil and
+# CursesProvider. Focused target so an integrator need not build the full mtg-test.
+add_executable(mtg-curses-test EXCLUDE_FROM_ALL
+    test/unit/curses_main.cpp test/unit/test_curses.cpp)
+target_link_libraries(mtg-curses-test PRIVATE mtg-core doctest::doctest)
+# Focused gate for the Curses land wipes (Jokulhaups, Wildfire; int-b 2026-12-24).
+add_executable(mtg-curses-landwipe-test EXCLUDE_FROM_ALL
+    test/unit/curses_landwipe_main.cpp test/unit/test_curses_landwipe.cpp
+    test/unit/test_free_turns.cpp)   # its lock-trait checks for the wipes
+target_link_libraries(mtg-curses-landwipe-test PRIVATE mtg-core doctest::doctest)
 
 # The test target has a large PCH and each concurrent GCC frontend consumed
 # over 1 GiB in measured parallel builds on a 23 GiB host (2026-11-30).

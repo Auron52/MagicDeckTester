@@ -1841,6 +1841,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.destroy_target                   = params.value("destroy_target", false);
     p.destroy_target_nonartifact       = params.value("destroy_target_nonartifact", false);
     p.destroy_target_nonblack          = params.value("destroy_target_nonblack", false);
+    p.destroy_target_unenchanted       = params.value("destroy_target_unenchanted", false);
     p.destroy_target_also_planeswalker = params.value("destroy_target_also_planeswalker", false);
     p.kicked_destroy_target_uncapped   = params.value("kicked_destroy_target_uncapped", false);
     p.cast_target_player_sacrifices_creature = params.value("cast_target_player_sacrifices_creature", false);
@@ -1940,6 +1941,8 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.graveyard_replace_shuffle_library = params.value("graveyard_replace_shuffle_library", false);
     p.protection_from_everything        = params.value("protection_from_everything", false);
     p.combat_damage_free_cast = params.value("combat_damage_free_cast", false);
+    // Vraska the Unseen's Assassin token definition (Planeswalkers batch B2) -- see CardParams.
+    p.combat_damage_player_loses_game = params.value("combat_damage_player_loses_game", false);
     // Drana, Liberator of Malakir (Vampires 2026-10-18) -- see CardParams.
     p.combat_damage_counters_each_attacker = params.value("combat_damage_counters_each_attacker", 0);
     p.landfall_damage        = params.value("landfall_damage", 0);
@@ -2375,6 +2378,14 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
         p.etb_dig_subtypes.push_back(s);
     for (const std::string& s : params.value("etb_dig_requires_subtypes", json::array()))
         p.etb_dig_requires_subtypes.push_back(s);
+    p.walker_spells_any_color_mana          = params.value("walker_spells_any_color_mana", false);
+    p.etb_each_opponent_sacrifices_creature = params.value("etb_each_opponent_sacrifices_creature", false);
+    p.endstep_walker_entered_zombie         = params.value("endstep_walker_entered_zombie", false);
+    // Nicol Bolas, Dragon-God (batch D). NOT in kSafe / kReachAuditedParams on purpose: both whitelists fail closed per
+    // KEY, and a walker that borrows arbitrary abilities can move any card any lender can, so it is unsafe for both.
+    p.has_other_walkers_loyalty_abilities   = params.value("has_other_walkers_loyalty_abilities", false);
+    p.cast_planeswalker_gain_life           = params.value("cast_planeswalker_gain_life", 0);
+    p.fed_two_colors_walker_only            = params.value("fed_two_colors_walker_only", false);
 
     // --- Anti-Lifegain (Tainted Remedy / Aria of Flame) ---
     p.lifegain_to_loss          = params.value("lifegain_to_loss", false);
@@ -2472,6 +2483,8 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
             ab.delta  = la.value("delta", 0);
             ab.effect = la.value("effect", std::string{});
             ab.amount = la.value("amount", 0);
+            ab.target_player = la.value("target_player", false);
+            ab.text          = la.value("text", std::string{});
             p.loyalty_abilities.push_back(std::move(ab));
         }
     }
@@ -3621,6 +3634,21 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.discard_target_player_chosen_nonland = params.value("discard_target_player_chosen_nonland", 0);
     p.keranos_first_draw       = params.value("keranos_first_draw", false);
     p.mogis_opponent_upkeep    = params.value("mogis_opponent_upkeep", false);
+    p.enchant_player                    = params.value("enchant_player", false);
+    p.enchanted_upkeep_damage           = params.value("enchanted_upkeep_damage", 0);
+    p.enchanted_upkeep_damage_per_curse = params.value("enchanted_upkeep_damage_per_curse", false);
+    p.enchanted_player_damage_multiplier = params.value("enchanted_player_damage_multiplier", 1);
+    p.upkeep_curse_tutor                = params.value("upkeep_curse_tutor", false);
+    p.enchanted_upkeep_sac_creature_or_lose_life = params.value("enchanted_upkeep_sac_creature_or_lose_life", 0);
+    p.enchanted_draw_life_drain         = params.value("enchanted_draw_life_drain", 0);
+    if ((p.enchanted_player_damage_multiplier != 1 || p.upkeep_curse_tutor
+         || p.enchanted_upkeep_sac_creature_or_lose_life > 0 || p.enchanted_draw_life_drain > 0) && !p.enchant_player)
+    { throw std::runtime_error("cards.json: enchanted_player_damage_multiplier / upkeep_curse_tutor / "
+                               "enchanted_upkeep_sac_creature_or_lose_life / enchanted_draw_life_drain need enchant_player"); }
+    p.enchanted_creatures_power         = params.value("enchanted_creatures_power", 0);
+    p.enchanted_creatures_toughness     = params.value("enchanted_creatures_toughness", 0);
+    if (p.enchant_player && p.is_aura)
+    { throw std::runtime_error("cards.json: enchant_player and is_aura are mutually exclusive (a player Aura has no host)"); }
     p.klothys_first_main      = params.value("klothys_first_main", false);
     p.ephara_upkeep_draw      = params.value("ephara_upkeep_draw", false);
 
@@ -3663,5 +3691,9 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.exile_all_modes_max                 = params.value("exile_all_modes_max", 1);
     p.tutor_count_from_graveyard          = params.value("tutor_count_from_graveyard", 0);
     p.destroy_opp_creatures_planeswalkers = params.value("destroy_opp_creatures_planeswalkers", false);
+
+    // Curses land wipes (2026-12-24, int-b): Jokulhaups, Wildfire.
+    p.destroy_all_artifacts_creatures_lands = params.value("destroy_all_artifacts_creatures_lands", false);
+    p.each_player_sacrifices_lands          = params.value("each_player_sacrifices_lands", 0);
     return p;
 }

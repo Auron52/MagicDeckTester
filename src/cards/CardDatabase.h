@@ -113,11 +113,15 @@ struct CardParams
     // A NEW name rather than Terror's parsed-but-unread destroy_target_creature, so Terror stays exactly as it is.
     //   destroy_target_nonartifact       -- "nonartifact creature" (Go for the Throat)
     //   destroy_target_nonblack          -- "nonblack creature" (Doom Blade; HasColor, so a hybrid W/B card is black)
+    //   destroy_target_unenchanted       -- "creature that isn't enchanted" (Brainspoil): no Aura's aura_attached_to
+    //                                       names it (PermanentIsEnchanted, SpellEffects.h). A player Curse
+    //                                       (enchant_player) never enchants a creature.
     //   destroy_target_also_planeswalker -- "creature or planeswalker" (Bloodchief's Thirst)
     //   kicked_destroy_target_uncapped   -- the "(Kicked)" face drops the mana-value cap (CardDatabase synthesis)
     bool destroy_target = false;
     bool destroy_target_nonartifact = false;
     bool destroy_target_nonblack = false;
+    bool destroy_target_unenchanted = false;
     bool destroy_target_also_planeswalker = false;
     bool kicked_destroy_target_uncapped = false;
     // CONSUMING VAPORS (Black Drain): "Target player sacrifices a creature of their choice. You gain life equal to
@@ -337,6 +341,15 @@ struct CardParams
     // boundary -- a future card producing MANA mid-combat (or otherwise benefiting from resolving
     // in a different phase) must NOT reuse this pattern blindly. Also flips DeckUsesSecondMain.
     bool combat_damage_free_cast = false;
+
+    // VRASKA THE UNSEEN's Assassin tokens (Planeswalkers batch B2, 2026-12-24; on the "1/1 Assassin Token" DEFINITION in
+    // cards.json): "Whenever this creature deals combat damage to a player, that player loses the game." Set on a
+    // connecting attacker in the shared combat core (Combat.cpp ResolveCombatDamage, BOTH the one-step and the CR 510.4
+    // two-step path -- the executor and the rollout call the same core), it sets GameState::won_by_effect, the ONE win
+    // predicate both worlds read (OpponentHasLost). The search's attack projection (PendingAttackDamageImpl) prices a
+    // connecting carrier as lethal, so every lethal cut / ordering that reads it sees the win (the Dragonstorm shape:
+    // a win the executor recognises but the search does not pursue). false for every other card.
+    bool combat_damage_player_loses_game = false;
 
     // Drana, Liberator of Malakir (Vampires, 2026-10-18): "Whenever Drana deals combat damage to a
     // player, put a +1/+1 counter on each attacking creature you control." N counters (through the
@@ -1773,6 +1786,32 @@ struct CardParams
     std::vector<std::string> etb_dig_subtypes;
     std::vector<std::string> etb_dig_requires_subtypes;
 
+    // ---- Planeswalkers deck (batch A, 2026-12-24) ----------------------------------------------------------
+    // OATH OF NISSA's static: "You may spend mana as though it were mana of any color to cast planeswalker
+    // spells." A MANA-SOLVER rule, never a search branch (USER 2026-12-16): while the caster controls a
+    // permanent with this flag, a planeswalker spell's coloured pips are priced as generic
+    // (WalkerAnyColorCost, applied last in EffectiveSpellCost -- after every reduction, so a reduction never
+    // eats a coloured pip; mana value unchanged). Its ETB dig rides etb_dig_count / etb_dig_subtypes
+    // (Creature / Land / Planeswalker), fired for a NONCREATURE entrant at the shared own-ETB cascade.
+    bool walker_spells_any_color_mana = false;
+    // OATH OF LILIANA: "When Oath of Liliana enters, each opponent sacrifices a creature of their choice."
+    // (ResolveTargetPlayerSacrificeCreature on the opponent: its adversarial choice, one per opponent head.)
+    bool etb_each_opponent_sacrifices_creature = false;
+    // OATH OF LILIANA: "At the beginning of each end step, if a planeswalker entered the battlefield under your
+    // control this turn, create a 2/2 black Zombie creature token." Reads Player::walker_entered_this_turn
+    // (set at both walker enter sites, PutEntryLoyalty; reset for BOTH players at both untap sites); the token
+    // goes through the shared CreateToken (Doubling Season doubles it). PerformEndStepWalkerZombies, both worlds.
+    bool endstep_walker_entered_zombie = false;
+    // INTERPLANAR BEACON: "Whenever you cast a planeswalker spell, you gain 1 life." -- N life per Beacon we
+    // control, fired from the shared FireOnCastTriggers (executor and rollout) through GainLife.
+    int  cast_planeswalker_gain_life = 0;
+    // INTERPLANAR BEACON's fed mode (batch B1, 2026-12-24): "{1}, {T}: Add two mana of different colors. Spend this mana
+    // only to cast planeswalker spells." Modelled as a planeswalker-spell COST TRANSFORM in the mana solver
+    // (BeaconWalkerFixCost, ManaPayment.cpp: up to two pips of distinct colours become the feed's {1} plus the
+    // Beacon's own {C}), never restricted floating mana and never a search branch (USER 2026-12-16). Reflecting Pool
+    // reflects the colours the fed mode could make (ReflectedColors).
+    bool fed_two_colors_walker_only = false;
+
     // --- Anti-Lifegain (Tainted Remedy / Aria of Flame) extensions ---
 
     // Static replacement (Tainted Remedy; Plague Drone's "Rot Fly"): while the controller
@@ -2094,8 +2133,26 @@ struct CardParams
         std::string effect;       // kavu_token | counters_up_to_two | regrow_multicolored |
                                   // destroy_own_noncreature | face_damage | food_token | elk_transform
         int         amount = 0;   // effect-specific magnitude (face_damage 7, counters cap 2, ...)
+        // "TARGET PLAYER" (Planeswalkers batch A, 2026-12-24): the ability targets a player. The ENGINE offers BOTH
+        // players as separate ActivateLoyalty actions (Action::player_target: 0 = the walker's controller, 1 = the
+        // opponent; USER 2026-10-22 / 2026-12-20: "target player" enumerates both, only a provider prunes), folded
+        // into every plan / dedup / fold key, and ApplyLoyaltyAbility resolves the effect against that player
+        // (LoyaltyTargetPlayerIndex). The provider may RESTRICT the set via
+        // DecisionProvider::OffersLoyaltyTargetPlayer; human play is always offered both. false for every
+        // pre-existing ability -> byte-identical.
+        bool        target_player = false;
+        // The PRINTED form of the ability for LoyaltyAbilityText (Planeswalkers batch B2): an effect shared by walkers whose
+        // printed text differs -- `loyalty_only` (Ajani Vengeant +1 / Vraska the Unseen +1), `emblem_team_pump` (Gideon,
+        // Ally of Zendikar -4 / Elspeth, Sun's Champion -7 "...and have flying") -- names its own card's wording here.
+        // Empty = the effect's default text. Display only: no rules reader.
+        std::string text;
     };
     std::vector<LoyaltyAbilityParam> loyalty_abilities;
+    // Nicol Bolas, Dragon-God (Planeswalkers batch D, 2026-12-24): "Nicol Bolas has all loyalty abilities of all other
+    // planeswalkers on the battlefield." The walker's activatable abilities are its own plus every loyalty ability of
+    // every OTHER planeswalker on the battlefield, evaluated live (SpellEffects.h LoyaltyAbilityRefs; a borrowed ability
+    // rides an ENCODED Action::loyalty_ability -- IsBorrowedLoyalty / LoyaltyAbilityOf). false for every other card.
+    bool has_other_walkers_loyalty_abilities = false;
 
     // Unite the Coalition (user-approved collapse 2026-08-06): "Choose five. You may choose the
     // same mode more than once." -> a SEARCHED split S in [0..modal_choose_n]: S picks of "deal
@@ -6270,6 +6327,45 @@ struct CardParams
     int                      discard_target_player_chosen_nonland = 0;
     bool                     keranos_first_draw = false;
     bool                     mogis_opponent_upkeep = false;
+    // ---- "ENCHANT PLAYER" AURAS (Curses deck, 2026-12-24; logs/curses/drafts/curse-infra.md) ----------------------
+    // An Aura whose Enchant ability names a PLAYER (CR 303.4a / 702.5a), not an object. Deliberately NOT is_aura:
+    // every is_aura reader assumes a host permanent (SweepOrphanedAuras would bin a player-Aura, LegalEnchantTargets
+    // returns creatures/lands, Brainspoil's PermanentIsEnchanted reads aura_attached_to as a host card number). The
+    // card is a plain Enchantment permanent; the enchanted player is the per-object Permanent::enchanted_player, set
+    // at resolution from the SEARCHED Action::player_target (0 = the caster, 1 = the opponent / 2HG head 1, 2 = 2HG
+    // head 2) by AttachCurseOnEnter, or -- put without being cast (Curse of Misfortunes) -- by PutAuraAttachedToPlayer.
+    // It stays on the battlefield under its CONTROLLER (CR 303.4e: an Aura's controller need not be the enchanted
+    // player), so a land / creature wipe (Jokulhaups, Wildfire, Toxic Deluge) never touches it. Mutually exclusive
+    // with is_aura (BuildParamsFromJson throws).
+    bool                     enchant_player = false;
+    // "At the beginning of enchanted player's upkeep, this Aura deals N damage to that player" (Curse of the Pierced
+    // Heart: 1). Fired by PerformCurseUpkeepTriggers at that player's upkeep, in both worlds.
+    int                      enchanted_upkeep_damage = 0;
+    // ...or "deals damage to that player equal to the number of Curses attached to them" (Curse of Thirst). Counted
+    // at resolution (CR 608.2h) by CursesAttachedTo, this Aura included.
+    bool                     enchanted_upkeep_damage_per_curse = false;
+    // Cruel Reality: "At the beginning of enchanted player's upkeep, that player sacrifices a creature or planeswalker of
+    // their choice. If the player can't, they lose N life." (5). Fired by PerformCurseUpkeepTriggers at that player's
+    // upkeep (both worlds), resolved by CurseUpkeepSacOrLoseLife (SpellEffects.h). LIFE LOSS, not damage. 0 = off.
+    int                      enchanted_upkeep_sac_creature_or_lose_life = 0;
+    // Curse of Fool's Wisdom: "Whenever enchanted player draws a card, they lose N life and you gain N life." (2). The
+    // OPPONENT's draws only (PerformCurseOpponentDrawTriggers after its draw step, both worlds); a copy on us is inert
+    // (net 0; not modelled -- see the card's note). LIFE LOSS, not damage. 0 = off.
+    int                      enchanted_draw_life_drain = 0;
+    // Curse of Bloodletting: "If a source would deal damage to enchanted player, it deals double that damage to that
+    // player instead." The factor applied to damage dealt to the player this Curse enchants (1 = none; copies
+    // multiply, CR 616.1). Read ONLY by dmgscale (SpellEffects.h), deck-gated on GameState::deck_has_player_curses.
+    int                      enchanted_player_damage_multiplier = 1;
+    // Curse of Misfortunes: "At the beginning of your upkeep, you may search your library for a Curse card that
+    // doesn't have the same name as a Curse attached to enchanted player, put it onto the battlefield attached to that
+    // player, then shuffle." Resolved by the shared PerformUpkeepCurseTutor (both worlds); WHICH Curse (or decline) is
+    // searched on the Emeria upkeep pin (SpellEffects.h "CURSE OF MISFORTUNES").
+    bool                     upkeep_curse_tutor = false;
+    // "Creatures enchanted player controls get -1/-1" (Curse of Death's Hold). A layer-7c static read by
+    // ComputeLordBonus (CursePtModFor), so every P/T reader and both SBA passes see it. NEGATIVE values: the
+    // executor SBA's never-negative fast path and SweepZeroToughnessSba's are opened by GameState::deck_has_curse_pt.
+    int                      enchanted_creatures_power     = 0;
+    int                      enchanted_creatures_toughness = 0;
     bool                     klothys_first_main = false;
     bool                     ephara_upkeep_draw = false;
 
@@ -6374,6 +6470,18 @@ struct CardParams
     // In Garruk's Wake: "Destroy all creatures you don't control and all planeswalkers you don't control."
     // ResolveDestroyOppCreaturesPlaneswalkers (SpellEffects.h): one simultaneous destroy event, both worlds.
     bool                     destroy_opp_creatures_planeswalkers = false;
+    // ---- CURSES LAND WIPES (2026-12-24, docs/design/analysis-Curses.md; integrator int-b) -------------------------
+    // Jokulhaups: "Destroy all artifacts, creatures, and lands. They can't be regenerated." ONE simultaneous destroy
+    // event, both sides (ResolveDestroyAllArtifactsCreaturesLands, SpellEffects.h; both worlds' instant/sorcery
+    // resolution site beside Worldfire). Our untapped lands float their mana first (FloatLandBeforeSacrifice). Also a
+    // land-drop POSITION point (TurnSolver::PutsLandfallWatcher, GameState::deck_has_land_wipe) and a lock-trait card
+    // (GoldFishRunner::DeckMayLockOpponent). false = inert.
+    bool                     destroy_all_artifacts_creatures_lands = false;
+    // Wildfire: "Each player sacrifices N lands of their choice." OUR N = a searched multiset menu
+    // (EachPlayerSacLandsPicks; the pin rides Action/StackEntry::chosen_x as k+1, 0 = the provider's front); each
+    // OPPONENT head sacrifices its oldest N. Resolved with the card's damage_all_creatures AFTER the sacrifices
+    // (ResolveEachPlayerSacrificesLands; SweepDamageAmount returns 0 for such a card). 0 = none.
+    int                      each_player_sacrifices_lands = 0;
 };
 
 // A BOARD-COUNTED cost reducer: the spell's price falls as permanents enter the battlefield THIS turn
