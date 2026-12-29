@@ -1,16 +1,78 @@
-# Claude → Codex handoff: deck landings (2026-12-28 ~20:00 UTC)
+# Claude → Codex handoff: deck landings
 
-## Codex takeover — 2026-12-28
+## Current Codex ownership — 2026-12-29 00:50 UTC
 
-- Active owner: Codex `/root`, conversation `01a2be46-8058-7091-9a4a-e610d6d5c9d0`; objective is the full remaining workflow below. Concrete Codex goal created and active.
-- Current checkpoint (2026-12-29 00:38 UTC): PRIMARY viewer engine refreshed; combined r6 validation closed with one classified scheduling-dependent fixture failure; shared native-probe fix and both fixture repairs integrated into candidate ec9d10a70. Fresh r7 rebuild is active and full validation is queued. The goal remains active and the deck landings, formal gates and post-landing work remain unfinished. Historical takeover stage: verified the inherited state and read authoritative workflows. PRIMARY remains on `primary/phase-1-2-20261228`; existing changes to `test/ref_bench.json` and untracked `decks/Curses/`, `decks/Planeswalkers/`, `build.lock`, `run4.pid` are not owned by this takeover and must be preserved.
-- Confirmed alive: Planeswalkers Stage 4 python PID **738193**, engine PID **738218**; viewer PID **749450**. Stage 4 latest completed card-score index observed: **676**; no completion marker yet. Output paths and exact inherited commands remain in §2.
-- Next actions: finish reading applicable skills; restart PW build2 and Curses chain4 after checking locks/resources and their scripts; run the corresponding tests and continue each stream in §3. Do not duplicate or interrupt Stage 4.
-- Continuity VERIFIED for active turns: `/root/continuity_backup` confirmed filesystem/shell access and its yielded 30-minute ownership timer (agent cell 2), covering root, Curses and Coin. First standby lacked tools and was replaced. Root watcher cell **8**, shell session **25579**, checks Stage 4 PID/marker every 30 seconds, emits ownership/progress notifications every 30 minutes and independent status notifications every two hours. None is proven to survive a closed conversation; keep the owner turn active.
-- PW rebuild restarted: `bash build/scratch/claude-pw-land/build2-codex.sh`, shell PID **1204771**, session **11767**, completion waiter cell **16**. Wrapper takes `box_lane --slots 2 --cap-gb 3`, then `claude-build.lock`; optimized Release completed **rc 0**, current-source `mtg-test` compilation continues with two jobs. Outputs `build/scratch/claude-pw-land/build2-codex{.log,-test.log,.status,.done}`. Two build jobs are the RAM exception alongside the inherited Stage 4 (23 GiB host, Stage 4 peak **15,430,948 KiB**, current ~4.6 GiB).
-- Subordinate owners: `/root/curses_resume` resumes Curses in `curses-land-20261228`; `/root/coin_round3` resumes Coin in `coin-fiery-target-20261228`. Both own concrete goals and their tracked ledgers; root is first backup and continuity_backup covers root loss. Their big runs are not authorized to duplicate Stage 4; side work uses common `claude-side.lock` plus at most two lane slots/threads per job. Curses has priority; Coin build follows PW through the common build lock. Historical Coin A vs new B supports deterministic turns/units only, not cross-batch wall comparisons.
-- Other stream ownership: no inherited Claude agents remain active according to the handoff; verify current processes before assigning work. Subagents must own disjoint worktrees/files and must never push the shared branch.
-- Root isolated PW continuation: `.claude/worktrees/pw-buckets-20261228-codex`, branch `wip/pw-buckets-20261228-codex`; tracked `docs/design/planeswalkers-codex-continuity-20261228.md` records source changes and next verification. Existing landing build source remains frozen. Copied all latest USER discard revisions from `wip/notrade-cantrips-20261222`; exact candidate-action storage opt-in is WIP and unvalidated. No simulation/build started in this new tree yet.
+This section supersedes historical process/next-action snapshots below. Objective remains the
+full authorized workflow; no landing or formal gate is complete merely because a process started.
+
+- Active owner **Codex `/root`**, goal/conversation **01a2be46-8058-7091-9a4a-e610d6d5c9d0**, ACTIVE.
+  Same-Codex backup `/root/continuity_backup` has repository/tools access and verified recurring
+  timer **197**, next ownership audit **01:14 UTC**. Root keeps this turn active: no timer or
+  standby is verified to wake a closed host/conversation.
+- PRIMARY `/workspaces/MagicDeckTester`, branch `primary/phase-1-2-20261228`; checkpoint pushes
+  go to `wip/cantrips-ckpt-20261228`. Preserve user `test/ref_bench.json`, untracked
+  `decks/Curses/`, `decks/Planeswalkers/`, `build.lock`, `run4.pid`. Viewer **749450** remains
+  in PRIMARY on8080; source2bd7bfce Release refreshed and HTTP200, no restart.
+- Frozen combined candidate `.claude/worktrees/decks-candidate-20261228-codex`, clean HEAD
+  **ec9d10a7090b6200b365e3e5d3d9517af6396430**, source **037644499a78f317b5d940a61ad9590905fc5641**.
+  Shareda11 native-probe/other changes and Curses Windows/tier2-latch repairs are integrated.
+  R7 canonical Release engine built; explicit unit targets rebuilding (~202/464 objects at00:49).
+  **Do not mutate frozen r7 inputs.** Scratch `codex-decks-candidate-20261229-r7/`: build wrapper
+  **1463143/native90946**, compiler1463151, validation **1463189/native68895** waits BUILD.DONE.
+  Watch **1463075/native57080**, nextowner00:56:38/separate2h02:26:38; continuous waiter **ROOT628**.
+  R6 full units were5930/5931 with sole scheduling-dependent tier2 fixture failure, not PASS;
+  fixed latch must pass fresh r7 full units. All r6 scenarios/source/binary guards passed.
+- PW compact probe **COMPLETE PASS**,8jobs/8games,4 exact pairs (gi3,5,6,7) agree in turn,
+  digest, units and bottom work. Wall ON/OFF1.1418/1.0915/1.1535/1.0023 are contended bounded
+  diagnostics, not formal cost. Combined peak5,795,096KiB, wall4681.21s; no arm RSS attribution.
+  Last gi7 bothT7/digest7544edbcd7a6c07d/37,423,962units; OFF bottom2,715,911ms and ON2,721,672ms.
+  Automatically queued **kill-only oracle started00:48:29**, wrapper **1470878**; source6dc.
+  Chain `claude-pw-land/probe-chain-codex-r2/`, watch **1415254/native64112**, waiter **ROOT469**;
+  nextowner/separate2h01:11:34. Require positive exact coverage, zero mismatch/lost and accounting.
+- Preserve inherited **PW Stage4 python738193/engine738218** unchanged (old F6/F7 source,
+  latest completed gi789). Its eventual profile is historical/bootstrap only: later semantic
+  Vivid/Elk/Oko and bucket fixes require **final-source Stage4 regeneration**, then Stage5.
+  Preserve immutable old Triple mechanical viewer audit **1300244/wrapper1300193/ROOT234**;
+  targeted40seed reorder search continues after initial16. Do not mutate old842/source410 inputs.
+- Native positive `claude-triple-land/native-probe-positive-codex-r7/`: exact old crashing
+  seed10510013/game_index0,d5b20,max8,Standard,5production flags, profile absent. One-game Release
+  development correctness regression, not formal baseline/adoption. Wrapper **1466698/native37189**
+  waits BUILD.DONE; source/all5binary/assets/complete-result guards before/after. Watch
+  **1466672/native98957**, nextowner01:07:43/separate2h02:37:43; continuous waiter **ROOT651**.
+- Root global watch **1266490/native44621/ROOT157**, nextowner and separate2h **01:05:04**.
+  Global00:35 and chain00:41 ownership audits handled. Curses owner `/root/curses_resume`:
+  source frozen, docs-only head6ec4e536a; owner watch1316224/native17952, next01:02:14,
+  separate2h00:59:41; current Windows watch1455617/native66636. ROOT is its first backup.
+  Fresh `/root/triple_play_s10510003` holds a concrete game goal/timer,24carddefs read, no engine
+  or baseline action/result exposure. **Preparation hold** until root supplies exact finalPGO,
+  defaults/opening-only alignment and lane. ROOT first backup, continuity fallback acknowledged.
+- Windows: combined **52416847661/ec9d** and PW **52405531440/6dc** are building; dedicated
+  watchers retained. Coin **52383382674/2d55415e4 GREEN**00:19:19(all build/unit/viewer checks).
+  Coin dominance stays OFF: Standard500-sample component net+2turns,2HGneutral; not adopted.
+
+Next authorized stages, in order:
+
+1. Finish r7 build→focused/full units/scenarios/identity; inspect native-positive replay. Finish
+   PW cutoff and mechanical audit naturally, preserve all failures/partial old baseline receipts.
+2. Fresh PGO bootstrap only after prerequisites and RAM/lanes permit. Prepared UNFROZEN,
+   UNACTIVATED r2 templates `codex-decks-candidate-20261229-pgo-r2/`; no PGO engine launched.
+   Canonical preview424jobs/11068games currently includes private Curses draft rows, no PW/Triple.
+   Historical Curses0.165x probe predates final buckets; publish no entry before fresh<=0.65 cost.
+   Arm phase_watch.py plus tool waiter before launch; empty FIFO blocks all training games until
+   ROOT runs independent fresh-RAM/live-child release_training.py. Fresh default nproc workers.
+3. Canonical final combined-PGO **baseline** profile generation for Curses and Triple; final PW
+   baseline after preserving/completing old run. Curses historical c8df/9315 profile predates final
+   bucket/per-head/oracle fixes. This is Stage4 static baseline, never exhaustive keep/mulligan.
+   If canonical training assets change, retrain whole-suite PGO on final assets before formal gates.
+4. ONE prepared10050-game quality+canonicalcost pool; all slower recoveries/net<=0/cost<=0.65,
+   full24K/deck5c2 (canonical pooled script), searched-discard/earliest-win diagnostics, final-source
+   independent Codex games, all three GT/reference tiers and viewer checks. No formal pool started.
+   After cost PASS add missing suite rows and refresh canonical PGO lineage as needed; batch ready
+   deck landings through root-owned push lease. Keep PRIMARY viewer engine current.
+5. Only after Cantrips/PW/Curses/WildPair/Triple all land, resume authorized keep/bucket work and
+   default Donate K17 mulligan generation. No early keep/mulligan/value generation.
+
+Historical takeover/inherited context follows; retain its original commands and user rulings.
 
 **All Claude agents were stopped at ~20:35 UTC. Still running: Planeswalkers Stage 4 (python 738193 / mtg-analyze
 738218, box lock) and the viewer (node 749450). Nothing else of Claude's is running.** The push queue head at handoff
