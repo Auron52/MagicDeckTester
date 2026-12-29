@@ -641,3 +641,30 @@ puts Priest before Visionary at equal mana value (rank 70 before 75),
 with Elves' shipped default still OFF. Measure it before considering any
 amendment. `listX` **fails the USER's no-unrecovered-slower-game bar**;
 its favorable aggregate is not an adoption verdict.
+
+A full 3,000-game hand-walk arm (`MTG_ELVES_ENGINE_PAY=0`, same seeds and
+`listX`) reduced the standard result from 24 faster / 2 slower to 21 / 2
+(net −19 instead of −22) and 2HG from 19 / 8 to 14 / 7 (net −7 instead of
+−11). It also introduced a shipped-setting slowdown at 2HG gi656 that
+the engine trial avoided; that one recovers at depth 8. The engine trial
+therefore helps the aggregate and cannot simply be disabled to fix gi11.
+The hand-walk run took place beside an active compile, so its CPU column
+is not suitable for a performance comparison.
+
+The older unconditional Visionary-first variant (`MTG_ELVES_ORDER_VIS_FIRST=1`,
+rank 15 ahead of the one-mana Elves) recovers seven of the nine unrecovered
+new games at d8/b0: standard gi1413/1511 and 2HG gi11/413/511/849/968.
+It leaves 2HG gi669 and gi965 at T5, while historical 2HG 9462001+191
+is a known **new** unrecovered T4→T5 loss under this variant. This is a
+diagnostic for a narrower Visionary placement, not approval to enable it.
+
+The full `listVX` arm on the same 3,000 held-out seeds has 21 faster / 0
+slower standard games (net −21 turns; 1,255 same-score play changes) and
+19 faster / 3 slower 2HG games (net −16; 643 same-score play changes)
+against generic. The three 2HG slow games are gi656, 669 and 965. The
+historical exact-depth loss remains outside this sample, so this is not
+an adoption verdict. A narrower prototype put Priest rank 70 before
+Visionary rank 75. Exact depth-8 replay of all ten `listX` slow games
+left the nine unrecovered T4→T5 losses unchanged. That prototype has
+been reverted on its isolated branch. Elves remains default OFF; prioritize
+complete orders on other available decks over further Elves tuning now.
