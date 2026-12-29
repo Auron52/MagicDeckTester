@@ -137,3 +137,54 @@ declined to the bottom: the stated gap in OpponentResponses.h "NOT OFFERED YET".
 5. Tests: a DuelExchange unit test for a follow-up's `resolve` on X plus its `pay` on Y in path order (the exchange and
    DuelHold's H3b path both read `on_resolve_push`), and the seq-96 repro: the walk REVEAL must read "cast (free)" and
    EE's Wave must be gone before Cyclone's r7 combat.
+
+## Gap D: "win T6" after an end-step cycle is a kill AFTER the opponent's turn (set8 review, s8fix-cycee item 4, 2026-12-29)
+
+**Symptom.** S8__Cyclone__EE__00 r6 seq 83-86 (A = Cyclone, seed 10310021, gi 9720; 5 life, EE at 15, Ulamog the Infinite
+Gyre the known top card, hand Curator, 2 Street Wraith, Brainsurge, Remand, Myriad Landscape, Mountain). The NC-K vote
+played `{land=Mountain + 0:Unpredictable Cyclone}` (per-world `T6 T7 T6 T6 T6 T7 T7 T7`), Cyclone resolved, and A
+cycled nothing in its turn. The review read the vote's "win T6" as a same-turn kill that only cycles could produce,
+so it asked whether the cycles were lost between the vote and the executor.
+
+**What the trace shows (two replays on the set8 binary, `build/scratch/s8fix-cycee/r1`, `r2`).**
+* Nothing was lost between vote and execution. The world searches, the restricted rescores and the executor's line are
+  the same plan (`[fd] T6 line win=6 ... phase pre=1 land=Mountain + Unpredictable Cyclone`, `POP committed (left 0)`).
+  No breakpoint re-solve fired (no `ENTER #1`). Main 2 is not played: Cyclone is not a second-main deck
+  (`GoldFishRunner::DeckUsesSecondMain`), so `TakeTurn(pre=0)` enters and returns.
+* The T6 win needs no cycle in A's own turn. Under `MTG_FS_ROOT_DUMP=6 MTG_FS_ROOT_DUMP_SIM=1` every root that credits it
+  prints `[fs-root] tail win=6 ... land=Mountain: Unpredictable Cyclone` (seven roots in A's r6) with NO `[fs-sim]`
+  rollout between the scan and the tail. The tail is `FSLineTail`. It crosses into EE's notional turn through the
+  BoundaryFan, whose H3 reaction digits (`DuelHooks.h` "THE NOTIONAL OPPONENT TURN'S REACTION AXIS", the same
+  `OwnActionOptions` menu as the real window) cycle Curator and the Wraiths at EE's end step. The walk finds Emrakul,
+  and its cast trigger grants an extra turn after EE's turn. That extra turn does not advance `turn_number` (USER
+  2026-10-26: extra turns do not count), and `DepthAcrossTurn` gives the depth back, so the extra turn is a SEARCHED
+  turn at depth 1 and its Emrakul attack is the kill, scored "T6".
+* The executor did exactly that one round later in real labels: r7 B end step, seq 96, Curator then both Wraiths (5 to
+  1 life), Emrakul cast, "round=7 side=A takes an extra turn". It failed for two modelled-away reasons:
+  1. EE cast Parallax Wave in its r7 turn and exiled Emrakul in A's extra turn. EE's development forecast is played
+     once per determinisation, before our turn, against the board we had then (Gap B), so no forecast line removes the
+     Emrakul we add at its end step.
+  2. The Curator walk bottomed the known Ulamog the Infinite Gyre (Gap C). Its free cast would have destroyed the Wave.
+
+**The defect this exposes: the win-turn key cannot tell the two extra-turn timings apart.** "Cycle now, so the extra
+turn follows T6 before EE acts" and "cycle at EE's end step, so the extra turn follows EE's turn" both score "T6". Only
+the forecast's EE turn separates them, and Gap B makes that turn harmless to anything we add. Iterative deepening then
+stops at d1, because a current-round win cannot be bettered. The cycle-now lines (`... Unpredictable Cyclone + Street
+Wraith[keep]`, the searched seed) were scored in every root and every tail read `win=16`: 84 tails, no win within the
+cutoff. Curator's {U} seed is never offered on this board: with both kinds of cycler held, the USER cycler rule
+(`CycloneProvider` `curator_spare`) admits only the free cycler unless the spare mana also covers Brainsurge's {2}{U}.
+So "Cyclone, then Curator into the known Ulamog, then the Wraiths, all before EE's turn" is not in the menu, and the
+Wraith-first chain did not reach a credited kill. Why the Wraith chain scored no win is NOT established. The candidates
+are the `FsChildCut` cutoff (a T6 already in hand), the chain's continuation after the first walk, and the life floor
+of the second Wraith cycle (3 to 1). The next step is one more replay with `MTG_FSW_PATH=1 MTG_FSW_LINE=1` on that root.
+
+**Shape of a fix (not built; three independent parts).**
+1. Gap B's lazy "with our addition" forecast, extended to permanents we add at the opponent's end step (here the
+   Emrakul). This is what would separate the two timings honestly, by letting EE's Wave answer the Emrakul.
+2. Gap C, so the end-step walk can take the Ulamog. The model and the real window share one menu, so both decline it
+   today, and the model's kill rests on Emrakul alone (15 power against 15 life).
+3. A tie-break, never a prune: among equal win-turn lines, prefer the one whose kill comes before any opponent turn
+   (`extra_turns_taken` gained before the crossing). This is ORDER among equals. It is a play change and needs a
+   held-out duel A/B on the Cyclone pairings. Note that part 1 makes it mostly redundant.
+None is contained: parts 1 and 2 are the existing deferred gaps, and part 3 touches the FSLine tie keys every deck
+reads.
