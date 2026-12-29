@@ -1744,17 +1744,19 @@ baseline / rank-only / rank-plus-pair pilot are queued at
 `build/scratch/whiteknights-pair-order-20261229/`. Build, paired verdict,
 and slower-game replays remain pending.
 
-## 109. Treasure Hunt complete order: current-source check queued
+## 109. Treasure Hunt complete order: current-source cast check tied
 
 The complete three-cast Treasure Hunt draft, including retrace, cycling,
 outlet activation and the already reviewed held land drop, is awaiting
-the USER's review. Its default-OFF `MTG_TH_CAST_ORDER` arm is present in
-the current CAST source, so a disjoint 1,000-standard / 500-2HG paired
-check is queued at `build/scratch/treasure-hunt-order-current-20261229/`
-using the CAST Release build. The generic cast-order prototype is OFF
-in both arms. This replaces the older pre-batch-11 evidence; focused
-payable-fallback checks, any slower-game replays, and the mana oracle
-census remain before adoption. The static `--cast-order-report` prints a
+the USER's review. Its default-OFF `MTG_TH_CAST_ORDER` arm completed a
+disjoint 1,000-standard / 500-2HG paired check at
+`build/scratch/treasure-hunt-order-current-20261229/` using the CAST
+Release build. All 1,500 win turns tied. The order arm used 0.997 / 0.994
+times the standard / 2HG work units and 0.993 / 0.967 times the CPU;
+play digests changed. The generic cast-order prototype was OFF in both
+arms. This replaces the older pre-batch-11 evidence; focused
+payable-fallback checks and the mana oracle census remain before
+adoption. No slower game needs a depth-8 replay. The static `--cast-order-report` prints a
 generic land-first line despite the payable Treasure Hunt hold hook, and
 the depth-zero hook does not yet hold for a Throes-only hand. The latter
 is an implementation gap in the complete action order, separate from

@@ -60,10 +60,14 @@ and CPU changed less than half a percent. The slower game recovers at
 exact depth 8 with unlimited budget; the faster game also ties there.
 Both shipped-setting differences start with earlier searched land/plan
 choices. That older trial predated the landed batch-11 continuation
-repair. The default-OFF arm is now present in the current CAST source;
-a disjoint 1,000-standard / 500-2HG paired check is queued in
-`build/scratch/treasure-hunt-order-current-20261229/`. Focused
-ordering/fallback checks and an oracle census remain before adoption.
+repair. The default-OFF arm is now present in the current CAST source. Its
+disjoint 1,000-standard / 500-2HG paired check in
+`build/scratch/treasure-hunt-order-current-20261229/` tied every win turn in
+both formats. Work units were 0.3% lower in standard and 0.6% lower in 2HG;
+measured CPU was 0.7% and 3.3% lower, respectively. Different play digests
+show the arm ran, but no slower game needs an exact-depth replay. The USER's
+full-order review, focused ordering/fallback checks and an oracle census
+remain before adoption.
 
 
 ## Current-list name audit (2026-12-29)
