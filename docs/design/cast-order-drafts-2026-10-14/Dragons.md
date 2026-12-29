@@ -85,12 +85,16 @@ Utvara must be m1 even if a second main ever returns. Its trigger fires for ever
    * Generic (both at rank 5, no cheapest-first among rocks): the line is "rules-legal ... but the search never enumerated this line". This is the gi94 class: a whole turn slips.
 4. **Payment.** Fire Diamond early (P1, P8), Bolt last (P3) and Shaman before Incubator (P9): every forced line resolved in full. On these turns the prepay declines because a rock is in the plan, so the per-cast greedy pays in rank order. The agent fill-ins are therefore safe.
 
-## 5. Questions for the USER
+## 5. Review resolution
 
-1. **Confirm the five agent fill-ins inside your total order?** Sol Ring > Mind Stone > Fire Diamond, Shaman before Incubator, dragons cheapest-first, then Greaves, then Bolt. Only Sol Ring first is load-bearing (R1); the others are order-neutral for effect, and the probes show no stranding. Default: **yes**.
-2. **Fire Diamond: keep it with the rocks, or move it to the very end?** It makes no mana the turn it lands. Default: **keep** (your ruling; no measurable line lost).
-3. **Confirm Dragons stays single-main**, with every cast in m1? Default: **yes** (5 faster / 0 slower per 1000; the old m2 gain was a double-spend artifact).
-4. **Write your 2026-09-04 rulings and this table into `cast-order-rankings.md` §Dragons**, and clear Dragons from the review-gate list in `cast-order-ideal-with-ranges.md`? Default: **yes**.
+The USER approved the complete displayed order on 2026-12-29: land drop,
+Sol Ring, Mind Stone, Fire Diamond, Dragon Tempest, Dragonspeaker Shaman,
+Urza's Incubator, Lathliss, Scourge of Valkas, Atsushi, Glorybringer,
+Inferno of the Star Mounts, Utvara Hellkite, Lightning Greaves, then
+Lightning Bolt. This resolves the five agent-filled positions and keeps
+Fire Diamond with the rocks. The current single-main policy remains in
+place; the paired validation is linked above. Equipment attachment is a
+separate action.
 
 ## 6. Generic-order findings (from this deck)
 

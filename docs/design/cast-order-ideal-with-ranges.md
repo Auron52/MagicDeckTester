@@ -1,9 +1,10 @@
 # Cast order: an ideal order with affordability RANGES, searched only to stay castable
 
 **Current review status (2026-12-29):** the historical Dragons review gate
-mentioned below closed when the USER approved Q92-Q95 in
-`cast-order-review-2026-10-14.md`. Its complete order is documented in
-`cast-order-rankings.md`; current-source validation remains pending.
+mentioned below closed when the USER approved the complete order on
+2026-12-29. Its complete order is documented in
+`cast-order-rankings.md`; current-source paired validation passed on
+2026-12-29 (`dragons-order-current-validation-2026-12-29.md`).
 
 > ## STATUS 2026-08-21: MTG_5C_SSM **ADOPTED DEFAULT-ON** at 5efeb1d (USER: "change it to
 > searched if we can do so without much additional cost"; =0 hatch). The enum memo (adopted

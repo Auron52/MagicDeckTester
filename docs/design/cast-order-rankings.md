@@ -381,9 +381,9 @@ are the whole delivery (the Anti-Lifegain shape, no opaque hook).
 ## Dragons
 
 The complete `DragonsProvider` order ships default ON through
-`MTG_DRAGONS_ORDER`. The USER approved the five filled-in placements in
-`cast-order-review-2026-10-14.md` Q92, kept Fire Diamond with the rocks
-in Q93, and confirmed every cast stays in main 1 in Q94. Identical
+`MTG_DRAGONS_ORDER`. The USER approved the complete displayed order on
+2026-12-29, including the five previously agent-filled positions.
+Fire Diamond stays with the rocks and every cast stays in main 1. Identical
 copies are adjacent; distinct names have separate positions.
 
 | Position | Card |
@@ -404,8 +404,11 @@ copies are adjacent; distinct names have separate positions.
 | 13 | Lightning Greaves |
 | 14 | Lightning Bolt |
 
-The current-source paired validation is pending. The detailed card-text
-reasons and original probes are in `cast-order-drafts-2026-10-14/Dragons.md`.
+Current-source paired validation found 37 earlier and zero later wins
+in 1,000 standard games, plus 15 earlier and zero later wins in 500 2HG
+games. The detailed result is in
+`dragons-order-current-validation-2026-12-29.md`; card-text reasons and
+original probes are in `cast-order-drafts-2026-10-14/Dragons.md`.
 
 ## Dragonstorm
 

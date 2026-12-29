@@ -1405,3 +1405,73 @@ A disjoint 1,000-pair 2HG holdout is queued in
 `build/scratch/landfall-order-current/heldout2hg/` under the small lane.
 The tracker remains at check-validation until that result and any new
 slower replays are classified.
+
+## 80. Creatureless Burn: complete action order drafted
+
+`docs/design/creatureless-burn-order-review-2026-12-29.md` proposes a
+complete fifteen-name mainboard sequence, with Rift Bolt's two modes,
+Scepter imprint and copy activation, Ascension triggers, Browbeat's
+opponent choice, Wheel refill, and Mountain timing. It awaits USER
+review. The existing inherited Burn tiers and Scepter imprint hint
+remain the only enabled order policy for this deck.
+
+## 81. Five Colour persistent slower game traced
+
+Exact depth-8/unlimited traces for standard gi724 confirmed the
+`MTG_5C_ORDER` baseline loss: off wins T4, order ON wins T5. Off chooses
+T1 Stomping Ground + Birds, T2 Blood Crypt + Bloom Tender + Deathrite,
+then T3 Windswept Heath + Cosmic Spider-Man + Faeburrow Elder + Greaves,
+equipping Elder in main 1 and Spider in main 2. On chooses a different
+T1 land and dork, then T2 Elder, and does not cast Spider at all in its
+T3 line. Its T4 casts another Elder and Nicol Bolas, winning by combat
+on T5. The divergence begins at T1; the traces alone do not prove
+which order constraint prevents the off line. A reconstructed T3 board
+with the off-arm permanents and hand is queued in
+`build/scratch/fivecolour-order-current/gi724-t3-*-scenario.json` to
+test that line under both order flags. Keep the baseline marked failed
+until the narrower cause is demonstrated and a repaired order passes a
+fresh paired check.
+
+## 82. Creature Burn: complete action order drafted
+
+`docs/design/creature-burn-order-review-2026-12-29.md` proposes all
+seventeen nonland names, two land-drop slots, Rift Bolt's suspend and
+hardcast modes, Hellspark unearth, Figure level actions, the pingers,
+and Browbeat's existing second-main choice. No deck-local order is
+enabled; the proposal awaits USER review.
+
+## 83. Martyr Lifegain: complete action order drafted
+
+`docs/design/martyr-lifegain-order-review-2026-12-29.md` proposes all
+sixteen nonland names, both land drops, Martyr reveal/sacrifice timing,
+Enduring Innocence draw, Hawk/Ranger hand refill, Lurrus and Abiding
+Grace recursion, Speaker's life gate, Jitte equip/gain, and Clue draw.
+It keeps the current phase policy; the USER's broader main-2 split is a
+separate trial. No complete Martyr order is enabled yet.
+
+## 84. Snow: one slower 2HG case awaiting exact replay
+
+The frozen current-source `MTG_SNOW_CAST_ORDER` paired batch has
+finished 1,000 standard pairs with one earlier win (gi408 T7 to T6)
+and no slower wins. The first 450 of 500 2HG pairs have no earlier
+win and one slower win, gi437 T6 to T7. Its exact depth-8/unlimited
+two-arm replay is queued in `build/scratch/snow-order-current/replay.*`
+under the small lane. The final 50 2HG pairs remain in progress. Snow
+stays at check-validation until both complete.
+
+## 85. Firebreathing: complete action order drafted
+
+`docs/design/firebreathing-order-review-2026-12-29.md` covers the twelve
+current nonland names, two land names, and the Braid upkeep, Bauble and
+Landscape search, Lens imprint, Akroma morph, Stalker haste, and combat
+firebreathing actions. The draft leaves the separate searched decisions
+intact. It awaits USER review, implementation, and paired validation.
+
+## 86. Goblins: tied historical proposal made complete
+
+`docs/design/goblins-order-review-2026-12-29.md` covers all eighteen
+current main-deck nonland names with distinct positions, the three land
+names, and Vial, Skirk, Krenko, Siege-Gang, Twinshot, Matron, and Muxus
+actions. It retains the USER's Piledriver-before-lords instruction and
+leaves the both-main search policy in place. The late-Matron preference
+and the rest of the full order await USER review; no order is enabled.
