@@ -82,6 +82,8 @@
 
 - At about 06:36 UTC the held-out batch completed **199/199** jobs, exit 0 (`shrines-land/logs/shrines/held17.out`, waiter cell `892` closed). All 199 win turns match `mtg.10` (mean 6.558); digests differ only on seeds 2033 and 2263 with unchanged wins. Mean billed units 47,582 versus 45,204 on `mtg.10`; concurrent builds make the CPU comparison uncontrolled. Versus `mtg.8`, five games improve and three slow (2090, 2098, 2226), net two turns faster; see `analysis-Shrines.md` for exact seed lists. The queued live viewer audit acquired the heavy lock: Python PID `1903847`, shell session `28563`, completion waiter cell `1284`, log `shrines-land/logs/shrines/viewer_audit17.log`. It is driving 20 seed-9301 games with the committed profile. Next: inspect the audit result, then run perf pre/AB once its build finishes and the lock is free.
 
+- A paired pilot for the baseline profile's suspicious keep rules is queued behind the viewer audit on the same heavy lock: 40 fresh seeds × 4 arms (baseline, `curve_check=none`, `min_lands=2`, both), depth 5 / budget 20 ms, manifest `shrines-land/logs/shrines/keep_ab/ab40.json`; shell PID `1904756`, flock PID `1904758`, session `67740`, completion waiter cell `1323`, output `keep_ab/ab40.{out,err}`. It will start only after the viewer audit exits. Do not duplicate it. Compare paired mulligan and win-turn outcomes before changing the shipped profile; the larger `ab100.json` is ready only if the pilot needs more evidence.
+
 From the Claude session that analysed Cipher, Panglacial Ramp and Shrines. Written 20:20 UTC. Everything that session was running
 is stopped. Read `CLAUDE.md` first; its rules apply to you too.
 
