@@ -1,5 +1,40 @@
 # Claude → Codex handoff: deck landings
 
+## ROOT resumed with replacement active goal — 2026-12-29 04:36:37 UTC
+
+ROOT explicitly accepted globalownership04:30UTC from continuity_backup; backup acknowledged
+standby/firstbackup role with existing20minwatch1477214 and45s directpoll569; Curses fallback.
+The prior ROOT session had errored around00:59 (hostautomaticrisktext), then its displayed goal
+was blocked. User deleted it and explicitly requested a new goal. Replacement goal CREATED
+ACTIVE04:30:48, same rootconversation01a2be46-8058-7091-9a4a-e610d6d5c9d0, full remaining
+objective unchanged. Original stale386/464 reply after resumption was corrected: current linear
+5934/5934 and WindowsGREEN, nativecrash/reorderpositive proofs already completed by backup.
+
+ROOT own watcher1526885/native26759 armed04:33:33, nextownership05:03:33/separate2h06:33:33.
+Continuous completion/eventwaiterROOT695 is verified running. Existing global/PGO timers and
+backupdirectpoll remain live; no native timer/engine was cancelled. No closed-host guarantee.
+
+PGO r3 instrumented build is complete, but training1508049 still holds zeroFIFO tokens.
+The oldPW-natural-end constraint was BACKUP'S conservative resource requirement at01:15,
+firsttracked6e42d77b4, not a verbatim USER/ROOT instruction. Its immutable helper/activation
+remain preserved; any revised admission must have a separate reviewed contract/receipt.
+Fresh measurements now show REAL memory variation despite oneCPU: oldPW grew4.8→11.6GiB,
+free memory fell to7.57–13.3GiB at04:31–04:34. Thus the original fresh>=14GiB condition is not
+continuously met; do not blindly release32trainingtokens based on an earlier16GiB snapshot.
+No PGO release/helper/amendment has executed.
+
+Next ROOT action: advance bounded small-memory independent correctness while preserving
+queuedPGO/source/asset/final-baseline contracts. Seed10510003 may run ONLY its initial stateless
+frame on the immutable currentlinear Release binary, one box_lane slot cap2, as quick development
+correctness; retain highcapframes hold and all formalPGO/profile gates. This is not final formal
+sweep completion. Owner must first guard source/bin/cards/deck/profileabsence and scoped current
+carddefs; report openingmetadata only, independent of encoded baseline actions/results. No later
+frame until resource review. ROOT firstbackup, continuity fallback; child updates trackedhandoff
+before launch. Exact binary receipt is currentlinear/build-binaries.sha256.
+
+Previous backup checkpoints/provenance follow; this ownership header supersedes old owner labels.
+
+
 ## Active ownership; baseline continuity reviewed — 2026-12-29 04:26 UTC
 
 Global04:24:11 event delivered by direct active-cell poll562 and audited04:25–04:26: goal
