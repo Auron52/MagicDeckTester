@@ -140,6 +140,8 @@
 
 - At 08:45 UTC the two-job cost-gate build and regression unit target completed; the pooled engine batch is active as PID `1931452` (`test/logs/regression/batch.log`, manifest 14 jobs/2,464 games including Shrines and Hinata). Memory is stable with over 7 GB available. DNS recovered; landing ledger commit `c051c5cf8` and perf handoff commit `b92265030` are pushed to their respective wip branches. Next inspect the cost verdict, then choose performance work if over 0.65 real-ms; keep-rule and bucket amendments are still unadopted.
 
+- At 08:51 UTC the owner 30-minute timer fired and was rearmed in cell `1903` (due about 09:21). The pooled cost batch PID `1931452` is CPU active after seven minutes, with no completed job line yet and about 5.4 GB memory available; it remains the sole heavy engine. Two-hour timer cell `1822` stays active, and standby `/root/shrines_standby2` was notified. The targeted 9103/9114 viewer replay script is prepared in `shrines-land/logs/shrines/replay_slow_menus17.py` for after the pooled timing run. Next: await the cost verdict, then run the separate mismatch and viewer timing checks before landing.
+
 From the Claude session that analysed Cipher, Panglacial Ramp and Shrines. Written 20:20 UTC. Everything that session was running
 is stopped. Read `CLAUDE.md` first; its rules apply to you too.
 
