@@ -1,5 +1,24 @@
 # Claude → Codex handoff: deck landings
 
+## Supplemental host schedule armed; active ownership retained — 2026-12-29T05:34:19.060194+00:00
+
+ROOT replacement goal ACTIVE. Own05:33:33 event inspected05:33:36: all10exactPID/starttime
+identities non-Z,919trainingoutcomes/free14.87GiB/PSI0/no abort/DONE. Native30minute timers,
+completion735 and same-Codex standby603 remain active; next ROOT06:03:33/separate2h06:33:33.
+
+Newly available host automations capability was checked for failure coverage. A30minute recurring
+schedule was explicitly rejected as unsupported. Supported HOURLY existing_chat fallback
+`Deck workflow continuity` successfully created/enabled, first06:03:14UTC. Exact host ID/schedule
+and capability receipt are `build/scratch/codex-root-resume-20261229/HOST-SCHEDULE.json`.
+Prompt audits read-only if ROOTactive, forbids duplicate jobs/ownership changes, and resumes same
+handoff objective only if ownerinactive. It preserves inherited USER PW/userfiles/deferred ordering.
+No cloud execution explicitly requested; uses inherited environment. Returned environments=null
+means repository execution is NOT verified; inspect actual first scheduled run before claiming
+closed-host continuation. This supplements, not replaces, active native30minute/2hour timers,
+standby and current open turn. Disable supplemental schedule after actual objective completion.
+Continuity_backup acknowledged and will not create duplicates. No engine change or interruption.
+
+
 ## PRIMARY build and fresh pin PASS — 2026-12-29T05:30:52.492656+00:00
 
 PRIMARY source d072ca25ba9a017ff468842d17dd4bc83e3cdea0 finished optimized build05:29:43,
