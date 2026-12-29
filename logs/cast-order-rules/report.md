@@ -1078,3 +1078,13 @@ default-ON Knights order, but its Silverblade condition and searched
 pairing twin are not delivered. Move it from provenance audit to
 reviewed-check-validation, with implementation and paired validation
 owed.
+
+## 51. Goldfish order scope and 1v1 branch priority
+
+The USER's endpoint is a fully reviewed and validated order for each
+current goldfish deck. Decks with agents actively changing them are
+deferred until that work settles. New decks on the 1v1 branch are outside
+this pass and will be integrated after the goldfish decks are finished;
+their order integration is lower priority and does not block the 1v1
+branch merge or rebase. Do not spend this pass on small tweaks for decks
+without an order: draft a complete order for review instead.
