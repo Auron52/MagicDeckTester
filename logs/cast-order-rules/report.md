@@ -961,3 +961,14 @@ question 6 still leaves the agent's tutor/suspend tail unconfirmed:
 Demonic Tutor before Diabolic Intent, both after the bodies, then
 Profane Tutor and Lotus Bloom. Mark the complete order as awaiting
 review of that item before the current-source validation verdict.
+
+## 41. Stuffy Doll: reviewed full order validated
+
+`docs/design/damage-reflection-pipeline.md` step 11 records the USER's
+complete twelve-position order and main-phase split. The fresh
+guarded-source A/B kept `MTG_STUFFY_MAIN_SPLIT` ON and varied only the
+order flag: 1,000 standard pairs had two faster and no slower wins;
+500 2HG pairs had no moved win turn. Search units fell in both formats.
+`docs/design/stuffy-order-current-validation-2026-12-29.md` records the
+results. The complete reviewed order remains enabled and is marked
+validated.
