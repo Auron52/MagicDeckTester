@@ -3568,6 +3568,14 @@ public:
     static int ChooseRealResolutionRebound(const GameState& state, int controller, const Card& card,
                                            const SuspendArrivalCtx& ctx, int depth, int max_turns,
                                            SearchBudget* budget, bool second_main);
+    // SUSPENDED BURN (Rift Bolt; s8fix-burn2 item 2a): the executor's resolution node for a fixed-burn arrival's TARGET at
+    // the REAL upkeep -- unpinned, or any duel real state (SpellEffects.h t_real_sburn_node has the why). One copy per
+    // FixedBurnCandidates rank, each casting the arrival at that target (CastOffSuspend with the rank pinned at ordinal
+    // `at`), finishing the arrivals and the upkeep, then searched (the ChooseRealResolutionRebound shape). Returns the
+    // rank, or -1 (one target).
+    static int ChooseRealResolutionSuspendBurn(const GameState& state, int controller, const Card& card, std::size_t at,
+                                               const SuspendArrivalCtx& ctx, int depth, int max_turns,
+                                               SearchBudget* budget, bool second_main);
     static int ChooseRealAttackLand(const GameState& state, const std::vector<int>& attackers,
                                     bool additional, int depth, int max_turns, SearchBudget* budget,
                                     bool second_main,

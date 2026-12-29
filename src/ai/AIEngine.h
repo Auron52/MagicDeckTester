@@ -355,6 +355,12 @@ public:
     int DecideResolutionRebound(GameState& state, int controller, const Card& card, const SuspendArrivalCtx& ctx);
     static int RealReboundNodeThunk(void* owner, GameState& state, int controller, const Card& card,
                                     const SuspendArrivalCtx& ctx);
+    // SUSPENDED BURN (Rift Bolt; s8fix-burn2 item 2a): the real upkeep's suspended-burn target node
+    // (SpellEffects.h t_real_sburn_node).
+    int DecideResolutionSuspendBurn(GameState& state, int controller, const Card& card, std::size_t at,
+                                    const SuspendArrivalCtx& ctx);
+    static int RealSuspendBurnNodeThunk(void* owner, GameState& state, int controller, const Card& card,
+                                        std::size_t at, const SuspendArrivalCtx& ctx);
 
     // Mulligan keep-model GENERATOR hook (analyzer-only): clairvoyant "keep value" of an
     // opening hand. Bottoms `mulligan_count` cards using the SAME lookahead bottoming that
