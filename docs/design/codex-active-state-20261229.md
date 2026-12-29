@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 10:43 UTC. This is the short current-state index for
+Updated 2026-12-29 11:02 UTC. This is the short current-state index for
 [the original handoff](claude-to-codex-handoff-20261228.md), whose historical evidence
 and unresolved requirements remain authoritative. This workflow is **not complete**.
 
@@ -19,6 +19,100 @@ engine HOLD after completing development play/replay; its formal gate remains op
 No duplicate global owner, engine launch or shared push. ROOT holds the push lease.
 
 ## Running work and exact next transition
+
+**11:02 current state supersedes the dated running/build/policy sections below:**
+D2 stopped at10:50:50.773 on GLOBAL someavg10=1.04/full=.92, owned1,911,820KiB,
+free13,915,136KiB, ownswap0; no compiler error or accepted binary. Stock Ninja
+“interrupted by user” text was guard SIGTERM, not a USER cancellation. DONE125/99
+preserved; ROOT completion1341 collected. All exact owned identities closed.
+`build/scratch/codex-donate-witness-build-revision2-20261229/PRESERVATION.json`
+SHA9279bb983e714afa4ad156b80cee856076fdce5ca28773fef2c0960c12a7fc54 seals40rawfiles;
+COMPLETE204c6c1f77d0965cccec1dedc99132489dd16a5028607bf079c8e064961891eb.
+OriginalD1 remains never launched. No new baseline or build currently running.
+
+Observer1615749 closed naturally after898samples/900.103seconds; ROOT1326 collected.
+`build/scratch/codex-donate-witness-build-20261229/pressure-observation/ROOT-REVIEW.json`
+splits469prebuild/76build/353post-stop samples. Prebuild avg10 rounded0, minimumfree
+16,195,684KiB; microsecond stall totals can still rise. Post-stop avg10 peaked1.04/.92.
+Post-kill decay cannot establish continued-build behavior or pressure causation.
+Observer made zero workload invocations/interventions; protected inheritedPW untouched.
+Reference audit --fetch completed PASS, protected ref_bench SHA c388 unchanged.
+
+The first-sample1percent policy is superseded for prospective use, not applied
+retroactively. Curses agent prepared duration-controllerR2 (PREPARATIONeacd8ab…,
+48pinned artifacts), UNAPPLIED. ROOT found missing maximum-sample-gap/range bounds;
+a NEW R3 is being prepared preservingR2. Prospective rule under review: OR some/full
+avg10>=1 for10 observed contiguous monotonicseconds, reset whenboth<1; severe some>=10
+orfull>=5 first-observed abort. Bound polling gaps failclosed; immediate RAM/swap/
+affinity/liveness/locks remain. These operational choices are not proven safety
+limits; avg10 is already smoothed and10s adds delay. Per-provider/analyzer guard
+sessions start independent windows; explicit ROOT review required. A4 failure and
+all prior archives remain immutable. Only ROOT may review/release/launchA5.
+
+Next: review/seal R3 fullcode/pins/fixtures/history, independently review, physically
+relocate closed A4 canonical paths into a NEW sealed directory and capture NEWhistory,
+then fresh resources/watchers/ROOTrelease before canonical ONECPU20 Triple attempt5.
+Small isolated DonateD3 compile preparation by Triple agent may proceed in parallel,
+using exactly sharedR3controller and existing489source observational patch; no source/
+order/default adoption. D3 must decouple immutableA4failure from separately captured
+currentSactivation. Actual build/engine requires ROOT review/release/nativewaiter.
+All final baseline, quality, Codex-play, GT/viewer and landing gates remain open.
+ROOT sole globalowner/sharedpushlease; same ACTIVEgoal and standby/timers retained.
+No question for USER is needed now: repair orders, never silently disable.
+
+**10:50 actual guarded diagnosticbuild running:** ROOTD2release
+5ea236c3530f740452fe2f5d262dbbc077c5078891b5744c7dcf20c2955f03e1 afterfreshfree
+16,597,296KiB/globalPSI0 and independent489source/6recipe/delta reviewPASS.
+D2STARTED10:49:34.539115; outerboxwrapper1617322, actor1617334/start18974896/
+native16142, exactverifiedreceiptD2/process.verified.json. ROOTsolecompletion1341
+actuallyyielded/waitverified, coverspreflightnoDONEexittoo. Ownedbuildroot1617342/
+start18975043, actualguardrecords D2/supervision/, allCPU24. Lastsample71 at10:49:52
+RSS123,272KiB/swap0/free16,517,456KiB/globalPSI0, canonicalbuild.sh configuring/fetching
+dependencies. Compiler1/targetmtg/Releaseonly; cap6/floor10/fresh14/explicitPSI1policy.
+No failedretry; originalD1neverlaunched, D2firstactualbuild. ProtectedoldPW untouched.
+A4baselineactivationunchanged; NO baselineattempt5releasewhilebuildrunning.
+
+Read-only pressureobserver1326/PID1615749 remainsactive until900s/oldPWdone;
+its PREBUILDphase ends at10:49:34. Dataafterthatincludesbuild, mustnotbeclaimed
+as new-workload-absent attribution. Initialprefixhadmicrosecondpressurepulses;
+no causal attribution or guaranteedsafe cutoffs. ROOTtimer11:03:33/separate12:33:33
+and backup coverbuild+observer. Next: inspectbuildnaturalclosure/strictreceipts/
+actualcompileroptimization, then exactcontrol-equivalence and nestedcastwitness.
+Afterbuildclosed, reviewnewattempt5 Triple pressure-policyproposal/lineage/fresh
+resources/watchers/release. All finalbaselines/quality/Codex-play/landings remainowed.
+
+**10:48 explicit prospective pressure-policy correction:** ROOT independently found
+exactGLOBALPSIsome>.10/full>0 cutoffs are localreview choices, not USER/CLAUDE/
+skillrequirements. Acceptedr4guard usedfull>=1percent; this is a precedent, not
+validationforbaselines. ROOTnow accepts a NEW prospective policy: abortownedwork
+at the first OBSERVED globalavg10 some>=1.0 OR full>=1.0percent sample. Not an
+instantaneous hard detector. This deliberately permits historical.90/.18/.18pulses;
+oldattempts remain failures under their original rules, immutable. No causalfit/
+safety/completionclaim; full is a subsetofsome, explicitclassifications retained.
+All RAM/swap/affinity/ownership/liveness/locks/admission remain unchanged. Source
+for PSI meanings: https://docs.kernel.org/accounting/psi.html. ROOTpolicyreview
+`build/scratch/codex-donate-witness-build-revision2-20261229/ROOT-PRESSURE-POLICY-REVIEW.json`
+df71cc97483126c887a0fc2a61533b4099279b0661473b9423ed616a4c264a01.
+Backup independentreview supports coherentprospectivepolicy; not a usermandate.
+KeepONECPU20/discard1 for nextbaseline so onlypressurepredicatechanges. Curses
+prepares NEWunappliedattempt5 runner+guard only, actualA4failurelineage required;
+no actualrelocation/deploy/activation/retryyet. NoPWrelease.
+
+NEW Donate diagnosticbuildrevision2 D2 at
+`build/scratch/codex-donate-witness-build-revision2-20261229/`, PREPARED
+17bf238f1c3e475fbea26376f0d048dca9567abad18b6298d4a88d43590f392a,
+489source+6recipes pinned. OriginalD1 remainsunreleased/stale, unchanged. D2 binds
+exact immutable55fileA4archive, failedDONE and closedrunner/guard/children rather
+than stale nofailure assertion, beforeANDafterbuild. Only otherdelta is explicit
+1percentPSI guard; supervisor/blockedchild unchanged. Buildcap6/freefloor10/fresh14/
+compile1/CPU24/lane1/cap6 retained, stricterthanbaselineRAMcriteria.12purepressure/
+RAM/swapboundarycases PASS; ACTUAL harmlessCPU24/cap6child+guard/naturalclosurePASS,
+allfixtureIDsgone. No compiler/build yet; boundedindependentdelta review and fresh
+ROOTrelease next. Planned actualcommand `bash /absolute/PRIMARY/scripts/box_lane.sh
+--slots 1 --cap-gb 6 -- taskset -c 24 python3 /absolute/D2/run.py`, cwdnewDonateW.
+Exactnativecompletion/ROOTtimers/backup must coverbuild; NO newbaselineactivation
+whilebuildrunning (A4activationhashmust stayfixed). Observer1326/1615749 remains
+read-only; distinguish prebuildprefix from any laterbuildperiod, no causaloverclaim.
 
 **10:43 current owner action — third global-pressure failure preserved:** no new
 baseline engine or build running. Actual attempt4 aborted10:38:57 after2448guard
