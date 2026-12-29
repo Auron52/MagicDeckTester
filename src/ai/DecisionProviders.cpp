@@ -68689,7 +68689,7 @@ bool ShrinesProvider::CastDominanceLive(const GameState&) const { return Shrines
 bool ShrinesProvider::PostEntryActivationLive(const GameState& s, const CardDefinition& d) const
 {
     if (!d.params.discard_damage_cost.has_value() || HumanPlayActive() || DecisionUnpruned()) { return true; }
-    if (DiscardDamageTargets(s, s.active_player_index).empty()) { return false; }
+    if (!DiscardDamageTargetExists(s, s.active_player_index)) { return false; }
     std::vector<std::string> names;
     for (const Card& c : s.ActivePlayer().hand)
     {

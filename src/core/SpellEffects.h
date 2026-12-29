@@ -29206,6 +29206,15 @@ inline std::vector<int> DiscardDamageTargets(const GameState& state, int control
     }
     return out;
 }
+// Liveness callers need only one legal target. Avoid building a target list at
+// every search node; enumeration and resolution still use DiscardDamageTargets.
+inline bool DiscardDamageTargetExists(const GameState& state, int controller)
+{
+    for (const Permanent& q : state.battlefield)
+    { if ((q.controller_index == 1 - controller || q.controller_index == controller)
+          && BurnPermanentTargetLegal(state, controller, q)) { return true; } }
+    return false;
+}
 // The targets worth telling apart (card numbers), for the autonomous search. IDENTITY FOLD: permanents equal in every field
 // but the card number, with nothing attached, are one entry. DOMINANCE, proven only: (a) an opposing target on offer beats
 // ours (losing an opposing body never costs us anything, losing our own never gains); (b) of our creatures that differ only
@@ -29250,7 +29259,7 @@ inline bool DiscardDamageLive(const GameState& state, int controller, const Card
         if (!name.empty() && c.m_name.str() != name) { continue; }
         if (DiscardDamageCardOk(src, c)) { card = true; break; }
     }
-    return card && !DiscardDamageTargets(state, controller).empty();
+    return card && DiscardDamageTargetExists(state, controller);
 }
 inline void ResolveDiscardDamage(GameState& state, int controller, const CardDefinition& def, const std::string& pin);
 
