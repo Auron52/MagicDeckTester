@@ -1574,8 +1574,11 @@ public:
     // now (lifegain_to_loss -> rank 0, card-dependency-map).
     // CastOrderRank / MainPhaseOverride: the USER's 2026-08-18 review of this deck's order --
     // Swords after Invigorate, Skyshroud Cutter down with the m2 group, Reverent Silence Main2
-    // and last. Both gated on MTG_AL_ORDER (default off); see the definitions.
+    // and last. MTG_AL_TUTOR_LAND_ORDER completes the USER's 2026-10-14 review with
+    // Enlightened Tutor after Idyllic Tutor and a declared land-first slot.
     int  CastOrderRank(const GameState&, const CardDefinition&) const override;
+    const char* CastOrderTierName(int rank) const override;
+    int LandDropCastOrderRank() const override;
     std::optional<MainPhase> MainPhaseOverride(const GameState&, const CardDefinition&) const override;
     // The REAL m1/m2 split (USER ruling 2026-08-21: "There should be a real split between the
     // two, not a re-evaluation") -- opt this deck into the pre-combat Main2 filter, and scope the

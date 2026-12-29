@@ -1,5 +1,10 @@
 # Cast order: an ideal order with affordability RANGES, searched only to stay castable
 
+**Current review status (2026-12-29):** the historical Dragons review gate
+mentioned below closed when the USER approved Q92-Q95 in
+`cast-order-review-2026-10-14.md`. Its complete order is documented in
+`cast-order-rankings.md`; current-source validation remains pending.
+
 > ## STATUS 2026-08-21: MTG_5C_SSM **ADOPTED DEFAULT-ON** at 5efeb1d (USER: "change it to
 > searched if we can do so without much additional cost"; =0 hatch). The enum memo (adopted
 > 763bb22, see fivecolour-search-waste.md STATUS 2026-08-20b) absorbs the searched interior
@@ -334,7 +339,7 @@
 > rebaselined all three modes (overnight per-deck). Open edges: Vial-deploy digs un-armed on
 > both sides; DEFERRED (Phase 2): rule-derived main-phase split for information hiding — per
 > cast, per board "does this impact combat this turn" (Adeline's count, lords with bodies),
-> never a hardcoded card list. Remaining review gates: Dragons, FiveColour (in USER review).
+> never a hardcoded card list. Remaining review gates at that time: Dragons, FiveColour (in USER review).
 >
 > ## STATUS UPDATE 2026-08-19: CREATURE GIVING order + MTG_ACQ_RESOLVE ADOPTED default-on.
 >
