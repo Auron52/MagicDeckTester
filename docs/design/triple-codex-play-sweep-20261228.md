@@ -1,6 +1,26 @@
 # Triple Triad Codex-play sweep, 2026-12-28
 
-Owner: root. Objective: finish15–20 independent games on distinct seeds, each driven by a fresh same-type Codex agent, classify every flag, and integrate the result into analyze-deck convergence. Current stage:2/16 games played, sweep incomplete; final-source replays pending. Handoff/continuity: docs/design/claude-to-codex-handoff-20261228.md; root157/8 plus continuity_backup158 and dedicated game timers. Root goal remains active.
+Updated 2026-12-29 08:22 UTC. ROOT owns the active final-profile sweep objective; the
+replacement global goal remains ACTIVE. Current ownership/timers and exact next
+transition are in [the active index](codex-active-state-20261229.md).
+
+The **formal final-profile Codex-play sweep is UN-RUN**. Three development games
+finished on profile-absent Release engines: seeds10510001 and10510002 below, plus
+[seed10510003](triple-codex-play-s10510003-20261229.md), which won T5/extra2/seq7
+and completed an exact51-decision replay on source4e60c49202a12901a51f7b82d4be8912ef720cee.
+That replay's byte-identical trace and archive prove its development result, not a
+final-profile sweep. The previous seeds' original immutable410 records and their
+profile-backed counterfactual/final-source obligations remain distinct. Native
+seed10510013 now passes on4e60; the original failed16-game baseline remains failed.
+
+Final sweeps require reviewed final profiles, accepted ordinary PGO, matching
+autonomous baseline settings, fresh same-Codex agents blind to baseline choices,
+complete choice/pin archives and exact replay, and resolution of every legality or
+viewer decision-surface flag. No completed development game is silently promoted
+to that gate. A fresh16-seed Standard/2HG schedule is being prepared separately;
+no new sweep engine or baseline pool is launched.
+
+The following frozen410 records are retained historical evidence.
 
 Frozen worktree .claude/worktrees/triple-land-20261228 at84251d935; immutable mtg-410080704 SHA25635a7c188b46bd7dece3859edb2b3d28e959e1a102657661a0de975b4585d1e1b. Max8, default profile absent, scope-card definitions read first by each agent. Parent owns a single16-job autonomous baseline pool, not one new baseline per child. Both play frames and baseline use one CPU; separate legal fetch choices can change later unknown draws. Full choices CSV and any cast-order pins are part of each reproduction.
 

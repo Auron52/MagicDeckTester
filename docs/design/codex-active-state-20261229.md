@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 08:11 UTC. This is the short current-state index for
+Updated 2026-12-29 08:30 UTC. This is the short current-state index for
 [the original handoff](claude-to-codex-handoff-20261228.md), whose historical evidence
 and unresolved requirements remain authoritative. This workflow is **not complete**.
 
@@ -290,3 +290,73 @@ checked before reports but not again before final LAUNCH.DONE after potentially
 long report work. ROOT changed its review status to BLOCKED_CODE_REVIEW_FINDING;
 author is preparing a separate delta and harmless watcher-death-during-report
 fixture, preserving original47 artifacts. No runtime acceptance/activation.
+
+08:18 update: separate D continuity fix is code-reviewed, not deployed:
+`build/scratch/codex-formal-pool-continuity-delta-proposal-20261229/`, PREPARATION
+SHAcfc2df1bf0b87e7142fe05adb189ffb5702103c880a527fc1d190d14ee764596.
+Exact watcher checks now wrap every report and immediately precede final publication.
+Four actual harmless-process handshake cases PASS (12 exact-source continuity.main
+processes); watcher death during report retains partial output/ABORT and denies DONE.
+ROOT verified47G+5D+10fixture hashes and all16 watcher/launcher identities ended;
+independent FOLLOWUP-D closes the finding. Accept only combined G+D, not G alone.
+No real pool/engine/positive final-profile capture/activation.
+
+Read-only ordinary-PGO runtime review at
+`build/scratch/codex-postprofiles-pgo-runtime-review-20261229/REVIEW.json`
+SHA390080700cc553f9490fa6c9b0aa2d22cbc657460c78a9558af55a87b5fd26cc.
+Canonical wrapper preserves owned session through compile/train/LTO. Minimal proposed
+reuse is G private blocked-child whole-build guard, no new daemon. Future default
+maxfresh training/compile1/soft10240/cap18/fresh20/floor6 remains unproven for fit;
+r4two-worker peak2,683,128KiB does not prove32 final-profile workers or compiler RSS.
+Curses agent is preparing a NEW isolated runtime integration with harmless fixtures;
+all prior proposals/source/S/H/r4/archive unchanged, no build/preview/engine.
+
+H08:14:11 ownership event audited08:14:37: freshACTIVEgoal/all4agents/10exactIDs,
+engine0.999CPU/ownswap0/PSI0/noabort/noDONE. Next H08:44:11/separate09:14:11.
+Actual batch line confirms census depth3/budget0;39/40 pendinggi29. Backup replacement
+file relay647 verified08:15:12. ROOT file progress1015 replaced976 and emits actual
+facts every45sec;935/945 retain sole H native consumption. Checkpoint a4503bffb pushed.
+
+## Latest open review findings (08:30 UTC)
+
+No H completion/import/Triple activation yet. ROOT reviewed new ordinary-PGO runtime
+integration PREPARATION61a6e26040538f507eca1d572f3606914bb22176444cb01d75895e190531f7d7
+at `build/scratch/codex-postprofiles-pgo-runtime-integration-proposal-20261229/`.
+All25artifact hashes and6actual/14pure harmless cases reviewed. Core whole-build
+blocked-session guard and final publication gates are sound, but three concrete
+preparation findings BLOCK acceptance: three generic watcher rows are not bound
+to distinct named mode/script/cwd/activation/registration; fixture SHA callback
+is stronger than production's ongoing callback; adapter flat receipt maps omit
+some recipe/pins/toolchain/dependency bytes represented only by nested hashes.
+Independent review SHA42d80eae55b513682d5d5f568e820f98b08753e1019b668c5aab75be0728dcf5.
+Curses author is preparing a NEW revision with shared runtime checking, exact
+mode registrations and flat provenance maps; original25 preserved/no actual run.
+
+The generic watcher-row gap also affects G+D formal-pool admission. ROOT changed
+D review to PENDING_DISTINCT_MODE_BOUND_CONTINUITY_REGISTRATION; G+D alone may NOT
+be activated. Triple author prepares a separate small capture/launcher delta with
+exact mode binding and harmless startup/death fixtures. Original G47/D5 preserved.
+The earlier post-report finding is closed by D, but this later finding still blocks.
+No real generator/pool/engine/build/adoption/activation occurred.
+
+Fresh formal Triple plan (only):
+`build/scratch/codex-triple-final-profile-sweep-plan-20261229/PLAN.md`, SHA256
+650d46419017a5ab6d232a36d2586cf0c6bc16c68dfee6b5045997e68c08d8f8.
+16fresh seeds10610001..16 split8Std/8HG,gi0/T8; one matching autonomous pool plus
+separate old16-seed crash-repair partition unless independently closed. Fresh
+blind same-Codex player per game; accepted final profiles/ordinary PGO required.
+Batch life/heads fields versus external env axes are correctly distinguished.
+Historical aggregation header now explicitly identifies3 development games and
+UN-RUN formal sweep; no history is promoted or erased.
+
+Backup's bounded PW resource review SHA838d638be6297eaeb5b1e8193f0907d72ea7ad788208516d834fbf3d8bec307a
+at `build/scratch/codex-pw-overlap-resource-review-20261229/RECOMMENDATION.md`
+distinguishes older PW7 compact/cutoff measurements from current4e60. Future
+2actualCPU/cap8/fresh14 PW overlap could be reviewed after Triple if necessary;
+no current-source fit/speed proof and no change to current S old-end/defaultrule.
+Protected inherited PW advanced togi933 at08:22. Never cancel/retune it.
+
+Global08:24:11 event audited08:25:30: freshACTIVEgoal/all4agents/exact10IDs,
+ownswap0/PSI0/noHabort/DONE. Backup file relay659 verified08:24:53; ROOT1015
+public file progress remains active. Next ROOT08:33:33 ownership+separate2h,
+global08:44:11/separate09:04:11,H08:44:11/separate09:14:11.
