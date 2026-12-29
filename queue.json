@@ -1,16 +1,8 @@
 {
  "entries": [
   {
-   "branch": "wip/phantom-plans-20261228",
-   "head_since": "2026-12-29T04:31:14Z",
-   "heartbeat": "2026-12-29T05:52:06Z",
-   "host": "839667a3a15d",
-   "id": "839667a3a15d:wip/phantom-plans-20261228",
-   "joined": "2026-12-29T04:31:14Z",
-   "note": "PHANTOM subset folds with corrected nested-engine scope and passing unit gate"
-  },
-  {
    "branch": "phase-1-2-deck-analyzer",
+   "head_since": "2026-12-29T05:58:44Z",
    "host": "8854e545ddab",
    "id": "8854e545ddab:phase-1-2-deck-analyzer",
    "joined": "2026-12-29T05:28:14Z",
