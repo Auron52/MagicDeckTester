@@ -110,6 +110,8 @@
 
 - By 07:57 UTC all three `curve_none` slow-seed traces were available. Seed 29 keeps Verdant Catacombs as its lone land with two Cleansing Fires, two Calm Waters, Wild Growth, and Haze; seed 38 keeps Breeding Pool as its lone land with two Utopia Sprawls, Wild Growth, Infinite Rage, Calm Waters, and Grove. Both baseline and combined mulligan these hands to two-land hands; the shipped-depth curve-only outcomes are one turn slower on each. This reinforces keeping curve-only OFF. The last two `min2` trace jobs and eight very long shipped-depth pilot jobs remain. Perf build passed step 25/38; mutant compile remains active.
 
+- At 07:57 UTC the small keep-hand trace batch finished cleanly, 12/12 games, exit 0 (`shrines-land/logs/shrines/keep_ab/trace_changed.{out,err}` and JSON traces). All three curve-only slow seeds keep one-land seven-card hands while baseline, `min2`, and combined mulligan to the same two-land hands. The trace confirms a keep-policy cause for those regressions; it does not decide whether the combined change is beneficial on fresh seeds. Trace waiter cell `1590` is closed.
+
 From the Claude session that analysed Cipher, Panglacial Ramp and Shrines. Written 20:20 UTC. Everything that session was running
 is stopped. Read `CLAUDE.md` first; its rules apply to you too.
 
