@@ -949,7 +949,12 @@ Pre-review baseline report (all creatures flat at 10):
 
 ## Mill
 
-_No implemented non-land cards -- nothing to review yet (see the analyze-deck workflow)._
+The current list is implemented and its complete cast, land and ability
+order was approved by the USER on 2026-12-29. See
+`mill-order-review-2026-12-29.md` for the eleven nonland slots and the
+Crab, fetch, Oboro, Fractured Sanity cycle and Archive Trap windows.
+`MTG_MILL_REVIEWED_ORDER` remains default OFF until the focused scenario
+and paired standard/2HG validation pass.
 
 ## Minotaur
 
