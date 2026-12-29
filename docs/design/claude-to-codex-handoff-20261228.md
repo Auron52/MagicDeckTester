@@ -52,10 +52,24 @@ This is practical concurrent small work and never counted as finalPGO/profile-ba
 
 Unactivated baseline recipe now binds r4/ownerROOT/continuitybackup; old3preparedfiles preserved
 under unused-before-r4-ownership/. Still no allocation/analyzer/activation. Independent read-only
-review pending. Baseline PW admission remains a real measured-RAM decision: currentlinear analyzer
+review PASS for ownership/dependency-only diff; proposal text distinguishes baseline10240 from
+bootstrap2048. Baseline PW admission remains a real measured-RAM decision: currentlinear analyzer
 lets all never-held coldworkers start together below RSSline; default32+admit35 is unproven given
 historical32/20worker PW failures. Choose and document a justified measured exception if needed,
 without weakening canonical1000/depth5 or touching inheritedrun.
+Curses read-only assessment now recommends actual20CPU affinity/cap18/soft10240/admit35 forPW
+only, fresh>=20GiB afteroldend; fewer simultaneous cold transients, not smaller nominal caches:
+20nominal3550MiB vs32nominal3400MiB, admitline6451.2MiB. Proposed receipt
+PW-RESOURCE-PROPOSAL.json is UNACTIVATED; runner still needs explicit per-deck affinity support
+and independent review. No canonical settings/cache flags may change;20 is justified historical
+RAM exception, not a safety/faster/completion claim. No baseline engine exists.
+
+ROOT05:03:33 ownership and global05:04:11 ownership+independent2h events audited 2026-12-29T05:05:38.155212+00:00:
+concrete goalACTIVE; all exact root/global/r4/oldPW identities non-Z, training 712 streamed,
+no guardabort/death/DONE, fresh15.424GiB/PSI0. All4agents running; ROOT soleowner,
+continuity595/596 standby and Curses775 fallback. NextROOT05:33:33/2h06:33:33; global05:24:11/
+2h07:04:11; r4phase05:23:48/2h06:53:48. Current read-only snapshot helper is
+`build/scratch/codex-decks-linear-20261229-pgo-r4/status_snapshot.py`; old r3 helper is historical.
 
 Fresh>=6GiB admission and verified2s exact-owned-process guard are required. Guard observes own
 RSS+VmSwap3GiB, hostavailable2GiBfloor, swapgrowth2GiB and fullPSIavg10>=1percent; any trip marks
