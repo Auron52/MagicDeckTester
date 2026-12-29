@@ -2213,6 +2213,7 @@ private:
     // peer_fb == split on every gap-free duel.
     static bool EmuWindow(GameState& s, duelhook::PrioritySite& site)
     {
+        RecordDeclaredAttackers(s, site);   // log only (DuelRunner.cpp, set8 burn item 2)
         if (site.kind != duelhook::PrioritySite::Kind::Window)
         {
             // W3-TRIG: the window request does not carry an S1 trigger site yet. When Y's trigger mask names this point
@@ -2643,6 +2644,7 @@ private:
     // GenericWindow's guards, then the window in Y's process (LocalPeer::Window): its reply applied to X's real state.
     static bool RemoteWindow(GameState& s, duelhook::PrioritySite& site)
     {
+        RecordDeclaredAttackers(s, site);   // log only (DuelRunner.cpp, set8 burn item 2)
         RemotePeer& p = *t_remote;
         if (site.kind != duelhook::PrioritySite::Kind::Window)
         {

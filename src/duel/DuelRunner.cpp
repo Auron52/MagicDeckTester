@@ -2963,8 +2963,29 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site);
     return FovResumeAfter(g);
 }
 
+// THE REPLAY'S ATTACK DECLARATION BEFORE THE AFTER-ATTACKERS WINDOW (set8 fix, burn group item 2; log only). The DECLARE_ATTACK
+// step was written by CombatResponse / BlockHook, which run AFTER this window (GameEngine: t_priority's after-attackers
+// window first, then t_combat_response), from the attacker list the window LEFT. An attacker the responder killed here
+// was missing from the declaration, so the trace read as if it never attacked and as if the responder had shot a
+// creature at home: S8__EE__MBurn__02 r5 (seq 79-80) -- Enchanted Evening attacked with Enchantress's Presence AND the
+// Opalescence-animated Oblivion Ring, Burn's Bolt killed the attacking O-Ring (returning its Swiftspear), and the step
+// said "attacks with Enchantress's Presence" while the window line said "Lightning Bolt -> Oblivion Ring [options=2]"
+// (options counts the menu WITHOUT pass: the two Bolt targets, both attackers). The menu was right; the record was
+// late. Now the declaration is recorded as the window opens, on the board as declared (ReplayRec::Attackers' own
+// attack_open guard keeps it once per combat, so the later calls are no-ops; responses already queued from earlier
+// windows are flushed first, so the step order stays the game's). Nothing here reaches play or a digest.
+static void RecordDeclaredAttackers(const GameState& s, const duelhook::PrioritySite& site)
+{
+    if (t_rec == nullptr || site.kind != duelhook::PrioritySite::Kind::Window
+        || site.window != duelhook::Window::AfterAttackers || site.atk_idx == nullptr || site.atk_idx->empty())
+    { return; }
+    t_rec->FlushResp();
+    t_rec->Attackers(s, *site.atk_idx);
+}
+
 bool GenericWindow(GameState& s, duelhook::PrioritySite& site)
 {
+    RecordDeclaredAttackers(s, site);   // log only (see above)
     bool x_acted = false;
     if (RespCtx* rp = t_resp; rp != nullptr && &s == rp->real && site.kind == duelhook::PrioritySite::Kind::Window
         && !duelhook::TurnOver())
