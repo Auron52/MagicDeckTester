@@ -841,3 +841,16 @@ at depth 8/unlimited budget. Thus the historical October non-recovery
 verdict does not carry over to the current source. The reviewed order
 stays default ON and is marked validated. The optional MV-aware
 Light-Paws fetch rule remains default OFF; its policy is separate.
+
+## 30. Soldiers and Breaching Dragonstorm: reviewed orders validated
+
+Both USER-approved orders have complete unique positions and ship ON.
+The October 2026 joint A/B found no slower Soldiers game in 59,000
+paired games, and no changed Breaching win turn in 45,000. A fresh
+guarded-source A/B varied only each order flag:
+`docs/design/soldiers-breaching-order-current-validation-2026-12-29.md`.
+Soldiers had 9 faster/0 slower standard games in 1,000 pairs and 8
+faster/0 slower 2HG games in 500 pairs, with lower search work.
+Breaching's 1,000 standard and 500 2HG shipped-play pairs were
+byte-identical; its order unit and scenario still exercise the later
+multi-cast case. Both orders are marked reviewed, enabled and validated.
