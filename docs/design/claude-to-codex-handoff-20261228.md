@@ -1,5 +1,22 @@
 # Claude → Codex handoff: deck landings
 
+## Completion notification correction — 2026-12-29 02:08 UTC
+
+Authoritative active filesystem notifier is now **cell347**, replacing ONLY304 after explicit
+armed/all11route verification and `functions.wait` liveness check. It tracks missing files as
+null states, so first creation of CI.DONE also emits, rather than suppressing a generic route's
+first appearance. Actual linear02:08:03 event was delivered and woke the active turn; audited
+02:08:28. No native timer, wrapper, compiler or monitor was stopped or edited. Curses backup
+explicitly acknowledged347. Routes still dynamically read notifications.json, including all
+linear/native PID-completion and CI files. Host-closure survival remains unverified.
+
+Linear audit confirms all13recorded process scopes alive and source4e60 frozen; test build
+reached81/466 then103/466, monitor11.97GiB available/no warnings. Nextlinear02:28:03/2h03:48:03;
+global02:24:10/2h03:04:10; native02:14:19/2h03:54:19. Goal ACTIVE through fresh verification and
+handoff; no PGO freeze/activation exists. Canonical build.sh pgo without --resume-use performs
+fresh whole-suite training each invocation, so later asset/membership changes can retrain using
+the canonical route rather than changing repository build scripts or deleting worktrees.
+
 ## Ownership audit and Release milestone — 2026-12-29 02:05 UTC
 
 Global02:04:10 event delivered by filesystem notifier304; audited02:04:47. Owner/goal ACTIVE,
