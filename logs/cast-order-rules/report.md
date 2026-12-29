@@ -782,3 +782,14 @@ Gnarled Scarhide's bestow mode and the non-mana combat activations. It
 retains cheap-first among the otherwise tied bodies and puts Fanatic
 after every red devotion source. This is an unreviewed, unimplemented,
 unvalidated proposal; measure a default-OFF arm before USER review.
+
+## 26. Kithkin: complete current main-deck draft
+
+`docs/design/kithkin-order-review-2026-12-29.md` covers all eleven
+distinct nonland main-deck cards, Vial puts, Figure form activations and
+Mutavault animation. It puts Goldmeadow Stalwart early to preserve its
+hand reveal, Metallic Mimic before later Kithkin entries for counters,
+and Borderguard after the other Kithkin permanents. The existing
+turn-one Vial candidate heuristic and upkeep charge decision remain
+separate. This is unreviewed, unimplemented and unvalidated; a
+default-OFF arm and focused reveal/entry/Vial checks precede USER review.
