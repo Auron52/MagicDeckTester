@@ -155,6 +155,21 @@ TEST_CASE("phantom plans: with the land drop open a drawn land could fund the So
     CHECK(PPCasting(two, { "Seething Song", "Brainstorm" }) == off_n);
 }
 
+TEST_CASE("phantom plans: an untapped filter land declines the ritual amount bound")
+{
+    PPSearched sp;
+    // Cascade Bluffs can consume a ritual's floating red and return two mana, one more than its flat pool unit.
+    const GameState s = PPBoard({ "Steam Vents", "Cascade Bluffs" },
+                                { "Seething Song", "Brainstorm" }, { "Island" });
+    int off_n = 0;
+    {
+        PPArm off(heurarm::RITUAL_PHANTOM_FOLD, 0);
+        off_n = PPCasting(s, { "Seething Song", "Brainstorm" });
+    }
+    CHECK(off_n > 0);
+    CHECK(PPCasting(s, { "Seething Song", "Brainstorm" }) == off_n);
+}
+
 TEST_CASE("phantom plans: a land untapper makes the snapshot pool unsafe as a ritual bound")
 {
     PPSearched sp;

@@ -475,7 +475,7 @@ Do this:
   4,166), with no new class; a three-deck heavy pair was class-identical.
   Hinata has Irencrag Feat and remains outside that pair pending an expensive
   oracle check. A later soundness pass conservatively excluded Gamble random
-  discard and graveyard-shuffler routes from the ritual fold; those guards
+  discard, graveyard-shuffler and filter-conversion routes from the ritual fold; those guards
   still need a fresh build and census. The full smoke/regression sweep started
   at 04:19 UTC but stopped at its unit-test
   gate before any games. Observed-continuation fixtures depended on the old

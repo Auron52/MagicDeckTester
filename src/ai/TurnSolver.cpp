@@ -68460,7 +68460,9 @@ static bool SubsetRitualPhantom(const GameState& state, const std::vector<Action
         add_pips(a.cost);
     }
     if (!board.built) { BuildRitualFoldBoard(state, board); }
-    if (!board.board_ok) { return false; }
+    // The flat pool counts a filter land as one wild unit, but after a ritual it can consume one floating unit and
+    // produce two. That extra unit can fund a later ritual, so the flat pool is not an amount upper bound either.
+    if (!board.board_ok || board.filter) { return false; }
     // CARDS THAT MAY BE CAST MID-PLAN: the library and the rest of the hand, once anything in the subset can draw.
     std::vector<RitualFoldRit> extra;
     if (other_member)
@@ -68507,7 +68509,7 @@ static bool SubsetRitualPhantom(const GameState& state, const std::vector<Action
         if (r.cost > reach(supply + sel_nets - r.net, nullptr)) { return true; }
     }
     // (2) colour.
-    if (!colour_ok || sac_member || board.filter) { return false; }
+    if (!colour_ok || sac_member) { return false; }
     std::vector<char> used;
     reach(supply + sel_nets, &used);
     bool fcol[6] = { false, false, false, false, false, false };

@@ -9,7 +9,7 @@ The candidate folds three known unpayable-plan classes at admission: ritual
 subsets that cannot fund a ritual or its coloured follow-up, Needle Drop with
 no possible damaged target, and Kaheera fee-plus-cast without enough coloured
 mana. Each flag defaults on. Soundness guards decline the ritual fold when a
-land untapper, scaled/domain/graveyard mana source or splice can defeat its
+filter, land untapper, scaled/domain/graveyard mana source or splice can defeat its
 start-board bound. The independent mana oracle and `MTG_UNPRUNED` keep their
 full menus. A separate `AIEngine` scope fix restores the caller's searched-play
 mode after a nested response engine, removing cross-game thread-state leakage.
@@ -35,7 +35,7 @@ running at depth 8, budget 0 in `build/scratch/phantom/can29-d8.*`.
 PHANTOM released the push-queue head at 05:58 UTC so the waiting
 `phase-1-2-deck-analyzer` session could land. Next: finish the Cantrips replay;
 join the queue, wait for head, rebase onto any intervening landing, then build
-and recheck the new Gamble/graveyard-shuffler guards and Hinata census. Repeat
+and recheck the new filter/Gamble/graveyard-shuffler guards and Hinata census. Repeat
 the required full gate and changed-game audit, accept smoke/regression
 GT with its regression rationale, run `test/check_gt_logs.py` and the primary
 reference check, then land and watch Windows CI. The existing full-gate result

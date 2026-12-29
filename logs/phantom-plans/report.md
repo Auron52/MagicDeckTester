@@ -186,6 +186,11 @@ also declines when a graveyard shuffler is already on the battlefield or when
 the subset ritual sacrifices a creature (Culling the Weak can sacrifice a
 shuffler cast earlier in the same plan). These guards and the corrected Hinata
 coverage are newer than the measurements above and await build and census.
+An untapped filter or ramp-filter source also declines the entire fold: its
+conversion can turn one floating ritual mana into two units, so the flat
+start-board pool is not an upper bound even for the amount test. The earlier
+guard had skipped only the fold's colour test. A focused Cascade Bluffs case
+now checks this conservative decline; it too awaits build and remeasurement.
 
 ## Baseline mechanism census
 
