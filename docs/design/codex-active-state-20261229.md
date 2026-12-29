@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 09:14 UTC. This is the short current-state index for
+Updated 2026-12-29 09:20 UTC. This is the short current-state index for
 [the original handoff](claude-to-codex-handoff-20261228.md), whose historical evidence
 and unresolved requirements remain authoritative. This workflow is **not complete**.
 
@@ -115,6 +115,21 @@ The historical codex-donate trace directory is absent here: its ledger reports a
 historical evidence, not newly inspected raw traces. Fresh reproduction remains owed.
 Triple agent has a bounded independent read-only diagnosis assignment, with formal
 play still HOLD; Curses prepares a new isolated PW retry2-lineage revision only.
+Shared ruling and status pushed9e8a01993. ROOT read-only progress relay1134 verified
+yielded/wait-running; sample09:19:20 own581576KiB/swap0/free15,359,636KiB/PSI0,
+canonical analysis still running/noabort/DONE. No further engine started beside it.
+
+PW retry2-lineage proposal now frozen/code-reviewed, UNAPPLIED:
+`build/scratch/codex-pw-baseline-overlap-retry2-proposal-20261229/`.
+PREPARATIONa97c8914525e477ece80935d7e69f7d8696cec72e886c47b28f32b4ddccbf66d;
+18 artifact hashes ROOT verified;40 focused engine-free checks reported PASS.
+ROOT reviewed complete lineage/archive/embedded runner delta and both invalid
+templates, independently rechecked actual failed56-file archive and explicit
+historical mapping. ROOT-REVIEW8546aa985280fc491bc8082430195850351a389a7ad99601013fcc3b6ffe1956
+is code PASS conditional strict successful closed Triple2/product/diagnostic/resource
+review, fresh inherited-tail/RAM/PSI review, exclusive actual history archive and
+separate actual PW release. Original proposal stays immutable and ineligible.
+No actual archive/deployment/activation/PW engine. No guard/resource/command changes.
 
 **Historical launch (08:44), superseded by resource failure above.**
 Curses N2 read-only plan PASS da90931b28a8388562468119ef949f4d477d4f3f92030a493a04b30bef6820ba;
