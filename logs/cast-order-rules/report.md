@@ -1683,3 +1683,30 @@ executor and rollout sweep pain lands after main 2, payment deferral can
 reserve a source for that sweep, and the sweep no longer holds a land for a
 further main. The existing flag remains default OFF. Focused scenario tests
 were added; compilation, paired play, and slower-game replays are pending.
+
+## 106. Eight reviewed orders: current-source paired pilot
+
+The frozen `wip/phantom-plans` PGO binary completed a paired 300-standard
+and 150-2HG pilot per deck in
+`build/scratch/reviewed-order-matrix-20261229/`. Only the named deck's
+order flag changed within each pair. Results are faster/slower game
+counts (ON versus OFF), then ON/OFF recorded CPU ratio:
+
+| Deck | Standard | 2HG | CPU std / 2HG |
+|---|---:|---:|---:|
+| Accomplished Alchemist | 5/0 | 3/0 | 0.985 / 0.935 |
+| Dragonstorm | 3/0 | 1/0 | 0.537 / 0.750 |
+| Morph | 5/0 | 1/0 | 0.939 / 0.948 |
+| Critter Lifegain | 0/0 | 0/0 | 1.050 / 1.029 |
+| Lifegain Heliod Combo | 0/0 | 0/0 | 0.957 / 1.007 |
+| Stompy Surprise | 1/0 | 3/1 | 1.375 / 1.309 |
+| Hydras | 1/0 | 0/2 | 0.820 / 0.875 |
+| Hinata | 3/5 | 0/1 | 1.172 / 1.032 |
+
+The slower-game replays are queued at exact depth 8, unlimited budget:
+Stompy 2HG gi18; Hydras 2HG gi36/72; Hinata standard
+gi9/111/181/219/279 and 2HG gi87. This pilot supports a larger held-out
+check for Alchemist, Dragonstorm, and Morph. Critter and Heliod changed
+no win turn in the pilot, while Stompy's CPU cost is substantial for its
+small turn gain. Hydras and Hinata cannot be called validated until the
+slower replays recover or their orders are amended.
