@@ -1,5 +1,35 @@
 # Claude → Codex handoff: deck landings
 
+## Fresh linear validation closed; bootstrap PGO armed — 2026-12-29 02:38 UTC
+
+Current source4e60 FULL PASS: **5934/5934 tests,4,109,020 assertions**, wall523.45s,
+peak1,563,876KiB. `VALIDATE.DONE` all eight bits0 (Curses,landwipe,focused,positive,full,
+scenarios,identity,binaries). All21positive scenarios and expected Triple negative control PASS;
+source and all five binary hashes unchanged. Build/validation/completion scopes ended normally.
+Full's normal M2/FREE defaults were verified in `/proc`, separate from the positive oracle.
+
+Bootstrap PGO-r3 receipt capture+check PASS, source4e60, canonical PRE-REGISTRATION424jobs/
+11068games (Curses present, noPW/Triple until cost permits). Exact current validation/native/
+wire/routing receipts, all assets including gzip, nine ownrecipes and sanitized environment are
+frozen in `codex-decks-linear-20261229-pgo-r3/inputs.frozen.json`. Current training verifier14
+engine-free cases and wire-prerequisite7 cases PASS. No activation/STARTED/training yet.
+Canonical command via `bash build/scratch/codex-decks-linear-20261229-pgo-r3/run.sh` will use
+`./build.sh pgo`, compile1, fresh nproc training32, soft10240MiB/hardRSS12GiB.
+
+Verified phase/30min/separate2h watcher **1502804/native42101**, armed02:37:12, next03:07:12/
+04:37:12. Completion **1502807/native87621** is verified armed waiting for run.sh's durable
+PID/starttime process.json, then execs the frozen exact-PID helper; no launcher identity yet.
+Notifier347 dynamic PGO routes now point to r3 watch+completion. Curses explicitly acknowledged
+same-Codex fallback coverage for this scope. Source/test/assets and existing runs are untouched.
+
+Training FIFO begins with ZERO tokens. Instrumented compilation may proceed under common locks
+and fresh>=14GiB; training release still requires inheritedPW738193 AND738218 naturally ended,
+Stage4.done, all other receipts, actual live current FIFO descendant/FD identity and fresh>=14GiB
+after compilation. New high-cap frames remain held; monitor alone is never a reservation.
+Final Curses/PW/Triple baseline regeneration and any necessary canonical retraining remain owed.
+Staged-asset isolation design in codex-decks-baselines-20261229/PREPARED.json is reviewed only;
+no deck copies/profile generation have started, and r3 historical absence checks will stay intact.
+
 ## Current-source build and bounded proofs PASS — 2026-12-29 02:29 UTC
 
 Linear source4e60 BUILD closed `release=0 tests=0 identity=0` at02:26. All five optimized
