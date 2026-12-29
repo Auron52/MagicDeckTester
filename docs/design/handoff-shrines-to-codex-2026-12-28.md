@@ -96,6 +96,8 @@
 
 - At about 07:28 UTC the keep-rule pilot reached 98/160 result lines. The batch runner sorts by profile path, so the `min2` arm has not begun returning yet. Preliminary matched pairs: `both` versus baseline has three faster games (seeds 9 T7→T6, 26 T8→T6, 35 T7→T6) in 36 complete pairs and no slower wins; `curve_none` versus baseline has four faster games (3, 9, 20, 26) in 23 pairs and no slower wins. The combined arm loses the curve-only gains on seeds 3 and 20, so do not treat `min_lands=2` as automatically beneficial. Wait for all arms and inspect changed hands before any shipped profile edit. The pilot is CPU active; perf build continues.
 
+- At 07:38 UTC an important curve-only regression completed: seed 10 is T8 with `curve_check=none` versus baseline T5; the combined arm remains T5. Thus the earlier curve-only gains are not a safe adoption signal. `min2` seed 3 matches baseline T7 while curve-only wins T6, confirming the stricter land rule can cancel a curve gain. The pilot is 114/160 lines and still active. Inspect kept hands and classify seed 10 at larger budget after the batch; compare all four arms on the complete matched set before profile changes.
+
 From the Claude session that analysed Cipher, Panglacial Ramp and Shrines. Written 20:20 UTC. Everything that session was running
 is stopped. Read `CLAUDE.md` first; its rules apply to you too.
 
