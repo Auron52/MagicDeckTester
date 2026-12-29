@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 18:51 UTC. This is the current handoff; work is **not complete**.
+Updated 2026-12-29 18:57 UTC. This is the current handoff; work is **not complete**.
 The [original handoff](claude-to-codex-handoff-20261228.md) and the preserved
 [full dated history](codex-active-state-history-20261229-1502.md) retain all prior
 evidence and rulings. Historical PASS is never current-source PASS.
@@ -23,6 +23,30 @@ Only active-session timers/waiters/backup are verified; closed-host recovery is 
 Keep the turn active through all dependent stages. Never end merely because a job started.
 
 ## Current execution state (supersedes older chronological entries below)
+
+LATEST18:57 next-stage amendment: ROOT ran actual current-source static-only viewer
+mapping checks for all3 decks (allcollected0, zero unclassified-param selfguard
+failures). Raw outputs plus RECEIPT in ROOT scratch/viewer-static-current-source/;
+receipt ec031c014f3bba14c93d8c80e0ba9a62248610b157a6e845969c82a27fb14a0e.
+This is NOT dynamic viewer PASS. Two oracle-text advisories:
+Curse of Misfortunes search is actually wired (static modeled_tokens omission),
+but a separate real existing gap is confirmed in SpellEffects.h49751–49776:
+human can decline, cannot search/find nothing/shuffle, including no-legal-name
+case. W3 analysis-Curses.md430–437/738 explicitly calls it PROVISIONAL; accepted
+USER decline prune is not approval of this different omitted human outcome.
+Curses now drafting scratch-only minimal correction + focused tests/static mapping
+fix, with full unpruned capability/provider-owned narrowing, no generic branch
+loss/cap workaround/in-window greedy/new flags. NO W3/runtime edits or engine run.
+Triple standby triaging the Oko +1 target advisory read-only. ROOT will review
+concrete proposals before source integration; keep currentsource frozen while
+actual Curses run finishes. Do not blindly advance to Triple Stage4 if a required
+source correction is still pending. Preserve closed current evidence/historical
+PGO before any eventual new-source rebuild; do not relabel oldsource ascurrent.
+Current Curses census39/40 gi29 remains CPU-advancing, normalPSI/ownedSwap0/noabort;
+native19101/cell2339 ACTIVE. Close it correctly; then resolve viewer findings and
+continue the convergence workflow, including any genuinely invalidated stages.
+ROOT references scanner native67063 collected0 at18:53: all refs protected onorigin/
+autosave; gitstatusreferences empty. Viewer never restarted or modified.
 
 LATEST18:43: NEW Stage4 longtail scope BOUND and Curses actual runner ACTIVE.
 At18:46 Curses provider preflight and ALL1000/d5 scoring complete, baseline profile
