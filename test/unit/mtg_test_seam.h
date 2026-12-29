@@ -199,4 +199,6 @@ struct MtgTestSeam
     static void GeRunTurnFromEnd(GameEngine& g, GameState& s) { g.RunTurnFrom(s, GameEngine::ResumeAt::End); }
     // A whole real turn (control-effect injection: a `skip` round and the per-round hooks).
     static void GeRunTurn(GameEngine& g, GameState& s) { g.RunTurn(s); }
+    // s9fix-cycgap (MTG_DUEL_GAINED_EXTRA_ROUND): the engine as a lookahead rollout runs it (the duel hook's gate).
+    static void AiSetInRollout(AIEngine& e, bool on) { e.m_in_rollout = on; }
 };

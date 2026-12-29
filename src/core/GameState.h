@@ -1171,9 +1171,14 @@ struct GameState
     // THE TURN COUNTER STEP, shared by both worlds' turn transition (GameEngine::RunTurnFrom's NewTurn
     // entry, TurnSolver's SimulateEndAndStartNextTurn) so they cannot drift: a pending extra turn is
     // taken now and the ROUND does not advance; otherwise the next round begins.
-    void AdvanceTurnCounter()
+    // `regular_first` (MTG_DUEL_GAINED_EXTRA_ROUND, ai/EngineFlags.h): the OPPONENT took its turn in this transition
+    // and our extra turn was gained during it (an Unpredictable Cyclone walk into Emrakul at the duel opponent's end
+    // step). The turn that follows is our ordinary next turn (a new round: the opponent has had a turn since our last
+    // one), and the gained extra turn stays pending, so it is taken right after it with no opponent turn between
+    // (CR 500.7). Always false outside a duel side's lookahead.
+    void AdvanceTurnCounter(bool regular_first = false)
     {
-        if (NextExtraTurnIsOurs())
+        if (!regular_first && NextExtraTurnIsOurs())
         {
             if (!extra_turn_order.empty()) { extra_turn_order.pop_back(); }
             --pending_extra_turns;

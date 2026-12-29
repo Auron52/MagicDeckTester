@@ -65,6 +65,25 @@ inline bool FreeTurnAnnihilatorFairOn()
     if (freeturn::t_force_ann_fair >= 0) { return freeturn::t_force_ann_fair != 0; }
     return heurarm::Flag(heurarm::FREE_TURN_ANNIHILATOR_FAIR, on);   // per-job arm (one pooled A/B batch)
 }
+// MTG_DUEL_GAINED_EXTRA_ROUND (DEFAULT ON; =0 restores the old labelling) -- s9fix-cycgap item 2 (Gap D). Read by BOTH
+// worlds' turn transition (TurnSolver's SimulateEndAndStartNextTurn, GameEngine::RunTurnFrom), so one reader. Only a
+// duel side's lookahead can gain an extra turn of ours during the opponent's turn (our end-step walk at THEIR end step,
+// duel/DuelHold.cpp Walk::EndStep): there the turn after the opponent's turn is our NEXT ROUND and the gained extra turn
+// follows it (GameState::AdvanceTurnCounter's regular_first). Before, the gained extra turn kept the round, so a win in
+// it was scored as a this-turn kill: it tied the line that wins before the opponent's turn at all (cycling into Emrakul
+// now) and, found first, ended the node (TurnSolver FSLineWin's first in-horizon win). The old shape also gave the
+// opponent a phantom turn between the extra turn and our next one, replaying forecast turn 1. A model correction:
+// inert outside a duel side's lookahead (no other path queues our extra turn during the opponent's turn).
+// Unit-test override (-1 = the environment; 0 / 1 force). Never set outside test/unit.
+namespace gainedextra {
+inline thread_local int t_force = -1;
+}
+inline bool DuelGainedExtraRoundOn()
+{
+    static const bool on = EnvOn("MTG_DUEL_GAINED_EXTRA_ROUND", true);   // DEFAULT ON; =0 the old labelling
+    if (gainedextra::t_force >= 0) { return gainedextra::t_force != 0; }
+    return heurarm::Flag(heurarm::DUEL_GAINED_EXTRA_ROUND, on);   // per-job arm (one pooled A/B batch)
+}
 // MTG_OPP_BOUNCE_OPENING (DEFAULT ON since the fourth pass, USER ruling below; a play change for EVERY game against a
 // Karoo / Lake of the Dead list; =0 restores the unchanged opening hand).
 // USER 2026-11-22: "we shouldn't be playing a bounceland first if we don't have an existing land unless forced by what

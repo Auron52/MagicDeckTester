@@ -236,6 +236,7 @@ int GameEngine::PlayOutFrom(GameState& state, int max_turns, ResumeAt from)
     t_bottom_trial_trace = 0;
     auto tnote = [&](int r) { ttrace.res = r; return r; };
     if (ttrace.id) { ttrace.u.push_back(gamework::t_used); }
+    m_regular_first_state = nullptr;   // MTG_DUEL_GAINED_EXTRA_ROUND: never carried in from another playout
     // Finish the turn already in progress before the normal fresh-turn loop takes over.
     if (from != ResumeAt::NewTurn)
     {
@@ -272,6 +273,11 @@ int GameEngine::PlayOutFrom(GameState& state, int max_turns, ResumeAt from)
         // running turns on rolled-back lines -- cheap per turn, yet unbounded in count, and every one
         // of them is work spent on a result that will be discarded.
         if (gamework::Abandoned()) { return GameEngine::kAbandoned; }
+        // MTG_DUEL_GAINED_EXTRA_ROUND: an extra turn gained during the opponent's turn follows our NEXT round, so it is
+        // not part of this one -- past the last round (or the stop round) the game is over, as for an ordinary turn.
+        if (m_regular_first_state == &state && state.NextExtraTurnIsOurs()
+            && (state.turn_number >= max_turns || (m_stop_after_turn > 0 && state.turn_number >= m_stop_after_turn)))
+        { return tnote(-1); }
         RunTurn(state);
         if (ttrace.id) { ttrace.u.push_back(gamework::t_used); }
         // Check opponent loss first: if we dealt lethal and also triggered ourselves to
@@ -500,7 +506,11 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
         AIEngine::LandDrawCensusBeginTurn();   // MTG_LANDDRAW_CENSUS (diagnostic only; no-op unless set)
         // ++turn_number, or (a pending extra turn) ++extra_turns_taken with the round unchanged.
         // Lockstep twin: SimulateEndAndStartNextTurn. Identical to ++turn_number for every other deck.
-        state.AdvanceTurnCounter();
+        // An extra turn gained during the opponent's turn just played (MTG_DUEL_GAINED_EXTRA_ROUND, set below at the
+        // end of the previous call) follows this ordinary new round instead.
+        const bool regular_first = m_regular_first_state == &state && state.NextExtraTurnIsOurs();
+        m_regular_first_state = nullptr;
+        state.AdvanceTurnCounter(regular_first);
         // play-event turn_seq stamp (GameLogger.h): turns taken beyond the round, extra AND free turns.
         g_play_extra_turns_taken = state.extra_turns_taken + state.free_turns_taken;
         freeturn::EmitFreeTurnEvent(state);   // a no-op unless this turn is a free turn (MTG_FREE_TURNS)
@@ -650,12 +660,17 @@ ctrl_skipped_round:
     // our next turn keeps the round (pending_free_turn, consumed by AdvanceTurnCounter). Lockstep twin:
     // SimulateEndAndStartNextTurn. A no-op with the flag off.
     freeturn::ReachAuditHandAtTurnEnd(state, reach_hand_at_start);   // MTG_FREE_TURN_REACH_AUDIT (no behaviour)
+    bool regular_first = false;   // MTG_DUEL_GAINED_EXTRA_ROUND (twin: SimulateEndAndStartNextTurn's)
     if (!state.NextExtraTurnIsOurs() && !state.opponent_decked)
     {
         const int reach_audit = freeturn::ReachAuditBefore(state);   // MTG_FREE_TURN_REACH_AUDIT (no behaviour)
         opponent_turn_recorded();
         freeturn::NoteOpponentTurnEnd(state);
         freeturn::ReachAuditAfter(state, reach_audit);
+        // Only the duel lookahead's opponent turn (the hook runs in rollouts only) can gain us an extra turn.
+        regular_first = duelhook::t_opp_combat != nullptr && m_ai.InRolloutForCtrlInject()
+                        && state.NextExtraTurnIsOurs() && DuelGainedExtraRoundOn();
+        if (regular_first) { m_regular_first_state = &state; }
     }
     // Heap Gate's last-chance Treasure (Maze's End P5, MTG_MAZE_HEAP_STRICT; a no-op unless the lever is on): the
     // last point before our untap step, after every off-main activation. Rollout twin, same position.
@@ -669,7 +684,7 @@ ctrl_skipped_round:
     state.ephara_creature_entered_this_turn = false;
     // DAY / NIGHT turn-based check (CR 726.3a) for the opponent's notional untap and our next one
     // (Brutal Cathar). Lockstep with SimulateEndAndStartNextTurn; no-op unless a daybound card set it.
-    if (state.NextExtraTurnIsOurs()) { DayNightTurnBoundary(state); }
+    if (state.NextExtraTurnIsOurs() && !regular_first) { DayNightTurnBoundary(state); }   // the opponent's turn ran it
     // CONTROL-EFFECT INJECTION's per-round record (the damage curve): the state at the end of the round.
     if (ctrlinject::Armed() && !m_ai.InRolloutForCtrlInject()) { ctrlinject::OnTurnEnd(state, ctrl_skipped); }
 }
@@ -1742,7 +1757,9 @@ bool GameEngine::AdvanceToFirstMainForTest(GameState& state)
     RunTurnFrom(state, ResumeAt::End);
     if (OpponentHasLost(state)) { return true; }
     if (state.player_lost_on_draw) { return false; }
-    state.AdvanceTurnCounter();
+    const bool regular_first = m_regular_first_state == &state && state.NextExtraTurnIsOurs();   // RunTurnFrom's twin
+    m_regular_first_state = nullptr;
+    state.AdvanceTurnCounter(regular_first);
     UntapStep(state);
     UpkeepStep(state);
     if (state.player_lost_on_draw) { return false; }
