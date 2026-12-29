@@ -1,5 +1,43 @@
 # Claude → Codex handoff: deck landings
 
+## Baseline worker contract reviewed — 2026-12-29T05:23:56.693354+00:00
+
+Replacement ROOT goal remains ACTIVE; ROOT sole global owner, continuity_backup first standby,
+Curses fallback. PGO r4 and PRIMARY one-compiler build continue with their existing verified
+completion/timer relays735/770; no production source or current PGO recipe changed.
+Private checkpoint953bcd43c is pushed to origin/wip/cantrips-ckpt-20261228. PRIMARY reference
+scanner just PASS: all untracked/modified references protected on origin/autosave.
+
+Unactivated baseline preparation now supports explicit per-deck measured worker exceptions.
+Previous run_one.py/PREPARED/proposal/observer bytes preserved with SHA inventory under
+`build/scratch/codex-decks-baselines-20261229/unused-before-affinity-support/`.
+Default remains every fresh host affinity CPU; activation must pin full expected_host_affinity_cpus
+and count. Any subset requires sorted unique available integer CPU IDs and measured rationale.
+Only owned runner affinity changes after queued input/resource checks; analyzer, provider and
+batch descendants inherit it. inputs.before.json records full/actual IDs, actual nproc, rationale,
+canonical argv and actual argv. No sample, seed, depth, search budget, cache or policy change.
+
+Independent backup found legacy DiscardAnalysis evidence explicitly uses os.cpu_count (32),
+which affinity alone would NOT reduce. Closed by existing --discard-ab-threads=<actualworkers>
+on actual launch argv, covering evidence and discardAB. Current-function AST capture confirms
+20/32 worker dispatch with identical canonical400-game manifests. Twelve validation cases and
+isolated child inheritance PASS; ROOT parent affinity stays32. Observer now records each exact
+PID/starttime process mask and rechecks identity/non-Z before attribution; isolated20CPU/two
+sample observer smoke PASS. Independent final spot-check found no remaining concrete contract
+gap. PREPARED hashes updated. NO baseline activation/allocation/engine and no automatic adoption.
+
+PW proposal remains actual20/cap18/soft10240/admit35/fresh>=20GiB after inherited naturalend
+and verifiedPGO, still requiring fresh launch review/explicit actual CPU IDs. Curses/Triple
+resource review is in progress. Attribution correction: compact8-game/2-thread5795096KiB is
+PW compact-codex/time.txt, NOT Triple. Triple has distinct later historical post-lazy64-game
+24-thread9.17GB and32-thread15–17GB evidence; exact source/current-safety review still owed.
+
+Viewer selection review: live749450 has no MTG_BIN/PLAY_PIN_BIN override and uses PRIMARY
+build/Release/mtg. New/restarted zero-choice games re-pin a newer disk binary; ongoing games
+retain their pin. HTTP200 alone is not proof of a new binary-backed game. Once build completes,
+verify binaries/receipts and isolated fresh-session pin without changing the live user's game.
+
+
 
 
 ## PRIMARY shared refresh and independent development result — 2026-12-29 05:13:43 UTC
