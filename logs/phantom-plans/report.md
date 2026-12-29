@@ -2,7 +2,7 @@
 
 Status: **WIP.** The guarded Release binary is
 `build/scratch/phantom/mtg.ph4`. Its paired oracle census and focused tests
-passed; the fresh held-out A/B is running. The full smoke/regression gate below
+passed; the fresh held-out A/B completed. The full smoke/regression gate below
 predates the last soundness guards. Cantrips smoke gi29's depth-8 replay is
 running, and the PHANTOM branch is outside the push queue pending validation.
 The measurements and outstanding checks are described below.
@@ -205,6 +205,17 @@ previous corrected-source baseline. The three-deck heavy pair is unchanged in
 both arms: 496 decisions, PHANTOM 218, ENUM-GAP 4 and APPLY-DROP-ORDER 18.
 The paired reports are `cmp4-light.txt` and `cmp4-heavy.txt`.
 
+The guarded held-out A/B (`ab/report4.txt`, 12 decks × 200 games, seed
+9810001) has the same net seven-turn gain and work ratio 0.9968 as the prior
+corrected source. The five slower games are unchanged: Beasts gi139 and
+Worldfire gi49/57/141/166. The first four already recovered at depth 8,
+budget 0; the fifth is the paired non-clairvoyant Worldfire exception above.
+Only Cyclone's on-arm aggregate digest and work units differ from the prior
+binary (11,529,369→11,530,981 units); its average stays 4.615 and it has no
+slower game. The pooled wall ratio is 0.9783 with simultaneous host load and
+is not a stable CPU estimate. A targeted paired Hinata oracle game (old-census
+Irencrag Feat flag, seed 7310011 gi10) is running after this A/B.
+
 ## Baseline mechanism census
 
 `python3 build/scratch/phantom/ana/mech.py` over `census1227/{light,heavy}-new-flags.jsonl` grouped the first dropped action in 7,107 PHANTOM flags. This is a first-drop classification, so a plan can also contain another mechanism.
@@ -247,10 +258,10 @@ All three are subset admission changes; they do not add payer branches or cast o
 
 ## Verification status
 
-The guarded-source focused units and paired oracle census completed. The
-earlier corrected source passed its 992-case regression unit gate, held-out
-play A/B, full game gate and all but one required depth-8 replay; Cantrips
-smoke gi29 is still running. The guarded held-out A/B is running. Before
+The guarded-source focused units, paired oracle census and held-out A/B
+completed. The earlier corrected source passed its 992-case regression unit
+gate, full game gate and all but one required depth-8 replay; Cantrips smoke
+gi29 is still running. Before
 landing, PHANTOM needs the queue-head validation and changed-game audit,
 ground-truth acceptance and a fresh primary reference check.
 
