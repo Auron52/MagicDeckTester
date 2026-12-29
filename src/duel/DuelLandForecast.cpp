@@ -34,6 +34,17 @@ bool InCards(const std::vector<Card>& z, int number)
 
 bool HandCfOn() { static const bool v = EnvOn("MTG_DUEL_HAND_CF", true); return v; }   // DEFAULT ON; =0 disables
 
+// S9FIX CYCGAP (Gap B; DuelChannel.h "THE ADDITION COUNTERFACTUAL"). A model completeness fix of the land / mana-creature
+// counterfactuals' shape: DEFAULT ON; =0 restores the read before it (a line's added permanents are on no forecast board).
+// Per job (heurarm DUEL_FC_ADD_CF), read on the SEARCHING side's thread (the lookahead hook's), so a duel side's job flags
+// arm it for that side's own lookahead. Cost: one lazy forecast game per distinct addition set a lookahead line reaches,
+// per forecast (as a land set); a duel whose lines add no eligible permanent plays none.
+bool FcAddCfOn()
+{
+    static const bool env = EnvOn("MTG_DUEL_FC_ADD_CF", true);   // DEFAULT ON; =0 disables
+    return heurarm::Flag(heurarm::DUEL_FC_ADD_CF, env);
+}
+
 // MANA-CREATURE COUNTERFACTUALS (DuelChannel.h Forecast::start_mana). A model completeness fix of the same shape as the
 // land counterfactual (W3-LDF): the forecast side's development is replayed without the mana sources the line took from
 // it. DEFAULT ON; =0 restores the read before it (a line that killed a mana creature read ForecastAlt / the forecast):
@@ -134,7 +145,31 @@ const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const
             hand.push_back(ForecastRemoval{ num, 7, 0 });
         }
     }
-    if (!land_gone && hand.empty()) { return nullptr; }   // exactly the pre-LDF read (the caller's ForecastAlt / forecast)
+    // S9FIX CYCGAP (Gap B): our eligible permanents the line added since the forecast, each projected as Snapshot would
+    // send it, keyed by the projection's hash and the round it entered (DuelChannel.h ForecastRemoval dest 8).
+    std::vector<ForecastRemoval> added;
+    std::vector<PubPerm> added_proj;
+    if (fc.start_ours_on && FcAddCfOn())
+    {
+        const int k = s.turn_number - fc.base_turn + 1;   // the forecast round this crossing reads (the hook's k)
+        for (const Permanent& p : s.battlefield)
+        {
+            if (!FcAddEligible(p)) { continue; }
+            const int num = kProjBase + p.card.m_number;
+            if (std::binary_search(fc.start_ours.begin(), fc.start_ours.end(), num)) { continue; }
+            // Entered in the turn just played (our untap clears the mark): it enters before round k; otherwise earlier --
+            // round 1 (exact for k <= 2; see the header's stated approximation).
+            const int at = (p.entered_this_turn && k >= 1) ? k : 1;
+            added_proj.push_back(SnapshotPerm(s, p, 0));
+            ForecastRemoval r;
+            r.num = num;
+            r.dest = 8;
+            r.at = at;
+            r.pos = (std::min(at, 127) << 24) | FcAddKey(added_proj.back().perm);
+            added.push_back(r);
+        }
+    }
+    if (!land_gone && hand.empty() && added.empty()) { return nullptr; }   // exactly the pre-LDF read (ForecastAlt / forecast)
     // The eligible starting permanents the line removed: its lands, and every permanent ForecastAlt covers (its `alt`
     // numbers are exactly that set: noncreature nonland, creatures when the forecast burns, never tokens). Where each
     // went is read from the line's state as Diff reads it (the projected hand = a bounce, our exile, the projected
@@ -165,6 +200,7 @@ const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const
     for (const int n : fc.start_mana) { consider(n); }
     for (const ForecastAlt& fa : fc.alt) { consider(fa.num); }
     removed.insert(removed.end(), hand.begin(), hand.end());
+    removed.insert(removed.end(), added.begin(), added.end());   // S9FIX CYCGAP: the additions ride in the same set
     std::sort(removed.begin(), removed.end(), [](const ForecastRemoval& a, const ForecastRemoval& b)
               { return a.num != b.num ? a.num < b.num : a.dest < b.dest; });
     std::vector<std::array<int, 3>> key;
@@ -173,7 +209,7 @@ const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const
     if (removed_nums != nullptr)
     {
         removed_nums->clear();
-        for (const ForecastRemoval& r : removed) { removed_nums->push_back(r.num); }
+        for (const ForecastRemoval& r : removed) { if (r.dest != 8) { removed_nums->push_back(r.num); } }
     }
     const ForecastRemovalAlt& ra = *fc.removal;
     std::shared_ptr<ForecastRemovalAlt::Entry> entry;
@@ -188,6 +224,19 @@ const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const
     // returns. Built once, outside the map lock (a build plays a forecast game).
     std::call_once(entry->once, [&]
     {
+        // S9FIX CYCGAP: the maker's copy carries each addition's projection (the key holds only its hash).
+        if (!added.empty())
+        {
+            for (ForecastRemoval& r : removed)
+            {
+                if (r.dest != 8) { continue; }
+                for (std::size_t i = 0; i < added.size(); ++i)
+                {
+                    if (added[i].num == r.num && added[i].pos == r.pos)
+                    { r.add = std::make_shared<const Permanent>(added_proj[i].perm); break; }
+                }
+            }
+        }
         if (ra.make_u) { entry->turns = ra.make_u(removed, &entry->units); }   // FCOST R1: metered
         else { entry->turns = ra.make(removed); }
         ra.made.fetch_add(1, std::memory_order_relaxed);
@@ -210,7 +259,8 @@ void ApplyForecastRemovals(GameState& st, const std::vector<ForecastRemoval>& re
                      { return rank(a) < rank(b); });
     for (const ForecastRemoval& r : order)
     {
-        if (r.dest >= 4) { continue; }   // a hand entry (H3): ApplyForecastHandEdits, after the determinisation
+        if (r.dest >= 4) { continue; }   // a hand entry (H3): ApplyForecastHandEdits, after the determinisation; an
+                                         // addition (dest 8): InsertForecastAdditions, at its round
         const int own = OwnerNumber(r.num);
         std::size_t i = 0;
         for (; i < st.battlefield.size(); ++i)

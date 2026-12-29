@@ -636,6 +636,221 @@ static std::pair<int, int> LiveLordPT(const GameState& s, const Permanent& p, co
     return out;
 }
 
+// S9FIX CYCGAP: Snapshot's per-permanent projection, also used alone by the addition counterfactual (DuelChannel.h).
+PubPerm SnapshotPerm(const GameState& s, const Permanent& p, int me)
+{
+    PubPerm pp;
+    Permanent& q = pp.perm;
+    const bool creature = CreatureNow(p);
+    std::optional<Card> printed;
+    const Card* base = &p.card;
+    const CardDefinition* own_def = CardDatabase::Instance().LookupCached(p.card);
+    const bool face_down = own_def != nullptr && !own_def->params.face_down_real_name.empty();
+    if (s.deck_has_type_statics)
+    {
+        printed.emplace(p.card);
+        RestoreTypeStatics(*printed); // the receiving board re-applies its live statics
+        base = &*printed;
+    }
+    // P15: a land that is a creature only through a type static (Living Plane; the restored printed copy is not a
+    // creature) keeps the real-land projection: the receiving board holds the same Living Plane (a cross-side card)
+    // and re-applies it, and the land keeps its land identity there (land destruction, nonbasic counts). Gated on
+    // a Living Plane game, so Enchanted Evening's 0/0 land projections are unchanged.
+    const bool lp_land = (s.deck_ctl_layers & GameState::kCtlLayerLandCreature) != 0 && p.card.IsLand()
+                      && !p.is_animated && !base->IsCreature();
+    if (p.card.IsLand() && (!creature || lp_land))
+    {
+        q.card = *base;   // a real land, as the passive opponent's lands are
+        q.card.m_number = CrossNumber(p.card.m_number);   // W3-MODAL: a stolen card shows as its owner's own
+    }
+    else
+    {
+        const CardDefinition* pd = p.def_absent ? nullptr : own_def;
+        const bool cross = pd != nullptr && CrossSideCard(*pd);   // E3: keeps its definition (see the header)
+        // WP9 (R2-23): a conditional static the other side can change (Serra Ascendant's life, Heliod's / Daxos's
+        // devotion) travels as the live twin, "<name> (opp)", and is re-evaluated in the other state (CR 611.3).
+        const CardDefinition* twin = (!cross && pd != nullptr) ? pd->duel_live_twin : nullptr;
+        Card c;
+        c.m_name = face_down ? (p.card.m_public_known ? p.card.m_name.str() : "Face-down creature")
+                 : cross ? p.card.m_name.str() : p.card.m_name.str() + " (opp)";
+        c.RehashName();
+        c.m_number         = CrossNumber(p.card.m_number);   // W3-MODAL (C8; == kProjBase + n without a steal)
+        c.m_public_known   = face_down && p.card.m_public_known;
+        c.m_type_mask      = base->m_type_mask;
+        c.m_supertype_mask = base->m_supertype_mask;
+        c.m_color_mask     = base->m_color_mask;
+        c.m_mana_cost      = base->m_mana_cost;
+        c.m_subtypes       = base->m_subtypes;
+        // WP9 (R2-23). The live part as the OWNER's state evaluates it now; the projection's baked P/T leaves it out,
+        // and the twin's reader adds back the other state's value (the same readers: ComputeLordBonus,
+        // DynamicBaseToughness, EvasionOf, RefreshDevotionCreatures).
+        bool pump_on = false;
+        int live_tough = 0;
+        if (twin != nullptr)
+        {
+            const CardParams& tp = twin->params;
+            pump_on = tp.life_threshold_pump_life > 0
+                   && s.players[static_cast<std::size_t>(p.controller_index)].life >= tp.life_threshold_pump_life;
+            if (pump_on) { live_tough += tp.life_threshold_pump_tough; }
+            if (!tp.toughness_equals_devotion_color.empty())
+            { live_tough += DevotionTo(s, p.controller_index, tp.toughness_equals_devotion_color); }
+        }
+        if (creature)
+        {
+            const int live_power = pump_on ? twin->params.life_threshold_pump_power : 0;
+            // A twin may bake below 1 (Daxos's printed toughness is 0): the other state's live part keeps it alive.
+            // P14: a Curse on this creature's controller (Curse of Death's Hold, PlayerCursePT) is re-applied LIVE
+            // by the Curse's own projection in the receiving state (CrossSideCard keeps its definition), so it is
+            // taken back OUT of the baked P/T here -- the live twin's / type statics' rule -- or the receiving
+            // state would count it twice. {0, 0} for every deck without a player Aura.
+            const std::pair<int, int> curse = PlayerCursePT(s, p.controller_index);
+            const int lethal_t = twin != nullptr ? std::max(0, LethalToughness(p, s) - curse.second)
+                                                 : std::max(1, LethalToughness(p, s) - curse.second);
+            if (s.deck_has_type_statics)
+            {
+                if (p.is_animated) { c.AddType(CardType::Creature); }
+                // WP5b. The projection's P/T is its PRINTED base plus the 7c/7d modifiers its owner observes
+                // (lords, anthems, counters, Equipment): the owner's own 7b overwrite (an Opalescence applying in
+                // the owner's state) is taken back out, because the receiving board re-applies its live statics
+                // (RefreshTypeStatics keeps a projection's modifiers on top of the mana-value base). The modifiers
+                // live in the BASE, never in temp_power_bonus / temp_tough_bonus: those are until-end-of-turn
+                // fields and every cleanup in the receiving state zeroes them. WP5 carried the modifiers there,
+                // so inside a side's lookahead each opposing lord / anthem / counter bonus vanished at the first
+                // simulated cleanup, before the opponent's notional attack (LookaheadOpponentCombat): Merfolk's
+                // lord-pumped team attacked at printed size, so Enchanted Evening's search took lines that die
+                // to the real attack (duel-wp5b, Merfolk e000_g03n). With no 7b at the owner this is exactly the
+                // pre-WP5 baked value (max(0, power), max(1, toughness)) less the owner's until-end-of-turn pumps.
+                // Those pumps (prowess, firebreathing, Giant Growth: the owner's temp_*_bonus) DO end at a
+                // cleanup, so they -- and only they -- travel in the projection's temp fields. A live twin's
+                // live part (WP9) is left out of the modifiers too.
+                // A lord that travels live (LiveLordPT) is re-applied by the receiving board: out of the base too.
+                const std::pair<int, int> lord_live = LiveLordPT(s, p, *base);
+                const int mod_p = std::max(0, CombatPowerOf(p, s) - curse.first) - p.card.m_power.value_or(0)
+                                - p.temp_power_bonus - live_power - lord_live.first;
+                const int mod_t = lethal_t - p.card.m_toughness.value_or(0) - p.temp_tough_bonus - live_tough
+                                - lord_live.second;
+                if (base->m_power.has_value() || mod_p != 0)     { c.m_power = base->m_power.value_or(0) + mod_p; }
+                if (base->m_toughness.has_value() || mod_t != 0) { c.m_toughness = base->m_toughness.value_or(0) + mod_t; }
+                q.temp_power_bonus = p.temp_power_bonus;
+                q.temp_tough_bonus = p.temp_tough_bonus;
+            }
+            else
+            {
+                c.AddType(CardType::Creature);
+                const std::pair<int, int> lord_live = LiveLordPT(s, p, *base);   // re-applied there (see above)
+                c.m_power     = std::max(0, CombatPowerOf(p, s) - curse.first - live_power - lord_live.first);
+                c.m_toughness = twin != nullptr ? std::max(0, lethal_t - live_tough - lord_live.second)
+                              : lord_live.second != 0 ? std::max(0, lethal_t - lord_live.second) : lethal_t;
+            }
+            bool flying = ctrlblock::HasFlying(p, s);
+            if (flying && pump_on && (twin->params.life_threshold_pump_evasion & CardParams::kEvFlying) != 0)
+            {
+                Permanent q0 = p;
+                q0.def_absent = true;   // EvasionOf without the creature's own statics: the pump's flying is live
+                flying = ctrlblock::HasFlying(q0, s);
+            }
+            if (flying)                              { c.AddKeyword(Keyword::Flying); }
+            if (ctrlblock::HasReach(p, s))           { c.AddKeyword(Keyword::Reach); }
+            if (ctrlblock::HasTrample(p, s))         { c.AddKeyword(Keyword::Trample); }
+            if (ctrlblock::HasMenace(p, s))          { c.AddKeyword(Keyword::Menace); }
+            if (CreatureHasDoubleStrike(p, s))       { c.AddKeyword(Keyword::DoubleStrike); }
+            else if (CreatureHasFirstStrike(p, s))   { c.AddKeyword(Keyword::FirstStrike); }
+            if (CreatureHasDeathtouch(p, s))         { c.AddKeyword(Keyword::Deathtouch); }
+            if (CreatureHasLifelink(p, s))           { c.AddKeyword(Keyword::Lifelink); }
+            // The responder casts instants in this state during the active side's turn.
+            // Keep prowess so that cast-time triggers pump this live projection.
+            if (p.card.HasKeyword(Keyword::Prowess))  { c.AddKeyword(Keyword::Prowess); }
+        }
+        else if (twin != nullptr && twin->params.creature_requires_devotion > 0)
+        {
+            // A devotion god that is not a creature now: printed P/T, for the moment the other state's devotion makes
+            // it one (RefreshDevotionCreatures toggles the type, never the P/T).
+            c.m_power     = twin->card.m_power;
+            c.m_toughness = twin->card.m_toughness;
+        }
+        // The keyword only (printed, counter threshold, until end of turn). A lord's grant (Knight Exemplar) is NOT
+        // baked: the projected lord's live twin grants it (CreatureKeywordFromLord), so it ends when the lord leaves.
+        if (p.HasKeyword(Keyword::Indestructible)) { c.AddKeyword(Keyword::Indestructible); }
+        if (p.HasKeyword(Keyword::Hexproof))       { c.AddKeyword(Keyword::Hexproof); }
+        q.card = c;
+        // No definition (unless whitelisted): no triggered, activated or static abilities here. A live twin's
+        // definition holds only its conditional statics (WP9).
+        q.def_absent = !cross && twin == nullptr;
+        // WP-B item 1 (CR 702.16b): "protection from spells that are one or more colors" (Emrakul) is a static the
+        // other side must see -- its own-turn Force of Vigor may not target it. The projection has no definition,
+        // so it travels as a tag (ProtectedFromSource reads it).
+        if (pd != nullptr && pd->params.protection_from_colored_spells)
+        { q.card.AddKeyword(Keyword::ProtectionFromColoredSpells); }
+    }
+    // SHROUD (CR 702.18a) as the owner's state computes it -- Lightning Greaves on a creature, Sterling Grove's grant
+    // on every other enchantment of its controller (under Enchanted Evening: every permanent, lands included), a
+    // shroud Aura on a land -- is baked as HEXPROOF: the projection has no definition and no attachments here, so
+    // PermanentHasShroud cannot see the grant, and to the other side (the only one that ever targets a projection;
+    // its controller takes no action in this state) shroud and hexproof are the same restriction. The control
+    // replay's precedent (ControlInject: GroveShroudHolds writes Grove's shroud as hexproof). Before this the
+    // projection was targetable. (duel-fov-audit.md, defect C.)
+    if (PermanentHasShroud(p, s)) { q.card.AddKeyword(Keyword::Hexproof); }
+    // WP6 (R2-29): a Phantasmal Image copy keeps its printed name, so its "becomes the target -> sacrifice"
+    // exception fires when the other side targets the projection (SacrificeTargetedImageCopy).
+    if (!face_down) { q.copy_printed_name = p.copy_printed_name; }
+    q.controller_index  = 1;
+    q.owner_index       = 1;
+    q.tapped            = p.tapped;
+    q.is_token          = p.is_token;
+    q.fade_counters     = p.fade_counters; // public Wave resource, used by the defender's projected leaf
+    // set7 fix (burn group item 4): an Aether Vial's charge counters are public (CR 122.1) and say which creature it
+    // can put at instant speed -- the attacker's Vial-ambush model reads them (dueldef::AddVialAmbushBlockers).
+    // Carried only with that model on (MTG_DUEL_VIAL_AMBUSH, DEFAULT OFF), so every projection is unchanged without it.
+    if (dueldef::VialAmbushOn()) { q.charge_counters = p.charge_counters; }
+    // Gorgons: MONSTROUS is public (CR 701.37b); the responder's off-turn menu reads it off the projection too (no
+    // second monstrosity in a later window of the same turn). false for every other permanent.
+    q.monstrous         = p.monstrous;
+    // Gorgons (Vraska the Unseen +1): the deterrent is public and lasts through the OTHER side's turn -- its attack
+    // search (ResolveCombatDamage on its own state) reads the bit off this projection (def_absent: never the def).
+    q.walker_dmg_destroys = p.walker_dmg_destroys;
+    // Gorgons (Xathrid Gorgon): PETRIFIED is public and indefinite. The projection card is built from the printed base
+    // (colour, types, no Defender), so the bit travels and the receiving state's type-statics refresh applies layers
+    // 4 / 5 / 6 there (Project refreshes when a projection arrives petrified); the P16 chokepoints read the bit
+    // directly. The counter count travels too (TotalCountersOn).
+    q.petrified              = p.petrified;
+    q.petrification_counters = p.petrification_counters;
+    // R2-33: a planeswalker's loyalty is public and is what the other side attacks / burns; before this a projected
+    // walker had loyalty 0, so one point of damage there killed the real one (Diff sent its death).
+    q.loyalty           = p.loyalty;
+    q.entered_this_turn = false;
+    // Tezzeret, Betrayer of Flesh -2: the permanent animation is a per-object grant the receiving board re-applies
+    // through its own type-statics refresh (layer 4 Creature + 7b base 4/4 over the projection's modifiers), so the
+    // other side blocks, attacks into and sweeps our animated artifact as the 4/4 it is. The projection is unstamped
+    // (newest), like a P15 projection new at a handoff.
+    q.tez_animated_44   = p.tez_animated_44;
+    // WP8 (R2-20, R2-49): what this permanent does to a LAND, in the viewer's numbering (an own number n is
+    // kProjBase+n there; a projection kProjBase+n is the viewer's own n). A land Aura keeps its host; a Spreading
+    // Seas on a land and a kicked Tide Shaper's link carry islandize_target, which LandTypeChangedToIsland reads
+    // without the (absent) definition. A land's own until-end-of-turn mark is not carried.
+    {
+        auto cross = [](int x) { return x >= kProjBase ? x - kProjBase : kProjBase + x; };
+        if (p.islandize_target != 0 && p.islandize_target != p.card.m_number)
+        { q.islandize_target = cross(p.islandize_target); }
+        if (p.aura_attached_to != 0)
+        {
+            const int hi = FindBf(s, p.aura_attached_to);
+            if (hi >= 0 && s.battlefield[static_cast<std::size_t>(hi)].card.IsLand())
+            {
+                q.aura_attached_to = cross(p.aura_attached_to);
+                const CardDefinition* ad = p.def_absent ? nullptr : CardDatabase::Instance().LookupCached(p.card);
+                if (ad != nullptr && ad->params.land_aura_sets_island) { q.islandize_target = q.aura_attached_to; }
+            }
+        }
+    }
+    // P14: an "Enchant player" Aura's attached player, mapped into the receiving state's numbering: the owner
+    // (`me`, the projection's controller there) becomes player 1, the other side player 0.
+    {
+        const int ep = EnchantedPlayerOf(p);
+        if (ep >= 0) { q.chosen_player = static_cast<int8_t>(ep == me ? 1 : 0); }
+    }
+    return pp;
+}
+
 PublicView Snapshot(const GameState& s)
 {
     PublicView v;
@@ -645,218 +860,67 @@ PublicView Snapshot(const GameState& s)
     for (const Permanent& p : s.battlefield)
     {
         if (p.controller_index != me) { continue; }
-        PubPerm pp;
-        Permanent& q = pp.perm;
-        const bool creature = CreatureNow(p);
-        std::optional<Card> printed;
-        const Card* base = &p.card;
-        const CardDefinition* own_def = CardDatabase::Instance().LookupCached(p.card);
-        const bool face_down = own_def != nullptr && !own_def->params.face_down_real_name.empty();
-        if (s.deck_has_type_statics)
-        {
-            printed.emplace(p.card);
-            RestoreTypeStatics(*printed); // the receiving board re-applies its live statics
-            base = &*printed;
-        }
-        // P15: a land that is a creature only through a type static (Living Plane; the restored printed copy is not a
-        // creature) keeps the real-land projection: the receiving board holds the same Living Plane (a cross-side card)
-        // and re-applies it, and the land keeps its land identity there (land destruction, nonbasic counts). Gated on
-        // a Living Plane game, so Enchanted Evening's 0/0 land projections are unchanged.
-        const bool lp_land = (s.deck_ctl_layers & GameState::kCtlLayerLandCreature) != 0 && p.card.IsLand()
-                          && !p.is_animated && !base->IsCreature();
-        if (p.card.IsLand() && (!creature || lp_land))
-        {
-            q.card = *base;   // a real land, as the passive opponent's lands are
-            q.card.m_number = CrossNumber(p.card.m_number);   // W3-MODAL: a stolen card shows as its owner's own
-        }
-        else
-        {
-            const CardDefinition* pd = p.def_absent ? nullptr : own_def;
-            const bool cross = pd != nullptr && CrossSideCard(*pd);   // E3: keeps its definition (see the header)
-            // WP9 (R2-23): a conditional static the other side can change (Serra Ascendant's life, Heliod's / Daxos's
-            // devotion) travels as the live twin, "<name> (opp)", and is re-evaluated in the other state (CR 611.3).
-            const CardDefinition* twin = (!cross && pd != nullptr) ? pd->duel_live_twin : nullptr;
-            Card c;
-            c.m_name = face_down ? (p.card.m_public_known ? p.card.m_name.str() : "Face-down creature")
-                     : cross ? p.card.m_name.str() : p.card.m_name.str() + " (opp)";
-            c.RehashName();
-            c.m_number         = CrossNumber(p.card.m_number);   // W3-MODAL (C8; == kProjBase + n without a steal)
-            c.m_public_known   = face_down && p.card.m_public_known;
-            c.m_type_mask      = base->m_type_mask;
-            c.m_supertype_mask = base->m_supertype_mask;
-            c.m_color_mask     = base->m_color_mask;
-            c.m_mana_cost      = base->m_mana_cost;
-            c.m_subtypes       = base->m_subtypes;
-            // WP9 (R2-23). The live part as the OWNER's state evaluates it now; the projection's baked P/T leaves it out,
-            // and the twin's reader adds back the other state's value (the same readers: ComputeLordBonus,
-            // DynamicBaseToughness, EvasionOf, RefreshDevotionCreatures).
-            bool pump_on = false;
-            int live_tough = 0;
-            if (twin != nullptr)
-            {
-                const CardParams& tp = twin->params;
-                pump_on = tp.life_threshold_pump_life > 0
-                       && s.players[static_cast<std::size_t>(p.controller_index)].life >= tp.life_threshold_pump_life;
-                if (pump_on) { live_tough += tp.life_threshold_pump_tough; }
-                if (!tp.toughness_equals_devotion_color.empty())
-                { live_tough += DevotionTo(s, p.controller_index, tp.toughness_equals_devotion_color); }
-            }
-            if (creature)
-            {
-                const int live_power = pump_on ? twin->params.life_threshold_pump_power : 0;
-                // A twin may bake below 1 (Daxos's printed toughness is 0): the other state's live part keeps it alive.
-                // P14: a Curse on this creature's controller (Curse of Death's Hold, PlayerCursePT) is re-applied LIVE
-                // by the Curse's own projection in the receiving state (CrossSideCard keeps its definition), so it is
-                // taken back OUT of the baked P/T here -- the live twin's / type statics' rule -- or the receiving
-                // state would count it twice. {0, 0} for every deck without a player Aura.
-                const std::pair<int, int> curse = PlayerCursePT(s, p.controller_index);
-                const int lethal_t = twin != nullptr ? std::max(0, LethalToughness(p, s) - curse.second)
-                                                     : std::max(1, LethalToughness(p, s) - curse.second);
-                if (s.deck_has_type_statics)
-                {
-                    if (p.is_animated) { c.AddType(CardType::Creature); }
-                    // WP5b. The projection's P/T is its PRINTED base plus the 7c/7d modifiers its owner observes
-                    // (lords, anthems, counters, Equipment): the owner's own 7b overwrite (an Opalescence applying in
-                    // the owner's state) is taken back out, because the receiving board re-applies its live statics
-                    // (RefreshTypeStatics keeps a projection's modifiers on top of the mana-value base). The modifiers
-                    // live in the BASE, never in temp_power_bonus / temp_tough_bonus: those are until-end-of-turn
-                    // fields and every cleanup in the receiving state zeroes them. WP5 carried the modifiers there,
-                    // so inside a side's lookahead each opposing lord / anthem / counter bonus vanished at the first
-                    // simulated cleanup, before the opponent's notional attack (LookaheadOpponentCombat): Merfolk's
-                    // lord-pumped team attacked at printed size, so Enchanted Evening's search took lines that die
-                    // to the real attack (duel-wp5b, Merfolk e000_g03n). With no 7b at the owner this is exactly the
-                    // pre-WP5 baked value (max(0, power), max(1, toughness)) less the owner's until-end-of-turn pumps.
-                    // Those pumps (prowess, firebreathing, Giant Growth: the owner's temp_*_bonus) DO end at a
-                    // cleanup, so they -- and only they -- travel in the projection's temp fields. A live twin's
-                    // live part (WP9) is left out of the modifiers too.
-                    // A lord that travels live (LiveLordPT) is re-applied by the receiving board: out of the base too.
-                    const std::pair<int, int> lord_live = LiveLordPT(s, p, *base);
-                    const int mod_p = std::max(0, CombatPowerOf(p, s) - curse.first) - p.card.m_power.value_or(0)
-                                    - p.temp_power_bonus - live_power - lord_live.first;
-                    const int mod_t = lethal_t - p.card.m_toughness.value_or(0) - p.temp_tough_bonus - live_tough
-                                    - lord_live.second;
-                    if (base->m_power.has_value() || mod_p != 0)     { c.m_power = base->m_power.value_or(0) + mod_p; }
-                    if (base->m_toughness.has_value() || mod_t != 0) { c.m_toughness = base->m_toughness.value_or(0) + mod_t; }
-                    q.temp_power_bonus = p.temp_power_bonus;
-                    q.temp_tough_bonus = p.temp_tough_bonus;
-                }
-                else
-                {
-                    c.AddType(CardType::Creature);
-                    const std::pair<int, int> lord_live = LiveLordPT(s, p, *base);   // re-applied there (see above)
-                    c.m_power     = std::max(0, CombatPowerOf(p, s) - curse.first - live_power - lord_live.first);
-                    c.m_toughness = twin != nullptr ? std::max(0, lethal_t - live_tough - lord_live.second)
-                                  : lord_live.second != 0 ? std::max(0, lethal_t - lord_live.second) : lethal_t;
-                }
-                bool flying = ctrlblock::HasFlying(p, s);
-                if (flying && pump_on && (twin->params.life_threshold_pump_evasion & CardParams::kEvFlying) != 0)
-                {
-                    Permanent q0 = p;
-                    q0.def_absent = true;   // EvasionOf without the creature's own statics: the pump's flying is live
-                    flying = ctrlblock::HasFlying(q0, s);
-                }
-                if (flying)                              { c.AddKeyword(Keyword::Flying); }
-                if (ctrlblock::HasReach(p, s))           { c.AddKeyword(Keyword::Reach); }
-                if (ctrlblock::HasTrample(p, s))         { c.AddKeyword(Keyword::Trample); }
-                if (ctrlblock::HasMenace(p, s))          { c.AddKeyword(Keyword::Menace); }
-                if (CreatureHasDoubleStrike(p, s))       { c.AddKeyword(Keyword::DoubleStrike); }
-                else if (CreatureHasFirstStrike(p, s))   { c.AddKeyword(Keyword::FirstStrike); }
-                if (CreatureHasDeathtouch(p, s))         { c.AddKeyword(Keyword::Deathtouch); }
-                if (CreatureHasLifelink(p, s))           { c.AddKeyword(Keyword::Lifelink); }
-                // The responder casts instants in this state during the active side's turn.
-                // Keep prowess so that cast-time triggers pump this live projection.
-                if (p.card.HasKeyword(Keyword::Prowess))  { c.AddKeyword(Keyword::Prowess); }
-            }
-            else if (twin != nullptr && twin->params.creature_requires_devotion > 0)
-            {
-                // A devotion god that is not a creature now: printed P/T, for the moment the other state's devotion makes
-                // it one (RefreshDevotionCreatures toggles the type, never the P/T).
-                c.m_power     = twin->card.m_power;
-                c.m_toughness = twin->card.m_toughness;
-            }
-            // The keyword only (printed, counter threshold, until end of turn). A lord's grant (Knight Exemplar) is NOT
-            // baked: the projected lord's live twin grants it (CreatureKeywordFromLord), so it ends when the lord leaves.
-            if (p.HasKeyword(Keyword::Indestructible)) { c.AddKeyword(Keyword::Indestructible); }
-            if (p.HasKeyword(Keyword::Hexproof))       { c.AddKeyword(Keyword::Hexproof); }
-            q.card = c;
-            // No definition (unless whitelisted): no triggered, activated or static abilities here. A live twin's
-            // definition holds only its conditional statics (WP9).
-            q.def_absent = !cross && twin == nullptr;
-            // WP-B item 1 (CR 702.16b): "protection from spells that are one or more colors" (Emrakul) is a static the
-            // other side must see -- its own-turn Force of Vigor may not target it. The projection has no definition,
-            // so it travels as a tag (ProtectedFromSource reads it).
-            if (pd != nullptr && pd->params.protection_from_colored_spells)
-            { q.card.AddKeyword(Keyword::ProtectionFromColoredSpells); }
-        }
-        // SHROUD (CR 702.18a) as the owner's state computes it -- Lightning Greaves on a creature, Sterling Grove's grant
-        // on every other enchantment of its controller (under Enchanted Evening: every permanent, lands included), a
-        // shroud Aura on a land -- is baked as HEXPROOF: the projection has no definition and no attachments here, so
-        // PermanentHasShroud cannot see the grant, and to the other side (the only one that ever targets a projection;
-        // its controller takes no action in this state) shroud and hexproof are the same restriction. The control
-        // replay's precedent (ControlInject: GroveShroudHolds writes Grove's shroud as hexproof). Before this the
-        // projection was targetable. (duel-fov-audit.md, defect C.)
-        if (PermanentHasShroud(p, s)) { q.card.AddKeyword(Keyword::Hexproof); }
-        // WP6 (R2-29): a Phantasmal Image copy keeps its printed name, so its "becomes the target -> sacrifice"
-        // exception fires when the other side targets the projection (SacrificeTargetedImageCopy).
-        if (!face_down) { q.copy_printed_name = p.copy_printed_name; }
-        q.controller_index  = 1;
-        q.owner_index       = 1;
-        q.tapped            = p.tapped;
-        q.is_token          = p.is_token;
-        q.fade_counters     = p.fade_counters; // public Wave resource, used by the defender's projected leaf
-        // set7 fix (burn group item 4): an Aether Vial's charge counters are public (CR 122.1) and say which creature it
-        // can put at instant speed -- the attacker's Vial-ambush model reads them (dueldef::AddVialAmbushBlockers).
-        // Carried only with that model on (MTG_DUEL_VIAL_AMBUSH, DEFAULT OFF), so every projection is unchanged without it.
-        if (dueldef::VialAmbushOn()) { q.charge_counters = p.charge_counters; }
-        // Gorgons: MONSTROUS is public (CR 701.37b); the responder's off-turn menu reads it off the projection too (no
-        // second monstrosity in a later window of the same turn). false for every other permanent.
-        q.monstrous         = p.monstrous;
-        // Gorgons (Vraska the Unseen +1): the deterrent is public and lasts through the OTHER side's turn -- its attack
-        // search (ResolveCombatDamage on its own state) reads the bit off this projection (def_absent: never the def).
-        q.walker_dmg_destroys = p.walker_dmg_destroys;
-        // Gorgons (Xathrid Gorgon): PETRIFIED is public and indefinite. The projection card is built from the printed base
-        // (colour, types, no Defender), so the bit travels and the receiving state's type-statics refresh applies layers
-        // 4 / 5 / 6 there (Project refreshes when a projection arrives petrified); the P16 chokepoints read the bit
-        // directly. The counter count travels too (TotalCountersOn).
-        q.petrified              = p.petrified;
-        q.petrification_counters = p.petrification_counters;
-        // R2-33: a planeswalker's loyalty is public and is what the other side attacks / burns; before this a projected
-        // walker had loyalty 0, so one point of damage there killed the real one (Diff sent its death).
-        q.loyalty           = p.loyalty;
-        q.entered_this_turn = false;
-        // Tezzeret, Betrayer of Flesh -2: the permanent animation is a per-object grant the receiving board re-applies
-        // through its own type-statics refresh (layer 4 Creature + 7b base 4/4 over the projection's modifiers), so the
-        // other side blocks, attacks into and sweeps our animated artifact as the 4/4 it is. The projection is unstamped
-        // (newest), like a P15 projection new at a handoff.
-        q.tez_animated_44   = p.tez_animated_44;
-        // WP8 (R2-20, R2-49): what this permanent does to a LAND, in the viewer's numbering (an own number n is
-        // kProjBase+n there; a projection kProjBase+n is the viewer's own n). A land Aura keeps its host; a Spreading
-        // Seas on a land and a kicked Tide Shaper's link carry islandize_target, which LandTypeChangedToIsland reads
-        // without the (absent) definition. A land's own until-end-of-turn mark is not carried.
-        {
-            auto cross = [](int x) { return x >= kProjBase ? x - kProjBase : kProjBase + x; };
-            if (p.islandize_target != 0 && p.islandize_target != p.card.m_number)
-            { q.islandize_target = cross(p.islandize_target); }
-            if (p.aura_attached_to != 0)
-            {
-                const int hi = FindBf(s, p.aura_attached_to);
-                if (hi >= 0 && s.battlefield[static_cast<std::size_t>(hi)].card.IsLand())
-                {
-                    q.aura_attached_to = cross(p.aura_attached_to);
-                    const CardDefinition* ad = p.def_absent ? nullptr : CardDatabase::Instance().LookupCached(p.card);
-                    if (ad != nullptr && ad->params.land_aura_sets_island) { q.islandize_target = q.aura_attached_to; }
-                }
-            }
-        }
-        // P14: an "Enchant player" Aura's attached player, mapped into the receiving state's numbering: the owner
-        // (`me`, the projection's controller there) becomes player 1, the other side player 0.
-        {
-            const int ep = EnchantedPlayerOf(p);
-            if (ep >= 0) { q.chosen_player = static_cast<int8_t>(ep == me ? 1 : 0); }
-        }
-        v.perms.push_back(std::move(pp));
+        v.perms.push_back(SnapshotPerm(s, p, me));
     }
     return v;
+}
+
+// S9FIX CYCGAP (Gap B, DuelChannel.h "THE ADDITION COUNTERFACTUAL"): which of our permanents a line's addition read covers.
+bool FcAddEligible(const Permanent& p)
+{
+    if (p.controller_index != 0 || p.is_token || p.card.IsLand() || IsProjection(p.card.m_number)) { return false; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+    if (d == nullptr || d->card.IsCreature() || d->card.IsLand()) { return false; }   // PRINTED: an animated one counts
+    return !IsAuraDef(d->params);
+}
+
+// Everything SnapshotPerm writes that the forecast side's state can read, hashed (FNV-1a), 24 bits. Two lines whose
+// projections differ get different set keys, so the cached game is a pure function of its key whichever line (and
+// thread) reached it first.
+int FcAddKey(const Permanent& q)
+{
+    std::uint64_t h = 1469598103934665603ULL;
+    auto mix = [&h](std::uint64_t v)
+    {
+        for (int i = 0; i < 8; ++i) { h ^= (v >> (8 * i)) & 0xFFu; h *= 1099511628211ULL; }
+    };
+    for (const char ch : q.card.m_name.str()) { mix(static_cast<unsigned char>(ch)); }
+    mix(q.card.m_type_mask);
+    mix(q.card.m_supertype_mask);
+    mix(q.card.m_color_mask);
+    mix(q.card.m_keyword_mask);
+    mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(q.card.m_power.value_or(-999))));
+    mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(q.card.m_toughness.value_or(-999))));
+    mix(q.card.m_public_known ? 1u : 0u);
+    for (const char ch : q.copy_printed_name.str()) { mix(static_cast<unsigned char>(ch)); }
+    mix((q.def_absent ? 1u : 0u) | (q.tapped ? 2u : 0u) | (q.monstrous ? 4u : 0u) | (q.petrified ? 8u : 0u)
+        | (q.walker_dmg_destroys ? 16u : 0u) | (q.tez_animated_44 ? 32u : 0u) | (q.is_token ? 64u : 0u));
+    mix(static_cast<std::uint64_t>(q.petrification_counters));
+    mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(q.fade_counters)));
+    mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(q.loyalty)));
+    mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(q.charge_counters)));
+    mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(q.temp_power_bonus)));
+    mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(q.temp_tough_bonus)));
+    mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(q.islandize_target)));
+    mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(q.aura_attached_to)));
+    mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(q.chosen_player)));
+    return static_cast<int>(h & 0xFFFFFFu);
+}
+
+int InsertForecastAdditions(GameState& st, const std::vector<ForecastRemoval>& adds, int at)
+{
+    int n = 0;
+    for (const ForecastRemoval& r : adds)
+    {
+        if (r.dest != 8 || r.at != at || !r.add) { continue; }
+        if (FindBf(st, r.add->card.m_number) >= 0) { continue; }   // already there (never expected: a set holds it once)
+        st.battlefield.push_back(*r.add);
+        ++n;
+    }
+    // Under the forecast side's type statics (Opalescence, Enchanted Evening) the projection is what that board makes
+    // it (Snapshot sends the printed base for exactly this reason).
+    if (n > 0 && st.deck_has_type_statics) { RefreshTypeStatics(st); }
+    return n;
 }
 
 Given Project(GameState& s, const PublicView& v)

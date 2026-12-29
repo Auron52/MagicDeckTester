@@ -1174,8 +1174,15 @@ struct ForecastRemoval
     // entries, applied AFTER the forecast's determinisation (ApplyForecastHandEdits): 4 a hidden card the line discarded
     // (to the graveyard), 5 one it exiled, 6 a card in the line's opponent hand the forecast did not deal (a revealed real
     // card: pulled from the library into the hand), 7 a dealt card no longer in the line's hand (back to the library).
+    // S9FIX CYCGAP (Gap B, docs/design/duel-own-turn-search-gaps-eot-and-added-permanents.md; MTG_DUEL_FC_ADD_CF): 8 one
+    // of OUR permanents the line ADDED since the forecast (absent from Forecast::start_ours), projected into the forecast
+    // side's state as Snapshot projects it (`add`) at the start of forecast round `at` (1 = before its first turn). `num`
+    // is then OUR projection number there (kProjBase + our number), and `pos` packs `at` and a hash of the projection
+    // (FcAddKey), so the set key fixes the projection exactly and the game stays a pure function of its key.
     std::uint8_t dest = 0;
     int pos = 0;            // dest 3: its position from the top of the line's projected library (0 = top)
+    int at = 0;                              // dest 8: the forecast round it enters at (1-based)
+    std::shared_ptr<const Permanent> add;    // dest 8: the projection (set only on the maker's copy; never in the key)
 };
 // THREAD-SAFE (W3-LDF review): a side's forecast is also read from scratch threads (the duel scratch-race forecast
 // follow-up installs it in FovForecast's active-side copy and the own-end-step sweep playout), so the set-keyed cache is
@@ -1239,6 +1246,11 @@ struct Forecast
     // both mana elves, and the forecast still hard-cast the Craterhoof their mana paid for). Empty unless "develop_alt".
     std::vector<int> start_mana;
     std::shared_ptr<const ForecastRemovalAlt> removal;
+    // S9FIX CYCGAP (Gap B; MTG_DUEL_FC_ADD_CF, ForecastRemoval dest 8): the projection numbers of OUR permanents on the
+    // board this forecast was made against (the other side's projections in its state), sorted. `start_ours_on` false (a
+    // hand-built forecast, or "develop_alt" off): no line reads an addition counterfactual.
+    std::vector<int> start_ours;
+    bool start_ours_on = false;
     // W3-HOLD H5: the counter counterfactuals of `turns` (above); null unless "develop_alt" is on with lazy alternatives
     // (MTG_DUEL_ALT_LAZY, default on) -- then a returned counter falls back to the H3 struck model.
     std::shared_ptr<const ForecastCounterAlts> ctr;
@@ -1320,6 +1332,30 @@ void ApplyForecastRemovals(GameState& st, const std::vector<ForecastRemoval>& re
 // DUEL HIDDEN HAND H3: the hand entries (dest 4..7) of `removed`, applied to the forecast side's state `st` after its
 // determinisation. By number, else by name (a sample's copy of the same card). Pure state edit, no triggers.
 void ApplyForecastHandEdits(GameState& st, const std::vector<ForecastRemoval>& removed);
+// S9FIX CYCGAP (Gap B): THE ADDITION COUNTERFACTUAL. The forecast is played once, before our turn, against the board we
+// had then, so a permanent our line adds during the turn being searched (Unpredictable Cyclone) is on no forecast board:
+// no forecast turn can remove it (Force of Vigor, Oblivion Ring, Calming Verse, Parallax Wave + Opalescence), and every
+// line keeps it through the opponent's turns (set9 S9__Cyclone__EE__01 seq 70-71: cast tapped out into a Calming Verse;
+// the Gap D end-step-walk "wins" of S9__EE__Cyclone__01 seq 32-36 and three other games). With an eligible addition on
+// the line, RemovalCounterfactual reads the forecast REPLAYED with it projected into the forecast side's state from the
+// round it entered (`at`), through the same set-keyed cache as the land / hand counterfactuals, so the forecast side's
+// own engine may answer it and its hits (ForecastHit) reach the line. Eligible (FcAddEligible): ours, nontoken, nonland,
+// PRINTED noncreature and not an Aura -- the mirror of ForecastAlt's noncreature scope (a creature we add already
+// fights the forecast's attackers in the lookahead's own combat; an Aura goes with its host). Stated approximations:
+// the round an addition entered is read from Permanent::entered_this_turn at the crossing (true: our turn just played,
+// at = k; false: an earlier turn, at = 1 -- exact for k <= 2, the forecast horizon's last round may date a permanent
+// added in round 2 to round 1); a line with an addition reads no H5 counter replay (as a land counterfactual).
+// A model completeness fix: DEFAULT ON (MTG_DUEL_FC_ADD_CF, heurarm DUEL_FC_ADD_CF; =0 -> the forecast as made).
+bool FcAddCfOn();
+bool FcAddEligible(const Permanent& p);
+// One permanent of player `me` as the other side sees it: Snapshot's per-permanent projection (controller / owner 1,
+// projection number, baked characteristics).
+PubPerm SnapshotPerm(const GameState& s, const Permanent& p, int me);
+// A 24-bit hash of everything a projection carries into the forecast side's state (ForecastRemoval::pos for dest 8).
+int FcAddKey(const Permanent& proj);
+// Put every dest-8 entry of `adds` whose round is `at` onto the forecast side's battlefield `st` (player 1 = us there),
+// then re-apply its type statics. No enter triggers (the permanent is projected, as Project does). Returns the count.
+int InsertForecastAdditions(GameState& st, const std::vector<ForecastRemoval>& adds, int at);
 // MTG_DUEL_HAND_CF (DEFAULT ON; =0 = a discard leaves the forecast unchanged, the pre-route lookahead).
 bool HandCfOn();
 
