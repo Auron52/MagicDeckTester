@@ -39,3 +39,8 @@ and the existing fetch hold. Measure paired standard and 2HG games at
 the shipped play setting, replay all slower games at depth 8/unlimited
 budget, and run the oracle census. Keep the arm off if the complete
 proposal loses at the shipped setting.
+
+
+## Current-list name audit (2026-12-29)
+
+The current main-deck land names covered by the land-drop row are **Forest**, **Plains**, **Temple Garden**, **Dryad Arbor**, **Wooded Foothills**, **Windswept Heath**, **Razorverge Thicket**. The land drop and each land activation remain separate actions under the existing deck rules.

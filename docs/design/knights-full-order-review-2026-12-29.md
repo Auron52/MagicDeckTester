@@ -36,3 +36,8 @@ USER approval. The Contender condition is read at the main's start in
 the current rule; the earlier draft found no game lost to that reading,
 so this proposal retains it. Do not broaden the Knights clause in the
 shared `VialProvider` while implementing the unique ranks.
+
+
+## Current-list name audit (2026-12-29)
+
+The current main-deck land names covered by the land-drop row are **Plains**, **Unclaimed Territory**, **Secluded Courtyard**, **Tournament Grounds**. The land drop and each land activation remain separate actions under the existing deck rules.

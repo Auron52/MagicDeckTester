@@ -67,3 +67,8 @@ Not measured as a whole. The order needs the usual held-out A/B, every deck net 
 * m1/m2: add `MainPhaseOverride` returning Main2 for `aura_etb_tap_host`. Dorks and bodies keep the generic classifier, which already applies the haste pull through `HasteAccessThisTurn`. All of this is inert until `ClassifiesMainPhases()` is true (question 3).
 * No range is proposed. One might look necessary for Greaves (early for the unlock, late for payment), but it is not: the batch prepay settles payment jointly, and when it declines on an unlock plan, `ManaUnlockColorReserve` holds the payoff's colour.
 * **ENGINE LIMITATION (a defect under this deck's standing rule).** A plan carries one Equip per Equipment ("mutually exclusive per plan", Greaves card note). So the legal line "equip Greaves -> fresh Sage, tap for WWW, cast Bruna, re-equip Greaves -> Bruna ({0}, sorcery speed, repeatable), attack and gather" cannot be found at any budget. In P2 (Sage first) at d3 **b0**, the engine re-points Greaves only in main 2 and wins on T6; real play wins on T5 (5+20+10 vs 20). This caps what slots 4-5 can deliver: today the unlock lands Bruna a turn early, but she cannot attack that turn.
+
+
+## Current-list name audit (2026-12-29)
+
+The current main-deck Bruna card is **Bruna, Light of Alabaster**; the earlier tables abbreviate her name. The current main-deck land names covered by the land-drop row are **Bruna, Light of Alabaster**, **Skycloud Expanse**, **Seaside Citadel**, **Remote Farm**, **Razorverge Thicket**, **Boseiju, Who Endures**. The land drop and each land activation remain separate actions under the existing deck rules.

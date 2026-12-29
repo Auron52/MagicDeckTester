@@ -75,3 +75,8 @@ at depth 8 with unlimited budget and use non-clairvoyant checks where
 relevant. Include the remaining Selesnya mana-oracle life flags in that
 audit, separating cast sequence from payer tap choice. Submit the
 measured full list and fallbacks for USER review before enabling it.
+
+
+## Current-list name audit (2026-12-29)
+
+The current main-deck land names covered by the land-drop row are **Forest**, **Branchloft Pathway**, **Razorverge Thicket**. The land drop and each land activation remain separate actions under the existing deck rules.

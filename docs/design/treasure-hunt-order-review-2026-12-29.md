@@ -51,3 +51,8 @@ choices. This trial branch predates the landed batch-11 continuation
 repair, so final validation requires rebasing the isolated arm onto the
 current engine, then focused ordering/fallback checks and an oracle
 census before presenting the measured table for USER approval.
+
+
+## Current-list name audit (2026-12-29)
+
+The current main-deck land names covered by the land-drop row are **Reliquary Tower**, **Island**, **Saprazzan Skerry**, **Sandstone Needle**, **Cascade Bluffs**, **Fiery Islet**, **Temple of Epiphany**, **Frostboil Snarl**, **Steam Vents**, **Ferrous Lake**, **Lonely Sandbar**, **Forgotten Cave**, **Thundering Falls**, **Remote Isle**. Cycling lands retain their separate cycling actions; the land drop remains a distinct choice.

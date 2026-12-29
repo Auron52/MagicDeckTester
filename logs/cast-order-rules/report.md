@@ -1596,3 +1596,13 @@ Replenish and specifies a future/human God hardcast priority while
 retaining the USER-approved autonomous hardcast prune through turn
 eight. The complete action order and dormant hardcast slots await USER
 review; no current goldfish cast is enabled by the draft.
+
+## 100. Draft name inventory audited
+
+All 39 `draft_unreviewed` tracker rows now point to an existing review
+document and mention every current main-deck card name, including land
+names. Thirteen drafts gained current-list land inventories; the
+historical Bruna draft also gained the full printed Bruna name. The
+Vampires and Green Stompy tracker document pointers were repaired.
+This is a coverage audit, not USER review or validation. The active
+Coin Flip agent remains deferred, and Wildpair is not in this tree.

@@ -32,3 +32,8 @@ Review the complete table, especially the Memory Crystal / Semblance
 Anvil and Sprout Swarm / Whispers positions. After review, stage a
 Buyback-only default-OFF order, pin payable and draw-breakpoint cases,
 and measure paired standard and 2HG play with exact slower-game replays.
+
+
+## Current-list name audit (2026-12-29)
+
+The current main-deck land names covered by the land-drop row are **Island**, **Breeding Pool**. The land drop and each land activation remain separate actions under the existing deck rules.

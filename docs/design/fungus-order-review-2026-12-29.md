@@ -82,3 +82,8 @@ standard and 2HG games, work and CPU against the shipped provider;
 replay every slower searched game at depth 8 with unlimited budget and
 check non-clairvoyant cases. Then present the exact table and fallbacks
 with the results for USER review. No default changes before that review.
+
+
+## Current-list name audit (2026-12-29)
+
+The current main-deck land names covered by the land-drop row are **Forest**, **Hickory Woodlot**, **Ancient Tomb**. The land drop and each land activation remain separate actions under the existing deck rules.

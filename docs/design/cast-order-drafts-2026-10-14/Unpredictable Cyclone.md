@@ -53,3 +53,8 @@ m2* = report label; `uses_second_main=no`, so the phase filter never runs (TurnS
 * Ranks: LTP 1, Ponder 2, Brainstorm 3, Brainsurge 4 (distinct -- no within-tier key outside rituals), Song 15 (generic), Cyclone 17 = Curator 17, Street Wraith 25, Ulamog CH 26 / IG 27 / Emrakul 28. All four looks are ORDER-OPAQUE (`draw > 0`): the provider must set `OrderOpaqueCastsByRank() = true` or none of slots 1-4 binds.
 * New params: the Cyclone cycling-draw replacement (exile until shared type, free cast, rest to bottom); Street Wraith's life-cost cycling; Curator's cycle/discard scry; draw-N-put-back-2; LTP tutor -> shuffle -> third from top (do not use `tutor_to_top`, which sets `anti`); Emrakul's cast trigger "take an extra turn" (**no extra-turn support exists** -- no such param in cards.json), annihilator, the Ulamogs' cast triggers; Myriad Landscape's sac-search-two-basics (shuffles).
 * **ENGINE LIMITATION:** cycling is a `DigDraw`-class activation (TurnSolver.h:64), outside the cast rank; it must be sequenced after Cyclone resolves, and the exile + free cast is new information (a breakpoint). The land-first rule (TurnSolver.cpp:39661) blocks the conditional fetch position in Q3.
+
+
+## Current-list name audit (2026-12-29)
+
+The current main-deck land names covered by the land-drop row are **Mountain**, **Steam Vents**, **Blood Crypt**. The land drop and each land activation remain separate actions under the existing deck rules.

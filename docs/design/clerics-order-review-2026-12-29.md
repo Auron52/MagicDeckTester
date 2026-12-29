@@ -44,3 +44,8 @@ Measure paired standard and 2HG with only the full-order flag varied,
 replay every slower game at depth 8/unlimited budget, and run the
 oracle, scenario and viewer checks. Keep the full order off if it loses
 at the shipped setting; keep the existing watcher fix on in both arms.
+
+
+## Current-list name audit (2026-12-29)
+
+The current main-deck land names covered by the land-drop row are **Plains**, **Orzhov Basilica**, **Cavern of Souls**. The land drop and each land activation remain separate actions under the existing deck rules.
