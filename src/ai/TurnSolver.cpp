@@ -68261,7 +68261,8 @@ static bool PlainTapSourceForFold(const CardDefinition& d)
 {
     const CardParams& pr = d.params;
     if (pr.produces.empty() || !(pr.mana_rock || d.tmpl == CardTemplate::ManaDork)) { return false; }
-    return !IsScaledManaDork(d) && !pr.untap_target_land && !pr.untap_creature_cost.has_value()
+    return !IsScaledManaDork(d) && !pr.domain_mana && !pr.gy_land_exile_mana
+        && !pr.untap_target_land && !pr.untap_creature_cost.has_value()
         && !pr.untap_target_creature_cost.has_value() && !pr.self_untap_cost.has_value()
         && !pr.untap_enchanted_cost.has_value() && !pr.soulbond_grants_untap_self_cost.has_value()
         && !pr.untap_pump_cost.has_value() && pr.sac_for_mana_amount == 0

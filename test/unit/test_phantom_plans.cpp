@@ -174,6 +174,24 @@ TEST_CASE("phantom plans: a land untapper makes the snapshot pool unsafe as a ri
     CHECK(PPCasting(s, { "Seething Song", "Brainstorm" }) == off_n);
 }
 
+TEST_CASE("phantom plans: a domain mana dork can grow after an inert cast")
+{
+    PPSearched sp;
+    // Bloom Tender initially makes {R}{G} from Matron and itself. Casting the blue Sliver from Island
+    // adds {U} to its next tap, which can then fund Seething Song's {2}{R}. A bound taken from the
+    // starting board would count only three mana and incorrectly fold the pair as needing four.
+    GameState s = PPBoard({ "Island" }, { "Galerider Sliver", "Seething Song" }, { "Island" });
+    PPPut(s, "Goblin Matron", 30);
+    PPPut(s, "Bloom Tender", 31);
+    int off_n = 0;
+    {
+        PPArm off(heurarm::RITUAL_PHANTOM_FOLD, 0);
+        off_n = PPCasting(s, { "Galerider Sliver", "Seething Song" });
+    }
+    CHECK(off_n > 0);
+    CHECK(PPCasting(s, { "Galerider Sliver", "Seething Song" }) == off_n);
+}
+
 TEST_CASE("phantom plans: Needle Drop with no damaged target is folded; after damage it stays")
 {
     PPSearched sp;
