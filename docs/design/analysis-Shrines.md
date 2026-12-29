@@ -180,7 +180,11 @@ sweep says nothing about whether the search plays these seeds better or worse. P
 - **Turn menus too slow with a big hand** (9101, 9103, 9105, 9111, 9114). CPU on mtg.9 at the viewer's settings: 9103 T7 284 s, 9111 T6 87 s, 9114 T9
   28 s; the viewer gives up at 120 s. Cause: every cast order of every cast set was played out on a copy of the board (533,226 orders at 9103).
   Fix in the commit that adds this section: over 256 orders for one land choice, each cast set is listed once, in an order that makes every cast.
-  The player's own order still applies (`--cast-order`; the viewer always sends it). Not built, not timed.
+  The player's own order still applies (`--cast-order`; the viewer always sends it). Built replay on mtg.17 from the saved choice streams:
+  seed 9103 T7 returned the main-phase menu (`rc=70`, 200 displayed plans, 13,328 orders folded) in 36.88 wall seconds; seed 9114 T9 returned
+  (`rc=70`, 200 plans, 4,288 orders folded) in 9.08 seconds (`logs/shrines/replay_slow_menus17.log`, `menu{9103,9114}_17.out`). The earlier mtg.16
+  seed-9111 T6 replay took 36.95 wall seconds. These replays are below the viewer's 120-second timeout, but 9103 and 9111 still miss the
+  handoff's 20-second target, so the timing flag is not cleared.
 
 **Fixed:**
 
