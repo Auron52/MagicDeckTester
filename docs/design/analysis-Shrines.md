@@ -131,6 +131,20 @@ fold rarely applies because the lands have different names. eac49644a (integrato
 **Not done:** the prune on/off comparison and the Panglacial bucket comparison (both wait for mtg.9); seed 118's cause; seed 114's turn 2
 (83K units in one decision on mtg.7).
 
+## Prune comparison on the Aura-fix build (2026-12-29, `mtg.17`)
+
+`logs/shrines/cmp17.out`: 288/288 jobs, 24 matched seeds at each of depths 3 and 5, budget 20 ms, baseline profile present. The table gives mean billed units per game with each prune enabled (base) and disabled. All 24 depth-5 games won on the same turn in every arm. At depth 3, Grove trailing enabled won seed 2286 on turn 7 while disabled won on turn 8; the other 23 pairs tied. The depth-5 pair for that seed tied on turn 7. Thus no completed pair has a slower win with a prune enabled, so there is no slower-ON seed requiring the depth-8/budget-0 replay specified in the handoff.
+
+| Prune disabled | Depth 3 enabled / disabled units | Depth 5 enabled / disabled units | Differing digests, d3 / d5 |
+|---|---:|---:|---:|
+| Cast dominance | 23,304 / 36,947 | 40,769 / 56,116 | 4 / 6 |
+| Trigger | 23,304 / 23,293 | 40,769 / 43,945 | 1 / 3 |
+| Duplicate legend | 23,304 / 23,723 | 40,769 / 44,859 | 3 / 3 |
+| Grove trailing | 23,304 / 48,681 | 40,769 / 47,142 | 3 / 4 |
+| Greedy value bound | 23,304 / 23,241 | 40,769 / 40,769 | 0 / 0 |
+
+These are small paired samples, and billed units are not elapsed CPU. The trigger prune saved CPU at depth 3 despite near-identical billed units; the cast-dominance arm had more billed units but less CPU when disabled. Preserve the current default flags pending the held-out cost and quality check.
+
 ## Claude-play sweep
 - commit: `6abbc212b`
 - seeds: 9101-9116 games: 16
