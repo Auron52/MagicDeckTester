@@ -116,6 +116,8 @@
 
 - At 08:05 UTC the perf `src/main.cpp` compiler finished (build step 28/38). I resumed the paused fold/Heights mutant compiler with `kill -CONT 1916405` and verified state `R`; MemAvailable was about 3.7 GB. Both completion waiters remain active (`1114` perf build, `1657` mutant), and pilot PID `1908692` remains the only large engine process.
 
+- At 08:07 UTC the keep pilot reached all 40 baseline/combined pairs. Combined saved four win turns on three seeds (9, 26, 35), no slower wins, but billed units rose 8.4%; 38 curve-only pairs had three slower wins including the one-land T5→T8 seed 10, and 38 `min2` pairs had no win-turn changes. I interrupted engine PID `1908692` with SIGINT (exit 130, waiter cell `1323` closed) after 156/160 results because the four remaining jobs were extreme outliers only in the rejected/neutral arms. `analysis-Shrines.md` now records the complete paired data and trace mechanism. **Baseline profile stays shipped** pending fresh validation of combined and the pooled real-ms cost gate. Heavy engine lock is free; next run the profile-backed correctness gate when build memory permits, then cost and bucket amendment A/B.
+
 From the Claude session that analysed Cipher, Panglacial Ramp and Shrines. Written 20:20 UTC. Everything that session was running
 is stopped. Read `CLAUDE.md` first; its rules apply to you too.
 
