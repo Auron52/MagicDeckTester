@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 18:35 UTC. This is the current handoff; work is **not complete**.
+Updated 2026-12-29 18:40 UTC. This is the current handoff; work is **not complete**.
 The [original handoff](claude-to-codex-handoff-20261228.md) and the preserved
 [full dated history](codex-active-state-history-20261229-1502.md) retain all prior
 evidence and rulings. Historical PASS is never current-source PASS.
@@ -23,6 +23,22 @@ Only active-session timers/waiters/backup are verified; closed-host recovery is 
 Keep the turn active through all dependent stages. Never end merely because a job started.
 
 ## Current execution state (supersedes older chronological entries below)
+
+LATEST18:40: ordinary current-source bootstrap PGO CLOSED PASS. Actual native18254/
+completion2218 collected0 at18:39, recorded NATIVE-COMPLETION.json. Final typed
+DONE build0/verification0 and BUILD/SUPERVISION allzero, no abort. ROOT independently
+ran tightened closure utility (native55559 collected0): ROOT-CLOSURE SHA
+`a1c95397f9359091632399cda9eb8f80012559983f5c863416e9776882f8b255`.
+ALL424jobs/11068games complete;74receipts/8992traininginputs/2binaries/27nonempty
+profdata independently rehashed;15604guard samples/peak8633224KiB/ownedSwap0,
+881exact captured owned PID/start identities CLOSED. Protected USER/viewer observed
+live and untouched. Adapter kindsource-bootstrap-pgo: baseline generation only,
+formal_use=false. Source3e19/f2f9 remains clean/frozen. Keep allclosed evidence immutable.
+Now binding fresh Stage4 longtail config via prepared ROOT utility, native73357
+ACTIVE; this only captures inputs/resources/tail proof, no engine/watchers/activation.
+After actual successful binding, inspect config/acceptance, register three Curses
+watchers and release/run canonical Stage4 with fresh native completion waiter.
+Backup acknowledged same-goal Stage4 standby/file coverage. ROOT remains sole owner.
 
 LATEST18:28: canonical bootstrap training completed ALL424jobs/11068games at18:24.
 Instrumented training1726426 exited naturally; final profile-use PGO+LTO phase3/3
