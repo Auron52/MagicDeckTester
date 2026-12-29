@@ -39595,7 +39595,7 @@ PreventDamageProvider::TutorCandidates(const GameState& s, int controller, const
 // Vito/Dina pair below.
 static bool PdReviewedOrderOn()
 {
-    static const bool s_env = EnvOn("MTG_PD_REVIEWED_ORDER"); // DEFAULT OFF; =1 trials Q11-Q12
+    static const bool s_env = EnvOn("MTG_PD_REVIEWED_ORDER", true); // DEFAULT ON after paired validation
     return heurarm::Flag(heurarm::PD_REVIEWED_ORDER, s_env);
 }
 

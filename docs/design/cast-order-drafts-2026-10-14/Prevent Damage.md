@@ -138,3 +138,14 @@ No ranges: no card here trades its position for affordability.
 - Stale comments: DecisionProviders.h:471 still says "the cast-order DRAFT (MTG_PD_CAST_ORDER, default
   OFF): tutors, gain, drains, ...". The .cpp says "within a rank the search's plan order stands". It is
   hand order.
+## 8. Validated cast amendment (2026-12-29)
+
+The USER-approved Zenith-after-Tamanoa and searched Vito/Dina order is
+implemented behind `MTG_PD_REVIEWED_ORDER`, default ON. Its isolated
+four-arm pilot tied every win turn when only the cast order changed
+(300 standard and 150 2HG paired games); CPU ratios were 1.026 / 1.033.
+A disjoint 1,000-standard / 500-2HG order-only check also tied every
+win turn, with work ratios 1.003 / 1.004 and CPU ratios 1.038 / 1.013.
+The separate ALL_M2 phase trial remains OFF: exact depth-8 replay of
+standard gi210 still lost one turn. This batch carries the validated
+cast order only, leaving that phase repair for later.
