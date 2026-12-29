@@ -106,7 +106,35 @@ consistent, not non-monotone. Misread carrier, same as item 1.
 "World War Hulk #sch11" (chapter I's free cast at rank 1 = Ghalta; hand Archdruid, Ghalta, Hoof): no-win on world 0 at
 d4/rollout. It was then bound-cut by CannotBeat after that single no-win cell (best case 7/8 against the leader's 8/8), and
 the s7fix-vote no-win re-score (MTG_NCK_RESCORE_NW) only reaches fully scored candidates. Replay B re-ran the turn with the
-bound off: ITEM4_RESULT
+bound off. Stompy's R4 vote (rB/err.txt, `[nc-k] seed=10310001 T4`, rescored=5):
+```
+cand 1 {land= + 0:World War Hulk}        wt: 8 9 6 9 8 8 8 7      (played)
+cand 5 {land= + 0:World War Hulk #sch11} wt: nw 12 6 10 nw 8 8 9  (free Ghalta)
+cand 6 {land= + 0:World War Hulk #sch12} wt: 8 9 10 9 nw 8 11 9   (free Craterhoof)
+rescore cand 5 k=0 x4: 16 -> 16 ; rescore cand 5 k=4 x4: 16 -> 16
+```
+The no-win cells of the free-Ghalta line hold at 4x the budget, and the line is also slower than plain Hulk on the worlds
+where it wins. So this is **not a budget artefact**, and the bound re-score considered here would change nothing. Nothing
+was implemented for the bound.
+**Root cause: the freed Ghalta's puts are an unsearched put-all inside the search window.** A cast or Natural Order-put
+Ghalta carries a searched hold-back pin (TurnSolver post-pass ~65990: cast, named put, Call of the Wild put, Image copy).
+Chapter I's freed Ghalta carries none. PerformSagaFreeCast (SpellEffects.h ~75735; on wip/s8fix-wwh it is
+CastSagaFreedCreature) enters it with no etb_kx and no carrier, and nothing arms `g_ghalta_put_choice`, so the ETB
+(SpellEffects.h ~19961) takes its "unpinned = put all" branch. That is a fixed pick at a node with depth remaining, the
+shape the no-greedy rule forbids. Here it puts Archdruid AND Craterhoof on R4. Craterhoof's enter pump is spent on a
+non-lethal turn into EE's Wave / Opalescence board, so "free Ghalta" can only ever be scored as "free Ghalta that dumps the
+Hoof". That one forced option is why it reads below "Hulk without Ghalta". Holding the Hoof (mask over {Archdruid,
+Craterhoof}) is the option that was never offered.
+**Not fixed here (Saga resolution code is wip/s8fix-wwh's).** The fix: (1) a plan pin for the freed Ghalta's hold-back.
+Either extend the chapter-I axis (e.g. `Plan::saga_ch1_ghalta_hold`, installed beside ScriptedSagaCh1) or put a
+`Ghalta, Stampede Tyrant@GH<mask>#..` carrier on the Saga's cast action. (2) CastSagaFreedCreature wraps the freed
+creature's entry in `GhaltaPutChoiceScope(carrier)` when the freed card is Ghalta. The scope must be live where chapter I
+actually fires, i.e. at the DrainPendingSagaEnters call that runs it (EffectHandler.cpp ~465, TurnSolver ~89688 /
+~90961), not merely around the Saga spell's resolve. (3) TurnSolver emits the masks over
+`GhaltaHoldbackClasses(state, me, <Ghalta's hand index>)` for Saga plans whose chapter I names Ghalta, gated on
+OffersPutSubset as every other Ghalta route is. (4) NcK.h keys the pin. This is a play change, a completeness fix: no flag,
+no A/B needed to adopt it. **Repro:** S8__Stompy__EE__00 to R4. `World War Hulk #sch11 #<hold>` variants holding Craterhoof
+should appear in the vote, and the put-all variant should keep its current values.
 
 ## Files
 
