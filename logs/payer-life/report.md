@@ -596,3 +596,20 @@ cases, 3,917,745 assertions, 0 failed**.
 
 Session 5 (2026-12-28): `f593f3356`/`e9969d9b0` the shadow + checkpoint kind (measured, section 12.1); `a4306eb20` both
 deleted (no CPU saved), the oracle life reveal rule kept; section 12 + `make_cpu_manifest.py` / `cpu_compare.py`.
+
+## 13. USER default decision, 2026-12-29
+
+The USER chose **1v1-only** twice and added: "I don't want to leave something
+super slow just for 1v1" and "It can't be overly expensive." The goldfish CPU table in section 12.4
+and the unsuccessful exact speed work in sections 12.1-12.3 support taking the
+release out of goldfish. The branch now defaults
+`MTG_LINE_PAYER_LIFE_1V1_ONLY=1`; `=0` remains the release-everywhere
+comparison arm. The release's full work remains enabled under 1v1 observable
+rules, and the 1v1 trade guard still allows only strict dominance.
+
+**Landing gate still open:** measure paired CPU on representative 1v1 games
+after the 1v1 control-mode signal is integrated. The current
+`triad_rules_observable` test establishes routing and correctness for a
+focused 1v1-style board, not the runtime cost of full 1v1 play. Keep the
+USER's cost limit visible in that result; revise the held-pass work if it is
+too expensive before treating this default as validated for 1v1.

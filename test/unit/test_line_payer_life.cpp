@@ -67,8 +67,17 @@ Action LrCast(const GameState& s, const char* name)
 }
 struct LifeArmPin
 {
-    explicit LifeArmPin(int v) { heurarm::t_arm[heurarm::LINE_PAYER_LIFE] = static_cast<std::int8_t>(v); }
-    ~LifeArmPin() { heurarm::t_arm[heurarm::LINE_PAYER_LIFE] = -1; }
+    explicit LifeArmPin(int v)
+    {
+        heurarm::t_arm[heurarm::LINE_PAYER_LIFE] = static_cast<std::int8_t>(v);
+        // The original fixtures compare the release everywhere against the payer's own line.
+        heurarm::t_arm[heurarm::LINE_PAYER_LIFE_1V1_ONLY] = 0;
+    }
+    ~LifeArmPin()
+    {
+        heurarm::t_arm[heurarm::LINE_PAYER_LIFE] = -1;
+        heurarm::t_arm[heurarm::LINE_PAYER_LIFE_1V1_ONLY] = -1;
+    }
 };
 GameState LrBoard(int turn)
 {
@@ -280,10 +289,8 @@ struct OnlyOneVOnePin
 };
 }   // namespace
 
-TEST_CASE("life release: 1v1-only arm -- goldfish pays the payer's own line")
+TEST_CASE("life release: default 1v1-only arm -- goldfish pays the payer's own line")
 {
-    LifeArmPin pin(1);
-    OnlyOneVOnePin only(1);
     GameState s = LrBoard(4);
     LrPut(s, "Ancient Tomb", 1);
     LrPut(s, "Forest", 2);

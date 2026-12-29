@@ -87092,18 +87092,18 @@ static int AtkRelBetter(const GameState& orig_end, const GameState& alt_end)
 // payer's own (USER: "We need to make the tricky payment decision before we reveal the new cards").
 namespace liferel
 {
-// THE 1v1-ONLY ARM (MTG_LINE_PAYER_LIFE_1V1_ONLY, DEFAULT OFF = the release everywhere). A ready default flip for the
-// USER's pending decision (logs/payer-life/report.md section 5.1): the release costs +15..45% CPU on three goldfish decks
-// for no measurable win-turn gain, and the USER on the Tomb: *"not something urgent for goldfishing, but will be relevant
-// when we get to 1v1."* =1 runs the release (all its held passes) only under 1v1 observable rules
+// THE 1v1-ONLY ARM (MTG_LINE_PAYER_LIFE_1V1_ONLY, DEFAULT ON by USER 2026-12-29): the release costs
+// +19..24% CPU on three measured goldfish decks with no win-turn gain there. Run the release and all held
+// passes only under 1v1 observable rules
 // (triad_rules_observable, the signal LifeRelBetter's trade test and the attack release already read for 1v1; the
 // control-mode signal replaces it when 1v1 lands) and leaves goldfish with the payer's own line, byte-identical to
-// MTG_LINE_PAYER_LIFE=0 there. Not decided here: the USER owns the default.
+// MTG_LINE_PAYER_LIFE=0 there. =0 is the release-everywhere comparison arm. Measure representative 1v1 CPU
+// before landing: the USER specifically requires that this mode not become overly expensive.
 static bool On(const GameState& s)
 {
     static const bool v = EnvOn("MTG_LINE_PAYER_LIFE", true);   // DEFAULT ON; =0 disables
     if (!heurarm::Flag(heurarm::LINE_PAYER_LIFE, v)) { return false; }
-    static const bool only_1v1 = EnvOn("MTG_LINE_PAYER_LIFE_1V1_ONLY", false);   // DEFAULT OFF (USER's call); =1 1v1 only
+    static const bool only_1v1 = EnvOn("MTG_LINE_PAYER_LIFE_1V1_ONLY", true);   // DEFAULT ON; =0 release everywhere
     return s.triad_rules_observable || !heurarm::Flag(heurarm::LINE_PAYER_LIFE_1V1_ONLY, only_1v1);
 }
 static bool RolloutOn()
