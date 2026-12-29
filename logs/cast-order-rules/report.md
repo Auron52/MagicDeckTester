@@ -469,11 +469,38 @@ approval items in section 11 remain historical prototype evidence.
 |---|---|---|
 | Elves | USER-reviewed cheapest-first list exists, default OFF; Wellwisher uses the shared list ON | Root-cause the remaining unrecovered Elves games in `analysis-Elves.md`, amend the existing complete list and its payable ladder, measure, then present the amended list and default decision to the USER. |
 | Stompy Surprise, Panglacial Ramp | USER-approved orders already ON | Retain them; the prototype's conflicting moves buy no turns in either deck. |
-| Accomplished Alchemist | complete V2 order is built and measured, default OFF pending USER review; the separate Wild Growth-first toggle buys no measured game | Present the complete V2 order and the Wild Growth/Sprawl fallback together, not as a stand-alone two-card tweak. |
+| Accomplished Alchemist | complete V2 order was USER-adopted 2026-11-19 and is default ON (`MTG_AA_CAST_ORDER_V2`); the older `MTG_AA_CAST_ORDER` proposal remains OFF | Count V2 among the reviewed orders. Treat the separate Wild Growth-first toggle as a possible amendment to V2, not as the missing order. |
 | Unpredictable Cyclone | the earlier drafted order was reviewed, then superseded by the USER after its draw-turn result | Redraft the whole order if this deck is revisited; do not turn the old draft on for one Song/Curator case. |
 | Selesnya Lifegain | complete agent draft exists, never reviewed or adopted | Refresh that draft to one distinct rank per card and submit it for review. |
 | Walls, Buyback, Shades | no reviewed complete cast order identified in this stream | Draft complete per-deck orders; use the oracle cases to explain priorities and fallbacks. |
 | Beasts | a provider rank protects Kaheera before Warchief on Packleader boards, but no complete reviewed order in this stream | Draft the full order around that established interaction rather than layering a reducer-first rule over it. |
+| Soldiers | complete order is USER-approved and default ON (`MTG_SOLDIERS_ORDER`); the older `cast-order-rankings.md` adoption question is stale | Count the live order, then verify it against the all-deck completion standard. |
+| Bruna, Vampires | agent cast-order drafts exist and are default OFF (`MTG_BRUNA_ORDER`, `MTG_VAMPIRES_ORDER`); neither has USER review recorded in its source | Refresh each complete draft, validate, then submit for review when the deck is not under active work elsewhere. |
+| Donate | cast-order draft is default OFF; deck work is USER-paused | Defer until that work resumes. |
 
-Do the Elves order first. The other drafts are review work, not a reason to
-hold PHANTOM's independent validation or to keep the generic rule pass alive.
+This table lists the decks implicated by the generic-rule prototypes; it is
+not the coverage goal. The USER's goal is a complete, USER-reviewed and
+validated order for **every deck**. The live suite has 85 deck keys
+(`test/regression_cases.sh`); use the `--cast-order-report` inventory at
+`build/scratch/cast-order-rules/inventory-20261229/` as a triage input, then
+check the provider implementation, review record, validation and actual
+default for each. The durable 85-key tracker is
+`logs/cast-order-rules/order-coverage-2026-12-29.tsv`: 28 have a source-recorded
+reviewed order enabled but still need a completion-standard validation audit;
+one reviewed order is disabled (Elves); five are unreviewed drafts; four are
+known draft targets; Donate is deferred; and 46 still need a provenance audit
+before assigning a stage. These are **triage statuses, not completion counts**.
+Rank uniqueness alone cannot certify a full order:
+`ArrangeCastOrder` can implement one behind a tied rank report, and a unique
+rank report can describe an unapproved proposal. The older
+`docs/design/cast-order-rankings.md` also contains stale default statements
+(AA V2 and Soldiers are examples), so source and dated rulings take precedence.
+
+Defer decks undergoing substantial concurrent work: those agents may produce
+their own reviewed orders. Donate is known paused; additional active decks
+should be marked deferred as they are identified. Start with the disabled
+reviewed Elves order, then the unreviewed complete drafts and decks without
+an order. Investigate deeper residual payment problems after a deck's order
+has cleared review and validation. The other drafts are review work, not a
+reason to hold PHANTOM's independent validation or to keep the generic rule
+pass alive.

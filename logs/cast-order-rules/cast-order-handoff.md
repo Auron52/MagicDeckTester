@@ -74,3 +74,17 @@ and draft complete orders for decks that have none; stop spending time on small
 generic tweaks for unordered decks. Report section 15 inventories the affected
 decks and puts the currently disabled reviewed Elves order first. The current
 generic-rule branch is diagnostic only.
+
+The USER further clarified the end state on 2026-12-29: "The goal is a set of
+fully user reviewed and validated orders for each deck. For decks that have
+this it finally makes sense to dig deep into any remaining problems. Note
+that decks that are currently undergoing a lot of work should probably be
+left for later as they might get orders from the agents working on them."
+Report section 15 and `order-coverage-2026-12-29.tsv` now track all 85 active
+suite decks, with conservative provisional stages. Check the live provider and
+dated review record before trusting the older design summaries: AA V2 and
+Soldiers are both USER-adopted and default ON, contrary to stale text in
+`cast-order-rankings.md` and the former section 15. Defer substantial active
+deck work; Donate is known USER-paused. The only reviewed-but-disabled order
+found so far is Elves. Its remaining seven d8 slowdowns after the two proposed
+amendments are in `docs/design/analysis-Elves.md`; do not call it validated.
