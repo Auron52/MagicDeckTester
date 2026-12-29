@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 12:30 UTC. This is the short current-state index for
+Updated 2026-12-29 12:44 UTC. This is the short current-state index for
 [the original handoff](claude-to-codex-handoff-20261228.md), whose historical evidence
 and unresolved requirements remain authoritative. This workflow is **not complete**.
 
@@ -19,6 +19,53 @@ engine HOLD after completing development play/replay; its formal gate remains op
 No duplicate global owner, engine launch or shared push. ROOT holds the push lease.
 
 ## Running work and exact next transition
+
+**12:44 diagnostic wrapper review and allocator observation confirmed:** Exact
+harness lives in `codex-triple-gi67-diagnostic-20261229/harness-preparation/gi67.cpp`;
+isolated worktree `.claude/worktrees/triple-gi67-diagnostic-20261229-codex` atd889366f
+has a new imported-core target only. ROOT reviewed logical SetupGame/worker/default
+profile/no-spawns/d5b20/T8 route and requested fail-closed observer IO/dump failures,
+monotonic/RSS event stamps and actual kept-opener records before its bounded build.
+Existing core/import inventory115files SHAfb2fc65963114d517eee00f436b78d6f49973a776e458d146f728615314e9605
+pins bytes NOW, explicitly not retrospectively attested by the historical r4 archive.
+No core rebuild, baseline retry or diagnostic engine invocation yet.
+Backup independently reviewed the minimal runner; concrete empty-map/command-binding,
+release-reread, postcheck-DONE and lane-wait admission gaps are fixed. Outer lane now
+owns slot before runner begins; pre-exec14GiB checks therefore follow any queue wait.
+Exact5recipes and mandatory inputs/independently reviewed argv+env are required;
+original release bytes must remain unchanged. Native completion waiter must cover
+preflight exits as well as actual command termination. ROOT-RELEASE still absent.
+Actual nonengine prof.dump+jeprof PASS at12:40; receipt under allocator-probe/.
+Triple source review `codex-triple-a5-memory-source-review-20261229/ANALYSIS.md`
+4691feceadafdbd577bf85ca65211030c23beb84eb5a8824155868c168c93783
+pins existing pre-enumeration/parent-child/lazy pool/index/materialization suspects,
+not a proven culprit. Existing PREP census disables last-child moves; BF/PLANDOM/
+branch/dupe census disables lazy; avoid these in primary memory measurement.
+Primary reference scan --fetch PASS12:43: every new/modified reference protected on
+origin/autosave. Protected user benchmark/decks remain untouched.
+
+**12:38 exact gi67 diagnostic preparation, no retry launched:** ROOT resumed the
+same ACTIVE goal after the completed upkeep request. Previous goal turn was progress
+(UI committed/pushed and A5 failure preserved), not a verified wait. ROOT12:33 ownership
+AND separate two-hour events were audited12:35:06: all4agents and six exact global/
+oldPW/viewer identities live. NextROOT13:03:33/separate14:33:33. Existing same-Codex
+backup acknowledges first standby and review assignment; closed-host wake remains
+unavailable, so ROOT keeps the current turn active.
+Curses is preparing an isolated harness for the exact default-profile analyzer gi67
+path, and an isolated CMake target built through ./build.sh importing the frozen PGO
+core. Frozen W/S/canonical outputs remain untouched. Existing core archive/object
+hashes can be pinned now; absence of historical archive hashes must be disclosed.
+Triple agent separately reviews likely live allocation sites without source edits.
+ROOT verified jemalloc config.prof/opt.prof/prof.active are supported (all rc0/true)
+in a tiny nonengine process. Sampled live heap dumps are the proposed observation,
+not a broad census switch that changes lazy enumeration. No engine execution yet.
+ROOT created `build/scratch/codex-triple-gi67-diagnostic-20261229/` with byte-identical
+A5 guard/supervisor/blocked-child copies and a one-attempt run.py. It refuses reuse,
+requires explicit reviewed input/recipe hashes and exact logical game identity, uses
+one actualCPU20/smalllane1/cap8/fresh14/floor6 and inherited pressure/swap policy.
+ROOT-RELEASE is absent; harness/build/runtime review and actual fresh admission still
+required. A5 failed outputs/history and future-PW-success condition remain unchanged.
+Inherited oldPW advanced throughgi979; no stage4.done, no signal/restart/retuning.
 
 **12:30 A5 FAILED/CLOSED/PRESERVED; exact memory diagnosis next, no blind retry:**
 Actual12:24:15.851627 RESOURCE.ABORT was solely ownsessionRSS+swap>=8GiB:
