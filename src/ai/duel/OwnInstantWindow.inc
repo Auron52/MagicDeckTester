@@ -321,8 +321,8 @@ std::vector<std::string> EotTypecycleFinds(const GameState& g, const CardDefinit
     }
     else
     {
-        for (const std::string& nm : RankedTutorCandidates(ResolveProvider(g), g, 0, TypecyclingTutorParams(cyc.params)))
-        { if (std::find(out.begin(), out.end(), nm) == out.end()) { out.push_back(nm); } }
+        // S8 stompy item 2: library-order-free (OrderFreeTutorNames, OpponentResponses.cpp): the index is the choice.
+        out = OrderFreeTutorNames(g, 0, TypecyclingTutorParams(cyc.params));
     }
     if (out.empty()) { out.push_back(std::string()); }
     return out;
