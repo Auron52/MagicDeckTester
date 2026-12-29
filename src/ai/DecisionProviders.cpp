@@ -17807,6 +17807,11 @@ bool TreasureHuntProvider::ShouldCastDrawEngine(const GameState& s, int controll
 }
 
 // ---- TreasureHuntProvider::LandDropAfterDrawEngine: draw engine before the land drop (depth 0) ------
+static bool THHoldThroesOn()
+{
+    static const bool on = EnvOn("MTG_TH_HOLD_THROES"); // DEFAULT OFF; isolated completion of the reviewed land rule
+    return heurarm::Flag(heurarm::TH_HOLD_THROES, on);
+}
 // The depth-0 half of the deck's land rule (the USER's "don't play a land BEFORE TH/Throes; the
 // after-play is a search decision", docs/design/th-keep-model-overmulligans-th-hands.md). When a
 // Treasure Hunt in hand is castable from the board's mana WITHOUT the drop and no enabler is out --
@@ -17832,7 +17837,8 @@ bool TreasureHuntProvider::LandDropAfterDrawEngine(const GameState& s, int contr
     for (const Card& c : s.players[controller].hand)
     {
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
-        if (!d || (d->tmpl != CardTemplate::DrawUntilNonland && d->params.cascade_max_mv <= 0)) { continue; }
+        if (!d || (d->tmpl != CardTemplate::DrawUntilNonland
+                   && !(THHoldThroesOn() && d->params.cascade_max_mv > 0))) { continue; }
         if (avail.CanPay(d->card.m_mana_cost)) { return true; }
     }
     return false;
