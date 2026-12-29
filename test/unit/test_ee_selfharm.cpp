@@ -18,6 +18,7 @@
 #include "ai/duel/DuelProviders.h"
 #include "ai/duel/EnchantedEveningDuel.h"
 #include "cards/CardDatabase.h"
+#include "core/EnvFlags.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
@@ -173,7 +174,10 @@ TEST_CASE("set6 C (3): an exact tie between the pass and exiling our own Presenc
     }
     {
         ArmScope arm(0);   // the control arm: the old order, the activation first and the first verified kill
-        CHECK_FALSE(prov.IdlePassBeforeBackTier(ShBoard(7, &prov, true)));
+        // The pass-before-back-tier switch is shared with the Wave attack-forfeit order (s8fix-eefov item 4,
+        // MTG_EE_WAVE_ATTACK_BACK, default ON), so with the self-harm arm off it follows that lever. The self-harm
+        // plan itself is no longer in the back tier, which is what the pick below checks.
+        CHECK(prov.IdlePassBeforeBackTier(ShBoard(7, &prov, true)) == EnvOn("MTG_EE_WAVE_ATTACK_BACK", true));
         const TurnSolver::Plan pick = TurnSolver::SolveWithLookahead(ShBoard(7, &prov, true), true, 1, 15);
         CHECK(WaveTargetOf(pick) == kPres);
     }
