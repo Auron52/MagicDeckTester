@@ -1116,3 +1116,33 @@ won six standard and three 2HG games earlier, none later, in 1,000 and
 remains default ON; this verdict applies to the current list, not its
 older v1/v2 variants. See
 `docs/design/kitty-equipment-order-current-validation-2026-12-29.md`.
+
+## 55. Anti-Lifegain: approved completion pilot neutral
+
+The isolated branch's `MTG_AL_TUTOR_LAND_ORDER` (Q85-Q87) pilot compared
+500 standard and 250 2HG paired games, with the experimental generic
+cast-order prototype held OFF in both arms. All 750 win turns tied.
+Search-unit ratios were 0.99999 and 1.00012, so the two newly approved
+positions are play-neutral in this sample. Logs and per-game outcomes
+are in `build/scratch/antilife-order-current/`. Current-source paired
+validation remains owed before the tracker can move to validated.
+
+## 56. Mirrorwing: separate approved positions piloted
+
+The isolated 2×2 pilot used 300 standard and 150 2HG paired seeds with
+the experimental generic cast-order prototype OFF. Anger-before-Oracle
+(Q112) moved no win turn against the existing order. Gold Rush after
+Fists (Q113) moved standard game index 80 from T4 to T5, both alone and
+combined with the Anger change; 2HG had no moved turn. Gold Rush's
+switch remains default OFF. Exact-seed higher-depth replay is queued;
+the validation verdict waits for it and then a current-source check.
+Artifacts: `build/scratch/mirrorwing-order-current/`.
+
+## 57. Jumbo Cactuar: approved full order pilot
+
+The isolated full-order switch, with the generic prototype OFF in both
+arms, had no moved win turn in 500 standard pairs and one T4-to-T3
+improvement with no later win in 250 2HG pairs. Search work rose 2.1%
+and 1.1% respectively. This supports keeping the reviewed default-ON
+order while a current-source larger check remains owed. Artifacts:
+`build/scratch/jumbo-order-current/`.
