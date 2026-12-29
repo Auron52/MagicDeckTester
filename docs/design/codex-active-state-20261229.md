@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 06:02 UTC. This is the short current-state index for
+Updated 2026-12-29 06:11 UTC. This is the short current-state index for
 [the original handoff](claude-to-codex-handoff-20261228.md), whose historical evidence
 and unresolved requirements remain authoritative. This workflow is **not complete**.
 
@@ -88,6 +88,20 @@ every slower case recovered at b80/b320/d8b0, and per-deck aggregate net<=0.
 Final profile-backed Codex sweeps, per-deck 24K5c2, miner/labels/GT/viewer gates,
 registration/PGO lineage, landing/push and PRIMARY viewer verification remain owed.
 FiveColour existing apparatus stays pinned unless a demonstrated defect requires work.
+
+Formal-pool read-only review found and corrected a stdout parser hole in the
+ROOT-owned verify_pool.py: indented duplicate/foreign rows, partial digests and
+missing accounting tails now fail. Thirty engine-free cases PASS; immutable2338
+component verifier is unchanged and prior pool verifier is archived. At activation,
+pin updated verifier plus imported verifier and complete intended inventories.
+Generated component reports require verified links/copies of the SAME whole-pool
+out.txt into component directories; their local manifests remain filtered. Do not
+launch separate component batches. Prepared settings match historical jobs.
+Independent read-only recheck matched the frozen main.cpp grammar and all30
+acceptance/rejection outcomes and reasons. Pool verifier SHA256:
+`968637a1018aee25e1ff9c3a10ca1497767df5edf7b73fd0afc3e379a2c1fafe`.
+ROOT06:03:33/global06:04:11 timer events inspected; ownership stays ACTIVE.
+Training reached969 records by06:09:13 with two busy workers/no guard reasons.
 
 ## Completed evidence and limits
 
