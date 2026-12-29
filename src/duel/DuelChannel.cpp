@@ -1574,6 +1574,17 @@ std::string ForecastHitsLog(const ForecastTurn& ft)
     return n == 0 ? std::string() : " hit=" + std::to_string(n);
 }
 
+namespace
+{
+// S9FIX-EECYC item 2 (DuelChannel.h Apply): the reply carries the sender's permanents our replayed triggers removed.
+// DEFAULT ON (a rules fix: those triggers' effects were lost); =0 = the int13 life-only reply.
+bool ReplyLeavesOn()
+{
+    static const bool env = EnvOn("MTG_DUEL_REPLY_LEAVES", true);
+    return env;
+}
+}  // namespace
+
 bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>* log, std::vector<Msg>* reply,
            int sender_life)
 {
@@ -1600,6 +1611,11 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
     }
     std::vector<int> stolen_before;
     for (const Permanent& p : s.battlefield) { if (StolenHere(p)) { stolen_before.push_back(p.card.m_number); } }
+    // S9FIX-EECYC item 2 (DuelChannel.h Apply; MTG_DUEL_REPLY_LEAVES, DEFAULT ON): the sender's permanents here before
+    // the replay, so what our own triggers do to them during it goes back in the reply (below).
+    const bool reply_leaves = reply != nullptr && ReplyLeavesOn();
+    ForecastBase reply_base_perms;
+    if (reply_leaves) { reply_base_perms = ForecastBaseOf(s); }
     std::vector<int> announced;   // G1-F3: Return sources already shown in this batch
     std::vector<int> handed_back;   // W3-CC: stolen permanents a BACK_TO_SENDER returned (no leave reply for them)
     for (const Msg& m : msgs)
@@ -1976,6 +1992,21 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
         {
             if (FindBf(s, num) >= 0 || std::find(handed_back.begin(), handed_back.end(), num) != handed_back.end()) { continue; }
             StolenLeaveMsg(s, num, *reply);
+        }
+    }
+    // S9FIX-EECYC item 2: OUR triggers in this replay that removed the sender's permanents (a returned Oblivion Ring's
+    // mandatory enters trigger exiling one, S9__EE__Cyclone__01 seq 165-176), and the sender's cards our exile held
+    // linked to a source of ours that left. The sender's state saw none of it (our permanents are vanilla projections
+    // there), and the next Project here would drop such an exile as a fizzle while the sender's view still shows the
+    // permanent. The kinds ForecastHitsSince keeps (the real Diff's leave kinds + Return); the sender applies them to
+    // its real permanents (ApplyOwnerLeave; a Return of a card it already returned does nothing).
+    if (reply_leaves)
+    {
+        for (const ForecastHit& h : ForecastHitsSince(s, reply_base_perms, /*after_combat=*/false))
+        {
+            Msg m{ h.kind, h.number, h.amount, "" };
+            m.link = h.link;
+            reply->push_back(std::move(m));
         }
     }
     // WP7: the replay's effect on the sender (Vito / Dina drains), back to the sender in the same exchange.
@@ -4262,6 +4293,13 @@ bool LaOppHoldBackOn()
     static const bool env = EnvOn("MTG_DUEL_LA_OPP_HOLDBACK", true);
     return heurarm::Flag(heurarm::DUEL_LA_OPP_HOLDBACK, env);
 }
+// S9FIX-EECYC item 1: the forecast side's attack library triggers in our lookahead (DuelChannel.h LookaheadAttackMill).
+// DEFAULT ON (a model correction: a mandatory trigger the lookahead skipped); =0 = the int13 lookahead.
+bool LaAttackMillOn()
+{
+    static const bool env = EnvOn("MTG_DUEL_LA_ATTACK_MILL", true);
+    return env;
+}
 // THE MIRRORED SCRATCH STATE of the forecast side's notional combat (moved out of LookaheadOpponentCombatImpl unchanged,
 // so the hold-back above can read the board as it declares): the opponent's projections as player 0 (the attacker), our
 // public board baked as player 1. Our projections get a second offset so their numbers cannot collide with the
@@ -4318,6 +4356,38 @@ std::vector<int> LaMirrorAttackers(const GameState& t)
     return atk;
 }
 }   // namespace
+
+int LookaheadAttackMill(GameState& s, const std::vector<Card>& attackers)
+{
+    // A projection's name ends " (opp)" and has no definition; its trigger is the printed card's. The by-name lookup is
+    // memoised per thread by the name's hash (this runs on every notional combat of every rollout).
+    thread_local std::vector<std::pair<std::uint64_t, int>> s_count_of;
+    auto count_of = [](const Card& c) -> int
+    {
+        if (const CardDefinition* d = CardDatabase::Instance().LookupCached(c))
+        { return d->params.attack_exile_defender_top; }
+        const bool memo = c.m_name_hash != 0;   // an unhashed name is never memoised (0 is no key)
+        if (memo) { for (const auto& [h, n] : s_count_of) { if (h == c.m_name_hash) { return n; } } }
+        std::string nm = c.m_name.str();
+        if (nm.size() > 6 && nm.compare(nm.size() - 6, 6, " (opp)") == 0) { nm.resize(nm.size() - 6); }
+        const CardDefinition* d = CardDatabase::Instance().Lookup(nm);
+        const int n = d != nullptr ? d->params.attack_exile_defender_top : 0;
+        if (memo) { s_count_of.emplace_back(c.m_name_hash, n); }
+        return n;
+    };
+    int total = 0;
+    Player& me = s.players[0];
+    for (const Card& c : attackers)
+    {
+        const int n = count_of(c);
+        for (int k = 0; k < n && !me.library.empty(); ++k)
+        {
+            s.exile.push_back(me.library.DrawTop());   // the real channel's ExileTop (Apply), on our library
+            ++total;
+        }
+    }
+    return total;
+}
 
 static bool LookaheadOpponentCombatImpl(GameState& s);
 bool LookaheadOpponentCombat(GameState& s)
@@ -4651,6 +4721,19 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
                           }), atk.end());
             }
             ++cfg.calls;
+            // S9FIX-EECYC item 1 (LookaheadAttackMill; MTG_DUEL_LA_ATTACK_MILL, DEFAULT ON): its attackers' "whenever this
+            // attacks" library triggers resolve against OUR library at the declaration, before our Wave response below
+            // (CR 508.1m / 603.3: the trigger is on the stack before we get priority, so exiling the attacker in response
+            // does not stop it -- the real channel's order, DuelRunner's BlockHook). A stated approximation: an attacker
+            // our after-attackers reaction (walk.AfterAttackers above) already removed does not trigger here.
+            if (LaAttackMillOn() && !atk.empty())
+            {
+                std::vector<Card> declared;
+                for (const int i : atk) { declared.push_back(t.battlefield[static_cast<std::size_t>(i)].card); }
+                const int milled = LookaheadAttackMill(s, declared);
+                if (la_tr && milled > 0)
+                { std::fprintf(stderr, "[la-trace]   attack mill %d (our library %zu)\n", milled, s.players[0].library.size()); }
+            }
             // RESPONSE (cfg.respond): our Parallax Wave's fade counters may exile attackers before we block.
             int wave_left = 0;
             // WAVE RETURNS (WP14a; DuelChannel.h t_leaf_waves): our Waves (counters, and the attackers each holds in our

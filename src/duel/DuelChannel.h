@@ -337,6 +337,13 @@ std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vecto
 // true total and the reply is measured from it. Nothing is counted twice: the sender's own state saw none of these
 // triggers (its copies of the owner's permanents are vanilla projections), and a Life message's events are replayed
 // once, as before.
+// S9FIX-EECYC item 2 (MTG_DUEL_REPLY_LEAVES, DEFAULT ON, =0 = life-only replies as before): the reply also carries what
+// those triggers did to the SENDER's PERMANENTS -- each of its projections here that the replay destroyed, exiled
+// (linked to our source when "until it leaves"), bounced, tucked or sacrificed, and each of its cards our exile held
+// linked to a source of ours that left (Return) -- the Diff kinds ForecastHitsSince keeps. S9__EE__Cyclone__01 seq
+// 165-176: Cyclone's Toxic Deluge killed our Parallax Wave, its "dies" message returned our Oblivion Ring here, and the
+// returned O-Ring's mandatory enters trigger exiled Cyclone's Unpredictable Cyclone in OUR state only; the next Project
+// then dropped that exile as a fizzle (the view still showed the Cyclone), so the trigger did nothing in the game.
 // Sweep 2 Merfolk G1-F3: the owner-side display line for a Return's source leaving (Msg::left_*), as Apply emits it.
 std::string LeftSourceLine(const Msg& m);
 inline constexpr int kNoSenderLife = -(1 << 30);
@@ -1497,6 +1504,15 @@ struct LookaheadCfg
 inline thread_local LookaheadCfg t_lookahead;
 // The hook (core/DuelHooks.h): false iff player 0 lost in the combat.
 bool LookaheadOpponentCombat(GameState& s);
+// S9FIX-EECYC item 1 (logs/duel/s9fix-eecyc.md; MTG_DUEL_LA_ATTACK_MILL, DEFAULT ON, =0 = the int13 lookahead): the
+// forecast side's declared attackers in a notional turn of OUR lookahead (`attackers`: their cards, projected names
+// "<name> (opp)" included) fire their "whenever this attacks, defending player exiles the top N cards of their library"
+// triggers (CardParams::attack_exile_defender_top; Ulamog, the Ceaseless Hunger) against OUR library in `s` (player 0
+// = us): the top N go to exile, as the real channel's ExileTop does on the owner's real library. An emptied library
+// loses at our next draw (the rollout's own deck-out). Before this the lookahead resolved the attack's damage only, so
+// a Parallax Wave exiling Ulamog in our main phase tied passing and letting it attack (S9__EE__Cyclone__02 seq 84-92,
+// S9__Cyclone__EE__02 seq 125-131: EE was decked). Returns the number of cards exiled.
+int LookaheadAttackMill(GameState& s, const std::vector<Card>& attackers);
 
 // Prepare a freshly set-up goldfish state for a duel (3.3): the pool opponent's library and hand removed, its land
 // turn and spawns off, our own death live, blocking armed (the attacker's lookahead models the defender with RulePlan).

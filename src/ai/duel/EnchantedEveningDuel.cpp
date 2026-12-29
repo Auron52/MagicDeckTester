@@ -1162,12 +1162,21 @@ void EnchantedEveningDuel::DuelResponseMenu(const duelresp::MenuCtx& c, std::vec
     {
         // M1: exile these attack-trigger threats before attackers are declared. Once Emrakul attacks its annihilator
         // trigger exists even if it leaves, and Kalonian Hydra has already doubled its team's counters.
+        // S9FIX-EECYC item 1: the list is read from the card's params (annihilator, attack_double_team_counters,
+        // attack_exile_defender_top), so Ulamog, the Ceaseless Hunger is here too. Its "exile the top 20 of
+        // defending player's library" trigger resolves before the declare-attackers window, so exiling it there
+        // (the only Wave option this menu used to give it) was too late: S9__EE__Cyclone__02 r6 seq 91-92 and
+        // S9__Cyclone__EE__02 r8 seq 125-131 were both decided by that mill. Menu addition only; pass stays.
         for (const Permanent& q : act.battlefield)
         {
             if (q.controller_index != act.active_player_index || !CreatureNow(q)
                 || !FadeExileTargetLegal(act, q, 1)) { continue; }
             const std::string name = q.card.m_name.str();
-            if (name != "Emrakul, the Aeons Torn" && name != "Kalonian Hydra") { continue; }
+            const CardDefinition* qd = DefOf(q);
+            const bool attack_trigger_threat = name == "Emrakul, the Aeons Torn" || name == "Kalonian Hydra"
+                || (qd != nullptr && (qd->params.annihilator > 0 || qd->params.attack_double_team_counters
+                                      || qd->params.attack_exile_defender_top > 0));
+            if (!attack_trigger_threat) { continue; }
             for (const OwnWave& w : waves)
             {
                 const std::vector<int> target{ q.card.m_number };
