@@ -1,21 +1,25 @@
 # Claude → Codex handoff: deck landings
 
-## Ownership audit and baseline continuity prepared — 2026-12-29 03:50 UTC
+## Active ownership; baseline continuity reviewed — 2026-12-29 04:06 UTC
 
-Global03:44:11 event audited03:47:45 after compaction/tool delay: goal ACTIVE; owner/Curses
-fallback/heldseed3 running; exact global/PGO/training/oldPW/viewer/backup PIDs nonzombie and
-starttimes unchanged. Current Windows52427856236 PASS/current-source identity retained.
-Inherited PW latestgi820 remains active; RSS5.38GiB/MemAvailable15.48GiB at audit. Training
-unadmitted, baselineactivation absent. Nextglobal04:04:10/separate2h05:04:10; PGO04:07:12/
-04:37:12. Backup30ffc5e9c independently records currentWindowsPASS and coverage. Verified
-native1516145/relay524 remains active; no verified closed-host wake guarantee.
+Global04:04:11 event delivered by direct active-cell poll553 and audited04:05–04:06: goal
+ACTIVE; owner/Curses fallback/heldseed3 running; exact global/PGO/training/oldPW/viewer/backup
+PIDs nonzombie and starttimes unchanged. Current Linux5934/5934 and Windows52427856236 PASS
+remain valid. Inherited PW latestgi834/RSS4.71GiB; fresh~16.18GiB, trainingunadmitted and
+baselineactivation absent. Preserve absolute oldPW natural-end gate. Backup71dca1b58 pushed.
+Nextglobal04:24:11/separate2h05:04:11; PGO04:07:12/04:37:12. Poll553 actually delivered45s
+status notifications and returned OWNER_INSPECT_NOW on the native timer; replacement555 is
+verified live. ONLY silent old toolrelay524 closed; native1516145 and all timers/jobs unchanged.
+Durable read-only snapshot helper: continuity scratch/status_snapshot.py. No closed-host guarantee.
 
-Unstarted baseline continuity.py now prepares separate watch/completion processes across the
-three serial decks. Per-deck exact process.json PID/starttime/argv/cwd, nonzombie/death checks,
-phase+completion changes and 30min/separate2h timers are required; activation pins the recipe
-and both live watcher identities. Nothing armed, activated or run. Only baseline scratch recipe
-preparation changed; frozen source/assets/bootstrap-r3 recipes remain untouched. Final baselines,
-formal quality/cost, Codex-play, GT and landing remain owed. Curses reviewing continuity recipe.
+Unstarted baseline continuity.py independent review is clean after correcting atomic publication,
+strict integer-zero DONE checks, preserved identity receipts and process-exit races. Runner will
+exclusive-intent+atomically publish actual /proc self identity before preflight/engine; separate
+watch/completion pin receipt bytes, live argv/cwd, exact PID/starttime, phase/complete events and
+30min/separate2h status. Neither is armed; activation/allocation absent. Only unactivated baseline
+scratch recipes changed; frozen source/assets/bootstrap-r3 recipes remain untouched. Reviewed
+baseline resource budget/cache follow-up pending; final baselines/formalquality/cost/Codex-play/
+GT/landing remain owed. No baseline, formal pool or release helper executed.
 
 ## Current linear Windows PASS; verified relay — 2026-12-29 03:42 UTC
 
