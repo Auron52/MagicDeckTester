@@ -32,6 +32,7 @@
 #include "ControlSched.h"              // ctrl_log_cards: the [ctrl-sched] log (read-only; inert unless armed)
 #include "ControlInject.h"             // ctrl_inject's zero_toughness lock (GameState::ctrl_zt; inert when 0)
 #include "Ward.h"                      // W3-TRIG E28: ward settled at the targeting effects' resolution
+#include "LifeFloor.h"                 // set8 floor: damage to a player meets a damage life floor (Elderscale Wurm)
 #include "CtrlPerms.h"                 // control-mode v5 Q5: our permanents as objects (inert at ctrl_perms == 0)
 #include "DuelHooks.h"                 // duel-side switches (t_land_life, t_vexing_defender); false outside a duel
 #include "DuelResponseHooks.h"         // S1 inline-trigger descriptors (null outside a duel real turn)
@@ -25645,7 +25646,7 @@ inline bool DealPermanentAbilityDamage(GameState& s, int controller, const CardD
                                  self ? amount : 0, self ? 0 : amount, 0, d.card.m_name.str().c_str()); }
         else
         {
-            LoseLife(s, self ? controller : 1 - controller, amount);
+            lifefloor::LoseLifeToDamage(s, self ? controller : 1 - controller, amount);   // set8 floor (core/LifeFloor.h)
             if (!self) { s.opponent_lost_life_this_turn = true; }
             s.MarkPlayerDealtDamage(self ? controller : 1 - controller, amount);   // Needle Drop's damaged-this-turn: ANY damaged player
         }

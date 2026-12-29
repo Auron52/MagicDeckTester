@@ -1494,6 +1494,14 @@ void CardDatabase::RebuildInternedIndex()
         if (cp.doubles_counters)           { m_has_counter_doubler = true; }
     }
 
+    // The largest damage life floor (Elderscale Wurm's etb_life_floor) over every loaded card; see MaxDamageLifeFloor().
+    m_max_damage_life_floor = 0;
+    for (const auto& kv : m_cards)
+    {
+        if (kv.second.params.etb_life_floor > m_max_damage_life_floor)
+        { m_max_damage_life_floor = kv.second.params.etb_life_floor; }
+    }
+
     // PER-DEFINITION creature-enter-watcher flag. Unlike the whole-DB bools above this one is NOT a
     // gate -- cards.json holds every deck's cards at once, so a DB-wide "does any card watch
     // enters?" is ALWAYS TRUE and buys nothing (the trap the ETB-cascade note records). What earns

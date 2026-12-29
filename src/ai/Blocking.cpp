@@ -7,6 +7,7 @@
 #include "ManaPayment.h"            // AvailableManaPool, TapForCostShared (a regeneration shield's cost)
 #include "DuelDefenderModel.h"      // dueldef::ProjectionBaseDef (a projected fade-exile source's printed card)
 #include "HeuristicArm.h"           // EE fix F4: heurarm::EE_ANSWER_LOOP; CTRL_TRADE_CASCADE (the A/B arm)
+#include "../core/LifeFloor.h"      // set8 floor: the clock projection meets the defender's damage life floor
 #include <algorithm>
 #include <climits>
 #include <cstdio>
@@ -1876,8 +1877,8 @@ std::vector<int> IndicesOf(const GameState& g, const std::vector<int>& nums)
 int ProjectCombat(GameState& g, const std::vector<int>& atk_idx, int& lost)
 {
     lost = 0;
-    int& life = g.players[static_cast<std::size_t>(atk_idx.empty() ? 0
-        : 1 - g.battlefield[static_cast<std::size_t>(atk_idx[0])].controller_index)].life;
+    const int defender = atk_idx.empty() ? 0 : 1 - g.battlefield[static_cast<std::size_t>(atk_idx[0])].controller_index;
+    int& life = g.players[static_cast<std::size_t>(defender)].life;
     if (atk_idx.empty()) { return 0; }
     const Plan plan = RulePlan(g, atk_idx);
     int through = 0;
@@ -1906,7 +1907,9 @@ int ProjectCombat(GameState& g, const std::vector<int>& atk_idx, int& lost)
         for (std::size_t j = 0; j < bl.size() && j < o.b_dies.size(); ++j) { if (o.b_dies[j]) { dead.push_back(bl[j]); } }
         if (o.a_dies) { dead.push_back(a.card.m_number); ++lost; }
     }
-    life -= through;
+    // set8 floor (core/LifeFloor.h): the defender's damage life floor (Elderscale Wurm) holds its life at the floor, read
+    // before the deaths below (a floor creature that dies blocking still replaced this combat's damage: simultaneous).
+    life = lifefloor::LifeAfterDamage(g, defender, life, through);
     if (!dead.empty())
     {
         g.battlefield.erase(std::remove_if(g.battlefield.begin(), g.battlefield.end(), [&](const Permanent& p) {

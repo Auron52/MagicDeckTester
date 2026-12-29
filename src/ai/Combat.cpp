@@ -11,6 +11,7 @@
 #include "Blocking.h"              // control-mode replays only (GameState::ctrl_block)
 #include "../core/DuelResponseHooks.h"   // the duel after-blockers window (WP10a; null outside a duel side's real turn)
 #include "../core/DuelCensus.h"          // WP-S0: the duel priority-point census (logging only)
+#include "../core/LifeFloor.h"           // set8 floor: combat damage to a player meets a damage life floor
 #include <atomic>
 #include <cstdio>
 #include <limits>
@@ -998,7 +999,7 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
                 if (CreatureHasLifelink(p, state, &bs.lifelink)) { step_lifelink.push_back(dealt_total); }
                 power = 0;
             }
-            LoseLife(state, opp_idx, power);
+            lifefloor::LoseLifeToDamage(state, opp_idx, power);   // set8 floor: Elderscale's damage floor (core/LifeFloor.h)
             out.total_damage += power;
             dealt[k] += power;
             if (power > 0)
@@ -1358,7 +1359,7 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
             if (CreatureHasLifelink(p, state, &bs.lifelink)) { pending_lifelink.push_back(dealt_total); }
             power = 0;
         }
-        LoseLife(state, opp_idx, power);
+        lifefloor::LoseLifeToDamage(state, opp_idx, power);   // set8 floor: Elderscale's damage floor (core/LifeFloor.h)
         out.total_damage += power;
         if (power > 0)
         {
