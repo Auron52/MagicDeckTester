@@ -87,11 +87,22 @@ loss. This is a hand-ranking decision, separate from the cast order above.
 The paired held-out d3/d5 order test, order report, and slower-game traces
 are in `analysis-Donate.md`. The revised strict order moved d3 average win
 turn from 5.25 to 5.40 and d5 from 5.25 to 5.30, with no faster game and
-more search units. The user accepted keeping the tested order OFF for this
-landing and asked for a later review; no full-table review is recorded.
+more search units. The earlier claim that the user accepted leaving the order
+OFF is withdrawn (USER correction 2026-12-29). No full-table acceptance is verified.
+The order and its execution must be repaired to meet the deck's needs, then
+presented in full for USER review and validated; disabling it is not the resolution.
 The separate main-2-only trial remains OFF. In a current-source replay of the
 largest loss, its Island line was legal and recovered the T5 win at b200;
 at the normal b20 budget the two-phase search stopped at depth 1, preferred
 Swamp, and won T8. The strict order did not repair the paired losses. See
 `analysis-Donate.md` for the replay. This table remains the complete draft
 order for the later review.
+
+## USER correction — 2026-12-29
+
+"No such ruling ever exists. If the order you propose or I propose doesn't match our needs we should make it do so, not turn it off."
+
+The previous OFF-approval attribution was unsupported and is withdrawn. Keep the
+historical measurements as evidence, diagnose the losing sequences, and revise
+the full cast order and its execution. Full-order review and repair remain owed
+before Donate K17 generation resumes.

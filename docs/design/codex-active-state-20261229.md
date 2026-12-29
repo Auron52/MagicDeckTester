@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 08:46 UTC. This is the short current-state index for
+Updated 2026-12-29 09:01 UTC. This is the short current-state index for
 [the original handoff](claude-to-codex-handoff-20261228.md), whose historical evidence
 and unresolved requirements remain authoritative. This workflow is **not complete**.
 
@@ -57,7 +57,30 @@ separate09:04:11. Backup file-only relay664 verified08:34. Active-session only:
 the host's tested scheduling cannot resume this repository after conversation closure.
 ROOT must keep this turn active and execute dependent stages.
 
-**Current transition (08:44): Curses imported; Triple baseline LAUNCHED.**
+**Current transition (09:01): Triple baseline FAILED under its resource guard.**
+No retry or PW transition is released. Preserve the exact run, original activation,
+recipes and partial outputs. At08:59:09 guard sample3376 saw host memory PSI
+some/full avg10=0.9percent; owned tree490016KiB/swap0/free16,298,156KiB. The guard
+correctly stopped its owned session; no owned RSS/swap/floor breach or OOM is
+established. Typed failure DONE is driver125/product99/identity99 plus error;
+it is NOT a completed baseline. Both S watchers reported failure08:59:17 and
+naturally ended; actual runner/root/guard/analyzer are closed. ROOT relays1081/1085
+completed, progress1093 stops on DONE. Standby global-only674 verified-live/waited
+09:00:08 replaces671; do not expect old S watcher identities live. Current Curses
+sealed import remains valid. Root/global/protected oldPW/viewer continue live.
+ROOT must classify exact resource evidence and fresh conditions before proposing
+any next attempt; no blind restart, partial adoption or guard weakening.
+
+**USER correction (09:00): Donate order-OFF approval is unsupported and withdrawn.**
+Verbatim: "No such ruling ever exists. If the order you propose or I propose doesn't match our needs we should make it do so, not turn it off."
+ROOT corrected primary analysis-Donate and donate-cast-ability-order records.
+Full-order diagnosis/repair and USER review are unfinished and required before
+Donate K17 generation. Historical measured losses or implemented OFF default do
+not establish acceptance. Propagated verbatim to all3 agents. Cast-order approval
+confirmed for Cantrips/WildPair/PW/Curses/Triple; Coin/ModernAuras/Buyback/BloodSun
+full-order acceptance remains unverified rather than inferred from existing rules.
+
+**Historical launch (08:44), superseded by resource failure above.**
 Curses N2 read-only plan PASS da90931b28a8388562468119ef949f4d477d4f3f92030a493a04b30bef6820ba;
 actual import completed and independently reverified; sealed receipt
 57816efae58cdc5dc7de46ffef29574f17eed6e07f8f43f066149a271dd618c7.
