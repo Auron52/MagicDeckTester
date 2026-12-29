@@ -345,6 +345,11 @@ struct RespCtx
     // turn and GameOverCheck reads it against x_view_life (X's ViewLife at the turn start).
     int x_window_dmg = 0;
     int x_view_life = 0;
+    // s8fix-burn2 item 3b: the life Y PAID ITSELF in this turn's taken responses (a pain land's tap -- Waterlogged Grove
+    // paying a flashed Hexcatcher -- a shock, a Phyrexian pip): mirrored into X's real view at once (GenericWindow, after
+    // the real path) and taken off X's projection baseline before the turn's Diff, so the Life message does not send it
+    // back to Y a second time (Y's own state already paid it).
+    int y_window_life_paid = 0;
     // WP10e: the EtbTrigger option's after-resolve part for the probe being scored (installed on the scorer's X thread
     // as duelhook::t_after_resolve for its playout; empty otherwise).
     duelhook::AfterResolve probe_after;
@@ -3279,6 +3284,7 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
     GameState ys = own;   // Y's state along the real path (the tracked owner state; Y's real state takes rn.yops later)
     int dec_no = 0;
     std::vector<std::string> path_labels;              // the real path's acts after Y's root act (the log line)
+    std::vector<std::string> path_zero_choices;        // log only (s8fix-burn2 3a): choice nodes that took option 0
     std::vector<std::pair<int, std::string>> path_events;   // ...by decider (0 = X, 1 = Y), for a human's play events
     int waves_max = 0;
     auto admit_waves = [&](const GameState& x0, const GameState& y0, const exch::Node& n, const SideConfig* dcfg,
@@ -3425,6 +3431,7 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
     // responder. The split runs the same real choice on Y's thread. Capture the committed pair in
     // both routes and carry its events back to the human history; searched copies stay paused.
     std::vector<PlayEvent> responder_events;
+    const int y_life_in_x_view0 = s.players[1].life;   // s8fix-burn2 item 3b (below)
     HumanSide* const event_human = HumanResponder(&r);
     bool pair_countered;
     exch::Node rn = exch::RootNode();   // the real path's node: its Y-side ops and chain outcome are read below
@@ -3454,6 +3461,16 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
                 if (at > 0 && exch::Decider(rn) == 0) { real_hand(); }
                 const std::vector<exch::Cand> cs = ex.Cands(s, yp, rn);
                 int k = 0;
+                // A CHOICE node (a pending payment / resolution choice, e.g. Hexcatcher's "counter unless its controller
+                // pays {1}") whose option 0 is taken leaves no path label, so "unanswered" could not tell "pay was never
+                // offered" from "pay was offered and declined" (set8 S8__Merfolk__MBurn__00 r4 seq 39-42). Log-only.
+                const bool choice_node = rn.pend.kind != exch::Pending::Kind::None && !cs.empty();
+                const std::size_t zero_at = path_zero_choices.size();
+                if (choice_node)
+                {
+                    path_zero_choices.push_back(std::string(exch::Decider(rn) == 0 ? "X: " : "Y: ") + cs[0].label
+                        + (cs.size() == 1 ? " (only option)" : " (of " + std::to_string(cs.size()) + ")"));
+                }
                 if (cs.size() > 1)
                 {
                     const int dec = exch::Decider(rn);
@@ -3480,6 +3497,7 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
                     ++at;
                     if (k < 0 || k >= static_cast<int>(cs.size())) { k = 0; }
                 }
+                if (choice_node && k != 0) { path_zero_choices.resize(zero_at); }
                 const std::vector<int> lib0 = r.x_xop ? xop::LibNums(s) : std::vector<int>();
                 const std::vector<int> hand0 = r.x_xop ? xop::HandNums(s) : std::vector<int>();
                 ex.Apply(s, yp, rn, cs[static_cast<std::size_t>(k)]);
@@ -3491,12 +3509,34 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
         pair_countered = finalize(s, rn, &r.added_perms, &r.x_window_dmg);
         if (r.x_xop) { WindowXLibSync(r, s, lib0, hand0); }
     }
+    // THE RESPONDER'S OWN LIFE PAYMENTS REACH THE ACTIVE SIDE NOW (s8fix-burn2 item 3b; set8 S8__Merfolk__MBurn__00 r4 seq
+    // 39-42). Y's side of the real path ran on `ys` (Y's state along it; Y's real state takes rn.yops later), so life Y
+    // paid as a COST there -- Merfolk tapped Waterlogged Grove ("{T}, Pay 1 life") for the Hexcatcher it flashed in --
+    // never touched X's view of Y: X's real state read Y at 15 for the rest of the turn, while Y was at 14, and its
+    // opponent_lost_life_this_turn stayed false, so Light Up the Stage's spectacle (CR 702.137a: "if an opponent lost life
+    // this turn") was not castable for {R}. Y's life reached X only at the next turn's SYNC. The part of Y's loss along
+    // the path that X's view did not already see (damage X's own objects dealt is applied to X's state by the exchange) is
+    // mirrored here: X's view of Y's life, the spectacle flag, and the baseline correction booked for the turn's Diff
+    // (RespCtx::y_window_life_paid). A responder whose life does not count (life_taken_only) keeps the old view; the flag
+    // is set either way, since it records only that the life was lost.
+    {
+        const int y_loss = own.players[0].life - ys.players[0].life;
+        const int seen = y_life_in_x_view0 - s.players[1].life;
+        const int extra = y_loss - std::max(0, seen);
+        if (y_loss > 0 && s.active_player_index == 0) { s.opponent_lost_life_this_turn = true; }
+        if (extra > 0 && r.y_life_counts)
+        {
+            s.players[1].life -= extra;
+            r.y_window_life_paid += extra;
+        }
+    }
     // W3-R45 / R5: the uncapped exchange's real line (log only): every act after Y's root act, by side, and the waves.
     if (r.log)
     {
         std::string line = std::string("window ") + duelhook::WindowName(site.window) + " exchange:";
         if (path_labels.empty()) { line += " unanswered"; }
         for (const std::string& l : path_labels) { line += " [" + l + "]"; }
+        for (const std::string& l : path_zero_choices) { line += " {" + l + "}"; }
         line += " waves=" + (waves_max == INT_MAX ? std::string("all") : std::to_string(waves_max))
               + " leaves=" + std::to_string(res.scored);
         r.lines.push_back(std::move(line));
@@ -7054,6 +7094,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 Y.resp.x_life_counts = !X.cfg->life_taken_only;   // GameOverCheck reads each side's loss as Lost() does
                 Y.resp.y_life_counts = !Y.cfg->life_taken_only;
                 Y.resp.x_view_life = ViewLife(X);   // WP10c: a one-way-life X's loss in a window (GameOverCheck)
+                Y.resp.y_window_life_paid = 0;      // s8fix-burn2 item 3b: this turn's self-paid life (GenericWindow)
                 // DIAGNOSTIC (MTG_DUEL_WINDOW_PROBE=1, identity checks only): every window opens for every duel
                 // provider, so the open-window path runs with whatever menus the decks have; with the WP10a menus (all
                 // empty) a duel must stay byte-identical.
@@ -7419,6 +7460,10 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 // the damage they dealt to a one-way-life X is booked as the channel's would be.
                 X.given.perms.insert(X.given.perms.end(), Y.resp.added_perms.begin(), Y.resp.added_perms.end());
                 if (X.cfg->life_taken_only) { X.dmg_in += Y.resp.x_window_dmg; }
+                // s8fix-burn2 item 3b: the life Y paid itself in X's windows is already in Y's own state; X's view took
+                // it at the window, so the baseline takes it too and the Diff's Life delta does not carry it back.
+                X.given.life -= Y.resp.y_window_life_paid;
+                Y.resp.y_window_life_paid = 0;
                 for (HumanSide* h : { cfg.a.human, cfg.b.human }) { if (h != nullptr) { h->HalfLive(nullptr, nullptr); } }
                 msgs = Diff(X.st, X.given, X.cfg->channel, &notes);
                 X.last_foreign_sig = ForeignSig(X.st);
