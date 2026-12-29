@@ -510,3 +510,49 @@ an order. Investigate deeper residual payment problems after a deck's order
 has cleared review and validation. The other drafts are review work, not a
 reason to hold PHANTOM's independent validation or to keep the generic rule
 pass alive.
+
+## 16. Elves: recheck the historical seven on the current engine (2026-12-29)
+
+The seven `listVX` depth-8 losses in `docs/design/analysis-Elves.md` were
+measured on the 2026-12-06 engine. A small paired recheck used the guarded
+PHANTOM binary `build/scratch/phantom/mtg.ph4` (source `1d37e0e50`), the
+same seed and game index for both arms, Elves' shipped d6/b20 profile and
+the correct 2HG life/head settings. The reproducible 14-job manifest is
+`build/scratch/cast-order-rules/elves-old-slow-ph4.json`. No generic cast
+rule prototype was enabled.
+
+| historical game | current generic | current listX | current listVX | play-setting verdict |
+|---|---:|---:|---:|---|
+| 2HG 9442001+679 | 4 | 4 | 4 | equal |
+| 2HG 9442001+948 | 4 | 4 | 4 | equal |
+| 2HG 9462001+520 | 4 | 4 | 4 | equal |
+| 2HG 9462001+788 | 3 | 3 | 3 | equal |
+| 2HG 9462001+191 | 4 | 4 | 5 | listVX slower |
+| standard 9431001+1659 | 5 | 5 | 5 | equal |
+| standard 9461001+1270 | 3 | 3 | 3 | equal |
+
+The same seven were then rerun as 14 exact-seed `--depth 8 --budget-ms 0`
+jobs (`build/scratch/cast-order-rules/elves-old-slow-listX-d8-ph4.json`,
+output `.out`). **Every `listX` win turn equals the current generic win turn
+at d8/b0 too:** 4/4, 4/4, 4/4, 3/3, 4/4, 5/5, 3/3 in table order. This is a
+**targeted historical-case recheck**, not a new held-out A/B or approval to
+enable the order. The engine has changed
+substantially since the older measurement. The unconditional `listVX`
+proposal still has one known play-setting loss; `listX` has none in this
+targeted set. A full current-engine held-out sample and depth-8 checks on
+any new slower games remain before the USER's default decision.
+
+For 2HG `9462001+191`, direct logs at
+`build/scratch/cast-order-rules/elves191/` show the earliest difference in
+the *search's T2 choice*: generic and `listX` cast Priest of Titania on T2,
+then Joraga Warcaller, Leaf-Crowned Visionary, Joraga Warcaller on T3 and win
+T4. `listVX` instead casts a second Joraga Warcaller on T2, then Ezuri on
+T3, and wins T5. `listX` (Crossroads-late, without Visionary-first) wins T4
+on the current engine. At d8/b0 the generic and `listVX` arms still win T4
+and T5 respectively, so this is an unrecovered loss. Thus the
+**unconditional Visionary-first proposal** creates the loss by changing an
+earlier searched choice; the order on T2 does not itself contain Visionary.
+The next step is a full current-engine A/B of the USER-reviewed list with
+Crossroads-late (`listX`). A conditional Visionary priority is worth testing
+only if that A/B exposes losses that require it. Do not mistake this case for
+a tap-order defect or turn the unconditional proposal on.

@@ -87,4 +87,13 @@ Soldiers are both USER-adopted and default ON, contrary to stale text in
 `cast-order-rankings.md` and the former section 15. Defer substantial active
 deck work; Donate is known USER-paused. The only reviewed-but-disabled order
 found so far is Elves. Its remaining seven d8 slowdowns after the two proposed
-amendments are in `docs/design/analysis-Elves.md`; do not call it validated.
+amendments are historical, from the 2026-12-06 engine, in
+`docs/design/analysis-Elves.md`; do not call it validated. Report section 16
+rechecks those exact seven on PHANTOM `mtg.ph4` at d6/b20: all seven tie
+under `listX` (reviewed list + Crossroads-late); `listVX` also ties six but
+2HG `9462001+191` still loses T4 to T5, including at d8/b0. The latter is
+caused by the unconditional Visionary-first proposal changing T2 Priest into
+Joraga; `listX` without that hoist keeps T4. `listX` also ties generic in all
+seven exact historical games at current d8/b0. A current-engine full A/B and
+depth-8 checks on any *new* slower games remain. Do not develop a conditional
+Visionary priority unless the full A/B shows that `listX` still needs one.
