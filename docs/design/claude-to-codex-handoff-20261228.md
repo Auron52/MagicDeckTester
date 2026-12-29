@@ -1,5 +1,41 @@
 # Claude → Codex handoff: deck landings
 
+## PRIMARY build and fresh pin PASS — 2026-12-29T05:30:52.492656+00:00
+
+PRIMARY source d072ca25ba9a017ff468842d17dd4bc83e3cdea0 finished optimized build05:29:43,
+`build/scratch/codex-primary-shared-refresh-20261229/DONE` exact build0/identity_http0.
+Wall15:49.54,98percent CPU; measured compilerpeak4,827,872KiB (4.60GiB), NOT3GiB. The requested
+box_lane cap3 is lane admission/accounting, not a compiler hard RSS ceiling. Optional owned-build
+freshRAM6GiB guard never tripped. Exact PRIMARY dependency HEAD/tree/clean, source/scripts,
+userbenchmark SHA95f0153b... and viewer PID/start/cwd all preserved. Live viewer749450 stayed up.
+
+Fresh-session checker `check_new_session.py` PASS without live play request or engine game:
+separate required server module with pinning copied current PRIMARY engine, exact SHA match,
+then cleaned only its isolated pin on exit. Live /api/decks binExists/API6 confirmed. New games
+use current disk engine; existing played games retain original pins. Current mtg SHA
+1e195661ce4914ea6fe67abd4af471424f14aa91b264a3758fa941a53729e90b; mtg-analyze SHA
+7933f206b22a6d673eb339f8e7d6f053d8c9b68f9cc218a2f5e51038a2d69091. Full receipts remain in
+PRIMARY refresh scratch. Completion relay770 closed normally; backup607 naturally ended.
+No current PRIMARY unit verdict is inferred from this ordinary mtg/mtg-analyze-only build.
+
+Independent post-build r4 receipt check PASS exact frozen source4e60/424jobs/11068games;
+bootstrap training still runs, no PGO completion/adoption. ROOT owner audit05:24:45 inspected
+r4 fired05:23:48,893outcomes/free14.03GiB/no guardfailure/all10exactIDs live. Backup actually
+delivered r4/global05:24:11 at05:24:25 and audited05:24:37. Next ROOT05:33:33/global05:44:11/
+r4phase05:53:48; separate2h06:33:33/07:04:11/06:53:48. Goal ACTIVE, ROOT soleowner,
+continuity_backup603 read-only standby, Curses fallback; no host-closure guarantee.
+
+Future baseline PROPOSALS now `RESOURCE-PROPOSALS.json`: Curses defaultall freshCPUs(current32),
+Triple actual24 measured-RAM exception, PWactual20; each proposedcap18/soft10240/admit35 and
+fresh>=20GiB with otherbigjobsheld AFTER verifiedPGO/oldPWnaturalend. ROOT independently read
+Triple post-lazy history and Curses chain3 old8/cap4 Stage4success, while laterp3rc137 staysFAIL;
+six Curses evidencefiles SHA-bound. Defaults/samples/depth/budget/policy unchanged. Nominal
+caches24=3510MiB vs32=3400, so rationale is fewer simultaneous transients, not loweraggregate
+cache. No currentfull1000 safety/completionclaim. Recipe now pins proposal and affinity.synthetic
+in addition to previousnine; no activation/allocation/profile/analyzer exists. Next actual stage
+is complete/verify bootstrapPGO, then reviewed canonical baseline generation, not a completed goal.
+
+
 ## Baseline worker contract reviewed — 2026-12-29T05:23:56.693354+00:00
 
 Replacement ROOT goal remains ACTIVE; ROOT sole global owner, continuity_backup first standby,
