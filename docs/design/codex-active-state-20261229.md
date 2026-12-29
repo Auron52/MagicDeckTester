@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 11:23 UTC. This is the short current-state index for
+Updated 2026-12-29 11:37 UTC. This is the short current-state index for
 [the original handoff](claude-to-codex-handoff-20261228.md), whose historical evidence
 and unresolved requirements remain authoritative. This workflow is **not complete**.
 
@@ -19,6 +19,34 @@ engine HOLD after completing development play/replay; its formal gate remains op
 No duplicate global owner, engine launch or shared push. ROOT holds the push lease.
 
 ## Running work and exact next transition
+
+**11:37 D4 diagnostic build RUNNING; A5 baseline still RUNNING:**
+ROOT verified all489W2source/11runtime recipes/currentA5activationcd4d… and independent
+D4review19812432a90b6b7cc77c08698a3f99b9bc9919b72f20565bc4d99feacfa09cc4.
+NewROOTrelease440aec985bb66d29ba6ec1910dc54a51916d8e76a25f7e63f459c6e19b5930ab
+at11:35:01/fresh15,573,904KiB/PSI0. RuntimeD4PREPAREDaee35f39a1031e76121f74a551083861d0b8ed138faa7a54b26e8f867ebb73f1.
+Exact command fromW2:
+`MTG_BUILD_JOBS=1 MTG_RSS_CAP_GB=6 bash /workspaces/MagicDeckTester/scripts/box_lane.sh --slots 1 --cap-gb 6 -- taskset -c 24 python3 -B /workspaces/MagicDeckTester/build/scratch/codex-donate-witness-build-revision4-20261229/run.py`.
+Actor1629916/start19248226/native96355, outerbox1629904, ownedroot1629952/guard1629953
+bothstart19248440. ROOTsolecompletion1422 actuallyyielded/waitverified coversallwrapper/
+preflightexits evenwithoutDONE. Buildcompile1/CPU24/lane1/cap6/freefloor6/fresh14/soft2048/
+ownswap0/hostgrowth64/exactR3controller; onlyfreefloor10→6 versusfailedD3. Nominaladmission
+headroom is not reserved memory or a fit/completion guarantee. Actualbuild still needsstrict
+DONE0/identity0/guard0/noabort/489source/11recipes/history/binary/optimization/allIDclosure review.
+NO Sactivation/recipe mutation untilD4closes, evenifA5completes. D3failure/sealsremainimmutable.
+
+ROOT11:33:32 eventaudited11:35:01: samegoalACTIVE/all4agents/exact11global/A5/oldPWIDs.
+NextROOT12:03:33/separatetwo-hour12:33:33. Backup751 actualverified11:33:46 nowbindingD4;
+Cursesread-onlyrelay1099 actual45sheartbeatverified11:35:38. Active-sessioncontinuityonly;
+closed-host durable continuation unavailable. ProtectedoldPW untouched, no signals/retunes.
+
+Next afteracceptedD4binary: independentlyreviewed4plaincontrols then4matchingexistingroot-
+diagnostic witnesses, exactopening/mulligan/result/turns/seed equality, positivecompletegate
+coverage and ROOTphysical selectedcast/payment/drop association beforecausalrepair. Gamesproposal
+PREP04dc80b… is preparedonly; no actualcapture/release/engineauthorityyet. A5canonical1000d5b20
+continuesunchanged. Allfinalprofiles/quality/Codex-play/GT/viewer/landing gatesremainopen.
+USERviewerquestionanswered: currentliveAPI listsCantrips/WildPairwithprofiles,0/10refs each;
+PW/Curses/Triple lackfinalprofiles/landing. ExistingDonateviewerprofileavailable/orderrepairunfinished.
 
 **11:23 D3 CLOSED FAILED; A5 baseline still RUNNING:**
 D3guard stopped11:20:22.201294 solely at localfreefloor10GiB (free10,370,532KiB),
