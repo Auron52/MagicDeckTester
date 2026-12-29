@@ -126,6 +126,8 @@
 
 - At 08:15 UTC the required pooled real-ms cost gate was queued behind the full verification on the same heavy lock: landing shell PID `1926582`, command `flock build/.heavy.lock python3 scripts/suite_gate.py --cost decks/Shrines`, log `shrines-land/logs/shrines/cost17.log`, shell session `66109`, completion waiter shell session `89636`. It has not acquired the lock yet. The gate runs Shrines and Hinata in one filtered regression tier, excludes bottoming on both sides, and applies the 0.65 real-ms limit; no exception is assumed. Inspect full verification before the gate result.
 
+- At 08:16 UTC the fold/Heights old-behavior mutant completed successfully as a mutation check: both targeted doctests failed on the mutant (2 cases, 4/246 assertions failed, `shrines-land/logs/shrines/mutant17/fold_heights_build.log`) while the current Shrines subset passes. Shell session `66764` and its completion waiter are closed. The landing ledger records this evidence. Full verification is still in the viewer sweep; pooled cost remains queued.
+
 From the Claude session that analysed Cipher, Panglacial Ramp and Shrines. Written 20:20 UTC. Everything that session was running
 is stopped. Read `CLAUDE.md` first; its rules apply to you too.
 
