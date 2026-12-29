@@ -259,6 +259,14 @@ branch.
 - Step 2's trial-apply verdicts did not reduce PHANTOM, so the cause is elsewhere.
 
 ### 3.4 Odometer payer-supply bound: ready for the next batch
+
+**Codex update, 2026-12-29:** Batch 13 completed the full smoke/regression
+validation (334/548 jobs). The single searched slowdown, Niv 2HG gi64 T6→T7
+at d5, recovers T6 with an identical off/on digest at d8 budget 0. All other
+searched changed games keep their win turns; the one d0 Cantrips improvement
+also occurs with the odometer flag off. The reference protocol found zero play
+drift and enum gaps. Ground truth was accepted after per-game audit, and all
+1,948 GT logs are consistent. See `logs/odometer/report.md` for the audit.
 - **Branch:** `wip/odometer-20261228` at `5404d5031`, rebased on `1c03cf1c4`. `logs/odometer/report.md` has
   uncommitted additions; commit them.
 - **What it is:** `MTG_ODO_PAYER_SUPPLY` (default ON), a sound bound from the payer's `UntappedManaUpperBound` plus

@@ -1,5 +1,26 @@
 # Odometer gates: a payer-derived supply bound (2026-12-28)
 
+## Batch 13 landing validation (2026-12-29)
+
+Release build passed. The full `regression.sh --both` sweep covered 334 smoke and
+548 regression jobs (235,772 games). Before accepting ground truth, the per-game
+audit found no slower searched smoke game and one slower searched regression game:
+Niv 2HG gi64 moved T6 to T7 at its d5 play setting. A paired replay at d8,
+budget 0 restored T6 in both arms with identical digest `c04709247fc903df`.
+The other searched changes were same-turn play changes in Beasts (smoke and
+regression) and Niv; no searched game improved. At d0, Cantrips gi34 moved T7
+to T6, but isolated replays showed T6 with both odometer settings and the
+pre-odometer binary, so it is not attributed to payer supply. The Beasts
+changed-game traces preserve win turns; their choices move among legal creature
+and land Aura lines. The separate Niv trace rerun does not reproduce the pooled
+game's exact line, so the verified finding is the outcome and d8 recovery.
+
+The batch's reference protocol checked 1,163 references with zero play drift
+and zero enum gaps; its two required beats passed. Smoke and regression GT were
+accepted only after the audit, with the Niv slowdown recorded in the regression
+GT note. `check_gt_logs.py` then reported 1,948 consistent cases, zero stale and
+zero missing. The initial `--both` exit 1 was the expected pre-accept GT drift.
+
 Branch `wip/odometer-20261228` (worktree `.claude/worktrees/odometer`), based on `origin/phase-1-2-deck-analyzer`
 `ced176e98`, with the step-2 scoping diagnostic `a5e2ef9ce` (`MTG_GATE_ATTRIB`) cherry-picked as `8ce8c643f`.
 Scope: the two ODOMETER mana gates of the ENUM-GAP census class (a plan-enumerator gate refuses a line the payer can
