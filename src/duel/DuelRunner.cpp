@@ -1479,6 +1479,7 @@ FovCounterResult FovCounterStep(GameState& s, RespCtx& r, const FovSearchResult&
     fsp.seed = seed ^ 0xC0FFEE10Dull;
     fsp.k = FovK(r);
     exch::Exchange ex(fsp, exch::Limits::Cap2());
+    std::string x_keys;   // s9fix-cycgap item 3 (LOG ONLY): stage 2's real keys, written by the x_only exchange
     auto exchange = [&](const GameState& base, const std::vector<duelresp::Option>& ans, bool x_only)
     {
         fsp.ans = &ans;
@@ -1516,6 +1517,18 @@ FovCounterResult FovCounterStep(GameState& s, RespCtx& r, const FovSearchResult&
         rr_out.y = 1;
         rr_out.x = er.best;
         rr_out.scored = er.scored;
+        // s9fix-cycgap item 3 (LOG ONLY, set9 S9__Cyclone__EE__02 seq 79-83): X's real decision's keys, every candidate
+        // (exch::Result::vals: Y's side, as every key on this line), so a declined answer shows its score beside the pass.
+        if (r.log)
+        {
+            x_keys = " x-vals";
+            for (std::size_t i = 0; i < er.vals.size(); ++i)
+            {
+                x_keys += std::string(i == 0 ? " " : " | ")
+                        + (i == 0 ? std::string("pass") : (i - 1 < ans.size() ? ans[i - 1].label : "#" + std::to_string(i)))
+                        + "=" + KeysOf(er.vals[i]);
+            }
+        }
         duelcensus::OnExchange(static_cast<int>(as_window), er.max_level, er.scored, er.transposed);
         return rr_out;
     };
@@ -1553,7 +1566,7 @@ FovCounterResult FovCounterStep(GameState& s, RespCtx& r, const FovSearchResult&
                                         : (res.x == 0 ? std::string("cast, not answered")
                                                       : "cast, answered by " + out.answers[static_cast<std::size_t>(res.x - 1)].label))
                           + " [answers=" + std::to_string(n_x) + " leaves=" + std::to_string(res.scored) + " keys "
-                          + KeysOf(res.pass_score) + "->" + KeysOf(res.best_score) + "]");
+                          + KeysOf(res.pass_score) + "->" + KeysOf(res.best_score) + x_keys + "]");
     }
     return out;
 }
@@ -4378,7 +4391,8 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
                                               long long* stats = nullptr, const std::vector<int>* strikes = nullptr,
                                               const std::vector<ForecastRemoval>* hand_edits = nullptr,
                                               Forecast* det_out = nullptr, FcSnapStore* record = nullptr,
-                                              const FcSnapStore* resume = nullptr, int resume_at = -1)
+                                              const FcSnapStore* resume = nullptr, int resume_at = -1,
+                                              const std::vector<ForecastRemoval>* adds = nullptr)
 {
     std::vector<ForecastTurn> out;
     const FcSnap* const rs = (resume != nullptr && resume_at >= 1 && static_cast<std::size_t>(resume_at) < resume->at.size())
@@ -4606,6 +4620,9 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
                 record->at[static_cast<std::size_t>(k)].reset(new FcSnap{ st, ai, lg, gamework::Used() });
             }
         }
+        // S9FIX CYCGAP (Gap B, DuelChannel.h "THE ADDITION COUNTERFACTUAL"): our permanents a lookahead line added enter
+        // the forecast side's board at the start of the round the line added them in (round k + 1 here).
+        if (adds != nullptr) { InsertForecastAdditions(st, *adds, k + 1); }
         ForecastTurn ft;
         play_turn(ft, k, k + 1);
         for (int x = 0; s_extra_rounds && x < kMaxExtra && !ended() && st.NextExtraTurnIsOurs(); ++x)
@@ -5253,8 +5270,18 @@ static void FillForecast(Forecast& fc, const SideConfig* ycp, const AIEngine& ya
                 if (std::find(fc.start.begin(), fc.start.end(), num) != fc.start.end()) { fc.start_mana.push_back(num); }
             }
         }
+        // S9FIX CYCGAP (Gap B): our permanents on the board this forecast was made against (the other side's projections
+        // here), so a lookahead line's ADDITIONS can be found (RemovalCounterfactual, MTG_DUEL_FC_ADD_CF).
+        for (const Permanent& p : st0.battlefield)
+        {
+            if (p.controller_index == 1 && IsProjection(p.card.m_number)) { fc.start_ours.push_back(p.card.m_number); }
+        }
+        std::sort(fc.start_ours.begin(), fc.start_ours.end());
+        fc.start_ours_on = true;
         // DUEL HIDDEN HAND H3: the same maker carries a line's hand entries (applied after the determinisation).
-        if (!fc.start_lands.empty() || !fc.start_mana.empty() || (fc.det_hand_on && HandCfOn()))
+        // S9FIX CYCGAP: and a line's additions (dest 8), so it is made for every forecast with counterfactuals (whether a
+        // line reads one is decided on the reading side's thread, FcAddCfOn); a copy of the frozen state and the engine
+        // is the whole cost when no line reads it.
         {
             if (!yai) { yai = yai_of(); }
             auto base_st = std::make_shared<const GameState>(st0);
@@ -5265,9 +5292,13 @@ static void FillForecast(Forecast& fc, const SideConfig* ycp, const AIEngine& ya
                          (const std::vector<ForecastRemoval>& removed, long long* units)
             {
                 GameState alt = *base_st;
-                ApplyForecastRemovals(alt, removed);   // the board entries (a hand entry is skipped there)
-                std::vector<ForecastRemoval> hand;
-                for (const ForecastRemoval& r : removed) { if (r.dest >= 4) { hand.push_back(r); } }
+                ApplyForecastRemovals(alt, removed);   // the board entries (a hand entry or an addition is skipped there)
+                std::vector<ForecastRemoval> hand, adds;
+                for (const ForecastRemoval& r : removed)
+                {
+                    if (r.dest == 8) { adds.push_back(r); }   // S9FIX CYCGAP: inserted at their round (PlayForecast)
+                    else if (r.dest >= 4) { hand.push_back(r); }
+                }
                 std::vector<ForecastTurn> out;
                 PooledThread t;
                 t.Run([&]
@@ -5276,7 +5307,7 @@ static void FillForecast(Forecast& fc, const SideConfig* ycp, const AIEngine& ya
                     PrepareForecastThread(*ycfg, gi);
                     long long stats[3] = { 0, 0, 0 };
                     out = PlayForecast(*ycfg, *yai, std::move(alt), turns, seed, abandon_units, sample, stats,
-                                       nullptr, &hand);
+                                       nullptr, &hand, nullptr, nullptr, nullptr, -1, adds.empty() ? nullptr : &adds);
                     if (units != nullptr) { *units = stats[2]; }
                     TurnSolver::ClearPerGameCaches();
                     BookLazyCpu(lazy_cpu_us, ThisThreadCpuUs() - l0);
