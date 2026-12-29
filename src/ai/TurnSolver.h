@@ -70,7 +70,7 @@ struct ContPins
     MihailPayChoices mihail;
     bool Any() const
     {
-        return etbdig >= 0 || saga_ch1 >= 0 || ponder >= 0 || etbcounter >= 0 || tutor >= 0
+        return etbdig >= 0 || saga_ch1 != -1 || ponder >= 0   // saga_ch1: -2 decline is a pick (s8fix-hulk2) || etbcounter >= 0 || tutor >= 0
             || scry >= 0 || bounce >= 1 || !sac.empty() || !land_search.empty() || put_bounce >= 1
             || putback >= 0 || !look_top.empty() || !dredge.empty() || !incinerator_targets.empty()
             || !call_tera_choices.empty()
