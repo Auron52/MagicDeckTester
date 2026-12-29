@@ -58,4 +58,22 @@ A/`INPUTS.json` binds the absolute binary and four heap paths; A/`DONE` records 
 
 Jemalloc uses 1 MiB sampling (`lg_prof_sample20`). Live-byte estimates can exceed RSS; threshold names are not exact dump-time RSS. Text and collapsed totals differ by 18–21 bytes through per-stack rounding. PGO/LTO lacks DWARF source lines and folds inline/clone frames; full typed symbols and the call-site disassembly support the source attribution together. Sampling and the observational thread add overhead, so this is not an exact unprofiled RSS/timing measurement. Exact fan counts, triggering card identity and live Plan counts were not recorded.
 
-The supported repair direction is a **lossless lazy dig representation** preserving every searched candidate, candidate order, dig groups, end-of-axes marks and cache-priced capacities. This note implements no repair and does not justify removing legal branches, disabling ordering, changing the workload, or retrying the baseline.
+The supported repair direction is a **lossless lazy dig representation** preserving every searched candidate, candidate order, dig groups, end-of-axes marks and materialized copy capacities. The stored-cache pricing decision is recorded below. This note implements no repair and does not justify removing legal branches, disabling ordering, changing the workload, or retrying the baseline.
+
+## Fan-kind discriminator and engineering decision, 13:26 UTC
+
+ROOT ran one additional bounded diagnostic in `build/scratch/codex-triple-gi67-kindtrace-20261229/` with the same source, binary, workload and resource guard. The only environment addition was the existing print-only `MTG_PB_LAZY_MAT_TRACE=1`; all three source read sites were reviewed. Release SHA256 `07e610473b37b6b792882e37f5484c129038ceb60c723e4cbd738ac69bedd02e` binds this scope. It again failed the owned 8 GiB cap at13:23:43 UTC: RSS8,496,032KiB, swap0, available8,073,460KiB and PSI0. Native24767/cell1671 collected exit1 and all exact runtime identities closed. Closure receipt `c4915b536092fffe181f582e1bbcbb2a289b3e85d735dbb64174135a9c4baca5` seals18 payloads in place.
+
+All nine observed materializations were at line123739. The final, largest row was:
+
+```text
+[pb-lazy-mat] line 123739 lazy=598617 real=4698 fans(kind=fans/entries): k5=2298/598617
+```
+
+An earlier mixed row had real376 and lazy26,872: k0 put-back140fans/18,254entries plus k5 cast-trigger60fans/8,618entries. The other seven rows were k5 only. This establishes the implicated large fan as cast-trigger target storage; it does not imply all future axes or decks have that kind.
+
+ROOT authorized a flat k5 dig overlay in isolated `.claude/worktrees/triple-dig-lazy-20261229-codex`, branch `codex/triple-dig-lazy-20261229`, starting from d889366f31270b7b970bc497571b7704e0e7b3bc/source4e60. Triple owns implementation; Curses independently reviews and prepares isolated build/test targets; ROOT owns runtime and integration. Covered unsupported kinds and later consumers must retain complete eager fallback. No candidate, target, legal choice, order or provider permission may be removed. Group identities, later-clone marking, materialized capacities, selection/remaps and mixed-list parity remain hard gates.
+
+The engineering choice deliberately permits changed **stored cache admission**, with every new retained allocation charged under the existing accounting convention. The smaller representation must not be described as unchanged pricing, units or gameplay. Existing post-axes compaction does not universally reproduce the old storage: Triple lacks PW's generic compaction hook, and the later shell comparator retains target/dig pins. Recreating the entire historical storage evolution is outside this first patch. Required held-out quality, canonical cost and recovery gates must measure the admission effect before adoption; memory improvement alone is insufficient. An isolating `MTG_PB_LAZY_DIG=0` retains the old path for comparison, with no cache-cap increase. The implementation and all runtime validation are still pending.
+
+Detailed proposal: `codex-triple-lazy-dig-repair-proposal-20261229/PROPOSAL.md` SHA256 `bf1ef9b7a791fe71556c73eb3833852d504e9caf4d3cf4ea119a6b3ca875c2f0`; practical engineering addendum `engineering/RECOMMENDATION.md` SHA256 `12e955d195dc5d795399c91b22cbaee139176c14ecd652f92ed1d9c69073c672`. Independent source review receipt: `codex-triple-lazy-dig-independent-review-curses-20261229/RECEIPT.json` SHA256 `ab9b46175fdbaa296420198a15fa2167b3c4f235e997f0bd9ce0bef46269d727`. These are preparation evidence, not implementation or adoption verdicts.

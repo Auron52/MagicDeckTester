@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 13:19 UTC. This is the short current-state index for
+Updated 2026-12-29 13:36 UTC. This is the short current-state index for
 [the original handoff](claude-to-codex-handoff-20261228.md), whose historical evidence
 and unresolved requirements remain authoritative. This workflow is **not complete**.
 
@@ -14,11 +14,62 @@ same objective on takeover. Coin/bucket/keep work and Donate K17 generation rema
 ordered after all five required deck landings; do not start exhaustive generation early.
 
 Same-Codex `continuity_backup` is the first standby, `curses_resume` the fallback.
-Both acknowledge repository access and active ownership. Triple seed3 agent is on
-engine HOLD after completing development play/replay; its formal gate remains open.
+Both acknowledge repository access and active ownership. Triple seed3 agent owns the isolated W3 source repair and remains on
+engine HOLD; its formal play gate remains open.
 No duplicate global owner, engine launch or shared push. ROOT holds the push lease.
 
 ## Running work and exact next transition
+
+**13:36 ownership audit; inherited PW advances naturally:** ROOT verified the same
+ACTIVE goal, all four agent owners, exact timer identities and the live primary
+viewer. The 13:33:32 ownership fire is acknowledged; next14:03:33, separate14:33:33.
+Old PW card-scoring child738218/start10128340 exited naturally after1000/1000.
+Original controller738193/start10128183 remains live and started discard-evidence
+child1669191/start19945512: old worktree Release `mtg --batch
+logs/discard_analysis/Planeswalkers/evidence/manifest.json --threads 1
+--game-log-dir logs/discard_analysis/Planeswalkers/evidence/wins` (absolute old-tree
+paths in actual argv). Stage4.done remains ABSENT. This is historical-source work,
+not a current-source profile landing or whole-stage completion. Do not signal,
+restart or retune it. Backups bind controller/new child and completion marker.
+
+W3 Triple source/test repair is in progress, not build-ready. Curses thin canonical
+mtg-core targets are prepared without a build. ROOT's unactivated RAM-limited build
+wrapper now requires every W3 src/cmake/scripts input plus actual PRIMARY outer
+box_lane.sh; recipe build.py8cd321bba550386e72959ade356588b16f310dc4100d0b78d3e15f0bef850f43,
+owned_guard.py3aa6d1f4851b95125ac065a6987c47298fd7ee3b9727829841a9a02b73ad0416
+protects new PW child too. No ROOT-RELEASE or BUILD.process exists. After stable
+patch review: pin inputs, independently acknowledge release, recheck fresh14GiB,
+then canonical j2/cap8 build, focused tests and bounded gi67 replay. No full baseline
+retry or adoption is implied by implementation or memory evidence alone.
+
+**13:26 discriminator CLOSED; isolated implementation authorized:** Kindtrace
+native24767/cell1671 collectedexit1; cap8 abort13:23:43 at8,496,032KiB/swap0/free
+8,073,460KiB/PSI0, all exact runner/child/guard identities absent. Closure
+c4915b536092fffe181f582e1bbcbb2a289b3e85d735dbb64174135a9c4baca5 seals18payloads.
+Final offending line123739: lazy598617 real4698 k5=2298/598617 ONLY. Earlier mixed
+row k0=140/18254 plus k5=60/8618 is retained; no kind9 observed. No further diagnostic
+or baseline retry authorized. [Evidence and engineering choice](triple-triad-dig-axis-memory-20261229.md)
+now records exact counts and the cache-admission distinction.
+
+New isolated W3 `.claude/worktrees/triple-dig-lazy-20261229-codex`, branch
+`codex/triple-dig-lazy-20261229`, base d889366f31270b7b970bc497571b7704e0e7b3bc/source4e60.
+Checkoutnative27049/cell1677 closed0; frozen W remains untouched. Triple explicitly
+owns TurnSolver.cpp/.h, necessary single flag registry entry, focused bloodsun/triad
+unit changes and its W3 tracked handoff. Implement flat k5 dig overlay with actual
+per-logical-source groups, deferredmark2, exact order/materialization capacities and
+complete unsupported/later-axis fallback. `MTG_PB_LAZY_DIG=0` isolates old path.
+ROOT chooses truthful physical stored-admission pricing; this is an explicit measured
+play/performance surface, NOT unchanged-price/units/plays proof. All existing required
+held-out quality/canonical-cost/recovery gates remain mandatory before adoption.
+
+Curses independently reviewed the proposal and owns only W3 CMakeLists/new isolated
+tools/diagnostics thin-unit/harness preparation, no launch. Use canonical mtg-core
+full-source Release via ./build.sh, focused bloodsun/triad/dig tests, exact gi67 route.
+Do not import PRIMARY core: its source is materially different from frozen W.
+ROOT will review and release a guarded RAM-limited j2/cap8/floor6/fresh14 build when
+the patch is stable, then targeted verification and fresh bounded diagnostic.
+No new build/engine currently active except protected inherited PW. ROOT owns global
+goal/runtime/push; same backups and timers remain. Next ROOT audit13:33:33/separate14:33:33.
 
 **13:20 fan-kind discriminator ACTIVE:** Backup independently checked all298input/
 5recipe pins, single print-only delta and unchanged guard/source/harness, and
