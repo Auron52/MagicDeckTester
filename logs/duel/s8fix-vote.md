@@ -281,4 +281,10 @@ gives an identical result when re-run at 4x. That re-run could be skipped, or re
 
 ## Commits
 
-COMMITS
+On `wip/s8fix-vote` (off f8d8f09d1), oldest first:
+
+- `6167f4ef7` s8fix-vote WIP: deciding win-turn cells + re-score fidelity floor past the probe; mana-creature forecast counterfactual
+- `4b83a650b` s8fix-vote: drop the win-turn re-score (items b/c are not budget); record draft
+- `e693cbe09` logs: s8fix-vote record (items a-d', f addendum, e notes for life); item refs
+
+The record commit itself follows these.
