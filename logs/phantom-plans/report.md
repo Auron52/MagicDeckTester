@@ -57,7 +57,23 @@ T7 with the batch digest; `MTG_NO_CANTRIP_FIRST=1` makes the 35-game job T6
 with the committed GT digest. `MTG_MANA_CACHE=0` does not fix the variation.
 The candidate now restores the prior searched-play value when a temporary
 engine is destroyed and adds a focused nesting test. The full landing sweep
-above predates this correction and must be rerun before GT acceptance.
+above predates this correction and must be rerun before GT acceptance. The
+focused regression unit passed (7/7 assertions). With the fix, isolated gi34,
+the one-thread 35-game job, and eight independent 32-worker repeats all return
+T6 with digest `3487461d7da48509`, matching committed GT.
+
+## Corrected-source held-out comparison (2026-12-29)
+
+The Release binary after restoring nested searched-play scope is byte-identical
+to `build/scratch/phantom/mtg.ph2`. The fresh comparison in
+`build/scratch/phantom/ab/report2.txt` paired 12 decks × 200 games, seed
+9810001, with all three PHANTOM folds off versus on. Ten deck averages were
+unchanged; Cyclone improved 4.625→4.615 (-2 total turns) and Worldfire
+4.245→4.220 (-5). Beasts had one faster and one slower game, leaving its
+average 5.005. Total net was -7 turns across 2,400 games. On/off work units
+were 0.9968, and wall milliseconds 0.9672 on the loaded host. Five games were
+slower: Beasts gi139 and Worldfire gi49, gi57, gi141 and gi166. The corrected
+source's oracle census and full landing sweep follow this comparison.
 
 Post-census soundness review found that the ritual fold's start-board pool is not an upper bound when an untapper can
 reuse a high-yield land, a scaled mana creature can grow after another cast, or a land's output scales with
