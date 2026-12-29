@@ -490,6 +490,9 @@ Do this:
 - Cast-order follow-up prototypes are committed default-off at `94ba15bf3`.
   The payoff-keep A/B finished. The corrected-seed depth-8 replay was stopped
   after 1 h 31 m to free the lane for PHANTOM validation; no replay verdict or
-  oracle census is available yet. See cast-order commit `9228e610c`.
+  oracle census is available yet. A 40-game Cantrips oracle attempt on the old
+  `mtg.ab4` binary aborted on the first game at the native-continuation bug
+  fixed by batch 11; its zero-flag header is invalid. Rebase and rebuild before
+  retrying. See cast-order commits `9228e610c` and `78b2731b6`.
   The cast-order adoption and payer-life default remain open USER decisions from
   section 6. No default was changed for those pending choices.
