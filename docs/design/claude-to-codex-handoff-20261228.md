@@ -1,5 +1,21 @@
 # Claude → Codex handoff: deck landings
 
+## Bootstrap PGO actually compiling — 2026-12-29 02:39 UTC
+
+Explicit reviewed activation after fresh allzero4e60 proofs launched canonical bootstrap via
+r3/run.sh. Launcher **1503183/native16275**, starttime16029152; compiler **1503322**, starttime
+16030332. Admitted02:38:49 at16,776,572KiB MemAvailable; compile/LTO1, future trainingfresh32.
+Actual compiler `/proc` sanitized environment EXACTLY matches frozen receipt; saved
+`r3/launch-processes.json`. FIFO FIONREAD independently confirmed0bytes at02:39:26;
+TRAINING.ADMITTED absent. No training game is admitted while oldPW738193/738218 remain active.
+
+Phase/30min/2h watcher1502804/native42101 and exact-PID completion1502807/native87621 are
+verified live; completion bound actual launcher/starttime at02:38:37. Notifier347 routes both.
+Curses explicitly acknowledges global fallback for these exact scopes. NextPGOowner03:07:12,
+separate2h04:37:12; global02:44:10/03:04:10. PGO monitor shows14.6GiB free/no warning;
+monitor is observation, not a compiler RSS cap. Release/current-source unit proof remains closed
+and immutable. PGO install/external completeness and final baseline/formal stages remain owed.
+
 ## Fresh linear validation closed; bootstrap PGO armed — 2026-12-29 02:38 UTC
 
 Current source4e60 FULL PASS: **5934/5934 tests,4,109,020 assertions**, wall523.45s,
