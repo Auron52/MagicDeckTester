@@ -1,5 +1,21 @@
 # Claude → Codex handoff: deck landings
 
+## Mechanical closure and per-deck provenance — 2026-12-29 01:58 UTC
+
+Old410 Triple mechanical viewer audit1300244 naturally ended01:55:34, rc1, source842 and all
+binary/deck/cards/auditor identities unchanged. Raw16seed+40targeted result is **HARD_MISS** for
+Congregation expectedreorder; never relabel it PASS. Independent historical f034 already emits
+reorder/sourceCongregation/decision45/T4extra1 with sixphysical permutations. Preserve both:
+`viewer-codex/completion-classification.json` records exact proofhash and distinction. Fresh-source
+wire verification/triage remains owed; no auditor mapping or engine change was made. This frees
+its cap4 reservation naturally; inheritedPW738193/738218 still blocks training release.
+
+Curses owner explicitly authorized copying latest committed7b6bd28cf analysis-Curses.md and
+logs/curses/landing-handoff.md into NEWlinear docs only. Those carry actual isolatedWindows
+WP-onlyFAIL/Curses0errors, finalbaseline owed and current4e60 gates pending instead of stale
+old1618 snapshots. The Curses-owned tree is untouched. Source/test/scripts/decks/buildfreeze
+and shared acceptedGT/cost remain unchanged. Global goal and verified backups remain active.
+
 ## Active linear build and closed default proof — 2026-12-29 01:55 UTC
 
 Old037/test1618 clean-default full completed allzero at01:53:18: **5933/5933 tests and
