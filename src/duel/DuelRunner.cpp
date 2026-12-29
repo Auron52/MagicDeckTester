@@ -6930,7 +6930,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
             x.engine.emplace(*x.ai);
             x.tricks = TricksOf(c.deck->mainboard);
             x.burn = BurnPerCard(c.deck->mainboard);
-            x.reads_lib = ReadsOpponentLibrary(c.deck->mainboard);
+            // s9fix-rules item 1: a copier / stealer of the other deck's library readers reads its library too.
+            x.reads_lib = ReadsOpponentLibrary(c.deck->mainboard, ((&x == &A) ? *B.cfg : *A.cfg).deck->mainboard);
             for (const Card& mc : c.deck->mainboard)   // WP20: the deck's gift cards (EndOfTurnGifts, t_orchard_tap)
             {
                 const CardDefinition* d = CardDatabase::Instance().LookupCached(mc);
