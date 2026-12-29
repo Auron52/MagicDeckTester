@@ -68,3 +68,9 @@ is OFF for that deck after unrecovered depth-8 slowdowns (ON for Wellwisher).
 The generic `(a)` pass only masks that gap in some games. See report section 14;
 amend and resubmit the existing Elves order rather than treating `(a)` as a new
 Elves priority. Keep the distinct tap-choice issue Elves 7310033 separate.
+
+The USER then set the priority: implement reviewed orders that are not applied,
+and draft complete orders for decks that have none; stop spending time on small
+generic tweaks for unordered decks. Report section 15 inventories the affected
+decks and puts the currently disabled reviewed Elves order first. The current
+generic-rule branch is diagnostic only.

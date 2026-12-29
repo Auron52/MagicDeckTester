@@ -457,3 +457,23 @@ has a suitable cast order but the payer taps Archdruid before Llanowar Elves
 grows it (section 3). That is a payment-source choice to fix in the payer,
 without changing the reviewed cast order. Classify every `(a)` census case by
 this distinction before changing a deck's order.
+
+## 15. Priority after the USER's 2026-12-29 direction
+
+The USER prefers completing reviewed orders that are not active, then drafting
+complete orders for affected decks with none. Do not spend further sweeps on
+small generic `(a)`/`(b)`/`(c)` tweaks for decks that lack an order. The old
+approval items in section 11 remain historical prototype evidence.
+
+| affected deck | current order status | next order work |
+|---|---|---|
+| Elves | USER-reviewed cheapest-first list exists, default OFF; Wellwisher uses the shared list ON | Root-cause the remaining unrecovered Elves games in `analysis-Elves.md`, amend the existing complete list and its payable ladder, measure, then present the amended list and default decision to the USER. |
+| Stompy Surprise, Panglacial Ramp | USER-approved orders already ON | Retain them; the prototype's conflicting moves buy no turns in either deck. |
+| Accomplished Alchemist | complete V2 order is built and measured, default OFF pending USER review; the separate Wild Growth-first toggle buys no measured game | Present the complete V2 order and the Wild Growth/Sprawl fallback together, not as a stand-alone two-card tweak. |
+| Unpredictable Cyclone | the earlier drafted order was reviewed, then superseded by the USER after its draw-turn result | Redraft the whole order if this deck is revisited; do not turn the old draft on for one Song/Curator case. |
+| Selesnya Lifegain | complete agent draft exists, never reviewed or adopted | Refresh that draft to one distinct rank per card and submit it for review. |
+| Walls, Buyback, Shades | no reviewed complete cast order identified in this stream | Draft complete per-deck orders; use the oracle cases to explain priorities and fallbacks. |
+| Beasts | a provider rank protects Kaheera before Warchief on Packleader boards, but no complete reviewed order in this stream | Draft the full order around that established interaction rather than layering a reducer-first rule over it. |
+
+Do the Elves order first. The other drafts are review work, not a reason to
+hold PHANTOM's independent validation or to keep the generic rule pass alive.
