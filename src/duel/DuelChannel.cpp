@@ -2113,6 +2113,15 @@ bool LeafExposureOn()
     return env;
 }
 
+int LeafClockHorizon()
+{
+    // S8 stompy item 1: a VALUATION (how far the leaf's race clocks are read), so the USER's call. A numeric setting:
+    // 0 (DEFAULT, unset) = off, N > 0 = the horizon in the attacker's turns. A unit test pins it via t_leaf_clock_horizon.
+    if (t_leaf_clock_horizon >= 0) { return t_leaf_clock_horizon; }
+    static const int env = std::max(0, EnvInt("MTG_DUEL_LEAF_CLOCK_HORIZON", 0));
+    return env;
+}
+
 static bool PwLeafOn()
 {
     static const bool env = EnvOn("MTG_DUEL_PW_LEAF");
@@ -2212,6 +2221,7 @@ LeafScore DefenderLeaf(const GameState& s, const DecisionProvider* defender_prov
     }
     constexpr int kInf = 1000;
     const bool expose = defender_provider != nullptr && LeafExposureOn();
+    const int horizon = defender_provider != nullptr ? LeafClockHorizon() : 0;
     auto score_with = [&](const std::vector<RaceAtk>& mine, const std::vector<RaceAtk>& oatk,
                           const std::vector<RaceBlk>& oblk, long long omat)
     {
@@ -2230,9 +2240,16 @@ LeafScore DefenderLeaf(const GameState& s, const DecisionProvider* defender_prov
         // (hundredths) from the CURRENT hand counts (the race assumes they stay). 0 -- the old score -- without a source.
         b_me_turn  += 100LL * PkuLossPerUpkeep(s, att);
         b_opp_turn += 100LL * PkuLossPerUpkeep(s, def);
-        const int t_me  = ChumpAwareTurns(opp.life, mine, oblk, b_me_now, b_me_turn);   // I attack next
-        const int t_opp = ChumpAwareTurns(me.life, oatk, my_blk, b_opp_now, b_opp_turn);
-        const bool win = t_me < kInf && t_me <= t_opp;
+        // S8 stompy item 1 (MTG_DUEL_LEAF_CLOCK_HORIZON = N, DEFAULT 0 = off; set8 S8__Stompy__MBurn__00 / S8__MBurn__Stompy__00
+        // seq 22): each race clock past N turns reads N + 1, so two races neither side finishes within N tie on tier and
+        // clocks and the board decides. The race is a STATIC board (no draws, no development, no hidden burn while
+        // MTG_DUEL_LEAF_BURN is off): Fyndhorn Elves chump-blocked a 1-power Swiftspear because "dead in 16 turns" beat
+        // "dead in 15" in a game that ends by round 5, and the elf was the deck's T2-T3 mana. With N = 0 the cap is kInf
+        // and every comparison is the old one. Block / Wave / defender-choice searches only (they pass a provider).
+        const int cap   = horizon > 0 && horizon < kInf ? horizon + 1 : kInf;
+        const int t_me  = std::min(cap, ChumpAwareTurns(opp.life, mine, oblk, b_me_now, b_me_turn));   // I attack next
+        const int t_opp = std::min(cap, ChumpAwareTurns(me.life, oatk, my_blk, b_opp_now, b_opp_turn));
+        const bool win = t_me < cap && t_me <= t_opp;
         q.tier     = win ? 2 : 1;
         q.clock    = win ? -t_me : t_opp;
         q.clock2   = win ? t_opp : -t_me;
