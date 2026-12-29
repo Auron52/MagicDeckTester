@@ -938,3 +938,15 @@ now assigns distinct positions to all thirteen current nonland names,
 with cheapest-first among the independent mid-cost Giants. It preserves
 the searched tutor, attack, equip and firebreathing decisions. The
 full-order proposal is unreviewed, unimplemented and unvalidated.
+
+## 39. Dragons: full order is implemented, but five positions lack USER review
+
+The 2026-09-04 USER rulings fixed the order's skeleton: land, rocks,
+Dragon Tempest, reducers, Lathliss, Scourge, and distinct positions.
+The current report has fourteen unique ranks, default ON. However,
+`docs/design/cast-order-drafts-2026-10-14/Dragons.md` identifies five
+agent-filled choices without explicit USER sign-off: rock suborder,
+Shaman before Incubator, cheapest-first Dragons, Greaves, and Bolt.
+The tracker moves from audit-needed to draft-unreviewed. A current-source
+validation should follow review of those exact positions, not substitute
+for it.
