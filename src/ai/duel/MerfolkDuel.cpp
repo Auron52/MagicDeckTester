@@ -178,11 +178,15 @@ void MerfolkDuel::IslandizeHostOrder(const GameState& s, int controller, std::ve
         // USER Q5: the land whose loss most damages the victim's colours first; MER4's rule breaks ties (the fallback).
         LandHateNeedOrder(s, controller, land_numbers,
                           [&](int num) { return mer4 ? Mer4Rank(s, controller, num) : 0; });
+        IslandizeNoOpLast(s, controller, land_numbers);   // s9fix-rules item 6 (DuelBase.h)
         return;
     }
-    if (!mer4) { return; }
-    const std::vector<int> before = land_numbers;
-    std::stable_sort(land_numbers.begin(), land_numbers.end(),
-                     [&](int a, int b) { return Mer4Rank(s, controller, a) > Mer4Rank(s, controller, b); });
-    if (land_numbers != before) { duelprov::ThreatCensus("MER4", "islandize"); }
+    if (mer4)
+    {
+        const std::vector<int> before = land_numbers;
+        std::stable_sort(land_numbers.begin(), land_numbers.end(),
+                         [&](int a, int b) { return Mer4Rank(s, controller, a) > Mer4Rank(s, controller, b); });
+        if (land_numbers != before) { duelprov::ThreatCensus("MER4", "islandize"); }
+    }
+    IslandizeNoOpLast(s, controller, land_numbers);   // s9fix-rules item 6 (DuelBase.h): after MER4, a stable partition
 }

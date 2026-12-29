@@ -286,6 +286,42 @@ TEST_CASE("MER4: Merfolk islandizes the Utopia Sprawl land first, then the W dua
     CHECK(k.front() == Num(s, sprawled));
 }
 
+// s9fix-rules item 6 (S9__Stompy__Merfolk__01 seq 46; S9__Cyclone__Merfolk__00 seq 125): a second Spreading Seas went
+// on the land the first one already made an Island (every host tied; battlefield order). An opposing land on which
+// "is an Island" changes nothing -- islandized already, or a basic Island -- now comes after the opposing lands it would
+// change. ORDER only: every host stays in the list; own lands keep their slot.
+TEST_CASE("s9fix-rules item 6: an already-Island opposing land is ordered after the lands Spreading Seas would change")
+{
+    const DecisionProvider& mer = DuelOf(kMer, kEE);
+    GameState s = TtBoard();   // Merfolk's state: player 0 = Merfolk
+    s.deck_has_islandize = true;
+    const int own = TtPut(s, "Island", 10, 0);
+    const int seased = TtPut(s, "Forest", 900020, 1);
+    const int real_island = TtPut(s, "Island", 900019, 1);
+    const int forest = TtPut(s, "Forest", 900025, 1);
+    const int seas1 = TtPut(s, "Spreading Seas", 46, 0);   // our first Seas, on Forest 900020
+    s.battlefield[static_cast<std::size_t>(seas1)].aura_attached_to = Num(s, seased);
+    s.battlefield[static_cast<std::size_t>(seas1)].islandize_target = Num(s, seased);
+    const std::vector<int> engine{ Num(s, seased), Num(s, own), Num(s, real_island), Num(s, forest) };
+    for (bool mer4 : { false, true })
+    {
+        Lever l(heurarm::DUEL_MER4, mer4);
+        std::vector<int> v = engine;
+        mer.IslandizeHostOrder(s, 0, v);
+        // The opposing slots (0, 2, 3) now hold the Forest first, then the two no-op hosts in their incoming order.
+        CHECK(v == std::vector<int>{ Num(s, forest), Num(s, own), Num(s, seased), Num(s, real_island) });
+        std::vector<int> sorted = v, all = engine;
+        std::sort(sorted.begin(), sorted.end());
+        std::sort(all.begin(), all.end());
+        CHECK(sorted == all);   // nothing dropped
+    }
+    // The generic duel provider (DuelBase) orders the same way.
+    const DecisionProvider& ee = DuelOf(kEE, kMer);
+    std::vector<int> v = engine;
+    ee.IslandizeHostOrder(s, 0, v);
+    CHECK(v.front() == Num(s, forest));
+}
+
 TEST_CASE("E1: Force of Vigor's sets follow the owner's tiers (ORDER only)")
 {
     const DecisionProvider& ee = DuelOf(kEE, kMer);
