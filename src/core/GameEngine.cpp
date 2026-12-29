@@ -3028,13 +3028,15 @@ void GameEngine::ResolveStack(GameState& state)
             CheckStateBasedActions(state);
             continue;
         }
+        // s8fix-pin item 1 (ai/RespRedecide.h): did a window on THIS spell change our state before it resolves?
+        bool responded_to_spell = false;
         if (duelhook::t_priority != nullptr && entry.type == StackEntry::EntryType::Spell && !entry.is_copy
             && entry.controller_index == state.active_player_index)
         {
             duelhook::PrioritySite site;
             site.window = duelhook::Window::AfterCast;
             site.spell = &entry;
-            if (duelhook::t_priority(state, site)) { m_ai.DropCommittedLineForCtrlInject(); }
+            if (duelhook::t_priority(state, site)) { m_ai.DropCommittedLineForCtrlInject(); responded_to_spell = true; }
             if (duelhook::TurnOver()) { return; }   // the response ended the game (CR 704.5a): nothing more resolves
             if (site.countered) { continue; }
             // WP10e: the EtbTrigger window (core/DuelResponseHooks.h) -- a creature spell whose card has its own enters
@@ -3045,10 +3047,14 @@ void GameEngine::ResolveStack(GameState& state)
                 duelhook::PrioritySite et;
                 et.window = duelhook::Window::EtbTrigger;
                 et.spell = &entry;
-                if (duelhook::t_priority(state, et)) { m_ai.DropCommittedLineForCtrlInject(); }
+                if (duelhook::t_priority(state, et)) { m_ai.DropCommittedLineForCtrlInject(); responded_to_spell = true; }
                 if (duelhook::TurnOver()) { return; }
                 if (et.after_resolve) { duelhook::t_after_resolve = { entry.source.m_number, std::move(et.after_resolve) }; }
             }
+            // The spell's RESOLUTION-TIME choices (CR 608.2: Natural Order's put, Ghalta's "any number") were pinned at
+            // the cast for a board the response has changed: re-decide them on the board as it now stands (the plan's
+            // own pin first, so an exact tie keeps it). Inert unless a response changed the state; duel real turns only.
+            if (responded_to_spell) { (void)m_ai.RedecideAfterResponse(state, entry, *def); }
         }
         if (census_spell && def != nullptr && def->self_etb_trigger && def->card.IsCreature())
         { duelcensus::Note(state, duelcensus::Ev::EtbSpell, duelcensus::EvArgs{ &entry.source, 0, 1, nullptr }); }
