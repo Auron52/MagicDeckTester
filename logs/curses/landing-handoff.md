@@ -1,6 +1,13 @@
 # Curses landing -- handoff (claude curses-land subagent -> Codex, 2026-12-28 ~20:00 UTC)
 
-## Current owner state — ownership audit 02:42:30 UTC, 2026-12-29 (supersedes historical snapshots below)
+## Current owner state — ownership audit 03:02:41 UTC, 2026-12-29 (supersedes historical snapshots below)
+
+The separate two-hour event02:59:41 and ownership event03:02:14 were both actually delivered by direct notifier702/native1504849/session56685 and audited03:00:16/03:02:41. Goal ACTIVE, owned1072ddb08 clean, engine source00ade unchanged; no local Curses build/engine. Coordinator continuity_backup and held seed3 remain active, original root errored. Read current global handoff; exact native1316224/global1477214, bootstrap launcher1503183/compiler1503322/phase1502804/completion1502807 and inheritedPW738193/738218 all verified alive. Training remains unadmitted; latest03:02:19 monitor15.98GiB available/PW1.002cores/no warning. Existing jobs remain preserved. Same-Codex backup coverage continues, next own ownership03:22:14UTC and separate two-hour04:59:41UTC; no closed-host wake guarantee exists.
+
+Coordinator staged only four byte-identical baseline input files (Curses deck+historical profile, Triple deck, PW deck); no analyzer/profile/diagnostic engine ran and frozen candidate assets remain untouched. Staged provider parity, verified bootstrap PGO and fresh allocation still gate canonical baseline generation. Actual old combined Windows52416847661/ec9 completedGREEN02:23:06 with Release/units/viewer/reference steps PASS, archived in continuity/combined-ec9-windows-success.json. This is historical source037 evidence; current4e60 linear Windows52427856236 remains pending. No new source repair or formal Curses stage is claimed.
+
+### Earlier 02:42 audit and current-source proof
+
 
 The 02:42:14 native event was audited at 02:42:30. Goal remains ACTIVE; owned WIP9703a5c04 is clean and engine source00ade07fa335f48ec3152d6d2ec33341ba8eb112 is unchanged. No local Curses engine/build is running. Coordinator `/root/continuity_backup` and held seed3 remain active; original root remains errored. Current global handoff was read. Native ownership1316224, global1477214 and exact bootstrap PGO launcher1503183/start16029152, compiler1503322/start16030332, phase watcher1502804/native42101 and completion1502807/native87621 were verified alive. Backup coverage explicitly includes this scope; takeover only if the coordinator becomes inactive, with no duplicate launch. Next own ownership03:02:14UTC, separate two-hour status02:59:41UTC. Notifier655 stayed silent for this native event, so the audit used the actual timer record. New direct native notifier1504849/session56685/tool702 explicitly emitted liveness with all17 events and the exact02:42:14 event, then was rechecked running; only old read-only tool655 was closed. Native1316224 and all jobs remain unchanged. No host-closure survival guarantee exists.
 
