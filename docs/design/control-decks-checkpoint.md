@@ -1587,3 +1587,19 @@ OPEN USER QUESTIONS (defaults in force)
   defaults. Older list in control-decks-user-questions.md.
 - Info (not questions): NCK_WASTED_LIFE_TIE ON (narrow; MTG_DUEL_LIFE_TIE stays OFF); NCK_RESCORE_NW ON (budget
   re-price); DEF_HAND_FOV ON (12-13 ruling: model EE's defence); DUEL_CHOOSER_K ON (win% on an existing choice).
+
+## 2026-12-29 ~02:00Z -- int12d green, repro batch running (supersedes PRE-COMPACT #7's NEXT 1-2)
+- USER 12-28 evening: "continue autonomously for the next 9 hours or so ... no longer a need to use a lot of usage";
+  "the priority being getting the 5 decks to a stage where it passes you review and I can review 1v1 play."
+- s7fix-ee (9d0e29a54 -> d69294b60 on wip/ctl-int12): Chandra +1 key + real-card cast, K-sample outcome chooser
+  (MTG_DUEL_OUTCOME_K ON), Wave own-target -1, punisher basic beside the ruled fetch, deciding no-win cells, Wave target
+  log, MTG_NCK_MAIN2 lever OFF (USER Q). Doc logs/duel/s7fix-ee.md.
+- int12c: unit 6198/6199 -> real defect (bound read Agg::surv; exact ties cut). Fixed 637915d5e. int12d GREEN 6202/6202.
+  wip/ctl-int12 tip 46c9f370f (pushed). Binary build/scratch/land1228/bin/mtg.int12d.
+- RUNNING: int12 repro batch build/scratch/duel/int12_rep (28 jobs = 22 s7fix/rootkey/verify repros + 5 EE repros +
+  S7__MBurn__EE__02__M2 with MTG_NCK_MAIN2), prio_run job 19-int12rep (marker jobs/19-int12rep.DONE). winprob A/B
+  (pid 3462446) SIGSTOPped by bigq/hold_winprob_for_rep.sh, CONT when 19 is done. set7 last EE-Cyclone game running.
+- READY: set8 (build/scratch/duel/set8: manifest 60 jobs S8__, seeds set7+100000, int12d frozen, next_pairing.sh);
+  job bigq/jobs/20-set8.job.pending -> rename + prio_run when the repro batch is in its tail.
+- NEXT: repro verifier agent (old = set7/trace, new = int12_rep/trace; per s7fix-*.md expectations); EE-Cyclone review
+  (set7) -> EE-side items to a new fix agent; set8 per-pairing reviews -> fix loop.
