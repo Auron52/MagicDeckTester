@@ -367,9 +367,19 @@ struct LeafScore
     // swing (landwalk granted later, a lord, a pump) beats one that keeps more material. Always 0 with the lever off,
     // so every comparison is the old one. Last in the struct so positional initialisers are unaffected.
     int safe = 0;
+    // s9fix-deck item 2 (MTG_DUEL_LEAF_MANA, DEFAULT OFF, a VALUATION: the USER's call; S9__Merfolk__Stompy__02 seq 21):
+    // while SearchBlocks scores a declaration with the lever on (t_leaf_mana) and the race is not won (tier 1), `calm` = 1
+    // when their race clock against me exceeds LeafManaCalm() turns (no pressure), and then `mana` = the mana my
+    // surviving mana creatures make on my next turn. Ranked right after the tier: between two calm lines the one that
+    // keeps more creature mana wins before the clocks; a line under pressure keeps the old order. Both 0 with the lever
+    // off, so every comparison is the old one. Last in the struct so positional initialisers are unaffected.
+    int calm = 0;
+    int mana = 0;
     bool operator<(const LeafScore& o) const
     {
         if (tier != o.tier) { return tier < o.tier; }
+        if (calm != o.calm) { return calm < o.calm; }
+        if (mana != o.mana) { return mana < o.mana; }
         if (clock != o.clock) { return clock < o.clock; }
         if (clock2 != o.clock2) { return clock2 < o.clock2; }
         if (safe != o.safe) { return safe < o.safe; }
@@ -378,6 +388,18 @@ struct LeafScore
     }
 };
 bool LeafExposureOn();   // MTG_DUEL_LEAF_EXPOSURE (DEFAULT OFF)
+// s9fix-deck item 2: THE CALM-BOARD MANA KEY. The race leaf is a STATIC race: neither side develops, so a defender whose
+// kill comes from its hand (Stompy: Natural Order / Craterhoof off its elves) reads "their clock 18 turns" (a 2/2 traded
+// for Elvish Archdruid) as far better than "their clock 5" (take 2 at 17, keep the Archdruid), and gave up its lord and
+// best mana creature at 17 life with no pressure (and the elf chumps of MBurn-Stompy at 16-17). With the lever on,
+// SearchBlocks scores its declarations with t_leaf_mana set; DefenderLeaf then fills LeafScore::calm / mana (above).
+// LeafManaOn() = MTG_DUEL_LEAF_MANA (heurarm DUEL_LEAF_MANA, DEFAULT OFF); LeafManaCalm() = MTG_DUEL_LEAF_MANA_CALM
+// (turns, default 4). LeafCreatureMana(s, who) = the mana `who`'s live creatures make in one tap each (a fixed dork its
+// amount, a scaled dork its count over the survivors), the key's value; exposed for the unit tests.
+bool LeafManaOn();
+int LeafManaCalm();
+int LeafCreatureMana(const GameState& s, int who);
+inline thread_local bool t_leaf_mana = false;
 // S8 stompy item 1: THE RACE CLOCK HORIZON (MTG_DUEL_LEAF_CLOCK_HORIZON = N, a numeric valuation setting, DEFAULT 0 =
 // off; set8 S8__Stompy__MBurn__00 / S8__MBurn__Stompy__00 seq 22). With N > 0, in the leaves that get the defender's
 // provider (block, Wave and defender-choice searches), each side's race clock past N of the attacker's turns reads N + 1
@@ -742,6 +764,8 @@ struct FovScore
         leaf.clock2 += o.leaf.clock2;
         leaf.board += o.leaf.board;
         leaf.life += o.leaf.life;
+        leaf.calm += o.leaf.calm;
+        leaf.mana += o.leaf.mana;
         res += o.res;
         if (!x_line) { x_line = o.x_line; }
     }

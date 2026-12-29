@@ -2120,6 +2120,51 @@ int LeafClockHorizon()
     return heurarm::Flag(heurarm::DUEL_LEAF_CLOCK_H6, env > 0) ? (env > 0 ? env : 6) : 0;
 }
 
+bool LeafManaOn()
+{
+    // s9fix-deck item 2: a VALUATION (a new leaf key ahead of the clocks), so the USER's call: DEFAULT OFF, =1 on.
+    static const bool env = EnvOn("MTG_DUEL_LEAF_MANA");
+    return heurarm::Flag(heurarm::DUEL_LEAF_MANA, env);   // per-job arm (manifest "flags")
+}
+
+int LeafManaCalm()
+{
+    static const int env = std::max(0, EnvInt("MTG_DUEL_LEAF_MANA_CALM", 4));
+    return env;
+}
+
+namespace
+{
+// A creature that is lethally damaged now is gone at the next state-based check (DefenderLeaf's own test).
+bool LeafLive(const Permanent& p, const GameState& s)
+{ return CreatureNow(p) && LethalToughness(p, s) - p.damage > 0; }
+}   // namespace
+
+int LeafCreatureMana(const GameState& s, int who)
+{
+    int total = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != who || p.def_absent || !LeafLive(p, s)) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || d->tmpl != CardTemplate::ManaDork) { continue; }
+        if (!IsScaledManaDork(*d))
+        { total += ManaProducedPerTap(*d); continue; }
+        if (d->params.mana_per_life_gained || d->params.mana_per_own_power)
+        { total += ScaledDorkCount(s, who, *d); continue; }
+        // "{T}: Add {G} for each Elf you control / on the battlefield": the SURVIVORS only (a blocker that died in
+        // this combat is still on the probe's battlefield until the next state-based check).
+        int n = 0;
+        for (const Permanent& q : s.battlefield)
+        {
+            if (!d->params.mana_per_creature_count_all && q.controller_index != who) { continue; }
+            if (LeafLive(q, s) && CardHasSubtype(q.card, d->params.mana_per_creature_subtype)) { ++n; }
+        }
+        total += n;
+    }
+    return total;
+}
+
 static bool PwLeafOn()
 {
     static const bool env = EnvOn("MTG_DUEL_PW_LEAF");
@@ -2219,6 +2264,8 @@ LeafScore DefenderLeaf(const GameState& s, const DecisionProvider* defender_prov
     }
     constexpr int kInf = 1000;
     const bool expose = defender_provider != nullptr && LeafExposureOn();
+    // s9fix-deck item 2 (t_leaf_mana: SearchBlocks with MTG_DUEL_LEAF_MANA on): my creature mana, read once.
+    const int my_mana = t_leaf_mana ? LeafCreatureMana(s, def) : 0;
     const int horizon = defender_provider != nullptr ? LeafClockHorizon() : 0;
     // set8 floor (core/LifeFloor.h): each side's damage life floor (Elderscale Wurm), read once per leaf; 0 without one
     // (or with MTG_DUEL_LIFE_FLOOR_PROJ=0).
@@ -2264,6 +2311,12 @@ LeafScore DefenderLeaf(const GameState& s, const DecisionProvider* defender_prov
             long long swing = 0;
             for (const RaceAtk& a : oatk) { if (a.from <= 1) { swing += a.pow; } }
             q.safe = swing < static_cast<long long>(me.life) ? 1 : 0;
+        }
+        // s9fix-deck item 2 (MTG_DUEL_LEAF_MANA, DEFAULT OFF): a race not won and their clock past the calm horizon.
+        if (t_leaf_mana && !win && t_opp > LeafManaCalm())
+        {
+            q.calm = 1;
+            q.mana = my_mana;
         }
         return q;
     };
@@ -2549,6 +2602,11 @@ ctrlblock::Plan SearchBlocks(const GameState& s, const std::vector<int>& atk_idx
     const LeafBurn* const saved_burn = t_leaf_burn;
     if (prune != nullptr && (burn.atk > 0 || burn.def > 0) && LeafBurnOn()) { t_leaf_burn = &burn; }
     struct RestoreBurn { const LeafBurn* v; ~RestoreBurn() { t_leaf_burn = v; } } restore_burn{ saved_burn };
+    // s9fix-deck item 2 (MTG_DUEL_LEAF_MANA, DEFAULT OFF): the calm-board mana key, for this search's declarations only
+    // (the real block and the lookahead's notional blocks; the other DefenderLeaf users keep their score).
+    const bool saved_mana = t_leaf_mana;
+    t_leaf_mana = LeafManaOn();
+    struct RestoreMana { bool v; ~RestoreMana() { t_leaf_mana = v; } } restore_mana{ saved_mana };
     {
         RevealLogPause pause;   // the probes' reveals and choosers are not the real game's
         for (int i = 0; i < static_cast<int>(cands.size()); ++i)

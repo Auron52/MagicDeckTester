@@ -40218,6 +40218,37 @@ bool SecondOpalExtension(const GameState& s, int controller)
     return true;
 }
 
+// s9fix-deck item 1 (MTG_EE_TUTOR_FADING_WAVE, DEFAULT ON; a WIDENING of the USER's rule B, nothing removed;
+// R13__Merfolk__EE__00 seq 73, S9__EE__Merfolk__02 seq 59). CensusOf counts a Parallax Wave ON OUR BATTLEFIELD as held,
+// so rule B never lists a second Wave while one is out -- even one that is about to FADE: with 0 fade counters it is
+// sacrificed at our next upkeep (CR 702.32a: "remove a fade counter ... if you can't, sacrifice it") and has no exile
+// left, and with 1 counter on our own turn its last counter is the only exile it has left before that. At 1 life the
+// Grove could then fetch only Enchanted Evening, and the deck's own plan (Wave #2 on top, the self-exile loop resetting
+// it) was unfindable. True when a Wave is held ONLY by such fading Waves: none in hand, at least one on our battlefield,
+// and every one of ours has 0 counters, or 1 counter while it is our turn. The tutor list then ALSO admits the Wave, in
+// the slot a missing Wave takes; the census (and so rule B4 / Presence) is unchanged, so nothing else moves.
+bool FadingWaveTutorOn()
+{
+    static const bool env = EnvOn("MTG_EE_TUTOR_FADING_WAVE", true);   // DEFAULT ON (a widening); =0 the old rule B
+    return heurarm::Flag(heurarm::EE_TUTOR_FADING_WAVE, env);
+}
+
+bool WaveHeldOnlyFading(const GameState& s, int controller)
+{
+    for (const Card& h : s.players[static_cast<std::size_t>(controller)].hand)
+    { if (IsWave(CardDatabase::Instance().LookupCached(h))) { return false; } }
+    bool any = false;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != controller) { continue; }
+        if (!IsWave(CardDatabase::Instance().LookupCached(p.card))) { continue; }
+        const bool fading = p.fade_counters <= 0 || (p.fade_counters == 1 && s.active_player_index == controller);
+        if (!fading) { return false; }
+        any = true;
+    }
+    return any;
+}
+
 }   // namespace eeprune
 
 // Calming Verse's two-variant menu (restrict only; the class note in DecisionProviders.h). Emission board.
@@ -40362,7 +40393,10 @@ EnchantedEveningProvider::TutorCandidates(const GameState& s, int controller, co
     std::vector<std::string> kept;
     if (ee != nullptr && !c.have_ee)     { kept.push_back(*ee); }
     if (opal != nullptr && !c.have_opal) { kept.push_back(*opal); }
-    if (wave != nullptr && !c.have_wave) { kept.push_back(*wave); }
+    // s9fix-deck item 1: a Wave held only by fading Waves is listed as though missing (eeprune::WaveHeldOnlyFading).
+    const bool fading_wave = wave != nullptr && c.have_wave && eeprune::FadingWaveTutorOn()
+                          && eeprune::WaveHeldOnlyFading(s, controller);
+    if (wave != nullptr && (!c.have_wave || fading_wave)) { kept.push_back(*wave); }
     // The amendment's SECOND OPALESCENCE (USER-owned arm, DEFAULT OFF; seed 10000 gi=50, a real non-clairvoyant loss):
     // before Enchanted Evening is ours, with an Opalescence on our battlefield and none in hand, a second copy is the
     // pre-lock beatdown's best target -- the two animate each other as 4/4 attackers. Listed after the missing lock
@@ -40388,7 +40422,7 @@ EnchantedEveningProvider::TutorCandidates(const GameState& s, int controller, co
             const CardDefinition* d = CardDatabase::Instance().Lookup(nm);
             if (d != nullptr && d->params.etb_exile_nonland_until_leaves) { extra.push_back(nm); break; }
         }
-        if (wave != nullptr && c.have_wave) { extra.push_back(*wave); }
+        if (wave != nullptr && c.have_wave && !fading_wave) { extra.push_back(*wave); }   // listed once
         bool ahead = false;
         if (duelhook::t_ee_tutor == 2)
         {
