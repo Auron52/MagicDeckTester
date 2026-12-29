@@ -85,7 +85,7 @@ def build_manifest(decks, games, path, seeds, cells, force=False):
 def parse(out_path):
     # `.+?`, not `\S+`: a deck stem may contain SPACES ("Prevent Damage"), and `\S+` then matched
     # nothing at all -- every game silently dropped, reported as "0 changed of 0 paired" = NO SIGN.
-    pat = re.compile(r"\[win\] job=(.+?) gi=(\d+) wt=(-?\d+)")
+    pat = re.compile(r"\[win\] job=(.+?) gi=(\d+) wt=(-?\d+)(?=\s|$)")
     res = collections.defaultdict(dict)
     with open(out_path, errors="replace") as stream:
         for line in stream:

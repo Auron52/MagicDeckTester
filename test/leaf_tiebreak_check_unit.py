@@ -70,6 +70,17 @@ class CompleteSampleTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "empty sample"):
             check.validate_results({}, self.decks, [], 3, self.cells)
 
+    def test_damaged_win_turn_token_cannot_support_complete_verdict(self):
+        rows = self.sample()
+        lines = [f"[win] job={'~'.join(key)} gi={gi} wt={wt}\n"
+                 for key, outcomes in rows.items() for gi, wt in outcomes.items()]
+        for suffix in ("junk", ".5"):
+            with self.subTest(suffix=suffix), tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / "out.txt"
+                path.write_text(lines[0].rstrip() + suffix + "\n" + "".join(lines[1:]))
+                with self.assertRaisesRegex(ValueError, "missing or extra games"):
+                    self.validate(check.parse(path))
+
     def test_abandoned_and_out_of_horizon_results_are_rejected(self):
         for invalid in (-2147483648, 0, 9):
             with self.subTest(win_turn=invalid):
