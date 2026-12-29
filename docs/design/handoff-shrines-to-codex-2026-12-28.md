@@ -122,6 +122,10 @@
 
 - At 08:10 UTC `python3 scripts/check_references_safe.py` finished exit 0 after scanning 40 checkouts/worktrees: every untracked or modified reference game is on origin or the autosave branch. Its waiter cell `1712` is closed. The full Shrines verification gate is in the live viewer sweep; amendment build is at 32/38; mutant compile remains active.
 
+- At 08:13 UTC the default-OFF Shrines bucket-amendment build finished cleanly (`shrines-perf/logs/shrines/build_amend.log`, 38/38 steps). Its binary was copied to `build/wt/shrines/scratch/shr/mtg.amend`. The full profile-backed verification remains in the live viewer sweep under the heavy lock, and the fold/Heights mutation compile remains active. Next, run the fresh-seed amendment pre-batch when the heavy lock frees, then its paired A/B; neither idea is adopted without the results.
+
+- At 08:15 UTC the required pooled real-ms cost gate was queued behind the full verification on the same heavy lock: landing shell PID `1926582`, command `flock build/.heavy.lock python3 scripts/suite_gate.py --cost decks/Shrines`, log `shrines-land/logs/shrines/cost17.log`, shell session `66109`, completion waiter shell session `89636`. It has not acquired the lock yet. The gate runs Shrines and Hinata in one filtered regression tier, excludes bottoming on both sides, and applies the 0.65 real-ms limit; no exception is assumed. Inspect full verification before the gate result.
+
 From the Claude session that analysed Cipher, Panglacial Ramp and Shrines. Written 20:20 UTC. Everything that session was running
 is stopped. Read `CLAUDE.md` first; its rules apply to you too.
 
