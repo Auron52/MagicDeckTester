@@ -1678,6 +1678,24 @@ static bool FsDroppedLosesTieOn()
     static const bool on = EnvOn("MTG_FS_DROPPED_LOSES_TIE", true);
     return on;
 }
+// MTG_DUEL_PROGRESS_TIE (heurarm DUEL_PROGRESS_TIE, DEFAULT ON; =0 restores "the first plan to reach the win turn keeps
+// it"): THE PROGRESS TIE AT A DUEL PASS ROOT (s8fix-leaf item 2, S8__Merfolk__EE__00 seq 51). The first VERIFIED win
+// inside the pass's horizon ends the node at once (FSLineWinBody: under iterative deepening it is at the horizon edge,
+// so no later plan can beat it, only tie), so the plan tried FIRST in move order took every tie. Merfolk on T4 (no T4 kill:
+// 11 < 12) found "Cosi's Trickster + Tide Shaper, win T5" first in every world and never scored Lord of Atlantis, which
+// wins the same turn and puts Enchanted Evening at 1 instead of 4 -- the difference between EE's Wave keeping a counter for
+// the Opalescence loop and not. With the rule, that first in-horizon win (not a this-turn kill) is HELD: every later
+// plain root plan whose own turn leaves the opponent at STRICTLY LOWER life is searched with the inclusive cut, and one
+// that wins on the same turn takes the incumbent (and holds in turn); a plan that leaves the opponent no lower is not
+// searched (it could only tie, and an equal-life tie keeps the earlier plan). A breakpoint node is not re-searched under
+// the hold. An EXACT-TIE ORDER: no win turn changes, nothing is removed, the idle pass is untouched, and the cost is only
+// the inclusive searches of strictly-more-damaging plans after a win is in hand. Duel sides only (goldfish untouched),
+// pass root only, outside rollouts.
+static bool FsProgressTieOn()
+{
+    static const bool env = EnvOn("MTG_DUEL_PROGRESS_TIE", true);
+    return heurarm::Flag(heurarm::DUEL_PROGRESS_TIE, env);
+}
 // A line whose root plan a wave variant (or any unmeasured route) took: its realised cost is not known.
 static inline void ClearRootCost(TurnSolver::SearchLine& l)
 {
@@ -139872,6 +139890,12 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
     bool idh_pending_break = false;   // ...and that end was the COMPLETE-NODES break, not a return
     // THE DROPPED-CAST TIE AT A PASS ROOT (FsDroppedLosesTieOn): whether the incumbent's root apply dropped a declared cast.
     const bool drop_tie_root = bp_root && FsDroppedLosesTieOn();
+    // THE PROGRESS TIE AT A DUEL PASS ROOT (FsProgressTieOn): an in-horizon win HOLDS the root while the plans that leave
+    // the opponent strictly lower are tried; prog_life is the opponent's life after the incumbent's own turn.
+    const bool prog_root = bp_root && g_rollout_nest == 0 && state.duel_hex_search && FsProgressTieOn();
+    bool prog_pending = false;
+    bool prog_pending_break = false;   // ...and the held end is the COMPLETE-NODES break, not a return
+    int  prog_life = 0;
     bool best_drops = false;
     PrePlanShare fsw_pps;   // every plan below is applied to a fresh copy of `state` (LoadPlanState)
     std::unordered_set<std::size_t> m1_canon_bases;   // MTG_BP_CANON_WAVE: base plans that took the canon
@@ -139899,15 +139923,19 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
         // The dropped-cast tie (FsDroppedLosesTieOn): a clean plan may tie a dropping incumbent, and takes the tie.
         auto drop_tie = [&]() -> bool
         { return drop_tie_root && best_drops && !p_drops && best.win_turn <= max_turns; };
+        // The progress tie (FsProgressTieOn): the opponent's life after this plan's own turn (set after its apply).
+        int p_opp_life = std::numeric_limits<int>::max();
+        auto prog_tie = [&]() -> bool { return prog_pending && p_opp_life < prog_life && best.win_turn <= max_turns; };
         // The incumbent as this plan's children see it: inclusive when this plan would win a tie (see above).
         auto cut_best = [&]() -> int
         {
-            return ((idh_tie && p_sidx < best_sidx && best.win_turn <= max_turns) || drop_tie())
+            return ((idh_tie && p_sidx < best_sidx && best.win_turn <= max_turns) || drop_tie() || prog_tie())
                  ? best.win_turn + 1 : best.win_turn;
         };
         auto idh_tie_wins = [&](int w) -> bool
         { return idh_tie && p_sidx < best_sidx && w == best.win_turn && w <= max_turns; };
         auto drop_tie_wins = [&](int w) -> bool { return drop_tie() && w == best.win_turn; };
+        auto prog_tie_wins = [&](int w) -> bool { return prog_tie() && w == best.win_turn; };
         // The new incumbent's realised root cost (both on `best`, for the vote, and for the tie above).
         auto stamp_root_cost = [&]()
         {
@@ -140459,6 +140487,14 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
             BpLenRecord(BpLenKey{ node_dedup_key, BpCandFingerprint(pre_view[static_cast<std::size_t>(p.bp_base)]), p.bp_at },
                         g_bp_cands_last);
         }
+        // The progress tie (FsProgressTieOn): under a held in-horizon win a breakpoint node is not owed (only plain
+        // root plans are compared on the opponent's life).
+        if (prog_pending && node_snap.pending)
+        {
+            if (rec_vals) { node_vals.push_back(max_turns + 1); }
+            if (beam_here) { --_beam_i; }
+            continue;
+        }
         if (node_snap.pending)
         {
             // ---- THE BREAKPOINT NODE (MTG_BP_NODE) -------------------------------------------
@@ -140887,6 +140923,20 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
             FSLineStoreWin(lc, key_win, win, state, &key, OF_UNITS());
             return win;
         }
+        // The progress tie (FsProgressTieOn): the opponent's life after this plan's main 1 AND its combat (read here, after
+        // SimulateCombat, so an attack the plan enables counts); under a held in-horizon win a plan that leaves the opponent
+        // no lower could only tie, and an equal tie keeps the earlier plan: not searched. (A contested dork's RELEASE variant
+        // is scored from s_rel below against this natural-combat life: the tie reads the plan's natural combat only.)
+        if (prog_root)
+        {
+            p_opp_life = s.players[static_cast<std::size_t>(1 - state.active_player_index)].life;
+            if (prog_pending && p_opp_life >= prog_life)
+            {
+                if (rec_vals) { node_vals.push_back(max_turns + 1); }
+                if (beam_here) { --_beam_i; }
+                continue;
+            }
+        }
         // COMBAT-PIN FOLD (MTG_COMBAT_PIN_FOLD): the la_cand loop's rule on this frontier. A
         // contested dork attack evaluates a second combat from the pre-combat snapshot, so such a
         // plan neither records nor folds.
@@ -141110,7 +141160,8 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
         if (tie_scan_here) { tie_scan.emplace_back(tail.win_turn, PlanActionKeys(p)); }
         if (bp_root && FsRootDumpTurn() == state.turn_number) { FsDumpPlan("tail", p, tail.win_turn); }
         FDTRACE_OPT(p, tail.win_turn, best.win_turn, 'p');
-        if (tail.win_turn < best.win_turn || idh_tie_wins(tail.win_turn) || drop_tie_wins(tail.win_turn))
+        if (tail.win_turn < best.win_turn || idh_tie_wins(tail.win_turn) || drop_tie_wins(tail.win_turn)
+            || prog_tie_wins(tail.win_turn))
         {
             if (p_pos > 0) { idh_pending = false; }   // a lower-index plan takes the held end over
             best_sidx = p_sidx;
@@ -141145,6 +141196,15 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
                     idh_pending = true; idh_pending_break = BpWaveCompleteNodes() && BpWavesHere(budget);
                     continue;
                 }
+                // THE PROGRESS TIE (FsProgressTieOn): an in-horizon win that is not a this-turn kill is held while the
+                // later plain plans that leave the opponent strictly lower are tried (a tie takes it and holds again).
+                if (prog_root && !idh_pending && tail.win_turn > state.turn_number)
+                {
+                    prog_pending = true;
+                    prog_life = p_opp_life;
+                    prog_pending_break = BpWaveCompleteNodes() && BpWavesHere(budget);
+                    continue;
+                }
                 // COMPLETE NODES: this win is only known-optimal if every shallower pass was a
                 // complete refutation, which a budget-truncated wave phase cannot promise. Break
                 // instead of returning so this node's own deferred ranks get a chance to beat it.
@@ -141166,6 +141226,19 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
     if (idh_pending)
     {
         if (idh_pending_break) { deferred_win = true; }
+        else
+        {
+            FSLineStoreWin(lc, key_win, best, state, &key, OF_UNITS());
+            if (idh_rec && IdhLeaflessKeep(best.win_turn, max_turns)) { IdHintRecord(key, idh_static_idx(oo_best_idx), static_cast<int>(pre_view.size()), best.win_turn, idh_model_pass); }
+            if (g_oo_mode == 1 && rec_vals) { (*rec_map)[key] = node_vals; ooprobe::recorded.fetch_add(1, std::memory_order_relaxed); }
+            return best;
+        }
+    }
+    // THE HELD PROGRESS END (FsProgressTieOn): every later plain plan was tried; the incumbent (the opponent lowest among
+    // the plans tied on the win turn) ends the node exactly as the first in-horizon win would have.
+    else if (prog_pending)
+    {
+        if (prog_pending_break) { deferred_win = true; }
         else
         {
             FSLineStoreWin(lc, key_win, best, state, &key, OF_UNITS());

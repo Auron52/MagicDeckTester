@@ -4077,6 +4077,71 @@ int DevelopTo(GameState& s, const PublicView& v, const std::vector<int>& prev, c
 }  // namespace
 
 // The hook proper (below); this wrapper only counts (LookaheadCfg::hook_calls / kills: instrumentation, no behaviour).
+namespace
+{
+// s8fix-leaf item 1: the forecast side's notional attack is its team hold-back (LookaheadOpponentCombatImpl).
+bool LaOppHoldBackOn()
+{
+    static const bool env = EnvOn("MTG_DUEL_LA_OPP_HOLDBACK", true);
+    return heurarm::Flag(heurarm::DUEL_LA_OPP_HOLDBACK, env);
+}
+// THE MIRRORED SCRATCH STATE of the forecast side's notional combat (moved out of LookaheadOpponentCombatImpl unchanged,
+// so the hold-back above can read the board as it declares): the opponent's projections as player 0 (the attacker), our
+// public board baked as player 1. Our projections get a second offset so their numbers cannot collide with the
+// opponent's (both are kProjBase + n). `my_creatures` (if set) receives our card numbers of every creature we put in.
+constexpr int kLaMirror = 100000;
+GameState LaCombatMirror(const GameState& s, std::vector<int>* my_creatures)
+{
+    constexpr int kMirror = kLaMirror;
+    GameState t;
+    t.active_player_index = 0;
+    t.turn_number = s.turn_number;
+    t.ctrl_block = static_cast<std::uint8_t>(1 + static_cast<int>(ctrlblock::Policy::Rule));
+    t.players[0].life = s.players[1].life;
+    t.players[0].poison_counters = s.players[1].poison_counters;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != 1) { continue; }
+        Permanent q = p;
+        q.controller_index = 0;
+        q.owner_index = 0;
+        q.damage = 0;
+        t.battlefield.push_back(std::move(q));
+    }
+    PublicView mine = Snapshot(s);
+    for (PubPerm& pp : mine.perms) { pp.perm.card.m_number += kMirror; }
+    Project(t, mine);
+    // WP5d. Which of ours are creatures is read AFTER Project's type-statics refresh: Snapshot sends a type-statics
+    // side's permanents with their PRINTED types, so an Opalescence-animated enchantment of ours -- every creature
+    // Enchanted Evening has -- is no creature in `mine` until `t` re-applies the Opalescence. Read before it, our
+    // animated blockers that died in this combat were never destroyed in `s`: the lookahead let them block again
+    // every turn.
+    if (my_creatures != nullptr)
+    {
+        for (const PubPerm& pp : mine.perms)
+        {
+            const int ti = FindBf(t, pp.perm.card.m_number);
+            if (ti >= 0 && CreatureNow(t.battlefield[static_cast<std::size_t>(ti)]))
+            { my_creatures->push_back(OwnerNumber(pp.perm.card.m_number - kMirror)); }
+        }
+    }
+    return t;
+}
+// The mirror's attack candidates: every untapped creature of the forecast side (player 0) with power, not a Defender.
+std::vector<int> LaMirrorAttackers(const GameState& t)
+{
+    std::vector<int> atk;
+    for (int i = 0; i < static_cast<int>(t.battlefield.size()); ++i)
+    {
+        const Permanent& p = t.battlefield[static_cast<std::size_t>(i)];
+        if (p.controller_index == 0 && !p.tapped && CreatureNow(p) && !p.card.HasKeyword(Keyword::Defender)
+            && CombatPowerOf(p, t) > 0)
+        { atk.push_back(i); }
+    }
+    return atk;
+}
+}   // namespace
+
 static bool LookaheadOpponentCombatImpl(GameState& s);
 bool LookaheadOpponentCombat(GameState& s)
 {
@@ -4336,8 +4401,36 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
             if (p.controller_index != 1) { continue; }
             if (CreatureNow(p) && !p.card.HasKeyword(Keyword::Defender) && CombatPowerOf(p, s) > 0) { any_attacker = true; }
         }
-        if (!any_attacker && tf == nullptr) { return 1; }   // (as before the forecast existed: the early return below)
-        if (any_attacker)
+        // s8fix-leaf item 1 (MTG_DUEL_LA_OPP_HOLDBACK, DEFAULT ON; S8__Merfolk__EE__02 seq 38): ITS ATTACK IS ITS OWN TEAM
+        // HOLD-BACK, not "everything attacks". The attack below used to send every untapped creature of the forecast side
+        // whatever we could block with, while the real declaration of the same engine holds back what the defender's
+        // blocks would kill for nothing (DecisionProvider::AttackWith -> ctrlblock::HoldBackAttacker on a duel side,
+        // GameState::ctrl_block). So after Enchanted Evening + Opalescence, Merfolk's two 3/3 lords attacked our 5/5 in
+        // every notional turn, one died to its block each time, and the 5/5 then walked in: EE scored a symmetric
+        // Armageddon "win T8-T10" in all 8 worlds and kept reporting "win T9" for eleven rounds in which neither side ever
+        // attacked (the real 3/3s held, and our 5/5 held from their double block). Now the forecast side keeps home what
+        // ctrlblock::TeamHeldAmong holds -- the rule's declaration against the whole attack, then the clock projection
+        // (everything attacks when it kills within MTG_CTRL_CLOCK_SWINGS attacking turns), to a fixpoint -- on the mirror
+        // of the board as it DECLARES, i.e. before our after-attackers reactions below (a flash blocker we cast then is
+        // not known to its declaration). With blocks off (cfg.blocks == None) nothing blocks, so nothing is held. A model
+        // of the OTHER side's play, read on the searching side's thread: it removes no line of ours at any budget.
+        std::vector<int> la_held;   // the forecast side's projections kept home (card numbers; the mirror keeps them)
+        bool la_all_held = false;
+        if (any_attacker && cfg.blocks != Blocks::None && LaOppHoldBackOn())
+        {
+            const GameState t0 = LaCombatMirror(s, nullptr);
+            const std::vector<int> cand = LaMirrorAttackers(t0);
+            la_held = ctrlblock::TeamHeldAmong(t0, 0, cand, {});
+            la_all_held = !cand.empty() && la_held.size() >= cand.size();
+            if (la_tr && !la_held.empty())
+            {
+                std::string hn;
+                for (const int n : la_held) { const int bi = FindBf(s, n); hn += " " + (bi >= 0 ? s.battlefield[static_cast<std::size_t>(bi)].card.m_name.str() : std::to_string(n)); }
+                std::fprintf(stderr, "[la-trace]   opp holds %zu of %zu:%s\n", la_held.size(), cand.size(), hn.c_str());
+            }
+        }
+        if ((!any_attacker || la_all_held) && tf == nullptr) { return 1; }   // (as before the forecast existed: the early return below)
+        if (any_attacker && !la_all_held)
         {
             // W3-HOLD H3b: the after-attackers point (DuelHold.h): a flash blocker, a Vial put, burn or a bounce at an
             // attacker, on the attacking board, before the mirror below is built from it (so a flash blocker blocks).
@@ -4346,46 +4439,19 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
                 walk.AfterAttackers();
                 if (s.players[0].HasLost()) { return -1; }
             }
-            // The mirrored scratch state: the opponent's projections as player 0, our public board baked as player 1. Our
-            // projections get a second offset so their numbers cannot collide with the opponent's (both are kProjBase + n).
-            constexpr int kMirror = 100000;
-            GameState t;
-            t.active_player_index = 0;
-            t.turn_number = s.turn_number;
-            t.ctrl_block = static_cast<std::uint8_t>(1 + static_cast<int>(ctrlblock::Policy::Rule));
-            t.players[0].life = s.players[1].life;
-            t.players[0].poison_counters = s.players[1].poison_counters;
-            for (const Permanent& p : s.battlefield)
-            {
-                if (p.controller_index != 1) { continue; }
-                Permanent q = p;
-                q.controller_index = 0;
-                q.owner_index = 0;
-                q.damage = 0;
-                t.battlefield.push_back(std::move(q));
-            }
-            PublicView mine = Snapshot(s);
+            // The mirrored scratch state (LaCombatMirror): the opponent's projections as player 0, our public board baked
+            // as player 1, our projections offset by kMirror.
+            constexpr int kMirror = kLaMirror;
             std::vector<int> my_creatures;   // our card numbers of every creature we put in
-            for (PubPerm& pp : mine.perms) { pp.perm.card.m_number += kMirror; }
-            Project(t, mine);
-            // WP5d. Which of ours are creatures is read AFTER Project's type-statics refresh: Snapshot sends a type-statics
-            // side's permanents with their PRINTED types, so an Opalescence-animated enchantment of ours -- every creature
-            // Enchanted Evening has -- is no creature in `mine` until `t` re-applies the Opalescence. Read before it, our
-            // animated blockers that died in this combat were never destroyed in `s`: the lookahead let them block again
-            // every turn.
-            for (const PubPerm& pp : mine.perms)
+            GameState t = LaCombatMirror(s, &my_creatures);
+            std::vector<int> atk = LaMirrorAttackers(t);
+            if (!la_held.empty())   // s8fix-leaf item 1: what its declaration keeps home does not attack
             {
-                const int ti = FindBf(t, pp.perm.card.m_number);
-                if (ti >= 0 && CreatureNow(t.battlefield[static_cast<std::size_t>(ti)]))
-                { my_creatures.push_back(OwnerNumber(pp.perm.card.m_number - kMirror)); }
-            }
-            std::vector<int> atk;
-            for (int i = 0; i < static_cast<int>(t.battlefield.size()); ++i)
-            {
-                const Permanent& p = t.battlefield[static_cast<std::size_t>(i)];
-                if (p.controller_index == 0 && !p.tapped && CreatureNow(p) && !p.card.HasKeyword(Keyword::Defender)
-                    && CombatPowerOf(p, t) > 0)
-                { atk.push_back(i); }
+                atk.erase(std::remove_if(atk.begin(), atk.end(), [&](int i)
+                          {
+                              const int n = t.battlefield[static_cast<std::size_t>(i)].card.m_number;
+                              return std::find(la_held.begin(), la_held.end(), n) != la_held.end();
+                          }), atk.end());
             }
             ++cfg.calls;
             // RESPONSE (cfg.respond): our Parallax Wave's fade counters may exile attackers before we block.

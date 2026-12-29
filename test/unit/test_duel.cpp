@@ -6,6 +6,7 @@
 #include "ai/AIEngine.h"
 #include "ai/Combat.h"
 #include "ai/DecisionProviders.h"
+#include "ai/HeuristicArm.h"
 #include "ai/duel/EnchantedEveningDuel.h"
 #include "ai/LandPlay.h"
 #include "ai/TurnSolver.h"
@@ -371,6 +372,15 @@ TEST_CASE("Duel runner: arm A (one-way) -- no blocks, damage-only channel, life 
 TEST_CASE("Duel race lookahead: the projected opponent attacks, we block with the searched declaration")
 {
     EnsureCardsLoaded();
+    // s8fix-leaf item 1: this case measures OUR blocks, so it pins the old "everything attacks" model of their attack
+    // (MTG_DUEL_LA_OPP_HOLDBACK=0, the control arm). With the hold-back ON (the default) both attackers would stay home
+    // from the 4/4 wall -- test_s8fix_leaf.cpp covers that.
+    struct ArmGuard
+    {
+        heurarm::Arm saved = heurarm::t_arm;
+        ArmGuard() { heurarm::t_arm[static_cast<int>(heurarm::DUEL_LA_OPP_HOLDBACK)] = 0; }
+        ~ArmGuard() { heurarm::t_arm = saved; }
+    } arm_guard;
     // Our state: a 4/4 wall and a 1/1; theirs: a 3/3 and a 2/2 (projected, tapped from their last attack).
     GameState a = Fresh(), b = Fresh();
     Body(a, "Wall", 1, 4, 4);
