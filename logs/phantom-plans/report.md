@@ -112,6 +112,20 @@ second rebuild passed all 992 regression unit cases and 3,405,066 assertions
 still required; no GT was accepted from the stopped attempt. The branch left
 the push queue while the failed gate was fixed.
 
+After the fix, the six searched slower games from the earlier sweep were
+replayed again as 12 paired flag-off/on depth-8, budget-0 jobs using the
+corrected `mtg.ph2` binary (`landing-replay3.out`). Every on arm recovered the
+old win turn: Cyclone smoke gi65 T5, Worldfire smoke gi25 T4, Beasts regression
+gi27 T4, Cyclone 2HG regression gi45 T3, and Cyclone regression gi8/gi15 T4.
+Four paired digests match; Beasts gi27 and Cyclone smoke gi65 recover the turn
+with different digests, as before. The fresh full sweep began at 04:31 UTC.
+
+The five held-out slower games were also rerun at depth 8, budget 0 on the
+corrected binary (`ab/replay3.out`): Beasts gi139 T5, Worldfire gi49 T4, gi57
+T5 and gi141 T5 all recover their off-arm turns. Worldfire gi166 remains T4
+against its off-arm T3. A fresh paired `MTG_NC_SEARCH=1` check for gi166 is
+running to confirm the earlier clairvoyance classification.
+
 Post-census soundness review found that the ritual fold's start-board pool is not an upper bound when an untapper can
 reuse a high-yield land, a scaled mana creature can grow after another cast, or a land's output scales with
 creatures/devotion. The WIP source now declines the fold on those boards, including Wirewood Lodge, Voyaging Satyr,
