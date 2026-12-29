@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 18:04 UTC. This is the current handoff; work is **not complete**.
+Updated 2026-12-29 18:15 UTC. This is the current handoff; work is **not complete**.
 The [original handoff](claude-to-codex-handoff-20261228.md) and the preserved
 [full dated history](codex-active-state-history-20261229-1502.md) retain all prior
 evidence and rulings. Historical PASS is never current-source PASS.
@@ -131,6 +131,19 @@ in root ownership-audits.jsonl. Next global ownership AND separate2h18:33:32.
 Backup18:04:11 audited18:04:25/all4+exact runtime/global/protected IDs live; relay979
 current. Next backupownership18:24:11/separate2h19:04:11. Curses18:02 audited18:02:31,
 next18:22:15/separate2h18:59:41. ROOT remains sole owner; all source/proposals frozen.
+LATEST18:13 training420/424jobs11064/11068outcomes. Remaining four are all CoinFlip
+seed7002/gi1: coinflip_d3 (d3/b10), coinflip_d5, coinflip2hg_d5 (30life/2heads),
+gen_coinflip (d5/b20). Four workers are actively consuming CPU; no guard abort.
+Curses read-only source review found no concrete unbounded loop in inspected paths:
+provider menus max128, Coin route12links/progress/nesting guards and finite held-land
+choices; London bottoming finite legal masks (usual seven-card hand<=35 subsets),
+each with full searched rollout, plus round/TurnSeqCapped/draw-loss exits. Virtual
+b10/b20 units do not impose wall-clock deadlines. Naturally closed gen_coinflip gi7
+used1509373ms/1301185units, bottom1504666ms/1281962work (99.69%time). This directly
+explains THAT expensive tail; current PCs were not observed and no ETA is guaranteed.
+No debugger/game/flags/source changes. Preserve canonical training unchanged, wait
+for all four real outcomes, then LTO and final verification. Do not relabel partial
+training, reuse old PGO, reduce the registered jobs, raise caps or duplicate the run.
 ROOT17:33:32 ownership fire audited17:34:14: ACTIVEgoal/all4agents/13exactglobal+
 protected+runtime IDs, W3clean3e19, bench/viewer hashes stable, oldtail advancing.
 Recorded ownership-audits.jsonl; nextownership18:03:32, separate2h18:33:32.
