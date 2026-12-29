@@ -488,6 +488,8 @@ Do this:
   Details and evidence are in
   `logs/phantom-plans/report.md`.
 - Cast-order follow-up prototypes are committed default-off at `94ba15bf3`.
-  The payoff-keep A/B finished; corrected-seed depth-8 checks are still running.
+  The payoff-keep A/B finished. The corrected-seed depth-8 replay was stopped
+  after 1 h 31 m to free the lane for PHANTOM validation; no replay verdict or
+  oracle census is available yet. See cast-order commit `9228e610c`.
   The cast-order adoption and payer-life default remain open USER decisions from
   section 6. No default was changed for those pending choices.
