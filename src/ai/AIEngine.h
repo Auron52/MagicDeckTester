@@ -40,6 +40,7 @@ public:
     explicit AIEngine(MulliganProfile profile = MulliganProfile::DefaultProfile(),
                       int lookahead_depth = 0,
                       int budget_ms = 0);
+    ~AIEngine();
 
     // London mulligan: draw 7, keep or mulligan, bottom N cards on keep after N mulligans.
     // max_turns bounds the rollout horizon used by lookahead bottoming (see below).
@@ -352,6 +353,9 @@ private:
     // keeps the members private for all src/ callers.
     friend struct MtgTestSeam;
     MulliganProfile          m_profile;
+    // Temporary response engines may use a different depth on this worker. Restore the
+    // parent's searched-play policy when one leaves its scope.
+    bool                     m_searched_play_before = false;
     int                      m_lookahead_depth   = 0;
     int                      m_budget_ms         = 0;   // virtual-ms search budget (see SearchBudget)
     long long                m_budget_units_override = -1;   // >0: per-decision budget in raw units (bottoming eval only; see BottomCards)

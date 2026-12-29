@@ -30,6 +30,35 @@
 
 #include "mtg_test_seam.h"   // MtgTestSeam: friend of AIEngine (executor private paths)
 
+TEST_CASE("nested AIEngine restores the outer searched-play policy")
+{
+    struct Restore
+    {
+        bool saved = g_searched_play;
+        ~Restore() { TurnSolver::SetSearchedPlay(saved); }
+    } restore;
+    TurnSolver::SetSearchedPlay(false);
+    {
+        AIEngine outer(MulliganProfile::DefaultProfile(), 0, 0);
+        CHECK_FALSE(g_searched_play);
+        {
+            AIEngine response(MulliganProfile::DefaultProfile(), 1, 0);
+            CHECK(g_searched_play);
+        }
+        CHECK_FALSE(g_searched_play);
+    }
+    {
+        AIEngine outer(MulliganProfile::DefaultProfile(), 1, 0);
+        CHECK(g_searched_play);
+        {
+            AIEngine response(MulliganProfile::DefaultProfile(), 0, 0);
+            CHECK_FALSE(g_searched_play);
+        }
+        CHECK(g_searched_play);
+    }
+    CHECK_FALSE(g_searched_play);
+}
+
 namespace
 {
 

@@ -6,7 +6,58 @@ focused PHANTOM units pass (8 cases, 226 assertions). The corrected source was r
 Dragonstorm (the two affected held-out decks), 200 games each: their aggregate win turn, digest and work units are
 identical to the previous on arm. The Dragonstorm 20-game oracle census has MISS=0 and ORACLE-GAP=0, with eight
 PHANTOM flags. One Dragonstorm game with 0 ms elapsed was omitted from the per-game timing diagnostic; the
-200-game aggregate still matches. Full landing regression and reference validation remain.
+200-game aggregate still matches. The rebased branch's full landing sweep has now
+completed; its changed-game audit and depth-8 replays are described below.
+
+## Rebased landing sweep (2026-12-29)
+
+After rebasing onto the landed Odometer and Orchard commits, the Release build
+passed. `regression.sh --both` completed 334 smoke and 548 regression jobs. The
+pre-accept GT comparison found 11 changed smoke configurations and 20 changed
+regression configurations; this expected drift produced exit 1. Scenario and
+viewer checks passed. The strict reference protocol checked 1,163 references
+with zero play drift and zero enum gaps, and both required beats passed.
+`check_gt_logs.py` found all 1,948 GT cases consistent before acceptance.
+
+The per-game audit found searched smoke: 2 slower, 3 faster, 57 same-score play
+changes; searched regression: 4 slower, 6 faster, 172 same-score play changes.
+At d0, smoke had 10 slower and 205 faster, regression 15 slower and 209 faster.
+The d0 movement is concentrated in Beasts; its smoke average improved
+5.5260→5.3270 and regression 5.5620→5.3630. Search changes are confined to
+Beasts, Cyclone, Worldfire and one same-score Needle Drop game; d0 also has one
+Cantrips T6→T7 reversal. The searched changed-game groups by deck are:
+
+| tier | Beasts | Beasts 2HG | Cyclone | Cyclone 2HG | Worldfire | Worldfire 2HG | 1-drop Burn |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| smoke | 18 | 4 | 17 | 3 | 16 | 4 | 0 |
+| regression | 63 | 21 | 35 | 3 | 50 | 9 | 1 |
+
+The six searched slower games are Cyclone smoke gi65, Worldfire smoke gi25,
+Beasts regression gi27, Cyclone 2HG regression gi45, and Cyclone regression gi8
+and gi15. Correct-seed paired d8/b0 flag-off/on replay (`landing-replay2.json`)
+completed all 12 arms: every on arm recovers its old win turn. Four pairs have
+identical off/on digest; Beasts gi27 and Cyclone smoke gi65 retain the turn with
+different play digests. Original-setting flag-off single-game checks
+(`landing-offplay2.json`) reproduce all six old win turns. A first replay
+attempt used the pooled job's starting seed without advancing it to the selected
+game index; it tested different physical games and is excluded from this verdict
+(`landing-replay-wrongseed.out`).
+
+The d0 Cantrips gi34 GT entry is T6, while this pool returned T7. This is a
+preexisting batch-history defect, reproduced on both the landed Odometer binary
+and this branch: the same 35-game job returns T7 when gi34 follows gi33 on one
+worker, whereas gi34 alone returns T6. A 32-worker run can return either. A
+temporary trace showed that the T7 line still has Lightning Bolt #29 in hand
+when Brainstorm ranks its put backs, while the T6 line cast it first. The cause
+is `AIEngine` construction setting the thread-local `g_searched_play` without
+restoring its previous value. A temporary depth-1 response engine in a depth-0
+game leaves the worker in searched-play mode; the cached depth-0 engine is reused
+for the next game of that job. Forcing `MTG_CANTRIP_FIRST=1` makes isolated gi34
+T7 with the batch digest; `MTG_NO_CANTRIP_FIRST=1` makes the 35-game job T6
+with the committed GT digest. `MTG_MANA_CACHE=0` does not fix the variation.
+The candidate now restores the prior searched-play value when a temporary
+engine is destroyed and adds a focused nesting test. The full landing sweep
+above predates this correction and must be rerun before GT acceptance.
 
 Post-census soundness review found that the ritual fold's start-board pool is not an upper bound when an untapper can
 reuse a high-yield land, a scaled mana creature can grow after another cast, or a land's output scales with

@@ -454,3 +454,25 @@ Do this:
    reports a file.
 5. Land it with the next batch. Script and docs only, so no GT is needed. Confirm with `push_queue.py closure` whether
    the script is gated.
+
+## 8. Codex continuation (2026-12-29)
+
+- Batch 11 landed as `d3b4193dd`; its Windows build and checks passed.
+- The faster primary-only reference check and Orchard walk cost landed as `a11ed8b59`;
+  Orchard's Windows run `52408229536` passed. The new scanner checked the primary
+  checkout's references with no unprotected files while PHANTOM validation ran.
+- Odometer's default-on payer-supply and Coin Flip oracle work landed as
+  `65d037567` after batch 13 audit and GT acceptance. Windows run `52421542452`
+  was still in progress at this update.
+- PHANTOM's rebased Release build and 235,772-game smoke/regression sweep completed.
+  All scenarios, the strict viewer reference protocol, and the six corrected-seed
+  depth-8 replay checks passed. Its expected GT drift is not accepted yet. A
+  preexisting Cantrips d0 T6/T7 batch inconsistency was traced to a temporary
+  `AIEngine` leaving `g_searched_play` changed on its worker thread. The PHANTOM
+  worktree now carries a scoped restoration fix and a focused test; it needs a
+  rebuild and fresh sweep before landing. Details and evidence are in
+  `logs/phantom-plans/report.md`.
+- Cast-order follow-up prototypes are committed default-off at `94ba15bf3`.
+  The payoff-keep A/B finished; corrected-seed depth-8 checks are still running.
+  The cast-order adoption and payer-life default remain open USER decisions from
+  section 6. No default was changed for those pending choices.
