@@ -2716,15 +2716,14 @@ public:
         return GenericProvider::DominanceAxisDirection(a);
     }
 
-    // The USER-reviewed cast order (2026-08-19, recorded verbatim in cast-order-rankings.md),
-    // gated on MTG_CG_ORDER (default off pending measurement): Crop Rotation right after the
-    // land (mana-neutral; land first for more sacrifice options), Sylvan Scrying early (its
-    // before-land ideal is the shared land-two-position open item), watchers before the givers
-    // (Suture Priest bills each gifted body entering), Hunted Phantasm after them, Enlightened
-    // Tutor after every same-turn shuffle (its to-top placement dies to one), Massacre Wurm
-    // LAST ("ensure that enemy creatures are created first" -- each fresh token dies for 2).
+    // The USER-reviewed 2026-08-19 order is default ON under MTG_CG_ORDER.
+    // MTG_CG_CROP_ORDER trials Q88-Q90 separately: Scrying before Crop,
+    // watchers before Crop when payable, and Crop in the ranked sequence.
+    // The existing put-permanent site-10 breakpoint re-solves after Crop
+    // fetches a land, so that land may fund a later cast this main.
     int CastOrderRank(const GameState&, const CardDefinition&) const override;
     const char* CastOrderTierName(int rank) const override;
+    bool SacLandCastsInOrder() const override;
     // "Sylvan Scrying is the one card that can go before the Land drop" (USER, 2026-08-19):
     // defer the d0 drop when a hand-land tutor is payable from the mana already on board, so
     // the fetched Orchard can be the drop. Gated with MTG_CG_ORDER.
