@@ -1826,3 +1826,15 @@ paired pilot at `build/scratch/mill-reviewed-order/` found 29 faster /
 manifest contains 24 exact-depth jobs for all 12 slower games. The
 reviewed order remains default OFF: those replays and a reduction in the
 large CPU cost are needed before a held-out adoption check.
+
+## 115. Maze's End reviewed order: funding revision pilot
+
+The three focused scenarios passed 60 assertions, including Summit,
+first Gate, Exploration, second Gate and both Summit draws. The
+300-standard / 150-2HG paired pilot at
+`build/scratch/maze-reviewed-order/` found 13 faster / 12 slower in
+standard (one net turn saved) and 4 faster / 4 slower in 2HG (net zero).
+Work-unit ratios were 1.185 / 1.182 and CPU ratios were 1.399 / 1.312.
+The `d8.json` manifest holds 32 exact-depth jobs for the 16 slower
+games. The USER-directed order remains default OFF; the CPU increase
+and slower cases require repair or recovery before a held-out check.
