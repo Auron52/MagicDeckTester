@@ -668,6 +668,11 @@ public:
     // option's resulting state values best. `pre` = 1 pre-combat, 0 post-combat, -1 read off state.phase.
     int BlindChooseOutcome(const GameState& state, int n, const std::function<void(int, GameState&)>& apply,
                            const std::function<void(GameState&)>& after, const char* site, int pre);
+    // RE-DECIDE A RESOLUTION-TIME PIN AFTER A RESPONSE (ai/RespRedecide.h; s8fix-pin item 1): called by
+    // GameEngine::ResolveStack when a duel window on this spell changed our REAL state. Re-picks the Ghalta hold-back the
+    // spell carries (a Ghalta cast, or a Natural Order-style put of Ghalta) by the blind outcome chooser, the plan's own
+    // pin first (an exact tie keeps it), and rewrites `entry` in place. True when the pin changed.
+    bool RedecideAfterResponse(const GameState& state, StackEntry& entry, const CardDefinition& def);
     // The blind resolution choosers for a REAL turn outside TakeTurn (a duel's own turn: its upkeep, combat and end-step
     // reveals). Inert unless the blind search is on (gamesetup::BlindSearchSalt; a duel side with SideConfig::nc).
     class BlindRealTurnScope

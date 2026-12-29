@@ -251,6 +251,17 @@ TEST_CASE("duel NC K: the root key splits every root decision the plan pins (fet
     CHECK(differs([](TurnSolver::Plan& v) { v.soulbond_decline = true; }));
     CHECK(differs([](TurnSolver::Plan& v) { v.etbcounter_choice = 0; }));
     CHECK(differs([](TurnSolver::Plan& v) { v.sweep_choice = 1; }));
+    // World War Hulk chapter I (s8fix-pin item 2, S8__Stompy__EE__00 seq 48): a rank AND the decline (-2) each split
+    // from the heuristic pick (-1, the base plan), and from each other.
+    CHECK(differs([](TurnSolver::Plan& v) { v.saga_ch1_choice = 1; }));
+    CHECK(differs([](TurnSolver::Plan& v) { v.saga_ch1_choice = -2; }));
+    {
+        TurnSolver::Plan d = base, r = base;
+        d.saga_ch1_choice = -2;
+        r.saga_ch1_choice = 0;
+        CHECK(nck::RootKey(d) != nck::RootKey(r));
+        CHECK(nck::RootKey(d).find("#sch1-2") != std::string::npos);
+    }
     // Two different picks are two candidates; the same pick is one.
     TurnSolver::Plan p1 = base, p2 = base, p3 = base;
     p1.land_search_pins = { 0 };

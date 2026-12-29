@@ -513,6 +513,7 @@ add_executable(mtg-test
     test/unit/test_duel_replaylog.cpp   # set6 review row B: duel replay log gaps (log only)
     test/unit/test_duel_wp8.cpp
     test/unit/test_s7fix_exec.cpp
+    test/unit/test_duel_s8fix_pin.cpp
     test/unit/test_s7fix_v12.cpp
     test/unit/test_s7fix_ce.cpp   # s7fix-ce: NC-K land-only twin, exchange redundant-counter fold
     test/unit/test_duel_midburn.cpp
