@@ -2,7 +2,11 @@
 
 Status: **WIP.** Source `aa9325837` builds in Release (`build/scratch/phantom/build0.DONE`, rc 0). The before/after
 oracle census and held-out play A/B completed. The post-census soundness guards build in Release (engine and tests) and the
-focused PHANTOM units pass (8 cases, 226 assertions); the changed source still needs census/play remeasurement before landing.
+focused PHANTOM units pass (8 cases, 226 assertions). The corrected source was remeasured on Black Drain and
+Dragonstorm (the two affected held-out decks), 200 games each: their aggregate win turn, digest and work units are
+identical to the previous on arm. The Dragonstorm 20-game oracle census has MISS=0 and ORACLE-GAP=0, with eight
+PHANTOM flags. One Dragonstorm game with 0 ms elapsed was omitted from the per-game timing diagnostic; the
+200-game aggregate still matches. Full landing regression and reference validation remain.
 
 Post-census soundness review found that the ritual fold's start-board pool is not an upper bound when an untapper can
 reuse a high-yield land, a scaled mana creature can grow after another cast, or a land's output scales with
