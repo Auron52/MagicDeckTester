@@ -62,6 +62,39 @@ classify cutoff parser rejection, continue the prepared bootstrapPGO→final-sou
 remains an existing-deck shared-Oko regression arm with shipped profile/table inputs pinned; no new
 Five Colour Stage4 generation is inferred unless its checks open its own convergence loop.
 
+## Global owner checkpoint — 2026-12-29 01:28 UTC
+
+Owner `/root/continuity_backup` remains ACTIVE; original root remains errored. The01:24:10
+native ownership event was audited01:25, with Curses backup and seed3 both active. Primary
+reference scanner completedrc0: every modified/untracked reference is protected on origin/autosave.
+
+- **R7 COMPLETE PASS**:5932/5932units,4,108,812assertions; full wall1077.34s and
+  peak1,564,804KiB. Focused67Curses+62landwipe+83integration PASS; all scenarios and source/binary
+  identity bits0. Preserve `codex-decks-candidate-20261229-r7/` unchanged.
+- Candidate private test-only checkpoint **1618be10d** pushed. The only delta from ec9 is the
+  appended positive PW cutoff fork fixture in `test/unit/test_planeswalkers_cost_folds.cpp`;
+  production source remains **037644499a78f317b5d940a61ad9590905fc5641**. It explicitly prevents
+  the generic-hand certificate from bypassing the PW gate, preserves the real extra-turn trait,
+  and requires actual skipped work/verified forks ON with zeroarmed OFF. Curses read-only review
+  found no blocking flaw. Prior8game zero-arm oracle remains a distinct failed coverage receipt.
+- Scoped recipe directory `build/scratch/claude-pw-land/kill-only-positive-codex/` now contains
+  `fixture.cpp`, `run.py`, `verify_positive.py`, `watch.py`, immutable `inputs.json`. Capture
+  proved only the exact appended test differs, all other9input trees and r7 binary hashes match.
+  Python syntax checks PASS. Next command (not yet launched at this checkpoint):
+  `bash scripts/box_lane.sh --slots 1 --cap-gb 3 -- taskset -c 0 python3 -u build/scratch/claude-pw-land/kill-only-positive-codex/run.py`.
+  It takes the common build lock for canonical single-worker explicitmtg-test rebuild, runs the
+  exact positive fixture with VERIFY=1/FREE_TURNS=1/M2_FIXPOINT=0, requires positive exact global
+  and per-job fork accounting/zero lost/mismatch/bounds, then reruns full units and identity.
+  A single CPU/3GiB is the measured small-unit-build/test exception; no production engine change.
+- Dedicated scoped watcher **1481735/native85628** armed01:25:30, ownership every20min
+  (next01:45:30), separate2h03:25:30, watches scoped DONE/PID. Original global native watcher
+  **1477214** remains alive (next01:44:10,separate03:04:10). Native candidate-CI waiter1479591
+  remains alive. Their old stdio-forwarding tool cells212/239/255 were closed because no new
+  events reached the active turn. Replacement **filesystem notification cell257** was verified
+  by explicit liveness notification; it reads both watcher event files and candidateCI.DONE every
+  20seconds and emits new events. It leaves all native jobs/timers running. No closed-host wake
+  guarantee exists. Curses same-Codex backup continues20min ownership checks.
+
 ## Previous Codex ownership — 2026-12-29 00:50 UTC
 
 This section supersedes historical process/next-action snapshots below. Objective remains the
