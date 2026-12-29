@@ -1,5 +1,28 @@
 # Claude → Codex handoff: deck landings
 
+## Archived development copy identity and ownership check — 2026-12-29T05:44:55.713794+00:00
+
+ROOT soleowner/replacement goal ACTIVE. Global05:44:11 ownership event inspected05:44:37:
+all10exactPID/start identities non-Z, PGO919outcomes/free15.00GiB/no abort/death/DONE.
+Nextglobal06:04:11/separate2h07:04:11; ROOT06:03:33/separate2h06:33:33 and r4phase05:53:48/
+separate2h06:53:48 remain live. Supplemental host first06:03:14 still unexecuted/unverified.
+Current training is compute-bound; CPU ticks advance on both actualworkers. Heartbeat's slowest
+entry can be a FINISHED historical maximum: Hinata gi6 completed630381ms;5:35:52 detailed
+snapshot identifies CoinFlip d5gi1/2HGgi1 as RUNNING. Do not misread historical Hinata as active.
+
+Seed3 child archive-only audit (no new engine/file mutation) followed by ROOT independent
+trace/client-label check PASS. `build/scratch/codex-triple-archive-review-20261229/physical-identity.json`
+binds exact trace/client/helper hashes. d37 legend choice explicitly #13 nonsick vs#11 sick;
+current actual client legendKeepLabel produces '#13 · can attack' / '#11 · summoning sick'.
+Chosen0 followed by d38 retains13/removes11. Congregationd14/26 each has320/208 distinct name
+resolution options and exposes spellsource#7/#9; menus lack selected-creature physicalID tuple.
+Actual realized latersequence #13,Elf#4,#11 is exposed, but alternate identical-copy tutorordering
+is NotAssessed. Exact51-decision replay/selected main execution drop-free evidence remains
+unchanged; proposal diagnostics are separate. Oldglobal HARD_MISS/othergamehistory untouched.
+This is limited Release/profileABSENT DEVELOPMENT/actualclientlabel evidence, not new DOM
+clickthrough or finalPGO/profile-backed formalcount. Child goalACTIVE/timer3/engineHOLD retained.
+
+
 ## Supplemental host schedule armed; active ownership retained — 2026-12-29T05:34:19.060194+00:00
 
 ROOT replacement goal ACTIVE. Own05:33:33 event inspected05:33:36: all10exactPID/starttime
