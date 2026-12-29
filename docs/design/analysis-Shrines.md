@@ -145,6 +145,12 @@ fold rarely applies because the lands have different names. eac49644a (integrato
 
 These are small paired samples, and billed units are not elapsed CPU. The trigger prune saved CPU at depth 3 despite near-identical billed units; the cast-dominance arm had more billed units but less CPU when disabled. Preserve the current default flags pending the held-out cost and quality check.
 
+## Held-out baseline on the Aura-fix build (2026-12-29, `mtg.17`)
+
+`logs/shrines/held17.out`: 199/199 games, fixed seeds 2005-2276 excluding 2168, depth 5 / budget 20 ms, no mulligan; the committed baseline profile is present. Every game has the **same win turn** as `mtg.10`, mean 6.558. Two play digests changed (2033 T8 and 2263 T6); neither changed the outcome. Mean billed units rose from 45,204 to 47,582 (+5.3%). This batch ran beside two builds, so its 124 CPU seconds/game versus 98 on `mtg.10` is not a controlled runtime comparison and does not decide the suite's real-ms cost gate.
+
+Against the earlier `mtg.8`, five games improved by one turn (2039, 2092, 2184, 2203, 2234) and three slowed by one turn (2090, 2098, 2226): net two turns faster across 199. Seed 2184 is back to T7, matching `mtg.10` and `mtg.6`; its `mtg.8` T8 was transient. Against `mtg.6`, 17 games improved and two slowed (2098, 2226), net 15 turns faster. The three `mtg.8` slowdowns remain to classify with larger-budget replays; no payment inference follows from these aggregate results. Keep current prune defaults pending the pooled real-ms cost gate and those quality checks.
+
 ## Claude-play sweep
 - commit: `6abbc212b`
 - seeds: 9101-9116 games: 16
