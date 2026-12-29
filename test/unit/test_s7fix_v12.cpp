@@ -9,6 +9,8 @@
 //      -- a Street Wraith on top of this turn's walk. The walk-safe JUNK plan widens the admission.
 //   4  FSLineWin's first-kill return committed a value-costing lethal plan (Parallax Wave exiling our own Wave) before
 //      the cast-nothing plans, which never carry wins_this_turn (S7__EE__MBurn__00 r6 seq 106).
+//   5  DefenderLeaf raced this turn's until-end-of-turn pumps (three prowess triggers on a Swiftspear) on every future
+//      turn (S7__MBurn__EE__02 r3 seq 39-40).
 #include <doctest/doctest.h>
 
 #include "ai/DecisionProviders.h"
@@ -360,5 +362,57 @@ TEST_CASE("v12 item 4: do nothing more is tried before a lethal-looking plan of 
         TurnSolver::IdleBeforeNegativeWinnerForTest(v);
         REQUIRE(tags(v) == std::vector<std::string>{ "pass", "WaveSelf", "WaveVariant" });
         CHECK(v[2].bp_base == 1);
+    }
+}
+
+namespace
+{
+// S7__MBurn__EE__02 r3, after combat damage, in the attacker's (Burn's) state: a Swiftspear pumped to 4/5 by three
+// prowess triggers attacked; the defender (player 1) either blocked with its 3/3 (life 7, the 3/3 dead) or took 4 (life
+// 3, the 3/3 alive). Burn holds one card.
+GameState V12RaceState(bool blocked)
+{
+    V12LoadCards();
+    GameState s;
+    s.active_player_index = 0;
+    s.turn_number = 5;
+    s.players[0].life = 20;
+    s.players[1].life = blocked ? 7 : 3;
+    s.players[0].hand.push_back(V12Card("Lightning Bolt", 60));
+    Permanent& sw = V12Real(s, "Monastery Swiftspear", 10, 0);
+    sw.temp_power_bonus = 3;
+    sw.temp_tough_bonus = 3;
+    sw.tapped = true;
+    if (!blocked) { V12Real(s, "Krenko, Mob Boss", 20, 1); }
+    return s;
+}
+}   // namespace
+
+TEST_CASE("v12 item 5: the defender's race leaf counts future attacks at end-of-turn power (no until-EOT pumps)")
+{
+    SUBCASE("an unblocked pumped attacker: 7 life lasts 7 turns against its base power 1, not 2 against this turn's 4")
+    {
+        const duel::LeafScore b = duel::DefenderLeaf(V12RaceState(/*blocked=*/true));
+        CHECK(b.tier == 1);
+        CHECK(b.clock == 7);
+    }
+    SUBCASE("with the burn race on, blocking now beats taking 4 and keeping the chump blocker")
+    {
+        // The burn rate is the leaf's per-card estimate (MTG_DUEL_LEAF_BURN's LeafBurn, hundredths); any positive rate
+        // shows the shape: at 3 life the burn finishes the defender at once, at 7 it needs a second turn.
+        const duel::LeafBurn burn{ 250, 0 };
+        const duel::LeafBurn* saved = duel::t_leaf_burn;
+        duel::t_leaf_burn = &burn;
+        const duel::LeafScore blk = duel::DefenderLeaf(V12RaceState(true));
+        const duel::LeafScore nob = duel::DefenderLeaf(V12RaceState(false));
+        duel::t_leaf_burn = saved;
+        CHECK(nob < blk);
+    }
+    SUBCASE("without the burn race the leaf still prefers not blocking (the 3/3 walls a 1-power Swiftspear forever): the "
+            "flip needs MTG_DUEL_LEAF_BURN, a USER A/B")
+    {
+        const duel::LeafScore blk = duel::DefenderLeaf(V12RaceState(true));
+        const duel::LeafScore nob = duel::DefenderLeaf(V12RaceState(false));
+        CHECK(blk < nob);
     }
 }
