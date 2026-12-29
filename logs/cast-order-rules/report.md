@@ -1704,14 +1704,16 @@ counts (ON versus OFF), then ON/OFF recorded CPU ratio:
 | Hinata | 3/5 | 0/1 | 1.172 / 1.032 |
 
 The slower-game replays are queued at exact depth 8, unlimited budget:
-Stompy 2HG gi18; Hydras 2HG gi36/72; Hinata standard
+Hydras 2HG gi36/72; Hinata standard
 gi9/111/181/219/279 and 2HG gi87. This pilot supports a larger held-out
 check for Alchemist, Dragonstorm, and Morph. That disjoint 1,000-standard
 and 500-2HG check per deck is queued at
 `build/scratch/reviewed-order-heldout-20261229/` with a frozen copy of
 the same PGO binary. Critter and Heliod changed
 no win turn in the pilot, while Stompy's CPU cost is substantial for its
-small turn gain. Hydras and Hinata cannot be called validated until the
+small turn gain. Its sole pilot slowdown, 2HG gi18, tied at T4 with the
+same play digest in both arms at exact depth 8, unlimited budget.
+Hydras and Hinata cannot be called validated until the
 slower replays recover or their orders are amended.
 
 ## 107. Burn straight Blood-first: current-source isolation queued
@@ -1768,3 +1770,14 @@ frozen PH PGO binary as the pilot. Only each deck's own order flag varies
 within its pair; the generic cast-order prototype is OFF in both arms.
 Both tracker rows stay `reviewed_enabled_check_validation` until this
 check and any slower-game replays finish.
+
+## 111. Stompy Surprise slower replay and held-out queue
+
+The pilot's sole slower game, 2HG gi18, changed T4→T5 at shipped
+settings. At exact depth 8 with unlimited budget the OFF and ON arms
+both won on T4 with the same play digest. A disjoint 1,000-standard /
+500-2HG paired check is queued at
+`build/scratch/stompy-order-heldout-20261229/` on the frozen PH PGO
+binary. The pilot's 31–38% CPU increase remains material, so the
+held-out result must weigh both turns and CPU before this default-ON
+reviewed order is called validated.
