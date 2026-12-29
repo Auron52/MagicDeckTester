@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 21:10 UTC. The existing goal and work remain **ACTIVE**.
+Updated 2026-12-29 21:35 UTC. The existing goal and work remain **ACTIVE**.
 ROOT is sole source integrator, runtime owner, native collector and pusher.
 Do not end this turn or mark the goal complete at an intermediate milestone.
 
@@ -27,14 +27,20 @@ open; verified active-session waiters/timers/backups do not survive a closed hos
 Actual current-context/subagent_tokens telemetry is unavailable; do not mistake
 cumulative goal usage for it. Apply the250K handoff rule when actually observable.
 
-- ROOT global timer1526885/start16718807: actual21:03:31 fire audited21:04:14,
-  utility75621collected0; freshgoal/all4/current+closedIDs/source/protected hashes.
-  Nextownership21:33:32, separate2h22:33:32.
+- ROOT global timer1526885/start16718807: actual21:33:31.923580 fire audited
+  by NEW request2133/native60561collected0; freshgoal/all4, source/assets/tools,
+  protected refs/files/processes, exact3watchers/runner/guard/children PASS.
+  Nextownership22:03:32, separate2h22:33:32.
 - Standby1477214/start15462477: ownership+separate2h audited21:04:37;
-  next21:24:11/separate23:04:11. File-only relay1068.
-- Curses1316224/start14370717: audited21:02:37; next21:22:16/separate22:59:41.
+  latest21:24:11fire audited21:24:14; next21:44:11/separate23:04:11.
+  Silent file-only relay1077 closed ONLY after direct verified checks; active
+  standby turn now handles45second file checks. No owned native/timer touched.
+- Curses1316224/start14370717: actual21:22fire audited21:22:52;
+  next21:42:16/separate22:59:41.
   Verified replacement file-only relay1681, old1633 closed after verification.
-- Triple timercell3 verified21:06:29; next own audit by21:36. No owned native job.
+  Owns only NEW external future Stage4 resource/tail-capture preparation; no invocation.
+- Triple timercell3 verified21:31; next own audit by22:01. No owned native job.
+  Owns only NEW external strict Stage4 closure-helper preparation; no invocation.
 - Verification timer1758783 closed naturally20:51:43 after all8source gates;
   native61903/cell2486 collected0. No further fires owed for that closed phase.
 
@@ -49,7 +55,11 @@ whole-suite noarg/fulltraining. Never substitute a manual or shortened training.
 **Native25073 sole completioncell2677 ACTIVE**, store `w4_bootstrap_native_result`.
 ROOT alone consumes it; do not raw-poll native from another cell.
 Runner1774157/start22681774; actual build root1774298 and guard1774299,
-bothstart22685037. STARTED exists, phase instrumented compilation (pgo1/3).
+bothstart22685037. STARTED exists. Instrumented compilation completed all38steps;
+actual whole-suite training (pgo2/3) started by21:20. Latest scheduled audit
+observed218/424job results and1857outcomes, guard21:34:34 normal/ownedSwap0.
+Fresh goal/all4 agents
+confirmed21:20; ROOT/standby/Curses timers and runner/guard/3watchers kernelverified21:21.
 Backup independently verified actual runner21:07:49 and attached file-only
 phase/DONE/abort/box-lease/supervision coverage. No bootstrap formal credit.
 
@@ -100,7 +110,7 @@ External live audit revision2:
 PREPARATION4a56b6187a80275501cff8ef3ff7f3639f1562d70e4ca6d328d0e9a3fecfb562,
 helperbc531dba12110a2c322bcf2b4e065ba70d3f78f0952ee8c4c54c28510ba67bfb.
 First actual invocation17840collected0; journal observation21:08:50 shows
-INSTRUMENTED_COMPILE, all source/assets/deps/tools/protected refs+files and exact
+INSTRUMENTED_COMPILE, all source/assets/external-tools/protected refs+files and exact
 watchers/runner/guard/children match; normal PSI/ownedSwap0. Actual physical child
 cwd accepted only under exact W4/build resolved root, not arbitrary ROOT paths.
 
@@ -110,7 +120,11 @@ binds actual latest ROOT ownership fire, four runtime hashes, exact build symlin
 protected expectations and future deadlines. On EACH next fire refresh active
 goal/all4 agents separately, create a NEW request using the actual newest event
 and actual next deadlines, then invoke helper. Never reuse stale21:03 request
-past a newer fire/30min age. Redirect large audit stdout to a new external file
+past a newer fire/30min age. Latest actual NEW request2133 SHA
+f8ee4a9614c68530295c91db37c98dfca3e51000d7c3e823f402b934ff8a3afc,
+native60561collected0; full external output W4-BOOTSTRAP-LIVE-AUDIT-2133.json,
+journal observation21:33:58.930852/latestguard21:34:34. NextROOT22:03:32,
+separate22:33:32. Redirect large audit stdout to a new external file
 if useful; journal remains authoritative. Preserve read-only race failures and
 inspect actual phase before re-reading; no relaunch/cap change.
 
@@ -175,6 +189,31 @@ natives54702/64590. Do not claim watch native collection until its actual result
    relay. Run serial Curses20261229,Triple20261230,PW20261231; canonical1000d5b20,
    cost/discard/conditional census/A-B diagnostics, full workers/default static keep.
    No old-source profile reuse or diagnostic skips.
+   NEW external resource helper `codex-w4-stage4-resource-capture-proposal-20261229/`
+   remains UNINVOKED, PREPARATION3bf03642f65e32c688ac23a8e7f4c0fbd420c9139630a38a472197a4cbf5bee9,
+   utilityefef406d7767436d8b1386eb4533d6e3d0ff5f29141f30f517194ad4dd04e946.
+   ROOT read full utility/binder/pure-tail functions and rehashed6artifacts,
+   upstream files/all24recipes+AST PASS. External ROOT review
+   W4-STAGE4-RESOURCE-STATIC-REVIEW.json SHA
+   dad17785b896cb887db8551e7873ae54e6a24cc7538e501bb32af6b67eb0de63.
+   Invoke only after actual strict bootstrap closure and actual native/watchers
+   collected, with fresh complete request and absent resource output. Exact four
+   binder resource fields, full-affinity cap14/soft2048/fresh16/floor6/ownSwap0/
+   hostgrowth64MiB/admit25/R3; no max-worker fit claim. No USER box/control action.
+   NEW strict closure helper `codex-w4-stage4-closure-helper-proposal-20261229/`
+   remains UNINVOKED, PREPARATION406db1ae14c6323dbaf6cc56c5ab2a7e7722e6ae202741bb29bedbd16708947c,
+   helper3a4dfbd7db08b955179bf64983d1534d82e16e3c46e0fbe93bfae5447db73588.
+   ROOT full432line/README/schema review+5sealed/16reference hashes+AST PASS;
+   review W4-STAGE4-CLOSURE-STATIC-REVIEW.json SHA
+   af73c05cd6f351eb131f8a98afc8e49b0d266b91cfd79fcd1048a64a98cf2b48.
+   Agent's4pure fixture methods/12refusal variants actually0; full future actual
+   integration UNRUN. Requires actual runner native0 and separate external ROOT
+   watcher-collections receipt:3distinct actual native sessions AND3distinct
+   completion cells/registration SHAs. Arm each future Stage4 watcher with its
+   own cell; do not reuse the bootstrap's single shared cell arrangement.
+   Exact absence inclZ/X+empty3phase sessions, allR3 samples, full raw products/
+   predecessors/assets/bootstrap/source/tools. Only baseline-product acceptance;
+   UNLABELLED remainsNotAssessed/boundOWED/REVIEW_REQUIRED. Next-row compatible.
 2. Review/close all3 products, then adopt ONLY those3 reviewed profiles linearly.
    SECOND ordinary final-profile PGO, wholeassets/noarg/fulltraining, new capture
    and closure. Preserve previous bins/deps/logs/profdata before any overwrite.
@@ -213,7 +252,7 @@ Preserve modified test/ref_bench.json, untracked build.lock/run4.pid/decks/Curse
 decks/Planeswalkers; never stage/revert/move. Reference scanner78087collected0,
 all onorigin/autosave; fresh21:08audit references clean. New references commit+
 push immediately IN PRIMARY, never delete/move/revert. PRIMARY branch
-primary/phase-1-2-20261228, last pushed0062f4b8fd toexisting
+primary/phase-1-2-20261228, last pushedd1c63ea76d toexisting
 origin/wip/cantrips-ckpt-20261228. Personal/WIP direct push authorized; sharedphase
 landing uses its queue. Keep other agents' trees/files untouched.
 
