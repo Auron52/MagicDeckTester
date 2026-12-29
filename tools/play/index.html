@@ -657,6 +657,7 @@
   <button id="nextgame" title="increment Seed + Game# and start a fresh game">Next game ▸</button>
   <button id="undo" disabled>Undo</button>
   <button id="optbtn" title="Decision options — pick which decisions to surface vs. let the AI decide">⚙ Options</button>
+  <label title="Pause to plan spells and abilities during upkeep. Saved for this deck; required upkeep choices still appear."><input id="upkeepstop" type="checkbox"/> Plan upkeep</label>
   <!-- refnote FIRST: the reference-saved confirmation is the badge that matters (USER 2026-08-27:
        the beta note "is pushing the 'Reference saved' message which is 1000 times more important");
        the maturity chip sits after it and is text-compact (tier word only, reasons on hover). -->
@@ -2783,9 +2784,36 @@ function wireComboOffButton(){
 function renderComboOff(){
   const el = $('combooff'); if (el) { el.style.display='none'; el.innerHTML=''; }
 }
-function braidUpkeepSegment(d){
-  return !!(d && d.type==='upkeep_priority' && d.priority_window==='upkeep' &&
-    (d.me?.battlefield||[]).some(p=>p.name==='Braid of Fire'));
+function boardUpkeepSegment(d){
+  return !!(d && d.type==='upkeep_priority' && d.priority_window==='upkeep');
+}
+function upkeepStopEnabled(){
+  const deck=$('deck').value;
+  try {
+    const prefs=JSON.parse(localStorage.getItem('mdt_upkeep_stop')||'{}');
+    if(typeof prefs?.[deck]==='boolean') return prefs[deck];
+  } catch(e) {}
+  // Firebreathing uses Braid's temporary upkeep mana. Other decks opt in.
+  return deck==='Firebreathing';
+}
+function setUpkeepStop(enabled){
+  try {
+    let prefs=JSON.parse(localStorage.getItem('mdt_upkeep_stop')||'{}');
+    if(!prefs || typeof prefs!=='object' || Array.isArray(prefs)) prefs={};
+    prefs[$('deck').value]=!!enabled;
+    localStorage.setItem('mdt_upkeep_stop',JSON.stringify(prefs));
+  } catch(e) {}
+  $('upkeepstop').checked=!!enabled;
+}
+function autoPassUpkeep(d, commit=pushChoice){
+  if(!boardUpkeepSegment(d) || (S.upkeepRun?.items||[]).length || (S.upkeepPlan||[]).length) return false;
+  const opts=d.options||[], pass=opts.find(o=>o.kind==='pass');
+  // Never guess a trigger order or an effect's target/payment. Only decline
+  // optional priority, using its actual menu index, without changing the protocol.
+  if(!pass || (opts.length>1 && upkeepStopEnabled())) return false;
+  d._autoStep=true;
+  commit(d,pass.index,pass.label||'Pass upkeep priority');
+  return true;
 }
 function upkeepPlanKey(o){
   if(o.kind==='pass') return 'pass'; // the label changes when a spell is on the stack
@@ -2794,7 +2822,7 @@ function upkeepPlanKey(o){
 }
 function stageUpkeepOption(d,index){
   const option=(d.options||[]).find(o=>o.index===index);
-  if(!option || option.kind==='mana') return;
+  if(!option) return;
   S.upkeepPlan=S.upkeepPlan||[];
   S.upkeepPlan.push({key:upkeepPlanKey(option),kind:option.kind,
     targetFirst:option.target_first??-2,targetSecond:option.target_second??-2,
@@ -2815,7 +2843,7 @@ function continueUpkeepPlan(d, commit=pushChoice){
   // Announcing a spell can open another priority menu (Pass to resolve) before
   // the engine asks for its target. Keep the board pick through that menu.
   if(!run.items.length){ if(!(run.targetStack||[]).length) S.upkeepRun=null; return false; }
-  if(!braidUpkeepSegment(d) || turnKey(d)!==run.turn){ S.upkeepRun=null; return false; }
+  if(!boardUpkeepSegment(d) || turnKey(d)!==run.turn){ S.upkeepRun=null; return false; }
   const next=run.items[0];
   const option=(d.options||[]).find(o=>upkeepPlanKey(o)===next.key);
   if(!option){
@@ -2864,7 +2892,7 @@ function renderBoard() {
   // clickable) underneath.
   const isMain = !S.over && d.type === 'main_phase';
   const dec = (!S.over && SUBDECISIONS.includes(d.type)) ? d.type : null;
-  const upkeepSegment = braidUpkeepSegment(d);
+  const upkeepSegment = boardUpkeepSegment(d);
   const boardClick = dec==='target' || dec==='bounce' || dec==='sacrifice' || dec==='legend_keep' || dec==='vial_charge' || dec==='attach_host' || dec==='flicker' || dec==='champion' || dec==='face_up' || dec==='treasurify';
   if (boardClick && S._selFor !== d.decision_index) initBoardSel(d);
   // HAND-CLICK decisions -- the hand's answer to boardClick. The objects being chosen among are
@@ -5099,7 +5127,7 @@ function toggleSel(d, key, max){
 // Add highlight classes + click handlers to the real board for an active target/bounce/vial decision.
 function wireDecisionBoard(d, dec){
   const board=$('board');
-  if (braidUpkeepSegment(d)) {
+  if (boardUpkeepSegment(d)) {
     if (S._upkeepFor!==d.decision_index) { S._upkeepFor=d.decision_index; S.upkeepFocus=null; }
     const opts=d.options||[];
     const choose=(matches,zone,num,name)=>{
@@ -5123,7 +5151,7 @@ function wireDecisionBoard(d, dec){
     });
     board.querySelectorAll('#playfield .thumb[data-num]').forEach(t=>{
       const num=+t.dataset.num;
-      const matches=opts.filter(o=>o.kind==='activation' &&
+      const matches=opts.filter(o=>(o.kind==='activation' || o.kind==='mana') &&
         (o.activation_source_number===num || o.card_number===num));
       t.draggable=false;
       t.onclick=e=>{ e.stopPropagation(); if(matches.length) choose(matches,'board',num,t.dataset.name); };
@@ -5267,7 +5295,7 @@ function renderDecisionPanel(d, dec){
   const panelScroll=sameDecision ? panel.scrollTop : 0;
   const gridScroll=sameDecision ? [...panel.querySelectorAll('.tutgrid')].map(g=>g.scrollTop) : [];
   const isLook = dec==='scry'||dec==='surveil'||dec==='reorder'||dec==='exile_reorder'||dec==='bottom_order';
-  const isModal = isLook || dec==='attack_defender' || (dec==='upkeep_priority' && !braidUpkeepSegment(d)) || dec==='dig' || dec==='discard' || dec==='dredge' || dec==='expressive_iteration' || dec==='retrace_discard'
+  const isModal = isLook || dec==='attack_defender' || (dec==='upkeep_priority' && !boardUpkeepSegment(d)) || dec==='dig' || dec==='discard' || dec==='dredge' || dec==='expressive_iteration' || dec==='retrace_discard'
                 || dec==='replicate' || dec==='mulligan' || dec==='bottom' || dec==='land_entry' || dec==='dragon' || dec==='sac_tutor' || dec==='revive' || dec==='rummage'
                 || dec==='lightpaws' || dec==='firebreathe' || dec==='storage_hold' || dec==='jitte' || dec==='choose_color' || dec==='choose_creature_type' || dec==='choose_abilities' || dec==='creature_type' || dec==='choose_card_type'
                 || dec==='lackey_put' || dec==='demonstrate' || dec==='echo' || dec==='tutor_etb' // centered card-image modals
@@ -6045,7 +6073,7 @@ function commitAttackDefender(d,index){
 }
 function upkeepPriorityPanelHtml(d){
   const attack=d.priority_window==='attack', cleanup=d.priority_window==='cleanup', main=d.priority_window==='main';
-  if (braidUpkeepSegment(d)) {
+  if (boardUpkeepSegment(d)) {
     const opts=d.options||[];
     const focus=S.upkeepFocus;
     const aim=S.upkeepAim;
@@ -6053,7 +6081,7 @@ function upkeepPriorityPanelHtml(d){
     const focused=focus ? opts.filter(o=>focus.zone==='hand'
       ? o.kind==='spell' && ((focus.num>0 && o.cast_card_number===focus.num) || (!o.cast_card_number && o.name===focus.name))
       : focus.zone==='target' ? o.kind==='spell' && focus.optionIndices?.includes(o.index)
-      : o.kind==='activation' && (o.activation_source_number===focus.num || o.card_number===focus.num)) : [];
+      : (o.kind==='activation' || o.kind==='mana') && (o.activation_source_number===focus.num || o.card_number===focus.num)) : [];
     const hand=(d.me?.hand||[]).filter(c=>!c.is_staged);
     const other=opts.filter(o=>o.kind!=='pass' && o.kind!=='activation' && o.kind!=='mana' &&
       (o.kind!=='spell' || !hand.some(c=>(o.cast_card_number>0 && c.num===o.cast_card_number) ||
@@ -8186,6 +8214,7 @@ function advanceTo(dec) { (dec&&dec.mdfc_backs||[]).forEach(n=>MDFC_BACKS.add(n)
   if (undoing) { S.sacBurst=null; S.gyExBurst=null; S.coinFlipBatch=null; }
   if (!undoing && coinFlipBatchAuto(dec)) return;
   if (!undoing && continueUpkeepTarget(dec)) return;
+  if (!undoing && autoPassUpkeep(dec)) return;
   // Options-menu "let AI decide": auto-reply the heuristic default without surfacing the modal
   // (default for the repetitive shock/reveal land-entry choice). Short-circuits before rendering.
   if (autoResolveDecision(dec)) return;
@@ -8492,6 +8521,7 @@ async function checkReference() {
 // Deck maturity, keyed by the ENTRY ID (deck file, or "<file>@<version>") -- see deckMaturity in
 // server.js. NOT keyed by filename: an archived list shares its parent's filename, so keying by
 // file collapsed a deck's lists onto one entry and silently played the shipping list.
+$('upkeepstop').onchange=()=>setUpkeepStop($('upkeepstop').checked);
 const DECK_META={};
 // The same entries grouped by deck NAME, which is what #deck now holds. One group per deck; within
 // a group the shipping list (version null) is first, then archived lists alphabetically.
@@ -8503,6 +8533,7 @@ let DECKS_BY_NAME={};
 function fillVersions(){
   const wrap=$('versionwrap'), sel=$('version'); if(!sel||!wrap) return;
   const list=DECKS_BY_NAME[$('deck').value]||[];
+  $('upkeepstop').checked=upkeepStopEnabled();
   const want=sel.value && DECK_META[sel.value] && DECK_META[sel.value].version;
   sel.innerHTML=list.map(d=>{
     const id=d.id||d.deck;

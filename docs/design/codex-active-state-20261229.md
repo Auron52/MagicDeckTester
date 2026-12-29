@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 11:55 UTC. This is the short current-state index for
+Updated 2026-12-29 12:22 UTC. This is the short current-state index for
 [the original handoff](claude-to-codex-handoff-20261228.md), whose historical evidence
 and unresolved requirements remain authoritative. This workflow is **not complete**.
 
@@ -19,6 +19,96 @@ engine HOLD after completing development play/replay; its formal gate remains op
 No duplicate global owner, engine launch or shared push. ROOT holds the push lease.
 
 ## Running work and exact next transition
+
+**12:22 USER upkeep fix validated, ready to commit/push:** Final focused upkeep
+check PASS12:15 (board plans/targets, non-Braid mana actions, deck preferences,
+automatic priority and Pass-only advancement, mandatory choices, queued plans,
+real Cantrips seed1 T1→cleanup discard→T2→Undo). Independent Triple source review
+confirmed the mana correction; no further concrete gap. Existing broad viewer
+interactions PASS on the initial UI revision with three disclosed legacy fixture
+skips. All four scenario properties now PASS: Treasure Hunt16, Dragonstorm17,
+burn16, Goblins29 restpoints/Undo history; corrected fixture case and final mana
+revision exercised by focused remaining scenarios63736/81479, collector1527 now
+successfully closed. Original broad collector1504 closed exit2 solely due the
+Burn/burn test case mismatch, not an absent deck or application failure. Live API
+confirms `burn.txt` exists with hasProfiletrue; USER corrected the misleading
+"missing deck" description and ROOT acknowledged the exact case mismatch.
+`node --check test/viewer_client_check.js` and `git diff --check` PASS. Protected
+USER ref_bench SHA unchanged c3881193ecb4f7d70ab178b974dcd797c24064254fac0d4a05f1ca8b28403ebb.
+Live page hash081b8c8d... matches disk, original server/PID unchanged. Refresh only
+before the next game; never reload an unfinished user game. ROOT commits the
+viewer client/tests/DECISIONS plus handoff evidence and pushes existing WIP target.
+After landing this UI fix, resume Donate investigation and actual baseline gates;
+this is not overall goal completion. A5 analyzer worker1622256/start19102545 was
+actively computing at12:21:15 with416746CPUticks, not an idle/hung timer; first
+1000-game product remains unfinished. Frozen source/allocation/oldPW untouched.
+
+**12:18 upkeep correction independently reviewed, final scenario checks running:**
+Read-only review caught non-Braid `kind:mana` menus becoming inaccessible on the
+board; corrected staging/source matching/focused picker to accept the engine's
+actual mana offers. Braid's engine menu already omits manual taps. Final focused
+DOM+real Cantrips `--only-upkeep` PASS12:15, including single/multiple mana ability
+stage→exact index resolve, all prior targeting/Undo/preferences checks. Independent
+Triple review confirmed all three sites fixed, no further concrete gap. Live HTTP
+page exactly matches current client SHA081b8c8d6db14c94ad7568a316e958644a6e805f99b7ada7f752b4da521eb00b,
+original server749450/start10229910 unchanged, no reload of user's browser.
+Broad client check native83702 / ROOT1504 completed with pre-scenario checks and
+Treasure Hunt16/Dragonstorm17 restpoint Undo checks PASS, then exit2 because the
+stale fixture requested `Burn` while actual viewer deck is lowercase `burn`.
+Fixed fixture and added `--only-scenarios` for focused recovery. Remaining Burn
+seed2/pass and Goblins seed1/AI started12:17 CPU26/27, lane1/cap4 each, native63736/
+81479; ROOT sole collector1527 actually yielded/wait-verified. No duplicate engine
+work or rerun of already completed scenarios. Broad check had known unreachable
+legacy seed16 order/pass fixtures and no-silent-revertB skip; do not call those
+covered. ROOT owns final validation/commit/push. Engine/frozen source/order unchanged.
+A5watch12:08:42 actualevent auditedROOT12:10:57, six exact baseline identities live;
+normal guard/noabort/DONE/latestslowgi41. Next A5ownership12:38:43. Main root12:33
+and backup12:24 timers retain their distinct obligations and active-session limits.
+
+**12:09 USER upkeep UX priority implemented, validation in progress:** PRIMARY
+`tools/play/index.html` now has a header **Plan upkeep** checkbox, saved per deck in
+localStorage. Default off for most decks including Cantrips; Firebreathing defaults
+on because it uses Braid of Fire mana. Actual upkeep priority uses the existing board
+plan/target controls for every deck. Optional priority auto-passes when planning is
+off; Pass-only windows always advance. Required choices and queued plans are
+preserved; actual menu indices and `_autoStep` keep replay/Undo aligned. No engine,
+server, API, frozen W/W2 source or reference changes. Live server749450 remains
+running; new client is served on the next page load. Refreshing an unfinished game
+loses its current browser state, so do not reload it on the user's behalf.
+Focused `--only-upkeep` PASS: board staging/targets/queued plan, per-deck persistence,
+mandatory choice and other-phase preservation, real advance/push/rollback and real
+Cantrips seed1 T1→cleanup discard→T2→Undo. Full viewer client check now running in
+one bounded CPU26/lane1/cap4 diagnostic lane. ROOT owns commit/push after validation.
+PRIMARY reference scan `--fetch` PASS12:08, all refs protected on origin/autosave.
+USER explicitly reaffirmed Braid should use an upkeep plan and most decks default off.
+
+**12:09 D4 and G8 are both SUCCESSFULLY CLOSED/ROOT reviewed:** G8 actual native87597 /
+ROOT1472 collected natural exit0. All four controls and four witnesses match the full
+five realized fields (openingHand/mulliganSequence/result/turns/seed). DONE
+`d5d51e26e32fdb04b59d61ffb2bab8a046988f637963af12e6679b5f7ddcbe8d`, status
+`EIGHT_DIAGNOSTICS_EQUAL_AND_GATE_COVERED`, all25 captured PID/start identities closed,
+eight supervision command0/guard0/noabort; CPU26, ownswap0, source489/recipes/binary
+unchanged. ROOT review `2656b3a2807b51053a81e958f1572005324c4917a3a261671204281285794087`.
+Actual first paired nested-phase windows show Cruise-first spends the mana and Blood
+fails payment, while Blood-first sacrifices Persecutor then funds cheaper delve.
+These first windows are not the enclosing selected future: gi14 local8→9 versus
+rootwait7→6; gi16 localboth9 versus ancestor8→9. No repair/full-order adoption proved.
+Read-only Triple evidence: `codex-donate-actual-witness-review-20261229/ANALYSIS.md`
+SHAaf8444b28d1d81b5b195d3f267a9d30db89e885f644a436bbe5a226f12193a66; all41 windows
+and selected ancestor mappings in EVIDENCE2b6540b8e53fec83661ed3b102e16c48438c30c436008b8040fe7d5001540927.
+Curses source review receipt46c54dede6d25e4f1398071f98ec204941796d6e2c3ebd04a67ca1510e064ba9
+identifies generic +100 Blood payoff/no own-combat-clock charge; ROOT must review the
+source before any provider experiment. Preserve availability per USER; do not prune
+all Blood at positive opponent life or disable Donate's draft order. W2/source HOLD.
+After viewer fix, resume selected ancestor/value investigation and full-order repair.
+
+ROOT12:03 event audited12:04:41: ACTIVE goal/all4 agents/twelve exact global/A5/oldPW/
+viewer identities live. Next ownership+separate two-hour12:33:33. Backup12:04 audit,
+file-only relay778 verified12:04:29; next12:24:11/separate13:04:11. Curses12:02 audit,
+relay1099 delivered; next12:22/separate12:59. Timers/wakes are active-session only;
+closed-host continuation remains unavailable. A5 baseline remains live/noabort/DONE,
+latest logged slowgi41; ROOT1375/1378 retain native completion ownership. No A5
+allocation/source/recipe mutation. Future PW-after-A5 still unapplied/ineligible.
 
 **11:55 D4 SUCCESSFULLY CLOSED/ACCEPTED; eight-game capture complete, release next:**
 D4native96355 naturallyexit0, ROOTcompletion1422 collected. StrictDONEbuild0/identity0,

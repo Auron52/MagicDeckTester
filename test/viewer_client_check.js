@@ -28,7 +28,8 @@
 // #hist panel is the viewer's own bookkeeping corruption (issue #2), not an engine difference.
 //
 // Run:  node test/viewer_client_check.js            (needs a built build/Release/mtg + jsdom)
-//       node test/viewer_client_check.js --deck=treasure_hunt --seed=4 --turns=8 --verbose
+//       node test/viewer_client_check.js --deck='Treasure Hunt' --seed=4 --turns=8 --verbose
+//       node test/viewer_client_check.js --only-scenarios --deck=Goblins --seed=1 --main=ai
 //
 // Exit 0 = all invariants held; 1 = a divergence (printed); 2 = harness/setup error.
 
@@ -61,7 +62,7 @@ const SCENARIOS = argVal('deck', null)
   : [
       { deck: 'Treasure Hunt', seed: 4, turns: 8, main: 'pass' },
       { deck: 'Dragonstorm',   seed: 1, turns: 8, main: 'pass' },
-      { deck: 'Burn',          seed: 2, turns: 8, main: 'pass' },
+      { deck: 'burn',          seed: 2, turns: 8, main: 'pass' },
       // Goblins on the model's own line: develops a board and connects with Goblin Lackey, so this is
       // the scenario that drives a lackey_put modal through the client's history/undo bookkeeping.
       { deck: 'Goblins',       seed: 1, turns: 8, main: 'ai' },
@@ -1692,7 +1693,6 @@ function testBraidUpkeepSegment(win) {
       {index:1,kind:'spell',name:'Comet Storm',cast_card_number:20,label:'Cast Comet Storm'},
       {index:2,kind:'activation',name:'Inferno Titan',card_number:11,label:'Firebreathing — Inferno Titan'},
       {index:3,kind:'activation',name:'Inferno Titan',activation_source_number:11,label:'Other instant ability'},
-      {index:4,kind:'mana',name:'Snow-Covered Mountain',card_number:12,label:'Activate mana: Snow-Covered Mountain'},
       {index:5,kind:'spell',name:'Lightning Bolt',cast_card_number:22,target_first:0,target_second:-2,label:'Lightning Bolt → opponent'},
       {index:6,kind:'spell',name:'Lightning Bolt',cast_card_number:22,target_first:77,target_second:-2,label:'Lightning Bolt → 1/1 Creature'},
       {index:7,kind:'spell',name:'Lightning Bolt',cast_card_number:22,target_first:-1,target_second:-2,label:'Lightning Bolt → you'},
@@ -1812,9 +1812,135 @@ function testBraidUpkeepSegment(win) {
   win.document.querySelector('#playfield .thumb[data-num="11"]').click();
   chk(S.upkeepPlan[0]?.label==='Temur Battle Rage → Inferno Titan',
       'one legal Rage target was not staged from its board creature');
-  S.decision={...base,decision_index:993,me:{...base.me,battlefield:base.me.battlefield.slice(1)}};
+  // Braid's engine menu omits manual source taps. Other upkeep menus can
+  // include them, and moving those menus onto the board must preserve them.
+  const mana={index:4,kind:'mana',name:'Snow-Covered Mountain',card_number:12,label:'Activate mana: Snow-Covered Mountain'};
+  const nonBraid={...base,decision_index:993,me:{...base.me,battlefield:base.me.battlefield.slice(1)},
+    options:[...base.options,mana]};
+  S.decision=nonBraid; S.upkeepPlan=[];
   win.renderBoard();
-  chk(win.document.getElementById('decpanel').classList.contains('modal'), 'non-Braid upkeep lost its existing modal');
+  chk(win.document.getElementById('decpanel').classList.contains('prompt') &&
+      win.document.getElementById('decback').style.display==='none', 'non-Braid upkeep still blocks the board');
+  chk(!!win.document.querySelector('.zone.hand .thumb[data-upkeep-hand="22"].selectable'),
+      'non-Braid upkeep cannot stage spells from hand');
+  const land=win.document.querySelector('#playfield .thumb[data-num="12"]');
+  chk(land?.classList.contains('selectable'),'non-Braid upkeep mana source is inaccessible on the board');
+  land?.click();
+  chk(S.upkeepPlan[0]?.key===win.upkeepPlanKey(mana),'board mana source did not stage its actual upkeep option');
+  win.resolveUpkeepPlan(nonBraid,fakeCommit);
+  chk(committed.at(-1)?.index===4,'upkeep plan did not commit its staged mana ability');
+  const multiMana={...nonBraid,decision_index:998,options:[...nonBraid.options,
+    {...mana,index:18,label:'Activate other mana: Snow-Covered Mountain'}]};
+  S.decision=multiMana; S.upkeepPlan=[]; win.renderBoard();
+  win.document.querySelector('#playfield .thumb[data-num="12"]').click();
+  chk(!!win.document.querySelector('[data-upkeep-stage="4"]') &&
+      !!win.document.querySelector('[data-upkeep-stage="18"]'),'board mana source cannot choose between offered abilities');
+  win.document.querySelector('[data-upkeep-stage="18"]')?.click();
+  chk(S.upkeepPlan[0]?.label==='Activate other mana: Snow-Covered Mountain','board source did not stage the chosen mana variant');
+  fails.push(...testUpkeepStops(win,base));
+  return fails;
+}
+
+function testUpkeepStops(win,base) {
+  const S=win.__getS(), fails=[], chk=(ok,msg)=>{if(!ok) fails.push(msg);};
+  const deck=win.document.getElementById('deck'), originalDeck=deck.value;
+  const storageKey='mdt_upkeep_stop', originalPrefs=win.localStorage.getItem(storageKey);
+  const originalStep=win.step;
+  const select=name=>{deck.value=name; chk(deck.value===name,'missing test deck '+name); win.fillVersions();};
+  const frame=(options=base.options)=>({...base,options});
+  const replies=[], commit=(d,index)=>replies.push({index,auto:!!d._autoStep});
+  try {
+    win.localStorage.removeItem(storageKey);
+    S.upkeepPlan=[]; S.upkeepRun=null;
+    select('Cantrips');
+    chk(!win.document.getElementById('upkeepstop').checked,'Cantrips defaults to an upkeep stop');
+    const pass={index:41,kind:'pass',label:'Pass upkeep'}, spell={index:13,kind:'spell',name:'Lightning Bolt'};
+    chk(win.autoPassUpkeep(frame([spell,pass]),commit) && replies.at(-1)?.index===41 && replies.at(-1)?.auto,
+        'optional upkeep did not auto-pass its actual index as an undo-grouped step');
+    chk(win.autoPassUpkeep({...frame([spell,pass]),stack_size:1},commit),
+        'upkeep planning off still stops at an optional stack response');
+    chk(!win.autoPassUpkeep(frame([{index:9,kind:'trigger',label:'Order trigger'}]),commit),
+        'auto-pass answered a mandatory upkeep choice');
+    chk(!win.autoPassUpkeep({...frame([pass]),type:'target'},commit),
+        'auto-pass skipped an effect target choice');
+    for(const priority_window of ['main','attack','cleanup'])
+      chk(!win.autoPassUpkeep({...frame([pass]),priority_window},commit),'auto-pass skipped '+priority_window+' priority');
+    win.document.getElementById('upkeepstop').click();
+    chk(win.upkeepStopEnabled() && !win.autoPassUpkeep(frame([spell,pass]),commit),
+        'checking Plan upkeep did not retain optional choices');
+    chk(win.autoPassUpkeep(frame([pass]),commit),'Pass-only upkeep still requires a click with planning enabled');
+    select('Firebreathing');
+    chk(win.document.getElementById('upkeepstop').checked,'Braid deck does not default to upkeep planning');
+    win.document.getElementById('upkeepstop').click();
+    chk(!win.upkeepStopEnabled(),'Braid deck cannot opt out of upkeep planning');
+    select('Cantrips');
+    chk(win.document.getElementById('upkeepstop').checked,'per-deck upkeep preference did not survive switching decks');
+    select('Firebreathing');
+    chk(!win.document.getElementById('upkeepstop').checked,'Braid opt-out did not persist separately');
+    select('Cantrips'); win.setUpkeepStop(false);
+    S.upkeepRun={turn:win.turnKey(base),items:[{kind:'spell',key:win.upkeepPlanKey(spell)}]};
+    chk(!win.autoPassUpkeep(frame([pass]),commit),'auto-pass overtook a committed upkeep plan');
+    S.upkeepRun=null; S.upkeepPlan=[{kind:'spell'}];
+    chk(!win.autoPassUpkeep(frame([pass]),commit),'auto-pass discarded a staged upkeep plan');
+    S.upkeepPlan=[];
+    // Drive the real advance/push/rollback path without requesting a new engine
+    // frame: automatic passes must remain replayable and undo with the user step.
+    win.step=()=>{};
+    S.choices=[91]; S.steps=[{n:1,auto:false}]; S.history=[]; S.checkpoints=[];
+    win.advanceTo(frame([spell,pass]));
+    chk(S.choices.join(',')==='91,41' && S.steps.at(-1)?.auto,
+        'advanceTo did not record automatic upkeep in the positional protocol');
+    win.advanceTo({...frame([pass]),decision_index:992});
+    win.rollbackStep();
+    chk(!S.choices.length && !S.steps.length,'Undo did not remove the automatic upkeep chain with its user action');
+    S.undoing=true;
+    win.advanceTo(frame([pass]));
+    chk(!S.choices.length && win.document.getElementById('decpanel').classList.contains('prompt'),
+        'Undo immediately recommitted the restored upkeep window');
+  } finally {
+    win.step=originalStep;
+    if(originalPrefs===null) win.localStorage.removeItem(storageKey);
+    else win.localStorage.setItem(storageKey,originalPrefs);
+    deck.value=originalDeck; win.fillVersions();
+  }
+  return fails;
+}
+
+async function testCantripsUpkeepFlow() {
+  const win=buildDom(), fails=[];
+  const chk=(ok,msg)=>{if(!ok) fails.push(msg);};
+  try {
+    await settle(win);
+    win.document.getElementById('deck').value='Cantrips'; win.fillVersions();
+    win.document.getElementById('seed').value=1;
+    await win.newGame(); await settle(win);
+    chk(S(win).decision?.type==='mulligan','Cantrips did not start with its keep decision');
+    if(S(win).decision?.type!=='mulligan') return fails;
+    win.commitMulligan(S(win).decision,1); await settle(win);
+    chk(S(win).decision?.type==='main_phase' && S(win).decision.turn===1,
+        'Cantrips did not reach turn one main without an upkeep click');
+    chk(S(win).steps.some(s=>s.auto),'turn one upkeep pass was not recorded');
+    if(S(win).decision?.type!=='main_phase') return fails;
+    win.commitTurn(); await settle(win);
+    // Passing with eight cards still requires the real cleanup discard. The
+    // upkeep preference must not answer it on the player's behalf.
+    const cleanupChoice=S(win).decision?.type==='discard';
+    if(cleanupChoice) {
+      await stepForward(win);
+    }
+    chk(S(win).decision?.type==='main_phase' && S(win).decision.turn===2,
+        'Cantrips did not reach turn two main without an upkeep click: '+JSON.stringify({type:S(win).decision?.type,window:S(win).decision?.priority_window,turn:S(win).decision?.turn}));
+    chk(win.document.getElementById('decback').style.display==='none',
+        'Cantrips main phase has an upkeep dialog backdrop');
+    await win.undo(); await settle(win);
+    if(cleanupChoice) {
+      chk(S(win).decision?.type==='discard' && S(win).decision.turn===1,
+          'Undo did not restore the required cleanup choice preceding automatic upkeep');
+      await win.undo(); await settle(win);
+    }
+    chk(S(win).decision?.type==='main_phase' && S(win).decision.turn===1,
+        'Undo across the automatic upkeep chain did not restore turn one main');
+  } finally { win.close(); }
   return fails;
 }
 
@@ -2894,17 +3020,36 @@ async function testMorph() {
 }
 
 (async () => {
+  if (process.argv.includes('--only-scenarios')) {
+    let failed=false;
+    for(const sc of SCENARIOS) {
+      let res;
+      try { res=await playScenario(sc); }
+      catch(e) { console.error(`✗ ${sc.deck} s${sc.seed}: harness error: ${e.stack||e}`); process.exit(2); }
+      if(res.failures.length) {
+        failed=true;
+        console.error(`✗ ${res.deck} s${res.seed}: ${res.failures.length} undo-divergence(s)`);
+        res.failures.forEach(f=>console.error(f.rows.join('\n')));
+      } else console.log(`✓ ${res.deck} s${res.seed}: ${res.rests} rest points, undo reproduces history exactly`);
+    }
+    if(PANEL_ERRORS.length) {
+      failed=true;
+      [...new Set(PANEL_ERRORS)].forEach(m=>console.error('decision panel: '+m));
+    }
+    process.exit(failed?1:0);
+  }
   if (process.argv.includes('--only-ref-recovery')) {
     const fails = await testReferenceSaveRecovery();
     fails.forEach(m => console.error('reference recovery: ' + m));
     if (!fails.length) console.log('✓ reference save survives server failure and page reload');
     process.exit(fails.length ? 1 : 0);
   }
-  if (process.argv.includes('--only-braid-upkeep')) {
+  if (process.argv.includes('--only-braid-upkeep') || process.argv.includes('--only-upkeep')) {
     const w=buildDom(); await settle(w);
     const fails=testBraidUpkeepSegment(w); w.close();
-    fails.forEach(m=>console.error('Braid upkeep: '+m));
-    if(!fails.length) console.log('✓ Braid upkeep staged plan and board controls');
+    fails.push(...await testCantripsUpkeepFlow());
+    fails.forEach(m=>console.error('Upkeep: '+m));
+    if(!fails.length) console.log('✓ upkeep board plans, per-deck opt-in, automatic passes and Undo');
     process.exit(fails.length?1:0);
   }
   if (process.argv.includes('--only-plan-ahead')) {
