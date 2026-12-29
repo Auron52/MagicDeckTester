@@ -476,6 +476,58 @@ inline TurnSolver::SearchLine PassLine(bool is_pre_combat, int max_turns)
     return l;
 }
 
+// THE LAND-ONLY TWIN (MTG_NCK_LAND_TWIN, DEFAULT ON, =0 off; logs/duel/s7fix-ce.md item 1). The vote's candidates are the
+// worlds' own proposals, the idle pass and the budget-staged completeness rounds. "Play the land, do nothing more" is a
+// root plan of every world whose land drop is open (EnumeratePlansWithLand's per-land idle baseline), but it reaches the
+// vote only when some world PROPOSES it, and a world proposes only its single best line. So the idle pass was always
+// scored and its land-drop twin often never was: S7__Cyclone__EE__01 r4 seq 48 (Cyclone held a Scalding Tarn) had the
+// candidates {Tarn + crack + Curator cycle}, {Tarn + crack + Brainsurge + Curator}, and <pass>; "play the Tarn, hold it"
+// was never scored, and <pass> won 8/8 against the crack line's 7/8 -- the free land drop went with it. The twin of a
+// proposal is that proposal's land decision with nothing after it: the land and every land sub-decision the idle
+// baseline carries (fetch target, face, library top / graveyard source, the entry pin, a land-drop exchange pin, the
+// float-the-old-City keep) and none of the plan's actions or plan-level axes. Each distinct twin of a proposal is ADDED
+// as a candidate and scored on every world like any other. COMPLETENESS (budget re-pricing): it adds a candidate the
+// completeness rounds would reach at an unlimited budget, removes nothing, and the idle pass stays.
+inline bool LandTwinOn()
+{
+    static const bool on = EnvOn("MTG_NCK_LAND_TWIN", true);
+    return on;
+}
+// The land-only twin of `p` (true), or false when `p` plays no land up front or is itself land-only (the twin would be
+// `p`'s own key). `kFloatCity` = kLegendKeepNewFloatCity (SpellEffects.h), the one legend_keep_turn value the idle
+// baseline carries (add_for_land_x's float_old_city).
+inline bool LandOnlyTwin(const TurnSolver::Plan& p, TurnSolver::Plan& out)
+{
+    constexpr std::int8_t kFloatCity = 0x03;
+    if (!p.land_decided || p.land_to_play.empty()) { return false; }
+    TurnSolver::Plan t;
+    t.value = 0;
+    t.land_decided = true;
+    t.land_to_play = p.land_to_play;
+    t.fetch_target = p.fetch_target;
+    t.land_face = p.land_face;
+    t.land_from_top = p.land_from_top;
+    t.land_from_gy = p.land_from_gy;
+    t.rad_mode = p.rad_mode;
+    t.land_exchange_pin = p.land_exchange_pin;
+    if (p.legend_keep_turn == kFloatCity) { t.legend_keep_turn = kFloatCity; }
+    if (RootKey(t) == RootKey(p)) { return false; }
+    out = std::move(t);
+    return true;
+}
+// The twin as a line to play when it is picked with no scored line of its own (it won on no world): the land, nothing
+// more, this phase only (PassLine's shape).
+inline TurnSolver::SearchLine LandTwinLine(const TurnSolver::Plan& twin, bool is_pre_combat, int max_turns)
+{
+    TurnSolver::SearchLine l;
+    l.win_turn = max_turns + 1;
+    TurnSolver::PhasePlan pp;
+    pp.is_pre_combat = is_pre_combat;
+    pp.plan = twin;
+    l.phases.push_back(std::move(pp));
+    return l;
+}
+
 // THE AGGREGATE (one candidate's values on the K samples; win turn, max_turns + 1 = no win in that sample).
 // Order: (1) more samples with a win -- the duel's outcome is win / loss, and a sample with no win is the sweeper-shaped
 // failure (the plan dies or stalls in that world); (2) then the lower mean win turn, no-win counted as max_turns + 1 (the

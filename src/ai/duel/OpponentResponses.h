@@ -196,6 +196,13 @@ std::vector<duelresp::Option> CounterLootFollowUps(const GameState& active, int 
 // lifts the cap, with its own units. An empty menu offers pass only, so the node is a forced pass.
 void ExchangeMenu(const duelresp::ExchangeCtx& c, std::vector<duelresp::Option>& out);
 
+// THE REDUNDANT SECOND COUNTER (MTG_EXCH_REDUNDANT_COUNTER_FOLD, DEFAULT ON, =0 off; logs/duel/s7fix-ce.md item 4). True
+// when the holder already has a copy of card `d` on the stack (not gone) targeting object `target_ordinal`: casting
+// another copy at the same object is then dominated by passing. ExchangeMenu calls it only for the unconditional hand
+// counters (Hard, Remand, LibraryTop: no tax, no discard rider, no legality bound read at resolution), and never for a
+// human holder (the human's menu is unpruned). Pure; unit-tested (test_s7fix_ce.cpp).
+bool RedundantSameCounter(const duelresp::ExchangeCtx& c, int holder, int target_ordinal, const CardDefinition* d);
+
 // W3-TRIG: TRIGGER RESPONSE WINDOWS (duel-stack-priority.md S1 / G2 / G3; duel-control-response-architecture.md 3.9 and
 // C9; integration plan section 6 "Trigger response windows"). Card-driven, for EVERY responder (no provider override
 // needed, the ChainCopyWindows shape), defined in TriggerResponses.inc:
