@@ -23,7 +23,7 @@ exception; it does not reclassify the protected inherited user run. Frozenr3 rec
 R4 `build/scratch/codex-decks-linear-20261229-pgo-r4/` final canonical input capture PASS:
 424jobs/11068games; all actual asset hashes and manifest equal r3 exactly. Prior unused capture
 and recipes preserved verbatim in unused-pre-final-continuity-freeze/ after final review added
-zombie rejection and atomicDONE publication. No activation/engine yet. Waiting wrapper1532660/
+zombie rejection and atomicDONE publication. Activation and initial build stage now started (details below). Wrapper1532660/
 start16840231/native74499; phasewatch1532668/start16840348/native55801 armed04:53:48 with
 next05:23:48/separate2h06:53:48; exactPID completion1532673/start16840464/native82708.
 All non-Z identities verified. ROOT continuous relay735 is armed and wait-verified running;
@@ -36,14 +36,33 @@ PW varies4.8→11.6GiB recently and historicalpeak15,430,948KiB on23.46GiB host.
 persistent worker engines yield nominal928MiB cache allocations plus uncapped transients;
 two tokens with32actualworkers would instead retain all32engines, so that alternative was rejected.
 
+R4 ACTIVATED STARTED2026-12-29T04:55:29Z after independent exact identities/backupack and16.2GiB
+freshRAM. Canonical `./build.sh pgo` controller1533207/start16850457, resourceguard1533208/
+start16850457; training1533385/start16851473 exact--threads2. Bothworkers ADMITTED04:56:20 after
+receiptcheckPASS424/11068, exactactualFIFOdev2128/inode1670943/currentchild/guardfreshness and
+fresh15.96GiB. All existing frozenr4 recipes unchanged. Training outcomes are now STREAMING;
+74outcomes at04:57:44, ~330MiB/noSwap/PSI0/no guardreasons/free15.7GiB. This is running training,
+not a completedPGO artifact. Wrapper/phase/completion exact identities unchanged; continuousrelay735
+and backup595(wrapper)/596(controller+guard+training) are verifiedactive. OldPW unmodified.
+
+After measured small ramp, seed3 development resumed fromdecision16 with cap2/CPU20/immutable
+Release/profileABSENT and extra fresh>=10GiB condition before EVERYframe; lowerRAM meansHOLD,
+no queued frame/retry/capincrease. Previous gameend/firstdefect/200decisions bound retained.
+This is practical concurrent small work and never counted as finalPGO/profile-backed sweep.
+
+Unactivated baseline recipe now binds r4/ownerROOT/continuitybackup; old3preparedfiles preserved
+under unused-before-r4-ownership/. Still no allocation/analyzer/activation. Independent read-only
+review pending. Baseline PW admission remains a real measured-RAM decision: currentlinear analyzer
+lets all never-held coldworkers start together below RSSline; default32+admit35 is unproven given
+historical32/20worker PW failures. Choose and document a justified measured exception if needed,
+without weakening canonical1000/depth5 or touching inheritedrun.
+
 Fresh>=6GiB admission and verified2s exact-owned-process guard are required. Guard observes own
 RSS+VmSwap3GiB, hostavailable2GiBfloor, swapgrowth2GiB and fullPSIavg10>=1percent; any trip marks
 INCOMPLETE and aborts ONLY ownedbootstrap, preventing successfulPGO install/stamp. Kernel cgroup
 mount is read-only; these sampling guards are practical risk control, not a hard RAM guarantee.
-No other engine frames during ramp. Next: independent concrete recipe review, freeze canonical
-inputs/receipts, arm phase30min+separate2h and exactPID completion, obtain backup acknowledgement,
-activate/launch canonical ./build.sh pgo, admit both workers after fresh guard checks, inspect
-training outcomes then profile-use/build/receipt checks. Keep all final baseline/formal gates owed.
+No other engine frames during ramp. Next: inspect training outcomes through completion, then profile-use/build/receipt checks;
+act on all timer/guard/completion events and continue final baselines after prerequisites. Keep all final baseline/formal gates owed.
 
 ## ROOT resumed with replacement active goal — 2026-12-29 04:45 UTC
 
