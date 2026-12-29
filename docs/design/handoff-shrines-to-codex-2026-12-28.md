@@ -128,6 +128,8 @@
 
 - At 08:16 UTC the fold/Heights old-behavior mutant completed successfully as a mutation check: both targeted doctests failed on the mutant (2 cases, 4/246 assertions failed, `shrines-land/logs/shrines/mutant17/fold_heights_build.log`) while the current Shrines subset passes. Shell session `66764` and its completion waiter are closed. The landing ledger records this evidence. Full verification is still in the viewer sweep; pooled cost remains queued.
 
+- At 08:21 UTC the 30-minute owner timer fired. I checked the active full-verification Python PID `1923616` and viewer-audit child `1923942`: the audit is replaying seed 9016 through a long but advancing choice stream (engine children continue changing), with no failure logged. Pooled cost shell PID `1926582` remains queued on the heavy lock; no duplicate engine run. The next owner timer is yielded cell `1809` (due about 08:51), and the separate two-hour timer is still cell `1269` (due about 08:24). Standby `/root/shrines_standby2` remains active and was notified. Next: finish the full gate and inspect all its results, then pooled cost.
+
 From the Claude session that analysed Cipher, Panglacial Ramp and Shrines. Written 20:20 UTC. Everything that session was running
 is stopped. Read `CLAUDE.md` first; its rules apply to you too.
 
