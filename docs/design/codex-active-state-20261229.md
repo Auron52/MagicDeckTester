@@ -107,6 +107,19 @@ ACTIVE,424jobs/11068games. Actual train.manifest SHA matches frozen raw preview
 Observed native instrumented mtg1726426/start21448607, physical
 build/wt/triple-dig-lazy-20261229-codex/pgo-work/mtg, affinity32. Initial training
 guardRSS578556KiB/normalPSI/noabort; no completed-training or maximum-worker fit claim.
+At17:52 training122/424jobs and1252/11068 outcomes observed; normalPSI/noabort.
+Actual native argv explicitly --threads32, kernelThreads35 incl support threads.
+ROOT-TRAINING-OBSERVATION.json resolves relative manifest against ACTUAL child cwd
+and confirms47fdf2cc frozen hash. Prior ROOT-cwd path-resolution audit error preserved
+as ROOT-TRAINING-OBSERVATION.ROOT-CWD-ERROR.json; it is not execution evidence.
+Closure-only utility prepared OUTSIDE immutable runtime scope:
+`build/scratch/codex-root-resume-20261229/close_bootstrap_longtail.py` (UNRUN).
+After actual completioncell2218 result: record real native18254 collection in
+scope/NATIVE-COMPLETION.json with native_session_id18254/completion_cell"2218"/
+actual_collected_exit_code, then run `/usr/bin/python3.12 -B` on that utility.
+It requires typed allzero DONE/noabort, independently rehashes all receipt/training/
+binary/nonempty-profdata maps, checks every sampled owned PID/start closed and
+guard samples/onebaseline/ownedSwap0, and writes ROOT-CLOSURE only on actualPASS.
 ROOT17:33:32 ownership fire audited17:34:14: ACTIVEgoal/all4agents/13exactglobal+
 protected+runtime IDs, W3clean3e19, bench/viewer hashes stable, oldtail advancing.
 Recorded ownership-audits.jsonl; nextownership18:03:32, separate2h18:33:32.
