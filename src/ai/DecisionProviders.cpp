@@ -37695,13 +37695,15 @@ inline std::optional<std::string> WinningLand(const GameState& s, int me)
 
 // SOUND MEMO of WinningLand. The procedure is a pure function of the board: every link is the engine's own action
 // on a copy, and a coin flip hashes (game_seed, card number, n) from the state's own flip counters, so two boards
-// that are BoardsEqual (complete memberwise equality, BoardIdentity.h) get the same answer. The search asks the
+// that are BoardsEqual (complete memberwise equality, BoardIdentity.h) get the same answer under the same flip mode.
+// Oracle copies force every flip to lose; those trials must never answer a live route's memo lookup. The search asks the
 // same board many times (each enumeration node that collects actions, the cut's re-verify, the executor's apply),
 // so a small per-thread ring keyed on BoardHash and confirmed by BoardsEqual removes the repeats and nothing else.
 struct MemoEntry
 {
     std::uint64_t              hash = 0;
     int                        me = -1;
+    bool                       worst_flips = false;
     GameState                  board;
     std::optional<std::string> land;
 };
@@ -37715,17 +37717,18 @@ inline std::optional<std::string> WinningLandMemo(const GameState& s, int me)
 {
     constexpr std::size_t kRing = 32;
     const std::uint64_t h = boardid::BoardHash(s);
+    const bool worst_flips = g_coin_flip_worst_case;
     for (const MemoEntry& e : t_memo)
     {
-        if (e.hash == h && e.me == me && boardid::BoardsEqual(e.board, s))
+        if (e.hash == h && e.me == me && e.worst_flips == worst_flips && boardid::BoardsEqual(e.board, s))
         { ++t_memo_hits; t_memo_hit_last() = true; return e.land; }
     }
     ++t_memo_miss; t_memo_hit_last() = false;
     const auto t0 = std::chrono::steady_clock::now();
     std::optional<std::string> land = WinningLand(s, me);
     t_trial_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count();
-    if (t_memo.size() < kRing) { t_memo.push_back(MemoEntry{h, me, s, land}); }
-    else { MemoEntry& e = t_memo[t_memo_next]; e.hash = h; e.me = me; e.board = s; e.land = land; }
+    if (t_memo.size() < kRing) { t_memo.push_back(MemoEntry{h, me, worst_flips, s, land}); }
+    else { MemoEntry& e = t_memo[t_memo_next]; e.hash = h; e.me = me; e.worst_flips = worst_flips; e.board = s; e.land = land; }
     t_memo_next = (t_memo_next + 1) % kRing;
     return land;
 }

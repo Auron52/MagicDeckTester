@@ -11,6 +11,7 @@
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
 #include "core/OpponentDeck.h"
+#include "core/SpellEffects.h"
 
 #include <string>
 #include <vector>
@@ -112,6 +113,24 @@ TEST_CASE("coin route: Muddle stands in for Braingeyser, paid from the Treasures
     Card g = DefCr("Braingeyser").card; g.m_number = 777;
     s.players[0].library.insert(s.players[0].library.begin() + 5, g);
     REQUIRE(CoinRoutePiecesInPlace(s, 0));
+    CHECK(CoinRouteTrial(s, 0) == 1);
+    CHECK(CoinRouteApply(s, 0) == 1);
+    CHECK(OpponentHasLost(s));
+}
+
+TEST_CASE("coin route: oracle worst-case trial cannot suppress the live route")
+{
+    GameState s = FreshCr(12);
+    HandCr(s, "Tavern Scoundrel");
+    HandCr(s, "Frenetic Efreet");
+    HandCr(s, "Braingeyser");
+
+    const bool saved = g_coin_flip_worst_case;
+    g_coin_flip_worst_case = true;
+    const int worst_case_trial = CoinRouteTrial(s, 0);
+    g_coin_flip_worst_case = saved;
+
+    CHECK(worst_case_trial == 0);
     CHECK(CoinRouteTrial(s, 0) == 1);
     CHECK(CoinRouteApply(s, 0) == 1);
     CHECK(OpponentHasLost(s));

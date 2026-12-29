@@ -1,4 +1,4 @@
-# Regression ground truth -- commit 19a07e016  date 2026-12-28
+# Regression ground truth -- commit 519233cc2  date 2026-12-29
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
@@ -7,6 +7,7 @@
 # accepted-with-regressions (overnight, 2026-12-09): Keep Mana keep-table adoption (K=17 fast): every changed game attributed by keep_adoption_attribution.py to a mulligan-count/bottom/bottom-order change; the 7 same-hand games reproduce the table-OFF digest under MTG_EXHAUSTIVE_BOTTOM=0 (bottoming-method residue). Net faster on every tier.
 # accepted-with-regressions (overnight, 2026-12-15): CMC Burn K17 user bucket merges: all 25 cases improve; all 14325 physical games replayed, 6968 mull-count + 4212 bottom + 212 order-only changes, 0 unexplained; 581 searched slowdowns all changed starting hands (483 mull-count, 98 bottom). KEEP -0.207750t and confound3 BOTTOM -0.181750t pass. Regression/overnight measured source c9aec00fb0c0af967049a904d9ab6256edc08f6b; current 25e8bfb96a4b328d3ea800ba13ae843796f99181 smoke reproduces all 1175 CMC turns/digests exactly; later Buyback/Anvil/Scepter/Ascension/suspend changes not remeasured in preserved deeper tiers. See docs/design/cmc-burn-mulligan-adoption-20261215-codex.md and physical-parity-reviewed.json.
 # accepted-with-regressions (overnight, 2026-12-15): CMC Burn canonical leafless d6/b20/single/relaxed-alpha play policy: all 25 current-source cases/14325 physical games reviewed; 21 searched slower games all recover at4x/16x, net +15 turns (d0 0/10000, d3 +10/1725, solo play +4/2100, 2HG +1/500). All214 changed games exact proper old/no-sidecar and new paired traces, same openings/mulligans. Smoke units .690x (solo play .561x, 2HG .582x, d3 1.150x); documented cost/quality trade retained. Learned model DISABLED; no trust depth. All25cases now measured on source25e8bfb96a4b328d3ea800ba13ae843796f99181, superseding the previous CMC deeper-tier source limit. See docs/design/cmc-burn-valueleaf-adoption-20261215-codex.md.
+# accepted-with-regressions (regression, 2026-12-29): Niv 2HG gi64 T6->T7 at play settings under odometer supply; recovers T6 at depth 8 budget 0 with identical off/on digest
 # Key: <deck>_<mode>_d<depth>_s<seed> = <avg>[/<play_digest>]   (avg = mean turn-to-win, unwon = max_turns+1)
 # Modes: smoke (<15m), regression (<45m), overnight (full sweep; host-dependent); seeds disjoint.
 
@@ -151,8 +152,8 @@ hinata_smoke_d0_s1001=6.7680/bead416d6b0b4d57
 hinata_smoke_d3_s1001=5.4200/70aa4db804c34fab
 hinata_smoke_d5_s1001=5.3600/7b4622175dd8560b
 beasts_smoke_d0_s1001=5.5260/883985078e846beb
-beasts_smoke_d3_s1001=4.9667/1e5c6cc10dd5e2a3
-beasts_smoke_d5_s1001=4.8667/e6d04931875dad2e
+beasts_smoke_d3_s1001=4.9667/b9b7e9c72d1374ac
+beasts_smoke_d5_s1001=4.8667/e3e457db2958b203
 cyclone_smoke_d0_s1001=8.2670/64954852f5b598e0
 cyclone_smoke_d3_s1001=4.7800/48f84fe5a103574b
 cyclone_smoke_d5_s1001=4.6500/dd5f3dc4358aa8ca
@@ -222,7 +223,7 @@ angels_smoke_d0_s1001=5.2510/d745ab1ec5f6a7d9
 angels_smoke_d3_s1001=4.5200/a575e53e018b55db
 angels_smoke_d5_s1001=4.6092/e22ace5a2462884e
 hinata2hg_smoke_d5_s1001=5.2800/3e030de412502ec0
-beasts2hg_smoke_d5_s1001=5.0000/0b2d2fa92ff46397
+beasts2hg_smoke_d5_s1001=5.0000/f2cf852fe3b2d3fb
 antilife2hg_smoke_d5_s1001=3.9500/bad6df77810feccf
 minotaur2hg_smoke_d5_s1001=5.3000/35d347aa75d70cb5
 goblins2hg_smoke_d5_s1001=3.9867/b5e656009b5b81f3
@@ -395,7 +396,7 @@ coinflip_regression_d3_s2002=4.0667/a79ca8e04b406a42
 coinflip_regression_d5_s2002=4.0667/c8b032cb4836dbd6
 coinflip_regression_d5_s3003=4.2667/46c6fa7c7f1ee223
 coinflip2hg_regression_d5_s2002=4.1333/648e4277ed5216f8
-cantrips_regression_d0_s2002=6.0790/e8c38fe1e761eafe
+cantrips_regression_d0_s2002=6.0780/ab9b0e450b0f977d
 cantrips_regression_d3_s2002=5.0667/3fc385577d2c1ab7
 cantrips_regression_d5_s2002=5.2833/86fe5154c68f7efd
 cantrips_regression_d5_s3003=5.3000/0f057636a0dfa338
@@ -630,10 +631,10 @@ hinata_regression_d3_s2002=5.4533/cabcfc51654e606f
 hinata_regression_d5_s2002=5.3000/f28d365a654f529c
 hinata_regression_d5_s3003=5.5867/9c9f3d38965d17af
 beasts_regression_d0_s2002=5.5620/a240e0713323ec72
-beasts_regression_d3_s2002=5.0000/d89c9d7f8b7590d3
-beasts_regression_d5_s2002=4.9800/073fe7d88a509b49
+beasts_regression_d3_s2002=5.0000/3baaa8398f72bf38
+beasts_regression_d5_s2002=4.9800/34746fa3869389a1
 beasts_regression_d5_s3003=5.0000/4630e8d8da279a52
-beasts2hg_regression_d5_s2002=5.2400/ffcf8896cfda9095
+beasts2hg_regression_d5_s2002=5.2400/f66630adc4b7e83e
 beasts2hg_regression_d5_s3003=5.4800/0cd511ddddf5e211
 gods_regression_d0_s2002=8.7480/7d5d5a66b148f664
 gods_regression_d3_s2002=5.6600/72943105624ff127
@@ -797,9 +798,9 @@ galadriel_regression_d5_s3003=4.9600/9eec92314f7cab12
 galadriel2hg_regression_d5_s2002=4.8133/76ab8e6994e2f20f
 niv_regression_d0_s2002=6.0150/10252aa8acca3038
 niv_regression_d3_s2002=4.4800/1ad5e3bc8cfcecd7
-niv_regression_d5_s2002=4.4533/31d5e0afbc4ae24a
+niv_regression_d5_s2002=4.4533/fb4c374c199935e0
 niv_regression_d5_s3003=4.4400/2428cc2f4d20f3fc
-niv2hg_regression_d5_s2002=4.4533/fe5a5e01c19cca23
+niv2hg_regression_d5_s2002=4.4667/ae3a90a74d71557a
 colossus_regression_d0_s2002=4.3910/4bdaf768b4bb4a55
 colossus_regression_d3_s2002=3.4800/f59b6727e7bc20ef
 colossus_regression_d5_s2002=3.4350/a0cf919fa7640101
