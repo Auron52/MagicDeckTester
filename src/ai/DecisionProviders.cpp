@@ -2320,6 +2320,43 @@ bool MillProvider::PlanMoveOrderFront(const GameState& s, const std::vector<Acti
     return cycle;
 }
 
+bool MillProvider::PlanListFilterLive(const GameState& s) const
+{
+    if (!(MillReviewedParts() & 4)) { return false; }
+    bool visions = false, sanity = false;
+    for (const Card& card : s.ActivePlayer().hand)
+    {
+        if (card.m_is_staged) { continue; }
+        visions |= card.m_name == "Visions of Beyond";
+        sanity  |= card.m_name == "Fractured Sanity";
+    }
+    return visions && sanity;
+}
+
+// The verdict depends only on actions, so every subdecision-axis or lazy
+// pay-draw variant of a base plan gets the same answer.
+bool MillProvider::PlanListFilterBeforeAxes(const GameState& s) const
+{ return PlanListFilterLive(s); }
+bool MillProvider::PlanListAdmitReadsLazyViews(const GameState& s) const
+{ return PlanListFilterLive(s); }
+
+void MillProvider::PlanListAdmit(const GameState&, const std::vector<PlanView>& plans,
+                                 std::vector<char>& admit) const
+{
+    for (std::size_t i = 0; i < plans.size(); ++i)
+    {
+        bool visions = false, cycle = false;
+        for (const Action& action : *plans[i].actions)
+        {
+            visions |= action.kind == Action::Kind::CastFromHand
+                    && action.card_name == "Visions of Beyond";
+            cycle |= action.kind == Action::Kind::DigDraw
+                  && action.card_name == "Fractured Sanity";
+            if (visions && cycle) { admit[i] = 0; break; }
+        }
+    }
+}
+
 std::vector<std::string> MillProvider::FetchCandidates(
     const GameState& state, int controller, const CardParams& fetch_pp) const
 {

@@ -88,5 +88,30 @@ measurement switch preserves both endpoints.
 Searched cycling accounts for most of the extra work. The complete
 order's other components interact with it, so the ratios do not add.
 These 100 games attribute cost; they do not validate a partial order.
-The full order stays OFF while its 12 slower pilot games are replayed at
-depth 8 and the cycling search is made cheaper.
+The full order stays OFF while its cycling search is made cheaper and
+the slower pilot games are checked at exact depth.
+
+The mask-4 traces initially seemed to show a Visions-before-cycle
+inversion in 2HG gi39. The full trace shows Visions **drew** Fractured
+Sanity, so that cycle was unavailable before Visions and the line does
+not violate the USER's preference. The engine's same-plan cycle seed
+does execute after its casts, which leaves a possible wrong-order
+shape when both cards are already held. A trial filter removes only a
+same-plan Visions cast plus Fractured cycle; it applies before
+subdecision axes and at the final plan list. The standalone cycle
+remains available and re-solves. In the first 50 standard and 50 2HG
+games, the filter moved no win turn, changed three standard play
+digests, and reduced work from 2,497,825 to 2,388,389 standard and
+2,743,254 to 2,638,544 2HG. This is still a prototype; the larger
+paired pilot below checks its measured effect without resolving the
+remaining cycling cost.
+On the original 300-standard / 150-2HG pilot seeds, the filter changed
+four standard and two 2HG play digests versus the unfiltered full order,
+with **every win turn unchanged**. Work fell 15,157,219 to 14,527,519
+standard (4.2%) and 6,945,365 to 6,651,817 2HG (4.2%). Against the
+inherited arm the filtered full order remains 29 faster / 9 slower
+standard and 10 faster / 3 slower 2HG. Its total work remains 1.472x /
+1.327x the inherited arm, so the larger cycling cost is unresolved.
+The old 24-job exact replay was stopped after five jobs when the
+filter was introduced; a new exact replay will use any slower seeds
+from the retained full-order version.

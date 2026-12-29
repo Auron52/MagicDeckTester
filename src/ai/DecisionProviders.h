@@ -600,6 +600,11 @@ public:
     bool CyclesAreSearched() const override;
     bool PlanMoveOrderFront(const GameState&, const std::vector<Action>& cands,
                             const std::vector<int>& sel, bool projected_lethal) const override;
+    bool PlanListFilterLive(const GameState&) const override;
+    bool PlanListFilterBeforeAxes(const GameState&) const override;
+    bool PlanListAdmitReadsLazyViews(const GameState&) const override;
+    void PlanListAdmit(const GameState&, const std::vector<PlanView>&,
+                       std::vector<char>& admit) const override;
     // "A provider heuristic is EXPECTED" (ProviderHeuristicRequired.h): its periodic Hedron Crab target policy (HedronMillTargetPolicyPeriod 4) is this deck's policy.
     bool ImplementsRequiredHeuristic(RequiredHeuristic h) const override
     { return h == RequiredHeuristic::HedronMillTarget; }
