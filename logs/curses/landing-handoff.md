@@ -1,6 +1,6 @@
 # Curses landing -- handoff (claude curses-land subagent -> Codex, 2026-12-28 ~20:00 UTC)
 
-## Current owner state — 00:49 UTC, 2026-12-29 (supersedes historical snapshots below)
+## Current owner state — 00:46 UTC, 2026-12-29 (supersedes historical snapshots below)
 
 Final canonical baseline regeneration is explicitly OWED after the later AI/bucket fixes, on final combined source/freshPGO, and is root-owned. Preserve the completed historical Stage4 receipt: c8df4fc037026b58b33818b30963f0e94327fbdb, generated on1e2d98227 (current22-card list plus hold fixad693b036; amendment defaultOFF), analyzer seed20261228, `$S/stage4.done`=`stage4 rc=0 end=19:01:30`,1000/1000depth5 card-score games. Owned/candidate profile bytes still exactly match that commit, SHA2569315f25d89f85a44a7a17761094f501f636667033405f65f7120a4aa1fe40cd8. This is newer than the old12-26 cost profile but predates Codex bucket/forecast fixes and shared integration. The authoritative analyze-deck convergence rule requires regeneration after those AI fixes; the ledger now states that owed stage rather than implying historicalDONE certifies final source. Root owns actual runs and any PGO retraining if canonical training assets change after bootstrap. No keep/mulligan-profile or learned-value generation is implied or authorized, and this update changes only owned documents.
 
