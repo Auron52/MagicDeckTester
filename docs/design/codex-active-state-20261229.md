@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 15:57 UTC. This is the current handoff; work is **not complete**.
+Updated 2026-12-29 16:11 UTC. This is the current handoff; work is **not complete**.
 The [original handoff](claude-to-codex-handoff-20261228.md) and the preserved
 [full dated history](codex-active-state-history-20261229-1502.md) retain all prior
 evidence and rulings. Historical PASS is never current-source PASS.
@@ -25,9 +25,12 @@ Keep the turn active through all dependent stages. Never end merely because a jo
 ## Current source and completed builds; units next
 
 W3 = `/workspaces/MagicDeckTester/.claude/worktrees/triple-dig-lazy-20261229-codex`.
-Clean/pushed branch `codex/triple-dig-lazy-20261229`, HEAD
-`cbdff374e55179cc3d7c7ca7d1c51e19bc072c1f`, source
-`b1540783e7d142b2ad1a3c38c81ec9b5973a4667` unchanged from fe42.
+Clean/pushed branch `codex/triple-dig-lazy-20261229`, current HEAD
+`fceca24f911c936569b0e50c1abf3d555b5b732e`, source
+`f2cdc5c9e49f1d5b1d833b0558e20cc2827e66b0`, cpp
+`87e36dcb5af5f79ef0571d5666bba5618d5b127f8cc762fb5e4bb199cc2cab17`.
+Only shared storage test helper changed since cbdff/sourceb154; production storage
+unchanged. Original failed source/build/units remain preserved historical evidence.
 Both reviewed Python native-exit fixes applied only after old build closure.
 Eight actual W3 mocked tests PASS; PYTHON-TESTS receipt
 `e55b2e005e735c474a596bb0f2be92b96aa016bba408659ebcb17d47f558f0b3`.
@@ -75,24 +78,51 @@ Native23259 actually collected1; engineexit1/supervisor125.169cases/161PASS/8FAI
 ROOT-CLOSURE d3b734d54c6942a125054815266fbbabcb1090b549614f497398c3e9fae42760:
 all982 inputs stable,7samples/peak79756KiB/minfree21339580/owned swap0/no resource
 abort. Runner1703716/start20810792/root1703729/guard1703730/start20811278 all
-verified absent. Preserve failure; no blind retry. Triple investigates read-only and
-proposes NEW scratch patch if justified; source remains frozen. Other4 units unrun.
+verified absent. Preserve failure; no blind retry. Triple statically traced a concrete new oracle defect: old At readers reuse scratch
+capacity whereas Materialised explicitly copy-constructs non-SSO strings. NEW
+helper-only r2 patch c178252dd811a20bef2759eecebd72bdf6fded883cc0dd553d44341fe3934bc5
+in codex-triple-storage-oracle-diagnosis-revision2-20261229 corrects unsupported
+legacy At/live expectations while preserving all logical/copy/price/order/ExactShell
+checks. Curses caught a r1 masking gap; r2 independently derives expected shell mode
+from ORIGINAL lz/source half and checks result mode+capacity both append directions.
+ROOT fully read r2; Curses final conditional static ACK receipt
+29015394397fcbb36ff7c202606d23e8ae179835ebc0a992e0a15d1afc057070 closes
+the scope finding. ROOT applied exact reviewed bytes and committed/pushed fceca.
+Resolution of all19 assertions explicitly UNVERIFIED. Other4 old units unrun; their
+old source pins are now intentionally stale and must never be released.
+
+**CURRENT RUN:** `codex-triple-storage-oracle-build-20261229` canonical same five
+target incremental build.986 fresh input pins/four byteidentical reviewed recipes;
+proposal3dbd2621390dbc2fdddd2a29e8b9c9bdb9938bf0d83d9f89e9ede1a39704ace2,
+static-only source acceptancefd0f69a84a4b81f980be99052fd373ffe4d0ffb3d55c01094f17dc9d01e3fda9,
+backup independently rehashed/ACKed. ROOTrelease
+b306f57ba3998835581d7dc6f10e25d8b3c4031ac9d7f1c6ec71ba57d9055f02.
+Actual outer cwdW3: `bash /workspaces/MagicDeckTester/scripts/box_lane.sh --slots 2 --cap-gb 4 -- taskset -c 20,21 env MTG_BUILD_JOBS=2 python3 -u /workspaces/MagicDeckTester/build/scratch/codex-triple-storage-oracle-build-20261229/build.py`.
+Native26117/completion waiter cell2039 ACTIVE, ROOT sole consumer; waiter verified.
+Runner1707119/start20902086, root1707152/guard1707153/start20902615 live; guard
+ARMED,11steps/current~1.6GiB/free~19GiB/swap0/noabort. Same j2/lane2x4=8GiB/fresh14/
+floor6/R3 measured RAM build exception. No engine/unit execution yet.
+NEW `codex-triple-oracle-corrected-unit{,-eager,-unsearched,-on,-full}-20261229`
+and `codex-triple-gi67-oracle-corrected-20261229` hold rebound runtime recipes only;
+actual new build closure/binary pins/unit releases and diagnostic still required.
 Backup file-only relay908 covers builds/units/gi67 markers/global/inheritedPW.
 
 ## Exact next stages
 
-1. Diagnose actual default-unit failure above; source/fixture contract repair must
-   have concrete evidence and independent review before mutation/rebuild. No
-   diagnostic/PGO/other-unit release while this failure remains unexplained.
+1. Collect actual current canonical build native26117 via waiter2039, verify0/all
+   exact IDs absent/no session descendants/pinned inputs/guard and binary hashes.
+   Bind NEW five units to this source/build and rerun full default first; preserve
+   original failed evidence. If actual assertion failure remains, stop progression
+   and obtain precise bounded helper predicate/field evidence before another fix.
 2. Fresh canonical focused unit binary: full default suite, separate PB_LAZY_DIG=0,
    separate DIG_SEARCHED_CHOICE=0, explicit PB_LAZY_DIG=1; broad current mtg-test.
-   All five processes are prepared only in
-   `codex-triple-verified-source-unit{,-eager,-unsearched,-on,-full}-20261229/`.
-   Their pins already bind the closed new five-target build and both Python fixes.
+   NEW recipe-only directories are
+   `codex-triple-oracle-corrected-unit{,-eager,-unsearched,-on,-full}-20261229/`.
+   Fresh pins/releases must bind actual current closed build and both Python fixes.
    The unsearched filter is only Lazy dig rows*, excluding old live Canopy fixture.
 3. One bounded fresh-AI diagnostic seed23261297/gi67/T8/d5b20/defaultTwoDrop,
    CPU20/cap8/fresh14/floor6, jemalloc+existing print trace. Prepared
-   `codex-triple-gi67-verified-source-20261229/` requires all five closed unit processes;
+   `codex-triple-gi67-oracle-corrected-20261229/` requires all five closed NEW unit processes;
    unactivated, no engine yet. Preserve complete actual memory/result/closure.
 4. Accepted final-F -> NEW ordinary source-bootstrap `./build.sh pgo`, no args/resume.
    NEW no-argument preview must match actual complete canonical training inventory;
@@ -125,31 +155,40 @@ allocation/watchers/release still required. ROOT runtime construction
 109bc61dbb3b1cf2b8676a93d35705a9ed10eb43da9eb30320a745f7e939398a copies10 reviewed
 runtime recipes exactly; all final inputs/activation/preview remain ABSENT.
 
-Stage4 interface `codex-w3-stage4-proposal-20261229/INTERFACE.md`
-e2c32deb9a2db0d171604c4802932307260f8747e48cc1de4b59955f5f5db47f,
-receipt7222b2183b8b715c41a5cba75a2038d1c9e95b679b81ccb92ebe26b4ee323dc9.
-Triple prepares new guarded implementation; no staging/runtime. Existing inspector
-alone leaves per-game diagnostics NotAssessed; strict validator is required.
-Sealed draft PREPARATION6ee2c856c90c741bd5af72f0b30071b86a843e7ae35c60bb8bcf06447f0bedee:
-all26 artifacts ROOT/backup rehashed; ROOT read common/runner/supervisor/verifier/
-diagnostics/continuity/inspector/allocation.26 component tests reportedPASS. ROOT
-found serial global provider-manifest collision and short-probe sampling risk;
-Triple prepares NEW revision preserving all26 originals: archive-match predecessor
-manifest before canonical overwrite; separately label only unsampled short provider
-checks PINNED_DISPATCH_AND_CHECKED_RC0 / native PID NotObserved, requiring exact
-fixed-source/guarded parent rc0/argv/env/binary hashes/typed raw manifest/routing PASS.
-Scoring and diagnostics remain sampled-required. No hooks/wrappers/source changes.
-Seven actual Python-only three-phase guard lifecycle/failure fixtures reportedPASS
-and all descendants collected; final revision seal/full ROOT review still owed.
+Stage4 revision2 `codex-w3-stage4-revision2-proposal-20261229/`
+PREPARATION2925e0d7eec5bae8265d7d5bc13f59c8fcfb62881a7cb8d7208a986ea9468a9c,
+33 artifacts fully ROOT-read/rehashed, independently Curses conditional static PASS
+receipt0ea5e7e908db01f08481e9afaae61589c36d4452e14871027661a3ed55a61967.
+ROOT corrections: later serial row admits global provider manifest only if exact
+prior archived raw bytes match; only two short provider probes may use separately
+labeled PINNED_DISPATCH_AND_CHECKED_RC0/nativePID NotObserved evidence, with exact
+fixed helper hashes/actual guarded parent0/env/interpreter/argv/typed manifest/
+binary boundary hashes and provider/cert or terminal PASS. Scoring and EVERY real
+diagnostic remain kernel-sampled-required; no equivalent exec-complete claim.
+Seven harmless actual three-phase/death/stall/watcherkill/launcherkill/childfail
+fixtures PASS with unchanged production lifecycle helpers, synthetic host memory/
+PSI only.58 captured IDs+driver1699044/start20676537 all independently absent/reaped;
+result48d3df7129d9d83e571fa741a62e8687dcd05a2d704c26eb5329d73a98af34f9.
+12 exact runtime recipes copied into construction-only `codex-w3-stage4-20261229/`,
+CONSTRUCTION5a03c76da85ed4a157018de3310f1e2c81ce8e59e5f4e33b9daec61ac98a849c.
+No actual config/assets/activation/watchers/PGO/source capture yet. Actual host
+allocation/fit remains UNSET. Original26-artifact proposal preserved unchanged.
 
-G integration DELTA70cd6f96ff175fbd6cac70b9a538ebb6a98ff0ea05cb4384620858225f66b36e,
-receipt4b59884da889a2ba9e30da7acda202a131a530d64add907bfa8a5140d22b3476
-in codex-amended-formal-pool-g-integration-delta-20261229 fully ROOT-read.
-Curses now constructs NEW unactivated G revision: separate BASE/NEW, six-prefix
-whole verification and shared reports/canonicalcost, explicit PB1, final-source
-ordinary final-profile PGO only, full continuous three-watcher runtime callback.
-ROOT explicitly chose unchanged reviewed R3 duration/gap policy for prepared code;
-actual final F/allocation/resources/protected-ID snapshot/capture/release remain UNSET.
+NEW G `codex-amended-formal-pool-guard-proposal-20261229/`
+PREPARATIONaedc7705090cd3f4d27db0ee58076699ba57f105daa351ba944e949cb1d0586c,
+25 artifacts/33 engine-free fixtures reportedPASS; ROOT fully read runtime/capture/
+contract/launcher/exclusive base factory/continuity/supervisor/allocation/reuse and
+narrow guard diffs; all25 rehashed. Backup independently static-reviewed PASS.
+ROOT review0d11b4f5e82f404f4e2702843431cff7e8b73ed18d6939040f26ddf1476bdeb4
+in `codex-amended-formal-pool-g-root-review-20261229/` is conditional CODE/PIN only.
+Separate BASE original recipes/shared cost versus NEW amended manifests/logs/6prefix
+verifier/lazyrepair report; explicit process PB1 and per-job OFF only. R3 embedded
+byteidentically; same continuous actual-production callback binds three distinct
+watcher identities/receipt bytes/config/activation/frozen recipes during engine and
+all reports; typed final DONE only after all reports/closure pass. Full current
+source/assets/prepared+compiled deps and final-profile ordinary PGO only; bootstrap
+ineligible. No actual factory/amender/capture/activation/watchers/runtime. Fresh
+final F/PGO/source review/protected IDs/max affinity/RAM allocation remain UNSET.
 
 ONEpool amendment design `codex-lazyrepair-formal-pool-amendment-20261229/`
 receipt3f85f9a59583499958bc4e15add9d00355897a79041e8c3146ae70990ecc8f04:
@@ -202,25 +241,27 @@ self-response dialogs. Upkeep default off; deck opt-in uses board plans. Exact c
 opponent_stack_pending serializer hunk is in W3. Future explicit in-response belongs
 with1v1 control work, not ordinary goldfish planning. No outstanding viewer fix known.
 
-PRIMARY branch primary/phase-1-2-20261228, last pushede18ec7be7e to existing
+PRIMARY branch primary/phase-1-2-20261228, last pushed2ccb4ca393 to existing
 origin/wip/cantrips-ckpt-20261228. Root owns push. Preserve user test/ref_bench.json
 SHA c3881193ecb4f7d70ab178b974dcd797c24064254fac0d4a05f1ca8b28403ebb,
 untracked build.lock/run4.pid/decks/Curses/decks/Planeswalkers. Never stage userfiles.
 New/modified references must be committed+pushed immediately; PRIMARY scanner --fetch
 native83546 collected0 around14:52, all references protected on origin/autosave.
 Fresh PRIMARY --fetch scanner native1077 collected0 around15:20; all protected.
+Latest --fetch native84397/completioncell2022 actually collected0 around16:06; all
+modified/untracked references protected on origin/autosave.
 Triple-owned tracked docs/design/triple-codex-play-s10510003-20261229.md handoff
 delta was ROOT-read and checkpointed/pushed in e4475e844b.
 
 ## Timers and continuity
 
-ROOT1526885/start16718807:15:33:32 fire audited15:33:54; ACTIVE goal/all4 agents/
-all9 exact identities live, buildRSS2,420,300KiB/free19,063,544KiB/owned swap0,
-oldPW evidence CPU735493ticks advancing, stage4.done absent. Next16:03:32,
-separate2h16:33:32.
-Backup1477214/start15462477:15:44:11 owner audited15:44:25;
-all4running/currentexactIDs live. Next16:04:11, separate2h17:04:11.
-Curses1316224/start14370717:15:42:15 owner audited15:42:30; next16:02:15.
+ROOT1526885/start16718807:16:03:32 fire audited16:04:04; ACTIVE goal/all4agents/
+six exact global/protected IDs live, sourceclean/frozen, unitfailureclosed and source
+review underway, free21343720KiB, oldPW CPU advancing/stage4.done absent, userbench/
+viewer hashes unchanged. Next16:33:32 plus separate2h16:33:32.
+Backup1477214/start15462477:16:04 fire audited16:04:33; all4running/globalIDs/
+protectedoldPWlive, ACTIVE goal/unitfailureHOLD. Next16:24:11, separate2h17:04:11.
+Curses1316224/start14370717:16:02 event delivered16:02:30/audited16:03:16; next16:22:15.
 Independent2h14:59:41 audited15:00:17, next16:59:41. Triple timercell3 acknowledged live.
 Audit every fire: active goal/all owners/exact PID+start identities, real progress/
 resources/markers, inheritedPW/viewer and source ownership; record audit, advance
