@@ -60,6 +60,7 @@
 #include "GameLogger.h"
 #include "../cards/CardDatabase.h"
 #include "../ai/DecisionProviders.h"
+#include "LifeFloor.h"   // set8 floor: damage to a player meets a damage life floor (Elderscale Wurm)
 #include <algorithm>
 #include <atomic>
 #include <cstdio>
@@ -323,7 +324,7 @@ inline int DealDamageEvent(GameState& s, int src_ctrl, bool src_is_creature, boo
         }
         else
         {
-            LoseLife(s, src_ctrl, to_self);
+            lifefloor::LoseLifeToDamage(s, src_ctrl, to_self);   // set8 floor (core/LifeFloor.h)
             s.MarkPlayerDealtDamage(src_ctrl, to_self, combat);
             dealt += to_self;
             Log(s, "lifeloss", std::string("🩸 ") + src + " deals " + std::to_string(to_self)
@@ -332,7 +333,7 @@ inline int DealDamageEvent(GameState& s, int src_ctrl, bool src_is_creature, boo
     }
     if (to_opp > 0)
     {
-        LoseLife(s, opp, to_opp);
+        lifefloor::LoseLifeToDamage(s, opp, to_opp);   // set8 floor (core/LifeFloor.h)
         // "The opponent lost life" is the ACTIVE player's opponent: a source of the other duel side (a Manabarbs /
         // Spellshock projection) hitting the active player is not that (WP7). Every goldfish source is ours: unchanged.
         if (opp != s.active_player_index) { s.opponent_lost_life_this_turn = true; }

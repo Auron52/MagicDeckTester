@@ -1217,6 +1217,7 @@ enum Slot : int
     NCK_MAIN2,                // MTG_NCK_MAIN2  duel K-sample MAIN 2 (s7fix-ee item 1; AIEngine TakeTurn's fallback): a blind duel side's post-combat main, decided on sample 0 ALONE (duel-nc.md 7.3 "one sample, for now: main 2"), is decided on all K joint samples through the WINPROB plateau table (nck::WpTable / WpPick: samples won, then win turn, a no-win sample its survival value). Nothing removed: every sample-0 root candidate, the idle pass included, is scored on every sample. Costs ~K x the main-2 search. DEFAULT OFF (K-site scope and CPU are the USER's call after an A/B)
     DUEL_LA_OPP_HOLDBACK,     // MTG_DUEL_LA_OPP_HOLDBACK  s8fix-leaf item 1 (S8__Merfolk__EE__02 seq 38, a MODEL FIX): in the duel lookahead the OTHER side's notional attack (DuelChannel.cpp LookaheadOpponentCombatImpl) sent EVERY untapped creature, whatever our blockers, so two 3/3 lords suicided into Enchanted Evening's 5/5 and EE scored a symmetric Armageddon "win T8-T10" that the real game (both sides holding) never allows. With it the attack is the same team hold-back the real declaration uses (ctrlblock::TeamHeldAmong: the rule's blocks, then the clock projection), decided before our after-attackers reactions. DEFAULT ON; =0 -> attack with everything (the A/B control arm). Read on the SEARCHING side's thread
     DUEL_PROGRESS_TIE,        // MTG_DUEL_PROGRESS_TIE  s8fix-leaf item 2 (S8__Merfolk__EE__00 seq 51, an EXACT-TIE ORDER): at a duel side's pass root, the first verified in-horizon win (not a this-turn kill) no longer ends the node at once: the remaining root plans whose own turn leaves the opponent at STRICTLY LOWER life are searched with the inclusive cut (its own main 1 AND its combat counted: the life is read after SimulateCombat), and one that wins on the SAME turn takes the incumbent (the opponent lowest wins; equal life keeps the earlier plan). Nothing removed; no win turn changes. DEFAULT ON; =0 -> the first tied win in move order (the A/B control arm)
+    DUEL_LIFE_FLOOR_PROJ,     // MTG_DUEL_LIFE_FLOOR_PROJ  s8fix-floor item 1 (S8__MBurn__Stompy__02 seq 57, a RULES-MODELLING FIX, CR 614): Elderscale Wurm's ongoing damage floor ("damage that would reduce your life total to less than 7 reduces it to 7 instead") was applied only to the opponent's REAL life events (DuelChannel ReplayLife); every PROJECTION of damage to a player ignored it -- the forecast's burn and the lookahead's combat, the race leaf, the hold-back clock projection, the engine's combat and burn damage to a player in any search. core/LifeFloor.h is now the one helper every such site asks. DEFAULT ON; =0 -> the projections ignore the floor again (the A/B control arm; ReplayLife keeps it either way).
     COUNT
 };
 
@@ -2378,6 +2379,7 @@ inline const char* Name(int slot)
         "MTG_NCK_MAIN2",
         "MTG_DUEL_LA_OPP_HOLDBACK",
         "MTG_DUEL_PROGRESS_TIE",
+        "MTG_DUEL_LIFE_FLOOR_PROJ",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

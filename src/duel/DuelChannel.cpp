@@ -16,6 +16,7 @@
 #include "../core/SpellEffects.h"
 #include "../core/EnvFlags.h"
 #include "../core/FlashGrant.h"   // W3-EOT: a creature-flash grant in the list (TricksOf)
+#include "../core/LifeFloor.h"    // set8 floor: the damage life floor (Elderscale Wurm) in every projection
 #include "../cards/CardDatabase.h"
 #include "../cards/RevealedHands.h"
 #include <algorithm>
@@ -1071,17 +1072,9 @@ void PushLife(std::vector<Msg>& out, const GameState& s, int base)
 
 // Elderscale Wurm: "As long as you have 7 or more life, damage that would reduce your life total to less than 7 reduces
 // it to 7 instead." The card's one param (etb_life_floor) names the floor of both halves; 0 = no floor.
-int DamageLifeFloor(const GameState& s, int player)
-{
-    int f = 0;
-    for (const Permanent& p : s.battlefield)
-    {
-        if (p.controller_index != player || p.def_absent) { continue; }
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (d != nullptr && d->params.etb_life_floor > f) { f = d->params.etb_life_floor; }
-    }
-    return f;
-}
+// set8 floor: the one reader of the floor is core/LifeFloor.h (it also reads a projection we control -- a stolen
+// Elderscale -- by its printed card). The real state's replay is the rule itself, so it ignores MTG_DUEL_LIFE_FLOOR_PROJ.
+int DamageLifeFloor(const GameState& s, int player) { return lifefloor::FloorOf(s, player); }
 
 // WP7: replay one Life message's events in the owner's state (player `me`); returns the log text. `did` = the replay
 // changed the owner's state (a damage, a gain, a Tamanoa trigger, a raw remainder): a message of Tamanoa events with no
@@ -1115,9 +1108,7 @@ std::string ReplayLife(GameState& s, const Msg& m, bool& did, bool sync)
             s.damage_cant_be_prevented_this_turn = (e.flags & DuelLifeEv::kUnpreventable) != 0;
             if (!(e.flags & DuelLifeEv::kCombat) && dmgev::PurityProtects(s, me))
             { GainLife(s, me, e.amount); t += " dmg" + std::to_string(e.amount) + "(Purity)"; break; }
-            const int floor = DamageLifeFloor(s, me);
-            if (floor > 0 && pl.life >= floor && pl.life - e.amount < floor) { pl.life = floor; }
-            else { pl.life -= e.amount; }
+            pl.life = lifefloor::ApplyFloor(pl.life, e.amount, DamageLifeFloor(s, me));
             t += " dmg" + std::to_string(e.amount) + ((e.flags & DuelLifeEv::kCombat) ? "c" : "");
             break;
         }
@@ -1998,11 +1989,16 @@ bool LeafMultiBlockOn()
 // attacker still unblocked, and further chumps only while that turn's damage would otherwise be lethal. BURN (t_leaf_burn, hundredths): `burn_now` is dealt before the
 // first attack (the attacker's cards in hand, cast after this combat or on its next turn), `burn_turn` once more on
 // every turn (its draw). Life and damage are then counted in hundredths; with both zero the result is the old one.
+// set8 floor (core/LifeFloor.h): `floor` is the defender's damage life floor (Elderscale Wurm; 0 = none). At or above
+// it no damage can take the defender below it, so the race never ends (stated approximations: the race assumes the
+// floor permanent stays, as it assumes every board stays, and the burn lanes' non-damage parts -- a drain, The Rack's
+// cousin Shrieking Affliction -- are counted as damage).
 int ChumpAwareTurns(long long life, std::vector<RaceAtk> atks, std::vector<RaceBlk> blks, long long burn_now = 0,
-                    long long burn_turn = 0)
+                    long long burn_turn = 0, int floor = 0)
 {
     constexpr int kInf = 1000;
     if (life <= 0) { return 0; }
+    if (floor > 0 && life >= floor) { return kInf; }
     long long total = 0;
     for (const RaceAtk& a : atks) { total += a.pow; }
     if (burn_now > 0 || burn_turn > 0)
@@ -2204,6 +2200,10 @@ LeafScore DefenderLeaf(const GameState& s, const DecisionProvider* defender_prov
         else                           { opp_mat += pw_now + tg_now; if (races) { opp_atk.push_back(a); } opp_blk.push_back(b); }
     }
     constexpr int kInf = 1000;
+    // set8 floor (core/LifeFloor.h): each side's damage life floor (Elderscale Wurm), read once per leaf; 0 without one
+    // (or with MTG_DUEL_LIFE_FLOOR_PROJ=0).
+    const int floor_def = lifefloor::ProjFloorOf(s, def);
+    const int floor_att = lifefloor::ProjFloorOf(s, att);
     auto score_with = [&](const std::vector<RaceAtk>& mine, const std::vector<RaceAtk>& oatk,
                           const std::vector<RaceBlk>& oblk, long long omat)
     {
@@ -2222,8 +2222,8 @@ LeafScore DefenderLeaf(const GameState& s, const DecisionProvider* defender_prov
         // (hundredths) from the CURRENT hand counts (the race assumes they stay). 0 -- the old score -- without a source.
         b_me_turn  += 100LL * PkuLossPerUpkeep(s, att);
         b_opp_turn += 100LL * PkuLossPerUpkeep(s, def);
-        const int t_me  = ChumpAwareTurns(opp.life, mine, oblk, b_me_now, b_me_turn);   // I attack next
-        const int t_opp = ChumpAwareTurns(me.life, oatk, my_blk, b_opp_now, b_opp_turn);
+        const int t_me  = ChumpAwareTurns(opp.life, mine, oblk, b_me_now, b_me_turn, floor_att);   // I attack next
+        const int t_opp = ChumpAwareTurns(me.life, oatk, my_blk, b_opp_now, b_opp_turn, floor_def);
         const bool win = t_me < kInf && t_me <= t_opp;
         q.tier     = win ? 2 : 1;
         q.clock    = win ? -t_me : t_opp;
@@ -4287,7 +4287,10 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
             if (burn > 0)
             {
                 cfg.dev_burn += burn;
-                s.players[0].life -= burn;
+                // set8 floor (core/LifeFloor.h; S8__MBurn__Stompy__02 seq 57): our damage life floor (an Elderscale Wurm
+                // the line put onto the battlefield) holds our life at the floor. Stated approximation: the forecast's
+                // `burn` is its whole non-combat life loss (a drain or a "loses N life" is counted as damage here).
+                s.players[0].life = lifefloor::LifeAfterDamage(s, 0, s.players[0].life, burn);
                 if (s.players[0].HasLost()) { return -1; }
             }
             apply_hits(tf, main, /*after_combat=*/false);

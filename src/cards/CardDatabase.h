@@ -7904,6 +7904,11 @@ public:
     bool HasTokenDoubler() const { return m_has_token_doubler; }
     bool HasCounterDoubler() const { return m_has_counter_doubler; }
 
+    // The LARGEST CardParams::etb_life_floor over every loaded definition (0 = no card has a damage life floor). The
+    // exact bound of core/LifeFloor.h: damage that leaves a player at or above it can never meet a floor, so every such
+    // hit skips the board scan (set8 fix group `floor`).
+    int MaxDamageLifeFloor() const { return m_max_damage_life_floor; }
+
     bool IsImplemented(const std::string& name) const;
 
     // Returns all registered card names — used by the analyzer to check coverage.
@@ -7952,6 +7957,7 @@ private:
     bool m_has_quest_anthem = false;    // see HasQuestAnthem();     ditto
     bool m_has_token_doubler = false;   // see HasTokenDoubler();    ditto
     bool m_has_counter_doubler = false; // see HasCounterDoubler();  ditto
+    int m_max_damage_life_floor = 0;    // see MaxDamageLifeFloor(); ditto
     void RebuildInternedIndex();
 
     static CardDatabase s_instance;   // eager singleton storage (see Instance())

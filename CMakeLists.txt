@@ -515,6 +515,7 @@ add_executable(mtg-test
     test/unit/test_s7fix_exec.cpp
     test/unit/test_s7fix_v12.cpp
     test/unit/test_s8fix_leaf.cpp
+    test/unit/test_s8fix_floor.cpp
     test/unit/test_s7fix_ce.cpp   # s7fix-ce: NC-K land-only twin, exchange redundant-counter fold
     test/unit/test_duel_midburn.cpp
     test/unit/test_w3_ldf.cpp   # W3-LDF
