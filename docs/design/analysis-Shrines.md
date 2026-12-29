@@ -179,13 +179,18 @@ GitHub Actions run `52414463421` on the Aura-fix commit `0d45fe6ed` passed the R
 
 ## Current-source Codex-play sweep (in progress, 2026-12-29)
 
-Same-type Codex players benchmarked shipped depth 5 / budget 20, then drove distinct external-play seeds against the current source. The first three completed games have no verified legality or state-transition flags; 9403 and 9405 are in progress. These are correctness checks, not a performance sample.
+Same-type Codex players benchmarked shipped depth 5 / budget 20, then drove distinct external-play seeds against the current source. The first six completed games have no verified legality or state-transition flags; 9407 is in progress. These are correctness checks, not a performance sample.
 
 | Seed | Search win | Codex win | Flags | Choices |
 |---|---:|---:|---|---|
 | 9401 | T7 | T8 | none | `1,0,1,0,0,0,0,0,2,0,0,0,2,3,0,0,0,-1,0,2,36,1,0,0,0,2,6,1,0,0,0,0,7,0,1,-1,-1,0,0,0,0,2` |
 | 9402 | T9 | T9 | none | `0,0,1,6,5,2,-1,-1,0,0,2,-1,-1,0,1,-1,-1,0,-1,-1,0,-1,-1,0,-1,-1,0,4,10,0,-1,-1,0,4,114,11,-1,-1,0,0,1,0,0,0` |
+| 9403 | T8 | T10 | none | `1,1,0,0,3,1,0,0,0,0,0,0,0,0,0,0,0,0,0,3,0,0,0,2,3,3,1,0,0,0,-1,0,0,17871,0,-1,-1,0,0,0` |
 | 9404 | T14 | T14 | none | `1,0,1,1,-1,-1,6,-1,-1,2,1,2,-1,-1,1,0,-1,-1,0,-1,-1,0,0,-1,-1,0,-1,-1,0,1,0,-1,-1,0,3,-1,-1,0,-1,-1,0,19,-1,-1,0,124,-1,-1,0,155,-1,-1,0` |
+| 9405 | T6 | T6 | none | `0,1,1,7,6,1,-1,-1,37,9,-1,-1,1,0,0,-1,-1,2,-1,-1,0,52,7,-1,-1,0,1,0,1` |
+| 9406 | T6 | T7 | none | `1,1,6,1,-1,-1,4,0,1,-1,-1,5,1,-1,-1,0,0,-1,-1,0,6,1,-1,-1,0,0,1,0,-1,-1,0,1,0,0,0` |
+
+Seed 9403 T9 frame 33 took 60.37 wall seconds to return. The viewer's plan-space valve reduced 834,176 theoretical positions to 59,584, reported one dropped group named Sterling Grove, and produced 18,067 plans of which 200 were displayed; none of those 200 showed activation of the on-board Grove. The `--full-enum '8:Sterling Grove'` path is being checked for the documented rules-legal-line override. This is a menu cap/performance observation, not yet a verified state-transition defect.
 
 ## Claude-play sweep
 - commit: `6abbc212b`
