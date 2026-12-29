@@ -2,6 +2,13 @@
 
 ## Serial baseline runner prepared, still unactivated — 2026-12-29 03:21 UTC
 
+03:24 ownership event audited03:24:38: concrete goal ACTIVE, owner/backup/heldseed3 running,
+all exact global/PGO/training/oldPW/viewer/currentCI/backup PIDs alive and nonzombie. Training
+unadmitted, baselineactivation absent; latest16.088GiB/no warning/oldPW1CPU, last printedgi814.
+Current Windows remains in_progress; shared remote still65d per03:21 independent check. Backup
+heartbeat8c15b9eec pushed. Nextglobal03:44:10/2h05:04:10; PGO03:37:12. Final read-only runner
+review found no remaining concrete issue; no baseline allocation/engine or frozen source change.
+
 `codex-decks-baselines-20261229/run_one.py` is prepared/AST-checked only. No activation.json,
 allocation or baseline engine exists. It requires completed externally verified bootstrapPGO,
 exact current5binary/source proof, canonical staged inputs/argv, same-Codex backup/held frames,
