@@ -2477,7 +2477,19 @@ int AIEngine::BlindChooseDrawSpell(const GameState& state, const StackEntry& ent
         best_v = eval(0, &w);
         best_tb = cur_tb;
         count = w;
-        if (count <= 1) { return -1; }
+        if (count <= 1)
+        {
+            // v12 (VERIFY-int12d cyc item 2): this return was silent, so 9 of 12 Cyclone put-backs read as a chooser that
+            // never ran. The count is the resolution's ADMITTED list (PutBackPickAt: a provider's plan-level admission,
+            // CantripPlanOf, can leave one candidate), so there is nothing to choose; say so under the trace.
+            if (blindsearch::TraceOn())
+            {
+                std::fprintf(stderr, "[blind-choose] seed=%llu T%d %s count=%d (one admitted put-back: nothing to choose)\n",
+                             static_cast<unsigned long long>(state.game_seed), state.turn_number,
+                             def.card.m_name.c_str(), count);
+            }
+            return -1;
+        }
     }
     else
     {

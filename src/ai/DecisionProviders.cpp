@@ -42805,9 +42805,16 @@ void CycloneGoOff(const GameState& s, int me, CantripReadiness& r)
     const bool myr_fits = myr_on && myriad_hand > 0 && total + std::min(lands_u + lands_t - 1, 1) >= 2;
     bool myr_ramp = false;   // decided below: the Myriad line must reach the Cyclone's mana strictly earlier
     // The projected mana on turn t (0 = this turn), Seething Song included.
+    // v12 (VERIFY-int12d cyc item 2): this turn also has the FLOATING mana (a resolved Seething Song's five red). Without
+    // it a Brainstorm cast after the Song read k = 1 (no untapped land left), so the put-back plans and the go-off order
+    // planned for next turn while the Cyclone was about to resolve (S7__MBurn__Cyclone__00 T4 seq 40-44). The count of
+    // untapped sources plus floating units is the same whichever source a cost was paid from, so the executor and the
+    // rollout still agree. MTG_CYC_GOOFF_POOL (DEFAULT ON; =0 = untapped sources only, as before).
+    static const bool s_pool = EnvOn("MTG_CYC_GOOFF_POOL", true);
+    const int floating = s_pool ? static_cast<int>(s.floating_mana.Total()) : 0;
     auto avail_at = [&](int t)
     {
-        int avail = t == 0 ? untapped + ((drop_open && lands_u > 0) ? 1 : 0)
+        int avail = t == 0 ? untapped + floating + ((drop_open && lands_u > 0) ? 1 : 0)
                            : total + std::min(lands_u + lands_t, t + (drop_open ? 1 : 0));
         if (myr_ramp && t >= myr_t1 + 2) { avail += 1; }
         if (song && avail >= 3) { avail += 2; }
@@ -43247,6 +43254,7 @@ bool CycloneProvider::CantripOrderKey(const GameState& s, int controller, std::v
     }
     key.push_back(static_cast<std::uint64_t>(controller));
     key.push_back(static_cast<std::uint64_t>(static_cast<std::int64_t>(pl.life)));
+    key.push_back(0x464C4F4100000000ull | static_cast<std::uint64_t>(s.floating_mana.Total()));   // v12: the go-off reads it
     key.push_back(static_cast<std::uint64_t>(pl.lands_played_this_turn));
     key.push_back(static_cast<std::uint64_t>(pl.LandDropsAvailable()));
     key.push_back(static_cast<std::uint64_t>(pl.hand.size()));
@@ -44052,11 +44060,39 @@ bool CycloneProvider::CantripPlanOf(const GameState& s, int controller, const Ca
                     if (is_junk) { plan_out = kCantripPlanDrop; return true; }
                 }
             }
+            // THE WALK-SAFE JUNK PLAN (v12, VERIFY-int12d cyc item 2; MTG_CYC_PB_WALK_PLAN, DEFAULT ON, =0 = the two
+            // plans only). S7__MBurn__Cyclone__00 T4 seq 44: no Eldrazi held, so SETUP did not exist and the fan was the
+            // JUNK pair alone -- Street Wraith (top) + Toxic Deluge -- with Song cast and Cyclone about to resolve. The
+            // walk ("exile until a card that shares a type with the cycled card") of the other Wraith then stopped on the
+            // put-back Wraith (seq 47-48). Every card a put-back places above the walk is exiled harmlessly UNLESS it is a
+            // non-Eldrazi creature, which is the walk's hit. So when the go-off is THIS turn (k = 0, a creature cycle
+            // payable, no piece missing, a Cyclone available) and the JUNK pair holds such a walk-stopper, the best-scored
+            // put-back with no creature in it is admitted as a third plan, and the search / the blind K-sample chooser
+            // weighs it against JUNK. Widens a prune only (nothing the JUNK / SETUP plans admitted is dropped); SETUP's
+            // case (an Eldrazi held: the situational layer's "ready" keeps SETUP alone) never reaches it, so the fan
+            // stays at most two wide (CantripFanCap).
+            enum { kWalk = 2 };
+            static const bool s_walk_plan = EnvOn("MTG_CYC_PB_WALK_PLAN", true);
+            auto stops_walk = [&](int hi)
+            {
+                if (hi < 0 || hi >= static_cast<int>(pl.hand.size())) { return false; }
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(pl.hand[static_cast<std::size_t>(hi)]);
+                return d != nullptr && d->card.IsCreature() && !CycIsEldrazi(*d);
+            };
+            bool walk_plan = false;
+            if (s_walk_plan && !is_junk && !eld && !setup_exists && r.k == 0 && r.c >= 1 && !r.missing_piece)
+            {
+                bool junk_stops = false, cand_stops = false;
+                for (int j = 0; j < nj; ++j) { junk_stops = junk_stops || stops_walk(junk[j]); }
+                for (int j = 0; j < v.n_removed; ++j) { cand_stops = cand_stops || stops_walk(v.removed[j]); }
+                walk_plan = junk_stops && !cand_stops && CycAvailableKnown(s, controller, nullptr);
+            }
             // The fixed JUNK fulfilment can also be a SETUP candidate. Preserve
             // both memberships: each role selects its best scorer independently,
             // and an identical winner is emitted once by CantripPlanFilter.
             if (is_junk)                    { plan = (eld && setup_exists) ? kCantripPlanBoth : kJunk; }
             else if (eld && setup_exists)    { plan = kSetup; }
+            else if (walk_plan)              { plan = kWalk; }
             else                             { plan_out = kCantripPlanDrop; return true; }
         }
     }
