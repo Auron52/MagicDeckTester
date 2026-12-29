@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 11:47 UTC. This is the short current-state index for
+Updated 2026-12-29 11:55 UTC. This is the short current-state index for
 [the original handoff](claude-to-codex-handoff-20261228.md), whose historical evidence
 and unresolved requirements remain authoritative. This workflow is **not complete**.
 
@@ -19,6 +19,29 @@ engine HOLD after completing development play/replay; its formal gate remains op
 No duplicate global owner, engine launch or shared push. ROOT holds the push lease.
 
 ## Running work and exact next transition
+
+**11:55 D4 SUCCESSFULLY CLOSED/ACCEPTED; eight-game capture complete, release next:**
+D4native96355 naturallyexit0, ROOTcompletion1422 collected. StrictDONEbuild0/identity0,
+supervisioncommand0/guard0/noabort. ROOT independentlyverifiedall125capturedPID/startIDs
+closed,489source/11recipes/cache/compilecommands/currentA5andA4/D2/D3historyunchanged,
+allReleasecompilecommands-O3/-DNDEBUG. Actual32actionsfinishedincludingTurnSolver/mtg.
+BinarySHA6cb1d3ba014244e342b275a3a7475a7caefab991bd5c932743da81ecf063cc52;
+built.json1da1f21f45aec83a2b7109c2b241b2f90b0dd0cc295d1d4bdfd33d25f276e041.
+4290guardsamplespeak4,912,116KiB/minfree10,090,464KiB/ownswap0/maxhostgrowth5264KiB/
+maxPSI.18/.18, noabort. DiagnosticReleaseonly, noformalPGO/quality/orderadoptioncredit.
+ROOTsuccessfulbuild/capture reviewe5fd2be296acf67e3188ab929db88bd17c32f5e0225a5460660ce4401d60c8d4
+at `build/scratch/codex-donate-witness-games-root-review-20261229/ROOT-SUCCESSFUL-BUILD-CAPTURE-REVIEW.json`.
+ActualG=`build/scratch/codex-donate-witness-games-20261229/` explicitcapturecompleted;
+PREPAREDacf70697cea3225a7a1676f4a518698ff1971df8c0199acc0fea50641400a350 binds11recipes,
+11actualD4receipts,source489/binary/exact125closedIDs. NoROOTrelease/runyet. Nextfresh
+ROOTresources+backupcoverage+release, `taskset -c 26 python3 -B /absolute/G/run.py` fromW2,
+immediateROOTsoleactualnativecompletion. Fourcontrols MUSTallmatchfivefullrealizedfields
+beforefourwitnesses; positivegatecoverageplusROOTselectedphaseinspectionbeforecausalclaim.
+Backup767file-onlyverified11:54:08 coversD4closedmarkers/all10A5/global/oldPWIDs; newGcoverage
+requested. Existingglobaltimers/activegoal/sameCodexbackup continue. A5ongoing/lastslowgi41,
+ROOT1375/1378active; noSrecipe/activationchange, oldPWuntouched. NativeD4closure releases
+D4'sSactivationlock, but PWsuccessor stillineligibleuntilstrictA5success+allreviews.
+ROOTgoalACTIVEfresh11:55/all4agentsrunning. Allfinalformal/GT/viewer/landingworkremains.
 
 **11:47 preparation review and build progress:** D4 remainsRUNNING, TurnSolver and
 DecisionProviders compiledsuccessfully, thenGameEngine/SpellEffects; actualoptimizedRelease
