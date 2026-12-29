@@ -186,6 +186,46 @@ TEST_CASE("life twin (s9fix-life2 item 2): the declared dig is not the play; the
     CHECK(lifetwin::TwinWasteBits({ g, i }) == std::vector<int>{ 1, 0 });
 }
 
+TEST_CASE("life twin (s9fix-life2 items 1, 3): a hand or library land is a land, though its Card is a placeholder")
+{
+    EnsureCardsLifeTwin();
+    // In real play a hand / library Card is NAME-ONLY (DeckLoader::MakePlaceholder): its own type masks are empty.
+    auto ph = [](const std::string& name, int number)
+    {
+        REQUIRE(CardDatabase::Instance().Lookup(name) != nullptr);
+        Card c;
+        c.m_name = name;
+        c.RehashName();
+        c.m_number = number;
+        return c;
+    };
+    // S9__EE__Stompy__02 seq 31: Temple Garden #42 and Forest #18 in hand, Wild Growth #50; no land on the battlefield.
+    // S9__EE__Merfolk__02 seq 9: the Forest a fetch finds is in the library (#19).
+    GameState s;
+    s.active_player_index = 0;
+    s.duel_hex_search = true;
+    s.players[0].hand.push_back(ph("Temple Garden", 42));
+    s.players[0].hand.push_back(ph("Forest", 18));
+    s.players[0].hand.push_back(ph("Wild Growth", 50));
+    s.players[0].hand.push_back(ph("Windswept Heath", 57));
+    std::vector<Card> lib = { ph("Forest", 19), ph("Opalescence", 26) };
+    s.players[0].library.assign(lib.begin(), lib.end());
+    REQUIRE_FALSE(s.players[0].hand[0].IsLand());   // the placeholder premise the fix rests on
+    CHECK(lifetwin::OwnLand(s, 42));
+    CHECK(lifetwin::OwnLand(s, 18));
+    CHECK(lifetwin::OwnLand(s, 19));
+    CHECK_FALSE(lifetwin::OwnLand(s, 50));         // a non-land card in hand
+    CHECK_FALSE(lifetwin::OwnLand(s, 26));         // a non-land card in the library
+    const auto tg = PlanLt("Temple Garden", { CastLt("Wild Growth", 50, 42) });
+    const auto fo = PlanLt("Forest", { CastLt("Wild Growth", 50, 18) });
+    const auto heath = PlanLt("Windswept Heath", { CastLt("Wild Growth", 50, 19) });
+    CHECK(lifetwin::SpellsKey(tg, s) == lifetwin::SpellsKey(fo, s));
+    CHECK(lifetwin::SpellsKey(heath, s) == lifetwin::SpellsKey(fo, s));
+    // The Forest twin (0 life) ranks ahead of the paid Temple Garden (2 life).
+    const std::uint64_t k = lifetwin::SpellsKey(fo, s);
+    CHECK(lifetwin::Order(lifetwin::RootCost{ k, 0, false, 1 }, lifetwin::RootCost{ lifetwin::SpellsKey(tg, s), 2, false, 1 }) < 0);
+}
+
 namespace
 {
 Permanent LandLt(const std::string& name, int number, bool tapped = false)
