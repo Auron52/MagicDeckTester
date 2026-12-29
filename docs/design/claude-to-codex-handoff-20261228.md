@@ -1,5 +1,26 @@
 # Claude → Codex handoff: deck landings
 
+## Prelanding originals preserved; read-only progress relay — 2026-12-29T05:51:42.014315+00:00
+
+User's untracked PRIMARY Curses/PW deck contents equal frozen candidate after CRLF→LF
+normalization; only line endings/mode differ. No semantic list conflict. Four exact raw originals
+(Curses.cod/Curses-old.cod/PW.cod/user-modifiedref_bench.json) copied with metadata under
+`build/scratch/codex-primary-shared-refresh-20261229/user-originals/`, receiptuser-originals.json;
+all originals remain byte-unchanged in place. Do not erase original userfiles on later landing;
+retain backup/receipt and handle any later new user edits freshly.
+
+ROOT-only read-only progress.py armed05:51:13, native71359, PID1548021/start17184797.
+Active relay846 yielded and wait-verified; emits actual completion-record/RSS/freshRAM/CPU facts
+at45s and stops to demand owner inspection on PGODONE/guard markers. It starts/stops/adopts
+nothing and is not a closed-host guarantee. Existing ownership/2hour/completion735/backup603
+unchanged. Root owns this observer; standby may read its files, not concurrently read native71359.
+Host timer first test advanced05:48:07 to05:49:07UTC/hourly, but05:50:22 private peek still has
+no recordedrun/result and deliveryunknown. Missing records do not prove it neverran; no success
+or wake guarantee inferred. Keep current turn active; inspect recorded actual run separately.
+
+
+Host schedule first test ADVANCED at05:48:07 to05:49:07UTC, hourly thereafter; previous06:03:14 first occurrence superseded. Prompt/ownership/native timers unchanged. Execution/repository access still unverified until actual test. Exact updated receipt HOST-SCHEDULE.json.
+
 ## Archived development copy identity and ownership check — 2026-12-29T05:44:55.713794+00:00
 
 ROOT soleowner/replacement goal ACTIVE. Global05:44:11 ownership event inspected05:44:37:
