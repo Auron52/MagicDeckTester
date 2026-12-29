@@ -17,11 +17,14 @@ mode after a nested response engine, removing cross-game thread-state leakage.
 
 The guarded Release binary is `build/scratch/phantom/mtg.ph4`. Its ten focused
 PHANTOM cases pass (271 assertions), as does the storage-lands case (90
-assertions). The fresh paired light oracle census has PHANTOM 5,425 off to
+assertions). Its regression unit target passed all 992 cases and 3,405,066
+assertions. The fresh paired light oracle census has PHANTOM 5,425 off to
 4,393 on (−19.0%) with no new flag class; ENUM-GAP stays 45. A narrowed
 three-deck heavy pair is class-identical (PHANTOM 218 in both arms). A targeted
-Hinata oracle pair on an old Irencrag Feat flag (seed 7310011 gi10) is
-running. The guarded held-out A/B (12 decks × 200 paired games) gains seven net
+Hinata oracle pair on an old Irencrag Feat flag (seed 7310011 gi10) is also
+class-identical: 10 decisions, PHANTOM 12, no MISS or ORACLE-GAP in either arm.
+The full 20-game Hinata oracle census remains unmeasured. The guarded held-out
+A/B (12 decks × 200 paired games) gains seven net
 turns; work-unit ratio 0.9968. Its five slower games are unchanged from the
 earlier source: four recover at depth 8, budget 0, and Worldfire gi166 is a
 clairvoyance exception (its corrected non-clairvoyant pair both win T5).
@@ -36,11 +39,13 @@ running at depth 8, budget 0 in `build/scratch/phantom/can29-d8.*`.
 
 PHANTOM released the push-queue head at 05:58 UTC for another landing session;
 that session later left without moving the shared branch, and PHANTOM remains
-outside the queue. Next: finish the Cantrips and targeted Hinata replays, join
-the queue, fetch and rebase if origin moved, then repeat the required full gate
-and changed-game audit on the guarded source. Accept smoke/regression GT with
+outside the queue. Next: join the queue, fetch and rebase if origin moved, then
+repeat the required full gate and changed-game audit on the guarded source
+while the Cantrips depth-8 replay continues. Release the queue head if that
+replay remains pending after validation and another session needs to land.
+Accept smoke/regression GT with
 its regression rationale, run `test/check_gt_logs.py` and the fast primary
 reference check, then land and watch Windows CI. The earlier full-gate result
 and detailed per-game evidence are in the report and
-`build/scratch/phantom/landing3-both.log`; its 992 unit cases and 3,405,066
-assertions predate the final soundness guards.
+`build/scratch/phantom/landing3-both.log`; the guarded regression unit gate
+has already passed separately (`guarded-regunit-run.log`).

@@ -214,7 +214,12 @@ Only Cyclone's on-arm aggregate digest and work units differ from the prior
 binary (11,529,369→11,530,981 units); its average stays 4.615 and it has no
 slower game. The pooled wall ratio is 0.9783 with simultaneous host load and
 is not a stable CPU estimate. A targeted paired Hinata oracle game (old-census
-Irencrag Feat flag, seed 7310011 gi10) is running after this A/B.
+Irencrag Feat flag, seed 7310011 gi10) completed after this A/B. Both arms
+have the same 10 decisions and classes: PHANTOM 12, CAPPED 6, UNMODELED 4,
+MISS 0 and ORACLE-GAP 0 (`cmp4-hinata10.txt`). All 31 Irencrag-plan PHANTOM
+flags in the old heavy corpus have Hinata already on the battlefield; her
+cost reducer makes this ritual fold decline on those observed boards. This
+targeted pair does not replace a full 20-game Hinata census.
 
 ## Baseline mechanism census
 
@@ -258,10 +263,11 @@ All three are subset admission changes; they do not add payer branches or cast o
 
 ## Verification status
 
-The guarded-source focused units, paired oracle census and held-out A/B
-completed. The earlier corrected source passed its 992-case regression unit
-gate, full game gate and all but one required depth-8 replay; Cantrips smoke
-gi29 is still running. Before
+The guarded-source focused units, paired oracle census, held-out A/B and
+targeted Hinata pair completed. Its regression unit target also passed all 992
+cases and 3,405,066 assertions (`guarded-regunit-run.log`). The earlier
+corrected source passed its full game gate and all but one required depth-8
+replay; Cantrips smoke gi29 is still running. Before
 landing, PHANTOM needs the queue-head validation and changed-game audit,
 ground-truth acceptance and a fresh primary reference check.
 

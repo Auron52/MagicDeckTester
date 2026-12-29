@@ -464,33 +464,28 @@ Do this:
 - Odometer's default-on payer-supply and Coin Flip oracle work landed as
   `65d037567` after batch 13 audit and GT acceptance. Windows run `52421542452`
   passed.
-- PHANTOM's rebased Release build and 235,772-game smoke/regression sweep completed.
-  All scenarios, the strict viewer reference protocol, and the six corrected-seed
-  depth-8 replay checks passed. Its expected GT drift is not accepted yet. A
-  preexisting Cantrips d0 T6/T7 batch inconsistency was traced to a temporary
-  `AIEngine` leaving `g_searched_play` changed on its worker thread. The PHANTOM
-  worktree now carries a scoped restoration fix and a focused test. Its corrected
-  binary passed a fresh 12-deck, 2,400-game held-out A/B with a net seven-turn
-  gain. The corrected light oracle census removed 1,259 PHANTOM flags (5,425 to
-  4,166), with no new class; a three-deck heavy pair was class-identical.
-  Hinata has Irencrag Feat and remains outside that pair pending an expensive
-  oracle check. A later soundness pass conservatively excluded Gamble random
-  discard, graveyard-shuffler and filter-conversion routes from the ritual fold; those guards
-  still need a fresh build and census. The full smoke/regression sweep started
-  at 04:19 UTC but stopped at its unit-test
-  gate before any games. Observed-continuation fixtures depended on the old
-  searched-play state leak; the corrected fixtures now pass all 992 regression
-  unit cases. The branch left the push queue for the fix, rejoined, and the
-  fresh full sweep completed 334 smoke and 548 regression jobs. Scenarios,
-  strict viewer references and required beats passed; expected GT drift is
-  under per-game audit. Six searched slowdowns recover at depth 8; the new
-  Cantrips smoke gi29 recovers at 4× budget and its depth-8 replay is running.
-  The corrected non-clairvoyant Worldfire gi166 pair both win T5. No GT has
-  been accepted yet. PHANTOM released the push-queue head at 05:58 UTC so the
-  waiting `phase-1-2-deck-analyzer` landing can proceed during the replay;
-  PHANTOM must rejoin, rebase if needed, and repeat its gate before landing.
-  Details and evidence are in
-  `logs/phantom-plans/report.md`.
+- PHANTOM's guarded Release binary is `build/scratch/phantom/mtg.ph4`. The
+  default-on admission folds cover unfundable rituals, damage-gated Needle
+  Drop, and Kaheera's fee-plus-cast coloured pips. The ritual fold now declines
+  on filter/conversion, graveyard-shuffle, random-discard and other changing
+  mana routes. Ten focused cases (271 assertions), the storage-lands case (90
+  assertions), and all 992 regression unit cases (3,405,066 assertions) pass.
+  The fresh paired light oracle census reduces PHANTOM 5,425→4,393 (19.0%),
+  keeps ENUM-GAP at 45, and creates no new flag class. Seven extra ORACLE-GAP
+  reports occur after play has reached a different board. A three-deck heavy
+  pair is class-identical; a targeted Hinata Irencrag game is also identical
+  in both arms, though the full 20-game Hinata oracle run remains unmeasured.
+  The guarded 12-deck × 200-game held-out A/B gains seven net turns at work
+  ratio 0.9968. Its five slower games are unchanged: four recover at depth 8,
+  budget 0, and Worldfire gi166 is a clear clairvoyance exception (both
+  non-clairvoyant arms win T5). The prior corrected-source full gate completed
+  334 smoke and 548 regression jobs, all scenarios, strict viewer references
+  and required beats. Its expected GT drift remains unaccepted; the guarded
+  source still needs the full gate and per-game audit. Cantrips smoke gi29's
+  depth-8 replay is running after recovering T5 at four times the play budget.
+  PHANTOM is outside the push queue; the other session left without moving the
+  shared branch. Rejoin for final validation and landing. Details and evidence
+  are in `logs/phantom-plans/report.md`.
 - Cast-order follow-up prototypes are committed default-off at `94ba15bf3`.
   The payoff-keep A/B finished. The corrected-seed depth-8 replay was stopped
   after 1 h 31 m to free the lane for PHANTOM validation; no replay verdict or
