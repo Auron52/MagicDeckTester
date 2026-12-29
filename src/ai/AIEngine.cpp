@@ -6146,6 +6146,32 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     const std::vector<int> tw = lifetwin::TwinWasteBits(twin_rc);
                                     for (std::size_t i = 0; i < cost.size(); ++i) { if (tw[i] != 0 && (cost[i] & 1) == 0) { cost[i] += 1; } }
                                 }
+                                // ...and a candidate that is ANOTHER exactly-tied candidate's plan plus one or more INSTANT casts takes
+                                // the same last bit: the extra instants changed nothing measured, and held they keep every option
+                                // (nck::SpareInstantBits; s9fix-vote2 item 6, MTG_NCK_SPARE_INSTANT_TIE, DEFAULT ON, =0 off).
+                                // ORDER among exact ties only.
+                                static const bool s_nck_spare_instant = EnvOn("MTG_NCK_SPARE_INSTANT_TIE", true);
+                                if (s_nck_spare_instant)
+                                {
+                                    std::vector<std::string> skeys;
+                                    std::vector<std::vector<std::string>> fewer;
+                                    for (std::size_t i : agg_idx)
+                                    {
+                                        const TurnSolver::Plan& sp = cline[i].phases.front().plan;
+                                        skeys.push_back(nck::RootKey(sp, &tv));
+                                        std::vector<char> inst(sp.actions.size(), 0);
+                                        for (std::size_t a = 0; a < sp.actions.size(); ++a)
+                                        {
+                                            const Action& act = sp.actions[a];
+                                            const CardDefinition* cd = act.kind == Action::Kind::CastFromHand ? ActionCastDef(act) : nullptr;
+                                            inst[a] = (cd != nullptr && cd->card.IsInstant()) ? 1 : 0;
+                                        }
+                                        fewer.push_back(nck::SpareInstantReducedKeys(sp, inst, &tv));
+                                    }
+                                    const std::vector<int> sb = nck::SpareInstantBits(agg_vals, skeys, fewer);
+                                    for (std::size_t i = 0; i < cost.size() && i < sb.size(); ++i)
+                                    { if (sb[i] != 0 && (cost[i] & 1) == 0) { cost[i] += 1; } }
+                                }
                                 // LEVER MTG_NCK_VALUE_TIE (default OFF; EE duel T1-pass check, logs/duel/cast-order/
                                 // findings.md; int12: ranks the COST key, so it sits after death turn, land and cost): within an
                                 // equal land key, an EXACT aggregate tie keeps the order ONE

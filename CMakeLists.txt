@@ -547,6 +547,7 @@ add_executable(mtg-test
     test/unit/test_s8fix_burn.cpp   # set8 burn group: PoP net value, idle pass value 0, after-attackers Bolt menu
     test/unit/test_s8fix_burn2.cpp  # set8 burn group 2: Incinerator order axis, suspended-burn node, vote neg-cast key
     test/unit/test_s8fix_eefov.cpp  # set8 eefov group: leaf cycle Force (lever), animated-noncreature forecast alt, Wave attack order
+    test/unit/test_s9fix_vote2.cpp  # set9 vote2 group: appended idle pass value 0 (every host), spare-instant exact-tie key
     test/unit/test_w3_trig.cpp
     test/unit/test_duel_wp10d.cpp
     test/unit/test_counterspells_cards.cpp
