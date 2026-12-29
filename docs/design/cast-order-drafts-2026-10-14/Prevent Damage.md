@@ -142,7 +142,7 @@ No ranges: no card here trades its position for affordability.
 ## 8. Current isolated trial (2026-12-29)
 
 The USER-approved Zenith-after-Tamanoa and searched Vito/Dina order is
-implemented behind `MTG_PD_REVIEWED_ORDER`, default OFF. The repaired
+implemented behind `MTG_PD_REVIEWED_ORDER`, default ON after validation. The repaired
 end-of-main-2 pain sweep is implemented with `MTG_PD_ALL_M2`, also
 default OFF. The Q13 focused test passed 2 cases / 30 assertions.
 
@@ -156,5 +156,7 @@ standard gi42 and gi113, but gi210 remained T7 with the inherited
 phase and T8 with ALL_M2. Its traces diverge on turn 3: the inherited
 line casts Rhox Faithmender, while the ALL_M2 line casts Vito in its
 second main and delays Rhox to turn 5. The phase amendment stays OFF
-pending repair. The cast-order amendment needs a disjoint held-out
-check before default adoption.
+pending repair. The cast-order amendment's disjoint check completed on
+1,000 standard and 500 2HG seeds: every win turn tied, with work
+ratios 1.003 / 1.004 and CPU ratios 1.038 / 1.013. It supports the
+approved cast order as the default with ALL_M2 still OFF.

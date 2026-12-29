@@ -2002,3 +2002,31 @@ casts Vito in main 2 and waits until turn 5 for Rhox, losing turn 7
 lethal. Those phase/cast-set choices need targeted repairs and new
 paired checks; changing rank alone is not yet justified by these
 traces.
+
+## 125. Prevent Damage order-only held-out check
+
+The isolated `MTG_PD_REVIEWED_ORDER=1`, `MTG_PD_ALL_M2=0` arm was
+compared with both off on disjoint seeds at
+`build/scratch/pd-reviewed-order/heldout-games/`. All 1,000 standard
+and 500 2HG win turns tied. Work ratios were 1.003 / 1.004 and CPU
+ratios 1.038 / 1.013. The approved Zenith/Vito-Dina order now defaults
+ON on its isolated branch. The phase amendment remains OFF: standard
+gi210 still loses a turn at exact depth (§122–124). This validates the
+cast-order amendment separately, while the full phase/action policy
+still needs the main-2 repair.
+
+## 126. Creature Giving disjoint held-out check
+
+The USER-approved Crop order remained default OFF for a disjoint
+1,000-standard / 500-2HG paired check at
+`build/scratch/creature-giving-crop-order/heldout-games/`. Standard was
+5 faster / 5 slower, one net turn lost; 2HG was 4 faster / 5 slower,
+also one net turn lost. Work ratios were 0.991 / 0.987 and CPU ratios
+0.995 / 0.970. The pilot's sole slower game recovered at exact depth,
+but the held-out run adds ten slower seeds. The first ten exact-depth
+jobs cover all five slower standard seeds. Three recover (gi231, gi253,
+gi795), while gi300 and gi598 still lose a turn at depth 8 with
+unlimited budget. The five 2HG slower seeds are still running. This
+fails the adoption bar independently of search budget, so the Crop
+trial remains default OFF. A full trace of gi300 is queued after the
+held-out batch to identify the earliest divergence.
