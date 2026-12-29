@@ -117,6 +117,33 @@ SHA256 `e2bb00675248934ce0fc83aab62e256b3528a0ae0609e117fbef85b640b24008`.
 The current Triple baseline's frozen worktree, source and assets remain unchanged;
 no Donate engine, build, flag, profile or default changed during this investigation.
 
+### Fresh reconstruction and first measured repair target (2026-12-29)
+
+ROOT then ran current-source bootstrap PGO `4e60c49202a12901a51f7b82d4be8912ef720cee`
+with the shipped Donate apparatus, explicit original game indices and isolated
+cast-order0/1. The old reported gi0/5/7 losses do not reproduce in twelve targeted
+games: both arms winT6/T5/T5 at d3b10 and d5b20. This is a fresh reconstruction,
+not proof that an unavailable historical trace was wrong. Logs and exact inputs:
+`build/scratch/codex-donate-order-reconstruction-20261229/{run,matrix-targets}/`.
+
+A larger paired Standard/2HG screen is running in that directory's `paired-screen/`;
+its whole result remains pending. Its first closed seed81010 Standard d5b20 pair
+has20/20 wins per arm, average5.20→5.25. The sole slower game is gi14, T6→T7;
+all20 paired opening hands/mulligan sequences match. First divergence is T1:
+after the same untapped Watery Grave, the generic arm casts Brainstorm#5 and the
+draft waits. Neither arm casts Probe anywhere in this game. The first Brainstorm
+return pair matches, merely a turn later. This is a current cast-versus-wait
+target, not evidence for swapping Probe and Brainstorm or a condemnation repair.
+Next: targeted larger-budget/unbounded recovery and decision trajectory evidence
+to explain the T1 wait; full-order repair and held-out validation remain owed.
+
+Independent40-trace review `codex-donate-completed-pair-review-20261229/ACTUAL-PAIR.md`
+SHA d726c4cdf28aa7dbcb93b7416ae73bb61961257b620e2b9c38679c385bcc3ac6;
+read with `ADDENDUM.md` SHA10c777cec8faf790844979ab2ef56a466dd563a8236298308ebf8673963b57f5.
+The addendum withdraws the note's resource-prose error: lane2 ×4GiB per slot is
+the actual8GiB engine cap, explicitly confirmed in stderr. Whole-pool results are
+not yet accepted. No source, shipped default or profile changed.
+
 ## User rulings (verbatim where available)
 
 - 2026-12-09 USER: *"the intention is to use 12 cores for landing CMC burn and 6 for the analysis."*
