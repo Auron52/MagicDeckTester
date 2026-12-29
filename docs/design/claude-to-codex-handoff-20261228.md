@@ -1,5 +1,40 @@
 # Claude → Codex handoff: deck landings
 
+
+## Measured-memory PGO replacement prepared — 2026-12-29 04:51:58 UTC
+
+ROOT owns the same ACTIVE replacement goal; continuity_backup explicitly acknowledges same-Codex
+standby/read-only review; Curses fallback. Review fixed queued activation/watch rechecks, atomic
+exclusive runner identity, owned compiler-tree cleanup, guard-death cleanup and fresh exact-child
+guard sample before token release. No source or oldPW mutation. ROOTwatch1526885/active695 remains live, backup poll588
+and Curses775 track ownership. Seed3 development reached unanswereddecision16 with all frames
+exit70/guardsPASS, peak60,792KiB, then held before further launch for the PGO ramp.
+
+Own bootstrap r3 was SUPERSEDED before any training game: receipt checkPASS424jobs/11068games,
+FIFO0/no[win], exact instrumented binaries/logs/manifest/profdata preserved under
+`build/scratch/codex-decks-linear-20261229-pgo-r3/superseded-zero-game/` with inventory receipt
+`SUPERSEDED.ZERO-GAME.json`. ONLY own training1508049/start16154373 received SIGTERM;
+controller1503322 and launcher1503183 naturally ended. DONE is build1/verification1/canonicalPGOfailed,
+which is expected UNRUN training, never PASS. Prior installedPGO hashes match archived pre-state.
+Inherited USER PW738193/738218 was never signalled/restarted/paused; source/assets unchanged.
+This replaces an agent-chosen zero-game admission experiment under CLAUDE's own-experiment
+exception; it does not reclassify the protected inherited user run. Frozenr3 recipes preserved.
+
+R4 `build/scratch/codex-decks-linear-20261229-pgo-r4/` is PREPARED ONLY: no activation/launcher/engine; canonical input capture is in progress. Canonical11068games, allseeds/depth/budgets/assets/source unchanged; actual
+PGO_THREADS2, RSS3GiB, soft2048MiB, compile1, affinity still32. Measured RAM exception: inherited
+PW varies4.8→11.6GiB recently and historicalpeak15,430,948KiB on23.46GiB host. Two ACTUAL
+persistent worker engines yield nominal928MiB cache allocations plus uncapped transients;
+two tokens with32actualworkers would instead retain all32engines, so that alternative was rejected.
+
+Fresh>=6GiB admission and verified2s exact-owned-process guard are required. Guard observes own
+RSS+VmSwap3GiB, hostavailable2GiBfloor, swapgrowth2GiB and fullPSIavg10>=1percent; any trip marks
+INCOMPLETE and aborts ONLY ownedbootstrap, preventing successfulPGO install/stamp. Kernel cgroup
+mount is read-only; these sampling guards are practical risk control, not a hard RAM guarantee.
+No other engine frames during ramp. Next: independent concrete recipe review, freeze canonical
+inputs/receipts, arm phase30min+separate2h and exactPID completion, obtain backup acknowledgement,
+activate/launch canonical ./build.sh pgo, admit both workers after fresh guard checks, inspect
+training outcomes then profile-use/build/receipt checks. Keep all final baseline/formal gates owed.
+
 ## ROOT resumed with replacement active goal — 2026-12-29 04:45 UTC
 
 ROOT explicitly accepted globalownership04:30UTC from continuity_backup; backup acknowledged
