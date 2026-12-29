@@ -37722,6 +37722,13 @@ bool PreventDamageProvider::ClassifiesMainPhases() const
     return heurarm::Flag(heurarm::PD_ALL_M2, s_env);
 }
 
+bool PreventDamageProvider::PainSweepInSecondMain() const
+{
+    // The main-phase classifier and the sweep must read one decision. Under
+    // ALL_M2 every cast is post-combat, so main 1 has no amplifier to reward.
+    return ClassifiesMainPhases();
+}
+
 int PreventDamageProvider::ManaSourceRank(const GameState& s, const CardDefinition& def) const
 {
     const int r = GenericProvider::ManaSourceRank(s, def);

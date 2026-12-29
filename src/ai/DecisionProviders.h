@@ -1145,6 +1145,7 @@ public:
     // and no creature here has haste or feeds combat when cast). Activations stay in main 1.
     std::optional<MainPhase> MainPhaseOverride(const GameState&, const CardDefinition&) const override;
     bool ClassifiesMainPhases() const override;
+    bool PainSweepInSecondMain() const override;
     bool PhaseFilterRootTurnOnly() const override;     // MTG_PD_M2_ROOT_ONLY (diagnostic)
     // A fail-to-find Green Sun's Zenith at X = 0 is a real line under Spellshock + a gain engine
     // (the cast trigger is the payoff) -- the twin of the Rolling Earthquake X = 0 rule above.

@@ -69918,8 +69918,7 @@ inline void PaymentDeferralDP(const GameState& state, const ManaCost& cost, cons
 // the timing gates, the pending amplifiers, and the DP above. q.live stays false -- the historical
 // payment -- unless every gate holds and something pending grows the chain.
 //   * the sweep that realises a held land's Later must FOLLOW: the pre-combat main of a deck with no
-//     second main (TapPainSourcesIfUseful runs only at the end of main 1; a deck that searches a
-//     second main may keep lands for it), and no plan pinned "no sweep";
+//     second main, or Prevent Damage's reviewed post-combat sweep under ALL_M2;
 //   * the plan applying this payment must not damage, destroy or sacrifice our own permanents
 //     (PlanTraits::own_board_hazard) -- that could shrink the chain before the sweep;
 //   * pending = the spell being paid for (PayingSpellCard) and the whole-turn batch's casts
@@ -69951,7 +69950,10 @@ inline void PainDeferQuery(const GameState& s, const ManaCost& cost, const ManaP
                            std::uint64_t reserved_mask, dmgev::DeferPlan& q)
 {
     q.live = false; q.exact = false;
-    if (s.phase != Phase::PreCombatMain || s.uses_second_main || g_endm1_sweep_pin == 0)
+    const bool sweep_m2 = ResolveProvider(s).PainSweepInSecondMain();
+    const bool follows = sweep_m2 ? s.phase == Phase::PostCombatMain
+                                  : s.phase == Phase::PreCombatMain && !s.uses_second_main;
+    if (!follows || g_endm1_sweep_pin == 0)
     { dmgev::paystats::Inc(dmgev::paystats::kQOffGate); return; }
     const PlanTraits* pt = CurrentPlanTraits();
     // The whole line's after-chain (dmgev::DeferLineEnabled): a named sac-outlet victim is a plan fact;
@@ -71958,7 +71960,8 @@ inline void TapPainSourcesIfUseful(GameState& state, int ctrl)
     if (!pain_useful && nbarb == 0) { return; }
     if (g_endm1_sweep_pin == 0) { return; }   // a searched plan chose to keep every land
     // Keep-for-main-2 rule -- the default, overruled when a searched plan chose to sweep (pin 1).
-    if (state.uses_second_main && g_endm1_sweep_pin != 1)
+    if (state.phase == Phase::PreCombatMain && state.uses_second_main
+        && g_endm1_sweep_pin != 1)
     {
         int untapped = 0;
         for (const Permanent& p : state.battlefield)

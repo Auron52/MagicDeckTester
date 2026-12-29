@@ -5623,7 +5623,9 @@ try
         // the two Grove drips and slipped to T5).
         if (is_pre_combat_main) { TapDripLandsIfUseful(state, state.active_player_index); }
         // Prevent Damage pain sweep -- lockstep twin of ApplyPlanDirect's (armed only).
-        if (is_pre_combat_main) { TapPainSourcesIfUseful(state, state.active_player_index); }
+        if (state.dmg_events_armed
+            && (is_pre_combat_main != ResolveProvider(state).PainSweepInSecondMain()))
+        { TapPainSourcesIfUseful(state, state.active_player_index); }
 
         // Restore unplayed staged cards (mirror the normal end-of-TakeTurn restore):
         // cards cast were removed from hand; the rest, still flagged m_is_staged, go

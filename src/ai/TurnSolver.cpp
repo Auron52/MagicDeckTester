@@ -99024,11 +99024,12 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     // a spell that needed Grove's mana tapped it first; once per turn (pre-combat main only). The
     // real executor (AIEngine::TakeTurn) calls the same helper at the same point -> lockstep.
     if (is_pre_combat) { TapDripLandsIfUseful(state, state.active_player_index); }
-    // PREVENT DAMAGE pain sweep (armed only; see TapPainSourcesIfUseful) -- the same end-of-main-1
-    // point as the drip sweep above, and lockstep with the executor's two call sites.
+    // PREVENT DAMAGE pain sweep (armed only; see TapPainSourcesIfUseful). The
+    // provider moves it after main 2 under ALL_M2; both apply paths agree.
     // Deferred while the human-play loop is still applying this phase plan by plan (the loop
     // sweeps once when the phase ends -- see PainSweepDeferScope).
-    if (is_pre_combat && g_pain_sweep_defer == 0)
+    if (state.dmg_events_armed && g_pain_sweep_defer == 0
+        && (is_pre_combat != ResolveProvider(state).PainSweepInSecondMain()))
     { TapPainSourcesIfUseful(state, state.active_player_index); }
 
     // SAME-MAIN GO-OFF (MTG_EDF_AUTOGOFF; see EdfAutoGoOffAfterCasts): the casts above may have

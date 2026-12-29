@@ -20,12 +20,13 @@ The focused unit pins the off arm, all Zenith slots, and the two drain
 orders. Paired play and slower-game replays are still required. Keep the flag
 off until those checks pass.
 
-## Q13: pending implementation
+## Q13: staged, pending validation
 
 `MTG_PD_ALL_M2` still defaults off. Its prior measurement missed the
-end-of-main-2 pain sweep: the real executor and `ApplyPlanDirect` currently
-sweep only after main 1, while `PainDeferQuery` refuses payment deferral in
-main 2. The next change must move those three linked behaviors together and
-retain the current main-1 behavior in the off arm. The end-of-main-2 sweep
-must not hold a land for a further main phase. Measure the combined order and
-phase rule on disjoint Prevent Damage seeds before adopting either default.
+end-of-main-2 pain sweep. This branch moves the sweep together in the real
+executor and `ApplyPlanDirect`, admits payment deferral when that sweep
+follows, and disables the keep-for-main-2 check at the end of main 2. The
+off arm retains its main-1 behavior. Focused tests cover the held-card sweep
+and a Rhox payment that benefits from deferral; build and test results are
+pending. Measure the combined order and phase rule on disjoint Prevent
+Damage seeds before adopting either default.

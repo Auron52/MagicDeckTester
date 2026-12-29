@@ -3849,6 +3849,9 @@ public:
     // A/B measurement (same second-main caveat); MTG_NO_PHASE_CLASSIFY kills it; human play and
     // MTG_UNPRUNE=mainphase keep the full pre-combat set.
     virtual bool ClassifiesMainPhases() const { return false; }
+    // A damage-event deck may finish its useful pain-land taps after its
+    // searched second main. Default keeps the historical main-1 sweep.
+    virtual bool PainSweepInSecondMain() const { return false; }
 
     // A provider-owned single-main policy, including d0 and horizon play. The
     // first main passes without collecting plans; its land drop moves with the

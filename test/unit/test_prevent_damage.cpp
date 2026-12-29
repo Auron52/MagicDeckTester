@@ -687,6 +687,14 @@ struct PainDeferArm
     ~PainDeferArm() { heurarm::t_arm[heurarm::PD_PAIN_DEFER] = prev; }
 };
 
+struct AllMain2Arm
+{
+    std::int8_t prev;
+    explicit AllMain2Arm(bool on) : prev(heurarm::t_arm[heurarm::PD_ALL_M2])
+    { heurarm::t_arm[heurarm::PD_ALL_M2] = on ? 1 : 0; }
+    ~AllMain2Arm() { heurarm::t_arm[heurarm::PD_ALL_M2] = prev; }
+};
+
 GameState S11T5Board(bool vito = true)
 {
     GameState s = Board();
@@ -793,6 +801,59 @@ TEST_CASE("Prevent Damage pain deferral: no sweep follows a POST-combat payment,
     for (std::size_t i = 0; i < off_s.battlefield.size(); ++i)
     { CHECK(off_s.battlefield[i].tapped == on_s.battlefield[i].tapped); }
     CHECK(Opp(on_s) == Opp(off_s));
+}
+
+TEST_CASE("Prevent Damage ALL_M2 sweeps after main 2, even with a castable card held")
+{
+    auto board = []()
+    {
+        GameState s = Board();
+        s.phase = Phase::PostCombatMain;
+        s.uses_second_main = true;
+        Put(s, "Tamanoa");
+        Put(s, "Vito, Thorn of the Dusk Rose");
+        Put(s, "Battlefield Forge");
+        s.players[0].hand.push_back(CardDatabase::Instance().Lookup("Fatal Push")->card);
+        return s;
+    };
+    {
+        AllMain2Arm off(false);
+        GameState s = board();
+        CHECK_FALSE(Prov().PainSweepInSecondMain());
+        TurnSolver::ApplyPlan(s, TurnSolver::Plan{}, /*is_pre_combat=*/false);
+        CHECK_FALSE(TappedNamed(s, "Battlefield Forge"));
+        CHECK(Opp(s) == 20);
+    }
+    {
+        AllMain2Arm on(true);
+        GameState s = board();
+        CHECK(Prov().PainSweepInSecondMain());
+        TurnSolver::ApplyPlan(s, TurnSolver::Plan{}, /*is_pre_combat=*/false);
+        CHECK(TappedNamed(s, "Battlefield Forge"));
+        CHECK(Opp(s) == 19);
+        CHECK(Me(s) == 20);
+    }
+}
+
+TEST_CASE("Prevent Damage ALL_M2 defers a pain tap until the post-combat Rhox sweep")
+{
+    AllMain2Arm main2(true);
+    PainDeferArm defer(true);
+    GameState s = S11T5Board();
+    s.phase = Phase::PostCombatMain;
+    s.uses_second_main = true;
+    const CardDefinition* rhox = CardDatabase::Instance().Lookup("Rhox Faithmender");
+    REQUIRE(rhox != nullptr);
+    {
+        SpellSubtypePayScope scope(&rhox->card);
+        REQUIRE(Pay(s, Cost(3, 1)));
+    }
+    CHECK_FALSE(TappedNamed(s, "Tarnished Citadel"));
+    Put(s, "Rhox Faithmender");
+    TapPainSourcesIfUseful(s, 0);
+    CHECK(TappedNamed(s, "Tarnished Citadel"));
+    CHECK(Opp(s) == 15 - 3 - 6);
+    CHECK(Me(s) == 19);
 }
 
 TEST_CASE("Prevent Damage pain deferral: a plan that can hit our own board before the sweep defers nothing")
