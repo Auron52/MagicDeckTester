@@ -47631,6 +47631,10 @@ static bool InWindowHandCycleSearched(const GameState& state)
     if (HandCycleSearchModeAt(state) == 0) { return false; }   // pre-E7: the legacy in-window hand cycle
     return ResolveProvider(state).DigOfferAt(state).no_dig;
 }
+// The executor's uncommitted path reads the same predicate (AIEngine::UseSurplusLandAbilities at depth > 0, set8
+// s8fix-cyc item 1): one reader, so the realised turn cannot hand-cycle where the scored rollout's loop took only a
+// sacrifice-to-draw source.
+bool InWindowHandCycleSearchedAt(const GameState& state) { return InWindowHandCycleSearched(state); }
 
 // THE AUTONOMOUS SEARCH's CYCLE SEEDS -- HAND CYCLING IS SEARCHED FOR EVERY DECK INSIDE THE WINDOW (E7, control decks
 // W1-1, 2026-12-24; the 2026-09-30 no-greedy rule: the legacy loop's in-window hand cycle was a heuristic gate +

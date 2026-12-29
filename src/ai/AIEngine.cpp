@@ -12208,6 +12208,7 @@ bool AIEngine::TryPlayLand(GameState& state)
 
 int  HandCycleSearchModeAt(const GameState& state);                               // TurnSolver.cpp (MTG_HAND_CYCLE_SEARCH)
 bool HandCycleSeedGateOpen(const GameState& state, const CardDefinition& cycler);  // TurnSolver.cpp
+bool InWindowHandCycleSearchedAt(const GameState& state);                         // TurnSolver.cpp
 bool AIEngine::UseSurplusLandAbilities(GameState& state,
                                        const std::function<void(GameState&)>& resolve_stack,
                                        int dig_choice, const Action* cycle_seed)
@@ -12245,6 +12246,21 @@ bool AIEngine::UseSurplusLandAbilities(GameState& state,
     // "no dig" still dug here. =0 restores the heuristic-only reactive dig (the d0 plan is -1 either way).
     const bool honour = DigSearchedChoiceOn();
     if (honour && dig_choice == 0) { return false; }
+    // THE IN-WINDOW RULE (set8 review, s8fix-cyc item 1, 2026-12-29; CLAUDE.md "NO GREEDY PICK INSIDE THE SEARCH
+    // WINDOW"). With search depth left this path executes a SEARCHED root plan (the no-win fallback, a blind
+    // [bp child] plan run uncommitted, a drop re-solve), and that plan was scored by ApplyPlanDirect, whose dig loop
+    // for a non-horizon plan (a) does not run at all for a provider that names its searched cyclers
+    // (CyclesAreSearched: Cyclone) and (b) takes only a sacrifice-to-draw source where hand cycling is the seeds'
+    // (InWindowHandCycleSearched). Running the reactive gate + SelectDigSource here anyway was a greedy pick the
+    // search never scored and that bypassed the provider's prunes: S8__MBurn__Cyclone__01 r2 cycled both Street
+    // Wraiths, cracked a Tarn into an untapped Blood Crypt to pay for cycling its only Unpredictable Cyclone (10 -> 3
+    // life vs Burn) while every world's search had pruned those cycles by the USER cycler rule ("keep Street Wraith
+    // for Cyclone"); S8__Cyclone__MBurn__02 r2 cycled its only Wraith with Cyclone in hand. Lockstep now: at depth > 0
+    // the executor's loop is exactly the rollout's in-window loop, and a hand cycle happens only as a searched seed
+    // (above) or a recorded dig. The depth-0 runner (m_lookahead_depth == 0) keeps the reactive policy, the permitted
+    // greedy. No flag: this is the realised turn obeying the line that was scored (delete, don't lever).
+    const bool in_window = m_lookahead_depth > 0;
+    if (in_window && ResolveProvider(state).CyclesAreSearched()) { return false; }
     if (!ResolveProvider(state).HasAnyDigSource(state)) { return false; }
     const bool dig_while_affordable = honour && dig_choice == 1;
 
@@ -12270,6 +12286,12 @@ bool AIEngine::UseSurplusLandAbilities(GameState& state,
         ManaPool avail = AvailableManaPool(state);
         bool is_sac = false;
         std::string src = ResolveProvider(state).SelectDigSource(state, avail, is_sac);
+        // In the window a HAND cycler is the seeds' (searched): lockstep with ApplyPlanDirect's legacy_sac_only.
+        if (in_window && !src.empty() && !is_sac && InWindowHandCycleSearchedAt(state))
+        {
+            src    = SelectSacDrawDigSource(state, avail);
+            is_sac = !src.empty();
+        }
         if (src.empty()) { break; }
         // PerformDig returns whether the drawn card was a land; on a nonland (action found)
         // we stop digging. A false-ish "could not perform" also returns false -> stop.
