@@ -1603,3 +1603,18 @@ OPEN USER QUESTIONS (defaults in force)
   job bigq/jobs/20-set8.job.pending -> rename + prio_run when the repro batch is in its tail.
 - NEXT: repro verifier agent (old = set7/trace, new = int12_rep/trace; per s7fix-*.md expectations); EE-Cyclone review
   (set7) -> EE-side items to a new fix agent; set8 per-pairing reviews -> fix loop.
+
+## 2026-12-29 ~05:10Z -- AFTER THE OOM (container restarted ~04:47Z; everything in memory lost)
+- Cause: paused big jobs keep their RSS (winprob 13.7 GB + dr_ab1 6.8 GB + set8 + int12 repro tail + a 20-job rebuild;
+  swap 12/12). Rule now: sum stopped mtg.kab RSS too; never park big jobs for hours.
+- Folded since 02:00Z on wip/ctl-int12 (tip 59a49fd40, pushed): s7fix-ce (14b4a10b9 land-only twin candidates
+  MTG_NCK_LAND_TWIN ON; 990075a27 exchange redundant same-counter fold ON + docs/design/duel-counter-hold-value.md) and
+  fcost (9686eb736 report; 57b5a4863 S1/S2/S3 sound forecast folds MTG_FCAST_SOUND_FOLDS ON, cpu_ms fields, R1
+  MTG_FCAST_CF_CHARGE OFF, R2 MTG_FCAST_TURN_POOL OFF; 59a49fd40 logs/duel/fcost-impl.md).
+- RUNNING: int12e build alone (burst4, marker stage3_stack/burst_int12e.DONE). bigq/chain_set8e.sh: green -> freeze into
+  duel/set8 + prio_run bigq/jobs/21-set8e.job (60 S8__ + 4 F0__ identity arms with MTG_FCAST_SOUND_FOLDS=0, digests must
+  equal their S8__ twins + 2 R12__ leftover int12 repros). Red -> bigq/chain_set8e.HELD.
+- Old partial set8 on int12d moved to duel/set8_int12d_partial (5 games). int12_rep: 26/28 (verifier finalizing
+  logs/duel/set7-review/VERIFY-int12d.md).
+- NOT resumed (memory): winprob A/B (bigq/winprob_int12, 234/600, --resume ok; int12a binary), dr_ab1 (bigq not
+  restarted). Resume winprob only after set8, alone.
