@@ -136952,6 +136952,11 @@ static TurnSolver::SearchLine FSLineTail(const GameState& state, int depth, int 
         post.push_back(TurnSolver::Plan{});
         post.back().land_decided = M2DropLive(state);
         const std::size_t idle_at = post.size() - 1;
+        // Beside other plans the do-nothing main 2 is valued 0, the enumerated cast-nothing plan's value, as every other
+        // appended idle pass (AppendSwlIdlePass; s9fix-vote2 item 2). MoveOrderPlans below sorts by value and this loop keeps
+        // the FIRST plan to reach a win turn, so at the -1 sentinel the pass sorted behind every plan valued exactly -1 or
+        // below (the deliberate own-side ones) and lost each of those ties. ORDER only; the lone pass keeps Plan{}.
+        if (idle_at > 0) { post.back().value = 0; }
         // The do-nothing second main runs the dig loop too (D7): offer its no-dig twin
         // (MTG_DIG_SEARCHED_CHOICE; see AppendIdleDigSiblings).
         AppendIdleDigSiblings(state, post);
@@ -139748,6 +139753,13 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
             const std::size_t idle_at = pre.size();
             TurnSolver::Plan idle;
             idle.land_decided = true;   // no drop to take -> "(defer)": never a greedy land play
+            // ITS VALUE IS 0 BESIDE OTHER PLANS, as AppendSwlIdlePass gives it (s8fix-burn 1b, completed here by s9fix-vote2
+            // item 2): Plan::value's -1 is the "nothing castable" sentinel, and an enumerated cast-nothing plan carries 0. At
+            // -1 this pass sat outside IdleBeforeNegativeWinner's cast-nothing set (value >= 0), so on a lethal-board turn a
+            // plan valued below zero on purpose (an own-side burn pin, an exile of our own permanent) was still tried, and
+            // committed, before "do nothing more". ORDER only (the pass and its clones stay scored); the lone pass keeps
+            // Plan{} as before.
+            if (idle_at > 0) { idle.value = 0; }
             pre.push_back(std::move(idle));
             // ...and the pass gets every sub-decision axis an enumerated plan would: the no-dig twin
             // of the empty-of-gas dig (MTG_DIG_SEARCHED_CHOICE) and every pin it carries into this
@@ -140210,6 +140222,21 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
     bool prog_pending_break = false;   // ...and the held end is the COMPLETE-NODES break, not a return
     int  prog_life = 0;
     bool best_drops = false;
+    // THE HELD TIE END (s9fix-vote2 item 3; MTG_FS_HELD_TIE_END, DEFAULT ON, =0 the old early end). The dropped-cast tie
+    // and the life twin below let a plan take an equal win turn from an incumbent that DROPPED a declared cast or spent our
+    // life on a cheaper twin's plays, but an in-horizon win ENDS the node at once, so when the plan that reached it first was
+    // such an incumbent, the plans owed the tie were never tried. S9__Cyclone__Merfolk__00 r4 (seq 55-58): after Brainstorm
+    // + Ponder left a KNOWN Ulamog / Emrakul top, every world's re-solve returned "Scalding Tarn(x1) + Seething Song + Curator
+    // of Mysteries" at win T5 -- both casts unpayable off two lands, so the line it measured is "crack the Tarn", a 1-life
+    // twin of "play the Tarn" that also shuffles the known top -- and the executor cracked the Tarn for the Song. Now such an
+    // end is HELD while the later plans are tried: one that ties on the dropped-cast or life-twin rule takes it (and ends the
+    // node as before unless it is owed a tie in turn), and a plan that could take no tie is not searched (nothing beats an
+    // in-horizon win; it could only tie). With no such tie the held incumbent ends the node exactly as before. ORDER among
+    // equal win turns only: nothing is removed, a strictly better line could not exist, and a this-turn kill still returns
+    // at once.
+    static const bool s_held_tie_end = EnvOn("MTG_FS_HELD_TIE_END", true);
+    bool tie_pending = false;
+    bool tie_pending_break = false;   // ...and the held end is the COMPLETE-NODES break, not a return
     // THE LIFE TWIN AT A PASS ROOT (LifeTwin.h; MTG_LIFE_TWIN_TIE, DEFAULT ON, duel sides only): the incumbent's realised
     // root cost as a twin record (valid once a plan holding `best` was measured at this root).
     const bool life_tie_root = bp_root && lifetwin::TieLive(state);
@@ -140263,6 +140290,13 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
         {
             return life_tie_root && best_twin_valid && best.win_turn <= max_turns && best_twin.life_lost > p_life_lost
                 && p_drops == best_twin.drops && (p_casts < 0 || p_casts == best_twin.casts) && p_tkey() == best_twin.key;
+        };
+        // The held tie end (s_held_tie_end): the incumbent is one a later plan may still take an equal win turn from -- it
+        // dropped a declared cast, or it spent our life (a cheaper twin may make the same plays).
+        auto tie_owed_end = [&]() -> bool
+        {
+            return s_held_tie_end && best.win_turn <= max_turns
+                && ((drop_tie_root && best_drops) || (life_tie_root && best_twin_valid && best_twin.life_lost > 0));
         };
         // The incumbent as this plan's children see it: inclusive when this plan would win a tie (see above).
         auto cut_best = [&]() -> int
@@ -141082,6 +141116,12 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
                                 idh_pending = true; idh_pending_break = BpWaveCompleteNodes() && BpWavesHere(budget);
                                 break;
                             }
+                            // The held tie end (tie_pending): the later plans are owed the tie.
+                            if (tie_owed_end() && !idh_pending)
+                            {
+                                tie_pending = true; tie_pending_break = BpWaveCompleteNodes() && BpWavesHere(budget);
+                                break;
+                            }
                             if (BpWaveCompleteNodes() && BpWavesHere(budget)) { deferred_win = true; break; }
                             FSLineStoreWin(lc, key_win, best, state, &key, OF_UNITS());
                             if (idh_rec && IdhLeaflessKeep(best.win_turn, max_turns)) { IdHintRecord(key, idh_static_idx(oo_best_idx), static_cast<int>(pre_view.size()), best.win_turn, idh_model_pass); }
@@ -141273,10 +141313,19 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
         // SimulateCombat, so an attack the plan enables counts); under a held in-horizon win a plan that leaves the opponent
         // no lower could only tie, and an equal tie keeps the earlier plan: not searched. (A contested dork's RELEASE variant
         // is scored from s_rel below against this natural-combat life: the tie reads the plan's natural combat only.)
+        if (prog_root) { p_opp_life = s.players[static_cast<std::size_t>(1 - state.active_player_index)].life; }
+        // The held tie end (tie_pending): a plan that can take neither the dropped-cast tie nor the life-twin tie (nor, under
+        // a held progress end, leaves the opponent lower) could only tie the in-horizon incumbent and keep it -- not searched.
+        const bool tie_owed = drop_tie() || life_tie();
+        if (tie_pending && !tie_owed && !(prog_pending && p_opp_life < prog_life))
+        {
+            if (rec_vals) { node_vals.push_back(max_turns + 1); }
+            if (beam_here) { --_beam_i; }
+            continue;
+        }
         if (prog_root)
         {
-            p_opp_life = s.players[static_cast<std::size_t>(1 - state.active_player_index)].life;
-            if (prog_pending && p_opp_life >= prog_life)
+            if (prog_pending && p_opp_life >= prog_life && !tie_owed)   // a plan owed a tie is still searched
             {
                 if (rec_vals) { node_vals.push_back(max_turns + 1); }
                 if (beam_here) { --_beam_i; }
@@ -141542,6 +141591,15 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
                     idh_pending = true; idh_pending_break = BpWaveCompleteNodes() && BpWavesHere(budget);
                     continue;
                 }
+                // The held tie end (tie_pending): the later plans are owed the tie. A held progress end is armed beside it
+                // (the progress tie's plans stay owed too).
+                if (tie_owed_end() && !idh_pending)
+                {
+                    tie_pending = true; tie_pending_break = BpWaveCompleteNodes() && BpWavesHere(budget);
+                    if (prog_root && tail.win_turn > state.turn_number)
+                    { prog_pending = true; prog_life = p_opp_life; prog_pending_break = tie_pending_break; }
+                    continue;
+                }
                 // THE PROGRESS TIE (FsProgressTieOn): an in-horizon win that is not a this-turn kill is held while the
                 // later plain plans that leave the opponent strictly lower are tried (a tie takes it and holds again).
                 if (prog_root && !idh_pending && tail.win_turn > state.turn_number)
@@ -141585,6 +141643,19 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
     else if (prog_pending)
     {
         if (prog_pending_break) { deferred_win = true; }
+        else
+        {
+            FSLineStoreWin(lc, key_win, best, state, &key, OF_UNITS());
+            if (idh_rec && IdhLeaflessKeep(best.win_turn, max_turns)) { IdHintRecord(key, idh_static_idx(oo_best_idx), static_cast<int>(pre_view.size()), best.win_turn, idh_model_pass); }
+            if (g_oo_mode == 1 && rec_vals) { (*rec_map)[key] = node_vals; ooprobe::recorded.fetch_add(1, std::memory_order_relaxed); }
+            return best;
+        }
+    }
+    // THE HELD TIE END (tie_pending): every later plan owed a tie was tried, so the incumbent ends the node exactly as its
+    // in-horizon win would have.
+    else if (tie_pending)
+    {
+        if (tie_pending_break) { deferred_win = true; }
         else
         {
             FSLineStoreWin(lc, key_win, best, state, &key, OF_UNITS());
@@ -147697,7 +147768,7 @@ static std::vector<TurnSolver::Plan> NcRootPlans(const GameState& state, bool is
         {
             const bool had_plans = !plans.empty();
             plans.push_back(TurnSolver::Plan{});
-            if (had_plans) { plans.back().land_decided = true; }
+            if (had_plans) { plans.back().land_decided = true; plans.back().value = 0; }   // value 0: AppendSwlIdlePass
             AppendIdlePassAxes(state, plans, 2);
         }
         AppendEotHoldTwins(state, plans);   // kind 4: each plan's Soulstoke-HOLD twin (gated; see its note)
@@ -147712,6 +147783,7 @@ static std::vector<TurnSolver::Plan> NcRootPlans(const GameState& state, bool is
         plans = EnumeratePlans(state, false);
         const std::size_t idle_at = plans.size();
         plans.push_back(TurnSolver::Plan{});
+        if (idle_at > 0) { plans.back().value = 0; }   // as FSLineTail's pass (s9fix-vote2 item 2)
         AppendIdleDigSiblings(state, plans);
         // The bare post-combat list runs no axes; the echo obligations that arrived since main 1 are
         // decided here (MTG_ECHO_AXIS), over every plan of it.

@@ -969,6 +969,54 @@ inline bool NegativeCastInPlan(const std::vector<int>& evals)
     return false;
 }
 
+// THE SPARE-INSTANT TIE (s9fix-vote2 item 6; MTG_NCK_SPARE_INSTANT_TIE, DEFAULT ON, =0 off). The keys above order a plan
+// that spent LIFE for nothing (WastedLife, the life twin) after one that did not; a plan that spent a CARD for nothing
+// kept its candidate-order place. S9__Stompy__MBurn__01 seq 47-50: `{Elves + Natural Order + Worldly Tutor + Worldly
+// Tutor}` and `{Elves + Natural Order + Worldly Tutor}` read T6 on all 8 worlds, and the two-Tutor plan, listed first,
+// was played: the second Tutor found the Craterhoof the first had just put on top (a card cast for nothing). Here a
+// candidate whose root plan is ANOTHER candidate's plan plus one or more INSTANT casts, with exactly the same value on
+// every world, takes the bit: the extra instants changed nothing the search measured, and an instant held keeps every
+// option casting it now had (it can still be cast later this turn, or on the opponent's, with more information).
+// ORDER among exact ties only: nothing is removed, a difference on any world still decides, and only an instant counts
+// (a sorcery-speed permanent cast now develops the board, which a later window cannot replay). Pure; unit-tested.
+// `vals[i]` = candidate i's per-world values; `keys[i]` = its root key; `fewer[i]` = the root keys of candidate i's plan
+// with one or more of its instant casts removed (SpareInstantReducedKeys).
+inline std::vector<int> SpareInstantBits(const std::vector<std::vector<int>>& vals, const std::vector<std::string>& keys,
+                                         const std::vector<std::vector<std::string>>& fewer)
+{
+    std::vector<int> out(keys.size(), 0);
+    for (std::size_t i = 0; i < keys.size() && i < fewer.size() && i < vals.size(); ++i)
+    {
+        for (std::size_t j = 0; j < keys.size() && j < vals.size() && out[i] == 0; ++j)
+        {
+            if (j == i || vals[j] != vals[i]) { continue; }
+            if (std::find(fewer[i].begin(), fewer[i].end(), keys[j]) != fewer[i].end()) { out[i] = 1; }
+        }
+    }
+    return out;
+}
+// The root keys of `p` with each non-empty subset of its instant casts removed (`instant[a]`: action a is a hand cast of
+// an instant). At most 4 instants are considered (15 subsets); a plan with none returns nothing.
+inline std::vector<std::string> SpareInstantReducedKeys(const TurnSolver::Plan& p, const std::vector<char>& instant,
+                                                        const GameState* root = nullptr)
+{
+    std::vector<std::size_t> at;
+    for (std::size_t a = 0; a < p.actions.size() && a < instant.size(); ++a) { if (instant[a] != 0) { at.push_back(a); } }
+    if (at.size() > 4) { at.resize(4); }
+    std::vector<std::string> out;
+    for (unsigned m = 1; m < (1u << at.size()); ++m)
+    {
+        TurnSolver::Plan q = p;
+        for (std::size_t b = at.size(); b-- > 0;)
+        {
+            if ((m >> b) & 1u) { q.actions.erase(q.actions.begin() + static_cast<std::ptrdiff_t>(at[b])); }
+        }
+        std::string k = RootKey(q, root);
+        if (std::find(out.begin(), out.end(), k) == out.end()) { out.push_back(std::move(k)); }
+    }
+    return out;
+}
+
 // THE DECIDING NO-WIN CELLS (MTG_NCK_RESCORE_NW; logs/duel/s7fix-vote.md item 3). Under a budget a restricted score's "no
 // win" is not a refutation, and one such world can outvote seven wins. The cells worth one re-score at a larger budget:
 // for each kept candidate (`keep[c]`: fully scored, playable everywhere) other than the current pick (Pick without tie
