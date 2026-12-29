@@ -4931,6 +4931,28 @@ static bool FcastLazyOn()
     static const bool env = EnvOn("MTG_FCAST_LAZY", true);   // DEFAULT ON; =0 disables
     return heurarm::Flag(heurarm::FCAST_LAZY, env);
 }
+// AN ANIMATED NONCREATURE KEEPS ITS COUNTERFACTUAL (s8fix-eefov item 3; MTG_DUEL_FC_ALT_ANIMATED, DEFAULT ON, =0 restores
+// the old skip). MakeForecast plays "Y without permanent p" for each noncreature nonland permanent, and for a creature only
+// when the forecast burns us: a creature's threat is its attack, which the lookahead already takes off the board when a line
+// removes it. The test read the CURRENT types, so a noncreature that the OTHER side's Opalescence animates (cross-side type
+// statics: Enchanted Evening's Opalescence makes Unpredictable Cyclone a 5/5) counted as a creature and got no
+// counterfactual. Its value is not its attack: S8__EE__Cyclone__00 r4 seq 43-44, the forecast of Cyclone's next round read
+// `extra=1` (the cycle's walk into Emrakul and the extra turn), and with no alternative for the animated Cyclone a line that
+// hard-casts Force of Vigor on it read the very same forecast as one that ignores it, so every world was no-win and the
+// turn cast a second Opalescence. The test now reads the PRINTED card: a permanent that is a creature only by another
+// effect is a noncreature here. Completeness only (one more LAZY alternative, played only when a line removes that
+// permanent); nothing is pruned.
+static bool FcAltAnimatedOn() { static const bool v = EnvOn("MTG_DUEL_FC_ALT_ANIMATED", true); return v; }
+}   // namespace
+bool ForecastAltSkipsAsCreature(const Permanent& p)
+{
+    if (!(p.card.IsCreature() || p.is_animated)) { return false; }
+    if (!FcAltAnimatedOn()) { return true; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+    return d == nullptr || d->card.IsCreature();
+}
+namespace
+{
 
 // A lazy counterfactual's CPU into `lazy_cpu_us` (MakeForecast's): every lazy alternative of one forecast -- removal
 // (ForecastAlt), land (W3-LDF ForecastRemovalAlt), counter (W3-HOLD ForecastCounterAlts) -- may be first read on a
@@ -5158,7 +5180,7 @@ static void FillForecast(Forecast& fc, const SideConfig* ycp, const AIEngine& ya
         {
             const Permanent& p = st0.battlefield[i];
             if (p.controller_index != 0 || p.card.IsLand()) { continue; }
-            if ((p.card.IsCreature() || p.is_animated) && (!burns || p.is_token)) { continue; }
+            if (ForecastAltSkipsAsCreature(p) && (!burns || p.is_token)) { continue; }   // s8fix-eefov item 3
             GameState alt = st0;
             const bool token = alt.battlefield[i].is_token;
             Card gone = alt.battlefield[i].card;
@@ -5383,6 +5405,87 @@ void FovDump(const RespCtx& r, const char* tag, const GameState& s, int me)
                  s.player_lost_on_draw ? 1 : 0, OpponentHasLost(s) ? 1 : 0, o.poison_counters, s.active_player_index);
 }
 
+// THE RESPONDER'S FORCE AT THE CYCLE, INSIDE THE LEAF (s8fix-eefov item 1; MTG_DUEL_LEAF_CYCLE_FOV, DEFAULT OFF: a playout
+// rule, so a model change that needs its held-out A/B and the USER before it ships; docs/design/duel-counter-hold-value.md
+// option A, widened from a held counter to a held Force of Vigor).
+// What it fixes. S8__EE__Cyclone__01 r5 seq 72: in the after-cast window on Unpredictable Cyclone, Enchanted Evening pitched
+// Force of Vigor on two of Cyclone's LANDS (`6/0/8/... -> 7/0/10/...`). The Cyclone then resolved and the Street Wraith
+// cycle (2 life, no mana) walked into Emrakul. Holding the Force for the cycle -- the real game's CycleResponse window,
+// which destroys the replacer so the cycle simply draws -- was the set7 answer in 4 of 6 games. The window's leaf could
+// not see it: FovForecast plays the rest of X's turn with NO response windows (duelhook::t_cycle_response is installed
+// only on a side's real turn), so a Force the responder holds is worth nothing in the pass leaf, and spending it on
+// anything with a tempo effect is at least as good as keeping it.
+// The rule, past the window's search (a permitted beyond-search greedy, like the leaf's blocks by RulePlan and W3-HOLD
+// H4's end-step playout): while the leaf plays the REST OF THE ACTIVE SIDE'S CURRENT TURN, a cycle whose draw a replacer
+// (Unpredictable Cyclone) would replace meets the responder's Force of Vigor whenever the responder still holds one it can
+// pay (mana first, else the pitch: FovPayable's dominance) on its state at X's turn start with this turn's and this
+// leaf's responses paid; the Force destroys the replacer(s) (legal targets only, FovTargetClasses), and its cost joins the
+// leaf's responder record (`pay`), which Y's copy pays right after the ply (ApplyResponses, the searched pitch). Only that
+// ply: X's later forecast turns are not covered (a stated remainder; a new Cyclone cast in a later forecast turn).
+// Lever off: the hook is never installed, so every leaf plays exactly as before.
+namespace
+{
+struct LeafCycleCtx
+{
+    GameState* xs = nullptr;   // the leaf's copy of the active side; the hook answers only on it
+    RespCtx* r = nullptr;      // the window's context: Y's state at X's turn start, the Force's cost
+    RespCtx* pay = nullptr;    // the leaf's responder record
+    int casts = 0;
+};
+thread_local LeafCycleCtx* t_leaf_cyc = nullptr;
+}   // namespace
+
+bool LeafCycleFovOn() { static const bool v = EnvOn("MTG_DUEL_LEAF_CYCLE_FOV"); return v; }
+
+bool LeafCycleResponse(GameState& s, const CardDefinition& cycled)
+{
+    (void)cycled;
+    LeafCycleCtx* c = t_leaf_cyc;
+    if (c == nullptr || &s != c->xs || c->r == nullptr || c->pay == nullptr || !c->r->y_st) { return false; }
+    if (AllSpellsCastLocked(s, 1)) { return false; }   // P11: the responder (player 1 here) cannot cast a spell
+    const int me = s.active_player_index;
+    // The replacer(s) the cycle is about to use, where the responder may legally destroy them.
+    const std::vector<std::vector<int>> classes = FovTargetClasses(s, EeOut(s, *c->r), {}, /*fold_spared=*/true);
+    std::vector<int> targets;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || targets.size() >= 2) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || !d->params.cycle_draw_exile_shared_type_freecast) { continue; }
+        for (const std::vector<int>& cls : classes)
+        {
+            if (std::find(cls.begin(), cls.end(), p.card.m_number) != cls.end()) { targets.push_back(p.card.m_number); break; }
+        }
+    }
+    if (targets.empty()) { return false; }
+    // The responder's resources now (PaidOwnerState's reconstruction on the leaf's record; the pitch here only decides
+    // what is left, the cheapest card, as the leaf's own choices are the playout's).
+    GameState own = *c->r->y_st;
+    {
+        RevealLogPause pause;
+        (void)ApplyResponses(own, *c->pay, [](const GameState&, const std::vector<int>& cands)
+                             { return cands.empty() ? 0 : cands.front(); });
+    }
+    int card = 0;
+    for (const Card& h : own.players[0].hand) { if (h.m_name.str() == "Force of Vigor") { card = h.m_number; break; } }
+    if (card == 0) { return false; }
+    bool pitched = false;
+    if (!LiveCanPay(s, own, c->r->fov_cost))
+    {
+        if (PitchCandidates(own, { card }).empty()) { return false; }
+        pitched = true;
+    }
+    {
+        RevealLogPause pause;
+        ctrlinject::ApplyOwnerOp(s, ctrlinject::OwnerOp::Destroy, targets);
+    }
+    c->pay->fov_cast.push_back(RespCtx::Fov{ card, pitched, 0 });
+    c->pay->owner_ops.push_back(FovCostOp(*c->r, card, pitched));
+    c->pay->owner_ops_at.push_back(c->pay->wave_ex.size());
+    ++c->casts;
+    return true;
+}
+
 FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int det, bool combat_probe)
 {
     FovScore out;
@@ -5492,11 +5595,21 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
         {
             // The rest of the current turn only: PlayOutFrom finishes it from `resume`, then stops at once.
             xe->SetStopAfterTurn(xs.turn_number);
+            // s8fix-eefov item 1 (MTG_DUEL_LEAF_CYCLE_FOV, DEFAULT OFF): the responder's Force at a replaced cycle.
+            LeafCycleCtx lc;
+            lc.xs = &xs;
+            lc.r = &r;
+            lc.pay = &pay;
+            const duelhook::CycleRespFn saved_cyc = duelhook::t_cycle_response;
+            LeafCycleCtx* const saved_lc = t_leaf_cyc;
+            if (LeafCycleFovOn()) { duelhook::t_cycle_response = &LeafCycleResponse; t_leaf_cyc = &lc; }
             // WP10a: an after-cast window's probe holds the spell (unless countered) and the stack below it, which
             // resolve before the rest of the phase, as in the real ResolveStack the window interrupted.
             duelhook::t_after_resolve = r.probe_after;   // WP10e: empty unless an EtbTrigger option is scored
             if (r.resolve_stack_first && !xs.stack.empty()) { xe->ResolveStackForDuelWindow(xs); }
             (void)xe->PlayOutFrom(xs, r.max_turns, static_cast<GameEngine::ResumeAt>(resume));
+            duelhook::t_cycle_response = saved_cyc;
+            t_leaf_cyc = saved_lc;
             duelhook::t_after_resolve = duelhook::AfterResolve{};
             xe->SetStopAfterTurn(0);
         }
@@ -5980,6 +6093,34 @@ bool CrackHeldFetch(GameState& st, int num, const std::string& target)
 }
 
 }  // namespace (reopened below)
+
+// TEST ENTRY (test_s8fix_eefov.cpp): the leaf's cycle hook (LeafCycleResponse, s8fix-eefov item 1) on the leaf's active
+// state `xs`, with the window context built from the responder's state `y_st` as RunDuel builds it (ReadResources) and an
+// empty leaf record; then the record is paid on a copy of `y_st` (ApplyResponses, cheapest pitch). Returns whether the
+// Force was cast; `y_after` (optional) receives the responder's paid state.
+bool DuelLeafCycleFovForTest(GameState& xs, const GameState& y_st, const CardDefinition& cycled, GameState* y_after)
+{
+    RespCtx r;
+    r.real = &xs;
+    r.y_st = std::make_shared<const GameState>(y_st);
+    ReadResources(y_st, r);
+    RespCtx pay;
+    pay.owner_search = false;
+    LeafCycleCtx lc;
+    lc.xs = &xs;
+    lc.r = &r;
+    lc.pay = &pay;
+    LeafCycleCtx* const saved = t_leaf_cyc;
+    t_leaf_cyc = &lc;
+    const bool cast = LeafCycleResponse(xs, cycled);
+    t_leaf_cyc = saved;
+    if (y_after != nullptr)
+    {
+        *y_after = y_st;
+        (void)ApplyResponses(*y_after, pay, [](const GameState&, const std::vector<int>& c) { return c.empty() ? 0 : c.front(); });
+    }
+    return cast;
+}
 
 bool BoundaryBetter(const BoundaryKey& c, const BoundaryKey& best)
 {

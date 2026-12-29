@@ -1695,17 +1695,69 @@ bool EnchantedEveningDuel::SelfHarmPlan(const GameState& s, const std::vector<Ac
     return false;
 }
 
+// ==== THE WAVE'S ATTACK BEFORE ITS SELF-BLINK (s8fix-eefov item 4, 2026-12-29) =========================================
+// S8__Cyclone__EE__02 r7 seq 99-100: under Opalescence our Parallax Wave #31 (cast r4, a 4/4 able to attack) exiled our
+// own Sterling Grove (its shroud stops the Wave targeting itself), then itself. It came back with fresh counters as a new,
+// summoning-sick object, so EE attacked with two Presences (6) instead of 10. The turn was not lethal: every option read
+// "win T8", the self-blink plans (eval -1 each, s7fix-ee item 4) and the pass alike, and the pass is APPENDED after every
+// enumerated plan, so the first plan to reach T8 kept the root (FSLineWin's first-reacher rule; the [search] re-solve's
+// value tie went the same way). The fixes so far covered only the lethal turn (v12 item 4: IdleBeforeNegativeWinner moves
+// the pass ahead of a negative-value wins_this_turn plan) and blink-INERT targets (SelfHarmPlan, above), which exclude the
+// Wave itself and Sterling Grove on purpose: those blinks reset the Wave.
+// The rule (USER 12-24: EE attacks with an animated Parallax Wave every turn while the combo is live): a plan in which a
+// Wave that could attack this turn (CanAttackFull: animated, untapped, not summoning sick) exiles ITSELF or our own
+// Sterling Grove is ordered LAST and behind "do nothing more" (IdlePassBeforeBackTier), so an exact tie goes to keeping
+// the attack. ORDER only: every plan stays; a reset that the search scores strictly better (a Wave about to fade out, a
+// lethal it enables, a sweep it dodges) still wins its pass. A Wave that cannot attack anyway (no Opalescence, summoning
+// sick, already tapped by its attack) loses nothing by the reset and is not ordered back. The loop sweep pin is untouched.
+// MTG_EE_WAVE_ATTACK_BACK (DEFAULT ON, an ORDER like MTG_EE_SELF_HARM_BACK; =0 -> the int12 order).
+namespace
+{
+bool WaveAttackBackOn()
+{
+    static const bool env = EnvOn("MTG_EE_WAVE_ATTACK_BACK", true);
+    return env;
+}
+}  // namespace
+
+bool EnchantedEveningDuel::WaveAttackForfeitPlan(const GameState& s, const std::vector<Action>& cands,
+                                                 const std::vector<int>& sel)
+{
+    const int me = s.active_player_index;
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.kind != Action::Kind::ActivatePermAbility || a.ability_mode != Action::AbilityMode::FadeExileCreature
+            || a.sac_victim_id == kWaveLoopSweepPin)
+        { continue; }
+        const Permanent* src = nullptr;
+        const Permanent* victim = nullptr;
+        for (const Permanent& p : s.battlefield)
+        {
+            if (p.card.m_number == a.sac_source_id) { src = &p; }
+            if (p.card.m_number == a.sac_victim_id) { victim = &p; }
+        }
+        if (src == nullptr || victim == nullptr || src->controller_index != me || victim->controller_index != me) { continue; }
+        if (!CanAttackFull(*src, s.battlefield, me)) { continue; }   // the reset forfeits no attack
+        if (victim == src) { return true; }
+        const CardDefinition* vd = CardDatabase::Instance().LookupCached(victim->card);
+        if (vd != nullptr && vd->params.grants_other_enchantments_shroud) { return true; }   // Sterling Grove
+    }
+    return false;
+}
+
 bool EnchantedEveningDuel::PlanMoveOrderBack(const GameState& s, const std::vector<Action>& cands,
                                              const std::vector<int>& sel, bool projected_lethal) const
 {
     if (DuelBase<EnchantedEveningProvider>::PlanMoveOrderBack(s, cands, sel, projected_lethal)) { return true; }
-    return SelfHarmBackOn() && SelfHarmPlan(s, cands, sel);
+    if (SelfHarmBackOn() && SelfHarmPlan(s, cands, sel)) { return true; }
+    return WaveAttackBackOn() && !HumanPlayActive() && !DecisionUnpruned() && WaveAttackForfeitPlan(s, cands, sel);
 }
 
 bool EnchantedEveningDuel::IdlePassBeforeBackTier(const GameState& s) const
 {
     (void)s;
-    return SelfHarmBackOn();
+    return SelfHarmBackOn() || WaveAttackBackOn();
 }
 
 // ==== OBLIVION RING HOLD (set6 review C2 follow-up, 2026-12-27) ==========================================================

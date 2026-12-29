@@ -1271,6 +1271,10 @@ long long ChargeForecastCf(const void* id, long long units);
 long long ChargeForecastCfTo(SearchBudget* budget, std::uint64_t epoch, const void* id, long long units);
 bool FcastCfChargeOn();     // MTG_FCAST_CF_CHARGE (per job: heurarm FCAST_CF_CHARGE)
 bool FcastSoundFoldsOn();   // MTG_FCAST_SOUND_FOLDS (DEFAULT ON; =0 restores the S1 / S2 / S3 full scans)
+// s8fix-eefov item 3 (DuelRunner.cpp MakeForecast): true when the forecast's counterfactual loop treats `p` (a permanent of
+// the forecast side) as a creature -- skipped unless the forecast burns us. Under MTG_DUEL_FC_ALT_ANIMATED (DEFAULT ON) only
+// a PRINTED creature counts: a noncreature animated by another effect (the other side's Opalescence) keeps its alternative.
+bool ForecastAltSkipsAsCreature(const Permanent& p);
 // W3-LDF: apply `removed` to the forecast side's OWN state `st` (player 0 = that side): each starting-board permanent
 // (found by its owner number) leaves the battlefield for its destination; a token ceases to exist. Pure state edit, no
 // triggers (as ForecastAlt's erase: the forecast starts after the removal happened).
