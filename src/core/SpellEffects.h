@@ -75703,6 +75703,75 @@ inline int OwnAttackingPower(const GameState& state, int controller)
     return sum;
 }
 
+// WORLD WAR HULK CHAPTER I'S CAST (PerformSagaFreeCast, below): the freed creature `card` -- already out of the hand --
+// is CAST without paying its mana cost, up to the point where it would resolve. Returns false when it never resolves
+// (countered: the counter has moved the card; or the game ended in a window / on a cast trigger), true when the caller
+// is to resolve it (PutCardOntoBattlefield). `etb_after` receives a duel EtbTrigger response's after-resolve part.
+// Both worlds call it (the executor's and the rollout's chapter I are the same PerformSagaFreeCast), so the cast
+// bookkeeping is lockstep; the windows open only on a duel side's REAL state (duelhook::t_real), the recorder only on a
+// forecast's own state (it checks the pointer itself), so every search / rollout / goldfish copy gets the bookkeeping
+// alone.
+inline bool CastSagaFreedCreature(GameState& state, int controller, const Card& card,
+                                  std::function<void(GameState&)>* etb_after)
+{
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(card);
+    if (d == nullptr) { return true; }   // unreachable (candidates are database creatures); resolve as before
+    // The cast bookkeeping (CR 601.2; PushFreeCast's increments, lockstep in both worlds).
+    ++state.spells_cast_this_turn;
+    state.mv_cast_this_turn += PrintedSpellManaValue(*d);   // printed MV (CR 202.3), not the (zero) paid cost
+    if (state.casts_remaining_this_turn > 0) { --state.casts_remaining_this_turn; }
+    if (d->params.max_casts_after >= 0)
+    {
+        state.casts_remaining_this_turn =
+            (state.casts_remaining_this_turn < 0)
+                ? d->params.max_casts_after
+                : std::min(state.casts_remaining_this_turn, d->params.max_casts_after);
+    }
+    if (GameLogger* lg = SuspendReplayLogger(state))   // DUEL REPLAY DETAIL: the free cast (log only, never folded)
+    {
+        const GameLogger::LogOnly log_only(lg);
+        lg->LogCastSpell(card.m_number, card.m_name.str(), "free (World War Hulk)");
+    }
+    FireOnCastTriggers(state, *d, /*mana_spent=*/0);   // "without paying its mana cost"
+    FireProwess(state, *d);
+    FlushNoncombatTriggersAtPriorityBoundary(state);
+    if (state.own_death_live && SelfHasLost(state)) { return false; }
+    // The spell as it sits on the stack (PushFreeCast's shape: the database card, this copy's number and identity).
+    StackEntry entry;
+    entry.type = StackEntry::EntryType::Spell;
+    entry.source = d->card;
+    entry.source.m_number = card.m_number;
+    entry.source.m_priv_hand = card.m_priv_hand;   // nckeep: the same physical card (duel-nc.md 7.9.2)
+    entry.controller_index = controller;
+    entry.cast_from_hand = true;
+    // W3-HOLD H1 / H5: a development forecast records it; a counter counterfactual's replay may counter it (the
+    // recorder moved the card), exactly as GameEngine::ResolveStack's call does for a spell from the stack.
+    if (duelhook::t_fc_cast_record != nullptr && controller == state.active_player_index
+        && duelhook::t_fc_cast_record(state, entry))
+    { return false; }
+    if (duelhook::t_priority == nullptr || duelhook::t_real != &state || controller != state.active_player_index)
+    { return true; }
+    // THE OTHER SIDE'S AFTER-CAST WINDOW (WP10a): it may counter the freed creature; a window that changed the state
+    // makes the executor's committed line stale after this resolution (the Chain Lightning copy's flag).
+    duelhook::PrioritySite site;
+    site.window = duelhook::Window::AfterCast;
+    site.spell = &entry;
+    if (duelhook::t_priority(state, site)) { duelhook::t_resolution_changed = true; }
+    if (duelhook::TurnOver()) { return false; }   // the response ended the game (CR 704.5a)
+    if (site.countered) { return false; }         // the counter moved the card (MoveCounteredSpell)
+    // WP10e: a creature with its own enters trigger -- the responder's priority while that trigger waits.
+    if (d->self_etb_trigger && d->card.IsCreature())
+    {
+        duelhook::PrioritySite et;
+        et.window = duelhook::Window::EtbTrigger;
+        et.spell = &entry;
+        if (duelhook::t_priority(state, et)) { duelhook::t_resolution_changed = true; }
+        if (duelhook::TurnOver()) { return false; }
+        if (et.after_resolve && etb_after != nullptr) { *etb_after = std::move(et.after_resolve); }
+    }
+    return true;
+}
+
 // CHAPTER I -- "The next red or green creature spell you cast this turn can be cast without paying
 // its mana cost."
 //
@@ -75721,10 +75790,22 @@ inline int OwnAttackingPower(const GameState& state, int controller)
 // Craterhoof" is expressible. What it cannot express is casting the Saga early and the freed spell
 // later in that same turn -- which is never better, since the freed spell costs nothing either way.
 //
-// DISCLOSED SIMPLIFICATION: the freed creature is put onto the battlefield through the shared ETB
-// cascade rather than moving through the stack as a cast spell. Inert for this deck (it holds no
-// "whenever you cast" trigger, there is no opponent to counter it, and nothing reads storm count);
-// a deck that cared would need the real cast path.
+// THE FREED CREATURE IS A REAL CAST (set8 review, S8__Cyclone__Stompy__02 seq 28-30 / S8__Stompy__Cyclone__02 seq
+// 51-52: a free Ghalta and a free Vaultborn Tyrant landed with no cast step while the other side held Remand). It used
+// to be PUT through the shared ETB cascade, justified by "there is no opponent to counter it", which a duel falsifies.
+// Now it is cast the way every in-resolution free cast is (CastFromMadness, ApplyReboundOption, PushFreeCast's
+// bookkeeping): a cast lock or a spent cast allowance stops it (the permission goes unused); the storm / mana-value
+// counters and the cast allowance count it; the on-cast triggers and prowess fire (CR 601.2i); a development
+// forecast records it (t_fc_cast_record, which may counter it in a counter counterfactual); and on a duel side's REAL
+// state the other side gets its AfterCast window (CR 117.3c / 117.4: the spell on the stack, both players pass) and,
+// for a creature with its own enters trigger, the EtbTrigger window -- GameEngine::ResolveStack's two points, in the
+// same order. A counter moves the card (ctrlinject::MoveCounteredSpell: Remand to the hand, Force of Will to the
+// graveyard) and the creature never enters; the chapter-I permission is spent with it (it covered "the next" creature
+// spell, and that spell was cast). Only then does it resolve, entering through the shared enter path.
+// STATED REMAINDER (D-A1-1, the madness precedent): the card does not physically sit on state.stack while the window is
+// open, so the stack-only cast machinery (PushCastTriggers: cascade, demonstrate, ripple, a cast-trigger extra turn)
+// is not run for it -- no red or green creature in a World War Hulk list carries one -- and the control-mode
+// injection counter (ctrlinject::OnSpellResolving, which needs the executor's rollout flag) does not see it.
 //
 // CHOICE: no searched axis. Candidates are scored by the damage they add THIS turn (which is what
 // a race is about, and what separates a hasty Craterhoof from a summoning-sick Worldspine Wurm),
@@ -75778,6 +75859,10 @@ inline void PerformSagaFreeCast(GameState& state, int controller, const CardPara
                      state.turn_number, h.c_str(), cand_slots.size());
     }
     if (cand_slots.empty()) { return; }   // the permission simply goes unused ("CAN be cast")
+    // A creature that cannot be cast now cannot be cast free either (CR 601.2: the permission waives the mana cost
+    // only): "can't cast spells" (AllSpellsCastLocked) or a spent cast allowance (casts_remaining_this_turn, the
+    // max_casts_after family). Both apply to every candidate alike, so the searched rank's menu is unchanged.
+    if (state.casts_remaining_this_turn == 0 || AllSpellsCastLocked(state, controller)) { return; }
 
     int pick = cand_slots[0];
     if (cand_slots.size() > 1)
@@ -75858,6 +75943,8 @@ inline void PerformSagaFreeCast(GameState& state, int controller, const CardPara
 
     const Card chosen = pl.hand[pick];
     pl.hand.erase(pl.hand.begin() + pick);
+    std::function<void(GameState&)> etb_after;   // a duel EtbTrigger response's part on the entering creature
+    if (!CastSagaFreedCreature(state, controller, chosen, &etb_after)) { return; }   // countered: never enters
     const PutEventVerbScope verb("cast without paying its mana cost");   // the event text (duel sweep 11)
     // TERASTODON ON THE FREE CAST (set7 S7__Stompy__Cyclone__00 seq 57-61). A freed Terastodon -- or one a freed
     // Ghalta puts from hand -- enters with no cast-plan pin, so its "up to three targets" used to be the provider's
@@ -75868,6 +75955,9 @@ inline void PerformSagaFreeCast(GameState& state, int controller, const CardPara
     // (goldfish, human play, a plan with no trigger choices, the rollout beyond the horizon).
     TeraCallActiveScope tera_trigger_scope;
     PutCardOntoBattlefield(state, controller, chosen, source_name);
+    // WP10e: the EtbTrigger response's part that acts on the creature, right after it (and its inline enters trigger)
+    // resolved -- GameEngine::ResolveStack's t_after_resolve point. Empty everywhere but a duel side's real turn.
+    if (etb_after) { etb_after(state); }
 }
 
 // ---- Sea Creatures I3 (2026-11-17): Kiora Bests the Sea God + Summon: Leviathan chapter effects ----------

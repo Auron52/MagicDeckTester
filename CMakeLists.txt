@@ -479,6 +479,7 @@ add_executable(mtg-test
     test/unit/test_duel_nckeep.cpp
     test/unit/test_duel_terastodon.cpp
     test/unit/test_duel_s7fix_tera.cpp
+    test/unit/test_duel_s8fix_wwh.cpp
     test/unit/test_duel_telepathy.cpp
     test/unit/test_duel_targets.cpp
     test/unit/test_knight_exemplar_indestructible.cpp
