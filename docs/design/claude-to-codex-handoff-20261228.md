@@ -1,5 +1,41 @@
 # Claude → Codex handoff: deck landings
 
+## Active linear build and closed default proof — 2026-12-29 01:55 UTC
+
+Old037/test1618 clean-default full completed allzero at01:53:18: **5933/5933 tests and
+4,108,935 assertions PASS**, wall1163.13s, peak1,569,840KiB; source/all5binary identities unchanged.
+This closes the earlier scoped environment methodology issue, preserving original stopped143
+receipt and separate positive exactfork proof. It is historical certification for037 only.
+
+Linear build actually admitted01:53:21 with MemAvailable15,915,292KiB; BUILD.STARTED01:53:24.
+Common-lock stagedheavy1/normal4 allocation; compiler **1489277**,30smonitor **1489278**.
+Build1487979/native43471, validation1487984/native79771,20min/2hwatch1487543/native65836 and
+PID/starttimecompletion1488060/native45783 remain verified active. No old run cancelled.
+Current-source eight leaf-checker Python tests PASS with ResourceWarnings treated as errors.
+
+Fresh linear native regression now queued after exact BUILD.DONE: directory
+`build/scratch/claude-triple-land/native-probe-positive-codex-linear/`, exact formerly crashing
+seed10510013/gi0,d5b20/max8, profile absent, source4e60. Wrapper **1490078/native86133**,
+verified20min/separate2h watcher **1490072/native82695** armed01:54:19, next02:14:19/03:54:19;
+exactPID/starttime completion **1490135/native11886** explicitly verified live. Both event files
+are routed through filesystem notifier304. No native STARTED/engine yet. Lane1/cap4/CPU3,
+one thread is the documented bounded Release correctness exception, not formal quality/cost.
+Before/after freezes bind ownrecipes/manifest/cards/deck/source/all5binaries and no profile.
+
+Fresh UNFROZEN/UNLAUNCHED PGO-r3 templates:
+`build/scratch/codex-decks-linear-20261229-pgo-r3/`. No activation/STARTED/engine/frozen receipt.
+They require current linear allzero build/focused/positive/full/scenarios/identity and exact native
+receipt, rechecked inventory+binary list+exact clean native environment before reparsing.
+Copied local monitor is hashed. Curses independent review found and confirmed closure of both
+inventory/monitor gaps; no remaining blocker. Canonical engine-free preview remains424jobs/
+11068games, fresh nproc32, PRE-REGISTRATION (noPW/Triple), dynamic counts/hash recorded;
+this is not training. Resource/FIFO/inherited-run gates unchanged. Final profiles and any
+necessary canonical retraining remain owed after bootstrap. Seed3 remains held.
+
+PW Windows **52405531440/6dcf023d9 actualGREEN**01:51:49: Release, units, viewer line-build and
+reference safety allPASS, archived `codex-continuity-takeover-20261229/pw-windows-6dc-success.json`.
+Newlinear Windows and oldcombined runs remain pending/current-source outcomes unclaimed.
+
 ## Verified linear queue — 2026-12-29 01:50 UTC
 
 Build wrapper **1487979/native43471**, validation **1487984/native79771** are live and queued,
