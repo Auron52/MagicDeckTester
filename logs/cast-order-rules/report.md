@@ -325,6 +325,10 @@ Net = turns LOST with the family off (positive = the family buys turns):
 
 ## 11. APPROVAL ITEMS (USER ruling 5: every cast-order change needs the USER's consent; nothing below is adopted)
 
+**Historical prototype verdicts.** The USER clarified on 2026-12-29 that the
+integration target is a reviewed complete order per affected deck, not this
+generic rule pass. Section 14 supersedes the adoption recommendations below.
+
 The branch ships each item DEFAULT ON only so it could be measured as the default; none lands on the shared branch
 without the USER. Measurements: census sections 2-3b, play section 6 (25 decks x 300, seed 7340001), slower-game recovery
 section 6. Where the USER's verdict is "no", the item is deleted, not left as a default-off lever.
@@ -402,3 +406,41 @@ on the first game with `native main continuation has no current search horizon`
 before producing a complete report. The binary predates batch 11's native
 continuation fix. Rebase and rebuild this prototype on the landed engine before
 repeating the census; the generated zero-flag headers are not verdicts.
+
+## 14. Review boundary for cast-order integration (USER clarification, 2026-12-29)
+
+The USER's requirement is to have a **reviewed order**. The `(a)`/`(b)`/`(c)`
+pass is a measurement prototype, not the order to adopt. `ONLY-SHORT` protects
+the given order only when its sequential walk says it pays. If that walk fails,
+the generic pass can still move cards against a deck's own list (the Stompy,
+Panglacial and Beasts conflicts in section 7). A CastOrderPin protects a
+provider's trial, not every use of its ranked order. Thus neither guard by
+itself meets the review requirement.
+
+Before any cast-order adoption, draft the *actual* order and fallback for each
+affected deck in its provider: every card governed by the order on its own line
+with a distinct rank, including cards that the current generic pass leaves
+unlisted. Show the proposed conditional moves and the exact condition for
+trying a fallback when the preferred order cannot pay. Put `(a)`/`(b)`/`(c)`
+only into decks whose complete order and fallback the USER approves. Preserve
+the existing USER orders until their proposed amendments have that approval.
+Then measure the provider implementation against both the current tree and the
+prototype, including per-game changes, oracle flags and CPU, and add tests for
+the reviewed order and fallback. Do not land `MTG_CAST_ORDER_RULES` as a
+generic apply-site reordering pass on the basis of section 11's aggregate
+results.
+
+The inventory in section 10 also shows older payable-order fallback families.
+It is a map for subsequent review of their priority and cost, not implicit
+approval of those families or permission to replace a deck's reviewed order.
+
+**Separate cast order from tap choice in rule (a).** The Elves 7310004 T3
+plan needs Elvish Clancaller before Immaculate Magistrate: Clancaller adds to
+the Elvish Archdruid already on the board, whose later tap then pays for the
+Magistrate. The reverse spell order cannot pay both; delaying the tap alone
+cannot supply mana to a creature cast later. This is a real cast-order fallback
+for review. In contrast, Elves 7310033 T4 has a suitable cast order but the
+payer taps Archdruid before Llanowar Elves grows it (section 3). That is a
+payment-source choice to fix in the payer, without changing the reviewed cast
+order. Classify every `(a)` census case by this distinction before drafting
+its deck-specific order.

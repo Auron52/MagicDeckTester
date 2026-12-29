@@ -48,3 +48,16 @@ Second agent (resumed from this file at ~12:20Z). The coordinator had big2b run 
   unlock +65, land-aura +15, whole decider +5, domain-widen / scaled-grower / sac-fodder 0.
 - Approval items: report section 11; open questions section 12.
 Remaining: none on this branch except the USER's answers (section 12). Push only wip/cast-order-rules-20261228.
+
+## 2026-12-29 USER clarification: reviewed orders are the integration target
+
+The USER asked how the generic rules interact with user-defined rules and
+clarified: "Really what we should be doing is making sure that we have a
+reviewed order." The generic `(a)`/`(b)`/`(c)` pass and `ONLY-SHORT` are
+prototypes only. `ONLY-SHORT` can still override a deck list when the given
+order fails its payment walk; the measured conflicts are in report section 7.
+Report section 14 now defines the gate: draft and review complete, distinct
+per-card priorities and explicit payment fallbacks for affected decks, then
+implement the approved result in each deck provider and measure it. Do not
+land the generic apply-site pass based on the old section 11 recommendations.
+The earlier "remaining: none" status above is superseded by this work.
