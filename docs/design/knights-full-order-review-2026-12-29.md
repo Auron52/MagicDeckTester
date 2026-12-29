@@ -1,0 +1,38 @@
+# Knights: complete current-list cast-order proposal
+
+**Status:** draft for USER review. The current `MTG_KNIGHTS_ORDER` is
+USER-reviewed and default ON, but eight different creatures still tie at
+rank 10. This proposal gives every distinct main-deck card its own row.
+No amendment is enabled or validated yet.
+
+The current main deck has 11 distinct nonland cards. The deck is
+single-main, so every action below happens before combat. Aether Vial
+puts use the position of the creature put; a put does not trigger Worthy
+Knight's *cast* watcher.
+
+| Position | Card/action | Reason |
+|---:|---|---|
+| Land | Play the land | No draw in the deck; the searched plan may choose the payable drop. |
+| 1 | Cast Worthy Knight | Its cast watcher makes a token from every later Knight cast. |
+| 2, when its gate is already met | Cast Acclaimed Contender | Draw information before the other casts when another Knight is on the battlefield at the main's start. |
+| 3 | Cast Dauntless Bodyguard | First of the previously tied bodies; same-turn combat effect is static or inert in the goldfish model. |
+| 4 | Cast Venerable Knight | One-mana body before costlier tied bodies. |
+| 5 | Cast Inspiring Veteran | Lord before the remaining bodies as a stable tie-break. |
+| 6 | Cast Marshal of Zhalfir | Lord before the remaining bodies. |
+| 7 | Cast Adeline, Resplendent Cathar | Attacker/count payoff; static result by combat. |
+| 8 | Cast Benalish Marshal | Lord; its triple-white cost remains subject to the payable fallback. |
+| 9 | Cast Knight Exemplar | Lord; its protection is inert against the goldfish opponent. |
+| 10 | Cast Haytham Kenway | Last of the previously tied bodies. |
+| 11, when its gate is not yet met | Cast Acclaimed Contender | Let a same-turn Knight enter first so the ETB dig can fire. |
+| 12 | Cast Aether Vial | A newly cast Vial cannot put a creature until it gets a charge counter. |
+
+The first, conditional second, conditional eleventh and last positions
+preserve the adopted Knights rule from 2026-08-19. Positions 3–10 follow
+the explicit order in the 2026-10-14 draft. That draft argued their
+entry order has no same-turn board effect, but hand-order ties can still
+change finite-budget search behavior. Full unique ranks need a scoped
+default-OFF implementation and paired standard/2HG validation before
+USER approval. The Contender condition is read at the main's start in
+the current rule; the earlier draft found no game lost to that reading,
+so this proposal retains it. Do not broaden the Knights clause in the
+shared `VialProvider` while implementing the unique ranks.

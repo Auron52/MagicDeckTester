@@ -755,3 +755,17 @@ The remaining exact 2HG gi191 loss was attributed to deletion of the
 unpinned replicate variant, not the order. A current-engine B6-only
 paired check will separate order effects from replicate changes before
 marking this deck fully validated. No order amendment is proposed.
+
+## 24. Knights: partial approved order, complete unique-position draft
+
+The 2026-08-19 USER order ships default ON, but eight distinct Knights
+still share generic rank 10 in the current report. The USER's later
+direction is to have a full reviewed order, with every item distinct.
+`docs/design/knights-full-order-review-2026-12-29.md` preserves the
+adopted Worthy Knight / conditional Contender / Aether Vial boundaries
+and assigns distinct positions to every previously tied current-list
+creature. It is unreviewed, unimplemented and unvalidated; the tracker
+now counts Knights with the full-order drafts, while the partial
+USER-reviewed rule stays enabled. Next: a default-OFF per-deck arm,
+focused payable/Contender cases and paired current-engine A/B, then
+present the measured complete table for USER review.
