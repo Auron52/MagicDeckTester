@@ -20055,7 +20055,7 @@ static bool BurnBloodFirstEnabled()
 static bool BurnBloodStraightTrialEnabled()
 {
     static const bool on = EnvOn("MTG_BURN_BLOOD_STRAIGHT"); // DEFAULT OFF; isolated straight-Blood-first comparison
-    return on;
+    return heurarm::Flag(heurarm::BURN_BLOOD_STRAIGHT, on);
 }
 
 // The order is read from PARAMS; the NAME is only the final tie-break (CastOrderTotalByName ->
