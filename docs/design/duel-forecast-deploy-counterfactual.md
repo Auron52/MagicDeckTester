@@ -1,6 +1,7 @@
 # Duel forecast: the opponent cannot react to what we deploy this turn (deploy counterfactual)
 
-Status: DESIGN ONLY (set7 fix group `tera`, item 3, 2026-12-28). Not implemented: it is a new counterfactual family
+Status: DESIGN ONLY (set7 fix group `tera`, item 3, 2026-12-28). Set8 evidence, measured options and costs: section 7
+(set8 fix group `floor`, item 2, 2026-12-29). Not implemented: it is a new counterfactual family
 in the development forecast, not a narrow fix. Nothing here is a USER-owned default yet.
 
 ## 1. The defect (set7 Merfolk-Stompy review)
@@ -101,7 +102,7 @@ set8's; `MTG_DUEL_FC_TRACE=1 MTG_NCK_TRACE=1 MTG_DUEL_STOP_AFTER_ROUND=3`)
 
 The forecast Stompy's R3 search reads is EE's own engine playing EE's next three turns, on one determinisation of EE's
 hidden hand per NC-K sample (`MakeForecast` -> `DeterminiseSample`, DuelRunner.cpp), against **Stompy's board as it was
-before Stompy's R3** (Forest(s), Fyndhorn, Mystic, Llanowar: no Worldspine). EE's dealt hands (4 hidden cards + the
+before Stompy's R3** (Forest, Turntimber Symbiosis, Elvish Mystic, Fyndhorn Elves: no Worldspine). EE's dealt hands (4 hidden cards + the
 public Opalescence on top, from Sterling Grove) and its first two forecast turns (k=1 = EE's R3, k=2 = EE's R4):
 
 | sample | dealt hand | k=1 (EE's R3) | k=2 (EE's R4) |
@@ -119,7 +120,7 @@ So:
 
 * **Wave is in the sampled hands**: 2 of 8 (the expected rate: 4 Waves in about 50 unseen cards, 4 dealt, about 29%), and
   four more samples hold a tutor (Sterling Grove, Idyllic Tutor) that can find one.
-* **The forecast does not cast it on R3**: against a board of three mana elves EE's engine spends its R3 on Enchanted
+* **The forecast does not cast it on R3**: against two lands and two mana elves EE's engine spends its R3 on Enchanted
   Evening (5 mana), which is the right play against THAT board. Sample 2 casts the Wave on R4, after Stompy's R4 attack.
 * **The defender model could not apply.** `dueldef::ApplyDefenderAttackerExile` (TurnSolver SimulateCombat, every
   search and rollout combat on a duel side) reads only a Parallax Wave PROJECTION on the defender's board at our
