@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 13:52 UTC. This is the short current-state index for
+Updated 2026-12-29 14:02 UTC. This is the short current-state index for
 [the original handoff](claude-to-codex-handoff-20261228.md), whose historical evidence
 and unresolved requirements remain authoritative. This workflow is **not complete**.
 
@@ -20,7 +20,7 @@ No duplicate global owner, engine launch or shared push. ROOT holds the push lea
 
 ## Running work and exact next transition
 
-**13:52 W3 frozen; canonical full-source build ACTIVE:** W3
+**14:02 canonical full-source build CLOSED PASS; focused unit releases pending:** W3
 commit a75b10d8973055a3430c6c62a6c6e483e168a4b1/source0d6c14dbd35a52cd8d9d2bf0deb8296eafb9bc95
 contains scalar dig rows, all-retained-fan capacity fallback, exact later consumers,
 focused tests and isolated canonical-core test/gi67 targets. Static independent
@@ -34,12 +34,18 @@ backup rehash/ack13:51:05 PASS. ROOT-RELEASEfb4076c2ddd7cb9b105c05bf29761348953d
 released one build only; STARTED13:51:42.991985 at21,262,148KiB available. Native94545,
 completion cell1741 yielded and wait-verified. Runner1674236/start20067748, owned
 build session1674242/start20067947 and guard1674243/start20067947; GUARD.ARMED
-verified. New canonical v9fs build symlink created; configure/build underway. No
-DONE/binary receipt yet. Backup binds these IDs and file markers only. Exact
+verified. Build naturally CLOSED0, native94545/cell1741 collected; command0/guard0,
+all3 exact identities ABSENT. Closure24e9de9cd4b8c75fcb70db2af6c7e988d703da364361ce700c7e94810d43a4d1
+seals23payloads;495inputs/clean HEAD independently reverified. Peak8,084,696KiB,
+minfree13,352,932KiB, ownswap0, no abort. Unitbinary69f553f75943813580ce412306b8d9a95e9c2a93b72f784e0dde387c0089c2a5;
+gi67binarycc8c2d79c248c3956c3775ebd0a0b88eaedc2ff7fa8a1b5f90f920127cf2ea17.
+No executable has run yet. Backup is independently acknowledging500input/4recipe
+unit proposals: default382299a0, eagera97cf78f, unsearched1626aa6e. Run default then
+alternative process arms only after actual PASS; no gi67 release until units pass. Exact
 command from W3: `bash /workspaces/MagicDeckTester/scripts/box_lane.sh --slots 2
 --cap-gb 4 -- taskset -c 20,21 python3 -u /workspaces/MagicDeckTester/build/scratch/codex-triple-dig-lazy-build-20261229/build.py`.
 Cap is2×4=8GiB; two jobs are an explicit RAM-limited compile exception. No engine
-launch in this stage. Unit/default, separate eager-hatch and searched-choice-off
+launch occurred in this build. Unit/default, separate eager-hatch and searched-choice-off
 runners and same-workload patched gi67 are prepared but UNACTIVATED. Each requires
 actual successful build receipt, pinned unchanged inputs and its own ROOT release.
 PRIMARY reference safety --fetch PASS native8798. User benchmark/deck files untouched.
