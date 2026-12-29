@@ -390,5 +390,8 @@ queued for paired d8/b0 replay. An initial replay manifest used the pooled job's
 starting seed with the changed game index; it played different physical games
 and was stopped after the seed error was found. The corrected manifest
 (`build/scratch/cast-order-rules/po-keep-replay2.json`, seeds 7340024 and
-7340126 for gi23 and gi125) is running. The oracle census is still required
-before an adoption recommendation.
+7340126 for gi23 and gi125) ran for 1 h 31 m with both lane workers still on
+the first pair. It was stopped to free the two-core lane for PHANTOM landing
+unit failures; `po-keep-replay2.err` and its partial output are retained. There
+is no corrected-seed depth-8 verdict yet. The oracle census is also still
+required before an adoption recommendation.
