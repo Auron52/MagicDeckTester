@@ -1087,3 +1087,29 @@ TEST_CASE("duel NC K: common fidelity re-scores only the candidates valued shall
         CHECK(nck::t_fsh_nest == 0);
     }
 }
+
+// logs/duel/s8fix-vote.md item f (MTG_NCK_RESCORE_DEEPEN): the deciding-cell re-score asks for a depth beyond its world's
+// own search, and a re-run that cannot change is recognised.
+TEST_CASE("duel NC K: the re-score searches past its world's own depth, and skips a provably identical re-run")
+{
+    // S8__MBurn__EE__02 seq 6: the worlds' own searches reached d2 d2 d1 d1 d1 d1 d2 d2 at play depth 5; world 2's
+    // deciding White cell was searched at d1 and re-scored at d1.
+    const std::vector<int> depths = { 2, 2, 1, 1, 1, 1, 2, 2 };
+    CHECK(nck::RescoreDepth(depths, 2, 5) == 2);   // the deepest world's depth
+    CHECK(nck::RescoreDepth(depths, 0, 5) == 3);   // already the deepest: one more
+    CHECK(nck::RescoreDepth(depths, 0, 2) == 2);   // never past the play depth
+    CHECK(nck::RescoreDepth({ 6, 3, 1 }, 2, 5) == 5);   // the deepest world's depth, capped at the play depth
+    CHECK(nck::RescoreDepth({ 7, 3 }, 0, 5) == 7);      // never shallower than the world's own depth
+    CHECK(nck::RescoreDepth({ 20 }, 0, 30) == 20);      // own depth kept; the cap of 15 never lowers it
+    CHECK(nck::RescoreDepth({ 2, 4 }, 0, 30) == 4);
+    CHECK(nck::RescoreDepth(depths, 8, 5) == 0);        // out of range
+    CHECK(nck::RescoreDepth(depths, -1, 5) == 0);
+    // Identical at another budget: probe committed the asked depth, FIT pass at that depth, budget not exhausted.
+    CHECK(nck::RescoreSameSearch(1, 1, 1, 275, 90000));
+    CHECK_FALSE(nck::RescoreSameSearch(1, 1, 0, 275, 90000));       // no FIT depth recorded (ladder / failed pass)
+    CHECK_FALSE(nck::RescoreSameSearch(3, 2, 2, 8844, 90000));      // probe stopped short (S8__Cyclone__Stompy__01's twin)
+    CHECK_FALSE(nck::RescoreSameSearch(3, 3, 2, 30000, 90000));     // FIT pass shallower than the search
+    CHECK_FALSE(nck::RescoreSameSearch(2, 2, 2, 90000, 90000));     // the budget ran out
+    CHECK_FALSE(nck::RescoreSameSearch(2, 2, 2, 100, 0));           // unlimited: the re-score never runs there
+    CHECK_FALSE(nck::RescoreSameSearch(0, 0, 0, 0, 90000));
+}
