@@ -27,7 +27,9 @@ counts across the batch were 45,552 Wild Growth first, 2,101 payable
 Sprawl-first fallbacks, and 144,429 cases where neither full ordering paid.
 The last category remains under the existing payable-order fallback.
 
-The exact depth-8/unlimited-budget replay of 2HG gi30 is in progress.
+The exact depth-8/unlimited-budget replay of 2HG gi30 tied: both arms
+won on turn 6 with the same play digest. The shipped-setting gain is a
+budget-sensitive decision change, not an exact-order win difference.
 The scoped regression and final oracle census remain to be done after
 the Phantom source baseline lands. This is a USER-reviewed amendment to
 the existing complete order, with validation still in progress.
