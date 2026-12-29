@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 09:20 UTC. This is the short current-state index for
+Updated 2026-12-29 09:29 UTC. This is the short current-state index for
 [the original handoff](claude-to-codex-handoff-20261228.md), whose historical evidence
 and unresolved requirements remain authoritative. This workflow is **not complete**.
 
@@ -57,7 +57,57 @@ separate09:04:11. Backup file-only relay664 verified08:34. Active-session only:
 the host's tested scheduling cannot resume this repository after conversation closure.
 ROOT must keep this turn active and execute dependent stages.
 
-**Current transition (09:14): reviewed Triple retry2 is running.**
+**Current transition (09:29): second Triple partial failed; no third baseline retry.**
+Retry2 aborted09:23:42 under GLOBAL PSI some/full avg10=.18%, both sole reasons.
+At trigger owned3,814,204KiB/ownswap0/free12,727,060KiB/hostswap+11,936KiB.
+All3410guard samples peak4,381,296KiB/minfree12,160,448KiB/maxownswap0.
+Strict completion is125/99/99 with error; no product/profile or baseline adoption.
+Runner/root/guard/analyzer/both watchers naturally closed; ROOT collected all
+native relays1128/1122/progress1134. ROOT-TRIPLE-RETRY2-FAILURE-REVIEW.json
+SHA846e5d9e82a3ac16db1e59ba09b4938929ba2617fe72af706970197c48b65680.
+Copy-only complete preservation under S/failed-attempts/Triple-Triad-retry2-hostPSI-20261229-092342/,
+ARCHIVE25426f9843b1a7b36ac9153e7364e6d679d412a1257751bb2d23f1d77b120ee5:
+55files including31closed run files,15recipes, actual activation/reviews/watch logs.
+Canonical second-attempt paths stay unchanged. Curses remains accepted.
+Both prepared PW proposals are now ineligible after actual retry2 failure; preserve
+their code-only reviews, no actual PW history/archive/deployment/activation/engine.
+Do not launch another identical retry or weaken guards. Review a different resource
+arrangement; no OOM or owned cap/floor/swap breach established. Global PSI is not
+historical cgroup evidence: current cgroup limitsunbounded/events0 do not attribute
+the two global triggers to our workload or exclude its contribution.
+
+ROOT remains active and starts bounded Donate reconstruction in the freed small
+lane, using existing current-source bootstrap PGO without altering W/source/assets:
+`PYTHONDONTWRITEBYTECODE=1 python3 build/scratch/codex-donate-order-reconstruction-20261229/run.py`
+from PRIMARY. Two sequential arms on effective seed81015/gi5,d5b20,T8 with same
+explicit shipped Donate profile/ignore-play-profile; one actualCPU24/lane1/cap4GiB/
+soft2048MiB, MTG_DONATE_CAST_ORDER0 versus1. Fresh free15GiB/PSI0 before launch.
+Exact inputs/commands/processes/logs/DONE go under that directory's run/; this is a
+fresh reconstruction, not exact historical reproduction or full-order adoption.
+ROOT timer1526885/separate2h and backup global-only685 cover ownership; actual
+completion waiter/native/PID recorded immediately after launch. Protected oldPW
+and PRIMARY viewer unchanged. Remaining order repair and all landing gates still owed.
+The two-arm run naturally closed both0 at09:27; current gi5 bothT5. Further pooled
+matrix-targets/ completed12/12 games/rc0 at09:30, all gi0/5/7 d3b10+d5b20 ON/OFF
+paired turns equalT6/T5/T5. No historical-loss reproduction or repair/adoption claim.
+Single CLI logger uses localgi0 labels while SetupGame/spawns correctly get explicit
+globalgi5; batch traces useglobalgi. Brainstorm DRAW log rows include hand-diff/flush
+events and cannot alone establish chronological fresh-library order.
+
+Next bounded diagnostic is NEW `screen.py` in that same reconstruction directory:
+one pooled16job/320game paired screen, seeds81010+94010,20games per job, Std20/1 and
+HG30/2, d3b10/d5b20, cast-order0/1; all traces. Lane2/actualCPU24,25/cap8GiB/
+soft2048MiB, freshfree15GiB/PSI0. Same current-source PGO and pinned shipped Donate
+apparatus; no source/profile/default changes. This is diagnosis, not final validation.
+Actual screen wrapper1598384/start18511024/native63954; ROOT sole completion1179
+yielded/wait-verified, read-only progress1182 verified. Backup file-only690 independently
+binds exact argv/cwd/input/manifest/command/process hashes and watches DONE. First
+completed Std seed81010 d5 pair20/20 each is5.20→5.25; all320 still pending, not a
+verdict. Triple reviewer independently classifies only those40 closed traces; no
+additional engine. ROOT09:33:33 event audited09:34:39 ACTIVE/all4agents/all6exactIDs;
+next10:03:33/separate10:33:33. Backup next09:44:11/separate11:04:11.
+
+**Historical retry2 launch (09:14), superseded by failure above.**
 First attempt FAILED under GLOBAL memory pressure at08:59:09 (some/full avg10=.9%).
 Owned tree490016KiB/swap0/free16,298,156KiB then; all3377samples peak895440KiB,
 minfree14,417,232KiB/maxownSwap0. This is resource-limited partial work, not a completed
