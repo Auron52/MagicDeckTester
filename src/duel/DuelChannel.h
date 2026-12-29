@@ -1124,7 +1124,7 @@ struct Forecast
     // W3-LDF (above): the forecast side's NONTOKEN lands on the starting board (projection numbers) and the lazy
     // set-keyed counterfactual. Empty / null unless "develop_alt" is on.
     std::vector<int> start_lands;
-    // MANA-CREATURE COUNTERFACTUALS (MTG_DUEL_FC_MANA_CF, DEFAULT ON; logs/duel/s8fix-vote.md item 4): the forecast side's
+    // MANA-CREATURE COUNTERFACTUALS (MTG_DUEL_FC_MANA_CF, DEFAULT ON; logs/duel/s8fix-vote.md item d): the forecast side's
     // NONTOKEN mana creatures (CardTemplate::ManaDork) on the starting board. A lookahead line in which one of them is gone
     // (it chump-blocked our attack, our removal hit it) reads the removal counterfactual exactly as a line that removed a
     // land does: the forecast replayed without everything the line removed. Before this the forecast kept casting what

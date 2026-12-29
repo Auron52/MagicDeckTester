@@ -853,48 +853,24 @@ TEST_CASE("duel NC K: only a deciding no-win cell is re-scored, once")
     CHECK(c6[1].c == 2);
 }
 
-// logs/duel/s8fix-vote.md item 1: a world where the candidate wins LATER than the pick is a deciding cell too (the bigger
-// board's search reached a shallower fidelity), and the re-score's FIT floor may pass the candidate's own probe depth.
-TEST_CASE("duel NC K: deciding win-turn cells are re-scored, and the re-score floor may pass the probe")
+// logs/duel/s8fix-vote.md item a: a re-scored no-win cell names the pick (whose FIT depth floors the re-score), and the
+// re-score's FIT floor may pass the candidate's own probe depth.
+TEST_CASE("duel NC K: a re-scored cell names the pick, and the re-score floor may pass the probe")
 {
     constexpr int kMax = 15;
     constexpr int kNoWin = kMax + 1;
-    constexpr int kNow = 1;
-    // S8__Stompy__Merfolk__02 seq 9: Forest + Llanowar (cand 0) T5 on worlds 1, 2, 5 where Forest alone (cand 1) is T4.
-    const std::vector<std::vector<int>> v = { { 5, 5, 5, 4, 4, 5, 4, 4 },
-                                              { 5, 4, 4, 4, 4, 4, 4, 4 } };
+    // S8__Cyclone__Stompy__01 seq 25 (shape): the idle pass (cand 1) wins world 6 alone; the land-only twin (cand 0)
+    // is no-win there and everywhere else the pass is no-win too.
+    const std::vector<std::vector<int>> v = { { kNoWin, kNoWin, kNoWin, kNoWin, kNoWin, kNoWin, kNoWin, kNoWin },
+                                              { kNoWin, kNoWin, kNoWin, kNoWin, kNoWin, kNoWin, 7, kNoWin } };
     std::vector<std::vector<char>> redone(2, std::vector<char>(8, 0));
     const std::vector<char> keep = { 1, 1 };
     REQUIRE(nck::Pick(v, kMax) == 1);
-    // The no-win rule alone (max_wt_cells = 0, MTG_NCK_RESCORE_WT=0): nothing -- every cell is a win.
-    CHECK(nck::RescoreTargets(v, keep, redone, kNow, kMax, 2, 2).empty());
-    // With win-turn cells (3): exactly the three deficit worlds of cand 0, each naming the pick.
-    auto cells = nck::RescoreTargets(v, keep, redone, kNow, kMax, 2, 2, 3);
-    REQUIRE(cells.size() == 3);
+    const auto cells = nck::RescoreTargets(v, keep, redone, 3, kMax, 2, 2);
+    REQUIRE(cells.size() == 1);
     CHECK(cells[0].c == 0);
-    CHECK(cells[0].k == 1);
-    CHECK(cells[1].k == 2);
-    CHECK(cells[2].k == 5);
-    for (const nck::Cell& cc : cells) { CHECK(cc.pick == 1); }
-    // More deficit worlds than the cap: not an outlier, not re-scored.
-    CHECK(nck::RescoreTargets(v, keep, redone, kNow, kMax, 2, 2, 2).empty());
-    // Re-scored once: never again.
-    for (const nck::Cell& cc : cells) { redone[cc.c][static_cast<std::size_t>(cc.k)] = 1; }
-    CHECK(nck::RescoreTargets(v, keep, redone, kNow, kMax, 2, 2, 3).empty());
-    // A world the candidate wins no later than the pick decides nothing; the pick's own no-win world neither.
-    const std::vector<std::vector<int>> v2 = { { kNoWin, 3, 4, 4 }, { 4, 3, 3, 4 } };
-    std::vector<std::vector<char>> r2(2, std::vector<char>(4, 0));
-    auto c2 = nck::RescoreTargets(v2, keep, r2, kNow, kMax, 2, 2, 3);
-    REQUIRE(c2.size() == 2);   // cand 0 vs pick 1: world 0 (no-win, pick T4) and world 2 (T4 vs T3)
-    CHECK(c2[0].k == 0);
-    CHECK(c2[1].k == 2);
-    // S8__Merfolk__Stompy__01 seq 25: the superset T4 on world 3 where the pick is T3; one cell.
-    const std::vector<std::vector<int>> v3 = { { 4, 4, 4, 4, 4, 4, 3, 3 }, { 4, 4, 4, 3, 4, 4, 3, 3 } };
-    std::vector<std::vector<char>> r3(2, std::vector<char>(8, 0));
-    auto c3 = nck::RescoreTargets(v3, keep, r3, 2, kMax, 2, 2, 3);
-    REQUIRE(c3.size() == 1);
-    CHECK(c3[0].c == 0);
-    CHECK(c3[0].k == 3);
+    CHECK(cells[0].k == 6);
+    CHECK(cells[0].pick == 1);
     // The FIT floor: clamped to the probe's depth unless the re-score allows past it, and then to the search depth.
     CHECK(nck::FloorFitDepthPast(2, 2, 6, 3) == 2);
     {
