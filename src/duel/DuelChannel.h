@@ -378,6 +378,14 @@ struct LeafScore
     }
 };
 bool LeafExposureOn();   // MTG_DUEL_LEAF_EXPOSURE (DEFAULT OFF)
+// S8 stompy item 1: THE RACE CLOCK HORIZON (MTG_DUEL_LEAF_CLOCK_HORIZON = N, a numeric valuation setting, DEFAULT 0 =
+// off; set8 S8__Stompy__MBurn__00 / S8__MBurn__Stompy__00 seq 22). With N > 0, in the leaves that get the defender's
+// provider (block, Wave and defender-choice searches), each side's race clock past N of the attacker's turns reads N + 1
+// (tier and both clocks): two races that neither side finishes within N tie there and the board decides. The race is a
+// static board, so "dead in 16 turns" against "dead in 15" is not a difference the game can realise; it outranked the
+// defender's only mana creature. LeafClockHorizon() = the setting (t_leaf_clock_horizon >= 0 overrides it: unit tests).
+int LeafClockHorizon();
+inline thread_local int t_leaf_clock_horizon = -1;
 LeafScore DefenderLeaf(const GameState& s, const DecisionProvider* defender_provider = nullptr);
 // S8 THE SURVIVAL STAGE (SearchBlocks at a finite budget; set8 S8__Merfolk__Stompy__01 seq 54): `cands` (an
 // EnumerateDeclarations pool, fewest blockers first, the rule's declaration at `rule_at` or -1) is cut to kEnumerateCap
