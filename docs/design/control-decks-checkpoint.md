@@ -1703,3 +1703,27 @@ OPEN USER QUESTIONS (defaults in force)
 - NEXT: set9 done -> 10 Opus pairing reviewers + lazyfc identity (4 lzoff pairs) + slow re-rank (S9 per-game CPU is HIGHER
   than set8's: EE/Stompy 5330 vs 1747 CPU-s -- check whether that is deals or int13c). eefov final -> fold -> int13d2.
   abd1 done -> per-arm paired win table + CPU, review divergent games (X-3b).
+
+## 2026-12-29 ~21:30Z -- eefov folded (int13d2 built), set9 reviewed (9/10), s9fix round RUNNING
+
+- **wip/ctl-int13 tip e5f3cc098** (pushed) = int13d1 + s8fix-eefov (240da69ed resolved via build/scratch/int13d_sim *.res;
+  f2986539d; 16a6a8848). New defaults ON: MTG_DUEL_NC_KEEPCOND_SORTED (sampling fix; broad duel drift),
+  MTG_DUEL_FC_ALT_ANIMATED, MTG_EE_WAVE_ATTACK_BACK. OFF lever MTG_DUEL_LEAF_CYCLE_FOV (needs EE-Cyclone A/B).
+- burst int13d1: build=0 test=0. burst int13d2: build=0, test phase running. int13d2 binary FROZEN at
+  build/scratch/duel/int13d2/{mtg.kab,cards.json,HEAD.txt}.
+- **abd1** (int13d1): first launch aborted at its 14 GB RSS cap (rc=137, 20:48Z; 12 games streamed; LPT put all 6 arms'
+  EE-Cyclone games in flight together). RELAUNCHED 20:49Z with MTG_RSS_CAP_GB=24 (--resume). Waiter on 23-abd1.DONE.
+- **lazyfc identity PASSED**: 4/4 lzoff digests equal; fc_made(on)==fc_read(off) every half-turn. Saving small (~8/56
+  forecasts unread per game; cpu -24%/-1.5%/+1.5%/-5.8%).
+- **SLOW: Merfolk own-turn search 10-150x on int13c** (S8 vs R13 Stompy__Merfolk__00 r2 B 7 s -> 1,131 s; NC-K agree0 8->7,
+  cands 12, extra_units 1.93M). Agent slow-merfolk running (logs/duel/slow-merfolk-nck.md, <=5 lane replays).
+  Other: S9__Stompy__Cyclone__01 Cyclone r1 forecast 51 min (dev_ms 3,070,509). Overall R13 vs S8 cpu x1.21.
+- **set9 reviews** logs/duel/set9-review/<Pairing>.md: 9 done; Cyclone-EE waits for S9__Cyclone__EE__01 (still running).
+- **s9fix round** (FIX-BRIEF logs/duel/set9-review/FIX-BRIEF.md; base origin/wip/ctl-int13 e5f3cc098; <=3 lane replays each):
+  rules (Image-Ulamog trigger, Sink vs Wave bounce, Rift Bolt self-face, O-Ring+FoV same target, Terastodon response,
+  Seas double target), life2 (twin rule gaps: Wild Growth key, dig lands, pass root, Sink land, Grove upkeep payment,
+  Exploration Garden, double Grove, T1 Vents), vote2 (POSSIBLE GREEDY no-win fallback S9__EE__Merfolk__00 seq 38;
+  full-line idle -1; unpayable Song; noisy win-turn tie drops land; land-only optimistic bound/main2), deck (fading
+  Wave held; Stompy mana-creature blocks; Merfolk free attackers; Burn vs EE lock; Craterhoof into Image; cycler data).
+- NEXT: fold s9fix-* + slow-merfolk -> int13e; Cyclone-EE review when set9 ends; abd1 table; next A/B adds
+  MTG_DUEL_LANDHATE_NEED, MTG_DUEL_LEAF_CYCLE_FOV, burn-alone/H6-alone if burnh6 moves.
