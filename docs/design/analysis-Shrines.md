@@ -177,6 +177,16 @@ The **pre-order** pooled suite cost gate completed 14/14 jobs (`logs/shrines/cos
 
 GitHub Actions run `52414463421` on the Aura-fix commit `0d45fe6ed` passed the Release build, full `ctest` unit target (`mtg-test`), and viewer checks. Later landing commits added the reviewed Shrines order and its payable-order test; that source still needs a new full unit/CI gate. The local focused Apex regression passed 1/1 case and 37/37 assertions, and the pre-order Shrines subset passed 254/254 cases; scenarios passed 877/877. The post-order Release engine build and scenario suite passed 877/877 (`logs/shrines/scenarios18.log`). Its focused order tests passed 2/2 cases, 68/68 assertions. The first complete focused subset exposed three failures (253/256 cases, 44,908/44,931 assertions): two stale Sprawl-first test expectations and one real ordinal coupling in bucket bottoming (`logs/shrines/unit18-focus-run.log`). `shrineshed::IdOf` cast the new order rank into an enum still numbered Sprawl before Growth; fixing the enum and preserving the separate cast-dominance spare-card ranking is landing commit `9b01532ac`. On the rebuilt Release binary, all three affected cases pass separately (bucket 3,287/3,287 assertions, rank 130/130, rescue 381/381); the complete focused rerun also passed **256/256 cases and 44,931/44,931 assertions** (`logs/shrines/unit19-full.log`, rc0). The full `mtg-test` build remains in progress. The own-death mutation check against the saved pre-fix archive fails the new test as intended (1 case, 4 failed assertions), while the current subset passes it (`logs/shrines/mutant17/owndeath_run.log`). The fold and Shattered Heights mutation check also failed both targeted tests as intended (2 cases, 4/246 assertions failed; `logs/shrines/mutant17/fold_heights_build.log`). The pre-order Shrines subset passes both.
 
+## Current-source Codex-play sweep (in progress, 2026-12-29)
+
+Same-type Codex players benchmarked shipped depth 5 / budget 20, then drove distinct external-play seeds against the current source. The first three completed games have no verified legality or state-transition flags; 9403 and 9405 are in progress. These are correctness checks, not a performance sample.
+
+| Seed | Search win | Codex win | Flags | Choices |
+|---|---:|---:|---|---|
+| 9401 | T7 | T8 | none | `1,0,1,0,0,0,0,0,2,0,0,0,2,3,0,0,0,-1,0,2,36,1,0,0,0,2,6,1,0,0,0,0,7,0,1,-1,-1,0,0,0,0,2` |
+| 9402 | T9 | T9 | none | `0,0,1,6,5,2,-1,-1,0,0,2,-1,-1,0,1,-1,-1,0,-1,-1,0,-1,-1,0,-1,-1,0,4,10,0,-1,-1,0,4,114,11,-1,-1,0,0,1,0,0,0` |
+| 9404 | T14 | T14 | none | `1,0,1,1,-1,-1,6,-1,-1,2,1,2,-1,-1,1,0,-1,-1,0,-1,-1,0,0,-1,-1,0,-1,-1,0,1,0,-1,-1,0,3,-1,-1,0,-1,-1,0,19,-1,-1,0,124,-1,-1,0,155,-1,-1,0` |
+
 ## Claude-play sweep
 - commit: `6abbc212b`
 - seeds: 9101-9116 games: 16
