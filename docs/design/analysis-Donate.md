@@ -126,23 +126,48 @@ games: both arms winT6/T5/T5 at d3b10 and d5b20. This is a fresh reconstruction,
 not proof that an unavailable historical trace was wrong. Logs and exact inputs:
 `build/scratch/codex-donate-order-reconstruction-20261229/{run,matrix-targets}/`.
 
-A larger paired Standard/2HG screen is running in that directory's `paired-screen/`;
-its whole result remains pending. Its first closed seed81010 Standard d5b20 pair
-has20/20 wins per arm, average5.20→5.25. The sole slower game is gi14, T6→T7;
+A larger paired Standard/2HG screen completed in that directory's `paired-screen/`:
+16 jobs/320 games, two seeds,20 games per arm and d3b10/d5b20, T8. ROOT validated
+every unique trace's seed/index/result, all16 result rows and all8 pinned inputs.
+RESULTS.json SHA4c9fa1c559c904f37931c123bfab33bb6676a207fb05aded456eed9dc0e2dcd8.
+The seed81010 Standard d5b20 pair has20/20 wins per arm, average5.20→5.25.
+Its sole slower game is gi14, T6→T7;
 all20 paired opening hands/mulligan sequences match. First divergence is T1:
 after the same untapped Watery Grave, the generic arm casts Brainstorm#5 and the
 draft waits. Neither arm casts Probe anywhere in this game. The first Brainstorm
 return pair matches, merely a turn later. This is a current cast-versus-wait
 target, not evidence for swapping Probe and Brainstorm or a condemnation repair.
-Next: targeted larger-budget/unbounded recovery and decision trajectory evidence
-to explain the T1 wait; full-order repair and held-out validation remain owed.
+The same loss occurs at d3b10. A second distinct slower Standard game is effective
+seed94026/gi16, T7→T8 at both depths. Its first difference is T1 Ponder's returned
+order: both draw Donate#14, generic keeps[14,19,51] versus draft[14,51,19], with
+#19 Flooded Strand and #51 Thoughtseize. Both slower hands have matching opening
+hands and mulligan sequences. Neither observed difference yet establishes the
+responsible provider rule, budget effect or execution defect.
+
+| seed / format | d3 generic→draft | d5 generic→draft |
+| --- | --- | --- |
+|81010 / Std|5.20→5.25|5.20→5.25|
+|94010 / Std|5.25→5.20|5.25→5.25|
+|81010 / 2HG|7.20→7.20|7.15→7.15|
+|94010 / 2HG|7.15→7.15|7.10→7.10|
+
+Draft gains occur at seed94020/gi10 T6→T5 at both depths and94024/gi14 T6→T5 at
+d3. All80 paired HG comparisons have unchanged win turns; one opening/mulligan
+pair differs at each HG depth, so equal averages are not proof of equal policies.
+This is a diagnostic sample, not held-out adoption evidence or a repaired order.
+
+ROOT launched `recovery.py` at09:56 UTC with16 single-game jobs covering both slower
+targets, both orders, d5b20/b80/b320/d8b0, all full traces and seed81024 trajectories.
+ActualCPU24,25/lane2/per-slotcap4→engine8GiB/soft2048; exact manifests and process
+receipts under `screen-recoveries/`. Completion and interpretation pending.
+Full-order repair, held-out validation and complete USER review remain owed.
 
 Independent40-trace review `codex-donate-completed-pair-review-20261229/ACTUAL-PAIR.md`
 SHA d726c4cdf28aa7dbcb93b7416ae73bb61961257b620e2b9c38679c385bcc3ac6;
 read with `ADDENDUM.md` SHA10c777cec8faf790844979ab2ef56a466dd563a8236298308ebf8673963b57f5.
 The addendum withdraws the note's resource-prose error: lane2 ×4GiB per slot is
-the actual8GiB engine cap, explicitly confirmed in stderr. Whole-pool results are
-not yet accepted. No source, shipped default or profile changed.
+the actual8GiB engine cap, explicitly confirmed in stderr. No source, shipped
+default or profile changed.
 
 ## User rulings (verbatim where available)
 

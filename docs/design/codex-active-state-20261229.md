@@ -20,6 +20,23 @@ No duplicate global owner, engine launch or shared push. ROOT holds the push lea
 
 ## Running work and exact next transition
 
+**09:56 Donate transition:** screen naturally closed returncode0/16jobs/320games;
+ROOT collected native1179 and progress1182. Strict inspector passed all320 unique
+traces/seed-index-results/16 rows/8inputpins. RESULTS.json SHA
+4c9fa1c559c904f37931c123bfab33bb6676a207fb05aded456eed9dc0e2dcd8.
+Distinct slower Std81024/gi14 T6→7 and94026/gi16 T7→8 at both depths. Gains94020/gi10
+both depths and94024/gi14 d3. All80 paired HG comparisons have identical win turns;
+one HG opening/mulligan pair differs at each depth, so do not claim all160 openings
+identical. ROOT now launches prepared recovery.py after fresh RAM/PSI/closure check:
+16single-game jobs/both slower targets/both orders/d5b20,b80,b320,d8b0; actualCPU24,25,
+lane2/per-slotcap4→engine8GiB/soft2048. Full trace/trajectory81024, same pinned shipped
+apparatus, no source/profile/default changes. Actual recovery wrapper1603676/start
+18654796/native29244, child1603680; ROOT sole completion1218 yielded/wait-verified.
+Backup file-only694 verified09:57:31 binds exact identity/input/manifest/command/DONE;
+process receiptSHA5da7714eacabacc775925ec88d3228430c3ab4a2217c6c9a49447cccd3fe1fe8.
+ROOT's existing ownership30min/separate2h timer remains active for this stage;
+active-session-only completion/backup will be verified immediately after launch.
+
 **09:53 current action:** ROOT remains active and owns Donate paired-screen completion
 native relay1179 (underlying63954, wrapper1598384/start18511024); no other native
 consumer. Read-only progress1182 and backup file-only692 cover that screen. At09:51
