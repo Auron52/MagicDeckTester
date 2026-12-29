@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 12:22 UTC. This is the short current-state index for
+Updated 2026-12-29 12:30 UTC. This is the short current-state index for
 [the original handoff](claude-to-codex-handoff-20261228.md), whose historical evidence
 and unresolved requirements remain authoritative. This workflow is **not complete**.
 
@@ -19,6 +19,54 @@ engine HOLD after completing development play/replay; its formal gate remains op
 No duplicate global owner, engine launch or shared push. ROOT holds the push lease.
 
 ## Running work and exact next transition
+
+**12:30 A5 FAILED/CLOSED/PRESERVED; exact memory diagnosis next, no blind retry:**
+Actual12:24:15.851627 RESOURCE.ABORT was solely ownsessionRSS+swap>=8GiB:
+8,404,572KiB (analyzer8,383,020+driver21,552), ownswap0, free8,166,592KiB,
+PSI.68/.68 normal, maxhostswapgrowth24,948KiB. StrictDONEdriver125/product99/
+identity99; no accepted profile/full1000 product. Dispatched68, in-flightgi67.
+All nine captured A5 PID/start identities closed, monitor1622207 also absent
+(no captured monitor starttime, never invented). ROOT1375/1378 collected failure.
+Completion waiter independently failed OSError12/Cannot allocate memory at12:24:08;
+status watcher correctly reported typed failure12:24:30. No source/allocation edit,
+retry, formal success or PW successor eligibility. OldPW738193/738218 and original
+viewer749450/start10229910 remain live/untouched. Global ownership/status timers
+remain; A5's completed watch/completion pair is closed, not active coverage.
+Sealed COPY, originals unchanged: `codex-triple-attempt5-failure-preservation-20261229/`
+PRESERVATION09deca7f42a31ce4f80336b931b13c9380abd449748bbc6be4bc7419a3df2eab,
+COMPLETEa1321ffaafbec8f44c05f1fbf8ab7270246c2ad22a82deca2560200638392c25.
+All73payloads rehashed equal to originals. ROOT-CLOSURE-REVIEW explicitly separates
+nine A5 identities from three already-closed D4 identities included via old top-level
+receipts. Preserved failed evidence must not be reclassified as successful Stage4.
+Independent Triple review: final burst~0.393GiB→8.015GiB within30s; earlier4.35GiB
+peak was released. This supports a within-game burst, not a demonstrated whole-run
+leak; exact allocator/phase/site unobserved. Soft2048 sizes caches, not totalRSS;
+admission cannot constrain an already-running sole game. Larger cap alone could
+hit floor6GiB; unknown actual peak, no fit guarantee. SamplesSHA
+b5dec60e06907067b59539e975aec8a0c8357fab1c5022cff6c908c7c1ef87f7.
+Curses source receipt `codex-triple-analyzer-gi67-memory-source-review-curses-20261229/`
+e1b3bb4e6cb2782e1aa41559b43230eaf08284fe301d3de83f99f5cb96642177:
+original staged deck/no variant, SetupGame seed23261297/game_index67, default
+static TwoDrop profile, d5/b20/T8, postcombat via DeckUsesSecondMain; no learned/value
+sidecars. Ordinary mtg CLI adds opponent spawns absent from analyzer RunForRecords,
+so do not claim an ordinary CLI replay is exact. Next design/review bounded harness
+for the same SetupGame+AI+RunGame path and observe allocation/phase; fresh gi67 may
+differ from a reused AI/allocator after0..66. Avoid census flags that disable lazy.
+No new engine/build has been authorized/released from this diagnosis. ROOT continues
+same ACTIVE objective; source/frozen receipts and prior failed history remain intact.
+Backup closure-aware relay782 verified12:24:56, nextaudit12:44:11/separate13:04:11.
+Curses12:22audit verified, next12:42/separate12:59. ROOT next12:33:33 ownership AND
+separate two-hour audit. Active-session guarantee only; no closed-host wake promise.
+
+**12:23 upkeep UI fix LANDED/PUSHED:** commit09b3c45a78 onPRIMARY pushed successfully
+to `origin/wip/cantrips-ckpt-20261228` (native60470 closed0). Reference scan --fetch
+native8422 PASS: all new/modified refs protected on origin/autosave. User-facing
+result delivered: Plan upkeep per deck, default off except Firebreathing/Braid,
+board plans when enabled; refresh before next game because reload loses unfinished
+browser state. Burn was always present/profiled; case-only fixture mismatch corrected,
+real Burn16/Goblins29 + TH16/DS17 scenario Undo checks PASS; focused final upkeep and
+real Cantrips flow PASS. No server restart/user game reload/source/profile mutation.
+This completed UI request does not complete the overall deck-landings goal.
 
 **12:22 USER upkeep fix validated, ready to commit/push:** Final focused upkeep
 check PASS12:15 (board plans/targets, non-Braid mana actions, deck preferences,
