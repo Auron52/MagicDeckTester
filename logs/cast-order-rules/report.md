@@ -769,3 +769,16 @@ now counts Knights with the full-order drafts, while the partial
 USER-reviewed rule stays enabled. Next: a default-OFF per-deck arm,
 focused payable/Contender cases and paired current-engine A/B, then
 present the measured complete table for USER review.
+
+## 25. Minotaur: complete current main-deck draft
+
+The current main deck has 12 distinct nonland cards; Boros
+Strike-Captain is sideboard only and therefore does not affect its
+goldfish order. The October draft correctly identified the three
+important cast dependencies (Ragemonger, Sethron, Fanatic) but left the
+remaining bodies tied. `docs/design/minotaur-order-review-2026-12-29.md`
+now proposes a distinct position for every current main-deck card,
+Gnarled Scarhide's bestow mode and the non-mana combat activations. It
+retains cheap-first among the otherwise tied bodies and puts Fanatic
+after every red devotion source. This is an unreviewed, unimplemented,
+unvalidated proposal; measure a default-OFF arm before USER review.
