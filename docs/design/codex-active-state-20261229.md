@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 17:26 UTC. This is the current handoff; work is **not complete**.
+Updated 2026-12-29 17:31 UTC. This is the current handoff; work is **not complete**.
 The [original handoff](claude-to-codex-handoff-20261228.md) and the preserved
 [full dated history](codex-active-state-history-20261229-1502.md) retain all prior
 evidence and rulings. Historical PASS is never current-source PASS.
@@ -71,8 +71,36 @@ ROOT independent review required. No all-/proc visibility claim: unrelated prote
 FD metadata may be inaccessible. ROOT then constructs a NEW scope, freshly captures
 inputs/resources/preview, verifies three watchers+completion waiter and launches.
 
-Exact NEXT ACTION: finish/review this small controller revision and launch the NEW
-ordinary bootstrap PGO. No C++ changes or repeated unit/gi67 runs are needed.
+NEW controller sealed PREPARATION
+`5e1334634dd5551897850f5b1264bf92ab27c0c5fb0a90141f6515916c96523b`:64 artifacts,
+14 bounded actual flock/lifecycle checks PASS,12 exact fixture role IDs independently
+closed; extra dummy children waited by fixture actor (individual identities NotObserved).
+ROOT read full helper/run diff/fixtures/README and independently verified all64 hashes.
+Only helper+runner differ; remaining9 recipes unchanged. No resource-policy changes.
+
+NEW actual scope `build/scratch/codex-w3-source-bootstrap-pgo-longtail-20261229/`
+freshly captured4298code/511decks/1101external/1541dependency/36evidence/21closedIDs.
+Pins22329a6906d3ef0f019a3611cd964543a2f6786f4a0bf8a4275bc5d672c9f0f2;
+acceptancebcac748ecefa6c9afea59288ffe861136c6a6504b55ab2fb7ca4920a75662cc2.
+Exact fresh three-role/FD9/dev+inode/descendant/script+manifest+deck+profile proof
+277594c07ec45d6e2909f341ef02b0e22c00c77733f4b8ed2075323cc75cc4fe;
+ROOT review0cbbd33b331b85e06a6faa49e3a9907f5d1188f0422c151c73da836ebf61234f.
+Actual lease preflight PASS. Fresh available21442284KiB, same maximum32workers/
+compile2/cap14GiB/fresh16GiB/floor6GiB/soft2048/R3/no-fit-claim. Config
+2a8ec65e87f8bdb3d084677996c68a1e331bdd4df1094be04d11a03f9eee2e0a.
+Actual canonical noarg receipt capture native99397 collected0; preview newly generated
+424jobs/11068games, raw47fdf2cca7b0ca7f4b31698044eaefcedc47a461846c8783c7abeee66344f96f.
+Frozen6378ba33b8073edbb558a25585833803df9f4dbbbdf5e5135a58699cd078aab7;
+activationc162b2e1935f5cf6d2c6477f52b7311abde9488fc68661cb8a7d50159b9016d3.
+Three verified armed watchers1723599/1723600/1723601 allstart21381552, modes
+ownership30/status2h/completion. Actual launcher1723614/start21382125, native18254,
+completioncell2218 VERIFIED running; ROOT sole native consumer. Initial exact-tail
+mode recorded, frozen recheck active before STARTED at17:31; no ABORT. Backup sent
+scope/IDs/markers for read-only relay. Keep all11 captured recipes/inputs immutable.
+
+Exact NEXT ACTION: monitor actual ordinary bootstrap PGO through compile/training/
+LTO/verification; inspect real result/resource/complete canonical training and close
+all exact IDs. No C++ changes or repeated unit/gi67 runs are needed.
 Then actual Stage4 -> three profile adoption -> second ordinary final-profile PGO
 -> one amended formal pool and remaining landing gates. No formal stage has run.
 
