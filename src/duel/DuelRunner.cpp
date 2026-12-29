@@ -3312,6 +3312,14 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
             info->demoted = er.demoted;
             info->best_score = er.best_score;
             info->pass_score = er.pass_score;
+            // LOG ONLY: the decider's best candidate other than pass (Y maximises, X minimises; ties: the earlier).
+            info->has_alt = false;
+            for (std::size_t k = 1; k < er.vals.size(); ++k)
+            {
+                const FovScore& v = er.vals[k];
+                if (!info->has_alt || (dec == 1 ? info->alt_score < v : v < info->alt_score))
+                { info->alt_score = v; info->has_alt = true; }
+            }
         }
         return er.best;
     };
@@ -3377,7 +3385,10 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
                           // here is a window where the loop was live and the responder held.
                           + (std::any_of(menu.begin(), menu.end(), [](const Option& o) { return o.wins_ties; })
                                  ? " tie-winner-offered" : "")
-                          + " keys " + KeysOf(res.pass_score) + "->" + KeysOf(res.best_score) + "]");
+                          + " keys " + KeysOf(res.pass_score) + "->" + KeysOf(res.best_score)
+                          // LOG ONLY: what a pass passed over (the best other candidate's keys), so a pass no longer
+                          // reads as a tie with the option (set8 review G3 seq 29).
+                          + (res.y == 0 && res.has_alt ? " best-alt " + KeysOf(res.alt_score) : std::string()) + "]");
         // W3-R3 census line (log only, and only with the census on: the existing logs stay byte-identical).
         if (duelcensus::Enabled())
         {
