@@ -138,6 +138,8 @@
 
 - At 08:42 UTC the first cost gate attempt was interrupted (SIGINT to process group `1926582`) during its regression unit-target build: `regression.sh` defaulted to 12 compiler jobs, consumed nearly all 10 GB RAM and 4.6 GB swap, and progressed only 16/34 objects after about 10 minutes. No cost batch had started. All its compiler processes exited and memory recovered. The gate was restarted under the heavy lock with `MTG_BUILD_JOBS=2 MTG_PGO=0`: shell PID `1931074`, session `71784`, log `shrines-land/logs/shrines/cost17b.log`, completion waiter session `56246`; this is the sole current heavy job. The landing network-static ledger commit `c051c5cf8` and perf handoff commit `7c9d39e38` are local; two landing push attempts failed because `github.com` DNS did not resolve, so retry later. Standby was notified.
 
+- At 08:45 UTC the two-job cost-gate build and regression unit target completed; the pooled engine batch is active as PID `1931452` (`test/logs/regression/batch.log`, manifest 14 jobs/2,464 games including Shrines and Hinata). Memory is stable with over 7 GB available. DNS recovered; landing ledger commit `c051c5cf8` and perf handoff commit `b92265030` are pushed to their respective wip branches. Next inspect the cost verdict, then choose performance work if over 0.65 real-ms; keep-rule and bucket amendments are still unadopted.
+
 From the Claude session that analysed Cipher, Panglacial Ramp and Shrines. Written 20:20 UTC. Everything that session was running
 is stopped. Read `CLAUDE.md` first; its rules apply to you too.
 
