@@ -3,7 +3,7 @@
 ## Codex takeover — 2026-12-28
 
 - Active owner: Codex `/root`, conversation `01a2be46-8058-7091-9a4a-e610d6d5c9d0`; objective is the full remaining workflow below. Concrete Codex goal created and active.
-- Stage: verified the inherited state; reading authoritative workflows before restarting unfinished validation. PRIMARY remains on `primary/phase-1-2-20261228`; existing changes to `test/ref_bench.json` and untracked `decks/Curses/`, `decks/Planeswalkers/`, `build.lock`, `run4.pid` are not owned by this takeover and must be preserved.
+- Current checkpoint (2026-12-29 00:26 UTC): PRIMARY viewer engine refreshed; combined r6 validation closed with one classified scheduling-dependent fixture failure; shared native-probe fix and both fixture repairs integrated into candidate ec9d10a70. Fresh r7 rebuild/validation is next. The goal remains active and the deck landings, formal gates and post-landing work remain unfinished. Historical takeover stage: verified the inherited state and read authoritative workflows. PRIMARY remains on `primary/phase-1-2-20261228`; existing changes to `test/ref_bench.json` and untracked `decks/Curses/`, `decks/Planeswalkers/`, `build.lock`, `run4.pid` are not owned by this takeover and must be preserved.
 - Confirmed alive: Planeswalkers Stage 4 python PID **738193**, engine PID **738218**; viewer PID **749450**. Stage 4 latest completed card-score index observed: **676**; no completion marker yet. Output paths and exact inherited commands remain in §2.
 - Next actions: finish reading applicable skills; restart PW build2 and Curses chain4 after checking locks/resources and their scripts; run the corresponding tests and continue each stream in §3. Do not duplicate or interrupt Stage 4.
 - Continuity VERIFIED for active turns: `/root/continuity_backup` confirmed filesystem/shell access and its yielded 30-minute ownership timer (agent cell 2), covering root, Curses and Coin. First standby lacked tools and was replaced. Root watcher cell **8**, shell session **25579**, checks Stage 4 PID/marker every 30 seconds, emits ownership/progress notifications every 30 minutes and independent status notifications every two hours. None is proven to survive a closed conversation; keep the owner turn active.
@@ -1016,3 +1016,71 @@ boundary; delegates all strict component played/gi/horizon/aggregate checks agai
 standby final read-only review has no remaining concrete blocking finding. Immutable Curses2338
 unchanged. Activation must hash this wrapper, generic dependency and full intended component
 manifests/inventories/settings/counts before ONE pooled10050-game run. No engine was launched.
+
+### Merged candidate and fresh r7 ownership, 00:26 UTC Dec29
+
+The frozen r6 run finished with `curses=0 landwipe=0 focused=0 full=1 scenarios=0 identity=0 binaries=0`.
+Full units: **5930/5931 cases passed**, 4,108,789/4,108,790 assertions. Its sole failure was
+`test_tier2_overflow.cpp:116`, expected refused>0 but observed0. All21 positive scenarios and the
+expected Triple negative control passed. All5 binary/source guards passed. Keep the full failed
+receipt: it is not a full-suite PASS. Unit peak1,544,900KiB, wall1562.39s on the contended single CPU.
+Watcher1412384 observed completion00:17:47 and closed; wrapper1412586/native60004 ended.
+
+The concurrency test assumed simultaneous pressure without synchronization. Each store can hold
+only51,800bytes before clearing, below the64KiB budget, so serialized one-CPU scheduling need not
+refuse. Fixture-only PRIMARY commit **a40108a67** adds a one-shot `std::latch` before the first clear:
+all8 stores complete seven spills first (414,400bytes attempted), guaranteeing refusal while
+retaining all budget/peak/destructor assertions and the original50-round workload. No engine change.
+Independent standby review confirms the proof and C++20 compatibility; the corrected target still
+must be rebuilt and run, including one-CPU verification.
+
+Combined candidate is clean at **ec9d10a7090b6200b365e3e5d3d9517af6396430**, source tree
+**037644499a78f317b5d940a61ad9590905fc5641**. Commits: shareda11 mergefad306aff; Curses Windows
+renameff2d5b64e; latch fixturef99c18238; strict leaf parserec9d10a70 (PRIMARY7158cff8f).
+HeuristicArm's only source conflict uses the prechecked union: all1249 prior mappings unchanged,
+three shared slots appended identically,1252 unique slots/names. Curses handoff conflict resolved
+to its owner's latestca47e5e23 document, preserving historical evidence rather than stale snapshots.
+Line-retention audit covers all10,264 private added source lines across29 files; this complements
+independent semantic review, not a behavior proof. Standby checked exact shared native helper,
+Triple pin_flat/action_pool moves and PW provider compaction; no merge-loss finding. Curses owner
+is also reviewing the union read-only. No shared-branch push or landing occurred.
+
+Fresh r7 recipes: `build/scratch/codex-decks-candidate-20261229-r7/`. The frozen previous-validation
+receipt explicitly classifies the sole r6 fixture failure and hashes its log and exact fixed test;
+this replaces the obsolete previous-PASS prerequisite. It does not weaken the **fresh r7 full-PASS**
+requirement. Focused r7 selection includes tier2 overflow. ROOT owns source/build/validation;
+continuity_backup179 covers it, next audit00:44UTC. Use canonical build with common build lock,
+staged heavy1/normal4 only at fresh>=10GiB, otherwise lane2/cap3/jobs2, plus30s RAM/oldPW monitor.
+Dedicated30min/separate2h timer and PID completion waiter will be verified before launch and PIDs
+appended. Preserve inherited PW738218, viewer749450 and mechanical audit1300244 unchanged.
+
+PRIMARY refresh finished **build=0 identity=0 http=0**, HTTP200, viewer cwd PRIMARY. Final engine
+SHA2560f61dd0e72c1efa17174f9b7df0cf4e141c51cebfc8d219a7068714eab05dcc5, source2bd7bfce.
+Timer1455824 and root563 closed normally after completion; the server was not restarted.
+
+PGO r1 remains preserved and stale-source UNLAUNCHED. New **r2 templates** are under
+`build/scratch/codex-decks-candidate-20261229-pgo-r2/`; no freeze or activation exists. Canonical
+preview424jobs/11068games is the **pre-registration suite**: Curses is included, PW/Triple are not
+yet registered. Do not register them before the0.65 cost gate. Derive external validation counts
+from the hashed canonical preview; after legitimate registration regenerate the preview/training
+lineage instead of treating424 as permanent. Eight strict leaf-parser tests pass after malformed
+integer-token rejection; current-source candidate replay remains required.
+
+Resource review retains fresh default nproc workers; no measured PGO failure warrants a lower
+count. At affinity32/soft10240, memory cache budget is2240MiB (FSL896, plan560, tier2overflow280,
+TT~23.33MiB/table/worker); the8000MiB transient reserve is arithmetic, not an actual RSS cap.
+Wait for the mechanical audit and compact/cutoff chain to finish naturally; hold new seed frames.
+A cap4 viewer still live would require about18GiB fresh, rather than14. R2 uses the existing
+BatchRunner jobserver with a new empty FIFO to block **before** taking any training game, so ROOT
+can recheck fresh>=14GiB after instrumented compilation and then release all default workers.
+`release_training.py` verifies current build descendant/executable/argv and real matching FIFO
+FD/device/inode, no prior win or warning, frozen prerequisites, natural audit/chain completion,
+and RAM before one atomic token write. Durable intent prevents duplicate/uncertain releases.
+Standby reviewed these concrete guards clean. Own receipt hashes the helper too. No PGO launched.
+A stalled scratch preparation tool cell608 was terminated; it started no engine and wrote no file;
+the complete helper was then written and syntax checked explicitly.
+
+Global00:05 audit and r6/probe00:08:47/00:11:34 audits were handled and recorded in JSONL.
+Backup158 fired00:14 and was replaced by verified179, next00:44. Curses owner audit00:22 handled,
+next00:42:14/separate2h00:59:41. Seed3 remains prepared, goal/timer active, no engine or baseline
+main-action/result exposure. No verified host-closure continuation exists; ROOT keeps this turn active.
