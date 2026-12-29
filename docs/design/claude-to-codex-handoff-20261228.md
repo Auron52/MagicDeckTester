@@ -48,7 +48,7 @@ full authorized workflow; no landing or formal gate is complete merely because a
   defaults/opening-only alignment and lane. ROOT first backup, continuity fallback acknowledged.
 - Windows: combined **52416847661/ec9d** and PW **52405531440/6dc** are building; dedicated
   watchers retained. Coin **52383382674/2d55415e4 GREEN**00:19:19(all build/unit/viewer checks).
-  Coin dominance stays OFF: Standard500-sample component net+2turns,2HGneutral; not adopted.
+  Coin dominance stays OFF:400 Standard games net+2turns,100 2HG games neutral; not adopted.
 
 Next authorized stages, in order:
 
@@ -1233,3 +1233,14 @@ only after its independent live-descendant/FIFO/source/RAM gates. No PGO freeze/
 PW chain00:41:34 ownership event handled00:41:44 (6/8compact,3exactpairs,gi7active,cutoffqueued).
 Curses00:42 event handled00:42:47, next01:02:14/separate2h00:59:41. Backup179 completed00:44;
 replacement197 verified, next01:14. ROOT remains active; all timers are active-session guarantees.
+
+Final independent baseline scope review confirms old PW738218 output is historical/bootstrap:
+laterbe81401d3 empty Vivid mana, Elk activated-source and Oko base-power semantic fixes plus
+bucket policy changes require canonical final-source Stage4 thenStage5 for this active onboarding.
+Preserve current run/source/binary/profile provenance; do not cancel it or claim a final receipt.
+Five Colour is an existing-deck Oko regression arm, not reopened onboarding: retain shipped
+profile/table/value assets pinned for current-source Oko A/B, all slower recoveries/scenarios and
+changed GT. No instruction requires regenerating every existing deck's baseline after a shared
+card fix; no Five Colour profile defect has been found. If those checks find one, reopen its
+convergence loop then. This scope interpretation is not a claim that old card scores are identical.
+Curses owned documentation6ec4e536a now explicitly owes final combined-PGO baseline too.
