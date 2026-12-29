@@ -106,6 +106,8 @@
 
 - At 07:50 UTC the owner 30-minute timer fired. I checked process health and verified standby `/root/shrines_standby2` remains running; the new owner timer is yielded cell `1609` (due about 08:20). The separate two-hour timer remains cell `1269` (due about 08:24). Pilot PID `1908692` is CPU active at 150/160 result lines; trace PID `1916803` is CPU active at 6/12 results; mutant compile PID `1916405` and perf build PID `1895603` remain active. No process is duplicated. Next inspect completions, then decide keep rule from full pairs and trace evidence.
 
+- At 07:55 UTC the depth-1 trace identified the mechanism of the largest curve-only regression. Seed 10 with `curve_check=none,min_lands=1` keeps seven cards with Serra's Sanctum as its sole land and wins T8 at shipped depth 5; baseline and the combined (`curve_check=none,min_lands=2`) rule mulligan that hand, keep Temple Garden + Stomping Ground with Wild Growth/Utopia Sprawl, and win T5. The combined rule matches baseline on this seed. Keep curve-only unshipped; await the other two slow-seed traces and the full pilot.
+
 From the Claude session that analysed Cipher, Panglacial Ramp and Shrines. Written 20:20 UTC. Everything that session was running
 is stopped. Read `CLAUDE.md` first; its rules apply to you too.
 
