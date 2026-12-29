@@ -971,3 +971,14 @@ Viewer server749450 remains PRIMARY; do not restart it from another checkout. Ex
 mtg timestamp10:31 is stale after shared merge. Owner ROOT, continuity_backup158 covers this
 bounded build; dedicated30min/separate2h watcher plus PID completion waiter will be verified at
 launch. Exact PIDs/commands will be appended after launch. No unit/PGO/formal run implied.
+
+PRIMARY refresh nowrunning wrapper1456003/native21628, compiler1456039; dedicatedtimer1455824/
+native31201 armed23:59:01,nextowner00:29:01/separate2h01:59:01. ContinuouscompletionwaiterROOT563
+verifiedrunning. Fresh admission>=10GiB succeeded, oldPWtail monitor active. Root backup158 notified.
+
+Fresh same-Codex seed3 preparation assigned at00:00UTC Dec29. Tracked handoff
+docs/design/triple-codex-play-s10510003-20261229.md; owner /root/triple_play_s10510003,
+ROOT firstbackup/continuity_backup fallback. Preparation only: scoped card reads/goal/timer;
+no engine until ROOT supplies final immutable merged binary/identity/allocation. Baseline main
+actions/results and prior seed choices must remain unread by the fresh child. Child owns only
+its handoff/scratch namespace; ROOT owns integration/git and final-source reproduction.
