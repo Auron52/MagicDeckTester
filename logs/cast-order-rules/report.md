@@ -1618,3 +1618,14 @@ draw-turn restriction. `docs/design/bruna-order-review-2026-12-29.md`
 replaces the old Greaves-last proposal with fifteen nonland slots,
 eight lands, cast-Greaves-before-dorks, separate equip, and main-2
 Colossification casts. Both await USER review and paired validation.
+
+## 102. Vampires draft refreshed for the current list
+
+`docs/design/vampires-order-review-2026-12-29.md` removes the old
+Mavren Fein row, repairs the old singular deck path, and covers all
+fourteen current nonland names and five land names. It retains the
+provisional default-OFF watcher/lord/body→Baron→Vial sequence,
+Vial puts, madness and Blood outlets, Bloodghast landfall, and both
+main phases. The cast/action order awaits USER review and paired
+validation; the separate cleanup-discard bucket proposal is not
+adopted by this draft.
