@@ -1,86 +1,86 @@
-key	path	provider	cards	unique_ranks	max_rank_tie	stage	note
-fungusv3	decks/Fungus/Fungus.cod	Fungus	13	3	6	draft_unreviewed	USER partial order, complete agent draft unbuilt
-slivers	decks/Slivers/Slivers.txt	Vial	13	13	1	reviewed_enabled_check_validation	MTG_SLIVERS_ORDER
-burn	decks/Burn/Burn.txt	Burn	9	5	3	audit_needed	check provider, USER review record, full coverage, validation, default
-cmcburn	decks/CMC Burn/CMC Burn.cod	CmcBurn	9	2	5	audit_needed	check provider, USER review record, full coverage, validation, default
-midrangeburn	decks/Midrange Burn/Midrange Burn.cod	MidrangeBurn	13	5	7	audit_needed	check provider, USER review record, full coverage, validation, default
-onedropburn	decks/1 Drop Burn/1 Drop Burn.cod	OneDropBurn	12	12	1	reviewed_enabled_check_validation	MTG_ONEDROPBURN_ORDER
-modernrwburn	decks/Modern RW Burn/Modern RW Burn.cod	ModernRwBurn	12	4	8	audit_needed	check provider, USER review record, full coverage, validation, default
-creatureburn	decks/Creature Burn/Creature Burn.cod	CreatureBurn	17	2	9	audit_needed	check provider, USER review record, full coverage, validation, default
-creaturelessburn	decks/Creatureless Burn/Creatureless Burn.cod	CreaturelessBurn	15	5	6	audit_needed	check provider, USER review record, full coverage, validation, default
-merfolk	decks/Merfolk/Merfolk.cod	Merfolk	12	4	7	audit_needed	check provider, USER review record, full coverage, validation, default
-merfolkturns	decks/Merfolk Turns/Merfolk Turns.cod	MerfolkTurns	13	4	8	audit_needed	check provider, USER review record, full coverage, validation, default
-th	decks/Treasure Hunt/Treasure Hunt.txt	TreasureHunt	3	1	3	audit_needed	check provider, USER review record, full coverage, validation, default
-knights	decks/Knights/Knights.cod	Knights	11	4	8	reviewed_enabled_check_validation	MTG_KNIGHTS_ORDER
-whiteknights	decks/White Knights/White Knights.cod	WhiteKnights	15	4	10	audit_needed	check provider, USER review record, full coverage, validation, default
-kithkin	decks/Kithkin/Kithkin.cod	Kithkin	11	2	8	audit_needed	check provider, USER review record, full coverage, validation, default
-antilife	decks/Anti-Lifegain/Anti-Lifegain.cod	AntiLifegain	12	7	4	audit_needed	check provider, USER review record, full coverage, validation, default
-hinata	decks/Hinata/Hinata.cod	Hinata	16	16	1	reviewed_enabled_check_validation	MTG_HINATA_ORDER_FULL
-beasts	decks/Beasts/Beasts.cod	Beasts	17	4	12	draft_needed	no complete reviewed order established in mana stream
-cyclone	decks/Unpredictable Cyclone/Unpredictable Cyclone.cod	Cyclone	13	3	7	draft_unreviewed	MTG_CYCLONE_CAST_ORDER: old draft superseded
-shadowborn	decks/Shadowborn Apostle/Shadowborn Apostle.cod	ShadowbornApostle	12	12	1	audit_needed	check provider, USER review record, full coverage, validation, default
-dragonstorm	decks/Dragonstorm/Dragonstorm.cod	Dragonstorm	14	10	5	reviewed_enabled_check_validation	MTG_DRAGONSTORM_USER_ORDER
-auras	decks/Auras/Auras.cod	Auras	18	18	1	reviewed_enabled_check_validation	MTG_AURAS_ORDER
-modernauras	decks/Modern Auras/Modern Auras.cod	ModernAuras	13	2	10	audit_needed	check provider, USER review record, full coverage, validation, default
-goblins	decks/Goblins/Goblins.cod	Goblins	18	3	15	audit_needed	check provider, USER review record, full coverage, validation, default
-creature_giving	decks/Creature Giving/Creature Giving.cod	CreatureGiving	11	8	3	reviewed_enabled_check_validation	MTG_CG_ORDER
-mirrorwing	decks/Mirrorwing Dragon/Mirrorwing Dragon.cod	Mirrorwing	10	7	2	reviewed_enabled_check_validation	MTG_MW_ORDERED
-fivecolour	decks/Five Colour/Five Colour.cod	FiveColour	16	9	4	reviewed_enabled_check_validation	MTG_5C_ORDER
-stompy	decks/Stompy Surprise/Stompy Surprise.cod	Stompy	19	17	3	reviewed_enabled_check_validation	MTG_STOMPY_ORDER
-jumbo	decks/Jumbo Cactuar/Jumbo Cactuar.cod	JumboCactuar	13	13	1	audit_needed	check provider, USER review record, full coverage, validation, default
-minotaur	decks/Minotaur/Minotaur.cod	Minotaur	12	3	10	audit_needed	check provider, USER review record, full coverage, validation, default
-kittyv3	decks/Kitty Equipment/Kitty Equipment.cod	Equipment	16	7	6	audit_needed	check provider, USER review record, full coverage, validation, default
-dragons	decks/Dragons/Dragons.cod	Dragons	14	14	1	audit_needed	check provider, USER review record, full coverage, validation, default
-firebreathing	decks/Firebreathing/Firebreathing.cod	Firebreathing	12	2	7	audit_needed	check provider, USER review record, full coverage, validation, default
-cipher	decks/Cipher/Cipher.cod	Cipher	10	9	2	audit_needed	check provider, USER review record, full coverage, validation, default
-panglacial	decks/Panglacial Ramp/Panglacial Ramp.cod	PanglacialRamp	8	8	1	reviewed_enabled_check_validation	MTG_PANGLACIAL_ORDER
-breaching	decks/Breaching Dragonstorm/Breaching Dragonstorm.cod	BreachingDragonstorm	7	7	1	reviewed_enabled_check_validation	MTG_BREACH_ORDER
-critter	decks/Critter Lifegain/Critter Lifegain.cod	CritterLifegain	13	10	2	reviewed_enabled_check_validation	MTG_CRITTER_ORDER
-lhc	decks/Lifegain Heliod Combo/Lifegain Heliod Combo.cod	LifegainHeliodCombo	13	12	2	audit_needed	check provider, USER review record, full coverage, validation, default
-clerics	decks/Clerics/Clerics.cod	Clerics	15	3	11	audit_needed	check provider, USER review record, full coverage, validation, default
-melira	decks/Melira Pod/Melira Pod.cod	MeliraPod	20	2	18	audit_needed	check provider, USER review record, full coverage, validation, default
-angels	decks/Angels/Angels.cod	Angels	14	14	1	reviewed_enabled_check_validation	MTG_ANGELS_ORDER
-fluctuator	decks/Fluctuator/Fluctuator.cod	Fluctuator	6	6	1	audit_needed	check provider, USER review record, full coverage, validation, default
-snow	decks/Snow/Snow.cod	Snow	11	11	1	reviewed_enabled_check_validation	MTG_SNOW_CAST_ORDER
-giants	decks/Giants/Giants.cod	Giants	13	4	7	audit_needed	check provider, USER review record, full coverage, validation, default
-pirates	decks/Pirates/Pirates.cod	Pirates	13	13	1	reviewed_enabled_check_validation	MTG_PIRATES_CAST_ORDER
-selesnyav2	decks/Selesnya Lifegain/Selesnya Lifegain.cod	SelesnyaLifegain	12	2	9	draft_unreviewed	2026-10-14 complete agent draft, unreviewed
-soldiers	decks/Soldiers/Soldiers.cod	Soldiers	17	17	1	reviewed_enabled_check_validation	MTG_SOLDIERS_ORDER
-pd	decks/Prevent Damage/Prevent Damage.cod	PreventDamage	11	7	3	audit_needed	check provider, USER review record, full coverage, validation, default
-bruna	decks/Bruna/Bruna.cod	Bruna	15	3	8	draft_unreviewed	MTG_BRUNA_ORDER: unreviewed draft
-landfall	decks/Landfall/Landfall.cod	Landfall	12	12	1	reviewed_enabled_check_validation	MTG_LANDFALL_ORDER
-galadriel	decks/Galadriel/Galadriel.cod	Galadriel	3	3	1	audit_needed	check provider, USER review record, full coverage, validation, default
-niv	decks/NivMizzetCombo/NivMizzetCombo.cod	NivMizzetCombo	12	11	2	reviewed_enabled_check_validation	MTG_NIV_CAST_ORDER
-gods	decks/Gods/Gods.cod	Gods	23	2	18	audit_needed	check provider, USER review record, full coverage, validation, default
-colossus	decks/Colossus Hammer/Colossus Hammer.cod	ColossusHammer	15	15	1	reviewed_enabled_check_validation	MTG_COLOSSUS_ORDER
-edf	decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod	EldraziFlicker	7	7	1	reviewed_enabled_check_validation	MTG_EDF_CAST_ORDER
-vampires	decks/Vampires/Vampires.cod	Vampires	14	2	13	draft_unreviewed	MTG_VAMPIRES_ORDER: unreviewed draft
-alchemist	decks/Accomplished Alchemist/Accomplished Alchemist.cod	AccomplishedAlchemist	14	14	1	reviewed_enabled_check_validation	MTG_AA_CAST_ORDER_V2
-elementals	decks/Landfall Elementals/Landfall Elementals.cod	LandfallElementals	12	2	11	audit_needed	check provider, USER review record, full coverage, validation, default
-extraturns	decks/Extra Turns/Extra Turns.cod	ExtraTurns	13	3	9	audit_needed	check provider, USER review record, full coverage, validation, default
-hydras	decks/Hydras/Hydras.cod	Hydras	14	8	4	reviewed_enabled_check_validation	MTG_HYDRAS_CAST_ORDER
-martyr	decks/Martyr Lifegain/Martyr Lifegain.cod	MartyrLifegain	16	8	7	audit_needed	check provider, USER review record, full coverage, validation, default
-redelem	decks/Red Elementals/Red Elementals.cod	RedElementals	12	2	10	audit_needed	check provider, USER review record, full coverage, validation, default
-morph	decks/Morph/Morph.cod	Morph	12	5	6	audit_needed	check provider, USER review record, full coverage, validation, default
-spirits	decks/Spirits/Spirits.cod	Spirits	14	14	1	reviewed_enabled_check_validation	MTG_SPIRITS_CAST_ORDER
-mill	decks/Mill/Mill.cod	Mill	11	2	9	audit_needed	check provider, USER review record, full coverage, validation, default
-boars	decks/Boars/Boars.cod	Boars	12	10	2	reviewed_enabled_check_validation	MTG_BOARS_CAST_ORDER
-sea	decks/Sea Creatures/Sea Creatures.cod	SeaCreatures	16	3	9	audit_needed	check provider, USER review record, full coverage, validation, default
-mazesend	decks/Maze's End/Maze's End.cod	MazesEnd	8	1	8	audit_needed	check provider, USER review record, full coverage, validation, default
-worldfire	decks/Worldfire/Worldfire.cod	Worldfire	13	4	10	audit_needed	check provider, USER review record, full coverage, validation, default
-keepmana	decks/Keep Mana/Keep Mana.cod	KeepMana	11	2	6	audit_needed	check provider, USER review record, full coverage, validation, default
-donate	decks/Donate/Donate.cod	Donate	14	3	11	deferred	USER-paused deck; MTG_DONATE_CAST_ORDER=OFF
-buyback	decks/Buyback/Buyback.cod	Buyback	10	3	8	draft_needed	no complete reviewed order established in mana stream
-coinflip	decks/Coin Flip/Coin Flip.cod	CoinFlip	12	2	7	audit_needed	check provider, USER review record, full coverage, validation, default
-cantrips	decks/Cantrips/Cantrips.cod	Cantrips	12	3	9	audit_needed	check provider, USER review record, full coverage, validation, default
-wildpair	decks/Wild Pair/Wild Pair.cod	WildPair	14	14	1	audit_needed	check provider, USER review record, full coverage, validation, default
-elves	decks/Elves/Elves.cod	Elves	15	2	13	reviewed_disabled	MTG_ELVES_CAST_ORDER=OFF; seven unrecovered d8 games after listVX
-wwelves	decks/Wellwisher Elves/Wellwisher Elves.cod	WellwisherElves	16	2	15	reviewed_enabled_check_validation	MTG_ELVES_CAST_ORDER
-storagelands	decks/Storage Lands/Storage Lands.cod	StorageLands	9	5	5	audit_needed	check provider, USER review record, full coverage, validation, default
-stuffy	decks/Stuffy Doll/Stuffy Doll.cod	StuffyDoll	12	12	1	reviewed_enabled_check_validation	MTG_STUFFY_CAST_ORDER
-zombies	decks/Zombies/Zombies.cod	Zombies	13	3	10	audit_needed	check provider, USER review record, full coverage, validation, default
-treefolk	decks/Treefolk/Treefolk.cod	Treefolk	12	3	10	audit_needed	check provider, USER review record, full coverage, validation, default
-walls	decks/Walls/Walls.cod	Walls	12	2	10	draft_needed	no complete reviewed order established in mana stream
-blackdrain	decks/Black Drain/Black Drain.cod	BlackDrain	21	21	1	reviewed_enabled_check_validation	MTG_BLACKDRAIN_CAST_ORDER
-shades	decks/Shades/Shades.cod	Shades	14	4	10	draft_needed	no complete reviewed order established in mana stream
-greenstompy	decks/Green Stompy/Green Stompy.cod	GreenStompy	18	4	11	audit_needed	check provider, USER review record, full coverage, validation, default
+key	path	provider	base_provider	cards	unique_ranks	max_rank_tie	local_rank_hook	local_arrange_hook	rank_source	arrange_source	stage	note
+fungusv3	decks/Fungus/Fungus.cod	Fungus	DeckProvider	13	3	6	no	no	-	-	draft_unreviewed	USER partial order, complete agent draft unbuilt
+slivers	decks/Slivers/Slivers.txt	Vial	DeckProvider	13	13	1	yes	no	VialProvider	-	reviewed_enabled_check_validation	MTG_SLIVERS_ORDER
+burn	decks/Burn/Burn.txt	Burn	DeckProvider	9	5	3	yes	no	BurnProvider	-	reviewed_enabled_check_validation	MTG_BURN_ORDER
+cmcburn	decks/CMC Burn/CMC Burn.cod	CmcBurn	DeckProvider	9	2	5	no	no	-	-	draft_needed	no deck-scoped cast ordering hook; audit USER notes before drafting
+midrangeburn	decks/Midrange Burn/Midrange Burn.cod	MidrangeBurn	DeckProvider	13	5	7	yes	no	MidrangeBurnProvider	-	audit_needed	check provider, USER review record, full coverage, validation, default
+onedropburn	decks/1 Drop Burn/1 Drop Burn.cod	OneDropBurn	DeckProvider	12	12	1	yes	yes	OneDropBurnProvider	OneDropBurnProvider	reviewed_enabled_check_validation	MTG_ONEDROPBURN_ORDER
+modernrwburn	decks/Modern RW Burn/Modern RW Burn.cod	ModernRwBurn	AntiLifegainProvider	12	4	8	yes	no	ModernRwBurnProvider	-	audit_needed	check provider, USER review record, full coverage, validation, default
+creatureburn	decks/Creature Burn/Creature Burn.cod	CreatureBurn	RedElementalsProvider	17	2	9	no	no	-	-	audit_needed	check provider, USER review record, full coverage, validation, default
+creaturelessburn	decks/Creatureless Burn/Creatureless Burn.cod	CreaturelessBurn	BurnProvider	15	5	6	no	no	BurnProvider	-	audit_needed	check provider, USER review record, full coverage, validation, default
+merfolk	decks/Merfolk/Merfolk.cod	Merfolk	DeckProvider	12	4	7	yes	no	MerfolkProvider	-	audit_needed	check provider, USER review record, full coverage, validation, default
+merfolkturns	decks/Merfolk Turns/Merfolk Turns.cod	MerfolkTurns	DeckProvider	13	4	8	no	no	-	-	draft_needed	no deck-scoped cast ordering hook; audit USER notes before drafting
+th	decks/Treasure Hunt/Treasure Hunt.txt	TreasureHunt	DeckProvider	3	1	3	no	no	-	-	draft_needed	no deck-scoped cast ordering hook; audit USER notes before drafting
+knights	decks/Knights/Knights.cod	Knights	VialProvider	11	4	8	no	no	VialProvider	-	reviewed_enabled_check_validation	MTG_KNIGHTS_ORDER
+whiteknights	decks/White Knights/White Knights.cod	WhiteKnights	KnightsProvider	15	4	10	no	no	VialProvider	-	audit_needed	check provider, USER review record, full coverage, validation, default
+kithkin	decks/Kithkin/Kithkin.cod	Kithkin	DeckProvider	11	2	8	no	no	-	-	draft_needed	no deck-scoped cast ordering hook; audit USER notes before drafting
+antilife	decks/Anti-Lifegain/Anti-Lifegain.cod	AntiLifegain	DeckProvider	12	7	4	yes	no	AntiLifegainProvider	-	reviewed_enabled_check_validation	MTG_AL_ORDER
+hinata	decks/Hinata/Hinata.cod	Hinata	DeckProvider	16	16	1	yes	yes	HinataProvider	HinataProvider	reviewed_enabled_check_validation	MTG_HINATA_ORDER_FULL
+beasts	decks/Beasts/Beasts.cod	Beasts	DeckProvider	17	4	12	yes	no	BeastsProvider	-	draft_needed	no complete reviewed order established in mana stream
+cyclone	decks/Unpredictable Cyclone/Unpredictable Cyclone.cod	Cyclone	DeckProvider	13	3	7	yes	no	CycloneProvider	-	draft_unreviewed	MTG_CYCLONE_CAST_ORDER: old draft superseded
+shadowborn	decks/Shadowborn Apostle/Shadowborn Apostle.cod	ShadowbornApostle	DeckProvider	12	12	1	yes	yes	ShadowbornProvider	ShadowbornProvider	audit_needed	check provider, USER review record, full coverage, validation, default
+dragonstorm	decks/Dragonstorm/Dragonstorm.cod	Dragonstorm	DeckProvider	14	10	5	yes	yes	DragonstormProvider	DragonstormProvider	reviewed_enabled_check_validation	MTG_DRAGONSTORM_USER_ORDER
+auras	decks/Auras/Auras.cod	Auras	DeckProvider	18	18	1	yes	no	AurasProvider	-	reviewed_enabled_check_validation	MTG_AURAS_ORDER
+modernauras	decks/Modern Auras/Modern Auras.cod	ModernAuras	DeckProvider	13	2	10	no	no	-	-	draft_needed	no deck-scoped cast ordering hook; audit USER notes before drafting
+goblins	decks/Goblins/Goblins.cod	Goblins	DeckProvider	18	3	15	no	no	-	-	draft_needed	no deck-scoped cast ordering hook; audit USER notes before drafting
+creature_giving	decks/Creature Giving/Creature Giving.cod	CreatureGiving	DeckProvider	11	8	3	yes	no	CreatureGivingProvider	-	reviewed_enabled_check_validation	MTG_CG_ORDER
+mirrorwing	decks/Mirrorwing Dragon/Mirrorwing Dragon.cod	Mirrorwing	DeckProvider	10	7	2	yes	no	MirrorwingProvider	-	reviewed_enabled_check_validation	MTG_MW_ORDERED
+fivecolour	decks/Five Colour/Five Colour.cod	FiveColour	DeckProvider	16	9	4	yes	no	FiveColourProvider	-	reviewed_enabled_check_validation	MTG_5C_ORDER
+stompy	decks/Stompy Surprise/Stompy Surprise.cod	Stompy	DeckProvider	19	17	3	yes	yes	StompyProvider	StompyProvider	reviewed_enabled_check_validation	MTG_STOMPY_ORDER
+jumbo	decks/Jumbo Cactuar/Jumbo Cactuar.cod	JumboCactuar	DeckProvider	13	13	1	yes	yes	JumboCactuarProvider	JumboCactuarProvider	audit_needed	check provider, USER review record, full coverage, validation, default
+minotaur	decks/Minotaur/Minotaur.cod	Minotaur	DeckProvider	12	3	10	no	no	-	-	draft_needed	no deck-scoped cast ordering hook; audit USER notes before drafting
+kittyv3	decks/Kitty Equipment/Kitty Equipment.cod	Equipment	DeckProvider	16	7	6	yes	no	EquipmentProvider	-	reviewed_enabled_check_validation	MTG_KE_ORDER
+dragons	decks/Dragons/Dragons.cod	Dragons	DeckProvider	14	14	1	yes	no	DragonsProvider	-	audit_needed	check provider, USER review record, full coverage, validation, default
+firebreathing	decks/Firebreathing/Firebreathing.cod	Firebreathing	DeckProvider	12	2	7	no	no	-	-	draft_needed	no deck-scoped cast ordering hook; audit USER notes before drafting
+cipher	decks/Cipher/Cipher.cod	Cipher	DeckProvider	10	9	2	yes	no	CipherProvider	-	reviewed_enabled_check_validation	MTG_CIPHER_ORDER
+panglacial	decks/Panglacial Ramp/Panglacial Ramp.cod	PanglacialRamp	DeckProvider	8	8	1	yes	no	PanglacialRampProvider	-	reviewed_enabled_check_validation	MTG_PANGLACIAL_ORDER
+breaching	decks/Breaching Dragonstorm/Breaching Dragonstorm.cod	BreachingDragonstorm	DeckProvider	7	7	1	yes	no	BreachingDragonstormProvider	-	reviewed_enabled_check_validation	MTG_BREACH_ORDER
+critter	decks/Critter Lifegain/Critter Lifegain.cod	CritterLifegain	DeckProvider	13	10	2	yes	yes	CritterLifegainProvider	CritterLifegainProvider	reviewed_enabled_check_validation	MTG_CRITTER_ORDER
+lhc	decks/Lifegain Heliod Combo/Lifegain Heliod Combo.cod	LifegainHeliodCombo	CritterLifegainProvider	13	12	2	yes	yes	LifegainHeliodComboProvider	LifegainHeliodComboProvider	reviewed_enabled_check_validation	MTG_LHC_ORDER
+clerics	decks/Clerics/Clerics.cod	Clerics	DeckProvider	15	3	11	yes	no	ClericsProvider	-	audit_needed	check provider, USER review record, full coverage, validation, default
+melira	decks/Melira Pod/Melira Pod.cod	MeliraPod	DeckProvider	20	2	18	no	no	-	-	draft_needed	no deck-scoped cast ordering hook; audit USER notes before drafting
+angels	decks/Angels/Angels.cod	Angels	DeckProvider	14	14	1	yes	yes	AngelsProvider	AngelsProvider	reviewed_enabled_check_validation	MTG_ANGELS_ORDER
+fluctuator	decks/Fluctuator/Fluctuator.cod	Fluctuator	DeckProvider	6	6	1	yes	yes	FluctuatorProvider	FluctuatorProvider	audit_needed	check provider, USER review record, full coverage, validation, default
+snow	decks/Snow/Snow.cod	Snow	DeckProvider	11	11	1	yes	no	SnowProvider	-	reviewed_enabled_check_validation	MTG_SNOW_CAST_ORDER
+giants	decks/Giants/Giants.cod	Giants	DeckProvider	13	4	7	no	no	-	-	draft_needed	no deck-scoped cast ordering hook; audit USER notes before drafting
+pirates	decks/Pirates/Pirates.cod	Pirates	DeckProvider	13	13	1	yes	no	PiratesProvider	-	reviewed_enabled_check_validation	MTG_PIRATES_CAST_ORDER
+selesnyav2	decks/Selesnya Lifegain/Selesnya Lifegain.cod	SelesnyaLifegain	DeckProvider	12	2	9	no	no	-	-	draft_unreviewed	2026-10-14 complete agent draft, unreviewed
+soldiers	decks/Soldiers/Soldiers.cod	Soldiers	VialProvider	17	17	1	yes	no	SoldiersProvider	-	reviewed_enabled_check_validation	MTG_SOLDIERS_ORDER
+pd	decks/Prevent Damage/Prevent Damage.cod	PreventDamage	DeckProvider	11	7	3	yes	yes	PreventDamageProvider	PreventDamageProvider	reviewed_enabled_check_validation	MTG_PD_CAST_ORDER
+bruna	decks/Bruna/Bruna.cod	Bruna	DeckProvider	15	3	8	yes	no	BrunaProvider	-	draft_unreviewed	MTG_BRUNA_ORDER: unreviewed draft
+landfall	decks/Landfall/Landfall.cod	Landfall	DeckProvider	12	12	1	yes	no	LandfallProvider	-	reviewed_enabled_check_validation	MTG_LANDFALL_ORDER
+galadriel	decks/Galadriel/Galadriel.cod	Galadriel	DeckProvider	3	3	1	no	no	-	-	draft_needed	no deck-scoped cast ordering hook; audit USER notes before drafting
+niv	decks/NivMizzetCombo/NivMizzetCombo.cod	NivMizzetCombo	DeckProvider	12	11	2	yes	yes	NivMizzetComboProvider	NivMizzetComboProvider	reviewed_enabled_check_validation	MTG_NIV_CAST_ORDER
+gods	decks/Gods/Gods.cod	Gods	DeckProvider	23	2	18	no	no	-	-	draft_needed	no deck-scoped cast ordering hook; audit USER notes before drafting
+colossus	decks/Colossus Hammer/Colossus Hammer.cod	ColossusHammer	DeckProvider	15	15	1	yes	no	ColossusHammerProvider	-	reviewed_enabled_check_validation	MTG_COLOSSUS_ORDER
+edf	decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod	EldraziFlicker	DeckProvider	7	7	1	yes	yes	EldraziFlickerProvider	EldraziFlickerProvider	reviewed_enabled_check_validation	MTG_EDF_CAST_ORDER
+vampires	decks/Vampires/Vampires.cod	Vampires	VialProvider	14	2	13	yes	no	VampiresProvider	-	draft_unreviewed	MTG_VAMPIRES_ORDER: unreviewed draft
+alchemist	decks/Accomplished Alchemist/Accomplished Alchemist.cod	AccomplishedAlchemist	SelesnyaLifegainProvider	14	14	1	yes	yes	AccomplishedAlchemistProvider	AccomplishedAlchemistProvider	reviewed_enabled_check_validation	MTG_AA_CAST_ORDER_V2
+elementals	decks/Landfall Elementals/Landfall Elementals.cod	LandfallElementals	DeckProvider	12	2	11	no	no	-	-	draft_needed	no deck-scoped cast ordering hook; audit USER notes before drafting
+extraturns	decks/Extra Turns/Extra Turns.cod	ExtraTurns	DeckProvider	13	3	9	yes	yes	ExtraTurnsProvider	ExtraTurnsProvider	audit_needed	check provider, USER review record, full coverage, validation, default
+hydras	decks/Hydras/Hydras.cod	Hydras	DeckProvider	14	8	4	yes	yes	HydrasProvider	HydrasProvider	reviewed_enabled_check_validation	MTG_HYDRAS_CAST_ORDER
+martyr	decks/Martyr Lifegain/Martyr Lifegain.cod	MartyrLifegain	EquipmentProvider	16	8	7	no	no	EquipmentProvider	-	audit_needed	check provider, USER review record, full coverage, validation, default
+redelem	decks/Red Elementals/Red Elementals.cod	RedElementals	DeckProvider	12	2	10	no	no	-	-	draft_needed	no deck-scoped cast ordering hook; audit USER notes before drafting
+morph	decks/Morph/Morph.cod	Morph	DeckProvider	12	5	6	yes	no	MorphProvider	-	reviewed_enabled_check_validation	MTG_MORPH_CAST_ORDER_R8
+spirits	decks/Spirits/Spirits.cod	Spirits	DeckProvider	14	14	1	yes	yes	SpiritsProvider	SpiritsProvider	reviewed_enabled_check_validation	MTG_SPIRITS_CAST_ORDER
+mill	decks/Mill/Mill.cod	Mill	DeckProvider	11	2	9	no	no	-	-	draft_needed	no deck-scoped cast ordering hook; audit USER notes before drafting
+boars	decks/Boars/Boars.cod	Boars	DeckProvider	12	10	2	yes	no	BoarsProvider	-	reviewed_enabled_check_validation	MTG_BOARS_CAST_ORDER
+sea	decks/Sea Creatures/Sea Creatures.cod	SeaCreatures	DeckProvider	16	3	9	no	no	-	-	draft_needed	no deck-scoped cast ordering hook; audit USER notes before drafting
+mazesend	decks/Maze's End/Maze's End.cod	MazesEnd	DeckProvider	8	1	8	no	no	-	-	draft_needed	no deck-scoped cast ordering hook; audit USER notes before drafting
+worldfire	decks/Worldfire/Worldfire.cod	Worldfire	DeckProvider	13	4	10	no	no	-	-	draft_needed	no deck-scoped cast ordering hook; audit USER notes before drafting
+keepmana	decks/Keep Mana/Keep Mana.cod	KeepMana	DeckProvider	11	2	6	no	no	-	-	draft_needed	no deck-scoped cast ordering hook; audit USER notes before drafting
+donate	decks/Donate/Donate.cod	Donate	DeckProvider	14	3	11	yes	no	DonateProvider	-	deferred	USER-paused deck; MTG_DONATE_CAST_ORDER=OFF
+buyback	decks/Buyback/Buyback.cod	Buyback	DeckProvider	10	3	8	no	no	-	-	draft_needed	no complete reviewed order established in mana stream
+coinflip	decks/Coin Flip/Coin Flip.cod	CoinFlip	DeckProvider	12	2	7	no	no	-	-	draft_needed	no deck-scoped cast ordering hook; audit USER notes before drafting
+cantrips	decks/Cantrips/Cantrips.cod	Cantrips	DeckProvider	12	3	9	no	no	-	-	draft_needed	no deck-scoped cast ordering hook; audit USER notes before drafting
+wildpair	decks/Wild Pair/Wild Pair.cod	WildPair	DeckProvider	14	14	1	yes	no	WildPairProvider	-	audit_needed	check provider, USER review record, full coverage, validation, default
+elves	decks/Elves/Elves.cod	Elves	ElvesBaseProvider	15	2	13	no	no	-	ElvesBaseProvider	reviewed_disabled	MTG_ELVES_CAST_ORDER=OFF; seven unrecovered d8 games after listVX
+wwelves	decks/Wellwisher Elves/Wellwisher Elves.cod	WellwisherElves	ElvesBaseProvider	16	2	15	no	no	-	ElvesBaseProvider	reviewed_enabled_check_validation	MTG_ELVES_CAST_ORDER
+storagelands	decks/Storage Lands/Storage Lands.cod	StorageLands	DeckProvider	9	5	5	no	no	-	-	draft_needed	no deck-scoped cast ordering hook; audit USER notes before drafting
+stuffy	decks/Stuffy Doll/Stuffy Doll.cod	StuffyDoll	DeckProvider	12	12	1	yes	no	StuffyDollProvider	-	reviewed_enabled_check_validation	MTG_STUFFY_CAST_ORDER
+zombies	decks/Zombies/Zombies.cod	Zombies	DeckProvider	13	3	10	no	no	-	-	draft_needed	no deck-scoped cast ordering hook; audit USER notes before drafting
+treefolk	decks/Treefolk/Treefolk.cod	Treefolk	DeckProvider	12	3	10	no	no	-	-	draft_needed	no deck-scoped cast ordering hook; audit USER notes before drafting
+walls	decks/Walls/Walls.cod	Walls	DeckProvider	12	2	10	no	no	-	-	draft_needed	no complete reviewed order established in mana stream
+blackdrain	decks/Black Drain/Black Drain.cod	BlackDrain	PreventDamageProvider	21	21	1	yes	no	BlackDrainProvider	PreventDamageProvider	reviewed_enabled_check_validation	MTG_BLACKDRAIN_CAST_ORDER
+shades	decks/Shades/Shades.cod	Shades	DeckProvider	14	4	10	no	no	-	-	draft_needed	no complete reviewed order established in mana stream
+greenstompy	decks/Green Stompy/Green Stompy.cod	GreenStompy	DeckProvider	18	4	11	yes	no	GreenStompyProvider	-	audit_needed	check provider, USER review record, full coverage, validation, default

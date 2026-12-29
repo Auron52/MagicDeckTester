@@ -485,12 +485,18 @@ validated order for **every deck**. The live suite has 85 deck keys
 `build/scratch/cast-order-rules/inventory-20261229/` as a triage input, then
 check the provider implementation, review record, validation and actual
 default for each. The durable 85-key tracker is
-`logs/cast-order-rules/order-coverage-2026-12-29.tsv`: 28 have a source-recorded
+`logs/cast-order-rules/order-coverage-2026-12-29.tsv`: 35 have a source-recorded
 reviewed order enabled but still need a completion-standard validation audit;
-one reviewed order is disabled (Elves); five are unreviewed drafts; four are
-known draft targets; Donate is deferred; and 46 still need a provenance audit
-before assigning a stage. These are **triage statuses, not completion counts**.
-Rank uniqueness alone cannot certify a full order:
+one reviewed order is disabled (Elves); five are unreviewed drafts; 28 need
+a complete deck order drafted (24 directly inherit the generic ranks and four
+were already identified from the mana cases); Donate is deferred; and 15
+still need a provenance audit before assigning a stage. These are **triage
+statuses, not completion counts**.
+The tracker also records whether that provider directly overrides
+`CastOrderRank` or `ArrangeCastOrder`, its direct base class, and the nearest
+deck-specific source for each inherited hook. A missing deck-scoped hook identifies a
+draft target, but does not rule out a recorded USER preference in a design
+document. Rank uniqueness alone cannot certify a full order:
 `ArrangeCastOrder` can implement one behind a tied rank report, and a unique
 rank report can describe an unapproved proposal. The older
 `docs/design/cast-order-rankings.md` also contains stale default statements
