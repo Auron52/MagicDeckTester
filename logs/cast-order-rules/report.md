@@ -1857,3 +1857,25 @@ three new held-out slower games need their own replays. Critter and
 Stompy remain `reviewed_enabled_check_validation`; Heliod moves to
 `reviewed_enabled_validated` because neither pilot nor held-out check
 found a slower game and CPU fell in both held-out formats.
+
+## 117. Anti-Lifegain and Jumbo Cactuar: reviewed orders validated
+
+The current CAST Release binary completed 1,000-standard and 500-2HG
+pairs per deck in `build/scratch/reviewed-order-followups-20261229/`.
+Anti-Lifegain's USER-approved tutor/land completion tied every win turn;
+work was flat and CPU ratios were 0.989 / 0.973. Jumbo Cactuar's
+USER-reviewed full order was 10 faster / 0 slower in standard and
+2 faster / 0 slower in 2HG, with work ratios 0.990 / 0.990 and CPU
+ratios 0.992 / 1.004. Neither has a slower game to replay. Both move to
+`reviewed_enabled_validated` for their current lists.
+
+## 118. White Knights: pair-search pilot neutral, CPU cost open
+
+The three-arm pilot at `build/scratch/whiteknights-pair-order-20261229/`
+compared the inherited order, the USER-approved Silverblade rank, and
+the searched pair-now alternative on 300 standard and 150 2HG seeds.
+Every win turn tied. Relative to the inherited order, the rank arm's
+CPU ratios were 1.080 / 0.959 and the pair arm's were 1.255 / 1.091;
+work changed by at most 0.8%. The focused pair-order scenario passed
+27 assertions. Both amendments remain default OFF pending a disjoint
+larger check and a CPU verdict, especially for the searched pair arm.
