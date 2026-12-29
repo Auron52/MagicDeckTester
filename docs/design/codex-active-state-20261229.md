@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 17:05 UTC. This is the current handoff; work is **not complete**.
+Updated 2026-12-29 17:26 UTC. This is the current handoff; work is **not complete**.
 The [original handoff](claude-to-codex-handoff-20261228.md) and the preserved
 [full dated history](codex-active-state-history-20261229-1502.md) retain all prior
 evidence and rulings. Historical PASS is never current-source PASS.
@@ -21,6 +21,68 @@ objective only when ROOT ends/inactive; no simultaneous source/runtime owner.
 The host schedule was tested and lacks repository access, so remains paused.
 Only active-session timers/waiters/backup are verified; closed-host recovery is unavailable.
 Keep the turn active through all dependent stages. Never end merely because a job started.
+
+## Current execution state (supersedes older chronological entries below)
+
+Source3e19 remains clean/pushed/frozen. Canonical five-target build and ALL FIVE
+actual unit variants PASS. Exact gi67 diagnostic also CLOSED PASS: native38657 /
+completion2165 collected0, seed23261297/gi67/d5/b20/T8, win_turn7. ROOT closure
+`0f7781522a59f0c0778c8b9e97a5a39277297fdd0b4938f7bb6d43cec44e4ccd` in
+`build/scratch/codex-triple-gi67-observed-oracle-20261229/`: all1036 inputs/recipes
+stable, runner1718537/start21223609/root1718553/start21224100/guard1718554/start21224101
+closed;1247samples/peak577560KiB/minfree20754040KiB/owned swap0/no abort. Diagnostic
+only: no formal quality/cost, neutrality or maximum-worker memory-fit credit.
+
+Ordinary source-bootstrap PGO was freshly captured from actual current bytes in
+`build/scratch/codex-w3-source-bootstrap-pgo-20261229/`: 4298 code/511 whole-deck/
+1101 external/1541 dependency inputs,35 actual gate-evidence files,21 closed IDs.
+Pins1e12536de056894ba6f779da25c997433f123fd07219c33c9328680d67dff412;
+ROOT acceptance58dec768aae6d0dae7f0af68a6eb64efbe1897e1fdf7959df7594fb8d8f852fe.
+Actual canonical no-argument preview424jobs/11068games generated anew (native73579
+collected0); raw preview47fdf2cca7b0ca7f4b31698044eaefcedc47a461846c8783c7abeee66344f96f.
+Resource approval: compile j2; training actual maximum affinity32; whole-session
+cap14GiB/soft2048MiB/fresh16GiB/floor6GiB/R3 unchanged. Fresh free21374628KiB;
+training_max_affinity_fit_claim=false. This was guarded admission, not fit proof.
+
+The launcher NEVER executed a build or engine: it waited on the inherited USER
+box lock. ROOT superseded ONLY this queued own launcher, preserving every capture.
+Native31898/completion2188 collected143; launcher1720769/start21293971 and three
+watchers1720406/1720407/1720408/start21282133 all verified closed. No STARTED/build.log/
+BUILD.DONE/DONE/children and guard never started. ROOT-QUEUED-CLOSURE.json SHA
+`7c1912dda1a5f563a172c629f8f0fa5a4fdef5142d42f092ee64813f0124a22f`:
+CLOSED_SUPERSEDED_QUEUED_ONLY_NO_WORKLOAD_EXECUTION. Old activation RETIRED;
+do not reuse or edit the captured scope. USER processes untouched.
+
+Actual hidden lock: USER shell737432/start10125292 and controller738193/start10128183
+inherit fd9 FLOCK EX on build/claude-box.lock (dev2128/inode1311483), visible in
+their fdinfo as PID0 but omitted by lslocks and /proc/locks. Current descendant
+1669191/start19945512 is the single-worker400-game discard tail, latest gi147 at
+17:18, about0.3GiB and advancing CPU. stage4.done absent. Do not signal, unlock,
+restart or retune any of these USER processes.
+
+CLAUDE.md CPU concurrency explicitly authorizes starting the next big process
+beside a long tail after checking free memory. Curses owns NEW scratch-only proposal
+`codex-w3-bootstrap-pgo-longtail-controller-proposal-20261229/`: retain next-big/build
+EX; nonblocking box EX, otherwise tightly pinned inherited tail proof; same ongoing
+production callback revalidates proof on every tick. Acquire box EX if it becomes
+free; fail closed on changed/expanded tail, stopping only our own new PGO. No guard,
+pressure, cap or USER lease changes. Actual harmless flock/lifecycle fixtures and
+ROOT independent review required. No all-/proc visibility claim: unrelated protected
+FD metadata may be inaccessible. ROOT then constructs a NEW scope, freshly captures
+inputs/resources/preview, verifies three watchers+completion waiter and launches.
+
+Exact NEXT ACTION: finish/review this small controller revision and launch the NEW
+ordinary bootstrap PGO. No C++ changes or repeated unit/gi67 runs are needed.
+Then actual Stage4 -> three profile adoption -> second ordinary final-profile PGO
+-> one amended formal pool and remaining landing gates. No formal stage has run.
+
+Timers: ROOT1526885/start16718807 remains live, next ownership17:33:32/separate2h18:33:32.
+Backup1477214/start15462477 ownership17:24:11 audited17:24:22, all4agents/ACTIVEgoal/
+six exact timer+PW+viewer IDs verified; next17:44:11/separate2h19:04:11. Relay965
+observes global and closed markers. Curses1316224/start14370717, next ownership
+17:22:15/separate2h18:59:41 (agent audits its own timer); Triple timer3 live.
+No currently active own native build/engine. PRIMARY last pushed53a94f14f2; user
+bench/decks/build.lock/run4.pid and live PRIMARY viewer remain protected.
 
 ## Current source and completed builds; units next
 
