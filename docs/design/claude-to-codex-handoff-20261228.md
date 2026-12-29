@@ -1,5 +1,10 @@
 # Claude → Codex handoff: deck landings
 
+Current concise continuation index: [codex-active-state-20261229.md](codex-active-state-20261229.md).
+Read it first, then verify live state before resuming. Historical entries below retain their original scope.
+
+HOST TIMER TEST FAILED repository continuation: actual05:52:29–05:53:26 run was ChatGPT environment with no /workspaces/MagicDeckTester; it paused the automation. Do not resume/rely on this task. ROOT Codex goal remainsACTIVE, currentturn/native30min+2h/standby retained. LocalCodex continuation capability being inspected read-only. Exact receipt HOST-SCHEDULE.json.
+
 ## Prelanding originals preserved; read-only progress relay — 2026-12-29T05:51:42.014315+00:00
 
 User's untracked PRIMARY Curses/PW deck contents equal frozen candidate after CRLF→LF

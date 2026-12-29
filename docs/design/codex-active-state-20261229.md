@@ -1,0 +1,132 @@
+# Active deck workflow: Codex continuation
+
+Updated 2026-12-29 06:02 UTC. This is the short current-state index for
+[the original handoff](claude-to-codex-handoff-20261228.md), whose historical evidence
+and unresolved requirements remain authoritative. This workflow is **not complete**.
+
+## Owner and goal
+
+ROOT is the sole global owner. The replacement goal created 04:30:48 UTC is ACTIVE
+in thread `01a2be46-8058-7091-9a4a-e610d6d5c9d0`: finish current-source PGO, final
+profiles, verification/quality/cost/recovery/Codex-play/GT/viewer gates and land
+Planeswalkers, Curses and Triple Triad, preserving inherited user work. Resume this
+same objective on takeover. Coin/bucket/keep work and Donate K17 generation remain
+ordered after all five required deck landings; do not start exhaustive generation early.
+
+Same-Codex `continuity_backup` is the first standby, `curses_resume` the fallback.
+Both acknowledge repository access and active ownership. Triple seed3 agent is on
+engine HOLD after completing development play/replay; its formal gate remains open.
+No duplicate global owner, engine launch or shared push. ROOT holds the push lease.
+
+## Running work and exact next transition
+
+Frozen worktree: `.claude/worktrees/decks-linear-20261229-codex`.
+Production source tree: `4e60c49202a12901a51f7b82d4be8912ef720cee`.
+PGO scratch: `build/scratch/codex-decks-linear-20261229-pgo-r4/`.
+Canonical command: `./build.sh pgo`, launched by `python3 -u launch.py` through
+`run.sh`; exact environment/activation/source/recipe/asset receipts are in that
+scratch directory. Do not change frozen source, inputs, manifests or recipes.
+
+PGO has 424 canonical jobs / 11,068 games, with manifest SHA256
+`47fdf2cca7b0ca7f4b31698044eaefcedc47a461846c8783c7abeee66344f96f`.
+The measured RAM exception uses two actual training workers, 3 GiB RSS cap,
+2048 MiB soft budget, and one compiler/LTO worker while the inherited PW run lives.
+At 06:01:45, 927 completion records were observed; all ten registered process
+identities were live, available RAM 15.21 GiB, PSI full avg10 zero, no abort marker.
+Counts can pause during expensive individual games; inspect CPU and heartbeat state.
+
+| Role | PID | `/proc` starttime |
+| --- | ---: | ---: |
+| PGO wrapper | 1532660 | 16840231 |
+| PGO phase watcher | 1532668 | 16840348 |
+| PGO completion waiter | 1532673 | 16840464 |
+| PGO build controller | 1533207 | 16850457 |
+| PGO resource guard | 1533208 | 16850457 |
+| PGO training | 1533385 | 16851473 |
+| ROOT timer | 1526885 | 16718807 |
+| Global backup timer | 1477214 | 15462477 |
+| Inherited PW controller | 738193 | 10128183 |
+| Inherited PW engine | 738218 | 10128340 |
+
+Read-only current check:
+`python3 build/scratch/codex-decks-linear-20261229-pgo-r4/status_snapshot.py`.
+ROOT's completion relay is functions cell735; timer relay695; backup relay603.
+ROOT progress observer PID1548021/start17184797/native71359 is owned by relay846,
+which emits actual facts every45 seconds. Do not concurrently consume another
+relay's native session. The observer starts, stops and adopts nothing.
+
+**Next action:** continue observing training through canonical profile-use/LTO build.
+Accept only strict `DONE` with integer `build:0, verification:0` plus inspected
+training.complete, full manifest coverage, allocator, source, asset and binary
+identity evidence. A running process or partial training is not PGO completion.
+Never adopt r3: it is preserved as an explicitly superseded zero-game failed attempt.
+
+Inherited USER PW Stage4 is in `.claude/worktrees/planeswalkers-20261224-claude`,
+launched by `build/scratch/claude-planeswalkers/stage4_f7.sh`; outputs stage4.err,
+stage4.json and stage4.done there. **Do not cancel, pause, restart or retune it.**
+Its eventual old-source profile is bootstrap/historical evidence, not a current
+profile. No stage4.done exists at this checkpoint. Its measured peak is14.716 GiB.
+
+## Prepared dependent stages
+
+`build/scratch/codex-decks-baselines-20261229/` contains reviewed, **unactivated**
+canonical baseline runners and strict artifact checks. No activation, allocation,
+engine or generated profile exists. After verified bootstrap PGO and inherited PW
+natural completion, review fresh RAM, live timers/backup and explicit CPU IDs,
+then run serial Curses → Triple Triad → PW. Resource proposals: Curses all fresh
+CPUs; Triple actual24; PW actual20; cap18 GiB/soft10240 MiB/admit35/fresh20 GiB.
+These are proposals, not proof that the complete current run fits or finishes.
+Reviewed affinity reaches analyzer/provider/diagnostics and explicit discard workers.
+Pin all eleven required recipe/proof files, including affinity.synthetic.json and
+RESOURCE-PROPOSALS.json. Do not bypass fail-closed verification or auto-adopt.
+
+After validated final profiles are adopted, ordinary canonical PGO must be retrained
+against the changed assets. `build/scratch/codex-decks-formal-quality-20261228/`
+contains an **uninvoked** 10,050-game quality/cost pool (9,600 quality +450 cost),
+one Hinata cost arm and complete-inventory checks. Cost must be <=0.65 Hinata,
+every slower case recovered at b80/b320/d8b0, and per-deck aggregate net<=0.
+Final profile-backed Codex sweeps, per-deck 24K5c2, miner/labels/GT/viewer gates,
+registration/PGO lineage, landing/push and PRIMARY viewer verification remain owed.
+FiveColour existing apparatus stays pinned unless a demonstrated defect requires work.
+
+## Completed evidence and limits
+
+Combined frozen candidate Release build and explicit unit target PASS:
+5,934 tests /4,109,020 assertions; 21 positive diagnostics and expected negative PASS;
+all scenarios/source/recipe/binary checks PASS. Windows52427856236 at00c515c19 GREEN.
+PW positive fork gap is closed by1618be10d. Current native crash seed10510013 PASS.
+No need to repeat these unless new source or evidence warrants it.
+
+Triple seed10510003 development play wins T5 and exact51-decision replay is
+byte-identical. Archive/client physical-identity check is recorded in
+`build/scratch/codex-triple-archive-review-20261229/physical-identity.json`.
+This was Release/profile ABSENT and does not satisfy the formal final-profile sweep.
+Historical HARD_MISS and earlier failures remain failures; do not relabel them.
+
+PRIMARY optimized build/current fresh-session pin PASS at05:29:43, receipt
+`build/scratch/codex-primary-shared-refresh-20261229/DONE` build0/identity_http0.
+Source d072ca25ba9a017ff468842d17dd4bc83e3cdea0. Viewer749450/start10229910 remains
+in PRIMARY; no live user game was changed. This ordinary build adds no new unit verdict.
+
+## User files and continuation limits
+
+Preserve modified test/ref_bench.json and untracked decks/Curses/, decks/Planeswalkers/,
+build.lock and run4.pid. Exact raw user deck/benchmark originals were copied with
+metadata under `build/scratch/codex-primary-shared-refresh-20261229/user-originals/`,
+receipt user-originals.json. Originals remain unchanged. Curses/PW list contents match
+candidates after CRLF normalization, but check for new edits before landing.
+Reference files are commit-only; promptly protect any new viewer references on origin.
+
+Native ownership timers check at most30 minutes, with independent two-hour timers
+and completion waiters. At this checkpoint next ROOT06:03:33, backup06:04:11,
+PGO phase06:23:48; independent status06:33:33/07:04:11/06:53:48 respectively.
+They and the acknowledged standby are verified **active-session mechanisms only**.
+
+Closed-conversation continuation was tested and **is unavailable on this host**.
+The supplemental hourly task actually ran05:52:29–05:53:26 in a separate ChatGPT
+environment without this repository, then paused itself. Do not resume or rely on it.
+Receipt: `build/scratch/codex-root-resume-20261229/HOST-SCHEDULE.json`.
+Read-only local Codex doctor found an ephemeral app server, no running persistent
+daemon and no systemd-run/at/crontab. CLI help is not proof of durable continuation;
+no daemon or duplicate CLI agent was started. **Keep the current turn active and
+advance dependent stages; never describe a background process as autonomous completion.**
