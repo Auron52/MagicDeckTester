@@ -1,7 +1,7 @@
 key	path	provider	base_provider	cards	unique_ranks	max_rank_tie	local_rank_hook	local_arrange_hook	rank_source	arrange_source	historical_draft	stage	work_priority	note
 fungusv3	decks/Fungus/Fungus.cod	Fungus	DeckProvider	13	3	6	no	no	-	-	docs/design/fungus-order-review-2026-12-29.md	draft_unreviewed	available	complete v3 review draft; unimplemented and unvalidated
-slivers	decks/Slivers/Slivers.txt	Vial	DeckProvider	13	13	1	yes	no	VialProvider	-	docs/design/cast-order-drafts-2026-10-14/slivers_vial.md	reviewed_enabled_check_validation	available	MTG_SLIVERS_ORDER
-burn	decks/Burn/Burn.txt	Burn	DeckProvider	9	5	3	yes	no	BurnProvider	-	docs/design/cast-order-drafts-2026-10-14/burn.md	reviewed_enabled_check_validation	available	MTG_BURN_ORDER
+slivers	decks/Slivers/Slivers.txt	Vial	DeckProvider	13	13	1	yes	no	VialProvider	-	docs/design/cast-order-drafts-2026-10-14/slivers_vial.md	reviewed_enabled_check_validation	available	USER-approved full 13-row order matches current report; rank unit and 5k oracle/paired combined validation; B6-only current-engine A/B pending
+burn	decks/Burn/Burn.txt	Burn	DeckProvider	9	5	3	yes	no	BurnProvider	-	docs/design/burn-cast-order-2026-10-15.md	reviewed_enabled_check_validation	available	USER 2026-10-14 main order enabled; conditional Blood-first and broad main-2 rule still pending USER review; cross-main Eidolon gap; measured 2026-10-15
 cmcburn	decks/CMC Burn/CMC Burn.cod	CmcBurn	DeckProvider	9	2	5	no	no	-	-	-	draft_needed	available	no deck-scoped cast ordering hook; audit USER notes before drafting
 midrangeburn	decks/Midrange Burn/Midrange Burn.cod	MidrangeBurn	DeckProvider	13	5	7	yes	no	MidrangeBurnProvider	-	-	audit_needed	available	check provider, USER review record, full coverage, validation, default
 onedropburn	decks/1 Drop Burn/1 Drop Burn.cod	OneDropBurn	DeckProvider	12	12	1	yes	yes	OneDropBurnProvider	OneDropBurnProvider	-	reviewed_enabled_check_validation	available	MTG_ONEDROPBURN_ORDER

@@ -723,3 +723,35 @@ mana-rock rank and awaits explicit review as part of the complete table.
 The analysis ledger records that the depth-zero/beyond-horizon runner
 still plays the land first. Keep the draft unreviewed until that gap and
 the full current behavior are validated; do not mix it into this trial.
+
+## 22. Burn: existing reviewed order needs three final USER decisions
+
+The current nine-name Burn list matches the fully ordered list in
+`docs/design/burn-cast-order-2026-10-15.md`. The USER accepted its main
+order on 2026-10-14, and the provider ships it default ON with a scoped
+arm, total name tie-break, opaque-cast sorting and Shard Volley in-order.
+The 2026-10-15 report has measured validation and still records three
+open review items: conditional Searing Blood before Searing Blaze when
+Blood alone cannot kill, Eidolon last across *both* mains (currently
+last only inside a main), and the broad main-2 allowance after Light Up
+the Stage (the narrower exiled-cards-only reading measured worse).
+The first and third already ship as defaults pending explicit approval;
+the second needs implementation and measurement if approved. Sent these
+three decisions to the USER while continuing the order inventory. Do not
+mark Burn fully reviewed/validated yet.
+
+## 23. Slivers: full USER order applied; isolate final validation
+
+The USER approved a strict 13-row order on 2026-11-03, recorded in
+`docs/design/cast-order-drafts-2026-10-14/slivers_vial.md`. The current
+`Slivers.txt` still contains those 13 distinct nonland names, and the
+current release binary's `--cast-order-report` prints ranks 1–13 in that
+exact order. `test/unit/test_slivers_replicate_searched.cpp` checks every
+rank and the OFF arm. The prior 5,000-game oracle slice and 5,000-pair
+standard/2HG A/B in `docs/design/mana-completeness-oracle.md` validated
+the USER order together with the replicate top-count change; the combined
+run had slower games, and a later manland reserve removed four of six.
+The remaining exact 2HG gi191 loss was attributed to deletion of the
+unpinned replicate variant, not the order. A current-engine B6-only
+paired check will separate order effects from replicate changes before
+marking this deck fully validated. No order amendment is proposed.
