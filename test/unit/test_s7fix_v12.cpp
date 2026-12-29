@@ -2,9 +2,12 @@
 //   1  Spreading Seas resolving in the EXECUTOR: EffectHandler::EnterBattlefield's land-type sweep ran before the Aura
 //      was attached, filed the unattached Seas as an orphan, skipped its draw, and the caller attached the permanent
 //      that was then last (an opposing Parallax Wave projection) to the Forest (S7__Merfolk__EE__02 r6 seq 91).
+//   2  The defender-hand hook (core/DuelHooks.h g_defender_hand) returned null in every duel whose active list holds no
+//      hand reader: the forecast recorded its dealt hand only for the hidden-hand readers (S7__EE__Stompy__01 r4).
 #include <doctest/doctest.h>
 
 #include "cards/CardDatabase.h"
+#include "core/DuelHooks.h"
 #include "core/EffectHandler.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
@@ -121,4 +124,36 @@ TEST_CASE("v12 item 1: the executor resolves Spreading Seas onto the Sprawls' Fo
     const int wi = V12Find(mer, duel::kProjBase + 30);
     REQUIRE(wi >= 0);
     CHECK(mer.battlefield[static_cast<std::size_t>(wi)].aura_attached_to == 0);
+}
+
+TEST_CASE("v12 item 2: the defender-hand model reads the dealt hand of every main forecast, hand reader or not")
+{
+    V12LoadCards();
+    REQUIRE(duelhook::g_defender_hand != nullptr);   // DuelChannel.cpp registers DefenderHandForModel
+    GameState s = V12Fresh();
+    s.turn_number = 4;
+    duel::Forecast fc;
+    fc.base_turn = 4;
+    fc.det_hand = { V12Card("Force of Vigor", 5), V12Card("Force of Vigor", 6), V12Card("Utopia Sprawl", 7) };
+    const duel::Forecast* old = duel::t_lookahead.forecast;
+    duel::t_lookahead.forecast = &fc;
+
+    // Recorded, no hand reader on the other side (det_hand_on false, as MakeForecast leaves it without `hh`): read.
+    fc.det_hand_dealt = true;
+    fc.det_hand_on = false;
+    const std::vector<Card>* h = duelhook::g_defender_hand(s);
+    REQUIRE(h != nullptr);
+    CHECK(h->size() == 3);
+    // Another turn than the forecast's: nothing (the hook's own-turn rule is unchanged).
+    s.turn_number = 5;
+    CHECK(duelhook::g_defender_hand(s) == nullptr);
+    s.turn_number = 4;
+    // Never recorded: nothing.
+    fc.det_hand_dealt = false;
+    CHECK(duelhook::g_defender_hand(s) == nullptr);
+    // The hidden-hand route alone still reads (unit tests and old forecasts set only det_hand_on).
+    fc.det_hand_on = true;
+    CHECK(duelhook::g_defender_hand(s) != nullptr);
+
+    duel::t_lookahead.forecast = old;
 }
