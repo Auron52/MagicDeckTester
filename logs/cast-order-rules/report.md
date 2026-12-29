@@ -668,3 +668,34 @@ Visionary rank 75. Exact depth-8 replay of all ten `listX` slow games
 left the nine unrecovered T4→T5 losses unchanged. That prototype has
 been reverted on its isolated branch. Elves remains default OFF; prioritize
 complete orders on other available decks over further Elves tuning now.
+
+## 20. Treasure Hunt: complete current-list draft and default-OFF trial
+
+The old October draft named all three distinct nonland cards, but its
+separate depth-zero land-drop repair and provider hook have since shipped.
+`docs/design/treasure-hunt-order-review-2026-12-29.md` refreshes the full
+current order: Land's Edge, Treasure Hunt, hand-cast Throes, followed by
+the engine's retrace, dig and outlet actions. The land drop remains under
+the existing USER rule and search decision. This is a draft, not a
+USER-reviewed order.
+
+`MTG_TH_CAST_ORDER` implements the cast positions and opts opaque casts
+into provider ranking behind a default-OFF HeuristicArm. The old draft's
+claimed weak dominance is not assumed: its own probe had a clairvoyant
+Throes-first win that this blind order can lose. A paired standard/2HG
+pilot (`build/scratch/cast-order-rules/th-order-pilot-20261229.json`)
+pins the generic cast-order rules prototype OFF in both arms, isolating
+this per-deck order. Measurement, exact slower-game replay and USER review
+remain before enabling it.
+
+## 21. Galadriel: complete current-list draft
+
+`docs/design/galadriel-order-review-2026-12-29.md` names every distinct
+nonland card and the land spot: Sol Ring, Galadriel, land, Crackle.
+The USER explicitly reviewed Galadriel-before-land and Crackle-after on
+2026-10-17; `MTG_GALADRIEL_SPOTS` already implements that preference
+inside searched turns. Sol Ring's first position follows the generic
+mana-rock rank and awaits explicit review as part of the complete table.
+The analysis ledger records that the depth-zero/beyond-horizon runner
+still plays the land first. Keep the draft unreviewed until that gap and
+the full current behavior are validated; do not mix it into this trial.
