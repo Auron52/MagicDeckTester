@@ -595,6 +595,39 @@ TEST_CASE("Cyclone phase 3: hazard R1 -- the reactive chain goes on past a repla
     CHECK(s.players[0].life == 16);
 }
 
+// set8 s8fix-cyc item 1 (S8__MBurn__Cyclone__01 r2, S8__Cyclone__MBurn__02 r2): with search depth left, the executor's
+// uncommitted path realises a SEARCHED root plan, and ApplyPlanDirect runs no in-window legacy dig loop for a provider
+// that names its searched cyclers. So the executor must not hand-cycle by the reactive gate either: a cycle happens
+// only as the plan's seed or a recorded dig. The depth-0 runner keeps the reactive policy (the permitted greedy).
+TEST_CASE("Cyclone s8fix-cyc: no reactive hand cycle on the in-window executor path; the d0 runner keeps it")
+{
+    EnsureCards3();
+    GameState s = Base3(0, {}, 15);   // the hazard R1 board: at depth 0 the chain cycles both Wraiths
+    Put3(s, kCyclone, 30);
+    s.players[0].hand.push_back(Card3(kWraith, 101));
+    s.players[0].hand.push_back(Card3(kWraith, 102));
+    const GameState before = s;
+
+    AIEngine searched(MulliganProfile::DefaultProfile(), 3, 20);   // a real root with depth left
+    CHECK_FALSE(MtgTestSeam::UseSurplusLandAbilities(searched, s, [](GameState& g) { ResolveAll3(g); }, -1, nullptr));
+    CHECK(ZoneNums(s.players[0].hand) == ZoneNums(before.players[0].hand));
+    CHECK(Count3(s.players[0].graveyard, kWraith) == 0);
+    CHECK(s.players[0].life == 20);
+    CHECK(LibNums(s) == LibNums(before));
+    // dig_choice 2 (a base plan with a no-dig twin) is the gate world too: still no reactive cycle in the window.
+    GameState s2 = before;
+    MtgTestSeam::UseSurplusLandAbilities(searched, s2, [](GameState& g) { ResolveAll3(g); }, 2, nullptr);
+    CHECK(Count3(s2.players[0].graveyard, kWraith) == 0);
+    CHECK(s2.players[0].life == 20);
+
+    // The depth-0 runner (the playout policy) is unchanged.
+    GameState d0 = before;
+    AIEngine runner(MulliganProfile::DefaultProfile(), 0, 20);
+    MtgTestSeam::UseSurplusLandAbilities(runner, d0, [](GameState& g) { ResolveAll3(g); }, -1, nullptr);
+    CHECK(Count3(d0.players[0].graveyard, kWraith) == 2);
+    CHECK(d0.players[0].life == 16);
+}
+
 TEST_CASE("Cyclone phase 3: a stale searched payment pin never cycles a different card")
 {
     EnsureCards3();
