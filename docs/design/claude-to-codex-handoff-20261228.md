@@ -1,6 +1,6 @@
 # Claude → Codex handoff: deck landings
 
-## Active Codex takeover — 2026-12-29 01:03 UTC
+## Active Codex takeover — 2026-12-29 01:17 UTC
 
 This section supersedes the previous owner snapshot below. Original `/root` is
 **errored/inactive** according to `collaboration.list_agents`; the host reported an automatic
@@ -16,12 +16,18 @@ viewer, then authorized keep/mulligan work only after all five required decks ha
   (next01:22:14), separate2h02:59:41; tracked receiptc9b7c166c. It takes over only if the new
   global owner ends/inactive with unfinished work. Seed3 remains preparation-only and unexposed
   to baseline game choices. No verified host-closure wake/continuation guarantee exists.
-- New owner's timer197 remains active, next01:14UTC. Dedicated owned watcher
+- New owner's timer197 fired01:14UTC and the ownership audit completed: original `/root`
+  remains errored; current owner, Curses backup and seed3 are running. Timer197 is closed.
+  Dedicated owned watcher
   `build/scratch/codex-continuity-takeover-20261229/watch.py`, PID **1477214**, native session
   **3219**, yielded completion/notification cell **212**, was verified armed01:04:10UTC. It
   watches exact PIDs/markers, audits ownership every20min (next01:24:10), and has a separate
   recurring2h status event (next03:04:10). Original native watchers remain alive; root-only
   tool cells are not assumed to wake the new owner.
+  Candidate Windows52416847661 has an additional owned exact-PID completion waiter1479591,
+  native1121, yielded cell239, verified armed01:16:13; target1463890/starttime15248659,
+  marker `codex-decks-candidate-20261229-r7/CI.DONE`. The global20min/separate2h watcher
+  also covers its required progress audits.
 - Frozen combined candidate remains `ec9d10a70`, source
   `037644499a78f317b5d940a61ad9590905fc5641`. **Do not mutate frozen r7 inputs.**
   R7 BUILD.DONE is now `release=0 tests=0 identity=0`; validation1463189/native68895 remains live.
@@ -31,13 +37,24 @@ viewer, then authorized keep/mulligan work only after all five required decks ha
   This proves the one old crashing seed10510013 completed on source037; it is not formal quality.
 - PW compact8/8 exact pairs PASS remains preserved. Cutoff chain ended
   `compact=0 cutoff=1`; engine batch itselfrc0, parser rejected missing/duplicate global fork
-  summary. Inspect actual stderr/counters before any coverage or cutoff adoption claim. Original
-  receipts are immutable evidence, not a passing gate.
+  summary. Actual rollout counters show **armed n=0**, with no fork summaries: this is zero
+  oracle coverage, not a mismatch verdict. All8game outcomes/identity completed, but positive
+  exact-fork coverage remains owed. Original receipts are immutable evidence, not a passing gate.
 - Preserve inherited PW738193/738218, old Triple mechanical1300244 and PRIMARY viewer749450;
   all were alive at takeover. No cancellation, new engine, source change or PGO activation occurred.
   PRIMARY unrelated `test/ref_bench.json`, seed3 handoff edit, untracked deck assets/build.lock/run4.pid
   remain owned by others. Shared-branch push remains prohibited for subagents; prepare all remaining
   reviewable work and use only private checkpoint branches within the inherited authorization.
+- At01:13:55, inherited PW738218 used4,961,720KiB and one CPU. Last progress is750/1000 with
+  recent completedgi792. `AnalyzerEngine.cpp:150` admission still permits pending games after
+  RSS drops below25%of18GiB=4.5GiB; its present footprint is not a permanent reservation.
+  Unlaunched PGO-r2 recipes now bind activation/phase notifications to the takeover owner,
+  require mechanical1300244 to end before compilation, and require PW738193/738218 to end
+  plus `claude-planeswalkers/stage4.done` before releasing training tokens. The18GiB inherited
+  cap and12GiB training cap cannot jointly fit the machine. No active run was altered.
+  Compilation may proceed under the canonical one-worker exception behind the empty FIFO;
+  training requires the independent post-compile fresh-memory and completion checks. All three
+  changed scratch Python recipes passed `py_compile`; no activation/freeze/PGO exists.
 
 Next: arm/verify owned completion and2h watchers, inspect r7 validation and native-positive receipt,
 classify cutoff parser rejection, continue the prepared bootstrapPGO→final-source baseline profiles
