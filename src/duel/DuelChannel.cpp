@@ -2424,6 +2424,28 @@ int PruneObviousNoBlocks(const GameState& s, const std::vector<int>& atk_idx, co
 }
 }   // namespace
 
+std::vector<char> StageAdmitMask(int n, int cap, int pinned, const std::function<bool(int)>& survives)
+{
+    std::vector<char> keep(static_cast<std::size_t>(std::max(0, n)), 0);
+    if (n <= 0) { return keep; }
+    int left = cap;   // the scored slots (`pinned` rides on top)
+    auto admit = [&](int i)
+    {
+        if (left <= 0 || keep[static_cast<std::size_t>(i)]) { return; }
+        keep[static_cast<std::size_t>(i)] = 1;
+        --left;
+    };
+    admit(0);   // the first candidate: no block / no exile
+    if (pinned >= 0 && pinned < n) { keep[static_cast<std::size_t>(pinned)] = 1; }
+    // Stage 1: every candidate the defender survives (enumeration order); stage 2: the rest, in order.
+    for (int i = 1; i < n && left > 0; ++i)
+    {
+        if (!keep[static_cast<std::size_t>(i)] && survives(i)) { admit(i); }
+    }
+    for (int i = 1; i < n && left > 0; ++i) { admit(i); }
+    return keep;
+}
+
 void StageBlockCandidates(const GameState& s, const std::vector<int>& atk_idx, std::vector<ctrlblock::Plan>& cands,
                           int& rule_at)
 {
@@ -2431,23 +2453,11 @@ void StageBlockCandidates(const GameState& s, const std::vector<int>& atk_idx, s
     if (n <= ctrlblock::kEnumerateCap || atk_idx.empty()) { return; }
     const int defender = 1 - s.battlefield[static_cast<std::size_t>(atk_idx[0])].controller_index;
     const int life = s.players[static_cast<std::size_t>(defender)].life;
-    std::vector<char> keep(static_cast<std::size_t>(n), 0);
-    int left = ctrlblock::kEnumerateCap;   // the scored slots (the rule's declaration rides on top, as it always did)
-    auto admit = [&](int i)
-    {
-        if (left <= 0 || keep[static_cast<std::size_t>(i)]) { return; }
-        keep[static_cast<std::size_t>(i)] = 1;
-        --left;
-    };
-    admit(0);   // the first declaration: no block when it is legal (a lure / Sisters requirement may forbid it)
-    if (rule_at >= 0 && rule_at < n) { keep[static_cast<std::size_t>(rule_at)] = 1; }
-    // Stage 1: every declaration the defender survives (fewest blockers first); stage 2: the rest, in order.
-    for (int i = 1; i < n && left > 0; ++i)
-    {
-        if (!keep[static_cast<std::size_t>(i)] && ctrlblock::IncomingDamage(s, atk_idx, cands[static_cast<std::size_t>(i)]) < life)
-        { admit(i); }
-    }
-    for (int i = 1; i < n && left > 0; ++i) { admit(i); }
+    // The first declaration is no block when it is legal (a lure / Sisters requirement may forbid it); the rule's
+    // declaration rides on top of the kEnumerateCap slots, as it always did. (S8 wave: the order is StageAdmitMask,
+    // shared with the Wave search's StageWaveSubsets; the same steps as before, moved, byte for byte.)
+    const std::vector<char> keep = StageAdmitMask(n, ctrlblock::kEnumerateCap, rule_at, [&](int i)
+        { return ctrlblock::IncomingDamage(s, atk_idx, cands[static_cast<std::size_t>(i)]) < life; });
     std::vector<ctrlblock::Plan> out;
     out.reserve(static_cast<std::size_t>(ctrlblock::kEnumerateCap) + 1);
     int new_rule = -1;
@@ -2777,6 +2787,54 @@ int WaveLoopNeed(const GameState& s)
     return need;
 }
 
+int WaveSurvivalDamage(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus)
+{
+    if (atk_idx.empty()) { return 0; }
+    const ctrlblock::Plan plan = ctrlblock::RulePlan(s, atk_idx);
+    int dmg = ctrlblock::IncomingDamage(s, atk_idx, plan);
+    if (exalted_bonus > 0)
+    {
+        // The exalted bonus rides on each attacker's power in the combat core (Combat.cpp base_pw); IncomingDamage reads
+        // the creature's own power, so add it for every attacker the rule leaves unblocked.
+        for (std::size_t k = 0; k < atk_idx.size(); ++k)
+        { if (k >= plan.by_atk.size() || plan.by_atk[k].empty()) { dmg += exalted_bonus; } }
+    }
+    return dmg;
+}
+
+void StageWaveSubsets(const GameState& s, const std::vector<int>& atk_idx, int declared_n, int exalted_bonus,
+                      std::vector<std::vector<int>>& subsets)
+{
+    const int n = static_cast<int>(subsets.size());
+    if (n <= kWaveSubsetCap || atk_idx.empty()) { return; }
+    std::vector<int> nums;
+    for (int i : atk_idx) { nums.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
+    const int defender = 1 - s.battlefield[static_cast<std::size_t>(atk_idx[0])].controller_index;
+    const int life = s.players[static_cast<std::size_t>(defender)].life;
+    // One scratch copy; each subset restores its battlefield and removes W's attackers (the lookahead's removal, not
+    // the owner's exile: an estimate, no leave triggers), so a lord W takes away stops pumping the rest (Elvish
+    // Archdruid), and an until-end-of-turn pump already given (Craterhoof's) stays on the attackers that are left.
+    GameState est = s;
+    std::vector<int> atk2;
+    const std::vector<char> keep = StageAdmitMask(n, kWaveSubsetCap, -1, [&](int i)
+    {
+        est.battlefield = s.battlefield;
+        for (int num : subsets[static_cast<std::size_t>(i)])
+        {
+            const int b = FindBf(est, num);
+            if (b >= 0) { est.battlefield.erase(est.battlefield.begin() + b); }
+        }
+        int decl2 = 0;
+        RebuildAttackers(est, nums, declared_n, atk2, decl2);
+        return WaveSurvivalDamage(est, atk2, exalted_bonus) < life;
+    });
+    std::vector<std::vector<int>> out;
+    out.reserve(static_cast<std::size_t>(kWaveSubsetCap));
+    for (int i = 0; i < n; ++i)
+    { if (keep[static_cast<std::size_t>(i)]) { out.push_back(std::move(subsets[static_cast<std::size_t>(i)])); } }
+    subsets = std::move(out);
+}
+
 WaveChoice SearchWaveBlocks(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus, int declared_n,
                             int wave_left, bool unlimited, const BlockPrune* prune, bool real_exile,
                             const std::vector<LeafWave>* waves)
@@ -2795,8 +2853,23 @@ WaveChoice SearchWaveBlocks(const GameState& s, const std::vector<int>& atk_idx,
     const int n = static_cast<int>(tg.size());
     const int kmax = std::min(n, std::max(0, wave_left));
     // Subsets by size (0 first), each size in lexicographic order of the sorted targets.
+    // S8 THE WAVE SURVIVAL STAGE (set8 S8__Stompy__EE__00 seq 97-100). At a finite budget only kWaveSubsetCap subsets
+    // are scored. They used to be the FIRST kWaveSubsetCap in this order (fewest exiles first), so a defence that needs
+    // many exiles was never scored: EE at 10 with a fresh 5-counter Wave against Ghalta -> Craterhoof (+8) and six
+    // attackers (63 damage). 1 + 6 + 9 subsets stop at 2 exiles, every one of them lethal, so the tie went to no exile;
+    // exiling Elvish Archdruid, Craterhoof and three elves leaves one 9-power elf (the Archdruid's +1 gone) and EE lives
+    // at 1. USER: "A budget may re-price work, it may not make a line unfindable" -- so the cap is now an ADMISSION ORDER
+    // over a larger pool (StageWaveSubsets, the block search's StageAdmitMask: no exile, then every subset the defender
+    // survives by WaveSurvivalDamage -- the rest of the attack against the defender's rule blocks -- then the rest),
+    // still scored in enumeration order (ties: the earlier subset, fewer exiles, as before). Each admitted subset is
+    // still exiled and its blocks searched and scored by DefenderLeaf: an order, never a pick. At an unlimited budget
+    // every subset is enumerated and scored, exactly as before (the 1 << 20 there is a count limit, like
+    // ctrlblock::kEnumerateCountLimit: C(n, <= counters) stays far below it in any real combat); a combat with at most
+    // kWaveSubsetCap subsets is unchanged at every budget.
+    // MTG_DUEL_WAVE_STAGE (DEFAULT ON; =0 = the old first-kWaveSubsetCap cut, byte for byte: the A/B control arm only).
+    static const bool s_stage = EnvOn("MTG_DUEL_WAVE_STAGE", true);
     std::vector<std::vector<int>> subsets;
-    const int cap = unlimited ? 1 << 20 : kWaveSubsetCap;
+    const int cap = unlimited ? 1 << 20 : !s_stage ? kWaveSubsetCap : kWaveSubsetStagePool;
     for (int k = 0; k <= kmax && static_cast<int>(subsets.size()) < cap; ++k)
     {
         std::vector<int> c(static_cast<std::size_t>(k));
@@ -2814,6 +2887,8 @@ WaveChoice SearchWaveBlocks(const GameState& s, const std::vector<int>& atk_idx,
             for (int q = j + 1; q < k; ++q) { c[static_cast<std::size_t>(q)] = c[static_cast<std::size_t>(q - 1)] + 1; }
         }
     }
+    if (s_stage && !unlimited && static_cast<int>(subsets.size()) > kWaveSubsetCap)
+    { StageWaveSubsets(s, atk_idx, declared_n, exalted_bonus, subsets); }
     std::vector<LeafWave> base;
     if (waves != nullptr) { base = *waves; }
     else { base.push_back(LeafWave{ std::max(0, wave_left), {} }); }

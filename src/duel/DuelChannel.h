@@ -387,6 +387,12 @@ LeafScore DefenderLeaf(const GameState& s, const DecisionProvider* defender_prov
 // the pool has at most kEnumerateCap entries. An ORDER, not a prune: what it leaves out is scored at a larger budget.
 void StageBlockCandidates(const GameState& s, const std::vector<int>& atk_idx, std::vector<ctrlblock::Plan>& cands,
                           int& rule_at);
+// THE BUDGET-STAGED ADMISSION ORDER shared by StageBlockCandidates and StageWaveSubsets: of `n` pooled candidates in
+// enumeration order, mark `cap` to score -- candidate 0 first (no block / no exile), then every candidate `survives(i)`
+// accepts, in order, then the rest, in order; `pinned` (>= 0: the rule's declaration) is kept on top of the `cap`.
+// Returns the keep mask (the caller keeps the marked candidates in enumeration order). `survives` is an ESTIMATE that
+// only orders admission; every admitted candidate is still resolved and scored by the search.
+std::vector<char> StageAdmitMask(int n, int cap, int pinned, const std::function<bool(int)>& survives);
 
 // The defender's SEARCHED declaration (3.5): every distinct legal declaration (complete when `unlimited`, else
 // kEnumerateCap of them in StageBlockCandidates' admission order; the rule's declaration is always included), each resolved on a copy of `s` by the real combat
@@ -532,7 +538,24 @@ bool LiveCanPay(const GameState& s, GameState responder, const ManaCost& cost);
 // by the first Waves first, each exiled attacker added to its paying Wave's held creatures; `waves` nullptr = one Wave
 // holding `wave_left` counters and nothing else). The best pair wins; ties go to the earlier candidate (no exile first).
 // A searched node, never a pick: W = {} is always a candidate.
+// S8 (set8 S8__Stompy__EE__00 seq 97-100): at a finite budget the kWaveSubsetCap scored subsets are no longer the first
+// ones in that order but StageWaveSubsets' admission order over up to kWaveSubsetStagePool of them (MTG_DUEL_WAVE_STAGE,
+// DEFAULT ON; =0 = the old first-kWaveSubsetCap cut, the A/B control arm).
 constexpr int kWaveSubsetCap = 16;
+// The finite-budget Wave search's ADMISSION POOL (S8): up to this many subsets are enumerated (fewest exiles first),
+// staged, and the first kWaveSubsetCap of that order scored. A PRICE on enumeration, never read at an unlimited budget.
+constexpr int kWaveSubsetStagePool = 1024;
+// The damage the rest of an attack deals the defender after a Wave exile: `atk_idx` = the attackers left on `s` (W
+// already removed), each blocked as ctrlblock::RulePlan would block it (chump blocks when lethal, SurviveReassign),
+// measured by ctrlblock::IncomingDamage, plus `exalted_bonus` per unblocked attacker. An ESTIMATE on combat facts that
+// orders admission (StageWaveSubsets), never a decision: the search exiles W and SEARCHES the blocks.
+int WaveSurvivalDamage(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus);
+// S8 THE WAVE SURVIVAL STAGE: `subsets` (SearchWaveBlocks' pool, fewest exiles first, {} first) is cut to
+// kWaveSubsetCap in StageAdmitMask's order: no exile, then every subset W after which the defender survives
+// (WaveSurvivalDamage of the attackers left once W is removed < the defender's life; a lord in W stops pumping), then
+// the rest. Kept in enumeration order. A no-op when the pool has at most kWaveSubsetCap entries. An ORDER, not a prune.
+void StageWaveSubsets(const GameState& s, const std::vector<int>& atk_idx, int declared_n, int exalted_bonus,
+                      std::vector<std::vector<int>>& subsets);
 struct WaveChoice
 {
     std::vector<int> exile;   // the attackers' card numbers to exile (empty = pass)
