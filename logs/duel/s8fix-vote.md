@@ -17,7 +17,7 @@ are at the end.
 | d | S8__Stompy__Merfolk__02 seq 45-47 (attack-hold kept two 4/4s home) | world 2: the all-in attack reads no-win, the hold T5 | DEFECT: a stale forecast. Stompy chumps with a mana elf, and the forecast still hard-casts the Craterhoof that mana paid for | `MTG_DUEL_FC_MANA_CF` | model completeness fix (play change), ON |
 | d' | S8__Stompy__Merfolk__01 seq 34-35 (no attack into an all-tapped board) | one world: the hold wins T7, the attack is no-win after the 4x re-score | plausibly genuine: an attacker stays tapped through Stompy's crack-back turn | none | - |
 | e | Shock / Grove life | - | moved to `life` | notes below | - |
-| f | S8__MBurn__EE__02 seq 6 (Sprawl names Green; coordinator addendum) | world 2: White no-win at d1, Green T8 at d1 | DEFECT: a re-score cannot exceed the world's own search depth (d1) | none (note only, as asked); the proposed shape is below | - |
+| f | S8__MBurn__EE__02 seq 6 (Sprawl names Green; coordinator addendum) | world 2: White no-win at d1, Green T8 at d1 | DEFECT: a re-score cannot exceed the world's own search depth (d1) | `MTG_NCK_RESCORE_DEEPEN` (coordinator follow-up) | sound re-pricing + identity skip, ON |
 
 The pending USER A/B defaults, checked against these instances:
 - `MTG_DUEL_OUTCOME_K` does not address any of them. It changes how many forecast outcomes each world reads, not which
@@ -98,7 +98,7 @@ What the build must confirm:
 take the vote on the land key. Other no-win re-scores whose cell sat below the pick's depth may move as well.
 
 **Repro the build must confirm:** S8__Cyclone__Stompy__01 with `MTG_DUEL_STOP_AFTER_ROUND=3 MTG_NCK_TRACE=1`.
-- The round-3 vote prints a line like `[nc-k]   rescore cand 2 k=6 x4 floor=3 (pick 1 d3, cell d2->d3): 16 -> 7`.
+- The round-3 vote prints a line like `[nc-k]   rescore cand 2 k=6 x4 want=d6 (world d3) floor=3 (pick 1 d3, cell d2->d3): 16 -> 7`.
 - Seq 25 plays the Tarn.
 
 ## Item b: S8__Merfolk__Stompy__01 seq 25, Stompy's land + free dork lose to world 3
@@ -242,27 +242,67 @@ the budget changes, never the depth.
 - The cell itself is one d1 search whose outcome past the horizon is decided by the playout. One playout with White
   lost where Green's won T8, which is noise of the kind this group's theme describes.
 
-**Does my work address it? No.**
-- The win-turn re-score (`MTG_NCK_RESCORE_WT`) is deleted (items b/c). It would not have applied anyway: this is a
+**My first pass did not address it.**
+- The win-turn re-score (`MTG_NCK_RESCORE_WT`) is deleted (items b/c), and it would not have applied anyway: this is a
   no-win cell, which the existing no-win re-score already selected (`rescored=1`).
 - `MTG_NCK_RESCORE_FIDELITY` does not reach it either, for two reasons:
-  1. Its floor is the pick's FIT depth on that world (Green's is also d1, so `pick_fd > old_fd` fails).
-  2. `FloorFitDepthPast` caps the floor at the search's own depth, which is `depths[2] = 1`.
+  1. Its floor is the pick's FIT depth on that world, and Green's is also d1.
+  2. `FloorFitDepthPast` caps the floor at the search's own depth, `depths[2] = 1`.
 
-**The shape a fix would take** (not made: the coordinator asked for no other change). The re-score of a deciding cell
-could search at a deeper `want_depth` than the world's own search reached. For example:
-- `max(depths)` over the K worlds (here worlds 0 and 1 reached d2), or
-- `depths[k] + 1`, bounded by `m_lookahead_depth`,
+**The fix: `MTG_NCK_RESCORE_DEEPEN` (DEFAULT ON; `=0` restores the world's own depth and every re-run).** The
+coordinator asked for it after the first pass.
 
-with the existing overrun ceiling and step-shallower retry. A restricted cell is far cheaper than the world's
-unrestricted search (275 units here), so the depth is affordable. This would be a sound re-pricing (deeper, never
-narrower) of exactly the cells the re-score already selects. By the "sound folds ON" rule it would default ON.
+Where:
+- NcK.h: `RescoreDepth` and `RescoreSameSearch`.
+- AIEngine.cpp:
+  - `eval(c, k, mult, want_depth)` takes the asked depth;
+  - `csame[c][k]` records whether the cell's last search could change at another budget;
+  - the rescore block uses both.
 
-A related free fold: a deciding cell whose first search reached its `want_depth` with `used` well under the 1x budget
-gives an identical result when re-run at 4x. That re-run could be skipped, or replaced by the deeper search above.
+What it does:
+1. **Deeper.** A deciding cell's re-score asks for `RescoreDepth`: the deepest depth any world of this decision
+   reached, and at least the world's own depth + 1 (which covers the case where every world is shallow). It is capped at
+   the play depth (`m_lookahead_depth`, and 15) and never below the world's own depth. The search is anytime (iterative
+   deepening) under the same `MTG_NCK_RESCORE_MULT` x budget, so asking deeper spends what the shallow request left
+   unused, and can only add depth. The FIDELITY floor's cap rises with it.
+2. **Skip.** When there is no deeper depth to ask for (the world is already at the play depth), a cell whose search was
+   complete is not re-run. Complete means `RescoreSameSearch`:
+   - the probe committed every asked depth;
+   - its FIT pass ran at that full depth (and once chosen, it runs to completion);
+   - it never exhausted its finite budget.
 
-**Repro:** S8__MBurn__EE__02 with `MTG_DUEL_STOP_AFTER_ROUND=1 MTG_NCK_TRACE=1`. Look at the line-136
-`rescore cand 1 k=2 x4: 16 -> 16` and the `want_depth=1` cells.
+   Another budget cannot change any of those choices. A cell with no recorded FIT depth (the ladder, a failed single
+   pass) is not treated as identical and re-runs as before. The skip is a sound fold.
+
+Cost:
+- Per re-scored cell it is unchanged: at most `MTG_NCK_RESCORE_MULT` (4) x the decision limit, 360K units at the main
+  90K limit, plus the FIT pass's proportional overrun ceiling, exactly as every re-score today. The depth is spent
+  within that budget, not added to it.
+- A skipped cell costs 0 (it was a full re-run of the same units before: 275 here).
+- The number of cells is unchanged: at most `MTG_NCK_RESCORE_CELLS` (2) cells x 2 candidates per round, 2 rounds.
+
+**Class:** a sound re-pricing (deeper, never narrower) plus a sound identity skip. Default ON.
+
+Unit test: test/unit/test_duel_nck.cpp, "duel NC K: the re-score searches past its world's own depth, and skips a
+provably identical re-run". It covers:
+- the seq 6 depth vector (`{2,2,1,1,1,1,2,2}`, world 2 -> d2);
+- +1 when the world is already the deepest;
+- the play-depth cap, and never shallower than the world's own depth;
+- out of range;
+- every `RescoreSameSearch` condition, including item a's twin (probe short of the asked depth, so not identical).
+
+**Set8 seqs it should change:** S8__MBurn__EE__02 seq 6. Item a's twin on S8__Cyclone__Stompy__01 seq 25 now also asks
+for d6 (world 5 reached d6), and the floor-3 pass applies under it as before. Any other no-win re-score on a world
+whose own search was shallower than the decision's deepest can move too.
+
+**Repro the build must confirm:** S8__MBurn__EE__02 with `MTG_DUEL_STOP_AFTER_ROUND=1 MTG_NCK_TRACE=1`.
+- The round-1 vote's re-score line becomes `rescore cand 1 k=2 x4 want=d2 (world d1) ...`, preceded by
+  `score c=1 k=2 want_depth=2 ...`.
+- Expected: White's world-2 cell reads a win (Green reads T8 there, and White's extra white source is never a cost), so
+  `cand 1` (White, 8/8) beats `cand 8` (Green), seq 6-7 plays `Utopia Sprawl(x1)`, and r4's Opalescence has its WW.
+- If the d2 cell still reads no-win, that is the in-model answer at d2 and the vote stays Green. Record it; it is then
+  not budget or depth.
+- Cost check: the vote's `extra_units` (set8: 1177690) moves by at most one 4x cell.
 
 ## Item e notes (for the `life` group, not fixed here)
 
@@ -286,5 +326,7 @@ On `wip/s8fix-vote` (off f8d8f09d1), oldest first:
 - `6167f4ef7` s8fix-vote WIP: deciding win-turn cells + re-score fidelity floor past the probe; mana-creature forecast counterfactual
 - `4b83a650b` s8fix-vote: drop the win-turn re-score (items b/c are not budget); record draft
 - `e693cbe09` logs: s8fix-vote record (items a-d', f addendum, e notes for life); item refs
+- `60be6a074` logs: s8fix-vote record commit list
+- `dfdfcfd4c` NC-K re-score: search a deciding cell past its world's own depth; skip a provably identical re-run (MTG_NCK_RESCORE_DEEPEN, default ON)
 
-The record commit itself follows these.
+The record update commit follows these.
