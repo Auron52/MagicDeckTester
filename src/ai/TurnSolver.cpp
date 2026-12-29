@@ -135774,7 +135774,10 @@ bool TurnSolver::LazySubdecisionStorageMatchesForTest(const GameState& state, bo
     {
         std::size_t li = 0, f = 0; int k = 0;
         const bool fan = lz.active && lz.Locate(i, li, f, k);
-        if (!PbSamePlanCapacities(live_real[i], fan ? eager[i] : eager_materialised[i])) { return false; }
+        // This copy restores only ExactShell prototypes to their original live shell. Legacy fans
+        // retain the historical copied-layout materialization above, not a new live-capacity promise.
+        const bool exact = fan && lz.ExactShell(f);
+        if (!PbSamePlanCapacities(live_real[i], exact ? eager[i] : in_place[i])) { return false; }
     }
     PutBounceFold a, b;
     a.BuildInPlanView(eager, eager_view, true);
@@ -135847,6 +135850,7 @@ bool TurnSolver::LazySubdecisionStorageMatchesForTest(const GameState& state, bo
     const auto mixed_expected = [&]
     { auto both = eager_materialised; both.insert(both.end(), eager_materialised.begin(), eager_materialised.end()); return both; }();
     auto mixed_real = real; auto mixed_lz = lz;
+    bool original_first = true;
     const auto mixed_matches = [&]
     {
         const CandSeq mixed(mixed_real, &mixed_lz);
@@ -135856,8 +135860,24 @@ bool TurnSolver::LazySubdecisionStorageMatchesForTest(const GameState& state, bo
         Plan scratch;
         for (std::size_t i = 0; i < mixed_expected.size(); ++i)
         {
-            if (!PbSamePlanCapacities(copied[i], mixed_expected[i])
-                || !PbSamePlanCapacities(mixed.At(i, scratch), mixed_expected[i])) { return false; }
+            if (!PbSamePlanCapacities(copied[i], mixed_expected[i])) { return false; }
+            const Plan& at = mixed.At(i, scratch);
+            if (!(at == copied[i])) { return false; }
+            // Derive the required shell mode from the ORIGINAL source half. Trusting the appended
+            // result's mode here would let a lost marker silently disable its own capacity check.
+            const std::size_t n = eager_materialised.size();
+            const bool original_half = original_first ? i < n : i >= n;
+            const std::size_t orig = original_first ? i : i - (original_half ? n : 0);
+            std::size_t source_li = 0, source_f = 0; int source_k = 0;
+            const bool expected_exact = original_half && lz.active
+                && lz.Locate(orig, source_li, source_f, source_k) && lz.ExactShell(source_f);
+            std::size_t li = 0, f = 0; int k = 0;
+            const bool actual_exact = mixed_lz.active && mixed_lz.Locate(i, li, f, k)
+                && mixed_lz.ExactShell(f);
+            if (actual_exact != expected_exact) { return false; }
+            // Legacy At readers deliberately reuse scratch capacities; Materialised copy-constructs
+            // land/tutor fans instead. ExactShell alone promises a fresh, capacity-exact At result.
+            if (expected_exact && !PbSamePlanCapacities(at, mixed_expected[i])) { return false; }
             price += ApproxPlanBytes(mixed_expected[i]);
         }
         return BpLazyFullBytes(mixed_real, mixed_lz, CandOrder{}) == static_cast<long long>(price);
@@ -135865,6 +135885,7 @@ bool TurnSolver::LazySubdecisionStorageMatchesForTest(const GameState& state, bo
     PbLazyAppend(mixed_real, mixed_lz, std::vector<Plan>(eager_materialised), PbLazyLayout{});
     if (!mixed_matches()) { return false; }
     mixed_real = eager_materialised; mixed_lz = PbLazyLayout{};
+    original_first = false;
     PbLazyAppend(mixed_real, mixed_lz, std::vector<Plan>(real), PbLazyLayout(lz));
     if (!mixed_matches()) { return false; }
     std::vector<Plan> tail = real;
