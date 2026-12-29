@@ -42161,6 +42161,17 @@ bool CycloneLtpSongOn()
     static const bool on = EnvOn("MTG_CYCLONE_LTP_SONG");   // DEFAULT OFF (the USER's "maybe", measured)
     return heurarm::Flag(heurarm::CYCLONE_LTP_SONG, on);
 }
+// s8fix-cycee item 1: MTG_CYCLONE_LTP_LAND (DEFAULT ON; =0 = the rule's admitted set before). A WIDENING of the LTP rule's
+// admitted names (CycloneLtpTargets): when a held Unpredictable Cyclone ({3}{R}{R}) cannot be cast by our next turn for
+// want of mana (lands on the battlefield + the land drops our hand can still fill by then + Seething Song's net 2 < 5),
+// the lands are admitted too, appended after every other admitted name (rank 0 is unchanged). Set8: S8__Cyclone__EE__02
+// seq 57-60 and S8__EE__Cyclone__02 seq 50-51 fetched Emrakul on 4 lands with no land in hand because the rule offered
+// Emrakul ALONE -- the fifth land, the only missing piece, was never a candidate for the search to weigh.
+bool CycloneLtpLandOn()
+{
+    static const bool on = EnvOn("MTG_CYCLONE_LTP_LAND", true);   // DEFAULT ON (widening: nothing removed)
+    return on;
+}
 // ---- review set 1 WP-C1: TOXIC DELUGE IN A DUEL (USER 2026-12-20) --------------------------------------------------
 // Put-back / discard: "Yes, this is a tricky case but we cannot leave those heuristics as-is for 1v1. Instead we should
 // be looking at the board and deck profile of our opponent and deciding the power level of Deluge in that context."
@@ -42254,11 +42265,14 @@ std::vector<std::string> CycloneLtpTargets(const GameState& s, int me, const std
     const Player& pl = s.players[static_cast<std::size_t>(me)];
     bool cyclone_have = false, emrakul_hand = false, putback_hand = false, cycler_hand = false;
     bool song_hand = false, top_drawer_hand = false;
+    bool cyclone_bf = false, cyclone_hand = false;   // MTG_CYCLONE_LTP_LAND reads
+    int bf_lands = 0, hand_lands = 0;
     for (const Permanent& q : s.battlefield)
     {
         if (q.controller_index != me || q.def_absent) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
-        if (d != nullptr && d->params.cycle_draw_exile_shared_type_freecast) { cyclone_have = true; }
+        if (d != nullptr && d->params.cycle_draw_exile_shared_type_freecast) { cyclone_have = true; cyclone_bf = true; }
+        if (q.card.IsLand()) { ++bf_lands; }
     }
     auto is_song = [](const CardDefinition& d)
     { return !d.card.IsLand() && d.params.ritual_floating_mana > 0 && d.params.ritual_float_color == "R"; };
@@ -42267,7 +42281,8 @@ std::vector<std::string> CycloneLtpTargets(const GameState& s, int me, const std
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
         if (d == nullptr) { continue; }
         const CardParams& pp = d->params;
-        if (pp.cycle_draw_exile_shared_type_freecast) { cyclone_have = true; }
+        if (pp.cycle_draw_exile_shared_type_freecast) { cyclone_have = true; cyclone_hand = true; }
+        if (d->card.IsLand()) { ++hand_lands; }
         if (d->card.IsCreature() && pp.cast_trigger_extra_turns > 0) { emrakul_hand = true; }
         if (pp.put_back_from_hand > 0) { putback_hand = true; }
         if (d->card.IsCreature() && pp.cycling_cost.has_value()) { cycler_hand = true; }
@@ -42276,7 +42291,7 @@ std::vector<std::string> CycloneLtpTargets(const GameState& s, int me, const std
         // Ponder).
         if (pp.draw > 0 && (pp.put_back_from_hand > 0 || pp.cast_reorder > 0)) { top_drawer_hand = true; }
     }
-    std::vector<std::string> cyc, emr, ula, cycler, song;
+    std::vector<std::string> cyc, emr, ula, cycler, song, land;
     std::vector<int> ula_mv;
     int cycler_mv = 1 << 20;
     for (const std::string& nm : all)
@@ -42296,6 +42311,7 @@ std::vector<std::string> CycloneLtpTargets(const GameState& s, int me, const std
             if (mv < cycler_mv) { cycler_mv = mv; cycler.assign(1, nm); }
         }
         else if (is_song(*d) && song.empty()) { song.push_back(nm); }
+        else if (d->card.IsLand() && std::find(land.begin(), land.end(), nm) == land.end()) { land.push_back(nm); }
     }
     std::vector<std::string> out;
     if (!cyclone_have) { out.insert(out.end(), cyc.begin(), cyc.end()); }
@@ -42317,6 +42333,31 @@ std::vector<std::string> CycloneLtpTargets(const GameState& s, int me, const std
     if (!cycler_hand && cyclone_have && !eldrazi_admitted) { out.insert(out.end(), cycler.begin(), cycler.end()); }
     // Seething Song (MTG_CYCLONE_LTP_SONG, OFF): a way to draw it off the top, and none held.
     if (CycloneLtpSongOn() && top_drawer_hand && !song_hand) { out.insert(out.end(), song.begin(), song.end()); }
+    // A LAND (MTG_CYCLONE_LTP_LAND, DEFAULT ON; s8fix-cycee item 1): the held Cyclone is short of mana by our next turn.
+    // Reach = our lands + the lands in hand that the land drops left this turn (our turn only) and next turn can play
+    // + Seething Song's net 2 ({2}{R} -> RRRRR). Every non-fetch land name, in the fetch rank (CycloneFetchTier: the
+    // blue-red untapped land first, an enters-tapped one last), APPENDED: an addition to the search's menu, never a pick.
+    if (CycloneLtpLandOn() && cyclone_hand && !cyclone_bf && !land.empty())
+    {
+        int drops_now = 0;
+        if (s.active_player_index == me) { drops_now = std::max(0, pl.LandDropsAvailable() - pl.lands_played_this_turn); }
+        const int reach = bf_lands + std::min(hand_lands, drops_now + 1) + (song_hand ? 2 : 0);
+        if (reach < 5)
+        {
+            const bool short_red = CycloneShortOnRed(s, me);
+            std::vector<std::pair<int, std::string>> ranked;
+            for (const std::string& nm : land)
+            {
+                const CardDefinition* d = CardDatabase::Instance().Lookup(nm);
+                if (d == nullptr || !d->params.fetch_land_types.empty()) { continue; }
+                ranked.emplace_back(CycloneFetchTier(d, short_red), nm);
+            }
+            std::stable_sort(ranked.begin(), ranked.end(),
+                             [](const auto& a, const auto& b) { return a.first < b.first; });
+            for (const auto& r : ranked)
+            { if (std::find(out.begin(), out.end(), r.second) == out.end()) { out.push_back(r.second); } }
+        }
+    }
     // Toxic Deluge (MTG_DUEL_DELUGE_LTP, DEFAULT ON; a duel only -- the goldfish level is 0). USER 2026-12-20, LTP Q5:
     // "Yes in matchups where it is good and we have a way to get it into hand earlier. (like Brainstorm etc.)" Admitted
     // when the power read rates it good (level >= 1), no Deluge is in hand, and a hand card reaches LTP's position

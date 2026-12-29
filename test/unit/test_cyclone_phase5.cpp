@@ -489,3 +489,51 @@ TEST_CASE("Cyclone phase 5: the Long-Term Plans rule -- missing Cyclone, Emrakul
         CHECK(Prov5().TutorCandidates(s, 0, lp) == std::vector<std::string>{ kCyclone });
     }
 }
+
+// s8fix-cycee item 1 (MTG_CYCLONE_LTP_LAND, DEFAULT ON): S8__Cyclone__EE__02 seq 57-60 / S8__EE__Cyclone__02 seq 50-51 --
+// a held Cyclone on 4 lands with no land in hand: the rule admitted Emrakul ALONE, so the fifth land was never searched.
+// Now the lands are APPENDED (rank 0 unchanged), in the fetch rank (short on red: Steam Vents, Mountain, Island).
+TEST_CASE("Cyclone s8fix-cycee: Long-Term Plans admits a land when the held Cyclone is short of mana by next turn")
+{
+    EnsureCards5();
+    heurarm::Clear();
+    const CardParams& lp = Def5(kLtp).params;
+    auto has = [](const std::vector<std::string>& v, const char* n) { return std::find(v.begin(), v.end(), n) != v.end(); };
+    {   // 4 Islands, land drop used, no land in hand: reach 4 < 5 -> Emrakul first, then the lands.
+        GameState s = Base5(4, { kEmrakul, "Mountain", kVents });
+        s.players[0].hand.push_back(Card5(kLtp, 101));
+        s.players[0].hand.push_back(Card5(kCyclone, 102));
+        s.players[0].hand.push_back(Card5(kWraith, 103));
+        const std::vector<std::string> c = Prov5().TutorCandidates(s, 0, lp);
+        CHECK(c == std::vector<std::string>{ kEmrakul, kVents, "Mountain", "Island" });
+    }
+    {   // 5 lands: the Cyclone is castable -> the rule's set as before.
+        GameState s = Base5(5, { kEmrakul, "Mountain", kVents });
+        s.players[0].hand.push_back(Card5(kLtp, 101));
+        s.players[0].hand.push_back(Card5(kCyclone, 102));
+        CHECK(Prov5().TutorCandidates(s, 0, lp) == std::vector<std::string>{ kEmrakul });
+    }
+    {   // 4 lands + Seething Song in hand (net 2): reach 6 -> no land.
+        GameState s = Base5(4, { kEmrakul, "Mountain" });
+        s.players[0].hand.push_back(Card5(kLtp, 101));
+        s.players[0].hand.push_back(Card5(kCyclone, 102));
+        s.players[0].hand.push_back(Card5("Seething Song", 103));
+        CHECK(!has(Prov5().TutorCandidates(s, 0, lp), "Mountain"));
+    }
+    {   // The land drop still open: 3 lands + 1 in hand = 4 -> lands; 4 + 1 in hand = 5 -> none.
+        GameState s = Base5(3, { kEmrakul, "Mountain" });
+        s.players[0].lands_played_this_turn = 0;
+        s.players[0].hand.push_back(Card5(kLtp, 101));
+        s.players[0].hand.push_back(Card5(kCyclone, 102));
+        s.players[0].hand.push_back(Card5(kLounge, 103));
+        CHECK(has(Prov5().TutorCandidates(s, 0, lp), "Mountain"));
+        Put5(s, "Island", 60);
+        CHECK(!has(Prov5().TutorCandidates(s, 0, lp), "Mountain"));
+    }
+    {   // A Cyclone on the battlefield: cycling needs no five mana -> no land (the rule's set: Emrakul).
+        GameState s = Base5(2, { kEmrakul, "Mountain" });
+        Put5(s, kCyclone, 70);
+        s.players[0].hand.push_back(Card5(kLtp, 101));
+        CHECK(Prov5().TutorCandidates(s, 0, lp) == std::vector<std::string>{ kEmrakul });
+    }
+}
