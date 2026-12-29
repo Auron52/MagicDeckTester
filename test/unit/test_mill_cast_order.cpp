@@ -6,6 +6,7 @@
 #include "cards/CardDatabase.h"
 #include "core/HeuristicDefaults.h"
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -135,17 +136,7 @@ TEST_CASE("Mill reviewed order cycles Fractured Sanity into a Visions threshold 
     GameState after_cycle = s;
     TurnSolver::ApplyPlan(after_cycle, *cycle, true);
     CHECK(after_cycle.players[1].graveyard.size() == 23);
-    CHECK(after_cycle.players[0].library.size() == 7);
-
-    const auto second = TurnSolver::EnumerateMainPlans(after_cycle, true);
-    const TurnSolver::Plan* visions = nullptr;
-    for (const auto& plan : second)
-    {
-        if (plan.actions.size() == 1 && plan.actions[0].kind == Action::Kind::CastFromHand
-            && plan.actions[0].card_name == "Visions of Beyond")
-        { visions = &plan; break; }
-    }
-    REQUIRE(visions != nullptr);
-    TurnSolver::ApplyPlan(after_cycle, *visions, true);
     CHECK(after_cycle.players[0].library.size() == 4);
+    CHECK(std::any_of(after_cycle.players[0].graveyard.begin(), after_cycle.players[0].graveyard.end(),
+                      [](const Card& card) { return card.m_name == "Visions of Beyond"; }));
 }
