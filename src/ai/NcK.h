@@ -869,9 +869,15 @@ inline int LandTieKey(int provider_key, bool plays_land, bool provider_hold, boo
 // (`land_key`, LandTieKey or 0), a candidate whose root apply DROPPED a declared cast sorts after one that made every cast
 // (`drop_on`), then one that spent our life for nothing (`wasted`, WastedLife) after one that did not (`waste_on`). The
 // value is a single sortable key for Pick's `tie`: the land key still decides first. ORDER only, never a removal.
-inline int CostTieKey(int land_key, bool dropped, bool wasted, bool drop_on, bool waste_on)
+// ...and last, a plan holding a NET-NEGATIVE cast (`negative`, NegativeCastInPlan; MTG_NCK_NEG_CAST_TIE, s8fix-burn2
+// item 4) after one that does not: the vote's twin of the single-sample pass loop's plan.value key for exactly the casts
+// valued below zero ON PURPOSE (a Price of Progress dealing us more than them, an own-side burn pin, an exile of our own
+// permanent), which since s8fix-burn lose that loop's exact tie to the idle pass. A zero-value cast is not negative.
+inline int CostTieKey(int land_key, bool dropped, bool wasted, bool drop_on, bool waste_on,
+                      bool negative = false, bool neg_on = false)
 {
-    return land_key * 4 + ((drop_on && dropped) ? 2 : 0) + ((waste_on && wasted) ? 1 : 0);
+    return land_key * 8 + ((drop_on && dropped) ? 4 : 0) + ((waste_on && wasted) ? 2 : 0)
+         + ((neg_on && negative) ? 1 : 0);
 }
 // Life spent for nothing by a root plan: its apply cost our life (`life_lost` > 0: a fetch, a paid shock, Street Wraith)
 // and did nothing with it -- no spell cast (`casts_made` == 0) and no declared action besides casts, the land and fetch
@@ -879,6 +885,13 @@ inline int CostTieKey(int land_key, bool dropped, bool wasted, bool drop_on, boo
 inline bool WastedLife(int life_lost, int casts_made, int other_actions)
 {
     return life_lost > 0 && casts_made == 0 && other_actions == 0;
+}
+// A root plan holding a cast its enumeration valued below zero (Action::eval < 0; EvalCard's net swing). `evals` = the
+// plan's hand-cast evals. Pure; unit-tested.
+inline bool NegativeCastInPlan(const std::vector<int>& evals)
+{
+    for (int e : evals) { if (e < 0) { return true; } }
+    return false;
 }
 
 // THE DECIDING NO-WIN CELLS (MTG_NCK_RESCORE_NW; logs/duel/s7fix-vote.md item 3). Under a budget a restricted score's "no

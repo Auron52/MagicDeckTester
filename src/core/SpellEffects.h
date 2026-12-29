@@ -5908,6 +5908,20 @@ using RealReboundNodeFn = int (*)(void* owner, GameState& state, int controller,
 inline thread_local RealReboundNodeFn t_real_rebound_node = nullptr;
 inline thread_local void* t_real_rebound_owner = nullptr;
 inline thread_local const GameState* t_real_rebound_state = nullptr;
+// THE EXECUTOR'S SUSPENDED-BURN RESOLUTION NODE (Rift Bolt; s8fix-burn2 item 2a; AIEngine::DecideResolutionSuspendBurn ->
+// TurnSolver::ChooseRealResolutionSuspendBurn): installed by GameEngine::UpkeepStep for the REAL state only, beside the
+// three above. CastOffSuspend calls it for a fixed-burn arrival with a choice of target (CR 702.62a / 601.2c: the target
+// is chosen as the spell is cast from exile, at this upkeep) when the arrival has no searched pin, or ALWAYS on a duel
+// side's real state -- the rebound node's rule: the crossing node (ChooseRealCrossingSuspendBurn) pinned it at the end of
+// the PREVIOUS turn, on that turn's board, and the opponent's real turn has run since (set8 S8__Merfolk__MBurn__01 r3:
+// a Speaker kill that cut Merfolk's clock from 4 to 1 was not on the board the pin was chosen on). `at` = the arrival's
+// ordinal in the suspend-burn pin stream (scripted_suspend_burn_cursor before this cast). Returns the rank into
+// FixedBurnCandidates (-1 = keep the pin / rank 0). Never in a rollout, the d0 runner, or human / claude play.
+using RealSuspendBurnNodeFn = int (*)(void* owner, GameState& state, int controller, const Card& card, std::size_t at,
+                                      const SuspendArrivalCtx& ctx);
+inline thread_local RealSuspendBurnNodeFn t_real_sburn_node = nullptr;
+inline thread_local void* t_real_sburn_owner = nullptr;
+inline thread_local const GameState* t_real_sburn_state = nullptr;
 // `put_credit` (land-search gap 2): the land-put mana credit the CAST was emitted with
 // (Action::rock_mana on a LandSearchPutsUntapped cast), which restricts the pick to the picks earning
 // exactly that credit -- see LandSearchCreditGroups. nullptr / empty = unrestricted (every other site).
@@ -40345,8 +40359,20 @@ inline void CastOffSuspend(GameState& state, int controller, const Card& card)
         if (t_suspend_burn_width_probe != nullptr)
         { t_suspend_burn_width_probe->push_back(static_cast<int>(legal.size())); }
         const std::size_t at = state.scripted_suspend_burn_cursor++;
-        const int rank = at < state.scripted_suspend_burn_targets.size()
-            ? state.scripted_suspend_burn_targets[at] : 0;
+        const bool pinned = at < state.scripted_suspend_burn_targets.size();
+        int rank = pinned ? state.scripted_suspend_burn_targets[at] : 0;
+        // THE RESOLUTION NODE (t_real_sburn_node above): unpinned, or any duel real state, the target is searched HERE
+        // with the board as it is now.
+        if (legal.size() > 1 && t_real_sburn_node != nullptr && &state == t_real_sburn_state
+            && t_suspend_ripple_depth == 0 && t_suspend_arrival_ctx != nullptr
+            && (!pinned || duelhook::t_real == &state))
+        {
+            const RealSuspendBurnNodeFn fn = t_real_sburn_node;
+            t_real_sburn_node = nullptr;   // the node's own copies never re-enter it
+            const int searched = fn(t_real_sburn_owner, state, controller, card, at, *t_suspend_arrival_ctx);
+            t_real_sburn_node = fn;
+            if (searched >= 0) { rank = searched; }
+        }
         const std::string token = rank >= 0 && rank < static_cast<int>(legal.size())
             ? EncodeFixedBurnPin(legal[static_cast<std::size_t>(rank)]) : std::string();
         if (!PrepareFixedBurnPin(state, controller, *def, token, suspended_burn_pin, true))
@@ -40426,6 +40452,28 @@ inline void CastOffSuspend(GameState& state, int controller, const Card& card)
             FireOnCastTriggers(state, *def, /*mana_spent=*/0);   // cast off suspend without paying its mana cost
             FireProwess(state, *def);
             FlushNoncombatTriggersAtPriorityBoundary(state);
+            // THE REAL AFTER-CAST WINDOW (duel; s8fix-burn2 item 2b). A spell cast off suspend IS cast (CR 702.62a /
+            // 601.2) and goes on the stack, so the opponent gets priority before it resolves (CR 117.3c) -- a Vodalian
+            // Hexcatcher may tax it ("counter target noncreature spell unless its controller pays {1}"). This arrival
+            // resolved inline with no window (set8 S8__MBurn__Merfolk__00 seq 51, __02 seq 37-38), unlike the rebound
+            // arrival (ApplyReboundOption) and every hand cast (apply_one, GameEngine::ResolveStack). Same shape as the
+            // rebound's: the cast triggers resolved, then on a duel side's REAL state only the other side's AfterCast
+            // window; a counter moves the card (ctrlinject::MoveCounteredSpell, to the graveyard) and the spell never
+            // resolves. Never on a search / rollout copy or in a goldfish (t_real is the real duel state's address).
+            if (state.players[controller].life > 0 && duelhook::t_priority != nullptr && duelhook::t_real == &state)
+            {
+                StackEntry entry;
+                entry.type = StackEntry::EntryType::Spell;
+                entry.source = card;
+                entry.controller_index = controller;
+                entry.cast_from_hand = false;
+                duelhook::PrioritySite site;
+                site.window = duelhook::Window::AfterCast;
+                site.spell = &entry;
+                (void)duelhook::t_priority(state, site);
+                if (duelhook::TurnOver()) { return; }
+                if (site.countered) { return; }   // the counter moved the card (MoveCounteredSpell)
+            }
             // Cast triggers resolve ABOVE the spell. Lethal Eidolon damage ends the game
             // before Rift Bolt may resolve, even if its three damage would have won.
             if (state.players[controller].life > 0)

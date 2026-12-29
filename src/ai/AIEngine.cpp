@@ -3921,6 +3921,29 @@ int AIEngine::RealReboundNodeThunk(void* owner, GameState& state, int controller
 {
     return static_cast<AIEngine*>(owner)->DecideResolutionRebound(state, controller, card, ctx);
 }
+// SUSPENDED BURN (Rift Bolt; s8fix-burn2 item 2a): the real upkeep's suspended-burn target node, under the same guards,
+// scopes and per-decision budget as the rebound node. -1 (unsearched) leaves the arrival's pin / rank 0. A pick other than
+// the committed line's assumption (rank 0, the playout's) clears that line.
+int AIEngine::DecideResolutionSuspendBurn(GameState& state, int controller, const Card& card, std::size_t at,
+                                          const SuspendArrivalCtx& ctx)
+{
+    if (m_in_rollout || m_lookahead_depth <= 0 || HumanPlayActive() || m_external_chooser) { return -1; }
+    UnbudgetedPlayScope _unbudgeted_play(m_budget_ms <= 0);
+    TurnSolver::SearchLeafDepthScope _sld(m_profile.search_leaf_depth, m_profile.search_leaf_first_turn_depth);
+    DeckShapeScope _shape(m_profile);
+    SearchBudget budget = DecisionBudget();
+    std::optional<GameState> _bsv;
+    const GameState& view = blindsearch::View(state, _bsv, 0x5342524Eull);   // "SBRN"
+    const int rank = TurnSolver::ChooseRealResolutionSuspendBurn(view, controller, card, at, ctx, m_lookahead_depth,
+                                                                 m_max_turns, &budget, m_search_post_combat);
+    if (rank > 0) { m_committed_line.clear(); }
+    return rank;
+}
+int AIEngine::RealSuspendBurnNodeThunk(void* owner, GameState& state, int controller, const Card& card, std::size_t at,
+                                       const SuspendArrivalCtx& ctx)
+{
+    return static_cast<AIEngine*>(owner)->DecideResolutionSuspendBurn(state, controller, card, at, ctx);
+}
 
 void AIEngine::DecideAttackLand(GameState& state, const std::vector<int>& attackers, bool additional,
                                 const std::vector<AttackLandSearchTrigger>* captured)
@@ -5950,12 +5973,19 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             // still scored and a difference in samples won or mean win turn always decides first.
                             static const bool s_nck_drop_tie = EnvOn("MTG_NCK_DROPPED_LOSES_TIE", true);
                             static const bool s_nck_waste_tie = EnvOn("MTG_NCK_WASTED_LIFE_TIE", true);
+                            // ...and last a plan holding a NET-NEGATIVE cast (Action::eval < 0, nck::NegativeCastInPlan;
+                            // s8fix-burn2 item 4, MTG_NCK_NEG_CAST_TIE, DEFAULT ON, =0 off): s8fix-burn priced Price of
+                            // Progress at its net swing in EvalCard, which reaches the single-sample pass loop (plan.value)
+                            // but not this vote, whose exact ties went to the candidate order (S8__MBurn__Merfolk__00 seq
+                            // 36: candidate 2 {Mountain, suspend Rift Bolt, PoP} beat candidate 4 {Mountain} on identical
+                            // per-world wins). ORDER among exact ties only, as the two keys above.
+                            static const bool s_nck_neg_tie = EnvOn("MTG_NCK_NEG_CAST_TIE", true);
                             // THE EXACT-TIE ORDER (NcK.h Pick; int12 integration): the DR death turn (`surv`, below), then the
                             // land key (`tie`), then the realised cost (`cost`: a dropped cast, then life spent for nothing), then
                             // the candidate order.
                             std::vector<int> tie;
                             std::vector<int> cost;
-                            if ((s_nck_land_tie || s_nck_drop_tie || s_nck_waste_tie) && agg_idx.size() > 1)
+                            if ((s_nck_land_tie || s_nck_drop_tie || s_nck_waste_tie || s_nck_neg_tie) && agg_idx.size() > 1)
                             {
                                 static const bool s_develop_rule = !EnvOn("MTG_NO_DEVELOP_TIEBREAK");
                                 const GameState& tv = views[0];   // the blind view: a provider never reads our real library
@@ -5970,8 +6000,10 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                         ? nck::LandTieKey(tprov.LandPlanTieKey(tv, tp.actions, plays, hold), plays, hold, s_develop_rule)
                                         : 0;
                                     int other = 0;   // declared actions that are neither a cast, a land nor a fetch crack
+                                    std::vector<int> cast_evals;   // the root plan's hand-cast values (NegativeCastInPlan)
                                     for (const Action& a : tp.actions)
                                     {
+                                        if (a.kind == Action::Kind::CastFromHand) { cast_evals.push_back(a.eval); }
                                         if (a.kind == Action::Kind::CastFromHand || a.kind == Action::Kind::PlayLand
                                             || TurnSolver::IsLandSearchActivation(a)) { continue; }
                                         ++other;
@@ -5979,7 +6011,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     tie.push_back(land);
                                     cost.push_back(nck::CostTieKey(0, tl.root_drops > 0,
                                                                    nck::WastedLife(tl.root_life_lost, tl.root_casts, other),
-                                                                   s_nck_drop_tie, s_nck_waste_tie));
+                                                                   s_nck_drop_tie, s_nck_waste_tie,
+                                                                   nck::NegativeCastInPlan(cast_evals), s_nck_neg_tie));
                                 }
                                 // LEVER MTG_NCK_VALUE_TIE (default OFF; EE duel T1-pass check, logs/duel/cast-order/
                                 // findings.md; int12: ranks the COST key, so it sits after death turn, land and cost): within an

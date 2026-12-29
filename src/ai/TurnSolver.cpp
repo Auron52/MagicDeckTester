@@ -99747,6 +99747,107 @@ void TurnSolver::SoundFoldCounters(long long out[5])
     out[4] = seedwalk::g_folded.load();
 }
 
+// ---- CHANDRA'S INCINERATOR BEFORE THE BURN: the Incinerator ORDER axis (s8fix-burn2 item 1) -----------------------
+// THE DEFECT (set8 S8__MBurn__Merfolk__00 seq 57-59). A plan's hand casts are realised in the deck's canonical order
+// (CastOrderLess: Midrange Burn ranks Chandra's Incinerator LAST, 1000, so in goldfish every burn spell discounts it).
+// So the cast SET {Incinerator, Fireblast} had exactly one realisation, Fireblast first. The search did fan
+// Fireblast's target (face / each creature) and the Incinerator trigger's target, but never the ORDER, so "Incinerator
+// ({2}{R} off the upkeep Rift Bolt's 3), THEN Fireblast to the face" -- 4 face damage AND the trigger's 4 into
+// Hexcatcher, same mana and cards -- was unfindable at any budget: Fireblast-first can only pick face (no trigger, the
+// Incinerator not yet in play) or Hexcatcher (no face damage). Not an order-free fold either: nothing folded it, the
+// order was simply never a decision. Chandra's Incinerator (cards.json): "Whenever a source you control deals
+// noncombat damage to an opponent, this creature deals that much damage to target creature or planeswalker that
+// player controls" -- a trigger only a permanent ALREADY on the battlefield has, so which burn resolves before it
+// enters decides which damage it converts.
+// THE FIX (completeness, no flag-gated capability): for every plan that casts an Incinerator-trigger card AFTER (in the
+// canonical order) a cast that deals face damage (Action::direct_damage > 0), offer searched_order twins with the
+// Incinerator moved to just before each such face-damage cast; the rest of the casts keep the canonical order and the
+// base plan stays as it is. Each twin is applied once and dropped when it reaches the base plan's (or an earlier
+// twin's) end-of-phase state -- an identity fold, the cast-ordering expansion's own dedup. The twins then go through
+// the subdecision axes like any plan, so the Incinerator trigger's target fans for each (AppendSubdecisionAxes).
+// Nothing is removed, the deck's order still decides the base realisation, and both apply worlds already play a
+// searched_order plan verbatim (ApplyPlanDirect's explicit route, AIEngine::TakeTurn). WHY ONLY THESE POSITIONS: what
+// moving the Incinerator changes is which face-damage casts resolve before it (its discount, CR 601.2f) and which
+// after (its trigger); positions between the same two face-damage casts differ in neither. WHY THE TARGET GATE: with
+// no opposing creature or planeswalker the trigger has no legal target (CR 603.3d), so an earlier Incinerator only
+// gives up discount. Plans holding a sequenced non-hand cast (a Vial put, a graveyard cast, a Garth activation, a
+// sac-land cast) keep their one realisation: the explicit route would move those too.
+// MTG_INC_ORDER_AXIS=0 restores the single canonical realisation (A/B only; DEFAULT ON).
+static bool IsIncineratorTriggerCast(const Action& a)
+{
+    if (a.kind != Action::Kind::CastFromHand || a.sacrifice_land) { return false; }
+    const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+    return d != nullptr && d->params.incinerator_damage_trigger;
+}
+static bool IncineratorOrderLive(const GameState& state)
+{
+    static const bool on = EnvOn("MTG_INC_ORDER_AXIS", true);
+    if (!on || !state.deck_tracks_noncombat_damage) { return false; }
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != state.active_player_index
+            && (p.card.IsCreature() || p.is_animated || p.card.HasType(CardType::Planeswalker)))
+        { return true; }
+    }
+    return false;
+}
+// The twins of `p` (see above), appended to `out`. `p` itself is never touched or re-emitted.
+static void AppendIncineratorOrderVariants(const GameState& state, bool is_pre_combat, const TurnSolver::Plan& p,
+                                           std::vector<TurnSolver::Plan>& out)
+{
+    if (p.searched_order) { return; }   // an explicit order is already a decision
+    std::vector<int> casts;              // indices into p.actions of the reorderable hand casts
+    bool inc = false, face = false;
+    for (int i = 0; i < static_cast<int>(p.actions.size()); ++i)
+    {
+        const Action& a = p.actions[static_cast<std::size_t>(i)];
+        if (a.kind == Action::Kind::ActivateVial || a.kind == Action::Kind::CastFromGraveyard
+            || a.kind == Action::Kind::GarthActivate || (a.kind == Action::Kind::CastFromHand && a.sacrifice_land))
+        { return; }
+        if (a.kind != Action::Kind::CastFromHand) { continue; }
+        casts.push_back(i);
+        inc  |= IsIncineratorTriggerCast(a);
+        face |= a.direct_damage > 0;
+    }
+    if (!inc || !face || casts.size() < 2) { return; }
+    std::stable_sort(casts.begin(), casts.end(), [&](int x, int y)
+    { return CastOrderLess(state, p.actions[static_cast<std::size_t>(x)], p.actions[static_cast<std::size_t>(y)]); });
+    std::vector<std::vector<int>> orders;
+    for (std::size_t q = 1; q < casts.size(); ++q)
+    {
+        if (!IsIncineratorTriggerCast(p.actions[static_cast<std::size_t>(casts[q])])) { continue; }
+        for (std::size_t k = 0; k < q; ++k)
+        {
+            if (p.actions[static_cast<std::size_t>(casts[k])].direct_damage <= 0) { continue; }
+            std::vector<int> o = casts;
+            const int moved = o[q];
+            o.erase(o.begin() + static_cast<std::ptrdiff_t>(q));
+            o.insert(o.begin() + static_cast<std::ptrdiff_t>(k), moved);
+            if (std::find(orders.begin(), orders.end(), o) == orders.end()) { orders.push_back(std::move(o)); }
+        }
+    }
+    if (orders.empty()) { return; }
+    std::unordered_set<TranspositionTable::Key, TranspositionTable::KeyHash> seen;
+    {
+        GameState copy = state;
+        ApplyPlanDirect(copy, p, is_pre_combat);
+        seen.insert(BuildDedupKey(copy));
+    }
+    for (const std::vector<int>& o : orders)
+    {
+        TurnSolver::Plan v = p;
+        v.actions.clear();
+        for (int i : o) { v.actions.push_back(p.actions[static_cast<std::size_t>(i)]); }
+        for (const Action& a : p.actions) { if (a.kind != Action::Kind::CastFromHand) { v.actions.push_back(a); } }
+        v.searched_order = true;
+        GameState copy = state;
+        ApplyPlanDirect(copy, v, is_pre_combat);
+        if (!seen.insert(BuildDedupKey(copy)).second) { continue; }
+        v.wins_this_turn = p.wins_this_turn || OpponentHasLost(copy);
+        out.push_back(std::move(v));
+    }
+}
+
 static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, bool is_pre_combat)
 {
     routetape::Suspend _rts;       // an enumeration's trial applies are not a route link's own resolutions
@@ -106247,6 +106348,20 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     };
     const bool rfx_order = std::any_of(deduped.begin(), deduped.end(), rfx_order_plan);
     const bool full_order = OrderingSearchEnabled(state) || loam_order;
+    // CHANDRA'S INCINERATOR BEFORE THE BURN (s8fix-burn2 item 1): the Incinerator ORDER axis. See
+    // AppendIncineratorOrderVariants. Off the full-order expansion (which already permutes every cast) and off an rfx
+    // plan (permuted below); appended before the early return so every autonomous enumeration gets them.
+    if (!full_order && !HumanPlayActive() && IncineratorOrderLive(state))
+    {
+        std::vector<TurnSolver::Plan> inc_extra;
+        for (const TurnSolver::Plan& p : deduped)
+        {
+            if (rfx_order && rfx_order_plan(p)) { continue; }
+            AppendIncineratorOrderVariants(state, is_pre_combat, p, inc_extra);
+        }
+        deduped.insert(deduped.end(), std::make_move_iterator(inc_extra.begin()),
+                       std::make_move_iterator(inc_extra.end()));
+    }
     if (!full_order && !rfx_order)
     { drop_attach_illegal(deduped); return deduped; }
     // SATURATED CAST-ORDER COLLAPSE (see HumanEnumSaturated). This expansion APPLIES every
@@ -136109,6 +136224,58 @@ int TurnSolver::ChooseRealResolutionRebound(const GameState& state, int controll
         }
         if (sub > 0 && budget != nullptr && (budget->Exhausted() || budget->Overrun())) { break; }
         chosen = best_rank;
+    }
+    return chosen;
+}
+
+// SUSPENDED BURN (Rift Bolt; s8fix-burn2 item 2a; TurnSolver.h has the why): the ChooseRealResolutionRebound shape over
+// the arrival's FixedBurnCandidates. Each copy re-enters the arrival's own cast (CastOffSuspend) with rank r pinned at
+// ordinal `at`, so the target is applied by the one body the real cast then uses -- the may-cast choice, the cast-time
+// target menu, the cast triggers and the resolution included -- and the node is not re-entered (the copy is not the real
+// state, and the node pointer is cleared while it runs). Rank 0 keeps every tie (the provider's front, face first).
+int TurnSolver::ChooseRealResolutionSuspendBurn(const GameState& state, int controller, const Card& card, std::size_t at,
+                                                const SuspendArrivalCtx& ctx, int depth, int max_turns,
+                                                SearchBudget* budget, bool second_main)
+{
+    if (depth <= 0) { return -1; }
+    const CardDefinition* def = CardDatabase::Instance().LookupCached(card);
+    if (def == nullptr || def->tmpl != CardTemplate::DirectDamage) { return -1; }
+    const int width = static_cast<int>(FixedBurnCandidates(state, controller, *def, false, true).size());
+    if (width <= 1) { return -1; }
+    static const bool s_trace = EnvOn("MTG_SUSPEND_BURN_NODE_TRACE");   // diagnostic only
+    RevealLogPause _rlp;
+    TranspositionTable tt;
+    int chosen = -1;
+    std::string trace;
+    for (int sub = 0; sub <= depth - 1; ++sub)
+    {
+        if (sub > 0 && budget != nullptr && (budget->Exhausted() || budget->Overrun())) { break; }
+        CrossingPassCeiling _cpc(budget, sub);   // a pass that will be discarded stops where it becomes discardable
+        int best_wt = max_turns + 2, best_rank = 0;
+        std::string row;
+        for (int r = 0; r < width; ++r)
+        {
+            GameState ce = state;
+            ce.scripted_suspend_burn_cursor = at;
+            if (ce.scripted_suspend_burn_targets.size() <= at) { ce.scripted_suspend_burn_targets.resize(at + 1, 0); }
+            ce.scripted_suspend_burn_targets[at] = r;
+            CastOffSuspend(ce, controller, card);
+            FinishSuspendArrivalsForNode(ce, controller, card, ctx, /*file_card=*/false);
+            int wt = max_turns + 1;
+            const int cut = best_wt <= max_turns ? best_wt - 1 : max_turns + 1;
+            if (SimulateUpkeepAfterArrivals(ce))
+            { wt = SimulateToEnd(std::move(ce), sub, max_turns, budget, cut, second_main, &tt); }
+            if (s_trace) { row += " r" + std::to_string(r) + "=T" + std::to_string(wt); }
+            if (wt < best_wt) { best_wt = wt; best_rank = r; }
+        }
+        if (sub > 0 && budget != nullptr && (budget->Exhausted() || budget->Overrun())) { break; }
+        chosen = best_rank;
+        if (s_trace) { trace = "d" + std::to_string(sub) + row; }
+    }
+    if (s_trace)
+    {
+        std::fprintf(stderr, "[suspend-burn-node] T%d %s width=%d rank=%d %s\n", state.turn_number,
+                     card.m_name.str().c_str(), width, chosen, trace.c_str());
     }
     return chosen;
 }
