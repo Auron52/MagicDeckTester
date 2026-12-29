@@ -1292,6 +1292,7 @@ enum Slot : int
     WK_SILVERBLADE_ORDER,     // MTG_WK_SILVERBLADE_ORDER  WhiteKnights Q121/Q123: conditional Silverblade slot and ready-creature tie. DEFAULT OFF until paired validation
     CMC_BURN_ORDER,          // MTG_CMC_BURN_ORDER  CMC Burn: USER-approved nine-name order, including opaque Throes/Blast sets. DEFAULT ON after neutral 1000/500 paired check
     BURN_EIDOLON_LAST,       // MTG_BURN_EIDOLON_LAST  Burn: after an Eidolon cast, no further cast this turn. USER-approved 2026-12-29; default ON after 1000/500 paired check
+    MAZE_REVIEWED_ORDER,     // MTG_MAZE_REVIEWED_ORDER  Maze's End complete USER-directed cast and land-position order. DEFAULT OFF until paired validation
     COUNT
 };
 
@@ -2528,6 +2529,7 @@ inline const char* Name(int slot)
         "MTG_WK_SILVERBLADE_ORDER",
         "MTG_CMC_BURN_ORDER",
         "MTG_BURN_EIDOLON_LAST",
+        "MTG_MAZE_REVIEWED_ORDER",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

@@ -44343,6 +44343,7 @@ void TurnSolver::LandSlotWatchersFirst(const std::vector<Action>& acts, std::vec
 void TurnSolver::LandSlotWatchersFirst(const GameState& state, const std::vector<Action>& acts,
                                        std::vector<int>& order, const std::string& land)
 {
+    if (ResolveProvider(state).LandPositionKeepsCastOrder()) { return; }
     if (!state.deck_has_land_etb_target || !LandCarriesEtbPump(land)) { LandSlotWatchersFirst(acts, order); return; }
     std::stable_partition(order.begin(), order.end(), [&](int i)
     { return LandSlotCounts(state, acts[static_cast<std::size_t>(i)], land); });
@@ -44359,6 +44360,7 @@ bool TurnSolver::LandCarriesEtbPump(const std::string& land)
 bool TurnSolver::LandSlotCounts(const GameState& state, const Action& a, const std::string& land)
 {
     if (PutsLandfallWatcher(a)) { return true; }
+    if (ResolveProvider(state).LandPositionCastCounts(state, a)) { return true; }
     if (!state.deck_has_land_etb_target || !LandCarriesEtbPump(land)) { return false; }
     // A HASTE creature cast (hand / graveyard cast, a Vial put): the only cast after which the land's pump can land
     // on a body that attacks THIS turn and was not already on the battlefield. A non-haste creature cast is
@@ -95068,7 +95070,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             // the executor's exec_slot_hook / exec_cont_land_hook are the twins); an activation position counts
             // watchers only. Identical to the watcher test for every deck without the stamp.
             const bool watcher = TurnSolver::PutsLandfallWatcher(a);
-            if (!watcher && !state.deck_has_land_etb_target) { return; }
+            if (!watcher && !state.deck_has_land_etb_target
+                && !ResolveProvider(state).LandPositionCastsMatter(state)) { return; }
             if (land_pending && (watcher || TurnSolver::LandSlotCounts(state, a, karoo_land_name))
                 && ++deferred_watchers_seen == deferred_land_slot) { play_deferred_land(); }
             if (cont_pending && (watcher || TurnSolver::LandSlotCounts(state, a, cont_land.name))
@@ -124512,7 +124515,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         //     order). A deck whose USER rule puts the activations at the END emits no twin
         //     (DecisionProvider::LandEntrySpotsRule -- Landfall; pruned like the land pick: human play
         //     and MTG_UNPRUNE=landpick keep every position).
-        const bool acts_at_end = ResolveProvider(state).LandEntrySpotsRule(state)
+        const bool acts_at_end = ResolveProvider(state).LandSearchActivationsTrail(state)
                               && !HumanPlayActive() && !DecisionUnpruned(UnprunedGate::LandPick);
         AxisTrace("pre-actslot", state, all);
         if (state.deck_has_land_search && !cont_axes_only && !acts_at_end && !t_rollout_narrow)
@@ -129618,7 +129621,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
         }
         // ...and a Teetering Peaks drop (the land-ETB pump stamp): its after-the-casts clone is the position after an
         // UNEARTH (a trailing activation -- "unearth Hellspark, then Peaks" pumps the Hellspark).
-        if ((LandOrderMatters(state)
+        if ((LandOrderMatters(state) || ResolveProvider(state).LandPositionCastsMatter(state)
              || (state.deck_has_land_etb_target && TurnSolver::LandCarriesEtbPump(land_name)))
             && !land_name.empty() && !karoo_drop && !float_old_city)
         { offered_lands.push_back(LandOption{ land_name, fetch_target, land_face, from_top, entry_pin, exile_number }); }
@@ -130038,12 +130041,15 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncachedBody(const Ga
     // after-the-casts clone is offered for a plan that UNEARTHS (the trailing pass runs before a deferred land in
     // both worlds, so the unearthed body is there). Every position is emitted (1..w); Peaks enters tapped, so a later
     // position never costs mana and never drops a cast for want of it.
-    if (LandOrderMatters(state) || state.deck_has_land_etb_target)
+    if (LandOrderMatters(state) || state.deck_has_land_etb_target
+        || ResolveProvider(state).LandPositionCastsMatter(state))
     {
-        const auto watchers_in = [](const TurnSolver::Plan& p)
+        const auto watchers_in = [&state](const TurnSolver::Plan& p)
         {
             int n = 0;
-            for (const Action& a : p.actions) { if (TurnSolver::PutsLandfallWatcher(a)) { ++n; } }
+            for (const Action& a : p.actions)
+            { if (TurnSolver::PutsLandfallWatcher(a)
+                  || ResolveProvider(state).LandPositionCastCounts(state, a)) { ++n; } }
             return n;
         };
         // The land-position count for a LAND-FIRST plan: watchers, plus haste casts under a Peaks drop.

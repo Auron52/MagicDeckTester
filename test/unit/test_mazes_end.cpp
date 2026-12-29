@@ -380,3 +380,65 @@ TEST_CASE("Maze's End I1: Archdruid's Charm mode 3 exiles its pinned artifact/en
     CHECK_FALSE(MazesEndProvider().OffersModalExileArtEnch(s, MDef("Archdruid's Charm")));
     CHECK(ShadowbornProvider().OffersModalExileArtEnch(s, MDef("Archdruid's Charm")));   // a DeckProvider without the override
 }
+
+TEST_CASE("Maze's End reviewed order ranks all eight casts and searches Exploration funding")
+{
+    LoadMazeCards();
+    const std::int8_t old = heurarm::t_arm[heurarm::MAZE_REVIEWED_ORDER];
+    struct Restore { std::int8_t old; ~Restore() { heurarm::t_arm[heurarm::MAZE_REVIEWED_ORDER] = old; } } restore{old};
+    heurarm::t_arm[heurarm::MAZE_REVIEWED_ORDER] = 1;
+    static const MazesEndProvider prov;
+    GameState s = MBase();
+    s.m_provider = &prov;
+    const std::vector<std::string> names = {"Amulet of Vigor", "Guild Summit", "Exploration",
+        "Sylvan Scrying", "Archdruid's Charm", "Burgeoning", "Manabond", "Gates Ablaze"};
+    std::vector<Action> actions;
+    for (std::size_t i = 0; i < names.size(); ++i)
+    {
+        Action a;
+        a.kind = Action::Kind::CastFromHand;
+        a.card_name = names[i];
+        a.def = &MDef(names[i].c_str());
+        a.hand_index = static_cast<int>(i);
+        actions.push_back(a);
+    }
+    for (std::size_t i = 1; i < actions.size(); ++i)
+    { CHECK(prov.CastOrderRank(s, *actions[i-1].def) < prov.CastOrderRank(s, *actions[i].def)); }
+    CHECK(prov.CastOrderTotalByName());
+    CHECK(prov.OrderOpaqueCastsByRank());
+    std::vector<std::vector<int>> orders;
+    REQUIRE(prov.CastOrderingCandidates(s, actions, actions, orders));
+    REQUIRE(orders.size() == 2);
+    CHECK(actions[static_cast<std::size_t>(orders[0][1])].card_name == "Guild Summit");
+    CHECK(actions[static_cast<std::size_t>(orders[1][1])].card_name == "Exploration");
+    CHECK(actions[static_cast<std::size_t>(orders[1][2])].card_name == "Guild Summit");
+}
+
+TEST_CASE("Maze's End reviewed land slot draws from a Gate played after Guild Summit")
+{
+    LoadMazeCards();
+    const std::int8_t old = heurarm::t_arm[heurarm::MAZE_REVIEWED_ORDER];
+    struct Restore { std::int8_t old; ~Restore() { heurarm::t_arm[heurarm::MAZE_REVIEWED_ORDER] = old; } } restore{old};
+    heurarm::t_arm[heurarm::MAZE_REVIEWED_ORDER] = 1;
+    static const MazesEndProvider prov;
+    GameState s = MBase();
+    s.m_provider = &prov;
+    s.players[0].lands_played_this_turn = 0;
+    for (int i = 0; i < 3; ++i) { MPut(s, "Island", 700 + i); }
+    s.players[0].hand.push_back(MCard("Guild Summit", 1));
+    s.players[0].hand.push_back(MCard("Boros Guildgate", 2));
+    s.players[0].library.push_back(MCard("Forest", 3));
+    const auto plans = TurnSolver::EnumerateMainPlans(s, true);
+    const TurnSolver::Plan* chosen = nullptr;
+    for (const auto& p : plans)
+    {
+        if (p.land_to_play != "Boros Guildgate" || p.land_slot != 1) { continue; }
+        if (std::any_of(p.actions.begin(), p.actions.end(), [](const Action& a)
+                        { return a.card_name == "Guild Summit"; })) { chosen = &p; break; }
+    }
+    REQUIRE(chosen != nullptr);
+    GameState after = s;
+    TurnSolver::ApplyPlan(after, *chosen, true);
+    CHECK(after.players[0].lands_played_this_turn == 1);
+    CHECK(MInHand(after, 3)); // Gate entered with Summit already present.
+}

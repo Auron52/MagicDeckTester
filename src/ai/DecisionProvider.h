@@ -5076,6 +5076,15 @@ public:
     // payable-prefix probe ran), and no land-search ACTIVATION position twins (Plan::land_search_act_slot)
     // -- the activations stay in the trailing pass. Landfall's USER rule. Base: false (every spot).
     virtual bool LandEntrySpotsRule(const GameState& s) const { (void)s; return false; }
+    virtual bool LandSearchActivationsTrail(const GameState& s) const
+    { return LandEntrySpotsRule(s); }
+
+    // A deck can position a land drop around casts that change how the land enters or
+    // what it triggers, even when none of those casts has the generic landfall stamp.
+    virtual bool LandPositionCastsMatter(const GameState& s) const { (void)s; return false; }
+    virtual bool LandPositionCastCounts(const GameState& s, const Action& a) const
+    { (void)s; (void)a; return false; }
+    virtual bool LandPositionKeepsCastOrder() const { return false; }
     // KarooEntryObserver -- the PRUNE on the Karoo drop's searched POSITION (MTG_KAROO_POSITION;
     // Plan::land_slot <= -2, TurnSolver::KarooSlotCounts). The engine's axis is "play the Karoo right
     // BEFORE the r-th counted cast-section action" (a hand cast, a graveyard cast or a Vial put) besides
