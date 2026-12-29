@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 19:20 UTC. This is the current handoff; work is **not complete**.
+Updated 2026-12-29 19:24 UTC. This is the current handoff; work is **not complete**.
 The [original handoff](claude-to-codex-handoff-20261228.md) and the preserved
 [full dated history](codex-active-state-history-20261229-1502.md) retain all prior
 evidence and rulings. Historical PASS is never current-source PASS.
@@ -23,6 +23,23 @@ Only active-session timers/waiters/backup are verified; closed-host recovery is 
 Keep the turn active through all dependent stages. Never end merely because a job started.
 
 ## Current execution state (supersedes older chronological entries below)
+
+LATEST19:24: Actual isolated W4 canonical5target build ACTIVE, native73997 sole
+completioncell2415 verifiedrunning; timer native54392 sole relaycell2412 verified.
+Driver1749244/start22049578, ownedroot1749353/guard1749354 bothstart22051579.
+Actual STARTED19:22:18; all three exact roles ARMED and read-only backup relay1010
+covers them plus W3/PW/viewer/global. Release8fc6643300dea44285c6f8736af2fa39fa80b3addbd98a4feeeaa82ff0442fae
+binds5908 inputs and5recipes; W4 HEAD81534bc0ff/source61ec964d9cba4a29bb6a5cef1339f92a7d23d533
+clean/pushed. Build configured optimized Release on2jobs and compile started502steps;
+latest sampled ownedRSS6.7GiB underunchanged8cap, normalpressure/ownedSwap0.
+No buildDONE/closure or C++PASS yet. Next collect2415, independently verify native0/
+allinputs/binaries/resources/exactclosedIDs, then execute current-source units.
+Curses oldsource Stage4 actual39/40, gi29 worker CPU340803ticks at19:23:35 and
+advancing; noabort. Its native19101/cell2339 remains solely ROOTowned; do not cancel.
+W4 static Curses viewer audit actual0/no unmodeled oracle-choice phrases. New
+bootstrap construction/capture route being prepared scratch-only by Curses; no
+runtime/activation and actual build/unit/dependency prerequisites still unset.
+
 
 LATEST19:22: Misfortunes patch actually integrated in W4 committed2674ccdd1f,
 plus independent-review doc correction81534bc0ff. Independent Triple static review
