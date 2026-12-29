@@ -994,4 +994,6 @@ rulings for tutor-target placement, one-mana Auras, Chariot, Surrak,
 equip timing and the narrow Overgrowth breakpoint. The current report
 has thirteen distinct ranks, with Wild Growth before Utopia Sprawl and
 both before Overgrowth by default. Move Jumbo from audit-needed to
-reviewed-enabled-check-validation; a fresh paired check remains owed.
+reviewed-enabled-check-validation. The current order has no A/B flag,
+so a fresh paired check requires an isolated default-OFF comparison arm
+before validation.
