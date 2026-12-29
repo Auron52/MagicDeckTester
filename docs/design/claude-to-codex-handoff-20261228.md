@@ -1,5 +1,39 @@
 # Claude → Codex handoff: deck landings
 
+## Current guard checkpoint — 2026-12-29 01:33 UTC
+
+Global owner `/root/continuity_backup` and same-Codex backup `/root/curses_resume` remain active;
+original root remains errored. Goal is unfinished and ACTIVE. Seed3 remains preparation-only.
+
+- R7 full5932/5932,21positive scenario corpus plus negativecontrol and source/binary identity PASS
+  remain immutable. Candidate private1618be10d adds only the reviewed PW test; source037 unchanged.
+- New PW positive fixture **PASS**:1test/123assertions,1exact fork,3candidate rollouts skipped,
+  global/per-job verified1, mismatch/bound_diff/bound_same/lost all0. PWcertificateOFF records
+  zeroarmed/verified. `kill-only-positive-codex/positive.json` is the strict parsed receipt.
+- Its scratch runner mistakenly carried fixture-only `MTG_M2_FIXPOINT=0` into the full suite.
+  Detected within5min: stopped ONLY owned unit child1482487 at01:31:54 after exact executable,
+  parent and environment verification. `STOP-METHODOLOGY.json` preserves the decision; original
+  DONE is build0/positive0/full143/identity99/binaries99. That full run is NOT normal-default
+  evidence. Inherited PW, mechanical viewer, source, unit binary and r7 receipts were untouched.
+- Clean-default full rerun prepared/frozen at
+  `build/scratch/claude-pw-land/kill-only-default-full-codex/`. Its snapshot rechecks all9trees,
+  exact positive recipe/input hashes and all5current binaries, reparses positive fork proof, and
+  removes all MTG_/PGO_/GIT_CONFIG_ overrides before setting only RSS3/PGO0. In particular M2 and
+  FREE_TURNS are UNSET. No rebuild needed: same explicit-built unit binary is retained.
+  Next command (not yet launched at this checkpoint):
+  `bash scripts/box_lane.sh --slots 1 --cap-gb 3 -- taskset -c 0 python3 -u build/scratch/claude-pw-land/kill-only-default-full-codex/run.py`.
+  Dedicated watcher1483452/native65347 verified armed01:33:03, nextownership01:53:03,
+  separate2h03:33:03. Keep the old positive scope immutable and require clean-default DONE
+  allzero before PGO prerequisite closure.
+- Filesystem notifier **cell270** explicitly emitted liveness verification and replaces257;
+  its dynamic route file is `codex-continuity-takeover-20261229/notifications.json`, currently
+  watching global/scoped/default-full/nativeCI/PGO event files every20s. Cell257 closed only
+  after270was verified; native global1477214 and CI1479591 remain alive.
+- Unlaunched PGO-r2 helper was prepared to bind test-only extension proof, normal-default full
+  evidence and exact clean dependency cache. It still needs the clean-default receipt binding
+  after completion. No frozen PGO receipt, activation or engine exists; do not weaken those gates.
+
+
 ## Active Codex takeover — 2026-12-29 01:17 UTC
 
 This section supersedes the previous owner snapshot below. Original `/root` is
