@@ -190,7 +190,13 @@ void EffectHandler::EnterBattlefield(GameState& state, const StackEntry& entry,
     state.battlefield.push_back(perm);
     // CR 704.5m at the type change (a kicked Tide Shaper's Island, Harbinger of the Seas): the entrant stays last.
     // Rollout twin: apply_one's creature-enter branch.
-    SweepAurasAfterLandTypeChange(state, def.params);
+    // NOT for an Aura (v12, S7__Merfolk__EE__02 r6 seq 91): an Aura is attached by the CALLER after this returns
+    // (ResolveImpl's Aura branch, which runs this same sweep right after its attach, as the rollout's apply_one does).
+    // Swept here, the still-unattached Spreading Seas was filed as an orphan by its own sweep, FireOwnEtbTriggers below
+    // fired for whatever permanent was now last (no draw), and the caller attached THAT permanent (an opposing Parallax
+    // Wave projection) to the Forest -- while the rollout, which never sweeps before the attach, had scored a resolved
+    // Seas and its draw.
+    if (!def.params.is_aura) { SweepAurasAfterLandTypeChange(state, def.params); }
 
     // Dragonstorm kill-engine (executor side): a Dragon entering fires the shared cascade --
     // Scourge's ETB ping + Lathliss's 5/5 token. No-op for every non-Dragon permanent (early
