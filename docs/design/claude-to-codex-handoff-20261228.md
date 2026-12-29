@@ -1133,3 +1133,9 @@ Native-positive wrapper queued at00:37:47: PID1466698/native37189. Dedicated wat
 native98957 armed00:37:43, nextowner01:07:43/separate2h02:37:43. Continuous PIDcompletion/
 watch waiterROOT651 verified running; backup acknowledged allIDs. No STARTED/engine yet; it
 waits for r7 BUILD.DONE then FIFO-ordered box_lane1/cap4. Handoff008daa02c was pushed first.
+
+Coin Windows CI52383382674/head2d55415e4 completed GREEN00:19:19UTC Dec29, independently
+confirmed by ROOT gh run view00:40; all Release build, units, viewer line-build and reference
+safety steps passed. Exact JSON archived coin-fiery-ab/r3/ci-current-success.json. Dominance
+remains OFF/not adopted: the500-game quality result was still net+2 Standard and neutral2HG;
+CI success does not change that verdict. PW52405531440 and combined52416847661 remain building.
