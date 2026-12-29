@@ -1,9 +1,11 @@
 # Donate cast and ability order — measured (2026-12-10)
 
-This is the complete nonland order for `decks/Donate/Donate.cod`. It is a
-USER-owned order: the A/B result informs the decision and a regression calls
-for root cause analysis, not a silent return to the generic order. All casts
-remain optional; a rank orders casts that a plan already chose.
+This is the complete nonland cast-order **draft** for `decks/Donate/Donate.cod`.
+Full-table USER acceptance has not been verified. The USER's direction is to
+repair the order and its execution when results fail the deck's needs, then
+present the complete revised order for review. The historical OFF implementation
+below is unfinished work, not an accepted resolution. All casts remain optional;
+a rank orders casts that a plan already chose.
 
 The first tested draft put Probe at rank 1 and Brainstorm at rank 2. Its held-out
 d3/d5 A/B lost one turn on seed 81015 at both depths, and one turn on seed

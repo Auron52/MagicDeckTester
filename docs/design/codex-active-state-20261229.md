@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 11:16 UTC. This is the short current-state index for
+Updated 2026-12-29 11:23 UTC. This is the short current-state index for
 [the original handoff](claude-to-codex-handoff-20261228.md), whose historical evidence
 and unresolved requirements remain authoritative. This workflow is **not complete**.
 
@@ -19,6 +19,34 @@ engine HOLD after completing development play/replay; its formal gate remains op
 No duplicate global owner, engine launch or shared push. ROOT holds the push lease.
 
 ## Running work and exact next transition
+
+**11:23 D3 CLOSED FAILED; A5 baseline still RUNNING:**
+D3guard stopped11:20:22.201294 solely at localfreefloor10GiB (free10,370,532KiB),
+owned4,770,572KiB/ownswap0/hostswapgrowth6512KiB/PSI.54/.54/controller-normal.
+1157samples peakowned4,912,792KiB; allpressurewindowsnormal, maxgap<.27s. Actual
+TurnSolver.cpp compiler had -O3/-DNDEBUG; no compiler error or acceptedbinary.
+ROOT1393/native17759 collectedexit1; all20capturedexactIDsclosed. D3DONE125/99 remains.
+ROOTfailure reviewe93e67f4e83f6087f09525f25d1cd0e69fdad105d7c4e9e8dfc1d7c109eb1cd4;
+D3in-place PRESERVATIONaaf38212279b127434482b65457d1e22026230401213201c99277a550f450270
+seals30rawfiles; COMPLETE56ff5cd7a3cb918b12ab335a77cc86d5a21e02c13176d85a630b1c464407c241.
+No D3binary exists or is accepted. Alloriginal D1/D2/R3proposal/A4 evidence unchanged.
+
+ROOT now requests minimal NEW D4prospective build-only freefloor10→6GiB, retaining
+ownedcap6/fresh14/CPU24/compiler1/lane1/ownswap0/hostgrowth64/exactR3controller/allliveness.
+Fresh14 less nominalownedcap6 leaves8GiB beforeunownedchanges; continuousfloor6 preserves
+an operational margin but does not provefit/safety/completion. No capincrease oridenticalretry.
+Tripleagentpreparesproposal/fullD3failedsealbinding andexisting8gamecontrol/witnessplan;
+backupreviewsresourcejudgment. ROOTmustreview/newcapture/release/nativewaiter beforebuild.
+D3closed, so no longer imposesrunningbuildactivationlock; newD4iflaunchedwillrebindexactA5.
+CurrentSactivationcd4d… unchanged andA5canonicalrun healthy; ROOT1375/1378 remainactive.
+Backup743 verified11:20:39 coversA5/exact10global/baseline/oldPWIDs andD3failuremarkers;
+nextbackup11:24:11/separate13:04:11. No signals/retunes toprotectedoldPW.
+
+Donatefull-order document introduction now explicitly calls it a DRAFT with full-table
+USERacceptance unverified, and historicalOFF unfinished work. No source/order/default
+adoption. Curses agent prepares NEW conditional PW-after-actual-A5 code-only candidate;
+currentA5ongoingmustrejectasnotcomplete, no actualPWcapture/deploy/engine. All formal
+baselineacceptance/quality/Codex-play/GT/viewer/landings remainopen. ROOTcheckpointd00b3874a pushed.
 
 **11:16 DonateD3 actual build now RUNNING, superseding the prepared-only paragraph:**
 ROOTrelease7f2070f4906983bb9c35672046003411e6547eb5363f2e4263e15bf7c3f3710a
