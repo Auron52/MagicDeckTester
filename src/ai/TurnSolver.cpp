@@ -5891,9 +5891,9 @@ static bool PbSameActionCapacities(const Action& a, const Action& b)
     return true;
 }
 
-// A dig row may outlive an enum/cache copy. Keep only recipes whose fresh synthesis and
-// copy construction retain every capacity the price reads; unusual growth takes the old barrier.
-static bool PbSamePlanCapacities(const TurnSolver::Plan& a, const TurnSolver::Plan& b)
+// A dig row may outlive an enum/cache copy. Compare every capacity the price reads;
+// the dig eligibility check may separately reconstruct only the three priced Plan strings.
+static bool PbSamePlanCapacities(const TurnSolver::Plan& a, const TurnSolver::Plan& b, bool strings = true)
 {
     if (a.actions.capacity() != b.actions.capacity()
         || a.breakpoint_actions.capacity() != b.breakpoint_actions.capacity()
@@ -5910,9 +5910,9 @@ static bool PbSamePlanCapacities(const TurnSolver::Plan& a, const TurnSolver::Pl
         || a.incinerator_targets.capacity() != b.incinerator_targets.capacity()
         || a.reflect_targets.capacity() != b.reflect_targets.capacity()
         || a.bp_pre.capacity() != b.bp_pre.capacity()
-        || a.land_to_play.capacity() != b.land_to_play.capacity()
-        || a.fetch_target.capacity() != b.fetch_target.capacity()
-        || a.land_face.capacity() != b.land_face.capacity()) { return false; }
+        || (strings && (a.land_to_play.capacity() != b.land_to_play.capacity()
+                        || a.fetch_target.capacity() != b.fetch_target.capacity()
+                        || a.land_face.capacity() != b.land_face.capacity()))) { return false; }
     if (a.actions.size() != b.actions.size() || a.breakpoint_actions.size() != b.breakpoint_actions.size()
         || a.would_drop.size() != b.would_drop.size()) { return false; }
     for (std::size_t i = 0; i < a.actions.size(); ++i)
@@ -5922,6 +5922,23 @@ static bool PbSamePlanCapacities(const TurnSolver::Plan& a, const TurnSolver::Pl
     for (std::size_t i = 0; i < a.would_drop.size(); ++i)
     { if (a.would_drop[i].capacity() != b.would_drop[i].capacity()) { return false; } }
     return true;
+}
+
+// The old dig barrier fresh-assigned its Plan strings; an eager/cache copy then shrinks them.
+// Construct at the required capacity before assigning the value (reserve after copy can grow 16 to 32).
+// Eligibility probes this exact constructor once per shell; synthesis needs no per-entry capability test.
+static void PbRestorePlanStrings(TurnSolver::Plan& out, const TurnSolver::Plan& source)
+{
+    const auto restore = [](std::string& dst, const std::string& src)
+    {
+        if (dst.capacity() == src.capacity()) { return; }
+        std::string exact(src.capacity(), '\0');
+        exact.assign(src);
+        dst.swap(exact);
+    };
+    restore(out.land_to_play, source.land_to_play);
+    restore(out.fetch_target, source.fetch_target);
+    restore(out.land_face, source.land_face);
 }
 
 // Prepared-action fans often repeat the exact same shell even when different
@@ -6054,6 +6071,7 @@ struct PbLazyLayout
     std::vector<char> fan_kind;             // kFanPutBack / kFanLookTop / kFanPonder
     std::vector<std::size_t> fan_pin_off;   // kFanLookTop: its first row in pin_flat (else 0)
     std::vector<int> fan_pin_w;             // kFanLookTop: the row width (else 0)
+    std::vector<char> fan_exact_shell;      // empty on legacy lists; otherwise exact live string capacities
     std::vector<int> pin_flat;
     // PreparedActions rows: dig_group, original actions.capacity(), then one
     // exact action-pool index per action. The prototype shares all other fields.
@@ -6066,7 +6084,7 @@ struct PbLazyLayout
     PbLazyLayout(const PbLazyLayout& other)
         : active(other.active), blk_at(other.blk_at), blk_f0(other.blk_f0), fan_n(other.fan_n),
           fan_end(other.fan_end), fan_base(other.fan_base), protos(other.protos), fan_kind(other.fan_kind),
-          fan_pin_off(other.fan_pin_off), fan_pin_w(other.fan_pin_w), pin_flat(other.pin_flat),
+          fan_pin_off(other.fan_pin_off), fan_pin_w(other.fan_pin_w), fan_exact_shell(other.fan_exact_shell), pin_flat(other.pin_flat),
           action_pool(other.action_pool), P(other.P)
     {
         for (std::size_t i = 0; i < action_pool.size(); ++i)
@@ -6090,14 +6108,15 @@ struct PbLazyLayout
     // follows everything in the full list so far. An empty block is harmless; CloseBlock drops it.
     void OpenBlock(std::size_t at) { blk_at.push_back(at); blk_f0.push_back(fan_n.size()); }
     void AddFan(TurnSolver::Plan&& proto, int n, char kind, std::size_t base,
-                std::size_t pin_off = 0, int pin_w = 0)
+                std::size_t pin_off = 0, int pin_w = 0, bool exact_shell = false)
     {
         protos.push_back(std::move(proto));
         if (kind == kFanPreparedActions) { protos.InternLast(); }
-        AddFanMeta(n, kind, base, pin_off, pin_w);
+        AddFanMeta(n, kind, base, pin_off, pin_w, exact_shell);
     }
     // AddFan without the prototype: an in-place compaction (PbLazyCompactProtos) moves the prototypes itself.
-    void AddFanMeta(int n, char kind, std::size_t base, std::size_t pin_off = 0, int pin_w = 0)
+    void AddFanMeta(int n, char kind, std::size_t base, std::size_t pin_off = 0, int pin_w = 0,
+                    bool exact_shell = false)
     {
         fan_n.push_back(n);
         P += static_cast<std::size_t>(n);
@@ -6106,6 +6125,32 @@ struct PbLazyLayout
         fan_kind.push_back(kind);
         fan_pin_off.push_back(pin_off);
         fan_pin_w.push_back(pin_w);
+        if (exact_shell || !fan_exact_shell.empty())
+        {
+            if (fan_exact_shell.empty()) { fan_exact_shell.resize(fan_n.size()-1, 0); }
+            fan_exact_shell.push_back(exact_shell ? 1 : 0);
+        }
+    }
+    bool ExactShell(std::size_t f) const { return !fan_exact_shell.empty() && fan_exact_shell[f] != 0; }
+    void MarkExactShell(std::size_t f)
+    {
+        if (fan_exact_shell.empty()) { fan_exact_shell.resize(fan_n.size(), 0); }
+        fan_exact_shell[f] = 1;
+    }
+    void Reconstruct(TurnSolver::Plan& out, std::size_t f, int k) const
+    {
+        if (ExactShell(f))
+        {
+            TurnSolver::Plan exact; exact = protos[f];
+            PbRestorePlanStrings(exact, protos[f]);
+            Edit(exact, f, k);
+            // A reused reader scratch can retain unrelated vector/string capacities. Move-construct
+            // the fresh shell, as the old full list did, rather than assigning over that storage.
+            std::destroy_at(&out); std::construct_at(&out, std::move(exact));
+            return;
+        }
+        out = protos[f];
+        Edit(out, f, k);
     }
     void GrowLastFan(int by) { fan_n.back() += by; P += static_cast<std::size_t>(by); fan_end.back() = P; }
     void CloseBlock()
@@ -6273,8 +6318,7 @@ struct PbLazyLayout
         std::size_t f = 0;
         int k = 0;
         if (!Locate(i, li, f, k)) { return false; }
-        out = protos[f];
-        Edit(out, f, k);
+        Reconstruct(out, f, k);
         return true;
     }
     // What plancache::ApproxPlanBytes charges for one entry of fan f beyond sizeof(Plan): its prototype's
@@ -6422,6 +6466,13 @@ static void PbLazyMaterialize(std::vector<TurnSolver::Plan>& all, PbLazyLayout& 
     {
         std::size_t li = 0, f = 0;
         int k = 0;
+        if (lz.Locate(i, li, f, k) && lz.ExactShell(f))
+        {
+            TurnSolver::Plan entry;
+            lz.Reconstruct(entry, f, k);
+            full.push_back(std::move(entry));
+            continue;
+        }
         if (copy_land && lz.Locate(i, li, f, k)
             && (lz.fan_kind[f] == kFanLandSearch || lz.fan_kind[f] == kFanTutorRun || lz.fan_kind[f] == kFanPreparedActions || lz.fan_kind[f] == kFanDigRows))
         {
@@ -6507,7 +6558,7 @@ public:
         if (lz == nullptr) { return nullptr; }
         std::size_t li = 0, f = 0;
         int k = 0;
-        return lz->Locate(Orig(i), li, f, k) && !lz->DigRowsFan(f) ? &lz->protos[f] : nullptr;
+        return lz->Locate(Orig(i), li, f, k) && !lz->DigRowsFan(f) && !lz->ExactShell(f) ? &lz->protos[f] : nullptr;
     }
     // The entry at position i, or -- when it is synthesised -- its fan's prototype: for a reader of fields a
     // clone shares with its prototype (actions, the land fields, wins_this_turn / value / ...).
@@ -6518,7 +6569,7 @@ public:
         {
             std::size_t li = 0, f = 0; int k = 0;
             if (lz->Locate(Orig(i), li, f, k))
-            { return lz->fan_kind[f] == kFanPreparedActions || lz->DigRowsFan(f) ? (*this)[i] : lz->protos[f]; }
+            { return lz->fan_kind[f] == kFanPreparedActions || lz->DigRowsFan(f) || lz->ExactShell(f) ? (*this)[i] : lz->protos[f]; }
         }
         std::size_t li = 0;
         RealIndex(i, li);
@@ -6576,6 +6627,13 @@ public:
             std::size_t li = 0, f = 0;
             int k = 0;
             const std::size_t orig = Orig(i);
+            if (lz->Locate(orig, li, f, k) && lz->ExactShell(f))
+            {
+                full.push_back(lz->protos[f]);
+                lz->Edit(full.back(), f, k);
+                StampSynth(f, orig, full.back());
+                continue;
+            }
             if (copy_land && lz->Locate(orig, li, f, k)
                 && (lz->fan_kind[f] == kFanLandSearch || lz->fan_kind[f] == kFanTutorRun || lz->fan_kind[f] == kFanPreparedActions || lz->fan_kind[f] == kFanDigRows))
             {
@@ -6611,8 +6669,7 @@ private:
         std::size_t f = 0;
         int k = 0;
         if (!lz.Locate(orig, li, f, k)) { return false; }
-        out = lz.protos[f];
-        lz.Edit(out, f, k);
+        lz.Reconstruct(out, f, k);
         StampSynth(f, orig, out);
         return true;
     }
@@ -123831,6 +123888,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             // runs as scalar pin rows instead. Unsupported covered fans retain the exact eager path.
             bool lazy_dig = pb_lazy != nullptr && pb_lazy->active && PbLazyDigOn();
             bool cast_fan = false;
+            std::vector<std::pair<std::size_t, TurnSolver::Plan>> normalized_shells;
             const auto trace_refusal = [&](const char* reason, std::size_t f,
                                            const TurnSolver::Plan* fresh = nullptr,
                                            const TurnSolver::Plan* copy = nullptr)
@@ -123870,15 +123928,45 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     TurnSolver::Plan materialised; materialised = pb_lazy->protos[f];
                     pb_lazy->Edit(materialised, f, 1);
                     const TurnSolver::Plan copy = materialised;
+                    if (!PbSamePlanCapacities(materialised, pb_lazy->protos[f], false)
+                        || !PbSamePlanCapacities(copy, materialised, false))
+                    { trace_refusal("non-string-capacity", f, &materialised, &copy); lazy_dig = false; break; }
                     if (!PbSamePlanCapacities(materialised, pb_lazy->protos[f])
                         || !PbSamePlanCapacities(copy, materialised))
-                    { trace_refusal("capacity", f, &materialised, &copy); lazy_dig = false; break; }
+                    {
+                        TurnSolver::Plan probe = materialised;
+                        PbRestorePlanStrings(probe, materialised);
+                        TurnSolver::Plan copied_probe; copied_probe = copy;
+                        PbRestorePlanStrings(copied_probe, copy);
+                        if (!PbSamePlanCapacities(probe, materialised) || !PbSamePlanCapacities(copied_probe, copy))
+                        { trace_refusal("string-reconstruction", f, &materialised, &copy); lazy_dig = false; break; }
+                        normalized_shells.emplace_back(f, std::move(materialised));
+                    }
                     cast_fan = cast_fan || covered;
                 }
             }
             lazy_dig = lazy_dig && cast_fan;
+            // A real covered source also emits copy-constructed siblings. Validate their string recipe,
+            // including sources with no target fan; never require a full-list Plan/Action allocation.
             if (lazy_dig)
             {
+                for (const auto& source : all)
+                {
+                    if (!dig_twins(source)) { continue; }
+                    const TurnSolver::Plan copy = source;
+                    TurnSolver::Plan probe; probe = copy;
+                    PbRestorePlanStrings(probe, copy);
+                    if (!PbSamePlanCapacities(probe, copy)) { lazy_dig = false; break; }
+                }
+            }
+            if (lazy_dig)
+            {
+                for (auto& [f, shell] : normalized_shells)
+                {
+                    auto* const slot = &pb_lazy->protos.Mutable(f);
+                    std::destroy_at(slot); std::construct_at(slot, std::move(shell));
+                    pb_lazy->MarkExactShell(f);
+                }
                 struct DigFan { TurnSolver::Plan proto; int n; std::size_t off, base; };
                 std::vector<DigFan> extra;
                 const std::size_t n_all = all.size() + pb_lazy->P;
@@ -123943,7 +124031,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 }
                 pb_lazy->OpenBlock(all.size());
                 for (auto& f : extra)
-                { pb_lazy->AddFan(std::move(f.proto), f.n, kFanDigRows, f.base, f.off, 3); }
+                { pb_lazy->AddFan(std::move(f.proto), f.n, kFanDigRows, f.base, f.off, 3, true); }
                 pb_lazy->CloseBlock();
                 pblazycands::g_avoided.fetch_add(static_cast<long long>(emitted), std::memory_order_relaxed);
                 if (DigCensusOn()) { g_dig_twins_emitted.fetch_add(static_cast<long long>(emitted), std::memory_order_relaxed); }
@@ -128373,7 +128461,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     tp.legend_keep_turn = 2;
                     tp.bp_wave0 = false;
                     lz->AddFan(std::move(tp), lz->fan_n[fi], lz->fan_kind[fi], lz->fan_base[fi],
-                               lz->fan_pin_off[fi], lz->fan_pin_w[fi]);
+                               lz->fan_pin_off[fi], lz->fan_pin_w[fi], lz->ExactShell(fi));
                 }
             };
             for (std::size_t i = 0, n = all.size(); i < n; ++i)
@@ -128591,7 +128679,7 @@ static void AppendSoulbondDeclineVariants(const GameState& state, std::vector<Tu
             tp.soulbond_decline = true;
             tp.bp_wave0 = false;   // a clone does not inherit wave 0's fan-out (MTG_BP_AXIS_W0_CLEAR)
             lz->AddFan(std::move(tp), lz->fan_n[fi], lz->fan_kind[fi], lz->fan_base[fi],
-                       lz->fan_pin_off[fi], lz->fan_pin_w[fi]);
+                       lz->fan_pin_off[fi], lz->fan_pin_w[fi], lz->ExactShell(fi));
             g_soulbond_decline_twins.fetch_add(lz->fan_n[fi], std::memory_order_relaxed);
         }
     };
@@ -129029,7 +129117,7 @@ static bool ApplyProviderPlanListFilterLazy(const GameState& state, bool is_pre_
                 if (!opened) { nl.OpenBlock(wl); opened = true; }
                 if (wf != fi) { PbMoveSlot(lz.protos, wf, fi); }
                 ++wf;
-                nl.AddFanMeta(lz.fan_n[fi], lz.fan_kind[fi], lz.fan_base[fi], lz.fan_pin_off[fi], lz.fan_pin_w[fi]);
+                nl.AddFanMeta(lz.fan_n[fi], lz.fan_kind[fi], lz.fan_base[fi], lz.fan_pin_off[fi], lz.fan_pin_w[fi], lz.ExactShell(fi));
             }
             full += n;
         }
@@ -129716,7 +129804,7 @@ static void PbLazyCompactTutorRuns(std::vector<TurnSolver::Plan>& all, PbLazyLay
             {
                 old_bases.emplace_back(out.fan_n.size(), lz.fan_base[f]);
                 out.AddFan(lz.protos.Take(f), lz.fan_n[f], lz.fan_kind[f],
-                           lz.fan_base[f], lz.fan_pin_off[f], lz.fan_pin_w[f]);
+                           lz.fan_base[f], lz.fan_pin_off[f], lz.fan_pin_w[f], lz.ExactShell(f));
             }
             out.CloseBlock(); ++b;
         }
@@ -133786,7 +133874,7 @@ static long long PbLazyStoredBytes(const std::vector<TurnSolver::Plan>& real, co
     b += lz.action_pool.capacity() * sizeof(Action);
     for (const Action& a : lz.action_pool) { b += ApproxActionPayloadBytes(a); }
     b += lz.pin_flat.capacity() * sizeof(int);
-    b += (lz.fan_n.capacity() + lz.fan_pin_w.capacity()) * sizeof(int) + lz.fan_kind.capacity();
+    b += (lz.fan_n.capacity() + lz.fan_pin_w.capacity()) * sizeof(int) + lz.fan_kind.capacity() + lz.fan_exact_shell.capacity();
     b += (lz.fan_end.capacity() + lz.fan_base.capacity() + lz.fan_pin_off.capacity() + lz.blk_at.capacity()
           + lz.blk_f0.capacity()) * sizeof(std::size_t);
     if (ord != nullptr)
@@ -134812,7 +134900,7 @@ static void PbLazyAppend(std::vector<TurnSolver::Plan>& L, PbLazyLayout& lz,
         {
             const bool rows = lz2.PinRowsFan(f);
             lz.AddFan(lz2.protos.Take(f), lz2.fan_n[f], lz2.fan_kind[f], lz2.fan_base[f] + off,
-                      rows ? lz2.fan_pin_off[f] + pin0 : lz2.fan_pin_off[f], lz2.fan_pin_w[f]);
+                      rows ? lz2.fan_pin_off[f] + pin0 : lz2.fan_pin_off[f], lz2.fan_pin_w[f], lz2.ExactShell(f));
         }
         lz.pin_flat.insert(lz.pin_flat.end(), lz2.pin_flat.begin(), lz2.pin_flat.end());
         lz.active = lz.P > 0;
@@ -134958,7 +135046,7 @@ static void PbLazyCompactPreparedActions(std::vector<TurnSolver::Plan>& all, PbL
             for (std::size_t f = lz.blk_f0[b], end = lz.BlockFanEnd(b); f < end; ++f)
             {
                 out.AddFan(lz.protos.Take(f), lz.fan_n[f], lz.fan_kind[f],
-                           lz.fan_base[f], lz.fan_pin_off[f], lz.fan_pin_w[f]);
+                           lz.fan_base[f], lz.fan_pin_off[f], lz.fan_pin_w[f], lz.ExactShell(f));
             }
             out.CloseBlock(); ++b;
         }
@@ -135108,7 +135196,7 @@ static void PbLazyCompactLandSearchActions(PbLazyLayout& lz)
                 out.action_pool.resize(pool_mark);
             }
             if (lz.fan_kind[f] == kFanLandSearch) { ++kept; }
-            out.AddFan(lz.protos.Take(f), n, lz.fan_kind[f], lz.fan_base[f], lz.fan_pin_off[f], lz.fan_pin_w[f]);
+            out.AddFan(lz.protos.Take(f), n, lz.fan_kind[f], lz.fan_base[f], lz.fan_pin_off[f], lz.fan_pin_w[f], lz.ExactShell(f));
         }
         out.CloseBlock();
     }
@@ -135506,6 +135594,17 @@ bool TurnSolver::LazyTutorRunStorageMatchesForTest(int variant)
 bool TurnSolver::LazyDigRowsStorageMatchesForTest(int count)
 {
     if (count <= 0 || count > INT_MAX/2) { return false; }
+    Plan source; source.land_to_play = "Wooded Foothills";
+    source.fetch_target = "Misty Rainforest"; source.land_face = "1234567890123456";
+    source.land_to_play.reserve(90); // source spare capacity is not the fresh barrier's string capacity
+    Plan fresh; fresh = source;
+    Plan fresh_copy = fresh;
+    PbRestorePlanStrings(fresh_copy, fresh);
+    if (!PbSamePlanCapacities(fresh_copy, fresh)) { return false; }
+    // Supporting strings must not admit an unrelated spare Action-vector capacity.
+    source.actions.reserve(7);
+    Plan non_string_fresh; non_string_fresh = source;
+    if (PbSamePlanCapacities(source, non_string_fresh, false)) { return false; }
     std::vector<Plan> real(1);
     Action action; action.kind = Action::Kind::CastFromHand;
     action.card_name = InternedName("Ulamog, the Ceaseless Hunger");
@@ -135513,11 +135612,14 @@ bool TurnSolver::LazyDigRowsStorageMatchesForTest(int count)
     PbLazyLayout lz;
     Plan putback = real[0]; putback.putback_choice = 1;
     lz.OpenBlock(1); lz.AddFan(std::move(putback), 2, kFanPutBack, 0);
+    real[0].land_to_play = "Wooded Foothills";
     const std::size_t off = lz.pin_flat.size();
     for (int j = 0; j < count; ++j)
     { lz.pin_flat.push_back(j+1); lz.pin_flat.push_back(NextDigGroup()); }
-    Plan base = real[0]; base.cast_trigger_target_choice = 1;
-    lz.AddFan(Plan(base), count, kFanDigBasePending, 0, off, 2); lz.CloseBlock();
+    Plan base; base = real[0]; base.cast_trigger_target_choice = 1;
+    const auto base_capacity = base.land_to_play.capacity();
+    Plan base_shell; base_shell = real[0];
+    lz.AddFan(std::move(base_shell), count, kFanDigBasePending, 0, off, 2, true); lz.CloseBlock();
     std::vector<std::pair<std::size_t,int>> pending;
     lz.PendingDigMarks(pending);
     if (pending.size() != static_cast<std::size_t>(count) || pending.front().first != 3
@@ -135526,15 +135628,17 @@ bool TurnSolver::LazyDigRowsStorageMatchesForTest(int count)
     for (int j = 0; j < count; ++j)
     for (int choice = 0; choice <= 1; ++choice)
     { lz.pin_flat.push_back(j+1); lz.pin_flat.push_back(choice); lz.pin_flat.push_back(pending[j].second); }
-    base.dig_choice = 0; base.dig_group = pending.front().second;
-    lz.OpenBlock(1); lz.AddFan(std::move(base), count*2, kFanDigRows, 0, extra_off, 3); lz.CloseBlock();
+    Plan sibling = base; sibling.dig_choice = 0; sibling.dig_group = pending.front().second;
+    const auto sibling_capacity = sibling.land_to_play.capacity();
+    lz.OpenBlock(1); lz.AddFan(std::move(sibling), count*2, kFanDigRows, 0, extra_off, 3, true); lz.CloseBlock();
     const CandSeq view(real, &lz);
     if (view.size() != 3 + static_cast<std::size_t>(count)*3) { return false; }
     Plan scratch;
     for (int j = 0; j < count; ++j)
     {
         const Plan& p = view.At(3 + static_cast<std::size_t>(j), scratch);
-        if (p.cast_trigger_target_choice != j+1 || p.dig_choice != -1 || p.dig_group != 0) { return false; }
+        if (p.cast_trigger_target_choice != j+1 || p.dig_choice != -1 || p.dig_group != 0
+            || p.land_to_play.capacity() != base_capacity) { return false; }
     }
     lz.fan_kind[1] = kFanDigBase;
     // Only the compact scalar/group metadata scales; no full Materialised() or eager Plan vector is built.
@@ -135551,12 +135655,15 @@ bool TurnSolver::LazyDigRowsStorageMatchesForTest(int count)
     {
         const Plan& p = view.At(3 + static_cast<std::size_t>(count) + static_cast<std::size_t>(j)*2 + choice, scratch);
         if (p.cast_trigger_target_choice != j+1 || p.dig_choice != choice || p.dig_group != pending[j].second
-            || fold.Declines(p) != (choice == 0 ? j+3 : -1)) { return false; }
+            || p.land_to_play.capacity() != sibling_capacity || fold.Declines(p) != (choice == 0 ? j+3 : -1)) { return false; }
     }
     PbLazyLayout copied = lz;
     const CandSeq copy(real, &copied);
     const Plan& last = copy.At(copy.size()-1, scratch);
-    if (last.cast_trigger_target_choice != count || last.dig_group != pending.back().second) { return false; }
+    if (last.cast_trigger_target_choice != count || last.dig_group != pending.back().second
+        || last.land_to_play.capacity() != sibling_capacity) { return false; }
+    const Plan& copied_base = copy.At(3, scratch);
+    if (copied_base.land_to_play.capacity() != sibling_capacity) { return false; }
     return PbLazyStoredBytes(real, lz, nullptr) < static_cast<long long>(view.size()*sizeof(Plan));
 }
 
@@ -135631,6 +135738,17 @@ bool TurnSolver::LazySubdecisionStorageMatchesForTest(const GameState& state, bo
         if (!PbSamePlanCapacities(materialised[i], eager_materialised[i])
             || !PbSamePlanCapacities(in_place[i], eager_in_place[i])) { return false; }
     }
+    auto live_real = real;
+    auto live_lz = lz;
+    for (std::size_t f = 0; f < live_lz.protos.size(); ++f)
+    { if (lz.ExactShell(f)) { PbRestorePlanStrings(live_lz.protos.Mutable(f), lz.protos[f]); } }
+    PbLazyMaterialize(live_real, live_lz);
+    for (std::size_t i = 0; i < eager.size(); ++i)
+    {
+        std::size_t li = 0, f = 0; int k = 0;
+        const bool fan = lz.active && lz.Locate(i, li, f, k);
+        if (!PbSamePlanCapacities(live_real[i], fan ? eager[i] : eager_materialised[i])) { return false; }
+    }
     PutBounceFold a, b;
     a.BuildInPlanView(eager, eager_view, true);
     b.BuildInPlanView(real, view, true);
@@ -135640,8 +135758,15 @@ bool TurnSolver::LazySubdecisionStorageMatchesForTest(const GameState& state, bo
     {
         std::size_t li = 0, f = 0;
         int k = 0;
-        if (lz.active && lz.Locate(i, li, f, k)
-            && lz.EntryHeapBytes(f) + sizeof(Plan) != ApproxPlanBytes(eager[i])) { return false; }
+        if (lz.active && lz.Locate(i, li, f, k))
+        {
+            if (lz.EntryHeapBytes(f) + sizeof(Plan) != ApproxPlanBytes(eager[i])) { return false; }
+            if (lz.ExactShell(f))
+            {
+                Plan scratch;
+                if (!PbSamePlanCapacities(view.At(i, scratch), eager[i])) { return false; }
+            }
+        }
     }
     if (lz.active)
     {
@@ -135667,7 +135792,10 @@ bool TurnSolver::LazySubdecisionStorageMatchesForTest(const GameState& state, bo
             for (std::size_t i = 0; i < got.size(); ++i)
             {
                 if (ApproxPlanBytes(got[i]) != ApproxPlanBytes(reference[i])) { return false; }
-                bytes += ApproxPlanBytes(reference[i]);
+                const std::size_t orig = candidate_order.perm.empty() ? i : candidate_order.perm[i];
+                std::size_t li = 0, f = 0; int k = 0;
+                const bool fan = lz.Locate(orig, li, f, k);
+                bytes += ApproxPlanBytes(fan ? eager[orig] : eager_materialised[orig]);
             }
             return BpLazyFullBytes(ordered_real, lz, candidate_order) == static_cast<long long>(bytes);
         };
@@ -135689,6 +135817,29 @@ bool TurnSolver::LazySubdecisionStorageMatchesForTest(const GameState& state, bo
         { if (p.bp_base == hint) { p.bp_base = 0; } else if (p.bp_base >= 0 && p.bp_base < hint) { ++p.bp_base; } }
         if (!matches(order, expected)) { return false; }
     }
+    const auto mixed_expected = [&]
+    { auto both = eager_materialised; both.insert(both.end(), eager_materialised.begin(), eager_materialised.end()); return both; }();
+    auto mixed_real = real; auto mixed_lz = lz;
+    const auto mixed_matches = [&]
+    {
+        const CandSeq mixed(mixed_real, &mixed_lz);
+        const auto copied = mixed.Materialised();
+        if (!same(copied, mixed_expected)) { return false; }
+        std::size_t price = 0;
+        Plan scratch;
+        for (std::size_t i = 0; i < mixed_expected.size(); ++i)
+        {
+            if (!PbSamePlanCapacities(copied[i], mixed_expected[i])
+                || !PbSamePlanCapacities(mixed.At(i, scratch), mixed_expected[i])) { return false; }
+            price += ApproxPlanBytes(mixed_expected[i]);
+        }
+        return BpLazyFullBytes(mixed_real, mixed_lz, CandOrder{}) == static_cast<long long>(price);
+    };
+    PbLazyAppend(mixed_real, mixed_lz, std::vector<Plan>(eager_materialised), PbLazyLayout{});
+    if (!mixed_matches()) { return false; }
+    mixed_real = eager_materialised; mixed_lz = PbLazyLayout{};
+    PbLazyAppend(mixed_real, mixed_lz, std::vector<Plan>(real), PbLazyLayout(lz));
+    if (!mixed_matches()) { return false; }
     std::vector<Plan> tail = real;
     PbLazyLayout tail_lz = lz;
     // Give the second preparation a distinct script: appending must retain its prototype contents,
@@ -163852,7 +164003,7 @@ const TurnSolver::Plan& TurnSolver::MainPlanSeq::Shared(std::size_t i) const
     int k = 0;
     if (lz.Locate(i, li, f, k))
     {
-        if (lz.fan_kind[f] != kFanPreparedActions && !lz.DigRowsFan(f)) { return lz.protos[f]; }
+        if (lz.fan_kind[f] != kFanPreparedActions && !lz.DigRowsFan(f) && !lz.ExactShell(f)) { return lz.protos[f]; }
         if (!m_impl->shared_view) { m_impl->shared_view = std::make_unique<CandSeq>(m_impl->real, &lz); }
         return (*m_impl->shared_view)[i];
     }
@@ -163864,7 +164015,7 @@ std::size_t TurnSolver::MainPlanSeq::FanEnd(std::size_t i) const
     if (!lz.active) { return i + 1; }
     std::size_t li = 0, f = 0;
     int k = 0;
-    if (!lz.Locate(i, li, f, k) || lz.fan_kind[f] == kFanPreparedActions || lz.DigRowsFan(f)) { return i + 1; }
+    if (!lz.Locate(i, li, f, k) || lz.fan_kind[f] == kFanPreparedActions || lz.DigRowsFan(f) || lz.ExactShell(f)) { return i + 1; }
     return i + static_cast<std::size_t>(lz.fan_n[f] - k) + 1;   // entries k..fan_n[f] of fan f
 }
 
@@ -166516,7 +166667,7 @@ static std::vector<TurnSolver::Plan> BpDeriveContinuationList(const GameState& s
         std::size_t li = 0, f = 0;
         int k = 0;
         if (lz.Locate(fi, li, f, k))
-        { return lz.fan_kind[f] == kFanPreparedActions || lz.DigRowsFan(f) ? action_keys[fi] : lz.protos[f]; }
+        { return lz.fan_kind[f] == kFanPreparedActions || lz.DigRowsFan(f) || lz.ExactShell(f) ? action_keys[fi] : lz.protos[f]; }
         return derived[li];
     };
     auto lazy_at = [&](std::uint32_t fi, TurnSolver::Plan& storage) -> const TurnSolver::Plan&
@@ -167088,7 +167239,7 @@ static std::vector<TurnSolver::Plan> BpDeriveContinuationList(const GameState& s
                     }
                     if (wf != fi) { PbMoveSlot(lz.protos, wf, fi); }
                     ++wf;
-                    nl.AddFanMeta(lz.fan_n[fi], lz.fan_kind[fi], lz.fan_base[fi], pin_off, lz.fan_pin_w[fi]);
+                    nl.AddFanMeta(lz.fan_n[fi], lz.fan_kind[fi], lz.fan_base[fi], pin_off, lz.fan_pin_w[fi], lz.ExactShell(fi));
                     for (std::size_t k = 0; k < n; ++k) { new_of[full + k] = next++; }
                 }
                 full += n;
