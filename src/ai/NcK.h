@@ -214,7 +214,11 @@ inline void AppendPlanAxes(std::string& s, const TurnSolver::Plan& p, const Game
     if (p.etbcounter_choice >= 0) { tok("etbc", p.etbcounter_choice); }
     if (p.sweep_choice >= 0) { tok("sweep", p.sweep_choice); }
     if (p.le_fire_choice >= 0) { tok("lef", p.le_fire_choice); }
-    if (p.saga_ch1_choice >= 0) { tok("sch1", p.saga_ch1_choice); }
+    // Chapter I's DECLINE (kSagaCh1Decline, -2) is its own root decision (set8 review, S8__Stompy__EE__00 seq 48): keyed
+    // only when >= 0, the decline and the heuristic pick (-1) were ONE candidate "World War Hulk", each world scored
+    // whichever its search preferred and the vote played world 0's variant (there: the decline). -1 stays unkeyed (the
+    // base plan); -2 keys as "#sch1-2". Decided from the own hand at the root (no reveal before chapter I).
+    if (p.saga_ch1_choice != -1) { tok("sch1", p.saga_ch1_choice); }
     if (p.searched_order) { s += " #so"; }
     if (p.soulbond_decline) { s += " #nosb"; }
     AppendPinList(s, "champ", p.champion_pins);

@@ -6,6 +6,7 @@
 #include "../core/EnvFlags.h"
 #include "AIEngine.h"
 #include "ExecDropResolve.h"   // the drop re-solve (set7 2c): progress stamp + root-plan exclusions
+#include "RespRedecide.h"      // s8fix-pin item 1: re-decide a resolution-time pin after a response
 #include "ContPinScope.h"
 #include "DecisionProviders.h"
 #include "EscStats.h"   // escstats::t_job / t_gi: fidelity diagnostics name their batch job + game
@@ -2311,6 +2312,55 @@ int AIEngine::BlindChooseOutcome(const GameState& state, int n, const std::funct
                      trace.c_str());
     }
     return best_i;
+}
+
+// RE-DECIDE A RESOLUTION-TIME PIN AFTER A RESPONSE (ai/RespRedecide.h, which holds the case and the rules reasoning;
+// s8fix-pin item 1). GameEngine::ResolveStack calls this only when a duel window on THIS spell changed our real state.
+// The Ghalta hold-back the spell carries is re-picked by the blind outcome chooser over the options the main-phase
+// enumeration offers (the provider's OffersPutSubset gate), the plan's own pin as option 0; `entry` is rewritten in place.
+bool AIEngine::RedecideAfterResponse(const GameState& state, StackEntry& entry, const CardDefinition& def)
+{
+    if (!respredecide::On() || m_lookahead_depth <= 0 || m_in_rollout || m_external_chooser != nullptr
+        || HumanPlayActive()) { return false; }
+    if (duelhook::t_real != &state) { return false; }   // a duel side's REAL state only (never a scorer / forecast copy)
+    if (entry.type != StackEntry::EntryType::Spell || entry.is_copy || state.phase == Phase::Ending) { return false; }
+    // A put under Call of the Wild / Hulk replays a searched Terastodon ordinal stream (g_tera_call_active); a trial
+    // resolution there would consume it. Not this fix's case (stated in RespRedecide.h).
+    if (g_tera_call_active) { return false; }
+    const bool cast_ghalta = def.params.etb_put_creature_cards_from_hand && def.card.IsCreature()
+                          && !def.params.enter_as_copy_of_creature;
+    const bool put_ghalta = def.params.tutor_to_battlefield_single
+                         && TeraPutChoiceName(entry.tutor_target) == "Ghalta, Stampede Tyrant";
+    if (!cast_ghalta && !put_ghalta) { return false; }
+    const int me = entry.controller_index;
+    const CardDefinition* ghalta = cast_ghalta ? &def : CardDatabase::Instance().Lookup("Ghalta, Stampede Tyrant");
+    if (ghalta == nullptr || !ResolveProvider(state).OffersPutSubset(state, me, *ghalta)) { return false; }
+    const int kx_cast = cast_ghalta ? entry.chosen_x.value_or(-1) : -1;
+    const std::vector<int> cur_held = respredecide::CurrentHeld(state, me, kx_cast, entry.tutor_target);
+    const std::vector<respredecide::GhaltaOpt> opts = respredecide::GhaltaPutOptions(
+        state, me, GhaltaPutChoiceBase(entry.tutor_target), kx_cast, entry.tutor_target, cur_held);
+    const int n = static_cast<int>(opts.size());
+    if (n < 2) { return false; }
+    auto set_opt = [&](StackEntry& e, int i)
+    {
+        if (i == 0) { return; }   // the plan's own pin, unchanged
+        e.tutor_target = opts[static_cast<std::size_t>(i)].carrier;
+        if (cast_ghalta) { e.chosen_x = opts[static_cast<std::size_t>(i)].kx; }
+    };
+    const int pre = (state.phase == Phase::Beginning || state.phase == Phase::PreCombatMain) ? 1 : 0;
+    const int pick = BlindChooseOutcome(state, n, [&](int i, GameState& c)
+    {
+        StackEntry e = entry;
+        set_opt(e, i);
+        EffectHandler::Resolve(c, e, def);
+    }, nullptr, "ghalta-after-response", pre);
+    const std::string from = entry.tutor_target;
+    if (pick > 0 && pick < n) { set_opt(entry, pick); }
+    std::fprintf(stderr, "[resp-redecide] seed=%llu T%d %s n=%d pick=%d from={%s kx=%d} to={%s kx=%d} job=%s\n",
+                 static_cast<unsigned long long>(state.game_seed), state.turn_number, def.card.m_name.c_str(), n, pick,
+                 from.c_str(), kx_cast, entry.tutor_target.c_str(), cast_ghalta ? entry.chosen_x.value_or(-1) : -1,
+                 heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-");
+    return pick > 0 && pick < n;
 }
 
 // The real turn's choosers (a duel's own turn: AIEngine::BlindRealTurnScope, GameEngine::RunDuelTurn). TakeTurn installs
