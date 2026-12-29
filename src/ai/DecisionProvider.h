@@ -2361,6 +2361,10 @@ public:
     virtual std::vector<int> CastOrderFallbackRanks(const GameState& s,
                                                     const CardDefinition& def) const
     { (void)s; (void)def; return {}; }
+    // Admit this provider's funding ladder in ordinary ordered plans without
+    // also rank-sorting order-opaque casts. Five Colour needs the former for
+    // its scaling dorks, but the latter would change Garth activations.
+    virtual bool CastOrderFundingLadderEnabled() const { return false; }
 
     // LandDropCastOrderRank -- WHERE THE LAND DROP SITS IN THE CAST ORDER, or -1 for "no declared
     // slot" (every deck by default -> byte-identical). The drop has always been a play the order had

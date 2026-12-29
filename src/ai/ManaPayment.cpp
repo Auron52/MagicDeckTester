@@ -8672,11 +8672,12 @@ void ApplyPayableCastOrderAt(const GameState& state, const std::vector<Action>& 
 void ApplyCastOrderRangeLadder(const GameState& state, const std::vector<Action>& acts,
                                std::vector<int>& order)
 {
-    // Entered by the global measurement arm (MTG_ORDER_RANGE) or by a provider that adopted the
-    // reviewed full order (OrderOpaqueCastsByRank -- Mirrorwing's MTG_MW_ORDERED carries its
-    // Gold Rush funding ladder through here).
-    if ((!CastOrderRangeEnabled() && !ResolveProvider(state).OrderOpaqueCastsByRank())
-        || order.size() < 2) { return; }
+    // The provider's funding-only opt-in keeps ordinary ideal/cost-efficient
+    // ranges dormant; Five Colour uses it for its reviewed scaling-dork rung
+    // without also opting into rank-sorting order-opaque Garth activations.
+    const bool full_range = CastOrderRangeEnabled() || ResolveProvider(state).OrderOpaqueCastsByRank();
+    const bool funding_only = !full_range && ResolveProvider(state).CastOrderFundingLadderEnabled();
+    if ((!full_range && !funding_only) || order.size() < 2) { return; }
 
     // Every ordered cast's rank LADDER, keyed by ACTION index (the order vector is permuted
     // below, so positions are not a stable key). rungs[i][0] is the preferred key; step[i]
@@ -8703,7 +8704,7 @@ void ApplyCastOrderRangeLadder(const GameState& state, const std::vector<Action>
         {
             const CastOrderRange r = d ? CastOrderRangeOf(state, *d) : CastOrderRange{ 20, 20 };
             rungs[i].push_back(CastOrderKey(state, d, r.ideal));
-            if (r.Ranged()) { rungs[i].push_back(CastOrderKey(state, d, r.cost_efficient)); }
+            if (full_range && r.Ranged()) { rungs[i].push_back(CastOrderKey(state, d, r.cost_efficient)); }
         }
         if (rungs[i].size() > 1) { any_ranged = true; }
     }

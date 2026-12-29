@@ -328,6 +328,37 @@ TEST_CASE("burn main-2 rule: Light Up, Eidolon, Blaze with the drop missing, and
     CHECK(t.m2_stage_turn == -1);
 }
 
+TEST_CASE("burn Eidolon can finish main 1, then no later spell is offered this turn")
+{
+    EnsureCardsBurnO();
+    GameState s = BurnState({ kEid, kLuts, kBolt }, 3, {}, 20, 4, 8, true);
+    const Action eid = CastOf(kEid, 0);
+    const Action light_up = CastOf(kLuts, 1);
+    const Action bolt = CastOf(kBolt, 2);
+    {
+        Pin off(heurarm::BURN_EIDOLON_LAST, false);
+        CHECK_FALSE(ProvB().RestrictsCollectedActions());
+        CHECK(ProvB().CollectedActionAllowed(s, eid, true));
+    }
+    {
+        Pin on(heurarm::BURN_EIDOLON_LAST, true);
+        CHECK(ProvB().RestrictsCollectedActions());
+        CHECK(ProvB().CollectedActionAllowed(s, eid, true));
+        CHECK(ProvB().CollectedActionAllowed(s, eid, false));
+        CHECK(ProvB().CollectedActionAllowed(s, light_up, true));
+        CHECK(ProvB().CollectedActionAllowed(s, bolt, true));
+        PutB(s, kEid, 100, true);
+        CHECK_FALSE(ProvB().CollectedActionAllowed(s, eid, true));
+        CHECK_FALSE(ProvB().CollectedActionAllowed(s, light_up, false));
+        CHECK_FALSE(ProvB().CollectedActionAllowed(s, bolt, false));
+        const auto post_eidolon = TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/false);
+        CHECK(std::none_of(post_eidolon.begin(), post_eidolon.end(), [](const TurnSolver::Plan& p)
+        { return PlanCasts(p, kLuts) || PlanCasts(p, kBolt) || PlanCasts(p, kEid); }));
+        s.battlefield.back().entered_this_turn = false;
+        CHECK(ProvB().CollectedActionAllowed(s, light_up, false));
+    }
+}
+
 TEST_CASE("burn main-2 rule through the enumeration: main 2 offers no Bolt, main 1 is untouched")
 {
     Pin o(heurarm::BURN_ORDER, true);

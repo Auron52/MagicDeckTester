@@ -2077,6 +2077,10 @@ public:
     // post-combat options; main 1 stays fully searched.
     bool RestrictsMain2Casts() const override;
     bool Main2CastAllowed(const GameState& s, const Action& a) const override;
+    // A reviewed trial: once Eidolon is cast, no later cast this turn in
+    // either main. It may be the last cast of main 1 when main 2 is quiet.
+    bool RestrictsCollectedActions() const override;
+    bool CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const override;
 };
 
 // Creatureless Burn routes through BurnProvider because it plays Searing Blaze.
@@ -2831,6 +2835,7 @@ public:
     // payability, exactly the Gold Rush machinery. Non-empty only in the Greaves-live
     // below-5-colors situation.
     std::vector<int> CastOrderFallbackRanks(const GameState&, const CardDefinition&) const override;
+    bool CastOrderFundingLadderEnabled() const override;
     // MTG_5C_PHASE: per-deck opt-in to the pre-combat Main2 filter (this deck actually plays a
     // second main), activating the override above with the USER's 2026-08-19 phase rules.
     bool        ClassifiesMainPhases() const override;
@@ -4988,6 +4993,10 @@ public:
                "A round-aware no-win certificate needs a proof that includes the library reveal damage, "
                "Emrakul extra turns, and the changing hand after Blast of Genius." }; }
     const char* Name() const override { return "CmcBurn"; }
+    int CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    const char* CastOrderTierName(int rank) const override;
+    bool CastOrderTotalByName() const override;
+    bool OrderOpaqueCastsByRank() const override;
 };
 
 class BloodSunProvider : public DeckProvider
