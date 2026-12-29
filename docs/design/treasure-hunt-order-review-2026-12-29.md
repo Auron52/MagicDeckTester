@@ -39,3 +39,15 @@ paired held-out standard and 2HG games with the shipped profile and
 sidecars; depth-8/unlimited replay of every slower game; CPU and work-unit
 comparison; and the oracle census for this deck. Keep the arm OFF until
 the exact list and measured tradeoffs have been reviewed by the USER.
+
+A first 200-pair standard / 200-pair 2HG pilot at shipped depth 5 / 40 ms
+found no win-turn differences in either format. Twenty same-turn digests
+changed in each. An independent 1,000-standard / 500-2HG paired run found
+no standard win-turn changes and one faster / one slower 2HG game; work
+and CPU changed less than half a percent. The slower game recovers at
+exact depth 8 with unlimited budget; the faster game also ties there.
+Both shipped-setting differences start with earlier searched land/plan
+choices. This trial branch predates the landed batch-11 continuation
+repair, so final validation requires rebasing the isolated arm onto the
+current engine, then focused ordering/fallback checks and an oracle
+census before presenting the measured table for USER approval.

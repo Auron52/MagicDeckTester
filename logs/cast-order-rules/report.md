@@ -688,6 +688,30 @@ pins the generic cast-order rules prototype OFF in both arms, isolating
 this per-deck order. Measurement, exact slower-game replay and USER review
 remain before enabling it.
 
+The 200-pair standard and 200-pair 2HG pilot has **zero faster and zero
+slower games** in either format; 20 same-turn digests change in each.
+Work units fell 0.16% standard and 0.37% 2HG, CPU 0.72% and 0.80%.
+This is too small to settle the order. The independent held-out manifest
+`th-order-heldout-20261229.json` completed 1,000 standard and 500
+2HG pairs at the shipped depth 5 / 40 ms with the value-play profile:
+
+| Format | Faster | Slower | Same-turn digest changes | Work-unit change | CPU change |
+|---|---:|---:|---:|---:|---:|
+| Standard (1,000 pairs) | 0 | 0 | 81 | −0.41% | −0.16% |
+| 2HG (500 pairs) | 1 (gi359, T7→T6) | 1 (gi85, T5→T6) | 48 | −0.04% | +0.16% |
+
+The sole slower game, 2HG gi85, recovers T5/T5 at exact depth 8 and
+unlimited budget (`th-order-slow85-d8-20261229.out`). The faster game,
+gi359, also ties T6/T6 at exact depth 8. Paired traces show both
+shipped-setting differences start with an earlier searched land/plan
+choice; the exact gi359 traces are identical. The change is roughly
+CPU-neutral, with no measured net turn gain. This cast-order branch
+predates the landed batch-11 native-continuation repair; its old oracle
+census fails on that unrelated continuation guard. Rebase the isolated
+Treasure Hunt arm onto the current engine before the final census and
+validation. Keep the draft OFF pending that, focused ordering/fallback
+checks and USER review.
+
 ## 21. Galadriel: complete current-list draft
 
 `docs/design/galadriel-order-review-2026-12-29.md` names every distinct
