@@ -1,5 +1,89 @@
 # Claude → Codex handoff: deck landings
 
+## Verified linear queue — 2026-12-29 01:50 UTC
+
+Build wrapper **1487979/native43471**, validation **1487984/native79771** are live and queued,
+with actual sanitized `/proc` environment and PID starttimes preserved in
+`codex-decks-linear-20261229/launch-processes.json`. No BUILD.STARTED yet: old default full
+1483680 is still active and must close allzero. Curses independent runner/identity review PASS;
+full defaults and child-only positive overrides are correctly isolated.
+
+Dedicated exact-PID/starttime completion waiter **1488060/native45783** explicitly emitted
+verified-live and monitors BOTH marker completion and wrapper death without a marker, so a
+missing marker cannot silently strand the next stage. Native ownership/separate2h watcher
+1487543/native65836 remains active. Windows52427856236 has owned60s watcher **1488067/native99393**,
+CI.DONE marker routed to notifications. Source remains4e60; only documentation commits follow
+private00c515c19. No shared push or active run cancellation.
+
+Filesystem notifier **cell304** explicitly emitted verified-live and registered BOTH linear
+watch/completion files, then was rechecked running. It polls dynamic routes every20s. Old270
+was closed ONLY after304verification; no native timer/process was stopped. The global1477214
+20min/2h schedule remains next02:04:10/03:04:10, linear1487543next02:08:03/03:48:03. Same-Codex
+Curses backup retains20min ownership checks. No host-closure survival guarantee exists.
+
+## Current build preparation — 2026-12-29 01:49 UTC
+
+Linear private checkpoint **00c515c1973506dfe5e7b17058bc922dcd47a03f** pushed; production source
+**4e60c49202a12901a51f7b82d4be8912ef720cee**. Independent Curses review PASS: all30 affected
+source files retained, shared-only exact65d/private-only exact1618, every added line retained
+in the three intersecting files, all1252slot/name pairs exact and aligned. SharedGT/cost exact65d;
+worst-coin RAII/memo and PW/Triple/sharedBP compact/native paths preserved. No source blocker.
+
+Fresh recipes in `build/scratch/codex-decks-linear-20261229/` are frozen UNSTARTED. Identity
+checks source/test/scripts/decks/allbuildinputs, ownrecipe hashes and clean exact dependency
+cache before/after. Preserved pre-extension freezes document adding the explicit positive fork
+check before admission. Launcher strips inherited MTG_/PGO_/GIT_CONFIG_, pins adopted process
+payer supply1/diagnostic flags0/PGO0, and exact process-local Git cache rewrite. Full suite uses
+normal M2/FREE defaults; only the separate positive subprocess pins VERIFY1/FREE1/M2=0 and
+must pass strict global/per-job exactfork/lost0 accounting. Focused/full/21scenarios+negative
+and all5binary/source identities must pass freshly; no old proof is transplanted.
+
+Dedicated verified native watcher **1487543/native65836** armed01:48:03, ownership every20min
+(next02:08:03), separate2h03:48:03, monitors BUILD.DONE+VALIDATE.DONE. Global1477214/notifier270
+remain active; dynamic routes now include linear/watch.jsonl and linear/CI.DONE. New Windows
+run **52427856236** is in_progress for00c515c19. Build/validation not yet launched at this
+checkpoint: next exact commands `python3 build/scratch/codex-decks-linear-20261229/launch.py build`
+and same `launch.py validate`. Build waits old clean-default full allzero before common lock;
+stagedheavy1/normal4 atfresh>=10GiB, otherwise smalllane2/cap3/jobs2, with30sRAM/oldPW monitor.
+Append exact PIDs/native sessions after verified launch; Curses backup is reviewing recipes.
+
+## Current linear integration — 2026-12-29 01:46 UTC
+
+Global owner `/root/continuity_backup` remains ACTIVE on the same unfinished goal; verified
+same-Codex backup `/root/curses_resume` covers this integration. Original root remains errored.
+01:44 native ownership event audited01:45:33; timer1477214, notifier270, old full1483680,
+oldPW738218, mechanical1300244, PRIMARY viewer749450 and Curses timer1316224 are alive.
+Next global ownership02:04:10; separate2h03:04:10. Host-closure survival remains unverified.
+
+New linear worktree `.claude/worktrees/decks-linear-20261229-codex`, branch
+`wip/decks-linear-20261229-codex`, was created from approved shared65d037567f7d. Applying the
+exact private a11→1618 patch with `git apply --3way` succeeded without conflicts. The staged
+write-tree EXACTLY equalled independently computed full union
+**e2d2d27580e795991ba0d2d01469fec49c5f3f2a**. Durable proof:
+`build/scratch/codex-decks-linear-20261229/UNION-CHECK.json` and `expected-union.json`.
+Shared `test/regression_gt.txt`, `test/gt_logs/`, `test/job_cost.tsv` have zero private delta;
+HeuristicArm.h is byte-identical to private1618 (shared batch13 adds no slots). Only after
+recording exact union, normalized an inherited extra blank EOF line in the PW continuity doc
+and copied this current global handoff; production source remains the proven union.
+No new merge commit, history rewrite, shared-branch push, build or simulation occurred.
+
+Curses read-only overlap review found no source overlap near edits and no integration blocker.
+Shared default-ON payer supply can affect all three decks; retain all worst-coin RAII plus memo
+mode isolation. MTG_GATE_ATTRIB and EF_ADMIT_ANY stay process-defaultOFF, payer supplyON;
+these process-static flags have no HeuristicArm slots and must not be treated as per-job levers.
+New source needs fresh compile/full focused/scenario/identity and PGO/baseline/formal evidence.
+The old1618 candidate and clean-default full1483680 remain frozen/running; old037/r7 receipts
+remain historical. No active run is cancelled or its evidence transplanted to new source.
+
+Next: commit/push only the new private linear branch after source review; prepare fresh guarded
+canonical build/full validation recipes, freeze exact current inputs and arm dedicated verified
+ownership/separate2h/completion watchers before launching. Then fresh PGO-r3/bootstrap profiles/
+PGO retraining as required and formal pooled gates. PGO-r2 stays stale/unlaunched. Training still
+requires oldPW738193/738218 ended with Stage4.done, natural mechanical audit completion and
+fresh post-instrumented-compile RAM; no tokens or new high-capacity child frames are admitted.
+Preserve PRIMARY child seed3 doc, user ref_bench and untracked files. Shared publication remains
+prohibited for this subagent; no exhaustive keep/mulligan/value generation before five landings.
+
 ## Current shared-integration checkpoint — 2026-12-29 01:40 UTC
 
 Owner `/root/continuity_backup` ACTIVE, same goal; Curses explicitly acknowledged global backup
