@@ -361,19 +361,35 @@ struct LeafScore
     int clock2 = 0;          // winning: their turns to kill me; losing: -(my turns to kill)
     long long board = 0;     // (power + toughness) of my creatures - theirs
     long long life = 0;      // my life - theirs (the clocks already price life; a tied race keeps the board first)
+    // S8 item 2 (MTG_DUEL_LEAF_EXPOSURE, DEFAULT OFF; set8 S8__Stompy__Merfolk__00 seq 31): 1 when my life exceeds the
+    // power the other side could swing at me on its next turn with NOTHING blocked (its creatures that race from turn
+    // 1), else 0. Ranked after the clocks and before the board: with the race tied, a line that survives an unblocked
+    // swing (landwalk granted later, a lord, a pump) beats one that keeps more material. Always 0 with the lever off,
+    // so every comparison is the old one. Last in the struct so positional initialisers are unaffected.
+    int safe = 0;
     bool operator<(const LeafScore& o) const
     {
         if (tier != o.tier) { return tier < o.tier; }
         if (clock != o.clock) { return clock < o.clock; }
         if (clock2 != o.clock2) { return clock2 < o.clock2; }
+        if (safe != o.safe) { return safe < o.safe; }
         if (board != o.board) { return board < o.board; }
         return life < o.life;
     }
 };
+bool LeafExposureOn();   // MTG_DUEL_LEAF_EXPOSURE (DEFAULT OFF)
 LeafScore DefenderLeaf(const GameState& s, const DecisionProvider* defender_provider = nullptr);
+// S8 THE SURVIVAL STAGE (SearchBlocks at a finite budget; set8 S8__Merfolk__Stompy__01 seq 54): `cands` (an
+// EnumerateDeclarations pool, fewest blockers first, the rule's declaration at `rule_at` or -1) is cut to kEnumerateCap
+// declarations in this ADMISSION ORDER: the first one (no block), then every declaration the defender survives by
+// ctrlblock::IncomingDamage (< its life), then the rest; the rule's declaration rides on top. The kept ones stay in
+// enumeration order (so SearchBlocks' ties still go to the earlier declaration) and `rule_at` is remapped. A no-op when
+// the pool has at most kEnumerateCap entries. An ORDER, not a prune: what it leaves out is scored at a larger budget.
+void StageBlockCandidates(const GameState& s, const std::vector<int>& atk_idx, std::vector<ctrlblock::Plan>& cands,
+                          int& rule_at);
 
-// The defender's SEARCHED declaration (3.5): every distinct legal declaration (complete when `unlimited`, else the
-// first kEnumerateCap; the rule's declaration is always included), each resolved on a copy of `s` by the real combat
+// The defender's SEARCHED declaration (3.5): every distinct legal declaration (complete when `unlimited`, else
+// kEnumerateCap of them in StageBlockCandidates' admission order; the rule's declaration is always included), each resolved on a copy of `s` by the real combat
 // code with the plan forced, scored by DefenderLeaf; the best (ties: the earlier candidate) is returned. `s` is the
 // attacker's real state at the combat damage step. `info` (optional) receives a log line.
 // BLOCK PRUNE for obvious cases (USER 2026-12-04, ruling 1b: "There are some cases where blocking is obvious and we

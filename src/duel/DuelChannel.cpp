@@ -2106,6 +2106,13 @@ int ChumpAwareTurns(long long life, std::vector<RaceAtk> atks, std::vector<RaceB
 }
 }  // namespace
 
+bool LeafExposureOn()
+{
+    // S8 item 2: a VALUATION (the order of the leaf's keys), so the USER's call: DEFAULT OFF, =1 on.
+    static const bool env = EnvOn("MTG_DUEL_LEAF_EXPOSURE");
+    return env;
+}
+
 static bool PwLeafOn()
 {
     static const bool env = EnvOn("MTG_DUEL_PW_LEAF");
@@ -2204,6 +2211,7 @@ LeafScore DefenderLeaf(const GameState& s, const DecisionProvider* defender_prov
         else                           { opp_mat += pw_now + tg_now; if (races) { opp_atk.push_back(a); } opp_blk.push_back(b); }
     }
     constexpr int kInf = 1000;
+    const bool expose = defender_provider != nullptr && LeafExposureOn();
     auto score_with = [&](const std::vector<RaceAtk>& mine, const std::vector<RaceAtk>& oatk,
                           const std::vector<RaceBlk>& oblk, long long omat)
     {
@@ -2230,6 +2238,14 @@ LeafScore DefenderLeaf(const GameState& s, const DecisionProvider* defender_prov
         q.clock2   = win ? t_opp : -t_me;
         q.board    = my_mat - omat;
         q.life     = static_cast<long long>(me.life) - opp.life;
+        // S8 item 2 (MTG_DUEL_LEAF_EXPOSURE, DEFAULT OFF): the block and Wave searches only (they pass the defender's
+        // provider), as R2-33's planeswalker term. Their whole next-turn swing, every attacker unblocked, against my life.
+        if (expose)
+        {
+            long long swing = 0;
+            for (const RaceAtk& a : oatk) { if (a.from <= 1) { swing += a.pow; } }
+            q.safe = swing < static_cast<long long>(me.life) ? 1 : 0;
+        }
         return q;
     };
     auto score = [&](const std::vector<RaceAtk>& oatk, const std::vector<RaceBlk>& oblk, long long omat)
@@ -2408,6 +2424,43 @@ int PruneObviousNoBlocks(const GameState& s, const std::vector<int>& atk_idx, co
 }
 }   // namespace
 
+void StageBlockCandidates(const GameState& s, const std::vector<int>& atk_idx, std::vector<ctrlblock::Plan>& cands,
+                          int& rule_at)
+{
+    const int n = static_cast<int>(cands.size());
+    if (n <= ctrlblock::kEnumerateCap || atk_idx.empty()) { return; }
+    const int defender = 1 - s.battlefield[static_cast<std::size_t>(atk_idx[0])].controller_index;
+    const int life = s.players[static_cast<std::size_t>(defender)].life;
+    std::vector<char> keep(static_cast<std::size_t>(n), 0);
+    int left = ctrlblock::kEnumerateCap;   // the scored slots (the rule's declaration rides on top, as it always did)
+    auto admit = [&](int i)
+    {
+        if (left <= 0 || keep[static_cast<std::size_t>(i)]) { return; }
+        keep[static_cast<std::size_t>(i)] = 1;
+        --left;
+    };
+    admit(0);   // the first declaration: no block when it is legal (a lure / Sisters requirement may forbid it)
+    if (rule_at >= 0 && rule_at < n) { keep[static_cast<std::size_t>(rule_at)] = 1; }
+    // Stage 1: every declaration the defender survives (fewest blockers first); stage 2: the rest, in order.
+    for (int i = 1; i < n && left > 0; ++i)
+    {
+        if (!keep[static_cast<std::size_t>(i)] && ctrlblock::IncomingDamage(s, atk_idx, cands[static_cast<std::size_t>(i)]) < life)
+        { admit(i); }
+    }
+    for (int i = 1; i < n && left > 0; ++i) { admit(i); }
+    std::vector<ctrlblock::Plan> out;
+    out.reserve(static_cast<std::size_t>(ctrlblock::kEnumerateCap) + 1);
+    int new_rule = -1;
+    for (int i = 0; i < n; ++i)
+    {
+        if (!keep[static_cast<std::size_t>(i)]) { continue; }
+        if (i == rule_at) { new_rule = static_cast<int>(out.size()); }
+        out.push_back(std::move(cands[static_cast<std::size_t>(i)]));
+    }
+    cands = std::move(out);
+    rule_at = new_rule;
+}
+
 ctrlblock::Plan SearchBlocks(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus, int declared_n,
                              bool unlimited, std::string* info, BlockSearchStats* stats, const BlockPrune* prune,
                              LeafScore* score_out)
@@ -2415,23 +2468,46 @@ ctrlblock::Plan SearchBlocks(const GameState& s, const std::vector<int>& atk_idx
     int total = 0;
     bool capped = false;
     const bool pruning = prune != nullptr && prune->atk != nullptr;
-    // With the prune on, the finite-budget cap applies AFTER it, so the room it frees goes to the multi-blocks
-    // (plan 7.4's sound part): enumerate up to 4x the cap, prune, then cap.
-    const int cap = unlimited ? ctrlblock::kEnumerateCountLimit
-                              : (pruning ? 4 * ctrlblock::kEnumerateCap : ctrlblock::kEnumerateCap);
-    std::vector<ctrlblock::Plan> cands = ctrlblock::EnumerateDeclarations(s, atk_idx, cap, &total, &capped);
+    // S8 THE SURVIVAL STAGE (set8 S8__Merfolk__Stompy__01 seq 54). At a finite budget only kEnumerateCap declarations
+    // are scored. They used to be the FIRST kEnumerateCap in enumeration order (fewest blockers first), so a block that
+    // needs the whole team was never scored: Merfolk at 8, four untapped 4/4s against Ghalta + Craterhoof + two elves
+    // (175 declarations), every surviving declaration used all four blockers (positions 96-175), and it declared no
+    // blocks into 21 damage. USER: "A budget may re-price work, it may not make a line unfindable" -- so the cap is now
+    // an ADMISSION ORDER over a larger pool (StageBlockCandidates: no block, the rule's declaration, then every
+    // declaration the defender survives by the IncomingDamage estimate, then the rest), still scored in enumeration
+    // order (ties: the earlier declaration, as before). At an unlimited budget every declaration is enumerated and
+    // scored, exactly as before; a combat with at most kEnumerateCap declarations is unchanged at every budget.
+    // MTG_DUEL_BLOCK_STAGE (DEFAULT ON; =0 = the old first-kEnumerateCap cut, byte for byte: the A/B control arm only).
+    static const bool s_stage = EnvOn("MTG_DUEL_BLOCK_STAGE", true);
+    const ctrlblock::Plan rule = ctrlblock::RulePlan(s, atk_idx);
     int pruned = 0;
-    if (pruning)
+    const int cap = unlimited ? ctrlblock::kEnumerateCountLimit
+                  : !s_stage  ? (pruning ? 4 * ctrlblock::kEnumerateCap : ctrlblock::kEnumerateCap)
+                              : std::max(ctrlblock::kEnumerateStagePool, pruning ? 4 * ctrlblock::kEnumerateCap : 0);
+    std::vector<ctrlblock::Plan> cands = ctrlblock::EnumerateDeclarations(s, atk_idx, cap, &total, &capped);
+    if (pruning && !s_stage && !unlimited)
     {
         pruned = PruneObviousNoBlocks(s, atk_idx, *prune, cands);
-        if (!unlimited && static_cast<int>(cands.size()) > ctrlblock::kEnumerateCap)
+        if (static_cast<int>(cands.size()) > ctrlblock::kEnumerateCap)
         { cands.resize(static_cast<std::size_t>(ctrlblock::kEnumerateCap)); }
     }
-    const ctrlblock::Plan rule = ctrlblock::RulePlan(s, atk_idx);
+    else if (pruning)
+    {
+        // The rule's declaration takes the prune like any other (appended first when the pool did not reach it), so
+        // "unless the prune removed it" below is decided on the declaration itself, not on where the pool ended.
+        const bool appended = ctrlblock::MatchDeclaration(s, atk_idx, cands, rule) < 0;
+        if (appended) { cands.push_back(rule); }
+        pruned = PruneObviousNoBlocks(s, atk_idx, *prune, cands);
+        if (appended && pruned > 0 && ctrlblock::MatchDeclaration(s, atk_idx, cands, rule) < 0) { --pruned; }
+    }
     int rule_at = ctrlblock::MatchDeclaration(s, atk_idx, cands, rule);
     // The rule's declaration is always included -- unless the prune removed it (it left a safely blocked attacker
     // unblocked): then rule_at stays -1 and the declaration counts as deviating from the attacker's prediction.
-    if (rule_at < 0 && pruned == 0) { cands.push_back(rule); rule_at = static_cast<int>(cands.size()) - 1; }
+    const bool old_shape = !s_stage && !unlimited;
+    if (rule_at < 0 && (old_shape ? pruned == 0 : !pruning))
+    { cands.push_back(rule); rule_at = static_cast<int>(cands.size()) - 1; }
+    if (!old_shape && !unlimited && static_cast<int>(cands.size()) > ctrlblock::kEnumerateCap)
+    { StageBlockCandidates(s, atk_idx, cands, rule_at); }
     if (cands.empty())
     {
         if (score_out) { *score_out = DefenderLeaf(s, prune ? prune->defender_provider : nullptr); }
