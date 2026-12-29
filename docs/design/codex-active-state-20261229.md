@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 15:17 UTC. This is the current handoff; work is **not complete**.
+Updated 2026-12-29 15:57 UTC. This is the current handoff; work is **not complete**.
 The [original handoff](claude-to-codex-handoff-20261228.md) and the preserved
 [full dated history](codex-active-state-history-20261229-1502.md) retain all prior
 evidence and rulings. Historical PASS is never current-source PASS.
@@ -22,74 +22,77 @@ The host schedule was tested and lacks repository access, so remains paused.
 Only active-session timers/waiters/backup are verified; closed-host recovery is unavailable.
 Keep the turn active through all dependent stages. Never end merely because a job started.
 
-## Current sole owned build (ACTIVE)
+## Current source and completed builds; units next
 
 W3 = `/workspaces/MagicDeckTester/.claude/worktrees/triple-dig-lazy-20261229-codex`.
 Clean/pushed branch `codex/triple-dig-lazy-20261229`, HEAD
-`fe42f900de762c10e683900067ed72f7737e2b07`, source
-`b1540783e7d142b2ad1a3c38c81ec9b5973a4667`.
-Current cpp SHA f5b7c9ccbc9301e5ad05a4c2388cfba3607308082ce52a4241e42f9d7b667dfd;
-HeuristicArm.h d565fe3cdc3c928af10751bf871dcebf3aeb3cc6f0a2a97980f85dc6ed87ac3c;
-bloodsun unit e101e32d9e624c5bc873d84fabcd4e8e82e966b088d72e937468fa9700b316fc.
-Keep all W3/build inputs frozen while build is active.
+`cbdff374e55179cc3d7c7ca7d1c51e19bc072c1f`, source
+`b1540783e7d142b2ad1a3c38c81ec9b5973a4667` unchanged from fe42.
+Both reviewed Python native-exit fixes applied only after old build closure.
+Eight actual W3 mocked tests PASS; PYTHON-TESTS receipt
+`e55b2e005e735c474a596bb0f2be92b96aa016bba408659ebcb17d47f558f0b3`.
+Commit modifies only scripts/provider_audit.py, scripts/verify_deck.py and their
+new test/test_provider_audit_exit.py and test/test_verify_deck_provider_policy.py.
+No card/engine change or formal adoption. Keep W3 frozen through current verification.
 
-Build directory `build/scratch/codex-triple-dig-pooled-arm-build-20261229/`:
-proposal a15cf34b9f6d05d47ee8075e853b2d2149fb6ca9ba95188be838f7431ebaa08b,
-965 inputs/four recipes independently rehashed by backup before ROOT release
-094a90422dbdfa9d4d72c5326c71f28423ce973fd221c30e58b594c8029a0030.
-Fresh21,178,812KiB; measured RAM-limited j2/CPU20,21/lane2×4=8GiB,
-fresh14/floor6/owned swap0/host growth64MiB/R3 PSI/own-new-session-only guard.
-Exact command, cwd W3:
-`bash /workspaces/MagicDeckTester/scripts/box_lane.sh --slots 2 --cap-gb 4 -- taskset -c 20,21 python3 -u /workspaces/MagicDeckTester/build/scratch/codex-triple-dig-pooled-arm-build-20261229/build.py`
-Canonical inner `bash ./build.sh release -- --target mtg mtg-triple-dig-lazy-test mtg-triple-gi67-diagnostic mtg-test`.
-Native42387, completioncell1876 actually yielded/wait-verified; ROOT sole native consumer.
-Runner1688203/start20415189; ownedroot1688239/start20415717;
-guard1688240/start20415717; actual GUARD.ARMED verified.
-Backup file-only relay872 watches these exact identities/markers and global/PW.
-At15:15 build203/486, mtg linked, full-unit TUs compiling; no abort/errors/engine execution.
-The two large compiler jobs stayed under8GiB, then RSS fell substantially.
-Collect actual DONE/build binaries, source/input stability and exact closure before edits.
+Original four-target build `codex-triple-dig-pooled-arm-build-20261229` closedPASS:
+native42387/completioncell1876 actually collected0; command0/guard0/all3IDs absent.
+ROOT-CLOSURE `fe4b47587c2e21a2f8aee23501ef439887575502c6435e4d966ec2a13c211326`:
+965 inputs/four recipes rehashed,11494samples/peak8,086,980KiB/minfree13,310,988/
+owned swap0; no engines/units executed. Historical fe42 HEAD; source b154.
 
-**New next change, SCRATCH ONLY while build runs:** ROOT/Triple read
-`scripts/verify_deck.py:571` gate_provider_policy: nonzero rc plus a [play] line can
-return PASS. Triple prepared minimal condition fix (all rc!=0 => ERROR) and four passing
-mocked tests, keeping BIN/command unchanged. Proposal
-`codex-provider-policy-exit-fix-proposal-20261229/`, patchd6292a00f70874daabe35310176e3a1ddf8f835af29f81e7bc87cbc8de27ba09,
-receipt3b21f801f585556c5050b4e99d51a4afecbd34d844fb0e9d982ef2554af73634;
-ROOT and backup independently read/rehashed the full patch and tests; static PASS.
-Apply only after current965-pin build
-closes, then a NEW quick canonical incremental four-target build with updated script
-pins (src tree remains b154 if no engine edit). Do not execute current prepared units
-against changed script pins or falsely claim the gate's PASS proves native rc0.
-ROOT also confirmed provider_audit.py ignores its native subprocess returncode;
-the separate minimal fail-closed return2 fix and mocked tests at
-test/test_provider_audit_exit.py are ROOT-read and independently static-reviewed.
-Patchb3146b3e4758a164d10ad5fff39587d3d8d031d25eb86c37d45b7048feb3f393;
-author receiptb43e3b08ad407c4f6595e95b56310faf3ea3085276121cc14fa212ebbb2e58f7;
-backup review207fb0a7057188b591391c0719de64747abfa90bc2f1be95bc92490c041f6d55.
-Four mocked cases reportedPASS. Integrate both verification-only Python fixes
-after current build closure and before final-F/PGO; BIN/argv/manifest stay unchanged.
+NEW canonical five-target incremental build
+`codex-triple-verification-fixes-build-20261229` is fully closedPASS:
+`bash ./build.sh release -- --target mtg mtg-analyze mtg-triple-dig-lazy-test mtg-triple-gi67-diagnostic mtg-test`.
+Proposal37cb8683c829fa39d436b30b18f643271e7989185cfb69e99cea44d63b02eb0c;
+977 inputs/four recipes independently rehashed before ROOT release
+c63ad38cce5135faee42607214484fb0981c6e579f6b4be39f9528cfce60f766.
+Same measured RAM-limited j2/CPU20,21/lane2×4=8GiB/fresh14/floor6/R3 guard.
+Native87318/completioncell1974 actually collected0; runner1701730/start20749437,
+root1701765 and guard1701766/start20749961 now all absent; no session members.
+ROOT-CLOSURE `1a31b6d422ea1b76f49f970c7c5d8b31f3feeffa0c156aa3d1e7b33e56cf820e`:
+184samples/peak1,511,596KiB/minfree19,918,584/owned swap0; all977 inputs stable.
+Five binaries published; four previous binaries unchanged. Release/analyze newly
+built SHA3334440d20a2e5ec2de1b1df7b1ff515203fb02cb425d4af6502472ff29290e7.
+No mtg/unit/diagnostic runtime yet. Native/cells above are CLOSED; do not consume again.
 
-New construction-only future recipes are in
-codex-triple-verification-fixes-build-20261229 (CONSTRUCTION c5531d9c0146c7faa0b809ba8b4e9cca2e118725d25a649ee131f71ff7c77d1f),
-codex-triple-verified-source-unit{,-eager,-unsearched,-on,-full}-20261229,
-and codex-triple-gi67-verified-source-20261229. They rebind build/unit paths and
-explicitly require both new test inputs. No final source pins, releases or execution.
+Five UNIT_ONLY proposals independently ACKed;982 inputs each:
+`codex-triple-verified-source-unit{,-eager,-unsearched,-on,-full}-20261229`.
+Default c4f9a37381bca85e8b004eb09a1cc2720dca38505c70592f71e7dc4a6f27cf34;
+eagerf3263a18f93eeee8763bf952317931964ead6b3c83e501e68a831c477aff5552;
+unsearchedb3540df8b81db23b6e2cdc61aba1dcd22a201e51be6b40997c788968b15a9939;
+ON28f8043f5764b1855a4bb2548b732fe897aa2f72ddc90268bcd1f05456a4b5b5;
+full23e100a54d710e09b7c25aa0e51bddf014134b9a0fea57f4b8ed6ba6cee5bb61.
+Backup caught missing variant labels before execution; ROOT preserved originals,
+corrected eager/unsearched/on and checked actual runner AST contracts (positive,
+missing-ACK negative, wrong-variant negative) before final independent ACK.
+Each CPU20/lane1/cap8/fresh14/floor6/soft2048; sanitized explicit arm only.
+
+**Actual default unit FAILED; all dependent runtime HOLD for source diagnosis.**
+ROOT release e43ada45bab3dac6df1ed465f6602466884a5257d4bbaff39c5e4e8ad420c1e8.
+Native23259 actually collected1; engineexit1/supervisor125.169cases/161PASS/8FAIL;
+13216assertions/19FAIL, all LazySubdecisionStorageMatchesForTest predicates.
+ROOT-CLOSURE d3b734d54c6942a125054815266fbbabcb1090b549614f497398c3e9fae42760:
+all982 inputs stable,7samples/peak79756KiB/minfree21339580/owned swap0/no resource
+abort. Runner1703716/start20810792/root1703729/guard1703730/start20811278 all
+verified absent. Preserve failure; no blind retry. Triple investigates read-only and
+proposes NEW scratch patch if justified; source remains frozen. Other4 units unrun.
+Backup file-only relay908 covers builds/units/gi67 markers/global/inheritedPW.
 
 ## Exact next stages
 
-1. Close current build; review/apply the verification-script patch after independent
-   review, commit clean, rebind a new incremental build as needed. No repeat full-test
-   compilation should be needed for a Python-only fix; inspect actual build behavior.
+1. Diagnose actual default-unit failure above; source/fixture contract repair must
+   have concrete evidence and independent review before mutation/rebuild. No
+   diagnostic/PGO/other-unit release while this failure remains unexplained.
 2. Fresh canonical focused unit binary: full default suite, separate PB_LAZY_DIG=0,
    separate DIG_SEARCHED_CHOICE=0, explicit PB_LAZY_DIG=1; broad current mtg-test.
    All five processes are prepared only in
-   `codex-triple-dig-pooled-arm-unit{,-eager,-unsearched,-on,-full}-20261229/`.
-   Their build pins must be rebound if the Python patch changes inputs.
+   `codex-triple-verified-source-unit{,-eager,-unsearched,-on,-full}-20261229/`.
+   Their pins already bind the closed new five-target build and both Python fixes.
    The unsearched filter is only Lazy dig rows*, excluding old live Canopy fixture.
 3. One bounded fresh-AI diagnostic seed23261297/gi67/T8/d5b20/defaultTwoDrop,
    CPU20/cap8/fresh14/floor6, jemalloc+existing print trace. Prepared
-   `codex-triple-gi67-pooled-arm-20261229/` requires all five closed unit processes;
+   `codex-triple-gi67-verified-source-20261229/` requires all five closed unit processes;
    unactivated, no engine yet. Preserve complete actual memory/result/closure.
 4. Accepted final-F -> NEW ordinary source-bootstrap `./build.sh pgo`, no args/resume.
    NEW no-argument preview must match actual complete canonical training inventory;
@@ -127,6 +130,26 @@ e2c32deb9a2db0d171604c4802932307260f8747e48cc1de4b59955f5f5db47f,
 receipt7222b2183b8b715c41a5cba75a2038d1c9e95b679b81ccb92ebe26b4ee323dc9.
 Triple prepares new guarded implementation; no staging/runtime. Existing inspector
 alone leaves per-game diagnostics NotAssessed; strict validator is required.
+Sealed draft PREPARATION6ee2c856c90c741bd5af72f0b30071b86a843e7ae35c60bb8bcf06447f0bedee:
+all26 artifacts ROOT/backup rehashed; ROOT read common/runner/supervisor/verifier/
+diagnostics/continuity/inspector/allocation.26 component tests reportedPASS. ROOT
+found serial global provider-manifest collision and short-probe sampling risk;
+Triple prepares NEW revision preserving all26 originals: archive-match predecessor
+manifest before canonical overwrite; separately label only unsampled short provider
+checks PINNED_DISPATCH_AND_CHECKED_RC0 / native PID NotObserved, requiring exact
+fixed-source/guarded parent rc0/argv/env/binary hashes/typed raw manifest/routing PASS.
+Scoring and diagnostics remain sampled-required. No hooks/wrappers/source changes.
+Seven actual Python-only three-phase guard lifecycle/failure fixtures reportedPASS
+and all descendants collected; final revision seal/full ROOT review still owed.
+
+G integration DELTA70cd6f96ff175fbd6cac70b9a538ebb6a98ff0ea05cb4384620858225f66b36e,
+receipt4b59884da889a2ba9e30da7acda202a131a530d64add907bfa8a5140d22b3476
+in codex-amended-formal-pool-g-integration-delta-20261229 fully ROOT-read.
+Curses now constructs NEW unactivated G revision: separate BASE/NEW, six-prefix
+whole verification and shared reports/canonicalcost, explicit PB1, final-source
+ordinary final-profile PGO only, full continuous three-watcher runtime callback.
+ROOT explicitly chose unchanged reviewed R3 duration/gap policy for prepared code;
+actual final F/allocation/resources/protected-ID snapshot/capture/release remain UNSET.
 
 ONEpool amendment design `codex-lazyrepair-formal-pool-amendment-20261229/`
 receipt3f85f9a59583499958bc4e15add9d00355897a79041e8c3146ae70990ecc8f04:
@@ -179,26 +202,27 @@ self-response dialogs. Upkeep default off; deck opt-in uses board plans. Exact c
 opponent_stack_pending serializer hunk is in W3. Future explicit in-response belongs
 with1v1 control work, not ordinary goldfish planning. No outstanding viewer fix known.
 
-PRIMARY branch primary/phase-1-2-20261228, last pushede4475e844b to existing
+PRIMARY branch primary/phase-1-2-20261228, last pushede18ec7be7e to existing
 origin/wip/cantrips-ckpt-20261228. Root owns push. Preserve user test/ref_bench.json
 SHA c3881193ecb4f7d70ab178b974dcd797c24064254fac0d4a05f1ca8b28403ebb,
 untracked build.lock/run4.pid/decks/Curses/decks/Planeswalkers. Never stage userfiles.
 New/modified references must be committed+pushed immediately; PRIMARY scanner --fetch
 native83546 collected0 around14:52, all references protected on origin/autosave.
+Fresh PRIMARY --fetch scanner native1077 collected0 around15:20; all protected.
 Triple-owned tracked docs/design/triple-codex-play-s10510003-20261229.md handoff
 delta was ROOT-read and checkpointed/pushed in e4475e844b.
 
 ## Timers and continuity
 
-ROOT1526885/start16718807:15:03:32 fire audited15:03:50; ACTIVE goal/all4 agents/
-all9 exact identities live, buildRSS2,612,184KiB/free19,099,196KiB/owned swap0,
-oldPW evidence CPU555023ticks advancing, stage4.done absent. Next15:33:32,
+ROOT1526885/start16718807:15:33:32 fire audited15:33:54; ACTIVE goal/all4 agents/
+all9 exact identities live, buildRSS2,420,300KiB/free19,063,544KiB/owned swap0,
+oldPW evidence CPU735493ticks advancing, stage4.done absent. Next16:03:32,
 separate2h16:33:32.
-Backup1477214/start15462477:15:04:11 ownership AND independent2h fired/audited
-15:04:20; all4running/currentexactIDs live. Next15:24:11, separate2h17:04:11.
-Curses1316224/start14370717:15:02:15 owner audited15:02:49; next15:22:15.
+Backup1477214/start15462477:15:44:11 owner audited15:44:25;
+all4running/currentexactIDs live. Next16:04:11, separate2h17:04:11.
+Curses1316224/start14370717:15:42:15 owner audited15:42:30; next16:02:15.
 Independent2h14:59:41 audited15:00:17, next16:59:41. Triple timercell3 acknowledged live.
 Audit every fire: active goal/all owners/exact PID+start identities, real progress/
 resources/markers, inheritedPW/viewer and source ownership; record audit, advance
-finished next stage. Keep build completioncell1876 and backuprelay872 alive.
+finished next stage. Build completioncells1876/1974 are closed/collected; backup file relay908 active.
 Never call a running process, prepared proposal, parsed output or handoff completion.
