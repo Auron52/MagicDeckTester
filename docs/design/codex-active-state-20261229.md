@@ -1,6 +1,6 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-29 18:15 UTC. This is the current handoff; work is **not complete**.
+Updated 2026-12-29 18:29 UTC. This is the current handoff; work is **not complete**.
 The [original handoff](claude-to-codex-handoff-20261228.md) and the preserved
 [full dated history](codex-active-state-history-20261229-1502.md) retain all prior
 evidence and rulings. Historical PASS is never current-source PASS.
@@ -23,6 +23,17 @@ Only active-session timers/waiters/backup are verified; closed-host recovery is 
 Keep the turn active through all dependent stages. Never end merely because a job started.
 
 ## Current execution state (supersedes older chronological entries below)
+
+LATEST18:28: canonical bootstrap training completed ALL424jobs/11068games at18:24.
+Instrumented training1726426 exited naturally; final profile-use PGO+LTO phase3/3
+is ACTIVE,31/32 build steps observed18:28. Native18254/completioncell2218 remains
+ACTIVE, ROOT sole consumer. No finalDONE/closed-PASS claim until actual collection
+and independent closure audit. Runtime source/recipes/resources remain unchanged.
+Backup ownership18:24:11 audited18:24:22; allfour goals/agents and exact remaining
+runtime/global/USER/viewer identities live. Next backup18:44:11, separate2h19:04:11.
+ROOT next global ownership AND separate2h18:33:32; actual PGO ownership about18:30.
+Next: collect2218, record true native result, run prepared closure utility, then
+freshly bind/activate serial Curses/TripleTriad/Planeswalkers Stage4 longtail scope.
 
 Source3e19 remains clean/pushed/frozen. Canonical five-target build and ALL FIVE
 actual unit variants PASS. Exact gi67 diagnostic also CLOSED PASS: native38657 /
