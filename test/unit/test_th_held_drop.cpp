@@ -10,6 +10,7 @@
 
 #include "ai/AIEngine.h"
 #include "ai/DecisionProviders.h"
+#include "ai/HeuristicArm.h"
 #include "cards/CardDatabase.h"
 #include "core/EffectHandler.h"
 #include "core/GameSetup.h"
@@ -17,6 +18,7 @@
 #include "core/HeuristicDefaults.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -156,11 +158,16 @@ TEST_CASE("LandDropAfterDrawEngine: TreasureHuntProvider holds the drop for a ca
 
 TEST_CASE("LandDropAfterDrawEngine: a payable Throes also holds the land drop")
 {
+    const std::int8_t old = heurarm::t_arm[heurarm::TH_HOLD_THROES];
+    struct Restore { std::int8_t old; ~Restore() { heurarm::t_arm[heurarm::TH_HOLD_THROES] = old; } } restore{old};
     GameState s = BoardA2(18, kSixIslands);
     auto& hand = s.players[0].hand;
     hand.erase(std::remove_if(hand.begin(), hand.end(), [](const Card& c)
         { return c.m_name == kTH; }), hand.end());
     hand.push_back(CardThd("Throes of Chaos", 100));
+    heurarm::t_arm[heurarm::TH_HOLD_THROES] = 0;
+    CHECK_FALSE(ThProv().LandDropAfterDrawEngine(s, 0));
+    heurarm::t_arm[heurarm::TH_HOLD_THROES] = 1;
     CHECK(ThProv().LandDropAfterDrawEngine(s, 0));
 
     // A blue-starved Treasure Hunt must not mask a payable red Throes.
