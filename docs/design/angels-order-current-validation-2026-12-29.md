@@ -26,5 +26,12 @@ Every faster game gains one turn. There is no slower game to replay at
 depth 8. The manifest, summary and per-game `.wins` files are in
 `build/scratch/angels-order-current/`.
 
-**Verdict:** the complete USER-reviewed cast order remains enabled and
-passes current-source validation. No amendment is proposed.
+## Historical recovery check pending
+
+The October adoption record has three depth-3 Giada-counter slower
+cases that did not recover at depth 8: standard indices 873 and 1165
+(seed base 11410001), and 2HG index 2425 (base 11460001). They were
+outside the fresh sample above. Exact current-source depth-3 / 10 ms
+and depth-8 / unlimited replays are queued in
+`build/scratch/angels-order-current/historical.json`. Keep the tracker
+at check-validation until these cases are audited.

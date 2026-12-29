@@ -973,7 +973,7 @@ order flag: 1,000 standard pairs had two faster and no slower wins;
 results. The complete reviewed order remains enabled and is marked
 validated.
 
-## 42. Angels: reviewed full order validated
+## 42. Angels: reviewed full order, historical recovery pending
 
 `docs/design/angels-cast-order-2026-10-14.md` records the USER-approved
 fourteen-position order and its two conditional placements. A fresh
@@ -981,5 +981,7 @@ guarded-source A/B varied only `MTG_ANGELS_ORDER`:
 `docs/design/angels-order-current-validation-2026-12-29.md`. In 1,000
 standard pairs the order won sixteen games earlier and none later; in
 500 2HG pairs it won seven earlier and none later. Search units fell in
-both formats. The full reviewed order remains enabled and is marked
-validated.
+both formats. The October record also has three depth-3 Giada-counter
+slower games that persisted at depth 8. Their exact current-source
+replays are queued; keep the tracker at check-validation until that
+audit finishes.
