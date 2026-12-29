@@ -3,7 +3,7 @@
 ## Codex takeover — 2026-12-28
 
 - Active owner: Codex `/root`, conversation `01a2be46-8058-7091-9a4a-e610d6d5c9d0`; objective is the full remaining workflow below. Concrete Codex goal created and active.
-- Current checkpoint (2026-12-29 00:26 UTC): PRIMARY viewer engine refreshed; combined r6 validation closed with one classified scheduling-dependent fixture failure; shared native-probe fix and both fixture repairs integrated into candidate ec9d10a70. Fresh r7 rebuild/validation is next. The goal remains active and the deck landings, formal gates and post-landing work remain unfinished. Historical takeover stage: verified the inherited state and read authoritative workflows. PRIMARY remains on `primary/phase-1-2-20261228`; existing changes to `test/ref_bench.json` and untracked `decks/Curses/`, `decks/Planeswalkers/`, `build.lock`, `run4.pid` are not owned by this takeover and must be preserved.
+- Current checkpoint (2026-12-29 00:40 UTC): PRIMARY viewer engine refreshed; combined r6 validation closed with one classified scheduling-dependent fixture failure; shared native-probe fix and both fixture repairs integrated into candidate ec9d10a70. Fresh r7 rebuild is active and full validation is queued. The goal remains active and the deck landings, formal gates and post-landing work remain unfinished. Historical takeover stage: verified the inherited state and read authoritative workflows. PRIMARY remains on `primary/phase-1-2-20261228`; existing changes to `test/ref_bench.json` and untracked `decks/Curses/`, `decks/Planeswalkers/`, `build.lock`, `run4.pid` are not owned by this takeover and must be preserved.
 - Confirmed alive: Planeswalkers Stage 4 python PID **738193**, engine PID **738218**; viewer PID **749450**. Stage 4 latest completed card-score index observed: **676**; no completion marker yet. Output paths and exact inherited commands remain in §2.
 - Next actions: finish reading applicable skills; restart PW build2 and Curses chain4 after checking locks/resources and their scripts; run the corresponding tests and continue each stream in §3. Do not duplicate or interrupt Stage 4.
 - Continuity VERIFIED for active turns: `/root/continuity_backup` confirmed filesystem/shell access and its yielded 30-minute ownership timer (agent cell 2), covering root, Curses and Coin. First standby lacked tools and was replaced. Root watcher cell **8**, shell session **25579**, checks Stage 4 PID/marker every 30 seconds, emits ownership/progress notifications every 30 minutes and independent status notifications every two hours. None is proven to survive a closed conversation; keep the owner turn active.
@@ -1099,3 +1099,32 @@ and dropped-cast sink guard retained. Its receipt is Curses docs-only7a97d9172, 
 R7 Windows run52416847661/head ec9d is pending,60s watcher wrapper/native53735, completionROOT631;
 exact PID in r7/ci-watch.pid. Earlier r6 run52405532126 was superseded/cancelled with jobs[];
 ci-superseded.json preserves that status, which is not a compiler failure. Fresh Windows result pending.
+
+### Ownership and native-positive preparation, 00:40 UTC Dec29
+
+ROOT handled global00:35 ownership audit at00:35:16; all recorded owner/build/validation,
+PW738218, viewer749450, mechanical1300244 and compact1434822 processes were alive. Goal remains
+active, backup continuity_backup confirmed its00:44 timer. No host-closure continuation guarantee.
+R7 TurnSolver recompilation has finished and remaining Release objects are building; no build or
+validation completion marker yet. PRIMARY current docs checkpoint3f73cc168 is pushed.
+
+Prepared bounded correctness regression under
+`build/scratch/claude-triple-land/native-probe-positive-codex-r7/`: exact old crashing
+seed10510013/game_index0, d5b20/max8/Standard, five production Triple flags, profile absent.
+Uses candidate source037 and its newly built Release binary only after r7 BUILD.DONE all0.
+Before/after checks cover frozen9trees/recipes/cache, all5binary hashes, exact card/deck/manifest/
+runner/verifier/watch hashes and absent profile. Strict verifier requires the sole result and
+individual outcome, valid horizon and matching mean. Preserve old134 and GDB255 receipts.
+This one-game development diagnostic is not a formal16game baseline/cost/quality verdict.
+ROOT owns; standby acknowledged; allocation1lane slot cap4/tasksetCPU3. Arm dedicated30min+
+separate2h watcher and PIDcompletion waiter before wrapper launch; append verified live IDs.
+
+PGO r2 remains UNFROZEN/UNLAUNCHED. Training verifier now derives dynamic counts from the actual
+runtime train.manifest.json after its hash matches frozen canonical manifest, and receipt.check
+also binds saved preview bytes. Independent review found then confirmed closure of the old gap
+where saved preview could drift independently. Twelve meaningful engine-free completeness cases
+PASS after correction; report records current verifier hash. No PGO engine was invoked.
+Curses2338 remains immutable10artifactshaPASS/unlaunched. Its final compaction review confirms
+moved pin_flat/action_pool and original offsets/indices, separate BP/PW call sites and authoritative
+deck identity preserved. Remaining2800quality,200discard labels,pilot4/full600,16freshCodexgames,
+full5c2/GT retain their required final-source PGO checks. No formal gate is claimed complete.
