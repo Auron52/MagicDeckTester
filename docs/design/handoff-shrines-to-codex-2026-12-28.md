@@ -98,6 +98,8 @@
 
 - At 07:38 UTC an important curve-only regression completed: seed 10 is T8 with `curve_check=none` versus baseline T5; the combined arm remains T5. Thus the earlier curve-only gains are not a safe adoption signal. `min2` seed 3 matches baseline T7 while curve-only wins T6, confirming the stricter land rule can cancel a curve gain. The pilot is 114/160 lines and still active. Inspect kept hands and classify seed 10 at larger budget after the batch; compare all four arms on the complete matched set before profile changes.
 
+- At 07:40 UTC the keep pilot reached 120/160 lines. `curve_none` has a second slower searched game, seed 38 T6→T7, in addition to seed 10 T5→T8; it also improves seeds 3, 9, 11, 20, 26, so the matched net is not sufficient to adopt without classifying those regressions. `both` remains four turns faster on three seeds (9, 26, 35) with no slower matched game among 38 complete pairs. Early `min2` outputs match baseline, including seed 3 where it cancels the curve-only gain. Wait for all four arms and replay changed starting hands at greater budget before selecting the profile. Perf build is still active at 16/38.
+
 From the Claude session that analysed Cipher, Panglacial Ramp and Shrines. Written 20:20 UTC. Everything that session was running
 is stopped. Read `CLAUDE.md` first; its rules apply to you too.
 
