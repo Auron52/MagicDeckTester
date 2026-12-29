@@ -906,3 +906,76 @@ TEST_CASE("FCOST R2: the forecast-turn pool caps a finite decision budget and le
     CHECK(fcastpool::CapUnits(18000) == 18000);
     gamework::t_used = used0;
 }
+
+// logs/duel/s8fix-vote.md item 4 (MTG_DUEL_FC_MANA_CF, DEFAULT ON): a line in which one of the forecast side's starting
+// MANA CREATURES is gone (it chump-blocked our attack, our removal hit it) reads the removal counterfactual, as a line
+// that removed one of its lands does -- the forecast replayed without what the line removed, not the development that
+// creature's mana paid for (S8__Stompy__Merfolk__02 seq 45: two chump-blocking elves, then the forecast's Craterhoof).
+TEST_CASE("W3-LDF a line that killed their mana creature reads the forecast played without it")
+{
+    EnsureCardsLoadedLdf();
+    GameState now = FreshLdf();
+    PutLdf(now, "Forest", 20, CardType::Land);
+    PutLdf(now, "Llanowar Elves", 30, CardType::Creature, 1, 1);
+    PutLdf(now, "Grizzly Bears", 31, CardType::Creature, 2, 2);
+    const duel::PublicView v = duel::Snapshot(now);
+    duel::Forecast fc;
+    fc.base_turn = 3;
+    for (const duel::PubPerm& pp : v.perms) { fc.start.push_back(pp.perm.card.m_number); }
+    fc.start_lands = { kPL + 20 };
+    fc.start_mana = { kPL + 30 };   // MakeForecast records only CardTemplate::ManaDork creatures here
+    duel::ForecastTurn ft;
+    ft.end = v;
+    ft.burn = 12;
+    fc.turns = { ft };
+    std::vector<std::vector<duel::ForecastRemoval>> calls;
+    auto ra = std::make_shared<duel::ForecastRemovalAlt>();
+    ra->make = [&](const std::vector<duel::ForecastRemoval>& removed)
+    {
+        calls.push_back(removed);
+        duel::ForecastTurn t = ft;
+        t.burn = 0;
+        return std::vector<duel::ForecastTurn>{ t };
+    };
+    fc.removal = ra;
+    auto line = [&](std::initializer_list<int> died)
+    {
+        GameState a = FreshLdf();
+        duel::Project(a, v);
+        for (int n : died)
+        {
+            const int i = FindLdf(a, kPL + n);
+            REQUIRE(i >= 0);
+            a.players[1].graveyard.push_back(a.battlefield[static_cast<std::size_t>(i)].card);
+            a.battlefield.erase(a.battlefield.begin() + i);
+        }
+        return a;
+    };
+    {
+        GameState a = line({});
+        CHECK(duel::RemovalCounterfactual(a, fc, nullptr, nullptr) == nullptr);   // nothing removed: the forecast
+    }
+    {
+        GameState a = line({ 31 });
+        CHECK(duel::RemovalCounterfactual(a, fc, nullptr, nullptr) == nullptr);   // a creature with no mana ability:
+        CHECK(calls.empty());                                                       // as before (its attack leaves with it)
+    }
+    {
+        GameState a = line({ 30 });
+        std::vector<int> nums;
+        const std::vector<duel::ForecastTurn>* got = duel::RemovalCounterfactual(a, fc, &nums, nullptr);
+        REQUIRE(got != nullptr);
+        CHECK(got->front().burn == 0);
+        REQUIRE(calls.size() == 1);
+        REQUIRE(calls[0].size() == 1);
+        CHECK(calls[0][0].num == kPL + 30);
+        CHECK(calls[0][0].dest == 0);   // it died: the graveyard
+        CHECK(nums == std::vector<int>{ kPL + 30 });
+    }
+    {
+        // Without the list (MTG_DUEL_FC_MANA_CF=0 records none): the line reads the forecast as before.
+        fc.start_mana.clear();
+        GameState a = line({ 30 });
+        CHECK(duel::RemovalCounterfactual(a, fc, nullptr, nullptr) == nullptr);
+    }
+}

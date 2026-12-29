@@ -34,6 +34,13 @@ bool InCards(const std::vector<Card>& z, int number)
 
 bool HandCfOn() { static const bool v = EnvOn("MTG_DUEL_HAND_CF", true); return v; }   // DEFAULT ON; =0 disables
 
+// MANA-CREATURE COUNTERFACTUALS (DuelChannel.h Forecast::start_mana). A model completeness fix of the same shape as the
+// land counterfactual (W3-LDF): the forecast side's development is replayed without the mana sources the line took from
+// it. DEFAULT ON; =0 restores the read before it (a line that killed a mana creature read ForecastAlt / the forecast):
+// MakeForecast then records no start_mana, so nothing below differs. Cost: one lazy forecast game per distinct removed
+// set a lookahead line reaches (as for lands); a duel whose lookahead never kills a mana creature plays none.
+bool FcManaCfOn() { static const bool v = EnvOn("MTG_DUEL_FC_MANA_CF", true); return v; }
+
 // FCOST R1 (DuelChannel.h ChargeForecastCf). DEFAULT OFF: a play change (a binding budget stops a line's later waves
 // once it has paid for the counterfactual games it read); adoption is the USER's after a held-out A/B. Per job (heurarm
 // FCAST_CF_CHARGE): read on the thread of the decision that reads the forecast, so a duel side's job flags arm it for
@@ -95,6 +102,8 @@ const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const
     if (!fc.removal || (!fc.removal->make && !fc.removal->make_u)) { return nullptr; }
     bool land_gone = false;
     for (const int n : fc.start_lands) { if (FindOnBf(s, n) < 0) { land_gone = true; break; } }
+    // A starting mana creature gone from the line counts as a land gone (Forecast::start_mana; empty when the flag is off).
+    for (const int n : fc.start_mana) { if (!land_gone && FindOnBf(s, n) < 0) { land_gone = true; } }
     // DUEL HIDDEN HAND H3 (FC-DISCARD; MTG_DUEL_HAND_CF, DEFAULT ON): the line's opponent hand against the hand this
     // forecast dealt (det_hand; the receiver's hand was aligned to it, AlignOpponentHandToForecast). A hidden card that
     // left for its graveyard / our exile was discarded / exiled by the line; a card in the hand the forecast did not deal
@@ -153,6 +162,7 @@ const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const
         removed.push_back(r);
     };
     for (const int n : fc.start_lands) { consider(n); }
+    for (const int n : fc.start_mana) { consider(n); }
     for (const ForecastAlt& fa : fc.alt) { consider(fa.num); }
     removed.insert(removed.end(), hand.begin(), hand.end());
     std::sort(removed.begin(), removed.end(), [](const ForecastRemoval& a, const ForecastRemoval& b)
