@@ -19346,6 +19346,11 @@ static bool BurnBloodFirstEnabled()
     static const bool on = EnvOn("MTG_BURN_BLOOD_FIRST", true);   // DEFAULT ON pending the USER (measured 2026-10-15); =0 -> the literal list
     return heurarm::Flag(heurarm::BURN_BLOOD_FIRST, on);
 }
+static bool BurnBloodStraightTrialEnabled()
+{
+    static const bool on = EnvOn("MTG_BURN_BLOOD_STRAIGHT"); // DEFAULT OFF; isolated straight-Blood-first comparison
+    return on;
+}
 
 // The order is read from PARAMS; the NAME is only the final tie-break (CastOrderTotalByName ->
 // CastOrderNameTieLess, the canonical total-order tie-break). Ranks:
@@ -19425,6 +19430,7 @@ int BurnProvider::CastOrderActionRank(const GameState& s, const Action& a, int r
     if (!BurnOrderEnabled() || !BurnBloodFirstEnabled() || a.kind != Action::Kind::CastFromHand) { return rank; }
     const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
     if (d == nullptr || d->params.death_trigger_damage <= 0) { return rank; }
+    if (BurnBloodStraightTrialEnabled()) { return rank - 1; }
     const int ti = FindBurnKillTarget(s, s.active_player_index, d->params.damage);
     if (ti < 0) { return rank; }
     const bool kills_alone = s.battlefield[static_cast<std::size_t>(ti)].EffectiveToughness() <= d->params.damage;
