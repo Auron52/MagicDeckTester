@@ -190,7 +190,7 @@ Same-type Codex players benchmarked shipped depth 5 / budget 20, then drove dist
 | 9405 | T6 | T6 | none | `0,1,1,7,6,1,-1,-1,37,9,-1,-1,1,0,0,-1,-1,2,-1,-1,0,52,7,-1,-1,0,1,0,1` |
 | 9406 | T6 | T7 | none | `1,1,6,1,-1,-1,4,0,1,-1,-1,5,1,-1,-1,0,0,-1,-1,0,6,1,-1,-1,0,0,1,0,-1,-1,0,1,0,0,0` |
 
-Seed 9403 T9 frame 33 took 60.37 wall seconds to return. The viewer's plan-space valve reduced 834,176 theoretical positions to 59,584, reported one dropped group named Sterling Grove, and produced 18,067 plans of which 200 were displayed; none of those 200 showed activation of the on-board Grove. The `--full-enum '8:Sterling Grove'` path is being checked for the documented rules-legal-line override. This is a menu cap/performance observation, not yet a verified state-transition defect.
+Seed 9403 T9 frame 33 took 60.37 wall seconds to return. The viewer's plan-space valve reduced 834,176 theoretical positions to 59,584, reported one dropped group named Sterling Grove, and produced 18,067 plans of which 200 were displayed; none of those 200 showed activation of the on-board Grove. Replaying with `--full-enum '8:Sterling Grove'` took 85.09 wall seconds, produced 22,768 plans, and restored 71 displayed Grove activation plans, including a legal sacrifice of Grove #36 for {1} to tutor Paradox Haze. The viewer's documented “Play it anyway” override reaches the action; this is a menu cap/performance observation, not a state-transition defect. The frame remains above the handoff's 20-second target but below the viewer's 120-second timeout.
 
 ## Claude-play sweep
 - commit: `6abbc212b`
