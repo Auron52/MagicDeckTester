@@ -1475,3 +1475,29 @@ names, and Vial, Skirk, Krenko, Siege-Gang, Twinshot, Matron, and Muxus
 actions. It retains the USER's Piledriver-before-lords instruction and
 leaves the both-main search policy in place. The late-Matron preference
 and the rest of the full order await USER review; no order is enabled.
+
+## 87. Keep Mana: complete action order drafted
+
+`docs/design/keep-mana-order-review-2026-12-29.md` covers all eleven
+current nonland names, seven land names, Search for Tomorrow's two modes,
+Eye and Landscape activations, and the retained-mana and Omnath/main-2
+timing. It uses the USER's existing threat preference as a proposed
+Eldrazi cast order, explicitly surfacing Kozilek's draw as a review
+question. The complete order is unreviewed and unimplemented.
+
+## 88. Landfall Elementals: complete action order drafted
+
+`docs/design/landfall-elementals-order-review-2026-12-29.md` covers all
+twelve nonland names, ten land names, and the fetch, Landscape, Vial,
+Soulstoke, Harbinger, and Reef windows. It preserves the USER's current
+fetch-colour and Harbinger-target policies. The full order awaits USER
+review, implementation, and paired validation.
+
+## 89. Cantrips: complete action order drafted
+
+`docs/design/cantrips-order-review-2026-12-29.md` covers all twelve
+nonland names, five land names, and the opaque draw, top/put-back, mana
+choice, and delayed Portent windows. It preserves the USER-approved
+Probe-life, Portent target, and goldfish priority prunes. The full
+payoff-then-cantrip order is a proposal and awaits USER review,
+implementation, and paired validation.
