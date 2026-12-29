@@ -596,3 +596,48 @@ current lifegain payoffs, Wave, Feed/Heroes and Craterhoof, with the
 non-mana life and draw activations named. The remaining oracle life
 flags will be classified as cast-sequence or payer-tap issues during
 validation. This is a **draft**, not a USER-reviewed or enabled order.
+
+## 19. Elves held-out listX A/B and depth-8 bar (2026-12-29)
+
+The first full current-engine sample used guarded PHANTOM binary `mtg.ph4`,
+the shipped Elves profile, and `listX` (the existing reviewed list with
+Crossroads-late) against the current generic order. Manifest
+`build/scratch/cast-order-rules/elves-full-listX-20261229.json` has 2,000
+standard and 1,000 2HG **paired games per arm**, in 50-game chunks.
+The logged rerun (`elves-full-listX-20261229-logged.out` and its `-games/`
+per-game wins) is byte-identical in aggregate to the first run.
+
+| format | faster | slower | net turn change | same-score play changes | work-unit change | CPU change |
+|---|---:|---:|---:|---:|---:|---:|
+| standard (2,000 pairs) | 24 | 2 | −22 | 1,299 | −1.7% | +20.3% |
+| 2HG (1,000 pairs) | 19 | 8 | −11 | 669 | −3.8% | +5.0% |
+
+This sample's standard seed block overlaps its 2HG block by 1,000 seeds;
+they are separate format comparisons, but not independent evidence across
+formats. Use disjoint blocks in the next full A/B. CPU is user time summed
+over paired jobs; the rising CPU despite fewer priced work units is the
+order ladder's unpriced trial work and/or same-run noise, to investigate.
+
+All ten slower games were rerun on the same binary at **depth 8, budget 0**
+(`elves-slow-d8-20261229.{json,out}`). Only 2HG gi656 recovers T4/T4;
+the other **nine remain T4→T5**. Running the exact ten with the Crossroads
+amendment OFF (`elves-slow-list-d8-20261229.out`) gives the same win turn
+and digest in every case, so the losses come from the underlying reviewed
+list or ladder, not Crossroads-late. Disabling the ladder's engine payment
+trial (`MTG_ELVES_ENGINE_PAY=0`) recovers 2HG gi11; the other nine cases
+still have the same result (including the one already recovered). Thus
+the trial contributes one loss; the priority/plan interaction contributes
+at least eight.
+
+Exact traces (`elves-slow-all-trace/`) show several losses begin with an
+earlier searched choice, not a dropped cast in the current main. Standard
+gi1413 and 2HG gi413 choose Visionary on T2 with the list, where generic
+chooses Priest, then generic uses the Priest to cast three spells on T3
+and wins T4. Standard gi1511 and 2HG gi511 choose Warcaller in place of a
+second one-mana Elf on T2; 2HG gi669 chooses Archdruid instead of Priest
+plus Llanowar. Other first divergences include 2HG gi849's Brigade on T2
+and gi965/968's T3 cast sets. A prototype on the isolated Elves branch
+puts Priest before Visionary at equal mana value (rank 70 before 75),
+with Elves' shipped default still OFF. Measure it before considering any
+amendment. `listX` **fails the USER's no-unrecovered-slower-game bar**;
+its favorable aggregate is not an adoption verdict.
