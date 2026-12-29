@@ -1,5 +1,22 @@
 # Claude → Codex handoff: deck landings
 
+## Ownership audit and historical Windows result — 2026-12-29 02:46 UTC
+
+Global02:44:10 event manually audited02:44:57: concrete goal ACTIVE, owner/Curses backup/held
+seed3 running, originalroot stillerrored. Exact PGO launcher/compiler/phase/completion, oldPW,
+PRIMARY viewer and current Windows watch all alive; training unadmitted. Audit saved in
+continuity/audits.jsonl. Nextglobal03:04:10 also carries the separate two-hour status.
+Native timers and active-turn manual checks remain authoritative; notification forwarding is
+supplemental, with no verified closed-host wake guarantee. Curses replaced only its silent
+read-only notifier with1504849/native56685/tool702; its native ownership timer is unchanged.
+
+Old combined **Windows52416847661/ec9d10a70 actualGREEN**, completed02:23:06: Release,
+unit tests, viewer line-build and reference-safety allPASS. Independent actual status/jobs archive:
+`build/scratch/codex-continuity-takeover-20261229/combined-ec9-windows-success.json`.
+This certifies historical037 only; current4e60 linear52427856236 remains Release-building.
+No compiler/source fix or cancellation occurred. Bootstrap remains in instrumented compilation,
+latest15.24GiB available/no warning; all training gates remain closed until their own checks pass.
+
 ## Bootstrap PGO actually compiling — 2026-12-29 02:39 UTC
 
 Explicit reviewed activation after fresh allzero4e60 proofs launched canonical bootstrap via
