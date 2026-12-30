@@ -1,10 +1,12 @@
-# Codex active handoff — 2026-12-30 17:51 UTC
+# Codex active handoff — 2026-12-30 18:03 UTC
 
 ROOT is the sole repository writer/integrator/runtime launcher/native collector/pusher. The replacement goal `01a2be46-8058-7091-9a4a-e610d6d5c9d0` is ACTIVE (fresh17:05); no pause is authorized. User renewed autonomous overnight continuation. Keep this turn active and perform dependent stages; host-closed resumption is NOT guaranteed. Timers and standby cover the active conversation only.
 
 Full previous handoff was archived byte-for-byte in [14:40 history](codex-active-state-history-20261230-1440.md), SHA256 `405557ca6673c58f1d8513e834322fec902064ca7883ae22fc4cb636cc8a1bff`. Older history and the original scope remain in [December28 handoff](claude-to-codex-handoff-20261228.md). Do not repeat completed work or relabel historical evidence as current source.
 
 ## Current stage: full Linux units strictly closed; fresh Curses baseline RUNNING
+
+Actual ROOT ownership fire **18:03:30.031167** audited18:03:51, fresh goalACTIVE. `restart/ROOT-AUDIT-1803.json` SHA **cc30b89243c85a0e76df92d16d290bcc1dd944e266f07cbae095899d0dbc8b65**, audit native actually0/c86df6: ROOT+backup+reviewer running, exact global/backup timers/viewer/runner+threewatchers/analysisroot+guard identities live, source3e4482/cf8d frozen and refs clean. Final Curses census gi29 still progressing, normal R3 sample9717/tree2510132KiB/available19731396KiB/noABORT or DONE. All four actual native outcomes pending; only their existing sole collectors may consume. Next ROOT ownership and independent two-hour fires both18:33:30. Backup and reviewer informed; no next deck/archive/adoption/PGO release. Initial read-only audit attempt preceded the due fire and asserted absence; it wrote no receipt or run changes, then this audit used the actual fire.
 
 Actual Curses ownership watcher fire **17:49:51.643390** audited17:51:26 (fresh goal call delayed audit; no missed-fire substitution). `restart/W10-RECOVERY-CURSES-OWNERSHIP-AUDIT-1749.json` SHA **b32c7e9218fed18a5a8279006cfa01f68259d0b1bd9c70879ccb32544bc42c8b**, audit native30367 actually0/56de95: freshgoalACTIVE/ROOT+backup+reviewer running, exact runner+all3watcher argv/cwd/start, ALL4kernelWRITE leases, globaltimers/viewer and frozen3e4482/cf8d/source/refs clean; sampledR3normal/no rowABORT. Gi29 final census still running. Next rowownership18:19:51/separate2h19:19:51; globalownership18:03:30/separate2h18:33:30. Allfour rownatives remain pending; only their named solecells may collect. Historical60min game runtime is context, not ETA/completion. No next deck/profile/archive/adoption/PGO released.
 
