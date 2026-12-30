@@ -1,10 +1,16 @@
-# Codex active handoff — 2026-12-30 16:53 UTC
+# Codex active handoff — 2026-12-30 17:10 UTC
 
-ROOT is the sole repository writer/integrator/runtime launcher/native collector/pusher. The replacement goal `01a2be46-8058-7091-9a4a-e610d6d5c9d0` is ACTIVE (fresh16:03); no pause is authorized. User renewed autonomous overnight continuation. Keep this turn active and perform dependent stages; host-closed resumption is NOT guaranteed. Timers and standby cover the active conversation only.
+ROOT is the sole repository writer/integrator/runtime launcher/native collector/pusher. The replacement goal `01a2be46-8058-7091-9a4a-e610d6d5c9d0` is ACTIVE (fresh17:05); no pause is authorized. User renewed autonomous overnight continuation. Keep this turn active and perform dependent stages; host-closed resumption is NOT guaranteed. Timers and standby cover the active conversation only.
 
 Full previous handoff was archived byte-for-byte in [14:40 history](codex-active-state-history-20261230-1440.md), SHA256 `405557ca6673c58f1d8513e834322fec902064ca7883ae22fc4cb636cc8a1bff`. Older history and the original scope remain in [December28 handoff](claude-to-codex-handoff-20261228.md). Do not repeat completed work or relabel historical evidence as current source.
 
 ## Current stage: shared monitoring-gap failures closed; serial unit diagnostic LIVE
+
+LATEST17:10: serial official full-unit BUILD actually finished17:03:20.483791, typed build rc0/resource_abort null; binary `build/wt/w10-full-unit-20261230-codex/Release/mtg-test` SHA **c87d79ac44ee132fee977f90c13857d695919364b6e41816f860b6cf44fac08d**. Full unfiltered units now RUNNING root2065793/start29858222/session2065793, guard2065794/start29858223. Same workload native16860/sole4486 and observer84636/sole4488 remain live; NO actual overall native result or unit PASS yet. At actual17:09:52 no unit/overall DONE or ABORT. NEW recoveryS still absent. Next action: collect both actual completions, inspect full summary and strict closure before constructor/binder/release. Unit/observer identities and evidence remain owned by ROOT alone.
+
+Actual ROOT17:03:30.104039 ownership fire audited17:05:04 in `restart/ROOT-AUDIT-1703.json`: fresh goalACTIVE/owners/timers/viewer/launcher/observer live, source3e4482/cf8d clean, refs clean, build0/unitRUNNING/noabort/observer no delays. Audit native24832 actually0/f4e8df; PRIMARY reference scanner92344 actually0/25d523 allprotected. Next ROOT ownership17:33:30, independent2h18:33:30. Backup actual17:04:10 ownership+independent2h fires audited17:04:55; nextownership17:24:11/separate19:04:11. Reviewer actual16:57:32 ownership audit; separate1486 exposed no17:05 payload so no fire claim, replaced/verified1595 armed17:07:05/next19:07:05; ownership1577 next17:17:32. Source/runtime/native HOLD remains.
+
+WindowsCI2 run52764073987/source3e4482 fresh actual17:09 query0/8cabb3 confirms official Release build SUCCESS and full unit tests IN_PROGRESS; both viewer checks pending. Sole long CI collector97370/4204 remains live. PRIMARY latest checkpoint0a06f3b3a1 pushed origin/wip/cantrips-ckpt-20261228 actual0/421e72; no shared source/profile adoption.
 
 W10 worktree `.claude/worktrees/prepared-tutor-storage-20261230-codex`, branch `codex/prepared-tutor-storage-20261230`, is CLEAN/FROZEN/PUSHED at HEAD `3e4482c85759128d6a0d653dcea76a35f3dcbe6b`, src `cf8d140d37625987f0d66c3a0689b580103c3cf5`. Do not edit through actual build/verification/profile closure.
 
