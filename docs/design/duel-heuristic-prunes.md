@@ -365,3 +365,28 @@ most of the time you probably have to. However, if your plan is working then hol
     filler, or it is an owner-declared threat / engine piece.
   * The hold option applies only to lands and filler, and only while our plan is working.
   * The Rack gets the lowest severity: below Burgeoning-style tempo punishers, and far below Archive Trap.
+
+**USER on Price of Progress, Archive Trap and EE's breakpoint, verbatim:** *"Price of Progress is probably closer and
+should be a consideration against the decks that have it, but even then you cannot afford to stall out. If you are going
+to be sitting on your hands otherwise taking the risk of them having Price of Progress is preferable and it is less
+avoidable than Archive Trap since decks often have a lot of nonbasics. However, if you have fetch lands you can try to get
+basics as much as possible. Even with the Archive Trap case you rarely have the luxury to hold the fetch lands and would
+just look to prioritize playing other lands first before you hit important mana breakpoints. I would actually say 5 mana
+is the key breakpoint for Enchanted Evening, but if your opponent won't be punishing you there is little reason not to go
+a bit higher."*
+
+What this changes, superseding the lines above where they conflict:
+* **The stall test applies at EVERY severity, Archive Trap included.** Holding a land or fetch when we would otherwise sit
+  on our hands is pruned. Severity changes the ORDER and the floor, never the stall rule.
+* **The main response to a punisher is land ORDER, not holding.** The search still branches over every land; this only
+  orders them.
+  * **Archive Trap (search punisher):** play non-fetch lands first; crack fetches when a key mana breakpoint needs them.
+    Uncracked-fetch lines stay searchable while they do not stall us.
+  * **Price of Progress (nonbasic punisher):** fetch basics first (the existing basics-first fetch ruling) and prefer
+    basics among land drops. Never stall to avoid a nonbasic. Severity: between Burgeoning and Archive Trap.
+* **Each deck declares a key mana breakpoint B and a taper T >= B.** Proposed for EE: B = 5, T = 6.
+  * Against a non-punishing opponent, the land-drop prune holds up to T: always play the land.
+  * Against a punisher, the hold option opens at B, not from turn 1. Below B the land always goes down.
+* **Owed EE change (after the small set lands):** EE's exception (2), which turns the prune off from turn 1 against any
+  deck with discard, becomes "the hold option opens at 5". No small-set opponent has discard, so no small-set game
+  changes.
