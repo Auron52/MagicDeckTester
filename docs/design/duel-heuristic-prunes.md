@@ -480,3 +480,9 @@ turn."*
     cast the important spell, unless it may hold a free counter (Force of Will or equivalent: per-card tag `free_counter`).
   * Review checks: EE casting a near-useless spell alone into open Remand mana; EE NOT casting its key spell into a
     tapped-out Cyclone.
+  * USER nuance, verbatim: *"I suppose sometimes it is worth casting a bait spell alone if you are 100% not going to
+    cast your main spell this turn and you think you can run them out of counters. But usually you want to bait them on
+    the turn you try to play your more important spell."* So a lone bait is not a misplay when the key spell cannot be
+    cast this turn anyway and attrition is realistic (few counters, e.g. Cyclone's 4 Remand). Reviews flag a lone bait
+    only when the key spell was castable that turn, or the opponent is a counter-focused deck. Nothing here becomes a
+    prune; it is the search's job, and these are review criteria.
