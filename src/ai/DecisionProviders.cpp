@@ -30803,6 +30803,121 @@ bool SpiritsProvider::ComboCardValue(const GameState& s, const CardDefinition& d
 }
 
 // ---- WallsProvider (onboarding 2026-12-01; see the class comment) -------------------------------------------------
+static bool WallsCastOrderOn()
+{
+    static const bool on = EnvOn("MTG_WALLS_CAST_ORDER");  // DEFAULT OFF until paired validation
+    return heurarm::Flag(heurarm::WALLS_CAST_ORDER, on);
+}
+
+int WallsProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    if (!WallsCastOrderOn()) { return DeckProvider::CastOrderRank(s, def); }
+    // USER 2026-12-30: Arcades precedes every defender when payable; Zenith follows it,
+    // and Formation is cast after the defenders that grow Battlement's mana.
+    static const std::pair<const char*, int> kOrder[] = {
+        {"Birds of Paradise", 1},
+        {"Arcades, the Strategist", 2},
+        {"Green Sun's Zenith", 3},
+        {"Overgrown Battlement", 4},
+        {"Shield Sphere", 5},
+        {"Jaddi Offshoot", 6},
+        {"Perimeter Captain", 7},
+        {"Wall of Blossoms", 8},
+        {"Wall of Omens", 9},
+        {"Wall of Denial", 10},
+        {"Tree of Redemption", 11},
+        {"Assault Formation", 12},
+    };
+    for (const auto& [name, rank] : kOrder)
+    { if (def.card.m_name == name) { return rank; } }
+    return def.card.IsLand() ? 0 : 100 + DeckProvider::CastOrderRank(s, def);
+}
+
+bool WallsProvider::CastOrderTotalByName() const { return WallsCastOrderOn(); }
+bool WallsProvider::OrderOpaqueCastsByRank() const { return WallsCastOrderOn(); }
+
+void WallsProvider::ArrangeCastOrder(const GameState& s, const std::vector<Action>& acts,
+                                     std::vector<int>& order) const
+{
+    if (!WallsCastOrderOn() || order.size() < 2) { return; }
+    int arcades = -1;
+    std::vector<int> defenders;
+    for (int pos = 0; pos < static_cast<int>(order.size()); ++pos)
+    {
+        const Action& a = acts[static_cast<std::size_t>(order[static_cast<std::size_t>(pos)])];
+        if (a.kind != Action::Kind::CastFromHand) { continue; }
+        if (a.card_name == "Arcades, the Strategist") { arcades = pos; }
+        else if (arcades >= 0 && (a.card_name == "Overgrown Battlement"
+                 || a.card_name == "Shield Sphere" || a.card_name == "Jaddi Offshoot"
+                 || a.card_name == "Perimeter Captain" || a.card_name == "Wall of Blossoms"
+                 || a.card_name == "Wall of Omens" || a.card_name == "Wall of Denial"
+                 || a.card_name == "Tree of Redemption"))
+        { defenders.push_back(order[static_cast<std::size_t>(pos)]); }
+    }
+    if (arcades < 0 || defenders.empty()) { return; }
+    // A same-turn defender can fund an earlier Arcades only by growing a ready Battlement.
+    // Without one, testing alternate positions would spend work without adding a payer.
+    bool battlement_ready = false;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index == s.active_player_index && p.card.m_name == "Overgrown Battlement"
+            && !p.tapped && CanTapNow(p, s.battlefield))
+        { battlement_ready = true; break; }
+    }
+    if (!battlement_ready || TurnSolver::OrderPaysSequentially(s, acts, order)) { return; }
+    // Move the smallest number of defenders needed to make the reviewed set payable.
+    // For equal-size subsets keep the reviewed rank order. Every candidate is checked by
+    // the same sequential payer used before both enumeration and execution.
+    const int n = static_cast<int>(defenders.size());
+    for (int count = 1; count <= n; ++count)
+    {
+        for (int mask = 1; mask < (1 << n); ++mask)
+        {
+            int bits = 0;
+            for (int m = mask; m; m >>= 1) { bits += m & 1; }
+            if (bits != count) { continue; }
+            std::vector<int> trial;
+            trial.reserve(order.size());
+            for (int i : order)
+            {
+                const auto found = std::find(defenders.begin(), defenders.end(), i);
+                const int b = found == defenders.end() ? -1 : static_cast<int>(found - defenders.begin());
+                if (b < 0 || !(mask & (1 << b))) { trial.push_back(i); }
+            }
+            const auto at = std::find_if(trial.begin(), trial.end(), [&](int i)
+            { return acts[static_cast<std::size_t>(i)].card_name == "Arcades, the Strategist"; });
+            if (at == trial.end()) { return; }
+            const int pos = static_cast<int>(at - trial.begin());
+            std::vector<int> moved;
+            for (int b = 0; b < n; ++b)
+            { if (mask & (1 << b)) { moved.push_back(defenders[static_cast<std::size_t>(b)]); } }
+            trial.insert(trial.begin() + pos, moved.begin(), moved.end());
+            if (TurnSolver::OrderPaysSequentially(s, acts, trial)) { order.swap(trial); return; }
+        }
+    }
+}
+
+const char* WallsProvider::CastOrderTierName(int rank) const
+{
+    if (!WallsCastOrderOn()) { return DeckProvider::CastOrderTierName(rank); }
+    switch (rank)
+    {
+        case 1: return "BIRDS OF PARADISE: mana before the payoff";
+        case 2: return "ARCADES: before defenders when the set pays";
+        case 3: return "GREEN SUN'S ZENITH: after Arcades, target searched";
+        case 4: return "OVERGROWN BATTLEMENT: defender and scaling mana";
+        case 5: return "SHIELD SPHERE: zero-cost defender";
+        case 6: return "JADDI OFFSHOOT: before a payable land entry when useful";
+        case 7: return "PERIMETER CAPTAIN: defender";
+        case 8: return "WALL OF BLOSSOMS: draw on entry";
+        case 9: return "WALL OF OMENS: draw on entry";
+        case 10: return "WALL OF DENIAL: attacker under Arcades or Formation";
+        case 11: return "TREE OF REDEMPTION: attacker and life exchange";
+        case 12: return "ASSAULT FORMATION: last cast; grants and pumps trail";
+        default: return nullptr;
+    }
+}
+
 int WallsProvider::ActivationOrderRank(const GameState&, const CardDefinition& def) const
 {
     // Assault Formation's grant LAST (its fold's premise); every other activation (Tree of Redemption's exchange)
