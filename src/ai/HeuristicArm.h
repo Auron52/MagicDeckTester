@@ -1227,6 +1227,8 @@ enum Slot : int
     DUEL_FC_ADD_CF,           // MTG_DUEL_FC_ADD_CF  s9fix-cycgap item 1 (Gap B; S9__Cyclone__EE__01 seq 70-71): the ADDITION counterfactual -- a lookahead line that added one of our permanents since the forecast (ours, nontoken, nonland, printed noncreature, not an Aura: Unpredictable Cyclone) reads the forecast replayed with it projected onto the forecast side's board from the round it entered, so the other side's own engine may answer it (duel/DuelLandForecast.cpp RemovalCounterfactual, ForecastRemoval dest 8). A model completeness fix. DEFAULT ON; =0 -> the forecast as made (the A/B control arm). Read on the SEARCHING side's thread
     DUEL_GAINED_EXTRA_ROUND,  // MTG_DUEL_GAINED_EXTRA_ROUND  s9fix-cycgap item 2 (Gap D; S9__EE__Cyclone__01 r3): in a duel side's LOOKAHEAD, an extra turn of ours gained DURING the opponent's turn (a Cyclone walk into Emrakul at their end step) no longer keeps the round: the turn after the opponent's turn is our next round (regular), and the gained extra turn follows it with no opponent turn between (GameState::AdvanceTurnCounter regular_first; both worlds' turn transition). A win there was scored as a this-turn kill, tying (and, found first, beating) the cycle-now line that wins before the opponent's turn. A model correction. DEFAULT ON; =0 -> the old labelling (the A/B control arm)
     FCAST_CPU_PRICE,          // MTG_FCAST_CPU_PRICE  s9slow-cyc item 2 (logs/duel/s9slow-cyc.md; a RE-PRICE, inert at an unlimited budget): a forecast game a decision is charged for (the P1 counter replay, MTG_DUEL_CTR_REPLAY_CHARGE; the R1 counterfactual, MTG_FCAST_CF_CHARGE) is charged at its game units x MTG_FCAST_CPU_PRICE_MULT (default 16), the measured CPU-per-unit ratio of a forecast game to the decision's own search units. DEFAULT OFF until its A/B and the USER's call
+    CYCLONE_LTP_LAND_NARROW,  // MTG_CYCLONE_LTP_LAND_NARROW  ltp-narrow (USER 2026-12-30: "limit this to 1 or 2 lands"): inside MTG_CYCLONE_LTP_LAND's state (a held Cyclone, none out, out of mana reach by our next turn) Long-Term Plans admits at most TWO land names -- the best land for the cast (casts the Cyclone on its draw turn, else adds the missing red, then the USER's fetch rank) and, only when that one is a shock land, the best FREE land doing the same job. DEFAULT ON (the USER's ruling); =0 -> every non-fetch land (the 9f9acdd5c set)
+    CYCLONE_LTP_LAND_SONG,    // MTG_CYCLONE_LTP_LAND_SONG  ltp-narrow (the USER's "Seething Song also might be an option that would go off as fast?"): in the same state Seething Song is admitted too when none is held, a red source is ours and three lands are by our next turn (it then casts the Cyclone on its draw turn whenever the land would, and on 3 lands / one red where the land cannot); first when strictly faster, after the land(s) on a tie. A widening. DEFAULT ON; =0 -> no Song in that state
     COUNT
 };
 
@@ -2398,6 +2400,8 @@ inline const char* Name(int slot)
         "MTG_DUEL_FC_ADD_CF",
         "MTG_DUEL_GAINED_EXTRA_ROUND",
         "MTG_FCAST_CPU_PRICE",
+        "MTG_CYCLONE_LTP_LAND_NARROW",
+        "MTG_CYCLONE_LTP_LAND_SONG",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
