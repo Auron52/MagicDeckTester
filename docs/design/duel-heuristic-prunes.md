@@ -427,3 +427,14 @@ turn."*
   we need" test must add the opponent's largest known tax counter (Mana Leak = 3, Force Spike = 1, per-card tag field
   `tax`) on top of what the plan spends: mana is only "extra" once we could cast our spell AND pay the tax. The hold
   option is the narrow exception above that line, and the N = 2 case needs the mana to be well past it.
+* USER addendum, verbatim: *"Or to cast two threats as I mentioned. The reason the 1-drop burn case was extreme is because
+  the cards in the deck cost 1 or are free. We can't use a lot of mana even to cast multiple spells. In EE on the other
+  hand we probably want to keep dropping them and attempt to overload the counters with mutliple dangerous enchantments.
+  Even better if we get down an Enchantresses' Presence early because we can keep drawing cards even through counters."*
+  * So "what the plan can use" is the mana to cast SEVERAL threats in one turn (to overload counters), plus the tax
+    margin; not just the next spell. The hold option exists only for decks whose cards are so cheap (1-drops, free
+    spells) that even casting multiple spells cannot use the mana.
+  * EE vs counterspells: never hold lands; keep dropping them to cast multiple dangerous enchantments per turn. EE's
+    taper T does not open the counter hold at all (its cards are expensive enough to use the mana).
+  * USER play note for EE vs counters: an early Enchantress's Presence keeps drawing through counters. This is input
+    for EE's cast order against counter decks, which stays USER-owned; surface any order change before adopting it.
