@@ -1764,3 +1764,19 @@ OPEN USER QUESTIONS (defaults in force)
   MTG_DUEL_LEAF_MANA, MTG_NCK_COMPLETENESS_PRICE.
 - New USER Qs: 23 (EE tutor fading-Wave: 1 counter on opp turn?), 24 (LTP fetching Emrakul w/o cycler), 25 (curator_spare
   with two Curators), FoV bottomed vs Cyclone (keep data).
+
+## 2026-12-30 ~00:40Z update (pre-compact)
+- int13e burst (233d648319) still BUILDING (burst5, jobs=5, memguard log build/scratch/int13e_sim/memguard.log); waiter on
+  burst_int13e.DONE. abd1 36 games. Watcher re-armed.
+- DONE agents: s9fix-life2 (+4f3b9c300d item 6 analysis/trace; item 6 repro = S9__Merfolk__EE__02 r4 B with
+  MTG_LIFE_TWIN_TRACE=1; item 5 MTG_UPKEEP_SPARE_AURA_HOST is NOT duel-only -> goldfish Aura decks move, note at landing),
+  s9fix-cycgap (6df8fc486d Gap B MTG_DUEL_FC_ADD_CF ON -- CPU cost unmeasured, A/B =0 vs =1 on Cyclone-EE; c2b8d45e89 Gap D
+  MTG_DUEL_GAINED_EXTRA_ROUND ON (turn-label model fix); 35a9c91ff4 record).
+- int13f fold plan (AFTER the int13e build finishes -- never edit the tree mid-build): cherry-pick 4f3b9c300d, 6df8fc486d,
+  c2b8d45e89, 35a9c91ff4 onto int13e tip. HeuristicArm.h conflicts (enum + kNames tail): UNION, same order in both places:
+  DUEL_SUSPEND_KVOTE, DUEL_FC_ADD_CF, (DUEL_GAINED_EXTRA_ROUND). Sim script build/scratch/int13e_sim/sim.sh.
+- Running: s9slow-cyc (Cyclone forecast cost). Then fold it too.
+- Repros owed on int13e: eecyc seeds 10400023/10410023 (gi 9822), 10400022 (gi 9821, STOP_AFTER_ROUND=10); suspend
+  S9__EE__MBurn__01 seq 42; vote2 S9__Cyclone__Merfolk__00 r4 A, S9__Stompy__MBurn__01 seq 47; life2 list in s9fix-life2.md.
+- USER Qs added: 26 (EE second Sterling Grove tutor for a card already on top: lossy prune, not implemented);
+  24 extended (LTP: known Emrakul on top -> fetch Wraith?). FYI: Gap D labelling taken as a model fix (ON).
