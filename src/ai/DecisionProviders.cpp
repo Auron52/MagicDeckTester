@@ -68189,6 +68189,16 @@ bool ControlsShrineTutor(const GameState& s, int me)
     }
     return false;
 }
+bool ShrinesIsShrine(const Card& c)
+{
+    static const uint16_t id = SubtypeRegistry::Instance().Id("Shrine");
+    return CardHasSubtypeId(c, id);
+}
+bool ShrinesIsForest(const Card& c)
+{
+    static const uint16_t id = SubtypeRegistry::Instance().Id("Forest");
+    return CardHasSubtypeId(c, id);
+}
 // The USER-reviewed order, 1..15 (0 = not a card of the list). Wild Growth normally funds Utopia Sprawl;
 // the payable-order rescue may reverse them when Sprawl's colour is needed from a host tapped to cast Growth.
 int ShrinesOrder(const CardDefinition& def)
@@ -68295,7 +68305,7 @@ std::vector<std::string> ShrinesProvider::ActivationDiscardCandidates(const Game
     for (const std::string& nm : names)
     {
         const CardDefinition* d = CardDatabase::Instance().Lookup(nm);
-        if (d == nullptr || !CardHasSubtype(d->card, "Shrine") || ControlsName(s, me, d->card.m_name)) { continue; }
+        if (d == nullptr || !ShrinesIsShrine(d->card) || ControlsName(s, me, d->card.m_name)) { continue; }
         if (d->params.upkeep_shrine_tutor && !ours)   // the last Sanctum of All in hand is the engine, not the fodder
         {
             int n = 0;
@@ -68389,7 +68399,7 @@ void ShrinesProvider::ShrineLootRestrict(const GameState& s, int controller, con
         if (d == nullptr || !d->card.HasSupertype(Supertype::Legendary) || !d->card.IsEnchantment()) { continue; }
         const bool dead = copies > 1 || ControlsName(s, controller, n);
         any_dead = any_dead || dead;
-        if (dead || (tutor && CardHasSubtype(d->card, "Shrine"))) { kept.push_back(n); }
+        if (dead || (tutor && ShrinesIsShrine(d->card))) { kept.push_back(n); }
     }
     if (any_dead) { names = std::move(kept); }
 }
@@ -68436,10 +68446,12 @@ unsigned Bit(Color c)
 // Spare lands go lowest first; the same order breaks a tie between two lands worth the same colours.
 int LandRank(const CardDefinition& d)
 {
-    static const std::array<const char*, 18> kLand = {
-        "Serra's Sanctum", "Mountain", "Swamp", "Island", "Plains", "Sacred Foundry", "Watery Grave", "Vivid Creek",
-        "Vivid Meadow", "Forest", "Stomping Ground", "Overgrown Tomb", "Breeding Pool", "Temple Garden",
-        "Verdant Catacombs", "Wooded Foothills", "Misty Rainforest", "Windswept Heath" };
+    static const std::array<InternedName, 18> kLand = {
+        InternedName("Serra's Sanctum"), InternedName("Mountain"), InternedName("Swamp"), InternedName("Island"),
+        InternedName("Plains"), InternedName("Sacred Foundry"), InternedName("Watery Grave"), InternedName("Vivid Creek"),
+        InternedName("Vivid Meadow"), InternedName("Forest"), InternedName("Stomping Ground"), InternedName("Overgrown Tomb"),
+        InternedName("Breeding Pool"), InternedName("Temple Garden"), InternedName("Verdant Catacombs"),
+        InternedName("Wooded Foothills"), InternedName("Misty Rainforest"), InternedName("Windswept Heath") };
     for (std::size_t i = 0; i < kLand.size(); ++i) { if (d.card.m_name == kLand[i]) { return static_cast<int>(i) + 1; } }
     return 0;
 }
@@ -68458,7 +68470,7 @@ Makes MakesOf(const CardDefinition& d)
     if (d.params.enters_with_mana_counters > 0)
     { if (!d.params.produces.empty()) { m.fixed = Bit(d.params.produces.front()); } m.any = 2; return m; }
     for (const Color c : d.params.produces) { m.fixed |= Bit(c); }
-    m.forest = CardHasSubtype(d.card, "Forest");
+    m.forest = ShrinesIsForest(d.card);
     return m;
 }
 }   // namespace shrineshed
@@ -68875,7 +68887,7 @@ bool ShrinesProvider::ProvenNoWinThrough(const GameState& s, int through) const
     auto note = [&](const Card& c)
     {
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
-        if (CardHasSubtype(d->card, "Shrine")) { ++shrines; }
+        if (ShrinesIsShrine(d->card)) { ++shrines; }
         all   = all   || d->params.upkeep_shrine_tutor;
         rage  = rage  || d->params.upkeep_shrine_damage > 0;
         fangs = fangs || d->params.first_main_shrine_drain;
@@ -68911,7 +68923,7 @@ bool ShrinesProvider::ProvenNoWinThrough(const GameState& s, int through) const
             auto zone = [&](const Card& c)
             {
                 const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
-                if (d == nullptr || !CardHasSubtype(d->card, "Shrine")) { return true; }
+                if (d == nullptr || !ShrinesIsShrine(d->card)) { return true; }
                 if (!ShrinesReviewed(c)) { return false; }
                 z_any   = true;
                 z_rage  = z_rage  || d->params.upkeep_shrine_damage > 0;
@@ -68991,7 +69003,7 @@ bool ShrinesProvider::HorizonPlanClass(const GameState& s, const PlanView& v, st
             if (p.discard_damage_cost.has_value()) { return false; }
             tutor = tutor || p.upkeep_shrine_tutor;
             left -= left > 0 ? 1 : 0;
-            if (CardHasSubtype(a.def->card, "Shrine") || p.extra_upkeep_after_first || p.sac_tutor_top_cost.has_value())
+            if (ShrinesIsShrine(a.def->card) || p.extra_upkeep_after_first || p.sac_tutor_top_cost.has_value())
             { parts.push_back(a.def->card.m_name.str()); }
             continue;
         }
@@ -69008,12 +69020,12 @@ bool ShrinesProvider::HorizonPlanClass(const GameState& s, const PlanView& v, st
 int ShrinesProvider::GreedyLandFirst(const GameState& s, int controller) const
 {
     for (const Permanent& p : s.battlefield)
-    { if (p.controller_index == controller && CardHasSubtype(p.card, "Forest")) { return -1; } }
+    { if (p.controller_index == controller && ShrinesIsForest(p.card)) { return -1; } }
     const std::vector<Card>& hand = s.players[static_cast<std::size_t>(controller)].hand;
     for (std::size_t i = 0; i < hand.size(); ++i)
     {
         const CardDefinition* d = CardDatabase::Instance().LookupCached(hand[i]);
-        if (d != nullptr && d->card.IsLand() && CardHasSubtype(d->card, "Forest")) { return static_cast<int>(i); }
+        if (d != nullptr && d->card.IsLand() && ShrinesIsForest(d->card)) { return static_cast<int>(i); }
     }
     return -1;
 }

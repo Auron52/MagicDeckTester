@@ -66549,9 +66549,10 @@ inline int TakeShrineRank(GameState& state, int width)
 // "The number of Shrines you control", read live.
 inline int ShrineCount(const GameState& state, int controller)
 {
+    static const uint16_t shrine_id = SubtypeRegistry::Instance().Id("Shrine");
     int n = 0;
     for (const Permanent& p : state.battlefield)
-    { if (p.controller_index == controller && CardHasSubtype(p.card, "Shrine")) { ++n; } }
+    { if (p.controller_index == controller && CardHasSubtypeId(p.card, shrine_id)) { ++n; } }
     return n;
 }
 // SANCTUM OF SHATTERED HEIGHTS after its {1}: discard the pinned card (a cost), then X damage to one creature or
@@ -66676,6 +66677,7 @@ inline int HumanShrineDamageTarget(GameState& state, const CardDefinition& def, 
 inline std::vector<ShrineTutorOption> ShrineTutorMenu(const GameState& state, int me, bool human)
 {
     using Zone = ShrineTutorOption::Zone;
+    static const uint16_t shrine_id = SubtypeRegistry::Instance().Id("Shrine");
     std::vector<ShrineTutorOption> menu;
     const Player& pl = state.players[static_cast<std::size_t>(me)];
     auto controlled = [&](const InternedName& n)
@@ -66691,7 +66693,7 @@ inline std::vector<ShrineTutorOption> ShrineTutorMenu(const GameState& state, in
         for (const Card& c : zone)
         {
             const CardDefinition* d = CardDatabase::Instance().LookupCached(c);   // library cards are placeholders
-            if (d == nullptr || !CardHasSubtype(d->card, "Shrine")) { continue; }
+            if (d == nullptr || !CardHasSubtypeId(d->card, shrine_id)) { continue; }
             bool dup = false;
             for (std::size_t i = first; i < menu.size(); ++i) { if (menu[i].def == d) { dup = true; break; } }
             if (dup) { continue; }
