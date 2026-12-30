@@ -359,3 +359,9 @@ most of the time you probably have to. However, if your plan is working then hol
   * **Generic definition of "the plan is working":** we have a clock on the opponent, or our engine or lock is in play,
     or we are ahead on board. Only the public board is read.
   * The Rack's tag keeps its hand-size threshold, so the search's scoring sees the damage; the prune does not decide it.
+* **USER, verbatim:** *"Compared to Archive Trap this is a very slow grindy kill. It doesn't trump dropping our key cards
+  on the field."* So, against The Rack:
+  * Casting a key card is never prunable in favour of holding it. Key means the deck's cast order ranks it above
+    filler, or it is an owner-declared threat / engine piece.
+  * The hold option applies only to lands and filler, and only while our plan is working.
+  * The Rack gets the lowest severity: below Burgeoning-style tempo punishers, and far below Archive Trap.
