@@ -1,3 +1,12 @@
 {
- "entries": []
+ "entries": [
+  {
+   "branch": "wip/anti-reviewed-integration-20261230",
+   "head_since": "2026-12-30T22:00:10Z",
+   "host": "839667a3a15d",
+   "id": "839667a3a15d:wip/anti-reviewed-integration-20261230",
+   "joined": "2026-12-30T22:00:10Z",
+   "note": "Anti-Lifegain and Giants reviewed cast orders, with dormant Beasts and Gods trials"
+  }
+ ]
 }
