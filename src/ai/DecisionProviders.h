@@ -4989,6 +4989,10 @@ public:
                "A round-aware no-win certificate needs a proof that includes the library reveal damage, "
                "Emrakul extra turns, and the changing hand after Blast of Genius." }; }
     const char* Name() const override { return "CmcBurn"; }
+    int CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    const char* CastOrderTierName(int rank) const override;
+    bool CastOrderTotalByName() const override;
+    bool OrderOpaqueCastsByRank() const override;
 };
 
 class BloodSunProvider : public DeckProvider

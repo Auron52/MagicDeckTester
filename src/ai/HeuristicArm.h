@@ -1290,6 +1290,7 @@ enum Slot : int
     SPSX_SCRY_FOLD,           // MTG_SPSX_SCRY_FOLD: the SubsetPayableSequential cross-enumeration memo treats a cast's scry twins (Action::scry_pin) as one walk -- the payment walk never resolves the spell, so the pin is unread there. Verdict-exact; it moves the priced meter (a twin is served the first twin's recorded walk price instead of re-walking warm), hence a per-job slot for its A/B. DEFAULT ON (orchard-walk-cost 2026-12-28)
     BP_PRICED_STOP_WALK,      // MTG_BP_PRICED_STOP_WALK: once MTG_BP_DERIVE_PRICED_STOP interrupts a breakpoint-continuation derivation (its list is discarded: EMPTY, never stored), the enumerating walk stops at once instead of visiting every remaining odometer position only to refuse it. Removes pure waste (Hinata h102: 268M refused visits, ~80% of the game's derivation odometer); it moves the priced meter (the refused visits were billed as kOdoVisit), hence a per-job slot for its A/B. DEFAULT ON (orchard-walk-cost 2026-12-28)
     WK_SILVERBLADE_ORDER,     // MTG_WK_SILVERBLADE_ORDER  WhiteKnights Q121/Q123: conditional Silverblade slot and ready-creature tie. DEFAULT OFF until paired validation
+    CMC_BURN_ORDER,          // MTG_CMC_BURN_ORDER  CMC Burn: USER-approved nine-name order, including opaque Throes/Blast sets. DEFAULT ON after neutral 1000/500 paired check
     COUNT
 };
 
@@ -2524,6 +2525,7 @@ inline const char* Name(int slot)
         "MTG_SPSX_SCRY_FOLD",
         "MTG_BP_PRICED_STOP_WALK",
         "MTG_WK_SILVERBLADE_ORDER",
+        "MTG_CMC_BURN_ORDER",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

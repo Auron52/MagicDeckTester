@@ -19884,6 +19884,50 @@ bool BurnProvider::PreferHoldLandDrop(const GameState& s, int controller) const
     return lands >= kBankThreshold;
 }
 
+// ---- CmcBurnProvider: complete USER-reviewed order (2026-12-29) -------------------------------------
+static bool CmcBurnOrderEnabled()
+{
+    static const bool on = EnvOn("MTG_CMC_BURN_ORDER", true);  // USER-approved; 1000/500 paired turns tied
+    return heurarm::Flag(heurarm::CMC_BURN_ORDER, on);
+}
+
+int CmcBurnProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    if (!CmcBurnOrderEnabled()) { return DeckProvider::CastOrderRank(s, def); }
+    const std::string& name = def.card.m_name;
+    if (name == "Calibrated Blast")          { return 1; }
+    if (name == "Throes of Chaos")           { return 2; }
+    if (name == "Kaboom!")                   { return 3; }
+    if (name == "Blast of Genius")           { return 4; }
+    if (name == "Shadow of Mortality")       { return 5; }
+    if (name == "Draco")                     { return 6; }
+    if (name == "Earthquake Dragon")         { return 7; }
+    if (name == "Autochthon Wurm")           { return 8; }
+    if (name == "Emrakul, the Aeons Torn")   { return 9; }
+    return 100 + DeckProvider::CastOrderRank(s, def);
+}
+
+const char* CmcBurnProvider::CastOrderTierName(int rank) const
+{
+    if (!CmcBurnOrderEnabled()) { return DeckProvider::CastOrderTierName(rank); }
+    switch (rank)
+    {
+    case 1: return "CALIBRATED BLAST";
+    case 2: return "THROES OF CHAOS";
+    case 3: return "KABOOM!";
+    case 4: return "BLAST OF GENIUS";
+    case 5: return "SHADOW OF MORTALITY";
+    case 6: return "DRACO";
+    case 7: return "EARTHQUAKE DRAGON";
+    case 8: return "AUTOCHTHON WURM";
+    case 9: return "EMRAKUL";
+    default: return nullptr;
+    }
+}
+
+bool CmcBurnProvider::CastOrderTotalByName() const { return CmcBurnOrderEnabled(); }
+bool CmcBurnProvider::OrderOpaqueCastsByRank() const { return CmcBurnOrderEnabled(); }
+
 // ---- BurnProvider: THE USER'S CAST ORDER + MAIN-2 RULE (2026-10-14) ---------------------------------
 //
 // USER, verbatim: "The burn order seems reasonable, though I wouldn't cast any spell but Light Up the
