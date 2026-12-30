@@ -490,7 +490,10 @@ TEST_CASE("PD cast order: the USER's order -- Tamanoa + Zenith, other creatures,
                                              "Rolling Earthquake", "Pyrohemia" };
     for (std::size_t i = 1; i < order.size(); ++i)
     { CHECK_MESSAGE(rank(order[i - 1]) < rank(order[i]), order[i - 1], " before ", order[i]); }
-    CHECK(rank("Green Sun's Zenith") == rank("Tamanoa"));
+    // The reviewed order places Zenith for Tamanoa immediately after a
+    // Tamanoa cast, before the drain creatures.
+    CHECK(rank("Tamanoa") < rank("Green Sun's Zenith"));
+    CHECK(rank("Green Sun's Zenith") < rank(kVitoW));
     CHECK(rank("Purity") == rank("Tamanoa"));
     CHECK(rank(kVitoW) == rank(kDinaW));
     CHECK(rank("Bilbo, Birthday Celebrant") == rank(kRhoxW));
