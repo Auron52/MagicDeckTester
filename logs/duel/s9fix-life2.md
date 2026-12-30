@@ -25,7 +25,7 @@ Note on the flag name: the s8fix-life lever is `MTG_LIFE_TWIN_TIE` (DEFAULT ON) 
 | 3 pass root, T1 Forest | FIXED (same root cause as item 1) | as item 1; the FSLineWin inclusive cut and the item 4 hold then reach the Forest twin | as item 1 |
 | 4 Sink into Stupor land face | FIXED | the life-twin HOLD: an in-horizon win that spent life is held for its cheaper twins | tie order's completeness, ON (`MTG_LIFE_TWIN_HOLD`) |
 | 5 Grove upkeep {1} off the Wild Growth land | FIXED | the upkeep payment spares a land Aura's host when a dominated plain land can pay | payment dominance, ON (`MTG_UPKEEP_SPARE_AURA_HOST`) |
-| 6 Exploration extra drop, untapped Temple Garden | see item 6 | | |
+| 6 Exploration extra drop, untapped Temple Garden | analysed; mechanism narrowed to two candidates, not fixed | diagnostic only (`MTG_LIFE_TWIN_TRACE` prints the shock pin, the fetch target and `t_land_life`) | - |
 | 7 two Grove tutors for the same card | analysed, not changed | proposal below | |
 | 8 Cyclone T1 Steam Vents | analysed: not a twin, no option was missing | none | |
 
@@ -210,6 +210,47 @@ the same (EE at 19, not 16).
 main 1, and no `ABILITY Wooded Foothills` before Opalescence. `MTG_UPKEEP_SPARE_AURA_HOST=0` restores set9.
 
 **Test.** `test/unit/test_duel_lifetwin.cpp`, "upkeep {1} spares a land Aura's host ...".
+
+## Item 6: Exploration's extra drop, Temple Garden untapped with nothing cast after it (analysed, NOT fixed)
+
+S9__Merfolk__EE__02 seq 53 (r4, B = EE main 1, life 9; board Temple Garden x2, Forest, Wild Growth x2, Presence,
+Parallax Wave, Utopia Sprawl, Exploration; hand Opalescence, Temple Garden, Wooded Foothills). Windswept Heath was this
+turn's first drop (seq 44, cracked at seq 49); Exploration's extra drop is the last one. Presence drew the Foothills at
+seq 51, and the re-solve played Temple Garden untapped (9 -> 7) with nothing cast after it.
+
+Replay r3 (set9 binary, `MTG_TRACE_SOLVE=1 MTG_TRACE_SOLVE_TURN=4 MTG_TRACE_SOLVE_BOARD=1`,
+`build/scratch/s9fix-life2/r3/`, stopped once the window was logged) shows the re-solve's top level, 12 candidates:
+
+    <pass>  land:Temple Garden            + 3 variants with a Parallax Wave activation
+    <pass>  land:Wooded Foothills         + 3 variants with a Parallax Wave activation
+    <pass>  land:(none)                   + 3 variants with a Parallax Wave activation
+    sub_depth 0: every row win=16, the same leaf (the no-land rows one leaf point apart); sub_depth 1: every row T6
+    -> COMMITTED <pass> land:Temple Garden
+
+**What is established.** Only ONE Temple Garden entry per group was scored, so the shock's pay / tapped pair had been
+reduced to one entry before the ranking; the land-less pass and the Foothills rows tied it exactly. The twin key cannot
+pair the land-less pass with a land drop (`L0` vs `L1`: "whether a land is dropped at all" is a different play by
+design), so the only twin the order could use was the Foothills drop.
+
+**What is not.** The trace does not print the shock pin or the life spent, and the replay budget is spent. Two
+mechanisms fit everything seen:
+1. The duel land-timing model was live (`duelhook::t_land_life`): both pins were enumerated and `DuelLandTimingFold`
+   kept only the TAPPED one (no drop stays open after this land, so the fold's extra-drop exemption does not apply). Then
+   the search scored a tapped Temple Garden (0 life, so no twin order against the held Foothills), and the executor's
+   drop paid 2 life: an executor / search mismatch on the pin.
+2. The model was NOT live in this mid-turn re-solve: no pins (`LandShockPayPinned` needs `t_land_life`), the Temple
+   Garden took the engine's always-pay rule in the search as in the executor, and the Foothills took the non-duel
+   crack-on-play (into a paid Temple Garden: 3 life, which the twin order correctly ranks BELOW the 2-life shock).
+The first is a correctness bug in the pin's execution; the second is the timing model missing from a re-solve. Either
+fix belongs outside this group's tie-order scope, and picking one blind would be a guess.
+
+**What I added.** `MTG_LIFE_TWIN_TRACE`'s SolveWithLookahead line prints each record's `rad` (the shock pin), `fetch`
+(the crack target) and `land_life` (`t_land_life`), so one traced run on the combined build settles it:
+S9__Merfolk__EE__02, round 4, B main 1, `MTG_LIFE_TWIN_TRACE=1 MTG_DUEL_STOP_AFTER_ROUND=4`, the `[life-twin] swl T4`
+lines whose land is Temple Garden. `land_life=0` -> mechanism 2; `rad=0` with the game then paying 2 -> mechanism 1.
+
+**USER ruling it touches.** The play is exactly what the ruling forbids ("the damage should be taken exactly when we need
+to take it to play our spells"). No question for the USER: it is a defect either way.
 
 ## Item 7: two Sterling Grove tutors for the same Enchanted Evening (analysed, NOT changed)
 

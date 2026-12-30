@@ -151285,11 +151285,12 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             {
                 const lifetwin::RootCost tc = twin_cost(plan, own_after, root_drops, root_casts, root_dug);
                 const lifetwin::RootCost tb = twin_cost(pass_best, pass_best_own, pass_best_drops, pass_best_casts, pass_best_dug);
-                std::fprintf(stderr, "[life-twin] swl T%d sub=%d win=%d cand{land=%s own=%d lost=%d casts=%d drops=%d dug=%d key=%s} "
-                             "best{land=%s own=%d lost=%d casts=%d drops=%d dug=%d key=%s} tb=%lld/%lld order=%d better=%d\n",
-                             state.turn_number, sub_depth, win_turn, plan.land_to_play.c_str(), own_after, tc.life_lost, tc.casts,
+                std::fprintf(stderr, "[life-twin] swl T%d sub=%d win=%d land_life=%d cand{land=%s rad=%d fetch=%s own=%d lost=%d casts=%d drops=%d dug=%d key=%s} "
+                             "best{land=%s rad=%d fetch=%s own=%d lost=%d casts=%d drops=%d dug=%d key=%s} tb=%lld/%lld order=%d better=%d\n",
+                             state.turn_number, sub_depth, win_turn, duelhook::t_land_life ? 1 : 0, plan.land_to_play.c_str(),
+                             plan.rad_mode, plan.fetch_target.c_str(), own_after, tc.life_lost, tc.casts,
                              tc.drops ? 1 : 0, root_dug, lifetwin::SpellsKeyText(plan, state).c_str(),
-                             pass_best.land_to_play.c_str(), pass_best_own, tb.life_lost, tb.casts, tb.drops ? 1 : 0,
+                             pass_best.land_to_play.c_str(), pass_best.rad_mode, pass_best.fetch_target.c_str(), pass_best_own, tb.life_lost, tb.casts, tb.drops ? 1 : 0,
                              pass_best_dug, lifetwin::SpellsKeyText(pass_best, state).c_str(), leaf_tb, pass_best_tb,
                              twin_order(), better ? 1 : 0);
             }
