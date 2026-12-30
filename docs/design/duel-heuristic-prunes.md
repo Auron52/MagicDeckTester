@@ -300,3 +300,25 @@ So the main opponent input is **per CARD**, not per deck:
   depends on that axis switches off for the matchup.
 * **Deck declarations become rare:** only for what no single card shows, e.g. a deck whose overall plan is discard, or a
   combined count across several cards. They combine with the card tags as a union.
+
+**USER on how far a punisher lowers the threshold, verbatim:** *"It's a tricky decision how much it reduces our threshold
+because it does depend a bit on the future. We need to be a bit cautious with the minimum because sometimes these effects
+are really punishing. That said, if not playing the land stops us from advancing our gameplan at all and the opponent can
+advance theirs we probably are misplaying."*
+
+This replaces the fixed "lower T by 1 per punisher" default. The punisher case becomes a **stall test**, not a number:
+* **A punisher only OPENS the hold option.** The prune is lifted, so the search can consider not playing the land; it
+  never forces a hold. Whether holding pays depends on the future, which is what the search and its sampled worlds
+  weigh. The opening floor is set low (cautious), because a punisher can be very costly.
+* **Stall test: the prune stays, and the land is played, when holding it would stall us.** That is, all of these hold:
+  * without the land drop we have no meaningful play this turn;
+  * without it we also have none next turn, counted from our known hand and current mana (likely draws are not counted);
+  * the opponent can still advance: it has a clock on board, or mana and cards to develop.
+  Generic definition of a "meaningful play": casting or activating any nonland card of ours that the deck's
+  cast order does not rank as filler. It reads only our hand, our mana and the public board, so the test can sit in the
+  shared category.
+* **Example, Burgeoning:** with a castable two-drop in hand at two lands, holding the third land is open to the search.
+  With nothing castable unless the land goes down, and an opponent attacking, the land goes down and the hold line is
+  pruned.
+* Each punisher tag may tighten the test, e.g. The Rack counts how far below its threshold a land drop would put our
+  hand. Those per-tag details are part of the card tag and come with fixtures.
