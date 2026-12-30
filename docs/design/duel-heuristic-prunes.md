@@ -469,3 +469,14 @@ turn."*
   a sound route: bait Remand with a lesser spell (or cast two spells in a turn) before the key one. The duel search
   samples Cyclone's hidden hand from its deck, so it should find this when it values Remand being spent; agent reviews
   of EE vs Cyclone check that EE does not lead with its most important spell into open Remand mana when a bait exists.
+* USER refinement, verbatim: *"Maybe that is the play, but the opponent might forsee that. It isn't worth playing
+  something near useless to try to draw a counter unless you can also cast your important spell. Also, we should note
+  when the opponent is tapped out and take advantage. (if they don't have Force of Will or equivalent anyway)"*
+  * A bait spell is worth casting only in the SAME turn as the important spell (bait + key in one turn, i.e. route 2).
+    A near-useless spell cast alone to fish for a counter is a misplay: the opponent can just let it resolve.
+  * Our duel opponent model must let the opponent decline to counter a bait (it does: the opponent searches its own
+    responses), so the search should not overvalue lone baits.
+  * Tapped-out windows: when the opponent cannot pay for its counters (no untapped mana for Remand), that is the turn to
+    cast the important spell, unless it may hold a free counter (Force of Will or equivalent: per-card tag `free_counter`).
+  * Review checks: EE casting a near-useless spell alone into open Remand mana; EE NOT casting its key spell into a
+    tapped-out Cyclone.
