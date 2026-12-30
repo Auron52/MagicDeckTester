@@ -48,3 +48,10 @@ The USER proposed the Wild Growth → Utopia Sprawl → Sol Ring ordering on
 2026-12-30. It also follows the earlier Bruna and Fungus land-Aura-before-
 Ring reasoning recorded in this repository. The USER approved the revised
 full Sea Creatures order on 2026-12-30; measurement remains.
+
+## Paired pilot (2026-12-30)
+
+With the full-order flag on versus off on identical seeds, 300 standard
+and 150 2HG games had **zero changed win turns**. Work was 1.0025x
+standard and 1.0045x 2HG; CPU was 0.9950x standard and 0.9858x 2HG.
+The disjoint 1,000-standard/500-2HG held-out check is running.

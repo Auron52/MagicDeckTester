@@ -44,3 +44,13 @@ and measure paired standard and 2HG play with exact slower-game replays.
 ## Current-list name audit (2026-12-29)
 
 The current main-deck land names covered by the land-drop row are **Simic Growth Chamber**, **Island**, **Breeding Pool**, **Forest**, **Windswept Heath**, and **Polluted Delta**. The land drop, fetch activation, and Growth Chamber bounce remain separate actions under the existing deck rules.
+
+## Paired pilot (2026-12-30)
+
+With the approved order on versus off on identical seeds, 300 standard
+games had 11 earlier and 7 later wins, saving four net turns. The 150
+2HG games had 5 earlier and 1 later wins, saving six net turns. Work and
+CPU ratios (on/off) were 0.9529/0.9939 in standard and 1.0503/1.0311
+in 2HG. The eight slower games are undergoing higher-budget replay; the
+disjoint 1,000-standard/500-2HG held-out check is running. Keep the
+trial default off until those results are inspected.
