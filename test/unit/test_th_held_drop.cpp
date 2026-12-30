@@ -11,6 +11,7 @@
 #include "ai/AIEngine.h"
 #include "ai/DecisionProviders.h"
 #include "ai/HeuristicArm.h"
+#include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/EffectHandler.h"
 #include "core/GameSetup.h"
@@ -178,6 +179,31 @@ TEST_CASE("LandDropAfterDrawEngine: a payable Throes also holds the land drop")
 
     s.battlefield[0].tapped = true;
     CHECK_FALSE(ThProv().LandDropAfterDrawEngine(s, 0));
+}
+
+TEST_CASE("Treasure Hunt reviewed cast arm orders opaque hand casts after Land's Edge")
+{
+    EnsureCardsThd();
+    GameState s = BoardA2(18, kSixIslands);
+    TurnSolver::Plan p;
+    for (const char* name : { "Throes of Chaos", kTH, kLE })
+    {
+        const CardDefinition& d = DefThd(name);
+        Action a;
+        a.kind = Action::Kind::CastFromHand;
+        a.card_name = name;
+        a.def = &d;
+        a.cost = d.card.m_mana_cost;
+        p.actions.push_back(a);
+    }
+    const std::int8_t old = heurarm::t_arm[heurarm::TH_CAST_ORDER];
+    struct Restore { std::int8_t old; ~Restore() { heurarm::t_arm[heurarm::TH_CAST_ORDER] = old; } } restore{old};
+    heurarm::t_arm[heurarm::TH_CAST_ORDER] = 0;
+    CHECK_FALSE(ThProv().OrderOpaqueCastsByRank());
+    heurarm::t_arm[heurarm::TH_CAST_ORDER] = 1;
+    CHECK(ThProv().OrderOpaqueCastsByRank());
+    const std::vector<std::string> expected = { kLE, kTH, "Throes of Chaos" };
+    CHECK(TurnSolver::PlanCastOrderNames(s, p) == expected);
 }
 
 TEST_CASE("d0 one applier: the drop held for Treasure Hunt is played that main when Treasure Hunt is not cast")
