@@ -227,4 +227,6 @@ Proposed generalisation of the EE land-drop prune (not built):
 * **Validation:** a held-out duel A/B on the decks that opt in, a DPE / large-budget check that the removed lines are not
   the best ones, and the USER's agreement for each deck's `T` and each punisher adjustment.
 * **Priority:** after the small set lands. The punisher cases mostly concern the new control decks (8 Rack, Discard
-  Land Destruction, Delver Counterspell). None of the small-set decks has a land-punisher in its list.
+  Land Destruction, Delver Counterspell). In the small set, the only near-cases are Midrange Burn's Price of Progress,
+  which punishes our nonbasic land count (a WHICH-land question, already covered by the basics-first fetch ruling and
+  the search) and Cyclone's Remand (the weak counterspell-bluff case).
