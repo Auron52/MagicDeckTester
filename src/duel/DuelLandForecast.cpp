@@ -62,7 +62,7 @@ bool FcAddCfOn()
 // graveyard (no kZoneGraveyard stamp, the only route by which it would see one). ForecastAlt plays every removal to the
 // graveyard already (FillForecast), so the folded game is the convention the alternatives use. The game played is the
 // graveyard one (dest 0 / 4); a removal to the hand or the library keeps its own key.
-bool CfZoneFoldOn() { static const bool v = EnvOn("MTG_DUEL_CF_ZONE_FOLD", true); return v; }   // DEFAULT ON; =0 disables
+bool CfZoneFoldOn() { static const bool v = EnvOn("MTG_DUEL_CF_ZONE_FOLD", true); return heurarm::Flag(heurarm::DUEL_CF_ZONE_FOLD, v); }   // per job (int13h)   // DEFAULT ON; =0 disables
 bool ForecastZoneBlind(const GameState& st0)
 {
     if (st0.deck_gy_readers != 0 || (st0.duel_send_zones & kZoneGraveyard) != 0) { return false; }
@@ -108,7 +108,7 @@ bool FcAddCfChargeOn()
 // it. DEFAULT ON; =0 restores the read before it (a line that killed a mana creature read ForecastAlt / the forecast):
 // MakeForecast then records no start_mana, so nothing below differs. Cost: one lazy forecast game per distinct removed
 // set a lookahead line reaches (as for lands); a duel whose lookahead never kills a mana creature plays none.
-bool FcManaCfOn() { static const bool v = EnvOn("MTG_DUEL_FC_MANA_CF", true); return v; }
+bool FcManaCfOn() { static const bool v = EnvOn("MTG_DUEL_FC_MANA_CF", true); return heurarm::Flag(heurarm::DUEL_FC_MANA_CF, v); }   // per job (int13h)
 
 // FCOST R1 (DuelChannel.h ChargeForecastCf). DEFAULT OFF: a play change (a binding budget stops a line's later waves
 // once it has paid for the counterfactual games it read); adoption is the USER's after a held-out A/B. Per job (heurarm

@@ -1234,6 +1234,9 @@ enum Slot : int
     SWL_SPARE_INSTANT_TIE,    // MTG_SWL_SPARE_INSTANT_TIE  tiefix (S9__EE__MBurn__01 r2 B main 2, Fireblast for both Mountains on a flat no-win tie): at a duel side's SolveWithLookahead ROOT (main 2, the K = 1 fallback; never a rollout), between candidates equal on every scored key (win turn, own death, graded leaf, life twin, dropped cast) the one whose plan is the other's plus one or more instant casts ranks second, ahead of plan.value. ORDER among exact ties only. DEFAULT ON; =0 -> plan.value decides
     DUEL_FC_ADD_BLIND,        // MTG_DUEL_FC_ADD_BLIND  addcf-bound (logs/duel/addcf-bound.md): a SOUND FOLD of the addition counterfactual (MTG_DUEL_FC_ADD_CF) -- an added permanent the forecast side provably cannot see (its projection is vanilla and duel_add_inert, and the forecast side's whole list is on the reviewed blind list with no type-static source on its board: duel::FcAddInert / FcAddBlindPremise) is dropped from the set, so it reads the game it would read without it (the plain forecast when nothing else is in the set). DEFAULT ON; =0 -> every eligible addition replayed (the identity check's control arm). Read on the SEARCHING side's thread
     DUEL_FC_ADD_CF_CHARGE,    // MTG_DUEL_FC_ADD_CF_CHARGE  addcf-bound: a RE-PRICE (inert at an unlimited budget) -- a lookahead read of a counterfactual whose set holds an addition is charged to the reading decision's budget at the game's units, once per decision and game (FCOST R1's machinery, ChargeForecastCf), even with MTG_FCAST_CF_CHARGE off. DEFAULT OFF until its A/B and the USER's call. Read on the SEARCHING side's thread
+    DUEL_FC_MANA_CF,          // MTG_DUEL_FC_MANA_CF  per-job slot (int13h, the cost-gate panel's arm): the mana-creature counterfactual (DuelLandForecast.cpp FcManaCfOn). DEFAULT ON (unchanged); =0 -> no start_mana recorded
+    SWEEP_AXIS_ENGINE_GATE,   // MTG_SWEEP_AXIS_ENGINE_GATE  per-job slot (int13h, the cost-gate panel's arm): the sweep-anyway axis' engine gate (TurnSolver.cpp), a sound identity fold. DEFAULT ON (unchanged)
+    DUEL_CF_ZONE_FOLD,        // MTG_DUEL_CF_ZONE_FOLD  per-job slot (int13h, the cost-gate panel's arm): s9slow-cyc's graveyard/exile key fold of the counterfactual (DuelLandForecast.cpp CfZoneFoldOn), a sound identity fold. DEFAULT ON (unchanged)
     COUNT
 };
 
@@ -2412,6 +2415,9 @@ inline const char* Name(int slot)
         "MTG_SWL_SPARE_INSTANT_TIE",
         "MTG_DUEL_FC_ADD_BLIND",
         "MTG_DUEL_FC_ADD_CF_CHARGE",
+        "MTG_DUEL_FC_MANA_CF",
+        "MTG_SWEEP_AXIS_ENGINE_GATE",
+        "MTG_DUEL_CF_ZONE_FOLD",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

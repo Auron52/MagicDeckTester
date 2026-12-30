@@ -115404,7 +115404,8 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         // scoring searches). The gate is a sound identity fold: an engine on the battlefield (any controller: a
         // control change could hand it to us) or anywhere in our own reachable cards keeps the axis exactly as before.
         bool live = state.dmg_events_armed;
-        static const bool s_engine_gate = EnvOn("MTG_SWEEP_AXIS_ENGINE_GATE", true);
+        static const bool s_engine_gate_env = EnvOn("MTG_SWEEP_AXIS_ENGINE_GATE", true);
+        const bool s_engine_gate = heurarm::Flag(heurarm::SWEEP_AXIS_ENGINE_GATE, s_engine_gate_env);   // per job (int13h)
         if (live && s_engine_gate)
         {
             auto engine = [](const Card& c)
