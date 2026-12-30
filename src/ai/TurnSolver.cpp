@@ -7900,6 +7900,7 @@ static std::vector<int> FadeExileAdmittedTargets(const GameState& state, int ctr
 static_assert(static_cast<int>(PermAbilityMode::FadeExileCreature) < 64, "PermAbilityMode availability bits are a uint64");
 static_assert(static_cast<int>(PermAbilityMode::HideawayPlay) < 64, "PermAbilityMode availability bits are a uint64");
 static_assert(static_cast<int>(PermAbilityMode::PayLifeDraw) < 64, "PermAbilityMode availability bits are a uint64");
+static_assert(static_cast<int>(PermAbilityMode::PayLifeDamage) < 64, "PermAbilityMode availability bits are a uint64");
 
 static bool SelfBounceOffered(const GameState& state, const CardDefinition& def)
 {
@@ -8142,6 +8143,8 @@ static std::uint64_t BpAvailablePermAbilityModes(const GameState& state, const P
     // Griselbrand: the out-of-band block's condition, mirrored (PayLifeDrawLive). No mana, no {T}.
     if (sd.params.pay_life_draw_life > 0 && PayLifeDrawLive(state, ctrl, sd))
     { bits |= 1ull << static_cast<int>(PermAbilityMode::PayLifeDraw); }
+    if (HumanReservoirManualActivationOn() && sd.params.pay_life_damage > 0 && lifechange::CanPay(state, ctrl, sd.params.pay_life_damage))
+    { bits |= 1ull << static_cast<int>(PermAbilityMode::PayLifeDamage); }
     // Walking Ballista's counter ping and the Heliod loop: the out-of-band blocks' conditions, mirrored
     // (the shared CollectCounterPingOffers / PingLoopLiveNow). See CollectActions, "WALKING BALLISTA".
     if (sd.params.remove_counter_ping_damage > 0)
@@ -39773,7 +39776,8 @@ enum : uint64_t {
     // Griselbrand (Wild Pair B2): his pay-life draw is LIVE (PayLifeDrawLive). A Griselbrand CAST this main (no {T}: legal
     // while summoning-sick), or a mid-plan gain that lifts life past the cost (Arbiter of Knollridge's enter trigger),
     // makes it newly activatable, which opens site 9 so the same main can draw seven.
-    kActPayLifeDraw = 235
+    kActPayLifeDraw = 235,
+    kActPayLifeDamage = 236
 };
 inline uint64_t ActKey(int m_number, uint64_t ability)
 { return (static_cast<uint64_t>(static_cast<uint32_t>(m_number)) << 8) | ability; }
@@ -40145,6 +40149,8 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
     { out.push_back(ActKey(num, kActFadeExile)); }
     // Griselbrand: presence-only (no mana; PayLifeDrawLive is the whole gate). OUT-OF-BAND slot.
     if (pp.pay_life_draw_life > 0 && PayLifeDrawLive(state, ctrl, *d)) { out.push_back(ActKey(num, kActPayLifeDraw)); }
+    if (HumanReservoirManualActivationOn() && pp.pay_life_damage > 0 && lifechange::CanPay(state, ctrl, pp.pay_life_damage))
+    { out.push_back(ActKey(num, kActPayLifeDamage)); }
 
     // Lavamancer may gain fuel when the plan's earlier spells resolve. The graveyard signature
     // makes newly available fuel pairs visible even when an older pair was already available.
@@ -60582,6 +60588,26 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 actions.push_back(std::move(a));
             }
 
+            // Reservoir's human activation is an explicit plan action, never an automatic cast rider.
+            // Autonomous play retains its existing lethal finish; the human legal set includes
+            // nonlethal and exactly-payable activations, without a mana or tap cost.
+            if (HumanReservoirManualActivationOn() && sd->params.pay_life_damage > 0
+                && lifechange::CanPay(state, state.active_player_index, sd->params.pay_life_damage))
+            {
+                Action a;
+                a.kind = Action::Kind::ActivatePermAbility;
+                a.card_name = src.card.m_name;
+                a.def = sd;
+                a.hand_index = -1;
+                a.sac_source_id = src.card.m_number;
+                a.ability_mode = Action::AbilityMode::PayLifeDamage;
+                a.chosen_x = 1;
+                a.cost = ManaCost{};
+                a.eval = 0;
+                a.is_noncreature = true;
+                actions.push_back(std::move(a));
+            }
+
             // ---- Khalni Heart Expedition: "Remove three quest counters from this enchantment and
             // sacrifice it: Search your library for up to two basic land cards, put them onto the
             // battlefield tapped, then shuffle." (PermAbilityMode::QuestSacLandSearch; core/LandSearch.h)
@@ -69340,6 +69366,7 @@ namespace shapestats
             case PermAbilityMode::ScepterCast:    return "scepterCast";
             case PermAbilityMode::HideawayPlay:   return "hideawayPlay";
             case PermAbilityMode::PayLifeDraw:    return "payLifeDraw";
+            case PermAbilityMode::PayLifeDamage:  return "payLifeDamage";
             case PermAbilityMode::SacDraw:        return "sacDraw";
             case PermAbilityMode::SelfBounce:     return "selfBounce";
             case PermAbilityMode::Drain:          return "drain";

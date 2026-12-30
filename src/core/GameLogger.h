@@ -1789,6 +1789,12 @@ inline bool SpellCopyIdOn()
 inline bool g_play_legacy_single_damage_step = false;
 inline bool CombatDamageStepsOn() { return !g_play_legacy_single_damage_step; }
 
+// Old Cipher recordings ended with Reservoir's implicit lethal activation. Preserve
+// that recorded action only during replay; fresh human games require a board action.
+inline bool g_play_legacy_reservoir_auto_fire = false;
+inline bool HumanReservoirManualActivationOn()
+{ return HumanPlayActive() && !g_play_legacy_reservoir_auto_fire; }
+
 // FORBIDDEN ORCHARD'S TAP TRIGGER (Coin Flip admission, 2026-12-08): "Whenever you tap this land for mana, target
 // opponent creates a 1/1 colorless Spirit." Before that correction the engine made the Spirit on the Orchard's entry
 // and again at each of its controller's turn starts, whether or not it was ever tapped -- the design's "tap every

@@ -467,6 +467,8 @@ enum class PermAbilityMode
     // source per main; a repeat is reached through the hand-entry breakpoint (site 10) the draw arms, the
     // ActivatedDig shape. Appended LAST (plan signatures, ActKey slots).
     PayLifeDraw,
+    // Pay N life: this permanent deals N damage to any target (Aetherflux Reservoir).
+    PayLifeDamage,
 };
 // Is `m` one of the two morph turn-face-up modes?
 inline bool IsTurnFaceUpMode(PermAbilityMode m)
@@ -511,7 +513,8 @@ inline bool PermAbilityTaps(PermAbilityMode m)
         && m != PermAbilityMode::GrantAttackDespiteDefender   // Assault Formation: "{G}:" -- no {T}
         && m != PermAbilityMode::TurnFaceUp           // morph: a special action, no {T} (CR 702.37e)
         && m != PermAbilityMode::TurnFaceUpLate
-        && m != PermAbilityMode::PayLifeDraw;         // Griselbrand: "Pay 7 life:" -- no {T}
+        && m != PermAbilityMode::PayLifeDraw
+        && m != PermAbilityMode::PayLifeDamage;       // life costs have no {T}
     // SacLandSearch (Evolving Wilds / Myriad Landscape) is deliberately ABSENT: its cost has {T}.
     // SacLifePerCreature (Blighted Steppe) and TapLifegain (Wellwisher) are deliberately ABSENT --
     // this is an EXCLUSION list, so anything not named here taps, which is what both want. Adding

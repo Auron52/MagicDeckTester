@@ -9143,6 +9143,8 @@ inline int AscensionCopyTriggersAtCast(const GameState& state, const CardDefinit
 inline void ResolveCreatureCastTutorEmblem(GameState& state, int active);
 inline void FirePayLifeDamageIfLethal(GameState& state, int controller)
 {
+    // A human chooses when to activate, including nonlethal targets, on the board.
+    if (HumanReservoirManualActivationOn()) { return; }
     for (std::size_t i = 0; i < state.battlefield.size(); ++i)
     {
         const Permanent& p = state.battlefield[i];
@@ -9677,7 +9679,19 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
         }
     }
 
-    for (int gain : reservoir_gains) { GainLife(state, active, gain); }
+    for (int gain : reservoir_gains)
+    {
+        const int before = state.players[active].life;
+        const int gained_before = state.players[active].life_gained_this_turn;
+        GainLife(state, active, gain);
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "lifegain", "Aetherflux Reservoir: gain "
+                          + std::to_string(state.players[active].life_gained_this_turn - gained_before)
+                          + " life (" + std::to_string(before) + " → "
+                          + std::to_string(state.players[active].life) + ")");
+        }
+    }
     // "Pay 50 life: 50 damage to any target." Fired the moment it WINS -- the opponent's life is within the damage and we
     // survive the payment (CR 119.4 / 704.5a: at exactly 50 we would lose before it resolved) -- a proven win on the
     // spot, so the fold is sound. A non-lethal activation is never worth more than waiting: life carries over, and the
@@ -49162,6 +49176,12 @@ inline bool PermAbilitySourceLive(const GameState& state, int controller, int so
         { return false; }
         // Griselbrand: the life COST must be payable (and the suicide fold) -- checked before anything is paid, so a
         // stale plan (life spent since) is a clean no-op in both worlds.
+        if (mode == PermAbilityMode::PayLifeDamage)
+        {
+            const CardDefinition* rd = CardDatabase::Instance().LookupCached(p.card);
+            if (rd == nullptr || rd->params.pay_life_damage <= 0
+                || !lifechange::CanPay(state, controller, rd->params.pay_life_damage)) { return false; }
+        }
         if (mode == PermAbilityMode::PayLifeDraw)
         {
             const CardDefinition* gd = CardDatabase::Instance().LookupCached(p.card);
@@ -49552,6 +49572,7 @@ inline const char* PermAbilityLabel(PermAbilityMode mode)
         case PermAbilityMode::ScepterCast: return "cast a copy of the imprinted instant";
         case PermAbilityMode::HideawayPlay: return "play the hidden card free (creatures' total power 10+)";
         case PermAbilityMode::PayLifeDraw:  return "pay 7 life: draw seven cards";
+        case PermAbilityMode::PayLifeDamage: return "pay 50 life: deal 50 damage to any target";
         case PermAbilityMode::CounterPing:    return "remove a +1/+1 counter: 1 damage to any target";
         case PermAbilityMode::CounterDestroyArtEnch: return "remove a +1/+1 counter: destroy target artifact or enchantment";
         case PermAbilityMode::FadeExileCreature:     return "remove a fade counter: exile target creature";
@@ -49957,6 +49978,34 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
                               + std::to_string(d->params.pay_life_draw_count));
             }
             TrickDraw(state, controller, d->params.pay_life_draw_count);
+            break;
+        }
+        case PermAbilityMode::PayLifeDamage:
+        {
+            const int cost = d->params.pay_life_damage;
+            if (cost <= 0 || !lifechange::CanPay(state, controller, cost)) { break; }
+            // Choose the target BEFORE paying life (CR 602.2b). The shared chooser exposes
+            // both players and every legal creature/planeswalker, including our own.
+            int target = 0;
+            if (g_play_target_chooser != nullptr && !g_tap_speculating)
+            {
+                const std::vector<ChosenTarget> heuristic{{0, 1 - controller, 0}};
+                const auto got = (*g_play_target_chooser)(state, *d, controller, 1, cost, heuristic);
+                if (got.size() != 1) { break; }
+                if (got[0].kind == 0) { target = got[0].index == controller ? kAbilitySelfTarget : 0; }
+                else if (got[0].index >= 0 && got[0].index < static_cast<int>(state.battlefield.size()))
+                { target = state.battlefield[got[0].index].card.m_number; }
+                else { break; }
+            }
+            if (!lifechange::PayNoEvents(state, controller, cost)) { break; }
+            EmitPlayEvent(state.turn_number, "ability", src_name + ": paid " + std::to_string(cost) + " life");
+            // At exactly 50, the state-based loss precedes resolution unless we can't lose.
+            if (state.own_death_live && state.players[controller].life <= 0 && !PlayerCantLose(state, controller)) { break; }
+            if (DealPermanentAbilityDamage(state, controller, *d, cost, target, false))
+            {
+                EmitPlayEvent(state.turn_number, "damage", src_name + ": " + std::to_string(cost)
+                              + " damage to " + (target == 0 ? "the opponent" : target == kAbilitySelfTarget ? "you" : "the chosen permanent"));
+            }
             break;
         }
         case PermAbilityMode::TurnFaceUp:

@@ -2543,6 +2543,7 @@ function bfThumb(o) {   // battlefield entry {name, is_land, is_le, counters?}
     (eqDrag?`<span class="eqbadge" title="drag onto one of your creatures to equip it">⚔ drag${eqN?` ×${eqN}`:''}</span>`:'')+
     (feqN?`<span class="feqbadge" title="click ${esc(o.name)} to attach all ${feqN} free Equipment to it">⚔ +${feqN} free</span>`:'')+
     (o.ring_bearer?`<span class="pretapbadge" title="Ring-bearer; legendary">Ring</span>`:'')+
+    ((o.encoded||[]).length?`<span class="cipherbadge" title="Encoded: ${esc(o.encoded.join(', '))}" style="position:absolute;left:2px;bottom:32px;background:#25475e;color:#fff;border-radius:3px;padding:1px 3px;font-size:11px">Encoded ×${o.encoded.length}</span>`:'')+
     (o.tapped?`<span class="tapbadge" title="tapped">⤵</span>`:'')+
     // SUMMONING SICK (USER 2026-11-04): entered this turn and cannot attack -- the board said nothing, so a
     // sacrifice of six identical Apostles could not tell the attack-ready ones apart.
@@ -2557,7 +2558,7 @@ function bfThumb(o) {   // battlefield entry {name, is_land, is_le, counters?}
     // creature's CURRENT power/toughness (counters, pumps, lords, Auras, Equipment included).
     (o.yield!=null?`<span class="yieldbadge" title="taps for ${o.yield} mana right now" style="position:absolute;left:2px;top:2px;background:#225;color:#fff;border-radius:3px;padding:0 3px;font-size:11px">◆${o.yield}</span>`:'')+
     (o.power!=null?`<span class="ptbadge" title="current power/toughness" style="position:absolute;right:2px;bottom:16px;background:#222;color:#fff;border-radius:3px;padding:0 3px;font-size:11px">${o.power}/${o.toughness}</span>`:'')+
-    `<em>${o.face_down?'▽ ':''}${esc(o.name)}${o.face_down?' <span style="color:var(--muted)">(face down)</span>':''}${o.printed?`<i class="printedname">${esc(o.printed)}</i>`:''}</em></span>`;
+    `<em>${o.face_down?'▽ ':''}${esc(o.name)}${o.face_down?' <span style="color:var(--muted)">(face down)</span>':''}${o.printed?`<i class="printedname">${esc(o.printed)}</i>`:''}${(o.encoded||[]).map(n=>`<i class="printedname">Encoded: ${esc(n)}</i>`).join('')}</em></span>`;
 }
 function plannedThumb(entry, planIdx, ord) {   // a card that is part of THIS turn's plan
   const src = entry.kind==='vial'    ? `<span class="srcbadge vial" title="deployed via Aether Vial (free)">⚡</span>`
@@ -3866,6 +3867,8 @@ function computeDiff() {
   if (drew>0) out.push({cls:'draw',text:drew+' off library'});
   const oppd=(a.opponent.life||0)-(b.opponent.life||0);
   if (oppd>0) out.push({cls:'opp',text:'opp −'+oppd+' life'});
+  const lifeDelta=b.me.life-a.me.life;
+  if (lifeDelta) out.push({cls:lifeDelta>0?'add':'gy',text:'you '+(lifeDelta>0?'+':'−')+Math.abs(lifeDelta)+' life'});
   return out.length?out:null;
 }
 
@@ -6805,6 +6808,14 @@ function promptPanelHtml(d, dec){
       `<button id="decconfirm" class="primary" ${n<=max?'':'disabled'}>${n?`Pull from ${n}`:'No pull (rest of chain)'}</button></div>`;
   }
   if (d.loyalty){
+    // Cipher's optional encode is a choice, not a targeted effect: shroud/hexproof
+    // don't restrict the creature list. An empty selection declines the encoding.
+    if (/^encoded with /.test(d.loyalty)) {
+      return `<h3>Encode ${esc(d.source||'this spell')}?</h3>`+
+        `<div class="sub">Choose a creature you control on the board. When it deals combat damage to a player, you may cast a copy of the encoded spell. Select nothing to put the card into your graveyard.</div>`+
+        `<div class="pbtns"><span class="pcount">${n} / 1 selected</span><span class="spacer"></span>`+
+        `<button id="decconfirm" class="primary">${n?'Encode on selected creature':'Do not encode'}</button></div>`;
+    }
     // "Either side of the table" is true of a loyalty ability (Bolas's +3 hits any noncreature
     // permanent) but FALSE of the other abilities that share this chooser -- a Saga chapter reads
     // "target creature YOU CONTROL", and Heliod's counter is own-only too. Word it off the legal set

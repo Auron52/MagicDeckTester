@@ -22406,7 +22406,7 @@
    "types": ["Artifact"],
    "subtypes": [],
    "keywords": [],
-   "oracle_text": "Whenever you cast a spell, you gain 1 life for each spell you've cast this turn.\nPay 50 life: This artifact deals 50 damage to any target. [The 50-damage ability is used as soon as it wins: more than 50 life and an opponent at 50 or less. It is not offered otherwise.]",
+   "oracle_text": "Whenever you cast a spell, you gain 1 life for each spell you've cast this turn.\nPay 50 life: This artifact deals 50 damage to any target. [Autonomous play uses the 50-damage ability as soon as it wins. Human play offers an explicit board activation whenever 50 life can be paid, with any legal target; paying down to zero loses before resolution unless the controller cannot lose.]",
    "template": "custom",
    "parameters": {"cast_lifegain_per_spell_this_turn": true, "pay_life_damage": 50}
   },

@@ -2749,7 +2749,10 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                           // (CR 119.4), which loses at the next state-based check (CR 704.5a) -- armed from the
                           // card's OWN param (the Stuffy Doll precedent). With it armed, Ancient Tomb's 2 damage
                           // per tap can kill us too.
-                          || d->params.pay_life_draw_life > 0))
+                          || d->params.pay_life_draw_life > 0
+                          // Human Reservoir activations may legally pay down to zero. The
+                          // resulting state-based loss must precede the damage resolving.
+                          || (HumanReservoirManualActivationOn() && d->params.pay_life_damage > 0)))
                 { return true; }
             }
             return false;

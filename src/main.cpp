@@ -352,6 +352,11 @@ static void JsonBattlefield(std::ostream& os, const GameState& s, int controller
         { os << ", \"imprinted_land\": "; JsonStr(os, rows[i].imprinted_land); }
         if (!rows[i].imprinted_card.empty())
         { os << ", \"imprinted_card\": "; JsonStr(os, rows[i].imprinted_card); }
+        std::vector<std::string> encoded;
+        for (const GameState::CipherLink& link : s.cipher_links)
+        { if (link.host_number == rows[i].num) { encoded.push_back(link.card.m_name.str()); } }
+        if (!encoded.empty())
+        { os << ", \"encoded\": "; JsonNameArray(os, encoded); }
         // Copy-entrant provenance (Sakashima's Protege): the row's `name` is the COPIED card
         // (that IS what the permanent is); `printed` names the card that was actually cast so
         // the viewer can badge it -- otherwise the copy is indistinguishable from a real one.
@@ -7803,6 +7808,7 @@ if (!log_dir.empty())
     // Same contract for the CR 510.4 two-step combat damage (CombatDamageStepsOn, GameLogger.h): a
     // reference without `combat_damage_steps` predates it and replays under --legacy-single-damage-step.
     if (CombatDamageStepsOn()) { out << ", \"combat_damage_steps\": 1"; }
+    if (HumanReservoirManualActivationOn()) { out << ", \"reservoir_manual_activation\": 1"; }
     // ...and for Forbidden Orchard's tap trigger (OrchardTapTriggerStampOn, GameLogger.h): a reference without
     // `orchard_tap_trigger` was played while the engine credited an Orchard's Spirits at entry and turn start; if it
     // fails to replay as recorded, the checker's fallback retries it under --legacy-orchard-turn-tap, which performs
@@ -14130,6 +14136,7 @@ int main(int argc, char* argv[])
         if (flag == "--legacy-human-fetch-hold") { g_play_legacy_human_fetch_hold = true; continue; } // replay references recorded under the human-play fetch hold (no fetch_on_play stamp; see LegacyHumanFetchHoldOn)
         if (flag == "--legacy-pain-pay")     { g_play_legacy_pain_pay = true; continue; }    // replay a reference recorded before the Prevent Damage pain deferral (value-less; see GameLogger.h)
         if (flag == "--legacy-single-damage-step") { g_play_legacy_single_damage_step = true; continue; } // replay a reference recorded before the CR 510.4 two-step combat damage (value-less; see GameLogger.h)
+        if (flag == "--legacy-reservoir-auto-fire") { g_play_legacy_reservoir_auto_fire = true; continue; }
         if (flag == "--legacy-orchard-turn-tap") { g_play_legacy_orchard_turn_tap = true; continue; } // replay a reference recorded before Forbidden Orchard's tap trigger (no orchard_tap_trigger stamp): tap each Orchard at main-1 start / on entry (value-less; see GameLogger.h)
         if (flag == "--legacy-cavern-type")  { g_play_legacy_cavern_type = true; continue; }  // replay a reference recorded before Cavern of Souls stored its chosen type (value-less; see GameLogger.h)
         if (flag == "--legacy-spell-copy")   { g_play_legacy_spell_copy = true; continue; }  // replay a reference recorded before the resolved-spell copy id (value-less; see GameLogger.h, Cyclone Q53)

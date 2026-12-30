@@ -777,6 +777,9 @@ add_executable(mtg-cantrips-test EXCLUDE_FROM_ALL
     test/unit/cantrips_main.cpp test/unit/test_cantrips.cpp test/unit/test_repeat_abort.cpp
     test/unit/test_bottom_via_discard.cpp)
 target_link_libraries(mtg-cantrips-test PRIVATE mtg-core doctest::doctest)
+add_executable(mtg-cipher-test EXCLUDE_FROM_ALL
+    test/unit/cantrips_main.cpp test/unit/test_cipher.cpp)
+target_link_libraries(mtg-cipher-test PRIVATE mtg-core doctest::doctest)
 
 # The test target has a large PCH and each concurrent GCC frontend consumed
 # over 1 GiB in measured parallel builds on a 23 GiB host (2026-11-30).

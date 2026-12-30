@@ -8,6 +8,7 @@
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
+#include "runner/GoldFishRunner.h"
 
 #include <string>
 #include <vector>
@@ -82,6 +83,133 @@ TEST_CASE("Aetherflux Reservoir gains per spell and kills only when the payment 
     CiCast(s, "Ponder");              // +4 = 54
     CHECK(s.players[0].life == 4);
     CHECK(s.players[1].life <= 0);
+}
+
+TEST_CASE("Human Cipher: Reservoir gains are visible and activation remains a choice")
+{
+    if (!HumanPlayActive()) { return; }   // run separately with MTG_HUMAN_PLAY=1
+    GameState s = CiState();
+    const int source = CiPut(s, "Aetherflux Reservoir");
+    Decklist deck;
+    deck.mainboard.push_back(CiCard("Aetherflux Reservoir"));
+    GoldFishRunner::StampDeckTraits(s, deck);
+    REQUIRE(s.own_death_live);
+    const int source_id = s.battlefield[source].card.m_number;
+    s.players[0].life = 50;
+    std::vector<PlayEvent> events;
+    struct Events
+    {
+        std::vector<PlayEvent>* old = g_play_event_sink;
+        explicit Events(std::vector<PlayEvent>& v) { g_play_event_sink = &v; }
+        ~Events() { g_play_event_sink = old; }
+    } bind(events);
+    CiCast(s, "Wild Growth");
+    CHECK(s.players[0].life == 51);
+    CHECK(s.players[1].life == 20);
+    REQUIRE(events.size() == 1);
+    CHECK(events[0].kind == "lifegain");
+    CHECK(events[0].text.find("Aetherflux Reservoir: gain 1 life") != std::string::npos);
+    CHECK_FALSE(PermAbilityTaps(PermAbilityMode::PayLifeDamage));
+    CHECK(PermAbilitySourceLive(s, 0, source_id, PermAbilityMode::PayLifeDamage, nullptr));
+
+    SUBCASE("explicit opponent activation pays once")
+    {
+        ApplyPermAbility(s, 0, source_id, PermAbilityMode::PayLifeDamage);
+        CHECK(s.players[0].life == 1);
+        CHECK(s.players[1].life == -30);
+        CHECK_FALSE(PermAbilitySourceLive(s, 0, source_id, PermAbilityMode::PayLifeDamage, nullptr));
+        ApplyPermAbility(s, 0, source_id, PermAbilityMode::PayLifeDamage);
+        CHECK(s.players[0].life == 1);
+        CHECK(s.players[1].life == -30);
+    }
+    SUBCASE("human may pay exactly 50 but loses before resolution")
+    {
+        s.players[0].life = 50;
+        CHECK(PermAbilitySourceLive(s, 0, source_id, PermAbilityMode::PayLifeDamage, nullptr));
+        ApplyPermAbility(s, 0, source_id, PermAbilityMode::PayLifeDamage);
+        CHECK(s.players[0].life == 0);
+        CHECK(s.players[1].life == 20);
+    }
+    SUBCASE("nonlethal activation is still available")
+    {
+        s.players[1].life = 100;
+        CHECK(PermAbilitySourceLive(s, 0, source_id, PermAbilityMode::PayLifeDamage, nullptr));
+        ApplyPermAbility(s, 0, source_id, PermAbilityMode::PayLifeDamage);
+        CHECK(s.players[0].life == 1);
+        CHECK(s.players[1].life == 50);
+    }
+    SUBCASE("prevented life gain is not reported as a gain")
+    {
+        s.players_cant_gain_life_this_turn = true;
+        CiCast(s, "Wild Growth");
+        CHECK(s.players[0].life == 51);
+        CHECK(events.back().text.find("gain 0 life") != std::string::npos);
+    }
+    SUBCASE("only legacy recordings retain the implicit lethal action")
+    {
+        struct Legacy
+        {
+            bool old = g_play_legacy_reservoir_auto_fire;
+            Legacy() { g_play_legacy_reservoir_auto_fire = true; }
+            ~Legacy() { g_play_legacy_reservoir_auto_fire = old; }
+        } legacy;
+        CHECK_FALSE(HumanReservoirManualActivationOn());
+        CiCast(s, "Wild Growth");
+        CHECK(s.players[0].life == 3);
+        CHECK(s.players[1].life <= 0);
+    }
+    SUBCASE("choose a creature before life is paid")
+    {
+        const int target = CiPut(s, "Invisible Stalker");
+        TargetChooser chooser = [&](const GameState& view, const CardDefinition&, int, int, int,
+                                    const std::vector<ChosenTarget>&) {
+            CHECK(view.players[0].life == 51);
+            return std::vector<ChosenTarget>{{1, target, 0}};
+        };
+        struct Choice
+        {
+            TargetChooser* old = g_play_target_chooser;
+            explicit Choice(TargetChooser& c) { g_play_target_chooser = &c; }
+            ~Choice() { g_play_target_chooser = old; }
+        } choose(chooser);
+        ApplyPermAbility(s, 0, source_id, PermAbilityMode::PayLifeDamage);
+        CHECK(s.players[0].life == 1);
+        CHECK(s.players[1].life == 20);
+        CHECK(CiCount(s, "Invisible Stalker") == 0);
+    }
+}
+
+TEST_CASE("Human Cipher: encoding asks over own creatures and may be declined")
+{
+    GameState s = CiState();
+    CiPut(s, "Invisible Stalker");
+    const int tapped = CiPut(s, "Silhana Ledgewalker", 0, true);
+    s.battlefield[tapped].tapped = true;
+    CiPut(s, "Invisible Stalker", 1);
+    bool decline = false;
+    int calls = 0;
+    TargetChooser chooser = [&](const GameState&, const CardDefinition&, int, int max, int,
+                               const std::vector<ChosenTarget>&) {
+        ++calls;
+        REQUIRE(t_cipher_prompt != nullptr);
+        CHECK(t_cipher_prompt->min_targets == 0);
+        CHECK(t_cipher_prompt->legal.size() == 2);
+        CHECK(max == 1);
+        return decline ? std::vector<ChosenTarget>{} : std::vector<ChosenTarget>{{1, tapped, 0}};
+    };
+    struct Choice
+    {
+        TargetChooser* old = g_play_target_chooser;
+        explicit Choice(TargetChooser& c) { g_play_target_chooser = &c; }
+        ~Choice() { g_play_target_chooser = old; }
+    } choose(chooser);
+    REQUIRE(EncodeCipherCard(s, 0, CiDef("Last Thoughts"), CiCard("Last Thoughts")));
+    CHECK(s.cipher_links.front().host_number == s.battlefield[tapped].card.m_number);
+    decline = true;
+    CHECK_FALSE(EncodeCipherCard(s, 0, CiDef("Hidden Strings"), CiCard("Hidden Strings")));
+    CHECK(s.cipher_links.size() == 1);
+    CHECK(s.exile.size() == 1);
+    CHECK(calls == 2);
 }
 
 TEST_CASE("Encoding: attack-ready host first, exile + key change, and no creature means the graveyard")
