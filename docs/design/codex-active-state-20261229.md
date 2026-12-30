@@ -1,10 +1,12 @@
-# Codex active handoff — 2026-12-30 17:19 UTC
+# Codex active handoff — 2026-12-30 17:23 UTC
 
 ROOT is the sole repository writer/integrator/runtime launcher/native collector/pusher. The replacement goal `01a2be46-8058-7091-9a4a-e610d6d5c9d0` is ACTIVE (fresh17:05); no pause is authorized. User renewed autonomous overnight continuation. Keep this turn active and perform dependent stages; host-closed resumption is NOT guaranteed. Timers and standby cover the active conversation only.
 
 Full previous handoff was archived byte-for-byte in [14:40 history](codex-active-state-history-20261230-1440.md), SHA256 `405557ca6673c58f1d8513e834322fec902064ca7883ae22fc4cb636cc8a1bff`. Older history and the original scope remain in [December28 handoff](claude-to-codex-handoff-20261228.md). Do not repeat completed work or relabel historical evidence as current source.
 
 ## Current stage: full Linux units strictly closed; fresh Curses baseline RUNNING
+
+Actual17:22:44 ROOT verifies runner2070473 exact argv/cwd/full32affinity and ALL FOUR kernel FLOCK ADVISORY WRITE leases, including first box-lease event exclusive/inode1311483. `restart/W10-RECOVERY-CURSES-ACTUAL-LAUNCH.json` SHA **24b52f0753494edf90f26d5d460e9fb44e6d60b837667fee8e1bee38546343f8** binds native94974/sole4599, actual environment PGO_REQUIRE1/ODO_PAYER_SUPPLY1/GATE_ATTRIB0/EF_ADMIT_ANY0/DUMP_WINS1/14GiB/2048MiB/admit25. Provider supervision actually typed command0/guard0 at17:22:55; canonical1000-game analysis still next. No DONE/ABORT. PRIMARY checkpointe405c48856 pushed exactorigin/wip actual0/0deff8; USER files untouched.
 
 LATEST17:21: activation preparation native44466/sole4596 ACTUALLY0/db1530. Fresh Curses activation SHA **63fda0187bf59c040758f15ac161257a741b7cfb3f038e04ac52818aa8fed56b**, available22199148KiB/full32/4normalEXprobe, same unchanged thresholds; actual receipt `W10-RECOVERY-CURSES-ACTIVATION-ACTUAL.json` SHA4541594607fbe1b748828cab73eaded93dd882ce506798ae07fb3c2e1379da6c. AllTHREE watcher armed logs and identities verified before runner. ONE ROOT runner LIVE native **94974/solecompletioncell4599**, PID **2070473/start29960869**, exact command `/usr/bin/python3.12 S/run_one.draft.py S/activations/Curses.json Curses`, cwdS/PYTHONDONTWRITEBYTECODE1. ONLY functions.wait4599 may collect runner; watcher native/cells9649/4589,8144/4591,83856/4593 remain separately pending. Fresh backup17:20:55 independently verifies actual runner argv/cwd/start/three armedlogs; ROOT sole runtime/native owner. Initial full_inputs precedes phase/lease observations; no phase/success credit yet. Next action: monitor actual exclusive leases/provider/analysis, collect all FOUR actual results and strict product closure before Triple; do not end turn when this long run starts.
 
