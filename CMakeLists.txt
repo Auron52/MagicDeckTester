@@ -837,6 +837,7 @@ add_executable(mtg-regression-test EXCLUDE_FROM_ALL
     test/unit/test_ordered_tutor.cpp
     test/unit/test_extra_turns_permanents.cpp
     test/unit/test_triad_permissions.cpp
+    test/unit/test_flicker_rules.cpp
     test/unit/test_free_cast_sources.cpp
     test/unit/test_triad_land.cpp
     test/unit/test_life_changes.cpp

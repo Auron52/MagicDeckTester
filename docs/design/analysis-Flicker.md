@@ -2542,9 +2542,15 @@ Every item is IMPLEMENTED; one sub-case is a hard stop (12a, a blinked Aura card
   every per-object flag were already reset (the return builds a fresh `Permanent`; checked: `ReturnExiledCardToBattlefield`).
   **Hard stop (fallback, with its reason):** blinking an AURA CARD (Felidar Guardian's "another target permanent", Venser's
   +2) would need the owner's host choice as it returns (CR 303.4f, or it stays in exile) -- a new SEARCHED axis on two
-  cards, and no list holds a permanent-blinker and an Aura. `BlinkedAuraHardStop` aborts with a named error the moment
-  one is exiled; `GoldFishRunner` `BlinkedAuraDeckGate` refuses such a deck before any game; `analyze_deck.py
+  cards, and no owned list holds a permanent-blinker and an Aura. `BlinkedAuraHardStop` aborts with a named error the moment
+  one is exiled; `GoldFishRunner` `BlinkedAuraDeckGate` refuses such an owned deck before any game; `analyze_deck.py
   --coverage-only` (`BlinkedAuraGaps`) reports it as a `partial` gap.
+  The 2026-12-30 full-smoke 2HG gate exposed a false positive: the setup-only reachable-rules probe unions the owned
+  Flicker list with the dealt opponent pool, which can contain Rancor. Felidar Guardian targets a permanent we control
+  and Venser targets one we own, so an opponent-owned Rancor is not a legal target merely because it is reachable.
+  The union's trait scan now skips this
+  same-controller deck gate; `SetupGame` still checks the owned list, and the runtime `BlinkedAuraGuard` still stops an
+  actually blinked Aura. `test_flicker_rules.cpp` covers both the opponent-Aura pass and the owned-Aura refusal.
 - **12b (Extraplanar Lens imprint).** The imprint now goes through `ExilePermanentFromBattlefield` (new generic single
   exile: detach, token ceases, exile, then `UnearthedLeftBattlefield`'s departure set -- revolt, LTB, refreshes,
   `ResolveAthreosExile`, `NoteCreatureExiledFromBattlefield`) and sweeps orphaned Auras; the entrant is re-found after.

@@ -21,6 +21,7 @@
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
+#include "runner/GoldFishRunner.h"
 
 #include <algorithm>
 #include <stdexcept>
@@ -157,6 +158,27 @@ TEST_CASE("Flicker 12a: blinking an Aura card is a hard stop (CR 303.4f host cho
     auto* prev = g_blinked_aura_stop_hook;
     g_blinked_aura_stop_hook = [](const std::string& m) { throw StopThrown(m); };
     CHECK_THROWS_AS(ApplyBlink(s, 0, 30, 32, false, /*permanents_ok=*/true), StopThrown);
+    g_blinked_aura_stop_hook = prev;
+}
+
+TEST_CASE("Flicker 12a: an opponent's Aura does not trip our permanent-blinker deck gate")
+{
+    EnsureCardsFr();
+    Decklist own;
+    own.mainboard.push_back(CardFr("Felidar Guardian", 1));
+    GameState s;
+    s.game_seed = 1003;
+    s.triad_rules_observable = true;
+    s.players[1].library.push_back(CardFr("Rancor", 800));
+
+    auto* prev = g_blinked_aura_stop_hook;
+    g_blinked_aura_stop_hook = [](const std::string& m) { throw StopThrown(m); };
+    CHECK_NOTHROW(GoldFishRunner::StampReachableOpponentRules(s, own));
+
+    // The guard still refuses the same pair when both cards belong to our own deck.
+    own.mainboard.push_back(CardFr("Rancor", 2));
+    GameState own_state;
+    CHECK_THROWS_AS(GoldFishRunner::StampDeckTraits(own_state, own), StopThrown);
     g_blinked_aura_stop_hook = prev;
 }
 

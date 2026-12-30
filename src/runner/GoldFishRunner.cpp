@@ -1839,7 +1839,7 @@ static void BlinkedAuraDeckGate(const GameState& state, const Decklist& deck)
     }
 }
 
-void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
+void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck, bool check_owned_blinked_aura)
 {
     // Shuffle-variance instrument (see GameState::shuffle_salt): an independent salt lets the SAME
     // game_seed be replayed with different shuffle realisations. Default 0 -> SaltSeed identity ->
@@ -3014,7 +3014,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         // Exact, no lever: a clear bit proves EnterTriggerCount is 1 for every entrant (no doubler can exist).
         state.deck_has_enter_trigger_doubler = garth || enter_trigger_doubler;
         EnterDoublerDeckGate(state, deck);
-        BlinkedAuraDeckGate(state, deck);
+        if (check_owned_blinked_aura) { BlinkedAuraDeckGate(state, deck); }
         // Its own lever (MTG_ENTER_WATCHER_GATE), not MTG_ETB_WATCHER_GATES: this one is worth a
         // slot of its own because it is the largest of the family and must be measurable alone --
         // sharing the lever above would have made its control arm turn off six gates at once.
@@ -3305,7 +3305,10 @@ void GoldFishRunner::StampReachableOpponentRules(GameState& state, const Decklis
     } preserve;
     GameState rules;
     rules.game_seed = state.game_seed;
-    StampDeckTraits(rules, reachable);
+    // The union includes opponent Auras for the rules-presence scan. Felidar Guardian targets a
+    // permanent we control; Venser targets one we own. The owned-deck gate already ran in SetupGame,
+    // and applying it to this cross-owner union produces a false hard stop in 2HG.
+    StampDeckTraits(rules, reachable, /*check_owned_blinked_aura=*/false);
 
     // Presence/readers are monotone across the actually dealt reachable pool.
     // Own-deck provider, dependency policy, Vial ceiling, phase classification,
