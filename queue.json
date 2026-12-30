@@ -1,20 +1,19 @@
 {
  "entries": [
   {
-   "branch": "codex-recursion-flicker-first-20261230",
-   "head_since": "2026-12-30T22:58:23Z",
-   "heartbeat": "2026-12-30T23:41:08Z",
-   "host": "8854e545ddab",
-   "id": "8854e545ddab:codex-recursion-flicker-first-20261230",
-   "joined": "2026-12-30T22:54:12Z",
-   "note": ""
-  },
-  {
    "branch": "wip/knights-current-20261230",
+   "head_since": "2026-12-30T23:41:33Z",
    "host": "839667a3a15d",
    "id": "839667a3a15d:wip/knights-current-20261230",
    "joined": "2026-12-30T23:33:27Z",
    "note": "Knights complete reviewed cast order with conditional Contender slot"
+  },
+  {
+   "branch": "codex-recursion-flicker-first-20261230",
+   "host": "8854e545ddab",
+   "id": "8854e545ddab:codex-recursion-flicker-first-20261230",
+   "joined": "2026-12-30T23:41:33Z",
+   "note": ""
   }
  ]
 }
