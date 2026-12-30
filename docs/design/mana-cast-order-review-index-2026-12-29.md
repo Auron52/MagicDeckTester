@@ -1,6 +1,6 @@
 # Mana redesign: cast/action-order review index
 
-**Status (2026-12-30):** Working index for the current goldfish decks. A draft listed below is an agent proposal; only an explicit USER response can move it to reviewed. The order must then be implemented and validated in paired standard and 2HG games. The December 30 replacements for Red Elementals, Treefolk, and Zombies cover abilities and the current list; use those for review.
+**Status (2026-12-30):** Working index for current-list orders. Each linked document records its own review and validation state; only an explicit USER response marks a draft reviewed. A reviewed order still needs paired standard and 2HG validation. The December 30 replacements for Red Elementals, Treefolk, and Zombies cover abilities and the current list; use those for review.
 
 This index links 40 complete current-list drafts or reviewed orders. Active-agent and absent-tree decks remain deferred.
 
