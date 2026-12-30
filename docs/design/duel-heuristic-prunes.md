@@ -444,3 +444,9 @@ turn."*
   destruction cards to run the opponents out of counters."* Two mechanisms to model against counter decks: (1) a draw
   engine (Enchantress's Presence) that refills through counters; (2) sequencing several must-counter spells so the
   key one (Enchanted Evening) resolves once the counters are spent. Candidate review checks for EE vs Cyclone games.
+* USER correction/detail on game 2, verbatim: *"In 2 Enchanted Evening actually dropped because the opponent had to stop
+  Coin Flip from casting something. Then Calming Verse was countered but a critcal Force of Vigor to destroy Curses was
+  able to land when Atemsis ran out of counters."* So the overload ran across both combo decks (a teammate's threat drew
+  the counter that let Enchanted Evening resolve), then a chain of removal spells (Calming Verse countered) exhausted the
+  counters so Force of Vigor resolved. In 1v1 the same idea is EE sequencing its own must-answer spells; in 2HG, threats
+  from both teammates share the opponents' counter supply.
