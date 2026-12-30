@@ -1,3 +1,12 @@
 {
- "entries": []
+ "entries": [
+  {
+   "branch": "codex-four-deck-orders-20261230",
+   "head_since": "2026-12-30T18:52:28Z",
+   "host": "8854e545ddab",
+   "id": "8854e545ddab:codex-four-deck-orders-20261230",
+   "joined": "2026-12-30T18:52:28Z",
+   "note": "four-deck integration rebase and validation"
+  }
+ ]
 }
