@@ -765,7 +765,6 @@ public:
     // creatures of mana value <= 4 cheapest first > the other 5+ creatures (Ilharg) > End-Raze Forerunners >
     // Decimator of the Provinces; ties by NAME. =0 -> DeckProvider's rank byte-for-byte.
     int CastOrderRank(const GameState& s, const CardDefinition& def) const override;
-    std::vector<int> CastOrderFallbackRanks(const GameState& s, const CardDefinition& def) const override;
     bool CastOrderTotalByName() const override;
     const char* CastOrderTierName(int rank) const override;
     CertStance Certificate() const override
@@ -6135,6 +6134,7 @@ public:
     // USER-revised full order (2026-12-30): Arcades before payable defenders, Zenith immediately after,
     // Formation after the wall development. MTG_WALLS_FULL_ORDER is DEFAULT OFF until paired validation.
     int CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    std::vector<int> CastOrderFallbackRanks(const GameState& s, const CardDefinition& def) const override;
     bool CastOrderTotalByName() const override;
     bool OrderOpaqueCastsByRank() const override;
     const char* CastOrderTierName(int rank) const override;
