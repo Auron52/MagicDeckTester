@@ -1,0 +1,52 @@
+# Gods: complete action-order draft
+
+**Status (2026-12-30):** Full order USER approved; implementation and
+validation pending. The current main deck has twenty-three distinct nonland
+names and seven land names. The USER-approved goldfish policy prunes
+autonomous God hardcasts through turn eight and normally assembles a
+graveyard/Replenish line. Ranks 9–23 therefore describe the preferred
+order if those casts are available in human/unpruned play or a later
+policy, not an instruction to enable God hardcasts.
+
+| Position | Action | Preferred condition |
+|---:|---|---|
+| Land | Play the chosen land | Prefer the colour and threshold line the search can pay. Keep Coliseum threshold, charge/depletion faces, and damage from City of Brass separate. |
+| 1 | Cast Faithless Looting | Draw/discard before committing to a payoff; its graveyard flashback is a separate cast at this position. Optional replacement by dredge remains at each draw. |
+| 2 | Cast Careful Study | Second draw/discard setup with the same live dredge/discard policy. |
+| 3 | Cast Magus of the Bazaar | Setup a later tap/draw/discard activation; summoning sickness and the current upkeep experiment remain unchanged. |
+| 4 | Cast Life from the Loam | Return chosen land cards from the graveyard when land development matters; dredge on a later draw remains separate. |
+| 5 | Cast Stinkweed Imp | Body/defense line only if selected; usually a dredge card rather than a hardcast. |
+| 6 | Cast Golgari Grave-Troll | Body line only if selected; usually the highest-mill dredge replacement. |
+| 7 | Cast Mystic Retrieval | Return a useful instant/sorcery from the graveyard; its flashback route is a distinct cast at this slot. |
+| 8 | Cast Replenish | Main payoff after selected loot/dredge actions put Gods in the graveyard. It returns the available enchantments as one entry batch. |
+| 9 | Cast Kruphix, God of Horizons | If hardcast is allowed, bank otherwise unused mana at phase boundaries before other costly casts. |
+| 10 | Cast Karametra, God of Harvests | Creature-cast land search before subsequent creature casts when a target exists. |
+| 11 | Cast Purphoros, God of the Forge | Creature-entry damage watcher before selected creature entries. |
+| 12 | Cast Phenax, God of Deception | Opponent-mill activation is separate and must compete with attacking; keep the USER's mass-mill autonomous rule. |
+| 13 | Cast Xenagos, God of Revels | Beginning-of-combat power/haste choice uses the live board and remains separate. |
+| 14 | Cast Iroas, God of Victory | Combat static before selected attacks. |
+| 15 | Cast Nylea, God of the Hunt | Trample and pump before combat when relevant; pump activation is separate. |
+| 16 | Cast Purphoros, Bronze-Blooded | Haste before combat; its hand-put activation and delayed sacrifice remain separate. |
+| 17 | Cast Pharika, God of Affliction | Graveyard-exile/Serpent choice is searched separately under the current class rule. |
+| 18 | Cast Athreos, God of Passage | Death watcher before selected sacrifice/death lines. |
+| 19 | Cast Athreos, Shroud-Veiled | End-step coin choice and later return use their own timing. |
+| 20 | Cast Keranos, God of Storms | First-actual-draw upkeep trigger begins on later turns. |
+| 21 | Cast Mogis, God of Slaughter | Opponent-upkeep trigger begins on a later boundary. |
+| 22 | Cast Klothys, God of Destiny | First-main graveyard choice is a later boundary action. |
+| 23 | Cast Ephara, God of the Polis | Upkeep draw depends on creatures entering during the previous turn. |
+
+The land row covers Reflecting Pool, Gemstone Mine, City of Brass,
+Cephalid Coliseum, Tendo Ice Bridge, Vivid Creek, and Forest. The seven
+sideboard God names are not in this current goldfish main deck.
+Coliseum's threshold draw/discard, Magus activations, every individual
+dredge replacement, loot discard, flashback, Phenax taps, Pharika
+targets, Karametra land search, and Replenish batch entry are distinct
+searched actions. The current Gods-only dredge/discard and hardcast
+rules remain in force. A total rank must preserve payable-order rescue
+and the already selected plan's discard choices.
+The reviewed order asserts that no other legal sequence of the same
+selected casts plays better; a contrary mana-analyzer result calls for
+review of that specific line.
+
+**Validation plan.** Validate with paired standard and 2HG
+games plus graveyard/Replenish, Coliseum threshold, and Phenax lines.

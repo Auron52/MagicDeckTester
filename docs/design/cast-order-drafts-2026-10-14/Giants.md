@@ -1,5 +1,9 @@
 # Giants: cast-order draft (agent proposal, 2026-10-14; for USER review)
 
+## User review, 2026-12-30
+
+The complete current-list order is approved: Mountain drop → Sol Ring → Pyroclasm → Stinkdrinker Daredevil → Hamletback Goliath → Sunrise Sovereign → Giant Harbinger → Inferno Titan → Tectonic Giant → Surtland Flinger → Borderland Behemoth → Lightning Greaves → Lightning Bolt → Fire Diamond. Greaves attachment and Harbinger's tutor choice remain separate decisions. **No cast has a named movement exception.** The mana analyzer may test other legal orders, but this reviewed order asserts that none plays better for the same selected actions. If a counterexample appears, investigate it and review a specific exception instead of silently moving casts on a general affordability or line-value pretext. The older tied positions and questions below are superseded by this exact list.
+
 ## 1. Status: **(D) generic tiers only**
 
 - `GiantsProvider` (src/ai/DecisionProviders.h:373-402) overrides only `CleanupDiscardCandidates`,
