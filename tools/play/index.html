@@ -4101,7 +4101,10 @@ async function commitLine() {
     // Clear, chip removal and retargeting stay available while checking. Their
     // edits invalidate this request; never restore the captured queue afterward.
     if(S.plan!==authoredPlan || JSON.stringify(S.plan)!==authoredContents || S.decision!==authoredDecision){
-      S.busy=false; renderBoard(); return;
+      S.busy=false;
+      S.commitTurn=null; S.commitTurnPasses=0;
+      S.mainContinuation=null; S.segmentsLeft=0;
+      renderBoard(); return;
     }
     if(preflight.kind!=='validation'){
       S.busy=false;

@@ -2153,7 +2153,8 @@ async function testPlanEditedDuringPreflight() {
       Object.assign(st,{decision:d,prev:null,over:false,busy:false,plan:[
         {name:'Lightning Bolt',kind:'nonpermanent',num:29},
         {name:'Ponder',kind:'nonpermanent',num:41}],choices:[],steps:[],history:[],checkpoints:[],
-        castOrder:{},rest:[],mainContinuation:null,segmentsLeft:0,upkeepRun:null,upkeepPlan:[]});
+        castOrder:{},rest:[],mainContinuation:null,segmentsLeft:0,upkeepRun:null,upkeepPlan:[],
+        commitTurn:d.turn,commitTurnPasses:2});
       let finish,requests=0,commits=0;
       const fetch=win.fetch;
       win.fetch=(url,opts)=>{
@@ -2175,6 +2176,8 @@ async function testPlanEditedDuringPreflight() {
       chk(!commits && requests===1,edit+': stale validation committed or revalidated a discarded queue');
       chk(JSON.stringify(st.plan)===edited && !st.busy,edit+': stale validation restored a plan or left checking armed');
       chk(!st.mainContinuation,edit+': stale validation armed automatic continuation');
+      chk(st.commitTurn===null && st.commitTurnPasses===0 && st.segmentsLeft===0,
+        edit+': cancelled preflight retained a pending Pass turn');
     } finally {win.close();}
   }
   return fails;
