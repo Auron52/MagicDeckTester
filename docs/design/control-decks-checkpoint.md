@@ -1821,3 +1821,30 @@ OPEN USER QUESTIONS (defaults in force)
   DuelLandForecast.cpp union ADD_CF + zone fold; HeuristicArm union) + ltp-narrow 92ab65d44f + dr-horizon 754ba137ff
   d6306a2179. Sim final 42f2649028 tree 745804af9e. Resolutions/tools build/scratch/int13g_sim/ (apply.sh, blobmerge.sh,
   union.py, r.cpp, ha1-3.r). Apply after int13f tests finish (+ addcf-bound when done, or int13h).
+
+## 2026-12-30 ~09:35Z update (pre-compact)
+- **int13g** = worktree .claude/worktrees/ctl-int13g, branch wip/ctl-int13g (pushed; tree 745804af9e == sim) = int13f +
+  s9slow-cyc + ltp-narrow + dr-horizon (decking). burst_int13g: build=0 09:21Z; unit tests running (1 core). Waiter on
+  burst_int13g.DONE. memguard log build/scratch/int13g_sim/memguard.log.
+- **int13f unit tests SUSPECT HANG**: mtg-test pid 411847 (ctl-int11) running 3h+, output silent since 08:19 after Cyclone
+  [exec-drop] seed=21 lines (Street Wraith/Curator). gdb cannot attach (ptrace_scope). Compare with int13g's test run (same
+  code + more): if int13g passes that point, int13f's is contention; if it stalls at the same place, find the test
+  (likely test_s9fix_cycgap.cpp or a Cyclone test; FC_ADD_CF?) and root-cause before set10.
+- **int13h fold list** (onto int13g, after its tests): wip/addcf-bound 550cc42de0 (MTG_DUEL_FC_ADD_BLIND ON sound fold,
+  ~4% Burn only; MTG_DUEL_FC_ADD_CF_CHARGE OFF re-price); wip/nowindow 44a6f6152c (MTG_DUEL_FETCH_RESPONSE_PUBLIC_PUT ON:
+  under nc the responder's public spell copy has tutor_target wiped, so item 5's @TD pin check never fired; trace
+  MTG_DUEL_FETCH_RESP_TRACE; repro build/scratch/nowindow/run.sh); wip/tiefix (agent RUNNING: double Worldly Tutor on the
+  NC-K agreement path + Burn T2 Fireblast main-2 tie). Expect HeuristicArm tail conflicts: union (int13g_sim tools).
+- **int13e repros** (logs/duel/int13e-repro.md + -handoff.md): FIXED life2 1/2/4, rules 2; NOT FIXED vote2 6 (-> tiefix),
+  rules 5 (-> nowindow); suspend not reached. Lane job (box_lane pid 369390; groups late/m4/m6 under
+  build/scratch/int13e_repro/) still running; waiter on pid 369390. When done: FRESH agent from the handoff file.
+- **addcf-bound finding**: FC_ADD_CF's ~2x cost on EE-Stompy is real work (27/29 addition games change EE's play); only a
+  budget charge reaches it. Strategic point put to USER: turn budget 100 ms does not bound CPU because forecast/CF work is
+  uncharged or ~1/16-priced -> charge levers (FCAST_CF_CHARGE, FCAST_CPU_PRICE, FC_ADD_CF_CHARGE, block-search charge).
+- **Open USER Qs (new, defaults in force)**: (a) charge forecast work at CPU-calibrated price so the turn budget bounds CPU
+  (default: build + measure, OFF); (b) K=4 vs 8 (default re-check, ~60 paired deals); (c) turn budget 100 vs 50 (default
+  re-check); (d) dr-horizon projection fix (default build OFF, look in set10); (e) LTP Song ON now vs A/B (default ON);
+  (f) LTP 2nd land = shock's free twin (default yes). Earlier list 5-26 unchanged.
+- Rule adopted: every A/B arm must be shown to FIRE (traced replay) before launching; every fold gets the cost-gate panel.
+- Waiters: b3vmpxqkx (int13g DONE), b0cfy3rxl (repro lane pid), watcher bpxr6p0ln (claude-watch3 6600; re-arm on 75).
+  Cron 853277d7. Agent running: tiefix.
