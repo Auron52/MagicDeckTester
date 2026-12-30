@@ -86,3 +86,17 @@ there were 0 faster and 0 slower wins, 1 same-turn play change, and 27
 fewer work units out of 2,496,374. All 3,000 per-game outcome and digest
 rows were captured in
 `build/scratch/reviewed-order-next/cmc-full/games/`.
+
+## Full smoke audit (2026-12-30)
+
+The full 334-job smoke run matched 332 committed keys. Only CMC Burn's
+standard depth-0 and 2HG play-depth digests changed; their average win
+turns stayed identical. The per-game audit found 0 slower and 0 faster
+games, with 7 depth-0 and 1 searched game changing play at the same win
+turn. Exact off/on replays of all eight seeds reproduced the old and new
+per-game digests byte for byte. In every depth-0 first difference,
+Calibrated Blast moved before Kaboom! or Throes of Chaos, the approved
+order. The searched 2HG game also cast Throes after Calibrated Blast in
+main 1 and still won on turn 6. Replay traces and wins are under
+`build/scratch/reviewed-order-next/cmc-smoke-audit/`. These changes are
+the intended delivery of the reviewed order, with no outcome regression.

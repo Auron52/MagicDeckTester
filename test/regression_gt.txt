@@ -1,4 +1,4 @@
-# Regression ground truth -- commit 6b8ab6945  date 2026-12-30
+# Regression ground truth -- commit b2033864e  date 2026-12-30
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
@@ -131,7 +131,7 @@ slivers_smoke_d5_s1001=4.2369/82f614e79425bdd8
 burn_smoke_d0_s1001=4.4510/d729b7ed53378223
 burn_smoke_d3_s1001=4.4400/66921a2e4aaff4ad
 burn_smoke_d5_s1001=4.2756/cb359a8d46137e1a
-cmcburn_smoke_d0_s1001=5.4610/2b799c3d96816b37
+cmcburn_smoke_d0_s1001=5.4610/6689b67b56aab73e
 cmcburn_smoke_d3_s1001=4.2800/cb9280337c42825f
 cmcburn_smoke_d5_s1001=4.2200/9e0fe9cac03fd2be
 th_smoke_d0_s1001=5.5890/646d9fdc4737c0ee
@@ -235,7 +235,7 @@ fluctuator2hg_smoke_d5_s1001=3.4800/ead559fafa95c643
 angels2hg_smoke_d5_s1001=5.1600/1ba3bbf497676d4e
 slivers2hg_smoke_d5_s1001=4.7800/e6ccd4bf382471c5
 burn2hg_smoke_d5_s1001=5.7600/8ffd46f642411142
-cmcburn2hg_smoke_d5_s1001=4.3200/3eb310e8707a2ff7
+cmcburn2hg_smoke_d5_s1001=4.3200/a27ca7c5e21292d3
 th2hg_smoke_d5_s1001=4.6400/c27952cb27152d11
 dragonstorm2hg_smoke_d5_s1001=4.6600/0149cca7dca440df
 auras2hg_smoke_d5_s1001=4.4000/97aaf7aa1e5b705c
