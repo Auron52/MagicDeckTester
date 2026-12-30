@@ -374,6 +374,9 @@ enum Slot : int
     EDF_BUCKET_DISCARD,       // MTG_EDF_BUCKET_DISCARD       EldraziDisplacerFlicker: the USER-settled cleanup-discard buckets (2026-10-09, docs/design/). Default ON; =0 -> the generic max-MV ranking
     FLUCT_BUCKET_DISCARD,     // MTG_FLUCT_BUCKET_DISCARD     Fluctuator: the USER-settled cleanup-discard buckets (2026-10-09, docs/design/). Default ON; =0 -> the generic max-MV ranking
     GIANTS_BUCKET_DISCARD,    // MTG_GIANTS_BUCKET_DISCARD    Giants: the USER-settled cleanup-discard buckets (2026-10-09, docs/design/). Default ON; =0 -> the generic max-MV ranking
+    GIANTS_FULL_ORDER,        // MTG_GIANTS_FULL_ORDER default-OFF trial of the USER-approved strict complete order (2026-12-30)
+    BEASTS_FULL_ORDER,        // MTG_BEASTS_FULL_ORDER default-OFF trial of the USER-approved complete order (2026-12-30)
+    GODS_FULL_ORDER,          // MTG_GODS_FULL_ORDER default-OFF trial of the USER-approved complete order (2026-12-30)
     GOBLIN_BUCKET_DISCARD,    // MTG_GOBLIN_BUCKET_DISCARD    Goblins: the USER-settled cleanup-discard buckets (2026-10-09, docs/design/). Default ON; =0 -> the generic max-MV ranking
     KNIGHTS_BUCKET_DISCARD,   // MTG_KNIGHTS_BUCKET_DISCARD   Knights: the USER-settled cleanup-discard buckets (2026-10-09, docs/design/). Default ON; =0 -> the generic max-MV ranking
     POD_BUCKET_DISCARD,       // MTG_POD_BUCKET_DISCARD       Melira Pod: the USER-settled cleanup-discard buckets (2026-10-09, docs/design/). Default ON; =0 -> the generic max-MV ranking
@@ -1633,6 +1636,9 @@ inline const char* Name(int slot)
         "MTG_EDF_BUCKET_DISCARD",
         "MTG_FLUCT_BUCKET_DISCARD",
         "MTG_GIANTS_BUCKET_DISCARD",
+        "MTG_GIANTS_FULL_ORDER",
+        "MTG_BEASTS_FULL_ORDER",
+        "MTG_GODS_FULL_ORDER",
         "MTG_GOBLIN_BUCKET_DISCARD",
         "MTG_KNIGHTS_BUCKET_DISCARD",
         "MTG_POD_BUCKET_DISCARD",

@@ -11990,8 +11990,43 @@ std::vector<int> BeastsProvider::EtbChoiceCandidates(const GameState& s, int con
     return kept.empty() ? out : kept;
 }
 
+template <std::size_t N>
+static int ReviewedCardPosition(const std::string& name, const std::array<const char*, N>& order)
+{
+    for (std::size_t i = 0; i < N; ++i)
+    { if (name == order[i]) { return static_cast<int>(i) + 1; } }
+    return 0;
+}
+
+static bool BeastsFullOrderOn()
+{
+    static const bool on = EnvOn("MTG_BEASTS_FULL_ORDER"); // DEFAULT OFF during paired validation
+    return heurarm::Flag(heurarm::BEASTS_FULL_ORDER, on);
+}
+
 int BeastsProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
 {
+    if (BeastsFullOrderOn())
+    {
+        static constexpr std::array<const char*, 18> order = {
+            "Wild Growth", "Utopia Sprawl", "Urza's Incubator", "Kaheera, the Orphanguard",
+            "Krosan Warchief", "Garruk's Packleader", "Kaheera, the Orphanguard",
+            "Herald of Ilharg", "Garruk's Harbinger", "Bloated Contaminator",
+            "Migloz, Maze Crusher", "Questing Beast", "Elder Gargaroth", "Thragtusk",
+            "Woodland Bellower", "Cragplate Baloth", "Garruk, Primal Hunter", "Craterhoof Behemoth"
+        };
+        int pos = ReviewedCardPosition(def.card.m_name, order);
+        if (def.card.m_name == "Kaheera, the Orphanguard")
+        {
+            bool watcher = false, warchief_in_hand = false;
+            for (const Permanent& p : s.battlefield)
+            { watcher |= p.controller_index == s.active_player_index && p.card.m_name == "Garruk's Packleader"; }
+            for (const Card& c : s.ActivePlayer().hand)
+            { warchief_in_hand |= c.m_name == "Krosan Warchief"; }
+            pos = watcher && warchief_in_hand ? 4 : 7;
+        }
+        return pos ? 100 + pos : 300 + DeckProvider::CastOrderRank(s, def);
+    }
     // With Packleader already watching, Kaheera first makes a later Warchief
     // enter as a 3/3 and draw. The ordinary reducer rank puts Warchief first.
     // The payable-order rescue still tries Warchief first when its discount is
@@ -12006,6 +12041,8 @@ int BeastsProvider::CastOrderRank(const GameState& s, const CardDefinition& def)
     }
     return DeckProvider::CastOrderRank(s, def);
 }
+
+bool BeastsProvider::CastOrderTotalByName() const { return BeastsFullOrderOn(); }
 
 std::vector<int> BeastsProvider::EtbDigCandidates(const GameState& s, int controller,
                                                    const std::vector<Card>& examined,
@@ -34733,6 +34770,30 @@ bool ModernRwBurnProvider::ShouldConsiderDig(const GameState& s) const
 
 // Gods' bounded-search policy. MTG_UNPRUNED restores every physical dredge and
 // discard choice; the per-rule switches retain A/B access to the older menu.
+static bool GodsFullOrderOn()
+{
+    static const bool on = EnvOn("MTG_GODS_FULL_ORDER"); // DEFAULT OFF during paired validation
+    return heurarm::Flag(heurarm::GODS_FULL_ORDER, on);
+}
+
+int GodsProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    if (!GodsFullOrderOn()) { return DeckProvider::CastOrderRank(s, def); }
+    static constexpr std::array<const char*, 23> order = {
+        "Faithless Looting", "Careful Study", "Magus of the Bazaar", "Life from the Loam",
+        "Stinkweed Imp", "Golgari Grave-Troll", "Mystic Retrieval", "Replenish",
+        "Kruphix, God of Horizons", "Karametra, God of Harvests", "Purphoros, God of the Forge",
+        "Phenax, God of Deception", "Xenagos, God of Revels", "Iroas, God of Victory",
+        "Nylea, God of the Hunt", "Purphoros, Bronze-Blooded", "Pharika, God of Affliction",
+        "Athreos, God of Passage", "Athreos, Shroud-Veiled", "Keranos, God of Storms",
+        "Mogis, God of Slaughter", "Klothys, God of Destiny", "Ephara, God of the Polis"
+    };
+    const int pos = ReviewedCardPosition(def.card.m_name, order);
+    return pos ? 100 + pos : 300 + DeckProvider::CastOrderRank(s, def);
+}
+
+bool GodsProvider::CastOrderTotalByName() const { return GodsFullOrderOn(); }
+
 static int GodsDredgeRule(bool ignore_unpruned = false)
 {
     static const int variant = [] {
@@ -50114,6 +50175,27 @@ std::vector<int> DragonsProvider::CleanupDiscardCandidates(
 
     return CleanupDiscardRankingWithOrder(s, required_pieces, shed);
 }
+
+static bool GiantsFullOrderOn()
+{
+    static const bool on = EnvOn("MTG_GIANTS_FULL_ORDER"); // DEFAULT OFF during paired validation
+    return heurarm::Flag(heurarm::GIANTS_FULL_ORDER, on);
+}
+
+int GiantsProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    if (!GiantsFullOrderOn()) { return DeckProvider::CastOrderRank(s, def); }
+    static constexpr std::array<const char*, 13> order = {
+        "Sol Ring", "Pyroclasm", "Stinkdrinker Daredevil", "Hamletback Goliath",
+        "Sunrise Sovereign", "Giant Harbinger", "Inferno Titan", "Tectonic Giant",
+        "Surtland Flinger", "Borderland Behemoth", "Lightning Greaves", "Lightning Bolt",
+        "Fire Diamond"
+    };
+    const int pos = ReviewedCardPosition(def.card.m_name, order);
+    return pos ? 100 + pos : 300 + DeckProvider::CastOrderRank(s, def);
+}
+
+bool GiantsProvider::CastOrderTotalByName() const { return GiantsFullOrderOn(); }
 
 // ---- GiantsProvider::CleanupDiscardCandidates -------------------------------
 //
