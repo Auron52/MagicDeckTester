@@ -450,3 +450,10 @@ turn."*
   the counter that let Enchanted Evening resolve), then a chain of removal spells (Calming Verse countered) exhausted the
   counters so Force of Vigor resolved. In 1v1 the same idea is EE sequencing its own must-answer spells; in 2HG, threats
   from both teammates share the opponents' counter supply.
+* USER summary, verbatim: *"So it shows all 3 ways to deal with counters. 1. Effects that avoid them like Enchantress'
+  Presence's draw. 2. Overloading them in one turn. (in this case because you have a teammate) 3. Playing enough spells
+  they need to deal with that they run out."* The three anti-counter strategies the duel play should be able to find
+  (and agent reviews should check for): (1) counter-proof value (triggered draw from an engine already resolved);
+  (2) one-turn overload (more must-answer spells than the opponent has counters/mana, which needs the extra lands);
+  (3) attrition across turns (keep presenting must-answer spells until the counters run out). (2) is why lands are
+  dropped rather than held; (3) is why the search must value making the opponent spend a counter.
