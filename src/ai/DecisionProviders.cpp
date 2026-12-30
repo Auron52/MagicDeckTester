@@ -30818,10 +30818,10 @@ static bool WallsGszFundingOn()
     static const bool on = EnvOn("MTG_WALLS_GSZ_FUNDING"); // DEFAULT OFF: isolated funding trial
     return heurarm::Flag(heurarm::WALLS_GSZ_FUNDING, on);
 }
-static bool WallsOmensWindowOn()
+static bool WallsDrawFirstOn()
 {
-    static const bool on = EnvOn("MTG_WALLS_OMENS_WINDOW"); // DEFAULT OFF: user review required for changed tie-break
-    return heurarm::Flag(heurarm::WALLS_OMENS_WINDOW, on);
+    static const bool on = EnvOn("MTG_WALLS_DRAW_FIRST"); // DEFAULT OFF: user review required for changed tie-break
+    return heurarm::Flag(heurarm::WALLS_DRAW_FIRST, on);
 }
 
 int WallsProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
@@ -30843,13 +30843,13 @@ int WallsProvider::CastOrderRank(const GameState& s, const CardDefinition& def) 
         {"Tree of Redemption", 11},
         {"Assault Formation", 12},
     };
-    if (WallsOmensWindowOn())
+    if (WallsDrawFirstOn())
     {
         if (def.card.m_name == "Wall of Omens") { return 5; }
-        if (def.card.m_name == "Shield Sphere") { return 6; }
-        if (def.card.m_name == "Jaddi Offshoot") { return 7; }
-        if (def.card.m_name == "Perimeter Captain") { return 8; }
-        if (def.card.m_name == "Wall of Blossoms") { return 9; }
+        if (def.card.m_name == "Wall of Blossoms") { return 6; }
+        if (def.card.m_name == "Shield Sphere") { return 7; }
+        if (def.card.m_name == "Jaddi Offshoot") { return 8; }
+        if (def.card.m_name == "Perimeter Captain") { return 9; }
     }
     for (const auto& [name, rank] : kOrder)
     { if (def.card.m_name == name) { return rank; } }
@@ -30986,15 +30986,15 @@ void WallsProvider::ArrangeCastOrder(const GameState& s, const std::vector<Actio
 const char* WallsProvider::CastOrderTierName(int rank) const
 {
     if (!WallsCastOrderOn()) { return DeckProvider::CastOrderTierName(rank); }
-    if (WallsOmensWindowOn())
+    if (WallsDrawFirstOn())
     {
         switch (rank)
         {
             case 5: return "WALL OF OMENS: draw on entry";
-            case 6: return "SHIELD SPHERE: zero-cost defender";
-            case 7: return "JADDI OFFSHOOT: before a payable land entry when useful";
-            case 8: return "PERIMETER CAPTAIN: defender";
-            case 9: return "WALL OF BLOSSOMS: draw on entry";
+            case 6: return "WALL OF BLOSSOMS: draw on entry";
+            case 7: return "SHIELD SPHERE: zero-cost defender";
+            case 8: return "JADDI OFFSHOOT: before a payable land entry when useful";
+            case 9: return "PERIMETER CAPTAIN: defender";
             default: break;
         }
     }

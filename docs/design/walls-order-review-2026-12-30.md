@@ -135,13 +135,18 @@ it still won turn 5. Shield Sphere and Perimeter Captain remained before
 the draw wall, and the resulting line still missed the turn-3 second
 Battlement. The one-card swap was removed without a paired batch.
 
-A broader default-OFF draw-first rank (`df7a50b42`) put both Omens and
-Blossoms before Shield Sphere and Perimeter Captain. It built and replayed
-2HG game 146 at shipped settings, still winning turn 5. The trace shows
-Omens -> draw Arcades -> Blossoms -> draw Zenith -> Shield -> Perimeter;
-the ready Battlement pays before the last two defenders grow it, so the
-second Battlement remains in hand. The control's turn-4 line is Omens ->
-draw Arcades -> Shield -> Perimeter -> Blossoms -> draw Zenith -> second
-Battlement. A new default-OFF trial, `MTG_WALLS_OMENS_WINDOW`, tests that
-specific relative order (Omens, Shield/Jaddi/Perimeter, Blossoms). This is
-an unreviewed tie-break prototype, not an adopted order.
+The next default-OFF draw-first trial (`df7a50b42`) ranked both Omens and
+Blossoms before Shield Sphere and Perimeter Captain. At shipped depth,
+2HG game 146 still won turn 5. The ready Battlement paid for Blossoms
+before those cheap defenders enlarged its output, leaving the second
+Battlement in hand. The control won turn 4 with Omens, Shield Sphere,
+Perimeter Captain, Blossoms, then the second Battlement.
+
+A narrower Omens-window trial (`fdff0efa2`) ranked Omens first, then
+Shield Sphere/Jaddi Offshoot/Perimeter Captain, then Blossoms. It built
+and replayed the same game at shipped settings. This time the turn-three
+cast sequence matched control through the Blossoms draw, but the search
+chose Assault Formation rather than the second Battlement after that
+draw and again won turn 5. The trial was reverted without a paired batch:
+changing that tie-break does not resolve the selected-action difference.
+The full reviewed order and its funding fallback remain default OFF.
