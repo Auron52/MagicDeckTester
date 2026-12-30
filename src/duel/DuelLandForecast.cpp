@@ -63,7 +63,15 @@ bool FcAddCfOn()
 bool CfZoneFoldOn() { static const bool v = EnvOn("MTG_DUEL_CF_ZONE_FOLD", true); return v; }   // DEFAULT ON; =0 disables
 bool ForecastZoneBlind(const GameState& st0)
 {
-    return st0.deck_gy_readers == 0 && (st0.duel_send_zones & kZoneGraveyard) == 0;
+    if (st0.deck_gy_readers != 0 || (st0.duel_send_zones & kZoneGraveyard) != 0) { return false; }
+    // Fail closed on every other deck trait that moves or casts cards OUT of a graveyard, whether or not it carries a
+    // GyReader bit today: the graveyard-shuffle trigger (Emrakul, Ulamog the Infinite Gyre: a graveyard land goes back
+    // into the library, an exiled one does not -- no GyReader bit covers it), dredge, a self-cast from the graveyard,
+    // madness, the reanimation triggers and graveyard land play. Each is a deck constant (StampDeckTraits); the
+    // unstamped defaults of the ones that default true also decline the fold.
+    return !st0.deck_has_gy_shuffle && !st0.deck_has_dredge && !st0.deck_has_self_gy_cast && !st0.deck_has_madness
+        && !st0.deck_has_upkeep_reanimate && !st0.deck_has_endstep_reanimate && !st0.deck_has_attack_reanimate
+        && !st0.deck_has_gy_land_play;
 }
 void FoldRemovalZones(std::vector<ForecastRemoval>& removed)
 {
