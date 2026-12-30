@@ -103,6 +103,10 @@ unsigned CounterMenuWindows(const GameState& own);
 // Windows() / Menu(); declared for a deck class that overrides the menu, as CounterMenu is).
 unsigned FetchResponseWindows(const GameState& own);
 void FetchResponseMenu(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& out);
+// HELD-UP FETCH MANA (USER 2026-12-30; OpponentResponses.cpp): the options of `out` from `begin` on are the uncracked
+// menu; appends, for each held fetch and each target whose crack makes mana now, the post-crack menu's NEW options whose
+// payment taps the fetched land, each as one composite (crack, then cast). MTG_DUEL_FETCH_PAY (DEFAULT ON).
+void FetchPayMenu(const duelresp::MenuCtx& c, std::size_t begin, std::vector<duelresp::Option>& out);
 // nowindow diagnostic: MTG_DUEL_FETCH_RESP_TRACE (DEFAULT OFF, log only) -- the fetch-response menu's gates and the
 // driver's after-cast window entry (DuelRunner.cpp GenericWindowY) print "[fetch-resp] ..." lines.
 bool FetchResponseTraceOn();

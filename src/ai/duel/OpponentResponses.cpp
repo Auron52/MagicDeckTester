@@ -4422,6 +4422,148 @@ void FetchResponseMenu(const duelresp::MenuCtx& c, std::vector<Option>& out)
     if (trace) { std::fprintf(stderr, "[fetch-resp] menu options=%zu\n", out.size() - out0); }
 }
 
+// ---- HELD-UP FETCH MANA (USER 2026-12-30) -----------------------------------------------------------------------------
+// The USER, verbatim: "Actually if we are holding mana up and have a fetch we probably should not crack it until we commit
+// to casting the spell." -- "Because, for example, if you hold up mana for Remand and your opponent casts nothing or
+// nothing relevant then you would probably let the land enter tapped or use it to cast something else in which case you
+// might need a different land." -- "Essentially leaving it uncracked let's you replan based on what your opponent did."
+// Before this, a held fetch made NO mana at a response window: the payer (PayMana: the executor's shared / direct payer)
+// taps sources and never activates a fetch, and the only window crack was FetchResponseMenu's (in response to a spell
+// that takes the fetch, into a TAPPED land). So a fetch held by DuelLandTimingFold ("crack it at the earliest legal time
+// prior to when we need it") could never pay for the Remand it was held up for. A MISSING SEARCHED OPTION (a
+// completeness fix, no lever needed): at every window, for each held fetch we can activate and each target its owner's
+// ruled fetch prune leaves for a crack whose mana is needed NOW (OnPlayFetchCandidates + NarrowOnPlayFetch, on-turn
+// rules: the land enters by the engine rule -- a basic untapped, a shock untapped with its 2 life paid when life allows),
+// the whole menu is rebuilt on the board AFTER that crack, and every option it offers that the uncracked menu did not,
+// and whose payment taps the fetched land, is offered as ONE composite: crack (1 life + the shock's, sacrifice, search,
+// shuffle) then cast. The crack target is therefore chosen at crack time for the spell actually cast (one option per
+// target; the window searches them with pass, which still wins every tie). The crack is part of the cost (`pay`, paid
+// even when the cast is countered; mirrored at once in the active state by `pay_active`: the fetch's projection
+// sacrificed, the life, the fetched land's projection put, tapped by the cast's own payment).
+// Stated approximations: the crack and the cast are one act (the other side never answers the fetch's ability on its
+// own; nothing in a duel list answers an ability); one crack per option (two held fetches paying one spell together is
+// not offered); an option the uncracked menu already offers is not offered again paid by the crack (the payer keeps its
+// standing exemption over WHICH sources pay). MTG_DUEL_FETCH_PAY (DEFAULT ON; =0 removes the composites, an A/B switch).
+namespace
+{
+bool FetchPayOn()
+{
+    static const bool on = EnvOn("MTG_DUEL_FETCH_PAY", true);
+    return on;
+}
+}  // namespace
+
+static void MenuCore(const duelresp::MenuCtx& c, std::vector<Option>& out, bool fetch_resp);
+
+void FetchPayMenu(const duelresp::MenuCtx& c, std::size_t begin, std::vector<Option>& out)
+{
+    if (!FetchPayOn() || c.active == nullptr || c.owner == nullptr) { return; }
+    const GameState& own = *c.owner;
+    const GameState& X = *c.active;
+    // Cheap gate: a crack can only pay for something we could cast or activate; with no nonland card in hand and no
+    // usable fetch there is nothing to rebuild.
+    bool nonland = false;
+    for (const Card& h : own.players[0].hand)
+    {
+        const CardDefinition* hd = Def(h);
+        if (hd != nullptr && !hd->card.IsLand()) { nonland = true; break; }
+    }
+    const std::vector<int> unusable = Unusable(X, own);
+    std::vector<std::string> labels;
+    bool labels_read = false;
+    for (const Permanent& p : own.battlefield)
+    {
+        const int num = p.card.m_number;
+        if (p.tapped || !HeldFetchUsable(own, p) || std::find(unusable.begin(), unusable.end(), num) != unusable.end()
+            || RespActBlocked(c, p))
+        { continue; }
+        if (!nonland) { break; }
+        if (!labels_read)
+        {
+            for (std::size_t i = begin; i < out.size(); ++i) { labels.push_back(out[i].label); }
+            labels_read = true;
+        }
+        const CardDefinition* d = Def(p.card);
+        std::vector<std::string> cands;
+        {
+            // The fetch owner's crack decision for mana needed NOW (its duel provider's ruled prune, on-turn rules).
+            const bool ll0 = duelhook::t_land_life, off0 = duelhook::t_fetch_off_turn;
+            const int fm0 = duelhook::t_fetch_mode;
+            duelhook::t_land_life = true;
+            if (duelhook::t_fetch_mode < 0) { duelhook::t_fetch_mode = 3; }
+            duelhook::t_fetch_off_turn = false;
+            cands = OnPlayFetchCandidates(own, 0, *d);
+            NarrowOnPlayFetch(own, 0, *d, cands);
+            duelhook::t_land_life = ll0;
+            duelhook::t_fetch_off_turn = off0;
+            duelhook::t_fetch_mode = fm0;
+        }
+        const std::function<void(GameState&)> sac = SacProjection(own, num);
+        const CardParams* fpp = &d->params;
+        const std::string fname = p.card.m_name.str();
+        for (const std::string& t : cands)
+        {
+            GameState own2 = own;
+            SacrificeOwn(own2, num);
+            std::vector<int> before;
+            for (const Permanent& q : own2.battlefield) { before.push_back(q.card.m_number); }
+            PerformFetch(own2, 0, *fpp, t, LandEntryTap::Natural);
+            int fresh = 0;
+            bool fresh_untapped = false;
+            for (const Permanent& q : own2.battlefield)
+            {
+                if (q.controller_index == 0 && std::find(before.begin(), before.end(), q.card.m_number) == before.end())
+                { fresh = q.card.m_number; fresh_untapped = !q.tapped; break; }
+            }
+            if (fresh == 0 || !fresh_untapped) { continue; }   // nothing found, or no mana now: no option
+            const int life_paid = own.players[0].life - own2.players[0].life;
+            const std::function<void(GameState&)> put = PutResolve(own, own2, fresh, false);
+            GameState X2 = X;
+            put(X2);   // appended: no index of X's battlefield moves
+            duelresp::MenuCtx c2 = c;
+            c2.active = &X2;
+            c2.owner = &own2;
+            std::vector<Option> sub;
+            MenuCore(c2, sub, /*fetch_resp=*/false);
+            std::string how = " (" + fname + " cracked -> " + t;
+            if (life_paid > 1) { how += ", " + std::to_string(life_paid) + " life"; }
+            how += ")";
+            for (Option& o : sub)
+            {
+                if (std::find(labels.begin(), labels.end(), o.label) != labels.end()) { continue; }
+                // Only a cast the fetched land's mana pays: its payment, run on the post-crack board, taps that land.
+                if (!o.pay) { continue; }
+                {
+                    TapSpeculationScope spec;   // a query on a copy: no play events
+                    GameState probe = own2;
+                    o.pay(probe);
+                    const int fi = BfIndex(probe, fresh);
+                    if (fi >= 0 && !probe.battlefield[static_cast<std::size_t>(fi)].tapped) { continue; }
+                }
+                o.label += how;
+                const auto pa0 = o.pay_active;
+                o.pay_active = [sac, put, life_paid, pa0](GameState& Xs)
+                {
+                    sac(Xs);
+                    Xs.players[1].life -= life_paid;
+                    put(Xs);
+                    if (pa0) { pa0(Xs); }
+                };
+                const auto p0 = o.pay;
+                o.pay = [num, fpp, t, p0](GameState& g)
+                {
+                    SacrificeOwn(g, num);
+                    PerformFetch(g, 0, *fpp, t, LandEntryTap::Natural);
+                    p0(g);
+                };
+                o.remap_spell_targets = true;   // the fetch's projection leaves X's battlefield (indices move)
+                o.drop_spell_targets.push_back(kProjBase + num);
+                out.push_back(std::move(o));
+            }
+        }
+    }
+}
+
 unsigned Windows(const GameState& own)
 {
     const unsigned aa = WindowBit(Window::AfterAttackers), ab = WindowBit(Window::AfterBlockers),
@@ -4474,10 +4616,11 @@ unsigned Windows(const GameState& own)
              | FetchResponseWindows(own);                                   // set6 fix A item 5
 }
 
-void Menu(const duelresp::MenuCtx& c, std::vector<Option>& out)
+// Every card-driven builder of the responder's menu, in order (Menu below adds the fetch-paid variants, the prowess
+// wrap and the Incinerator targets). `fetch_resp` = include FetchResponseMenu (false on FetchPayMenu's post-crack menu:
+// the fetch it cracks is gone there, and one crack per option is the composite's shape).
+static void MenuCore(const duelresp::MenuCtx& c, std::vector<Option>& out, bool fetch_resp)
 {
-    if (c.active == nullptr || c.owner == nullptr) { return; }
-    const std::size_t begin = out.size();
     const std::vector<int> unusable = Unusable(*c.active, *c.owner);
     PutOptions(c, unusable, out);
     BurnOptions(c, unusable, Gone(*c.active, *c.owner), out);
@@ -4493,7 +4636,15 @@ void Menu(const duelresp::MenuCtx& c, std::vector<Option>& out)
     ModalOptions(c, unusable, Gone(*c.active, *c.owner), out);   // P4: the modal spells (section 7)
     OffTurnMenu(c, unusable, out);   // W3-OFF: off-turn instant removal and activations (section 7)
     XSpellOptions(c, unusable, Gone(*c.active, *c.owner), out);   // W3-X: X spells + own-instant families (section 6c)
-    FetchResponseMenu(c, out);   // set6 fix A item 5: a held fetch cracked in response to a spell that takes it
+    if (fetch_resp) { FetchResponseMenu(c, out); }   // set6 fix A item 5: a held fetch cracked in response to a spell that takes it
+}
+
+void Menu(const duelresp::MenuCtx& c, std::vector<Option>& out)
+{
+    if (c.active == nullptr || c.owner == nullptr) { return; }
+    const std::size_t begin = out.size();
+    MenuCore(c, out, /*fetch_resp=*/true);
+    FetchPayMenu(c, begin, out);   // USER 2026-12-30: a held fetch is held-up mana (cracked only to pay a cast)
     // Combat on the active turn reads the responder's projected permanents (player 1 here).
     // The responder's own state replays costs AFTER that turn, so an until-end-of-turn bonus there
     // would survive into its next turn. Prowess belongs on the live projection at CAST time, even

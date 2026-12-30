@@ -6209,6 +6209,13 @@ namespace
 // are played by a COPY of our engine at our settings on a scratch thread. Scored as SearchPitch scores: a loss lowest,
 // a win highest (earlier better), else DefenderLeaf, then the nonland mana value we put onto the battlefield (the
 // colour a target gives is spent on spells); remaining ties keep the earlier candidate (the provider's order).
+// HELD-UP MANA ORDER (USER 2026-12-30: the crack "runs only after our last chance to cast the held instant that turn"):
+// this crack runs at the START of our turn's iteration (RunDuel / the split's turn), i.e. after the opponent's turn and
+// after that turn's response windows -- its END-STEP window included -- were applied to our state (ApplyResponses at
+// the end of the opponent's iteration). A held fetch is held-up mana at every one of those windows (opresp::FetchPayMenu:
+// cracked as part of paying for the instant, the target chosen for that instant), so this crack never strands an
+// end-step Brainstorm or a Remand: by the time it runs, the instant was cast (and the fetch possibly cracked to pay for
+// it) or passed. What is left here is the unneeded fetch, cracked into a TAPPED land or held, as searched below.
 constexpr int kCrackTurns = 1;
 // The playout search shared by the end-of-turn decisions (the fetch crack; WP20's gift taps / War-Riders upkeep):
 // `n_cands` candidates, candidate `ci` applied to a COPY of `st` by apply(ci, copy), then played and scored as below.

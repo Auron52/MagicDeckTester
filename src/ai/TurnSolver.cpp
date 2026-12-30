@@ -121119,8 +121119,10 @@ static void PreferMillFetchHold(const GameState& state, std::vector<TurnSolver::
 // Actions are compared as Mill's timing rule compares them (PreferMillFetchHold): the plan's signature, casts of cards
 // drawn inside the plan removed -- so a fetch's shuffle or a mid-plan draw is never the evidence that the land was
 // needed. Known model limits (results doc section 13): a fetched shock still pays when the crack is needed for a
-// non-mana reason (a land aura's target, a land count); the tax-counterspell exception (enter untapped to keep mana up)
-// is not modelled -- no duel opponent casts a tax counterspell.
+// non-mana reason (a land aura's target, a land count). MANA HELD UP for the opponent's turn counts as needed (USER
+// 2026-12-30; held_up_needs_untapped below): a PAY is kept when an instant-speed card left in hand is castable before our
+// next untap only with the land untapped. (The tax-counterspell case -- paying an opponent's "unless its controller pays"
+// on our own turn -- is not modelled: no duel opponent casts a tax counterspell.)
 static void DuelLandTimingFold(const GameState& state, bool is_pre_combat, std::vector<TurnSolver::Plan>& plans)
 {
     if (plans.empty() || HumanPlayActive() || !ResolveProvider(state).LandTimingRuleLive(state)) { return; }
@@ -121257,6 +121259,92 @@ static void DuelLandTimingFold(const GameState& state, bool is_pre_combat, std::
         for (int j : it->second) { if (j < 0 || twin_pays(static_cast<std::size_t>(j))) { return true; } }
         return false;
     };
+    // HELD-UP MANA (USER 2026-12-30, verbatim: "Yeah, that makes sense. We reserve mana just like the human player
+    // would."). The twins above are compared on OWN-TURN actions, so mana held up for the opponent's turn did not count:
+    // Cyclone playing Steam Vents with Remand or Brainstorm in hand entered it TAPPED (the PAY twin "made the same
+    // actions") and could not cast them on the opponent's turn. An untapped entry is therefore also NEEDED when an
+    // instant-speed card the plan leaves in hand is castable before our next untap ONLY with that land untapped: the
+    // plan's own bill plus the instant pays AS EXECUTED (the executor's payer, twin_pays' route) on the board the PAY
+    // entry makes, and not on the board the TAPPED entry makes. Such a PAY is not dropped; the search then weighs it
+    // against the tapped line (the reaction axis scores the held counter). A plan whose land is positioned after casts,
+    // or whose entry cannot be replayed, is not verified and keeps its PAY (the safe direction: only drops are removed).
+    // Covered: a hand shock (pin 1) and a crack-on-play's fetched shock (PAY, no tapped pin). Not covered (stated gap):
+    // a held fetch's crack-first root into a shock (the crack is replayed only by the plan apply; such a root survives
+    // only when the crack is needed for this turn's own actions). The fetch's own held-up mana (an uncracked fetch
+    // pays an instant on the opponent's turn: OpponentResponses.cpp FetchPayMenu) is not credited here, so a PAY whose
+    // instant the fetch could pay is kept too (the safe direction). MTG_DUEL_HELDUP_SHOCK (DEFAULT ON; =0 restores the
+    // own-turn-only comparison, an A/B switch only).
+    static const bool s_heldup = EnvOn("MTG_DUEL_HELDUP_SHOCK", true);
+    std::vector<int> held_up;   // hand indices of the instant-speed cards in hand, one per name
+    if (s_heldup)
+    {
+        std::vector<std::string> seen;
+        const Player& ap = state.ActivePlayer();
+        for (int hi = 0; hi < static_cast<int>(ap.hand.size()); ++hi)
+        {
+            const Card& c = ap.hand[static_cast<std::size_t>(hi)];
+            if (c.m_is_staged) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d == nullptr || d->card.IsLand()) { continue; }
+            if (!d->card.IsInstant() && !(d->card.IsCreature() && d->card.HasKeyword(Keyword::Flash))) { continue; }
+            const std::string n = c.m_name.str();
+            if (std::find(seen.begin(), seen.end(), n) != seen.end()) { continue; }
+            seen.push_back(n);
+            held_up.push_back(hi);
+        }
+    }
+    auto held_up_needs_untapped = [&](const TurnSolver::Plan& p) -> bool
+    {
+        if (held_up.empty() || p.land_to_play.empty()) { return false; }
+        std::unordered_map<std::string, int> cast;
+        std::vector<Action> bill;
+        for (const Action& a : p.actions)
+        {
+            if (is_fetch_act(a)) { continue; }
+            if (a.kind == Action::Kind::CastFromHand) { ++cast[a.card_name.str()]; }
+            bill.push_back(a);
+        }
+        const Player& ap = state.ActivePlayer();
+        bool any_left = false;
+        for (int hi : held_up)
+        {
+            const std::string n = ap.hand[static_cast<std::size_t>(hi)].m_name.str();
+            auto it = initial_hand.find(n);
+            if (it != initial_hand.end() && it->second > cast[n]) { any_left = true; break; }
+        }
+        if (!any_left) { return false; }
+        if (p.land_slot != 0) { return true; }   // not verified: keep
+        GameState pay_s = state;
+        GameState tap_s = state;
+        if (!PlayLandByName(pay_s, p.land_to_play, p.fetch_target, true, p.land_face, p.rad_mode, p.land_from_top,
+                            p.land_from_gy, p.land_exchange_pin.str())
+            || !PlayLandByName(tap_s, p.land_to_play, p.fetch_target, true, p.land_face, /*rad_mode=*/0, p.land_from_top,
+                               p.land_from_gy, p.land_exchange_pin.str()))
+        { return true; }   // not verified: keep
+        std::vector<int> sel(bill.size() + 1);
+        for (std::size_t k = 0; k < sel.size(); ++k) { sel[k] = static_cast<int>(k); }
+        for (int hi : held_up)
+        {
+            const Card& c = ap.hand[static_cast<std::size_t>(hi)];
+            const std::string n = c.m_name.str();
+            auto it = initial_hand.find(n);
+            if (it == initial_hand.end() || it->second <= cast[n]) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d == nullptr) { continue; }
+            Action a;
+            a.kind = Action::Kind::CastFromHand;
+            a.card_name = c.m_name;
+            a.hand_index = hi;
+            a.cost = EffectiveCost(*d, state);
+            a.is_noncreature = !d->card.IsCreature();
+            a.card_mv = d->card.m_mana_cost.ManaValue();
+            a.def = d;
+            std::vector<Action> with = bill;
+            with.push_back(std::move(a));
+            if (SubsetPayableAsExecuted(pay_s, with, sel) && !SubsetPayableAsExecuted(tap_s, with, sel)) { return true; }
+        }
+        return false;
+    };
     TwinMap fshock_tapped;
     for (std::size_t i = 0; i < plans.size(); ++i) { if (fshock[i] == 2) { fshock_tapped[fkey[i]].push_back(static_cast<int>(i)); } }
     TwinMap tapped, held, plain_land, plain_noland;
@@ -121317,11 +121405,24 @@ static void DuelLandTimingFold(const GameState& state, bool is_pre_combat, std::
         const TurnSolver::Plan& p = plans[i];
         if ((cls[i] != kOther || acts[i]) && extra_drop_open(p)) { continue; }
         bool d = false;
-        if (cls[i] == kShockPay) { d = has(tapped, key_of(p, true)); }
+        if (cls[i] == kShockPay)
+        {
+            d = has(tapped, key_of(p, true));
+            // HELD-UP MANA: the untapped entry is needed for an instant on the opponent's turn. "As late as legal" still
+            // holds: in a root main 1 that defers a shock to main 2 (the TAPPED twin's rule below), the PAY waits too
+            // whenever the no-land plan makes the same actions -- main 2 offers the shock again, and this rule decides
+            // its entry there.
+            if (d && held_up_needs_untapped(p)) { d = defer_shock && !acts[i] && has(plain_noland, key_of(p, false)); }
+        }
         else if (cls[i] == kCrack) { d = has(held, key_of(p, true)); }
         else if (cls[i] == kShockTapped && defer_shock && !acts[i]) { d = has(plain_noland, key_of(p, false)); }
-        // WP-L item 1: a fetched shock PAID when its TAPPED twin makes the same actions ("needed now" -> paid).
-        if (!d && fshock[i] == 1) { d = has(fshock_tapped, fkey[i]); }
+        // WP-L item 1: a fetched shock PAID when its TAPPED twin makes the same actions ("needed now" -> paid); HELD-UP
+        // MANA as for a hand shock (a crack-on-play only: see held_up_needs_untapped).
+        if (!d && fshock[i] == 1)
+        {
+            d = has(fshock_tapped, fkey[i]);
+            if (d && cls[i] == kCrack && held_up_needs_untapped(p)) { d = false; }
+        }
         if (!d && acts[i] && cls[i] != kCrack)
         { d = p.land_to_play.empty() ? has(plain_noland, key_of(p, false)) : has(plain_land, key_of(p, true)); }
         if (d) { drop[i] = 1; ++n_drop; }
