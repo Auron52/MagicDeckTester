@@ -28948,6 +28948,14 @@ std::vector<int> FiveColourProvider::CastOrderFallbackRanks(const GameState& s,
     return {};
 }
 
+bool FiveColourProvider::OrderOpaqueCastsByRank() const
+{
+    // The USER-reviewed scaling-dork fallback is inert unless the range ladder runs. This
+    // deck has no order-opaque casts, so opting in only enables its existing two-rung rule.
+    static const bool s_range = EnvOn("MTG_5C_RANGE");   // DEFAULT OFF while measured; =1 enables
+    return Fc5OrderEnabled() && s_range;
+}
+
 const char* FiveColourProvider::CastOrderTierName(int rank) const
 {
     if (!Fc5OrderEnabled()) { return nullptr; }

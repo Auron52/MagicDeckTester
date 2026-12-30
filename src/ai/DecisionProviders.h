@@ -2842,6 +2842,7 @@ public:
     // payability, exactly the Gold Rush machinery. Non-empty only in the Greaves-live
     // below-5-colors situation.
     std::vector<int> CastOrderFallbackRanks(const GameState&, const CardDefinition&) const override;
+    bool OrderOpaqueCastsByRank() const override;
     // MTG_5C_PHASE: per-deck opt-in to the pre-combat Main2 filter (this deck actually plays a
     // second main), activating the override above with the USER's 2026-08-19 phase rules.
     bool        ClassifiesMainPhases() const override;
