@@ -67287,6 +67287,71 @@ std::vector<int> FungusProvider::DevourCountCandidates(const GameState& s,
     return cands;
 }
 
+static bool FungusCastOrderOn()
+{
+    static const bool on = EnvOn("MTG_FUNGUS_CAST_ORDER");   // DEFAULT OFF during paired validation
+    return heurarm::Flag(heurarm::FUNGUS_CAST_ORDER, on);
+}
+
+int FungusProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    if (!FungusCastOrderOn()) { return GenericProvider::CastOrderRank(s, def); }
+    const CardParams& p = def.params;
+    // The USER's v3 order in docs/design/fungus-cast-order-proposal-2026-11-13.md.
+    // Adventure and kicker are action modes; CastOrderActionRank gives them their own slots.
+    if (p.is_land_aura && p.land_aura_extra_mana > 0) { return 1; }
+    if (p.mana_rock)                                  { return 2; }
+    if (!p.granted_tap_mana_subtypes.empty())          { return 3; }
+    if (p.grants_haste && p.affects_all_creatures)     { return 4; }
+    if (p.doubles_tokens || p.doubles_counters)        { return 5; }
+    if (def.card.IsCreature() && !p.produces.empty())  { return 6; }
+    if (p.sac_creature_outlet && p.sac_outlet_add_mana_any_color) { return 7; }
+    if (p.spore_upkeep_self > 0)                       { return 8; }
+    if (!p.subtypes_affected.empty() && p.power_bonus > 0) { return 9; }
+    if (p.combat_damage_tokens_per_damage > 0)         { return 10; }
+    if (p.kicked_creates_tokens > 0)                   { return 11; }
+    if (!p.adventure_parent_name.empty())              { return 12; }
+    if (p.cast_creates_tokens > 0)                     { return 12; }
+    if (p.fading_counters > 0)                         { return 14; }
+    if (p.quest_counter_per_attacker > 0)              { return 15; }
+    return 100 + GenericProvider::CastOrderRank(s, def);
+}
+
+int FungusProvider::CastOrderActionRank(const GameState&, const Action& a, int rank) const
+{
+    if (!FungusCastOrderOn()) { return rank; }
+    if (a.adventure) { return 12; }  // Brightcap Badger as Fungus Frolic
+    if (a.kicked && rank == 11) { return 13; }  // Saproling Migration with kicker
+    return rank;
+}
+
+bool FungusProvider::CastOrderTotalByName() const { return FungusCastOrderOn(); }
+bool FungusProvider::OrderOpaqueCastsByRank() const { return FungusCastOrderOn(); }
+
+const char* FungusProvider::CastOrderTierName(int rank) const
+{
+    if (!FungusCastOrderOn()) { return nullptr; }
+    switch (rank)
+    {
+        case 1: return "WILD GROWTH: coloured land-Aura ramp before Sol Ring";
+        case 2: return "SOL RING: generic rock ramp";
+        case 3: return "BRIGHTCAP BADGER: grants Fungus and Saproling tap mana";
+        case 4: return "CONCORDANT CROSSROADS: haste before new tap-mana bodies";
+        case 5: return "DOUBLING SEASON: before token and counter events";
+        case 6: return "UNDERCELLAR MYCONID: printed tap mana and an ETB token";
+        case 7: return "UTOPIA MYCON: Saproling sacrifice for mana";
+        case 8: return "THALLID: upkeep spore engine";
+        case 9: return "SPORECROWN THALLID: Fungus and Saproling lord";
+        case 10: return "SHROOFUS SPROUTSIRE: combat-damage token engine";
+        case 11: return "SAPROLING MIGRATION: two tokens";
+        case 12: return "FUNGUS FROLIC: Brightcap Badger's adventure";
+        case 13: return "SAPROLING MIGRATION, KICKED: four tokens";
+        case 14: return "SAPROLING BURST: fade counters and token activations";
+        case 15: return "BEASTMASTER ASCENSION: online before combat";
+        default: return nullptr;
+    }
+}
+
 // See the declaration for the ruling and the dominance argument. Both halves ride ONE lever, and
 // they MUST: ClassifiesMainPhases without DeckUsesSecondMain deletes the cast instead of moving it.
 bool FungusProvider::ClassifiesMainPhases() const
