@@ -1292,6 +1292,7 @@ enum Slot : int
     PO_PRODUCER_PAYOFF_KEEP,  // MTG_PO_PRODUCER_PAYOFF_KEEP  PROTOTYPE (Cantrips family-off finding, default OFF): the payable-order decider's credited-producer domain is not admitted by a CANTRIP producer (Manamorphose) placed after a same-plan cast-trigger payoff permanent (Guttersnipe / Fiery Inscription / Talrand), so the decider no longer hoists it over the payoff its cast was arranged to trigger. =0 -> as before
     WK_SILVERBLADE_ORDER,     // MTG_WK_SILVERBLADE_ORDER  WhiteKnights Q121/Q123: conditional Silverblade slot and ready-creature tie. DEFAULT OFF until paired validation
     WK_PAIR_ORDER,            // MTG_WK_PAIR_ORDER         WhiteKnights Q122: search pair-now against casting a stronger hand creature before Silverblade. DEFAULT OFF
+    KNIGHTS_FULL_ORDER,       // MTG_KNIGHTS_FULL_ORDER    default-OFF trial of the USER-reviewed Knights total order and conditional Contender position
     BURN_EIDOLON_LAST,       // MTG_BURN_EIDOLON_LAST  Burn: after an Eidolon cast, no further cast this turn. USER approved 2026-12-29; DEFAULT ON after 1000/500 paired check
     FC5_SCALING_LADDER,      // MTG_5C_SCALING_LADDER  Five Colour: admit the approved scaling-dork funding ladder without rank-sorting opaque Garth casts. DEFAULT ON, held-out A/B pending
     CMC_BURN_ORDER,          // MTG_CMC_BURN_ORDER  CMC Burn: USER-approved nine-name order, including opaque Throes/Blast sets. DEFAULT ON after neutral 1000/500 paired check
@@ -2532,6 +2533,7 @@ inline const char* Name(int slot)
         "MTG_PO_PRODUCER_PAYOFF_KEEP",
         "MTG_WK_SILVERBLADE_ORDER",
         "MTG_WK_PAIR_ORDER",
+        "MTG_KNIGHTS_FULL_ORDER",
         "MTG_BURN_EIDOLON_LAST",
         "MTG_5C_SCALING_LADDER",
         "MTG_CMC_BURN_ORDER",

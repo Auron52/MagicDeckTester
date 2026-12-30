@@ -1766,6 +1766,10 @@ public:
                "Vial puts a creature onto the battlefield at instant speed and Kinsbaile Cavalier "
                "grants DOUBLE STRIKE -- both have to be priced before any bound is sound." }; }
     const char* Name() const override { return "Knights"; }
+    int CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    bool CastOrderTotalByName() const override;
+    void ArrangeCastOrder(const GameState& s, const std::vector<Action>& actions,
+                          std::vector<int>& order) const override;
     // The USER-settled Knights cleanup-discard rule (2026-10-09,
     // docs/design/knights-discard-policy-proposal.md): lands to 3 (4 with a 4-drop held), Vial
     // surplus after turn 1, and ONE creature pool kept by a 3-turn CURVE FILL (most creatures cast,

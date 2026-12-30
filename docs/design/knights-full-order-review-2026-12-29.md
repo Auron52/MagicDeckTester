@@ -10,24 +10,27 @@ The current main deck has 11 distinct nonland cards. The deck is
 single-main, so every action below happens before combat. Aether Vial
 puts use the position of the creature put; a put does not trigger Worthy
 Knight's *cast* watcher.
+The mana analyzer can test another legal sequence, but this reviewed
+order asserts that none of those sequences plays better for the same
+selected actions. A counterexample needs its specific cause reviewed.
 
 | Position | Card/action | Reason |
 |---:|---|---|
 | Land | Play the land | No draw in the deck; the searched plan may choose the payable drop. |
 | 1 | Cast Worthy Knight | Its cast watcher makes a token from every later Knight cast. |
-| 3 | Cast Dauntless Bodyguard | First of the previously tied bodies; same-turn combat effect is static or inert in the goldfish model. |
-| 4 | Cast Venerable Knight | One-mana body before costlier tied bodies. |
-| 5 | Cast Inspiring Veteran | Lord before the remaining bodies as a stable tie-break. |
-| 6 | Cast Marshal of Zhalfir | Lord before the remaining bodies. |
-| 7 | Cast Adeline, Resplendent Cathar | Attacker/count payoff; static result by combat. |
-| 8 | Cast Benalish Marshal | Lord; its triple-white cost remains subject to the payable fallback. |
-| 9 | Cast Knight Exemplar | Lord; its protection is inert against the goldfish opponent. |
-| 10 | Cast Haytham Kenway | Last of the previously tied bodies. |
+| 2 | Cast Dauntless Bodyguard | First of the previously tied bodies; same-turn combat effect is static or inert in the goldfish model. |
+| 3 | Cast Venerable Knight | One-mana body before costlier tied bodies. |
+| 4 | Cast Inspiring Veteran | Lord before the remaining bodies as a stable tie-break. |
+| 5 | Cast Marshal of Zhalfir | Lord before the remaining bodies. |
+| 6 | Cast Adeline, Resplendent Cathar | Attacker/count payoff; static result by combat. |
+| 7 | Cast Benalish Marshal | Lord; its triple-white cost remains subject to the payable fallback. |
+| 8 | Cast Knight Exemplar | Lord; its protection is inert against the goldfish opponent. |
+| 9 | Cast Haytham Kenway | Last of the previously tied bodies. |
 | Conditional after Worthy Knight | Cast Acclaimed Contender | Insert once after the selected earlier casts or Vial puts establish at least one other Knight on the board in goldfish; prefer two in 1v1/nonclairvoyant play to protect the dig against removal. Then place it before the remaining Knights to maximize the live ETB dig. If no selected earlier action can establish the gate, leave it after the other Knights. |
-| 12 | Cast Aether Vial | A newly cast Vial cannot put a creature until it gets a charge counter. |
+| 11 | Cast Aether Vial | A newly cast Vial cannot put a creature until it gets a charge counter. |
 
 The first, conditional Contender and last positions
-preserve the adopted Knights rule from 2026-08-19. Positions 3–10 follow
+preserve the adopted Knights rule from 2026-08-19. Positions 2–9 follow
 the explicit order in the 2026-10-14 draft. That draft argued their
 entry order has no same-turn board effect, but hand-order ties can still
 change finite-budget search behavior. Full unique ranks need a scoped

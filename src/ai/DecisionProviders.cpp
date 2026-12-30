@@ -18271,6 +18271,82 @@ std::vector<int> KnightsCurveShed(const GameState& s, const std::vector<std::str
 
 }   // namespace
 
+static bool KnightsFullOrderOn()
+{
+    static const bool on = EnvOn("MTG_KNIGHTS_FULL_ORDER"); // DEFAULT OFF during paired validation
+    return heurarm::Flag(heurarm::KNIGHTS_FULL_ORDER, on);
+}
+
+int KnightsProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    if (std::string_view(Name()) != "Knights" || !KnightsFullOrderOn())
+    { return VialProvider::CastOrderRank(s, def); }
+    static constexpr std::array<const char*, 11> order = {
+        "Worthy Knight", "Dauntless Bodyguard", "Venerable Knight", "Inspiring Veteran",
+        "Marshal of Zhalfir", "Adeline, Resplendent Cathar", "Benalish Marshal",
+        "Knight Exemplar", "Haytham Kenway", "Acclaimed Contender", "Aether Vial"
+    };
+    for (std::size_t i = 0; i < order.size(); ++i)
+    { if (def.card.m_name == order[i]) { return 100 + static_cast<int>(i); } }
+    return 300 + VialProvider::CastOrderRank(s, def);
+}
+
+bool KnightsProvider::CastOrderTotalByName() const
+{ return std::string_view(Name()) == "Knights" && KnightsFullOrderOn(); }
+
+void KnightsProvider::ArrangeCastOrder(const GameState& s, const std::vector<Action>& actions,
+                                       std::vector<int>& order) const
+{
+    if (std::string_view(Name()) != "Knights" || !KnightsFullOrderOn()) { return; }
+    std::vector<int> contenders, rest;
+    for (int idx : order)
+    {
+        const Action& a = actions[static_cast<std::size_t>(idx)];
+        if ((a.kind == Action::Kind::CastFromHand || a.kind == Action::Kind::ActivateVial)
+            && a.card_name == "Acclaimed Contender") { contenders.push_back(idx); }
+        else { rest.push_back(idx); }
+    }
+    if (contenders.empty()) { return; }
+    int knights = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != s.active_player_index || !p.card.IsCreature()) { continue; }
+        if (CardHasSubtype(p.card, "Knight")) { ++knights; }
+    }
+    const bool worthy_in_plan = std::any_of(rest.begin(), rest.end(), [&](int idx)
+    {
+        const Action& a = actions[static_cast<std::size_t>(idx)];
+        return a.kind == Action::Kind::CastFromHand && a.card_name == "Worthy Knight";
+    });
+    bool worthy_done = !worthy_in_plan;
+    std::size_t insert = knights >= 1 && !worthy_in_plan ? 0 : rest.size();
+    for (std::size_t i = 0; insert == rest.size() && i < rest.size(); ++i)
+    {
+        const Action& a = actions[static_cast<std::size_t>(rest[i])];
+        if (a.kind == Action::Kind::CastFromHand && a.card_name == "Worthy Knight")
+        { worthy_done = true; }
+        if (a.kind == Action::Kind::CastFromHand || a.kind == Action::Kind::ActivateVial)
+        {
+            const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
+            if (d && d->card.IsCreature() && CardHasSubtype(d->card, "Knight")) { ++knights; }
+        }
+        if (worthy_done && knights >= 1) { insert = i + 1; break; }
+    }
+    if (insert == rest.size())
+    {
+        // With no other Knight selected, retain Contender's late slot before
+        // a newly cast Vial; the engine remains free to search a different set.
+        for (std::size_t i = 0; i < rest.size(); ++i)
+        {
+            const Action& a = actions[static_cast<std::size_t>(rest[i])];
+            if (a.kind == Action::Kind::CastFromHand && a.card_name == "Aether Vial")
+            { insert = i; break; }
+        }
+    }
+    rest.insert(rest.begin() + static_cast<std::ptrdiff_t>(insert), contenders.begin(), contenders.end());
+    order.swap(rest);
+}
+
 // ---- KnightsProvider::CleanupDiscardCandidates --------------------------------------------------
 // The USER-settled Knights rule -- see KnightsCurveShed above. MTG_KNIGHTS_BUCKET_DISCARD=0 restores
 // GenericProvider's max-MV ranking (not VialProvider's: the A/B measures this policy against the
