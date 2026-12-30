@@ -1869,3 +1869,7 @@ OPEN USER QUESTIONS (defaults in force)
   sweepgate0, zonefold0, addblind0, price1, charge1; + FC_ADD_BLIND identity pair on R13__EE__MBurn__01 r2). Est 61 CPU-h,
   ~3-4 h on 20 workers. NEXT: build=0 -> freeze mtg.kab + cards.json into set10/ + HEAD.txt -> targeted unit tests
   (tiefix, addcf_bound, landchoice, cyclone_phase5, nck) -> launch run.sh (nohup setsid; box locks) + waiter on set10/DONE.
+- **10:44Z: set10 LAUNCHED** on int13h (frozen set10/mtg.kab, HEAD.txt 0c6c1f2100): nohup setsid run.sh (box locks), mtg.kab
+  pid 483077, 20 threads; DONE marker set10/DONE; waiter armed. Targeted units 56/57 (the one failure = test_tiefix_spare
+  asserting its slot is the enum tail; fixed in 60be9a4cce, test-only). burst_int13h full unit run going (1 core; expect
+  hours: duel human/split tests are slow, see 10:00Z). Ruled defaults grep-verified ON in int13h.
