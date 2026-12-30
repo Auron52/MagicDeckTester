@@ -1,10 +1,12 @@
-# Codex active handoff — 2026-12-30 19:07 UTC
+# Codex active handoff — 2026-12-30 19:35 UTC
 
 ROOT is the sole repository writer/integrator/runtime launcher/native collector/pusher. The replacement goal `01a2be46-8058-7091-9a4a-e610d6d5c9d0` is ACTIVE (fresh17:05); no pause is authorized. User renewed autonomous overnight continuation. Keep this turn active and perform dependent stages; host-closed resumption is NOT guaranteed. Timers and standby cover the active conversation only.
 
 Full previous handoff was archived byte-for-byte in [14:40 history](codex-active-state-history-20261230-1440.md), SHA256 `405557ca6673c58f1d8513e834322fec902064ca7883ae22fc4cb636cc8a1bff`. Older history and the original scope remain in [December28 handoff](claude-to-codex-handoff-20261228.md). Do not repeat completed work or relabel historical evidence as current source.
 
 ## Current stage: Curses strict baseline ACCEPTED; fresh Triple runner RUNNING
+
+Actual global19:33:29.891676 and row19:33:02.741211 ownership fires audited19:34:51: `restart/ROOT-AUDIT-1933.json` SHA **dde96381733cb0e8f6ecfc7467844deb471ae481728848a8eba3f0684ad1f260**, native1857/sole4819 ACTUALLY0/**d18988**, CLOSED. FreshgoalACTIVE/allowners,10exactidentities,all4kernelWRITEleases/full_inputs+source+refs PASS. Triple150/1000/normal5985528KiB/ownedSwap0; no terminal. Reference scanner1125/sole4821 ACTUALLY0/**7b1af2**, allprotected. Next row/globalownership20:03:03/20:03:30, separate2h20:33:03/20:33:30. Read-only relay4811 CLOSED normally19:33:10 auditdue; replacement **sole4822** verified19:35:09 normal5.76GiB/150, every45seconds and stops for next actual audit or terminal. Existing four engine/watchernative solecells unchanged; global3450 remainsOPEN. Backup actual19:24:10.787620 audited19:24:44 ACTIVE/runtime/timerslive, next19:44:11/separate21:04:11. Reviewer ownership19:17:31 audited19:17:42 and independent2h19:07:05 audited19:07:18, timers1577/1595verifiedlive, next19:37:31/21:07:05; own19:07ledger appendix explicitly included with this checkpoint. Previous19:07checkpoint6abd909032 pushed actual0/b7555f. No newdeck/adoption/archive/finalPGO release.
 
 Replacement ROOT read-only file-status relay **solecell4811** verified running19:06:53: Triple50/1000/normal6.72GiB/sample7297/noABORT. It observes every45seconds and stops on DONE/ABORT or a NEW global/row ownership fire after the19:03audit. No persistent engine process and no native collection; all engine/watchers retain their existing solecells. Continue through actual closure and next stages; do not finalize on this running checkpoint.
 
