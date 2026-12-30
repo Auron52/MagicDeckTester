@@ -140475,6 +140475,22 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
     const bool life_hold_root = life_tie_root && g_rollout_nest == 0 && lifetwin::HoldOn();
     bool life_pending = false;
     bool life_pending_break = false;   // ...and the held end is the COMPLETE-NODES break, not a return
+    // THE SPARE-INSTANT TIE AT A PASS ROOT (NcK.h SpareInstantRootOn; MTG_FS_SPARE_INSTANT_TIE, heurarm FS_SPARE_INSTANT_TIE,
+    // DEFAULT ON; logs/duel/tiefix.md). The vote's spare-instant bit (MTG_NCK_SPARE_INSTANT_TIE) at the single search: an
+    // in-horizon win whose root plan casts an instant is HELD (through the held tie end, tie_pending) while the later plans
+    // that are its plan minus one or more instant casts (`best_spare`: nck::SpareInstantKeysOf) are scored, and such a plan
+    // takes an equal win turn. S9__Stompy__MBurn__01 r4 A (int13e): on all 8 worlds the two-Tutor plan's first child reached
+    // T6, ended the node ("1 opts"), the worlds agreed, no vote ran, and the second Worldly Tutor found the Craterhoof the
+    // first had put on top. Ranked after every key the root already reads: a plan whose apply DROPPED a cast the incumbent
+    // made, or that leaves the opponent HIGHER where the progress tie reads it (plain plans), takes no spare tie. Decision
+    // root of a duel side only (no rollout pays for it). Not under an INCLUDE filter (the vote scoring one candidate: every
+    // admitted plan has that one key, so none is owed; the vote's own bit orders those). ORDER among equal win turns only:
+    // every plan the old loop scored is still scored, a strictly better line could not exist (the win is at the horizon
+    // edge), and an incumbent with no instant ends the node exactly as before.
+    const bool spare_root = bp_root && g_rollout_nest == 0 && state.duel_hex_search && nck::SpareInstantRootOn()
+                         && !(nck::t_filter.active && nck::t_filter.include);
+    std::vector<std::string> best_spare;   // the incumbent root plan's spare-instant reduced keys (empty: none owed)
+    int best_opp_life = std::numeric_limits<int>::max();   // the incumbent's p_opp_life (max: not read, a node child)
     PrePlanShare fsw_pps;   // every plan below is applied to a fresh copy of `state` (LoadPlanState)
     std::unordered_set<std::size_t> m1_canon_bases;   // MTG_BP_CANON_WAVE: base plans that took the canon
     // MTG_BP_DEV_SEQ: the reach of every variant this loop applied itself (wave 0, the node's children).
@@ -140535,22 +140551,43 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
                 && p_drops == best_twin.drops && (p_casts < 0 || (p_casts == best_twin.casts && p_dug == best_twin.dug))
                 && p_tkey() == best_twin.key;
         };
+        // THE SPARE-INSTANT TIE (spare_root): this plan's root key is one of the incumbent's spare-instant reduced keys --
+        // the incumbent made exactly this plan's plays plus one or more instant casts. Before the apply p_drops reads
+        // false and p_opp_life max, so a pre-apply cut is the inclusive (conservative) one.
+        std::string p_rkey_v;
+        bool p_rkey_done = false;
+        auto p_rkey = [&]() -> const std::string&
+        {
+            if (!p_rkey_done) { p_rkey_v = nck::RootKey(p, &state); p_rkey_done = true; }
+            return p_rkey_v;
+        };
+        auto spare_tie = [&]() -> bool
+        {
+            return spare_root && !best_spare.empty() && best.win_turn <= max_turns
+                && !(p_drops && !best_drops)
+                && !(p_opp_life != std::numeric_limits<int>::max() && best_opp_life != std::numeric_limits<int>::max()
+                     && p_opp_life > best_opp_life)
+                && std::find(best_spare.begin(), best_spare.end(), p_rkey()) != best_spare.end();
+        };
         // The held tie end (s_held_tie_end): the incumbent is one a later plan may still take an equal win turn from -- it
         // dropped a declared cast, or it spent our life (a cheaper twin may make the same plays).
         auto tie_owed_end = [&]() -> bool
         {
-            return s_held_tie_end && best.win_turn <= max_turns
-                && ((drop_tie_root && best_drops) || (life_tie_root && best_twin_valid && best_twin.life_lost > 0));
+            return best.win_turn <= max_turns
+                && ((s_held_tie_end
+                     && ((drop_tie_root && best_drops) || (life_tie_root && best_twin_valid && best_twin.life_lost > 0)))
+                    || (spare_root && !best_spare.empty()));   // ...or it cast an instant a later plan may hold (spare_tie)
         };
         // The incumbent as this plan's children see it: inclusive when this plan would win a tie (see above).
         auto cut_best = [&]() -> int
         {
-            return ((idh_tie && p_sidx < best_sidx && best.win_turn <= max_turns) || drop_tie() || prog_tie() || life_tie())
+            return ((idh_tie && p_sidx < best_sidx && best.win_turn <= max_turns) || drop_tie() || prog_tie() || life_tie()
+                    || spare_tie())
                  ? best.win_turn + 1 : best.win_turn;
         };
         auto idh_tie_wins = [&](int w) -> bool
         { return idh_tie && p_sidx < best_sidx && w == best.win_turn && w <= max_turns; };
-        auto drop_tie_wins = [&](int w) -> bool { return (drop_tie() || life_tie()) && w == best.win_turn; };
+        auto drop_tie_wins = [&](int w) -> bool { return (drop_tie() || life_tie() || spare_tie()) && w == best.win_turn; };
         auto prog_tie_wins = [&](int w) -> bool { return prog_tie() && w == best.win_turn; };
         // The new incumbent's realised root cost (both on `best`, for the vote, and for the tie above).
         auto stamp_root_cost = [&]()
@@ -140571,6 +140608,11 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
                 best_twin.casts = p_casts;
                 best_twin.dug = p_dug;
                 best_twin_valid = p_casts >= 0;
+            }
+            if (spare_root)
+            {
+                best_spare = nck::SpareInstantKeysOf(p, &state);
+                best_opp_life = p_opp_life;
             }
         };
         // Value-guided escalation beam: expand only the top-W value-ranked plans (g_esc_beam_width), but only at
@@ -140802,6 +140844,18 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
         // SpellsKey) are owed; anything else could only tie, and a tie keeps the incumbent. Not applied, as the progress
         // tie's skip.
         if ((life_pending || life_past_idh) && p_tkey() != best_twin.key)
+        {
+            if (rec_vals) { node_vals.push_back(max_turns + 1); }
+            if (beam_here) { --_beam_i; }
+            continue;
+        }
+        // THE SPARE-INSTANT HOLD (spare_root), before the apply: under a held end owed NO other tie (no dropped-cast or
+        // life-twin incumbent, no progress hold, no static-index tie) a plan that is not the incumbent's plan minus
+        // instants could only tie, and a tie keeps the incumbent: the post-apply skip below would drop it after paying its
+        // apply (and, for a breakpoint node, every child). Not applied.
+        if (spare_root && tie_pending && !prog_pending && !idh_pending && !(idh_tie && p_sidx < best_sidx)
+            && !(drop_tie_root && best_drops) && !(life_tie_root && best_twin_valid && best_twin.life_lost > 0)
+            && !spare_tie())
         {
             if (rec_vals) { node_vals.push_back(max_turns + 1); }
             if (beam_here) { --_beam_i; }
@@ -141126,7 +141180,7 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
         }
         // The progress tie (FsProgressTieOn): under a held in-horizon win a breakpoint node is not owed (only plain
         // root plans are compared on the opponent's life).
-        if (prog_pending && node_snap.pending)
+        if (prog_pending && node_snap.pending && !spare_tie())   // a plan owed the spare-instant tie is still searched
         {
             if (rec_vals) { node_vals.push_back(max_turns + 1); }
             if (beam_here) { --_beam_i; }
@@ -141317,7 +141371,7 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
                         TurnSolver::SearchLine win = { state.turn_number, { { true, std::move(p_rec) } } };
                         if (idh_hold_for(p_pos, state.turn_number))   // held: a lower-index plan may kill this turn too (static tie-break)
                         {
-                            best = std::move(win); best_sidx = p_sidx; oo_best_idx = p_pos; best_twin_valid = false;
+                            best = std::move(win); best_sidx = p_sidx; oo_best_idx = p_pos; best_twin_valid = false; best_spare.clear();
                             idh_pending = true; idh_pending_break = false;
                             node_best_val = state.turn_number;
                             break;
@@ -141557,7 +141611,7 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
             TurnSolver::SearchLine win = { state.turn_number, { { true, std::move(p_rec) } } };
             if (idh_hold_for(p_pos, state.turn_number))   // held: a lower-index plan may kill this turn too (static tie-break)
             {
-                best = std::move(win); best_sidx = p_sidx; oo_best_idx = p_pos; best_twin_valid = false;
+                best = std::move(win); best_sidx = p_sidx; oo_best_idx = p_pos; best_twin_valid = false; best_spare.clear();
                 idh_pending = true; idh_pending_break = false;
                 if (rec_vals) { node_vals.push_back(state.turn_number); }
                 continue;
@@ -141574,7 +141628,7 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
         if (prog_root) { p_opp_life = s.players[static_cast<std::size_t>(1 - state.active_player_index)].life; }
         // The held tie end (tie_pending): a plan that can take neither the dropped-cast tie nor the life-twin tie (nor, under
         // a held progress end, leaves the opponent lower) could only tie the in-horizon incumbent and keep it -- not searched.
-        const bool tie_owed = drop_tie() || life_tie();
+        const bool tie_owed = drop_tie() || life_tie() || spare_tie();
         if (tie_pending && !tie_owed && !(prog_pending && p_opp_life < prog_life))
         {
             if (rec_vals) { node_vals.push_back(max_turns + 1); }
@@ -141682,7 +141736,7 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
                 TurnSolver::SearchLine win = { state.turn_number, { { true, std::move(p_rec) } } };
                 if (idh_hold_for(p_pos, state.turn_number))   // held (static tie-break), as above
                 {
-                    best = std::move(win); best_sidx = p_sidx; oo_best_idx = p_pos; best_twin_valid = false;
+                    best = std::move(win); best_sidx = p_sidx; oo_best_idx = p_pos; best_twin_valid = false; best_spare.clear();
                     idh_pending = true; idh_pending_break = false;
                     if (rec_vals) { node_vals.push_back(state.turn_number); }
                     continue;
@@ -149411,6 +149465,16 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             rc.dug = dug > 0;
             return rc;
         };
+        // THE SPARE-INSTANT ORDER (NcK.h SpareInstantSwlOn; MTG_SWL_SPARE_INSTANT_TIE, heurarm SWL_SPARE_INSTANT_TIE,
+        // DEFAULT ON; logs/duel/tiefix.md): on a tie every measured key and the dropped-cast key leave, of two candidates one
+        // of which is the other's plan plus one or more INSTANT casts, the one without them ranks first -- ahead of
+        // plan.value, which prices each extra cast as a gain the search did not measure. S9__EE__MBurn__01 r2 B main 2: four
+        // rows tied on "no win" and the same graded leaf, and `spells[Fireblast]` (v=400) beat `(no cast)` / `<pass>` (v=0):
+        // Burn sacrificed both Mountains on turn 2. The vote's spare-instant bit (MTG_NCK_SPARE_INSTANT_TIE) at this root.
+        // The OUTERMOST solve of a duel side only (the real decision, the K = 1 fallback, the death-rank measurement); never
+        // a rollout, so the playout policy is unchanged. ORDER among exact ties only: every candidate is still scored.
+        const bool spare_swl = _root_state_scope.old == nullptr && g_rollout_nest == 0 && state.duel_hex_search
+                            && nck::SpareInstantSwlOn();
         // Q3: the own-life DANGER term (DecisionProvider::OwnLifeDangerLeaf; MTG_DUEL_LIFE_LEAF, default off): on an equal
         // win turn, a line whose life spent this turn costs more than `life_leaf_thr` win probability more than the best's
         // (against this opponent's life-danger curve) ranks below it, above the graded leaf. Off: never read.
@@ -151095,6 +151159,16 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 }
                 return twin_order_memo;
             };
+            // THE SPARE-INSTANT ORDER against the pass's best (spare_swl): < 0 = this candidate is the best's plan with
+            // instant casts removed, > 0 = the best is this one's plan with them removed. Lazy, once; pass_best does not
+            // change between here and this candidate's ranking below.
+            int spare_order_memo = 2;   // 2 = not computed yet
+            auto spare_order = [&]() -> int
+            {
+                if (spare_order_memo == 2)
+                { spare_order_memo = (spare_swl && pass_has_best) ? nck::SpareInstantPlanOrder(plan, pass_best, &state) : 0; }
+                return spare_order_memo;
+            };
             const double own_lcost = life_leaf ? ResolveProvider(state).OwnLifeDangerCost(state, life_leaf_root, own_after)
                                                : 0.0;
             const BoundaryChoice sla_bc = BoundaryChooseByRollout(copy, sub_depth, max_turns, budget,
@@ -151149,6 +151223,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 && !(twin_tie && own_after > pass_best_own && twin_order() < 0)   // ...or as the best's cheaper life twin
                 && !(life_leaf && own_lcost < pass_best_lcost - life_leaf_thr)   // Q3: ...or on its life's danger
                 && !(DroppedLosesTieOn() && pass_best_drops && !root_drops)       // ...or on making its casts
+                && !(spare_swl && spare_order() < 0)                              // ...or as the best minus spare instants
                 && (pass_best_inf >= 0 || !state.inf_life_possible || !leafeval::InfWinTie()))
             {
                 if (pass_best_win <= copy.turn_number)
@@ -151291,6 +151366,8 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             // ORDER among exact ties only: every candidate is still scored, a strictly better line still wins.
             // DEFAULT ON (a correctness fix to a tie-break key); MTG_DROPPED_LOSES_TIE=0 restores the declared value.
             else if (DroppedLosesTieOn() && root_drops != pass_best_drops) { better = !root_drops; }
+            // THE SPARE-INSTANT ORDER (spare_swl, above): the plan without the extra instant casts ranks first.
+            else if (spare_swl && spare_order() != 0) { better = spare_order() < 0; }
             else { better = plan.value > pass_best.value; }
             // MTG_LIFE_TWIN_TRACE (print only): the two life-twin records this equal-win-turn comparison read.
             if (twin_tie && pass_has_best && win_turn == pass_best_win && lifetwin::TraceOn())
