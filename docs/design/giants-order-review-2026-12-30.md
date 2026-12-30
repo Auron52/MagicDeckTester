@@ -30,6 +30,22 @@ choices. A funding fallback can move a cast when the preferred order cannot
 pay the line. The flag also ranks any order-opaque cast set, so the displayed
 order applies to every cast on the current list.
 
-Before enabling the default, measure paired standard and 2HG play, inspect
-every slower game at depth eight with unlimited budget, verify the rank
-report and scoped viewer references, and obtain the USER's full-order review.
+## Isolated trial, 2026-12-30
+
+The optimized Release build passed. With `MTG_GIANTS_FULL_ORDER=1`, the
+engine's cast-order report listed all thirteen names in the table's strict
+order. On a turn-five board with six Mountains, two ready Daredevils and
+Greaves already in play, hand-ordered Behemoth before Goliath left the
+opponent at 14 under the inherited order. The trial cast Goliath before
+Behemoth, equipped Greaves, and won that turn against an opponent at 16.
+This is the concrete hand-order loss described in the October draft.
+
+A 100-standard / 50-2HG paired screen moved no win turn. A disjoint
+1,000-standard / 500-2HG held-out set also moved **no win turn**: the
+standard arms had the same 24 unwon games and the 2HG arms the same 20.
+The order changed 93 standard and 71 2HG per-game play digests, so it was
+active. On/off work ratios were 0.9998 standard and 0.9989 2HG; CPU ratios
+were 1.0042 and 1.0061. There are no slower games to replay at exact
+depth. The complete sequence remains default OFF while the USER reviews
+it. If approved for adoption, the scoped viewer/reference and regression
+gates remain to be run on the landing source.
