@@ -32,6 +32,9 @@ current list can be reviewed.
 The USER's correction limits spell-position switching within the preferred
 order to Exploration and Utopia Sprawl. Birds follows both. A draw
 breakpoint still makes newly drawn actions available for a new plan.
+The trial bypasses the older `MTG_BUYBACK_BIRDS_OVER_SPRAWL` cast prune:
+that rule could remove Sprawl when its host pays for it, even though this
+approved order puts Sprawl ahead of Birds. The control arm keeps the prune.
 The approved positions include Memory Crystal before Semblance Anvil and
 Sprout Swarm before Whispers. Stage a
 Buyback-only default-OFF order, pin payable and draw-breakpoint cases,
