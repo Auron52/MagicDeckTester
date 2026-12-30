@@ -1,7 +1,9 @@
 # Green Stompy: complete action-order draft
 
-**Status (2026-12-30):** The USER approved this complete order. A deck-only
-default-OFF implementation is staged; paired validation remains. It covers all eighteen nonland names in the current list,
+**Status (2026-12-30):** The USER approved this complete order. Paired
+standard and 2HG validation passed with no slower game; it is DEFAULT ON,
+with `MTG_GREEN_STOMPY_FULL_ORDER=0` restoring the prior order. The scoped
+regression gate remains. It covers all eighteen nonland names in the current list,
 both lands, and the available activated actions. The previously reviewed
 rule that Overwhelming Stampede follows creatures and Rancor remains in
 force. Wild Growth precedes Utopia Sprawl, as the USER requested.
@@ -53,4 +55,8 @@ and 2HG batches, with depth-8/unlimited replay of every slower game.
 With the full-order flag on versus off on identical seeds, 300 standard
 and 150 2HG games had **zero changed win turns**. Work was 1.0015x in
 both formats; CPU was 1.0023x standard and 0.9813x 2HG. The disjoint
-1,000-standard/500-2HG held-out check is running.
+1,000-standard/500-2HG held-out check tied **every win turn** in both
+formats. Work was 1.0036x standard and 1.0126x 2HG; CPU was 0.9481x
+standard and 0.9555x 2HG. No slower game needs an exact replay. The
+USER-approved order is ready for default adoption and the scoped
+regression gate.

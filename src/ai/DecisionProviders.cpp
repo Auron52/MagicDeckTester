@@ -68988,7 +68988,7 @@ std::vector<int> GreenStompyProvider::EtbChoiceCandidates(const GameState& s, in
 
 static bool GreenStompyFullOrderOn()
 {
-    static const bool on = EnvOn("MTG_GREEN_STOMPY_FULL_ORDER"); // DEFAULT OFF until paired validation
+    static const bool on = EnvOn("MTG_GREEN_STOMPY_FULL_ORDER", true); // DEFAULT ON after 2026-12-30 held-out; =0 restores prior order
     return on;
 }
 
