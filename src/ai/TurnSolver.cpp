@@ -118365,7 +118365,95 @@ static bool WildPairPlanMayChoose(const GameState& state, int me, const TurnSolv
 // Preserve the eager legend axis's full list and copy construction, while
 // appending its families directly into their final slots. The former extra
 // vector overlapped a second allocation for all at the final range insert.
-static void AppendRepeatedLegendKeepVariants(std::vector<TurnSolver::Plan>& all)
+// Expand only the initial action rows. The existing axes intentionally keep
+// some later scalar fans out of their real-only passes; expanding those too
+// would change that policy on mixed lists. Return the old-real -> new-real map.
+static void PbMaterializeInitialLegendRows(std::vector<TurnSolver::Plan>& all, PbLazyLayout& lz,
+                                           std::vector<std::size_t>& real_map)
+{
+    std::size_t added = 0;
+    for (std::size_t f = 0; f < lz.fan_kind.size(); ++f)
+    { if (lz.fan_kind[f] == kFanPreparedActions) { added += static_cast<std::size_t>(lz.fan_n[f]); } }
+    if (added == 0) { return; }
+    const std::size_t n = all.size();
+    std::vector<TurnSolver::Plan> full;
+    full.reserve(n + added);
+    real_map.resize(n + 1);
+    PbLazyLayout out;
+    std::size_t b = 0;
+    for (std::size_t r = 0; r <= n; ++r)
+    {
+        while (b < lz.NumBlocks() && lz.blk_at[b] == r)
+        {
+            for (std::size_t f = lz.blk_f0[b], end = lz.BlockFanEnd(b); f < end; ++f)
+            {
+                if (lz.fan_kind[f] == kFanPreparedActions)
+                {
+                    for (int k = 1; k <= lz.fan_n[f]; ++k)
+                    {
+                        TurnSolver::Plan entry;
+                        lz.Reconstruct(entry, f, k);
+                        full.push_back(std::move(entry));
+                    }
+                }
+                else
+                {
+                    out.OpenBlock(full.size());
+                    out.AddFan(lz.protos.Take(f), lz.fan_n[f], lz.fan_kind[f], lz.fan_base[f],
+                               lz.fan_pin_off[f], lz.fan_pin_w[f], lz.ExactShell(f));
+                    out.CloseBlock();
+                }
+            }
+            ++b;
+        }
+        real_map[r] = full.size();
+        if (r < n) { full.push_back(std::move(all[r])); }
+    }
+    for (std::size_t& base : out.fan_base) { base = real_map.at(base); }
+    if (out.P > 0) { out.pin_flat = std::move(lz.pin_flat); }
+    // No action row remains, so its pool is no longer referenced. Inactive
+    // layouts also release their unused row/index storage immediately.
+    all.swap(full);
+    lz = out.P > 0 ? std::move(out) : PbLazyLayout{};
+}
+
+// Post-dig readers previously saw either every fan (when dig rows were live)
+// or real Plans alone. Initial legend rows belonged to that real set. Include
+// those rows without exposing unrelated put-back/Ponder/etc siblings earlier.
+class PbInitialLegendReadRange
+{
+    CandSeq m_view;
+    const PbLazyLayout* m_lazy;
+    bool m_every_fan;
+public:
+    PbInitialLegendReadRange(const std::vector<TurnSolver::Plan>& all, const PbLazyLayout* lazy)
+        : m_view(all, lazy), m_lazy(lazy), m_every_fan(lazy != nullptr && lazy->HasDigRows()) {}
+    class iterator
+    {
+        const PbInitialLegendReadRange* m_range;
+        std::size_t m_index;
+        void Skip()
+        {
+            const auto* lz = m_range->m_lazy;
+            while (lz != nullptr && lz->active && !m_range->m_every_fan && m_index < m_range->m_view.size())
+            {
+                std::size_t li = 0, f = 0; int k = 0;
+                if (!lz->Locate(m_index, li, f, k) || lz->fan_kind[f] == kFanPreparedActions) { break; }
+                m_index += static_cast<std::size_t>(lz->fan_n[f] - k + 1);
+            }
+        }
+    public:
+        iterator(const PbInitialLegendReadRange* range, std::size_t index) : m_range(range), m_index(index) { Skip(); }
+        const TurnSolver::Plan& operator*() const { return m_range->m_view[m_index]; }
+        iterator& operator++() { ++m_index; Skip(); return *this; }
+        bool operator!=(const iterator& other) const { return m_index != other.m_index; }
+    };
+    iterator begin() const { return iterator(this, 0); }
+    iterator end() const { return iterator(this, m_view.size()); }
+};
+
+static void AppendRepeatedLegendKeepVariants(std::vector<TurnSolver::Plan>& all,
+                                              PbLazyLayout* lazy = nullptr)
 {
     const std::size_t lk_n = all.size();
     std::vector<std::size_t> offsets;
@@ -118406,6 +118494,82 @@ static void AppendRepeatedLegendKeepVariants(std::vector<TurnSolver::Plan>& all)
     }
     offsets.push_back(names.size());
     if (extra == 0) { return; }
+    // The first axis can retain its siblings as exact action rows too. Original
+    // bases stay real; later axes must materialise applicable initial rows before
+    // treating the real vector as the whole list. No legend answer is removed.
+    bool rows_fit = lazy != nullptr;
+    for (std::size_t pi = 0; rows_fit && pi < lk_n; ++pi)
+    {
+        const std::size_t width = offsets[pi + 1] - offsets[pi];
+        rows_fit = width < std::numeric_limits<unsigned int>::digits
+            && ((std::size_t{1} << width) - 1) <= static_cast<std::size_t>(INT_MAX)
+            && all[pi].actions.size() <= static_cast<std::size_t>(INT_MAX - 2)
+            && all[pi].actions.capacity() <= static_cast<std::size_t>(INT_MAX);
+    }
+    if (rows_fit)
+    {
+        std::unordered_map<std::uint64_t, std::vector<int>> action_index;
+        const auto intern = [&](const Action& action)
+        {
+            auto& bucket = action_index[paycensus::ActSig(action)];
+            for (int index : bucket)
+            {
+                const Action& old = lazy->action_pool[static_cast<std::size_t>(index)];
+                if (old == action && PbSameActionCapacities(old, action)) { return index; }
+            }
+            if (lazy->action_pool.size() >= static_cast<std::size_t>(INT_MAX))
+            { throw std::length_error("legend action pool index overflow"); }
+            const int index = static_cast<int>(lazy->action_pool.size());
+            lazy->action_pool.push_back(action);
+            PbRestoreActionCapacities(lazy->action_pool.back(), action);
+            bucket.push_back(index);
+            return index;
+        };
+        lazy->OpenBlock(lk_n);
+        for (std::size_t pi = 0; pi < lk_n; ++pi)
+        {
+            const std::size_t count = offsets[pi + 1] - offsets[pi];
+            if (count == 0) { continue; }
+            auto& base = all[pi];
+            for (Action& a : base.actions)
+            {
+                if (a.kind != Action::Kind::CastFromHand || a.legend_keep != 0 || a.face_down != 0) { continue; }
+                if (std::find(names.begin() + static_cast<std::ptrdiff_t>(offsets[pi]),
+                              names.begin() + static_cast<std::ptrdiff_t>(offsets[pi + 1]), a.card_name)
+                    != names.begin() + static_cast<std::ptrdiff_t>(offsets[pi + 1])) { a.legend_keep = 1; }
+            }
+            // One copy establishes the old sibling's copy capacities. Only scalar
+            // legend riders change between masks, so every row has the same price.
+            TurnSolver::Plan entry = base;
+            const std::size_t off = lazy->pin_flat.size();
+            const int width = static_cast<int>(entry.actions.size()) + 2;
+            const std::size_t family = std::size_t{1} << count;
+            for (std::size_t mask = 1; mask < family; ++mask)
+            {
+                lazy->pin_flat.push_back(entry.dig_group);
+                lazy->pin_flat.push_back(static_cast<int>(entry.actions.capacity()));
+                for (std::size_t ai = 0; ai < entry.actions.size(); ++ai)
+                {
+                    Action& a = entry.actions[ai];
+                    a.legend_keep = base.actions[ai].legend_keep;
+                    if (a.kind == Action::Kind::CastFromHand && a.legend_keep == 1)
+                    {
+                        for (std::size_t ni = 0; ni < count; ++ni)
+                        {
+                            if ((mask & (std::size_t{1} << ni)) != 0 && a.card_name == names[offsets[pi] + ni])
+                            { a.legend_keep = 2; break; }
+                        }
+                    }
+                    lazy->pin_flat.push_back(intern(a));
+                }
+            }
+            std::vector<Action>().swap(entry.actions);
+            lazy->AddFan(std::move(entry), static_cast<int>(family - 1), kFanPreparedActions,
+                         pi, off, width, /*exact_shell=*/true);
+        }
+        lazy->CloseBlock();
+        return;
+    }
     // Ask this STL for the old range-insert capacity, using tiny scalar slots.
     // reserve(size+extra) or ordinary push growth would change cache prices.
     std::size_t final_capacity;
@@ -118962,9 +119126,10 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     // human play); a plan with no repeated legendary cast is untouched (one name walk per cast).
     if (!HumanPlayActive() && g_searched_play && (g_search_candidate_enum || g_condemn_root_turn < 0))
     {
-        AppendRepeatedLegendKeepVariants(all);
+        AppendRepeatedLegendKeepVariants(all, state.triad_rules_observable ? pb_lazy : nullptr);
     }
-    const std::size_t n_before_axes = all.size();
+    std::size_t n_before_axes = all.size();
+    const std::size_t n_before_axes_full = all.size() + (pb_lazy != nullptr ? pb_lazy->P : 0);
     static const bool s_axes_mem_trace = EnvOn("MTG_AXES_MEM_TRACE");
     if (s_axes_mem_trace && all.size() >= 10000)
     { std::fprintf(stderr, "[axes-mem] turn=%d stage=entry plans=%zu rss_mb=%lld\n",
@@ -119054,16 +119219,48 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         for (auto& t : dig_twinned)   { t.first = pb_lazy->FullOf(t.first); }
         pb_lazy->PendingDigMarks(dig_twinned);
         PbLazyMaterialize(all, *pb_lazy, line);
+        n_before_axes = n_before_axes_full;
         plan_tr.clear();
     };
+    // Initial legend siblings are ordinary bases, unlike the later scalar fans.
+    // Their shells have no actions: test every reconstructed row before a pass
+    // that still requires a whole vector. A false positive only costs storage.
+    auto initial_legend_barrier = [&](auto&& participates, int line = __builtin_LINE())
+    {
+        if (pb_lazy == nullptr || !pb_lazy->active) { return; }
+        TurnSolver::Plan entry;
+        for (std::size_t f = 0; f < pb_lazy->fan_kind.size(); ++f)
+        {
+            if (pb_lazy->fan_kind[f] != kFanPreparedActions) { continue; }
+            for (int k = 1; k <= pb_lazy->fan_n[f]; ++k)
+            {
+                pb_lazy->Reconstruct(entry, f, k);
+                if (!participates(entry, pb_lazy->fan_base[f])) { continue; }
+                std::vector<std::size_t> remap;
+                PbMaterializeInitialLegendRows(all, *pb_lazy, remap);
+                for (auto& mark : putback_based) { mark.first = remap.at(mark.first); }
+                for (auto& mark : dig_twinned) { mark.first = remap.at(mark.first); }
+                n_before_axes = n_before_axes_full;
+                plan_tr.clear();
+                (void)line;
+                return;
+            }
+        }
+    };
+    auto initial_legend_barrier_all = [&](int line = __builtin_LINE())
+    { initial_legend_barrier([](const TurnSolver::Plan&, std::size_t) { return true; }, line); };
     // `base_passes(base index, plan)`: the plan is the fan's base, or -- for a tutor fan (kFanTutorRun, emitted
     // by the tutor axis below) -- its prototype, which IS a clone up to the pick, so a filter that skips tutor
     // variants (tutor_choice >= 0) skips it exactly as it skips every entry of the fan.
     auto pb_lazy_materialize_if = [&](auto&& base_passes, int line = __builtin_LINE())
     {
         if (pb_lazy == nullptr || !pb_lazy->active) { return; }
+        initial_legend_barrier([&](const TurnSolver::Plan& p, std::size_t base) { return base_passes(base, p); }, line);
         for (std::size_t f = 0; f < pb_lazy->fan_base.size(); ++f)
         {
+            // Every initial action row already failed this predicate above; an empty shell
+            // or its retained keep-oldest base is not a substitute for that row.
+            if (pb_lazy->fan_kind[f] == kFanPreparedActions) { continue; }
             bool passes = false;
             if (pb_lazy->DigRowsFan(f))
             {
@@ -119091,6 +119288,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     auto tutor_fan_barrier = [&](auto&& proto_passes, int line = __builtin_LINE())
     {
         if (pb_lazy == nullptr || !pb_lazy->active) { return; }
+        initial_legend_barrier([&](const TurnSolver::Plan& p, std::size_t base) { return proto_passes(p, base); }, line);
         for (std::size_t f = 0; f < pb_lazy->fan_kind.size(); ++f)
         {
             if (pb_lazy->fan_kind[f] != kFanTutorRun && !pb_lazy->DigRowsFan(f)) { continue; }
@@ -119117,7 +119315,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     // world. A lazy layout cannot be live yet (the put-back axis below builds it); materialise defensively.
     if (EchoAxisLiveHere(state))
     {
-        if (pb_lazy != nullptr && pb_lazy->active) { PbLazyMaterialize(all, *pb_lazy); plan_tr.clear(); }
+        axes_materialize(__LINE__);
         AppendEchoAxisRange(state, all, 0);
     }
     // ---- THE REVEAL OUTLET'S POSITION AMONG THE CASTS (Martyr of Sands, 2026-10-27) ----------------
@@ -119178,6 +119376,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     const bool cont_precast = cont_axes_only && heurarm::Flag(heurarm::REVEAL_CONT_PRECAST, s_cont_precast_env);
     if (!HumanPlayActive() && ResolveProvider(state).RevealOutletPinned())
     {
+        initial_legend_barrier_all();
         const int me = state.active_player_index;
         // MTG_LHC_MARTYR_THREE (default ON, USER adoption 2026-10-29: "it might be right to play and activate it
         // early to get more life for Serra's Ascendant or ... relatively late in a way that forces a lifegain
@@ -119283,6 +119482,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         }
         if (board_has_outlet)
         {
+            initial_legend_barrier_all();
             std::vector<TurnSolver::Plan> twins;
             const std::size_t n_base = all.size();
             const bool first_when_out = ResolveProvider(state).RevealOutletFirstWhenOut();
@@ -119392,6 +119592,13 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     // See docs/design/searched-scry-disposition.md.
     if (ScrySearchEnabled())
     {
+        initial_legend_barrier([&](const TurnSolver::Plan& p, std::size_t)
+        {
+            if (p.land_to_play.empty() || p.scry_choice >= 0 || p.bp_choice >= 0 || ap.library.empty()) { return false; }
+            const CardDefinition* d = CardDatabase::Instance().Lookup(p.land_to_play);
+            return d != nullptr && (d->params.etb_surveil > 0 || d->params.etb_scry > 0
+                || (ScrySearchTriggeredEnabled() && LandDropTriggeredScry(state, *d) > 0));
+        });
         std::vector<TurnSolver::Plan> extra;
         for (const TurnSolver::Plan& p : all)
         {
@@ -119476,6 +119683,13 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     // and the mill fires at the head of the NEXT precombat main, before that draw is ever
     // activatable. Which side wins is a deck-ratio question, so the search answers it per board.
     {
+        initial_legend_barrier([&](const TurnSolver::Plan& p, std::size_t)
+        {
+            if (p.land_to_play.empty() || p.rad_mode >= 0 || p.scry_choice >= 0 || p.bp_choice >= 0)
+            { return false; }
+            const CardDefinition* d = CardDatabase::Instance().Lookup(p.land_to_play);
+            return d != nullptr && d->params.etb_optional_tapped_rad > 0;
+        });
         std::vector<TurnSolver::Plan> extra;
         for (const TurnSolver::Plan& p : all)
         {
@@ -119516,6 +119730,29 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     // are one ranking at one state by construction.
     if (TutorAxisResolveMode() && TutorAxisEnabled() && !HumanPlayActive())
     {
+        initial_legend_barrier([&](const TurnSolver::Plan& p, std::size_t)
+        {
+            if (p.scry_choice >= 0 || p.bp_choice >= 0 || p.tutor_choice >= 0) { return false; }
+            for (const Action& act : p.actions)
+            {
+                const bool put = act.kind == Action::Kind::ActivateVial
+                              || act.kind == Action::Kind::PutFromHandAbility;
+                if (act.kind != Action::Kind::CastFromHand && !put) { continue; }
+                const CardDefinition* d = CardDatabase::Instance().LookupInterned(act.card_name);
+                if (d == nullptr || !(IsLibraryTutor(d->params) || d->params.tutor_land_to_battlefield
+                                      || d->params.tutor_to_battlefield_single)) { continue; }
+                if (!put && ResolveProvider(state).TutorCastTimeAxis(d->params)) { continue; }
+                if (d->params.tutor_up_to_x || d->params.tutor_top_count > 1) { continue; }
+                if (d->params.modal_exile_target_artifact_enchantment
+                    && ModalExileArtEnchPinTarget(act.tutor_target.str()) > 0) { continue; }
+                if (put && !(d->card.IsCreature() && !d->params.tutor_types.empty()
+                    && (d->params.tutor_to_hand || d->params.tutor_to_top)
+                    && d->params.etb_reveal_count == 0
+                    && !(d->params.etb_tutor_hand_count > 1 && d->params.tutor_to_hand))) { continue; }
+                return true;
+            }
+            return false;
+        });
         // EMITTED IN PLACE (P3, 2026-10-19): the first loop only SIZES each plan's variants; the
         // clones are then copy-constructed straight onto the end of `all` after one reserve. Same
         // variants in the same order as building them in a side vector and appending it (which paid
@@ -119653,6 +119890,23 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     }
     else if (TutorAxisEnabled() && !HumanPlayActive())
     {
+        initial_legend_barrier([&](const TurnSolver::Plan& p, std::size_t)
+        {
+            if (p.scry_choice >= 0 || p.bp_choice >= 0) { return false; }
+            for (const Action& act : p.actions)
+            {
+                if (act.kind != Action::Kind::CastFromHand || act.tutor_target.empty()) { continue; }
+                const CardDefinition* d = CardDatabase::Instance().LookupInterned(act.card_name);
+                if (d == nullptr || !(IsLibraryTutor(d->params) || d->params.tutor_land_to_battlefield
+                                      || d->params.tutor_to_battlefield_single)) { continue; }
+                if (ResolveProvider(state).TutorCastTimeAxis(d->params)
+                    || d->params.tutor_up_to_x || d->params.tutor_top_count > 1) { continue; }
+                if (d->params.modal_exile_target_artifact_enchantment
+                    && ModalExileArtEnchPinTarget(act.tutor_target.str()) > 0) { continue; }
+                return true;
+            }
+            return false;
+        });
         std::vector<TurnSolver::Plan> extra;
         // MTG_TUTOR_PREFIX_STATS=1: how many DISTINCT prefixes (land played + the casts that precede
         // the tutor) reach one tutor decision. This is the feasibility number for ranking at the
@@ -119825,6 +120079,18 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     if (TutorAxisEnabled() && !HumanPlayActive())
     {
         const DecisionProvider& tprov = ResolveProvider(state);
+        initial_legend_barrier([&](const TurnSolver::Plan& p, std::size_t)
+        {
+            if (p.scry_choice >= 0 || p.bp_choice >= 0 || p.tutor_choice >= 0) { return false; }
+            for (const Action& act : p.actions)
+            {
+                if (act.kind != Action::Kind::CastFromHand) { continue; }
+                const CardDefinition* d = CardDatabase::Instance().LookupInterned(act.card_name);
+                if (d != nullptr && IsLibraryTutor(d->params) && tprov.TutorCastTimeAxis(d->params)
+                    && !d->params.tutor_up_to_x && d->params.tutor_top_count <= 1) { return true; }
+            }
+            return false;
+        });
         std::map<std::string, std::vector<std::string>> nm_cache;
         const std::size_t diag_before = all.size();   // Blood Sun perf diagnosis (census tut_axis_*)
         std::vector<TurnSolver::Plan> extra;
@@ -121950,6 +122216,20 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         }
         const int opposite =
             ResolveProvider(state).PaysOptionalEtbCounter(state, state.active_player_index) ? 0 : 1;
+        initial_legend_barrier([&](const TurnSolver::Plan& p, std::size_t)
+        {
+            if (p.actions.empty() || p.etbcounter_choice >= 0 || p.scry_choice >= 0 || p.bp_choice >= 0
+                || p.etbdig_choice >= 0 || p.lackey_choice >= 0 || p.ponder_choice >= 0
+                || p.putback_choice >= 0 || p.looktake_choice >= 0 || p.tutor_choice >= 0
+                || p.discard_choice >= 0) { return false; }
+            if (watcher) { return true; }
+            for (const Action& a : p.actions)
+            {
+                if (a.kind == Action::Kind::CastFromHand
+                    && pays_param(CardDatabase::Instance().LookupInterned(a.card_name))) { return true; }
+            }
+            return false;
+        });
         // THE INERTNESS TEST (EtbcTwinInert above): with the payer already on the battlefield, a plan inside whose
         // apply no creature can enter gets no twin -- the twin would be its base plan exactly. (A plan that CASTS the
         // payer casts a creature, so the test never drops one of those.)
@@ -122062,6 +122342,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     if (!cont_axes_only && !HumanPlayActive() && state.deck_has_landfall
         && !ResolveProvider(state).LandfallCounterTargetIsPick(state))   // the provider's pick (Landfall, USER 2026-10-20)
     {
+        initial_legend_barrier_all();
         const int me = state.active_player_index;
         auto targeted = [](const CardDefinition* d) { return d != nullptr && DefHasTargetedLandfall(d->params); };
         // The target FILTER key: the subtype, or "" for "target creature you control" (Scythecat Cub).
@@ -122159,6 +122440,8 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     // A plan already carrying a landfall-target rank is not re-fanned (one axis at a time; the policy is shared).
     if (!cont_axes_only && !HumanPlayActive() && state.deck_has_land_etb_target && !StealCombatOver(state))
     {
+        initial_legend_barrier([&](const TurnSolver::Plan& p, std::size_t)
+        { return p.land_decided && TurnSolver::LandCarriesEtbPump(p.land_to_play); });
         const int me = state.active_player_index;
         std::vector<int> legal_now, reps_now;
         LandEtbPumpReps(state, me, legal_now, reps_now);
@@ -122432,6 +122715,23 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         // list. Eager clones from the same axis (Raggadragga's instance digits) keep the eager order: a lazy fan
         // recorded beside one is expanded in place (below), so the layout only ever holds a fan-only axis.
         const bool ctt_lazy = pb_lazy != nullptr && !cont_axes_only && ResolveProvider(state).LazyCastTriggerTargetFan();
+        initial_legend_barrier([&](const TurnSolver::Plan& p, std::size_t)
+        {
+            if (p.cast_trigger_target_choice >= 0 || p.landfall_target_choice >= 0 || p.scry_choice >= 0
+                || p.bp_choice >= 0 || p.etbdig_choice >= 0 || p.lackey_choice >= 0 || p.ponder_choice >= 0
+                || p.putback_choice >= 0 || p.looktake_choice >= 0 || p.tutor_choice >= 0
+                || p.discard_choice >= 0 || p.etbcounter_choice >= 0 || !p.sac_pins.empty()) { return false; }
+            if (RaggaUntapPumpAxisWidth(state, p) > 1 || BounceTriggerAxisWidth(state, p) > 0) { return true; }
+            if (cont_axes_only) { return false; }
+            for (const Action& a : p.actions)
+            {
+                const CardDefinition* d = CardDatabase::Instance().LookupInterned(a.card_name);
+                if (d != nullptr && (d->params.cast_trigger_exile_target_permanents > 0
+                                     || d->params.cast_trigger_destroy_target_permanents > 0)) { return true; }
+            }
+            const Action* seed = CycleSeedOf(p.actions);
+            return seed != nullptr && CycleSeedCastTriggerTargets(state, p, *seed) > 0;
+        });
         struct CttFan { std::size_t at; std::size_t pi; int n; int inh; };   // `at`: extra.size() when recorded
         std::vector<CttFan> ctt_fans;
         for (std::size_t ctt_pi = 0, ctt_n = all.size(); ctt_pi < ctt_n; ++ctt_pi)
@@ -122596,6 +122896,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         }
         if (live)
         {
+            initial_legend_barrier_all();
             std::vector<TurnSolver::Plan> extra;
             for (const TurnSolver::Plan& p : all)
             {
@@ -122669,6 +122970,18 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 if (d && d->params.discard_land_damage > 0) { le_reachable = true; break; }
             }
         }
+        initial_legend_barrier([&](const TurnSolver::Plan& p, std::size_t)
+        {
+            if (PlanIsAxisVariant(p) || p.le_fire_choice >= 0) { return false; }
+            if (le_live || (le_reachable && PlanOpensBreakpoint(state, p) != 0)) { return true; }
+            for (const Action& a : p.actions)
+            {
+                if (a.kind != Action::Kind::CastFromHand) { continue; }
+                const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+                if (d != nullptr && d->params.discard_land_damage > 0) { return true; }
+            }
+            return false;
+        });
         std::vector<TurnSolver::Plan> extra;
         for (const TurnSolver::Plan& p : all)
         {
@@ -123056,6 +123369,9 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         }
         if (!colors.empty())
         {
+            // Initial siblings differ only in legend riders, so their retained bases above
+            // establish the same source colors. The fan-out itself must see every sibling.
+            initial_legend_barrier_all();
             std::unordered_set<std::string> names;
             for (const Card& c : s1_ap.hand)
             {
@@ -123164,6 +123480,8 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         }
         if (own_consumer || steal_consumer)
         {
+            // The source scan reads only cast names/definitions, retained in every real base.
+            initial_legend_barrier_all();
             // WIDTH: the consumer's list size now + 1 headroom, capped at 4 (the list is rebuilt at the next draw
             // step, generally wider). Own creatures for WWH; for Kiora III the provider-restricted steal list (a
             // spawn arriving at the next turn start is the headroom).
@@ -123255,6 +123573,18 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             }
             return c;
         };
+        initial_legend_barrier([&](const TurnSolver::Plan& p, std::size_t)
+        {
+            if (n_bf > 0) { return true; }
+            // grace_casts also chooses grace_def; leave that write in the old traversal order.
+            for (const Action& a : p.actions)
+            {
+                if (a.kind != Action::Kind::CastFromHand) { continue; }
+                const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+                if (d != nullptr && HasEndStepGraceTrigger(d->params)) { return true; }
+            }
+            return false;
+        });
         std::vector<int> casts_per_plan(all.size(), 0);
         bool any_consumer = n_bf > 0;
         for (std::size_t i = 0; i < all.size(); ++i)
@@ -123425,6 +123755,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     static const bool s_demon_axis = EnvOn("MTG_DEMON_AXIS", true);
     if (!cont_axes_only && s_demon_axis && state.deck_has_demon_triggers && !HumanPlayActive())
     {
+        initial_legend_barrier_all();
         const int me = state.active_player_index;
         int reaper_bf = 0, over_bf = 0;
         std::string reaper_excl;
@@ -123651,6 +123982,8 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 { return 0; }
                 return std::min(kUpkeepReanimateMaxOrdinals, sources);
             };
+            initial_legend_barrier([&](const TurnSolver::Plan& p, std::size_t)
+            { return ordinals_of(p) > 0; });
             std::vector<int> ords(all.size(), 0);
             bool any_consumer = false;
             for (std::size_t i = 0; i < all.size(); ++i)
@@ -123985,6 +124318,8 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     || p.freshmode_choice != 0) { return false; }
                 return DigOfferCovers(dg, p);
             };
+            initial_legend_barrier([&](const TurnSolver::Plan& p, std::size_t)
+            { return dig_twins(p); });
             // The dig barrier alone retained >7GB of Plan/Action copies in gi67. Hold covered cast-target
             // runs as scalar pin rows instead. Unsupported covered fans retain the exact eager path.
             bool lazy_dig = pb_lazy != nullptr && pb_lazy->active && PbLazyDigOn();
@@ -124018,6 +124353,8 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 for (std::size_t f = 0; f < pb_lazy->protos.size(); ++f)
                 {
                     const char kind = pb_lazy->fan_kind[f];
+                    // Reconstructed initial rows have all failed dig_twins above.
+                    if (kind == kFanPreparedActions) { continue; }
                     const bool covered = dig_twins(pb_lazy->protos[f]);
                     if (covered && kind != kFanCastTrigger)
                     { trace_refusal("covered-kind", f); lazy_dig = false; break; }
@@ -124079,6 +124416,8 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     std::size_t li = 0, f = 0; int k = 0;
                     const bool fan = pb_lazy->Locate(i, li, f, k);
                     const int count = fan ? pb_lazy->fan_n[f] : 1;
+                    if (fan && pb_lazy->fan_kind[f] == kFanPreparedActions)
+                    { i += static_cast<std::size_t>(count); continue; }
                     const auto& source = fan ? pb_lazy->protos[f] : all[li];
                     if (!dig_twins(source)) { i += static_cast<std::size_t>(count); continue; }
                     const int inherited = fan ? pb_lazy->fan_pin_w[f] - 1 : 0;
@@ -124144,7 +124483,8 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 {
                     for (std::size_t f = 0; f < pb_lazy->protos.size(); ++f)
                     {
-                        if (!dig_twins(pb_lazy->protos[f])) { continue; }
+                        if (pb_lazy->fan_kind[f] == kFanPreparedActions
+                            || !dig_twins(pb_lazy->protos[f])) { continue; }
                         pblazycands::g_dig_barrier.fetch_add(1, std::memory_order_relaxed);
                         axes_materialize(__LINE__);
                         break;
@@ -124186,9 +124526,25 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     // The old dig barrier made every slot visible to these later copy-only loops.
     // Other lazy lists retain their existing base-only behavior.
     const auto dig_axis_view = [&]
-    { return CandSeq(all, pb_lazy != nullptr && pb_lazy->HasDigRows() ? pb_lazy : nullptr); };
+    { return PbInitialLegendReadRange(all, pb_lazy); };
     if (KarooBounceSearchOn() && !HumanPlayActive())
     {
+        initial_legend_barrier([&](const TurnSolver::Plan& p, std::size_t)
+        {
+            if (p.bounce_choice >= 0 || p.bp_choice >= 0) { return false; }
+            if (p.land_decided && !p.land_to_play.empty())
+            {
+                const CardDefinition* d = CardDatabase::Instance().Lookup(p.land_to_play);
+                if (d != nullptr && d->params.etb_bounce_land) { return true; }
+            }
+            for (const Action& a : p.actions)
+            {
+                if (a.kind != Action::Kind::CastFromHand || a.chosen_x <= 0) { continue; }
+                const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+                if (d != nullptr && d->params.reveal_x_put_permanents) { return true; }
+            }
+            return false;
+        });
         const int me = state.active_player_index;
         const bool unpruned = DecisionUnpruned(UnprunedGate::KarooBounce);
         // ---- SIZING: an UPPER BOUND on the resolution width, as tight as can be proven cheaply ----
@@ -126237,6 +126593,46 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         //     land_search_pins set, appended after every base, so it is never the front (see there).
         if (state.deck_has_land_search && !BpFrontOnlyHere())
         {
+            bool board_karametra = false;
+            for (const Permanent& q : state.battlefield)
+            {
+                if (q.controller_index != me) { continue; }
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+                if (d != nullptr && d->params.karametra_cast_land_search) { board_karametra = true; break; }
+            }
+            const bool duplicate_readers = ResolveProvider(state).FoldsDuplicateSearchPlans() && !DecisionUnpruned();
+            const bool board_emblem = state.players[static_cast<std::size_t>(me)].emblem_creature_cast_tutor;
+            initial_legend_barrier([&](const TurnSolver::Plan& p, std::size_t)
+            {
+                // These rows are also inputs to CrackFirstPinTwins, even when already pinned
+                // and therefore ineligible for another fan themselves.
+                if (duplicate_readers && p.land_search_act_slot != -1 && !p.land_search_pins.empty()) { return true; }
+                if (!base_plan(p)) { return false; }
+                for (const Action& a : p.actions)
+                {
+                    const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+                    if (d == nullptr) { continue; }
+                    if (a.kind == Action::Kind::CastFromHand)
+                    {
+                        if ((board_karametra || board_emblem) && d->card.IsCreature()) { return true; }
+                        if (d->params.karametra_cast_land_search || a.card_name == "Replenish"
+                            || (d->params.reveal_x_put_permanents && a.chosen_x > 0)
+                            || (d->params.etb_exile_library_lands_set_base_pt && d->card.IsCreature())) { return true; }
+                        if (d->params.land_search_count > 0
+                            && ((d->params.land_search_on_resolve && (d->card.IsInstant() || d->card.IsSorcery()))
+                                || (d->params.land_search_on_enter_or_attack && d->card.IsCreature())
+                                || (RemovalSearchesForController(*d) && a.enchant_target > 0))) { return true; }
+                    }
+                    if ((a.kind == Action::Kind::CastFromHand || a.kind == Action::Kind::ActivateVial)
+                        && d->params.etb_destroy_nonbasic_land_optional && !a.tutor_target.empty()) { return true; }
+                    if (a.kind == Action::Kind::ActivatePermAbility
+                        && (a.ability_mode == Action::AbilityMode::HideawayPlay
+                            || (d->params.land_search_count > 0
+                                && (a.ability_mode == Action::AbilityMode::SacLandSearch
+                                    || a.ability_mode == Action::AbilityMode::QuestSacLandSearch)))) { return true; }
+                }
+                return false;
+            });
             std::vector<TurnSolver::Plan> extra;
             // WILD PAIR (B3) rode this stream until the 2d review fix B6a: its fetch is now an ordinal on the per-event
             // champion stream, fanned by the champion probe-and-fan below (every plan variant, every joint combination).
@@ -127594,7 +127990,14 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             // ...and the lazy clone block's prototypes (MTG_PB_LAZY_CANDS): every clone sits at e0 or
             // later, and e0 >= n_before_axes, so the clear reaches each of them in the full list.
             if (pb_lazy != nullptr && pb_lazy->active)
-            { for (std::size_t f=0; f<pb_lazy->protos.size(); ++f) { pb_lazy->protos.Mutable(f).bp_wave0 = false; } }
+            {
+                for (std::size_t f = 0; f < pb_lazy->protos.size(); ++f)
+                {
+                    // Initial legend siblings predate n_before_axes and inherit this earned bit.
+                    if (pb_lazy->fan_kind[f] != kFanPreparedActions)
+                    { pb_lazy->protos.Mutable(f).bp_wave0 = false; }
+                }
+            }
         }
     }
 
@@ -128526,8 +128929,9 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         const LegendKeepTurnZones z = LegendKeepTurnZonesOf(state);
         auto live_of = [&](const TurnSolver::Plan& p)
         { return p.legend_keep_turn == 0 && LegendKeepTurnFanLive(state, z, p); };
+        initial_legend_barrier([&](const TurnSolver::Plan& p, std::size_t) { return live_of(p); });
         // MTG_PB_LAZY_CANDS: a lazily held clone block is TWINNED LAZILY, the soulbond decline twins' shape
-        // (AppendSoulbondDeclineVariants). Every fan kind varies only a pin field (putback_choice, ponder_choice,
+        // (AppendSoulbondDeclineVariants). Every remaining scalar fan varies only a pin field (putback_choice, ponder_choice,
         // look_top_pins, champion_pins, prophets_sac_choice) that live_of never reads -- it reads land_to_play,
         // actions and legend_keep_turn, all the prototype's -- so a clone is live exactly when its prototype is.
         // A live fan therefore gets its prototype stamped legend_keep_turn = 1 (what the in-place stamp does to
@@ -128542,7 +128946,12 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         bool any = false;
         for (const TurnSolver::Plan& p : all) { if (live_of(p)) { any = true; break; } }
         if (!any && lz != nullptr)
-        { for (const TurnSolver::Plan& p : lz->protos) { if (live_of(p)) { any = true; break; } } }
+        {
+            for (std::size_t f = 0; f < lz->protos.size(); ++f)
+            {
+                if (lz->fan_kind[f] != kFanPreparedActions && live_of(lz->protos[f])) { any = true; break; }
+            }
+        }
         if (any)
         {
             std::vector<TurnSolver::Plan> lk_extra;
@@ -128555,7 +128964,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 bool opened = false;
                 for (std::size_t fi = lz->blk_f0[b]; fi < f1; ++fi)
                 {
-                    if (!live_of(lz->protos[fi])) { continue; }
+                    if (lz->fan_kind[fi] == kFanPreparedActions || !live_of(lz->protos[fi])) { continue; }
                     lz->protos.Mutable(fi).legend_keep_turn = 1;
                     if (!opened) { lz->OpenBlock(all.size() + lk_extra.size()); opened = true; }
                     TurnSolver::Plan tp = lz->protos[fi];
@@ -128660,7 +129069,7 @@ static void AppendSoulbondDeclineVariants(const GameState& state, std::vector<Tu
 {
     // MTG_PB_LAZY_CANDS: the twins of a lazy clone block are recorded, not built (see the loop). With no
     // twin step at all, the layout's second block is empty.
-    PbLazyLayout* const lz = (pb_lazy != nullptr && pb_lazy->active) ? pb_lazy : nullptr;
+    PbLazyLayout* lz = (pb_lazy != nullptr && pb_lazy->active) ? pb_lazy : nullptr;
     if (all.empty() || !state.deck_has_soulbond || HumanPlayActive()) { return; }
     static const bool s_on = EnvOn("MTG_SOULBOND_DECLINE_AXIS", true);
     if (!s_on) { return; }
@@ -128761,6 +129170,23 @@ static void AppendSoulbondDeclineVariants(const GameState& state, std::vector<Tu
         }
         return want;
     };
+    if (lz != nullptr)
+    {
+        bool materialize = false;
+        for (std::size_t f = 0; !materialize && f < lz->fan_kind.size(); ++f)
+        {
+            if (lz->fan_kind[f] != kFanPreparedActions) { continue; }
+            TurnSolver::Plan row;
+            for (int k = 1; !materialize && k <= lz->fan_n[f]; ++k)
+            { lz->Reconstruct(row, f, k); materialize = wants_twin(row); }
+        }
+        if (materialize)
+        {
+            std::vector<std::size_t> remap;
+            PbMaterializeInitialLegendRows(all, *lz, remap);
+            lz = pb_lazy->active ? pb_lazy : nullptr;
+        }
+    }
     // A lazy block sits right before L[blk_at[b]] in the full list, so the twins of its fans come right
     // after the twins of the entries before it: a TWIN BLOCK at that position of the list as built here
     // (all + extra), one fan per twinned fan -- the same kind, the prototype carrying the twin's two edits.
@@ -128774,7 +129200,7 @@ static void AppendSoulbondDeclineVariants(const GameState& state, std::vector<Tu
         bool opened = false;
         for (std::size_t fi = lz->blk_f0[b]; fi < f1; ++fi)
         {
-            if (!wants_twin(lz->protos[fi])) { continue; }
+            if (lz->fan_kind[fi] == kFanPreparedActions || !wants_twin(lz->protos[fi])) { continue; }
             if (!opened) { lz->OpenBlock(all.size() + extra.size()); opened = true; }
             TurnSolver::Plan tp = lz->protos[fi];
             tp.soulbond_decline = true;
@@ -130425,7 +130851,20 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncached(const GameSt
     // has already removed every plan no payment order can pay, so a twin the fold keys on is a plan that really
     // plays -- a subset P is never folded into an unpayable P' that the prune would then drop (the line lost).
     // Swapping the two is that defect (test_mazes_end_f5.cpp, "F5 prune x P7 fold").
-    if (all.size() > 1 && !HumanPlayActive() && !DecisionUnpruned() && sac_prov.CastDominanceLive(state))
+    bool dominance_many = all.size() > 1;
+    if (!dominance_many && pb_lazy != nullptr && pb_lazy->active)
+    {
+        // Initial legend siblings occupied the ordinary real vector at this guard before
+        // compact storage. Retain the old guard for every pre-existing scalar fan.
+        std::size_t ordinary = all.size();
+        for (std::size_t f = 0; f < pb_lazy->fan_kind.size(); ++f)
+        {
+            if (pb_lazy->fan_kind[f] == kFanPreparedActions)
+            { ordinary += static_cast<std::size_t>(pb_lazy->fan_n[f]); }
+            if (ordinary > 1) { dominance_many = true; break; }
+        }
+    }
+    if (dominance_many && !HumanPlayActive() && !DecisionUnpruned() && sac_prov.CastDominanceLive(state))
     {
         if (pb_lazy != nullptr) { PbLazyMaterialize(all, *pb_lazy); }
         CastDominanceFold(state, all, sac_prov);
@@ -133889,7 +134328,7 @@ void PbPlanPrototypes::InternLast()
     auto& slot = m_entries.back();
     if (!slot->actions.empty()) { return; }
     Plan copy = *slot;
-    if (ApproxPlanBytes(copy) != ApproxPlanBytes(*slot)) { return; }
+    if (ApproxPlanBytes(copy) != ApproxPlanBytes(*slot) || !PbSamePlanCapacities(copy, *slot)) { return; }
     const auto hash = PbPrototypeHash(*slot);
     const auto range = m_interned.equal_range(hash);
     static const bool s_diag = EnvOn("MTG_INTERN_DIAG");
@@ -133900,7 +134339,7 @@ void PbPlanPrototypes::InternLast()
         if (auto old = it->second.lock())
         {
             const bool eq = *old == *slot;
-            if (eq && ApproxPlanBytes(*old) == ApproxPlanBytes(*slot))
+            if (eq && ApproxPlanBytes(*old) == ApproxPlanBytes(*slot) && PbSamePlanCapacities(*old, *slot))
             { slot = std::move(old); return; }
             if (s_diag)
             {
@@ -135322,6 +135761,11 @@ bool TurnSolver::LazyLandSearchActionStorageMatchesForTest(int variant)
 }
 bool TurnSolver::LegendKeepStorageMatchesForTest(int variant)
 {
+    const bool mixed_requested = (variant & 128) != 0;
+    const bool with_dig_rows = (variant & 256) != 0;
+    const bool scalar_first = (variant & 512) != 0;
+    const bool lazy_requested = (variant & 64) != 0;
+    variant &= 63;
     std::array<CardDefinition, 4> defs;
     const char* names[] = {"Storage legend A", "Storage legend B", "Storage legend C", "Storage ordinary"};
     for (std::size_t i = 0; i < defs.size(); ++i)
@@ -135337,6 +135781,7 @@ bool TurnSolver::LegendKeepStorageMatchesForTest(int variant)
         for (int pi = 0; pi < 7; ++pi)
         {
             Plan p; p.value = pi; p.dig_group = pi + 1;
+            p.bp_wave0 = pi % 2 == 0;
             p.land_to_play = "A deliberately long physical land name";
             if (variant & 1) { p.land_to_play.reserve(111); }
             p.actions.reserve(17);
@@ -135432,8 +135877,166 @@ bool TurnSolver::LegendKeepStorageMatchesForTest(int variant)
         { all.insert(all.end(), std::make_move_iterator(lk_extra.begin()), std::make_move_iterator(lk_extra.end())); }
     };
     eager(expected);
-    AppendRepeatedLegendKeepVariants(actual);
-    if (actual != expected || actual.capacity() != expected.capacity()) { return false; }
+    PbLazyLayout layout;
+    const auto add_scalar = [&](std::size_t at, std::size_t base, int marker)
+    {
+        layout.OpenBlock(at);
+        Plan proto = actual[base]; proto.value = marker;
+        layout.AddFan(std::move(proto), 2, kFanPonder, base);
+        layout.CloseBlock();
+    };
+    if (mixed_requested)
+    {
+        add_scalar(2, 1, 101);
+        if (scalar_first) { add_scalar(actual.size(), 6, 102); }
+    }
+    AppendRepeatedLegendKeepVariants(actual, lazy_requested ? &layout : nullptr);
+    if (mixed_requested)
+    {
+#define LEGEND_STORAGE_CHECK(x) do { if (!(x)) { std::fprintf(stderr, "[legend-storage-test] variant=%d line=%d\n", variant, __LINE__); return false; } } while (false)
+        add_scalar(actual.size(), 5, 103); // tied blocks on both sides of the initial rows
+        Plan tail = actual.front(); tail.value = 104;
+        actual.push_back(std::move(tail));
+        add_scalar(actual.size(), actual.size() - 1, 105); // its real base shifts during selective expansion
+        if (with_dig_rows)
+        {
+            const auto off = layout.pin_flat.size();
+            layout.pin_flat.insert(layout.pin_flat.end(), {5, 0, 71, 6, 1, 72});
+            layout.OpenBlock(actual.size());
+            Plan proto = actual[2]; proto.value = 106;
+            layout.AddFan(std::move(proto), 2, kFanDigRows, 2, off, 3, true);
+            layout.CloseBlock();
+        }
+        const auto clone_exact = [](const Plan& source)
+        {
+            Plan copy = source;
+            PbRestorePlanStrings(copy, source);
+            copy.actions.reserve(source.actions.capacity());
+            for (std::size_t i = 0; i < source.actions.size(); ++i)
+            { PbRestoreActionCapacities(copy.actions[i], source.actions[i]); }
+            return copy;
+        };
+        std::vector<Plan> frozen;
+        const CandSeq before(actual, &layout);
+        Plan scratch;
+        for (std::size_t i = 0; i < before.size(); ++i)
+        {
+            const Plan& source = before.At(i, scratch);
+            Plan copy = clone_exact(source);
+            LEGEND_STORAGE_CHECK(PbSamePlanCapacities(copy, source));
+            frozen.push_back(std::move(copy));
+        }
+        const auto equal_view = [&](const std::vector<Plan>& real, const PbLazyLayout& lz,
+                                    const std::vector<Plan>& want)
+        {
+            const CandSeq view(real, &lz);
+            if (view.size() != want.size()) { return false; }
+            Plan entry;
+            long long bytes = 0;
+            for (std::size_t i = 0; i < view.size(); ++i)
+            {
+                const Plan& got = view.At(i, entry);
+                if (!(got == want[i]) || !PbSamePlanCapacities(got, want[i])
+                    || ApproxPlanBytes(got) != ApproxPlanBytes(want[i])
+                    || PortablePlanBytes(got) != PortablePlanBytes(want[i])) { return false; }
+                bytes += static_cast<long long>(ApproxPlanBytes(want[i]));
+            }
+            return BpLazyFullBytes(real, lz, CandOrder{}) == bytes;
+        };
+        LEGEND_STORAGE_CHECK(equal_view(actual, layout, frozen));
+        PbLazyLayout copied(layout), assigned;
+        assigned = layout;
+        LEGEND_STORAGE_CHECK(equal_view(actual, copied, frozen));
+        LEGEND_STORAGE_CHECK(equal_view(actual, assigned, frozen));
+        PbLazyLayout moved(std::move(copied));
+        LEGEND_STORAGE_CHECK(equal_view(actual, moved, frozen));
+
+        std::vector<std::size_t> projected;
+        for (std::size_t i = 0; i < before.size(); ++i)
+        {
+            std::size_t li = 0, f = 0; int k = 0;
+            const bool fan = layout.Locate(i, li, f, k);
+            if (with_dig_rows || !fan || layout.fan_kind[f] == kFanPreparedActions) { projected.push_back(i); }
+        }
+        std::size_t seen = 0;
+        for (const Plan& row : PbInitialLegendReadRange(actual, &layout))
+        {
+            LEGEND_STORAGE_CHECK(seen < projected.size());
+            const Plan& want = frozen[projected[seen++]];
+            LEGEND_STORAGE_CHECK(row == want && PbSamePlanCapacities(row, want));
+        }
+        LEGEND_STORAGE_CHECK(seen == projected.size());
+
+        // Every append direction, including action-pool offsets when both sides hold rows.
+        for (int mode = 0; mode < 3; ++mode)
+        {
+            std::vector<Plan> lhs, rhs, want;
+            PbLazyLayout left, right;
+            const auto copy_into = [&](std::vector<Plan>& dst, const std::vector<Plan>& src)
+            { for (const Plan& p : src) { dst.push_back(clone_exact(p)); } };
+            Plan plain; plain.value = 999;
+            if (mode != 1) { copy_into(lhs, actual); left = layout; copy_into(want, frozen); }
+            else { lhs.push_back(plain); want.push_back(plain); }
+            if (mode != 0) { copy_into(rhs, actual); right = layout; copy_into(want, frozen); }
+            else { rhs.push_back(plain); want.push_back(plain); }
+            PbLazyAppend(lhs, left, std::move(rhs), std::move(right));
+            LEGEND_STORAGE_CHECK(equal_view(lhs, left, want));
+        }
+
+        const std::size_t old_real = actual.size();
+        const std::size_t old_p = layout.P;
+        std::vector<std::size_t> map_want(old_real + 1), bases;
+        std::size_t initial_rows = 0;
+        for (std::size_t r = 0; r <= old_real; ++r)
+        {
+            std::size_t shift = 0;
+            for (std::size_t b = 0; b < layout.NumBlocks() && layout.blk_at[b] <= r; ++b)
+            {
+                for (std::size_t f = layout.blk_f0[b]; f < layout.BlockFanEnd(b); ++f)
+                { if (layout.fan_kind[f] == kFanPreparedActions) { shift += static_cast<std::size_t>(layout.fan_n[f]); } }
+            }
+            map_want[r] = r + shift;
+        }
+        for (std::size_t f = 0; f < layout.fan_kind.size(); ++f)
+        {
+            if (layout.fan_kind[f] == kFanPreparedActions) { initial_rows += static_cast<std::size_t>(layout.fan_n[f]); }
+            else { bases.push_back(map_want.at(layout.fan_base[f])); }
+        }
+        LEGEND_STORAGE_CHECK(initial_rows > 0);
+        std::vector<std::size_t> map;
+        PbMaterializeInitialLegendRows(actual, layout, map);
+        LEGEND_STORAGE_CHECK(map == map_want && layout.fan_base == bases);
+        LEGEND_STORAGE_CHECK(actual.size() == old_real + initial_rows && layout.P == old_p - initial_rows);
+        LEGEND_STORAGE_CHECK(layout.action_pool.empty());
+        LEGEND_STORAGE_CHECK(equal_view(actual, layout, frozen));
+        seen = 0;
+        for (const Plan& row : PbInitialLegendReadRange(actual, &layout))
+        {
+            LEGEND_STORAGE_CHECK(seen < projected.size());
+            const Plan& want = frozen[projected[seen++]];
+            LEGEND_STORAGE_CHECK(row == want && PbSamePlanCapacities(row, want));
+        }
+        LEGEND_STORAGE_CHECK(seen == projected.size());
+        PbLazyMaterialize(actual, layout);
+        LEGEND_STORAGE_CHECK(equal_view(actual, layout, frozen));
+#undef LEGEND_STORAGE_CHECK
+        return true;
+    }
+    if (lazy_requested)
+    {
+        const CandSeq view(actual, &layout);
+        if (view.size() != expected.size()) { return false; }
+        Plan entry;
+        for (std::size_t i = 0; i < view.size(); ++i)
+        {
+            const Plan& got = view.At(i, entry);
+            if (!(got == expected[i]) || !PbSamePlanCapacities(got, expected[i])
+                || ApproxPlanBytes(got) != ApproxPlanBytes(expected[i])
+                || PortablePlanBytes(got) != PortablePlanBytes(expected[i])) { return false; }
+        }
+        PbLazyMaterialize(actual, layout);
+    }
+    if (actual != expected || (!lazy_requested && actual.capacity() != expected.capacity())) { return false; }
     for (std::size_t i = 0; i < actual.size(); ++i)
     {
         if (!PbSamePlanCapacities(actual[i], expected[i])
@@ -135892,7 +136495,8 @@ bool TurnSolver::LazyDigRowsStorageMatchesForTest(int count)
 }
 
 bool TurnSolver::LazySubdecisionStorageMatchesForTest(const GameState& state, bool pre,
-                                                       const std::vector<Plan>& input)
+                                                       const std::vector<Plan>& input,
+                                                       bool* soulbond_decline_seen)
 {
     // Temporary helper-only failure witnesses: no output on success, one cause per invocation.
     bool reported = false;
@@ -136064,7 +136668,14 @@ bool TurnSolver::LazySubdecisionStorageMatchesForTest(const GameState& state, bo
     std::vector<Plan> eager = input, real = input;
     PbLazyLayout lz;
     AppendSubdecisionAxes(state, pre, eager);
+    AppendSoulbondDeclineVariants(state, eager);
+    if (soulbond_decline_seen != nullptr)
+    {
+        *soulbond_decline_seen = std::any_of(eager.begin(), eager.end(),
+            [](const Plan& p) { return p.soulbond_decline; });
+    }
     AppendSubdecisionAxes(state, pre, real, false, &lz);
+    AppendSoulbondDeclineVariants(state, real, &lz);
     // Live capacity is the old LAZY-cast barrier's contract, not the layout-free eager clone's.
     // Keep every other fan/axis flag identical, force only this experiment off, and independently
     // execute the old route. Its final materialization is the actual old consumer operation.
@@ -136078,6 +136689,7 @@ bool TurnSolver::LazySubdecisionStorageMatchesForTest(const GameState& state, bo
         } restore;
         heurarm::t_arm[heurarm::PB_LAZY_DIG] = 0;
         AppendSubdecisionAxes(state, pre, barrier, false, &barrier_lz);
+        AppendSoulbondDeclineVariants(state, barrier, &barrier_lz);
     }
     PbLazyMaterialize(barrier, barrier_lz);
     phase = "legacy-barrier-reference";

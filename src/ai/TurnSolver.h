@@ -3874,7 +3874,8 @@ public:
     // Synthetic mixed scalar dig/put-back view; streams slots and checks fold identity without a full Plan list.
     static bool LazyDigRowsStorageMatchesForTest(int count);
     static bool LazySubdecisionStorageMatchesForTest(const GameState& state, bool is_pre_combat,
-                                                      const std::vector<Plan>& plans);
+                                                      const std::vector<Plan>& plans,
+                                                      bool* soulbond_decline_seen = nullptr);
 
     // Test hook (searched echo, MTG_ECHO_AXIS): the rollout's turn boundary itself (end step, cleanup,
     // untap, upkeep -- echo included -- and the draw), exactly as every search host runs it. False = the
