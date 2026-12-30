@@ -8,6 +8,13 @@
    "id": "839667a3a15d:wip/approved-orders-20261230",
    "joined": "2026-12-30T13:16:00Z",
    "note": ""
+  },
+  {
+   "branch": "codex-final-landing-20261230",
+   "host": "8854e545ddab",
+   "id": "8854e545ddab:codex-final-landing-20261230",
+   "joined": "2026-12-30T13:38:41Z",
+   "note": "four-deck landing after corrected-source full audit"
   }
  ]
 }
