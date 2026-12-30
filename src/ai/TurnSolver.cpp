@@ -168323,7 +168323,7 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
     // --- 0) Pass / cast-nothing maps to the engine's "idx < 0" pass ------------
     // A line that only activates Land's Edge / deploys via Vial / retraces (no land, no hand
     // casts) is NOT a pass -- those are real actions committed via their own verbs.
-    if (spec.pass || (!spec.has_land && spec.casts.empty() && spec.lands_edge == 0 &&
+    const bool only_hand_casts = spec.lands_edge == 0 &&
                       spec.vial_deploys.empty() && spec.retrace_casts.empty() &&
                       spec.sac_outlets.empty() && spec.attach_all.empty() &&
                       spec.sf_puts.empty() && spec.jitte_modes.empty() && spec.figure_modes.empty() && spec.equips.empty() &&
@@ -168347,7 +168347,8 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
                       && spec.sac_nameds.empty()
                       && spec.untap_acts.empty() && spec.tap_draws.empty()
                       && spec.self_pings.empty() && spec.tap_pings.empty()
-                      && spec.team_pumps.empty()))
+                      && spec.team_pumps.empty();
+    if (spec.pass || (!spec.has_land && spec.casts.empty() && only_hand_casts))
     {
         out.verdict = V::Accept; out.plan_index = -1;
         out.matched_summary = "pass / cast nothing";
@@ -170691,6 +170692,30 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
             }
             handNames.erase(it);
         }
+    }
+    // Hands of Binding still needs its opposing-creature target when mana can pay the bill
+    // (CR 601.2c). The enumerator already enforces this; the fallback must not label its
+    // deliberate omission a search gap. Pre-taps and a land-first drop are already reflected
+    // in s. Other queued actions could create a target (e.g. Orchard paying an earlier spell),
+    // and this payment-only walk cannot certify their effects, so leave that case ungraded.
+    for (const PendingCast& pc : pending)
+    {
+        if (pc.def == nullptr || !pc.def->params.tap_freeze_opponent_creature
+            || FreeCastHasLegalTargets(s, s.active_player_index, *pc.def)) { continue; }
+        out.failed_action = "cast=" + pc.name;
+        if (only_hand_casts && spec.casts.size() == 1)
+        {
+            out.verdict = V::Illegal;
+            out.reason = "can't cast '" + pc.name
+                       + "': there is no legal target creature an opponent controls";
+        }
+        else
+        {
+            out.verdict = V::Unsupported;
+            out.reason = "no legal target creature an opponent controls for '" + pc.name
+                       + "' now; the fallback cannot verify whether earlier queued actions create one";
+        }
+        return out;
     }
     // The fallback affordability walk has no convoke count or physical tap set: it prices
     // the printed bill. A legal plan is resolved by the enumerated stage above. If that
