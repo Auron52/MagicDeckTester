@@ -684,6 +684,25 @@ inline int SurvivalTurn(long long tb, int max_turns)
     if (tb <= kTbOppDeathBase && tb >= kTbOppDeathBase - 1000) { return std::min(static_cast<int>(kTbOppDeathBase - tb), max_turns + 1); }
     return max_turns + 1;
 }
+// DECKED IS A DEATH (MTG_DECKED_IS_DEATH, heurarm DECKED_IS_DEATH; DEFAULT ON, =0 restores the old reading;
+// logs/duel/dr-horizon.md). The leaf key a rollout publishes at its loop head when the line handed to it has already lost
+// us the game by a draw from an empty library (GameState::player_lost_on_draw, CR 704.5b). That check ran BEFORE the
+// loop head's own-death check and published kInvalid, which SurvivalTurn above reads as max_turns + 1 -- "alive at the
+// cap", the BEST survival -- so a line that decked itself outranked every line that dies later. It is our own loss in
+// our own turn, so it now reads as the own-death check beside it reads every other self-loss: kOwnDeath (survival 0).
+// Only where own death is live (every duel side; own_death_live goldfish decks) and the loss stands (`self_lost`:
+// SelfHasLost, which honours a can't-lose lock) and the opponent has not lost too. Every other case keeps kInvalid.
+// A deck-out at a turn CROSSING (the draw step, an upkeep draw) never reaches this: SimulateEndAndStartNextTurn returns
+// false there and the DR exit publishes its death-turn key.
+inline long long DeckedLeafKey(bool lever, bool own_death_live, bool self_lost, bool opp_lost)
+{
+    return (lever && own_death_live && self_lost && !opp_lost) ? kTbOwnDeath : kTbInvalid;
+}
+inline bool DeckedIsDeathOn()
+{
+    static const bool env = EnvOn("MTG_DECKED_IS_DEATH", true);   // DEFAULT ON (dr-horizon); =0 disables
+    return heurarm::Flag(heurarm::DECKED_IS_DEATH, env);
+}
 // Index of the best candidate (values[c][k]). THE EXACT-TIE ORDER (int12 integration, the parent's ruling 2026-12-28:
 // a death turn is a valuation difference, not an order among equals), after (1) samples won and (2) summed win turn:
 //   (3a) the later death in the samples not won -- the DR DEATH-TURN key (`surv`, Agg::surv; MTG_DUEL_DEATH_RANK);
