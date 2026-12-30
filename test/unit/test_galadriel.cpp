@@ -13,10 +13,12 @@
 #include <doctest/doctest.h>
 
 #include "ai/DecisionProviders.h"
+#include "ai/AIEngine.h"
 #include "ai/HeuristicArm.h"
 #include "ai/ManaPayment.h"
 #include "cards/CardDatabase.h"
 #include "core/GameState.h"
+#include "core/EffectHandler.h"
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
 
@@ -683,4 +685,67 @@ TEST_CASE("Galadriel scry AMENDMENT: G/U pairing, a held Crackle, Sol Ring mana,
         HandGal(s, "Temple of Triumph", 4);
         CHECK_FALSE(KeepsGal(s, "Crystal Grotto"));
     }
+}
+
+TEST_CASE("Galadriel depth-zero order: payable watcher precedes the land; funding land precedes watcher")
+{
+    EnsureCardsLoadedGal();
+    static const GaladrielProvider provider;
+    auto hand_placeholder = [](GameState& s, const char* name, int number)
+    {
+        Card c;
+        c.m_name = name;
+        c.RehashName();
+        c.m_number = number;
+        s.players[0].hand.push_back(c);
+    };
+    struct Arm
+    {
+        Arm()  { heurarm::t_arm[heurarm::GALADRIEL_D0_ORDER] = 1; }
+        ~Arm() { heurarm::t_arm[heurarm::GALADRIEL_D0_ORDER] = -1; }
+    } arm;
+    auto run_main = [](GameState& s)
+    {
+        AIEngine ai(MulliganProfile::DefaultProfile(), 0, 0);
+        auto resolve = [](GameState& st)
+        {
+            while (!st.stack.empty())
+            {
+                const StackEntry e = st.stack.back();
+                st.stack.pop_back();
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(e.source);
+                if (d != nullptr) { EffectHandler::Resolve(st, e, *d); }
+            }
+        };
+        for (int pass = 0; pass < 4; ++pass)
+        { if (!ai.TakeTurn(s, true, resolve)) { return; } }
+        FAIL("depth-zero main did not settle in four passes");
+    };
+
+    GameState payable = FreshGal();
+    payable.m_provider = &provider;
+    payable.deck_has_scry_watcher = true;
+    PutGal(payable, kTemple, 1);                  // G/U
+    PutGal(payable, "Temple of Epiphany", 2);     // U/R
+    PutGal(payable, "Temple of Plenty", 3);       // G/W, third mana
+    hand_placeholder(payable, kGaladriel, 10);
+    hand_placeholder(payable, kTemple, 11);
+    LibGal(payable, { kTemple }, 100);
+    run_main(payable);
+    CHECK(CountNamedGal(payable, kGaladriel) == 1);
+    CHECK(CountNamedGal(payable, kTemple) == 3); // existing, played, revealed by Galadriel
+    CHECK(payable.players[0].lands_played_this_turn == 1);
+
+    GameState funding = FreshGal();
+    funding.m_provider = &provider;
+    funding.deck_has_scry_watcher = true;
+    PutGal(funding, kTemple, 1);                  // G/U
+    PutGal(funding, "Temple of Epiphany", 2);     // U/R
+    hand_placeholder(funding, kGaladriel, 10);
+    hand_placeholder(funding, "Zhalfirin Void", 11); // untapped generic third mana
+    LibGal(funding, { kTemple }, 100);
+    run_main(funding);
+    CHECK(CountNamedGal(funding, kGaladriel) == 1);
+    CHECK(CountNamedGal(funding, kTemple) == 1); // land entered before the watcher
+    CHECK(funding.players[0].lands_played_this_turn == 1);
 }

@@ -13387,6 +13387,29 @@ bool GaladrielProvider::LandEntrySpotsRule(const GameState& s) const
     return heurarm::Flag(heurarm::GALADRIEL_SPOTS, on);
 }
 
+bool GaladrielProvider::D0LandAfterWatcher(const GameState& s, int controller) const
+{
+    static const bool on = EnvOn("MTG_GALADRIEL_D0_ORDER", true);
+    if (!heurarm::Flag(heurarm::GALADRIEL_D0_ORDER, on) || !LandEntrySpotsRule(s)
+        || HumanPlayActive()) { return false; }
+    const Player& pl = s.players[controller];
+    const bool land_held = std::any_of(pl.hand.begin(), pl.hand.end(), [](const Card& c)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        return d != nullptr && d->card.IsLand();
+    });
+    if (!land_held)
+    { return false; }
+    const ManaPool avail = AvailableManaPool(s);
+    for (const Card& c : pl.hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && d->params.scry_reveal_land_to_battlefield
+            && avail.CanPay(d->card.m_mana_cost)) { return true; }
+    }
+    return false;
+}
+
 bool SnowProvider::ScryKeepOnTop(const GameState& s, const Card& top_card) const
 {
     const int variant = SnowScryVariant();

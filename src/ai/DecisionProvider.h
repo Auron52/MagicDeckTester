@@ -2930,6 +2930,12 @@ public:
     virtual bool LandDropAfterDrawEngine(const GameState& s, int controller) const
     { (void)s; (void)controller; return false; }
 
+    // Depth-zero main: hold a land that should follow a payable land-entry watcher.
+    // The runner places it after that cast and re-solves for later spells. Search depth > 0
+    // already has Plan::land_slot and does not consult this hook.
+    virtual bool D0LandAfterWatcher(const GameState& s, int controller) const
+    { (void)s; (void)controller; return false; }
+
     // HeldDropOpensDrawContinuation -- where a drop LandDropAfterDrawEngine held is played at depth 0:
     // false (the default, treasure_hunt's rule) = the draw engine's second TakeTurn pass, after the
     // continuation's casts; true = at the START of the draw engine's own continuation (AIEngine's

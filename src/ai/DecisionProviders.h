@@ -4745,6 +4745,7 @@ public:
     // cast is the preferred spot (the Crackle cast follows the land); the land-first plan stays
     // searched. MTG_GALADRIEL_SPOTS (default ON).
     bool LandEntrySpotsRule(const GameState& s) const override;
+    bool D0LandAfterWatcher(const GameState& s, int controller) const override;
 };
 
 // LandfallElementals (R/G/u Elemental landfall tribal: Akoum Hellhound, Brushfire Elemental, Mossborn

@@ -1,8 +1,8 @@
 # Galadriel full turn-order review (2026-12-29)
 
 **Status:** the USER approved the complete current-list order on
-2026-12-30. The searched engine already applies most of it; the
-depth-zero land-timing gap and full-deck validation remain.
+2026-12-30. The searched engine already applies most of it. The
+depth-zero land-timing repair is enabled after the paired validation below.
 
 The current deck has three distinct nonland cards: one Sol Ring, four
 Galadriel of Lothlórien and two Crackle with Power. Lands include scry
@@ -26,11 +26,32 @@ reveal chain are separate searched/provider decisions, unchanged here.
 This is a preferred payable sequence: if Galadriel needs the land drop
 first, the searched land-first plan remains legal. The current generic
 rank and spot rule implement the table inside the searched turn, but the
-2026-10-17 analysis ledger records a gap: the beyond-horizon/depth-zero
-runner still plays the land first. That gap needs a measured, deck-scoped
-repair. Validate searched payable and fallback hands, the deck's oracle
-census, and held-out standard/2HG games before adopting the depth-zero
-implementation. The approved order needs no further USER review.
+2026-10-17 analysis ledger recorded a gap: the beyond-horizon/depth-zero
+runner played the land first. `MTG_GALADRIEL_D0_ORDER` repairs this when
+Galadriel is already payable, and falls back to land first when the drop
+funds her. The approved order needs no further USER review.
+
+## Depth-zero adoption check (2026-12-30)
+
+The focused test uses the placeholder cards that the actual deck loader
+places in hand; the first version's direct `Card::IsLand()` check missed
+these cards. The corrected provider checks the database definition.
+Its payable and funding hands pass 14 assertions. The paired batch used
+1,000 standard and 500 2HG games per arm, on the same seeds in each arm.
+
+| Play mode | Faster with order | Slower with order | Old unwon | New unwon | Old / new mean turn | Work |
+|---|---:|---:|---:|---:|---:|---|
+| Depth 0, standard | 676 | 10 | 170 | 81 | 7.047 / 6.250 | CPU 659 / 666 ms |
+| Depth 0, 2HG | 355 | 4 | 91 | 44 | 7.102 / 6.268 | CPU 337 / 344 ms |
+| Normal profile, standard | 0 | 0 | 37 | 37 | 4.994 / 4.994 | 4,710,146 units in each arm |
+| Normal profile, 2HG | 0 | 0 | 9 | 9 | 4.918 / 4.918 | 2,188,720 units in each arm |
+
+Each of the 14 depth-zero slower seeds was replayed in both arms at
+depth 8 with unlimited budget. All 14 tied at the same winning turn.
+The normal-profile arms also matched per-game win turns and work, so
+the new hook affects only the depth-zero fallback. Batch records are in
+`/workspaces/MagicDeckTester/build/scratch/galadriel-reviewed-d0-20261230/`:
+`batch-d0-fixed`, `batch-exact`, and `batch-fixed`.
 
 
 ## Current-list name audit (2026-12-29)

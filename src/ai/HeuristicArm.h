@@ -536,6 +536,7 @@ enum Slot : int
     GALADRIEL_ACCEL_HAND,     // MTG_GALADRIEL_ACCEL_HAND   A/B ARM (default OFF while measured): under LAND TIMING, acceleration HELD IN HAND (Saprazzan Skerry, the next land drop; Sol Ring, castable off one land) counts as settled for the short-on-lands keep, not only acceleration on the battlefield (seed 1026: Skerry in hand, the rule bottomed Rumble Arena; the unpruned non-clairvoyant search keeps it and is a turn faster)
     GALADRIEL_CRACKLE_PILE,   // MTG_GALADRIEL_CRACKLE_PILE with Galadriel out and no Crackle in hand, KEEP the LAST reachable Crackle when a non-Crackle stop card heads the known bottom pile (USER 2026-10-18: "if there are other cards you have to wait a turn for each... would generally mean you want to keep the second crackle"). Default ON (the USER's rule; measured neutral, 2026-10-18); =0 -> thrown unless next turn is lethal
     GALADRIEL_SPOTS,          // MTG_GALADRIEL_SPOTS        the USER's turn order (2026-10-17: "Galadriel before lands and Crackle after") -- GaladrielProvider::LandEntrySpotsRule: the land right after Galadriel's cast is the preferred spot, the land-first plan still searched. Default ON (the USER's rule); =0 -> the generic land-first preference
+    GALADRIEL_D0_ORDER,       // MTG_GALADRIEL_D0_ORDER     default ON: depth-zero Galadriel -> land -> Crackle, using the same land-after-cast position as searched play (USER-reviewed order; paired validation 2026-12-30)
     GALADRIEL_SCRY_AMEND,     // MTG_GALADRIEL_SCRY_AMEND   the PROPOSED AMENDMENT of the USER's scry rule (2026-10-20, from the 44 honest overnight losses), DEFAULT OFF -- the USER decides: turns on the four clauses below together (PAIR, CRACKLE_HELD, SOL_MANA, UNTAPPED). Each clause's own flag turns that clause on alone, for attribution
     GALADRIEL_SCRY_PAIR,      // MTG_GALADRIEL_SCRY_PAIR    clause of the amendment (default OFF): Galadriel in hand, her {G}{U} counts as covered only when two DIFFERENT sources make the two colours -- a lone G/U dual (Temple of Mystery) pays one pip, not both (overnight 2026-10-19 s6006 g20 / s4004 g54: the rule bottomed the second G/U source)
     GALADRIEL_SCRY_CRACKLE_HELD, // MTG_GALADRIEL_SCRY_CRACKLE_HELD clause of the amendment (default OFF): Galadriel in hand, a Crackle on top is thrown when one is already in hand -- the clause the Galadriel-out rule already has (s4004 g187)
@@ -1779,6 +1780,7 @@ inline const char* Name(int slot)
         "MTG_GALADRIEL_ACCEL_HAND",
         "MTG_GALADRIEL_CRACKLE_PILE",
         "MTG_GALADRIEL_SPOTS",
+        "MTG_GALADRIEL_D0_ORDER",
         "MTG_GALADRIEL_SCRY_AMEND",
         "MTG_GALADRIEL_SCRY_PAIR",
         "MTG_GALADRIEL_SCRY_CRACKLE_HELD",

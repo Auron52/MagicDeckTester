@@ -5905,7 +5905,8 @@ try
             // executor plays the revealed Reliquary Tower after it). The held drop is then played as the executor plays it
             // (the live hook's replay / the second pass).
             if (src != nullptr && std::strcmp(src, "d0") == 0
-                && (m_tutor_deferred_drop || m_draw_deferred_drop || d0_land_skipped) && !plan.land_decided)
+                && (m_tutor_deferred_drop || m_draw_deferred_drop || m_watcher_deferred_drop
+                    || d0_land_skipped) && !plan.land_decided)
             { plan.land_decided = true; plan.land_to_play.clear(); }
             // THE d0 RUNNER IS THE PLAYOUT POLICY (report 7): its plan is the permitted depth-0 greedy, so the applier runs
             // the provider's playout dig for it as it does for the horizon leaf (legacy_dig_ok): CyclesAreSearched decks
@@ -5985,6 +5986,9 @@ try
                     && ResolveProvider(state).LandDropAfterHandLandTutor(
                            state, state.active_player_index))
                 { defer_land = true; m_tutor_deferred_drop = true; }
+                if (!defer_land
+                    && ResolveProvider(state).D0LandAfterWatcher(state, state.active_player_index))
+                { defer_land = true; m_watcher_deferred_drop = true; }
                 // HoldFuelWhileComboing, greedy LAND-DROP site (its third site, own lever per
                 // the two-sites law). Once the chain is live, a drawn cycling land in hand is a
                 // PING (the dig loop below cycles it and chains through what it draws); played
@@ -6617,6 +6621,39 @@ try
             execgreedy::Record(m_lookahead_depth, m_in_rollout);
             plan = TurnSolver::Solve(state, is_pre_combat_main,
                                      TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, m_lookahead_depth));
+            bool watcher_positioned = false;
+            if (m_watcher_deferred_drop)
+            {
+                const bool casts_watcher = std::any_of(plan.actions.begin(), plan.actions.end(), [](const Action& a)
+                {
+                    const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+                    return a.kind == Action::Kind::CastFromHand && d != nullptr
+                        && d->params.scry_reveal_land_to_battlefield;
+                });
+                const GreedyLandPick pick = casts_watcher ? GreedyLandChoice(state) : GreedyLandPick{};
+                if (pick.hand_index >= 0)
+                {
+                    // This greedy plan was enumerated BEFORE the drop: -1 preserves its hand indices.
+                    // Crackle belongs after the drop, so the next depth-zero pass selects it with
+                    // the mana and any lands Galadriel's reveal chain has just supplied.
+                    plan.actions.erase(std::remove_if(plan.actions.begin(), plan.actions.end(), [](const Action& a)
+                    { return a.kind == Action::Kind::CastFromHand && a.card_name == "Crackle with Power"; }),
+                                       plan.actions.end());
+                    plan.land_decided = true;
+                    plan.land_to_play = state.ActivePlayer().hand[static_cast<std::size_t>(pick.hand_index)].m_name.str();
+                    plan.land_slot = TurnSolver::kLandSlotAfterCasts;
+                    watcher_positioned = true;
+                }
+                else
+                {
+                    // No watcher cast was selected (or no legal land remained). Restore the ordinary
+                    // land-first greedy decision, then solve against the resulting board.
+                    m_watcher_deferred_drop = false;
+                    TryPlayLand(state);
+                    plan = TurnSolver::Solve(state, is_pre_combat_main,
+                        TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, m_lookahead_depth));
+                }
+            }
             restart_main_preparation(plan);
             // GREEDY AURA-SWAP TIMING (MTG_SOLVE_COMBAT_SWAP, USER 2026-10-06): a pre-combat swap that
             // would tap a would-be attacker is dropped (DeferAuraSwapToCombat) and the d0 runner pins
@@ -6642,9 +6679,10 @@ try
                 // executor asks for. One bool for every deck whose provider holds nothing.
                 // Both flags are consumed here (the executor clears them at its end of main): the second pass's land
                 // block sets them again if its provider still holds.
-                const bool held = m_tutor_deferred_drop || m_draw_deferred_drop;
+                const bool held = m_tutor_deferred_drop || m_draw_deferred_drop || m_watcher_deferred_drop;
                 m_tutor_deferred_drop = false;
                 m_draw_deferred_drop  = false;
+                m_watcher_deferred_drop = false;
                 // A LAND THAT ENTERED HAND DURING THE APPLY, with a drop still open (mazesend d0, report 6). The executor
                 // arms the second pass at every hand-entry continuation (put_in_hand_armed / note_draw_engine set
                 // cast_draw_engine), and that pass's land block plays the land: Maze's End's activation returns it to
@@ -6670,6 +6708,7 @@ try
                 // lands_played > 0). The applier's apply never asked: mazesend d0 gi 843 T2 left Maze's End in hand under
                 // the d0 breakpoint apply (T6 -> T9).
                 if (TurnSolver::LandDropNewlyOpen(exec_drops_at_section, state, false)) { return true; }
+                if (watcher_positioned) { return true; }
                 return ((held && is_pre_combat_main) || new_land) && hp.lands_played_this_turn < hp.LandDropsAvailable();
             }
         }
