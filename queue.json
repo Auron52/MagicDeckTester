@@ -1,16 +1,8 @@
 {
  "entries": [
   {
-   "branch": "wip/approved-orders-20261230",
-   "head_since": "2026-12-30T13:16:00Z",
-   "heartbeat": "2026-12-30T13:39:18Z",
-   "host": "839667a3a15d",
-   "id": "839667a3a15d:wip/approved-orders-20261230",
-   "joined": "2026-12-30T13:16:00Z",
-   "note": ""
-  },
-  {
    "branch": "codex-final-landing-20261230",
+   "head_since": "2026-12-30T13:40:02Z",
    "host": "8854e545ddab",
    "id": "8854e545ddab:codex-final-landing-20261230",
    "joined": "2026-12-30T13:38:41Z",
