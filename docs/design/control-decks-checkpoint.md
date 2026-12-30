@@ -1927,3 +1927,19 @@ OPEN USER QUESTIONS (defaults in force)
 - USER 12-30 rulings on counterspell opponents (hold-land option, tax margin, three anti-counter routes, Cyclone = 4
   Remand so force it, bait only with the key spell, tapped-out windows) recorded in duel-heuristic-prunes.md; they are
   set10 review criteria.
+
+### 14:45Z status
+- Split-test root cause (agent, record build/scratch/splithang/): NOT a loop. The addition counterfactual
+  (MTG_DUEL_FC_ADD_CF, a3fb63db74, int13f) plays one whole UNCHARGED forecast game per distinct set of our added
+  non-creature permanents; EE's enchantment combinations make that huge. Cyclone vs EE s21 act=1 d1 b5: 1,031 s default
+  (5 main + 91 addition games, 6.26M units) vs 73 s with ADD_CF=0 (identical digests in that game) vs 280 s with
+  ADD_CF_CHARGE=1 (digests change; decisions collapse after the first read). Fix 55a2050531 (wip/int13i-split): new lever
+  MTG_DUEL_FC_ADD_CF_AFFORD (default OFF, heurarm slot): an addition read plays only if the decision can afford it
+  (inert at unlimited budget); the split test pins it ON. Default choice (uncharged / CHARGE / AFFORD) is a USER call
+  after an A/B on Cyclone-EE and EE-Stompy; set10's addcf0/charge1 panel arms give the first numbers.
+- Combined branch wip/ctl-int13i = int13h + e4ad81c607 (held-up mana) + 3ca004b6f3 (AFFORD, cherry-pick of 55a2050531),
+  worktree .claude/worktrees/int13i-heldup. burst5 build+test launched 14:43Z (set10 SIGSTOPped during the build).
+  Markers build/scratch/duel/stage3_stack/burst_int13i.*. Held-up agent handoff:
+  .claude/worktrees/int13i-heldup/logs/duel/int13i-heldup-handoff.md (tests not yet run; label assumptions may fail).
+- Tool: build/scratch/splithang/clone_build.py clones a built tree's build dir with rewritten paths for fast incremental
+  builds of a new worktree (8 targets in ~8 min on one slot when headers are untouched).
