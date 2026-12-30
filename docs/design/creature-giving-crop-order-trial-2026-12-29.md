@@ -41,6 +41,22 @@ standard shipped-setting trace, the inherited line cast Enlightened
 Tutor before Crop Rotation shuffled the library and drew a useful
 Hunted Phantasm; the approved line preserves Tutor after the shuffle.
 That explains the transient T4/T5 search result without justifying a
-reversal of the USER's shuffle rule. The unbuilt
-Orchard-drop-after-watchers question remains a separate land-position
-issue.
+reversal of the USER's shuffle rule. The 2HG gi495 trace first diverges
+when the reviewed arm casts Suture Priest a turn earlier and delays
+Defense of the Heart; both arms find turn five at exact depth.
+
+The full current-source smoke gate changed only Creature Giving's four
+keys. Depth zero had 18 faster / 13 slower games and saved nine net
+turns across 1,000 games. Depth 3, depth 5, and 2HG play depth had 30
+changed game lines altogether, with no moved win turn. Each searched
+line was inspected: most move Crop ahead of Birds, War-Riders, or
+Phantasm; two alter a shuffle and later draws. Two representative
+depth-zero losses show the remaining greedy tutor weakness: gi313
+chooses Defense of the Heart for two consecutive Enlightened Tutors and
+misses a needed land, while gi515 loses a fortunate post-shuffle draw
+from the inherited Tutor-before-Crop line. The inspected smoke result
+was promoted through `regression.sh --smoke --accept-with-regressions`
+for Creature Giving and Creature Giving 2HG only.
+
+The unbuilt Orchard-drop-after-watchers question remains a separate
+land-position issue.

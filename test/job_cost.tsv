@@ -392,7 +392,7 @@ colossus_smoke_d0_s1001	1
 colossus_smoke_d3_s1001	2406
 colossus_smoke_d5_s1001	1750
 creature_giving2hg_smoke_d3_s1001	10360
-creature_giving2hg_smoke_d5_s1001	30995
+creature_giving2hg_smoke_d5_s1001	30458
 creature_giving_overnight_d0_s10010	1
 creature_giving_overnight_d0_s4004	1
 creature_giving_overnight_d0_s6006	1
@@ -415,8 +415,8 @@ creature_giving_regression_d5_s2002	24046
 creature_giving_regression_d5_s30001	227303
 creature_giving_regression_d5_s3003	21326
 creature_giving_smoke_d0_s1001	1
-creature_giving_smoke_d3_s1001	12903
-creature_giving_smoke_d5_s1001	22296
+creature_giving_smoke_d3_s1001	12640
+creature_giving_smoke_d5_s1001	22198
 creatureburn2hg_overnight_d5_s4004	43225
 creatureburn2hg_overnight_d5_s5005	37436
 creatureburn2hg_overnight_d5_s6006	47506
@@ -1183,7 +1183,7 @@ martyr_smoke_d0_s1001	1
 martyr_smoke_d3_s1001	12249
 martyr_smoke_d5_s1001	18903
 mazesend2hg_smoke_d3_s1001	184070
-mazesend2hg_smoke_d5_s1001	24163
+mazesend2hg_smoke_d5_s1001	24162
 mazesend_overnight_d0_s10010	1
 mazesend_overnight_d0_s4004	1
 mazesend_overnight_d0_s6006	1

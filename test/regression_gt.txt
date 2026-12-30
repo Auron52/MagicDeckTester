@@ -1,4 +1,4 @@
-# Regression ground truth -- commit 91158f2db  date 2026-12-30
+# Regression ground truth -- commit 687b9a7d4  date 2026-12-30
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
@@ -9,6 +9,7 @@
 # accepted-with-regressions (overnight, 2026-12-15): CMC Burn canonical leafless d6/b20/single/relaxed-alpha play policy: all 25 current-source cases/14325 physical games reviewed; 21 searched slower games all recover at4x/16x, net +15 turns (d0 0/10000, d3 +10/1725, solo play +4/2100, 2HG +1/500). All214 changed games exact proper old/no-sidecar and new paired traces, same openings/mulligans. Smoke units .690x (solo play .561x, 2HG .582x, d3 1.150x); documented cost/quality trade retained. Learned model DISABLED; no trust depth. All25cases now measured on source25e8bfb96a4b328d3ea800ba13ae843796f99181, superseding the previous CMC deeper-tier source limit. See docs/design/cmc-burn-valueleaf-adoption-20261215-codex.md.
 # accepted-with-regressions (regression, 2026-12-29): Niv 2HG gi64 T6->T7 at play settings under odometer supply; recovers T6 at depth 8 budget 0 with identical off/on digest
 # accepted-with-regressions (smoke, 2026-12-30): White Knights smoke d0 gi39 T4 to T5 under USER-approved conditional Silverblade rank; gi617 T6 to T5 offsets it, and gi39 recovers T4 at depth 8 unlimited. No searched slower games.
+# accepted-with-regressions (smoke, 2026-12-30): Reviewed Crop order: d0 18 faster/13 slower, net 9 turns saved; searched depths no win-turn moves; paired standard and 2HG each net 1 turn saved, exact slower ties.
 # Key: <deck>_<mode>_d<depth>_s<seed> = <avg>[/<play_digest>]   (avg = mean turn-to-win, unwon = max_turns+1)
 # Modes: smoke (<15m), regression (<45m), overnight (full sweep; host-dependent); seeds disjoint.
 
@@ -172,9 +173,9 @@ auras_smoke_d5_s1001=4.1000/f85700801b3d161f
 goblins_smoke_d0_s1001=3.9740/73b9da5a45916e75
 goblins_smoke_d3_s1001=3.6800/80cdc117ff2bd37a
 goblins_smoke_d5_s1001=3.5700/0910f5e73e3c9f7a
-creature_giving_smoke_d0_s1001=5.4840/d1a4a5ce0f16cb8c
-creature_giving_smoke_d3_s1001=4.6600/f0f2819f6af8bca6
-creature_giving_smoke_d5_s1001=4.6800/850bc2e84d866329
+creature_giving_smoke_d0_s1001=5.4750/52ebfd80a8083551
+creature_giving_smoke_d3_s1001=4.6600/7939d62bca231392
+creature_giving_smoke_d5_s1001=4.6800/3d25fac2ce4437ec
 mirrorwing_smoke_d0_s1001=5.6970/7997d405475e93cb
 mirrorwing_smoke_d3_s1001=4.3800/089b4073f5f208fd
 mirrorwing_smoke_d5_s1001=4.1920/a4811b3968d34a40
@@ -239,7 +240,7 @@ cmcburn2hg_smoke_d5_s1001=4.3200/a27ca7c5e21292d3
 th2hg_smoke_d5_s1001=4.6400/c27952cb27152d11
 dragonstorm2hg_smoke_d5_s1001=4.6600/0149cca7dca440df
 auras2hg_smoke_d5_s1001=4.4000/97aaf7aa1e5b705c
-creature_giving2hg_smoke_d5_s1001=4.9600/ad6162cecb6d0155
+creature_giving2hg_smoke_d5_s1001=4.9600/d99bc0a5c9d79a33
 mirrorwing2hg_smoke_d5_s1001=4.6000/30c0c5d8f579edcd
 stompy2hg_smoke_d5_s1001=4.2200/e8d8cd84a3d6ffe1
 kittyv32hg_smoke_d5_s1001=4.3200/d3b37419aeddb639
