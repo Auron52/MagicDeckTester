@@ -134146,6 +134146,24 @@ static std::vector<TurnSolver::PreLand> MultiLandPrefixOptions(const GameState& 
         ++lands;
     }
     if (lands < 2) { return out; }
+    // A composite is only an alternative to the extra-drop breakpoint, which remains live when this
+    // function offers no prefixes. Bound the projected recursive list before MultiLandBuild holds a
+    // post-prefix list for every land order. Maze's End can hold a dozen distinct Gates and four open
+    // drops after several Explorations: the permutations times an already-large base list exceed RAM,
+    // while the breakpoint route still finds the same lines. Count copies as distinct (an upper bound),
+    // and use division so the estimate cannot overflow on a large hand.
+    // Even a few thousand projected plans per nested prefix can repeat for each
+    // search state and retain many full Plan vectors at once. Keep this below
+    // the size of one ordinary large base list; the breakpoint covers the rest.
+    constexpr std::size_t kMaxProjectedMultiLandPlans = 1000;
+    std::size_t projected = all.size();
+    const int open_drops = ap.LandDropsAvailable() - ap.lands_played_this_turn;
+    for (int i = 0, n = std::min(lands, open_drops); i < n; ++i)
+    {
+        const std::size_t choices = static_cast<std::size_t>(lands - i);
+        if (projected > kMaxProjectedMultiLandPlans / choices) { return out; }
+        projected *= choices;
+    }
     for (const TurnSolver::Plan& p : all)
     {
         // An offered option's idle plan: the land alone, land-first, no fanned choice on it.
