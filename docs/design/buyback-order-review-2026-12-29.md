@@ -43,4 +43,4 @@ and measure paired standard and 2HG play with exact slower-game replays.
 
 ## Current-list name audit (2026-12-29)
 
-The current main-deck land names covered by the land-drop row are **Island**, **Breeding Pool**. The land drop and each land activation remain separate actions under the existing deck rules.
+The current main-deck land names covered by the land-drop row are **Simic Growth Chamber**, **Island**, **Breeding Pool**, **Forest**, **Windswept Heath**, and **Polluted Delta**. The land drop, fetch activation, and Growth Chamber bounce remain separate actions under the existing deck rules.
