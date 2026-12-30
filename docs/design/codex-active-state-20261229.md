@@ -1,5 +1,7 @@
 # Codex active handoff — 2026-12-30 21:18 UTC
 
+**Current entrypoint: [December30 active handoff](codex-active-state-20261230.md).** The document below retains the preceding complete timeline and evidence; its live claims are historical unless repeated in that current entrypoint.
+
 ROOT is the sole repository writer/integrator/runtime launcher/native collector/pusher. The replacement goal `01a2be46-8058-7091-9a4a-e610d6d5c9d0` is ACTIVE (fresh20:30:11); no pause is authorized. User renewed autonomous overnight continuation. Keep this turn active and perform dependent stages; host-closed resumption is NOT guaranteed. Timers and standby cover the active conversation only.
 
 Full previous handoff was archived byte-for-byte in [14:40 history](codex-active-state-history-20261230-1440.md), SHA256 `405557ca6673c58f1d8513e834322fec902064ca7883ae22fc4cb636cc8a1bff`. Older history and the original scope remain in [December28 handoff](claude-to-codex-handoff-20261228.md). Do not repeat completed work or relabel historical evidence as current source.
