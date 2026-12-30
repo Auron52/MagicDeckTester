@@ -209,10 +209,11 @@ TEST_CASE("GreenStompyProvider: Stampede ranks after creatures and Rancor; the d
 {
     GameState s = SBase();
     const GreenStompyProvider prov;
-    CHECK(prov.CastOrderRank(s, SDef("Overwhelming Stampede")) == 24);
+    // The USER-approved full order (2026-12-30) puts Rancor at 17 and Stampede at 18.
+    CHECK(prov.CastOrderRank(s, SDef("Overwhelming Stampede")) == 18);
     CHECK(prov.CastOrderRank(s, SDef("Overwhelming Stampede")) > prov.CastOrderRank(s, SDef("Rancor")));
     CHECK(prov.CastOrderRank(s, SDef("Overwhelming Stampede")) > prov.CastOrderRank(s, SDef("Gigantosaurus")));
-    CHECK(prov.CastOrderRank(s, SDef("Rancor")) == GenericProvider().CastOrderRank(s, SDef("Rancor")));
+    CHECK(prov.CastOrderRank(s, SDef("Rancor")) == 17);
     CHECK(prov.Certificate().state == CertState::NotAssessed);
 
     namespace fs = std::filesystem;
