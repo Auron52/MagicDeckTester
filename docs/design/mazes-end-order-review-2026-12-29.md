@@ -118,3 +118,24 @@ reached the same win turn, and five play traces were identical. The
 newly slower standard gi75 also recovered its turn-5 win. This remains
 an isolated, default-OFF trial until the CPU tradeoff and current-source
 integration are decided.
+
+## Current-source integration check (2026-12-30)
+
+The Maze-only commits were replayed onto shared tip `e011e9026` in
+`wip/reviewed-maze-20261230`. The Release simulator built, and
+`--cast-order-report` showed all eight distinct ranks in the proposed
+order. The current-source paired pilot used the same 300 standard and
+150 2HG seeds with only `MTG_MAZE_REVIEWED_ORDER` varied:
+
+| Format | Faster / slower | Net win turns | Work off → on | CPU off → on |
+|---|---:|---:|---:|---:|
+| Standard | 13 / 12 | -1 | 9,289,164 → 10,661,637 (1.148x) | 776,403 → 962,540 (1.240x) |
+| 2HG | 4 / 3 | -1 | 4,842,906 → 5,619,155 (1.160x) | 518,365 → 616,282 (1.189x) |
+
+All 15 slower seeds were replayed from this exact current-source build
+at depth 8 with unlimited budget, with 8 workers and a 24 GB RSS cap
+because the 30 exact jobs ran alongside the unit build. Every pair
+reached the same win turn. Ten traces first differed at a reviewed cast
+or land-timing action; five were identical. The primary reference
+safety scan passed. The current-source unit build, regression check,
+and the CPU tradeoff verdict remain open; the flag stays default OFF.
