@@ -35571,7 +35571,12 @@ static bool BuybackExtraDropUseful(const GameState& s)
 {
     const Player& me = s.players[static_cast<std::size_t>(s.active_player_index)];
     int lands_in_hand = 0;
-    for (const Card& c : me.hand) { lands_in_hand += c.IsLand() ? 1 : 0; }
+    // Hand cards can be name-only placeholders with no type mask; read the definition.
+    for (const Card& c : me.hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        lands_in_hand += d != nullptr && d->card.IsLand() ? 1 : 0;
+    }
     const int drops_left = std::max(0, me.LandDropsAvailable() - me.lands_played_this_turn);
     return lands_in_hand > drops_left;
 }
