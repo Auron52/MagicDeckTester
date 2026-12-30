@@ -2213,3 +2213,22 @@ is excluded on both sides. Both decks' real-play wall/CPU ratios were 1.01,
 so the overlapping full-smoke run on disjoint cores did not visibly deschedule
 the paired workers. This is a PASS on the corrected default source. Full
 smoke remains in progress at this checkpoint.
+
+The final rebased source includes the conservative multi-land composite guard
+for large Maze states. Its fresh paired 20+20 Grozoth/Hinata probe completed
+with **40/40 identical win-turn and play-digest rows and 40/40 identical work
+units** relative to the corrected-default probe above. The exact-source
+`suite_gate.py --cost` check passed at **0.358x** Hinata real wall time
+(43,547.4 versus 121,559.6 ms/game; CPU 0.339x, units 0.226x). That run had
+wall/CPU ratios of 1.82/1.75 because one cost worker initially shared a
+physical core with the unit build; its affinity was corrected midrun. The
+quiet-host 0.329x measurement above remains the cleaner wall estimate, and
+the identical work units show that the multi-land guard did not alter these
+40 games' search work. The fresh full smoke and full unit check are still in
+progress before landing.
+
+The latest-origin Release binary's dynamic viewer audit finished at 21:21 UTC
+and reported **“All expected viewer decisions surfaced. 5h PASS”** for
+Grozoth. All four Grozoth smoke rows on this rebased source have completed
+with per-game `.wins` identical to committed ground truth. The wider fleet
+smoke and full unit check remain in progress before landing.
