@@ -273,3 +273,16 @@ matchup benefits. Proposed shape (not built):
   follows the 12-22 prune rule (data plus the USER's agreement).
 * **Order of work:** after the small set lands. First build the capability model and migrate the EE land-drop prune,
   then the control decks' categories.
+
+**USER follow-up, verbatim:** *"Unless we want to also have some of the logic connected to our opponent themselves."*
+So the design has two layers, mirroring the owner-declared threat ranking:
+* **Card-data layer (baseline):** the generic classification above, so every opponent is covered, including a deck nobody
+  has described.
+* **Owner layer:** a deck may declare, once, what it punishes and how strongly. 8 Rack, for example, would declare "hand
+  size is my win condition" and the hand size that matters, which raw card data shows only partly. These declarations
+  live with the opponent deck's duel provider, and every deck that faces it reads them, just as threat tiers are read
+  through `DeriveOpponentProfile`.
+* **Combining the two:** the default is a union, so an owner declaration can only ADD exceptions or make one stronger.
+  Removing an exception that card data found ("this land trigger is irrelevant for my deck") is allowed, but only with a
+  stated reason and a unit fixture, because that direction can produce a wrong prune.
+* The prune categories themselves stay in shared code; the owner layer only feeds the opponent-capability input.
