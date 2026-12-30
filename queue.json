@@ -1,16 +1,8 @@
 {
  "entries": [
   {
-   "branch": "wip/reviewed-burn-crossmain-20261230",
-   "head_since": "2026-12-30T03:08:26Z",
-   "heartbeat": "2026-12-30T03:32:33Z",
-   "host": "839667a3a15d",
-   "id": "839667a3a15d:wip/reviewed-burn-crossmain-20261230",
-   "joined": "2026-12-30T03:08:26Z",
-   "note": ""
-  },
-  {
    "branch": "codex-final-landing-20261230",
+   "head_since": "2026-12-30T03:33:20Z",
    "host": "8854e545ddab",
    "id": "8854e545ddab:codex-final-landing-20261230",
    "joined": "2026-12-30T03:28:39Z",
