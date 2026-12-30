@@ -83,7 +83,7 @@ rank, the funding candidate, and a payable Summit → Gate draw.
 
 The base build passed on 2026-12-29. The revised focused test also
 checks both tutors and a Summit → Gate → Exploration → second Gate
-continuation with two Summit draws. The payable-Summit guard keeps the
+continuation with two Summit draws. The first payable-Summit guard keeps the
 preferred order alone when Summit is already payable and the plan has
 no Amulet; the funding alternatives remain when Summit is not yet
 payable. Its focused suite passed 3 cases / 69 assertions. A matched
@@ -93,3 +93,23 @@ ratios were 1.268 / 1.204. This lowers the earlier pilot's CPU ratios
 of 1.399 / 1.312 and recovers one 2HG slower game. All off-arm wins
 files are byte-identical to the earlier pilot. Keep this arm off until
 the remaining slower games and CPU cost have a validation verdict.
+
+The 15 slower pilot games (12 standard, 3 2HG) were replayed in exact
+depth-8, unlimited-budget off/on pairs with the payable-Summit build.
+All 15 pairs reached the same win turn. Ten play traces differed; their
+first differences were reviewed cast or land timing, including Summit
+before a Gate and Amulet before a tapped Gate. The remaining five traces
+were identical. These replays resolve the slower-turn concern at depth 8,
+but the order still costs more work, so it remains default OFF.
+
+A narrower guard probes whether the full
+Amulet-then-Summit prefix is payable before offering funding permutations.
+The earlier guard skipped that probe whenever Amulet was in the plan,
+even on a board that could already pay for both reviewed casts. The
+fallback orders remain offered when the prefix cannot pay for Summit.
+The focused suite passed 3 cases / 80 assertions. On the same 300
+standard / 150 2HG pilot seeds it retained 13 faster / 12 slower and
+4 faster / 3 slower games. Work was 1.148x / 1.160x the inherited arm;
+CPU was 1.219x / 1.209x. Two standard win turns swapped in opposite
+directions versus the prior guard, leaving the net win-turn change
+unchanged. Exact depth-8 replay of this revised slower set is pending.

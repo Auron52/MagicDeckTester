@@ -442,6 +442,18 @@ TEST_CASE("Maze's End reviewed order ranks all eight casts and searches Explorat
     orders.clear();
     REQUIRE(prov.CastOrderingCandidates(needs_funding, without_amulet, without_amulet, orders));
     CHECK(orders.size() > 1); // Funding alternatives remain when Summit is not yet payable.
+
+    GameState payable_prefix = s;
+    for (int i = 0; i < 4; ++i) { MPut(payable_prefix, "Island", 820 + i); }
+    orders.clear();
+    REQUIRE(prov.CastOrderingCandidates(payable_prefix, actions, actions, orders));
+    CHECK(orders.size() == 1); // Amulet and Summit both pay before the drop.
+
+    GameState needs_amulet_funding = s;
+    for (int i = 0; i < 3; ++i) { MPut(needs_amulet_funding, "Island", 830 + i); }
+    orders.clear();
+    REQUIRE(prov.CastOrderingCandidates(needs_amulet_funding, actions, actions, orders));
+    CHECK(orders.size() > 1); // Amulet uses the mana Summit would need.
 }
 
 TEST_CASE("Maze's End reviewed land slot draws from a Gate played after Guild Summit")
