@@ -152,5 +152,17 @@ after fifteen minutes per arm and was stopped. It has no paired 320 ms
 verdict. The manifests and partial outcomes are in
 `build/scratch/approved-orders-20261230/buyback-held-slower-b320-{off,on}.*`.
 This is bounded-budget evidence, not an exact/unlimited proof. The two
-persistent cases have 320 ms turn traces queued for cause analysis. The
-reviewed order remains default OFF: its slower-game gate is not met.
+persistent cases now have 320 ms turn traces. The reviewed order remains
+default OFF: its slower-game gate is not met.
+
+At 320 ms, standard index 176 control enchants Breeding Pool with Utopia
+Sprawl on turn one and wins turn seven; the order arm casts Brainstorm on
+turn one, delays the first Sprawl until turn two, and wins turn eight.
+Both branches start from the same hand. This is a different selected subset
+on turn one, rather than a reversal of the order between two selected casts.
+In 2HG index 202, control plays Breeding Pool and Sprout Swarm on turn two;
+the order arm casts Sprout Swarm and plays the tapped Simic Growth Chamber,
+then reaches the nine-turn scoring horizon unwon versus control's turn eight.
+The next-turn mana difference is a concrete consequence of that land choice.
+These traces show how finite-budget plan selection changed; they do not
+establish that the approved within-plan cast order is intrinsically worse.
