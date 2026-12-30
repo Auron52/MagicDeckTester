@@ -1,10 +1,10 @@
 # Maze's End: complete cast-order proposal (2026-12-29)
 
 Deck: `decks/Maze's End/Maze's End.cod`. It has eight distinct nonland
-names. **USER-directed revision staged in `wip/maze-reviewed-order-20261229`;
-the Amulet-plus-Summit guard builds and all three focused scenarios pass
-(80/80 assertions), but the CPU cost and current-source integration remain
-open.** In 300 standard and 150 2HG pairs it was 13/12 and 4/3
+names. **USER-directed revision staged in `wip/maze-current-20261230`;
+the Amulet-plus-Summit guard builds and all three focused scenarios passed
+(80/80 assertions) on its original branch. A current-source paired pilot is
+complete, and the CPU cost remains an adoption blocker.** In 300 standard and 150 2HG pairs it was 13/12 and 4/3
 faster/slower, with CPU ratios 1.219 and 1.209. All 15 slower games
 recovered at exact depth 8. The provider already owns the
 Gate, tutor, Manabond, and Maze's End decisions; this proposal orders
@@ -115,6 +115,25 @@ directions versus the prior guard, leaving the net win-turn change
 unchanged. All 15 revised slower games (12 standard, 3 2HG) were
 replayed as exact depth-8, unlimited-budget off/on pairs: all 15
 reached the same win turn, and five play traces were identical. The
-newly slower standard gi75 also recovered its turn-5 win. This remains
-an isolated, default-OFF trial until the CPU tradeoff and current-source
-integration are decided.
+newly slower standard gi75 also recovered its turn-5 win. This was an
+isolated, default-OFF trial before current-source integration.
+
+## Current-source integration, 2026-12-30
+
+The eight Maze trial commits were moved onto shared `de365d783`, with only
+the Maze lever default OFF. The optimized Release build passed. A paired
+pilot varied only `MTG_MAZE_REVIEWED_ORDER` on 300 standard and 150 2HG
+seeds, with the current defaults for every other lever. Standard had 13
+earlier and 12 later wins, saving one net turn; 2HG had four earlier and
+three later wins, also saving one net turn. The reviewed arm used 1.148x
+standard and 1.160x 2HG work, and 1.196x / 1.306x CPU on this box.
+CPU varies with host load, but the work increase confirms substantial
+extra search for a very small measured gain.
+
+The current-source play digest matched the original pilot in all but
+standard control game 113; that game still won turn six. All 15 current
+slower shipped-setting games have the same per-game win turn and digest
+as the corresponding original-pilot games. The original branch's exact
+depth-eight, unlimited-budget replays recovered all 15, but no new
+current-source exact replay is claimed. The current-source CPU and work
+costs already block adoption, so this complete order remains default OFF.
