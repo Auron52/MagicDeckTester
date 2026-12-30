@@ -74,9 +74,19 @@ struct LegendProvider : GenericProvider
 {
     DigOffer offer;
     bool named_tutor = false;
+    mutable std::vector<std::string> tutor_calls;
+    std::string TutorTag(const CardParams& p) const
+    {
+        std::string tag = std::to_string(p.tutor_optional) + ":" + std::to_string(p.tutor_top_count);
+        for (const auto& type : p.tutor_types) { tag += ":" + type; }
+        return tag;
+    }
+    std::vector<std::string> TutorCandidates(const GameState& s, int c, const CardParams& p) const override
+    { tutor_calls.push_back("size:" + TutorTag(p)); return GenericProvider::TutorCandidates(s, c, p); }
     DigOffer DigOfferAt(const GameState&) const override { return offer; }
     bool LazyCastTriggerTargetFan() const override { return true; }
-    bool TutorCastTimeAxis(const CardParams&) const override { return named_tutor; }
+    bool TutorCastTimeAxis(const CardParams& p) const override
+    { tutor_calls.push_back("named:" + TutorTag(p)); return named_tutor; }
 };
 struct LegendSearched
 {
@@ -118,6 +128,8 @@ TEST_CASE("Legend keep storage: live axes preserve eager choices, capacities, fo
     LegendCast(s, p, "Melira, Sylvok Outcast");
     std::function<bool(const Plan&)> axis;
     bool expect_lazy = false;
+    bool expect_tutor_lazy = false;
+    bool expect_no_tutor_pin = false;
     bool expect_soulbond = false;
     std::unique_ptr<TurnSolver::BpContinuationScope> continuation;
 
@@ -130,7 +142,53 @@ TEST_CASE("Legend keep storage: live axes preserve eager choices, capacities, fo
     SUBCASE("resolution tutor")
     {
         LegendCast(s, p, "Demonic Tutor");
+        expect_tutor_lazy = true;
         axis = [](const Plan& q) { return q.tutor_choice >= 0; };
+    }
+    SUBCASE("two resolution tutors consume the first pin across multiple legend names")
+    {
+        LegendCast(s, p, "Gaddock Teeg"); LegendCast(s, p, "Gaddock Teeg");
+        LegendCast(s, p, "Demonic Tutor"); LegendCast(s, p, "Enlightened Tutor");
+        s.ActivePlayer().library.push_back(LegendCard("Sol Ring", 410));
+        s.ActivePlayer().library.push_back(LegendCard("Aether Vial", 411));
+        expect_tutor_lazy = true;
+        axis = [](const Plan& q) { return q.tutor_choice >= 0; };
+    }
+    SUBCASE("optional ETB tutor through Vial")
+    {
+        LegendCast(s, p, "Flamekin Harbinger"); p.actions.back().kind = Action::Kind::ActivateVial;
+        s.ActivePlayer().library.push_back(LegendCard("Mulldrifter", 410));
+        s.ActivePlayer().library.push_back(LegendCard("Reveillark", 411));
+        expect_tutor_lazy = true;
+        axis = [](const Plan& q) { return q.tutor_choice >= 0; };
+    }
+    SUBCASE("resolution tutor with later applicable soulbond barrier")
+    {
+        LegendCast(s, p, "Demonic Tutor");
+        expect_soulbond = true;
+        s.deck_has_soulbond = s.deck_has_draw_ping = true;
+        LegendPut(s, "Tandem Lookout");
+        axis = [](const Plan& q) { return q.tutor_choice >= 0; };
+    }
+    SUBCASE("resolution tutor with later applicable final legend barrier")
+    {
+        LegendCast(s, p, "Demonic Tutor");
+        LegendPut(s, "Melira, Sylvok Outcast");
+        LegendPut(s, "Aether Vial"); s.battlefield.back().charge_counters = 2;
+        Action put = p.actions.front(); put.kind = Action::Kind::ActivateVial; p.actions.push_back(put);
+        axis = [](const Plan& q) { return q.legend_keep_turn == 2 && q.tutor_choice >= 0; };
+    }
+    SUBCASE("multi-card tutor package stays outside the resolution pin")
+    {
+        LegendCast(s, p, "Diabolic Revelation"); p.actions.back().chosen_x = 2;
+        expect_no_tutor_pin = true;
+        axis = [](const Plan& q) { return !q.actions.empty(); };
+    }
+    SUBCASE("multi-card ETB put stays outside the resolution pin")
+    {
+        LegendCast(s, p, "Ranger of Eos"); p.actions.back().kind = Action::Kind::PutFromHandAbility;
+        expect_no_tutor_pin = true;
+        axis = [](const Plan& q) { return !q.actions.empty(); };
     }
     SUBCASE("per-cast named tutor")
     {
@@ -274,6 +332,26 @@ TEST_CASE("Legend keep storage: live axes preserve eager choices, capacities, fo
         CHECK(view.size() == 3);
         for (const auto& q : view) { CHECK(q.bp_wave0); }
     }
+    if (expect_tutor_lazy || expect_no_tutor_pin)
+    {
+        provider.tutor_calls.clear();
+        std::size_t old_lazy = 0;
+        const auto reference = TurnSolver::LazySubdecisionAxesViewForTest(s, true, input, old_lazy, false);
+        const auto calls = provider.tutor_calls;
+        provider.tutor_calls.clear();
+        std::size_t compact_lazy = 0;
+        const auto compact = TurnSolver::LazySubdecisionAxesViewForTest(s, true, input, compact_lazy);
+        CHECK(provider.tutor_calls == calls);
+        if (expect_tutor_lazy) { REQUIRE(compact_lazy > old_lazy); }
+        CHECK(compact == reference);
+        if (expect_no_tutor_pin)
+        { CHECK(std::none_of(compact.begin(), compact.end(), [](const Plan& q) { return q.tutor_choice >= 0; })); }
+        if (expect_tutor_lazy)
+        CHECK(std::any_of(compact.begin(), compact.end(), [](const Plan& q) {
+            return q.tutor_choice >= 0 && !q.bp_wave0 && std::any_of(q.actions.begin(), q.actions.end(),
+                [](const Action& a) { return a.legend_keep == 2; });
+        }));
+    }
     bool soulbond_seen = false;
     CHECK(TurnSolver::LazySubdecisionStorageMatchesForTest(s, true, input, &soulbond_seen));
     if (expect_soulbond) { CHECK(soulbond_seen); }
@@ -288,6 +366,18 @@ TEST_CASE("Legend keep storage: equal immutable payloads retain each row's alloc
         {
             CAPTURE(payload); CAPTURE(variant);
             CHECK(TurnSolver::LegendKeepStorageMatchesForTest(variant | 64 | payload));
+        }
+    }
+}
+
+TEST_CASE("Legend keep storage: prepared tutor headers survive copies, appends and initial-only expansion")
+{
+    for (int variant = 0; variant < 64; ++variant)
+    {
+        for (int flags : {0, 256, 512, 768, 1024, 2048, 4096})
+        {
+            CAPTURE(variant); CAPTURE(flags);
+            CHECK(TurnSolver::LegendKeepStorageMatchesForTest(variant | 64 | 128 | 8192 | flags));
         }
     }
 }

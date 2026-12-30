@@ -3864,7 +3864,8 @@ public:
     // SolveWithLookahead asks for it. Returns the list as the scorer indexes it (the lazy view, position by position)
     // and sets `lazy_entries` to how many of its entries were held lazily (never built as Plans by the axes).
     static std::vector<Plan> LazySubdecisionAxesViewForTest(const GameState& state, bool is_pre_combat,
-                                                            std::vector<Plan> plans, std::size_t& lazy_entries);
+                                                            std::vector<Plan> plans, std::size_t& lazy_entries,
+                                                            bool prepare_tutor_rows = true);
     // Exact representation oracle: full order, fold base/deviation positions, per-entry heap price,
     // and concatenation of two independent lazy preparation lists against their eager forms.
     static bool LazyTutorRunStorageMatchesForTest(int variant);
