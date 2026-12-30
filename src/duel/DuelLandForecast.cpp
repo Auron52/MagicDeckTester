@@ -34,6 +34,35 @@ bool InCards(const std::vector<Card>& z, int number)
 
 bool HandCfOn() { static const bool v = EnvOn("MTG_DUEL_HAND_CF", true); return v; }   // DEFAULT ON; =0 disables
 
+// S9SLOW-CYC ZONE FOLD (logs/duel/s9slow-cyc.md item 1; ForecastRemovalAlt::zone_blind). A SOUND IDENTITY FOLD, so
+// DEFAULT ON; =0 keys graveyard and exile apart again (the identity check's control arm).
+// WHAT IT REMOVES: the land / removal counterfactual game is keyed by WHERE each removed card went, and a lookahead line
+// that destroyed or sacrificed a land (Ulamog, the Infinite Gyre's cast trigger, Emrakul's annihilator) and one that
+// exiled it (Ulamog, the Ceaseless Hunger's cast trigger) read two keys, (num, 0) and (num, 2), and played the same
+// forecast game twice. S9__Cyclone__EE__01 round 2, Cyclone's turn: 6 of 29 forecast games of Enchanted Evening were
+// such twins (identical turns, casts, boards, hands, life and units; 96 s of the half-turn's 516 s).
+// WHY IT IS AN IDENTITY: the two start states differ only in whether one card of the forecast side's (player 0) sits in
+// its graveyard or in exile. With deck_gy_readers == 0 nothing of the side's deck reads its graveyard (the stamp's own
+// SOUNDNESS-CRITICAL contract, GameState.h GyReader), so BuildSimKey keys nothing of player 0's graveyard, and no key
+// holds a plain exiled card: the engine's TT and dominance keys already merge the two states, i.e. the engine already
+// treats them as one position. The other side is passive in the forecast and its list reads none of this side's
+// graveyard (no kZoneGraveyard stamp, the only route by which it would see one). ForecastAlt plays every removal to the
+// graveyard already (FillForecast), so the folded game is the convention the alternatives use. The game played is the
+// graveyard one (dest 0 / 4); a removal to the hand or the library keeps its own key.
+bool CfZoneFoldOn() { static const bool v = EnvOn("MTG_DUEL_CF_ZONE_FOLD", true); return v; }   // DEFAULT ON; =0 disables
+bool ForecastZoneBlind(const GameState& st0)
+{
+    return st0.deck_gy_readers == 0 && (st0.duel_send_zones & kZoneGraveyard) == 0;
+}
+void FoldRemovalZones(std::vector<ForecastRemoval>& removed)
+{
+    for (ForecastRemoval& r : removed)
+    {
+        if (r.dest == 2) { r.dest = 0; r.pos = 0; }        // exiled from the board -> to the graveyard
+        else if (r.dest == 5) { r.dest = 4; r.pos = 0; }   // a hidden card exiled -> discarded
+    }
+}
+
 // MANA-CREATURE COUNTERFACTUALS (DuelChannel.h Forecast::start_mana). A model completeness fix of the same shape as the
 // land counterfactual (W3-LDF): the forecast side's development is replayed without the mana sources the line took from
 // it. DEFAULT ON; =0 restores the read before it (a line that killed a mana creature read ForecastAlt / the forecast):
@@ -165,6 +194,8 @@ const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const
     for (const int n : fc.start_mana) { consider(n); }
     for (const ForecastAlt& fa : fc.alt) { consider(fa.num); }
     removed.insert(removed.end(), hand.begin(), hand.end());
+    // S9SLOW-CYC ZONE FOLD: before the key is built, so both reads share one entry and play one game.
+    if (fc.removal->zone_blind && CfZoneFoldOn()) { FoldRemovalZones(removed); }
     std::sort(removed.begin(), removed.end(), [](const ForecastRemoval& a, const ForecastRemoval& b)
               { return a.num != b.num ? a.num < b.num : a.dest < b.dest; });
     std::vector<std::array<int, 3>> key;

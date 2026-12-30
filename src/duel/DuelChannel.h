@@ -1187,6 +1187,13 @@ struct ForecastRemovalAlt
     // FCOST R1: the metered maker MakeForecast sets (used instead of `make` when set): the same game, which also writes
     // its game units.
     std::function<std::vector<ForecastTurn>(const std::vector<ForecastRemoval>&, long long* units)> make_u;
+    // S9SLOW-CYC ZONE FOLD (MTG_DUEL_CF_ZONE_FOLD, DEFAULT ON; logs/duel/s9slow-cyc.md item 1): true when the forecast
+    // side's model cannot tell a card of its own in its GRAVEYARD from the same card in EXILE, so RemovalCounterfactual
+    // keys (and plays) an exile removal as the graveyard one. Set by MakeForecast's FillForecast from the frozen state:
+    // the side's deck reads no graveyard (deck_gy_readers == 0, the stamp the TT / dominance keys already rest on: with it
+    // clear, BuildSimKey keys nothing of player 0's graveyard, and it keys no plain exile at all) and the other side's
+    // list reads none of its graveyard (no kZoneGraveyard stamp). False (never folds) on a hand-built forecast.
+    bool zone_blind = false;
     // Keyed by (num, dest, pos) of every removal, sorted. Entries are never erased (the returned turns stay valid).
     mutable std::mutex mu;
     mutable std::map<std::vector<std::array<int, 3>>, std::shared_ptr<Entry>> cache;
@@ -1315,6 +1322,10 @@ void ApplyForecastRemovals(GameState& st, const std::vector<ForecastRemoval>& re
 void ApplyForecastHandEdits(GameState& st, const std::vector<ForecastRemoval>& removed);
 // MTG_DUEL_HAND_CF (DEFAULT ON; =0 = a discard leaves the forecast unchanged, the pre-route lookahead).
 bool HandCfOn();
+// S9SLOW-CYC ZONE FOLD (ForecastRemovalAlt::zone_blind; DuelLandForecast.cpp has the soundness argument).
+bool CfZoneFoldOn();                              // MTG_DUEL_CF_ZONE_FOLD, DEFAULT ON; =0 disables
+bool ForecastZoneBlind(const GameState& st0);     // the premise, on the forecast side's frozen state (player 0)
+void FoldRemovalZones(std::vector<ForecastRemoval>& removed);   // exile (2 / 5) -> graveyard (0 / 4)
 
 // ---- W3-LDF: OPPONENT ZONES ON THE WIRE (control decks, W3 table: "Opponent graveyard / hand / emblems / player-auras") ----
 // Each side is player 0 in its own state and holds only the other side's PUBLIC BATTLEFIELD (Project erases the rest).
