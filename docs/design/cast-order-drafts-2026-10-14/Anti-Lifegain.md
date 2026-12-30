@@ -6,8 +6,17 @@ approved section 5's three questions in
 cast-order branch now places Enlightened Tutor at rank 22 after Idyllic
 Tutor and declares the land-first slot under default-ON
 `MTG_AL_TUTOR_LAND_ORDER`. The new switch affects Anti-Lifegain only;
-current-source paired validation remains pending. The questions below
+rebased current-source paired validation passed on 2026-12-30. The questions below
 are historical and answered.
+
+The Release cast-order report shows Idyllic Tutor at rank 20 and
+Enlightened Tutor at rank 22, with the land drop first. On the rebased
+source, a 1,000-standard / 500-2HG paired run moved no win turn; 7
+standard and 4 2HG play digests changed, confirming that the arm was
+exercised. Standard work units were 3,652,952 before versus 3,652,885
+reviewed; 2HG units were 2,037,989 versus 2,040,153. The focused
+reviewed-order test passed 16 assertions on the source branch. Artifacts:
+`/workspaces/MagicDeckTester/build/scratch/anti-reviewed-integration-20261230/`.
 
 Provider `AntiLifegainProvider`. Report: `build/scratch/castorder/reports/Anti-Lifegain.txt`.
 Probes: `build/scratch/castorder/probe_Anti-Lifegain/` (scenarios `t5_et_first.json` / `t5_it_first.json`, and two single games).

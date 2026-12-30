@@ -2,9 +2,9 @@
 
 **Status (2026-12-30):** the USER reviewed the complete action list and clarified that
 draw and land decisions can reopen at breakpoints. The cast portion and
-payable-Throes held-drop extension are staged default ON with `=0` rollback
-flags. The rebased scoped smoke and regression checks passed; final
-shared-branch smoke and landing remain.
+payable-Throes held-drop extension shipped default ON with `=0` rollback
+flags in `de365d783`. The rebased scoped smoke and regression checks
+passed before landing.
 This replaces the cast portion of the 2026-10-14 draft, whose land-drop
 repair has since shipped separately.
 

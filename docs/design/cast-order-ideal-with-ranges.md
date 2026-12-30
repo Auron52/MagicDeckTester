@@ -1,9 +1,17 @@
 # Cast order: an ideal order with affordability RANGES, searched only to stay castable
 
+**Current review rule (USER, 2026-12-30):** a reviewed deck order asserts
+that no other legal sequence of the same selected casts plays better. The
+mana analyzer may try other sequences. If it finds a better one, treat that
+line as a counterexample to investigate and review a specific exception;
+do not add a general permission to move casts earlier for affordability or
+line value. A cast order does not require the search to select every card.
+
 **Current review status (2026-12-29):** the historical Dragons review gate
 mentioned below closed when the USER approved Q92-Q95 in
 `cast-order-review-2026-10-14.md`. Its complete order is documented in
-`cast-order-rankings.md`; current-source validation remains pending.
+`cast-order-rankings.md`. Current-source paired validation is recorded in
+`dragons-order-current-validation-2026-12-29.md`.
 
 > ## STATUS 2026-08-21: MTG_5C_SSM **ADOPTED DEFAULT-ON** at 5efeb1d (USER: "change it to
 > searched if we can do so without much additional cost"; =0 hatch). The enum memo (adopted
