@@ -20138,9 +20138,9 @@ int BurnProvider::CastOrderActionRank(const GameState& s, const Action& a, int r
     if (!BurnOrderEnabled() || !BurnBloodFirstEnabled() || a.kind != Action::Kind::CastFromHand) { return rank; }
     const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
     if (d == nullptr || d->params.death_trigger_damage <= 0) { return rank; }
-    if (BurnBloodStraightTrialEnabled()) { return rank - 1; }
     const int ti = FindBurnKillTarget(s, s.active_player_index, d->params.damage);
     if (ti < 0) { return rank; }
+    if (BurnBloodStraightTrialEnabled()) { return rank - 1; }
     const bool kills_alone = s.battlefield[static_cast<std::size_t>(ti)].EffectiveToughness() <= d->params.damage;
     return kills_alone ? rank : rank - 1;
 }

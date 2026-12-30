@@ -206,6 +206,13 @@ TEST_CASE("burn order, the PROPOSED amendment MTG_BURN_BLOOD_FIRST: Searing Bloo
         CHECK(Realised(small, rev) == kUserOrder);   // Blaze first: Blood can still pump our own Swiftspear
         CHECK(Realised(none, rev) == kUserOrder);
     }
+    {
+        Pin b(heurarm::BURN_BLOOD_FIRST, true);
+        Pin straight(heurarm::BURN_BLOOD_STRAIGHT, true);
+        CHECK(Realised(big, rev) == blood_first);
+        CHECK(Realised(small, rev) == blood_first);
+        CHECK(Realised(none, rev) == kUserOrder); // the straight arm still needs an opposing target
+    }
     Pin b(heurarm::BURN_BLOOD_FIRST, false);
     CHECK(Realised(big, rev) == kUserOrder);          // the USER's list, verbatim
 }
