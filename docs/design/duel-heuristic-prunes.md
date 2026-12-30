@@ -457,3 +457,8 @@ turn."*
   (2) one-turn overload (more must-answer spells than the opponent has counters/mana, which needs the extra lands);
   (3) attrition across turns (keep presenting must-answer spells until the counters run out). (2) is why lands are
   dropped rather than held; (3) is why the search must value making the opponent spend a counter.
+* USER caveat, verbatim: *"The tricky part is that 3 is usually a tough one to manage. I should note that this was
+  actually an older version of the Atemsis list. The current one is notably more difficult to run out of counters,
+  especially after it starts the draw engine."* So attrition (3) is the least reliable route: do not tune play to expect
+  it, especially once a counter deck's own draw engine is running. (1) and (2) are the primary routes, and a draw-engine
+  counter deck raises the value of acting before its engine starts.
