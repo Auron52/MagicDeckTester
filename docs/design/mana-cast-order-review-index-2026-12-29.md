@@ -1,6 +1,6 @@
 # Mana redesign: cast/action-order review index
 
-**Status (2026-12-29):** Working index for the current goldfish decks. A draft listed below is an agent proposal; only an explicit USER response can move it to reviewed. The order must then be implemented and validated in paired standard and 2HG games.
+**Status (2026-12-30):** Working index for the current goldfish decks. A draft listed below is an agent proposal; only an explicit USER response can move it to reviewed. The order must then be implemented and validated in paired standard and 2HG games. The December 30 replacements for Red Elementals, Treefolk, and Zombies cover abilities and the current list; use those for review.
 
 Inventory: 85 live goldfish keys, 79 available here, 39 complete drafts awaiting review. Active-agent and absent-tree decks remain deferred.
 
@@ -33,17 +33,17 @@ Inventory: 85 live goldfish keys, 79 available here, 39 complete drafts awaiting
 | Minotaur | 12 | [Open order](minotaur-order-review-2026-12-29.md) |
 | Modern Auras | 13 | [Open order](modern-auras-order-review-2026-12-29.md) |
 | Modern RW Burn | 12 | [Open order](modern-rw-burn-order-review-2026-12-29.md) |
-| Red Elementals | 12 | [Open order](red-elementals-order-review-2026-12-29.md) |
+| Red Elementals | 12 | [Open order](red-elementals-order-review-2026-12-30.md) |
 | Sea Creatures | 16 | [Open order](sea-creatures-order-review-2026-12-29.md) |
 | Selesnya Lifegain | 12 | [Open order](selesnya-lifegain-order-review-2026-12-29.md) |
 | Shades | 14 | [Open order](shades-order-review-2026-12-29.md) |
 | Storage Lands | 9 | [Open order](storage-lands-order-review-2026-12-29.md) |
 | Treasure Hunt | 3 | [Open order](treasure-hunt-order-review-2026-12-29.md) |
-| Treefolk | 12 | [Open order](treefolk-order-review-2026-12-29.md) |
+| Treefolk | 12 | [Open order](treefolk-order-review-2026-12-30.md) |
 | Unpredictable Cyclone | 13 | [Open order](unpredictable-cyclone-order-review-2026-12-29.md) |
 | Vampires | 14 | [Open order](vampires-order-review-2026-12-29.md) |
 | Walls | 12 | [Open order](walls-order-review-2026-12-29.md) |
 | Worldfire | 13 | [Open order](worldfire-order-review-2026-12-29.md) |
-| Zombies | 13 | [Open order](zombies-order-review-2026-12-29.md) |
+| Zombies | 13 | [Open order](zombies-order-review-2026-12-30.md) |
 
 The tracker at `logs/cast-order-rules/order-coverage-2026-12-29.tsv` records the implementation and validation stage separately. A current-name audit found no omitted main-deck names in these 39 linked drafts. It does not establish the order’s strategic quality or USER approval.
