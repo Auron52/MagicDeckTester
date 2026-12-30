@@ -32,6 +32,13 @@ Action KnightCast(const char* name)
     return a;
 }
 
+Action KnightVial(const char* name)
+{
+    Action a = KnightCast(name);
+    a.kind = Action::Kind::ActivateVial;
+    return a;
+}
+
 struct FullOrderArm
 {
     FullOrderArm() { heurarm::t_arm[heurarm::KNIGHTS_FULL_ORDER] = 1; }
@@ -69,4 +76,10 @@ TEST_CASE("Knights: Contender follows the first selected Knight and Worthy Knigh
     order = {0, 1, 2};
     provider.ArrangeCastOrder(s, actions, order);
     CHECK(order == std::vector<int>{1, 0, 2});
+
+    actions = {KnightVial("Worthy Knight"), KnightCast("Acclaimed Contender"),
+               KnightCast("Venerable Knight")};
+    order = {0, 2, 1};
+    provider.ArrangeCastOrder(s, actions, order);
+    CHECK(order == std::vector<int>{0, 1, 2});
 }

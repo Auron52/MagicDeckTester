@@ -1,4 +1,4 @@
-# Knights: complete current-list cast-order proposal
+# Knights: reviewed current-list cast order
 
 **Status (2026-12-30):** USER approved the full order with one conditional
 Acclaimed Contender position; the default-off implementation has passed
@@ -11,7 +11,8 @@ The amendment is not enabled by default yet.
 The current main deck has 11 distinct nonland cards. The deck is
 single-main, so every action below happens before combat. Aether Vial
 puts use the position of the creature put; a put does not trigger Worthy
-Knight's *cast* watcher.
+Knight's *cast* watcher. A Vial put of Worthy Knight still occupies its
+reviewed position before Contender.
 The mana analyzer can test another legal sequence, but this reviewed
 order asserts that none of those sequences plays better for the same
 selected actions. A counterexample needs its specific cause reviewed.

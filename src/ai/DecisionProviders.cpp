@@ -19087,14 +19087,16 @@ void KnightsProvider::ArrangeCastOrder(const GameState& s, const std::vector<Act
     const bool worthy_in_plan = std::any_of(rest.begin(), rest.end(), [&](int idx)
     {
         const Action& a = actions[static_cast<std::size_t>(idx)];
-        return a.kind == Action::Kind::CastFromHand && a.card_name == "Worthy Knight";
+        return (a.kind == Action::Kind::CastFromHand || a.kind == Action::Kind::ActivateVial)
+            && a.card_name == "Worthy Knight";
     });
     bool worthy_done = !worthy_in_plan;
     std::size_t insert = knights >= 1 && !worthy_in_plan ? 0 : rest.size();
     for (std::size_t i = 0; insert == rest.size() && i < rest.size(); ++i)
     {
         const Action& a = actions[static_cast<std::size_t>(rest[i])];
-        if (a.kind == Action::Kind::CastFromHand && a.card_name == "Worthy Knight")
+        if ((a.kind == Action::Kind::CastFromHand || a.kind == Action::Kind::ActivateVial)
+            && a.card_name == "Worthy Knight")
         { worthy_done = true; }
         if (a.kind == Action::Kind::CastFromHand || a.kind == Action::Kind::ActivateVial)
         {
