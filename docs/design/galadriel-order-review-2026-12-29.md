@@ -69,10 +69,13 @@ The regression per-game audit found no Galadriel searched-depth change.
 Across the other reviewed-order decks, it found two searched slowdowns,
 both Creature Giving (s2002 gi116 and s3003 gi58), five faster searched
 games, and 163 same-score play changes. Both Creature Giving slowdowns
-reproduce with its Crop-order flag on and its off arm wins on turn four;
-their depth-eight unlimited replays and a pooled flag-off attribution of
-all 405 changed non-Galadriel games are in progress. Ground truth remains
-unaccepted pending those checks. The complete gate and audit are at
+reproduce with its Crop-order flag on at the shipped budget, while its off
+arm wins on turn four. At depth eight with unlimited budget both arms win
+on turn four. A pooled flag-off replay of all 405 changed non-Galadriel
+games matched the committed ground-truth win turn and digest in every case.
+The Galadriel smoke and affected reviewed-order regression keys were accepted
+with a recorded note for the two Creature Giving budget-limited slowdowns.
+The complete gate and audit are at
 `/workspaces/MagicDeckTester/build/scratch/reviewed-order-gal-smoke-20261230/both.log`.
 
 

@@ -1,4 +1,4 @@
-# Regression ground truth -- commit 687b9a7d4  date 2026-12-30
+# Regression ground truth -- commit a86d8105e  date 2026-12-30
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
@@ -10,6 +10,7 @@
 # accepted-with-regressions (regression, 2026-12-29): Niv 2HG gi64 T6->T7 at play settings under odometer supply; recovers T6 at depth 8 budget 0 with identical off/on digest
 # accepted-with-regressions (smoke, 2026-12-30): White Knights smoke d0 gi39 T4 to T5 under USER-approved conditional Silverblade rank; gi617 T6 to T5 offsets it, and gi39 recovers T4 at depth 8 unlimited. No searched slower games.
 # accepted-with-regressions (smoke, 2026-12-30): Reviewed Crop order: d0 18 faster/13 slower, net 9 turns saved; searched depths no win-turn moves; paired standard and 2HG each net 1 turn saved, exact slower ties.
+# accepted-with-regressions (regression, 2026-12-30): Filtered reviewed-order/Galadriel accept: 405 changed non-Galadriel games each reproduce prior GT win turn and digest with its deck order flag off; Creature Giving s2002 gi116 and s3003 gi58 are T4->T5 at shipped budget but both arms T4 at depth 8 unlimited; searched audit 5 faster and 2 slower, Galadriel searched unchanged. Prior Niv 2HG gi64 acknowledgement remains carried.
 # Key: <deck>_<mode>_d<depth>_s<seed> = <avg>[/<play_digest>]   (avg = mean turn-to-win, unwon = max_turns+1)
 # Modes: smoke (<15m), regression (<45m), overnight (full sweep; host-dependent); seeds disjoint.
 
@@ -292,7 +293,7 @@ snow_smoke_d5_s1001=5.7520/2690dd6b9bf7fe43
 landfall_smoke_d0_s1001=7.2320/bf84ee76abf608ed
 landfall_smoke_d3_s1001=6.0400/a4e7475fea734500
 landfall_smoke_d5_s1001=5.7400/008dd6958646782f
-galadriel_smoke_d0_s1001=6.9380/6fa1fd34e9933472
+galadriel_smoke_d0_s1001=6.1350/fa9960d332c019c1
 galadriel_smoke_d3_s1001=4.8200/3d90b223b10aead0
 galadriel_smoke_d5_s1001=5.0343/a6f9e607ebe61813
 galadriel2hg_smoke_d5_s1001=4.8933/b1f95330448e25e3
@@ -520,8 +521,8 @@ buyback_regression_d5_s30081=5.0000/96f9ef81bcf5242d
 burn_regression_d5_s30001=4.3500/a699fe23b93631cb
 colossus_regression_d3_s30001=3.2000/4ca664f5f3a96f56
 colossus_regression_d5_s30001=3.2000/4ca664f5f3a96f56
-creature_giving_regression_d3_s30001=4.8421/00ca0c9a9459fd88
-creature_giving_regression_d5_s30001=4.8000/15fd2d28ffcab36a
+creature_giving_regression_d3_s30001=4.8421/86d6d89f990d1761
+creature_giving_regression_d5_s30001=4.8000/51413f8126e5d74b
 critter_regression_d3_s30001=4.3000/43f10e70cb908c46
 critter_regression_d5_s30001=4.3000/b879a92c6563e1fc
 lhc_regression_d3_s30001=4.8000/9bf6471be508e09e
@@ -600,14 +601,14 @@ slivers_regression_d0_s2002=4.6720/f2dbe24a11984f55
 slivers_regression_d3_s2002=4.2080/7c49ee6b93a04b43
 slivers_regression_d5_s2002=4.2108/e7faf62228d210d8
 slivers_regression_d5_s3003=4.2262/c241ff7a5daed9bd
-burn_regression_d0_s2002=4.4060/9ddac51d56ec5223
-burn_regression_d3_s2002=4.3029/4407a26e66868c1b
-burn_regression_d5_s2002=4.2689/7e00da0a49046d1b
-burn_regression_d5_s3003=4.2378/a9c1881191a29e0d
-cmcburn_regression_d0_s2002=5.4440/c9ba10c7065140e2
+burn_regression_d0_s2002=4.4080/6082bbeeb8b7166a
+burn_regression_d3_s2002=4.3029/3e76f6d5f9683b3a
+burn_regression_d5_s2002=4.2689/ac257af997eed07d
+burn_regression_d5_s3003=4.2378/4fce63b2bb14cc9a
+cmcburn_regression_d0_s2002=5.4450/b632e2fc1edce51a
 cmcburn_regression_d3_s2002=4.3733/07de9b1b62202d1a
 cmcburn_regression_d5_s2002=4.3067/7985af60dbb8eb10
-cmcburn_regression_d5_s3003=4.4200/49d69381fb12398a
+cmcburn_regression_d5_s3003=4.4200/fe80735fef8f8443
 th_regression_d0_s2002=5.5250/f61c0c8bd5a298ba
 th_regression_d3_s2002=4.0229/292f5372f876fb61
 th_regression_d5_s2002=4.1217/4151d91a4bca25e9
@@ -616,10 +617,10 @@ knights_regression_d0_s2002=4.5530/55f7d2d9fa203c25
 knights_regression_d3_s2002=4.2900/ff40eb05024119fb
 knights_regression_d5_s2002=4.3180/90fa02460039a6a6
 knights_regression_d5_s3003=4.3440/567cc554b0a71eb9
-whiteknights_regression_d0_s2002=4.5670/f886386c756f54ae
-whiteknights_regression_d3_s2002=4.1000/8ec4bda51245cb06
-whiteknights_regression_d5_s2002=4.1640/8323e07ba522a008
-whiteknights_regression_d5_s3003=4.1180/879d8b75c5f92aed
+whiteknights_regression_d0_s2002=4.5670/edfb1f823d771b7e
+whiteknights_regression_d3_s2002=4.1000/73e3c8561ba35973
+whiteknights_regression_d5_s2002=4.1640/9c2e1e6f496e38a9
+whiteknights_regression_d5_s3003=4.1180/f4d086f98384bdb8
 kithkin_regression_d0_s2002=4.9740/cd5fd0b5c6dc8e8d
 kithkin_regression_d3_s2002=4.4600/b5236c8bc350ad88
 kithkin_regression_d5_s2002=4.4860/1b7a2789a1e819c1
@@ -664,10 +665,10 @@ goblins_regression_d0_s2002=4.0270/42af72736c1e0e9d
 goblins_regression_d3_s2002=3.6800/67bc59fc0b361741
 goblins_regression_d5_s2002=3.7800/c9dc98a9e2f892fd
 goblins_regression_d5_s3003=3.7880/f9a388950c809711
-creature_giving_regression_d0_s2002=5.5320/b7e774d98b99314b
-creature_giving_regression_d3_s2002=4.5500/3fc672886e935325
-creature_giving_regression_d5_s2002=4.6518/b9834885e935f2e8
-creature_giving_regression_d5_s3003=4.6118/d125af6f4c6015d6
+creature_giving_regression_d0_s2002=5.5010/ed9cf91f1d02d41c
+creature_giving_regression_d3_s2002=4.5400/0efad14b6b763f26
+creature_giving_regression_d5_s2002=4.6447/6f4c5e54758bc9c1
+creature_giving_regression_d5_s3003=4.6141/7e32712fe98f10f0
 mirrorwing_regression_d0_s2002=5.8860/4d55b039ea596122
 mirrorwing_regression_d3_s2002=4.2667/e0b890c99ee72f81
 mirrorwing_regression_d5_s2002=4.1778/c6147c8f8c83363b
@@ -742,7 +743,7 @@ antilife2hg_regression_d5_s2002=4.2333/bc2b147e768cce51
 minotaur2hg_regression_d5_s2002=5.3667/2f03371ca6327b3f
 goblins2hg_regression_d5_s2002=4.0133/10342cca617daf70
 knights2hg_regression_d5_s2002=4.9500/a08ef8fba54e97e0
-whiteknights2hg_regression_d5_s2002=4.5400/b497197b7d3176cb
+whiteknights2hg_regression_d5_s2002=4.5400/c1f7617d67559963
 fivecolour2hg_regression_d5_s2002=5.2533/e14fde149fdff3ee
 fluctuator2hg_regression_d5_s2002=3.5100/01cfb568d5f9f29d
 angels2hg_regression_d5_s2002=5.1400/56adbb4ab4e2bf70
@@ -773,10 +774,10 @@ soldiers_regression_d0_s2002=4.3950/5eddcee3f47bb8d9
 soldiers_regression_d3_s2002=4.2800/dd419d892d07e962
 soldiers_regression_d5_s2002=4.2150/b1a64213719f73af
 soldiers_regression_d5_s3003=4.2650/86bd3203909a24f1
-pd_regression_d0_s2002=7.2930/9ce41891bd92ebd8
+pd_regression_d0_s2002=7.2940/da8293bb3946e342
 pd_regression_d3_s2002=5.7200/f217f5da91b4fa87
-pd_regression_d5_s2002=5.4533/885a79d4b172f5c6
-pd_regression_d5_s3003=5.5133/2e93a7636773e95b
+pd_regression_d5_s2002=5.4533/be1c5d6f5685b58d
+pd_regression_d5_s3003=5.5133/eb47546b0ce0fe95
 bruna_regression_d0_s2002=5.8540/2c77e85beeabb4ef
 bruna_regression_d3_s2002=4.7200/9a0702172adc45dd
 bruna_regression_d5_s2002=4.8600/0e8fe8d7c33b632a
@@ -793,7 +794,7 @@ landfall_regression_d0_s2002=7.2740/3ece526be309ad73
 landfall_regression_d3_s2002=5.8800/4b07af5bd019eaa1
 landfall_regression_d5_s2002=5.6000/8f61036f2c7a1cc5
 landfall_regression_d5_s3003=5.7000/b8500b1b7a419fdb
-galadriel_regression_d0_s2002=6.9460/26855b505829a0f2
+galadriel_regression_d0_s2002=6.1480/71fac4ef97133af5
 galadriel_regression_d3_s2002=4.6400/eef7ffcb4185e75c
 galadriel_regression_d5_s2002=4.8550/98ca1aefc59df668
 galadriel_regression_d5_s3003=4.9600/9eec92314f7cab12
