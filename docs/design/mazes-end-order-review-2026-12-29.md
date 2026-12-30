@@ -139,3 +139,19 @@ reached the same win turn. Ten traces first differed at a reviewed cast
 or land-timing action; five were identical. The primary reference
 safety scan passed. The current-source unit build, regression check,
 and the CPU tradeoff verdict remain open; the flag stays default OFF.
+
+### Fresh held-out quality and cost
+
+A separate 1,000-standard / 500-2HG paired run on the same current-source
+binary used fresh seeds and again varied only `MTG_MAZE_REVIEWED_ORDER`.
+
+| Format | Faster / slower | Net win turns | Work off → on | CPU off → on |
+|---|---:|---:|---:|---:|
+| Standard | 41 / 34 | -15 | 31,254,539 → 36,191,690 (1.158x) | 3,055,984 → 4,101,080 (1.342x) |
+| 2HG | 22 / 14 | -10 | 14,624,294 → 16,903,014 (1.156x) | 1,412,910 → 1,728,691 (1.223x) |
+
+The win-turn aggregate clears the per-format net-improvement bar. All
+48 slower seeds (34 standard, 14 2HG) are under exact depth-8 replay;
+their recovery and the CPU tradeoff remain open. The unit build was
+paused after preserving its completed objects so the held-out run and
+exact replays could use the full-core lane first.
