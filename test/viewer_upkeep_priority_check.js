@@ -60,6 +60,12 @@ try {
     const segment={...d,priority_window:window,stack_size:0};
     win.renderDecisionPanel(segment,'upkeep_priority');
     assert(panel.querySelector('h3').textContent.startsWith(title));
+    if(window==='main') {
+      assert(panel.classList.contains('prompt') && !panel.classList.contains('modal'));
+      assert(panel.textContent.includes('Main phase response plan'));
+      assert(panel.querySelector('[data-upkeep-stage="0"]'));
+      continue; // Main priority's board handlers and auto-passes have their own client check.
+    }
     assert(panel.textContent.includes(finish));
     assert.equal(panel.querySelectorAll('button[data-upkeep]').length,9);
     panel.querySelector('[data-upkeep="0"]').click();

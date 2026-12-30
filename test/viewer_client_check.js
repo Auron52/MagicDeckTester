@@ -2002,25 +2002,46 @@ function testMainPriorityBoard(win) {
   const auto=[];
   const pass=(frame,index)=>auto.push({index,auto:!!frame._autoStep});
   st.mainContinuation=null;
-  chk(!win.autoPassMainContinuation(d,pass),'main priority auto-passed without a committed continuation');
+  chk(win.autoPassPriority(d,pass),'own main priority still requires a committed continuation');
   st.mainContinuation={turn:win.turnKey(d),phase:'pre_main',started:false};
-  chk(!win.autoPassMainContinuation(d,pass),'main priority auto-passed before any prefix committed');
+  chk(win.autoPassPriority(d,pass),'own main priority stopped before a plan prefix committed');
   st.mainContinuation.started=true;
-  chk(win.autoPassMainContinuation(d,pass) && auto.at(-1)?.index===37 && auto.at(-1)?.auto,
+  chk(win.autoPassPriority(d,pass) && auto.at(-1)?.index===37 && auto.at(-1)?.auto,
       'committed continuation did not pass the actual menu index as an Undo-grouped step');
-  chk(!win.autoPassMainContinuation({...d,type:'target'},pass),
+  chk(!win.autoPassPriority({...d,type:'target'},pass),
       'continuation auto-passed a required target');
-  chk(!win.autoPassMainContinuation({...d,options:[{index:5,kind:'trigger'}]},pass),
+  chk(!win.autoPassPriority({...d,options:[{index:5,kind:'trigger'}]},pass),
       'continuation auto-selected a mandatory trigger order');
-  chk(!win.autoPassMainContinuation({...d,turn:5},pass),
-      'continuation auto-passed a later turn');
-  chk(!win.autoPassMainContinuation({...d,opponent_stack_pending:true},pass),
+  chk(win.autoPassPriority({...d,turn:5},pass),
+      'own priority on a later turn still needs a pass click');
+  chk(!win.autoPassPriority({...d,opponent_stack_pending:true},pass),
       'ordinary plan skipped an opposing stack action');
-  chk(!win.autoPassMainContinuation({...d,opponent_stack_pending:undefined},pass),
+  chk(!win.autoPassPriority({...d,opponent_stack_pending:undefined},pass),
       'older binary without stack ownership metadata silently skipped a response');
+  for(const priority_window of ['attack','cleanup']){
+    chk(win.autoPassPriority({...d,priority_window},pass) && auto.at(-1)?.index===37,
+        priority_window+' own priority still shows a pass prompt');
+    chk(!win.autoPassPriority({...d,priority_window,opponent_stack_pending:true},pass),
+        priority_window+' skipped an opposing stack action');
+  }
+  const onlyPass={...d,opponent_stack_pending:undefined,options:[d.options[0]]};
+  chk(win.autoPassPriority(onlyPass,pass) && auto.at(-1)?.index===37,
+      'a pass-only legacy menu still shows a dialog');
+  chk(win.autoPassPriority({...onlyPass,opponent_stack_pending:true},pass),
+      'a pass-only opponent menu still asks for its only legal choice');
+  chk(!win.autoPassPriority({...d,priority_window:'upkeep'},pass),
+      'ordinary priority automation overtook the deck upkeep preference');
   st.upkeepPlan=[{kind:'spell'}];
-  chk(!win.autoPassMainContinuation(d,pass),'continuation overtook a staged response');
+  chk(!win.autoPassPriority(d,pass),'continuation overtook a staged response');
   st.upkeepPlan=[];
+  const originalPushChoice=win.pushChoice;
+  try {
+    win.pushChoice=pass;
+    const cleanup={...d,priority_window:'cleanup'};
+    win.advanceTo(cleanup);
+    chk(auto.at(-1)?.index===37 && auto.at(-1)?.auto,
+        'real decision arrival did not auto-pass cleanup before rendering the modal');
+  } finally { win.pushChoice=originalPushChoice; }
   const boundary='priority is required before the remaining queued steps; commit the prefix first';
   const original=[{name:'Lightning Bolt',kind:'nonpermanent',num:29},
     {name:'Ponder',kind:'nonpermanent',num:41}], verdict={verdict:'illegal',failed_action:boundary,

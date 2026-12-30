@@ -2818,18 +2818,18 @@ function autoPassUpkeep(d, commit=pushChoice){
   commit(d,pass.index,pass.label||'Pass upkeep priority');
   return true;
 }
-function autoPassMainContinuation(d, commit=pushChoice){
-  const run=S.mainContinuation;
-  if(!run?.started || turnKey(d)!==run.turn || !boardPrioritySegment(d) || d.priority_window!=='main'
-      || d.opponent_stack_pending!==false
+function autoPassPriority(d, commit=pushChoice){
+  if(d?.type!=='upkeep_priority' || !['main','attack','cleanup'].includes(d.priority_window)
       || (S.upkeepRun?.items||[]).length || (S.upkeepPlan||[]).length) return false;
-  const pass=(d.options||[]).find(o=>o.kind==='pass');
+  const opts=d.options||[], pass=opts.find(o=>o.kind==='pass');
   if(!pass) return false;
-  // Ordinary plans resolve their own spells, including the last one. Opposing
-  // stack entries retain the response board. Older binaries lack that evidence,
-  // so their windows remain interactive rather than guessing who acted.
+  // Goldfishing does not stop for responses to our own spells and triggers,
+  // including combat and cleanup. A menu containing only Pass needs no prompt
+  // even with an older engine. Actual opponent responses and mandatory choices
+  // remain interactive; opted-in upkeep plans use their separate board flow.
+  if(opts.length>1 && d.opponent_stack_pending!==false) return false;
   d._autoStep=true;
-  commit(d,pass.index,pass.label||'Resolve queued spell');
+  commit(d,pass.index,pass.label||'Pass priority');
   return true;
 }
 function upkeepPlanKey(o){
@@ -8272,7 +8272,7 @@ function advanceTo(dec) { (dec&&dec.mdfc_backs||[]).forEach(n=>MDFC_BACKS.add(n)
   if (!undoing && coinFlipBatchAuto(dec)) return;
   if (!undoing && continueUpkeepTarget(dec)) return;
   if (!undoing && autoPassUpkeep(dec)) return;
-  if (!undoing && autoPassMainContinuation(dec)) return;
+  if (!undoing && autoPassPriority(dec)) return;
   // Options-menu "let AI decide": auto-reply the heuristic default without surfacing the modal
   // (default for the repetitive shock/reveal land-entry choice). Short-circuits before rendering.
   if (autoResolveDecision(dec)) return;
