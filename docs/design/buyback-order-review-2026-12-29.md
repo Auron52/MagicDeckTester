@@ -77,3 +77,10 @@ without a verdict; no ON arm was run. This is not evidence that the
 slowdown is clairvoyance. Future classification needs a narrower turn
 scenario or a bounded-depth trace before another unlimited whole-game
 replay.
+
+A five-game non-clairvoyant shipped-depth batch for the persistent pilot
+slowdowns was also stopped on 2026-12-30 after five minutes with no
+completed game. No paired non-clairvoyant verdict is claimed. The
+shipped-depth traces point to Brainstorm, fetch, and reducer timing as
+the first divergences; a bounded turn scenario is preferable to another
+whole-game replay for classifying these cases.
