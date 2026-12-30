@@ -28,6 +28,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdio>
 #include <functional>
 #include <iterator>
 #include <optional>
@@ -4209,6 +4210,58 @@ bool FetchResponseOn()
     static const bool on = EnvOn("MTG_DUEL_FETCH_RESPONSE", true);
     return on;
 }
+// nowindow (S9__Stompy__EE__02 r3 A, int13e repro): THE PUBLIC PUT RULE. DEFAULT ON; =0 restores the pin-only read of
+// s9fix-rules item 5. Under nc (every duel set) the driver builds the responder's menu on the spell's PUBLIC copy
+// (DuelRunner.cpp GenericWindowY: y_blind -> wire::ClearPrivateStackRiders), which clears tutor_target for Natural Order
+// and every other put-tutor: WHICH creature it will find is the caster's private choice, made at resolution. So item
+// 5's carrier read saw an empty carrier and never fired under nc; it could only ever fire in a non-nc game. On the
+// public copy the responder decides from what it may know: the spell puts a creature card onto the battlefield (a
+// put-tutor such as Natural Order, or a cast Ghalta putting creatures from hand) and the caster's HIDDEN cards (library
+// and hand together: under nc which hidden card sits in which zone is a sample, so the rule reads their union and does
+// not move with the sample) hold an enters-destroy creature the spell can deliver (directly, or through a from-hand
+// putter it can find, Natural Order -> Ghalta -> Terastodon). The crack is then OFFERED (pass stays; the exchange
+// search scores it), as for a cast Terastodon. A pinned carrier (a non-nc game) keeps item 5's exact read.
+bool FetchResponsePublicPutOn()
+{
+    static const bool on = EnvOn("MTG_DUEL_FETCH_RESPONSE_PUBLIC_PUT", true);
+    return on;
+}
+bool EtbDestroyCreatureDef(const CardDefinition* d)
+{ return d != nullptr && d->card.IsCreature() && d->params.etb_destroy_own_noncreature_max > 0; }
+bool FromHandPutterDef(const CardDefinition* d)   // Ghalta: "put any number of creature cards from your hand"
+{
+    return d != nullptr && d->card.IsCreature() && d->params.etb_put_creature_cards_from_hand
+        && !d->params.enter_as_copy_of_creature;
+}
+// The public put rule above, on the active side's state `X` (under nc the driver's model: its hidden zones sampled).
+bool PublicPutMayTakeFetch(const GameState& X, const StackEntry& e, const CardDefinition* d)
+{
+    if (d == nullptr || e.controller_index < 0 || e.controller_index >= static_cast<int>(X.players.size())) { return false; }
+    const bool tutor_put = d->params.tutor_to_battlefield_single && !d->params.tutor_types.empty();
+    const bool hand_put = FromHandPutterDef(d);
+    if (!tutor_put && !hand_put) { return false; }
+    const Player& p = X.players[static_cast<std::size_t>(e.controller_index)];
+    bool tera_found = false;    // an enters-destroy creature the spell itself can deliver
+    bool tera_hidden = false;   // ...one among the hidden cards at all
+    bool putter_found = false;  // a from-hand putter the tutor can find
+    auto scan = [&](const auto& zone)   // the library (Library) and the hand (vector<Card>)
+    {
+        for (const Card& c : zone)
+        {
+            const CardDefinition* cd = CardDatabase::Instance().LookupCached(c);
+            if (cd == nullptr) { continue; }
+            if (EtbDestroyCreatureDef(cd))
+            {
+                tera_hidden = true;
+                if (hand_put || TutorPutTargetMatches(cd->card, d->params)) { tera_found = true; }
+            }
+            if (tutor_put && FromHandPutterDef(cd) && TutorPutTargetMatches(cd->card, d->params)) { putter_found = true; }
+        }
+    };
+    scan(p.library);
+    scan(p.hand);
+    return tera_found || (tera_hidden && putter_found);
+}
 bool InstantFetchDef(const CardDefinition& d)   // DuelRunner's InstantFetch: zero mana, one life, sacrifice, find one
 {
     const CardParams& p = d.params;
@@ -4225,16 +4278,19 @@ bool HeldFetchUsable(const GameState& own, const Permanent& p)
 }
 // X's spell on the stack takes our fetch `num`: it targets the fetch's projection, or it is a creature spell whose
 // enters trigger destroys noncreature permanents (Terastodon) or turns a land into an Island (a kicked Tide Shaper).
-bool SpellTakesFetch(const duelresp::MenuCtx& c, int num)
+bool SpellTakesFetch(const duelresp::MenuCtx& c, int num, const char** why = nullptr)
 {
-    if (c.window != Window::AfterCast || c.site == nullptr || c.site->spell == nullptr) { return false; }
+    const char* dummy = nullptr;
+    const char*& w = why != nullptr ? *why : dummy;
+    w = "none";
+    if (c.window != Window::AfterCast || c.site == nullptr || c.site->spell == nullptr) { w = "no-spell"; return false; }
     const StackEntry& e = *c.site->spell;
     const CardDefinition* d = Def(e.source);
     if (d != nullptr && d->card.IsCreature())
     {
-        if (d->params.etb_destroy_own_noncreature_max > 0) { return true; }
+        if (d->params.etb_destroy_own_noncreature_max > 0) { w = "cast-etb-destroy"; return true; }
         if (d->params.kicked_etb_target_land_island && e.source.m_name.str().find("(Kicked)") != std::string::npos)
-        { return true; }
+        { w = "kicked-islandize"; return true; }
     }
     // s9fix-rules item 5 (S9__Stompy__EE__02 seq 30-32): a spell that PUTS an enters-destroy creature -- Natural Order
     // fetching Terastodon, or fetching Ghalta who puts Terastodon from hand, or a Ghalta cast doing so -- carries the
@@ -4252,13 +4308,17 @@ bool SpellTakesFetch(const duelresp::MenuCtx& c, int num)
         const std::string carrier = ImprintPutChoiceBase(e.tutor_target);
         if (SplitTeraPutChoice(carrier, name, opp_pin, own_k) && TeraOppPinTargets(opp_pin, tera))
         {
-            if (std::find(tera.begin(), tera.end(), kProjBase + num) != tera.end()) { return true; }
+            if (std::find(tera.begin(), tera.end(), kProjBase + num) != tera.end()) { w = "put-pin"; return true; }
         }
         else if (d != nullptr && !d->card.IsCreature())
         {
             const CardDefinition* put = CardDatabase::Instance().Lookup(TeraPutChoiceName(carrier));
-            if (put != nullptr && put->card.IsCreature() && put->params.etb_destroy_own_noncreature_max > 0) { return true; }
+            if (put != nullptr && put->card.IsCreature() && put->params.etb_destroy_own_noncreature_max > 0)
+            { w = "put-name"; return true; }
         }
+        // nowindow: the PUBLIC copy (nc) carries no put choice at all; decide from what the responder may know.
+        if (carrier.empty() && FetchResponsePublicPutOn() && c.active != nullptr && PublicPutMayTakeFetch(*c.active, e, d))
+        { w = "public-put"; return true; }
     }
     const GameState& X = *c.active;
     for (const Target& t : e.targets)
@@ -4266,7 +4326,8 @@ bool SpellTakesFetch(const duelresp::MenuCtx& c, int num)
         if (t.type != Target::Type::Permanent || t.permanent_index < 0
             || t.permanent_index >= static_cast<int>(X.battlefield.size()))
         { continue; }
-        if (X.battlefield[static_cast<std::size_t>(t.permanent_index)].card.m_number == kProjBase + num) { return true; }
+        if (X.battlefield[static_cast<std::size_t>(t.permanent_index)].card.m_number == kProjBase + num)
+        { w = "target"; return true; }
     }
     return false;
 }
@@ -4280,14 +4341,38 @@ unsigned FetchResponseWindows(const GameState& own)
     return 0;
 }
 
+bool FetchResponseTraceOn()
+{
+    static const bool on = EnvOn("MTG_DUEL_FETCH_RESP_TRACE");   // DEFAULT OFF: log only (nowindow diagnostic)
+    return on;
+}
+
 void FetchResponseMenu(const duelresp::MenuCtx& c, std::vector<Option>& out)
 {
     if (!FetchResponseOn() || c.window != Window::AfterCast || c.active == nullptr || c.owner == nullptr) { return; }
     const GameState& own = *c.owner;
     const std::vector<int> gone = Gone(*c.active, own);
+    const bool trace = FetchResponseTraceOn();
+    const std::size_t out0 = out.size();
     for (const Permanent& p : own.battlefield)
     {
         const int num = p.card.m_number;
+        // nowindow diagnostic (MTG_DUEL_FETCH_RESP_TRACE): every held fetch's gate, in order, with the carrier the menu
+        // saw (empty = the spell's public copy under nc) and which rule took the fetch.
+        if (trace && p.controller_index == 0 && num > 0 && Def(p.card) != nullptr && InstantFetchDef(*Def(p.card)))
+        {
+            const char* why = "-";
+            const bool usable = HeldFetchUsable(own, p);
+            const bool is_gone = std::find(gone.begin(), gone.end(), num) != gone.end();
+            const bool blocked = RespActBlocked(c, p);
+            const bool takes = SpellTakesFetch(c, num, &why);
+            const StackEntry* e = c.site != nullptr ? c.site->spell : nullptr;
+            std::fprintf(stderr, "[fetch-resp] menu spell=%s carrier='%s' fetch=%s#%d usable=%d gone=%d blocked=%d takes=%d why=%s"
+                                 " public_put=%d life=%d\n",
+                         e != nullptr ? e->source.m_name.str().c_str() : "?", e != nullptr ? e->tutor_target.c_str() : "",
+                         p.card.m_name.str().c_str(), num, usable ? 1 : 0, is_gone ? 1 : 0, blocked ? 1 : 0, takes ? 1 : 0,
+                         why, FetchResponsePublicPutOn() ? 1 : 0, own.players[0].life);
+        }
         if (!HeldFetchUsable(own, p) || std::find(gone.begin(), gone.end(), num) != gone.end() || RespActBlocked(c, p)
             || !SpellTakesFetch(c, num))
         { continue; }
@@ -4334,6 +4419,7 @@ void FetchResponseMenu(const duelresp::MenuCtx& c, std::vector<Option>& out)
             out.push_back(std::move(o));
         }
     }
+    if (trace) { std::fprintf(stderr, "[fetch-resp] menu options=%zu\n", out.size() - out0); }
 }
 
 unsigned Windows(const GameState& own)

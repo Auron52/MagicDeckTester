@@ -437,6 +437,31 @@ TEST_CASE("FETCH RESPONSE: a held fetch is cracked in response to a spell that t
     CHECK(!FetchMenu(b, order).empty());
     order.tutor_target = std::string("Craterhoof Behemoth");
     CHECK(FetchMenu(b, order).empty());
+    // nowindow (int13e repro of item 5): under nc the responder's menu reads the spell's PUBLIC copy, whose put choice
+    // is cleared (wire::ClearPrivateStackRiders: empty tutor_target). Item 5's carrier read then never fired. The public
+    // rule decides from the caster's hidden cards: no enters-destroy creature among them -> no option; a Terastodon in
+    // the library (Natural Order finds it) -> offered; a Terastodon in HAND with a Ghalta in the library (Natural Order
+    // -> Ghalta -> Terastodon) -> offered; a Ghalta CAST with a hidden Terastodon -> offered.
+    {
+        StackEntry pub = order;
+        pub.tutor_target.clear();
+        FetchBoard nb = MakeFetchBoard();
+        nb.act.players[0].library.push_back(CardL("Llanowar Elves"));
+        CHECK(FetchMenu(nb, pub).empty());
+        nb.act.players[0].library.push_back(CardL("Terastodon"));
+        CHECK(!FetchMenu(nb, pub).empty());
+        FetchBoard gh = MakeFetchBoard();
+        gh.act.players[0].hand.push_back(CardL("Terastodon"));
+        gh.act.players[0].library.push_back(CardL("Ghalta, Stampede Tyrant"));
+        CHECK(!FetchMenu(gh, pub).empty());
+        StackEntry ghalta;
+        ghalta.type = StackEntry::EntryType::Spell;
+        ghalta.source = CardL("Ghalta, Stampede Tyrant");
+        ghalta.controller_index = 0;
+        CHECK(!FetchMenu(gh, ghalta).empty());
+        FetchBoard none = MakeFetchBoard();
+        CHECK(FetchMenu(none, ghalta).empty());
+    }
     // At 1 life the crack cannot be paid.
     FetchBoard low = MakeFetchBoard();
     low.own.players[0].life = 1;

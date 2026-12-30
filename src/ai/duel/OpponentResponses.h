@@ -103,6 +103,9 @@ unsigned CounterMenuWindows(const GameState& own);
 // Windows() / Menu(); declared for a deck class that overrides the menu, as CounterMenu is).
 unsigned FetchResponseWindows(const GameState& own);
 void FetchResponseMenu(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& out);
+// nowindow diagnostic: MTG_DUEL_FETCH_RESP_TRACE (DEFAULT OFF, log only) -- the fetch-response menu's gates and the
+// driver's after-cast window entry (DuelRunner.cpp GenericWindowY) print "[fetch-resp] ..." lines.
+bool FetchResponseTraceOn();
 void Answers(const duelresp::CounterCtx& c, std::vector<duelresp::Option>& out);
 // Mana helpers of the tax counters (the driver's "pay {N}" answer, GenericWindow): can the responder (player 0 of
 // `own`) still pay {n} from its sources usable at this window of `active`; can / does the active side (player 0 of
