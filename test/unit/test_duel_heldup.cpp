@@ -88,6 +88,13 @@ std::set<int> IdleVentsPins(const GameState& s)
     { if (p.land_to_play == "Steam Vents" && p.actions.empty()) { out.insert(p.rad_mode); } }
     return out;
 }
+// The pins as text ("0,1"), so a failing CHECK prints the set (doctest cannot stringify a std::set).
+std::string PinsStr(const std::set<int>& pins)
+{
+    std::string t;
+    for (int v : pins) { t += (t.empty() ? "" : ",") + std::to_string(v); }
+    return t;
+}
 
 // ---- (2)/(3) the response window -------------------------------------------------------------------------------------
 // Our side (player 0 in our own state): a held Scalding Tarn (#5) and the lands `lands` (#6..); `hand` in hand; the
@@ -151,29 +158,31 @@ TEST_CASE("HELD-UP MANA: a shock keeps its PAY entry when an instant in hand nee
     HuLandLife duel;
     {   // nothing to hold up: the idle Vents line enters TAPPED only (unchanged)
         GameState s = ShockBase();
-        CHECK(IdleVentsPins(s) == std::set<int>{ 0 });
+        CHECK(PinsStr(IdleVentsPins(s)) == "0");
     }
     {   // Remand ({1}{U}) with one Island: castable on the opponent's turn ONLY with Vents untapped -> PAY rides beside
         GameState s = ShockBase();
         s.players[0].hand.push_back(HuCard("Remand", 51));
-        CHECK(IdleVentsPins(s) == std::set<int>{ 0, 1 });
+        CHECK(PinsStr(IdleVentsPins(s)) == "0,1");
     }
     {   // Brainstorm ({U}): the Island already pays it -> the untapped entry buys nothing held up: TAPPED only
         GameState s = ShockBase();
         s.players[0].hand.push_back(HuCard("Brainstorm", 51));
-        CHECK(IdleVentsPins(s) == std::set<int>{ 0 });
+        CHECK(PinsStr(IdleVentsPins(s)) == "0");
     }
     {   // Remand with two Islands: payable without the Vents -> TAPPED only
         GameState s = ShockBase();
         HuPut(s, "Island", 41);
         s.players[0].hand.push_back(HuCard("Remand", 51));
-        CHECK(IdleVentsPins(s) == std::set<int>{ 0 });
+        CHECK(PinsStr(IdleVentsPins(s)) == "0");
     }
-    {   // at 2 life the shock cannot pay: no choice exists, TAPPED only
+    {   // at 2 life the shock cannot pay: no choice exists, so no pin is enumerated (LandShockPayPinned needs life > 2).
+        // The one Vents line is UNPINNED (-1) and the engine rule (pay only while life stays above 0) enters it tapped;
+        // the held-up rule has no PAY entry to keep.
         GameState s = ShockBase();
         s.players[0].life = 2;
         s.players[0].hand.push_back(HuCard("Remand", 51));
-        CHECK(IdleVentsPins(s) == std::set<int>{ 0 });
+        CHECK(PinsStr(IdleVentsPins(s)) == "-1");
     }
 }
 

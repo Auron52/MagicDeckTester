@@ -109,6 +109,7 @@ void SplitBegin(Side& x, int force_play, const DuelConfig& cfg, const TrickList&
             x.engine.reset();
             x.st = e->st;
             x.ai.emplace(*e->ai);
+            InstallSearchedPlay(*x.ai);   // a copy sets no flag: this side's thread plays with its own engine's
             AttachProfile(x.st, *c.profile);
             if (c.provider != nullptr) { x.st.m_provider = c.provider; }
             x.engine.emplace(*x.ai);
@@ -1039,7 +1040,7 @@ void ScratchForecast(std::optional<Forecast>& fc, const json& exp, const SideCon
         }
         AttachProfile(tmp.st, *model.profile);
         if (model.provider != nullptr) { tmp.st.m_provider = model.provider; }
-        if (diag & 2) { tmp.ai.emplace(*real_y->ai); }
+        if (diag & 2) { tmp.ai.emplace(*real_y->ai); InstallSearchedPlay(*tmp.ai); }   // a copy sets no flag
         else
         {
             tmp.ai.emplace(*model.profile, model.ModelDepth(), model.ModelBudgetMs());

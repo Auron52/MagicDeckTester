@@ -4389,6 +4389,26 @@ static void RecordDealtHand(Forecast& out, const GameState& st)
     out.det_hand_dealt = true;   // v12: the defender-hand model's hand (MakeForecast keeps it when !hh)
 }
 
+// Install engine `ai`'s searched-play flag on the CALLING thread, exactly as its constructor and SetSearchSettings do
+// (TurnSolver::SetSearchedPlay(depth > 0); LookaheadBottoming() is that same depth > 0, by its definition in AIEngine.h).
+static void InstallSearchedPlay(const AIEngine& ai) { TurnSolver::SetSearchedPlay(ai.LookaheadBottoming()); }
+
+// SEARCHED-PLAY FLAG FOR A SCRATCH GAME (int13i). g_searched_play is thread_local and set only by an AIEngine's
+// constructor or SetSearchSettings; a copied engine sets nothing. Forecast and scratch games play on pooled threads
+// (MTG_DUEL_THREAD_POOL) that are reused across duels, so without this the game's searched-play gates (cantrip-first,
+// the land-timing fold's shock deferral, ...) followed the THREAD'S HISTORY: a fresh thread read false, a reused one
+// read whatever its last game left. Seen as Cyclone vs EE seed 22 deciding differently in-process vs over the split
+// (the split ran second, on reused threads). The scope installs the playing engine's own value and restores the
+// thread's on exit, so a forecast run inline on a side's thread does not leave its flag behind.
+struct SearchedPlayScope
+{
+    bool saved;
+    explicit SearchedPlayScope(const AIEngine& ai) : saved(g_searched_play) { InstallSearchedPlay(ai); }
+    ~SearchedPlayScope() { TurnSolver::SetSearchedPlay(saved); }
+    SearchedPlayScope(const SearchedPlayScope&) = delete;
+    SearchedPlayScope& operator=(const SearchedPlayScope&) = delete;
+};
+
 // One forecast game: `turns` turns of Y from `st` (X's board projected in), its hidden zones determinised with `seed`,
 // played by a COPY of Y's engine `yai` at Y's settings. Runs on the CALLER's thread, which must be a scratch thread
 // prepared as MakeForecast prepares one (InstallThreadSettings + the goldfish setup's side effects); its per-game
@@ -4435,6 +4455,7 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
     // forecast does not land on Y's real post-shuffle order.
     if (ycfg.nc) { nclib::RekeySalts(st, nclib::Mix(seed, 0x46435354ull)); ClearPrivatePins(st); }
     }   // rs == nullptr
+    const SearchedPlayScope sp_scope(ai);   // the forecast engine's own flag, never the pooled thread's (above)
     TurnSolver::ClearPerGameCaches();
     GameEngine eng(ai);
     GameLogger lg{ /*digest_only=*/true };
@@ -5941,6 +5962,7 @@ int SearchVariants(const SideConfig& ycfg, const AIEngine& yai, const GameState&
             ai.DropCommittedLineForCtrlInject();
             if (ycfg.model_depth >= 0 || ycfg.model_budget_ms >= 0)
             { ai.SetSearchSettings(ycfg.ModelDepth(), ycfg.ModelBudgetMs()); }
+            const SearchedPlayScope sp_scope(ai);   // the playing engine's flag, not the thread's history (PlayForecast)
             TurnSolver::ClearPerGameCaches();
             int won = 0, alive = 1;
             {
@@ -6262,6 +6284,7 @@ int SearchBoundary(const Side& X, const GameState& st, std::size_t n_cands, cons
             ai.DropCommittedLineForCtrlInject();
             if (X.cfg->model_depth >= 0 || X.cfg->model_budget_ms >= 0)
             { ai.SetSearchSettings(X.cfg->ModelDepth(), X.cfg->ModelBudgetMs()); }
+            const SearchedPlayScope sp_scope(ai);   // the playing engine's flag, not the thread's history (PlayForecast)
             TurnSolver::ClearPerGameCaches();
             int won = 0, alive = 1;
             int b_life = 0, b_olife = 0;   // WP9b keys log: our / their life right after `between`
@@ -7053,6 +7076,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 x.engine.reset();
                 x.st = e->st;
                 x.ai.emplace(*e->ai);
+                InstallSearchedPlay(*x.ai);   // a copy sets no flag: this side's thread plays with its own engine's
                 AttachProfile(x.st, *c.profile);
                 if (c.provider != nullptr) { x.st.m_provider = c.provider; }   // WP11: this duel's instance (same key)
                 x.engine.emplace(*x.ai);
