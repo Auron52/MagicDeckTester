@@ -322,3 +322,28 @@ This replaces the fixed "lower T by 1 per punisher" default. The punisher case b
   pruned.
 * Each punisher tag may tighten the test, e.g. The Rack counts how far below its threshold a land drop would put our
   hand. Those per-tag details are part of the card tag and come with fixtures.
+
+**USER on severity, verbatim:** *"Things like not cracking a fetch because the opponent is likely (or even worse we know
+they are holding) muliple Archive Trap is a real decision. It partially depends on the effect we are facing as well.
+Burgeoning is only so punishing because they can play the lands manually. The Archive Trap example is more of a "this
+can cost you the game" type of effect."*
+
+So each punisher tag carries a **severity**, and the shared category reads it:
+* **Tempo / value** (Burgeoning: it only speeds up lands they could play by hand; Land Tax): the stall test above
+  applies in full. If holding the land would stall us while the opponent advances, the land goes down and the hold line
+  is pruned.
+* **Game-losing** (Archive Trap against a fetch crack: 13 cards milled per copy, so several copies can deck us; The Rack
+  on an 8 Rack plan): the hold / don't-crack option is **never pruned**, whatever the stall test says. The search always
+  weighs it, because a stalled turn can still beat losing the game.
+* **The likelihood input** is graded by what we know:
+  * **Known:** copies we have seen in their hand (a reveal, our own discard effect, a card returned to hand).
+  * **Likely:** copies still unseen in their deck list, against their hand size.
+  * **Unlikely:** all copies accounted for (graveyard, exile).
+
+  The hold option opens whenever the punisher is known or likely. "Unlikely" closes it again for tempo punishers only;
+  a game-losing punisher stays open.
+* **Fetch specifics:** "don't crack" is already searchable (play the fetch, leave it uncracked, or crack it later). The
+  fetch-crack category never prunes the uncracked line against a game-losing search punisher, and the deck's
+  basics-first fetch target order is unchanged.
+* **Severity is part of the card tag, reviewed with the card,** like the punisher axis. The checker treats an untagged
+  severity as game-losing (fail safe: never prune).
