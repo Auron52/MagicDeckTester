@@ -3,8 +3,8 @@
 The full current-list proposal and the user's answers to its ordering
 questions are in `docs/design/fungus-cast-order-proposal-2026-11-13.md`.
 The older October draft describes an archived decklist and does not apply
-to v3. This branch stages the reviewed preferred ranks behind
-`MTG_FUNGUS_CAST_ORDER` (default OFF while validation runs).
+to v3. The reviewed preferred ranks are enabled by default through
+`MTG_FUNGUS_CAST_ORDER` after paired validation.
 
 Preferred sequence: land drop → Wild Growth → Sol Ring → Brightcap Badger
 (creature) → Concordant Crossroads → Doubling Season → Undercellar Myconid
@@ -15,8 +15,8 @@ Every v3 cast remains in main 1 under the existing phase rule. The search
 still chooses whether to cast each card and resolves Adventure, kicker,
 land-Aura host, spore/fade pops, Mycon sacrifice, mana taps, and combat.
 The payer and unlock-order search may move a producer earlier when the
-preferred sequence is unpayable; this branch has not added the proposal's
-R1-R3 provider-specific reorder conditions.
+preferred sequence is unpayable. R1-R3 provider-specific funding conditions
+were tested separately and are not part of the shipped order.
 
 The Release build and `--cast-order-report` pass. The report shows each
 listed physical card at its preferred slot; it cannot display the
@@ -29,7 +29,9 @@ turn changed. Work ratios ON/OFF were 1.0000 / 1.0011; CPU ratios were
 0.9665 / 0.9601. A disjoint 1,000-standard / 500-2HG check had two
 faster standard games, no slower games, and no 2HG win-turn changes.
 Work ratios were 0.9924 / 0.9987; CPU ratios were 1.0147 / 1.0429.
-The full November adoption matrix completed (44,000 paired games):
+The rank-only revision is WIP commit `5a587a085` (the corresponding
+binary is saved as `build/scratch/fungus-order-20261230/mtg.rank-only`).
+Its full November adoption matrix completed (22,000 pairs, 44,000 games):
 
 | Cell | Pairs | Faster | Slower | Net turns | Work ON/OFF | CPU ON/OFF |
 |---|---:|---:|---:|---:|---:|---:|
@@ -50,7 +52,23 @@ three and wins turn five. The full trace is under
 `MTG_NC_SEARCH=1`, both arms win turn 5 and make the same turn-one
 Sol Ring and turn-two Wild Growth/Badger choices. The only persistent
 ordinary-search slowdown is therefore a clairvoyant choice of the
-turn-one Wild Growth line using later Sporecrown draws. The approved
-R1-R3 funding conditions still need resolution. No default-on decision
-is claimed yet. Batch artifacts are
-under `build/scratch/fungus-order-20261230/`.
+turn-one Wild Growth line using later Sporecrown draws. The proposed
+R1-R3 funding conditions were staged after the rank-only matrix:
+R1 moves Crossroads and Myconid before Badger when that pays; R2 moves
+Season after the shortest rank-ordered producer prefix that pays; R3
+tries one deterministic refund order after the haste and tap-mana
+enablers. Each was used only if the reviewed rank order failed the exact
+sequential payment walk and the fallback passed it. This second code
+revision also staged same-plan Badger/granted-body mana credit in the
+sequential walk and enumeration's upper bound, scoped to the Fungus
+order arm. It did not credit same-plan Migration/Frolic tokens.
+Its 200-standard/100-2HG pilot changed no win turn. Its disjoint
+1,000-standard/500-2HG check matched the rank-only win-turn results:
+two faster standard games, no slower game, and no 2HG change. Relative
+work was 0.9928/0.9991, slightly worse than rank-only's 0.9924/0.9987;
+standard CPU rose to 1.0931x the control, versus 1.0147x for rank-only
+on the same seeds in an earlier run. The fallback has no demonstrated
+benefit and was removed. The reviewed preferred ranks are adopted as
+default ON; R1-R3 remain a future candidate only if a concrete payable
+case and a bounded cost are demonstrated. Batch artifacts are under
+`build/scratch/fungus-order-20261230/`.

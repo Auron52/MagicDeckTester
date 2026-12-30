@@ -67289,7 +67289,7 @@ std::vector<int> FungusProvider::DevourCountCandidates(const GameState& s,
 
 static bool FungusCastOrderOn()
 {
-    static const bool on = EnvOn("MTG_FUNGUS_CAST_ORDER");   // DEFAULT OFF during paired validation
+    static const bool on = EnvOn("MTG_FUNGUS_CAST_ORDER", true);   // USER-reviewed v3 order; DEFAULT ON
     return heurarm::Flag(heurarm::FUNGUS_CAST_ORDER, on);
 }
 
