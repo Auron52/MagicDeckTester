@@ -1586,6 +1586,7 @@ public:
     // since 2026-09-05; searched-second-main-unconditional.md). AL DECLINES the searched rollout
     // on measurement. See the .cpp note.
     bool PhaseFilterRootTurnOnly() const override;
+
     // The FiveColour condemnation doctrine, AL arm (USER 2026-08-21: one condemnation across a
     // turn's phases and breakpoints; AL first). MTG_AL_CONDEMN / MTG_AL_BP_CONDEMN, both
     // default OFF pending measurement, both scoped to the split (see the .cpp notes -- the
@@ -4087,6 +4088,15 @@ public:
     // projected turn. Priced separately because AL measured this same hook's quality effect as a
     // REJECTION there (mixed semantics: filtered root candidates scored by unfiltered futures).
     bool PhaseFilterRootTurnOnly() const override;
+
+    // USER-reviewed v3 order (2026-11-13): funding first, Season before token/counter
+    // events, then each remaining cast in a named slot. The adventure and kicked
+    // modes have their own slots even though they share a card with another mode.
+    int CastOrderRank(const GameState&, const CardDefinition&) const override;
+    int CastOrderActionRank(const GameState&, const Action&, int rank) const override;
+    bool CastOrderTotalByName() const override;
+    bool OrderOpaqueCastsByRank() const override;
+    const char* CastOrderTierName(int rank) const override;
 
     // Cleanup discard: THE USER'S BUCKETS (2026-09-24) + the gaps the USER settled 2026-10-09
     // (docs/design/fungus-cleanup-discard.md sections 5-6) -- MANA to 5 total counting the board
