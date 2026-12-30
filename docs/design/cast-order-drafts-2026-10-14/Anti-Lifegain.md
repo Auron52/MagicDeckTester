@@ -2,8 +2,8 @@
 
 **Review resolution and implementation status (2026-12-29):** the USER
 approved section 5's three questions in
-`docs/design/cast-order-review-2026-10-14.md` Q85-Q87. The isolated
-cast-order branch now places Enlightened Tutor at rank 22 after Idyllic
+`docs/design/cast-order-review-2026-10-14.md` Q85-Q87. The integration
+branch places Enlightened Tutor at rank 22 after Idyllic
 Tutor and declares the land-first slot under default-ON
 `MTG_AL_TUTOR_LAND_ORDER`. The new switch affects Anti-Lifegain only;
 rebased current-source paired validation passed on 2026-12-30. The questions below
