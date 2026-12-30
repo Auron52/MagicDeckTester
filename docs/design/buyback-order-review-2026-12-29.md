@@ -1,7 +1,8 @@
 # Buyback: complete current-list action order for review
 
 **Status (2026-12-30):** The USER approved this complete order; a deck-only
-default-OFF implementation is staged, and paired validation remains. The current
+default-OFF implementation is staged. Held-out play improves on average but
+has 20 slower games, so line review and exact replays remain. The current
 60-card list has ten distinct nonland names. This table orders selected
 actions within a turn; it does not require casting a card merely because
 the card is payable. The provider's existing search of buyback, convoke,
@@ -51,6 +52,20 @@ With the approved order on versus off on identical seeds, 300 standard
 games had 11 earlier and 7 later wins, saving four net turns. The 150
 2HG games had 5 earlier and 1 later wins, saving six net turns. Work and
 CPU ratios (on/off) were 0.9529/0.9939 in standard and 1.0503/1.0311
-in 2HG. The eight slower games are undergoing higher-budget replay; the
-disjoint 1,000-standard/500-2HG held-out check is running. Keep the
-trial default off until those results are inspected.
+in 2HG. The eight slower pilot games were sent to higher-budget replay,
+and a disjoint 1,000-standard/500-2HG held-out check followed. The
+trial remains default off pending review of the slower lines.
+
+At 4× the shipped budget (80 ms), four standard and the one 2HG pilot
+slowdown still lose a turn; the other three standard slowdowns tie.
+A 16× run completed its four standard control games, but the 2HG
+control game remained unfinished after more than fifteen minutes and
+was stopped so the queued Walls build and Buyback turn traces could
+proceed. No 16× paired verdict is claimed. The five persistent 4×
+games have shipped-budget turn-by-turn traces for line review.
+
+The disjoint 1,000-standard/500-2HG held-out set saved 22 net turns in
+standard (28 faster, 15 slower) and eight in 2HG (13 faster, five
+slower). Work fell to 0.9784x / 0.9806x, and CPU to 0.9692x /
+0.9781x. The 20 slower games require line review and exact-depth
+classification before this order can become the default.
