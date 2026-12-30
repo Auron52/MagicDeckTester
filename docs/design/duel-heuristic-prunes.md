@@ -230,3 +230,46 @@ Proposed generalisation of the EE land-drop prune (not built):
   Land Destruction, Delver Counterspell). In the small set, the only near-cases are Midrange Burn's Price of Progress,
   which punishes our nonbasic land count (a WHICH-land question, already covered by the basics-first fetch ruling and
   the search) and Cyclone's Remand (the weak counterspell-bluff case).
+
+### USER refinement 2026-12-30: shared prune CATEGORIES, enabled per deck
+
+The USER, verbatim: *"This means we may want to have prune categories that we define and enable for certain decks, where
+the prunes are defined in a complex, but generic manner to avoid making a mistake against our particular opponent. It
+would be better to put this in shared code we can reuse rather than doing it per-deck because it defines what the
+opponent might use."*
+
+This follows the same principle as the owner-declared threat ranking: describe a thing once, in shared code, and every
+matchup benefits. Proposed shape (not built):
+* **A shared prune-category library** (duel provider layer, e.g. `src/ai/duel/PruneCategories.{h,cpp}`). Each category
+  is one generic definition with two parts:
+  * a **premise**: when the prune would apply, e.g. "active, no land drop yet, holds a land, mana below the deck's
+    taper point";
+  * a full set of **opponent exceptions**, which lift or relax the prune. The exceptions live in the shared definition,
+    never in a deck's code, so no deck can forget one.
+  First categories:
+  * land drop;
+  * fetch-crack timing (Archive Trap, the Stifle family);
+  * the existing attack-hold and self-target prunes, migrated in.
+* **An opponent capability model, derived from card data, not card names.** At duel setup, each card in the opponent's
+  printed list, visible board and known hand is classified on generic axes:
+  * benefits from our land drops (Burgeoning);
+  * punishes our hand size (The Rack);
+  * makes us discard;
+  * rewards their land deficit (Land Tax);
+  * free or cheap if we search our library (Archive Trap);
+  * counters spells;
+  * punishes nonbasics (Price of Progress).
+
+  The classification reads the card model (triggers, conditions, effects in cards.json), so a newly implemented card is
+  covered automatically. OpponentProfile's existing flags (`hand_disruption`, `interaction_cards`) are the start of this.
+* **Fail safe on the unknown.** If an opponent card on an axis a category depends on cannot be classified, that category
+  is switched off for the matchup and the log says why. A mistake against an unusual opponent then costs CPU, never a
+  wrong prune.
+* **Decks opt in with data, not code:** a per-deck block listing the categories it enables and their parameters, e.g.
+  `land_drop: {taper: 6}`. The parameters are USER-owned, like cast orders. EE's current land-drop prune becomes the
+  first instance, with its discard exception moved to the threshold rule above.
+* **Testing:** each category gets a heurarm slot, so one pooled batch can A/B it per job. Each exception gets a unit
+  fixture: an opponent board or list that must lift the prune, and one that must not. Adopting a category for a deck
+  follows the 12-22 prune rule (data plus the USER's agreement).
+* **Order of work:** after the small set lands. First build the capability model and migrate the EE land-drop prune,
+  then the control decks' categories.
