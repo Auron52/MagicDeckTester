@@ -462,3 +462,5 @@ turn."*
   especially after it starts the draw engine."* So attrition (3) is the least reliable route: do not tune play to expect
   it, especially once a counter deck's own draw engine is running. (1) and (2) are the primary routes, and a draw-engine
   counter deck raises the value of acting before its engine starts.
+* USER, verbatim: *"i.e. You often cannot count on running them out of counters. Usually this happens only when they are
+  unlucky or the deck isn't focused on counterspells."*
