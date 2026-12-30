@@ -286,3 +286,17 @@ So the design has two layers, mirroring the owner-declared threat ranking:
   Removing an exception that card data found ("this land trigger is irrelevant for my deck") is allowed, but only with a
   stated reason and a unit fixture, because that direction can produce a wrong prune.
 * The prune categories themselves stay in shared code; the owner layer only feeds the opponent-capability input.
+
+**USER follow-up 2, verbatim:** *"But, in this case, doing it based on certain cards may be even better."*
+So the main opponent input is **per CARD**, not per deck:
+* **Card tags (primary):** each punisher card carries an explicit tag in its cards.json `parameters`, for example
+  Burgeoning `punishes: opp_land_drop`, The Rack `punishes: opp_small_hand`, Land Tax `punishes: opp_more_lands`, Archive
+  Trap `punishes: opp_library_search`, Price of Progress `punishes: opp_nonbasics`. Every deck that runs the card
+  inherits the tag, and so does every prune category that faces it.
+  * Tags are set when a card is implemented or reviewed, under the same mtg-rules review as the rest of its data.
+  * A tag may carry a strength or condition, e.g. The Rack's hand-size threshold.
+* **Fail-safe audit:** a checker flags any card whose model (triggers on an opponent's land, conditions on hand size,
+  library-search conditions, and so on) looks like a punisher but has no tag. Until it is tagged, a category that
+  depends on that axis switches off for the matchup.
+* **Deck declarations become rare:** only for what no single card shows, e.g. a deck whose overall plan is discard, or a
+  combined count across several cards. They combine with the card tags as a union.
