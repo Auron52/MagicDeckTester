@@ -6131,6 +6131,12 @@ public:
                "Battlement's defender-scaled mana, the walls' ETB draws and Arcades' enter-draw, and Tree of "
                "Redemption's life/toughness exchange before claiming no line wins." }; }
     const char* Name() const override { return "Walls"; }
+    // USER-revised full order (2026-12-30): Arcades before payable defenders, Zenith immediately after,
+    // Formation after the wall development. MTG_WALLS_FULL_ORDER is DEFAULT OFF until paired validation.
+    int CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    bool CastOrderTotalByName() const override;
+    bool OrderOpaqueCastsByRank() const override;
+    const char* CastOrderTierName(int rank) const override;
     int  ActivationOrderRank(const GameState& s, const CardDefinition& def) const override;
     void OrderDefenderAttackGrantTargets(const GameState& s, int controller, std::vector<int>& idx) const override;
     bool ComboCardValue(const GameState& s, const CardDefinition& def, int dmg_unit, int& out) const override;

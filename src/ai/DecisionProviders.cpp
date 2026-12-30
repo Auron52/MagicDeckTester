@@ -30781,6 +30781,40 @@ bool SpiritsProvider::ComboCardValue(const GameState& s, const CardDefinition& d
 }
 
 // ---- WallsProvider (onboarding 2026-12-01; see the class comment) -------------------------------------------------
+static bool WallsFullOrderOn()
+{
+    static const bool on = EnvOn("MTG_WALLS_FULL_ORDER"); // DEFAULT OFF until paired validation
+    return on;
+}
+
+static const std::pair<const char*, int> kWallsFullOrder[] = {
+    {"Birds of Paradise", 1}, {"Arcades, the Strategist", 2}, {"Green Sun's Zenith", 3},
+    {"Overgrown Battlement", 4}, {"Shield Sphere", 5}, {"Jaddi Offshoot", 6},
+    {"Perimeter Captain", 7}, {"Wall of Blossoms", 8}, {"Wall of Omens", 9},
+    {"Wall of Denial", 10}, {"Tree of Redemption", 11}, {"Assault Formation", 12},
+};
+
+int WallsProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    if (!WallsFullOrderOn()) { return DeckProvider::CastOrderRank(s, def); }
+    for (const auto& [name, rank] : kWallsFullOrder)
+    { if (def.card.m_name == name) { return rank; } }
+    return 200 + DeckProvider::CastOrderRank(s, def);
+}
+
+bool WallsProvider::CastOrderTotalByName() const { return WallsFullOrderOn(); }
+bool WallsProvider::OrderOpaqueCastsByRank() const { return WallsFullOrderOn(); }
+
+const char* WallsProvider::CastOrderTierName(int rank) const
+{
+    if (WallsFullOrderOn())
+    {
+        for (const auto& [name, slot] : kWallsFullOrder)
+        { if (slot == rank) { return name; } }
+    }
+    return DeckProvider::CastOrderTierName(rank);
+}
+
 int WallsProvider::ActivationOrderRank(const GameState&, const CardDefinition& def) const
 {
     // Assault Formation's grant LAST (its fold's premise); every other activation (Tree of Redemption's exchange)
