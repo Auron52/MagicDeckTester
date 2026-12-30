@@ -136,11 +136,12 @@ TEST_CASE("tiefix: no order between plans that are not 'the same plan plus insta
     }
 }
 
-TEST_CASE("tiefix: both new levers are per-job heurarm slots at the tail (default ON, =0 off)")
+TEST_CASE("tiefix: both new levers are per-job heurarm slots (default ON, =0 off)")
 {
     CHECK(heurarm::SlotOf("MTG_FS_SPARE_INSTANT_TIE") == heurarm::FS_SPARE_INSTANT_TIE);
     CHECK(heurarm::SlotOf("MTG_SWL_SPARE_INSTANT_TIE") == heurarm::SWL_SPARE_INSTANT_TIE);
-    CHECK(heurarm::SWL_SPARE_INSTANT_TIE + 1 == heurarm::COUNT);
+    CHECK(heurarm::FS_SPARE_INSTANT_TIE + 1 == heurarm::SWL_SPARE_INSTANT_TIE);   // adjacent; later folds append after them
+    CHECK(heurarm::SWL_SPARE_INSTANT_TIE < heurarm::COUNT);
     const heurarm::Arm saved = heurarm::t_arm;
     heurarm::t_arm[heurarm::FS_SPARE_INSTANT_TIE] = 0;
     heurarm::t_arm[heurarm::SWL_SPARE_INSTANT_TIE] = 0;
