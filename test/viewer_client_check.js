@@ -833,7 +833,7 @@ async function stepForward(win, mainMode) {
 }
 
 async function startGame(win, sc) {
-  const opt = Array.from(win.document.getElementById('deck').options).find(o => o.value.replace(/\.[^.]+$/, '') === sc.deck);
+  const opt = Array.from(win.document.getElementById('deck').options).find(o => o.value.replace(/\.[^.]+$/, '').toLowerCase() === sc.deck.toLowerCase());
   if (!opt) throw new Error('deck not listed: ' + sc.deck);
   win.document.getElementById('deck').value = opt.value;
   // A check that pins a CARD has to pin the LIST too. #deck holds only a deck NAME; the archived
@@ -2072,7 +2072,7 @@ async function testSequentialPlanPaymentPins() {
   const win=buildDom(), fails=[], chk=(ok,msg)=>{if(!ok) fails.push(msg);};
   try {
     await settle(win);
-    const st=S(win), lines=[], commits=[], originalFetch=win.fetch;
+    const st=S(win), lines=[], preflights=[], commits=[], originalFetch=win.fetch;
     const d={type:'main_phase',decision_index:1201,main_ordinal:17,turn:4,phase:'pre_main',
       me:{life:20,library_size:40,graveyard:[],hand:[
         {name:'Lightning Bolt',num:29,kind:'nonpermanent',cost:'{R}'},
@@ -2092,6 +2092,13 @@ async function testSequentialPlanPaymentPins() {
       if(url==='/api/step') throw new Error('payment-pin fixture must not invoke an engine');
       if(url!=='/api/validate') return originalFetch(url,opts);
       const body=JSON.parse(opts.body), n=lines.length;
+      if(body.line.includes('cast=Lightning Bolt') && body.line.includes('cast=Ponder')){
+        preflights.push(body.line);
+        chk(commits.length===0,'whole-order preflight ran after a segment was already committed');
+        const boundary='priority is required before the remaining queued steps; commit the prefix first';
+        return Promise.resolve({ok:true,json:()=>Promise.resolve({kind:'validation',verdict:'illegal',
+          failed_action:boundary,reason:'your order cannot be played as queued: '+boundary})});
+      }
       lines.push(body.line);
       const card=n===0?'Lightning Bolt':'Ponder';
       return Promise.resolve({ok:true,json:()=>Promise.resolve({kind:'validation',verdict:'accept',
@@ -2100,6 +2107,8 @@ async function testSequentialPlanPaymentPins() {
     };
     win.step=()=>commits.push(JSON.parse(JSON.stringify({choices:st.choices,castOrder:st.castOrder})));
     await win.commitLine(); await settle(win);
+    chk(preflights.length===1 && preflights[0].includes('tap=Sulfur Falls#56:R|cast=Lightning Bolt|tap=Island#18:U|cast=Ponder'),
+        'whole-order preflight lost the authored payment/cast sequence');
     chk(lines.length===1 && commits.length===1,'first prefix did not validate and commit exactly once');
     const first=st.castOrder['17']||[];
     chk(first.includes('tap=Sulfur Falls#56:R') && first.includes('cast=Lightning Bolt') &&
@@ -2127,6 +2136,47 @@ async function testSequentialPlanPaymentPins() {
     chk(!st.plan.length && st.steps[1]?.auto===true,
         'final segment was not consumed as the original plan continuation');
   } finally { win.close(); }
+  return fails;
+}
+
+async function testPlanEditedDuringPreflight() {
+  const fails=[], chk=(ok,msg)=>{if(!ok) fails.push(msg);};
+  for(const edit of ['clear','remove','retarget']){
+    const win=buildDom();
+    try {
+      await settle(win);
+      const st=S(win),d={type:'main_phase',decision_index:1201,main_ordinal:17,turn:4,phase:'pre_main',
+        me:{life:20,library_size:40,graveyard:[],hand:[
+          {name:'Lightning Bolt',num:29,kind:'nonpermanent',cost:'{R}'},
+          {name:'Ponder',num:41,kind:'nonpermanent',cost:'{U}'}],battlefield:[]},
+        opponent:{life:21,battlefield:[]},plans:[]};
+      Object.assign(st,{decision:d,prev:null,over:false,busy:false,plan:[
+        {name:'Lightning Bolt',kind:'nonpermanent',num:29},
+        {name:'Ponder',kind:'nonpermanent',num:41}],choices:[],steps:[],history:[],checkpoints:[],
+        castOrder:{},rest:[],mainContinuation:null,segmentsLeft:0,upkeepRun:null,upkeepPlan:[]});
+      let finish,requests=0,commits=0;
+      const fetch=win.fetch;
+      win.fetch=(url,opts)=>{
+        if(url!=='/api/validate')return fetch(url,opts);
+        requests++;
+        return new Promise(resolve=>{finish=resolve;});
+      };
+      win.step=()=>{commits++;};
+      const pending=win.commitLine();
+      chk(!!finish && st.busy,edit+': validation did not stay pending');
+      if(edit==='clear')win.clearPlan();
+      else if(edit==='remove')win.removePlanAt(1);
+      else st.plan[0].target=123;
+      const edited=JSON.stringify(st.plan);
+      const boundary='priority is required before the remaining queued steps; commit the prefix first';
+      finish({ok:true,json:()=>Promise.resolve({kind:'validation',verdict:'illegal',
+        failed_action:boundary,reason:'your order cannot be played as queued: '+boundary})});
+      await pending;await settle(win);
+      chk(!commits && requests===1,edit+': stale validation committed or revalidated a discarded queue');
+      chk(JSON.stringify(st.plan)===edited && !st.busy,edit+': stale validation restored a plan or left checking armed');
+      chk(!st.mainContinuation,edit+': stale validation armed automatic continuation');
+    } finally {win.close();}
+  }
   return fails;
 }
 
@@ -2273,8 +2323,10 @@ async function testCantripsMainPriorityFlow(singleCast=false) {
     const p=accepted.findIndex((line,i)=>i>bolt && line.includes('cast=Ponder') && !line.includes('cast=Lightning Bolt'));
     chk(bolt>=0 && (singleCast ? p<0 : p>bolt),
         'validated commits did not preserve the one-spell queue and its declared order');
-    chk(!traffic.some(r=>r.url==='/api/validate' && r.verdict==='illegal'),
-        'ordinary spell plan waited for an illegal verdict instead of splitting proactively');
+    chk(!traffic.some(r=>r.url==='/api/validate' && r.verdict==='illegal' &&
+      !(r.reason?.includes('priority is required before the remaining queued steps; commit the prefix first') &&
+        r.line?.includes('cast=Lightning Bolt') && r.line?.includes('cast=Ponder') && r.choices.length===prior.length)),
+        'ordinary spell plan hit an illegal segment beyond its whole-order priority preflight');
     chk(!S(win).hadReject,'priority segmentation surfaced an illegal verdict to the user');
   } finally { win.close(); }
   return fails;
@@ -3394,6 +3446,7 @@ async function testMorph() {
       const w=buildDom(); await settle(w);
       try { fails=testMainPriorityBoard(w); } finally { w.close(); }
       fails.push(...await testSequentialPlanPaymentPins());
+      fails.push(...await testPlanEditedDuringPreflight());
       if(!process.argv.includes('--only-main-priority-dom')) {
         fails.push(...await testCantripsMainPriorityFlow());
         fails.push(...await testCantripsMainPriorityFlow(true));
@@ -3566,7 +3619,7 @@ async function testMorph() {
   }
   {
     let fails;
-    try { fails=[...await testSequentialPlanPaymentPins(),...await testCantripsMainPriorityFlow(),...await testCantripsMainPriorityFlow(true)]; }
+    try { fails=[...await testSequentialPlanPaymentPins(),...await testPlanEditedDuringPreflight(),...await testCantripsMainPriorityFlow(),...await testCantripsMainPriorityFlow(true)]; }
     catch(e) { console.error('✗ main priority: harness error: '+(e.stack||e)); process.exit(2); }
     if(fails.length) { anyFail=true; console.log(`✗ Cantrips main-priority continuation: ${fails.length} fail`); fails.forEach(m=>console.log('  - '+m)); }
     else console.log('✓ Cantrips Bolt → Ponder retains its continuation across priority, choices and Undo');
