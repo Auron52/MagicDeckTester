@@ -85,6 +85,14 @@ def remote_reference_blobs(repo):
             if b" references/" in line}
 
 
+def head_protected_by_upstream(repo):
+    """A pushed ancestor needs no per-blob history scan for its tracked files."""
+    upstream = git(repo, "rev-parse", "--symbolic-full-name", "@{upstream}", check=False)
+    ref = upstream.stdout.decode().strip()
+    return (upstream.returncode == 0 and ref.startswith("refs/remotes/origin/")
+            and git(repo, "merge-base", "--is-ancestor", "HEAD", ref, check=False).returncode == 0)
+
+
 def at_risk_files(tree):
     """Untracked or modified (not deleted) files under references/ in worktree `tree`."""
     out = git(tree, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--", "references").stdout
@@ -137,16 +145,22 @@ def main(argv):
         top = git(tree, "rev-parse", "--show-toplevel").stdout.decode().strip()
         common = os.path.realpath(git(tree, "rev-parse", "--path-format=absolute",
                                       "--git-common-dir").stdout.decode().strip())
+        files = at_risk_files(top)
+        out = git(top, "ls-tree", "-r", "-z", "HEAD", "--", "references", check=False).stdout.decode(errors="replace")
+        scanned += 1
+        # The primary checkout normally trails its pushed upstream. Every tracked reference
+        # in that HEAD is already protected, so avoid walking all origin history when nothing
+        # under references/ has changed locally. An unpushed HEAD or any changed file still
+        # takes the full blob check below.
+        if not files and (not out or head_protected_by_upstream(top)):
+            continue
         if common not in remote_cache:
             remote_cache[common] = (remote_reference_blobs(top),
                                     blobs_in(top, "refs/heads/" + AUTOSAVE))
         remote, local_autosave = remote_cache[common]
-        files = at_risk_files(top)
-        scanned += 1
         # COMMITTED but never pushed: safe from `git worktree remove` while a BRANCH holds it (the
         # branch lives in the shared repo), lost to gc if HEAD is detached.
         branch = git(top, "symbolic-ref", "-q", "--short", "HEAD", check=False).stdout.decode().strip()
-        out = git(top, "ls-tree", "-r", "-z", "HEAD", "--", "references", check=False).stdout.decode(errors="replace")
         for ent in out.split("\0"):
             if not ent:
                 continue
