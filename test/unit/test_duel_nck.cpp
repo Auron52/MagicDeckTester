@@ -937,6 +937,43 @@ TEST_CASE("duel NC K: the death-turn tie-break orders exact ties by how late eac
     CHECK(nck::Pick({ a, b }, kMax, { 1.0, 0.0, 1.0, 1.0 }, {}, { { 0, 9, 0, 3 }, { 0, 3, 0, 4 } }) == 1);
 }
 
+// DECKED IS A DEATH (NcK.h DeckedLeafKey, MTG_DECKED_IS_DEATH, DEFAULT ON; logs/duel/dr-horizon.md). A rollout handed a
+// line that already lost us the game by a draw from an empty library published kInvalid at its loop head, ahead of the
+// own-death check, and SurvivalTurn read that as "alive at the cap" -- the best survival there is.
+TEST_CASE("duel NC K: a line that decks us reads as our own death, not as alive at the cap (dr-horizon)")
+{
+    constexpr int kMax = 15;
+    constexpr int kNoWin = kMax + 1;
+    // The decision table: own death live, the loss stands, the opponent has not lost too.
+    CHECK(nck::DeckedLeafKey(true, true, true, false) == nck::kTbOwnDeath);
+    CHECK(nck::SurvivalTurn(nck::DeckedLeafKey(true, true, true, false), kMax) == 0);
+    // =0 restores the old reading: no measurement, i.e. alive at the cap.
+    CHECK(nck::DeckedLeafKey(false, true, true, false) == nck::kTbInvalid);
+    CHECK(nck::SurvivalTurn(nck::DeckedLeafKey(false, true, true, false), kMax) == kNoWin);
+    // Own death not live (most goldfish decks), a can't-lose lock (SelfHasLost false), or the opponent lost as well:
+    // unchanged (kInvalid).
+    CHECK(nck::DeckedLeafKey(true, false, true, false) == nck::kTbInvalid);
+    CHECK(nck::DeckedLeafKey(true, true, false, false) == nck::kTbInvalid);
+    CHECK(nck::DeckedLeafKey(true, true, true, true) == nck::kTbInvalid);
+    // The reader: DEFAULT ON, and the per-job arm overrides it both ways.
+    heurarm::Clear();
+    CHECK(nck::DeckedIsDeathOn());
+    heurarm::t_arm[static_cast<std::size_t>(heurarm::DECKED_IS_DEATH)] = 0;
+    CHECK_FALSE(nck::DeckedIsDeathOn());
+    heurarm::t_arm[static_cast<std::size_t>(heurarm::DECKED_IS_DEATH)] = 1;
+    CHECK(nck::DeckedIsDeathOn());
+    heurarm::Clear();
+    CHECK(std::string(heurarm::Name(heurarm::DECKED_IS_DEATH)) == "MTG_DECKED_IS_DEATH");
+    // In the K-sample pick: two candidates tied on win turns (no win anywhere); candidate 0 decks itself on sample 1,
+    // candidate 1 dies on the opponent's turn after T4 there. Read as a death, the self-decking line ranks below.
+    const std::vector<int> nowin = { kNoWin, kNoWin };
+    const int decked_on = nck::SurvivalTurn(nck::DeckedLeafKey(true, true, true, false), kMax);
+    const int decked_off = nck::SurvivalTurn(nck::DeckedLeafKey(false, true, true, false), kMax);
+    const int dies_t4 = nck::SurvivalTurn(nck::kTbOppDeathBase - 4, kMax);
+    CHECK(nck::Pick({ nowin, nowin }, kMax, {}, {}, { { 6, decked_on }, { 6, dies_t4 } }) == 1);
+    CHECK(nck::Pick({ nowin, nowin }, kMax, {}, {}, { { 6, decked_off }, { 6, dies_t4 } }) == 0);   // the old defect
+}
+
 namespace
 {
 // The opponent's notional turn kills us once its turn number reaches our life (so gaining life now delays the death).

@@ -277,3 +277,69 @@ the valuation.
 3. **The s8fix-leaf item 2 question is moot as asked.** "A sure draw vs a probable loss" was really "a sure slow win
    (decking) vs a probable loss". Under fix shape A the seq-38 choice stays Enchanted Evening, now for the right reason.
    No separate ruling is needed if you adopt A.
+
+---
+
+## Implemented: decking reads as a death (`MTG_DECKED_IS_DEATH`, default ON)
+
+The coordinator asked for this correctness fix on 2026-12-30. The projection fix (fix shape A) is NOT implemented; a
+fresh agent will build it from this record.
+
+### The defect
+
+At the rollout loop head (`SimulateToEndImplBody`, TurnSolver.cpp ~128749), the check `player_lost_on_draw` (we lost by
+drawing from an empty library, CR 704.5b) ran BEFORE the own-death check beside it.
+
+- It published `kInvalid`, and `nck::SurvivalTurn` reads that as `max_turns + 1`: "alive at the cap", the best survival.
+- So a line that decked itself outranked every line that dies later, both in the per-sample ranking and in the
+  death-turn tie-break.
+
+### Where it can happen
+
+The path is reached when the line handed to the rollout has already decked us. In practice that is the root turn's own
+apply (a draw spell or cycling past the library).
+
+A deck-out at a turn crossing (the draw step, an upkeep draw) never reaches it. `SimulateEndAndStartNextTurn` returns
+false there, and the existing DR exit publishes the death-turn key.
+
+### The fix
+
+- `nck::DeckedLeafKey(lever, own_death_live, self_lost, opp_lost)` (`src/ai/NcK.h`, after `SurvivalTurn`) returns
+  `kOwnDeath`. That is the reading the own-death check right below gives every other self-loss in our own turn
+  (survival 0). It applies only when all of these hold:
+  - own death is live (every duel side, and `own_death_live` goldfish decks);
+  - the loss stands (`SelfHasLost`, which honours a can't-lose lock);
+  - the opponent has not lost as well.
+- In every other case it returns `kInvalid`, as before.
+- The loop head publishes it (TurnSolver.cpp, the `player_lost_on_draw` check).
+
+### The flag
+
+- `MTG_DECKED_IS_DEATH`: `EnvOn(..., true)`, default ON; `=0` restores `kInvalid`.
+- Reader: `nck::DeckedIsDeathOn()`.
+- heurarm slot: `DECKED_IS_DEATH`, at the tail of both the enum and `kNames`, so it is per-job A/B-able.
+
+### Unit test
+
+`test/unit/test_duel_nck.cpp`, test case "duel NC K: a line that decks us reads as our own death, not as alive at the
+cap (dr-horizon)". It covers:
+
+- the decision table, both lever positions;
+- the reader's default and the heurarm override both ways;
+- the slot name;
+- a K-sample `Pick` where the self-decking candidate now ranks below one that dies after T4. With the lever off it ranks
+  first, which is the old defect.
+
+It is a pure-function test. No integration test runs a real rollout into a deck-out, because a fixture would need a root
+draw spell that empties the library, and this session could not build or run one.
+
+### Validation
+
+Syntax only (`-fsyntax-only`) on TurnSolver.cpp and test_duel_nck.cpp. Nothing was built or run.
+
+**Expected play effect:**
+- Duel: only on lines that deck us, which is rare within 15 turns.
+- Goldfish: only on `own_death_live` decks with a self-decking root line. Other goldfish decks never take the branch
+  (own death is not live there), so they stay byte-identical.
+
+Validate it as a play change in the next combined build.

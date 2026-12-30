@@ -128746,8 +128746,15 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
         // Extra-turn chain backstop (GameState::TurnSeqCapped; the executor's PlayOutFrom twin). Inert
         // unless an extra turn was taken.
         if (state.TurnSeqCapped(max_turns)) { leafeval::Publish(leafeval::kInvalid); return max_turns + 1; }
+        // DECKED (nck::DeckedLeafKey, MTG_DECKED_IS_DEATH, DEFAULT ON): a line that lost us the game by a draw from an
+        // empty library is our own death (kOwnDeath), not "no measurement" -- kInvalid read as alive at the cap in the
+        // death-turn key (nck::SurvivalTurn). =0 restores kInvalid.
         if (state.player_lost_on_draw)
-        { leafeval::Publish(leafeval::kInvalid); return max_turns + 1; }
+        {
+            leafeval::Publish(nck::DeckedLeafKey(nck::DeckedIsDeathOn(), state.own_death_live, SelfHasLost(state),
+                                                 OpponentHasLost(state)));
+            return max_turns + 1;
+        }
         // OWN DEATH at the loop head: the line handed to this rollout had already killed us (the
         // root turn's apply, before SimulateToEnd). Same no-Quantity rule as the in-loop checks.
         if (state.own_death_live && !OpponentHasLost(state) && SelfHasLost(state))

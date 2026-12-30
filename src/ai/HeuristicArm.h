@@ -1229,6 +1229,7 @@ enum Slot : int
     FCAST_CPU_PRICE,          // MTG_FCAST_CPU_PRICE  s9slow-cyc item 2 (logs/duel/s9slow-cyc.md; a RE-PRICE, inert at an unlimited budget): a forecast game a decision is charged for (the P1 counter replay, MTG_DUEL_CTR_REPLAY_CHARGE; the R1 counterfactual, MTG_FCAST_CF_CHARGE) is charged at its game units x MTG_FCAST_CPU_PRICE_MULT (default 16), the measured CPU-per-unit ratio of a forecast game to the decision's own search units. DEFAULT OFF until its A/B and the USER's call
     CYCLONE_LTP_LAND_NARROW,  // MTG_CYCLONE_LTP_LAND_NARROW  ltp-narrow (USER 2026-12-30: "limit this to 1 or 2 lands"): inside MTG_CYCLONE_LTP_LAND's state (a held Cyclone, none out, out of mana reach by our next turn) Long-Term Plans admits at most TWO land names -- the best land for the cast (casts the Cyclone on its draw turn, else adds the missing red, then the USER's fetch rank) and, only when that one is a shock land, the best FREE land doing the same job. DEFAULT ON (the USER's ruling); =0 -> every non-fetch land (the 9f9acdd5c set)
     CYCLONE_LTP_LAND_SONG,    // MTG_CYCLONE_LTP_LAND_SONG  ltp-narrow (the USER's "Seething Song also might be an option that would go off as fast?"): in the same state Seething Song is admitted too when none is held, a red source is ours and three lands are by our next turn (it then casts the Cyclone on its draw turn whenever the land would, and on 3 lands / one red where the land cannot); first when strictly faster, after the land(s) on a tie. A widening. DEFAULT ON; =0 -> no Song in that state
+    DECKED_IS_DEATH,          // MTG_DECKED_IS_DEATH  dr-horizon (logs/duel/dr-horizon.md): a rollout handed a line that already lost us the game by a draw from an EMPTY library (GameState::player_lost_on_draw) publishes kOwnDeath -- the own-death reading every other self-loss at that loop head gets -- instead of kInvalid, which nck::SurvivalTurn read as "alive at the cap" (max_turns + 1, the BEST survival). A correctness fix, own_death_live boards only (every duel side). DEFAULT ON; =0 restores kInvalid
     COUNT
 };
 
@@ -2402,6 +2403,7 @@ inline const char* Name(int slot)
         "MTG_FCAST_CPU_PRICE",
         "MTG_CYCLONE_LTP_LAND_NARROW",
         "MTG_CYCLONE_LTP_LAND_SONG",
+        "MTG_DECKED_IS_DEATH",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
