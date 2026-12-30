@@ -6,8 +6,8 @@ slower and it seems to me like we will need some pruning to address that."*
 Scope: inference from the existing batch logs (`build/scratch/duel/{set8,set9,abd1}/batch.{out,err}`), the earlier
 cost notes (`logs/duel/set8-review/SLOW.md`, `logs/duel/slow-merfolk-nck.md`, ctl-int11 `logs/duel/forecast-cost.md`,
 `slow-cases.md`, the `s8fix-*` / `s9fix-*` records), the K and budget A/Bs already on disk, one 150 s `perf` sample,
-and two short replays (section 3c). No build. The Cyclone-vs-EE root cause belongs to another agent (s9slow-cyc,
-pending) and is treated here only as a total.
+and two short replays (section 3c). No build. The Cyclone-vs-EE root cause is s9slow-cyc's (finished 2026-12-30: `logs/duel/s9slow-cyc.md` on
+`wip/s9slow-cyc`); it is cited, not re-derived (section 2f).
 
 Tools (rerun on any new set in seconds): `logs/duel/cost-ledger-tools/` (`lib.py` parser, `ledger.py` tables,
 `growth.py` set8-vs-set9 paired deals, `nck.py` vote classes, `fc.py` forecast payer x subject, `abd.py` A/B arms vs
@@ -29,7 +29,8 @@ control). Usage: `python3 ledger.py set9` from that directory (they read `build/
   | mulligans, setup | ~0 | 0% | (inside the first turn's CPU; not separable, small) |
 
 * **Two costs no budget can see make up about half of the CPU.** The counterfactual games (24%) are charged to no
-  decision budget, and the lookahead's block search (our notional blocks against the opponent's notional attack,
+  decision budget (and when R1 charges them, at game units that cost ~340-490 us each against ~25 us for a search
+  unit, s9slow-cyc), and the lookahead's block search (our notional blocks against the opponent's notional attack,
   up to 64 scored declarations per call) is charged as about one unit. For Merfolk that block search tracks **~80%
   of its own-search CPU** (regression, R^2 0.92 against 0.38 for units alone; 107 us per scored declaration, 17
   declarations per call). So "budget 90,000 units" buys anywhere from 16 to 290 us of CPU per unit depending on the
@@ -39,24 +40,30 @@ control). Usage: `python3 ledger.py set9` from that directory (they read `build/
   21%; (4) main forecasts, 11%; (5) responder windows, 5%. Cutting ACROSS (1) and (3): the lookahead block search,
   an unbudgeted per-node cost, roughly 20-30% of all CPU (~80% of Merfolk's own search).
 * **Top 5 by place** (pairing / paying side): (1) **Cyclone vs EE, 28%** (6 games, median 10,932 s; Cyclone's
-  counterfactuals of EE 12.6%, its own search 6.3%; root cause pending with s9slow-cyc); (2) **Merfolk's own search
+  counterfactuals of EE 12.6%, its own search 6.3%; root cause in s9slow-cyc.md, 2f); (2) **Merfolk's own search
   vs Stompy, 13.3%** (the opponent hold-back `MTG_DUEL_LA_OPP_HOLDBACK` made the worlds disagree, proven by replay
   in slow-merfolk-nck.md, and each lookahead node scores ~17 block declarations); (3) **EE vs Stompy, 16.5%** (EE's
   own search 7.4%, EE's counterfactuals of Stompy 3.3%); (4) **EE's own search in every pairing, 17%** (completeness
   rounds hold 90% of its stage-2 units); (5) **counterfactuals of Stompy paid by EE / Cyclone / Merfolk, 5.4%**, up
-  from 0.3 h in set8 to 3.9 h, 88-95% of those rows (suspected `MTG_DUEL_FC_MANA_CF`, s8fix-vote; replay in 3c).
+  from 0.3 h in set8 to 3.9 h, 88-95% of those rows (suspected `MTG_DUEL_FC_MANA_CF`, s8fix-vote; not isolated, 3c).
 * **Growth set8 -> set9 is mostly the DEALS, not the engine.** On the 35 games that replay the SAME deal on both
   binaries (`R13__*` = `S8__*`), CPU went 12.9 h -> 15.6 h (**x1.21**). The headline per-pairing jumps (Merfolk-Stompy
   8x, EE-Stompy 2x, Cyclone-EE 2.6x) are mostly the new `S9__` deals being much harder: on Merfolk-Stompy the same
   binary costs 1,883 s/game on the old deals and 6,235 s/game on the new ones. The engine part of the growth is, in
   order: Merfolk's own search vs Stompy (+5,050 s on 4 games, `MTG_DUEL_LA_OPP_HOLDBACK`), EE's counterfactuals of
-  Stompy (+2,200 s on 6 games, suspected `MTG_DUEL_FC_MANA_CF`), EE's own search vs MBurn (+1,737 s on 4 games,
+  Stompy (+2,200 s on 6 games, suspected `MTG_DUEL_FC_MANA_CF`, not isolated), EE's own search vs MBurn (+1,737 s on 4 games,
   unattributed), MBurn's own search and windows vs Stompy (+1,190 s).
-* **Prunes, ranked by expected set9 CPU saved** (section 4): price the lookahead block search (b, up to ~20%);
-  price the completeness round (b, ~8%); charge counterfactual games, R1 (b, measured -10% overall, -22% on unchanged
-  outcomes); the two twin folds (a, ~10% together, one already on); re-score ceiling (b, ~5%); stage-2 budget
-  fraction P4 (b, USER, ~6%). The structural knobs are bigger and are USER calls: **K = 4 instead of 8 (~-50% CPU;
-  the old 1,124-pair A/B read +1.1 pp for K8, se 1.2)**, fewer forecasts than worlds (~-18%), turn budget 100 -> 50.
+* **The current build is dearer again: `MTG_DUEL_FC_ADD_CF` (int13f, ON) ~doubles R13__EE__Stompy__01's cost through
+  round 2** (2,127 vs 1,111 CPU-s with it off; set9's int13c spent 952). It was integrated without the CPU check its
+  own record asked for. Measure it on the gate panel (5b) before the next review set; R1 + the CPU price (P3/P3b)
+  is the budget-faithful bound on it.
+* **Prunes, ranked by expected set9 CPU saved** (section 4): bound the addition counterfactual (P0, ~-45% on the
+  replayed game, current build only); price the lookahead block search (P1, b, up to ~20%); price the completeness
+  round (P2, b, ~8%); charge counterfactual games, R1 (P3, b, measured -10% overall, -22% where play did not change),
+  with s9slow-cyc's CPU price on top (P3b, b) and its zone fold (P3c, a, ~2-4% set-wide); the two twin folds (P4/P5,
+  a, ~8-10% together, one already on); re-score ceiling (P6, b, ~5%); stage-2 budget fraction (P7, b, USER, ~6%).
+  The structural knobs are bigger and are USER calls: **K = 4 instead of 8 (~-50% CPU; the old 1,124-pair A/B read
+  +1.1 pp for K8, se 1.2)**, fewer forecasts than worlds (~-18%), turn budget 100 -> 50.
 * **R2 (`MTG_FCAST_TURN_POOL`) saved nothing** in the abd1 A/B (12 paired games, 14.7 h -> 14.8 h, all byte-identical
   to control): drop it from the list. See 3d for a red flag on that A/B.
 * **Target** (section 5): median <= 900 CPU-s and p95 <= 4,000 CPU-s per game across the small set, with per-pairing
@@ -189,7 +196,33 @@ each, to stage the 64 it scores.
 | 2,786 | S9__Cyclone__EE__01 | r5 A Cyclone | 658 | 107 | 2,021 | 0 |
 
 Note row 7: Cyclone's FIRST turn spent 3,067 s on counterfactual games of Stompy (Stompy's T1 mana creature is the
-obvious candidate: `MTG_DUEL_FC_MANA_CF`).
+obvious candidate: `MTG_DUEL_FC_MANA_CF`; Sol Ring and other Stompy artifacts open ADDITION counterfactuals only
+from int13f on).
+
+### 2f. Cyclone vs EE (s9slow-cyc), and whether the same counterfactual pattern drives the other expensive pairings
+
+s9slow-cyc (S9__Cyclone__EE__01, 25,488 s): Cyclone's counterfactual forecast games of EE are 55% of the game; of
+Cyclone's forecast units, land/removal counterfactuals 65.7%, counter replays 26.3%, and 15.8% are exact duplicate
+games (zone twins: the same land destroyed vs exiled). A forecast-game unit costs ~340-490 us against ~25 us for a
+Cyclone search unit, so a budget charging forecast games at their units sees ~1/16 of their cost. Its fixes:
+`MTG_DUEL_CF_ZONE_FOLD` (sound, ON, ~7.5% of that game), `MTG_FCAST_CPU_PRICE` (re-price x16, OFF), `MTG_DUEL_CF_TRACE`
+(log); designs D1 (turn-start memo for counter replays, sound), D2 (functional-twin land fold, sound), D3/D4 (lossy,
+USER).
+
+The same pattern elsewhere, from the ledger (2b, 2c):
+
+| pairing | counterfactual share of the pairing's CPU | who pays, for what | verdict |
+|---|---|---|---|
+| Cyclone-EE | 57% (11.8 of 20.8 h) | Cyclone for EE 9.3 h, EE for Cyclone 2.5 h | the pattern (s9slow-cyc) |
+| EE-Stompy | 27% (3.2 of 12.2 h) | EE for Stompy 2.4 h (93% of EE's forecast cost), Stompy for EE 0.8 h | **yes, the same pattern**, but with Stompy's mana creatures and EE's Wave exiles as the removals (suspected `MTG_DUEL_FC_MANA_CF`); EE's own search (5.5 h) is still the larger half |
+| Cyclone-Stompy | 27% (1.6 of 5.8 h) | Cyclone for Stompy 1.1 h (95% cf), Stompy for Cyclone 0.5 h | yes (Cyclone's T1 turn in S9__Stompy__Cyclone__01: 3,067 s of counterfactuals of Stompy) |
+| EE-Merfolk | 4% (0.3 of 6.8 h) | small | **no**: EE's own search 3.2 h, Merfolk's own search 1.6 h, Merfolk's main forecasts of EE 1.0 h, Merfolk's windows 0.7 h |
+| Merfolk-Stompy | 4% (0.5 of 12.5 h) | small | **no**: Merfolk's own search 9.8 h = the hold-back vote + the lookahead block search (2d) |
+
+So the counterfactual fixes (zone fold, R1 + the CPU price, D1/D2) reach Cyclone-EE, EE-Stompy and Cyclone-Stompy
+(~23% of set9 together through their cf), and do nothing for Merfolk-Stompy or EE-Merfolk, whose cost is the vote and
+the per-node block search (P1, P2, P5). The zone fold should also bite on EE-Stompy if Stompy's forecast reads no
+graveyard (a dork that chump-blocked vs one a Wave exiled is the same zone-twin shape); unmeasured.
 
 ## 3. Growth set8 -> set9 (int12 -> int13c)
 
@@ -217,7 +250,7 @@ windows 1.13 -> 1.00; **12.9 -> 15.6 h, x1.21**. 18 of 35 games kept the same wi
 |---|---|---|---|---|
 | Merfolk-Stompy (4) | Merfolk | own search | 892 -> 5,942 | `MTG_DUEL_LA_OPP_HOLDBACK` (s8fix-leaf, 608c1af4a1, ON). **Proven**: replay with Merfolk's hold-back off, side B 118 s vs 2,508 s (slow-merfolk-nck.md r1) |
 | Merfolk-Stompy (4) | Merfolk | windows | 0 -> 571 | Vial windows in a game that diverged |
-| EE-Stompy (6) | EE | counterfactual | 667 -> 2,869 | suspected `MTG_DUEL_FC_MANA_CF` (s8fix-vote, ON); replay 3c |
+| EE-Stompy (6) | EE | counterfactual | 667 -> 2,869 | suspected `MTG_DUEL_FC_MANA_CF` (s8fix-vote, ON); not isolated (3c) |
 | EE-MBurn (4) | EE | own search | 4,073 -> 5,810 | unattributed (candidates: the life twin's inclusive searches `MTG_LIFE_TWIN_TIE`, `MTG_NCK_RESCORE_DEEPEN`, the burn2 window nodes) |
 | MBurn-Stompy (3) | MBurn | own + windows | 2,093 -> 3,285 | burn2's new response windows / suspended-burn node (s8fix-burn2) |
 | Cyclone-Stompy (3) | Stompy | fc main | 771 -> 1,282 | Cyclone forecast games got dearer (cycee/cyc fixes); small |
@@ -227,7 +260,9 @@ The flags folded between int12 and int13c that ADD work (from the fix records): 
 `MTG_DUEL_PROGRESS_TIE` (a RulePlan + clock per notional opponent turn, also in forecast games), `MTG_DUEL_FC_MANA_CF`,
 `MTG_NCK_RESCORE_DEEPEN` + `_FIDELITY` (deciding cells searched past the world's depth at 4x), `MTG_DUEL_BLOCK_STAGE`
 and `MTG_DUEL_WAVE_STAGE` (up to 4,096 declarations enumerated per call), `MTG_LIFE_TWIN_TIE`, `MTG_RESP_REDECIDE`,
-`MTG_INC_ORDER_AXIS`, `MTG_NCK_PASS_HOLD_KEY` (more vote keys), `MTG_SAGA_CH1_SCOPE`. Folds that REMOVE work:
+`MTG_INC_ORDER_AXIS`, `MTG_NCK_PASS_HOLD_KEY` (more vote keys), `MTG_SAGA_CH1_SCOPE`. Folded after set9 (int13d-f), measured
+here: `MTG_DUEL_FC_ADD_CF` (3c, ~2x on the replayed game); unmeasured: `MTG_DUEL_SUSPEND_KVOTE` (K x the suspend
+node), the s9fix-life2 / vote2 tie rules, `MTG_EE_TUTOR_FADING_WAVE`. Folds that REMOVE work:
 `MTG_FCAST_LAZY` (measured below), `MTG_DEDUP_CLEAN_REP`. None of the records measured its fold's CPU before
 landing, which is what section 5's gate is for.
 
@@ -235,13 +270,37 @@ landing, which is what section 5's gate is for.
 games and cost 97 / 373 / 924 / 622 s lazy against 128 / 379 / 909 / 660 s eager: main forecasts -0% to -47%, about
 -3% of these games' CPU. It is the right fold, but main forecasts are only 11% of the CPU now.
 
-### 3c. Replay: does the mana-creature counterfactual explain the Stompy counterfactual growth?
+### 3c. Replay: what the current build (int13f) adds on a set9 deal
 
-R13__EE__Stompy__01 (set9: EE round 4 counterfactuals 967 s against 254 s in set8 on the same deal), int13f binary,
-cut after round 4, default vs `MTG_DUEL_FC_MANA_CF=0`, one lane slot each
-(`build/scratch/duel-cost/{mcf_on,mcf_off}`).
+R13__EE__Stompy__01 on the int13f binary (`6509ff0033`), cut after round 4, one lane slot per arm
+(`build/scratch/duel-cost/{mcf_on,addoff}`): all defaults vs `MTG_DUEL_FC_ADD_CF=0`. The second arm was first queued
+as `MTG_DUEL_FC_MANA_CF=0`; it was switched before it started, because the int13f arm showed a larger, newer and
+completely unmeasured cost (below), and the brief allows two replays. `MTG_DUEL_FC_MANA_CF` therefore stays a
+suspect, not a measurement (it is first in the gate panel, 5b).
 
-REPLAY_RESULT_PLACEHOLDER
+Both arms were stopped after round 2 (my own experiments; the result was already decisive and the lane was full).
+CPU-s per half-turn (own search + forecasts; "fc" = all forecast CPU the side paid, main + counterfactual):
+
+| half-turn | set9 (int13c) total / fc | int13f default total / fc | int13f `MTG_DUEL_FC_ADD_CF=0` total / fc |
+|---|---|---|---|
+| r1 A (EE) | 205 / 5 | 411 / **87** | 317 / 7 |
+| r1 B (Stompy) | 256 / 212 | 407 / 347 | 322 / 283 |
+| r2 A (EE) | 356 / 6 | 316 / **214** | 334 / 10 |
+| r2 B (Stompy) | 135 / 130 | 994 / **988** | 139 / 133 |
+| **rounds 1-2** | **952** | **2,127** | **1,111** |
+
+* **`MTG_DUEL_FC_ADD_CF` (s9fix-cycgap item 1, the addition counterfactual, DEFAULT ON in int13f) nearly doubles this
+  game's cost through round 2 (2,127 vs 1,111 CPU-s), and it is almost all of int13c -> int13f's growth here (952 ->
+  2,127).** With it off, the forecast CPU falls back to set9's level on every half-turn. Mechanism (from the record):
+  every lookahead line that puts one of OUR nontoken, nonland, printed-noncreature, non-Aura permanents onto the
+  battlefield replays the opponent's forecast game with that permanent added, keyed by the permanent's projection
+  hash (a Wave's fade count included), once per world. EE adds enchantments in nearly every line; Stompy's lines add
+  its artifacts. Its own record flagged exactly this ("Measure CPU with `=0` against `=1` ... before integrating"),
+  and it was integrated unmeasured.
+* It is also a play change: EE's T1 differs between the arms (pick 1 vs 0, life 17 vs 19), and the games re-converge
+  on life by round 2. So per-round numbers past r1 A are not strictly paired; the size of the difference is.
+* `MTG_DUEL_FC_MANA_CF` was not isolated (see above). The circumstantial case stays: the Stompy-subject
+  counterfactual rows grew from 0.3 h to 3.9 h between set8 and set9, while ADD_CF did not exist in set9.
 
 ### 3d. The abd1 A/B so far (int13d1, 81 of 360 games, all EE games of 4 pairings)
 
@@ -273,7 +332,11 @@ Savings are rough shares of set9's 73.9 CPU-h and overlap (stage-2 savings stack
 |---|---|---|---|---|
 | **P1** | **Price the lookahead block search.** Charge each scored lookahead declaration (and the staging enumeration, per 64 enumerated) to the decision budget in units (`TurnSolver::ChargeDecisionUnits`, which returns at once with no budget). The budget then bounds CPU on wide boards the way it does on narrow ones. | (b) | up to ~20% (Merfolk own search alone is 17% of set9 and ~80% of it is block scoring; EE/Stompy/MBurn 30-50% upper bounds) | the regression in 2d; needs a units-per-declaration calibration (one perf profile of a Merfolk-vs-Stompy turn, then pick the charge so a unit costs about what it costs on a narrow board, ~50 us), then a held-out A/B on the small set (it shortens wide-board searches at the shipped budget) and the d8 b0 recovery check on slower games |
 | **P2** | **Price the completeness round per candidate** (`MTG_NCK_COMPLETENESS_PRICE`, implemented on wip/slow-merfolk, in int13e+, default OFF). A round starts only if the pool left pays for its exclusion searches and one candidate's cells. | (b) | ~8% (votes with a round hold 42% of stage-2 units; the r2 trace cut 71% of that vote) | 61 of 595 set9 votes played a round candidate: 16 identity twins, 34 within 2 summed win-turns, 11 one more world won (~2% of votes). Held-out A/B on the small set |
+| **P0** | **Bound the addition counterfactual** (`MTG_DUEL_FC_ADD_CF`): first measure it on the panel; then either (a) a provable-irrelevance predicate (skip an addition whose permanent has no ability that touches the opponent's game AND that no card in the opponent's public list can target, count or copy), or (c) the record's own narrowing (read additions only when the forecast side holds an answer type), or rely on P3 + P3b to price it | (a) or (c) | ~-45% of R13__EE__Stompy__01 rounds 1-2; set-wide unmeasured (it fires for EE, Stompy, Cyclone and Merfolk lines that cast noncreature permanents) | replay 3c; the gate panel with `=0` vs `=1`; the (c) variant needs the held-out A/B on the Cyclone-EE pairings it was built for and the USER's ruling |
 | **P3** | **R1: charge counterfactual games** (`MTG_FCAST_CF_CHARGE`, exists, OFF) | (b) | measured **-10%** on 13 EE games (-22% where play did not change) | abd1 arm (3d); finish the A/B (both seats, all pairings), d8 b0 on the 2 changed games |
+| **P3b** | **CPU price of a charged forecast game** (`MTG_FCAST_CPU_PRICE`, s9slow-cyc item 2, OFF): R1 charges at game units, which are ~16x cheaper than their CPU; x16 makes the charge match | (b) | on top of R1: lets a finite budget bound the 24% counterfactual share instead of ~1/16 of it | A/B together with R1 on the cf pairings (Cyclone-EE, EE-Stompy, Cyclone-Stompy), both seats |
+| **P3c** | **Zone fold of the counterfactual key** (`MTG_DUEL_CF_ZONE_FOLD`, s9slow-cyc item 1, ON in its branch) | (a) | ~7.5% of S9__Cyclone__EE__01; set-wide ~2-4% (Cyclone-EE cf 16% of set9 x ~16% duplicates, plus EE-Stompy if Stompy reads no graveyard) | digest check (s9slow-cyc did); gate panel (5b) |
+| **P3d** | **D1 turn-start memo for counter replays; D2 functional-twin land fold** (s9slow-cyc designs) | (a) | D1 targets the 26.3% counter-replay share of Cyclone's EE forecasts (~3% of set9); D2 ~4.5% of those units | build + identity checks |
 | **P4** | **Sweep-axis twin fold** (`MTG_SWEEP_AXIS_ENGINE_GATE`, ON since int13e) | (a) | ~5-7% (18% of set9's restricted scoring cells were `#sweep1` twins) | landed; measure it with the gate in section 5 |
 | **P5** | **The exclusion round applies what it excludes** (slow-merfolk a2, designed, not built): the post-apply dedup then skips every twin of an excluded plan (no-dig, land slot, look-top, putback...). | (a) | ~3% (8% of cells were no-dig twins; other axes unmeasured) and better round candidates | build it; digest check on the R13 Merfolk deals (twins removed, picks unchanged except where a twin was played) |
 | **P6** | **Re-score ceiling on the base budget (V-RS):** the deciding-cell re-score may overrun to 25 x the BASE decision budget instead of 25 x its 4x budget. | (b) | ~5% (re-score votes hold 50% of stage-2 units, 56% for Cyclone; the top decision re-scored 8 cells for 265 decision budgets) | one `MTG_NCK_TRACE` replay of S9__Cyclone__EE__01 T9 to split the 23.8 M units; then an A/B on Cyclone/EE/MBurn; it is the S7 Craterhoof re-score's budget, so that row must still recover |
@@ -292,6 +355,7 @@ Savings are rough shares of set9's 73.9 CPU-h and overlap (stage-2 savings stack
 | **Turn budget** a/b_turn_budget_ms | 100 | bud1/bud2 (older model, 1,500 duels per arm): in-duel CPU +69% at b100 vs b20 | b100 +1.3 pp vs b20 (sign test p ~0.07); b200 adds nothing over b100. b50 not measured on its own. Halving it would cut much of own search but the vote cells are budget-bound only for Cyclone |
 | **Forecast length** | 3 turns | main + cf cost ~linear in length | no data; lossy (late threats unpriced) |
 | **Completeness-round count cap** | uncapped (pool test) | 42% of stage-2 units in round votes | P2 is the budget-faithful version; a fixed cap is lossy at large budgets, not proposed |
+| **Which forecast casts Remand may strike; fewer removal sets per lookahead** (s9slow-cyc D3 / D4) | all | counter replays 26% and removal sets 66% of Cyclone's EE forecast units | D4 needs `MTG_DUEL_CF_TRACE` data first; both lossy |
 | **Super-majority shortcut** (play the 7-of-8 proposal when the dissenter found no win in budget) | off | would remove the hold-back votes | needs an A/B + d8 b0 check that skipped votes do not hold the best line |
 | **Revert `MTG_DUEL_LA_OPP_HOLDBACK`** | ON | the Merfolk-Stompy growth | a model-correctness fix; not proposed. P1 + P8 are the right shape |
 
@@ -312,7 +376,8 @@ from the vote ("do nothing more" is never prunable), pruning Force of Vigor targ
 
 Reasoning: set8 ran a median of 1,202 s; the K census at K8 measured ~1,015 s per EE game; set6 was 448 s. P1-P6
 together plausibly remove 35-45% (more on Merfolk-Stompy and the EE pairings), which reaches these numbers without
-touching K; the Cyclone-EE row also needs s9slow-cyc's fix. A 25,000 s game is 7 h of single-core wall: the p95 cap is
+touching K; the Cyclone-EE row also needs s9slow-cyc's fixes. These targets are set against int13c (set9); the
+current int13f adds the addition counterfactual (3c), so P0 comes first or the starting point is higher still. A 25,000 s game is 7 h of single-core wall: the p95 cap is
 what keeps a 20-worker batch from spending its last hours on 1-3 games.
 
 ### 5b. A cost gate for every fold
@@ -327,14 +392,21 @@ what keeps a 20-worker batch from spending its last hours on 1-3 games.
    touches only forecasts or only the vote runs the repros it can reach (2-3 of them, under an hour).
 2. **How:** flag ON vs OFF on the SAME binary (every fold has a lever for its A/B arm already; `MTG_PGO=0` both arms).
    Report per repro: CPU ratio, units ratio, scored lookahead declarations ratio, and whether the digest moved.
-3. **Rule:** a sound fold must show equal digests and CPU <= 1.0x. Any fold that raises the panel's total CPU by more
+3. **First runs owed:** `MTG_DUEL_FC_ADD_CF` (=0 vs =1), `MTG_DUEL_FC_MANA_CF` (=0 vs =1), `MTG_DUEL_LA_OPP_HOLDBACK`,
+   `MTG_DUEL_SUSPEND_KVOTE`, `MTG_SWEEP_AXIS_ENGINE_GATE` and s9slow-cyc's `MTG_DUEL_CF_ZONE_FOLD`: every default-ON
+   fold since set8 whose CPU was never measured.
+4. **Rule:** a sound fold must show equal digests and CPU <= 1.0x. Any fold that raises the panel's total CPU by more
    than 10%, or any single repro by more than 25%, lands with its numbers in the fix record and in the parent's
    message to the USER (cost is then a stated trade, not a surprise in the next set). The ledger script reproduces
    section 2 for every review set, so the per-pairing medians can be checked against 5a each time.
-4. **Why a panel and not the next review set:** set8 -> set9 shows the deals move cost by 2-3x on their own, which
+5. **Why a panel and not the next review set:** set8 -> set9 shows the deals move cost by 2-3x on their own, which
    hides a fold's cost completely; only a same-deal, same-binary flag comparison measures it.
 
 ## 6. Open questions for the USER (defaults taken; nothing waits on them)
+
+0. **`MTG_DUEL_FC_ADD_CF` stays ON** (a completeness fix) but costs ~2x on the replayed EE-Stompy game. Default: keep it
+   on, measure it on the panel, and bring a bounded version (P0 (a) if a provable predicate exists, else P3 + P3b)
+   with numbers. The narrowing in its own record is lossy and would be your call.
 
 1. **K = 8.** It is the biggest cost lever (K4 halves the CPU) and the only paired data (old engine, EE vs gauntlet)
    reads +1.1 pp for K8 (se 1.2). Default: K stays 8; the parent can rerun a K4-vs-K8 small-set A/B on the current
