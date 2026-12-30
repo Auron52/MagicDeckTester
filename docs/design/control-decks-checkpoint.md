@@ -1798,3 +1798,26 @@ OPEN USER QUESTIONS (defaults in force)
 - NEXT: int13f units -> cycgap repros on int13f; fold s9slow-cyc, ltp-narrow, dr-horizon (if a fix) -> int13g; set10
   review on int13g when abd1 frees the box; then the next A/B (LANDHATE_NEED, COMPLETENESS_PRICE, LEAF_CYCLE_FOV,
   LEAF_MANA, FC_ADD_CF cost).
+
+## 2026-12-30 ~08:40Z -- abd1 STOPPED (inert arms), cost ledger, int13g simulated
+- **abd1 stopped** (own experiment; rc=143 at 112/360). main2/burnh6/expo/tpool byte-identical to ctl on all 16-17 paired
+  deals; a traced main2 replay (build/scratch/abd1_chk, MTG_NCK_TRACE=1, 4 rounds) printed NO [wp-k] line -> the MAIN2
+  plateau path never runs in that config (gate: wp_k>1 && duel_hex_search && blindsearch::On() && !NoopOn && !rollout).
+  cfchg: 5/16 differ, CPU 0.963x, side-A wins 8 vs 9. Lesson: verify each arm FIRES (trace) before a big A/B.
+- **Cost ledger** logs/duel/cost-ledger.md (wip/duel-cost 7fc68b8ed6): set9 CPU = NC-K stage 2 39%, CF forecast games 24%,
+  worlds' searches 21%, main forecasts 11%, windows 5%. set8->set9 same-deal growth only 1.21x (rest = deal mix).
+  **MTG_DUEL_FC_ADD_CF ~2x** on R13__EE__Stompy__01 r1-2 (2,127 vs 1,111 CPU-s) -> agent addcf-bound (wip/addcf-bound).
+  Prunes P1 block-search charge, P2 completeness price, P3 CF charge (+CPU price, zone fold), P6/P7 re-score ceilings.
+  USER knobs: K=4 (~-50% CPU; old A/B K8 +1.1pp se 1.2), turn budget 100->50, fewer forecasts than worlds.
+  Cost gate proposal: 6 fixed set9 repros cut early, flag on/off same binary.
+- **dr-horizon**: 'never dies' = alive at the round-15 cap (cap == search horizon); 1/231 games hit the cap, 0 real draws;
+  decking-as-alive bug fixed d6306a2179 (MTG_DECKED_IS_DEATH ON). Projection fix (alive-at-horizon graded) = USER Q, design
+  in logs/duel/dr-horizon.md.
+- **ltp-narrow** 92ab65d44f: MTG_CYCLONE_LTP_LAND_NARROW ON (<=2 lands: best castable-now land; + free twin if shock),
+  MTG_CYCLONE_LTP_LAND_SONG ON (Song never slower than the land). Moves goldfish Cyclone too.
+- **s9slow-cyc DONE** (366K): MTG_DUEL_CF_ZONE_FOLD ON (sound, ~7.5% of S9__Cyclone__EE__01), MTG_FCAST_CPU_PRICE OFF
+  (re-price), MTG_DUEL_CF_TRACE; designs D1-D4; latent TT gap (Emrakul/Ulamog gy shuffle has no gy-reader bit).
+- **int13g simulated** on int13f 6509ff0033: s9slow-cyc (82f9e73b45 f371f756c4 e936a06083 035b385eac 95ee3d9d4f 4a14bb5688;
+  DuelLandForecast.cpp union ADD_CF + zone fold; HeuristicArm union) + ltp-narrow 92ab65d44f + dr-horizon 754ba137ff
+  d6306a2179. Sim final 42f2649028 tree 745804af9e. Resolutions/tools build/scratch/int13g_sim/ (apply.sh, blobmerge.sh,
+  union.py, r.cpp, ha1-3.r). Apply after int13f tests finish (+ addcf-bound when done, or int13h).
