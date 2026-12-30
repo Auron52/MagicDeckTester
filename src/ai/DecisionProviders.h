@@ -5259,11 +5259,10 @@ public:
                "Stampede pump on every ready attacker, the chroma growth from this turn's green casts, and the "
                "haste source (Lightning Greaves) for bodies cast this turn." }; }
     const char* Name() const override { return "GreenStompy"; }
-    // Overwhelming Stampede casts AFTER every creature and Aura of the same main (rank 24: after creatures 10, Rancor
-    // 20, the scaling / enchant-requirement Auras 22-23; before the 25 / 30 tiers), so X reads the plan's own bodies
-    // and Rancor. USER-OWNED cast order: this is the proposed default (2026-12-20), pending the USER's answer.
-    // Every other card takes Generic's rank.
+    // The USER-approved full order (2026-12-30) places the mana engine, Greaves, Garruk and bodies before Rancor,
+    // then Overwhelming Stampede. The trial is DEFAULT OFF; its off arm keeps the earlier Stampede-last tier.
     int         CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    bool        CastOrderTotalByName() const override;
     const char* CastOrderTierName(int rank) const override;
     // Indrik Stomphowler's own-side destroy (the target classes of its searched DA<n> axis, and the unpinned leaf pick
     // through EtbDestroyArtEnchTargetPick): ORDER ONLY, never a drop -- every class stays a searched variant. USER
