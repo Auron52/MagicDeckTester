@@ -1192,7 +1192,9 @@ struct ForecastRemovalAlt
     // keys (and plays) an exile removal as the graveyard one. Set by MakeForecast's FillForecast from the frozen state:
     // the side's deck reads no graveyard (deck_gy_readers == 0, the stamp the TT / dominance keys already rest on: with it
     // clear, BuildSimKey keys nothing of player 0's graveyard, and it keys no plain exile at all) and the other side's
-    // list reads none of its graveyard (no kZoneGraveyard stamp). False (never folds) on a hand-built forecast.
+    // list reads none of its graveyard (no kZoneGraveyard stamp), and no deck trait moves or casts a card out of a
+    // graveyard (ForecastZoneBlind: the graveyard-shuffle trigger, dredge, madness, ...). False (never folds) on a
+    // hand-built forecast.
     bool zone_blind = false;
     // Keyed by (num, dest, pos) of every removal, sorted. Entries are never erased (the returned turns stay valid).
     mutable std::mutex mu;

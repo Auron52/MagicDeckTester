@@ -997,7 +997,13 @@ TEST_CASE("S9SLOW-CYC zone fold: an exiled and a destroyed land read one counter
         GameState st = FreshLdf();
         st.deck_gy_readers = 0;
         st.duel_send_zones = 0;
+        st.deck_has_gy_shuffle = st.deck_has_dredge = st.deck_has_self_gy_cast = st.deck_has_madness = false;
+        st.deck_has_upkeep_reanimate = st.deck_has_endstep_reanimate = st.deck_has_attack_reanimate = false;
+        st.deck_has_gy_land_play = false;
         CHECK(duel::ForecastZoneBlind(st));
+        st.deck_has_gy_shuffle = true;                  // Emrakul / Ulamog IG: a graveyard land shuffles back in
+        CHECK(!duel::ForecastZoneBlind(st));
+        st.deck_has_gy_shuffle = false;
         st.duel_send_zones = duel::kZoneGraveyard;     // the other side's list reads this side's graveyard
         CHECK(!duel::ForecastZoneBlind(st));
         st.duel_send_zones = 0;
