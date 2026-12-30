@@ -1,7 +1,9 @@
 # Sea Creatures: complete action-order draft
 
-**Status (2026-12-30):** The USER approved this complete order. A deck-only
-default-OFF implementation is staged; paired validation remains. The current main deck has sixteen distinct nonland names
+**Status (2026-12-30):** The USER approved this complete order. Paired
+standard and 2HG validation passed with no slower game; it is DEFAULT ON,
+with `MTG_SEA_FULL_ORDER=0` restoring the prior order. The scoped
+regression gate remains. The current main deck has sixteen distinct nonland names
 and eight land names. `SeaCreaturesProvider` already enforces the USER's
 main-1 Kraken plan, full main 2, fetch, Sprawl-colour, bounce-decline,
 Sin-harvest, Gorger-exile, and Whelming Wave rules. This draft retains
@@ -54,4 +56,7 @@ full Sea Creatures order on 2026-12-30; measurement remains.
 With the full-order flag on versus off on identical seeds, 300 standard
 and 150 2HG games had **zero changed win turns**. Work was 1.0025x
 standard and 1.0045x 2HG; CPU was 0.9950x standard and 0.9858x 2HG.
-The disjoint 1,000-standard/500-2HG held-out check is running.
+The disjoint 1,000-standard/500-2HG held-out check tied **every win
+turn** in both formats. Work was 0.9983x standard and 1.0019x 2HG;
+CPU was 0.9635x standard and 0.9864x 2HG. The order costs essentially
+no extra search work and has no slower game needing exact replay.

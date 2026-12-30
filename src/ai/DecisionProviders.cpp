@@ -839,7 +839,7 @@ bool BoarsProvider::LandSearchPickOrderKey(const GameState& s, int controller, s
 // Flag readers: EnvOn default + a HeuristicArm slot, so a pooled --batch can flip each per job.
 static bool SeaFullOrderOn()
 {
-    static const bool on = EnvOn("MTG_SEA_FULL_ORDER"); // DEFAULT OFF until paired validation
+    static const bool on = EnvOn("MTG_SEA_FULL_ORDER", true); // DEFAULT ON after 2026-12-30 held-out; =0 restores prior order
     return on;
 }
 
