@@ -12,6 +12,8 @@ from 3,619,999 to 3,616,807; 2HG work units fell from 4,292,193 to
 confirming the arm was exercised. No
 contrary line appeared in this gate. Artifacts are in
 `/workspaces/MagicDeckTester/build/scratch/reviewed-giants-beasts-gods-20261230/`.
+The validated order is enabled by default through `MTG_GIANTS_FULL_ORDER`;
+`=0` restores the previous generic cast ranks.
 
 ## 1. Archived 2026-10-14 status: **(D) generic tiers only**
 

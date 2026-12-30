@@ -1,7 +1,8 @@
 # Beasts: complete action-order draft
 
 **Status (2026-12-30):** Full order USER approved with Urza's Incubator
-immediately after Utopia Sprawl; implementation and validation pending. This covers the current main deck's seventeen distinct nonland
+immediately after Utopia Sprawl; the default-off implementation is under
+line review after two slower paired games. This covers the current main deck's seventeen distinct nonland
 names and nine land names. The existing Kaheera/Packleader exception and
 payable-order rescue remain binding.
 
@@ -42,3 +43,26 @@ fight must remain searchable.
 **Validation plan.** Implement this deck-only total order and validate
 paired standard and 2HG games, including the existing Kaheera draw
 scenario and Bellower→Warchief continuation.
+
+## Current-source paired gate, 2026-12-30
+
+The default-off reviewed arm moved 5 standard games earlier and 1 later
+across 1,000 pairs (net four turns faster), with 152 changed play
+digests. In 500 2HG pairs, 1 game moved earlier and 1 later (net tied),
+with 88 changed digests. Work units fell from 23,387,564 to 23,305,106
+in standard and 18,726,409 to 18,689,951 in 2HG. The two slower seeds
+are standard game 993 (turn 4 → 5) and 2HG game 487 (turn 5 → 6).
+
+Exact logs show the first difference in each slower seed at the turn-one
+land and Aura choice. The previous arm plays Forest → Wild Growth;
+the reviewed arm plays Wooded Foothills → Utopia Sprawl, shuffling the
+library and changing subsequent draws. The former cast sequence already
+follows the reviewed Wild Growth → Utopia Sprawl preference, so these
+losses are search/land-selection divergences, not evidence that the
+specified order of the same selected casts is wrong. Standard game 993
+still loses a turn at depth eight with no time budget. The 2HG
+unbudgeted old arm finished at turn five in 75 seconds of CPU; the
+reviewed arm was stopped after more than five minutes without a result.
+The 2HG replay therefore does not establish recovery, and the complete
+arm remains default off. Artifacts:
+`/workspaces/MagicDeckTester/build/scratch/reviewed-giants-beasts-gods-20261230/`.
