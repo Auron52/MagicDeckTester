@@ -90,3 +90,47 @@ were attempted at depth 8 without a budget; the six-game batch did not
 complete a game after five minutes on two small-job cores and was
 stopped. No clairvoyance classification is claimed. A bounded turn
 scenario would be more useful than another full-game replay.
+
+An additional default-OFF arm, `MTG_WALLS_GSZ_FUNDING`, tests the
+game-600 funding case. With an untapped ready Battlement already on the
+board, if the ranked set cannot pay, it moves the smallest subset of
+later defenders before Zenith only when the exact sequential payer
+confirms the moved set can pay. Arcades remains before those defenders
+when Arcades is part of the set. Its depth-8, unlimited-budget replay
+recovers all three previously persistent standard losses: 513 and 600
+return from turn 5 to turn 4, and 846 from turn 7 to turn 6. In game 600,
+Shield Sphere and Wall of Denial now precede Zenith on turn 3, growing
+the ready Battlement enough to pay for Zenith.
+
+On the disjoint 1,000-standard / 500-2HG held-out seeds, this full arm
+was 8 faster / 4 slower / net 4 turns faster standard, and 4 faster /
+4 slower / even 2HG. Work ratios were 0.9946 in both formats; CPU ratios
+were 1.139 standard and 1.280 2HG. All four slower standard games tied
+the control in exact depth-8 unlimited-budget replays, including the
+newly changed game 326. Of the four slower 2HG games, exact depth-8
+unlimited-budget replays recover 158 and 410. Game 172 remains one turn
+slower, but its first divergence is a turn-2 land choice with the same
+hand: the control plays Plains, while the order arm plays and cracks
+Flooded Strand. The shuffle changes the turn-3 draw from Overgrown
+Battlement to Arcades; the later win-turn difference comes from that
+future draw. Game 146's exact replay did not finish after eight minutes
+on two small-job cores and was stopped. Its shipped-depth trace has the
+same turn-1 and turn-2 actions, turn-3 hand, and library draws in both
+arms. The control casts Wall of Omens first, drawing Arcades, then Wall
+of Blossoms, drawing Zenith; it can still cast a second Battlement and
+wins turn 4. The reviewed rank puts Wall of Blossoms before Wall of
+Omens. It draws the same two cards in the opposite cantrip order, but
+cannot cast that second Battlement on turn 3 and wins turn 5. This is a
+concrete colored-payment and draw-breakpoint cost of the approved
+Blossoms-before-Omens tie-break, with no exact-depth recovery verdict.
+Because CPU cost is high, the source now uses the payer's failure index
+to skip candidate orders when the first failed cast is before Zenith.
+The 200-standard / 100-2HG screen had identical play digests and work
+with and without that sound prefix optimization. CPU changed from
+139,103 to 134,746 ms standard and from 94,547 to 96,042 ms 2HG; this
+does not materially remove the cost. The order remains default OFF.
+
+A temporary Omens-before-Blossoms rank swap did **not** recover game 146:
+it still won turn 5. Shield Sphere and Perimeter Captain remained before
+the draw wall, and the resulting line still missed the turn-3 second
+Battlement. The one-card swap was removed without a paired batch.

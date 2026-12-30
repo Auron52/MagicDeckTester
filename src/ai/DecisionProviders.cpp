@@ -30813,6 +30813,11 @@ static bool WallsOrderFallbackOn()
     static const bool on = EnvOn("MTG_WALLS_ORDER_FALLBACK", true);
     return heurarm::Flag(heurarm::WALLS_ORDER_FALLBACK, on);
 }
+static bool WallsGszFundingOn()
+{
+    static const bool on = EnvOn("MTG_WALLS_GSZ_FUNDING"); // DEFAULT OFF: isolated funding trial
+    return heurarm::Flag(heurarm::WALLS_GSZ_FUNDING, on);
+}
 
 int WallsProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
 {
@@ -30845,6 +30850,69 @@ void WallsProvider::ArrangeCastOrder(const GameState& s, const std::vector<Actio
                                      std::vector<int>& order) const
 {
     if (!WallsCastOrderOn() || !WallsOrderFallbackOn() || order.size() < 2) { return; }
+    // A ready Battlement grows when a defender resolves. A later defender
+    // can therefore have to resolve before Zenith to fund the chosen X.
+    if (WallsGszFundingOn())
+    {
+        int gsz = -1;
+        std::vector<int> after;
+        for (int pos = 0; pos < static_cast<int>(order.size()); ++pos)
+        {
+            const int i = order[static_cast<std::size_t>(pos)];
+            const Action& a = acts[static_cast<std::size_t>(i)];
+            if (a.kind != Action::Kind::CastFromHand) { continue; }
+            if (a.card_name == "Green Sun's Zenith" && gsz < 0) { gsz = pos; }
+            else if (gsz >= 0 && (a.card_name == "Overgrown Battlement"
+                     || a.card_name == "Shield Sphere" || a.card_name == "Jaddi Offshoot"
+                     || a.card_name == "Perimeter Captain" || a.card_name == "Wall of Blossoms"
+                     || a.card_name == "Wall of Omens" || a.card_name == "Wall of Denial"
+                     || a.card_name == "Tree of Redemption")) { after.push_back(i); }
+        }
+        bool ready = false;
+        if (gsz >= 0 && !after.empty())
+        {
+            for (const Permanent& p : s.battlefield)
+            {
+                if (p.controller_index == s.active_player_index
+                    && p.card.m_name == "Overgrown Battlement" && !p.tapped
+                    && CanTapNow(p, s.battlefield)) { ready = true; break; }
+            }
+        }
+        int fail_pos = -1;
+        // Moving a defender to just before Zenith cannot repair an earlier
+        // failed cast. The payer's prefix result lets us skip those trials.
+        if (ready && !TurnSolver::OrderPaysSequentially(s, acts, order, &fail_pos)
+            && (fail_pos < 0 || fail_pos >= gsz))
+        {
+            const int n = static_cast<int>(after.size());
+            for (int count = 1; count <= n; ++count)
+            {
+                for (int mask = 1; mask < (1 << n); ++mask)
+                {
+                    int bits = 0;
+                    for (int m = mask; m; m >>= 1) { bits += m & 1; }
+                    if (bits != count) { continue; }
+                    std::vector<int> trial;
+                    trial.reserve(order.size());
+                    for (int i : order)
+                    {
+                        const auto found = std::find(after.begin(), after.end(), i);
+                        const int b = found == after.end() ? -1 : static_cast<int>(found - after.begin());
+                        if (b < 0 || !(mask & (1 << b))) { trial.push_back(i); }
+                    }
+                    const auto at = std::find_if(trial.begin(), trial.end(), [&](int i)
+                    { return acts[static_cast<std::size_t>(i)].card_name == "Green Sun's Zenith"; });
+                    if (at == trial.end()) { return; }
+                    std::vector<int> moved;
+                    for (int b = 0; b < n; ++b)
+                    { if (mask & (1 << b)) { moved.push_back(after[static_cast<std::size_t>(b)]); } }
+                    trial.insert(at, moved.begin(), moved.end());
+                    if (TurnSolver::OrderPaysSequentially(s, acts, trial))
+                    { order.swap(trial); return; }
+                }
+            }
+        }
+    }
     int arcades = -1;
     std::vector<int> defenders;
     for (int pos = 0; pos < static_cast<int>(order.size()); ++pos)

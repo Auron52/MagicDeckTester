@@ -1173,6 +1173,7 @@ enum Slot : int
     WALLS_GSZ_AMENDED,        // MTG_WALLS_GSZ_AMENDED  Walls GSZ fetch: the AMENDED target rules (an A/B arm, 2026-12-02; WallsProvider::PutTargetPolicy): with MTG_WALLS_GSZ_RULES on, Wall of Blossoms is admitted before an enabler is out, and Tree of Redemption also when an enabler (Assault Formation / Arcades) is in HAND or a second GSZ in hand can fetch Arcades next turn. DEFAULT ON (2026-12-03: units -14.6% d5 / -18.4% 2hg vs no prune, USER-approved); =0 -> off
     WALLS_CAST_ORDER,         // MTG_WALLS_CAST_ORDER  USER-reviewed 2026-12-30: Birds, Arcades, Zenith, defenders, Formation last; move the fewest defenders before Arcades only when that pays the plan. DEFAULT OFF pending paired validation
     WALLS_ORDER_FALLBACK,     // MTG_WALLS_ORDER_FALLBACK  isolate the payable defender-before-Arcades exception from the reviewed rank trial; DEFAULT ON when WALLS_CAST_ORDER is on, =0 keeps the rank only
+    WALLS_GSZ_FUNDING,        // MTG_WALLS_GSZ_FUNDING  move minimum later defenders before Zenith only when that makes the selected set pay; DEFAULT OFF trial
     CLERICS_PROPHET_M2,       // MTG_CLERICS_PROPHET_M2  Clerics: the restricted post-combat main (ClericsProvider) also opens while an Ancestor's Prophet activation is payable (five untapped Clerics) and admits that activation beside Speaker's token tap (MTG_SPEAKER_M2) -- "attack, then tap five for +10", and the Speaker Angel through the site-9 breakpoint after it. Main 1 keeps the activation (no prune). Default ON, PROVISIONAL -- main-1 vs main-2 is the USER's call; =0 closes the Prophet clause
     CLERICS_WESTVALE_M2,      // MTG_CLERICS_WESTVALE_M2  Clerics: the restricted post-combat main (ClericsProvider) also opens while a Westvale Abbey activation is payable (untapped front face, {5} from other sources, and life >= 1 for the token or five creatures for the transform) and admits the Abbey's token tap and every transform variant -- "attack with everything, then sacrifice five that attacked". Main 1 keeps both activations (no prune). Default ON, PROVISIONAL -- main-1 vs main-2 is the USER's call; =0 closes the Westvale clause
     CLERICS_WELL_M2,          // MTG_CLERICS_WELL_M2  Clerics: the restricted post-combat main (ClericsProvider) also opens when Well of Lost Dreams drew a card in this turn's combat (GameState::cards_drawn_in_combat) and then admits every action -- the combat-drawn cards are new resources, the Sea Creatures Leviathan precedent. Default ON, PROVISIONAL -- main-1 vs main-2 is the USER's call; =0 closes the Well clause (combat-drawn cards wait for next turn)
@@ -2415,6 +2416,7 @@ inline const char* Name(int slot)
         "MTG_WALLS_GSZ_AMENDED",
         "MTG_WALLS_CAST_ORDER",
         "MTG_WALLS_ORDER_FALLBACK",
+        "MTG_WALLS_GSZ_FUNDING",
         "MTG_CLERICS_PROPHET_M2",
         "MTG_CLERICS_WESTVALE_M2",
         "MTG_CLERICS_WELL_M2",
