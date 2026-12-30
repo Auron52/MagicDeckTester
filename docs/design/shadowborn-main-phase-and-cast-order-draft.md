@@ -1,8 +1,23 @@
-# Shadowborn Apostle: per-card main phase + full cast order (DRAFT for the USER)
+# Shadowborn Apostle: per-card main phase + full cast order
 
-Status: **DRAFT, nothing adopted, no engine or play change.** Main-phase placement and cast order are
-USER-owned decisions (CLAUDE.md). This page is the proposal for you to edit. Nothing ships until you
-answer the questions in section 6.
+Status (2026-12-30): **The complete cast order is USER-reviewed, default ON,
+and validated under the clear-clairvoyance exception.** The USER approved the
+last tutor/suspend tie-break on 2026-12-29: Demonic Tutor, Diabolic Intent,
+Profane Tutor, then Lotus Bloom after the creatures. The separate historical
+main-phase proposal below does not gain approval from this status update.
+
+On a frozen current-source binary, 1,000 standard pairs were 58 faster and
+5 slower with the reviewed order; 500 2HG pairs were 43 faster and 5 slower.
+Eight of the ten slower games tied at depth 8 with unlimited budget. The two
+remaining old-order wins (standard gi655 and 2HG gi447) cast Thrumming Stone,
+then Culling the Weak, whose ripple cleared known cards ahead of the Apostle
+chain. The USER had rejected that known-library reason for Stone-first.
+Replaying both seeds at depth 8/unlimited with `MTG_NC_SEARCH=1` makes the
+orders tie: T5/T5 standard and T7/T7 2HG. The manifest is
+`build/scratch/shadowborn-order-current/nc-exact.json`; the earlier paired
+and exact manifests are in the same directory. No funding amendment is
+adopted. The older sections below preserve the proposal and its original
+measurements for context.
 
 USER, 2026-11-04 (verbatim): *"For 4, yes let's draft one up. If we don't have an order we should
 make that as well."* Item 4 was this: the search offers every card in BOTH the pre-combat and the
