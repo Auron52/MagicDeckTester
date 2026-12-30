@@ -3,6 +3,7 @@
 #include <doctest/doctest.h>
 
 #include "ai/DecisionProviders.h"
+#include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/EffectHandler.h"
 #include "core/GameState.h"
@@ -392,4 +393,73 @@ TEST_CASE("The second main also opens for a playable card an encoded Last Though
     CHECK(UntapSecondMainLive(s));                    // a drawn land with the drop unused
     s.players[0].lands_played_this_turn = 1;
     CHECK_FALSE(UntapSecondMainLive(s));
+}
+
+TEST_CASE("Cipher validation: Hands of Binding needs a legal opposing target, not only payable mana")
+{
+    using V = TurnSolver::LineCheck::Verdict;
+    GameState s = CiState();
+    s.players[0].lands_played_this_turn = 1;
+    for (int i = 0; i < 3; ++i) { CiPut(s, "Island"); }
+    CiPut(s, "Silhana Ledgewalker");
+    CiPut(s, "Forest", 1);
+    s.players[0].hand.push_back(CiCard("Hands of Binding"));
+    s.players[0].hand.push_back(CiCard("Hidden Strings"));
+    TurnSolver::LineSpec line;
+    line.casts = { "Hands of Binding" };
+    const std::vector<TurnSolver::Plan> empty_menu;
+    const auto no_target = TurnSolver::CheckLine(s, true, line, &empty_menu);
+    CHECK(no_target.verdict == V::Illegal);
+    CHECK(no_target.failed_action == "cast=Hands of Binding");
+    CHECK(no_target.reason.find("no legal target creature an opponent controls") != std::string::npos);
+    CHECK(TurnSolver::CheckLine(s, true, line).verdict == V::Illegal);
+    CHECK(s.players[0].hand.size() == 2);
+    CHECK_FALSE(s.battlefield.front().tapped);
+
+    const int foe = CiPut(s, "Venomthrope", 1);
+    CHECK(TurnSolver::CheckLine(s, true, line, &empty_menu).verdict == V::Illegal);
+    s.battlefield[static_cast<std::size_t>(foe)].card = CiCard("Llanowar Elves");
+    s.battlefield[static_cast<std::size_t>(foe)].tapped = true;  // an already tapped target is legal
+    CHECK(TurnSolver::CheckLine(s, true, line, &empty_menu).verdict == V::LegalNotEnumerated);
+    const auto offered = TurnSolver::CheckLine(s, true, line);
+    CHECK((offered.verdict == V::Accept || offered.verdict == V::Choose));
+
+    s.battlefield.pop_back();
+    line.casts = { "Hidden Strings" };
+    const auto strings = TurnSolver::CheckLine(s, true, line);
+    CHECK((strings.verdict == V::Accept || strings.verdict == V::Choose));
+    line.casts.push_back("Hands of Binding");
+    CHECK(TurnSolver::CheckLine(s, true, line, &empty_menu).verdict == V::Unsupported);
+}
+
+TEST_CASE("Human Cipher: target validation sees Orchard pre-taps and respects a land queued after the cast")
+{
+    if (!HumanPlayActive()) { return; }
+    using V = TurnSolver::LineCheck::Verdict;
+    GameState s = CiState();
+    CiPut(s, "Island");
+    CiPut(s, "Island");
+    const int orchard = CiPut(s, "Forbidden Orchard");
+    s.players[0].hand.push_back(CiCard("Hands of Binding"));
+    s.players[0].hand.push_back(CiCard("Forest"));
+    TurnSolver::LineSpec line;
+    line.casts = { "Hands of Binding" };
+    const std::vector<TurnSolver::Plan> empty_menu;
+    CHECK(TurnSolver::CheckLine(s, true, line, &empty_menu).verdict == V::Illegal);
+    line.has_land = true;
+    line.land = "Forest";
+    line.land_slot = -1;
+    CHECK(TurnSolver::CheckLine(s, true, line, &empty_menu).verdict == V::Illegal);
+    line.land_slot = 0;
+    CHECK(TurnSolver::CheckLine(s, true, line, &empty_menu).verdict == V::Illegal);
+    line.has_land = false;
+    TurnSolver::PreTap tap;
+    tap.name = "Forbidden Orchard";
+    tap.num = s.battlefield[static_cast<std::size_t>(orchard)].card.m_number;
+    tap.color = static_cast<int>(Color::Blue);
+    line.pre_taps.push_back(tap);
+    const auto pretapped = TurnSolver::CheckLine(s, true, line, &empty_menu);
+    CHECK(pretapped.verdict == V::LegalNotEnumerated);
+    CHECK_FALSE(s.battlefield[static_cast<std::size_t>(orchard)].tapped);
+    CHECK(s.battlefield.size() == 3);
 }
