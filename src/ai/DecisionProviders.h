@@ -6373,6 +6373,12 @@ class BuybackProvider : public DeckProvider
 {
 public:
     const char* Name() const override { return "Buyback"; }
+    // USER-approved full cast order (2026-12-30), DEFAULT OFF pending paired validation. Exploration and Sprawl
+    // exchange only when the available land drops give Exploration no additional land to play this turn.
+    int CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    bool CastOrderTotalByName() const override;
+    bool OrderOpaqueCastsByRank() const override;
+    const char* CastOrderTierName(int rank) const override;
     CertStance Certificate() const override
     { return { CertState::NotAssessed, "NOT ASSESSED. Repeated Sprout Swarm can grow combat damage within a main phase." }; }
     // This 60-card pool can make the opponent lose only through combat. Sprout

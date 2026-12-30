@@ -35555,6 +35555,54 @@ namespace
 // Buyback CPU in a Profile run). A function-local static is the same canonical pointer, so this is byte-identical.
 #define BB_NAME(lit) ([]() -> const InternedName& { static const InternedName bb_interned_name(lit); return bb_interned_name; }())
 
+static bool BuybackFullOrderOn()
+{
+    static const bool on = EnvOn("MTG_BUYBACK_FULL_ORDER"); // DEFAULT OFF until paired validation
+    return on;
+}
+
+static const std::pair<const char*, int> kBuybackFullOrder[] = {
+    {"Birds of Paradise", 3}, {"Memory Crystal", 4}, {"Semblance Anvil", 5},
+    {"Brainstorm", 6}, {"Sprout Swarm", 7}, {"Whispers of the Muse", 8},
+    {"Capsize", 9}, {"Spell Burst", 10},
+};
+
+static bool BuybackExtraDropUseful(const GameState& s)
+{
+    const Player& me = s.players[static_cast<std::size_t>(s.active_player_index)];
+    int lands_in_hand = 0;
+    for (const Card& c : me.hand) { lands_in_hand += c.IsLand() ? 1 : 0; }
+    const int drops_left = std::max(0, me.LandDropsAvailable() - me.lands_played_this_turn);
+    return lands_in_hand > drops_left;
+}
+
+int BuybackProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    if (!BuybackFullOrderOn()) { return DeckProvider::CastOrderRank(s, def); }
+    // Only these two switch. If every land in hand already has a legal drop, Sprawl can repay its cost
+    // immediately on an untapped host while another Exploration supplies no useful drop.
+    const bool exploration_first = BuybackExtraDropUseful(s);
+    if (def.card.m_name == "Exploration") { return exploration_first ? 1 : 2; }
+    if (def.card.m_name == "Utopia Sprawl") { return exploration_first ? 2 : 1; }
+    for (const auto& [name, rank] : kBuybackFullOrder)
+    { if (def.card.m_name == name) { return rank; } }
+    return 200 + DeckProvider::CastOrderRank(s, def);
+}
+
+bool BuybackProvider::CastOrderTotalByName() const { return BuybackFullOrderOn(); }
+bool BuybackProvider::OrderOpaqueCastsByRank() const { return BuybackFullOrderOn(); }
+
+const char* BuybackProvider::CastOrderTierName(int rank) const
+{
+    if (BuybackFullOrderOn())
+    {
+        if (rank == 1 || rank == 2) { return "Exploration / Utopia Sprawl (extra-drop condition)"; }
+        for (const auto& [name, slot] : kBuybackFullOrder)
+        { if (slot == rank) { return name; } }
+    }
+    return DeckProvider::CastOrderTierName(rank);
+}
+
 bool BuybackProvider::PostCombatCannotKillOptIn() const
 {
     // DEFAULT ON since 2026-12-13 (a deck VOUCH, checked card by card against Buyback.cod: Capsize bounces,
