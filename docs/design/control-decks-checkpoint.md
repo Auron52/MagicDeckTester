@@ -1881,3 +1881,9 @@ OPEN USER QUESTIONS (defaults in force)
   455/600 since 12-26. Interim, 150 complete triples: EE wins K8 57 / K12 56 / K16 58; by opponent Stompy 10/11/14,
   Merfolk 5/9/7, Cyclone 31/26/28, MBurn 11/10/9 (Cyclone favours K8, Stompy/Merfolk more K; all within noise).
   Cost work stays on prunes/re-prices (P0-P7), not on cutting K. Default: resume the K A/B to 600 when set10 frees the box.
+
+- **12-30 owed fix (land timing, held-up mana):** `DuelLandTimingFold` drops a shock's untapped entry when the tapped twin
+  makes the same OWN-TURN actions, so mana held up for the opponent's turn does not count (Cyclone: Steam Vents + Remand
+  or Brainstorm in hand enters tapped). Fix: keep pay when an instant-speed card in hand becomes castable before our next
+  untap only with the untapped land. Added to the set10 review checklist (look for Cyclone passing with Remand up and a
+  tapped shock). Goes in int13i with the review fixes.

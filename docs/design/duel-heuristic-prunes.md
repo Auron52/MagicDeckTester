@@ -393,7 +393,14 @@ What this changes, superseding the lines above where they conflict:
 * **USER on life as a reason to hold a land, verbatim:** *"Another reason not to play lands of course is life, but usually
   you can just let shocklands or equivalent enter tapped. Only the 1 fetch land damage is unavoidable if you want the
   mana."*
-  * Life is not a reason to skip a land drop. A shock land can enter tapped, and pay-2-or-tapped stays a searched choice.
+  * Life is not a reason to skip a land drop: a shock land can enter tapped.
+  * **Correction (USER, verbatim):** *"It shouldn't be making that decision directly. It should be choosing a plan and
+    letting it enter tapped if the plan doesn't require this mana."* That is already the duel land-timing model (USER
+    2026-12-05, `DuelLandTimingFold` in TurnSolver.cpp). The search chooses the plan, and a shock enters untapped (2
+    life paid) only when its tapped twin cannot make the same actions. Pay-or-tapped is never its own branch.
+    **Known gap:** mana held up for the opponent's turn is not counted as "needed". A Cyclone line that plays Steam Vents
+    and passes holding Remand or Brainstorm enters it tapped, so the counter cannot be cast. Fix owed: keep the untapped
+    entry when the hand holds an instant-speed card that only the untapped land makes castable before our next untap.
   * The only unavoidable cost is the fetch's 1 life, which the search's scoring sees.
   * So life only affects land ORDER, not the prune: against a burn clock, lands that cost no life come before fetches,
     alongside the basics-first fetch target ruling.
