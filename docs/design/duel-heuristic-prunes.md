@@ -182,3 +182,49 @@ its drop, with the exceptions the USER named (an opponent with hand disruption; 
 the deck; never for Treasure Hunt-style decks after the first turns). Conflict to resolve with the USER before
 adoption: the hard rule that "do nothing more" is always offered at every root covers the pure idle pass, and two of
 the three EE misplays were pure passes.
+
+## USER direction 2026-12-30: a mix of prunes, 8 worlds minimum, opponent-aware land-drop prunes
+
+The USER, verbatim: *"Yeah, I think we'll probably need to use a mix of heuristic prunes to cut performance and likely
+an occasional prune that cuts some options, but also reigns in weird behaviour. We don't want to rely on that too much,
+hence the 8 world minimum, but we may need to use it for some cases. Note that we'll need to be smarter with our prunes
+based on what the opponent has in hand and in deck. For example, we might make a heuristic for a deck where we prune not
+playing a land drop in a turn until you have 6 mana, I imagine land drop prunes will be common for a number of decks. We
+have to have logic to handle opponents that have effects out that benefit from us playing lands, like burgeoning out,
+against discard (like 8 Rack) where playing a land potentially opens other cards to being discarded or puts us in rack
+range, against Land Tax, against archive trap if we are cracking a fetch land, even against counterspell you may
+occasionally want to hold back a land so they play more warily. However, even these effects likely don't stop us from
+playing a land until the value is starting to taper off."*
+
+What this settles:
+* **K = 8 is the floor.** Cost comes from folds, re-prices and heuristic prunes, never from fewer worlds.
+* **Lossy prunes are a tool, used sparingly:** both for cost and to rein in odd behaviour (the land-tie derailments).
+  Each still needs data plus the USER's agreement (CLAUDE.md, 2026-12-22 prune rule).
+* **Prunes read the opponent:** its printed list (OpponentProfile), its visible board and what we know of its hand.
+
+Proposed generalisation of the EE land-drop prune (not built):
+* **A shared duel land-drop prune** in the duel provider layer. Each deck opts in and sets its own taper threshold
+  `T(deck)`: the mana count where an extra land stops paying. EE uses 6. Treasure Hunt-style decks never opt in past
+  their first turns.
+* **Below the threshold, the prune holds whatever the opponent has.** USER: "even these effects likely don't stop us from
+  playing a land until the value is starting to taper off". **Change owed to EE:** its exception (2) currently lifts
+  the prune from turn 1 against any deck with hand disruption. Under this ruling, it should apply only near the
+  threshold.
+* **Opponent land-punishers lower the threshold** to `T_punish(deck, opp) < T(deck)`, so the search gets the hold
+  choice earlier. They do not open it from turn 1. The punisher flags are new OpponentProfile fields, each keyed on
+  either the printed list or the visible board as noted:
+  * benefits from our land drops on board (Burgeoning; Landfall-for-opponent effects): visible.
+  * hand-size punishers (The Rack, Shrieking Affliction; 8 Rack): printed list. Holding a land keeps us out of Rack range.
+  * discard (Hymn, Duress-likes; the existing `hand_disruption`): printed list. Holding a land means more fodder and
+    protects the spells.
+  * Land Tax: visible (it triggers on us having more lands).
+  * Archive Trap: printed list, applied only to fetch cracks (a fetch's search turns it on). This is a fetch-crack
+    prune exception, not a land-drop one.
+  * counterspell decks: printed list. Holding a land as a bluff is the weakest case, so it only lowers `T` slightly or
+    not at all; the default is no adjustment.
+* **"Do nothing more" stays at every root** (hard rule). The prune drops no-land cast plans only, the P1 shape. P2
+  (dropping the pure idle pass) stays OFF.
+* **Validation:** a held-out duel A/B on the decks that opt in, a DPE / large-budget check that the removed lines are not
+  the best ones, and the USER's agreement for each deck's `T` and each punisher adjustment.
+* **Priority:** after the small set lands. The punisher cases mostly concern the new control decks (8 Rack, Discard
+  Land Destruction, Delver Counterspell). None of the small-set decks has a land-punisher in its list.
