@@ -464,3 +464,8 @@ turn."*
   counter deck raises the value of acting before its engine starts.
 * USER, verbatim: *"i.e. You often cannot count on running them out of counters. Usually this happens only when they are
   unlucky or the deck isn't focused on counterspells."*
+* USER, verbatim: *"Well Cyclone actually hardly runs any counters so it should try to force them there."* Cyclone's only
+  counter is 4 Remand (a tempo counter: the spell returns to hand, Cyclone draws). So against Cyclone, attrition (3) IS
+  a sound route: bait Remand with a lesser spell (or cast two spells in a turn) before the key one. The duel search
+  samples Cyclone's hidden hand from its deck, so it should find this when it values Remand being spent; agent reviews
+  of EE vs Cyclone check that EE does not lead with its most important spell into open Remand mana when a bait exists.
