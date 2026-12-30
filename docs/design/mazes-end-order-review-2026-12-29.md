@@ -2,11 +2,11 @@
 
 Deck: `decks/Maze's End/Maze's End.cod`. It has eight distinct nonland
 names. **USER-directed revision staged in `wip/maze-reviewed-order-20261229`;
-the payable-Summit guard builds and all three focused scenarios pass
-(69/69 assertions), but the paired pilot remains unvalidated.** In 300
-standard and 150 2HG pairs it was 13/12 and 4/3 faster/slower, with CPU
-ratios 1.268 and 1.204. Fifteen slower games need exact replay, and the CPU
-cost needs repair. The provider already owns the
+the Amulet-plus-Summit guard builds and all three focused scenarios pass
+(80/80 assertions), but the CPU cost and current-source integration remain
+open.** In 300 standard and 150 2HG pairs it was 13/12 and 4/3
+faster/slower, with CPU ratios 1.219 and 1.209. All 15 slower games
+recovered at exact depth 8. The provider already owns the
 Gate, tutor, Manabond, and Maze's End decisions; this proposal orders
 casts within a chosen plan and leaves those decisions to their existing
 searches.
@@ -112,4 +112,9 @@ standard / 150 2HG pilot seeds it retained 13 faster / 12 slower and
 4 faster / 3 slower games. Work was 1.148x / 1.160x the inherited arm;
 CPU was 1.219x / 1.209x. Two standard win turns swapped in opposite
 directions versus the prior guard, leaving the net win-turn change
-unchanged. Exact depth-8 replay of this revised slower set is pending.
+unchanged. All 15 revised slower games (12 standard, 3 2HG) were
+replayed as exact depth-8, unlimited-budget off/on pairs: all 15
+reached the same win turn, and five play traces were identical. The
+newly slower standard gi75 also recovered its turn-5 win. This remains
+an isolated, default-OFF trial until the CPU tradeoff and current-source
+integration are decided.
