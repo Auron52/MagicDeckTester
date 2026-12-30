@@ -1,0 +1,53 @@
+# Niv-Mizzet Combo: current reviewed order and open validation
+
+**Status (2026-12-30):** The USER reviewed the full cast sequence on
+2026-10-31, with Brainstorm first among the draws. `MTG_NIV_CAST_ORDER`
+enables it by default. The current-source paired check failed the slower-game
+gate, so the order needs diagnosis before this deck is called validated.
+This note records the existing order; it proposes no new positions.
+
+| Position | Cast or action | Timing |
+|---:|---|---|
+| Land | Play a land | The land and whether to hold the drop remain searched. A land may fund any later cast. |
+| 1 | Sol Ring | Its colourless mana can pay for Izzet Signet. |
+| 2 | Izzet Signet | Fixes blue and red for the combo. |
+| 3 | Niv-Mizzet, the Firemind / Niv-Mizzet, Parun | Name breaks the tie. Prefer either payoff before the later draw spells. |
+| 4 | Curiosity, when its host is a Niv | Attach after its selected host enters. Otherwise it is delayed to position 11. |
+| 5 | Tandem Lookout, when a Niv is present or earlier in the cast set | Soulbond partner remains selected by the current policy. Otherwise it is delayed to position 12. |
+| 6 | Brainstorm | First draw spell, per the USER's change. Its putbacks stay searched. |
+| 7 | Ponder | Look and reorder choices remain searched. |
+| 8 | Preordain | Scry choices remain searched. |
+| 9 | Gitaxian Probe | Life payment remains a separate payer choice. |
+| 10 | Remand attached to a draw cast | The rider ranks as the last draw. On a nondraw target it retains that cast's rank. |
+| 11–12 | Curiosity, then Tandem Lookout, without a Niv | Defer these when they cannot yet serve the combo. |
+| 13 | Generator Servant cast | Its later sacrifice for mana and haste is a separate action. |
+
+Firemind's tap-to-draw is a separate activation after relevant casts. Generator
+Servant's sacrifice is a payment/precast action, not its cast position. The
+Niv, Curiosity and Lookout main-1 classification is advisory in this deck;
+the two main phases are searched. A cantrip draw opens a new planning window.
+The current rank source is `NivMizzetComboProvider` in
+`src/ai/DecisionProviders.cpp`; the original review is in
+`docs/design/cast-order-draft-NivMizzetCombo-2026-10-31.md`.
+
+## Current paired check
+
+The frozen `mtg.ph4` comparison at shipped settings is in
+`build/scratch/niv-order-current/paired.*`, with per-game files in `games/`.
+The arms differ only in `MTG_NIV_CAST_ORDER`. In 1,000 standard pairs the
+order was 10 faster and 16 slower, net six turns slower. In 500 2HG pairs it
+was three faster and 14 slower, net 15 turns slower. An unwon game counts as
+max-turns plus one. The order therefore fails adoption despite being reviewed.
+
+The exact depth-8/unlimited replays already completed for standard index 98
+and 2HG index 97: both recover to ties (turn four and turn five respectively).
+The other 28 slower paired cases have not had exact replays. Their game indices
+are standard 129, 258, 297, 384, 389, 475, 665, 697, 703, 795, 815, 879,
+912, 938, 964; 2HG 53, 60, 125, 201, 203, 233, 319, 336, 372, 428, 452,
+486, 494. The 2HG index 97 shipped arm was unwon at max turn eight; its exact
+replay tied at turn five.
+
+The two exact pairs were very expensive (one 2HG order replay recorded over
+31 million CPU milliseconds). The next diagnostic step is a capped 4×/16×
+shipped-depth check of slower cases and turn traces of any persistent loss.
+Do not claim exact recovery for the remaining cases from the paired totals.

@@ -2,7 +2,7 @@
 
 **Status (2026-12-30):** Working index for current-list orders. Each linked document records its own review and validation state; only an explicit USER response marks a draft reviewed. A reviewed order still needs paired standard and 2HG validation. The December 30 replacements for Red Elementals, Treefolk, and Zombies cover abilities and the current list; use those for review.
 
-This index links 40 complete current-list drafts or reviewed orders. Active-agent and absent-tree decks remain deferred.
+This index links 42 complete current-list drafts or reviewed orders. Active-agent and absent-tree decks remain deferred.
 
 | Deck | Current nonland names | Full draft |
 |---|---:|---|
@@ -16,6 +16,7 @@ This index links 40 complete current-list drafts or reviewed orders. Active-agen
 | Creatureless Burn | 15 | [Open order](creatureless-burn-order-review-2026-12-29.md) |
 | Extra Turns | 13 | [Open order](cast-order-drafts-2026-11-09/Extra%20Turns.md) |
 | Firebreathing | 12 | [Open order](firebreathing-order-review-2026-12-29.md) |
+| Fluctuator | 6 | [Open order](fluctuator-order-current-validation-2026-12-29.md) |
 | Fungus | 13 | [Open order](fungus-order-review-2026-12-29.md) |
 | Galadriel | 3 | [Open order](galadriel-order-review-2026-12-29.md) |
 | Giants | 13 | [Open order](giants-order-review-2026-12-29.md) |
@@ -32,6 +33,7 @@ This index links 40 complete current-list drafts or reviewed orders. Active-agen
 | Merfolk Turns | 13 | [Open order](merfolk-turns-order-review-2026-12-29.md) |
 | Midrange Burn | 13 | [Open order](midrange-burn-order-review-2026-12-29.md) |
 | Minotaur | 12 | [Open order](minotaur-order-review-2026-12-29.md) |
+| Niv-Mizzet Combo | 12 | [Open order](niv-order-current-validation-2026-12-30.md) |
 | Modern Auras | 13 | [Open order](modern-auras-order-review-2026-12-29.md) |
 | Modern RW Burn | 12 | [Open order](modern-rw-burn-order-review-2026-12-29.md) |
 | Red Elementals | 12 | [Open order](red-elementals-order-review-2026-12-30.md) |
@@ -47,4 +49,4 @@ This index links 40 complete current-list drafts or reviewed orders. Active-agen
 | Worldfire | 13 | [Open order](worldfire-order-review-2026-12-29.md) |
 | Zombies | 13 | [Open order](zombies-order-review-2026-12-30.md) |
 
-The tracker at `logs/cast-order-rules/order-coverage-2026-12-29.tsv` records the implementation and validation stage separately. A current-name audit found no omitted main-deck names in these 39 linked drafts. It does not establish the order’s strategic quality or USER approval.
+The tracker at `logs/cast-order-rules/order-coverage-2026-12-29.tsv` records the implementation and validation stage separately. A current-name audit found no omitted main-deck names in the draft set audited on December 29. It does not establish the order’s strategic quality or USER approval.
