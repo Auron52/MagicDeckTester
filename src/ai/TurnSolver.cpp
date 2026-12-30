@@ -136619,27 +136619,32 @@ bool TurnSolver::LazySubdecisionStorageMatchesForTest(const GameState& state, bo
     const auto same = [&](const char* tag, const std::vector<Plan>& x, const std::vector<Plan>& y)
     {
         if (x.size() != y.size()) { return fail(tag, __LINE__, -1, static_cast<long long>(x.size()), static_cast<long long>(y.size())); }
-        std::unordered_map<int,int> forward, reverse;
+        std::unordered_map<int,int> forward[2], reverse[2];
         for (std::size_t i = 0; i < x.size(); ++i)
         {
-            const auto groups = [&](const char* reason, int mapped)
+            // Dig and drop-bounce labels are independently allocated per run.
+            // Preserve both partitions bijectively, including each zero label.
+            for (int field = 0; field < 2; ++field)
             {
-                fail(tag, __LINE__, static_cast<long long>(i), x[i].dig_group, y[i].dig_group);
-                std::fprintf(stderr, "[storage-oracle-group] phase=%s reason=%s index=%zu groups=%d/%d zero=%d/%d mapped=%d forward_size=%zu reverse_size=%zu materialised_bytes=%zu/%zu\n",
-                             phase, reason, i, x[i].dig_group, y[i].dig_group,
-                             x[i].dig_group == 0 ? 1 : 0, y[i].dig_group == 0 ? 1 : 0, mapped, forward.size(), reverse.size(), vector_price(x), vector_price(y));
-                std::fflush(stderr);
-                return false;
-            };
-            if ((x[i].dig_group == 0) != (y[i].dig_group == 0)) { return groups("zero/nonzero", 0); }
-            if (x[i].dig_group != 0)
-            {
-                const int mapped_forward = forward.emplace(x[i].dig_group,y[i].dig_group).first->second;
-                if (mapped_forward != y[i].dig_group) { return groups("forward-map-collision", mapped_forward); }
-                const int mapped_reverse = reverse.emplace(y[i].dig_group,x[i].dig_group).first->second;
-                if (mapped_reverse != x[i].dig_group) { return groups("reverse-map-collision", mapped_reverse); }
+                const int gx = field == 0 ? x[i].dig_group : x[i].bounce_group;
+                const int gy = field == 0 ? y[i].dig_group : y[i].bounce_group;
+                const auto groups = [&](const char* reason, int mapped)
+                {
+                    fail(tag, __LINE__, static_cast<long long>(i), gx, gy);
+                    std::fprintf(stderr, "[storage-oracle-group] phase=%s field=%s reason=%s index=%zu groups=%d/%d zero=%d/%d mapped=%d forward_size=%zu reverse_size=%zu materialised_bytes=%zu/%zu\n",
+                                 phase, field == 0 ? "dig" : "bounce", reason, i, gx, gy,
+                                 gx == 0 ? 1 : 0, gy == 0 ? 1 : 0, mapped, forward[field].size(), reverse[field].size(), vector_price(x), vector_price(y));
+                    std::fflush(stderr);
+                    return false;
+                };
+                if ((gx == 0) != (gy == 0)) { return groups("zero/nonzero", 0); }
+                if (gx == 0) { continue; }
+                const int mapped_forward = forward[field].emplace(gx, gy).first->second;
+                if (mapped_forward != gy) { return groups("forward-map-collision", mapped_forward); }
+                const int mapped_reverse = reverse[field].emplace(gy, gx).first->second;
+                if (mapped_reverse != gx) { return groups("reverse-map-collision", mapped_reverse); }
             }
-            Plan p = x[i]; p.dig_group = y[i].dig_group;
+            Plan p = x[i]; p.dig_group = y[i].dig_group; p.bounce_group = y[i].bounce_group;
             if (!(p == y[i]))
             {
                 fail(tag, __LINE__, static_cast<long long>(i));

@@ -155,6 +155,7 @@ TEST_CASE("Legend keep storage: live axes preserve eager choices, capacities, fo
     }
     SUBCASE("Raggadragga target inside a breakpoint continuation")
     {
+        s.deck_has_cast_target_trigger = true;
         continuation = std::make_unique<TurnSolver::BpContinuationScope>();
         LegendPut(s, "Raggadragga, Goreguts Boss");
         LegendPut(s, "Llanowar Elves"); LegendPut(s, "Arbor Elf");
@@ -183,6 +184,7 @@ TEST_CASE("Legend keep storage: live axes preserve eager choices, capacities, fo
     SUBCASE("Demon per-plan ordinal array")
     {
         s.deck_has_demon_triggers = true;
+        s.creature_died_this_turn = true;
         LegendPut(s, "Reaper from the Abyss");
         LegendPut(s, "Llanowar Elves"); LegendPut(s, "Arbor Elf");
         LegendPut(s, "Llanowar Elves", 1); LegendPut(s, "Arbor Elf", 1);
@@ -237,6 +239,7 @@ TEST_CASE("Legend keep storage: live axes preserve eager choices, capacities, fo
     SUBCASE("final legend turn fan")
     {
         LegendPut(s, "Melira, Sylvok Outcast");
+        LegendPut(s, "Aether Vial"); s.battlefield.back().charge_counters = 2;
         Action put = p.actions.front(); put.kind = Action::Kind::ActivateVial;
         p.actions.push_back(put);
         axis = [](const Plan& q) { return q.legend_keep_turn == 2; };
