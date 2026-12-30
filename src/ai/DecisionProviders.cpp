@@ -50181,7 +50181,7 @@ std::vector<int> DragonsProvider::CleanupDiscardCandidates(
 
 static bool GiantsFullOrderOn()
 {
-    static const bool on = EnvOn("MTG_GIANTS_FULL_ORDER"); // DEFAULT OFF during paired validation
+    static const bool on = EnvOn("MTG_GIANTS_FULL_ORDER", true); // DEFAULT ON after the 1000/500 paired gate
     return heurarm::Flag(heurarm::GIANTS_FULL_ORDER, on);
 }
 
