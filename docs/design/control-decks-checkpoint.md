@@ -1887,3 +1887,10 @@ OPEN USER QUESTIONS (defaults in force)
   or Brainstorm in hand enters tapped). Fix: keep pay when an instant-speed card in hand becomes castable before our next
   untap only with the untapped land. Added to the set10 review checklist (look for Cyclone passing with Remand up and a
   tapped shock). Goes in int13i with the review fixes.
+  - USER addition, verbatim: *"Actually if we are holding mana up and have a fetch we probably should not crack it until
+    we commit to casting the spell."* Fix scope:
+    * (a) A held fetch counts as held-up mana. The land-timing fold keeps the fetch uncracked, and the response window
+      cracks it only as part of paying for the instant (crack -> untapped basic, or shock with 2 life paid -> tap).
+      VERIFY FIRST that the response window's payment can crack a held fetch. If it cannot, that is the core of the fix.
+    * (b) The end-of-opponent's-turn crack (DuelRunner EOT crack, into a TAPPED land) runs only after our last chance
+      to cast the held instant that turn, e.g. an end-step Brainstorm. A crack before that cast must never strand it.
