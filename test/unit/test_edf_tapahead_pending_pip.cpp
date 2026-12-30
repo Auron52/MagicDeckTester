@@ -49,7 +49,7 @@ Card PhTp(const std::string& name, int number)
     return c;
 }
 
-GameState Board147(bool second_blue = false)
+GameState Board147(bool second_blue = false, const char* second_name = "Island")
 {
     EnsureCardsTp();
     GameState s;
@@ -79,16 +79,16 @@ GameState Board147(bool second_blue = false)
     const int brush = put("Brushland", 0);
     put("Wild Growth", brush);
     put("Kitchen", 0);
-    if (second_blue) { put("Yavimaya Coast", 0); }   // another {U} source: the pip stays covered
+    if (second_blue) { put(second_name, 0); }   // another {U} source: the pip stays covered
     put("Eldrazi Displacer", 0);
     s.players[0].lands_played_this_turn = 1;
     return s;
 }
 
 // Tap ahead for Cloud exactly as the executor does before its payment, then pay Cloud.
-bool CloudPaysAfterTapAhead(int arm, int* banked_blue, bool second_blue = false)
+bool CloudPaysAfterTapAhead(int arm, int* banked_blue, bool second_blue = false, const char* second_name = "Island")
 {
-    GameState s = Board147(second_blue);
+    GameState s = Board147(second_blue, second_name);
     const ManaCost cloud = CardDatabase::Instance().Lookup("Cloud of Faeries")->card.m_mana_cost;
     heurarm::t_arm[heurarm::TAPAHEAD_PENDING_PIP_AUTO] = static_cast<std::int8_t>(arm);
     EtbUntapTapAheadIntoFloat(s, 0, 2, ColoredPipReserveMask(cloud), &cloud, nullptr);
@@ -111,9 +111,9 @@ TEST_CASE("EDF: the untap tap-ahead banks the pending cast's own {U} in autonomo
     CHECK_FALSE(off);
 }
 
-// Only when nothing else covers the pip: with Yavimaya Coast also untapped (a second {U} source the
+// Only when nothing else covers the pip: with an Island also untapped (a second, painless {U} source the
 // autonomous tap-ahead leaves up), the lever changes nothing -- the demand model's commit stands and
-// Cloud still pays off the Coast.
+// Cloud still pays off the Island. (A PAINLAND is no free cover: see the MTG_TAPAHEAD_PAIN_COVER case below.)
 TEST_CASE("EDF: with the pip still covered elsewhere the tap-ahead commit is unchanged (MTG_TAPAHEAD_PENDING_PIP_AUTO)")
 {
     int blue_on = 0, blue_off = 0;
@@ -122,4 +122,24 @@ TEST_CASE("EDF: with the pip still covered elsewhere the tap-ahead commit is unc
     CHECK(blue_on == blue_off);
     CHECK(on);
     CHECK(off);
+}
+
+// MTG_TAPAHEAD_PAIN_COVER (ReservedColorsStillCovered): a painland's {U} is not free cover. With Yavimaya Coast as the
+// second blue source, the lever on commits Kitchen's banked unit to Cloud's {U} (the Coast's free {C} pays the {1});
+// with the painland counted as cover (=0) the demand model's {G} commit stands and Cloud's {U} comes off the Coast for a
+// life point. Cloud pays either way.
+TEST_CASE("EDF: a painland's {U} is no cover -- the tap-ahead commits the pending {U} (MTG_TAPAHEAD_PAIN_COVER)")
+{
+    int blue_cover = 0, blue_nocover = 0, blue_off = 0;
+    heurarm::t_arm[heurarm::TAPAHEAD_PAIN_COVER] = 0;
+    const bool pain_counts = CloudPaysAfterTapAhead(1, &blue_cover, /*second_blue=*/true, "Yavimaya Coast");
+    heurarm::t_arm[heurarm::TAPAHEAD_PAIN_COVER] = 1;
+    const bool pain_free = CloudPaysAfterTapAhead(1, &blue_nocover, /*second_blue=*/true, "Yavimaya Coast");
+    const bool auto_off = CloudPaysAfterTapAhead(0, &blue_off, /*second_blue=*/true, "Yavimaya Coast");
+    heurarm::t_arm[heurarm::TAPAHEAD_PAIN_COVER] = -1;
+    CHECK(blue_cover == blue_off);   // painland counted as cover: unchanged from the lever-off commit
+    CHECK(blue_nocover >= 1);        // not counted: Kitchen's unit is committed to the pip
+    CHECK(pain_counts);
+    CHECK(pain_free);
+    CHECK(auto_off);
 }

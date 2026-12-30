@@ -36,6 +36,10 @@
 #include <unordered_set>   // PoAnyOrderPays' searched (set, walk state) pairs
 #include <vector>
 
+// DIAGNOSTIC (MTG_LINE_PAYER_LIFE_STATS cost split): pain paid on the life release's own applied board (t_target),
+// as opposed to lifepay::t_pain, which every payment on any board bumps (probes on copies included).
+namespace lifepay { thread_local const GameState* t_target = nullptr; thread_local long long t_pain_real = 0; }
+
 // ---- NEEDS-BASED TAP ORDER (MTG_NEEDS_TAP_ORDER; NeedsTapOrderOn in EngineFlags.h) -------------
 //
 // USER 2026-10-05: *"It should be needs based ... improve our heuristics to reflect need (first hand
@@ -781,6 +785,8 @@ void TapSourceIntoFloat(GameState& state, int active, Permanent& p, const CardDe
         // Damage, not a payment: Gisela's half prevention / Elderscale's floor apply (dmgev::DamagePlayerNoEvents is
         // exactly ChangeNoEvents(-pain) on every deck without a damage replacement).
         else { dmgev::DamagePlayerNoEvents(state, active, pain); }
+        lifepay::t_pain += pain;   // the life release trigger
+        if (&state == lifepay::t_target) { lifepay::t_pain_real += pain; }
     }
     // Grove of the Burnwillows: the COLOURED tap ({R}/{G}) makes the opponent gain 1 (-> 1 damage
     // with Tainted Remedy out). A `col == Colorless` tap is the painless "{T}: Add {C}" mode --
@@ -1669,9 +1675,20 @@ static bool RestrictedMayHoldForAttack(const GameState& state, int active, const
 // it could not, and the phase ends with the float either way. Not for a line that casts a breakpoint opener
 // (g_line_opens_unseen: its continuation re-plans on the float), and not outside a line (nothing says what
 // the float is for). Energy is game-long; a coloured unit floated past the line is gone at the phase's end.
+//
+// AN ANY-COLOUR UNIT IS NO SPARE (MTG_PAINLESS_AURA_WILD_SPARE, PainlessAuraWildSpareOn; default ON). The spare test
+// asks that every unit the tap leaves over is spent on this payment's generic pips, so both realisations end with
+// the same float. A Trace of Abundance / Fertile Ground unit arrives as `wild`, and a wild unit never pays a pip
+// inside the payment (ConsumeFloating and ConsumeFloatingAny take typed mana only): it floats whichever mode the
+// land taps, so it is left out of the count. EDF census 7310019 gi18 T4: Living Wish {1}{G} off Brushland carrying
+// Wild Growth and Trace of Abundance read spare 2 against one generic pip and tapped {G} for 1 life; {C} + the
+// Wild Growth {G} pays the same two pips and the Trace unit floats in both. `relax` (the life release's hold,
+// lifepay::HoldOn, pain only): the {C} is taken even when a unit of the tap floats -- the two lines then differ in
+// one floating unit, and the release's identity test (the float masked only when it vanishes at the phase's end,
+// the rest of the plan realised identically) decides; outside the hold that is not an exact swap, so not taken.
 static Color PainlessAuraPipColor(const GameState& state, int active, const Permanent& p,
                                   const CardDefinition& def, Color needed, const int nd_left[7],
-                                  const ManaCost& cost_in)
+                                  const ManaCost& cost_in, bool relax = false)
 {
     const int ni = static_cast<int>(needed);
     if (ni < 0 || ni > 4 || !state.deck_has_land_aura) { return needed; }
@@ -1688,9 +1705,16 @@ static Color PainlessAuraPipColor(const GameState& state, int active, const Perm
     LandAuraAddToPoolOfLand(bonus, state, p);
     const int by_colour[5] = { bonus.white, bonus.blue, bonus.black, bonus.red, bonus.green };
     const int k = by_colour[ni];
-    if (k < nd_left[ni]) { return needed; }
-    const int spare = 1 + bonus.Total() - nd_left[ni];
+    const bool wild_spare = PainlessAuraWildSpareOn();
+    // Under the hold an any-colour unit may cover the pip too: the caller commits it to `needed` after the {C} tap
+    // (the wild cover after the {C} tap in the payer below; CR 106.1b, the colour is chosen as the ability resolves). Outside the hold the greedy
+    // never spends a wild unit on a pip, so there the realisations differ (a floating wild against a source left up),
+    // which only the release's identity test may judge.
+    if (k < nd_left[ni] && !(pain && relax && wild_spare && k + bonus.wild >= nd_left[ni])) { return needed; }
+    if (k < nd_left[ni]) { return Color::Colorless; }
+    const int spare = 1 + bonus.Total() - (wild_spare ? bonus.wild : 0) - nd_left[ni];
     if (nd_left[6] >= spare) { return Color::Colorless; }
+    if (pain && relax && wild_spare) { return Color::Colorless; }
     if (!energy || g_line_opens_unseen || g_line_unpaid_cost.ManaValue() < cost_in.ManaValue()) { return needed; }
     int later[5];
     LineOwedAfterOwnPips(later);
@@ -2514,6 +2538,14 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                 }
             }
             int best_i = -1, best_rank = 1 << 30, best_kind = 0;  // 1 direct, 2 filter-colour, 3 filter-{C}
+            // THE LIFE RELEASE'S HOLD (ManaPayment.h lifepay): under the hold the life a tap costs for THIS pip is the
+            // comparator's first key; outside it, lp_min records whether a painless candidate existed (the t_alt count).
+            const bool life_hold = lifepay::HoldOn();
+            int best_lp = 1 << 30, best_f_lp = 0, lp_min = 1 << 30;
+            // ...its third pass (lifepay::Pass2): on a generic pip, 0 = a painland's painless {C} or a {C}-only direct
+            // source, 1 = anything else; compared right after lp. cp_min0: an lp-0 candidate with cp 0 existed.
+            const bool life_p2 = life_hold && lifepay::Pass2();
+            int best_cp = 1, cp_min0 = 1;
             int best_dep = -1;   // depletion tiebreak: more counters tap FIRST (DepletionTapOrderEnabled)
             int best_hold = 1 << 30;   // provider hold value: LOWER taps first (ManaSourceHoldValue)
             // HUMAN-PLAY DEMAND TIEBREAK (MTG_HUMAN_TAP_DEMAND, default ON; =0 restores the
@@ -3045,13 +3077,59 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                 // tiers the body's hold value comes before needs (USER: colour flexibility "only
                 // as a needs-based tiebreak" among attackers). With both levers off every key is
                 // (0, 0, rank, 0) or (rank, 0, 0, 0) -> the historical rank comparator exactly.
+                // THE LIFE RELEASE'S HOLD (lifepay): 1 when this tap costs life for this pip. A painland's {C} mode pays a
+                // generic or {C} pip painlessly; Ancient Tomb (tap_self_damage_any_mode), City of Brass and a horizon land
+                // hurt for every pip; a fed filter's coloured mode carries its feed's pain. Armed boards (Prevent Damage's
+                // pain policy owns pain there) and Blood Sun's lost City ping read 0.
+                int lp = 0, lp_relax = -1;
+                if (kind == 1 && !state.dmg_events_armed && EffectiveTapSelfDamage(state, *def) > 0)
+                {
+                    if (def->params.tap_self_damage_any_mode || (!any && needed != Color::Colorless))
+                    {
+                        lp = 1;
+                        // A painland whose land Aura pays this pip taps its painless {C} (PainlessAuraPipColor; under the
+                        // hold, `relax`): lp 0 then. Outside the hold, a {C} only the hold would take still counts as a
+                        // painless alternative for t_alt (MTG_PAINLESS_AURA_WILD_SPARE).
+                        if (!def->params.tap_self_damage_any_mode && state.deck_has_land_aura && PainlessAuraWildSpareOn())
+                        {
+                            if (PainlessAuraPipColor(state, active, p, *def, needed, nd_left, cost_in, life_hold)
+                                == Color::Colorless)
+                            { lp = 0; }
+                            else if (!life_hold
+                                     && PainlessAuraPipColor(state, active, p, *def, needed, nd_left, cost_in, true)
+                                        == Color::Colorless)
+                            { lp_relax = 0; }
+                        }
+                    }
+                    else if (any)
+                    {
+                        bool has_c = false;
+                        if (PainlandCModeEnabled())
+                        { for (Color c : def->params.produces) { if (c == Color::Colorless) { has_c = true; break; } } }
+                        lp = has_c ? 0 : 1;
+                    }
+                }
+                else if (kind == 2 && !state.dmg_events_armed) { lp = filter_feed_painful(*def) ? 1 : 0; }
+                lp_min = std::min(lp_min, lp_relax >= 0 ? lp_relax : lp);
+                int cp = 1;
+                if (life_hold && any && kind == 1 && lp == 0 && !state.dmg_events_armed)
+                {
+                    if (EffectiveTapSelfDamage(state, *def) > 0) { cp = 0; }   // a painland on its {C}
+                    else
+                    {
+                        bool colour = false;
+                        for (Color c : def->params.produces) { if (c != Color::Colorless) { colour = true; break; } }
+                        if (!colour && !def->params.produces.empty()) { cp = 0; }   // {C} only
+                    }
+                    if (cp == 0) { cp_min0 = 0; }
+                }
                 if (nd_live && (kind == 2 || kind == 3) && rank >= 0 && rank < 60)
                 {
                     // Deferred (see best_f above): historical order among the filters themselves.
                     if (rank < best_f_rank
                         || (rank == best_f_rank
                             && (dep > best_f_dep || (dep == best_f_dep && sur > best_f_sur))))
-                    { best_f = i; best_f_kind = kind; best_f_rank = rank; best_f_dep = dep; best_f_sur = sur; }
+                    { best_f = i; best_f_kind = kind; best_f_rank = rank; best_f_dep = dep; best_f_sur = sur; best_f_lp = lp; }
                     if (kind == 2 && FeedFilterFirstOn() && rank < ff_rank) { ff_rank = rank; ff_i = i; }
                     if (nddbg)
                     { std::fprintf(stderr, "[nddbg]   filter %s kind=%d rank=%d dep=%d sur=%d (deferred)\n",
@@ -3429,12 +3507,14 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                 }
                 else                                     { key[0] = rank; key[1] = doomed ? -1 : hold; key[2] = harm; key[3] = 0; }
                 int cmp = 0;
+                if (life_hold) { cmp = (lp < best_lp) ? -1 : (lp > best_lp ? 1 : 0); }   // lifepay: painless first
+                if (life_p2 && cmp == 0) { cmp = (cp < best_cp) ? -1 : (cp > best_cp ? 1 : 0); }   // ...third pass: {C} first
                 for (int k = 0; k < 4 && cmp == 0; ++k) { cmp = (key[k] < best_key[k]) ? -1 : (key[k] > best_key[k] ? 1 : 0); }
                 const bool better = cmp < 0
                     || (cmp == 0 && (dep > best_dep || (dep == best_dep && sur > best_sur)));
                 if (better)
                 { best_rank = rank; best_i = i; best_kind = kind; best_dep = dep; best_sur = sur; best_hold = hold;
-                  for (int k = 0; k < 4; ++k) { best_key[k] = key[k]; } }
+                  best_lp = lp; best_cp = cp; for (int k = 0; k < 4; ++k) { best_key[k] = key[k]; } }
                 if (kind == 2 && FeedFilterFirstOn() && rank < ff_rank) { ff_rank = rank; ff_i = i; }
             }
             if (best_f >= 0)
@@ -3446,12 +3526,34 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                 // rank and it outranks a pain-banded direct source -- MTG_PAY_PAIN_LAST.)
                 const int fkey[4] = { 0, best_i >= 0 ? best_key[1] : 0, best_f_rank, best_i >= 0 ? best_key[3] : 0 };
                 int cmp = 0;
+                if (life_hold && best_i >= 0) { cmp = (best_f_lp < best_lp) ? -1 : (best_f_lp > best_lp ? 1 : 0); }   // lifepay
                 for (int k = 0; k < 4 && cmp == 0; ++k) { cmp = (fkey[k] < best_key[k]) ? -1 : (fkey[k] > best_key[k] ? 1 : 0); }
                 const bool better = best_i < 0 || cmp < 0
                     || (cmp == 0 && (best_f_dep > best_dep || (best_f_dep == best_dep && best_f_sur > best_sur)));
                 if (better)
                 { best_i = best_f; best_kind = best_f_kind; best_rank = best_f_rank; best_dep = best_f_dep;
-                  best_sur = best_f_sur; best_hold = 0; for (int k = 0; k < 4; ++k) { best_key[k] = fkey[k]; } }
+                  best_sur = best_f_sur; best_hold = 0; best_lp = best_f_lp; best_cp = 1; for (int k = 0; k < 4; ++k) { best_key[k] = fkey[k]; } }
+            }
+            // lifepay::t_p2sig: under the hold's first passes, a generic pip went to a painless coloured source while a
+            // painland's {C} or a {C}-only source could pay it -- the only pip at which the third pass picks differently.
+            if (life_hold && !life_p2 && any && best_i >= 0 && best_lp == 0 && best_cp != 0 && cp_min0 == 0) { ++lifepay::t_p2sig; }
+            // lifepay::t_alt: outside the hold, the pick cost life while a painless candidate for this pip existed -- the
+            // only pip at which the hold would pick differently (a re-apply under it can change the line).
+            if (!life_hold && best_i >= 0 && best_lp > lp_min)
+            {
+                ++lifepay::t_alt;
+                static const bool s_alt_trace = EnvOn("MTG_LIFE_ALT_TRACE");   // DIAGNOSTIC, default off
+                static std::atomic<int> s_alt_n{0};
+                if (s_alt_trace && s_alt_n.fetch_add(1) < 400)
+                {
+                    std::string up;
+                    for (const Permanent& q : state.battlefield)
+                    { if (q.controller_index == active && !q.tapped) { up += " " + q.card.m_name.str(); } }
+                    std::fprintf(stderr, "[alt] T%d tgt=%d needed=%d pick=%s lp=%d lp_min=%d cost={%s} untapped:%s\n",
+                                 state.turn_number, &state == lifepay::t_target ? 1 : 0, static_cast<int>(needed),
+                                 state.battlefield[best_i].card.m_name.str().c_str(), best_lp, lp_min,
+                                 cost_in.ToString().c_str(), up.c_str());
+                }
             }
             // MTG_PAY_DEPLETION_HOLD: a depletion land is about to win this pip over an alternative and the
             // held set is not known yet -> compute it now (dep_held), and if this very land is one the rest
@@ -3604,10 +3706,20 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                 const Color gen_pick = BurstPendingActColour(state, *bdef, prod, floating,
                                                              LineDemandAnyPipColor(state, prod, floating, prod[0]), &bp);
                 const Color pip_pick = any ? needed
-                    : PainlessAuraPipColor(state, active, bp, *bdef, needed, nd_left, cost_in);
+                    : PainlessAuraPipColor(state, active, bp, *bdef, needed, nd_left, cost_in, lifepay::HoldOn());
                 tap_source(bp, *bdef, any ? DripLandAnyPipColor(state, active, *bdef, gen_pick)
                                           : (pip_pick != needed ? pip_pick
                                                 : AuraLinePipColor(state, bp, *bdef, prod, needed, nd_left, cost_in)));
+                // THE HOLD'S WILD COVER (PainlessAuraPipColor, MTG_PAINLESS_AURA_WILD_SPARE): the painland tapped {C} and
+                // its any-colour Aura units pay this colour's still-owed pips -- commit them to `needed` now.
+                if (!any && pip_pick == Color::Colorless && needed != Color::Colorless && lifepay::HoldOn()
+                    && PainlessAuraWildSpareOn())
+                {
+                    const int ni = static_cast<int>(needed);
+                    const int have[5] = { floating.white, floating.blue, floating.black, floating.red, floating.green };
+                    const int owe = ni >= 0 && ni < 5 ? std::max(0, nd_left[ni] - have[ni]) : 0;
+                    for (int u = 0; u < owe && floating.wild > 0; ++u) { --floating.wild; floating.Add(needed, 1); }
+                }
                 return true;
             }
             if (best_kind == 3)
@@ -3912,6 +4024,10 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
     std::vector<Permanent> bf_pre_full;       // verify mode only (MTG_PAY_SNAP_VERIFY)
     if (g_pay_snap_verify) { bf_pre_full = state.battlefield; }
     const int life_pre = state.players[active].life;
+    // The life release's trigger (ManaPayment.h lifepay) goes back with the life: a rolled-back attempt paid nothing.
+    // Counters only (no payment reads them); play byte-identical, measured 2026-12-27 (1,200 games side by side).
+    const long long lp_pain_pre = lifepay::t_pain, lp_alt_pre = lifepay::t_alt, lp_real_pre = lifepay::t_pain_real;
+    auto lp_restore = [&] { lifepay::t_pain = lp_pain_pre; lifepay::t_alt = lp_alt_pre; lifepay::t_pain_real = lp_real_pre; };
     const int opp_pre = state.players[1 - active].life;
     const bool oll_pre = state.opponent_lost_life_this_turn;
     auto oll_pre_noncombat = NoncombatStateSnapshot(state);
@@ -4460,6 +4576,7 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
     RestorePayFields(state.battlefield, bf_pre);
     if (g_pay_snap_verify) { VerifyPaySnapRestore(state.battlefield, bf_pre_full, "once.greedy-fail"); }
     state.players[active].life = life_pre;
+    lp_restore();
     state.players[active].graveyard = gy_pre;
     state.players[1 - active].life     = opp_pre;
     state.opponent_lost_life_this_turn = oll_pre; oll_pre_noncombat.Restore(state);
@@ -4538,6 +4655,7 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                 {
                     RestorePayFields(state.battlefield, bf_pre);
                     state.players[active].life         = life_pre;
+                    lp_restore();
                     state.players[active].graveyard    = gy_pre;
                     state.players[1 - active].life     = opp_pre;
                     state.opponent_lost_life_this_turn = oll_pre; oll_pre_noncombat.Restore(state);
@@ -4587,6 +4705,7 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
         RestorePayFields(state.battlefield, bf_pre);
         if (g_pay_snap_verify) { VerifyPaySnapRestore(state.battlefield, bf_pre_full, "once.filter-retry"); }
         state.players[active].life  = life_pre;
+        lp_restore();
         state.players[active].graveyard = gy_pre;
         state.players[1 - active].life     = opp_pre;   // same drip rollback as above
         state.opponent_lost_life_this_turn = oll_pre; oll_pre_noncombat.Restore(state);
@@ -4612,6 +4731,7 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
     RestorePayFields(state.battlefield, bf_pre);
     if (g_pay_snap_verify) { VerifyPaySnapRestore(state.battlefield, bf_pre_full, "once.total-fail"); }
     state.players[active].life         = life_pre;
+    lp_restore();
     state.players[active].graveyard    = gy_pre;
     state.players[1 - active].life     = opp_pre;
     state.opponent_lost_life_this_turn = oll_pre; oll_pre_noncombat.Restore(state);
@@ -18945,6 +19065,8 @@ std::uint64_t PayContextDigest()
         | (g_snow_pay_strict ? 64u : 0u) | (g_hold_colorless_in_payment ? 128u : 0u) | (g_in_blink_loop ? 256u : 0u)
         | (g_tap_speculating ? 512u : 0u) | (g_pay_need_live ? 1024u : 0u) | (g_paysac_cracked ? 2048u : 0u));
     if (g_cycle_seed_paying) { mix(0x4359434C45534545ull); }
+    if (lifepay::HoldOn()) { mix(lifepay::NoBatch() ? 0x4C49464548504F4Dull : 0x4C49464548504F4Cull); }   // THE LIFE RELEASE'S HOLD (ManaPayment.h lifepay)
+    if (lifepay::Pass2()) { mix(0x4C49464550415332ull); }   // ...and its third pass
     if (t_pay_reserved_host > 0) { mix(0x5245534856484F53ull); mix(static_cast<std::uint32_t>(t_pay_reserved_host)); }
     if (g_dig_cont_demand != nullptr)   // MTG_DIG_FLOAT_HAND_DEMAND; unbound -> digest unchanged
     { mix(0xD16C0D3Dull); for (int i = 0; i < 5; ++i) { mix(static_cast<std::uint32_t>(g_dig_cont_demand[i])); } }

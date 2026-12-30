@@ -1297,6 +1297,12 @@ enum Slot : int
     CMC_BURN_ORDER,          // MTG_CMC_BURN_ORDER  CMC Burn: USER-approved nine-name order, including opaque Throes/Blast sets. DEFAULT ON after neutral 1000/500 paired check
     BURN_EIDOLON_LAST,       // MTG_BURN_EIDOLON_LAST  Burn: after an Eidolon cast, no further cast this turn. USER-approved 2026-12-29; default ON after 1000/500 paired check
     CG_CROP_ORDER,           // MTG_CG_CROP_ORDER  Creature Giving Q88-Q90: Scrying before Crop, Crop after watchers when payable, then a post-Crop continuation. DEFAULT ON after NC exact replay
+    LINE_PAYER_LIFE,          // MTG_LINE_PAYER_LIFE  the life release (TurnSolver.cpp): a plan whose payments cost life is re-paid with painless taps first, kept only when it realises the plan identically at more life and the rest of the turn does not miss what it spent. Default ON; =0 the payer's own payment. A slot so the play-change A/B pools both arms
+    LINE_PAYER_LIFE_ROLLOUT,  // MTG_LINE_PAYER_LIFE_ROLLOUT  the life release in beyond-horizon rollouts. DEFAULT OFF (the attack release's split); =1 releases there too
+    LINE_PAYER_LIFE_PASS2,    // MTG_LINE_PAYER_LIFE_PASS2  the life release's third held pass (TurnSolver.cpp): when the first two bought no life and the hold met a scaler-grown prepay decline or a generic pip paid by a painless coloured source while a painland's {C} (or a {C}-only source) could, re-pay with the decline skipped and the {C} first on generic pips. Default ON; =0 two passes
+    LINE_PAYER_LIFE_1V1_ONLY, // MTG_LINE_PAYER_LIFE_1V1_ONLY  the life release (and its held passes) only under 1v1 observable rules (GameState::triad_rules_observable; replace with the control-mode signal when 1v1 lands); goldfish pays the payer's own line. DEFAULT ON (USER 2026-12-29); =0 the release everywhere
+    PAINLESS_AURA_WILD_SPARE, // MTG_PAINLESS_AURA_WILD_SPARE  the painless-Aura-pip rule (ManaPayment.cpp PainlessAuraPipColor) no longer counts an any-colour Aura unit (Trace of Abundance, Fertile Ground) as a spare the payment's generic pips must absorb -- a wild unit never pays a pip inside the payment, so it floats in both realisations; and under the life release's hold a painland whose Aura pays the pip takes its {C} even when a unit floats (the release's identity test, float masked only when it vanishes, decides), the candidate reads lp 0 there, and outside the hold such a painful pick bumps lifepay::t_alt. EDF census 7310019 gi18 T4 (Living Wish off Brushland + Wild Growth + Trace). Default ON; =0 the previous rule
+    TAPAHEAD_PAIN_COVER,      // MTG_TAPAHEAD_PAIN_COVER  the ETB-untap tap-ahead's coverage test (ReservedColorsStillCovered) does not count a PAINFUL colour (a painland's coloured mode, City of Brass) as a source still covering the pending pip -- MTG_TAPAHEAD_ENERGY_COVER's twin with life in place of the {E}: a dual commits its banked unit to the pip and the painland's free {C} pays a generic one. EDF census 7310005 gi4 T3 (Cloud of Faeries / Peregrine Drake lines). Default ON; =0 -> a painful colour counts as cover
     COUNT
 };
 
@@ -2538,6 +2544,12 @@ inline const char* Name(int slot)
         "MTG_CMC_BURN_ORDER",
         "MTG_BURN_EIDOLON_LAST",
         "MTG_CG_CROP_ORDER",
+        "MTG_LINE_PAYER_LIFE",
+        "MTG_LINE_PAYER_LIFE_ROLLOUT",
+        "MTG_LINE_PAYER_LIFE_PASS2",
+        "MTG_LINE_PAYER_LIFE_1V1_ONLY",
+        "MTG_PAINLESS_AURA_WILD_SPARE",
+        "MTG_TAPAHEAD_PAIN_COVER",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

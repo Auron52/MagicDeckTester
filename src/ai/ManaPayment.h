@@ -703,6 +703,40 @@ inline bool HoldHere(const GameState& s) { return t_hold != nullptr && t_hold->b
 // `pay` makes the payment on the board it is given; a failed trial is rewound to the board as the payment found it.
 bool HoldPay(GameState& state, const std::function<bool(GameState&)>& pay);
 }   // namespace atkpay
+// ---- THE LIFE RELEASE'S HOLD (MTG_LINE_PAYER_LIFE; TurnSolver.cpp, "THE LIFE RELEASE") ----
+// The release re-applies a plan whose payments cost life (a painland's coloured mode, Ancient Tomb, City of Brass, a
+// horizon land, Thran Portal) with the hold armed on this thread: the payer's per-pip greedy (TapForCostDirect) ranks
+// every tap that costs life for THIS pip behind every tap that does not, in every band (a painless mana creature now
+// outranks a painland's coloured mode, and Ancient Tomb's {C}{C} hurts for a generic pip too). An ORDER, never a filter:
+// a pip only a painful source can pay is still paid, and the line payer's backtracker still repairs a cast the re-apply
+// strands. The release keeps the re-applied line only if it realises the plan identically at less life (TurnSolver.cpp).
+// Counters (this thread, never reset; the release reads deltas):
+//   t_pain -- life paid by unarmed mana taps (ManaPayment.cpp tap_source; a greedy attempt it rolls back takes its bumps of
+//             t_pain and t_alt back with the life);
+//   t_alt  -- greedy picks, outside the hold, where the chosen tap cost life while a painless candidate for the same pip
+//             existed. The hold changes the greedy's pick only at such a pip, so a line with none re-makes itself under
+//             the hold: the release skips the re-apply (MTG_LINE_PAYER_LIFE_ALWAYS=1, diagnostic, re-applies anyway).
+//             The joint solve (TapForCostBacktrack) bumps it too after a solve that cost life (SpellEffects.cpp).
+//   t_nobatch -- the release's second held pass: the whole-turn joint prepay (BatchPrepayMainCasts) declines, so the
+//             casts pay one at a time in the plan's order and a mana creature cast earlier in the line (or a scaled dork
+//             grown by it) can pay a later cast -- the payer's own per-cast route, never a new order.
+namespace lifepay
+{
+inline thread_local int t_hold = 0;
+inline thread_local int t_nobatch = 0;
+inline thread_local long long t_pain = 0;
+inline thread_local long long t_alt = 0;
+//   t_pass2 -- the release's third held pass (MTG_LINE_PAYER_LIFE_PASS2): the whole-turn prepay's scaler-grown decline is
+//             skipped (TurnSolver.cpp PP_SCALER_GROWN), and on a generic pip a painland's painless {C} or a {C}-only
+//             source ranks ahead of a painless coloured source (ManaPayment.cpp), keeping the colour for a later pip;
+//   t_p2sig -- bumped under the hold (passes 0 and 1) where the third pass would act: a scaler-grown decline, or a
+//             generic pip paid by a painless coloured source while such a {C} candidate existed.
+inline thread_local int t_pass2 = 0;
+inline thread_local long long t_p2sig = 0;
+inline bool HoldOn() { return t_hold > 0; }
+inline bool Pass2() { return t_pass2 > 0; }
+inline bool NoBatch() { return t_nobatch > 0; }
+}   // namespace lifepay
 // MTG_POST_APPLY_ORACLE (PostApplyOracle.h): manaoracle::RefinePayment on a recorded real payment, under the refine's
 // own scratch context. Diagnostic; copies only.
 namespace manaoracle { struct PayOption; }

@@ -29,12 +29,14 @@
 #include "WorkCounters.h"
 #include "SpellEffects.h"
 #include "../ai/TurnSolver.h"   // MidTurnStateKeyOfPayment for life-sensitive payer memo
+#include "../ai/ManaPayment.h"  // lifepay::HoldOn (the life release's minimum-pain solve)
 #include "MemBudget.h"
 #include "RouteTape.h"
 #include <bit>            // std::popcount -- portable replacement for __builtin_popcount (MSVC has no such builtin)
 #include <memory>         // std::unique_ptr (MTG_MANA_CACHE_VERIFY_TAPS)
 #include <map>           // MTG_TAP_DEPTH_TRACE board census
 #include <unordered_map>
+namespace lifepay { extern thread_local const GameState* t_target; extern thread_local long long t_pain_real; }   // ManaPayment.cpp (diagnostic)
 
 // core/WorkCounters.h: MTG_MUTE_NO_STORE (default ON; see the declaration).
 bool workctr::MuteNoStoreOn()
@@ -3930,15 +3932,33 @@ static bool AcfExactInfeasible(const std::vector<AcfSrc>& srcs, const ManaCost& 
 // Colourless pain (Ancient Tomb's {C}{C}) is not a coloured mode and is untouched, as is every armed
 // board (Prevent Damage's dmgev policy owns pain there, deliberate pain included).
 static thread_local bool g_bt_painless_pass = false;
+// THE LIFE RELEASE'S MINIMUM-PAIN SOLVE (lifepay::HoldOn, TurnSolver.cpp "THE LIFE RELEASE"). While the
+// release re-pays a line under its hold, the painless pass is widened into a minimum-pain search: the
+// sources in g_bt_pain_allow (battlefield-index bits) keep every mode inside the restricted pass, and
+// TapForCostBacktrackTop tries allow-sets in ascending total pain, so the first payable one costs the
+// least life any assignment can (an allowed source may still take its painless mode). Colourless-only
+// pain (Ancient Tomb) is withheld too under the hold. Payment-internal: no search branch is added, and
+// outside the hold (every ordinary payment) the mask is 0 and nothing here is read.
+static thread_local std::uint64_t g_bt_pain_allow = 0;
+// ...and its SIGNAL: set by a solve that reached the unrestricted pass with a painful source available (the painless
+// pass failed or was not applicable), i.e. a solve whose pain the minimum-pain solve might lower. A side output of the
+// solve, replayed by a mana-cache hit (ManaCacheEntry::pain_floor); TapForCostBacktrack's LifeSignal reads it.
+// FLOOR: the solve's pain is provably minimal when it equals this (-1 = no signal). With the painless pass failed, no
+// assignment is free, so the cheapest single painful tap bounds the minimum from below; with no painless pass run (or the
+// Tomb left unrestricted) the floor is 0. LifeSignal fires only when the solve paid MORE than the floor.
+static thread_local int g_bt_pain_floor = -1;
+static inline void BtPainAlt(int fl)
+{ g_bt_pain_floor = g_bt_pain_floor < 0 ? fl : std::min(g_bt_pain_floor, fl); }
 
 // What the painless pass allows of source `d`: 0 = unaffected, 1 = its painless {C} mode only,
 // 2 = nothing (skipped for the pass). Only a PLAIN source keeps a {C}-only shape; a painful source of
 // any other shape (none in cards.json today) is simply skipped by the pass -- conservative, because
 // the unrestricted pass behind it is complete.
 // `state`: Blood Sun's G5 -- City of Brass's triggered ping is gone under it, so it is a painless source there.
-static int BtPainlessMode(const GameState& state, const CardDefinition& d)
+static int BtPainlessMode(const GameState& state, const CardDefinition& d, int bf_idx)
 {
     if (!g_bt_painless_pass) { return 0; }
+    if (g_bt_pain_allow != 0 && bf_idx >= 0 && bf_idx < 64 && (g_bt_pain_allow & (1ull << bf_idx))) { return 0; }
     // Wild Pair B5: the EFFECTIVE damage (Gisela / Elderscale through the funnel; EffectiveTapSelfDamage exactly on
     // every deck without the damage-replacement stamp).
     const int self_dmg = dmgev::TapSelfDamageNow(state, state.active_player_index, d);
@@ -3953,7 +3973,7 @@ static int BtPainlessMode(const GameState& state, const CardDefinition& d)
     bool has_colour = false, has_c = false;
     for (Color c : d.params.produces)
     { if (c == Color::Colorless) { has_c = true; } else { has_colour = true; } }
-    if (!has_colour) { return 0; }   // colourless-only pain (Ancient Tomb): not a coloured mode
+    if (!has_colour) { return lifepay::HoldOn() ? 2 : 0; }   // colourless-only pain (Ancient Tomb): not a coloured mode (withheld under the life hold)
     const bool plain = !d.params.is_filter && !d.params.ramp_filter && !d.params.any_color_filter
                     && !d.params.domain_mana && !d.params.storage_land && !d.params.reflecting
                     && !d.params.mana_colors_of_graveyard_legends && !d.params.untap_creature_cost.has_value()
@@ -3962,6 +3982,45 @@ static int BtPainlessMode(const GameState& state, const CardDefinition& d)
     // The {C} mode is painless only as the painland model has it (PainlandCModeEnabled: activate()'s
     // `painless` branch) and only when the land does not hurt in every mode.
     return (plain && has_c && PainlandCModeEnabled() && !d.params.tap_self_damage_any_mode) ? 1 : 2;
+}
+
+// The untapped, unreserved painful mana sources of the controller, for g_bt_pain_floor: how many (capped at 2 unless the minimum damage is asked), and
+// whether one hurts in its colourless-only mode (Ancient Tomb -- the painless pass does not restrict it outside the hold).
+static int BtBoardPainSources(const GameState& state, std::uint64_t reserved_mask, bool* colourless_pain,
+                              int* min_dmg = nullptr)
+{
+    int k = 0;
+    const int active = state.active_player_index;
+    const int n = static_cast<int>(state.battlefield.size());
+    for (int i = 0; i < n && (k < 2 || min_dmg != nullptr); ++i)
+    {
+        const Permanent& p = state.battlefield[i];
+        if (p.controller_index != active || p.tapped || p.def_absent) { continue; }
+        if (i < 64 && (reserved_mask & (1ull << i))) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        const int dmg = d != nullptr ? dmgev::TapSelfDamageNow(state, active, *d) : 0;
+        if (dmg <= 0) { continue; }
+        if (min_dmg != nullptr) { *min_dmg = (k == 0) ? dmg : std::min(*min_dmg, dmg); }
+        ++k;
+        bool colour = false;
+        for (Color c : d->params.produces) { if (c != Color::Colorless) { colour = true; } }
+        if (!colour && colourless_pain != nullptr) { *colourless_pain = true; }
+    }
+    return k;
+}
+[[maybe_unused]] static bool BtBoardHasPainSource(const GameState& state, std::uint64_t reserved_mask)
+{
+    const int active = state.active_player_index;
+    const int n = static_cast<int>(state.battlefield.size());
+    for (int i = 0; i < n; ++i)
+    {
+        const Permanent& p = state.battlefield[i];
+        if (p.controller_index != active || p.tapped || p.def_absent) { continue; }
+        if (i < 64 && (reserved_mask & (1ull << i))) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && dmgev::TapSelfDamageNow(state, active, *d) > 0) { return true; }
+    }
+    return false;
 }
 
 // Does the controller have an untapped, unreserved source the painless pass would restrict? Only then
@@ -3979,7 +4038,8 @@ static bool BoardHasPainfulColourSource(const GameState& state, std::uint64_t re
         if (d == nullptr) { continue; }
         if (dmgev::TapSelfDamageNow(state, active, *d) <= 0   // G5 (Blood Sun) + Wild Pair B5 (Gisela/Elderscale), = BtPainlessMode
             && !(d->params.energy_per_colored_tap > 0 && PayEnergyLastOn())) { continue; }   // MTG_PAY_ENERGY_LAST
-        for (Color c : d->params.produces) { if (c != Color::Colorless) { return true; } }
+        // Under the life hold a colourless-only painful source (Ancient Tomb) is restricted too.
+        for (Color c : d->params.produces) { if (c != Color::Colorless || lifepay::HoldOn()) { return true; } }
     }
     return false;
 }
@@ -4069,7 +4129,7 @@ static bool TapFlowInfeasible(const GameState& state, const ManaCost& cost, bool
         // PAINLESS-FIRST PASS (see BtPainlessMode): the oracle prices exactly the sources the restricted
         // DFS may use, so a pass that cannot pay without pain is proven infeasible here in one flow
         // instead of by exhausting the restricted tree. 0 outside the pass -> unchanged.
-        const int pmode = BtPainlessMode(state, *def);
+        const int pmode = BtPainlessMode(state, *def, i);
         if (pmode == 2) { continue; }
         // SCALED MANA DORK (Priest of Titania / Elvish Archdruid): one tap bursts the live Elf
         // count into its ONE produces colour ({G}) -- per-permanent yield like a storage land.
@@ -5701,7 +5761,7 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
         // below with the other payment-legality strips). Definition-determined, like every filter
         // above, so the identical-sibling chain's "passed the same filters" premise still holds.
         // Constant 0 outside the pass.
-        const int pain_mode = BtPainlessMode(state, *def);
+        const int pain_mode = BtPainlessMode(state, *def, i);
         if (pain_mode == 2) { continue; }
 
         // Identical-sibling collapse (see the s_dup_of_buf block above): an untapped chain member was
@@ -6589,9 +6649,11 @@ static bool TapForCostBacktrackSolve(GameState& state, const ManaCost& cost, boo
     // without own death (dmgev::PaymentLethalTapPossible).
     if (!life_history_sensitive && dmgev::PaymentLethalTapPossible(state, state.active_player_index))
     { life_history_sensitive = true; }
+    bool painless_ran = false;
     if (fail_memo == nullptr && !g_bt_painless_pass && PayPainLastOn() && !state.dmg_events_armed
         && !g_bt_pay_with_pain && BoardHasPainfulColourSource(state, reserved_mask))
     {
+        painless_ran = true;
         struct PainlessPass
         {
             PainlessPass()  { g_bt_painless_pass = true; }
@@ -6600,7 +6662,70 @@ static bool TapForCostBacktrackSolve(GameState& state, const ManaCost& cost, boo
         if (TapForCostBacktrackWorker(state, cost, for_creature, floating, rp_colors, nullptr,
                                       out_leftover, tapped_mask, untapped_max, reserved_mask,
                                       out_full_pool, src_cands, nullptr, life_history_sensitive))
-        { return true; }
+        {
+            // The pass left the Tomb unrestricted (outside the hold): a payable assignment may have used its pain.
+            if (!lifepay::HoldOn())
+            {
+                bool cpain = false;
+                (void)BtBoardPainSources(state, reserved_mask, &cpain);
+                if (cpain) { BtPainAlt(0); }
+            }
+            return true;
+        }
+        // THE LIFE RELEASE'S MINIMUM-PAIN SOLVE (see g_bt_pain_allow): under the hold, before the
+        // unrestricted pass, allow the restricted sources back in ascending total pain. The first
+        // payable allow-set bounds the payment's pain by its sum, and every cheaper set has failed,
+        // so the solve returned costs the minimum life of any assignment. Bounded: at most 8
+        // restricted sources (255 sets); a larger board keeps the unrestricted pass alone.
+        if (lifepay::HoldOn())
+        {
+            int idx[8]; int dmg[8]; int n = 0; bool over = false;
+            const int active = state.active_player_index;
+            const int nb = static_cast<int>(state.battlefield.size());
+            for (int i = 0; i < nb && i < 64; ++i)
+            {
+                const Permanent& p = state.battlefield[i];
+                if (p.controller_index != active || p.tapped || p.def_absent) { continue; }
+                if (reserved_mask & (1ull << i)) { continue; }
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+                if (d == nullptr || BtPainlessMode(state, *d, i) == 0) { continue; }
+                if (n == 8) { over = true; break; }
+                idx[n] = i; dmg[n] = std::max(1, dmgev::TapSelfDamageNow(state, active, *d)); ++n;
+            }
+            if (!over && n > 0)
+            {
+                int order[255]; int sum[256]; int m = 0;
+                for (int mask = 1; mask < (1 << n); ++mask)
+                {
+                    int t = 0;
+                    for (int b = 0; b < n; ++b) { if (mask & (1 << b)) { t += dmg[b]; } }
+                    sum[mask] = t; order[m++] = mask;
+                }
+                std::stable_sort(order, order + m, [&](int a, int b)
+                    { return sum[a] != sum[b] ? sum[a] < sum[b] : std::popcount(static_cast<unsigned>(a)) < std::popcount(static_cast<unsigned>(b)); });
+                struct AllowReset { ~AllowReset() { g_bt_pain_allow = 0; } } _allow_reset;
+                for (int k = 0; k < m; ++k)
+                {
+                    std::uint64_t allow = 0;
+                    for (int b = 0; b < n; ++b) { if (order[k] & (1 << b)) { allow |= 1ull << idx[b]; } }
+                    g_bt_pain_allow = allow;
+                    if (TapForCostBacktrackWorker(state, cost, for_creature, floating, rp_colors, nullptr,
+                                                  out_leftover, tapped_mask, untapped_max, reserved_mask,
+                                                  out_full_pool, src_cands, nullptr, life_history_sensitive))
+                    { return true; }
+                }
+            }
+        }
+    }
+    // The unrestricted pass can take avoidable pain only if the painless pass did not run (any painful source then), or
+    // it ran and failed with two or more painful sources up (with one, the pain the pass could not avoid is that one's).
+    if (!g_bt_painless_pass && !state.dmg_events_armed && !lifepay::HoldOn())
+    {
+        bool cpain = false;
+        int min_dmg = 0;
+        const int k = BtBoardPainSources(state, reserved_mask, &cpain, &min_dmg);
+        if (k >= 1 && (!painless_ran || cpain)) { BtPainAlt(0); }
+        else if (k >= 2) { BtPainAlt(min_dmg); }
     }
     return TapForCostBacktrackWorker(state, cost, for_creature, floating, rp_colors, fail_memo,
                                      out_leftover, tapped_mask, untapped_max, reserved_mask,
@@ -6750,6 +6875,8 @@ struct ManaCacheEntry
     // entry (TapForCostBacktrack) to run the widened second pass -- so a hit must replay it exactly as it
     // replays the taps. See McFeedAltOn.
     bool                      feed_alt = false;
+    // The solve's g_bt_pain_floor side output (the life release's signal), replayed by a hit. Counter-only: no payment reads it.
+    int                       pain_floor = -1;
     // The payer's context (PayContextDigest) and the installed plan traits (CurrentPlanTraitsHash) when the
     // solve that filled the entry STARTED (read before the DFS, the same moment a lookup reads them). Set when
     // tier-2 overflow is on (a TIER-2 entry is served only under an identical pair -- see McT2CtxMatch) or under
@@ -6998,6 +7125,9 @@ inline bool ManaCacheKey(const GameState& state, const ManaCost& cost, bool for_
     // returns, so an arm's entries must not replay into the other arm's games. Folded only when ON, so
     // the =0 arm's keys are the historical ones bit for bit.
     if (PayPainLastOn()) { mix(h1, 0x5041494E4C415354ull); }
+    // ...and the life release's hold widens that pass into a minimum-pain solve (g_bt_pain_allow): a
+    // held solve must never replay into an ordinary payment, nor the reverse. Folded only under the hold.
+    if (lifepay::HoldOn()) { mix(h1, 0x4C49464548504F4Cull); }
     // Same rule, second offender (2026-09-05, batch-pool-contamination.md sightings 3-5): a drip
     // land's stored solution records the OBSERVED opponent-life delta -- tap_opponent_lifegain x
     // gamesetup::OpponentHeads(), a PER-JOB global -- so an entry stored under one job's heads
@@ -7629,6 +7759,27 @@ bool TapForCostBacktrack(GameState& state, const ManaCost& cost,
                          ManaPool* out_full_pool,
                          const std::vector<std::pair<int, const CardDefinition*>>* src_cands)
 {
+    // THE LIFE RELEASE'S SIGNAL (lifepay, ManaPayment.h): a joint solve that cost life outside the hold is a
+    // payment the release may re-pay at minimum pain (g_bt_pain_allow), so it bumps t_alt -- and t_pain when
+    // the solve's taps did not already count it (a cache hit replays the pain as one aggregate). Counters
+    // only: no payment reads them. A failed solve restores life, so a drop means a paid one.
+    struct LifeSignal
+    {
+        GameState& s; const int who; const int life0; const long long pain0; const int floor_saved;
+        explicit LifeSignal(GameState& st)
+            : s(st), who(st.active_player_index), life0(st.players[st.active_player_index].life), pain0(lifepay::t_pain),
+              floor_saved(g_bt_pain_floor) { g_bt_pain_floor = -1; }
+        ~LifeSignal()
+        {
+            const int fl = g_bt_pain_floor;
+            g_bt_pain_floor = floor_saved;
+            if (fl >= 0) { BtPainAlt(fl); }
+            const int drop = life0 - s.players[who].life;
+            if (drop <= 0 || fl < 0 || drop <= fl || lifepay::HoldOn() || s.dmg_events_armed) { return; }
+            ++lifepay::t_alt;
+            if (lifepay::t_pain == pain0) { lifepay::t_pain += drop; if (&s == lifepay::t_target) { lifepay::t_pain_real += drop; } }
+        }
+    } life_signal(state);
     if (g_bt_ramp_feed_branch)   // already the widened pass (no nesting today) -- just run it
     {
         return TapForCostBacktrackPass(state, cost, for_creature, floating, rp_colors, fail_memo,
@@ -8157,6 +8308,7 @@ static bool TapForCostBacktrackTop(GameState& state, const ManaCost& cost,
             if (e.drip_life > 0) { OpponentGainsLife(state, hit_active, e.drip_life); }
             // Painland tap damage, as the solve's aggregate (see the tap loop's note above).
             if (e.self_life > 0) { state.players[hit_active].life -= e.self_life; }
+            if (e.pain_floor >= 0) { BtPainAlt(e.pain_floor); }
             // Aether Hub {E}: same aggregate replay -- without it a cached coloured-Hub tap never
             // paid its energy, leaving the Hub an unmetered rainbow source on the hit world.
             // MTG_ENERGY_REFUND=0 also suppresses this half (one-binary isolation hatch).
@@ -8400,6 +8552,7 @@ static bool TapForCostBacktrackTop(GameState& state, const ManaCost& cost,
             // Painland self-damage: the observed active-life delta (taps are the only thing a solve
             // does to our life). Aggregate, because per-tap replay cannot see which MODE paid.
             e.self_life = mc_life_pre - state.players[active].life;
+            e.pain_floor = g_bt_pain_floor;
             // Aether Hub {E}: the observed energy delta, same aggregate argument.
             e.energy_spent = mc_energy_pre - state.players[active].energy_counters;
             for (int i = 0; i < n; ++i)
