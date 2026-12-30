@@ -3037,6 +3037,17 @@ static bool GenericWindowY(GameState& s, duelhook::PrioritySite& site)
     if (HumanSide* const hy = HumanResponder(rp); hy != nullptr && &s == rp->real && !duelhook::TurnOver()
         && site.window == duelhook::Window::AfterCast && site.spell != nullptr)
     { hy->NotePublic(s, "cast " + site.spell->source.m_name.str()); }
+    // nowindow diagnostic (MTG_DUEL_FETCH_RESP_TRACE, DEFAULT OFF, log only): every after-cast window on the real state,
+    // with the gates below -- a responder menu, the window bit in Y's mask, and whether the menu reads the public copy.
+    if (opresp::FetchResponseTraceOn() && rp != nullptr && &s == rp->real && site.window == duelhook::Window::AfterCast
+        && site.spell != nullptr)
+    {
+        std::fprintf(stderr, "[fetch-resp] window after-cast spell=%s carrier='%s' y_menu=%d owner=%d win_mask_aftercast=%d"
+                             " y_nc=%d turn_over=%d\n",
+                     site.spell->source.m_name.str().c_str(), site.spell->tutor_target.c_str(), rp->y_menu != nullptr ? 1 : 0,
+                     rp->owner != nullptr ? 1 : 0, (rp->win_mask & duelhook::WindowBit(site.window)) != 0 ? 1 : 0,
+                     rp->y_cfg != nullptr && rp->y_cfg->nc ? 1 : 0, duelhook::TurnOver() ? 1 : 0);
+    }
     const bool chain_copy = site.window == duelhook::Window::ChainCopy;   // the driver's menu: no provider needed
     if (rp == nullptr || &s != rp->real || (rp->y_menu == nullptr && !chain_copy) || rp->owner == nullptr) { return false; }
     if (duelhook::TurnOver()) { return false; }   // the game already ended in an earlier window
