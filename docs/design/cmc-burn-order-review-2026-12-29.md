@@ -100,3 +100,5 @@ order. The searched 2HG game also cast Throes after Calibrated Blast in
 main 1 and still won on turn 6. Replay traces and wins are under
 `build/scratch/reviewed-order-next/cmc-smoke-audit/`. These changes are
 the intended delivery of the reviewed order, with no outcome regression.
+After landing on the shared branch, the current-source focused test also
+passed 1 case / 24 assertions.

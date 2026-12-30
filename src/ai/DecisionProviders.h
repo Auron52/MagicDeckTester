@@ -2078,6 +2078,10 @@ public:
     // post-combat options; main 1 stays fully searched.
     bool RestrictsMain2Casts() const override;
     bool Main2CastAllowed(const GameState& s, const Action& a) const override;
+    // Once Eidolon resolves, it is the turn's last cast across both mains.
+    // A main-1 Eidolon remains legal when nothing follows it this turn.
+    bool RestrictsCollectedActions() const override;
+    bool CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const override;
 };
 
 // Creatureless Burn routes through BurnProvider because it plays Searing Blaze.

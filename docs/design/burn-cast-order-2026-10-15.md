@@ -98,13 +98,44 @@ Blood cannot kill alone, else Searing Blaze > Searing Blood} > Skullcrack > Ligh
 ON PENDING THE USER (see "Defaults"). (The first A/B's `o1b` / `o123b` measured the UNCONDITIONAL form; the
 conditional form is `...c` in the follow-up.)
 
-### Not built: Eidolon last across BOTH mains (an option for the USER)
+### Eidolon last across both mains (`MTG_BURN_EIDOLON_LAST`)
 
-"Eidolon is the turn's last cast" holds within each main (rank 40). Across mains, an Eidolon cast in main
-1 still pings a main-2 Light Up (draft scenario s2a: Eidolon main 1, Light Up main 2 for {R} -> 2 to us).
-Restricting Eidolon to main 2 would make it the turn's last cast exactly and looks sound in a goldfish (no
-haste, no prowess, the opponent casts nothing, main 2's mana is main 1's), but the USER did not ask for a
-main-1 restriction, so it is reported as an option, not built.
+The USER approved implementing and measuring a turn-wide last-cast rule on
+2026-12-29. An initial trial forced Eidolon into main 2 and delayed a
+payable turn-2 Eidolon until turn 4 in a 2HG game. The revised rule permits
+Eidolon as the last cast of main 1 when nothing follows it. After it
+resolves, the provider excludes later casts in either main, including a
+Light Up continuation. This makes the reviewed last position hold across
+both mains without moving an otherwise final main-1 Eidolon. The isolated
+held-out 1,000-standard / 500-2HG paired check found 0 slower games and 1
+faster 2HG game; the current-source validation is recorded below.
+
+On the 2026-12-30 shared-source base, the same held-out manifest produced
+0 faster / 0 slower win turns in 1,000 standard games and 1 faster / 0
+slower in 500 2HG games. Twenty-seven standard and eighteen 2HG games
+changed play at the same win turn. Search work fell 1.7% standard and
+2.8% 2HG; CPU fell 1.7% and 3.9%. The faster 2HG game (gi 88) won on
+turn 6 rather than turn 7; its order-on trace cast a turn-3 main-1
+Eidolon, while order-off waited until turn 5. The paired manifest,
+per-game results, and replay are under
+`build/scratch/reviewed-order-next/burn-eidolon-full/` and
+`build/scratch/reviewed-order-next/burn-eidolon-gi88/`. No slower game
+needs an exact-budget recovery check.
+The current-source focused test passed 1 case / 44 assertions, including
+the main-1 final cast and the later main-2 action filter.
+
+The Burn-scoped smoke check changed only Burn's four keys; all four
+Creatureless Burn keys matched. Searched depth 3, depth 5, and 2HG had
+zero faster and zero slower wins, with 19 same-turn play changes. At
+depth 0, three games won one turn earlier and two one turn later; the
+mean improved from 4.4510 to 4.4500. In both slower depth-0 games, the
+old line cast Eidolon in main 1 and Light Up in main 2 on turn 3; the
+new line obeys the approved turn-wide last-cast rule and waits to cast
+Light Up. Exact order-off/on replays reproduced the committed and new
+per-game digests for all 19 searched play changes and all five depth-0
+outcome changes. Every first difference was a Light Up omitted after
+Eidolon or a different main-1 choice that avoided that conflict. Traces
+are under `build/scratch/reviewed-order-next/burn-smoke-audit/`.
 
 ## Part 2 -- the main-2 rule (`MTG_BURN_M2_RULE`, `MTG_BURN_M2_NARROW`)
 

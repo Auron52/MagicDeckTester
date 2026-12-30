@@ -19957,6 +19957,11 @@ static bool BurnM2NarrowEnabled()
     static const bool on = EnvOn("MTG_BURN_M2_NARROW");   // DEFAULT OFF (USER question); =1 enables
     return heurarm::Flag(heurarm::BURN_M2_NARROW, on);
 }
+static bool BurnEidolonLastEnabled()
+{
+    static const bool on = EnvOn("MTG_BURN_EIDOLON_LAST", true);  // USER-approved; 1000/500 pairs: 0 slower, 1 faster
+    return heurarm::Flag(heurarm::BURN_EIDOLON_LAST, on);
+}
 // MTG_BURN_BLOOD_FIRST -- a PROPOSED amendment to the USER's order (a USER question): Searing Blood
 // before Searing Blaze WHEN BLOOD ALONE CANNOT KILL its target (BurnProvider::CastOrderActionRank);
 // otherwise, and with no opposing creature, the USER's list verbatim. DEFAULT ON PENDING THE USER: the
@@ -19981,8 +19986,8 @@ static bool BurnBloodFirstEnabled()
 //            target -- see BurnProvider::CastOrderActionRank.
 //   30       SPECTACLE (Light Up the Stage): after every burn spell (spectacle {R}, CR 702.137a) and every
 //            creature (it pumps Swiftspear), before Eidolon (it is MV 3 and would be pinged).
-//   40       ON-CAST SELF-DAMAGE (Eidolon of the Great Revel): the main's last cast -- "Whenever a player
-//            casts a spell with mana value 3 or less ... deals 2 damage to that player".
+//   40       ON-CAST SELF-DAMAGE (Eidolon of the Great Revel): last in its main; the approved
+//            turn-wide filter makes it the turn's last cast. Later MV<=3 spells would ping us.
 //   100 + generic  anything the order does not name (a future card): after every named one.
 // Checked in this order, so Eidolon (a creature) and Light Up (a draw spell) take their own tiers.
 static int BurnOrderRankOf(const CardDefinition& def)
@@ -20014,7 +20019,9 @@ const char* BurnProvider::CastOrderTierName(int rank) const
                                : "BURN (USER order; mana value, then name; Shard Volley joins)";
     }
     if (rank == 30)              { return "SPECTACLE (Light Up the Stage): after the burn ({R}) and the creatures"; }
-    if (rank == 40)              { return "ON-CAST SELF-DAMAGE (Eidolon): the main's last cast"; }
+    if (rank == 40)              { return BurnEidolonLastEnabled()
+                                        ? "ON-CAST SELF-DAMAGE (Eidolon): the turn's last cast"
+                                        : "ON-CAST SELF-DAMAGE (Eidolon): the main's last cast"; }
     if (rank >= 100)             { return "UNNAMED CARD: generic rank + 100"; }
     return nullptr;
 }
@@ -20145,6 +20152,22 @@ bool BurnProvider::LandDropAfterDrawEngine(const GameState& s, int controller) c
 bool BurnProvider::HeldDropOpensDrawContinuation() const { return BurnOrderEnabled(); }
 
 bool BurnProvider::RestrictsMain2Casts() const { return BurnM2RuleEnabled(); }
+
+bool BurnProvider::RestrictsCollectedActions() const { return BurnEidolonLastEnabled(); }
+
+bool BurnProvider::CollectedActionAllowed(const GameState& s, const Action& a, bool) const
+{
+    if (!BurnEidolonLastEnabled() || a.kind != Action::Kind::CastFromHand) { return true; }
+    // A main-1 Eidolon remains payable when it is already the turn's final
+    // cast. Once one resolves, exclude later casts in either main, including
+    // a Light Up continuation. Within a plan its rank puts it last.
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index == s.active_player_index && p.entered_this_turn
+            && p.card.m_name == "Eidolon of the Great Revel") { return false; }
+    }
+    return true;
+}
 
 // THE USER'S MAIN-2 RULE. Allowed in the post-combat main:
 //   * Light Up the Stage (stages_cards) -- spectacle {R} after combat damage;
