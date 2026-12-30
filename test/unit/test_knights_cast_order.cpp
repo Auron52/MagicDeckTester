@@ -43,8 +43,11 @@ TEST_CASE("Knights: Contender follows the first selected Knight and Worthy Knigh
 {
     FullOrderArm arm;
     const KnightsProvider provider;
+    const WhiteKnightsProvider white_provider;
     GameState s;
     s.active_player_index = 0;
+    CHECK(provider.LandDropCastOrderRank() == 0);
+    CHECK(white_provider.LandDropCastOrderRank() == -1);
 
     std::vector<Action> actions = {
         KnightCast("Worthy Knight"), KnightCast("Venerable Knight"),

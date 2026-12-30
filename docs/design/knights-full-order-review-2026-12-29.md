@@ -1,10 +1,12 @@
 # Knights: complete current-list cast-order proposal
 
 **Status (2026-12-30):** USER approved the full order with one conditional
-Acclaimed Contender position; implementation and validation pending. The current `MTG_KNIGHTS_ORDER` is
+Acclaimed Contender position; the default-off implementation has passed
+the paired game gate, with the focused conditional-position test pending.
+The current `MTG_KNIGHTS_ORDER` is
 USER-reviewed and default ON, but eight different creatures still tie at
 rank 10. This proposal gives every distinct main-deck card its own row.
-No amendment is enabled or validated yet.
+The amendment is not enabled by default yet.
 
 The current main deck has 11 distinct nonland cards. The deck is
 single-main, so every action below happens before combat. Aether Vial
@@ -44,3 +46,14 @@ shared `VialProvider` while implementing the unique ranks.
 ## Current-list name audit (2026-12-29)
 
 The current main-deck land names covered by the land-drop row are **Plains**, **Unclaimed Territory**, **Secluded Courtyard**, **Tournament Grounds**. The land drop and each land activation remain separate actions under the existing deck rules.
+
+## Current-source paired gate, 2026-12-30
+
+The default-off `MTG_KNIGHTS_FULL_ORDER` arm tied all win turns in
+1,000 standard and 500 2HG paired games. Play digests changed in 280
+standard and 165 2HG games. Standard work units were 938,336 before
+versus 941,415 reviewed; 2HG units were 1,771,988 versus 1,770,702.
+The full-order arm is visibly exercised without a slower paired game.
+The focused test for Contender's selected-cast position and the final
+default-on adoption remain pending. Artifacts:
+`/workspaces/MagicDeckTester/build/scratch/knights-full-order-20261230/`.
