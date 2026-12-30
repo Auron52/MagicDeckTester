@@ -6,9 +6,10 @@ slots, late Visions, Crab-before-land preference, held-fetch timing, and
 searched Fractured Sanity cycling. It also offers Oboro self-bounce with a
 land in hand, retaining the early landfall line. It is not yet validated or
 adopted. The focused order and cycle-to-Visions tests passed (48/48
-assertions). The first 300-standard / 150-2HG paired pilot improved net
-win turns but had 12 slower games and used 62% / 37% more CPU; exact
-replays and CPU work are pending.
+assertions). The filtered 300-standard / 150-2HG paired pilot improved net
+win turns but had 12 slower games and used 47% / 33% more work; nine
+slower pairs recovered at exact depth 8, while three pairs were not
+completed because the full-order cost already blocks adoption.
 The CPU diagnosis can set `MTG_MILL_REVIEWED_PARTS` in a separate process:
 bit 1 is the cast ranks, bit 2 the Crab/land and Oboro timing, and bit 4 searched
 Fractured Sanity cycling. The default value 7 retains the complete
@@ -113,5 +114,37 @@ inherited arm the filtered full order remains 29 faster / 9 slower
 standard and 10 faster / 3 slower 2HG. Its total work remains 1.472x /
 1.327x the inherited arm, so the larger cycling cost is unresolved.
 The old 24-job exact replay was stopped after five jobs when the
-filter was introduced; a new exact replay will use any slower seeds
-from the retained full-order version.
+filter was introduced. The filtered full-window arm's replacement
+24-job exact replay completed 20 jobs (nine off/on pairs) without a
+persistent slower pair. Four exceptionally expensive jobs were stopped
+and kept resumable. The full-window arm's 1.472x / 1.327x work ratios
+already block its adoption.
+
+### Narrower cycling window diagnosis
+
+The cycle seed is needed to put an already-held Fractured Sanity cycle
+before an already-held Visions cast. When either card is absent, the
+in-window legacy cycle policy can run without reversing those two
+actions. A diagnostic prototype searched the cycle only while both cards
+were held and attempted to restore the legacy policy outside that window.
+This tested the highest-priority cycle-before-Visions relation, but the
+approved table also puts cycling before Surgical and Tasha. The prototype
+would need that relation checked before it could represent the complete
+order.
+
+In a first 50-standard / 50-2HG paired probe, the narrower window used
+1.153x / 1.451x the inherited work, versus 1.556x / 1.442x for the
+filtered full-window arm on the same seeds. Standard improved three
+total turns versus inherited, but gave back five of the full-window
+arm's eight-turn gain; 2HG remained one turn slower than inherited.
+This window did not solve the 2HG cost or the shipped-setting loss.
+Its focused test also found a Visions-only plan still cycled Fractured
+Sanity after the Visions cast despite the attempted pre-cast window
+freeze. The prototype was discarded; no dynamic-window code is in this
+branch. The 2HG loss (gi40) first
+diverges at turn two: the inherited line plays Darkslick Shores, while
+the reviewed trial plays Oboro and bounces it after using the land
+drop. It repeats that bounce on turn three, delaying the mana and draw
+sequence. The full-window arm also loses that seed at shipped settings;
+its exact-depth order job was one of the four expensive jobs stopped
+for the CPU diagnosis.
