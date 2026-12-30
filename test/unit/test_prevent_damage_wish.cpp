@@ -475,7 +475,7 @@ TEST_CASE("PD beseech B3: an Ancient Tomb joins -- unless we already hold one")
     CHECK(Beseech(t) == std::vector<std::string>{ "Tamanoa", kDinaW, "Rolling Earthquake", "Ancient Tomb" });
 }
 
-TEST_CASE("PD cast order: the USER's order -- Tamanoa + Zenith, other creatures, Rhox, Spellshock, spells, finishers")
+TEST_CASE("PD cast order: the USER's order -- Tamanoa, Zenith, other creatures, Rhox, Spellshock, spells, finishers")
 {
     EnsureCardsPdw();
     const PreventDamageProvider pd;
@@ -490,7 +490,8 @@ TEST_CASE("PD cast order: the USER's order -- Tamanoa + Zenith, other creatures,
                                              "Rolling Earthquake", "Pyrohemia" };
     for (std::size_t i = 1; i < order.size(); ++i)
     { CHECK_MESSAGE(rank(order[i - 1]) < rank(order[i]), order[i - 1], " before ", order[i]); }
-    CHECK(rank("Green Sun's Zenith") == rank("Tamanoa"));
+    CHECK(rank("Tamanoa") < rank("Green Sun's Zenith"));
+    CHECK(rank("Green Sun's Zenith") < rank(kVitoW));
     CHECK(rank("Purity") == rank("Tamanoa"));
     CHECK(rank(kVitoW) == rank(kDinaW));
     CHECK(rank("Bilbo, Birthday Celebrant") == rank(kRhoxW));
