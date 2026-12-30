@@ -150,8 +150,20 @@ binary used fresh seeds and again varied only `MTG_MAZE_REVIEWED_ORDER`.
 | Standard | 41 / 34 | -15 | 31,254,539 → 36,191,690 (1.158x) | 3,055,984 → 4,101,080 (1.342x) |
 | 2HG | 22 / 14 | -10 | 14,624,294 → 16,903,014 (1.156x) | 1,412,910 → 1,728,691 (1.223x) |
 
-The win-turn aggregate clears the per-format net-improvement bar. All
-48 slower seeds (34 standard, 14 2HG) are under exact depth-8 replay;
-their recovery and the CPU tradeoff remain open. The unit build was
-paused after preserving its completed objects so the held-out run and
-exact replays could use the full-core lane first.
+The win-turn aggregate clears the per-format net-improvement bar, but
+the exact depth-8, unlimited-budget replay does **not** clear the
+per-game recovery bar. Of the 48 slower seeds (34 standard, 14 2HG),
+46 recovered the original win turn and two remained one turn slower:
+standard gi596 (T5 to T6) and 2HG gi338 (T4 to T5). Keep the order
+default OFF. Standard gi596 first diverges on turn two: the old line
+plays Boros Guildgate then casts Amulet, while the reviewed-order line
+casts Amulet then plays Gateway Plaza. Forcing Boros as the turn-two
+land still gives a T6 win: the reviewed-order line then casts Sylvan
+Scrying on turn three where the old line casts Burgeoning. The 2HG
+gi338 line first diverges on turn three: the old line plays Gateway
+Plaza then casts Guild Summit; the reviewed-order line plays Azorius
+Guildgate, casts Summit, then casts Scrying. Both deviations are
+search selections from legal plans, so neither a cast-order nor a
+land-pick unprune repaired gi596. The CPU increase also remains open.
+The unit build was paused after preserving its completed objects so
+the exact replays could use the full-core lane first.
