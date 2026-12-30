@@ -1232,6 +1232,8 @@ enum Slot : int
     DECKED_IS_DEATH,          // MTG_DECKED_IS_DEATH  dr-horizon (logs/duel/dr-horizon.md): a rollout handed a line that already lost us the game by a draw from an EMPTY library (GameState::player_lost_on_draw) publishes kOwnDeath -- the own-death reading every other self-loss at that loop head gets -- instead of kInvalid, which nck::SurvivalTurn read as "alive at the cap" (max_turns + 1, the BEST survival). A correctness fix, own_death_live boards only (every duel side). DEFAULT ON; =0 restores kInvalid
     FS_SPARE_INSTANT_TIE,     // MTG_FS_SPARE_INSTANT_TIE  tiefix (logs/duel/tiefix.md; S9__Stompy__MBurn__01 r4 A, two Worldly Tutors for one Craterhoof on the NC-K AGREEMENT path): at a duel side's FSLineWin pass root (decision root only), an in-horizon win whose root plan casts an instant is HELD while the later plans that are its plan minus one or more instant casts (nck::SpareInstantKeysOf) are scored, and such a plan takes an equal win turn (ranked after the dropped-cast and progress keys). The vote's MTG_NCK_SPARE_INSTANT_TIE at the single search. ORDER among exact ties only. DEFAULT ON; =0 -> the old early end
     SWL_SPARE_INSTANT_TIE,    // MTG_SWL_SPARE_INSTANT_TIE  tiefix (S9__EE__MBurn__01 r2 B main 2, Fireblast for both Mountains on a flat no-win tie): at a duel side's SolveWithLookahead ROOT (main 2, the K = 1 fallback; never a rollout), between candidates equal on every scored key (win turn, own death, graded leaf, life twin, dropped cast) the one whose plan is the other's plus one or more instant casts ranks second, ahead of plan.value. ORDER among exact ties only. DEFAULT ON; =0 -> plan.value decides
+    DUEL_FC_ADD_BLIND,        // MTG_DUEL_FC_ADD_BLIND  addcf-bound (logs/duel/addcf-bound.md): a SOUND FOLD of the addition counterfactual (MTG_DUEL_FC_ADD_CF) -- an added permanent the forecast side provably cannot see (its projection is vanilla and duel_add_inert, and the forecast side's whole list is on the reviewed blind list with no type-static source on its board: duel::FcAddInert / FcAddBlindPremise) is dropped from the set, so it reads the game it would read without it (the plain forecast when nothing else is in the set). DEFAULT ON; =0 -> every eligible addition replayed (the identity check's control arm). Read on the SEARCHING side's thread
+    DUEL_FC_ADD_CF_CHARGE,    // MTG_DUEL_FC_ADD_CF_CHARGE  addcf-bound: a RE-PRICE (inert at an unlimited budget) -- a lookahead read of a counterfactual whose set holds an addition is charged to the reading decision's budget at the game's units, once per decision and game (FCOST R1's machinery, ChargeForecastCf), even with MTG_FCAST_CF_CHARGE off. DEFAULT OFF until its A/B and the USER's call. Read on the SEARCHING side's thread
     COUNT
 };
 
@@ -2408,6 +2410,8 @@ inline const char* Name(int slot)
         "MTG_DECKED_IS_DEATH",
         "MTG_FS_SPARE_INSTANT_TIE",
         "MTG_SWL_SPARE_INSTANT_TIE",
+        "MTG_DUEL_FC_ADD_BLIND",
+        "MTG_DUEL_FC_ADD_CF_CHARGE",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
