@@ -438,3 +438,9 @@ turn."*
     taper T does not open the counter hold at all (its cards are expensive enough to use the mana).
   * USER play note for EE vs counters: an early Enchantress's Presence keeps drawing through counters. This is input
     for EE's cast order against counter decks, which stays USER-owned; surface any order change before adopting it.
+* USER play evidence, verbatim: *"I actually had a 2HG game like that exactly where EE and Coin Flip played against
+  Atemsis and Esper Curse control. The Enchantress' Presence essentially won the game for the combo-focused team and
+  another game was won by overloading the counters from both combo decks to land Enchanted Evening and use mutliple
+  destruction cards to run the opponents out of counters."* Two mechanisms to model against counter decks: (1) a draw
+  engine (Enchantress's Presence) that refills through counters; (2) sequencing several must-counter spells so the
+  key one (Enchanted Evening) resolves once the counters are spent. Candidate review checks for EE vs Cyclone games.
