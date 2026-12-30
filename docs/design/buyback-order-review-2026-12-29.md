@@ -104,3 +104,23 @@ bounded turn-three scenario for standard 14 reproduced Birds before
 Brainstorm under the order, but did not reproduce the complete game's
 land and draw line, so it is only a local timing diagnostic. The full
 order remains default OFF pending a reliable recovery verdict.
+
+## Held-out slower-game follow-up (2026-12-30)
+
+The 20 slower held-out games were paired again at depth 5 with an 80 ms
+budget (4× shipped), using the same hands and draws. Thirteen recovered
+their control win turn. Four standard cases (indices 41, 176, 963, 986)
+and three 2HG cases (21, 202, 296) remained one turn slower. The 2HG
+case 459, which was two turns slower at shipped settings, tied at turn
+seven in this check. Manifests and outcomes are in
+`build/scratch/approved-orders-20261230/buyback-held-slower-b80-{off,on}.*`.
+
+The shipped-budget trace of 2HG case 459 shows a concrete budget-sensitive
+choice. Both arms cast Exploration on turn one and Memory Crystal on turn
+two. On turn three the control casts a second Memory Crystal; the order
+arm instead casts Semblance Anvil and imprints its only Whispers of the
+Muse. With no draw spell in hand, it stalls through turn eight, while
+the control draws into a Sprout Swarm loop and wins on turn seven. The
+reviewed rank itself places Crystal before Anvil, but the search selects
+a different action set. At 80 ms both arms win on turn seven. This is a
+search and imprint-choice interaction, not an illegal payment.
