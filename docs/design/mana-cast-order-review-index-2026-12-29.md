@@ -2,11 +2,12 @@
 
 **Status (2026-12-30):** Working index for the current goldfish decks. A draft listed below is an agent proposal; only an explicit USER response can move it to reviewed. The order must then be implemented and validated in paired standard and 2HG games. The December 30 replacements for Red Elementals, Treefolk, and Zombies cover abilities and the current list; use those for review.
 
-Inventory: 85 live goldfish keys, 79 available here, 39 complete drafts awaiting review. Active-agent and absent-tree decks remain deferred.
+Inventory: 85 live goldfish keys, 79 available here, 40 complete drafts or reviewed orders linked below. Active-agent and absent-tree decks remain deferred.
 
 | Deck | Current nonland names | Full draft |
 |---|---:|---|
 | Beasts | 17 | [Open order](beasts-order-review-2026-12-29.md) |
+| Blood Sun | 10 | [Open order](blood-sun-order-review-2026-12-30.md) |
 | Bruna | 15 | [Open order](bruna-order-review-2026-12-29.md) |
 | Buyback | 10 | [Open order](buyback-order-review-2026-12-29.md) |
 | Cantrips | 12 | [Open order](cantrips-order-review-2026-12-29.md) |
