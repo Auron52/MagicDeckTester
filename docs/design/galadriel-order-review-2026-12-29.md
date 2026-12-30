@@ -53,7 +53,29 @@ the new hook affects only the depth-zero fallback. Batch records are in
 `/workspaces/MagicDeckTester/build/scratch/galadriel-reviewed-d0-20261230/`:
 `batch-d0-fixed`, `batch-exact`, and `batch-fixed`.
 
+## Combined gate (2026-12-30)
+
+The unfiltered `bash test/regression.sh --both` run processed all 334 smoke
+and 548 regression configurations. All 860 scenarios passed; the strict
+viewer check reported 1,163 references with zero play drift or enum gap;
+both required-beat games passed. Smoke matched 333 of 334 committed keys:
+the one expected change was Galadriel at depth zero. Regression matched
+527 of 548. Galadriel's depth-zero key changed, while all of its searched
+keys matched; the other 20 changed keys belong to Burn, CMC Burn, Creature
+Giving, Prevent Damage, and White Knights, whose reviewed-order defaults
+landed after the last full regression ground truth.
+
+The regression per-game audit found no Galadriel searched-depth change.
+Across the other reviewed-order decks, it found two searched slowdowns,
+both Creature Giving (s2002 gi116 and s3003 gi58), five faster searched
+games, and 163 same-score play changes. Both Creature Giving slowdowns
+reproduce with its Crop-order flag on and its off arm wins on turn four;
+their depth-eight unlimited replays and a pooled flag-off attribution of
+all 405 changed non-Galadriel games are in progress. Ground truth remains
+unaccepted pending those checks. The complete gate and audit are at
+`/workspaces/MagicDeckTester/build/scratch/reviewed-order-gal-smoke-20261230/both.log`.
+
 
 ## Current-list name audit (2026-12-29)
 
-The current main-deck land names covered by the land-drop row are **Crystal Grotto**, **Temple of Abandon**, **Temple of Deceit**, **Temple of Enlightenment**, **Temple of Epiphany**, **Temple of Malady**, **Temple of Malice**, **Temple of Mystery**, **Temple of Plenty**, **Temple of Triumph**, **Zhalfirin Void**. The land drop and each land activation remain separate actions under the existing deck rules.
+The current main-deck land names covered by the land-drop row are **Crystal Grotto**, **Temple of Abandon**, **Temple of Deceit**, **Temple of Enlightenment**, **Temple of Epiphany**, **Temple of Malady**, **Temple of Malice**, **Temple of Mystery**, **Temple of Plenty**, **Temple of Triumph**, **The Grey Havens**, **Zhalfirin Void**, **Rumble Arena**, and **Saprazzan Skerry**. The land drop and each land activation remain separate actions under the existing deck rules.
