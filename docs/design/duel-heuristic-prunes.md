@@ -416,3 +416,9 @@ turn."*
 * Otherwise the land goes down: the extra mana lets us cast two spells in one turn and slip one past the counter.
 * Severity: tempo, the lowest. It never holds a land below the deck's breakpoint B where the mana is needed.
 * Applies to small-set Cyclone (Remand) as an opponent; implement with the shared prune library after the small set lands.
+* USER addendum, verbatim: *"Maybe even 2 cards in extreme cases like 1-drop burn with 5 or 6 mana out already. In that
+  case you aren't getting essentially any benefit from dropping them."* So condition (2) generalises to "playing the land
+  would leave us with at most N cards in hand", N = 1 normally, N = 2 when the extra mana is essentially worthless: our
+  hand and deck are cheap spells (e.g. 1-drop burn) and we already have 5-6 mana out, far above what any turn can spend.
+  Implementation shape: N = 2 when lands in play >= (max castable spends per turn from the hand's and deck's mana curve)
+  + margin; the deck declares its taper T (as for the land-drop prune) and the extra-card case opens above T.
