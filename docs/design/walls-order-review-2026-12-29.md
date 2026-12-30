@@ -73,3 +73,40 @@ pilot slowdowns, six recover their old win turn at depth 8 with no budget
 limit, including the one 2HG case. The two persistent standard cases are
 indices 119 and 277. No Walls default will be adopted until the slower
 lines satisfy the replay bar.
+
+### Ready-Battlement rank prototype
+
+A default-OFF prototype ranks Zenith after the cheap defenders when
+an untapped, ready Battlement is already on the battlefield and one of
+those defenders is in hand. It leaves the ordinary Arcades → Zenith slot
+alone on all other boards. The exact index-119 replay will decide whether
+that earlier defender makes the X=4 Tree line available. This is a trial
+only; no default or approved table changes until its paired costs and
+slower lines are measured and the USER reviews the exception.
+The first exact run still cast Zenith X=2 before Captain: the static
+fallback list for Zenith began at rank 3 and overrode its dynamic rank.
+The next trial suppresses that fallback only on the ready-Battlement
+board. The repeated exact replay then cast Captain before Zenith X=4,
+fetched Tree of Redemption and restored the turn-4 win. The ready-board
+rule is still a proposed exception to the USER-approved preferred order.
+
+On the original 300-standard / 150-2HG paired pilot seeds, the new
+prototype had three faster and four slower standard games (one net turn
+lost) and one faster / one slower 2HG game (net zero) versus inherited
+play. The first approved-order trial had two faster / seven slower in
+standard and the same 2HG result. The new rule recovers three of its
+standard slower games, including index 119, but index 277 remains a
+slower shipped-setting game. Work ratios versus inherited play were
+1.003 standard and 0.979 2HG. CPU differed with box load and is not
+used as a quality verdict. Exact depth-8 replays of the remaining four
+standard slowdowns and the 2HG slowdown were started. The first two
+standard pairs, indices 111 and 182, tied at turn four. Index 277 still
+lost a full turn at depth eight with unlimited budget: inherited turn five,
+trial turn six. Its trial cost 775,968 work units versus 71,450 inherited.
+That persistent loss alone blocks adoption, so the remaining index 294
+and 2HG index 11 trial jobs were stopped to avoid spending more CPU on an
+arm that cannot ship. Their earlier full-order exact pairs tied, but no
+ready-Battlement exact verdict is claimed for them. The previously
+attempted non-clairvoyant index-277 replay did not finish, so this loss
+is not classified as clairvoyance. Leave the complete order OFF and
+return to it only with a concrete way to recover index 277.

@@ -30797,6 +30797,25 @@ static const std::pair<const char*, int> kWallsFullOrder[] = {
 int WallsProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
 {
     if (!WallsFullOrderOn()) { return DeckProvider::CastOrderRank(s, def); }
+    // Trial: a defender can grow an already-ready Battlement before Zenith is paid.
+    // The ordinary order walk prices the starting aggregate mana and cannot see that
+    // growth. Offer cheap defenders ahead of Zenith on this board shape so a larger X
+    // remains reachable; the result still needs paired validation and user review.
+    if (def.card.m_name == "Green Sun's Zenith")
+    {
+        const int me = s.active_player_index;
+        const bool ready_battlement = std::any_of(s.battlefield.begin(), s.battlefield.end(), [&](const Permanent& p)
+        { return p.controller_index == me && p.card.m_name == "Overgrown Battlement"
+                 && CanTapNow(p, s.battlefield); });
+        if (ready_battlement)
+        {
+            const Player& player = s.players[static_cast<std::size_t>(me)];
+            const bool cheap_defender_held = std::any_of(player.hand.begin(), player.hand.end(), [](const Card& c)
+            { return !c.m_is_staged && (c.m_name == "Shield Sphere" || c.m_name == "Jaddi Offshoot"
+                     || c.m_name == "Perimeter Captain" || c.m_name == "Overgrown Battlement"); });
+            if (cheap_defender_held) { return 8; }
+        }
+    }
     for (const auto& [name, rank] : kWallsFullOrder)
     { if (def.card.m_name == name) { return rank; } }
     return 200 + DeckProvider::CastOrderRank(s, def);
@@ -30811,6 +30830,9 @@ std::vector<int> WallsProvider::CastOrderFallbackRanks(const GameState& s,
     int rank = 0;
     for (const auto& [name, slot] : kWallsFullOrder)
     { if (def.card.m_name == name) { rank = slot; break; } }
+    // The ready-Battlement trial's later Zenith slot is the preference itself;
+    // a fallback ladder beginning at the static rank 3 would erase it.
+    if (rank == 3 && CastOrderRank(s, def) == 8) { return {}; }
     if (rank < 3 || rank > 11) { return {}; }
     const Player& me = s.players[static_cast<std::size_t>(s.active_player_index)];
     const bool arcades_held = std::any_of(me.hand.begin(), me.hand.end(), [](const Card& c)
