@@ -119236,13 +119236,19 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             {
                 pb_lazy->Reconstruct(entry, f, k);
                 if (!participates(entry, pb_lazy->fan_base[f])) { continue; }
+                static const bool trace = EnvOn("MTG_PB_LAZY_MAT_TRACE"); // existing print-only diagnostic
+                if (trace && pb_lazy->P >= 100000)
+                {
+                    std::fprintf(stderr, "[initial-legend-materialize] line=%d real=%zu lazy=%zu fan=%zu row=%d\n",
+                                 line, all.size(), pb_lazy->P, f, k);
+                    std::fflush(stderr);
+                }
                 std::vector<std::size_t> remap;
                 PbMaterializeInitialLegendRows(all, *pb_lazy, remap);
                 for (auto& mark : putback_based) { mark.first = remap.at(mark.first); }
                 for (auto& mark : dig_twinned) { mark.first = remap.at(mark.first); }
                 n_before_axes = n_before_axes_full;
                 plan_tr.clear();
-                (void)line;
                 return;
             }
         }
