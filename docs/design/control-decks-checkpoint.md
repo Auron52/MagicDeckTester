@@ -1842,7 +1842,7 @@ OPEN USER QUESTIONS (defaults in force)
   budget charge reaches it. Strategic point put to USER: turn budget 100 ms does not bound CPU because forecast/CF work is
   uncharged or ~1/16-priced -> charge levers (FCAST_CF_CHARGE, FCAST_CPU_PRICE, FC_ADD_CF_CHARGE, block-search charge).
 - **Open USER Qs (new, defaults in force)**: (a) charge forecast work at CPU-calibrated price so the turn budget bounds CPU
-  (default: build + measure, OFF); (b) K=4 vs 8 (default re-check, ~60 paired deals); (c) turn budget 100 vs 50 (default
+  (default: build + measure, OFF); (b) WITHDRAWN 12-30 (K=4 contradicts the USER 12-20 lean toward MORE worlds; see 12-30 K note below); (c) turn budget 100 vs 50 (default
   re-check); (d) dr-horizon projection fix (default build OFF, look in set10); (e) LTP Song ON now vs A/B (default ON);
   (f) LTP 2nd land = shock's free twin (default yes). Earlier list 5-26 unchanged.
 - Rule adopted: every A/B arm must be shown to FIRE (traced replay) before launching; every fold gets the cost-gate panel.
@@ -1873,3 +1873,11 @@ OPEN USER QUESTIONS (defaults in force)
   pid 483077, 20 threads; DONE marker set10/DONE; waiter armed. Targeted units 56/57 (the one failure = test_tiefix_spare
   asserting its slot is the enum tail; fixed in 60be9a4cce, test-only). burst_int13h full unit run going (1 core; expect
   hours: duel human/split tests are slow, see 10:00Z). Ruled defaults grep-verified ON in int13h.
+
+- **12-30 K note (USER asked why K=4 was back):** K=4 was a cost-ledger agent's suggestion (old K4-vs-K8 A/B +1.1 pp for
+  K8, se 1.2) that I copied into question (b) without checking the USER's own direction. WITHDRAWN. The USER (12-20) leaned
+  toward more worlds so 1-2 bad samples cannot derail play; the K census found 43% of sample-decided picks flip with 1-2
+  samples. The USER-approved (12-22 Q7) K 8/12/16 paired A/B (build/scratch/duel/int/kab, old int binary) is PAUSED at
+  455/600 since 12-26. Interim, 150 complete triples: EE wins K8 57 / K12 56 / K16 58; by opponent Stompy 10/11/14,
+  Merfolk 5/9/7, Cyclone 31/26/28, MBurn 11/10/9 (Cyclone favours K8, Stompy/Merfolk more K; all within noise).
+  Cost work stays on prunes/re-prices (P0-P7), not on cutting K. Default: resume the K A/B to 600 when set10 frees the box.
