@@ -5287,6 +5287,7 @@ static void FillForecast(Forecast& fc, const SideConfig* ycp, const AIEngine& ya
             auto base_st = std::make_shared<const GameState>(st0);
             const SideConfig* ycfg = ycp;
             auto ra = std::make_shared<ForecastRemovalAlt>();
+            ra->zone_blind = ForecastZoneBlind(st0);   // S9SLOW-CYC ZONE FOLD (RemovalCounterfactual reads the lever)
             // FCOST R1: the metered maker (ForecastRemovalAlt::make_u): the game's units travel with its entry.
             ra->make_u = [ycfg, yai, base_st, turns, seed, abandon_units, gi, lazy_cpu_us, sample]
                          (const std::vector<ForecastRemoval>& removed, long long* units)

@@ -979,3 +979,90 @@ TEST_CASE("W3-LDF a line that killed their mana creature reads the forecast play
         CHECK(duel::RemovalCounterfactual(a, fc, nullptr, nullptr) == nullptr);
     }
 }
+
+// logs/duel/s9slow-cyc.md item 1 (MTG_DUEL_CF_ZONE_FOLD, DEFAULT ON; ForecastRemovalAlt::zone_blind): when the forecast
+// side's model cannot tell its graveyard from exile, a line that EXILED a land (Ulamog, the Ceaseless Hunger's cast
+// trigger) and one that DESTROYED it (Ulamog, the Infinite Gyre's, Emrakul's annihilator) read ONE counterfactual game:
+// S9__Cyclone__EE__01 played those two games for Enchanted Evening's only land, with identical turns and units. A bounce
+// keeps its own game; without the premise (zone_blind false) the exile keeps its own game too.
+TEST_CASE("S9SLOW-CYC zone fold: an exiled and a destroyed land read one counterfactual game when the side is zone-blind")
+{
+    EnsureCardsLoadedLdf();
+    std::vector<duel::ForecastRemoval> all(8);
+    for (int d = 0; d < 8; ++d) { all[static_cast<std::size_t>(d)].num = kPL + 40 + d; all[static_cast<std::size_t>(d)].dest = static_cast<std::uint8_t>(d); }
+    duel::FoldRemovalZones(all);
+    const int want[8] = { 0, 1, 0, 3, 4, 4, 6, 7 };   // exile -> graveyard, hidden exile -> discard; the rest unchanged
+    for (int d = 0; d < 8; ++d) { CHECK(static_cast<int>(all[static_cast<std::size_t>(d)].dest) == want[d]); }
+    {
+        GameState st = FreshLdf();
+        st.deck_gy_readers = 0;
+        st.duel_send_zones = 0;
+        CHECK(duel::ForecastZoneBlind(st));
+        st.duel_send_zones = duel::kZoneGraveyard;     // the other side's list reads this side's graveyard
+        CHECK(!duel::ForecastZoneBlind(st));
+        st.duel_send_zones = 0;
+        st.deck_gy_readers = GyR_RetraceNames;          // the side's own deck reads it
+        CHECK(!duel::ForecastZoneBlind(st));
+        st.deck_gy_readers = 0xFFFFFFFFu;               // unstamped: fail closed
+        CHECK(!duel::ForecastZoneBlind(st));
+    }
+    if (!duel::CfZoneFoldOn()) { return; }   // MTG_DUEL_CF_ZONE_FOLD=0 in the environment: the fold is off by request
+    GameState now = FreshLdf();
+    PutLdf(now, "Forest", 20, CardType::Land);
+    const duel::PublicView v = duel::Snapshot(now);
+    for (const bool blind : { true, false })
+    {
+        duel::Forecast fc;
+        fc.base_turn = 3;
+        for (const duel::PubPerm& pp : v.perms) { fc.start.push_back(pp.perm.card.m_number); }
+        fc.start_lands = { kPL + 20 };
+        duel::ForecastTurn ft;
+        ft.end = v;
+        ft.burn = 12;
+        fc.turns = { ft };
+        std::vector<std::vector<duel::ForecastRemoval>> calls;
+        auto ra = std::make_shared<duel::ForecastRemovalAlt>();
+        ra->zone_blind = blind;
+        ra->make = [&](const std::vector<duel::ForecastRemoval>& removed)
+        {
+            calls.push_back(removed);
+            duel::ForecastTurn t = ft;
+            t.burn = 0;
+            return std::vector<duel::ForecastTurn>{ t };
+        };
+        fc.removal = ra;
+        auto line = [&](int zone)   // 0 graveyard, 1 hand, 2 exile
+        {
+            GameState a = FreshLdf();
+            duel::Project(a, v);
+            const int i = FindLdf(a, kPL + 20);
+            REQUIRE(i >= 0);
+            const Card c = a.battlefield[static_cast<std::size_t>(i)].card;
+            a.battlefield.erase(a.battlefield.begin() + i);
+            if (zone == 0) { a.players[1].graveyard.push_back(c); }
+            else if (zone == 1) { a.players[1].hand.push_back(c); }
+            else { a.exile.push_back(c); }
+            return a;
+        };
+        {
+            GameState a = line(2);   // exiled first: the game played is still the graveyard one under the fold
+            REQUIRE(duel::RemovalCounterfactual(a, fc, nullptr, nullptr) != nullptr);
+            REQUIRE(calls.size() == 1);
+            REQUIRE(calls[0].size() == 1);
+            CHECK(static_cast<int>(calls[0][0].dest) == (blind ? 0 : 2));
+        }
+        {
+            GameState a = line(0);   // destroyed: the same game when blind, its own game otherwise
+            duel::CfRead r0;
+            REQUIRE(duel::RemovalCounterfactual(a, fc, nullptr, &r0) != nullptr);
+            CHECK(calls.size() == (blind ? 1u : 2u));
+            CHECK(ra->made.load() == (blind ? 1 : 2));
+        }
+        {
+            GameState a = line(1);   // bounced: never folded
+            REQUIRE(duel::RemovalCounterfactual(a, fc, nullptr, nullptr) != nullptr);
+            CHECK(calls.size() == (blind ? 2u : 3u));
+            CHECK(static_cast<int>(calls.back()[0].dest) == 1);
+        }
+    }
+}
