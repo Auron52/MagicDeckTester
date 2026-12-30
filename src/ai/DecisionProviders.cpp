@@ -837,6 +837,41 @@ bool BoarsProvider::LandSearchPickOrderKey(const GameState& s, int controller, s
 
 // ---- SeaCreaturesProvider (Sea Creatures I1, 2026-11-16; see the class note in DecisionProviders.h) ----------
 // Flag readers: EnvOn default + a HeuristicArm slot, so a pooled --batch can flip each per job.
+static bool SeaFullOrderOn()
+{
+    static const bool on = EnvOn("MTG_SEA_FULL_ORDER"); // DEFAULT OFF until paired validation
+    return on;
+}
+
+static const std::pair<const char*, int> kSeaFullOrder[] = {
+    {"Wild Growth", 1}, {"Utopia Sprawl", 2}, {"Sol Ring", 3}, {"Overgrowth", 4},
+    {"Worn Powerstone", 5}, {"Spawning Kraken", 6}, {"Kiora Bests the Sea God", 7},
+    {"Summon: Leviathan", 8}, {"Koma, World-Eater", 9}, {"Serpent of Yawning Depths", 10},
+    {"Sin, Unending Cataclysm", 11}, {"Hullbreaker Horror", 12},
+    {"Brinelin, the Moon Kraken", 13}, {"Trench Gorger", 14},
+    {"Lorthos, the Tidemaker", 15}, {"Whelming Wave", 16},
+};
+
+int SeaCreaturesProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    if (!SeaFullOrderOn()) { return DeckProvider::CastOrderRank(s, def); }
+    for (const auto& [name, rank] : kSeaFullOrder)
+    { if (def.card.m_name == name) { return rank; } }
+    return 200 + DeckProvider::CastOrderRank(s, def);
+}
+
+bool SeaCreaturesProvider::CastOrderTotalByName() const { return SeaFullOrderOn(); }
+
+const char* SeaCreaturesProvider::CastOrderTierName(int rank) const
+{
+    if (SeaFullOrderOn())
+    {
+        for (const auto& [name, slot] : kSeaFullOrder)
+        { if (slot == rank) { return name; } }
+    }
+    return DeckProvider::CastOrderTierName(rank);
+}
+
 static bool SeaFetchPruneOn()
 {
     static const bool e = EnvOn("MTG_SEA_FETCH_PRUNE", true);         // DEFAULT ON (USER ruling); =0 -> every target

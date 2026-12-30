@@ -1,7 +1,7 @@
 # Sea Creatures: complete action-order draft
 
-**Status (2026-12-29):** Proposal for USER review, not implemented or
-validated. The current main deck has sixteen distinct nonland names
+**Status (2026-12-30):** The USER approved this complete order. A deck-only
+default-OFF implementation is staged; paired validation remains. The current main deck has sixteen distinct nonland names
 and eight land names. `SeaCreaturesProvider` already enforces the USER's
 main-1 Kraken plan, full main 2, fetch, Sprawl-colour, bounce-decline,
 Sin-harvest, Gorger-exile, and Whelming Wave rules. This draft retains
@@ -38,13 +38,13 @@ Cards drawn by Summon: Leviathan's attack trigger are reconsidered in
 that post-combat main. The table does not force every payable creature
 to be cast.
 
-**Review points.** Check the Kiora→Summon Saga order, Koma before
-Serpent, Sin after both Sagas, and the ordering of the three eight-mana
-creatures. After review, stage a deck-only default-OFF total order and
+**Implementation points.** The approved positions put Kiora before Summon,
+Koma before Serpent, Sin after both Sagas, and order the three eight-mana
+creatures as shown. Stage a deck-only default-OFF total order and
 validate paired standard and 2HG games, including Kraken-main-1,
 Leviathan-draw-main-2, and Saga→Sin lines.
 
 The USER proposed the Wild Growth → Utopia Sprawl → Sol Ring ordering on
 2026-12-30. It also follows the earlier Bruna and Fungus land-Aura-before-
-Ring reasoning recorded in this repository. The revised full Sea Creatures
-order remains a proposal until reviewed and measured as a whole.
+Ring reasoning recorded in this repository. The USER approved the revised
+full Sea Creatures order on 2026-12-30; measurement remains.

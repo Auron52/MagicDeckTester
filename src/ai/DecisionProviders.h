@@ -893,6 +893,11 @@ public:
 class SeaCreaturesProvider : public DeckProvider
 {
 public:
+    // USER-approved full cast order (2026-12-30), DEFAULT OFF pending paired validation. The main-1 Kraken and
+    // main-2 phase gates still decide which casts are offered in each phase; land play stays with those gates.
+    int CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    bool CastOrderTotalByName() const override;
+    const char* CastOrderTierName(int rank) const override;
     bool FetchLineRankEnabled(const GameState& s) const override;
     std::vector<std::string> FetchSearchCandidates(const GameState& s, int controller,
         const CardParams& fetch_pp, const std::vector<std::string>& ranked) const override;
