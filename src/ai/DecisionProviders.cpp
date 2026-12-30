@@ -30808,6 +30808,11 @@ static bool WallsCastOrderOn()
     static const bool on = EnvOn("MTG_WALLS_CAST_ORDER");  // DEFAULT OFF until paired validation
     return heurarm::Flag(heurarm::WALLS_CAST_ORDER, on);
 }
+static bool WallsOrderFallbackOn()
+{
+    static const bool on = EnvOn("MTG_WALLS_ORDER_FALLBACK", true);
+    return heurarm::Flag(heurarm::WALLS_ORDER_FALLBACK, on);
+}
 
 int WallsProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
 {
@@ -30839,7 +30844,7 @@ bool WallsProvider::OrderOpaqueCastsByRank() const { return WallsCastOrderOn(); 
 void WallsProvider::ArrangeCastOrder(const GameState& s, const std::vector<Action>& acts,
                                      std::vector<int>& order) const
 {
-    if (!WallsCastOrderOn() || order.size() < 2) { return; }
+    if (!WallsCastOrderOn() || !WallsOrderFallbackOn() || order.size() < 2) { return; }
     int arcades = -1;
     std::vector<int> defenders;
     for (int pos = 0; pos < static_cast<int>(order.size()); ++pos)
