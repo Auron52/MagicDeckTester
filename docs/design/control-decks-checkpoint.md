@@ -1780,3 +1780,21 @@ OPEN USER QUESTIONS (defaults in force)
   S9__EE__MBurn__01 seq 42; vote2 S9__Cyclone__Merfolk__00 r4 A, S9__Stompy__MBurn__01 seq 47; life2 list in s9fix-life2.md.
 - USER Qs added: 26 (EE second Sterling Grove tutor for a card already on top: lossy prune, not implemented);
   24 extended (LTP: known Emrakul on top -> fetch Wraith?). FYI: Gap D labelling taken as a model fix (ON).
+
+## 2026-12-30 ~07:10Z -- int13e green, int13f built, USER rulings
+- int13e (233d648319): build=0 test=0 (6307/6307). Binary frozen build/scratch/duel/int13e/. Repro agent (int13e-repro)
+  running in the lane -> logs/duel/int13e-repro.md.
+- **int13f** = wip/ctl-int13 tip **6509ff0033** (pushed) = int13e + life2 4f3b9c300d (trace) + cycgap 6df8fc486d/c2b8d45e89/
+  35a9c91ff4. HeuristicArm.h union: DUEL_SUSPEND_KVOTE, DUEL_FC_ADD_CF, DUEL_GAINED_EXTRA_ROUND. Tree == sim 553854cb50.
+  build=0 (06:19Z), unit tests running; binary frozen build/scratch/duel/int13f/. Ruled defaults grep-verified ON.
+- Worktrees removed: s9fix-life2/-suspend/-cycgap; s9fix-eecyc partially (9p EPERM; unregistered, dir remains; branch pushed).
+- abd1: 87/360 (EE games 5+ h each; ~1 day left).
+- **USER 12-30 rulings:** (1) land the small set only after an agent review round shows no game-deciding defects;
+  (2) MTG_FS_HELD_TIE_END + MTG_UPKEEP_SPARE_AURA_HOST apply everywhere (goldfish GT moves accepted at landing; candidate
+  to normalize to phase-1-2 later; root-cause any game they make slower, as usual); (3) MTG_DUEL_PROGRESS_TIE ON confirmed;
+  MTG_CYCLONE_LTP_LAND: limit to 1-2 lands, consider Seething Song (agent ltp-narrow, wip/ltp-narrow);
+  MTG_EE_TUTOR_FADING_WAVE stays ON; sure-draw vs likely-loss: USER suspects horizon/turn-limit artifact ("an actual draw
+  should be very very rare") -> agent dr-horizon (wip/dr-horizon, logs/duel/dr-horizon.md).
+- NEXT: int13f units -> cycgap repros on int13f; fold s9slow-cyc, ltp-narrow, dr-horizon (if a fix) -> int13g; set10
+  review on int13g when abd1 frees the box; then the next A/B (LANDHATE_NEED, COMPLETENESS_PRICE, LEAF_CYCLE_FOV,
+  LEAF_MANA, FC_ADD_CF cost).
