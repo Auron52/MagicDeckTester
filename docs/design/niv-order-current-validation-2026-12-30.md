@@ -48,6 +48,27 @@ are standard 129, 258, 297, 384, 389, 475, 665, 697, 703, 795, 815, 879,
 replay tied at turn five.
 
 The two exact pairs were very expensive (one 2HG order replay recorded over
-31 million CPU milliseconds). The next diagnostic step is a capped 4×/16×
-shipped-depth check of slower cases and turn traces of any persistent loss.
-Do not claim exact recovery for the remaining cases from the paired totals.
+31 million elapsed milliseconds and 28 million CPU milliseconds). The next
+diagnostic step is bounded-budget classification and turn traces of persistent
+losses. Do not claim exact recovery for the remaining cases from the paired
+totals.
+
+## Four-times-budget follow-up
+
+The other 28 slower paired games were replayed on the same frozen binary at
+depth 5 with an 80 ms search budget (4× shipped). Every job completed.
+Seventeen pairs tied their control win turn. Five standard pairs and six 2HG
+pairs remained slower; none became faster:
+
+| Format | Still-slower indices and control → order win turns |
+|---|---|
+| Standard | 129 4→5; 297 4→5; 384 4→5; 815 6→7; 879 4→5 |
+| 2HG | 203 5→6; 233 4→5; 319 3→4; 336 5→6; 372 4→5; 494 4→6 |
+
+Manifest and outcomes: `build/scratch/niv-order-current/slower-b80.*`.
+This budget increase resolves some search churn but leaves eleven concrete
+slower games. Three representative shipped-budget traces plus the two-turn
+2HG case 494 are queued to identify their first substantive choices. A
+targeted 16× check can follow if the traces point to budget churn; it is not
+a substitute for an exact replay. The reviewed order remains enabled in the
+source but does not yet pass the current-source validation gate.
