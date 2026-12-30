@@ -16,6 +16,7 @@ struct SuspendArrivalCtx;   // SpellEffects.h (the executor's suspended-tutor re
 #include <cstdlib>
 #include <string>
 #include <vector>
+#include <unordered_map>
 
 class TranspositionTable;  // per-decision SimulateToEnd memo (see TranspositionTable.h)
 class GameLogger;         // ApplyLandSearchActs: the executor's logger (null in the rollout)
@@ -1565,6 +1566,13 @@ public:
         std::vector<int> hand_numbers; // physical post-trigger hand used by tail collection
         int next_token_number = 0;
         bool operator==(const OrchardCollectionPrefix&) const = default;
+    };
+    // Collection-local storage sharing; logical per-reference cache prices remain unchanged.
+    class OrchardCollectionPrefixPool
+    {
+        std::unordered_map<std::uint64_t, std::vector<std::shared_ptr<const OrchardCollectionPrefix>>> m_bound;
+    public:
+        std::shared_ptr<const OrchardCollectionPrefix> Intern(std::shared_ptr<const OrchardCollectionPrefix> prefix);
     };
     struct OrchardCollectionPrefixRef
     {

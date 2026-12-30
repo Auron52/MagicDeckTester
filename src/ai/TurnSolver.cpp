@@ -75086,19 +75086,60 @@ static std::vector<AutomaticOrchardEntry> AutomaticOrchardEntries(const GameStat
 // returned whole plan still enters ordinary application on the ORIGINAL board;
 // no observed/native phase entry or captured tail receipt is transplanted.
 // Its normal full-plan traits and axes are derived by the existing outer hosts.
-static std::shared_ptr<const TurnSolver::OrchardCollectionPrefix> MakeCollectedOrchardPrefix(
+// Equal values can still have different priced capacities. Shared replay payloads
+// must be the same immutable objects; that preserves their recursive capacities too.
+static bool SameOrchardPrefixActionStorage(const Action& a, const Action& b)
+{
+    if (!PbSameActionCapacities(a, b) || a.ritual_taps.value != b.ritual_taps.value
+        || a.rec_payment_traits != b.rec_payment_traits || a.rec_line_hold != b.rec_line_hold
+        || a.rec_main_preparation.value != b.rec_main_preparation.value) { return false; }
+    for (std::size_t i = 0; i < a.breakpoint_casts.size(); ++i)
+    { if (!SameOrchardPrefixActionStorage(a.breakpoint_casts[i], b.breakpoint_casts[i])) { return false; } }
+    return true;
+}
+
+std::shared_ptr<const TurnSolver::OrchardCollectionPrefix>
+TurnSolver::OrchardCollectionPrefixPool::Intern(std::shared_ptr<const OrchardCollectionPrefix> prefix)
+{
+    if (!prefix) { return prefix; }
+    std::uint64_t hash = static_cast<std::uint32_t>(prefix->next_token_number);
+    const auto mix = [&](std::uint64_t value)
+    { hash ^= value + 0x9e3779b97f4a7c15ull + (hash << 6) + (hash >> 2); };
+    for (const int number : prefix->hand_numbers) { mix(static_cast<std::uint32_t>(number)); }
+    for (const Action& tap : prefix->taps) { mix(paycensus::ActSig(tap)); }
+    auto& bucket = m_bound[hash];
+    for (const auto& old : bucket)
+    {
+        if (!(*old == *prefix) || old->taps.capacity() != prefix->taps.capacity()
+            || old->hand_numbers.capacity() != prefix->hand_numbers.capacity()) { continue; }
+        bool same = true;
+        for (std::size_t i = 0; i < prefix->taps.size(); ++i)
+        { if (!SameOrchardPrefixActionStorage(old->taps[i], prefix->taps[i])) { same = false; break; } }
+        if (same) { return old; }
+    }
+    bucket.push_back(prefix);
+    return prefix;
+}
+
+struct CollectedOrchardPrefixBinding
+{
+    std::shared_ptr<const TurnSolver::OrchardCollectionPrefix> source;
+    mutable TurnSolver::OrchardCollectionPrefixPool bound;
+};
+static CollectedOrchardPrefixBinding MakeCollectedOrchardPrefix(
     const GameState& board, const std::vector<Action>& prefix)
 {
     auto owned = std::make_shared<TurnSolver::OrchardCollectionPrefix>();
     owned->taps = prefix;
     owned->hand_numbers = TurnSolver::HandCardNumbers(board);
     owned->next_token_number = board.next_token_number;
-    return owned;
+    return {std::move(owned), {}};
 }
 
 static void AttachCollectedOrchardPrefix(TurnSolver::Plan& tail,
-    std::shared_ptr<const TurnSolver::OrchardCollectionPrefix> owned, const GameState& entry)
+    const CollectedOrchardPrefixBinding& preparation, const GameState& entry)
 {
+    auto owned = preparation.source;
     std::vector<Action> allocation = owned->taps;
     allocation.insert(allocation.end(), tail.actions.begin(), tail.actions.end());
     // The selected land belongs to this bill even though the Spirit-producing
@@ -75108,7 +75149,10 @@ static void AttachCollectedOrchardPrefix(TurnSolver::Plan& tail,
     TurnSolver::AssignOrchardFloatColors(payment_board, allocation);
     auto bound = std::make_shared<TurnSolver::OrchardCollectionPrefix>(*owned);
     bound->taps.assign(allocation.begin(), allocation.begin() + owned->taps.size());
-    owned = std::move(bound);
+    // Keep the original payer call and bound-object construction. Only equal,
+    // capacity-exact immutable results share storage within this one prefix.
+    // gi340 retained gigabytes of these copies before later plan compaction.
+    owned = preparation.bound.Intern(std::move(bound));
     int value = 0;
     for (const Action& bank : owned->taps) { value += bank.eval; }
     const bool idle_tail = tail.actions.empty() && tail.land_to_play.empty();
