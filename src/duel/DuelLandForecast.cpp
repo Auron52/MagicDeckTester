@@ -11,9 +11,11 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <cstdio>
 #include <memory>
 #include <mutex>
 #include <set>
+#include <string>
 #include <vector>
 
 namespace duel
@@ -254,6 +256,23 @@ const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const
         if (ra.make_u) { entry->turns = ra.make_u(removed, &entry->units); }   // FCOST R1: metered
         else { entry->turns = ra.make(removed); }
         ra.made.fetch_add(1, std::memory_order_relaxed);
+        // s9slow-cyc item 3: MTG_DUEL_CF_TRACE (DEFAULT OFF; LOG ONLY, changes no game): one line per land / removal
+        // counterfactual game PLAYED -- its removed set as num:dest:pos (OWNER numbers), the forecast turn the line was
+        // in, and the game's units -- so a slow game's counterfactual count can be attributed to the removal patterns
+        // that open them (which Eldrazi trigger, which annihilator sacrifice set). Printed after the game, inside the
+        // once-guard, so each distinct set prints once.
+        static const bool s_cf_trace = EnvOn("MTG_DUEL_CF_TRACE");
+        if (s_cf_trace)
+        {
+            std::string k;
+            for (const ForecastRemoval& r : removed)
+            {
+                k += std::to_string(OwnerNumber(r.num)) + ":" + std::to_string(static_cast<int>(r.dest)) + ":"
+                   + std::to_string(r.pos) + ",";
+            }
+            std::fprintf(stderr, "[duel-cf] made set=%s line_turn=%d units=%lld\n", k.c_str(), s.turn_number,
+                         entry->units);
+        }
     });
     if (read != nullptr)
     {
