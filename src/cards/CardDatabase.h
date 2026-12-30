@@ -7463,6 +7463,14 @@ struct CardDefinition
     // (DuelCrossSideFromJson, CardDatabase.cpp); it FAILS TOWARD FALSE (an unknown key, a non-custom template, a
     // definition registered without JSON), which only keeps a projection vanilla.
     bool duel_cross_side = false;
+    // DUEL ADDITION-INERT CARD (addcf-bound, logs/duel/addcf-bound.md; duel::FcAddInert): a duel projection of this card on
+    // the OTHER side's board can be read there only through its printed characteristics -- every parameter key it holds
+    // is on a reviewed list of abilities that act only for the card's controller (who never acts in the other state) and
+    // that no other-state reader looks up off a projection's printed name (DuelDefenderModel ProjectionBaseDef, LifeFloor
+    // FloorDefOf, ...). Derived at load from the JSON `parameters` KEYS (DuelAddInertFromJson, CardDatabase.cpp); FAILS
+    // TOWARD FALSE (an unknown key, a non-custom template, a definition registered without JSON), which only keeps the
+    // addition counterfactual's replay for that card.
+    bool duel_add_inert = false;
     // DUEL LIVE-CONDITION TWIN (WP9, docs/design/duel-audit-round2.md R2-23; duel::Snapshot). A card whose characteristics
     // carry a CONDITIONAL STATIC the other side's actions can change -- Serra Ascendant's 30-life +5/+5 and flying, Heliod's
     // devotion creature-ness, Daxos's devotion toughness (CR 611.3: re-evaluated continuously) -- is projected with this

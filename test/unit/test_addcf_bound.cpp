@@ -1,0 +1,360 @@
+// addcf-bound (logs/duel/addcf-bound.md): bounding the addition counterfactual (MTG_DUEL_FC_ADD_CF, s9fix-cycgap Gap B).
+//   1. MTG_DUEL_FC_ADD_BLIND (DEFAULT ON, a sound identity fold): an addition the forecast side provably cannot see -- its
+//      projection is vanilla and duel_add_inert (FcAddInert), and the forecast side's whole list is on the reviewed blind
+//      list with no type-static source on its board (FcAddBlindPremise) -- is left out of the set.
+//   2. MTG_DUEL_FC_ADD_CF_CHARGE (DEFAULT OFF, a re-price inert at an unlimited budget): a read whose set holds an addition
+//      is charged like FCOST R1 (CfRead::add -> ChargeForecastCf's `add`).
+#include <doctest/doctest.h>
+
+#include "ai/HeuristicArm.h"
+#include "cards/CardDatabase.h"
+#include "core/GameState.h"
+#include "core/HeuristicDefaults.h"
+#include "duel/DuelChannel.h"
+
+#include <cstdlib>
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace
+{
+void EnsureCardsLoadedAddcf()
+{
+    static const bool loaded = []
+    {
+        CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
+        return true;
+    }();
+    REQUIRE(loaded);
+}
+
+constexpr int kPC = duel::kProjBase;
+
+GameState FreshAddcf()
+{
+    GameState s;
+    s.players[0].life = 20;
+    s.players[1].life = 20;
+    s.turn_number = 3;
+    duel::PrepareDuelState(s);
+    return s;
+}
+
+Card CardOf(const std::string& name, int number)
+{
+    const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+    REQUIRE(d != nullptr);
+    Card c = d->card;
+    c.m_name = name;
+    c.RehashName();
+    c.m_number = number;
+    return c;
+}
+
+// One of OUR real permanents in a line's state (player 0 = us there).
+Permanent& PutOwnA(GameState& s, const std::string& name, int number, bool entered_this_turn = true)
+{
+    Permanent p;
+    p.card = CardOf(name, number);
+    p.controller_index = 0;
+    p.owner_index = 0;
+    p.entered_this_turn = entered_this_turn;
+    s.battlefield.push_back(p);
+    return s.battlefield.back();
+}
+
+// A forecast-side permanent as a line's state holds it (a projection: player 1, kProjBase + its number).
+void PutTheirs(GameState& s, const std::string& name, int number)
+{
+    Permanent p;
+    p.card = CardOf(name, kPC + number);
+    p.card.m_name = name + " (opp)";
+    p.card.RehashName();
+    p.controller_index = 1;
+    p.owner_index = 1;
+    p.def_absent = true;
+    s.battlefield.push_back(p);
+}
+
+std::vector<Card> ListOf(const std::vector<std::string>& names)
+{
+    std::vector<Card> out;
+    int n = 1;
+    for (const std::string& nm : names) { out.push_back(CardOf(nm, n++)); }
+    return out;
+}
+
+const std::vector<std::string> kBurnList = {
+    "Lightning Bolt", "Chain Lightning", "Searing Blaze", "Rift Bolt", "Skewer the Critics", "Monastery Swiftspear",
+    "Price of Progress", "Mountain", "Fireblast", "Chandra's Incinerator", "Fiery Islet", "Chandra, Torch of Defiance",
+    "Magma Jet", "Grim Lavamancer", "Light Up the Stage" };
+
+struct BlindFixture
+{
+    duel::Forecast fc;
+    std::shared_ptr<duel::ForecastRemovalAlt> ra;
+    std::vector<std::vector<duel::ForecastRemoval>> calls;
+};
+
+std::unique_ptr<BlindFixture> MakeBlindFixture(bool blind)
+{
+    auto f = std::make_unique<BlindFixture>();
+    f->fc.base_turn = 3;
+    duel::ForecastTurn ft;
+    ft.burn = 0;
+    f->fc.turns = { ft, ft, ft };
+    f->fc.start_ours = { kPC + 5 };
+    f->fc.start_ours_on = true;
+    f->ra = std::make_shared<duel::ForecastRemovalAlt>();
+    f->ra->add_blind = blind;
+    BlindFixture* fx = f.get();
+    f->ra->make = [fx](const std::vector<duel::ForecastRemoval>& removed)
+    {
+        fx->calls.push_back(removed);
+        duel::ForecastTurn t;
+        t.burn = 7;   // marks "a counterfactual game was read"
+        return std::vector<duel::ForecastTurn>{ t, t, t };
+    };
+    f->fc.removal = f->ra;
+    return f;
+}
+
+int AddEntries(const std::vector<duel::ForecastRemoval>& set)
+{
+    int n = 0;
+    for (const duel::ForecastRemoval& r : set) { n += r.dest == 8 ? 1 : 0; }
+    return n;
+}
+
+struct ArmForce
+{
+    heurarm::Slot slot;
+    ArmForce(heurarm::Slot s, int v) : slot(s) { heurarm::t_arm[slot] = static_cast<std::int8_t>(v); }
+    ~ArmForce() { heurarm::t_arm[slot] = -1; }
+};
+}  // namespace
+
+TEST_CASE("addcf-bound: the levers' slots and defaults")
+{
+    CHECK(heurarm::SlotOf("MTG_DUEL_FC_ADD_BLIND") == heurarm::DUEL_FC_ADD_BLIND);
+    CHECK(heurarm::SlotOf("MTG_DUEL_FC_ADD_CF_CHARGE") == heurarm::DUEL_FC_ADD_CF_CHARGE);
+    if (std::getenv("MTG_DUEL_FC_ADD_BLIND") == nullptr) { CHECK(duel::FcAddBlindOn()); }              // DEFAULT ON
+    if (std::getenv("MTG_DUEL_FC_ADD_CF_CHARGE") == nullptr) { CHECK(!duel::FcAddCfChargeOn()); }      // DEFAULT OFF
+}
+
+TEST_CASE("addcf-bound: the addition-inert byte is derived from the reviewed parameter keys")
+{
+    EnsureCardsLoadedAddcf();
+    auto inert = [](const char* n)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(n);
+        REQUIRE(d != nullptr);
+        return d->duel_add_inert;
+    };
+    for (const char* n : { "Exploration", "Sterling Grove", "Enchantress's Presence", "Sol Ring", "Call of the Wild",
+                           "Unpredictable Cyclone", "Lightning Greaves", "Oblivion Ring", "Deeproot Pilgrimage" })
+    {
+        INFO(n);
+        CHECK(inert(n));
+    }
+    // A Wave's fade counters, a type static, a Vial's charge counters (the ambush model): never.
+    for (const char* n : { "Parallax Wave", "Opalescence", "Enchanted Evening", "Aether Vial" })
+    {
+        INFO(n);
+        CHECK(!inert(n));
+    }
+}
+
+TEST_CASE("addcf-bound: an addition is inert only when its projection is vanilla and carries nothing another state reads")
+{
+    EnsureCardsLoadedAddcf();
+    GameState s = FreshAddcf();
+    auto check = [&](const Permanent& p) { return duel::FcAddInert(p, duel::SnapshotPerm(s, p, 0).perm); };
+    CHECK(check(PutOwnA(s, "Exploration", 7)));
+    CHECK(check(PutOwnA(s, "Sol Ring", 8)));
+    {
+        Permanent& t = PutOwnA(s, "Sol Ring", 9);
+        t.tapped = true;   // its tap state: a vanilla artifact nobody there can target
+        CHECK(check(t));
+    }
+    CHECK(!check(PutOwnA(s, "Parallax Wave", 10)));   // fade counters, the prefix reader
+    CHECK(!check(PutOwnA(s, "Opalescence", 11)));     // a cross-side type static keeps its definition there
+    CHECK(!check(PutOwnA(s, "Aether Vial", 12)));     // not duel_add_inert
+    {
+        Permanent& a = PutOwnA(s, "Exploration", 13);
+        a.is_animated = true;   // a creature there (our Opalescence): it fights in the lookahead's combat
+        CHECK(!check(a));
+    }
+    {
+        Permanent& t = PutOwnA(s, "Exploration", 14);
+        t.is_token = true;
+        CHECK(!check(t));
+    }
+}
+
+TEST_CASE("addcf-bound: the forecast side's blind premise fails closed")
+{
+    EnsureCardsLoadedAddcf();
+    const std::vector<Card> burn = ListOf(kBurnList);
+    auto y_state = []
+    {
+        GameState y = FreshAddcf();   // the forecast side's state: player 0 = it, player 1 = us
+        Permanent m;
+        m.card = CardOf("Mountain", 1);
+        m.controller_index = 0;
+        m.owner_index = 0;
+        y.battlefield.push_back(m);
+        Permanent e;
+        e.card = CardOf("Exploration", kPC + 5);
+        e.card.m_name = "Exploration (opp)";
+        e.card.RehashName();
+        e.controller_index = 1;
+        e.owner_index = 1;
+        e.def_absent = true;
+        y.battlefield.push_back(e);
+        return y;
+    };
+    CHECK(duel::FcAddBlindPremise(y_state(), &burn, nullptr));
+    CHECK(!duel::FcAddBlindPremise(y_state(), nullptr, nullptr));   // the list is not known
+    {
+        std::vector<Card> withTera = burn;
+        withTera.push_back(CardOf("Terastodon", 99));   // destroys noncreature permanents
+        CHECK(!duel::FcAddBlindPremise(y_state(), &withTera, nullptr));
+    }
+    {
+        std::vector<Card> side = ListOf({ "Force of Vigor" });   // a sideboard card counts too
+        CHECK(!duel::FcAddBlindPremise(y_state(), &burn, &side));
+    }
+    {
+        GameState y = y_state();
+        y.battlefield.back().def_absent = false;   // a projection of ours that keeps a definition (a twin, a cross-side card)
+        CHECK(!duel::FcAddBlindPremise(y, &burn, nullptr));
+    }
+    {
+        GameState y = y_state();
+        Permanent o;
+        o.card = CardOf("Opalescence", kPC + 6);   // our type static, crossed with its definition
+        o.controller_index = 1;
+        o.owner_index = 1;
+        y.battlefield.push_back(o);
+        CHECK(!duel::FcAddBlindPremise(y, &burn, nullptr));
+    }
+    {
+        GameState y = y_state();
+        y.battlefield.front().card.m_ts_mask = 1;   // a type-statics mark on its board
+        CHECK(!duel::FcAddBlindPremise(y, &burn, nullptr));
+    }
+    {
+        GameState y = y_state();
+        Permanent t;
+        t.card = CardOf("Terastodon", 50);   // a permanent of its own that is not on the list
+        t.controller_index = 0;
+        t.owner_index = 0;
+        y.battlefield.push_back(t);
+        CHECK(!duel::FcAddBlindPremise(y, &burn, nullptr));
+    }
+}
+
+TEST_CASE("addcf-bound: the blind fold drops invisible additions and keeps the rest")
+{
+    EnsureCardsLoadedAddcf();
+    {
+        // Blind: an Exploration cast this turn reads the forecast itself, playing nothing.
+        auto f = MakeBlindFixture(true);
+        GameState a = FreshAddcf();
+        PutOwnA(a, "Exploration", 7);
+        duel::CfRead rd;
+        CHECK(duel::RemovalCounterfactual(a, f->fc, nullptr, &rd) == nullptr);
+        CHECK(f->calls.empty());
+        CHECK(f->ra->add_folded.load() == 1);
+        // The lever off (the identity check's control arm): replayed as before.
+        {
+            ArmForce off(heurarm::DUEL_FC_ADD_BLIND, 0);
+            const std::vector<duel::ForecastTurn>* got = duel::RemovalCounterfactual(a, f->fc, nullptr, &rd);
+            REQUIRE(got != nullptr);
+            CHECK(got->front().burn == 7);
+            REQUIRE(f->calls.size() == 1);
+            CHECK(AddEntries(f->calls[0]) == 1);
+            CHECK(rd.add);
+        }
+    }
+    {
+        // Not blind (the forecast side could see it): replayed.
+        auto f = MakeBlindFixture(false);
+        GameState a = FreshAddcf();
+        PutOwnA(a, "Exploration", 7);
+        CHECK(duel::RemovalCounterfactual(a, f->fc, nullptr, nullptr) != nullptr);
+        CHECK(f->calls.size() == 1);
+        CHECK(f->ra->add_folded.load() == 0);
+    }
+    {
+        // Blind, with a Parallax Wave too: the Wave stays, alone in the set.
+        auto f = MakeBlindFixture(true);
+        GameState a = FreshAddcf();
+        PutOwnA(a, "Exploration", 7);
+        PutOwnA(a, "Parallax Wave", 8);
+        duel::CfRead rd;
+        CHECK(duel::RemovalCounterfactual(a, f->fc, nullptr, &rd) != nullptr);
+        REQUIRE(f->calls.size() == 1);
+        REQUIRE(f->calls[0].size() == 1);
+        CHECK(f->calls[0][0].num == kPC + 8);
+        CHECK(f->calls[0][0].dest == 8);
+        REQUIRE(f->calls[0][0].add != nullptr);
+        CHECK(f->calls[0][0].add->card.m_name.str() == "Parallax Wave (opp)");
+        CHECK(rd.add);
+        // The same line with a second, different invisible addition reads the same game (one key).
+        GameState b = a;
+        PutOwnA(b, "Sol Ring", 9);
+        CHECK(duel::RemovalCounterfactual(b, f->fc, nullptr, nullptr) != nullptr);
+        CHECK(f->calls.size() == 1);
+    }
+    {
+        // Blind, with an Opalescence: it keeps its definition there and would animate the rest, so nothing is dropped.
+        auto f = MakeBlindFixture(true);
+        GameState a = FreshAddcf();
+        PutOwnA(a, "Exploration", 7);
+        PutOwnA(a, "Opalescence", 8);
+        CHECK(duel::RemovalCounterfactual(a, f->fc, nullptr, nullptr) != nullptr);
+        REQUIRE(f->calls.size() == 1);
+        CHECK(AddEntries(f->calls[0]) == 2);
+        CHECK(f->ra->add_folded.load() == 0);
+    }
+    {
+        // Blind, and the line also removed one of the forecast side's noncreature starting permanents: it read the
+        // REMOVAL SET game with the addition, so it reads that set's game without it (never ForecastAlt's single).
+        auto f = MakeBlindFixture(true);
+        duel::ForecastTurn alt_t;
+        alt_t.burn = 3;
+        f->fc.alt.push_back(duel::ForecastAlt{ kPC + 40, { alt_t, alt_t, alt_t } });
+        GameState a = FreshAddcf();
+        PutOwnA(a, "Exploration", 7);   // and their #40 is not on the line's board: removed
+        duel::CfRead rd;
+        const std::vector<duel::ForecastTurn>* got = duel::RemovalCounterfactual(a, f->fc, nullptr, &rd);
+        REQUIRE(got != nullptr);
+        CHECK(got->front().burn == 7);
+        REQUIRE(f->calls.size() == 1);
+        REQUIRE(f->calls[0].size() == 1);
+        CHECK(f->calls[0][0].num == kPC + 40);
+        CHECK(f->calls[0][0].dest != 8);
+        CHECK(!rd.add);   // no addition in the read set
+        // With #40 still there, nothing was removed: the forecast itself.
+        GameState b = a;
+        PutTheirs(b, "Utopia Sprawl", 40);
+        CHECK(duel::RemovalCounterfactual(b, f->fc, nullptr, nullptr) == nullptr);
+        CHECK(f->calls.size() == 1);
+    }
+}
+
+TEST_CASE("addcf-bound: the addition charge is inert without a finite decision budget")
+{
+    int id = 0;
+    {
+        ArmForce on(heurarm::DUEL_FC_ADD_CF_CHARGE, 1);
+        CHECK(duel::FcAddCfChargeOn());
+        // Outside a decision frame (and at an unlimited budget) TurnSolver::DecisionBudget() is null: nothing is charged.
+        CHECK(duel::ChargeForecastCf(&id, 1000, true) == 0);
+    }
+    CHECK(duel::ChargeForecastCf(&id, 1000, true) == 0);    // off
+    CHECK(duel::ChargeForecastCf(&id, 1000, false) == 0);   // not an addition read, R1 off
+}

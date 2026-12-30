@@ -923,6 +923,85 @@ int InsertForecastAdditions(GameState& st, const std::vector<ForecastRemoval>& a
     return n;
 }
 
+// addcf-bound (DuelChannel.h "THE BLIND FOLD"; logs/duel/addcf-bound.md). THE FORECAST SIDE'S REVIEWED BLIND LIST: cards
+// none of whose abilities, as implemented, can target, count, destroy, exile, bounce, tap, sacrifice-force, copy or take
+// control of an opponent's noncreature, nonland, non-planeswalker permanent, nor read one by name. Each card was
+// reviewed against its cards.json oracle text and parameters (the record lists them); a card not on the list FAILS
+// CLOSED (the whole list is not blind, and every addition is replayed). Keep a card here only while that stays true: a
+// new mode that can hit an artifact or enchantment (or an "any permanent" target) takes it off.
+//   Midrange Burn: the burn is creature / player / planeswalker only (targeting "any" / "multi": AIEngine's Targeting::Any
+//   enumerates the opponent's face and its creatures / walkers), Price of Progress counts nonbasic LANDS, Chandra's
+//   abilities hit a creature or the opponent, Chandra's Incinerator a creature or planeswalker, Fireblast sacrifices our
+//   own Mountains, Fiery Islet / Light Up the Stage / Swiftspear act on our own cards.
+//   Merfolk Turns: Dockhand / Tidal Warrior target LANDS, Douser / Sovereign / Rogue's Passage target CREATURES, Greaves
+//   equips our own creature, Seahunter / Vial / Mihail / Banneret / Svyelun / Prophets / Pilgrimage / Three Tree City /
+//   Cavern act on our own cards and creatures, Sol Ring / Island make mana.
+bool FcAddBlindCard(const std::string& name)
+{
+    static const std::set<std::string> kBlind = {
+        // Midrange Burn
+        "Chain Lightning", "Chandra's Incinerator", "Chandra, Torch of Defiance", "Fiery Islet", "Fireblast",
+        "Grim Lavamancer", "Light Up the Stage", "Lightning Bolt", "Magma Jet", "Monastery Swiftspear", "Mountain",
+        "Price of Progress", "Rift Bolt", "Searing Blaze", "Skewer the Critics",
+        // Merfolk Turns
+        "Aether Vial", "Cavern of Souls", "Deeproot Pilgrimage", "Emperor Mihail II", "Island", "Lightning Greaves",
+        "Merfolk Sovereign", "Rishadan Dockhand", "Rogue's Passage", "Seahunter", "Silvergill Douser", "Sol Ring",
+        "Stonybrook Banneret", "Svyelun of Sea and Sky", "Three Tree City", "Tidal Warrior", "Wanderwine Prophets" };
+    return kBlind.count(name) != 0;
+}
+
+bool FcAddBlindPremise(const GameState& st0, const std::vector<Card>* main, const std::vector<Card>* side)
+{
+    if (main == nullptr || main->empty()) { return false; }   // the list is not known: fail closed
+    for (const Card& c : *main) { if (!FcAddBlindCard(c.m_name.str())) { return false; } }
+    if (side != nullptr) { for (const Card& c : *side) { if (!FcAddBlindCard(c.m_name.str())) { return false; } } }
+    if (!st0.duel_lent.empty()) { return false; }   // a card of ours under its control (W3-MODAL): not on the list
+    for (const Permanent& p : st0.battlefield)
+    {
+        // Nothing there may carry a type-statics mark or a per-object type grant: an addition must stay what it was printed.
+        if (p.card.m_ts_mask != 0 || p.coated_artifact_eot || p.mv_animated_p0 || p.mv_animated_p1 || p.tez_animated_44
+            || p.petrified) { return false; }
+        if (p.controller_index == 0)
+        {
+            // Its own permanents: on the list (a token is its creator's, reviewed with it; a stolen projection of ours
+            // carries an "(opp)" name, which is on no list).
+            if (!p.is_token && !FcAddBlindCard(p.card.m_name.str())) { return false; }
+            continue;
+        }
+        // Ours there. A nonland permanent must be a vanilla projection: a live twin (Heliod's devotion counts an
+        // addition's pips, CR 700.5) or a cross-side card keeps a definition that may read the board.
+        if (!p.card.IsLand() && !p.def_absent) { return false; }
+        if (p.def_absent) { continue; }
+        // A real land of ours (Snapshot sends lands with their definition): no type static (Urborg, Yavimaya, Living
+        // Plane's land half) -- caught below as well, through the stamp-independent definition read.
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && (d->params.static_all_permanents_enchantments
+                             || d->params.static_animate_other_nonaura_enchantments_mv || CtlLayerBits(d->params) != 0))
+        { return false; }
+    }
+    const TypeStaticsPresent ts = TypeStaticsOnBattlefield(st0);
+    return !ts.ee && ts.opals == 0 && !ts.AnyP15();
+}
+
+bool FcAddInert(const Permanent& real, const Permanent& proj)
+{
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(real.card);
+    if (d == nullptr || !d->duel_add_inert || CrossSideCard(*d) || d->duel_live_twin != nullptr) { return false; }
+    if (real.is_token || proj.is_token || !proj.def_absent || CreatureNow(real) || CreatureNow(proj)) { return false; }
+    const Card& c = proj.card;
+    if (c.IsLand() || c.HasType(CardType::Planeswalker) || c.HasType(CardType::Battle)
+        || c.HasType(CardType::Instant) || c.HasType(CardType::Sorcery)) { return false; }
+    if (!c.HasType(CardType::Artifact) && !c.IsEnchantment()) { return false; }
+    // A public resource another state reads off the projection (DuelChannel.cpp SnapshotPerm's carried fields).
+    if (proj.fade_counters != 0 || proj.charge_counters != 0 || proj.loyalty != 0 || proj.petrified
+        || proj.petrification_counters != 0 || proj.monstrous || proj.walker_dmg_destroys || proj.tez_animated_44
+        || proj.islandize_target != 0 || proj.aura_attached_to != 0 || proj.chosen_player >= 0
+        || !proj.copy_printed_name.empty()) { return false; }
+    // The one printed-name PREFIX reader of the other state (LaBoard, the Wave responders): never inert.
+    if (real.card.m_name.str().rfind("Parallax Wave", 0) == 0) { return false; }
+    return true;
+}
+
 Given Project(GameState& s, const PublicView& v)
 {
     // P15: the 7b TIMESTAMPS of the old view's projections (Permanent::ts_stamp, this side's clock), by number, so a
@@ -4556,7 +4635,8 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
             // PREMERGE-W3 (LDF x HOLD H5): a land counterfactual has no counter counterfactuals of its own, so a returned
             // counter on this line falls back to the H3 struck model (CtrSource::ctr null = none available).
             csrc.ctr = nullptr;
-            if (inside) { ChargeForecastCf(land_read.id, land_read.units); }   // FCOST R1 (inert unless on and budgeted)
+            // FCOST R1 (inert unless on and budgeted); addcf-bound: an addition set also with MTG_DUEL_FC_ADD_CF_CHARGE
+            if (inside) { ChargeForecastCf(land_read.id, land_read.units, land_read.add); }
         }
         else if (select)
         {

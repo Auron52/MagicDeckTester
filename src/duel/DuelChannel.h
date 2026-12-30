@@ -1205,6 +1205,12 @@ struct ForecastRemovalAlt
     mutable std::mutex mu;
     mutable std::map<std::vector<std::array<int, 3>>, std::shared_ptr<Entry>> cache;
     mutable std::atomic<long long> made{ 0 };   // instrumentation: distinct sets played
+    // addcf-bound (MTG_DUEL_FC_ADD_BLIND; duel::FcAddBlindPremise): the FORECAST SIDE's half of the blind fold, fixed when
+    // the forecast is made -- every card its list holds is on the reviewed blind list, its frozen state has no type-static
+    // source, and every nonland permanent of ours there is a vanilla projection. False (the default, and a hand-built
+    // forecast's) keeps every addition in the set.
+    bool add_blind = false;
+    mutable std::atomic<long long> add_folded{ 0 };   // instrumentation: additions dropped by the blind fold (reads)
 };
 struct ForecastLazy;   // S8FIX LAZYFC (below)
 // S8FIX LAZYFC (logs/duel/s8fix-lazyfc.md; MTG_FCAST_LAZY, DEFAULT ON, =0 plays every main forecast up front as before).
@@ -1305,6 +1311,7 @@ struct CfRead
 {
     const void* id = nullptr;
     long long units = 0;
+    bool add = false;   // addcf-bound: the read set holds an addition (dest 8) -- MTG_DUEL_FC_ADD_CF_CHARGE's charge
 };
 bool FcManaCfOn();   // MTG_DUEL_FC_MANA_CF (Forecast::start_mana), DEFAULT ON
 const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const Forecast& fc,
@@ -1315,7 +1322,9 @@ const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const
 // (DuelHold.h ChargeCtrReplay). A RE-PRICE, never a gate: with no finite decision budget (TurnSolver::DecisionBudget()
 // is null at an unlimited budget and outside a decision frame) nothing is charged and nothing else happens, so every
 // line reads exactly what it reads with the lever off. Returns the units charged (0 = inert / already paid / off).
-long long ChargeForecastCf(const void* id, long long units);
+// addcf-bound (MTG_DUEL_FC_ADD_CF_CHARGE, DEFAULT OFF): `add` (CfRead::add) also charges the read when R1 is off and this
+// lever is on -- the same once-per-decision-and-game charge, inert at an unlimited budget (ChargeForecastCfTo).
+long long ChargeForecastCf(const void* id, long long units, bool add = false);
 // ...its core with the budget and the decision epoch given (the unit test's seam; ChargeForecastCf passes
 // TurnSolver::DecisionBudget() / DecisionEpoch()). Ignores the lever.
 long long ChargeForecastCfTo(SearchBudget* budget, std::uint64_t epoch, const void* id, long long units);
@@ -1348,6 +1357,41 @@ void ApplyForecastHandEdits(GameState& st, const std::vector<ForecastRemoval>& r
 // A model completeness fix: DEFAULT ON (MTG_DUEL_FC_ADD_CF, heurarm DUEL_FC_ADD_CF; =0 -> the forecast as made).
 bool FcAddCfOn();
 bool FcAddEligible(const Permanent& p);
+// addcf-bound (logs/duel/addcf-bound.md): THE BLIND FOLD of the addition counterfactual (MTG_DUEL_FC_ADD_BLIND, heurarm
+// DUEL_FC_ADD_BLIND, DEFAULT ON -- a sound identity fold; =0 replays every eligible addition, the identity check's
+// control arm). An addition is DROPPED from the set when the forecast game provably cannot see it, so the line reads the
+// game it would read without it (with nothing else in the set: the plain forecast, exactly the read before Gap B).
+// Two halves, both FAIL CLOSED:
+//   * the FORECAST SIDE (FcAddBlindPremise, fixed at the forecast): every card of its list (main + sideboard), and every
+//     nontoken permanent it controls, is on a reviewed list of cards that can neither target, count, destroy, exile,
+//     bounce, tap, sacrifice-force, copy nor take control of an opponent's NONCREATURE NONLAND NON-PLANESWALKER permanent
+//     (FcAddBlindCard: today Midrange Burn and Merfolk Turns, each card reviewed in the record); its frozen state holds
+//     no type-static source (TypeStaticsOnBattlefield empty, no card carrying a type-statics mark), so nothing there
+//     can make an addition a creature; nothing of ours is lent there; and every nonland permanent of ours on its board
+//     is a vanilla projection (def_absent: no live twin -- Heliod's devotion would count an addition's pips -- and no
+//     cross-side card).
+//   * the ADDITION (FcAddInert, per read): its card is duel_add_inert (CardDefinition, a reviewed parameter-key list),
+//     its projection (SnapshotPerm) is def_absent, an artifact and / or enchantment only (no creature, planeswalker,
+//     battle or land type), not a token, carries no public resource another state reads (fade / charge counters,
+//     loyalty, petrification, monstrous, a walker deterrent, a Tezzeret animation, an islandize or Aura link, a chosen
+//     player, a copy name), and is not named "Parallax Wave" (the one prefix reader).
+//   * and the SET: when any eligible addition of the line keeps a definition there (Opalescence, Enchanted Evening:
+//     cross-side type statics that would animate the rest), nothing is dropped.
+// Why that is an identity: the projection has no ability in the forecast state, and with the premise nothing there can
+// read its characteristics -- no card of the forecast side's names it as a legal target or counts it, no type static
+// changes it, and no printed-name reader matches it -- so every decision of the forecast game, and every unit it
+// spends, is the same with and without it. (Residual, disclosed: the projection is in the search's state keys, so a
+// transposition-table eviction or hash collision could differ; the replay evidence shows identical units turn by turn,
+// and the combined build's identity check is the test.) Beyond what the fold removes, it also restores the H5 counter
+// replay for a line whose only additions were dropped (a line with an addition reads none), which is what the ideal
+// read -- the forecast with an invisible permanent added -- holds.
+bool FcAddBlindOn();
+bool FcAddCfChargeOn();   // MTG_DUEL_FC_ADD_CF_CHARGE (above; heurarm DUEL_FC_ADD_CF_CHARGE)
+bool FcAddBlindCard(const std::string& name);
+// `st0`: the forecast side's frozen state (player 0 = that side); `main` / `side`: its list (null = not known: false).
+bool FcAddBlindPremise(const GameState& st0, const std::vector<Card>* main, const std::vector<Card>* side);
+// `real`: our permanent in the line's state; `proj`: its projection there (SnapshotPerm(s, real, 0).perm).
+bool FcAddInert(const Permanent& real, const Permanent& proj);
 // One permanent of player `me` as the other side sees it: Snapshot's per-permanent projection (controller / owner 1,
 // projection number, baked characteristics).
 PubPerm SnapshotPerm(const GameState& s, const Permanent& p, int me);

@@ -233,6 +233,51 @@ static bool DuelCrossSideFromJson(const json& entry)
     return watcher;
 }
 
+// THE DUEL ADDITION-INERT BYTE (CardDefinition::duel_add_inert; addcf-bound, logs/duel/addcf-bound.md). A duel projection
+// of a nonland card in the OTHER side's state is a vanilla permanent ("<name> (opp)", def_absent; duel::SnapshotPerm):
+// no triggered, activated or static ability of it runs there. What can still read it is (a) the other side's own
+// effects through its printed characteristics (types, colour, mana cost, subtypes) -- duel::FcAddBlindPremise's
+// forecast-side half -- and (b) the few other-state readers that look a projection's definition up OFF ITS PRINTED
+// NAME: DuelDefenderModel ProjectionBaseDef (fade_exile_target_creature, the Wave + Opalescence loop's
+// static_animate_other_nonaura_enchantments_mv / grants_other_enchantments_shroud, Aether Vial's upkeep_adds_charge,
+// lords), LifeFloor FloorDefOf (etb_life_floor), the attack-exile count (attack_exile_defender_top), ProjectionPtMods
+// (P/T, creatures), PetrifyPrintedDefOf (petrified only), and the copy / control-change / Altisaur / land-Aura readers
+// (an effect of the other side's that the blind premise excludes). This byte is true when the card is a "custom"
+// template card whose EVERY parameter key is on the reviewed list below -- abilities that act only for the card's
+// controller, who never acts in the other state:
+//   static_extra_land_drops (Exploration: its controller's land drops), draw_on_cast_types (Enchantress's Presence: its
+//   controller's casts), sac_tutor_top_cost / sac_tutor_top_types (Sterling Grove's activation), mana_rock / produces /
+//   produces_amount (Sol Ring's mana ability), activated_reveal_top_cost (Call of the Wild), cycling_cost /
+//   cycle_draw_exile_shared_type_freecast (Unpredictable Cyclone: its controller's draws and cycling), is_equipment /
+//   equip_cost_generic / equip_grants_haste / equip_grants_shroud (Lightning Greaves: the grant is baked into the
+//   equipped creature's own projection, as hexproof), etb_exile_nonland_until_leaves (Oblivion Ring: an enter trigger,
+//   and a projection never enters the other state; the card it exiled is the line's own removal entry), and
+//   grants_other_enchantments_shroud (Sterling Grove: the grant is baked as hexproof into the other projections at
+//   Snapshot; ProjectionBaseDef reads it only to price a Wave + Opalescence loop, which needs an Opalescence on that
+//   board -- duel::FcAddBlindPremise requires no type-static source there, and a set holding any addition that keeps a
+//   definition drops nothing).
+// A card with no parameters at all (its behaviour, if any, keyed on its exact name: Deeproot Pilgrimage) is inert too --
+// an exact-name reader never matches the "(opp)" projection name, and the one prefix reader ("Parallax Wave") is
+// excluded by duel::FcAddInert's projection checks. Every other key -- a param added later included -- fails toward
+// FALSE: the addition counterfactual is replayed for that card exactly as before.
+static bool DuelAddInertFromJson(const json& entry)
+{
+    const std::string tmpl = entry.value("template", std::string("custom"));
+    if (tmpl != "custom") { return false; }
+    if (!entry.contains("parameters")) { return true; }
+    if (!entry["parameters"].is_object()) { return false; }
+    static const std::unordered_set<std::string> kInert = {
+        "static_extra_land_drops", "draw_on_cast_types", "sac_tutor_top_cost", "sac_tutor_top_types", "mana_rock",
+        "produces", "produces_amount", "activated_reveal_top_cost", "cycling_cost",
+        "cycle_draw_exile_shared_type_freecast", "is_equipment", "equip_cost_generic", "equip_grants_haste",
+        "equip_grants_shroud", "etb_exile_nonland_until_leaves", "grants_other_enchantments_shroud" };
+    for (auto it = entry["parameters"].begin(); it != entry["parameters"].end(); ++it)
+    {
+        if (kInert.count(it.key()) == 0) { return false; }
+    }
+    return true;
+}
+
 void CardDatabase::LoadFromJson(const std::filesystem::path& path)
 {
     // Parsing a card interns its subtypes; re-open the registry for this (single-threaded) load.
@@ -272,6 +317,7 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
         def.params.no_mana_cost = entry.value("mana_cost", std::string{}).empty() && !def.card.IsLand();
         def.bpput_land_reader = BpPutLandReaderFromJson(entry, def.bpput_mana_reader);
         def.duel_cross_side   = DuelCrossSideFromJson(entry);
+        def.duel_add_inert    = DuelAddInertFromJson(entry);   // addcf-bound (duel::FcAddInert)
         // WP9 (R2-23): the conditional statics a duel projection re-evaluates in the other state (CardDefinition::
         // duel_live_twin). A reviewed list: each key's reader evaluates it from the projection's own controller and board
         // (ComputeLordBonus / EvasionOf: the controller's life; RefreshDevotionCreatures / DynamicBaseToughness: the

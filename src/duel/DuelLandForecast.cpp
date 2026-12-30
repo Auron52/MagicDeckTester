@@ -45,6 +45,25 @@ bool FcAddCfOn()
     return heurarm::Flag(heurarm::DUEL_FC_ADD_CF, env);
 }
 
+// addcf-bound (DuelChannel.h "THE BLIND FOLD"; logs/duel/addcf-bound.md). A SOUND identity fold of the addition
+// counterfactual: DEFAULT ON; =0 replays every eligible addition (the identity check's control arm, and a bisect handle).
+// Per job (heurarm DUEL_FC_ADD_BLIND), read on the SEARCHING side's thread, as FcAddCfOn.
+bool FcAddBlindOn()
+{
+    static const bool env = EnvOn("MTG_DUEL_FC_ADD_BLIND", true);   // DEFAULT ON; =0 disables
+    return heurarm::Flag(heurarm::DUEL_FC_ADD_BLIND, env);
+}
+
+// addcf-bound: THE ADDITION CHARGE (DuelChannel.h ChargeForecastCf's `add`). A RE-PRICE, DEFAULT OFF until its A/B and the
+// USER's call: a read whose set holds an addition is charged as FCOST R1 charges it, with R1 itself off. Inert at an
+// unlimited budget (ChargeForecastCfTo returns at a null decision budget before anything is touched). Per job (heurarm
+// DUEL_FC_ADD_CF_CHARGE), read on the thread of the decision that reads the forecast.
+bool FcAddCfChargeOn()
+{
+    static const bool env = EnvOn("MTG_DUEL_FC_ADD_CF_CHARGE");   // DEFAULT OFF (a re-price: A/B + the USER's call)
+    return heurarm::Flag(heurarm::DUEL_FC_ADD_CF_CHARGE, env);
+}
+
 // MANA-CREATURE COUNTERFACTUALS (DuelChannel.h Forecast::start_mana). A model completeness fix of the same shape as the
 // land counterfactual (W3-LDF): the forecast side's development is replayed without the mana sources the line took from
 // it. DEFAULT ON; =0 restores the read before it (a line that killed a mana creature read ForecastAlt / the forecast):
@@ -101,9 +120,9 @@ long long ChargeForecastCfTo(SearchBudget* budget, std::uint64_t epoch, const vo
     return units;
 }
 
-long long ChargeForecastCf(const void* id, long long units)
+long long ChargeForecastCf(const void* id, long long units, bool add)
 {
-    if (!FcastCfChargeOn()) { return 0; }
+    if (!FcastCfChargeOn() && !(add && FcAddCfChargeOn())) { return 0; }   // addcf-bound: the addition charge
     return ChargeForecastCfTo(TurnSolver::DecisionBudget(), TurnSolver::DecisionEpoch(), id, units);
 }
 
@@ -149,9 +168,17 @@ const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const
     // send it, keyed by the projection's hash and the round it entered (DuelChannel.h ForecastRemoval dest 8).
     std::vector<ForecastRemoval> added;
     std::vector<PubPerm> added_proj;
+    bool add_dropped = false;   // addcf-bound: an addition the blind fold dropped (below)
     if (fc.start_ours_on && FcAddCfOn())
     {
         const int k = s.turn_number - fc.base_turn + 1;   // the forecast round this crossing reads (the hook's k)
+        // addcf-bound (MTG_DUEL_FC_ADD_BLIND; DuelChannel.h "THE BLIND FOLD"): with the forecast side blind
+        // (ForecastRemovalAlt::add_blind, fixed at the forecast), an addition FcAddInert proves invisible there is left
+        // out of the set. Not when any eligible addition of the line keeps a definition there (an Opalescence: it would
+        // animate the rest) -- then every addition stays.
+        const bool blind = fc.removal->add_blind && FcAddBlindOn();
+        bool keep_all = !blind;
+        std::vector<char> inert;
         for (const Permanent& p : s.battlefield)
         {
             if (!FcAddEligible(p)) { continue; }
@@ -167,9 +194,46 @@ const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const
             r.at = at;
             r.pos = (std::min(at, 127) << 24) | FcAddKey(added_proj.back().perm);
             added.push_back(r);
+            if (blind)
+            {
+                const Permanent& q = added_proj.back().perm;
+                if (!q.def_absent) { keep_all = true; }
+                inert.push_back(FcAddInert(p, q) ? 1 : 0);
+            }
+        }
+        if (!keep_all)
+        {
+            std::size_t w = 0;
+            for (std::size_t i = 0; i < added.size(); ++i)
+            {
+                if (inert[i] != 0) { add_dropped = true; continue; }
+                added[w] = added[i];
+                added_proj[w] = added_proj[i];
+                ++w;
+            }
+            if (w < added.size())
+            {
+                fc.removal->add_folded.fetch_add(static_cast<long long>(added.size() - w), std::memory_order_relaxed);
+            }
+            added.resize(w);
+            added_proj.resize(w);
         }
     }
-    if (!land_gone && hand.empty() && added.empty()) { return nullptr; }   // exactly the pre-LDF read (ForecastAlt / forecast)
+    if (!land_gone && hand.empty() && added.empty())
+    {
+        // Exactly the pre-LDF read (ForecastAlt / forecast) -- also when the blind fold dropped every addition and the line
+        // removed none of the forecast side's noncreature starting permanents: the set game would then be the main
+        // forecast itself (the maker plays it from the same frozen state, engine copy, seed and sample, and an addition
+        // nothing there can see changes no decision), so the line reads F.turns, and keeps its H5 counter replay.
+        bool alt_gone = false;
+        if (add_dropped)
+        {
+            for (const ForecastAlt& fa : fc.alt) { if (FindOnBf(s, fa.num) < 0) { alt_gone = true; break; } }
+        }
+        // With one of them gone, the line with the addition read the REMOVAL SET game (every removal together), not
+        // ForecastAlt's least-burning single: keep reading that set's game, now without the invisible addition.
+        if (!alt_gone) { return nullptr; }
+    }
     // The eligible starting permanents the line removed: its lands, and every permanent ForecastAlt covers (its `alt`
     // numbers are exactly that set: noncreature nonland, creatures when the forecast burns, never tokens). Where each
     // went is read from the line's state as Diff reads it (the projected hand = a bounce, our exile, the projected
@@ -245,6 +309,7 @@ const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const
     {
         read->id = entry.get();   // the set's one game (entries are never erased while the forecast lives)
         read->units = entry->units;
+        read->add = !added.empty();   // addcf-bound: MTG_DUEL_FC_ADD_CF_CHARGE's charge
     }
     return &entry->turns;   // the entry lives in the cache as long as the forecast does
 }
