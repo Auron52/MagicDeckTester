@@ -60,7 +60,9 @@ the library and changes subsequent draws. In 2HG game 487, the previous
 arm plays Forest → Wild Growth while the reviewed arm plays Wooded
 Foothills → Utopia Sprawl. These are land-selection and selected-cast
 divergences, not evidence that another order of the same selected casts
-beats the reviewed sequence. Standard game 993
+beats the reviewed sequence. This paired binary predates Beasts'
+`LandDropCastOrderRank` declaration, so that declaration did not cause
+either divergence. Standard game 993
 still loses a turn at depth eight with no time budget. The 2HG
 unbudgeted old arm finished at turn five in 75 seconds of CPU; the
 reviewed arm was stopped after more than five minutes without a result.
