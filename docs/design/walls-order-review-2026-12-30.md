@@ -134,3 +134,14 @@ A temporary Omens-before-Blossoms rank swap did **not** recover game 146:
 it still won turn 5. Shield Sphere and Perimeter Captain remained before
 the draw wall, and the resulting line still missed the turn-3 second
 Battlement. The one-card swap was removed without a paired batch.
+
+A broader default-OFF draw-first rank (`df7a50b42`) put both Omens and
+Blossoms before Shield Sphere and Perimeter Captain. It built and replayed
+2HG game 146 at shipped settings, still winning turn 5. The trace shows
+Omens -> draw Arcades -> Blossoms -> draw Zenith -> Shield -> Perimeter;
+the ready Battlement pays before the last two defenders grow it, so the
+second Battlement remains in hand. The control's turn-4 line is Omens ->
+draw Arcades -> Shield -> Perimeter -> Blossoms -> draw Zenith -> second
+Battlement. A new default-OFF trial, `MTG_WALLS_OMENS_WINDOW`, tests that
+specific relative order (Omens, Shield/Jaddi/Perimeter, Blossoms). This is
+an unreviewed tie-break prototype, not an adopted order.
