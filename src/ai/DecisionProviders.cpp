@@ -42206,6 +42206,24 @@ bool CycloneLtpLandOn()
     static const bool on = EnvOn("MTG_CYCLONE_LTP_LAND", true);   // DEFAULT ON (widening: nothing removed)
     return on;
 }
+// ltp-narrow (USER 2026-12-30, verbatim: "MTG_CYCLONE_LTP_LAND I would prune further. We don't need to try every land and
+// should limit this to 1 or 2 lands. Seething Song also might be an option that would go off as fast?"). Both are read
+// only inside MTG_CYCLONE_LTP_LAND's state (a held Cyclone, none out, out of mana reach by our next turn).
+// MTG_CYCLONE_LTP_LAND_NARROW (DEFAULT ON, the USER's ruling; =0 -> every non-fetch land, the 9f9acdd5c set): at most TWO
+// land names -- CycloneLtpLandPicks below says which and why.
+bool CycloneLtpLandNarrowOn()
+{
+    static const bool on = EnvOn("MTG_CYCLONE_LTP_LAND_NARROW", true);   // DEFAULT ON (USER 2026-12-30)
+    return heurarm::Flag(heurarm::CYCLONE_LTP_LAND_NARROW, on);
+}
+// MTG_CYCLONE_LTP_LAND_SONG (DEFAULT ON; =0 -> no Song in that state): Seething Song is admitted beside the land(s) when
+// none is held, a red source is ours and three lands are -- then it casts the Cyclone on the turn it is drawn, never
+// later than a fetched land would (CycloneLtpTargets' land clause has the argument). A widening: nothing removed.
+bool CycloneLtpLandSongOn()
+{
+    static const bool on = EnvOn("MTG_CYCLONE_LTP_LAND_SONG", true);   // DEFAULT ON (widening; the USER's question)
+    return heurarm::Flag(heurarm::CYCLONE_LTP_LAND_SONG, on);
+}
 // ---- review set 1 WP-C1: TOXIC DELUGE IN A DUEL (USER 2026-12-20) --------------------------------------------------
 // Put-back / discard: "Yes, this is a tricky case but we cannot leave those heuristics as-is for 1v1. Instead we should
 // be looking at the board and deck profile of our opponent and deciding the power level of Deluge in that context."
@@ -42288,6 +42306,110 @@ int CycloneFetchTier(const CardDefinition* d, bool short_red)
     return u ? (basic ? 2 : 1) : r ? (basic ? 4 : 3) : 6;
 }
 bool IsLongTermPlansTutor(const CardParams& pp) { return IsLibraryTutor(pp) && pp.tutor_library_position > 0; }
+// ---- ltp-narrow (USER 2026-12-30): WHICH land(s), and whether Seething Song, in MTG_CYCLONE_LTP_LAND's state ----------
+// Long-Term Plans puts the card THIRD from the top, so a fetched land and a fetched Song are drawn on the same draw (the
+// same Brainstorm / Ponder reaches either); what differs is what each does on that turn. The Cyclone costs {3}{R}{R}.
+//   * a land: one land drop, +1 mana that turn and every turn after -- the cast needs FIVE lands with TWO red among them;
+//   * Seething Song ({2}{R}: add {R}{R}{R}{R}{R}): no land drop, and its five red pay the whole Cyclone -- the cast needs
+//     only THREE lands with ONE red (4 lands: the Cyclone and a land spare). So on its draw turn the Song casts the
+//     Cyclone whenever a fetched land would, and also on 3 lands and on one red, where the land cannot. The land is the
+//     one that lasts (Curator {U}, a second Cyclone's {2} cycling, Remand on the turns after).
+// The land inputs, counted at our next turn: lands on the battlefield + the hand lands the open drops can play
+// (`projected`, the reach test's own count without the Song); red sources the same way (a hand fetch that finds a
+// Mountain counts; Cascade Bluffs, a filter, counts two beside a land that makes blue or red to feed it, else none).
+struct CycLtpLandRead
+{
+    std::vector<std::string> picks;   // <= 2 land names, best first
+    bool first_enables = false;       // picks[0] alone makes the Cyclone castable on its draw turn (5 lands, RR)
+    int  red = 0;                     // red sources by our next turn (no Song)
+    int  projected = 0;               // lands by our next turn (no Song)
+};
+CycLtpLandRead CycloneLtpLandPicks(const GameState& s, int me, const std::vector<std::string>& land, int hand_drops)
+{
+    CycLtpLandRead out;
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    int bf_lands = 0, red = 0, filters = 0;
+    bool feeder = false;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != me || q.def_absent || !q.card.IsLand()) { continue; }
+        ++bf_lands;
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d == nullptr || !d->params.fetch_land_types.empty()) { continue; }
+        if (d->params.is_filter) { if (DefMakes(*d, Color::Red)) { ++filters; } continue; }
+        if (DefMakes(*d, Color::Red)) { ++red; }
+        if (DefMakes(*d, Color::Red) || DefMakes(*d, Color::Blue)) { feeder = true; }
+    }
+    int hand_lands = 0, hand_red = 0;
+    bool hand_feeder = false;
+    for (const Card& c : pl.hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || !d->card.IsLand()) { continue; }
+        ++hand_lands;
+        const CardParams& pp = d->params;
+        bool r = false;
+        if (!pp.fetch_land_types.empty())
+        {
+            r = std::find(pp.fetch_land_types.begin(), pp.fetch_land_types.end(), "Mountain") != pp.fetch_land_types.end();
+            hand_feeder = hand_feeder || r
+                          || std::find(pp.fetch_land_types.begin(), pp.fetch_land_types.end(), "Island")
+                                 != pp.fetch_land_types.end();
+        }
+        else if (!pp.is_filter) { r = DefMakes(*d, Color::Red); hand_feeder = hand_feeder || r || DefMakes(*d, Color::Blue); }
+        if (r) { ++hand_red; }
+    }
+    const int playable = std::min(hand_lands, hand_drops);
+    red += std::min(hand_red, playable);
+    feeder = feeder || (playable > 0 && hand_feeder);
+    out.projected = bf_lands + playable;
+    out.red       = red + (feeder ? 2 * filters : 0);
+    const bool short_red  = out.red < 2;
+    const bool five_with  = out.projected + 1 >= 5;   // the fetched land is the fifth
+    struct Cand { std::string nm; int gain; bool tapped; int life; bool enables; int tier; bool filter; };
+    std::vector<Cand> cs;
+    for (const std::string& nm : land)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(nm);
+        if (d == nullptr || !d->params.fetch_land_types.empty()) { continue; }
+        const bool r = DefMakes(*d, Color::Red), u = DefMakes(*d, Color::Blue);
+        int gain = 0;
+        if (d->params.is_filter) { gain = (r && feeder) ? 2 : 0; }
+        else { gain = (r ? 1 : 0) + ((r || u) && !feeder ? 2 * filters : 0); }
+        Cand c{ nm, gain, d->params.enters_tapped, d->params.etb_pay_life_to_untap, false,
+                CycloneFetchTier(d, short_red), d->params.is_filter };
+        c.enables = !c.tapped && five_with && out.red + gain >= 2;
+        cs.push_back(std::move(c));
+    }
+    if (cs.empty()) { return out; }
+    // Rank: a land that casts the Cyclone on its draw turn first; while short on red, one that adds red next; then the
+    // USER's fetch rank (CycloneFetchTier: the blue-red untapped land first, enters-tapped last); a filter after a plain
+    // land of its tier (it needs a feeder and the USER's Tarn rank names Steam Vents); then the name (deterministic --
+    // `land` is in library order, which a shuffle moves).
+    auto key = [&](const Cand& c) { return std::make_tuple(c.enables ? 0 : 1, (short_red && c.gain == 0) ? 1 : 0,
+                                                            c.tier, c.filter ? 1 : 0, c.nm); };
+    std::stable_sort(cs.begin(), cs.end(), [&](const Cand& a, const Cand& b) { return key(a) < key(b); });
+    const Cand& p1 = cs.front();
+    out.picks.push_back(p1.nm);
+    out.first_enables = p1.enables;
+    // The second name, ONLY when the first is a shock land (2 life to enter untapped): the best-ranked land that does the
+    // same job (casts the Cyclone if the first does; adds red if the first does) and enters untapped for FREE. The 2 life
+    // is the one trade-off between two lands that both do the job that can change a duel (Burn, Stompy's clock); a
+    // second land of another colour cannot change the cast turn (the first already supplies what is missing), and an
+    // enters-tapped one is never better (Steam Vents itself may enter tapped).
+    if (!p1.tapped && p1.life > 0)
+    {
+        for (std::size_t i = 1; i < cs.size(); ++i)
+        {
+            const Cand& c = cs[i];
+            if (c.tapped || c.life > 0 || c.enables != p1.enables) { continue; }
+            if (short_red && (c.gain > 0) != (p1.gain > 0)) { continue; }   // red is part of the job only while short
+            out.picks.push_back(c.nm);
+            break;
+        }
+    }
+    return out;
+}
 // The LTP rule's admitted names, in order, out of `all` (the generic every-legal-name list). Empty = HOLD.
 // USER 2026-10-27, on top of the two targets: "We can always cast long-term plans later If we have brainstorm +
 // Emrakul in hand" (the hold is right); "a street wraith might be worth it if we have no cyclers ... and have
@@ -42369,8 +42491,16 @@ std::vector<std::string> CycloneLtpTargets(const GameState& s, int me, const std
     if (CycloneLtpSongOn() && top_drawer_hand && !song_hand) { out.insert(out.end(), song.begin(), song.end()); }
     // A LAND (MTG_CYCLONE_LTP_LAND, DEFAULT ON; s8fix-cycee item 1): the held Cyclone is short of mana by our next turn.
     // Reach = our lands + the lands in hand that the land drops left this turn (our turn only) and next turn can play
-    // + Seething Song's net 2 ({2}{R} -> RRRRR). Every non-fetch land name, in the fetch rank (CycloneFetchTier: the
-    // blue-red untapped land first, an enters-tapped one last), APPENDED: an addition to the search's menu, never a pick.
+    // + Seething Song's net 2 ({2}{R} -> RRRRR). APPENDED: an addition to the search's menu, never a pick.
+    // ltp-narrow (USER 2026-12-30): "We don't need to try every land and should limit this to 1 or 2 lands. Seething Song
+    // also might be an option that would go off as fast?"
+    //   * MTG_CYCLONE_LTP_LAND_NARROW (DEFAULT ON): at most two land names (CycloneLtpLandPicks: the best land for the
+    //     cast, and its free twin only when that land is a shock land); =0 -> every non-fetch land in the fetch rank.
+    //   * MTG_CYCLONE_LTP_LAND_SONG (DEFAULT ON): Seething Song too, when none is held, a red source is ours and three
+    //     lands are by our next turn -- then it casts the Cyclone on the turn it is drawn, never later than the land
+    //     (see CycloneLtpLandPicks). FIRST when it is strictly faster (the land would not cast the Cyclone on its draw
+    //     turn: 3 lands, or one red short), after the land(s) when they tie (the land lasts). A held Song never asks for a
+    //     second: with one held the state means fewer than three lands, and no Song can be cast below three.
     if (CycloneLtpLandOn() && cyclone_hand && !cyclone_bf && !land.empty())
     {
         int drops_now = 0;
@@ -42378,18 +42508,31 @@ std::vector<std::string> CycloneLtpTargets(const GameState& s, int me, const std
         const int reach = bf_lands + std::min(hand_lands, drops_now + 1) + (song_hand ? 2 : 0);
         if (reach < 5)
         {
-            const bool short_red = CycloneShortOnRed(s, me);
-            std::vector<std::pair<int, std::string>> ranked;
-            for (const std::string& nm : land)
+            const CycLtpLandRead rd = CycloneLtpLandPicks(s, me, land, drops_now + 1);
+            std::vector<std::string> lands_add;
+            if (CycloneLtpLandNarrowOn()) { lands_add = rd.picks; }
+            else
             {
-                const CardDefinition* d = CardDatabase::Instance().Lookup(nm);
-                if (d == nullptr || !d->params.fetch_land_types.empty()) { continue; }
-                ranked.emplace_back(CycloneFetchTier(d, short_red), nm);
+                const bool short_red = CycloneShortOnRed(s, me);
+                std::vector<std::pair<int, std::string>> ranked;
+                for (const std::string& nm : land)
+                {
+                    const CardDefinition* d = CardDatabase::Instance().Lookup(nm);
+                    if (d == nullptr || !d->params.fetch_land_types.empty()) { continue; }
+                    ranked.emplace_back(CycloneFetchTier(d, short_red), nm);
+                }
+                std::stable_sort(ranked.begin(), ranked.end(),
+                                 [](const auto& a, const auto& b) { return a.first < b.first; });
+                for (const auto& r : ranked) { lands_add.push_back(r.second); }
             }
-            std::stable_sort(ranked.begin(), ranked.end(),
-                             [](const auto& a, const auto& b) { return a.first < b.first; });
-            for (const auto& r : ranked)
-            { if (std::find(out.begin(), out.end(), r.second) == out.end()) { out.push_back(r.second); } }
+            const bool song_ok = CycloneLtpLandSongOn() && !song.empty() && !song_hand && rd.red >= 1
+                                 && rd.projected >= 3;
+            const bool song_first = song_ok && !rd.first_enables;
+            auto add = [&](const std::string& nm)
+            { if (std::find(out.begin(), out.end(), nm) == out.end()) { out.push_back(nm); } };
+            if (song_first) { add(song.front()); }
+            for (const std::string& nm : lands_add) { add(nm); }
+            if (song_ok && !song_first) { add(song.front()); }
         }
     }
     // Toxic Deluge (MTG_DUEL_DELUGE_LTP, DEFAULT ON; a duel only -- the goldfish level is 0). USER 2026-12-20, LTP Q5:

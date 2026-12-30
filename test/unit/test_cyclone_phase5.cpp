@@ -493,6 +493,7 @@ TEST_CASE("Cyclone phase 5: the Long-Term Plans rule -- missing Cyclone, Emrakul
 // s8fix-cycee item 1 (MTG_CYCLONE_LTP_LAND, DEFAULT ON): S8__Cyclone__EE__02 seq 57-60 / S8__EE__Cyclone__02 seq 50-51 --
 // a held Cyclone on 4 lands with no land in hand: the rule admitted Emrakul ALONE, so the fifth land was never searched.
 // Now the lands are APPENDED (rank 0 unchanged), in the fetch rank (short on red: Steam Vents, Mountain, Island).
+// ltp-narrow (MTG_CYCLONE_LTP_LAND_NARROW, DEFAULT ON): at most two -- here Steam Vents and its free twin Mountain.
 TEST_CASE("Cyclone s8fix-cycee: Long-Term Plans admits a land when the held Cyclone is short of mana by next turn")
 {
     EnsureCards5();
@@ -504,8 +505,10 @@ TEST_CASE("Cyclone s8fix-cycee: Long-Term Plans admits a land when the held Cycl
         s.players[0].hand.push_back(Card5(kLtp, 101));
         s.players[0].hand.push_back(Card5(kCyclone, 102));
         s.players[0].hand.push_back(Card5(kWraith, 103));
-        const std::vector<std::string> c = Prov5().TutorCandidates(s, 0, lp);
-        CHECK(c == std::vector<std::string>{ kEmrakul, kVents, "Mountain", "Island" });
+        CHECK(Prov5().TutorCandidates(s, 0, lp) == std::vector<std::string>{ kEmrakul, kVents, "Mountain" });
+        // The narrowing off: every non-fetch land, as 9f9acdd5c admitted them.
+        ArmScope5 _a(heurarm::CYCLONE_LTP_LAND_NARROW, 0);
+        CHECK(Prov5().TutorCandidates(s, 0, lp) == std::vector<std::string>{ kEmrakul, kVents, "Mountain", "Island" });
     }
     {   // 5 lands: the Cyclone is castable -> the rule's set as before.
         GameState s = Base5(5, { kEmrakul, "Mountain", kVents });
@@ -535,6 +538,119 @@ TEST_CASE("Cyclone s8fix-cycee: Long-Term Plans admits a land when the held Cycl
         Put5(s, kCyclone, 70);
         s.players[0].hand.push_back(Card5(kLtp, 101));
         CHECK(Prov5().TutorCandidates(s, 0, lp) == std::vector<std::string>{ kEmrakul });
+    }
+}
+
+// ltp-narrow (USER 2026-12-30: "We don't need to try every land and should limit this to 1 or 2 lands. Seething Song also
+// might be an option that would go off as fast?"). MTG_CYCLONE_LTP_LAND_NARROW: the best land for the cast, plus its
+// free twin only when it is a shock land. MTG_CYCLONE_LTP_LAND_SONG: Seething Song with no Song held, a red source and
+// three lands by next turn -- first when the land would not cast the Cyclone on its draw turn, after it on a tie.
+TEST_CASE("Cyclone ltp-narrow: at most two lands, and Seething Song when it casts the Cyclone as fast")
+{
+    EnsureCards5();
+    heurarm::Clear();
+    const CardParams& lp = Def5(kLtp).params;
+    constexpr const char* kSong   = "Seething Song";
+    constexpr const char* kBluffs = "Cascade Bluffs";
+    const std::vector<std::string> every_land = { "Mountain", kVents, kCrypt, kGrave, kBluffs, kLounge, "Myriad Landscape" };
+    auto lib_with = [&](std::vector<std::string> extra)
+    {
+        std::vector<std::string> lib{ kEmrakul };
+        lib.insert(lib.end(), every_land.begin(), every_land.end());
+        lib.insert(lib.end(), extra.begin(), extra.end());
+        return lib;
+    };
+    auto hand_ltp_cyclone = [](GameState& s)
+    {
+        s.players[0].hand.push_back(Card5(kLtp, 101));
+        s.players[0].hand.push_back(Card5(kCyclone, 102));
+        s.players[0].hand.push_back(Card5(kWraith, 103));
+    };
+    {   // 3 Islands + Mountain (one red), drop used, eight land names in the library: Steam Vents (casts it, 2 life) and
+        // Cascade Bluffs (casts it beside an Island, free) -- not the other six. No Song in the library: none.
+        GameState s = Base5(3, lib_with({}));
+        Put5(s, "Mountain", 60);
+        hand_ltp_cyclone(s);
+        CHECK(Prov5().TutorCandidates(s, 0, lp) == std::vector<std::string>{ kEmrakul, kVents, kBluffs });
+        {   // The narrowing off: all eight, Island included.
+            ArmScope5 _a(heurarm::CYCLONE_LTP_LAND_NARROW, 0);
+            const std::vector<std::string> c = Prov5().TutorCandidates(s, 0, lp);
+            CHECK(c.size() == 9);
+            CHECK(std::find(c.begin(), c.end(), "Island") != c.end());
+        }
+    }
+    {   // The same with a Song in the library: 4 lands, one red -> the land and the Song both cast the Cyclone on their
+        // draw turn; the land(s) first (they last), the Song after.
+        GameState s = Base5(3, lib_with({ kSong }));
+        Put5(s, "Mountain", 60);
+        hand_ltp_cyclone(s);
+        CHECK(Prov5().TutorCandidates(s, 0, lp) == std::vector<std::string>{ kEmrakul, kVents, kBluffs, kSong });
+        {   // Song lever off: the lands alone.
+            ArmScope5 _a(heurarm::CYCLONE_LTP_LAND_SONG, 0);
+            CHECK(Prov5().TutorCandidates(s, 0, lp) == std::vector<std::string>{ kEmrakul, kVents, kBluffs });
+        }
+        {   // Both off: the 9f9acdd5c set exactly (no Song, every land).
+            ArmScope5 _a(heurarm::CYCLONE_LTP_LAND_SONG, 0);
+            ArmScope5 _b(heurarm::CYCLONE_LTP_LAND_NARROW, 0);
+            const std::vector<std::string> c = Prov5().TutorCandidates(s, 0, lp);
+            CHECK(c.size() == 9);
+            CHECK(std::find(c.begin(), c.end(), kSong) == c.end());
+        }
+    }
+    {   // 2 Islands + Mountain: 3 lands -> no land casts the Cyclone on its draw turn (4 lands), the Song does (3 lands,
+        // one red: RRRRR pays all of it) -> the Song FIRST, then Steam Vents and its free twin (the red-adding Mountain;
+        // Bluffs is not in this library).
+        GameState s = Base5(2, { kEmrakul, "Mountain", kVents, kSong });
+        Put5(s, "Mountain", 60);
+        hand_ltp_cyclone(s);
+        CHECK(Prov5().TutorCandidates(s, 0, lp) == std::vector<std::string>{ kEmrakul, kSong, kVents, "Mountain" });
+    }
+    {   // 4 Islands, no red at all: the Song cannot be cast ({R}); only Cascade Bluffs (fed by an Island: {R}{R}) casts
+        // the Cyclone, and it is free -> it alone.
+        GameState s = Base5(4, lib_with({ kSong }));
+        hand_ltp_cyclone(s);
+        CHECK(Prov5().TutorCandidates(s, 0, lp) == std::vector<std::string>{ kEmrakul, kBluffs });
+    }
+    {   // Two Islands + two Mountains (not short on red): every untapped land casts it -> the USER's not-short rank,
+        // Steam Vents, then its free twin Island (Watery Grave is a shock land too, Mountain ranks after blue).
+        GameState s = Base5(2, { kEmrakul, "Mountain", kVents, kGrave });
+        Put5(s, "Mountain", 60);
+        Put5(s, "Mountain", 61);
+        hand_ltp_cyclone(s);
+        CHECK(Prov5().TutorCandidates(s, 0, lp) == std::vector<std::string>{ kEmrakul, kVents, "Island" });
+    }
+    {   // No Steam Vents left: Blood Crypt (shock) + its free twin; and a free land first -> it alone, no second name.
+        GameState s = Base5(3, { kEmrakul, "Mountain", kCrypt });
+        Put5(s, "Mountain", 60);
+        hand_ltp_cyclone(s);
+        // Short (one red): Blood Crypt (a red nonbasic, 2 life) ranks before Mountain -> Crypt + its free twin Mountain.
+        CHECK(Prov5().TutorCandidates(s, 0, lp) == std::vector<std::string>{ kEmrakul, kCrypt, "Mountain" });
+        GameState t = Base5(3, { kEmrakul, "Mountain" });
+        Put5(t, "Mountain", 60);
+        hand_ltp_cyclone(t);
+        CHECK(Prov5().TutorCandidates(t, 0, lp) == std::vector<std::string>{ kEmrakul, "Mountain" });
+    }
+    {   // A Song held with the state still firing (2 lands + Song = reach 4): no second Song -- none can be cast below
+        // three lands. The land picks stand.
+        GameState s = Base5(1, { kEmrakul, "Mountain", kVents, kSong });
+        Put5(s, "Mountain", 60);
+        hand_ltp_cyclone(s);
+        s.players[0].hand.push_back(Card5(kSong, 104));
+        const std::vector<std::string> c = Prov5().TutorCandidates(s, 0, lp);
+        CHECK(std::find(c.begin(), c.end(), kSong) == c.end());
+        CHECK(c == std::vector<std::string>{ kEmrakul, kVents, "Mountain" });
+    }
+    {   // The widening's state not met -- unchanged: 5 lands (castable), or a Cyclone out -> the rule's set, no land and
+        // no Song.
+        GameState s = Base5(4, lib_with({ kSong }));
+        Put5(s, "Mountain", 60);
+        hand_ltp_cyclone(s);
+        CHECK(Prov5().TutorCandidates(s, 0, lp) == std::vector<std::string>{ kEmrakul });
+        GameState t = Base5(3, lib_with({ kSong }));
+        Put5(t, "Mountain", 60);
+        Put5(t, kCyclone, 70);
+        t.players[0].hand.push_back(Card5(kLtp, 101));
+        CHECK(Prov5().TutorCandidates(t, 0, lp) == std::vector<std::string>{ kEmrakul });
     }
 }
 
