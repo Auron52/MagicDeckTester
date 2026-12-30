@@ -68978,16 +68978,44 @@ std::vector<int> GreenStompyProvider::EtbChoiceCandidates(const GameState& s, in
     return { green };
 }
 
+static bool GreenStompyFullOrderOn()
+{
+    static const bool on = EnvOn("MTG_GREEN_STOMPY_FULL_ORDER"); // DEFAULT OFF until paired validation
+    return on;
+}
+
+static const std::pair<const char*, int> kGreenStompyFullOrder[] = {
+    {"Exploration", 1}, {"Wild Growth", 2}, {"Utopia Sprawl", 3}, {"Arbor Elf", 4},
+    {"Lightning Greaves", 5}, {"Garruk, Caller of Beasts", 6}, {"Forgotten Ancient", 7},
+    {"Kalonian Tusker", 8}, {"Kitchen Finks", 9}, {"Leatherback Baloth", 10},
+    {"Thrun, the Last Troll", 11}, {"Primordial Hydra", 12}, {"Gigantosaurus", 13},
+    {"Primalcrux", 14}, {"Silvos, Rogue Elemental", 15}, {"Indrik Stomphowler", 16},
+    {"Rancor", 17}, {"Overwhelming Stampede", 18},
+};
+
 int GreenStompyProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
 {
-    // Overwhelming Stampede after every creature and Aura of the same main (see the declaration). Param-gated.
+    if (GreenStompyFullOrderOn())
+    {
+        for (const auto& [name, rank] : kGreenStompyFullOrder)
+        { if (def.card.m_name == name) { return rank; } }
+        return 200 + DeckProvider::CastOrderRank(s, def); // a future deck edit trails the reviewed list
+    }
+    // The earlier reviewed Stampede-last tier remains the control arm.
     if (def.params.resolve_team_pump_greatest_power) { return 24; }
     return DeckProvider::CastOrderRank(s, def);
 }
 
+bool GreenStompyProvider::CastOrderTotalByName() const { return GreenStompyFullOrderOn(); }
+
 const char* GreenStompyProvider::CastOrderTierName(int rank) const
 {
-    if (rank == 24)
+    if (GreenStompyFullOrderOn())
+    {
+        for (const auto& [name, slot] : kGreenStompyFullOrder)
+        { if (slot == rank) { return name; } }
+    }
+    else if (rank == 24)
     { return "TEAM PUMP (Overwhelming Stampede): after every creature and Aura, so X reads them (USER-owned default)"; }
     return DeckProvider::CastOrderTierName(rank);
 }

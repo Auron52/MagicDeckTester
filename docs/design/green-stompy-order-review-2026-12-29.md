@@ -1,7 +1,7 @@
 # Green Stompy: complete action-order draft
 
-**Status (2026-12-29):** Proposal for USER review; this complete order is
-not enabled. It covers all eighteen nonland names in the current list,
+**Status (2026-12-30):** The USER approved this complete order. A deck-only
+default-OFF implementation is staged; paired validation remains. It covers all eighteen nonland names in the current list,
 both lands, and the available activated actions. The previously reviewed
 rule that Overwhelming Stampede follows creatures and Rancor remains in
 force. Wild Growth precedes Utopia Sprawl, as the USER requested.
@@ -41,8 +41,7 @@ creature slots where applicable. Mosswort Bridge's free-play activation
 stays after other activations once ten power makes it legal, as already
 reviewed; its hidden card and subsequent play remain searched.
 
-**Review points.** Please review the placement of Greaves, Garruk,
-Forgotten Ancient, the five large creatures, and Indrik. The numeric
+**Implementation points.** The numeric
 positions are preferred sequencing of selected actions, not a command
 to cast every payable card. The land, Garruk, Bridge, equip, and Elf
 exceptions above must be represented in a complete implementation.
