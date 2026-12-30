@@ -390,3 +390,10 @@ What this changes, superseding the lines above where they conflict:
 * **Owed EE change (after the small set lands):** EE's exception (2), which turns the prune off from turn 1 against any
   deck with discard, becomes "the hold option opens at 5". No small-set opponent has discard, so no small-set game
   changes.
+* **USER on life as a reason to hold a land, verbatim:** *"Another reason not to play lands of course is life, but usually
+  you can just let shocklands or equivalent enter tapped. Only the 1 fetch land damage is unavoidable if you want the
+  mana."*
+  * Life is not a reason to skip a land drop. A shock land can enter tapped, and pay-2-or-tapped stays a searched choice.
+  * The only unavoidable cost is the fetch's 1 life, which the search's scoring sees.
+  * So life only affects land ORDER, not the prune: against a burn clock, lands that cost no life come before fetches,
+    alongside the basics-first fetch target ruling.
