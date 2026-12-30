@@ -48,4 +48,16 @@ now returns no alternatives for those plans, preserving the ordinary
 plan path; it still emits both orders when Vito and Dina occur in the
 chosen cast set. On the corrected binary, Prevent Damage gi45 is T5
 with either arm, and White Knights gi39 is T4 with either arm at depth 8.
-The focused unit and full smoke rerun are pending.
+The focused unit passed 32 assertions. The corrected full smoke rerun
+completed all 334 jobs in 21 minutes: 326 keys matched committed ground
+truth and eight changed only in the two reviewed decks. Its per-game audit
+found zero searched slower or faster games, 20 searched equal-turn play
+changes, and the same one slower / one faster White Knights depth-zero
+pair. A 68-job trace batch replayed every one of the 34 changed games
+with the flag off and on; all 68 turn/digest records matched the old and
+new per-game logs. Each first changed action was the reviewed Silverblade
+or Zenith ordering, except the same-turn card-selection changes those
+orders induced. Black Drain matched its old fingerprint. The smoke results
+were accepted with the depth-zero exception recorded, and
+`test/check_gt_logs.py` reported 1,948 consistent logs, zero stale or
+missing. Evidence is under `build/scratch/reviewed-rank-batch/`.

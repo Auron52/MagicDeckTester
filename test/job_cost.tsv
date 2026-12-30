@@ -141,7 +141,7 @@ beasts_regression_d3_s2002	9805
 beasts_regression_d5_s2002	26372
 beasts_regression_d5_s3003	20380
 beasts_smoke_d0_s1001	1
-beasts_smoke_d3_s1001	11011
+beasts_smoke_d3_s1001	11008
 beasts_smoke_d5_s1001	34002
 blackdrain2hg_overnight_d5_s4004	8479
 blackdrain2hg_overnight_d5_s5005	12482
@@ -1537,7 +1537,7 @@ pd2hg_overnight_d5_s7007	47508
 pd2hg_regression_d3_s2002	25692
 pd2hg_regression_d5_s2002	58537
 pd2hg_smoke_d3_s1001	15376
-pd2hg_smoke_d5_s1001	52562
+pd2hg_smoke_d5_s1001	50253
 pd_overnight_d0_s10010	1
 pd_overnight_d0_s4004	1
 pd_overnight_d0_s6006	1
@@ -1560,8 +1560,8 @@ pd_regression_d5_s2002	34256
 pd_regression_d5_s30001	23676
 pd_regression_d5_s3003	40759
 pd_smoke_d0_s1001	1
-pd_smoke_d3_s1001	20397
-pd_smoke_d5_s1001	36070
+pd_smoke_d3_s1001	20463
+pd_smoke_d5_s1001	36323
 pirates2hg_overnight_d5_s4004	12759
 pirates2hg_overnight_d5_s5005	11494
 pirates2hg_overnight_d5_s6006	13667

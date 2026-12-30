@@ -1,4 +1,4 @@
-# Regression ground truth -- commit 519233cc2  date 2026-12-29
+# Regression ground truth -- commit 6b8ab6945  date 2026-12-30
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
@@ -8,6 +8,7 @@
 # accepted-with-regressions (overnight, 2026-12-15): CMC Burn K17 user bucket merges: all 25 cases improve; all 14325 physical games replayed, 6968 mull-count + 4212 bottom + 212 order-only changes, 0 unexplained; 581 searched slowdowns all changed starting hands (483 mull-count, 98 bottom). KEEP -0.207750t and confound3 BOTTOM -0.181750t pass. Regression/overnight measured source c9aec00fb0c0af967049a904d9ab6256edc08f6b; current 25e8bfb96a4b328d3ea800ba13ae843796f99181 smoke reproduces all 1175 CMC turns/digests exactly; later Buyback/Anvil/Scepter/Ascension/suspend changes not remeasured in preserved deeper tiers. See docs/design/cmc-burn-mulligan-adoption-20261215-codex.md and physical-parity-reviewed.json.
 # accepted-with-regressions (overnight, 2026-12-15): CMC Burn canonical leafless d6/b20/single/relaxed-alpha play policy: all 25 current-source cases/14325 physical games reviewed; 21 searched slower games all recover at4x/16x, net +15 turns (d0 0/10000, d3 +10/1725, solo play +4/2100, 2HG +1/500). All214 changed games exact proper old/no-sidecar and new paired traces, same openings/mulligans. Smoke units .690x (solo play .561x, 2HG .582x, d3 1.150x); documented cost/quality trade retained. Learned model DISABLED; no trust depth. All25cases now measured on source25e8bfb96a4b328d3ea800ba13ae843796f99181, superseding the previous CMC deeper-tier source limit. See docs/design/cmc-burn-valueleaf-adoption-20261215-codex.md.
 # accepted-with-regressions (regression, 2026-12-29): Niv 2HG gi64 T6->T7 at play settings under odometer supply; recovers T6 at depth 8 budget 0 with identical off/on digest
+# accepted-with-regressions (smoke, 2026-12-30): White Knights smoke d0 gi39 T4 to T5 under USER-approved conditional Silverblade rank; gi617 T6 to T5 offsets it, and gi39 recovers T4 at depth 8 unlimited. No searched slower games.
 # Key: <deck>_<mode>_d<depth>_s<seed> = <avg>[/<play_digest>]   (avg = mean turn-to-win, unwon = max_turns+1)
 # Modes: smoke (<15m), regression (<45m), overnight (full sweep; host-dependent); seeds disjoint.
 
@@ -139,9 +140,9 @@ th_smoke_d5_s1001=4.1029/9292446d6b6fc497
 knights_smoke_d0_s1001=4.5280/5e8ac8d4415729b5
 knights_smoke_d3_s1001=4.5067/6fee30acde0c3a3b
 knights_smoke_d5_s1001=4.3846/66e4c66677cb0301
-whiteknights_smoke_d0_s1001=4.5790/6b41a9984b4b25a5
-whiteknights_smoke_d3_s1001=4.1467/13fe195aa47a42c7
-whiteknights_smoke_d5_s1001=4.1323/33e5a0d1d8abd288
+whiteknights_smoke_d0_s1001=4.5790/9424aacdbf336f03
+whiteknights_smoke_d3_s1001=4.1467/bcdbcc8db3f6d5b7
+whiteknights_smoke_d5_s1001=4.1323/d0a6bf574a0266e6
 kithkin_smoke_d0_s1001=4.9650/7115149674b82c97
 kithkin_smoke_d3_s1001=4.4933/063750a2df67a423
 kithkin_smoke_d5_s1001=4.4831/35f8653c41da255e
@@ -228,7 +229,7 @@ antilife2hg_smoke_d5_s1001=3.9500/bad6df77810feccf
 minotaur2hg_smoke_d5_s1001=5.3000/35d347aa75d70cb5
 goblins2hg_smoke_d5_s1001=3.9867/b5e656009b5b81f3
 knights2hg_smoke_d5_s1001=5.1067/41178d7d8a87ea2f
-whiteknights2hg_smoke_d5_s1001=4.6400/37b98049279faf45
+whiteknights2hg_smoke_d5_s1001=4.6400/f1ffebd469599ffc
 fivecolour2hg_smoke_d5_s1001=5.2800/4fdf34d3e6d6a1fa
 fluctuator2hg_smoke_d5_s1001=3.4800/ead559fafa95c643
 angels2hg_smoke_d5_s1001=5.1600/1ba3bbf497676d4e
@@ -256,7 +257,7 @@ soldiers2hg_smoke_d5_s1001=4.9800/28f9222979b3bb0a
 colossus2hg_smoke_d5_s1001=4.1200/6548315caca51cfb
 elementals2hg_smoke_d5_s1001=4.9600/cd2b124019a931ec
 redelem2hg_smoke_d5_s1001=5.0000/d22478906ace60d2
-pd2hg_smoke_d5_s1001=5.5600/4682b90322d84399
+pd2hg_smoke_d5_s1001=5.5600/23ab6336b9c4b378
 fluctuator_smoke_d0_s1001=5.0330/2fadea86a15925c8
 fluctuator_smoke_d3_s1001=3.4600/161d5e1b9bc0567c
 fluctuator_smoke_d5_s1001=3.5257/13e713ff0ea41243
@@ -273,9 +274,9 @@ selesnyav22hg_smoke_d5_s1001=4.7200/1a6686f7886d98df
 soldiers_smoke_d0_s1001=4.4160/a91a7b5f4f644002
 soldiers_smoke_d3_s1001=4.2800/3f39b106c60341e2
 soldiers_smoke_d5_s1001=4.2343/11a95400a8a0908d
-pd_smoke_d0_s1001=7.2230/513f0368496acccf
-pd_smoke_d3_s1001=5.2800/3afbd5c19df3b8fe
-pd_smoke_d5_s1001=5.4900/543fa9259e0f5d8c
+pd_smoke_d0_s1001=7.2230/dca2f17d70f909a9
+pd_smoke_d3_s1001=5.2800/a81e198f226d075b
+pd_smoke_d5_s1001=5.4900/b9be6a03b4222ea1
 bruna2hg_smoke_d5_s1001=5.2800/9737a004c0ac294a
 bruna_smoke_d0_s1001=5.9060/f3204787efad1d43
 bruna_smoke_d3_s1001=4.7200/a65fbf730a96bdc9
