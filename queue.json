@@ -1,20 +1,20 @@
 {
  "entries": [
   {
-   "branch": "codex-final-landing-20261230",
-   "head_since": "2026-12-30T03:33:20Z",
-   "host": "8854e545ddab",
-   "id": "8854e545ddab:codex-final-landing-20261230",
-   "joined": "2026-12-30T03:28:39Z",
-   "note": "Recursion Flicker Last Stand Grozoth final integration and viewer landing"
-  },
-  {
    "branch": "wip/ci-pd-test-fix-20261230",
+   "head_since": "2026-12-30T03:40:05Z",
    "host": "839667a3a15d",
    "id": "839667a3a15d:wip/ci-pd-test-fix-20261230",
    "joined": "2026-12-30T03:36:06Z",
    "note": "",
    "urgent": true
+  },
+  {
+   "branch": "codex-final-landing-20261230",
+   "host": "8854e545ddab",
+   "id": "8854e545ddab:codex-final-landing-20261230",
+   "joined": "2026-12-30T03:40:05Z",
+   "note": "Recursion Flicker Last Stand Grozoth final integration and viewer landing"
   }
  ]
 }
