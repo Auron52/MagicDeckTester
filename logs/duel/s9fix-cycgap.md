@@ -76,6 +76,21 @@ The old shape had a second error: after that extra turn the model gave the oppon
 (and the hook replayed forecast turn 1 for it). In the real game (DuelRunner round loop, WP-C2) the gained extra turn is
 followed by our normal turn, and the driver labels it round T+1.
 
+**Replay (set9 binary, `build/scratch/s9fix-cycgap/r1`, S9__EE__Cyclone__01 to r3, `MTG_FS_ROOT_DUMP=3
+MTG_FSW_TRACE=1 MTG_FSW_TURN=3 MTG_FSW_PATH=1 MTG_FSW_LINE=1`).** B's r3 (hand Street Wraith, Curator, Cyclone, Myriad
+Landscape, Mountain; EE at 18):
+* `Tarn + Song + Cyclone` reached `[fs-root] tail win=3` in 3 roots at the d1 pass. Its `[fsw-line]` is the root plan
+  followed by two more segments both labelled T3 (`| m1:land=Myriad Landscape; | m1:land=Mountain;Myriad Landscape,`),
+  the first entered at `oppL=18` and leaving `after=3` (the Emrakul attack). Those are the extra turns gained at EE's
+  end step, after EE's whole turn, scored as round 3.
+* Every one of the 149 `Cyclone + Street Wraith[keep]` (cycle-now) root tails read `win=16` at that pass: one Emrakul
+  now hits for 15 against 18, so cycle-now cannot kill in round 3. It kills in round 4 at best.
+* So the mislabel did not just tie: it made the end-step line STRICTLY better (T3 vs T4), and the node returned at d1.
+  With the fix the end-step line reads T4 and ties cycle-now at T4; item 1 then lets EE's forecast turn answer the
+  Cyclone (Calming Verse / FoV / O-Ring) on the end-step line, which cycle-now (Cyclone used before EE acts; Emrakul is
+  a creature, so not an addition) survives. Together they should flip G2. Item 2 alone leaves a T4 tie, broken by order
+  (and by the progress tie where it is on).
+
 **Fix** (`MTG_DUEL_GAINED_EXTRA_ROUND`, heurarm `DUEL_GAINED_EXTRA_ROUND`, DEFAULT ON; `=0` = the old labelling, the A/B
 control). Reader `DuelGainedExtraRoundOn()` in `src/ai/EngineFlags.h` (both worlds read it).
 * `GameState::AdvanceTurnCounter(bool regular_first = false)`: when set, the next round begins (`++turn_number`) and
@@ -114,9 +129,10 @@ Curator + 2 Wraiths), it does remove the Curator-first chain from the menu, and 
 Ulamog/Emrakul is on top. No change; it is the USER's rule.
 
 **Repro the build must confirm:** S9__EE__Cyclone__01 (`--seed 10400022 --game-index 9821`, B = Cyclone), r3 B seq 32-36,
-`MTG_DUEL_STOP_AFTER_ROUND=3 MTG_NCK_TRACE=1 MTG_FS_ROOT_DUMP=3`: with the fix, worlds 4-6's "Tarn + Song + Cyclone win
-T3" (the end-step walk) should read T4, and a `Cyclone + Street Wraith` cycle-now root should take T3 where the walk
-reaches an Eldrazi. Also G6 S9__Cyclone__EE__02 (`--seed 10410023 --game-index 9822`) r5 A seq 79: a Curator cycle-now
+`MTG_DUEL_STOP_AFTER_ROUND=3 MTG_NCK_TRACE=1 MTG_FS_ROOT_DUMP=3`: with the fix, no `Tarn + Song + Cyclone` root may read
+`tail win=3` (the end-step walk's kill reads 4), and with items 1+2 the `Cyclone + Street Wraith[keep]` root should win
+the vote at T4 in the worlds where EE's forecast holds an answer to the Cyclone. With `MTG_DUEL_GAINED_EXTRA_ROUND=0` the
+three `win=3` tails come back (the control). Also G6 S9__Cyclone__EE__02 (`--seed 10410023 --game-index 9822`) r5 A seq 79: a Curator cycle-now
 root should appear. Unit tests: `test/unit/test_s9fix_cycgap.cpp` (item 2 cases: both worlds, on and off, and the
 unchanged own-turn extra turn and goldfish paths).
 
