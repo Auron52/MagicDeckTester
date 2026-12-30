@@ -1848,3 +1848,24 @@ OPEN USER QUESTIONS (defaults in force)
 - Rule adopted: every A/B arm must be shown to FIRE (traced replay) before launching; every fold gets the cost-gate panel.
 - Waiters: b3vmpxqkx (int13g DONE), b0cfy3rxl (repro lane pid), watcher bpxr6p0ln (claude-watch3 6600; re-arm on 75).
   Cron 853277d7. Agent running: tiefix.
+
+## 2026-12-30 ~10:00Z update
+- **Unit-test "hang" = slow duel tests, not a loop** (int13f/int13g identical): per-test timing of the stall range on int13g
+  (build/scratch/testhang/out.txt, 1 core, uncontended): `Duel human side: the defender's decisions...` 393 s (207 s with
+  MTG_DUEL_FC_ADD_CF=0), `...all-pass human...` 204 s, `counter replay resumed...` 114 s, `library reader's forecast` 83 s,
+  `Duel human side over the split` >11 min and counting. gdb (launched as parent; ptrace_scope=1 allows a child) sample: the
+  side thread inside PlayForecast -> RunDuelTurn -> FullSearchLine (a forecast game's own search). At the tests' 5 ms budget
+  the uncharged forecast/CF games dominate -> the same "turn budget does not bound CPU" issue as the review games. int13f's
+  and int13g's full runs were killed (superseded by int13h's).
+- **int13e repro lane stopped by me** (its binary is stale); the 10 unfinished games + the new fix repros go into set10 as
+  R14__ jobs on int13h.
+- **int13h** = worktree .claude/worktrees/ctl-int13h, branch wip/ctl-int13h (pushed) = int13g 098f9e8f5a + tiefix
+  b0027f0e7a + nowindow d150815d74 + addcf-bound b6ff06b22b (conflicts: HeuristicArm tail union; DuelLandForecast.cpp zone
+  fold + blind fold kept, ChargeForecastCf = addition-charge gate + FCAST_CPU_PRICE; DuelRunner.cpp both zone_blind and
+  add_blind set; resolutions build/scratch/int13h_sim/r.*) + cbc5cf68f7 per-job duel "stop_after_round" + 0c6c1f2100 heurarm
+  slots for FC_MANA_CF / SWEEP_AXIS_ENGINE_GATE / CF_ZONE_FOLD. burst_int13h building (jobs 14, started 09:55Z).
+- **set10 prepared** (build/scratch/duel/set10/: mk_manifest.py, manifest.json, run.sh): 40 S10 fresh full games + 16 R14
+  cut-early fix repros + 62 P__ cost-gate panel jobs (6 set9 repros x 10 arms: ctl, addcf0, manacf0, holdback0, kvote0,
+  sweepgate0, zonefold0, addblind0, price1, charge1; + FC_ADD_BLIND identity pair on R13__EE__MBurn__01 r2). Est 61 CPU-h,
+  ~3-4 h on 20 workers. NEXT: build=0 -> freeze mtg.kab + cards.json into set10/ + HEAD.txt -> targeted unit tests
+  (tiefix, addcf_bound, landchoice, cyclone_phase5, nck) -> launch run.sh (nohup setsid; box locks) + waiter on set10/DONE.
