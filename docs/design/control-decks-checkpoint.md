@@ -1899,3 +1899,19 @@ OPEN USER QUESTIONS (defaults in force)
       might need a different land."* So the crack target is chosen at crack time, for whatever we actually cast. If
       Remand is not needed, the existing end-step crack searches the target and lets a shock enter tapped for free
       (or holds). If we cast something else (Brainstorm), we fetch the land that spell needs.
+
+### 12:52Z pre-compact status
+- set10 running (pid 483077, 10/118 played, 20/20 workers). Waiter bivypihcf on set10/DONE. NEXT on DONE: cost panel
+  report, R14 repro checks, S10 per-pairing agent reviews (add the held-up-mana / tapped-shock-with-Remand item to the
+  checklist).
+- int13h full unit run (burst5 pid 470535, mtg-test 482341) is inside "Duel human side over the split": one thread
+  has been busy for over 50 CPU-min at Cyclone vs EE seed 21 T5, the same spot where int13f/g went silent. My int13g timing
+  run of that test (silent for 2 h+) was killed. A diagnosis is in the lane: build/scratch/testhang/gdb_split.sh runs that
+  test alone on int13h under gdb and samples all stacks at 40/45/50/60 min into gdb_split.txt (DONE marker gdb_split.DONE;
+  waiter bp299q28f). If the samples show one repeating frame with no progress, it is a loop: root-cause it, and the
+  int13h unit run may be killed under the proven-loop exception. If they show forecast search progressing, the cost is
+  uncharged forecast work; then the remedy is the charge levers or a smaller test.
+- Watcher claude-watch3 re-armed (bejaslui3). K 8/12/16 A/B paused at 455/600, to resume after set10.
+- 12-30 USER design direction is recorded in docs/design/duel-heuristic-prunes.md (end sections) and memory
+  duel-k-no-fewer-worlds-2026-12-30.md: K>=8 floor; shared prune categories with per-card punisher tags plus severity;
+  stall test; EE breakpoint 5 / taper 6; land order vs punishers; held-up mana and held fetches (fix owed, int13i).
