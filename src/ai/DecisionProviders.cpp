@@ -50180,6 +50180,44 @@ std::vector<int> DragonsProvider::CleanupDiscardCandidates(
 // Classification is by PARAMS (mana_rock / produces_amount / enters_tapped, IsSubtypeCostReducer,
 // damage_all_creatures, equip_grants_haste, damage + targeting, the Giants' own gated params), never by
 // card name, so a screening arm that swaps a card keeps the right bucket.
+// The proposed complete current-list order is isolated from Giants' settled
+// discard buckets. The USER is reviewing this sequence; it stays off until
+// the paired and exact-depth checks establish an adoption verdict.
+static bool GiantsFullOrderOn()
+{
+    static const bool on = EnvOn("MTG_GIANTS_FULL_ORDER"); // DEFAULT OFF; =1 runs the trial
+    return heurarm::Flag(heurarm::GIANTS_FULL_ORDER, on);
+}
+
+static const std::pair<const char*, int> kGiantsFullOrder[] = {
+    {"Sol Ring", 1}, {"Pyroclasm", 2}, {"Stinkdrinker Daredevil", 3},
+    {"Hamletback Goliath", 4}, {"Sunrise Sovereign", 5},
+    {"Giant Harbinger", 6}, {"Inferno Titan", 7}, {"Tectonic Giant", 8},
+    {"Surtland Flinger", 9}, {"Borderland Behemoth", 10},
+    {"Lightning Greaves", 11}, {"Lightning Bolt", 12}, {"Fire Diamond", 13},
+};
+
+int GiantsProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    if (!GiantsFullOrderOn()) { return DeckProvider::CastOrderRank(s, def); }
+    for (const auto& [name, rank] : kGiantsFullOrder)
+    { if (def.card.m_name == name) { return rank; } }
+    return 200 + DeckProvider::CastOrderRank(s, def);
+}
+
+bool GiantsProvider::CastOrderTotalByName() const { return GiantsFullOrderOn(); }
+bool GiantsProvider::OrderOpaqueCastsByRank() const { return GiantsFullOrderOn(); }
+
+const char* GiantsProvider::CastOrderTierName(int rank) const
+{
+    if (GiantsFullOrderOn())
+    {
+        for (const auto& [name, slot] : kGiantsFullOrder)
+        { if (slot == rank) { return name; } }
+    }
+    return DeckProvider::CastOrderTierName(rank);
+}
+
 static bool GiantsBucketDiscardEnabled()
 {
     static const bool on = EnvOn("MTG_GIANTS_BUCKET_DISCARD", true);   // DEFAULT ON; =0 -> generic

@@ -1051,6 +1051,10 @@ public:
                "Greaves grants haste, so a winless-this-turn proof must model all four. See "
                "SnowProvider/FungusProvider for the worked shape." }; }
     const char* Name() const override { return "Giants"; }
+    int CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    bool CastOrderTotalByName() const override;
+    bool OrderOpaqueCastsByRank() const override;
+    const char* CastOrderTierName(int rank) const override;
     // The USER-settled cleanup-discard buckets (2026-10-09): mana 6 (4 with a Daredevil in play) + a
     // soft 7th, Daredevil 2/1/0, Giants 2 + a soft 3rd in the USER's order discounted by distance to
     // castable, Greaves 1, Bolt 1 + a soft 2nd, Pyroclasm a blank. MTG_GIANTS_BUCKET_DISCARD=0
