@@ -1,10 +1,14 @@
 # Active deck workflow: Codex continuation
 
-Updated 2026-12-30 05:01 UTC. Goal `01a2be46-8058-7091-9a4a-e610d6d5c9d0` tool currently reports **PAUSED** after host interruption; no agent status mutation caused this. Current explicit USER Cipher fixes continue; broader launches remain paused. Continue autonomously overnight; ROOT is sole integrator, runtime releaser, native collector and pusher. Do not end the turn or mark complete at a milestone.
+Updated 2026-12-30 06:22 UTC. USER deleted the paused goal and explicitly requested restart. ROOT created a new concrete goal successfully ACTIVE at06:20:32 (thread01a2be46-8058-7091-9a4a-e610d6d5c9d0, fresh usage0). Prior pause cause was UNKNOWN; earlier attribution to a host interruption was unverified. Broader hold is revoked. ROOT sole active owner/integrator/runtime releaser/native collector/pusher resumes the remaining workflow; same-Codex continuity_backup ACKed standby/access/timer, Curses and Triple read-only reviewers notified. Closed-host continuation remains unavailable; keep current turn active.
 
 Objective: finish current-source profiles, final PGO, quality/cost/recovery/Codex-play/GT/viewer gates and land Planeswalkers/Curses/Triple Triad. Cantrips/WildPair landed. Then Coin/bucket/keep. Donate K17 follows all five landings, repaired FULL cast order and USER acceptance; never disable the order. No early exhaustive keep/value generation.
 
 Full preceding checkpoint: [01:54 archive](codex-active-state-history-20261230-0154.md), [00:40](codex-active-state-history-20261230-0040.md), [23:07](codex-active-state-history-20261229-2307.md), [original handoff](claude-to-codex-handoff-20261228.md). Process claims in those documents are HISTORICAL; this current file supersedes them.
+
+## Active resumption: current-source Triple then Planeswalkers profiles
+
+Inherited USER chain naturally closed06:19; shell737432/controller738193/order1868620 absent at fresh check, no signal/control. Historical stage4.done says rc0, but report/stderr has discard analysis ERROR/batch137; no complete diagnostic/baseline adoption credit. Preserve outputs. Current machine nproc32, 23GiB RAM/20GiB available observed06:21. ROOT timer1526885/start16718807 freshly verified; next ownership+separate2h06:33:31. First standby continuity_backup1477214/start15462477 next06:24:11/separate07:04:11, ACK06:20:54. ROOT now revalidates S3 recipes, frozen W4 inputs, accepted Curses outputs, source/box locks and fresh resources before any actual release. No S3 activation/watchers/runner launched yet. Exact source/commands/gates in next-launchguide below. Preserve current PRIMARY viewer749450 and Cipher installedbinary/client; no viewer restart.
 
 ## Current stage: Cipher viewer fixes verified and installed; USER A/B order arm owns box
 
