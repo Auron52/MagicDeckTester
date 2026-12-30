@@ -35921,7 +35921,10 @@ bool BuybackProvider::OffersCastNow(const GameState& s, int controller, const Ca
     // for two). So with Birds in hand that Sprawl cast is dominated and is not offered. Birds, the empty choice and
     // any neutral Sprawl cast stay; land drops still open are counted, so a drop that makes the cast neutral keeps it.
     static const bool birds_env = EnvOn("MTG_BUYBACK_BIRDS_OVER_SPRAWL", true);
-    if (def.card.m_name == BB_NAME("Utopia Sprawl") && !HumanPlayActive() && !DecisionUnpruned()
+    // The 2026-12-30 full order puts Sprawl ahead of Birds, including on a turn when the
+    // Sprawl host must pay for it. Keep this older prune only in the inherited-order arm.
+    if (def.card.m_name == BB_NAME("Utopia Sprawl") && !BuybackFullOrderOn()
+        && !HumanPlayActive() && !DecisionUnpruned()
         && heurarm::Flag(heurarm::BUYBACK_BIRDS_OVER_SPRAWL, birds_env))
     {
         const Player& pl = s.players[static_cast<std::size_t>(controller)];
