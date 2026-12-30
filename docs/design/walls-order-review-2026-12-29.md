@@ -36,6 +36,8 @@ life exchange remain separate decisions.
 The USER's 2026-12-30 revision moves Arcades before all walls unless an earlier wall
 is needed to make it castable, places Zenith immediately after Arcades, and puts
 Formation's cast and pumps after the other development so Battlement can scale.
+When Arcades is in hand, Zenith and each defender have a pre-Arcades funding
+fallback that the cast-order ladder tries only if the preferred line cannot pay.
 Validate a deck-only default-OFF order in paired standard and 2HG games with
 exact slower-game replays, including Arcades→draw-Wall, Zenith→wall, funding
 exceptions, and Formation→attack lines.

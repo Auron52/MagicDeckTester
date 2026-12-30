@@ -30802,6 +30802,23 @@ int WallsProvider::CastOrderRank(const GameState& s, const CardDefinition& def) 
     return 200 + DeckProvider::CastOrderRank(s, def);
 }
 
+std::vector<int> WallsProvider::CastOrderFallbackRanks(const GameState& s,
+                                                      const CardDefinition& def) const
+{
+    if (!WallsFullOrderOn()) { return {}; }
+    // A defender can precede Arcades only if the preferred line cannot pay: an existing Battlement
+    // may make another green per defender, or a draw wall / Zenith may reveal the missing source.
+    const Player& me = s.players[static_cast<std::size_t>(s.active_player_index)];
+    const bool arcades_held = std::any_of(me.hand.begin(), me.hand.end(), [](const Card& c)
+    { return !c.m_is_staged && c.m_name == "Arcades, the Strategist"; });
+    if (!arcades_held) { return {}; }
+    for (const auto& [name, rank] : kWallsFullOrder)
+    {
+        if (rank >= 3 && rank <= 11 && def.card.m_name == name) { return { rank, 1 }; }
+    }
+    return {};
+}
+
 bool WallsProvider::CastOrderTotalByName() const { return WallsFullOrderOn(); }
 bool WallsProvider::OrderOpaqueCastsByRank() const { return WallsFullOrderOn(); }
 
