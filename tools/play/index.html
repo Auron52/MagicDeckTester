@@ -4086,14 +4086,42 @@ async function commitLine() {
   // pending "Pass turn", or advanceTo's commit-turn skip would pass the whole turn on the next
   // frame anyway and the guard would have protected nothing.
   if (passNeedsConfirm()) { S.commitTurn = null; S.commitTurnPasses = 0; return; }
-  if(S.decision?.type==='main_phase' && S.plan.length){
-    S.plan=sequentialMainPlan(S.plan);
+  const mainPlan=S.decision?.type==='main_phase' && S.plan.length;
+  const sequential=mainPlan ? sequentialMainPlan(S.plan) : S.plan;
+  const originalFirst=LB.segmentParts(S.plan)[0]||[];
+  const sequentialFirst=LB.segmentParts(sequential)[0]||[];
+  S.busy=true;
+  const btn=$('commit'); if(btn){btn.disabled=true; btn.textContent='Checking…';}
+  // Check the authored order before splitting it into cast-and-resolve steps.
+  // Otherwise a known-unpayable suffix could be discovered only after the first
+  // spell was committed. A priority boundary alone says the suffix needs a fresh
+  // board after resolution; each segment will still validate on that board.
+  if(mainPlan && sequentialFirst.length<originalFirst.length){
+    const authoredPlan=S.plan, authoredContents=JSON.stringify(S.plan), authoredDecision=S.decision;
+    const wholeLine=LB.validationLine(originalFirst,segmentNeed(originalFirst),segmentRest(originalFirst));
+    const preflight=await post('/api/validate',cfg({line:wholeLine}));
+    // Clear, chip removal and retargeting stay available while checking. Their
+    // edits invalidate this request; never restore the captured queue afterward.
+    if(S.plan!==authoredPlan || JSON.stringify(S.plan)!==authoredContents || S.decision!==authoredDecision){
+      S.busy=false; renderBoard(); return;
+    }
+    if(preflight.kind!=='validation'){
+      S.busy=false;
+      if(preflight.kind==='decision'){advanceTo(preflight.decision);return;}
+      if(preflight.kind==='result')return showResult(preflight.result);
+      return showError(preflight.error||'validate failed',preflight.raw);
+    }
+    if(preflight.verdict==='illegal' && !isPriorityBoundaryVerdict(preflight)){
+      S.busy=false;
+      return handleVerdict(preflight,wholeLine);
+    }
+  }
+  if(mainPlan){
+    S.plan=sequential;
     // Arm before the first commit, including a single/final cast. The first
     // segment remains the user Undo anchor; its later steps are continuations.
     S.mainContinuation=S.mainContinuation||{turn:turnKey(S.decision),phase:S.decision.phase,started:false};
   }
-  S.busy=true;
-  const btn=$('commit'); if(btn){btn.disabled=true; btn.textContent='Checking…';}
   // A plan holding TWO land drops (a Scale the Heights bonus) is committed as consecutive SEGMENTS:
   // the engine's Plan carries one land, and committing does not end the phase, so "land, land, then
   // cast" is expressible -- it just takes two commits. Send the first land alone here; applyAccepted
@@ -4808,9 +4836,12 @@ function sequentialMainPlan(plan){
   return (plan||[]).map((p,i)=>i>0 && casts(plan[i-1]) && !p.defer
     ? Object.assign({},p,{defer:true}) : p);
 }
-function priorityBoundaryRoute(plan,v){
+function isPriorityBoundaryVerdict(v){
   const boundary='priority is required before the remaining queued steps; commit the prefix first';
-  if(v.verdict!=='illegal' || v.failed_action!==boundary || !String(v.reason||'').includes(boundary)) return null;
+  return v.verdict==='illegal' && v.failed_action===boundary && String(v.reason||'').includes(boundary);
+}
+function priorityBoundaryRoute(plan,v){
+  if(!isPriorityBoundaryVerdict(v)) return null;
   const segment=LB.segmentParts(plan||[])[0]||[];
   const first=segment.findIndex(p=>!LB.isPreTap(p));
   if(first<0 || !segment.slice(first+1).some(p=>!LB.isPreTap(p))) return null;
