@@ -785,6 +785,7 @@ public:
     const char* Name() const override { return "Beasts"; }
     int CastOrderRank(const GameState& s, const CardDefinition& def) const override;
     bool CastOrderTotalByName() const override;
+    int LandDropCastOrderRank() const override;
     std::vector<int> EtbChoiceCandidates(const GameState& s, int controller,
         const CardDefinition& def) const override;
     bool MayOpenRestrictedSecondMain() const override { return true; }
@@ -1054,6 +1055,7 @@ public:
     const char* Name() const override { return "Giants"; }
     int CastOrderRank(const GameState& s, const CardDefinition& def) const override;
     bool CastOrderTotalByName() const override;
+    int LandDropCastOrderRank() const override;
     // The USER-settled cleanup-discard buckets (2026-10-09): mana 6 (4 with a Daredevil in play) + a
     // soft 7th, Daredevil 2/1/0, Giants 2 + a soft 3rd in the USER's order discounted by distance to
     // castable, Greaves 1, Bolt 1 + a soft 2nd, Pyroclasm a blank. MTG_GIANTS_BUCKET_DISCARD=0
@@ -5170,6 +5172,8 @@ public:
     const char* Name() const override { return "Gods"; }
     int CastOrderRank(const GameState& s, const CardDefinition& def) const override;
     bool CastOrderTotalByName() const override;
+    int LandDropCastOrderRank() const override;
+    bool OrderOpaqueCastsByRank() const override;
     std::vector<ManaCost> PaymentHoldUp(const GameState& s, int controller) const override;
     bool ProvenWinlessThisTurn(const GameState& s, int controller) const override;
     std::vector<std::string> TutorCandidates(

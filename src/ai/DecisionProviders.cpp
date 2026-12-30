@@ -12043,6 +12043,7 @@ int BeastsProvider::CastOrderRank(const GameState& s, const CardDefinition& def)
 }
 
 bool BeastsProvider::CastOrderTotalByName() const { return BeastsFullOrderOn(); }
+int BeastsProvider::LandDropCastOrderRank() const { return BeastsFullOrderOn() ? 0 : -1; }
 
 std::vector<int> BeastsProvider::EtbDigCandidates(const GameState& s, int controller,
                                                    const std::vector<Card>& examined,
@@ -34793,6 +34794,8 @@ int GodsProvider::CastOrderRank(const GameState& s, const CardDefinition& def) c
 }
 
 bool GodsProvider::CastOrderTotalByName() const { return GodsFullOrderOn(); }
+int GodsProvider::LandDropCastOrderRank() const { return GodsFullOrderOn() ? 0 : -1; }
+bool GodsProvider::OrderOpaqueCastsByRank() const { return GodsFullOrderOn(); }
 
 static int GodsDredgeRule(bool ignore_unpruned = false)
 {
@@ -50196,6 +50199,7 @@ int GiantsProvider::CastOrderRank(const GameState& s, const CardDefinition& def)
 }
 
 bool GiantsProvider::CastOrderTotalByName() const { return GiantsFullOrderOn(); }
+int GiantsProvider::LandDropCastOrderRank() const { return GiantsFullOrderOn() ? 0 : -1; }
 
 // ---- GiantsProvider::CleanupDiscardCandidates -------------------------------
 //
