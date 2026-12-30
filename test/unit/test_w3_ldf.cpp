@@ -1066,3 +1066,29 @@ TEST_CASE("S9SLOW-CYC zone fold: an exiled and a destroyed land read one counter
         }
     }
 }
+
+// logs/duel/s9slow-cyc.md item 2 (MTG_FCAST_CPU_PRICE, DEFAULT OFF; heurarm FCAST_CPU_PRICE): a charged forecast game costs
+// the reading decision its units x MTG_FCAST_CPU_PRICE_MULT (default 16) with the lever on, its units with it off; the
+// R1 public entry stays inert with no finite decision budget whatever the price (a re-price, never a gate).
+TEST_CASE("S9SLOW-CYC forecast CPU price: units x the multiplier when on, unchanged when off, inert when unlimited")
+{
+    EnsureCardsLoadedLdf();
+    {
+        ArmScopeFc arm(heurarm::FCAST_CPU_PRICE, 0);
+        CHECK_FALSE(duel::FcastCpuPriceOn());
+        CHECK(duel::FcastPriceUnits(5000) == 5000);
+        CHECK(duel::FcastPriceUnits(0) == 0);
+    }
+    {
+        ArmScopeFc arm(heurarm::FCAST_CPU_PRICE, 1);
+        CHECK(duel::FcastCpuPriceOn());
+        const long long p = duel::FcastPriceUnits(5000);
+        CHECK(p >= 5000);
+        CHECK(p % 5000 == 0);   // a constant multiple (16 unless MTG_FCAST_CPU_PRICE_MULT says otherwise)
+        CHECK(duel::FcastPriceUnits(0) == 0);
+        CHECK(duel::FcastPriceUnits(-3) == -3);
+        ArmScopeFc arm_r1(heurarm::FCAST_CF_CHARGE, 1);
+        int a = 0;
+        CHECK(duel::ChargeForecastCf(&a, 5000) == 0);   // no decision frame open: unlimited, nothing charged
+    }
+}

@@ -119,7 +119,7 @@ void ChargeCtrReplay(const ForecastCounterAlts* ctr, const std::vector<int>& key
     const std::uint64_t ep = TurnSolver::DecisionEpoch();
     if (paid.epoch != ep) { paid.seen.clear(); paid.epoch = ep; }
     if (!paid.seen.emplace(ctr, key).second) { return; }
-    TurnSolver::ChargeReactReplayUnits(b, units);
+    TurnSolver::ChargeReactReplayUnits(b, FcastPriceUnits(units));   // s9slow-cyc item 2 (MTG_FCAST_CPU_PRICE, OFF): x1
 }
 
 bool CensusOn()

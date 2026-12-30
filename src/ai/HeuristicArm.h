@@ -1223,6 +1223,7 @@ enum Slot : int
     DUEL_LEAF_CLOCK_H6,       // MTG_DUEL_LEAF_CLOCK_H6  per-job arm of MTG_DUEL_LEAF_CLOCK_HORIZON (DuelChannel.cpp LeafClockHorizon; a VALUATION, USER-owned): on = the env horizon if set, else 6; off = 0 (no horizon); unset = the env value. DEFAULT unset.
     EE_TUTOR_FADING_WAVE,     // MTG_EE_TUTOR_FADING_WAVE  s9fix-deck item 1 (R13__Merfolk__EE__00 seq 73): a WIDENING of the USER's EE tutor rule B -- a Parallax Wave held only by FADING Waves (0 fade counters, or 1 on our own turn; none in hand) no longer blocks a second Wave from the Grove / Idyllic Tutor list (eeprune::WaveHeldOnlyFading). Nothing removed. DEFAULT ON; =0 -> the old rule B (the A/B control arm; the USER owns the rule)
     DUEL_LEAF_MANA,           // MTG_DUEL_LEAF_MANA  s9fix-deck item 2 (S9__Merfolk__Stompy__02 seq 21): a VALUATION of the duel race leaf (DuelChannel.cpp DefenderLeaf, block / Wave / defender-choice searches only) -- while the defender is under no pressure (their race clock > MTG_DUEL_LEAF_MANA_CALM turns, default 3), its surviving mana creatures' next-turn mana ranks right after the tier, before the clocks. DEFAULT OFF (the USER's call)
+    FCAST_CPU_PRICE,          // MTG_FCAST_CPU_PRICE  s9slow-cyc item 2 (logs/duel/s9slow-cyc.md; a RE-PRICE, inert at an unlimited budget): a forecast game a decision is charged for (the P1 counter replay, MTG_DUEL_CTR_REPLAY_CHARGE; the R1 counterfactual, MTG_FCAST_CF_CHARGE) is charged at its game units x MTG_FCAST_CPU_PRICE_MULT (default 16), the measured CPU-per-unit ratio of a forecast game to the decision's own search units. DEFAULT OFF until its A/B and the USER's call
     COUNT
 };
 
@@ -2390,6 +2391,7 @@ inline const char* Name(int slot)
         "MTG_DUEL_LEAF_CLOCK_H6",
         "MTG_EE_TUTOR_FADING_WAVE",
         "MTG_DUEL_LEAF_MANA",
+        "MTG_FCAST_CPU_PRICE",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
