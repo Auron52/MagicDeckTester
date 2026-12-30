@@ -1,20 +1,19 @@
 {
  "entries": [
   {
-   "branch": "codex-recursion-flicker-first-20261230",
-   "head_since": "2026-12-30T22:23:27Z",
-   "heartbeat": "2026-12-30T22:45:29Z",
-   "host": "8854e545ddab",
-   "id": "8854e545ddab:codex-recursion-flicker-first-20261230",
-   "joined": "2026-12-30T22:15:07Z",
-   "note": ""
-  },
-  {
    "branch": "wip/anti-reviewed-integration-20261230",
+   "head_since": "2026-12-30T22:54:12Z",
    "host": "839667a3a15d",
    "id": "839667a3a15d:wip/anti-reviewed-integration-20261230",
    "joined": "2026-12-30T22:23:27Z",
    "note": "Anti-Lifegain and Giants reviewed cast orders, with dormant Beasts and Gods trials"
+  },
+  {
+   "branch": "codex-recursion-flicker-first-20261230",
+   "host": "8854e545ddab",
+   "id": "8854e545ddab:codex-recursion-flicker-first-20261230",
+   "joined": "2026-12-30T22:54:12Z",
+   "note": ""
   }
  ]
 }
