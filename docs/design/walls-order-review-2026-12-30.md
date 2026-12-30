@@ -149,4 +149,8 @@ cast sequence matched control through the Blossoms draw, but the search
 chose Assault Formation rather than the second Battlement after that
 draw and again won turn 5. The trial was reverted without a paired batch:
 changing that tie-break does not resolve the selected-action difference.
-The full reviewed order and its funding fallback remain default OFF.
+An unbudgeted depth-five replay of the same seed returned the control's
+turn-four win in under a second. The Omens-window arm had not completed
+after five minutes of single-game CPU and was stopped, so no exact
+recovery verdict can be inferred from it. The full reviewed order and its
+funding fallback remain default OFF.
