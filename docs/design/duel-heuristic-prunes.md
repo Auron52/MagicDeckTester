@@ -422,3 +422,8 @@ turn."*
   hand and deck are cheap spells (e.g. 1-drop burn) and we already have 5-6 mana out, far above what any turn can spend.
   Implementation shape: N = 2 when lands in play >= (max castable spends per turn from the hand's and deck's mana curve)
   + margin; the deck declares its taper T (as for the land-drop prune) and the extra-card case opens above T.
+* USER addendum, verbatim: *"You do want some extra mana just in case of mana leak, so we should generally lean toward
+  dropping extra lands vs counterspells."* So the default against counterspells is to PLAY the extra land. The "more than
+  we need" test must add the opponent's largest known tax counter (Mana Leak = 3, Force Spike = 1, per-card tag field
+  `tax`) on top of what the plan spends: mana is only "extra" once we could cast our spell AND pay the tax. The hold
+  option is the narrow exception above that line, and the N = 2 case needs the mana to be well past it.
