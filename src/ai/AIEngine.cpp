@@ -6229,14 +6229,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     {
                                         const TurnSolver::Plan& sp = cline[i].phases.front().plan;
                                         skeys.push_back(nck::RootKey(sp, &tv));
-                                        std::vector<char> inst(sp.actions.size(), 0);
-                                        for (std::size_t a = 0; a < sp.actions.size(); ++a)
-                                        {
-                                            const Action& act = sp.actions[a];
-                                            const CardDefinition* cd = act.kind == Action::Kind::CastFromHand ? ActionCastDef(act) : nullptr;
-                                            inst[a] = (cd != nullptr && cd->card.IsInstant()) ? 1 : 0;
-                                        }
-                                        fewer.push_back(nck::SpareInstantReducedKeys(sp, inst, &tv));
+                                        fewer.push_back(nck::SpareInstantReducedKeys(sp, nck::InstantCastMask(sp), &tv));
                                     }
                                     const std::vector<int> sb = nck::SpareInstantBits(agg_vals, skeys, fewer);
                                     for (std::size_t i = 0; i < cost.size() && i < sb.size(); ++i)

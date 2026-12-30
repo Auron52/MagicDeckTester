@@ -1051,6 +1051,70 @@ inline std::vector<std::string> SpareInstantReducedKeys(const TurnSolver::Plan& 
     }
     return out;
 }
+// The `instant` mask SpareInstantReducedKeys reads: action a is a hand cast of an INSTANT (its definition's type line).
+// The vote's own reading (AIEngine NC-K cost block), shared so every site counts the same casts.
+inline std::vector<char> InstantCastMask(const TurnSolver::Plan& p)
+{
+    std::vector<char> inst(p.actions.size(), 0);
+    for (std::size_t a = 0; a < p.actions.size(); ++a)
+    {
+        const Action& act = p.actions[a];
+        const CardDefinition* cd = act.kind == Action::Kind::CastFromHand ? ActionCastDef(act) : nullptr;
+        inst[a] = (cd != nullptr && cd->card.IsInstant()) ? 1 : 0;
+    }
+    return inst;
+}
+// `p`'s spare-instant reduced keys (SpareInstantReducedKeys over InstantCastMask); empty when it casts no instant.
+inline std::vector<std::string> SpareInstantKeysOf(const TurnSolver::Plan& p, const GameState* root = nullptr)
+{
+    const std::vector<char> inst = InstantCastMask(p);
+    if (std::find(inst.begin(), inst.end(), char{ 1 }) == inst.end()) { return {}; }
+    return SpareInstantReducedKeys(p, inst, root);
+}
+
+// THE SPARE-INSTANT ORDER AT A SINGLE SEARCH'S ROOT (logs/duel/tiefix.md). The vote's spare-instant bit above runs only
+// when the K worlds DISAGREE; when they agree there is no vote, and each world's own root search had already taken its
+// exact tie by move order, which lists the busier plan first (more casts, a higher Plan::value). S9__Stompy__MBurn__01 r4
+// A (int13e): every world's FSLineWin found `Worldly Tutor + Llanowar Elves + Worldly Tutor` (T6) first and its
+// in-horizon win ended the node, so the one-Tutor plan was never scored and the second Tutor found the Craterhoof the
+// first had just put on top; S9__EE__MBurn__01 r2 B main 2: SolveWithLookahead's four rows tied on the win turn and the
+// graded leaf, and plan.value (400 vs 0) cast Fireblast for its two Mountains on turn 2. The same rule as the vote's bit,
+// at the two single-search roots: between two plans equal on every scored key, the one whose plan is the OTHER plus one
+// or more instant casts ranks second. ORDER among exact ties only (nothing removed, no plan picked unscored; the idle
+// pass stays a candidate). Duel sides, decision roots only (no rollout reads it), so the goldfish and the playout
+// policy are unchanged. DEFAULT ON (the already-ruled vote key's twin); =0 restores the old order at that site.
+// FSLineWin's pass root: the in-horizon win of a plan that casts an instant is HELD while the later plans that are its
+// plan minus instants are scored (the life-twin hold's shape), and such a plan takes an equal win turn.
+inline bool SpareInstantRootOn()
+{
+    static const bool env = EnvOn("MTG_FS_SPARE_INSTANT_TIE", true);
+    return heurarm::Flag(heurarm::FS_SPARE_INSTANT_TIE, env);
+}
+// SolveWithLookahead's root ranking (a main-2 decision, the K = 1 fallback): after every measured key and the
+// dropped-cast key, before plan.value.
+inline bool SpareInstantSwlOn()
+{
+    static const bool env = EnvOn("MTG_SWL_SPARE_INSTANT_TIE", true);
+    return heurarm::Flag(heurarm::SWL_SPARE_INSTANT_TIE, env);
+}
+// The pairwise order on keys: < 0 = `a` ranks first (`b` is a's plan plus instants: a's key is one of b's reduced keys),
+// > 0 = `b` does, 0 = no order from this rule. Pure; unit-tested.
+inline int SpareInstantOrder(const std::string& key_a, const std::vector<std::string>& fewer_a,
+                             const std::string& key_b, const std::vector<std::string>& fewer_b)
+{
+    if (key_a == key_b) { return 0; }
+    if (std::find(fewer_b.begin(), fewer_b.end(), key_a) != fewer_b.end()) { return -1; }
+    if (std::find(fewer_a.begin(), fewer_a.end(), key_b) != fewer_a.end()) { return 1; }
+    return 0;
+}
+// The same order on two plans (keys made on `root`). Cheap when neither casts an instant (no key is built).
+inline int SpareInstantPlanOrder(const TurnSolver::Plan& a, const TurnSolver::Plan& b, const GameState* root = nullptr)
+{
+    const std::vector<std::string> fa = SpareInstantKeysOf(a, root);
+    const std::vector<std::string> fb = SpareInstantKeysOf(b, root);
+    if (fa.empty() && fb.empty()) { return 0; }
+    return SpareInstantOrder(RootKey(a, root), fa, RootKey(b, root), fb);
+}
 
 // THE DECIDING NO-WIN CELLS (MTG_NCK_RESCORE_NW; logs/duel/s7fix-vote.md item 3). Under a budget a restricted score's "no
 // win" is not a refutation, and one such world can outvote seven wins. The cells worth one re-score at a larger budget:
