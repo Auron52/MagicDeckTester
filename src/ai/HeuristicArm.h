@@ -1226,6 +1226,7 @@ enum Slot : int
     DUEL_SUSPEND_KVOTE,       // MTG_DUEL_SUSPEND_KVOTE  s9fix-suspend (S9__EE__MBurn__01 seq 42: a suspended Rift Bolt at Burn's own face): a duel side's upkeep RESOLUTION nodes -- the suspended-burn target (TurnSolver::ChooseRealResolutionSuspendBurn) and the rebound option (...Rebound) -- score every option on the side's NC-K joint samples and pick by nck::Pick (samples won = win probability, then summed win turn, the later death, sample 0's graded leaf, the lower rank) instead of ONE win turn on ONE sample. Every legal option stays scored (no prune). Duel real turns only (nck::t_k > 1); goldfish byte-identical. DEFAULT ON (the USER's ruled objective: win%, 2026-12-26); =0 -> the single-sample node (the A/B control arm). Read on the deciding side's thread
     DUEL_FC_ADD_CF,           // MTG_DUEL_FC_ADD_CF  s9fix-cycgap item 1 (Gap B; S9__Cyclone__EE__01 seq 70-71): the ADDITION counterfactual -- a lookahead line that added one of our permanents since the forecast (ours, nontoken, nonland, printed noncreature, not an Aura: Unpredictable Cyclone) reads the forecast replayed with it projected onto the forecast side's board from the round it entered, so the other side's own engine may answer it (duel/DuelLandForecast.cpp RemovalCounterfactual, ForecastRemoval dest 8). A model completeness fix. DEFAULT ON; =0 -> the forecast as made (the A/B control arm). Read on the SEARCHING side's thread
     DUEL_GAINED_EXTRA_ROUND,  // MTG_DUEL_GAINED_EXTRA_ROUND  s9fix-cycgap item 2 (Gap D; S9__EE__Cyclone__01 r3): in a duel side's LOOKAHEAD, an extra turn of ours gained DURING the opponent's turn (a Cyclone walk into Emrakul at their end step) no longer keeps the round: the turn after the opponent's turn is our next round (regular), and the gained extra turn follows it with no opponent turn between (GameState::AdvanceTurnCounter regular_first; both worlds' turn transition). A win there was scored as a this-turn kill, tying (and, found first, beating) the cycle-now line that wins before the opponent's turn. A model correction. DEFAULT ON; =0 -> the old labelling (the A/B control arm)
+    FCAST_CPU_PRICE,          // MTG_FCAST_CPU_PRICE  s9slow-cyc item 2 (logs/duel/s9slow-cyc.md; a RE-PRICE, inert at an unlimited budget): a forecast game a decision is charged for (the P1 counter replay, MTG_DUEL_CTR_REPLAY_CHARGE; the R1 counterfactual, MTG_FCAST_CF_CHARGE) is charged at its game units x MTG_FCAST_CPU_PRICE_MULT (default 16), the measured CPU-per-unit ratio of a forecast game to the decision's own search units. DEFAULT OFF until its A/B and the USER's call
     COUNT
 };
 
@@ -2396,6 +2397,7 @@ inline const char* Name(int slot)
         "MTG_DUEL_SUSPEND_KVOTE",
         "MTG_DUEL_FC_ADD_CF",
         "MTG_DUEL_GAINED_EXTRA_ROUND",
+        "MTG_FCAST_CPU_PRICE",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

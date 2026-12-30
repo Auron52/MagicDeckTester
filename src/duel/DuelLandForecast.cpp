@@ -133,7 +133,31 @@ long long ChargeForecastCfTo(SearchBudget* budget, std::uint64_t epoch, const vo
 long long ChargeForecastCf(const void* id, long long units)
 {
     if (!FcastCfChargeOn()) { return 0; }
-    return ChargeForecastCfTo(TurnSolver::DecisionBudget(), TurnSolver::DecisionEpoch(), id, units);
+    return ChargeForecastCfTo(TurnSolver::DecisionBudget(), TurnSolver::DecisionEpoch(), id, FcastPriceUnits(units));
+}
+
+// S9SLOW-CYC ITEM 2: THE FORECAST GAME'S PRICE (logs/duel/s9slow-cyc.md). A RE-PRICE, DEFAULT OFF until its A/B and the
+// USER's call. Per job (heurarm FCAST_CPU_PRICE), read on the thread of the decision being charged.
+// WHY: P1 (DuelHold.cpp ChargeCtrReplay) and R1 (above) charge a forecast game a decision reads at the game's own units,
+// and a forecast game's unit is far dearer than the deciding search's: S9__Cyclone__EE__01 (Unpredictable Cyclone's
+// forecasts of Enchanted Evening) ran its forecast games at ~340-490 us per game unit (round 2's replay: 8 main games
+// 135 s / 399k units, 15 counter replays 286 s / 587k, 6 land counterfactuals 96 s / 258k) against ~25 us per unit for
+// Cyclone's own searches (the game's fresh decisions: 5,242 s over 211M units, an upper bound that includes the charged
+// units themselves). So a charged replay costs the budget about a sixteenth of what it costs the CPU, and the hold-now
+// reaction fan, which stops only on a hard ceiling, ran ~55% of the game's CPU in counterfactual games. With the lever
+// the charge is the game units x MTG_FCAST_CPU_PRICE_MULT (default 16, the measured ratio; >= 1).
+// INERT AT AN UNLIMITED BUDGET: both charges return before reading the units when TurnSolver::DecisionBudget() is null,
+// so every line reads every game it reads with the lever off; deterministic (a constant times the game's units).
+bool FcastCpuPriceOn()
+{
+    static const bool env = EnvOn("MTG_FCAST_CPU_PRICE");   // DEFAULT OFF (a re-price: A/B + the USER's call)
+    return heurarm::Flag(heurarm::FCAST_CPU_PRICE, env);
+}
+long long FcastPriceUnits(long long units)
+{
+    if (units <= 0 || !FcastCpuPriceOn()) { return units; }
+    static const long long mult = std::max(1, EnvInt("MTG_FCAST_CPU_PRICE_MULT", 16));   // value-carrying (the multiplier)
+    return units * mult;
 }
 
 const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const Forecast& fc,

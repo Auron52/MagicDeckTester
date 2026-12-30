@@ -1327,6 +1327,11 @@ long long ChargeForecastCf(const void* id, long long units);
 // TurnSolver::DecisionBudget() / DecisionEpoch()). Ignores the lever.
 long long ChargeForecastCfTo(SearchBudget* budget, std::uint64_t epoch, const void* id, long long units);
 bool FcastCfChargeOn();     // MTG_FCAST_CF_CHARGE (per job: heurarm FCAST_CF_CHARGE)
+// s9slow-cyc item 2 (MTG_FCAST_CPU_PRICE, DEFAULT OFF; per job heurarm FCAST_CPU_PRICE): the units a CHARGED forecast game
+// costs the reading decision -- `units` with the lever off, units x MTG_FCAST_CPU_PRICE_MULT (default 16) with it on.
+// Used by P1 (DuelHold.cpp ChargeCtrReplay) and R1 (ChargeForecastCf), each after its own unlimited-budget early return.
+bool FcastCpuPriceOn();
+long long FcastPriceUnits(long long units);
 bool FcastSoundFoldsOn();   // MTG_FCAST_SOUND_FOLDS (DEFAULT ON; =0 restores the S1 / S2 / S3 full scans)
 // s8fix-eefov item 3 (DuelRunner.cpp MakeForecast): true when the forecast's counterfactual loop treats `p` (a permanent of
 // the forecast side) as a creature -- skipped unless the forecast burns us. Under MTG_DUEL_FC_ALT_ANIMATED (DEFAULT ON) only
