@@ -1894,3 +1894,8 @@ OPEN USER QUESTIONS (defaults in force)
       VERIFY FIRST that the response window's payment can crack a held fetch. If it cannot, that is the core of the fix.
     * (b) The end-of-opponent's-turn crack (DuelRunner EOT crack, into a TAPPED land) runs only after our last chance
       to cast the held instant that turn, e.g. an end-step Brainstorm. A crack before that cast must never strand it.
+    * USER, verbatim: *"Because, for example, if you hold up mana for Remand and your opponent casts nothing or nothing
+      relevant then you would probably let the land enter tapped or use it to cast something else in which case you
+      might need a different land."* So the crack target is chosen at crack time, for whatever we actually cast. If
+      Remand is not needed, the existing end-step crack searches the target and lets a shock enter tapped for free
+      (or holds). If we cast something else (Brainstorm), we fetch the land that spell needs.
