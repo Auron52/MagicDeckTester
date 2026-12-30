@@ -72,3 +72,18 @@ slower games. Three representative shipped-budget traces plus the two-turn
 targeted 16× check can follow if the traces point to budget churn; it is not
 a substitute for an exact replay. The reviewed order remains enabled in the
 source but does not yet pass the current-source validation gate.
+
+## Shipped-budget turn traces
+
+Four paired traces identify changed selected plans and timing. Standard
+index 129 changes from turn-two Preordain → Brainstorm and a turn-four
+Firemind win to turn-two Brainstorm → Generator Servant and a turn-five
+Parun win. In 2HG index 319, control holds Izzet Signet until main two on
+turn one, then deploys Tandem Lookout and wins turn three; the order arm
+casts Signet in main one, plays Generator Servants on turn two, and wins
+turn four. In 2HG index 494, control casts Tandem Lookout before Izzet
+Signet and Ponder on turn three and wins turn four; the order arm casts
+Signet and Brainstorm first, delays Ponder until turn four, and wins turn
+six. These are changed selected plans, rather than simple reversals of
+the same two casts. The traces are under
+`build/scratch/niv-order-current/persistent-plays20/`.
