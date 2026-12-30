@@ -210,6 +210,39 @@ TEST_CASE("burn order, the PROPOSED amendment MTG_BURN_BLOOD_FIRST: Searing Bloo
     CHECK(Realised(big, rev) == kUserOrder);          // the USER's list, verbatim
 }
 
+TEST_CASE("burn Blood-first trial: a dry Blaze can precede Blood against a lone 2/2")
+{
+    Pin order(heurarm::BURN_ORDER, true);
+    Pin blood(heurarm::BURN_BLOOD_FIRST, true);
+    Pin straight(heurarm::BURN_BLOOD_STRAIGHT, true);
+    Pin dry(heurarm::BURN_BLOOD_DRY_2TOUGH, true);
+    auto opponent = [](GameState& s, const char* name, int number)
+    {
+        PutB(s, name, number);
+        s.battlefield.back().controller_index = 1;
+        s.battlefield.back().owner_index = 1;
+    };
+    const std::vector<std::string> pair = { kBlaze, kBlood };
+    const std::vector<std::string> blood_first = { kBlood, kBlaze };
+    GameState dry_two = BurnState({}, 2, {}, 20, 3, 70, false);
+    opponent(dry_two, kGG, 90);
+    CHECK(Realised(dry_two, pair) == pair);
+    GameState live_two = dry_two;
+    live_two.players[0].land_entered_this_turn = true;
+    CHECK(Realised(live_two, pair) == blood_first);
+    GameState land_in_hand = dry_two;
+    land_in_hand.players[0].hand.push_back(HandB(kMtn, 91));
+    CHECK(Realised(land_in_hand, pair) == blood_first);
+    GameState dry_three = BurnState({}, 2, {}, 20, 3, 71, false);
+    opponent(dry_three, "Boros Reckoner", 92);
+    CHECK(Realised(dry_three, pair) == blood_first);
+    GameState two_targets = dry_two;
+    opponent(two_targets, kGG, 93);
+    CHECK(Realised(two_targets, pair) == blood_first);
+    Pin dry_off(heurarm::BURN_BLOOD_DRY_2TOUGH, false);
+    CHECK(Realised(dry_two, pair) == blood_first);
+}
+
 TEST_CASE("burn order OFF: the generic tiers, Shard Volley trails, ties keep plan order (the control)")
 {
     const GameState s = BurnState({}, 3, {}, 20, 4, 1, true);

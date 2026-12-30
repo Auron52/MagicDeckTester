@@ -1,0 +1,15 @@
+# Burn Blood/Blaze order: landfall-sensitive trial
+
+The USER approved straight Searing Blood before Searing Blaze when an opposing target exists, then identified a concrete exception worth checking: a lone 2/2 when Blaze has no landfall. Dry Blaze deals 1 to the creature and 1 to its controller; Blood then deals 2, kills it, and deals 3 more to its controller. Blood first kills the 2/2 and strands Blaze. On a 3/3 or 4/4, Blood first preserves the target for Blaze. The goldfish spawn table contains each of these sizes.
+
+The older reported Blaze-first 1/1 win had landfall and our Swiftspear. Blaze dealt 3 to the opponent, then Blood could target our Swiftspear for a second prowess trigger. The old one-turn loss with straight Blood first did not reproduce on a newer source: the historical seed and two disjoint 1,000-standard / 500-2HG paired checks tied all win turns. That evidence supports the USER's simpler straight order on the tested source, while the 2/2 arithmetic warrants its own measured trial.
+
+This branch stages `MTG_BURN_BLOOD_STRAIGHT` and `MTG_BURN_BLOOD_DRY_2TOUGH`, both default OFF. The latter applies only when straight Blood-first is on, exactly one opposing 2-toughness creature exists, no land has entered this turn, and no land is in hand to turn landfall on before these casts. It returns Blaze to the earlier rank in that unambiguous dry case. The live landfall check uses the same state helper as Blaze's damage.
+
+## Current-source verdict
+
+The Release build passed. A fresh paired 1,000-standard / 500-2HG batch at the shipped play setting compared the shipped conditional order, straight Blood-first, and straight Blood-first plus the dry-2/2 exception. Straight Blood-first had **one slower standard game (gi775 T4→T5), no faster games**, and eight changed same-turn digests in each format. The dry-2/2 arm was identical to straight Blood-first in every per-game win turn and digest. Work and CPU stayed near flat; no performance gain compensates for the loss. Artifacts are under `build/scratch/burn-reviewed-current-20261230/` in the primary checkout.
+
+Game 775's loss persists at depth 8 with unlimited budget, both in ordinary search and with `MTG_NC_SEARCH=1`: the conditional arm wins T4, straight wins T5. The opponent has a lone 2/2. The conditional T4 line plays a Mountain (landfall), casts Blaze on the 2/2 for 3 face damage, then casts Blood on our Swiftspear for a second prowess trigger, and attacks for lethal. The straight arm casts Blood on the 2/2 first; it dies and Blaze has no opposing target. The non-clairvoyant replay's T4 main makes that same choice, so this is not a library-knowledge artifact.
+
+The USER's preference was straight Blood-first **if it had no losses**. This current loss fails that condition. Retain the shipped Blood/Blaze conditional rule and leave both trial flags OFF. The dry-2/2 arithmetic is valid, but its proposed extra branch made no observed play difference in the paired set; do not add it to the shipped rule on that evidence.

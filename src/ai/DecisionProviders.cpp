@@ -19977,6 +19977,11 @@ static bool BurnBloodStraightTrialEnabled()
     static const bool on = EnvOn("MTG_BURN_BLOOD_STRAIGHT"); // DEFAULT OFF; isolated straight-Blood-first comparison
     return heurarm::Flag(heurarm::BURN_BLOOD_STRAIGHT, on);
 }
+static bool BurnBloodDryTwoToughTrialEnabled()
+{
+    static const bool on = EnvOn("MTG_BURN_BLOOD_DRY_2TOUGH"); // DEFAULT OFF; dry-Blaze exception trial
+    return heurarm::Flag(heurarm::BURN_BLOOD_DRY_2TOUGH, on);
+}
 
 // The order is read from PARAMS; the NAME is only the final tie-break (CastOrderTotalByName ->
 // CastOrderNameTieLess, the canonical total-order tie-break). Ranks:
@@ -20058,9 +20063,27 @@ int BurnProvider::CastOrderActionRank(const GameState& s, const Action& a, int r
     if (!BurnOrderEnabled() || !BurnBloodFirstEnabled() || a.kind != Action::Kind::CastFromHand) { return rank; }
     const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
     if (d == nullptr || d->params.death_trigger_damage <= 0) { return rank; }
-    if (BurnBloodStraightTrialEnabled()) { return rank - 1; }
     const int ti = FindBurnKillTarget(s, s.active_player_index, d->params.damage);
     if (ti < 0) { return rank; }
+    if (BurnBloodStraightTrialEnabled())
+    {
+        // A dry Blaze deals 1 to a lone 2/2 and 1 to its controller; Blood then kills
+        // the damaged creature and deals 3 more. Blood first kills it and strands Blaze.
+        // No land in hand means the turn's land-first Burn rule cannot turn landfall on
+        // before this pair. Keep the exception isolated until the paired check is read.
+        if (BurnBloodDryTwoToughTrialEnabled()
+            && !LandEnteredUnderControlThisTurn(s, s.active_player_index)
+            && s.battlefield[static_cast<std::size_t>(ti)].EffectiveToughness() == 2)
+        {
+            bool land_in_hand = false;
+            for (const Card& c : s.ActivePlayer().hand) { if (c.IsLand()) { land_in_hand = true; break; } }
+            int opposing_creatures = 0;
+            for (const Permanent& p : s.battlefield)
+            { opposing_creatures += p.controller_index != s.active_player_index && p.card.IsCreature(); }
+            if (!land_in_hand && opposing_creatures == 1) { return rank; }
+        }
+        return rank - 1;
+    }
     const bool kills_alone = s.battlefield[static_cast<std::size_t>(ti)].EffectiveToughness() <= d->params.damage;
     return kills_alone ? rank : rank - 1;
 }
