@@ -1,4 +1,4 @@
-# Regression ground truth -- commit 1df1150d4  date 2026-12-30
+# Regression ground truth -- commit cd6baf67e  date 2026-12-30
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
@@ -11,6 +11,7 @@
 # accepted-with-regressions (smoke, 2026-12-30): White Knights smoke d0 gi39 T4 to T5 under USER-approved conditional Silverblade rank; gi617 T6 to T5 offsets it, and gi39 recovers T4 at depth 8 unlimited. No searched slower games.
 # accepted-with-regressions (smoke, 2026-12-30): Reviewed Crop order: d0 18 faster/13 slower, net 9 turns saved; searched depths no win-turn moves; paired standard and 2HG each net 1 turn saved, exact slower ties.
 # accepted-with-regressions (regression, 2026-12-30): Filtered reviewed-order/Galadriel accept: 405 changed non-Galadriel games each reproduce prior GT win turn and digest with its deck order flag off; Creature Giving s2002 gi116 and s3003 gi58 are T4->T5 at shipped budget but both arms T4 at depth 8 unlimited; searched audit 5 faster and 2 slower, Galadriel searched unchanged. Prior Niv 2HG gi64 acknowledgement remains carried.
+# accepted-with-regressions (smoke, 2026-12-30): Fungus reviewed order: smoke d0 one faster, two slower (net +1); 10k-pair d0 matrix net -14, d3/d5 smoke tied; accepted under play-depth priority
 # Key: <deck>_<mode>_d<depth>_s<seed> = <avg>[/<play_digest>]   (avg = mean turn-to-win, unwon = max_turns+1)
 # Modes: smoke (<15m), regression (<45m), overnight (full sweep; host-dependent); seeds disjoint.
 
@@ -123,10 +124,10 @@ creaturelessburn_smoke_d0_s1001=6.9730/517cab95ee782257
 creaturelessburn_smoke_d3_s1001=5.6000/6b3dcadfa40a7c72
 creaturelessburn_smoke_d5_s1001=5.5300/d30661ef16f65790
 creaturelessburn2hg_smoke_d5_s1001=7.0000/d98203a04737106f
-fungusv3_smoke_d0_s1001=5.2330/bc98629d0161876a
-fungusv3_smoke_d3_s1001=4.4600/7a5f2f005d3240cd
-fungusv3_smoke_d5_s1001=4.5086/92ff38f8cb0ea0f1
-fungusv32hg_smoke_d5_s1001=4.7400/669e0a4a1be36385
+fungusv3_smoke_d0_s1001=5.2340/39ac7683b25e9840
+fungusv3_smoke_d3_s1001=4.4600/70b54d20c0874e66
+fungusv3_smoke_d5_s1001=4.5086/53a3d0e1f5cf4404
+fungusv32hg_smoke_d5_s1001=4.7400/4a2512e798f3ef08
 slivers_smoke_d0_s1001=4.6520/b09c19b32a9c3c8f
 slivers_smoke_d3_s1001=4.1867/1bd9514ecee22d6e
 slivers_smoke_d5_s1001=4.2369/82f614e79425bdd8

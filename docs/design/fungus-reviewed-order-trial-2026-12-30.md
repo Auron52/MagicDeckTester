@@ -72,3 +72,16 @@ benefit and was removed. The reviewed preferred ranks are adopted as
 default ON; R1-R3 remain a future candidate only if a concrete payable
 case and a bounded cost are demonstrated. Batch artifacts are under
 `build/scratch/fungus-order-20261230/`.
+
+After rebasing onto `9d663b2a6`, the deck-scoped smoke ran all 860
+scenarios successfully. Its Fungus d3 and d5 win turns were unchanged.
+The d0 cell had one faster and two slower games, net +1 turn on this
+1,000-game seed. The slower games 798 and 969 had identical held cards
+and draws in both arms: the reviewed rank changes the early Mycon,
+Crossroads, and Sporecrown choices. Game 947 gained a turn by casting
+Season before a Migration. The larger disjoint d0 matrix above saved
+14 net turns across 10,000 pairs. The small smoke d0 loss is accepted
+under the user's play-depth-over-d0 priority; no searched-depth smoke
+win turn was lost.
+The separate 2HG smoke cell also kept every win turn (12 lines changed
+at the same score), and its ground truth was accepted.
