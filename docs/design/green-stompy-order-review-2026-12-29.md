@@ -47,3 +47,10 @@ to cast every payable card. The land, Garruk, Bridge, equip, and Elf
 exceptions above must be represented in a complete implementation.
 After approval, test the realised action order and run paired standard
 and 2HG batches, with depth-8/unlimited replay of every slower game.
+
+## Paired pilot (2026-12-30)
+
+With the full-order flag on versus off on identical seeds, 300 standard
+and 150 2HG games had **zero changed win turns**. Work was 1.0015x in
+both formats; CPU was 1.0023x standard and 0.9813x 2HG. The disjoint
+1,000-standard/500-2HG held-out check is running.
