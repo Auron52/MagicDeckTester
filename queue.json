@@ -1,3 +1,12 @@
 {
- "entries": []
+ "entries": [
+  {
+   "branch": "wip/treasure-hunt-current-20261230",
+   "head_since": "2026-12-30T13:45:24Z",
+   "host": "839667a3a15d",
+   "id": "839667a3a15d:wip/treasure-hunt-current-20261230",
+   "joined": "2026-12-30T13:45:24Z",
+   "note": "Treasure Hunt reviewed order and held-land completion"
+  }
+ ]
 }
