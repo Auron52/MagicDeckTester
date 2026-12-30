@@ -1,4 +1,4 @@
-# Regression ground truth -- commit f91876b5c  date 2026-12-30
+# Regression ground truth -- commit 1df1150d4  date 2026-12-30
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
@@ -136,9 +136,9 @@ burn_smoke_d5_s1001=4.2756/d879d9614436c695
 cmcburn_smoke_d0_s1001=5.4610/6689b67b56aab73e
 cmcburn_smoke_d3_s1001=4.2800/cb9280337c42825f
 cmcburn_smoke_d5_s1001=4.2200/9e0fe9cac03fd2be
-th_smoke_d0_s1001=5.5890/646d9fdc4737c0ee
-th_smoke_d3_s1001=4.0000/72bf591a3292f078
-th_smoke_d5_s1001=4.1029/9292446d6b6fc497
+th_smoke_d0_s1001=5.5680/ba3b06dfc2fe4689
+th_smoke_d3_s1001=4.0000/08901aaa8399d32b
+th_smoke_d5_s1001=4.1029/1d011c9b0fc7abd4
 knights_smoke_d0_s1001=4.5280/5e8ac8d4415729b5
 knights_smoke_d3_s1001=4.5067/6fee30acde0c3a3b
 knights_smoke_d5_s1001=4.3846/66e4c66677cb0301
@@ -238,7 +238,7 @@ angels2hg_smoke_d5_s1001=5.1600/1ba3bbf497676d4e
 slivers2hg_smoke_d5_s1001=4.7800/e6ccd4bf382471c5
 burn2hg_smoke_d5_s1001=5.7600/6fac43653d744c7a
 cmcburn2hg_smoke_d5_s1001=4.3200/a27ca7c5e21292d3
-th2hg_smoke_d5_s1001=4.6400/c27952cb27152d11
+th2hg_smoke_d5_s1001=4.6200/2a3ade80aeb94b25
 dragonstorm2hg_smoke_d5_s1001=4.6600/0149cca7dca440df
 auras2hg_smoke_d5_s1001=4.4000/97aaf7aa1e5b705c
 creature_giving2hg_smoke_d5_s1001=4.9600/d99bc0a5c9d79a33
@@ -587,8 +587,8 @@ merfolkturns_regression_d3_s30131=5.0000/d1ed2ed17a6be1c2
 merfolkturns_regression_d5_s30131=5.0000/d1ed2ed17a6be1c2
 stompy_regression_d3_s30001=4.0500/54f23b650bdf0cc2
 stompy_regression_d5_s30001=4.0500/54f23b650bdf0cc2
-th_regression_d3_s30001=3.9500/cba0aff7f95e65ea
-th_regression_d5_s30001=3.9500/cba0aff7f95e65ea
+th_regression_d3_s30001=3.9500/9f91da575dfa99e9
+th_regression_d5_s30001=3.9500/9f91da575dfa99e9
 vampires_regression_d3_s30001=4.3000/e32a17a49894ed09
 vampires_regression_d5_s30001=4.3000/e32a17a49894ed09
 whiteknights_regression_d3_s30001=4.1500/ad3685e3342842b8
@@ -609,10 +609,10 @@ cmcburn_regression_d0_s2002=5.4450/b632e2fc1edce51a
 cmcburn_regression_d3_s2002=4.3733/07de9b1b62202d1a
 cmcburn_regression_d5_s2002=4.3067/7985af60dbb8eb10
 cmcburn_regression_d5_s3003=4.4200/fe80735fef8f8443
-th_regression_d0_s2002=5.5250/f61c0c8bd5a298ba
-th_regression_d3_s2002=4.0229/292f5372f876fb61
-th_regression_d5_s2002=4.1217/4151d91a4bca25e9
-th_regression_d5_s3003=3.9667/205094ba269ed0ad
+th_regression_d0_s2002=5.5140/16f899dbea051676
+th_regression_d3_s2002=4.0229/38cda57d0b7e07cb
+th_regression_d5_s2002=4.1217/f6c587a593a7ec96
+th_regression_d5_s3003=3.9667/31d5b1684c884389
 knights_regression_d0_s2002=4.5530/55f7d2d9fa203c25
 knights_regression_d3_s2002=4.2900/ff40eb05024119fb
 knights_regression_d5_s2002=4.3180/90fa02460039a6a6

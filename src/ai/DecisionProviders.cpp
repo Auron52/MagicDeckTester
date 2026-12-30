@@ -16547,7 +16547,7 @@ DigOffer DecisionProvider::DigOfferAt(const GameState& s) const
 
 static bool TreasureHuntCastOrderOn()
 {
-    static const bool on = EnvOn("MTG_TH_CAST_ORDER");   // DEFAULT OFF: draft awaits measurement and USER review
+    static const bool on = EnvOn("MTG_TH_CAST_ORDER", true); // DEFAULT ON: reviewed full order; =0 restores prior sort
     return heurarm::Flag(heurarm::TH_CAST_ORDER, on);
 }
 
@@ -17809,7 +17809,7 @@ bool TreasureHuntProvider::ShouldCastDrawEngine(const GameState& s, int controll
 // ---- TreasureHuntProvider::LandDropAfterDrawEngine: draw engine before the land drop (depth 0) ------
 static bool THHoldThroesOn()
 {
-    static const bool on = EnvOn("MTG_TH_HOLD_THROES"); // DEFAULT OFF; isolated completion of the reviewed land rule
+    static const bool on = EnvOn("MTG_TH_HOLD_THROES", true); // DEFAULT ON: reviewed draw-before-land rule; =0 restores prior hook
     return heurarm::Flag(heurarm::TH_HOLD_THROES, on);
 }
 // The depth-0 half of the deck's land rule (the USER's "don't play a land BEFORE TH/Throes; the

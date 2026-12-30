@@ -1,9 +1,10 @@
 # Treasure Hunt cast order: current-list proposal (2026-12-29)
 
-**Status:** the USER reviewed the complete action list and clarified that
-draw and land decisions can reopen at breakpoints. The cast portion is
-implemented behind default-OFF `MTG_TH_CAST_ORDER` for measurement; the
-full order has not yet been adopted.
+**Status (2026-12-30):** the USER reviewed the complete action list and clarified that
+draw and land decisions can reopen at breakpoints. The cast portion and
+payable-Throes held-drop extension are staged default ON with `=0` rollback
+flags. The rebased scoped smoke and regression checks passed; final
+shared-branch smoke and landing remain.
 This replaces the cast portion of the 2026-10-14 draft, whose land-drop
 repair has since shipped separately.
 
@@ -34,8 +35,8 @@ The shipped depth-zero hold hook recognizes a payable Treasure Hunt,
 but not a Throes-only hand. The searched strict-flood gate handles
 Throes at depth above zero. The separate trial below covers this gap.
 
-An isolated current-source trial now exposes that missing depth-zero case
-as `MTG_TH_HOLD_THROES`, default OFF. When no outlet or no-max-hand-size
+An isolated current-source trial exposed that missing depth-zero case
+as `MTG_TH_HOLD_THROES`, default ON in the adoption arm. When no outlet or no-max-hand-size
 permanent is out and Throes is payable without this turn's land, the hook
 holds the drop until after the cast. A blue-starved Treasure Hunt does not
 hide a payable Throes. The existing Treasure Hunt hold remains independent
@@ -54,11 +55,11 @@ one known clairvoyant Throes-first win that the blind Treasure Hunt-first
 order may lose; it is a search-order tradeoff to measure, not a proven
 dominance claim. No generic cast-order rule is part of this proposal.
 
-**Validation before approval:** focused order and payable-fallback cases;
+**Validation for adoption:** focused order and payable-fallback cases;
 paired held-out standard and 2HG games with the shipped profile and
 sidecars; depth-8/unlimited replay of every slower game; CPU and work-unit
-comparison; and the oracle census for this deck. Keep the arm OFF until
-the exact list and measured tradeoffs have been reviewed by the USER.
+comparison; and the oracle census for this deck. The USER reviewed the
+complete action list; the remaining gate is the rebased regression run.
 
 A first 200-pair standard / 200-pair 2HG pilot at shipped depth 5 / 40 ms
 found no win-turn differences in either format. Twenty same-turn digests
@@ -99,8 +100,43 @@ actions. Artifacts are under `build/scratch/treasure-hunt-current/`, and
 the oracle report is `logs/mana_oracle/th-reviewed-20261230/report.md` in
 the trial worktree. The freshly built `mtg-test` passed all five Treasure
 Hunt cases (262 assertions) and both held-drop cases (162 assertions).
-These measurements do not yet adopt either default; the shipped-setting
+These measurements justified staging both defaults ON; the shipped-setting
 combined check and regression gate remain.
+
+### Rebased shipped-setting check (2026-12-30)
+
+After rebasing onto the landed Green Stompy / Sea Creatures source, a fresh
+same-seed 1,000-standard / 500-2HG pair had no faster games, two one-turn
+slower standard games (indices 101 and 800), and no 2HG win-turn changes.
+Both slower games persist at depth 8 with unlimited budget in clairvoyant
+search. In non-clairvoyant depth-8 replays, index 101 ties at turn 6 and
+index 800 ties at turn 5; index 800 also has an identical play digest.
+The old index-101 turn-4 line reveals Land's Edge from Treasure Hunt on
+turn 3; the on-arm casts Throes instead. The old index-800 turn-4 line
+waits to cascade into the Treasure Hunt drawn on turn 4; the on-arm
+acts earlier. The old wins depend on future cards that blind play does
+not know. Isolated exact replays put both slower outcomes in the cast
+order arm; the Throes held-drop arm alone matches the old turn and
+digest for both games.
+
+The rebased scoped smoke/regression run covered 860 scenarios (all pass),
+1,163 strict viewer references (0 drift and 0 enum gap), and both
+required-beat references. Against committed ground truth, searched play
+had zero slower games, one faster 2HG smoke game, and same-turn order
+changes. Depth-zero play had 26 faster and eight slower games across the
+two tiers, for a lower loss-penalized average in both standard rows.
+All eight depth-zero slowdowns recovered their old or a better win turn
+in exact depth-8, unlimited-budget off/on replays. The six changed
+regression rows and four changed smoke rows were accepted as scoped
+ground truth after the CPU/work comparison.
+
+The logged repeat of the 1,000/500 shipped-setting pair gave work
+ratios ON/OFF of 0.998 standard and 1.000 2HG; CPU ratios were 1.016
+and 0.965, respectively. Those small CPU moves are not a material cost
+barrier. The default-ON `--cast-order-report` printed Land's Edge rank
+12, Treasure Hunt rank 14, and Throes rank 16, with cycling after casts.
+Its generic land-first line remains only a static display; the held-drop
+provider hook governs the payable draw case in depth-zero play.
 
 
 ## Current-list name audit (2026-12-29)
