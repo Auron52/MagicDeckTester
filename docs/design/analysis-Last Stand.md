@@ -1778,3 +1778,18 @@ different physical draw, not evidence that wider land-search pruning helps.
 The scoped smoke GT was accepted after this audit; `check_gt_logs.py` reports
 2,017 consistent keys, zero stale or missing. Regression and overnight tiers
 continue in the same checked source tree.
+
+### Landing recheck after generic search defaults changed (2026-12-30)
+
+The final corrected-default binary reran the same-seed 100 Last Stand +100
+Hinata cost sample (`quality_defaults_ls_cost200.out`). All 100 Hinata control
+games retain their previous turn and digest. Last Stand retains the win turn
+of all 100 adopted one-target games; 99 also retain the digest. Game 41 is
+unwon in both runs and changes only its decision digest. The formal cost gate
+passes at **13,423.6 / 22,896.4 = 0.586x** Hinata real wall ms/game, with
+bottoming excluded, below the 0.65x bar. The workers were contended equally
+(wall/CPU 1.16 and 1.17), so the gate's contended mode was also checked:
+real units **0.536x** and CPU **0.594x**, both passing its limits. This
+recheck confirms that turning the two generic Grozoth search experiments off
+by default does not alter the adopted Last Stand win turns or cost verdict.
+The corrected-binary dynamic viewer audit also passed (`rc=0`).

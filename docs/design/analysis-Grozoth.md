@@ -2182,3 +2182,34 @@ recorded precisely nine new fingerprints, nine per-game logs, and nine
 job-cost rows. The global `test/check_gt_logs.py` check reports **1,966
 consistent, zero stale, zero missing**. This completes Grozoth's exact
 tiers; source, viewer, and cost checks remain as recorded above.
+
+### Landing quality correction (2026-12-30)
+
+The combined full-smoke attempt on landing source `3f319b19ce` stopped after
+16/349 rows because `gods2hg_smoke_d5_s1001` game index 2 changed from a
+turn-six win to unwon. This is the exact Gods 2HG smoke case reported in G19's
+held-out `MTG_TRUNC_PASS_KEEP` census: enabling the cut-pass override changed
+turn six to no win. A current-binary single-game replay with
+`MTG_TRUNC_PASS_KEEP=0` restores the accepted turn-six line and result; a replay
+with both it and `MTG_NOWIN_LINE` off is identical. The unmodified current
+binary still loses deterministically, while the earlier c8468a2dad source wins.
+The exact pre-upstream integration source at 1b4b00f278 also loses both Gods
+2HG cases (indices 2 and 3) under its defaults; this is a pre-rebase local
+experiment regression, not a change introduced by the upstream integration.
+The G19 held-out table also records large losses on Gods and Keep Mana, so the
+experimental `MTG_TRUNC_PASS_KEEP` default is now OFF; `=1` remains available
+for investigation. Exact outputs are
+`build/scratch/codex/final-landing/{gods_tpkoff_probe,gods_flags_probe}.out`.
+Full smoke and the final Grozoth cost gate remain to be rerun on the corrected
+default source before landing.
+
+The corrected Release binary's paired 20 Grozoth +20 Hinata cost run completed
+in `build/scratch/codex/final-landing/quality_defaults_cost40.out` with
+`rc=0`. All 40 games preserved the previous final-cost **win turn and play
+digest**; only five work-unit rows changed. `suite_gate.py --cost` reports
+Grozoth **19,940.0** versus Hinata **60,519.2** real play ms/game, **0.329x**
+against the 0.65x bar (CPU 0.331x; work units 0.226x). Mulligan-bottom time
+is excluded on both sides. Both decks' real-play wall/CPU ratios were 1.01,
+so the overlapping full-smoke run on disjoint cores did not visibly deschedule
+the paired workers. This is a PASS on the corrected default source. Full
+smoke remains in progress at this checkpoint.

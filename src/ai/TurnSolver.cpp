@@ -153738,7 +153738,7 @@ static inline int DepthAcrossTurn(const GameState& after_transition, int depth_a
     // A FREE turn (MTG_FREE_TURNS) is not a new round either: same give-back (USER-accepted default 2026-11-21).
     return after_transition.InSameRoundTurn() ? depth_after + 1 : depth_after;
 }
-// ---- THE GRADED NO-WIN LINE (MTG_NOWIN_LINE, Grozoth G13, 2026-12-27; play-correctness change, DEFAULT ON) ----------
+// ---- THE GRADED NO-WIN LINE (MTG_NOWIN_LINE, Grozoth G13, 2026-12-27; experimental, DEFAULT OFF) ----------
 // THE DEFECT. FSLineWin / FSLineTail ranked children by win turn alone: `best.phases` was written only on a strictly
 // earlier win, so a decision with no win anywhere in the window returned an EMPTY line, and the executor (AIEngine::
 // TakeTurn) then paid a FRESH SolveWithLookahead on the identical position -- a second search whose only addition is
@@ -153758,7 +153758,7 @@ static inline int DepthAcrossTurn(const GameState& after_transition, int depth_a
 // (same depth-exact key, full cutoff, same zone order: see FSLineWin's "graded memo hits"); every other no-win hit
 // (an any-depth / leaf-free / permuted-twin answer) is refused at a graded node and the node is searched, so a grade
 // is always what a fresh search computes, whatever the memo holds (a full memo recomputes the same grade).
-// MTG_TRUNC_PASS_KEEP (Grozoth G18; DEFAULT ON, =0 the old override). FullSearchLine's ladder adopts every pass that
+// MTG_TRUNC_PASS_KEEP (Grozoth G18; DEFAULT OFF after G19's held-out Gods losses; =1 enables). FullSearchLine's ladder adopts every pass that
 // was not overrun-aborted, even one that met budget cuts inside (g_fs_trunc_events / budgetbind::t_binds moved). Such a
 // pass reads a cut subtree as no win, so its answer is PESSIMISTIC-ONLY, exactly like the aborted pass the anytime
 // commit already handles: a win it reports was proven, a later win or no win may only be what it did not reach. Keep
@@ -153773,7 +153773,7 @@ static inline int DepthAcrossTurn(const GameState& after_transition, int depth_a
 // binds (beam truncations aside), and the kept line is one this decision already found.
 static bool TruncPassKeepOn()
 {
-    static const bool on = EnvOn("MTG_TRUNC_PASS_KEEP", true);
+    static const bool on = EnvOn("MTG_TRUNC_PASS_KEEP");
     return heurarm::Flag(heurarm::TRUNC_PASS_KEEP, on);
 }
 // G19 A/B probe (job-name key `__tpkn`, no env/HeuristicArm entry so the probe rebuilds one TU): the WIN clause fires
@@ -153788,7 +153788,7 @@ static bool TpkNoWinOnly()
 }
 static bool NowinLineOn()
 {
-    static const bool on = EnvOn("MTG_NOWIN_LINE", true);   // DEFAULT ON (play-correctness change); =0 = the old empty line
+    static const bool on = EnvOn("MTG_NOWIN_LINE");   // DEFAULT OFF after the Flicker 2HG loss; =1 returns the graded line
     return heurarm::Flag(heurarm::NOWIN_LINE, on);
 }
 // Is `c` (a child's line) a strictly better NO-WIN than the incumbent `b`? Both must be no-wins; kInvalid never wins.

@@ -581,10 +581,10 @@ TEST_CASE("Leaf kill-only VERIFY: inert -- the same answer, units and tallies as
 }
 #endif
 
-// THE GRADED NO-WIN LINE (MTG_NOWIN_LINE, Grozoth G13/G14; heurarm NOWIN_LINE, default ON). A decision with no win in
+// THE GRADED NO-WIN LINE (MTG_NOWIN_LINE, Grozoth G13/G14; heurarm NOWIN_LINE, default OFF after the landing quality audit). A decision with no win in
 // the window used to return an EMPTY line, and the executor then paid a fresh SolveWithLookahead on the same position
 // (USER 2026-12-26: "I consider it a bug if we have to open main 2 just to reconsider options."). The search now ranks
-// its own no-win lines by the graded horizon leaf and returns the best one, with this turn's second main.
+// its own no-win lines by the graded horizon leaf and returns the best one, with this turn's second main when enabled.
 TEST_CASE("No-win line: a no-win decision returns its graded line (main 1 + main 2); =0 returns the old empty line")
 {
     EnsureCardsLoaded();

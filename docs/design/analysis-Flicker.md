@@ -3000,3 +3000,18 @@ Adoption bar met: both cells net faster than OFF and than the shipped (a)+(b)+(c
 Shipped config is now: SITUATIONAL_BLINK ON = the USER's item-8 restrictions + (c) + the decline prune.
 HeuristicArm.h's slot comment still names (a)(b)(c); left stale only to avoid a full rebuild (a nit for the next header
 edit).
+
+### Landing quality correction (2026-12-30)
+
+On the final integration source before correction, full smoke's
+`flicker2hg_smoke_d5_s1001` game index 4 changed from a turn-eight win to
+unwon (opponent at one life after turn eight). The exact replay remains unwon
+with `MTG_TRUNC_PASS_KEEP=0`, but `MTG_NOWIN_LINE=0` restores the accepted
+turn-eight win: it plays a second Reflector Mage on turn six, then
+Panharmonicon on turn eight. Thus the generic graded no-win line, introduced
+later in the Grozoth stream, caused this Flicker loss. Its experimental default
+is now OFF, with `=1` retained as an opt-in. Exact outputs are
+`build/scratch/codex/final-landing/{flicker_tpkoff_probe,flicker_nowinoff_probe}.out`.
+The exact pre-upstream integration binary at 1b4b00f278 also loses this game,
+so the drift predates the final upstream rebase (`old_2hg_probe-wins/`).
+The corrected source still needs Release rebuild and full-smoke verification.
