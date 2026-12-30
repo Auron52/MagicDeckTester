@@ -1220,6 +1220,12 @@ struct ForecastRemovalAlt
     // forecast's) keeps every addition in the set.
     bool add_blind = false;
     mutable std::atomic<long long> add_folded{ 0 };   // instrumentation: additions dropped by the blind fold (reads)
+    // int13i-split (MTG_DUEL_FC_ADD_CF_AFFORD; FcAddAffordAdmits): the game units of the forecast's OWN game (the game every
+    // counterfactual of it replays with a different set), the price estimate of an addition game a decision has not yet
+    // paid for. Set by MakeForecast's FillForecast; 0 (a hand-built forecast) = no estimate, and the admission then
+    // never refuses.
+    long long base_units = 0;
+    mutable std::atomic<long long> add_refused{ 0 };   // instrumentation: addition reads the admission refused
 };
 struct ForecastLazy;   // S8FIX LAZYFC (below)
 // S8FIX LAZYFC (logs/duel/s8fix-lazyfc.md; MTG_FCAST_LAZY, DEFAULT ON, =0 plays every main forecast up front as before).
@@ -1401,6 +1407,30 @@ bool FcAddEligible(const Permanent& p);
 // read -- the forecast with an invisible permanent added -- holds.
 bool FcAddBlindOn();
 bool FcAddCfChargeOn();   // MTG_DUEL_FC_ADD_CF_CHARGE (above; heurarm DUEL_FC_ADD_CF_CHARGE)
+// int13i-split: THE AFFORDABILITY ADMISSION of the addition counterfactual (MTG_DUEL_FC_ADD_CF_AFFORD, heurarm
+// DUEL_FC_ADD_CF_AFFORD; a RE-PRICE, DEFAULT OFF until its A/B and the USER's call).
+// WHY: an addition game is a whole forecast game, played lazily and charged to no budget (FCOST R1 / ADD_CF_CHARGE are
+// off by default), one per DISTINCT addition set a lookahead line reaches, and Enchanted Evening's lines add several
+// enchantments in many combinations and entry rounds. Unpredictable Cyclone vs Enchanted Evening seed 21 at d1 b5 (the
+// "Duel human side over the split" unit test): 91 addition games (6.26M game units, 13k-338k each against a 4,500-unit
+// decision budget) beside 5 main forecasts, 1,031 s against 73 s with MTG_DUEL_FC_ADD_CF=0 -- the same game (digests
+// equal); the whole test went from passing in int13e to 10+ h. ADD_CF_CHARGE bounds it (280 s) but charges the FIRST read
+// whatever it costs, so the decision ends on it (round 1: 18 lookahead calls instead of 2,483).
+// WHAT: a read whose set holds an addition is ADMITTED when the reading decision can pay for the game -- it already paid
+// for this game in this decision, or its remaining budget covers the price estimate (ForecastRemovalAlt::base_units, the
+// forecast's own game, x MTG_FCAST_CPU_PRICE when that lever is on) -- and an admitted read is charged at the game's
+// own units (FCOST R1's once-per-decision charge, ChargeForecastCf). A refused read drops the additions from the set, so
+// the line reads exactly what it reads with MTG_DUEL_FC_ADD_CF=0 (the removal / hand set's game, else ForecastAlt / the
+// forecast), with its H5 counter replay.
+// INERT AT AN UNLIMITED BUDGET, by construction: TurnSolver::DecisionBudget() is null there (and outside a decision
+// frame), and a null budget always admits and is never charged, so every line reads every addition game it reads with
+// the lever off. Below that the lever only decides how a finite budget is spent: raising the budget admits more games,
+// and everything is findable at a large budget (CLAUDE.md "A BUDGET MAY RE-PRICE WORK"). Deterministic: the decision's
+// search is single-threaded, its budget is in units, and the estimate is a pure function of the forecast's inputs.
+bool FcAddAffordOn();
+// The admission test (the unit test's seam): `budget` the reading decision's (null = unlimited), `paid` whether this
+// decision already paid for this game, `price` the estimate in units (<= 0: none, admit).
+bool FcAddAffordAdmits(const SearchBudget* budget, bool paid, long long price);
 bool FcAddBlindCard(const std::string& name);
 // `st0`: the forecast side's frozen state (player 0 = that side); `main` / `side`: its list (null = not known: false).
 bool FcAddBlindPremise(const GameState& st0, const std::vector<Card>* main, const std::vector<Card>* side);

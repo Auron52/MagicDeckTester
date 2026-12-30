@@ -1237,6 +1237,7 @@ enum Slot : int
     DUEL_FC_MANA_CF,          // MTG_DUEL_FC_MANA_CF  per-job slot (int13h, the cost-gate panel's arm): the mana-creature counterfactual (DuelLandForecast.cpp FcManaCfOn). DEFAULT ON (unchanged); =0 -> no start_mana recorded
     SWEEP_AXIS_ENGINE_GATE,   // MTG_SWEEP_AXIS_ENGINE_GATE  per-job slot (int13h, the cost-gate panel's arm): the sweep-anyway axis' engine gate (TurnSolver.cpp), a sound identity fold. DEFAULT ON (unchanged)
     DUEL_CF_ZONE_FOLD,        // MTG_DUEL_CF_ZONE_FOLD  per-job slot (int13h, the cost-gate panel's arm): s9slow-cyc's graveyard/exile key fold of the counterfactual (DuelLandForecast.cpp CfZoneFoldOn), a sound identity fold. DEFAULT ON (unchanged)
+    DUEL_FC_ADD_CF_AFFORD,    // MTG_DUEL_FC_ADD_CF_AFFORD  int13i-split (the "Duel human side over the split" unit test, 10+ h at d1 b5): a BUDGET-STAGED ADMISSION of the addition counterfactual (MTG_DUEL_FC_ADD_CF) -- a lookahead read whose set holds an addition plays / reads that game only when the reading decision can pay for it (remaining budget >= the forecast's own game units, ForecastRemovalAlt::base_units, x MTG_FCAST_CPU_PRICE), and is then charged at the game's units (FCOST R1); otherwise the line reads exactly what it reads with MTG_DUEL_FC_ADD_CF=0. A RE-PRICE, inert at an unlimited budget (DecisionBudget() null: always admitted, never charged). DEFAULT OFF until its A/B and the USER's call (duel/DuelLandForecast.cpp FcAddAffordAdmits). Read on the SEARCHING side's thread
     COUNT
 };
 
@@ -2418,6 +2419,7 @@ inline const char* Name(int slot)
         "MTG_DUEL_FC_MANA_CF",
         "MTG_SWEEP_AXIS_ENGINE_GATE",
         "MTG_DUEL_CF_ZONE_FOLD",
+        "MTG_DUEL_FC_ADD_CF_AFFORD",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

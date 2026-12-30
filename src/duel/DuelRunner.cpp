@@ -5184,7 +5184,8 @@ static void FillForecast(Forecast& fc, const SideConfig* ycp, const AIEngine& ya
     // always returned null and EE's sampled Force of Vigor never met a Craterhoof swing (S7__EE__Stompy__01 r4: all
     // 8 worlds "win T4"). Without `hh` the hidden-hand state is dropped again, so every hand reader (hand
     // counterfactual, zone wire) sees exactly what it saw before: det_hand_on false, det_hidden empty.
-    fc.turns = PlayForecast(*ycp, yai_main, st0, turns, seed, abandon_units, sample, nullptr, nullptr, nullptr,
+    long long main_stats[3] = { 0, 0, 0 };   // int13i-split: [2] = the game's units (ForecastRemovalAlt::base_units)
+    fc.turns = PlayForecast(*ycp, yai_main, st0, turns, seed, abandon_units, sample, main_stats, nullptr, nullptr,
                             &fc, main_snaps.get());
     if (!hh) { fc.det_hand_on = false; fc.det_hidden.clear(); }
     if (with_alt)
@@ -5299,6 +5300,9 @@ static void FillForecast(Forecast& fc, const SideConfig* ycp, const AIEngine& ya
             const SideConfig* ycfg = ycp;
             auto ra = std::make_shared<ForecastRemovalAlt>();
             ra->zone_blind = ForecastZoneBlind(st0);   // S9SLOW-CYC ZONE FOLD (RemovalCounterfactual reads the lever)
+            // int13i-split (MTG_DUEL_FC_ADD_CF_AFFORD): this forecast's own game units, the price estimate of a counterfactual
+            // game of it (every one replays this game with a different set). Recorded whatever the lever says.
+            ra->base_units = main_stats[2];
             // addcf-bound (DuelChannel.h "THE BLIND FOLD"): the forecast side's half of the blind fold, on its frozen state
             // and open list. Computed whatever the lever says (the reading side's thread decides whether to use it).
             ra->add_blind = ycp->deck != nullptr
