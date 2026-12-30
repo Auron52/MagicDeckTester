@@ -1,12 +1,13 @@
 # Knights: reviewed current-list cast order
 
 **Status (2026-12-30):** USER approved the full order with one conditional
-Acclaimed Contender position; the default-off implementation has passed
-the paired game gate, with the focused conditional-position test pending.
+Acclaimed Contender position. The default-off paired game gate tied every
+win turn, and the focused conditional-position test passed 22 assertions.
+The reviewed order is staged default on for a current-source gate.
 The current `MTG_KNIGHTS_ORDER` is
 USER-reviewed and default ON, but eight different creatures still tie at
 rank 10. This proposal gives every distinct main-deck card its own row.
-The amendment is not enabled by default yet.
+`MTG_KNIGHTS_FULL_ORDER=0` restores the earlier ranks.
 
 The current main deck has 11 distinct nonland cards. The deck is
 single-main, so every action below happens before combat. Aether Vial
@@ -55,6 +56,6 @@ The default-off `MTG_KNIGHTS_FULL_ORDER` arm tied all win turns in
 standard and 165 2HG games. Standard work units were 938,336 before
 versus 941,415 reviewed; 2HG units were 1,771,988 versus 1,770,702.
 The full-order arm is visibly exercised without a slower paired game.
-The focused test for Contender's selected-cast position and the final
-default-on adoption remain pending. Artifacts:
+The focused test for Contender's selected-cast position passed all 22
+assertions. The current-source default-on gate remains pending. Artifacts:
 `/workspaces/MagicDeckTester/build/scratch/knights-full-order-20261230/`.

@@ -19041,7 +19041,7 @@ std::vector<int> KnightsCurveShed(const GameState& s, const std::vector<std::str
 
 static bool KnightsFullOrderOn()
 {
-    static const bool on = EnvOn("MTG_KNIGHTS_FULL_ORDER"); // DEFAULT OFF during paired validation
+    static const bool on = EnvOn("MTG_KNIGHTS_FULL_ORDER", true); // DEFAULT ON after the paired gate and focused test
     return heurarm::Flag(heurarm::KNIGHTS_FULL_ORDER, on);
 }
 
