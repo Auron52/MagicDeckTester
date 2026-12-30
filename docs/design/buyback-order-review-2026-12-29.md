@@ -84,3 +84,23 @@ completed game. No paired non-clairvoyant verdict is claimed. The
 shipped-depth traces point to Brainstorm, fetch, and reducer timing as
 the first divergences; a bounded turn scenario is preferable to another
 whole-game replay for classifying these cases.
+
+The five shipped-depth pilot traces identify distinct first choices:
+
+| Case | Control first useful line | Reviewed-order line | Win turns |
+|---|---|---|---|
+| Standard 14 | Brainstorm, then a fetched land, Whispers, and Birds | Birds before Brainstorm; the same draw cannot fund Whispers that turn | 7 / 8 |
+| Standard 82 | Forest, Sprawl, Memory Crystal | Sprawl, Brainstorm, then a fetched land | 5 / 6 |
+| Standard 152 | Whispers draws a Forest, then Brainstorm and Exploration | Brainstorm first, then Whispers after the land and Exploration | 6 / 7 |
+| Standard 290 | Brainstorm before land and Sprawl | land and Sprawl before Brainstorm | 6 / 7 |
+| 2HG 148 | Brainstorm puts Simic Growth Chamber above Forest for the next draw | Brainstorm puts Forest above Chamber; the turn-two line then diverges | 6 / 8 |
+
+These are actual play differences, not claims that a cast is illegal or
+that unlimited search would retain the loss. In particular, 2HG 148
+diverges in Brainstorm's **known put-back order** on turn one despite
+identical turn-one casts. The reviewed cast order changes the valuation
+of that choice; it does not directly reorder the turn-one spells. A
+bounded turn-three scenario for standard 14 reproduced Birds before
+Brainstorm under the order, but did not reproduce the complete game's
+land and draw line, so it is only a local timing diagnostic. The full
+order remains default OFF pending a reliable recovery verdict.
