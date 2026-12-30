@@ -127,6 +127,8 @@ declare -A DECK_FILE=(
   [shades]=decks/Shades/Shades.cod
   [greenstompy]="decks/Green Stompy/Green Stompy.cod"
   [recursion]=decks/Recursion/Recursion.cod
+  [grozoth]=decks/Grozoth/Grozoth.cod
+  [laststand]="decks/Last Stand/Last Stand.cod"
 )
 declare -A DECK_PROF=(
   [fungusv3]=decks/Fungus/Fungus.profile.json
@@ -216,6 +218,8 @@ declare -A DECK_PROF=(
   [shades]=decks/Shades/Shades.profile.json
   [greenstompy]="decks/Green Stompy/Green Stompy.profile.json"
   [recursion]=decks/Recursion/Recursion.profile.json
+  [grozoth]=decks/Grozoth/Grozoth.profile.json
+  [laststand]="decks/Last Stand/Last Stand.profile.json"
 )
 
 # PLAY-SETTING SHAPE (USER 2026-10-27: "I would cut d3 b10 games to run more at play settings. d3 b10 is a nice
@@ -1068,6 +1072,23 @@ SMOKE_CASES=(
   "recursion     0  1001 1000  0"
   "recursion     3  1001   50 10"
   "recursion     5  1001   25 20"
+  # Grozoth enters at a small pre-keep-table shape: its full-game bottoming
+  # trials dominate wall time. The paired 2 GiB cache gate is 0.519x Hinata
+  # on real play; run the tier with MTG_PLAN_CACHE_KB=2097152 until the
+  # default one-worker cache policy is made representative of the viewer.
+  "grozoth       0  1001 1000  0"
+  "grozoth       3  1001    2 10"
+  # Preserve the five original play-depth games while splitting the heavy
+  # index-4 tail into a separate schedulable case (<15 min per smoke job).
+  "grozoth       5  1001    3 20"
+  "grozoth       5  1004    2 20 3"
+  "grozoth2hg    3  1001    2 10"
+  # Last Stand: small pre-keep-table ENTRY set. Its d5 search passes the
+  # 0.65x Hinata real-play gate with the provider's one-target search policy,
+  # but mulligan bottom trials are full games and dominate total tier wall.
+  "laststand     0  1001 1000  0"
+  "laststand     3  1001    2 10"
+  "laststand     5  1001    5 20"
 )
 
 # regression: ~8-9 min pre-commit sweep -- two seeds at d3/d5, d0 single seed.
@@ -1869,6 +1890,16 @@ REGRESSION_CASES=(
   "recursion     3  2002   50 10"
   "recursion     5  2002  100 20"
   "recursion     5  3003  100 20"
+  # Grozoth: pre-keep-table ENTRY set, sized from its heavy bottoming tail.
+  "grozoth       0  2002 1000  0"
+  "grozoth       3  2002    3 10"
+  "grozoth       5  2002    5 20"
+  "grozoth       5  3003    5 20"
+  # Last Stand: two play-setting blocks and one smaller d3 sanity row.
+  "laststand     0  2002 1000  0"
+  "laststand     3  2002    3 10"
+  "laststand     5  2002    5 20"
+  "laststand     5  3003    5 20"
   # Walls unlimited backstop (2026-12-01): 16 5-game blocks screened at d3 and d5 (budget 0, abandon_units 2e6,
   # MTG_SLOW_GAME_MS=5000, 30001..30151 step 10, all 32 threads busy). The deck's budget-0 tail is heavy: 24 of 160
   # games hit the cap and blocks ran up to ~290 s. 30071 was the cheapest clean block (d3 17.5 s / 398K units, d5
@@ -3369,6 +3400,26 @@ OVERNIGHT_CASES=(
   "recursion     5  5005  300 20"
   "recursion     5  6006  300 20"
   "recursion     5  7007  300 20"
+  # Grozoth: pre-keep-table ENTRY set. Expand after its keep table is adopted.
+  "grozoth       0  4004 2000  0"
+  "grozoth       0  6006 2000  0"
+  "grozoth       0  8008 2000  0"
+  "grozoth       0 10010 2000  0"
+  "grozoth       3  4004    5 10"
+  "grozoth       5  4004   15 20"
+  "grozoth       5  5005   15 20"
+  "grozoth       5  6006   15 20"
+  "grozoth       5  7007   15 20"
+  # Last Stand: pre-keep-table ENTRY set. Expand after a keep table is adopted.
+  "laststand     0  4004 2000  0"
+  "laststand     0  6006 2000  0"
+  "laststand     0  8008 2000  0"
+  "laststand     0 10010 2000  0"
+  "laststand     3  4004    5 10"
+  "laststand     5  4004   15 20"
+  "laststand     5  5005   15 20"
+  "laststand     5  6006   15 20"
+  "laststand     5  7007   15 20"
   # Walls unlimited backstop (2026-12-01): block 30151 from the same screen (d3 17.3 s / 335K units, d5 15.5 s /
   # 314K units for 5 games, slowest game 9.3 s). Disjoint from the regression block (30071).
   "walls            3 30151   5 0"

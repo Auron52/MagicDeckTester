@@ -1,0 +1,104 @@
+{
+  "card_scores": {
+    "Amulet of Vigor": [
+      0.0009684560044274093,
+      0.015780923648178735
+    ],
+    "Ancient Stirrings": [
+      -0.2761087267525042
+    ],
+    "Apex Altisaur": [
+      0.031923383878691425
+    ],
+    "Azorius Chancery": [
+      0.10922259344798935
+    ],
+    "Azusa, Lost but Seeking": [
+      0.08237575707292777
+    ],
+    "Blazing Archon": [
+      0.09305030532131386
+    ],
+    "Breeding Pool": [
+      0.231185975086321,
+      0.20966292134831477
+    ],
+    "Exploration": [
+      0.027152561042775858,
+      -0.2839676757526268
+    ],
+    "Fastbond": [
+      -0.2092521939912153
+    ],
+    "Forest": [
+      -0.1175528734583855
+    ],
+    "Gemstone Mine": [
+      -0.02840431972191304,
+      -0.07932343418555377
+    ],
+    "Grozoth": [
+      -0.22836988339171693,
+      -0.5521978021978029
+    ],
+    "Iona, Shield of Emeria": [
+      0.06376534353578833
+    ],
+    "Mana Reflection": [
+      -0.012558738265428637
+    ],
+    "Myojin of Life's Web": [
+      0.12446573669625671
+    ],
+    "Nullstone Gargoyle": [
+      -0.13957545798197124
+    ],
+    "Selesnya Sanctuary": [
+      0.2494172273287214,
+      -0.010149213603978247
+    ],
+    "Simic Growth Chamber": [
+      0.10050323097157854,
+      0.26168582375478966
+    ],
+    "Sol Ring": [
+      0.6775559588626736
+    ],
+    "Temple Garden": [
+      0.08512449457331339
+    ],
+    "Terastodon": [
+      0.6268436578171093
+    ],
+    "Tooth and Nail": [
+      0.02831930944803407,
+      -1.149386845039019
+    ],
+    "Trinket Mage": [
+      0.3390820246025186,
+      0.14819532908704858
+    ],
+    "Void Winnower": [
+      0.023262576330328244
+    ],
+    "Windswept Heath": [
+      0.11892267325204564,
+      0.06313962535160655
+    ],
+    "Wooded Foothills": [
+      0.15055273151711557
+    ]
+  },
+  "hand_score_threshold": -1e+18,
+  "mulligan": {
+    "bottom_order": "count_first",
+    "curve_check": "two_drop",
+    "max_lands": 5,
+    "min_color_sources": {},
+    "min_lands": 1,
+    "min_playable": 0,
+    "required_pieces": [],
+    "stop_at": 4
+  },
+  "version": 1
+}
