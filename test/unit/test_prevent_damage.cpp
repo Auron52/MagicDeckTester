@@ -118,10 +118,13 @@ TEST_CASE("Prevent Damage reviewed order places Zenith by target and searches on
         explicit Arm(int value) { heurarm::t_arm[heurarm::PD_REVIEWED_ORDER] = value; }
         ~Arm() { heurarm::t_arm[heurarm::PD_REVIEWED_ORDER] = -1; }
     };
+    const BlackDrainProvider black_drain;
+    int black_drain_rank_off = -1;
     {
         Arm off(0);
         CHECK(rank(tamanoa) == rank(zenith));
         CHECK_FALSE(Prov().WantsCastOrderingSearch());
+        black_drain_rank_off = black_drain.CastOrderRank(s, *zenith.def);
     }
     {
         Arm on(1);
@@ -144,6 +147,12 @@ TEST_CASE("Prevent Damage reviewed order places Zenith by target and searches on
         }
         CHECK(plan[static_cast<std::size_t>(orders[0][2])].card_name == "Vito, Thorn of the Dusk Rose");
         CHECK(plan[static_cast<std::size_t>(orders[1][2])].card_name == "Dina, Soul Steeper");
+        orders.clear();
+        const std::vector<Action> no_pair = {zenith, spellshock, tamanoa};
+        REQUIRE(Prov().CastOrderingCandidates(s, no_pair, no_pair, orders));
+        CHECK(orders.empty()); // preserve the ordinary plan when no drain pair exists
+        CHECK_FALSE(black_drain.WantsCastOrderingSearch());
+        CHECK(black_drain.CastOrderRank(s, *zenith.def) == black_drain_rank_off);
     }
 }
 

@@ -39646,8 +39646,6 @@ bool PreventDamageProvider::CastOrderingCandidates(const GameState& s,
     for (int i = 0; i < static_cast<int>(canonical.size()); ++i) { canonical[i] = i; }
     std::stable_sort(canonical.begin(), canonical.end(), [&](int x, int y)
     { return CastOrderLess(s, reorder[static_cast<std::size_t>(x)], reorder[static_cast<std::size_t>(y)]); });
-    out.push_back(canonical);
-
     // Only the two drain-class orders are ambiguous. Keep every other cast in
     // its reviewed slot, and preserve order among copies of the same drain.
     std::vector<int> positions, vito, dina;
@@ -39662,7 +39660,12 @@ bool PreventDamageProvider::CastOrderingCandidates(const GameState& s,
         positions.push_back(pos);
         (role == kPdVito ? vito : dina).push_back(canonical[static_cast<std::size_t>(pos)]);
     }
+    // An empty candidate list tells the caller to retain the ordinary plan.
+    // Expanding a single canonical variant copied and deduplicated every PD
+    // plan, even those with no drain pair, and lost gi45's turn-5 Zenith line
+    // at both the shipped setting and depth 8 with unlimited budget.
     if (vito.empty() || dina.empty()) { return true; }
+    out.push_back(canonical);
     for (bool vito_first : {true, false})
     {
         std::vector<int> candidate = canonical;
