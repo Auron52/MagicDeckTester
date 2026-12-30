@@ -6,6 +6,7 @@
 #include <doctest/doctest.h>
 
 #include "ai/AIEngine.h"
+#include "ai/HeuristicArm.h"
 #include "ai/MulliganProfile.h"
 #include "cards/CardDatabase.h"
 #include "core/HeuristicDefaults.h"
@@ -89,6 +90,9 @@ private:
     bool m_act;
 };
 
+// int13i-split: set by the split test for its duels (both sides, both routes; side flags travel over the split).
+bool g_afford_pin = false;
+
 duel::DuelConfig HumanConfig(ScriptedHuman& h, const Decklist& ee, const Decklist& opp, std::uint64_t ee_seed,
                              std::uint64_t opp_seed, bool telepathy_fixture = false)
 {
@@ -101,6 +105,11 @@ duel::DuelConfig HumanConfig(ScriptedHuman& h, const Decklist& ee, const Decklis
     c.game_index = 0;
     c.max_turns = 15;
     c.job = "unit-duel-human";
+    if (g_afford_pin)
+    {
+        c.a.flags[heurarm::DUEL_FC_ADD_CF_AFFORD] = 1;
+        c.b.flags[heurarm::DUEL_FC_ADD_CF_AFFORD] = 1;
+    }
     if (telepathy_fixture)
     {
         c.a.nc = c.b.nc = true;
@@ -248,6 +257,17 @@ duel::DuelResult RunHumanSplit(ScriptedHuman& h, const std::string& ee_path, con
 TEST_CASE("Duel human side over the split: same questions, same public opponent, same digests, same game as in-process")
 {
     Load();
+    // int13i-split: this is a PROTOCOL test (the split must equal in-process), run at d1 b5. There the addition
+    // counterfactual (MTG_DUEL_FC_ADD_CF) plays a whole uncharged forecast game for every distinct addition set Enchanted
+    // Evening's lines reach -- 91 games for Cyclone vs EE seed 21 alone, 1,031 s against 73 s, and 10+ h for the test --
+    // so its duels run with the affordability admission (MTG_DUEL_FC_ADD_CF_AFFORD) armed on both sides. At b5 no
+    // addition game is affordable, so they read what MTG_DUEL_FC_ADD_CF=0 reads, and the test also checks that the
+    // admission decides alike in-process and over the split. Remove the pin if the lever's default becomes ON.
+    struct AffordPin
+    {
+        AffordPin() { g_afford_pin = true; }
+        ~AffordPin() { g_afford_pin = false; }
+    } afford_pin;
     struct Pair { const char* a; const char* b; std::uint64_t s0, s1; };
     const Pair pairs[] = {
         { "decks/Enchanted Evening/Enchanted Evening.cod", "decks/Giants/Giants.cod", 11, 13 },

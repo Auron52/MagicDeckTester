@@ -103,6 +103,21 @@ bool FcAddCfChargeOn()
     return heurarm::Flag(heurarm::DUEL_FC_ADD_CF_CHARGE, env);
 }
 
+// int13i-split: THE AFFORDABILITY ADMISSION (DuelChannel.h FcAddAffordOn). A RE-PRICE, DEFAULT OFF until its A/B and the
+// USER's call; per job (heurarm DUEL_FC_ADD_CF_AFFORD), read on the thread of the decision that reads the forecast.
+bool FcAddAffordOn()
+{
+    static const bool env = EnvOn("MTG_DUEL_FC_ADD_CF_AFFORD");   // DEFAULT OFF (a re-price: A/B + the USER's call)
+    return heurarm::Flag(heurarm::DUEL_FC_ADD_CF_AFFORD, env);
+}
+
+bool FcAddAffordAdmits(const SearchBudget* budget, bool paid, long long price)
+{
+    if (budget == nullptr || budget->Unlimited()) { return true; }   // unlimited (or no decision frame): inert
+    if (paid || price <= 0) { return true; }   // already paid this decision (a re-read is free) / no estimate
+    return budget->Limit() - budget->Used() >= price;
+}
+
 // MANA-CREATURE COUNTERFACTUALS (DuelChannel.h Forecast::start_mana). A model completeness fix of the same shape as the
 // land counterfactual (W3-LDF): the forecast side's development is replayed without the mana sources the line took from
 // it. DEFAULT ON; =0 restores the read before it (a line that killed a mana creature read ForecastAlt / the forecast):
@@ -142,17 +157,27 @@ bool FcastSoundFoldsOn()
 // a read pays depends on this per-decision set, so a cacheable computation that reaches it is not stored
 // (NoteChargingSubsearch, as P1 and the equip route's walk). Attributed to the census's react_replay bucket (P1's): both
 // are forecast games a lookahead line opened.
+namespace
+{
+// The games this thread's current decision has paid for (ChargeForecastCfTo; read by the AFFORD admission).
+struct CfPaid
+{
+    std::uint64_t epoch = ~0ULL;
+    std::set<const void*> seen;
+};
+thread_local CfPaid t_cf_paid;
+bool CfPaidThisDecision(std::uint64_t epoch, const void* id)
+{
+    return id != nullptr && t_cf_paid.epoch == epoch && t_cf_paid.seen.count(id) != 0;
+}
+}  // namespace
+
 long long ChargeForecastCfTo(SearchBudget* budget, std::uint64_t epoch, const void* id, long long units)
 {
     if (budget == nullptr) { return 0; }   // unlimited (or no decision frame): inert
     if (id == nullptr || units <= 0) { return 0; }
     TurnSolver::NoteChargingSubsearch();
-    struct Paid
-    {
-        std::uint64_t epoch = ~0ULL;
-        std::set<const void*> seen;
-    };
-    static thread_local Paid paid;
+    CfPaid& paid = t_cf_paid;
     if (paid.epoch != epoch) { paid.seen.clear(); paid.epoch = epoch; }
     if (!paid.seen.insert(id).second) { return 0; }
     TurnSolver::ChargeReactReplayUnits(budget, units);
@@ -161,7 +186,8 @@ long long ChargeForecastCfTo(SearchBudget* budget, std::uint64_t epoch, const vo
 
 long long ChargeForecastCf(const void* id, long long units, bool add)
 {
-    if (!FcastCfChargeOn() && !(add && FcAddCfChargeOn())) { return 0; }   // addcf-bound: the addition charge
+    // addcf-bound: the addition charge; int13i-split: an addition read the AFFORD admission let through pays too
+    if (!FcastCfChargeOn() && !(add && (FcAddCfChargeOn() || FcAddAffordOn()))) { return 0; }
     return ChargeForecastCfTo(TurnSolver::DecisionBudget(), TurnSolver::DecisionEpoch(), id, FcastPriceUnits(units));
 }
 
@@ -341,6 +367,36 @@ const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const
         for (const ForecastRemoval& r : removed) { if (r.dest != 8) { removed_nums->push_back(r.num); } }
     }
     const ForecastRemovalAlt& ra = *fc.removal;
+    // int13i-split (MTG_DUEL_FC_ADD_CF_AFFORD; DuelChannel.h FcAddAffordOn): an addition set is read only when the reading
+    // decision can pay for its game. Refused: the additions leave the set, and the line reads exactly what it reads with
+    // MTG_DUEL_FC_ADD_CF=0 -- the removal / hand set's game, or (nothing else in the set) the forecast / ForecastAlt.
+    if (!added.empty() && FcAddAffordOn())
+    {
+        const SearchBudget* budget = TurnSolver::DecisionBudget();
+        if (budget != nullptr && !budget->Unlimited())
+        {
+            const void* id = nullptr;
+            {
+                std::lock_guard<std::mutex> lock(ra.mu);
+                const auto it = ra.cache.find(key);
+                if (it != ra.cache.end()) { id = it->second.get(); }
+            }
+            const bool paid = CfPaidThisDecision(TurnSolver::DecisionEpoch(), id);
+            const long long price = ra.base_units > 0 ? FcastPriceUnits(ra.base_units) : 0;
+            if (!FcAddAffordAdmits(budget, paid, price))
+            {
+                ra.add_refused.fetch_add(1, std::memory_order_relaxed);
+                if (!land_gone && hand.empty()) { return nullptr; }   // the read with the flag off: no set at all
+                removed.erase(std::remove_if(removed.begin(), removed.end(),
+                                             [](const ForecastRemoval& r) { return r.dest == 8; }),
+                              removed.end());
+                added.clear();
+                added_proj.clear();
+                key.clear();
+                for (const ForecastRemoval& r : removed) { key.push_back({ r.num, static_cast<int>(r.dest), r.pos }); }
+            }
+        }
+    }
     std::shared_ptr<ForecastRemovalAlt::Entry> entry;
     {
         std::lock_guard<std::mutex> lock(ra.mu);

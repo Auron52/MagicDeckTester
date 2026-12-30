@@ -4,9 +4,12 @@
 //      list with no type-static source on its board (FcAddBlindPremise) -- is left out of the set.
 //   2. MTG_DUEL_FC_ADD_CF_CHARGE (DEFAULT OFF, a re-price inert at an unlimited budget): a read whose set holds an addition
 //      is charged like FCOST R1 (CfRead::add -> ChargeForecastCf's `add`).
+//   3. MTG_DUEL_FC_ADD_CF_AFFORD (int13i-split; DEFAULT OFF, a re-price inert at an unlimited budget): an addition read is
+//      admitted only when the reading decision can pay for its game (FcAddAffordAdmits).
 #include <doctest/doctest.h>
 
 #include "ai/HeuristicArm.h"
+#include "ai/SearchBudget.h"
 #include "cards/CardDatabase.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
@@ -357,4 +360,53 @@ TEST_CASE("addcf-bound: the addition charge is inert without a finite decision b
     }
     CHECK(duel::ChargeForecastCf(&id, 1000, true) == 0);    // off
     CHECK(duel::ChargeForecastCf(&id, 1000, false) == 0);   // not an addition read, R1 off
+}
+
+// int13i-split (MTG_DUEL_FC_ADD_CF_AFFORD, DuelChannel.h FcAddAffordOn): the affordability admission of an addition read.
+TEST_CASE("int13i-split: the AFFORD lever's slot and default")
+{
+    CHECK(heurarm::SlotOf("MTG_DUEL_FC_ADD_CF_AFFORD") == heurarm::DUEL_FC_ADD_CF_AFFORD);
+    if (std::getenv("MTG_DUEL_FC_ADD_CF_AFFORD") == nullptr) { CHECK(!duel::FcAddAffordOn()); }   // DEFAULT OFF
+    ArmForce on(heurarm::DUEL_FC_ADD_CF_AFFORD, 1);
+    CHECK(duel::FcAddAffordOn());
+}
+
+TEST_CASE("int13i-split: an addition game is admitted only when the decision can pay for it")
+{
+    // Unlimited (or no decision frame): always admitted, whatever the price -- the lever is inert there.
+    CHECK(duel::FcAddAffordAdmits(nullptr, false, 1000000));
+    SearchBudget unlimited = SearchBudget::FromVirtualMs(0);
+    CHECK(duel::FcAddAffordAdmits(&unlimited, false, 1000000));
+    // A finite decision budget (5 virtual ms = 4,500 units): the price must fit what is left.
+    SearchBudget b = SearchBudget::FromVirtualMs(5);
+    CHECK(duel::FcAddAffordAdmits(&b, false, 4500));
+    CHECK(!duel::FcAddAffordAdmits(&b, false, 4501));
+    CHECK(!duel::FcAddAffordAdmits(&b, false, 338210));   // the Cyclone forecast game of the unit-test repro
+    // A game this decision already paid for is read again for free; no estimate (a hand-built forecast) never refuses.
+    CHECK(duel::FcAddAffordAdmits(&b, true, 338210));
+    CHECK(duel::FcAddAffordAdmits(&b, false, 0));
+    // A larger budget admits it: the lever only re-prices a finite budget.
+    SearchBudget big = SearchBudget::FromVirtualMs(1000);
+    CHECK(duel::FcAddAffordAdmits(&big, false, 338210));
+}
+
+TEST_CASE("int13i-split: with no finite decision budget the AFFORD lever reads every addition game as with it off")
+{
+    EnsureCardsLoadedAddcf();
+    auto f = MakeBlindFixture(false);
+    f->ra->base_units = 1000000;   // far above any decision budget
+    GameState a = FreshAddcf();
+    PutOwnA(a, "Exploration", 7);
+    ArmForce on(heurarm::DUEL_FC_ADD_CF_AFFORD, 1);
+    duel::CfRead rd;
+    // No decision frame is open here (TurnSolver::DecisionBudget() is null, as at an unlimited budget): admitted.
+    const std::vector<duel::ForecastTurn>* got = duel::RemovalCounterfactual(a, f->fc, nullptr, &rd);
+    REQUIRE(got != nullptr);
+    CHECK(got->front().burn == 7);
+    REQUIRE(f->calls.size() == 1);
+    CHECK(AddEntries(f->calls[0]) == 1);
+    CHECK(rd.add);
+    CHECK(f->ra->add_refused.load() == 0);
+    // ...and charged nothing there.
+    CHECK(duel::ChargeForecastCf(rd.id, 1000, true) == 0);
 }
