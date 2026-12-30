@@ -1,9 +1,9 @@
 # Sea Creatures: complete action-order draft
 
 **Status (2026-12-30):** The USER approved this complete order. Paired
-standard and 2HG validation passed with no slower game; it is DEFAULT ON,
+standard and 2HG held-out validation passed with no slower game; it is DEFAULT ON,
 with `MTG_SEA_FULL_ORDER=0` restoring the prior order. The scoped
-regression gate remains. The current main deck has sixteen distinct nonland names
+smoke and regression gate has been accepted. The current main deck has sixteen distinct nonland names
 and eight land names. `SeaCreaturesProvider` already enforces the USER's
 main-1 Kraken plan, full main 2, fetch, Sprawl-colour, bounce-decline,
 Sin-harvest, Gorger-exile, and Whelming Wave rules. This draft retains
@@ -59,4 +59,21 @@ standard and 1.0045x 2HG; CPU was 0.9950x standard and 0.9858x 2HG.
 The disjoint 1,000-standard/500-2HG held-out check tied **every win
 turn** in both formats. Work was 0.9983x standard and 1.0019x 2HG;
 CPU was 0.9635x standard and 0.9864x 2HG. The order costs essentially
-no extra search work and has no slower game needing exact replay.
+no extra search work and had no slower game in that held-out set.
+
+## Scoped gate and exact slow-game replay (2026-12-30)
+
+The scoped smoke batch exposed one Sea Creatures 2HG game outside the
+held-out seeds: seed 1001, game index 16 moved from turn 5 to turn 6 at
+the shipped depth-5, 20 ms setting. At depth 8 with no budget limit, the
+order-off and order-on replays both won on turn 5 with the same play
+digest. The searched regression rows had no changed win turn; one
+depth-zero standard regression game improved by a turn. This is budget
+churn in a reachable turn-5 line, not a persistent loss. The approved
+order remains DEFAULT ON.
+
+The joint Green Stompy and Sea Creatures gate passed 860 scenario checks,
+1163 strict viewer references with zero play drift or enumeration gap, and
+both required-beat references. Smoke and regression ground truth were
+accepted only for the four affected deck keys; `check_gt_logs.py` reported
+1948 consistent logs, zero stale and zero missing.

@@ -1,4 +1,4 @@
-# Regression ground truth -- commit a86d8105e  date 2026-12-30
+# Regression ground truth -- commit f91876b5c  date 2026-12-30
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
@@ -75,10 +75,10 @@ boars_smoke_d0_s1001=5.1900/5f0d47a5eb2ce4c7
 boars_smoke_d3_s1001=4.6800/43ee80aa216a0c74
 boars_smoke_d5_s1001=4.7600/9e58243d577803b1
 boars2hg_smoke_d5_s1001=5.1200/25f95e92ef1a5218
-sea_smoke_d0_s1001=6.2450/c5e4fef39b30ba05
-sea_smoke_d3_s1001=5.8600/222f84d6fe2efb23
-sea_smoke_d5_s1001=5.8100/8a7ed4393a1d64c8
-sea2hg_smoke_d5_s1001=6.5200/37f5ec521b6a8f1c
+sea_smoke_d0_s1001=6.2450/810e26c779f23b33
+sea_smoke_d3_s1001=5.8600/402c9daf4d02ac6d
+sea_smoke_d5_s1001=5.8100/185a5ef5edc764f6
+sea2hg_smoke_d5_s1001=6.5600/60ef84a0eccf1678
 stuffy_smoke_d0_s1001=5.7930/92d7405dd2ee8796
 stuffy_smoke_d3_s1001=4.4600/dc9264693b705f5f
 stuffy_smoke_d5_s1001=4.5000/2ca4e25b0bc08071
@@ -346,9 +346,9 @@ shades_smoke_d0_s1001=6.4040/2c689ae39ace1d95
 shades_smoke_d3_s1001=5.5800/ee36fe249efb2df8
 shades_smoke_d5_s1001=5.3700/3efb8dc8f10f8f90
 shades2hg_smoke_d5_s1001=5.6000/700b895b12c4a442
-greenstompy_smoke_d0_s1001=5.3570/853af6eb392a8f68
-greenstompy_smoke_d3_s1001=5.1200/9601ff7ae8be86f2
-greenstompy_smoke_d5_s1001=5.1333/dca6d30887c741d3
+greenstompy_smoke_d0_s1001=5.3570/0e6507341d107412
+greenstompy_smoke_d3_s1001=5.1200/cf2b3b23e6f3ce40
+greenstompy_smoke_d5_s1001=5.1333/c72d27cce8912830
 
 # --- regression ---
 creaturelessburn_regression_d3_s30002=4.3333/e7039a932bc7e12a
@@ -456,15 +456,15 @@ boars_regression_d3_s2002=4.7200/cb9c4451ff568c90
 boars_regression_d5_s2002=4.7467/18de24fc10bcc281
 boars_regression_d5_s3003=4.7000/ac8a85aaaf532888
 boars2hg_regression_d5_s2002=5.0933/ac44d483fafa541e
-sea_regression_d0_s2002=6.2420/686656859e28ecbb
-sea_regression_d3_s2002=5.8200/e41b5e20b1863cb5
-sea_regression_d5_s2002=5.8733/82bf034928cdb125
-sea_regression_d5_s3003=5.6333/8efadc5f70093e04
-sea2hg_regression_d5_s2002=6.3200/9a9421b7ef101ff7
+sea_regression_d0_s2002=6.2410/f6327ab6c2f3a160
+sea_regression_d3_s2002=5.8200/aa726cdd29709552
+sea_regression_d5_s2002=5.8733/0546e36439b2ef82
+sea_regression_d5_s3003=5.6333/20a4334bd7d00c1f
+sea2hg_regression_d5_s2002=6.3200/830f4cef487335e5
 boars_regression_d3_s30261=4.6000/51b7d682e20dada8
 boars_regression_d5_s30261=4.6000/51b7d682e20dada8
-sea_regression_d3_s30011=5.6000/25390dba696c15e5
-sea_regression_d5_s30011=5.6000/452c6fea87ea3419
+sea_regression_d3_s30011=5.6000/479a25981a82a55a
+sea_regression_d5_s30011=5.6000/e81e240cb786da04
 stuffy_regression_d0_s2002=5.8940/829fd52336dcda45
 stuffy_regression_d3_s2002=4.6000/c6428c1b508880b9
 stuffy_regression_d5_s2002=4.6533/3556c011a7aaa377
@@ -887,10 +887,10 @@ shades_regression_d3_s2002=5.4000/54d2c960a6d258e5
 shades_regression_d5_s2002=5.2267/c61cad71d778094d
 shades_regression_d5_s3003=5.3200/68e74b55758fe4df
 shades2hg_regression_d5_s2002=5.4133/44707cf80a392341
-greenstompy_regression_d0_s2002=5.3560/20010b0ea7251436
-greenstompy_regression_d3_s2002=5.0800/9a518bb8dc22a151
-greenstompy_regression_d5_s2002=5.0600/9cf62348490a4aa4
-greenstompy_regression_d5_s3003=5.2300/ab6d3e2008f2593d
+greenstompy_regression_d0_s2002=5.3580/ab3051d4c8f94e5e
+greenstompy_regression_d3_s2002=5.0800/82962c2b1f5a2e8c
+greenstompy_regression_d5_s2002=5.0600/f2ffca759bffb356
+greenstompy_regression_d5_s3003=5.2300/eca58050ce78b2cb
 walls_regression_d3_s30071=4.4000/911e9c83189067b4
 walls_regression_d5_s30071=4.4000/911e9c83189067b4
 blackdrain_regression_d3_s30091=5.2000/7594105c9957ebe3

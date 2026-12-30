@@ -1,9 +1,9 @@
 # Green Stompy: complete action-order draft
 
 **Status (2026-12-30):** The USER approved this complete order. Paired
-standard and 2HG validation passed with no slower game; it is DEFAULT ON,
+standard and 2HG held-out validation passed with no slower game; it is DEFAULT ON,
 with `MTG_GREEN_STOMPY_FULL_ORDER=0` restoring the prior order. The scoped
-regression gate remains. It covers all eighteen nonland names in the current list,
+smoke and regression gate has been accepted. It covers all eighteen nonland names in the current list,
 both lands, and the available activated actions. The previously reviewed
 rule that Overwhelming Stampede follows creatures and Rancor remains in
 force. Wild Growth precedes Utopia Sprawl, as the USER requested.
@@ -58,5 +58,21 @@ both formats; CPU was 1.0023x standard and 0.9813x 2HG. The disjoint
 1,000-standard/500-2HG held-out check tied **every win turn** in both
 formats. Work was 1.0036x standard and 1.0126x 2HG; CPU was 0.9481x
 standard and 0.9555x 2HG. No slower game needs an exact replay. The
-USER-approved order is ready for default adoption and the scoped
-regression gate.
+USER-approved order was then advanced to the scoped gate below.
+
+## Scoped gate and exact slow-game replay (2026-12-30)
+
+Against the prior committed ground truth, the scoped smoke and regression
+batch changed Green Stompy play digests without changing any searched win
+turn. Its regression depth-zero row had two turn-4-to-turn-5 games (seed
+2002, game indices 335 and 947), with no slower depth-zero smoke game.
+Both slower games tied at turn 4 with the order off and on when replayed
+at depth 8 with no budget limit. The approved rank can therefore become
+the default without a persistent search regression. The disjoint paired
+pilot and held-out sets above also had no changed win turns.
+
+The joint Green Stompy and Sea Creatures gate passed 860 scenario checks,
+1163 strict viewer references with zero play drift or enumeration gap, and
+both required-beat references. Smoke and regression ground truth were
+accepted only for the four affected deck keys; `check_gt_logs.py` reported
+1948 consistent logs, zero stale and zero missing.
