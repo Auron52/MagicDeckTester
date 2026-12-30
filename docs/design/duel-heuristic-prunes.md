@@ -404,3 +404,15 @@ What this changes, superseding the lines above where they conflict:
   * The only unavoidable cost is the fetch's 1 life, which the search's scoring sees.
   * So life only affects land ORDER, not the prune: against a burn clock, lands that cost no life come before fetches,
     alongside the basics-first fetch target ruling.
+
+### USER ruling 2026-12-30: counterspell opponents and holding a land
+USER, verbatim: *"For counterspells I think it should when you have the option to play more than you need and would
+empty your hand. Otherwise it is mostly better to have the extra land so you can try to slip something through in one
+turn."*
+* A counterspell in the opponent's deck (per-card punisher tag, axis "counter") opens the hold-land option ONLY when
+  both hold: (1) we have more lands available than our plan needs (the land adds nothing the plan uses before our next
+  turn, i.e. it is past the stall test), and (2) playing it would empty our hand (the land is our last card, so holding
+  it keeps a card back, unknown to the opponent).
+* Otherwise the land goes down: the extra mana lets us cast two spells in one turn and slip one past the counter.
+* Severity: tempo, the lowest. It never holds a land below the deck's breakpoint B where the mana is needed.
+* Applies to small-set Cyclone (Remand) as an opponent; implement with the shared prune library after the small set lands.
