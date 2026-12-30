@@ -8,6 +8,12 @@ and extra-turn bridge remain searched or governed by their current rules.
 The order below applies to actions the search has chosen, not every card
 that is payable.
 
+The current `--cast-order-report` routes to `BloodSunProvider` but gives
+both Eldrazi the generic creature rank 10 and ties every other nonland
+at rank 20. That report does not express the setup sequence below.
+Blood Sun's own entry draw is implemented as a separate breakpoint even
+though the generic report labels the deck as having no cantrip.
+
 | Preferred position | Action | Timing and reason |
 |---:|---|---|
 | Land | Play a coloured land when it funds an earlier cast | Blooming Marsh, Copperline Gorge, Graven Cairns, City of Brass, Overgrown Tomb, Golgari Rot Farm, and Rakdos Carnarium can establish the colours for Fastbond, Blood Sun, or a tutor. Keep the choice of land and whether to hold a drop searched. |
