@@ -3,10 +3,11 @@
 **Status (2026-12-30):** USER approved the full order with one conditional
 Acclaimed Contender position. The default-off paired game gate tied every
 win turn, and the focused conditional-position test passed 22 assertions.
-The reviewed order is staged default on for a current-source gate.
+The reviewed order is staged default on; its current-source paired gate
+passed, with the shared smoke gate pending.
 The current `MTG_KNIGHTS_ORDER` is
 USER-reviewed and default ON, but eight different creatures still tie at
-rank 10. This proposal gives every distinct main-deck card its own row.
+rank 10. This order gives every distinct main-deck card its own row.
 `MTG_KNIGHTS_FULL_ORDER=0` restores the earlier ranks.
 
 The current main deck has 11 distinct nonland cards. The deck is
@@ -51,11 +52,20 @@ The current main-deck land names covered by the land-drop row are **Plains**, **
 
 ## Current-source paired gate, 2026-12-30
 
-The default-off `MTG_KNIGHTS_FULL_ORDER` arm tied all win turns in
+The first default-off `MTG_KNIGHTS_FULL_ORDER` arm tied all win turns in
 1,000 standard and 500 2HG paired games. Play digests changed in 280
 standard and 165 2HG games. Standard work units were 938,336 before
 versus 941,415 reviewed; 2HG units were 1,771,988 versus 1,770,702.
 The full-order arm is visibly exercised without a slower paired game.
 The focused test for Contender's selected-cast position passed all 22
-assertions. The current-source default-on gate remains pending. Artifacts:
+assertions. Artifacts:
 `/workspaces/MagicDeckTester/build/scratch/knights-full-order-20261230/`.
+
+After rebasing only the Knights changes onto shared commit `6945812c6`
+and enabling the reviewed order by default, a fresh 1,000-standard /
+500-2HG paired gate again tied **every win turn**. Play digests changed
+in 276 standard and 165 2HG games. Standard work units were 938,336
+old versus 938,322 reviewed; 2HG units were 1,771,988 versus
+1,771,913. CPU was 30,313 versus 30,772 ms in standard and 73,603
+versus 75,017 ms in 2HG. The shared smoke gate remains before landing.
+Artifacts: `/workspaces/MagicDeckTester/build/scratch/knights-current-20261230/`.
