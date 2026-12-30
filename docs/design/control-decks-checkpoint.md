@@ -1943,3 +1943,13 @@ OPEN USER QUESTIONS (defaults in force)
   .claude/worktrees/int13i-heldup/logs/duel/int13i-heldup-handoff.md (tests not yet run; label assumptions may fail).
 - Tool: build/scratch/splithang/clone_build.py clones a built tree's build dir with rewritten paths for fast incremental
   builds of a new worktree (8 targets in ~8 min on one slot when headers are untouched).
+
+### 22:55Z status
+- int13i fixes, commit 240fc0995b on wip/ctl-int13i (pushed). (1) The held-up 2-life test case: the expectation was
+  wrong (no pin exists at 2 life). (2) NEW DEFECT FOUND + FIXED: the per-thread flag g_searched_play is set only by the
+  AIEngine ctor / SetSearchSettings, not by an engine copy; PlayForecast and the SearchVariants/SearchBoundary scratch
+  games play an engine copy on REUSED pool threads, so their flag-gated paths (cantrip-first, the land-timing fold's
+  shock deferral, ...) read whatever that thread's previous game left. Duel results therefore depended on thread history
+  (two identical in-process duels in one process differed). Fix: SearchedPlayScope from the playing engine's depth.
+  Consequence: set10 (int13h) games are thread-history-dependent; a repro may not replay byte-identically on int13i.
+- Full unit suite on int13i 240fc0995b running in the lane: build/scratch/int13i_unit2/{test.out,test.rc,DONE}.
