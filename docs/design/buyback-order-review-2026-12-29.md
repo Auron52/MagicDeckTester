@@ -69,3 +69,11 @@ standard (28 faster, 15 slower) and eight in 2HG (13 faster, five
 slower). Work fell to 0.9784x / 0.9806x, and CPU to 0.9692x /
 0.9781x. The 20 slower games require line review and exact-depth
 classification before this order can become the default.
+
+An attempted non-clairvoyant exact replay of standard pilot game 290
+(`seed=13503291`, depth 8, unlimited budget, order OFF) did not finish
+after 15 minutes of single-worker CPU on 2026-12-30. It was stopped
+without a verdict; no ON arm was run. This is not evidence that the
+slowdown is clairvoyance. Future classification needs a narrower turn
+scenario or a bounded-depth trace before another unlimited whole-game
+replay.
