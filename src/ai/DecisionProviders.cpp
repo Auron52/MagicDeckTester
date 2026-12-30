@@ -3,6 +3,7 @@
 #include <bit>      // std::popcount / std::countr_zero (the Vial-family curve fill's subset DP)
 #include <limits>
 #include <optional>
+#include <string_view>
 #include <stdexcept>
 #include <map>
 #include "HeuristicArm.h"
@@ -39593,10 +39594,13 @@ PreventDamageProvider::TutorCandidates(const GameState& s, int controller, const
 //   25 Rolling Earthquake, 26 Pyrohemia -- the finishers, last, with the whole engine out.
 // Within a rank the plan's hand order stands, except for the staged searched
 // Vito/Dina pair below.
-static bool PdReviewedOrderOn()
+static bool PdReviewedOrderOn(const PreventDamageProvider& provider)
 {
     static const bool s_env = EnvOn("MTG_PD_REVIEWED_ORDER", true); // DEFAULT ON after paired validation
-    return heurarm::Flag(heurarm::PD_REVIEWED_ORDER, s_env);
+    // BlackDrain derives from this provider for its drain rules, but this
+    // reviewed order belongs to the Prevent Damage list alone.
+    return std::string_view(provider.Name()) == "PreventDamage"
+        && heurarm::Flag(heurarm::PD_REVIEWED_ORDER, s_env);
 }
 
 int PreventDamageProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
@@ -39605,7 +39609,7 @@ int PreventDamageProvider::CastOrderRank(const GameState& s, const CardDefinitio
     if (heurarm::Flag(heurarm::PD_CAST_ORDER, s_env))
     {
         const CardParams& p = def.params;
-        if (p.tutor_to_battlefield_single)                 { return PdReviewedOrderOn() ? 11 : 10; }
+        if (p.tutor_to_battlefield_single)                 { return PdReviewedOrderOn(*this) ? 11 : 10; }
         if (def.card.IsCreature())
         {
             if (PdEngineRole(&def) == kPdGain || p.prevent_noncombat_to_self_gain) { return 10; }
@@ -39622,7 +39626,7 @@ int PreventDamageProvider::CastOrderRank(const GameState& s, const CardDefinitio
 
 int PreventDamageProvider::CastOrderActionRank(const GameState&, const Action& a, int rank) const
 {
-    if (!PdReviewedOrderOn() || a.kind != Action::Kind::CastFromHand
+    if (!PdReviewedOrderOn(*this) || a.kind != Action::Kind::CastFromHand
         || a.card_name != "Green Sun's Zenith") { return rank; }
     if (a.tutor_target == kTutorDeclineTarget) { return 20; }
     const CardDefinition* target = CardDatabase::Instance().LookupInterned(a.tutor_target);
@@ -39630,14 +39634,14 @@ int PreventDamageProvider::CastOrderActionRank(const GameState&, const Action& a
 }
 
 bool PreventDamageProvider::WantsCastOrderingSearch() const
-{ return PdReviewedOrderOn() && !DecisionUnpruned(UnprunedGate::SearchOrder); }
+{ return PdReviewedOrderOn(*this) && !DecisionUnpruned(UnprunedGate::SearchOrder); }
 
 bool PreventDamageProvider::CastOrderingCandidates(const GameState& s,
                                                    const std::vector<Action>& /*plan_actions*/,
                                                    const std::vector<Action>& reorder,
                                                    std::vector<std::vector<int>>& out) const
 {
-    if (!PdReviewedOrderOn()) { return false; }
+    if (!PdReviewedOrderOn(*this)) { return false; }
     std::vector<int> canonical(reorder.size());
     for (int i = 0; i < static_cast<int>(canonical.size()); ++i) { canonical[i] = i; }
     std::stable_sort(canonical.begin(), canonical.end(), [&](int x, int y)
