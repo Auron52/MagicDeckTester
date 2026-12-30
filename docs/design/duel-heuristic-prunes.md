@@ -332,8 +332,7 @@ So each punisher tag carries a **severity**, and the shared category reads it:
 * **Tempo / value** (Burgeoning: it only speeds up lands they could play by hand; Land Tax): the stall test above
   applies in full. If holding the land would stall us while the opponent advances, the land goes down and the hold line
   is pruned.
-* **Game-losing** (Archive Trap against a fetch crack: 13 cards milled per copy, so several copies can deck us; The Rack
-  on an 8 Rack plan): the hold / don't-crack option is **never pruned**, whatever the stall test says. The search always
+* **Game-losing** (Archive Trap against a fetch crack: 13 cards milled per copy, so several copies can deck us): the hold / don't-crack option is **never pruned**, whatever the stall test says. The search always
   weighs it, because a stalled turn can still beat losing the game.
 * **The likelihood input** is graded by what we know:
   * **Known:** copies we have seen in their hand (a reveal, our own discard effect, a card returned to hand).
@@ -347,3 +346,16 @@ So each punisher tag carries a **severity**, and the shared category reads it:
   basics-first fetch target order is unchanged.
 * **Severity is part of the card tag, reviewed with the card,** like the punisher axis. The checker treats an untagged
   severity as game-losing (fail safe: never prune).
+
+**USER on The Rack, verbatim:** *"The Rack is actually not that terrible on its own. The bigger problem is that they can
+continue emptying all of your cards so you can't hold anything. If you need to spend the cards to advance your gameplan
+most of the time you probably have to. However, if your plan is working then holding them makes sense."*
+* **The Rack is a tempo / value punisher, not game-losing** (corrects the line above). The real pressure is the 8 Rack
+  deck's discard stream, which empties our hand whatever we do.
+* **So hold-vs-spend against a discard + Rack deck follows the plan test:**
+  * cards we need to spend to advance our plan get spent, so the prune keeps the land drop / cast;
+  * when our plan is already working, the search is free to hold cards (lands included).
+  This is the stall test seen from the other side, so the shared category needs no Rack-specific branch.
+  * **Generic definition of "the plan is working":** we have a clock on the opponent, or our engine or lock is in play,
+    or we are ahead on board. Only the public board is read.
+  * The Rack's tag keeps its hand-size threshold, so the search's scoring sees the damage; the prune does not decide it.
