@@ -118515,7 +118515,9 @@ static void AppendRepeatedLegendKeepVariants(std::vector<TurnSolver::Plan>& all,
             for (int index : bucket)
             {
                 const Action& old = lazy->action_pool[static_cast<std::size_t>(index)];
-                if (old == action && PbSameActionCapacities(old, action)) { return index; }
+                // Equal immutable values may own different capacities. Preserve the
+                // exact shared payloads (including nested recorded casts) and price.
+                if (old == action && SameOrchardPrefixActionStorage(old, action)) { return index; }
             }
             if (lazy->action_pool.size() >= static_cast<std::size_t>(INT_MAX))
             { throw std::length_error("legend action pool index overflow"); }
@@ -135771,6 +135773,7 @@ bool TurnSolver::LegendKeepStorageMatchesForTest(int variant)
     const bool with_dig_rows = (variant & 256) != 0;
     const bool scalar_first = (variant & 512) != 0;
     const bool lazy_requested = (variant & 64) != 0;
+    const int payload = variant & (1024 | 2048 | 4096);
     variant &= 63;
     std::array<CardDefinition, 4> defs;
     const char* names[] = {"Storage legend A", "Storage legend B", "Storage legend C", "Storage ordinary"};
@@ -135818,6 +135821,26 @@ bool TurnSolver::LegendKeepStorageMatchesForTest(int variant)
             }
             // Duplicated nonlegendary names must not acquire a family.
             Action ordinary; ordinary.def = &defs[3]; ordinary.card_name = names[3];
+            if (payload != 0)
+            {
+                Action* target = &ordinary;
+                if (payload & 2048)
+                { ordinary.breakpoint_casts.emplace_back(); target = &ordinary.breakpoint_casts.back(); }
+                if (payload & 4096)
+                {
+                    auto script = std::make_shared<UpkeepResponseScript>();
+                    script->choices.reserve(static_cast<std::size_t>(pi + 1));
+                    script->choices.emplace_back();
+                    target->rec_main_preparation.value = std::move(script);
+                }
+                else
+                {
+                    std::vector<LiteralManaTap> taps;
+                    taps.reserve(static_cast<std::size_t>(pi + 1));
+                    taps.push_back({101, Color::Green});
+                    target->ritual_taps = LiteralManaTapPins(std::move(taps));
+                }
+            }
             p.actions.push_back(ordinary); p.actions.push_back(ordinary);
             v.push_back(std::move(p));
         }
@@ -135923,6 +135946,8 @@ bool TurnSolver::LegendKeepStorageMatchesForTest(int variant)
             return copy;
         };
         std::vector<Plan> frozen;
+        std::vector<bool> strict_capacity;
+        std::vector<Plan> fresh_reference;
         const CandSeq before(actual, &layout);
         Plan scratch;
         for (std::size_t i = 0; i < before.size(); ++i)
@@ -135931,31 +135956,49 @@ bool TurnSolver::LegendKeepStorageMatchesForTest(int variant)
             Plan copy = clone_exact(source);
             LEGEND_STORAGE_CHECK(PbSamePlanCapacities(copy, source));
             frozen.push_back(std::move(copy));
+            std::size_t li = 0, f = 0; int k = 0;
+            const bool fan = layout.Locate(i, li, f, k);
+            strict_capacity.push_back(!fan || layout.ExactShell(f));
+            // The historical full barrier constructs a FRESH scratch per legacy
+            // slot. Reusing the read buffer above intentionally retains capacity.
+            Plan fresh;
+            fresh_reference.push_back(clone_exact(before.At(i, fresh)));
         }
         const auto equal_view = [&](const std::vector<Plan>& real, const PbLazyLayout& lz,
-                                    const std::vector<Plan>& want)
+                                    const std::vector<Plan>& want,
+                                    const std::vector<bool>& strict,
+                                    const std::vector<Plan>& priced)
         {
             const CandSeq view(real, &lz);
-            if (view.size() != want.size()) { return false; }
+            if (view.size() != want.size() || strict.size() != want.size()
+                || priced.size() != want.size()) { return false; }
             Plan entry;
             long long bytes = 0;
             for (std::size_t i = 0; i < view.size(); ++i)
             {
                 const Plan& got = view.At(i, entry);
-                if (!(got == want[i]) || !PbSamePlanCapacities(got, want[i])
+                if (!(got == want[i])) { return false; }
+                // Strictness comes from the ORIGINAL slot, so a representation
+                // change cannot silently disable a new row's capacity check.
+                if (strict[i] && (!PbSamePlanCapacities(got, want[i])
                     || ApproxPlanBytes(got) != ApproxPlanBytes(want[i])
-                    || PortablePlanBytes(got) != PortablePlanBytes(want[i])) { return false; }
-                bytes += static_cast<long long>(ApproxPlanBytes(want[i]));
+                    || PortablePlanBytes(got) != PortablePlanBytes(want[i]))) { return false; }
+                Plan fresh;
+                const Plan& fresh_row = view.At(i, fresh);
+                if (!PbSamePlanCapacities(fresh_row, priced[i])
+                    || ApproxPlanBytes(fresh_row) != ApproxPlanBytes(priced[i])
+                    || PortablePlanBytes(fresh_row) != PortablePlanBytes(priced[i])) { return false; }
+                bytes += static_cast<long long>(ApproxPlanBytes(priced[i]));
             }
             return BpLazyFullBytes(real, lz, CandOrder{}) == bytes;
         };
-        LEGEND_STORAGE_CHECK(equal_view(actual, layout, frozen));
+        LEGEND_STORAGE_CHECK(equal_view(actual, layout, frozen, strict_capacity, fresh_reference));
         PbLazyLayout copied(layout), assigned;
         assigned = layout;
-        LEGEND_STORAGE_CHECK(equal_view(actual, copied, frozen));
-        LEGEND_STORAGE_CHECK(equal_view(actual, assigned, frozen));
+        LEGEND_STORAGE_CHECK(equal_view(actual, copied, frozen, strict_capacity, fresh_reference));
+        LEGEND_STORAGE_CHECK(equal_view(actual, assigned, frozen, strict_capacity, fresh_reference));
         PbLazyLayout moved(std::move(copied));
-        LEGEND_STORAGE_CHECK(equal_view(actual, moved, frozen));
+        LEGEND_STORAGE_CHECK(equal_view(actual, moved, frozen, strict_capacity, fresh_reference));
 
         std::vector<std::size_t> projected;
         for (std::size_t i = 0; i < before.size(); ++i)
@@ -135968,8 +136011,9 @@ bool TurnSolver::LegendKeepStorageMatchesForTest(int variant)
         for (const Plan& row : PbInitialLegendReadRange(actual, &layout))
         {
             LEGEND_STORAGE_CHECK(seen < projected.size());
-            const Plan& want = frozen[projected[seen++]];
-            LEGEND_STORAGE_CHECK(row == want && PbSamePlanCapacities(row, want));
+            const std::size_t source = projected[seen++];
+            const Plan& want = frozen[source];
+            LEGEND_STORAGE_CHECK(row == want && (!strict_capacity[source] || PbSamePlanCapacities(row, want)));
         }
         LEGEND_STORAGE_CHECK(seen == projected.size());
 
@@ -135985,8 +136029,21 @@ bool TurnSolver::LegendKeepStorageMatchesForTest(int variant)
             else { lhs.push_back(plain); want.push_back(plain); }
             if (mode != 0) { copy_into(rhs, actual); right = layout; copy_into(want, frozen); }
             else { rhs.push_back(plain); want.push_back(plain); }
+            std::vector<bool> want_strict;
+            std::vector<Plan> want_price;
+            const auto append_reference = [&](bool original)
+            {
+                if (original)
+                {
+                    want_strict.insert(want_strict.end(), strict_capacity.begin(), strict_capacity.end());
+                    copy_into(want_price, fresh_reference);
+                }
+                else
+                { want_strict.push_back(true); want_price.push_back(plain); }
+            };
+            append_reference(mode != 1); append_reference(mode != 0);
             PbLazyAppend(lhs, left, std::move(rhs), std::move(right));
-            LEGEND_STORAGE_CHECK(equal_view(lhs, left, want));
+            LEGEND_STORAGE_CHECK(equal_view(lhs, left, want, want_strict, want_price));
         }
 
         const std::size_t old_real = actual.size();
@@ -136014,17 +136071,18 @@ bool TurnSolver::LegendKeepStorageMatchesForTest(int variant)
         LEGEND_STORAGE_CHECK(map == map_want && layout.fan_base == bases);
         LEGEND_STORAGE_CHECK(actual.size() == old_real + initial_rows && layout.P == old_p - initial_rows);
         LEGEND_STORAGE_CHECK(layout.action_pool.empty());
-        LEGEND_STORAGE_CHECK(equal_view(actual, layout, frozen));
+        LEGEND_STORAGE_CHECK(equal_view(actual, layout, frozen, strict_capacity, fresh_reference));
         seen = 0;
         for (const Plan& row : PbInitialLegendReadRange(actual, &layout))
         {
             LEGEND_STORAGE_CHECK(seen < projected.size());
-            const Plan& want = frozen[projected[seen++]];
-            LEGEND_STORAGE_CHECK(row == want && PbSamePlanCapacities(row, want));
+            const std::size_t source = projected[seen++];
+            const Plan& want = frozen[source];
+            LEGEND_STORAGE_CHECK(row == want && (!strict_capacity[source] || PbSamePlanCapacities(row, want)));
         }
         LEGEND_STORAGE_CHECK(seen == projected.size());
         PbLazyMaterialize(actual, layout);
-        LEGEND_STORAGE_CHECK(equal_view(actual, layout, frozen));
+        LEGEND_STORAGE_CHECK(equal_view(actual, layout, frozen, strict_capacity, fresh_reference));
 #undef LEGEND_STORAGE_CHECK
         return true;
     }

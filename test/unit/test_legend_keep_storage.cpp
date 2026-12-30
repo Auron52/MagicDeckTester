@@ -99,6 +99,8 @@ TEST_CASE("Legend keep storage: live axes preserve eager choices, capacities, fo
     s.deck_has_soulbond = s.deck_has_draw_ping = false;
     s.deck_has_land_search = s.deck_has_dredge = false;
     s.deck_has_turn_gods = s.deck_has_ondemand_sac = false;
+    s.deck_has_echo = false;
+    s.deck_has_wild_pair = s.deck_has_sac_power_etb = s.deck_has_enter_dies_choice = false;
     s.phase = Phase::PreCombatMain;
     s.turn_number = 7;
     s.game_seed = 732104;
@@ -275,4 +277,17 @@ TEST_CASE("Legend keep storage: live axes preserve eager choices, capacities, fo
     bool soulbond_seen = false;
     CHECK(TurnSolver::LazySubdecisionStorageMatchesForTest(s, true, input, &soulbond_seen));
     if (expect_soulbond) { CHECK(soulbond_seen); }
+}
+
+
+TEST_CASE("Legend keep storage: equal immutable payloads retain each row's allocation price")
+{
+    for (int payload : {1024, 2048, 4096})
+    {
+        for (int variant = 0; variant < 64; ++variant)
+        {
+            CAPTURE(payload); CAPTURE(variant);
+            CHECK(TurnSolver::LegendKeepStorageMatchesForTest(variant | 64 | payload));
+        }
+    }
 }
