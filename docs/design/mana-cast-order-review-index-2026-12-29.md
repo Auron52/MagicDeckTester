@@ -49,4 +49,4 @@ This index links 42 complete current-list drafts or reviewed orders. Active-agen
 | Worldfire | 13 | [Open order](worldfire-order-review-2026-12-29.md) |
 | Zombies | 13 | [Open order](zombies-order-review-2026-12-30.md) |
 
-The tracker at `logs/cast-order-rules/order-coverage-2026-12-29.tsv` records the implementation and validation stage separately. A current-name audit found no omitted main-deck names in the draft set audited on December 29. It does not establish the order’s strategic quality or USER approval.
+The tracker at `logs/cast-order-rules/order-coverage-2026-12-29.tsv` records the implementation and validation stage separately. Every current base goldfish deck in `scripts/deck_registry.py` has a tracker row; the linked documents are the subset with a complete displayed order. A current-name audit found no omitted main-deck names in the draft set audited on December 29. It does not establish the order’s strategic quality or USER approval.
