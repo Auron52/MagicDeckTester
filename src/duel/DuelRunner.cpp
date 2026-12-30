@@ -7284,7 +7284,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
     // DIAGNOSTIC MTG_DUEL_STOP_AFTER_ROUND=N (default 0 = off; measurement only, never a play setting): end the duel after
     // round N, unfinished. The search horizon (cfg.max_turns) is untouched, so every decision made up to round N is the
     // same decision the full game makes -- a cheap way to replay the opening turns of many deals (the EE T1-pass check).
-    static const int s_stop_after_round = EnvInt("MTG_DUEL_STOP_AFTER_ROUND", 0);
+    static const int s_stop_after_round_env = EnvInt("MTG_DUEL_STOP_AFTER_ROUND", 0);
+    const int s_stop_after_round = cfg.stop_after_round > 0 ? cfg.stop_after_round : s_stop_after_round_env;   // per job first
     // DPE (DpeCtl): the half-turn counter and the hook run at the start of each half-turn, with both side threads idle.
     // Returns true to stop the duel there (the other arm reached the same position).
     int dpe_ht = 0;

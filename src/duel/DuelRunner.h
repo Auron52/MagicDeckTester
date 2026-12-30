@@ -204,6 +204,10 @@ struct DuelConfig
     int game_index = 0;        // global game index (log, setup)
     int max_turns = 15;        // rounds; unresolved after this many = not won
     long long abandon_units = 0;   // per-side work ceiling (0 = none)
+    // DIAGNOSTIC (batch duel "stop_after_round"; measurement only, never a play setting): end the duel after this round,
+    // unfinished, as MTG_DUEL_STOP_AFTER_ROUND does process-wide (that env value applies when this is 0). Per job so cut-early
+    // repros (the cost-gate panel, fix repros) pool with full games in one batch.
+    int stop_after_round = 0;
     bool log = false;          // print [duel-msg] / [duel-block] / [duel-turn] lines
     // DIAGNOSTIC (mtg --batch --game-trace-dir D): each side keeps a FULL GameLogger and writes
     // <D>/<job>_gi<gi>_<side>.json + .txt (its ActionLines) at the end. The digest is folded identically in a full

@@ -281,6 +281,8 @@ struct Job
         // life-danger curves' duel slice). -1 = unset = the starting life, byte-identical. The rules' starting life total
         // is unchanged (a side at 8 is a side that has lost 12).
         int              a_start_life = -1, b_start_life = -1;
+        // "stop_after_round": DIAGNOSTIC, end the duel unfinished after round N (duel::DuelConfig::stop_after_round); 0 = off.
+        int              stop_after_round = 0;
         // "b_flags": {"MTG_X": bool, ...} -- per-job lever overrides for SIDE B (the job's "flags" block is side A's).
         // Unset = B's env defaults, as before (WP-L 2026-12-21: an A/B of a both-sides lever needs B's arm too).
         heurarm::Arm     b_flags = heurarm::Unset();
@@ -1394,6 +1396,7 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         ds.a_turn_budget_ms = dj.value("a_turn_budget_ms", -1);
         ds.b_turn_budget_ms = dj.value("b_turn_budget_ms", -1);
         ds.a_start_life = dj.value("a_start_life", -1);
+        ds.stop_after_round = dj.value("stop_after_round", 0);
         ds.b_start_life = dj.value("b_start_life", -1);
         if (ds.a_start_life == 0 || ds.b_start_life == 0 || ds.a_start_life < -1 || ds.b_start_life < -1)
         { throw std::runtime_error("manifest job \"" + j.name + "\": duel a_start_life / b_start_life must be > 0 (or omitted)"); }
@@ -3282,6 +3285,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                         dc.game_index = global_gi;
                         dc.max_turns = jb.max_turns;
                         dc.abandon_units = jb.abandon_units;
+                        dc.stop_after_round = ds.stop_after_round;
                         dc.log = ds.log;
                         dc.job = jb.name.c_str();
                         if (!trace_dir.empty()) { dc.trace_dir = trace_dir.string(); }
