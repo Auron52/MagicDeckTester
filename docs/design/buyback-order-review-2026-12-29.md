@@ -124,3 +124,21 @@ the control draws into a Sprout Swarm loop and wins on turn seven. The
 reviewed rank itself places Crystal before Anvil, but the search selects
 a different action set. At 80 ms both arms win on turn seven. This is a
 search and imprint-choice interaction, not an illegal payment.
+
+The seven games still slower at 80 ms were traced at shipped settings.
+Their first action differences vary; they do not reduce to reversing one
+pair in the approved cast list:
+
+| Case | First divergent control action | First divergent order-arm action |
+|---|---|---|
+| Standard 41, turn 2 | Brainstorm | Exploration |
+| Standard 176, turn 1 | Utopia Sprawl | Brainstorm |
+| Standard 963, turn 3 | Forest land drop | Windswept Heath land drop |
+| Standard 986, turn 1 | Forest land drop | Windswept Heath land drop |
+| 2HG 21, turn 1 | Forest land drop | Windswept Heath land drop |
+| 2HG 202, turn 2 | Breeding Pool land drop | Sprout Swarm |
+| 2HG 296, turn 2 main 2 | Brainstorm | Whispers of the Muse in main 1 |
+
+The land-choice divergences can change later draws by shuffling. These
+rows identify the first observed choices, not a proof that those choices
+alone cause the slower win. The paired 320 ms check is still in progress.
