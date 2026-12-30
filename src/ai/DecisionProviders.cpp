@@ -20057,6 +20057,11 @@ static bool BurnBloodStraightTrialEnabled()
     static const bool on = EnvOn("MTG_BURN_BLOOD_STRAIGHT"); // DEFAULT OFF; isolated straight-Blood-first comparison
     return heurarm::Flag(heurarm::BURN_BLOOD_STRAIGHT, on);
 }
+static bool BurnBloodLowerFirstTrialEnabled()
+{
+    static const bool on = EnvOn("MTG_BURN_BLOOD_LOWER_FIRST"); // DEFAULT OFF; USER's lower-damage-first landfall trial
+    return heurarm::Flag(heurarm::BURN_BLOOD_LOWER_FIRST, on);
+}
 
 // The order is read from PARAMS; the NAME is only the final tie-break (CastOrderTotalByName ->
 // CastOrderNameTieLess, the canonical total-order tie-break). Ranks:
@@ -20140,6 +20145,8 @@ int BurnProvider::CastOrderActionRank(const GameState& s, const Action& a, int r
     if (d == nullptr || d->params.death_trigger_damage <= 0) { return rank; }
     const int ti = FindBurnKillTarget(s, s.active_player_index, d->params.damage);
     if (ti < 0) { return rank; }
+    if (BurnBloodLowerFirstTrialEnabled())
+    { return LandEnteredUnderControlThisTurn(s, s.active_player_index) ? rank - 1 : rank; }
     if (BurnBloodStraightTrialEnabled()) { return rank - 1; }
     const bool kills_alone = s.battlefield[static_cast<std::size_t>(ti)].EffectiveToughness() <= d->params.damage;
     return kills_alone ? rank : rank - 1;
