@@ -84215,17 +84215,22 @@ bool MazesEndProvider::CastOrderingCandidates(const GameState& s,
         present |= funding_bit(i);
     }
     if (!summit || present == 0) { return true; }
-    // A payable Summit is the reviewed first cast. Funding permutations are
-    // only useful when that preferred cast cannot happen yet. Amulet stays
-    // ahead of Summit, so retain the alternatives if this plan casts Amulet.
-    if (!amulet)
+    // Funding permutations are only useful when the reviewed prefix cannot
+    // pay for Summit before the land drop. Amulet is first in that prefix,
+    // so test its cost too when this plan casts it.
     {
-        const CardDefinition* summit_def = CardDatabase::Instance().Lookup("Guild Summit");
-        if (summit_def != nullptr)
+        GameState pay = s;
+        bool prefix_payable = true;
+        if (amulet)
         {
-            GameState pay = s;
-            if (TapForCostDirect(pay, EffectiveSpellCost(*summit_def, s), false)) { return true; }
+            const CardDefinition* amulet_def = CardDatabase::Instance().Lookup("Amulet of Vigor");
+            prefix_payable = amulet_def != nullptr
+                && TapForCostDirect(pay, EffectiveSpellCost(*amulet_def, pay), false);
         }
+        const CardDefinition* summit_def = CardDatabase::Instance().Lookup("Guild Summit");
+        prefix_payable = prefix_payable && summit_def != nullptr
+            && TapForCostDirect(pay, EffectiveSpellCost(*summit_def, pay), false);
+        if (prefix_payable) { return true; }
     }
     // The preferred Summit-first order remains first. These at most seven
     // bounded funding fallbacks move only the named prerequisite casts; the
