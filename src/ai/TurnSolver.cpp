@@ -135911,7 +135911,6 @@ bool TurnSolver::LegendKeepStorageMatchesForTest(int variant)
             Plan p; p.value = pi; p.dig_group = pi + 1;
             p.bp_wave0 = pi % 2 == 0;
             p.land_to_play = "A deliberately long physical land name";
-            if (variant & 16) { p.land_to_play = "1234567890123456"; p.fetch_target = "Another16Bytes!!"; }
             if (variant & 1) { p.land_to_play.reserve(111); p.fetch_target.reserve(95); }
             p.actions.reserve(17);
             const int repeated = (pi + variant) % 4;
@@ -136064,6 +136063,11 @@ bool TurnSolver::LegendKeepStorageMatchesForTest(int variant)
             for (int source = 0; source < 3; ++source)
             {
                 Plan proto = actual[static_cast<std::size_t>(source)];
+                if (variant & 16)
+                {
+                    std::string("1234567890123456").swap(proto.land_to_play);
+                    std::string("Another16Bytes!!").swap(proto.fetch_target);
+                }
                 proto.value = 110 + source;
                 proto.tutor_choice = source;
                 const std::size_t pool0 = layout.action_pool.size();
@@ -136077,6 +136081,11 @@ bool TurnSolver::LegendKeepStorageMatchesForTest(int variant)
                 for (int code : {0, EncodeTutorEntryPin(1, 2), kTutorDeclineChoice})
                 {
                     Plan expected_tutor = actual[static_cast<std::size_t>(source)];
+                    if (variant & 16)
+                    {
+                        std::string("1234567890123456").swap(expected_tutor.land_to_play);
+                        std::string("Another16Bytes!!").swap(expected_tutor.fetch_target);
+                    }
                     expected_tutor.value = 110 + source;
                     expected_tutor.tutor_choice = code;
                     tutor_reference.push_back(std::move(expected_tutor));

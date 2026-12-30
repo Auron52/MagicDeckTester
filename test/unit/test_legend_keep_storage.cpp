@@ -147,7 +147,7 @@ TEST_CASE("Legend keep storage: live axes preserve eager choices, capacities, fo
     }
     SUBCASE("two resolution tutors consume the first pin across multiple legend names")
     {
-        LegendCast(s, p, "Gaddock Teeg"); LegendCast(s, p, "Gaddock Teeg");
+        LegendCast(s, p, "Omnath, Locus of Mana"); LegendCast(s, p, "Omnath, Locus of Mana");
         LegendCast(s, p, "Demonic Tutor"); LegendCast(s, p, "Enlightened Tutor");
         s.ActivePlayer().library.push_back(LegendCard("Sol Ring", 410));
         s.ActivePlayer().library.push_back(LegendCard("Aether Vial", 411));
@@ -157,7 +157,7 @@ TEST_CASE("Legend keep storage: live axes preserve eager choices, capacities, fo
     SUBCASE("optional ETB tutor through Vial")
     {
         LegendCast(s, p, "Flamekin Harbinger"); p.actions.back().kind = Action::Kind::ActivateVial;
-        s.ActivePlayer().library.push_back(LegendCard("Mulldrifter", 410));
+        s.ActivePlayer().library.push_back(LegendCard("Shriekmaw", 410));
         s.ActivePlayer().library.push_back(LegendCard("Reveillark", 411));
         expect_tutor_lazy = true;
         axis = [](const Plan& q) { return q.tutor_choice >= 0; };
