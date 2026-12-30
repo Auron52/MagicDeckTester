@@ -1,6 +1,7 @@
 # Knights: complete current-list cast-order proposal
 
-**Status:** draft for USER review. The current `MTG_KNIGHTS_ORDER` is
+**Status (2026-12-30):** USER approved the full order with one conditional
+Acclaimed Contender position; implementation and validation pending. The current `MTG_KNIGHTS_ORDER` is
 USER-reviewed and default ON, but eight different creatures still tie at
 rank 10. This proposal gives every distinct main-deck card its own row.
 No amendment is enabled or validated yet.
@@ -14,7 +15,6 @@ Knight's *cast* watcher.
 |---:|---|---|
 | Land | Play the land | No draw in the deck; the searched plan may choose the payable drop. |
 | 1 | Cast Worthy Knight | Its cast watcher makes a token from every later Knight cast. |
-| 2, when its gate is already met | Cast Acclaimed Contender | Draw information before the other casts when another Knight is on the battlefield at the main's start. |
 | 3 | Cast Dauntless Bodyguard | First of the previously tied bodies; same-turn combat effect is static or inert in the goldfish model. |
 | 4 | Cast Venerable Knight | One-mana body before costlier tied bodies. |
 | 5 | Cast Inspiring Veteran | Lord before the remaining bodies as a stable tie-break. |
@@ -23,18 +23,18 @@ Knight's *cast* watcher.
 | 8 | Cast Benalish Marshal | Lord; its triple-white cost remains subject to the payable fallback. |
 | 9 | Cast Knight Exemplar | Lord; its protection is inert against the goldfish opponent. |
 | 10 | Cast Haytham Kenway | Last of the previously tied bodies. |
-| 11, when its gate is not yet met | Cast Acclaimed Contender | Let a same-turn Knight enter first so the ETB dig can fire. |
+| Conditional after Worthy Knight | Cast Acclaimed Contender | Insert once after the selected earlier casts or Vial puts establish at least one other Knight on the board in goldfish; prefer two in 1v1/nonclairvoyant play to protect the dig against removal. Then place it before the remaining Knights to maximize the live ETB dig. If no selected earlier action can establish the gate, leave it after the other Knights. |
 | 12 | Cast Aether Vial | A newly cast Vial cannot put a creature until it gets a charge counter. |
 
-The first, conditional second, conditional eleventh and last positions
+The first, conditional Contender and last positions
 preserve the adopted Knights rule from 2026-08-19. Positions 3–10 follow
 the explicit order in the 2026-10-14 draft. That draft argued their
 entry order has no same-turn board effect, but hand-order ties can still
 change finite-budget search behavior. Full unique ranks need a scoped
-default-OFF implementation and paired standard/2HG validation before
-USER approval. The Contender condition is read at the main's start in
-the current rule; the earlier draft found no game lost to that reading,
-so this proposal retains it. Do not broaden the Knights clause in the
+default-OFF implementation and paired standard/2HG validation. The existing
+Contender rank reads only the board at the main's start; the reviewed condition
+also reads the selected casts or Vial puts, so a plan-level placement is required.
+Do not broaden the Knights clause in the
 shared `VialProvider` while implementing the unique ranks.
 
 
