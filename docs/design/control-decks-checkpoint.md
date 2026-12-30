@@ -1915,3 +1915,15 @@ OPEN USER QUESTIONS (defaults in force)
 - 12-30 USER design direction is recorded in docs/design/duel-heuristic-prunes.md (end sections) and memory
   duel-k-no-fewer-worlds-2026-12-30.md: K>=8 floor; shared prune categories with per-card punisher tags plus severity;
   stall test; EE breakpoint 5 / taper 6; land order vs punishers; held-up mana and held fetches (fix owed, int13i).
+
+### 13:50Z status
+- gdb_split verdict: NOT a proven loop. 4 samples (40/45/50/60 min) all in SideThread -> FillForecast -> PlayForecast ->
+  RunDuelTurn -> TakeTurn -> FullSearchLineHybrid -> FSLineWin -> SimulateToEnd -> SolveWithLookahead, different leaf each
+  time: a very large amount of forecast-game work at Cyclone vs EE seed 21 T5 (int13e passed the whole suite; int13f+
+  stall). Root-cause agent running (worktree int13i-split, branch wip/int13i-split, scratch build/scratch/splithang/).
+- int13h burst unit run (my experiment) killed (test=143); re-run in the lane minus that one test:
+  build/scratch/int13h_unit/{run.sh,test.out,test.rc,DONE}.
+- Held-up mana fix agent running (worktree int13i-heldup, branch wip/int13i-heldup).
+- USER 12-30 rulings on counterspell opponents (hold-land option, tax margin, three anti-counter routes, Cyclone = 4
+  Remand so force it, bait only with the key spell, tapped-out windows) recorded in duel-heuristic-prunes.md; they are
+  set10 review criteria.
