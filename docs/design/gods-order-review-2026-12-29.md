@@ -50,3 +50,9 @@ review of that specific line.
 
 **Validation plan.** Validate with paired standard and 2HG
 games plus graveyard/Replenish, Coliseum threshold, and Phenax lines.
+Faithless Looting and Careful Study open draw breakpoints, making their
+cast sets order-opaque by default. The approved ranks require the
+provider's `OrderOpaqueCastsByRank` opt-in so both search and execution
+honor them. An initial paired run without that opt-in left all completed
+Gods digests and work counts identical; it does not validate the reviewed
+order. The corrected arm must be built and measured separately.
