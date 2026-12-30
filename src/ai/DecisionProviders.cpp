@@ -19062,6 +19062,9 @@ int KnightsProvider::CastOrderRank(const GameState& s, const CardDefinition& def
 bool KnightsProvider::CastOrderTotalByName() const
 { return std::string_view(Name()) == "Knights" && KnightsFullOrderOn(); }
 
+int KnightsProvider::LandDropCastOrderRank() const
+{ return std::string_view(Name()) == "Knights" && KnightsFullOrderOn() ? 0 : -1; }
+
 void KnightsProvider::ArrangeCastOrder(const GameState& s, const std::vector<Action>& actions,
                                        std::vector<int>& order) const
 {
