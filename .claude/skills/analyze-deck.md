@@ -187,6 +187,8 @@ Read these fields from the JSON: `oracle_text`, `type_line`, `mana_cost`, `power
 
 **Every proposed deferral requires USER APPROVAL — you may not unilaterally decide a clause is out of scope.** This is the guard against the hand-waving above: the implementer is exactly the wrong party to self-certify "this won't matter for goldfishing," because that self-justification is how Tier 1–3 clauses got dropped. So when a card has any clause you intend to bracket-note rather than implement, present each proposed deferral to the user — the card, the specific clause, and your reasoning for why it's inert/out-of-scope. **Surface it and KEEP WORKING; do not block on the reply** (see the no-blocking rule at the top of this skill): take the deferral provisionally, mark it PROVISIONAL in the ledger and the Stage 6a disclosure, and collect the explicit sign-off in the closing message. An unanswered deferral is PROVISIONAL, never approved. Unapproved deferrals are not allowed; implement the clause instead.
 
+**"Unreachable in this list" does not make a rules defect deferrable (USER 2026-12-20).** The user's words: *"Deferrals of clearly goldfish-inert effects are one thing, but ignoring how the rules are meant to function is pretty much guaranteed to bite us sooner or later."* and *"The more we can fix up now, the less trouble this will cause us later."* Only a clause that is **inert against the goldfish opponent** (it does nothing when the opponent never casts, blocks or attacks) is a deferral candidate. Anything where the ENGINE applies a rule wrongly -- a trigger dropped when its source leaves, choices made at resolution instead of when the trigger goes on the stack, an Aura staying on a flickered permanent, a doubler that skips some trigger kinds, a cross product the search does not build -- is a defect to FIX in the analysis, even when no current deck can reach it. If a fix is genuinely too large for the session, the fallback is a hard stop (the run halts with a named error, and `--coverage-only` reports the gap) at the moment the situation can arise; a warning that lets play continue is not acceptable (USER 2026-12-20: *"there is no way we can just keep running without addressing the problem"*). The Flicker analysis is the precedent: its "unreachable" Panharmonicon, Channeler, blink and Athreos items were all sent back to be fixed.
+
 **Copy `mana_cost` VERBATIM from the Scryfall JSON — do NOT type a cost from memory.** This warning is separate from the oracle-text one above and is just as important: the mana cost is a small, "obvious-feeling" field, which is exactly why recalled-but-wrong costs slip past a general "fetch from Scryfall" instruction (real bugs found this way: Land's Edge entered `{1}{R}` for `{1}{R}{R}`, Skullcrack `{R}{R}` for `{1}{R}`, Throes of Chaos `{2}{R}` for `{3}{R}`). The model's confidence in the cost is what defeats the warning, so do not trust it — paste the field. For any MV-derived parameter (e.g. `cascade_max_mv` must equal the card's `cmc`), derive it from the fetched `cmc`, never from memory. After writing or editing any card, **run the mechanical guard in Stage 2d** — a prose reminder alone has repeatedly failed to catch this.
 
 ### 2b. Consult the rules skill
@@ -970,7 +972,7 @@ done.** Both drivers now refuse early:
 
 ```
 python3 scripts/suite_gate.py --require decks/<Deck>   # exit 3 if absent (what the drivers call)
-python3 scripts/suite_gate.py --cost    decks/<Deck>   # the 0.65x rule at each deck's shipped play setting (units + ms)
+python3 scripts/suite_gate.py --cost    decks/<Deck>   # the 0.65x rule at each deck's shipped play setting (wall gate; --contended: units + time sanity)
 python3 scripts/suite_gate.py --report                 # the whole cost table
 ```
 
@@ -1005,11 +1007,44 @@ A deck is added only if its per-game cost **ignoring its own mulligan-bottom tri
 * **Bottoming (USER 2026-12-23):** *"The ignoring bottoming here is mainly relevant to the new deck which
   runs heavy search and rollouts to determine what to bottom. It isn't relevant to Hinata because it has a
   keep table."* `MTG_BOTTOM_TRIAL_TRACE` prints each bottom trial's work units (`[btrial]` on stderr).
-* **Measure** in ONE pooled, interleaved batch of both decks' play-setting games, in work units
-  (deterministic) with ms beside them. Not total tier time: total is intrinsic cost × the game counts we
+* **Measure** in ONE pooled, interleaved batch of both decks' play-setting games, in wall ms (work units
+  and thread CPU beside them; units gate only under `--contended`, below). Not total tier time: total is intrinsic cost × the game counts we
   chose, and can be gamed by sizing.
 * **Exceptions:** *"they will be rare and difficult decks. Probably one like Blood Sun would fit the bill."*
   and *"I'm the only one who decides when an exception is required."* Agents never propose one.
+
+**Which time, and the two modes (v6, USER 2026-12-28).** Wall is the gate; units are the leeway for a box that
+cannot measure wall. The USER's words, verbatim (latest, 12-28): *"I think I already answered this. The real gate is
+wall time, but we give some leeway on those numbers if there is contention. We may use units or some other measure
+(CPU time?) for the situation where there is contention."*; (12-27) *"If we can accurately measure wall time that is
+what matters. Units or CPU time would be only in the case where we can't measure it."*; and on the contended mode
+(12-28): *"As I said, wall time is preferred, but we need an approach that can work under contention as well.
+Regarding the reprice let's wait on that and find out how it would work after we have dealt with the current decks.
+I'll admit that A is kind of an issue. We probably shouldn't allow that. Potentially we could do a wall or CPU time
+sanity check on the bar just to make sure we aren't getting messed up by using units or something else that doesn't
+effectively track wall time."*; *"To be clear, the sanity check is not guaranteed to be 0.65 because of contention,
+but I think we'll assume that it should not be above some other number like 0.8 or 0.9 without there being an issue
+at least worthy of a re-measure."*; *"So, essentially, the expectation would be that the deck will still be faster
+than Hinata even in the worst case."*; and *"But, to be clear, this is only when running under contention. If we can
+get more accurate wall numbers and find they pass the 0.65 bar we just stop."* So `suite_gate.py --cost` has two
+modes (constants `MULTIPLE`, `TIME_REMEASURE`, `TIME_FAIL` in the script; v5 had the default the other way round):
+* **Wall (the default; a batch with nothing else loading the box, both decks pooled in it):** real **wall ms** ≤
+  0.65x Hinata is the gate (exit 4 over it) and a **pass is final** — units and CPU are printed for information
+  only. The reference must be from the same batch (a cached one is NOT MEASURED, exit 2). The gate prints each
+  deck's wall/CPU ratio over its play rows (~1.0 = workers not descheduled); above ~1.10 it prints a NOTE to re-run
+  on a quiet box or use `--contended`. The NOTE never changes the verdict.
+* **Contended (`--contended`; only when the box cannot give accurate wall):** real **units** ≤ 0.65x Hinata is the
+  gate (exit 4 over it). A **time ratio** from the same pooled batch is a sanity check: **≥ 1.0x FAILS** (exit 4,
+  "slower than Hinata in real time") whatever units say; **0.8x–1.0x is the SANITY flag** (exit 5, never the pass
+  code): re-measure or investigate before trusting the units verdict; below 0.8x it is just printed. 0.8 is the
+  default taken from the USER's "like 0.8 or 0.9"; the USER may move it. The time is real **thread CPU** per game
+  (`cpu=` minus `bottom_cpu_msec=` on the batch line), which a descheduled worker is not charged for; a binary
+  without `bottom_cpu_msec=` falls back to wall ms with a printed warning. Thread CPU does not remove SMT or
+  clock-speed contention, so the check assumes ONE pooled batch whose pool interleaves both decks' games; a cached
+  reference from another run is flagged as not evidence.
+Why units alone are not enough: units do not track real cost evenly across decks (one pooled batch: Recursion 0.621x
+units / ~0.36x CPU; Flicker 0.604x / 0.439x ms; Grozoth ~0.93x units but ~2.3x ms). Repricing units to track CPU is
+DEFERRED by the USER: `docs/design/unit-reprice-deferred.md`.
 
 **If the deck is over 0.65x: do NOT add it anyway, and do NOT skip the suite.** Report it to the user at
 the end, and **getting the deck into that range becomes the FIRST GOAL** — optimisation work (search and

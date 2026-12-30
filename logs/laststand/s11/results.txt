@@ -1,0 +1,5 @@
+k=15 b=20 d=5 rc=0 win_turn": 7
+k=4 b=20 d=5 rc=0 win_turn": 8
+k=8 b=20 d=5 rc=0 win_turn": 7
+k=12 b=20 d=5 rc=0 win_turn": 7
+k=17 b=20 d=5 rc=0 win_turn": 7

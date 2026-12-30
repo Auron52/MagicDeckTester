@@ -74,18 +74,56 @@ bool GoldFishRunner::DeckUsesSecondMain(const Decklist& deck)
     // play every turn. Provider-scoped (the MartyrLifegain shape below), so no other deck's main phases move.
     if (SeaMain1KrakenOnlyOn() && dynamic_cast<const SeaCreaturesProvider*>(&SelectDecisionProvider(deck)) != nullptr)
     { return true; }
-    for (const Card& c : deck.mainboard)
+    // THE REACHABLE CARDS (2026-12-24): the main deck, plus the sideboard when a main-deck wish can fetch from it
+    // (DeckWishesFromSideboard -- the DeckMayLockOpponent shape). A wished card is cast in this deck's mains exactly
+    // like a drawn one, so a sideboard card that needs a main 2 needs it just as much; an unreachable sideboard never
+    // resolves and stays out. Every pairwise scan below walks the same set.
+    std::vector<Card> reach_store;
+    const std::vector<Card>* reach_ptr = &deck.mainboard;
+    if (DeckWishesFromSideboard(deck))
+    {
+        reach_store = deck.mainboard;
+        reach_store.insert(reach_store.end(), deck.sideboard.begin(), deck.sideboard.end());
+        reach_ptr = &reach_store;
+    }
+    const std::vector<Card>& reach = *reach_ptr;
+    for (const Card& c : reach)
     {
         const CardDefinition* def = CardDatabase::Instance().LookupCached(c);
         if (!def) { continue; }
         if (def->params.spectacle_cost.has_value()) { return true; }
         if (def->params.etb_ring_tempts > 0) { return true; }
+        // KROVIKAN HORROR (Recursion, 2c-bis, 2026-12-25): "attack with Squee / Master / the Horror, THEN sacrifice the
+        // attackers to the Horror's {1} ping post-combat" banks the combat damage AND the ping, and the sacrificed
+        // recursive bodies come back (upkeep / end step). The engine has no activation window in combat, so the line
+        // needs a main 2. Keyed on the order-reading return + the outlet, a pair carried by no other card, so no other
+        // deck's main phases move. INFO (USER): Goblins / Siege-Gang Commander has the same latent attack-then-sacrifice
+        // gap; it is deliberately left alone (it would move that deck's GT).
+        // RECURSION I5 (USER 2026-12-25: "do everything first main and only the sacrifice in the second main"): under
+        // MTG_RECURSION_M2_KROVIKAN the Recursion provider opens a RESTRICTED post-combat main instead (lethal Krovikan
+        // sacrifices only: RecursionProvider::RestrictedSecondMainLive), so this clause stands down for that provider.
+        if (def->params.endstep_return_self_gy_if_creature_above && def->params.sac_creature_outlet
+            && !(RecursionM2KrovikanOn() && dynamic_cast<const RecursionProvider*>(&SelectDecisionProvider(deck)) != nullptr))
+        { return true; }
+        // QASALI PRIDEMAGE (2c-bis, 2026-12-24): "attack with it (exalted), then sacrifice it post-combat to destroy
+        // the opponent's artifact / enchantment" beats the main-1 sacrifice whenever the sacrifice is worth making --
+        // the attack is free value the main-1 line throws away. Only for a free-turn-armed deck (the destroy matters
+        // only against a lock-relevant opponent permanent). Deliberately NOT extended to Fulminator Mage's nonbasic
+        // land payload: that would add a main 2 to Landfall Elementals (a cost and play change) -- an open USER question.
+        if (def->params.sac_outlet_self_only && def->params.sac_outlet_destroy_artifact_enchantment
+            && DeckMayLockOpponent(deck))
+        { return true; }
         // INDRIK STOMPHOWLER (Green Stompy, 2026-12-20): its MANDATORY "destroy target artifact or enchantment" hits
         // one of OUR permanents against the goldfish. A lone Lightning Greaves hasting this turn's fresh fatty makes a
         // pre-combat Indrik cost that attack (the Greaves is its only target), and holding Indrik costs a turn of the
         // 4/4; only "attack, then cast Indrik in main 2" gets both -- unfindable without the post-combat main at any
         // budget. Rancor is the milder form (main 2 banks this combat's +2 without the {G} recast).
         if (def->params.etb_destroy_artifact_enchantment) { return true; }
+        // LAST STAND (2026-12-24): its REQUIRED "target creature" is, in a goldfish game with no opponent spawn yet,
+        // one of OUR creatures -- the Indrik shape above: "attack with the Saproling / Dryad Arbor, then Last Stand it
+        // in main 2" is unfindable without the post-combat main. (The deck's provider also plays ONLY main 2, USER
+        // 2026-12-24, which needs this.)
+        if (PerLandTypeNeedsCreatureTarget(def->params)) { return true; }
         // NEEDLE DROP (2026-11-17): "any target that was dealt damage this turn" -- the spectacle bucket
         // again, keyed on DAMAGE: combat damage is what makes the opponent a legal target, so its
         // post-combat cast is a real line.
@@ -397,7 +435,7 @@ bool GoldFishRunner::DeckUsesSecondMain(const Decklist& deck)
         //     deck. Mirrors attack_draw_cards above.
         if (def->params.attack_dig_attach_count > 0)
         {
-            for (const Card& c2 : deck.mainboard)
+            for (const Card& c2 : reach)
             {
                 const CardDefinition* d2 = CardDatabase::Instance().LookupCached(c2);
                 if (d2 && d2->params.draw_on_equipment_etb) { return true; }
@@ -467,7 +505,7 @@ bool GoldFishRunner::DeckUsesSecondMain(const Decklist& deck)
         if (s_utvara_m2 && def->params.attack_per_matching_creates_tokens > 0)
         {
             bool ping = false, ritual = false;
-            for (const Card& c2 : deck.mainboard)
+            for (const Card& c2 : reach)
             {
                 const CardDefinition* d2 = CardDatabase::Instance().LookupCached(c2);
                 if (!d2) { continue; }
@@ -490,7 +528,7 @@ bool GoldFishRunner::DeckUsesSecondMain(const Decklist& deck)
         if (def->params.blink_cost.has_value()
             && heurarm::Flag(heurarm::EDF_M2, s_edf_m2))
         {
-            for (const Card& c2 : deck.mainboard)
+            for (const Card& c2 : reach)
             {
                 const CardDefinition* d2 = CardDatabase::Instance().LookupCached(c2);
                 if (d2 && d2->params.etb_untap_lands > 0) { return true; }
@@ -508,7 +546,7 @@ bool GoldFishRunner::DeckUsesSecondMain(const Decklist& deck)
             || def->params.cast_target_player_sacrifices_creature;
         if (own_kill)
         {
-            for (const Card& c2 : deck.mainboard)
+            for (const Card& c2 : reach)
             {
                 const CardDefinition* d2 = CardDatabase::Instance().LookupCached(c2);
                 if (d2 && d2->params.undying) { return true; }
@@ -523,7 +561,7 @@ bool GoldFishRunner::DeckUsesSecondMain(const Decklist& deck)
         static const bool s_donate_m2_dmg = EnvOn("MTG_DONATE_M2_ON_DAMAGE", false);
         if (def->params.cant_win_opponents_cant_lose && !heurarm::Flag(heurarm::DONATE_M2_ON_DAMAGE, s_donate_m2_dmg))
         {
-            for (const Card& c2 : deck.mainboard)
+            for (const Card& c2 : reach)
             {
                 const CardDefinition* d2 = CardDatabase::Instance().LookupCached(c2);
                 if (d2 && (d2->params.donate_own_permanent || d2->params.spell_each_player_sacrifice_creature
@@ -801,8 +839,21 @@ bool GoldFishRunner::DeckMayLockOpponent(const Decklist& deck)
                 || p.etb_destroy_artifact_enchantment_land || p.sac_outlet_destroy_nonbasic_land
                 || p.saga_ch3_gain_control_opp_permanent || p.cast_trigger_destroy_target_permanents > 0
                 || p.etb_exile_target_permanent > 0 || p.dies_exile_target_permanent > 0    // Ashen Rider (B4)
-                || p.opponents_cant_cast_chosen_color)                                        // Iona (Wild Pair)
+                || p.opponents_cant_cast_chosen_color                                         // Iona (Wild Pair)
+                // Last Stand's wish sideboard (2026-12-24, the same USER 2b ruling): Qasali Pridemage's self-sac
+                // destroy (an artifact land), Decimate's land slot, Merciless Eviction's artifacts mode (a mass
+                // removal of artifact lands).
+                || p.sac_outlet_destroy_artifact_enchantment || p.destroy_target_artifact_creature_enchantment_land
+                || p.modal_exile_all_card_type
+                // Last Stand's lock pieces (USER 2026-12-24: "Yes, that makes sense, though they will fall short a good
+                // chunk of the time, particularly Global Ruin which only wipes when the opponent has lands that are
+                // none of the basic land types."): Mind Sludge can strip every nonland card from the opponent's hand
+                // (N = our Swamps), Global Ruin every land of a typeless-land board.
+                || !p.discard_target_player_per_land_subtype.empty() || p.each_player_keeps_one_land_per_basic_type)
             { return true; }
+            // Venser, the Sojourner's -8 emblem exiles a permanent per spell -- the opponent's lands included.
+            for (const auto& ab : p.loyalty_abilities)
+            { if (ab.effect == "emblem_spell_cast_exile_target") { return true; } }
         }
         return false;
     };
@@ -843,10 +894,66 @@ bool GoldFishRunner::DeckLockNeedsLandStrip(const Decklist& deck)
             const CardParams& p = def->params;
             if (p.exile_all_permanents_hands_graveyards || p.endstep_each_player_discards_hand)
             { return true; }
+            // A "target player discards" spell (Hymn to Tourach, Thoughtseize, Mind Sludge; 2026-12-24) and a kicked
+            // "target opponent discards" ETB reach the opponent's HAND during our turn, which the certificate trusts.
+            if (p.discard_target_player_random > 0 || p.discard_target_player_chosen_nonland > 0
+                || !p.discard_target_player_per_land_subtype.empty() || p.kicked_etb_opponent_discards_random > 0)
+            { return true; }
         }
         return false;
     };
     return !touches(deck.mainboard) && !(DeckWishesFromSideboard(deck) && touches(deck.sideboard));
+}
+
+// THE AFTER-TURN LAND-COUNT CERTIFICATE'S PRECONDITION (freeturn::FreeTurnMayFollowAfterTurn; Flicker perf 15). The
+// certificate is read after our main phases and combat, and bounds what our END STEP can still strip. It is exact only
+// when an enter trigger is the deck's ONLY land-stripping route there, so every lock-trait card (the predicate of
+// DeckMayLockOpponent, kept in step with it below) must be one of:
+//   etb_destroy_artifact_enchantment_land (Acidic Slime): destroys one target per instance as it enters -- in the end
+//     step only through an entering object (an end-step blink, Venser's delayed return), which the bound counts;
+//   Venser's -8 emblem (emblem_spell_cast_exile_target): triggers only on a CAST; the certificate refuses any state
+//     whose emblem is out (Player::emblem_spell_cast_exile), and goldfish play never takes the -8 (USER item 28).
+// Every other lock card (annihilator, a land-destroying sacrifice outlet, a saga chapter, a cast trigger, Worldfire,
+// Sire) keeps the deck out. Same zones as DeckMayLockOpponent: the main deck, plus the sideboard a wish can fetch.
+bool GoldFishRunner::DeckLockIsEtbLandStripOnly(const Decklist& deck)
+{
+    static const bool sire_env = EnvOn("MTG_FREE_TURN_SIRE", true);
+    const bool sire_in = heurarm::Flag(heurarm::FREE_TURN_SIRE, sire_env);
+    auto other_lock = [sire_in](const std::vector<Card>& zone) {
+        for (const Card& c : zone)
+        {
+            const CardDefinition* def = CardDatabase::Instance().LookupCached(c);
+            if (def == nullptr) { continue; }
+            const CardParams& p = def->params;
+            if (p.exile_all_permanents_hands_graveyards || p.annihilator > 0
+                || (sire_in && p.endstep_each_player_discards_hand)
+                || p.sac_outlet_destroy_nonbasic_land
+                || p.saga_ch3_gain_control_opp_permanent || p.cast_trigger_destroy_target_permanents > 0)
+            { return true; }
+        }
+        return false;
+    };
+    return !other_lock(deck.mainboard) && !(DeckWishesFromSideboard(deck) && other_lock(deck.sideboard));
+}
+
+// THE POST-COMBAT NO-KILL AUDIT (GameState::deck_postcombat_cannot_kill; Flicker perf 16). The deck-level twin of the
+// provider vouch DecisionProvider::PostCombatCannotKillOptIn: true when every card of the deck is
+// CardDefinition::postcombat_nokill_audited (a whitelist of params / loyalty effects / templates / keywords, audited
+// card by card, that cannot make an opponent lose whenever they are cast, activated or triggered). An unknown card
+// (no definition) keeps the deck out. Same zones as DeckMayLockOpponent: the main deck, plus the sideboard a wish can
+// fetch. An empty deck is not audited.
+bool GoldFishRunner::DeckPostCombatCannotKill(const Decklist& deck)
+{
+    auto all_audited = [](const std::vector<Card>& zone) {
+        for (const Card& c : zone)
+        {
+            const CardDefinition* def = CardDatabase::Instance().LookupCached(c);
+            if (def == nullptr || !def->postcombat_nokill_audited) { return false; }
+        }
+        return true;
+    };
+    return !deck.mainboard.empty() && all_audited(deck.mainboard)
+        && !(DeckWishesFromSideboard(deck) && !all_audited(deck.sideboard));
 }
 
 bool GoldFishRunner::DeckUsesDiverseOpponentPool(const Decklist& deck)
@@ -990,6 +1097,10 @@ std::uint32_t GoldFishRunner::DeckGraveyardReaders(const Decklist& deck)
         // Regrowth returns ANY card, so nothing about the zone is unobservable. Garth can conjure
         // Regrowth (and Black Lotus, a sac-for-mana source -> colour demand).
         if (p.return_target_from_graveyard)  { m |= GyR_AllNames; }
+        // A graveyard-zone TUTOR (Auroral Procession, Reborn Hope, Mystic Retrieval, Treasured Find; 2026-12-24): the
+        // searched Plan::tutor_choice ranks the live graveyard, so which cards sit there is observable. AllNames is
+        // the safe superset for the typed / coloured filters too. The wish-reachable sideboard is scanned below.
+        if (p.tutor_from_graveyard && p.tutor_to_hand) { m |= GyR_AllNames; }
         if (p.garth_copy_ability)            { m |= GyR_AllNames | GyR_ColorDemand; }
         // -- MISSED CLASS 1: nested in a loyalty ability rather than a gy_* param. Jared Carthalion
         // -6 returns the highest-MV MULTICOLORED card, and its all-colors rider makes Treasures
@@ -1042,6 +1153,12 @@ std::uint32_t GoldFishRunner::DeckGraveyardReaders(const Decklist& deck)
         if (p.gy_cast_permanent_max_mv > 0)  { m |= GyR_GyCastNames; }
         // Delve (Treasure Cruise / Dig Through Time): the cast's price reads the graveyard's nontoken COUNT.
         if (p.delve)                         { m |= GyR_GraveyardSize; }
+        // Krovikan Horror: the graveyard-ORDER reader (see GyR_GraveyardOrder). It is also a creature card that returns
+        // from the graveyard, so which creature cards sit there is observable too.
+        if (p.endstep_return_self_gy_if_creature_above) { m |= GyR_GraveyardOrder | GyR_CreatureNames; }
+        // Squee, Goblin Nabob / Master of Death: an upkeep self-return from the graveyard -- which creature cards sit in
+        // our graveyard decides the next upkeep's returns (the creature-name projection is a superset).
+        if (p.upkeep_return_self_gy_to_hand) { m |= GyR_CreatureNames; }
     }
     // Timeless Witness (Prevent Damage, 2026-09-27): its ETB returns ANY card from the graveyard and
     // Eternalize reads its own copy there. It is a SIDEBOARD card (reached by Living Wish), and the
@@ -1055,6 +1172,17 @@ std::uint32_t GoldFishRunner::DeckGraveyardReaders(const Decklist& deck)
             if (!def) { continue; }
             if (def->params.etb_return_gy_to_hand)        { m |= GyR_AllNames; }
             if (def->params.eternalize_cost.has_value())  { m |= GyR_SelfCopyNames; }
+        }
+    }
+    // A WISH-reachable sideboard regrowth (Treasured Find via Glittering Wish; Bruna's Auroral Procession / Reborn
+    // Hope via Glittering Wish; 2026-12-24): reachable only when a main-deck wish fetches from the sideboard
+    // (the DeckMayLockOpponent shape), so a wishless sideboard keeps its deck's exact key.
+    if (DeckWishesFromSideboard(deck))
+    {
+        for (const Card& c : deck.sideboard)
+        {
+            const CardDefinition* def = CardDatabase::Instance().LookupCached(c);
+            if (def && def->params.tutor_from_graveyard && def->params.tutor_to_hand) { m |= GyR_AllNames; }
         }
     }
     // MISSED CLASS 4 (a learned model branching on graveyard_size) is NOT here: it is a per-GAME
@@ -1494,6 +1622,72 @@ const std::map<std::string, std::vector<int>>* DeckNumbering()
 // BLOOD SUN's self-guard (see StampDeckTraits). Our mainboard and sideboard only: the passive opponent's lands
 // enter through opponentdeck::PlayLeftmostLandFrom, which models only their enters-tapped rules and fetch -- both
 // gated there (G4) -- so the opponent's list holds no ability that could keep playing under Blood Sun.
+// THE LAYER-4 LAND-TYPE GRANT SELF-GUARD (Last Stand, 2026-12-24). EffectiveProduces models a granted land as its
+// printed colours UNION the granted ones, one unit per tap with no cost: exact for a PLAIN mana land (basics, shocks,
+// triomes, Krosan Verge's {C}, Dryad Arbor). Granted intrinsic abilities are SEPARATE free one-mana abilities (CR
+// 305.6), so a land whose printed mana is a different shape (a painland's ping, a filter, a Karoo's two-for-one, a
+// storage or energy or restricted or chosen-colour source) would need per-mode modelling this union does not do.
+// And an Islandize (Spreading Seas / Tide Shaper) SETS a type, whose order against an additive grant needs
+// timestamps (CR 613.7) the engine does not keep. Either case is refused here, named, rather than played
+// approximately (USER 2026-12-20: a fix too big for now is a HARD STOP, never a warning). A fetchland is plain in
+// this sense (no printed mana); see EffectiveProducesFor for its granted-mana gap.
+std::string GoldFishRunner::LandTypeGrantSelfGuard(const Decklist& deck, bool islandize)
+{
+    // Leyline of the Guildpact's "If this card is in your opening hand, you may begin the game with it on the
+    // battlefield" (CardParams::begin_game_on_battlefield_from_opening_hand) has no pregame action in the engine
+    // yet. A SIDEBOARD copy (reached only by a wish) can never be in an opening hand; a MAINBOARD copy could, so it
+    // is refused by name rather than played as an ordinary card.
+    for (const Card& c : deck.mainboard)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && d->params.begin_game_on_battlefield_from_opening_hand)
+        {
+            return "LEYLINE: " + d->card.m_name.str() + " is in the MAINBOARD; its opening-hand 'begin the game with "
+                   "it on the battlefield' is not modelled (sideboard copies are fine). Refusing to play.";
+        }
+    }
+    if (islandize)
+    {
+        return "LAND-TYPE GRANT: this list holds a layer-4 land-type grantor (Prismatic Omen / Urborg / ...) AND an "
+               "Islandize effect; their timestamp order (CR 613.7) is not modelled. Refusing to play.";
+    }
+    auto problem = [](const CardDefinition& d) -> const char*
+    {
+        const CardParams& p = d.params;
+        if (p.fetch_land_types.size() > 0) { return nullptr; }
+        if (p.produces_amount != 1)                        { return "produces_amount != 1"; }
+        if (p.is_filter || p.ramp_filter || p.any_color_filter) { return "a filter"; }
+        if (p.storage_land)                                { return "a storage land"; }
+        if (p.tap_self_damage > 0 || p.tap_is_life_payment) { return "a painful tap"; }
+        if (p.energy_per_colored_tap > 0)                  { return "an energy-gated tap"; }
+        if (p.colored_creature_only || !p.mana_only_subtype.empty()) { return "restricted mana"; }
+        if (p.enters_with_mana_counters > 0)               { return "mana counters"; }
+        if (p.reflecting || p.domain_mana || p.mana_colors_of_graveyard_legends
+            || !p.mana_colors_of_controlled_subtype.empty()) { return "a dynamic colour set"; }
+        if (p.etb_choose_color)                            { return "a chosen colour"; }
+        if (p.etb_bounce_land)                             { return "a Karoo"; }
+        if (p.tap_opponent_lifegain > 0)                   { return "a drip tap"; }
+        if (p.gy_land_exile_mana)                          { return "a graveyard-fuelled tap"; }
+        if (!p.mana_per_creature_subtype.empty() || p.mana_per_creature_feeder_generic > 0 || p.mana_per_devotion
+            || !p.mana_per_other_controlled_subtype.empty()) { return "a scaled tap"; }
+        return nullptr;
+    };
+    for (const std::vector<Card>* zone : { &deck.mainboard, &deck.sideboard })
+    {
+        for (const Card& c : *zone)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d == nullptr || !d->card.IsLand()) { continue; }
+            if (const char* why = problem(*d))
+            {
+                return std::string("LAND-TYPE GRANT: ") + d->card.m_name.str() + " has a non-plain mana ability (" + why
+                     + "); a granted basic type's mana ability would need its own mode. Refusing to play.";
+            }
+        }
+    }
+    return {};
+}
+
 std::string GoldFishRunner::LandAbilityLossSelfGuard(const Decklist& deck)
 {
     for (const std::vector<Card>* zone : { &deck.mainboard, &deck.sideboard })
@@ -1577,6 +1771,72 @@ static DamageReplacementTraits DamageReplacementTraitsOf(const Decklist& deck)
         }
     }
     return t;
+}
+
+// THE DOUBLER HARD STOP, deck half (Flicker items 4-6; USER 2026-12-20 -- see EnterDoublerHardStop, SpellEffects.h).
+// A deck whose game can hold an enter-trigger doubler (Panharmonicon) and a card whose enter triggers are NOT reviewed
+// for doubling (CardDefinition::enter_doubler_reviewed) is refused before a game is played. The cards a game can hold:
+// the main deck plus the sideboard DealWishPool deals (all of it for a wish deck, the Kaheera companion otherwise).
+// Tokens carry no definition of their own and copies copy a card counted here. The runtime net
+// (EnterDoublerReviewNet) covers what no decklist shows (a fixture-staged card). analyze_deck.py --coverage-only
+// reports the same pairing as a coverage gap.
+static void EnterDoublerDeckGate(const GameState& state, const Decklist& deck)
+{
+    std::vector<const Card*> cards;
+    for (const Card& c : deck.mainboard) { cards.push_back(&c); }
+    const bool wish = GoldFishRunner::DeckWishesFromSideboard(deck);
+    const bool kaheera = !deck.sideboard.empty() && KaheeraCompanionEligible(deck.mainboard);
+    for (const Card& c : deck.sideboard)
+    { if (wish || (kaheera && c.m_name == "Kaheera, the Orphanguard")) { cards.push_back(&c); } }
+    const Card* doubler = nullptr;
+    for (const Card* c : cards)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(*c);
+        if (d != nullptr && d->params.enter_trigger_doubler_mask != 0) { doubler = c; break; }
+    }
+    if (doubler == nullptr) { return; }
+    for (const Card* c : cards)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(*c);
+        if (d != nullptr && !d->enter_doubler_reviewed)
+        {
+            EnterDoublerHardStop(state, c->m_name.str(), "this deck also holds " + doubler->m_name.str()
+                                 + ", an enter-trigger doubler, and this card's enter triggers are not reviewed for "
+                                 "doubling (" + d->enter_doubler_unreviewed_why + ")");
+        }
+    }
+}
+
+// THE BLINKED-AURA HARD STOP, deck half (Flicker item 12a; see BlinkedAuraHardStop, SpellEffects.h). A deck whose game
+// can hold a PERMANENT blinker (Felidar Guardian's etb_blink_permanent, Venser, the Sojourner's +2) and an Aura card is
+// refused before a game is played: blinking the Aura would need its owner's host choice as it returns (CR 303.4f),
+// which is not modelled. The creature / artifact blinkers (Displacer, Emiel, the end-step blinkers) cannot target an
+// Aura. Same card set as EnterDoublerDeckGate (main deck + the sideboard a game can reach).
+static void BlinkedAuraDeckGate(const GameState& state, const Decklist& deck)
+{
+    std::vector<const Card*> cards;
+    for (const Card& c : deck.mainboard) { cards.push_back(&c); }
+    const bool wish = GoldFishRunner::DeckWishesFromSideboard(deck);
+    const bool kaheera = !deck.sideboard.empty() && KaheeraCompanionEligible(deck.mainboard);
+    for (const Card& c : deck.sideboard)
+    { if (wish || (kaheera && c.m_name == "Kaheera, the Orphanguard")) { cards.push_back(&c); } }
+    const Card* blinker = nullptr;
+    const Card* aura = nullptr;
+    for (const Card* c : cards)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(*c);
+        if (d == nullptr) { continue; }
+        bool blinks = d->params.etb_blink_permanent;
+        for (const auto& ab : d->params.loyalty_abilities)
+        { if (ab.effect == "blink_own_permanent_until_end_step") { blinks = true; } }
+        if (blinks && blinker == nullptr) { blinker = c; }
+        if (d->params.is_aura && aura == nullptr) { aura = c; }
+    }
+    if (blinker != nullptr && aura != nullptr)
+    {
+        BlinkedAuraHardStop(state, aura->m_name.str() + " (this deck also holds " + blinker->m_name.str()
+                            + ", which can blink a permanent of ours)");
+    }
 }
 
 void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
@@ -1725,6 +1985,34 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         };
         return has(deck.mainboard) || (DeckWishesFromSideboard(deck) && has(deck.sideboard));
     }();
+    state.deck_free_turn_etb_strip_only = state.deck_free_turn_hand_intact && DeckLockIsEtbLandStripOnly(deck);
+    state.deck_postcombat_cannot_kill = DeckPostCombatCannotKill(deck);
+    if (EnvOn("MTG_ROLLOUT_STATS", false))
+    {
+        std::fprintf(stderr, "[postcombat-audit] qualified=%d\n", state.deck_postcombat_cannot_kill ? 1 : 0);
+    }
+    {
+        auto note = [&state](const std::vector<Card>& zone) {
+            for (const Card& c : zone)
+            {
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+                if (d == nullptr || d->card.IsLand()) { continue; }
+                const int mv = std::min(254, d->card.m_mana_cost.ManaValue());
+                bool walker = false;
+                for (const CardParams::LoyaltyAbilityParam& a : d->params.loyalty_abilities)
+                { if (a.effect == "blink_own_permanent_until_end_step") { walker = true; } }
+                const bool cls[4] = { d->params.etb_destroy_artifact_enchantment_land,
+                                      d->params.enter_trigger_doubler_mask != 0,
+                                      d->params.endstep_blink_target != 0, walker };
+                for (int i = 0; i < 4; ++i)
+                {
+                    if (cls[i] && mv < state.deck_strip_mv[i]) { state.deck_strip_mv[i] = static_cast<std::uint8_t>(mv); }
+                }
+            }
+        };
+        note(deck.mainboard);
+        if (DeckWishesFromSideboard(deck)) { note(deck.sideboard); }
+    }
     state.deck_has_prophets = [&deck]{
         for (const Card& c : deck.mainboard)
         {
@@ -1784,7 +2072,8 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
             if (d && (d->params.cast_trigger_exile_target_permanents > 0
                       || d->params.cast_trigger_destroy_target_permanents > 0
                       || d->params.cast_trigger_untap_pump_target_min_spent > 0     // + Raggadragga
-                      || d->params.cast_trigger_bounce_nonland || d->params.etb_bounce_nonland)) { return true; }   // + Hullbreaker / Brinelin (Sea I4)
+                      || d->params.cast_trigger_bounce_nonland || d->params.etb_bounce_nonland
+                      || d->params.etb_choose_one)) { return true; }   // + Aether Channeler (Flicker int#4)   // + Hullbreaker / Brinelin (Sea I4)
         }
         return false;
     }();
@@ -1997,7 +2286,6 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
     state.dep_castpayoff_main1 = dep_pulls.castpayoff_main1;
     state.deck_gy_readers      = DeckGraveyardReaders(deck); // EOT dominance's graveyard projection
     g_pending_self_bounces.clear();
-    g_pending_etb_bounces.clear();    // Sea Creatures I4: same per-game reset   // thread-scoped queue: a fresh game must never inherit a stray record
     g_pending_look_top.clear();       // ...the same for the look-top queue (Risen Reef)
     g_pending_zero_toughness.clear(); // ...and the doomed 0/0 entrant queue (Walking Ballista X = 0)
     g_own_etb_depth     = 0;
@@ -2012,6 +2300,24 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         }
         return false;
     }();
+    // Nullstone Gargoyle / Mana Reflection (Grozoth G2): deck constants gating the first-noncreature counter's walk
+    // and key fold, and the tap-mana doubler's walk at every mana site (GameState::deck_has_first_noncreature_counter
+    // / deck_has_tap_doubler). Mainboard + sideboard (a wish target counts).
+    {
+        bool ncc = false, dbl = false;
+        for (const std::vector<Card>* zone : { &deck.mainboard, &deck.sideboard })
+        {
+            for (const Card& c : *zone)
+            {
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+                if (d == nullptr) { continue; }
+                ncc = ncc || d->params.counter_first_noncreature_spell_each_turn;
+                dbl = dbl || d->params.tap_mana_doubler;
+            }
+        }
+        state.deck_has_first_noncreature_counter = ncc;
+        state.deck_has_tap_doubler = dbl;
+    }
     // Does anything in this deck READ life_gained_this_turn at the END STEP (Ocelot Pride)? Gates
     // the life_gained_this_turn key fold only -- see GameState::deck_reads_endstep_lifegain.
     state.deck_endstep_lifegain_max_threshold = [&deck]{
@@ -2183,6 +2489,9 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         // Doubling Season's two halves, stamped per GAME because DoublerShift's existing
         // CardDatabase::HasTokenDoubler() guard is DB-wide and therefore always true.
         bool token_doubler = false, counter_doubler = false;
+        // Panharmonicon (GameState::deck_has_enter_trigger_doubler). The cards whose enter triggers it does not
+        // double correctly are a HARD STOP, not a warning (EnterDoublerDeckGate below; USER 2026-12-20).
+        bool enter_trigger_doubler = false;
         // FireCreatureEnterWatchers' own top-level cascade loop. Stamped from the SAME disjunction
         // the loop's per-permanent `enter_watcher` byte is computed from, which is what makes the
         // skip byte-identical by construction rather than by measurement.
@@ -2200,6 +2509,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         // land-Aura readers, so such a card stamps BOTH bits.
         bool land_tap_bonus = false;
         bool islandize = false;
+        bool land_type_grant = false;   // GameState::deck_has_land_type_grant (Prismatic Omen / Urborg / ...)
         bool chosen_color_pump = false;   // GameState::deck_has_chosen_color_pump (Gauntlet of Power)
         // The landfall dispatch and land-drop position gate: landfall triggers
         // plus Horn's land-play draw, whose cast-before-land order matters.
@@ -2243,6 +2553,9 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         bool land_etb_target = false;
         // Abiding Grace's end-step mode/return (GameState::deck_has_endstep_reanimate).
         bool endstep_reanimate = false;
+        // End-step blinkers and the creature-exiled watcher (Flicker 2026-12-18).
+        bool endstep_blink = false, exile_watcher = false;
+        bool venser_return = false, etb_choose = false;   // the end-step return route of a searched enter choice
         // Sterling Grove's shroud grant (GameState::deck_has_enchantment_shroud): the param the walk tests.
         bool ench_shroud = false;
         // Tectonic Giant's modal attack trigger: the Tectonic axis's cast route (GameState::deck_has_attack_modal).
@@ -2251,6 +2564,9 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         bool combat_put = false;
         // Emeria, the Sky Ruin's upkeep return (GameState::deck_has_upkeep_reanimate).
         bool upkeep_reanimate = false;
+        // Squee / Master of Death's upkeep self-return and Ivory Tower's upkeep lifegain (Recursion).
+        bool upkeep_self_return = false, upkeep_hand_lifegain = false;
+        bool cast_discard = false;   // GameState::deck_has_cast_discard (Recursion I3)
         // An echo card (GameState::deck_has_echo): the searched-echo axis's plan walk.
         bool echo = false;
         // Shadowborn INT-2 (GameState::deck_has_morbid / deck_has_count_anthem / deck_has_demon_triggers).
@@ -2315,6 +2631,7 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 if (!d->params.self_bounce_on_etb_subtype.empty()) { self_bounce_etb = true; }
                 if (d->params.doubles_tokens)   { token_doubler = true; }
                 if (d->params.doubles_counters) { counter_doubler = true; }
+                if (d->params.enter_trigger_doubler_mask != 0) { enter_trigger_doubler = true; }
                 if (DefHasCreatureEnterWatcher(d->params)) { creature_enter_watcher = true; }
                 if (d->params.soulbond)                    { soulbond = true; }
                 if (d->params.is_land_aura)                { land_aura = true; }
@@ -2324,6 +2641,8 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 { if (ab.effect == "emblem_swamps_tap_bbbb") { land_aura = true; land_tap_bonus = true; } }
                 if (d->params.land_aura_sets_island || d->params.kicked_etb_target_land_island
                     || d->params.tap_target_pump_sets_island) { islandize = true; }
+                if (d->params.lands_you_control_all_basic_types || d->params.each_land_gains_basic_type_mask != 0)
+                { land_type_grant = true; }
                 if (d->params.chosen_color_pump_power != 0
                     || d->params.chosen_color_pump_tough != 0) { chosen_color_pump = true; }
                 // Horn watches the land PLAY, so casting it before the drop is
@@ -2412,10 +2731,23 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 if (d->params.etb_target_creature_pump_power > 0 || d->params.etb_target_creature_pump_toughness > 0)
                 { land_etb_target = true; }
                 if (d->params.endstep_modal_reanimate_mv >= 0) { endstep_reanimate = true; }
+                if (d->params.endstep_blink_target != 0) { endstep_blink = true; }
+                // A Venser-style delayed return (+2 exile, back at the end step) brings a permanent back at the end step
+                // even with no blinker in the deck; an enter choice it carries (Aether Channeler) is searched by the end
+                // step's ETB ordinals, so the stamp must open them. Both kinds present -> the stamp (Flicker int#4).
+                if (d->params.etb_choose_one) { etb_choose = true; }
+                for (const auto& ab : d->params.loyalty_abilities)
+                { if (ab.effect == "blink_own_permanent_until_end_step") { venser_return = true; } }
+                if (d->params.creature_exiled_self_counters > 0) { exile_watcher = true; }
                 if (d->params.grants_other_enchantments_shroud) { ench_shroud = true; }
                 if (d->params.attack_trigger_modal)            { attack_modal = true; }
                 if (!d->params.combat_damage_puts_subtype_from_hand.empty()) { combat_put = true; }
                 if (d->params.upkeep_gy_reanimate)             { upkeep_reanimate = true; }
+                if (d->params.upkeep_return_self_gy_to_hand)   { upkeep_self_return = true; }
+                if (d->params.upkeep_lifegain_hand_minus >= 0) { upkeep_hand_lifegain = true; }
+                if (d->params.spell_discard_cost > 0 || d->params.cast_discard_x || d->params.flashback_discard_x
+                    || d->params.search_creatures_to_graveyard > 0 || d->params.etb_discard_any_number
+                    || d->params.discard_hand_draw_that_many || d->params.collective_defiance_modal) { cast_discard = true; }
                 if (d->params.echo_cost.has_value())          { echo = true; }
                 // Illusions of Grandeur's cumulative upkeep rides the echo family (HasUpkeepSacUnlessPay).
                 if (d->params.cumulative_upkeep_cost.has_value()) { echo = true; }
@@ -2518,6 +2850,23 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         state.deck_has_land_aura         = garth || land_aura;
         state.deck_has_land_tap_bonus    = garth || land_tap_bonus;
         state.deck_has_islandize         = garth || islandize;
+        // Same reasoning, no lever: a clear bit PROVES LandTypeGrantMask's walk finds no grantor.
+        state.deck_has_land_type_grant   = garth || land_type_grant;
+        // A granted no-mana land (a held fetchland under Prismatic Omen) taps through the ManaGrant chokepoint, whose
+        // readers are gated on deck_has_mana_grant: hold it open for a grant deck.
+        if (land_type_grant) { state.deck_has_mana_grant = true; }
+        // THE LAND-TYPE GRANT HARD STOPS (named setup refusals, never a silent approximation): see
+        // LandTypeGrantSelfGuard. Loud, at setup, before any game.
+        if (land_type_grant)
+        {
+            const std::string why = LandTypeGrantSelfGuard(deck, islandize);
+            if (!why.empty())
+            {
+                std::fprintf(stderr, "%s\n", why.c_str());
+                std::fflush(stderr);
+                std::exit(3);
+            }
+        }
         // Same reasoning, no lever: a clear bit PROVES no Blood Sun can be on the battlefield, so every
         // LandNonManaAbilitiesSuppressed walk is dead code for that deck (core/LandAbilityLoss.h).
         state.deck_has_land_ability_loss = garth || land_ability_loss;
@@ -2591,6 +2940,8 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         // Same reasoning, no lever: a clear bit proves no end-step reanimator can exist, so the end-step
         // Grace walk (both worlds) and the plan axis's consumer scan are dead code for that deck.
         state.deck_has_endstep_reanimate   = garth || endstep_reanimate;
+        state.deck_has_endstep_blink       = garth || endstep_blink || (venser_return && etb_choose);
+        state.deck_has_exile_watcher       = garth || exile_watcher;
         // Same reasoning, no lever: a clear bit proves no Sterling Grove can exist, so the shroud grant's
         // board walk (EnchantmentShroudFromGrant) finds nothing for that deck.
         state.deck_has_enchantment_shroud  = garth || ench_shroud;
@@ -2601,6 +2952,9 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         // Same reasoning, no lever: a clear bit proves no upkeep graveyard reanimator (Emeria) can exist,
         // so the upkeep walk (both worlds) and the plan axis's consumer scan are dead code for that deck.
         state.deck_has_upkeep_reanimate    = garth || upkeep_reanimate;
+        state.deck_has_upkeep_self_return   = garth || upkeep_self_return;
+        state.deck_has_upkeep_hand_lifegain = garth || upkeep_hand_lifegain;
+        state.deck_has_cast_discard         = garth || cast_discard;
         // Same reasoning, no lever: a clear bit proves no echo permanent can exist, so the echo axis's
         // per-plan walk (AppendSubdecisionAxes) finds no obligation and is dead code for that deck.
         state.deck_has_echo                = garth || echo;
@@ -2640,6 +2994,9 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         // Same reasoning, no lever: a clear bit proves no discard can be a madness discard (the stamp
         // tests the very params MadnessCostsFor reads), so the per-discard lookup is dead code.
         state.deck_has_madness             = garth || madness;
+        // Graveyard ORDER (Krovikan Horror): the behavioural gate of every order-aware site (GameState::deck_reads_gy_order).
+        // Read off the same mask EOT dominance uses, so the two can never disagree about whether order is observable.
+        state.deck_reads_gy_order          = (DeckGraveyardReaders(deck) & GyR_GraveyardOrder) != 0;
         // Same reasoning, no lever: a clear bit proves no transform source / steal source can exist.
         state.deck_has_transform           = garth || transform;
         state.deck_has_tap_steal           = garth || tap_steal;
@@ -2654,6 +3011,10 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
             state.deck_has_token_doubler          = garth || token_doubler;
             state.deck_has_counter_doubler        = garth || counter_doubler;
         }
+        // Exact, no lever: a clear bit proves EnterTriggerCount is 1 for every entrant (no doubler can exist).
+        state.deck_has_enter_trigger_doubler = garth || enter_trigger_doubler;
+        EnterDoublerDeckGate(state, deck);
+        BlinkedAuraDeckGate(state, deck);
         // Its own lever (MTG_ENTER_WATCHER_GATE), not MTG_ETB_WATCHER_GATES: this one is worth a
         // slot of its own because it is the largest of the family and must be measurable alone --
         // sharing the lever above would have made its control arm turn off six gates at once.
@@ -2749,7 +3110,11 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                           // (CR 119.4), which loses at the next state-based check (CR 704.5a) -- armed from the
                           // card's OWN param (the Stuffy Doll precedent). With it armed, Ancient Tomb's 2 damage
                           // per tap can kill us too.
-                          || d->params.pay_life_draw_life > 0))
+                          || d->params.pay_life_draw_life > 0
+                          // Firestorm's exact-X target set can name us, so self-damage must be a real loss.
+                          || d->params.cast_discard_x
+                          // Master of Death's upkeep return pays life.
+                          || d->params.upkeep_return_self_gy_life_cost > 0))
                 { return true; }
             }
             return false;
@@ -2920,11 +3285,11 @@ void GoldFishRunner::StampReachableOpponentRules(GameState& state, const Decklis
 
     // Reuse the authoritative parameter predicates once at setup. The probe
     // owns no live zones or provider policy. Preserve the thread's event state;
-    // StampDeckTraits normally resets these when creating a brand-new game.
+    // StampDeckTraits normally resets these when creating a brand-new game. (Pending own enter triggers live in
+    // GameState::pending_etb_bounces, so the fresh `rules` state cannot disturb the caller's.)
     struct PreserveSetupQueues
     {
         decltype(g_pending_self_bounces) self = std::move(g_pending_self_bounces);
-        decltype(g_pending_etb_bounces) etb = std::move(g_pending_etb_bounces);
         decltype(g_pending_look_top) look = std::move(g_pending_look_top);
         decltype(g_pending_zero_toughness) zero = std::move(g_pending_zero_toughness);
         int depth = g_own_etb_depth;
@@ -2932,7 +3297,6 @@ void GoldFishRunner::StampReachableOpponentRules(GameState& state, const Decklis
         ~PreserveSetupQueues()
         {
             g_pending_self_bounces = std::move(self);
-            g_pending_etb_bounces = std::move(etb);
             g_pending_look_top = std::move(look);
             g_pending_zero_toughness = std::move(zero);
             g_own_etb_depth = depth;
@@ -3000,6 +3364,7 @@ void GoldFishRunner::StampReachableOpponentRules(GameState& state, const Decklis
     state.deck_has_gy_equipment_return = state.deck_has_gy_equipment_return || rules.deck_has_gy_equipment_return;
     state.deck_has_gy_shuffle = state.deck_has_gy_shuffle || rules.deck_has_gy_shuffle;
     state.deck_has_islandize = state.deck_has_islandize || rules.deck_has_islandize;
+    state.deck_has_land_type_grant = state.deck_has_land_type_grant || rules.deck_has_land_type_grant;
     state.deck_has_land_ability_loss = state.deck_has_land_ability_loss || rules.deck_has_land_ability_loss;
     state.deck_has_land_aura = state.deck_has_land_aura || rules.deck_has_land_aura;
     state.deck_has_land_etb_target = state.deck_has_land_etb_target || rules.deck_has_land_etb_target;
@@ -3052,6 +3417,10 @@ void GoldFishRunner::StampReachableOpponentRules(GameState& state, const Decklis
     state.deck_has_type_statics = state.deck_has_type_statics || rules.deck_has_type_statics;
     state.deck_has_unconditional_endstep_tokens = state.deck_has_unconditional_endstep_tokens || rules.deck_has_unconditional_endstep_tokens;
     state.deck_has_upkeep_reanimate = state.deck_has_upkeep_reanimate || rules.deck_has_upkeep_reanimate;
+    state.deck_has_upkeep_self_return = state.deck_has_upkeep_self_return || rules.deck_has_upkeep_self_return;
+    state.deck_has_upkeep_hand_lifegain = state.deck_has_upkeep_hand_lifegain || rules.deck_has_upkeep_hand_lifegain;
+    state.deck_has_cast_discard = state.deck_has_cast_discard || rules.deck_has_cast_discard;
+    state.deck_reads_gy_order = state.deck_reads_gy_order || rules.deck_reads_gy_order;
     state.deck_reads_damage_dealt = state.deck_reads_damage_dealt || rules.deck_reads_damage_dealt;
     state.deck_reads_life_total = state.deck_reads_life_total || rules.deck_reads_life_total;
     state.deck_reads_lifegain_in_play = state.deck_reads_lifegain_in_play || rules.deck_reads_lifegain_in_play;

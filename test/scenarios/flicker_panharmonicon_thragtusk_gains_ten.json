@@ -1,0 +1,29 @@
+{
+  "_comment": [
+    "Panharmonicon (Flicker, 2026-12-18): Thragtusk entering under one Panharmonicon triggers its",
+    "'When this creature enters, you gain 5 life' TWICE (EnterTriggerCount = 2 at the shared own-ETB",
+    "wrapper FireOwnEtbTriggers) -- 20 + 5 + 5 = 30. Five Forests cast it; the filler (Reflector Mage)",
+    "is uncastable off Forests, so nothing else moves our life. Without the doubler this ends at 25."
+  ],
+  "deck": "decks/Flicker/Flicker.cod",
+  "turn": 5,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 20,
+  "battlefield": [
+    { "name": "Panharmonicon", "controller": 0 },
+    { "name": "Forest", "controller": 0 },
+    { "name": "Forest", "controller": 0 },
+    { "name": "Forest", "controller": 0 },
+    { "name": "Forest", "controller": 0 },
+    { "name": "Forest", "controller": 0 }
+  ],
+  "hand": [ "Thragtusk" ],
+  "library_filler": "Reflector Mage",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 50,
+  "max_turns": 5,
+  "expect_no_win": true,
+  "expect_active_life": 30
+}

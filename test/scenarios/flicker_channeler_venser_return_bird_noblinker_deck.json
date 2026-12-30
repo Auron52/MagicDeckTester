@@ -1,0 +1,42 @@
+{
+  "_comment": [
+    "Venser +2 exiles Aether Channeler (a frame inside T5's first main, so the Channeler cast this turn is sick and no",
+    "it returns at the end step in a deck with NO end-step blinker at all (test/scenarios/decks/VenserChannelerNoBlinker:",
+    "Venser + Channeler, no Circle/Soulherder/Thassa). GameState::deck_has_endstep_blink is stamped by the Venser return +",
+    "etb_choose_one pair, so the returned Channeler's enter trigger is still searched at the crossing (before int#4's fix",
+    "this deck took the provider's front, draw, and won T7). BIRD is the kill: T6 Channeler 2 + Bird 1 = 3."
+  ],
+  "deck": "test/scenarios/decks/VenserChannelerNoBlinker.txt",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 3,
+  "budget_ms": 100,
+  "library_size": 30,
+  "max_turns": 7,
+  "turn": 5,
+  "resume_at": "main1",
+  "opponent_life": 3,
+  "battlefield": [
+    {
+      "name": "Venser, the Sojourner",
+      "controller": 0,
+      "loyalty": 3
+    },
+    {
+      "name": "Aether Channeler",
+      "controller": 0,
+      "sick": true
+    },
+    {
+      "name": "Mountain",
+      "controller": 0
+    },
+    {
+      "name": "Mountain",
+      "controller": 0
+    }
+  ],
+  "hand": [],
+  "library_filler": "Plains",
+  "expect_win_turn": 6
+}

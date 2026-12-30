@@ -2793,6 +2793,14 @@ static const std::pair<const char*, UnprunedGate> kGateNames[] = {
     {"oborobounce", UnprunedGate::OboroBounce},
     {"hedronzerotrigger", UnprunedGate::HedronZeroTrigger},
     {"hedronunusedbits", UnprunedGate::HedronUnusedBits},
+    {"channeleropp", UnprunedGate::ChannelerOpp},
+    {"channelerbounce", UnprunedGate::ChannelerBounce},
+    {"venseremblem", UnprunedGate::VenserEmblem},
+    {"vensertiming", UnprunedGate::VenserTiming},
+    {"blinkfungible", UnprunedGate::BlinkFungible},
+    {"blinkorder", UnprunedGate::BlinkOrder},
+    {"flickertier", UnprunedGate::FlickerTier},
+    {"channelerbird", UnprunedGate::ChannelerBird},
 };
 
 const char* GateName(UnprunedGate g)
@@ -3321,6 +3329,7 @@ static int FetchPicksWidthByProvider(const DecisionProvider& prov, const GameSta
 MTG_FETCH_PICKS_BY_PROVIDER(AntiLifegainProvider)
 MTG_FETCH_PICKS_BY_PROVIDER(FiveColourProvider)
 MTG_FETCH_PICKS_BY_PROVIDER(MorphProvider)
+MTG_FETCH_PICKS_BY_PROVIDER(GrozothProvider)
 #undef MTG_FETCH_PICKS_BY_PROVIDER
 // Providers whose LAND-SEARCH order is their own doctrine (Cyclone's Myriad rule, Landfall's colour sequence, Landfall
 // Elementals' fetch order): a fetch-shaped spec reads their LandSearchPickOrder exactly as before the base fetch ranking
@@ -3695,7 +3704,7 @@ static bool DuplicateEntryOrDeathHasUpside(const GameState& s, int controller,
         { return true; }
         // --- fires when a creature we control DIES; the legend rule is a death ---
         if (wp.own_creature_dies_lifegain > 0) { return true; }
-        if ((wp.dies_trigger_creates_tokens > 0 || wp.dies_trigger_damage > 0
+        if ((wp.dies_trigger_creates_tokens > 0 || (wp.dies_trigger_damage > 0 || wp.dies_trigger_damage_per_gy_land)
              || wp.dies_trigger_impulse_exile)
             && one(wp.dies_watch_subtype))
         { return true; }
@@ -3750,6 +3759,23 @@ static bool DuplicateCastHasUpside(const GameState& s, int controller,
 // Prune casting a legendary permanent we already control a copy of, when that card does nothing on
 // entry. See the hook comment in DecisionProvider.h for why the whitelist is positive rather than
 // an etb_* enumeration (the failure direction matters: a missed field would prune a GOOD cast).
+int DecisionProvider::MercilessEvictionModePick(const GameState& s, int controller) const
+{
+    static const int kOrder[4] = { 2, 1, 3, 4 };
+    int best = kOrder[0], best_opp = -1, best_own = 0;
+    for (int mode : kOrder)
+    {
+        int opp = 0, own = 0;
+        for (const Permanent& q : s.battlefield)
+        {
+            if (!MercilessEvictionHits(q, mode)) { continue; }
+            if (q.controller_index == controller) { ++own; } else { ++opp; }
+        }
+        if (opp > best_opp || (opp == best_opp && own < best_own)) { best = mode; best_opp = opp; best_own = own; }
+    }
+    return best;
+}
+
 int DecisionProvider::EtbDestroyK(const GameState& s, int controller, const CardDefinition& def) const
 {
     return ::ProjectEtbDestroyK(s, controller, def);
@@ -5632,8 +5658,10 @@ bool DecisionProvider::OfferDuplicateLegendCast(const GameState& s, int controll
 
     if (!def.card.HasSupertype(Supertype::Legendary)) { return true; }
     // THE REDUNDANT-LEGEND FOLD (DuplicateLegendCastDominated above): a copy of ours in play and the card proved inert
-    // from its data, with no watcher anywhere in our pool -- never offered, at every depth (autonomous play).
-    if (DuplicateLegendCastDominated(s, controller, def))
+    // from its data, with no watcher anywhere in our pool -- never offered, at every depth (autonomous play). Asked
+    // through the provider (DuplicateLegendDominated; base = DuplicateLegendCastDominated, byte-identical) so a deck
+    // provider can prove the tie for its own audited list.
+    if (DuplicateLegendDominated(s, controller, def))
     {
         for (const Permanent& p : s.battlefield)
         {
@@ -5934,6 +5962,21 @@ int DecisionProvider::AttackPutDefault(const GameState& s, int controller, const
         if (i == 0 || key > best_key) { best = i; best_key = key; }
     }
     return best;
+}
+
+std::vector<int> DecisionProvider::EtbRummagePick(const GameState& s, int controller) const
+{
+    const Player& cp = s.players[static_cast<std::size_t>(controller)];
+    std::vector<int> land_idx;
+    for (int hi = 0; hi < static_cast<int>(cp.hand.size()); ++hi)
+    {
+        const CardDefinition* hd = CardDatabase::Instance().LookupCached(cp.hand[static_cast<std::size_t>(hi)]);
+        if ((hd ? hd->card : cp.hand[static_cast<std::size_t>(hi)]).IsLand()) { land_idx.push_back(hi); }
+    }
+    std::vector<int> out;
+    const int n = std::max(0, static_cast<int>(land_idx.size()) - 2);
+    for (int k = 0; k < n; ++k) { out.push_back(land_idx[land_idx.size() - 1 - static_cast<std::size_t>(k)]); }
+    return out;   // descending indices (erase from the back keeps the rest stable)
 }
 
 std::vector<int> DecisionProvider::PutBackRanking(const GameState& s, int controller) const
@@ -8450,6 +8493,26 @@ std::vector<int> DecisionProvider::BounceLandCandidates(
     const GameState& s, int controller, int /*self_index*/,
     const std::vector<int>& legal) const
 {
+    // THE AMULET LOOP ORDER (Grozoth G1 D1, 2026-12-25). Under an untapper, with a land drop still open after this
+    // one and no damage on the next land play (Fastbond), a Karoo -- a spent one, else the Karoo itself, which
+    // BounceKarooLand offers only here -- is the best victim: the next drop replays it untapped (the trigger) for its
+    // bundle and another bounce, where a basic replays for one. So it LEADS instead of ranking last; the playout and
+    // the canon front then run the loop, and the last drop of the turn falls back to the usual order (keeping the
+    // Karoo on the battlefield). With Fastbond each replay costs a life, so the order stays the usual one and the
+    // search decides how far to loop. An ORDER only: every candidate stays (BounceSearchCandidates narrows).
+    bool karoo_leads = false;
+    if (EnteringTappedUntapperCount(s, controller) > 0)
+    {
+        const Player& bc = s.players[static_cast<std::size_t>(controller)];
+        bool play_damage = false;
+        for (const Permanent& q : s.battlefield)
+        {
+            if (q.controller_index != controller) { continue; }
+            const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+            if (qd != nullptr && qd->params.land_play_damage_after_first > 0) { play_damage = true; break; }
+        }
+        karoo_leads = !play_damage && bc.lands_played_this_turn < bc.LandDropsAvailable();
+    }
     // SPARE THE ENCHANTED LAND (MTG_BOUNCE_SPARE_AURA, default ON; 2026-09-15). Returning a land
     // that carries an Aura sends the Aura to the graveyard (CR 303.4d) -- the bounce costs a card
     // AND the ramp it bought, which no tapped/untapped tempo can repay. claude_s12_gi11 T3: the
@@ -8476,7 +8539,7 @@ std::vector<int> DecisionProvider::BounceLandCandidates(
             ? (d != nullptr && BounceReplayEntersUntapped(s, controller, i, *d))
             : !(d && (d->params.enters_tapped || d->params.enters_tapped_with_depletion > 0));
         long v = 0;
-        if (is_karoo)        { v -= 1000; }   // never re-trigger the bounce loop
+        if (is_karoo)        { v += karoo_leads ? 300 : -1000; }   // never re-trigger the bounce loop (but see karoo_leads)
         if (tap_in_response)
         {
             // USER 2026-10-06 (Hinata: a tapped Mystic Monastery was recommended over an untapped
@@ -8521,7 +8584,10 @@ std::vector<int> DecisionProvider::BounceLandCandidates(
     // colour another kept land does not is THE pick -- the front, so the d0 runner, the playout beyond
     // the horizon, the base plan and the prompt's default all take it (BounceSearchCandidates offers
     // nothing else).
-    if (BounceUserRuleActive())
+    if (BounceUserRuleActive() && !karoo_leads
+        && !(EnteringTappedUntapperCount(s, controller) > 0
+             && s.players[static_cast<std::size_t>(controller)].lands_played_this_turn
+                < s.players[static_cast<std::size_t>(controller)].LandDropsAvailable()))
     {
         const int pick = BounceUserRulePick(s, controller, legal, out);
         if (pick >= 0 && out.front() != pick)
@@ -10098,7 +10164,16 @@ std::vector<int> DecisionProvider::BounceSearchCandidates(
 
     static const bool s_spare_aura_env = EnvOn("MTG_BOUNCE_SPARE_AURA", true);
     const bool spare_aura = heurarm::Flag(heurarm::BOUNCE_SPARE_AURA, s_spare_aura_env);
-    struct Info { int idx; bool karoo, aura, tapped, clean, refresh; int dep; std::string name; };
+    // UNDER AN UNTAPPER (Amulet of Vigor; Grozoth G1 D1/D3, 2026-12-25) every returned land replays USABLE
+    // (LandUsableOnEntry: the trigger untaps it), a Karoo included -- and a Karoo replays usable AND bounces
+    // again, so it is the engine's best victim while a drop is open, not a land to avoid. So: every land
+    // reads clean, Karoos are not excluded, the Karoo ITSELF (BounceKarooLand offers it only here) survives
+    // the tapped-clean cut, and the replay fold never merges a Karoo with a plain land. Every rule below is
+    // unchanged without an untapper (no deck but Grozoth runs one beside a Karoo).
+    const bool untapper = EnteringTappedUntapperCount(s, controller) > 0;
+    // `name` is the card's INTERNED name (one canonical address per string, NameRegistry.h), so name equality is pointer
+    // equality: no string is copied or compared per candidate (G5 per-node cost; this runs inside every Karoo apply).
+    struct Info { int idx; bool karoo, aura, tapped, clean, refresh, self; int dep; const std::string* name; };
     std::vector<Info> info;
     info.reserve(ranked.size());
     for (int i : ranked)
@@ -10115,17 +10190,27 @@ std::vector<int> DecisionProvider::BounceSearchCandidates(
             { if (q.aura_attached_to != 0 && q.aura_attached_to == p.card.m_number) { f.aura = true; break; } }
         }
         f.tapped = p.tapped;
-        f.clean  = BounceReplayPreciseOn()
-                 ? (d != nullptr && BounceReplayEntersUntapped(s, controller, i, *d))
-                 : !(d != nullptr && (d->params.enters_tapped || d->params.enters_tapped_with_depletion > 0));
+        f.self   = i == self_index;
+        f.clean  = untapper
+                 || (BounceReplayPreciseOn()
+                     ? (d != nullptr && BounceReplayEntersUntapped(s, controller, i, *d))
+                     : !(d != nullptr && (d->params.enters_tapped || d->params.enters_tapped_with_depletion > 0)));
         f.dep    = 0;
         for (const Counter& c : p.counters) { if (c.type == Counter::Type::Depletion) { f.dep += c.count; } }
         // A spent DEPLETION land the replay would refresh (Remote Farm on its last counter): returning
         // it trades next turn's tempo for fresh counters -- a real alternative, never folded away.
         f.refresh = p.tapped && d != nullptr && d->params.enters_tapped_with_depletion > 0
                  && f.dep < d->params.enters_tapped_with_depletion;
-        f.name   = p.card.m_name.str();
-        info.push_back(std::move(f));
+        // ...and a spent MINING land (Gemstone Mine, Grozoth G1 D3): its counters live in charge_counters, not
+        // in a Depletion counter, so a Mine on one counter keyed like a fresh one (and, under the replay fold,
+        // like a Forest) and the refresh line was folded away. Key it by its counters and keep the refresh.
+        if (d != nullptr && d->params.mana_counters_are_mining && d->params.enters_with_mana_counters > 0)
+        {
+            f.dep    += p.charge_counters;
+            f.refresh = f.refresh || p.charge_counters < d->params.enters_with_mana_counters;
+        }
+        f.name   = &p.card.m_name.str();
+        info.push_back(f);
     }
     // Exclusions that hold while ANY other land is returnable (the order already ranks them last).
     auto drop_if_others = [&](auto pred) {
@@ -10134,7 +10219,7 @@ std::vector<int> DecisionProvider::BounceSearchCandidates(
         if (!any_other) { return; }
         info.erase(std::remove_if(info.begin(), info.end(), pred), info.end());
     };
-    drop_if_others([](const Info& f) { return f.karoo; });
+    if (!untapper) { drop_if_others([](const Info& f) { return f.karoo; }); }
     drop_if_others([](const Info& f) { return f.aura; });
 
     // THE USER'S DEFAULT (MTG_BOUNCE_USER_RULE) comes FIRST: a tapped land that re-enters untapped and
@@ -10142,7 +10227,12 @@ std::vector<int> DecisionProvider::BounceSearchCandidates(
     // tapped-clean rule below (its pick is always one of those lands) and outranks the depletion-refresh
     // alternative and the colour-by-colour contest with a land in hand. BounceLandCandidates already
     // made it the front.
-    if (BounceUserRuleActive())
+    // It steps aside while an untapper is out and a land drop is still open (Grozoth G1, ledger Q6, default
+    // taken): its premise -- "re-enters untapped" decides -- is false there, every land re-enters usable, and
+    // the victim that matters is the one the next drop replays (a Karoo, the Karoo itself, a spent Mine).
+    const Player& bctl = s.players[static_cast<std::size_t>(controller)];
+    const bool untapper_drop_open = untapper && bctl.lands_played_this_turn < bctl.LandDropsAvailable();
+    if (BounceUserRuleActive() && !untapper_drop_open)
     {
         int names = 0;
         const int pick = BounceUserRulePick(s, controller, legal, ranked, &names);
@@ -10172,7 +10262,7 @@ std::vector<int> DecisionProvider::BounceSearchCandidates(
         {
             // A spent land with a clean replay costs nothing: only those (and a refreshing depletion
             // land) stay.
-            if (!(f.tapped && (f.clean || f.refresh))) { cut_tapped_clean = true; continue; }
+            if (!(f.tapped && (f.clean || f.refresh)) && !(untapper && f.self)) { cut_tapped_clean = true; continue; }
         }
         else if (any_tapped && !f.tapped && !f.clean)
         {
@@ -10181,24 +10271,50 @@ std::vector<int> DecisionProvider::BounceSearchCandidates(
         }
         keep.push_back(&f);
     }
+    // THE SELF FOLD (untapper only): returning the Karoo itself (it floats its bundle and goes to hand) is
+    // weakly dominated by returning a TAPPED Karoo of the same name -- the same card goes to hand, the board
+    // keeps the same names, and the untapped Karoo left behind gives the same mana as the float while also
+    // outliving the phase.
+    if (untapper)
+    {
+        const Info* self = nullptr;
+        for (const Info* f : keep) { if (f->self) { self = f; break; } }
+        bool twin = false;
+        if (self != nullptr)
+        {
+            for (const Info* f : keep)
+            { if (!f->self && f->karoo && f->tapped && f->name == self->name) { twin = true; break; } }
+        }
+        if (twin) { keep.erase(std::remove(keep.begin(), keep.end(), self), keep.end()); }
+    }
     // Folds, walking in the provider's order so each group keeps the provider's preferred copy.
-    std::vector<std::string> seen;
+    // The fold key, as a value: the replay fold ("T*" + clean/tapped replay) or the identity fold (tapped/untapped,
+    // name, depletion/mining count). Formerly a std::string per candidate ("T*c" / "T|<name>|<dep>"); the same
+    // equivalence classes, compared field by field (names by interned address).
+    struct FoldKey
+    {
+        bool replay; bool flag; const std::string* name; int dep;
+        bool operator==(const FoldKey& o) const
+        { return replay == o.replay && flag == o.flag && name == o.name && dep == o.dep; }
+    };
+    std::vector<FoldKey> seen;
+    seen.reserve(keep.size());
     std::vector<int> out;
     bool folded_identical = false, folded_replay = false;
     for (const Info* f : keep)
     {
-        std::string key;
-        if (f->tapped && !f->refresh && !hand_land)
+        FoldKey key;
+        if (f->tapped && !f->refresh && !hand_land && !(untapper && f->karoo))
         {
-            key = std::string("T*") + (f->clean ? "c" : "t");    // replay fold (no other land in hand)
+            key = FoldKey{ true, f->clean, nullptr, 0 };    // replay fold (no other land in hand)
         }
         else
         {
-            key = std::string(f->tapped ? "T|" : "U|") + f->name + "|" + std::to_string(f->dep);
+            key = FoldKey{ false, f->tapped, f->name, f->dep };
         }
         if (std::find(seen.begin(), seen.end(), key) != seen.end())
         {
-            if (key[1] == '*') { folded_replay = true; } else { folded_identical = true; }
+            if (key.replay) { folded_replay = true; } else { folded_identical = true; }
             continue;
         }
         seen.push_back(key);
@@ -10212,7 +10328,9 @@ std::vector<int> DecisionProvider::BounceSearchCandidates(
         out.erase(std::remove(out.begin(), out.end(), ranked.front()), out.end());
         out.insert(out.begin(), ranked.front());
     }
-    if (out.size() > kBounceSearchWidth) { out.resize(kBounceSearchWidth); }
+    // The cap is a first wave only under an untapper (Grozoth G1 R2): there the enumeration admits candidates past it
+    // while the decision budget lasts (TurnSolver's bounce fan), so the set must hold them for the pin to resolve.
+    if (out.size() > kBounceSearchWidth && !untapper) { out.resize(kBounceSearchWidth); }
     // The census tag: contested, else the first rule (in this order) that removed something.
     (void)folded_identical;
     set_why(out.size() > 1       ? kBounceContested
@@ -11291,6 +11409,44 @@ bool DecisionProvider::AttackWith(const GameState& s, const Permanent& attacker)
 // Deliberately optimistic -- it does not re-check colours or whether each cast is wise, because it
 // is a TRIGGER for the search, not a decision: the branch that follows measures both variants and
 // the tie rule keeps the attack. Cheap (one hand scan + a sort of a handful of ints).
+// THE DEFERRED LAND DROP (Last Stand sweep g4, 2026-12-27): where the provider moved the main-1 land drop to main 2
+// (Main1LandDropFolded), the land still in hand at combat is a main-2 source too. Without it a board of 3 lands +
+// Dryad Arbor + a Last Stand (5) in hand read as "the deferred main cannot reach 5 anyway", so the hold was never
+// searched and the Arbor's swing tapped the 5th mana main 2 needed (AI T9 vs T7). Same optimism as the rest of the
+// function (a TRIGGER for the searched branch, never a decision): one open drop + a non-creature land in hand = +1.
+static bool DeferredLandDropSource(const GameState& s, int active)
+{
+    if (!ResolveProvider(s).Main1LandDropFolded(s)) { return false; }
+    const auto& pl = s.players[active];
+    if (pl.LandDropsAvailable() - pl.lands_played_this_turn <= 0) { return false; }
+    for (const Card& c : pl.hand)
+    {
+        // A creature land (Dryad Arbor) enters summoning sick and cannot tap this turn. Read through ZoneCard: a hand
+        // card in a real game is a NAME-ONLY placeholder whose own type mask is empty, so `c.IsLand()` was false for
+        // every land in hand and this source never counted (S8, g4 T2: Arbor untapped, Overgrown Tomb in hand ->
+        // deferred=0, total 1, so the hold was never searched).
+        const Card& zc = ZoneCard(c);
+        if (zc.IsLand() && !zc.IsCreature()) { return true; }
+    }
+    return false;
+}
+
+// The largest total of `mvs` (mana values) a board of `total` sources can pay: the max subset sum not above `total`
+// (a bitset subset-sum; hands are small). Not static: test_dork_atk_provider_hold.cpp pins the 52004 gi4 T5 case.
+int Main2MaxAffordableSpend(const std::vector<int>& mvs, int total)
+{
+    if (total <= 0) { return 0; }
+    std::vector<char> reach(static_cast<std::size_t>(total) + 1, 0);
+    reach[0] = 1;
+    for (int mv : mvs)
+    {
+        if (mv <= 0) { continue; }
+        for (int t = total; t >= mv; --t) { if (reach[static_cast<std::size_t>(t - mv)]) { reach[static_cast<std::size_t>(t)] = 1; } }
+    }
+    for (int t = total; t > 0; --t) { if (reach[static_cast<std::size_t>(t)]) { return t; } }
+    return 0;
+}
+
 static bool Main2SpendsCreatureMana(const GameState& s, int active)
 {
     int total = 0, creature_src = 0;
@@ -11304,6 +11460,7 @@ static bool Main2SpendsCreatureMana(const GameState& s, int active)
         if (q.card.IsLand() || qd->params.mana_rock) { ++total; }
     }
     if (creature_src <= 0) { return false; }
+    if (DeferredLandDropSource(s, active)) { ++total; }
     const int noncreature = total - creature_src;
     std::vector<int> mvs;
     for (const Card& c : s.players[active].hand)
@@ -11313,9 +11470,21 @@ static bool Main2SpendsCreatureMana(const GameState& s, int active)
         const int mv = hd->card.m_mana_cost.ManaValue();
         if (mv > 0) { mvs.push_back(mv); }
     }
-    std::sort(mvs.begin(), mvs.end());
-    int spend = 0;
-    for (int mv : mvs) { if (spend + mv > total) { break; } spend += mv; }
+    // The LARGEST spend the board can pay: the max subset sum of the candidates' mana values not above `total` (a
+    // bitset subset-sum; boards are small). It was the cheapest-first prefix, which stopped at the first card that
+    // did not fit: Last Stand 52004 gi4 T5 (S10), hand MVs 2,2,3,3,5,5,5 against 3 sources (one of them Dryad Arbor)
+    // read spend=2 (one 2-drop, then 2+2 > 3), so the hold was never searched although a single 3-drop (Ignis
+    // Scientia, which digs Urborg into play for the T7 Last Stand) spends all three; the search swung the Arbor and
+    // won T8 against Claude's T7. Same optimism as the rest of the function (a TRIGGER for the searched branch).
+    const int spend = Main2MaxAffordableSpend(mvs, total);
+    // MTG_DORK_ATK_WHY (diagnostic, print-only, default off): the hold trigger's arithmetic.
+    static const bool s_why = EnvOn("MTG_DORK_ATK_WHY");
+    if (s_why)
+    {
+        std::fprintf(stderr, "[dork-why] T%d m2spend total=%d creature_src=%d deferred=%d spend=%d noncreature=%d cands=%zu\n",
+                     s.turn_number, total, creature_src, DeferredLandDropSource(s, active) ? 1 : 0, spend, noncreature,
+                     mvs.size());
+    }
     return spend > noncreature;
 }
 
@@ -11373,8 +11542,13 @@ static int DorkAtkContestedKindBase(const GameState& s)
     // main: a provider's ShouldAttackWith holds a dork for its mana on any board, and the deferred /
     // second main spends it either way. Everything else below is the collapsed-main tower's question.
     const bool collapsed = TurnSolver::CollapsedMainActive(s);
+    // A MAIN-2-ONLY deck (PlaysOnlySecondMain without ClassifiesMainPhases: Last Stand) defers EVERY cast to main 2
+    // without the collapsed-main filter, so the same hold question exists there (sweep g4, 2026-12-27: Dryad Arbor's
+    // swing tapped the mana main 2 needed, and no host ever searched holding it -- unfindable at any budget). The
+    // HOLD direction only: it adds the searched alternative combat and picks nothing (the tie keeps the attack).
+    const bool m2only    = !collapsed && ProviderMain2Only(s);
     const bool prov_hold = DorkAtkProviderHoldEnabled();
-    if (!collapsed && !prov_hold)            { return 0; }
+    if (!collapsed && !m2only && !prov_hold) { return 0; }
     const DecisionProvider& prov = ResolveProvider(s);
     const int active = s.active_player_index;
     int  natural_attackers = 0;
@@ -11382,6 +11556,19 @@ static int DorkAtkContestedKindBase(const GameState& s)
     int  held_n            = 0;
     int  atk_dorks         = 0;   // mana dorks the greedy WANTS to swing (the hold direction)
     int  prov_held         = 0;   // damage dorks an ARCHETYPE hold keeps home (kind 3)
+    static const bool s_why = EnvOn("MTG_DORK_ATK_WHY");
+    if (s_why)
+    {
+        for (const Permanent& p : s.battlefield)
+        {
+            if (p.controller_index != active || !p.card.IsCreature()) { continue; }
+            const CardDefinition* pd = CardDatabase::Instance().LookupCached(p.card);
+            std::fprintf(stderr, "[dork-why] T%d %s tapped=%d dork=%d canatk=%d attackwith=%d cantap=%d collapsed=%d m2only=%d\n",
+                         s.turn_number, p.card.m_name.str().c_str(), p.tapped ? 1 : 0,
+                         (pd && pd->tmpl == CardTemplate::ManaDork) ? 1 : 0, CanAttackFull(p, s.battlefield, active) ? 1 : 0,
+                         prov.AttackWith(s, p) ? 1 : 0, CanTapNow(p, s.battlefield) ? 1 : 0, collapsed ? 1 : 0, m2only ? 1 : 0);
+        }
+    }
     for (const Permanent& p : s.battlefield)
     {
         if (p.controller_index != active)              { continue; }
@@ -11438,7 +11625,7 @@ static int DorkAtkContestedKindBase(const GameState& s)
     // HOLD DIRECTION: only worth a branch when the deferred main can actually spend the mana the
     // swing would consume -- that gate is what keeps this from contesting every attacking dork
     // (USER's standing perf bar: "to avoid this becoming much slower").
-    if (collapsed && atk_dorks > 0 && Main2SpendsCreatureMana(s, active)) { return 2; }
+    if ((collapsed || m2only) && atk_dorks > 0 && Main2SpendsCreatureMana(s, active)) { return 2; }
     // ARCHETYPE-HOLD RELEASE (MTG_DORK_ATK_PROVIDER_HOLD): checked LAST, so every verdict the two
     // directions above reach is unchanged and this only turns a former 0 into a searched branch. A
     // held damage dork's release deals >= 1 by construction (ProviderHeldDorkReleasable).
@@ -11968,6 +12155,443 @@ bool DecisionProvider::OffersOilVigilanceMenace(const GameState& s, const CardDe
 {
     (void)s; (void)src;
     return true;
+}
+
+bool DecisionProvider::OffersVenserEmblem(const GameState& s, const CardDefinition& src) const
+{
+    (void)s; (void)src;
+    return DecisionUnpruned(UnprunedGate::VenserEmblem);
+}
+
+// Aether Channeler's searched bounce targets (Flicker item 29; the USER ruling is quoted at the declaration).
+bool DecisionProvider::EtbChooseOneBounceCandidate(const CardDefinition* d) const
+{
+    if (DecisionUnpruned(UnprunedGate::ChannelerBounce)) { return true; }
+    if (d == nullptr) { return false; }
+    const CardParams& p = d->params;
+    return p.ltb_self_creates_tokens > 0 || p.ltb_return_creatures > 0 || p.ltb_damage_any > 0;
+}
+
+// ---- FLICKER TARGET TIERS (USER rulings 2026-12-19, Flicker perf 3; see DecisionProvider::EndStepBlinkOptions) ----
+bool FlickerLockCarveOn() { static const bool on = EnvOn("MTG_FLICKER_LOCK_CARVE", true); return on; }
+// Copies of a CREATURE's enter trigger on this board: 1 + our creature-ETB doublers (Panharmonicon).
+static void EndStepChannelerBirdDrop(const GameState& s, int controller, std::vector<int>& opts, int later_triggers,
+                                     const DecisionProvider& prov);   // perf 8, defined below
+static bool EndStepChannelerBounceLive(const GameState& s, int controller, int src_num, const DecisionProvider& prov);
+static int CreatureEtbInstances(const GameState& s, int controller)
+{
+    int n = 1;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != controller || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && (d->params.enter_trigger_doubler_mask & kEnterDoublerCreature) != 0) { ++n; }
+    }
+    return n;
+}
+// The free-turn LOCK CARVE-OUT for one flicker target: its removal ETB completes the lock (FreeTurns.h).
+static bool FlickerLockCarve(const GameState& s, int controller, const CardDefinition* d)
+{
+    if (d == nullptr || !FlickerLockCarveOn()) { return false; }
+    const bool bounce = d->params.etb_bounce_opp_creature, lde = d->params.etb_destroy_artifact_enchantment_land;
+    if (!bounce && !lde) { return false; }
+    const int n = CreatureEtbInstances(s, controller);
+    return freeturn::LockCompletedByRemoval(s, bounce ? n : 0, lde ? n : 0);
+}
+int DecisionProvider::FlickerTargetTier(const GameState& s, int controller, const Permanent& q) const
+{
+    const CardDefinition* d = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
+    const int t = FlickerStaticTier(q, d);
+    if (t > 1 && FlickerLockCarve(s, controller, d)) { return 1; }
+    // THE SLIME NO-TARGET TIER (MTG_FLICKER_SLIME_FOLD, Flicker perf 9; SpellEffects.h FlickerSlimeNoTargetKind). An
+    // Acidic Slime whose enter trigger has no OPPONENT target (it would hit our own land, or an own indestructible no-op)
+    // has no own-benefit enter: its blink only feeds an exile watcher one counter, like Birds -- so it takes Birds' tier
+    // (2, offered only when its exile pays and no tier-1 target is offered; the USER's tier rule, 2026-12-19: "prune less
+    // desirable options like Reflector Mage or Birds as flicker targets except when there is no other target and we want
+    // to enable something like Soulherder"). With an opponent target it stays a NORMAL target (USER: "let's keep it normal
+    // for the time being"): that is the value (lock progress) the ruling protects. Without this, a no-target Slime at tier
+    // 1 hid a Birds / Reflector Mage that gives the same counter and loses no land.
+    if (t == 1 && d != nullptr && d->blink_value_class == 2 && FlickerSlimeFoldOn())
+    {
+        bool watcher = false;
+        for (const Permanent& w : s.battlefield)
+        {
+            if (w.def_absent) { continue; }
+            const CardDefinition* wd = CardDatabase::Instance().LookupCached(w.card);
+            if (wd != nullptr && wd->enter_watcher) { watcher = true; break; }
+        }
+        if (!watcher && FlickerSlimeNoTargetKind(s, q, d, EndStepBlinkHasAttachments(s, q)) > 0) { return 2; }
+    }
+    return t;
+}
+// Does exiling `q` pay by itself (the tier-2 / tier-3 admission): an exile-payoff watcher other than `q` on our side.
+static bool FlickerExilePays(const GameState& s, int controller, const Permanent& q)
+{
+    if (!q.card.IsCreature()) { return false; }
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != controller || p.def_absent || p.card.m_number == q.card.m_number) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.creature_exiled_self_counters > 0) { return true; }
+    }
+    return false;
+}
+// The low-tier ADMISSION (a tier-2 / tier-3 target is offered, at the best admitted tier, when no tier-1 target is):
+// its exile pays (FlickerExilePays), or -- the USER's Reflector Mage ruling, 2026-12-19, verbatim: "we shouldn't hold
+// back on flickering Reflector Mage if there are no other good targets. It is small value, but better than something
+// with no value." -- it carries an opponent-creature bounce ETB and an opponent creature it can target is out
+// (MTG_FLICKER_MAGE_ADMIT, per-job heurarm, DEFAULT ON). Birds and Thassa still need a payoff.
+static bool FlickerLowAdmitted(const GameState& s, int controller, const Permanent& q)
+{
+    if (FlickerExilePays(s, controller, q)) { return true; }
+    if (q.def_absent || !heurarm::Flag(heurarm::FLICKER_MAGE_ADMIT, []{ static const bool e = EnvOn("MTG_FLICKER_MAGE_ADMIT", true); return e; }())) { return false; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+    if (d == nullptr || !d->params.etb_bounce_opp_creature) { return false; }
+    for (const Permanent& o : s.battlefield)
+    {
+        if (o.controller_index == controller || !(o.card.IsCreature() || o.is_animated)) { continue; }
+        if (SpellCanTargetPermanent(s, controller, o)) { return true; }
+    }
+    return false;
+}
+// THE TOKEN FOLD (Flicker perf 6, USER 2026-12-20 "We should also remove dominated cases"; sound, under
+// MTG_UNPRUNE=flickertier): a TOKEN target whose exile pays nothing (no exile-payoff watcher of ours other than it) is
+// dominated by not flickering it -- an exiled token ceases to exist (CR 111.7) and has no CardDefinition, so no enter
+// or leave behaviour of its own; the only modelled exile reader is creature_exiled_self_counters (Soulherder).
+static bool FlickerTokenPointless(const GameState& s, int controller, const Permanent& q)
+{ return q.is_token && heurarm::Flag(heurarm::FLICKER_TOKEN_FOLD, []{ static const bool e = EnvOn("MTG_FLICKER_TOKEN_FOLD", true); return e; }()) && !FlickerExilePays(s, controller, q); }
+void DecisionProvider::VenserPlus2Targets(const GameState& s, int controller, std::vector<const Permanent*>& reps) const
+{
+    if (reps.empty() || DecisionUnpruned(UnprunedGate::FlickerTier) || HumanPlayActive()) { return; }
+    reps.erase(std::remove_if(reps.begin(), reps.end(), [&](const Permanent* q)
+               { return FlickerTokenPointless(s, controller, *q); }), reps.end());
+    if (reps.size() <= 1) { return; }
+    std::vector<int> tier(reps.size(), 0);   // 0 = a noncreature: outside the creature tiers, always offered
+    std::vector<bool> adm(reps.size(), false);
+    int best = 99;
+    for (std::size_t i = 0; i < reps.size(); ++i)
+    {
+        const Permanent& q = *reps[i];
+        if (!q.card.IsCreature()) { continue; }
+        tier[i] = FlickerTargetTier(s, controller, q);
+        adm[i] = tier[i] == 1 || FlickerLowAdmitted(s, controller, q);
+        if (adm[i]) { best = std::min(best, tier[i]); }
+    }
+    std::size_t k = 0;
+    for (std::size_t i = 0; i < reps.size(); ++i)
+    { if (tier[i] <= 1 || (adm[i] && tier[i] == best)) { reps[k++] = reps[i]; } }
+    reps.resize(k);
+}
+// MTG_FLICKER_WATCHER_FIRST=1 (A/B selector for a proposed AMENDMENT, default OFF -- the USER's tier rule stands):
+// with a LATER end-step blink trigger still to resolve, a paying exile-payoff watcher target (a Soulherder, while
+// another one is on our side) is offered beside the tier-1 targets. The USER, 2026-12-19: "Of course if you have
+// multiple flickers that is where multiple even of the same type are relevant, since you can pick one and then the
+// other." Blinked FIRST, the watcher returns in time to count the later trigger's blink (Flicker 40-game gi 4: A blinks
+// the fresh Soulherder B, then B blinks Wall of Omens -- two exiles seen instead of one); blinked last it would lose
+// what the earlier blinks gave it, so only an earlier ordinal needs it.
+static bool FlickerWatcherFirstOn() { static const bool on = EnvOn("MTG_FLICKER_WATCHER_FIRST"); return on; }
+// THE TIER ORDER (MTG_FLICKER_TIER_ORDER, per-job heurarm, DEFAULT ON; Flicker perf 9). The USER, 2026-12-20, on the
+// end-step blink default order (deferral item 8, which was clean nontokens by MANA VALUE descending, then decline, then
+// the rest), verbatim: "It should be searched and then pruned as we have been working on." So the order -- the
+// in-window branch order and the beyond-horizon playout's front (a pin of -1 takes opts[0]) -- follows the same
+// dominance tiers the pruning uses: FlickerTargetTier ascending (1 normal; then the low tiers, which the prune admits
+// only when they pay), and within a tier by the kind of value the blink re-buys: an own-benefit enter / leave with no
+// mode (blink_value_class 0: a wall's draw, Thragtusk) first, then a modal enter (etb_choose_one: Aether Channeler,
+// whose draw mode is the wall's value and whose other modes are situational), then a land / artifact / enchantment
+// destroy (class 2: Acidic Slime), then everything else; battlefield order breaks ties. DECLINE keeps its place: after
+// every clean permanent, before tokens / permanents with counters or attachments (blinking those loses something).
+// ORDER ONLY: nothing is dropped, every option stays a searched rank, and no fold reads list positions (the multiset
+// fold and the Slime / low-value folds key on membership and the canonical okey).
+static void FlickerTierOrder(const GameState& s, int controller, std::vector<int>& opts, const DecisionProvider& dp)
+{
+    if (opts.size() <= 2
+        || !heurarm::Flag(heurarm::FLICKER_TIER_ORDER, []{ static const bool e = EnvOn("MTG_FLICKER_TIER_ORDER", true); return e; }()))
+    { return; }
+    // PERF 10 AMENDMENT CANDIDATES (A/B only, both DEFAULT OFF; the committed order above stays until the USER rules).
+    // Root cause of the measured regression (d5 b40 +0.150, d3 b20 +0.225, held-out d5 b20 +0.083 turns): the value-kind
+    // sub-order puts a draw wall ahead of (1) an Acidic Slime whose enter destroys an OPPONENT land -- the free-turn
+    // lock's progress (seed 9024 gi 23: the winning line blinks the Slime at T5 and locks; the tier arm's T2 search no
+    // longer sees it) -- and (2) Aether Channeler, whose Bird is clock (seed 9035 gi 34: the winning line makes Birds at
+    // T2 and blinks the Channeler at T3 / T4). The beyond-horizon playout takes opts[0], so it stopped making either.
+    // MV: within a tier, the engine's mana-value order (descending), which put Thragtusk, Slime and Channeler before
+    // the walls. LOCK: the sub-order with the lock-progress Slime first and the Channeler before the walls.
+    static const bool s_mv_env = EnvOn("MTG_FLICKER_TIER_MV"), s_lock_env = EnvOn("MTG_FLICKER_TIER_LOCK");
+    const bool by_mv = heurarm::Flag(heurarm::FLICKER_TIER_MV, s_mv_env);
+    const bool by_lock = !by_mv && heurarm::Flag(heurarm::FLICKER_TIER_LOCK, s_lock_env);
+    int opp_land = -1;   // lazily: does the opponent control a land (a Slime's lock-progress target)?
+    auto opp_has_land = [&]()
+    {
+        if (opp_land < 0)
+        {
+            opp_land = 0;
+            for (const Permanent& p : s.battlefield)
+            { if (p.controller_index != controller && p.card.IsLand()) { opp_land = 1; break; } }
+        }
+        return opp_land != 0;
+    };
+    struct K { int band; int tier; int sub; std::size_t pos; int num; };
+    std::vector<K> ks;
+    ks.reserve(opts.size());
+    for (std::size_t i = 0; i < opts.size(); ++i)
+    {
+        const int o = opts[i];
+        if (o == DecisionProvider::kEndStepBlinkDeclineOption) { ks.push_back(K{ 1, 0, 0, i, o }); continue; }
+        const Permanent* q = nullptr;
+        std::size_t bf = 0;
+        for (const Permanent& p : s.battlefield) { if (p.card.m_number == o) { q = &p; break; } ++bf; }
+        if (q == nullptr) { ks.push_back(K{ 0, 1, 3, i, o }); continue; }
+        const bool dirty = q->is_token || !q->counters.empty() || EndStepBlinkHasAttachments(s, *q);   // the engine's `clean`
+        const CardDefinition* d = q->def_absent ? nullptr : CardDatabase::Instance().LookupCached(q->card);
+        int sub = 3;
+        if (by_mv) { sub = -q->card.m_mana_cost.ManaValue(); }
+        else if (d != nullptr && q->card.IsCreature())
+        {
+            if (by_lock)
+            {
+                sub = 4;
+                if (d->blink_value_class == 0) { sub = d->params.etb_choose_one ? 1 : 2; }
+                else if (d->blink_value_class == 2) { sub = opp_has_land() ? 0 : 3; }
+            }
+            else if (d->blink_value_class == 0) { sub = d->params.etb_choose_one ? 1 : 0; }
+            else if (d->blink_value_class == 2) { sub = 2; }
+        }
+        ks.push_back(K{ dirty ? 2 : 0, dp.FlickerTargetTier(s, controller, *q), sub, bf, o });
+    }
+    std::stable_sort(ks.begin(), ks.end(), [](const K& a, const K& b)
+    {
+        if (a.band != b.band) { return a.band < b.band; }
+        if (a.tier != b.tier) { return a.tier < b.tier; }
+        if (a.sub != b.sub)   { return a.sub < b.sub; }
+        return a.pos < b.pos;
+    });
+    // Ties keep BATTLEFIELD order (`pos` is the battlefield index), not the engine's mana-value order.
+    for (std::size_t i = 0; i < ks.size(); ++i) { opts[i] = ks[i].num; }
+}
+
+void DecisionProvider::EndStepBlinkOptions(const GameState& s, int controller, int source_num,
+                                           std::vector<int>& opts, int later_triggers) const
+{
+    (void)source_num;
+    EndStepChannelerBirdDrop(s, controller, opts, later_triggers, *this);   // perf 8, its own flag and gate
+    FlickerTierOrder(s, controller, opts, *this);   // perf 9, USER item 8: ORDER only (filters below preserve it)
+    if (DecisionUnpruned(UnprunedGate::FlickerTier) || HumanPlayActive()) { return; }
+    std::vector<int> tier(opts.size(), 0);
+    std::vector<bool> pays(opts.size(), false), first(opts.size(), false);
+    const bool watcher_first = later_triggers > 0
+                            && (FlickerWatcherFirstOn() || heurarm::Flag(heurarm::FLICKER_ARM_H, []{ static const bool e = EnvOn("MTG_FLICKER_ARM_H", true); return e; }()));
+    int best = 99;
+    // THE PAYING-TOKEN DOMINANCE (MTG_FLICKER_LOWVALUE_FOLD, Flicker perf 7, sound, DEFAULT ON; USER 2026-12-20 "We
+    // should also remove dominated cases."): a TOKEN whose exile pays (an exile watcher's counter) ceases to exist, so
+    // its blink is "the counter, minus the token". A clean NONTOKEN creature whose blink is never worse than nothing --
+    // blink_value_class 0 (an own-benefit enter / leave: a wall's draw, Channeler's Bird or draw, Thragtusk) or 1 (none:
+    // Birds, Reflector Mage, Thassa) -- gives the same counter and keeps its body, so it dominates the token. Not class 2
+    // (Acidic Slime: a forced own target when the opponent has nothing to destroy) nor 3 (a watcher resets). When such a
+    // creature is a legal option here the tokens are dropped and the tiers are computed without them (a token's tier is
+    // 1 only because it has no CardDefinition; it no longer hides a paying Birds). The canonical multiset key puts a
+    // token after every card (EndStepBlinkOptions' tier digit '8'), so "creature first, token later" stays reachable.
+    bool token_dom = false;
+    if (heurarm::Flag(heurarm::FLICKER_LOWVALUE_FOLD, []{ static const bool e = EnvOn("MTG_FLICKER_LOWVALUE_FOLD", true); return e; }()))
+    {
+        bool tok = false, dom = false;
+        for (int o : opts)
+        {
+            if (o == kEndStepBlinkDeclineOption) { continue; }
+            for (const Permanent& p : s.battlefield)
+            {
+                if (p.card.m_number != o) { continue; }
+                if (p.is_token) { tok = true; break; }
+                if (p.def_absent || !p.card.IsCreature() || p.is_animated || !p.counters.empty()
+                    || EndStepBlinkHasAttachments(s, p)) { break; }
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+                if (d != nullptr && d->blink_value_class <= 1 && d->params.creature_exiled_self_counters == 0) { dom = true; }
+                break;
+            }
+        }
+        token_dom = tok && dom;
+    }
+    for (std::size_t i = 0; i < opts.size(); ++i)
+    {
+        if (opts[i] == kEndStepBlinkDeclineOption) { continue; }
+        const Permanent* q = nullptr;
+        for (const Permanent& p : s.battlefield) { if (p.card.m_number == opts[i]) { q = &p; break; } }
+        if (q == nullptr) { tier[i] = 1; best = 1; continue; }
+        if (FlickerTokenPointless(s, controller, *q)) { tier[i] = 99; continue; }   // THE TOKEN FOLD (above)
+        if (token_dom && q->is_token) { tier[i] = 99; continue; }   // THE PAYING-TOKEN DOMINANCE (below)
+        tier[i] = FlickerTargetTier(s, controller, *q);
+        pays[i] = tier[i] > 1 && FlickerLowAdmitted(s, controller, *q);
+        if (tier[i] == 1 || pays[i]) { best = std::min(best, tier[i]); }
+        if (watcher_first && pays[i] && !q->def_absent)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(q->card);
+            first[i] = d != nullptr && d->params.creature_exiled_self_counters > 0;
+        }
+    }
+    std::vector<int> kept;
+    for (std::size_t i = 0; i < opts.size(); ++i)
+    {
+        if (opts[i] == kEndStepBlinkDeclineOption || tier[i] == 1 || (tier[i] == best && pays[i]) || first[i])
+        { kept.push_back(opts[i]); }
+    }
+    if (!kept.empty()) { opts.swap(kept); }
+}
+
+bool DecisionProvider::EtbChooseOneBounceAdmits(const GameState& s, int controller, const Permanent& q) const
+{
+    if (DecisionUnpruned(UnprunedGate::ChannelerBounce)) { return true; }
+    // The free-turn LOCK CARVE-OUT (USER 2026-12-19: "And similarily that would be an exception to the bounce from
+    // Aether Channeler. However, I don't think we should enable this often."): an OPPONENT creature whose bounce
+    // completes the lock at the next check (freeturn::LockCompletedByRemoval, one creature per Channeler instance).
+    if (q.controller_index != controller && FlickerLockCarveOn() && (q.card.IsCreature() || q.is_animated)
+        && freeturn::LockCompletedByRemoval(s, CreatureEtbInstances(s, controller), 0))
+    { return true; }
+    // Our own nontoken permanent (a bounced token ceases to exist; the opponent's goes to ITS hand).
+    if (q.controller_index != controller || q.is_token || q.def_absent || q.card.IsLand()) { return false; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+    if (!EtbChooseOneBounceCandidate(d)) { return false; }
+    // Recastable IMMEDIATELY: sorcery timing (an end-step resolution -- a blink's or Venser's return -- cannot recast a
+    // creature without flash), a cast left under a restrictor, and the available mana pays its cost now.
+    if (t_endstep_choice_ctx != nullptr && !d->card.HasKeyword(Keyword::Flash)) { return false; }
+    if (s.casts_remaining_this_turn == 0) { return false; }
+    ManaPool pool = AvailableManaPool(s, nullptr);
+    if (!FloatLeftoverManaEnabled()) { pool.AddPool(s.floating_mana); }
+    return pool.CanPay(EffectiveSpellCost(*d, s, 1));
+}
+
+// THE CHANNELER BIRD CLOCK RESTRICTION (Flicker perf 8; the USER rulings are quoted at the declaration).
+static constexpr int kBirdClockCap = 10;
+bool DecisionProvider::EtbChooseTokenAdmits(const GameState& s, int controller, const CardDefinition& src, int birds_max,
+                                            int later_blinks, int life_slack, int power_slack) const
+{
+    if (!heurarm::Flag(heurarm::FLICKER_BIRD_CLOCK, []{ static const bool e = EnvOn("MTG_FLICKER_BIRD_CLOCK", true); return e; }()) || DecisionUnpruned(UnprunedGate::ChannelerBird)
+        || HumanPlayActive()) { return true; }
+    const int tp = src.params.etb_choose_token_power;
+    if (tp <= 0 || birds_max <= 0 || s.players.size() < 2) { return true; }   // nothing to judge: keep it
+    const int L = s.players[static_cast<std::size_t>(1 - controller)].life;
+    if (L <= 0) { return true; }
+    int P = 0, ctr = 0, watch = 0, ltb = 0;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != controller || !(q.card.IsCreature() || q.is_animated)) { continue; }
+        const CardDefinition* d = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
+        if (d != nullptr)
+        {
+            watch += std::max(0, d->params.creature_exiled_self_counters);
+            if (d->params.ltb_self_creates_tokens > 0)
+            { ltb = std::max(ltb, d->params.ltb_self_creates_tokens * std::max(0, d->params.ltb_token_power)); }
+        }
+        if (q.card.HasKeyword(Keyword::Defender) && !q.temp_attack_despite_defender) { continue; }
+        const int mult = CreatureHasDoubleStrike(q, s) ? 2 : 1;
+        P += std::max(0, CombatPowerOf(q, s)) * mult;
+        for (const Counter& c : q.counters) { if (c.type == Counter::Type::PlusOnePlusOne) { ctr += c.count * mult; } }
+    }
+    const int lo = later_blinks > 0 ? std::max(0, P - ctr) : P;
+    const int hi = P + later_blinks * (watch + ltb) + std::max(0, power_slack);
+    const int k = birds_max * tp;
+    for (int life = std::max(1, L - std::max(0, life_slack)); life <= L; ++life)
+    {
+        auto clock = [life](int x) { return x <= 0 ? kBirdClockCap + 1 : std::min(kBirdClockCap + 1, (life + x - 1) / x); };
+        for (int x = lo; x <= hi; ++x) { if (clock(x) != clock(x + k)) { return true; } }
+    }
+    return false;
+}
+void DecisionProvider::VenserPlus2ChannelerDrop(const GameState& s, int controller, std::vector<const Permanent*>& reps) const
+{
+    if (reps.size() < 2 || !heurarm::Flag(heurarm::FLICKER_BIRD_CLOCK, []{ static const bool e = EnvOn("MTG_FLICKER_BIRD_CLOCK", true); return e; }())
+        || !heurarm::Flag(heurarm::FLICKER_BIRD_CLOCK_VENSER, []{ static const bool e = EnvOn("MTG_FLICKER_BIRD_CLOCK_VENSER", true); return e; }()) || !ChannelerDrawFoldOn()
+        || DecisionUnpruned(UnprunedGate::ChannelerBird) || HumanPlayActive()) { return; }
+    int inst = -1, later = -1, P = -1, slack = 0;
+    std::vector<const Permanent*> kept;
+    for (const Permanent* q : reps)
+    {
+        bool drop = false;
+        const CardDefinition* d = (q->def_absent || q->is_token || !q->card.IsCreature()) ? nullptr
+                                : CardDatabase::Instance().LookupCached(q->card);
+        if (d != nullptr && d->params.etb_choose_one && d->params.etb_choose_draw > 0
+            && (d->params.etb_choose_token_power > 0 || d->params.etb_choose_token_toughness > 0)
+            && VenserExileDrawTwin(s, controller, *q) && !EndStepChannelerBounceLive(s, controller, q->card.m_number, *this))
+        {
+            if (inst < 0)
+            {
+                inst = CreatureEtbInstances(s, controller);
+                later = static_cast<int>(SnapshotEndStepBlinks(s).src.size());
+                P = 0;
+                for (const Permanent& c : s.battlefield)
+                {
+                    if (c.controller_index != controller) { continue; }
+                    if ((c.card.IsCreature() || c.is_animated) && !(c.card.HasKeyword(Keyword::Defender) && !c.temp_attack_despite_defender))
+                    { P += std::max(0, CombatPowerOf(c, s)) * (CreatureHasDoubleStrike(c, s) ? 2 : 1); }
+                    else if (!c.card.IsCreature() && !c.is_animated && !c.def_absent)
+                    {   // a God below devotion may become a creature this turn
+                        const CardDefinition* cd = CardDatabase::Instance().LookupCached(c.card);
+                        if (cd != nullptr && cd->params.creature_requires_devotion > 0) { slack += std::max(0, c.card.m_power.value_or(0)); }
+                    }
+                }
+                for (const Card& h : s.players[static_cast<std::size_t>(controller)].hand)
+                { if (h.IsCreature()) { slack += std::max(0, h.m_power.value_or(0)); } }
+            }
+            // later + 1 for the gains: the +2's own exile feeds the exile watchers too (Soulherder's counter).
+            drop = !EtbChooseTokenAdmits(s, controller, *d, inst * (1 + later), later + 1, P, slack);
+        }
+        if (!drop) { kept.push_back(q); }
+    }
+    if (!kept.empty() && kept.size() != reps.size()) { reps.swap(kept); }
+}
+// Is a Channeler bounce admissible at an END-STEP resolution, whatever the context (the enumeration walks options
+// with no end-step context set, so this must not read t_endstep_choice_ctx): the unprune, the lock carve-out (an
+// opponent creature whose removal completes the lock), or an own LTB-payoff permanent with FLASH (recastable at the
+// end step; optimistic, no mana test -- keeping the Channeler is the safe side).
+static bool EndStepChannelerBounceLive(const GameState& s, int controller, int src_num, const DecisionProvider& prov)
+{
+    if (DecisionUnpruned(UnprunedGate::ChannelerBounce)) { return true; }
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.card.m_number == src_num || q.card.IsLand() || !SpellCanTargetPermanent(s, controller, q)) { continue; }
+        if (q.controller_index != controller)
+        {
+            if (FlickerLockCarveOn() && (q.card.IsCreature() || q.is_animated)
+                && freeturn::LockCompletedByRemoval(s, CreatureEtbInstances(s, controller), 0)) { return true; }
+            continue;
+        }
+        if (q.is_token || q.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d != nullptr && prov.EtbChooseOneBounceCandidate(d) && d->card.HasKeyword(Keyword::Flash)) { return true; }
+    }
+    return false;
+}
+// THE BIRD-USELESS CHANNELER TARGET DROP (same flag and gate). At an end-step blink whose list also offers a clean draw
+// wall (EndStepBlinkDrawTwin: the Channeler's draw mode is folded under the wall there, MTG_FLICKER_CHANNELER_DRAW_FOLD),
+// a Channeler whose Bird cannot move the visible clock (EtbChooseTokenAdmits, for every Bird this step could still make)
+// and whose bounce is not admissible can at best produce "draw" (or all-draw under a doubler) or a Bird the restriction
+// rules out -- the wall's blink gives the same exile counter plus the same card, so the wall dominates and the Channeler
+// is not offered. A later ordinal, once the wall is used, still offers the Channeler (its draw is not folded there).
+static void EndStepChannelerBirdDrop(const GameState& s, int controller, std::vector<int>& opts, int later_triggers,
+                                     const DecisionProvider& prov)
+{
+    if (opts.size() < 3 || !heurarm::Flag(heurarm::FLICKER_BIRD_CLOCK, []{ static const bool e = EnvOn("MTG_FLICKER_BIRD_CLOCK", true); return e; }()) || !ChannelerDrawFoldOn()
+        || DecisionUnpruned(UnprunedGate::ChannelerBird) || HumanPlayActive()) { return; }
+    int inst = -1;
+    std::vector<int> drop;
+    for (int o : opts)
+    {
+        if (o == DecisionProvider::kEndStepBlinkDeclineOption) { continue; }
+        const Permanent* q = nullptr;
+        for (const Permanent& p : s.battlefield) { if (p.card.m_number == o) { q = &p; break; } }
+        if (q == nullptr || q->def_absent || !q->card.IsCreature()) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q->card);
+        if (d == nullptr || !d->params.etb_choose_one || d->params.etb_choose_draw <= 0
+            || !(d->params.etb_choose_token_power > 0 || d->params.etb_choose_token_toughness > 0)) { continue; }
+        if (!EndStepBlinkDrawTwin(s, opts, o)) { continue; }
+        if (EndStepChannelerBounceLive(s, controller, o, prov)) { continue; }
+        if (inst < 0) { inst = CreatureEtbInstances(s, controller); }
+        // later_blinks + 1: THIS blink's own exile also feeds the exile watchers (a Soulherder's counter lands before the
+        // returning Channeler chooses), so P must be widened for it too (perf 8 root cause, gi 37 at d8 b0).
+        if (prov.EtbChooseTokenAdmits(s, controller, *d, inst * (1 + std::max(0, later_triggers)), later_triggers + 1)) { continue; }
+        drop.push_back(o);
+    }
+    if (drop.empty()) { return; }
+    std::vector<int> kept;
+    for (int o : opts) { if (std::find(drop.begin(), drop.end(), o) == drop.end()) { kept.push_back(o); } }
+    opts.swap(kept);
 }
 
 bool BeastsProvider::RestrictedSecondMainLive(const GameState& s) const
@@ -14809,6 +15433,11 @@ static bool ExaltedAwareShouldAttack(const GameState& s, const Permanent& p)
     // to avoid recursion; the pick is deterministic -- lowest battlefield index -- so all three combat
     // sites agree on which lone dork attacks.)
     const int active = s.active_player_index;
+    // No Exalted on our side: the answer is "hold" whatever the scan below finds (every exit of it is false, and
+    // the lone-swing return needs Exalted), so decide it before the scan. The scan reads only (AttackPowerOf,
+    // AttackHasNonPowerValue, CanAttackFull are const readers), so skipping it changes no state and no answer --
+    // a pure speedup (Flicker perf 13: a 0-power attacker paid a whole-board AttackPowerOf scan per declaration).
+    if (CountExalted(s.battlefield, active) <= 0) { return false; }   // pointless swing, no Exalted to earn
     const int n      = static_cast<int>(s.battlefield.size());
     int lone_idx = -1, p_idx = -1;
     const HasteSources hs = GatherHasteSources(s.battlefield, active);   // once, not per q
@@ -14821,7 +15450,6 @@ static bool ExaltedAwareShouldAttack(const GameState& s, const Permanent& p)
         if (AttackPowerOf(s, q) > 0 || AttackHasNonPowerValue(s, q)) { return false; }  // real attacker exists -> hold p
         if (lone_idx < 0) { lone_idx = i; }
     }
-    if (CountExalted(s.battlefield, active) <= 0) { return false; }   // pointless swing, no Exalted to earn
     return (p_idx == lone_idx);
 }
 
@@ -20875,6 +21503,656 @@ double AntiLifegainProvider::NcLandDropTempoBonus(const GameState& s, int contro
     return 1.0;
 }
 
+// ---- FlickerProvider: THE FLICKER FETCH RANKING (USER ruling 2026-12-21; ledger "Flicker fetch ranking (USER)") ----
+// USER, verbatim: "I assume that yes we do want the generic base and with its own fetch ranking. The ranking shouldn't
+// be too difficult as you can just prioritize fetching shocks (or Spara's Headquarters if no mana is needed this turn)
+// and getting the first Green White Blue in that priority order and then the second green white blue. Naturally what
+// you fetch should depend on need for this turn and lands you have in hand."
+//
+// THE TARGETS on this list (cards.json): Windswept Heath (Forest/Plains) and Misty Rainforest (Forest/Island) reach
+// Temple Garden (G/W shock), Breeding Pool (G/U shock), Spara's Headquarters (G/W/U, enters tapped), Forest, and
+// Plains (Heath) / Island (Misty). Sunpetal Grove, Hinterland Harbor and Azorius Chancery carry no basic land type.
+//
+// NEED THIS TURN (ReadFlickerFetchCtx). Let M = the mana our permanents can make NOW (untapped lands and mana rocks,
+// an untapped mana creature that can tap now, a Karoo counting its produces_amount, floating mana) -- the fetched
+// land excluded: it is what is being decided. The fetched land's untapped mana is NEEDED this turn iff any of:
+//   (N1) one more mana raises how much of the hand can be cast this turn: the largest total mana value of a set of
+//        nonland hand cards that fits in M+1 exceeds the largest that fits in M (colour-blind subset sum);
+//   (N2) a nonland hand card that fits in M by mana value cannot be paid by the COLOURS of the current untapped
+//        sources but can with one more G/W/U source (pip matching, one source per mana);
+//   (N3) the hand holds a card that can put a card into the hand before the turn's last main phase ends (NOT
+//        hold_cast_audited: the walls, Aether Channeler) and fits in M+1 -- the card it draws may want the mana.
+// A cost the hand cannot reach even with M+1 is not "need". (N3) is seed 9001 gi 1's T3: Wall of Blossoms, cast first,
+// draws Birds of Paradise, and the untapped land's mana casts it (the generic order fetched the tapped triome there).
+//
+// THE ORDER (each key higher first; a total order -- ties end on the NAME, never library order):
+//   (1) NOT needed: a land that enters tapped and makes all three of G/W/U (Spara's Headquarters) first -- it pays
+//       nothing this turn either way and covers every colour from the next. NEEDED: an untapped land first.
+//   (2) NEEDED: it adds a matched pip to the castable hand's colour demand (the generic pip state, ReadFetchPipState).
+//   (3) a shock (etb_pay_life_to_untap) over any other land, after immediate castability.
+//   (4) COLOUR SLOTS in the USER's order: the first Green, White, Blue source, then the second Green, White, Blue. A
+//       colour's sources = our lands on the battlefield + the non-fetch lands in hand (the drops still to come). A
+//       fetch in hand counts as nothing (its colour is not chosen yet); Birds of Paradise is not a land and is not
+//       counted. A candidate fills slot (C, k) when it makes C and exactly k-1 sources of C exist; candidates compare
+//       lexicographically over the slots G1 W1 U1 G2 W2 U2.
+//   (5) the name.
+// ONE target is searched (FetchSearchCandidates top-1; OnPlayFetchWidth 1 at the land drop; the battlefield pick width
+// 1, through the shared provider-ranked pick list), and the playout and every greedy consumer take the same top. The
+// per-line pip rank (FetchLineRankEnabled) is off. A provider ORDER + RESTRICT of the fetch target menu, nothing in the
+// engine: MTG_UNPRUNED=fetch and human play see every legal target. MTG_FLICKER_FETCH_RANK=0 (per-job heurarm) = the
+// DeckProvider fetch hooks (with MTG_FETCH_RANK_PIPS=1, the A/B's arm G).
+static bool FlickerFetchRankOn()
+{
+    static const bool on = EnvOn("MTG_FLICKER_FETCH_RANK", true);   // DEFAULT ON; =0 -> DeckProvider's fetch hooks
+    return heurarm::Flag(heurarm::FLICKER_FETCH_RANK, on);
+}
+
+namespace
+{
+constexpr unsigned kFlickerW = 1u << static_cast<int>(Color::White);
+constexpr unsigned kFlickerU = 1u << static_cast<int>(Color::Blue);
+constexpr unsigned kFlickerG = 1u << static_cast<int>(Color::Green);
+constexpr unsigned kFlickerGWU = kFlickerG | kFlickerW | kFlickerU;
+
+unsigned FlickerColourMask(const std::vector<Color>& prod)
+{
+    unsigned m = 0;
+    for (Color c : prod) { const int ci = static_cast<int>(c); if (ci >= 0 && ci < 5) { m |= 1u << ci; } }
+    return m;
+}
+
+// Can `src` (one colour mask per mana) pay the coloured `pips`? Kuhn matching, pip -> source.
+bool FlickerPipsPayable(const std::vector<unsigned>& src, const std::vector<int>& pips)
+{
+    if (pips.size() > src.size()) { return false; }
+    std::vector<int> owner(src.size(), -1);   // source -> pip
+    std::vector<char> seen;
+    std::function<bool(int)> augment = [&](int p) -> bool
+    {
+        for (std::size_t u = 0; u < src.size(); ++u)
+        {
+            if (seen[u] || !((src[u] >> pips[static_cast<std::size_t>(p)]) & 1u)) { continue; }
+            seen[u] = 1;
+            if (owner[u] < 0 || augment(owner[u])) { owner[u] = p; return true; }
+        }
+        return false;
+    };
+    for (std::size_t p = 0; p < pips.size(); ++p)
+    { seen.assign(src.size(), 0); if (!augment(static_cast<int>(p))) { return false; } }
+    return true;
+}
+
+struct FlickerFetchCtx
+{
+    bool          need = false;
+    int           have[5] = { 0, 0, 0, 0, 0 };   // colour sources per WUBRG index: lands on the battlefield + in hand
+    FetchPipState pips;
+};
+
+FlickerFetchCtx ReadFlickerFetchCtx(const GameState& s, int me)
+{
+    FlickerFetchCtx cx;
+    std::vector<unsigned> src;   // one entry per mana the board can make now
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        const unsigned m = FlickerColourMask(EffectiveProducesFor(s, me, *d, &p));
+        if (m == 0) { continue; }   // a fetchland on the battlefield makes no mana
+        if (p.card.IsLand()) { for (int i = 0; i < 5; ++i) { cx.have[i] += (m >> i) & 1u; } }
+        if (p.tapped) { continue; }
+        if (!p.card.IsLand() && p.card.IsCreature() && !CanTapNow(p, s.battlefield)) { continue; }
+        const int amt = std::max(1, d->params.produces_amount);
+        for (int k = 0; k < amt; ++k) { src.push_back(m); }
+    }
+    const int floating = s.floating_mana.Total();
+    for (int k = 0; k < floating; ++k) { src.push_back(0x1Fu); }
+    const int M = static_cast<int>(src.size());
+    std::uint64_t reach = 1;   // subset sums of nonland mana values (bit v = a set of total v), capped at 63
+    std::vector<unsigned> src_plus = src;
+    src_plus.push_back(kFlickerGWU);
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    for (const Card& c : pl.hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { continue; }
+        if (d->card.IsLand())
+        {
+            if (d->params.fetch_land_types.empty())
+            {
+                const unsigned m = FlickerColourMask(d->params.produces);
+                for (int i = 0; i < 5; ++i) { cx.have[i] += (m >> i) & 1u; }
+            }
+            continue;
+        }
+        const ManaCost& mc = d->card.m_mana_cost;
+        const int mv = mc.ManaValue();
+        if (mv < 64) { reach |= reach << mv; }
+        if (mv <= M + 1 && !d->hold_cast_audited) { cx.need = true; }                     // (N3)
+        if (!cx.need && mv <= M)
+        {
+            std::vector<int> pips;
+            const int n[5] = { mc.white, mc.blue, mc.black, mc.red, mc.green };
+            for (int i = 0; i < 5; ++i) { for (int k = 0; k < std::min(n[i], 7); ++k) { pips.push_back(i); } }
+            if (!FlickerPipsPayable(src, pips) && FlickerPipsPayable(src_plus, pips)) { cx.need = true; }   // (N2)
+        }
+    }
+    if (!cx.need && M + 1 < 64)
+    {
+        // (N1): the largest reachable subset sum <= M+1 vs <= M; differs iff the sum M+1 itself is reachable.
+        cx.need = ((reach >> (M + 1)) & 1u) != 0;
+    }
+    if (cx.need) { cx.pips = ReadFetchPipState(s, me); }
+    return cx;
+}
+
+struct FlickerFetchKey
+{
+    int tier = 0, gain = 0, slots = 0, shock = 0;
+};
+FlickerFetchKey FlickerFetchKeyOf(const FlickerFetchCtx& cx, const std::string& name)
+{
+    FlickerFetchKey k;
+    const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+    if (d == nullptr) { return k; }
+    const unsigned m = FlickerColourMask(d->params.produces);
+    const bool tapped = d->params.enters_tapped;
+    if (cx.need) { k.tier = tapped ? 0 : 1; }                                               // (1)
+    else         { k.tier = (tapped && (m & kFlickerGWU) == kFlickerGWU) ? 1 : 0; }
+    if (cx.need) { k.gain = FetchPipKey(cx.pips, std::vector<std::string>{ name }).gain; }  // (2)
+    static const int kOrder[3] = { static_cast<int>(Color::Green), static_cast<int>(Color::White),
+                                   static_cast<int>(Color::Blue) };
+    int bit = 5;
+    for (int nth = 0; nth < 2; ++nth)                                                       // (4)
+    {
+        for (int ci : kOrder)
+        {
+            if (((m >> ci) & 1u) && cx.have[ci] == nth) { k.slots |= 1 << bit; }
+            --bit;
+        }
+    }
+    k.shock = d->params.etb_pay_life_to_untap > 0 ? 1 : 0;                                   // (3)
+    return k;
+}
+
+void FlickerFetchOrder(const GameState& s, int me, std::vector<std::string>& names)
+{
+    if (names.size() < 2) { return; }
+    const FlickerFetchCtx cx = ReadFlickerFetchCtx(s, me);
+    std::vector<FlickerFetchKey> key(names.size());
+    for (std::size_t i = 0; i < names.size(); ++i) { key[i] = FlickerFetchKeyOf(cx, names[i]); }
+    std::vector<std::size_t> order(names.size());
+    for (std::size_t i = 0; i < order.size(); ++i) { order[i] = i; }
+    std::sort(order.begin(), order.end(), [&](std::size_t x, std::size_t y)
+    {
+        const FlickerFetchKey& a = key[x];
+        const FlickerFetchKey& b = key[y];
+        if (a.tier != b.tier)   { return a.tier > b.tier; }
+        if (a.gain != b.gain)   { return a.gain > b.gain; }
+        if (a.shock != b.shock) { return a.shock > b.shock; }
+        if (a.slots != b.slots) { return a.slots > b.slots; }
+        return names[x] < names[y];                                                         // (5)
+    });
+    std::vector<std::string> out;
+    out.reserve(names.size());
+    for (std::size_t i : order) { out.push_back(std::move(names[i])); }
+    names = std::move(out);
+}
+
+// THE FETCH-TARGET INVARIANCE TEST of the held-drop cast fold (MTG_FLICKER_HOLD_FETCH_FOLD; FlickerHoldLandFoldArmed).
+// TRUE certifies that a fetch with `fetch_pp`, cracked at ANY point of this turn before another land is played, takes
+// the SAME top target under FlickerFetchOrder, whatever the hand and the untapped mana are by then. The order reads the
+// state only through ReadFlickerFetchCtx: `have` (our lands on the battlefield + the non-fetch lands in hand -- fixed
+// until the turn's one drop is spent, since nothing in the fold's states puts a card into a hand), `need` and the pip
+// state (which DO move once X is cast and paid). So the top is invariant when it is the top under BOTH values of need
+// and under EVERY pip state:
+//   * every legal target enters untapped (a tapped target, Spara's Headquarters, is first when not needed and last
+//     when needed -- the tier flips);
+//   * T0 = the top by (shock, colour slots, name) -- the whole order when not needed (tier and gain are 0 for all);
+//   * T0 makes every colour any other target makes: the pip gain is monotone in the colour mask, so T0's gain is the
+//     maximum under every pip state, and among the maximal-gain targets T0 still wins on (shock, slots, name).
+// One legal target (or none) is trivially invariant.
+bool FlickerFetchTopInvariant(const GameState& s, int me, const CardParams& fetch_pp)
+{
+    std::vector<std::string> names = AllLegalFetchTargets(s, me, fetch_pp);
+    if (names.size() < 2) { return true; }
+    FlickerFetchCtx cx = ReadFlickerFetchCtx(s, me);
+    cx.need = false;
+    std::size_t top = 0;
+    FlickerFetchKey best;
+    for (std::size_t i = 0; i < names.size(); ++i)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(names[i]);
+        if (d == nullptr || d->params.enters_tapped) { return false; }
+        const FlickerFetchKey k = FlickerFetchKeyOf(cx, names[i]);
+        const bool better = i == 0 || k.shock > best.shock || (k.shock == best.shock && k.slots > best.slots)
+            || (k.shock == best.shock && k.slots == best.slots && names[i] < names[top]);
+        if (better) { best = k; top = i; }
+    }
+    const unsigned top_mask = FlickerColourMask(CardDatabase::Instance().Lookup(names[top])->params.produces);
+    for (const std::string& nm : names)
+    {
+        const unsigned m = FlickerColourMask(CardDatabase::Instance().Lookup(nm)->params.produces);
+        if ((m & ~top_mask) != 0) { return false; }
+    }
+    return true;
+}
+}   // namespace
+
+// Test hook (test/unit/test_flicker_fetch_rank.cpp): the need predicate the ranking read.
+bool FlickerFetchNeedForTest(const GameState& s, int controller) { return ReadFlickerFetchCtx(s, controller).need; }
+bool FlickerFetchTopInvariantForTest(const GameState& s, int controller, const CardParams& fetch_pp)
+{ return FlickerFetchTopInvariant(s, controller, fetch_pp); }
+
+// Can this END-STEP blink target be exiled and returned with NO drawback (the USER's decline prune, 2026-12-28, in
+// FlickerProvider::EndStepBlinkOptions below)? A clean nontoken creature of ours whose every parameter key is a reviewed
+// enter / leave behaviour (blink_fungible_sig != 0, CardDatabase.cpp BlinkFungibleFromJson). NOT drawback-free: a token
+// (exiled, it ceases to exist, CR 111.7), a permanent with counters or attachments (lost on the zone change, CR 400.7),
+// an animated permanent, a noncreature, an unreviewed card, and an Acidic Slime whose mandatory enter trigger (CR 603.3d)
+// would have to destroy one of OUR permanents: fewer opponent targets than its trigger instances while an own
+// destroyable artifact / enchantment / land is out (an own indestructible pick is a no-op, not a loss).
+static bool FlickerBlinkNoDrawback(const GameState& s, int controller, const Permanent& q)
+{
+    if (q.controller_index != controller || q.def_absent || q.is_token || q.is_animated || !q.counters.empty()
+        || !q.card.IsCreature() || EndStepBlinkHasAttachments(s, q)) { return false; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+    if (d == nullptr || d->blink_fungible_sig == 0) { return false; }
+    if (!d->params.etb_destroy_artifact_enchantment_land) { return true; }
+    int opp = 0, own = 0;
+    for (const Permanent& o : s.battlefield)
+    {
+        if (o.card.m_number == q.card.m_number || !EtbDestroyTargetLegal(o, d->params)) { continue; }
+        if (o.controller_index != controller) { ++opp; }
+        else if (!o.HasKeyword(Keyword::Indestructible)) { ++own; }
+    }
+    return own == 0 || opp >= std::max(1, EnterTriggerCount(s, controller, q));
+}
+
+// The USER's situational end-step blink choice (2026-12-21). Work from the normal legal/tier-filtered
+// list: this only chooses which valuable targets to search and which one a horizon rollout tries first.
+// A Slime is close to the lock when its enter-trigger volleys can clear the visible opposing
+// lands and either no opposing creature remains or one can be bounced from our hand next turn.
+// A known land in the opponent's hand does not erase that progress. A draw wall is needed when
+// our hand lacks either a land drop or a spell affordable with the next land drop.
+// DEFAULT ON (2026-12-27): it implements the USER's item-8 ruling, and a USER rule defaults on; validated
+// as a play change by a held-out A/B (MTG_FLICKER_SITUATIONAL_BLINK=0 restores the tier-filtered list).
+// HeuristicArm.h's slot comment still names amendments (a)(b)(c); since 2026-12-28 (a) and (b) are replaced by the
+// decline prune below. It is left stale only to avoid a full rebuild.
+void FlickerProvider::EndStepBlinkOptions(const GameState& s, int c, int source_num,
+                                          std::vector<int>& opts, int later_triggers) const
+{
+    DeckProvider::EndStepBlinkOptions(s, c, source_num, opts, later_triggers);
+    if (opts.size() < 2 || DecisionUnpruned(UnprunedGate::FlickerTier) || HumanPlayActive()
+        || !heurarm::Flag(heurarm::FLICKER_SITUATIONAL_BLINK,
+                         []{ static const bool e = EnvOn("MTG_FLICKER_SITUATIONAL_BLINK", true); return e; }())) { return; }
+
+    bool has_thragtusk = false, land_in_hand = false, affordable_spell = false;
+    std::vector<unsigned> sources;
+    auto colour_mask = [](const std::vector<Color>& produces)
+    {
+        unsigned mask = 0;
+        for (Color colour : produces)
+        {
+            const int ci = static_cast<int>(colour);
+            if (ci >= 0 && ci < 5) { mask |= 1u << ci; }
+        }
+        return mask;
+    };
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != c) { continue; }
+        has_thragtusk |= p.card.m_name == "Thragtusk";
+        if (!p.card.IsLand() || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || d->params.produces.empty()) { continue; }
+        const unsigned mask = colour_mask(EffectiveProducesFor(s, c, *d, &p));
+        for (int n = 0; n < std::max(1, d->params.produces_amount); ++n) { sources.push_back(mask); }
+    }
+    const auto& hand = s.players[static_cast<std::size_t>(c)].hand;
+    for (const Card& card : hand) { land_in_hand |= card.IsLand(); }
+    auto can_pay_colours = [](const std::vector<unsigned>& src, const ManaCost& cost)
+    {
+        const int need[5] = { cost.white, cost.blue, cost.black, cost.red, cost.green };
+        std::vector<int> pips;
+        for (int colour = 0; colour < 5; ++colour)
+        { for (int n = 0; n < need[colour]; ++n) { pips.push_back(colour); } }
+        if (pips.size() > src.size()) { return false; }
+        std::vector<int> owner(src.size(), -1);
+        std::function<bool(int, std::vector<char>&)> match = [&](int pip, std::vector<char>& seen)
+        {
+            for (std::size_t i = 0; i < src.size(); ++i)
+            {
+                if (seen[i] || ((src[i] >> pips[static_cast<std::size_t>(pip)]) & 1u) == 0) { continue; }
+                seen[i] = 1;
+                if (owner[i] < 0 || match(owner[i], seen)) { owner[i] = pip; return true; }
+            }
+            return false;
+        };
+        for (std::size_t i = 0; i < pips.size(); ++i)
+        {
+            std::vector<char> seen(src.size(), 0);
+            if (!match(static_cast<int>(i), seen)) { return false; }
+        }
+        return true;
+    };
+    // A land in hand can supply the next drop. A fetch with no fixed mana remains uncertain here;
+    // treating that hand as needing a card keeps the draw option available.
+    for (const Card& land : hand)
+    {
+        if (!land.IsLand()) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(land);
+        if (d == nullptr || d->params.produces.empty()) { continue; }
+        std::vector<unsigned> with_drop = sources;
+        for (int n = 0; n < std::max(1, d->params.produces_amount); ++n)
+        { with_drop.push_back(colour_mask(d->params.produces)); }
+        for (const Card& spell : hand)
+        {
+            if (spell.IsLand() || spell.m_mana_cost.ManaValue() > static_cast<int>(with_drop.size())) { continue; }
+            if (can_pay_colours(with_drop, spell.m_mana_cost)) { affordable_spell = true; break; }
+        }
+        if (affordable_spell) { break; }
+    }
+    const bool need_cards = !land_in_hand || !affordable_spell;
+    const int instances = CreatureEtbInstances(s, c);
+    // This is a proximity test for offering a searched blink, not a certificate that the lock
+    // already holds. The opponent may have a land in hand and still be close enough for Slime
+    // to matter. In seed 9008, two Plains are stripped while a 4/4 remains to bounce next turn.
+    int opposing_lands = 0, opposing_creatures = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index == c) { continue; }
+        opposing_lands += p.card.IsLand();
+        opposing_creatures += p.card.IsCreature() || p.is_animated;
+    }
+    // The bounce can also come from a Reflector Mage / Aether Channeler already on OUR battlefield: this is an
+    // end-step blink decision, so a blinker is out and re-triggers its enter at a later end step (AMENDMENT (c),
+    // 2026-12-27: seed 98155 gi 54 d3 b10 -- Slime blinked at T5's end step strips a land, a cast Slime the second,
+    // Soulherder blinks the battlefield Channeler at T6's end step to bounce the last creature: the lock and a free
+    // turn, T6; with only the hand counted the Slime was dropped as far from the lock, T7 even at d8 b0).
+    bool bounce_followup = false;
+    if (opposing_creatures == 1)
+    {
+        for (const Card& card : s.players[static_cast<std::size_t>(c)].hand)
+        {
+            if (card.m_name == "Reflector Mage" || card.m_name == "Aether Channeler")
+            { bounce_followup = true; break; }
+        }
+        for (const Permanent& p : s.battlefield)
+        {
+            if (bounce_followup) { break; }
+            if (p.controller_index == c && (p.card.m_name == "Reflector Mage" || p.card.m_name == "Aether Channeler"))
+            { bounce_followup = true; }
+        }
+    }
+    const bool near_lock = freeturn::RuleArmed(s) && s.opponent_plays_lands
+        && opposing_lands > 0 && opposing_lands <= 2 * instances
+        && (opposing_creatures == 0 || (opposing_creatures == 1 && bounce_followup));
+
+    // THE DECLINE PRUNE (USER 2026-12-28, verbatim): "Most of the time we should prune "Don't Blink", particularly if
+    // we are careful to avoid doing this before combat. If it is after combat why would we prune it? c) seems okay, but
+    // (a) and (b) are mostly addressed just by pruning "don't blink". Note that there may be a few corner-case
+    // exceptions including having no target to blink, but as long as we do indeed bliink after the attack phase there
+    // is no drawback to doiing so." This is the END-STEP blink (after combat; the returned creature can act on our next
+    // turn), so DECLINE is dropped whenever a drawback-free target (FlickerBlinkNoDrawback) is offered. Decline stays
+    // only in the corner cases: no target, or every offered target has a real drawback (a token, counters, an
+    // attachment, a Slime that must hit our own permanent). The USER's named classes still restrict and order the
+    // targets (Thragtusk first; the Slime only near the lock; draws only when needed; the Channeler by need / clock);
+    // when those drops leave NO drawback-free target while one is legal, the dropped drawback-free targets come back in
+    // the BASE order instead of declining ("no drawback" to blinking). This replaces the 2026-12-27 amendments (a)
+    // (decline's rank among the unnamed targets) and (b) (one paying target kept beside decline); (c) stays above.
+    // Unnamed options keep the base order (FlickerTierOrder: clean targets, decline, dirty ones) behind the named ranks.
+    struct Choice { int option; int rank; bool drop; bool clean; };
+    std::vector<Choice> choices;
+    choices.reserve(opts.size());
+    for (int option : opts)
+    {
+        int rank = 3;
+        bool drop = false, clean = false;
+        if (option != kEndStepBlinkDeclineOption)
+        {
+            const Permanent* q = nullptr;
+            for (const Permanent& p : s.battlefield) { if (p.card.m_number == option) { q = &p; break; } }
+            if (q != nullptr) { clean = FlickerBlinkNoDrawback(s, c, *q); }
+            if (q != nullptr && !q->def_absent && !q->is_token && q->card.IsCreature())
+            {
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(q->card);
+                if (q->card.m_name == "Thragtusk") { rank = 0; }
+                else if (q->card.m_name == "Acidic Slime")
+                {
+                    rank = 1;
+                    drop = !near_lock;
+                }
+                else if (d != nullptr && d->params.etb_self_draw > 0)
+                { rank = 2; drop = !need_cards; }
+                else if (q->card.m_name == "Aether Channeler" && d != nullptr)
+                {
+                    rank = 2;
+                    const bool draw_needed = need_cards && d->params.etb_choose_draw > 0;
+                    const bool bird_moves_clock = !has_thragtusk && EtbChooseTokenAdmits(s, c, *d,
+                                    instances * (1 + std::max(0, later_triggers)), later_triggers + 1);
+                    const bool bounce_live = EndStepChannelerBounceLive(s, c, q->card.m_number, *this);
+                    drop = !draw_needed && !bird_moves_clock && !bounce_live;
+                }
+            }
+        }
+        choices.push_back({option, rank, drop, clean});
+    }
+    const std::vector<Choice> base = choices;
+    std::stable_sort(choices.begin(), choices.end(), [](const Choice& a, const Choice& b)
+    { return a.rank < b.rank; });
+    bool kept_clean = false, any_clean = false;
+    for (const Choice& ch : choices)
+    {
+        if (ch.option == kEndStepBlinkDeclineOption || !ch.clean) { continue; }
+        any_clean = true;
+        kept_clean |= !ch.drop;
+    }
+    opts.clear();
+    if (kept_clean)
+    {
+        for (const Choice& ch : choices)
+        { if (!ch.drop && ch.option != kEndStepBlinkDeclineOption) { opts.push_back(ch.option); } }
+        return;
+    }
+    if (any_clean)   // every drawback-free target was dropped: they come back in the base order, decline does not
+    {
+        for (const Choice& ch : base)
+        { if (ch.option != kEndStepBlinkDeclineOption && (ch.clean || !ch.drop)) { opts.push_back(ch.option); } }
+        return;
+    }
+    for (const Choice& ch : choices) { if (!ch.drop) { opts.push_back(ch.option); } }   // decline kept (corner case)
+}
+
+std::vector<std::string> FlickerProvider::FetchCandidates(const GameState& s, int c, const CardParams& pp) const
+{
+    if (!FlickerFetchRankOn()) { return DeckProvider::FetchCandidates(s, c, pp); }
+    std::vector<std::string> all = AllLegalFetchTargets(s, c, pp);
+    FlickerFetchOrder(s, c, all);
+    return all;
+}
+std::vector<std::string> FlickerProvider::FetchSearchCandidates(const GameState& s, int c, const CardParams& pp,
+                                                                const std::vector<std::string>& ranked) const
+{
+    if (!FlickerFetchRankOn()) { return DeckProvider::FetchSearchCandidates(s, c, pp, ranked); }
+    return FetchTopPickOnly(ranked);   // ONE target (the engine's unpruned audit / human play bypass this)
+}
+void FlickerProvider::LandSearchFetchPickOrder(const GameState& s, int c, int count, int to_hand, bool basic_only,
+                                               bool share, std::uint16_t st, std::uint16_t st_alt,
+                                               std::vector<std::vector<std::string>>& picks) const
+{
+    if (!FlickerFetchRankOn())
+    { DeckProvider::LandSearchFetchPickOrder(s, c, count, to_hand, basic_only, share, st, st_alt, picks); return; }
+    OrderFetchPicksByProvider(*this, s, c, count, st, st_alt, picks);
+}
+int FlickerProvider::LandSearchFetchPickWidth(const GameState& s, int c, int count, int to_hand, bool basic_only,
+                                              bool share, std::uint16_t st, std::uint16_t st_alt,
+                                              const std::vector<std::vector<std::string>>& picks) const
+{
+    if (!FlickerFetchRankOn())
+    { return DeckProvider::LandSearchFetchPickWidth(s, c, count, to_hand, basic_only, share, st, st_alt, picks); }
+    return FetchPicksWidthByProvider(*this, s, c, count, st, st_alt, picks);
+}
+// The pick-list memo: the ranking reads the hand and the board's untapped mana, which the base key does not hold, so
+// it declines the memo (as AntiLifegain's provider-ranked list did); =0 keeps DeckProvider's key.
+bool FlickerProvider::LandSearchPickOrderKey(const GameState& s, int c, std::uint64_t& key) const
+{
+    if (FlickerFetchRankOn()) { return false; }
+    return DeckProvider::LandSearchPickOrderKey(s, c, key);
+}
+bool FlickerProvider::FetchLineRankEnabled(const GameState& s) const
+{ return FlickerFetchRankOn() ? false : DeckProvider::FetchLineRankEnabled(s); }
+
+// THE HELD-DROP CAST FOLD (DecisionProvider::HoldLandFoldArmed / HoldLandCastsFoldable; Flicker perf pass 14,
+// 2026-12-21). The perf-14 census of the depth-1 lists inside rollouts: ~9% of every candidate was "play no land; cast
+// X" with a plain land in hand, beside "play that land; cast X". A human never considers holding the land there: the
+// drop held open is worth something only if a LAND can reach the hand before the turn's last main phase ends.
+// THE FOLD drops "play no land; cast X" (X non-empty -- the idle pass, "do nothing more", is never touched, USER hard
+// rule 2026-11-22) on a state where ALL of these hold:
+//   (1) the turn's FIRST drop is open (lands_played_this_turn == 0);
+//   (2) every land in hand is a PLAIN land (CardDefinition::hold_plain_land: mana only, no keyword) that enters
+//       UNTAPPED if played now (a check land whose subtype we already control; a shock land's entry is its own plan
+//       axis) -- so no Karoo, no Spara's Headquarters (whose cycling can draw), no tapped land; a FETCH only under
+//       (F1)/(F2) in FlickerHoldLandFoldArmed (MTG_FLICKER_HOLD_FETCH_FOLD: a plain land beside it, and a top target
+//       that no need/pip state can move);
+//   (3) every nonland permanent we control is hold_board_inert (nothing on it can put a card into a hand during a main
+//       phase or combat; Venser's loyalty abilities are not audited, so Venser on the board disarms the fold);
+//   (4) every card in X is a plain cast from hand (no alternative or additional cost, no X, no tutor, no target
+//       choice that the twin could make differently) of a hold_cast_audited card -- X puts no card into a hand;
+//   (5) after paying X, the mana left in the deferred line -- OVER-estimated: every untapped permanent of ours that
+//       makes mana counts its produces_amount, colour ignored, summoning sickness ignored -- is less than the cheapest
+//       cost (mana value, or any mana cost its parameters carry: evoke, cycling) of every hand card that is NOT
+//       hold_cast_audited. So nothing left in the turn can put a card into the hand before the drop is used;
+//   (6) for EVERY distinct land L in hand, the land-first family already holds "play L; cast X" (same plan signature).
+// SOUNDNESS (the coupling, StorageLands style). Take any continuation of "hold; cast X". By (3)-(5) no card enters our
+// hand before the end step, so the drop is either spent later this turn on a land M that is in hand NOW, or not at all
+// (an end-step draw cannot be played: CR 305.1 / 505.5b, a land is played only in a main phase). If it plays M later:
+// "play M; cast X" (present by (6)) mimics it -- M is a plain land that enters untapped now by (2), so the board differs
+// only by M on the battlefield a phase sooner, one more untapped mana source; X needs no mana from M (it was paid
+// without it), nothing reads lands-on-battlefield vs lands-in-hand (no landfall, no hand-size reader but the cleanup
+// discard, which only a land in HAND can cost), and from the moment the held line plays M the two states coincide.
+// If it never plays a land: any "play L; cast X" dominates it (L on the battlefield instead of in hand). Every
+// continuation is therefore matched by a plan that is kept, at every budget: the fold removes only lines another
+// enumerated plan reaches. Not a heuristic: no line is unfindable at unlimited budget. Viewer and MTG_UNPRUNED keep the
+// full menu. MTG_FLICKER_HOLD_LAND_FOLD=0 (per-job heurarm) is the before arm.
+static bool FlickerHoldLandFoldOn()
+{
+    static const bool on = EnvOn("MTG_FLICKER_HOLD_LAND_FOLD", true);   // DEFAULT ON; =0 disables
+    return heurarm::Flag(heurarm::FLICKER_HOLD_LAND_FOLD, on) && !DecisionUnpruned() && !HumanPlayActive();
+}
+static bool FlickerHoldLandFoldArmed(const GameState& s, std::vector<std::string>& hand_lands)
+{
+    hand_lands.clear();
+    if (!FlickerHoldLandFoldOn()) { return false; }
+    const int me = s.active_player_index;
+    const Player& ap = s.players[static_cast<std::size_t>(me)];
+    if (ap.lands_played_this_turn != 0) { return false; }
+    if (s.floating_mana.Total() != 0 || s.floating_creature_mana.Total() != 0 || s.floating_bigspell_mana.Total() != 0)
+    { return false; }   // a floating pool is not counted by (5): decline rather than under-count
+    bool has_plain = false, has_fetch = false;   // (F1): a fetch needs a plain land beside it
+    for (const Card& c : ap.hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { return false; }
+        if (!d->card.IsLand()) { continue; }
+        if (c.m_impulse_no_land || c.m_is_staged) { return false; }
+        // MTG_FLICKER_HOLD_FETCH_FOLD: a FETCH in hand is admitted too, under two conditions that make the proof below
+        // hold for it (S8 amendment, 2026-12-27; the first version admitted every fetch and lost 61086 gi 85 at d8 b0).
+        //   (F1) THE HELD FETCH NEVER PLAYED THIS TURN. Cracking a fetch SHUFFLES the library (CR 701.19), so "play
+        //        the fetch; cast X" draws different cards at the end step and on later turns than "hold; cast X"
+        //        does while the fetch waits in hand -- the twin does NOT dominate that branch (gi 85: holding
+        //        Windswept Heath on T4 keeps Aether Channeler / Acidic Slime on top; the twin's T4 shuffle loses
+        //        them, T6 vs T5 at every budget). So a fetch is admitted only when the hand ALSO holds a plain land
+        //        L the fold admits: "play L; cast X" plays no fetch, shuffles nothing, keeps every fetch in hand, and
+        //        dominates the never-played branch exactly as for plain lands (has_plain below).
+        //   (F2) THE HELD FETCH PLAYED LATER THIS TURN. Its twin "play F; cast X" cracks F before X, the held line
+        //        after X (and maybe more casts): the library is the same at both cracks (nothing draws, mills or
+        //        tutors in between) and the shuffle is keyed on the same ordinal, but FlickerFetchOrder re-reads
+        //        `need` and the pip state, which X moves -- so the two top targets can differ. F is admitted only
+        //        when its top target is the same under every need/pip state (FlickerFetchTopInvariant).
+        // Both checks read only the provider's own fetch order, so they hold only under it (FlickerFetchRankOn).
+        // DEFAULT ON (S8, 2026-12-27; USER ruling 2026-12-21 "That seems to make sense to adopt then"): with (F1)/(F2)
+        // the fold is sound. Held-out d5 b20 seeds 61001+gi, gi 0-399, vs OFF: 400/400 win turns identical (every
+        // 25-game digest equal), -0.09% units; 61086 gi 85 wins T5 at d5 b20 and d8 b0. =0 per job is the before arm.
+        static const bool s_fetch = EnvOn("MTG_FLICKER_HOLD_FETCH_FOLD", true);
+        const bool fetch_ok = heurarm::Flag(heurarm::FLICKER_HOLD_FETCH_FOLD, s_fetch) && FlickerFetchRankOn()
+            && !d->params.fetch_land_types.empty() && d->hold_board_inert && !d->params.cycling_cost.has_value()
+            && !d->params.etb_bounce_land && !d->params.enters_tapped
+            && FlickerFetchTopInvariant(s, me, d->params);                                     // (F2)
+        if (!fetch_ok && (!d->hold_plain_land || d->params.enters_tapped)) { return false; }
+        if (fetch_ok) { has_fetch = true; } else { has_plain = true; }
+        if (!d->params.checkland_subtypes.empty())
+        {
+            bool untapped = false;
+            for (const std::string& want : d->params.checkland_subtypes)
+            {
+                for (const Permanent& p : s.battlefield)
+                {
+                    if (p.controller_index == me && p.card.IsLand() && LandHasSubtypeNow(s, p, want))
+                    { untapped = true; break; }
+                }
+                if (untapped) { break; }
+            }
+            if (!untapped) { return false; }
+        }
+        const std::string& n = c.m_name.str();
+        if (std::find(hand_lands.begin(), hand_lands.end(), n) == hand_lands.end()) { hand_lands.push_back(n); }
+    }
+    if (hand_lands.empty()) { return false; }
+    if (has_fetch && !has_plain) { return false; }   // (F1)
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || !d->hold_board_inert) { return false; }   // a token has no definition: decline
+    }
+    return true;
+}
+static bool FlickerHoldLandCastsFoldable(const GameState& s, const std::vector<Action>& casts)
+{
+    if (casts.empty()) { return false; }   // the idle pass is never folded
+    int spent = 0;
+    for (const Action& a : casts)
+    {
+        if (a.kind != Action::Kind::CastFromHand) { return false; }
+        const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
+        if (d == nullptr || !d->hold_cast_audited || d->card.m_mana_cost.has_x) { return false; }
+        if (a.evoke || a.emerge || a.adventure || a.bestow || a.kicked || a.kick_count != 0 || a.face_down != 0
+            || a.free_cast || a.cast_from_top || a.sacrifice_land || a.chosen_x > 0 || !a.tutor_target.empty()
+            || a.enchant_target != 0 || a.attach_equip_id != 0 || a.phyrexian_life != 0 || a.convoke_green != 0
+            || a.convoke_other != 0 || !a.remand_by.empty() || !a.pitch_name.empty() || !a.breakpoint_casts.empty())
+        { return false; }
+        spent += d->card.m_mana_cost.ManaValue();
+    }
+    const int me = s.active_player_index;
+    int avail = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.tapped) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && !d->params.produces.empty()) { avail += std::max(1, d->params.produces_amount); }
+    }
+    const int left = avail - spent;
+    for (const Card& c : s.players[static_cast<std::size_t>(me)].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { return false; }
+        if (d->card.IsLand() || d->hold_cast_audited) { continue; }
+        int cheapest = d->card.m_mana_cost.ManaValue();
+        for (const auto& kc : d->param_mana_costs) { cheapest = std::min(cheapest, kc.second.ManaValue()); }
+        if (cheapest <= left) { return false; }   // (5): it could still be cast this turn and might draw
+    }
+    return true;
+}
+bool FlickerProvider::HoldLandFoldArmed(const GameState& s, std::vector<std::string>& hand_lands) const
+{ return FlickerHoldLandFoldArmed(s, hand_lands); }
+bool FlickerProvider::HoldLandCastsFoldable(const GameState& s, const std::vector<Action>& casts) const
+{ return FlickerHoldLandCastsFoldable(s, casts); }
+bool FlickerAlBaseProvider::HoldLandFoldArmed(const GameState& s, std::vector<std::string>& hand_lands) const
+{ return FlickerHoldLandFoldArmed(s, hand_lands); }
+bool FlickerAlBaseProvider::HoldLandCastsFoldable(const GameState& s, const std::vector<Action>& casts) const
+{ return FlickerHoldLandCastsFoldable(s, casts); }
+
 // ---- HinataProvider ---------------------------------------------------------
 
 // The deck's three PAYOFFS -- the terminals Irencrag Feat's one allowed cast exists to fund (USER 2026-09-01:
@@ -21257,6 +22535,996 @@ bool HinataProvider::PlaysOnlySecondMain() const
     // USER 2026-12-11: Hinata needs only main 2. The explicit =0 arm retains
     // the baseline policy for comparisons; automatic preparation remains provider-owned.
     return ClassifiesMainPhases();
+}
+
+// ---- LastStandProvider ---------------------------------------------------------
+bool LastStandProvider::Main1LandDropFolded(const GameState& s) const
+{
+    // The land drop moves to main 2 with everything else (USER 2026-12-24: "do not use the first main").
+    return ProviderMain2Only(s);
+}
+
+// ---- LAST STAND'S TWO PROOFS (slow-games work, 2026-12-24; see the declarations) -----------------------------------
+// THE REVIEWED 75: both proofs reason about what THESE cards can do this turn, so a card in our zones outside this list
+// (a deckbuilding change, a token other than a creature) voids the claim until somebody reviews it.
+static bool LastStandReviewedName(const std::string& n)
+{
+    static const std::unordered_set<std::string> k = {
+        "Last Stand", "Search for Tomorrow", "Prismatic Omen", "Dryad of the Ilysian Grove", "Urborg, Tomb of Yawgmoth",
+        "Dryad Arbor", "Bring to Light", "Glittering Wish", "Farseek", "Nature's Lore", "Global Ruin", "Mind Sludge",
+        "Polluted Delta", "Windswept Heath", "Bloodstained Mire", "Wooded Foothills", "Mountain", "Plains",
+        "Overgrown Tomb", "Breeding Pool", "Temple Garden", "Stomping Ground", "Forest", "Indatha Triome",
+        "Godless Shrine", "Watery Grave", "Blood Crypt", "Krosan Verge", "Yavimaya, Cradle of Growth", "Ketria Triome",
+        // the wish sideboard
+        "Grim Tutor", "Treasured Find", "Vexing Shusher", "Qasali Pridemage", "Maelstrom Pulse", "Abrupt Decay",
+        "Decimate", "Merciless Eviction", "Leyline of the Guildpact", "Ignis Scientia" };
+    return k.count(n) != 0;
+}
+static bool LastStandZonesReviewed(const GameState& s, int me)
+{
+    const Player& p = s.players[static_cast<std::size_t>(me)];
+    for (const std::vector<Card>* z : { &p.hand, &p.graveyard, &p.sideboard })
+    { for (const Card& c : *z) { if (!LastStandReviewedName(c.m_name.str())) { return false; } } }
+    for (std::size_t i = 0; i < p.library.size(); ++i)
+    { if (!LastStandReviewedName(p.library[i].m_name.str())) { return false; } }
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != me) { continue; }
+        if (q.is_token) { if (!q.card.IsCreature()) { return false; } continue; }   // Last Stand's Saprolings
+        if (!LastStandReviewedName(q.card.m_name.str())) { return false; }
+    }
+    return true;
+}
+// Lands we control, our unused land drops, and M: an upper bound on the mana still spendable this turn (every untapped
+// land counts 1 -- no land in the 75 makes more, and a fetchland / Verge counted here only over-states; every land
+// drop at most 1; floating mana). Nothing in the 75 makes mana except lands, and every land it can add beyond a drop
+// costs more mana than the land returns, so M cannot grow.
+// Read with an EMPTY stack only (both callers decline otherwise): a land search still on the stack would add lands
+// this bound has not counted.
+struct LastStandManaBound { int lands = 0, drops = 0, mana = 0; };
+static LastStandManaBound LastStandMana(const GameState& s, int me)
+{
+    LastStandManaBound b;
+    int untapped = 0;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != me || !q.card.IsLand()) { continue; }
+        ++b.lands;
+        if (!q.tapped) { ++untapped; }
+    }
+    const Player& p = s.players[static_cast<std::size_t>(me)];
+    b.drops = std::max(0, p.LandDropsAvailable() - p.lands_played_this_turn);
+    b.mana  = untapped + b.drops + s.floating_mana.Total() + s.floating_creature_mana.Total()
+            + s.floating_bigspell_mana.Total();
+    return b;
+}
+
+bool LastStandProvider::ProvenWinlessThisTurn(const GameState& s, int controller) const
+{
+    if (controller != 0 || controller != s.active_player_index || OpponentHasLost(s)) { return false; }
+    const Player& opp = s.players[1];
+    if (!s.stack.empty() || opp.poison_counters > 0 || opp.library.empty()) { return false; }
+    if (opponentdeck::HasSecondHead(s) && s.opponent2_library.empty()) { return false; }
+    if (!LastStandZonesReviewed(s, controller)) { return false; }
+    const CardDefinition* ls = CardDatabase::Instance().Lookup("Last Stand");
+    if (ls == nullptr) { return false; }
+    const long long per = std::max(0, ls->params.per_land_type_opp_loses_life);
+    long long combat = 0;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != controller) { continue; }
+        if (q.card.IsCreature() || q.is_animated) { combat += std::max(0, q.EffectivePower()); }
+        if (q.HasKeyword(Keyword::Exalted)) { combat += 1; }
+    }
+    const LastStandManaBound b = LastStandMana(s, controller);
+    long long drain = 0;
+    for (int r = 1; 5 * r <= b.mana; ++r)
+    {
+        const long long swamps = b.lands + b.drops + (b.mana - 5 * r);
+        drain = std::max(drain, static_cast<long long>(r) * per * swamps);
+    }
+    return static_cast<long long>(opp.life) > combat + drain;
+}
+
+static bool LastStandLockReachOn()
+{
+    static const bool env = EnvOn("MTG_LS_LOCK_REACH", true);   // DEFAULT ON (a proof); =0 -> stand down as before
+    return heurarm::Flag(heurarm::LS_LOCK_REACH, env);
+}
+
+bool LastStandProvider::OpponentLockUnreachableThisTurn(const GameState& s) const
+{
+    if (!LastStandLockReachOn()) { return false; }
+    const int me = s.active_player_index;
+    if (me != 0 || !s.opponent_plays_lands || !s.stack.empty() || !LastStandZonesReviewed(s, me)) { return false; }
+    const Player& opp = s.players[1];
+    const Player& p   = s.players[static_cast<std::size_t>(me)];
+    const LastStandManaBound b = LastStandMana(s, me);
+    // The two cards that can lock, each resolution >= 5 mana (its own cast, or Bring to Light's free cast after
+    // Bring to Light's 5), reachable from hand / graveyard (Treasured Find) / sideboard / library (tutors, draws).
+    auto reachable = [&](auto&& is)
+    {
+        for (const std::vector<Card>* z : { &p.hand, &p.graveyard, &p.sideboard })
+        { for (const Card& c : *z) { if (is(c)) { return true; } } }
+        for (std::size_t i = 0; i < p.library.size(); ++i) { if (is(p.library[i])) { return true; } }
+        return false;
+    };
+    const bool sludge = b.mana >= 5 && reachable([](const Card& c)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        return d != nullptr && !d->params.discard_target_player_per_land_subtype.empty();
+    });
+    const bool ruin = b.mana >= 5 && reachable([](const Card& c) { return c.m_name.str() == "Global Ruin"; });
+    // Forced discards this turn: Mind Sludge only (one per Swamp we control), R = M/5 resolutions, each at most
+    // lands + drops + M Swamps.
+    const long long discards = sludge ? static_cast<long long>(b.mana / 5) * (b.lands + b.drops + b.mana) : 0;
+    // NONLAND, before any discard: the coming draw (library front; nothing here touches its library) or a plain
+    // nonland in hand. Cleanup never sheds the last nonland.
+    bool front_nonland = false;
+    if (!opp.library.empty())
+    {
+        const Card& top = opp.library.front();
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(top);
+        front_nonland = d != nullptr && !opponentdeck::IsSpellLandMdfc(d) && !opponentdeck::HandCardIsLandFront(top);
+    }
+    long long plain = 0;
+    bool fetch_left = false, sure_land = false, unknown = false;   // freeturn::HeadHoldsSureLandAndNonland's land half
+    for (const Card& c : opp.hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (opponentdeck::IsSpellLandMdfc(d)) { continue; }
+        if (!opponentdeck::HandCardIsLandFront(c)) { ++plain; continue; }
+        if (d == nullptr) { unknown = true; continue; }   // an unknown land: no claim (as the engine's rule)
+        if (freeturn::OpponentFetchLand(d)) { fetch_left = true; continue; }
+        if (!fetch_left && freeturn::LandStaysAlone(d)) { sure_land = true; }
+    }
+    if (unknown) { sure_land = false; }
+    // LAND on the battlefield that survives our turn: no artifact anywhere (Decimate needs one; nothing in the 75 makes
+    // one), and a land of head 1 that is not a creature (Last Stand's damage, Eviction), an enchantment (Qasali,
+    // Eviction) or an artifact. `any` survives every removal but Global Ruin; `typed` (a PRINTED basic type) survives
+    // Global Ruin too, which keeps one land per basic type.
+    bool artifact = false;
+    for (const Permanent& q : s.battlefield) { if (q.card.HasType(CardType::Artifact)) { artifact = true; break; } }
+    bool land_any = false, land_typed = false;
+    static const char* const kBasic[5] = { "Plains", "Island", "Swamp", "Mountain", "Forest" };
+    if (!artifact)
+    {
+        for (const Permanent& q : s.battlefield)
+        {
+            if (!opponentdeck::HeadControls(q, 1) || !q.card.IsLand() || q.card.IsCreature() || q.is_animated
+                || q.card.HasType(CardType::Enchantment))
+            { continue; }
+            land_any = true;
+            for (const char* t : kBasic) { if (CardHasSubtype(q.card, t)) { land_typed = true; break; } }
+        }
+    }
+    // BOTH lock cards resolving needs M >= 10. Then (and only then) a discard and Global Ruin can meet in one turn.
+    if (ruin && sludge && b.mana >= 10)
+    { return land_typed && (front_nonland || plain - discards >= 1); }
+    // Otherwise at most one of them resolves. Every case must leave head 1 unlocked.
+    // (A) Global Ruin resolves, so no discard: the hand is intact (its land drop refills from a sure land) and so is
+    //     every plain nonland in it.
+    const bool a_ok = !ruin || ((land_typed || sure_land) && (front_nonland || plain >= 1));
+    // (B) no Global Ruin; up to `discards` cards leave the hand. The sure land counts only when nothing is discarded.
+    const bool b_ok = (land_any || (discards == 0 && sure_land)) && (front_nonland || plain - discards >= 1);
+    return a_ok && b_ok;
+}
+
+std::vector<int> LastStandProvider::EtbDigCandidates(const GameState& s, int controller,
+                                                     const std::vector<Card>& examined,
+                                                     const std::vector<int>& legal) const
+{
+    // ORDER only (the searched ETB-dig axis scores every match): the land with the most basic land types first
+    // (a Triome adds three counts to every Last Stand clause before a grantor is out), then look order.
+    (void)s; (void)controller;
+    std::vector<int> out = legal;
+    auto types = [&](int i) -> int
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(examined[static_cast<std::size_t>(i)]);
+        const Card& c = d != nullptr ? d->card : examined[static_cast<std::size_t>(i)];
+        int n = 0;
+        for (const char* t : { "Plains", "Island", "Swamp", "Mountain", "Forest" }) { n += CardHasSubtype(c, t) ? 1 : 0; }
+        return n;
+    };
+    std::stable_sort(out.begin(), out.end(), [&](int a, int b) { return types(a) > types(b); });
+    return out;
+}
+
+static bool LastStandLandOneOn()
+{
+    static const bool one = EnvOn("MTG_LS_LAND_SEARCH_ONE", true); // DEFAULT ON; one autonomous pick
+    return one;
+}
+
+static bool LastStandVergeArborOn()
+{
+    static const bool on = EnvOn("MTG_LS_VERGE_ARBOR_FIRST", true); // DEFAULT ON; one-pick Verge combat rank
+    return on;
+}
+
+static bool LastStandHeld(const GameState& s, int controller)
+{
+    const Player& p = s.players[static_cast<std::size_t>(controller)];
+    return std::any_of(p.hand.begin(), p.hand.end(), [](const Card& c)
+    { return c.m_name.str() == "Last Stand"; });
+}
+
+// A one-pick Nature's Lore can prefer Dryad Arbor when it is the only creature
+// that makes a held Last Stand (or Bring to Light finding it) targetable. Seven
+// lands are a necessary conservative threshold for paying Lore's two mana and
+// the five-colour win spell without counting the summoning-sick Arbor as mana.
+// Below that threshold, an untapped Forest can instead extend a ramp chain.
+// This reads only cards and permanents that remain in place while Lore resolves,
+// so the pick order is stable for its pin.
+static bool LastStandArborTargetNeeded(const GameState& s, int controller)
+{
+    if (CountLandsInPlay(s, controller) < 7) { return false; }
+    const Player& p = s.players[static_cast<std::size_t>(controller)];
+    bool win_spell = LastStandHeld(s, controller);
+    if (!win_spell)
+    {
+        const bool btl_held = std::any_of(p.hand.begin(), p.hand.end(), [](const Card& c)
+        { return c.m_name.str() == "Bring to Light"; });
+        if (!btl_held) { return false; }
+        win_spell = std::any_of(p.library.begin(), p.library.end(), [](const Card& c)
+        { return c.m_name.str() == "Last Stand"; });
+    }
+    if (!win_spell) { return false; }
+    if (std::any_of(s.battlefield.begin(), s.battlefield.end(), [](const Permanent& q)
+        { return q.card.IsCreature(); })) { return false; }
+    return !std::any_of(p.hand.begin(), p.hand.end(), [](const Card& c)
+    { return c.IsCreature(); });
+}
+
+bool LastStandProvider::LandSearchPickOrderKey(const GameState& s, int controller, std::uint64_t& key) const
+{
+    if (!DecisionProvider::LandSearchPickOrderKey(s, controller, key)) { return false; }
+    // Bits 5 and 6 are free in the base key. The Verge and Arbor ranks read
+    // these two hand/board conditions; spec and pick names belong to the memo key.
+    if (LastStandVergeArborOn() && LastStandHeld(s, controller)) { key |= std::uint64_t{ 1 } << 5; }
+    if (LastStandArborTargetNeeded(s, controller)) { key |= std::uint64_t{ 1 } << 6; }
+    return true;
+}
+
+void LastStandProvider::LandSearchPickOrder(const GameState& s, int controller, int count, int to_hand,
+                                            bool basic_only, bool share_land_type, std::uint16_t subtype,
+                                            std::vector<std::vector<std::string>>& picks) const
+{
+    DecisionProvider::LandSearchPickOrder(s, controller, count, to_hand, basic_only, share_land_type,
+                                          subtype, picks);
+    // Verge forces both finds tapped. When Last Stand is already held, an Arbor
+    // found now can attack before the drain resolves; g84 needs those two damage.
+    // Among Arbor pairs, printed basic land types improve Stand's five clauses
+    // before Omen or a type grantor is drawn; Indatha beats a two-type shock.
+    // This is only an ORDER over legal pairs, so the one-pick width can still keep
+    // exactly one complete choice. Nature's Lore's immediate mana rank is separate.
+    if (LastStandLandOneOn() && LastStandVergeArborOn() && !HumanPlayActive()
+        && !DecisionUnpruned(UnprunedGate::LandPick) && count == 2 && to_hand == 0
+        && !basic_only && !share_land_type && subtype == SubtypeRegistry::Instance().Id("Forest")
+        && LastStandHeld(s, controller))
+    {
+        auto has_arbor = [](const std::vector<std::string>& pick)
+        { return std::find(pick.begin(), pick.end(), "Dryad Arbor") != pick.end(); };
+        auto printed_types = [](const std::vector<std::string>& pick)
+        {
+            int n = 0;
+            for (const std::string& name : pick)
+            {
+                const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+                if (d == nullptr) { continue; }
+                for (const char* type : { "Plains", "Island", "Swamp", "Mountain", "Forest" })
+                { n += CardHasSubtype(d->card, type) ? 1 : 0; }
+            }
+            return n;
+        };
+        std::stable_sort(picks.begin(), picks.end(), [&](const std::vector<std::string>& a,
+                                                          const std::vector<std::string>& b)
+        {
+            if (has_arbor(a) != has_arbor(b)) { return has_arbor(a); }
+            return has_arbor(a) && printed_types(a) > printed_types(b);
+        });
+    }
+    // MTG_LS_LAND_ARBOR_LAST: DEFAULT ON. Dryad Arbor cannot supply mana the turn
+    // Nature's Lore finds it because it is a creature with summoning sickness; it adds no land type
+    // that another Forest cannot supply. A one-pick prune that keeps Arbor first can erase an
+    // immediate ramp chain (fixed-bottom seed28011/g10). Move only Arbor behind the other Forest
+    // picks; retain the generic colour order among them. This order depends only on the search spec
+    // and pick list; the pruned bit is already in the land-search memo key. Human and unpruned
+    // paths keep their original order as well as their full set of picks.
+    static const bool arbor_last = EnvOn("MTG_LS_LAND_ARBOR_LAST", true);
+    // MTG_LS_LAND_UNTAPPED_FIRST: DEFAULT ON. Nature's Lore can use an
+    // untapped Forest immediately, while a Triome found with it still enters tapped.
+    // In seed28041/g40 the one-pick order chose Indatha Triome and missed a T4 line
+    // that fetched Temple Garden. With untapped alone it chose Stomping Ground, also
+    // T5: when white is lacking, an untapped white Forest enables the Wish/Stand line.
+    // Preserve the base colour order within each resulting group.
+    static const bool untapped_first = EnvOn("MTG_LS_LAND_UNTAPPED_FIRST", true);
+    if (!LastStandLandOneOn() || (!arbor_last && !untapped_first) || HumanPlayActive()
+        || DecisionUnpruned(UnprunedGate::LandPick) || count != 1 || to_hand != 0 || basic_only
+        || share_land_type || subtype != SubtypeRegistry::Instance().Id("Forest")
+        || picks.size() < 2) { return; }
+    if (untapped_first)
+    {
+        const auto tapped = std::stable_partition(picks.begin(), picks.end(), [](const std::vector<std::string>& pick)
+        {
+            if (pick.size() != 1 || pick.front() == "Dryad Arbor") { return false; }
+            const CardDefinition* d = CardDatabase::Instance().Lookup(pick.front());
+            return d != nullptr && !d->params.enters_tapped;
+        });
+        if (LandSearchLackMask(s, controller) & (1u << static_cast<int>(Color::White)))
+        {
+            std::stable_partition(picks.begin(), tapped, [](const std::vector<std::string>& pick)
+            {
+                const CardDefinition* d = CardDatabase::Instance().Lookup(pick.front());
+                return d != nullptr && std::find(d->params.produces.begin(), d->params.produces.end(),
+                                                  Color::White) != d->params.produces.end();
+            });
+        }
+    }
+    if (arbor_last)
+    {
+        std::stable_partition(picks.begin(), picks.end(), [](const std::vector<std::string>& pick)
+        { return pick.size() != 1 || pick.front() != "Dryad Arbor"; });
+    }
+    if (LastStandArborTargetNeeded(s, controller))
+    {
+        // Without another creature, Arbor supplies the target the held win
+        // spell needs. Keep one complete pick; change its rank, not the width.
+        std::stable_partition(picks.begin(), picks.end(), [](const std::vector<std::string>& pick)
+        { return pick.size() == 1 && pick.front() == "Dryad Arbor"; });
+    }
+}
+
+int LastStandProvider::LandSearchPickWidth(const GameState&, int, int, int, bool,
+                                           bool, std::uint16_t,
+                                           const std::vector<std::vector<std::string>>& picks) const
+{
+    // MTG_LS_LAND_SEARCH_ONE: DEFAULT ON. The provider ranks complete legal picks before
+    // narrowing to one. The unpruned and human paths bypass this hook in core/LandSearch.h.
+    if (!LastStandLandOneOn() || picks.empty()) { return static_cast<int>(picks.size()); }
+    return 1;
+}
+
+static bool LastStandSelfHarmFoldOn()
+{
+    static const bool on = EnvOn("MTG_LS_SELF_HARM_FOLD", true);   // DEFAULT ON (sound fold); =0 offers own victims
+    return on;
+}
+
+// MTG_LS_LOCK_ONLY (DEFAULT ON; a per-job heurarm slot so one pooled batch runs both arms): the USER's lock-only
+// prunes of Global Ruin / Mind Sludge (cast, and as Bring to Light targets). Lossy; the A/B is owed.
+static bool LastStandLockOnlyOn()
+{
+    static const bool env = EnvOn("MTG_LS_LOCK_ONLY", true);
+    return heurarm::Flag(heurarm::LS_LOCK_ONLY, env);
+}
+
+bool LastStandProvider::OffersDiscardSpellTarget(const GameState& s, const CardDefinition& spell, bool at_opponent) const
+{
+    if (spell.params.discard_target_player_per_land_subtype.empty()) { return true; }
+    if (!at_opponent) { return false; }
+    return !LastStandLockOnlyOn() || MindSludgeCanLock(s, s.active_player_index, spell.params);
+}
+
+bool LastStandProvider::OffersGlobalRuinCast(const GameState& s, const CardDefinition&) const
+{
+    return !LastStandLockOnlyOn() || GlobalRuinCanLock(s, s.active_player_index);
+}
+
+std::string LastStandProvider::OnPlayFetchExtraTarget(const GameState& s, const CardDefinition&) const
+{
+    const int me = s.active_player_index;
+    if (PerLandTypeOppTargetIndex(s, me) >= 0) { return {}; }
+    for (const Card& c : s.players[static_cast<std::size_t>(me)].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && (PerLandTypeNeedsCreatureTarget(d->params) || d->params.tutor_exile_may_cast_free))
+        { return "Dryad Arbor"; }
+    }
+    return {};
+}
+
+// MTG_LS_BTL_POLICY (DEFAULT ON per the USER's 2026-12-24 ruling; a per-job heurarm slot so one pooled batch runs both
+// arms; lossy, A/B owed; =0 -> Generic's full Bring to Light target list).
+static bool LastStandBtlPolicyOn()
+{
+    static const bool env = EnvOn("MTG_LS_BTL_POLICY", true);
+    return heurarm::Flag(heurarm::LS_BTL_POLICY, env);
+}
+
+// MTG_LS_PRUNE_SIDE_REMOVAL (DEFAULT ON per the USER's Q8 ruling 2026-12-24; a per-job heurarm slot so one pooled batch
+// runs both arms; lossy, A/B owed; =0 offers the sideboard removal again). Autonomous play only.
+static bool LastStandPruneSideRemovalOn()
+{
+    static const bool env = EnvOn("MTG_LS_PRUNE_SIDE_REMOVAL", true);
+    return heurarm::Flag(heurarm::LS_PRUNE_SIDE_REMOVAL, env);
+}
+
+// The sideboard removal / sweepers the Q8 prune removes: a targeted destroy (Abrupt Decay, Maelstrom Pulse), Decimate's
+// four-target destroy and Merciless Eviction's exile-all mode. Keyed on the effect, so a removal spell added to the list
+// later is pruned with them; nothing in the main deck carries one of these params (Last Stand's damage is not one).
+static bool LastStandSideRemoval(const CardParams& p)
+{
+    return IsTargetedDestroy(p) || p.destroy_target_artifact_creature_enchantment_land || p.modal_exile_all_card_type;
+}
+
+static bool LastStandSideRemovalPruneLive()
+{
+    return LastStandPruneSideRemovalOn() && !HumanPlayActive() && !DecisionUnpruned();
+}
+
+// Q9's creature LINE (USER 2026-12-24: "Yes, or if we can play a creature or fetch Dryad Arbor in the line while still
+// paying the necessary costs."): can this main still put a creature onto OUR battlefield, paid on top of `reserve`
+// (Bring to Light at converge 5; Last Stand's free cast costs nothing)? Conservative by construction -- it answers true
+// only for a route the engine really offers, priced from the board's mana now (AvailableManaPool, which never counts a
+// summoning-sick Dryad Arbor), and a route it cannot price (Search for Tomorrow: basic only, so never Arbor) reads false:
+//   * a land creature (Dryad Arbor) in hand with a land drop open (it costs no mana);
+//   * a nonland creature in hand whose cost + reserve is payable;
+//   * a fetchland in hand with a land drop open whose ON-PLAY fan (OnPlayFetchCandidates + NarrowOnPlayFetch, exactly
+//     the land drop's list) holds a land creature;
+//   * a land-search spell in hand (Nature's Lore) whose cost + reserve is payable and whose searched picks
+//     (LandSearchPicksMemo, the list the pin ranks over) hold a land creature;
+//   * an untapped battlefield land with a land-search activation (a held fetchland, Krosan Verge) whose activation cost
+//     + reserve is payable WITHOUT that land's own mana when the activation taps it, and whose picks hold one.
+static bool LastStandCreatureLine(const GameState& s, int me, const ManaCost& reserve)
+{
+    const Player& ap = s.players[static_cast<std::size_t>(me)];
+    const bool drop_open = ap.lands_played_this_turn < ap.LandDropsAvailable();
+    const ManaPool pool = AvailableManaPool(s);
+    auto payable = [&](const ManaPool& from, const ManaCost& extra)
+    {
+        ManaCost c = reserve;
+        AddManaCost(c, extra);
+        return from.CanPay(c);
+    };
+    auto names_creature_land = [](const std::string& n)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(n);
+        return d != nullptr && d->card.IsLand() && d->card.IsCreature();
+    };
+    auto picks_creature_land = [&](const CardParams& p)
+    {
+        for (const std::vector<std::string>& pick : LandSearchPicksMemo(s, me, LandSearchSpecOf(p)))
+        { for (const std::string& n : pick) { if (names_creature_land(n)) { return true; } } }
+        return false;
+    };
+    for (const Card& c : ap.hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { continue; }
+        const CardParams& p = d->params;
+        if (d->card.IsLand())
+        {
+            if (!drop_open) { continue; }
+            if (d->card.IsCreature()) { return true; }
+            if (!p.fetch_land_types.empty())
+            {
+                std::vector<std::string> cands = OnPlayFetchCandidates(s, me, *d);
+                NarrowOnPlayFetch(s, me, *d, cands);
+                for (const std::string& n : cands) { if (names_creature_land(n)) { return true; } }
+            }
+            continue;
+        }
+        if (d->card.IsCreature()) { if (payable(pool, d->card.m_mana_cost)) { return true; } continue; }
+        if (p.land_search_on_resolve && p.land_search_count > 0 && payable(pool, d->card.m_mana_cost)
+            && picks_creature_land(p)) { return true; }
+    }
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != me || q.tapped || !q.card.IsLand()) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d == nullptr || !d->params.land_search_activation_cost.has_value() || d->params.land_search_count <= 0)
+        { continue; }
+        const ManaPool from = d->params.land_search_activation_taps ? AvailableManaPool(s, &q) : pool;
+        if (payable(from, *d->params.land_search_activation_cost) && picks_creature_land(d->params)) { return true; }
+    }
+    return false;
+}
+
+std::vector<std::string>
+LastStandProvider::TutorCandidates(const GameState& s, int controller, const CardParams& pp) const
+{
+    std::vector<std::string> all = GenericProvider::TutorCandidates(s, controller, pp);
+    if (LastStandSideRemovalPruneLive() && !DecisionUnpruned(UnprunedGate::Tutor))
+    {
+        all.erase(std::remove_if(all.begin(), all.end(), [](const std::string& n)
+        {
+            const CardDefinition* d = CardDatabase::Instance().Lookup(n);
+            return d != nullptr && LastStandSideRemoval(d->params);
+        }), all.end());
+    }
+    // MTG_LS_GRIM_GOAL_PROBE: DEFAULT ON. Choose one goal-ranked Grim Tutor target
+    // in autonomous play. Human and unpruned searches retain every legal target.
+    static const bool s_grim_probe = EnvOn("MTG_LS_GRIM_GOAL_PROBE", true);
+    if (s_grim_probe && !HumanPlayActive() && !DecisionUnpruned(UnprunedGate::Tutor)
+        && pp.tutor_to_hand && !pp.tutor_up_to_x && !pp.wish_from_sideboard
+        && !pp.tutor_from_graveyard && pp.tutor_exact_mv < 0 && pp.lose_life_on_resolve == 3)
+    {
+        bool stand_held = false;
+        for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+        { if (c.m_name == "Last Stand") { stand_held = true; break; } }
+        const bool grantor = LandTypeGrantMask(s, controller) != 0;
+        const std::vector<std::string> order = stand_held
+            ? (grantor ? std::vector<std::string>{ "Farseek", "Nature's Lore", "Dryad Arbor", "Last Stand" }
+                       : std::vector<std::string>{ "Prismatic Omen", "Dryad of the Ilysian Grove", "Urborg, Tomb of Yawgmoth", "Last Stand" })
+            : std::vector<std::string>{ "Last Stand", "Bring to Light", "Glittering Wish", "Prismatic Omen" };
+        for (const std::string& n : order)
+        { if (std::find(all.begin(), all.end(), n) != all.end()) { return { n }; } }
+        if (!all.empty()) { return { all.front() }; }
+    }
+    if (!pp.tutor_max_mv_is_converge || !LastStandBtlPolicyOn() || HumanPlayActive()
+        || DecisionUnpruned(UnprunedGate::Tutor)) { return all; }
+    const bool lock_only = LastStandLockOnlyOn();
+    std::string ls;
+    const CardDefinition* lsd = nullptr;
+    for (const std::string& n : all)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(n);
+        if (d != nullptr && PerLandTypeNeedsCreatureTarget(d->params)) { ls = n; lsd = d; break; }
+    }
+    // "Castable effectively" (Q9): the five colours payable from the board now (Bring to Light at converge 5 pays
+    // exactly {W}{U}{B}{R}{G} -- Last Stand's own cost) AND a legal creature target now (either side) or a creature
+    // line payable on top of those five colours. Conservative (a land drop later in the plan is not counted, a route
+    // the line test cannot prove reads false): a false "not castable" only keeps more candidates (case 3).
+    const bool five = lsd != nullptr && AvailableManaPool(s).CanPay(lsd->card.m_mana_cost);
+    const bool target_now = five && PerLandTypeCastLegal(s, controller, lsd->params, 0, /*human=*/true);
+    const bool ls_castable = five && (target_now || LastStandCreatureLine(s, controller, lsd->card.m_mana_cost));
+    if (target_now && lsd->params.per_land_type_opp_loses_life > 0)
+    {
+        const int opp = 1 - controller;
+        const int swamps = CountControlledLandsWithSubtype(s, controller, lsd->params.per_land_type_opp_loses_life_subtype);
+        if (s.players[static_cast<std::size_t>(opp)].life <= swamps * lsd->params.per_land_type_opp_loses_life)
+        { return { ls }; }   // case 1: it kills
+    }
+    const bool grantor = LandTypeGrantMask(s, controller) != 0;
+    std::vector<std::string> out;
+    if (!ls.empty()) { out.push_back(ls); }
+    for (const std::string& n : all)
+    {
+        if (n == ls || std::find(out.begin(), out.end(), n) != out.end()) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().Lookup(n);
+        if (d == nullptr) { continue; }
+        const CardParams& p = d->params;
+        if (p.tutor_exile_may_cast_free) { continue; }   // Bring to Light: converge 0
+        if (d->card.IsLand()) { continue; }              // Dryad Arbor: cannot be cast, exiled
+        const bool ruin = GlobalRuinSpell(p);
+        const bool sludge = !p.discard_target_player_per_land_subtype.empty();
+        if (ruin && lock_only && !GlobalRuinCanLock(s, controller)) { continue; }
+        if (sludge && lock_only && !MindSludgeCanLock(s, controller, p)) { continue; }
+        if (ls_castable)
+        {
+            // case 2: Last Stand, the lock pieces that can lock, and a creature while there is no target now or no
+            // grantor is ours.
+            if (ruin || sludge) { out.push_back(n); }
+            else if (d->card.IsCreature() && (!target_now || !grantor)) { out.push_back(n); }
+            continue;
+        }
+        out.push_back(n);   // case 3
+    }
+    return out;
+}
+
+bool LastStandProvider::RestrictsCollectedActions() const { return LastStandPruneSideRemovalOn(); }
+
+bool LastStandProvider::CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const
+{
+    (void)s; (void)is_pre_combat;
+    const bool cast = a.kind == Action::Kind::CastFromHand || a.kind == Action::Kind::CastFromGraveyard;
+    const bool sac  = a.kind == Action::Kind::SacCreatureOutlet;
+    if ((!cast && !sac) || !LastStandSideRemovalPruneLive()) { return true; }
+    const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().Lookup(a.card_name.str());
+    if (d == nullptr) { return true; }
+    if (cast) { return !LastStandSideRemoval(d->params); }
+    return !d->params.sac_outlet_destroy_artifact_enchantment;   // Qasali Pridemage's sacrifice-destroy
+}
+
+// Taking a free cast is folded ONLY where it provably cannot hurt (review 2026-12-24 narrowed an "all but Global Ruin"
+// answer): Last Stand with an opponent creature to target (its other effects only help us) and a library deep enough for
+// every Island draw (a land drop and two lands per later action cannot be counted here, so the bound is ALL our lands
+// plus the cards a later plan step could add -- held conservatively at +8); Mind Sludge (at the opponent: its discards
+// only help; the self target is never offered); a nonland creature or a land-type grantor (each only adds to our
+// board). Everything else -- Global Ruin (sacrifices our lands), Grim Tutor (life), the targeted-destroy spells (a
+// forced own target), the land searches (a shuffle) -- keeps its decline branched.
+bool LastStandProvider::FreeCastTakeDominated(const GameState& s, int controller, const CardDefinition& hit) const
+{
+    const CardParams& p = hit.params;
+    if (PerLandTypeNeedsCreatureTarget(p))
+    {
+        if (PerLandTypeOppTargetIndex(s, controller) < 0) { return false; }
+        if (p.per_land_type_loot_subtype.empty()) { return true; }
+        int lands = 0;
+        for (const Permanent& q : s.battlefield) { if (q.controller_index == controller && q.card.IsLand()) { ++lands; } }
+        return static_cast<int>(s.players[static_cast<std::size_t>(controller)].library.size()) >= lands + 8;
+    }
+    if (!p.discard_target_player_per_land_subtype.empty()) { return true; }
+    if (p.lands_you_control_all_basic_types || p.each_land_gains_basic_type_mask != 0) { return true; }
+    return hit.card.IsCreature() && !hit.card.IsLand();
+}
+
+void LastStandProvider::RestrictGlobalRuinKeeps(const GameState&, std::vector<std::vector<int>>& menu) const
+{
+    GlobalRuinKeepMaximalOnly(menu);
+}
+
+bool LastStandProvider::OffersDestroyOwnTarget(const GameState& s, const CardDefinition& spell,
+                                               const Permanent& victim) const
+{
+    (void)s; (void)victim;
+    if (!LastStandSelfHarmFoldOn()) { return true; }
+    const CardParams& p = spell.params;
+    return !(p.destroy_target_nonland_permanent || p.sac_outlet_destroy_artifact_enchantment);
+}
+
+bool LastStandProvider::MercilessEvictionModeOffered(const GameState& s, int controller, int mode) const
+{
+    if (!LastStandSelfHarmFoldOn()) { return true; }
+    return MercilessEvictionModeHitsOpponent(s, mode, controller);
+}
+
+// ---- THE LAST STAND DISCARD KEEP-BUCKETS (USER, approved 2026-12-24) ------------------------------------------------
+// The spec is the ledger's "DRAFT -- Last Stand discard keep-buckets" section with the USER's three replies under it
+// (docs/design/analysis-Last Stand.md). The USER's words that shape it: "we can't do much without all 5 mana colours
+// that can play last stand or bring to light ... This heuristic is actually crucial since Last Stand itself discards a
+// lot of cards"; "K1-K3 are left as-is as our priorities ... That way we can keep just a minimum amount of lands and
+// focus the rest on Last Stand"; "it is important that K3 take the Saprolings produced by Last Stand into account for
+// the discards." (ResolvePerLandTypeSpell runs the token clause BEFORE the draw-then-discard clause, so the Saprolings
+// are on the battlefield when this reads it; the creature target's lethal damage is checked only AFTER the discard, so
+// a lethally damaged creature is read here as already gone.)
+// MTG_LS_DISCARD_KEEP (heurarm slot, DEFAULT ON -- the USER's approved rule; =0 searches every discard set again).
+static bool LastStandDiscardKeepOn()
+{
+    static const bool env = EnvOn("MTG_LS_DISCARD_KEEP", true);
+    return heurarm::Flag(heurarm::LS_DISCARD_KEEP, env);
+}
+
+static bool LastStandDiscardKeepLive()
+{
+    return LastStandDiscardKeepOn() && !HumanPlayActive() && !DecisionUnpruned();
+}
+
+// The searched discard fan collapses to candidate 0, which DiscardSetPick makes the bucket answer. Safe for the whole
+// provider: no other put-back / discard-set host is reachable in this 75 (Mind Sludge at ourselves is never offered).
+bool LastStandProvider::PutBackSingleCandidate(const GameState&) const { return LastStandDiscardKeepLive(); }
+
+static int LsColourMask(const std::vector<Color>& v)
+{
+    int m = 0;
+    for (Color c : v) { const int i = static_cast<int>(c); if (i >= 0 && i < 5) { m |= 1 << i; } }
+    return m;
+}
+
+std::vector<int> LastStandProvider::DiscardSetPick(const GameState& s, int me, int n, const CardDefinition& host) const
+{
+    if (host.params.per_land_type_loot_subtype.empty() || !LastStandDiscardKeepLive()) { return {}; }
+    const CardDatabase& db = CardDatabase::Instance();
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    struct H { int idx; const CardDefinition* d; };
+    std::vector<H> el;
+    for (int i = 0; i < static_cast<int>(pl.hand.size()); ++i)
+    {
+        const Card& c = pl.hand[static_cast<std::size_t>(i)];
+        if (PutBackEligible(c)) { el.push_back(H{ i, db.LookupCached(c) }); }
+    }
+    const int take = std::min(n, static_cast<int>(el.size()));
+    if (take <= 0) { return {}; }
+    int slots = static_cast<int>(el.size()) - take;
+    std::vector<char> kept(el.size(), 0);
+    auto keep = [&](int k) { kept[static_cast<std::size_t>(k)] = 1; --slots; };
+    // The best (lowest-rank) unkept card under `rank` (< 0 = not in the bucket); ties keep hand order.
+    auto pick_best = [&](const std::function<int(const CardDefinition&)>& rank) -> int
+    {
+        int best = -1, br = std::numeric_limits<int>::max();
+        for (int k = 0; k < static_cast<int>(el.size()); ++k)
+        {
+            if (kept[static_cast<std::size_t>(k)] || el[static_cast<std::size_t>(k)].d == nullptr) { continue; }
+            const int r = rank(*el[static_cast<std::size_t>(k)].d);
+            if (r >= 0 && r < br) { br = r; best = k; }
+        }
+        return best;
+    };
+    constexpr int kSwampBit = 1 << 2;   // WUBRG
+    auto is_ls = [](const CardDefinition& d) { return PerLandTypeNeedsCreatureTarget(d.params); };
+    auto zone_holds_ls = [&](const auto& z)
+    {
+        for (const Card& c : z) { const CardDefinition* d = db.LookupCached(c); if (d != nullptr && is_ls(*d)) { return true; } }
+        return false;
+    };
+    const bool ls_in_library = zone_holds_ls(pl.library);
+    const bool ls_in_side = zone_holds_ls(pl.sideboard);
+    // A FINDER is a card that can still get a Last Stand: Bring to Light (converge 5 finds and casts it; a library
+    // Last Stand) > Glittering Wish (the sideboard Last Stand, while it is still there) > Grim Tutor (a library one).
+    // A finder with nothing left to find is no finder (fodder).
+    auto finder_rank = [&](const CardDefinition& d) -> int
+    {
+        const CardParams& p = d.params;
+        if (p.tutor_exile_may_cast_free && p.tutor_max_mv_is_converge) { return ls_in_library ? 0 : -1; }
+        if (p.tutor_to_hand && p.wish_from_sideboard) { return ls_in_side ? 1 : -1; }
+        if (p.tutor_to_hand && !p.tutor_from_graveyard && !p.tutor_up_to_x
+            && (p.tutor_types.empty()
+                || std::find(p.tutor_types.begin(), p.tutor_types.end(), "Sorcery") != p.tutor_types.end()))
+        { return ls_in_library ? 2 : -1; }
+        return -1;
+    };
+    // K2 grantors: Prismatic Omen (all types, noncreature) > Dryad of the Ilysian Grove (all types, creature) > Urborg
+    // (every land a Swamp). Keyed on the grant params, read the same way LandTypeGrantMask reads them.
+    auto grantor_rank = [&](const CardDefinition& d) -> int
+    {
+        if (d.params.lands_you_control_all_basic_types) { return d.card.IsCreature() ? 1 : 0; }
+        if ((d.params.each_land_gains_basic_type_mask & kSwampBit) != 0) { return 2; }
+        return -1;
+    };
+    auto ramp_rank = [](const CardDefinition& d) -> int
+    {
+        const CardParams& p = d.params;
+        if (d.card.IsLand() || !p.land_search_on_resolve || p.land_search_count <= 0 || p.land_search_to_hand) { return -1; }
+        if (p.land_search_subtypes_any_mask != 0) { return 0; }   // Farseek
+        if (p.land_search_subtype_id != 0)        { return 1; }   // Nature's Lore
+        if (p.land_search_basic_only)             { return 2; }   // Search for Tomorrow
+        return 3;
+    };
+    auto kept_defs = [&]()
+    {
+        std::vector<const CardDefinition*> v;
+        for (std::size_t k = 0; k < el.size(); ++k) { if (kept[k] && el[k].d != nullptr) { v.push_back(el[k].d); } }
+        return v;
+    };
+
+    // K1: the next Last Stand, else one finder.
+    if (slots > 0)
+    {
+        int k = pick_best([&](const CardDefinition& d) { return is_ls(d) ? 0 : -1; });
+        if (k < 0) { k = pick_best(finder_rank); }
+        if (k >= 0) { keep(k); }
+    }
+    // K2: a land-type grantor, only while we control none.
+    bool grantor_out = false;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != me) { continue; }
+        const CardDefinition* d = db.LookupCached(q.card);
+        if (d != nullptr && grantor_rank(*d) >= 0) { grantor_out = true; break; }
+    }
+    if (slots > 0 && !grantor_out)
+    {
+        const int k = pick_best(grantor_rank);
+        if (k >= 0) { keep(k); }
+    }
+    // K3: a creature target, only while NEITHER side has one on the board after Last Stand's own effects (its
+    // Saprolings count; a creature its damage clause has made lethal does not -- it dies after this discard).
+    bool creature_out = false;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (!q.card.IsCreature() || !PerLandTypeTargetLegalAt(s, me, q)) { continue; }
+        if (!q.HasKeyword(Keyword::Indestructible) && q.damage >= LethalToughness(q, s)) { continue; }
+        creature_out = true;
+        break;
+    }
+    for (const CardDefinition* d : kept_defs()) { if (d->card.IsCreature()) { creature_out = true; } }   // a K2 Dryad
+    if (slots > 0 && !creature_out)
+    {
+        std::vector<const CardDefinition*> lib_land_creatures;
+        for (const Card& c : pl.library)
+        {
+            const CardDefinition* d = db.LookupCached(c);
+            if (d != nullptr && d->card.IsLand() && d->card.IsCreature()) { lib_land_creatures.push_back(d); }
+        }
+        // A card that can fetch Dryad Arbor: a fetchland naming one of its types, or a land search (Nature's Lore, a
+        // Krosan Verge activation) whose search admits it -- Search for Tomorrow (basic only) does not.
+        auto fetches_land_creature = [&](const CardDefinition& d) -> bool
+        {
+            const CardParams& p = d.params;
+            if (!p.fetch_land_types.empty())
+            {
+                for (const CardDefinition* lc : lib_land_creatures)
+                { for (const std::string& t : p.fetch_land_types) { if (CardHasSubtype(lc->card, t)) { return true; } } }
+                return false;
+            }
+            if (p.land_search_count > 0 && (p.land_search_on_resolve || p.land_search_activation_cost.has_value()))
+            {
+                const LandSearchSpec spec = LandSearchSpecOf(p);
+                for (const CardDefinition* lc : lib_land_creatures) { if (LandSearchLegal(lc, spec)) { return true; } }
+            }
+            return false;
+        };
+        const int k = pick_best([&](const CardDefinition& d) -> int
+        {
+            if (d.card.IsLand() && d.card.IsCreature()) { return 0; }                        // Dryad Arbor
+            if (fetches_land_creature(d)) { return 1; }                                      // a card that fetches it
+            if (d.card.IsCreature() && d.params.lands_you_control_all_basic_types) { return 2; }   // Dryad of the Grove
+            return -1;
+        });
+        if (k >= 0) { keep(k); }
+    }
+
+    // K4: MANA. Colours come from the engine's own model: a battlefield land's EffectiveProducesFor (layer-4 grants
+    // included), a land card's EffectiveProduces as it would enter (a fetchland: its deck-derived reach), and the grant
+    // mask of a grantor we keep (it applies to every land we control once it is out).
+    auto kept_grant = [&]()
+    {
+        int g = LandTypeGrantMask(s, me);
+        for (const CardDefinition* d : kept_defs())
+        {
+            if (d->params.lands_you_control_all_basic_types) { g |= 0x1F; }
+            g |= d->params.each_land_gains_basic_type_mask;
+        }
+        return g & 0x1F;
+    };
+    auto land_card_colours = [&](const CardDefinition& d)
+    {
+        const bool fetch = !d.params.fetch_land_types.empty();
+        return LsColourMask(EffectiveProduces(s, me, d, fetch)) | kept_grant();
+    };
+    auto ramp_colours = [&](const CardDefinition& d)
+    {
+        int m = 0;
+        for (const std::vector<std::string>& pick : LandSearchPicksMemo(s, me, LandSearchSpecOf(d.params)))
+        {
+            for (const std::string& nm : pick)
+            { if (const CardDefinition* ld = db.Lookup(nm)) { m |= LsColourMask(EffectiveProduces(s, me, *ld, false)); } }
+        }
+        return m != 0 ? (m | kept_grant()) : 0;
+    };
+    int lands_bf = 0, colours_bf = 0;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != me || !q.card.IsLand()) { continue; }
+        ++lands_bf;
+        const CardDefinition* d = db.LookupCached(q.card);
+        if (d == nullptr) { continue; }
+        colours_bf |= !d->params.fetch_land_types.empty() ? LsColourMask(EffectiveProduces(s, me, *d, true))
+                                                          : LsColourMask(EffectiveProducesFor(s, me, *d, &q));
+    }
+    auto have_colours = [&]()
+    {
+        int m = colours_bf, lands = lands_bf;
+        for (const CardDefinition* d : kept_defs())
+        {
+            if (d->card.IsLand()) { m |= land_card_colours(*d); ++lands; }
+            else if (ramp_rank(*d) >= 0) { m |= ramp_colours(*d); ++lands; }
+        }
+        if (lands > 0) { m |= kept_grant(); }
+        return m & 0x1F;
+    };
+    auto kept_lands = [&]()
+    {
+        int c = 0;
+        for (const CardDefinition* d : kept_defs()) { if (d->card.IsLand()) { ++c; } }
+        return c;
+    };
+    auto mana_count = [&]()
+    {
+        int c = lands_bf;
+        for (const CardDefinition* d : kept_defs()) { if (d->card.IsLand() || ramp_rank(*d) >= 0) { ++c; } }
+        return c;
+    };
+    // Prefer a land that adds a Swamp (Swamp-typed, Urborg, any land under a Swamp grant, a fetchland that can find a
+    // Swamp-typed land), untapped first.
+    auto adds_swamp = [&](const CardDefinition& d) -> bool
+    {
+        if ((kept_grant() & kSwampBit) != 0 || CardHasSubtype(d.card, "Swamp")
+            || (d.params.each_land_gains_basic_type_mask & kSwampBit) != 0) { return true; }
+        if (d.params.fetch_land_types.empty()) { return false; }
+        for (const Card& c : pl.library)
+        {
+            const CardDefinition* ld = db.LookupCached(c);
+            if (ld == nullptr || !ld->card.IsLand() || !CardHasSubtype(ld->card, "Swamp")) { continue; }
+            for (const std::string& t : d.params.fetch_land_types) { if (CardHasSubtype(ld->card, t)) { return true; } }
+        }
+        return false;
+    };
+    auto land_rank = [&](const CardDefinition& d) -> int
+    {
+        if (!d.card.IsLand()) { return -1; }
+        return (adds_swamp(d) ? 0 : 2) + (LandWouldEnterTapped(s, d, true, me) ? 1 : 0);
+    };
+    // The land-drop quota: one land for next turn (two with Dryad of the Ilysian Grove out or kept), plus this turn's
+    // still-unused drop(s).
+    auto drop_quota = [&]()
+    {
+        int extra_kept = 0;
+        for (const CardDefinition* d : kept_defs()) { extra_kept += d->params.static_extra_land_drops; }
+        const int per_turn = 1 + StaticExtraLandDrops(s, me) + extra_kept;
+        int this_turn = std::max(0, pl.LandDropsAvailable() - pl.lands_played_this_turn);
+        if (this_turn > 0) { this_turn += extra_kept; }
+        return per_turn + this_turn;
+    };
+    if (have_colours() == 0x1F)
+    {
+        // K4(a): five colours already: keep the next land drop(s).
+        while (slots > 0 && kept_lands() < drop_quota())
+        {
+            const int k = pick_best(land_rank);
+            if (k < 0) { break; }
+            keep(k);
+        }
+    }
+    else
+    {
+        // K4(b), merged with K6: lands AND ramp that supply the missing colours first (most missing colours covered;
+        // a land before a ramp spell; Farseek > Nature's Lore > Search for Tomorrow), then toward 5 mana, then the
+        // land-drop quota. As much as fits.
+        while (slots > 0)
+        {
+            const int miss = 0x1F & ~have_colours();
+            int k = -1;
+            if (miss != 0)
+            {
+                k = pick_best([&](const CardDefinition& d) -> int
+                {
+                    int col = 0, sub = 0;
+                    if (d.card.IsLand())            { col = land_card_colours(d); sub = land_rank(d); }
+                    else if (ramp_rank(d) >= 0)     { col = ramp_colours(d); sub = 10 + ramp_rank(d); }
+                    else { return -1; }
+                    const int cover = std::popcount(static_cast<unsigned>(col & miss));
+                    return cover == 0 ? -1 : (5 - cover) * 100 + sub;
+                });
+            }
+            if (k < 0 && mana_count() < 5)
+            {
+                k = pick_best([&](const CardDefinition& d) -> int
+                { return d.card.IsLand() ? land_rank(d) : (ramp_rank(d) >= 0 ? 10 + ramp_rank(d) : -1); });
+            }
+            if (k < 0 && kept_lands() < drop_quota()) { k = pick_best(land_rank); }
+            if (k < 0) { break; }
+            keep(k);
+        }
+    }
+    // K5: the spare slots go to Last Stand -- further Last Stands, then finders (USER: "keep just a minimum amount of
+    // lands and focus the rest on Last Stand"). UNCONDITIONAL (the draft's "only when one Last Stand would not kill"
+    // condition is read as superseded by that reply).
+    while (slots > 0)
+    {
+        const int k = pick_best([&](const CardDefinition& d) -> int
+        {
+            if (is_ls(d)) { return 0; }
+            const int f = finder_rank(d);
+            return f >= 0 ? 1 + f : -1;
+        });
+        if (k < 0) { break; }
+        keep(k);
+    }
+    // K6: ramp, once five colours are available (otherwise K4(b) already took it).
+    while (slots > 0 && have_colours() == 0x1F)
+    {
+        const int k = pick_best(ramp_rank);
+        if (k < 0) { break; }
+        keep(k);
+    }
+    // K7: lock pieces, only where they can lock: Mind Sludge, Global Ruin.
+    while (slots > 0)
+    {
+        const int k = pick_best([&](const CardDefinition& d) -> int
+        {
+            if (!d.params.discard_target_player_per_land_subtype.empty())
+            { return MindSludgeCanLock(s, me, d.params) ? 0 : -1; }
+            if (GlobalRuinSpell(d.params)) { return GlobalRuinCanLock(s, me) ? 1 : -1; }
+            return -1;
+        });
+        if (k < 0) { break; }
+        keep(k);
+    }
+    // Everything else is fodder. When the buckets leave slots open, the least expendable fodder fills them (the
+    // provider's PutBackRanking, most expendable first), so exactly `take` cards are discarded.
+    std::vector<int> pos(pl.hand.size(), std::numeric_limits<int>::max());
+    if (slots > 0)
+    {
+        const std::vector<int> ranking = PutBackRanking(s, me);
+        for (std::size_t r = 0; r < ranking.size(); ++r)
+        {
+            const int hi = ranking[r];
+            if (hi >= 0 && hi < static_cast<int>(pos.size()) && pos[static_cast<std::size_t>(hi)] == std::numeric_limits<int>::max())
+            { pos[static_cast<std::size_t>(hi)] = static_cast<int>(r); }
+        }
+    }
+    std::vector<int> fodder;
+    for (std::size_t k = 0; k < el.size(); ++k) { if (!kept[k]) { fodder.push_back(el[k].idx); } }
+    std::stable_sort(fodder.begin(), fodder.end(), [&](int a, int b)
+    {
+        const int pa = pos[static_cast<std::size_t>(a)], pb = pos[static_cast<std::size_t>(b)];
+        return pa != pb ? pa < pb : a < b;
+    });
+    fodder.resize(static_cast<std::size_t>(take));
+    return fodder;
 }
 
 bool ProviderMain2Only(const GameState& s)
@@ -26493,7 +28761,7 @@ GoblinsProvider::TutorCandidates(const GameState& s, int controller, const CardP
             q.sac_outlet_add_mana_amount, q.sac_outlet_damage,
             q.combat_damage_puts_subtype_from_hand.empty() ? 0 : 1,
             q.tap_creates_tokens_per_controlled_subtype.empty() ? 0 : 1,
-            (q.dies_trigger_impulse_exile || q.dies_trigger_damage
+            (q.dies_trigger_impulse_exile || q.dies_trigger_damage || q.dies_trigger_damage_per_gy_land
              || q.dies_trigger_creates_tokens) ? 1 : 0,
             (q.tutor_to_hand || q.tutor_to_top) ? 1 : 0 };
     };
@@ -28342,7 +30610,7 @@ bool CgResponseForeignContext(const GameState& s)
         || g_madness_payer != nullptr || g_paid_exile_cast != nullptr || g_etb_optional_payer != nullptr
         || g_in_blink_loop || g_gy_batch_scope_active || g_enter_from_graveyard
         || g_own_etb_depth != 0 || g_lifegain_watch_depth != 0 || g_draw_ping_depth != 0
-        || !g_pending_look_top.empty() || !g_pending_self_bounces.empty() || !g_pending_etb_bounces.empty()
+        || !g_pending_look_top.empty() || !g_pending_self_bounces.empty() || !s.pending_etb_bounces.empty()
         || !g_pending_etb_free_casts.empty() || !g_pending_saga_enters.empty()
         || !g_pending_zero_toughness.empty() || !g_draw_ping_stack.empty() || !g_opp_loss_gains.empty()
         || g_look_top_draining || g_opp_loss_draining || g_enters_with_preapplied != nullptr
@@ -32134,6 +34402,1368 @@ bool ShadesProvider::ExtortSpareFold(const GameState&) const
 // all 12 games PER=1 loses a turn on gi=1 (T6 -> T7; PER 4..256 keep T6). PER=4 vs PER=1 over 12 games
 // (logs/shades/fix2/ab_per4): mean 16.3 s vs 12.0 s, win-turn sum 74 (= PER 256) vs 75. MTG_SHADES_PLAN_PRICE_PER
 // overrides.
+int RecursionProvider::PlanListPricePer() const
+{
+    static const bool on = EnvOn("MTG_RECURSION_PLAN_PRICE", true);   // DEFAULT ON; =0 bills nothing
+    static const int per = std::max(1, EnvInt("MTG_RECURSION_PLAN_PRICE_PER", 4));
+    return on ? per : 0;
+}
+
+// THE LAND-OPTION WAVE (Recursion I12). The I11 census (d5 b20, gi 36 / 15 / 6): plan_price is 44-54% of the units,
+// lists are ~31 plans, ~70% of plans carry a land drop with 5-8 land variants per cast sequence (every land
+// representative re-enumerates the casts on its own board), and the decisions run 22K-64K units against an 18K budget,
+// i.e. most of a big decision's work is built AFTER the budget is spent. A budget-staged admission order (no line is
+// unfindable at an unlimited budget); see DecisionProvider::LandOptionWave.
+bool RecursionProvider::LandOptionWave() const
+{
+    static const bool env = EnvOn("MTG_LAND_OPTION_WAVE", true);   // DEFAULT ON; =0 every list whole
+    return heurarm::Flag(heurarm::LAND_OPTION_WAVE, env);
+}
+
+// THE PASS BUDGET STOP, opted in for this deck (Recursion I16). I14 / I15 measured it with the decision memo: Recursion d5
+// b20, 200 games, 0.000 net vs the memo alone (4 / 4) at 0.889x units, every slower game recovering by 16x; it is what
+// brings the deck's real-game cost under the 0.65x Hinata bar. Generic default OFF (MTG_PASS_BUDGET_STOP unset); whether
+// it becomes generic is the USER's call (the cross-deck A/B: every other deck net <= 0 except Prevent Damage +0.017, one
+// game). Runs only beside the decision memo (TurnSolver PassBudgetStopOn). A RE-PRICING: inert at an unlimited budget.
+// MTG_PASS_BUDGET_STOP=0 (or the per-job flag false) turns it off here.
+bool RecursionProvider::PassBudgetStopOptIn() const { return true; }
+
+bool RecursionProvider::OffersOpponentCreatureDamageTarget(const GameState& s) const
+{
+    (void)s;
+    static const bool on = EnvOn("MTG_RECURSION_DEFIANCE_OPP_CREATURE");   // DEFAULT OFF (the dominance fold above)
+    return on;
+}
+
+// FIRESTORM's TARGET SETS (Recursion I7; perf for the 0.65x cost gate). "X damage to each of X targets" needs X distinct
+// targets, and the goldfish opponent's 4/4 bodies are where most of them come from. The same SOUND dominance as the
+// Defiance fold above: nothing in the 60 reads an opponent creature's damage, death or graveyard, and they never attack
+// or block, so (a) every opponent creature is interchangeable with every other, and (b) a set that targets US while an
+// opponent creature is left untargeted is dominated by swapping our slot for that creature (the same X, the same
+// discards, X life kept). I7 census, seed 41003 gi 3: 39.5% of every plan the game materialised held such a set.
+// Nothing becomes unfindable at any budget: the dominating set is always in the list. =0 restores the unfolded sets.
+bool RecursionFsOppFreeOn()
+{
+    static const bool env = EnvOn("MTG_RECURSION_FS_OPP_FREE", true);   // DEFAULT ON (sound dominance); =0 unfolded
+    return heurarm::Flag(heurarm::RECURSION_FS_OPP_FREE, env);
+}
+bool RecursionProvider::OpponentCreatureTargetsInert(const GameState& s) const
+{
+    (void)s;
+    return RecursionFsOppFreeOn() && !HumanPlayActive() && !DecisionUnpruned();
+}
+
+// ==== THE USER's RECURSION RULES (Recursion I5, 2026-12-25) ============================================================
+// The spec, with every USER ruling verbatim: docs/design/analysis-Recursion.md, "Discard buckets + cast prune (USER
+// rulings 2026-12-25)", plus the I5 section (main 2 = lethal Krovikan sacrifices only). Each rule is a USER-approved
+// RESTRICTION of autonomous play: human play and MTG_UNPRUNED keep every option. Mechanisms read card PARAMS (the
+// roles below), never names; the provider scopes them to this deck. Each lever: EnvOn + a heurarm slot, DEFAULT ON.
+bool RecursionDiscardBucketsOn()
+{
+    static const bool env = EnvOn("MTG_RECURSION_DISCARD_BUCKETS", true);
+    return heurarm::Flag(heurarm::RECURSION_DISCARD_BUCKETS, env);
+}
+bool RecursionEntombRestrictOn()
+{
+    static const bool env = EnvOn("MTG_RECURSION_ENTOMB_RESTRICT", true);
+    return heurarm::Flag(heurarm::RECURSION_ENTOMB_RESTRICT, env);
+}
+bool RecursionConflagWavesOn()
+{
+    static const bool env = EnvOn("MTG_RECURSION_CONFLAG_WAVES", true);
+    return heurarm::Flag(heurarm::RECURSION_CONFLAG_WAVES, env);
+}
+bool RecursionCastPruneOn()
+{
+    static const bool env = EnvOn("MTG_RECURSION_CAST_PRUNE", true);
+    return heurarm::Flag(heurarm::RECURSION_CAST_PRUNE, env);
+}
+bool RecursionM2KrovikanOn()
+{
+    static const bool env = EnvOn("MTG_RECURSION_M2_KROVIKAN", true);
+    return heurarm::Flag(heurarm::RECURSION_M2_KROVIKAN, env);
+}
+// DEFAULT OFF; =1 admits Master / Krovikan casts at any opponent life once no engine is left (the I6 Q22 amendment,
+// an agent proposal the USER has not ruled on: seed 9104 gi 3 lost a turn because I4's Master-as-attacker cast at
+// opponent 17 was blocked by the life test alone). Squee's gate is unchanged. Only read while MTG_RECURSION_CAST_PRUNE
+// is on.
+bool RecursionCastPruneAnyLifeOn()
+{
+    static const bool env = EnvOn("MTG_RECURSION_CAST_PRUNE_ANY_LIFE");
+    return heurarm::Flag(heurarm::RECURSION_CAST_PRUNE_ANY_LIFE, env);
+}
+
+// THE TWO-CARD KROVIKAN COVER (Recursion I12, USER 2026-12-26; see recrules::BucketSet). DEFAULT ON (a USER rule).
+static bool RecursionKrovCover2On()
+{
+    static const bool env = EnvOn("MTG_RECURSION_KROV_COVER2", true);
+    return heurarm::Flag(heurarm::RECURSION_KROV_COVER2, env);
+}
+
+namespace
+{
+namespace recrules
+{
+inline bool Autonomous() { return !HumanPlayActive() && !DecisionUnpruned(); }
+inline const CardDefinition* Def(const Card& c) { return CardDatabase::Instance().LookupCached(c); }
+
+// ---- ROLES (card params) ----------------------------------------------------------------------------------------
+// Krovikan Horror: the graveyard-order reader ("with a creature card directly above it").
+inline bool IsKrovikan(const CardDefinition& d) { return d.params.endstep_return_self_gy_if_creature_above; }
+inline bool UpkeepRecurring(const CardDefinition& d) { return d.card.IsCreature() && d.params.upkeep_return_self_gy_to_hand; }
+// Squee: an upkeep-recurring creature with nothing else -- no life cost, no ETB, no outlet ("truly a free discard").
+inline bool IsSquee(const CardDefinition& d)
+{
+    return UpkeepRecurring(d) && d.params.upkeep_return_self_gy_life_cost <= 0 && d.params.etb_surveil <= 0
+        && !d.params.sac_creature_outlet;
+}
+// Master of Death: an upkeep-recurring creature that is not Squee-like (its return costs life).
+inline bool IsMaster(const CardDefinition& d) { return UpkeepRecurring(d) && !IsSquee(d); }
+inline bool IsRecurringCreature(const CardDefinition& d) { return IsKrovikan(d) || UpkeepRecurring(d); }
+inline bool IsConflagrate(const CardDefinition& d) { return d.params.flashback_discard_x; }
+inline bool IsIvoryTower(const CardDefinition& d) { return d.params.upkeep_lifegain_hand_minus >= 0; }
+inline bool IsBuriedAlive(const CardDefinition& d) { return d.params.search_creatures_to_graveyard > 0; }
+inline bool IsFirestorm(const CardDefinition& d) { return d.params.cast_discard_x; }
+// K2 cyclers. Whole hand: Fateful Showdown (preferred, the damage) > Collective Defiance (wheel) > Cavalier of Flame.
+inline int WholeCyclerRank(const CardDefinition& d)
+{
+    const CardParams& p = d.params;
+    if (p.discard_hand_draw_that_many) { return p.damage_equals_hand_size ? 0 : 1; }
+    if (p.collective_defiance_modal) { return 2; }
+    if (p.etb_discard_any_number) { return 3; }
+    return -1;
+}
+// Small: Cathartic Reunion (preferred) > Faithless Looting.
+inline int SmallCyclerRank(const CardDefinition& d)
+{
+    const CardParams& p = d.params;
+    if (p.spell_discard_cost > 0 && p.draw > 0) { return 0; }
+    if (p.post_draw_discard > 0) { return 1; }
+    return -1;
+}
+// An ENGINE card (the cast prune's "a way to use the engine"): Showdown, Defiance, Firestorm, Conflagrate, Reunion,
+// Looting, Buried Alive, Cavalier.
+inline bool IsEngineCard(const CardDefinition& d)
+{
+    const CardParams& p = d.params;
+    return p.discard_hand_draw_that_many || p.collective_defiance_modal || p.cast_discard_x || p.flashback_discard_x
+        || p.spell_discard_cost > 0 || p.post_draw_discard > 0 || p.search_creatures_to_graveyard > 0
+        || p.etb_discard_any_number;
+}
+inline bool IsFetch(const CardDefinition& d)
+{ return d.card.IsLand() && d.params.land_search_activation_sacrifice_self && !d.params.fetch_land_types.empty(); }
+inline bool FetchHasTarget(const Player& pl, const CardDefinition& f)
+{
+    for (const Card& c : pl.library)
+    {
+        const CardDefinition* ld = Def(c);
+        if (ld == nullptr || !ld->card.IsLand()) { continue; }
+        for (const std::string& t : f.params.fetch_land_types)
+        { for (const std::string& st : ld->card.m_subtypes) { if (t == st) { return true; } } }
+    }
+    return false;
+}
+// Mana a card adds (K3/K5: "Sol Ring and Carnarium count 2"); a fetch with no target left adds nothing.
+inline int ManaOf(const Player& pl, const CardDefinition& d)
+{
+    if (d.card.IsLand())
+    {
+        if (IsFetch(d)) { return FetchHasTarget(pl, d) ? 1 : 0; }
+        return std::max(1, d.params.produces_amount);
+    }
+    if (d.params.mana_rock) { return std::max(1, d.params.produces_amount); }
+    return 0;
+}
+inline bool IsManaCard(const CardDefinition& d) { return d.card.IsLand() || d.params.mana_rock; }
+// Colour bits of a mana card: 1 = red, 2 = black (a fetch: the types it finds).
+inline int ColourBits(const CardDefinition& d)
+{
+    int m = 0;
+    if (IsFetch(d))
+    {
+        for (const std::string& t : d.params.fetch_land_types) { if (t == "Mountain") { m |= 1; } if (t == "Swamp") { m |= 2; } }
+        return m;
+    }
+    for (Color c : d.params.produces) { if (c == Color::Red) { m |= 1; } if (c == Color::Black) { m |= 2; } }
+    return m;
+}
+// Life payments still owed for mana (the Master floor): a fetch or shock land in hand, or an uncracked fetch out.
+inline bool LifeForManaPending(const GameState& s, int me)
+{
+    for (const Card& c : s.players[static_cast<std::size_t>(me)].hand)
+    {
+        const CardDefinition* d = Def(c);
+        if (d != nullptr && d->card.IsLand() && (d->params.land_search_activation_life_cost > 0 || d->params.etb_pay_life_to_untap > 0)) { return true; }
+    }
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != me) { continue; }
+        const CardDefinition* d = Def(q.card);
+        if (d != nullptr && d->params.land_search_activation_life_cost > 0 && d->params.land_search_activation_sacrifice_self) { return true; }
+    }
+    return false;
+}
+// Is gy[i] a Krovikan that can return (a creature card directly above it)?
+inline bool ReturnableKrovikan(const std::vector<Card>& gy, std::size_t i)
+{ return gyorder::IsReader(gy[i]) && gyorder::CreatureCardDirectlyAbove(gy, i); }
+// The top nontoken graveyard card is a LONE Krovikan (an uncovered reader).
+inline bool LoneKrovikanOnTop(const std::vector<Card>& gy)
+{
+    for (std::size_t i = gy.size(); i-- > 0;)
+    {
+        if (gyorder::IsToken(gy[i])) { continue; }
+        return gyorder::IsReader(gy[i]);
+    }
+    return false;
+}
+// Our battlefield mana (every source, tapped or not: K3 counts the mana we will have).
+inline int BoardMana(const GameState& s, int me)
+{
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    int m = 0;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != me) { continue; }
+        const CardDefinition* d = Def(q.card);
+        if (d != nullptr && IsManaCard(*d)) { m += ManaOf(pl, *d); }
+    }
+    return m;
+}
+// Untapped mana now (+1 for an open land drop with a land in hand): an OVER-estimate for the cheap gates.
+inline int UntappedManaUpper(const GameState& s, int me)
+{
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    int m = 0, lands_bf = 0;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != me) { continue; }
+        const CardDefinition* d = Def(q.card);
+        if (d == nullptr) { continue; }
+        if (d->card.IsLand()) { ++lands_bf; }
+        if (!q.tapped && IsManaCard(*d)) { m += std::max(1, d->params.produces_amount); }
+    }
+    (void)lands_bf;
+    if (pl.lands_played_this_turn == 0)
+    {
+        for (const Card& c : pl.hand)
+        { const CardDefinition* d = Def(c); if (d != nullptr && d->card.IsLand()) { m += 1; break; } }
+    }
+    return m;
+}
+inline int RedSources(const GameState& s, int me)
+{
+    int r = 0;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != me) { continue; }
+        const CardDefinition* d = Def(q.card);
+        if (d != nullptr && d->card.IsLand() && (ColourBits(*d) & 1) != 0) { ++r; }
+    }
+    return r;
+}
+
+// ---- (1) THE DISCARD BUCKETS ---------------------------------------------------------------------------------------
+// THE USER'S GRAVEYARD ORDER of a simultaneous batch (bottom -> top) over the arrived suffix gy[start, end) -- Q24, USER
+// 2026-12-26: "The only order that matters when the whole hand or a set of cards go into the graveyard is creatures
+// above Krovikan. Hence I would put Krovikans first and then other creatures and then other cards." and then "Or perhaps
+// the other way around if you wish, with non-creatures at the bottom, Krovikans next and finally the rest of the
+// creatures, just in case we don't have a spell going on top." So: NON-CREATURE cards at the bottom, then the Krovikans,
+// then the other creature cards on top, ordered Squee first, then Master, then the rest (the earlier bucket spec: "Krovikan
+// goes at the bottom with Squee directly above it (Master if no Squee)"). Every Krovikan but the top one has a Krovikan
+// (a creature card) above it, the top one the first other creature; a card that lands later lands on a creature.
+// ONE EXCEPTION, the USER's FIRST order: when the card already on top of the graveyard is an OPEN Krovikan (nothing above
+// it yet) and the batch holds a creature card, the creature cards go first (Krovikans, then Squee / Master / the rest)
+// and the non-creatures last -- the second order would seal that Krovikan under a non-creature, the first covers it and
+// is otherwise never worse (with another creature in the batch every Krovikan is covered; with none, one Krovikan is
+// sealed either way). Within a class the arrived (code) order stands.
+inline std::vector<int> BucketArrangement(const std::vector<Card>& gy, std::size_t start)
+{
+    const std::size_t m = gy.size() - start;
+    bool open_reader_top = false;
+    for (std::size_t i = start; i-- > 0;)
+    {
+        if (gyorder::IsToken(gy[i])) { continue; }
+        open_reader_top = gyorder::IsReader(gy[i]);
+        break;
+    }
+    auto rank = [&](int i) -> int
+    {
+        const Card& c = gy[start + static_cast<std::size_t>(i)];
+        const CardDefinition* d = Def(c);
+        if (d == nullptr) { return 3; }
+        if (IsSquee(*d)) { return 0; }
+        if (IsMaster(*d)) { return 1; }
+        return 2;
+    };
+    std::vector<int> readers, creatures, rest;
+    for (std::size_t i = 0; i < m; ++i)
+    {
+        const Card& c = gy[start + i];
+        if (gyorder::IsReader(c)) { readers.push_back(static_cast<int>(i)); }
+        else if (gyorder::IsCreatureCard(c)) { creatures.push_back(static_cast<int>(i)); }
+        else { rest.push_back(static_cast<int>(i)); }
+    }
+    std::stable_sort(creatures.begin(), creatures.end(), [&](int x, int y) { return rank(x) < rank(y); });
+    std::vector<int> perm;
+    perm.reserve(m);
+    const bool cover_open = open_reader_top && (!readers.empty() || !creatures.empty());
+    if (!cover_open) { perm.insert(perm.end(), rest.begin(), rest.end()); }
+    perm.insert(perm.end(), readers.begin(), readers.end());
+    perm.insert(perm.end(), creatures.begin(), creatures.end());
+    if (cover_open) { perm.insert(perm.end(), rest.begin(), rest.end()); }
+    return perm;
+}
+
+// WHICH min(n, eligible) hand cards (indices, unordered) the buckets discard. See the header for the tiers.
+// fl_out (the I7 count prune): |F u L| -- the cards the F stage takes plus every Tier L unit (L1-L6) -- with n = every
+// eligible card; hand_after_ovr >= 0 replaces the hand-after figure the payoffs' lethal tests read.
+inline std::vector<int> BucketSet(const GameState& s, int me, int n, const std::vector<int>& excluded,
+                                  const std::vector<std::string>& must, int* fl_out = nullptr, int hand_after_ovr = -1,
+                                  int* f_out = nullptr)
+{
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    const int opp_life = s.players[static_cast<std::size_t>(1 - me)].life;
+    struct H { int idx; const CardDefinition* d; };
+    std::vector<H> av;
+    for (int i = 0; i < static_cast<int>(pl.hand.size()); ++i)
+    {
+        const Card& c = pl.hand[static_cast<std::size_t>(i)];
+        if (!PutBackEligible(c) || std::find(excluded.begin(), excluded.end(), i) != excluded.end()) { continue; }
+        av.push_back(H{ i, Def(c) });
+    }
+    const int take = std::min(n, static_cast<int>(av.size()));
+    std::vector<int> out;
+    if (take <= 0) { return out; }
+    std::vector<char> used(av.size(), 0);
+    auto slots = [&]() { return take - static_cast<int>(out.size()); };
+    auto pick = [&](std::size_t k) { used[k] = 1; out.push_back(av[k].idx); };
+    auto first_unused = [&](const std::function<bool(const CardDefinition&)>& f) -> int
+    {
+        for (std::size_t k = 0; k < av.size(); ++k)
+        { if (!used[k] && av[k].d != nullptr && f(*av[k].d)) { return static_cast<int>(k); } }
+        return -1;
+    };
+    // MUST: a same-plan pending flashback's copy (the plan itself is the searched choice).
+    for (const std::string& nm : must)
+    {
+        if (slots() <= 0) { break; }
+        for (std::size_t k = 0; k < av.size(); ++k)
+        { if (!used[k] && pl.hand[static_cast<std::size_t>(av[k].idx)].m_name.str() == nm) { pick(k); break; } }
+    }
+    // Hand after this discard (the payoffs' lethal tests and Conflagrate's flashback read it).
+    const int hand_after = hand_after_ovr >= 0 ? hand_after_ovr : static_cast<int>(pl.hand.size()) - take;
+    // Conflagrate wants the graveyard: next turn's flashback (X = the hand then) would be lethal, with {R}{R}.
+    const bool conflag_wants_gy = hand_after + 1 >= opp_life && RedSources(s, me) >= 2;
+    // A hand-cast Conflagrate {X}{X}{R} lethal next turn (lethal promotion; kept, not shed by F4).
+    const int mana_next = BoardMana(s, me) + 1;
+    const bool conflag_hand_lethal = (mana_next - 1) / 2 >= opp_life;
+    // SINGLE discard: Squee first, unless Conflagrate wants the graveyard.
+    if (take == 1 && out.empty() && conflag_wants_gy)
+    {
+        const int k = first_unused([](const CardDefinition& d) { return IsConflagrate(d); });
+        if (k >= 0) { pick(static_cast<std::size_t>(k)); }
+    }
+    // THE TWO-CARD KROVIKAN COVER (USER 2026-12-26, the Q24 "guard" ruling; MTG_RECURSION_KROV_COVER2, DEFAULT ON). A
+    // discard of exactly TWO cards (Faithless Looting, Cathartic Reunion, X = 2) with a Krovikan in hand and a cover takes
+    // that Krovikan plus ONE cover -- Squee, else Master of Death while our life stays at its floor after paying -- and the
+    // arrangement (BucketArrangement: Krovikans, then the other creatures) puts the cover directly above it. Spare Squees
+    // / Masters stay in hand "for future discards in the turn, since we might need them to cover more Krovikans". F1 below
+    // took every Squee first, so {Squee, Squee, Krovikan} discarded the two Squees and held the Krovikan. Only two-card
+    // discards ("Of course the one cover per krovikan is just when you discard 2 cards. If there are more we just go back
+    // to the more general order mentioned."); a must-pinned card, a single discard and 3+ cards keep the buckets below.
+    if (take == 2 && n == 2 && out.empty() && Autonomous() && RecursionKrovCover2On())
+    {
+        const int kk = first_unused(IsKrovikan);
+        int kc = first_unused(IsSquee);
+        if (kc < 0 && pl.life - 1 >= (LifeForManaPending(s, me) ? 2 : 1)) { kc = first_unused(IsMaster); }
+        if (kk >= 0 && kc >= 0) { pick(static_cast<std::size_t>(kk)); pick(static_cast<std::size_t>(kc)); }
+    }
+    // F1: every Squee.
+    while (slots() > 0) { const int k = first_unused(IsSquee); if (k < 0) { break; } pick(static_cast<std::size_t>(k)); }
+    // Master of Death's floor: our life after paying its returns stays >= the floor (1; 2 while a fetch / shock still
+    // needs life for mana).
+    const int floor = LifeForManaPending(s, me) ? 2 : 1;
+    int masters_out = 0;
+    for (int i : out) { const CardDefinition* d = Def(pl.hand[static_cast<std::size_t>(i)]); if (d != nullptr && IsMaster(*d)) { ++masters_out; } }
+    auto master_ok = [&]() { return pl.life - (masters_out + 1) >= floor; };
+    auto partners = [&]()
+    {
+        int c = 0;
+        for (int i : out) { const CardDefinition* d = Def(pl.hand[static_cast<std::size_t>(i)]); if (d != nullptr && UpkeepRecurring(*d)) { ++c; } }
+        return c;
+    };
+    auto krovs_out = [&]()
+    {
+        int c = 0;
+        for (int i : out) { const CardDefinition* d = Def(pl.hand[static_cast<std::size_t>(i)]); if (d != nullptr && IsKrovikan(*d)) { ++c; } }
+        return c;
+    };
+    // F2: Krovikans PAIRED -- each with a Squee / Master of the same discard directly above it.
+    while (slots() > 0 && krovs_out() < partners())
+    { const int k = first_unused(IsKrovikan); if (k < 0) { break; } pick(static_cast<std::size_t>(k)); }
+    // ...a Krovikan + Master pair (2 slots).
+    while (slots() >= 2 && master_ok())
+    {
+        const int kk = first_unused(IsKrovikan), km = first_unused(IsMaster);
+        if (kk < 0 || km < 0) { break; }
+        pick(static_cast<std::size_t>(kk)); pick(static_cast<std::size_t>(km)); ++masters_out;
+    }
+    // F3: Master alone (above the floor).
+    while (slots() > 0 && master_ok())
+    { const int k = first_unused(IsMaster); if (k < 0) { break; } pick(static_cast<std::size_t>(k)); ++masters_out; }
+    while (slots() > 0 && krovs_out() < partners())
+    { const int k = first_unused(IsKrovikan); if (k < 0) { break; } pick(static_cast<std::size_t>(k)); }
+    // F4: Conflagrate (hand copy), unless a hand cast is lethal next turn.
+    while (slots() > 0 && !conflag_hand_lethal)
+    { const int k = first_unused([](const CardDefinition& d) { return IsConflagrate(d); }); if (k < 0) { break; } pick(static_cast<std::size_t>(k)); }
+    const int f_count = static_cast<int>(out.size());
+    if (fl_out != nullptr) { *fl_out = f_count; }
+    if (f_out != nullptr) { *f_out = f_count; }
+    if (slots() <= 0) { return out; }
+
+    // ---- The rest: keep buckets + tier L, as ONE ranking of UNITS (most expendable first). ----
+    std::vector<int> rest;   // av slots still unused
+    for (std::size_t k = 0; k < av.size(); ++k) { if (!used[k]) { rest.push_back(static_cast<int>(k)); } }
+    auto D = [&](int k) -> const CardDefinition* { return av[static_cast<std::size_t>(k)].d; };
+    std::vector<char> placed(av.size(), 0);
+    std::vector<std::vector<int>> units;
+    auto unit1 = [&](int k) { if (!placed[static_cast<std::size_t>(k)]) { placed[static_cast<std::size_t>(k)] = 1; units.push_back({ k }); } };
+    // LETHAL PROMOTION: a payoff lethal this turn or next goes ahead of every bucket (shed last).
+    std::vector<int> promoted;
+    for (int k : rest)
+    {
+        const CardDefinition* d = D(k);
+        if (d == nullptr) { continue; }
+        const CardParams& p = d->params;
+        bool lethal = false;
+        if (p.discard_hand_draw_that_many && p.damage_equals_hand_size) { lethal = hand_after >= opp_life; }
+        else if (p.collective_defiance_modal) { lethal = opp_life <= 3; }
+        else if (IsFirestorm(*d)) { lethal = hand_after >= opp_life; }
+        else if (IsConflagrate(*d)) { lethal = conflag_hand_lethal; }
+        if (lethal) { promoted.push_back(k); placed[static_cast<std::size_t>(k)] = 1; }
+    }
+    // Recurring creatures in hand + graveyard (K1): Squee, Master, hand Krovikan, RETURNABLE graveyard Krovikan.
+    int recurring = 0;
+    for (const H& h : av) { if (h.d != nullptr && IsRecurringCreature(*h.d)) { ++recurring; } }
+    for (std::size_t i = 0; i < pl.graveyard.size(); ++i)
+    {
+        const CardDefinition* d = Def(pl.graveyard[i]);
+        if (d == nullptr) { continue; }
+        if (UpkeepRecurring(*d) || (IsKrovikan(*d) && ReturnableKrovikan(pl.graveyard, i))) { ++recurring; }
+    }
+    // K1: one Buried Alive while fewer than 4 recurring creatures.
+    int k1 = -1;
+    if (recurring < 4) { for (int k : rest) { if (!placed[static_cast<std::size_t>(k)] && D(k) != nullptr && IsBuriedAlive(*D(k))) { k1 = k; break; } } }
+    // K2: one whole-hand cycler + one small cycler (a missing kind: the best remaining cycler of either kind).
+    auto best_by = [&](const std::function<int(const CardDefinition&)>& r, const std::vector<int>& skip) -> int
+    {
+        int b = -1, br = 1 << 20;
+        for (int k : rest)
+        {
+            if (placed[static_cast<std::size_t>(k)] || D(k) == nullptr || k == k1) { continue; }
+            if (std::find(skip.begin(), skip.end(), k) != skip.end()) { continue; }
+            const int x = r(*D(k));
+            if (x >= 0 && x < br) { br = x; b = k; }
+        }
+        return b;
+    };
+    std::vector<int> k2;
+    {
+        const int w = best_by(WholeCyclerRank, {});
+        const int sm = best_by(SmallCyclerRank, {});
+        if (w >= 0) { k2.push_back(w); }
+        if (sm >= 0) { k2.push_back(sm); }
+        auto any_rank = [](const CardDefinition& d) -> int
+        {
+            const int a = WholeCyclerRank(d), b = SmallCyclerRank(d);
+            if (a < 0) { return b < 0 ? -1 : 10 + b; }
+            return a;
+        };
+        while (k2.size() < 2) { const int x = best_by(any_rank, k2); if (x < 0) { break; } k2.push_back(x); }
+    }
+    // Mana: the keep order of hand mana cards (K3 to 4, K5 to 6, the rest L2). Coverage = 2 red + 1 black sources
+    // (battlefield + lands kept); before it, the land filling a missing colour, coloured sources ahead of Reliquary
+    // Tower; after it, Reliquary Tower first, then Carnarium (2+ lands out) > the other red lands > Sol Ring > fetch.
+    int red = 0, black = 0, lands_bf = 0;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != me) { continue; }
+        const CardDefinition* d = Def(q.card);
+        if (d == nullptr || !d->card.IsLand()) { continue; }
+        ++lands_bf;
+        const int cb = ColourBits(*d);
+        if (cb & 1) { ++red; }
+        if (cb & 2) { ++black; }
+    }
+    std::vector<int> mana_rest;
+    for (int k : rest) { if (!placed[static_cast<std::size_t>(k)] && D(k) != nullptr && IsManaCard(*D(k))) { mana_rest.push_back(k); } }
+    std::vector<int> mana_keep_order;
+    {
+        std::vector<int> left = mana_rest;
+        while (!left.empty())
+        {
+            const bool covered = red >= 2 && black >= 1;
+            int best = -1, bs = 1 << 20;
+            for (int k : left)
+            {
+                const CardDefinition& d = *D(k);
+                const int cb = ColourBits(d);
+                const int mv = ManaOf(pl, d);
+                int sc;
+                const bool tower = d.card.IsLand() && d.params.no_max_hand_size;
+                const int tie = (d.params.etb_bounce_land && lands_bf >= 2) ? 0
+                              : (d.card.IsLand() && !IsFetch(d) && cb != 0) ? 1
+                              : (!d.card.IsLand()) ? 2 : 3;
+                if (mv <= 0) { sc = 1000; }
+                else if (!covered)
+                {
+                    const int fills = ((red < 2 && (cb & 1)) ? 1 : 0) + ((black < 1 && (cb & 2)) ? 1 : 0);
+                    sc = fills > 0 ? (10 - 2 * fills) * 10 + tie : (cb != 0 ? 200 + tie : (tower ? 300 : 400 + tie));
+                }
+                else { sc = tower ? 0 : ((cb & 1) ? 100 + tie : 200 + tie); }
+                if (sc < bs) { bs = sc; best = k; }
+            }
+            mana_keep_order.push_back(best);
+            left.erase(std::find(left.begin(), left.end(), best));
+            const int cb = ColourBits(*D(best));
+            if (cb & 1) { ++red; }
+            if (cb & 2) { ++black; }
+        }
+    }
+    int board_mana = BoardMana(s, me);
+    std::vector<int> k3, k5, l2;
+    for (int k : mana_keep_order)
+    {
+        const int mv = ManaOf(pl, *D(k));
+        if (mv > 0 && board_mana < 4) { k3.push_back(k); board_mana += mv; }
+        else if (mv > 0 && board_mana < 6) { k5.push_back(k); board_mana += mv; }
+        else { l2.push_back(k); }
+    }
+    // K6: Firestorm with 2+ creature targets on the battlefield.
+    int creatures_bf = 0;
+    for (const Permanent& q : s.battlefield) { if (q.card.IsCreature()) { ++creatures_bf; } }
+    // ---- emit the units, most expendable first ----
+    // L1: Ivory Tower -- the spare copies (all, once one is on the battlefield), then the first copy.
+    {
+        bool tower_out = false;
+        for (const Permanent& q : s.battlefield)
+        { if (q.controller_index == me) { const CardDefinition* d = Def(q.card); if (d != nullptr && IsIvoryTower(*d)) { tower_out = true; } } }
+        std::vector<int> towers;
+        for (int k : rest) { if (!placed[static_cast<std::size_t>(k)] && D(k) != nullptr && IsIvoryTower(*D(k))) { towers.push_back(k); } }
+        for (std::size_t i = tower_out ? 0 : 1; i < towers.size(); ++i) { unit1(towers[i]); }
+        if (!towers.empty()) { unit1(towers[0]); }
+    }
+    // L2: mana beyond 6 (worst first).
+    for (auto it = l2.rbegin(); it != l2.rend(); ++it) { unit1(*it); }
+    // L3: Buried Alive beyond K1.
+    for (int k : rest) { if (k != k1 && D(k) != nullptr && IsBuriedAlive(*D(k))) { unit1(k); } }
+    // L4: cyclers beyond K2 (worst first); anything uncategorised rides here too.
+    {
+        std::vector<std::pair<int, int>> cyc;
+        for (int k : rest)
+        {
+            if (placed[static_cast<std::size_t>(k)] || D(k) == nullptr || std::find(k2.begin(), k2.end(), k) != k2.end()) { continue; }
+            const int a = WholeCyclerRank(*D(k)), b = SmallCyclerRank(*D(k));
+            if (a >= 0 || b >= 0) { cyc.emplace_back(a >= 0 ? a : 10 + b, k); }
+        }
+        std::stable_sort(cyc.begin(), cyc.end(), [](const auto& x, const auto& y) { return x.first > y.first; });
+        for (const auto& c : cyc) { unit1(c.second); }
+        for (int k : rest)
+        {
+            const CardDefinition* d = D(k);
+            if (placed[static_cast<std::size_t>(k)] || d == nullptr) { continue; }
+            if (IsKrovikan(*d) || UpkeepRecurring(*d) || IsFirestorm(*d) || IsManaCard(*d) || k == k1
+                || std::find(k2.begin(), k2.end(), k) != k2.end()) { continue; }
+            if (d->card.IsCreature()) { continue; }   // a substitute body (Cavalier): the L6 save
+            unit1(k);
+        }
+    }
+    // L5: Firestorm unless K6 keeps it (2+ creature targets: keep ONE).
+    {
+        bool kept6 = false;
+        for (int k : rest)
+        {
+            if (placed[static_cast<std::size_t>(k)] || D(k) == nullptr || !IsFirestorm(*D(k))) { continue; }
+            if (creatures_bf >= 2 && !kept6) { kept6 = true; continue; }
+            unit1(k);
+        }
+    }
+    const std::size_t l_end = units.size();   // L1-L5 end here (the count prune's Tier L, with L6 below)
+    // Masters held by the life floor.
+    for (int k : rest) { if (D(k) != nullptr && IsMaster(*D(k))) { unit1(k); } }
+    const std::size_t l6_begin = units.size();
+    // L6, RARE: no Squee / Master left to pair -> save a Krovikan with another creature card directly on top of it:
+    // Cavalier of Flame (a substitute discard; preferred -- the recurring creatures are the engine) or another
+    // Krovikan. The one saved: a lone Krovikan on top of the graveyard (1 card) or a hand Krovikan (a 2-card unit).
+    {
+        bool sq_left = false;
+        for (int k : rest) { if (!placed[static_cast<std::size_t>(k)] && D(k) != nullptr && UpkeepRecurring(*D(k))) { sq_left = true; } }
+        if (!sq_left)
+        {
+            std::vector<int> cav, kro;
+            for (int k : rest)
+            {
+                if (placed[static_cast<std::size_t>(k)] || D(k) == nullptr) { continue; }
+                if (IsKrovikan(*D(k))) { kro.push_back(k); }
+                else if (D(k)->card.IsCreature() && !IsRecurringCreature(*D(k))) { cav.push_back(k); }
+            }
+            if (LoneKrovikanOnTop(pl.graveyard))
+            {
+                if (!cav.empty()) { unit1(cav.back()); cav.pop_back(); }
+                else if (!kro.empty()) { unit1(kro.back()); kro.pop_back(); }
+            }
+            while (!kro.empty() && !cav.empty())
+            {
+                const int a = kro.back(), b = cav.back();
+                kro.pop_back(); cav.pop_back();
+                placed[static_cast<std::size_t>(a)] = placed[static_cast<std::size_t>(b)] = 1;
+                units.push_back({ a, b });
+            }
+            while (kro.size() >= 2)
+            {
+                const int a = kro.back(); kro.pop_back();
+                const int b = kro.back(); kro.pop_back();
+                placed[static_cast<std::size_t>(a)] = placed[static_cast<std::size_t>(b)] = 1;
+                units.push_back({ a, b });
+            }
+        }
+    }
+    if (fl_out != nullptr)
+    {
+        int fl = f_count;
+        for (std::size_t u = 0; u < l_end; ++u) { fl += static_cast<int>(units[u].size()); }
+        for (std::size_t u = l6_begin; u < units.size(); ++u) { fl += static_cast<int>(units[u].size()); }
+        *fl_out = fl;
+    }
+    // Substitute bodies not used by a save (Cavalier kept for nothing): after L6.
+    for (int k : rest) { if (D(k) != nullptr && D(k)->card.IsCreature() && !IsRecurringCreature(*D(k)) && std::find(k2.begin(), k2.end(), k) == k2.end()) { unit1(k); } }
+    // Keep buckets, the lowest first: K6 Firestorm, K5 mana 5-6, K4 lone Krovikan, K3 mana to 4, K2, K1.
+    for (int k : rest) { if (D(k) != nullptr && IsFirestorm(*D(k))) { unit1(k); } }
+    for (auto it = k5.rbegin(); it != k5.rend(); ++it) { unit1(*it); }
+    for (int k : rest) { if (D(k) != nullptr && IsKrovikan(*D(k))) { unit1(k); } }
+    for (auto it = k3.rbegin(); it != k3.rend(); ++it) { unit1(*it); }
+    {
+        // K2: the small cycler sheds before the whole-hand one.
+        std::vector<int> o = k2;
+        std::stable_sort(o.begin(), o.end(), [&](int a, int b) { return (SmallCyclerRank(*D(a)) >= 0) > (SmallCyclerRank(*D(b)) >= 0); });
+        for (int k : o) { unit1(k); }
+    }
+    if (k1 >= 0) { unit1(k1); }
+    for (int k : rest) { unit1(k); }   // anything left (unknown defs)
+    for (int k : promoted) { placed[static_cast<std::size_t>(k)] = 0; unit1(k); }
+    // ---- fill ----
+    for (const std::vector<int>& u : units)
+    {
+        if (slots() <= 0) { break; }
+        if (static_cast<int>(u.size()) > slots()) { continue; }
+        for (int k : u) { if (!used[static_cast<std::size_t>(k)]) { pick(static_cast<std::size_t>(k)); } }
+    }
+    for (std::size_t k = 0; k < av.size() && slots() > 0; ++k) { if (!used[k]) { pick(k); } }
+    return out;
+}
+
+inline bool BucketsLive() { return RecursionDiscardBucketsOn() && Autonomous(); }
+
+// |F u L| (free_only: |F|) over the eligible hand minus `excluded`. The tiers read the hand left after the discard
+// (lethal promotion, Conflagrate wanting the graveyard), which depends on the count itself: iterate from "every card
+// goes" (a smaller count only promotes more, so the count falls monotonically) to the fixpoint.
+inline int FlCount(const GameState& s, int me, const std::vector<int>& excluded, bool free_only)
+{
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    int eligible = 0;
+    for (int i = 0; i < static_cast<int>(pl.hand.size()); ++i)
+    {
+        if (PutBackEligible(pl.hand[static_cast<std::size_t>(i)])
+            && std::find(excluded.begin(), excluded.end(), i) == excluded.end()) { ++eligible; }
+    }
+    const int hand = static_cast<int>(pl.hand.size()) - static_cast<int>(excluded.size());
+    int fl = eligible;
+    for (int it = 0; it < 8; ++it)
+    {
+        int nf = 0, ff = 0;
+        (void)BucketSet(s, me, eligible, excluded, {}, &nf, std::max(0, hand - fl), &ff);
+        if (free_only) { nf = ff; }
+        if (nf >= fl) { fl = std::min(fl, nf); break; }
+        fl = nf;
+    }
+    return fl;
+}
+} // namespace recrules
+} // namespace
+
+bool RecursionProvider::DiscardBucketPick(const GameState& s, int controller, int n, const std::vector<int>& excluded,
+                                          const std::vector<std::string>& must, std::vector<int>& bottom_first) const
+{
+    if (!recrules::BucketsLive() || n < 0) { return false; }
+    const Player& pl = s.players[static_cast<std::size_t>(controller)];
+    std::vector<int> set = recrules::BucketSet(s, controller, n, excluded, must);
+    // The graveyard order of the batch: the bucket arrangement of (graveyard + the set).
+    std::vector<Card> g2 = pl.graveyard;
+    for (int i : set) { g2.push_back(pl.hand[static_cast<std::size_t>(i)]); }
+    const std::vector<int> perm = recrules::BucketArrangement(g2, pl.graveyard.size());
+    bottom_first.clear();
+    for (int k : perm) { bottom_first.push_back(set[static_cast<std::size_t>(k)]); }
+    return true;
+}
+
+// The cleanup's shed count: the hand over its maximum size (none with a no-maximum permanent); 1 for any other single
+// discard that reads this ranking.
+static int RecursionCleanupCount(const GameState& s)
+{
+    const int me = s.active_player_index;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != me) { continue; }
+        const CardDefinition* d = recrules::Def(q.card);
+        if (d != nullptr && d->params.no_max_hand_size) { return 1; }
+    }
+    int eligible = 0;
+    for (const Card& c : s.players[static_cast<std::size_t>(me)].hand) { if (PutBackEligible(c)) { ++eligible; } }
+    return std::max(1, eligible - 7);
+}
+
+std::vector<int> RecursionProvider::CleanupDiscardCandidates(const GameState& s, const std::vector<std::string>* rp) const
+{
+    std::vector<int> bf;
+    if (!DiscardBucketPick(s, s.active_player_index, RecursionCleanupCount(s), {}, {}, bf) || bf.empty())
+    { return DeckProvider::CleanupDiscardCandidates(s, rp); }
+    return { bf.front() };   // the bottom card first: a re-ask after shedding it reads the rest of the same set
+}
+
+std::vector<int> RecursionProvider::CleanupDiscardShedOrder(const GameState& s, const std::vector<std::string>* rp) const
+{
+    std::vector<int> bf;
+    if (!DiscardBucketPick(s, s.active_player_index, RecursionCleanupCount(s), {}, {}, bf) || bf.empty())
+    { return DeckProvider::CleanupDiscardShedOrder(s, rp); }
+    const int hn = static_cast<int>(s.players[static_cast<std::size_t>(s.active_player_index)].hand.size());
+    std::vector<char> in(static_cast<std::size_t>(hn), 0);
+    for (int i : bf) { in[static_cast<std::size_t>(i)] = 1; }
+    for (int i = 0; i < hn; ++i) { if (!in[static_cast<std::size_t>(i)]) { bf.push_back(i); } }
+    return bf;
+}
+
+std::vector<int> RecursionProvider::GraveyardArrangement(const GameState& s, const std::vector<Card>& gy, std::size_t start) const
+{
+    if (!RecursionDiscardBucketsOn() && !RecursionGyOrderRuleOn()) { return DeckProvider::GraveyardArrangement(s, gy, start); }
+    return recrules::BucketArrangement(gy, start);
+}
+
+// Faithless Looting's put-back discard: no searched variants; the resolution reads DiscardBucketPick
+// (ResolvePutBackFromHand). This 60 holds no other put-back host.
+bool RecursionProvider::PutBackSingleCandidate(const GameState&) const { return recrules::BucketsLive(); }
+
+// ---- (2) BURIED ALIVE ------------------------------------------------------------------------------------------------
+// USER: "You always get Krovikan and Squee of the number that would allow them all to return to your hand (needs to have
+// at least one squee or master of death as a fallback) and aim for even numbers of Krovikan and Squee so they can be
+// paired while preferring to have one more squee than one more krovikan." K = hand Krovikans + returnable graveyard
+// Krovikans (+ a lone top one: any pick covers it); S = Squees + Masters in hand and graveyard. Among the splits
+// (a Krovikans, b Squee/Master) of the largest count the library allows (<= max_count), every Krovikan needs a
+// Squee / Master in the pick (all-return: the Krovikans at the bottom, the recurring tops above them -- a Krovikan
+// directly above a Krovikan is a creature card); the split minimising |K + a - (S + b)| wins, ties to more Squee.
+// Master stands in for Squee only when no Squee is left in the library.
+bool RecursionProvider::EntombPick(const GameState& s, int me, int max_count, std::vector<std::string>& bottom_first) const
+{
+    if (!RecursionEntombRestrictOn() || !recrules::Autonomous()) { return false; }
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    std::string kname, sname, mname;
+    int kl = 0, sl = 0, ml = 0;
+    for (const Card& c : pl.library)
+    {
+        const CardDefinition* d = recrules::Def(c);
+        if (d == nullptr || !d->card.IsCreature()) { continue; }
+        if (recrules::IsKrovikan(*d)) { ++kl; kname = c.m_name.str(); }
+        else if (recrules::IsSquee(*d)) { ++sl; sname = c.m_name.str(); }
+        else if (recrules::IsMaster(*d)) { ++ml; mname = c.m_name.str(); }
+    }
+    int K = 0, S = 0;
+    for (const Card& c : pl.hand)
+    {
+        const CardDefinition* d = recrules::Def(c);
+        if (d == nullptr) { continue; }
+        if (recrules::IsKrovikan(*d)) { ++K; } else if (recrules::UpkeepRecurring(*d)) { ++S; }
+    }
+    for (std::size_t i = 0; i < pl.graveyard.size(); ++i)
+    {
+        const CardDefinition* d = recrules::Def(pl.graveyard[i]);
+        if (d == nullptr) { continue; }
+        if (recrules::UpkeepRecurring(*d)) { ++S; }
+        else if (recrules::IsKrovikan(*d) && recrules::ReturnableKrovikan(pl.graveyard, i)) { ++K; }
+    }
+    if (recrules::LoneKrovikanOnTop(pl.graveyard)) { ++K; }   // the pick's bottom creature covers it
+    const int smax = sl + ml;
+    int best_a = 0, best_b = 0;
+    bool found = false;
+    for (int total = std::min(max_count, kl + smax); total >= 1 && !found; --total)
+    {
+        int bd = 1 << 20;
+        for (int b = total; b >= 0; --b)   // more Squee first: a tie keeps the earlier (larger b)
+        {
+            const int a = total - b;
+            if (a > kl || b > smax) { continue; }
+            if (a > 0 && b == 0) { continue; }   // every pick must be able to return
+            const int diff = std::abs((K + a) - (S + b));
+            if (diff < bd) { bd = diff; best_a = a; best_b = b; found = true; }
+        }
+    }
+    bottom_first.clear();
+    if (!found) { return true; }   // nothing returnable in the library: fail to find
+    for (int i = 0; i < best_a; ++i) { bottom_first.push_back(kname); }
+    for (int i = 0; i < best_b; ++i) { bottom_first.push_back(i < sl ? sname : mname); }
+    return true;
+}
+
+// ---- (6) THE DISCARD COUNT PRUNE (Recursion I7) -------------------------------------------------------------------------
+// USER 2026-12-25, verbatim: "I think we could prune the number of cards discarded as well." "Essentially keep highly
+// useful cards and pitch junk." "(or recurring cards of course)" "And for conflagrate go for lethal as usual." Spec:
+// logs/recursion/drafts/count-prune.md, "The rule (revision 2)". A DISCARD-AND-DRAW (Cavalier's ETB) pitches junk AND
+// recurring cards: exactly |F u L|. A PURE-COST discard (Firestorm X, the Conflagrate flashback X) goes for lethal: the
+// smallest lethal X when reachable, and |F| (the recurring cards, free because they come back; capped at Firestorm's
+// legal targets) -- nothing else. A USER-directed restriction (lossy): human play and MTG_UNPRUNED keep every count;
+// =0 restores them. Needs the buckets (the counts are theirs). USER: "we can play around with the prune and see what
+// counterexamples we run into" -- the anticipated one (no engine left: extra junk into a non-lethal burn spell may
+// speed up the creature clock) is NOT built until a counterexample shows it.
+bool RecursionCountPruneOn()
+{
+    static const bool env = EnvOn("MTG_RECURSION_COUNT_PRUNE", true);   // DEFAULT ON (USER-directed); =0 every count
+    return heurarm::Flag(heurarm::RECURSION_COUNT_PRUNE, env);
+}
+bool RecursionProvider::DiscardCountPrune(const GameState& s, int controller, const std::vector<int>& excluded, int& free_n,
+                                          int& pitch_n, int& self_floor) const
+{
+    free_n = pitch_n = -1;
+    self_floor = recrules::LifeForManaPending(s, controller) ? 2 : 1;
+    if (!RecursionCountPruneOn() || !recrules::BucketsLive()) { return false; }
+    free_n  = recrules::FlCount(s, controller, excluded, true);
+    pitch_n = recrules::FlCount(s, controller, excluded, false);
+    return true;
+}
+
+// ---- (7) ALWAYS RETURN (Recursion I9) ----------------------------------------------------------------------------------
+// USER 2026-12-26, verbatim: "Why have a return choice? Just heuristically prune that and always bring them back."
+// "Naturally we should not bring Master of Death back if it would kill us, but that is pretty much it." "Same with
+// Squee of course." Master of Death's upkeep return, Krovikan Horror's own-end-step return and Squee's upkeep return
+// are each ONE option, RETURN, whenever legal (Krovikan: a creature card directly above it; Master: we can pay). The
+// USER's only guard -- Master's 1 life is not paid at life 1 -- is the resolution's own default (PerformUpkeepSelfReturn
+// pays only while life > cost). Squee was already always returned (a dominance fold in PerformUpkeepSelfReturn, flag
+// independent). A USER-directed restriction (lossy): human play and MTG_UNPRUNED keep the choice; =0 restores the
+// searched may. Supersedes MTG_RECURSION_RETURN_WAVE (I8), which stays default OFF.
+bool RecursionAlwaysReturnOn()
+{
+    static const bool env = EnvOn("MTG_RECURSION_ALWAYS_RETURN", true);   // DEFAULT ON (USER-directed); =0 searched
+    return heurarm::Flag(heurarm::RECURSION_ALWAYS_RETURN, env);
+}
+bool RecursionProvider::AlwaysTakesSelfRecursionReturns(const GameState&) const
+{ return RecursionAlwaysReturnOn() && recrules::Autonomous(); }
+
+// ---- (8) THE GRAVEYARD ORDER RULE (Recursion I10 lever -> I11 USER rule) -----------------------------------------------
+// USER 2026-12-26 (Q24): "The only order that matters when the whole hand or a set of cards go into the graveyard is
+// creatures above Krovikan." -- the graveyard order of a simultaneous batch is NOT a searched axis. Every such batch in
+// OUR graveyard (whole-hand discards, cast-cost discards, cleanup discards, surveil bins, simultaneous deaths, Buried
+// Alive) takes the USER's arrangement (recrules::BucketArrangement) when the batch closes (ArrangeGraveyardEvent), and
+// every searched order site offers ONE option (castdiscard::ObservableArrangementStream, FirestormWithDeathOrders).
+// I10 measured the whole-hand part as a lever (g4, 200 held-out games d3 b10: -0.115 turns, 24 better / 2 worse, 0.44x
+// units). A USER-directed restriction: human play and MTG_UNPRUNED keep the searched / asked order; =0 restores it.
+bool RecursionGyOrderRuleOn()
+{
+    static const bool env = EnvOn("MTG_RECURSION_GY_ORDER_RULE", true);   // DEFAULT ON (USER rule, Q24)
+    return heurarm::Flag(heurarm::RECURSION_GY_ORDER_RULE, env);
+}
+bool RecursionProvider::GraveyardOrderByRule(const GameState&) const
+{ return RecursionGyOrderRuleOn() && recrules::Autonomous(); }
+
+// ---- (3) CONFLAGRATE's FLASHBACK X WAVES -----------------------------------------------------------------------------
+bool RecursionProvider::FlashbackDiscardXWaves(const GameState&) const
+{ return RecursionConflagWavesOn() && recrules::Autonomous(); }
+
+// ---- (4) THE CAST PRUNE ----------------------------------------------------------------------------------------------
+// USER: "The main idea here is to heavily restrict when these are cast so as not to waste any signficant search effort
+// while allowing the corner cases to still function as they should." Squee / Master / Krovikan are cast from hand only
+// in the FINISHING SITUATION: the opponent at <= 6 life AND no way to use the engine (no engine card in hand, no
+// flashback card in the graveyard). There Master and Krovikan are admitted; Squee only under its cheap gate -- a
+// Krovikan (a damage sac outlet) on the battlefield with {1} left after the cast, OR the opponent's life within the
+// next turn's attacks (our creatures' power + Squee's). The search then decides; no projection. A hand + graveyard
+// scan per recurring-creature cast, nothing else.
+// The "no way to use the engine is left" half: no engine card in hand and no flashback card in the graveyard.
+static bool RecursionNoEngineLeft(const GameState& s, int me)
+{
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    for (const Card& c : pl.hand) { const CardDefinition* d = recrules::Def(c); if (d != nullptr && recrules::IsEngineCard(*d)) { return false; } }
+    for (const Card& c : pl.graveyard) { const CardDefinition* d = recrules::Def(c); if (d != nullptr && d->params.flashback_cost.has_value()) { return false; } }
+    return true;
+}
+static bool RecursionOpponentLow(const GameState& s, int me)
+{
+    constexpr int kFinishLife = 6;   // USER: "a first guess" (open question 19)
+    return s.players[static_cast<std::size_t>(1 - me)].life <= kFinishLife;
+}
+
+bool RecursionProvider::RestrictsCollectedActions() const { return RecursionCastPruneOn(); }
+
+bool RecursionProvider::CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const
+{
+    (void)is_pre_combat;
+    if (a.kind != Action::Kind::CastFromHand || !RecursionCastPruneOn() || DecisionUnpruned()) { return true; }
+    const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+    if (d == nullptr || !d->card.IsCreature() || !recrules::IsRecurringCreature(*d)) { return true; }
+    const int me = s.active_player_index;
+    if (!RecursionNoEngineLeft(s, me)) { return false; }
+    const bool low = RecursionOpponentLow(s, me);
+    // Master / Krovikan: the finishing situation (low AND no engine), or -- under the Q22 amendment lever, default OFF --
+    // no engine at any opponent life.
+    if (!recrules::IsSquee(*d)) { return low || RecursionCastPruneAnyLifeOn(); }
+    if (!low) { return false; }   // Squee's gate is unchanged by the amendment
+    bool outlet = false;
+    int power = d->card.m_power.value_or(0);
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != me) { continue; }
+        const CardDefinition* qd = recrules::Def(q.card);
+        if (qd != nullptr && qd->params.sac_creature_outlet && qd->params.sac_outlet_damage > 0) { outlet = true; }
+        if (q.card.IsCreature()) { power += std::max(0, q.card.m_power.value_or(0)); }
+    }
+    if (outlet && recrules::UntappedManaUpper(s, me) >= d->card.m_mana_cost.ManaValue() + 1) { return true; }
+    return s.players[static_cast<std::size_t>(1 - me)].life <= power;
+}
+
+// ---- (5) MAIN 2 = LETHAL KROVIKAN SACRIFICES ONLY ----------------------------------------------------------------------
+// USER: "I guess the alternative then would be to do everything first main and only the sacrifice in the second main.
+// That might be easier." / "(and that would only show up if Krovikan is out)" / "Yeah, that loss is not big because we
+// only really want to do the sacrifice if we are winning with it." The phase opens only when an OVER-estimating bound
+// says the sacrifices can kill this turn: pings = min(our creatures, Krovikan itself included, our untapped mana + an
+// open land drop) x the outlet's damage, plus each of our creatures' death-trigger damage to the opponent (Cavalier
+// of Flame: X = land cards in our graveyard), reaching the opponent's life. Pure function of the state (both worlds
+// ask it at every post-combat site). Inside it the menu is the damage sac outlets' activations only (the land drop and
+// the pass are the enumerator's own). Known residual loss (ledger): a main-2 discard that re-pairs a sacrificed
+// Krovikan with a Squee on top is gone; with the cast prune a Krovikan is on the battlefield only in the finishing
+// situation.
+bool RecursionProvider::MayOpenRestrictedSecondMain() const { return RecursionM2KrovikanOn(); }
+
+bool RecursionProvider::RestrictedSecondMainLive(const GameState& s) const
+{
+    if (!RecursionM2KrovikanOn()) { return false; }
+    const int me = s.active_player_index;
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    int outlet_dmg = 0, creatures = 0, dies_dmg = 0, gy_lands = 0;
+    for (const Card& c : pl.graveyard) { const CardDefinition* d = recrules::Def(c); if (d != nullptr && d->card.IsLand()) { ++gy_lands; } }
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != me) { continue; }
+        const CardDefinition* d = recrules::Def(q.card);
+        if (d != nullptr && d->params.sac_creature_outlet && d->params.sac_outlet_damage > 0)
+        { outlet_dmg = std::max(outlet_dmg, d->params.sac_outlet_damage); }
+        if (!q.card.IsCreature()) { continue; }
+        ++creatures;
+        if (d != nullptr)
+        {
+            int dd = std::max(0, d->params.dies_trigger_damage);
+            if (d->params.dies_trigger_damage_per_gy_land) { dd += gy_lands + creatures; }   // + bodies that die first (an over-estimate)
+            dies_dmg += dd;
+        }
+    }
+    if (outlet_dmg <= 0) { return false; }
+    const int pings = std::min(creatures, recrules::UntappedManaUpper(s, me));
+    if (pings <= 0) { return false; }
+    return pings * outlet_dmg + dies_dmg >= s.players[static_cast<std::size_t>(1 - me)].life;
+}
+
+bool RecursionProvider::RestrictedSecondMainAdmits(const GameState& s, const Action& a) const
+{
+    (void)s;
+    if (a.kind != Action::Kind::SacCreatureOutlet) { return false; }
+    const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+    return d != nullptr && d->params.sac_creature_outlet && d->params.sac_outlet_damage > 0;
+}
+
+// ---- GrozothProvider (integrator G3, 2026-12-25; docs/design/analysis-Grozoth.md) ------------------------------------
+// The audited pool: the 26 names of decks/Grozoth. Every proof below (the certificate, the T&N put dominance, the land
+// commutation class, the second-Azusa fold) is a claim about THESE cards; a card outside the list declines it.
+// Interned names are canonical (NameRegistry.h: one stable address per string), so membership is a pointer search --
+// no string hash per card (the audit runs on every certificate query and T&N candidate).
+static bool GrozothKnownCard(const InternedName& n)
+{
+    static const std::vector<const std::string*> k = [] {
+        std::vector<const std::string*> v;
+        for (const char* name : {
+                 "Grozoth", "Tooth and Nail", "Amulet of Vigor", "Trinket Mage", "Exploration", "Azusa, Lost but Seeking",
+                 "Ancient Stirrings", "Fastbond", "Sol Ring", "Mana Reflection", "Apex Altisaur", "Terastodon",
+                 "Iona, Shield of Emeria", "Blazing Archon", "Myojin of Life's Web", "Void Winnower", "Nullstone Gargoyle",
+                 "Breeding Pool", "Temple Garden", "Simic Growth Chamber", "Azorius Chancery", "Selesnya Sanctuary",
+                 "Gemstone Mine", "Forest", "Windswept Heath", "Wooded Foothills" })
+        { v.push_back(InternedName::Intern(name)); }
+        std::sort(v.begin(), v.end());
+        return v;
+    }();
+    return std::binary_search(k.begin(), k.end(), &n.str());
+}
+// Every card `me` holds or can reach (hand, library, graveyard, sideboard, staged, suspended) and every permanent `me`
+// controls or owns is a known card -- or, for a permanent, a definition-less vanilla token (Terastodon's Elephants).
+static bool GrozothPoolAuditedUncached(const GameState& s, int me);
+static bool GrozothPoolAudited(const GameState& s, int me)
+{
+    // G10: inside a ConstStateScope over this very state (CollectActions' T&N tuple loop), the answer is computed once.
+    ConstStateScope* sc = t_const_state_scope;
+    if (sc != nullptr && sc->state == static_cast<const void*>(&s) && sc->controller == me)
+    {
+        if (sc->pool_audit < 0) { sc->pool_audit = GrozothPoolAuditedUncached(s, me) ? 1 : 0; }
+        return sc->pool_audit == 1;
+    }
+    return GrozothPoolAuditedUncached(s, me);
+}
+static bool GrozothPoolAuditedUncached(const GameState& s, int me)
+{
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    for (const Card& c : pl.hand)      { if (!GrozothKnownCard(c.m_name)) { return false; } }
+    for (const Card& c : pl.library)   { if (!GrozothKnownCard(c.m_name)) { return false; } }
+    for (const Card& c : pl.graveyard) { if (!GrozothKnownCard(c.m_name)) { return false; } }
+    for (const Card& c : pl.sideboard) { if (!GrozothKnownCard(c.m_name)) { return false; } }
+    for (const StagedCard& c : pl.staged_cards)       { if (!GrozothKnownCard(c.card.m_name)) { return false; } }
+    for (const SuspendedCard& c : pl.suspended_cards) { if (!GrozothKnownCard(c.card.m_name)) { return false; } }
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me && p.owner_index != me) { continue; }
+        if (GrozothKnownCard(p.card.m_name)) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        // A token with no definition: only a plain creature token (no keywords beyond vanilla) is admitted.
+        if (d != nullptr || !p.is_token || !p.card.IsCreature() || p.card.HasKeyword(Keyword::Haste)) { return false; }
+    }
+    return true;
+}
+
+static bool GrozothWinlessCertOn()
+{
+    static const bool env = EnvOn("MTG_GROZOTH_WINLESS_CERT", true);   // DEFAULT ON (a proof); =0 no certificate
+    return heurarm::Flag(heurarm::GROZOTH_WINLESS_CERT, env);
+}
+// G4: the kill-only turn certificate fold (DecisionProvider::KillOnlyCertFold). An identity fold on the proof below, so
+// DEFAULT ON; =0 plays the certified kill-only turn out (the A/B and byte-identity arm).
+bool GrozothProvider::KillOnlyCertFold() const
+{
+    static const bool env = EnvOn("MTG_GROZOTH_KO_CERT_FOLD", true);   // DEFAULT ON (identity fold); =0 plays the turn out
+    return heurarm::Flag(heurarm::GROZOTH_KO_CERT_FOLD, env);
+}
+// G4: the certified-floor wave skip (DecisionProvider::CertFloorWaveFold). An identity fold on the same proof, so DEFAULT
+// ON; =0 walks the waves (the A/B and byte-identity arm).
+bool GrozothProvider::CertFloorWaveFold() const
+{
+    static const bool env = EnvOn("MTG_GROZOTH_WAVE_FLOOR_FOLD", true);   // DEFAULT ON (identity fold); =0 walks the waves
+    return heurarm::Flag(heurarm::GROZOTH_WAVE_FLOOR_FOLD, env);
+}
+// G4: the post-combat / horizon vouches (see the header). Sound under the audited pool, so DEFAULT ON.
+bool GrozothProvider::PostCombatCannotKillHere(const GameState& s) const
+{
+    static const bool env = EnvOn("MTG_GROZOTH_POSTCOMBAT_INERT", true);   // DEFAULT ON (a vouch on the audited pool)
+    if (!heurarm::Flag(heurarm::GROZOTH_POSTCOMBAT_INERT, env) || HumanPlayActive() || DecisionUnpruned()) { return false; }
+    if (s.players.size() != 2 || s.active_player_index < 0 || s.active_player_index > 1) { return false; }
+    return GrozothPoolAudited(s, s.active_player_index);
+}
+bool GrozothProvider::HorizonM1GradeInertHere(const GameState& s) const
+{
+    if (!PostCombatCannotKillHere(s)) { return false; }
+    const int me = s.active_player_index;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || !(p.card.IsCreature() || p.is_animated)) { continue; }
+        if (p.entered_this_turn || p.gained_control_this_turn) { continue; }   // cannot attack this turn either way
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.self_lose_defender_cost.has_value()) { return false; }   // a {4} that adds damage
+    }
+    return true;
+}
+bool GrozothProvider::ProvenWinlessThisTurn(const GameState& s, int me) const
+{
+    if (!GrozothWinlessCertOn() || s.players.size() != 2 || me < 0 || me > 1 || me != s.active_player_index)
+    { return false; }
+    const Player& opp = s.players[static_cast<std::size_t>(1 - me)];
+    // A board the caller is about to score as a win, or one the opponent's own draw could end, is never certified.
+    if (opp.life <= 0 || s.opponent_decked || opp.poison_counters > 0) { return false; }
+    if (s.opponent_library_dealt && opp.library.size() <= 1) { return false; }
+    if (!GrozothPoolAudited(s, me)) { return false; }
+    long long reach = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || !(p.card.IsCreature() || p.is_animated)) { continue; }
+        // A creature that entered (or changed control) this turn cannot attack: nothing in the pool grants haste.
+        if (p.entered_this_turn || p.gained_control_this_turn) { continue; }
+        reach += std::max(0, p.EffectivePower());   // tapped and defender bodies counted too (an over-estimate)
+    }
+    return reach < opp.life;
+}
+
+std::vector<std::string> GrozothProvider::TutorHandPutList(const GameState& s, int controller, const CardParams& pp,
+                                                           int max_puts) const
+{
+    // USER Q3: "any number" taken at the full count -- every legal copy (the base list, uncapped by anything but the
+    // card's own count, which for Grozoth never binds). Trinket Mage is a single tutor (TutorCandidates), not this.
+    return DecisionProvider::TutorHandPutList(s, controller, pp, max_puts);
+}
+
+std::vector<std::string> GrozothProvider::FetchCandidates(const GameState& s, int controller,
+                                                          const CardParams& fetch_pp) const
+{
+    std::vector<std::string> all = AllLegalFetchTargets(s, controller, fetch_pp);
+    if (all.size() < 2 || DecisionUnpruned(UnprunedGate::Fetch)) { return all; }
+    const Player& pl = s.players[static_cast<std::size_t>(controller)];
+    // Colour demand: the largest pip count of each colour among the hand's nonland cards (Grozoth's transmute {1}{U}{U}
+    // included); supply: our battlefield mana sources making it, plus the non-fetch lands in hand.
+    std::array<int, 6> demand{}, supply{};
+    for (const Card& c : pl.hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { continue; }
+        if (d->card.IsLand())
+        {
+            if (d->params.fetch_land_types.empty()) { for (Color col : d->params.produces) { ++supply[static_cast<int>(col)]; } }
+            continue;
+        }
+        const ManaCost& mc = d->card.m_mana_cost;
+        demand[static_cast<int>(Color::White)] = std::max(demand[static_cast<int>(Color::White)], mc.white);
+        demand[static_cast<int>(Color::Blue)]  = std::max(demand[static_cast<int>(Color::Blue)], mc.blue);
+        demand[static_cast<int>(Color::Green)] = std::max(demand[static_cast<int>(Color::Green)], mc.green);
+        if (d->params.transmute_cost.has_value())
+        { demand[static_cast<int>(Color::Blue)] = std::max(demand[static_cast<int>(Color::Blue)], d->params.transmute_cost->blue); }
+    }
+    bool fastbond = false;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != controller) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        if (d->params.land_play_damage_after_first > 0) { fastbond = true; }
+        if (d->card.IsLand() || d->params.mana_rock) { for (Color col : d->params.produces) { ++supply[static_cast<int>(col)]; } }
+    }
+    const bool untapper = EnteringTappedUntapperCount(s, controller) > 0;
+    auto deficit_of = [&](const std::string& nm) {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(nm);
+        int best = 0;
+        if (d == nullptr) { return 0; }
+        for (Color col : d->params.produces)
+        {
+            if (col != Color::White && col != Color::Blue) { continue; }
+            best = std::max(best, demand[static_cast<int>(col)] - supply[static_cast<int>(col)]);
+        }
+        return best;
+    };
+    auto base_rank = [](const std::string& nm) {
+        return nm == "Breeding Pool" ? 0 : nm == "Temple Garden" ? 1 : nm == "Forest" ? 2 : 3;
+    };
+    bool any_deficit = false;
+    for (const std::string& nm : all) { if (deficit_of(nm) > 0) { any_deficit = true; break; } }
+    const bool forest_first = fastbond && !untapper && !any_deficit;
+    std::stable_sort(all.begin(), all.end(), [&](const std::string& a, const std::string& b) {
+        const int da = deficit_of(a), db = deficit_of(b);
+        if (da != db) { return da > db; }
+        if (forest_first)
+        {
+            const bool fa = a == "Forest", fb = b == "Forest";
+            if (fa != fb) { return fa; }
+        }
+        const int ra = base_rank(a), rb = base_rank(b);
+        if (ra != rb) { return ra < rb; }
+        return a < b;
+    });
+    return all;
+}
+
+static bool GrozothTnFoldOn()
+{
+    static const bool env = EnvOn("MTG_GROZOTH_TN_FOLD", true);   // DEFAULT ON (sound folds); =0 the full tuple menu
+    return heurarm::Flag(heurarm::GROZOTH_TN_FOLD, env);
+}
+bool GrozothProvider::ToothAndNailCandidateOk(const GameState& s, int controller, int mode,
+                                              const std::vector<std::string>& lib,
+                                              const std::vector<std::string>& put) const
+{
+    if (controller < 0 || controller >= static_cast<int>(s.players.size())) { return true; }
+    const Player& pl = s.players[static_cast<std::size_t>(controller)];
+    const auto count_in = [](const std::vector<std::string>& v, const std::string& n)
+    { return static_cast<int>(std::count(v.begin(), v.end(), n)); };
+    // The pool audit is the premise of F1 / F4 only, so it is read only for a tuple one of them can drop (G4: the audit ran
+    // on every tuple CollectActions builds -- 2.4% of a real game's samples -- for the same answers).
+    const bool f1_shape = mode == 2 && put.empty();
+    const bool f4_shape = mode != 0 && put.size() < 2;
+    if ((f1_shape || f4_shape) && GrozothTnFoldOn() && GrozothPoolAudited(s, controller))
+    {
+        // F1: entwined with nothing put is the search mode plus {2} (the same library pair is enumerated in mode 0).
+        if (f1_shape) { return false; }
+        // F4: with a free put slot, an uncontested available creature card that is not put makes the tuple dominated.
+        if (f4_shape)
+        {
+            std::vector<std::string> avail;
+            for (const Card& c : pl.hand)
+            {
+                if (c.m_is_staged) { continue; }
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+                if (d != nullptr && d->card.IsCreature()) { avail.push_back(c.m_name.str()); }
+            }
+            if (mode == 2) { avail.insert(avail.end(), lib.begin(), lib.end()); }
+            std::vector<std::string> seen;
+            for (const std::string& n : avail)
+            {
+                if (std::find(seen.begin(), seen.end(), n) != seen.end()) { continue; }
+                seen.push_back(n);
+                const CardDefinition* d = CardDatabase::Instance().Lookup(n);
+                if (d == nullptr || PutFromHandContested(*d) || d->params.etb_destroy_own_noncreature_max > 0) { continue; }
+                int spare = count_in(avail, n) - count_in(put, n);
+                if (d->card.HasSupertype(Supertype::Legendary))
+                {
+                    bool controlled = false;
+                    for (const Permanent& p : s.battlefield)
+                    { if (p.controller_index == controller && p.card.m_name.str() == n) { controlled = true; break; } }
+                    // One copy at most is ever worth putting, and none while we control one (the legend rule).
+                    spare = (controlled || count_in(put, n) > 0) ? 0 : std::min(spare, 1);
+                }
+                if (spare > 0) { return false; }
+            }
+        }
+    }
+    // USER Q5 (MTG_POWER_ONLY_BODY_FOLD): a library pick of an ability-less body dominated by one with an unpicked copy.
+    if (mode != 1 && !lib.empty() && PowerOnlyBodyFoldOn())
+    {
+        for (const std::string& a : lib)
+        {
+            const CardDefinition* da = CardDatabase::Instance().Lookup(a);
+            if (da == nullptr || !da->ability_less_body) { continue; }
+            // Interned names are canonical (one address per string), so the tried set compares addresses, and the
+            // library name is read in place (G4: a std::string copy per library card per pick was the hot part).
+            std::vector<const std::string*> tried;
+            for (const Card& c : pl.library)
+            {
+                const std::string& b = c.m_name.str();
+                if (b == a || std::find(tried.begin(), tried.end(), &b) != tried.end()) { continue; }
+                tried.push_back(&b);
+                const CardDefinition* db = CardDatabase::Instance().LookupCached(c);
+                if (db == nullptr || !PowerOnlyBodyDominatedBy(*da, *db)) { continue; }
+                int lib_copies = 0;
+                for (const Card& x : pl.library) { if (x.m_name == c.m_name) { ++lib_copies; } }
+                if (lib_copies - count_in(lib, b) > 0) { return false; }
+            }
+        }
+    }
+    return true;
+}
+
+static bool GrozothLandOrderOn()
+{
+    static const bool env = EnvOn("MTG_GROZOTH_LAND_ORDER", true);   // DEFAULT ON (identity class); =0 all -1
+    return heurarm::Flag(heurarm::GROZOTH_LAND_ORDER, env);
+}
+int GrozothProvider::LandEntryOrderClass(const GameState& s, int controller, const CardDefinition& def) const
+{
+    if (HumanPlayActive() || DecisionUnpruned() || !def.card.IsLand() || !GrozothLandOrderOn()) { return -1; }
+    const std::string& n = def.card.m_name.str();
+    if (n == "Forest" || n == "Gemstone Mine") { return 0; }
+    if (n == "Breeding Pool" || n == "Temple Garden")
+    { return EnteringTappedUntapperCount(s, controller) == 1 ? 0 : -1; }
+    return -1;   // a Karoo (bounce), a fetch (search on play), anything outside the audited list
+}
+
+static bool GrozothFetchFoldOn()
+{
+    static const bool env = EnvOn("MTG_GROZOTH_FETCH_FOLD", true);   // DEFAULT ON (identity fold); =0 both offered
+    return heurarm::Flag(heurarm::GROZOTH_FETCH_FOLD, env);
+}
+// Same costs and output: everything but fetch_land_types equal on the fields a fetchland's play and crack read.
+static bool GrozothFetchCostsEqual(const CardParams& a, const CardParams& b)
+{
+    return a.produces == b.produces && a.land_search_count == b.land_search_count
+        && a.land_search_activation_cost == b.land_search_activation_cost
+        && a.land_search_activation_taps == b.land_search_activation_taps
+        && a.land_search_activation_sacrifice_self == b.land_search_activation_sacrifice_self
+        && a.land_search_activation_life_cost == b.land_search_activation_life_cost
+        && a.land_search_basic_only == b.land_search_basic_only && a.land_search_tapped == b.land_search_tapped
+        && a.enters_tapped == b.enters_tapped && a.fetch_hold_human_only == b.fetch_hold_human_only;
+}
+static bool GrozothFetchFinds(const CardParams& f, const Card& land)
+{
+    for (const std::string& t : f.fetch_land_types) { if (CardHasSubtype(land, t)) { return true; } }
+    return false;
+}
+bool GrozothProvider::LandPlayOffered(const GameState& s, int controller, const CardDefinition& def) const
+{
+    if (HumanPlayActive() || DecisionUnpruned() || !def.card.IsLand() || def.params.fetch_land_types.empty()
+        || !GrozothFetchFoldOn())
+    { return true; }
+    const Player& pl = s.players[static_cast<std::size_t>(controller)];
+    for (const Card& c : pl.hand)
+    {
+        if (c.m_is_staged || !(c.m_name.str() < def.card.m_name.str())) { continue; }
+        const CardDefinition* o = CardDatabase::Instance().LookupCached(c);
+        if (o == nullptr || !o->card.IsLand() || o->params.fetch_land_types.empty()
+            || !GrozothFetchCostsEqual(o->params, def.params)) { continue; }
+        bool same = true;
+        for (const Card& lc : pl.library)
+        {
+            const CardDefinition* ld = CardDatabase::Instance().LookupCached(lc);
+            const Card& land = ld != nullptr ? ld->card : lc;
+            if (!land.IsLand()) { continue; }
+            if (GrozothFetchFinds(o->params, land) != GrozothFetchFinds(def.params, land)) { same = false; break; }
+        }
+        if (same) { return false; }   // the name-first equivalent fetch in hand is the one offered
+    }
+    return true;
+}
+
+static bool GrozothRedundantLegendOn()
+{
+    static const bool env = EnvOn("MTG_GROZOTH_REDUNDANT_LEGEND", true);   // DEFAULT ON (sound fold); =0 generic only
+    return heurarm::Flag(heurarm::GROZOTH_REDUNDANT_LEGEND, env);
+}
+bool GrozothProvider::DuplicateLegendDominated(const GameState& s, int controller, const CardDefinition& def) const
+{
+    // The name by interned address (canonical, NameRegistry.h): no string compare per CollectActions legend check.
+    static const std::string* const s_azusa = InternedName::Intern("Azusa, Lost but Seeking");
+    if (GrozothRedundantLegendOn() && !HumanPlayActive() && &def.card.m_name.str() == s_azusa
+        && GrozothPoolAudited(s, controller))
+    { return true; }
+    return DeckProvider::DuplicateLegendDominated(s, controller, def);
+}
+
+// TERASTODON'S VICTIM ORDER, A GROZOTH PROPOSAL (USER Q4: the USER's Forests-first order stays; this is an arm to bring
+// numbers for, MTG_GROZOTH_TERA_ORDER, DEFAULT OFF; heurarm GROZOTH_TERA_ORDER). Lower is eaten first; the destroy loop
+// takes tapped before untapped within a class, and K stays the USER's projection. The draft's order (A 4): spent land
+// engines first, then the plain lands, the two-mana Karoos and the mana doublers last:
+//   0  Exploration / Fastbond with no land left in hand (their drops buy nothing more);
+//   1  an Amulet of Vigor beyond the first, or any Amulet with no Karoo in hand;
+//   2  the basic Forest;  3  Gemstone Mine;  4  a shock (Breeding Pool / Temple Garden: the U / W sources);
+//   5  any other noncreature permanent (a live Exploration / Fastbond / the one Amulet with a Karoo in hand);
+//   6  a Karoo (two mana);  7  Sol Ring;  8  Mana Reflection.
+static bool GrozothTeraOrderOn()
+{
+    static const bool env = EnvOn("MTG_GROZOTH_TERA_ORDER");   // DEFAULT OFF (a USER-owned heuristic; proposal arm)
+    return heurarm::Flag(heurarm::GROZOTH_TERA_ORDER, env);
+}
+int GrozothProvider::EtbDestroyVictimClass(const GameState& s, int controller, const Permanent& q) const
+{
+    if (!GrozothTeraOrderOn()) { return DeckProvider::EtbDestroyVictimClass(s, controller, q); }
+    if (q.controller_index != controller || q.is_animated || q.card.IsCreature()) { return -1; }
+    const std::string& n = q.card.m_name.str();
+    const Player& pl = s.players[static_cast<std::size_t>(controller)];
+    bool land_in_hand = false, karoo_in_hand = false;
+    for (const Card& c : pl.hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || !d->card.IsLand()) { continue; }
+        land_in_hand = true;
+        if (d->params.etb_bounce_land) { karoo_in_hand = true; }
+    }
+    if (n == "Exploration" || n == "Fastbond") { return land_in_hand ? 5 : 0; }
+    if (n == "Amulet of Vigor")
+    {
+        int amulets = 0;
+        for (const Permanent& p : s.battlefield)
+        { if (p.controller_index == controller && p.card.m_name == q.card.m_name) { ++amulets; } }
+        return (amulets > 1 || !karoo_in_hand) ? 1 : 5;
+    }
+    if (n == "Forest") { return 2; }
+    if (n == "Gemstone Mine") { return 3; }
+    if (n == "Breeding Pool" || n == "Temple Garden") { return 4; }
+    if (n == "Sol Ring") { return 7; }
+    if (n == "Mana Reflection") { return 8; }
+    const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
+    if (qd != nullptr && qd->params.etb_bounce_land) { return 6; }
+    return DeckProvider::EtbDestroyVictimClass(s, controller, q) < 0 ? -1 : 5;
+}
+
 int ShadesProvider::PlanListPricePer() const
 {
     static const bool on = EnvOn("MTG_SHADES_PLAN_PRICE", true);   // DEFAULT ON; =0 bills nothing
@@ -34684,7 +38314,15 @@ void NarrowOnPlayFetch(const GameState& state, int controller, const CardDefinit
     { cands = prov.FetchSearchCandidates(state, controller, land.params, cands); }
     // Then the land drop's own width (OnPlayFetchWidth, default the top pick -- see its declaration).
     const int w = prov.OnPlayFetchWidth(state, land);
-    if (w > 0 && static_cast<int>(cands.size()) > w) { cands.resize(static_cast<std::size_t>(w)); }
+    if (w > 0 && static_cast<int>(cands.size()) > w)
+    {
+        // A provider's one extra target (OnPlayFetchExtraTarget) survives the cut when it is a legal target here.
+        const std::string extra = prov.OnPlayFetchExtraTarget(state, land);
+        const bool keep_extra = !extra.empty()
+            && std::find(cands.begin() + w, cands.end(), extra) != cands.end();
+        cands.resize(static_cast<std::size_t>(w));
+        if (keep_extra) { cands.push_back(extra); }
+    }
 }
 
 // The modern zero-mana, one-life, sacrifice-self, single-land fetch template: the only activated search
@@ -35739,6 +39377,11 @@ namespace
     const GreenStompyProvider    g_green_stompy;
     const PanglacialRampProvider g_panglacial_ramp;
     const WildPairProvider       g_wild_pair;
+    const LastStandProvider      g_last_stand;
+    const RecursionProvider      g_recursion;
+    const FlickerProvider        g_flicker;
+    const FlickerAlBaseProvider  g_flicker_albase;     // MTG_FLICKER_AL_BASE=1 (temporary A/B arm)
+    const GrozothProvider        g_grozoth;
 }
 
 // Buyback's card names, interned ONCE per site (perf part 3, 2026-12-13): InternedName("literal") interns through the
@@ -37951,6 +41594,7 @@ inline std::uint64_t Progress(const GameState& s, int me)
     std::uint64_t h = 1469598103934665603ULL;
     auto mix = [&h](std::uint64_t x) { h ^= x; h *= 1099511628211ULL; };
     mix(s.players[me].hand.size()); mix(s.battlefield.size()); mix(s.phased_out_permanents.size());
+    if (!s.exiled_until_end_step.empty()) { mix(0x5E7E9ull + s.exiled_until_end_step.size()); }   // Venser
     mix(s.players[me].graveyard.size()); mix(s.players[1 - me].library.size());
     mix(s.players[me].library.size()); mix(OpponentHasLost(s) ? 1 : 0);
     return h;
@@ -41793,6 +45437,13 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // colourless staple). Must beat `storage_lands` (Rushwood Grove / Hollow Trees), `enchanted_evening` (Sterling
     // Grove) and `gift` (Hunted Horror), so it routes FIRST. See WildPairProvider (DecisionProviders.h).
     bool wild_pair = false;
+    bool last_stand = false;   // Last Stand's creature-target clause (LastStandProvider)
+    bool recursion = false;    // Squee / Krovikan Horror / Master of Death's graveyard returns (RecursionProvider)
+    bool grozoth_core = false; // Grozoth's MV-exact search / self-unlock (GrozothProvider)
+    unsigned grozoth_sig = 0;  // Myojin / Mana Reflection / Nullstone Gargoyle / Ancient Stirrings (GrozothProvider; two of them)
+    // ...or at least TWO of the deck's discard-burn signatures (Recursion I2): Firestorm's cast_discard_x, Conflagrate's
+    // flashback_discard_x, Fateful Showdown's damage_equals_hand_size (bit set; one alone can be a burn deck's splash).
+    unsigned recursion_burn = 0;
     bool modern_rw_burn = false;
     bool goblin = false, gift = false, fivec = false, mirrorwing = false, equipment = false;
     bool stompy = false;   // StompySurprise (elf ramp) -- routes to Generic BEFORE the anti check
@@ -42127,6 +45778,14 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // the walls' etb_self_draw (Ice-Fang Coatl / Silvergill Adept carry it), Jaddi's landfall_lifegain (Courser),
     // Spara's Headquarters (a triome), the fetch / shock / fast lands.
     bool walls = false;
+    // FLICKER (Stage 4a, 2026-12-21). MUST return ABOVE `anti` (Windswept Heath / Misty Rainforest's fetch_land_types set
+    // it alone; the deck rode AntiLifegainProvider by accident until then). Signature = OR of params carried by no other
+    // card, from FOUR different cards: Soulherder's creature_exiled_self_counters, Aether Channeler's etb_choose_one,
+    // Venser, the Sojourner's blink_own_permanent_until_end_step loyalty ability, Teleportation Circle's
+    // artifact-or-creature end-step blink on a NON-artifact card. EXCLUDED, with reasons: see FlickerProvider
+    // (DecisionProviders.h) -- Thassa (Gods), Panharmonicon / Conjurer's Closet (colourless staples), Reflector Mage,
+    // Acidic Slime (Prevent Damage), Thragtusk (Beasts), the walls (Walls).
+    bool flicker = false;
     // KEEP MANA (onboarding 2026-12-03). MUST return ABOVE `anti` (Misty Rainforest's fetch_land_types, Nature's Lore's
     // land search) and `goblin` (Eye of Ugin's reduces_spell_subtype -- a LAND carrier is excluded from that term now,
     // but the deck must not depend on it). Signature = OR of params carried by no other card, from FOUR different
@@ -42213,6 +45872,11 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
         { enchanted_evening = true; }
         if (p.defender_attack_grant_cost.has_value() || p.defenders_can_attack || p.mana_per_creature_keyword >= 0)
         { walls = true; }
+        if (p.creature_exiled_self_counters > 0 || p.etb_choose_one
+            || (p.endstep_blink_target == 2 && !def->card.HasType(CardType::Artifact)))
+        { flicker = true; }
+        for (const CardParams::LoyaltyAbilityParam& ab : p.loyalty_abilities)
+        { if (ab.effect == "blink_own_permanent_until_end_step") { flicker = true; } }
         if (p.retains_unspent_green_mana || p.end_step_untap_lands || p.each_upkeep_untap_all
             || p.reduces_spell_subtype_colorless_only)
         { keep_mana = true; }
@@ -42387,6 +46051,18 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
             || p.any_spell_cast_self_plus_counters > 0 || p.upkeep_move_self_plus_counters
             || p.hideaway_play_min_total_power > 0)
         { green_stompy = true; }
+        if (!p.per_land_type_damage_target_creature_subtype.empty()) { last_stand = true; }
+        if (p.endstep_return_self_gy_if_creature_above || p.upkeep_return_self_gy_to_hand) { recursion = true; }
+        if (p.tutor_exact_mv >= 0 || p.self_lose_defender_cost.has_value()) { grozoth_core = true; }
+        if (p.divinity_counter_cost_put_creature_cards_from_hand) { grozoth_sig |= 1u; }
+        if (p.tap_mana_doubler)                                    { grozoth_sig |= 2u; }
+        if (p.counter_first_noncreature_spell_each_turn)           { grozoth_sig |= 4u; }
+        if (p.dig_take_colorless)                                  { grozoth_sig |= 8u; }
+        if (p.cast_discard_x)          { recursion_burn |= 1u; }
+        if (p.flashback_discard_x)     { recursion_burn |= 2u; }
+        if (p.damage_equals_hand_size) { recursion_burn |= 4u; }
+        if (p.collective_defiance_modal) { recursion_burn |= 8u; }   // Recursion I3
+        if (p.dies_trigger_damage_per_gy_land) { recursion_burn |= 16u; }   // Cavalier of Flame (Recursion I3)
         for (const auto& ab : p.loyalty_abilities)
         {
             if (ab.effect == "put_green_creature_from_hand" || ab.effect == "emblem_creature_cast_tutor_put")
@@ -42915,6 +46591,12 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // Power's land_tap_bonus) and `anti` (the tutors).
     // Green Stompy: FIRST -- its signature is carried by no other deck (see the flag); it must beat `hydras`
     // (Primordial Hydra), `stompy` (Arbor Elf) and `melira_pod` (Kitchen Finks' persist).
+    // Grozoth's unique signature takes precedence over shared ramp signatures.
+    if (grozoth_core || std::popcount(grozoth_sig) >= 2) { return g_grozoth; }
+    // Last Stand's unique signature also takes precedence over shared ramp signatures.
+    if (last_stand) { return g_last_stand; }
+    // Recursion's graveyard-return or paired discard-burn signature precedes shared sac and fetch signatures.
+    if (recursion || std::popcount(recursion_burn) >= 2) { return g_recursion; }
     if (cipher) { return g_cipher; }   // its own params only; must beat eldrazi (etb_untap_lands) and anti (fetchlands)
     // Panglacial Ramp: FIRST -- its signature is carried by no other deck (see the flag); it must beat `shades`, `hydras`
     // and `anti`.
@@ -42922,6 +46604,9 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // Wild Pair: FIRST -- its signature is carried by no other deck (see the flag); it must beat `storage_lands`
     // (its green storage lands), `enchanted_evening` (Sterling Grove) and `gift` (Hunted Horror).
     if (wild_pair) { return g_wild_pair; }
+    // Last Stand: FIRST -- its signature is carried by no other deck (see the class), and it must beat `anti`
+    // (the fetchlands / Nature's Lore) and every other shared ramp signature.
+    if (last_stand) { return g_last_stand; }
     if (green_stompy) { return g_green_stompy; }
     if (shades) { return g_shades; }
     if (triple_triad) { return g_triple_triad; } // before shared ramp/tutor signatures
@@ -42934,6 +46619,16 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     if (keep_mana)     { return g_keep_mana; }
     if (coin_flip)     { return g_coin_flip; }
     if (walls)         { return g_walls; }
+    // Flicker: FIRST -- its signature is carried by no other deck (see the flag); it must beat `anti` (the fetchlands).
+    if (flicker)
+    {
+        // MTG_FLICKER_AL_BASE (heurarm FLICKER_AL_BASE, DEFAULT OFF = FlickerProvider : DeckProvider, the USER's base):
+        // =1 -> FlickerAlBaseProvider (AntiLifegainProvider), the temporary A/B arm. Read under the job's arm: the batch
+        // worker installs it before SetupGame, and the parse-time precomputes swap it in.
+        static const bool s_al_base = EnvOn("MTG_FLICKER_AL_BASE", false);
+        if (heurarm::Flag(heurarm::FLICKER_AL_BASE, s_al_base)) { return g_flicker_albase; }
+        return g_flicker;
+    }
     // Clerics: FIRST -- its signature is carried by no other deck, so the position is free, and it must beat
     // `soldiers` (Glowrider) and `critter` (Voice of the Blessed / Heliod), which the full list sets.
     if (clerics) { return g_clerics; }
@@ -54646,6 +58341,26 @@ int LandfallElementalsProvider::LandSearchPickWidth(const GameState& s, int cont
     return LfeRulePickIndex(ReadLfeSources(s, controller), share_land_type, picks) == 0 ? 1 : full;
 }
 
+// ---- LandfallElementalsProvider::SelfSacDestroyOpponentOffered: Fulminator Mage (USER 2026-12-24) ----------------
+// USER, verbatim: "3. I would just prune that in Landfall Elementals. It has no ability to lock the opponent." The
+// Last Stand group-E fix let a self-only outlet's destroy payload against an opponent's permanent make the activation
+// an option (SelfSacOutletUseful), which reached this list through Fulminator Mage whenever the opponent holds a
+// nonbasic land. With no lock, the activation trades our 2/2 for one opponent land and buys nothing, so autonomous play
+// drops that admission again (the list's play before group E). Fulminator stays offered while a death payoff is live
+// (SelfSacHasDeathPayoff, the older admission -- none in this list). Human play and MTG_UNPRUNED keep it.
+static bool LfePruneFulminatorDestroyOn()
+{
+    static const bool on = EnvOn("MTG_LFE_PRUNE_FULMINATOR_DESTROY", true);   // DEFAULT ON (USER ruling); =0 offers it
+    return on;
+}
+
+bool LandfallElementalsProvider::SelfSacDestroyOpponentOffered(const GameState& s, const CardParams& outlet) const
+{
+    (void)s;
+    if (!outlet.sac_outlet_destroy_nonbasic_land) { return true; }
+    return !LfePruneFulminatorDestroyOn() || HumanPlayActive() || DecisionUnpruned();
+}
+
 // ---- LandfallElementalsProvider::TutorCandidates: the USER's Harbinger rule (2026-10-23) ---------------
 // USER, verbatim: "For Flamekin Harbinger I would probably recommend getting Mossborn Hydra if we have none in
 // hand and possibly also search a Brushfire Elemental if we need it to curve out and already have a Hydra.
@@ -60062,6 +63777,14 @@ static void RouteSig(const GameState& s, std::vector<long long>& v)
     v.push_back(static_cast<int>(s.phase)); v.push_back(static_cast<int>(s.step));
     v.push_back(static_cast<long long>(s.stack.size()));
     SigCards(v, s.exile);
+    if (!s.exiled_until_end_step.empty())   // Venser's pending end-step returns (value-gated)
+    {
+        v.push_back(0x5E7E9);
+        for (const GameState::EndStepReturn& r : s.exiled_until_end_step)
+        { v.push_back(r.card.m_number); v.push_back(r.owner * 2 + r.controller); if (r.draw_twin) { v.push_back(0xD7A1); } }
+    }
+    for (const Player& p : s.players)
+    { if (p.emblem_spell_cast_exile > 0) { v.push_back(0x5E7E8); v.push_back(p.emblem_spell_cast_exile); } }
     v.push_back(s.next_token_number); v.push_back(s.next_opp_spawn_number); v.push_back(s.consecutive_passes);
     v.push_back(s.turn_number); v.push_back(s.player_lost_on_draw); v.push_back(s.proven_no_win);
     if (s.deck_tracks_noncombat_damage)
@@ -60132,6 +63855,7 @@ static void RouteSig(const GameState& s, std::vector<long long>& v)
         v.push_back(p.animated_printed_types); v.push_back(p.temp_haste); v.push_back(p.temp_lifelink);
         v.push_back(p.temp_double_strike); v.push_back(p.temp_vigilance);
         if (p.temp_attack_despite_defender) { v.push_back(0xADF0D); }   // Assault Formation grant (gated)
+        if (p.temp_lost_defender) { v.push_back(0x15D0F); }   // Grozoth's {4} self-unlock (gated)
         v.push_back(p.skip_next_untap); v.push_back(p.etb_tap_pending);
         v.push_back(p.exile_at_end); v.push_back(p.pay_sac_eaten); v.push_back(p.mana_tap_mark); v.push_back(p.echo_resolved);
         if (p.mana_tap_life_loss != 0) { v.push_back(0x11FEC055); v.push_back(p.mana_tap_life_loss); }
@@ -66906,7 +70630,7 @@ static bool AnyDeathPayerAvailable(const GameState& s, int me)
     const CardDatabase& db = CardDatabase::Instance();
     auto pays = [](const CardParams& p)
     {
-        return p.dies_trigger_damage > 0 || p.dies_trigger_creates_tokens > 0
+        return (p.dies_trigger_damage > 0 || p.dies_trigger_damage_per_gy_land) || p.dies_trigger_creates_tokens > 0
             || p.dies_trigger_self_gain > 0 || p.dies_trigger_impulse_exile;
     };
     for (const Permanent& p : s.battlefield)
@@ -89707,6 +93431,13 @@ bool ElvesSameIndexSet(const std::vector<int>& a, const std::vector<int>& b)
     return true;
 }
 }   // namespace
+
+// Per game, from TurnSolver::ClearPerGameCaches (declared there, not in DecisionProviders.h, so the fix rebuilds two
+// TUs instead of every includer). The shortfall memo is keyed on the board + game_seed, and a hit skips the trial
+// apply and the units it charges; carried across games it let a same-seed predecessor on the worker (WW Elves smoke
+// d3 then d5, seed 1001, or the same game twice) answer the next game's trials -- 1,258 units instead of the 1,276
+// the game reads alone (Grozoth G19, the second units-history carrier after _pab1).
+void ElvesShortMemoClearPerGame() { t_elves_short_memo.clear(); }
 
 int ElvesOrderShortfall(const GameState& s, const std::vector<Action>& acts, const std::vector<int>& order)
 {

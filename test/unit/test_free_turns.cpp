@@ -10,6 +10,7 @@
 
 #include "ai/AIEngine.h"
 #include "ai/EngineFlags.h"
+#include "ai/HeuristicArm.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/FreeTurns.h"
@@ -20,6 +21,7 @@
 #include "core/SpellEffects.h"
 #include "runner/GoldFishRunner.h"
 
+#include <cstdint>
 #include <initializer_list>
 #include <string>
 #include <utility>
@@ -970,4 +972,147 @@ TEST_CASE("free turns: the spawn land requirement reads the battlefield only (th
     s.on_the_play = false;
     s.players[1].hand = { FtCard("Forest", 100001), FtCard("Ponder", 100002) };
     CHECK_FALSE(freeturn::SpawnMayAppear(s));
+}
+
+// ---- MTG_FT_ROUND_WIN_CUT (Flicker free-turn perf, 2026-12-26; TurnSolver.cpp namespace ftcut) ---------------------
+// At a free-turn entry the rollout would search, the depth-0 playout through the rest of the ROUND runs first; a win in
+// this round is returned without the nested search. The cut must fire on a same-round win, must not fire when the round
+// advances before the kill, never at a regular turn, and never change the rollout's answer.
+std::pair<long long, long long> FtRoundWinCutCountsForTest();   // TurnSolver.cpp: (playouts run, same-round wins)
+
+namespace {
+struct FtSlotArm
+{
+    int slot;
+    std::int8_t saved;
+    FtSlotArm(int s, int v) : slot(s), saved(heurarm::t_arm[s]) { heurarm::t_arm[slot] = static_cast<std::int8_t>(v); }
+    ~FtSlotArm() { heurarm::t_arm[slot] = saved; }
+};
+struct FtCutArm : FtSlotArm { explicit FtCutArm(int v) : FtSlotArm(heurarm::FT_ROUND_WIN_CUT, v) {} };
+// These cases test the cut on the give-back path (a depth-0 rollout entered at a free turn searched at depth 1), so they
+// pin design 3 (MTG_FT_ROLLOUT_TRUE_D0) off; the design-3 case below arms it.
+struct FtD0Arm : FtSlotArm { explicit FtD0Arm(int v) : FtSlotArm(heurarm::FT_ROLLOUT_TRUE_D0, v) {} };
+// The start of a free turn of round 3: two attack-ready Thragtusks (10 power), the opponent at `opp_life` with no land,
+// no creature and a Lightning Bolt in hand. Its next draw is another Bolt (it stays locked: no land to play) or, with
+// `lock_breaks`, a Mountain (it plays it and holds the Bolt: unlocked, so the round advances). The opponent library
+// (10-11 cards) outlasts every game below, so a win is the Thragtusks' damage, never the opponent decking.
+GameState FtCutBoard(int opp_life, bool lock_breaks)
+{
+    GameState s = FtFresh();
+    const CardDefinition* tusk = CardDatabase::Instance().Lookup("Thragtusk");
+    REQUIRE(tusk != nullptr);
+    for (int i = 0; i < 2; ++i)
+    {
+        // The full card (types, P/T, abilities) from the database: a bare FtCard (name + number) is not a creature,
+        // and a board of those can only "win" by decking the opponent (the first build of these tests did exactly
+        // that: the locked opponent drew out its 11-card library in round 3, and with the lock broken nothing won).
+        Permanent p;
+        p.card = tusk->card;
+        p.card.m_number = 500 + i;
+        p.controller_index = 0;
+        p.owner_index = 0;
+        p.entered_this_turn = false;
+        s.battlefield.push_back(p);
+    }
+    s.players[0].hand.clear();
+    s.players[1].life = opp_life;
+    s.players[1].hand.clear();
+    s.players[1].hand.push_back(FtCard("Lightning Bolt", 100090));
+    FtEmpty(s.players[1].library);
+    for (int i = 0; i < 10; ++i) { s.players[1].library.push_back(FtCard("Lightning Bolt", 100100 + i)); }
+    if (lock_breaks) { s.players[1].library.insert(s.players[1].library.begin(), FtCard("Mountain", 100099)); }
+    s.in_free_turn = true;
+    s.free_turns_taken = 1;
+    return s;
+}
+// One rollout from `s` as a fresh GAME: the game-persistent rollout cache (E3, rgc) keeps every outermost rollout's
+// answer under its start key for the rest of the game, so without the clear a second call on the same board is answered
+// from the first call's entry and never reaches the turn loop (the cut and design 3 never run; counters stay still).
+int FtRoll(const GameState& s, int depth)
+{
+    TurnSolver::ClearPerGameCaches();
+    return TurnSolver::SimulateToEndForTest(s, depth, /*max_turns=*/8, /*cutoff=*/8, false, nullptr, 0);
+}
+} // namespace
+
+TEST_CASE("free turns: MTG_FT_ROUND_WIN_CUT -- a same-round win from the free-turn playout ends the rollout")
+{
+    FtScope on(1, 0);
+    FtD0Arm d0(0);
+    // 15 life: 10 in this free turn, the opponent stays locked (it draws a Bolt), 10 more in the next free turn of round 3.
+    const GameState s = FtCutBoard(/*opp_life=*/15, /*lock_breaks=*/false);
+    int off_w = 0;
+    {
+        FtCutArm arm(0);
+        const auto c0 = FtRoundWinCutCountsForTest();
+        off_w = FtRoll(s, /*depth=*/0);
+        CHECK(FtRoundWinCutCountsForTest() == c0);   // off: no playout runs
+    }
+    FtCutArm arm(1);
+    const auto c0 = FtRoundWinCutCountsForTest();
+    const int w = FtRoll(s, 0);
+    const auto c1 = FtRoundWinCutCountsForTest();
+    CHECK(w == 3);                     // a win in round 3, the earliest any line from here can reach
+    CHECK(off_w == 3);                 // the full nested search finds the same round
+    CHECK(c1.first == c0.first + 1);   // one playout, at the rollout's free-turn entry ...
+    CHECK(c1.second == c0.second + 1); // ... and it won this round: the nested search was skipped (no inner entry probed)
+}
+
+TEST_CASE("free turns: MTG_FT_ROUND_WIN_CUT -- no cut when the round advances before the kill, nor at a regular turn")
+{
+    FtScope on(1, 0);
+    FtD0Arm d0(0);
+    FtCutArm arm(1);
+    {
+        // The lock breaks after this free turn: 15 - 10 leaves 5, the opponent plays the Mountain, and the kill comes in
+        // round 4.
+        const GameState s = FtCutBoard(15, /*lock_breaks=*/true);
+        const auto c0 = FtRoundWinCutCountsForTest();
+        const int w = FtRoll(s, 0);
+        const auto c1 = FtRoundWinCutCountsForTest();
+        CHECK(c1.first == c0.first + 1);   // the playout ran at the free-turn entry (no later turn is a free turn) ...
+        CHECK(c1.second == c0.second);     // ... and did not win this round, so the turn was searched as before
+        CHECK(w == 4);
+        FtCutArm off(0);
+        CHECK(FtRoll(s, 0) == w);          // the answer is unchanged with the cut off
+    }
+    {
+        // A regular turn searched at depth 1 (turn depth > 0, so only the free-turn guard keeps the playout out): the same
+        // board, no free turn anywhere in the game, so nothing runs; the kill still comes in round 4.
+        GameState s = FtCutBoard(15, /*lock_breaks=*/true);
+        s.in_free_turn = false;
+        s.free_turns_taken = 0;
+        const auto c0 = FtRoundWinCutCountsForTest();
+        CHECK(FtRoll(s, /*depth=*/1) == 4);
+        CHECK(FtRoundWinCutCountsForTest() == c0);
+    }
+}
+
+TEST_CASE("free turns: MTG_FT_ROLLOUT_TRUE_D0 (design 3) -- a depth-0 rollout entered at a free turn stays at depth 0")
+{
+    FtScope on(1, 0);
+    FtCutArm cut(1);
+    const GameState s = FtCutBoard(15, /*lock_breaks=*/false);
+    {
+        // Design 3 on: the entry free turn is played by the depth-0 playout, so no turn of the round is searched and the
+        // cut (which acts only where a turn would be searched) never runs. The playout attacks with both Thragtusks
+        // in both free turns and wins in round 3.
+        FtD0Arm d0(1);
+        const auto c0 = FtRoundWinCutCountsForTest();
+        CHECK(FtRoll(s, /*depth=*/0) == 3);
+        CHECK(FtRoundWinCutCountsForTest() == c0);
+        // A rollout with depth > 0 keeps its give-back ply, so its free turn is searched and the cut runs first.
+        const auto c1 = FtRoundWinCutCountsForTest();
+        CHECK(FtRoll(s, /*depth=*/1) == 3);
+        CHECK(FtRoundWinCutCountsForTest().first == c1.first + 1);
+        CHECK(FtRoundWinCutCountsForTest().second == c1.second + 1);
+    }
+    {
+        // Design 3 off: the 2026-11-21 give-back searches the entry free turn at depth 1 (the cut runs at it and wins).
+        FtD0Arm d0(0);
+        const auto c0 = FtRoundWinCutCountsForTest();
+        CHECK(FtRoll(s, 0) == 3);
+        CHECK(FtRoundWinCutCountsForTest().first == c0.first + 1);
+        CHECK(FtRoundWinCutCountsForTest().second == c0.second + 1);
+    }
 }

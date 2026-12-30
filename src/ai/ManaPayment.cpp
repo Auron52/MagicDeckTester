@@ -6,6 +6,7 @@
 // were already identical); comments were merged from both.
 #include "ManaPayment.h"
 #include "../core/WorkCounters.h"
+#include "../core/CastDiscard.h"
 #include "DecisionProviders.h"   // IdealOrderSuppressScope (the range's cost-efficient end)
 #include "EngineFlags.h"
 #include "ManaOracle.h"           // MTG_MANA_ORACLE: the scripted-payment hook (null unless the oracle runs)
@@ -587,6 +588,7 @@ static void VerifyPaySnapRestore(const std::vector<Permanent>& now,
         if (a.temp_double_strike != b.temp_double_strike) { fail(i, "temp_double_strike"); }
         if (a.temp_vigilance != b.temp_vigilance)     { fail(i, "temp_vigilance"); }
         if (a.temp_attack_despite_defender != b.temp_attack_despite_defender) { fail(i, "temp_attack_despite_defender"); }
+        if (a.temp_lost_defender != b.temp_lost_defender) { fail(i, "temp_lost_defender"); }
         if (a.paired_with != b.paired_with)           { fail(i, "paired_with"); }
         if (a.exile_at_end != b.exile_at_end)         { fail(i, "exile_at_end"); }
         if (a.sac_at_end_step != b.sac_at_end_step)   { fail(i, "sac_at_end_step"); }
@@ -686,8 +688,10 @@ void TapSourceIntoFloat(GameState& state, int active, Permanent& p, const CardDe
     {
         p.tapped = true;
         if (state.dmg_events_armed) { dmgev::ArmedManaTap(state, active, p, 0); }
-        floating.Add(Color::Blue);
-        if (available) { available->Add(Color::Blue, -1); }
+        // MANA REFLECTION (TapManaMultiplier): the land's {U} m times.
+        const int tap_m = TapManaMultiplier(state, active);
+        floating.Add(Color::Blue, tap_m);
+        if (available) { available->Add(Color::Blue, -tap_m); }
         if (const int ln = LensBonusCount(state, p))
         {
             floating.Add(Color::Blue, ln);
@@ -861,6 +865,10 @@ void TapSourceIntoFloat(GameState& state, int active, Permanent& p, const CardDe
     // needs two DIFFERENT colours from it ({R}{G}) fails this greedy and is paid by the backtracker,
     // which branches over colour pairs; a unit left over is re-booked as WILD by commit_leftover.
     const bool one_colour_burst = IsSingleColorBurstSource(def) || def.params.produces_any_combination;
+    // MANA REFLECTION's echo base: this tap's own units (and their retirement from `available`), before any land
+    // Aura / Lens / host bonus, which are triggered mana and are not doubled (ruling 2).
+    const ManaPool echo_float_before = floating;
+    const ManaPool echo_avail_before = available ? *available : ManaPool{};
     if (amt > 1 && prod.size() > 1 && !one_colour_burst)
     {
         for (Color c : prod) { floating.Add(c, 1); }
@@ -892,6 +900,12 @@ void TapSourceIntoFloat(GameState& state, int active, Permanent& p, const CardDe
             else { available->Add(col, -consumed); }
         }
         if (prod.size() > 1) { retire_wild_c(consumed); }
+    }
+    if (state.deck_has_tap_doubler)
+    {
+        const int tap_m = TapManaMultiplier(state, active);
+        TapManaEcho(floating, echo_float_before, tap_m);
+        if (available) { TapManaEcho(*available, echo_avail_before, tap_m); }
     }
     // "Whenever enchanted land is tapped for mana, its controller adds an additional <X>" --
     // the land Aura's mana arrives on THIS tap, in the AURA's colour (Wild Growth {G},
@@ -5462,9 +5476,173 @@ bool OrderHoldsGyCast(const std::vector<Action>& acts, const std::vector<int>& o
     return std::find(order.begin(), order.end(), static_cast<int>(i)) != order.end();
 }
 
+// A HAND-CAST REGROWTH (Treasured Find, Auroral Procession; tutor_from_graveyard) offered beside the same-main cast that
+// feeds its target (RegrowthTargetFillableThisMain, 2026-12-24): at a position where no legal target is in the graveyard
+// yet, it waits for the next hand cast of an instant / sorcery that is itself a legal target (it resolves into the
+// graveyard) and goes right after it; with none it moves to the end of the section, where the apply refuses it (CR
+// 601.2c). Count-based over the section: a placed regrowth consumes one target. Inert for a section without one.
+// FIRESTORM's PENDING OWN-CREATURE TARGETS (Recursion I21, the Stage 5d claude-play sweep): a Firestorm whose pinned
+// exact-X target set ("@xt/..", core/CastDiscard.h) names a creature card still in HAND can target it only once a
+// same-plan cast has landed it (CR 601.2c; FirestormTargetsLegal at apply). Before this, nothing ordered the two, so
+// "Firestorm @xt/../56, Squee" ran the Firestorm first and the apply skipped it -- a dead plan in both worlds. The
+// Firestorm moves to just after the LAST cast it needs: for each pending name with c targets, the c-th hand cast of
+// that name (the k-th cast of a name lands the first copy still in hand). A subset casting fewer copies is refused
+// upstream (TurnSolver SubsetHasMissingFirestormPendingTarget). Inert for every plan without such a pin.
+static void ApplyFirestormPendingTargetOrder(const GameState& state, const std::vector<Action>& acts,
+                                             std::vector<int>& order)
+{
+    if (order.size() < 2) { return; }
+    const Player& me = state.ActivePlayer();
+    for (std::size_t guard = 0; guard <= order.size(); ++guard)
+    {
+        bool moved = false;
+        for (std::size_t p = 0; p < order.size() && !moved; ++p)
+        {
+            const Action& f = acts[static_cast<std::size_t>(order[p])];
+            if (f.kind != Action::Kind::CastFromHand) { continue; }
+            const CardDefinition* fd = f.def ? f.def : CardDatabase::Instance().LookupInterned(f.card_name);
+            if (fd == nullptr || !fd->params.cast_discard_x) { continue; }
+            std::vector<int> ids;
+            if (!castdiscard::DecodeTargets(f.tutor_target.str(), ids)) { continue; }
+            std::vector<std::pair<InternedName, int>> need_names;   // pending name -> targets of that name
+            for (int id : ids)
+            {
+                if (id <= 0) { continue; }
+                bool on_bf = false;
+                for (const Permanent& q : state.battlefield) { if (q.card.m_number == id) { on_bf = true; break; } }
+                if (on_bf) { continue; }
+                for (const Card& c : me.hand)
+                {
+                    if (c.m_number != id) { continue; }
+                    bool found = false;
+                    for (auto& e : need_names) { if (e.first == c.m_name) { ++e.second; found = true; break; } }
+                    if (!found) { need_names.emplace_back(c.m_name, 1); }
+                    break;
+                }
+            }
+            if (need_names.empty()) { continue; }
+            std::size_t need = 0;
+            bool need_set = false;
+            for (const auto& e : need_names)
+            {
+                int seen = 0;
+                for (std::size_t q = 0; q < order.size(); ++q)
+                {
+                    if (q == p) { continue; }
+                    const Action& c = acts[static_cast<std::size_t>(order[q])];
+                    if (c.kind != Action::Kind::CastFromHand || c.card_name != e.first) { continue; }
+                    if (++seen == e.second) { if (!need_set || q > need) { need = q; need_set = true; } break; }
+                }
+            }
+            if (!need_set || need < p) { continue; }
+            const int v = order[p];
+            order.erase(order.begin() + static_cast<std::ptrdiff_t>(p));
+            order.insert(order.begin() + static_cast<std::ptrdiff_t>(need), v);   // right after it
+            moved = true;
+        }
+        if (!moved) { return; }
+    }
+}
+
+static void ApplyHandRegrowthDependencyOrder(const GameState& state, const std::vector<Action>& acts,
+                                             std::vector<int>& order)
+{
+    auto regrowth_def = [&](const Action& a) -> const CardDefinition*
+    {
+        if (a.kind != Action::Kind::CastFromHand) { return nullptr; }
+        const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+        return d != nullptr && d->params.tutor_from_graveyard ? d : nullptr;
+    };
+    bool any = false;
+    for (int i : order) { if (regrowth_def(acts[static_cast<std::size_t>(i)]) != nullptr) { any = true; break; } }
+    if (!any) { return; }
+    const std::vector<Card>& gy = state.ActivePlayer().graveyard;
+    std::vector<const CardDefinition*> fed;   // instants / sorceries resolved so far in the section
+    int placed = 0;                            // regrowths placed (each consumes one target)
+    auto targets = [&](const CardParams& pp) -> int
+    {
+        int n = 0;
+        for (const Card& g : gy) { if (GraveyardTutorTargetInGraveyardOk(g, pp)) { ++n; } }
+        for (const CardDefinition* f : fed) { if (GraveyardTutorTargetOk(f->card, pp)) { ++n; } }
+        return n - placed;
+    };
+    std::vector<int> out, waiting;
+    out.reserve(order.size());
+    bool moved = false;
+    for (int i : order)
+    {
+        const Action& a = acts[static_cast<std::size_t>(i)];
+        if (const CardDefinition* rd = regrowth_def(a))
+        {
+            if (targets(rd->params) > 0) { ++placed; out.push_back(i); }
+            else { waiting.push_back(i); moved = true; }
+            continue;
+        }
+        out.push_back(i);
+        if (a.kind != Action::Kind::CastFromHand || a.sacrifice_land) { continue; }
+        const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+        if (d == nullptr || !(d->card.IsInstant() || d->card.IsSorcery()) || d->params.exiles_self_on_resolve) { continue; }
+        fed.push_back(d);
+        for (auto w = waiting.begin(); w != waiting.end();)
+        {
+            const CardDefinition* wd = regrowth_def(acts[static_cast<std::size_t>(*w)]);
+            if (wd != nullptr && targets(wd->params) > 0) { ++placed; out.push_back(*w); w = waiting.erase(w); }
+            else { ++w; }
+        }
+    }
+    if (!moved) { return; }
+    out.insert(out.end(), waiting.begin(), waiting.end());
+    order.swap(out);
+}
+
+// A WHOLE-HAND DISCARD (Fateful Showdown; Collective Defiance's wheel mode, chosen_x bit 0) discards every card in hand
+// (Recursion I22, sweep flag L, seed 71016 T6): a same-plan HAND cast ordered after it names a card that is then in the
+// graveyard, so "Fateful Showdown, Buried Alive" skipped the Buried Alive at apply (a dead variant, offered to the human
+// as a live plan). The wheel moves to just after the section's last other hand cast -- the only order in which the
+// plan's casts can all happen (a card the wheel REDRAWS is a draw, reached through the draw breakpoint, never a pin of
+// this plan). Several wheels keep their relative order. Inert for every section without a wheel.
+static bool IsWholeHandDiscardCast(const Action& a)
+{
+    if (a.kind != Action::Kind::CastFromHand) { return false; }
+    const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+    if (d == nullptr) { return false; }
+    return d->params.discard_hand_draw_that_many || (d->params.collective_defiance_modal && (a.chosen_x & 1) != 0);
+}
+static void ApplyWholeHandDiscardOrder(const std::vector<Action>& acts, std::vector<int>& order)
+{
+    if (order.size() < 2) { return; }
+    bool any = false;
+    for (int i : order) { if (IsWholeHandDiscardCast(acts[static_cast<std::size_t>(i)])) { any = true; break; } }
+    if (!any) { return; }
+    std::vector<int> rest, wheels;
+    for (int i : order) { (IsWholeHandDiscardCast(acts[static_cast<std::size_t>(i)]) ? wheels : rest).push_back(i); }
+    std::size_t last_hand = rest.size();   // insertion point: after the last other hand cast
+    for (std::size_t k = rest.size(); k-- > 0;)
+    { if (acts[static_cast<std::size_t>(rest[k])].kind == Action::Kind::CastFromHand) { last_hand = k + 1; break; } }
+    bool hand_after = false;   // is any other hand cast after the first wheel now?
+    {
+        bool seen_wheel = false;
+        for (int i : order)
+        {
+            const Action& a = acts[static_cast<std::size_t>(i)];
+            if (IsWholeHandDiscardCast(a)) { seen_wheel = true; continue; }
+            if (seen_wheel && a.kind == Action::Kind::CastFromHand) { hand_after = true; break; }
+        }
+    }
+    if (!hand_after) { return; }   // already a legal order: unchanged (byte-identical)
+    if (last_hand > rest.size()) { last_hand = rest.size(); }
+    std::vector<int> out(rest.begin(), rest.begin() + static_cast<std::ptrdiff_t>(last_hand));
+    out.insert(out.end(), wheels.begin(), wheels.end());
+    out.insert(out.end(), rest.begin() + static_cast<std::ptrdiff_t>(last_hand), rest.end());
+    order.swap(out);
+}
+
 void ApplyGraveyardCastDependencyOrder(const GameState& state, const std::vector<Action>& acts,
                                        std::vector<int>& order)
 {
+    ApplyHandRegrowthDependencyOrder(state, acts, order);
+    ApplyFirestormPendingTargetOrder(state, acts, order);
+    ApplyWholeHandDiscardOrder(acts, order);
     bool any = false;
     for (int i : order) { if (acts[static_cast<std::size_t>(i)].kind == Action::Kind::CastFromGraveyard) { any = true; break; } }
     if (!any) { return; }
@@ -5483,17 +5661,39 @@ void ApplyGraveyardCastDependencyOrder(const GameState& state, const std::vector
     std::vector<int> out, waiting;
     out.reserve(order.size());
     bool moved = false;
+    // A CAST-TIME DISCARD package (core/CastDiscard.h, Action::pitch_name) puts its cards into the graveyard AT THE
+    // CAST: each discarded copy of a graveyard-cast name feeds one waiting cast (Firestorm discarding Conflagrate, then
+    // Conflagrate's flashback). Inert for every action without a package.
+    auto credit_discards = [&](const Action& a)
+    {
+        if (!castdiscard::IsPackage(a.pitch_name)) { return; }
+        for (const std::string& nm : castdiscard::Decode(a.pitch_name.str()))
+        {
+            const InternedName in(nm);
+            int& n = slot(in);
+            ++n;
+            for (auto w = waiting.begin(); w != waiting.end(); ++w)
+            {
+                if (acts[static_cast<std::size_t>(*w)].card_name != in) { continue; }
+                --n;
+                out.push_back(*w);
+                waiting.erase(w);
+                break;
+            }
+        }
+    };
     for (int i : order)
     {
         const Action& a = acts[static_cast<std::size_t>(i)];
         if (a.kind == Action::Kind::CastFromGraveyard)
         {
             int& n = slot(a.card_name);
-            if (n > 0) { --n; out.push_back(i); }
+            if (n > 0) { --n; out.push_back(i); credit_discards(a); }
             else       { waiting.push_back(i); moved = true; }
             continue;
         }
         out.push_back(i);
+        credit_discards(a);
         if (a.kind != Action::Kind::CastFromHand || a.sacrifice_land) { continue; }
         const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
         if (d == nullptr || !(d->card.IsInstant() || d->card.IsSorcery())) { continue; }
@@ -8908,6 +9108,11 @@ ColorFeasibility BuildColorFeasibility(const GameState& state, bool noncreature,
 {
     ColorFeasibility f;
     if (!ColorExactEnabled()) { return f; }
+    // A pending layer-4 LAND-TYPE GRANTOR (PendingLandTypeGrantMask): once it resolves, every untapped land's colour
+    // set widens, which this per-source supply model cannot express as added units. Stand the exact test down (the
+    // flat and presence gates still apply, and the real payer prices the subset), as for a scaled land below. The
+    // board-only form (pending_auras = false, Solve's exactness rule) keeps the test. 0 for every deck without one.
+    if (pending_auras && PendingLandTypeGrantMask(state) != 0) { return f; }
     LandAuraMemoScope _lam(state);   // const board: each source's land-Aura answer once (P4)
     const bool scaled_exact = ColorExactScaledEnabled();
     // Credit for a source whose yield the build cannot bound (see ColorExactScaledEnabled): larger than
@@ -10319,6 +10524,7 @@ std::size_t CastAndResolveRemand(GameState& state, int controller, const CardDef
     if (remand_out != nullptr) { *remand_out = remand_card; }
     // The per-cast block every cast runs (apply_one / CastSpellFromHand, same order).
     ++state.spells_cast_this_turn;
+    NoteNoncreatureCast(state, remand_def);   // Nullstone Gargoyle's count only (its counter is applied on the hand / free-cast routes)
     state.mv_cast_this_turn += remand_def.card.m_mana_cost.ManaValue()
                                + (remand_def.params.counter_target_spell_mv_x ? target_mv : 0);
     if (post_combat) { NoteMain2StagerCast(state, remand_def); }
@@ -10390,6 +10596,7 @@ std::size_t CastAndResolveRemandChain(GameState& state, int controller, const Ca
     if (a_out != nullptr) { *a_out = a_card; }
     // A's per-cast block (CastAndResolveRemand's, same order): A is cast targeting X.
     ++state.spells_cast_this_turn;
+    NoteNoncreatureCast(state, a_def);   // Nullstone Gargoyle's count only (its counter is applied on the hand / free-cast routes)
     state.mv_cast_this_turn += a_def.card.m_mana_cost.ManaValue();
     if (post_combat) { NoteMain2StagerCast(state, a_def); }
     if (state.casts_remaining_this_turn > 0) { --state.casts_remaining_this_turn; }
@@ -15534,7 +15741,7 @@ bool manaoracle::ScriptedPay(GameState& state, const ManaCost& cost_in, bool for
             for (const Permanent& q : state.battlefield)
             {
                 if (!sd->params.mana_per_creature_count_all && q.controller_index != sp.controller_index) { continue; }
-                if (q.card.IsCreature() && ScaledDorkCountsCard(q.card, sd->params))   // subtype or keyword
+                if (q.card.IsCreature() && ScaledDorkCountsPermanent(q, sd->params))   // subtype or keyword
                 { h.scaled_counted.push_back(q.card.m_number); }
             }
             break;
@@ -18745,14 +18952,17 @@ void PerformEndStepUntapAndBank(GameState& state, GameLogger* log)
     const int reclamations = CountOwnWithParam(state, me, &CardParams::end_step_untap_lands);
     // Our own beginning-of-end-step triggers are ordered by us (CR 603.3b); while each Reclamation trigger waits on
     // the stack we hold priority and tap for mana, so N Reclamations are N bank-then-untap passes.
-    for (int k = 0; k < reclamations; ++k)
-    {
-        BankFoldTapAll(state, false, false, log, "before Wilderness Reclamation's untap");
-        for (Permanent& p : state.battlefield)
-        { if (p.controller_index == me && p.card.IsLand()) { p.tapped = false; } }
-        if (log != nullptr)
-        { log->LogAbility(0, "Wilderness Reclamation", "untap all lands you control", /*fold_digest=*/false); }
-    }
+    for (int k = 0; k < reclamations; ++k) { ResolveEndStepUntapAndBankOnce(state, log); }
+}
+
+void ResolveEndStepUntapAndBankOnce(GameState& state, GameLogger* log)
+{
+    const int me = state.active_player_index;
+    BankFoldTapAll(state, false, false, log, "before Wilderness Reclamation's untap");
+    for (Permanent& p : state.battlefield)
+    { if (p.controller_index == me && p.card.IsLand()) { p.tapped = false; } }
+    if (log != nullptr)
+    { log->LogAbility(0, "Wilderness Reclamation", "untap all lands you control", /*fold_digest=*/false); }
 }
 
 void PerformUpkeepUntapAll(GameState& state, bool opponent_upkeep, GameLogger* log)

@@ -103,6 +103,7 @@ declare -A DECK_FILE=(
   [martyr]="decks/Martyr Lifegain/Martyr Lifegain.cod"
   [redelem]="decks/Red Elementals/Red Elementals.cod"
   [morph]=decks/Morph/Morph.cod
+  [flicker]=decks/Flicker/Flicker.cod
   [spirits]=decks/Spirits/Spirits.cod
   [mill]=decks/Mill/Mill.cod
   [boars]=decks/Boars/Boars.cod
@@ -125,6 +126,9 @@ declare -A DECK_FILE=(
   [blackdrain]="decks/Black Drain/Black Drain.cod"
   [shades]=decks/Shades/Shades.cod
   [greenstompy]="decks/Green Stompy/Green Stompy.cod"
+  [recursion]=decks/Recursion/Recursion.cod
+  [grozoth]=decks/Grozoth/Grozoth.cod
+  [laststand]="decks/Last Stand/Last Stand.cod"
 )
 declare -A DECK_PROF=(
   [fungusv3]=decks/Fungus/Fungus.profile.json
@@ -190,6 +194,7 @@ declare -A DECK_PROF=(
   [martyr]="decks/Martyr Lifegain/Martyr Lifegain.profile.json"
   [redelem]="decks/Red Elementals/Red Elementals.profile.json"
   [morph]=decks/Morph/Morph.profile.json
+  [flicker]=decks/Flicker/Flicker.profile.json
   [spirits]=decks/Spirits/Spirits.profile.json
   [mill]=decks/Mill/Mill.profile.json
   [boars]=decks/Boars/Boars.profile.json
@@ -212,6 +217,9 @@ declare -A DECK_PROF=(
   [blackdrain]="decks/Black Drain/Black Drain.profile.json"
   [shades]=decks/Shades/Shades.profile.json
   [greenstompy]="decks/Green Stompy/Green Stompy.profile.json"
+  [recursion]=decks/Recursion/Recursion.profile.json
+  [grozoth]=decks/Grozoth/Grozoth.profile.json
+  [laststand]="decks/Last Stand/Last Stand.profile.json"
 )
 
 # PLAY-SETTING SHAPE (USER 2026-10-27: "I would cut d3 b10 games to run more at play settings. d3 b10 is a nice
@@ -398,6 +406,14 @@ SMOKE_CASES=(
   "morph      3  1001   50 10"
   "morph      5  1001  100 20"
   "morph2hg   5  1001   25 20"
+  # Flicker: ENTRY set (no keep table, no value leaf) at its built-in d5/b20 play setting, morph sizing. Admitted
+  # 2026-12-27 at 0.568x Hinata real units/game (0.410x ms; probe build/scratch/claude/flicker-s5/probe2, Flicker d5 b20
+  # seeds 98001 x100 vs Hinata d5 b30 x60, same pooled 1-thread batch). FlickerProvider; free-turn lock (Acidic Slime /
+  # Venser emblem strip the opponent's lands). flicker2hg is the small searched 2HG canary. docs/design/analysis-Flicker.md.
+  "flicker    0  1001 1000  0"
+  "flicker    3  1001   50 10"
+  "flicker    5  1001  100 20"
+  "flicker2hg 5  1001   25 20"
   # Hydras: ENTRY set (no keep table, no value leaf) at its built-in d5/b20 play setting, extraturns
   # sizing. No card scales with opponents or reads starting life, so hydras2hg is the small searched
   # 2HG canary every deck carries (30 team life lengthens the clock). analysis-hydras.md.
@@ -1047,6 +1063,32 @@ SMOKE_CASES=(
   "greenstompy   0  1001 1000  0"
   "greenstompy   3  1001   50 10"
   "greenstompy   5  1001   60 20"
+  # recursion (Recursion, Rakdos graveyard recursion: Squee / Krovikan Horror / Master of Death + discard outlets):
+  # ADDED 2026-12-28 by the analysis (docs/design/analysis-Recursion.md, I24), all three tiers at once.
+  # suite_gate v6 --cost: PASS, 0.574x Hinata real WALL ms per game at play settings in the same batch (units 0.806x,
+  # the --contended reading, is over the bar; see the ledger). RecursionProvider, no value_play block -> play rows are
+  # d5 b20. No keep table yet: every mulligan plays its bottom trials as full games (~25-30 CPU-s per d5 b20 game, about
+  # 3/4 of it bottoming), so the smoke d5 block is 25 games. No value leaf. GT WILL move when either lands. No 2HG rows.
+  "recursion     0  1001 1000  0"
+  "recursion     3  1001   50 10"
+  "recursion     5  1001   25 20"
+  # Grozoth enters at a small pre-keep-table shape: its full-game bottoming
+  # trials dominate wall time. The paired 2 GiB cache gate is 0.519x Hinata
+  # on real play; run the tier with MTG_PLAN_CACHE_KB=2097152 until the
+  # default one-worker cache policy is made representative of the viewer.
+  "grozoth       0  1001 1000  0"
+  "grozoth       3  1001    2 10"
+  # Preserve the five original play-depth games while splitting the heavy
+  # index-4 tail into a separate schedulable case (<15 min per smoke job).
+  "grozoth       5  1001    3 20"
+  "grozoth       5  1004    2 20 3"
+  "grozoth2hg    3  1001    2 10"
+  # Last Stand: small pre-keep-table ENTRY set. Its d5 search passes the
+  # 0.65x Hinata real-play gate with the provider's one-target search policy,
+  # but mulligan bottom trials are full games and dominate total tier wall.
+  "laststand     0  1001 1000  0"
+  "laststand     3  1001    2 10"
+  "laststand     5  1001    5 20"
 )
 
 # regression: ~8-9 min pre-commit sweep -- two seeds at d3/d5, d0 single seed.
@@ -1256,6 +1298,18 @@ REGRESSION_CASES=(
   # The deck's budget-0 tail is heavy (30010/30011 hit the cap); 30001..30003 run under 1 s at both depths.
   "morph            3 30001   3 0"
   "morph            5 30001   3 0"
+  # Flicker: ENTRY set, two d5/b20 play blocks + one d3/b10 sanity row (see the SMOKE block).
+  "flicker    0  2002 1000  0"
+  "flicker    3  2002   75 10"
+  "flicker    5  2002  150 20"
+  "flicker    5  3003  150 20"
+  "flicker2hg 5  2002   75 20"
+  # Flicker unlimited backstop (2026-12-27): 3-game blocks 30001..30071 screened at d3 and d5 (abandon_units 2e6,
+  # 1 thread on a loaded box). The deck's budget-0 tail is heavy (d5: 30011/30021/30051 hit the cap, a 668 s game in
+  # 30031; d3: 30011 hit it), mostly in no-keep-table mulligan bottom trials. Re-screened at its own base: d3 30001 x3
+  # (max 20.7 s) and d5 30001 x1 (14.3 s; the block's gi1 was 62 s). Disjoint from the overnight block (30041).
+  "flicker          3 30001   3 0"
+  "flicker          5 30001   1 0"
   # Hydras: ENTRY set, two d5/b20 play blocks + one d3/b10 sanity row (see the SMOKE block).
   "hydras     0  2002 1000  0"
   "hydras     3  2002   75 10"
@@ -1831,6 +1885,21 @@ REGRESSION_CASES=(
   "greenstompy   3  2002   50 10"
   "greenstompy   5  2002  100 20"
   "greenstompy   5  3003  100 20"
+  # recursion: ENTRY set, two d5/b20 play blocks + one d3/b10 sanity row (see the SMOKE block).
+  "recursion     0  2002 1000  0"
+  "recursion     3  2002   50 10"
+  "recursion     5  2002  100 20"
+  "recursion     5  3003  100 20"
+  # Grozoth: pre-keep-table ENTRY set, sized from its heavy bottoming tail.
+  "grozoth       0  2002 1000  0"
+  "grozoth       3  2002    3 10"
+  "grozoth       5  2002    5 20"
+  "grozoth       5  3003    5 20"
+  # Last Stand: two play-setting blocks and one smaller d3 sanity row.
+  "laststand     0  2002 1000  0"
+  "laststand     3  2002    3 10"
+  "laststand     5  2002    5 20"
+  "laststand     5  3003    5 20"
   # Walls unlimited backstop (2026-12-01): 16 5-game blocks screened at d3 and d5 (budget 0, abandon_units 2e6,
   # MTG_SLOW_GAME_MS=5000, 30001..30151 step 10, all 32 threads busy). The deck's budget-0 tail is heavy: 24 of 160
   # games hit the cap and blocks ran up to ~290 s. 30071 was the cheapest clean block (d3 17.5 s / 398K units, d5
@@ -1856,6 +1925,14 @@ REGRESSION_CASES=(
   # d3 and d5 play identically at budget 0 (same digest, as on every deck). Disjoint from the overnight block (30016).
   "greenstompy      3 30001   5 0"
   "greenstompy      5 30001   5 0"
+  # Recursion unlimited backstop (2026-12-28): six 5-game blocks screened at d3 and d5 (budget 0, abandon_units 2e6,
+  # MTG_SLOW_GAME_MS=5000, bases 30001..30051 step 10, binary f24541919 src, 2 threads on 3 pinned CPUs, contended
+  # ~2.4x wall/CPU). Budget-0 play is heavy on this deck: 15 of 60 games hit the 2M-unit cap and finishing games run
+  # up to 1.89M units. 30051 is the only block whose first three games finish cheaply at both depths (d3 108k / <5 s
+  # / 137k units, d5 34k / 18k / 9k; ~37 / ~0 / 48 s and 20 / 8 / 7 s contended wall). Disjoint from the overnight
+  # blocks (30031, 30011).
+  "recursion        3 30051   3 0"
+  "recursion        5 30051   3 0"
 )
 
 # overnight: wide multi-seed sweep -- 4 seeds, large game counts for tight statistics.
@@ -2165,6 +2242,25 @@ OVERNIGHT_CASES=(
   # the 30108 block (5 games, re-screened at its own base) runs under 3 s per game at both depths.
   "morph            3 30108   5 0"
   "morph            5 30108   5 0"
+  # Flicker: overnight ENTRY set before its keep table (d0 4x2000, d3 4x400 b10, d5 4x300 b20 play rows, one 2HG
+  # canary). Expand to the FULL set just before the keep table is adopted.
+  "flicker    0  4004 2000  0"
+  "flicker    0  6006 2000  0"
+  "flicker    0  8008 2000  0"
+  "flicker    0 10010 2000  0"
+  "flicker    3  4004  400 10"
+  "flicker    3  5005  400 10"
+  "flicker    3  6006  400 10"
+  "flicker    3  7007  400 10"
+  "flicker    5  4004  300 20"
+  "flicker    5  5005  300 20"
+  "flicker    5  6006  300 20"
+  "flicker    5  7007  300 20"
+  "flicker2hg 5  4004  100 20"
+  # Flicker unlimited backstop: block 30041 from the same screen, re-screened at its own base: d3 x3 (max 25.5 s),
+  # d5 x1 (11.9 s; the block's gi1/gi2 were 42/91 s). Disjoint from the regression block (30001).
+  "flicker          3 30041   3 0"
+  "flicker          5 30041   1 0"
   # Hydras: overnight ENTRY set before its keep table (d0 4x2000, d5 4x300 b20 play rows, one d3 b10
   # sanity row, one 2HG canary). Expand to the FULL set just before the keep table is adopted.
   "hydras     0  4004 2000  0"
@@ -3293,6 +3389,37 @@ OVERNIGHT_CASES=(
   "greenstompy   5  5005  300 20"
   "greenstompy   5  6006  300 20"
   "greenstompy   5  7007  300 20"
+  # recursion: overnight ENTRY set (2026-12-28; expands to the FULL set at the keep-table adoption): d0 4x2000, one
+  # d3/b10 sanity row, d5/b20 4x300 (Hinata's shape).
+  "recursion     0  4004 2000  0"
+  "recursion     0  6006 2000  0"
+  "recursion     0  8008 2000  0"
+  "recursion     0 10010 2000  0"
+  "recursion     3  4004  125 10"
+  "recursion     5  4004  300 20"
+  "recursion     5  5005  300 20"
+  "recursion     5  6006  300 20"
+  "recursion     5  7007  300 20"
+  # Grozoth: pre-keep-table ENTRY set. Expand after its keep table is adopted.
+  "grozoth       0  4004 2000  0"
+  "grozoth       0  6006 2000  0"
+  "grozoth       0  8008 2000  0"
+  "grozoth       0 10010 2000  0"
+  "grozoth       3  4004    5 10"
+  "grozoth       5  4004   15 20"
+  "grozoth       5  5005   15 20"
+  "grozoth       5  6006   15 20"
+  "grozoth       5  7007   15 20"
+  # Last Stand: pre-keep-table ENTRY set. Expand after a keep table is adopted.
+  "laststand     0  4004 2000  0"
+  "laststand     0  6006 2000  0"
+  "laststand     0  8008 2000  0"
+  "laststand     0 10010 2000  0"
+  "laststand     3  4004    5 10"
+  "laststand     5  4004   15 20"
+  "laststand     5  5005   15 20"
+  "laststand     5  6006   15 20"
+  "laststand     5  7007   15 20"
   # Walls unlimited backstop (2026-12-01): block 30151 from the same screen (d3 17.3 s / 335K units, d5 15.5 s /
   # 314K units for 5 games, slowest game 9.3 s). Disjoint from the regression block (30071).
   "walls            3 30151   5 0"
@@ -3310,4 +3437,11 @@ OVERNIGHT_CASES=(
   # d5 5.5 s / 39K units for 5 games, no game over 5 s). Disjoint from the regression block (30001..30005).
   "greenstompy      3 30016   5 0"
   "greenstompy      5 30016   5 0"
+  # Recursion unlimited backstop: see the REGRESSION block (screen 2026-12-28). 30031 gi0 (d3 23k units / 6 s, d5
+  # under 5 s) and 30011 gi0 (d3 295k / 90 s, d5 198k / 78 s contended wall; the only other gi0 that finishes at both
+  # depths) at both depths.
+  "recursion        3 30031   1 0"
+  "recursion        5 30031   1 0"
+  "recursion        3 30011   1 0"
+  "recursion        5 30011   1 0"
 )

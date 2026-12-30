@@ -2,6 +2,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <ctime>
 #include "../core/EnvFlags.h"
 
 // Per-GAME work ceiling: a deterministic way to ABANDON a game whose cost explodes, rather than
@@ -54,6 +55,9 @@ enum class Cause
 inline thread_local long long t_used      = 0;
 inline thread_local long long t_limit     = 0;      // 0 == disarmed
 inline thread_local bool      t_abandoned = false;
+// DIAGNOSTIC ONLY (MTG_BOTTOM_TRIAL_TRACE): > 0 while a traced mulligan-bottom TRIAL game plays (GameEngine::PlayOutFrom), so a
+// per-decision trace ([p16]) can tell trial decisions from the real game's. Never read by play.
+inline thread_local int       t_in_trial  = 0;
 inline thread_local Cause     t_cause     = Cause::kNone;
 
 // ---------------------------------------------------------------- MULLIGAN-BOTTOM COST (print-only)
@@ -67,7 +71,25 @@ inline thread_local Cause     t_cause     = Cause::kNone;
 // reads these, so a game's decisions, digest and units are unchanged by them.
 inline thread_local long long t_bottom_ns    = 0;
 inline thread_local long long t_bottom_units = 0;
+// ...and the THREAD CPU nanoseconds spent there (CLOCK_THREAD_CPUTIME_ID, the clock the batch's per-game `cpu=`
+// reads; 0 where it is unavailable), printed as `bottom_cpu_msec=`. The suite cost gate's time sanity check uses
+// cpu minus this, because thread CPU does not move with the box's other tenants the way wall does (USER
+// 2026-12-28: "we need an approach that can work under contention as well"). Same scope rule and reset as above;
+// print-only, nothing in play reads it.
+inline thread_local long long t_bottom_cpu_ns = 0;
 inline thread_local int       t_bottom_nest  = 0;
+
+// This thread's CPU time in nanoseconds (0 where the POSIX thread clock is unavailable): t_bottom_cpu_ns.
+inline long long ThreadCpuNs()
+{
+#if defined(_WIN32)
+    return 0;
+#else
+    timespec ts{};
+    clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts);
+    return static_cast<long long>(ts.tv_sec) * 1000000000LL + static_cast<long long>(ts.tv_nsec);
+#endif
+}
 
 // ---------------------------------------------------------------- CALIBRATION-WINDOW PUBLICATION
 // A game whose cell is still CALIBRATING its relative ceiling (BatchRunner's CellCeiling) has no
@@ -183,6 +205,7 @@ inline void Begin(long long limit_units)
     t_used = 0;
     t_bottom_ns = 0;      // not t_bottom_nest: it is owned by BottomCards' RAII scope
     t_bottom_units = 0;
+    t_bottom_cpu_ns = 0;
     t_limit = limit_units > 0 ? limit_units : 0;
     t_abandoned = false;
     t_cause = Cause::kNone;

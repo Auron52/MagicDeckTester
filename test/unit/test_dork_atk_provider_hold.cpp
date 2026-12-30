@@ -175,3 +175,21 @@ TEST_CASE("The scored-combat declaration empties the pool first, as the search's
     CHECK(Declares(atk, c, 13));
 }
 
+
+int Main2MaxAffordableSpend(const std::vector<int>& mvs, int total);   // DecisionProviders.cpp
+
+// THE HOLD TRIGGER'S SPEND (Last Stand 52004 gi4 T5, S10): Main2SpendsCreatureMana asks whether the deferred main can
+// spend more than the non-creature sources. It took the cheapest-first prefix of the hand's mana values, which stopped
+// at the first card that did not fit: hand 2,2,3,3,5,5,5 against 3 sources (one of them Dryad Arbor) read spend=2 (one
+// 2-drop, then 2+2 > 3) <= 2 non-creature sources, so the Arbor's hold was never searched -- although a single 3-drop
+// (Ignis Scientia) spends all three. The spend is the max subset sum not above the sources.
+TEST_CASE("The hold trigger's spend is the largest affordable subset, not the cheapest-first prefix (52004 gi4 T5)")
+{
+    CHECK(Main2MaxAffordableSpend({2, 2, 3, 3, 5, 5, 5}, 3) == 3);   // the T5 board: 3 > 2 non-creature -> hold searched
+    CHECK(Main2MaxAffordableSpend({2, 2, 3, 3, 5, 5, 5}, 4) == 4);
+    CHECK(Main2MaxAffordableSpend({2, 2, 3, 3, 5, 5, 5}, 6) == 6);
+    CHECK(Main2MaxAffordableSpend({3, 3}, 4) == 3);
+    CHECK(Main2MaxAffordableSpend({5}, 4) == 0);
+    CHECK(Main2MaxAffordableSpend({1, 2}, 0) == 0);
+    CHECK(Main2MaxAffordableSpend({}, 3) == 0);
+}

@@ -11,6 +11,7 @@ struct SuspendArrivalCtx;   // SpellEffects.h (the executor's suspended-tutor re
 #include <chrono>
 #include <functional>
 #include <memory>
+#include <limits>
 #include <optional>
 #include <cstdio>
 #include <cstdlib>
@@ -67,13 +68,20 @@ struct ContPins
     // the thread-local pins above it lives in GameState (scripted_mihail_pay_choice + its ordinal), so
     // ContPinScope installs it on the state it is handed (LOCKSTEP #21, docs/design/rollout-executor-lockstep.md).
     MihailPayChoices mihail;
+    // Plan::cast_trigger_target_choice: the continuation's OWN per-instance cast-trigger tuple (Raggadragga's untap-pump,
+    // Hullbreaker / Brinelin bounces, Venser's emblem, Aether Channeler's modes). AppendSubdecisionAxes fans it inside a
+    // continuation derivation (cont_axes_only), but until Flicker fix 25 no scope installed it, so every such variant
+    // resolved on the OUTER pin's leftover digits -- an inert duplicate of the base continuation, i.e. the front picked
+    // inside the search window. Installed at the continuation's own ordinal (its digit 0 = its first instance), as the
+    // executor's searched re-solve installs a re-solve plan's tuple (adopt_resolve_post_apply).
+    std::int64_t cast_trigger = -1;
     bool Any() const
     {
         return etbdig >= 0 || saga_ch1 >= 0 || ponder >= 0 || etbcounter >= 0 || tutor >= 0
             || scry >= 0 || bounce >= 1 || !sac.empty() || !land_search.empty() || put_bounce >= 1
             || putback >= 0 || looktake >= 0 || !look_top.empty() || !dredge.empty() || !incinerator_targets.empty()
             || !reflect_targets.empty()
-            || !champion.empty() || mihail.IsPinned();
+            || !champion.empty() || mihail.IsPinned() || cast_trigger >= 0;
     }
 };
 
@@ -1556,6 +1564,21 @@ public:
         bool operator==(const PreTap&) const = default;
     };
 
+    // MULTI-LAND PLANS (Grozoth G9, USER 2026-12-26; MTG_MULTI_LAND_PLANS): a land a plan plays LAND-FIRST, BEFORE
+    // its own land drop (Plan::land_to_play), when an extra drop (Exploration, Azusa, Fastbond) is open at the plan's
+    // root. Each entry carries the land's whole searched choice (the land-entry pin rides entry_pin exactly as
+    // Plan::rad_mode does for the plan's own land). Only a PREFIX-ELIGIBLE land (MultiLandPrefixEligible: a land whose
+    // definition reads no land and carries no fanned choice) is ever a prefix. See EnumeratePlansWithLandUncached's
+    // multi-land block and docs/design/analysis-Grozoth.md G9.
+    struct PreLand
+    {
+        std::string name;
+        std::string fetch_target;
+        std::string face;
+        int         entry_pin = -1;
+        bool operator==(const PreLand&) const = default;
+    };
+
     // Owned admission segment. This is neither an observed-phase entry nor a
     // captured tail: the whole plan still executes from its real original entry.
     // Immutable values survive copies, canon continuation tagging and cache hits.
@@ -1876,8 +1899,20 @@ public:
         // different lines, BRANCHED and never folded. Composes with land_slot (a top land played
         // after a cast) and the other land sub-decisions. Human play: the `landtop=` line verb.
         bool        land_from_top = false;
+        // MULTI-LAND COVER, VERIFIED (Grozoth G10; see MultiLandCoversDrop). Set ONLY by the generation pass that built
+        // this plan's list (MultiLandVerifyCover, at the end of MultiLandAppend), and only after it FOUND in that same
+        // list every two-land line the cover claims ("this plan's lands + Y, then its casts" for every land option Y
+        // left in hand). The static test alone was not enough: a breadth cap (CapGroupsBySituationalRank) on the
+        // post-X sub-board, or a group-wave tranche (where no composite is built), can drop that line while the plan
+        // itself survives, and the suppressed breakpoint was then the only route to it. A DERIVED bit: a function of
+        // the plan and its root list. A plan built anywhere else keeps false, which opens the breakpoint exactly as
+        // before (the superset direction). Sits in padding (no size change).
+        bool        ml_cover = false;
     int         land_exile_number = 0; // exact native-exile land; mutually exclusive with top
         std::string land_to_play;
+        // MULTI-LAND PLANS (see PreLand): lands played land-first, in order, BEFORE land_to_play. Empty for every plan
+        // of a deck without an open extra drop (and whenever MTG_MULTI_LAND_PLANS=0), so those plans are unchanged.
+        std::vector<PreLand> pre_lands;
 
         // Fetchland search target (Pass 2 of the real-fetch model): when land_to_play is a
         // fetchland and FetchCandidates returned MORE THAN ONE legal target, the land
@@ -2019,6 +2054,11 @@ public:
         // choice, then Burgeoning's which-land per trigger), recorded where the turn's line crossed the boundary
         // (BoundaryFan's crossing-land digit) -> GameState::scripted_crossing_lands. -1 = none recorded.
         std::int64_t crossing_land_choice = -1;
+        // END-STEP BLINK (Flicker 2026-12-18; Teleportation Circle / Soulherder / Thassa): the packed per-ordinal
+        // ranks (kEndStepBlinkPinBits each) -> GameState::scripted_endstep_blink, consumed at THIS turn's end step
+        // (PerformEndStepBlinks, both worlds). Set by the post-dedup plan fan or recorded where the line crossed
+        // the boundary (BoundaryFan's end-step blink digit). -1 = none.
+        std::int64_t endstep_blink_choice = -1;
         std::vector<int> next_draw_dredge_pins; // all eligible boundary draws, in event order
         int next_klothys_choice = -1; // resolution-time graveyard card and mana mode
         int next_keranos_choice = -1; // resolution-time damage target
@@ -2144,8 +2184,9 @@ public:
         // live. Emitted by AppendSubdecisionAxes for plans that cast a targeted cast-trigger card from
         // hand, every option (no width cap -- a cap would make the later options unfindable at any budget).
         // int16_t: a two-target option list on a wide board exceeds 127. int32_t since Boars I4c: Raggadragga's
-        // PER-INSTANCE ranks pack one digit per trigger instance (UntapPumpRankPack, SpellEffects.h).
-        int32_t cast_trigger_target_choice = -1;
+        // PER-INSTANCE ranks pack one digit per trigger instance (UntapPumpRankPack, SpellEffects.h). int64_t since
+        // Flicker fix 27: a tuple too long for the 27-bit V1 form packs as V2 (CttPackV2, per-digit widths).
+        int64_t cast_trigger_target_choice = -1;
         // SEARCHED DEMON TRIGGERS (Shadowborn INT-2): Reaper from the Abyss's end-step morbid destroy TARGET
         // (bits 0-7) and Abhorrent Overlord's upkeep sacrifice VICTIM (bits 8-15), each PACKED per trigger
         // ordinal (kDemonPinBits bits, low first) as a RANK into the trigger's resolution-time class list
@@ -2751,14 +2792,110 @@ public:
     // reading). A card that leaves and returns inside ONE cast (Remand's X, a buyback) is still in hand at
     // this point, so it stays old exactly as before; the per-cast window already covers every return a
     // later cast makes. Generic, not deck-gated: one pass over the snapshot when the hand-entry rule is on.
-    static void SectionForgetHandExits(std::vector<int>& snapshot, const GameState& state)
+    // THE BOUNCE-LAND CYCLE (USER 2026-12-26, MTG_BP_KAROO_CYCLE; `keep_played_lands`): a LAND that left the hand by
+    // entering the battlefield under the active player (played as this section's land drop, or put from hand) stays
+    // in the snapshot, so a Karoo returning it -- or returning ITSELF -- is not a hand entry: the card was in hand at
+    // the root of the plan and ends in hand, and the plan's own land drops (the Karoo loop pin, its replay of the
+    // bounced land) are what use it. A land that STARTED the section on the battlefield is not in the snapshot, so
+    // its return still opens the breakpoint (the narrow default). docs/design/breakpoints-should-key-on-hand-entry.md.
+    // THE SOUNDNESS GUARD (Grozoth G8): the rule's premise is that a land back in hand matters only as a land drop
+    // (which the extra-drop half, LandDropNewlyOpen, already arms on). A card that discards (Seismic Assault, a
+    // looter, Brainstorm's put-back), counts the hand (Neheb), puts or reveals from it, or a land with an ability
+    // usable from hand (cycling, transmute) makes the returned land NEW material: fresh fodder, a larger count, an
+    // option the plan root did not have. So the keep applies only when every card that could act this turn is
+    // CardDefinition::land_return_inert (an audited WHITELIST, CardDatabase.cpp): the controller's battlefield, hand
+    // (staged included), graveyard and staged cards. A token has no definition and fails closed, like any unaudited
+    // card. A library card that arrives later comes through a hand-entry (or draw) breakpoint of its own, whose
+    // re-solve sees the returned land. Fails toward the pre-rule reading (the return is a hand entry).
+    // `wide` = MTG_LAND_RET_WIDE (G16; the caller reads LandRetWideOn()): the audit widened for Blood Sun / Maze's End.
+    static bool KarooCycleReadersAbsent(const GameState& state, bool wide = false)
     {
-        const auto& hand = state.players[state.active_player_index].hand;
-        snapshot.erase(std::remove_if(snapshot.begin(), snapshot.end(), [&hand](int n)
+        const int me = state.active_player_index;
+        const Player& pl = state.players[me];
+        auto ok = [wide](const Card& c)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            return d != nullptr && (wide ? d->land_return_inert_wide : d->land_return_inert);
+        };
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.controller_index != me) { continue; }
+            if (q.def_absent || !ok(q.card)) { return false; }
+        }
+        for (const Card& c : pl.hand)      { if (!ok(c)) { return false; } }
+        for (const Card& c : pl.graveyard) { if (!ok(c)) { return false; } }
+        for (const StagedCard& sc : pl.staged_cards) { if (!ok(sc.card)) { return false; } }
+        return true;
+    }
+    static void SectionForgetHandExits(std::vector<int>& snapshot, const GameState& state, bool keep_played_lands = false,
+                                       bool wide = false)
+    {
+        const int me = state.active_player_index;
+        const auto& hand = state.players[me].hand;
+        int readers_absent = -1;   // KarooCycleReadersAbsent, computed at the first land the keep would apply to
+        snapshot.erase(std::remove_if(snapshot.begin(), snapshot.end(), [&](int n)
         {
             for (const auto& c : hand) { if (c.m_number == n) { return false; } }
+            if (keep_played_lands && n != 0)
+            {
+                for (const auto& q : state.battlefield)
+                {
+                    if (q.controller_index != me || q.card.m_number != n || !q.card.IsLand()) { continue; }
+                    // A land that is also a creature (Dryad Arbor) is a creature card back in hand: a put-creature
+                    // reader (Myojin of Life's Web) can use it, so it is never kept.
+                    const CardDefinition* qd = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
+                    if (qd == nullptr || qd->card.IsCreature()) { break; }
+                    if (readers_absent < 0) { readers_absent = KarooCycleReadersAbsent(state, wide) ? 1 : 0; }
+                    if (readers_absent == 1) { return false; }
+                    break;
+                }
+            }
             return true;
         }), snapshot.end());
+    }
+    // THE BOUNCED-LAND EXEMPTION (Grozoth G16, MTG_BP_BOUNCED_LAND; the USER's follow-up to the cycle rule above:
+    // "allowing replay of any bounced land without a breakpoint ... particularly helpful for decks that don't have
+    // multiple land drops as they wouldn't even need to consider replaying"). `BattlefieldLandMask` = our non-creature
+    // LAND cards on the battlefield as the section opens (card numbers 1..127; a higher number is never exempted).
+    // `BouncedLandsOnlyGain` answers true when EVERY card the section window reads as gained (not in `before`; an empty
+    // snapshot or kEmptyHandSnapshot reads everything as gained, SectionHandGainedACard's reading) is such a land, back
+    // in hand, AND no land drop is open, AND the readers guard holds (KarooCycleReadersAbsent). Then the return is no
+    // option for the rest of the phase: it cannot be played (no drop), and nothing in our zones can use a land in hand
+    // (the audited whitelist). A drop open NOW keeps the breakpoint (the returned land is a land the root could not
+    // play); a drop a later cast opens arms that later section's extra-drop half (LandDropNewlyOpen), whose re-solve
+    // sees the returned land. A land that is also a creature is never exempted (KarooCycleReadersAbsent's reading). A
+    // staged card is never exempted. Both worlds read it through ApplyPlanDirect's section window (one site).
+    struct BfLandMask { std::uint64_t lo = 0, hi = 0; bool Has(int n) const
+    { return n > 0 && n < 128 && (((n < 64 ? lo : hi) >> (n & 63)) & 1u) != 0; } };
+    static BfLandMask BattlefieldLandMask(const GameState& state)
+    {
+        BfLandMask m;
+        const int me = state.active_player_index;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.controller_index != me || !q.card.IsLand() || q.card.IsCreature()) { continue; }
+            const int n = q.card.m_number;
+            if (n <= 0 || n >= 128) { continue; }
+            (n < 64 ? m.lo : m.hi) |= std::uint64_t{1} << (n & 63);
+        }
+        return m;
+    }
+    static bool BouncedLandsOnlyGain(const std::vector<int>& before, const BfLandMask& bf, const GameState& state,
+                                     bool wide)
+    {
+        if (bf.lo == 0 && bf.hi == 0) { return false; }
+        const Player& ap = state.players[state.active_player_index];
+        if (ap.lands_played_this_turn < ap.LandDropsAvailable()) { return false; }
+        bool any = false;
+        for (const Card& c : ap.hand)
+        {
+            if (std::find(before.begin(), before.end(), c.m_number) != before.end()) { continue; }
+            if (c.m_is_staged || !bf.Has(c.m_number)) { return false; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d == nullptr || !d->card.IsLand() || d->card.IsCreature()) { return false; }
+            any = true;
+        }
+        return any && KarooCycleReadersAbsent(state, wide);
     }
     // A CARD THAT RETURNS TO HAND AS ITS OWN CAST RESOLVES (a paid buyback, Remand's X) leaves the
     // per-cast window so its return reads as new hand material (both worlds: ApplyPlanDirect's
@@ -2798,6 +2935,25 @@ public:
     // at the first test for every deck without such a card.
     static int  LandDropSnapshot(const GameState& state);
     static bool LandDropNewlyOpen(int snapshot, const GameState& state, bool drop_reserved);
+    // MULTI-LAND PLANS (Grozoth G9; MTG_MULTI_LAND_PLANS). MultiLandLive: the lever, autonomous play, a deck with a static
+    // extra drop and no landfall. MultiLandPrefixEligible: the land may be a PreLand -- a land (not a creature) whose
+    // definition is a NON-READER of the bpput whitelist (CardDefinition::bpput_land_reader: no land count, no bounce, no
+    // fetch, no ETB choice the axes fan), so its entry reads nothing and commutes with every other eligible land's.
+    // MultiLandCoversDrop: the extra-drop half of site 10 is REDUNDANT after `plan` -- every land still in hand is
+    // eligible and was in hand at the section root, no drop opened in-line, the plan played its own eligible land
+    // land-first, and every action of the plan is a hand cast of a non-reader (so no cast reads where a land enters).
+    // The root list then holds the multi-land plan that plays the next land before the casts (the same board).
+    static bool MultiLandLive(const GameState& state);
+    static bool MultiLandPrefixEligible(const CardDefinition* def);
+    // G10 (MTG_MULTI_LAND_V2): an eligible land, or one whose entry commutes with a non-reader cast
+    // (CardDefinition::ml_commute_land). May be a prefix or a continuation land; never folded with another land.
+    static bool MultiLandComposable(const CardDefinition* def);
+    static bool MultiLandCoversDrop(int snapshot, const std::vector<int>& hand_at_section, const GameState& state,
+                                    const Plan& plan);
+    // The mark's mirror (PlanOpensBreakpoint's extra-drop clause): the same test on the plan's ROOT state.
+    static bool MultiLandCoversDropAtRoot(const GameState& state, const Plan& plan);
+    // G10 test hook: re-run the cover's verification (Plan::ml_cover) over `plans` as if it were the finished root list.
+    static void MultiLandVerifyCoverForTest(const GameState& state, std::vector<Plan>& plans, bool complete = true);
     // FASTBOND (Blood Sun step 4): true while the active player has UNLIMITED land drops (a Fastbond's
     // kUnlimitedDrops are in LandDropsAvailable). The extra-drop re-arm passes -- ApplyPlanDirect's deferred loop
     // (`top_reset_passes <= 4`) and the executor's no-commit twin (`pass < 4`) -- are then bounded by the lands
@@ -2989,6 +3145,13 @@ public:
     // worlds. False (head/tail untouched) when nothing is deferred: the deck gate, human play, or no deferred action
     // in the plan. ONE function for both worlds.
     static bool SplitPostCombatTail(const GameState& s, const Plan& plan, Plan& head, Plan& tail);
+    // VENSER +2 TIMING (Flicker item 17; DecisionProvider::VenserPlus2PostCombat). Called by BOTH worlds' trailing pass
+    // right before a Venser +2 (ActivateLoyalty) applies in the PRECOMBAT main: when the timing says post-combat, the
+    // action is attached to this turn's post-combat tail (GameState::m2_tail, the SplitPostCombatTail route -- applied at
+    // SimulateCombat's end / the executor's main 2) and true is returned (the caller skips it). Action::chosen_x pins the
+    // timing (1 = precombat, 2 = post-combat; the MTG_UNPRUNE=vensertiming enumeration emits both); 0 = the provider's
+    // rule on the CURRENT board. Never in human play, never on a deck that plays a full second main.
+    static bool DeferVenserPlus2ToPostCombat(GameState& s, const Action& a, bool is_pre_combat);
     // Append `tail` to THIS turn's pending tail (a stale tail from another turn is dropped first). replace_last: a
     // RESUMED apply (bp_resume) re-splits on a snapshot that already carries the capturing plan's tail -- swap that
     // segment for this plan's (same actions, this plan's pins) instead of appending a second copy.
@@ -3210,6 +3373,9 @@ public:
     // Test seam: a digest of the per-game cache state the scope above protects (sizes, byte counts,
     // epochs) -- equal before and after anything that must leave play untouched.
     static std::uint64_t PerGameCacheDigestForTest();
+    // Test seam for MTG_FIRST_PASS_STAGE (TurnSolver.cpp FirstPassStageOn): the process-wide staging counters.
+    struct FirstPassStageCounts { long long staged = 0, w0_units = 0, w0_overrun = 0, cut = 0, commit_up = 0, commit_w0 = 0; };
+    static FirstPassStageCounts FirstPassStageCountsForTest();
     // Test seam for MTG_LEAFLESS_READS_LEAFED: a rollout pass at `depth` fills the game line cache, then a leafless
     // pass runs from that cache with the read pinned OFF (cold) and ON. Per-game caches are cleared before and after.
     struct LeaflessReadProbe
@@ -3417,6 +3583,28 @@ public:
         const bool saved;
     };
     static int LiveD0Dug();
+    // THE RECORD-PLAYBACK PROBE'S PACKAGE CAP (Recursion I8, the gi 41 memory hazard; MTG_PROBE_CD_CAP, DEFAULT ON).
+    // AIEngine's record-playback probe applies a committed line on an isolated copy whose per-game caches start EMPTY
+    // (oneapply::CopyApplyIsolation), so every breakpoint continuation list the line reaches is re-derived there with
+    // NO decision budget -- and the cast-discard package axis then admits EVERY combination, including every
+    // observable graveyard order of a whole-hand discard (Fateful Showdown over a 16-card hand under Reliquary Tower:
+    // millions of variants; seed 41041 passed 4 GB alone). Inside this scope an unbudgeted package axis stops after
+    // ProbeCdCapN() admitted variants in one invocation and Hit() reports it; the probe then answers "the records
+    // differ", so the real apply PLAYS BACK the search's recorded segments (the line the search scored) instead of
+    // re-deriving. Nothing else reads the cap: the search, the rollouts and the real apply are untouched, and a probe
+    // that stays under the cap is byte-identical to the old one. Not a quality lever (no heurarm slot): it changes
+    // play only where the old probe built more than the cap's variants in one list.
+    struct ProbeCdCapScope
+    {
+        ProbeCdCapScope();
+        explicit ProbeCdCapScope(int cap_for_test);   // unit tests: an explicit cap (0 = none)
+        ~ProbeCdCapScope();
+        ProbeCdCapScope(const ProbeCdCapScope&) = delete;
+        ProbeCdCapScope& operator=(const ProbeCdCapScope&) = delete;
+        bool Hit() const;
+        const int saved_cap;
+        const bool saved_hit;
+    };
     // Mechanical transport only; callers must certify the no-reveal setup before
     // recollection. A tail with a new phase-entry action is not a flat cast tail.
     static std::optional<Plan> ComposeMainSetupPlan(const GameState& entry, const Plan& head,
@@ -3537,6 +3725,8 @@ public:
     // line at an unlimited budget, and "not enough budget" is the only excuse at a finite one; a
     // fixed cap of its own inside such a sub-search is exactly the excuse that bar forbids.
     static SearchBudget*     DecisionBudget();
+    // UNIT TESTS ONLY: install `b` as the decision budget (DecisionBudgetScope's field) and return the previous one.
+    static SearchBudget*     SwapDecisionBudgetForTest(SearchBudget* b);
     // Charge `n` units of such sub-search work to `budget` (no-op on nullptr), attributed to the
     // census's `equip_route` bucket.
     static void              ChargeDecisionUnits(SearchBudget* budget, int n);
@@ -3603,7 +3793,8 @@ public:
     static int ChooseRealCrossingFetch(GameState& state, int depth, int max_turns, SearchBudget* budget,
                                        bool second_main);
     static std::pair<int, int> ChooseRealCrossingReanimate(GameState& state, int depth, int max_turns,
-                                                           SearchBudget* budget, bool second_main);
+                                                           SearchBudget* budget, bool second_main,
+                                                           std::int64_t* blink_out = nullptr);
     static int ChooseRealCrossingLand(GameState& state, int depth, int max_turns,
                                       SearchBudget* budget, bool second_main);
     // ...and Herald's Horn's upkeep "may" (Boars I1): a residual take/leave the committed line left unpinned is
@@ -3649,6 +3840,10 @@ public:
     // axis makes from `state` as (recorded pin or -2, flipped-permanent count after the crossing).
     static long long FaceUpSearchedFrameUnpinnedForTest();
     static long long ChampionSearchedFrameUnpinnedForTest();
+    // The end-step blink census (MTG_ENDSTEP_BLINK_STATS): its searched-frame bucket, and an arm for a fixture whose
+    // env is applied after static init (the scenario key "expect_endstep_blink_searched_frame").
+    static long long EndStepBlinkSearchedFrameForTest();
+    static void ArmEndStepBlinkCensusForTest();
     static void ArmChampionCensusForTest();
     // The Wild Pair deck's no-greedy census (B3; MTG_WILDPAIR_AXIS_STATS): searched-frame EXHAUSTED pin lists, which = 0
     // for the Wild Pair fetch, 1 for Phyrexian Dreadnought's sacrifice set, 2 for Ashen Rider's exile target, 3 for
@@ -3879,7 +4074,8 @@ public:
     // `budget_units` > 0 runs it under a finite budget that large (never spent), so `units` is reported.
     // verified / mismatches / bound: MTG_LEAF_KILL_ONLY_VERIFY's forked references on this thread (POSIX only).
     struct KillOnlyTally { long long armed = 0; long long skipped = 0; long long units = 0;
-                           long long verified = 0; long long mismatches = 0; long long bound = 0; };
+                           long long verified = 0; long long mismatches = 0; long long bound = 0;
+                           long long floor_skips = 0; };   // certified-floor wave skips (CertFloorWaveFold)
     // Force MTG_LEAF_KILL_ONLY_VERIFY on/off for this thread (test hook; the env value still turns it on).
     static void SetKillOnlyVerifyForTest(bool on);
     static int SimulateToEndForTest(const GameState& state, int depth, int max_turns, int cutoff,
@@ -5206,6 +5402,13 @@ public:
         // replayable continuation). Propagated up through every adoption; a committed line carrying it
         // is re-searched with the shortcut off so play always replays a complete line.
         bool truncated = false;
+        // THE GRADED NO-WIN (MTG_NOWIN_LINE, Grozoth G13): for a line that wins nowhere in the window (win_turn >
+        // max_turns), the best graded horizon leaf of the subtree it heads -- leafeval::t_tb, LOWER = better; the
+        // maximum (leafeval::kInvalid) = ungraded. Set only from leaves rolled out under the FULL cutoff (a leaf under a
+        // smaller cutoff publishes nothing), so a no-win line is ranked by its own subtree, and the full-line search
+        // returns its best no-win line instead of an empty one (the executor then needs no fallback re-search). Memo
+        // entries carry it only where the hit is the identical computation (FSLineWin, "graded memo hits").
+        long long nowin_tb = (std::numeric_limits<long long>::max)();
         // THE BOUNDARY FAN's answer at a SINGLE-MAIN boundary (searched Defense of the Heart, MTG_DOTH_AXIS): the
         // put-list pin FSLineTail's single-main tail chose where it crossed into the next turn, which belongs on
         // the plan of the turn that crossed -- the CALLER's main-1 plan, which this line does not contain. The
@@ -5223,6 +5426,7 @@ public:
         int boundary_klothys = -2;
         int boundary_keranos = -2;
         int boundary_face_up = -2;   // morph's opponent-end-step flip (Plan::eot_face_up_choice)
+        std::int64_t boundary_endstep_blink = -2;     // the end-step blinkers (Plan::endstep_blink_choice)
         std::int64_t boundary_crossing_lands = -2;   // Manabond / Burgeoning (Plan::crossing_land_choice, I3)
         int boundary_dredge = -2; // next draw step's physical dredger, 0 = normal draw
         std::vector<int> boundary_dredge_pins;

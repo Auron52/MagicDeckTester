@@ -69,6 +69,7 @@
 #include "PlanContext.h"  // PlanTraits for the reserve-override hooks (Action-free header)
 #include "ProviderHeuristicRequired.h"   // RequiredHeuristic (ImplementsRequiredHeuristic)
 #include "../core/MadnessTypes.h"   // MadnessOption / MadnessWindow (MadnessCastDefault)
+#include "../core/GraveyardOrder.h"   // GraveyardArrangement: the canonical graveyard order (Krovikan Horror)
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -244,6 +245,32 @@ struct RankObjectScope
 
 // Panglacial Wurm's within-turn fetch hold, the root ConsiderFetchHold's answer (DecisionProviders.cpp).
 bool LibrarySearchFetchHold(const GameState& state, const CardDefinition& fetch);
+
+// A CONST-STATE SCOPE (Grozoth G10). A caller that asks a provider the same state-only question many times over ONE
+// unchanged GameState (CollectActions' Tooth and Nail tuple loop asks ToothAndNailCandidateOk once per tuple) opens this
+// scope around the loop; a provider may then memoise a state-only answer in it, keyed on the state's ADDRESS and the
+// controller. Exact, not a cache with aliasing: the scope lives only inside the loop, the loop never mutates the state,
+// and a query on any other object (a copy, another state) misses. Never changes an answer, a decision or a unit.
+struct ConstStateScope
+{
+    const void* state = nullptr;
+    int controller = -1;
+    int pool_audit = -1;   // GrozothPoolAudited's answer (-1 = not computed yet)
+};
+inline thread_local ConstStateScope* t_const_state_scope = nullptr;
+struct ConstStateScopeGuard
+{
+    ConstStateScope scope;
+    ConstStateScope* prev;
+    ConstStateScopeGuard(const void* s, int controller) : prev(t_const_state_scope)
+    { scope.state = s; scope.controller = controller; t_const_state_scope = &scope; }
+    ~ConstStateScopeGuard() { t_const_state_scope = prev; }
+    ConstStateScopeGuard(const ConstStateScopeGuard&) = delete;
+    ConstStateScopeGuard& operator=(const ConstStateScopeGuard&) = delete;
+};
+
+// Forward declaration (defined in DecisionProviders.cpp; documented at the end of this header).
+bool DuplicateLegendCastDominated(const GameState& s, int controller, const CardDefinition& def);
 
 class DecisionProvider
 {
@@ -538,6 +565,17 @@ public:
     // this deck while a land playable at no cost is in hand (no landfall, no bounce land, nothing counts lands in
     // hand -- a held land only adds a cleanup discard). Default false = every deck byte-identical.
     virtual bool NoLandPlanDominated(const GameState& /*s*/) const { return false; }
+    // HELD-DROP CAST FOLD (first user Flicker, perf pass 14) -- the per-plan form of NoLandPlanDominated. The engine
+    // (EnumeratePlansWithLandUncachedBody) asks HoldLandFoldArmed once per enumeration; TRUE certifies that, on this
+    // state, every hand land is one whose play now is at least as good as its play later this turn, and fills
+    // `hand_lands` with the DISTINCT names of the lands in hand. Then a deferred-drop plan "play no land; cast X"
+    // (X non-empty: the idle pass is never touched) is dropped when HoldLandCastsFoldable(s, X) holds AND, for
+    // EVERY name in `hand_lands`, the land-first family already holds "play that land; cast X" (same plan
+    // signature). Default false = byte-identical for every other deck. The soundness argument is the provider's.
+    virtual bool HoldLandFoldArmed(const GameState& /*s*/, std::vector<std::string>& /*hand_lands*/) const
+    { return false; }
+    virtual bool HoldLandCastsFoldable(const GameState& /*s*/, const std::vector<Action>& /*casts*/) const
+    { return false; }
 
     // UpkeepSacrificeVictim -- the victim of a MANDATORY upkeep "sacrifice a creature" trigger (Abhorrent
     // Overlord, CardParams::upkeep_sacrifice_creature; PerformUpkeepSacrificeCreature, both worlds). `source`
@@ -709,6 +747,38 @@ public:
     // flicker's value (untap a tapped Birthing Pod, reset a Kitchen Finks) opts in.
     virtual int FlickerTarget(const GameState&, int /*controller*/, int /*self_num*/) const
     { return 0; }
+
+    // EndStepBlinkOptions -- the end-step blinkers (Teleportation Circle, Soulherder, Thassa, Deep-Dwelling; the
+    // shared resolver PerformEndStepBlinks). `opts` = ONE trigger's resolution-time list: target class
+    // representatives (battlefield m_numbers) and kEndStepBlinkDeclineOption, in the engine's default order. The
+    // searched pin is a RANK into this list, so a provider may only REORDER, or RESTRICT on a proven dominance
+    // (and must leave at least one entry -- an emptied list is ignored). Default: untouched. Never consulted in
+    // human play's prompt (the human sees every legal target and decline).
+    static constexpr int kEndStepBlinkDeclineOption = -1;
+    // DEFAULT (USER 2026-12-19, Flicker perf 3; MTG_UNPRUNE=flickertier restores every target): THE TIER PRUNE --
+    // "we should prune less desirable options like Reflector Mage or Birds as flicker targets except when there is no
+    // other target and we want to enable something like Soulherder. Even worse of a target would be Soulherder
+    // itself." Each target's FlickerTargetTier: tier-1 targets are offered as usual; tier-2 ones only when no tier-1
+    // target is in the list AND the exile pays (an exile-payoff watcher other than the target, e.g. a Soulherder, is on
+    // our battlefield); tier-3 ones only when neither tier 1 nor tier 2 is in the list and the exile pays. Decline stays.
+    // `later_triggers`: how many end-step blink triggers of this end step resolve AFTER this one (the
+    // MTG_FLICKER_WATCHER_FIRST amendment selector, default OFF: with a later trigger left, a paying exile-payoff
+    // WATCHER target is offered beside tier 1 -- blinked first, it is back in time to count the later blink).
+    virtual void EndStepBlinkOptions(const GameState& s, int controller, int source_num, std::vector<int>& opts,
+                                     int later_triggers = 0) const;
+    // FlickerTargetTier -- the tier of `q` as a flicker target (end-step blink, Venser's +2): FlickerStaticTier
+    // (SpellEffects.h: 1 normal, 2 low, 3 worst; card data) LIFTED TO 1 by the free-turn LOCK CARVE-OUT (USER
+    // 2026-12-19, "If the slime can get the extra turn that might be an actual use case for flickering Reflector Mage
+    // to remove any tokens from the opponent."): a removal ETB (opponent creature bounce / land destroy) whose
+    // removal COMPLETES the lock at the next check, given the state now (freeturn::LockCompletedByRemoval; narrow by
+    // the USER's "I don't think we should enable this often"). MTG_FLICKER_LOCK_CARVE=0 turns the carve-out off.
+    virtual int FlickerTargetTier(const GameState& s, int controller, const Permanent& q) const;
+    // VenserPlus2Targets -- RESTRICT Venser, the Sojourner's +2 target representatives (`reps`, TurnSolver's
+    // VenserPlus2Reps) by the flicker-target tiers. Default (MTG_UNPRUNE=flickertier restores every target): among the
+    // CREATURE targets, tier 1 is offered and a lower tier only when no tier-1 creature is AND its exile is admitted (an
+    // exile-payoff watcher other than it; the USER's Reflector Mage ruling: an opponent creature to bounce); noncreature
+    // targets stand outside the tiers and are always offered (the +2's loyalty is its own payoff).
+    virtual void VenserPlus2Targets(const GameState& s, int controller, std::vector<const Permanent*>& reps) const;
 
     // TreasurifyTarget -- Kitesail Larcenist's ETB ("for each player, choose up to one other target
     // artifact or creature that player controls ... become Treasure artifacts"): the m_number of the
@@ -1057,6 +1127,15 @@ public:
     // a fresh hand, and re-consult -- the loop this hook exists to retire. Consumed by
     // CleanupDiscardShedSet; the default is the candidate list, which for every other provider
     // already IS the whole ranking, so only the two narrowing providers override it.
+    // GRAVEYARD ORDER (Krovikan Horror; only an order-reading deck ever asks): the arrangement (bottom -> top, indices
+    // into the arrived suffix gy[start, end)) of a simultaneous graveyard event whose order is the PROVIDER's choice by
+    // doctrine -- today only the cleanup discard (GyArrangeByProvider). Every searched site carries its own order. The
+    // default is the canonical arrangement (gyorder::CanonicalArrangement), which is NOT dominant in every case (unit
+    // test GraveyardOrderCanonicalIsNotDominant), so it must never become a prune of a searched order.
+    virtual std::vector<int> GraveyardArrangement(const GameState& /*state*/, const std::vector<Card>& gy,
+                                                  std::size_t start) const
+    { return gyorder::CanonicalArrangement(gy, start); }
+
     virtual std::vector<int> CleanupDiscardShedOrder(
         const GameState& s, const std::vector<std::string>* required_pieces) const
     { return CleanupDiscardCandidates(s, required_pieces); }
@@ -1071,6 +1150,13 @@ public:
     // provider-owned answer to "which card is least needed in hand now" -- so a deck with authored
     // discard buckets gets a put-back default that agrees with them.
     virtual std::vector<int> PutBackRanking(const GameState& s, int controller) const;
+    // EtbRummagePick -- "When this creature enters, discard any number of cards, then draw that many [plus N]" (Celes,
+    // Rune Knight; Cavalier of Flame): the hand indices discarded when the entry carries NO searched package (Recursion
+    // I3). The search pins the set on every CAST (the cast-discard package axis, Action::tutor_target), so this
+    // answers only beyond the horizon (the playout policy), on a PUT (Birthing Pod / Vial: no cast variant to carry a
+    // pin -- the Kitesail put-path precedent) and as the human chooser's preselection. Default: the hand's lands
+    // beyond two (the last ones first), the rule that used to decide every entry inside the engine.
+    virtual std::vector<int> EtbRummagePick(const GameState& s, int controller) const;
 
     // Ilharg, the Raze-Boar's attack put (CardParams::attack_put_creature_from_hand, Boars I5a): the DEFAULT
     // pick among `cands` (creature cards in `controller`'s hand), as an index into `cands`. ONLY the playout
@@ -1152,6 +1238,75 @@ public:
     // whose provider carries a user-given put-back rule. Human play is never pruned (its put-back is
     // asked at resolution). Default false -> every candidate is searched.
     virtual bool PutBackSingleCandidate(const GameState& s) const { (void)s; return false; }
+
+    // DiscardSetPick -- the unordered "draw N, then discard N" set of a per-land-type spell (Last Stand;
+    // DiscardSetCandidates in core/SpellEffects.h, host = the resolving spell): a NONEMPTY answer is the ONE set
+    // (hand indices, exactly min(n, eligible) of them) the candidate list collapses to -- a provider-owned one-option
+    // prune for a deck whose provider carries a user-given keep rule. The provider must answer empty in human play
+    // and under MTG_UNPRUNED (the viewer offers every set). Default: empty -> every set is searched.
+    virtual std::vector<int> DiscardSetPick(const GameState& s, int controller, int n, const CardDefinition& host) const
+    { (void)s; (void)controller; (void)n; (void)host; return {}; }
+
+    // DiscardBucketPick -- a provider-owned ONE-OPTION answer to "WHICH n hand cards are discarded, in which graveyard
+    // order" for a deck whose provider carries a user-given discard bucket rule (Recursion, USER 2026-12-25). Read by
+    // the cast-discard package axis (castdiscard sites 0 / 2: cast-time discards and the ETB rummage, per plan),
+    // Faithless Looting's put-back discard at resolution (ResolvePutBackFromHand) and the provider's own cleanup
+    // ranking. `excluded` = hand indices that may not be picked (the cast card, cards the plan's own casts use);
+    // `must` = names that must be in the pick (a same-plan pending flashback's discard). TRUE fills `bottom_first`
+    // with exactly min(n, eligible) hand indices, bottom of the graveyard first. HOW MANY stays the caller's searched
+    // count. Must answer false in human play and under MTG_UNPRUNED. Default false -> every package is searched.
+    virtual bool DiscardBucketPick(const GameState& s, int controller, int n, const std::vector<int>& excluded,
+                                   const std::vector<std::string>& must, std::vector<int>& bottom_first) const
+    { (void)s; (void)controller; (void)n; (void)excluded; (void)must; (void)bottom_first; return false; }
+
+    // EntombPick -- a provider-owned ONE-OPTION answer for "search for up to `max_count` creature cards and put them
+    // into your graveyard" (Buried Alive; castdiscard::EntombPackages): TRUE fills `bottom_first` with the library
+    // creature NAMES picked (bottom of the graveyard first; empty = fail to find). Must answer false in human play and
+    // under MTG_UNPRUNED. Default false -> every package is searched.
+    virtual bool EntombPick(const GameState& s, int controller, int max_count, std::vector<std::string>& bottom_first) const
+    { (void)s; (void)controller; (void)max_count; (void)bottom_first; return false; }
+
+    // FlashbackDiscardXWaves -- BUDGET WAVES for a discard-X flashback's X (Conflagrate; Recursion, USER 2026-12-25):
+    // TRUE admits only X = lethal and X = the whole hand while the decision budget is Exhausted(); every other X is
+    // admitted while budget remains, and all of them at an unlimited budget (a re-pricing, never a gate). Default false.
+    virtual bool FlashbackDiscardXWaves(const GameState& s) const { (void)s; return false; }
+
+    // AlwaysTakesSelfRecursionReturns -- the self-recursion "may" returns (Master of Death's pay-1-life upkeep return,
+    // Krovikan Horror's return at OUR end step; Squee's free upkeep return is already always taken) become ONE option,
+    // RETURN, whenever the return is legal (Recursion I9, USER 2026-12-26: "Why have a return choice? Just heuristically
+    // prune that and always bring them back."). TRUE: the recursion return axis emits no decline / accept codes, the
+    // resolution ignores those pin bits, and Krovikan returns at our end step even when a cleanup discard follows. The
+    // USER's only guard stays in the resolution: Master's life is not paid when paying would kill us ("Naturally we
+    // should not bring Master of Death back if it would kill us, but that is pretty much it."). Must answer false in
+    // human play and under MTG_UNPRUNED. Default false (the searched may).
+    virtual bool AlwaysTakesSelfRecursionReturns(const GameState& s) const { (void)s; return false; }
+
+    // GraveyardOrderByRule -- the graveyard ORDER of every simultaneous batch arriving in our graveyard is the deck's
+    // RULE, not a searched axis: the batch takes GraveyardArrangement when it closes (ArrangeGraveyardEvent), and every
+    // searched order site (castdiscard::ObservableArrangementStream, FirestormWithDeathOrders) offers one option.
+    // Recursion: the USER's Q24 ruling (2026-12-26; MTG_RECURSION_GY_ORDER_RULE, default ON). Must answer false in human
+    // play and under MTG_UNPRUNED. Default false (every observable order searched).
+    virtual bool GraveyardOrderByRule(const GameState& s) const { (void)s; return false; }
+
+    // DiscardCountPrune -- the DISCARD COUNTS a cast-discard X / ETB rummage is pruned to (Recursion I7, USER 2026-12-25,
+    // revision 2): false = no prune (every count searched, the default); true = `free_n` (the cards the deck's buckets
+    // call free: they come back) and `pitch_n` (free + junk), over the controller's eligible hand minus `excluded` (hand
+    // slots: the cast card, the plan's other casts). The callers: a DISCARD-AND-DRAW (Cavalier of Flame's ETB) takes
+    // exactly pitch_n; a PURE-COST discard (Firestorm X, the Conflagrate flashback X) is offered the smallest lethal X and
+    // free_n (capped at Firestorm's legal targets) only. Must answer false in human play and under MTG_UNPRUNED.
+    // `self_floor`: the life a lethal Firestorm that targets US must leave (USER: "we should allow hitting ourselves if
+    // the additional target + card speeds up lethal"; the buckets' Master floor: 1, or 2 while a fetch / shock payment
+    // is still needed).
+    virtual bool DiscardCountPrune(const GameState& s, int controller, const std::vector<int>& excluded, int& free_n,
+                                   int& pitch_n, int& self_floor) const
+    { (void)s; (void)controller; (void)excluded; free_n = pitch_n = -1; self_floor = 1; return false; }
+
+    // SelfSacDestroyOpponentOffered -- may a self-only sacrifice outlet's DESTROY payload against an OPPONENT's
+    // permanent (SelfSacDestroyPayloadHitsOpponent: Fulminator Mage's nonbasic land, Qasali Pridemage's artifact /
+    // enchantment) make the activation an option (SelfSacOutletUseful)? A provider-owned prune for a deck that cannot
+    // use the payload (no lock). Must answer true in human play and under MTG_UNPRUNED. Default true.
+    virtual bool SelfSacDestroyOpponentOffered(const GameState& s, const CardParams& outlet) const
+    { (void)s; (void)outlet; return true; }
 
     // A nonempty answer replaces the autonomous Life from the Loam target
     // subset fan at cast declaration. Human play keeps every legal subset.
@@ -1549,6 +1704,74 @@ public:
     virtual void BounceTriggerTargetOrder(const GameState& s, int controller, const CardDefinition& src,
                                           std::vector<int>& reps) const
     { (void)s; (void)controller; (void)src; (void)reps; }
+    // EtbChooseOneOrder -- Aether Channeler's modal enter trigger (CardParams::etb_choose_one; Flicker int#4): ORDER (or
+    // restrict -- never add; an emptied list is ignored) one instance's searched options: -1 = draw, -2 = the token,
+    // > 0 = a bounce target's m_number. Rank 0 = the front = the playout policy beyond the horizon. Base order: draw,
+    // the token, our own nontoken permanents cheapest first (a re-cast replays its enter trigger), our tokens, the
+    // opponent's permanents. ORDER ONLY in the base: every option stays a searched rank. AN OVERRIDE MUST KEEP THE
+    // ORDER A SORT BY A KEY FIXED PER OPTION FOR THE WHOLE DRAIN, modes first, with each identity class's members
+    // adjacent in the incoming order (a stable sort on fixed per-card fields does): the search enumerates one entering
+    // Channeler's instance ranks non-decreasing only (EtbChooseOneDigitLayout, TurnSolver), complete only under that.
+    virtual void EtbChooseOneOrder(const GameState& s, int controller, const CardDefinition& src,
+                                   std::vector<int>& opts) const
+    {
+        (void)src;
+        auto tier = [&s, controller](int o) -> std::pair<int, int>
+        {
+            if (o == -1) { return { 0, 0 }; }
+            if (o == -2) { return { 1, 0 }; }
+            for (const Permanent& q : s.battlefield)
+            {
+                if (q.card.m_number != o) { continue; }
+                if (q.controller_index != controller) { return { 4, 0 }; }
+                return { q.is_token ? 3 : 2, q.card.m_mana_cost.ManaValue() };
+            }
+            return { 5, 0 };
+        };
+        std::stable_sort(opts.begin(), opts.end(), [&tier](int a, int b) { return tier(a) < tier(b); });
+    }
+    // EtbChooseOneBounceAdmits / EtbChooseOneBounceCandidate -- Aether Channeler's BOUNCE mode in the SEARCH (Flicker item
+    // 29). A RESTRICTION of the searched bounce targets (EtbChooseOneOptions calls it for autonomous play only, and only
+    // while the instance also has a draw / token mode, so a list is never emptied). The USER, 2026-12-19, verbatim: "The
+    // greatest mana we can hit by turn 7 is 11 even in the best case, since we only have 4 birds for acceleration. So 13
+    // will never be reached in a helpful state. 8 with a Thragtusk out is somewhat unlikely, but not impossible. In that
+    // case the attack -> bounce -> replay Thragtusk line might make sense when we have no other significant threats to
+    // play and this line speeds up our clock. Any other situation (bouncing anything else or Thragtusk to hand without
+    // being able to replay immediately) seems like a waste." (amending the 2026-12-18 ruling "we should only be testing
+    // the draw and bird options".) ROOT: admit only OUR OWN nontoken permanent whose card has a leaves-the-battlefield
+    // payoff (EtbChooseOneBounceCandidate: an LTB token, an LTB return or an LTB damage trigger -- Thragtusk) AND whose
+    // recast the available mana pays NOW at sorcery timing (not in an end-step resolution unless it has flash) -- an
+    // optimistic affordability (a superset, as the ruling allows). The attack-first TIMING is the engine's post-combat
+    // pin on the Channeler cast (TurnSolver, EtbChooseOnePostCombatPin). MTG_UNPRUNE=channelerbounce admits every target.
+    // Candidate = the static half (the search's digit widths count only these). Never consulted in human play.
+    virtual bool EtbChooseOneBounceAdmits(const GameState& s, int controller, const Permanent& q) const;
+    virtual bool EtbChooseOneBounceCandidate(const CardDefinition* d) const;
+    // EtbChooseTokenAdmits -- Aether Channeler's BIRD mode at the END STEP (Flicker perf 8; MTG_FLICKER_BIRD_CLOCK, per-job
+    // heurarm, DEFAULT ON; MTG_UNPRUNE=channelerbird restores). A USER-APPROVED RESTRICTION. The USER, 2026-12-18,
+    // verbatim: "we should only be testing the draw and bird options and, in addition, might even be able to prune those
+    // more as needed. For example, the Bird is only useful when it helps us hit certain damage breakpoints. In particular
+    // when it helps speed up the visible clock." and 2026-12-19: "Yeah, I think we should only bother if there is a cost
+    // to cut. I will say that in real play I almost always use draw, hence why I mentioned the prune in the first place.
+    // The Bird is pretty weak, overall." (The cost: perf 7's widest residual end-step menu was {Acidic Slime, Aether
+    // Channeler (Bird), wall}.) TRUE = offer the Bird: up to `birds_max` tokens of this mode (this entry's remaining
+    // instances plus every later blink's), attacking from our next turn on the visible board, can MOVE THE TURN THE
+    // OPPONENT DIES: for some power P in [P_lo, P_hi], ceil(L / P) != ceil(L / (P + birds_max * token power)), where L is
+    // the opponent's life, P the attack power of our non-defender creatures now, and the interval widens P for the end
+    // step's `later_blinks` (a later blink can reset a creature's +1/+1 counters, add an exile watcher's counter, or make
+    // an LTB token). Clocks past kBirdClockCap more turns count as "no clock" (a goldfish game is over long before). Only
+    // an END-STEP choice is restricted (a main-phase cast keeps both modes: the board can still change this turn).
+    // `life_slack` / `power_slack` (the Venser +2 use below): L ranges over [L - life_slack, L] (combat may still happen
+    // before the end step) and P_hi grows by power_slack (creatures the turn may still add).
+    virtual bool EtbChooseTokenAdmits(const GameState& s, int controller, const CardDefinition& src, int birds_max,
+                                      int later_blinks, int life_slack = 0, int power_slack = 0) const;
+    // VenserPlus2ChannelerDrop -- the same restriction one step earlier (MTG_FLICKER_BIRD_CLOCK_VENSER, DEFAULT ON, inside
+    // MTG_FLICKER_BIRD_CLOCK): Venser's +2 on an Aether Channeler is not offered when a clean draw wall is also a legal +2
+    // target (the return's draw is folded under it, MTG_FLICKER_CHANNELER_DRAW_FOLD), its bounce cannot be admitted at the
+    // end step, and its Bird cannot move the visible clock judged NOW with slack for the rest of the turn (L down to
+    // L - our attack power, P up by the power of the creature cards in hand and a noncreature God's). Then the return
+    // can only make a Bird the restriction rules out, and "+2 the wall" gives a card and keeps the Channeler's attack:
+    // the wall dominates.
+    virtual void VenserPlus2ChannelerDrop(const GameState& s, int controller, std::vector<const Permanent*>& reps) const;
 
     // JitteSpendCount -- Umezawa's Jitte: how many charge counters to spend on "+2/+2 until end
     // of turn" for THIS attacker's combat damage. Default -1 = greedy spend-all INCLUDING the
@@ -1877,6 +2100,23 @@ public:
     // this moves the test before both. Opt-in per provider so every other deck stays byte-identical (Blood Sun perf
     // step: 47% / 78% of the ceiling decisions' candidates were applied after the round was already won). Default false.
     virtual bool NestedRoundWinStop() const { return false; }
+    // KillOnlyCertFold -- the KILL-ONLY TURN CERTIFICATE FOLD (Grozoth G4; TurnSolver SimulateToEndImplBody). On a
+    // rollout's kill-only turn (MTG_LEAF_KILL_ONLY: turn == its cutoff, before the horizon) the ONLY outcome that can
+    // change the rollout's answer is a kill this turn; if none, it returns max_turns + 1 at the next loop head. When this
+    // provider's ProvenWinlessThisTurn (a PROOF) holds at that loop head, no plan of the turn kills, so the rollout
+    // returns that same no-win (and the same kInvalid publish) at once, without solving, applying or playing the turn.
+    // An IDENTITY fold: the answer is the one the turn would compute, at every budget; under a finite budget it re-prices
+    // (the turn's solve consumed units). Opt-in per provider so every other certificate deck stays byte-identical until
+    // it is measured there. Default false.
+    virtual bool KillOnlyCertFold() const { return false; }
+    // CertFloorWaveFold -- the CERTIFIED-FLOOR WAVE SKIP (Grozoth G4; TurnSolver SolveWithLookahead and FSLineWin). Every
+    // deferred wave phase there (breakpoint waves, group waves, Revelation package waves) takes a variant only on a
+    // STRICTLY earlier win turn than the node's best. When this provider's ProvenWinlessThisTurn (a PROOF) holds at the
+    // node, no line of this turn kills, so no variant can win before turn + 1; once the node's best already wins by
+    // turn + 1 the waves cannot change the node's answer, and they are neither charged nor applied (the existing tie
+    // prune drops each of them only after its unit, its apply and its combat). An IDENTITY fold at every budget; under a
+    // finite budget it re-prices (the waves consumed units). Opt-in per provider. Default false.
+    virtual bool CertFloorWaveFold() const { return false; }
     // LazyCastTriggerTargetFan -- hold the SEARCHED CAST-TRIGGER TARGETS axis (Ulamog's "exile two target permanents";
     // Plan::cast_trigger_target_choice) as lazy clone fans (PbLazyLayout kFanCastTrigger) where the host asks for a lazy
     // list, instead of materialising W-1 clones per plan. EXACT: the same list, entry for entry (the lazy layout's
@@ -1888,6 +2128,19 @@ public:
     // (DecisionBudget() is nullptr), so it can make no line unfindable there. 0 = no price (default; every other deck
     // byte-identical by construction).
     virtual int PlanListPricePer() const { return 0; }
+    // LandOptionWave -- THE LAND-OPTION WAVE (TurnSolver EnumeratePlansWithLandUncachedBody; Recursion I12): once the
+    // decision budget is SPENT, an m1 enumeration admits only the first W land representatives (MTG_LAND_WAVE_W, default
+    // 2, never below 2: the d0 greedy land first, then hand order) plus the deferred drop; the other land options wait for
+    // a budget that is not spent. A budget-staged ADMISSION ORDER (the MTG_GY_PKG_WAVE shape): inert at an unlimited
+    // budget (DecisionBudget() is nullptr) and before exhaustion, so every line stays findable there and a larger budget
+    // reaches more lists whole. Opt-in per provider so every other deck stays byte-identical by construction. Default false.
+    virtual bool LandOptionWave() const { return false; }
+    // PassBudgetStopOptIn -- THE PASS BUDGET STOP for this deck (TurnSolver PassBudgetStop; Recursion I14 / I16): a top-level
+    // ladder pass k >= 2 the start gate admitted on an estimate stops where the decision budget is spent and the decision
+    // commits the last completed pass. A RE-PRICING: inert at an unlimited budget (Unlimited() returns at once). Read only
+    // with the decision memo on (MTG_BP_DECISION_MEMO: the stop was measured only beside it) and MTG_PASS_BUDGET_STOP UNSET: =1 turns the stop on for every deck, =0 off for every deck (the per-job heurarm
+    // override wins over both). Opt-in per provider so every other deck stays byte-identical by construction. Default false.
+    virtual bool PassBudgetStopOptIn() const { return false; }
 
     // Extra Turns may try a depth-zero continuation through consecutive own turns.
     // The solver accepts it only after simulation reaches a real same-round win.
@@ -1993,6 +2246,9 @@ public:
     // lastply, Maze's End P7d), at a node whose next turn is a CONSTANT leaf -- there the node's answer is exactly
     // "a this-turn win or nothing", so the certificate returns the answer the search would, and under a budget it
     // only re-prices work (the USER's 2026-10-14 rule: no unbudgeted-only changes; nothing becomes unfindable).
+    // A SECOND every-budget consumer has the same shape: a KILL-ONLY rollout turn's searched second main (TurnSolver.cpp
+    // KoM2WinlessHere, MTG_KO_M2_WINLESS) -- that main exists only to find a this-turn kill, so a proof returns exactly
+    // the empty plan the search would have settled on.
     //
     // Deliberately NOT implemented generically: a sound generic bound has to prove "nothing else
     // in this deck can move the opponent's life total or library", and CardParams carries 419
@@ -2000,6 +2256,17 @@ public:
     // archetype, against a known card pool. Generic = false (no certificate, today's behaviour).
     virtual bool ProvenWinlessThisTurn(const GameState& s, int controller) const
     { (void)s; (void)controller; return false; }
+
+    // OpponentLockUnreachableThisTurn -- the FREE-TURN twin of the certificate above, and a PROOF in the same sense.
+    // Returns true ONLY when no legal sequence of plays left to the active player this turn can leave the opponent
+    // LOCKED at the end of its coming turn (core/FreeTurns.h LockHolds: a head with no land or no nonland in hand,
+    // and no opposing creature), so no free turn can follow this turn. When in doubt the answer is FALSE.
+    // Consulted by freeturn::FreeTurnMayFollow ONLY for a lock-trait deck whose cards can reach the opponent's hand
+    // (deck_free_turn_hand_intact false), where the engine's own hand-reading certificate cannot apply; true there
+    // lets the turn-edge prunes (kill-only identity, edge folds, edge tail elision, the last-ply fold) run at this
+    // node exactly as they do for a deck with no free turns. Removes no line at any budget (it skips stand-downs a free
+    // turn cannot use); under a budget it re-prices work. Generic = false (stand down, today's behaviour).
+    virtual bool OpponentLockUnreachableThisTurn(const GameState& s) const { (void)s; return false; }
 
     // ArchetypeCardValue -- archetype-specific per-card VALUE for the candidate-ordering heuristic
     // (TurnSolver's EvalCard), for cards whose worth is a combo / clairvoyant assumption rather
@@ -3105,6 +3372,14 @@ public:
     // matters against the passive opponent). Then on the horizon turn every main-1 plan scores at most what the idle
     // plan scores (a cast can only tap a convoking attacker), so a rollout plays that main idle. Default false.
     virtual bool HorizonM1GradeInertOptIn() const { return false; }
+    // STATE-AWARE FORMS of the three vouches above (Grozoth G4). The engine's four call sites (MTG_KO_M2_NO_REACH,
+    // MTG_FSL_EDGE_NO_REACH, MTG_HORIZON_M2_NO_REACH, MTG_HORIZON_M1_NO_REACH) read these, and by default each returns
+    // its stateless vouch -- so every deck that does not override them is byte-identical by construction. A deck whose
+    // vouch holds only on some states (an audited card pool; no attacker a main-1 activation can enable) overrides
+    // these instead: the contract is the stateless one's, judged at `s` (the node's state, active player = us).
+    virtual bool PostCombatCannotKillHere(const GameState& s) const { (void)s; return PostCombatCannotKillOptIn(); }
+    virtual bool HorizonM2GradeInertHere(const GameState& s) const { (void)s; return HorizonM2GradeInertOptIn(); }
+    virtual bool HorizonM1GradeInertHere(const GameState& s) const { (void)s; return HorizonM1GradeInertOptIn(); }
 
     // ---- Vampires A1 (2026-10-18): MADNESS -------------------------------------------------------
     // MadnessCastDefault -- the madness cast-or-decline taken WITHOUT a searched pin. Reached only
@@ -3183,8 +3458,24 @@ public:
     // fold). A RESTRICTION hook, consulted only for own victims; human play never asks it. Default: every own
     // victim is offered (no pruning). A Black Drain provider may restrict it (an undying Messenger with no +1/+1
     // counter re-drains; killing a Gray Merchant never helps) -- that prune's default is the USER's call.
+    // ALSO read for Qasali Pridemage's searched sacrifice-ability target (sac_outlet_destroy_artifact_enchantment, the
+    // `DA<n>` pins on our own artifacts / enchantments; `spell` = the outlet's definition) and Maelstrom Pulse's
+    // same-name classes (an own-only name; destroy_same_name_too). Same contract: restrict own victims only.
     virtual bool OffersDestroyOwnTarget(const GameState& s, const CardDefinition& spell, const Permanent& victim) const
     { (void)s; (void)spell; (void)victim; return true; }
+
+    // OffersOpponentCreatureDamageTarget -- whether the AUTONOMOUS search offers an OPPONENT creature as the target of
+    // a modal spell's creature-damage mode (Collective Defiance's 4 damage; Recursion I3). A RESTRICTION hook; human
+    // play never asks it. Default: offered (no pruning).
+    virtual bool OffersOpponentCreatureDamageTarget(const GameState& s) const { (void)s; return true; }
+
+    // OpponentCreatureTargetsInert -- the deck VOUCHES that an opponent creature is a free target slot: nothing it
+    // plays reads an opponent creature's damage, death or graveyard, and the goldfish opponent's creatures never attack
+    // or block. Consulted by the searched enumeration of Firestorm's exact-X target sets (castdiscard::
+    // FirestormTargetSets, Recursion I7): every opponent creature is then one class, and a set that targets YOU while an
+    // opponent creature is left untargeted is dominated by the swap (X life kept, nothing lost) -- a SOUND fold, so
+    // nothing becomes unfindable at any budget. Default false (no fold). Autonomous play only (the caller checks).
+    virtual bool OpponentCreatureTargetsInert(const GameState& s) const { (void)s; return false; }
 
     // OffersSacrificeEdictTarget -- Consuming Vapors' "target player sacrifices a creature" (CardParams::
     // cast_target_player_sacrifices_creature): whether the AUTONOMOUS search offers the variant targeting the
@@ -4142,6 +4433,10 @@ public:
     // 0 = no extra cap: a provider with its OWN reviewed width keeps it (Cyclone: the rule pick + Xander's Lounge).
     virtual int OnPlayFetchWidth(const GameState& s, const CardDefinition& fetch) const
     { (void)s; (void)fetch; return 1; }
+    // OnPlayFetchExtraTarget -- ONE more legal target the land drop's fan keeps beyond OnPlayFetchWidth's prefix (a
+    // per-state widening; Last Stand, USER 2026-12-24: Dryad Arbor while no opponent creature can be Last Stand's
+    // target). Empty (the default) = none -> byte-identical.
+    virtual std::string OnPlayFetchExtraTarget(const GameState&, const CardDefinition& /*fetch*/) const { return {}; }
     // The land-drop solver can only know a line's colour costs after enumerating that line
     // under each legal target. Providers with the shared fetch ranking enable this hook;
     // providers with their own fetch doctrine leave it disabled. The key is compared
@@ -4358,6 +4653,40 @@ public:
     // taps a creature as a cost, and Kaheera already grants Beasts vigilance, so the grant only spends {1} and an oil
     // counter the pump could use. MTG_UNPRUNE=oilgrant restores it.
     virtual bool OffersOilVigilanceMenace(const GameState& s, const CardDefinition& src) const;
+
+    // OffersVenserEmblem -- whether the SEARCH is offered Venser, the Sojourner's -8 ("You get an emblem with 'Whenever you
+    // cast a spell, exile target permanent.'"; loyalty effect emblem_spell_cast_exile_target). The engine implements,
+    // resolves and enumerates it; this hook only decides whether autonomous play branches on it. Human play never consults
+    // it (the viewer offers every legal loyalty ability). ROOT: false -- a HEURISTIC prune by USER ruling (2026-12-19,
+    // Flicker item 28: "I feel like the Venser Emblem is not even something we should create in goldfishing?"). Against
+    // the goldfish the opponent never blocks or acts, so exiling its permanents buys nothing for our clock except the
+    // free-turn lock, and exiling our own is at best neutral; the emblem's per-cast mandatory target is also an eager
+    // cross product (w^casts) that the search cannot afford inside breakpoint continuations (Flicker gi 6, > 10 GB).
+    // MTG_UNPRUNE=venseremblem restores it. GOLDFISH-SCOPED (USER 2026-12-19: "Naturally in 1v1 the emblem can be great
+    // if the game lasts that long ... But goldfishing is quite different as the ability lands late and doesn't
+    // realistically speed up the win."): no 1v1 / control-mode predicate exists in this tree, so a 1v1 mode MUST lift it.
+    virtual bool OffersVenserEmblem(const GameState& s, const CardDefinition& src) const;
+
+    // VenserPlus2PostCombat -- Venser, the Sojourner's +2 TIMING rule (Flicker item 17). The +2 is enumerated once per
+    // target in main 1 (it trails the plan's casts, TurnSolver::DeferVenserPlus2ToPostCombat); when it is applied there,
+    // on the board the plan has built, the engine measures THIS turn's combat damage twice with its own combat
+    // (SimulateCombat on copies): `d_keep` with the target on the battlefield, `d_exile` after the +2's exile (Soulherder's
+    // exile counters, devotion / type statics refreshed -- Thassa stops attacking when a blue permanent leaves -- and
+    // every other leave effect). true = the +2 resolves AFTER combat instead (the target attacks first; the Soulherder
+    // counters land either way, so later turns gain the same). The USER, 2026-12-19, verbatim: "Flicker timing is tricky
+    // because we do want to do it later in the turn in most cases, but, occasionally we want to do it earlier to boost
+    // Soulherder. It depends on whether that 1 damage x number of soulherders out is more than the creature we are
+    // flickering can attack for this turn." and "Also, we need to be careful since Thassa being no longer available as an
+    // attacker due to lower devotion is an other case that could lead to us wanting to go late." ROOT: post-combat iff
+    // the precombat exile loses damage this turn (ties stay precombat). A heuristic RESTRICTION of the timing (each
+    // target is offered in one main); MTG_UNPRUNE=vensertiming offers both. Never consulted in human play.
+    virtual bool VenserPlus2PostCombat(const GameState& s, int d_keep, int d_exile) const
+    { (void)s; return d_exile < d_keep; }
+    // VenserPlus2NeedsExileProbe -- may VenserPlus2PostCombat answer true for this `d_keep`? false = stay precombat
+    // without the second (exile) combat probe. ROOT: d_keep > 0 (the rule needs d_exile < d_keep, and a combat's damage
+    // is never negative). An override of VenserPlus2PostCombat must keep the two consistent.
+    virtual bool VenserPlus2NeedsExileProbe(const GameState& s, int d_keep) const
+    { (void)s; return d_keep > 0; }
 
     // ProliferateCollapse -- Bloated Contaminator's "Whenever this creature deals combat damage to a player, proliferate"
     // (CR 701.34a: choose ANY number of the permanents / players that have a counter; each gets one more of each kind
@@ -5275,6 +5604,38 @@ public:
         return out;
     }
 
+    // PutCreaturesFromHandPicks -- Myojin of Life's Web's "Put any number of creature cards from your hand onto the
+    // battlefield" (PermAbilityMode::RemoveDivinityPutCreatures). Returns HAND card numbers, in hand order: the
+    // RESTRICTION of the put set. The engine then searches an in/out bit per CONTESTED name among them
+    // (PutFromHandContested, SpellEffects.h) and puts every other returned card. Base: every creature card in hand
+    // EXCEPT a second copy of a legend we control or already return (the legend rule would bin it at once, CR
+    // 704.5j -- the PutCreaturesFromLibraryPicks rule above, disclosed; a hand copy is a superset of a graveyard
+    // copy for a list with no graveyard reader).
+    virtual std::vector<int> PutCreaturesFromHandPicks(const GameState& s, int controller) const
+    {
+        std::vector<std::string> legends;
+        for (const Permanent& q : s.battlefield)
+        {
+            if (q.controller_index == controller && q.card.HasSupertype(Supertype::Legendary))
+            { legends.push_back(q.card.m_name.str()); }
+        }
+        std::vector<int> out;
+        for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+        {
+            if (c.m_is_staged) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d == nullptr || !d->card.IsCreature()) { continue; }
+            if (d->card.HasSupertype(Supertype::Legendary))
+            {
+                const std::string nm = c.m_name.str();
+                if (std::find(legends.begin(), legends.end(), nm) != legends.end()) { continue; }
+                legends.push_back(nm);
+            }
+            out.push_back(c.m_number);
+        }
+        return out;
+    }
+
     // GenesisWavePutPicks -- Genesis Wave's "you may put ANY NUMBER of permanent cards with mana
     // value X or less from among them onto the battlefield" (reveal_x_put_permanents).
     //
@@ -5480,6 +5841,17 @@ public:
     // `options` (battlefield indices; option 0 is the empty set). A beyond-horizon order, never a pick inside the
     // search window. Base: the first option that takes the most targets, all of them the opponent's (destroying an
     // opponent's permanent costs us nothing against a passive opponent); none -> the empty set.
+    // MERCILESS EVICTION (CardParams::modal_exile_all_card_type; Last Stand sideboard, 2026-12-24). "Choose one -- exile
+    // all artifacts / creatures / enchantments / planeswalkers": the MODE is a SEARCHED cast axis (TurnSolver's post-pass
+    // emits one cast variant per mode, pinned "ME<k>", k = 1 artifacts .. 4 planeswalkers). MercilessEvictionModeOffered
+    // may only RESTRICT that menu (autonomous play; human play sees every mode). With every mode withheld the cast is not
+    // offered (not casting covers it). Base: every mode.
+    virtual bool MercilessEvictionModeOffered(const GameState& s, int controller, int mode) const
+    { (void)s; (void)controller; (void)mode; return true; }
+    // ...and the mode of an UNPINNED cast (a rollout leaf beyond the horizon, the d0 runner). A beyond-horizon order,
+    // never a pick inside the search window. Base (DecisionProviders.cpp): the mode exiling the most opponent permanents,
+    // then the fewest of ours, then creatures / artifacts / enchantments / planeswalkers.
+    virtual int MercilessEvictionModePick(const GameState& s, int controller) const;
     virtual int DestroyUpToArtEnchPick(const GameState& s, int controller,
                                        const std::vector<std::vector<int>>& options) const
     {
@@ -5527,6 +5899,10 @@ public:
     // one: a creature/land before a noncreature nonland permanent, tapped before untapped, then the
     // lowest mana value, then the lowest m_number. PreventDamageProvider refines the own-side order
     // (never a lifegain engine / Manabarbs while anything else is legal).
+    //
+    // An OWN INDESTRUCTIBLE target (Thassa, Deep-Dwelling: an indestructible enchantment) ranks right after the
+    // opponent's permanents (Flicker, 2026-12-18): "destroy" does nothing to it (CR 702.12b), so it is a provable
+    // NO-OP target and dominates every destructible own permanent -- a sound dominance, not a value judgement.
     virtual int EtbDestroyTargetPick(const GameState& s, int controller,
                                      const std::vector<int>& legal) const
     {
@@ -5536,13 +5912,64 @@ public:
             const Permanent& q = s.battlefield[static_cast<std::size_t>(legal[k])];
             const bool own = q.controller_index == controller;
             const bool plain = q.card.IsCreature() || q.card.IsLand();
-            const long long key = (own ? 1LL << 40 : 0) + (plain ? 0 : 1LL << 36)
+            const bool noop = own && q.HasKeyword(Keyword::Indestructible);
+            const long long key = (own ? (noop ? 1LL << 39 : 1LL << 40) : 0) + (plain ? 0 : 1LL << 36)
                                 + (q.tapped ? 0 : 1LL << 32)
                                 + (static_cast<long long>(q.card.m_mana_cost.ManaValue()) << 24)
                                 + static_cast<long long>(q.card.m_number & 0xFFFFFF);
             if (best < 0 || key < best_key) { best = k; best_key = key; }
         }
         return best < 0 ? 0 : best;
+    }
+
+    // EtbDestroyTargetPicks -- the same MANDATORY trigger when it triggers `n` > 1 times at once (Panharmonicon:
+    // every instance is put on the stack, with its target, before any resolves -- CR 603.3d; they then resolve in
+    // order and an instance whose target already died does nothing). Returns `n` indices INTO `legal`, instance
+    // order. DEFAULT, a DOMINANCE FOLD (not a value ranking), sound for a deck with no payoff for its own
+    // permanents dying (the Flicker 60):
+    //   instance 0 = this provider's EtbDestroyTargetPick (an opponent permanent, else an own indestructible no-op
+    //                target, else the own-side ranking);
+    //   next       = each further DISTINCT opponent permanent (every one destroyed is a land the opponent loses --
+    //                weakly better for us, the free-turn lock counts its lands; the opponent's lands are
+    //                interchangeable to us);
+    //   the rest   = instance 0's target AGAIN: an opponent permanent or an indestructible one -> a no-op; an own
+    //                victim -> the later instances fizzle, so ONE own permanent is lost instead of n.
+    // Hitting n distinct own victims is dominated by hitting one (a subset of the same losses). The one choice left
+    // that is a HEURISTIC is WHICH own permanent instance 0 takes when no no-op target exists (the existing
+    // EtbDestroyTargetPick own-side ranking -- PROVISIONAL, not searched). Human play is asked per instance.
+    virtual std::vector<int> EtbDestroyTargetPicks(const GameState& s, int controller, const std::vector<int>& legal,
+                                                   int n) const
+    {
+        std::vector<int> out;
+        if (legal.empty() || n <= 0) { return out; }
+        int first = EtbDestroyTargetPick(s, controller, legal);
+        if (first < 0 || first >= static_cast<int>(legal.size())) { first = 0; }
+        out.push_back(first);
+        for (int k = 0; k < static_cast<int>(legal.size()) && static_cast<int>(out.size()) < n; ++k)
+        {
+            if (k == first) { continue; }
+            if (s.battlefield[static_cast<std::size_t>(legal[static_cast<std::size_t>(k)])].controller_index != controller)
+            { out.push_back(k); }
+        }
+        while (static_cast<int>(out.size()) < n) { out.push_back(first); }
+        return out;
+    }
+
+    // EtbBounceOppCreatureOrder -- Reflector Mage's "return target creature an opponent controls to its owner's hand"
+    // (CardParams::etb_bounce_opp_creature): ORDER `legal` (battlefield indices of the legal opponent creatures,
+    // never empty); instance j of the trigger takes entry j (wrapping: a later instance re-targets an earlier
+    // one's creature and fizzles). The passive opponent's creatures never attack, block or are read by any card
+    // in the decks that run this, so every target is OUTCOME-IDENTICAL for us -- an identity fold, PROVISIONAL
+    // until the USER signs it off (the Ravenous Chupacabra / Brutal Cathar convention: largest effective power
+    // first, then battlefield order). Human play picks from the full legal set per instance.
+    virtual void EtbBounceOppCreatureOrder(const GameState& s, int controller, std::vector<int>& legal) const
+    {
+        (void)controller;
+        std::stable_sort(legal.begin(), legal.end(), [&s](int a, int b)
+        {
+            return s.battlefield[static_cast<std::size_t>(a)].EffectivePower()
+                 > s.battlefield[static_cast<std::size_t>(b)].EffectivePower();
+        });
     }
 
     // EtbOptionalDestroyTargetPick -- Foundation Breaker's "When this creature enters, you MAY destroy
@@ -6146,6 +6573,12 @@ public:
     // is still enumerated exactly once. Default false -> byte-identical. Never consulted in human play.
     virtual bool RevelationPackageRefused(const GameState&, const std::vector<const CardDefinition*>& /*class_defs*/,
                                           const std::vector<int>& /*counts*/) const { return false; }
+    // GLOBAL RUIN (Last Stand, 2026-12-24). OffersGlobalRuinCast -- may autonomous play cast it at all (a RESTRICTION;
+    // default true -> every keep set is a searched cast variant). RestrictGlobalRuinKeeps -- narrow OUR keep-set menu
+    // (GlobalRuinKeepMenu: every legal kept set over exact land classes); default: no change. Never consulted in human
+    // play (the person picks a land per type at resolution) or under MTG_UNPRUNED.
+    virtual bool OffersGlobalRuinCast(const GameState&, const CardDefinition&) const { return true; }
+    virtual void RestrictGlobalRuinKeeps(const GameState&, std::vector<std::vector<int>>& /*menu*/) const {}
     // OffersOpponentLookTarget -- may autonomous play cast a "target player" look-and-exile spell (Dimir Machinations,
     // CardParams::look_top_target_player_exile_reorder) at the OPPONENT? The engine offers both targets (U3: neither is
     // inert); false RESTRICTS it to the self target (Blood Sun step 6e, USER B5). Default true -> byte-identical. Never
@@ -6299,6 +6732,16 @@ public:
     virtual bool PlanIdentityFoldLive(const GameState&) const { return false; }
     virtual void PlanIdentityFold(const GameState&, const std::vector<PlanView>& /*plans*/,
                                   std::vector<char>& /*admit*/) const {}
+    // DuplicateLegendDominated -- the REDUNDANT-LEGEND FOLD's premise as a provider question: is casting a second copy of
+    // the legend `def` while `controller` controls one (or, the same-plan half, will control one) weakly dominated by not
+    // casting it? Base = DuplicateLegendCastDominated (the card-data proof: dup_legend_inert + a watch_free pool), so
+    // every provider that does not override it is byte-identical. Both halves read it: OfferDuplicateLegendCast (a copy
+    // on the battlefield) and CollectActions' "only the first hand copy" rule (TurnSolver). A deck provider may PROVE
+    // the tie for its own audited list where the generic data proof cannot (Grozoth: Azusa, in a pool where nothing
+    // watches a creature cast, entry, death or the graveyard). Autonomous play only (callers skip human play).
+    virtual bool DuplicateLegendDominated(const GameState& s, int controller, const CardDefinition& def) const
+    { return DuplicateLegendCastDominated(s, controller, def); }
+
 };
 
 // The Hedron Crab target period IN FORCE (the solver's axis and the resolution site read this one function, so they

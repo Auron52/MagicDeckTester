@@ -1,0 +1,47 @@
+{
+  "_comment": [
+    "Control for flicker_panharmonicon_wall_draws_two: the same position with a sixth land in place of",
+    "Panharmonicon. The Wall draws ONE Bolt, so the turn reaches 6 of the opponent's 9 life and does not win."
+  ],
+  "deck": "decks/Flicker/Flicker.cod",
+  "turn": 3,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 9,
+  "battlefield": [
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Mountain",
+      "controller": 0
+    },
+    {
+      "name": "Mountain",
+      "controller": 0
+    },
+    {
+      "name": "Mountain",
+      "controller": 0
+    }
+  ],
+  "hand": [
+    "Wall of Blossoms"
+  ],
+  "library_filler": "Lightning Bolt",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 50,
+  "max_turns": 3,
+  "expect_no_win": true,
+  "expect_opponent_life": 3
+}

@@ -370,7 +370,17 @@ bool PlayLandFromHand(GameState& state, std::size_t hand_index, const CardDefini
     Player& ap = state.ActivePlayer();
     if (hand_index >= ap.hand.size()) { return false; }
     auto it = ap.hand.begin() + static_cast<std::ptrdiff_t>(hand_index);
+    // THE KAROO SELF-LOOP (Grozoth G1b F4; kKarooLoopStride in SpellEffects.h): a loop pin's self-return is handed
+    // back here, the one hand drop both worlds share, and replayed below once this play's Fastbond damage and SBA
+    // checkpoint have resolved -- exactly where the next drop of a one-at-a-time chain would start.
+    const bool saved_loop_ctx = g_karoo_loop_ctx;
+    g_karoo_loop_ctx = true;
+    g_karoo_loop_replay_number = 0;
     const bool played = PlayLandCore(state, *it, def, opts, [&ap, it]() { ap.hand.erase(it); });
+    g_karoo_loop_ctx = saved_loop_ctx;
+    const int loop_number = g_karoo_loop_replay_number;
+    const int loop_pin    = g_karoo_loop_replay_pin;
+    g_karoo_loop_replay_number = 0;
     // FASTBOND (Blood Sun step 4): its trigger on the land PLAY, after the land's own enter triggers (every
     // PlayLandCore path, a fetch cracked on play and a Lake / Lotus Vale played into the graveyard included -- R1:
     // the special action happened). Deck-gated inside: one bool for every deck without a drop-maker.
@@ -379,6 +389,27 @@ bool PlayLandFromHand(GameState& state, std::size_t hand_index, const CardDefini
     // land (The Grey Havens) is legend-ruled NOW, not at the next beginning of combat (LegendRuleSbaCheckpoint).
     // THE land drop for every caller, so this is executor/rollout lockstep.
     if (played) { LegendRuleSbaCheckpoint(state); }
+    // The loop's next iteration: the same Karoo, from hand, while a drop is open and the play cannot kill us (the
+    // greedy drop's own LandPlayWouldKill dominance). Otherwise the loop ends here with the Karoo in hand -- the
+    // state the one-at-a-time chain reaches by stopping. The pin carries one iteration fewer (the last one is the
+    // plain final bounce).
+    if (played && loop_number != 0)
+    {
+        Player& lp = state.ActivePlayer();
+        if (lp.lands_played_this_turn < lp.LandDropsAvailable()
+            && !LandPlayWouldKill(state, state.active_player_index))
+        {
+            for (std::size_t h = 0; h < lp.hand.size(); ++h)
+            {
+                if (lp.hand[h].m_number != loop_number) { continue; }
+                const int saved_pin = g_scripted_bounce_choice;
+                g_scripted_bounce_choice = loop_pin;
+                (void)PlayLandFromHand(state, h, def, opts);
+                g_scripted_bounce_choice = saved_pin;
+                break;
+            }
+        }
+    }
     return played;
 }
 

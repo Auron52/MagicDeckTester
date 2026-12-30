@@ -1,0 +1,46 @@
+{
+  "_comment": [
+    "Perf 8 Bird clock restriction, Venser +2 half (MTG_FLICKER_BIRD_CLOCK_VENSER): a clean draw wall is also a legal",
+    "+2 target (so the returning Channeler's draw is folded under it), but the Bird MOVES the clock, so '+2 the Channeler'",
+    "must stay offered. Copy of flicker_channeler_venser_return_bird plus Wall of Omens: T6 Channeler 2 + Bird 1 = 3 = the",
+    "opponent's life. '+2 the wall' (a card, library filler) only reaches T7."
+  ],
+  "deck": "decks/Flicker/Flicker.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 3,
+  "budget_ms": 100,
+  "library_size": 30,
+  "max_turns": 7,
+  "turn": 5,
+  "resume_at": "main1",
+  "opponent_life": 3,
+  "battlefield": [
+    {
+      "name": "Venser, the Sojourner",
+      "controller": 0,
+      "loyalty": 3
+    },
+    {
+      "name": "Aether Channeler",
+      "controller": 0,
+      "sick": true
+    },
+    {
+      "name": "Mountain",
+      "controller": 0
+    },
+    {
+      "name": "Mountain",
+      "controller": 0
+    },
+    {
+      "name": "Wall of Omens",
+      "controller": 0,
+      "sick": false
+    }
+  ],
+  "hand": [],
+  "library_filler": "Plains",
+  "expect_win_turn": 6
+}

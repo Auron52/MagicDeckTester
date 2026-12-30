@@ -55,6 +55,7 @@ struct ContPinScope
     std::optional<ScriptedPutBounce>  put_bounce;   // the continuation's Genesis Wave put Karoo
     std::optional<ScriptedPutBack>    putback;      // the continuation's Brainstorm put-back
     std::optional<ScriptedLookTake>   looktake;     // the continuation's Dig Through Time take
+    std::optional<ScriptedCastTriggerTarget> cast_trigger;   // the continuation's own per-instance cast-trigger tuple
 
     // `st` is the state the continuation's casts resolve on: the one pin kept in GameState (ContPins::mihail)
     // is written there.
@@ -98,6 +99,7 @@ struct ContPinScope
         if (p->put_bounce >= 1)      { put_bounce.emplace(p->put_bounce); }
         if (p->putback >= 0)         { putback.emplace(p->putback); }
         if (p->looktake >= 0)        { looktake.emplace(p->looktake); }
+        if (p->cast_trigger >= 0)    { cast_trigger.emplace(p->cast_trigger, st.TurnSeq(), st.cast_target_trigger_ordinal); }
     }
     ContPinScope(const ContPinScope&) = delete;
     ContPinScope& operator=(const ContPinScope&) = delete;
@@ -125,6 +127,7 @@ inline ContPins ContPinsOf(const TurnSolver::Plan& p)
     c.putback     = p.putback_choice;
     c.looktake    = p.looktake_choice;
     c.mihail      = p.mihail_pay_choice;
+    c.cast_trigger = p.cast_trigger_target_choice;
     return c;
 }
 

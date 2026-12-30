@@ -38,6 +38,10 @@ inline constexpr std::string_view kManaKeys[] = {
     "energy_per_colored_tap", "tap_opponent_lifegain",
     "mdfc_back_name", "mdfc_back_produces",            // which face is played: the card, not a land ability
     "cycling_cost", "hand_put_self_cost",              // hand abilities (ruling 2)
+    // Urborg / Yavimaya's layer-4 type grant: NOT a mana ability, but KEPT under Blood Sun by the Blood Sun ruling
+    // ("an ability that continuously changes the types of other lands ... will apply before Blood Sun removes that
+    // land's abilities": layer 4 precedes layer 6). LandTypeGrantMask deliberately ignores the suppression.
+    "each_land_gains_basic_type",
 };
 
 inline constexpr std::string_view kGatedKeys[] = {

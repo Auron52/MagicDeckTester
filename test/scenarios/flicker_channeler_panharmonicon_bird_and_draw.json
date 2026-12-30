@@ -1,0 +1,50 @@
+{
+  "_comment": [
+    "Panharmonicon: the cast Channeler's enter trigger triggers TWICE and each instance chooses its own mode (CR 603.2d).",
+    "Only BIRD + DRAW wins T6 against 6 life: T5 the draw finds the Lightning Bolt (3), T6 Channeler 2 + Bird 1. Draw+draw",
+    "= 3 + 2 (the second draw is a Plains); Bird+Bird = 2 + 1 + 1. A cast-pinned mode shared by both instances cannot win."
+  ],
+  "deck": "decks/Flicker/Flicker.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 3,
+  "budget_ms": 100,
+  "library_size": 30,
+  "max_turns": 7,
+  "turn": 5,
+  "opponent_life": 6,
+  "battlefield": [
+    {
+      "name": "Panharmonicon",
+      "controller": 0
+    },
+    {
+      "name": "Island",
+      "controller": 0
+    },
+    {
+      "name": "Island",
+      "controller": 0
+    },
+    {
+      "name": "Island",
+      "controller": 0
+    },
+    {
+      "name": "Mountain",
+      "controller": 0
+    }
+  ],
+  "hand": [
+    "Aether Channeler"
+  ],
+  "library_top": [
+    "Plains",
+    "Lightning Bolt"
+  ],
+  "library_filler": "Plains",
+  "expect_win_turn": 6,
+  "expect_battlefield_counts": {
+    "Aether Channeler": 1
+  }
+}

@@ -5,6 +5,7 @@
 #include "MihailPayChoices.h"
 #include "DiscardPolicy.h"
 #include <array>
+#include <cstdint>
 #include <map>
 #include <string>
 #include <vector>
@@ -133,6 +134,15 @@ enum GyReader : std::uint32_t
     // sit in our graveyard (DelveEligible), so two states differing only in that count reach different boards (one
     // casts Cruise a turn earlier). Folds the eligible COUNT in both keys. Set by DeckGraveyardReaders for p.delve.
     GyR_GraveyardSize   = 1u << 13,
+    // GRAVEYARD ORDER (Krovikan Horror, Recursion 2026-12-25: "if this card is in your graveyard with a creature card
+    // directly ABOVE it"). The first reader of the graveyard's ORDER: [Horror, Squee] returns the Horror at the end step,
+    // [Squee, Horror] does not. Folds the ORDERED name sequence of our graveyard from the lowest such card up
+    // (gyorder::SuffixFold, core/GraveyardOrder.h) into BuildSimKey, dominance::Build and the mana oracle's canonical
+    // end board -- nothing when no such card is in the graveyard, so a deck that never puts one there keeps its key.
+    // The BEHAVIOURAL stand-downs (the unordered discard-set fold, the flashback copy fold, the ordered discard and
+    // the batch arrangement) key on GameState::deck_reads_gy_order instead (default false: an unstamped state keeps
+    // today's behaviour), while the KEY folds key on this bit (an unstamped state folds: the safe direction).
+    GyR_GraveyardOrder  = 1u << 14,
 };
 
 enum class Phase { Beginning, PreCombatMain, Combat, PostCombatMain, Ending };
@@ -167,6 +177,11 @@ struct StackEntry
     bool                cast_with_flashback = false; // exile if this cast leaves the stack
     std::vector<Target> targets;
     std::optional<int>  chosen_x;
+    int                 converge = -1;         // CONVERGE (Bring to Light): the colours of mana spent to cast
+                                               // it, recorded at payment by CastSpellFromHand (ConvergeOfBill
+                                               // of the paid bill; 0 for a free / alternative-cost cast). -1 =
+                                               // not recorded (a free cast through PushFreeCast, a copy): reads
+                                               // as 0 ("cast without spending mana" -- converge 0, the ruling).
     std::optional<int>  devour_count;          // Mycoloth (Devour 2): the SEARCHED number of creatures
                                                // this cast sacrifices as it enters. Stamped by the
                                                // executor's cast site from Action::devour_count and
@@ -457,6 +472,20 @@ struct PendingRingTemptation
     int scry_pin = -1;
     bool operator==(const PendingRingTemptation&) const = default;
 };
+// Pending own enter and dies triggers are game state; copies carry their own unresolved records.
+struct PendingEtbBounce
+{
+    int controller;
+    int src_number;
+    const CardDefinition* src;
+    int kind = 0;   // kPendingEtbBounce / kPendingEtbExile / kPendingDiesExile (SpellEffects.h)
+    std::vector<int> legal = {};
+    bool snapshot = false;
+    int instance = 0;
+    bool choose_one = false;
+    int instances = 1;
+    bool operator==(const PendingEtbBounce&) const = default;
+};
 struct GameState
 {
     std::vector<PendingRingTemptation> pending_ring_temptations;
@@ -541,6 +570,24 @@ struct GameState
     };
     std::vector<ExilePlayPermission> exile_play_permissions;
 
+    // Venser, the Sojourner's +2 (Flicker int#3, 2026-12-18): "Exile target permanent you own. Return it to the
+    // battlefield under your control at the beginning of the next end step." Each entry is one pending delayed
+    // return, in exile order; swept by PerformEndStepVenserReturns at the top of PerformEndStepBlinks (both end-step
+    // sites, lockstep). A TOKEN is never stored (it ceased to exist, CR 111.7). Empty for every deck without Venser.
+    // FUTURE-DETERMINING (the card comes back at this turn's end step): folded value-gated (non-empty only) in
+    // dominance::Build, BuildSimKeyBase and RouteSig.
+    struct EndStepReturn
+    {
+        Card card;              // the exiled card (its per-copy m_number survives the round trip, the blink convention)
+        int  owner      = 0;
+        int  controller = 0;    // "under your control": Venser's controller
+        // The Channeler draw-twin fold (MTG_FLICKER_CHANNELER_DRAW_FOLD, Flicker perf 7): set when the exiled card is
+        // an etb_choose_one creature with a draw mode and a clean draw wall of the same count was a legal target of the
+        // same +2 -- its return then drops the all-draw choice (the +2 on the wall reaches it). Keyed when set.
+        bool draw_twin  = false;
+        bool operator==(const EndStepReturn&) const = default;
+    };
+    std::vector<EndStepReturn> exiled_until_end_step;
     // Per-copy id for TOKENS (Stage 6 directive, analysis-Mirrorwing Dragon.md): deck cards carry
     // 1..60 from deck setup; tokens draw unique ids from this counter (base 1000 keeps provenance
     // obvious) at every shared creation helper. Identity is what lets a token be a trick TARGET
@@ -548,7 +595,8 @@ struct GameState
     // plan -- the old shared id 0 collapsed them to one), and an addressable viewer choice. The
     // counter lives on the state so search branches fork it: the same line assigns the same ids in
     // the rollout and the executor (lockstep by construction).
-    // The base, NAMED, because it is also a PREDICATE: `m_number >= kFirstTokenNumber` is how a
+    // The base, NAMED, because it is also a PREDICATE (Card::IsTokenNumber: >= this and outside the card
+    // bands -- opponent 100000+, wish pool 200000+, companion 300000 -- up to the spawns): it is how a
     // bare Card (one that has left the battlefield and lost Permanent::is_token) is known to be a
     // token. Several sites already open-code `>= 1000` for exactly that; DescendedThisTurn needs it
     // because tokens DO reach the graveyard vector at the unguarded sacrifice sites -- see the note
@@ -562,7 +610,7 @@ struct GameState
     // every such plan applied to the FIRST spawn whatever it promised, and the viewer printed them
     // all as "#0". A base of their own so the token ids above are untouched; both spawn sites draw
     // from it in the same order (lockstep). Orchard Spirits are real tokens and use the counter above.
-    static constexpr int     kFirstOppSpawnNumber  = 500000;   // a spawn is a TOKEN (is_token is not set on it)
+    static constexpr int     kFirstOppSpawnNumber  = Card::kFirstOppSpawnNumber;   // 500000; a spawn is a TOKEN (is_token is not set on it)
     int                      next_opp_spawn_number = kFirstOppSpawnNumber;
     int                      consecutive_passes           = 0;
     int                      turn_number                  = 0;
@@ -835,6 +883,16 @@ struct GameState
     // CardParams::opponents_cant_cast_chosen_color (Iona). The reachable-lock certificate then discounts the nonlands of
     // the colour Iona would pick (opponentdeck::OpponentCastMayBlockMask), on the battlefield or not. Never folded.
     bool                     deck_has_opp_cast_color_block = false;
+    // DECK CONSTANT (StampDeckTraits): deck_free_turn_hand_intact AND every lock-trait card of the deck is an enter-
+    // triggered single-target land destroyer (etb_destroy_artifact_enchantment_land: Acidic Slime) or Venser's -8
+    // emblem (GoldFishRunner::DeckLockIsEtbLandStripOnly) -- the precondition of the AFTER-TURN land-count
+    // certificate (freeturn::FreeTurnMayFollowAfterTurn, MTG_FREE_TURN_ENDSTEP_CERT; Flicker perf 15). Never folded.
+    bool                     deck_free_turn_etb_strip_only = false;
+    // DECK CONSTANT (StampDeckTraits; Flicker perf 16): every card the deck can play is postcombat_nokill_audited
+    // (GoldFishRunner::DeckPostCombatCannotKill) -- nothing it casts, activates or triggers after combat can make an
+    // opponent lose. The deck-level twin of DecisionProvider::PostCombatCannotKillOptIn (TurnSolver's
+    // PostCombatCannotKill reads either). Never folded.
+    bool                     deck_postcombat_cannot_kill  = false;
     std::uint8_t             free_turns_taken             = 0;
     // MTG_FREE_TURN_SIRE_FAIR (core/FreeTurns.h NoteSireBeforeDiscard): the opponent's hand held, just before Sire's
     // discard at its end step, a nonland permanent it could have cast -- the lock check of that turn does not hold. Set and
@@ -1191,6 +1249,19 @@ struct GameState
     // key folds only; the accumulator itself always runs (cheap, and lockstep is simpler than
     // a conditional increment at five sites).
     bool                     deck_reads_mv_cast = false;
+    // Nullstone Gargoyle (Grozoth G2): noncreature spells cast THIS TURN by any player (saturating at 255; only
+    // "zero or not" is ever read -- "the first noncreature spell of a turn", counted from the turn's start whether
+    // or not a Gargoyle was out, ruling 2005-10-01). Incremented at every shared cast site (NoteNoncreatureCast),
+    // reset with spells_cast_this_turn at both turn starts (lockstep). Folded into the state keys as a bool ONLY
+    // when deck_has_first_noncreature_counter, so every other deck's keys are unchanged.
+    std::uint8_t             noncreature_spells_cast_this_turn = 0;
+    // DECK CONSTANT (StampDeckTraits): the deck, its sideboard or the passive opponent's list carries a
+    // counter_first_noncreature_spell_each_turn card. Default FALSE: an unstamped state can only fail to counter
+    // in a deck that has no Gargoyle.
+    bool                     deck_has_first_noncreature_counter = false;
+    // DECK CONSTANT (StampDeckTraits): the deck carries a tap_mana_doubler (Mana Reflection). Gates the doubler's
+    // board walk at every mana site, so a deck without one pays a single bool test.
+    bool                     deck_has_tap_doubler = false;
     // Prevent Damage (2026-09-27) -- DECK CONSTANTS stamped by GoldFishRunner::StampDeckTraits.
     //   dmg_events_armed: the deck (main + sideboard) carries a damage-event / lifegain-replacement
     //     card (Tamanoa, Manabarbs, Purity, Rhox Faithmender, Bilbo). Arms the EVENT MODEL in
@@ -1419,6 +1490,12 @@ struct GameState
     // an O(battlefield) walk per token today to discover it owns no doubler.
     bool                     deck_has_token_doubler          = true;  // Doubling Season, token half
     bool                     deck_has_counter_doubler        = true;  // ... and its counter half
+    // PANHARMONICON's presence stamp (CardParams::enter_trigger_doubler_mask; Flicker 2026-12-18). Clear =
+    // no card in the decklist (main, a wish-reachable sideboard, or Garth's pool) can double an enter
+    // trigger, so EnterTriggerCount is exactly 1 without walking the battlefield. A PERF shortcut that is
+    // semantically exact, not a gate: DEFAULT TRUE == walk and count (an unstamped GameState -- the scenario
+    // harness -- counts the real board).
+    bool                     deck_has_enter_trigger_doubler  = true;
     // AND A FIFTH, 2026-09-24 -- the BIGGEST of the family, and the one every previous pass walked
     // straight past because it does not look like the others. This is not a guard buried inside a
     // walk: it is FireCreatureEnterWatchers' OWN top-level loop, the "whenever another creature
@@ -1632,6 +1709,13 @@ struct GameState
     // unstamped unit-test / scenario state walks, finding a choice / protection only where one is).
     bool                     deck_has_enter_dies_choice : 1  = true;
     bool                     deck_has_type_protection : 1    = true;
+    // LAYER-4 LAND-TYPE GRANT (Last Stand, 2026-12-24), a deck constant:
+    // the game holds a card with CardParams::lands_you_control_all_basic_types or each_land_gains_basic_type
+    // (Prismatic Omen, Dryad of the Ilysian Grove, Leyline of the Guildpact, Urborg, Yavimaya). DECK CONSTANT
+    // (StampDeckTraits: mainboard + sideboard, Garth holds it open, OR'd with the opponent pool because Urborg grants
+    // to every land); gates LandTypeGrantMask's battlefield walk, so a clear bit PROVES no land has a granted type and
+    // every other deck pays one bit test. DEFAULT TRUE: an unstamped state (a unit test, a scenario) walks.
+    bool                     deck_has_land_type_grant : 1    = true;
     // Does the deck hold an upkeep SAC-TUTOR (CardParams::upkeep_sac_tutor_creatures: Defense of the Heart)?
     // DECK CONSTANT, stamped by StampDeckTraits (mainboard + sideboard, Garth holding it open); gates the
     // searched put-list fan (MTG_DOTH_AXIS) so every deck without one never walks its battlefield for a
@@ -1984,6 +2068,14 @@ struct GameState
     // front: rank 0). Chosen where the line crosses the boundary (BoundaryFan), consumed by that crossing,
     // expired at the turn boundary like scripted_eot_face_up.
     std::int64_t             scripted_crossing_lands = -1;
+    // END-STEP BLINK (Flicker 2026-12-18; Teleportation Circle / Soulherder / Thassa): the searched pin
+    // (Plan::endstep_blink_choice), PACKED kEndStepBlinkPinBits per trigger ORDINAL (low first; ordinal j = the
+    // j-th end-step blink trigger of THIS end step, in battlefield order), each a RANK into that trigger's
+    // resolution-time option list (EndStepBlinkOptions: target classes + decline, provider-ordered). -1 =
+    // unpinned (every trigger takes its list's front: the playout beyond the horizon). Written by the turn's plan
+    // apply (WritePostApplyStatePins) or the crossing fan (BoundaryFan), consumed + cleared by THIS turn's end step
+    // (PerformEndStepBlinks, both worlds), cleared at both turn starts. FUTURE-DETERMINING: folded value-gated.
+    std::int64_t             scripted_endstep_blink = -1;
     // Physical IDs with Athreos coin counters. Kept until a marked permanent
     // leaves, so the death/exile event can read its last-known counter state.
     std::vector<int>         athreos_coin_ids;
@@ -2436,6 +2528,14 @@ struct GameState
     // consumer scan, so a clear bit PROVES both find nothing. Same DEFAULT TRUE rule. A deck constant:
     // never folded.
     bool                     deck_has_endstep_reanimate        = true;
+    // END-STEP BLINK presence stamps (Flicker 2026-12-18). deck_has_endstep_blink: some card can carry
+    // CardParams::endstep_blink_target (gates PerformEndStepBlinks' walk and the plan / crossing fans), or the deck
+    // holds both a Venser-style end-step return and an etb_choose_one card (the returned card's enter choice rides the
+    // crossing's ETB ordinals; Flicker int#4).
+    // deck_has_exile_watcher: some card carries creature_exiled_self_counters (gates
+    // NoteCreatureExiledFromBattlefield). DECK CONSTANTS, never folded; DEFAULT TRUE == walk (the scenario harness).
+    bool                     deck_has_endstep_blink            = true;
+    bool                     deck_has_exile_watcher            = true;
     // Searched ABIDING GRACE END-STEP PIN (Plan::grace_choice): PACKED per trigger ordinal
     // (kGracePinBits bits each, low first), each a RANK into that trigger's GraceOptions; -1 = unpinned
     // (every trigger takes its list's front). Written during a turn's apply (WritePostApplyStatePins,
@@ -2455,6 +2555,12 @@ struct GameState
     // folded value-gated in dominance::Build(), BuildDedupKey's combat pins and the plan-cache scalar key.
     // int32 since Beasts G: bits 16-30 carry the PROLIFERATE half (Bloated Contaminator, ProlifRankAt in SpellEffects.h).
     std::int32_t             scripted_combat_dig          = -1;
+    // DECK CONSTANTS (StampDeckTraits; Flicker perf 16): the smallest mana value, over the deck's nonland cards (main
+    // deck, plus a wishable sideboard), of [0] an ETB land destroyer (etb_destroy_artifact_enchantment_land), [1] an ETB
+    // doubler, [2] an end-step blinker, [3] a blink loyalty walker; 255 = none in the deck. freeturn::TurnLandStripBound's
+    // price of a copy the turn could DRAW, so the bound never reads the library. Never folded. In the padding before m_provider
+    // (sizeof unchanged).
+    std::uint8_t             deck_strip_mv[4]             = { 255, 255, 255, 255 };
     // Non-owning pointer to the deck's decision heuristics (set in GoldFishRunner::SetupGame,
     // propagated through every deep copy). Never folded into BuildSimKey. nullptr -> callers
     // use DefaultProvider() (see DecisionProviders.h), so a raw GameState stays valid.
@@ -2581,6 +2687,21 @@ struct GameState
     // attached (GameSetup). DEFAULT FALSE: an unstamped state (a unit test, a scenario) never sweeps. A DECK CONSTANT,
     // never folded. In the same pad as the two bits above (sizeof(GameState) unchanged; Dominance.h's assert).
     bool                     deck_has_wave_opal_sweep     = false;
+    // GRAVEYARD ORDER IS READ (GyR_GraveyardOrder; Krovikan Horror's endstep_return_self_gy_if_creature_above). The
+    // behavioural gate of every order-aware site: the unordered discard-set fold and the flashback copy fold stand down,
+    // discards go to the graveyard in their CHOSEN order, and a simultaneous graveyard event is arranged
+    // (core/GraveyardOrder.h). DEFAULT FALSE: an unstamped state (a unit test) keeps today's order-blind behaviour;
+    // StampDeckTraits sets it (the scenario harness too). A DECK CONSTANT, never folded. Same pad.
+    bool                     deck_reads_gy_order          = false;
+    // Squee, Goblin Nabob / Master of Death (upkeep_return_self_gy_to_hand) and Ivory Tower (upkeep_lifegain_hand_minus):
+    // a clear bit proves the deck holds no such card, so both upkeep walks (GameEngine::UpkeepTail and the rollout's
+    // SimulateEndAndStartNextTurn) are dead code for it. Default TRUE (the deck_has_* convention). A DECK CONSTANT.
+    bool                     deck_has_upkeep_self_return  = true;
+    bool                     deck_has_upkeep_hand_lifegain = true;
+    // A cast-time discard cost (Cathartic Reunion / Firestorm / Conflagrate's flashback: core/CastDiscard.h) or a
+    // library-to-graveyard package (Buried Alive) or an ETB rummage (Celes, Cavalier of Flame): a clear bit proves the deck holds none, so the cast-discard package
+    // axis (TurnSolver AppendSubdecisionAxes) never scans a plan list. Default TRUE (the deck_has_* convention).
+    bool                     deck_has_cast_discard         = true;
     // THE SEARCHED ELDER GARGAROTH MODE (Plan::attack_choose_mode_choice): PACKED 2 bits per attack-trigger
     // ordinal (ordinal 0 lowest; a field of 0 = that ordinal unpinned, m + 1 = mode m: 0 token / 1 life /
     // 2 draw); -1 = nothing pinned (every trigger takes DecisionProvider::AttackChooseOneModes' front).
@@ -2679,6 +2800,11 @@ struct GameState
         if (m1start_hand_turn != TurnSeq() || c.m_number < 0 || c.m_number >= 128) { return false; }
         return (m1start_hand_mask[c.m_number >> 6] >> (c.m_number & 63)) & 1ULL;
     }
+    // Pending own enter triggers (PendingEtbBounce above; Brinelin, Aether Channeler): recorded by FireOwnEtbTriggersBody,
+    // resolved by DrainPendingEtbBounces at each world's post-resolution point, so EMPTY at every clean point. A
+    // non-empty queue is a mid-resolution state (a search inside a resolution can see one): the caches' foreign-context
+    // guards refuse it, Dominance's AtCleanBoundary rejects it, and BuildSimKeyBase folds it value-gated.
+    std::vector<PendingEtbBounce> pending_etb_bounces;
     bool operator==(const GameState&) const = default;
 };
 

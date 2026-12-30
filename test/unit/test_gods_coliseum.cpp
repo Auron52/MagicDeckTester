@@ -6,7 +6,10 @@
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
 
+#include <algorithm>
+#include <string>
 #include <utility>
+#include <vector>
 
 namespace
 {
@@ -253,4 +256,29 @@ TEST_CASE("Magus of the Bazaar uses two draws and three effect discards")
     CHECK(g_scripted_putback_choice == -1);
     CHECK(alt.players[0].hand.size() == 1);
     CHECK(alt.players[0].hand.front().m_name != s.players[0].hand.front().m_name);
+}
+
+TEST_CASE("Unordered discard fold keeps the ordered route's default set (Gods per-card ranking)")
+{
+    // Smoke 2026-12-27 (Gods d0 gi171): the fold's unordered list ranked the Replenish class at its best member and
+    // led with {Replenish, Replenish}; the ordered route's per-card default discards ONE spare Replenish and Magus.
+    // The fold removes order only: with madness (fold off) and without (fold on) the same cards must go.
+    std::vector<std::string> kept[2];
+    for (const bool madness : { false, true })
+    {
+        GameState s = GodsBase();
+        GodsProvider provider;
+        s.m_provider = &provider;
+        s.deck_has_madness = madness;
+        s.players[0].hand.push_back(GodsCard("Replenish", 300));
+        s.players[0].hand.push_back(GodsCard("Replenish", 301));
+        s.players[0].hand.push_back(GodsCard("Forest", 302));
+        s.players[0].hand.push_back(GodsCard("Magus of the Bazaar", 303));
+        g_scripted_putback_choice = -1;
+        ResolvePutBackFromHand(s, 0, 2, "Faithless Looting", /*discard_instead=*/true);
+        REQUIRE(s.players[0].hand.size() == 2);
+        for (const Card& c : s.players[0].hand) { kept[madness ? 1 : 0].push_back(c.m_name.str()); }
+        std::sort(kept[madness ? 1 : 0].begin(), kept[madness ? 1 : 0].end());
+    }
+    CHECK(kept[0] == kept[1]);
 }

@@ -1,0 +1,68 @@
+{
+  "_comment": [
+    "Flicker item 29 (USER 2026-12-19): \"the attack -> bounce -> replay Thragtusk line\". T5 main 1, Thragtusk (cast",
+    "last turn) can attack, 8 lands, Aether Channeler in hand, opponent at 15. Only the post-combat line wins T6: Thragtusk",
+    "attacks (15 -> 10), then Channeler {2}{U} bounces Thragtusk (a 3/3 Beast) and the site-10 continuation recasts it",
+    "with the 5 Forests left (life 25); T6 Beast 3 + Thragtusk 5 + Channeler 2 = 10. Bounce precombat: T5 deals 0, T6 10",
+    "-> T7. No bounce (Bird): T6 Thragtusk 5 + Channeler 2 + Bird 1 = 8 -> T7. The draws are Plains."
+  ],
+  "deck": "decks/Flicker/Flicker.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 3,
+  "budget_ms": 100,
+  "library_size": 30,
+  "max_turns": 7,
+  "turn": 5,
+  "resume_at": "main1",
+  "opponent_life": 15,
+  "battlefield": [
+    {
+      "name": "Thragtusk",
+      "controller": 0
+    },
+    {
+      "name": "Island",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    }
+  ],
+  "hand": [
+    "Aether Channeler"
+  ],
+  "library_filler": "Plains",
+  "expect_win_turn": 6,
+  "expect_active_life": 25,
+  "expect_log_sequence": [
+    "T5 COMBAT ATTACK",
+    "T5 MAIN_2 CAST_SPELL Aether Channeler",
+    "T5 MAIN_2 CAST_SPELL Thragtusk"
+  ]
+}

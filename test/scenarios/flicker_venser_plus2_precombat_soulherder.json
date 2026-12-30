@@ -1,0 +1,56 @@
+{
+  "_comment": [
+    "Flicker item 17: the precombat case. Soulherder (1/1, not sick) attacks; Wall of Omens (defender) is the +2",
+    "target. A PRECOMBAT +2 exiles a creature, so Soulherder gets a +1/+1 counter before combat and attacks for 2 =",
+    "the kill at opponent 2 on T5. Post-combat or no +2: 1 damage on T5 -> T6. The rule's combat delta",
+    "(d_exile 2 > d_keep 1) keeps it in main 1."
+  ],
+  "deck": "decks/Flicker/Flicker.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 3,
+  "budget_ms": 100,
+  "turn": 5,
+  "resume_at": "main1",
+  "opponent_life": 2,
+  "battlefield": [
+    {
+      "name": "Venser, the Sojourner",
+      "controller": 0,
+      "loyalty": 3
+    },
+    {
+      "name": "Soulherder",
+      "controller": 0
+    },
+    {
+      "name": "Wall of Omens",
+      "controller": 0
+    },
+    {
+      "name": "Plains",
+      "controller": 0
+    },
+    {
+      "name": "Plains",
+      "controller": 0
+    },
+    {
+      "name": "Plains",
+      "controller": 0
+    },
+    {
+      "name": "Plains",
+      "controller": 0
+    },
+    {
+      "name": "Plains",
+      "controller": 0
+    }
+  ],
+  "hand": [],
+  "library_filler": "Reflector Mage",
+  "library_size": 30,
+  "max_turns": 8,
+  "expect_win_turn": 5
+}

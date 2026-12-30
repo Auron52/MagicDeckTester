@@ -2,6 +2,7 @@
 #include "ai/ManaPayment.h"
 #include "TriadPermissions.h"
 #include "SpellEffects.h"
+#include "CastDiscard.h"
 #include "RolloutTouch.h"
 #include "IndexCarry.h"
 #include "GameLogger.h"   // g_real_resolution + heurarm::t_job_name (MTG_DRAWX_TRACE)
@@ -17,6 +18,9 @@
 #define MTG_HAVE_DLADDR 1
 #include <dlfcn.h>
 #endif
+
+// Bring to Light's resolution (defined beside ResolveHideawayFreeCast, below).
+static void ResolveConvergeTutorSpell(GameState& state, const StackEntry& entry, const CardDefinition& def);
 
 // Execution-trace instrumentation sink (off by default -> byte-identical). See RolloutTouch.h.
 namespace rollout_touch { thread_local Sink* g_sink = nullptr; }
@@ -101,6 +105,11 @@ void EffectHandler::EnterBattlefield(GameState& state, const StackEntry& entry,
     // end of turn" (the permanent it becomes; CR 611.2c). Lockstep twin: apply_one's creature-enter
     // branch (cast_haste_from_mana). false for every other entry -> byte-identical.
     if (entry.haste_from_mana) { perm.temp_haste = true; }
+    // Myojin of Life's Web: "enters with a divinity counter on it if you cast it from your hand" -- an as-enters
+    // replacement keyed on the CAST ZONE (a put never reaches here; a cast off the top / exile has cast_from_hand
+    // false). Lockstep twin: apply_one's creature-enter branch.
+    if (entry.cast_from_hand && def.params.cast_from_hand_enters_with_divinity_counters > 0)
+    { perm.counters.Add(Counter::Type::Divinity, def.params.cast_from_hand_enters_with_divinity_counters); }
     // Sakashima's Protege: "You may have this creature enter as a copy of any permanent that
     // entered this turn." Replace the entering card with the chosen source's PRINTED card
     // (CR 706.2 copiable values -- no counters/attachments/temp pumps), keeping this cast's
@@ -463,6 +472,10 @@ bool EffectHandler::Resolve(GameState& state, const StackEntry& entry, const Car
     // chapter I (CR 714.2a). Same safety argument: the resolution is complete, so chapter I may
     // append the creature it free-casts. Rollout twin: apply_one's DrainPendingSagaEnters calls.
     DrainPendingSagaEnters(state);
+    // ...and the state-based-action deaths a DeferSpellDeaths resolution owes (Firestorm / Collective Defiance killing
+    // our creatures: they land on top of the spell, in the searched order). Rollout twin: apply_one's instant/sorcery
+    // zone move. One bool test otherwise.
+    FlushDeferredSpellDeaths(state);
     // ...and Drop of Honey's no-creature state trigger: this resolution may have entered the enchantment onto an empty
     // board or killed the last creature. Rollout twins: apply_one's drains. One bool test without the card.
     DropOfHoneyStateCheck(state);
@@ -663,6 +676,13 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                     ApplyBorosCharm(state, entry.controller_index,
                                     entry.chosen_x.value_or(1), entry.enchant_target);
                 }
+                // Collective Defiance (Recursion I3): lockstep with apply_one. An unpinned cast (no mask) takes the
+                // 3-to-the-opponent mode (the playout policy beyond the horizon; every searched cast carries its mask).
+                if (def.params.collective_defiance_modal)
+                {
+                    castdiscard::ApplyCollectiveDefiance(state, entry.controller_index, def,
+                                                         entry.chosen_x.value_or(4), entry.enchant_target, entry.tutor_target);
+                }
                 // Dimir Machinations (Blood Sun step 5): the look on the TARGET's library (lockstep with apply_one).
                 if (def.params.look_top_target_player_exile_reorder > 0)
                 {
@@ -730,6 +750,13 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                 // LAND SEARCH (Rampant Growth, Search for Tomorrow, Cultivate; core/LandSearch.h).
                 // Lockstep twin of the rollout's apply_one call: same helper, same pin consumer
                 // (the executor installs Plan::land_search_pins around the plan it is executing).
+                // BURIED ALIVE (castdiscard::ResolveEntomb; lockstep with apply_one): the cast's package, the viewer
+                // re-picks on the multi-pick when it has not chosen at resolution already.
+                if (def.params.search_creatures_to_graveyard > 0)
+                {
+                    castdiscard::ResolveEntomb(state, entry.controller_index, def, entry.tutor_target,
+                                               !entry.tutor_resolution_selected);
+                }
                 if (def.params.land_search_on_resolve && def.params.land_search_count > 0)
                 {
                     // ...and the land-put credit the cast was enumerated with (StackEntry::
@@ -992,6 +1019,18 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                                                                   def.params.damage_all_creatures_x_per_subtype);
                     if (x > 0) { PerformDamageAllCreatures(state, entry.controller_index, def, x); }
                 }
+                // Last Stand: the five per-land-type clauses (shared resolver; rollout twin in apply_one's sorcery
+                // dispatch, lockstep). The plan's creature target rides entry.enchant_target.
+                if (PerLandTypeSpell(def.params))
+                { ResolvePerLandTypeSpell(state, entry.controller_index, def, entry.enchant_target); }
+                // Global Ruin: each player keeps one land per basic type (shared resolver; rollout twin in apply_one's
+                // sorcery dispatch). Our searched keep set rides entry.tutor_target (GlobalRuinPin).
+                if (GlobalRuinSpell(def.params))
+                { ResolveGlobalRuin(state, entry.controller_index, def, entry.tutor_target); }
+                // Bring to Light: search (cap = the cast's converge), exile, shuffle, then the free cast of the found card
+                // during this resolution (rollout twin in apply_one's sorcery dispatch, lockstep).
+                if (def.params.tutor_exile_may_cast_free)
+                { ResolveConvergeTutorSpell(state, entry, def); }
                 // Toxic Deluge: all creatures -X/-X, the SBA deaths at once (shared helper; rollout twin in
                 // apply_one's sorcery dispatch, lockstep). The X life was paid at the cast (CastSpellFromHand).
                 if (def.params.pay_x_life_all_creatures_minus_x)
@@ -1058,6 +1097,17 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                 { ResolveCalmingVerse(state, entry.controller_index, def, entry.tutor_target); }
                 if (def.params.destroy_up_to_artifacts_enchantments > 0)
                 { ResolveDestroyUpToArtEnch(state, entry.controller_index, def, entry.tutor_target); }
+                // Decimate / Merciless Eviction (Last Stand sideboard): the shared resolvers with the searched pin
+                // on entry.tutor_target. Rollout twin in apply_one beside Force of Vigor's (lockstep).
+                if (def.params.destroy_target_artifact_creature_enchantment_land)
+                { ResolveDecimate(state, entry.controller_index, def, entry.tutor_target); }
+                if (def.params.modal_exile_all_card_type && def.params.exile_all_modes.empty())
+                {
+                    int ev_mode = MercilessEvictionPinMode(entry.tutor_target);
+                    if (ev_mode == 0)
+                    { ev_mode = ResolveProvider(state).MercilessEvictionModePick(state, entry.controller_index); }
+                    ResolveExileAllOfType(state, ev_mode);
+                }
                 // Hidden Strings / Stolen Identity / Hands of Binding (rollout twin in apply_one, lockstep).
                 if (def.params.cipher)
                 { ResolveCipherSpellEffect(state, entry.controller_index, def, entry.enchant_target); }
@@ -1073,6 +1123,10 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
 void EffectHandler::ResolveVanillaCreature(GameState& state, const StackEntry& entry,
                                             const CardDefinition& def)
 {
+    // A creature's own ETB surveil (Master of Death): the cast's searched disposition (CastRiders -> entry.scry_pin).
+    // Rollout twin: apply_one's _creature_surveil_pin scope. Param-gated -> byte-identical elsewhere.
+    std::optional<ScriptedTopChoice> stc_pin;
+    if (entry.scry_pin >= 0 && def.params.etb_surveil > 0) { stc_pin.emplace(entry.scry_pin); }
     EnterBattlefield(state, entry, def);
 
     // ETB library dig (Acclaimed Contender): deterministic, identical to the rollout's
@@ -1130,6 +1184,10 @@ void EffectHandler::ResolveDirectDamage(GameState& state, const StackEntry& entr
         {
             damage = SnowPermanentCount(state, entry.controller_index);
         }
+        // Firestorm: X = the cards discarded as the cost (entry.chosen_x). Fateful Showdown: the non-staged hand count
+        // on resolution. Lockstep twins: apply_one's DirectDamage branch.
+        if (def.params.cast_discard_x) { damage = entry.chosen_x.value_or(0); }
+        if (def.params.damage_equals_hand_size) { damage = castdiscard::NonStagedHandCount(state, entry.controller_index); }
         // Resolve the cast-time Soulfire declaration in its fixed positional order.
         // Payment-created creatures are not additional targets. The shared helper
         // stages each legal target's card and returns the face/self damage.
@@ -1217,7 +1275,26 @@ void EffectHandler::ResolveDirectDamage(GameState& state, const StackEntry& entr
     if (def.params.damage_per_nonbasic_land > 0)
     { ResolveNonbasicLandDamage(state, entry.controller_index, def.params.damage_per_nonbasic_land); }
     FixedBurnPin fixed_burn_pin;
-    if (XBurnPinnable(def) && DecodeFixedBurnPin(entry.tutor_target, fixed_burn_pin))
+    if (def.params.cast_discard_x)
+    {
+        // Firestorm: X to each of its exactly-X targets (the "@xt/" pin; human play / an unpinned rollout cast picks
+        // here). Lockstep twin of apply_one's cast_discard_x branch.
+        const int x = entry.chosen_x.value_or(0);
+        std::vector<int> ts;
+        if (!castdiscard::DecodeTargets(entry.tutor_target, ts))
+        {
+            if (HumanPlayActive() || g_play_target_chooser != nullptr)
+            { ts = castdiscard::HumanFirestormTargets(state, entry.controller_index, def, x); }
+            else
+            {
+                const auto sets = castdiscard::FirestormTargetSets(state, entry.controller_index, def, x, false);
+                if (!sets.empty()) { ts = sets.front(); }
+            }
+        }
+        castdiscard::ResolveFirestormTargets(state, entry.controller_index, def, ts, damage);
+        chain_hit_controller = 1 - entry.controller_index;
+    }
+    else if (XBurnPinnable(def) && DecodeFixedBurnPin(entry.tutor_target, fixed_burn_pin))
     {
         // Fall of the Titans' pinned target set (XBurnTargetSets): X to each target still legal. Lockstep twin of
         // apply_one's xburn_pinned branch (both call ResolveXBurnPin). crackle_targets is -1, so the extra-target
@@ -1370,6 +1447,10 @@ void EffectHandler::ResolveDirectDamage(GameState& state, const StackEntry& entr
     }
 
     ContinueChainLightning(state, def, chain_hit_controller);
+    // Fateful Showdown: discard the hand, then draw that many (reached only with a legal target). Lockstep twin of
+    // apply_one.
+    if (def.params.discard_hand_draw_that_many)
+    { castdiscard::ResolveDiscardHandDrawThatMany(state, entry.controller_index, def.card.m_name.str(), entry.tutor_target); }
     if (def.params.cast_scry > 0)
     {
         // The burn's own searched scry (Action::scry_pin via CastRiders -> entry.scry_pin; Magma Jet): the pin the
@@ -1884,6 +1965,7 @@ bool EffectHandler::PushFreeCast(GameState& state, const Card& card, int control
     // cast trigger ever saw.)
     ++state.spells_cast_this_turn;
     state.mv_cast_this_turn += PrintedSpellManaValue(*def);   // CFT damage accumulator (lockstep pair)
+    const bool nullstone_countered = NoteNoncreatureCast(state, *def);   // Nullstone Gargoyle (applied below)
     if (state.casts_remaining_this_turn > 0) { --state.casts_remaining_this_turn; }
     if (def->params.max_casts_after >= 0)
     {
@@ -1902,6 +1984,24 @@ bool EffectHandler::PushFreeCast(GameState& state, const Card& card, int control
     // ...including the free spell's OWN cast triggers, so cascade chains nest naturally -- unless the caller
     // pushes them itself after casting the rest of a reveal (ripple).
     if (push_triggers) { PushCastTriggers(state, *def, controller, card.m_number, ascension_copies); }
+    // NULLSTONE GARGOYLE: a free cast is a cast -- the turn's first noncreature spell is countered (lockstep twin:
+    // apply_one's free-cast recursion). The card goes to its owner's graveyard; a copy just ceases to exist.
+    if (nullstone_countered)
+    {
+        for (auto sit = state.stack.end(); sit != state.stack.begin(); )
+        {
+            --sit;
+            if (sit->type != StackEntry::EntryType::Spell || sit->source.m_number != card.m_number) { continue; }
+            const bool copy = sit->is_copy;
+            Card countered = sit->source;
+            const int owner = sit->controller_index;
+            state.stack.erase(sit);
+            if (!copy) { EnterCardOwnersGraveyard(state, owner, std::move(countered)); }
+            break;
+        }
+        if (g_play_event_sink)
+        { EmitPlayEvent(state.turn_number, "counter", def->card.m_name.str() + " is countered (first noncreature spell this turn)"); }
+    }
     return true;
 }
 
@@ -2230,6 +2330,65 @@ bool ResolveHideawayFreeCast(GameState& state, int controller, int number, int e
         if (SelfHasLostUnderModel(state)) { break; }
     }
     return true;
+}
+
+// BRING TO LIGHT (executor; rollout + human real path twin: apply_one's do_converge_tutor). The search
+// (PerformTutorExileForFreeCast, cap = entry.converge, a free cast's -1 reading 0) exiles the found card; it is then
+// CAST without paying its mana cost as part of this resolution (ruling 2015-08-25: timing ignored) when it can be
+// (ConvergeTutorFoundCastable) and the pin takes (a pinned "|-" declines; unpinned = TakeFreeCast), else it stays
+// exiled. The free spell carries the pin's inner tutor_target and Bring to Light's enchant_target / player_target,
+// and everything it puts on the stack resolves inline (the ResolveHideawayFreeCast shape). The plan's index tutor pin
+// (g_scripted_tutor_choice) is held aside across it: a nested Grim Tutor resolves on its own NAME pin.
+static void ResolveConvergeTutorSpell(GameState& state, const StackEntry& entry, const CardDefinition& def)
+{
+    const int me = entry.controller_index;
+    const ConvergeTutorPin pin = DecodeConvergeTutorPin(entry.tutor_target);
+    Card found;
+    if (!PerformTutorExileForFreeCast(state, me, def, std::max(0, entry.converge),
+                                      pin.fail ? std::string(kTutorDeclineTarget) : pin.found,
+                                      /*human_repick=*/true, found))
+    { return; }
+    const CardDefinition* fd = CardDatabase::Instance().LookupCached(found);
+    // ...and a found Last Stand needs ITS planned creature target (CR 601.2c; PerLandTypeCastLegal -- lockstep with
+    // the rollout's twin below, whose recursion would refuse it in apply_one's guard; review 2026-12-24).
+    const bool castable = fd != nullptr && ConvergeTutorFoundCastable(state, me, *fd)
+        && PerLandTypeCastLegal(state, me, fd->params, entry.enchant_target,
+                                HumanPlayActive() || g_play_target_chooser != nullptr);
+    bool take = castable && (pin.pinned ? !pin.decline : ResolveProvider(state).TakeFreeCast(state, me, *fd));
+    if (castable && g_play_free_cast_chooser)
+    {
+        std::vector<Card> cands{ found };
+        take = ((*g_play_free_cast_chooser)(state, me, def.card.m_name.str(), cands, take ? 0 : -1,
+                                            std::vector<std::string>{}) == 0);
+    }
+    if (!take) { state.exile.push_back(found); return; }
+    const int saved_pick = g_scripted_tutor_choice;
+    g_scripted_tutor_choice = -1;
+    const std::size_t prior_stack = state.stack.size();
+    if (!EffectHandler::PushFreeCast(state, found, me, /*push_triggers=*/true, /*sac_victim_id=*/0, pin.inner))
+    {
+        state.exile.push_back(found);
+        g_scripted_tutor_choice = saved_pick;
+        return;
+    }
+    for (std::size_t i = prior_stack; i < state.stack.size(); ++i)
+    {
+        StackEntry& se = state.stack[i];
+        if (se.type != StackEntry::EntryType::Spell || se.source.m_number != found.m_number) { continue; }
+        se.enchant_target = entry.enchant_target;
+        // An unpinned discard spell targets the opponent (the target it is printed for); a pin carries its own.
+        se.player_target = (!pin.pinned && IsDiscardTargetPlayerSpell(fd->params)) ? 1 : entry.player_target;
+        break;
+    }
+    while (state.stack.size() > prior_stack)
+    {
+        StackEntry e = std::move(state.stack.back());
+        state.stack.pop_back();
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(e.source);
+        if (d != nullptr) { EffectHandler::Resolve(state, e, *d); }
+        if (SelfHasLostUnderModel(state)) { break; }
+    }
+    g_scripted_tutor_choice = saved_pick;
 }
 
 std::optional<StackEntry> EffectHandler::MakeAscensionCopy(GameState& state,

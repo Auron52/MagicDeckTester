@@ -950,6 +950,13 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
     { j.arm.two_stage_fold_prefix = jspec["two_stage_fold_prefix"].get<bool>() ? 1 : 0; }
     if (jspec.contains("aa_route_units")) { j.arm.aa_route_units = jspec["aa_route_units"].get<int>(); }
     if (jspec.contains("bp_chain_slot")) { j.arm.bp_chain_slot = jspec["bp_chain_slot"].get<int>(); }
+    // The decision memo's old ENTRY cap was removed (I16: entries run 1 KB to 1 MB, so a count bounds nothing; the memo is
+    // bounded by bytes). 0 (= no entry cap) is still accepted so the I15 manifests replay; any other value is an error,
+    // never a silently ignored arm.
+    if (jspec.contains("bp_memo_cap") && jspec["bp_memo_cap"].get<int>() != 0)
+    { throw std::runtime_error("job '" + j.name + "': bp_memo_cap (the decision memo's entry cap) was removed; only 0 is accepted"); }
+    if (jspec.contains("bp_memo_cap_kb")) { j.arm.bp_memo_cap_kb = jspec["bp_memo_cap_kb"].get<int>(); }
+    if (jspec.contains("bp_memo_lru")) { j.arm.bp_memo_lru = jspec["bp_memo_lru"].get<int>(); }
     if (jspec.contains("cyclone_remand_max_mv"))
     { j.arm.cyclone_remand_max_mv = jspec["cyclone_remand_max_mv"].get<int>(); }
     if (jspec.contains("cyclone_remand_inert"))
@@ -1657,7 +1664,17 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
     // units_total. A game reused from a resume partial adds 0 to both (not persisted, like cpu_ms).
     std::vector<std::atomic<long long>> job_bottom_ms(jobs.size());
     for (std::atomic<long long>& a : job_bottom_ms) { a.store(0, std::memory_order_relaxed); }
+    std::vector<std::atomic<long long>> job_bottom_cpu_us(jobs.size());   // thread CPU inside BottomCards (bottom_cpu_ms)
+    for (std::atomic<long long>& a : job_bottom_cpu_us) { a.store(0, std::memory_order_relaxed); }
     std::vector<std::vector<long long>> bottom_units(jobs.size());
+    // Per-game wall / bottom wall / CPU, kept only for the MTG_DUMP_UNITS .gamecost file (print-only).
+    std::vector<std::vector<long long>> g_ms_v(jobs.size()), g_bms_v(jobs.size()), g_cpu_v(jobs.size());
+    for (std::size_t j = 0; j < jobs.size(); ++j)
+    {
+        g_ms_v[j].assign(static_cast<std::size_t>(std::max(0, jobs[j].games)), 0);
+        g_bms_v[j].assign(static_cast<std::size_t>(std::max(0, jobs[j].games)), 0);
+        g_cpu_v[j].assign(static_cast<std::size_t>(std::max(0, jobs[j].games)), 0);
+    }
     for (std::size_t j = 0; j < jobs.size(); ++j)
     {
         win_turns[j].assign(jobs[j].games, -1);
@@ -2212,7 +2229,14 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
             r.bottom_units += bottom_units[j][i];
             r.free_turns_total  += free_n[j][i];
             r.extra_turns_total += extra_n[j][i];
-            if (s_dump_units) { r.units.push_back(units[j][i]); }
+            if (s_dump_units)
+            {
+                r.units.push_back(units[j][i]);
+                r.game_bottom_units.push_back(bottom_units[j][i]);
+                r.game_ms.push_back(g_ms_v[j][i]);
+                r.game_bottom_ms.push_back(g_bms_v[j][i]);
+                r.game_cpu_ms.push_back(g_cpu_v[j][i]);
+            }
         }
         r.games_played = static_cast<int>(wt_played.size());
         r.win_turns    = wt_played;
@@ -2229,6 +2253,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
         r.elapsed_ms  = job_ms[j].load(std::memory_order_relaxed);
         r.cpu_ms      = job_cpu_us[j].load(std::memory_order_relaxed) / 1000;
         r.bottom_ms   = job_bottom_ms[j].load(std::memory_order_relaxed);
+        r.bottom_cpu_ms = job_bottom_cpu_us[j].load(std::memory_order_relaxed) / 1000;
         return r;
     };
 
@@ -2713,6 +2738,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                 // Read with Used(): the next game's Begin() resets them (see gamework::t_bottom_ns).
                 const long long g_bottom_ms    = gamework::t_bottom_ns / 1000000;
                 const long long g_bottom_units = gamework::t_bottom_units;
+                const long long g_bottom_cpu_us = gamework::t_bottom_cpu_ns / 1000;
                 // MTG_PUTBACK_PRICE_LOG (diagnostic, default off): the units this game's put-back price
                 // charged, so a price A/B can report units NET of the price (the work actually done).
                 static const bool s_pbp_log = EnvOn("MTG_PUTBACK_PRICE_LOG");
@@ -2937,9 +2963,14 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                 const long long g_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
                     std::chrono::steady_clock::now() - g_t0).count();
                 job_ms[wi.job].fetch_add(g_ms, std::memory_order_relaxed);
-                job_cpu_us[wi.job].fetch_add(ThreadCpuUs() - g_cpu0, std::memory_order_relaxed);
+                const long long g_cpu_us = ThreadCpuUs() - g_cpu0;
+                job_cpu_us[wi.job].fetch_add(g_cpu_us, std::memory_order_relaxed);
                 job_bottom_ms[wi.job].fetch_add(g_bottom_ms, std::memory_order_relaxed);
+                job_bottom_cpu_us[wi.job].fetch_add(g_bottom_cpu_us, std::memory_order_relaxed);
                 bottom_units[wi.job][wi.game] = g_bottom_units;
+                g_ms_v[wi.job][wi.game]  = g_ms;
+                g_bms_v[wi.job][wi.game] = g_bottom_ms;
+                g_cpu_v[wi.job][wi.game] = g_cpu_us / 1000;
                 hb.Finished(job.name, global_gi, g_ms);
                 hb.ClearRunning(slot);
 
@@ -3030,6 +3061,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                             // ...of which REPLAYED (counted for the priced meter, not done; MTG_CACHE_READ_GUARD_KIND).
                             for (int k = 0; k < workctr::kKinds; ++k)
                             { if (workctr::t_replayed[k] != 0) { line += " " + std::string(workctr::KindName(k)) + "_replayed=" + std::to_string(workctr::t_replayed[k]); } }
+                            line += " bp_shadow_clears=" + std::to_string(tier1::t_bp_shadow_clears);
                             line += "\n";
                             std::lock_guard<std::mutex> lk(s_t1_mu);
                             std::fputs(line.c_str(), s_t1_f);

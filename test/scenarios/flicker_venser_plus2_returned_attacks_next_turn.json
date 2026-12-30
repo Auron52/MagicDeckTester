@@ -1,0 +1,54 @@
+{
+  "_comment": [
+    "Venser, the Sojourner +2 (Flicker int#3): exile a summoning-sick Thragtusk now (LTB: a 3/3 Beast), it returns at",
+    "the beginning of THIS turn's end step as a new object (ETB: gain 5) and attacks on T6 (CR 302.6: under our",
+    "control since T6 began). T6: Thragtusk 5 + Beast 3 = 8 = the kill. The +2 target is SEARCHED (Venser, the",
+    "Forests and Thragtusk are the classes): any other line deals 5 on T6 and kills on T7. Life 20 + 5 = 25."
+  ],
+  "deck": "decks/Flicker/Flicker.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 3,
+  "budget_ms": 100,
+  "turn": 5,
+  "resume_at": "main1",
+  "opponent_life": 8,
+  "battlefield": [
+    {
+      "name": "Venser, the Sojourner",
+      "controller": 0,
+      "loyalty": 3
+    },
+    {
+      "name": "Thragtusk",
+      "controller": 0,
+      "sick": true
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    }
+  ],
+  "hand": [],
+  "library_filler": "Reflector Mage",
+  "library_size": 30,
+  "max_turns": 7,
+  "expect_win_turn": 6,
+  "expect_active_life": 25
+}

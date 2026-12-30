@@ -56,7 +56,7 @@ error is early and destroys nothing.
 
 ```
 python3 scripts/suite_gate.py --require decks/<Deck>    # what the driver calls
-python3 scripts/suite_gate.py --cost    decks/<Deck>    # the 0.65x rule at each deck's shipped play setting (units + ms)
+python3 scripts/suite_gate.py --cost    decks/<Deck>    # the 0.65x rule at each deck's shipped play setting (wall gate; --contended: units + time sanity; analyze-deck.md)
 ```
 
 **Why this driver specifically needed it:** `run_regression` silently logs `not in

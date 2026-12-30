@@ -1,0 +1,50 @@
+{
+  "_comment": [
+    "CR 302.6: a creature blinked at OUR end step has been under our control continuously since our NEXT turn",
+    "began, so it attacks then. Thragtusk is CAST on T5 (summoning sick, no T5 attack); Teleportation Circle blinks it at",
+    "the T5 end step (LTB: a 3/3 Beast; ETB: gain 5). On T6 Thragtusk (5) + the Beast (3) attack: 8 = the kill.",
+    "Without the blink T6 deals 5; with the returned Thragtusk wrongly sick, 3.",
+    "Life 20 + 5 (cast ETB) + 5 (the blink's ETB) = 30."
+  ],
+  "deck": "decks/Flicker/Flicker.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 3,
+  "budget_ms": 100,
+  "turn": 5,
+  "opponent_life": 8,
+  "battlefield": [
+    {
+      "name": "Teleportation Circle",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    }
+  ],
+  "hand": [
+    "Thragtusk"
+  ],
+  "library_filler": "Reflector Mage",
+  "library_size": 30,
+  "max_turns": 6,
+  "expect_win_turn": 6,
+  "expect_active_life": 30
+}

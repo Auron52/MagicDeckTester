@@ -35,11 +35,12 @@ enum Cat : int
     kSolveMemo,   // greedy Solve memo + searched second-main memo
     kGameLc,      // game-persistent FS line cache
     kMana,        // payable-mana cache (SpellEffects)
+    kBpMemo,      // the per-thread breakpoint-continuation decision memo (TurnSolver.cpp bpstepmemo, MTG_BP_DECISION_MEMO)
     kCats
 };
 inline const char* CatName(int c)
 {
-    static const char* n[kCats] = { "tt", "fsl", "plan_enum", "plan_bp", "m1memo", "solvememo", "gamelc", "mana" };
+    static const char* n[kCats] = { "tt", "fsl", "plan_enum", "plan_bp", "m1memo", "solvememo", "gamelc", "mana", "bpmemo" };
     return (c >= 0 && c < kCats) ? n[c] : "?";
 }
 
@@ -79,14 +80,20 @@ inline void Set(int c, long long now) { Add(c, now - t_cur[c]); }
 // headroom -- tt 5.0 MB, fsl 15.4, m1memo 8.3, gamelc 15.6, mana 46.0 (p99.9 6.7).
 // Mana 16 -> 24 MB (USER 2026-11-03, within the 50-100 MB per-thread tier-1 range; total 80 MB): it was the only
 // allocation that bound (wholesale clears in 10 games). Content-pure and uncharged, so its size moves wall only.
+// bpmemo 6 MB (USER 2026-12-27, the Recursion I15 / I16 sizing: the smallest size that kept ~97% of the unbounded memo's
+// saving; 6 MB LRU, total 86 MB): the decision memo of breakpoint continuation lists the shared cache refused. UNLIKE the
+// mana cache it is a PLAY input (a hit saves units), so its admission is the memo's own LRU under this allocation, counted
+// by the memo's FROZEN size formula (bpstepmemo::EntBytesFrozen: element counts x literal weights, never sizeof), and it is
+// cleared per decision and per game. MTG_TIER1=0 does not change it (it has no legacy bound). MTG_TIER1_BPMEMO_MB=0 =
+// unbounded (diagnostic only).
 inline bool On() { static const bool v = EnvOn("MTG_TIER1", true); return v; }
 inline long long AllocBytes(int c)
 {
     static const long long* v = []{
         static long long a[kCats] = {};
-        const long long def_mb[kCats] = { 8, 16, 0, 0, 8, 0, 24, 24 };   // tt fsl plan_enum plan_bp m1memo solvememo gamelc mana
+        const long long def_mb[kCats] = { 8, 16, 0, 0, 8, 0, 24, 24, 6 };   // tt fsl plan_enum plan_bp m1memo solvememo gamelc mana bpmemo
         const char* env[kCats] = { "MTG_TIER1_TT_MB", "MTG_TIER1_FSL_MB", nullptr, nullptr, "MTG_TIER1_M1MEMO_MB",
-                                   nullptr, "MTG_TIER1_GAMELC_MB", "MTG_TIER1_MANA_MB" };
+                                   nullptr, "MTG_TIER1_GAMELC_MB", "MTG_TIER1_MANA_MB", "MTG_TIER1_BPMEMO_MB" };
         for (int c = 0; c < kCats; ++c)
         {
             long long mb = def_mb[c];
@@ -117,8 +124,12 @@ constexpr long long kMapNodeB   = 64;    // an unordered_map node + bucket share
 
 // Game start (TurnSolver::ClearPerGameCaches, after the per-game caches are emptied): the peak restarts
 // from whatever is still live (per-decision tables of an enclosing caller, if any).
+// DIAGNOSTIC (print-only, MTG_TIER1_STATS' per-game line): how many times this game's breakpoint-continuation SHADOW
+// (pledger::t_bp, TurnSolver.cpp) hit its entry cap and was cleared wholesale. Grozoth G8 item 3a: which jobs reach it.
+inline thread_local long long t_bp_shadow_clears = 0;
 inline void BeginGame()
 {
+    t_bp_shadow_clears = 0;
     t_peak_total = t_total;
     for (int k = 0; k < kCats; ++k) { t_peak[k] = t_cur[k]; t_at_peak[k] = t_cur[k]; }
 }

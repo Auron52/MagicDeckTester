@@ -116,47 +116,99 @@ class TierMeasureTests(unittest.TestCase):
 
 
 class VerdictTests(unittest.TestCase):
-    def _ent(self, u, ms, depth=5, budget=20, sidecar=False, d3=None):
+    def _ent(self, u, ms, depth=5, budget=20, sidecar=False, d3=None, cpu=None):
         return {"play": {"depth": depth, "budget_ms": budget, "value_play": False}, "cost_per_game_units": u,
-                "cost_per_game_ms": ms, "d3b10_units_per_game": d3, "d3b10_ms_per_game": d3,
-                "value_sidecar": sidecar, "shapes": {}}
+                "cost_per_game_ms": ms, "cost_per_game_cpu_ms": cpu, "d3b10_units_per_game": d3,
+                "d3b10_ms_per_game": d3, "value_sidecar": sidecar, "shapes": {}}
 
-    def _verdict(self, cand, ref):
+    def _verdict(self, cand, ref, **kw):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            rc = suite_gate.verdict("cand", cand, "hinata", ref)
+            rc = suite_gate.verdict("cand", cand, "hinata", ref, **kw)
         return rc, out.getvalue()
 
-    def test_units_are_gated_against_the_multiple(self):
-        # units are gated only where wall cannot be measured (USER 2026-12-27); exercise that branch explicitly
-        ref = self._ent(100000, 2000.0, budget=30, sidecar=True, d3=50000)
-        with patch.object(suite_gate, "GATED_CURRENCY", "units"), \
-             patch.object(suite_gate, "_GATED_FIELD", "cost_per_game_units"):
-            rc, out = self._verdict(self._ent(65000, 9000.0, d3=10000), ref)
-        self.assertEqual(rc, 0)                                # 0.650x in units passes, whatever ms says
-        self.assertIn("0.650x", out)
-        self.assertIn("4.500x", out)                           # ms reported beside
+    def test_constants_are_the_users(self):
+        self.assertEqual(suite_gate.MULTIPLE, 0.65)
+        self.assertEqual(suite_gate.TIME_REMEASURE, 0.8)       # USER 2026-12-28: "like 0.8 or 0.9"
+        self.assertEqual(suite_gate.TIME_FAIL, 1.0)            # USER 2026-12-28: "still be faster than Hinata"
+        self.assertNotIn(suite_gate.EXIT_SANITY, (0, suite_gate.EXIT_FAIL))
+
+    def test_default_gates_wall_and_a_pass_is_final(self):
+        ref = self._ent(100000, 2000.0, budget=30, sidecar=True, d3=50000, cpu=2000.0)
+        rc, out = self._verdict(self._ent(90000, 1300.0, d3=10000, cpu=1300.0), ref)   # units 0.9x, wall 0.65x
+        self.assertEqual(rc, 0)
+        self.assertIn("limit 0.65x on WALL ms", out)
+        self.assertIn("FINAL", out)
+        self.assertIn("0.900x", out)                           # units reported beside, never gated
         self.assertIn("0.200x", out)                           # d3 b10 secondary
         self.assertIn("units-are-not-shape-neutral", out)      # sidecar mismatch note
-        with patch.object(suite_gate, "GATED_CURRENCY", "units"), \
-             patch.object(suite_gate, "_GATED_FIELD", "cost_per_game_units"):
-            rc, _ = self._verdict(self._ent(65001, 100.0), ref)
-        self.assertEqual(rc, 4)
+        self.assertNotIn("SANITY", out)
+        rc, out = self._verdict(self._ent(10000, 1301.0), ref)                         # units 0.1x, wall 0.6505x
+        self.assertEqual(rc, suite_gate.EXIT_FAIL)
+        self.assertIn("over the 0.65x bar", out)
 
-    def test_the_gated_currency_is_one_switch_and_both_ratios_always_print(self):
-        ref = self._ent(100000, 2000.0, budget=30)
-        cand = self._ent(65000, 1400.0)                        # 0.650x units, 0.700x ms
-        self.assertEqual(suite_gate.GATED_CURRENCY, "ms")      # USER 2026-12-27: wall time when it can be measured
-        rc, out = self._verdict(cand, ref)
-        self.assertEqual(rc, 4)                                # 0.700x ms fails, whatever units say
-        self.assertIn("0.650x", out)
-        self.assertIn("0.700x", out)
-        self.assertIn("limit 0.65x on ms", out)
-        with patch.object(suite_gate, "GATED_CURRENCY", "units"), \
-             patch.object(suite_gate, "_GATED_FIELD", "cost_per_game_units"):
-            rc, out = self._verdict(cand, ref)
+    def test_default_never_returns_the_sanity_code(self):
+        ref = self._ent(100000, 2000.0, budget=30, cpu=2000.0)
+        rc, _ = self._verdict(self._ent(10000, 1200.0, cpu=1900.0), ref)              # wall 0.6x, cpu 0.95x
         self.assertEqual(rc, 0)
-        self.assertIn("limit 0.65x on units", out)
+
+    def test_default_notes_a_busy_box_and_points_at_contended(self):
+        ref = dict(self._ent(100000, 2000.0, budget=30, cpu=2000.0), play_wall_per_cpu=1.0)
+        cand = dict(self._ent(60000, 1000.0, cpu=800.0), play_wall_per_cpu=1.25)
+        rc, out = self._verdict(cand, ref)
+        self.assertEqual(rc, 0)                                # the NOTE never changes the verdict
+        self.assertIn("NOT quiet", out)
+        self.assertIn("--contended", out)
+
+    def test_contended_units_are_gated_and_all_ratios_print(self):
+        ref = self._ent(100000, 2000.0, budget=30, sidecar=True, d3=50000, cpu=1800.0)
+        rc, out = self._verdict(self._ent(65000, 1000.0, d3=10000, cpu=900.0), ref, contended=True)
+        self.assertEqual(rc, 0)                                # 0.650x units, 0.500x cpu: pass
+        self.assertIn("0.650x", out)
+        self.assertIn("0.500x", out)                           # wall and cpu reported beside
+        self.assertIn("0.200x", out)                           # d3 b10 secondary
+        self.assertIn("units-are-not-shape-neutral", out)      # sidecar mismatch note
+        self.assertIn("limit 0.65x on UNITS", out)
+        rc, out = self._verdict(self._ent(65001, 100.0, cpu=90.0), ref, contended=True)
+        self.assertEqual(rc, suite_gate.EXIT_FAIL)
+        self.assertIn("over the 0.65x bar", out)
+
+    def test_contended_time_between_065_and_08_just_prints(self):
+        ref = self._ent(100000, 2000.0, budget=30, cpu=2000.0)
+        rc, out = self._verdict(self._ent(60000, 1500.0, cpu=1500.0), ref, contended=True)   # 0.75x time
+        self.assertEqual(rc, 0)
+        self.assertIn("0.750x", out)
+        self.assertNotIn("SANITY:", out)
+
+    def test_contended_time_at_or_over_08_is_the_sanity_flag_not_a_pass(self):
+        ref = self._ent(100000, 2000.0, budget=30, cpu=2000.0)
+        rc, out = self._verdict(self._ent(60000, 1000.0, cpu=1600.0), ref, contended=True)   # units pass, cpu 0.8x
+        self.assertEqual(rc, suite_gate.EXIT_SANITY)
+        self.assertIn("SANITY: time ratio 0.800x (cpu) above 0.8x -- re-measure", out)
+        self.assertNotIn("VERDICT: PASS", out)
+
+    def test_contended_time_at_or_over_1_fails_whatever_units_say(self):
+        ref = self._ent(100000, 2000.0, budget=30, cpu=2000.0)
+        rc, out = self._verdict(self._ent(10000, 1000.0, cpu=2000.0), ref, contended=True)   # 0.1x units, 1.0x cpu
+        self.assertEqual(rc, suite_gate.EXIT_FAIL)
+        self.assertIn("time ratio >= 1.0x: slower than Hinata in real time", out)
+
+    def test_contended_cpu_is_the_time_currency_and_wall_the_fallback(self):
+        ref = self._ent(100000, 2000.0, budget=30, cpu=2000.0)
+        rc, _ = self._verdict(self._ent(60000, 2400.0, cpu=1000.0), ref, contended=True)     # wall 1.2x, cpu 0.5x
+        self.assertEqual(rc, 0)
+        rc, out = self._verdict(self._ent(60000, 2400.0), ref, contended=True)               # no cpu: wall
+        self.assertEqual(rc, suite_gate.EXIT_FAIL)
+        self.assertIn("uses WALL ms", out)
+
+    def test_a_cached_reference_is_flagged_and_the_wall_default_refuses_it(self):
+        ref = self._ent(100000, 2000.0, budget=30, cpu=2000.0)
+        rc, out = self._verdict(self._ent(60000, 1000.0, cpu=1000.0), ref, cached=True, contended=True)
+        self.assertEqual(rc, 0)
+        self.assertIn("NOT pooled", out)
+        rc, out = self._verdict(self._ent(60000, 1000.0, cpu=1000.0), ref, cached=True)
+        self.assertEqual(rc, 2)
+        self.assertIn("NOT MEASURED", out)
 
     def test_no_play_row_is_not_measured_rather_than_a_pass(self):
         rc, out = self._verdict(self._ent(None, None), self._ent(100000, 2000.0, budget=30))
@@ -165,6 +217,33 @@ class VerdictTests(unittest.TestCase):
 
 
 class ProbeTests(unittest.TestCase):
+    def test_probe_rejects_a_relative_deck_from_another_checkout(self):
+        with tempfile.TemporaryDirectory() as t:
+            mp = os.path.join(t, "manifest.json")
+            op = os.path.join(t, "out")
+            with open(mp, "w") as f:
+                json.dump({"jobs": [{"name": "lost", "deck": "decks/__suite_gate_missing__/Lost.cod"}]}, f)
+            with open(op, "w") as f:
+                f.write("lost: played=1 avg=5.0000 digest=00 ms=1 units=1 cpu=1 "
+                        "bottom_msec=0 bottom_work=0\n")
+            with contextlib.redirect_stderr(io.StringIO()) as err, self.assertRaises(SystemExit) as ex:
+                suite_gate.validate_probe_manifest(op, mp)
+            self.assertEqual(ex.exception.code, 2)
+            self.assertIn("does not resolve", err.getvalue())
+
+    def test_probe_rejects_an_unfinished_manifest_job(self):
+        with tempfile.TemporaryDirectory() as t:
+            deck, _ = _deck(os.path.join(t, "deck"), "Deck")
+            mp = os.path.join(t, "manifest.json")
+            op = os.path.join(t, "out")
+            with open(mp, "w") as f:
+                json.dump({"jobs": [{"name": "unfinished", "deck": deck}]}, f)
+            open(op, "w").close()
+            with contextlib.redirect_stderr(io.StringIO()) as err, self.assertRaises(SystemExit) as ex:
+                suite_gate.validate_probe_manifest(op, mp)
+            self.assertEqual(ex.exception.code, 2)
+            self.assertIn("no finished result", err.getvalue())
+
     def test_probe_rows_are_classified_by_the_effective_setting(self):
         with tempfile.TemporaryDirectory() as t:
             cand, _p = _deck(os.path.join(t, "cand"), "Cand")                      # no block: d5 b20
@@ -185,12 +264,14 @@ class ProbeTests(unittest.TestCase):
                 for name, g, ms, u, bu in (("c_play", 10, 5000, 60000, 20000), ("c_pin", 10, 5000, 40000, 0),
                                            ("c_d3", 5, 500, 5000, 0), ("c_2hg", 5, 99999, 999999, 0),
                                            ("r_play", 10, 20000, 100000, 0), ("r_b20", 10, 1, 1, 0)):
-                    f.write(f"{name}: played={g} avg=5.0000 digest=00 ms={ms} units={u} cpu=1 "
-                            f"bottom_msec={ms // 10} bottom_work={bu}\n")
+                    f.write(f"{name}: played={g} avg=5.0000 digest=00 ms={ms} units={u} cpu={ms} "
+                            f"bottom_msec={ms // 10} bottom_work={bu} bottom_cpu_msec={ms // 5}\n")
             c = suite_gate.measure_probe(op, mp, cand, "cand")
             r = suite_gate.measure_probe(op, mp, ref, "ref")
         # candidate: c_play + c_pin (no enabled block, so a pinned d5 is the same play) -> (100000-20000)/20
         self.assertEqual(c["cost_per_game_units"], 4000.0)
+        self.assertEqual(c["cost_per_game_cpu_ms"], 400.0)                      # (10000 - 2000) / 20
+        self.assertEqual(c["play_wall_per_cpu"], 1.0)
         self.assertEqual(c["d3b10_units_per_game"], 1000.0)
         self.assertEqual(c["play"]["budget_ms"], 20)
         self.assertEqual(r["cost_per_game_units"], 10000.0)                    # r_b20 is off the shipped b30
@@ -205,10 +286,24 @@ class BatchLineParseTests(unittest.TestCase):
                 f.write("a_regression_d5_s2002: played=3 avg=5.0000 digest=00ff ms=900 units=300 cpu=880 "
                         "free_avg=0.3333 extra_avg=0.0000 bottom_msec=600 bottom_work=200\n")
                 f.write("b_regression_d5_s2002: played=2 avg=5.0000 digest=00ff ms=10 units=4 cpu=9\n")
+                f.write("c_regression_d5_s2002: played=3 avg=5.0000 digest=00ff ms=900 units=300 cpu=880 "
+                        "bottom_msec=600 bottom_work=200 bottom_cpu_msec=550\n")
             jobs = suite_gate.parse_job_lines(p)
         self.assertEqual(jobs["a_regression_d5_s2002"],
-                         {"games": 3, "ms": 900, "units": 300, "bottom_ms": 600, "bottom_units": 200})
+                         {"games": 3, "ms": 900, "units": 300, "bottom_ms": 600, "bottom_units": 200,
+                          "cpu": 880, "bottom_cpu": None})
         self.assertIsNone(jobs["b_regression_d5_s2002"]["bottom_ms"])
+        self.assertEqual(jobs["c_regression_d5_s2002"]["bottom_cpu"], 550)
+        self.assertEqual(jobs["c_regression_d5_s2002"]["bottom_ms"], 600)
+
+    def test_an_older_line_without_bottom_cpu_falls_back_to_a_wall_estimate(self):
+        shapes = suite_gate.pool_shapes([("s", "j", {"games": 2, "ms": 1000, "units": 10, "bottom_ms": 500,
+                                                     "bottom_units": 0, "cpu": 800, "bottom_cpu": None})])
+        self.assertNotIn("real_cpu_ms_per_game", shapes["s"])
+        with patch.object(suite_gate, "pool_shapes", return_value=shapes):
+            e = suite_gate.cost_entry([("play", "s", "j", None)], "k", "probe", (5, 20, False))
+        self.assertIsNone(e["cost_per_game_cpu_ms"])
+        self.assertEqual(e["cost_per_game_cpu_ms_est"], 200.0)                 # 800 * (1 - 500/1000) / 2
 
     def test_parses_resolved_play_lines(self):
         with tempfile.TemporaryDirectory() as d:

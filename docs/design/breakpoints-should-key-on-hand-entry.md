@@ -633,3 +633,53 @@ FASTER games: smoke melira d5 gi23 6→5; regression knights d3 s2002 gi257 6→
 gi122 6→5, hinata2hg d3 s2002 gi25 7→6, pirates d3 s2002 gi104 5→4. The d0 (greedy) rows move both
 ways because the site-10 continuation list changes which greedy first move is taken; d0 is the lighter
 bar and is not a searched result. Overnight: see the row appended below once it landed.
+
+## 2026-12-26 amendment: the bounce-land cycle is not a hand entry (USER rule)
+
+USER, verbatim (2026-12-26, during the Grozoth analysis): *"I see. I wonder if it makes sense not to count the
+bounceland cycle as a breakpoint. I think it does because the Bounceland is not a new card. It was in the hand
+originally and ends in the hand. Essentially we should be able to use the land drops there just as generators of
+mana."*
+
+And the conditions the USER attached: *"Though I guess we need to be a bit careful to ensure we can multi-play those
+lands. If they were in hand originally and returned we should be able to play them again as part of the same plan or
+this won't work."* and *"So that would be as true for the regular land you bounced as the bounce land you returned
+as-is."*
+
+**The rule.** A card returning to hand that was already in hand at the root of the current plan is not a hand change,
+so it opens no site-10 breakpoint. Scope (narrow default, USER 2026-12-26: *"Yes, that simplifies things for now."*):
+LANDS that left the hand by entering the battlefield under the active player during the section (played as the land
+drop, or put from hand), i.e. a Karoo returning itself or a land played earlier in the same plan. A land that started
+the section on the battlefield (an old Forest a Karoo returns) still opens the breakpoint. Cast cards are untouched: a
+cast card returned to hand (Den Protector regrowing a pump, a paid buyback) is still new material, because recasting
+it is an option no plan expresses (the Morph INT-2c and Buyback holes above).
+
+**Where.** `TurnSolver::SectionForgetHandExits(snapshot, state, keep_played_lands)` (TurnSolver.h): with the rule on,
+a snapshot number whose card is now a land permanent of the active player is kept, so its return reads as "already
+there". ApplyPlanDirect is the single caller and both worlds execute through it. Flag `MTG_BP_KAROO_CYCLE`
+(EngineFlags.h `BpKarooCycleOn`, heurarm slot `BP_KAROO_CYCLE`): a USER rule, DEFAULT ON; `=0` is the A/B kill switch.
+
+**Completeness.** The extra-drop half of the section arming (`LandDropNewlyOpen`: a land played, another drop open, a
+land in hand) is a separate rule and is unchanged, so with a drop open a returned land is still replayable through
+that continuation; the hand-entry exemption only removes the arming where no other half fires. Inside one plan the
+Karoo returned as-is is replayed by the self-loop pin (`KarooLoopPin`, Grozoth G1b F4). In-plan replay of a regular
+land the Karoo bounced is the remaining owed piece (see the Grozoth ledger, G6), with unit tests at d3 b0 and d8 b0.
+
+**Follow-up, not part of the current work** (USER 2026-12-26: *"We might want to try allowing replay of any bounced
+land without a breakpoint if skipping that more common breakpoint would be a notable saving. That could be
+particularly helpful for decks that don't have multiple land drops as they wouldn't even need to consider
+replaying."* and *"But this is a follow-up step."*): the broad exemption for a bounced land that started the turn on
+the battlefield. First measure how many remaining breakpoints it would remove, per Karoo deck, split by whether an
+extra land drop is available (with none, the returned land cannot be replayed this turn; check for a discard outlet,
+hand-size payoff or other reader that would make it a real option).
+
+**The extra-drop half is NOT part of the rule (measured 2026-12-26, Grozoth G7).** The coordinator asked whether the
+extra-drop breakpoint (`LandDropNewlyOpen`) could also stay closed when every land in hand that makes the drop
+playable was in hand at the plan's root. It cannot, in general. A Plan carries one land drop, so a second, different
+land from hand ("Exploration: Forest, then Breeding Pool") is reachable only through that breakpoint, and closing it
+makes the line unfindable at any budget. The guard is `Grozoth G7 guard` in `test/unit/test_grozoth_amulet_karoo.cpp`.
+The sound sub-case (every land in hand is one the cycle returned this section) never fired on the measured Grozoth
+games (census bit 8: 0 of 50,301 extra-drop armings on gi 20, 0 of 13,677 on gi 7), so it was not built. Removing the
+extra-drop breakpoint soundly would need multi-drop plans. A turn-scoped version of the rule ("in hand at the start of
+the turn", so a Forest played earlier in the turn and bounced counts) needs per-turn state in `GameState`. It belongs
+with the follow-up above.

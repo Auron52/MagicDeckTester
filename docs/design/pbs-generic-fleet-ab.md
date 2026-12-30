@@ -1,0 +1,744 @@
+# PASS_BUDGET_STOP generic: the cross-deck held-out A/B (2026-12-28)
+
+## Current setting and follow-up (2026-12-29)
+
+Keep generic PBS **OFF**. Recursion's existing deck-specific opt-in remains ON.
+The initial 11,750-pair fleet screen saved real search work but had a net
+two-turn quality loss. A disjoint 5,400-pair noise check showed that most
+small apparent losses were consistent with noise, while Landfall Elementals
+and Spirits still lost turns. A further independent 1,600 pairs per deck
+confirmed both losses: Elementals +0.029375 turns/game (adjusted 97.5% interval
+[+0.01785, +0.04090]) and Spirits +0.003750 ([+0.00032, +0.00718]).
+Their real search work fell to 0.809x and 0.785x base, and measured CPU to
+0.710x and 0.793x, respectively. All 64
+slower games in the final follow-up recovered at depth 8 with unlimited
+budget, identifying a finite-budget quality tradeoff. Full results and
+provenance are below; earlier checkpoint sections retain their historical
+in-progress wording. The user then requested a budget-reinvestment test:
+whether globally reinterpreting the existing 20 ms setting under PBS can
+recover play quality while keeping total CPU cost no higher than the current
+20 ms baseline. A 25 ms effective-budget arm used the same 1,600 paired seeds
+per deck as the confirmatory follow-up. Both decks completed. This changes only the experiment's effective allowance,
+not either deck's profile. No default has changed.
+Across the original 81-deck fleet, PBS20 used 0.916x baseline CPU. The decks
+configured at 20 ms represented 81% of baseline CPU and used 0.892x baseline
+CPU with PBS; higher-budget groups had little net saving. A common rebaseline
+of the 20 ms setting is therefore the first candidate, with fleet-wide CPU
+and turn quality as its acceptance measures. The user's provisional
+0.005-turns/game cutoff is a deck-level warning threshold; compare any loss
+against the deck's measured CPU saving, and validate a promising common
+allowance on the full fleet and disjoint held-out seeds before enabling it.
+The 25 ms pilot tests the populous 20 ms group first. A true engine calibration
+would also scale finite budgets on decks configured at 14, 30, 40, 60, 80 and
+120 ms; the prepared full-fleet manifest includes all 11,750 PBS-arm games
+and rounds fractional effective milliseconds to the nearest integer. The
+final source change would leave the stored deck settings untouched and needs
+its own parity check against this approximation.
+
+### Elementals 25 ms pilot (2026-12-29, 1,600 independent paired seeds)
+
+The completed Elementals arm in `build/scratch/codex/pbs-budget/pb25.out`
+is **+0.018750 turns/game** against base 20 ms (paired SE 0.005057;
+47 slower, 16 faster). PBS at 20 ms on these exact seeds is +0.029375
+(SE 0.005141). Five extra milliseconds recover 0.010625 turns/game of the
+loss, but the remaining loss is above the user's provisional 0.005 warning
+cutoff. Measured CPU is **1.171x base** at 25 ms, versus **0.710x base**
+at 20 ms; real work units are 0.907x versus 0.809x. Thus this allowance
+both exceeds the current CPU allocation on Elementals and retains a clear
+quality loss. It does not establish a suitable global rebaseline. This is a same-seed
+pilot, not a new held-out validation or a changed default.
+
+### Spirits 25 ms pilot (2026-12-29, 1,600 paired seeds)
+
+The completed Spirits arm in `build/scratch/codex/pbs-budget/pb25.out`
+is **+0.001875 turns/game** against base 20 ms (paired SE 0.001397;
+four slower, one faster). PBS at 20 ms on the same seeds is +0.003750
+(SE 0.001529; six slower, none faster). The extra 5 ms recovers three net
+turns across 1,600 games. It also uses **1.004x base CPU** and 0.849x
+real work units, versus 0.793x CPU and 0.785x units at 20 ms. Thus the
+25 ms arm spends essentially the entire measured CPU saving for a small,
+uncertain quality gain. The PBS20 wall-time field in this same batch is
+3.098x base despite 0.793x CPU and 0.785x units: game h1097 alone logged
+3,311,453 ms wall but only 3,530 ms CPU, a scheduling pause. CPU and work
+units are the more reliable cost comparison here.
+Neither this Spirits pilot nor the Elementals result supports a universal
+25 ms reinterpretation of the stored 20 ms setting. Generic PBS remains OFF
+pending the deck-level cutoff and savings review.
+
+### Spirits 22 ms pilot (2026-12-29, same 1,600 paired seeds)
+
+The 22 ms arm completed in `build/scratch/codex/pbs-budget/pb22_spirits.out`
+(`pb22_spirits.DONE=rc=0`). It is **+0.002500 turns/game** against base 20 ms
+(paired SE 0.001530; five slower, one faster), compared with PBS20's +0.003750
+and PBS25's +0.001875 on these exact seeds. Real search work is **0.810x base**,
+between PBS20's 0.785x and PBS25's 0.849x. Measured CPU is 0.755x base,
+versus 0.793x for PBS20; that reversal relative to work units could reflect
+measurement variation under host load, so the unit comparison is the steadier
+cost signal. At 22 ms, Spirits still saves about 19% real work and its point
+estimate remains below the user's provisional 0.005-turn warning cutoff.
+This is a same-seed pilot, not held-out validation; the completed Elementals
+result follows. Generic PBS remains OFF.
+
+### Elementals 22 ms pilot (2026-12-29, same 1,600 paired seeds)
+
+The complete 22 ms Elementals arm is in
+`build/scratch/codex/pbs-budget/pb22_completed_blocks.out`, assembled from
+the original batch's 1,600 Elementals rows and the separately completed
+Spirits rows. Every index 0..1599 occurs exactly once per deck. The original
+combined wrapper's `pb22.DONE=rc=143` records a deliberate stop after it
+started duplicating Spirits work; it does not denote an incomplete pilot.
+
+Elementals at 22 ms is **+0.023750 turns/game** against base 20 ms (paired
+SE 0.005121; 52 slower, 13 faster). PBS20 on the identical seeds was
++0.029375 (SE 0.005141). The extra allowance recovers 0.005625 turns/game,
+but the remaining loss is still well above the user's 0.005 warning cutoff.
+Real search work is **0.845x base**, versus 0.809x at PBS20. Measured CPU is
+**0.955x base**, versus 0.710x at PBS20; real wall is 0.962x base. Thus 22 ms
+retains about 15% deterministic work saving but only about 4.5% measured CPU
+saving on this deck while losing about 2.4 turns per 100 games. The large
+CPU change relative to the small work change warrants caution about host-load
+effects, but neither measure makes the quality cost attractive. A global
+22 ms reinterpretation is not supported by this pilot; the default remains OFF.
+
+### Keep Mana 22 ms pilot (2026-12-29, same 800 paired seeds)
+
+The 22 ms arm completed all 800 Keep Mana candidate games on seeds
+85000..85799 (`build/scratch/codex/pbs-budget/threshold22.out`). Against the
+existing base rows it is **+0.015000 turns/game** (paired SE 0.006356;
+15 slower, five faster), with **0.841x real search work**, **0.738x measured
+CPU**, and **0.733x real wall**. PBS20 on those same seeds was +0.020000
+(SE 0.006338), with 0.807x work and 0.789x CPU. The extra allowance
+recovers 0.005 turns/game, yet Keep Mana remains above the user's warning
+cutoff. The CPU ratio improves even as deterministic work rises, another
+sign that host timing varies across these pilots. Keep Mana stays OFF.
+
+### Additional 20 ms cutoff check: Keep Mana (2026-12-29)
+
+An independent 800-pair block on seeds 85000-85799 completed for Keep Mana
+(`build/scratch/codex/pbs-budget/threshold20.out`). Generic PBS adds
+**0.0200 turns/game** (paired SE 0.006338; 17 slower games, three faster).
+It uses **0.789x baseline CPU**, **0.807x work units**, and **0.782x real
+wall time**. In practical terms, the roughly 21% CPU saving costs two net
+turns per 100 games. The loss exceeds the user's provisional 0.005-turn
+cutoff, even after allowing for sampling error. Keep Mana should remain OFF.
+
+The exact 17 slower Keep Mana games were replayed with depth 8 and unlimited
+budget (`build/scratch/codex/pbs-budget/threshold20_recovery.out`,
+`threshold20_recovery.DONE=rc=0`). All 17 recovered to the base turn or
+earlier; game 190 improved from base turn 7 to turn 6. This supports a
+finite-budget search explanation for the measured loss, without changing
+the 800-pair cost and quality comparison above.
+
+### Additional 20 ms cutoff check: Walls (2026-12-29)
+
+The same independent 800-pair block on seeds 85000-85799 completed for Walls
+(`threshold20.DONE=rc=0`). Generic PBS adds **0.0050 turns/game** (paired SE
+0.002495; four slower games, none faster), exactly the user's provisional
+deck-level warning cutoff at the sample mean. It uses **0.910x baseline CPU**,
+**0.934x real work units**, and **0.903x real wall time**. The tradeoff is one
+net turn per 200 games for about 9% less CPU. The sampling error leaves open
+both a negligible effect and one above the cutoff, so the point estimate alone
+does not establish quality neutrality. Unlike Keep Mana, Walls is a plausible
+selective opt-in if this tradeoff is acceptable to the user; it is not evidence
+for a global switch. Generic PBS remains OFF.
+
+The four slower Walls games in the same 800-pair block were also replayed at
+depth 8 with unlimited budget. All four recovered the base turn 4. This
+supports the same finite-budget explanation; the 0.0050-turn point estimate
+and its uncertainty remain the basis for an opt-in decision.
+
+Together with the independent Elementals and Spirits follow-ups, these data
+put Elementals (+0.0294 turns/game for 29% less CPU) and Keep Mana (+0.0200
+for 21% less CPU) clearly above the provisional loss cutoff. Spirits (+0.00375
+for 21% less CPU) is below it, while Walls is exactly on it with a smaller
+9% CPU saving. The 25 ms allowance spent the savings on both Elementals and
+Spirits, so it has not established a useful common 20 ms rebaseline. The
+cutoff is a decision aid rather than proof that the true loss is below 0.005;
+any fleet-wide change still needs a held-out quality and CPU check.
+
+## The question
+
+USER ruling (2026-12-28, verbatim): *"2. Let's test it more seriously across decks and turn it on everywhere if it is a
+straight improvement. If not, you should bring the results to me for further discussion."*
+
+## Fresh-seed noise check (Codex continuation, 2026-12-28)
+
+The USER asked whether the +0.01 to +0.02 turns/game losses on individual decks shrink with more seeds. Run the same
+`pbs-fleet/bin` as the original fleet A/B, with the same base and generic PBS arms and the same shipped play settings.
+`scripts/pbs_noise_check.py manifest` produces one interleaved batch on 13 decks: the ten with net-positive original
+results plus Gods, Firebreathing, and Creature Giving as negative controls. It uses four times each deck's original
+sample (5,400 new pairs), seeds 74000-74799, disjoint from 63000+g and the amendment screen. The manifest is at
+`build/scratch/claude/pbs-noise/fresh.manifest.json` in the main checkout. Estimated work from the old per-game timings:
+10.6 core-hours. Run only after the inherited batches release cores within the eight-thread container cap; use
+`MTG_PGO=0 MTG_RSS_CAP_GB=12` and one pooled `--batch`. The tool's `report` command prints original, fresh, and pooled
+paired means and standard errors, plus the fresh slower games. Then `recovery-manifest` makes one pooled d8 b0 batch
+for every fresh slower game, and `recovery-report` checks whether each reaches the original base turn.
+
+PBS remains Recursion-only while this measurement is incomplete. The generic flip remains the USER's decision.
+
+### Interim Landfall Elementals result (2026-12-29 00:23 UTC)
+
+The 400 fresh paired Elementals games are complete: generic PBS is **+6 turns** (8 slower,
+2 faster), +0.0150 ± 0.0079 turns/game (paired SE). The original 100 pairs were +2;
+pooled 500 are **+0.0160 ± 0.0069**. The loss has not shrunk toward zero on this deck.
+The other losing decks' fresh games and all d8 b0 recoveries are pending, so this is not
+the full fleet verdict.
+
+All eight fresh slower games (f028, f052, f284, f306, f313, f344, f345, f360)
+were replayed as single games in both arms with `MTG_TRACE=search MTG_P16_TRACE=1`
+at the shipped profile; all reproduce 4→5.
+Their first differing `[p16]` decision is a pass stopped by PBS where base finished
+it: six at T1 and two at T2. Five T1 cases cut H4, one cuts H3; both T2 cases cut H3.
+This is the same finite-budget cutoff family as the original Elementals losses, on
+new disjoint seeds. Traces and game logs are in
+`build/scratch/claude/pbs-noise/traces/elementals_f*_{base,gen}/`. This establishes
+the divergence site. The eight generic-arm d8 b0 replays then all won T4, matching
+their respective base T4 (8/8 recovered; one pooled batch,
+`build/scratch/claude/pbs-noise/elementals_d8.{manifest.json,out,err,DONE}`). Thus
+the losses are finite-budget effects, not missing lines at unlimited budget. The
+remaining decks still decide the full fleet evidence.
+
+### Interim Gods recovery (2026-12-29 00:42 UTC)
+
+The 200 fresh Gods pairs contain six slower generic-PBS games: f039 (5→6),
+f069 (5→6), f070 (6→7), f080 (7→8), f137 (5→7), and f195 (8→9).
+All six generic-arm replays at depth 8 with unlimited budget recovered to or
+before the respective base turn: 5, 5, 6, 7, 5, and 7. The pooled recovery
+batch used the original fleet binary and shipped profile on core 23; its
+manifest, output, and marker are `build/scratch/claude/pbs-noise/gods_d8.*`
+in the main checkout. The full fresh-seed table and recoveries for the other
+slower decks are still pending. Exclude these six and the eight Elementals
+games from the later remaining-game recovery batch.
+
+### Interim Shadowborn result (2026-12-29 00:44 UTC)
+
+All 400 fresh Shadowborn Apostle pairs had identical win turns between base
+and generic PBS (24 play digests moved): 0.000 ± 0.000 turns/game. The original 100 pairs
+had one slower game (+0.010 ± 0.010); pooled over 500 pairs the mean is
++0.002 ± 0.002. This original one-game loss did not recur in the fresh seeds,
+so the current evidence is consistent with a rare event, not a stable 0.01
+turn/game mean for Shadowborn. The full 13-deck report is still pending.
+
+### Interim Keep Mana result (2026-12-29 01:23 UTC)
+
+The 400 fresh Keep Mana pairs finished with five slower and three faster games:
+generic PBS is +2 turns, **+0.0050 ± 0.0071 turns/game** (paired SE), with real
+game units at 0.825x base. The original 100 pairs were +0.0200 ± 0.0141;
+the pooled 500 mean is **+0.0080 ± 0.0063**. This deck's point estimate shrank
+toward zero and is within one to two standard errors of zero. It remains a
+loss on both samples, so the full fleet decision waits for the other decks.
+The fresh slower games are f124, f181, f265, f336 (each 5→6), and f395 (7→8);
+all five still need depth-8 unlimited-budget recovery. Landfall Elementals
+remains the clear fresh-seed counterexample to a straight generic improvement.
+
+### Interim Prevent Damage result (2026-12-29 02:19 UTC)
+
+The 400 fresh Prevent Damage pairs finished with three slower and three faster
+games, a net **0 turns**, or **+0.0000 ± 0.0061 turns/game** (paired SE).
+The original 100 pairs were +0.0100 ± 0.0100; pooling all 500 gives
+**+0.0020 ± 0.0053**, consistent with noise. Real-game units are 0.635x
+base on the fresh seeds. The three slower fresh games are f042, f120 and
+f300 (each 5→6); they still need d8 b0 recovery. The pooled batch has moved
+to Maze's End. The full 13-deck table is pending, and Elementals still shows
+a persistent quality loss, so generic PBS remains OFF.
+
+### Interim Maze's End result (2026-12-29 02:53 UTC)
+
+The 400 fresh Maze's End pairs finished with one slower game (f239, 6→7)
+and one faster game (f343, 5→4): net **0 turns**, or **+0.0000 ± 0.0035
+turns/game** (paired SE). The original 100 pairs were +0.0100 ± 0.0100;
+pooling all 500 gives **+0.0020 ± 0.0035**, consistent with noise. Fresh
+real-game units are 0.913x base. The slower f239 needs d8 b0 recovery.
+The pooled batch has moved to Kitty Equipment; the full table remains pending.
+
+### Interim Kitty Equipment result (2026-12-29 03:03 UTC)
+
+All 400 fresh Kitty Equipment pairs were byte-identical in play and win turn
+between base and generic PBS: **+0.0000 ± 0.0000 turns/game**. The original
+100 pairs had one slower game (+0.0100 ± 0.0100); pooling all 500 gives
+**+0.0020 ± 0.0020**, consistent with noise. Fresh real-game units are
+0.987x base. No fresh slower game needs recovery for this deck. The pooled
+batch has moved to Creatureless Burn; the full table is still pending.
+
+### Interim Creatureless Burn result (2026-12-29 03:12 UTC)
+
+All 400 fresh Creatureless Burn pairs had identical win turns between base
+and generic PBS, although five play digests changed: **+0.0000 ± 0.0000
+turns/game**. The original 100 pairs had one slower game (+0.0100 ±
+0.0100); pooling all 500 gives **+0.0020 ± 0.0020**, consistent with
+noise. Fresh real-game units are 0.951x base. No fresh slower game needs
+recovery for this deck. The pooled batch has moved to Walls; the full table
+is still pending.
+
+### Interim Walls result (2026-12-29 03:35 UTC)
+
+The 400 fresh Walls pairs have two slower games, f005 and f212 (each 4→5),
+and no faster game: **+0.0050 ± 0.0035 turns/game** (paired SE).
+The original 100 had one slower game; all 500 pooled pairs are
+**+0.0060 ± 0.0035**. The fresh real-game units are 0.930x base.
+This is a smaller loss than the original +0.0100 estimate but has not
+averaged to zero; the two fresh slower games need d8 b0 recovery.
+The pooled batch has moved to Martyr Lifegain. The full table is pending.
+
+## What PBS is
+
+Each searched decision runs a ladder of passes (pass k looks k turns ahead). Before a deeper pass a gate estimates
+whether it fits the decision budget; when the estimate is wrong, a pass can overrun to 25x the budget
+(`kOverrunBudgetMult`). `MTG_PASS_BUDGET_STOP` (PBS, `TurnSolver.cpp` `PassBudgetStop`) gives every top-level pass
+k >= 2 the budget limit as its overrun ceiling: the pass stops where the budget is spent and the decision commits the
+last completed pass (the anytime rule keeps a strictly better win the cut pass had already proven). Pass 1 is
+untouched. It is a re-pricing: an unlimited budget never reaches it (`Unlimited()` returns at once), so no line becomes
+unfindable at `--budget-ms 0`, and a larger budget lets the same pass complete.
+
+Route at `f24541919`: `DecisionProvider::PassBudgetStopOptIn()` (only `RecursionProvider` says yes), read only beside the
+decision memo (`MTG_BP_DECISION_MEMO`, default ON for every deck since `41d101b08`). `MTG_PASS_BUDGET_STOP` unset =
+opt-in decks, `=1` every deck, `=0` none; a per-job heurarm flag wins over both.
+
+Earlier evidence (Recursion ledger, `docs/design/analysis-Recursion.md`, I14 / I15 / I18): Recursion d5 b20 200 games
+memo + PBS vs memo 0.000 net, 0.889x units; the I15 `x2` cross-deck A/B (31 decks, n 16-60, seeds 52000+g) was net
+<= 0 everywhere except Prevent Damage gi 42 (+1), which recovers at d8 b0.
+
+## Design
+
+- Binary `binL` = `f24541919` src (Release, byte-identical to the recursion worktree's `build/Release/mtg`), run from
+  a worktree at `f24541919` (decks, `cards.json`, `heuristic_defaults.env` read at run time). `MTG_PGO=0`,
+  `MTG_RSS_CAP_GB=12`.
+- Decks: all 81 deck keys of `test/regression_cases.sh` at `f24541919` (Recursion is not in the suite and is excluded:
+  both arms are identical by construction there). Each at its SHIPPED play setting: the deck's depth-5 non-2HG suite
+  row budget with no depth key, so the deck's `value_play` block (or the default depth) picks the depth -- the I15 `x2`
+  / I18 `v1` convention.
+- Arms: `base` = defaults; `gen` = per-job `MTG_PASS_BUDGET_STOP` true (memo default ON on both). Paired: seed =
+  63000 + g, game_index = g, in both arms (held-out: no earlier PBS / memo run used 63000+g).
+- n by measured CPU per game (v1 / x2 / x1 timings): < 1 s -> 200 games, < 5 s -> 100, else 50. 23,500 jobs.
+- ONE pooled `--batch`, 2 threads, arms adjacent per game (interleaved), heaviest decks first.
+- Metric: per game win turn (an unwon game counts 9), delta = gen - base (negative = faster). Real units = units -
+  bottom_work. Play moved = the game digest differs.
+- Every slower game is replayed at `--depth 8 --budget-ms 0` with the gen arm's flags; it recovers if it wins on the
+  base arm's turn or better.
+- STRAIGHT IMPROVEMENT = every deck net <= 0, every slower game recovers at d8 b0, units not worse fleet-wide.
+
+## Results (`fleet`, one pooled batch, 2 threads, 23,500 jobs, 11:42-17:38 UTC 2026-12-28)
+
+**Fleet: 11,750 paired games, net +2 turns (11 faster / 14 slower), 68 games with play moved, real units 0.932x
+(12,202 -> 11,367 per game), CPU 0.916x.** 60 of 81 decks play byte-identically (units 0.798x to 1.016x).
+
+Decks with any moved game (sum = sum of per-game win-turn deltas gen - base; negative = faster):
+
+| deck | n | sum | mean (se) | better / worse | play moved | real units gen / base |
+|---|---|---|---|---|---|---|
+| Landfall Elementals | 100 | **+2** | +0.020 (0.014) | 0 / 2 | 7 | 0.700x |
+| Keep Mana | 100 | **+2** | +0.020 (0.014) | 0 / 2 | 6 | 0.892x |
+| Creatureless Burn | 100 | **+1** | +0.010 (0.010) | 0 / 1 | 1 | 0.964x |
+| Kitty Equipment | 100 | **+1** | +0.010 (0.010) | 0 / 1 | 1 | 0.971x |
+| Martyr Lifegain | 100 | **+1** | +0.010 (0.010) | 0 / 1 | 1 | 0.960x |
+| Maze's End | 100 | **+1** | +0.010 (0.010) | 0 / 1 | 1 | 0.976x |
+| Prevent Damage | 100 | **+1** | +0.010 (0.010) | 0 / 1 | 5 | 0.610x |
+| Shadowborn Apostle | 100 | **+1** | +0.010 (0.010) | 0 / 1 | 5 | 0.889x |
+| Spirits | 200 | **+1** | +0.005 (0.005) | 0 / 1 | 1 | 0.752x |
+| Walls | 100 | **+1** | +0.010 (0.010) | 0 / 1 | 2 | 0.953x |
+| Buyback | 50 | 0 | 0 | 0 / 0 | 7 | 0.920x |
+| Donate | 50 | 0 | 0 | 0 / 0 | 1 | 0.961x |
+| Eldrazi Displacer Flicker | 50 | 0 | 0 | 0 / 0 | 1 | 0.972x |
+| Knights | 200 | 0 | 0 | 0 / 0 | 1 | 1.064x |
+| Merfolk Turns | 100 | 0 | 0 | 0 / 0 | 3 | 0.815x |
+| Mill | 100 | 0 | 0 | 0 / 0 | 3 | 0.886x |
+| Treefolk | 200 | 0 | 0 | 0 / 0 | 1 | 0.950x |
+| Worldfire | 100 | 0 | 0 | 0 / 0 | 1 | 0.960x |
+| Creature Giving | 100 | -2 | -0.020 (0.014) | 2 / 0 | 4 | 0.980x |
+| Firebreathing | 100 | -4 | -0.040 (0.020) | 4 / 0 | 6 | 0.978x |
+| Gods | 50 | -4 | -0.080 (0.063) | 5 / 2 | 10 | 0.657x |
+
+Hinata: 50 games, byte-identical, units 1.000x (PBS does not touch its ladder). Units rose on three decks: Knights
+1.064x (one moved game), Dragonstorm 1.016x and Dragons 1.003x (play unchanged).
+
+### The 14 slower games at `--depth 8 --budget-ms 0` (gen flags; one pooled 1-thread batch, `d8`)
+
+| game (seed 63000+gi) | base -> gen at play | d8 b0 | recovers |
+|---|---|---|---|
+| Landfall Elementals gi 34 | 4 -> 5 | 4 | yes |
+| Landfall Elementals gi 37 | 4 -> 5 | 4 | yes |
+| Keep Mana gi 31 | 5 -> 6 | 5 | yes |
+| Keep Mana gi 48 | 5 -> 6 | 5 | yes |
+| Prevent Damage gi 71 | 5 -> 6 | 5 | yes |
+| Gods gi 13 | 5 -> 6 | 5 | yes |
+| Gods gi 17 | 6 -> 7 | 6 | yes |
+| Shadowborn Apostle gi 14 | 6 -> 7 | 5 | yes |
+| Creatureless Burn gi 51 | 7 -> 8 | 7 | yes |
+| Kitty Equipment gi 44 | 4 -> 5 | 4 | yes |
+| Maze's End gi 72 | 5 -> 6 | 5 | yes |
+| Walls gi 36 | 4 -> 5 | 4 | yes |
+| Martyr Lifegain gi 83 | 5 -> 6 | 5 | yes |
+| Spirits gi 74 | 4 -> 5 | 4 | yes |
+
+**All 14 recover**, as a re-pricing should: nothing became unfindable.
+
+### Verdict against the bar
+
+| condition | result |
+|---|---|
+| every deck net <= 0 | **FAILS**: 10 decks net positive (Elementals +2, Keep Mana +2, eight decks +1); fleet net +2 |
+| every slower game recovers at d8 b0 | holds (14 / 14) |
+| units not worse fleet-wide | holds (0.932x real units, 0.916x CPU) |
+
+**Not a straight improvement: the default was NOT flipped.** PBS stays the Recursion opt-in. Per the USER ruling the
+results come to the USER for discussion.
+
+## Root cause: why the slower games are slower
+
+Every slower game was re-run as a single game in both arms with `MTG_TRACE=search MTG_P16_TRACE=1` (1 thread,
+`MTG_RSS_CAP_GB=4`); each reproduces the batch's turns. The first divergent decision is always a PBS cut of a pass
+that base completed past the budget. In the `[p16]` lines below, `Hk:units/leaf_units/status/_/win`: status 0 =
+completed, 1 = cut and rolled back, 2 = cut with an anytime rescue. Leaf units 0 = value-leaf (or leafless) pass;
+leaf units > 0 = rollout-leaf pass.
+
+**Mechanism A: the cut demotes a VERIFIED value-leaf win to an unverified estimate, and the escalation then takes a
+worse shallow heuristic line (6 games: Elementals 34 / 37, Keep Mana 31 / 48, Prevent Damage 71, Gods 13).** In
+`FullSearchLineHybrid` a committed value-leaf line is VERIFIED when its win turn lies inside the committed horizon
+(`win_turn <= T + committed - 1`). Otherwise it is an estimate, and the heuristic escalation runs. The escalation's
+line is TAKEN when its affordable depth Hd beats `committed - kValueTrustOffset (3)`. Cutting the last pass lowers
+`committed` by one, which does two things at once: the win falls outside the horizon, and the take bar drops.
+Example, Elementals gi 34 T1:
+
+    base: H1:12/0/0/1/4 H2:247/0/0/1/4 H3:2960/0/0/1/4 H4:23486/0/0/1/4         cd=4  (T4 win verified at d4)
+    gen:  ... H3:2960/0/0/1/4 H4:14907/0/1/1/5 H1:2077/2065/0/1/5               cd=1
+
+Passes 1-3 all say T4. Base's pass 4 completes at 1.3x the budget, and its T4 line is verified, so it is kept: T4. PBS
+cuts pass 4 and commits depth 3. That line's T4 is now beyond the T3 horizon, so the escalation runs. Its fresh budget
+affords one heuristic pass (2,077 units, win 5), and since 1 > 3 - 3 the escalation line is taken: T5. Keep Mana gi 31
+is the same shape one level deeper: passes 1-4 say T5; PBS cuts pass 5; d4's T5 is unverified; the escalation reaches
+d2 with win 6 and is taken. Prevent Damage gi 71 shows the take bar alone: base also runs the escalation (d4's T5 is
+unverified), but there Hd 1 does not beat 4 - 3 = 1 and the value line is kept. After the cut, 1 > 3 - 3 and the T6
+heuristic line is taken.
+
+**Mechanism B: the cut pass would have replaced pass k-1's line, whose beyond-horizon estimate did not hold up (6
+games: Shadowborn 14, Creatureless Burn 51, Walls 36, Martyr Lifegain 83, Maze's End 72, Gods 17).** The fallback
+"commit the last completed pass" assumes the shallower line is as good as its rating. Often it is not:
+- Shadowborn gi 14 T2 (rollout leaf): pass 3 rates T5; base's pass 4 (46,935 units, 2.6x the budget) replaces it with a
+  different T6 line and wins T6. Gen commits pass 3's "T5" line, and at T3 that plan re-rates to T7: it wins T7.
+- Creatureless Burn gi 51 T2: base's pass 2 (29,683 units) finds T7; the cut pass had reached only T8, so the anytime
+  rule kept pass 1's T8 line.
+- Walls 36, Martyr 83, Maze's End 72: the cut pass and the committed pass rate the SAME win turn, but the deeper
+  pass's line realises one turn earlier.
+- Gods gi 17 T1: pass 6 would have verified a real T6. Pass 5's T6 is a value estimate that realises T7. No
+  escalation ran here.
+
+**Mechanism C: PBS turns a pass that ended by plain budget exhaustion into an overrun rollback (Kitty Equipment gi
+44).** Both arms' leafless P4 spends the same 11,614 units and stops at the 12,600 limit. Base counts it as completed
+(cd 4). With PBS the overrun ceiling IS the limit, so the same stop reads as an overrun and rolls back to pass 3. The
+escalation (a plain ladder under a leafless line) then runs from a different committed state, and play diverges.
+
+**Mechanism D: PBS also cuts the ESCALATION's heuristic ladder (Spirits gi 74).** The probe ladder had already spent
+the shared budget (15,483-unit W4). Base's escalation pass 2 (3,829 units) finds T4. With PBS the same pass 2 is cut
+after 8 units, and the escalation commits pass 1's T5.
+
+**Reading.** A, C and D are interactions with the value-leaf hybrid's verify / escalation machinery and with the
+escalation ladder. Recursion never meets them: it has no value sidecar, and its measured gains came from 25x pass-2
+overruns that ended at the same win turn. B is the inherent price of stopping at the budget: the overrun was sometimes
+buying a better line. Every slower game recovers at d8 b0, so these are budget-quality effects, not lost
+completeness.
+
+Possible amendments, NOT implemented or measured. Each would need its own A/B, and whether to pursue any is the
+USER's call:
+1. Use the ATTEMPTED depth, not the rolled-back one, for the escalation's verify horizon and take bar after a PBS cut
+   (A).
+2. Do not apply PBS inside the escalation ladder (D).
+3. Leave a pass that stopped by budget exhaustion classified as completed, the base behaviour (C).
+4. Apply PBS only to passes whose start gate under-estimated by a margin, rather than to every pass k >= 2.
+
+Mechanism B is what remains after 1-3.
+
+## The three amendments as prototypes (2026-12-28, after the fleet A/B; NOT adopted)
+
+The coordinator proposed amendments 1-3 above while the USER considers the fleet result, and asked for them as
+prototypes. Each is its own DEFAULT-OFF flag (env or per-job heurarm lever), each is inert unless a PBS stop was armed
+(so inert on every deck PBS does not reach and at `--budget-ms 0`), and with all three off PBS is byte-identical to its
+I16 shape (Recursion's opt-in unchanged). Adoption is the USER's call; nothing here flips a default.
+
+| flag | mechanism | what it does |
+|---|---|---|
+| `MTG_PBS_ATTEMPTED_BAR` | A | after a PBS cut of the probe's pass k, the hybrid's escalation take bar is judged at k, not the rolled-back k-1 |
+| `MTG_PBS_NO_ESCALATION` | D | no PBS stop in any ladder the hybrid runs after its probe (the escalation and the other backup searches) |
+| `MTG_PBS_EXHAUST_COMPLETES` | C | the stop is a separate pass-stop limit; a pass that never tripped it keeps its pre-PBS verdict |
+
+Code: `src/ai/PassBudgetStop.h` (the budget mechanics and amendment 1's take rule, GameState-free so they are
+unit-tested), `SearchBudget::SetPassStopLimit` / `PassStopTripped`, `TurnSolver.cpp` (`PassBudgetStop`,
+`PbsPassAborted`, `PbsBackupScope`, the hybrid's take decision). Tests: `test/unit/test_pbs_amendments.cpp` (in
+`mtg-test` and the quick `mtg-test-recursion` target).
+
+### Amendment 1: is "treat the earlier pass's win as confirmed at the attempted depth" sound? No.
+
+In `FullSearchLineHybrid` a committed line is VERIFIED when `win_turn <= T + committed - 1`: the win was reached by
+real simulation inside the searched horizon, so no leaf could have mis-rated it. After a PBS cut of pass k the held
+line is pass k-1's. Its win at turn T + k - 1 lies one turn beyond pass k-1's horizon, so it is a value-leaf ESTIMATE.
+Nothing proved it: pass k-1 did not reach that turn, and the cut pass k did not complete. Its partial line is kept
+only when the anytime rule finds a strictly better win in it. In every mechanism-A game the cut pass's partial line had
+not reached the held win at all: Elementals 34 / 37 rate T5 against a held T4, Keep Mana 31 / 48 T6 against T5, Gods 13
+T6 against T5, Prevent Damage 71 T5 = T5 but beyond the d4 horizon. Calling the held line verified at depth k would
+promote a leaf estimate to a proof. That is unsound, and it would also skip the escalation the hybrid exists to run
+on an unverified line.
+
+**The sound version, as built:** the verification state, the reported committed depth and whether the escalation runs
+all stay the last COMPLETED pass's. Only the TAKE BAR moves. The escalation's heuristic line must clear the bar at the
+attempted depth k (`Hd > k - 3`, or `take_at[k]` from the deck's table), so a budget stop can never make the shallow
+line easier to take than a completed pass would have. The bar is a calibrated comparator between two searched lines
+(value-leaf d(c) ~ heuristic d(c - 3)), not a proof, so moving it is a quality question that only measurement answers.
+The take is still guarded by the standing rule: an escalation line that PROVES a win strictly earlier than the held
+line's (inside its own horizon, or an anytime rescue) is taken even when it misses the raised bar. The amendment can
+only keep the held line where the ordinary test would have taken the escalation. It never takes a line the ordinary
+test rejects, and it never makes a line unfindable: at an unlimited budget there is no PBS cut, so it never acts.
+
+A sound refinement that was NOT built: an equal-win rescue. When the cut pass's partial line already holds the SAME win
+turn INSIDE the attempted horizon, that win is proven by simulation and could be committed at depth k. None of the 14
+slower games has that shape, so it would not move them.
+
+### Amendment 2: no PBS in the backup search's ladder
+
+`PbsBackupScope` marks the hybrid's `escalate` block and its single-pass-at-committed block. `PassBudgetStop` does
+not arm inside it, so those ladders keep the 25x overrun ceiling, as before PBS. The probe ladder and the probe's
+deferred canon-drop pass 2 (`cd_finish`) are outside the scope and are still stopped.
+
+**Spirits gi 74 is not a hybrid escalation.** The first replay (below) showed the scope above leaves Spirits unchanged.
+The trace has no `[esk]` line: W1-W4 are the SAMPLED GATE's priced lookahead, and H1 / H2 / H3 are the same
+`FullSearchLine`'s FALLBACK ladder (`p18_K = 0`, "the ordinary heuristic ladder from pass 1"). That ladder's start
+gate is credited with the lookahead's spend (`p18_credit`), so it admits pass 2 when the budget is already spent. The
+stop then cuts the pass at its start + 1 unit (H2: 8 units). So amendment 2 also skips the stop in that fallback
+ladder (`p18_credit > 0`), which is the backup ladder of that search shape. A sounder-looking alternative, NOT built:
+stop the pass at the limit plus the same credit, so the stop and the gate count the budget the same way.
+
+### Amendment 3: a pass PBS did not actually cut is completed, as before PBS
+
+The unsplit stop tightens the ordinary overrun ceiling to the budget limit. A leafless pass that ends through the
+search's own anytime test (`Exhausted() || Overrun()`, which never polls `Overrun()` once `Exhausted()` is true) at
+exactly the limit then reads `Overrun() == true` at the post-pass check and is rolled back. Base calls the same pass
+completed (Kitty 44). With the flag, the stop is armed as `SearchBudget`'s own pass-stop limit and the ordinary ceiling
+is left as armed. `OverrunQuiet()` records a TRIP only when it returns true because of the pass-stop limit alone. A pass
+with no trip executed exactly as it would have without PBS: every overrun poll answered as base's would, and every
+reader of `OverrunLimit()` saw base's ceiling. So it gets base's verdict, aborted only if the ordinary ceiling fired. A
+pass with a trip was really cut and rolls back as before. This is exact, not a tolerance on "used == limit".
+
+### (a) The 14 slower games replayed at the shipped budget
+
+Binary: `3ba383b0e8` src (Release, `MTG_PGO=0`), ONE pooled 1-thread batch of 84 jobs (14 games x 6 arms). Every arm
+is PBS generic (`MTG_PASS_BUDGET_STOP` true per job) plus the named amendment, except `base`. `*` = the game is
+byte-identical to base (digest). base and gen reproduce the fleet batch's digests in all 14 games, so the refactor
+is byte-identical with the amendments off.
+
+| game (seed 63000+gi) | base | gen | +1 | +2 | +3 | +1+2+3 | fleet mechanism |
+|---|---|---|---|---|---|---|---|
+| Gods gi 13 | 5 | 6 | 6 | 6 | 6 | 6 | A (+ escalation cut) |
+| Gods gi 17 | 6 | 7 | 7 | 7 | 7 | 7 | B |
+| Landfall Elementals gi 34 | 4 | 5 | 5 | 5 | 5 | 5 | A |
+| Landfall Elementals gi 37 | 4 | 5 | 5 | 5 | 5 | 5 | A |
+| Shadowborn Apostle gi 14 | 6 | 7 | 7 | 7 | 7 | 7 | B |
+| Keep Mana gi 31 | 5 | 6 | 6 | 6 | 6 | 6 | A |
+| Keep Mana gi 48 | 5 | 6 | 6 | 6 | 6 | 6 | A |
+| Prevent Damage gi 71 | 5 | 6 | 6 | 6 | 6 | 6 | A |
+| Maze's End gi 72 | 5 | 6 | 6 | 6 | 6 | 6 | B |
+| Kitty Equipment gi 44 | 4 | 5 | **4*** | 5 | **4*** | **4*** | C |
+| Creatureless Burn gi 51 | 7 | 8 | 8 | 8 | 8 | 8 | B |
+| Walls gi 36 | 4 | 5 | 5 | 5 | 5 | 5 | B |
+| Martyr Lifegain gi 83 | 5 | 6 | 6 | 6 | 6 | 6 | B |
+| Spirits gi 74 | 4 | 5 | 5 | **4*** | 5 | **4*** | D |
+
+**2 of 14 recover with all three amendments (Kitty 44, Spirits 74), and each recovers to the base game exactly.** The
+other 12 stay one turn slower. In 11 of them every amended arm plays the generic-PBS game byte for byte (Elementals 37
+under +1 plays a different game that also wins T5).
+
+**What the replay says about mechanism A: it was misdiagnosed. The six "A" games are mechanism B.** The amendment acts
+as designed: in Elementals gi 34 T1 the escalation's d1 line (T5) is no longer taken (`[esk] c=3 hcom=1 taken=0`,
+take_at[4] = 3). The game is still byte-identical to generic PBS: the pass-3 value line it keeps plays the same T1 as
+the escalation line, and T2's search then finds T5 either way. In Keep Mana gi 31 the deck's table makes the bar 1 at
+both d4 and d5 (`take_heuristic_at_hdepth` [1,1,1,1,1,4,6,6]), so the bar cannot move. What base had there was a
+VERIFIED d5 line, and only a completed pass 5 provides that. In Gods gi 13 generic PBS does not take the escalation at
+all (T2: hcom 2 < take_at[3] = 3). Its escalation pass 3 is cut identically with amendment 2 on (8,807 units of the
+9,000-unit fresh escalation budget), so PBS did not cut it. So in all six the held pass k-1 line is itself worse than
+pass k's. The take decision only chooses between two lines that are equally slow. A sound fix to the take decision
+cannot recover these. Only the unsound "treat it as verified" could have, by keeping a line the leaf merely estimated.
+Its realised turns are what moved, and the replay shows that a kept d(k-1) value line realises the slower turn too.
+
+Amendment 3 recovers Kitty, the case it was written for. Amendment 1 also recovers it: the leafless probe's d3
+line is not `line_constant` there, and take_at[4] rejects the d1 escalation line. With the amendments on, units against
+generic PBS are 1.0x in 10 games, 1.69x Kitty, 3.10x Walls, 1.91x Spirits and 0.60x Elementals 37.
+
+### (b) Screen: all three amendments on the 21 moved decks (FAILS the bar)
+
+Setup: ONE pooled 1-thread batch, 19:41-21:5x UTC, binary `3ba383b0e8`. It played 2,200 `all` games (PBS generic +
+amendments 1-3) over the 21 decks whose play moved in the fleet A/B, on the SAME seeds (63000+g) and per-deck n. They
+are paired with the fleet batch's base arm. To check that pairing, 220 base games (gi % 10 == 0) were re-run: **220/220
+digests equal the fleet base.** Delta = all - base win turn (unwon = 9). "gen" = the fleet's generic-PBS sum on the
+same games. Table: `logs/pbs-fleet/screen.pairs.txt`.
+
+| deck | n | all sum | gen sum | better / worse | moved | real units all / base | slower games (gi base->all) |
+|---|---|---|---|---|---|---|---|
+| Landfall Elementals | 100 | **+5** | +2 | 0 / 5 | 8 | 0.766x | 21 4->5, 34 4->5, 37 4->5, 38 5->6, 59 4->5 |
+| Keep Mana | 100 | **+5** | +2 | 0 / 5 | 6 | 0.915x | 31 5->6, 32 6->7, 48 5->6, 65 6->7, 82 7->8 |
+| Creatureless Burn | 100 | +1 | +1 | 0 / 1 | 1 | 0.964x | 51 |
+| Martyr Lifegain | 100 | +1 | +1 | 0 / 1 | 1 | 0.960x | 83 |
+| Maze's End | 100 | +1 | +1 | 0 / 1 | 1 | 0.978x | 72 |
+| Prevent Damage | 100 | +1 | +1 | 0 / 1 | 2 | 0.667x | 71 |
+| Shadowborn Apostle | 100 | +1 | +1 | 0 / 1 | 5 | 0.889x | 14 |
+| Walls | 100 | +1 | +1 | 0 / 1 | 2 | 0.953x | 36 |
+| Kitty Equipment | 100 | 0 | +1 | 0 / 0 | 0 | 1.000x | |
+| Spirits | 200 | 0 | +1 | 0 / 0 | 0 | 1.000x | |
+| Buyback, Donate, EDF, Knights, Merfolk Turns, Mill, Treefolk, Worldfire | | 0 | 0 | 0 / 0 | 7/1/1/1/3/3/1/0 | 0.815x-1.064x | |
+| Creature Giving | 100 | -1 | -2 | 1 / 0 | 2 | 1.003x | |
+| Firebreathing | 100 | -4 | -4 | 4 / 0 | 6 | 0.978x | |
+| Gods | 50 | -2 | -4 | 4 / 3 | 11 | 0.825x | 13, 17, 32 7->8 |
+| **total** | 2,200 | **+9** | **+2** | 9 / 19 | 62 | 0.903x | |
+
+**The amendments together are WORSE than generic PBS on these games: +9 net vs +2, with 8 decks net positive.**
+Kitty and Spirits become byte-identical to base, as the replay showed. But Landfall Elementals (+2 -> +5), Keep Mana
+(+2 -> +5) and Gods (-4 -> -2) get worse, with new slower games: Elementals 21 / 38 / 59, Keep Mana 32 / 65 / 82,
+Gods 32. Real units stay below base (0.903x over these decks). Stage (c) is NOT run: the screen fails "every deck
+net <= 0".
+
+Not yet attributed: which amendment makes the new Elementals / Keep Mana / Gods games slower. Both are value-leaf
+decks whose probe is cut by PBS. Amendment 1 (keeping the d(k-1) value line instead of the escalation's heuristic line)
+and amendment 2 (a longer, uncut escalation) are the suspects. A per-amendment replay of those 7 games (the `mk.py
+replay` pattern) would say which.
+
+## GT that would move
+
+Nothing lands, so no GT moves. Had the generic flip landed, the decks whose play moved here would have moved GT:
+Gods, Buyback, Landfall Elementals, Firebreathing, Keep Mana, Prevent Damage, Shadowborn Apostle, Creature Giving,
+Merfolk Turns, Mill, Walls, Creatureless Burn, Donate, Eldrazi Displacer Flicker, Kitty Equipment, Knights, Martyr
+Lifegain, Maze's End, Spirits, Treefolk, Worldfire (21 decks, on these seeds; other decks could move on other seeds).
+
+## Apparatus
+
+Binary, manifests and logs are in `build/scratch/claude/pbs-fleet/` (build volume): `mkfleet.py`, `fleet.manifest.json`,
+`fleet.out`, `pairs.py`, `mkd8.py`, `d8.manifest.json`, `d8.out`, and the single-game traces in `tr/`. Summaries are in
+the worktree's `logs/pbs-fleet/` (gitignored): `fleet.pairs.txt`, `d8.out`, `slower_first_divergence.txt`, and
+`traces/*.search.txt`. Note: the binary reads `heuristic_defaults.env` from its baked source path (the recursion
+worktree); that file is byte-identical to `f24541919`'s.
+
+## Fresh-seed quality noise check (2026-12-29, Codex)
+
+The USER asked whether the small per-deck losses in the fleet A/B were mostly noise. A new, disjoint seed range
+(74000 onward) ran generic PBS (amendments OFF) against base on the same frozen fleet binary and shipped settings,
+in one pooled 10,800-job/5,400-pair batch. The 10 fleet decks with positive mean and three gainers were preselected;
+the original sample's sign is therefore biased upward. `scripts/pbs_noise_check.py report` computes paired turn
+differences, standard errors, and real unit ratios. All 10,800 jobs completed `rc=0` after the host reboot using
+per-game `--resume`. Results: `build/scratch/claude/pbs-noise/{fresh.out,report.txt}`.
+
+| deck | original n, mean +/- SE | fresh n, mean +/- SE | pooled n, mean +/- SE | fresh real units/base |
+|---|---:|---:|---:|---:|
+| Landfall Elementals | 100, +.0200 +/- .0141 | 400, +.0150 +/- .0079 | 500, +.0160 +/- .0069 | .731x |
+| Keep Mana | 100, +.0200 +/- .0141 | 400, +.0050 +/- .0071 | 500, +.0080 +/- .0063 | .825x |
+| Creatureless Burn | 100, +.0100 +/- .0100 | 400, .0000 +/- .0000 | 500, +.0020 +/- .0020 | .951x |
+| Kitty Equipment | 100, +.0100 +/- .0100 | 400, .0000 +/- .0000 | 500, +.0020 +/- .0020 | .987x |
+| Martyr Lifegain | 100, +.0100 +/- .0100 | 400, .0000 +/- .0000 | 500, +.0020 +/- .0020 | .926x |
+| Maze's End | 100, +.0100 +/- .0100 | 400, .0000 +/- .0035 | 500, +.0020 +/- .0035 | .913x |
+| Prevent Damage | 100, +.0100 +/- .0100 | 400, .0000 +/- .0061 | 500, +.0020 +/- .0053 | .635x |
+| Shadowborn Apostle | 100, +.0100 +/- .0100 | 400, .0000 +/- .0000 | 500, +.0020 +/- .0020 | .892x |
+| Spirits | 200, +.0050 +/- .0050 | 800, +.0063 +/- .0028 | 1,000, +.0060 +/- .0024 | .802x |
+| Walls | 100, +.0100 +/- .0100 | 400, +.0050 +/- .0035 | 500, +.0060 +/- .0035 | .930x |
+| Gods | 50, -.0800 +/- .0629 | 200, -.0350 +/- .0296 | 250, -.0440 +/- .0267 | .631x |
+| Firebreathing | 100, -.0400 +/- .0197 | 400, -.0250 +/- .0078 | 500, -.0280 +/- .0074 | .991x |
+| Creature Giving | 100, -.0200 +/- .0141 | 400, -.0075 +/- .0043 | 500, -.0100 +/- .0045 | .998x |
+
+Six of the ten originally positive decks have a fresh mean of exactly zero; Keep Mana and Walls shrink toward zero.
+Elementals and Spirits keep positive fresh means. Their fresh effects are about 1.9 and 2.2 paired SE from zero,
+respectively; with 13 preselected decks tested, this is a signal rather than a definitive claim that either deck's
+true mean is positive. The pooled means include the sign-selected original seeds and should not be treated as an
+independent confirmatory test. Firebreathing's fresh gain remains clear; Gods is noisy.
+
+All **30** fresh slower games were rerun at `--depth 8 --budget-ms 0` on the same binary, and all 30 recovered to at
+least the base turn. The 14 Gods/Elementals cases were run before the reboot; the remaining 16 completed afterward.
+The verified combined results are `build/scratch/claude/pbs-noise/{recovery_all.out,recovery_report.txt}`. Recovery
+supports a finite-budget search-quality tradeoff, not a missing legal line. It does not erase the shipped-budget
+losses.
+
+To resolve the two positive fresh signals, a further **1,600 paired seeds per deck**, 81000..82599, are running for
+Elementals and Spirits only (`build/scratch/claude/pbs-noise/{followup.json,followup.out,followup.DONE}`). This range
+is disjoint from both earlier samples. Read that result before a final noise verdict. Generic PBS remains OFF;
+Recursion's opt-in is unchanged.
+
+### Independent follow-up, Elementals checkpoint (2026-12-29)
+The new Elementals 1,600-pair arm has completed: generic PBS is **+0.029375
+turns/game**, paired SE **0.005141**, with **58 slower and 11 faster** games;
+real play units are **0.809x** base. This is an independent, disjoint sample
+and a persistent shipped-budget quality regression, not a plausible chance
+fluctuation of the original small positive result. Its 58 slower games are
+queued for d8 b0 recovery. The Spirits 1,600-pair follow-up is still in
+progress; it was temporarily paused while the Grozoth cost probe uses its
+core and is set to resume automatically on that probe's completion. The
+generic switch stays OFF pending the complete two-deck report.
+
+The 58 independent Elementals slower games completed d8 b0 recovery
+(`elementals_followup_recovery.DONE=rc=0`): **58/58** recover to at least the
+base turn. The play regression is therefore a finite-budget search tradeoff,
+not a missing unlimited line. The original +0.029375 turn/game effect and
+0.809x real work ratio remain the shipped-setting result. Spirits resumed on
+core21 after the Grozoth unit build was paused for host memory headroom; its
+independent block and slower-game recovery are still open. Generic PBS remains
+OFF, with Recursion's existing opt-in unchanged.
+
+### Independent follow-up complete: the two losses persist (2026-12-29)
+
+The predeclared disjoint 1,600-pair follow-up completed for both decks
+(`followup.DONE=rc=0`). `followup_report.py report` gives the paired estimates
+below. The intervals use a 2.2414 SE cutoff for the two preselected decks
+(97.5% individual intervals, Bonferroni family coverage at least 95%).
+
+| deck | independent pairs | generic minus base turns/game | adjusted interval | slower / faster | real units ratio | CPU ratio |
+|---|---:|---:|---:|---:|---:|---:|
+| Landfall Elementals | 1,600 | +0.029375 | [+0.01785, +0.04090] | 58 / 11 | 0.809x | 0.710x |
+| Spirits | 1,600 | +0.003750 | [+0.00032, +0.00718] | 6 / 0 | 0.785x | 0.793x |
+
+The CPU ratios come from the completed per-game `cpu` field, paired on the
+same 1,600 seeds. The Spirits wall-clock ratio is distorted by external host
+contention and is not used for this budget tradeoff.
+
+The Spirits result is small, but its independent interval remains above zero;
+the earlier positive result is not explained by selection noise alone. The
+same conclusion is much stronger for Elementals. Both save real search work
+while making shipped-budget play slower. All **58/58** Elementals and **6/6**
+Spirits slower follow-up games recovered to at least their base turn at d8 b0
+(`elementals_followup_recovery.DONE=rc=0`,
+`spirits_followup_recovery.DONE=rc=0`). Thus the loss is finite-budget
+search quality, not a missing unlimited line. The predeclared follow-up and
+recovery artifacts are under `build/scratch/claude/pbs-noise/`.
+
+**Decision:** keep generic PBS OFF. Recursion's existing opt-in is a separate
+deck-specific decision and remains unchanged. The fresh Firebreathing gain
+does not justify a global switch that harms these two decks.
+
+### 22 ms reinvestment: Walls (2026-12-29)
+
+The same-seed 800-pair Walls check (`build/scratch/codex/pbs-budget/threshold22.DONE=rc=0`)
+compares the shipped 20 ms search, generic PBS at 20 ms, and generic PBS at
+22 ms on seeds 85000..85799. The 20 ms PBS arm loses **+0.0050 turns/game**
+(paired SE 0.002495; four slower games), with **0.9344x real play units** and
+**0.9099x CPU**. At 22 ms the loss shrinks to **+0.0025 turns/game**
+(SE 0.001767; two slower games), but real units rise to **0.9938x** base.
+Measured CPU is 0.8996x and wall is 0.9103x; the CPU gain relative to the
+20 ms arm despite more deterministic work shows why these host timings are
+not a sound basis for a global rebaseline. The remaining quality loss is below
+the proposed 0.005 cutoff, but a 0.6% unit saving leaves little reason to
+enable this for Walls. Both slower 22 ms games (indices 106 and 254) are a
+subset of the 20 ms arm's slower games and recovered their T4 base turns in
+the existing depth-8 unlimited-budget check (`threshold20_recovery.DONE=rc=0`).
+Generic PBS remains OFF.
+
+### Independent Spirits 22 ms check (2026-12-29)
+
+The held-out manifest (`build/scratch/codex/pbs-budget/spirits22_heldout.json`)
+finished **1,600 new exact pairs** at seeds 90000..91599. Its 3,200 one-game
+rows have complete, unique indices (`spirits22_heldout.DONE=rc=0`). PBS at
+22 ms is **+0.001250 turns/game** versus the 20 ms base (paired SE 0.000884;
+two slower games, none faster), using **0.8219x real play units** and
+**0.8112x CPU**. This corroborates the earlier same-seed 1,600-pair 22 ms
+pilot (+0.002500, SE 0.001530; 0.8102x units). Pooling the two disjoint
+blocks gives **+0.001875 turns/game** (SE 0.000883; 95% interval
+[+0.00014, +0.00361]), **0.8160x real units** and **0.7812x CPU** over
+3,200 pairs. The upper interval bound is below the USER's proposed 0.005
+warning cutoff, while deterministic work falls about 18%. The point
+estimate still favors the base on quality, so this is a measurable tradeoff,
+not a quality-neutral change. The same-seed 25 ms pilot nearly eliminated
+CPU savings, and Elementals at 22 ms still lost +0.023750 turns/game. These
+results do not support a common 22 ms rebaseline; generic PBS remains OFF.
+Both slower games in the new held-out block (indices 341 and 823, T4 to T5)
+recovered to their base T4 at depth 8 with unlimited budget
+(`spirits22_heldout_recovery.DONE=rc=0`). The loss is finite-budget search
+allocation, consistent with the prior Spirits recovery.

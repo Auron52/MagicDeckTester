@@ -1,0 +1,38 @@
+{
+  "deck": "decks/Recursion/Recursion.cod",
+  "turn": 4,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 6,
+  "library_filler": "Mountain",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 0,
+  "max_turns": 8,
+  "lands_played_this_turn": 1,
+  "_comment": "Recursion I10 (MTG_BP_GY_FLASHBACK; the USER's breakpoint rule 2026-09-19: 'It is exactly when there are NEW OPTIONS TO CONSIDER'). Firestorm X=2 (opponent + us; the count prune's |F| pitches Conflagrate + Squee), opponent 6 -> 4, then flash Conflagrate back discarding the 4 Mountains (X=4): the only T4 kill. The plan-start PENDING flashback (CollectActions' discard-X post-pass) sizes its lethal X against the pre-Firestorm life (6 discards, unpayable after the pitch), so before the fix the kill was found only through a full main 2 (MTG_RECURSION_M2_KROVIKAN=0) -- the USER's 'main 2 as a crutch' (Q28) -- and read T5 at d3 b0 under the USER's main-2 rule. Site 9 now opens when the flashback becomes castable and the continuation offers the post-cast lethal X.",
+  "battlefield": [
+    {
+      "name": "Mountain"
+    },
+    {
+      "name": "Mountain"
+    },
+    {
+      "name": "Mountain"
+    },
+    {
+      "name": "Mountain"
+    }
+  ],
+  "hand": [
+    "Firestorm",
+    "Conflagrate",
+    "Squee, Goblin Nabob",
+    "Mountain",
+    "Mountain",
+    "Mountain",
+    "Mountain"
+  ],
+  "expect_win_turn": 4
+}

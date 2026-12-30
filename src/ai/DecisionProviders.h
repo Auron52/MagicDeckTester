@@ -235,6 +235,23 @@ enum class UnprunedGate
                       // (Migloz's destroy reuses CounterDestroy: the same route, the same "own targets" restore.)
     Proliferate,      // Bloated Contaminator: the combat-damage proliferate's full searched SUBSET menu restored instead of
                       // DecisionProvider::ProliferateCollapse's one-option dominance collapse (Beasts G, 2026-11-22)
+    ChannelerOpp,     // Aether Channeler (Flicker int#4): the bounce mode's OPPONENT targets restored to the searched
+                      // option list (EtbChooseOneOptions' provisional drop of the passive opponent's permanents)
+    ChannelerBounce,  // Aether Channeler (Flicker int#4d): the whole BOUNCE mode restored to the searched option list (USER
+                      // ruling 2026-12-18: the search tests only Draw and Bird; the human viewer always offers all three)
+    VenserEmblem,     // Venser, the Sojourner's -8 emblem offered to the search (DecisionProvider::OffersVenserEmblem's
+                      // goldfish prune; USER ruling 2026-12-19, Flicker item 28)
+    VenserTiming,     // Venser, the Sojourner's +2 TIMING rule (DecisionProvider::VenserPlus2PostCombat, Flicker item 17):
+                      // every +2 target offered BOTH precombat and post-combat (the rule's A/B arm and completeness backstop)
+    BlinkFungible,    // Flicker perf 3 (USER 2026-12-19): the end-step blink's FUNGIBLE identity fold (CardDefinition::
+                      // blink_fungible_sig: Wall of Blossoms == Wall of Omens) restored to the name/MV/PT class key
+    BlinkOrder,       // Flicker perf 3 (USER 2026-12-19): the end-step blink MULTISET fold (interchangeable triggers take
+                      // their classes in one canonical order) restored to every ordered sequence
+    FlickerTier,      // Flicker perf 3 (USER 2026-12-19): the flicker-target TIER prune (DecisionProvider::
+                      // FlickerTargetTier: low-value Reflector Mage / Birds, worst Soulherder) restored to every target
+    ChannelerBird,    // Flicker perf 8 (USER 2026-12-18 / 12-19): Aether Channeler's Bird mode at the end step offered even
+                      // when it cannot move the visible clock (DecisionProvider::EtbChooseTokenAdmits), and the Channeler
+                      // end-step blink target it drops restored
     _Count
 };
 // The gate masks are a std::bitset (widened from a uint64_t on 2026-11-21, Beasts E: OilGrant was the 65th gate).
@@ -246,6 +263,9 @@ static_assert(static_cast<int>(UnprunedGate::_Count) <= kUnprunedGateBits, "Unpr
 // else MTG_UNPRUNE=<list> opens the named subset. Same human-play suppression as the no-arg
 // form. Default (neither env) => false.
 bool DecisionUnpruned(UnprunedGate g);
+// MTG_FLICKER_LOCK_CARVE (DEFAULT ON; =0 off): the free-turn LOCK carve-out of the flicker-target tier prune and of
+// Aether Channeler's bounce restriction (USER 2026-12-19; DecisionProvider::FlickerTargetTier).
+bool FlickerLockCarveOn();
 
 // DecisionProvider::OpponentDrawCandidates' default body with its two process-static reads (MTG_UNPRUNE
 // and HumanPlayActive) passed in, so a unit test can pin every branch. See the virtual's comment.
@@ -4821,6 +4841,12 @@ public:
     // restricted to the USER's short list (Hydra / Brushfire / Soulstoke / Smokebraider by their conditions)
     // and searched over it; MTG_UNPRUNE=tutor and human play keep every legal Elemental.
     std::vector<std::string> TutorCandidates(const GameState& s, int controller, const CardParams& pp) const override;
+    // FULMINATOR MAGE (USER 2026-12-24: "I would just prune that in Landfall Elementals. It has no ability to lock the
+    // opponent."): the self-sacrifice destroy against an OPPONENT's nonbasic land (admitted by SelfSacOutletUseful
+    // since the Last Stand group-E fix) is not an option in autonomous play -- this list has no free-turn lock, so
+    // the activation only trades a 2/2 for one opponent land. MTG_LFE_PRUNE_FULMINATOR_DESTROY (DEFAULT ON); human
+    // play and MTG_UNPRUNED keep it. Restores the list's pre-group-E play.
+    bool SelfSacDestroyOpponentOffered(const GameState& s, const CardParams& outlet) const override;
 };
 
 // RED ELEMENTALS (mono-red hasty one-shot Elementals re-bought from the graveyard: Spark / Hellspark /
@@ -5266,6 +5292,346 @@ public:
     // USER, whose call discard buckets remain. =0 -> the generic max-MV ranking.
     std::vector<int> CleanupDiscardCandidates(
         const GameState& s, const std::vector<std::string>* required_pieces) const override;
+};
+
+// LAST STAND (five-colour Last Stand / land-type grants; onboarding 2026-12-24, docs/design/analysis-Last Stand.md).
+// Its own provider per the always-own-a-provider rule. Signature: Last Stand's per_land_type_damage_target_creature_
+// subtype (the creature-target clause), carried by no other card, so it routes FIRST. A DeckProvider derivation, so
+// every hook it does not override inherits Generic byte-for-byte. USER rulings it carries (autonomous play only;
+// human play keeps every legal option):
+//   * MAIN 2 ONLY (USER 2026-12-24: "do not use the first main"): PlaysOnlySecondMain -> ProviderMain2Only; the land
+//     drop moves to main 2 as well (Main1LandDropFolded). The deck plays the post-combat main always
+//     (GoldFishRunner::DeckUsesSecondMain: Last Stand's creature target, the Indrik shape).
+//   * Ignis Scientia / Farseek always take the land (USER: "Yes, you always take the land"): EtbDigCandidates RANKS
+//     the land matches (most basic land types first) -- an ORDER of the searched ETB-dig axis, never a prune.
+// RECURSION (decks/Recursion, 2026-12-25): Squee / Krovikan Horror / Master of Death graveyard recursion feeding
+// hand-size burn (Fateful Showdown, Conflagrate, Firestorm). Its OWN provider from day one (the misroute class: the
+// fetchlands' fetch_land_types would route it to AntiLifegainProvider, Krovikan's sac_creature_outlet to
+// GoblinsProvider). Generic behaviour -- nothing about this deck has been measured -- and ONLY sound default-ON folds
+// (today none beyond the engine's own: the per-victim / lethal-ping fan and the order key live in the engine).
+// SIGNATURE (DetectDecisionProvider's `recursion`): params carried by no other card in cards.json, OR-ed across the
+// three recursion creatures -- Krovikan Horror's endstep_return_self_gy_if_creature_above and Squee / Master of
+// Death's upkeep_return_self_gy_to_hand. I2 adds Firestorm / Fateful Showdown / Conflagrate's params when they land.
+// Routed at the TOP of the chain (it must beat `goblin` and `anti`; the signature is carried by no other deck).
+class RecursionProvider : public DeckProvider
+{
+public:
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed,
+               "NOT ASSESSED (Stage 4a owes it): hand-size burn (Showdown, Conflagrate X, Firestorm X) and Krovikan pings "
+               "are reach a turn-scoped certificate must count." }; }
+    const char* Name() const override { return "Recursion"; }
+    // THE PLAN-LIST PRICE (Recursion I3; the Shades shape, DecisionProvider::PlanListPricePer): one unit per FOUR
+    // materialised plans, and the cast-discard package axis bills its variants at the same rate, so a package fan
+    // that would outgrow the decision budget turns it Exhausted() while it is built and the rest of the fan waits for
+    // a larger budget. A RE-PRICING only: inert at an unlimited budget (MTG_RECURSION_PLAN_PRICE=0 bills nothing;
+    // MTG_RECURSION_PLAN_PRICE_PER overrides the rate).
+    int PlanListPricePer() const override;
+    // THE LAND-OPTION WAVE (Recursion I12, DecisionProvider::LandOptionWave; MTG_LAND_OPTION_WAVE, heurarm, DEFAULT ON):
+    // with the decision budget spent, a list keeps the first two land representatives and the deferred drop.
+    bool LandOptionWave() const override;
+    // THE PASS BUDGET STOP (Recursion I16, DecisionProvider::PassBudgetStopOptIn; MTG_PASS_BUDGET_STOP unset -> ON here):
+    // a deeper ladder pass stops at the spent budget and the decision keeps the last completed pass.
+    bool PassBudgetStopOptIn() const override;
+    // Collective Defiance's 4 damage on an OPPONENT creature: NOT offered. SOUND (dominance) for this list: the goldfish
+    // opponent's creatures never attack or block, and nothing in the 60 reads an opponent creature's damage, death or
+    // graveyard, so {4 to an opponent creature} adds nothing to any mode set but {1} of escalate, and alone it is
+    // dominated by {3 to the opponent} at the same cost. MTG_RECURSION_DEFIANCE_OPP_CREATURE=1 offers them.
+    bool OffersOpponentCreatureDamageTarget(const GameState& s) const override;
+    // Firestorm's target sets (Recursion I7, MTG_RECURSION_FS_OPP_FREE, DEFAULT ON; =0 the unfolded sets): the same
+    // dominance argument as above -- an opponent creature is a free target slot, so "you" is a target only once every
+    // opponent creature is already one. SOUND (dominance), autonomous play only.
+    bool OpponentCreatureTargetsInert(const GameState& s) const override;
+
+    // ---- THE USER's RECURSION RULES (2026-12-25; ledger "Discard buckets + cast prune (USER rulings 2026-12-25)"
+    // and the I5 section). Autonomous play only (human play and MTG_UNPRUNED keep every option); each behind its own
+    // EnvOn lever with a heurarm slot, DEFAULT ON (USER-directed). Mechanisms keyed on card params, scoped by this
+    // provider.
+    // (1) THE DISCARD BUCKETS (MTG_RECURSION_DISCARD_BUCKETS): WHICH cards every discard throws away -- cleanup,
+    //     Faithless Looting, Cathartic Reunion, Firestorm X, Conflagrate flashback X, Cavalier's ETB -- is the ONE
+    //     bucket answer (RecursionDiscardPick in DecisionProviders.cpp: tier F, tier L with the RARE Krovikan save,
+    //     keep buckets K1-K6, lethal promotion), placed in the bucket graveyard order (Krovikan at the bottom, Squee
+    //     directly above, Master if no Squee). HOW MANY stays searched.
+    bool DiscardBucketPick(const GameState& s, int controller, int n, const std::vector<int>& excluded,
+                           const std::vector<std::string>& must, std::vector<int>& bottom_first) const override;
+    std::vector<int> CleanupDiscardCandidates(const GameState& s, const std::vector<std::string>* required_pieces) const override;
+    std::vector<int> CleanupDiscardShedOrder(const GameState& s, const std::vector<std::string>* required_pieces) const override;
+    std::vector<int> GraveyardArrangement(const GameState& s, const std::vector<Card>& gy, std::size_t start) const override;
+    bool PutBackSingleCandidate(const GameState& s) const override;   // Faithless Looting: the bucket answer only
+    // (2) BURIED ALIVE (MTG_RECURSION_ENTOMB_RESTRICT): the ONE balanced, all-return package.
+    bool EntombPick(const GameState& s, int controller, int max_count, std::vector<std::string>& bottom_first) const override;
+    // (3) CONFLAGRATE's FLASHBACK X WAVES (MTG_RECURSION_CONFLAG_WAVES): a re-pricing, complete at an unlimited budget.
+    bool FlashbackDiscardXWaves(const GameState& s) const override;
+    // (7) ALWAYS RETURN (MTG_RECURSION_ALWAYS_RETURN, Recursion I9, USER 2026-12-26): Master / Krovikan / Squee always
+    //     come back when legal; Master not at life 1 (the USER's only guard). Supersedes MTG_RECURSION_RETURN_WAVE.
+    bool AlwaysTakesSelfRecursionReturns(const GameState& s) const override;
+    // (8) THE GRAVEYARD ORDER RULE (MTG_RECURSION_GY_ORDER_RULE, USER 2026-12-26 Q24, DEFAULT ON): every simultaneous
+    //     batch in our graveyard takes the USER's arrangement (GraveyardArrangement); no order site is searched.
+    bool GraveyardOrderByRule(const GameState& s) const override;
+    // (6) THE DISCARD COUNT PRUNE (MTG_RECURSION_COUNT_PRUNE, Recursion I7, USER 2026-12-25, revision 2): free = |F|,
+    //     pitch = |F u L|.
+    bool DiscardCountPrune(const GameState& s, int controller, const std::vector<int>& excluded, int& free_n,
+                           int& pitch_n, int& self_floor) const override;
+    // (4) THE CAST PRUNE (MTG_RECURSION_CAST_PRUNE): Squee / Master / Krovikan only in the finishing situation.
+    bool RestrictsCollectedActions() const override;
+    bool CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const override;
+    // (5) MAIN 2 = LETHAL KROVIKAN SACRIFICES ONLY (MTG_RECURSION_M2_KROVIKAN): the deck no longer plays a full second
+    //     main (GoldFishRunner::DeckUsesSecondMain skips its Krovikan clause for this provider); the restricted
+    //     post-combat main opens only when an over-estimating bound says the sacrifices can kill this turn.
+    bool RestrictedSecondMainLive(const GameState& s) const override;
+    bool MayOpenRestrictedSecondMain() const override;
+    bool RestrictedSecondMainAdmits(const GameState& s, const Action& a) const override;
+};
+// Recursion lever readers (env + heurarm slot; see RecursionProvider above). Shared with GoldFishRunner.
+bool RecursionDiscardBucketsOn();
+bool RecursionEntombRestrictOn();
+bool RecursionConflagWavesOn();
+bool RecursionCastPruneOn();
+bool RecursionM2KrovikanOn();
+bool RecursionCastPruneAnyLifeOn();
+bool RecursionFsOppFreeOn();
+bool RecursionCountPruneOn();
+bool RecursionAlwaysReturnOn();
+bool RecursionGyOrderRuleOn();
+
+// GROZOTH (decks/Grozoth, 2026-12-25; docs/design/analysis-Grozoth.md, integrator G3). Amulet of Vigor + bounce lands +
+// extra land drops ramping into Tooth and Nail, Grozoth's mana-value-9 search, Myojin of Life's Web and the nine-drop
+// bodies. Its OWN provider (the misroute class: the fetchlands' fetch_land_types routed it to AntiLifegainProvider, whose
+// fetch / tutor / discard hooks hunt lifegain enablers). A DeckProvider derivation, so every hook it does not override
+// inherits Generic byte-for-byte.
+// SIGNATURE (DetectDecisionProvider's `grozoth`): params carried by no other card in cards.json -- Grozoth's
+// tutor_exact_mv / self_lose_defender_cost, OR two of {Myojin's divinity put, Mana Reflection's tap_mana_doubler,
+// Nullstone Gargoyle's counter_first_noncreature_spell_each_turn, Ancient Stirrings' dig_take_colorless} -- so a
+// deck-screening swap that drops Grozoth keeps the route, and one stray Gargoyle in another list does not take it.
+// Never keyed on Amulet (Maze's End), Exploration / Fastbond, Tooth and Nail (Jumbo Cactuar), Terastodon, a Karoo,
+// Gemstone Mine, Sol Ring or the fetches. Routed at the TOP of the chain (the signature is carried by no other deck).
+// What it holds (autonomous play only; human play keeps every legal option):
+//   * the CERTIFICATE (ProvenWinlessThisTurn, a proof);
+//   * Grozoth's ETB pick (TutorHandPut, USER Q3: the full count);
+//   * the fetch policy (USER Q7: one target, hand-aware; no hold);
+//   * SOUND folds, each default ON behind its own lever with a heurarm slot: Tooth and Nail's put/entwine dominance
+//     (MTG_GROZOTH_TN_FOLD) plus the USER's Q5 body fold on its library picks (MTG_POWER_ONLY_BODY_FOLD); the
+//     land-entry commutation class (MTG_GROZOTH_LAND_ORDER, read by the adopted MTG_FOLD_LAND_ORDER_SEEN dedup); a
+//     second Azusa (MTG_GROZOTH_REDUNDANT_LEGEND); the two interchangeable fetches (MTG_GROZOTH_FETCH_FOLD).
+class GrozothProvider : public DeckProvider
+{
+public:
+    CertStance Certificate() const override
+    { return { CertState::Implemented, "ProvenWinlessThisTurn is overridden below (combat-only reach: the power of our "
+                                       "creatures that are not summoning-sick < the opponent's life; audited card pool)" }; }
+    const char* Name() const override { return "Grozoth"; }
+    // THE CERTIFICATE. This list has no haste, no noncombat damage, no pump, no counters on creatures, no poison and no
+    // mill, and nothing untaps or animates a creature: the only way to lower the opponent's life this turn is combat by a
+    // creature that was under our control since the turn began. So the summed power of our non-summoning-sick creatures
+    // (every one counted, tapped, defender or not -- Grozoth's {4} is ignored, an over-estimate) bounds the turn's reach;
+    // proof iff that sum < the opponent's life. Guarded on an AUDITED pool: every card we hold, control, or can reach
+    // (hand, library, graveyard, sideboard, staged, suspended) is one of the 26 names of this list, and every
+    // definition-less permanent of ours is a vanilla token (Terastodon's Elephants; summoning-sick when they arrive this
+    // turn). An edited list gets no proof until it is reviewed. MTG_GROZOTH_WINLESS_CERT=0 disables (default ON).
+    bool ProvenWinlessThisTurn(const GameState& s, int controller) const override;
+    // THE KILL-ONLY TURN CERTIFICATE FOLD (G4; DecisionProvider::KillOnlyCertFold): a rollout's kill-only turn that the
+    // certificate above proves winless returns its no-win at once (identity). MTG_GROZOTH_KO_CERT_FOLD=0 plays the turn
+    // out (default ON; heurarm GROZOTH_KO_CERT_FOLD).
+    bool KillOnlyCertFold() const override;
+    // THE CERTIFIED-FLOOR WAVE SKIP (G4; DecisionProvider::CertFloorWaveFold): a certified node whose best already wins
+    // by turn + 1 walks no strictly-better-only wave (identity). MTG_GROZOTH_WAVE_FLOOR_FOLD=0 walks them (default ON;
+    // heurarm GROZOTH_WAVE_FLOOR_FOLD).
+    bool CertFloorWaveFold() const override;
+    // THE POST-COMBAT AND HORIZON VOUCHES (G4; the state-aware forms, DecisionProvider::PostCombatCannotKillHere etc.).
+    // Checked card by card against the 26-name pool (GrozothKnownCard): nothing after combat deals damage, drains, makes a
+    // player lose life, poisons, mills or wins (Apex Altisaur fights only a creature we do not control; Terastodon
+    // destroys noncreature permanents; Myojin and Tooth and Nail put creatures, which are summoning-sick; no extra
+    // combat), and nothing grants haste or pumps. So with an AUDITED pool (GrozothPoolAudited at `s`): no post-combat
+    // kill (MTG_KO_M2_NO_REACH, MTG_FSL_EDGE_NO_REACH), and on the horizon turn no post-combat plan moves the life-only
+    // grade (MTG_HORIZON_M2_NO_REACH). The horizon MAIN 1 vouch (MTG_HORIZON_M1_NO_REACH) holds when, in addition, no
+    // creature of ours that can attack this turn has Grozoth's "{4}: loses defender" -- the one pre-combat action in the
+    // pool that adds damage; every other main-1 action only adds summoning-sick bodies. MTG_GROZOTH_POSTCOMBAT_INERT=0
+    // withdraws all three (default ON; heurarm GROZOTH_POSTCOMBAT_INERT). Off in human play and under MTG_UNPRUNED.
+    bool PostCombatCannotKillHere(const GameState& s) const override;
+    bool HorizonM2GradeInertHere(const GameState& s) const override { return PostCombatCannotKillHere(s); }
+    bool HorizonM1GradeInertHere(const GameState& s) const override;
+    // Grozoth's "search your library for any number of cards that have mana value 9" (USER Q3: the full count). Every
+    // legal copy, in library order -- the base list at its uncapped count, stated here as this deck's policy.
+    bool ImplementsRequiredHeuristic(RequiredHeuristic h) const override { return h == RequiredHeuristic::TutorHandPut; }
+    std::vector<std::string> TutorHandPutList(const GameState& s, int controller, const CardParams& pp,
+                                              int max_puts) const override;
+    // THE FETCH POLICY (USER Q7 default: width 1, hand-aware; Stage 1 fetch-hold review: no state earns the hold, so
+    // ConsiderFetchHold stays the base false). Targets in this library: Breeding Pool, Temple Garden, Forest.
+    // Order: (1) a colour the hand demands more of than our sources make (U: Grozoth UUU / transmute UU / Trinket Mage;
+    // W: Iona / Blazing Archon WWW), the larger deficit first; (2) with Fastbond out, no untapper, and no colour
+    // deficit, the Forest (it enters untapped for free; a shock costs 2 life or a tapped land); (3) Breeding Pool, then
+    // Temple Garden, then the Forest (U is the deck's second colour); (4) name. The battlefield-fetch picks read the
+    // same list (LandSearchFetchPickOrder / Width). One target searched: FetchTopPickOnly.
+    std::vector<std::string> FetchCandidates(const GameState& s, int controller, const CardParams& fetch_pp) const override;
+    std::vector<std::string> FetchSearchCandidates(const GameState&, int, const CardParams&,
+                                                   const std::vector<std::string>& ranked) const override
+    { return FetchTopPickOnly(ranked); }
+    void LandSearchFetchPickOrder(const GameState& s, int controller, int count, int to_hand, bool basic_only,
+                                  bool share_land_type, std::uint16_t subtype, std::uint16_t subtype_alt,
+                                  std::vector<std::vector<std::string>>& picks) const override;
+    int  LandSearchFetchPickWidth(const GameState& s, int controller, int count, int to_hand, bool basic_only,
+                                  bool share_land_type, std::uint16_t subtype, std::uint16_t subtype_alt,
+                                  const std::vector<std::vector<std::string>>& picks) const override;
+    bool LandSearchPickOrderKey(const GameState& s, int controller, std::uint64_t& key) const override;
+    // TOOTH AND NAIL (MTG_GROZOTH_TN_FOLD, default ON; heurarm GROZOTH_TN_FOLD). Two SOUND dominance folds on the
+    // searched (mode, library pair, put pair) tuple:
+    //   F1  entwined with nothing put == the search mode alone plus {2}: dropped (that tuple is enumerated).
+    //   F4  a put set smaller than two while an UNCONTESTED creature card is available (hand, or found by the entwined
+    //       search) and not put: dropped -- the tuple that also puts it is enumerated. A put body is a free body; a held
+    //       one's only uses here are to be cast (the put gives the same ETB for nothing), Grozoth's transmute (its ETB
+    //       takes every MV-9 card, the transmute one) or a later put. CONTESTED (searched in/out): PutFromHandContested
+    //       (Nullstone Gargoyle, Myojin's cast-only counter, ...), Terastodon (its ETB K is the USER's projection, not
+    //       searched on a put), a legend we control or already put, and any card outside the audited list.
+    //   plus the USER's Q5 fold (MTG_POWER_ONLY_BODY_FOLD): a library pick of an ability-less body is dropped while a
+    //   body that dominates it (PowerOnlyBodyDominatedBy: no less power, no harder to cast) has an unpicked library copy
+    //   -- the substituted tuple is enumerated; only which body stays in the library differs.
+    // Entwine and every mode stay searched. Human play and MTG_UNPRUNED=Tutor bypass the hook (TurnSolver).
+    bool ToothAndNailCandidateOk(const GameState& s, int controller, int mode, const std::vector<std::string>& lib,
+                                 const std::vector<std::string>& put) const override;
+    // F3 THE LAND-ENTRY COMMUTATION CLASS (C 6.3; MTG_GROZOTH_LAND_ORDER, default ON; heurarm GROZOTH_LAND_ORDER). Read
+    // by the adopted first-reached dedup (MTG_FOLD_LAND_ORDER_SEEN, TurnSolver SeenKey) -- an identity on post-apply
+    // states equal up to the positions of same-class lands. Class 0: the Forest and Gemstone Mine (enter untapped, no
+    // choice, no trigger), and a shock under EXACTLY one untapper (the autonomous decline is fixed, Amulet untaps it,
+    // nothing floats). -1 (order-sensitive): a Karoo, a fetch, a shock with a live pay choice (no untapper), a shock
+    // under two or more untappers (its extra untaps float a CHOSEN colour), and any land outside the audited list.
+    int LandEntryOrderClass(const GameState& s, int controller, const CardDefinition& def) const override;
+    // F6 EQUIVALENT FETCHES (MTG_GROZOTH_FETCH_FOLD, default ON; heurarm GROZOTH_FETCH_FOLD). Two fetchlands with the same
+    // costs whose findable sets agree on EVERY land card in our library are the same land forever (nothing here puts a
+    // card into the library), so with both in hand only the name-first is offered as the drop. Windswept Heath and
+    // Wooded Foothills in this library (every target is a Forest). Identity fold.
+    bool LandPlayOffered(const GameState& s, int controller, const CardDefinition& def) const override;
+    // F5 THE REDUNDANT SECOND AZUSA (MTG_GROZOTH_REDUNDANT_LEGEND, default ON; heurarm GROZOTH_REDUNDANT_LEGEND). Azusa,
+    // Lost but Seeking is a vanilla body plus a static (two extra land drops); a second copy dies to the legend rule
+    // and the drops stay two. In the audited pool nothing watches a creature cast (Nullstone counts noncreature
+    // spells), an entry, a death or the graveyard, and nothing rewards mana spent or a smaller hand, so not casting
+    // weakly dominates. Both halves (a copy in play; two copies in hand) via DuplicateLegendDominated.
+    bool DuplicateLegendDominated(const GameState& s, int controller, const CardDefinition& def) const override;
+    // TERASTODON'S VICTIM ORDER -- a PROPOSAL arm only (USER Q4: the USER's Forests-first order stays the default).
+    // MTG_GROZOTH_TERA_ORDER, DEFAULT OFF (heurarm GROZOTH_TERA_ORDER): spent land engines, surplus Amulets, the Forest,
+    // Gemstone Mine and the shocks before the Karoos, Sol Ring and Mana Reflection. See the .cpp.
+    int EtbDestroyVictimClass(const GameState& s, int controller, const Permanent& q) const override;
+};
+
+class LastStandProvider : public DeckProvider
+{
+public:
+    CertStance Certificate() const override
+    { return { CertState::Implemented,
+               "IMPLEMENTED 2026-12-24 (slow-games work): opponent life > every creature's power + exalted + Last Stand's "
+               "drain (2 x Swamps) x the Last Stands the turn's mana can resolve, over a reviewed 75." }; }
+    // THE WINLESS CERTIFICATE (DecisionProvider::ProvenWinlessThisTurn). Over the REVIEWED 75 (any other card in our
+    // zones -> no claim) the opponent loses life only to combat and to Last Stand's "loses 2 life for each Swamp"; no
+    // haste, no pump, no burn, no mill, no poison, no alternate win. Bound: the power of every creature we control
+    // (tapped or sick included) + one per exalted permanent, plus R x per-Swamp x S over R = 0 .. M/5 Last Stand
+    // resolutions (every route -- hard cast, Bring to Light's free cast, a wish / tutor / Treasured Find first -- costs
+    // >= 5 of the turn's mana M = untapped lands + unused land drops + floating mana) with S = our lands + unused drops
+    // + (M - 5R) (every land beyond a drop -- Nature's Lore, Farseek, Krosan Verge, Dryad's extra drop, Ignis -- costs
+    // >= 1 net mana). The opponent's library must still hold a card (a deck-out at its next draw is credited to this
+    // round).
+    bool ProvenWinlessThisTurn(const GameState& s, int controller) const override;
+    // THE FREE-TURN REACH CERTIFICATE (DecisionProvider::OpponentLockUnreachableThisTurn; MTG_LS_LOCK_REACH, heurarm
+    // slot, DEFAULT ON). Mind Sludge reaches the opponent's hand, so the engine's hand-reading certificate never applies
+    // to this deck and every turn-edge prune stood down at every node. Over the reviewed 75 the only cards that can
+    // lock are Global Ruin (lands) and Mind Sludge (hand), each resolution >= 5 of the M mana left this turn
+    // (Decimate needs an artifact, and nothing in the 75 makes one; Qasali / Eviction / Pulse / Decay touch no plain
+    // land). Head 1 is proven to end its coming turn controlling a land AND holding a nonland when:
+    //   * M >= 10 with both reachable: a land with a PRINTED basic type (Global Ruin keeps one per type) and a nonland
+    //     that outlasts every discard (its next draw -- nothing here touches its library -- or plain nonlands in hand
+    //     beyond R = M/5 Mind Sludges x a land-count bound);
+    //   * otherwise at most one resolves, and BOTH cases hold: (A) Global Ruin, hand intact -- a typed land or a SURE
+    //     land in hand (the engine's own rule: its drop refills an empty board), and any nonland in hand or on top;
+    //     (B) no Global Ruin -- any plain land of head 1 survives (or, with no discard, the sure land), and a nonland
+    //     outlasts the discards.
+    // Checked by MTG_FREE_TURN_REACH_AUDIT (UNSOUND must be 0).
+    bool OpponentLockUnreachableThisTurn(const GameState& s) const override;
+    const char* Name() const override { return "LastStand"; }
+    bool PlaysOnlySecondMain() const override { return true; }
+    bool Main1LandDropFolded(const GameState& s) const override;
+    std::vector<int> EtbDigCandidates(const GameState& s, int controller, const std::vector<Card>& examined,
+                                      const std::vector<int>& legal) const override;
+    void LandSearchPickOrder(const GameState& s, int controller, int count, int to_hand,
+                             bool basic_only, bool share_land_type, std::uint16_t subtype,
+                             std::vector<std::vector<std::string>>& picks) const override;
+    bool LandSearchPickOrderKey(const GameState& s, int controller, std::uint64_t& key) const override;
+    // Provider-owned narrowing of land-search pins. The full menu is restored by
+    // MTG_LS_LAND_SEARCH_ONE=0 and remains available to human play / MTG_UNPRUNE=landpick.
+    int LandSearchPickWidth(const GameState& s, int controller, int count, int to_hand,
+                            bool basic_only, bool share_land_type, std::uint16_t subtype,
+                            const std::vector<std::vector<std::string>>& picks) const override;
+    bool ImplementsRequiredHeuristic(RequiredHeuristic h) const override
+    { return h == RequiredHeuristic::EtbDigPick; }
+    // GROUP E (the Glittering Wish sideboard) SELF-HARM FOLDS, autonomous only (human play never asks these hooks).
+    // SOUND dominance folds, DEFAULT ON (MTG_LS_SELF_HARM_FOLD=0 restores the full menu): nothing in this 75 rewards
+    // one of our permanents dying, leaving or reaching the graveyard (no death / leave watcher; Treasured Find returning
+    // a permanent we destroyed is dominated by never destroying it), so a removal spent on our own permanent is
+    // dominated by not casting / activating it.
+    //   * OffersDestroyOwnTarget: no own victim for Abrupt Decay / Maelstrom Pulse (destroy_target_nonland_permanent)
+    //     or for Qasali Pridemage's searched target (sac_outlet_destroy_artifact_enchantment).
+    //   * MercilessEvictionModeOffered: a mode whose exiled set holds no opponent permanent is withheld.
+    // NOT folded: Decimate (it always takes one of our enchantments but also opponent land / creature -- a real trade).
+    // RE-VERIFY on any list change that adds a death / leave / graveyard payoff.
+    bool OffersDestroyOwnTarget(const GameState& s, const CardDefinition& spell, const Permanent& victim) const override;
+    bool MercilessEvictionModeOffered(const GameState& s, int controller, int mode) const override;
+    // THE LOCK PIECES (group B). Mind Sludge at OURSELVES is never offered (SOUND: nothing in the 75 rewards our own
+    // discard -- no madness, no discard payoff; Treasured Find rebuying a discarded card is dominated by keeping it).
+    // Global Ruin keeps only inclusion-MAXIMAL sets (SOUND: a kept land dominates the same land sacrificed -- it still
+    // gives this turn's mana, every later turn's, and one more count to Last Stand; no land here has a drawback).
+    // LOCK-ONLY (USER 2026-12-24, lossy, MTG_LS_LOCK_ONLY default ON, A/B owed): Global Ruin is cast only where it can
+    // strip every opponent land (GlobalRuinCanLock), Mind Sludge at the opponent only where its discards can empty the
+    // opponent's nonland hand (MindSludgeCanLock, an optimistic Swamp count).
+    bool OffersDiscardSpellTarget(const GameState& s, const CardDefinition& spell, bool at_opponent) const override;
+    bool OffersGlobalRuinCast(const GameState& s, const CardDefinition& spell) const override;
+    void RestrictGlobalRuinKeeps(const GameState& s, std::vector<std::vector<int>>& menu) const override;
+    // DRYAD ARBOR on the land drop's fetch (USER 2026-12-24: "considering Dryad Arbor when there is no opponent target
+    // make sense. Naturally, that is only if our current line allows this. Dryad Arbor has summoning sickness, so we
+    // must be able to handle not having its mana in this turn."): an EXTRA fan target while no opponent creature is a
+    // legal Last Stand target and a Last Stand (or a converge tutor that can free-cast it) is in hand. Widening only;
+    // the search decides whether the line works (CanTap already refuses a summoning-sick creature land's {T}).
+    std::string OnPlayFetchExtraTarget(const GameState& s, const CardDefinition& fetch) const override;
+    // BRING TO LIGHT TARGETS (group C; USER 2026-12-24, autonomous only -- human play and MTG_UNPRUNED=tutor keep every
+    // legal target): a RESTRICTION + ORDER of the converge tutor's candidates (TutorCandidates for a
+    // tutor_max_mv_is_converge search):
+    //   "Castable effectively" (USER Q9, 2026-12-24: "Yes, or if we can play a creature or fetch Dryad Arbor in the line
+    //   while still paying the necessary costs."): Last Stand's five colours payable from the board now AND either a
+    //   legal creature target now OR a creature line (LastStandCreatureLine: a land creature played from hand, a hand
+    //   creature, or a fetch / land search that the search really offers Dryad Arbor from) payable ON TOP of those five
+    //   colours. An ESTIMATE, conservative by construction: a route it cannot prove reads "not castable" (case 3, the
+    //   superset), never "castable".
+    //   1. Last Stand would KILL (castable with a creature target NOW, and the opponent's life <= 2 x our Swamps now):
+    //      Last Stand alone. (A target that only the line makes keeps case 2's wider list.)
+    //   2. Last Stand castable: Last Stand, Global Ruin / Mind Sludge only where they can lock (MTG_LS_LOCK_ONLY), and
+    //      the creatures (Dryad of the Ilysian Grove) while there is no creature target now or we control no land-type
+    //      grantor (Prismatic Omen / Dryad / Urborg). Nothing else ("we don't want anything but Last Stand once it can
+    //      be cast effectively").
+    //   3. Otherwise: every candidate except Bring to Light (converge 0: finds only Dryad Arbor), Dryad Arbor (cannot
+    //      be cast; "too painful") and the lock pieces that cannot lock. Last Stand first (the order).
+    // MTG_LS_BTL_POLICY (DEFAULT ON, lossy, A/B owed; =0 -> Generic's full list).
+    // SIDEBOARD REMOVAL (USER Q8, 2026-12-24: "I wouldn't make a complex prune for Decimate, but I would consider pruning
+    // searching it in goldfishing. Same with other removal or sweepers in the sideboard ... I think I would probably
+    // rather just prune them."): every tutor (Glittering Wish, Treasured Find, a nested pick) drops Decimate, Maelstrom
+    // Pulse, Abrupt Decay and Merciless Eviction (LastStandSideRemoval), and CollectedActionAllowed drops their casts
+    // and Qasali Pridemage's sacrifice-destroy activation (Qasali itself stays a wishable creature -- a Last Stand
+    // target). MTG_LS_PRUNE_SIDE_REMOVAL (heurarm slot, DEFAULT ON per the USER, lossy, A/B owed); human play and
+    // MTG_UNPRUNED keep every option.
+    std::vector<std::string> TutorCandidates(const GameState& s, int controller, const CardParams& pp) const override;
+    bool RestrictsCollectedActions() const override;
+    bool CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const override;
+    // TAKE-DOMINANCE of Bring to Light's free cast: casting the found card never does worse than leaving it exiled,
+    // except Global Ruin (it sacrifices our own lands too), whose take / decline stays branched.
+    bool FreeCastTakeDominated(const GameState& s, int controller, const CardDefinition& hit) const override;
+    // THE DISCARD KEEP-BUCKETS (USER, approved 2026-12-24; ledger "DRAFT -- Last Stand discard keep-buckets" and the
+    // USER's replies under it). Last Stand draws N then discards N: autonomous play keeps ONE set, the bucket answer
+    // (DiscardSetPick, read by DiscardSetCandidates with Last Stand as host), and the searched discard fan is pruned to
+    // it (PutBackSingleCandidate -- this 75 holds no other put-back host). Keep slots = the cards left after the
+    // discard, filled in priority K1 next Last Stand (else one finder: Bring to Light > Glittering Wish > Grim Tutor),
+    // K2 land-type grantor while we control none, K3 creature target while neither side has a creature AFTER Last
+    // Stand's own effects (its Saprolings count; a lethally damaged target does not), K4 mana (five colours present:
+    // the next land drop(s), Swamp-adding and untapped first; else lands + ramp for the missing colours, then toward
+    // 5 mana), K5 spare slots to further Last Stands / finders, K6 ramp, K7 lock pieces that can lock; the rest is
+    // fodder. A bucket is a role with a cap judged against the battlefield, never a flat order. MTG_LS_DISCARD_KEEP
+    // (heurarm slot, DEFAULT ON); human play and MTG_UNPRUNED keep every set.
+    std::vector<int> DiscardSetPick(const GameState& s, int controller, int n, const CardDefinition& host) const override;
+    bool PutBackSingleCandidate(const GameState& s) const override;
 };
 
 // GREEN STOMPY (mono-green stompy: Arbor Elf / Utopia Sprawl / Wild Growth ramp into Gigantosaurus, Primalcrux,
@@ -6301,6 +6667,87 @@ public:
     std::vector<int> CleanupDiscardCandidates(
         const GameState& s, const std::vector<std::string>* required_pieces) const override;
     bool CleanupDiscardShedStable() const override;
+};
+
+// =============================================================================================
+// FlickerProvider -- the Flicker deck (Bant ETB / blink value: Soulherder, Panharmonicon, Teleportation Circle,
+// Thassa, Venser, Reflector Mage, Acidic Slime, Aether Channeler, Thragtusk, walls; ledger
+// docs/design/analysis-Flicker.md, "Stage 4a provider"). Created at Stage 4a (2026-12-21): until then the list rode
+// AntiLifegainProvider BY ACCIDENT -- Windswept Heath's and Misty Rainforest's fetch_land_types set the `anti`
+// signature alone (the Morph / Boars / Walls / Keep Mana precedent).
+//
+// DERIVES FROM DeckProvider (the generic base; USER ruling 2026-12-21: "we do want the generic base and with its own
+// fetch ranking"). The AntiLifegainProvider base the list was measured under through perf 15 is gone: its fetch
+// ranking was tuned to AL's 4-colour shell, its cleanup discard measured noise here (+2 turns / 220 games), and its
+// attack hold and m1/m2 split package were byte-identical no-ops on this list (Stage 4a part 2, per-hook A/B).
+// The one hook group Flicker OWNS is the FETCH (scoped the way BoarsProvider scopes its fetch ranking): the USER's
+// ranking below, one target (FetchSearchCandidates top-1, the on-play width 1, the battlefield pick width 1), with the
+// per-line pip rank (FetchLineRankEnabled) off. Definition and the "need this turn" rule: DecisionProviders.cpp
+// FlickerFetchOrder. ORDER + RESTRICT of the fetch target menu only; the unpruned audit and human play see every
+// legal target (NarrowOnPlayFetch / WidenHumanFetchTargets).
+// The Flicker heuristics of perf passes 1-13 (end-step blink tiers and folds, Venser +2 tiers / timing / emblem,
+// Aether Channeler's draw / Bird / bounce rules, the Acidic Slime fold, the tier order, the lock carve-out) are NOT
+// here: they are DecisionProvider ROOT hooks keyed on card params, so every provider holding those cards runs them,
+// and none of them reads the provider's class.
+//
+// SIGNATURE (DetectDecisionProvider's `flicker`): params carried by no other deck, OR'd across FOUR cards so one
+// deckbuilding swap cannot lose the routing -- Soulherder's creature_exiled_self_counters, Aether Channeler's
+// etb_choose_one, Venser, the Sojourner's blink_own_permanent_until_end_step loyalty ability, and Teleportation
+// Circle's artifact-or-creature end-step blink on a NON-artifact card. EXCLUDED, with reasons: Thassa's end-step
+// blink (Gods carries Thassa), Panharmonicon's enter_trigger_doubler_types and any artifact end-step blinker
+// (Conjurer's Closet) -- colourless staples; Reflector Mage (a W/U tempo creature Spirits or any Azorius list may
+// add); Acidic Slime (Prevent Damage); Thragtusk's LTB token (Beasts); the walls' etb_self_draw (Walls); the fetch /
+// shock / bounce lands and Spara's Headquarters.
+// =============================================================================================
+class FlickerProvider : public DeckProvider
+{
+public:
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed,
+               "NOT ASSESSED. A sound winless-turn bound must price every attacker that can still swing (a blinked "
+               "creature returns summoning sick; Venser's -1 makes the team unblockable), Thragtusk's 3/3 on every "
+               "exile, Soulherder's counters per creature exiled, Aether Channeler's Bird under Panharmonicon, and "
+               "the mana a turn can make (Birds, the bounce lands) before claiming no line wins." }; }
+    const char* Name() const override { return "Flicker"; }
+
+    void EndStepBlinkOptions(const GameState& s, int controller, int source_num,
+                             std::vector<int>& opts, int later_triggers = 0) const override;
+
+    // THE FLICKER FETCH RANKING (USER 2026-12-21; MTG_FLICKER_FETCH_RANK, per-job heurarm, DEFAULT ON; =0 = the
+    // DeckProvider fetch hooks, i.e. the generic order -- the A/B's arm G with MTG_FETCH_RANK_PIPS=1).
+    std::vector<std::string> FetchCandidates(const GameState&, int, const CardParams&) const override;
+    std::vector<std::string> FetchSearchCandidates(const GameState&, int, const CardParams&,
+                                                   const std::vector<std::string>& ranked) const override;
+    void LandSearchFetchPickOrder(const GameState& s, int controller, int count, int to_hand, bool basic_only,
+                                  bool share_land_type, std::uint16_t subtype, std::uint16_t subtype_alt,
+                                  std::vector<std::vector<std::string>>& picks) const override;
+    int  LandSearchFetchPickWidth(const GameState& s, int controller, int count, int to_hand, bool basic_only,
+                                  bool share_land_type, std::uint16_t subtype, std::uint16_t subtype_alt,
+                                  const std::vector<std::vector<std::string>>& picks) const override;
+    bool LandSearchPickOrderKey(const GameState& s, int controller, std::uint64_t& key) const override;
+    bool FetchLineRankEnabled(const GameState& s) const override;
+    // The HELD-DROP CAST FOLD (perf pass 14; the proof is at DecisionProviders.cpp FlickerHoldLandFoldArmed).
+    bool HoldLandFoldArmed(const GameState& s, std::vector<std::string>& hand_lands) const override;
+    bool HoldLandCastsFoldable(const GameState& s, const std::vector<Action>& casts) const override;
+};
+
+// Test hook: FlickerProvider's "need this turn" predicate (DecisionProviders.cpp ReadFlickerFetchCtx).
+bool FlickerFetchNeedForTest(const GameState& s, int controller);
+// Test hook: the held-drop fold's fetch-target invariance test (DecisionProviders.cpp FlickerFetchTopInvariant).
+bool FlickerFetchTopInvariantForTest(const GameState& s, int controller, const CardParams& fetch_pp);
+
+// FlickerAlBaseProvider -- TEMPORARY A/B arm (MTG_FLICKER_AL_BASE=1, per job, DEFAULT OFF): the list on the
+// AntiLifegainProvider base it was measured under through perf 15 (an empty derivation + the held-drop fold), so the
+// USER-ranking A/B can run every arm in one pooled batch. Deleted once the A/B is in.
+class FlickerAlBaseProvider : public AntiLifegainProvider
+{
+public:
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed,
+               "NOT ASSESSED (temporary A/B arm of FlickerProvider; same open bound -- see FlickerProvider)." }; }
+    const char* Name() const override { return "FlickerAlBase"; }
+    bool HoldLandFoldArmed(const GameState& s, std::vector<std::string>& hand_lands) const override;
+    bool HoldLandCastsFoldable(const GameState& s, const std::vector<Action>& casts) const override;
 };
 
 // KEEP MANA (mono-G / Simic-splash mana-retention ramp; onboarding 2026-12-03, docs/design/analysis-Keep Mana.md).
@@ -7737,9 +8184,15 @@ inline bool ExtraCombatSecondMainLive(const GameState& s)
     }
     return false;
 }
+bool M2TailPendingThisTurn(const GameState& s);   // TurnSolver.cpp (M2DeferredTail is complete there)
 inline bool ProviderSecondMainLive(const GameState& s)
 {
     if (s.uses_second_main) { return false; }
+    // A pending POST-COMBAT TAIL (GameState::m2_tail) opens the executor's main 2, which executes it (AIEngine::TakeTurn).
+    // KeepManaProvider's RestrictedSecondMainLive says the same for its deferral; this covers the engine's own tail user,
+    // Venser's post-combat +2 (TurnSolver::DeferVenserPlus2ToPostCombat, Flicker item 17), on any provider. In the
+    // search the tail is consumed at SimulateCombat's end, before any post-combat site asks, so no frame opens there.
+    if (s.m2_tail != nullptr && M2TailPendingThisTurn(s)) { return true; }
     return ExtraCombatSecondMainLive(s) || ResolveProvider(s).RestrictedSecondMainLive(s);
 }
 

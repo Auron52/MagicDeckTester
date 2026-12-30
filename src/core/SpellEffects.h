@@ -13,6 +13,7 @@
 #include "EnvFlags.h"
 #include "GameSetup.h"                 // OpponentHeads(): 2HG second-face targeting + "each opponent"
 #include "GameState.h"
+#include "CastDiscardPackage.h"         // the ETB rummage pin (Celes / Cavalier of Flame)
 #include "CardOrigins.h"
 #include "LifeChanges.h"
 #include "CreatureTypeCatalog.h"
@@ -26,6 +27,7 @@
 #include "LandAbilityLoss.h"            // Blood Sun: LandNonManaAbilitiesSuppressed / EffectiveLandDef
 #include "RevelationPackages.h"         // Blood Sun step 6: Diabolic Revelation's package encoding
 #include "OrderedTutorPackages.h"
+#include "GraveyardOrder.h"            // Krovikan Horror: the graveyard-order reader
 #include "../cards/CardDatabase.h"
 #include "../ai/DecisionProviders.h"   // ResolveProvider: route deck decisions through the provider
 #include "../ai/EngineFlags.h"         // FrontlineTriggerFirst: shared executor/rollout flag reader
@@ -1553,6 +1555,11 @@ inline void ReturnChampionedCard(GameState& state, const Card& left);
 // recorded here. Empty for every deck without a champion.
 inline thread_local bool             g_end_step_window = false;
 inline thread_local std::vector<int> g_end_step_late_entrants;
+// THE HUMAN END STEP's "left the battlefield" record (EndStepHuman.h, PerformEndStepHuman): while a person's
+// beginning-of-end-step triggers resolve, every object that leaves the battlefield is noted here (m_number), so a
+// trigger whose target or tracked object left -- even if a card with that number came back as a NEW object (a blink,
+// CR 400.7) -- does nothing (CR 608.2b / 603.7c). Null outside that one human-only scope (one pointer test here).
+inline thread_local std::vector<int>* t_endstep_left_objects = nullptr;
 inline void ResolveEtbDestroyNonbasicLandOptional(GameState& state, int controller, const std::string& pin,
                                                   const std::string& src_name);
 // The lethal-damage SBA's toughness (CR 704.5g) -- see the definition for why it is shared.
@@ -1575,6 +1582,134 @@ struct RingScryPinScope
 };
 inline void FireOwnEtbTriggers(GameState&, int controller, int entered_index,
                            const std::string& chosen_tutor, int etb_kx);
+// ---- PANHARMONICON: ENTER-TRIGGER INSTANCES (Flicker, 2026-12-18) ------------------------------------------
+// "If an artifact or creature entering causes a triggered ability of a permanent you control to trigger, that
+// ability triggers an additional time." (CardParams::enter_trigger_doubler_mask.) EnterTriggerCount = how many
+// times ONE enter-triggered ability of a permanent `trigger_controller` controls triggers for `entrant`'s entry:
+// 1 + the number of permanents `trigger_controller` controls whose doubler mask covers the entrant's CURRENT
+// types (two copies = 3; rulings 2016-09-20). The entrant itself counts when it is a doubler (it is on the
+// battlefield when its own enter triggers are checked, CR 603.6a), so Panharmonicon entering beside another
+// sees both. Replacement effects and "as this enters" choices are not triggers and are never repeated.
+// Lands, enchantments and planeswalkers entering are not covered (artifact or creature only). One battlefield
+// walk; the presence stamp (GameState::deck_has_enter_trigger_doubler, exact) makes it O(1) for every deck
+// without a doubler.
+//
+// THE INSTANCE LOOP lives in FireOwnEtbTriggers (the entrant's own triggers) and FireCreatureEnterWatchers (the
+// other permanents' "whenever a creature enters" triggers). While instance k of n of the entrant's own triggers
+// resolves, g_etb_instance = k and g_etb_instances = n -- the HOOK for a per-instance searched pin: a modal or
+// targeted own-ETB reads g_etb_instance to pick its instance's digit (Aether Channeler's mode, integrator #4).
+// A mandatory TARGETED own-ETB (Acidic Slime, Reflector Mage) does its whole job at instance 0: it chooses the
+// targets of ALL n instances from the pre-resolution board (CR 603.3d: every instance is put on the stack, with
+// its targets, before any resolves) and then resolves them in order, each re-checking its target (CR 608.2b);
+// instances >= 1 skip it.
+constexpr int kEnterDoublerArtifact = 1;
+constexpr int kEnterDoublerCreature = 2;
+inline thread_local int g_etb_instance  = 0;   // 0-based instance of the entrant's own enter triggers resolving
+inline thread_local int g_etb_instances = 1;   // EnterTriggerCount for that entry, fixed before any resolves
+inline int EnterDoublerMaskOf(const Permanent& entrant)
+{
+    int m = 0;
+    if (entrant.card.HasType(CardType::Artifact)) { m |= kEnterDoublerArtifact; }
+    if (entrant.card.IsCreature() || entrant.is_animated) { m |= kEnterDoublerCreature; }
+    return m;
+}
+inline int EnterTriggerCount(const GameState& state, int trigger_controller, const Permanent& entrant)
+{
+    if (!state.deck_has_enter_trigger_doubler) { return 1; }
+    const int em = EnterDoublerMaskOf(entrant);
+    if (em == 0) { return 1; }
+    int n = 1;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.controller_index != trigger_controller || q.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d != nullptr && (d->params.enter_trigger_doubler_mask & em) != 0) { ++n; }
+    }
+    return n;
+}
+// ---- THE DOUBLER HARD STOP (Flicker deferral items 4-6; USER ruling 2026-12-20, verbatim: "3B. These are potentially
+// deferrable, but I'm not totally sold on it unless we are very careful to make sure that we know immediately when
+// these situations are encountered. (there is no way we can just keep running without addressing the problem) If not,
+// I would rather implement them.") A situation the engine does not double correctly STOPS THE RUN the moment it can
+// arise -- never a warning that lets play continue. The three ways in:
+//   * an UNREVIEWED permanent (CardDefinition::enter_doubler_reviewed; src/cards/data/enter_trigger_doubler_review.json)
+//     on the battlefield under a controller whose doubler covers an entering artifact/creature: EnterDoublerReviewNet,
+//     run at the universal enter cascade (FireEtbWatchers) and at the own-ETB wrapper (FireOwnEtbTriggers). This is the
+//     net for item 4 (enter triggers not doubled: the inline watchers of FireEtbWatchers, the own-ETBs resolved
+//     outside the wrapper, the imprint triggers) and for every enter trigger nobody has checked yet. It reads the
+//     BOARD, so a token, a copy, a wished-in or a fixture-staged card is covered whatever its origin;
+//     GoldFishRunner::StampDeckTraits refuses the same pairing up front from the decklist.
+//   * item 5: an entrant that LEAVES between its own instances with instances still to resolve (FireOwnEtbTriggers).
+//   * item 6: a CAST-PINNED tutor/name choice (FireOwnEtbTriggers' chosen_tutor) on an entry with more than one
+//     instance: one pin would be read by every instance alike.
+// The stop prints one line naming the card and the gap and aborts (non-zero). `g_enter_doubler_stop_hook` is for unit
+// tests only: it must THROW (doctest has no death tests); if it returns, the stop still aborts.
+inline void (*g_enter_doubler_stop_hook)(const std::string&) = nullptr;
+[[noreturn]] inline void EnterDoublerHardStop(const GameState& state, const std::string& card, const std::string& gap)
+{
+    const std::string msg = "[panharmonicon] HARD STOP: " + card + " -- " + gap
+        + " (seed=" + std::to_string(static_cast<unsigned long long>(state.game_seed)) + " T"
+        + std::to_string(state.turn_number) + "). The engine does not double this correctly yet: implement it and"
+        " review the card (src/cards/data/enter_trigger_doubler_review.json); see docs/design/analysis-Flicker.md,"
+        " Approved deferrals, items 4-6.";
+    if (g_enter_doubler_stop_hook != nullptr) { g_enter_doubler_stop_hook(msg); }
+    std::fprintf(stderr, "%s\n", msg.c_str());
+    std::fflush(stderr);
+    std::abort();
+}
+// The net (see above): for an entering artifact/creature, every permanent whose controller controls a doubler that
+// covers the entrant must be reviewed. One battlefield walk, only when the exact presence stamp is set (a deck with a
+// doubler), so every other deck pays one bool. Tokens carry no definition (their abilities are their creator's).
+// Item 5's RE-ENTRY watch: the card numbers of entrants whose doubled own-ETB loop (FireOwnEtbTriggers, n > 1) is
+// running, each with a flag set when that number ENTERS again (EnterDoublerReviewNet below, the universal enter cascade).
+// Between instances the loop re-finds its entrant by number, so an entrant that left and came back inside an instance
+// would be re-found as the NEW object and its remaining instances run off it; the flag turns that into the same hard
+// stop as a plain leave. Empty (one test) unless a doubled own-ETB loop is running.
+inline thread_local std::vector<std::pair<int, bool>> g_doubled_etb_reentry_watch;
+inline void EnterDoublerReviewNet(const GameState& state, const Permanent& entrant)
+{
+    if (!state.deck_has_enter_trigger_doubler) { return; }
+    for (auto& w : g_doubled_etb_reentry_watch) { if (w.first == entrant.card.m_number) { w.second = true; } }
+    const int em = EnterDoublerMaskOf(entrant);
+    if (em == 0) { return; }
+    bool doubler[2] = { false, false };
+    const Permanent* unreviewed[2] = { nullptr, nullptr };
+    const CardDefinition* unreviewed_def[2] = { nullptr, nullptr };
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.def_absent) { continue; }
+        const int c = q.controller_index & 1;
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d == nullptr) { continue; }
+        if ((d->params.enter_trigger_doubler_mask & em) != 0) { doubler[c] = true; }
+        if (!d->enter_doubler_reviewed && unreviewed[c] == nullptr) { unreviewed[c] = &q; unreviewed_def[c] = d; }
+    }
+    for (int c = 0; c < 2; ++c)
+    {
+        if (doubler[c] && unreviewed[c] != nullptr)
+        {
+            EnterDoublerHardStop(state, unreviewed[c]->card.m_name.str(),
+                                 "an enter-trigger doubler is on its controller's battlefield as "
+                                 + entrant.card.m_name.str() + " enters, and this card's enter triggers are not "
+                                 "reviewed for doubling (" + unreviewed_def[c]->enter_doubler_unreviewed_why + ")");
+        }
+    }
+}
+// Viewer narration: "(Panharmonicon: trigger i of n)" -- the doubler names behind the count.
+inline std::string EnterDoublerLabel(const GameState& state, int trigger_controller, int i, int n)
+{
+    std::string who;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.controller_index != trigger_controller || q.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d == nullptr || d->params.enter_trigger_doubler_mask == 0) { continue; }
+        const std::string nm = q.card.m_name.str();
+        if (who.find(nm) == std::string::npos) { who += (who.empty() ? "" : ", ") + nm; }
+    }
+    if (who.empty()) { who = "enter-trigger doubler"; }
+    return "(" + who + ": trigger " + std::to_string(i + 1) + " of " + std::to_string(n) + ")";
+}
 // Sigarda's Aid's free attach runs inside the ENTER cascade (FireEtbWatchers), which sits well
 // above both the attach primitive and the O-Naginata power gate it must honour. Same ordering
 // constraint the soulbond block beside it documents.
@@ -1582,7 +1717,9 @@ inline void ApplyEquip(GameState& state, int controller, int equip_id, int creat
 inline int  EquipGatePowerOf(const Permanent& host, const GameState& state);
 // Prevent Damage phase I3 ETBs (Shriekmaw / Acidic Slime / Timeless Witness), defined below.
 inline void ResolveEtbDestroyMandatory(GameState& state, int controller, int source_id,
-                                       const CardDefinition& def);
+                                       const CardDefinition& def, int instances = 1);
+// Reflector Mage (CardParams::etb_bounce_opp_creature), defined beside ReturnPermanentToOwnersHand.
+inline void ResolveEtbBounceOppCreature(GameState& state, int controller, const CardDefinition& def, int instances);
 inline void ResolveEtbDestroyOptional(GameState& state, int controller, const CardDefinition& def);
 // Indrik Stomphowler (CardParams::etb_destroy_artifact_enchantment), defined beside ResolveDestroyUpToArtEnch below.
 inline void ResolveEtbDestroyArtEnchMandatory(GameState& state, int controller, const std::string& src_name,
@@ -1718,7 +1855,73 @@ inline constexpr const char* kTutorDeclineTarget = "(decline search)";
 // they stay in lockstep. Readable on purpose (the choose dialog's text) and parenthesised so it can never be
 // a card name.
 inline constexpr const char* kFetchHoldTarget = "(hold: crack later)";
+// ---- NULLSTONE GARGOYLE: "Whenever the first noncreature spell of a turn is cast, counter that spell." ----------------
+// (CardParams::counter_first_noncreature_spell_each_turn; Grozoth G2 2026-12-25.) SYMMETRIC: any caster, any turn,
+// so against the passive goldfish it counters OUR first noncreature spell of every turn. The count runs from the
+// TURN's start whether or not a Gargoyle was out (ruling 2005-10-01: a noncreature spell cast before it entered means
+// the next one is not countered). A creature spell is never counted. A cant_be_countered spell is counted but not
+// countered. With several Gargoyles each triggers and the first counters; the rest find nothing (one result).
+//
+// FirstNoncreatureCounterApplies is the pure test (read BEFORE the cast is counted); NoteNoncreatureCast counts the
+// cast and returns that same answer. Every shared cast site calls NoteNoncreatureCast beside its storm increment;
+// the hand-cast routes of both worlds (AIEngine::CastSpellFromHand, apply_one) and EffectHandler::PushFreeCast then
+// COUNTER the spell: its cast-time block (storm, cast triggers) has happened, it never resolves, and the card goes to
+// its owner's graveyard. deck_has_first_noncreature_counter gates the battlefield walk.
+inline bool FirstNoncreatureCounterApplies(const GameState& s, const CardDefinition& def)
+{
+    if (!s.deck_has_first_noncreature_counter || def.card.IsCreature()) { return false; }
+    if (s.noncreature_spells_cast_this_turn != 0 || def.params.cant_be_countered) { return false; }
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.def_absent || p.pay_sac_eaten) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.counter_first_noncreature_spell_each_turn) { return true; }
+    }
+    return false;
+}
+inline bool NoteNoncreatureCast(GameState& s, const CardDefinition& def)
+{
+    // Counted only in a deck that can field the counter: every other deck's GameState stays byte-identical (a state
+    // digest that read the count would split otherwise-equal states -- measured: Merfolk Turns d3 units moved).
+    if (!s.deck_has_first_noncreature_counter || def.card.IsCreature()) { return false; }
+    const bool countered = FirstNoncreatureCounterApplies(s, def);
+    if (s.noncreature_spells_cast_this_turn < 255) { ++s.noncreature_spells_cast_this_turn; }
+    return countered;
+}
 inline int PermanentManaYield(const GameState&, const Permanent&, const CardDefinition&);   // defined below
+// ---- MANA REFLECTION: "If you tap a permanent for mana, it produces twice as much of that mana instead." ----------
+// (CardParams::tap_mana_doubler; Grozoth G2 2026-12-25.) A replacement on every {T} mana ability of a permanent its
+// controller taps: x2 per copy (ruling 4; capped at x16), in exactly the type(s) the ability produced (ruling 3): a dual
+// tapped for {G} makes {G}{G}, never {G}{U}; a Karoo's {G}{U} makes {G}{G}{U}{U}; Gemstone Mine makes two of its one
+// colour and loses one counter; Sol Ring makes {C}{C}{C}{C}. Triggered mana (land Auras, Vernal Bloom, Extraplanar
+// Lens) is NOT doubled (ruling 2). Modelled as an ECHO of the activation's own output (TapManaEcho: the pool delta of
+// the base tap, scaled by m-1), applied at every site a real tap books mana (TapSourceIntoFloat,
+// FloatSourceTapCommitted, the backtracker's activate) and at the projections (AddSourceToPool, the colour-
+// feasibility oracle, the mana upper bounds). deck_has_tap_doubler gates the battlefield walk.
+inline int TapManaMultiplier(const GameState& s, int controller)
+{
+    if (!s.deck_has_tap_doubler) { return 1; }
+    int k = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != controller || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.tap_mana_doubler && ++k >= 4) { break; }
+    }
+    return 1 << k;
+}
+// Add (m - 1) x (pool - before) to `pool`: the doubler's echo of one tap's own output (same types, same wild
+// sub-labels). A negative delta (a projection pool retiring units) scales the same way, floored at 0.
+inline void TapManaEcho(ManaPool& pool, const ManaPool& before, int m)
+{
+    if (m <= 1) { return; }
+    const int k = m - 1;
+    auto echo = [k](int& now, int was) { now = std::max(0, now + (now - was) * k); };
+    echo(pool.white, before.white); echo(pool.blue, before.blue); echo(pool.black, before.black);
+    echo(pool.red, before.red); echo(pool.green, before.green); echo(pool.colorless, before.colorless);
+    echo(pool.wild, before.wild); echo(pool.wild_c, before.wild_c); echo(pool.wild_phantom, before.wild_phantom);
+    echo(pool.wild_conv, before.wild_conv); echo(pool.snow_units, before.snow_units);
+}
 inline void EtbUntapLands(GameState&, int controller, int count, bool log_ledger = true);    // defined below
 inline void EtbUntapTapAheadIntoFloat(GameState&, int controller, int count,
                                       int reserve_color_mask = 0,
@@ -2775,6 +2978,58 @@ inline bool LandTypeChangedToIsland(const GameState& state, const Permanent& lan
     return false;
 }
 
+// LAYER-4 LAND-TYPE GRANTS (CR 305.6, 613.1d; CardParams::lands_you_control_all_basic_types /
+// each_land_gains_basic_type). The basic land types every land CONTROLLER `controller` controls has IN ADDITION to
+// its printed ones, as a WUBRG bit mask (bit i = the type whose intrinsic mana ability makes colour i: Plains=W,
+// Island=U, Swamp=B, Mountain=R, Forest=G).
+//
+// Computed ON DEMAND from the battlefield (the LandTypeChangedToIsland shape), never stored on a Card: the grant
+// is a pure function of which grantors are on the battlefield, so it cannot go stale when one enters or leaves
+// mid-plan, and it never leaks off the battlefield (Urborg / Yavimaya rulings: "Land cards not on the battlefield
+// aren't Swamps", so library searches and hand estimates keep the printed types). Uniform over every land of one
+// controller -- Omen / Dryad / Leyline grant all five to their controller's lands, Urborg / Yavimaya one type to
+// every land -- so a per-controller mask is exact.
+//
+// An Islandized Urborg grants nothing in any timestamp order (Scryfall ruling 2021-03-19; a type-SETTING effect
+// removes its ability). Blood Sun does NOT stop it (the Blood Sun ruling: layer 4 applies before layer 6), so
+// LandNonManaAbilitiesSuppressed is deliberately not consulted. A grantor with no definition (a token) grants
+// nothing. Every deck without a grantor (GameState::deck_has_land_type_grant clear) pays one bit test.
+inline int LandTypeGrantMask(const GameState& state, int controller)
+{
+    if (!state.deck_has_land_type_grant) { return 0; }
+    int mask = 0;
+    for (const Permanent& p : state.battlefield)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        if (d->params.lands_you_control_all_basic_types && p.controller_index == controller) { mask |= 0x1F; }
+        if (d->params.each_land_gains_basic_type_mask != 0 && !LandTypeChangedToIsland(state, p))
+        { mask |= d->params.each_land_gains_basic_type_mask; }
+        if (mask == 0x1F) { break; }
+    }
+    return mask;
+}
+
+// The basic land types `land` has from a layer-4 grant right now (0 for a non-land and for every deck without a
+// grantor). An Islandized land under a grant cannot arise: StampDeckTraits refuses that combination (no timestamp
+// order is kept), see the LAND-TYPE GRANT hard stops there.
+inline int LandGrantedBasicMask(const GameState& state, const Permanent& land)
+{
+    if (!state.deck_has_land_type_grant || !land.card.IsLand()) { return 0; }
+    return LandTypeGrantMask(state, land.controller_index);
+}
+
+// The basic-type bit (WUBRG order) of a land subtype name, or 0 when it is not a basic land type.
+inline int BasicLandTypeBit(std::string_view subtype)
+{
+    if (subtype == "Plains")   { return 1 << 0; }
+    if (subtype == "Island")   { return 1 << 1; }
+    if (subtype == "Swamp")    { return 1 << 2; }
+    if (subtype == "Mountain") { return 1 << 3; }
+    if (subtype == "Forest")   { return 1 << 4; }
+    return 0;
+}
+
 inline int SelectIslandLandTarget(const GameState& state, int requested)
 {
     int fallback = 0;
@@ -2794,6 +3049,9 @@ inline bool LandHasSubtypeNow(const GameState& state, const Permanent& land,
     const CardDefinition* def = CardDatabase::Instance().LookupCached(land.card);
     const SubtypeSet& subs = def ? def->card.m_subtypes : land.card.m_subtypes;
     for (const std::string& s : subs) { if (s == subtype) { return true; } }
+    // A layer-4 grant (Prismatic Omen / Urborg / ...; LandTypeGrantMask): the land is that basic type too.
+    if (state.deck_has_land_type_grant && (LandGrantedBasicMask(state, land) & BasicLandTypeBit(subtype)) != 0)
+    { return true; }
     // Thran Portal (chosen_color_adds_basic_land_type): "This land is the chosen type in addition to its
     // other types." The chosen BASIC LAND TYPE is carried as the colour its mana ability makes
     // (Permanent::chosen_color, locked as it enters): Plains=W, Island=U, Swamp=B, Mountain=R, Forest=G.
@@ -3169,6 +3427,9 @@ inline bool CardMatchesTypeName(const Card& card, const std::string& type_name)
     if (tn == "Land"sv)        { return card.IsLand(); }
     if (tn == "Instant"sv)     { return card.IsInstant(); }
     if (tn == "Sorcery"sv)     { return card.IsSorcery(); }
+    // "Card": the ANY-TYPE wildcard (Grozoth's "any number of cards that have mana value 9" -- the multi path matches
+    // only on a non-empty type list). No subtype is named "Card", so every existing filter is unchanged.
+    if (tn == "Card"sv)        { return true; }
     // Fallback: a SUBTYPE filter (Dragonstorm's tutor_types=["Dragon"]; also Sliver/Goblin/... tutors).
     // Reached only for names that are not one of the card TYPES above, so every existing type-name tutor
     // (Idyllic=Enchantment, Enlightened=Artifact/Enchantment) returns before here -> byte-identical.
@@ -3212,8 +3473,12 @@ TutorZoneView(const Player& ap, const std::vector<Card>* wish_pool)
     std::vector<std::reference_wrapper<const Card>> out;
     if (wish_pool != nullptr)
     {
+        // The sideboard or the GRAVEYARD (a regrowth). A dead token's Card can sit in the graveyard vector, but it is
+        // no card to search for (CR 111.7; GraveyardTutorTargetInGraveyardOk's note): every regrowth candidate list
+        // skips it here. The sideboard never holds a token (and its cards keep whatever numbers a fixture gave them).
+        const bool graveyard = wish_pool == &ap.graveyard;
         out.reserve(wish_pool->size());
-        for (const Card& c : *wish_pool) { out.emplace_back(c); }
+        for (const Card& c : *wish_pool) { if (!graveyard || !c.IsTokenCard()) { out.emplace_back(c); } }
         return out;
     }
     out.reserve(ap.library.size());
@@ -4533,16 +4798,80 @@ inline void EnterCardOwnersGraveyard(GameState& state, int legacy_owner, Card ca
     CardOwnersGraveyard(state, card, legacy_owner).push_back(card);
     FireGraveyardEntryTriggers(state, legacy_owner, card);
 }
+// THE ARRANGEMENT OF A SIMULTANEOUS GRAVEYARD EVENT (Krovikan Horror; GameState::deck_reads_gy_order). Cards put into
+// a graveyard at the same time are arranged by their OWNER in any order (the 2008 ruling). Run at the close of the
+// OUTERMOST GyShuffleBatch over OUR graveyard's arrived suffix gy[start, end), when it holds two or more classes and its
+// order is observable (gyorder::BatchOrderObservable). WHO arranges:
+//   * human play: the `gy_order` decision (g_play_top_chooser, LookKind::GraveyardOrder; "choose the next card to put
+//     into the graveyard, bottom first"), inert during search (RevealLogPause nulls the chooser);
+//   * a site that opted into the provider's arrangement (GyArrangeByProvider: the CLEANUP discard, which is the
+//     provider's choice by doctrine in both worlds): DecisionProvider::GraveyardArrangement;
+//   * a deck whose graveyard order is a RULE (DecisionProvider::GraveyardOrderByRule; Recursion, the USER's Q24 ruling):
+//     EVERY batch takes DecisionProvider::GraveyardArrangement, over any pinned order (its order sites offer one option);
+//   * everywhere else the CODE ORDER stands, because each order-aware site SEARCHES its own order upstream (the ordered
+//     put-back fan puts its first selection at the bottom, ResolvePutBackFromHand).
+inline thread_local int g_gy_arrange_by_provider = 0;
+struct GyArrangeByProvider
+{
+    GyArrangeByProvider() { ++g_gy_arrange_by_provider; }
+    ~GyArrangeByProvider() { --g_gy_arrange_by_provider; }
+    GyArrangeByProvider(const GyArrangeByProvider&) = delete;
+    GyArrangeByProvider& operator=(const GyArrangeByProvider&) = delete;
+};
+inline void ArrangeGraveyardEvent(GameState& s, std::size_t start)
+{
+    std::vector<Card>& gy = s.players[0].graveyard;
+    if (start + 2 > gy.size() || !gyorder::BatchOrderObservable(gy, start)) { return; }
+    if (g_play_top_chooser != nullptr)
+    {
+        std::vector<Card> rest(gy.begin() + static_cast<std::ptrdiff_t>(start), gy.end());
+        std::vector<int>  idx(rest.size());
+        for (std::size_t i = 0; i < idx.size(); ++i) { idx[i] = static_cast<int>(i); }
+        std::vector<int> perm;
+        while (!rest.empty())
+        {
+            std::size_t pick = 0;
+            if (rest.size() > 1)
+            {
+                const TopDisposition td = (*g_play_top_chooser)(s, "Graveyard order (bottom first)", rest,
+                                                                 LookKind::GraveyardOrder);
+                if (!td.top_order.empty() && td.top_order.front() >= 0
+                    && static_cast<std::size_t>(td.top_order.front()) < rest.size())
+                { pick = static_cast<std::size_t>(td.top_order.front()); }
+            }
+            perm.push_back(idx[pick]);
+            rest.erase(rest.begin() + static_cast<std::ptrdiff_t>(pick));
+            idx.erase(idx.begin() + static_cast<std::ptrdiff_t>(pick));
+        }
+        gyorder::ApplyArrangement(gy, start, perm);
+        return;
+    }
+    if (g_gy_arrange_by_provider > 0 || ResolveProvider(s).GraveyardOrderByRule(s))
+    {
+        gyorder::ApplyArrangement(gy, start, ResolveProvider(s).GraveyardArrangement(s, gy, start));
+    }
+}
+
 struct GyShuffleBatch
 {
     GameState& s;
     const bool on;
-    explicit GyShuffleBatch(GameState& st) : s(st), on(st.deck_has_gy_shuffle)
-    { if (on) { ++s.gy_shuffle_batch; } }
+    // GRAVEYARD ORDER: the outermost batch of an order-reading deck records where OUR graveyard's arrivals start.
+    const bool order;
+    std::size_t gy_start = 0;
+    explicit GyShuffleBatch(GameState& st)
+        : s(st), on(st.deck_has_gy_shuffle || st.deck_reads_gy_order),
+          order(st.deck_reads_gy_order && st.gy_shuffle_batch == 0)
+    {
+        if (order) { gy_start = s.players[0].graveyard.size(); }
+        if (on) { ++s.gy_shuffle_batch; }
+    }
     ~GyShuffleBatch() noexcept(false)
     {
         if (!on) { return; }
-        if (--s.gy_shuffle_batch != 0 || !ResolutionExitMayDrain()) { return; }
+        if (--s.gy_shuffle_batch != 0) { return; }
+        if (order) { ArrangeGraveyardEvent(s, gy_start); }
+        if (!ResolutionExitMayDrain()) { return; }
         for (int o = 0; o < 3; ++o)
         {
             while (s.pending_gy_shuffles[o] > 0) { --s.pending_gy_shuffles[o]; PerformGraveyardShuffle(s, o); }
@@ -4584,6 +4913,7 @@ struct LandSearchSpec
     bool allow_partial   = false;  // retain 0..N for search sources where thinning can hurt
     std::uint16_t subtype = 0;     // "a <Subtype> card" (Nature's Lore: Forest) -- SubtypeRegistry id; 0 = any
     std::uint16_t subtype_alt = 0; // fetchland: the second permitted land subtype
+    std::uint8_t  subtypes_any = 0; // Farseek: any-of BASIC land types (bit i = Plains..Forest); 0 = no filter
 };
 inline LandSearchSpec LandSearchSpecOf(const CardParams& p)
 {
@@ -4598,6 +4928,7 @@ inline LandSearchSpec LandSearchSpecOf(const CardParams& p)
     s.allow_partial   = p.land_search_allow_partial;
     s.subtype         = p.land_search_subtype_id;
     s.subtype_alt     = p.land_search_subtype_alt_id;
+    s.subtypes_any    = p.land_search_subtypes_any_mask;
     if (p.karametra_cast_land_search)
     { s.subtype_alt = SubtypeRegistry::Instance().Id("Plains"); }
     if (p.land_search_activation_cost.has_value() && p.fetch_land_types.size() >= 2)
@@ -4940,6 +5271,7 @@ inline void PerformExileLibraryLands(GameState& state, int controller, int self_
                                      const CardDefinition& def, int pin);   // LandSearch.h
 inline void FireCombatLandSearchCracks(GameState& state, int controller, std::vector<int>& atk_idx);
 
+inline void ClearAthreosMark(GameState& state, int num);   // defined below (the Athreos coin marks)
 // ---- Progenitus: "If ~ would be put into a graveyard from anywhere, reveal it and shuffle it
 // into its owner's library instead." (CardParams::graveyard_replace_shuffle_library, CR 614 self-
 // replacement.) Called at the graveyard-push sites reachable for a hand card in this engine (the
@@ -4951,6 +5283,7 @@ inline bool MaybeReplaceGraveyardWithLibraryShuffle(GameState& state, int contro
 {
     const CardDefinition* def = CardDatabase::Instance().LookupCached(c);
     if (!def || !def->params.graveyard_replace_shuffle_library) { return false; }
+    ClearAthreosMark(state, c.m_number);   // the card in the library is a new object (CR 400.7): its coin mark ends
     CardOwnersLibrary(state, c, controller_index).push_back(c);
     ShuffleOwnerHeadLibrary(state, CardOwnerHead(c, controller_index));
     return true;
@@ -4983,6 +5316,17 @@ void PerformTutor(GameState& state, int controller_index, const CardParams& pp,
                          const std::string& target_name = "",
                          const std::string& source_name = "Tutor",
                          bool human_repick = false);
+
+// BRING TO LIGHT's search (CardParams::tutor_exile_may_cast_free; Last Stand group C, 2026-12-24) -- body in
+// SpellEffects.cpp, shared by both worlds: "Search your library for a creature, instant, or sorcery card with mana
+// value less than or equal to [converge], exile that card, then shuffle." The cap is `converge` (the cast's colours
+// spent; 0 for a free cast). `target` = the searched pick's NAME (the cast's ConvergeTutorPin::found), empty = the
+// provider's front (beyond the horizon only), kTutorDeclineTarget = fail to find (CR 701.19b; the library is still
+// shuffled). Human play (`human_repick` with g_play_tutor_chooser): the `tutor` dialog over every legal card, the
+// pin as its default. Returns true with the card in `out` (in NO zone: the caller casts it or exiles it); false =
+// nothing found (shuffled). Does NOT read or reset g_scripted_tutor_choice (the plan's index pin is not ours).
+bool PerformTutorExileForFreeCast(GameState& state, int controller, const CardDefinition& def, int converge,
+                                  const std::string& target, bool human_repick, Card& out);
 
 // INCREASING AMBITION from a graveyard (CardParams::tutor_count_from_graveyard; Shades 2026-12-14): "If this spell
 // was cast from a graveyard, instead search your library for two cards and put those cards into your hand. Then
@@ -5426,6 +5770,66 @@ inline void PutPlusCounters(GameState& state, Permanent& p, int n)
 {
     if (n <= 0) { return; }
     AddPlusCounters(p, n << DoublerShift(state, p.controller_index, /*for_tokens=*/false));
+}
+
+// SOULHERDER (Flicker 2026-12-18): "Whenever a creature is exiled from the battlefield, put a +1/+1 counter on
+// this creature." THE ONE HELPER every battlefield -> exile route calls, AFTER the leaving permanent is off the
+// battlefield (`left` = its last-known copy, CR 608.2h / 603.10a): creature-ness is LAST-KNOWN (a noncreature
+// Thassa under devotion 5 does not count; a creature token does; either player's creature counts). Every watcher
+// still ON the battlefield gets its counters, so a watcher exiled by this very event (it has left; a blink returns
+// it as a NEW object, CR 400.7) gets none from its own exile, while a watcher returned earlier sees later exiles.
+// The counter trigger is resolved at once: the event's other triggers (an LTB, the returning object's ETB) are ours
+// to order (CR 603.3b), and nothing between them can move the watcher. Not an enter trigger: Panharmonicon does
+// not double it. Deck-gated (deck_has_exile_watcher; DEFAULT TRUE walks). Integrators adding an exile route (Venser
+// +2, an emblem exile) call this with the departed copy.
+inline void NoteCreatureExiledFromBattlefield(GameState& state, const Permanent& left)
+{
+    if (!state.deck_has_exile_watcher) { return; }
+    if (!(left.card.IsCreature() || left.is_animated)) { return; }
+    for (Permanent& w : state.battlefield)
+    {
+        if (w.def_absent || w.card.m_number == left.card.m_number) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(w.card);
+        if (d == nullptr || d->params.creature_exiled_self_counters <= 0) { continue; }
+        PutPlusCounters(state, w, d->params.creature_exiled_self_counters);
+        if (g_play_event_sink)
+        {
+            EmitPlayEvent(state.turn_number, "trigger", w.card.m_name.str() + ": " + left.card.m_name.str()
+                          + " was exiled -- +" + std::to_string(d->params.creature_exiled_self_counters)
+                          + "/+" + std::to_string(d->params.creature_exiled_self_counters) + " counter");
+        }
+    }
+}
+
+// A PERMANENT LEFT THE BATTLEFIELD (Flicker item 12a, USER 2026-12-20): every id-keyed link OTHER permanents hold to
+// it ends now, because whatever comes back -- a blink's return, a recast, an Athreos return -- is a NEW OBJECT
+// (CR 400.7) that keeps the per-copy m_number. Without this an Aura / Equipment / soulbond partner silently stayed
+// attached to the returning object. Equipment and Auras become unattached (CR 301.5c; an Aura so freed is put into
+// the graveyard by SweepOrphanedAuras, CR 704.5m, at the caller's next safe point); the soulbond side releases the
+// pair (CR 702.95e: SoulbondPartnerIndex re-verifies by number, so a returned partner would read as still paired).
+// Returns true when an Aura was unattached (the caller sweeps).
+inline bool DetachFromLeaving(GameState& state, int num)
+{
+    bool aura = false;
+    for (Permanent& o : state.battlefield)
+    {
+        if (o.equipped_to      == num) { o.equipped_to      = 0; }
+        if (o.aura_attached_to == num) { o.aura_attached_to = 0; aura = true; }
+        if (o.paired_with      == num) { o.paired_with      = 0; }
+    }
+    return aura;
+}
+// Defined further down; declared here for the Extraplanar Lens imprint (FireOwnEtbTriggersBody).
+inline Permanent ExilePermanentFromBattlefield(GameState& state, int idx);
+inline int SweepOrphanedAuras(GameState& state);
+// Athreos coin marks (GameState::athreos_coin_ids) live on the OBJECT: a marked permanent that left the battlefield by
+// a route that is neither a death nor an exile (a bounce, a tuck) takes its mark with it (CR 400.7).
+inline void ClearAthreosMark(GameState& state, int num)
+{
+    auto& marked = state.athreos_coin_ids;
+    if (marked.empty()) { return; }
+    const auto it = std::find(marked.begin(), marked.end(), num);
+    if (it != marked.end()) { marked.erase(it); }
 }
 
 // Life from the Loam's targets are physical graveyard cards, not names: two
@@ -6180,7 +6584,7 @@ inline bool AssignsCombatDamageByToughness(const Permanent& p, const GameState& 
 {
     if (!state.deck_has_toughness_damage) { return false; }
     if (!p.card.IsCreature() && !p.is_animated) { return false; }
-    const bool defender = p.card.HasKeyword(Keyword::Defender);
+    const bool defender = p.HasDefenderNow();   // Grozoth's {4} unlock removes defender
     for (const Permanent& q : state.battlefield)
     {
         if (q.controller_index != p.controller_index || q.def_absent) { continue; }
@@ -8532,6 +8936,23 @@ inline void FireXenagosCombat(GameState& state, int controller, bool live = true
     }
 }
 
+// Athreos, Shroud-Veiler's end-step trigger resolving on `target`: a coin counter, and the mark its dies / exile
+// return reads. Shared by PerformAthreosCoinEndStep and the human end step (EndStepHuman.h).
+inline void PutAthreosCoinOn(GameState& state, Permanent& target)
+{
+    target.counters.Add(Counter{Counter::Type::Coin, 1});
+    const int id = target.card.m_number;
+    if (std::find(state.athreos_coin_ids.begin(), state.athreos_coin_ids.end(), id)
+        == state.athreos_coin_ids.end()) { state.athreos_coin_ids.push_back(id); }
+}
+// A legal target for Athreos's "another target creature" (the source excluded): shroud, and an opponent's hexproof.
+inline bool AthreosCoinTargetLegal(const GameState& state, const Permanent& target, int controller, int source_num)
+{
+    return !(target.card.m_number == source_num
+             || !(target.card.IsCreature() || target.is_animated)
+             || CreatureHasShroud(target, state)
+             || (target.controller_index != controller && target.card.HasKeyword(Keyword::Hexproof)));
+}
 inline void PerformAthreosCoinEndStep(GameState& state, int controller)
 {
     const int pin = state.scripted_athreos_coin;
@@ -8545,11 +8966,7 @@ inline void PerformAthreosCoinEndStep(GameState& state, int controller)
         for (int j = 0; j < static_cast<int>(state.battlefield.size()); ++j)
         {
             const Permanent& target = state.battlefield[static_cast<std::size_t>(j)];
-            if (target.card.m_number == source.card.m_number
-                || !(target.card.IsCreature() || target.is_animated)
-                || CreatureHasShroud(target, state)
-                || (target.controller_index != controller && target.card.HasKeyword(Keyword::Hexproof)))
-            { continue; }
+            if (!AthreosCoinTargetLegal(state, target, controller, source.card.m_number)) { continue; }
             legal.push_back(j);
         }
         if (legal.empty()) { continue; }
@@ -8562,11 +8979,7 @@ inline void PerformAthreosCoinEndStep(GameState& state, int controller)
                 std::min(rank, static_cast<int>(legal.size()) - 1));
             if (chosen >= 0 && chosen < static_cast<int>(legal.size())) { pick = legal[chosen]; }
         }
-        Permanent& target = state.battlefield[static_cast<std::size_t>(pick)];
-        target.counters.Add(Counter{Counter::Type::Coin, 1});
-        const int id = target.card.m_number;
-        if (std::find(state.athreos_coin_ids.begin(), state.athreos_coin_ids.end(), id)
-            == state.athreos_coin_ids.end()) { state.athreos_coin_ids.push_back(id); }
+        PutAthreosCoinOn(state, state.battlefield[static_cast<std::size_t>(pick)]);
     }
 }
 
@@ -8911,10 +9324,13 @@ inline thread_local int g_cast_trigger_mana_spent_probe = -1;
 // cast site had to state it (the ComputeLordBonus-signature lesson). Every site is in both worlds' shared paths;
 // the executor's CastSpellFromHand and the rollout's apply_one compute it off their lockstep `effective` / `ec`.
 inline std::vector<int> ChooseCastTriggerTargets(const GameState& state, int controller, int n, bool destroy,
-                                                 const std::string& src_name, bool untap_pump,
-                                                 int rank_override, const Card* source,
+                                                 const std::string& src_name, bool untap_pump = false,
+                                                 int rank_override = -2, const Card* source = nullptr,
                                                  const std::vector<int>* only_numbers = nullptr);                  // defined below
 inline int CastTargetTriggerRankFor(const GameState& state, int ahead = 0);                              // defined below
+inline void ResolveCastTriggerTargets(GameState& state, int controller, const std::string& src_name,
+                                      const std::vector<int>& numbers, bool destroy,
+                                      const Card* source = nullptr);                            // defined below
 inline void ResolveUntapPumpTarget(GameState& state, int controller, const std::string& src_name, int number,
                                    int power, int tough);                                       // defined below
 // Hullbreaker Horror / Brinelin (Sea Creatures I4): ONE trigger INSTANCE of the optional nonland bounce, chosen and
@@ -9214,6 +9630,27 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
           FlushNoncombatTriggersAtPriorityBoundary(state);
           if (SelfHasLostUnderModel(state)) { return; }
         }
+    }
+
+    // Venser, the Sojourner's emblems (Flicker int#3): "Whenever you cast a spell, exile target permanent." One
+    // MANDATORY trigger per emblem, its target chosen as it goes on the stack from EVERY permanent (either side), through
+    // the shared cast-trigger chooser (the Ulamog / Raggadragga machinery: identity-folded classes in
+    // DecisionProvider::CastTriggerTargetOrder's order, the opponent's first; the SEARCHED per-instance rank digit
+    // CastTargetTriggerRankFor of Plan::cast_trigger_target_choice -- AppendSubdecisionAxes' VenserEmblemAxisWidth;
+    // the board-click `target` in human play). Resolves before the spell (it sits above it). An exiled creature is a
+    // battlefield -> exile event (Soulherder), an LTB fires, a token ceases to exist (ResolveCastTriggerTargets).
+    for (int e = 0, n_em = state.players[active].emblem_spell_cast_exile; e < n_em; ++e)
+    {
+        {
+            NoncombatTriggerScope emblem_resolution(state);
+            const int rank = CastTargetTriggerRankFor(state);
+            state.cast_target_trigger_ordinal = static_cast<std::uint8_t>(state.cast_target_trigger_ordinal + 1);
+            const std::vector<int> nums = ChooseCastTriggerTargets(state, active, 1, /*destroy=*/false,
+                                                                   "Venser emblem", /*untap_pump=*/false, rank);
+            if (!nums.empty()) { ResolveCastTriggerTargets(state, active, "Venser emblem", nums, /*destroy=*/false); }
+        }
+        FlushNoncombatTriggersAtPriorityBoundary(state);
+        if (SelfHasLostUnderModel(state)) { return; }
     }
 
     // Emblems are separate triggered abilities. Their Incinerator triggers resolve
@@ -10848,7 +11285,7 @@ inline BoardSources GatherBoardSources(const std::vector<Permanent>& battlefield
         // DeathOfWouldPay's `pays` disjunction, which is VICTIM-INDEPENDENT -- it is a property of
         // the watcher alone, so it is exactly the right thing to hoist. The victim-dependent half
         // (subtype match, self-inclusion) stays in that function and runs unchanged.
-        if (pp.dies_trigger_damage > 0 || pp.dies_trigger_creates_tokens > 0
+        if ((pp.dies_trigger_damage > 0 || pp.dies_trigger_damage_per_gy_land) || pp.dies_trigger_creates_tokens > 0
             || pp.dies_trigger_tokens_per_counter
             || pp.dies_trigger_self_gain > 0 || pp.dies_trigger_impulse_exile)
         { bs.deaths.push_back(i); }
@@ -11189,7 +11626,7 @@ inline bool CanAttackFull(
     if (!p.card.IsCreature() && !p.is_animated) { return false; }
     if (p.tapped)                               { return false; }
     if (p.etb_tap_pending)                      { return false; }   // Colossification: tapped at phase end
-    if (p.card.HasKeyword(Keyword::Defender)
+    if (p.HasDefenderNow()
         && !DefenderMayAttack(p, battlefield, controller_index)) { return false; }
     // Rhonas the Indomitable: "can't attack unless you control another creature with power 4 or greater"
     // (AttackRestrictionForbids; one bit test for every other creature).
@@ -11213,7 +11650,7 @@ inline bool CanAttackFull(
     if (!p.card.IsCreature() && !p.is_animated) { return false; }
     if (p.tapped)                               { return false; }
     if (p.etb_tap_pending)                      { return false; }   // Colossification: tapped at phase end
-    if (p.card.HasKeyword(Keyword::Defender)
+    if (p.HasDefenderNow()
         && !DefenderMayAttack(p, battlefield, controller_index)) { return false; }
     // Rhonas the Indomitable: "can't attack unless you control another creature with power 4 or greater"
     // (AttackRestrictionForbids; one bit test for every other creature).
@@ -11233,6 +11670,65 @@ inline bool CanAttackFull(
     if (HasConditionalSelfHaste(p.card, battlefield, controller_index)) { return true; }
     if (HasHasteFromLords(p.card, battlefield, controller_index, p.AnimatedAllTypes())) { return true; }
     return HasHasteFromEquip(p, battlefield, controller_index);
+}
+
+// DEFENDER-AWARE NEXT-TURN ATTACK ESTIMATORS (Grozoth G2 2026-12-25). A next-turn swing estimate reads the
+// battlefield as it will be at the next declare-attackers step, where every until-EOT grant has expired. A
+// defender then counts as an attacker only if it can lose defender itself: Grozoth's "{4}: loses defender until end
+// of turn" (CardParams::self_lose_defender_cost) -- optimistic about that {4}, the estimator's usual upper-bound
+// side. Every other defender counts 0. One card-keyword test for every creature without defender.
+inline bool DefenderBarsNextTurnAttack(const Permanent& p)
+{
+    if (!p.card.HasKeyword(Keyword::Defender)) { return false; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+    return d == nullptr || !d->params.self_lose_defender_cost.has_value();
+}
+
+// INTERCHANGEABLE ABILITY-LESS BODIES EXCEPT POWER (USER Q5, Grozoth G2 2026-12-25; MTG_POWER_ONLY_BODY_FOLD, DEFAULT
+// ON, =0 disables). Among CardDefinition::ability_less_body cards, a tutor's pick of body A is dominated by body B
+// when B hits at least as hard (power) and is no harder to cast (B's coloured / {C} pips each <= A's, B's mana value
+// <= A's, neither hybrid nor X): the found card does everything A would, so only WHICH body stays in the library
+// differs -- the clairvoyance the USER ruled out for fetch width. PROVISIONAL (the USER answer was "on, behind a
+// lever"). Equal power and equal cost tie to the lexicographically smaller name (an identity fold). Autonomous play
+// only: the human menu keeps every body. Applied to the transmute name axis (TurnSolver) and available to the
+// Tooth and Nail folds (integrator G3).
+inline bool PowerOnlyBodyFoldOn()
+{
+    static const bool on = EnvOn("MTG_POWER_ONLY_BODY_FOLD", true);   // DEFAULT ON; =0 keeps every body
+    return heurarm::Flag(heurarm::POWER_ONLY_BODY_FOLD, on) && !HumanPlayActive();
+}
+inline bool PowerOnlyBodyCostNoHarder(const ManaCost& b, const ManaCost& a)
+{
+    if (a.has_x || b.has_x || a.hybrid_count != 0 || b.hybrid_count != 0
+        || a.phyrexian_count != 0 || b.phyrexian_count != 0 || a.twobrid_count != 0 || b.twobrid_count != 0) { return false; }
+    return b.white <= a.white && b.blue <= a.blue && b.black <= a.black && b.red <= a.red && b.green <= a.green
+        && b.colorless <= a.colorless && b.ManaValue() <= a.ManaValue();
+}
+// Is the body named `a` dominated by the body named `b` (both ability-less; see above)?
+inline bool PowerOnlyBodyDominatedBy(const CardDefinition& a, const CardDefinition& b)
+{
+    if (!a.ability_less_body || !b.ability_less_body || &a == &b) { return false; }
+    const int pa = a.card.m_power.value_or(0), pb = b.card.m_power.value_or(0);
+    if (pb < pa || !PowerOnlyBodyCostNoHarder(b.card.m_mana_cost, a.card.m_mana_cost)) { return false; }
+    const bool tie = pb == pa && PowerOnlyBodyCostNoHarder(a.card.m_mana_cost, b.card.m_mana_cost);
+    return !tie || b.card.m_name.str() < a.card.m_name.str();
+}
+// Drop every name a kept name dominates (in place; order kept). Names that are not ability-less bodies stay.
+inline void PowerOnlyBodyFold(std::vector<std::string>& names)
+{
+    if (names.size() < 2 || !PowerOnlyBodyFoldOn()) { return; }
+    std::vector<const CardDefinition*> defs;
+    defs.reserve(names.size());
+    for (const std::string& n : names) { defs.push_back(CardDatabase::Instance().Lookup(n)); }
+    std::vector<std::string> out;
+    for (std::size_t i = 0; i < names.size(); ++i)
+    {
+        bool dominated = false;
+        for (std::size_t j = 0; j < names.size() && !dominated; ++j)
+        { dominated = i != j && defs[i] != nullptr && defs[j] != nullptr && PowerOnlyBodyDominatedBy(*defs[i], *defs[j]); }
+        if (!dominated) { out.push_back(names[i]); }
+    }
+    names = std::move(out);
 }
 
 // Colossification: "When this Aura enters, tap enchanted creature." Resolved by EVERY aura-ENTER
@@ -11675,11 +12171,31 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
     // An evolve counter can trigger Scurry Oak's Squirrel ability. Defer those tokens until
     // this watcher walk ends: token entry re-enters this function and grows battlefield.
     int scurry_evolve_tokens = 0;
+    // PANHARMONICON (EnterTriggerCount): each watcher's trigger fires once per instance its CONTROLLER's doublers
+    // grant for this entrant. The walk is repeated `watch_reps` times (the largest count either player has) and a
+    // watcher sits out the passes past its own controller's count -- all instances of one watcher are not
+    // adjacent, which is a legal stack order (the controller orders simultaneous triggers, CR 603.3b). Counts are
+    // fixed here, before any trigger resolves. 1 for every deck without a doubler (presence stamp).
+    int watch_reps = 1;
+    if (state.deck_has_enter_trigger_doubler)
+    {
+        const Permanent& e = state.battlefield[static_cast<std::size_t>(entered_index)];
+        watch_reps = std::max(EnterTriggerCount(state, 0, e), EnterTriggerCount(state, 1, e));
+    }
+    int watch_count[2] = { 1, 1 };
+    if (watch_reps > 1)
+    {
+        const Permanent& e = state.battlefield[static_cast<std::size_t>(entered_index)];
+        watch_count[0] = EnterTriggerCount(state, 0, e);
+        watch_count[1] = EnterTriggerCount(state, 1, e);
+    }
+    for (int rep = 0; rep < watch_reps; ++rep)
     for (int i = 0; i < n; ++i)
     {
         if (i == entered_index) { continue; }   // "another creature"
         const Permanent& w = state.battlefield[i];
         if (w.def_absent) { continue; }   // known not in the DB -> the !wd continue below, no call
+        if (rep > 0 && rep >= watch_count[w.controller_index & 1]) { continue; }
         const CardDefinition* wd = CardDatabase::Instance().LookupCached(w.card);
         // ONE byte instead of six scattered CardParams probes. Every `if` in this loop is gated on
         // one of the six payload params CardDefinition::enter_watcher ORs together, so a definition
@@ -12000,10 +12516,12 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
     // through here too. Defaults true, so an unstamped state keeps the scan.
     const bool skip_optional_etb_counter =
         (HumanPlayActive() && !s_human_etb_counter_pay) || !state.deck_has_etb_counter_payer;
+    for (int rep = 0; rep < watch_reps && !skip_optional_etb_counter; ++rep)   // Panharmonicon (above)
     for (std::size_t wi = 0; wi < state.battlefield.size() && !skip_optional_etb_counter; ++wi)
     {
         const int watcher_ctrl = state.battlefield[wi].controller_index;
         if (watcher_ctrl != entered_controller) { continue; }
+        if (rep > 0 && rep >= watch_count[watcher_ctrl & 1]) { continue; }
         if (static_cast<int>(wi) == entered_index) { continue; }   // "ANOTHER creature"
         const CardDefinition* wd = CardDatabase::Instance().LookupCached(state.battlefield[wi].card);
         if (!wd || !wd->params.other_creature_etb_counter_cost.has_value()
@@ -12052,6 +12570,7 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
     // Self-inclusive watcher (Vaultborn Tyrant: "Whenever THIS creature or another creature you
     // control with power 4 or greater enters ..."): the entering permanent's OWN params fire for
     // its own enter. Gated on creature_enters_includes_self -> byte-identical elsewhere.
+    for (int rep = 0; rep < watch_count[state.battlefield[entered_index].controller_index & 1]; ++rep)   // Panharmonicon
     {
         const Permanent& e = state.battlefield[entered_index];
         const CardDefinition* ed = CardDatabase::Instance().LookupCached(e.card);
@@ -12078,7 +12597,9 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
         // self-inclusive only with creature_enters_includes_self ("this creature or another"). NO
         // subtype test here: "this creature OR another Elemental" puts the Elemental condition on the
         // other half only.
-        if (ed && ed->params.enters_look_top_land_or_hand && ed->params.creature_enters_includes_self
+        // (Once per entry: the look-top watchers are not doubled yet -- the PROVISIONAL deferral beside
+        // EnterTriggerCount -- and the other-entrant half lives in FireEtbWatchers.)
+        if (rep == 0 && ed && ed->params.enters_look_top_land_or_hand && ed->params.creature_enters_includes_self
             && state.deck_has_look_top_watcher)
         { RecordLookTopTrigger(e.controller_index, e.card.m_number, e.card.m_name.str()); }
     }
@@ -12415,7 +12936,7 @@ inline bool LegendCopiesInterchangeable(const GameState& state, const std::vecto
             || p.marked_for_destruction || p.temp_power_bonus != 0 || p.temp_tough_bonus != 0
             || p.charge_counters != 0 || p.verse_counters != 0 || p.storage_counters != 0 || p.loyalty != 0
             || p.loyalty_activated_this_turn || p.temp_haste || p.temp_lifelink || p.temp_double_strike
-            || p.temp_vigilance || p.temp_attack_despite_defender || p.temp_indestructible || p.exile_at_end || p.sac_at_end_step
+            || p.temp_vigilance || p.temp_attack_despite_defender || p.temp_lost_defender || p.temp_indestructible || p.exile_at_end || p.sac_at_end_step
             || p.destroy_at_end_if_attacked || p.return_at_end_step || p.AttacksThisTurn() != 0 || p.is_animated
             || !static_cast<const std::string&>(p.copy_printed_name).empty() || p.chosen_color != -1
             || p.chosen_subtype_id != 0 || p.chosen_keyword_mask != 0 || p.linked_exile_number != 0
@@ -13687,9 +14208,10 @@ inline void RefreshStoriedLatch(GameState& state)
 // the learned mid-game model, so emptying tokens out of it would move play on every deck that has
 // one. Filtering at the READ is local, gated, and provably right for this card.
 //
-// `m_number >= kFirstTokenNumber` is the test, and it is exact in both directions by construction:
-// every token-creation helper draws its id from GameState::next_token_number (base 1000) and deck
-// cards are numbered 1..N. It is also the test several other sites in this file already open-code.
+// Card::IsTokenCard is the test, and it is exact in both directions by construction: every
+// token-creation helper draws its id from GameState::next_token_number (base 1000), deck cards are
+// numbered 1..N, and the card bands above (opponent 100000+, wish pool 200000+, companion 300000)
+// are excluded -- a bare `>= 1000` read a wished sideboard card as a token (fixed 2026-12-26).
 //
 // ZoneCard, not the raw card, for the permanent-type half: a graveyard Card is a NAME-ONLY
 // placeholder with an empty type mask (DeckLoader::MakePlaceholder), so `gy_card.IsPermanentCard()`
@@ -13729,10 +14251,113 @@ inline int EndStepTokenCount(const CardParams& pp, const GameState& state, int c
     return pp.endstep_lifegain_tokens;
 }
 
-// Param-gated early-out -> byte-identical for every deck without such a card.
-inline void PerformEndStepLifegainTokens(GameState& state)
+// ONE end-step token trigger (Ocelot Pride's family): the intervening-if against `gained_this_turn`, then the
+// tokens. Shared by PerformEndStepLifegainTokens (the snapshot) and the human end step (the re-check, CR 603.4).
+inline void ResolveEndStepTokenTrigger(GameState& state, const CardDefinition* d, int gained_this_turn)
 {
     const int active = state.active_player_index;
+    const CardParams& pp = d->params;
+    // Per-card threshold: default 1 reproduces the historical behaviour exactly.
+    // endstep_tokens_unconditional drops the intervening-if outright (Brightcap Badger, whose
+    // trigger reads no condition at all). It cannot be expressed as threshold 0 -- the max()
+    // below clamps that to 1 -- so it is a separate flag, false for every pre-existing card.
+    if (!pp.endstep_tokens_unconditional
+        && gained_this_turn < std::max(1, pp.endstep_lifegain_threshold)) { return; }
+    // SNAPSHOT the count before anything is created, for the same CR 603.4 reason the
+    // intervening-if is snapshotted: the tokens this trigger makes are not cards, so they
+    // cannot raise a descend count -- but reading it once keeps that a property of the code
+    // rather than of the token's type, and it is one call instead of N.
+    const int n_tokens = EndStepTokenCount(pp, state, active);
+    for (int i = 0; i < n_tokens; ++i)
+    {
+        // Enters through the universal cascade: in a lifegain deck each Cat is a creature
+        // ENTERING, i.e. a Soul Warden / Soul's Attendant / Auriok Champion / Daxos trigger
+        // apiece -- which is more life gained, which is a counter on every Pridemate and Voice
+        // and a team pump from every Archangel of Thune.
+        CreateToken(state, active, pp.endstep_token_power, pp.endstep_token_toughness,
+                    pp.endstep_token_subtypes, pp.endstep_token_color,
+                    pp.endstep_token_keywords);
+    }
+    if (!pp.endstep_token_ascend_copy || !state.players[active].has_city_blessing) { return; }
+    // "Then if you have the city's blessing, for each token you control that entered this turn,
+    // create a token that's a copy of it." Read ON RESOLUTION, so the set INCLUDES the token
+    // just created above and any other token that entered this turn (an Ajani, Strength of the
+    // Pride -2 Pridemate, an earlier Ocelot Pride trigger's output). SNAPSHOT the source cards
+    // before creating anything: the copies are created simultaneously as one resolution, so
+    // they must not feed back into the set being iterated -- and push_back would invalidate the
+    // iteration regardless.
+    std::vector<Card> sources;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.controller_index == active && q.is_token && q.entered_this_turn)
+        { sources.push_back(q.card); }
+    }
+    // A copy of a NAMED token (the Ajani Pridemate token) re-resolves the real definition, so
+    // its own "whenever you gain life" trigger stays live on the copy.
+    for (const Card& c : sources) { CreateTokenCopyOfCard(state, active, c); }
+}
+
+// THE INTERVENING-IF TRIGGERS AS THE END STEP BEGINS (CR 603.4; Flicker follow-up, USER 2026-12-21: "Deferrals of
+// clearly goldfish-inert effects are one thing, but ignoring how the rules are meant to function is pretty much
+// guaranteed to bite us sooner or later."). "At the beginning of the end step, if <condition>, ..." triggers only if
+// the condition holds WHEN THE STEP BEGINS, and only for a source on the battlefield then (CR 603.2); the condition is
+// checked again as the trigger resolves. The fixed end-step resolver (GameEngine::EndStepBody, its rollout twin
+// TurnSolver::SimulateEndAndStartNextTurn) resolves the kinds in a fixed sequence, and each used to test its condition
+// at its OWN position: a creature an earlier trigger removed (a Firecat's self-sacrifice, a Soulstoke sacrifice, a token
+// exile) made a Pyrohemia whose trigger never existed sacrifice itself, and life an earlier trigger gained (an
+// Athreos-returned Soul Warden's enter trigger) or a token maker an earlier trigger put onto the battlefield could arm
+// an Ocelot Pride trigger that never existed. So both are SNAPSHOTTED here, at the top of the step, before the
+// Zhur-Taa / tap-pinger sweep (a mana / tap ability activated with priority, after the triggers have triggered), in
+// both worlds and in the human end step (EndStepHuman.h collects from this snapshot), and re-checked on resolution.
+// Reaper's morbid has its own snapshot (SnapshotEndStepMorbidTriggers). Cost: the same reads the two sweeps made at
+// their own positions -- the token family's board scan only when life was gained (or the deck has an unconditional
+// maker), the creature walk returning at the first creature, a param scan only on a creature-less board.
+struct EndStepIfSnapshot
+{
+    int gained = 0;   // Player::life_gained_this_turn of the active player as the step began
+    // Ocelot Pride's family: (m_number, definition) of every own token-maker whose trigger EXISTS (its threshold met
+    // as the step began, or unconditional), in battlefield order.
+    std::vector<std::pair<int, const CardDefinition*>> tokens;
+    // Pyrohemia-style "if no creatures are on the battlefield, sacrifice this": the m_number of every source whose
+    // trigger exists (no creature on the battlefield as the step began), with its definition, in the sweep's order
+    // (high index first).
+    std::vector<std::pair<int, const CardDefinition*>> no_creature;
+};
+inline EndStepIfSnapshot SnapshotEndStepIfTriggers(const GameState& state)
+{
+    EndStepIfSnapshot snap;
+    const int active = state.active_player_index;
+    snap.gained = state.players[active].life_gained_this_turn;
+    // The hoisted early-out (see PerformEndStepLifegainTokens): no life gained and no unconditional maker -> no trigger.
+    if (snap.gained > 0 || state.deck_has_unconditional_endstep_tokens)
+    {
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index != active) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d == nullptr || !HasEndStepTokenTrigger(d->params)) { continue; }
+            const CardParams& pp = d->params;
+            if (!pp.endstep_tokens_unconditional && snap.gained < std::max(1, pp.endstep_lifegain_threshold)) { continue; }
+            snap.tokens.emplace_back(p.card.m_number, d);
+        }
+    }
+    for (const Permanent& q : state.battlefield) { if (q.card.IsCreature() || q.is_animated) { return snap; } }
+    for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
+    {
+        const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+        if (q.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d == nullptr || !d->params.endstep_sac_if_no_creatures) { continue; }
+        snap.no_creature.emplace_back(q.card.m_number, d);
+    }
+    return snap;
+}
+
+// Param-gated early-out -> byte-identical for every deck without such a card.
+// `snap`: the triggers that exist (SnapshotEndStepIfTriggers, taken as the step began). The one-argument form below
+// snapshots now (a caller with no earlier end-step effect: the unit tests).
+inline void PerformEndStepLifegainTokens(GameState& state, const EndStepIfSnapshot& snap)
+{
     // THE INTERVENING-IF, READ FIRST (2026-09-19, cost). Every one of these triggers is worded "if
     // you gained life this turn", so a turn that gained none fires nothing no matter what is on the
     // battlefield -- and this function runs once per SIMULATED TURN-STEP, i.e. once per search work
@@ -13750,19 +14375,10 @@ inline void PerformEndStepLifegainTokens(GameState& state)
     // saprolings at the end of turn." The skip is still correct and still worth having for the
     // CONDITIONAL family, so it is gated on the per-GAME stamp rather than removed; that stamp is
     // false for every deck without such a card, which keeps their fast path byte-identical.
-    const int gained_this_turn = state.players[active].life_gained_this_turn;
-    if (gained_this_turn <= 0 && !state.deck_has_unconditional_endstep_tokens) { return; }
-    // Snapshot the TRIGGERING definitions first: the tokens created below push_back onto the
-    // battlefield (invalidating references) and, for a copy of an Ajani's Pridemate token, resolve
-    // to a real definition -- neither may add a trigger to this turn's set.
-    std::vector<const CardDefinition*> triggers;
-    for (const Permanent& p : state.battlefield)
-    {
-        if (p.controller_index != active) { continue; }
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (d && HasEndStepTokenTrigger(d->params)) { triggers.push_back(d); }
-    }
-    if (triggers.empty()) { return; }
+    // (The early-out and the trigger scan now live in SnapshotEndStepIfTriggers, taken as the step BEGINS: the
+    // tokens created below push_back onto the battlefield and, for a copy of an Ajani's Pridemate token, resolve to a
+    // real definition -- neither may add a trigger to this turn's set, and neither may a token maker or life an
+    // EARLIER end-step trigger produced.)
     // The intervening-if (CR 603.4), SNAPSHOT before anything is created. At Ocelot Pride's
     // threshold 1 this reads ">0" and never the amount -- a turn that gained 1 life and a turn that
     // gained 40 produce exactly the same trigger -- but Resplendent Angel demands 5 or more, and
@@ -13776,68 +14392,53 @@ inline void PerformEndStepLifegainTokens(GameState& state)
     // here; the SNAPSHOT property this paragraph is about is unaffected, and is in fact stronger for
     // being taken earlier: still one read, still before anything is created.)
 
-    for (const CardDefinition* d : triggers)
-    {
-        const CardParams& pp = d->params;
-        // Per-card threshold: default 1 reproduces the historical behaviour exactly.
-        // endstep_tokens_unconditional drops the intervening-if outright (Brightcap Badger, whose
-        // trigger reads no condition at all). It cannot be expressed as threshold 0 -- the max()
-        // below clamps that to 1 -- so it is a separate flag, false for every pre-existing card.
-        if (!pp.endstep_tokens_unconditional
-            && gained_this_turn < std::max(1, pp.endstep_lifegain_threshold)) { continue; }
-        // SNAPSHOT the count before anything is created, for the same CR 603.4 reason the
-        // intervening-if is snapshotted: the tokens this trigger makes are not cards, so they
-        // cannot raise a descend count -- but reading it once keeps that a property of the code
-        // rather than of the token's type, and it is one call instead of N.
-        const int n_tokens = EndStepTokenCount(pp, state, active);
-        for (int i = 0; i < n_tokens; ++i)
-        {
-            // Enters through the universal cascade: in a lifegain deck each Cat is a creature
-            // ENTERING, i.e. a Soul Warden / Soul's Attendant / Auriok Champion / Daxos trigger
-            // apiece -- which is more life gained, which is a counter on every Pridemate and Voice
-            // and a team pump from every Archangel of Thune.
-            CreateToken(state, active, pp.endstep_token_power, pp.endstep_token_toughness,
-                        pp.endstep_token_subtypes, pp.endstep_token_color,
-                        pp.endstep_token_keywords);
-        }
-        if (!pp.endstep_token_ascend_copy || !state.players[active].has_city_blessing) { continue; }
-        // "Then if you have the city's blessing, for each token you control that entered this turn,
-        // create a token that's a copy of it." Read ON RESOLUTION, so the set INCLUDES the token
-        // just created above and any other token that entered this turn (an Ajani, Strength of the
-        // Pride -2 Pridemate, an earlier Ocelot Pride trigger's output). SNAPSHOT the source cards
-        // before creating anything: the copies are created simultaneously as one resolution, so
-        // they must not feed back into the set being iterated -- and push_back would invalidate the
-        // iteration regardless.
-        std::vector<Card> sources;
-        for (const Permanent& q : state.battlefield)
-        {
-            if (q.controller_index == active && q.is_token && q.entered_this_turn)
-            { sources.push_back(q.card); }
-        }
-        // A copy of a NAMED token (the Ajani Pridemate token) re-resolves the real definition, so
-        // its own "whenever you gain life" trigger stays live on the copy.
-        for (const Card& c : sources) { CreateTokenCopyOfCard(state, active, c); }
-    }
+    // On resolution the condition is checked again (CR 603.4): the counter is monotone within a turn, so a trigger
+    // that existed still passes, so passing the snapshot's value is the same test. Which triggers exist is the
+    // snapshot's set, so life gained later in the step (this resolution's Angel) arms no further copy.
+    for (const auto& t : snap.tokens) { ResolveEndStepTokenTrigger(state, t.second, snap.gained); }
+}
+inline void PerformEndStepLifegainTokens(GameState& state)
+{
+    PerformEndStepLifegainTokens(state, SnapshotEndStepIfTriggers(state));
 }
 
 // Pyrohemia: "At the beginning of the end step, if no creatures are on the battlefield, sacrifice
 // this enchantment." ANY creature on EITHER side satisfies it -- the opponent's passive spawns count
 // (GoldFishRunner::PopulateOpponentSpawns), so on most spawn patterns Pyrohemia stays even with our
-// own board empty. Intervening-if (CR 603.4): one check at the end step, equivalent here (nothing
-// can create a creature between the trigger and its resolution). "The end step" is EVERY end step;
+// own board empty. Intervening-if (CR 603.4): see below. "The end step" is EVERY end step;
 // the passive opponent takes no turns, so ours is the only one there is. Lockstep: called from
 // GameEngine::EndStep (executor) and TurnSolver::SimulateEndAndStartNextTurn (rollout), beside
 // PerformEndStepLifegainTokens. Cost for every other deck: one IsCreature bitmask walk that returns
 // at the first creature, and a param scan only on a creature-less board.
+//
+// THE TRIGGER EXISTS ONLY IF THE BOARD HAD NO CREATURE AS THE STEP BEGAN (`snap`, SnapshotEndStepIfTriggers), and the
+// condition is checked again on resolution (CR 603.4): a creature an earlier end-step trigger removed (a Firecat's
+// self-sacrifice) does not create the trigger, and one an earlier trigger made (an Ocelot Cat) stops it. The source is
+// found by m_number: nothing earlier in the fixed sequence can make an enchantment leave and return as a new object.
+inline void SacrificeNoCreatureSourceAt(GameState& state, int i);   // below
+inline void PerformEndStepNoCreatureSacrifice(GameState& state, const EndStepIfSnapshot& snap)
+{
+    if (snap.no_creature.empty()) { return; }
+    for (const Permanent& q : state.battlefield) { if (q.card.IsCreature() || q.is_animated) { return; } }   // the re-check
+    for (const auto& t : snap.no_creature)
+    {
+        for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
+        {
+            if (state.battlefield[static_cast<std::size_t>(i)].card.m_number != t.first) { continue; }
+            SacrificeNoCreatureSourceAt(state, i);
+            break;
+        }
+    }
+}
 inline void PerformEndStepNoCreatureSacrifice(GameState& state)
 {
-    for (const Permanent& q : state.battlefield) { if (q.card.IsCreature() || q.is_animated) { return; } }
-    for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
+    PerformEndStepNoCreatureSacrifice(state, SnapshotEndStepIfTriggers(state));
+}
+// ONE Pyrohemia-style "sacrifice this" resolving (shared by the sweep above and the human end step, EndStepHuman.h).
+inline void SacrificeNoCreatureSourceAt(GameState& state, int i)
+{
     {
-        const Permanent& q = state.battlefield[i];
-        if (q.def_absent) { continue; }
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
-        if (d == nullptr || !d->params.endstep_sac_if_no_creatures) { continue; }
+        const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
         const Card dead  = q.card;
         const int  owner = q.owner_index;
         const int  num   = dead.m_number;
@@ -14055,9 +14656,6 @@ constexpr int kPendingEtbBounce = 0, kPendingEtbExile = 1, kPendingDiesExile = 2
 // KNOWN GAP (2d round-2 NIT 10, B6c; disclosed, not fixed): the snapshot is keyed by m_number, so a permanent that left
 // and returned within the same resolution (a new object, CR 400.7) would still read as legal. Not reachable with the
 // current list (no flicker or return between the Rider's entry and its drain); an object id would close it.
-struct PendingEtbBounce { int controller; int src_number; const CardDefinition* src; int kind = kPendingEtbBounce;
-                          std::vector<int> legal = {}; bool snapshot = false; };
-inline thread_local std::vector<PendingEtbBounce> g_pending_etb_bounces;
 inline std::vector<int> BattlefieldNumbersSnapshot(const GameState& s)
 {
     std::vector<int> out;
@@ -14289,7 +14887,7 @@ inline bool LandfallTargetFoldKey(const GameState& state, const Permanent& p, st
     if (p.declared_attack_member || p.damage != 0 || p.delayed_death_head != 0 || p.marked_for_destruction) { return false; }
     if (p.aura_attached_to != 0 || p.equipped_to != 0 || p.paired_with != 0)      { return false; }
     if (p.temp_power_bonus != 0 || p.temp_tough_bonus != 0)                       { return false; }
-    if (p.temp_lifelink || p.temp_double_strike || p.temp_vigilance || p.temp_attack_despite_defender
+    if (p.temp_lifelink || p.temp_double_strike || p.temp_vigilance || p.temp_attack_despite_defender || p.temp_lost_defender
         || p.return_at_end_step || p.skip_next_untap || p.etb_tap_pending || p.temp_base_set) { return false; }
     if (!mix_doom && (p.temp_haste || p.exile_at_end || p.sac_at_end_step
                       || p.destroy_at_end_if_attacked || p.unearthed))           { return false; }
@@ -15074,6 +15672,7 @@ inline std::string DescribeCountersOn(const Permanent& p)
             case Counter::Type::Depletion:        add(c.count, "depletion"); break;
             case Counter::Type::Coin:             add(c.count, "coin");      break;
             case Counter::Type::Luck:             add(c.count, "luck");      break;
+            case Counter::Type::Divinity:         add(c.count, "divinity");  break;
             default:                              add(c.count, "other");    break;
         }
     }
@@ -15234,6 +15833,16 @@ inline void FireEtbWatchers(GameState& state, int controller, int entered_index,
     // as a Human/Soldier for Champion of the Parish / Thalia's Lieutenant's watchers). Param-gated
     // inside (one cached lookup) -> byte-identical for every other deck.
     ApplyDayboundOnEnter(state, entered_index);
+    // THE DOUBLER HARD STOP's net (items 4-6; see EnterDoublerReviewNet): every enter route reaches this cascade, so a
+    // doubled entry beside an unreviewed watcher or entrant stops here, before any watcher below runs. One bool for
+    // every deck without a doubler.
+    EnterDoublerReviewNet(state, state.battlefield[static_cast<std::size_t>(entered_index)]);
+    // AN ENTERING PERMANENT IS A NEW OBJECT (CR 400.7): no Athreos coin mark of an earlier object with this card number
+    // survives. Every route that ends an object's mark on the way out clears it (death, exile, blink, bounce); this is
+    // the backstop for any route that does not (a battlefield -> library move such as Progenitus's shuffle replacement;
+    // Flicker residual 2026-12-20), so a stale number can never meet the new object. One empty() test otherwise.
+    if (!state.athreos_coin_ids.empty())
+    { ClearAthreosMark(state, state.battlefield[static_cast<std::size_t>(entered_index)].card.m_number); }
     // SIN, UNENDING CATACLYSM's counter harvest -- the as-enters replacement with a choice (see
     // ApplyCounterHarvestAsEnters above). Here, before every other enters-with and every watcher, so the
     // board the choice reads is the one the entrant meets and nothing below sees a 5/5. Param-gated: one
@@ -17092,6 +17701,91 @@ inline std::optional<Card> ScepterImprintedCard(const GameState& state, const Pe
 }
 
 inline int ChooseCardTypeProtection(GameState& state, int controller, const CardDefinition& src);   // Emissary (B4)
+inline void SurveilTop(GameState& state, int n, const std::string& source);   // (below; Master of Death's ETB)
+// "Put creature cards from your hand onto the battlefield" -- ONE simultaneous event (CR 603.3b): every card enters,
+// THEN their enter triggers go on the stack. Ghalta, Stampede Tyrant's ETB (numbers == nullptr: every creature card
+// in hand) and Myojin of Life's Web's divinity ability (numbers = the put set, hand card numbers). Hand walked from
+// the BACK (Ghalta's historical order, so its entry order -- and every Stompy game -- is unchanged).
+inline void PutCreatureCardsFromHand(GameState& state, int controller, const std::string& source_name,
+                                     const std::vector<int>* numbers)
+{
+    Player& gp = state.players[controller];
+    std::vector<Card> deploy;
+    for (int hi = static_cast<int>(gp.hand.size()) - 1; hi >= 0; --hi)
+    {
+        if (gp.hand[hi].m_is_staged) { continue; }
+        const CardDefinition* hd = CardDatabase::Instance().LookupCached(gp.hand[hi]);
+        const Card& hc = hd ? hd->card : gp.hand[hi];
+        if (!hc.IsCreature()) { continue; }
+        if (numbers != nullptr
+            && std::find(numbers->begin(), numbers->end(), gp.hand[hi].m_number) == numbers->end()) { continue; }
+        Card moved = gp.hand[hi];
+        gp.hand.erase(gp.hand.begin() + hi);
+        deploy.push_back(std::move(moved));
+    }
+    // Phase 1: everything enters. As-enters +1/+1 counters (enters_with_plus_counters) belong to
+    // this one event, so they are applied here at the pre-event doubler shift and the scope over
+    // phase 2 keeps FireEtbWatchers from applying them again (EntersWithPreappliedScope).
+    std::vector<int> entered_numbers;
+    entered_numbers.reserve(deploy.size());
+    std::vector<int> enters_with_done;
+    int enters_with_shift = 0;
+    const std::size_t pre_event_board_size = state.battlefield.size();
+    for (const Card& dc : deploy)
+    {
+        const CardDefinition* dd = CardDatabase::Instance().LookupCached(dc);
+        if (dd != nullptr && (dd->params.enters_with_plus_counters > 0
+            || !dd->params.enters_with_plus_counters_per_other_subtype.empty()
+            || dd->params.vanishing_counters > 0))
+        { enters_with_shift = DoublerShift(state, controller, /*for_tokens=*/false); break; }
+    }
+    for (const Card& dc : deploy)
+    {
+        const CardDefinition* dd = CardDatabase::Instance().LookupCached(dc);
+        Permanent perm;
+        perm.card              = dd ? dd->card : dc;
+        perm.card.m_number     = dc.m_number;
+        perm.controller_index  = controller;
+        perm.owner_index       = controller;
+        perm.entered_this_turn = true;
+        if (dd != nullptr) { ApplyEntersWithOnPut(perm, *dd, enters_with_shift, enters_with_done,
+                                                 state, pre_event_board_size); }
+        state.battlefield.push_back(perm);
+        entered_numbers.push_back(perm.card.m_number);
+    }
+    EntersWithPreappliedScope enters_with_scope(enters_with_done.empty() ? g_enters_with_preapplied
+                                                                         : &enters_with_done);
+    // Phase 2: only now do their triggers go on the stack. kEtbKxHeuristic: a PUT Terastodon
+    // has no searched destroy-K axis, exactly as on the Turntimber put path.
+    for (int number : entered_numbers)
+    {
+        int slot = -1;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == number)
+            { slot = i; break; }
+        }
+        if (slot < 0) { continue; }
+        FireEtbWatchers(state, controller, slot);
+        // An earlier entrant's trigger can destroy a land and shift every later slot.
+        slot = -1;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == number)
+            { slot = i; break; }
+        }
+        if (slot < 0) { continue; }
+        FireOwnEtbTriggers(state, controller, slot, std::string(), kEtbKxHeuristic);
+    }
+    if (!entered_numbers.empty() && g_play_event_sink)
+    {
+        EmitPlayEvent(state.turn_number, "etb",
+                      "\xF0\x9F\xA6\x95 " + source_name + ": put "
+                      + std::to_string(entered_numbers.size())
+                      + " creature card(s) from hand onto the battlefield");
+    }
+}
+
 inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered_index,
                                    const std::string& chosen_tutor, int etb_kx)
 {
@@ -17143,8 +17837,8 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     // (DrainPendingEtbBounces). Param-gated -> byte-identical for every deck without it.
     if (p.etb_bounce_nonland)
     {
-        g_pending_etb_bounces.push_back(
-            PendingEtbBounce{ controller, state.battlefield[entered_index].card.m_number, def });
+        state.pending_etb_bounces.push_back(
+            PendingEtbBounce{ controller, state.battlefield[entered_index].card.m_number, def, kPendingEtbBounce, {}, false, g_etb_instance, false, 1 });
     }
     // ASHEN RIDER'S ENTER EXILE (Wild Pair B4, CardParams::etb_exile_target_permanent): RECORDED for the same two reasons
     // (it erases a permanent while this cascade's callers hold slots; it goes on the stack after the event), drained
@@ -17164,7 +17858,15 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
         }
         else { legal = BattlefieldNumbersSnapshot(state); }
         for (int k = 0; k < p.etb_exile_target_permanent; ++k)
-        { g_pending_etb_bounces.push_back(PendingEtbBounce{ controller, num, def, kPendingEtbExile, legal, true }); }
+        { state.pending_etb_bounces.push_back(PendingEtbBounce{ controller, num, def, kPendingEtbExile, legal, true, g_etb_instance, false, 1 }); }
+    }
+    // Aether Channeler's modal enter trigger (Flicker int#4): RECORDED the same way (its bounce mode erases a permanent),
+    // one record per enter-trigger instance (Panharmonicon: each instance its own mode and target, CR 603.2d / 700.2),
+    // drained by DrainPendingEtbBounces -> ChooseEtbChooseOneInstance. Param-gated -> byte-identical for every other deck.
+    if (p.etb_choose_one)
+    {
+        state.pending_etb_bounces.push_back(
+            PendingEtbBounce{ controller, state.battlefield[entered_index].card.m_number, def, kPendingEtbBounce, {}, false, g_etb_instance, true, g_etb_instances });
     }
 
     // SAGA (CR 714.2a): record the enter so the first lore counter -- and therefore chapter I --
@@ -17172,7 +17874,9 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     // appending a permanent here would shift the saved slot indices this cascade's callers hold
     // (the same hazard g_pending_self_bounces exists for). Param-gated -> byte-identical for every
     // deck without a Saga.
-    if (p.saga_chapters > 0)
+    // Not a trigger of ENTERING (chapter I triggers off the lore counter, CR 714.2b), so Panharmonicon does not
+    // repeat it: instance 0 only.
+    if (p.saga_chapters > 0 && g_etb_instance == 0)
     {
         g_pending_saga_enters.push_back(
             PendingSagaEnter{ controller, state.battlefield[entered_index].card.m_number });
@@ -17181,7 +17885,9 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     // Stuffy Doll: "As this creature enters, choose a player." A REPLACEMENT (CR 614.12), resolved here
     // ahead of every trigger like the colour choice below; the fold / the ETB CHOICE AXIS pin (etb_kx 1 =
     // the opponent, 2 = us) / the viewer prompt live in dmgrx::EtbChoosePlayer. Param-gated.
-    if (p.etb_choose_player) { dmgrx::EtbChoosePlayer(state, controller, entered_index, *def, etb_kx); }
+    // A replacement: once per entry, never per enter-trigger instance (Panharmonicon).
+    if (p.etb_choose_player && g_etb_instance == 0)
+    { dmgrx::EtbChoosePlayer(state, controller, entered_index, *def, etb_kx); }
 
     // "As this permanent enters, choose a color" (Coldsteel Heart). A REPLACEMENT effect, not a
     // trigger (CR 614 / the rules skill's "as [source] enters" row): it does not use the stack and
@@ -17624,81 +18330,7 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     // Deliberately NOT a searched subset axis: 2^|creatures in hand| plan variants is the exact
     // multiplicative explosion just removed from Turntimber.
     if (p.etb_put_creature_cards_from_hand)
-    {
-        Player& gp = state.players[controller];
-        std::vector<Card> deploy;
-        for (int hi = static_cast<int>(gp.hand.size()) - 1; hi >= 0; --hi)
-        {
-            if (gp.hand[hi].m_is_staged) { continue; }
-            const CardDefinition* hd = CardDatabase::Instance().LookupCached(gp.hand[hi]);
-            const Card& hc = hd ? hd->card : gp.hand[hi];
-            if (!hc.IsCreature()) { continue; }
-            Card moved = gp.hand[hi];
-            gp.hand.erase(gp.hand.begin() + hi);
-            deploy.push_back(std::move(moved));
-        }
-        // Phase 1: everything enters. As-enters +1/+1 counters (enters_with_plus_counters) belong to
-        // this one event, so they are applied here at the pre-event doubler shift and the scope over
-        // phase 2 keeps FireEtbWatchers from applying them again (EntersWithPreappliedScope).
-        std::vector<int> entered_numbers;
-        entered_numbers.reserve(deploy.size());
-        std::vector<int> enters_with_done;
-        int enters_with_shift = 0;
-        const std::size_t pre_event_board_size = state.battlefield.size();
-        for (const Card& dc : deploy)
-        {
-            const CardDefinition* dd = CardDatabase::Instance().LookupCached(dc);
-            if (dd != nullptr && (dd->params.enters_with_plus_counters > 0
-                || !dd->params.enters_with_plus_counters_per_other_subtype.empty()
-                || dd->params.vanishing_counters > 0))
-            { enters_with_shift = DoublerShift(state, controller, /*for_tokens=*/false); break; }
-        }
-        for (const Card& dc : deploy)
-        {
-            const CardDefinition* dd = CardDatabase::Instance().LookupCached(dc);
-            Permanent perm;
-            perm.card              = dd ? dd->card : dc;
-            perm.card.m_number     = dc.m_number;
-            perm.controller_index  = controller;
-            perm.owner_index       = controller;
-            perm.entered_this_turn = true;
-            if (dd != nullptr) { ApplyEntersWithOnPut(perm, *dd, enters_with_shift, enters_with_done,
-                                                     state, pre_event_board_size); }
-            state.battlefield.push_back(perm);
-            entered_numbers.push_back(perm.card.m_number);
-        }
-        EntersWithPreappliedScope enters_with_scope(enters_with_done.empty() ? g_enters_with_preapplied
-                                                                             : &enters_with_done);
-        // Phase 2: only now do their triggers go on the stack. kEtbKxHeuristic: a PUT Terastodon
-        // has no searched destroy-K axis, exactly as on the Turntimber put path.
-        for (int number : entered_numbers)
-        {
-            int slot = -1;
-            for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
-            {
-                if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == number)
-                { slot = i; break; }
-            }
-            if (slot < 0) { continue; }
-            FireEtbWatchers(state, controller, slot);
-            // An earlier entrant's trigger can destroy a land and shift every later slot.
-            slot = -1;
-            for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
-            {
-                if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == number)
-                { slot = i; break; }
-            }
-            if (slot < 0) { continue; }
-            FireOwnEtbTriggers(state, controller, slot, std::string(), kEtbKxHeuristic);
-        }
-        if (!entered_numbers.empty() && g_play_event_sink)
-        {
-            EmitPlayEvent(state.turn_number, "etb",
-                          "\xF0\x9F\xA6\x95 " + def->card.m_name.str() + ": put "
-                          + std::to_string(entered_numbers.size())
-                          + " creature card(s) from hand onto the battlefield");
-        }
-    }
+    { PutCreatureCardsFromHand(state, controller, def->card.m_name.str(), nullptr); }
 
     // Craterhoof Behemoth: "creatures you control ... get +X/+X until end of turn, where X is the
     // number of creatures you control" (counted AFTER it enters -> includes itself). Temp bonuses
@@ -18033,6 +18665,20 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     //     crackable the turn it is made (no {T}). This one site covers every entry route (cast, put,
     //     Abiding Grace / Lurrus graveyard returns, both worlds). Param-gated -> byte-identical for
     //     every deck without such a card.
+    // (1-i') ETB SURVEIL on a CREATURE (Master of Death: "When this creature enters, surveil 2."; Recursion 2026-12-25).
+    //     Lands surveil through the land-entry pipeline (etb_surveil there), so this site is keyed on a creature card
+    //     and no land can surveil twice. The disposition is SEARCHED: TurnSolver's creature-surveil cast twins pin it
+    //     (Action::scry_pin -> ScriptedTopChoice around the cast), human play asks at ChooseTopDisposition. Gated on the
+    //     param on a creature -> byte-identical for every other deck.
+    if (p.etb_surveil > 0 && def->card.IsCreature() && controller == state.active_player_index)
+    {
+        const int self_number = state.battlefield[entered_index].card.m_number;
+        SurveilTop(state, p.etb_surveil, def->card.m_name.str());
+        entered_index = -1;   // a binned card's graveyard trigger may move the battlefield: re-find the entrant
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        { if (state.battlefield[i].card.m_number == self_number) { entered_index = i; break; } }
+        if (entered_index < 0) { return; }
+    }
     if (p.etb_investigate > 0)
     {
         CreateClueTokens(state, controller, p.etb_investigate);
@@ -18320,6 +18966,23 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     // entered_index may be stale (an erase shifts indices) -- but only when this very card set
     // the param, and it sets no later-read one.
     if (p.etb_destroy_opp_creature) { DestroyLargestOppCreature(state, controller); }
+    // Reflector Mage: "return target creature an opponent controls to its owner's hand" -- MANDATORY, every
+    // instance's target chosen at instance 0 (the Acidic Slime shape below). The bounce erases a permanent that
+    // may sit BEFORE the entrant, so the entrant is re-found by number (the Oblivion Ring shape).
+    if (p.etb_bounce_opp_creature && g_etb_instance == 0)
+    {
+        const int self_num = state.battlefield[entered_index].card.m_number;
+        const int self_ctl = state.battlefield[entered_index].controller_index;
+        ResolveEtbBounceOppCreature(state, controller, *def, g_etb_instances);
+        entered_index = -1;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == self_num
+                && state.battlefield[static_cast<std::size_t>(i)].controller_index == self_ctl)
+            { entered_index = i; break; }
+        }
+        if (entered_index < 0) { return; }
+    }
     // Brutal Cathar: "Whenever this creature enters or transforms into Brutal Cathar, exile target
     // creature an opponent controls until this creature leaves the battlefield." The ENTERS half
     // (the transform half fires from SetDayNight). A night entry is already the Moonrage Brute face
@@ -18364,10 +19027,12 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     // against the goldfish they hit OUR OWN permanent whenever the opponent offers none. Fired on
     // every entry path (this function is the shared cascade). AFTER this, entered_index may be stale
     // -- nothing below reads it for these two cards (the evoke sacrifice re-finds by m_number).
-    if (p.etb_destroy_nonartifact_nonblack || p.etb_destroy_artifact_enchantment_land)
+    // PANHARMONICON: the resolver chooses the targets of EVERY instance at instance 0 (CR 603.3d) and resolves
+    // them in order; later instances skip (see EnterTriggerCount's block).
+    if ((p.etb_destroy_nonartifact_nonblack || p.etb_destroy_artifact_enchantment_land) && g_etb_instance == 0)
     {
         ResolveEtbDestroyMandatory(state, controller,
-                                   state.battlefield[entered_index].card.m_number, *def);
+                                   state.battlefield[entered_index].card.m_number, *def, g_etb_instances);
     }
     // Foundation Breaker's optional twin ("you MAY destroy target artifact or enchantment"). Same
     // after-this-entered_index-may-be-stale contract: nothing below reads it for this card, and an
@@ -18430,33 +19095,61 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
         if (entered_index < 0) { return; }
     }
 
-    // Celes, Rune Knight ETB rummage: "discard any number of cards, then draw that many cards
-    // plus one." N chosen by a RESOLUTION heuristic on both the cast and the put path (uniform;
-    // a searched cast-time N axis is a disclosed 5e refinement): discard the hand's EXCESS LANDS
-    // (beyond two -- colour coverage + the next drop), the cards this deck most wants to trade
-    // for gas. N=0 still draws the bonus, so the trigger is never a downside. Human `discard`
-    // any_number context is the viewer-pass follow-up.
+    // ETB RUMMAGE (Celes, Rune Knight: "discard any number of cards, then draw that many cards plus one"; Cavalier of
+    // Flame: "... then draw that many cards"). SEARCHED (Recursion I3; the in-engine "excess lands beyond two" pick is
+    // deleted from here): every CAST carries its discard set as an ordered name package on the cast's tutor_target
+    // (castdiscard encoding, bottom card first; pinned per plan by the cast-discard package axis, zero cards included),
+    // which arrives here as `chosen_tutor`. An entry with NO package -- a PUT (Birthing Pod, Vial), the playout beyond
+    // the horizon -- takes DecisionProvider::EtbRummagePick (the provider's default: the lands beyond two). A pinned
+    // name no longer in hand is simply not discarded (and not drawn for). The discards are ONE simultaneous graveyard
+    // event in a graveyard-order deck (GyShuffleBatch: the pinned order; the human orders it on gy_order). Human
+    // `discard` any_number: the rummage chooser, the pin (else the provider's pick) preselected.
     if (p.etb_discard_any_number)
     {
         Player& cp_ = state.players[controller];
-        std::vector<int> land_idx;
-        for (int hi = 0; hi < static_cast<int>(cp_.hand.size()); ++hi)
+        const bool pinned = castdiscard::IsPackage(chosen_tutor);
+        std::vector<int> pick;   // hand indices, in discard order
+        if (pinned)
         {
-            const CardDefinition* hd = CardDatabase::Instance().LookupCached(cp_.hand[hi]);
-            if ((hd ? hd->card : cp_.hand[hi]).IsLand()) { land_idx.push_back(hi); }
+            std::vector<char> used(cp_.hand.size(), 0);
+            for (const std::string& nm : castdiscard::Decode(chosen_tutor))
+            {
+                for (int hi = static_cast<int>(cp_.hand.size()) - 1; hi >= 0; --hi)
+                {
+                    const Card& hc = cp_.hand[static_cast<std::size_t>(hi)];
+                    if (used[static_cast<std::size_t>(hi)] || hc.m_is_staged || hc.m_impulse_no_land || hc.m_name.str() != nm) { continue; }
+                    used[static_cast<std::size_t>(hi)] = 1;
+                    pick.push_back(hi);
+                    break;
+                }
+            }
         }
-        int n_disc = std::max(0, static_cast<int>(land_idx.size()) - 2);
+        else { pick = ResolveProvider(state).EtbRummagePick(state, controller); }
+        int n_disc = static_cast<int>(pick.size());
         std::vector<MadnessPending> rum_mq;   // the shared discard hook (Vampires A1)
+        std::optional<GyShuffleBatch> rum_gyb;
+        if (state.deck_reads_gy_order) { rum_gyb.emplace(state); }
+        // Discard by CARD NUMBER in the chosen order (an erase shifts the indices after it).
+        auto discard_numbers = [&](const std::vector<int>& numbers)
+        {
+            for (int num : numbers)
+            {
+                for (int hi = 0; hi < static_cast<int>(cp_.hand.size()); ++hi)
+                {
+                    if (cp_.hand[static_cast<std::size_t>(hi)].m_number != num) { continue; }
+                    DiscardCardFromHand(state, controller, hi, &rum_mq, def->card.m_name.str());
+                    break;
+                }
+            }
+        };
         // Human-play rummage override (--claude-play / viewer; bucket-B wiring 2026-09-05): the
         // person picks WHICH cards to discard -- any number, zero included (the +1 bonus draw
-        // happens regardless). Candidates = the whole hand; the excess-lands heuristic set is
+        // happens regardless). Candidates = the whole hand; the pin (else the provider's pick) is
         // the preselected default. Nulled by RevealLogPause in every search scope -> autonomous
-        // play and every rollout are byte-identical.
+        // play and every rollout never ask.
         if (g_play_rummage_chooser != nullptr && !cp_.hand.empty())
         {
-            std::vector<int> heur;
-            for (int k = 0; k < n_disc; ++k)
-            { heur.push_back(land_idx[land_idx.size() - 1 - k]); }
+            std::vector<int> heur = pick;
             std::sort(heur.begin(), heur.end());
             const std::vector<int> picked = (*g_play_rummage_chooser)(
                 state, controller, def->card.m_name.str(), cp_.hand,
@@ -18470,14 +19163,18 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
             { DiscardCardFromHand(state, controller, hi, &rum_mq, def->card.m_name.str()); }
             n_disc = static_cast<int>(chosen.size());
         }
+        else if (pinned)
+        {
+            std::vector<int> numbers;
+            for (int hi : pick) { numbers.push_back(cp_.hand[static_cast<std::size_t>(hi)].m_number); }
+            discard_numbers(numbers);
+        }
         else
         {
-        for (int k = 0; k < n_disc; ++k)
-        {
-            const int hi = land_idx[land_idx.size() - 1 - k];   // erase from the back: stable idx
-            DiscardCardFromHand(state, controller, hi, &rum_mq, def->card.m_name.str());
+            for (int hi : pick)   // descending indices (EtbRummagePick's contract): erase from the back, stable
+            { DiscardCardFromHand(state, controller, hi, &rum_mq, def->card.m_name.str()); }
         }
-        }
+        rum_gyb.reset();
         const int n_draw = n_disc + p.etb_discard_any_draw_bonus;
         for (int k = 0; k < n_draw && !cp_.library.empty(); ++k)
         {
@@ -18607,7 +19304,10 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     // Extraplanar Lens: optional imprint is a targeted ETB trigger. The searched cast carries the
     // physical land number in etb_kx (zero declines); a human may repick or decline on resolution.
     // Recheck control and land type now. The exiled card stays in exile when Lens later leaves.
-    if (p.lens_imprint_land)
+    // IMPRINT triggers (Lens / Scepter / Anvil) run at enter-trigger instance 0 only: a second Panharmonicon
+    // instance (exile a second card) is NOT modelled. Never reached under a doubler: no imprint card is reviewed for
+    // doubling, so the doubler hard stop (EnterDoublerReviewNet / EnterDoublerDeckGate) halts first.
+    if (p.lens_imprint_land && g_etb_instance == 0)
     {
         const int lens_num = state.battlefield[entered_index].card.m_number;
         int target = std::max(0, etb_kx);
@@ -18637,9 +19337,11 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
                 const Permanent& q = state.battlefield[bi];
                 if (q.card.m_number != target || q.controller_index != controller || !q.card.IsLand())
                 { continue; }
-                const Card exiled = q.card;
-                state.exile.push_back(RevealedCard(exiled));
-                state.battlefield.erase(state.battlefield.begin() + bi);
+                // An EXILE FROM THE BATTLEFIELD like any other (Flicker item 12b): attachments fall off (an Aura on it
+                // is swept to the graveyard just below), a land token ceases to exist, leave triggers, revolt,
+                // Athreos's exile rule and the exile watchers (Soulherder: an animated land is a creature) all see it.
+                const Card exiled = ExilePermanentFromBattlefield(state, bi).card;
+                SweepOrphanedAuras(state);
                 for (Permanent& src : state.battlefield)
                 {
                     if (src.card.m_number == lens_num)
@@ -18648,12 +19350,17 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
                 break;
             }
         }
+        // The exile (and the sweep) shifted the battlefield: re-find this entrant for the blocks below.
+        entered_index = -1;
+        for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
+        { if (state.battlefield[bi].card.m_number == lens_num) { entered_index = bi; break; } }
+        if (entered_index < 0) { return; }
     }
 
     // Isochron Scepter: the optional imprint exiles a physical instant card from hand.
     // The linked number lives on this Scepter copy; leaving the battlefield does not
     // return the card. A human may choose any legal instant or decline at resolution.
-    if (p.scepter_imprint_instant)
+    if (p.scepter_imprint_instant && g_etb_instance == 0)
     {
         const int scepter_number = state.battlefield[entered_index].card.m_number;
         int target = std::max(0, etb_kx);
@@ -18696,7 +19403,7 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
         }
     }
 
-    if (p.anvil_imprint_nonland)
+    if (p.anvil_imprint_nonland && g_etb_instance == 0)
     {
         const int source_number = state.battlefield[entered_index].card.m_number;
         int target = std::max(0, etb_kx);
@@ -19062,13 +19769,97 @@ inline void FireOwnEtbTriggers(GameState& state, int controller, int entered_ind
         if (ed != nullptr && ed->params.etb_sacrifice_unless_sac_total_power > 0 && ep.controller_index == controller)
         { sacpow_threshold = ed->params.etb_sacrifice_unless_sac_total_power; sacpow_number = ep.card.m_number; }
     }
+    // PANHARMONICON (EnterTriggerCount): the entrant's own enter triggers trigger n times. n is fixed HERE,
+    // before anything resolves (CR 603.2: the count is decided when the event happens; a doubler that leaves
+    // mid-resolution does not take an instance back). Instance k runs the whole body with g_etb_instance = k;
+    // the body runs its replacement / as-enters / record blocks at instance 0 only. Between instances the
+    // entrant is re-found by number (an instance can erase an earlier slot). If it has LEFT the battlefield
+    // with instances still to resolve, the run STOPS (item 5; real triggers resolve without their source, and the
+    // body reads its entrant's slot throughout): EnterDoublerHardStop -- and the same stop when it left and came back
+    // (re-found by number it would be the NEW object; g_doubled_etb_reentry_watch). Unreachable in the Flicker 60 (no
+    // own-ETB there can remove its own source; a reviewed card is reviewed for exactly that). n == 1 for every deck
+    // without a doubler (presence stamp), so the loop is the old single call.
+    int n_inst = 1;
+    int ent_number = 0, ent_ctl = -1;
+    std::string ent_card_name;
+    if (entered_index >= 0 && entered_index < static_cast<int>(state.battlefield.size()))
+    {
+        const Permanent& ep = state.battlefield[static_cast<std::size_t>(entered_index)];
+        EnterDoublerReviewNet(state, ep);   // the doubler hard stop's net (items 4-6)
+        n_inst = EnterTriggerCount(state, controller, ep);
+        ent_number = ep.card.m_number;
+        ent_ctl = ep.controller_index;
+        if (n_inst > 1) { ent_card_name = ep.card.m_name.str(); }
+    }
+    // Item 6: ONE cast-pinned tutor/name choice cannot serve n instances (each instance is its own search).
+    if (n_inst > 1 && !chosen_tutor.empty())
+    {
+        EnterDoublerHardStop(state, ent_card_name, "a cast-pinned enter-trigger choice (\"" + chosen_tutor + "\") would be read "
+                             "alike by all " + std::to_string(n_inst) + " instances of its enter trigger");
+    }
     ++g_own_etb_depth;
-    FireOwnEtbTriggersBody(state, controller, entered_index, chosen_tutor, etb_kx);
-    if (champ_def != nullptr) { ResolveChampionEtb(state, controller, champ_number, *champ_def); }
-    if (devil_def != nullptr) { ResolveVexingDevilEtb(state, controller, devil_number, *devil_def); }
-    if (fleshbag_etb)
-    { ResolveEachPlayerSacrificeCreatureEtb(state, controller, fleshbag_number, etb_kx); }
-    if (sacpow_threshold > 0) { ResolveSacUnlessTotalPowerEtb(state, controller, sacpow_number, sacpow_threshold); }
+    const int saved_inst = g_etb_instance, saved_insts = g_etb_instances;
+    // Item 5's re-entry watch (see g_doubled_etb_reentry_watch): registered for a doubled loop only, popped on exit.
+    struct ReentryWatchScope
+    {
+        bool on;
+        explicit ReentryWatchScope(bool o, int number) : on(o)
+        { if (on) { g_doubled_etb_reentry_watch.emplace_back(number, false); } }
+        ~ReentryWatchScope() { if (on) { g_doubled_etb_reentry_watch.pop_back(); } }
+        ReentryWatchScope(const ReentryWatchScope&) = delete;
+        ReentryWatchScope& operator=(const ReentryWatchScope&) = delete;
+    } reentry_watch(n_inst > 1, ent_number);
+    const std::size_t reentry_slot = g_doubled_etb_reentry_watch.size() - (n_inst > 1 ? 1 : 0);
+    for (int k = 0; k < n_inst; ++k)
+    {
+        if (k > 0)
+        {
+            if (g_doubled_etb_reentry_watch[reentry_slot].second)
+            {
+                EnterDoublerHardStop(state, ent_card_name, "it left the battlefield and entered again during "
+                                     "enter-trigger instance " + std::to_string(k) + " of " + std::to_string(n_inst)
+                                     + "; the remaining instances belong to the OLD object and must resolve without "
+                                     "their source (CR 113.7a / 400.7), which the own-ETB body cannot do");
+            }
+            entered_index = -1;
+            for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+            {
+                const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+                if (q.card.m_number == ent_number && q.controller_index == ent_ctl) { entered_index = i; break; }
+            }
+            if (entered_index < 0)
+            {
+                EnterDoublerHardStop(state, ent_card_name, "it left the battlefield after enter-trigger instance "
+                                     + std::to_string(k) + " of " + std::to_string(n_inst) + "; the remaining "
+                                     "instances must resolve without their source (CR 113.7a), which the own-ETB "
+                                     "body cannot do");
+            }
+        }
+        g_etb_instance = k;
+        g_etb_instances = n_inst;
+        const std::size_t ev_mark = (n_inst > 1 && g_play_event_sink != nullptr && !g_tap_speculating)
+                                  ? g_play_event_sink->size() : static_cast<std::size_t>(-1);
+        const std::string ent_name = ev_mark != static_cast<std::size_t>(-1)
+            ? state.battlefield[static_cast<std::size_t>(entered_index)].card.m_name.str() : std::string();
+        FireOwnEtbTriggersBody(state, controller, entered_index, chosen_tutor, etb_kx);
+        if (champ_def != nullptr) { ResolveChampionEtb(state, controller, champ_number, *champ_def); }
+        if (devil_def != nullptr) { ResolveVexingDevilEtb(state, controller, devil_number, *devil_def); }
+        if (fleshbag_etb)
+        { ResolveEachPlayerSacrificeCreatureEtb(state, controller, fleshbag_number, etb_kx); }
+        if (sacpow_threshold > 0)
+        { ResolveSacUnlessTotalPowerEtb(state, controller, sacpow_number, sacpow_threshold); }
+        // Viewer narration: an instance that did anything visible is headed "(Panharmonicon: trigger k of n)".
+        if (ev_mark != static_cast<std::size_t>(-1) && g_play_event_sink != nullptr
+            && g_play_event_sink->size() > ev_mark)
+        {
+            g_play_event_sink->insert(g_play_event_sink->begin() + static_cast<std::ptrdiff_t>(ev_mark),
+                PlayEvent{ state.turn_number, "trigger",
+                           "\xF0\x9F\x8E\xB6 " + ent_name + " enters "
+                           + EnterDoublerLabel(state, controller, k, n_inst), g_play_extra_turns_taken });
+        }
+    }
+    g_etb_instance = saved_inst;
+    g_etb_instances = saved_insts;
     --g_own_etb_depth;
     if (g_own_etb_depth == 0 && !g_pending_look_top.empty()) { DrainPendingLookTop(state); }
 }
@@ -19368,6 +20159,7 @@ inline void ReturnMerfolkChampion(GameState& state, int source_number)
 
 inline void FireLeavesBattlefieldTriggers(GameState& state, int controller, const Card& left)
 {
+    if (t_endstep_left_objects != nullptr) { t_endstep_left_objects->push_back(left.m_number); }   // human end step only
     const CardDefinition* d = CardDatabase::Instance().LookupCached(left);
     OnStaticLandDropSourceLeft(state, controller, d);   // Exploration / Fastbond: its drops end with it (step 4)
     if (d && d->params.champion_merfolk) { ReturnMerfolkChampion(state, left.m_number); }
@@ -19581,7 +20373,7 @@ inline bool SelfSacHasDeathPayoff(const GameState& state, int controller, int so
     // our graveyard. Deck-gated on GyR_GyCastNames (one mask test for every other deck). Conservative in
     // the TRUE direction, like the reanimator clause below.
     if ((state.deck_gy_readers & GyR_GyCastNames) != 0 && !src->is_token
-        && src->card.m_number > 0 && src->card.m_number < GameState::kFirstTokenNumber
+        && src->card.m_number > 0 && !src->card.IsTokenCard()
         && src->owner_index == controller && sd != nullptr)
     {
         auto permits = [&](const CardDefinition* ld)
@@ -19599,7 +20391,7 @@ inline bool SelfSacHasDeathPayoff(const GameState& state, int controller, int so
     // through the enter cascade (Ranger-Captain of Eos re-tutors, Soul Warden & co. fire). Only a CARD
     // returns (a token ceases to exist, CR 111.7), and only a creature card. Conservative in the TRUE
     // direction -- this only keeps an option open, never removes one.
-    if (!src->is_token && src->card.m_number < GameState::kFirstTokenNumber && ZoneCard(src->card).IsCreature()
+    if (!src->is_token && !src->card.IsTokenCard() && ZoneCard(src->card).IsCreature()
         && (state.deck_has_endstep_reanimate || state.deck_has_upkeep_reanimate))
     {
         const Player& me = state.players[static_cast<std::size_t>(controller)];
@@ -19693,6 +20485,25 @@ inline int SacOutletLifegainAmount(const GameState& state, int controller, const
 // The self-only outlet's dominated-no-op gate (both TurnSolver sites): sacrificing THIS creature is an
 // option iff its death pays (SelfSacHasDeathPayoff) or its own payload does -- Brindle Boar's life
 // gain while something reads it. Lossless: with neither, the activation only removes our own body.
+inline bool DestroyUpToArtEnchTargetLegal(const GameState& state, int controller, const Permanent& q);
+// A self-only outlet's DESTROY payload with a legal target the OPPONENT controls (Fulminator Mage's "destroy target
+// nonbasic land", Qasali Pridemage's "destroy target artifact or enchantment"). That is the payload's whole purpose and,
+// under the free-turn rule, a LAND removal on the opponent -- so it pays whatever else is on the board. Before
+// 2026-12-24 the self-only gate below never asked, and the activation against an opposing target was dropped from the
+// search at every budget (a deleted line, not a prune).
+inline bool SelfSacDestroyPayloadHitsOpponent(const GameState& state, int controller, const CardParams& op)
+{
+    if (!op.sac_outlet_destroy_nonbasic_land && !op.sac_outlet_destroy_artifact_enchantment) { return false; }
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.controller_index == controller) { continue; }
+        if (op.sac_outlet_destroy_nonbasic_land && q.card.IsLand() && !IsBasicLandCard(q.card)
+            && !PermanentHasShroud(q, state) && !q.HasKeyword(Keyword::Hexproof)) { return true; }
+        if (op.sac_outlet_destroy_artifact_enchantment && DestroyUpToArtEnchTargetLegal(state, controller, q))
+        { return true; }
+    }
+    return false;
+}
 inline bool SelfSacOutletUseful(const GameState& state, int controller, int source_id)
 {
     if (SelfSacHasDeathPayoff(state, controller, source_id)) { return true; }
@@ -19701,6 +20512,8 @@ inline bool SelfSacOutletUseful(const GameState& state, int controller, int sour
         if (p.controller_index != controller || p.card.m_number != source_id) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (!d) { return false; }
+        if (SelfSacDestroyPayloadHitsOpponent(state, controller, d->params)
+            && ResolveProvider(state).SelfSacDestroyOpponentOffered(state, d->params)) { return true; }
         if (SacOutletLifegainAmount(state, controller, d->params) > 0
             && SacOutletLifegainRead(state, controller)) { return true; }
         // The source's OWN dies trigger (Curious Farm Animals: "When this creature dies, you gain 3
@@ -19712,7 +20525,7 @@ inline bool SelfSacOutletUseful(const GameState& state, int controller, int sour
         if (dp.dies_watch_includes_self
             && (dp.dies_watch_subtype.empty() || CardHasSubtype(p.card, dp.dies_watch_subtype)))
         {
-            if (dp.dies_trigger_damage > 0 || dp.dies_trigger_creates_tokens > 0
+            if ((dp.dies_trigger_damage > 0 || dp.dies_trigger_damage_per_gy_land) || dp.dies_trigger_creates_tokens > 0
                 || dp.dies_trigger_impulse_exile) { return true; }
             if (dp.dies_trigger_self_gain > 0 && SacOutletLifegainRead(state, controller)) { return true; }
         }
@@ -19819,9 +20632,25 @@ inline void ResolveAthreosExile(GameState& state, const Permanent& leaving,
     if (src_ctrl < 0) { return; }
     auto it = std::find_if(state.exile.begin(), state.exile.end(), [&](const Card& c)
                    { return c.m_number == leaving.card.m_number; });
-    if (it == state.exile.end()) { return; }
-    Card back = *it;
-    state.exile.erase(it);
+    Card back;
+    if (it != state.exile.end())
+    {
+        back = *it;
+        state.exile.erase(it);
+    }
+    else
+    {
+        // Venser, the Sojourner's +2 keeps its card in GameState::exiled_until_end_step (it is in exile, waiting for
+        // the delayed return; Flicker item 19). Athreos's trigger resolves first and takes it: the delayed return
+        // then finds nothing (the card is a new object on the battlefield, CR 400.7). A blink's card is never in
+        // either store (it returned within the same effect), so a blinked coin creature only loses its mark.
+        auto& due = state.exiled_until_end_step;
+        const auto r = std::find_if(due.begin(), due.end(), [&](const GameState::EndStepReturn& e)
+                                    { return e.card.m_number == leaving.card.m_number; });
+        if (r == due.end()) { return; }
+        back = r->card;
+        due.erase(r);
+    }
     PutCardOntoBattlefield(state, src_ctrl, back,
                            "Athreos, Shroud-Veiled", 0, false, leaving.owner_index);
 }
@@ -20093,8 +20922,8 @@ inline void OnCreatureDies(GameState& state, int dead_controller, const Card& de
             {
                 // B6a: the dies trigger's target set is the battlefield as it goes on the stack (after this death event),
                 // so a creature a later event of the same resolution adds is not a legal target (CR 603.3d).
-                g_pending_etb_bounces.push_back(PendingEtbBounce{ dead_controller, dead_card.m_number, rd, kPendingDiesExile,
-                                                                  BattlefieldNumbersSnapshot(state), true });
+                state.pending_etb_bounces.push_back(PendingEtbBounce{ dead_controller, dead_card.m_number, rd, kPendingDiesExile,
+                                                                  BattlefieldNumbersSnapshot(state), true, 0, false, 1 });
             }
         }
     }
@@ -20278,12 +21107,25 @@ inline void OnCreatureDies(GameState& state, int dead_controller, const Card& de
     Player&   ap  = state.players[dead_controller];
     for (const CardParams& wp : reactions)
     {
-        if (wp.dies_trigger_damage > 0)
+        // Cavalier of Flame (dies_trigger_damage_per_gy_land; Recursion I3): X = the LAND cards in the dead creature's
+        // controller's graveyard, counted at resolution (the creature itself is already there and is not a land).
+        int per_head = wp.dies_trigger_damage;
+        if (wp.dies_trigger_damage_per_gy_land)
+        {
+            per_head = 0;
+            for (const Card& g : ap.graveyard)
+            {
+                if (g.IsTokenCard()) { continue; }
+                const CardDefinition* gd = CardDatabase::Instance().LookupCached(g);
+                if ((gd != nullptr ? gd->card : g).IsLand()) { ++per_head; }
+            }
+        }
+        if (per_head > 0)
         {
             // "each opponent" (Slimefoot) scales by head count; the plain "any target" forms
             // (Pashalik Mons) do not. OpponentHeads() is 1 or 2, so this is not an inert collapse.
             const int heads = wp.dies_trigger_damage_each_opponent ? gamesetup::OpponentHeads() : 1;
-            const int dmg   = wp.dies_trigger_damage * heads;
+            const int dmg   = per_head * heads;
             const int before = state.players[opp].life;
             const int damage_lost = -lifechange::ChangeNoEvents(state, opp, -(dmg));                      // "1 damage to any target" -> face
             if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
@@ -20291,7 +21133,7 @@ inline void OnCreatureDies(GameState& state, int dead_controller, const Card& de
             // Exquisite Blood: "each opponent" is one event per head, "any target" one event.
             if (damage_lost > 0)
             {
-                if (heads > 1) { FireOppLifeLossWatchersEachHead(state, opp, wp.dies_trigger_damage); }
+                if (heads > 1) { FireOppLifeLossWatchersEachHead(state, opp, per_head); }
                 else           { FireOppLifeLossWatchers(state, opp, damage_lost); }
             }
             // The history panel had NO entry for this damage. Near-invisible while the only card
@@ -20450,6 +21292,7 @@ inline void ApplyGarthActivate(GameState& state, int controller, int garth_id,
     // The copy is CAST: it counts toward storm-style counters and fires on-cast triggers
     // (a multicolored conjure would ping Mana Cannons -- none of the six is multicolored).
     ++state.spells_cast_this_turn;
+    NoteNoncreatureCast(state, *cd);   // Nullstone Gargoyle's count only (its counter is applied on the hand / free-cast routes)
     state.mv_cast_this_turn += PrintedSpellManaValue(*cd);   // CFT damage accumulator (lockstep pair)
     // "You still pay its costs": both callers pay the copy's cost (its Action::cost, {X} folded in) just before
     // this, so the mana spent is the printed cost plus Braingeyser's X.
@@ -20574,6 +21417,10 @@ inline std::string LoyaltyAbilityText(const CardParams::LoyaltyAbilityParam& ab)
         ab.effect == "add_red_mana"             ? "add {R}{R}" :
         ab.effect == "damage_target_creature"   ? "deal 4 damage to target creature" :
         ab.effect == "emblem_spell_cast_damage" ? "emblem: each spell cast deals 5 damage to any target" :
+        ab.effect == "blink_own_permanent_until_end_step"
+                                               ? "exile target permanent you own; it returns at the next end step" :
+        ab.effect == "creatures_unblockable_this_turn" ? "creatures can't be blocked this turn" :
+        ab.effect == "emblem_spell_cast_exile_target"  ? "emblem: whenever you cast a spell, exile target permanent" :
         ab.effect == "face_damage"             ? (std::to_string(ab.amount) + " damage") :
         ab.effect == "food_token"              ? "create a Food token" :
         ab.effect == "elk_transform"           ? "turn a permanent into a 3/3 Elk" :
@@ -20726,6 +21573,73 @@ inline LandSearchSpec SwampToHandSearchSpec()
     return spec;
 }
 
+// Venser, the Sojourner's +2 exile half (defined with the blinks below).
+inline bool ExileOwnPermanentUntilEndStep(GameState& state, int controller, int target_number,
+                                          const std::string& src_name);
+// Venser +2's legal targets: every permanent we OWN (either controller, CR 115.1; in the goldfish we control all of
+// them), Venser himself included, TOKENS included (CR 111.2: a token's owner is the player under whose control it was
+// created; exiled, it ceases to exist, CR 111.7 -- ExileOwnPermanentUntilEndStep queues no return for it); a creature
+// with shroud is not targetable. (Until 2026-12-28 a definition-less permanent -- every Bird / Beast token -- was
+// refused here: a legal target missing from human play and from the search, and FlickerProvider's token fold,
+// FlickerTokenPointless, was dead code. Claude-play sweep seed 99101, Stage 5d.)
+inline bool VenserBlinkTargetLegal(const GameState& s, int controller, const Permanent& q)
+{
+    if (q.owner_index != controller) { return false; }
+    if ((q.card.IsCreature() || q.is_animated) && CreatureHasShroud(q, s)) { return false; }
+    return true;
+}
+// THE RESTRICTED-TWIN FOLD (sound weak dominance; autonomous only -- a human picks on the board). The +2's target CLASS
+// key is LandfallTargetFoldKey (the "identical in all state" key) with the TAP STATE, the transient mana-tap mark and
+// ENTERED-THIS-TURN cleared (VenserBlinkClassKey), so members of one class differ at most in whether each is tapped and
+// whether it is a summoning-sick creature (VenserRestrictBits; entered-this-turn restricts nothing on a noncreature,
+// which LandfallTargetFoldKey refuses to fold once animated). Exiling a member that is AT LEAST AS RESTRICTED as
+// another (bits a superset) is never worse: both cards return identically at the end step (a land through its own entry
+// rules, anything else untapped and new), and the board that keeps the less restricted twin reaches the other one (tap
+// it; a sick twin can do nothing the old one cannot). So the search enumerates only the class's maximally restricted
+// members (TurnSolver), and the activation -- which TRAILS the plan's casts, whose payment may since have tapped a member
+// -- resolves to the most restricted member that dominates its representative (VenserBlinkTargetIndex).
+inline bool VenserBlinkClassKey(const GameState& s, const Permanent& q, const std::vector<int>& linked,
+                                std::uint64_t& k)
+{
+    Permanent c = q;
+    c.tapped = false;
+    c.mana_tap_mark = 0;
+    c.entered_this_turn = false;
+    return LandfallTargetFoldKey(s, c, k, &linked);
+}
+inline int VenserRestrictBits(const Permanent& q)
+{
+    const bool body = q.card.IsCreature() || q.is_animated;
+    return (q.tapped ? 1 : 0) | ((body && q.entered_this_turn) ? 2 : 0);
+}
+// The battlefield index the +2 exiles for the searched target `num`, or -1 when it is not a legal target now.
+inline int VenserBlinkTargetIndex(const GameState& s, int controller, int num)
+{
+    int idx = -1;
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    {
+        const Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
+        if (q.card.m_number == num && VenserBlinkTargetLegal(s, controller, q)) { idx = i; break; }
+    }
+    if (idx < 0 || g_play_loyalty_chooser != nullptr) { return idx; }
+    const int rt = VenserRestrictBits(s.battlefield[static_cast<std::size_t>(idx)]);
+    if (rt == 3) { return idx; }   // already maximally restricted
+    std::vector<int> linked;
+    LandfallTargetLinks(s, linked);
+    std::uint64_t kt = 0;
+    if (!VenserBlinkClassKey(s, s.battlefield[static_cast<std::size_t>(idx)], linked, kt)) { return idx; }
+    int best = idx, best_bits = rt;
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    {
+        const Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
+        if (i == idx || !VenserBlinkTargetLegal(s, controller, q)) { continue; }
+        const int rq = VenserRestrictBits(q);
+        if ((rq & rt) != rt || rq == best_bits || (rq & best_bits) != best_bits) { continue; }   // must dominate
+        std::uint64_t kq = 0;
+        if (VenserBlinkClassKey(s, q, linked, kq) && kq == kt) { best = i; best_bits = rq; }
+    }
+    return best;
+}
 // `count` (default -1 = every legal card): the searched COUNT of an "any number" ability (Nissa's -8:
 // Forests to put). Both callers pass Action::chosen_x - 1, so an action with no pinned count (chosen_x 0)
 // reads -1 and every other ability ignores it.
@@ -20760,6 +21674,12 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
               && (g_play_loyalty_chooser != nullptr || p.card.m_number == elk_target)) { legal = true; break; } }
         if (!legal) { return; }
     }
+    // Venser, the Sojourner +2 ("Exile target permanent you OWN"): the target is chosen as the ability is activated
+    // (CR 602.2b), so an autonomous activation whose searched target (elk_target) is not a legal permanent of ours now
+    // is a stranded no-op -- nothing is paid. Human play asks the target below over the full legal set (Venser himself
+    // is always legal, so the ability always has one).
+    if (ab.effect == "blink_own_permanent_until_end_step" && g_play_loyalty_chooser == nullptr
+        && VenserBlinkTargetIndex(state, controller, elk_target) < 0) { return; }
     if (ab.delta < 0 && w.loyalty < -ab.delta) { return; }   // can't pay the cost
     w.loyalty += ab.delta;
     w.loyalty_activated_this_turn = true;
@@ -20891,7 +21811,7 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
                     if (e.aura_attached_to == dead_num) { e.aura_attached_to = 0; }
                 }
                 state.battlefield.erase(state.battlefield.begin() + i);
-                ResolveAthreosExile(state, leaving);
+                ResolveAthreosExile(state, leaving); NoteCreatureExiledFromBattlefield(state, leaving);
             }
             RefreshDevotionCreatures(state);   // Ajani's {W}{W} left devotion
             RefreshTypeStatics(state);   // Enchanted Evening / Opalescence (layer 4 / 7b; retypes only)
@@ -21473,6 +22393,46 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
     { state.floating_mana.red += ab.amount; }
     else if (ab.effect == "emblem_spell_cast_damage")
     { state.players[controller].emblem_spell_cast_damage += ab.amount; }
+    else if (ab.effect == "blink_own_permanent_until_end_step")
+    {
+        // Venser, the Sojourner +2 (Flicker int#3): the SEARCHED target class (elk_target = its representative,
+        // TurnSolver's loyalty enumeration), resolved to the class member a dominance fold prefers (a TAPPED twin of an
+        // untapped target, VenserBlinkTargetIndex), then the exile half (ExileOwnPermanentUntilEndStep). HUMAN PLAY: the
+        // board click over every permanent we own (the searched pick preselected). `w` is not touched after this: the
+        // target may be Venser himself.
+        int pick = VenserBlinkTargetIndex(state, controller, elk_target);
+        pick = human_target(ab_sign, "exiled; it returns to the battlefield under your control at the beginning of the "
+                                     "next end step (a token ceases to exist)",
+                            [&](const Permanent& q) { return VenserBlinkTargetLegal(state, controller, q); }, pick);
+        if (pick >= 0)
+        {
+            const int num = state.battlefield[static_cast<std::size_t>(pick)].card.m_number;
+            ExileOwnPermanentUntilEndStep(state, controller, num, d->card.m_name.str());
+        }
+    }
+    else if (ab.effect == "creatures_unblockable_this_turn")
+    {
+        // Venser -1: "Creatures can't be blocked this turn." [PARTIAL, PROVISIONAL] A NO-OP here: the goldfish opponent
+        // never blocks, so every attack is already unblocked. The loyalty is still paid (the walker can die to it).
+        // Never enumerated autonomously (dominated: it only spends loyalty); offered to a human.
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "ability",
+                          d->card.m_name.str() + " -1: creatures can't be blocked this turn (no blockers in the goldfish)");
+        }
+    }
+    else if (ab.effect == "emblem_spell_cast_exile_target")
+    {
+        // Venser -8: "You get an emblem with 'Whenever you cast a spell, exile target permanent.'" A player-held
+        // count (CR 114), read by FireOnCastTriggers (both worlds' cast sites).
+        Player& pl = state.players[controller];
+        pl.emblem_spell_cast_exile = static_cast<std::uint8_t>(std::min(63, pl.emblem_spell_cast_exile + std::max(1, ab.amount)));
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "ability",
+                          d->card.m_name.str() + " -8: emblem -- whenever you cast a spell, exile target permanent");
+        }
+    }
     else if (ab.effect == "damage_target_creature")
     {
         int pick = -1;
@@ -22326,7 +23286,7 @@ inline std::string AttachHostClassKey(const GameState& state, const Permanent& p
     k += p.tapped ? "T" : "u";
     k += "/" + std::to_string(p.temp_power_bonus) + "," + std::to_string(p.temp_tough_bonus)
        + (p.temp_haste ? "h" : "") + (p.temp_lifelink ? "L" : "") + (p.temp_double_strike ? "D" : "")
-       + (p.temp_vigilance ? "V" : "") + (p.temp_attack_despite_defender ? "A" : "")
+       + (p.temp_vigilance ? "V" : "") + (p.temp_attack_despite_defender ? "A" : "") + (p.temp_lost_defender ? "L" : "")
        + "/c" + p.counters.KeyFragment();
     std::vector<std::string> worn;
     for (const Permanent& q : state.battlefield)
@@ -22617,6 +23577,29 @@ inline void DealEachOpponentAbilityDamage(GameState& state, int controller,
     { RecordNoncombatDamageToPlayer(state, controller, 1 - controller, amount); }
 }
 
+// SIMULTANEOUS SPELL DEATHS (Recursion I4, 2026-12-25). Lethal damage a resolving spell deals kills by state-based
+// action AFTER the spell has finished resolving and is in the graveyard (CR 704.3, 608.2n): the dead land ON TOP of
+// the spell, all at once, and their owner orders them (the Krovikan Horror rulings -- the order is observable when a
+// Horror dies beside another creature, or alone on top of a spell that would otherwise seal it). Inside a
+// DeferSpellDeaths scope DealPermanentAbilityDamage marks the damage and records that a kill is owed instead of killing
+// at once; the resolution's end (EffectHandler::Resolve; apply_one's instant/sorcery zone move) runs
+// FlushDeferredSpellDeaths: ONE state-based-action pass (SbaKillDeadCreatures) inside one GyShuffleBatch, the arrived
+// suffix put into the searched order (card numbers, bottom first: Firestorm's target pin order) when it holds exactly
+// those cards; human play is asked on the gy_order panel at the batch's close. Scoped to the spells that can kill our
+// own creatures in the graveyard-order deck (Firestorm, Collective Defiance); every other burn path keeps its kill.
+inline thread_local int g_defer_spell_deaths = 0;
+inline thread_local bool g_spell_deaths_pending = false;
+inline thread_local std::vector<int> g_spell_death_order;
+struct DeferSpellDeaths
+{
+    explicit DeferSpellDeaths(std::vector<int> order)
+    {
+        if (g_defer_spell_deaths++ == 0) { g_spell_death_order = std::move(order); g_spell_deaths_pending = false; }
+    }
+    ~DeferSpellDeaths() { --g_defer_spell_deaths; }
+    DeferSpellDeaths(const DeferSpellDeaths&) = delete;
+    DeferSpellDeaths& operator=(const DeferSpellDeaths&) = delete;
+};
 // A shared ANY-target primitive. Target pins: 0 opponent, kAbilitySelfTarget self, every other signed id a permanent.
 inline bool DealPermanentAbilityDamage(GameState& s, int controller, const CardDefinition& d,
                                        int amount, int target, bool ask_human)
@@ -22675,7 +23658,10 @@ inline bool DealPermanentAbilityDamage(GameState& s, int controller, const CardD
         p.damage += amount;
         ApplyBurnToCreature(s, p, before, 0, controller);
         if (p.damage >= LethalToughness(p, s) && !p.HasKeyword(Keyword::Indestructible))
-        { CounterPingKillAt(s, i, "lethal ability damage"); }
+        {
+            if (g_defer_spell_deaths > 0) { g_spell_deaths_pending = true; return true; }   // the SBA after resolution
+            CounterPingKillAt(s, i, "lethal ability damage");
+        }
         return true;
     }
     return false;
@@ -22692,6 +23678,7 @@ inline bool FixedTargetedBurn(const CardDefinition& d)
 {
     return d.tmpl == CardTemplate::DirectDamage && !d.card.m_mana_cost.has_x
         && !d.params.damage_divided && !d.params.damage_equals_top_mv
+        && !d.params.cast_discard_x   // Firestorm: its own exact-X target set (core/CastDiscard.h)
         && (d.params.targeting == Targeting::Any || d.params.targeting == Targeting::Multi
             || d.params.targeting == Targeting::Player);
 }
@@ -24363,12 +25350,7 @@ inline bool ApplyUnearth(GameState& state, int controller, const std::string& na
 inline Permanent RemoveUnearthedToExile(GameState& state, int idx)
 {
     const Permanent leaving = state.battlefield[static_cast<std::size_t>(idx)];
-    const int num = leaving.card.m_number;
-    for (Permanent& q : state.battlefield)
-    {
-        if (q.equipped_to      == num) { q.equipped_to      = 0; }
-        if (q.aura_attached_to == num) { q.aura_attached_to = 0; }
-    }
+    DetachFromLeaving(state, leaving.card.m_number);
     state.exile.push_back(RevealedCard(leaving.card));
     state.battlefield.erase(state.battlefield.begin() + idx);
     return leaving;
@@ -24385,7 +25367,21 @@ inline void UnearthedLeftBattlefield(GameState& state, const Permanent& leaving)
     RefreshDevotionCreatures(state);
     RefreshTypeStatics(state);   // Enchanted Evening / Opalescence (layer 4 / 7b; retypes only)
     RefreshReconfigureCreatures(state);
-    ResolveAthreosExile(state, leaving);
+    ResolveAthreosExile(state, leaving); NoteCreatureExiledFromBattlefield(state, leaving);
+}
+// THE GENERIC SINGLE EXILE FROM THE BATTLEFIELD (Flicker item 12b; first user: Extraplanar Lens's imprint): attachments
+// unattach and the soulbond pair breaks (DetachFromLeaving), a TOKEN ceases to exist (CR 111.7: nothing reaches exile),
+// any other card goes to exile revealed, then everything a departure fires (UnearthedLeftBattlefield: revolt, leave
+// triggers, the devotion / type / reconfigure refreshes, Athreos's exile rule, the exile watchers). The orphaned-Aura
+// sweep is the CALLER's (it erases; call SweepOrphanedAuras at a safe point). Returns the departed object.
+inline Permanent ExilePermanentFromBattlefield(GameState& state, int idx)
+{
+    const Permanent leaving = state.battlefield[static_cast<std::size_t>(idx)];
+    DetachFromLeaving(state, leaving.card.m_number);
+    if (!leaving.is_token) { state.exile.push_back(RevealedCard(leaving.card)); }
+    state.battlefield.erase(state.battlefield.begin() + idx);
+    UnearthedLeftBattlefield(state, leaving);
+    return leaving;
 }
 
 // MANY permanents left the battlefield in ONE event without dying (Worldfire's "exile all permanents") -- the
@@ -24419,6 +25415,7 @@ inline void PermanentsLeftBattlefieldTogether(GameState& state, const std::vecto
         if (!state.athreos_coin_ids.empty())
         { for (const Permanent& p : departed) { ResolveAthreosExile(state, p, &departed, who); } }
     }
+    for (const Permanent& p : departed) { NoteCreatureExiledFromBattlefield(state, p); }   // Soulherder (exile, not death)
     // A coin mark whose creature left with no Athreos anywhere: the new object has no counter (CR 400.7).
     // (Erased directly: an Athreos that ENTERED after the event -- a champion return -- must not trigger for it.)
     for (const Permanent& p : departed)
@@ -24489,29 +25486,31 @@ inline void FireUnearthedLeaves(GameState& state, const std::vector<Permanent>& 
 // order for two simultaneous triggers; either order ends in exile because of the replacement. Unearth is
 // sorcery-speed, so "the next end step" is always this turn's. Re-found by m_number after each exile (an
 // LTB trigger may append or remove permanents). No-op (one bit test per permanent) for every other deck.
+// ONE unearth delayed trigger (`num` = the unearthed permanent): shared by the sweep below and the human end step.
+inline void ResolveEndStepUnearthExile(GameState& state, int num)
+{
+    for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
+    {
+        const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+        if (q.card.m_number != num || !q.unearthed) { continue; }
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "trigger",
+                          "\xE2\x8F\xB3 " + q.card.m_name.str()
+                          + " -- exiled at the beginning of the end step (unearth)");
+        }
+        const Permanent leaving = RemoveUnearthedToExile(state, i);
+        UnearthedLeftBattlefield(state, leaving);
+        return;
+    }
+}
 inline void PerformEndStepUnearthExiles(GameState& state)
 {
     g_end_step_window = true;            // CR 603.2 -- see g_end_step_late_entrants
     g_end_step_late_entrants.clear();
     std::vector<int> due;
     for (const Permanent& p : state.battlefield) { if (p.unearthed) { due.push_back(p.card.m_number); } }
-    for (int num : due)
-    {
-        for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
-        {
-            const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
-            if (q.card.m_number != num || !q.unearthed) { continue; }
-            if (g_play_event_sink && !g_tap_speculating)
-            {
-                EmitPlayEvent(state.turn_number, "trigger",
-                              "\xE2\x8F\xB3 " + q.card.m_name.str()
-                              + " -- exiled at the beginning of the end step (unearth)");
-            }
-            const Permanent leaving = RemoveUnearthedToExile(state, i);
-            UnearthedLeftBattlefield(state, leaving);
-            break;
-        }
-    }
+    for (int num : due) { ResolveEndStepUnearthExile(state, num); }
 }
 
 // Sacrifice the permanent at battlefield index `idx`: to the graveyard, off the battlefield, then
@@ -24728,6 +25727,8 @@ inline void ResolveMerfolkChampion(GameState& state, int controller, int entered
     // resolves. A returning Prophets may champion this entrant and must find its
     // newly linked card in exile when the entrant leaves.
     FireLeavesBattlefieldTriggers(state, victim.controller_index, victim.card);
+    ResolveAthreosExile(state, victim);                 // a coin-marked champion victim (Flicker item 19 audit)
+    NoteCreatureExiledFromBattlefield(state, victim);   // a champion exile is an exile (Soulherder)
 }
 
 inline int ProphetsSacrificePriority(const Permanent& p)
@@ -24862,29 +25863,31 @@ inline bool PerformEvokePitchCost(GameState& state, int controller, const std::s
 // cascade may append or erase permanents. A body that already left the battlefield (it died in
 // combat, was bounced) is simply not found: the delayed trigger does nothing (CR 603.7c -- it tracks
 // that object only). No-op (one flag test per permanent) for every deck without the param.
+// ONE delayed sacrifice (shared by the sweep below and the human end step, EndStepHuman.h).
+inline void ResolveEndStepDelayedSacrifice(GameState& state, int num, int controller)
+{
+    for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
+    {
+        Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+        if (q.card.m_number != num || q.controller_index != controller || !q.sac_at_end_step)
+        { continue; }
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "trigger",
+                          "\xE2\x8F\xB3 " + q.card.m_name.str()
+                          + " -- sacrificed at the beginning of the end step (put onto the "
+                            "battlefield this turn)");
+        }
+        SacrificePermanentAt(state, controller, i);
+        return;
+    }
+}
 inline void PerformEndStepDelayedSacrifices(GameState& state)
 {
     std::vector<std::pair<int, int>> due;   // (m_number, controller)
     for (const Permanent& p : state.battlefield)
     { if (p.sac_at_end_step) { due.emplace_back(p.card.m_number, p.controller_index); } }
-    for (const std::pair<int, int>& d : due)
-    {
-        for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
-        {
-            Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
-            if (q.card.m_number != d.first || q.controller_index != d.second || !q.sac_at_end_step)
-            { continue; }
-            if (g_play_event_sink && !g_tap_speculating)
-            {
-                EmitPlayEvent(state.turn_number, "trigger",
-                              "\xE2\x8F\xB3 " + q.card.m_name.str()
-                              + " -- sacrificed at the beginning of the end step (put onto the "
-                                "battlefield this turn)");
-            }
-            SacrificePermanentAt(state, d.second, i);
-            break;
-        }
-    }
+    for (const std::pair<int, int>& d : due) { ResolveEndStepDelayedSacrifice(state, d.first, d.second); }
 }
 
 // Ilharg, the Raze-Boar's delayed trigger (Permanent::return_at_end_step, Boars I5a): "Return that creature to
@@ -24895,12 +25898,10 @@ inline void PerformEndStepDelayedSacrifices(GameState& state)
 // delayed trigger does nothing (CR 603.7c -- it tracks that object only). Attachments fall off (CR 301.5c);
 // counters and until-end-of-turn effects die with the object (CR 400.7). No-op (one bit test per permanent) for
 // every deck without the param.
-inline void PerformEndStepDelayedReturns(GameState& state)
+// ONE delayed return to hand (shared by the sweep below and the human end step, EndStepHuman.h).
+inline void ResolveEndStepDelayedReturn(GameState& state, int d_num, int d_ctrl)
 {
-    std::vector<std::pair<int, int>> due;   // (m_number, controller)
-    for (const Permanent& p : state.battlefield)
-    { if (p.return_at_end_step) { due.emplace_back(p.card.m_number, p.controller_index); } }
-    for (const std::pair<int, int>& d : due)
+    const std::pair<int, int> d{ d_num, d_ctrl };
     {
         for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
         {
@@ -24937,6 +25938,13 @@ inline void PerformEndStepDelayedReturns(GameState& state)
         }
     }
 }
+inline void PerformEndStepDelayedReturns(GameState& state)
+{
+    std::vector<std::pair<int, int>> due;   // (m_number, controller)
+    for (const Permanent& p : state.battlefield)
+    { if (p.return_at_end_step) { due.emplace_back(p.card.m_number, p.controller_index); } }
+    for (const std::pair<int, int>& d : due) { ResolveEndStepDelayedReturn(state, d.first, d.second); }
+}
 
 // Berserk's delayed trigger (CardParams::trick_destroy_at_end_if_attacked -> Permanent::
 // destroy_at_end_if_attacked): "At the beginning of the next end step, destroy that creature if it
@@ -24948,6 +25956,7 @@ inline void PerformEndStepDelayedReturns(GameState& state)
 // nothing; the bit is cleared so it cannot outlive the turn). A body that already left the battlefield
 // is simply not found (CR 603.7c -- that object only). No-op (one flag test per permanent) for every
 // deck without the param.
+inline void ResolveEndStepAttackedDestroy(GameState& state, int d_num, int d_ctrl);   // below
 inline void DestroyAttackedAtEndStep(GameState& state)
 {
     std::vector<std::pair<int, int>> due;   // (m_number, controller)
@@ -24958,7 +25967,12 @@ inline void DestroyAttackedAtEndStep(GameState& state)
         if (p.AttacksThisTurn() > 0 && !p.HasKeyword(Keyword::Indestructible))
         { due.emplace_back(p.card.m_number, p.controller_index); }
     }
-    for (const std::pair<int, int>& d : due)
+    for (const std::pair<int, int>& d : due) { ResolveEndStepAttackedDestroy(state, d.first, d.second); }
+}
+// ONE Berserk destroy, the condition already met (shared by the sweep above and the human end step, EndStepHuman.h).
+inline void ResolveEndStepAttackedDestroy(GameState& state, int d_num, int d_ctrl)
+{
+    const std::pair<int, int> d{ d_num, d_ctrl };
     {
         for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
         {
@@ -24999,6 +26013,7 @@ inline void DestroyAttackedAtEndStep(GameState& state)
 // FACE-DOWN Firecat (the vanilla face, CR 708.2) is not sacrificed: the ability does not exist when the
 // end step begins (CR 603.2) -- which is what makes a flip at the opponent's end step (after it began)
 // survive into our turn. Gated on the deck constant GameState::deck_has_endstep_self_sac.
+inline void ResolveEndStepSelfSacrifice(GameState& state, int num, int controller);   // below
 inline void PerformEndStepSelfSacrifices(GameState& state)
 {
     // A card that RETURNED during this end step's earlier sweeps (a champion's exile coming back) is a
@@ -25015,21 +26030,23 @@ inline void PerformEndStepSelfSacrifices(GameState& state)
         if (d != nullptr && d->params.endstep_sacrifice_self)
         { due.emplace_back(p.card.m_number, p.controller_index); }
     }
-    for (const std::pair<int, int>& d : due)
+    for (const std::pair<int, int>& d : due) { ResolveEndStepSelfSacrifice(state, d.first, d.second); }
+}
+// ONE "sacrifice this creature" end-step trigger (shared by the sweep above and the human end step).
+inline void ResolveEndStepSelfSacrifice(GameState& state, int num, int controller)
+{
+    for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
     {
-        for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
+        const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+        if (q.card.m_number != num || q.controller_index != controller) { continue; }
+        if (g_play_event_sink && !g_tap_speculating)
         {
-            const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
-            if (q.card.m_number != d.first || q.controller_index != d.second) { continue; }
-            if (g_play_event_sink && !g_tap_speculating)
-            {
-                EmitPlayEvent(state.turn_number, "trigger",
-                              "\xE2\x8F\xB3 " + q.card.m_name.str()
-                              + " -- sacrificed at the beginning of the end step (its own trigger)");
-            }
-            SacrificePermanentAt(state, d.second, i);
-            break;
+            EmitPlayEvent(state.turn_number, "trigger",
+                          "\xE2\x8F\xB3 " + q.card.m_name.str()
+                          + " -- sacrificed at the beginning of the end step (its own trigger)");
         }
+        SacrificePermanentAt(state, controller, i);
+        return;
     }
 }
 
@@ -25260,8 +26277,12 @@ inline void ResolveEtbTapMandatory(GameState& state, int controller, int source_
     }
 }
 
+// PANHARMONICON (`instances` = EnterTriggerCount > 1): every instance's target is chosen HERE, from the same
+// pre-resolution board, before any resolves (CR 603.3d), through DecisionProvider::EtbDestroyTargetPicks; then
+// they resolve in order, each re-checking its target (CR 608.2b) -- an instance whose target already died
+// fizzles. Human play is asked once per instance over the full legal set. instances == 1 is the old path.
 inline void ResolveEtbDestroyMandatory(GameState& state, int controller, int source_id,
-                                       const CardDefinition& def)
+                                       const CardDefinition& def, int instances)
 {
     const CardParams& p = def.params;
     std::vector<int> legal;
@@ -25274,61 +26295,112 @@ inline void ResolveEtbDestroyMandatory(GameState& state, int controller, int sou
     {
         PdStats::Count(PdStats::EtbRemoved);
         if (g_play_event_sink && !g_tap_speculating)
-        { EmitPlayEvent(state.turn_number, "trigger", src_name + ": no legal target -- the trigger is removed"); }
+        { EmitPlayEvent(state.turn_number, "trigger", src_name + ": no legal target -- the trigger is removed"
+                        + (instances > 1 ? " (every instance)" : "")); }
         return;
     }
-    int k = ResolveProvider(state).EtbDestroyTargetPick(state, controller, legal);
-    if (k < 0 || k >= static_cast<int>(legal.size())) { k = 0; }
-    // HUMAN PLAY: the full legal set, both sides (the loyalty/`target` board-click shape Heliod and
-    // the Saga chapters use). A forced single target is not a choice (CR 601.2c) -- no prompt.
-    if (g_play_loyalty_chooser && legal.size() > 1)
+    const char* what = p.etb_destroy_nonartifact_nonblack
+                     ? "destroyed (target nonartifact, nonblack creature -- mandatory)"
+                     : "destroyed (target artifact, enchantment, or land -- mandatory)";
+    // Targets of every instance, as (m_number, controller) -- numbers are re-found at each resolution.
+    std::vector<std::pair<int, int>> targets;
+    if (instances <= 1)
     {
-        const char* what = p.etb_destroy_nonartifact_nonblack
-                         ? "destroyed (target nonartifact, nonblack creature -- mandatory)"
-                         : "destroyed (target artifact, enchantment, or land -- mandatory)";
-        const int c = (*g_play_loyalty_chooser)(state, controller, src_name, what, legal, k);
-        if (c >= 0 && c < static_cast<int>(legal.size())) { k = c; }
-    }
-    const int bi = legal[static_cast<std::size_t>(k)];
-    Permanent& q = state.battlefield[static_cast<std::size_t>(bi)];
-    if (q.HasKeyword(Keyword::Indestructible)) { return; }   // targeted, not destroyed
-    const Card dead = q.card;
-    const int  dead_ctrl = q.controller_index;
-    const int  dead_owner = q.owner_index;
-    const bool was_creature = q.card.IsCreature();
-    const bool was_token = q.is_token;
-    const int  m1 = MinusCountersOn(q);
-    const int  total_counters = DyingCountersTotal(q);
-    const DelayedDeathHead death_damage = DeathTriggerDamageLki(q);
-    PdStats::Count(p.etb_destroy_artifact_enchantment_land ? PdStats::SlimeOwn
-                   : (dead_ctrl == controller ? PdStats::ShriekmawOwn : PdStats::ShriekmawOpp));
-    if (g_play_event_sink && !g_tap_speculating)
-    {
-        EmitPlayEvent(state.turn_number, "trigger",
-                      "\xF0\x9F\x92\x80 " + src_name + ": destroys "
-                      + (dead_ctrl == controller ? std::string("your ") : std::string("the opponent's "))
-                      + dead.m_name.str());
-    }
-    if (UnearthExileInstead(state, static_cast<std::size_t>(bi), "destroyed")) { return; }   // CR 702.84a
-    CardOwnersGraveyard(state, dead, q.owner_index).push_back(RevealedCard(dead));
-    state.battlefield.erase(state.battlefield.begin() + bi);
-    for (Permanent& o : state.battlefield)
-    {
-        if (o.equipped_to      == dead.m_number) { o.equipped_to      = 0; }
-        if (o.aura_attached_to == dead.m_number) { o.aura_attached_to = 0; }
-    }
-    // A creature dies through the ordinary cascade (Purity's shuffle-into-library replacement, LTB,
-    // dies watchers); a land / enchantment just goes to the graveyard (nothing in the engine reads
-    // one leaving). Same shape as PerformDamageAllCreatures' pass 3.
-    if (was_creature)
-    {
-        OnCreatureDies(state, dead_ctrl, dead, was_token, m1, nullptr, total_counters, dead_owner, death_damage);
-        if (dead_ctrl != controller) { FireOppCreatureDies(state, dead_ctrl); }
+        int k = ResolveProvider(state).EtbDestroyTargetPick(state, controller, legal);
+        if (k < 0 || k >= static_cast<int>(legal.size())) { k = 0; }
+        // HUMAN PLAY: the full legal set, both sides (the loyalty/`target` board-click shape Heliod and
+        // the Saga chapters use). A forced single target is not a choice (CR 601.2c) -- no prompt.
+        if (g_play_loyalty_chooser && legal.size() > 1)
+        {
+            const int c = (*g_play_loyalty_chooser)(state, controller, src_name, what, legal, k);
+            if (c >= 0 && c < static_cast<int>(legal.size())) { k = c; }
+        }
+        const Permanent& t = state.battlefield[static_cast<std::size_t>(legal[static_cast<std::size_t>(k)])];
+        targets.emplace_back(t.card.m_number, t.controller_index);
     }
     else
     {
-        if (!was_token) { FireLeftToGraveyardReturn(state, dead_owner, dead); }   // Rancor (Acidic Slime's target)
-        ResolvePendingDeathDamage(state, dead_ctrl, death_damage);
+        std::vector<int> ks = ResolveProvider(state).EtbDestroyTargetPicks(state, controller, legal, instances);
+        ks.resize(static_cast<std::size_t>(instances), ks.empty() ? 0 : ks.front());
+        for (int j = 0; j < instances; ++j)
+        {
+            int k = ks[static_cast<std::size_t>(j)];
+            if (k < 0 || k >= static_cast<int>(legal.size())) { k = 0; }
+            if (g_play_loyalty_chooser && legal.size() > 1)
+            {
+                const std::string w = std::string(what) + " " + EnterDoublerLabel(state, controller, j, instances);
+                const int c = (*g_play_loyalty_chooser)(state, controller, src_name, w, legal, k);
+                if (c >= 0 && c < static_cast<int>(legal.size())) { k = c; }
+            }
+            const Permanent& t = state.battlefield[static_cast<std::size_t>(legal[static_cast<std::size_t>(k)])];
+            targets.emplace_back(t.card.m_number, t.controller_index);
+        }
+    }
+    for (std::size_t j = 0; j < targets.size(); ++j)
+    {
+        int bi = -1;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+            if (q.card.m_number == targets[j].first && q.controller_index == targets[j].second) { bi = i; break; }
+        }
+        if (bi < 0 || !EtbDestroyTargetLegal(state.battlefield[static_cast<std::size_t>(bi)], p))
+        {
+            if (g_play_event_sink && !g_tap_speculating)
+            {
+                EmitPlayEvent(state.turn_number, "trigger", src_name + ": its target is gone -- the trigger does nothing "
+                              + EnterDoublerLabel(state, controller, static_cast<int>(j), instances));
+            }
+            continue;
+        }
+        Permanent& q = state.battlefield[static_cast<std::size_t>(bi)];
+        if (q.HasKeyword(Keyword::Indestructible))   // targeted, not destroyed
+        {
+            if (instances > 1 && g_play_event_sink && !g_tap_speculating)
+            {
+                EmitPlayEvent(state.turn_number, "trigger", src_name + ": " + q.card.m_name.str()
+                              + " is indestructible -- nothing happens");
+            }
+            continue;
+        }
+        const Card dead = q.card;
+        const int  dead_ctrl = q.controller_index;
+        const int  dead_owner = q.owner_index;
+        const bool was_creature = q.card.IsCreature();
+        const bool was_token = q.is_token;
+        const int  m1 = MinusCountersOn(q);
+        const int  total_counters = DyingCountersTotal(q);
+        const DelayedDeathHead death_damage = DeathTriggerDamageLki(q);
+        PdStats::Count(p.etb_destroy_artifact_enchantment_land ? PdStats::SlimeOwn
+                       : (dead_ctrl == controller ? PdStats::ShriekmawOwn : PdStats::ShriekmawOpp));
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "trigger",
+                          "\xF0\x9F\x92\x80 " + src_name + ": destroys "
+                          + (dead_ctrl == controller ? std::string("your ") : std::string("the opponent's "))
+                          + dead.m_name.str());
+        }
+        if (UnearthExileInstead(state, static_cast<std::size_t>(bi), "destroyed")) { continue; }   // CR 702.84a
+        CardOwnersGraveyard(state, dead, q.owner_index).push_back(RevealedCard(dead));
+        state.battlefield.erase(state.battlefield.begin() + bi);
+        for (Permanent& o : state.battlefield)
+        {
+            if (o.equipped_to      == dead.m_number) { o.equipped_to      = 0; }
+            if (o.aura_attached_to == dead.m_number) { o.aura_attached_to = 0; }
+        }
+        // A creature dies through the ordinary cascade (Purity's shuffle-into-library replacement, LTB,
+        // dies watchers); a land / enchantment just goes to the graveyard (nothing in the engine reads
+        // one leaving). Same shape as PerformDamageAllCreatures' pass 3.
+        if (was_creature)
+        {
+            OnCreatureDies(state, dead_ctrl, dead, was_token, m1, nullptr, total_counters, dead_owner, death_damage);
+            if (dead_ctrl != controller) { FireOppCreatureDies(state, dead_ctrl); }
+        }
+        else
+        {
+            if (!was_token) { FireLeftToGraveyardReturn(state, dead_owner, dead); }   // Rancor (Acidic Slime's target)
+            ResolvePendingDeathDamage(state, dead_ctrl, death_damage);
+        }
     }
     (void)source_id;
 }
@@ -25366,16 +26438,17 @@ inline void ResolveEtbDestroyMandatory(GameState& state, int controller, int sou
 //     the rest still happen. Exile ignores indestructible and is not a graveyard (no Emrakul shuffle;
 //     LTB triggers fire); destroy skips an indestructible target (legal, no effect) and a destroyed
 //     creature dies through OnCreatureDies (+ FireOppCreatureDies for the opponent's).
-inline thread_local int g_cast_trigger_target_pin      = -1;
+inline thread_local std::int64_t g_cast_trigger_target_pin = -1;   // int64 since Flicker fix 27 (the V2 tuple)
 inline thread_local int g_cast_trigger_target_pin_turn = -1;
 // The Raggadragga instance ordinal (GameState::cast_target_trigger_ordinal) when the live pin was installed: the pin's
 // digit j belongs to the j-th untap-pump trigger AFTER the install (Boars I4c). Read only by CastTargetTriggerRankFor.
 inline thread_local int g_cast_trigger_target_pin_base = 0;
 struct ScriptedCastTriggerTarget
 {
-    int saved, saved_turn, saved_base;
+    std::int64_t saved;
+    int saved_turn, saved_base;
     bool active;
-    ScriptedCastTriggerTarget(int k, int turn_seq, int ordinal = 0)
+    ScriptedCastTriggerTarget(std::int64_t k, int turn_seq, int ordinal = 0)
         : saved(g_cast_trigger_target_pin), saved_turn(g_cast_trigger_target_pin_turn),
           saved_base(g_cast_trigger_target_pin_base), active(k >= 0)
     {
@@ -25392,7 +26465,7 @@ struct ScriptedCastTriggerTarget
 };
 // The policy live for THIS turn, or -1 (the provider's front). Keyed on TurnSeq: a pin from the regular
 // turn of a round is stale inside that round's extra turn.
-inline int CastTriggerTargetPinFor(const GameState& state)
+inline std::int64_t CastTriggerTargetPinFor(const GameState& state)
 { return g_cast_trigger_target_pin_turn == state.TurnSeq() ? g_cast_trigger_target_pin : -1; }
 
 // RAGGADRAGGA'S PER-INSTANCE RANK (Boars I4c -- ledger risk 3). Raggadragga's untap-pump trigger takes ONE target
@@ -25408,30 +26481,81 @@ inline int CastTriggerTargetPinFor(const GameState& state)
 // Only the untap-pump consumer decodes; the Ulamogs read the raw rank exactly as before (byte-identical). B and the
 // digit count come from RaggaUntapPumpAxisWidth / RaggaUntapPumpInstances at variant generation; a digit past the real
 // option count clamps at resolution like every other rank.
-constexpr int kUntapPumpPayloadBits = 27;   // int32 rank storage: 31 value bits minus the 4-bit B field
-inline int UntapPumpRankDigit(int k, int j)
+constexpr int kUntapPumpPayloadBits = 27;   // V1: 31 value bits minus the 4-bit B field
+// THE V2 TUPLE (Flicker fix 27, 2026-12-19). The V1 form above packs every digit at the WIDEST digit's bit count into 27
+// bits, so a Venser emblem digit (one per emblem per cast, ~5-6 bits: every permanent is a target) and a few more instances
+// overflowed it, and the instances past the reach took the provider's front at every budget (loud since int#4). The
+// storage is int64 since then (Plan::cast_trigger_target_choice, the pin), and a tuple that does NOT fit V1 is packed as V2
+// (a value >= 2^62, so the two never collide -- V1 is < 2^31):
+//     kCttV2Marker | (stream << 5) | Bw          Bw = the bit count of the WIDEST wide digit (1..31)
+//     stream (57 bits, digit 0 first): per digit a FLAG bit -- 0 = NARROW (a digit with at most 2 options: 1 value bit
+//     follows; an Aether Channeler instance under the Draw + Bird ruling), 1 = WIDE (Bw value bits follow).
+// Self-describing, so every decoder reads it without knowing the instance kinds; past the packed digits the stream is
+// zero, i.e. narrow digits of value 0 = the front, exactly as V1's missing digits. The emitter uses V1 whenever the
+// tuple fits it, so every tuple that fitted before is the same value (byte-identical for Raggadragga / Brinelin /
+// Hullbreaker); only a tuple that used to overflow moves to V2. A tuple too long even for V2 is still loud.
+constexpr std::int64_t kCttV2Marker = std::int64_t{1} << 62;
+constexpr int kCttV2StreamBits = 57;
+// Digit j of a tuple, or -1 if digit j starts past the storage (V1: past 27 bits; V2: past the 57-bit stream).
+inline int CttTupleDigitOrPast(std::int64_t k, int j)
 {
     if (k <= 0 || j < 0) { return 0; }
-    const int b = k & 15;
-    if (b <= 0 || b * j >= kUntapPumpPayloadBits) { return 0; }
-    return ((k >> 4) >> (b * j)) & ((1 << b) - 1);
+    if (k < kCttV2Marker)
+    {
+        const int b = static_cast<int>(k & 15);
+        if (b <= 0) { return 0; }
+        if (b * j >= kUntapPumpPayloadBits) { return -1; }
+        return static_cast<int>(((k >> 4) >> (b * j)) & ((std::int64_t{1} << b) - 1));
+    }
+    const int bw = static_cast<int>(k & 31);
+    const std::int64_t s = (k >> 5) & ((std::int64_t{1} << kCttV2StreamBits) - 1);
+    int pos = 0;
+    for (int i = 0;; ++i)
+    {
+        if (pos >= kCttV2StreamBits) { return -1; }
+        const int nb = ((s >> pos) & 1) != 0 ? bw : 1;
+        ++pos;
+        if (pos + nb > kCttV2StreamBits) { return -1; }
+        if (i == j) { return static_cast<int>((s >> pos) & ((std::int64_t{1} << nb) - 1)); }
+        pos += nb;
+    }
 }
+inline int UntapPumpRankDigit(std::int64_t k, int j) { return std::max(0, CttTupleDigitOrPast(k, j)); }
 // `ahead`: the instance that many triggers after the next one (the axis reads the base plan's inherited digits).
 inline int CastTargetTriggerRankFor(const GameState& state, int ahead)
 {
-    const int k = CastTriggerTargetPinFor(state);
-    if (k <= 0) { return k; }
+    const std::int64_t k = CastTriggerTargetPinFor(state);
+    if (k <= 0) { return static_cast<int>(k); }
     const int j = static_cast<std::uint8_t>(state.cast_target_trigger_ordinal
                                             - static_cast<std::uint8_t>(g_cast_trigger_target_pin_base));
     return UntapPumpRankDigit(k, j + ahead);
 }
 // Pack per-instance digits (each < 2^b) into the rank above. All zero -> 0.
-inline int UntapPumpRankPack(const std::vector<int>& digits, int b)
+inline std::int64_t UntapPumpRankPack(const std::vector<int>& digits, int b)
 {
     long long payload = 0;
     for (std::size_t j = 0; j < digits.size(); ++j)
     { payload |= static_cast<long long>(digits[j]) << (b * static_cast<int>(j)); }
-    return payload == 0 ? 0 : static_cast<int>((payload << 4) | b);
+    return payload == 0 ? 0 : static_cast<std::int64_t>((payload << 4) | b);
+}
+// V2's per-digit cost: a digit with at most 2 options is NARROW (flag + 1 bit), else WIDE (flag + Bw bits).
+inline int CttV2DigitBits(int width, int bw) { return 1 + (width <= 2 ? 1 : bw); }
+// Pack digits (digit j < widths[j]) as V2 with wide bit count `bw`. All zero -> 0. The caller guarantees the fit.
+inline std::int64_t CttPackV2(const std::vector<int>& digits, const std::vector<int>& widths, int bw)
+{
+    std::int64_t s = 0;
+    int pos = 0;
+    bool any = false;
+    for (std::size_t j = 0; j < digits.size(); ++j)
+    {
+        const bool wide = widths[j] > 2;
+        if (wide) { s |= std::int64_t{1} << pos; }
+        ++pos;
+        s |= static_cast<std::int64_t>(digits[j]) << pos;
+        pos += wide ? bw : 1;
+        any = any || digits[j] != 0;
+    }
+    return any ? (kCttV2Marker | (s << 5) | bw) : 0;
 }
 
 // How many N-target options the classes (sizes `counts`) give: multisets of size n with each class used at
@@ -25605,8 +26729,8 @@ inline std::vector<int> CastTriggerTargetOption(const std::vector<std::vector<in
 // `rank_override` >= -1: use it instead of the live pin (Raggadragga's per-instance digit, CastTargetTriggerRankFor); -2 = the pin.
 // `source` (Ashen Rider, B4): the ability's source card -- protection against it is enforced (CastTriggerPermanentTargetLegal).
 inline std::vector<int> ChooseCastTriggerTargets(const GameState& state, int controller, int n, bool destroy,
-                                                 const std::string& src_name, bool untap_pump = false,
-                                                 int rank_override = -2, const Card* source = nullptr,
+                                                 const std::string& src_name, bool untap_pump,
+                                                 int rank_override, const Card* source,
                                                  const std::vector<int>* only_numbers /* = nullptr, fwd decl */)
 {
     std::vector<std::vector<int>> classes;
@@ -25626,7 +26750,7 @@ inline std::vector<int> ChooseCastTriggerTargets(const GameState& state, int con
     // The fixed pick ignores every rank: no plan carries a target pin for it (the axis has width 1), and a stray pin
     // (an inherited one, AIEngine's install) must not reopen the choice.
     const int rank = CastTriggerTargetFixedPickLive(state, untap_pump)
-                   ? 0 : (rank_override >= -1 ? rank_override : CastTriggerTargetPinFor(state));
+                   ? 0 : (rank_override >= -1 ? rank_override : static_cast<int>(CastTriggerTargetPinFor(state)));
     std::vector<int> pick = CastTriggerTargetOption(classes, n, rank);
     if (static_cast<int>(pick.size()) != n) { return {}; }
     // HUMAN PLAY: one board-click per target over the FULL legal set (every permanent not yet picked).
@@ -25703,7 +26827,7 @@ inline void ResolveUntapPumpTarget(GameState& state, int controller, const std::
 }
 inline int SweepOrphanedAuras(GameState& state);   // defined below
 inline void ResolveCastTriggerTargets(GameState& state, int controller, const std::string& src_name,
-                                      const std::vector<int>& numbers, bool destroy, const Card* source = nullptr)
+                                      const std::vector<int>& numbers, bool destroy, const Card* source)
 {
     GyShuffleBatch _gyb(state);   // simultaneous destroys: an Emrakul's graveyard shuffle waits for both
     for (int num : numbers)
@@ -25745,7 +26869,7 @@ inline void ResolveCastTriggerTargets(GameState& state, int controller, const st
         if (destroy) { CardOwnersGraveyard(state, dead, dead_owner).push_back(RevealedCard(dead)); }
         else if (!was_token) { state.exile.push_back(RevealedCard(dead)); }   // a token ceases to exist (CR 111.7)
         state.battlefield.erase(state.battlefield.begin() + bi);
-        if (!destroy) { ResolveAthreosExile(state, leaving); }
+        if (!destroy) { ResolveAthreosExile(state, leaving); NoteCreatureExiledFromBattlefield(state, leaving); }
         for (Permanent& o : state.battlefield)
         {
             if (o.equipped_to      == dead.m_number) { o.equipped_to      = 0; }
@@ -26281,6 +27405,301 @@ inline std::vector<int> EtbDestroyArtEnchPinNumbers(const GameState& state, int 
     if (board.size() + hand.size() >= 2) { out = board; }
     out.insert(out.end(), hand.begin(), hand.end());
     return out;
+}
+
+// ---- DECIMATE (Last Stand sideboard, 2026-12-24) ----------------------------------------------------------------------
+// "Destroy target artifact, target creature, target enchantment, and target land. (You can't cast this spell unless you
+// have legal choices for all its targets.)" (CardParams::destroy_target_artifact_creature_enchantment_land.) FOUR required
+// targets, one per slot (0 artifact, 1 creature, 2 enchantment, 3 land), either side, each through SpellCanTargetPermanent
+// (shroud binds ours, an opponent's hexproof stops it). One permanent may fill several slots (CR 115.3: the 2022-12-08
+// ruling -- an artifact land as artifact AND land, Dryad of the Ilysian Grove as creature AND enchantment).
+// THE TUPLE IS SEARCHED (NO-GREEDY): DecimateOptions lists every option up to a SOUND fold -- the spell's whole effect is
+// "destroy the SET of its (still legal) targets together", so two tuples whose destroyed sets agree up to interchangeable
+// permanents (CastTriggerTargetFoldKey's identity classes) are one play. Per slot the walk offers, for each identity
+// class, a member already chosen by an earlier slot (one permanent filling two slots) and the next unchosen member (two
+// distinct permanents of that class); options are then deduped on the class-count signature of the destroyed set. Classes
+// are ordered by the provider's CastTriggerTargetOrder (order only), so option 0 is the provider's front -- the unpinned
+// cast (a rollout leaf beyond the horizon) takes it. TurnSolver's DECIMATE post-pass emits one cast variant per option,
+// pinned "DC<a>,<c>,<e>,<l>" (m_numbers) on tutor_target; #DC in both plan signatures.
+inline bool SpellCanTargetPermanent(const GameState& s, int controller, const Permanent& p);   // defined below
+inline bool DecimateSlotLegal(const GameState& state, int me, const Permanent& q, int slot)
+{
+    bool type_ok = false;
+    switch (slot)
+    {
+        case 0: type_ok = q.card.HasType(CardType::Artifact); break;
+        case 1: type_ok = q.card.IsCreature() || q.is_animated; break;
+        case 2: type_ok = q.card.IsEnchantment(); break;
+        case 3: type_ok = q.card.IsLand(); break;
+        default: break;
+    }
+    return type_ok && SpellCanTargetPermanent(state, me, q);
+}
+// CR 601.2c: castable only while every slot has a legal choice.
+inline bool DecimateCastable(const GameState& state, int me)
+{
+    for (int slot = 0; slot < 4; ++slot)
+    {
+        bool any = false;
+        for (const Permanent& q : state.battlefield) { if (DecimateSlotLegal(state, me, q, slot)) { any = true; break; } }
+        if (!any) { return false; }
+    }
+    return true;
+}
+// Every option: four battlefield indices (one per slot). Empty when the spell cannot be cast.
+inline std::vector<std::array<int, 4>> DecimateOptions(const GameState& state, int me)
+{
+    std::vector<std::array<int, 4>> out;
+    std::vector<int> linked;
+    LandfallTargetLinks(state, linked);
+    // Identity classes over every permanent legal for SOME slot (members in battlefield order).
+    std::vector<std::vector<int>> classes;
+    std::vector<std::uint64_t> keys;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+        bool any_slot = false;
+        for (int slot = 0; slot < 4 && !any_slot; ++slot) { any_slot = DecimateSlotLegal(state, me, q, slot); }
+        if (!any_slot) { continue; }
+        std::uint64_t k = 0;
+        const bool foldable = CastTriggerTargetFoldKey(state, q, k, &linked) && k != 0;
+        bool placed = false;
+        if (foldable)
+        {
+            for (std::size_t c = 0; c < classes.size(); ++c)
+            { if (keys[c] == k) { classes[c].push_back(i); placed = true; break; } }
+        }
+        if (!placed) { classes.push_back({ i }); keys.push_back(foldable ? k : 0); }
+    }
+    if (classes.size() >= 2)
+    {
+        std::vector<int> reps;
+        for (const auto& c : classes) { reps.push_back(c.front()); }
+        ResolveProvider(state).CastTriggerTargetOrder(state, me, /*destroy=*/true, reps);
+        std::vector<std::vector<int>> ordered;
+        std::vector<std::uint64_t> okeys;
+        for (int r : reps)
+        {
+            for (std::size_t c = 0; c < classes.size(); ++c)
+            { if (classes[c].front() == r) { ordered.push_back(classes[c]); okeys.push_back(keys[c]); break; } }
+        }
+        if (ordered.size() == classes.size()) { classes.swap(ordered); keys.swap(okeys); }   // order only
+    }
+    // Slot walk. used[c] = how many distinct members of class c the tuple has chosen so far.
+    std::vector<int> used(classes.size(), 0);
+    std::array<int, 4> cur{ -1, -1, -1, -1 };
+    std::vector<std::vector<int>> seen_sigs;
+    std::function<void(int)> walk = [&](int slot)
+    {
+        if (slot == 4)
+        {
+            std::vector<int> sig(used.begin(), used.end());
+            if (std::find(seen_sigs.begin(), seen_sigs.end(), sig) != seen_sigs.end()) { return; }
+            seen_sigs.push_back(std::move(sig));
+            out.push_back(cur);
+            return;
+        }
+        for (std::size_t c = 0; c < classes.size(); ++c)
+        {
+            const Permanent& rep = state.battlefield[static_cast<std::size_t>(classes[c].front())];
+            if (!DecimateSlotLegal(state, me, rep, slot)) { continue; }   // members of a class agree on legality
+            if (used[c] > 0)   // reuse a member already chosen (one permanent, two slots)
+            {
+                cur[static_cast<std::size_t>(slot)] = classes[c][0];
+                walk(slot + 1);
+            }
+            if (used[c] < static_cast<int>(classes[c].size()))   // a fresh member of the class
+            {
+                cur[static_cast<std::size_t>(slot)] = classes[c][static_cast<std::size_t>(used[c])];
+                ++used[c];
+                walk(slot + 1);
+                --used[c];
+            }
+        }
+    };
+    walk(0);
+    return out;
+}
+inline std::string DecimatePin(const std::array<int, 4>& numbers)
+{
+    std::string s = "DC";
+    for (std::size_t i = 0; i < 4; ++i)
+    {
+        if (i > 0) { s += ','; }
+        s += std::to_string(numbers[i]);
+    }
+    return s;
+}
+inline bool DecimatePinTargets(const std::string& pin, std::array<int, 4>& numbers)
+{
+    if (pin.size() < 3 || pin[0] != 'D' || pin[1] != 'C') { return false; }
+    std::size_t slot = 0;
+    int n = 0;
+    bool any = false;
+    for (std::size_t i = 2; i < pin.size(); ++i)
+    {
+        const char ch = pin[i];
+        if (ch == ',')
+        {
+            if (!any || slot >= 3) { return false; }
+            numbers[slot++] = n; n = 0; any = false;
+            continue;
+        }
+        if (ch < '0' || ch > '9') { return false; }
+        n = n * 10 + (ch - '0');
+        any = true;
+    }
+    if (!any || slot != 3) { return false; }
+    numbers[3] = n;
+    return true;
+}
+// Is a pinned tuple castable NOW (CR 601.2c: every target named must be legal for its slot)? Checked at apply time in
+// both worlds (a permanent the plan named may have left before the cast). An unpinned cast needs DecimateCastable.
+inline bool DecimatePinLegal(const GameState& state, int me, const std::string& pin)
+{
+    std::array<int, 4> nums{};
+    if (!DecimatePinTargets(pin, nums)) { return DecimateCastable(state, me); }
+    for (int slot = 0; slot < 4; ++slot)
+    {
+        bool ok = false;
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.card.m_number == nums[static_cast<std::size_t>(slot)]) { ok = DecimateSlotLegal(state, me, q, slot); break; }
+        }
+        if (!ok) { return false; }
+    }
+    return true;
+}
+// Resolution (both worlds: EffectHandler's custom-spell block and apply_one, lockstep). Unpinned = option 0 (the
+// provider's order). CR 608.2b: each target is re-checked for ITS slot; an illegal one is unaffected; the legal ones are
+// destroyed in ONE event (a permanent filling two slots once).
+inline void ResolveDecimate(GameState& state, int me, const CardDefinition& def, const std::string& pin)
+{
+    const std::string src = def.card.m_name.str();
+    std::array<int, 4> nums{ 0, 0, 0, 0 };
+    if (!DecimatePinTargets(pin, nums))
+    {
+        const std::vector<std::array<int, 4>> opts = DecimateOptions(state, me);
+        if (opts.empty()) { return; }
+        for (std::size_t slot = 0; slot < 4; ++slot)
+        { nums[slot] = state.battlefield[static_cast<std::size_t>(opts.front()[slot])].card.m_number; }
+    }
+    std::vector<int> live;
+    for (int slot = 0; slot < 4; ++slot)
+    {
+        const int num = nums[static_cast<std::size_t>(slot)];
+        for (const Permanent& q : state.battlefield)
+        {
+            if (q.card.m_number != num) { continue; }
+            if (DecimateSlotLegal(state, me, q, slot) && std::find(live.begin(), live.end(), num) == live.end())
+            { live.push_back(num); }
+            break;
+        }
+    }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        std::string names;
+        for (int num : live)
+        {
+            for (const Permanent& q : state.battlefield)
+            {
+                if (q.card.m_number != num) { continue; }
+                if (!names.empty()) { names += ", "; }
+                names += (q.controller_index == me ? "your " : "the opponent's ") + q.card.m_name.str();
+                break;
+            }
+        }
+        EmitPlayEvent(state.turn_number, "removal",
+                      "\xF0\x9F\x92\x80 " + src + (live.empty() ? std::string(": every target is gone -- nothing happens")
+                                                               : ": destroys " + names));
+    }
+    if (live.empty()) { return; }
+    std::vector<DestroyedTogether> gone;
+    std::vector<Permanent> unearth_left;
+    DestroyRemoveTogether(state, live, src, gone, unearth_left);
+    DestroyFireTogether(state, me, gone, unearth_left);
+}
+
+// ---- MERCILESS EVICTION (Last Stand sideboard, 2026-12-24) -----------------------------------------------------------
+// "Choose one -- Exile all artifacts. / Exile all creatures. / Exile all enchantments. / Exile all planeswalkers."
+// (CardParams::modal_exile_all_card_type.) The mode is chosen as it is cast (CR 700.2a) and SEARCHED: one cast variant
+// per mode, pinned "ME<k>" (k = 1 artifacts, 2 creatures, 3 enchantments, 4 planeswalkers) on tutor_target. Untargeted,
+// so hexproof / shroud / indestructible do not matter. Every permanent of the type on BOTH sides leaves in ONE event
+// (Worldfire's battlefield half): a card goes to exile as its printed self (CR 400.7), a TOKEN (ours, or an opponent's
+// spawn) ceases to exist; attachments fall off and an orphaned Aura goes (CR 704.5m); then the shared simultaneous-leave
+// tail (PermanentsLeftBattlefieldTogether: leaves-the-battlefield triggers, revolt, refreshes). Exile is not "dies".
+inline int MercilessEvictionPinMode(const std::string& pin)
+{
+    if (pin.size() != 3 || pin[0] != 'M' || pin[1] != 'E' || pin[2] < '1' || pin[2] > '4') { return 0; }
+    return pin[2] - '0';
+}
+inline std::string MercilessEvictionPin(int mode) { return "ME" + std::to_string(mode); }
+inline const char* MercilessEvictionModeName(int mode)
+{
+    return mode == 1 ? "artifacts" : mode == 2 ? "creatures" : mode == 3 ? "enchantments" : "planeswalkers";
+}
+inline bool MercilessEvictionHits(const Permanent& q, int mode)
+{
+    switch (mode)
+    {
+        case 1: return q.card.HasType(CardType::Artifact);
+        case 2: return q.card.IsCreature() || q.is_animated;
+        case 3: return q.card.IsEnchantment();
+        case 4: return q.card.HasType(CardType::Planeswalker);
+        default: return false;
+    }
+}
+// Does `mode` exile at least one permanent an OPPONENT of `me` controls? (The deck provider's dominance fold and the
+// beyond-horizon no-op test read it.)
+inline bool MercilessEvictionModeHitsOpponent(const GameState& state, int mode, int me)
+{
+    for (const Permanent& q : state.battlefield)
+    { if (q.controller_index != me && MercilessEvictionHits(q, mode)) { return true; } }
+    return false;
+}
+inline void ResolveExileAllOfType(GameState& state, int mode)
+{
+    if (mode < 1 || mode > 4) { return; }
+    auto token_number = [](int n)
+    {
+        return (n >= GameState::kFirstTokenNumber && n < opponentdeck::kNumberBase)
+            || n >= GameState::kFirstOppSpawnNumber;
+    };
+    std::vector<Permanent> departed, kept;
+    for (Permanent& p : state.battlefield)
+    {
+        if (MercilessEvictionHits(p, mode)) { departed.push_back(std::move(p)); }
+        else { kept.push_back(std::move(p)); }
+    }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "removal",
+                      std::string("Merciless Eviction: exile all ") + MercilessEvictionModeName(mode)
+                      + " (" + std::to_string(departed.size()) + ")");
+    }
+    state.battlefield = std::move(kept);   // BEFORE the empty return: every permanent was moved out above
+    if (departed.empty()) { return; }
+    for (const Permanent& p : departed)
+    {
+        for (Permanent& o : state.battlefield)
+        {
+            if (o.equipped_to      == p.card.m_number) { o.equipped_to      = 0; }
+            if (o.aura_attached_to == p.card.m_number) { o.aura_attached_to = 0; }
+        }
+        if (p.is_token || token_number(p.card.m_number)) { continue; }   // a token ceases to exist (CR 111.7)
+        Card out = RevealedCard(p.card);
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(out);
+        if (d != nullptr && d->card.m_name == out.m_name)
+        {
+            const int n = out.m_number;
+            out = d->card;
+            out.m_number = n;
+        }
+        state.exile.push_back(std::move(out));
+    }
+    ReturnOrphanedLinkedExiles(state);
+    PermanentsLeftBattlefieldTogether(state, departed);
+    SweepOrphanedAuras(state);   // an Aura on an exiled host (CR 704.5m)
 }
 
 // ---- GARRUK, CALLER OF BEASTS' EMBLEM (Green Stompy, 2026-12-20) -----------------------------------------------------
@@ -26909,6 +28328,8 @@ inline void ResolveEtbExileUpToOne(GameState& state, int controller, int source_
     }
     // The exiled permanent's own leave triggers (none for a goldfish spawn; generic correctness).
     FireLeavesBattlefieldTriggers(state, gone.controller_index, gone.card);
+    ResolveAthreosExile(state, gone);                  // Athreos: "dies or is put into exile" (item 19 audit)
+    NoteCreatureExiledFromBattlefield(state, gone);   // Soulherder: an exile from the battlefield
 }
 
 // The LTB half. Nothing exiled (or the link already spent) -> no token. X = 0 (every goldfish spawn)
@@ -27141,7 +28562,7 @@ inline void ResolveEtbExileNonlandUntilLeaves(GameState& state, int controller, 
                       + (token ? std::string(" (a token: it ceases to exist)")
                                : std::string(" until it leaves the battlefield")));
     }
-    ResolveAthreosExile(state, gone);
+    ResolveAthreosExile(state, gone); NoteCreatureExiledFromBattlefield(state, gone);
     if (gone.controller_index == state.active_player_index) { state.permanent_left_under_control_this_turn = true; }
     // The exiled permanent's own leave triggers (a returning Oblivion Ring's linked card, a Grove...).
     FireLeavesBattlefieldTriggers(state, gone.controller_index, gone.card);
@@ -27303,7 +28724,7 @@ inline bool FadeExilePermanent(GameState& state, int controller, int source_numb
         state.exile.push_back(c);
     }
     state.battlefield.erase(state.battlefield.begin() + bi);
-    ResolveAthreosExile(state, leaving);
+    ResolveAthreosExile(state, leaving); NoteCreatureExiledFromBattlefield(state, leaving);
     for (Permanent& o : state.battlefield)
     {
         if (o.equipped_to      == dead.m_number) { o.equipped_to      = 0; }
@@ -28924,7 +30345,10 @@ inline int SeededRandomDiscardIndex(const GameState& state, std::size_t hand_siz
     return static_cast<int>(mix % hand_size);
 }
 
-enum class ForcedDiscardMode : std::uint8_t { Random, ChosenNonland };
+// Random: Hymn to Tourach. ChosenNonland: Thoughtseize (WE choose). OwnerChooses: Mind Sludge ("target player
+// discards" -- the DISCARDING player chooses, CR 701.8a): the passive opponent sheds by its own cleanup rule
+// (opponentdeck::CleanupShedIndex: under the free-turn rule the more common kind first, else oldest first).
+enum class ForcedDiscardMode : std::uint8_t { Random, ChosenNonland, OwnerChooses };
 
 // The opponent's nonland card WE choose (Thoughtseize at the opponent). The passive opponent never casts, so every
 // nonland card in its hand is interchangeable to every reader EXCEPT a spell//land MDFC (its back face is a possible
@@ -28961,6 +30385,8 @@ inline int OpponentDiscards(GameState& state, int head, int n, ForcedDiscardMode
     {
         const int at = mode == ForcedDiscardMode::Random
             ? SeededRandomDiscardIndex(state, hand.size(), j, static_cast<std::uint64_t>(head) * 0x51ull)
+            : mode == ForcedDiscardMode::OwnerChooses
+            ? opponentdeck::CleanupShedIndex(state, hand, head, FreeTurnHurdlesOn() && state.deck_has_free_turn)
             : OpponentChosenNonlandIndex(hand);
         if (at < 0) { break; }
         if (!names.empty()) { names += ", "; }
@@ -28985,7 +30411,40 @@ inline int OpponentDiscards(GameState& state, int head, int n, ForcedDiscardMode
 
 inline bool IsDiscardTargetPlayerSpell(const CardParams& p)
 {
-    return p.discard_target_player_random > 0 || p.discard_target_player_chosen_nonland > 0;
+    return p.discard_target_player_random > 0 || p.discard_target_player_chosen_nonland > 0
+        || !p.discard_target_player_per_land_subtype.empty();
+}
+// "Discard N cards" as ONE unordered set from our own hand (defined with Last Stand's resolver, below).
+inline void ResolveDiscardSetFromHand(GameState& state, int controller, int n, const std::string& source,
+                                      const CardDefinition* host = nullptr,
+                                      const std::vector<int>* front_pick = nullptr);
+// THE UNORDERED DISCARD FOLD (2026-12-24; MTG_DISCARD_SET_FOLD, DEFAULT ON -- a SOUND identity fold, the USER's
+// "collapse wasted search unconditionally" rule). "Draw, then discard N" discards the N cards AT ONCE (CR 701.8), so
+// their ORDER is not a decision: every simultaneous N >= 2 discard (Faithless Looting, Careful Study, Magus of the
+// Bazaar, Cephalid Coliseum; Last Stand, a self-targeted Mind Sludge) resolves one unordered SET
+// (ResolveDiscardSetFromHand), not the ordered selections the Brainstorm put-back enumerates (each set N! times).
+// SOUND unless a discard's ORDER is observable. Audited per DiscardCardFromHand hook: the graveyard-replacement
+// shuffle (MaybeReplaceGraveyardWithLibraryShuffle) acts on the one card, Curator's scry and the opponent-discard
+// watchers count, the zone order of the graveyard is read by nothing -- but MADNESS is ordered: each madness card's
+// trigger is queued in discard order and the triggers are separate casts, so a deck that can discard a madness card
+// (GameState::deck_has_madness, a deck constant whose clear bit PROVES no discard is a madness discard) keeps the
+// ordered enumeration. A single discard (N = 1) is unchanged, and so is the discard whose FIRST card's mana value is
+// read (ResolvePutBackFromHand's `discarded_mv`, Blast of Genius: one card).
+inline bool DiscardSetFoldOn(const GameState& s)
+{
+    static const bool on = EnvOn("MTG_DISCARD_SET_FOLD", true);
+    // GRAVEYARD ORDER (Krovikan Horror; GameState::deck_reads_gy_order) makes the order of a simultaneous discard
+    // OBSERVABLE -- "the zone order of the graveyard is read by nothing" above is false for that deck -- so the fold
+    // stands down there and the ordered put-back fan, whose order is now the graveyard order (ResolvePutBackFromHand),
+    // searches it.
+    return on && !s.deck_has_madness && !s.deck_reads_gy_order;
+}
+// Does this cast resolve an unordered discard SET of OUR cards, searched through the put-back pin (the put-back fan
+// hosts it)? Last Stand's draw-N-discard-N, and a self-targeted Mind Sludge (player_target 0 = us).
+inline bool DiscardSetHost(const CardParams& p, int player_target)
+{
+    return !p.per_land_type_loot_subtype.empty()
+        || (!p.discard_target_player_per_land_subtype.empty() && player_target == 0);
 }
 
 // The nonland cards of OUR hand a self-targeted Thoughtseize may take (non-staged: a staged card is in exile).
@@ -29075,6 +30534,13 @@ inline void ResolveDiscardTargetPlayerSpell(GameState& state, int controller, co
                 DiscardCardFromHand(state, controller, at, nullptr, src);
             }
         }
+    }
+    // MIND SLUDGE: N = the <subtype> lands WE control at resolution (LandHasSubtypeNow: Urborg / Omen count).
+    if (!def.params.discard_target_player_per_land_subtype.empty())
+    {
+        const int n = CountControlledLandsWithSubtype(state, controller, def.params.discard_target_player_per_land_subtype);
+        if (at_opp) { OpponentDiscards(state, 1, n, ForcedDiscardMode::OwnerChooses, src); }
+        else        { ResolveDiscardSetFromHand(state, controller, n, src); }
     }
     ApplyLoseLifeOnResolve(state, controller, def);
 }
@@ -29976,7 +31442,7 @@ inline bool DeathOfWouldPay(const GameState& state, int controller, const Perman
         const CardDefinition* wd = db.LookupCached(w.card);
         if (wd == nullptr) { return false; }
         const CardParams& wp = wd->params;
-        const bool pays = wp.dies_trigger_damage > 0 || wp.dies_trigger_creates_tokens > 0
+        const bool pays = (wp.dies_trigger_damage > 0 || wp.dies_trigger_damage_per_gy_land) || wp.dies_trigger_creates_tokens > 0
                        || (wp.dies_trigger_tokens_per_counter && TotalCountersOn(victim) > 0)
                        || wp.dies_trigger_self_gain > 0 || wp.dies_trigger_impulse_exile;
         if (!pays) { return false; }
@@ -30067,7 +31533,7 @@ inline bool SacOutletEatHasValue(const GameState& state, int controller, const C
         if (!hd->card.IsCreature()) { continue; }
         if (!need_sub.empty() && !CardHasSubtype(hd->card, need_sub)) { continue; }
         if (hp.persist || hp.undying || hp.ltb_return_creatures > 0 || hp.ltb_self_creates_tokens > 0) { return true; }
-        const bool pays = hp.dies_trigger_damage > 0 || hp.dies_trigger_creates_tokens > 0
+        const bool pays = (hp.dies_trigger_damage > 0 || hp.dies_trigger_damage_per_gy_land) || hp.dies_trigger_creates_tokens > 0
                        || hp.dies_trigger_tokens_per_counter
                        || hp.dies_trigger_self_gain > 0 || hp.dies_trigger_impulse_exile;
         if (pays && hp.dies_watch_includes_self) { return true; }
@@ -30089,7 +31555,7 @@ inline bool SacOutletEatHasValue(const GameState& state, int controller, const C
         if (vp.undying && PlusCountersOn(v) == 0) { return true; }   // Geralf's Messenger
         // Its OWN death pays (Mogg War Marshal's token, Tukatongue's refund): DeathOfWouldPay's
         // self-only branch, on the body's own params.
-        const bool pays = vp.dies_trigger_damage > 0 || vp.dies_trigger_creates_tokens > 0
+        const bool pays = (vp.dies_trigger_damage > 0 || vp.dies_trigger_damage_per_gy_land) || vp.dies_trigger_creates_tokens > 0
                        || (vp.dies_trigger_tokens_per_counter && TotalCountersOn(v) > 0)
                        || vp.dies_trigger_self_gain > 0 || vp.dies_trigger_impulse_exile;
         if (pays && vp.dies_watch_includes_self) { return true; }
@@ -30217,8 +31683,22 @@ inline void ResolveDestroyTargetNonbasicLand(GameState& state, int controller, c
     ResolvePendingDeathDamage(state, pending_death.controller, pending_death.head);
 }
 
+// `destroy_pin` (Qasali Pridemage, sac_outlet_destroy_artifact_enchantment): the activation's SEARCHED target, "DA<n>"
+// (EtbDestroyArtEnchPin) on Action::tutor_target; empty = the provider's pick off the live board. Empty for every
+// other caller, so their payloads are untouched.
+inline void ResolveEtbDestroyArtEnchMandatory(GameState& state, int controller, const std::string& src_name,
+                                              const std::string& pin);
+// Krovikan Horror's own-creature ping pin ("KP<n>", n = the target permanent's m_number); 0 = the opponent's face.
+inline std::string SacOutletOwnPingPin(int number) { return "KP" + std::to_string(number); }
+inline int SacOutletOwnPingTarget(const std::string& pin)
+{
+    if (pin.size() < 3 || pin[0] != 'K' || pin[1] != 'P') { return 0; }
+    return std::atoi(pin.c_str() + 2);
+}
+inline bool CounterPingSbaDead(const Permanent& q, const GameState& state);
 inline void ApplySacCreatureOutlet(GameState& state, int controller, int source_id, int victim_id,
-                                   const std::string& any_color_float = std::string())
+                                   const std::string& any_color_float = std::string(),
+                                   const std::string& destroy_pin = std::string())
 {
     DrawTriggerFlushScope _dtf(state);   // the Niv loop: this effect's draws ping AFTER it resolves
     const CardParams* op = nullptr;
@@ -30424,7 +31904,61 @@ inline void ApplySacCreatureOutlet(GameState& state, int controller, int source_
     if (!mana_color.empty()) { AddChosenColorFloat(state, mana_color, mana_amt); }
     else if (mana_any && !any_color_float.empty())
     { AddChosenColorFloat(state, any_color_float, std::max(1, mana_amt)); }
-    if (dmg > 0)
+    // KROVIKAN HORROR's "any target" (Recursion, 2026-12-25): the searched OWN-creature target, "KP<n>" on
+    // Action::tutor_target (SacOutletOwnPingPin; TurnSolver's outlet victim fan emits one per lethal own creature). The
+    // target is chosen at activation (CR 602.2b), so a target that left by resolution makes the ability do nothing
+    // (CR 608.2b). Human play (a graveyard-order deck only, where the own target matters) asks the target at resolution.
+    int own_ping = SacOutletOwnPingTarget(destroy_pin);
+    bool ping_face = true;
+    if (dmg > 0 && g_play_target_chooser != nullptr && state.deck_reads_gy_order)
+    {
+        const CardDefinition* srcd = nullptr;
+        for (const Permanent& p : state.battlefield)
+        { if (p.card.m_number == source_id) { srcd = CardDatabase::Instance().LookupCached(p.card); break; } }
+        if (srcd == nullptr) { srcd = CardDatabase::Instance().Lookup(src_name); }
+        if (srcd != nullptr)
+        {
+            std::vector<ChosenTarget> heur{ ChosenTarget{ 0, 1 - controller, 0 } };
+            if (own_ping > 0)
+            {
+                for (std::size_t i = 0; i < state.battlefield.size(); ++i)
+                { if (state.battlefield[i].card.m_number == own_ping) { heur = { ChosenTarget{ 1, static_cast<int>(i), 0 } }; break; } }
+            }
+            const std::vector<ChosenTarget> got = (*g_play_target_chooser)(state, *srcd, controller, 1, dmg, heur);
+            if (!got.empty())
+            {
+                if (got[0].kind == 0) { own_ping = 0; ping_face = true; if (got[0].index == controller) { own_ping = -1; } }
+                else if (got[0].index >= 0 && got[0].index < static_cast<int>(state.battlefield.size()))
+                { own_ping = state.battlefield[static_cast<std::size_t>(got[0].index)].card.m_number; }
+            }
+        }
+    }
+    if (dmg > 0 && own_ping != 0)
+    {
+        ping_face = false;
+        if (own_ping == -1)   // our own face (human play only)
+        {
+            lifechange::ChangeNoEvents(state, controller, -dmg);
+            state.MarkPlayerDealtDamage(controller, dmg);
+        }
+        else
+        {
+            for (std::size_t i = 0; i < state.battlefield.size(); ++i)
+            {
+                Permanent& q = state.battlefield[i];
+                if (q.card.m_number != own_ping || !q.card.IsCreature()) { continue; }
+                q.damage += dmg;
+                if (g_play_event_sink && !g_tap_speculating)
+                {
+                    EmitPlayEvent(state.turn_number, "damage", "\xF0\x9F\x8E\xAF " + src_name + ": " + std::to_string(dmg)
+                                  + " damage to " + q.card.m_name.str());
+                }
+                if (CounterPingSbaDead(q, state)) { CounterPingKillAt(state, i, "lethal damage"); }
+                break;
+            }
+        }
+    }
+    if (dmg > 0 && ping_face)
     {
         const int damage_lost = -lifechange::ChangeNoEvents(state, 1 - controller, -(dmg));
         if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
@@ -30626,6 +32160,12 @@ inline void ApplySacCreatureOutlet(GameState& state, int controller, int source_
     // resolver; zero targets is legal, so no legal-target gate on the activation).
     if (op->sac_outlet_destroy_artifact_enchantment_optional)
     { ResolveOptionalDestroyArtifactEnchantment(state, controller, src_name); }
+    // Qasali Pridemage: "Destroy target artifact or enchantment" -- MANDATORY (the activation needed a legal target,
+    // CR 602.2b), the searched pin re-checked at resolution (CR 608.2b; a gone pin falls back to the provider pick
+    // off the live board, and with no legal target left the ability does nothing). Indrik Stomphowler's resolver:
+    // the human board-clicks the full legal set; the shared destroy cascade.
+    if (op->sac_outlet_destroy_artifact_enchantment)
+    { ResolveEtbDestroyArtEnchMandatory(state, controller, src_name, destroy_pin); }
 
     // "Infinite life" detection (USER feature 2026-09-04; NOT a win since the 2026-09-05 review --
     // see GameState::inf_life_turn: turn-stamped once, reported separately, search tiebreak only).
@@ -30838,6 +32378,66 @@ inline bool ApplyDiscardSacOutlet(GameState& state, int controller, int source_i
 // single action -- if unaffordable the caller does not call this, so a stranded burst is a no-op. Shared
 // by the executor (AIEngine) and the rollout (TurnSolver) -> lockstep. Inert unless a burst action is
 // emitted (only damage outlets with >=2 victims), so every other deck is byte-identical.
+// The source of a creature sac outlet is on the battlefield under `controller` (CR 602.2: an ability of a permanent
+// that has left cannot be activated). Recursion I22, sweep flag K.
+inline bool SacCreatureOutletSourceLive(const GameState& state, int controller, int source_id)
+{
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller || p.card.m_number != source_id) { continue; }
+        const CardDefinition* od = CardDatabase::Instance().LookupCached(p.card);
+        return od != nullptr && od->params.sac_creature_outlet;
+    }
+    return false;
+}
+// How many legal burst victims `controller` has now -- CanonicalSacVictim's own eligibility filters (creature, or an
+// enchantment where allowed; "another"; a self-payload outlet never feeds itself; the required subtype). A burst of
+// `count` with at least `count` of them completes (the canonical order takes the source last). Recursion I22, flag C.
+inline int SacBurstVictimCount(const GameState& state, int controller, int source_id)
+{
+    const CardParams* op = nullptr;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller || p.card.m_number != source_id) { continue; }
+        const CardDefinition* od = CardDatabase::Instance().LookupCached(p.card);
+        if (od != nullptr) { op = &od->params; }
+        break;
+    }
+    if (op == nullptr) { return 0; }
+    const bool self_payload = op->sac_outlet_add_counter_to_self > 0 || op->sac_outlet_self_pump_power > 0
+                           || op->sac_outlet_self_pump_toughness > 0 || op->sac_outlet_self_pump_power_from_victim;
+    int n = 0;
+    for (const Permanent& v : state.battlefield)
+    {
+        if (v.controller_index != controller) { continue; }
+        if (!v.card.IsCreature() && !(op->sac_outlet_allows_enchantment && v.card.IsEnchantment())) { continue; }
+        if (v.card.m_number == source_id && (op->sac_outlet_excludes_self || self_payload)) { continue; }
+        if (!op->sac_creature_requires_subtype.empty() && v.card.IsCreature()
+            && !CardHasSubtype(v.card, op->sac_creature_requires_subtype)) { continue; }
+        ++n;
+    }
+    return n;
+}
+// ONE activation of a burst (victim n+1 of `count`), the caller having paid that activation's own cost. The same
+// canonical victim and disclosure as ApplySacCreatureOutletBurst's loop body. Recursion I22, flag C.
+inline void ApplySacCreatureOutletBurstStep(GameState& state, int controller, int source_id, int n, int count)
+{
+    const CardParams* op = nullptr;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller || p.card.m_number != source_id) { continue; }
+        const CardDefinition* od = CardDatabase::Instance().LookupCached(p.card);
+        if (od != nullptr) { op = &od->params; }
+        break;
+    }
+    if (op == nullptr) { return; }
+    const int victim_id = CanonicalSacVictim(state, controller, source_id, op->sac_creature_requires_subtype,
+                                             op->sac_outlet_allows_enchantment, op->sac_outlet_excludes_self);
+    if (victim_id < 0) { return; }
+    const SacBurstScope burst_scope(n, count);
+    ApplySacCreatureOutlet(state, controller, source_id, victim_id);
+}
+
 inline void ApplySacCreatureOutletBurst(GameState& state, int controller, int source_id, int count)
 {
     std::string need_sub;
@@ -31562,6 +33162,7 @@ inline void CastFromMadness(GameState& state, int controller, const Card& card, 
     const CardDefinition* d = CardDatabase::Instance().LookupCached(card);
     if (d == nullptr) { CardOwnersGraveyard(state, card, controller).push_back(card); return; }
     ++state.spells_cast_this_turn;
+    NoteNoncreatureCast(state, *d);   // Nullstone Gargoyle's count only (its counter is applied on the hand / free-cast routes)
     state.mv_cast_this_turn += PrintedSpellManaValue(*d);   // printed MV (CR 202.3), not the paid cost
     if (state.casts_remaining_this_turn > 0) { --state.casts_remaining_this_turn; }
     if (d->params.max_casts_after >= 0)
@@ -33726,7 +35327,8 @@ inline int ProjectEtbDestroyK(const GameState& state, int controller, const Card
         if (qd && qd->params.etb_team_pump_per_creature) { hoof_down = true; }
         if (!(q.card.IsCreature() || q.is_animated)) { continue; }
         ++n_cre;
-        base_power += std::max(0, q.EffectivePower() - q.temp_power_bonus);
+        // Next-turn power: a defender with no self-unlock never swings (it is still X fodder above).
+        if (!DefenderBarsNextTurnAttack(q)) { base_power += std::max(0, q.EffectivePower() - q.temp_power_bonus); }
         if (CanAttackFull(q, state.battlefield, controller))
         { ++n_att; att_power += std::max(0, q.EffectivePower()); }
     }
@@ -35047,6 +36649,7 @@ inline void CastOffSuspend(GameState& state, int controller, const Card& card,
                 : std::min(state.casts_remaining_this_turn, def->params.max_casts_after);
         }
         ++state.spells_cast_this_turn;
+        NoteNoncreatureCast(state, *def);   // Nullstone Gargoyle's count only (its counter is applied on the hand / free-cast routes)
         state.mv_cast_this_turn += PrintedSpellManaValue(*def);
         if (g_play_event_sink)
         { EmitPlayEvent(state.turn_number, "rebound", card.m_name.str() + " -- cast from exile (rebound)"); }
@@ -35104,6 +36707,7 @@ inline void CastOffSuspend(GameState& state, int controller, const Card& card,
     // turn as a Dragonstorm therefore adds +1 storm. Suspending ({0}) and sacrificing are NOT casts and
     // do not come through here. Byte-identical for every deck that never suspends (this path never runs).
     ++state.spells_cast_this_turn;
+    NoteNoncreatureCast(state, *def);   // Nullstone Gargoyle's count only (its counter is applied on the hand / free-cast routes)
     state.mv_cast_this_turn += PrintedSpellManaValue(*def);   // CFT damage accumulator (lockstep pair)
     if (!from_suspend)
     {
@@ -35322,7 +36926,9 @@ inline void ResolveHideawayPlay(GameState& state, int controller, int src_index)
 bool ResolveHideawayFreeCast(GameState& state, int controller, int number, int enchant_target, int etb_kx,
                              const std::string& tutor_target);                  // EffectHandler.cpp
 bool PlayLandFromHideaway(GameState& state, int number, int entry_pin);         // ai/LandPlay.cpp
-inline void ApplySuspend(GameState& state, int controller, const std::string& name)
+// Returns false ONLY when a mana-costed suspend could not be paid (the card stays in hand): the apply sites use it to
+// label the human menu's drop (ApplyPlanDirectBody -> g_enum_drop_names). Every other outcome returns true.
+inline bool ApplySuspend(GameState& state, int controller, const std::string& name)
 {
     Player& pl = state.players[controller];
     for (auto it = pl.hand.begin(); it != pl.hand.end(); ++it)
@@ -35339,7 +36945,7 @@ inline void ApplySuspend(GameState& state, int controller, const std::string& na
         // takes the exact old path -> byte-identical.
         if (d->params.suspend_cost.has_value() && d->params.suspend_cost->ManaValue() > 0
             && !TapForCostDirect(state, d->params.suspend_cost.value(), /*for_creature=*/false))
-        { return; }
+        { return false; }
         if (d->params.suspend_cost.has_value())
         { SubManaCost(g_line_unpaid_cost, d->params.suspend_cost.value()); }
         SuspendedCard sc;
@@ -35353,8 +36959,9 @@ inline void ApplySuspend(GameState& state, int controller, const std::string& na
                           + std::to_string(sc.arrive_turn) + ")");
         }
         pl.hand.erase(it);
-        return;
+        return true;
     }
+    return true;
 }
 
 // LAKE OF THE DEAD played with NO legal victim (etb_replace_sacrifice_land_subtype and no land of that
@@ -38430,6 +40037,8 @@ inline void ExileOppCreatureUntilLeaves(GameState& state, int controller, int so
                       src_name + ": exiles the opponent's " + gone.card.m_name.str()
                       + " until it leaves the battlefield");
     }
+    ResolveAthreosExile(state, gone);                  // Athreos: "dies or is put into exile" (item 19 audit)
+    NoteCreatureExiledFromBattlefield(state, gone);   // Soulherder: an exile from the battlefield
 }
 
 // Linked exiles whose source has left the battlefield return under their owner (see the block note).
@@ -38930,7 +40539,10 @@ inline void ExileEndOfCombatTokens(GameState& state, const std::vector<int>& num
             const Permanent& t = state.battlefield[i];
             if (!t.is_token || t.card.m_number != num) { continue; }
             const std::string name = t.card.m_name.str();
+            const Permanent left = t;
             state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
+            ResolveAthreosExile(state, left);                 // a token: only its coin mark goes (item 19 audit)
+            NoteCreatureExiledFromBattlefield(state, left);   // a token exiled from the battlefield (Soulherder)
             for (Permanent& o : state.battlefield)
             {
                 if (o.equipped_to      == num) { o.equipped_to      = 0; }
@@ -41344,7 +42956,10 @@ bool PerformEtbDig(GameState& state, int controller_index,
 bool PerformLookTakeDig(GameState& state, int controller_index, int count,
                         const std::vector<std::string>& types, int max_mv,
                         const std::string& src_name, int* took_number = nullptr,
-                        bool bottom_random = false);
+                        bool bottom_random = false, bool to_battlefield_tapped = false);
+// `to_battlefield_tapped` (Ignis Scientia; default false = every other caller byte-identical): the taken card is a
+// LAND put onto the battlefield TAPPED through EnterLand(ForcedTapped) -- its own ETB extras resolve, landfall fires,
+// the legend rule applies -- instead of entering the hand.
 // Indices (into the top `count` of `controller`'s library, look order) of the cards a
 // PerformLookTakeDig with these filters would accept RIGHT NOW -- the SAME predicate, so an
 // enumerator sizing a searched pick axis or dropping a whiff agrees with resolution exactly.
@@ -41570,6 +43185,14 @@ inline bool ScaledDorkCountsCard(const Card& c, const CardParams& dork)
     { return c.HasKeyword(static_cast<Keyword>(dork.mana_per_creature_keyword)); }
     return CardHasSubtype(c, dork.mana_per_creature_subtype);
 }
+// ...and a BATTLEFIELD permanent: the same rule on its live keywords (Grozoth's {4} unlock removes defender, so a
+// Grozoth that lost it is not counted by Overgrown Battlement). Identical to the card read whenever no unlock bit
+// is set, i.e. on every board without a self_lose_defender_cost source.
+inline bool ScaledDorkCountsPermanent(const Permanent& p, const CardParams& dork)
+{
+    if (dork.mana_per_creature_keyword >= 0) { return p.HasKeyword(static_cast<Keyword>(dork.mana_per_creature_keyword)); }
+    return ScaledDorkCountsCard(p.card, dork);
+}
 
 // "X mana of any ONE color": amt > 1 across a multi-colour `produces`, but unlike a Karoo (which
 // adds one of EACH colour as a fixed bundle) the X mana are all ONE colour the controller picks.
@@ -41607,7 +43230,7 @@ inline int ScaledDorkCount(const GameState& state, int controller, const CardDef
     for (const Permanent& q : state.battlefield)
     {
         if (!def.params.mana_per_creature_count_all && q.controller_index != controller) { continue; }
-        if (q.card.IsCreature() && ScaledDorkCountsCard(q.card, def.params)) { ++n; }
+        if (q.card.IsCreature() && ScaledDorkCountsPermanent(q, def.params)) { ++n; }
     }
     return n;
 }
@@ -42571,11 +44194,41 @@ inline std::vector<const Permanent*> AnyColorLandAuras(const GameState& state, c
 // The one real bound: an Aura's additional mana rides the ENCHANTED LAND'S OWN TAP, so with no
 // untapped land to host it nothing arrives this turn. Ordered hand-first so every deck holding no
 // land Aura returns 0 without touching the battlefield. `out_units` receives the mana COUNT.
+// A layer-4 LAND-TYPE GRANTOR still in HAND (Prismatic Omen / Dryad / Leyline cast, Urborg / Yavimaya played) is
+// the same state-only blindness: once it resolves, every untapped land of ours makes the granted colours, so
+// "Omen, then Last Stand off Forests" is a legal line the pre-plan board cannot see. Returns the granted colours a
+// grantor in hand would add (0 for every deck without one -- GameState::deck_has_land_type_grant). Folded into
+// PendingLandAuraColorMask below, so every site that already widens for, or opens the real-payment door for, a
+// pending land Aura does the same for a pending grantor (the Solve exactness rule included: IsPendingColorInstaller).
+inline int PendingLandTypeGrantMask(const GameState& state)
+{
+    if (!state.deck_has_land_type_grant) { return 0; }
+    const int active = state.active_player_index;
+    int mask = 0;
+    for (const Card& hc : state.players[active].hand)
+    {
+        const CardDefinition* hd = CardDatabase::Instance().LookupCached(hc);
+        if (hd == nullptr) { continue; }
+        if (hd->params.lands_you_control_all_basic_types) { mask |= 0x1F; }
+        mask |= hd->params.each_land_gains_basic_type_mask;
+    }
+    return mask & ~LandTypeGrantMask(state, active);   // a type already granted adds nothing new
+}
+
+// Is `def` a hand card whose resolution can INSTALL new colours mid-plan (the pending-colour sources above): a land
+// Aura with extra mana, or a layer-4 land-type grantor? The Solve exactness rule (MTG_SOLVE_PENDING_AURA_EXACT)
+// lets the widened colour gates count only for a subset that casts one of these.
+inline bool IsPendingColorInstaller(const CardDefinition& def)
+{
+    return (def.params.is_land_aura && def.params.land_aura_extra_mana > 0)
+        || def.params.lands_you_control_all_basic_types || def.params.each_land_gains_basic_type_mask != 0;
+}
+
 inline int PendingLandAuraColorMask(const GameState& state, int* out_units = nullptr)
 {
     if (out_units) { *out_units = 0; }
     const int active = state.active_player_index;
-    int mask = 0;
+    int mask = PendingLandTypeGrantMask(state);   // 0 units: a grant changes colours, never the mana count
     int units = 0;
     for (const Card& hc : state.players[active].hand)
     {
@@ -43602,6 +45255,7 @@ inline void RitualUntapSources(GameState& state, int count)
 inline void FloatSourceTapCommitted(GameState& state, int active, const CardDefinition& d,
                                     const Permanent* perm, bool notify_orchard = true)
 {
+    const ManaPool echo_before = state.floating_mana;   // Mana Reflection's echo base (TapManaEcho)
     const int amt = ManaProducedPerTap(d);
     const std::vector<Color>& prod = (perm != nullptr)
                                    ? EffectiveProducesFor(state, active, d, perm)
@@ -43663,6 +45317,9 @@ inline void FloatSourceTapCommitted(GameState& state, int active, const CardDefi
         AddRefloatContribution(state.floating_mana, amt, prod,
                                /*constrain_partial_choice=*/true);
     }
+    // MANA REFLECTION: the tap's own output again, (m-1) times, in the same type(s) -- the Amulet / Karoo
+    // tap-in-response floats and every other committed tap through here.
+    if (state.deck_has_tap_doubler) { TapManaEcho(state.floating_mana, echo_before, TapManaMultiplier(state, active)); }
     // This is a real committed mana tap, including ritual tap-ahead, tapping
     // before a Karoo bounce, and tapping ahead of an untap ability. Orchard's
     // nonmana trigger fires on each such tap unless Blood Sun removes it.
@@ -43758,7 +45415,8 @@ inline bool RitualLiteralFreeUnitSource(const GameState& state, const Permanent&
         && q.mana_only_spell_min_mv == 0 && !q.mana_only_spell_or_x
         && q.tap_self_damage == 0 && !q.tap_is_life_payment && !q.tap_self_damage_any_mode
         && q.tap_opponent_lifegain == 0 && q.tap_mana_damage_each_opponent == 0
-        && !state.dmg_events_armed && LandAuraBonus(state, p) == 0;
+        && !state.dmg_events_armed && LandAuraBonus(state, p) == 0
+        && TapManaMultiplier(state, p.controller_index) == 1;   // Mana Reflection: not a one-unit tap any more
 }
 inline std::vector<LiteralManaTapSource> RitualLiteralSources(const GameState& state)
 {
@@ -43982,6 +45640,21 @@ struct TapAheadUndo
 // permanent leaves; nothing in this deck attaches to a creature, so the two agree here -- but a
 // deck that did would need the detach, so it is called out rather than assumed. Returns false if
 // the target is gone (a stranded activation must not pay).
+// Which objects a blink may exile. Creature = the creature-only outlets (Displacer, Emiel: IsCreature, exactly as
+// before); Permanent = Felidar Guardian ("another target permanent you control"); ArtifactOrCreature = Teleportation
+// Circle (an animated permanent counts as a creature).
+enum class BlinkFilter : std::uint8_t { Creature, Permanent, ArtifactOrCreature, AnyCreature };
+inline bool BlinkFilterAdmits(const Permanent& p, BlinkFilter f)
+{
+    switch (f)
+    {
+    case BlinkFilter::Creature:           return p.card.IsCreature();
+    case BlinkFilter::Permanent:          return true;
+    case BlinkFilter::ArtifactOrCreature: return p.card.IsCreature() || p.is_animated || p.card.HasType(CardType::Artifact);
+    case BlinkFilter::AnyCreature:        return p.card.IsCreature() || p.is_animated;
+    }
+    return false;
+}
 inline bool CanApplyBlink(const GameState& state, int controller, int source_id, int target_id,
                           bool own_only, bool permanents_ok = false)
 {
@@ -44000,35 +45673,65 @@ inline bool CanApplyBlink(const GameState& state, int controller, int source_id,
     return src_ok && tgt_ok;
 }
 
-inline void ApplyBlink(GameState& state, int controller, int source_id, int target_id,
-                       bool returns_tapped, bool permanents_ok = false)
+// THE BLINKED-AURA HARD STOP (Flicker item 12a; USER 2026-12-20: "there is no way we can just keep running without
+// addressing the problem"). An Aura CARD that returns to the battlefield other than by resolving as a spell enters
+// attached to an object its owner chooses as it enters, or stays in exile if nothing is legal (CR 303.4f). That host
+// is a decision the search would have to branch on (a new searched axis on Felidar Guardian's blink and on Venser's
+// delayed return), and no list holds both a permanent-blinker and an Aura, so the engine STOPS instead of returning
+// an unattached Aura (which the orphan sweep would then put into the graveyard -- a wrong result). Called on the
+// exile half of a blink and of Venser's +2, before anything moves. GoldFishRunner's BlinkedAuraDeckGate refuses such a
+// deck before a game is played and analyze_deck.py --coverage-only reports it as a gap. `g_blinked_aura_stop_hook` is
+// for unit tests only: it must THROW (doctest has no death tests); if it returns, the stop still aborts.
+inline void (*g_blinked_aura_stop_hook)(const std::string&) = nullptr;
+[[noreturn]] inline void BlinkedAuraHardStop(const GameState& state, const std::string& card)
 {
-    int idx = -1;
-    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
-    {
-        if (state.battlefield[i].card.m_number == target_id
-            && (permanents_ok || state.battlefield[i].card.IsCreature())
-            && state.battlefield[i].card.m_number != source_id)
-        { idx = i; break; }
-    }
-    if (idx < 0) { return; }
-    const Card    raw   = state.battlefield[idx].card;
-    const int     owner = state.battlefield[idx].owner_index;
-    if (state.battlefield[idx].controller_index == state.active_player_index)
-    { state.permanent_left_under_control_this_turn = true; }
-    state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(idx));
-    // The exile half IS a leave: a flickered Reveillark fires its LTB ("return up to two creature
-    // cards with power 2 or less") before it returns. No-op for every card without an LTB param.
-    FireLeavesBattlefieldTriggers(state, owner, raw);
-
+    const std::string msg = "[blink] HARD STOP: " + card + " -- an Aura card is being exiled to return to the battlefield"
+        " (a blink or Venser's +2); its host is its owner's choice as it enters (CR 303.4f), which the engine does not"
+        " model (seed=" + std::to_string(static_cast<unsigned long long>(state.game_seed)) + " T"
+        + std::to_string(state.turn_number) + "). Implement the host choice; see docs/design/analysis-Flicker.md,"
+        " Approved deferrals, item 12a.";
+    if (g_blinked_aura_stop_hook != nullptr) { g_blinked_aura_stop_hook(msg); }
+    std::fprintf(stderr, "%s\n", msg.c_str());
+    std::fflush(stderr);
+    std::abort();
+}
+inline void BlinkedAuraGuard(const GameState& state, const Card& raw)
+{
     const CardDefinition* d = CardDatabase::Instance().LookupCached(raw);
+    if (d != nullptr && d->params.is_aura) { BlinkedAuraHardStop(state, raw.m_name.str()); }
+}
+
+// THE RETURN HALF of every exile-and-return (Flicker int#3 split it out of ApplyBlinkFiltered unchanged): put `raw`
+// onto the battlefield under `controller` as a NEW OBJECT (CR 400.7) -- a LAND through EnterLand (`land_tap`: its own
+// enters-tapped / shock / as-enters rules, landfall; not a land drop), a planeswalker with its starting loyalty,
+// anything else untapped (or `returns_tapped`) with no counters, summoning sick; then the shared enter cascade
+// (FireEtbWatchers, FireOwnEtbTriggers -> Panharmonicon) and the legend rule. Shared by the blinks (ApplyBlinkFiltered)
+// and Venser, the Sojourner's delayed end-step return (PerformEndStepVenserReturns), so a choice an entering permanent
+// creates (an ETB target / mode pin, a Panharmonicon instance) has ONE route in both. m_number is preserved.
+inline void ReturnExiledCardToBattlefield(GameState& state, const Card& raw, int controller, int owner,
+                                          bool returns_tapped, LandEntryTap land_tap)
+{
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(raw);
+    if (d != nullptr && d->card.IsLand())
+    {
+        // A land returns through the shared effect-put land entry: its enters-tapped condition, a shock's pay,
+        // an as-enters choice, a bounce land's ETB, landfall. Not a land drop.
+        EnterLand(state, *d, raw.m_number, /*resolve_full_etb=*/true, /*fire_landfall=*/true, land_tap, controller);
+        return;
+    }
     Permanent perm;
     perm.card              = d ? d->card : raw;
     perm.card.m_number     = raw.m_number;
-    perm.controller_index  = owner;   // "under its OWNER's control" -- we own everything in goldfish
+    perm.controller_index  = controller;   // blink: its OWNER (we own everything in goldfish); Venser: his controller
     perm.owner_index       = owner;
     perm.entered_this_turn = true;    // a new object: summoning sick again
     perm.tapped            = returns_tapped;
+    if (d != nullptr && d->params.loyalty_start > 0)
+    {
+        // A planeswalker returns with its starting loyalty (CR 306.5b), the EnterBattlefield shape.
+        perm.loyalty = d->params.loyalty_start;
+        perm.counters.Add(Counter{Counter::Type::Loyalty, d->params.loyalty_start});
+    }
     state.battlefield.push_back(perm);   // may reallocate -- no Permanent& into battlefield survives
     const int slot = static_cast<int>(state.battlefield.size()) - 1;
     {
@@ -44036,13 +45739,83 @@ inline void ApplyBlink(GameState& state, int controller, int source_id, int targ
         // (DecisionProvider::PaysEtbCounterOnFlicker); a declining payer outranks the searched pin.
         static const std::function<bool(const ManaCost&)> decline = [](const ManaCost&) { return false; };
         const bool decline_counter = state.deck_has_etb_counter_payer
-            && !ResolveProvider(state).PaysEtbCounterOnFlicker(state, owner);
+            && !ResolveProvider(state).PaysEtbCounterOnFlicker(state, controller);
         EtbOptionalPayerScope _flicker_counter(decline_counter ? &decline : g_etb_optional_payer);
-        FireEtbWatchers(state, owner, slot);   // Emiel's +1/+1 counter watcher lives here
+        FireEtbWatchers(state, controller, slot);   // Emiel's +1/+1 counter watcher lives here
     }
-    FireOwnEtbTriggers(state, owner, slot);    // the Drake's "untap up to five lands" lives here
-    if (state.battlefield[slot].card.HasSupertype(Supertype::Legendary))
-    { EnforceLegendRule(state, owner); }
+    // FireEtbWatchers may have moved things (a watcher's own effect); re-find the entrant by number.
+    int now = -1;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    { if (state.battlefield[i].card.m_number == raw.m_number) { now = i; break; } }
+    if (now >= 0)
+    {
+        FireOwnEtbTriggers(state, controller, now);    // the Drake's "untap up to five lands" lives here
+        int after = -1;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        { if (state.battlefield[i].card.m_number == raw.m_number) { after = i; break; } }
+        if (after >= 0 && state.battlefield[after].card.HasSupertype(Supertype::Legendary))
+        { EnforceLegendRule(state, controller); }
+    }
+}
+// THE SHARED BLINK: exile `target_id` (it must pass `filter`, and != source_id -- pass -1 for no "another"
+// exclusion), then return it under its OWNER's control as a NEW OBJECT (CR 400.7). Returns true when something
+// was exiled. Every blink route goes through here (Displacer / Emiel's ApplyBlinkLoop, Felidar's ETB, the end-step
+// blinkers' PerformEndStepBlinks):
+//   * the exile half is a LEAVE (FireLeavesBattlefieldTriggers: a Thragtusk's Beast, a Reveillark's returns) and a
+//     battlefield -> exile event (NoteCreatureExiledFromBattlefield: Soulherder);
+//   * a TOKEN ceases to exist in exile and never returns (CR 111.7 / 111.8) -- before 2026-12-18 it came back as a
+//     non-token card, a play change for every deck that blinks a token;
+//   * a LAND returns through EnterLand (its own enters-tapped / shock / as-enters rules, landfall; not a land drop),
+//     a planeswalker with its starting loyalty, anything else untapped (or tapped for Displacer) with no counters;
+//   * the return runs the shared enter cascade (FireEtbWatchers, FireOwnEtbTriggers -> Panharmonicon doubles it).
+//   * the returned object is NEW (CR 400.7; Flicker item 12a, USER 2026-12-20): m_number is preserved (the per-copy
+//     id the log and the state keys use), so every link to the OLD object is cut on the exile half
+//     (DetachFromLeaving): an Equipment on it stays on the battlefield unattached (CR 704.5n), an Aura on it is put
+//     into the graveyard (CR 303.4d / 704.5m, swept before this returns), a soulbond pair breaks, an Athreos coin
+//     mark goes (ResolveAthreosExile: the card is not in exile when Athreos's trigger would resolve, so nothing
+//     returns twice). Counters, damage, tapped-ness and every per-object flag reset with the fresh Permanent.
+//   * blinking an AURA CARD is a HARD STOP (BlinkedAuraHardStop): the returning Aura's host is its owner's choice
+//     (CR 303.4f), a searched decision nothing models; GoldFishRunner refuses a deck that can reach it.
+inline bool ApplyBlinkFiltered(GameState& state, int controller, int source_id, int target_id,
+                               bool returns_tapped, BlinkFilter filter)
+{
+    int idx = -1;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        if (state.battlefield[i].card.m_number == target_id
+            && BlinkFilterAdmits(state.battlefield[i], filter)
+            && state.battlefield[i].card.m_number != source_id)
+        { idx = i; break; }
+    }
+    if (idx < 0) { return false; }
+    const Permanent leaving = state.battlefield[idx];
+    const Card    raw   = leaving.card;
+    const int     owner = leaving.owner_index;
+    if (!leaving.is_token) { BlinkedAuraGuard(state, raw); }
+    if (leaving.controller_index == state.active_player_index)
+    { state.permanent_left_under_control_this_turn = true; }
+    state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(idx));
+    const bool orphaned_aura = DetachFromLeaving(state, raw.m_number);
+    // The exile half IS a leave: a flickered Reveillark fires its LTB ("return up to two creature
+    // cards with power 2 or less") before it returns. No-op for every card without an LTB param.
+    FireLeavesBattlefieldTriggers(state, owner, raw);
+    ResolveAthreosExile(state, leaving);   // a coin mark ends with the object; the card is not in exile
+    NoteCreatureExiledFromBattlefield(state, leaving);
+    RefreshDevotionCreatures(state);   // its pips left (Thassa); gated no-op for every deck without a god
+    if (leaving.is_token)
+    {
+        // CR 111.7: a token that leaves the battlefield ceases to exist -- "return that card" finds nothing.
+        if (g_play_event_sink)
+        {
+            EmitPlayEvent(state.turn_number, "ability",
+                          "\xE2\x9C\xA8 blinked " + raw.m_name.str() + " (a token: it ceases to exist)");
+        }
+        if (orphaned_aura) { SweepOrphanedAuras(state); }
+        return true;
+    }
+
+    ReturnExiledCardToBattlefield(state, raw, owner, owner, returns_tapped,
+                                  returns_tapped ? LandEntryTap::ForcedTapped : LandEntryTap::Natural);
     if (g_play_event_sink)
     {
         // NAME THE OUTLET. USER, 2026-09-10: *"Combo Off needs to list exactly how we reached the
@@ -44058,6 +45831,970 @@ inline void ApplyBlink(GameState& state, int controller, int source_id, int targ
                                                           : src_name + ": blinked ")
                       + raw.m_name.str()
                       + (returns_tapped ? " (returns tapped)" : ""));
+    }
+    // CR 704.5m: an Aura that was on the blinked permanent is not attached to anything (the returned object is new).
+    // Only when one was: every blink with nothing attached stays exactly as before.
+    if (orphaned_aura) { SweepOrphanedAuras(state); }
+    return true;
+}
+inline void ApplyBlink(GameState& state, int controller, int source_id, int target_id,
+                       bool returns_tapped, bool permanents_ok = false)
+{
+    ApplyBlinkFiltered(state, controller, source_id, target_id, returns_tapped,
+                       permanents_ok ? BlinkFilter::Permanent : BlinkFilter::Creature);
+}
+
+// ---- THE CHANNELER DRAW-TWIN DOMINANCE (Flicker perf 7; MTG_FLICKER_CHANNELER_DRAW_FOLD, per-job heurarm, DEFAULT ON) --
+// USER 2026-12-20, verbatim: "Note that Aether Channeler flicker choosing draw should also be prioritized under the
+// walls. This is because walls have no ability to attack, so they are easier to flicker at any time." / "So that would
+// be a dominated option as well." THE ARGUMENT: a clean draw wall (Wall of Blossoms / Omens: a fungible creature whose
+// one own-benefit behaviour is drawing N) flickered instead of an Aether Channeler that would choose "draw N" leaves both
+// creatures on the battlefield and puts the same cards in hand (the same library top, the same count: a creature-ETB
+// doubler doubles both); the Channeler keeps its attack (a precombat Venser +2), its blue devotion and anything attached
+// or counted on it. So the Channeler-draw line is never better than the wall line, and it is dropped wherever the wall
+// line is offered at the same decision. Channeler's OTHER modes (the Bird for a damage breakpoint, the item 29 bounce)
+// are different value and are never touched. Only the DRAW mode, and only the all-draw combination under a doubler
+// (draw+Bird / Bird+Bird are not the wall's outcome).
+inline bool ChannelerDrawFoldOn() { return heurarm::Flag(heurarm::FLICKER_CHANNELER_DRAW_FOLD, []{ static const bool e = EnvOn("MTG_FLICKER_CHANNELER_DRAW_FOLD", true); return e; }()); }
+// `q` is a clean draw wall drawing `draw_count`: the draw-twin of a Channeler's draw mode.
+inline bool CleanDrawWallOf(const Permanent& q, int draw_count)
+{
+    if (q.def_absent || q.is_token || !q.counters.empty() || !q.card.IsCreature()) { return false; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+    return d != nullptr && d->blink_fungible_sig != 0 && d->params.etb_self_draw == draw_count
+        && !d->params.etb_choose_one && d->params.etb_self_lifegain == 0 && d->params.ltb_self_creates_tokens == 0
+        && !d->params.etb_destroy_artifact_enchantment_land && !d->params.etb_bounce_opp_creature
+        && d->params.creature_exiled_self_counters == 0;
+}
+// Venser +2 (the exile half, below): is `leaving` a draw-mode Channeler whose +2 had a clean draw wall of ours as an
+// alternative legal target (owned and controlled by `controller`, still on the battlefield)? Venser's own menu never
+// drops a clean wall (tier 1; the identity fold keeps one per class), so "+2 the wall" was offered beside it.
+inline bool VenserExileDrawTwin(const GameState& state, int controller, const Permanent& leaving)
+{
+    if (!ChannelerDrawFoldOn() || DecisionUnpruned(UnprunedGate::BlinkFungible) || HumanPlayActive()) { return false; }
+    if (leaving.def_absent || leaving.is_token || !leaving.card.IsCreature()) { return false; }
+    const CardDefinition* cd = CardDatabase::Instance().LookupCached(leaving.card);
+    if (cd == nullptr || !cd->params.etb_choose_one || cd->params.etb_choose_draw <= 0) { return false; }
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.card.m_number == leaving.card.m_number || q.owner_index != controller || q.controller_index != controller)
+        { continue; }
+        if (CreatureHasShroud(q, state, nullptr)) { continue; }
+        if (CleanDrawWallOf(q, cd->params.etb_choose_draw)) { return true; }
+    }
+    return false;
+}
+
+// ==== VENSER, THE SOJOURNER +2 (Flicker int#3, 2026-12-18) =========================================================
+// "Exile target permanent you own. Return it to the battlefield under your control at the beginning of the next end
+// step." The EXILE half, now: the target leaves (CR 400.7: the returning card is a new object) --
+//   * a LEAVE: FireLeavesBattlefieldTriggers (Thragtusk's Beast), the battlefield -> exile watcher
+//     (NoteCreatureExiledFromBattlefield: Soulherder's counter), devotion / type statics / reconfigure refreshed,
+//     anything attached is unattached (an Aura on it goes to the graveyard: SweepOrphanedAuras, CR 704.5m);
+//   * a TOKEN ceases to exist (CR 111.7): nothing is stored and nothing returns;
+//   * any other card waits in GameState::exiled_until_end_step and returns at THIS turn's end step (the +2 is
+//     sorcery-speed, so "the next end step" is always the current turn's) through PerformEndStepVenserReturns ->
+//     ReturnExiledCardToBattlefield, the blinks' own return half: ETBs re-fire (Panharmonicon doubles them), a land
+//     enters through EnterLand, a planeswalker (Venser himself) with its starting loyalty, summoning sick -- but a
+//     creature that returns at our end step has been under our control since our NEXT turn began, so it attacks then
+//     (CR 302.6).
+// Returns false (nothing happened) when no permanent we OWN has that number.
+inline bool ExileOwnPermanentUntilEndStep(GameState& state, int controller, int target_number,
+                                          const std::string& src_name)
+{
+    int idx = -1;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+        if (q.card.m_number == target_number && q.owner_index == controller) { idx = i; break; }
+    }
+    if (idx < 0) { return false; }
+    const Permanent leaving = state.battlefield[static_cast<std::size_t>(idx)];
+    const Card raw = leaving.card;
+    if (leaving.controller_index == state.active_player_index) { state.permanent_left_under_control_this_turn = true; }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "ability",
+                      "\xF0\x9F\x8C\x8C " + src_name + " +2: exiles " + raw.m_name.str()
+                      + (leaving.is_token ? std::string(" (a token: it ceases to exist)")
+                                          : std::string(" -- it returns at the beginning of the next end step")));
+    }
+    if (!leaving.is_token) { BlinkedAuraGuard(state, raw); }   // it would return at the end step (CR 303.4f)
+    state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(idx));
+    DetachFromLeaving(state, raw.m_number);
+    FireLeavesBattlefieldTriggers(state, leaving.controller_index, raw);
+    NoteCreatureExiledFromBattlefield(state, leaving);
+    RefreshDevotionCreatures(state);
+    RefreshTypeStatics(state);
+    RefreshReconfigureCreatures(state);
+    SweepOrphanedAuras(state);
+    if (!leaving.is_token)
+    {
+        state.exiled_until_end_step.push_back(GameState::EndStepReturn{ raw, leaving.owner_index, controller,
+                                                                        VenserExileDrawTwin(state, controller, leaving) });
+    }
+    // The card is IN EXILE (waiting for the delayed return) when Athreos's trigger resolves (Flicker item 19): it is
+    // stored first, then Athreos's exile rule takes it back now (ResolveAthreosExile reads exiled_until_end_step too;
+    // the delayed return then finds nothing). A token stores nothing and only loses its mark.
+    ResolveAthreosExile(state, leaving);
+    return true;
+}
+
+inline std::string SacReadinessBaseKey(const GameState& state, const Permanent& v);   // defined with the sac classes
+// ==== END-STEP BLINK (Flicker 2026-12-18): Teleportation Circle, Soulherder, Thassa, Deep-Dwelling =====================
+// "At the beginning of your end step, exile up to one [other] target <creature | artifact or creature> you control,
+// then return that card to the battlefield under its owner's control." (Soulherder: "you may exile another target
+// creature" -- the same choice.) ONE shared resolver, called identically from GameEngine::EndStep and its rollout
+// twin TurnSolver's SimulateEndAndStartNextTurn.
+//
+// TRIGGERS + TARGETS. Every source we control at the BEGINNING of the end step triggers once (the snapshot,
+// SnapshotEndStepBlinks, taken beside Abiding Grace's -- before any beginning-of-step effect resolves; a God's
+// ability triggers whether or not it is a creature). Legal targets are fixed then too (CR 603.3d): a permanent that
+// enters later in the step (an earlier blink's returning object, a Beast from a blinked Thragtusk, a delayed
+// return) is never targetable; a target that is gone, or blinked already by an earlier trigger (a NEW object,
+// CR 400.7 -- m_number survives, so a step-local list excludes it), or no longer matches the filter (Thassa
+// stopped being a creature) is not offered (picking it would only fizzle, CR 608.2b -- the same as declining).
+// Triggers resolve in snapshot (battlefield) order; their order is ours (CR 603.3b) and the per-ordinal searched pin
+// ranks each independently, so every ordered outcome is reachable. A trigger resolves even if its source left
+// (CR 113.7a).
+//
+// THE OPTION LIST (EndStepBlinkOptions): one representative per CLASS of identical permanents (SacReadinessBaseKey:
+// name, MV, P/T, counters, token-ness, animation, attachments -- at the END STEP nothing reads tapped / summoning
+// sickness before our untap, and the returned object is untapped and new either way: an IDENTITY fold), minus the
+// NO-OP class (CardDefinition::blink_noop: a plain noncreature artifact whose exile-and-return re-fires nothing --
+// Panharmonicon; folded INTO the decline), plus DECLINE (kEndStepBlinkDeclineOption, always legal). Default order
+// (branch order + the playout's front): clean nontokens by mana value (descending), then decline, then the rest
+// (tokens -- they would cease to exist -- and permanents carrying counters or attachments). The provider may
+// reorder / restrict on proven dominance (DecisionProvider::EndStepBlinkOptions).
+//
+// THE SEARCHED PIN (GameState::scripted_endstep_blink, int64): kEndStepBlinkPinBits per trigger ordinal (low
+// first), each a RANK into that ordinal's list, clamped (duplicate-not-whiff). -1 = every trigger takes its front
+// (the playout beyond the horizon). A width-1 list (decline only) consumes nothing but keeps its ordinal position.
+// OVERFLOW IS LOUD, NEVER A SILENT FRONT: an ordinal past kEndStepBlinkMaxOrdinals or a list wider than the rank
+// field is reported to the census hook (g_endstep_blink_unpinned_hook, `overflow` = true; must read 0) and to
+// stderr once per process.
+// PIN SLOTS (Flicker perf 6: the ETB-choice digits narrowed so the two kinds share the pin without overflow). Slot j <
+// kEndStepBlinkMaxOrdinals is blink ordinal j: kEndStepBlinkPinBits at bit 5j (low first). Slot kEndStepPinSlots-1-e is
+// end-step ETB-choice instance e: kEndStepEtbPinBits at bit 59-2e (high first; e = 0 takes bits 59-60, below the two
+// flag bits). Slots keep the old ORDER (blink ordinals, then ETB ones from the top), so the crossing fan's odometer
+// visits the same ranks in the same order; only the bit layout moved. An ETB digit whose bits would reach the blink
+// digits in use, or an ETB list wider than its field (Aether Channeler's is 3), is OVERFLOW (loud). Before, ETB digits
+// were 5 bits from bit 55 down, so 12 ordinals in all: Flicker seed 9007 T8 (three end-step blinkers, Panharmonicon-
+// doubled Channeler entries) reached the 13th.
+constexpr int kEndStepBlinkPinBits     = 5;
+constexpr int kEndStepBlinkPinMask     = (1 << kEndStepBlinkPinBits) - 1;
+constexpr int kEndStepBlinkMaxOrdinals = 12;   // blink digits: bits 0-59
+constexpr int kEndStepEtbPinBits       = 2;
+constexpr int kEndStepEtbPinMask       = (1 << kEndStepEtbPinBits) - 1;
+constexpr int kEndStepEtbMaxOrdinals   = 30;   // ETB digits: bits 59-60 down to 1-2 at most (never past the blinks in use)
+constexpr int kEndStepPinSlots         = kEndStepBlinkMaxOrdinals + kEndStepEtbMaxOrdinals;
+constexpr int EndStepPinShift(int slot)
+{ return slot < kEndStepBlinkMaxOrdinals ? kEndStepBlinkPinBits * slot : 59 - kEndStepEtbPinBits * (kEndStepPinSlots - 1 - slot); }
+constexpr int EndStepPinMask(int slot)
+{ return slot < kEndStepBlinkMaxOrdinals ? kEndStepBlinkPinMask : kEndStepEtbPinMask; }
+inline constexpr std::array<int, kEndStepPinSlots> EndStepPinOnes()
+{
+    std::array<int, kEndStepPinSlots> a{};
+    for (int i = 0; i < kEndStepPinSlots; ++i) { a[static_cast<std::size_t>(i)] = 1; }
+    return a;
+}
+struct EndStepBlinkProbe
+{
+    int n = 0;
+    int size[kEndStepPinSlots];
+    EndStepBlinkProbe() { for (int& x : size) { x = 1; } }
+};
+// The crossing fan's width probe (TurnSolver BoundaryFan's end-step blink digit) and the plan fan's ordinal count.
+inline thread_local EndStepBlinkProbe* t_endstep_blink_probe = nullptr;
+// MTG_ENDSTEP_BLINK_STATS (TurnSolver.cpp blinkcensus): the no-greedy census. `overflow` = a decision the pin
+// cannot address (must read 0); otherwise an UNPINNED decision with a real choice (width > 1), classified by frame.
+using EndStepBlinkUnpinnedHook = void (*)(const GameState&, int width, bool overflow);
+inline EndStepBlinkUnpinnedHook g_endstep_blink_unpinned_hook = nullptr;
+// THE END-STEP ETB CHOICES (Flicker int#4, Aether Channeler). A permanent that ENTERS during our end step -- a blink's
+// returning object, a Venser +2 return -- and has a searched enter-trigger choice (CardParams::etb_choose_one) takes
+// that choice from THIS pin too, so it is searched exactly once, at the crossing whose end step makes it (the
+// BoundaryFan's end-step digit, whose odometer learns every ordinal's width per crossing; the executor's crossing node).
+// LAYOUT: blink trigger j reads ordinal j (low first, unchanged); end-step ETB-choice instance e (in resolution order)
+// reads ordinal kEndStepBlinkMaxOrdinals-1-e (high first), so the two never shift each other and a blink-only deck's
+// pin is unchanged. An ETB ordinal that would reach a blink ordinal is OVERFLOW (loud, the census + stderr).
+// TWO FLAG BITS (above the 60 digit bits; only the inherited-pin plan fan sets them, AppendSubdecisionAxes):
+//   kEndStepBlinkFixed     -- the blink digits are FIXED: a crossing's probe reports width 1 for them, so the fan's
+//                             odometer never re-searches a blink the plan fan already enumerated;
+//   kEndStepEtbUncovered   -- the ETB-choice digits are NOT chosen yet: the crossing fans them (the digit is live on
+//                             such a pin) and stamps the full pin (Fixed kept, Uncovered cleared).
+constexpr std::int64_t kEndStepBlinkFixed   = std::int64_t{1} << 62;
+constexpr std::int64_t kEndStepEtbUncovered = std::int64_t{1} << 61;
+constexpr std::int64_t kEndStepPinFlags     = kEndStepBlinkFixed | kEndStepEtbUncovered;
+// The live end step's choice context: set by PerformEndStepBlinks (both worlds) around its returns and blinks, and by
+// the inherited-pin plan fan's code walk (`silent`: the walk's copies take the front, report nothing, consume nothing
+// that matters). `etb_next` counts the ETB-choice instances resolved so far; `blink_ordinals` = the snapshot's trigger
+// count (the ordinals an ETB ordinal must not reach).
+struct EndStepChoiceCtx
+{
+    std::int64_t pin = -1;
+    int          blink_ordinals = 0;
+    int          etb_next = 0;
+    bool         silent = false;
+    int          draw_twin = 0;   // the draw-twin fold: m_number of the blinked entrant whose draw mode is a wall's twin
+    // THE CHANNELER DRAW-TWIN FOLD, perf 7 (MTG_FLICKER_CHANNELER_DRAW_FOLD): Venser returns carrying the mark
+    // (EndStepReturn::draw_twin), the instance being drained (DrainPendingEtbBounces), and the draws the current
+    // draw-twin entry's earlier instances chose (a creature-ETB doubler: only the ALL-draw combination is dropped).
+    int          venser_twin[4] = { 0, 0, 0, 0 };
+    int          venser_twin_n = 0;
+    int          cur_instance = 0;
+    int          cur_instances = 1;
+    int          twin_src = 0;
+    int          twin_draws = 0;
+    int          prev_pick = 0;   // the current entry's previous instance's pick (the instance order fold), 0 = none
+    int          cur_ordinal = -1;   // perf 8: the blink ordinal being resolved (-1 = Venser's returns, before every blink)
+    bool IsDrawTwin(int src) const
+    {
+        if (src == 0) { return false; }
+        if (draw_twin == src) { return true; }
+        for (int i = 0; i < venser_twin_n; ++i) { if (venser_twin[i] == src) { return true; } }
+        return false;
+    }
+};
+inline thread_local EndStepChoiceCtx* t_endstep_choice_ctx = nullptr;
+// Venser, the Sojourner's delayed "return it to the battlefield under your control at the beginning of the next end
+// step" (GameState::exiled_until_end_step): run by PerformEndStepBlinks after the blink snapshot (so a returned
+// permanent is a new object no blink can target, CR 603.3d) and BEFORE the blinks resolve. Defined with the land
+// entry helpers below.
+inline void PerformEndStepVenserReturns(GameState& state);
+inline void ResolveVenserEndStepReturn(GameState& state, const GameState::EndStepReturn& r);
+
+inline BlinkFilter EndStepBlinkFilterOf(const CardParams& p)
+{ return p.endstep_blink_target == 2 ? BlinkFilter::ArtifactOrCreature : BlinkFilter::AnyCreature; }
+
+struct EndStepBlinkSnapshot
+{
+    std::vector<int>              src;      // source m_number per trigger, in resolution order
+    std::vector<std::string>      name;     // source name (narration / the human prompt)
+    std::vector<BlinkFilter>      filter;
+    std::vector<bool>             other;    // "another" / "other": the source itself is excluded
+    std::vector<std::vector<int>> legal;    // legal target m_numbers at the beginning of the end step
+    bool empty() const { return src.empty(); }
+};
+inline bool EndStepBlinkTargetLegal(const GameState& s, const Permanent& q, int controller, int src_num,
+                                    BlinkFilter f, bool other)
+{
+    if (q.controller_index != controller) { return false; }
+    if (other && q.card.m_number == src_num) { return false; }
+    if (!BlinkFilterAdmits(q, f)) { return false; }
+    if (CreatureHasShroud(q, s, nullptr)) { return false; }
+    return true;
+}
+inline EndStepBlinkSnapshot SnapshotEndStepBlinks(const GameState& state)
+{
+    EndStepBlinkSnapshot snap;
+    if (!state.deck_has_endstep_blink) { return snap; }
+    const int me = state.active_player_index;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || d->params.endstep_blink_target == 0) { continue; }
+        const BlinkFilter f = EndStepBlinkFilterOf(d->params);
+        const bool other = d->params.endstep_blink_other;
+        std::vector<int> legal;
+        for (const Permanent& q : state.battlefield)
+        { if (EndStepBlinkTargetLegal(state, q, me, p.card.m_number, f, other)) { legal.push_back(q.card.m_number); } }
+        snap.src.push_back(p.card.m_number);
+        snap.name.push_back(p.card.m_name.str());
+        snap.filter.push_back(f);
+        snap.other.push_back(other);
+        snap.legal.push_back(std::move(legal));
+    }
+    return snap;
+}
+// The physical legal targets of trigger `j` now (battlefield indices): snapshot targets still here, not blinked by
+// an earlier trigger this step, still matching. Unfolded -- the human prompt's list and the fold's input.
+inline std::vector<int> EndStepBlinkLegalNow(const GameState& s, const EndStepBlinkSnapshot& snap, std::size_t j,
+                                             const std::vector<int>& blinked)
+{
+    std::vector<int> out;
+    const int me = s.active_player_index;
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    {
+        const Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
+        const int num = q.card.m_number;
+        if (std::find(snap.legal[j].begin(), snap.legal[j].end(), num) == snap.legal[j].end()) { continue; }
+        if (std::find(blinked.begin(), blinked.end(), num) != blinked.end()) { continue; }
+        if (!EndStepBlinkTargetLegal(s, q, me, snap.src[j], snap.filter[j], snap.other[j])) { continue; }
+        out.push_back(i);
+    }
+    return out;
+}
+inline bool EndStepBlinkHasAttachments(const GameState& s, const Permanent& q)
+{
+    if (q.card.m_number == 0) { return false; }
+    for (const Permanent& a : s.battlefield)
+    { if (a.equipped_to == q.card.m_number || a.aura_attached_to == q.card.m_number) { return true; } }
+    return false;
+}
+// ---- FLICKER TARGET TIERS + DEDUP (USER rulings 2026-12-19, Flicker perf 3) ----------------------------------------
+// The USER, verbatim: "We should also deduplicate flicker targets as much as possible. For example Wall of Blossoms and
+// Wall of Omens are the same. In theory if done after the attack phase flickering Aether Channeler to draw is the same
+// kind of thing. Also, we don't care about the flicker order unless the timing within the turn is different." and "Of
+// course if you have multiple flickers that is where multiple even of the same type are relevant, since you can pick
+// one and then the other. Otherwise they don't need to be considered. But as mentioned the order doesn't matter." and
+// "Also, we should prune less desirable options like Reflector Mage or Birds as flicker targets except when there is
+// no other target and we want to enable something like Soulherder. Even worse of a target would be Soulherder itself."
+//
+// FlickerStaticTier: the CARD-DATA tier of a flicker target (CardDefinition::blink_value_class): 1 normal, 2 low (no
+// own-benefit enter / leave: Birds, Reflector Mage, Thassa), 3 worst (an exile-payoff watcher whose counters a flicker
+// resets: Soulherder; or a low creature carrying counters). Noncreatures and unknown cards are 1. The provider's
+// FlickerTargetTier adds the free-turn LOCK carve-out on top (DecisionProviders.cpp); the canonical ORDER below keys on
+// this static tier so the carve-out (state-dependent) can never make a multiset unreachable.
+// MTG_FLICKER_SLIME_LOWTIER=1 (A/B selector, default OFF; USER 2026-12-19: "Acidic Slime is more arguable"): a land /
+// artifact / enchantment destroy ETB (class 2, Acidic Slime) is a LOW target (with the lock carve-out) instead of normal.
+// MTG_FLICKER_EXEC_LOG=1 (DIAGNOSTIC, no behaviour): GameEngine sets this around the REAL end step, so each executed
+// end-step blink prints one [flicker-exec] line (the search's copies never do).
+inline thread_local bool t_flicker_exec_log = false;
+inline bool FlickerSlimeLowTier() { static const bool on = EnvOn("MTG_FLICKER_SLIME_LOWTIER"); return on; }
+inline int FlickerStaticTier(const Permanent& q, const CardDefinition* d)
+{
+    if (d == nullptr || q.def_absent || !q.card.IsCreature()) { return 1; }
+    const int c = d->blink_value_class;
+    int t = c == 1 ? 2 : c == 2 ? (FlickerSlimeLowTier() ? 2 : 1) : c == 3 ? 3 : 1;
+    if (t == 2 && !q.counters.empty()) { t = 3; }
+    // MTG_FLICKER_FRESH_WATCHER_LOW=1 (A/B selector for a proposed AMENDMENT, default OFF -- the USER's rule stands):
+    // an exile-payoff watcher with NO counters (a Soulherder cast this turn) loses nothing when blinked, while another
+    // watcher gains, so it is tier 2 (like Birds) rather than tier 3. Measured because the 40-game sets lose gi 4 / 22
+    // to the line "fresh Soulherder blinks the other Soulherder, then Birds" (3 counters instead of 2).
+    static const bool fresh_low = EnvOn("MTG_FLICKER_FRESH_WATCHER_LOW");
+    // ARM H (MTG_FLICKER_ARM_H, per-job heurarm, DEFAULT ON (perf 6 A/B: 2 games faster, 0 slower); USER 2026-12-19: "a Soulherder with no counters is less
+    // crucial. Still better to flicker other things if you can, though. (because the Soulherder doesn't get new counters
+    // if you flicker it)"): a watcher with no counters is its OWN tier, 3, between the low tier 2 and a counter-laden
+    // watcher / low creature with counters, 4.
+    if (heurarm::Flag(heurarm::FLICKER_ARM_H, []{ static const bool e = EnvOn("MTG_FLICKER_ARM_H", true); return e; }()))
+    {
+        if (c == 3) { return q.counters.empty() ? 3 : 4; }
+        return t == 3 ? 4 : t;
+    }
+    if (t == 3 && fresh_low && q.counters.empty()) { t = 2; }
+    return t;
+}
+// Does blinking `q` COMMUTE with any other end-step blink (the multiset fold's precondition)? Not for an exile / enter
+// watcher (a Soulherder blinked first keeps the later exiles' counters; blinked last it loses them) nor a Channeler
+// whose bounce mode is open (an earlier bounce removes a later target). Draws, life, tokens, opponent removals commute.
+inline bool EndStepBlinkCommutes(const Permanent& q, const CardDefinition* d)
+{
+    if (d == nullptr || q.def_absent) { return false; }
+    if (d->params.creature_exiled_self_counters > 0 || d->enter_watcher) { return false; }
+    if (d->params.etb_choose_bounce_other_nonland && DecisionUnpruned(UnprunedGate::ChannelerBounce)) { return false; }
+    return true;
+}
+inline constexpr char kEndStepBlinkDeclineKey[] = "\x7f";
+// THE LOW-VALUE FLICKER CLASSES (MTG_FLICKER_LOWVALUE_FOLD; Flicker perf 7; USER 2026-12-20 "Because we can remove
+// duplicate or dominated options."). 1 = VALUE-EMPTY: a clean (no counters, nothing attached, not a token, not animated)
+// low-tier creature (blink_value_class 1: no own-benefit enter / leave) that is NOT a blink source itself (a blinker's
+// "other" would make two members unequal) and whose own enter does nothing now -- Birds of Paradise (returns untapped at
+// the end step: no end-step mana sink in this list), Reflector Mage with no opponent creature to bounce. Blinked at the
+// end step, every member only feeds an exile watcher (Soulherder) the same counter and returns a new object that can
+// attack next turn (CR 302.6), so they are ONE identity class (the "~G" key; still takeable twice by two triggers).
+// 2 = Reflector Mage WITH an opponent creature to bounce: a value-empty blink plus a bounce that never hurts us against
+// the passive goldfish opponent -- it DOMINATES class 1, which is dropped while one is offered. Its fungible key sorts
+// before "~G", so the canonical multiset order is "Mage first", the order in which class 1 is still offered later.
+inline int FlickerLowValueKind(const GameState& s, const Permanent& q, const CardDefinition* d, bool attached,
+                               int& opp_target)
+{
+    if (d == nullptr || q.def_absent || !q.card.IsCreature() || q.is_token || q.is_animated || !q.counters.empty()
+        || attached || d->blink_value_class != 1 || d->params.endstep_blink_target != 0 || d->params.creature_requires_devotion)
+    { return 0; }
+    if (!d->params.etb_bounce_opp_creature) { return 1; }
+    if (opp_target < 0)
+    {
+        opp_target = 0;
+        for (const Permanent& o : s.battlefield)
+        {
+            if (o.controller_index == q.controller_index || !(o.card.IsCreature() || o.is_animated)) { continue; }
+            if (SpellCanTargetPermanent(s, q.controller_index, o)) { opp_target = 1; break; }
+        }
+    }
+    return opp_target ? 2 : 1;
+}
+// THE ACIDIC SLIME NO-TARGET FOLD (MTG_FLICKER_SLIME_FOLD; Flicker perf 9; SOUND, DEFAULT ON; MTG_UNPRUNE=flickertier
+// restores). The USER keeps Acidic Slime a NORMAL flicker target ("let's keep it normal for the time being"), because a
+// Slime entry that destroys an OPPONENT land is real value (lock progress, MTG_FREE_TURNS). This fold touches only the
+// case where that value cannot exist: the opponent controls NO artifact / enchantment / land at the blink. During our
+// end step the opponent's permanents can only shrink (it plays lands on its own turn; nothing of ours gives it one), so
+// the returning Slime's MANDATORY trigger (CR 603.3d) must take one of OUR artifacts / enchantments / lands. Kinds:
+//   1 = NO-OP: no legal target at all, or every pick (EtbDestroyTargetPicks, the resolver's own, Panharmonicon
+//       instances included) is an own INDESTRUCTIBLE permanent (Thassa: "destroy" does nothing, CR 702.12b);
+//   2 = PURE LOSS: some pick destroys one of our LANDS that is a mana-only land or a Karoo (no leave behaviour; the
+//       engine fires nothing when a noncreature leaves -- ResolveEtbDestroyMandatory -- and the deck reads nothing of
+//       its graveyard, GameState::deck_gy_readers == GyR_None, an engine-audited deck constant);
+//   0 = anything else (an opponent target exists, or the victim is not provably a pure loss): no fold.
+// The Slime must be clean (no counters, nothing attached, not a token / animated): its blink then does nothing but
+// feed an exile watcher (Soulherder) one counter, plus kind 2's land loss -- Birds' value, so the provider gives it
+// Birds' LOW tier (DecisionProvider::FlickerTargetTier; the USER's tier rule decides when a low target is offered).
+// Hence, with no ENTER watcher on the board:
+//   (a) no exile watcher of ours other than it -> the blink is never better than DECLINING (always offered): dropped
+//       before the tiers are computed, so a low target the tier rule hid behind the Slime is admitted as it would be
+//       with no Slime at all (any ordinal: a declined ordinal reorders to the canonical multiset order);
+//   (b) kind 2 with a payoff, at the LAST blink ordinal (no later choice can depend on which target this one took):
+//       dropped when a clean never-worse creature target (FlickerCounterDominator, or a kind-1 Slime) is offered at the
+//       same ordinal -- it gives the same exile counter and loses no land;
+//   (c) kind 1 with a payoff, at the last ordinal: it is the value-empty class ("~G", Birds / a Mage with nothing to
+//       bounce) under another name; a "~G" option offered beside it is the same outcome and is dropped.
+inline int FlickerSlimeNoTargetKind(const GameState& s, const Permanent& q, const CardDefinition* d, bool attached)
+{
+    if (d == nullptr || q.def_absent || !q.card.IsCreature() || q.is_token || q.is_animated || !q.counters.empty()
+        || attached || d->blink_value_class != 2 || d->params.endstep_blink_target != 0
+        || d->params.creature_requires_devotion || !d->params.etb_destroy_artifact_enchantment_land)
+    { return 0; }
+    const int me = q.controller_index;
+    std::vector<int> legal;
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    {
+        const Permanent& o = s.battlefield[static_cast<std::size_t>(i)];
+        if (!EtbDestroyTargetLegal(o, d->params)) { continue; }
+        if (o.controller_index != me) { return 0; }   // a real (opponent) target: the USER's normal tier
+        legal.push_back(i);
+    }
+    if (legal.empty()) { return 1; }
+    if (s.deck_gy_readers != GyR_None) { return 0; }
+    const int n = std::max(1, EnterTriggerCount(s, me, q));
+    const std::vector<int> ks = n <= 1 ? std::vector<int>{ ResolveProvider(s).EtbDestroyTargetPick(s, me, legal) }
+                                       : ResolveProvider(s).EtbDestroyTargetPicks(s, me, legal, n);
+    int kind = 1;
+    for (int k : ks)
+    {
+        if (k < 0 || k >= static_cast<int>(legal.size())) { k = 0; }
+        const Permanent& v = s.battlefield[static_cast<std::size_t>(legal[static_cast<std::size_t>(k)])];
+        if (v.HasKeyword(Keyword::Indestructible)) { continue; }
+        if (v.def_absent || v.is_token || v.is_animated || v.card.IsCreature() || !v.card.IsLand() || !v.counters.empty()
+            || EndStepBlinkHasAttachments(s, v))
+        { return 0; }
+        const CardDefinition* vd = CardDatabase::Instance().LookupCached(v.card);
+        if (vd == nullptr || !(vd->mana_only_land || (vd->params.etb_bounce_land && !vd->landfall_watcher
+                                                      && !vd->gy_landfall_watcher && !vd->enter_watcher)))
+        { return 0; }
+        kind = 2;
+    }
+    return kind;
+}
+// A clean creature target whose end-step blink gives an exile watcher the same counter as any other creature's and is
+// never worse than not blinking it: every parameter key reviewed (blink_fungible_sig != 0) with an own-benefit or no
+// enter / leave behaviour (blink_value_class 0 / 1: a wall's draw, Channeler's modes, Thragtusk, Birds, Reflector
+// Mage), not itself an exile watcher (its counters would reset), not devotion-gated, not a blink source. The same class
+// the paying-token dominance trusts (DecisionProvider::EndStepBlinkOptions).
+inline bool FlickerCounterDominator(const Permanent& q, const CardDefinition* d, bool attached)
+{
+    return d != nullptr && !q.def_absent && q.card.IsCreature() && !q.is_token && !q.is_animated && q.counters.empty()
+        && !attached && d->blink_fungible_sig != 0 && d->blink_value_class <= 1
+        && d->params.creature_exiled_self_counters == 0 && !d->params.creature_requires_devotion
+        && d->params.endstep_blink_target == 0;
+}
+inline bool FlickerSlimeFoldOn()
+{
+    return !DecisionUnpruned(UnprunedGate::FlickerTier) && !HumanPlayActive()
+        && heurarm::Flag(heurarm::FLICKER_SLIME_FOLD, []{ static const bool e = EnvOn("MTG_FLICKER_SLIME_FOLD", true); return e; }());
+}
+// ONE trigger's option list (class representatives' m_numbers + kEndStepBlinkDeclineOption), in rank order.
+// `prior` (the multiset fold): the canonical key of each EARLIER ordinal's choice ("" = unconstrained: a non-commuting
+// choice; kEndStepBlinkDeclineKey = declined). `keys_out`: each returned option's canonical key (what the caller records
+// for the choice it applies). THE FOLDS (autonomous only; every one is an identity, restored by its MTG_UNPRUNE key):
+//   * FUNGIBLE CLASS (blinkfungible): a clean permanent with a nonzero CardDefinition::blink_fungible_sig is keyed by
+//     the sig instead of name / MV / P/T, unless an enter watcher is on the battlefield (it could read the entrant's
+//     characteristics): Wall of Blossoms and Wall of Omens are one class.
+//   * MULTISET (blinkorder): an ordinal whose trigger is INTERCHANGEABLE with an earlier one (same filter, same "other",
+//     same snapshot legal set: two Teleportation Circles) offers only options whose key is >= that ordinal's choice
+//     (tier digit first, decline last), unless the option does not commute. Each multiset of classes stays reachable
+//     in exactly one order; a class with two members can still be taken twice.
+//   * TIERS (flickertier): the provider's EndStepBlinkOptions (DecisionProvider default: the tier prune).
+// MTG_VENSER_TARGET_STATS=1 (DIAGNOSTIC, no behaviour; Flicker perf 6, USER 2026-12-20 "usually 1, sometimes 2"): a
+// histogram of the TARGETS (decline excluded) each end-step blink ordinal's final option list offers, and the
+// name lists of the ones offering more than 2 (printed at exit by TurnSolver.cpp's venserstats printer).
+inline bool FlickerTargetStatsOn() { static const bool on = EnvOn("MTG_VENSER_TARGET_STATS"); return on; }
+inline std::atomic<long long> g_endstep_opts_hist[16];
+inline std::mutex g_flicker_wide_mu;
+inline std::map<std::string, long long> g_flicker_wide_sets;   // "es:" / "vs:" + sorted target names -> count
+inline void FlickerWideNote(const char* tag, std::vector<std::string> names)
+{
+    std::sort(names.begin(), names.end());
+    std::string k(tag);
+    for (const std::string& n : names) { k += n; k += " | "; }
+    std::lock_guard<std::mutex> g(g_flicker_wide_mu);
+    if (g_flicker_wide_sets.size() < 20000 || g_flicker_wide_sets.count(k) != 0) { ++g_flicker_wide_sets[k]; }
+}
+inline std::vector<int> EndStepBlinkOptions(const GameState& s, const EndStepBlinkSnapshot& snap, std::size_t j,
+                                            const std::vector<int>& blinked,
+                                            const std::vector<std::string>* prior = nullptr,
+                                            std::vector<std::string>* keys_out = nullptr)
+{
+    constexpr int kDecline = DecisionProvider::kEndStepBlinkDeclineOption;
+    const std::vector<int> legal = EndStepBlinkLegalNow(s, snap, j, blinked);
+    // WHICH CANONICAL KEYS ARE READ (perf 4, exact): ordinal j's keys are read only by the multiset fold AT j (against
+    // the nearest earlier interchangeable ordinal's recorded key, `pk`) and, through keys_out -> prior, by a LATER
+    // ordinal interchangeable with j. Neither read exists -> no key string is built (an unread key changes nothing).
+    auto interch = [&snap](std::size_t a, std::size_t b)
+    { return snap.filter[a] == snap.filter[b] && snap.other[a] == snap.other[b] && snap.legal[a] == snap.legal[b]; };
+    const bool order_on = !DecisionUnpruned(UnprunedGate::BlinkOrder);
+    bool read_later = false;
+    if (keys_out != nullptr && order_on)
+    { for (std::size_t k = j + 1; k < snap.src.size() && !read_later; ++k) { read_later = interch(j, k); } }
+    const std::string* pk_ptr = nullptr;   // the fold's constraint (non-empty), or none
+    if (prior != nullptr && j > 0 && order_on)
+    {
+        for (std::size_t i = j; i-- > 0;)
+        {
+            if (i >= prior->size() || !interch(i, j)) { continue; }
+            if (!(*prior)[i].empty()) { pk_ptr = &(*prior)[i]; }
+            break;   // the NEAREST interchangeable ordinal chains the order
+        }
+    }
+    const bool need_okey = read_later || pk_ptr != nullptr;
+    const bool twin_order = need_okey && ChannelerDrawFoldOn();
+    // low: 1 empty, 2 Mage w/ target; slime: FlickerSlimeNoTargetKind (1 no-op, 2 pure loss) of a Slime whose blink pays;
+    // dom: a FlickerCounterDominator (or a kind-1 Slime) -- read only by the Slime fold.
+    struct Rep { int num; int tier; int mv; std::string key; bool commutes; signed char low = 0; signed char slime = 0; bool dom = false; };
+    // THE LOW-VALUE FOLDS (MTG_FLICKER_LOWVALUE_FOLD, perf 7, DEFAULT ON, sound): see FlickerLowValueKind.
+    const bool lowvalue_on = !DecisionUnpruned(UnprunedGate::BlinkFungible) && heurarm::Flag(heurarm::FLICKER_LOWVALUE_FOLD, []{ static const bool e = EnvOn("MTG_FLICKER_LOWVALUE_FOLD", true); return e; }());
+    int opp_target = -1;   // lazily: can a Reflector Mage's enter bounce reach an opponent creature?
+    std::vector<Rep> reps;
+    std::vector<std::string> seen;
+    int watcher = -1;   // lazily: is an enter watcher on the battlefield?
+    const bool fungible_on = !DecisionUnpruned(UnprunedGate::BlinkFungible);
+    const bool slime_on = FlickerSlimeFoldOn();   // THE ACIDIC SLIME NO-TARGET FOLD (FlickerSlimeNoTargetKind)
+    auto enter_watcher_now = [&s, &watcher]()
+    {
+        if (watcher < 0)
+        {
+            watcher = 0;
+            for (const Permanent& w : s.battlefield)
+            {
+                if (w.def_absent) { continue; }
+                const CardDefinition* wd = CardDatabase::Instance().LookupCached(w.card);
+                if (wd != nullptr && wd->enter_watcher) { watcher = 1; break; }
+            }
+        }
+        return watcher != 0;
+    };
+    for (int i : legal)
+    {
+        const Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
+        const bool attached = EndStepBlinkHasAttachments(s, q);
+        const CardDefinition* d = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
+        if (!q.def_absent && !q.is_token && !q.is_animated && q.counters.empty() && !attached
+            && !q.card.IsCreature())
+        {
+            if (d != nullptr && d->blink_noop) { continue; }   // the NO-OP fold: same as declining
+        }
+        signed char slime = 0;
+        bool dom = false;
+        if (slime_on && d != nullptr && !enter_watcher_now())
+        {
+            if (d->blink_value_class == 2)
+            {
+                const int sk = FlickerSlimeNoTargetKind(s, q, d, attached);
+                if (sk > 0)
+                {
+                    bool pays = false;   // an exile watcher of ours other than this Slime (FlickerExilePays' test)
+                    for (const Permanent& w : s.battlefield)
+                    {
+                        if (w.controller_index != q.controller_index || w.def_absent || w.card.m_number == q.card.m_number) { continue; }
+                        const CardDefinition* wd = CardDatabase::Instance().LookupCached(w.card);
+                        if (wd != nullptr && wd->params.creature_exiled_self_counters > 0) { pays = true; break; }
+                    }
+                    if (!pays) { continue; }   // (a) dominated by declining
+                    slime = static_cast<signed char>(sk);
+                    dom = sk == 1;
+                }
+            }
+            else { dom = FlickerCounterDominator(q, d, attached); }
+        }
+        const bool clean = !q.is_token && q.counters.empty() && !attached;
+        std::string key;
+        if (fungible_on && clean && !q.is_animated && d != nullptr && d->blink_fungible_sig != 0)
+        {
+            if (watcher < 0)
+            {
+                watcher = 0;
+                for (const Permanent& w : s.battlefield)
+                {
+                    if (w.def_absent) { continue; }
+                    const CardDefinition* wd = CardDatabase::Instance().LookupCached(w.card);
+                    if (wd != nullptr && wd->enter_watcher) { watcher = 1; break; }
+                }
+            }
+            if (watcher == 0)
+            {
+                // "~F%016llx" of the sig, written without snprintf (byte-identical).
+                static constexpr char kHex[] = "0123456789abcdef";
+                const std::uint64_t sig = d->blink_fungible_sig;
+                key.assign("~F0000000000000000");
+                for (int h = 0; h < 16; ++h) { key[static_cast<std::size_t>(2 + h)] = kHex[(sig >> (60 - 4 * h)) & 0xFu]; }
+            }
+        }
+        signed char low = 0;
+        if (lowvalue_on && watcher <= 0)
+        {
+            if (watcher < 0)
+            {
+                watcher = 0;
+                for (const Permanent& w : s.battlefield)
+                {
+                    if (w.def_absent) { continue; }
+                    const CardDefinition* wd = CardDatabase::Instance().LookupCached(w.card);
+                    if (wd != nullptr && wd->enter_watcher) { watcher = 1; break; }
+                }
+            }
+            if (watcher == 0)
+            {
+                low = static_cast<signed char>(FlickerLowValueKind(s, q, d, attached, opp_target));
+                if (low == 1) { key.assign("~G"); }   // the value-empty identity class
+            }
+        }
+        if (key.empty()) { key = SacReadinessBaseKey(s, q); }
+        if (std::find(seen.begin(), seen.end(), key) != seen.end()) { continue; }   // the IDENTITY fold
+        std::string okey;
+        if (need_okey)
+        {
+            okey.reserve(key.size() + 3);
+            // A token sorts after every card under the paying-token dominance (DecisionProvider::EndStepBlinkOptions).
+            okey.push_back(q.is_token && lowvalue_on ? '8' : static_cast<char>('0' + FlickerStaticTier(q, d)));
+            // The Channeler draw-twin fold's order sub-byte (MTG_FLICKER_CHANNELER_DRAW_FOLD): a draw-mode
+            // etb_choose_one creature sorts AFTER every other class of its tier, so the canonical order of a multiset
+            // holding a wall and a Channeler is "wall first" -- the order in which the Channeler's draw is still offered.
+            if (twin_order) { okey.push_back(d != nullptr && d->params.etb_choose_one && d->params.etb_choose_draw > 0 ? '1' : '0'); }
+            okey.push_back('|');
+            okey.append(key);
+        }
+        seen.push_back(std::move(key));
+        reps.push_back(Rep{ q.card.m_number, clean ? 0 : 2, q.card.m_mana_cost.ManaValue(), std::move(okey),
+                            EndStepBlinkCommutes(q, d), low, slime, dom });
+    }
+    std::stable_sort(reps.begin(), reps.end(), [](const Rep& a, const Rep& b)
+    { return a.tier != b.tier ? a.tier < b.tier : (a.tier == 0 && a.mv > b.mv); });
+    std::vector<int> opts;
+    bool declined = false;
+    for (const Rep& r : reps)
+    {
+        if (r.tier > 0 && !declined) { opts.push_back(kDecline); declined = true; }
+        opts.push_back(r.num);
+    }
+    if (!declined) { opts.push_back(kDecline); }
+    if (opts.size() > 1)
+    {
+        std::vector<int> pv = opts;
+        ResolveProvider(s).EndStepBlinkOptions(s, s.active_player_index, snap.src[j], pv,
+                                                 static_cast<int>(snap.src.size() - j - 1));
+        if (!pv.empty()) { opts.swap(pv); }
+    }
+    auto rep_of = [&reps](int num) -> const Rep* { for (const Rep& r : reps) { if (r.num == num) { return &r; } } return nullptr; };
+    // THE LOW-VALUE DOMINANCE (FlickerLowValueKind 2 over 1): after the tiers, a value-empty option is dropped while a
+    // Reflector Mage with a target is offered at the same ordinal.
+    if (lowvalue_on && opts.size() > 2)
+    {
+        bool mage = false;
+        for (int o : opts) { const Rep* r = o == kDecline ? nullptr : rep_of(o); if (r != nullptr && r->low == 2) { mage = true; break; } }
+        if (mage)
+        {
+            std::vector<int> kept;
+            for (int o : opts) { const Rep* r = o == kDecline ? nullptr : rep_of(o); if (r == nullptr || r->low != 1) { kept.push_back(o); } }
+            opts.swap(kept);
+        }
+    }
+    // THE MULTISET FOLD (pk_ptr: the nearest earlier interchangeable ordinal's non-empty key, found above).
+    if (pk_ptr != nullptr && opts.size() > 1)
+    {
+        const std::string& pk = *pk_ptr;
+        std::vector<int> kept;
+        for (int o : opts)
+        {
+            if (o == kDecline) { kept.push_back(o); continue; }   // the largest key: always >= pk
+            const Rep* r = rep_of(o);
+            if (r == nullptr || !r->commutes || r->key >= pk) { kept.push_back(o); }
+        }
+        if (!kept.empty()) { opts.swap(kept); }
+    }
+    // THE SLIME FOLD's last-ordinal halves (b) and (c) (see FlickerSlimeNoTargetKind): no later blink can depend on
+    // which of these this ordinal takes, so an option dominated by (or identical to) another offered here is dropped.
+    if (slime_on && j + 1 == snap.src.size() && opts.size() > 2)
+    {
+        bool any_dom = false, any_noop = false;
+        for (int o : opts)
+        {
+            const Rep* r = o == kDecline ? nullptr : rep_of(o);
+            if (r == nullptr) { continue; }
+            any_dom = any_dom || r->dom;
+            any_noop = any_noop || r->slime == 1;
+        }
+        if (any_dom || any_noop)
+        {
+            std::vector<int> kept;
+            for (int o : opts)
+            {
+                const Rep* r = o == kDecline ? nullptr : rep_of(o);
+                if (r != nullptr && ((any_dom && r->slime == 2) || (any_noop && r->low == 1))) { continue; }
+                kept.push_back(o);
+            }
+            opts.swap(kept);
+        }
+    }
+    if (keys_out != nullptr)
+    {
+        keys_out->clear();
+        for (int o : opts)
+        {
+            if (o == kDecline) { keys_out->push_back(kEndStepBlinkDeclineKey); continue; }
+            const Rep* r = read_later ? rep_of(o) : nullptr;   // unread by any later ordinal: no constraint recorded
+            keys_out->push_back(r != nullptr && r->commutes ? r->key : std::string());
+        }
+    }
+    if (FlickerTargetStatsOn())
+    {
+        std::size_t n = 0;
+        std::vector<std::string> names;
+        for (int o : opts)
+        {
+            if (o == kDecline) { continue; }
+            ++n;
+            for (const Permanent& p : s.battlefield)
+            {
+                if (p.card.m_number != o) { continue; }
+                std::string nm = p.card.m_name.str();
+                if (p.is_token) { nm += "(token)"; }
+                if (!p.counters.empty()) { nm += "(ctr)"; }
+                if (const Rep* r = rep_of(o); r != nullptr && r->slime > 0) { nm += r->slime == 1 ? "(noop)" : "(own)"; }
+                else if (!p.def_absent && p.card.IsCreature())
+                {
+                    const CardDefinition* pd = CardDatabase::Instance().LookupCached(p.card);
+                    if (pd != nullptr && pd->blink_value_class == 2 && FlickerSlimeNoTargetKind(s, p, pd, EndStepBlinkHasAttachments(s, p)) > 0)
+                    { nm += "(notgt)"; }
+                }
+                names.push_back(std::move(nm));
+                break;
+            }
+        }
+        g_endstep_opts_hist[std::min<std::size_t>(n, 15)].fetch_add(1, std::memory_order_relaxed);
+        if (n > 2) { FlickerWideNote("es: ", std::move(names)); }
+    }
+    return opts;
+}
+inline void EndStepBlinkOverflowWarn(const GameState& s, int ordinal, int width)
+{
+    static std::atomic<bool> warned{false};
+    if (!warned.exchange(true))
+    {
+        std::fprintf(stderr, "[endstep-blink] WARNING: decision past the pin's reach (ordinal %d, width %d, seed=%llu "
+                     "T%d) -- it takes its front; widen kEndStepBlinkPinBits / kEndStepBlinkMaxOrdinals\n",
+                     ordinal, width, static_cast<unsigned long long>(s.game_seed), s.turn_number);
+    }
+}
+// Resolve one ordinal's pick from the pin (and report what the census needs). Returns the option index.
+// `fixed` (a blink ordinal under kEndStepBlinkFixed): the probe reports width 1, so the crossing fan does not iterate it.
+// `overflow_now`: the caller knows the ordinal is past the pin's reach (an ETB ordinal that met the blink ordinals).
+inline int EndStepBlinkRank(const GameState& s, std::int64_t pin, int ordinal, int width, bool fixed = false,
+                            bool overflow_now = false)
+{
+    if (EndStepBlinkProbe* pr = t_endstep_blink_probe)
+    {
+        if (ordinal < kEndStepPinSlots && !overflow_now)
+        { pr->size[ordinal] = fixed ? 1 : std::min(width, EndStepPinMask(ordinal) + 1); }
+        pr->n = std::max(pr->n, std::min(ordinal + 1, kEndStepPinSlots));
+    }
+    if (width <= 1) { return 0; }
+    const bool overflow = overflow_now || ordinal >= kEndStepPinSlots || width > EndStepPinMask(ordinal) + 1;
+    if (overflow && pin >= 0)
+    {
+        if (g_endstep_blink_unpinned_hook != nullptr) { g_endstep_blink_unpinned_hook(s, width, true); }
+        EndStepBlinkOverflowWarn(s, ordinal, width);
+    }
+    if (pin < 0)
+    {
+        if (g_endstep_blink_unpinned_hook != nullptr) { g_endstep_blink_unpinned_hook(s, width, false); }
+        return 0;
+    }
+    if (ordinal >= kEndStepPinSlots || overflow_now) { return 0; }
+    const int r = static_cast<int>((pin >> EndStepPinShift(ordinal)) & EndStepPinMask(ordinal));
+    return std::min(r, width - 1);
+}
+// One END-STEP ETB-choice instance's rank (Flicker int#4; ChooseEtbChooseOneInstance while t_endstep_choice_ctx is set).
+inline int EndStepEtbChoiceRank(const GameState& s, int width)
+{
+    EndStepChoiceCtx& c = *t_endstep_choice_ctx;
+    const int e = c.etb_next++;
+    if (c.silent) { return 0; }
+    const int ordinal = kEndStepPinSlots - 1 - e;
+    const bool overflow = e >= kEndStepEtbMaxOrdinals || EndStepPinShift(ordinal) < kEndStepBlinkPinBits * c.blink_ordinals;
+    const std::int64_t pin = (c.pin >= 0 && (c.pin & kEndStepEtbUncovered) != 0) ? std::int64_t{-1} : c.pin;
+    return EndStepBlinkRank(s, pin, overflow ? kEndStepPinSlots : ordinal, width, false, overflow);
+}
+// The ETB-choice drain (Brinelin's queue, which Aether Channeler's records share), run after each end-step return /
+// blink so the choice resolves INSIDE the end step (defined with ReturnPermanentToOwnersHand).
+inline void DrainPendingEtbBounces(GameState& state);
+// Apply one trigger's choice (an option value): the blink, or nothing. Shared by the resolver and the fans.
+// THE RETURNED OBJECT KEEPS ITS BATTLEFIELD SLOT (Flicker perf 2026-12-18). ApplyBlinkFiltered appends the returning
+// permanent; here it is rotated back to the slot it left (or the nearest one still in range, when its own ETB / LTB
+// removed something before it). The vector order is not game state (CR 400 gives the battlefield no order; the one
+// reader of "older / newer" this deck can meet, the legend keep, offers both answers in its menu), and the end step
+// is the last thing before the crossing resets entered-this-turn / summoning sickness. A canonical slot makes the
+// equivalences the search should see EXACT in the order-exact keys (TT, BuildDedupKey): a blink of a permanent with
+// nothing to re-fire (no ETB / LTB, no watcher) crosses to the same state as declining it, and two commuting blinks
+// cross to one state in either order, so the turn crossing's fan meets them as transpositions (TT hits) instead of
+// distinct subtrees. Measured on the 40-game d3 b20 set: 66% of the fan's crossings were such permutations of an
+// earlier crossing. Shared by the resolver (both worlds) and the plan fan's code walk, so lockstep holds.
+inline void ApplyEndStepBlinkChoice(GameState& s, const EndStepBlinkSnapshot& snap, std::size_t j, int choice,
+                                    std::vector<int>& blinked)
+{
+    if (choice == DecisionProvider::kEndStepBlinkDeclineOption) { return; }
+    int slot = -1;
+    for (std::size_t i = 0; i < s.battlefield.size(); ++i)
+    { if (s.battlefield[i].card.m_number == choice) { slot = static_cast<int>(i); break; } }
+    if (ApplyBlinkFiltered(s, s.active_player_index, snap.other[j] ? snap.src[j] : -1, choice,
+                           /*returns_tapped=*/false, snap.filter[j]))
+    {
+        blinked.push_back(choice);
+        if (slot >= 0)
+        {
+            for (std::size_t i = 0; i < s.battlefield.size(); ++i)
+            {
+                if (s.battlefield[i].card.m_number != choice) { continue; }
+                const std::size_t to = std::min(static_cast<std::size_t>(slot), i);
+                if (to < i)
+                {
+                    std::rotate(s.battlefield.begin() + static_cast<std::ptrdiff_t>(to),
+                                s.battlefield.begin() + static_cast<std::ptrdiff_t>(i),
+                                s.battlefield.begin() + static_cast<std::ptrdiff_t>(i) + 1);
+                }
+                break;
+            }
+        }
+        // The returned object's recorded enter choices (Aether Channeler; Brinelin) resolve now, inside the step, in
+        // the end-step choice context (an ETB ordinal of the pin). Empty check for every deck without one.
+        DrainPendingEtbBounces(s);
+    }
+}
+// The draw-twin fold's test (see EtbChooseOneOptions): `choice` is an etb_choose_one creature with a draw mode, its
+// enter trigger fires once (no creature-ETB doubler; with MTG_FLICKER_CHANNELER_DRAW_FOLD a doubler is allowed: the
+// all-draw combination is the one dropped), and `opts` (this trigger's list) also offers a clean draw wall -- a fungible
+// creature whose one own-benefit behaviour is drawing the same count (CleanDrawWallOf).
+inline bool EndStepBlinkDrawTwin(const GameState& s, const std::vector<int>& opts, int choice)
+{
+    if (choice == DecisionProvider::kEndStepBlinkDeclineOption || DecisionUnpruned(UnprunedGate::BlinkFungible)) { return false; }
+    const bool doubler_ok = ChannelerDrawFoldOn();
+    const Permanent* ch = nullptr;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (!doubler_ok && d != nullptr && (d->params.enter_trigger_doubler_mask & kEnterDoublerCreature) != 0
+            && q.controller_index == s.active_player_index) { return false; }
+        if (q.card.m_number == choice) { ch = &q; }
+    }
+    if (ch == nullptr || !ch->card.IsCreature()) { return false; }
+    const CardDefinition* cd = CardDatabase::Instance().LookupCached(ch->card);
+    if (cd == nullptr || !cd->params.etb_choose_one || cd->params.etb_choose_draw <= 0) { return false; }
+    for (int o : opts)
+    {
+        if (o == choice || o == DecisionProvider::kEndStepBlinkDeclineOption) { continue; }
+        for (const Permanent& q : s.battlefield)
+        {
+            if (q.card.m_number != o) { continue; }
+            if (CleanDrawWallOf(q, cd->params.etb_choose_draw)) { return true; }
+            break;
+        }
+    }
+    return false;
+}
+// THE END STEP FOR A HUMAN is EndStepHuman.h (PerformEndStepHuman): every beginning-of-end-step trigger the person
+// controls, this resolver's blinks and Venser's returns among them, collected as one trigger item each, targets asked
+// as they go on the stack (CR 603.3d), then the ORDER (CR 603.3b, the `dig` prompt tagged below), then resolution with
+// intervening-if and target re-checks. GameEngine::EndStepBody calls it INSTEAD of the fixed sequence (this function
+// included) whenever g_play_flicker_chooser is set; the search never does (the chooser is null in every search scope).
+inline constexpr const char* kEndStepOrderPromptTag = " (end-step trigger order)";
+inline void PerformEndStepBlinks(GameState& state, const EndStepBlinkSnapshot& snap)
+{
+    const std::int64_t pin = state.scripted_endstep_blink;
+    state.scripted_endstep_blink = -1;   // consumed by this end step whatever happens below
+    // The end-step choice context (Flicker int#4): an entering permanent's searched enter choice (Aether Channeler)
+    // takes an ETB ordinal of this pin. Restored on every exit.
+    EndStepChoiceCtx ctx;
+    ctx.pin = pin;
+    ctx.blink_ordinals = static_cast<int>(snap.src.size());
+    EndStepChoiceCtx* const prior_ctx = t_endstep_choice_ctx;
+    t_endstep_choice_ctx = &ctx;
+    struct CtxRestore { EndStepChoiceCtx* p; ~CtxRestore() { t_endstep_choice_ctx = p; } } ctx_restore{ prior_ctx };
+    const bool blink_fixed = pin >= 0 && (pin & kEndStepBlinkFixed) != 0;
+    // Venser's delayed returns resolve FIRST among the beginning-of-end-step triggers handled here. CR 603.3b lets the
+    // controller order them; the order is FIXED (disclosed, PROVISIONAL): returns-first weakly dominates in this list
+    // (a returned Panharmonicon doubles a later blink's ETB; a returned blinker's own trigger does not exist this step
+    // either way). No-op (one empty() test) for every deck without Venser.
+    PerformEndStepVenserReturns(state);
+    DrainPendingEtbBounces(state);   // a returned permanent's recorded enter choices (Channeler); empty check otherwise
+    ctx.venser_twin_n = 0;           // the Venser draw-twin marks apply to those returns only
+    if (snap.empty()) { return; }
+    const int me = state.active_player_index;
+    std::vector<int> blinked;
+    std::vector<std::string> prior, keys;   // the multiset fold's per-ordinal choice keys (EndStepBlinkOptions)
+    for (std::size_t j = 0; j < snap.src.size(); ++j)
+    {
+        const std::vector<int> opts = EndStepBlinkOptions(state, snap, j, blinked, &prior, &keys);
+        // A 13th blink ordinal is past the blink digits (it must not read an ETB slot): overflow, loud.
+        const bool past = j >= static_cast<std::size_t>(kEndStepBlinkMaxOrdinals);
+        const int k = EndStepBlinkRank(state, pin, past ? kEndStepPinSlots : static_cast<int>(j),
+                                       static_cast<int>(opts.size()), blink_fixed, past);
+        int choice = opts[static_cast<std::size_t>(k)];
+        prior.push_back(keys[static_cast<std::size_t>(k)]);
+        auto label = [&snap, j]() { return snap.name[j] + " (end step)"; };   // built only where narrated
+        // Human play (`flicker`, optional): every legal target, unfolded; -1 declines.
+        if (g_play_flicker_chooser != nullptr)
+        {
+            const std::vector<int> legal = EndStepBlinkLegalNow(state, snap, j, blinked);
+            if (!legal.empty())
+            {
+                int heur = -1;
+                for (std::size_t li = 0; li < legal.size(); ++li)
+                { if (state.battlefield[legal[li]].card.m_number == choice) { heur = static_cast<int>(li); break; } }
+                const int c = (*g_play_flicker_chooser)(state, me, label(), legal, heur);
+                choice = (c >= 0 && c < static_cast<int>(legal.size()))
+                    ? state.battlefield[legal[static_cast<std::size_t>(c)]].card.m_number
+                    : DecisionProvider::kEndStepBlinkDeclineOption;
+                prior.back().clear();   // a human pick: no order constraint on the later ordinals
+            }
+        }
+        if (choice == DecisionProvider::kEndStepBlinkDeclineOption)
+        {
+            if (g_play_event_sink && opts.size() > 1)
+            { EmitPlayEvent(state.turn_number, "trigger", label() + ": no blink"); }
+            continue;
+        }
+        if (g_play_event_sink)
+        {
+            std::string tname;
+            for (const Permanent& q : state.battlefield)
+            { if (q.card.m_number == choice) { tname = q.card.m_name.str(); break; } }
+            EmitPlayEvent(state.turn_number, "trigger", label() + ": exile and return " + tname);
+        }
+        if (t_flicker_exec_log)
+        {
+            for (const Permanent& q : state.battlefield)
+            {
+                if (q.card.m_number != choice) { continue; }
+                std::fprintf(stderr, "[flicker-exec] seed=%llu T%d src=%s tgt=%s tier=%d eff=%d\n",
+                             static_cast<unsigned long long>(state.game_seed), state.turn_number, snap.name[j].c_str(),
+                             q.card.m_name.str().c_str(),
+                             FlickerStaticTier(q, q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card)),
+                             ResolveProvider(state).FlickerTargetTier(state, me, q));
+                break;
+            }
+        }
+        // Perf 3: only at the LAST ordinal (there the wall stands in for this choice with nothing after it). Perf 7
+        // (MTG_FLICKER_CHANNELER_DRAW_FOLD, DEFAULT ON): at EVERY ordinal whose list offers an unused wall. Why every
+        // sequence stays reachable: a sequence with "Channeler draws" at ordinal j while wall W is offered at j maps to
+        // one with W at j -- (i) W is not blinked later: swap in W (same state up to the Channeler/wall roles, above);
+        // (ii) W is blinked at a later ordinal k: swap the two (W at j, Channeler draws at k). At k, W is used, so the
+        // draw mode is offered unless ANOTHER unused wall is (then repeat with it; walls are finite). The multiset fold
+        // keeps "W first, Channeler later" because the canonical key puts a draw-mode Channeler AFTER every other class
+        // of its tier (EndStepBlinkOptions' order sub-byte). Hence 2 flickers + 1 wall still reach {wall, Channeler draws}.
+        const bool twin_any = ChannelerDrawFoldOn();
+        ctx.draw_twin = (twin_any || j + 1 == snap.src.size()) && EndStepBlinkDrawTwin(state, opts, choice) ? choice : 0;
+        ctx.cur_ordinal = static_cast<int>(j);
+        ApplyEndStepBlinkChoice(state, snap, j, choice, blinked);
+        ctx.draw_twin = 0;
     }
 }
 
@@ -46277,6 +49014,7 @@ inline std::uint64_t StealAttackBodyKey(const GameState& s, const Permanent& q)
     c.temp_double_strike = false;
     c.temp_vigilance = false;
     c.temp_attack_despite_defender = false;
+    c.temp_lost_defender = false;
     c.temp_indestructible = false;
     c.once_per_turn_used = false;
     std::uint64_t k = 0;
@@ -46287,7 +49025,8 @@ inline std::uint64_t StealAttackBodyKey(const GameState& s, const Permanent& q)
     mix(static_cast<std::uint64_t>(static_cast<std::uint32_t>(q.temp_tough_bonus + 4096)));
     mix((q.temp_haste ? 1u : 0u) | (q.temp_lifelink ? 2u : 0u) | (q.temp_double_strike ? 4u : 0u)
         | (q.once_per_turn_used ? 8u : 0u) | (q.cond_haste ? 16u : 0u) | (q.temp_vigilance ? 32u : 0u)
-        | (q.temp_base_set ? 64u : 0u) | (q.temp_attack_despite_defender ? 128u : 0u));
+        | (q.temp_base_set ? 64u : 0u) | (q.temp_attack_despite_defender ? 128u : 0u)
+        | (q.temp_lost_defender ? 256u : 0u));
     return k;
 }
 
@@ -46833,6 +49572,27 @@ inline int SbaKillDeadCreatures(GameState& state, const char* why)
     return total;
 }
 
+// The end of a resolution that ran inside a DeferSpellDeaths scope (see there): the owed state-based-action deaths, one
+// simultaneous event, in the searched order. No-op (one bool test) when no kill was deferred.
+inline void FlushDeferredSpellDeaths(GameState& s)
+{
+    if (!g_spell_deaths_pending) { return; }
+    g_spell_deaths_pending = false;
+    std::vector<int> order;
+    order.swap(g_spell_death_order);
+    GyShuffleBatch gyb(s);
+    std::vector<Card>& gy = s.players[0].graveyard;
+    const std::size_t start = gy.size();
+    SbaKillDeadCreatures(s, "lethal damage");
+    if (order.empty() || gy.size() < start + 2) { return; }
+    std::vector<int> nums;
+    for (int n : order)
+    {
+        for (std::size_t i = start; i < gy.size(); ++i) { if (gy[i].m_number == n) { nums.push_back(n); break; } }
+    }
+    gyorder::OrderSuffixByNumbers(gy, start, nums);
+}
+
 // Drain the doomed-entrant queue (g_pending_zero_toughness): each recorded entrant still at 0
 // toughness dies now. Called at the points the other enter-cascade queues drain, in BOTH worlds (the
 // rollout runs no SBA pass, the executor's would run later -- this keeps them on the same instant).
@@ -46911,7 +49671,7 @@ inline int DelveEligible(const GameState& state, int controller)
 {
     int n = 0;
     for (const Card& c : state.players[static_cast<std::size_t>(controller)].graveyard)
-    { if (c.m_number < GameState::kFirstTokenNumber) { ++n; } }
+    { if (!c.IsTokenCard()) { ++n; } }
     return n;
 }
 // PayDelve: exile k eligible cards from the caster's graveyard as part of the payment (CR 601.2h; the caller calls it
@@ -46931,7 +49691,7 @@ inline int PayDelve(GameState& state, int controller, const CardDefinition& def,
     std::string names;
     for (std::size_t i = 0; i < pl.graveyard.size() && moved < k; )
     {
-        if (pl.graveyard[i].m_number >= GameState::kFirstTokenNumber) { ++i; continue; }
+        if (pl.graveyard[i].IsTokenCard()) { ++i; continue; }
         if (static_cast<int>(i) + moved < snap) { ++before_snap; }   // original index (erasures shift i)
         if (!names.empty()) { names += ", "; }
         names += pl.graveyard[i].m_name.str();
@@ -47961,6 +50721,227 @@ inline void PerformUpkeepGyReanimate(GameState& state, const UpkeepGyReanimateSn
     }
 }
 
+// ================================ RECURSION RETURNS (2026-12-25) ================================================
+// Squee, Goblin Nabob: "At the beginning of your upkeep, you may return this card from your graveyard to your hand."
+// Master of Death: "At the beginning of your upkeep, if this card is in your graveyard, you may pay 1 life. If you do,
+// return it to your hand." Krovikan Horror: "At the beginning of the end step, if this card is in your graveyard with a
+// creature card directly above it, you may return this card to your hand." Ivory Tower: "At the beginning of your
+// upkeep, you gain X life, where X is the number of cards in your hand minus 4."
+//
+// THE SEARCHED "MAY" BITS ride the Emeria next-upkeep pin (GameState::scripted_upkeep_gy_reanimate /
+// Plan::upkeep_gy_reanimate_choice), whose low 12 bits are Emeria's three 4-bit ordinals. Bits 12-13: Master-style
+// (life-cost) self-return ordinals 0-1 in graveyard order (bottom first); bit 14: Krovikan Horror at OUR end step. A
+// set bit means "take the NON-default option"; a clear bit (and an unpinned state) takes the default. Reusing the
+// Emeria slot reuses every plumbing site that carries it (plan keys, dominance fold, executor install, breakpoint
+// tails) -- nothing new to keep in lockstep. The axis that sets the bits: TurnSolver's RECURSION RETURN AXIS.
+//   * MTG_RECURSION_ALWAYS_RETURN (Recursion I9, USER-directed, DEFAULT ON; the provider's
+//     AlwaysTakesSelfRecursionReturns): Master's and the Horror's mays below are ONE option, RETURN, whenever legal --
+//     the pin bits are not read, the Horror returns at our end step even when a cleanup discard follows, and the USER's
+//     only guard (Master does not pay at life <= cost) is the existing default. Human play keeps the choice.
+//   * Squee's may (no cost): ALWAYS returned -- dominant (group-A draft section 1: hand weakly dominates graveyard
+//     for a card whose only graveyard reader is a Horror, and every Horror it could sit above was offered its return
+//     at the preceding end steps). Not a pin.
+//   * Master's may: default = pay iff we survive the payment (life > cost); bit set = decline. Searched.
+//   * Horror at OUR end step: default = accept iff the return causes no cleanup discard (no maximum hand size, or
+//     hand + returns <= 7) -- then accepting now and accepting at the opponent's end step are the SAME outcome (an
+//     identity fold), and the bit is ignored; otherwise default = decline (it returns at the opponent's end step) and
+//     bit set = accept now. Neither is dominant there (the I1 design note), so it is searched.
+//   * Horror at the OPPONENT's end step: always accepted (no cleanup discard follows; a Horror in hand can be
+//     re-discarded anywhere, and in the graveyard it is only a creature card above a LOWER Horror that triggered at
+//     the same end step -- group-A draft 4.6). Not a pin.
+constexpr int kRecursionPinMasterShift   = 12;
+constexpr int kRecursionPinMasterOrdinals = 2;   // a 3rd+ life-cost copy takes the default
+constexpr int kRecursionPinHorrorBit     = 14;
+
+inline bool RecursionPinBit(int pin, int bit) { return pin >= 0 && ((pin >> bit) & 1) != 0; }
+
+// Our graveyard copies whose upkeep return triggers, fixed as the upkeep BEGINS (CR 603.4; the 2018 Squee ruling),
+// bottom first, plus the pin the previous turn left (read before PerformUpkeepGyReanimate consumes it).
+struct UpkeepSelfReturnSnapshot
+{
+    std::vector<int> numbers;
+    int pin = -1;
+};
+inline UpkeepSelfReturnSnapshot SnapshotUpkeepSelfReturn(const GameState& state)
+{
+    UpkeepSelfReturnSnapshot snap;
+    if (!state.deck_has_upkeep_self_return) { return snap; }
+    const int me = state.active_player_index;
+    for (const Card& c : state.players[static_cast<std::size_t>(me)].graveyard)
+    {
+        if (c.IsTokenCard()) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && d->params.upkeep_return_self_gy_to_hand) { snap.numbers.push_back(c.m_number); }
+    }
+    snap.pin = state.scripted_upkeep_gy_reanimate;
+    return snap;
+}
+
+// Resolve the snapshotted returns (both worlds: GameEngine::UpkeepTail and SimulateEndAndStartNextTurn, lockstep). The
+// order among them is irrelevant (every one leaves or stays; the final graveyard and hand are the same in any order).
+inline void PerformUpkeepSelfReturn(GameState& state, const UpkeepSelfReturnSnapshot& snap)
+{
+    if (snap.numbers.empty()) { return; }
+    const int me = state.active_player_index;
+    int life_ord = 0;
+    for (const int num : snap.numbers)
+    {
+        std::vector<Card>& gy = state.players[static_cast<std::size_t>(me)].graveyard;
+        std::size_t at = gy.size();
+        for (std::size_t i = 0; i < gy.size(); ++i) { if (gy[i].m_number == num) { at = i; break; } }
+        if (at == gy.size()) { continue; }   // CR 603.4: it left the graveyard -- the trigger does nothing
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(gy[at]);
+        if (d == nullptr) { continue; }
+        const int cost = std::max(0, d->params.upkeep_return_self_gy_life_cost);
+        const std::string src = d->card.m_name.str();
+        bool take = true;
+        if (cost > 0)
+        {
+            const int ord = life_ord++;
+            const bool can = lifechange::CanPay(state, me, cost);
+            const bool survives = can && state.players[static_cast<std::size_t>(me)].life > cost;
+            take = survives;
+            // MTG_RECURSION_ALWAYS_RETURN (I9, DecisionProvider::AlwaysTakesSelfRecursionReturns): RETURN is the one
+            // option; the decline bit is not read. The USER's guard (no payment at life <= cost) is `survives` above.
+            if (ord < kRecursionPinMasterOrdinals && RecursionPinBit(snap.pin, kRecursionPinMasterShift + ord)
+                && !ResolveProvider(state).AlwaysTakesSelfRecursionReturns(state))
+            { take = false; }
+            if (!can) { take = false; }
+        }
+        if (g_play_gy_return_one_chooser != nullptr && (cost == 0 || lifechange::CanPay(state, me, cost)))
+        {
+            const std::vector<Card> cards = { gy[at] };
+            const std::string alt = cost > 0 ? "Don't pay " + std::to_string(cost) + " life" : std::string("Leave it");
+            int r = (*g_play_gy_return_one_chooser)(state, me, src, alt, cards, take ? 1 : 0);
+            if (r == 0 || r == 1) { take = (r == 1); }
+        }
+        if (!take)
+        {
+            if (g_play_event_sink && !g_tap_speculating)
+            { EmitPlayEvent(state.turn_number, "trigger", src + " (upkeep): stays in the graveyard"); }
+            continue;
+        }
+        if (cost > 0 && !lifechange::PayNoEvents(state, me, cost)) { continue; }
+        Card card = std::move(gy[at]);
+        gy.erase(gy.begin() + static_cast<std::ptrdiff_t>(at));   // order-preserving (graveyard order is read)
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "trigger", src + " (upkeep): returned to hand"
+                          + (cost > 0 ? " (paid " + std::to_string(cost) + " life)" : std::string()));
+        }
+        EnterHand(state, me, std::move(card), HandEntryReason::Recur);
+    }
+}
+
+// Ivory Tower: AFTER every upkeep return (we order our own triggers, CR 603.3b; a return only raises the hand, so the
+// gain last is weakly dominant -- a sound order fold). X counted at resolution; X <= 0 does nothing (CR 119.10 is also
+// GainLife's own early return). One trigger per copy.
+inline void PerformUpkeepHandLifegain(GameState& state)
+{
+    if (!state.deck_has_upkeep_hand_lifegain) { return; }
+    const int me = state.active_player_index;
+    std::vector<int> minus;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.upkeep_lifegain_hand_minus >= 0) { minus.push_back(d->params.upkeep_lifegain_hand_minus); }
+    }
+    for (const int n : minus)
+    {
+        const int x = static_cast<int>(state.players[static_cast<std::size_t>(me)].hand.size()) - n;
+        if (x <= 0) { continue; }
+        if (g_play_event_sink && !g_tap_speculating)
+        { EmitPlayEvent(state.turn_number, "trigger", "Ivory Tower (upkeep): gain " + std::to_string(x) + " life"); }
+        GainLife(state, me, x);
+    }
+}
+
+// Krovikan Horror's intervening-if, checked as the end step BEGINS (CR 603.4): our qualifying copies, bottom first.
+inline std::vector<int> SnapshotEndStepHorrorReturns(const GameState& state, int owner)
+{
+    std::vector<int> out;
+    if (!state.deck_reads_gy_order) { return out; }
+    const std::vector<Card>& gy = state.players[static_cast<std::size_t>(owner)].graveyard;
+    for (std::size_t i = 0; i < gy.size(); ++i)
+    {
+        if (gyorder::IsReader(gy[i]) && gyorder::CreatureCardDirectlyAbove(gy, i)) { out.push_back(gy[i].m_number); }
+    }
+    return out;
+}
+
+// Does a hand of `hand_after` cards at OUR cleanup force a discard? (The cleanup sites' own test: a controlled
+// no_max_hand_size permanent lifts the maximum of 7.)
+inline bool RecursionCleanupWouldDiscard(const GameState& state, int me, int hand_after)
+{
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.no_max_hand_size) { return false; }
+    }
+    return hand_after > 7;
+}
+
+// Resolve the snapshotted Horror returns, bottom-up (order among them is irrelevant: removing a qualifying Horror only
+// changes the "directly above" of the card below it, to the card that was above the Horror -- a creature card by the
+// Horror's own condition; group-A draft 4.6). `our_end_step`: the may's default and pin (see the block comment above).
+inline void PerformEndStepHorrorReturns(GameState& state, int owner, const std::vector<int>& snap, bool our_end_step)
+{
+    if (snap.empty()) { return; }
+    const int pin = state.scripted_upkeep_gy_reanimate;
+    bool take_all = true;
+    if (our_end_step)
+    {
+        int qualifying = 0;
+        {
+            const std::vector<Card>& gy = state.players[static_cast<std::size_t>(owner)].graveyard;
+            for (const int num : snap)
+            {
+                for (std::size_t i = 0; i < gy.size(); ++i)
+                {
+                    if (gy[i].m_number == num)
+                    { if (gyorder::CreatureCardDirectlyAbove(gy, i)) { ++qualifying; } break; }
+                }
+            }
+        }
+        const int hand_after = static_cast<int>(state.players[static_cast<std::size_t>(owner)].hand.size()) + qualifying;
+        // MTG_RECURSION_ALWAYS_RETURN (I9, DecisionProvider::AlwaysTakesSelfRecursionReturns): RETURN is the one
+        // option, even when the cleanup discard follows.
+        if (RecursionCleanupWouldDiscard(state, owner, hand_after) && !ResolveProvider(state).AlwaysTakesSelfRecursionReturns(state))
+        { take_all = RecursionPinBit(pin, kRecursionPinHorrorBit); }   // default decline; the bit accepts now
+    }
+    for (const int num : snap)
+    {
+        std::vector<Card>& gy = state.players[static_cast<std::size_t>(owner)].graveyard;
+        std::size_t at = gy.size();
+        for (std::size_t i = 0; i < gy.size(); ++i) { if (gy[i].m_number == num) { at = i; break; } }
+        if (at == gy.size() || !gyorder::CreatureCardDirectlyAbove(gy, at)) { continue; }   // CR 603.4 re-check
+        const std::string src = gy[at].m_name.str();
+        bool take = take_all;
+        if (g_play_gy_return_one_chooser != nullptr)
+        {
+            const std::vector<Card> cards = { gy[at] };
+            int r = (*g_play_gy_return_one_chooser)(state, owner, src, "Leave it", cards, take ? 1 : 0);
+            if (r == 0 || r == 1) { take = (r == 1); }
+        }
+        if (!take)
+        {
+            if (g_play_event_sink && !g_tap_speculating)
+            { EmitPlayEvent(state.turn_number, "trigger", src + " (end step): stays in the graveyard"); }
+            continue;
+        }
+        Card card = std::move(gy[at]);
+        gy.erase(gy.begin() + static_cast<std::ptrdiff_t>(at));   // order-preserving
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "trigger",
+                          src + (our_end_step ? " (end step)" : " (opponent's end step)") + ": returned to hand");
+        }
+        EnterHand(state, owner, std::move(card), HandEntryReason::Recur);
+    }
+}
+
 // The ping's TARGET pin: 0 = the opponent's face (the only autonomous target), > 0 = a permanent's
 // m_number, -1 = our own face. Human play picks at resolution instead (g_play_target_chooser).
 inline thread_local int g_counter_ping_target_pin = 0;
@@ -48939,7 +51920,7 @@ inline void UndoActivationOtherTap(GameState& state, int controller, int tapped_
 inline bool DefenderGrantLegalTarget(const GameState& s, const Permanent& q)
 {
     if (!q.card.IsCreature() && !q.is_animated) { return false; }
-    if (!q.card.HasKeyword(Keyword::Defender)) { return false; }
+    if (!q.HasDefenderNow()) { return false; }   // a Grozoth that lost defender is no longer a legal target
     return !CreatureHasShroud(q, s);
 }
 // USEFUL target: an OWN legal target that cannot attack now and WOULD attack with the grant -- untapped, not
@@ -48996,6 +51977,158 @@ inline bool DefenderGrantCanonicalSource(const GameState& s, const Permanent& sr
         if (d != nullptr && d->params.defender_attack_grant_cost.has_value()) { return false; }
     }
     return true;
+}
+
+// ---- GROZOTH's {4} self-unlock (PermAbilityMode::SelfLoseDefender; Grozoth G2 2026-12-25) ------------------------
+// "{4}: This creature loses defender until end of turn." The ability is the SOURCE's own and affects only it, so
+// there is no target and no source fold (each Grozoth unlocks itself; the generic ActivationEquivTag still folds
+// two byte-identical copies). Rules-legal whenever the source is on the battlefield; it is OFFERED only while the
+// source still has defender (a second activation, or one on a copy that already lost it, changes nothing -- a pure
+// no-op). AUTONOMOUS play also needs it to be USEFUL: the body would attack with the bit set and cannot without it
+// (untapped, not summoning-sick -- nothing in Grozoth's list grants haste -- and no Arcades static already lifting
+// defender). Paying {4} for nothing is dominated by not activating, and both worlds read this before paying.
+inline bool SelfLoseDefenderUseful(const GameState& s, const Permanent& src, int controller)
+{
+    if (src.controller_index != controller || !src.HasDefenderNow()) { return false; }
+    if (CanAttackFull(src, s.battlefield, controller)) { return false; }
+    Permanent t = src;
+    t.temp_lost_defender = true;
+    return CanAttackFull(t, s.battlefield, controller);
+}
+
+// ---- MYOJIN OF LIFE'S WEB's put (PermAbilityMode::RemoveDivinityPutCreatures; Grozoth G2 2026-12-25) --------------
+// "Remove a divinity counter from Myojin of Life's Web: Put any number of creature cards from your hand onto the
+// battlefield." The counter is the cost; the cards are chosen at RESOLUTION from the hand as it is then, and they
+// enter simultaneously (PutCreatureCardsFromHand, Ghalta's event).
+//
+// WHICH cards ("any number"):
+//  * the provider's RESTRICTION (DecisionProvider::PutCreaturesFromHandPicks; base = every creature card in hand
+//    except a second copy of a legend we control or already put -- the legend rule would bin it at once, the
+//    Bilbo PutCreaturesFromLibraryPicks precedent, disclosed);
+//  * among those, a CONTESTED card -- one whose presence on the battlefield can hurt us (PutFromHandContested:
+//    Nullstone Gargoyle counters OUR first noncreature spell of each turn; a mandatory own-destroy ETB) -- is a
+//    SEARCHED in/out bit per distinct contested NAME (the pin, Action::land_rad_mode = the in-mask; -1 = unpinned
+//    = every contested card stays in hand, the playout default);
+//  * every other card is put: a free body with no downside against the passive goldfish (a sound dominance fold
+//    -- the card can still be withheld only to be cast later, which a put strictly beats except for cast triggers,
+//    and a cast-trigger card is contested too).
+inline bool PutFromHandContested(const CardDefinition& d)
+{
+    return d.params.counter_first_noncreature_spell_each_turn || d.params.etb_destroy_artifact_enchantment_land
+        || d.params.cast_trigger_extra_turns > 0 || d.params.cast_from_hand_enters_with_divinity_counters > 0;
+}
+inline constexpr int kDivinityPutMaxContested = 6;   // 2^6 variants at most; a list holds one contested name today
+// The provider's restricted candidates (hand card numbers, hand order) and the distinct contested names among them.
+inline std::vector<int> DivinityPutCandidates(const GameState& s, int controller, std::vector<std::string>* contested)
+{
+    std::vector<int> cands = ResolveProvider(s).PutCreaturesFromHandPicks(s, controller);
+    if (contested != nullptr)
+    {
+        contested->clear();
+        for (int num : cands)
+        {
+            for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+            {
+                if (c.m_number != num) { continue; }
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+                if (d != nullptr && PutFromHandContested(*d)
+                    && std::find(contested->begin(), contested->end(), c.m_name.str()) == contested->end()
+                    && static_cast<int>(contested->size()) < kDivinityPutMaxContested)
+                { contested->push_back(c.m_name.str()); }
+                break;
+            }
+        }
+    }
+    return cands;
+}
+// The put set for contested in-mask `mask` (bit i = put every copy of contested name i; -1 = none of them).
+inline std::vector<int> DivinityPutSet(const GameState& s, int controller, int mask)
+{
+    std::vector<std::string> contested;
+    const std::vector<int> cands = DivinityPutCandidates(s, controller, &contested);
+    std::vector<int> out;
+    for (int num : cands)
+    {
+        for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+        {
+            if (c.m_number != num) { continue; }
+            const auto it = std::find(contested.begin(), contested.end(), c.m_name.str());
+            const bool keep_in_hand = it != contested.end()
+                && (mask < 0 || ((mask >> static_cast<int>(it - contested.begin())) & 1) == 0);
+            if (!keep_in_hand) { out.push_back(num); }
+            break;
+        }
+    }
+    return out;
+}
+inline bool MyojinHasDivinity(const Permanent& p)
+{
+    for (const Counter& c : p.counters) { if (c.type == Counter::Type::Divinity && c.count > 0) { return true; } }
+    return false;
+}
+// The searched put pin of one activation (TurnSolver's Action::land_rad_mode, set by the shared apply around
+// ApplyPermAbility). -1 = unpinned.
+inline thread_local int g_divinity_put_pin = -1;
+struct DivinityPutPinScope
+{
+    int old;
+    explicit DivinityPutPinScope(int pin) : old(g_divinity_put_pin) { g_divinity_put_pin = pin; }
+    ~DivinityPutPinScope() { g_divinity_put_pin = old; }
+    DivinityPutPinScope(const DivinityPutPinScope&) = delete;
+    DivinityPutPinScope& operator=(const DivinityPutPinScope&) = delete;
+};
+inline void ResolveDivinityPut(GameState& state, int controller, int idx)
+{
+    Permanent& src = state.battlefield[static_cast<std::size_t>(idx)];
+    // The cost: remove one divinity counter (paid on activation; no response window against the goldfish).
+    bool paid = false;
+    CounterList kept;
+    for (const Counter& c : src.counters)
+    {
+        if (!paid && c.type == Counter::Type::Divinity && c.count > 0)
+        {
+            paid = true;
+            if (c.count > 1) { kept.Add(Counter::Type::Divinity, c.count - 1); }
+            continue;
+        }
+        kept.Add(c.type, c.count);
+    }
+    if (!paid) { return; }
+    src.counters = kept;
+    const std::string src_name = src.card.m_name.str();
+    std::vector<int> put = DivinityPutSet(state, controller, g_divinity_put_pin);
+    if (g_play_dragon_chooser)
+    {
+        // Human play: the multi-pick over EVERY creature card in hand (any number, none allowed), the search's
+        // set preselected. An empty reply stands.
+        std::vector<Card> cands;
+        for (const Card& c : state.players[static_cast<std::size_t>(controller)].hand)
+        {
+            if (c.m_is_staged) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d != nullptr && d->card.IsCreature()) { cands.push_back(c); }
+        }
+        std::vector<int> heur;
+        for (int i = 0; i < static_cast<int>(cands.size()); ++i)
+        { if (std::find(put.begin(), put.end(), cands[static_cast<std::size_t>(i)].m_number) != put.end()) { heur.push_back(i); } }
+        const std::vector<int> picked = (*g_play_dragon_chooser)(
+            state, controller, src_name + " (put from hand)", cands, static_cast<int>(cands.size()), heur);
+        put.clear();
+        for (int i : picked)
+        { if (i >= 0 && i < static_cast<int>(cands.size())) { put.push_back(cands[static_cast<std::size_t>(i)].m_number); } }
+    }
+    if (g_play_event_sink && !g_tap_speculating)
+    { EmitPlayEvent(state.turn_number, "ability", src_name + ": remove a divinity counter -- put creature cards from hand"); }
+    if (put.empty()) { return; }
+    PutCreatureCardsFromHand(state, controller, src_name, &put);
+}
+// Autonomous offer: a divinity counter to pay with, and at least one creature card the put could take (spending
+// the counter to put nothing is dominated by not activating). Human play: the counter alone (rules-legal).
+inline bool DivinityPutLive(const GameState& s, const Permanent& src, int controller)
+{
+    if (src.controller_index != controller || !MyojinHasDivinity(src)) { return false; }
+    if (HumanPlayActive()) { return true; }
+    return !DivinityPutCandidates(s, controller, nullptr).empty();
 }
 
 // ---- TREE OF REDEMPTION (PermAbilityMode::ExchangeLifeToughness; Walls 2026-12-01) ----------------------------
@@ -49142,6 +52275,14 @@ inline bool PermAbilitySourceLive(const GameState& state, int controller, int so
                 if (!any) { return false; }
             }
         }
+        // Grozoth's {4}: offered while the source still has defender; autonomous also needs it USEFUL.
+        if (mode == PermAbilityMode::SelfLoseDefender)
+        {
+            if (!p.HasDefenderNow()) { return false; }
+            if (!HumanPlayActive() && !SelfLoseDefenderUseful(state, p, controller)) { return false; }
+        }
+        // Myojin of Life's Web: the divinity counter is the cost (no counter, no activation).
+        if (mode == PermAbilityMode::RemoveDivinityPutCreatures && !DivinityPutLive(state, p, controller)) { return false; }
         // Bilbo: "Activate only if you have 111 or more life." An activation RESTRICTION, checked
         // when the ability is activated (CR 602.5b) -- i.e. here, before any cost is paid (a
         // painland's pain while paying cannot un-activate it).
@@ -49552,6 +52693,9 @@ inline const char* PermAbilityLabel(PermAbilityMode mode)
         case PermAbilityMode::ScepterCast: return "cast a copy of the imprinted instant";
         case PermAbilityMode::HideawayPlay: return "play the hidden card free (creatures' total power 10+)";
         case PermAbilityMode::PayLifeDraw:  return "pay 7 life: draw seven cards";
+        case PermAbilityMode::SelfLoseDefender: return "this creature loses defender until end of turn";
+        case PermAbilityMode::RemoveDivinityPutCreatures:
+            return "remove a divinity counter: put any number of creature cards from your hand onto the battlefield";
         case PermAbilityMode::CounterPing:    return "remove a +1/+1 counter: 1 damage to any target";
         case PermAbilityMode::CounterDestroyArtEnch: return "remove a +1/+1 counter: destroy target artifact or enchantment";
         case PermAbilityMode::FadeExileCreature:     return "remove a fade counter: exile target creature";
@@ -49959,6 +53103,15 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             TrickDraw(state, controller, d->params.pay_life_draw_count);
             break;
         }
+        case PermAbilityMode::SelfLoseDefender:
+            if (!state.battlefield[static_cast<std::size_t>(idx)].HasDefenderNow()) { break; }   // a stale plan: no-op
+            state.battlefield[static_cast<std::size_t>(idx)].temp_lost_defender = true;
+            if (g_play_event_sink && !g_tap_speculating)
+            { EmitPlayEvent(state.turn_number, "ability", src_name + " loses defender until end of turn"); }
+            break;
+        case PermAbilityMode::RemoveDivinityPutCreatures:
+            ResolveDivinityPut(state, controller, idx);
+            break;
         case PermAbilityMode::TurnFaceUp:
         case PermAbilityMode::TurnFaceUpLate:
         {
@@ -50581,7 +53734,7 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
                 const int bnum = bq.card.m_number;
                 if (!bq.is_token) { state.exile.push_back(RevealedCard(bq.card)); }
                 state.battlefield.erase(state.battlefield.begin() + idx);
-                ResolveAthreosExile(state, leaving);
+                ResolveAthreosExile(state, leaving); NoteCreatureExiledFromBattlefield(state, leaving);
                 for (Permanent& o : state.battlefield)
                 {
                     if (o.equipped_to      == bnum) { o.equipped_to      = 0; }
@@ -53553,12 +56706,18 @@ struct ManaGrant
     // cannot happen in a 60-card list with at most four copies.
     int      n_hosts       = 0;
     int      hosts[8]      = { 0, 0, 0, 0, 0, 0, 0, 0 };
-    bool valid() const { return live || n_hosts > 0; }
+    // LAYER-4 LAND-TYPE GRANT (Prismatic Omen / Urborg; LandTypeGrantMask): the basic types every land of the
+    // controller has. A land with NO printed mana ability (a fetchland, held on the battlefield) gains each granted
+    // type's intrinsic "{T}: Add <colour>" (CR 305.6), so it becomes a mana source exactly like a granted body. A
+    // land that already taps for mana keeps its own definition (EffectiveProduces unions the granted colours in).
+    int      land_type_mask = 0;
+    bool valid() const { return live || n_hosts > 0 || land_type_mask != 0; }
 };
 
 inline ManaGrant LiveManaGrant(const GameState& state, int controller)
 {
     ManaGrant g;
+    if (state.deck_has_land_type_grant) { g.land_type_mask = LandTypeGrantMask(state, controller); }
     if (!state.deck_has_mana_grant) { return g; }
     for (const Permanent& p : state.battlefield)
     {
@@ -53607,9 +56766,39 @@ inline bool EquipGrantReaches(const ManaGrant& g, const Permanent& p)
     return false;
 }
 
+// The land-type grant's half: a land of the grant's controller with NO printed mana ability (a fetchland on the
+// battlefield). Rare path (a non-zero mask only in a grant deck), so the definition lookup here costs nothing elsewhere.
+inline bool IsBaselineManaSource(const CardDefinition& d);   // defined below
+inline bool LandTypeGrantReaches(const ManaGrant& g, const Permanent& p)
+{
+    if (g.land_type_mask == 0 || !p.card.IsLand() || p.def_absent) { return false; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+    return d != nullptr && !IsBaselineManaSource(*d);
+}
+
+// The synthetic face of a no-mana land under a layer-4 grant: "{T}: Add one of <the granted colours>", one per mask.
+inline const CardDefinition& LandTypeGrantFace(int mask)
+{
+    static const std::array<CardDefinition, 32> faces = []
+    {
+        std::array<CardDefinition, 32> f{};
+        for (int m = 1; m < 32; ++m)
+        {
+            f[m].tmpl = CardTemplate::BasicLand;
+            f[m].card.m_name = "(granted basic land type mana)";
+            f[m].card.RehashName();
+            for (int i = 0; i < 5; ++i) { if (m & (1 << i)) { f[m].params.produces.push_back(static_cast<Color>(i)); } }
+            f[m].params.produces_amount = 1;
+        }
+        return f;
+    }();
+    return faces[static_cast<std::size_t>(mask & 0x1F)];
+}
+
 inline bool GrantReaches(const ManaGrant& g, const Permanent& p)
 {
     if (EquipGrantReaches(g, p)) { return true; }
+    if (LandTypeGrantReaches(g, p)) { return true; }
     if (!g.live || !p.card.IsCreature()) { return false; }
     for (int i = 0; i < g.n_subs; ++i)
     { if (g.subs[i] != 0 && CardHasSubtypeId(p.card, g.subs[i])) { return true; } }
@@ -53621,6 +56810,7 @@ inline bool GrantReaches(const ManaGrant& g, const Permanent& p)
 inline const CardDefinition& GrantFaceFor(const ManaGrant& g, const Permanent& p)
 {
     if (EquipGrantReaches(g, p)) { return AnyColorGrantFace(); }
+    if (LandTypeGrantReaches(g, p)) { return LandTypeGrantFace(g.land_type_mask); }
     return GrantedManaFace(g.color);
 }
 
@@ -53915,6 +57105,12 @@ inline int LooseManaCeiling(const GameState& state, int controller)
         { continue; }
         if (d->params.produces.empty()) { continue; }
         total += PermanentManaYield(state, p, *d);
+    }
+    // MANA REFLECTION: an under-count here refuses payable costs (see the grant note above), so scale the taps.
+    if (state.deck_has_tap_doubler)
+    {
+        const int fl = state.floating_mana.Total();
+        total = fl + (total - fl) * TapManaMultiplier(state, controller);
     }
     return total;
 }
@@ -56893,6 +60089,37 @@ inline const std::vector<Color>& EnergySpentColors(const CardDefinition& def)
     return buf;
 }
 
+// The colour list of a land whose printed mana is `printed` under a layer-4 grant of the basic types in `grant` (WUBRG
+// bit mask): the printed colours first, in their printed order (so a commit-to-first-colour tap still commits a
+// printed colour), then each granted colour not already printed, in WUBRG order. One immutable vector per
+// (printed list, grant) pair, built once per thread on first use and never mutated afterwards, so the returned
+// reference is stable and allocation-free on every later call (the same contract as the pinned-colour returns
+// above).
+inline const std::vector<Color>& GrantedLandProduces(const std::vector<Color>& printed, int grant)
+{
+    // Key: the printed list's colour mask over WUBRGC (6 bits) plus its first colour (3 bits, order matters for
+    // the commit rule), and the 5-bit grant. 2^14 slots, lazily filled.
+    unsigned pmask = 0;
+    for (Color c : printed) { pmask |= 1u << (static_cast<unsigned>(c) & 7u); }
+    const unsigned first = printed.empty() ? 7u : (static_cast<unsigned>(printed.front()) & 7u);
+    const unsigned key = ((pmask & 0x3Fu) << 8) | (first << 5) | (static_cast<unsigned>(grant) & 0x1Fu);
+    static thread_local std::vector<std::vector<Color>> table(1u << 14);
+    static thread_local std::vector<unsigned char> built(1u << 14, 0);
+    std::vector<Color>& out = table[key];
+    if (!built[key])
+    {
+        out = printed;
+        for (int i = 0; i < 5; ++i)
+        {
+            if ((grant & (1 << i)) == 0) { continue; }
+            const Color c = static_cast<Color>(i);
+            if (std::find(out.begin(), out.end(), c) == out.end()) { out.push_back(c); }
+        }
+        built[key] = 1;
+    }
+    return out;
+}
+
 inline const std::vector<Color>& EffectiveProduces(const GameState& state, int controller,
                                                    const CardDefinition& def, bool in_hand = false)
 {
@@ -56952,6 +60179,19 @@ inline const std::vector<Color>& EffectiveProduces(const GameState& state, int c
     // controlled when it is tapped).
     if (!def.params.mana_colors_of_controlled_subtype.empty() && !in_hand)
     { return ControlledSubtypeColors(state, controller, def); }
+    // A LAYER-4 LAND-TYPE GRANT (CR 305.6): each granted basic land type gives the land that type's intrinsic
+    // "{T}: Add <colour>", so a land of `controller` makes its printed colours UNION the granted ones (Prismatic
+    // Omen: every colour). The answer is a property of the land's CONTROLLER, not the permanent (LandTypeGrantMask is
+    // uniform over a controller's lands), which is why the def-level gates (ComputeAvailableColors,
+    // BuildColorFeasibility) see it with no permanent in hand, and why a land the line will fetch or play onto
+    // our battlefield is projected with it too (it enters granted). in_hand = the hand-fixing estimate: printed.
+    // Only PLAIN mana lands reach here under a grant: StampDeckTraits refuses a grant list holding a land with a
+    // mana shape this union cannot express (LandTypeGrantPlainLandProblem). A battlefield fetchland never reaches
+    // here (EffectiveProducesFor strips it first).
+    if (!in_hand && state.deck_has_land_type_grant && def.card.IsLand() && !def.params.reflecting)
+    {
+        if (const int g = LandTypeGrantMask(state, controller)) { return GrantedLandProduces(def.params.produces, g); }
+    }
     if (!def.params.reflecting) { return def.params.produces; }
     return ReflectedColors(state, controller, in_hand);
 }
@@ -60152,8 +63392,24 @@ inline void AddLensMana(ManaPool& pool, const GameState& state, const Permanent&
     }
 }
 
+inline void AddSourceToPoolBase(ManaPool& pool, const GameState& state, const CardDefinition& def,
+                                int yield_override, const Permanent* perm);
+// MANA REFLECTION's projection: the source's whole pool delta echoed (m-1) times. PROJECTION-SIDE OVER-CREDIT,
+// disclosed: a dual's wild unit doubles as two wild units (a G+U split the real tap cannot make), and a land Aura /
+// Lens bonus on the same permanent is echoed too (none in any doubler list). Over-crediting a projection only
+// admits a plan the payer then fails; it never refuses a payable one.
 inline void AddSourceToPool(ManaPool& pool, const GameState& state, const CardDefinition& def,
                             int yield_override, const Permanent* perm)
+{
+    if (!state.deck_has_tap_doubler || perm == nullptr)
+    { AddSourceToPoolBase(pool, state, def, yield_override, perm); return; }
+    const int m = TapManaMultiplier(state, perm->controller_index);
+    const ManaPool before = pool;
+    AddSourceToPoolBase(pool, state, def, yield_override, perm);
+    TapManaEcho(pool, before, m);
+}
+inline void AddSourceToPoolBase(ManaPool& pool, const GameState& state, const CardDefinition& def,
+                                int yield_override, const Permanent* perm)
 {
     if (NativeUntapPreparationRequired(state, def)) { return; }
     if (!(perm != nullptr && LandTypeChangedToIsland(state, *perm))
@@ -61189,6 +64445,7 @@ inline bool ShockPayDominatedOffTurn(const GameState& state, int ctrl)
 //   - Reveal land (etb_untap_reveal_subtypes): enters untapped iff a matching card is in hand.
 //   - Otherwise: the plain enters_tapped flag.
 // `controller`: the entering land's controller (see LandEntryController; < 0 = the active player).
+inline int EnteringTappedUntapperCount(const GameState& state, int controller);   // below
 inline bool LandWouldEnterTapped(const GameState& state, const CardDefinition& def, bool allow_pay_life = true,
                                  int controller = -1)
 {
@@ -61207,7 +64464,12 @@ inline bool LandWouldEnterTapped(const GameState& state, const CardDefinition& d
         // Legality precedes the provider's ordering/restriction hook: it cannot authorize
         // a forbidden positive payment, including a stale pinned untapped entry.
         if (!lifechange::CanPay(state, ctrl, pp.etb_pay_life_to_untap)) { return true; }
-        const bool heur = allow_pay_life
+        // A SHOCK UNDER AN UNTAPPER (Grozoth G1 D5, 2026-12-25; the Maze's End clause, generalised): with an
+        // Amulet of Vigor out, declining enters tapped and the trigger untaps it before we act again (with two
+        // or more it floats as well), so paying 2 life buys nothing -- a sound dominance, autonomous only (a
+        // person is still offered the payment). Inert without an untapper (one battlefield scan per shock).
+        const bool untapper_declines = !HumanPlayActive() && EnteringTappedUntapperCount(state, ctrl) > 0;
+        const bool heur = allow_pay_life && !untapper_declines
                        && state.players[static_cast<std::size_t>(ctrl)].life > pp.etb_pay_life_to_untap
                        && !ShockPayDominatedOffTurn(state, ctrl);   // Blood Sun step 7 (own death; inert elsewhere)
         return !ResolveProvider(state).LandEntersUntapped(state, def, heur);
@@ -61320,6 +64582,49 @@ inline bool LandEntersTapped(GameState& state, const CardDefinition& def, bool a
     return tapped;
 }
 
+// Venser, the Sojourner's delayed returns (GameState::exiled_until_end_step), in exile order (the order of our own
+// simultaneous delayed triggers is ours, CR 603.3b; fixed, disclosed). Each card returns under Venser's controller
+// through the blinks' shared return half. A LAND keeps its own entry rules; the one entry CHOICE a returning land can
+// carry -- a shock's "pay 2 life or enter tapped" -- is asked of a human (EnterLand's land-entry chooser, Natural) and
+// otherwise taken TAPPED: at the beginning of the end step an untapped land can pay for nothing more this turn (no
+// instant, flash or end-step mana sink in any list that holds Venser) and untaps in our next untap step either way,
+// so paying the life is weakly dominated (PROVISIONAL, disclosed). Every other enters-tapped condition (a checkland's
+// "unless you control a Forest or an Island", a bounce land) is the land's own rule, read now.
+inline void PerformEndStepVenserReturns(GameState& state)
+{
+    if (state.exiled_until_end_step.empty()) { return; }
+    std::vector<GameState::EndStepReturn> due;
+    due.swap(state.exiled_until_end_step);
+    // The Channeler draw-twin marks (EndStepReturn::draw_twin, set at the +2): the returned Channeler's draw mode is
+    // the +2-on-the-wall line's twin. Read by EtbChooseOneOptions while the end-step context drains the returns.
+    if (t_endstep_choice_ctx != nullptr)
+    {
+        for (const GameState::EndStepReturn& r : due)
+        {
+            if (r.draw_twin && t_endstep_choice_ctx->venser_twin_n < 4)
+            { t_endstep_choice_ctx->venser_twin[t_endstep_choice_ctx->venser_twin_n++] = r.card.m_number; }
+        }
+    }
+    for (const GameState::EndStepReturn& r : due) { ResolveVenserEndStepReturn(state, r); }
+}
+// ONE delayed return (the body of PerformEndStepVenserReturns; also the human-ordered end step, PerformEndStepBlinks).
+inline void ResolveVenserEndStepReturn(GameState& state, const GameState::EndStepReturn& r)
+{
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(r.card);
+    LandEntryTap tap = LandEntryTap::Natural;
+    if (d != nullptr && d->card.IsLand() && !(g_play_land_entry_chooser != nullptr && !g_tap_speculating))
+    {
+        tap = LandEntersTapped(state, *d, /*allow_pay_life=*/false, r.controller)
+            ? LandEntryTap::PreDecidedTapped : LandEntryTap::PreDecidedUntapped;
+    }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "trigger",
+                      "\xE2\x86\xBA Venser, the Sojourner (end step): returns " + r.card.m_name.str());
+    }
+    ReturnExiledCardToBattlefield(state, r.card, r.controller, r.owner, /*returns_tapped=*/false, tap);
+}
+
 // ---- Reanimation: graveyard -> BATTLEFIELD (Unearth) -------------------------------------------
 //
 // "Return target creature card with mana value N or less from your graveyard to the battlefield."
@@ -61386,6 +64691,15 @@ inline bool GraveyardTutorTargetOk(const Card& zone_card, const CardParams& pp)
     return TutorNumericFilterOk(card, pp);
 }
 
+// ...and the same for a card actually IN the graveyard. A TOKEN is never a target: "target card from your graveyard"
+// names a CARD, and a token that left the battlefield ceased to exist (CR 111.7 / 704.5d) -- yet the engine's unguarded
+// death sites do leave a dead token's Card in the graveyard vector (DescendedThisTurn's note). A Saproling Last Stand
+// made and then killed sat there and made Treasured Find castable and returnable onto it (Last Stand claude-play sweep,
+// seeds 52000 / 52015, 2026-12-26). Every graveyard walk uses this; GraveyardTutorTargetOk alone judges a hand card or a
+// definition (a same-main filler), which is never a token.
+inline bool GraveyardTutorTargetInGraveyardOk(const Card& gy_card, const CardParams& pp)
+{ return !gy_card.IsTokenCard() && GraveyardTutorTargetOk(gy_card, pp); }
+
 inline bool HasGraveyardTutorTarget(const GameState& state, int controller, const CardParams& pp,
                                    int excluded_card_number = 0)
 {
@@ -61393,7 +64707,32 @@ inline bool HasGraveyardTutorTarget(const GameState& state, int controller, cons
     for (const Card& gc : state.players[static_cast<std::size_t>(controller)].graveyard)
     {
         if (excluded_card_number != 0 && gc.m_number == excluded_card_number) { continue; }
-        if (GraveyardTutorTargetOk(gc, pp)) { return true; }
+        if (GraveyardTutorTargetInGraveyardOk(gc, pp)) { return true; }
+    }
+    return false;
+}
+
+// SAME-MAIN REGROWTH FILLERS (2026-12-24, Last Stand's Treasured Find; the Mystic Retrieval hole-B1 shape). Can a hand
+// card reach the graveyard during THIS main phase (and so become a regrowth target later in the same plan)? A SUPERSET
+// test, never a miss: an instant / sorcery (cast and resolved), or a land that sacrifices itself to search (a fetchland
+// played and cracked). The applies re-check the real graveyard (CR 601.2c), so an over-admit costs a refused cast only.
+inline bool RegrowthHandFiller(const Card& hc, const CardParams& pp)
+{
+    if (!GraveyardTutorTargetOk(hc, pp)) { return false; }
+    const CardDefinition* hd = CardDatabase::Instance().LookupCached(hc);
+    if (hd == nullptr) { return false; }
+    if (hd->card.IsInstant() || hd->card.IsSorcery()) { return !hd->params.exiles_self_on_resolve; }   // a Wish is exiled
+    return hd->card.IsLand()
+        && (!hd->params.fetch_land_types.empty() || hd->params.land_search_activation_sacrifice_self);
+}
+inline bool RegrowthTargetFillableThisMain(const GameState& state, int controller, const CardParams& pp,
+                                           int self_hand_index)
+{
+    if (!pp.tutor_from_graveyard) { return false; }
+    const std::vector<Card>& hand = state.players[static_cast<std::size_t>(controller)].hand;
+    for (int h = 0; h < static_cast<int>(hand.size()); ++h)
+    {
+        if (h != self_hand_index && RegrowthHandFiller(hand[static_cast<std::size_t>(h)], pp)) { return true; }
     }
     return false;
 }
@@ -61768,8 +65107,10 @@ inline void ApplyTopDisposition(GameState& state, std::vector<Card>& looked,
     { ap.library.insert(ap.library.begin(), std::move(looked[*it])); }
     // Cards not kept on top form one event; legacy shuffles also wait for all moves.
     GyShuffleBatch graveyard_batch(state);
-    for (int i = 0; i < m; ++i)
+    const bool rev = kind == LookKind::Surveil && disp.bin_reverse;
+    for (int j = 0; j < m; ++j)
     {
+        const int i = rev ? m - 1 - j : j;
         if (on_top[i]) { continue; }
         if (kind == LookKind::Surveil)
         { EnterCardOwnersGraveyard(state, who, std::move(looked[i])); }
@@ -62134,6 +65475,8 @@ extern thread_local int g_fb_activations_this_turn;
 
 // Scoped pin. Restores the previous value on exit, so a nested apply (a breakpoint re-solve inside
 // an apply) cannot leak its script into the outer one. `k < 0` is inert.
+// The surveil bin-order bit of a scripted top choice (Action::scry_pin is an int8: candidates use the low six bits).
+constexpr int kSurveilBinReverse = 64;
 struct ScriptedTopChoice
 {
     explicit ScriptedTopChoice(int k) : saved(g_scripted_top_choice) { g_scripted_top_choice = k; }
@@ -62162,12 +65505,18 @@ inline TopDisposition ChooseTopDisposition(const GameState& state, const std::st
 {
     if (g_scripted_top_choice >= 0)
     {
-        const int k = g_scripted_top_choice;
+        int k = g_scripted_top_choice;
         g_scripted_top_choice = -1;                    // consumed by this look
+        // SURVEIL BIN ORDER (Recursion I4): a pin with kSurveilBinReverse bins candidate k's graveyard cards in
+        // reverse look order (the order of one simultaneous graveyard event; searched only in a graveyard-order deck).
+        const bool bin_reverse = kind == LookKind::Surveil && (k & kSurveilBinReverse) != 0;
+        if (kind == LookKind::Surveil) { k &= ~kSurveilBinReverse; }
         std::vector<TopDisposition> cands = TopDispositionCandidates(state, looked, kind, keep_decision);
         if (!cands.empty())
         {
-            return cands[static_cast<std::size_t>(k) < cands.size() ? k : cands.size() - 1];
+            TopDisposition d = cands[static_cast<std::size_t>(k) < cands.size() ? k : cands.size() - 1];
+            d.bin_reverse = bin_reverse;
+            return d;
         }
     }
     if (g_play_top_chooser) { return (*g_play_top_chooser)(state, source, looked, kind); }
@@ -62184,7 +65533,7 @@ struct TopOption { TopDisposition disp; std::string label; };
 template<class Visit>
 inline void ForEachTopDisposition(LookKind kind, int m, Visit&& visit)
 {
-    if (kind == LookKind::BottomPick)
+    if (kind == LookKind::BottomPick || kind == LookKind::GraveyardOrder)
     {
         for (int i = 0; i < m; ++i) { visit(TopDisposition{{i}, false}); }
         return;
@@ -62413,7 +65762,7 @@ inline bool ScoredReorderCandidates(const GameState& state, const std::vector<Ca
 inline TopDisposition HeuristicTopDisposition(const GameState& state, const std::vector<Card>& looked,
                                               LookKind kind, int keep_decision)
 {
-    if (kind == LookKind::BottomPick)
+    if (kind == LookKind::BottomPick || kind == LookKind::GraveyardOrder)
     {
         TopDisposition d;
         if (!looked.empty()) { d.top_order = {0}; }
@@ -63665,6 +67014,7 @@ inline PutBackPick PutBackPickAt(const GameState& state, int controller, int n, 
 // Brainstorm axis in TurnSolver.cpp). Same class key, so it counts exactly what resolution offers.
 // Incremental, over card REFERENCES (the fan sizes a hand + library multiset per base plan; copying
 // the Cards for it was pure allocation).
+inline int DiscardSetCount(const std::vector<int>& mult, int take);   // (below, with Last Stand's discard set)
 struct PutBackClassCounter
 {
     std::vector<std::pair<std::uint64_t, int>> counts;
@@ -63677,6 +67027,16 @@ struct PutBackClassCounter
         const std::uint64_t k = PutBackClassKey(state, c);
         for (auto& x : counts) { if (x.first == k) { ++x.second; return; } }
         counts.push_back({ k, 1 });
+    }
+    // The UNORDERED count (DiscardSetCandidates' list length): multisets of `n` over the classes.
+    int CountUnordered(int n) const
+    {
+        const int take = std::min(n, eligible);
+        if (take <= 0) { return 0; }
+        std::vector<int> m;
+        m.reserve(counts.size());
+        for (const auto& x : counts) { m.push_back(x.second); }
+        return DiscardSetCount(m, take);
     }
     int Count(int n) const
     {
@@ -63834,6 +67194,34 @@ inline void ResolvePutBackFromHand(GameState& state, int controller, int n,
                                    int* discarded_mv)
 {
     if (n <= 0) { return; }
+    // A simultaneous discard of two or more cards is ONE unordered set (DiscardSetFoldOn; the fold's soundness note is
+    // there). Same pin, same human `discard` chooser card by card, same published width/rank.
+    if (discard_instead && n >= 2 && discarded_mv == nullptr && DiscardSetFoldOn(state))
+    {
+        // THE DEFAULT IS THE ORDERED ROUTE'S CANDIDATE 0 (smoke 2026-12-27, Gods d0: 24 of 1000 games moved, net +41
+        // turns). The fold removes ORDER, never the default: the unordered list ranks a class at its best member, so
+        // a hand of Replenish x2 + Magus + Forest led with {Replenish, Replenish} while the ordered route's per-card
+        // default (GodsProvider::PutBackRankingPerCard) discards ONE spare Replenish and Magus. Every rollout and the
+        // d0 runner take candidate 0, so the fold must hand them the same SET: rotate it to the front.
+        std::vector<int> front;
+        if (n <= 2)
+        {
+            const PutBackPick f = PutBackPickAt(state, controller, n, 0);
+            for (int j = 0; j < f.take && j < 2; ++j) { front.push_back(f.idx[j]); }
+        }
+        else if (std::count_if(state.players[controller].hand.begin(), state.players[controller].hand.end(),
+                               PutBackEligible) >= 3)
+        {
+            front = PutBackFirstCandidate(state, controller, n);
+        }
+        else
+        {
+            const std::vector<std::vector<int>> ref = PutBackCandidates(state, controller, n);
+            if (!ref.empty()) { front = ref.front(); }
+        }
+        ResolveDiscardSetFromHand(state, controller, n, source, nullptr, front.empty() ? nullptr : &front);
+        return;
+    }
     // The candidate at the pinned rank (clamped) or the default (rank 0), and the list's length --
     // PutBackPickAt for n <= 2, the reference list otherwise. Identical to indexing the full list.
     const int logical_want = g_scripted_putback_choice >= 0 ? g_scripted_putback_choice : 0;
@@ -63860,7 +67248,34 @@ inline void ResolvePutBackFromHand(GameState& state, int controller, int n,
     PutBackPick fast;
     std::vector<int> first;
     std::vector<std::vector<int>> ref;
-    if (n <= 2)
+    // A provider-owned DISCARD BUCKET rule (DecisionProvider::DiscardBucketPick; Recursion I5, USER 2026-12-25:
+    // Faithless Looting) names the one discard set and its graveyard order (bottom first) -- autonomous only (the
+    // provider answers false in human play; the choosers are null there anyway). Its provider prunes the searched fan
+    // to candidate 0 (PutBackSingleCandidate), so a pin, if any, can only be rank 0. Cards the plan's own later actions
+    // name (g_plan_putback_keep) are not picked.
+    std::vector<int> bucket_pick;
+    if (discard_instead && discarded_mv == nullptr && g_scripted_putback_choice <= 0 && g_play_discard_chooser == nullptr
+        && g_play_dig_chooser == nullptr)
+    {
+        std::vector<int> excl;
+        if (g_plan_putback_keep != nullptr)
+        {
+            const Player& kp = state.players[controller];
+            for (int h = 0; h < static_cast<int>(kp.hand.size()); ++h)
+            {
+                if (std::find(g_plan_putback_keep->begin(), g_plan_putback_keep->end(),
+                              kp.hand[static_cast<std::size_t>(h)].m_number) != g_plan_putback_keep->end()) { excl.push_back(h); }
+            }
+        }
+        if (!ResolveProvider(state).DiscardBucketPick(state, controller, n, excl, {}, bucket_pick)) { bucket_pick.clear(); }
+        else if (static_cast<int>(bucket_pick.size()) < n && !excl.empty())   // the keep set left too few: ignore it
+        { ResolveProvider(state).DiscardBucketPick(state, controller, n, {}, {}, bucket_pick); }
+    }
+    if (!bucket_pick.empty())
+    {
+        count = 1; take = static_cast<int>(bucket_pick.size()); pick = bucket_pick.data();
+    }
+    else if (n <= 2)
     {
         fast  = PutBackPickAt(state, controller, n, want);
         count = fast.count; take = fast.take; pick = fast.idx;
@@ -64027,10 +67442,23 @@ inline void ResolvePutBackFromHand(GameState& state, int controller, int n,
             const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
             *discarded_mv = d ? d->card.m_mana_cost.ManaValue() : c.m_mana_cost.ManaValue();
         }
+        // GRAVEYARD ORDER (GameState::deck_reads_gy_order): the discards are ONE simultaneous event whose order the owner
+        // chooses, and the ordered put-back fan is that choice -- the FIRST selected card goes to the graveyard FIRST
+        // (bottom). The cards are still removed highest index first (identity), then the arrived suffix is put in the
+        // selected order. Order-blind decks keep the removal order (byte-identical).
+        std::vector<int> gy_order_numbers;
+        const std::size_t gy_order_start = pl.graveyard.size();
+        if (state.deck_reads_gy_order && take >= 2)
+        { for (int j = 0; j < take; ++j) { gy_order_numbers.push_back(pl.hand[static_cast<std::size_t>(pick[j])].m_number); } }
         std::sort(indices.begin(), indices.end(), std::greater<int>());
         std::vector<MadnessPending> pending;
-        for (int hi : indices)
-        { DiscardCardFromHand(state, controller, hi, &pending, source); }
+        {
+            std::optional<GyShuffleBatch> gy_event;   // one simultaneous graveyard event (the arrangement hook)
+            if (state.deck_reads_gy_order) { gy_event.emplace(state); }
+            for (int hi : indices)
+            { DiscardCardFromHand(state, controller, hi, &pending, source); }
+            if (!gy_order_numbers.empty()) { gyorder::OrderSuffixByNumbers(pl.graveyard, gy_order_start, gy_order_numbers); }
+        }
         ResolvePendingMadness(state, pending, MadnessWindowNow(state), MadnessPin{}, source);
         return;
     }
@@ -64349,8 +67777,17 @@ struct ScriptedLookTake
     ScriptedLookTake& operator=(const ScriptedLookTake&) = delete;
     int saved;
 };
-std::vector<std::vector<int>> LookTakeCandidates(const GameState& state, const std::vector<Card>& looked, int take);
+// `pp` (optional) carries Ancient Stirrings' take filter: dig_take_colorless keeps only looked cards with NO colour on
+// their definition; dig_take_optional ("you may") adds the EMPTY pick -- autonomously only when no card passes the
+// filter (then it is the single forced option; USER question 13 default: a colourless card in hand is never worse
+// than one on the bottom in the Grozoth list), and as a last extra option in human play. Both functions apply the
+// same rule, so the fan's width and the resolution's index agree.
+std::vector<std::vector<int>> LookTakeCandidates(const GameState& state, const std::vector<Card>& looked, int take,
+                                                 const CardParams* pp = nullptr);
 int  LookTakeCandidateCount(const GameState& state, int controller, const CardParams& pp);
+// Does a looked card pass the look-take filter (Ancient Stirrings: a COLORLESS card -- the definition's colours,
+// since library cards are name-only placeholders; lands are colourless, ruling 2021-03-19)?
+bool LookTakeFilterOk(const Card& looked, const CardParams& pp);
 void ResolveLookTakeN(GameState& state, int controller, const CardDefinition& def);
 
 // KAROO TAP-IN-RESPONSE (MTG_BOUNCE_UNTAPPED_FIRST, KarooTapInResponseOn in EngineFlags.h).
@@ -64410,6 +67847,12 @@ inline bool KarooBounceFloatable(const GameState& state, const Permanent& p, con
     if (q.colored_creature_only && !(plain_c && KarooFloatsPlainC(d))) { return false; }
     for (const Counter& c : p.counters)
     { if (c.type == Counter::Type::Depletion) { return false; } }
+    // A MINING land on its last counter (Gemstone Mine; Grozoth G1 D2, 2026-12-25): its tap removes that
+    // counter and the ability then sacrifices it, so it is gone before the bounce resolves and the bounce
+    // must return another land. Floating its mana AND returning it (to come back with three counters) was
+    // a free mana plus a free refresh. With two or more counters the tap-then-return is legal and loses
+    // nothing (the replay resets the counters).
+    if (q.sacrifice_when_mana_counters_empty && p.charge_counters <= 1) { return false; }
     if (p.card.IsCreature() && !CanTapNow(p, state.battlefield)) { return false; }
     return !EffectiveProducesFor(state, p.controller_index, d, &p).empty();
 }
@@ -64423,6 +67866,31 @@ inline bool KarooBounceFloatable(const GameState& state, const Permanent& p, con
 // and by the executor alike, so the scored plan and the realised turn return the same land; the
 // first Karoo bounce of the apply consumes it.
 inline thread_local int g_scripted_bounce_choice = -1;
+// THE KAROO SELF-LOOP FOLD (Grozoth G1b F4, 2026-12-25). Under an untapper (Amulet of Vigor) a Karoo may return
+// ITSELF (floating its bundle in response) and the next drop replays it untapped; with Fastbond or several extra
+// drops that repeats n times. Played one drop at a time, each self-return is a separate site-10 hand-entry
+// occurrence, so an n-loop needs a non-front pick at n occurrences of one main (MTG_BP_DEV_SEQ_DROP's compound
+// slots, the cross product at every iteration). The fold makes "return itself and replay it, n times, then return
+// candidate k" ONE searched plan value: the pin encodes n * kKarooLoopStride + k (k = the final bounce exactly as a
+// plain pin, 0 = the front). The loop runs INSIDE the shared hand drop (PlayLandFromHand, both worlds' only hand
+// land play), so the n replays happen with nothing in between -- the same land plays, floats, untap triggers and
+// Fastbond damage the one-drop-at-a-time chain makes when it replays at once. A replay that is no longer legal (no
+// drop open, LandPlayWouldKill) ends the loop with the Karoo in hand. Plain pins (< kKarooLoopStride) are untouched.
+inline constexpr int kKarooLoopStride = 64;
+inline int KarooLoopCount(int pin) { return pin >= kKarooLoopStride ? pin / kKarooLoopStride : 0; }
+inline int KarooLoopFinal(int pin) { return pin >= kKarooLoopStride ? pin % kKarooLoopStride : pin; }
+inline int KarooLoopPin(int n, int k)
+{
+    if (n <= 0) { return k <= 0 ? -1 : k; }
+    return n * kKarooLoopStride + (k < 0 ? 0 : k);
+}
+// Set by PlayLandFromHand around its own land play (the only place a loop can replay from); a loop pin seen
+// anywhere else (an effect put, a library-top drop) resolves as its final k.
+inline thread_local bool g_karoo_loop_ctx = false;
+// BounceKarooLand's hand-off to PlayLandFromHand: the Karoo it returned for a loop (its number) and the pin the
+// replay carries (one iteration fewer). 0 = nothing pending.
+inline thread_local int g_karoo_loop_replay_number = 0;
+inline thread_local int g_karoo_loop_replay_pin    = -1;
 // ...and whether the bounce in progress is a SEARCHED plan's Karoo play (the sites that install the
 // pin), as opposed to the d0 runner's / the beyond-horizon playout's greedy land play. DIAGNOSTIC ONLY
 // (the MTG_BOUNCE_STATS census counts the searched sites, where the width is a decision); no game logic
@@ -67003,11 +70471,14 @@ inline bool ApplyHandPutSelf(GameState& state, int controller, int hand_index, c
 // fastland does not count its batch-mates); then the rest of the hand is discarded (part of the resolution); then
 // the enter triggers -- Gateway Plaza's pay-or-sacrifice, the land's own extras, landfall / Guild Summit's draw
 // (kept: drawn after the discard). No Amulet float (an end step).
-inline void PerformEndStepManabond(GameState& state)
+// `copies` >= 0 resolves exactly that many triggers (the human end step resolves ONE per call, EndStepHuman.h: the
+// trigger resolves even if its source left, CR 113.7a); -1 = one per Manabond we control (both worlds' end step).
+inline void PerformEndStepManabond(GameState& state, int copies = -1)
 {
     if (!state.deck_has_crossing_land_put) { return; }
     const int me = state.active_player_index;
-    const int n = CountControlledWithParam(state, me, [](const CardParams& p)
+    const int n = copies >= 0 ? copies
+                : CountControlledWithParam(state, me, [](const CardParams& p)
                                            { return p.endstep_may_dump_hand_lands_discard_hand; });
     int dumped = 0;
     for (int t = 0; t < n; ++t)
@@ -69426,6 +72897,7 @@ inline int SnapshotEndStepMorbidTriggers(const GameState& state)
 // approved 2026-11-03: "each end step" reduced to OUR end step -- the passive opponent takes no turn in
 // which anything can die.] Shared by GameEngine::EndStep and the rollout (lockstep). Consumes the pin's
 // low byte whatever happens.
+inline void MorbidDestroyAt(GameState& state, int me, const std::string& src, int bi);   // below
 inline void PerformEndStepMorbidDestroy(GameState& state, int n_triggers)
 {
     const int pin = state.scripted_demon_trigger;
@@ -69476,8 +72948,16 @@ inline void PerformEndStepMorbidDestroy(GameState& state, int n_triggers)
                 bi = legal[static_cast<std::size_t>((c >= 0 && c < static_cast<int>(legal.size())) ? c : heur)];
             }
         }
+        MorbidDestroyAt(state, me, src, bi);
+    }
+}
+// Reaper's destroy of the (legal) target at battlefield index `bi`: shared by the sweep above and the human end step
+// (EndStepHuman.h). Indestructible: targeted, not destroyed.
+inline void MorbidDestroyAt(GameState& state, int me, const std::string& src, int bi)
+{
+    {
         Permanent& q = state.battlefield[static_cast<std::size_t>(bi)];
-        if (q.HasKeyword(Keyword::Indestructible)) { continue; }   // targeted, not destroyed
+        if (q.HasKeyword(Keyword::Indestructible)) { return; }   // targeted, not destroyed
         const Card dead      = q.card;
         const int  dead_ctrl = q.controller_index;
         const int  dead_owner = q.owner_index;
@@ -69492,7 +72972,7 @@ inline void PerformEndStepMorbidDestroy(GameState& state, int n_triggers)
                           + (dead_ctrl == me ? std::string("your ") : std::string("the opponent's "))
                           + dead.m_name.str());
         }
-        if (UnearthExileInstead(state, static_cast<std::size_t>(bi), "destroyed")) { continue; }
+        if (UnearthExileInstead(state, static_cast<std::size_t>(bi), "destroyed")) { return; }
         CardOwnersGraveyard(state, dead, q.owner_index).push_back(RevealedCard(dead));
         state.battlefield.erase(state.battlefield.begin() + bi);
         for (Permanent& o : state.battlefield)
@@ -69545,15 +73025,20 @@ inline void PerformWheelDiscardHands(GameState& state, int controller)
 // lockstep) and at the opponent's NOTIONAL end step (RunTurnFrom / the rollout's opponent turn, after its
 // notional draw) -- the latter finds our hand empty in this pool (nothing puts a card into it between our
 // end step and our next draw), so it is faithful and inert.
-inline void PerformEndStepDiscardHands(GameState& state, int sire_controller)
+// `copies` >= 0: resolve exactly that many triggers (the human end step: one per call, EndStepHuman.h).
+inline void PerformEndStepDiscardHands(GameState& state, int sire_controller, int copies = -1)
 {
     if (!state.deck_has_demon_triggers) { return; }
     int n = 0;
-    for (const Permanent& p : state.battlefield)
+    if (copies >= 0) { n = copies; }
+    else
     {
-        if (p.controller_index != sire_controller || p.def_absent) { continue; }
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (d != nullptr && d->params.endstep_each_player_discards_hand) { ++n; }
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index != sire_controller || p.def_absent) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d != nullptr && d->params.endstep_each_player_discards_hand) { ++n; }
+        }
     }
     for (int j = 0; j < n; ++j)
     {
@@ -69836,6 +73321,8 @@ inline void PerformLandTutorToBattlefield(GameState& state, int controller_index
                 if (g_play_event_sink && !g_tap_speculating)
                 { EmitPlayEvent(state.turn_number, "removal", "exiles " + gone.card.m_name.str()); }
                 FireLeavesBattlefieldTriggers(state, gone.controller_index, gone.card);
+                ResolveAthreosExile(state, gone);   // Athreos: "dies or is put into exile" (item 19 audit)
+                NoteCreatureExiledFromBattlefield(state, gone);   // Soulherder: an exile from the battlefield
                 break;
             }
             return;
@@ -71189,6 +74676,9 @@ inline int UntappedManaUpperBound(const GameState& state, bool for_creature,
     // On-demand cracks (Lotus Bloom, Lake of the Dead): the payer cracks one when it must, so a bound blind
     // to them would PROVE unpayable exactly the costs they exist to pay. A held source's crack is held too.
     if (state.deck_has_ondemand_sac) { total += OnDemandSacSupplyNow(state, nullptr, reserved_mask).Total(); }
+    // MANA REFLECTION: every tap makes m times its mana. This bound may only over-count (a short one is a PROOF of
+    // unpayability), so the whole total is scaled, sac-outlet and on-demand units included.
+    if (state.deck_has_tap_doubler) { total *= TapManaMultiplier(state, active); }
     return total;
 }
 
@@ -71506,6 +74996,741 @@ inline bool SpellCanTargetPermanent(const GameState& s, int controller, const Pe
     return true;
 }
 
+// ---- LAST STAND: "for each <land type> you control" clauses (2026-12-24) -----------------------------------------
+// Target opponent loses 2 life for each Swamp you control. Last Stand deals damage to target creature equal to the
+// number of Mountains you control. Create a 1/1 green Saproling creature token for each Forest you control. You gain
+// 2 life for each Plains you control. Draw a card for each Island you control, then discard that many cards.
+// Generic per_land_type_* params; ONE resolver (ResolvePerLandTypeSpell) shared by the executor (EffectHandler's
+// custom-spell resolution) and the rollout (apply_one's sorcery dispatch), lockstep. Every count is read through
+// CountControlledLandsWithSubtype -> LandHasSubtypeNow as its clause is performed (CR 608.2c), so the layer-4 grants
+// (Prismatic Omen, Dryad of the Ilysian Grove, Leyline, Urborg, Yavimaya) count.
+inline bool PerLandTypeSpell(const CardParams& p)
+{
+    return p.per_land_type_opp_loses_life > 0 || !p.per_land_type_damage_target_creature_subtype.empty()
+        || !p.per_land_type_tokens_subtype.empty() || p.per_land_type_gain_life > 0
+        || !p.per_land_type_loot_subtype.empty();
+}
+// Presence of the damage clause = a REQUIRED "target creature" (CR 601.2c: no legal creature, no cast). Kept OFF the
+// `targeting: creature` gate (that gate sees opponent creatures only; ours are legal targets too).
+inline bool PerLandTypeNeedsCreatureTarget(const CardParams& p)
+{ return !p.per_land_type_damage_target_creature_subtype.empty(); }
+
+// The FIRST opponent creature our spell can target (hexproof / shroud excluded): the human default and the "is there
+// one" test. NOT which spawn the search hits -- that is searched by identity class (an opposing creature blocks the
+// free-turn lock, so a 2/2 and a 1/1 spawn are different targets; review 2026-12-24).
+inline int PerLandTypeOppTargetIndex(const GameState& s, int me)
+{
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    {
+        const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+        if (p.controller_index != me && p.card.IsCreature() && SpellCanTargetPermanent(s, me, p)) { return i; }
+    }
+    return -1;
+}
+// Can our per-land-type spell target creature `q` (either side)?
+inline bool PerLandTypeTargetLegalAt(const GameState& s, int me, const Permanent& q)
+{
+    return q.controller_index == me ? RemovalOwnTargetLegal(s, q, me)
+                                    : (q.card.IsCreature() && SpellCanTargetPermanent(s, me, q));
+}
+// The plan's target: `enchant_target` > 0 names a creature on EITHER side by card number (the searched variant: one per
+// identity class, ours and the opponent's), 0 = the first opponent creature (an unpinned cast). -1 = not legal now.
+inline int PerLandTypeTargetIndex(const GameState& s, int me, int enchant_target)
+{
+    if (enchant_target <= 0) { return PerLandTypeOppTargetIndex(s, me); }
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    {
+        const Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
+        if (q.card.m_number == enchant_target) { return PerLandTypeTargetLegalAt(s, me, q) ? i : -1; }
+    }
+    return -1;
+}
+// Is the per-land-type spell CASTABLE with this plan target (CR 601.2c)? Read by the enumeration, apply_one (before
+// it pays) and AIEngine::CastSpellFromHand (before it pays), lockstep. Human play (`human`, target 0: the board click
+// picks at resolution) needs ANY legal creature on either side. A spell without the creature clause is always legal.
+inline bool PerLandTypeCastLegal(const GameState& s, int me, const CardParams& p, int enchant_target, bool human)
+{
+    if (!PerLandTypeNeedsCreatureTarget(p)) { return true; }
+    if (PerLandTypeTargetIndex(s, me, enchant_target) >= 0) { return true; }
+    if (!human || enchant_target > 0) { return false; }
+    for (const Permanent& q : s.battlefield) { if (RemovalOwnTargetLegal(s, q, me)) { return true; } }
+    return false;
+}
+// HUMAN PLAY: the creature target is asked on the board at resolution (the Path to Exile shape). The offered default
+// is an opponent creature when there is one (the damage costs us nothing there), else our lowest-power legal
+// creature. Without a chooser (a trial apply / validation replay) the default is taken.
+inline int PerLandTypeHumanTarget(GameState& state, const CardDefinition& def, int me)
+{
+    int dflt = PerLandTypeOppTargetIndex(state, me);
+    if (dflt < 0)
+    {
+        int low = 0;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+            if (!RemovalOwnTargetLegal(state, q, me)) { continue; }
+            const int pw = q.EffectivePower();
+            if (dflt < 0 || pw < low) { dflt = i; low = pw; }
+        }
+    }
+    if (dflt < 0 || g_play_target_chooser == nullptr) { return dflt; }
+    const int dmg = CountControlledLandsWithSubtype(state, me, def.params.per_land_type_damage_target_creature_subtype);
+    const std::vector<ChosenTarget> picked =
+        (*g_play_target_chooser)(state, def, me, 1, dmg, { ChosenTarget{ 1, dflt, 0 } });
+    if (!picked.empty() && picked[0].kind == 1 && picked[0].index >= 0
+        && picked[0].index < static_cast<int>(state.battlefield.size()))
+    {
+        const Permanent& q = state.battlefield[static_cast<std::size_t>(picked[0].index)];
+        const bool legal = q.controller_index == me ? RemovalOwnTargetLegal(state, q, me)
+                                                    : (q.card.IsCreature() && SpellCanTargetPermanent(state, me, q));
+        if (legal) { return picked[0].index; }
+    }
+    return dflt;
+}
+
+// ---- THE UNORDERED DISCARD SET ("draw N, then discard N"; Last Stand) ---------------------------------------------
+// The N cards are discarded at once (CR 701.8), so their ORDER is not a decision: the candidates are the distinct
+// MULTISETS of hand classes (PutBackClassKey -- the put-back identity fold), not the ordered selections the Brainstorm
+// put-back enumerates (which would multiply each discard set by up to N!). PROVIDER-ORDERED: classes rank by
+// DecisionProvider::PutBackRanking (most expendable first); sets by their summed class rank, then lexicographic, so
+// candidate 0 is the N most expendable cards. The searched pin is the put-back pin (g_scripted_putback_choice, the
+// put-back axis in TurnSolver fans it). Each set is returned as hand indices; a class used u times names its LAST u
+// copies (PutBackRemapLastCopies' rule: a same-plan cast by name takes the first copy).
+// `host` (Last Stand's resolver passes its definition; every other route passes nothing): the provider's one-set keep
+// rule (DecisionProvider::DiscardSetPick) collapses the list to the ONE set it names -- a provider-owned prune, empty
+// in human play and under MTG_UNPRUNED, so the viewer and the unpruned oracle still see every set.
+inline std::vector<std::vector<int>> DiscardSetCandidates(const GameState& state, int controller, int n,
+                                                          const CardDefinition* host = nullptr,
+                                                          const std::vector<int>* front_pick = nullptr)
+{
+    std::vector<std::vector<int>> out;
+    const Player& pl = state.players[controller];
+    if (host != nullptr)
+    {
+        int elig = 0;
+        for (const Card& c : pl.hand) { if (PutBackEligible(c)) { ++elig; } }
+        const int want = std::min(n, elig);
+        if (want > 0)
+        {
+            std::vector<int> pick = ResolveProvider(state).DiscardSetPick(state, controller, n, *host);
+            std::sort(pick.begin(), pick.end());
+            pick.erase(std::unique(pick.begin(), pick.end()), pick.end());
+            const bool valid = static_cast<int>(pick.size()) == want
+                && std::all_of(pick.begin(), pick.end(), [&](int i)
+                   { return i >= 0 && i < static_cast<int>(pl.hand.size()) && PutBackEligible(pl.hand[static_cast<std::size_t>(i)]); });
+            if (valid) { out.push_back(std::move(pick)); return out; }
+        }
+    }
+    struct Cls { std::uint64_t key; std::vector<int> members; int rank; };
+    std::vector<Cls> classes;
+    int eligible = 0;
+    for (int i = 0; i < static_cast<int>(pl.hand.size()); ++i)
+    {
+        const Card& c = pl.hand[static_cast<std::size_t>(i)];
+        if (!PutBackEligible(c)) { continue; }
+        ++eligible;
+        const std::uint64_t k = PutBackClassKey(state, c);
+        auto it = std::find_if(classes.begin(), classes.end(), [&](const Cls& x) { return x.key == k; });
+        if (it == classes.end()) { classes.push_back(Cls{ k, { i }, 1 << 20 }); }
+        else                     { it->members.push_back(i); }
+    }
+    const int take = std::min(n, eligible);
+    if (take <= 0) { return out; }
+    const std::vector<int> ranking = ResolveProvider(state).PutBackRanking(state, controller);
+    for (std::size_t r = 0; r < ranking.size(); ++r)
+    {
+        for (Cls& cl : classes)
+        {
+            if (std::find(cl.members.begin(), cl.members.end(), ranking[r]) != cl.members.end())
+            { cl.rank = std::min(cl.rank, static_cast<int>(r)); }
+        }
+    }
+    std::stable_sort(classes.begin(), classes.end(), [](const Cls& a, const Cls& b) { return a.rank < b.rank; });
+    struct Sel { std::vector<int> cls; int score; };
+    std::vector<Sel> sels;
+    std::vector<int> cur;
+    std::function<void(std::size_t, int)> rec = [&](std::size_t from, int used_here)
+    {
+        if (static_cast<int>(cur.size()) == take)
+        {
+            int score = 0;
+            for (int ci : cur) { score += ci; }
+            sels.push_back(Sel{ cur, score });
+            return;
+        }
+        for (std::size_t ci = from; ci < classes.size(); ++ci)
+        {
+            const int used = ci == from ? used_here : 0;
+            if (used >= static_cast<int>(classes[ci].members.size())) { continue; }
+            cur.push_back(static_cast<int>(ci));
+            rec(ci, used + 1);
+            cur.pop_back();
+        }
+    };
+    rec(0, 0);
+    std::stable_sort(sels.begin(), sels.end(), [](const Sel& a, const Sel& b)
+    {
+        if (a.score != b.score) { return a.score < b.score; }
+        return a.cls < b.cls;
+    });
+    // `front_pick` (the fold route, ResolvePutBackFromHand): the ordered route's default as hand indices. Its class
+    // MULTISET moves to the front, every other set keeps its order -- the same list, so the fan width is unchanged.
+    if (front_pick != nullptr && static_cast<int>(front_pick->size()) == take && sels.size() > 1)
+    {
+        std::vector<int> want;
+        for (int hi : *front_pick)
+        {
+            int found = -1;
+            for (std::size_t ci = 0; ci < classes.size() && found < 0; ++ci)
+            {
+                const std::vector<int>& m = classes[ci].members;
+                if (std::find(m.begin(), m.end(), hi) != m.end()) { found = static_cast<int>(ci); }
+            }
+            want.push_back(found);
+        }
+        std::sort(want.begin(), want.end());
+        if (want.front() >= 0)
+        {
+            auto it = std::find_if(sels.begin(), sels.end(), [&](const Sel& x) { return x.cls == want; });
+            if (it != sels.end() && it != sels.begin()) { std::rotate(sels.begin(), it, it + 1); }
+        }
+    }
+    out.reserve(sels.size());
+    for (const Sel& s : sels)
+    {
+        std::vector<int> idx;
+        std::size_t j = 0;
+        while (j < s.cls.size())
+        {
+            std::size_t e = j;
+            while (e < s.cls.size() && s.cls[e] == s.cls[j]) { ++e; }
+            const std::vector<int>& m = classes[static_cast<std::size_t>(s.cls[j])].members;
+            for (std::size_t u = 0; u < e - j; ++u) { idx.push_back(m[m.size() - 1 - u]); }
+            j = e;
+        }
+        out.push_back(std::move(idx));
+    }
+    return out;
+}
+// HOW MANY sets DiscardSetCandidates would offer over class multiplicities `mult` (the fan's width): the coefficient
+// of x^take in prod_c (1 + x + ... + x^mult[c]).
+inline int DiscardSetCount(const std::vector<int>& mult, int take)
+{
+    if (take <= 0) { return 0; }
+    std::vector<long long> f(static_cast<std::size_t>(take) + 1, 0);
+    f[0] = 1;
+    for (int m : mult)
+    {
+        std::vector<long long> g(f.size(), 0);
+        for (std::size_t t = 0; t < f.size(); ++t)
+        {
+            if (f[t] == 0) { continue; }
+            for (int u = 0; u <= m && t + static_cast<std::size_t>(u) < f.size(); ++u) { g[t + static_cast<std::size_t>(u)] += f[t]; }
+        }
+        f.swap(g);
+    }
+    return static_cast<int>(std::min<long long>(f[static_cast<std::size_t>(take)], 1 << 20));
+}
+// Resolve "discard N cards" from `controller`'s hand as ONE unordered set: the pinned candidate (the put-back pin,
+// consumed), else candidate 0; human play picks card by card through the `discard` chooser (default = candidate 0's
+// cards). Publishes g_putback_resolved_w / _i like ResolvePutBackFromHand.
+inline void ResolveDiscardSetFromHand(GameState& state, int controller, int n, const std::string& source,
+                                      const CardDefinition* host, const std::vector<int>* front_pick)
+{
+    if (n <= 0) { return; }
+    // THE LETHAL COLLAPSE (sound identity fold): once the opponent has lost (Last Stand's first clause killed it),
+    // nothing after this resolution is played, so every discard set is the same outcome -- ONE candidate (the
+    // default), and a fanned rank clamps onto it (the post-apply dedup skips the duplicates). Human play still picks.
+    if (OpponentHasLost(state) && g_play_discard_chooser == nullptr)
+    {
+        if (g_scripted_putback_choice >= 0) { g_scripted_putback_choice = -1; }
+        g_putback_resolved_w = 1;
+        g_putback_resolved_i = 0;
+        std::vector<int> first = PutBackFirstCandidate(state, controller, n);
+        std::sort(first.begin(), first.end(), std::greater<int>());
+        std::vector<MadnessPending> pending;
+        for (int hi : first) { DiscardCardFromHand(state, controller, hi, &pending, source); }
+        ResolvePendingMadness(state, pending, MadnessWindowNow(state), MadnessPin{}, source);
+        return;
+    }
+    const std::vector<std::vector<int>> cands = DiscardSetCandidates(state, controller, n, host, front_pick);
+    if (cands.empty()) { return; }
+    const int count = static_cast<int>(cands.size());
+    int want = 0;
+    if (g_scripted_putback_choice >= 0)
+    {
+        want = std::min(g_scripted_putback_choice, count - 1);
+        g_scripted_putback_choice = -1;   // consumed by this discard
+    }
+    g_putback_resolved_w = count;
+    g_putback_resolved_i = want;
+    std::vector<int> pick = cands[static_cast<std::size_t>(want)];
+    if (g_play_discard_chooser != nullptr && !OpponentHasLost(state))
+    {
+        g_putback_resolved_w = -1;
+        const Player& hp = state.players[controller];
+        const int take = static_cast<int>(pick.size());
+        std::vector<int> chosen;
+        for (int slot = 0; slot < take; ++slot)
+        {
+            std::vector<int> legal;
+            for (int i = 0; i < static_cast<int>(hp.hand.size()); ++i)
+            {
+                if (!PutBackEligible(hp.hand[static_cast<std::size_t>(i)])) { continue; }
+                if (std::find(chosen.begin(), chosen.end(), i) == chosen.end()) { legal.push_back(i); }
+            }
+            if (legal.empty()) { break; }
+            int def = legal.front();
+            NonCleanupDiscardAiSet().clear();
+            for (int c : pick)
+            {
+                if (std::find(chosen.begin(), chosen.end(), c) != chosen.end()) { continue; }
+                NonCleanupDiscardAiSet().push_back(c);
+                if (def == legal.front() && std::find(legal.begin(), legal.end(), c) != legal.end()) { def = c; }
+            }
+            NonCleanupDiscardContext() = source;
+            NonCleanupDiscardIsEffect() = true;
+            NonCleanupDiscardRemaining() = take - slot;
+            const int r = (*g_play_discard_chooser)(state, controller, legal, def);
+            NonCleanupDiscardContext().clear();
+            NonCleanupDiscardIsEffect() = false;
+            NonCleanupDiscardRemaining() = 1;
+            NonCleanupDiscardAiSet().clear();
+            chosen.push_back(std::find(legal.begin(), legal.end(), r) != legal.end() ? r : def);
+        }
+        if (static_cast<int>(chosen.size()) == take) { pick = chosen; }
+    }
+    std::sort(pick.begin(), pick.end(), std::greater<int>());
+    std::vector<MadnessPending> pending;
+    for (int hi : pick) { DiscardCardFromHand(state, controller, hi, &pending, source); }
+    ResolvePendingMadness(state, pending, MadnessWindowNow(state), MadnessPin{}, source);
+}
+
+// THE RESOLVER (both worlds). `enchant_target`: the plan's creature target (see PerLandTypeTargetIndex). The target
+// is re-checked on resolution (CR 608.2b): an illegal creature target only drops the damage clause (the opponent
+// target stays legal, so the spell resolves). No state-based actions between clauses (CR 704.3): the target's lethal
+// damage is checked once, AFTER all five clauses (a damaged Dryad of the Ilysian Grove still grants its land types to
+// the later counts), through the same death path as PerformDamageAllCreatures' second pass.
+inline void ResolvePerLandTypeSpell(GameState& state, int controller, const CardDefinition& def, int enchant_target)
+{
+    const CardParams& p = def.params;
+    const std::string src = def.card.m_name.str();
+    const int opp = 1 - controller;
+    int tgt_num = 0;
+    if (PerLandTypeNeedsCreatureTarget(p))
+    {
+        const int ti = (enchant_target <= 0 && (HumanPlayActive() || g_play_target_chooser != nullptr))
+                       ? PerLandTypeHumanTarget(state, def, controller)
+                       : PerLandTypeTargetIndex(state, controller, enchant_target);
+        if (ti >= 0) { tgt_num = state.battlefield[static_cast<std::size_t>(ti)].card.m_number; }
+    }
+    // (1) Target opponent loses life (LIFE LOSS, not damage; one head in 2HG -- the shared pool loses it once).
+    if (p.per_land_type_opp_loses_life > 0)
+    {
+        const int n = CountControlledLandsWithSubtype(state, controller, p.per_land_type_opp_loses_life_subtype);
+        if (n > 0)
+        {
+            const int before = state.players[opp].life;
+            const int lost = -lifechange::ChangeNoEvents(state, opp, -(n * p.per_land_type_opp_loses_life));
+            if (controller == state.active_player_index && lost > 0) { state.opponent_lost_life_this_turn = true; }
+            if (g_play_event_sink)
+            {
+                EmitPlayEvent(state.turn_number, "lifeloss",
+                              src + ": target opponent loses " + std::to_string(lost) + " life ("
+                              + std::to_string(before) + " -> " + std::to_string(state.players[opp].life) + ")");
+            }
+            if (lost > 0) { FireOppLifeLossWatchers(state, opp, lost); }
+        }
+    }
+    // (2) Damage to the target creature (marked only; it dies after the last clause).
+    if (tgt_num != 0)
+    {
+        const int m = CountControlledLandsWithSubtype(state, controller, p.per_land_type_damage_target_creature_subtype);
+        for (Permanent& q : state.battlefield)
+        {
+            if (q.card.m_number != tgt_num) { continue; }
+            if (m > 0 && q.card.IsCreature() && !SpellDamageBlockedByProtection(state, q, def.card))
+            {
+                q.damage += m;
+                if (g_play_event_sink)
+                {
+                    EmitPlayEvent(state.turn_number, "damage",
+                                  src + ": " + std::to_string(m) + " to " + q.card.m_name.str());
+                }
+            }
+            break;
+        }
+    }
+    // (3) Tokens.
+    if (!p.per_land_type_tokens_subtype.empty())
+    {
+        const int n = CountControlledLandsWithSubtype(state, controller, p.per_land_type_tokens_subtype);
+        std::vector<std::string> subs;
+        if (!p.per_land_type_token_name.empty()) { subs.push_back(p.per_land_type_token_name); }
+        CreateTokens(state, controller, n, p.per_land_type_token_power, p.per_land_type_token_toughness, subs,
+                     p.per_land_type_token_color);
+    }
+    // (4) Life gain (the shared "whenever you gain life" hook).
+    if (p.per_land_type_gain_life > 0)
+    {
+        const int n = CountControlledLandsWithSubtype(state, controller, p.per_land_type_gain_life_subtype);
+        if (n > 0) { GainLife(state, controller, n * p.per_land_type_gain_life, nullptr); }
+    }
+    // (5) Draw N, then discard N (one unordered set; searched through the put-back pin).
+    if (!p.per_land_type_loot_subtype.empty())
+    {
+        const int n = CountControlledLandsWithSubtype(state, controller, p.per_land_type_loot_subtype);
+        if (n > 0)
+        {
+            const DrawBatchResult draws = DrawIntoHandDetailed(state, controller, n, HandEntryReason::Draw);
+            state.players[controller].cards_drawn_this_turn += draws.drawn;
+            if (draws.satisfied < n) { state.player_lost_on_draw = true; }
+            ResolveDiscardSetFromHand(state, controller, n, src, &def);
+        }
+    }
+    // (6) The target's lethal damage, now (the state-based action after resolution; the rollout runs no SBA pass).
+    if (tgt_num != 0)
+    {
+        for (std::size_t i = 0; i < state.battlefield.size(); ++i)
+        {
+            Permanent& q = state.battlefield[i];
+            if (q.card.m_number != tgt_num) { continue; }
+            if (!q.card.IsCreature() || q.damage < LethalToughness(q, state) || q.HasKeyword(Keyword::Indestructible))
+            { break; }
+            std::vector<Permanent> unearth_left;
+            if (!UnearthExileDeferred(state, i, "would die (lethal damage)", unearth_left))
+            {
+                const Card dead = q.card;
+                const int  dctl = q.controller_index, owner = q.owner_index;
+                const bool tok  = q.is_token;
+                const int  minus = MinusCountersOn(q), total = DyingCountersTotal(q);
+                const DelayedDeathHead dd = DeathTriggerDamageLki(q);
+                CardOwnersGraveyard(state, q.card, q.owner_index).push_back(RevealedCard(q.card));
+                state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
+                for (Permanent& e : state.battlefield)
+                {
+                    if (e.equipped_to      == dead.m_number) { e.equipped_to      = 0; }
+                    if (e.aura_attached_to == dead.m_number) { e.aura_attached_to = 0; }
+                }
+                OnCreatureDies(state, dctl, dead, tok, minus, nullptr, total, owner, dd);
+                if (dctl != controller) { FireOppCreatureDies(state, dctl); }
+            }
+            FireUnearthedLeaves(state, unearth_left);
+            break;
+        }
+    }
+}
+
+// ---- GLOBAL RUIN: "Each player chooses from the lands they control a land of each basic land type, then sacrifices
+// the rest." (Last Stand, 2026-12-24) -------------------------------------------------------------------------------
+// Types are read through LandHasSubtypeNow at resolution (Omen / Dryad / Leyline / Urborg / Yavimaya / Thran Portal
+// honoured). For each basic type T a player controls a land of, the player chooses ONE land having T; a land may be
+// chosen for several types (ruling 2004-10-04); every other land is sacrificed, lands with no basic type always
+// (ruling 2010-08-15). So the KEPT set K is the image of a type -> land choice: valid iff its lands' types cover
+// every type present AND each kept land can be the choice for a DISTINCT type it has (Hall: an injection K -> types).
+inline bool GlobalRuinSpell(const CardParams& p) { return p.each_player_keeps_one_land_per_basic_type; }
+// The WUBRG mask of `land`'s basic land types now (bit 0 Plains ... bit 4 Forest).
+inline int LandBasicTypeMaskNow(const GameState& s, const Permanent& land)
+{
+    static const char* const kB[5] = { "Plains", "Island", "Swamp", "Mountain", "Forest" };
+    int m = 0;
+    for (int t = 0; t < 5; ++t) { if (LandHasSubtypeNow(s, land, kB[t])) { m |= 1 << t; } }
+    return m;
+}
+// Is a keep set (its lands' type masks) a legal image for the types present `need`?
+inline bool GlobalRuinKeepValid(const std::vector<int>& masks, int need)
+{
+    if (masks.size() > 5) { return false; }
+    int u = 0;
+    for (int m : masks) { u |= m; }
+    if ((u & need) != need) { return false; }
+    // An injection kept land -> one of its types (<= 5 lands, so a small recursion).
+    std::function<bool(std::size_t, int)> rec = [&](std::size_t i, int used) -> bool
+    {
+        if (i == masks.size()) { return true; }
+        for (int t = 0; t < 5; ++t)
+        {
+            if ((masks[i] & need & (1 << t)) && !(used & (1 << t)) && rec(i + 1, used | (1 << t))) { return true; }
+        }
+        return false;
+    };
+    return rec(0, 0);
+}
+// The types present among `player`'s lands (the union `need`), and the kept-set MENU for `player`: every legal keep
+// set, as battlefield card numbers, over EXACT identity classes of lands (RemovalSelfTargetFoldKey + the type mask:
+// two lands of one class are the same land to every reader, so which copy is kept is no decision). Ordered: larger
+// sets first, then by class order (battlefield order), so menu[0] is a maximal set of the earliest lands.
+inline int GlobalRuinTypesPresent(const GameState& s, int player)
+{
+    int need = 0;
+    for (const Permanent& q : s.battlefield)
+    { if (q.controller_index == player && q.card.IsLand()) { need |= LandBasicTypeMaskNow(s, q); } }
+    return need;
+}
+inline std::vector<std::vector<int>> GlobalRuinKeepMenu(const GameState& s, int player)
+{
+    struct Cls { std::string key; int mask; std::vector<int> nums; };
+    std::vector<Cls> classes;
+    int need = 0;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != player || !q.card.IsLand()) { continue; }
+        const int m = LandBasicTypeMaskNow(s, q);
+        if (m == 0) { continue; }
+        need |= m;
+        std::string key = RemovalSelfTargetFoldKey(s, q) + "|gr" + std::to_string(m);
+        auto it = std::find_if(classes.begin(), classes.end(), [&](const Cls& c) { return c.key == key; });
+        if (it == classes.end()) { classes.push_back(Cls{ std::move(key), m, { q.card.m_number } }); }
+        else                     { it->nums.push_back(q.card.m_number); }
+    }
+    std::vector<std::vector<int>> out;
+    if (need == 0) { return out; }
+    std::vector<int> pick(classes.size(), 0);
+    std::vector<std::pair<int, std::vector<int>>> sets;   // (size, class counts flattened to numbers)
+    std::function<void(std::size_t, int)> rec = [&](std::size_t ci, int size)
+    {
+        if (ci == classes.size())
+        {
+            if (size == 0) { return; }
+            std::vector<int> masks, nums;
+            for (std::size_t c = 0; c < classes.size(); ++c)
+            {
+                for (int u = 0; u < pick[c]; ++u) { masks.push_back(classes[c].mask); nums.push_back(classes[c].nums[static_cast<std::size_t>(u)]); }
+            }
+            if (GlobalRuinKeepValid(masks, need)) { sets.emplace_back(size, std::move(nums)); }
+            return;
+        }
+        const int cap = std::min<int>(static_cast<int>(classes[ci].nums.size()), 5 - size);
+        for (int c = cap; c >= 0; --c) { pick[ci] = c; rec(ci + 1, size + c); }
+        pick[ci] = 0;
+    };
+    rec(0, 0);
+    std::stable_sort(sets.begin(), sets.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+    out.reserve(sets.size());
+    for (auto& st : sets) { out.push_back(std::move(st.second)); }
+    return out;
+}
+// Drop every keep set that is a strict SUBSET of another (provider-applied; see DecisionProvider::
+// RestrictGlobalRuinKeeps).
+inline void GlobalRuinKeepMaximalOnly(std::vector<std::vector<int>>& menu)
+{
+    std::vector<std::vector<int>> kept;
+    for (std::size_t i = 0; i < menu.size(); ++i)
+    {
+        std::vector<int> a = menu[i];
+        std::sort(a.begin(), a.end());
+        bool dominated = false;
+        for (std::size_t j = 0; j < menu.size() && !dominated; ++j)
+        {
+            if (j == i || menu[j].size() <= menu[i].size()) { continue; }
+            std::vector<int> b = menu[j];
+            std::sort(b.begin(), b.end());
+            dominated = std::includes(b.begin(), b.end(), a.begin(), a.end());
+        }
+        if (!dominated) { kept.push_back(menu[i]); }
+    }
+    menu.swap(kept);
+}
+// The searched pin: "GR" + comma-separated card numbers of the kept lands (Action::tutor_target).
+inline std::string GlobalRuinPin(const std::vector<int>& nums)
+{
+    std::string s = "GR";
+    for (std::size_t i = 0; i < nums.size(); ++i) { if (i) { s += ','; } s += std::to_string(nums[i]); }
+    return s;
+}
+// OUR keep set at resolution, as card numbers: the pin's lands still ours and typed, completed for any type it no
+// longer covers by the first land (battlefield order) having it; an invalid result (the board moved under the pin)
+// falls back to menu[0]. Unpinned (beyond the horizon): menu[0] after the provider's restriction.
+inline std::vector<int> GlobalRuinOwnKeep(const GameState& s, int me, const std::string& pin)
+{
+    const int need = GlobalRuinTypesPresent(s, me);
+    if (need == 0) { return {}; }
+    std::vector<int> nums;
+    if (pin.size() > 2 && pin.compare(0, 2, "GR") == 0)
+    {
+        std::size_t at = 2;
+        while (at < pin.size())
+        {
+            std::size_t e = pin.find(',', at);
+            if (e == std::string::npos) { e = pin.size(); }
+            const int n = std::atoi(pin.substr(at, e - at).c_str());
+            for (const Permanent& q : s.battlefield)
+            {
+                if (q.card.m_number == n && q.controller_index == me && q.card.IsLand() && LandBasicTypeMaskNow(s, q) != 0)
+                { nums.push_back(n); break; }
+            }
+            at = e + 1;
+        }
+        int cov = 0;
+        for (const Permanent& q : s.battlefield)
+        {
+            if (std::find(nums.begin(), nums.end(), q.card.m_number) != nums.end()) { cov |= LandBasicTypeMaskNow(s, q); }
+        }
+        for (const Permanent& q : s.battlefield)
+        {
+            if (q.controller_index != me || !q.card.IsLand()) { continue; }
+            const int m = LandBasicTypeMaskNow(s, q);
+            if ((m & need & ~cov) != 0) { nums.push_back(q.card.m_number); cov |= m; }
+        }
+        std::vector<int> masks;
+        for (int n : nums)
+        { for (const Permanent& q : s.battlefield) { if (q.card.m_number == n) { masks.push_back(LandBasicTypeMaskNow(s, q)); break; } } }
+        if (GlobalRuinKeepValid(masks, need)) { return nums; }
+    }
+    std::vector<std::vector<int>> menu = GlobalRuinKeepMenu(s, me);
+    if (!DecisionUnpruned()) { ResolveProvider(s).RestrictGlobalRuinKeeps(s, menu); }
+    return menu.empty() ? std::vector<int>{} : menu.front();
+}
+// A player that does not decide here (the opponent heads -- each keeps, per type in WUBRG order, the OLDEST land
+// having it; outcome-inert: whether it keeps any land at all does not depend on its choice).
+inline std::vector<int> GlobalRuinOldestKeep(const GameState& s, const std::function<bool(const Permanent&)>& mine)
+{
+    std::vector<int> nums;
+    for (int t = 0; t < 5; ++t)
+    {
+        for (const Permanent& q : s.battlefield)
+        {
+            if (!mine(q) || !q.card.IsLand() || !(LandBasicTypeMaskNow(s, q) & (1 << t))) { continue; }
+            if (std::find(nums.begin(), nums.end(), q.card.m_number) == nums.end()) { nums.push_back(q.card.m_number); }
+            break;
+        }
+    }
+    return nums;
+}
+// HUMAN PLAY: one board click per basic type with two or more candidate lands (WUBRG order), through the mandatory
+// board chooser (g_play_sacrifice_chooser; the `keep_land` decision -- main.cpp keys the type on the "Keep a "
+// source prefix). A land already chosen for an earlier type is a legal choice again (ruling 2004-10-04). Default =
+// the keep set `dflt`'s land for that type.
+inline std::vector<int> GlobalRuinHumanKeep(GameState& state, int me, const std::string& src, const std::vector<int>& dflt)
+{
+    static const char* const kB[5] = { "Plains", "Island", "Swamp", "Mountain", "Forest" };
+    std::vector<int> chosen;
+    for (int t = 0; t < 5; ++t)
+    {
+        std::vector<int> legal;
+        int def_opt = -1;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+            if (q.controller_index != me || !q.card.IsLand() || !(LandBasicTypeMaskNow(state, q) & (1 << t))) { continue; }
+            if (def_opt < 0 && std::find(dflt.begin(), dflt.end(), q.card.m_number) != dflt.end())
+            { def_opt = static_cast<int>(legal.size()); }
+            legal.push_back(i);
+        }
+        if (legal.empty()) { continue; }
+        if (def_opt < 0) { def_opt = 0; }
+        int opt = def_opt;
+        if (legal.size() > 1)
+        {
+            const int r = (*g_play_sacrifice_chooser)(state, me, std::string("Keep a ") + kB[t] + " (" + src + ")", legal, def_opt);
+            if (r >= 0 && r < static_cast<int>(legal.size())) { opt = r; }
+        }
+        const int num = state.battlefield[static_cast<std::size_t>(legal[static_cast<std::size_t>(opt)])].card.m_number;
+        if (std::find(chosen.begin(), chosen.end(), num) == chosen.end()) { chosen.push_back(num); }
+    }
+    return chosen;
+}
+// THE RESOLVER (both worlds: EffectHandler's custom-spell resolution and apply_one's sorcery dispatch, lockstep).
+// `pin` = the cast's searched keep set (Action::tutor_target, GlobalRuinPin). Each untapped land WE sacrifice is
+// tapped for mana first (it floats until the phase ends -- the Lotus Field float, FloatLandBeforeSacrifice); then
+// every unkept land on both sides is sacrificed at once (highest battlefield index first; a land creature through the
+// creature chokepoint so its death is heard).
+inline void ResolveGlobalRuin(GameState& state, int controller, const CardDefinition& def, const std::string& pin)
+{
+    const std::string src = def.card.m_name.str();
+    std::vector<int> keep = GlobalRuinOwnKeep(state, controller, pin);
+    if (g_play_sacrifice_chooser != nullptr) { keep = GlobalRuinHumanKeep(state, controller, src, keep); }
+    std::vector<int> opp_keep;
+    const int heads = 1 + (gamesetup::OpponentHeads() > 1 ? 1 : 0);
+    for (int h = 1; h <= heads; ++h)
+    {
+        const std::vector<int> hk = GlobalRuinOldestKeep(state, [&](const Permanent& q)
+            { return q.controller_index != controller && (heads == 1 || opponentdeck::HeadControls(q, h)); });
+        opp_keep.insert(opp_keep.end(), hk.begin(), hk.end());
+    }
+    std::vector<int> victims;   // battlefield indices
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+        if (!q.card.IsLand()) { continue; }
+        const std::vector<int>& k = q.controller_index == controller ? keep : opp_keep;
+        if (std::find(k.begin(), k.end(), q.card.m_number) == k.end()) { victims.push_back(i); }
+    }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        std::string names;
+        for (int i : victims) { if (!names.empty()) { names += ", "; } names += state.battlefield[static_cast<std::size_t>(i)].card.m_name.str(); }
+        EmitPlayEvent(state.turn_number, "sacrifice", src + ": sacrificed " + (names.empty() ? std::string("nothing") : names));
+    }
+    for (int i : victims)
+    {
+        if (state.battlefield[static_cast<std::size_t>(i)].controller_index == controller)
+        { FloatLandBeforeSacrifice(state, controller, i, "in response to Global Ruin"); }
+    }
+    for (auto it = victims.rbegin(); it != victims.rend(); ++it)
+    {
+        const Permanent& q = state.battlefield[static_cast<std::size_t>(*it)];
+        if (q.card.IsCreature()) { SacrificePermanentAt(state, q.controller_index, *it); }
+        else                     { SacrificeLandAt(state, q.controller_index, *it); }
+    }
+    if (!victims.empty()) { SweepOrphanedAuras(state); }   // a land Aura on a sacrificed land (CR 704.5m; the Eviction tail)
+}
+
+// ---- LOCK-ONLY PRUNE PREDICATES (Last Stand deck, USER 2026-12-24) -------------------------------------------------
+// "Global Ruin against basic land types is unable to lock and thereby should be ignored. Mind Sludge that cannot wipe
+// out their hand is similarily unable to lock." Read by LastStandProvider (OffersGlobalRuinCast /
+// OffersDiscardSpellTarget / the Bring to Light target prunes) behind MTG_LS_LOCK_ONLY (default ON).
+// Global Ruin can strip the opponent of every land: it controls a land and none of its lands has a basic type now
+// (OPTIMISTIC: an Urborg we play later in the turn only adds types).
+inline bool GlobalRuinCanLock(const GameState& s, int me)
+{
+    bool any = false;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index == me || !q.card.IsLand()) { continue; }
+        any = true;
+        if (LandBasicTypeMaskNow(s, q) != 0) { return false; }
+    }
+    return any;
+}
+// An OPTIMISTIC bound on the <sub> lands WE control when a spell cast this phase resolves: every land of ours when a
+// grant making each land a <sub> is on the battlefield or in hand (LandTypeGrantMask / PendingLandTypeGrantMask),
+// else the ones that are one now; plus one for a land drop.
+inline int OptimisticLandSubtypeCount(const GameState& s, int me, const std::string& sub)
+{
+    static const char* const kB[5] = { "Plains", "Island", "Swamp", "Mountain", "Forest" };
+    int bit = 0;
+    for (int t = 0; t < 5; ++t) { if (sub == kB[t]) { bit = 1 << t; } }
+    const bool all = bit != 0 && ((LandTypeGrantMask(s, me) | (me == s.active_player_index ? PendingLandTypeGrantMask(s) : 0)) & bit) != 0;
+    int lands = 0, have = 0;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != me || !q.card.IsLand()) { continue; }
+        ++lands;
+        if (LandHasSubtypeNow(s, q, sub)) { ++have; }
+    }
+    return (all ? lands : have) + 1;
+}
+// Mind Sludge at the opponent can EMPTY its nonland hand (the free-turn lock's hand clause): its own discards (the
+// OwnerChooses rule) of `n` cards leave no nonland card, and it holds one now (otherwise there is nothing to strip).
+inline bool OpponentDiscardsEmptyNonlandHand(const GameState& s, int n)
+{
+    std::vector<Card> hand = s.players[1].hand;
+    if (opponentdeck::CountHandSides(hand).nonlands == 0) { return false; }
+    const bool by_kind = FreeTurnHurdlesOn() && s.deck_has_free_turn;
+    for (int j = 0; j < n && !hand.empty(); ++j)
+    {
+        const int at = opponentdeck::CleanupShedIndex(s, hand, 1, by_kind);
+        hand.erase(hand.begin() + at);
+    }
+    return opponentdeck::CountHandSides(hand).nonlands == 0;
+}
+inline bool MindSludgeCanLock(const GameState& s, int me, const CardParams& p)
+{
+    if (p.discard_target_player_per_land_subtype.empty()) { return true; }
+    return OpponentDiscardsEmptyNonlandHand(s, OptimisticLandSubtypeCount(s, me, p.discard_target_player_per_land_subtype));
+}
+
 // THE TARGETED-DESTROY PREDICATE: does this spell "destroy target creature" through the shared
 // MillRemovalTargetLegal / ResolveCreatureRemovalAt path? Fatal Push (mana-value cap), Drown in the Loch's destroy
 // mode (cap = the creature controller's graveyard), and the uncapped destroy_target family (Go for the Throat,
@@ -71528,7 +75753,9 @@ inline bool MillRemovalTargetLegal(const GameState& s, int caster, const CardDef
 {
     const CardParams& pp = spell.params;
     if (!IsTargetedDestroy(pp)) { return false; }
-    const bool creature = target.card.IsCreature();
+    // Abrupt Decay / Maelstrom Pulse (destroy_target_nonland_permanent): ANY NONLAND PERMANENT -- a land creature
+    // (Dryad Arbor, an animated land) is a land, so it is excluded.
+    const bool creature = pp.destroy_target_nonland_permanent ? !target.card.IsLand() : target.card.IsCreature();
     const bool walker   = pp.destroy_target_also_planeswalker && target.card.HasType(CardType::Planeswalker);
     if ((!creature && !walker) || !SpellCanTargetPermanent(s, caster, target)) { return false; }
     if (pp.destroy_target_nonartifact && target.card.HasType(CardType::Artifact)) { return false; }
@@ -71833,16 +76060,85 @@ inline bool ReturnPermanentToOwnersHand(GameState& state, int bf_index, const st
         returned.m_staged_expiry = 0;
         EnterCardOwnersHand(state, p.owner_index, returned, HandEntryReason::Bounce);
     }
-    for (Permanent& q : state.battlefield)
-    {
-        if (q.aura_attached_to == num) { q.aura_attached_to = 0; }
-        if (q.equipped_to == num) { q.equipped_to = 0; }
-    }
+    DetachFromLeaving(state, num);   // + the soulbond pair (CR 400.7: a recast copy is a new object)
+    ClearAthreosMark(state, num);    // a bounce is neither a death nor an exile: the coin counter just goes
     FireLeavesBattlefieldTriggers(state, p.controller_index, p.card);
     RefreshDevotionCreatures(state);
     RefreshTypeStatics(state);   // Enchanted Evening / Opalescence (layer 4 / 7b; retypes only)
     RefreshReconfigureCreatures(state);
     return true;
+}
+
+// REFLECTOR MAGE (CardParams::etb_bounce_opp_creature; Flicker 2026-12-18): "When this creature enters, return
+// target creature an opponent controls to its owner's hand. That creature's owner can't cast spells with the same
+// name as that creature until your next turn." Called by FireOwnEtbTriggersBody at enter-trigger instance 0 with
+// `instances` = EnterTriggerCount (Panharmonicon): every instance's target is chosen first, from the same board
+// (CR 603.3d), then each resolves in order re-checking its target (CR 608.2b: gone or no longer an opponent's
+// creature -> that instance does nothing). Legal = a creature (or animated permanent) an opponent controls that
+// an ability of ours can target (SpellCanTargetPermanent: shroud / hexproof); none -> the trigger is removed.
+// A scheduled opponent spawn is a token and ceases to exist (ReturnPermanentToOwnersHand). The target ORDER is
+// DecisionProvider::EtbBounceOppCreatureOrder -- an identity fold (the passive opponent's creatures are
+// outcome-identical to us), PROVISIONAL. Human play is asked per instance over the full legal set (`target`).
+// [PARTIAL] the cast-lock rider: the goldfish opponent never casts a spell, so it is inert -- PROVISIONAL.
+inline void ResolveEtbBounceOppCreature(GameState& state, int controller, const CardDefinition& def, int instances)
+{
+    const std::string src_name = def.card.m_name.str();
+    std::vector<int> legal;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+        if (q.controller_index == controller || !(q.card.IsCreature() || q.is_animated)) { continue; }
+        if (!SpellCanTargetPermanent(state, controller, q)) { continue; }
+        legal.push_back(i);
+    }
+    if (legal.empty())
+    {
+        if (g_play_event_sink && !g_tap_speculating)
+        { EmitPlayEvent(state.turn_number, "trigger", src_name + ": no opponent creature to return -- the trigger is removed"); }
+        return;
+    }
+    const int n = std::max(1, instances);
+    std::vector<int> order = legal;
+    ResolveProvider(state).EtbBounceOppCreatureOrder(state, controller, order);
+    if (order.empty()) { order = legal; }
+    std::vector<std::pair<int, int>> targets;   // (m_number, controller) per instance
+    for (int j = 0; j < n; ++j)
+    {
+        const int pick_bi = order[static_cast<std::size_t>(j) % order.size()];
+        int k = 0;
+        for (int i = 0; i < static_cast<int>(legal.size()); ++i) { if (legal[static_cast<std::size_t>(i)] == pick_bi) { k = i; break; } }
+        if (g_play_loyalty_chooser && legal.size() > 1)
+        {
+            std::string w = "returned to its owner's hand (target creature an opponent controls)";
+            if (n > 1) { w += " " + EnterDoublerLabel(state, controller, j, n); }
+            const int c = (*g_play_loyalty_chooser)(state, controller, src_name, w, legal, k);
+            if (c >= 0 && c < static_cast<int>(legal.size())) { k = c; }
+        }
+        const Permanent& t = state.battlefield[static_cast<std::size_t>(legal[static_cast<std::size_t>(k)])];
+        targets.emplace_back(t.card.m_number, t.controller_index);
+    }
+    int returned = 0;
+    for (std::size_t j = 0; j < targets.size(); ++j)
+    {
+        int bi = -1;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+            if (q.card.m_number == targets[j].first && q.controller_index == targets[j].second
+                && (q.card.IsCreature() || q.is_animated)) { bi = i; break; }
+        }
+        if (bi < 0)
+        {
+            if (g_play_event_sink && !g_tap_speculating)
+            {
+                EmitPlayEvent(state.turn_number, "trigger", src_name + ": its target is gone -- the trigger does nothing "
+                              + EnterDoublerLabel(state, controller, static_cast<int>(j), n));
+            }
+            continue;
+        }
+        if (ReturnPermanentToOwnersHand(state, bi, src_name)) { ++returned; }
+    }
+    if (returned > 0) { SweepOrphanedAuras(state); }
 }
 
 // Sink into Stupor's opponent-nonland bounce (both worlds: EffectHandler's removal resolution, apply_one).
@@ -72049,47 +76345,402 @@ inline void FireBounceTriggerInstance(GameState& state, int controller, const Ca
     }
     ResolveBounceTrigger(state, name, pick);
 }
-// Brinelin's ENTER bounce (Sea Creatures I4), drained AFTER the legend rule at each world's post-resolution point
-// (executor: EffectHandler::Resolve's tail; rollout: apply_one right after its EnforceLegendRule; both turn-start
-// safety nets). A record resolves when its source is on the battlefield or -- removed by the legend rule -- in its
-// controller's graveyard (it triggered on entering, CR 603.6a); any other record is stale (a projection that never
-// drained) and is dropped. One instance per source per drain (a duplicate record is dropped).
-// ASHEN RIDER (Wild Pair B4): an exile record resolves through FireExileTargetPermanentTrigger. Its liveness also
-// accepts the source in EXILE (another Rider's exile may have taken it: the trigger still resolves, CR 113.7a -- it
-// exists independently of its source) and in ANY player's graveyard (a dies record of a stolen creature), and one
-// instance per (source, kind) per drain. ONE pass, as before: neither an exile nor a bounce makes a new record (no
-// entry, no death), so nothing is left behind. Queue order = trigger order (both worlds record in the same order).
+// =====================================================================================================================
+// AETHER CHANNELER (Flicker int#4): "When this creature enters, choose one -- * Create a 1/1 white Bird creature token with
+// flying. * Return another target nonland permanent to its owner's hand. * Draw a card."  (CardParams::etb_choose_one)
+//   ONE DECISION PER TRIGGER INSTANCE: the mode, and for the bounce mode its target, as ONE option list:
+//     kEtbChooseDraw (-1), kEtbChooseToken (-2), or a bounce target's m_number (> 0).
+//   * LEGAL BOUNCE SET: every nonland permanent on the battlefield, EITHER side, except the source object ("another"),
+//     SpellCanTargetPermanent-legal (shroud; hexproof only against the opponent's side), minus a DoomedEntrant.
+//     A bounce mode with no legal target is not a legal mode (CR 700.2b) -- the list simply has no bounce entry.
+//   * SEARCH FOLDS (autonomous only; a human picks on the full board):
+//       - IDENTITY + RESTRICTED-TWIN (sound weak dominance; Venser's +2 fold, VenserBlinkClassKey + the controller):
+//         twins that differ only in tapped / summoning-sick are one class, and only its maximally RESTRICTED members
+//         are offered -- the card returns to hand identically, and the board keeping the less restricted twin reaches
+//         the other one (tap it; a sick twin does nothing the old one cannot).
+//       - OPPONENT TARGETS DROPPED (PROVISIONAL heuristic prune, USER sign-off pending; MTG_UNPRUNE=channeleropp opens
+//         it): the passive goldfish opponent's permanents (spawned creature tokens; it never casts) never attack, block
+//         or are read by anything we do, a bounced spawn ceases to exist, so "bounce theirs" changes nothing for us,
+//         and drawing (always a mode here) is never worse short of decking. NOT a proven dominance (no decline mode).
+//       - THE BOUNCE MODE RESTRICTED (USER RULINGS 2026-12-18 and 2026-12-19, item 29; MTG_UNPRUNE=channelerbounce
+//         restores every target, and then the two folds above apply): "we should only be testing the draw and bird
+//         options", amended to the one bounce line that can pay: an OWN permanent with a leaves-the-battlefield payoff
+//         (Thragtusk) whose recast the available mana pays now -- DecisionProvider::EtbChooseOneBounceAdmits. The
+//         attack-first timing ("attack -> bounce -> replay") is the post-combat pin on the Channeler cast (TurnSolver,
+//         EtbChooseOnePostCombatPin). Human play still offers all three modes over every legal target.
+//     Options are ordered by DecisionProvider::EtbChooseOneOrder (order / restrict only; the playout's FRONT beyond the
+//     horizon: Draw, Bird, own nontoken permanents cheapest first, own tokens, opponent's).
+//   * THE SEARCHED PICK: a rank into that list, clamped (duplicate-not-whiff).
+//       - In a MAIN PHASE (a cast; Panharmonicon's extra instances): the per-instance digit of the cast-trigger tuple
+//         (CastTargetTriggerRankFor, Plan::cast_trigger_target_choice -- the Raggadragga / Brinelin / Venser-emblem
+//         machinery; AppendSubdecisionAxes' EtbChooseOneAxisWidth). A digit past the tuple's 27-bit storage is
+//         OVERFLOW: loud (stderr once + the g_etb_choose_overflow count), never a silent front.
+//       - At the END STEP (a blink's or Venser's return): an ETB ordinal of the end-step pin (EndStepEtbChoiceRank),
+//         searched by the crossing's BoundaryFan digit exactly where the blinks are.
+//   * HUMAN PLAY: the mode through the attack_mode chooser (trigger "etb"; 0 Bird / 1 bounce / 2 draw), then the bounce
+//     target through the board `target` chooser (g_play_loyalty_chooser) over the FULL legal set. Nulled in search.
+//   * RESOLUTION: the token through CreateToken (doublers, the enter cascade); the draw through TriggeredDraw; the bounce
+//     re-finds its target by m_number (CR 608.2b: gone or now a land -> nothing happens), then the shared
+//     ReturnPermanentToOwnersHand + one orphaned-Aura sweep (every caller of an instance holds no battlefield index).
+//   * Every instance of one entry CHOOSES first (mode and target, from the same pre-resolution board, CR 603.3d / 700.2a),
+//     then they resolve in order (DrainPendingEtbBounces; Flicker item 21). A record resolves whatever has happened to
+//     its source (CR 113.7a; item 22).
+// =====================================================================================================================
+constexpr int kEtbChooseDraw  = -1;
+constexpr int kEtbChooseToken = -2;
+inline std::atomic<long long> g_etb_choose_overflow{0};
+// THE ONE-AXIS-AT-A-TIME CENSUS (Flicker int#4 gap; MTG_ENDSTEP_BLINK_STATS only). AppendSubdecisionAxes fans the
+// cast-trigger tuple on BASE plans only, so a plan that is already a variant on another axis (scry, tutor, a breakpoint,
+// sac pins, ...) and casts an etb_choose_one card resolves those instances at the provider's front (digit 0) with depth
+// remaining. Counted per such enumerated plan, by the axis it is a variant on (kEtbAxisCollisionNames), and per
+// enumeration frame holding at least one. Diagnostic: nothing reads it but the census line.
+inline constexpr int kEtbAxisCollisionKinds = 12;
+inline constexpr const char* kEtbAxisCollisionNames[kEtbAxisCollisionKinds] = {
+    "landfall", "scry", "bp", "etbdig", "lackey", "ponder", "putback", "looktake", "tutor", "discard", "etbcounter",
+    "sac_pins" };
+inline std::atomic<long long> g_etb_axis_collision[kEtbAxisCollisionKinds] = {};
+inline std::atomic<long long> g_etb_axis_collision_frames{0};
+inline void EtbChooseOverflowWarn(const GameState& s, const char* what)
+{
+    g_etb_choose_overflow.fetch_add(1, std::memory_order_relaxed);
+    static std::atomic<bool> warned{false};
+    if (!warned.exchange(true))
+    {
+        std::fprintf(stderr, "[etb-choose] WARNING: %s (seed=%llu T%d) -- an instance past the pin's reach takes its "
+                     "front; widen the storage\n", what, static_cast<unsigned long long>(s.game_seed), s.turn_number);
+    }
+}
+inline bool EtbChooseBounceLegal(const GameState& s, int controller, int src_number, const Permanent& q)
+{
+    if (q.card.IsLand() || q.card.m_number == src_number) { return false; }
+    return SpellCanTargetPermanent(s, controller, q) && !DoomedEntrant(q, s);
+}
+// The option list (see the header). `fold`: the search folds above (false = every legal option, human play).
+inline void EtbChooseOneOptions(const GameState& s, int controller, int src_number, const CardDefinition& src,
+                                bool fold, std::vector<int>& opts)
+{
+    const CardParams& p = src.params;
+    opts.clear();
+    if (p.etb_choose_draw > 0) { opts.push_back(kEtbChooseDraw); }
+    if (p.etb_choose_token_power > 0 || p.etb_choose_token_toughness > 0) { opts.push_back(kEtbChooseToken); }
+    // USER rulings 2026-12-18 / 2026-12-19 (item 29): the search's bounce targets are the provider's restriction
+    // (DecisionProvider::EtbChooseOneBounceAdmits: an own LTB-payoff permanent recastable now); never empties a list
+    // that has a mode.
+    if (p.etb_choose_bounce_other_nonland)
+    {
+        const bool drop_opp = fold && !opts.empty() && !DecisionUnpruned(UnprunedGate::ChannelerOpp);
+        const DecisionProvider* bounce_prov = (fold && !opts.empty()) ? &ResolveProvider(s) : nullptr;
+        std::vector<int> linked;
+        bool linked_ready = false;   // LandfallTargetLinks only once a target is admitted (most instances admit none)
+        struct Member { int idx; std::uint64_t key; bool keyed; int bits; };
+        std::vector<Member> mem;
+        for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+        {
+            const Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
+            if (!EtbChooseBounceLegal(s, controller, src_number, q)) { continue; }
+            if (drop_opp && q.controller_index != controller && !bounce_prov->EtbChooseOneBounceAdmits(s, controller, q))
+            { continue; }   // (the provider admits an opponent creature only for the free-turn LOCK carve-out)
+            if (bounce_prov != nullptr && !bounce_prov->EtbChooseOneBounceAdmits(s, controller, q)) { continue; }
+            Member m{ i, 0, false, VenserRestrictBits(q) };
+            if (fold && !linked_ready) { LandfallTargetLinks(s, linked); linked_ready = true; }
+            if (fold && VenserBlinkClassKey(s, q, linked, m.key))
+            { m.key ^= 0xC7A6E7ull * (static_cast<std::uint64_t>(q.controller_index) + 1); m.keyed = true; }
+            mem.push_back(m);
+        }
+        // THE FIXED OPTION KEY (Flicker int#4c; the search only): name, identity class (an unkeyed singleton by its
+        // object number), restriction bits DESCENDING, battlefield order -- then the provider's stable (tier, MV) sort
+        // on top. Each option's key is fixed for the whole drain and a restricted twin a bounce reveals sorts after
+        // the bounced object, which is what makes the same-entry order fold (EtbChooseOneDigitLayout, TurnSolver)
+        // complete. The name leads so the order never depends on a platform string hash between different cards.
+        if (fold)
+        {
+            std::stable_sort(mem.begin(), mem.end(), [&s](const Member& a, const Member& b)
+            {
+                const Card& ca = s.battlefield[static_cast<std::size_t>(a.idx)].card;
+                const Card& cb = s.battlefield[static_cast<std::size_t>(b.idx)].card;
+                const int nc = ca.m_name.str().compare(cb.m_name.str());
+                if (nc != 0) { return nc < 0; }
+                if (a.keyed != b.keyed) { return a.keyed; }
+                const std::uint64_t ka = a.keyed ? a.key : static_cast<std::uint64_t>(ca.m_number);
+                const std::uint64_t kb = b.keyed ? b.key : static_cast<std::uint64_t>(cb.m_number);
+                if (ka != kb) { return ka < kb; }
+                if (a.bits != b.bits) { return a.bits > b.bits; }
+                return a.idx < b.idx;
+            });
+        }
+        std::vector<std::pair<std::uint64_t, int>> seen;   // (class key, restrict bits) already offered
+        for (std::size_t a = 0; a < mem.size(); ++a)
+        {
+            const Member& m = mem[a];
+            if (m.keyed)
+            {
+                bool skip = false;
+                for (std::size_t b = 0; b < mem.size() && !skip; ++b)   // strictly dominated by a more restricted twin
+                {
+                    if (b == a || !mem[b].keyed || mem[b].key != m.key) { continue; }
+                    if ((mem[b].bits & m.bits) == m.bits && mem[b].bits != m.bits) { skip = true; }
+                }
+                for (const auto& sk : seen) { if (sk.first == m.key && sk.second == m.bits) { skip = true; break; } }
+                if (skip) { continue; }
+                seen.emplace_back(m.key, m.bits);
+            }
+            opts.push_back(s.battlefield[static_cast<std::size_t>(m.idx)].card.m_number);
+        }
+    }
+    if (opts.size() > 1)
+    {
+        std::vector<int> ordered = opts;
+        ResolveProvider(s).EtbChooseOneOrder(s, controller, src, ordered);
+        bool subset = !ordered.empty();
+        for (int o : ordered) { if (std::find(opts.begin(), opts.end(), o) == opts.end()) { subset = false; break; } }
+        if (subset) { opts.swap(ordered); }   // a provider may reorder / restrict, never add
+    }
+    // THE DRAW-TWIN FOLD (USER 2026-12-19: "In theory if done after the attack phase flickering Aether Channeler to draw
+    // is the same kind of thing."; MTG_UNPRUNE=blinkfungible restores it): an END-STEP blink of this entrant whose
+    // trigger also offered a draw wall of the same count (PerformEndStepBlinks sets draw_twin) reaches, with the draw
+    // mode, exactly the state blinking the wall reaches -- both stay on the battlefield and the hand gains the same
+    // card -- so the draw mode is dropped here and the trigger's wall option carries that line. One instance only.
+    // Perf 7 (MTG_FLICKER_CHANNELER_DRAW_FOLD, DEFAULT ON): also a Venser +2 return marked EndStepReturn::draw_twin,
+    // and under a creature-ETB doubler only the LAST instance of the entry, and only when every earlier instance drew
+    // (the all-draw combination is the wall's outcome; draw+Bird and Bird+Bird are not dropped).
+    if (fold && t_endstep_choice_ctx != nullptr && opts.size() > 1)
+    {
+        const EndStepChoiceCtx& c = *t_endstep_choice_ctx;
+        bool drop = false;
+        if (!ChannelerDrawFoldOn()) { drop = c.draw_twin == src_number; }
+        else if (c.IsDrawTwin(src_number))
+        {
+            const int earlier_draws = c.twin_src == src_number ? c.twin_draws : 0;
+            drop = c.cur_instance >= c.cur_instances - 1 && earlier_draws >= c.cur_instances - 1;
+        }
+        // THE INSTANCE ORDER FOLD (perf 7, same flag; an IDENTITY): under a creature-ETB doubler the entry's instances
+        // resolve one after another, and "Bird, then draw" reaches exactly the state "draw, then Bird" does (the token
+        // and the card are independent; nothing of ours reads either in between), so after a Bird instance the draw
+        // mode is not offered again -- the draw-first order carries that multiset. Bounce picks are not folded.
+        if (!drop && ChannelerDrawFoldOn() && c.cur_instance > 0 && c.twin_src == src_number && c.prev_pick == kEtbChooseToken)
+        { drop = true; }
+        if (drop)
+        {
+            const auto it = std::find(opts.begin(), opts.end(), kEtbChooseDraw);
+            if (it != opts.end()) { opts.erase(it); }
+        }
+    }
+    // THE BIRD CLOCK RESTRICTION (Flicker perf 8, USER-approved; DecisionProvider::EtbChooseTokenAdmits, which quotes
+    // the rulings): at an END-STEP entry the Bird mode is offered only when the Birds this step could still make move
+    // the turn the opponent dies on the visible board. Never empties the list (a mandatory "choose one").
+    if (fold && t_endstep_choice_ctx != nullptr && opts.size() > 1)
+    {
+        const auto it = std::find(opts.begin(), opts.end(), kEtbChooseToken);
+        if (it != opts.end())
+        {
+            const EndStepChoiceCtx& c = *t_endstep_choice_ctx;
+            const int later = std::max(0, c.blink_ordinals - c.cur_ordinal - 1);
+            const int inst = std::max(1, c.cur_instances);
+            const int birds = std::max(1, inst - c.cur_instance) + later * inst;
+            if (!ResolveProvider(s).EtbChooseTokenAdmits(s, controller, src, birds, later)) { opts.erase(it); }
+        }
+    }
+}
+// CHOOSE (CR 603.3d / 700.2a): the mode -- and for the bounce mode its target -- of ONE instance, made when the instance
+// is put on the stack. Returns the pick (kEtbChooseDraw, kEtbChooseToken or a target's m_number), or 0 when the trigger
+// has no option. DrainPendingEtbBounces chooses for EVERY instance of an entry before any of them resolves (Flicker
+// item 21, USER 2026-12-20), so all instances see the same pre-resolution board and a human is asked all instances'
+// choices up front; ResolveEtbChooseOnePick then resolves them in order.
+inline int ChooseEtbChooseOneInstance(GameState& state, int controller, int src_number, const CardDefinition& src)
+{
+    const CardParams& p = src.params;
+    const std::string name = src.card.m_name.str();
+    const bool human = g_play_attack_mode_chooser != nullptr && !g_tap_speculating;
+    std::vector<int> opts;
+    if (t_endstep_choice_ctx != nullptr && t_endstep_choice_ctx->cur_instance == 0)
+    {   // a new entry
+        t_endstep_choice_ctx->twin_src = src_number;
+        t_endstep_choice_ctx->twin_draws = 0;
+        t_endstep_choice_ctx->prev_pick = 0;
+    }
+    EtbChooseOneOptions(state, controller, src_number, src, /*fold=*/!human, opts);
+    if (opts.empty()) { return 0; }
+    int rank = 0;
+    if (t_endstep_choice_ctx != nullptr)
+    { rank = EndStepEtbChoiceRank(state, static_cast<int>(opts.size())); }
+    else
+    {
+        const std::int64_t k = CastTriggerTargetPinFor(state);
+        const int j = static_cast<std::uint8_t>(state.cast_target_trigger_ordinal
+                                                - static_cast<std::uint8_t>(g_cast_trigger_target_pin_base));
+        rank = CastTargetTriggerRankFor(state);
+        state.cast_target_trigger_ordinal = static_cast<std::uint8_t>(state.cast_target_trigger_ordinal + 1);
+        if (k > 0 && opts.size() > 1 && CttTupleDigitOrPast(k, j) < 0)
+        { EtbChooseOverflowWarn(state, "main-phase instance past the cast-trigger tuple's storage"); }
+    }
+    int pick = opts[static_cast<std::size_t>(std::min<int>(std::max(0, rank), static_cast<int>(opts.size()) - 1))];
+    struct PrevPick { int& pick; ~PrevPick() { if (t_endstep_choice_ctx != nullptr) { t_endstep_choice_ctx->prev_pick = pick; } } }
+        prev_pick_note{ pick };   // the instance order fold's record (every exit below)
+    if (human)
+    {
+        // HUMAN PLAY: the mode (attack_mode, trigger "etb": 0 Bird / 1 bounce / 2 draw), then the bounce target over the
+        // full legal set. The default is the engine's option.
+        const bool has_bounce = std::any_of(opts.begin(), opts.end(), [](int o) { return o > 0; });
+        const int mode_now = pick == kEtbChooseToken ? 0 : pick == kEtbChooseDraw ? 2 : 1;
+        if (g_play_event_sink) { EmitPlayEvent(state.turn_number, "trigger", name + " enters: choose one"); }
+        int m = (*g_play_attack_mode_chooser)(state, controller, name, mode_now);
+        if (m == 0 && !(p.etb_choose_token_power > 0 || p.etb_choose_token_toughness > 0)) { m = mode_now; }
+        if (m == 1 && !has_bounce) { m = mode_now; }
+        if (m == 2 && p.etb_choose_draw <= 0) { m = mode_now; }
+        if (m == 0) { pick = kEtbChooseToken; }
+        else if (m == 2) { pick = kEtbChooseDraw; }
+        else if (m == 1)
+        {
+            std::vector<int> legal;
+            int heur = 0;
+            for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+            {
+                const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+                if (!EtbChooseBounceLegal(state, controller, src_number, q)) { continue; }
+                if (q.card.m_number == pick) { heur = static_cast<int>(legal.size()); }
+                legal.push_back(i);
+            }
+            int c = heur;
+            if (g_play_loyalty_chooser != nullptr && legal.size() > 1)
+            {
+                c = (*g_play_loyalty_chooser)(state, controller, name, "returned to its owner's hand by " + name,
+                                              legal, heur);
+                if (c < 0 || c >= static_cast<int>(legal.size())) { c = heur; }
+            }
+            pick = state.battlefield[static_cast<std::size_t>(legal[static_cast<std::size_t>(c)])].card.m_number;
+        }
+    }
+    if (pick == kEtbChooseDraw && t_endstep_choice_ctx != nullptr && t_endstep_choice_ctx->twin_src == src_number)
+    { ++t_endstep_choice_ctx->twin_draws; }   // the draw-twin fold's all-draw tracking (EtbChooseOneOptions)
+    return pick;
+}
+// RESOLVE one instance's pick (see ChooseEtbChooseOneInstance). The bounce re-finds its target (CR 608.2b: gone, or
+// now a land -> nothing happens), so an instance whose target an earlier instance already moved does nothing.
+inline void ResolveEtbChooseOnePick(GameState& state, int controller, const CardDefinition& src, int pick)
+{
+    const CardParams& p = src.params;
+    const std::string name = src.card.m_name.str();
+    if (pick == 0) { return; }
+    if (pick == kEtbChooseDraw)
+    {
+        if (g_play_event_sink && !g_tap_speculating)
+        { EmitPlayEvent(state.turn_number, "etb_mode", name + " -- chose: draw " + std::to_string(p.etb_choose_draw)); }
+        TriggeredDraw(state, controller, p.etb_choose_draw, /*sink_skips_speculation=*/true);
+        return;
+    }
+    if (pick == kEtbChooseToken)
+    {
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            std::string kind;
+            for (const std::string& st : p.etb_choose_token_subtypes) { kind += (kind.empty() ? "" : " ") + st; }
+            EmitPlayEvent(state.turn_number, "etb_mode", name + " -- chose: create a "
+                          + std::to_string(p.etb_choose_token_power) + "/" + std::to_string(p.etb_choose_token_toughness)
+                          + " " + kind + " token");
+        }
+        CreateToken(state, controller, p.etb_choose_token_power, p.etb_choose_token_toughness,
+                    p.etb_choose_token_subtypes, p.etb_choose_token_color, p.etb_choose_token_keywords);
+        return;
+    }
+    int bi = -1;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == pick) { bi = i; break; } }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "etb_mode", name + " -- chose: return "
+                      + (bi >= 0 ? state.battlefield[static_cast<std::size_t>(bi)].card.m_name.str() : std::string("its target"))
+                      + " to its owner's hand");
+    }
+    if (bi < 0 || state.battlefield[static_cast<std::size_t>(bi)].card.IsLand()) { return; }   // CR 608.2b
+    if (ReturnPermanentToOwnersHand(state, bi, name)) { SweepOrphanedAuras(state); }
+}
+// Ashen Rider's enter and dies exile triggers share the state queue. Their legal target set is snapshotted
+// when put on the stack. Every record resolves independently of its source (CR 113.7a).
 inline void FireExileTargetPermanentTrigger(GameState& state, int controller, const CardDefinition& src, bool dies,
                                             const std::vector<int>* legal_numbers = nullptr);
+// Brinelin's ENTER bounce (Sea Creatures I4) and Aether Channeler's modal enter trigger, drained AFTER the legend rule at
+// each world's post-resolution point (executor: EffectHandler::Resolve's tail; rollout: apply_one right after its
+// EnforceLegendRule; both turn-start safety nets; the end-step returns).
+// EVERY RECORD RESOLVES (Flicker items 5 and 22, USER 2026-12-20). The records are this state's own pending triggers
+// (GameState::pending_etb_bounces, carried by every copy), and a trigger resolves whatever has happened to its source
+// since it triggered (CR 113.7a: last-known information) -- the source may have gone to hand, exile, the library or the
+// graveyard (the legend rule's loser included), or left mid-drain (an Aether Channeler bouncing a second Channeler that
+// entered with it). Each instance needs only its record (the definition, the controller, and the source's number for
+// "another"). There is no liveness test and no de-duplication any more: both existed only because the records used to
+// sit in ONE thread-local queue shared by every state on the thread, where a discarded projection's record could reach
+// another state's drain (a phantom trigger when its source happened to be live there) and a nested search's drain could
+// consume the outer state's records.
+// CHANNELER: CHOICES AT STACK TIME (item 21; CR 603.3d / 700.2a). Every instance of one entry (its consecutive records:
+// same source, instances 0..n-1) chooses its mode and target first, all from the same pre-resolution board, in instance
+// order (each consumes its own pin digit / asks the human in turn); then the instances resolve in that order, a bounce
+// re-checking its target (CR 608.2b).
+// MTG_ETB_DRAIN_STATS=1 (DIAGNOSTIC, default off, counters only): at exit, the drained records, how many had their
+// source off the battlefield and out of its controller's graveyard when the drain started (the records the old liveness
+// test dropped), the Channeler entries with more than one instance, and any (source, instance) seen twice in one drain.
+struct EtbDrainStats
+{
+    std::atomic<long long> n[5] = {};   // drains, records, source gone at drain start, multi-instance groups, repeats
+    ~EtbDrainStats()
+    {
+        if (n[0].load() == 0) { return; }
+        std::fprintf(stderr, "[etb-drain] drains=%lld records=%lld source_gone=%lld groups_gt1=%lld repeats=%lld\n",
+                     n[0].load(), n[1].load(), n[2].load(), n[3].load(), n[4].load());
+    }
+};
+inline EtbDrainStats g_etb_drain_stats;
 inline void DrainPendingEtbBounces(GameState& state)
 {
-    if (g_pending_etb_bounces.empty()) { return; }
+    if (state.pending_etb_bounces.empty()) { return; }
+    static const bool s_stats = EnvOn("MTG_ETB_DRAIN_STATS");
+    std::vector<PendingEtbBounce> pend;
+    pend.swap(state.pending_etb_bounces);   // a nested entry queues its triggers for the next drain
+    if (s_stats)
     {
-        std::vector<PendingEtbBounce> pend;
-        pend.swap(g_pending_etb_bounces);
-        std::vector<std::pair<int, int>> done;   // (src_number, kind)
-        for (const PendingEtbBounce& b : pend)
+        ++g_etb_drain_stats.n[0];
+        for (std::size_t i = 0; i < pend.size(); ++i)
         {
-            if (b.src == nullptr
-                || std::find(done.begin(), done.end(), std::make_pair(b.src_number, b.kind)) != done.end()) { continue; }
+            const PendingEtbBounce& b = pend[i];
+            ++g_etb_drain_stats.n[1];
             bool live = false;
-            for (const Permanent& q : state.battlefield) { if (q.card.m_number == b.src_number) { live = true; break; } }
-            for (std::size_t pl = 0; !live && pl < state.players.size(); ++pl)
-            {
-                if (b.kind == kPendingEtbBounce && static_cast<int>(pl) != b.controller) { continue; }
-                for (const Card& c : state.players[pl].graveyard) { if (c.m_number == b.src_number) { live = true; break; } }
-            }
-            if (!live && b.kind != kPendingEtbBounce)
-            { for (const Card& c : state.exile) { if (c.m_number == b.src_number) { live = true; break; } } }
-            if (!live) { continue; }
-            done.emplace_back(b.src_number, b.kind);
+            for (const Permanent& q : state.battlefield)
+            { if (q.card.m_number == b.src_number) { live = true; break; } }
+            if (!live && b.controller >= 0 && b.controller < static_cast<int>(state.players.size()))
+            { for (const Card& c : state.players[static_cast<std::size_t>(b.controller)].graveyard)
+              { if (c.m_number == b.src_number) { live = true; break; } } }
+            if (!live) { ++g_etb_drain_stats.n[2]; }
+            for (std::size_t j = 0; j < i; ++j)
+            { if (pend[j].src_number == b.src_number && pend[j].kind == b.kind && pend[j].instance == b.instance)
+              { ++g_etb_drain_stats.n[4]; break; } }
+        }
+    }
+    for (std::size_t i = 0; i < pend.size(); ++i)
+    {
+        const PendingEtbBounce& b = pend[i];
+        if (b.src == nullptr) { continue; }
+        if (!b.choose_one)
+        {
             if (b.kind == kPendingEtbBounce) { FireBounceTriggerInstance(state, b.controller, *b.src, "enters"); }
             else
-            {
-                FireExileTargetPermanentTrigger(state, b.controller, *b.src, b.kind == kPendingDiesExile,
-                                                b.snapshot ? &b.legal : nullptr);
-            }
+            { FireExileTargetPermanentTrigger(state, b.controller, *b.src, b.kind == kPendingDiesExile,
+                                              b.snapshot ? &b.legal : nullptr); }
+            continue;
         }
+        std::vector<std::size_t> grp{i};
+        while (i + 1 < pend.size() && pend[i + 1].src != nullptr && pend[i + 1].choose_one
+               && pend[i + 1].src_number == b.src_number && pend[i + 1].instance == pend[grp.back()].instance + 1)
+        { grp.push_back(++i); }
+        if (s_stats && grp.size() > 1) { ++g_etb_drain_stats.n[3]; }
+        std::vector<int> picks;
+        picks.reserve(grp.size());
+        for (std::size_t g : grp)
+        {
+            const PendingEtbBounce& r = pend[g];
+            if (t_endstep_choice_ctx != nullptr)
+            { t_endstep_choice_ctx->cur_instance = r.instance; t_endstep_choice_ctx->cur_instances = r.instances; }
+            picks.push_back(ChooseEtbChooseOneInstance(state, r.controller, r.src_number, *r.src));
+        }
+        for (std::size_t k = 0; k < grp.size(); ++k)
+        { ResolveEtbChooseOnePick(state, pend[grp[k]].controller, *pend[grp[k]].src, picks[k]); }
     }
 }
 
@@ -72265,6 +76916,10 @@ inline bool FreeCastHasLegalTargets(const GameState& s, int controller, const Ca
     }
     // Needle Drop: "any target that was dealt damage this turn" -- some such target must exist.
     if (pp.target_dealt_damage_this_turn) { return DamagedThisTurnTargetExists(s, controller); }
+    // Last Stand's "target creature" (either side; CR 601.2c): no creature on the battlefield, no cast -- Bring to
+    // Light's free cast leaves it exiled. ANY legal creature counts (the human rule of PerLandTypeCastLegal): the cast's
+    // own pin is checked by the cast itself (apply_one / CastSpellFromHand). Only Last Stand carries the clause.
+    if (PerLandTypeNeedsCreatureTarget(pp)) { return PerLandTypeCastLegal(s, controller, pp, 0, /*human=*/true); }
     switch (pp.targeting)
     {
         case Targeting::Creature:
@@ -72287,6 +76942,139 @@ inline bool FreeCastHasLegalTargets(const GameState& s, int controller, const Ca
         default:
             return true;
     }
+}
+
+// ==== BRING TO LIGHT: CONVERGE + THE EXILE-AND-MAY-CAST TUTOR (Last Stand group C, 2026-12-24) ==================
+//
+// CONVERGE = the number of colours of mana spent to cast the spell. Paying a generic pip with coloured mana is always
+// legal, so "spend W, B and R on Bring to Light's {3}" is exactly the payment of the SPECIALISED bill {W}{U}{B}{R}{G}.
+// The colour spend is a SEARCHED cast-time choice carried as a colour MASK in Action::chosen_x (the Tooth and Nail
+// mode-in-chosen_x precedent; bits WUBRG = 1,2,4,8,16): each masked colour the bill does not already demand becomes
+// one pip of that colour in place of one generic (ApplyConvergeMask). The ordinary payer then realises the choice, and
+// every bill re-derivation site applies the same mask (lockstep). StackEntry::converge / apply_one's local = the
+// colours of the paid bill (ConvergeOfBill), 0 when the spell was cast without paying (ruling 2015-08-25).
+// [Lower bound in human play: a smaller mask's leftover generic may happen to be paid with a further colour; the
+// person picks the mask explicitly, so the declared spend is theirs.]
+inline int ManaCostColourMask(const ManaCost& c)
+{
+    return (c.white > 0 ? 1 : 0) | (c.blue > 0 ? 2 : 0) | (c.black > 0 ? 4 : 0) | (c.red > 0 ? 8 : 0)
+         | (c.green > 0 ? 16 : 0);
+}
+inline int ColourMaskCount(int m)
+{
+    int n = 0;
+    for (int b = 0; b < 5; ++b) { n += (m >> b) & 1; }
+    return n;
+}
+inline int ConvergeOfBill(const ManaCost& c) { return ColourMaskCount(ManaCostColourMask(c)); }
+// Specialise `bill` by the cast's mask (a no-op for every card without tutor_max_mv_is_converge, and for mask 0). A bit
+// the bill already demands, or one with no generic left to replace, is skipped (the enumeration emits only masks that
+// fit; a recompute site whose reductions removed generic simply records the lower converge).
+// ESCALATE (Collective Defiance; Recursion I3): escalate_cost once per chosen mode beyond the first (the mode mask is the
+// cast's chosen_x). A no-op for every other card. Additional costs do not change mana value.
+inline void ApplyEscalate(ManaCost& bill, const CardParams& p, int mask)
+{
+    if (!p.collective_defiance_modal || !p.escalate_cost || mask <= 0) { return; }
+    int n = 0;
+    for (int b = 0; b < 3; ++b) { n += (mask >> b) & 1; }
+    for (int k = 1; k < n; ++k)
+    {
+        const ManaCost& e = *p.escalate_cost;
+        bill.generic += e.generic; bill.white += e.white; bill.blue += e.blue; bill.black += e.black;
+        bill.red += e.red; bill.green += e.green; bill.colorless += e.colorless;
+    }
+}
+inline void ApplyConvergeMask(ManaCost& bill, const CardParams& p, int mask)
+{
+    if (!p.tutor_max_mv_is_converge || mask <= 0) { return; }
+    int* const pip[5] = { &bill.white, &bill.blue, &bill.black, &bill.red, &bill.green };
+    const int have = ManaCostColourMask(bill);
+    for (int b = 0; b < 5; ++b)
+    {
+        if ((mask & (1 << b)) == 0 || (have & (1 << b)) != 0 || bill.generic <= 0) { continue; }
+        ++*pip[b];
+        --bill.generic;
+    }
+}
+// Every legal mask of exactly `k` extra colours for `bill` (subsets of the colours it does not demand, k <= its
+// generic), ascending. k = 0 -> { 0 }.
+inline std::vector<int> ConvergeMasksOfSize(const ManaCost& bill, int k)
+{
+    std::vector<int> out;
+    const int avail = ~ManaCostColourMask(bill) & 31;
+    if (k < 0 || k > bill.generic || k > ColourMaskCount(avail)) { return out; }
+    for (int m = 0; m < 32; ++m) { if ((m & ~avail) == 0 && ColourMaskCount(m) == k) { out.push_back(m); } }
+    return out;
+}
+// The largest converge `bill` can reach (its own colours + min(generic, absent colours)).
+inline int MaxConvergeOfBill(const ManaCost& bill)
+{
+    const int have = ManaCostColourMask(bill);
+    return ColourMaskCount(have) + std::min(bill.generic, 5 - ColourMaskCount(have));
+}
+// "WBR"-style label of a mask (the viewer / plan summary).
+inline std::string ConvergeMaskLabel(int mask)
+{
+    static const char kC[5] = { 'W', 'U', 'B', 'R', 'G' };
+    std::string s;
+    for (int b = 0; b < 5; ++b) { if (mask & (1 << b)) { s += kC[b]; } }
+    return s;
+}
+
+// THE SEARCHED PIN of a Bring to Light cast (Action::tutor_target; #BL in both plan keys). Everything the resolution
+// decides is pinned here or on the cast's other fields, never the provider's front inside the search window:
+//   ""                      unpinned: the provider's front, take per TakeFreeCast (beyond the horizon; human play asks)
+//   kTutorDeclineTarget     fail to find (CR 701.19b): the library is shuffled, nothing exiled
+//   "<found>"               find <found>, exile it, CAST it (nested choices: the inner pin below is empty)
+//   "<found>|-"             find <found>, exile it, DECLINE the cast (it stays exiled)
+//   "<found>|<inner>"       find and cast, the free spell's own tutor_target = <inner> (Grim Tutor / Glittering Wish's
+//                           searched pick, Global Ruin's keep set, a nested Bring to Light's own pin)
+// The free spell's creature target rides Action::enchant_target (Last Stand: > 0 one of our creatures, 0 the opponent
+// creature) and its target player Action::player_target (Mind Sludge: 1 the opponent, 0 us) -- Bring to Light has
+// neither target of its own. A land search inside the free spell consumes the plan's land-search pin stream.
+struct ConvergeTutorPin
+{
+    bool        pinned  = false;   // a searched pin (anything but "")
+    bool        fail    = false;   // kTutorDeclineTarget
+    bool        decline = false;   // "<found>|-"
+    std::string found;
+    std::string inner;
+};
+inline ConvergeTutorPin DecodeConvergeTutorPin(const std::string& t)
+{
+    ConvergeTutorPin p;
+    if (t.empty()) { return p; }
+    p.pinned = true;
+    if (t == kTutorDeclineTarget) { p.fail = true; return p; }
+    const std::size_t bar = t.find('|');
+    if (bar == std::string::npos) { p.found = t; return p; }
+    p.found = t.substr(0, bar);
+    const std::string rest = t.substr(bar + 1);
+    if (rest == "-") { p.decline = true; } else { p.inner = rest; }
+    return p;
+}
+inline std::string EncodeConvergeTutorPin(const std::string& found, bool decline, const std::string& inner)
+{
+    if (decline) { return found + "|-"; }
+    return inner.empty() ? found : found + "|" + inner;
+}
+// The definition a Bring to Light pin will FIND (nullptr: unpinned, fail to find, or an unknown name) -- the host
+// predicates (the put-back fan's DiscardSetHost, the land-search pin counter) look through the cast at it.
+inline const CardDefinition* ConvergeTutorFoundDef(const CardParams& p, const std::string& tutor_target)
+{
+    if (!p.tutor_exile_may_cast_free) { return nullptr; }
+    const ConvergeTutorPin pin = DecodeConvergeTutorPin(tutor_target);
+    if (!pin.pinned || pin.fail || pin.decline || pin.found.empty()) { return nullptr; }
+    return CardDatabase::Instance().Lookup(pin.found);
+}
+// Can Bring to Light CAST this found card (it is in exile, "without paying its mana cost", timing ignored)? A land
+// cannot be cast at all (Dryad Arbor stays exiled); a spell needs its required targets (FreeCastHasLegalTargets: Last
+// Stand needs a creature, CR 601.2c); the Irencrag budget forbids any cast.
+inline bool ConvergeTutorFoundCastable(const GameState& s, int controller, const CardDefinition& fd)
+{
+    if (fd.card.IsLand()) { return false; }
+    if (s.casts_remaining_this_turn == 0) { return false; }
+    return FreeCastHasLegalTargets(s, controller, fd);
 }
 
 // ==== UNPREDICTABLE CYCLONE + CURATOR OF MYSTERIES (phase 3 of the Cyclone onboarding, 2026-10-27) ========
@@ -72979,6 +77767,7 @@ inline std::string RemovalSelfTargetFoldKey(const GameState& s, const Permanent&
     if (p.chosen_card_type_p1 != 0) { k += "|ct"; add(p.chosen_card_type_p1); }   // Serra's Emissary's type (gated)
     if (p.temp_vigilance) { k += "|vig"; }   // End-Raze Forerunners' until-EOT vigilance (gated)
     if (p.temp_attack_despite_defender) { k += "|adf"; }   // Assault Formation's until-EOT grant (gated)
+    if (p.temp_lost_defender) { k += "|lsd"; }   // Grozoth's {4} self-unlock (gated)
     add(p.damage); add(p.temp_power_bonus); add(p.temp_tough_bonus); add(0);
     if (p.delayed_death_head != 0) { k += "|death:" + delayeddeath::Key(s, p.delayed_death_head); }
     add(p.charge_counters); add(p.verse_counters); add(p.lore_counters); add(p.storage_counters);
@@ -73104,7 +77893,25 @@ inline void ResolveCreatureRemovalAt(GameState& state, int bi, const CardDefinit
     {
         std::vector<DestroyedTogether> gone;
         std::vector<Permanent> unearth_left;
-        DestroyRemoveTogether(state, { target.card.m_number }, def.card.m_name.str(), gone, unearth_left);
+        // Maelstrom Pulse (destroy_same_name_too): "and all other permanents with the same name as that permanent" --
+        // every OTHER battlefield permanent sharing the (still legal) target's name, either side, any type, untargeted
+        // (hexproof / shroud do not save it), leaves in the SAME event; an indestructible one (the target included)
+        // stays while the rest still die (DestroyRemoveTogether skips it individually).
+        std::vector<int> numbers{ target.card.m_number };
+        if (def.params.destroy_same_name_too)
+        {
+            const InternedName nm = target.card.m_name;
+            const int tnum = target.card.m_number;
+            for (const Permanent& q : state.battlefield)
+            { if (q.card.m_number != tnum && q.card.m_name == nm) { numbers.push_back(q.card.m_number); } }
+            if (g_play_event_sink && !g_tap_speculating && numbers.size() > 1)
+            {
+                EmitPlayEvent(state.turn_number, "removal",
+                              def.card.m_name.str() + ": destroys every permanent named " + nm.str()
+                              + " (" + std::to_string(numbers.size()) + ")");
+            }
+        }
+        DestroyRemoveTogether(state, numbers, def.card.m_name.str(), gone, unearth_left);
         DestroyFireTogether(state, caster, gone, unearth_left);
         return;
     }
@@ -73121,7 +77928,7 @@ inline void ResolveCreatureRemovalAt(GameState& state, int bi, const CardDefinit
     if (def.params.damage > 0 || unearth_exile) { state.exile.push_back(RevealedCard(target.card)); }   // exile
     else { CardOwnersGraveyard(state, target.card, static_cast<std::size_t>(target.owner_index)).push_back(RevealedCard(target.card)); }
     state.battlefield.erase(state.battlefield.begin() + bi);
-    if (def.params.damage > 0 || unearth_exile) { ResolveAthreosExile(state, leaving); }
+    if (def.params.damage > 0 || unearth_exile) { ResolveAthreosExile(state, leaving); NoteCreatureExiledFromBattlefield(state, leaving); }
     RefreshDevotionCreatures(state);   // an own white permanent leaving lowers devotion (Heliod)
     RefreshTypeStatics(state);   // Enchanted Evening / Opalescence (layer 4 / 7b; retypes only)
     for (Permanent& e : state.battlefield)
@@ -73374,7 +78181,7 @@ inline int AuraHostKeyAttackSum(const GameState& t, int controller, bool now,
         if (q.controller_index != controller) { continue; }
         if (!q.card.IsCreature() && !q.is_animated) { continue; }
         if (now) { if (!CanAttackFull(q, t.battlefield, controller)) { continue; } }
-        else if (q.card.HasKeyword(Keyword::Defender)) { continue; }
+        else if (DefenderBarsNextTurnAttack(q)) { continue; }
         if (!now && next_out != nullptr
             && std::find(next_out->begin(), next_out->end(), q.card.m_number) != next_out->end()) { continue; }
         sum += AuraHostKeyCreatureSwing(t, i, swing_memo);
@@ -73395,7 +78202,7 @@ inline int AuraHostKeyTeamDamage(GameState& t, int controller, bool now,
         if (q.controller_index != controller || q.def_absent || !q.card.IsCreature()) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
         if (d == nullptr || !d->params.attack_gather_auras) { continue; }
-        if (now ? !CanAttackFull(q, t.battlefield, controller) : q.card.HasKeyword(Keyword::Defender)) { continue; }
+        if (now ? !CanAttackFull(q, t.battlefield, controller) : DefenderBarsNextTurnAttack(q)) { continue; }
         gatherer = i;
         break;
     }

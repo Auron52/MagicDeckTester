@@ -2704,7 +2704,7 @@ function legendKeepLabel(o){
   if (Array.isArray(o.attached) && o.attached.length) bits.push('with '+o.attached.join(', '));
   return bits.join(' · ');
 }
-const SUBDECISIONS = ['attack_defender','upkeep_priority','scry','reorder','surveil','exile_reorder','bottom_order','target','vial_charge','bounce','sacrifice','legend_keep','dig','discard','dredge','divide','expressive_iteration','retrace_discard','replicate','mulligan','bottom','dragon','lightpaws','firebreathe','storage_hold','lackey_put','free_cast','demonstrate','echo','land_entry','tutor_etb','sac_tutor','revive','rummage','attach_host','flicker','champion','face_up','treasurify','jitte','choose_color','choose_creature_type','choose_abilities','creature_type','choose_card_type','attack_mode','lifegain_counters','madness','x_value','gy_return_one','eot_put'];
+const SUBDECISIONS = ['attack_defender','upkeep_priority','scry','reorder','surveil','exile_reorder','bottom_order','target','vial_charge','bounce','sacrifice','legend_keep','keep_land','dig','discard','dredge','divide','expressive_iteration','retrace_discard','replicate','mulligan','bottom','dragon','lightpaws','firebreathe','storage_hold','lackey_put','free_cast','demonstrate','echo','land_entry','tutor_etb','sac_tutor','revive','rummage','attach_host','flicker','champion','face_up','treasurify','jitte','choose_color','choose_creature_type','choose_abilities','creature_type','choose_card_type','attack_mode','lifegain_counters','madness','x_value','gy_return_one','eot_put','gy_order'];
 // The plan the engine flagged as a go-off, or null.
 //
 // TWO STRENGTHS, and the button says which (USER 2026-09-10: *"we require a much more aggressive,
@@ -2865,7 +2865,7 @@ function renderBoard() {
   const isMain = !S.over && d.type === 'main_phase';
   const dec = (!S.over && SUBDECISIONS.includes(d.type)) ? d.type : null;
   const upkeepSegment = braidUpkeepSegment(d);
-  const boardClick = dec==='target' || dec==='bounce' || dec==='sacrifice' || dec==='legend_keep' || dec==='vial_charge' || dec==='attach_host' || dec==='flicker' || dec==='champion' || dec==='face_up' || dec==='treasurify';
+  const boardClick = dec==='target' || dec==='bounce' || dec==='sacrifice' || dec==='legend_keep' || dec==='keep_land' || dec==='vial_charge' || dec==='attach_host' || dec==='flicker' || dec==='champion' || dec==='face_up' || dec==='treasurify';
   if (boardClick && S._selFor !== d.decision_index) initBoardSel(d);
   // HAND-CLICK decisions -- the hand's answer to boardClick. The objects being chosen among are
   // cards sitting in YOUR HAND, so they are picked by clicking them where they already are, not in a
@@ -3068,11 +3068,15 @@ function renderBoard() {
   //     shown beside the Graveyard (below). Playable staged SPELLS stay in the Hand (purple ▸T badge).
   const exThumb = c => {
     const susp = c.reason==='suspend';
+    // Venser, the Sojourner's +2 (reason venser_return): exiled now, back at the beginning of the next end step.
+    const vret = c.reason==='venser_return';
     const badge = susp
       ? `<span class="stagedbadge susp" title="suspended — arrives turn ${c.arrive_turn} (${c.time_counters} time counter${c.time_counters===1?'':'s'} left)">⌛${c.time_counters}</span>`
+      : vret
+      ? `<span class="stagedbadge susp" title="exiled by Venser, the Sojourner — returns to the battlefield at the beginning of the next end step">↺</span>`
       : `<span class="stagedbadge noplay" title="exiled by Apex of Power — a land can't be cast (spells only), so it stays in exile">⊘</span>`;
-    return `<span class="thumb staged ${c.kind==='land'?'land':'spell'} ${susp?'pending':'noplay'}" data-name="${esc(c.name)}" `+
-      `title="${esc(c.name)} — ${susp?`suspended, arrives T${c.arrive_turn}`:'exiled, not playable'}">`+
+    return `<span class="thumb staged ${c.kind==='land'?'land':'spell'} ${(susp||vret)?'pending':'noplay'}" data-name="${esc(c.name)}" `+
+      `title="${esc(c.name)} — ${susp?`suspended, arrives T${c.arrive_turn}`:vret?'exiled — returns at the beginning of the next end step':'exiled, not playable'}">`+
       `<img loading="lazy" src="${scryImg(c.name,'small')}" onerror="this.style.opacity=.15"/>`+
       badge+`<em>${esc(c.name)}</em></span>`;
   };
@@ -5059,7 +5063,7 @@ function initBoardSel(d){
     // the AI is recommending for pairing").
     const def=(d.options||[]).find(o=>o.index===d.heuristic_default);
     if (def) S.boardSel.add('m:'+def.perm_index);
-  } else if (d.type==='bounce' || d.type==='sacrifice' || d.type==='legend_keep' || d.type==='attach_host' || d.type==='flicker' || d.type==='champion' || d.type==='face_up'){
+  } else if (d.type==='bounce' || d.type==='sacrifice' || d.type==='legend_keep' || d.type==='keep_land' || d.type==='attach_host' || d.type==='flicker' || d.type==='champion' || d.type==='face_up'){
     const def=(d.options||[]).find(o=>o.index===d.heuristic_default)||(d.options||[])[0];
     if (def) S.boardSel.add('m:'+def.perm_index);
     // Multi-victim burst: seed the WHOLE cost, not one body of it -- the engine's whole default when it
@@ -5087,7 +5091,7 @@ function initHandSel(d){
 function toggleHandSel(oi){ S.handSel = (S.handSel===oi) ? null : oi; renderBoard(); }
 function legalTargetKeys(d){
   if (d.type==='target') return new Set((d.legal_targets||[]).map(tgtKey));
-  if (d.type==='bounce' || d.type==='sacrifice' || d.type==='legend_keep' || d.type==='attach_host' || d.type==='flicker' || d.type==='champion' || d.type==='face_up' || d.type==='treasurify') return new Set((d.options||[]).map(o=>'m:'+o.perm_index));
+  if (d.type==='bounce' || d.type==='sacrifice' || d.type==='legend_keep' || d.type==='keep_land' || d.type==='attach_host' || d.type==='flicker' || d.type==='champion' || d.type==='face_up' || d.type==='treasurify') return new Set((d.options||[]).map(o=>'m:'+o.perm_index));
   return new Set();
 }
 function toggleSel(d, key, max){
@@ -5170,14 +5174,14 @@ function wireDecisionBoard(d, dec){
       t.onclick=e=>{ e.stopPropagation(); toggleHandSel(+t.dataset.hpick); };
     });
   }
-  if (dec==='target' || dec==='bounce' || dec==='sacrifice' || dec==='legend_keep' || dec==='soulfire_targets' || dec==='attach_host' || dec==='flicker' || dec==='champion' || dec==='face_up' || dec==='treasurify'){
+  if (dec==='target' || dec==='bounce' || dec==='sacrifice' || dec==='legend_keep' || dec==='keep_land' || dec==='soulfire_targets' || dec==='attach_host' || dec==='flicker' || dec==='champion' || dec==='face_up' || dec==='treasurify'){
     const legal=legalTargetKeys(d);
     // A multi-victim sacrifice takes `need` bodies, not one -- and when need === the candidate count
     // every one of them dies, so the board is highlighted (they ARE the victims) but NOT clickable:
     // there is no choice to make and letting a click deselect one would only be able to produce an
     // un-confirmable state.
     const ro = dec==='sacrifice' && sacBurstForced(d);
-    const max = (dec==='bounce'||dec==='legend_keep'||dec==='attach_host'||dec==='flicker'||dec==='champion'||dec==='face_up'||dec==='treasurify')?1
+    const max = (dec==='bounce'||dec==='legend_keep'||dec==='keep_land'||dec==='attach_host'||dec==='flicker'||dec==='champion'||dec==='face_up'||dec==='treasurify')?1
               : dec==='sacrifice' ? sacBurstNeed(d)
               : (dec==='soulfire_targets'?(d.count||1):(d.max_targets||1));
     board.querySelectorAll('.thumb[data-idx]').forEach(t=>{
@@ -5266,7 +5270,7 @@ function renderDecisionPanel(d, dec){
                   && panel.dataset.decisionType===dec;
   const panelScroll=sameDecision ? panel.scrollTop : 0;
   const gridScroll=sameDecision ? [...panel.querySelectorAll('.tutgrid')].map(g=>g.scrollTop) : [];
-  const isLook = dec==='scry'||dec==='surveil'||dec==='reorder'||dec==='exile_reorder'||dec==='bottom_order';
+  const isLook = dec==='scry'||dec==='surveil'||dec==='reorder'||dec==='exile_reorder'||dec==='bottom_order'||dec==='gy_order';
   const isModal = isLook || dec==='attack_defender' || (dec==='upkeep_priority' && !braidUpkeepSegment(d)) || dec==='dig' || dec==='discard' || dec==='dredge' || dec==='expressive_iteration' || dec==='retrace_discard'
                 || dec==='replicate' || dec==='mulligan' || dec==='bottom' || dec==='land_entry' || dec==='dragon' || dec==='sac_tutor' || dec==='revive' || dec==='rummage'
                 || dec==='lightpaws' || dec==='firebreathe' || dec==='storage_hold' || dec==='jitte' || dec==='choose_color' || dec==='choose_creature_type' || dec==='choose_abilities' || dec==='creature_type' || dec==='choose_card_type'
@@ -5463,6 +5467,19 @@ function searchValueTag(d, i){
   return v==null?'':`<span class="lbl" title="the search's mean win turn after this answer">≈T${Number(v).toFixed(2)}</span>`;
 }
 function lookPanelHtml(d, dec){
+  if (dec==='gy_order') {
+    // Krovikan Horror: cards entering the graveyard at the same time are arranged by their owner (bottom first).
+    let h=`<h3>Graveyard order — ${esc(d.source||'')}</h3>`+
+          `<div class="sub">These cards go to your graveyard at the same time. Choose the next one to put in (bottom first); continue until every card is placed.</div>`+
+          `<div class="optgrid">`;
+    (d.options||[]).forEach(o=>{
+      const name=(o.top||[])[0]||o.label||'';
+      const def=o.index===d.heuristic_default;
+      h+=`<button class="optcard${def?' def':''}" data-opt="${o.index}">${cardMini(name)}`+
+         (def?`<span class="deftag">AI pick</span>`:'')+`</button>`;
+    });
+    return h+`</div>`;
+  }
   if (dec==='bottom_order') {
     let h=`<h3>Order Kaboom! reveals — ${esc(d.source||'')}</h3>`+
           `<div class="sub">Choose the next card to put on the library bottom. Continue until every revealed card is placed.</div>`+
@@ -5787,6 +5804,24 @@ function digPanelHtml(d){
   // The ORDER of one damage event's simultaneous triggers ("(reflection order)" in the source; Stuffy Doll step 9f):
   // asked only where the order can change the outcome. One tile per still-unplaced trigger (its source: a reflector,
   // or a Guilty Conscience) -- pick which resolves NEXT; asked again until one is left. Nothing has resolved yet.
+  // The ORDER of our beginning-of-end-step triggers ("(end-step trigger order)"; Flicker items 10/15, every kind since
+  // 2026-12-20: core/EndStepHuman.h): blinks, Venser's returns, self-sacrifices, unearth, delayed sacrifices / returns,
+  // Berserk, tokens, Pyrohemia, Manabond, Abiding Grace, Reaper, Sire, Reclamation -- every target already chosen.
+  // One tile per still-unplaced trigger (its label says what it does).
+  if (/\(end-step trigger order\)/.test(d.source||'')) {
+    let h=`<h3>Order the end-step triggers</h3>`;
+    h+=`<div class="sub">These triggered together at the beginning of the end step (you already chose every target). Choose which resolves <b>next</b>. A trigger whose target is gone, or left the battlefield and came back (a new object), does nothing; an "if" condition (Pyrohemia's "no creatures") is checked again as it resolves. You are asked again until the rest are interchangeable. Nothing has resolved yet.</div>`;
+    h+=`<div class="tutgrid">`;
+    (d.examined||[]).forEach(c=>{
+      const def=c.index===d.heuristic_default;
+      h+=`<span class="cardmini tdig${def?' def':''}" data-opt="${c.index}" data-name="${esc(c.name)}" title="${esc(c.label||c.name)} — resolves next">`+
+         `<img loading="lazy" src="${scryImg(c.name,'small')}" onerror="this.style.opacity=.15"/><em>${esc(c.label||c.name)}</em>`+
+         (def?`<span class="deftag">AI pick</span>`:'')+`</span>`;
+    });
+    h+=`</div><div class="pbtns" style="margin-top:10px"><span class="spacer"></span>`+
+       `<button class="ghost" data-opt="-1">Use the AI's order</button></div>`;
+    return h;
+  }
   if (/\(reflection order\)/.test(d.source||'')) {
     let h=`<h3>Order the damage triggers</h3>`;
     h+=`<div class="sub">One damage event triggered these together, and their order can change the result. Choose which resolves <b>next</b> (its whole chain resolves first; you choose its target when it resolves). You are asked again until one is left. Nothing has resolved yet.</div>`;
@@ -5851,7 +5886,9 @@ function digPanelHtml(d){
   // Destination-aware wording: the shared dig chooser serves into-hand ETB digs (Acclaimed
   // Contender) AND onto-the-battlefield puts (Skyhunter's attack dig -- a bare-name source, so it
   // arrives as role "attack_dig" -- and Turntimber "(put)").
-  const toBf = /\((attack dig|put)\)/.test(d.source||'') || d.role==='attack_dig';
+  const toBf = /\((attack dig|put|land onto the battlefield tapped)\)/.test(d.source||'') || d.role==='attack_dig';
+  // Ignis Scientia's ETB dig puts the land onto the battlefield TAPPED (core/SpellEffects.cpp PerformEtbDig).
+  const toBfTapped = /\(land onto the battlefield tapped\)/.test(d.source||'');
   // Forge Anew's ETB reuses this modal over the GRAVEYARD: only the Equipment cards are takeable and
   // the return is mandatory (the "Take nothing" button takes the AI's pick).
   const gyEquip = /\(return Equipment from graveyard\)/.test(d.source||'');
@@ -5861,7 +5898,7 @@ function digPanelHtml(d){
     ? `<div class="sub">Your graveyard — return one highlighted Equipment card to the battlefield (it enters unattached). The return is mandatory: declining takes the AI's pick.</div>`
     : mandatoryTake
     ? `<div class="sub">Choose one highlighted card to put into your hand. This choice is mandatory; the other cards go to the bottom of your library.</div>`
-    : `<div class="sub">Look at the top ${ (d.examined||[]).length } cards — put one highlighted card ${toBf?'onto the battlefield':'into your hand (it becomes playable this turn)'}, or take nothing. The rest go to the bottom.</div>`;
+    : `<div class="sub">Look at the top ${ (d.examined||[]).length } cards — put one highlighted card ${toBf?(toBfTapped?'onto the battlefield tapped':'onto the battlefield'):'into your hand (it becomes playable this turn)'}, or take nothing. The rest go to the bottom.</div>`;
   h+=`<div class="tutgrid">`;
   (d.examined||[]).forEach(c=>{
     const def=c.index===d.heuristic_default;
@@ -6545,6 +6582,15 @@ function promptPanelHtml(d, dec){
       `<div class="pbtns"><span class="pcount">Returning: <b>${opt?esc(opt.name):'(pick a land)'}</b></span>`+
       `<span class="spacer"></span><button id="decconfirm" class="primary" ${sel.length?'':'disabled'}>Confirm</button></div>`;
   }
+  if (dec==='keep_land'){
+    // Global Ruin (and any "keep a land of each basic type" effect): one prompt per basic type.
+    const sel=[...(S.boardSel||[])];
+    const opt=sel.length?(d.options||[]).find(o=>'m:'+o.perm_index===sel[0]):null;
+    return `<h3>${esc(d.source||'Keep a land')}</h3>`+
+      `<div class="sub">Click the land to KEEP as your land of this basic type (a land may be kept for several types). Every land you keep for no type is sacrificed; an untapped one is first tapped for mana, which floats until the phase ends.</div>`+
+      `<div class="pbtns"><span class="pcount">Keeping: <b>${opt?esc(opt.name):'(pick a land)'}</b></span>`+
+      `<span class="spacer"></span><button id="decconfirm" class="primary" ${sel.length?'':'disabled'}>Keep this land</button></div>`;
+  }
   if (dec==='legend_keep'){
     const sel=[...(S.boardSel||[])];
     const opt=sel.length?(d.options||[]).find(o=>'m:'+o.perm_index===sel[0]):null;
@@ -6828,7 +6874,7 @@ function wireDecisionPanel(d, dec){
     const ag=panel.querySelector('#pullagain');
     if (ag) ag.onclick=()=>pushChoice(d, d.pull_ask_again, `${d.source}: no pull now (ask again)`);
   }
-  if (dec==='scry'||dec==='surveil'||dec==='reorder'||dec==='exile_reorder'||dec==='bottom_order')
+  if (dec==='scry'||dec==='surveil'||dec==='reorder'||dec==='exile_reorder'||dec==='bottom_order'||dec==='gy_order')
     panel.querySelectorAll('button[data-opt]').forEach(b=>b.onclick=()=>commitLook(d, +b.dataset.opt));
   else if (dec==='vial_charge')
     panel.querySelectorAll('button[data-v]').forEach(b=>b.onclick=()=>commitVial(d, +b.dataset.v));
@@ -7016,6 +7062,7 @@ function pushChoices(d, arr, lab){
 function commitLook(d, oi){
   const o=(d.options||[]).find(x=>x.index===oi)||{};
   if (d.type==='bottom_order') { pushChoice(d, oi, `Kaboom!: bottom next ${(o.top||[])[0]||o.label||''}`); return; }
+  if (d.type==='gy_order') { pushChoice(d, oi, `Graveyard: next in ${(o.top||[])[0]||o.label||''}`); return; }
   const verb=d.type==='scry'?'Scry':d.type==='surveil'?'Surveil':d.type==='exile_reorder'?'Look':'Reorder';
   const awayWord=d.away_zone==='graveyard'?'graveyard':d.away_zone==='bottom'?'bottom':d.away_zone==='exile'?'exile':'shuffle';
   const lab=o.shuffle?`${verb}: shuffle`:`${verb}: ${(o.top||[]).join(' > ')}${(o.away&&o.away.length)?'  | '+awayWord+': '+o.away.join(', '):''}`;
@@ -7834,6 +7881,9 @@ function commitBoardSel(d, dec){
   if (dec==='bounce'){
     const opt=(d.options||[]).find(o=>'m:'+o.perm_index===sel[0]);
     oi=opt?opt.index:d.heuristic_default; lab=`${d.source}: return ${opt?opt.name:'land'}`;
+  } else if (dec==='keep_land'){
+    const opt=(d.options||[]).find(o=>'m:'+o.perm_index===sel[0]);
+    oi=opt?opt.index:d.heuristic_default; lab=`${d.source}: keep ${opt?opt.name:'default'}`;
   } else if (dec==='legend_keep'){
     const opt=(d.options||[]).find(o=>'m:'+o.perm_index===sel[0]);
     oi=opt?opt.index:d.heuristic_default;
@@ -8086,7 +8136,10 @@ function autoResolveDecision(dec){
   // ...and so is Raubahn's EQUIPMENT stage (attach_host with `pick: "equipment"`): "attach UP TO ONE
   // target Equipment" -- attaching nothing is always a real option, so a lone Equipment still asks.
   // Its ATTACKER stage keeps the auto rule (the Equipment is chosen; a lone attacker is forced).
+  // ...and an OPTIONAL flicker (`optional: true`: Felidar's "you may", the end-step blinkers' "up to one" -- Teleportation
+  // Circle / Soulherder / Thassa): declining is a real option even with one legal target, so it asks (Raubahn precedent).
   if ((dec.type in ONE_OPTION_AUTO) && !(dec.type==='attach_host' && (dec.soulbond || dec.pick==='equipment'))
+      && !(dec.type==='flicker' && dec.optional)
       && (dec.options||[]).length<=1){
     const def=(dec.heuristic_default==null?-1:dec.heuristic_default);
     const o=(dec.options||[])[0];

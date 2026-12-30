@@ -95,6 +95,7 @@ inline constexpr int kOpeningHandSize = 7;
 // opponent card can never be confused with ours in a log, a reveal, or a viewer click. Player 0's
 // numbering is per-deck and dense from 1; nothing in the engine numbers past a few hundred.
 inline constexpr int kNumberBase = 100000;
+static_assert(kNumberBase == Card::kFirstCardBandNumber, "Card::IsTokenNumber's card band starts at the opponent deck");
 // 2HG's second head: its own band, still >= kNumberBase so every "is an opponent card" test holds.
 inline constexpr int kNumberBase2 = 110000;
 

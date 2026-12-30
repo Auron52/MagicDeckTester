@@ -13,6 +13,7 @@ using json = nlohmann::json;
 
 thread_local GameLogger*   g_reveal_logger = nullptr;
 thread_local GameLogger*   g_apply_logger = nullptr;   // one-applier step 1: null unless bound (ApplyLogScope)
+thread_local GameLogger*   g_play_event_log_mirror = nullptr;   // GameEngine::EndStep only (Flicker item 12c)
 thread_local TopChooser*    g_play_top_chooser = nullptr;
 // Search-scripted scry/surveil/reorder disposition; -1 = the provider heuristic decides at
 // resolution (the default, byte-identical). See SpellEffects.h ChooseTopDisposition.
@@ -380,6 +381,17 @@ void GameLogger::StartPhase(int turn, const std::string& phase, int extra)
     m_current.extra_turn = extra;
 }
 
+void GameLogger::StartLogOnlyPhase(int turn, const std::string& phase, int extra)
+{
+    if (m_digest_only) { return; }   // nothing to record, and nothing may fold
+    m_fold_paused     = true;
+    m_in_phase        = true;
+    m_current         = PhaseEntry{};
+    m_current.turn    = turn;
+    m_current.phase   = phase;
+    m_current.extra_turn = extra > 0 ? extra : 0;
+}
+
 void GameLogger::StartPhase(int turn, const std::string& phase)
 {
     FoldStr("P"); FoldInt(turn); FoldStr(phase);
@@ -602,6 +614,17 @@ void GameLogger::LogAbility(int source_card_num, const std::string& source_card_
     m_current.actions.push_back(std::move(a));
 }
 
+void GameLogger::LogDrawLine(int card_num, const std::string& card_name)
+{
+    if (!m_in_phase || m_digest_only || !m_fold_paused) { return; }
+    for (const Action& a : m_current.actions) { if (a.type == "DRAW" && a.card_num == card_num) { return; } }
+    Action a;
+    a.type      = "DRAW";
+    a.card_num  = card_num;
+    a.card_name = card_name;
+    m_current.actions.push_back(std::move(a));
+}
+
 void GameLogger::LogDraw(int card_num, const std::string& card_name)
 {
     // ABOVE the phase guard, unlike the trace's DRAW action: the turn's draw-step draw happens
@@ -645,7 +668,9 @@ std::vector<std::string> GameLogger::ActionLines() const
     {
         for (const Action& a : pe.actions)
         {
-            std::string l = "T" + std::to_string(pe.turn) + " " + pe.phase + " " + a.type + " " + a.card_name;
+            // A sourceless ABILITY (an END-phase play event, Flicker 12c) shows its text in the name slot.
+            const std::string& nm = (a.type == "ABILITY" && a.card_name.empty()) ? a.ability : a.card_name;
+            std::string l = "T" + std::to_string(pe.turn) + " " + pe.phase + " " + a.type + " " + nm;
             if (!a.looked_at_names.empty())
             {
                 l += ":";
@@ -742,6 +767,7 @@ void GameLogger::CommitPhase(int player_life, int opp_life,
     // Board snapshots are derived state (fully determined by the decisions already folded), and
     // costly to hash -- so they are NOT part of the digest. Just close the phase.
     if (m_digest_only) { m_in_phase = false; return; }
+    m_fold_paused = false;   // a log-only phase (StartLogOnlyPhase) ends here
     m_current.player_life     = player_life;
     m_current.opp_life        = opp_life;
     m_current.ring_level = ring_level;

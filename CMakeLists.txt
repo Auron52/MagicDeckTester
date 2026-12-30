@@ -352,6 +352,9 @@ add_executable(mtg-test
     test/unit/test_searing_legacy_deaths.cpp
     test/unit/test_bloodsun_lotus.cpp
     test/unit/test_bloodsun_suppression.cpp
+    test/unit/test_land_type_grant.cpp
+    test/unit/test_laststand_sideboard.cpp
+    test/unit/test_bring_to_light.cpp
     test/unit/test_bloodsun_userprune.cpp
     test/unit/test_bloodsun_nestedbp.cpp
     test/unit/test_bloodsun_step7.cpp
@@ -410,6 +413,8 @@ add_executable(mtg-test
     test/unit/test_lurrus.cpp
     test/unit/test_jumbo_cactuar.cpp
     test/unit/test_edf_blink_target.cpp
+    test/unit/test_flicker_rules.cpp
+    test/unit/test_endstep_human.cpp
     test/unit/test_edf_d0_play.cpp
     test/unit/test_critter_lifegain.cpp
     test/unit/test_mass_death_sba.cpp
@@ -422,6 +427,9 @@ add_executable(mtg-test
     test/unit/test_cont_unseen_pending.cpp
     test/unit/test_karoo_bounce_search.cpp
     test/unit/test_karoo_position.cpp
+    test/unit/test_grozoth_amulet_karoo.cpp
+    test/unit/test_grozoth_cards.cpp
+    test/unit/test_grozoth_provider.cpp
     test/unit/test_human_sequence_pin.cpp
     test/unit/test_hinata_crackle_count.cpp
     test/unit/test_restrictor_order.cpp
@@ -441,6 +449,7 @@ add_executable(mtg-test
     test/unit/test_land_aura_domain.cpp
     test/unit/test_domain_open_exact.cpp
     test/unit/test_dork_atk_provider_hold.cpp
+    test/unit/test_first_pass_stage.cpp
     test/unit/test_kicker_additional_cost.cpp
     test/unit/test_walls_cards.cpp
     test/unit/test_morph_pumps.cpp
@@ -462,6 +471,7 @@ add_executable(mtg-test
     test/unit/test_boars_ilharg.cpp
     test/unit/test_boars_i5b.cpp
     test/unit/test_boars_fetch_rank.cpp
+    test/unit/test_flicker_fetch_rank.cpp
     test/unit/test_sea_creatures_mana.cpp
     test/unit/test_sea_combat.cpp
     test/unit/test_sea_sagas.cpp
@@ -495,6 +505,7 @@ add_executable(mtg-test
     test/unit/test_etb_treasure_spend.cpp
     test/unit/test_payable_order.cpp
     test/unit/test_etb_target_carriage.cpp
+    test/unit/test_panharmonicon_hard_stop.cpp
     test/unit/test_in_place_rename.cpp
     test/unit/test_battle_cry.cpp
     test/unit/test_vampires_combat.cpp
@@ -515,6 +526,7 @@ add_executable(mtg-test
     test/unit/test_vampires_order_discard.cpp
     test/unit/test_vampires_perf.cpp
     test/unit/test_leaf_kill_only.cpp
+    test/unit/test_playout_bp_resolve.cpp
     test/unit/test_leafless_reads_leafed.cpp
     test/unit/test_leaf_game_over.cpp
     test/unit/test_vampires_perf_p.cpp
@@ -753,6 +765,10 @@ add_executable(mtg-test
     test/unit/test_cipher.cpp
     test/unit/test_donate_buckets.cpp
     test/unit/test_delve_dig.cpp
+    test/unit/test_recursion_gy_order.cpp
+    test/unit/test_recursion_returns.cpp
+    test/unit/test_recursion_cast_discard.cpp
+    test/unit/test_recursion_buckets.cpp
     test/unit/test_shades_cards.cpp
     test/unit/test_panglacial_ramp.cpp
     test/unit/test_panglacial_wurm.cpp
@@ -834,12 +850,52 @@ add_executable(mtg-regression-test EXCLUDE_FROM_ALL
     test/unit/test_rfx_pipeline.cpp
 )
 target_link_libraries(mtg-regression-test PRIVATE mtg-core doctest::doctest)
+# Recursion quick iteration target (never built by build.sh's default, smoke or regression): only the Recursion
+# deck's unit tests, for the integrator's edit-build-test loop. `./build.sh release -- --target mtg-test-recursion`.
+add_executable(mtg-test-recursion EXCLUDE_FROM_ALL
+    test/unit/test_recursion_gy_order.cpp
+    test/unit/test_recursion_returns.cpp
+    test/unit/test_recursion_cast_discard.cpp
+    test/unit/test_recursion_buckets.cpp
+    test/unit/test_leaf_kill_only.cpp
+    test/unit/test_playout_bp_resolve.cpp
+)
+target_link_libraries(mtg-test-recursion PRIVATE mtg-core doctest::doctest_with_main)
+# A narrow Karoo / Amulet unit target for quick iteration (Grozoth G1, 2026-12-25): the shared Karoo suites plus the
+# Amulet-engine scenarios, without the full unit target's ~430 TUs. Every file here is also in mtg-test.
+# G2 (same day) adds the deck's new cards (test_grozoth_cards.cpp); G3 the provider (test_grozoth_provider.cpp).
+add_executable(mtg-test-karoo EXCLUDE_FROM_ALL
+    test/unit/test_mana_payment.cpp
+    test/unit/test_karoo_bounce_search.cpp
+    test/unit/test_karoo_position.cpp
+    test/unit/test_karoo_tap_in_response.cpp
+    test/unit/test_grozoth_amulet_karoo.cpp
+    test/unit/test_grozoth_cards.cpp
+    test/unit/test_grozoth_provider.cpp
+)
+target_link_libraries(mtg-test-karoo PRIVATE mtg-core doctest::doctest)
+# Grozoth G14: the no-win line (MTG_NOWIN_LINE) and the bp-node child loop refactor (MTG_BP_EMPTY_FIRST) -- the touched
+# area's unit cases, buildable without the full 377-source mtg-test (./build.sh release -- --target mtg-test-g14).
+add_executable(mtg-test-g14 EXCLUDE_FROM_ALL
+    test/unit/test_mana_payment.cpp
+    test/unit/test_leaf_kill_only.cpp
+    test/unit/test_bp_wave_empty.cpp
+    test/unit/test_bp_dev_seq.cpp
+    test/unit/test_bloodsun_nestedbp.cpp
+    test/unit/test_passive_bp_records.cpp
+    test/unit/test_karoo_bounce_search.cpp
+    test/unit/test_grozoth_amulet_karoo.cpp
+    test/unit/test_grozoth_provider.cpp
+)
+target_link_libraries(mtg-test-g14 PRIVATE mtg-core doctest::doctest)
 # Unit-test TUs are compile-heavy and are never used by the simulator. On the
 # constrained development box, -O1 compiled representative tests 22-38% faster
 # than Release's -O3 while keeping the engine library and binaries at -O3.
 if(CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang)$")
     target_compile_options(mtg-test PRIVATE $<$<CONFIG:Release>:-O1>)
     target_compile_options(mtg-regression-test PRIVATE $<$<CONFIG:Release>:-O1>)
+    target_compile_options(mtg-test-karoo PRIVATE $<$<CONFIG:Release>:-O1>)
+    target_compile_options(mtg-test-g14 PRIVATE $<$<CONFIG:Release>:-O1>)
 endif()
 # Precompiled header for the unit tests ONLY (the engine binaries are untouched, so codegen and determinism
 # are too). Nearly every test TU includes the same heavy engine headers; parsing them once instead of ~150

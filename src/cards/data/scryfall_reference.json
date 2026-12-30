@@ -30,6 +30,15 @@
     "toughness": "*",
     "type_line": "Snow Creature — Treefolk"
   },
+  "Abrupt Decay": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{B}{G}",
+    "oracle_text": "This spell can't be countered.\nDestroy target nonland permanent with mana value 3 or less.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
   "Abyssal Persecutor": {
     "cmc": 4.0,
     "keywords": [
@@ -143,6 +152,15 @@
     "power": "*",
     "toughness": "4",
     "type_line": "Legendary Creature — Human Knight"
+  },
+  "Aether Channeler": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{2}{U}",
+    "oracle_text": "When this creature enters, choose one —\n• Create a 1/1 white Bird creature token with flying.\n• Return another target nonland permanent to its owner's hand.\n• Draw a card.",
+    "power": "2",
+    "toughness": "1",
+    "type_line": "Creature — Human Wizard"
   },
   "Aether Hub": {
     "cmc": 0.0,
@@ -1240,6 +1258,17 @@
     "toughness": "8",
     "type_line": "Legendary Creature — Kraken"
   },
+  "Bring to Light": {
+    "cmc": 5.0,
+    "keywords": [
+      "Converge"
+    ],
+    "mana_cost": "{3}{G}{U}",
+    "oracle_text": "Converge — Search your library for a creature, instant, or sorcery card with mana value less than or equal to the number of colors of mana spent to cast this spell, exile that card, then shuffle. You may cast that card without paying its mana cost.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
+  },
   "Browbeat": {
     "cmc": 3.0,
     "keywords": [],
@@ -1305,6 +1334,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Enchantment"
+  },
+  "Buried Alive": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{2}{B}",
+    "oracle_text": "Search your library for up to three creature cards, put them into your graveyard, then shuffle.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
   },
   "Burning-Fist Minotaur": {
     "cmc": 2.0,
@@ -1447,6 +1485,24 @@
     "power": null,
     "toughness": null,
     "type_line": "Artifact — Equipment"
+  },
+  "Cathartic Reunion": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{1}{R}",
+    "oracle_text": "As an additional cost to cast this spell, discard two cards.\nDraw three cards.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
+  },
+  "Cavalier of Flame": {
+    "cmc": 5.0,
+    "keywords": [],
+    "mana_cost": "{2}{R}{R}{R}",
+    "oracle_text": "{1}{R}: Creatures you control get +1/+0 and gain haste until end of turn.\nWhen this creature enters, discard any number of cards, then draw that many cards.\nWhen this creature dies, it deals X damage to each opponent and each planeswalker they control, where X is the number of land cards in your graveyard.",
+    "power": "6",
+    "toughness": "5",
+    "type_line": "Creature — Elemental Knight"
   },
   "Cavern of Souls": {
     "cmc": 0.0,
@@ -1668,6 +1724,17 @@
     "toughness": null,
     "type_line": "Snow Artifact"
   },
+  "Collective Defiance": {
+    "cmc": 3.0,
+    "keywords": [
+      "Escalate"
+    ],
+    "mana_cost": "{1}{R}{R}",
+    "oracle_text": "Escalate {1} (Pay this cost for each mode chosen beyond the first.)\nChoose one or more —\n• Target player discards all the cards in their hand, then draws that many cards.\n• Collective Defiance deals 4 damage to target creature.\n• Collective Defiance deals 3 damage to target opponent or planeswalker.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
+  },
   "Colossification": {
     "cmc": 7.0,
     "keywords": [
@@ -1709,6 +1776,17 @@
     "power": null,
     "toughness": null,
     "type_line": "World Enchantment"
+  },
+  "Conflagrate": {
+    "cmc": 1.0,
+    "keywords": [
+      "Flashback"
+    ],
+    "mana_cost": "{X}{X}{R}",
+    "oracle_text": "Conflagrate deals X damage divided as you choose among any number of targets.\nFlashback—{R}{R}, Discard X cards. (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
   },
   "Congregation at Dawn": {
     "cmc": 3.0,
@@ -2111,6 +2189,15 @@
     "toughness": null,
     "type_line": "Sorcery"
   },
+  "Decimate": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{2}{R}{G}",
+    "oracle_text": "Destroy target artifact, target creature, target enchantment, and target land. (You can't cast this spell unless you have legal choices for all its targets.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
+  },
   "Decimator of the Provinces": {
     "cmc": 10.0,
     "keywords": [
@@ -2414,6 +2501,15 @@
     "toughness": "5",
     "type_line": "Legendary Creature — Elder Dragon"
   },
+  "Dragonskull Summit": {
+    "cmc": 0.0,
+    "keywords": [],
+    "mana_cost": "",
+    "oracle_text": "This land enters tapped unless you control a Swamp or a Mountain.\n{T}: Add {B} or {R}.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Land"
+  },
   "Dragonspeaker Shaman": {
     "cmc": 3.0,
     "keywords": [],
@@ -2523,6 +2619,15 @@
     "power": "1",
     "toughness": "1",
     "type_line": "Land Creature — Forest Dryad"
+  },
+  "Dryad of the Ilysian Grove": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{2}{G}",
+    "oracle_text": "You may play an additional land on each of your turns.\nLands you control are every basic land type in addition to their other types.",
+    "power": "2",
+    "toughness": "4",
+    "type_line": "Enchantment Creature — Nymph Dryad"
   },
   "Dungrove Elder": {
     "cmc": 3.0,
@@ -3021,6 +3126,15 @@
     "toughness": null,
     "type_line": "Sorcery"
   },
+  "Farseek": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{1}{G}",
+    "oracle_text": "Search your library for a Plains, Island, Swamp, or Mountain card, put it onto the battlefield tapped, then shuffle.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
+  },
   "Fastbond": {
     "cmc": 1.0,
     "keywords": [],
@@ -3037,6 +3151,15 @@
     ],
     "mana_cost": "{B}",
     "oracle_text": "Destroy target creature if it has mana value 2 or less.\nRevolt — Destroy that creature if it has mana value 4 or less instead if a permanent left the battlefield under your control this turn.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
+  "Fateful Showdown": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{2}{R}{R}",
+    "oracle_text": "Fateful Showdown deals damage to any target equal to the number of cards in your hand. Discard all the cards in your hand, then draw that many cards.",
     "power": null,
     "toughness": null,
     "type_line": "Instant"
@@ -3198,6 +3321,15 @@
     "keywords": [],
     "mana_cost": "{4}{R}{R}",
     "oracle_text": "You may sacrifice two Mountains rather than pay this spell's mana cost.\nFireblast deals 4 damage to any target.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
+  "Firestorm": {
+    "cmc": 1.0,
+    "keywords": [],
+    "mana_cost": "{R}",
+    "oracle_text": "As an additional cost to cast this spell, discard X cards.\nFirestorm deals X damage to each of X targets.",
     "power": null,
     "toughness": null,
     "type_line": "Instant"
@@ -3826,6 +3958,15 @@
     "keywords": [],
     "mana_cost": "{G}{W}",
     "oracle_text": "You may reveal a multicolored card you own from outside the game and put it into your hand. Exile Glittering Wish.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
+  },
+  "Global Ruin": {
+    "cmc": 5.0,
+    "keywords": [],
+    "mana_cost": "{4}{W}",
+    "oracle_text": "Each player chooses from the lands they control a land of each basic land type, then sacrifices the rest.",
     "power": null,
     "toughness": null,
     "type_line": "Sorcery"
@@ -4470,6 +4611,15 @@
     "toughness": "4",
     "type_line": "Legendary Creature — Kirin Spirit"
   },
+  "Hinterland Harbor": {
+    "cmc": 0.0,
+    "keywords": [],
+    "mana_cost": "",
+    "oracle_text": "This land enters tapped unless you control a Forest or an Island.\n{T}: Add {G} or {U}.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Land"
+  },
   "Hollow One": {
     "cmc": 5.0,
     "keywords": [
@@ -4633,6 +4783,17 @@
     "power": null,
     "toughness": null,
     "type_line": "Sorcery"
+  },
+  "Ignis Scientia": {
+    "cmc": 3.0,
+    "keywords": [
+      "Food"
+    ],
+    "mana_cost": "{1}{G}{U}",
+    "oracle_text": "When Ignis Scientia enters, look at the top six cards of your library. You may put a land card from among them onto the battlefield tapped. Put the rest on the bottom of your library in a random order.\nI've Come Up with a New Recipe! — {1}{G}{U}, {T}: Exile target card from a graveyard. If a creature card was exiled this way, create a Food token.",
+    "power": "2",
+    "toughness": "2",
+    "type_line": "Legendary Creature — Human Advisor"
   },
   "Ignoble Hierarch": {
     "cmc": 1.0,
@@ -4899,6 +5060,15 @@
     ],
     "mana_cost": "{2}",
     "oracle_text": "Imprint — When this artifact enters, you may exile an instant card with mana value 2 or less from your hand.\n{2}, {T}: You may copy the exiled card. If you do, you may cast the copy without paying its mana cost.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Artifact"
+  },
+  "Ivory Tower": {
+    "cmc": 1.0,
+    "keywords": [],
+    "mana_cost": "{1}",
+    "oracle_text": "At the beginning of your upkeep, you gain X life, where X is the number of cards in your hand minus 4.",
     "power": null,
     "toughness": null,
     "type_line": "Artifact"
@@ -5189,6 +5359,17 @@
     "toughness": null,
     "type_line": "Land"
   },
+  "Ketria Triome": {
+    "cmc": 0.0,
+    "keywords": [
+      "Cycling"
+    ],
+    "mana_cost": "",
+    "oracle_text": "({T}: Add {G}, {U}, or {R}.)\nThis land enters tapped.\nCycling {3} ({3}, Discard this card: Draw a card.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Land — Forest Island Mountain"
+  },
   "Khalni Heart Expedition": {
     "cmc": 2.0,
     "keywords": [
@@ -5423,6 +5604,15 @@
     "toughness": "2",
     "type_line": "Creature — Beast"
   },
+  "Krovikan Horror": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{3}{B}",
+    "oracle_text": "At the beginning of the end step, if this card is in your graveyard with a creature card directly above it, you may return this card to your hand.\n{1}, Sacrifice a creature: This creature deals 1 damage to any target.",
+    "power": "2",
+    "toughness": "2",
+    "type_line": "Creature — Horror Spirit"
+  },
   "Kruphix, God of Horizons": {
     "cmc": 5.0,
     "keywords": [
@@ -5471,6 +5661,15 @@
     "power": null,
     "toughness": null,
     "type_line": "World Enchantment"
+  },
+  "Last Stand": {
+    "cmc": 5.0,
+    "keywords": [],
+    "mana_cost": "{W}{U}{B}{R}{G}",
+    "oracle_text": "Target opponent loses 2 life for each Swamp you control. Last Stand deals damage to target creature equal to the number of Mountains you control. Create a 1/1 green Saproling creature token for each Forest you control. You gain 2 life for each Plains you control. Draw a card for each Island you control, then discard that many cards.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
   },
   "Last Thoughts": {
     "cmc": 4.0,
@@ -5580,6 +5779,15 @@
     "power": "2",
     "toughness": "2",
     "type_line": "Creature — Cat Cleric"
+  },
+  "Leyline of the Guildpact": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{G/W}{G/U}{B/G}{R/G}",
+    "oracle_text": "If this card is in your opening hand, you may begin the game with it on the battlefield.\nEach nonland permanent you control is all colors.\nLands you control are every basic land type in addition to their other types.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment"
   },
   "Life from the Loam": {
     "cmc": 2.0,
@@ -5912,6 +6120,15 @@
     "toughness": "5",
     "type_line": "Creature — Angel"
   },
+  "Maelstrom Pulse": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{1}{B}{G}",
+    "oracle_text": "Destroy target nonland permanent and all other permanents with the same name as that permanent.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
+  },
   "Maelstrom Wanderer": {
     "cmc": 8.0,
     "keywords": [
@@ -6108,6 +6325,17 @@
     "toughness": "2",
     "type_line": "Creature — Human Cleric"
   },
+  "Master of Death": {
+    "cmc": 3.0,
+    "keywords": [
+      "Surveil"
+    ],
+    "mana_cost": "{1}{U}{B}",
+    "oracle_text": "When this creature enters, surveil 2. (Look at the top two cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)\nAt the beginning of your upkeep, if this card is in your graveyard, you may pay 1 life. If you do, return it to your hand.",
+    "power": "3",
+    "toughness": "1",
+    "type_line": "Creature — Zombie Wizard"
+  },
   "Master of the Pearl Trident": {
     "cmc": 2.0,
     "keywords": [],
@@ -6265,6 +6493,15 @@
     "power": "4",
     "toughness": "4",
     "type_line": "Legendary Creature — Spirit Soldier"
+  },
+  "Mind Sludge": {
+    "cmc": 5.0,
+    "keywords": [],
+    "mana_cost": "{4}{B}",
+    "oracle_text": "Target player discards a card for each Swamp you control.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
   },
   "Mind Stone": {
     "cmc": 2.0,
@@ -6951,6 +7188,15 @@
     "toughness": null,
     "type_line": "Sorcery"
   },
+  "Panharmonicon": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{4}",
+    "oracle_text": "If an artifact or creature entering causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Artifact"
+  },
   "Paradise Mantle": {
     "cmc": 0.0,
     "keywords": [
@@ -7312,6 +7558,15 @@
     "toughness": "0",
     "type_line": "Creature — Hydra"
   },
+  "Prismatic Omen": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{1}{G}",
+    "oracle_text": "Lands you control are every basic land type in addition to their other types.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment"
+  },
   "Prodigious Growth": {
     "cmc": 6.0,
     "keywords": [
@@ -7442,6 +7697,17 @@
     "power": null,
     "toughness": null,
     "type_line": "Enchantment"
+  },
+  "Qasali Pridemage": {
+    "cmc": 2.0,
+    "keywords": [
+      "Exalted"
+    ],
+    "mana_cost": "{G}{W}",
+    "oracle_text": "Exalted (Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.)\n{1}, Sacrifice this creature: Destroy target artifact or enchantment.",
+    "power": "2",
+    "toughness": "2",
+    "type_line": "Creature — Cat Wizard"
   },
   "Questing Beast": {
     "cmc": 4.0,
@@ -7667,6 +7933,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Land"
+  },
+  "Reflector Mage": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{1}{W}{U}",
+    "oracle_text": "When this creature enters, return target creature an opponent controls to its owner's hand. That creature's owner can't cast spells with the same name as that creature until your next turn.",
+    "power": "2",
+    "toughness": "3",
+    "type_line": "Creature — Human Wizard"
   },
   "Regrowth": {
     "cmc": 2.0,
@@ -8889,6 +9164,15 @@
     "toughness": null,
     "type_line": "Sorcery"
   },
+  "Soulherder": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{1}{W}{U}",
+    "oracle_text": "Whenever a creature is exiled from the battlefield, put a +1/+1 counter on this creature.\nAt the beginning of your end step, you may exile another target creature you control, then return that card to the battlefield under its owner's control.",
+    "power": "1",
+    "toughness": "1",
+    "type_line": "Creature — Spirit"
+  },
   "Spara's Headquarters": {
     "cmc": 0.0,
     "keywords": [
@@ -9094,6 +9378,15 @@
     "power": "1",
     "toughness": "1",
     "type_line": "Creature — Bird"
+  },
+  "Squee, Goblin Nabob": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{2}{R}",
+    "oracle_text": "At the beginning of your upkeep, you may return this card from your graveyard to your hand.",
+    "power": "1",
+    "toughness": "1",
+    "type_line": "Legendary Creature — Goblin"
   },
   "Sram, Senior Edificer": {
     "cmc": 2.0,
@@ -9589,6 +9882,15 @@
     "toughness": null,
     "type_line": "Land"
   },
+  "Teleportation Circle": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{3}{W}",
+    "oracle_text": "At the beginning of your end step, exile up to one target artifact or creature you control, then return that card to the battlefield under its owner's control.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment"
+  },
   "Temple Garden": {
     "cmc": 0.0,
     "keywords": [],
@@ -9803,6 +10105,17 @@
     "power": "0",
     "toughness": "5",
     "type_line": "Creature — Fungus"
+  },
+  "Thassa, Deep-Dwelling": {
+    "cmc": 4.0,
+    "keywords": [
+      "Indestructible"
+    ],
+    "mana_cost": "{3}{U}",
+    "oracle_text": "Indestructible\nAs long as your devotion to blue is less than five, Thassa isn't a creature.\nAt the beginning of your end step, exile up to one other target creature you control, then return that card to the battlefield under your control.\n{3}{U}: Tap another target creature.",
+    "power": "6",
+    "toughness": "5",
+    "type_line": "Legendary Enchantment Creature — God"
   },
   "The Black Gate": {
     "cmc": 0.0,
@@ -10096,6 +10409,15 @@
     "toughness": null,
     "type_line": "Sorcery"
   },
+  "Treasured Find": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{B}{G}",
+    "oracle_text": "Return target card from your graveyard to your hand. Exile Treasured Find.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
+  },
   "Tree of Redemption": {
     "cmc": 4.0,
     "keywords": [
@@ -10329,6 +10651,15 @@
     "toughness": null,
     "type_line": "Enchantment"
   },
+  "Urborg, Tomb of Yawgmoth": {
+    "cmc": 0.0,
+    "keywords": [],
+    "mana_cost": "",
+    "oracle_text": "Each land is a Swamp in addition to its other land types.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Land"
+  },
   "Urza's Incubator": {
     "cmc": 3.0,
     "keywords": [],
@@ -10470,6 +10801,15 @@
     "power": "2",
     "toughness": "2",
     "type_line": "Creature — Tyranid"
+  },
+  "Venser, the Sojourner": {
+    "cmc": 5.0,
+    "keywords": [],
+    "mana_cost": "{3}{W}{U}",
+    "oracle_text": "+2: Exile target permanent you own. Return it to the battlefield under your control at the beginning of the next end step.\n−1: Creatures can't be blocked this turn.\n−8: You get an emblem with \"Whenever you cast a spell, exile target permanent.\"",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Planeswalker — Venser"
   },
   "Verdant Catacombs": {
     "cmc": 0.0,
@@ -11010,6 +11350,15 @@
     "power": "2",
     "toughness": "2",
     "type_line": "Creature — Fungus"
+  },
+  "Yavimaya, Cradle of Growth": {
+    "cmc": 0.0,
+    "keywords": [],
+    "mana_cost": "",
+    "oracle_text": "Each land is a Forest in addition to its other land types.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Land"
   },
   "Young Pyromancer": {
     "cmc": 2.0,

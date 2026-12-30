@@ -46,7 +46,8 @@ WHAT IS GATED (cost_metric PLAY_SETTING_METRIC below)
 -----------------------------------------------------
   ratio = (candidate real cost per game at ITS shipped play setting)
         / (Hinata real cost per game at HINATA's shipped play setting)        <= MULTIPLE
-  in the currency named by GATED_CURRENCY ("ms" since USER 2026-12-27; "units" only where wall cannot be measured), BOTH ratios printed.
+  in the currency the MODE picks (v6, below): WALL ms by default, UNITS (plus a time sanity check) with --contended.
+  Units, wall and (when the binary prints it) thread-CPU ratios are ALWAYS printed.
 
   * SHIPPED PLAY SETTING = the deck's enabled `value_play` block (sidecar first, then profile): its
     target_depth and budget_ms; no enabled block -> the built-in d5 b20. One reader for it,
@@ -63,7 +64,7 @@ WHAT IS GATED (cost_metric PLAY_SETTING_METRIC below)
     same games as `ms=`), accumulated by the OUTERMOST BottomCards scope so a trial inside a trial is never
     counted twice. Subtracted on BOTH sides (Hinata's keep table makes its share ~0, so no special case). A
     batch line WITHOUT those fields came from an older binary and is refused, never read as 0.
-  * WHICH CURRENCY: GATED_CURRENCY (one constant; "ms" since USER 2026-12-27, BOTH ratios always printed). Units are
+  * WHICH CURRENCY: the mode (v5/v6 below; it replaced the v4 GATED_CURRENCY constant). Units are
     deterministic for (deck, seed, settings) and do not move with the shared box's load (USER 2026-10-15:
     "please do not make decisions based on wall-clock"); CLAUDE.md's rule says to measure "in work units
     (deterministic) with ms beside them". But units are NOT a uniform cross-deck currency, in both directions:
@@ -80,8 +81,60 @@ WHAT IS GATED (cost_metric PLAY_SETTING_METRIC below)
         a deck's units carry an exchange rate Hinata's do not (Recursion I11 2026-12-26: 1.17x units vs ~0.56x
         wall per game against Hinata).
     So a units ratio between two decks mixes two exchange rates; the ms ratio is the wall view, from the same
-    pooled run (both decks see the same load), and each deck's wall per unit is printed so the gap is visible.
-    Which one the rule means is the USER's decision.
+    pooled run, and each deck's wall per unit is printed so the gap is visible. Measured in one pooled batch
+    (2026-12-27/28): Recursion 0.621x Hinata in units but ~0.36x CPU; Flicker 0.604x units / 0.439x ms; Grozoth
+    ~0.93x units but ~2.3-2.8x ms (its search nodes cost ~3.3x Hinata's wall per unit). A units-only gate can
+    therefore admit a deck much SLOWER than Hinata -- which is why wall is the default gate (v6) and the units
+    mode carries a time sanity check (v5).
+  * v5 (USER 2026-12-28): TWO MODES, AND A TIME SANITY CHECK ON THE UNITS BAR. The USER's words, verbatim:
+      - "As I said, wall time is preferred, but we need an approach that can work under contention as well.
+        Regarding the reprice let's wait on that and find out how it would work after we have dealt with the
+        current decks. I'll admit that A is kind of an issue. We probably shouldn't allow that. Potentially we
+        could do a wall or CPU time sanity check on the bar just to make sure we aren't getting messed up by
+        using units or something else that doesn't effectively track wall time."
+      - "To be clear, the sanity check is not guaranteed to be 0.65 because of contention, but I think we'll
+        assume that it should not be above some other number like 0.8 or 0.9 without there being an issue at
+        least worthy of a re-measure."
+      - "So, essentially, the expectation would be that the deck will still be faster than Hinata even in the
+        worst case."
+      - "But, to be clear, this is only when running under contention. If we can get more accurate wall
+        numbers and find they pass the 0.65 bar we just stop."
+    (A = keep units alone; the reprice, option B, is deferred: docs/design/unit-reprice-deferred.md.)
+  * v6 (USER 2026-12-28, later the same day): WALL IS THE DEFAULT. v5 made the units mode the default and wall the
+    opt-in `--uncontended`; the USER ruled the other way round:
+      - "I think I already answered this. The real gate is wall time, but we give some leeway on those numbers if
+        there is contention. We may use units or some other measure (CPU time?) for the situation where there is
+        contention."
+      - (2026-12-27) "If we can accurately measure wall time that is what matters. Units or CPU time would be only
+        in the case where we can't measure it."
+    So `--uncontended` is gone; the leeway mode is the opt-in `--contended`. The time-check constants are v5's.
+    MODE 1, WALL (the default):
+      - real WALL ms per game <= MULTIPLE (0.65x) Hinata's, from the SAME pooled batch, is the gate and a PASS IS
+        FINAL; over it FAILS (exit 4). Units (and CPU) are printed for information and cannot fail it ("If we can
+        get more accurate wall numbers and find they pass the 0.65 bar we just stop."). The reference must come
+        from the same batch (a cached reference -> NOT MEASURED, exit 2). As evidence of a quiet box the gate
+        prints each deck's wall/CPU ratio over its play rows (~1.0 = the workers were not descheduled); above
+        ~1.10 it prints a NOTE telling the operator to re-run on a quiet box or use --contended. The NOTE never
+        changes the verdict.
+    MODE 2, CONTENDED (`--contended`): the box cannot give accurate wall (other agents or containers loading it),
+      so the USER's leeway applies:
+      - real UNITS per game <= MULTIPLE (0.65x) Hinata's is the gate;          else FAIL  (exit 4)
+      - TIME ratio >= TIME_FAIL (1.0x): slower than Hinata in real time;       FAIL       (exit 4)
+      - TIME_REMEASURE (0.8x) <= time ratio < 1.0x: SANITY flag -- re-measure (or investigate) before trusting
+        the units verdict;                                                    exit 5, never the pass code
+      - time ratio < 0.8x: PASS (exit 0), both ratios printed (0.65x..0.8x is printed, not flagged).
+      TIME = real THREAD CPU per game (`cpu=` minus `bottom_cpu_msec=` on the batch line; CLOCK_THREAD_CPUTIME_ID,
+      so a worker descheduled by the box's other tenants is not charged for it), from the SAME pooled batch as
+      Hinata's. A binary that predates `bottom_cpu_msec=` (or a platform with no thread clock, cpu=0) falls back to
+      real WALL ms per game with a printed warning (and the CPU figure with the bottoming share prorated by wall
+      is printed beside it, for information only). TIME_REMEASURE is 0.8 because the USER said "like 0.8 or 0.9";
+      0.8 is the default taken, and the USER may move it. TIME_FAIL is the USER's "faster than Hinata even in the
+      worst case". Thread CPU does NOT remove SMT-sibling or clock-speed contention, so the time ratio is fair
+      only when both decks' games ran under the same load mix: the ASSUMPTION is one pooled batch (tier or probe)
+      whose pool interleaves the two decks' games. A verdict whose reference came from a different run (the
+      cache) says so loudly: its time ratio compares two runs and is not evidence.
+    WHEN TO USE WHICH: wall (the default) whenever the batch can run with nothing else loading the box, all of it
+    pooled in one batch holding both decks. --contended only when it cannot (a shared or busy host).
   * SECONDARY, reported only: the same-shape d3 b10 ratio (real units and real ms), and the per-shape table.
 
 THE YARDSTICK IS PINNED TO HINATA (USER 2026-10-22: "We shouldn't be arbitrarily increasing the limit.").
@@ -117,11 +170,15 @@ USAGE
     python3 scripts/suite_gate.py --require decks/<Deck>     # exit 3 if not in the suite (the BLOCK)
     python3 scripts/suite_gate.py --cost    decks/<Deck>     # measure + apply the 0.65x rule
     python3 scripts/suite_gate.py --cost    decks/<Deck> --probe OUT MANIFEST [--probe-err ERR]   # ...from a probe batch
+    python3 scripts/suite_gate.py --cost    decks/<Deck> ... --contended   # a box that cannot measure wall: units + time sanity (v6)
     python3 scripts/suite_gate.py --measure decks/<Deck>     # (re)measure one deck into the cache
     python3 scripts/suite_gate.py --report                   # the whole cost table
 
-Exit codes: 0 ok · 2 usage/internal, or NOT MEASURED (no play row at the shipped setting) · 3 NOT IN SUITE
-(blocking) · 4 over the cost multiple.
+Exit codes: 0 ok · 2 usage/internal, or NOT MEASURED (no play row at the shipped setting; or, in the default wall
+mode, a reference not from the same batch) · 3 NOT IN SUITE (blocking) · 4 over the cost multiple (wall in the
+default mode, units with --contended), or with --contended a time ratio >= TIME_FAIL (slower than Hinata in real
+time) · 5 (--contended only) SANITY: units pass but the time ratio is >= TIME_REMEASURE -- re-measure or
+investigate before trusting the units verdict (NOT a pass).
 (An over-the-bar deck stays out unless the USER grants an exception; only the USER does.)
 """
 import argparse
@@ -142,18 +199,20 @@ MULTIPLE = 0.65   # USER 2026-12-24 ("I am changing the bar to 0.65"); only the 
 TIER = "regression"
 REFERENCE_KEY = "hinata"   # the PINNED yardstick (USER 2026-10-22); see THE YARDSTICK IS PINNED above
 # v4 (2026-12-26): real units AND real ms per game (minus bottom_work= / bottom_msec=) on the deck's standard play rows
-# at its SHIPPED play setting (USER 2026-12-26); GATED_CURRENCY picks which one is gated. Every other metric -- v2 (the retired 3x, bottoming included) and the unlanded v3 draft
+# at its SHIPPED play setting (USER 2026-12-26); the v6 mode picks which one is gated. Every other metric -- v2 (the retired 3x, bottoming included) and the unlanded v3 draft
 # (max over searched shapes) -- is stale: load_cache drops it, so it is never compared against a v4 number.
 COST_METRIC = "play_setting_real_v4"
-# THE GATED CURRENCY -- the ONE switch. "units" (deterministic, load-proof; the stricter reading for a no-sidecar
-# candidate against Hinata) or "ms" (wall per game, same pooled run). Both ratios are ALWAYS printed; this only picks
-# which one decides PASS/FAIL and orders --report. Units are NOT a uniform cross-deck currency (see "WHAT IS GATED",
-# UNITS bullet). USER 2026-12-27 answered: "If we can accurately measure wall time that is what matters. Units or CPU
-# time would be only in the case where we can't measure it." The gate's run is ONE pooled, interleaved batch holding
-# both decks, so box load falls on both sides alike: ms is gated. A borderline ms reading is re-measured on another
-# seed (USER 2026-12-25), not settled by switching currency.
-GATED_CURRENCY = "ms"
-_GATED_FIELD = {"units": "cost_per_game_units", "ms": "cost_per_game_ms"}[GATED_CURRENCY]
+# v6 (USER 2026-12-28; docstring "v5"/"v6"): the gated currency follows the MODE. Default: WALL ms is gated at MULTIPLE
+# and a pass is final ("The real gate is wall time, but we give some leeway on those numbers if there is contention.").
+# --contended (a box that cannot give accurate wall): units are gated at MULTIPLE and a TIME ratio (thread CPU when the
+# batch line carries bottom_cpu_msec=, else wall) is a sanity check: >= TIME_FAIL fails, >= TIME_REMEASURE flags a
+# re-measure (exit 5). (v5 had these the other way round: units by default, wall behind --uncontended.)
+# A borderline reading is re-measured on another seed (USER 2026-12-25), not settled by switching mode.
+GATED_FIELD = {"wall": "cost_per_game_ms", "contended": "cost_per_game_units"}
+TIME_REMEASURE = 0.8   # USER 2026-12-28: "should not be above some other number like 0.8 or 0.9 without there being an
+                       # issue at least worthy of a re-measure" -- 0.8 is the default taken; the USER may move it
+TIME_FAIL = 1.0        # USER 2026-12-28: "the deck will still be faster than Hinata even in the worst case"
+EXIT_FAIL, EXIT_SANITY = 4, 5
 
 
 # --------------------------------------------------------------------------- cases file
@@ -258,7 +317,9 @@ def has_both_artifacts(deck_path):
 CACHE_NOTE = ("Per-deck suite cost, written by scripts/suite_gate.py (cost rule: CLAUDE.md 'THE COST RULE'). "
               "cost_per_game_units / cost_per_game_ms = REAL work per game (minus bottom_work= / bottom_msec=, the "
               "mulligan-bottom trials) on the deck's standard PLAY rows at its SHIPPED play setting (play.depth / "
-              "play.budget_ms: the enabled value_play block, else d5 b20); GATED_CURRENCY in suite_gate.py picks which is gated. "
+              "play.budget_ms: the enabled value_play block, else d5 b20); cost_per_game_cpu_ms = real thread CPU (minus "
+              "bottom_cpu_msec=; null on older binaries). suite_gate.py's v6 mode picks what is gated: wall by default, "
+              "units with --contended (plus a time sanity check: >= 1.0x fails, >= 0.8x re-measure). "
               "d3b10_* = the same-shape secondary figure. shapes = per-shape pooled sums; total_core_ms = the whole "
               "tier for that deck, bottoming included. Rule: the gated figure <= _multiple x hinata's, both "
               "measured in the same run (USER 2026-12-24 / 12-26). An entry whose cost_metric is not _metric is "
@@ -291,14 +352,17 @@ def save_cache(c):
 
 JOB_LINE = re.compile(r"^(\S+): played=(\d+) avg=[\d.]+ digest=\S+ ms=(\d+) units=(\d+)")
 BOTTOM_FIELDS = re.compile(r"\bbottom_msec=(\d+) bottom_work=(\d+)\b")
+CPU_FIELD = re.compile(r"\bcpu=(\d+)\b")                    # thread CPU, same games as ms= (BatchJobResult::cpu_ms)
+BOTTOM_CPU_FIELD = re.compile(r"\bbottom_cpu_msec=(\d+)\b")   # its BottomCards share (v5; absent on older binaries)
 PLAY_LINE = re.compile(r"^\[play\] (\S+) depth=(\d+) budget=(\d+)ms")
 
 
 def parse_job_lines(path, want=lambda name: True):
-    """-> {jobname: {games, ms, units, bottom_ms, bottom_units}} for the batch result lines in `path`.
+    """-> {jobname: {games, ms, units, bottom_ms, bottom_units, cpu, bottom_cpu}} for the batch result lines in `path`.
 
     bottom_ms / bottom_units are None on a line without `bottom_msec=` / `bottom_work=` (a binary older
-    than the bottoming accounting); pool_shapes() refuses such a job rather than reading it as 0."""
+    than the bottoming accounting); pool_shapes() refuses such a job rather than reading it as 0. cpu /
+    bottom_cpu are None on a line without `cpu=` / `bottom_cpu_msec=`; the time check then falls back to wall."""
     out = {}
     if not os.path.exists(path):
         return out
@@ -308,9 +372,13 @@ def parse_job_lines(path, want=lambda name: True):
         if not m or not want(m.group(1)):
             continue
         b = BOTTOM_FIELDS.search(line)
+        c = CPU_FIELD.search(line)
+        bc = BOTTOM_CPU_FIELD.search(line)
         out[m.group(1)] = {"games": int(m.group(2)), "ms": int(m.group(3)), "units": int(m.group(4)),
                            "bottom_ms": int(b.group(1)) if b else None,
-                           "bottom_units": int(b.group(2)) if b else None}
+                           "bottom_units": int(b.group(2)) if b else None,
+                           "cpu": int(c.group(1)) if c else None,
+                           "bottom_cpu": int(bc.group(1)) if bc else None}
     return out
 
 
@@ -370,9 +438,12 @@ def pool_shapes(named_jobs):
             raise SystemExit(f"{name}: the batch line has no bottom_msec=/bottom_work= -- it came from a binary "
                              "older than the bottoming accounting, so the cost ignoring bottoming cannot be "
                              "computed. Rebuild (./build.sh) and re-measure.")
-        acc = shapes.setdefault(shape, {"games": 0, "ms": 0, "bottom_ms": 0, "units": 0, "bottom_units": 0})
+        acc = shapes.setdefault(shape, {"games": 0, "ms": 0, "bottom_ms": 0, "units": 0, "bottom_units": 0,
+                                        "cpu": 0, "bottom_cpu": 0})
         for f in acc:
-            acc[f] += job[f]
+            v = job.get(f)
+            # cpu / bottom_cpu are optional (older binaries): one job without it makes the shape's sum unknown
+            acc[f] = None if (acc[f] is None or v is None) else acc[f] + v
     for acc in shapes.values():
         g = acc["games"]
         acc["ms_per_game"] = round(acc["ms"] / g, 4)
@@ -381,6 +452,8 @@ def pool_shapes(named_jobs):
         acc["units_per_game"] = round(acc["units"] / g, 4)
         acc["bottom_units_per_game"] = round(acc["bottom_units"] / g, 4)
         acc["real_units_per_game"] = round((acc["units"] - acc["bottom_units"]) / g, 4)
+        if acc["cpu"] is not None and acc["bottom_cpu"] is not None:
+            acc["real_cpu_ms_per_game"] = round((acc["cpu"] - acc["bottom_cpu"]) / g, 4)
     return shapes
 
 
@@ -403,11 +476,30 @@ def cost_entry(classified, key, tier, play):
         ms = sum(shapes[s]["ms"] - shapes[s]["bottom_ms"] for s in shs)
         return round(u / g, 4), round(ms / g, 4), ",".join(shs)
 
+    def pooled_cpu(kind):
+        """-> (real CPU ms/game exact, real CPU ms/game ESTIMATE, wall/CPU over the rows). Exact needs cpu= AND
+        bottom_cpu_msec= on every row; the estimate (cpu= alone, an older binary) prorates the bottoming share by
+        its wall share -- printed for information, never gated. cpu=0 (no thread clock) counts as absent."""
+        shs = sorted(kinds.get(kind, ()))
+        if not shs or any(not shapes[s]["cpu"] for s in shs):
+            return None, None, None
+        g = sum(shapes[s]["games"] for s in shs)
+        cpu = sum(shapes[s]["cpu"] for s in shs)
+        wall = sum(shapes[s]["ms"] for s in shs)
+        exact = None
+        if all(shapes[s]["bottom_cpu"] is not None for s in shs):
+            exact = round((cpu - sum(shapes[s]["bottom_cpu"] for s in shs)) / g, 4)
+        est = sum(shapes[s]["cpu"] * (1.0 - shapes[s]["bottom_ms"] / shapes[s]["ms"]) if shapes[s]["ms"]
+                  else shapes[s]["cpu"] for s in shs)
+        return exact, round(est / g, 4), round(wall / cpu, 4)
+
     pu, pms, psh = pooled("play")
+    pcpu, pcpu_est, pwall_cpu = pooled_cpu("play")
     du, dms, dsh = pooled("d3b10")
     return {"key": key, "tier": tier, "cost_metric": COST_METRIC,
             "play": {"depth": play[0], "budget_ms": play[1], "value_play": bool(play[2])},
             "cost_per_game_units": pu, "cost_per_game_ms": pms, "play_shape": psh,
+            "cost_per_game_cpu_ms": pcpu, "cost_per_game_cpu_ms_est": pcpu_est, "play_wall_per_cpu": pwall_cpu,
             "d3b10_units_per_game": du, "d3b10_ms_per_game": dms, "d3b10_shape": dsh,
             "shapes": shapes}
 
@@ -533,6 +625,29 @@ def measure_probe(out_path, manifest_path, deck_path, label, err_path=None):
     ent["jobs"] = n
     ent["value_sidecar"] = has_both_artifacts(deck_path)[0]
     return ent
+
+
+def validate_probe_manifest(out_path, manifest_path):
+    """Refuse a partial probe or paths that resolve in the wrong checkout."""
+    lines = parse_job_lines(out_path)
+    jobs = json.load(open(manifest_path))["jobs"]
+    for j in jobs:
+        name = j.get("name", "<unnamed>")
+        for field in ("deck", "profile"):
+            path = j.get(field)
+            if not path:
+                if field == "deck":
+                    print(f"probe manifest {manifest_path}: {name} has no deck", file=sys.stderr)
+                    raise SystemExit(2)
+                continue
+            resolved = path if os.path.isabs(path) else os.path.join(ROOT, path)
+            if not os.path.isfile(resolved):
+                print(f"probe manifest {manifest_path}: {name} {field}={path} does not resolve "
+                      f"in {ROOT} (resolved {resolved})", file=sys.stderr)
+                raise SystemExit(2)
+        if name not in lines:
+            print(f"probe manifest {manifest_path}: {name} has no finished result in {out_path}", file=sys.stderr)
+            raise SystemExit(2)
 
 
 # --------------------------------------------------------------------------- modes
@@ -690,11 +805,28 @@ def _ratio(a, b):
     return (a / b) if (a is not None and b) else None
 
 
-def verdict(key, cand, ref, rent, cached=False):
-    """Print the 0.65x verdict for candidate entry `cand` against reference entry `rent`. -> exit code."""
+def _time_ratio(cand, rent):
+    """-> (currency, ratio, note) for the --contended time check (v5): thread CPU when BOTH decks' play rows carry cpu= AND
+    bottom_cpu_msec=, else wall ms (note says why)."""
+    cc, rc = cand.get("cost_per_game_cpu_ms"), rent.get("cost_per_game_cpu_ms")
+    if cc is not None and rc is not None:
+        return "cpu", _ratio(cc, rc), None
+    return "wall", _ratio(cand.get("cost_per_game_ms"), rent.get("cost_per_game_ms")), (
+        "the batch line has no bottom_cpu_msec= (a binary older than it) or cpu=0 (no thread clock) for one of the "
+        "decks, so the time check uses WALL ms, which the box's other tenants can move. Rebuild (./build.sh) and "
+        "re-measure for the thread-CPU check.")
+
+
+def verdict(key, cand, ref, rent, cached=False, contended=False):
+    """Print the v6 verdict for candidate entry `cand` against reference entry `rent`. -> exit code.
+
+    Default (wall): wall <= MULTIPLE gates and a pass is final. contended: units <= MULTIPLE gates; time ratio >=
+    TIME_FAIL fails; >= TIME_REMEASURE is the SANITY flag (EXIT_SANITY)."""
+    mode = "contended" if contended else "wall"
+    gated_field = GATED_FIELD[mode]
     cp, rp = cand["play"], rent["play"]
     for who, e in ((key, cand), (ref, rent)):
-        if e.get(_GATED_FIELD) is None:
+        if e.get(gated_field) is None:
             print(f"   {who} has NO standard play row at its shipped play setting d{e['play']['depth']} "
                   f"b{e['play']['budget_ms']} in this run (shapes measured: {', '.join(sorted(e['shapes'])) or 'none'}).")
             print("   The rule compares each deck AT ITS SHIPPED PLAY SETTING, so nothing can be gated. Time a play row")
@@ -704,15 +836,42 @@ def verdict(key, cand, ref, rent, cached=False):
     cu, ru = cand["cost_per_game_units"], rent["cost_per_game_units"]
     cm, rm = cand["cost_per_game_ms"], rent["cost_per_game_ms"]
     ru_ratio, rms_ratio = _ratio(cu, ru), _ratio(cm, rm)
-    ratio = {"units": ru_ratio, "ms": rms_ratio}[GATED_CURRENCY]
-    if ratio is None:
-        ratio = float("inf")
-    tag = {"units": ("GATED ", "report"), "ms": ("report", "GATED ")}[GATED_CURRENCY]
-    print(f"   PRIMARY (each deck at its shipped play setting, real = minus mulligan-bottom trials):")
-    print(f"     {tag[0]} units/game: {key} d{cp['depth']} b{cp['budget_ms']} {cu:,.0f} / {ref} d{rp['depth']} "
+    cc, rc = cand.get("cost_per_game_cpu_ms"), rent.get("cost_per_game_cpu_ms")
+    rcpu_ratio = _ratio(cc, rc)
+    time_cur, time_ratio, time_note = _time_ratio(cand, rent)
+    tag_u, tag_w, tag_c = ("GATED ", "report", "report") if contended else ("report", "GATED ", "report")
+    if contended:
+        if time_cur == "cpu":
+            tag_c = "SANITY"
+        else:
+            tag_w = "SANITY"
+    print(f"   PRIMARY (each deck at its shipped play setting, real = minus mulligan-bottom trials; mode: {mode.upper()}):")
+    print(f"     {tag_u} units/game: {key} d{cp['depth']} b{cp['budget_ms']} {cu:,.0f} / {ref} d{rp['depth']} "
           f"b{rp['budget_ms']} {ru:,.0f} = {_fmt(ru_ratio, '.3f')}x")
-    print(f"     {tag[1]} ms/game:    {cm:,.1f} / {rm:,.1f} = {_fmt(rms_ratio, '.3f')}x")
-    print(f"     limit {MULTIPLE:g}x on {GATED_CURRENCY} (scripts/suite_gate.py GATED_CURRENCY)")
+    print(f"     {tag_w} wall ms/game: {cm:,.1f} / {rm:,.1f} = {_fmt(rms_ratio, '.3f')}x")
+    if cc is not None and rc is not None:
+        print(f"     {tag_c} cpu ms/game:  {cc:,.1f} / {rc:,.1f} = {_fmt(rcpu_ratio, '.3f')}x  (thread CPU)")
+    else:
+        ce, re_ = cand.get("cost_per_game_cpu_ms_est"), rent.get("cost_per_game_cpu_ms_est")
+        if ce is not None and re_ is not None:
+            print(f"     info   cpu ms/game:  {ce:,.1f} / {re_:,.1f} = {_fmt(_ratio(ce, re_), '.3f')}x  (ESTIMATE: "
+                  "bottoming share prorated by wall; information only)")
+        else:
+            print("     cpu ms/game: not on this batch line")
+    if not contended:
+        print(f"     limit {MULTIPLE:g}x on WALL ms (default mode: a pass is final; units and CPU are information)")
+    else:
+        print(f"     limit {MULTIPLE:g}x on UNITS; time sanity on {time_cur.upper()}: >= {TIME_FAIL:.1f}x fails, "
+              f">= {TIME_REMEASURE:.1f}x flags a re-measure")
+    # Quiet-box evidence: wall/CPU over each deck's play rows (bottoming included). ~1.0 = the worker threads were
+    # not descheduled; SMT-sibling or clock-speed contention does not show here. Printed, never used to decide.
+    cw, rw = cand.get("play_wall_per_cpu"), rent.get("play_wall_per_cpu")
+    if cw and rw:
+        print(f"   wall/cpu over the play rows: {key} {cw:.2f}, {ref} {rw:.2f}  (~1.0 = workers not descheduled)")
+        if not contended and max(cw, rw) > 1.10:
+            print("   NOTE: a wall/cpu above ~1.10 suggests the box was NOT quiet, so the wall ratio may be off. Re-run the")
+            print("   batch on a quiet box, or, if the box cannot be made quiet, re-gate with --contended (units + time")
+            print("   sanity check). This note does not change the verdict.")
     du, dr = cand.get("d3b10_units_per_game"), rent.get("d3b10_units_per_game")
     dm, drm = cand.get("d3b10_ms_per_game"), rent.get("d3b10_ms_per_game")
     if du is not None and dr is not None:
@@ -732,24 +891,62 @@ def verdict(key, cand, ref, rent, cached=False):
         print(f"   ratio reads the {'candidate' if rl else 'reference'} dearer than CPU would; the wall-per-unit line "
               "above sizes it for this run.")
     if cached:
-        print("   (reference from the CACHE, not this run -- the verdict that counts times both decks in ONE run)")
-    if ratio <= MULTIPLE:
-        print(f"\n   VERDICT: PASS -- {key} is {ratio:.3f}x {ref} ({GATED_CURRENCY}, play settings), within the {MULTIPLE:g}x bar; "
-              "it may be added.")
-        return 0
-    print(f"\n   VERDICT: FAIL -- {key} is {ratio:.3f}x {ref} ({GATED_CURRENCY}, play settings), over the {MULTIPLE:g}x bar.")
+        print("   WARNING: the reference is from the CACHE, not this batch. The deck's and Hinata's jobs were NOT pooled")
+        print("   in one batch, so the time ratio compares two runs (different load, maybe a different binary) and is")
+        print("   not evidence. The verdict that counts times both decks in ONE pooled batch.")
+        if not contended:
+            print("\n   VERDICT: NOT MEASURED -- the default mode gates on wall, which is only comparable within one batch.")
+            return 2
+    if time_note and contended:
+        print(f"   WARNING: {time_note}")
+
+    if not contended:
+        if rms_ratio is not None and rms_ratio <= MULTIPLE:
+            print(f"\n   VERDICT: PASS -- {key} is {rms_ratio:.3f}x {ref} in WALL ms (play settings), "
+                  f"within the {MULTIPLE:g}x bar; FINAL (USER 2026-12-28: \"If we can get more accurate wall numbers "
+                  "and find they pass the 0.65 bar we just stop.\"). It may be added.")
+            return 0
+        fails = [f"wall {_fmt(rms_ratio, '.3f')}x is over the {MULTIPLE:g}x bar"]
+    else:
+        fails = []
+        if ru_ratio is None or ru_ratio > MULTIPLE:
+            fails.append(f"units {_fmt(ru_ratio, '.3f')}x is over the {MULTIPLE:g}x bar")
+        if time_ratio is not None and time_ratio >= TIME_FAIL:
+            fails.append(f"time ratio >= {TIME_FAIL:.1f}x: slower than Hinata in real time "
+                         f"({time_cur} {time_ratio:.3f}x)")
+        if not fails:
+            if time_ratio is not None and time_ratio >= TIME_REMEASURE:
+                print(f"\n   SANITY: time ratio {time_ratio:.3f}x ({time_cur}) above {TIME_REMEASURE:.1f}x -- re-measure (or "
+                      f"investigate) before trusting the units verdict (units {ru_ratio:.3f}x would pass).")
+                print("   NOT a pass (exit 5). USER 2026-12-28: the time ratio \"should not be above some other number like")
+                print("   0.8 or 0.9 without there being an issue at least worthy of a re-measure.\" Re-time both decks in")
+                print("   ONE pooled batch (or on a quiet box, without --contended); if it persists, find out why units do")
+                print("   not track this deck's real cost.")
+                return EXIT_SANITY
+            print(f"\n   VERDICT: PASS -- {key} is {ru_ratio:.3f}x {ref} in units (play settings), within the {MULTIPLE:g}x bar, "
+                  f"and {_fmt(time_ratio, '.3f')}x in {time_cur} (under the {TIME_REMEASURE:.1f}x sanity line); it may be added.")
+            return 0
+    print(f"\n   VERDICT: FAIL -- {key} vs {ref} (play settings): " + "; ".join(fails) + ".")
     print("   Do NOT add it and do NOT skip the suite. REPORT THIS TO THE USER: getting this deck into range")
     print("   is the FIRST GOAL, ahead of the value leaf and the mulligan profile (search and per-node")
     print("   performance; never mulligan or keep policy, never the play settings). An exception is the USER's")
     print("   alone to grant.")
-    return 4
+    return EXIT_FAIL
 
 
-def mode_probe(deck_path, out_path, manifest_path, err_path=None):
+def _rule_text(contended):
+    if not contended:
+        return f"<= {MULTIPLE:g}x {REFERENCE_KEY} real WALL ms per game"
+    return (f"--contended: <= {MULTIPLE:g}x {REFERENCE_KEY} real units per game; time sanity: < {TIME_FAIL:.1f}x, "
+            f"re-measure at >= {TIME_REMEASURE:.1f}x")
+
+
+def mode_probe(deck_path, out_path, manifest_path, err_path=None, contended=False):
     """--cost from ONE pooled probe batch (a deck not yet in the suite, or any deck timed off the tier)."""
+    validate_probe_manifest(out_path, manifest_path)
     stem = os.path.splitext(os.path.basename(deck_path))[0]
     ref_rel = _read_map("DECK_FILE").get(REFERENCE_KEY)
-    print(f"== suite cost gate (probe): {stem} (rule: <= {MULTIPLE:g}x {REFERENCE_KEY} real {GATED_CURRENCY} per game, each deck "
+    print(f"== suite cost gate (probe): {stem} (rule: {_rule_text(contended)}, each deck "
           f"at its shipped play setting, mulligan-bottom trials excluded, measured in the same batch)\n")
     if not ref_rel or not all(has_both_artifacts(os.path.join(ROOT, ref_rel))):
         print(f"   The pinned reference {REFERENCE_KEY} is missing or no longer has BOTH artifacts: the rule cannot")
@@ -761,14 +958,14 @@ def mode_probe(deck_path, out_path, manifest_path, err_path=None):
     _print_shapes("candidate", cand)
     _print_shapes("reference", rent)
     print()
-    return verdict(cand["key"], cand, REFERENCE_KEY, rent)
+    return verdict(cand["key"], cand, REFERENCE_KEY, rent, contended=contended)
 
 
-def mode_cost(deck_path, remeasure=True):
+def mode_cost(deck_path, remeasure=True, contended=False):
     key = deck_key(deck_path)
     stem = os.path.splitext(os.path.basename(deck_path))[0]
     cache = load_cache()
-    print(f"== suite cost gate: {stem} (rule: <= {MULTIPLE:g}x {REFERENCE_KEY} real {GATED_CURRENCY} per game, each deck at its "
+    print(f"== suite cost gate: {stem} (rule: {_rule_text(contended)}, each deck at its "
           f"shipped play setting, mulligan-bottom trials excluded; the PINNED yardstick, measured in the same run)\n")
 
     if key is None:
@@ -813,12 +1010,14 @@ def mode_cost(deck_path, remeasure=True):
         print("   is theirs to change). VERDICT: UNGATED -- not claiming a pass.")
         return 0
     if key is None:
-        if rent.get("cost_per_game_units") is not None:
-            print(f"   reference: {ref} at {rent['cost_per_game_units']:,.0f} real units/game at d{rent['play']['depth']} "
+        if rent.get("cost_per_game_ms") is not None:
+            print(f"   reference: {ref} at {rent['cost_per_game_ms']:,.1f} real wall ms/game "
+                  f"({_fmt(rent.get('cost_per_game_units'), ',.0f')} units) at d{rent['play']['depth']} "
                   f"b{rent['play']['budget_ms']} (cached) -> a new deck's play-setting budget is about "
-                  f"{MULTIPLE * rent['cost_per_game_units']:,.0f} units/game (the verdict re-times both)")
+                  f"{MULTIPLE * rent['cost_per_game_ms']:,.1f} wall ms/game (the verdict re-times both in one batch)")
         return 0
-    return verdict(key, cache["decks"][key], ref, rent, cached=not (same_run or key == REFERENCE_KEY))
+    return verdict(key, cache["decks"][key], ref, rent, cached=not (same_run or key == REFERENCE_KEY),
+                   contended=contended)
 
 
 def mode_measure_all(tier=TIER, run=True):
@@ -885,31 +1084,35 @@ def mode_report():
     files = _read_map("DECK_FILE")
     ref, rent = _reference_entry(cache)
     refu = rent.get("cost_per_game_units") if rent else None
-    refg = rent.get(_GATED_FIELD) if rent else None
+    refms = rent.get("cost_per_game_ms") if rent else None
     print("real = minus mulligan-bottom trials (USER 2026-12-23); play = the deck's shipped play setting; "
           "core-s is the whole tier.")
     print("x hinata is from CACHED numbers -- a verdict re-times both decks in one run (--cost).")
-    print(f"x hinata is in the GATED currency ({GATED_CURRENCY}).")
-    print(f"{'deck':<16} {'play':>8} {'real u/g':>10} {'x hinata':>8} {'real ms/g':>10} {'d3b10 u/g':>10}"
+    print("x h ms is wall, the default gate; x h units is the --contended gate (with a time sanity check on thread "
+          "CPU, else wall) (v6).")
+    print(f"{'deck':<16} {'play':>8} {'real u/g':>10} {'x h units':>9} {'real ms/g':>10} {'x h ms':>7} {'d3b10 u/g':>10}"
           f" {'core-s':>9}  leaf  mull")
     rows = []
     for k, rel in sorted(files.items()):
         p = os.path.join(ROOT, rel)
         leaf, prof = has_both_artifacts(p) if os.path.exists(p) else (False, False)
         rows.append((k, cache["decks"].get(k), leaf, prof))
-    for k, e, leaf, prof in sorted(rows, key=lambda r: -((r[1] or {}).get(_GATED_FIELD) or -1)):
+    for k, e, leaf, prof in sorted(rows, key=lambda r: -((r[1] or {}).get("cost_per_game_ms") or -1)):
         flags = f"  {'Y' if leaf else '-':^4}  {'Y' if prof else '-':^4}"
         if e:
             u = e.get("cost_per_game_units")
             print(f"{k:<16} {'d%d b%d' % (e['play']['depth'], e['play']['budget_ms']):>8} {_fmt(u, ',.0f'):>10}"
-                  f" {_fmt(_ratio(e.get(_GATED_FIELD), refg), '.3f'):>8} {_fmt(e.get('cost_per_game_ms'), ',.1f'):>10}"
+                  f" {_fmt(_ratio(u, refu), '.3f'):>9} {_fmt(e.get('cost_per_game_ms'), ',.1f'):>10}"
+                  f" {_fmt(_ratio(e.get('cost_per_game_ms'), refms), '.3f'):>7}"
                   f" {_fmt(e.get('d3b10_units_per_game'), ',.0f'):>10} {e['total_core_ms']/1000:>9.1f}{flags}")
         else:
-            print(f"{k:<16} {'-':>8} {'-':>10} {'-':>8} {'-':>10} {'-':>10} {'-':>9}{flags}   (not measured)")
-    if refu is not None:
-        print(f"\nreference (PINNED, USER 2026-10-22): {ref} at {refu:,.0f} real units/game at d{rent['play']['depth']} "
-              f"b{rent['play']['budget_ms']} -> new-deck budget {MULTIPLE * refu:,.0f} units/game ({MULTIPLE:g}x, USER "
-              f"2026-12-24). A candidate is judged by --cost, which re-times {ref} in the same run.")
+            print(f"{k:<16} {'-':>8} {'-':>10} {'-':>9} {'-':>10} {'-':>7} {'-':>10} {'-':>9}{flags}   (not measured)")
+    if refms is not None:
+        print(f"\nreference (PINNED, USER 2026-10-22): {ref} at {refms:,.1f} real wall ms/game ({_fmt(refu, ',.0f')} "
+              f"units) at d{rent['play']['depth']} b{rent['play']['budget_ms']} -> new-deck budget "
+              f"{MULTIPLE * refms:,.1f} wall ms/game ({MULTIPLE:g}x, USER 2026-12-24; units "
+              f"{_fmt(MULTIPLE * refu if refu is not None else None, ',.0f')} under --contended). A candidate is "
+              f"judged by --cost, which re-times {ref} in the same run.")
     elif rent is not None or REFERENCE_KEY in cache["decks"]:
         print(f"\nreference {ref}: no play row at its shipped setting in the cached run -- re-measure it.")
     else:
@@ -928,8 +1131,8 @@ def main():
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--require", metavar="DECK", help="exit 3 if the deck is not a regression case")
     g.add_argument("--cost", metavar="DECK",
-                   help=f"measure and apply the cost rule (<= {MULTIPLE:g}x Hinata real {GATED_CURRENCY}/game, each deck at "
-                        "its shipped play setting)")
+                   help=f"measure and apply the cost rule (default: <= {MULTIPLE:g}x Hinata real WALL ms/game, same "
+                        "pooled batch, a pass is final; each deck at its shipped play setting)")
     g.add_argument("--measure", metavar="DECK", help="(re)measure one deck into the cost cache")
     g.add_argument("--measure-all", action="store_true",
                    help="record every suite deck from ONE pooled full-tier run (never accepts)")
@@ -940,6 +1143,10 @@ def main():
     ap.add_argument("--probe", nargs=2, metavar=("OUT", "MANIFEST"),
                     help="with --cost: read ONE pooled probe batch (its stdout and manifest) holding the deck's "
                          "planned play rows and Hinata's play rows, instead of a tier run")
+    ap.add_argument("--contended", action="store_true",
+                    help=f"with --cost: the box cannot give accurate wall, so gate on real UNITS <= {MULTIPLE:g}x "
+                         f"Hinata plus a time sanity check (thread CPU, else wall): >= {TIME_FAIL:.1f}x fails, "
+                         f">= {TIME_REMEASURE:.1f}x is a re-measure (exit 5) (USER 2026-12-28; docstring v6)")
     ap.add_argument("--probe-err", metavar="ERR",
                     help="with --probe: the batch's stderr; every gated row is checked against its [play] line")
     a = ap.parse_args()
@@ -965,9 +1172,11 @@ def main():
     if a.probe and not a.cost:
         ap.error("--probe goes with --cost")
     if a.cost and a.probe:
-        return mode_probe(resolve_decklist(a.cost), *a.probe, err_path=a.probe_err)
+        return mode_probe(resolve_decklist(a.cost), *a.probe, err_path=a.probe_err, contended=a.contended)
+    if a.contended and not a.cost:
+        ap.error("--contended goes with --cost")
     if a.cost:
-        return mode_cost(resolve_decklist(a.cost), remeasure=not a.no_run)
+        return mode_cost(resolve_decklist(a.cost), remeasure=not a.no_run, contended=a.contended)
     return mode_measure(resolve_decklist(a.measure))
 
 

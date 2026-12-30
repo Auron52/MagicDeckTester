@@ -12,7 +12,9 @@ invariants the autonomous smoke can't -- WITHOUT needing Claude to play well:
     - integrity     : every emitted block is valid JSON with a KNOWN `type`; main_phase
                       plan indices are contiguous 0..n-1 (strictly increasing when the menu is
                       truncated -- plans_total > emitted, a diversity-sampled subset); exit 70 (a
-                      decision) until a single exit-0 `<<<CLAUDE_RESULT>>>`; no crash
+                      decision) until a single exit-0 `<<<CLAUDE_RESULT>>>`; no crash; per-type frame
+                      checks (FRAME_CHECKS: gy_order offers every remaining card, rummage's AI subset
+                      is a legal discard set matching its `def` flags)
     - progress      : decision_index strictly increases, turn is non-decreasing, and the
                       game reaches a RESULT within a decision cap (no infinite exit-70 loop)
 
@@ -48,6 +50,10 @@ KNOWN_TYPES = {
     # `bounce` (WriteBounceDecisionJson) with `heuristic_default` indexing `legal`, so the generic
     # single-int reply follows the engine's autonomous keep. First hit by Walls (4 Arcades, 2 Boseiju).
     "legend_keep",
+    # Global Ruin's keep-one-land-per-basic-type board click (each_player_keeps_one_land_per_basic_type; Last Stand,
+    # 2026-12-24). Same writer as `bounce` / `legend_keep` (WriteBounceDecisionJson) with heuristic_default, so the
+    # generic single-int reply follows the engine's autonomous keep.
+    "keep_land",
     "dig", "discard", "expressive_iteration", "retrace_discard", "replicate", "land_entry",
     # Echo and cumulative upkeep use the same pay (1) / sacrifice (0) reply.
     # WriteEchoDecisionJson exposes heuristic_default, so reply_for's generic
@@ -105,6 +111,17 @@ KNOWN_TYPES = {
     #   eot_put       -- WriteEotPutDecisionJson (Incandescent Soulstoke at the opponent's end step): option index
     #                    or -1 = put nothing, re-asked while another untapped source remains.
     "gy_return_one", "face_up", "eot_put",
+    # The arrangement of a simultaneous graveyard event (Krovikan Horror; SpellEffects.h ArrangeGraveyardEvent ->
+    # WriteTopDecisionJson, LookKind::GraveyardOrder): cards put into a graveyard at the same time are arranged by their
+    # OWNER in any order. Asked once per card while two or more remain, bottom first; one option per remaining card.
+    # Single int, heuristic_default = the provider's arrangement. Checked by check_gy_order. First reached by
+    # Recursion's verify_deck run (2026-12-28).
+    "gy_order",
+    # "Discard any number of cards, then draw that many" (Celes, Cavalier of Flame; main.cpp WriteRummageDecisionJson):
+    # ONE 0/1 int per candidate (the whole hand), like sac_tutor; the engine takes at most max_puts flagged cards.
+    # Replied with the AI's subset (each candidate's `def`). Checked by check_rummage. First reached by Recursion's
+    # verify_deck run (2026-12-28).
+    "rummage",
     # Upkeep, combat, and cleanup response windows expose one indexed option per
     # legal response. Passing advances or resolves the stack; forced windows
     # (such as trigger ordering) have no pass and use their first option.
@@ -177,7 +194,7 @@ def reply_for(dec):
         # and declining every cascade/Dragonstorm/Technique free cast would diverge from play.
         ai = dec.get("ai_pick")
         return [int(ai)] if isinstance(ai, int) else [int(dec.get("heuristic_default", -1))]
-    if t in ("dragon", "sac_tutor"):
+    if t in ("dragon", "sac_tutor", "rummage"):
         # Multi-consume put override: ONE 0/1 int per candidate (in candidate order), following
         # the AI's default subset (each candidate's `def` flag). Like `divide`, the engine reads
         # len(candidates) ints from the stream, so supplying them all at once is required.
@@ -199,6 +216,62 @@ def reply_for(dec):
     if isinstance(ai, dict) and isinstance(ai.get("index"), int):
         return [ai["index"]]
     return [0]  # safe fallback: first option
+
+
+def check_gy_order(dec):
+    """HARD integrity of a `gy_order` frame. The owner may arrange a simultaneous graveyard event in ANY order, so the
+    frame must offer every remaining card as the next one in (one option each, in `looked` order: `top` = that card,
+    `away` = the rest), only while two or more remain (one card has nothing to order), and its default must be one of
+    those options. Returns a list of violation strings."""
+    out = []
+    looked = [c.get("name") for c in dec.get("looked", [])]
+    opts = dec.get("options", [])
+    if dec.get("away_zone") != "graveyard":
+        out.append(f"gy_order away_zone {dec.get('away_zone')!r} (expected 'graveyard')")
+    if len(looked) < 2:
+        out.append(f"gy_order asked with {len(looked)} card(s) (needs >= 2 to order)")
+    if len(opts) != len(looked):
+        out.append(f"gy_order offers {len(opts)} option(s) for {len(looked)} card(s): every card may go in next")
+    for i, o in enumerate(opts):
+        want_away = looked[:i] + looked[i + 1:]
+        if (o.get("index") != i or o.get("shuffle") or o.get("top") != looked[i:i + 1]
+                or o.get("away") != want_away):
+            out.append(f"gy_order option {i} is not 'put {looked[i] if i < len(looked) else '?'} next' "
+                       f"(index {o.get('index')}, top {o.get('top')}, away {o.get('away')})")
+            break
+    hd = dec.get("heuristic_default")
+    if not (isinstance(hd, int) and 0 <= hd < len(opts)):
+        out.append(f"gy_order heuristic_default {hd!r} outside 0..{len(opts) - 1}")
+    return out
+
+
+def check_rummage(dec):
+    """HARD integrity of a `rummage` frame ("discard any number of cards, then draw that many [+ bonus]"). Any number is
+    legal, including none, so every hand card is a candidate (indices 0..n-1, n >= 1: an empty hand asks nothing), the
+    AI's subset `ai_set` is a set of distinct candidate indices no larger than `max_puts`, and each candidate's `def`
+    flag is exactly its membership in `ai_set` (the reply the driver sends). Returns a list of violation strings."""
+    out = []
+    cands = dec.get("candidates", [])
+    n = len(cands)
+    if n == 0:
+        out.append("rummage asked with no candidates (an empty hand asks nothing)")
+    if [c.get("index") for c in cands] != list(range(n)):
+        out.append(f"rummage candidate indices not contiguous 0..{n - 1}")
+    mp = dec.get("max_puts")
+    if not (isinstance(mp, int) and mp >= 0):
+        out.append(f"rummage max_puts {mp!r} not a non-negative int")
+        mp = n
+    ai = dec.get("ai_set", [])
+    if not all(isinstance(i, int) and 0 <= i < n for i in ai) or len(set(ai)) != len(ai):
+        out.append(f"rummage ai_set {ai} is not a set of candidate indices")
+    elif len(ai) > mp:
+        out.append(f"rummage ai_set takes {len(ai)} card(s) > max_puts {mp}")
+    elif any(bool(c.get("def")) != (c.get("index") in ai) for c in cands):
+        out.append(f"rummage candidate def flags disagree with ai_set {ai}")
+    return out
+
+
+FRAME_CHECKS = {"gy_order": check_gy_order, "rummage": check_rummage}
 
 
 # Suffixes of the DB-synthesized cast faces (src/cards/CardDatabase.cpp): each names a cast variant of
@@ -317,6 +390,9 @@ def drive_game(deck, profile, seed, gi, max_turns, reveal, determinism_samples=3
                     break
                 prev_idx = idx if isinstance(idx, int) else prev_idx
             advisories += cast_availability_advisory(obj)
+
+        if t in FRAME_CHECKS:
+            flags += [f"{f} at step {step} (turn {obj.get('turn')})" for f in FRAME_CHECKS[t](obj)]
 
         transcript.append((tuple(choices), raw))
         reply = reply_for(obj)

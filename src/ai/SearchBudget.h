@@ -96,6 +96,10 @@ public:
     // sampled-gate lookahead (P18j, _plrf): a lookahead that commits nothing hands the ladder its whole budget back.
     void      Refund(long long n) { if (n > 0) { m_used = n < m_used ? m_used - n : 0; } }
     long long Limit() const { return m_limit; }
+    // DIAGNOSTIC ONLY (MTG_PB_LAZY_CANDS_VERIFY): set this decision's used units, so a verifier that runs an
+    // enumeration twice can give the second run the budget the first one saw, then put the first run's spend back.
+    // The game / decision work meters keep every unit either run consumed.
+    void      RestoreUsedForVerify(long long used) { m_used = used < 0 ? 0 : used; }
 
     bool Exhausted() const
     {

@@ -1,0 +1,56 @@
+{
+  "_comment": [
+    "End-step blink is SEARCHED, not the front: Teleportation Circle's list puts Acidic Slime (MV 5) ahead of",
+    "Wall of Omens (MV 2), but only blinking the Wall draws the second Lightning Bolt that kills on turn 6.",
+    "T5: draw Bolt, Slime attacks for 2 + Bolt 3 (13 -> 8). T6 with the Wall draw: Slime 2 + two Bolts 6 = 8.",
+    "Blinking the Slime (or declining) leaves T6 at 2 + 3 = 5: the kill slips to turn 7."
+  ],
+  "deck": "decks/Flicker/Flicker.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 3,
+  "budget_ms": 100,
+  "turn": 5,
+  "opponent_life": 13,
+  "battlefield": [
+    {
+      "name": "Teleportation Circle",
+      "controller": 0
+    },
+    {
+      "name": "Acidic Slime",
+      "controller": 0,
+      "sick": false
+    },
+    {
+      "name": "Wall of Omens",
+      "controller": 0,
+      "sick": false
+    },
+    {
+      "name": "Mountain",
+      "controller": 0
+    },
+    {
+      "name": "Mountain",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    }
+  ],
+  "hand": [],
+  "library_filler": "Lightning Bolt",
+  "library_size": 30,
+  "max_turns": 7,
+  "expect_win_turn": 6
+}

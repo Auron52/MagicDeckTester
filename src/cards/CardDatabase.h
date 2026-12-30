@@ -120,6 +120,24 @@ struct CardParams
     bool destroy_target_nonblack = false;
     bool destroy_target_also_planeswalker = false;
     bool kicked_destroy_target_uncapped = false;
+    // LAST STAND sideboard (2026-12-24). Two widenings of the same targeted-destroy path:
+    //   destroy_target_nonland_permanent -- "target NONLAND PERMANENT" instead of "target creature" (Abrupt Decay,
+    //       Maelstrom Pulse): MillRemovalTargetLegal's type test becomes !IsLand() (a land creature -- Dryad Arbor, an
+    //       animated land -- is a LAND, so excluded). `targeting: creature` stays the routing key.
+    //   destroy_same_name_too -- Maelstrom Pulse's "and all other permanents with the same name as that permanent":
+    //       at resolution, with the target still legal, every OTHER battlefield permanent sharing its name (either
+    //       side, any type, untargeted) is destroyed in the SAME event (ResolveCreatureRemovalAt).
+    bool destroy_target_nonland_permanent = false;
+    bool destroy_same_name_too = false;
+    // DECIMATE (Last Stand sideboard, 2026-12-24): "Destroy target artifact, target creature, target enchantment, and
+    // target land." Four REQUIRED targets, one per slot, either side; one permanent may fill several slots (CR 115.3).
+    // The target tuple is a searched cast axis pinned on tutor_target "DC<a>,<c>,<e>,<l>" (DecimateOptions,
+    // SpellEffects.h); not castable unless every slot has a legal choice (CR 601.2c).
+    bool destroy_target_artifact_creature_enchantment_land = false;
+    // MERCILESS EVICTION (Last Stand sideboard, 2026-12-24): "Choose one -- Exile all artifacts / creatures /
+    // enchantments / planeswalkers." The mode is chosen at cast (CR 700.2a) and SEARCHED: one cast variant per mode,
+    // pinned on tutor_target "ME1".."ME4" (#ME in both plan signatures); ResolveExileAllOfType (SpellEffects.h).
+    bool modal_exile_all_card_type = false;
     // CONSUMING VAPORS (Black Drain): "Target player sacrifices a creature of their choice. You gain life equal to
     // that creature's toughness." + REBOUND. ResolveTargetPlayerSacrificeCreature (SpellEffects.h) in both worlds;
     // the target player is Action::player_target (0 = us, 1 = the opponent), our own victim Action::enchant_target.
@@ -702,6 +720,15 @@ struct CardParams
     // keeps the engine's opponent-gifted tokens (Forbidden Orchard, Varchild's) correctly undoubled.
     bool doubles_tokens = false;
     bool doubles_counters = false;
+    // PANHARMONICON (Flicker, 2026-12-18): "If an artifact or creature entering causes a triggered ability of
+    // a permanent you control to trigger, that ability triggers an additional time." A static TRIGGER
+    // MULTIPLIER (not a replacement on the event), read by EnterTriggerCount (SpellEffects.h) at the shared
+    // own-enter wrapper FireOwnEtbTriggers and in FireCreatureEnterWatchers. JSON
+    // "enter_trigger_doubler_types": ["Artifact","Creature"] -> bit mask (kEnterDoublerArtifact /
+    // kEnterDoublerCreature): which ENTRANT types make the trigger fire again. 0 = not a doubler.
+    // A card whose enter triggers are not reviewed for doubling (CardDefinition::enter_doubler_reviewed) beside a
+    // doubler is a HARD STOP (EnterDoublerHardStop, SpellEffects.h; USER 2026-12-20).
+    int enter_trigger_doubler_mask = 0;
 
     // ---- DEVOUR (Mycoloth) --------------------------------------------------------------------
     // "Devour N (As this creature enters, you may sacrifice any number of creatures. It enters with
@@ -883,6 +910,18 @@ struct CardParams
     bool karametra_cast_land_search = false;
     bool athreos_passage = false;
     bool athreos_shroud = false;
+    // ---- END-STEP BLINK (Flicker 2026-12-18): Teleportation Circle, Soulherder, Thassa, Deep-Dwelling ----------
+    // "At the beginning of your end step, exile up to one [other] target <X> you control, then return that card to
+    // the battlefield under its owner's control." JSON "endstep_blink_target": "creature" | "artifact_or_creature"
+    // -> 1 | 2 (0 = no such trigger; an unknown string throws). "endstep_blink_other": the "another" / "other"
+    // self-exclusion. Decline ("up to one" / "you may") is always legal. ONE shared resolver for every source
+    // (PerformEndStepBlinks, SpellEffects.h), searched per trigger ordinal (Plan::endstep_blink_choice).
+    std::uint8_t endstep_blink_target = 0;
+    bool         endstep_blink_other  = false;
+    // Soulherder: "Whenever a creature is exiled from the battlefield, put a +1/+1 counter on this creature."
+    // N counters per creature exiled (LKI creature-ness), fired by NoteCreatureExiledFromBattlefield at every
+    // battlefield -> exile route. 0 = not a watcher.
+    int          creature_exiled_self_counters = 0;
 
     // Land's Edge pattern: "Discard a land card: deal this much damage to target player."
     // When > 0 this permanent provides the ability; AI will discard all hand lands for damage.
@@ -1771,6 +1810,11 @@ struct CardParams
     // (ApplyPlanDirect); the dug card is cast on a later turn (no same-turn re-solve).
     int                      etb_dig_count = 0;
     std::vector<std::string> etb_dig_subtypes;
+    // Ignis Scientia: "You may put a LAND card from among them onto the battlefield TAPPED. Put the rest on the bottom
+    // of your library in a random order." The taken card enters through EnterLand(LandEntryTap::ForcedTapped) instead
+    // of hand (requires etb_dig_subtypes == ["Land"]); etb_dig_bottom_random puts the rest through BottomInRandomOrder.
+    bool                     etb_dig_put_land_tapped = false;
+    bool                     etb_dig_bottom_random   = false;
     std::vector<std::string> etb_dig_requires_subtypes;
 
     // --- Anti-Lifegain (Tainted Remedy / Aria of Flame) extensions ---
@@ -2572,6 +2616,11 @@ struct CardParams
     // be countered), the spell stays on the stack and resolves normally, and Remand still draws --
     // a pure cantrip that needs the spell on the stack. Read by the remand rider only.
     bool cant_be_countered = false;
+    // Nullstone Gargoyle: "Whenever the first noncreature spell of a turn is cast, counter that spell." SYMMETRIC
+    // (any caster, any turn): against the goldfish it counters OUR first noncreature spell of each turn, counted from
+    // the turn's start whether or not the Gargoyle was out (GameState::noncreature_spells_cast_this_turn; ruling
+    // 2005-10-01). Applied at every cast site through NoteNoncreatureCastCountered. false = inert.
+    bool counter_first_noncreature_spell_each_turn = false;
     // "Protection from spells that are one or more colors" (Emrakul, the Aeons Torn; CR 702.16). Read by
     // SpellTargetBlockedByProtection rejects colored burn/Aura spell targets (CR 702.16b);
     // SpellDamageBlockedByProtection prevents colored spell damage at the final damage recipient
@@ -2951,6 +3000,57 @@ struct CardParams
     std::string upkeep_gy_reanimate_land_subtype;
     int  upkeep_gy_reanimate_land_threshold     = 0;
     bool upkeep_gy_reanimate_may                = false;
+    // RECURSION (2026-12-25). Squee, Goblin Nabob / Master of Death: "At the beginning of your upkeep, [if this card is
+    // in your graveyard,] you may [pay N life. If you do,] return this card from your graveyard to your hand." A
+    // graveyard ability (CR 113.6k), one trigger per copy in OUR graveyard as the upkeep begins (snapshotted; the
+    // intervening-if is re-checked on resolution). Resolved by the SHARED PerformUpkeepReturnSelfToHand
+    // (GameEngine::UpkeepTail + the rollout's SimulateEndAndStartNextTurn), before Ivory Tower's gain.
+    //   upkeep_return_self_gy_to_hand    -- the trigger exists.
+    //   upkeep_return_self_gy_life_cost  -- "pay N life" (0 = free: Squee).
+    bool upkeep_return_self_gy_to_hand          = false;
+    int  upkeep_return_self_gy_life_cost        = 0;
+    // Krovikan Horror: "At the beginning of the end step, if this card is in your graveyard with a creature card
+    // directly above it, you may return this card to your hand." EVERY end step (ours and the opponent's notional
+    // one). THE GRAVEYARD-ORDER READER: sets GyR_GraveyardOrder (GameState::deck_reads_gy_order), which folds the
+    // ordered graveyard suffix from the lowest such card up into every state key (core/GraveyardOrder.h).
+    bool endstep_return_self_gy_if_creature_above = false;
+    // Ivory Tower: "At the beginning of your upkeep, you gain X life, where X is the number of cards in your hand
+    // minus N." -1 = off (0 would be a legal "hand size"). X <= 0 does nothing. Resolved after the upkeep returns.
+    int  upkeep_lifegain_hand_minus             = -1;
+    // ---- Recursion I2 (2026-12-25): the SHARED CAST-TIME DISCARD AXIS (core/CastDiscard.h) -------------------------
+    // A discard paid as an ADDITIONAL COST of a spell (CR 601.2b/601.2h): the cards leave the hand at the cast, before
+    // any cast trigger and before the spell resolves (so they sit BELOW it in the graveyard, CR 608.2n). WHICH cards
+    // (and, when gyorder::BatchOrderObservable says the order can matter, in which ORDER) is a searched plan axis:
+    // one CastFromHand / CastFromGraveyard variant per distinct ordered NAME package (Action::pitch_name, package-
+    // encoded by castdiscard::Encode, bottom card first); the provider may only ORDER the packages (PutBackRanking).
+    //   spell_discard_cost   -- "discard N cards" (Cathartic Reunion: 2). Uncastable with fewer than N other
+    //                           non-staged hand cards (2020 ruling).
+    //   cast_discard_x       -- "discard X cards" (Firestorm): X = the number discarded, 0..min(other hand cards,
+    //                           legal targets); "X damage to each of X targets" -- EXACTLY X distinct targets, pinned
+    //                           as an "@xt/" target set in Action::tutor_target (castdiscard::EncodeTargets).
+    //   flashback_discard_x  -- Conflagrate's flashback "{R}{R}, Discard X cards": the graveyard cast pays
+    //                           flashback_cost plus X discards and NO mana for X; X = the number discarded.
+    int  spell_discard_cost                     = 0;
+    bool cast_discard_x                         = false;
+    bool flashback_discard_x                    = false;
+    // Fateful Showdown: "deals damage to any target equal to the number of cards in your hand. Discard all the cards
+    // in your hand, then draw that many cards." Damage = the non-staged hand count ON RESOLUTION (the spell itself is
+    // on the stack); the discard-hand-then-draw clause (castdiscard::ResolveDiscardHandDrawThatMany) runs only when
+    // the target was legal (CR 608.2b).
+    bool damage_equals_hand_size                = false;
+    bool discard_hand_draw_that_many            = false;
+    // Buried Alive (Recursion I2): "Search your library for up to N creature cards, put them into your graveyard, then
+    // shuffle." The cast's ordered package rides Action::tutor_target (castdiscard::EntombPackages / ResolveEntomb).
+    int                      search_creatures_to_graveyard = 0;
+    // Collective Defiance (Recursion I3): "Escalate {1} -- Choose one or more: target player discards all the cards in
+    // their hand, then draws that many cards; 4 damage to target creature; 3 damage to target opponent or
+    // planeswalker." The cast's MODE MASK rides Action::chosen_x (bit0 the hand refresh on OURSELVES, bit1 4 damage to
+    // the creature whose m_number is Action::enchant_target, bit2 3 damage to the opponent); escalate_cost is paid once
+    // per mode beyond the first (ApplyEscalate, at every cost recompute site). Modes resolve in printed order
+    // (castdiscard::ApplyCollectiveDefiance). Goldfish-inert targets are not offered: the refresh on the OPPONENT (no
+    // opponent-hand reader in the pool) and 3 damage to an opponent planeswalker (the goldfish opponent has none).
+    bool                     collective_defiance_modal = false;
+    std::optional<ManaCost>  escalate_cost;
     bool x_damage_each_creature_and_player      = false;
     int  damage_each_creature_and_player        = 0;
     bool tutor_max_mv_is_lands                  = false;
@@ -3083,8 +3183,9 @@ struct CardParams
     std::optional<ManaCost> transmute_cost;
     std::optional<ManaCost> life_gated_put_creatures_cost;
     int  activate_min_life                      = 0;
-    // NOT a cards.json field: set only on the SYNTHESIZED search params ApplyTransmute builds
-    // ("a card with the same mana value as this card"), read by TutorNumericFilterOk. -1 = none.
+    // "A card with mana value EXACTLY n", read by TutorNumericFilterOk at every tutor filter site. Set on the
+    // SYNTHESIZED search params ApplyTransmute builds ("a card with the same mana value as this card"), and since
+    // 2026-12-25 also a cards.json field (Grozoth's ETB: "any number of cards that have mana value 9"). -1 = none.
     int  tutor_exact_mv                         = -1;
     // NOT a cards.json field either: set only on the SYNTHESIZED search spec Wild Pair's trigger builds
     // (WildPairTutorSpec: "a creature card with the same total power and toughness"), read by TutorNumericFilterOk
@@ -3238,6 +3339,10 @@ struct CardParams
     bool land_search_allow_partial    = false;
     std::uint16_t land_search_subtype_id = 0;
     std::uint16_t land_search_subtype_alt_id = 0;
+    // Farseek: "a Plains, Island, Swamp, or Mountain card" -- an ANY-OF test over BASIC land types (read off the library
+    // card's DEFINITION, so a shock / Triome qualifies by its printed types). Bit i = the type whose mana is colour i
+    // (Plains=W .. Forest=G). JSON: land_search_subtypes_any ["Plains", ...]. 0 = no such filter.
+    std::uint8_t  land_search_subtypes_any_mask = 0;
     // WHERE it fires. on_resolve: an instant/sorcery's resolution (Rampant Growth, Search for
     // Tomorrow -- also off suspend -- Cultivate). on_enter_or_attack: ONE printed trigger with two
     // fire sites (Primeval Titan): FireOwnEtbTriggers and FireAttackLandSearch (declare-attackers,
@@ -3612,6 +3717,14 @@ struct CardParams
     // stays ~0 because spawns never attack or block, so it carries no eval credit -- implemented
     // faithfully + reusable rather than stubbed.
     bool etb_destroy_opp_creature = false;
+    // Reflector Mage (Flicker, 2026-12-18): "When this creature enters, return target creature an opponent
+    // controls to its owner's hand. That creature's owner can't cast spells with the same name as that
+    // creature until your next turn." MANDATORY targeted trigger; no legal target -> removed (CR 603.3d).
+    // Resolver ResolveEtbBounceOppCreature (SpellEffects.h): every instance's target is chosen before any
+    // resolves (a Panharmonicon pair), order = DecisionProvider::EtbBounceOppCreatureOrder (an identity
+    // fold vs the passive opponent: its creatures never act). The cast-lock rider is inert (the goldfish
+    // opponent never casts) -- [PARTIAL], PROVISIONAL.
+    bool etb_bounce_opp_creature = false;
     // Abominable Treefolk: "When this creature enters, tap target creature an opponent controls.
     // That creature doesn't untap during its controller's next untap step." The tap half is the
     // Chupacabra shape with tapped=true instead of destruction (largest opponent creature via the
@@ -3767,6 +3880,10 @@ struct CardParams
     //     is a real life-gain EVENT (CR 119.10) for any watcher. NOT head-multiplied: "you gain 1
     //     life" happens once however many opponents there are.
     bool                     dies_trigger_damage_each_opponent = false;
+    // Cavalier of Flame (Recursion I3): the dies damage is X = the number of LAND cards in our graveyard at resolution
+    // (each opponent with dies_trigger_damage_each_opponent; "each planeswalker they control" -- the goldfish opponent
+    // has none). Every "does this death pay" reader accepts it beside dies_trigger_damage > 0.
+    bool                     dies_trigger_damage_per_gy_land = false;
     int                      dies_trigger_self_gain = 0;
     int                      dies_trigger_creates_tokens = 0;
     // Kinsbaile Borderguard: its own death makes one token per counter of ANY
@@ -4517,6 +4634,24 @@ struct CardParams
     int  cast_trigger_bounce_min_mv = 0;
     bool cast_trigger_bounce_spell_opponent = false;
     bool etb_bounce_nonland = false;
+    // Aether Channeler (Flicker int#4): "When this creature enters, choose one -- * Create a 1/1 white Bird creature
+    // token with flying. * Return another target nonland permanent to its owner's hand. * Draw a card."
+    //   etb_choose_one                    -- gates the modal enter trigger (RECORDED by FireOwnEtbTriggersBody, one
+    //                                        record per enter-trigger instance -- Panharmonicon -- and resolved at the
+    //                                        shared post-resolution drain, DrainPendingEtbBounces).
+    //   etb_choose_token_power/_toughness/_subtypes/_keywords/_color -- the token mode's token (the shared CreateToken).
+    //   etb_choose_bounce_other_nonland   -- the bounce mode: another target nonland permanent, either side.
+    //   etb_choose_draw                   -- the draw mode's card count (a real CR 121 draw).
+    // The MODE and the bounce TARGET are one searched option per trigger INSTANCE (ChooseEtbChooseOneInstance): a
+    // cast-trigger rank digit in a main phase, an end-step pin ordinal at the end step (blink / Venser returns).
+    bool                     etb_choose_one = false;
+    int                      etb_choose_token_power = 0;
+    int                      etb_choose_token_toughness = 0;
+    std::vector<std::string> etb_choose_token_subtypes;
+    std::vector<std::string> etb_choose_token_keywords;
+    std::string              etb_choose_token_color;
+    bool                     etb_choose_bounce_other_nonland = false;
+    int                      etb_choose_draw = 0;
     // Decimator of the Provinces (Boars I4). Two clauses:
     //   * emerge_cost "{6}{G}{G}{G}": EMERGE (CR 702.119) -- an ALTERNATIVE cost, "sacrifice a creature and pay
     //     the emerge cost reduced by that creature's mana value". A searched cast variant (Action::emerge, one
@@ -4591,6 +4726,20 @@ struct CardParams
     // SpellEffects.h for why that is weakly dominant against a passive opponent, and for the
     // enter-then-trigger ordering that makes a deployed Craterhoof count the whole team.
     bool etb_put_creature_cards_from_hand = false;
+    // ---- Myojin of Life's Web (Grozoth G2, 2026-12-25) ----------------------------------------------------------
+    // "enters with a divinity counter on it if you cast it from your hand": n divinity counters (Counter::Type::
+    // Divinity) put as the permanent enters, ONLY when the spell was cast FROM HAND (StackEntry::cast_from_hand in
+    // the executor, the rollout's cast_from_hand twin) -- a put (Tooth and Nail, another Myojin) gets none. 0 = inert.
+    int  cast_from_hand_enters_with_divinity_counters = 0;
+    // "has indestructible as long as it has a divinity counter on it" (Permanent::HasKeyword(Indestructible)).
+    bool indestructible_with_divinity_counter = false;
+    // "Remove a divinity counter from this: Put any number of creature cards from your hand onto the battlefield."
+    // PermAbilityMode::RemoveDivinityPutCreatures -- no {T}, no mana (the counter is the cost); resolution is the
+    // shared PutCreatureCardsFromHand (Ghalta's simultaneous entry). WHICH cards: PutFromHandPicks.
+    bool divinity_counter_cost_put_creature_cards_from_hand = false;
+    // ...its ModeSpec cost object: an ALL-ZERO ManaCost when the ability is present (the tables key on has_value();
+    // the Wellwisher precedent), set from the bool above. Not a cards.json field.
+    std::optional<ManaCost> divinity_put_cost;
 
     // Mirri's Guile: "At the beginning of your upkeep, you may look at the top three cards of
     // your library, then put them back in any order." N = 3. NO bottoming, NO shuffle (the
@@ -5187,6 +5336,13 @@ struct CardParams
     // destroy resolves AFTER the source's own dies trigger (CR 603.3: the trigger goes on the stack
     // above the ability). false = no such payload (byte-identical).
     bool sac_outlet_destroy_artifact_enchantment_optional = false;
+    // Qasali Pridemage (Last Stand sideboard, 2026-12-24): "{1}, Sacrifice this creature: Destroy target artifact or
+    // enchantment." The MANDATORY twin of the optional payload above: the activation needs a legal target (CR
+    // 602.2b; DestroyUpToArtEnchTargetLegal over both sides), and WHICH target is a searched axis -- one activation
+    // per identity class of legal target, pinned "DA<n>" on Action::tutor_target (the Indrik Stomphowler pin,
+    // EtbDestroyArtEnchPin); the unpinned activation takes DecisionProvider::EtbDestroyArtEnchTargetPick. Resolves
+    // after the source's own dies cascade (CR 603.3). false = no such payload (byte-identical).
+    bool sac_outlet_destroy_artifact_enchantment = false;
     // Kami of False Hope: "Sacrifice this creature: Prevent all combat damage that would be dealt this
     // turn." Stamps GameState::combat_damage_prevented_this_turn in ApplySacCreatureOutlet (both
     // worlds); ResolveCombatDamage and the search's attack projections then deal / project 0 combat
@@ -5506,6 +5662,10 @@ struct CardParams
     int anvil_spell_discount = 0;
     std::optional<ManaCost> miracle_cost;
     bool lens_imprint_land = false;
+    // Mana Reflection: "If you tap a permanent for mana, it produces twice as much of that mana instead." A
+    // replacement on every {T} mana ability of a permanent its controller taps: x2 per copy (ruling 4), in the same
+    // type(s) the ability produced (TapManaMultiplier; see the doubler block in SpellEffects.h). false = inert.
+    bool tap_mana_doubler = false;
     bool scepter_imprint_instant = false;
     std::optional<ManaCost> scepter_cast_cost;
     // CIPHER (CR 702.99; Cipher deck, 2026-12-24): "Then you may exile this spell card encoded on a creature you
@@ -5597,6 +5757,11 @@ struct CardParams
     // go to the bottom in look order. 0 = not a look-take spell.
     int dig_look = 0;
     int dig_take = 0;
+    // Ancient Stirrings: "You may reveal a COLORLESS card from among them" -- the look-take candidates are only the
+    // looked cards whose DEFINITION has no colour (lands, colourless artifacts / Eldrazi), and "you may" lets the
+    // pick be nothing (dig_take_optional; autonomous play keeps that arm only when no candidate passes the filter).
+    bool dig_take_colorless = false;
+    bool dig_take_optional  = false;
 
     // Unearth: "Return target creature card with mana value N or less from your graveyard to the
     // battlefield." Reanimation -- graveyard to BATTLEFIELD, which nothing else in this engine did
@@ -5864,6 +6029,13 @@ struct CardParams
     // Permanent::temp_attack_despite_defender. The activation COUNT K is searched; the targets are the top K by
     // combat damage (a sound dominance fold, DecisionProvider::OrderDefenderAttackGrantTargets). nullopt = inert.
     std::optional<ManaCost>  defender_attack_grant_cost;
+    // Grozoth: "{4}: This creature loses defender until end of turn." PermAbilityMode::SelfLoseDefender -- no {T},
+    // SELF only (each copy unlocks itself; no source fold), a single emission (a second activation does nothing).
+    // Sets Permanent::temp_lost_defender until cleanup: the permanent no longer HAS defender (HasDefenderNow), which
+    // differs from Assault Formation's "can attack as though it didn't have defender" for the readers that count
+    // defenders (Arcades' toughness damage, Overgrown Battlement's mana, Assault Formation's own target legality).
+    // nullopt = inert.
+    std::optional<ManaCost>  self_lose_defender_cost;
     // Arcades: "Whenever a creature you control WITH DEFENDER enters, draw a card." A keyword OR-filter on the
     // ENTERING creature of an enter watcher (own_creature_enters_draw), beside enters_watch_subtypes. Keyword
     // ordinals (Keyword enum); empty = unfiltered.
@@ -6109,6 +6281,45 @@ struct CardParams
     // Planar Nexus: "This land is every nonbasic land type." Copied onto Card::m_subtypes at load
     // (SubtypeSet::SetAllNonbasicLandTypes), which is where every reader sees it.
     bool                     all_nonbasic_land_types = false;
+    // LAYER-4 LAND-TYPE GRANTS (CR 305.6 / 613.1d; Last Stand, 2026-12-24). A CONTINUOUS effect of a permanent on
+    // the battlefield, read on demand by LandTypeGrantMask (SpellEffects.h) -- never baked onto a Card, so it can
+    // never go stale and never leaks off the battlefield (Urborg ruling: "Land cards not on the battlefield aren't
+    // Swamps"). The grant reaches LandHasSubtypeNow (every type count / domain / "control a Swamp") and, through
+    // CR 305.6, EffectiveProduces (each granted basic type adds its intrinsic "{T}: Add <colour>").
+    //   lands_you_control_all_basic_types  "Lands you control are every basic land type in addition to their other
+    //                                      types." (Prismatic Omen, Dryad of the Ilysian Grove, Leyline of the
+    //                                      Guildpact) -- the grantor's CONTROLLER's lands only.
+    //   each_land_gains_basic_type         "Each land is a <Swamp|Forest> in addition to its other land types."
+    //                                      (Urborg, Tomb of Yawgmoth / Yavimaya, Cradle of Growth) -- EVERY land on
+    //                                      the battlefield, both players, the grantor itself included. Parsed into
+    //                                      each_land_gains_basic_type_mask (bit = WUBRG colour index of the type).
+    bool                     lands_you_control_all_basic_types = false;
+    std::string              each_land_gains_basic_type;
+    int                      each_land_gains_basic_type_mask = 0;
+    // Leyline of the Guildpact, layer 5: "Each nonland permanent you control is all colors." PARSED, NOT APPLIED:
+    // deferred for the Last Stand list only (no reader of a permanent's colour there; USER 2026-12-24). It is NOT
+    // goldfish-inert in general -- a colour reader (Coalition Victory, devotion, ...) makes it matter -- so it must be
+    // implemented before any deck with such a reader plays Leyline. Nothing refuses that combination at setup today;
+    // see the card's bracket note.
+    bool                     nonland_permanents_you_control_all_colors = false;
+    // Leyline of the Guildpact: "If this card is in your opening hand, you may begin the game with it on the
+    // battlefield." No pregame action exists yet: a MAINBOARD copy is refused at setup (GoldFishRunner::
+    // LandTypeGrantSelfGuard); a sideboard copy (wish-only) can never be in an opening hand.
+    bool                     begin_game_on_battlefield_from_opening_hand = false;
+    // Last Stand (2026-12-24): "for each <land type> you control" clauses, performed in printed order by
+    // ResolvePerLandTypeSpell (SpellEffects.h, both worlds). An empty subtype / 0 amount = that clause is absent.
+    // per_land_type_damage_target_creature_subtype's PRESENCE is the spell's REQUIRED creature target (CR 601.2c).
+    int                      per_land_type_opp_loses_life = 0;   // life per land (target opponent loses)
+    std::string              per_land_type_opp_loses_life_subtype;
+    std::string              per_land_type_damage_target_creature_subtype;
+    std::string              per_land_type_tokens_subtype;       // one token per land
+    std::string              per_land_type_token_name;           // the token's creature subtype ("Saproling")
+    int                      per_land_type_token_power     = 1;
+    int                      per_land_type_token_toughness = 1;
+    std::string              per_land_type_token_color;
+    int                      per_land_type_gain_life = 0;        // life per land (you gain)
+    std::string              per_land_type_gain_life_subtype;
+    std::string              per_land_type_loot_subtype;         // draw one per land, then discard that many
     // Guild Summit's ETB: "you may tap any number of untapped <subtype>s you control. Draw a card for
     // each <subtype> tapped this way." The count is the searched ETB-choice axis.
     std::string              etb_tap_subtype_draw;
@@ -6268,6 +6479,24 @@ struct CardParams
     int                      kicked_etb_opponent_discards_random  = 0;
     int                      discard_target_player_random         = 0;
     int                      discard_target_player_chosen_nonland = 0;
+    //   discard_target_player_per_land_subtype -- "Target player discards a card for each <subtype> you control" (Mind
+    //                                          Sludge, Last Stand 2026-12-24). N = CountControlledLandsWithSubtype at
+    //                                          resolution. At the opponent: it discards N cards of ITS OWN choice
+    //                                          (ForcedDiscardMode::OwnerChooses = the passive opponent's cleanup shed
+    //                                          rule). At ourselves: one unordered discard SET of N of our cards (any
+    //                                          type), searched through the put-back pin (ResolveDiscardSetFromHand).
+    std::string              discard_target_player_per_land_subtype;
+    // Global Ruin (Last Stand, 2026-12-24): "Each player chooses from the lands they control a land of each basic land
+    // type, then sacrifices the rest." ResolveGlobalRuin (SpellEffects.h, both worlds); our kept set is searched
+    // (Action::tutor_target = GlobalRuinPin).
+    bool                     each_player_keeps_one_land_per_basic_type = false;
+    // Bring to Light (Last Stand group C): "Converge -- Search your library for a creature, instant, or sorcery card
+    // with mana value less than or equal to the number of colors of mana spent to cast this spell, exile that card,
+    // then shuffle. You may cast that card without paying its mana cost." tutor_exile_may_cast_free = the found card
+    // is exiled and may be cast free during the resolution; tutor_max_mv_is_converge = the MV cap is the cast's
+    // converge (colours of mana spent).
+    bool                     tutor_exile_may_cast_free = false;
+    bool                     tutor_max_mv_is_converge  = false;
     bool                     keranos_first_draw = false;
     bool                     mogis_opponent_upkeep = false;
     bool                     klothys_first_main = false;
@@ -6543,10 +6772,74 @@ struct CardDefinition
     // unknown key (a param invented tomorrow) makes a reader, and a definition registered without JSON stays a
     // reader -- because a false "non-reader" licenses a collapse while a false "reader" only declines one.
     bool bpput_land_reader = true;
+    // "Exiling and returning this permanent changes nothing" -- the reader byte of the END-STEP BLINK's
+    // NO-OP FOLD (PerformEndStepBlinks / EndStepBlinkOptions, SpellEffects.h): such a target is folded into
+    // the trigger's decline. Derived at load (BlinkNoopFromJson, CardDatabase.cpp): a NONCREATURE, nonland,
+    // non-enchantment, non-snow ARTIFACT, template custom, no keywords, whose every JSON parameter key is on a
+    // reviewed whitelist of pure statics with no enter / leave behaviour (today: Panharmonicon's
+    // enter_trigger_doubler_types). FAILS TOWARD FALSE (no fold): an unknown key declines the fold. The board
+    // half (no counters, nothing attached, not a token, not animated) is checked per permanent at the fold.
+    bool blink_noop = false;
+    // "A MANA-ONLY LAND: exiling it until the end step and returning it re-fires nothing of its own" -- the reader byte
+    // of Venser's no-value target fold (MTG_VENSER_NOVALUE, TurnSolver.cpp VenserPlus2Reps). Derived at load
+    // (ManaOnlyLandFromJson, CardDatabase.cpp): a land (no other card type), no keywords, template basic_land or
+    // custom, every JSON parameter key on a reviewed list of mana / entry-tapped / fetch / cycling keys with no enter
+    // effect beyond tapped-or-untapped. FAILS TOWARD FALSE (no fold).
+    bool mana_only_land = false;
+    // Perf 8 (Spara's Headquarters, Flicker): mana_only_land was derived with the land's ONLY keyword being Cycling.
+    // Cycling is a HAND ability ("{3}, Discard this card: Draw a card"), so on the battlefield it reads nothing and an
+    // exile / return re-fires nothing -- the same no-value argument as every other mana-only land. Kept as its own bit
+    // so the A/B can switch this widening off (MTG_VENSER_CYCLING_LAND, VenserNoValueFold).
+    bool mana_only_land_cycling = false;
+    // THE VENSER WALL-TWIN FOLD's deck guard byte (Flicker perf 8, MTG_VENSER_WALL_TWIN_FOLD; VenserWallTwinFold,
+    // TurnSolver.cpp). True when NOTHING in this card reads another permanent's NAME, COLOUR, mana value, P/T or
+    // creature SUBTYPES (the only characteristics in which two blink_fungible_sig twins with equal P/T and MV can
+    // differ): every JSON parameter key and keyword is on a reviewed list (CardDatabase.cpp VenserTwinInertFromJson).
+    // Devotion is the one reviewed colour reader and is compared per pair instead (devotion_color). FAILS TOWARD FALSE.
+    bool venser_twin_inert = false;
+    // "A NONCREATURE BLINK SOURCE OR STATIC WITH NO ENTER / LEAVE BEHAVIOUR" -- the second reader byte of the flicker
+    // no-value fold (Flicker perf 6, USER 2026-12-20: "we should drop anything pointless to flicker"). Derived at load
+    // (NoValueNoncreatureFromJson, CardDatabase.cpp): types only Artifact / Enchantment / Creature (the fold also
+    // requires the permanent to be a NONcreature right now: Thassa below devotion), template custom, no keywords, no
+    // Snow, and every parameter key on a reviewed list with no enter / leave behaviour of its own: an end-step blink
+    // trigger (endstep_blink_target / _other: Teleportation Circle, Conjurer's Closet, Thassa), an enter-trigger doubler
+    // (Panharmonicon) and devotion-gated creature-ness. Exiled by Venser until the end step, such a permanent re-fires
+    // nothing on its return and only LOSES its static / its end-step trigger meanwhile. FAILS TOWARD FALSE.
+    bool novalue_noncreature = false;
+    // ENTER-TRIGGER DOUBLER REVIEW (Panharmonicon; Flicker items 4-6, USER 2026-12-20). True when the engine is known
+    // to double every enter-triggered ability of this card correctly: every keyword is on the reviewed list and either
+    // the oracle text has no enter-trigger sentence or the card is named in src/cards/data/
+    // enter_trigger_doubler_review.json (EnterDoublerReviewFromJson, CardDatabase.cpp). FAILS TOWARD FALSE: an
+    // unreviewed card beside a doubler is a HARD STOP (StampDeckTraits; EnterDoublerReviewNet in SpellEffects.h).
+    // `enter_doubler_unreviewed_why` names the unreviewed keyword or enter-trigger sentence for the stop message.
+    bool enter_doubler_reviewed = false;
+    std::string enter_doubler_unreviewed_why;
+    // FLICKER TARGET DEDUP + TIERS (USER rulings 2026-12-19; Flicker perf 3). Both derived at load from the JSON
+    // (BlinkFungibleFromJson, CardDatabase.cpp) and both FAIL SAFE (0 = no fold / a normal target):
+    //   blink_fungible_sig -- the END-STEP blink identity: two clean permanents with the same nonzero sig re-fire the
+    //     same enter / leave behaviour when exiled and returned at the end step, so blinking either reaches the same
+    //     next turn (USER: "Wall of Blossoms and Wall of Omens are the same"). Hash of types, supertypes, keywords,
+    //     template and the parameters; nonzero only when EVERY parameter key is on a reviewed list of behaviours that
+    //     do not read the permanent's own colour, mana cost, P/T or subtypes. Name, cost, colour, P/T and subtypes are
+    //     left out because both permanents stay on the battlefield: only the exile/return event tells them apart.
+    //   blink_value_class -- the flicker-target TIER class of a creature (USER 2026-12-19: "prune less desirable
+    //     options like Reflector Mage or Birds as flicker targets ... Even worse of a target would be Soulherder
+    //     itself"): 0 = normal (or unknown: any unreviewed key), 1 = low (no own-benefit enter / leave: a mana dork,
+    //     an opponent-creature removal ETB, no ETB at all), 2 = low only under the Acidic Slime A/B selector (a land /
+    //     artifact / enchantment destroy ETB), 3 = an exile-payoff watcher (Soulherder: a flicker resets its counters).
+    std::uint64_t blink_fungible_sig = 0;
+    std::uint8_t blink_value_class = 0;
     // ...and its MANA half: a definition whose only reads are a non-cast MANA SINK outside the cast funding order (a
     // suspend from hand, a mana-cost activation). It reads an UNTAPPED put land's mana -- the land-put credit funds
     // later CASTS only -- and nothing of a tapped one. Same derivation, same fail-toward-reader default.
     bool bpput_mana_reader = true;
+    // THE MULTI-LAND COMMUTE BYTE (Grozoth G10, MTG_MULTI_LAND_V2; TurnSolver::MultiLandComposable): a LAND (not a
+    // creature) whose ENTRY, played from hand land-first, commutes with every non-reader cast -- it reads nothing such
+    // a cast can change (a fastland's land count, nothing else), moves no card, spends no mana -- and whose other
+    // abilities are mana abilities, activations or statics read only by land readers. Derived at load
+    // (MlCommuteLandFromJson, CardDatabase.cpp): every `parameters` key on the bpput whitelist or on its own reviewed
+    // list. FAILS CLOSED (false): an unknown key only declines the multi-land cover. A bpput NON-reader land holds it.
+    bool ml_commute_land = false;
     // THE REDUNDANT-LEGEND FOLD's bytes (DuplicateLegendCastDominated, DecisionProviders.cpp). Derived at load from the
     // JSON entry -- template, supertypes, keywords and every `parameters` KEY -- against reviewed whitelists
     // (DupLegendBytesFromJson, CardDatabase.cpp). Both FAIL CLOSED: the default is false, and an unknown key, template or
@@ -6560,6 +6853,12 @@ struct CardDefinition
     //                       a GRAVEYARD, and nothing it does rewards mana spent, lands tapped or a smaller hand.
     bool dup_legend_inert = false;
     bool watch_free       = false;
+    // AN ABILITY-LESS BODY (USER Q5, Grozoth G2 2026-12-25; read by PowerOnlyBodyDominated, SpellEffects.h): a
+    // NONLEGENDARY vanilla_creature with NO `parameters` and keywords only from the goldfish-inert evasion set
+    // (Flying, Reach, Vigilance, Trample, Menace -- the passive opponent never blocks). Two such bodies differ only in
+    // power (and toughness, which nothing reads against a goldfish) and mana cost. Derived at load from the JSON
+    // entry; FAILS CLOSED (default false; a definition registered without JSON never folds).
+    bool ability_less_body = false;
     // THE ETB-COUNTER TWIN's inertness bytes (EtbcTwinInert, TurnSolver.cpp, "SEARCHED OPTIONAL ETB COUNTER"). Derived
     // at load from the JSON entry -- template, types, keywords and every `parameters` KEY -- against reviewed
     // whitelists (EtbcInertBytesFromJson, CardDatabase.cpp). All FAIL CLOSED: the default is false, and an unknown key,
@@ -6626,6 +6925,38 @@ struct CardDefinition
     // explicitly (the draw step; a hideaway land's look at four, a walker that reveals or searches CREATURE cards
     // only). A WHITELIST: an unaudited card anywhere in our zones widens the gate to the whole library (sound).
     bool library_reach_audited = false;
+    // HELD-DROP CAST FOLD premises (Flicker perf pass 14; the fold and its proof are at DecisionProviders.cpp
+    // FlickerProvider::HoldLandFoldArmed). Three WHITELISTS of raw `parameters` keys / templates / keywords, audited
+    // 2026-12-21 card by card against cards.json for the Flicker list (main and sideboard); a param invented tomorrow
+    // is NOT audited, and an unaudited card where the fold looks disables it.
+    //   hold_cast_audited -- a nonland spell whose normal cast puts no card into any hand before the end step and
+    //                        reads nothing a land played earlier or later this turn changes;
+    //   hold_board_inert  -- a permanent that, already on the battlefield, can put no card into a hand during a main
+    //                        phase or combat (its own ETB draw cannot re-fire without a blink, and no audited card
+    //                        blinks before the end step);
+    //   hold_plain_land   -- a land that only makes mana (basic_land template, no keyword): played earlier it is
+    //                        the same land sooner (a check land is judged by the caller against the board now).
+    bool hold_cast_audited = false;
+    bool hold_board_inert  = false;
+    bool hold_plain_land   = false;
+    // POST-COMBAT NO-KILL premise (Flicker perf pass 16; the deck audit is GoldFishRunner::DeckPostCombatCannotKill, the
+    // readers TurnSolver's PostCombatCannotKill): every raw `parameters` key (and every loyalty ability's `effect`), the
+    // template and every keyword are on an audited list of things that can NOT make an opponent lose after combat --
+    // no damage, drain, life loss, "life total becomes", poison, opponent mill, alternate win or extra combat, whether
+    // cast, activated or triggered (an end-step blink re-fires ENTER triggers, so every ETB counts). A WHITELIST: a
+    // param invented tomorrow is NOT audited, and one unaudited card keeps its deck out.
+    bool postcombat_nokill_audited = false;
+    // THE BOUNCE-LAND CYCLE RULE's soundness premise (MTG_BP_KAROO_CYCLE; the reader is TurnSolver.h
+    // KarooCycleReadersAbsent): every raw `parameters` key, the template and every keyword are on an audited list
+    // of things that can NOT make a LAND CARD IN ITS CONTROLLER'S HAND matter other than by playing it as a land
+    // drop -- no discard (as a cost, an effect or a choice), no hand-size or hand-content read, no put or reveal
+    // from hand, and (on a land) no ability activated from hand (cycling, transmute, channel). A WHITELIST: a param
+    // invented tomorrow is NOT audited, and an unaudited card in our zones keeps the pre-rule reading (a returned
+    // land is a hand entry). false for a Register-built definition (no JSON to audit).
+    bool land_return_inert = false;
+    // ...the same audit widened for Blood Sun and Maze's End (Grozoth G16; MTG_LAND_RET_WIDE picks it). Implies
+    // land_return_inert.
+    bool land_return_inert_wide = false;
     bool upkeep_fold_keeper  = false;
     // EVERY MANA COST THIS CARD'S `parameters` CARRY, read MECHANICALLY off the raw JSON at load: each string
     // value made only of mana symbols ({1}{W}, {X}{R}{G}, {B/G}, {S}) under any key -- an activated ability's
@@ -6798,6 +7129,10 @@ inline bool DefHasLandfallTrigger(const CardParams& p)
 #define MTG_DB_ALWAYS_INLINE inline
 #define MTG_DB_NOINLINE
 #endif
+
+// The first ENTER-TRIGGER sentence of an oracle text (bracket notes stripped), or "" -- the test behind
+// CardDefinition::enter_doubler_reviewed (CardDatabase.cpp; mirrored by scripts/analyze_deck.py).
+std::string EnterTriggerSentence(const std::string& oracle);
 
 // Singleton registry of all known card definitions.
 // Populated from:

@@ -1,0 +1,39 @@
+{
+  "_comment": [
+    "Flicker fix 25: an Aether Channeler cast INSIDE a breakpoint continuation needs its NON-front modes. T5 main 1",
+    "(resume_at), Panharmonicon out, Channeler B cast earlier this turn (sick). Channeler A's two instances: Bird + bounce",
+    "B; B returns to hand (site 10, a known card) and the continuation recasts it, whose two instances must BOTH be Bird",
+    "(the continuation's own cast-trigger tuple, ContPins::cast_trigger). T6: A 2 + B 2 + 3 Birds = 7 = the opponent's",
+    "life. Without the continuation's tuple B's instances take the front (Draw: Plains) and the best T6 total is 6",
+    "(A Bird + Bird, no bounce), so the kill is T7. Bounce is searched only under MTG_UNPRUNE=channelerbounce."
+  ],
+  "env": { "MTG_UNPRUNE": "channelerbounce" },
+  "deck": "decks/Flicker/Flicker.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 3,
+  "budget_ms": 100,
+  "library_size": 30,
+  "max_turns": 7,
+  "turn": 5,
+  "resume_at": "main1",
+  "opponent_life": 7,
+  "battlefield": [
+    { "name": "Panharmonicon", "controller": 0 },
+    { "name": "Aether Channeler", "controller": 0, "sick": true },
+    { "name": "Island", "controller": 0 },
+    { "name": "Island", "controller": 0 },
+    { "name": "Island", "controller": 0 },
+    { "name": "Island", "controller": 0 },
+    { "name": "Island", "controller": 0 },
+    { "name": "Island", "controller": 0 }
+  ],
+  "hand": [
+    "Aether Channeler"
+  ],
+  "library_filler": "Plains",
+  "expect_win_turn": 6,
+  "expect_battlefield_counts": {
+    "Aether Channeler": 2
+  }
+}

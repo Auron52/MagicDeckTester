@@ -174,7 +174,7 @@ static void JsonBattlefield(std::ostream& os, const GameState& s, int controller
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         bool is_le = d && d->params.discard_land_damage > 0;
         // Aggregate counters by kind so the GUI can draw one badge per kind (with a count).
-        int p1 = 0, m1 = 0, loy = 0, poi = 0, dep = 0, luck = 0;
+        int p1 = 0, m1 = 0, loy = 0, poi = 0, dep = 0, luck = 0, divi = 0;
         for (const Counter& ct : p.counters)
         {
             switch (ct.type)
@@ -185,6 +185,7 @@ static void JsonBattlefield(std::ostream& os, const GameState& s, int controller
                 case Counter::Type::Poison:           poi += ct.count; break;
                 case Counter::Type::Depletion:        dep += ct.count; break;
                 case Counter::Type::Luck:             luck += ct.count; break;
+                case Counter::Type::Divinity:         divi += ct.count; break;   // Myojin
             }
         }
         std::vector<Cnt> cs;
@@ -194,6 +195,7 @@ static void JsonBattlefield(std::ostream& os, const GameState& s, int controller
         if (poi)                { cs.push_back({ "poison",    "poison",    poi }); }
         if (dep)                { cs.push_back({ "depletion", "depletion", dep }); }
         if (luck)               { cs.push_back({ "luck",      "luck",      luck }); }
+        if (divi)               { cs.push_back({ "divinity",  "divinity",  divi }); }
         if (p.charge_counters)
         { const bool mine = d && d->params.mana_counters_are_mining;
           cs.push_back({ mine ? "mining" : "charge", mine ? "mining" : "charge",
@@ -858,6 +860,41 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                 else if (const CardDefinition* em_def = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
                          em_def && !em_def->params.exile_all_modes.empty())
                 { tag += " (exile all " + ExileAllModesText(*em_def, a.chosen_x) + ")"; }
+                // BRING TO LIGHT: the colour spend (converge) and the searched pin -- the find, its take / decline, the
+                // free spell's inner pick and creature / player target. Human play: the spend only (the rest is asked
+                // at resolution).
+                else if (const CardDefinition* bl = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
+                         bl && bl->params.tutor_exile_may_cast_free && bl->params.tutor_max_mv_is_converge)
+                {
+                    tag += " (converge " + std::to_string(ConvergeOfBill(a.cost));
+                    if (a.chosen_x > 0) { tag += ": spend +" + ConvergeMaskLabel(a.chosen_x); }
+                    tag += ")";
+                    const ConvergeTutorPin pin = DecodeConvergeTutorPin(a.tutor_target.str());
+                    if (pin.fail) { tag += " -> find nothing"; }
+                    else if (pin.pinned)
+                    {
+                        tag += " -> " + pin.found;
+                        if (pin.decline) { tag += " (leave it exiled)"; }
+                        else
+                        {
+                            const CardDefinition* fd = CardDatabase::Instance().Lookup(pin.found);
+                            if (fd != nullptr && fd->card.IsLand()) { tag += " (cannot be cast: exiled)"; }
+                            else
+                            {
+                                tag += " (cast it";
+                                if (!pin.inner.empty()) { tag += ": " + pin.inner; }
+                                if (fd != nullptr && PerLandTypeNeedsCreatureTarget(fd->params))
+                                {
+                                    tag += a.enchant_target > 0 ? " -> " + AuraHostLabel(s, a.enchant_target)
+                                                                : std::string(" -> opponent's creature");
+                                }
+                                if (fd != nullptr && IsDiscardTargetPlayerSpell(fd->params))
+                                { tag += a.player_target != 0 ? " at the opponent" : " at you"; }
+                                tag += ")";
+                            }
+                        }
+                    }
+                }
                 else if (const CardDefinition* vote_def = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
                          vote_def && vote_def->params.expropriate_vote)
                 {
@@ -998,6 +1035,38 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                         }
                         tag += ")";
                     }
+                }
+                else if (const CardDefinition* dcd = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
+                         dcd && dcd->params.destroy_target_artifact_creature_enchantment_land
+                         && a.tutor_target.str().rfind("DC", 0) == 0)
+                {
+                    // Decimate's searched target tuple: name the four targets (artifact, creature, enchantment, land).
+                    std::array<int, 4> nums{};
+                    if (DecimatePinTargets(a.tutor_target.str(), nums))
+                    {
+                        static const char* const kSlot[4] = { "artifact", "creature", "enchantment", "land" };
+                        tag += " (destroy ";
+                        for (std::size_t ni = 0; ni < 4; ++ni)
+                        {
+                            std::string nm = "permanent", side;
+                            for (const Permanent& q : s.battlefield)
+                            {
+                                if (q.card.m_number != nums[ni]) { continue; }
+                                nm = q.card.m_name.str();
+                                side = q.controller_index == s.active_player_index ? "your " : "opponent's ";
+                                break;
+                            }
+                            if (ni > 0) { tag += ", "; }
+                            tag += std::string(kSlot[ni]) + ": " + side + nm + " #" + std::to_string(nums[ni]);
+                        }
+                        tag += ")";
+                    }
+                }
+                else if (const CardDefinition* evd = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
+                         evd && evd->params.modal_exile_all_card_type && MercilessEvictionPinMode(a.tutor_target.str()) > 0)
+                {
+                    tag += std::string(" (exile all ") + MercilessEvictionModeName(MercilessEvictionPinMode(a.tutor_target.str()))
+                         + ")";
                 }
                 else if (orderedtutor::IsPackage(a.tutor_target.str()))
                 {
@@ -1964,9 +2033,29 @@ static void WriteBoardContext(std::ostream& os, const GameState& s, int reveal_c
             os << ", \"kind\": \"suspend\", \"reason\": \"suspend\", \"time_counters\": " << counters
                << ", \"arrive_turn\": " << sc.arrive_turn << " }";
         }
+        // (c) Venser, the Sojourner's +2: cards exiled until the beginning of the next end step (GameState::
+        // exiled_until_end_step), reason "venser_return". Empty for every deck without Venser -> byte-identical.
+        for (const GameState::EndStepReturn& r : s.exiled_until_end_step)
+        {
+            if (r.controller != s.active_player_index) { continue; }
+            const CardDefinition* dc = CardDatabase::Instance().LookupCached(r.card);
+            open_or_sep();
+            os << "{ \"name\": "; JsonStr(os, r.card.m_name);
+            os << ", \"kind\": \"" << ((dc && dc->card.IsLand()) ? "land" : "spell")
+               << "\", \"reason\": \"venser_return\" }";
+        }
         if (have_exile) { os << "]"; }
     }
     os << ", \"graveyard\": "; JsonNameArray(os, gy);
+    // The REAL graveyard order, bottom first (Recursion I21, the Stage 5d sweep: `graveyard` above is sorted by name,
+    // so an order-reading deck's player -- Krovikan Horror's "a creature card directly above it" -- could not see the
+    // order it is asked to arrange). Emitted only for a deck that reads the order, so every other deck's JSON is unchanged.
+    if (s.deck_reads_gy_order)
+    {
+        std::vector<std::string> gy_order;
+        for (const Card& c : me.graveyard) { gy_order.push_back(c.m_name); }
+        os << ", \"graveyard_order_bottom_first\": "; JsonNameArray(os, gy_order);
+    }
     // `retrace_gy`: EVERY graveyard spell castable from the yard -- retrace (pay cost + discard a land) OR
     // flashback (pay the flashback cost, then exile it); `flashback_gy` is the flashback subset. The key keeps
     // its historical name because three consumers read it (tools/play index.html, play_invariants.py,
@@ -4557,9 +4646,11 @@ static void WriteTopDecisionJson(std::ostream& os, const GameState& s, const std
                                  const std::vector<TopOption>& opts, int heuristic_default,
                                  int decision_index, const SearchDefaultInfo* sdi = nullptr)
 {
-    const char* kindstr   = kind == LookKind::BottomPick ? "bottom_order" : kind == LookKind::Scry ? "scry" : kind == LookKind::Surveil ? "surveil"
+    const char* kindstr   = kind == LookKind::BottomPick ? "bottom_order" : kind == LookKind::GraveyardOrder ? "gy_order"
+                          : kind == LookKind::Scry ? "scry" : kind == LookKind::Surveil ? "surveil"
                           : kind == LookKind::ExileThenReorder ? "exile_reorder" : "reorder";
-    const char* away_zone = kind == LookKind::BottomPick ? "bottom" : kind == LookKind::Surveil ? "graveyard" : kind == LookKind::Scry ? "bottom"
+    const char* away_zone = kind == LookKind::BottomPick ? "bottom" : kind == LookKind::GraveyardOrder ? "graveyard"
+                          : kind == LookKind::Surveil ? "graveyard" : kind == LookKind::Scry ? "bottom"
                           : kind == LookKind::ExileThenReorder ? "exile" : "none";
     const int   m         = static_cast<int>(looked.size());
 
@@ -4605,6 +4696,7 @@ static void WriteTopDecisionJson(std::ostream& os, const GameState& s, const std
          : kind == LookKind::ExileThenReorder ? "Kept cards go back on top in the listed order; the rest are exiled."
          : kind == LookKind::ReorderNoShuffle ? "Order all cards on top (no shuffle option)."
          : kind == LookKind::BottomPick ? "Pick the next revealed card to put on the library bottom. Repeat until all are ordered."
+         : kind == LookKind::GraveyardOrder ? "These cards go to your graveyard at the same time: pick the next one to put in, bottom first. Repeat until all are ordered."
          :                             "Order all cards on top, or shuffle them away.")
        << "\"\n";
     os << "}\n";
@@ -5034,9 +5126,12 @@ static void WriteBounceDecisionJson(std::ostream& os, const GameState& s, const 
     DecisionJson d(os, decision_index);
     const bool legend_keep = source.rfind("Legend rule: ", 0) == 0;
     const bool ring_bearer = source.rfind("Ring bearer: ", 0) == 0;
+    // Global Ruin's per-type KEEP ("Keep a <Type> (<card>)"; ResolveGlobalRuin's GlobalRuinHumanKeep): the same
+    // mandatory board chooser, the inverse verb -- the clicked land STAYS, every land kept for no type is sacrificed.
+    const bool keep_land = source.rfind("Keep a ", 0) == 0;
     // A `sacrifice` variant reuses the identical board-land picker as the Karoo bounce, but the land
     // goes to the graveyard (Shard Volley's additional cost) and the viewer says "sacrifice".
-    d.Type(legend_keep ? "legend_keep" : (sacrifice ? "sacrifice" : "bounce"))
+    d.Type(keep_land ? "keep_land" : legend_keep ? "legend_keep" : (sacrifice ? "sacrifice" : "bounce"))
      .Source(source).Turn(s)
      .Board(s).HeuristicDefault(heuristic_default);
     // MACHINE-READABLE decline flag. This used to live only in the prose `note` below, which the
@@ -5054,7 +5149,7 @@ static void WriteBounceDecisionJson(std::ostream& os, const GameState& s, const 
     // prompts that never states the total -- the shape that let Shroofus Sproutsire die unasked
     // (see SacBurstDisclosure in GameLogger.h for the report). Emitted only for a real burst, so
     // every ordinary single sacrifice serialises byte-identically and no saved reference moves.
-    if (sacrifice && !legend_keep && g_sac_burst_disclosure.total > 1)
+    if (sacrifice && !legend_keep && !keep_land && g_sac_burst_disclosure.total > 1)
     {
         d.Int("pick_index", g_sac_burst_disclosure.index)
          .Int("pick_total", g_sac_burst_disclosure.total);
@@ -5081,7 +5176,7 @@ static void WriteBounceDecisionJson(std::ostream& os, const GameState& s, const 
         // follow: same-name bodies are NOT fungible when some are summoning sick (Shadowborn s4 gi3 T4: the
         // name-only replay sacrificed the three attack-ready Apostles the USER had kept). `num` is the stable
         // card number (0 for tokens), `sick` the board's flag. Burst prompts only, like pick_total.
-        if (sacrifice && !legend_keep && g_sac_burst_disclosure.total > 1)
+        if (sacrifice && !legend_keep && !keep_land && g_sac_burst_disclosure.total > 1)
         {
             bool sick = false;
             if ((p.card.IsCreature() || p.is_animated) && p.entered_this_turn)
@@ -5149,6 +5244,13 @@ static void WriteBounceDecisionJson(std::ostream& os, const GameState& s, const 
         }
         if (all_land) { noun = "land"; } else if (all_creature) { noun = "creature"; }
     }
+    if (keep_land)
+    {
+        d.Note("reply an option index -- KEEP that land as your land of this basic type (a land may be kept for "
+               "several types). Every land you keep for no type is sacrificed; an untapped one is first tapped for "
+               "mana, which floats until the phase ends. Default = the AI's pick.");
+        return;
+    }
     if (ring_bearer)
     {
         d.Note("Choose a creature you control as your Ring-bearer. It becomes legendary; the Ring keeps its abilities when you choose a new bearer.");
@@ -5195,6 +5297,9 @@ static void WriteFlickerDecisionJson(std::ostream& os, const GameState& s, const
     const bool champion = source == "Wanderwine Prophets champion";
     d.Type(champion ? "champion" : "flicker").Source(source).Turn(s)
      .Board(s).HeuristicDefault(heuristic_default);
+    // Every `flicker` decision may be declined (-1: Felidar's "you may", the Lens's "you may", the end-step blinkers'
+    // "up to one" / "you may"), so the GUI must ask even with ONE option (ONE_OPTION_AUTO exempts optional:true).
+    if (!champion) { d.Bool("optional", true); }
     d.Array("options", legal.size(), [&](std::size_t i)
     {
         const Permanent& p = s.battlefield[legal[i]];
@@ -5209,7 +5314,8 @@ static void WriteFlickerDecisionJson(std::ostream& os, const GameState& s, const
     { d.Note("reply a Merfolk option index to exile under this Prophets until it leaves, or -1 to sacrifice Prophets instead. A token ceases to exist on exile."); }
     else
     { d.Note("reply an option index -- the permanent to exile and return (it re-enters untapped and "
-             "fresh; its ETB/LTB triggers fire), or -1 to decline the flicker. Default = the AI's pick."); }
+             "fresh; its ETB/LTB triggers fire; a token ceases to exist), or -1 to decline the flicker. "
+             "Default = the AI's pick."); }
 }
 
 // MORPH -- turn face up at the OPPONENT'S END STEP (the `face_up` decision, SpellEffects.h
@@ -5336,6 +5442,12 @@ static void WriteDigDecisionJson(std::ostream& os, const GameState& s, const std
         d.Note("reply an examined index to target that card in a graveyard. The target is mandatory; "
                "-1 takes the AI's pick. Afterward, choose which same-name cards to exile from each zone.");
     }
+    else if (source.find("(take up to 1)") != std::string::npos)
+    {
+        // Ancient Stirrings' "may" is a real choice: the human chooser clears the pick on -1.
+        d.Note("reply an examined index to put that card into your hand, or -1 to take nothing. "
+               "The other cards go to the bottom of your library.");
+    }
     else if (source.find("(take ") != std::string::npos)
     {
         d.Note("reply an examined index to put that card into your hand. This pick is mandatory; "
@@ -5382,6 +5494,14 @@ static void WriteDigDecisionJson(std::ostream& os, const GameState& s, const std
     {
         d.Note("reply an examined index to put that card onto the battlefield, or -1 to put "
                "nothing; the rest go to the bottom. Default = the AI's pick.");
+    }
+    else if (source.find("(land onto the battlefield tapped)") != std::string::npos)
+    {
+        // Ignis Scientia's ETB dig (etb_dig_put_land_tapped; SpellEffects.cpp PerformEtbDig labels the source):
+        // the taken land goes ONTO THE BATTLEFIELD TAPPED, not into the hand the generic note promised (Last
+        // Stand claude-play sweep, seed 52004 gi4). Note text only.
+        d.Note("reply an examined index to put that land onto the battlefield TAPPED (not into your hand), or -1 "
+               "to put nothing; the rest go to the bottom in a random order. Default = the AI's pick.");
     }
     else if (source.find("(ripple reveal)") != std::string::npos)
     {
@@ -5453,6 +5573,20 @@ static void WriteDigDecisionJson(std::ostream& os, const GameState& s, const std
                "whose before you pick; its controller may then search for a basic land, which enters "
                "tapped -- you are asked separately if it is yours), or -1 to destroy nothing. Default = "
                "the AI's pick (an opponent's, else nothing).");
+    }
+    else if (source.find("(end-step trigger order)") != std::string::npos)
+    {
+        // Every beginning-of-end-step trigger the player controls (core/EndStepHuman.h PerformEndStepHuman; Flicker
+        // items 10/15, generalised 2026-12-20): blinks, Venser's returns, self-sacrifices, unearth, delayed sacrifices /
+        // returns, Berserk, tokens, Pyrohemia, Manabond, Abiding Grace, Reaper, Sire, Reclamation go on the stack together
+        // (CR 603.3b), every target and mode already chosen. examined = one entry per still-unplaced trigger (its source
+        // or the card it moves; `label` says what it does); asked repeatedly UP FRONT, before any resolves. Mandatory.
+        d.Note("order the end-step triggers: reply the examined index of the trigger that resolves NEXT (each label says "
+               "what it does; every target was chosen already). A trigger whose target is gone, or left the battlefield "
+               "and came back as a new object, does nothing; an 'if' condition (Pyrohemia's 'no creatures', Ocelot "
+               "Pride's 'gained life') is checked again as it resolves. You are asked again until the rest are "
+               "interchangeable. Nothing has resolved yet. -1 = the AI's order for the rest (the engine's fixed end-step "
+               "order). Default = the AI's order.");
     }
     else if (source.find("(reflection order)") != std::string::npos)
     {
@@ -6044,6 +6178,53 @@ static void WriteAttackModeDecisionJson(std::ostream& os, const GameState& s,
         d.Note("reply 0 for the +1/+1 counter mode or 1 for the life-gain mode.");
         return;
     }
+    // Aether Channeler's modal ENTER trigger (Flicker int#4, etb_choose_one): "choose one -- Bird token / return another
+    // target nonland permanent to its owner's hand / draw a card", asked from ChooseEtbChooseOneInstance once per trigger
+    // INSTANCE (Panharmonicon). Mode ids 0 token, 1 bounce, 2 draw; the bounce mode is listed only while a legal target
+    // exists; its target is the following board-target decision.
+    if (src_def != nullptr && src_def->params.etb_choose_one)
+    {
+        const CardParams& cp = src_def->params;
+        os << "  \"trigger\":\"etb\",\n";
+        os << "  \"options\":[";
+        bool first = true;
+        auto opt = [&](int idx, const std::string& text)
+        {
+            os << (first ? "" : ",") << "{\"index\":" << idx << ",\"text\":\"" << text << "\"}";
+            first = false;
+        };
+        if (cp.etb_choose_token_power > 0 || cp.etb_choose_token_toughness > 0)
+        {
+            std::string kind;
+            for (const std::string& st : cp.etb_choose_token_subtypes) { kind += (kind.empty() ? "" : " ") + st; }
+            std::string kw;
+            for (const std::string& k : cp.etb_choose_token_keywords) { kw += (kw.empty() ? " with " : ", ") + k; }
+            opt(0, "Create a " + std::to_string(cp.etb_choose_token_power) + "/"
+                   + std::to_string(cp.etb_choose_token_toughness) + " " + kind + " creature token" + kw);
+        }
+        bool bounce_legal = false;
+        if (cp.etb_choose_bounce_other_nonland)
+        {
+            for (const Permanent& q : s.battlefield)
+            {
+                if (q.card.m_name.str() == source) { continue; }   // "another" (any copy: the entrant is not targetable)
+                if (EtbChooseBounceLegal(s, s.active_player_index, -1, q)) { bounce_legal = true; break; }
+            }
+            if (!bounce_legal)   // only other copies of the source on the board: still legal targets
+            {
+                int copies = 0;
+                for (const Permanent& q : s.battlefield) { if (q.card.m_name.str() == source) { ++copies; } }
+                bounce_legal = copies > 1;
+            }
+        }
+        if (bounce_legal) { opt(1, "Return another target nonland permanent to its owner's hand"); }
+        if (cp.etb_choose_draw > 0)
+        { opt(2, cp.etb_choose_draw == 1 ? std::string("Draw a card") : "Draw " + std::to_string(cp.etb_choose_draw) + " cards"); }
+        os << "],\n";
+        EmitRevealsField(os, reveals);
+        d.Note("reply 0 for the token, 1 to return a permanent (its target is the next board decision) or 2 to draw.");
+        return;
+    }
     // Voracious Hydra's modal ENTER trigger (Hydras 2026-11-11): "double the +1/+1 counters on this
     // creature" or "this creature fights target creature you don't control" -- asked from FireOwnEtbTriggers
     // only when a fight target exists; the target itself is the following board-target decision.
@@ -6570,8 +6751,19 @@ static void WriteGyReturnOneDecisionJson(std::ostream& os, const GameState& s, c
     {
         os << "{ \"index\": " << (i + 1) << ", \"name\": "; JsonStr(os, candidates[i].m_name.str()); os << " }";
     });
+    // Squee / Master of Death / Krovikan Horror return THEMSELVES to HAND (Recursion I21 sweep: the note said
+    // "battlefield" for them).
+    bool to_hand = !candidates.empty();
+    for (const Card& c : candidates)
+    {
+        const CardDefinition* cd = CardDatabase::Instance().LookupCached(c);
+        if (cd == nullptr || !(cd->params.upkeep_return_self_gy_to_hand || cd->params.endstep_return_self_gy_if_creature_above))
+        { to_hand = false; break; }
+    }
     d.Note(g_graveyard_exile_cost_prompt > 0
         ? "reply with the index (1..n) of a graveyard card to exile as an activation cost; two cards are exiled."
+        : to_hand
+        ? "reply 0 for the alternative (alt_text), or the index (1..n) of the graveyard card to return to your HAND."
         : "reply 0 for the alternative (alt_text), or the index (1..n) of the graveyard card to return to the battlefield.");
 }
 
@@ -6593,8 +6785,14 @@ static void WriteRummageDecisionJson(std::ostream& os, const GameState& s, const
         os << "{ \"index\": " << i << ", \"def\": " << (is_def[i] ? "true" : "false")
            << ", \"name\": "; JsonStr(os, candidates[i].m_name.str()); os << " }";
     });
-    d.Note("reply one int per candidate (1 = discard this card). Any number is legal, including "
-           "none; you draw (discards + 1) either way. Default = the AI's pick (excess lands).");
+    // The draw bonus is the source's (Celes +1; Cavalier of Flame none -- Recursion I21 sweep, seed 71005).
+    const CardDefinition* sd = CardDatabase::Instance().Lookup(source);
+    const int bonus = sd != nullptr ? sd->params.etb_discard_any_draw_bonus : 0;
+    d.Note(bonus > 0
+        ? "reply one int per candidate (1 = discard this card). Any number is legal, including "
+          "none; you draw (discards + " + std::to_string(bonus) + ") either way. Default = the AI's pick (excess lands)."
+        : std::string("reply one int per candidate (1 = discard this card). Any number is legal, including "
+          "none; you draw exactly as many cards as you discard. Default = the AI's pick."));
 }
 
 // Cleanup-discard decision (#2): the player picks WHICH hand card to discard down to maximum hand
@@ -9492,6 +9690,9 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
                 ? std::string("returned to its owner's hand (tokens cease to exist)")
                 : def.params.bounce_opponent_nonland_permanent
                 ? std::string("returned to its owner's hand (tokens cease to exist)")
+                : mill_removal && def.params.destroy_same_name_too
+                ? std::string("destroyed together with every other permanent with the same name, either side "
+                              "(tokens cease to exist)")
                 : mill_removal && def.params.destroy_target && def.params.destroy_target_creature_max_mv <= 0
                     && !def.params.modal_counter_or_destroy_by_controller_graveyard
                 ? std::string("destroyed (a token ceases to exist; its dies triggers -- undying -- apply)")
@@ -9808,6 +10009,19 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
             else if (exile_removal && def.params.allow_self_target)
                                      { CollectCreatureTargets(s, controller, legal, legal_labels); }
             else if (exile_removal)  { CollectOpponentCreatureTargets(s, controller, legal, legal_labels); }
+            else if (PerLandTypeNeedsCreatureTarget(def.params))
+            {
+                // Last Stand's "target creature" (either side; never a player): the SAME legality the engine
+                // re-checks at resolution (PerLandTypeTargetLegalAt), so no offered option is refused.
+                for (int bi = 0; bi < static_cast<int>(s.battlefield.size()); ++bi)
+                {
+                    const Permanent& p = s.battlefield[static_cast<std::size_t>(bi)];
+                    if (!p.card.IsCreature() || !PerLandTypeTargetLegalAt(s, controller, p)) { continue; }
+                    legal.push_back({ 1, bi, 0 });
+                    legal_labels.push_back(ProtocolPTLabel(p, s)
+                        + (p.controller_index == controller ? " (yours)" : " (opponent)"));
+                }
+            }
             else if (creature_burn)
             {
                 CollectCreatureTargets(s, controller, legal, legal_labels);
@@ -10490,7 +10704,7 @@ void ClaudePlayHarness::InstallCardChoosers(AIEngine& ai)
                 ++decisions_made;
                 // Elder Gargaroth's three-mode trigger (attack_choose_one) takes 0..2; every other source 0..1.
                 const CardDefinition* am_def = CardDatabase::Instance().Lookup(source);
-                const int n_modes = (am_def != nullptr && am_def->params.attack_choose_one) ? 3 : 2;
+                const int n_modes = (am_def != nullptr && (am_def->params.attack_choose_one || am_def->params.etb_choose_one)) ? 3 : 2;
                 const int mode = (chosen >= 0 && chosen < n_modes) ? chosen : heuristic_default;
                 if (!log_dir.empty())
                 {
@@ -12112,6 +12326,7 @@ static void WriteGameLog(const std::filesystem::path& dir, const std::string& na
 //     "graveyard": [ "Scourge of Valkas" ],       // stage cards in the graveyard (gy-reading abilities)
 //     "library_filler": "Forest", "library_size": 40,   // so draws / rollouts don't run dry
 //     "energy_counters": 1,          // stage {E} (Aether Hub's any-colour tap is gated on it)
+//     "emblem_spell_cast_exile": 1,  // stage Venser, the Sojourner -8 emblems (a mandatory exile cast trigger each)
 //     "life_gained_this_turn": 6,    // with "resume_at": life gained earlier THIS turn (Accomplished
 //                                    // Alchemist's X)
 //     "opponent_list": "Angels",     // the opponent's pool list by name (default "White Knights",
@@ -12129,6 +12344,9 @@ static void WriteGameLog(const std::filesystem::path& dir, const std::string& na
 //     "expect_exile_contains": ["X"],  // optional: X in the exile zone (and not on the battlefield)
 //     "expect_graveyard_contains": ["X"], // optional: X in OUR graveyard at the end (e.g. a cycled card)
 //     "expect_exile_counts": {"X": 2}, // optional: EXACTLY 2 copies of X in exile (copies may remain in play)
+//     "expect_battlefield_counts": {"X": 2}, "expect_opponent_battlefield_counts": {"Y": 0},  // optional:
+//                                    // EXACTLY that many permanents named X under our / the opponent's control
+//     "expect_hand_size": 3,         // optional: OUR hand size at the end
 //                                    // at the end -- removal a passive opponent never notices
 //     "expect_active_life": 20,      // optional: pin OUR life (incidental lifegain / pain taps) --
 //                                    // the only assertion that sees a rider-only illegal cast
@@ -12178,6 +12396,10 @@ static int RunScenario(const std::filesystem::path& scenario_path)
         { EnvPut(k.c_str(), v.get<std::string>().c_str(), /*overwrite=*/true); }
     }
 
+    // Optional: "expect_endstep_blink_searched_frame": N -- FAIL if the end-step blink census's searched-frame bucket
+    // (an in-window end-step blink decision resolved at the provider's front) exceeds N after the run. Armed here,
+    // since the fixture's env is applied after the census's static installer ran.
+    if (j.contains("expect_endstep_blink_searched_frame")) { TurnSolver::ArmEndStepBlinkCensusForTest(); }
     const std::string cards_json = j.value("cards_json", std::string("src/cards/data/cards.json"));
     if (std::filesystem::exists(cards_json)) { CardDatabase::Instance().LoadFromJson(cards_json); }
     else { std::cerr << "scenario: cards.json not found at " << cards_json << "\n"; return 2; }
@@ -12249,6 +12471,10 @@ static int RunScenario(const std::filesystem::path& scenario_path)
     state.players[1].ring_level = static_cast<std::uint8_t>(std::clamp(j.value("opponent_ring_level", 0), 0, 4));
     state.players[0].pending_next_turn_draws = j.value("pending_next_turn_draws", 0);
     state.players[1].pending_next_turn_draws = j.value("opponent_pending_next_turn_draws", 0);
+    // Stage Venser, the Sojourner's -8 emblems ("Whenever you cast a spell, exile target permanent."). A -8 needs a
+    // Venser at 8 loyalty and lands as the trailing activation of a turn, so the cast trigger is otherwise reachable
+    // from a fixture only a turn later through the whole loyalty walk.
+    state.players[0].emblem_spell_cast_exile = static_cast<std::uint8_t>(j.value("emblem_spell_cast_exile", 0));
     // Stage the turn's LAND DROP as already made ("lands_played_this_turn": 1, with "resume_at"). A
     // mid-turn frame whose drop is spent is exactly the board on which a main with nothing to cast
     // enumerates ZERO plans (the drop-open path always offers its no-land pass), so the host-appended
@@ -12422,6 +12648,10 @@ static int RunScenario(const std::filesystem::path& scenario_path)
                     p.card.AddColor(c);
                 }
                 p.is_token = true;
+                // As CreateTokenOnce stamps a real token: a name the card DB does not know is def_absent (every Bird /
+                // Beast / Saproling token). Without it a staged token passed predicates a real one fails (the Venser
+                // +2 token-target fixture, Stage 5d sweep seed 99101).
+                p.def_absent = CardDatabase::Instance().LookupCached(p.card) == nullptr;
             }
             else { p.card = make_card(e.at("name").get<std::string>()); }
             p.controller_index  = e.value("controller", 0);
@@ -12453,9 +12683,11 @@ static int RunScenario(const std::filesystem::path& scenario_path)
             // staged with the features that read them (LifegainHeliodCombo, 2026-10-27).
             if (const int pc = e.value("plus_counters", 0); pc > 0) { p.counters.Add(Counter::Type::PlusOnePlusOne, pc); }
             if (const int lc = e.value("luck_counters", 0); lc > 0) { p.counters.Add(Counter::Type::Luck, lc); }
+            if (const int dv = e.value("divinity_counters", 0); dv > 0) { p.counters.Add(Counter::Type::Divinity, dv); }   // Myojin
             p.temp_lifelink     = e.value("temp_lifelink", false);
             p.temp_vigilance    = e.value("temp_vigilance", false);   // End-Raze until-EOT grant (Boars I3a)
             p.temp_attack_despite_defender = e.value("temp_attack_despite_defender", false);   // Assault Formation
+            p.temp_lost_defender = e.value("temp_lost_defender", false);   // Grozoth's {4} self-unlock
             p.temp_power_bonus  = e.value("temp_power", 0);   // an until-EOT pump already resolved (Westvale fixture, Clerics E)
             p.sac_at_end_step   = e.value("sac_at_end_step", false);   // a delayed "sacrifice it at end step" (Westvale fixture)
             p.hone_counters     = e.value("hone_counters", 0);
@@ -13277,6 +13509,22 @@ static int RunScenario(const std::filesystem::path& scenario_path)
     {
         for (const std::string& l : logger.ActionLines()) { std::cout << "scenario:   log " << l << "\n"; }
     }
+    // "expect_log_lacks": substrings NO action line of the game log may contain (a line the search must not play).
+    if (j.contains("expect_log_lacks"))
+    {
+        const std::vector<std::string> lines = logger.ActionLines();
+        for (const std::string& bad : j.at("expect_log_lacks").get<std::vector<std::string>>())
+        {
+            for (const std::string& l : lines)
+            {
+                if (l.find(bad) == std::string::npos) { continue; }
+                for (const std::string& x : lines) { std::cout << "scenario:   log " << x << "\n"; }
+                std::cout << "scenario: FAIL log line contains \"" << bad << "\": " << l << "\n";
+                return 1;
+            }
+        }
+        std::cout << "scenario: PASS (log lacks " << j.at("expect_log_lacks").size() << " entries)\n";
+    }
     if (!human_lines.empty())
     {
         g_play_event_sink = nullptr;
@@ -13532,6 +13780,43 @@ static int RunScenario(const std::filesystem::path& scenario_path)
         }
     }
 
+    // "expect_battlefield_counts": {"Forest": 5} / "expect_opponent_battlefield_counts": {"Plains": 0} -- EXACTLY
+    // that many permanents of that name under OUR (controller 0) / the opponent's (controller 1) control at the end;
+    // "expect_hand_size": N -- OUR hand size at the end. Panharmonicon (Flicker, 2026-12-18): how many permanents
+    // each side lost to a doubled Acidic Slime, or how many cards a doubled ETB drew, moves no life total and no
+    // win turn.
+    for (int side = 0; side < 2; ++side)
+    {
+        const char* key = side == 0 ? "expect_battlefield_counts" : "expect_opponent_battlefield_counts";
+        if (!j.contains(key)) { continue; }
+        for (const auto& [want, nv] : j.at(key).items())
+        {
+            const int need = nv.get<int>();
+            int got = 0;
+            for (const Permanent& p : state.battlefield)
+            { if (p.controller_index == side && p.card.m_name.str() == want) { ++got; } }
+            if (got != need)
+            {
+                std::cout << "scenario: FAIL expected " << need << "x " << want << " on "
+                          << (side == 0 ? "our" : "the opponent's") << " battlefield, got " << got << "\n";
+                return 1;
+            }
+            std::cout << "scenario: PASS (" << got << "x " << want << " on "
+                      << (side == 0 ? "our" : "the opponent's") << " battlefield)\n";
+        }
+    }
+    if (j.contains("expect_hand_size"))
+    {
+        const int need = j.at("expect_hand_size").get<int>();
+        const int got = static_cast<int>(state.players[0].hand.size());
+        if (got != need)
+        {
+            std::cout << "scenario: FAIL expected hand size " << need << ", got " << got << "\n";
+            return 1;
+        }
+        std::cout << "scenario: PASS (hand size " << got << ")\n";
+    }
+
     // Optional ATTACHMENT assertion (end of the run): [{"aura": "Wild Growth", "host": "Azorius
     // Chancery", "attached": true}, ...] -- is an Aura of that name on the battlefield attached to a
     // permanent of that name (`attached: false` asserts it is NOT). A land Aura changes no life total
@@ -13560,6 +13845,17 @@ static int RunScenario(const std::filesystem::path& scenario_path)
         std::cout << "scenario: PASS (" << aura << (want ? " attached to " : " not attached to ") << host << ")\n";
     }
 
+    if (j.contains("expect_endstep_blink_searched_frame"))
+    {
+        const long long lim = j.at("expect_endstep_blink_searched_frame").get<long long>();
+        const long long got = TurnSolver::EndStepBlinkSearchedFrameForTest();
+        if (got > lim)
+        {
+            std::cout << "scenario: FAIL end-step blink searched-frame decisions " << got << " > " << lim << "\n";
+            return 1;
+        }
+        std::cout << "scenario: end-step blink searched-frame decisions " << got << " (<= " << lim << ")\n";
+    }
     // Optional NEGATIVE assertion: fail (exit 1) if the engine DID win, when the fixture asserts it
     // must not (e.g. Invigorate must NOT auto-fire and gift life when it is not lethal, or when no
     // legal target exists). Guards a conditional fire against becoming too eager.
@@ -13922,6 +14218,20 @@ int main(int argc, char* argv[])
                         }
                         outhealth::Check(uo, (game_log_dir / (r.name + ".units")).string());
                     }
+                    // ...and the per-game COST split (print-only, same flag): gi units bottom_units ms bottom_ms cpu_ms.
+                    // Real-game cost = units - bottom_units (USER 2026-12-23: bottoming excluded from the bar).
+                    if (!r.units.empty() && r.game_ms.size() == r.units.size())
+                    {
+                        std::ofstream co(game_log_dir / (r.name + ".gamecost"));
+                        co << "# gi units bottom_units ms bottom_ms cpu_ms\n";
+                        for (std::size_t i = 0; i < r.units.size(); ++i)
+                        {
+                            co << (i < r.game_indices.size() ? r.game_indices[i] : static_cast<int>(i))
+                               << ' ' << r.units[i] << ' ' << r.game_bottom_units[i] << ' ' << r.game_ms[i]
+                               << ' ' << r.game_bottom_ms[i] << ' ' << r.game_cpu_ms[i] << '\n';
+                        }
+                        outhealth::Check(co, (game_log_dir / (r.name + ".gamecost")).string());
+                    }
                     // Games ABANDONED at the work ceiling, one global index per line. A driver
                     // cannot infer these from the hole in <name>.wins: a job also finishes short
                     // when its cell was condemned and its remaining games were skipped at dequeue,
@@ -13978,6 +14288,11 @@ int main(int argc, char* argv[])
                 // (deck_compare.py's `.*ms=(\d+)`, label_cost_vs_value.py's `.*units=(\d+)`) would otherwise latch
                 // onto the last match on the line instead of the job's real totals.
                 std::cout << " bottom_msec=" << r.bottom_ms << " bottom_work=" << r.bottom_units;
+                // ...and its THREAD CPU share (the part of cpu=), for the suite cost gate's time sanity check (USER
+                // 2026-12-28: "we need an approach that can work under contention as well"). Appended after
+                // bottom_work= so the gate's `bottom_msec=(\d+) bottom_work=(\d+)` match is unchanged; named without
+                // the substrings `ms=` / `units=` for the same greedy-reader reason as above.
+                std::cout << " bottom_cpu_msec=" << r.bottom_cpu_ms;
                 std::cout << "\n" << std::flush;
             };
             // Per-game partial results go beside the .wins (BatchRunner::PersistOptions). The binary

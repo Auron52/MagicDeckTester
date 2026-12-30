@@ -56,6 +56,10 @@ flagged game is exactly reproducible):
   and `targets` (`[{kind:'player'|'permanent', who:'you'|'opponent', card, cardName}]`).
 - `REVEAL` actions carry `source` (the spell), `lookedAt` (`[{card, cardName}]` in look order),
   `kept` (card numbers kept on top) and `bottomed` (numbers sent to bottom / graveyard).
+- An `END` phase entry (Flicker 12c, 2026-12-20) records the beginning-of-end-step actions (end-step blinks,
+  Venser returns, delayed triggers, the draws they cause) and the board after the step. It is written only when the
+  step did something, and is LOG-ONLY: nothing in it folds into the play digest. Its events are `ABILITY` actions with
+  `card: 0`, an empty `cardName` and the event text in `ability`.
 - `ABILITY` actions carry `card`/`cardName` (the source) and `ability` (description). Logged for
   audit; the non-tap visual is not drawn yet (mana taps are already shown via `tapped`).
 

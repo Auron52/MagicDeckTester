@@ -8,6 +8,7 @@
 #include <cstring>
 #include <functional>
 #include <unordered_set>
+#include <unordered_map>
 #include <nlohmann/json.hpp>
 
 using json = nlohmann::json;
@@ -78,35 +79,252 @@ CardDatabase CardDatabase::s_instance;
 
 static ManaCost ManaCostFromString(const std::string& cost_str);   // defined below (LoadFromJson reads it)
 
-// THE SITE-10 INERT-LAND FOLD's READER BYTE (CardDefinition::bpput_land_reader; the fold and its proof are at
-// TurnSolver::PutLandIsInert, docs/design/bpput-inert-land-fold.md). A definition is a NON-reader iff every key
-// of its JSON `parameters` object is on the whitelist below (with the two value conditions). Each whitelisted key
-// was reviewed against its engine reader for three properties, all of which it must have:
-//   (1) it never reads OUR LANDS ON THE BATTLEFIELD in a way that decides what a plan can do -- no land / land-type
-//       / basic count, no land as a target, cost, sacrifice, bounce, blink or untap victim, no land-entered-this-turn
-//       condition, no landfall trigger, no per-land mana (a land-tap bonus);
-//   (2) it never moves a library card into a zone a plan can act from (hand, battlefield, graveyard, exile, the
-//       playable top) EXCEPT through a route that arms its own breakpoint (a draw / tutor to hand: the hand half; a
-//       put: the battlefield half) or outside our main phase (an upkeep trigger);
-//   (3) it is not an activated ability with a MANA cost (the land-put credit is proven for casts only).
-// Anything else -- including every key not listed, i.e. every param added later -- makes a reader: this byte FAILS
-// TOWARD READER, which only declines a fold. Widening the list needs the same three-way review per key.
-static bool BpPutLandReaderFromJson(const json& entry, bool& mana_reader)
+// CardDefinition::blink_noop (the end-step blink's no-op fold). Every enter / leave behaviour in this engine is
+// keyed on a CardParams field (an own ETB, an LTB, an as-enters choice or counter, a watcher) or on a creature /
+// land / enchantment / snow entrant (the creature-enter watchers, landfall, constellation-shaped and snow-permanent
+// watchers); a noncreature plain artifact whose only keys are reviewed statics therefore has nothing that an exile
+// and return can re-fire, and no exile watcher counts it (Soulherder counts creatures). FAILS TOWARD FALSE.
+// CardDefinition::mana_only_land (Venser's no-value target fold, Flicker perf 6). Reviewed keys: the land's mana
+// (produces, produces_amount), how it enters (enters_tapped; a shock's pay-2-life choice; a check land's subtype
+// test), a fetch's own sacrifice-search ability (only usable while it is on the battlefield, i.e. its exile only
+// removes that option until the end step), and cycling (a hand ability). None re-fires anything on a return.
+static bool ManaOnlyLandFromJson(const json& entry, bool* cycling = nullptr)
 {
-    mana_reader = false;
-    // A TEMPLATE carries behaviour of its own: only the four whose behaviour is their params (custom), a land's
-    // mana ability (basic_land), a vanilla body, or a mana dork's {T} are reviewed; any other template is a reader.
+    static const std::unordered_set<std::string> kKeys = {
+        "produces", "produces_amount", "enters_tapped", "etb_pay_life_to_untap", "checkland_subtypes", "cycling_cost",
+        "fetch_land_types", "land_search_count", "land_search_activation_cost", "land_search_activation_taps",
+        "land_search_activation_sacrifice_self", "land_search_activation_life_cost", "fetch_hold_human_only" };
     const std::string tmpl = entry.value("template", std::string("custom"));
-    if (tmpl != "custom" && tmpl != "basic_land" && tmpl != "vanilla_creature" && tmpl != "mana_dork") { return true; }
-    // ...and a landwalk keyword reads lands (the defender's, but stay on the reader side).
-    if (entry.contains("keywords") && entry["keywords"].is_array())
+    if (tmpl != "custom" && tmpl != "basic_land") { return false; }
+    bool land = false;
+    for (const auto& t : entry.value("types", json::array()))
     {
-        for (const json& kw : entry["keywords"])
-        { if (kw.is_string() && kw.get<std::string>().find("walk") != std::string::npos) { return true; } }
+        if (!t.is_string()) { return false; }
+        if (t.get<std::string>() == "Land") { land = true; }
+        else { return false; }
     }
-    if (!entry.contains("parameters")) { return false; }   // a vanilla definition holds nothing that reads
-    const json& p = entry["parameters"];
-    if (!p.is_object()) { return true; }
+    if (!land) { return false; }
+    for (const auto& t : entry.value("supertypes", json::array()))
+    { if (!t.is_string() || t.get<std::string>() == "Snow") { return false; } }
+    // Keywords: none, or Cycling alone (perf 8: a hand ability, so nothing on the battlefield; `cycling` reports it).
+    bool cyc = false;
+    for (const auto& k : entry.value("keywords", json::array()))
+    {
+        if (!k.is_string() || k.get<std::string>() != "Cycling") { return false; }
+        cyc = true;
+    }
+    if (entry.contains("parameters"))
+    {
+        if (!entry["parameters"].is_object()) { return false; }
+        for (auto it = entry["parameters"].begin(); it != entry["parameters"].end(); ++it)
+        { if (kKeys.find(it.key()) == kKeys.end()) { return false; } }
+    }
+    if (cycling != nullptr) { *cycling = cyc; }
+    return true;
+}
+// CardDefinition::venser_twin_inert (Flicker perf 8). Reviewed keys: each one's behaviour reads no OTHER permanent's
+// name, colour, mana value, P/T or creature subtypes -- it reads only its own permanent, lands (land subtypes / land
+// search), mana, counts, card draw, life, its own tokens, or creature-ness (an ETB doubler reads card types, which
+// twins share). devotion_color / creature_requires_devotion read colour and are compared per pair by the fold.
+// Keywords: a reviewed list of self-only keywords (no Convoke: tapping a creature for its colour reads the colour).
+static bool VenserTwinInertFromJson(const json& entry)
+{
+    static const std::unordered_set<std::string> kKeys = {
+        "produces", "produces_amount", "enters_tapped", "etb_pay_life_to_untap", "checkland_subtypes", "cycling_cost",
+        "fetch_land_types", "land_search_count", "land_search_activation_cost", "land_search_activation_taps",
+        "land_search_activation_sacrifice_self", "land_search_activation_life_cost", "fetch_hold_human_only",
+        "etb_bounce_land", "etb_destroy_artifact_enchantment_land", "land_search_on_enter_or_attack",
+        "land_search_optional", "land_search_tapped", "created_token_color", "etb_self_lifegain",
+        "ltb_self_creates_tokens", "ltb_token_power", "ltb_token_toughness", "ltb_token_subtypes", "etb_self_draw",
+        "etb_bounce_opp_creature", "etb_choose_one", "etb_choose_draw", "etb_choose_token_power",
+        "etb_choose_token_toughness", "etb_choose_token_subtypes", "etb_choose_token_keywords", "etb_choose_token_color",
+        "etb_choose_bounce_other_nonland", "enter_trigger_doubler_types", "endstep_blink_target", "endstep_blink_other",
+        "creature_exiled_self_counters", "loyalty_abilities", "loyalty_start", "creature_requires_devotion",
+        "devotion_color" };
+    static const std::unordered_set<std::string> kKw = {
+        "Flying", "Defender", "Trample", "Deathtouch", "Indestructible", "Cycling", "Vigilance", "Reach", "Haste",
+        "Lifelink", "Flash", "First Strike", "Double Strike", "Hexproof", "Shroud", "Menace" };
+    const std::string tmpl = entry.value("template", std::string("custom"));
+    if (tmpl != "custom" && tmpl != "basic_land" && tmpl != "vanilla_creature" && tmpl != "mana_dork") { return false; }
+    for (const auto& k : entry.value("keywords", json::array()))
+    { if (!k.is_string() || kKw.find(k.get<std::string>()) == kKw.end()) { return false; } }
+    if (entry.contains("parameters"))
+    {
+        if (!entry["parameters"].is_object()) { return false; }
+        for (auto it = entry["parameters"].begin(); it != entry["parameters"].end(); ++it)
+        { if (kKeys.find(it.key()) == kKeys.end()) { return false; } }
+    }
+    return true;
+}
+static bool NoValueNoncreatureFromJson(const json& entry)
+{
+    static const std::unordered_set<std::string> kKeys = {
+        "endstep_blink_target", "endstep_blink_other", "enter_trigger_doubler_types", "creature_requires_devotion",
+        "devotion_color" };
+    if (entry.value("template", std::string("custom")) != "custom") { return false; }
+    bool any = false;
+    for (const auto& t : entry.value("types", json::array()))
+    {
+        if (!t.is_string()) { return false; }
+        const std::string ts = t.get<std::string>();
+        if (ts != "Artifact" && ts != "Enchantment" && ts != "Creature") { return false; }
+        any = true;
+    }
+    if (!any) { return false; }
+    for (const auto& t : entry.value("supertypes", json::array()))
+    { if (!t.is_string() || t.get<std::string>() == "Snow") { return false; } }
+    if (!entry.value("keywords", json::array()).empty()) { return false; }
+    if (entry.contains("parameters"))
+    {
+        if (!entry["parameters"].is_object()) { return false; }
+        for (auto it = entry["parameters"].begin(); it != entry["parameters"].end(); ++it)
+        { if (kKeys.find(it.key()) == kKeys.end()) { return false; } }
+    }
+    return true;
+}
+static bool BlinkNoopFromJson(const json& entry)
+{
+    static const std::unordered_set<std::string> kStatics = { "enter_trigger_doubler_types" };
+    if (entry.value("template", std::string("custom")) != "custom") { return false; }
+    bool artifact = false;
+    for (const auto& t : entry.value("types", json::array()))
+    {
+        const std::string ts = t.get<std::string>();
+        if (ts == "Artifact") { artifact = true; }
+        else { return false; }   // Creature / Land / Enchantment / Planeswalker / anything else: not a no-op
+    }
+    if (!artifact) { return false; }
+    for (const auto& t : entry.value("supertypes", json::array()))
+    { if (t.get<std::string>() == "Snow") { return false; } }
+    if (!entry.value("keywords", json::array()).empty()) { return false; }
+    if (entry.contains("parameters") && entry["parameters"].is_object())
+    {
+        for (auto it = entry["parameters"].begin(); it != entry["parameters"].end(); ++it)
+        { if (kStatics.find(it.key()) == kStatics.end()) { return false; } }
+    }
+    return true;
+}
+// CardDefinition::enter_doubler_reviewed (see the header and src/cards/data/enter_trigger_doubler_review.json).
+// The ENTER-TRIGGER SENTENCE test, mirrored exactly by scripts/analyze_deck.py (EnterTriggerSentence): the oracle
+// with every [bracket note] removed, split at '.' and newlines; a sentence counts when it holds the word "when" or
+// "whenever" (any case: soulbond's reminder reads "...when either enters") and a word starting with "enter".
+// Deliberately coarse -- a false hit only asks for a review, a miss would let a run continue past a gap.
+std::string EnterTriggerSentence(const std::string& oracle_in)
+{
+    std::string oracle;
+    int depth = 0;
+    for (char ch : oracle_in)
+    {
+        if (ch == '[') { ++depth; continue; }
+        if (ch == ']') { if (depth > 0) { --depth; } continue; }
+        if (depth == 0) { oracle.push_back(ch); }
+    }
+    std::size_t start = 0;
+    while (start < oracle.size())
+    {
+        std::size_t end = oracle.find_first_of(".\n", start);
+        if (end == std::string::npos) { end = oracle.size(); }
+        const std::string sentence = oracle.substr(start, end - start);
+        bool when = false, enter = false;
+        std::size_t i = 0;
+        while (i < sentence.size())
+        {
+            while (i < sentence.size() && !std::isalpha(static_cast<unsigned char>(sentence[i]))) { ++i; }
+            std::size_t j = i;
+            while (j < sentence.size() && std::isalpha(static_cast<unsigned char>(sentence[j]))) { ++j; }
+            std::string w = sentence.substr(i, j - i);
+            for (char& ch : w) { ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch))); }
+            if (w == "when" || w == "whenever") { when = true; }
+            if (w.rfind("enter", 0) == 0) { enter = true; }
+            i = j;
+        }
+        if (when && enter)
+        {
+            std::size_t a = sentence.find_first_not_of(" \t");
+            return a == std::string::npos ? sentence : sentence.substr(a);
+        }
+        start = end + 1;
+    }
+    return std::string();
+}
+static void EnterDoublerReviewFromJson(const json& entry, const std::unordered_set<std::string>& reviewed_cards,
+                                       const std::unordered_set<std::string>& reviewed_keywords,
+                                       bool& reviewed, std::string& why)
+{
+    reviewed = false;
+    why.clear();
+    for (const auto& k : entry.value("keywords", json::array()))
+    {
+        if (!k.is_string() || reviewed_keywords.find(k.get<std::string>()) == reviewed_keywords.end())
+        {
+            why = "keyword '" + (k.is_string() ? k.get<std::string>() : std::string("?")) + "' not reviewed";
+            return;
+        }
+    }
+    const std::string sentence = EnterTriggerSentence(entry.value("oracle_text", std::string()));
+    if (!sentence.empty() && reviewed_cards.find(entry.value("name", std::string())) == reviewed_cards.end())
+    {
+        why = "enter trigger not reviewed: \"" + sentence + "\"";
+        return;
+    }
+    reviewed = true;
+}
+// CardDefinition::blink_fungible_sig and blink_value_class (see the header). Reviewed keys: each one's enter / leave
+// behaviour reads nothing of the permanent's own colour, cost, P/T or subtypes, and its value class.
+static void BlinkFungibleFromJson(const json& entry, std::uint64_t& sig, std::uint8_t& value_class)
+{
+    sig = 0; value_class = 0;
+    // key -> value class contribution: 0 = an own-benefit behaviour (normal target), 1 = no own benefit,
+    // 2 = a land / artifact / enchantment destroy (low only under the Slime selector), 3 = an exile-payoff watcher.
+    static const std::unordered_map<std::string, int> kKeys = {
+        { "etb_self_draw", 0 }, { "etb_choose_one", 0 }, { "etb_choose_draw", 0 }, { "etb_choose_token_power", 0 },
+        { "etb_choose_token_toughness", 0 }, { "etb_choose_token_subtypes", 0 }, { "etb_choose_token_keywords", 0 },
+        { "etb_choose_token_color", 0 }, { "etb_choose_bounce_other_nonland", 0 }, { "etb_self_lifegain", 0 },
+        { "ltb_self_creates_tokens", 0 }, { "ltb_token_power", 0 }, { "ltb_token_toughness", 0 },
+        { "ltb_token_subtypes", 0 }, { "created_token_color", 0 }, { "enter_trigger_doubler_types", 1 },
+        { "endstep_blink_target", 1 }, { "endstep_blink_other", 1 }, { "produces", 1 },
+        { "etb_bounce_opp_creature", 1 }, { "creature_requires_devotion", 1 }, { "devotion_color", 1 },
+        { "etb_destroy_artifact_enchantment_land", 2 }, { "creature_exiled_self_counters", 3 } };
+    const std::string tmpl = entry.value("template", std::string("custom"));
+    if (tmpl != "custom" && tmpl != "vanilla_creature" && tmpl != "mana_dork") { return; }
+    bool creature = false;
+    for (const auto& t : entry.value("types", json::array()))
+    { if (t.is_string() && t.get<std::string>() == "Creature") { creature = true; } }
+    int own_benefit = 0, low = 0, lde = 0, watcher = 0;
+    json params = json::object();
+    if (entry.contains("parameters") && entry["parameters"].is_object())
+    {
+        params = entry["parameters"];
+        for (auto it = params.begin(); it != params.end(); ++it)
+        {
+            const auto k = kKeys.find(it.key());
+            if (k == kKeys.end()) { return; }   // an unreviewed key: no fold, a normal target
+            if (k->second == 0) { ++own_benefit; }
+            else if (k->second == 1) { ++low; }
+            else if (k->second == 2) { ++lde; }
+            else { ++watcher; }
+        }
+    }
+    json ident = json::object();
+    ident["types"] = entry.value("types", json::array());
+    ident["supertypes"] = entry.value("supertypes", json::array());
+    ident["keywords"] = entry.value("keywords", json::array());
+    ident["template"] = tmpl;
+    ident["parameters"] = params;
+    const std::string s = ident.dump();
+    std::uint64_t h = 1469598103934665603ULL;   // FNV-1a 64
+    for (char c : s) { h ^= static_cast<std::uint64_t>(static_cast<unsigned char>(c)); h *= 1099511628211ULL; }
+    sig = h ? h : 1ULL;
+    if (!creature) { return; }
+    if (watcher > 0) { value_class = own_benefit == 0 && lde == 0 ? 3 : 0; }
+    else if (own_benefit > 0) { value_class = 0; }
+    else if (lde > 0) { value_class = 2; }
+    else { value_class = 1; }
+}
+// The bpput whitelist itself (see BpPutLandReaderFromJson below for the review each key passed). Shared with the
+// multi-land commute byte (MlCommuteLandFromJson), which accepts every key here plus its own reviewed list.
+static const std::unordered_set<std::string>& BpPutSafeKeys()
+{
     static const std::unordered_set<std::string> kSafe = {
         // mana / land bodies: their own mana ability and entry, nothing that reads another land
         "produces", "produces_amount", "enters_tapped", "etb_pay_life_to_untap", "mdfc_back_name",
@@ -140,6 +358,39 @@ static bool BpPutLandReaderFromJson(const json& entry, bool& mana_reader)
         // a walker's starting loyalty (its abilities are checked by effect below)
         "loyalty_start",
     };
+    return kSafe;
+}
+
+// THE SITE-10 INERT-LAND FOLD's READER BYTE (CardDefinition::bpput_land_reader; the fold and its proof are at
+// TurnSolver::PutLandIsInert, docs/design/bpput-inert-land-fold.md). A definition is a NON-reader iff every key
+// of its JSON `parameters` object is on the whitelist below (with the two value conditions). Each whitelisted key
+// was reviewed against its engine reader for three properties, all of which it must have:
+//   (1) it never reads OUR LANDS ON THE BATTLEFIELD in a way that decides what a plan can do -- no land / land-type
+//       / basic count, no land as a target, cost, sacrifice, bounce, blink or untap victim, no land-entered-this-turn
+//       condition, no landfall trigger, no per-land mana (a land-tap bonus);
+//   (2) it never moves a library card into a zone a plan can act from (hand, battlefield, graveyard, exile, the
+//       playable top) EXCEPT through a route that arms its own breakpoint (a draw / tutor to hand: the hand half; a
+//       put: the battlefield half) or outside our main phase (an upkeep trigger);
+//   (3) it is not an activated ability with a MANA cost (the land-put credit is proven for casts only).
+// Anything else -- including every key not listed, i.e. every param added later -- makes a reader: this byte FAILS
+// TOWARD READER, which only declines a fold. Widening the list needs the same three-way review per key.
+static bool BpPutLandReaderFromJson(const json& entry, bool& mana_reader)
+{
+    mana_reader = false;
+    // A TEMPLATE carries behaviour of its own: only the four whose behaviour is their params (custom), a land's
+    // mana ability (basic_land), a vanilla body, or a mana dork's {T} are reviewed; any other template is a reader.
+    const std::string tmpl = entry.value("template", std::string("custom"));
+    if (tmpl != "custom" && tmpl != "basic_land" && tmpl != "vanilla_creature" && tmpl != "mana_dork") { return true; }
+    // ...and a landwalk keyword reads lands (the defender's, but stay on the reader side).
+    if (entry.contains("keywords") && entry["keywords"].is_array())
+    {
+        for (const json& kw : entry["keywords"])
+        { if (kw.is_string() && kw.get<std::string>().find("walk") != std::string::npos) { return true; } }
+    }
+    if (!entry.contains("parameters")) { return false; }   // a vanilla definition holds nothing that reads
+    const json& p = entry["parameters"];
+    if (!p.is_object()) { return true; }
+    const std::unordered_set<std::string>& kSafe = BpPutSafeKeys();
     static const std::unordered_set<std::string> kSafeLoyalty = { "beast_token_33", "draw_greatest_power" };
     for (auto it = p.begin(); it != p.end(); ++it)
     {
@@ -164,6 +415,75 @@ static bool BpPutLandReaderFromJson(const json& entry, bool& mana_reader)
         return true;
     }
     return false;
+}
+
+// THE MULTI-LAND COMMUTE BYTE (CardDefinition::ml_commute_land; TurnSolver::MultiLandComposable, Grozoth G10). A
+// multi-land plan plays "these lands, then Y, then the casts" where the breakpoint route played "these lands, the
+// casts, then Y"; the two reach the same board when Y's ENTRY commutes with the casts (which are non-readers: the cover
+// refuses any other cast). So the byte asks, per `parameters` key, the narrower question than the bpput review:
+//   (1) the land's entry reads nothing a non-land, non-reader cast can change, and changes nothing such a cast reads;
+//   (2) the entry moves no card between zones (no sacrifice, bounce, fetch, dig, put from hand) and spends no mana;
+//   (3) every other ability is a mana ability (in the composite it only ADDS mana before the casts), an activation
+//       (the cover refuses any non-cast action in the plan) or a static that only land readers read.
+// Keys reviewed for it beyond the bpput whitelist (2026-12-26, against their engine readers in CardDatabase.h):
+//   fastland_max_other_lands (entry reads our LAND count only; a non-land cast cannot change it),
+//   etb_choose_color_fixed (the CLB Gates' colour lock: a fanned entry pin, reads nothing),
+//   chosen_color_adds_basic_land_type / all_nonbasic_land_types (static land types: land readers only),
+//   tap_is_life_payment, is_filter, any_color_filter, mana_colors_of_controlled_subtype,
+//   mana_per_other_controlled_subtype, mana_per_creature_feeder_generic (mana abilities),
+//   tap_treasure_cost, tap_treasure_tap_other_subtype, tap_target_pump_cost, tap_target_pump_power,
+//   tap_target_pump_tough, tap_target_pump_per_subtype_both, tap_target_pump_grants_unblockable, tap_tutor_put_cost,
+//   tap_tutor_put_return_self, tutor_required_subtype, alt_win_distinct_named_subtype, alt_win_distinct_named_count
+//   (activations and the alternate-win check on Maze's End's activation),
+//   gates_enter_untapped (a replacement on LATER Gates' entry; never read by a cast, and both routes keep the lands'
+//   relative order).
+// NOT on it, on purpose: etb_sacrifice_unless_pay (Gateway Plaza spends mana at entry), etb_bounce_land (a Karoo can tap
+// a land for a cast and then bounce it), etb_replace_sacrifice_untapped_lands / etb_sacrifice_lands (Lotus Vale /
+// Field: which lands are untapped or sacrificed depends on the casts' payment), hand_put_self_cost, every fetch key.
+// Such lands keep the extra-drop breakpoint. Unlike the commute ORDER fold between two lands (bpput non-readers only:
+// two fastlands do not commute with each other), this byte never folds two lands: it only lets a land be a prefix or
+// a continuation, and both routes play the lands in the same relative order.
+static bool MlCommuteLandFromJson(const json& entry)
+{
+    bool land = false, creature = false;
+    if (entry.contains("types") && entry["types"].is_array())
+    {
+        for (const json& t : entry["types"])
+        {
+            if (!t.is_string()) { continue; }
+            if (t.get<std::string>() == "Land") { land = true; }
+            if (t.get<std::string>() == "Creature") { creature = true; }
+        }
+    }
+    if (!land || creature) { return false; }
+    const std::string tmpl = entry.value("template", std::string("custom"));
+    if (tmpl != "custom" && tmpl != "basic_land") { return false; }
+    if (!entry.contains("parameters")) { return true; }
+    const json& p = entry["parameters"];
+    if (!p.is_object()) { return false; }
+    static const std::unordered_set<std::string> kCommute = {
+        "fastland_max_other_lands", "etb_choose_color_fixed", "chosen_color_adds_basic_land_type",
+        "all_nonbasic_land_types", "tap_is_life_payment", "is_filter", "any_color_filter",
+        "mana_colors_of_controlled_subtype", "mana_per_other_controlled_subtype", "mana_per_creature_feeder_generic",
+        "tap_treasure_cost", "tap_treasure_tap_other_subtype", "tap_target_pump_cost", "tap_target_pump_power",
+        "tap_target_pump_tough", "tap_target_pump_per_subtype_both", "tap_target_pump_grants_unblockable",
+        "tap_tutor_put_cost", "tap_tutor_put_return_self", "tutor_required_subtype", "alt_win_distinct_named_subtype",
+        "alt_win_distinct_named_count", "gates_enter_untapped",
+        // ...and the qualifiers of Maze's End's activated search (what it finds, the shuffle): activation keys.
+        "tutor_types", "tutor_shuffle_after",
+    };
+    const std::unordered_set<std::string>& kSafe = BpPutSafeKeys();
+    for (auto it = p.begin(); it != p.end(); ++it)
+    {
+        const std::string& k = it.key();
+        if (kCommute.count(k) != 0) { continue; }   // reviewed for this byte (Maze's End's activation keys included)
+        // The bpput list admits library searches that arm their own breakpoint; a LAND whose entry searches or tutors
+        // moves a card, so it is not a commuting entry (property 2): declined.
+        if (k.rfind("tutor_", 0) == 0 || k.rfind("land_search_", 0) == 0 || k.rfind("etb_tutor", 0) == 0
+            || k.rfind("reveal_x", 0) == 0 || k == "suspend_time_counters" || k == "convoke") { return false; }
+        if (kSafe.count(k) == 0) { return false; }
+    }
+    return true;
 }
 
 // THE REDUNDANT-LEGEND FOLD's bytes (CardDefinition::dup_legend_inert / watch_free; the fold and its soundness argument
@@ -411,9 +731,31 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
     }
     // Blood Sun's mana-only projections to build once every definition is final (see the land block below).
     std::vector<std::pair<std::string, json>> land_twin_params;
+    // The enter-trigger doubler review (CardDefinition::enter_doubler_reviewed), the sibling of the card file. A
+    // missing file reviews nothing, which fails safe: every enter-trigger card is then unreviewed.
+    std::unordered_set<std::string> doubler_reviewed_cards, doubler_reviewed_keywords;
+    {
+        const std::filesystem::path review_path = path.parent_path() / "enter_trigger_doubler_review.json";
+        std::ifstream rf(review_path);
+        if (rf)
+        {
+            const json review = json::parse(rf);
+            for (const auto& k : review.value("keywords", json::array()))
+            { if (k.is_string()) { doubler_reviewed_keywords.insert(k.get<std::string>()); } }
+            if (review.contains("cards") && review["cards"].is_object())
+            {
+                for (auto it = review["cards"].begin(); it != review["cards"].end(); ++it)
+                { doubler_reviewed_cards.insert(it.key()); }
+            }
+        }
+    }
 
+    std::unordered_set<std::string> seen_card_names;
     for (const json& entry : root["cards"])
     {
+        const std::string name = entry.at("name").get<std::string>();
+        if (!seen_card_names.insert(name).second)
+        { throw std::runtime_error("Duplicate card definition: " + name + " in " + path.string()); }
         CardDefinition def;
         def.card   = BuildCardFromJson(entry);
         def.tier   = entry.value("template", std::string("custom")) == "custom"
@@ -424,7 +766,31 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
             def.params = BuildParamsFromJson(entry["parameters"]);
         }
         def.bpput_land_reader = BpPutLandReaderFromJson(entry, def.bpput_mana_reader);
+        def.blink_noop = BlinkNoopFromJson(entry);
+        def.mana_only_land = ManaOnlyLandFromJson(entry, &def.mana_only_land_cycling);
+        def.venser_twin_inert = VenserTwinInertFromJson(entry);
+        def.novalue_noncreature = NoValueNoncreatureFromJson(entry);
+        EnterDoublerReviewFromJson(entry, doubler_reviewed_cards, doubler_reviewed_keywords,
+                                   def.enter_doubler_reviewed, def.enter_doubler_unreviewed_why);
+        BlinkFungibleFromJson(entry, def.blink_fungible_sig, def.blink_value_class);
+        def.ml_commute_land = MlCommuteLandFromJson(entry);
         DupLegendBytesFromJson(entry, def.dup_legend_inert, def.watch_free);
+        {
+            // CardDefinition::ability_less_body (USER Q5). Fails closed on anything unexpected.
+            bool body = entry.value("template", std::string()) == "vanilla_creature"
+                && (!entry.contains("parameters") || (entry["parameters"].is_object() && entry["parameters"].empty()));
+            if (body && entry.contains("supertypes") && entry["supertypes"].is_array())
+            { for (const json& st : entry["supertypes"]) { if (st.is_string() && st.get<std::string>() == "Legendary") { body = false; } } }
+            if (body && entry.contains("keywords") && entry["keywords"].is_array())
+            {
+                for (const json& kw : entry["keywords"])
+                {
+                    const std::string k = kw.is_string() ? kw.get<std::string>() : std::string();
+                    if (k != "Flying" && k != "Reach" && k != "Vigilance" && k != "Trample" && k != "Menace") { body = false; }
+                }
+            }
+            def.ability_less_body = body && def.card.IsCreature() && !def.card.HasSupertype(Supertype::Legendary);
+        }
         EtbcInertBytesFromJson(entry, def.etbc_spell_inert, def.etbc_top_tutor, def.etbc_board_inert,
                                def.etbc_top_play, def.etbc_moves_top);
         // Planar Nexus: the CDA lives on the card's subtype set, where every subtype reader looks.
@@ -705,6 +1071,269 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
                 }
             }
             def.library_reach_audited = ok;
+        }
+        // HELD-DROP CAST FOLD premises (CardDefinition::hold_cast_audited / hold_board_inert / hold_plain_land; the
+        // fold and its proof are at DecisionProviders.cpp FlickerProvider::HoldLandFoldArmed). Audited 2026-12-21
+        // card by card for the Flicker list:
+        //   * produces (Birds of Paradise): a mana ability, never a card;
+        //   * etb_bounce_opp_creature (Reflector Mage): an OPPONENT's creature to its owner's hand -- not ours;
+        //   * etb_destroy_artifact_enchantment_land (Acidic Slime): destroys, never moves a card to a hand;
+        //   * enter_trigger_doubler_types (Panharmonicon): doubles ETB triggers of entering ARTIFACTS / CREATURES --
+        //     a land entering is neither, and it only doubles what an audited (card-free) ETB does;
+        //   * endstep_blink_target / endstep_blink_other (Teleportation Circle, Soulherder, Thassa): AT THE BEGINNING
+        //     OF THE END STEP -- a draw it causes comes after the last main phase, when no land can be played;
+        //   * creature_requires_devotion / devotion_color (Thassa): devotion counts mana symbols, lands have none;
+        //   * creature_exiled_self_counters (Soulherder): +1/+1 counters;
+        //   * Thragtusk's ETB life and LTB token: life and a token, never a card;
+        //   * on the BOARD only: etb_self_draw (the Walls) and Aether Channeler's etb_choose_* modes fire when the card
+        //     ENTERS -- already on the battlefield, nothing an audited card does makes it enter again before the end
+        //     step; and the land keys (mana, entry, fetch, Karoo, Spara's Headquarters' cycling -- which works only
+        //     from the HAND).
+        // Keywords: Flying, Deathtouch, Defender, Indestructible (and Cycling on the board, see above).
+        {
+            static const char* const kHoldCastParams[] = {
+                "produces", "etb_bounce_opp_creature", "etb_destroy_artifact_enchantment_land",
+                "enter_trigger_doubler_types", "endstep_blink_target", "endstep_blink_other",
+                "creature_requires_devotion", "devotion_color", "creature_exiled_self_counters",
+                "etb_self_lifegain", "ltb_self_creates_tokens", "ltb_token_power", "ltb_token_toughness",
+                "ltb_token_subtypes", "created_token_color",
+            };
+            static const char* const kHoldBoardExtraParams[] = {
+                "etb_self_draw", "etb_choose_one", "etb_choose_token_power", "etb_choose_token_toughness",
+                "etb_choose_token_subtypes", "etb_choose_token_keywords", "etb_choose_token_color",
+                "etb_choose_bounce_other_nonland", "etb_choose_draw",
+                "produces_amount", "enters_tapped", "etb_pay_life_to_untap", "checkland_subtypes", "etb_bounce_land",
+                "fetch_land_types", "land_search_count", "land_search_activation_cost", "land_search_activation_taps",
+                "land_search_activation_sacrifice_self", "land_search_activation_life_cost", "fetch_hold_human_only",
+                "cycling_cost",
+            };
+            static const char* const kHoldPlainLandParams[] = {
+                "produces", "produces_amount", "etb_pay_life_to_untap", "checkland_subtypes",
+            };
+            static const char* const kHoldCastTemplates[]  = { "custom", "vanilla_creature", "mana_dork" };
+            static const char* const kHoldBoardTemplates[] = { "custom", "vanilla_creature", "mana_dork", "basic_land" };
+            static const char* const kHoldCastKeywords[]   = { "Flying", "Deathtouch", "Defender", "Indestructible" };
+            static const char* const kHoldBoardKeywords[]  = { "Flying", "Deathtouch", "Defender", "Indestructible",
+                                                               "Cycling" };
+            auto in = [](const auto& arr, const std::string& k)
+            { for (const char* a : arr) { if (k == a) { return true; } } return false; };
+            const std::string tmpl = entry.value("template", std::string("custom"));
+            bool cast_ok  = in(kHoldCastTemplates, tmpl) && !def.card.IsLand();
+            bool board_ok = in(kHoldBoardTemplates, tmpl);
+            bool plain_ok = tmpl == "basic_land" && def.card.IsLand();
+            if (entry.contains("parameters") && entry["parameters"].is_object())
+            {
+                for (auto it = entry["parameters"].begin(); it != entry["parameters"].end(); ++it)
+                {
+                    const std::string& k = it.key();
+                    if (!in(kHoldCastParams, k)) { cast_ok = false; }
+                    if (!in(kHoldCastParams, k) && !in(kHoldBoardExtraParams, k)) { board_ok = false; }
+                    if (!in(kHoldPlainLandParams, k)) { plain_ok = false; }
+                }
+            }
+            if (entry.contains("keywords") && entry["keywords"].is_array())
+            {
+                for (const json& kw : entry["keywords"])
+                {
+                    const std::string k = kw.is_string() ? kw.get<std::string>() : std::string{};
+                    if (!in(kHoldCastKeywords, k)) { cast_ok = false; }
+                    if (!in(kHoldBoardKeywords, k)) { board_ok = false; }
+                    plain_ok = false;
+                }
+            }
+            def.hold_cast_audited = cast_ok;
+            def.hold_board_inert  = board_ok;
+            def.hold_plain_land   = plain_ok;
+        }
+        // POST-COMBAT NO-KILL premise (CardDefinition::postcombat_nokill_audited; the deck audit is
+        // GoldFishRunner::DeckPostCombatCannotKill). Audited 2026-12-21 card by card against cards.json for the Flicker
+        // list. Nothing below can make an opponent lose, whenever it is cast, activated or triggered (an end-step blink
+        // re-fires every ENTER trigger, so ETBs count as post-combat):
+        //   mana / land keys (produces, entry, check / pay-life / bounce lands, fetch activation, Spara's cycling): mana,
+        //     a land, a card for us;
+        //   etb_self_draw (the Walls), etb_choose_* (Aether Channeler: a 1/1 Bird token, bounce a nonland, draw): a card
+        //     for us, a token, a bounce;
+        //   etb_bounce_opp_creature (Reflector Mage): to its owner's hand; etb_destroy_artifact_enchantment_land (Acidic
+        //     Slime): a destroy (a land destroy is the FREE-TURN axis, gated separately, never a loss);
+        //   enter_trigger_doubler_types (Panharmonicon): doubles audited ETBs only;
+        //   endstep_blink_* (Teleportation Circle, Soulherder, Thassa): a blink re-entry; creature_exiled_self_counters
+        //     (Soulherder): +1/+1 counters, after combat no damage; creature_requires_devotion / devotion_color (Thassa);
+        //   etb_self_lifegain / ltb_self_creates_tokens / ltb_token_* / created_token_color (Thragtusk): our life, a token;
+        //   loyalty_start + loyalty_abilities whose effects are blink_own_permanent_until_end_step (Venser +2: a blink),
+        //     creatures_unblockable_this_turn (Venser -1: no combat after the post-combat main), and
+        //     emblem_spell_cast_exile_target (Venser -8: exiles a permanent on a cast -- the free-turn axis again).
+        // Keywords: Flying, Deathtouch, Defender, Indestructible, Cycling (Cycling only draws). Templates: custom,
+        // vanilla_creature, mana_dork, basic_land.
+        {
+            static const char* const kNoKillParams[] = {
+                "produces", "produces_amount", "enters_tapped", "etb_pay_life_to_untap", "checkland_subtypes",
+                "etb_bounce_land", "fetch_land_types", "land_search_count", "land_search_activation_cost",
+                "land_search_activation_taps", "land_search_activation_sacrifice_self",
+                "land_search_activation_life_cost", "fetch_hold_human_only", "cycling_cost",
+                "etb_self_draw", "etb_choose_one", "etb_choose_token_power", "etb_choose_token_toughness",
+                "etb_choose_token_subtypes", "etb_choose_token_keywords", "etb_choose_token_color",
+                "etb_choose_bounce_other_nonland", "etb_choose_draw",
+                "etb_bounce_opp_creature", "etb_destroy_artifact_enchantment_land", "enter_trigger_doubler_types",
+                "endstep_blink_target", "endstep_blink_other", "creature_requires_devotion", "devotion_color",
+                "creature_exiled_self_counters", "etb_self_lifegain", "ltb_self_creates_tokens", "ltb_token_power",
+                "ltb_token_toughness", "ltb_token_subtypes", "created_token_color", "loyalty_start",
+            };
+            static const char* const kNoKillLoyalty[] = {
+                "blink_own_permanent_until_end_step", "creatures_unblockable_this_turn", "emblem_spell_cast_exile_target",
+            };
+            static const char* const kNoKillTemplates[] = { "custom", "vanilla_creature", "mana_dork", "basic_land" };
+            static const char* const kNoKillKeywords[]  = { "Flying", "Deathtouch", "Defender", "Indestructible",
+                                                            "Cycling" };
+            auto in = [](const auto& arr, const std::string& k)
+            { for (const char* a : arr) { if (k == a) { return true; } } return false; };
+            bool ok = in(kNoKillTemplates, entry.value("template", std::string("custom")));
+            if (ok && entry.contains("parameters") && entry["parameters"].is_object())
+            {
+                for (auto it = entry["parameters"].begin(); ok && it != entry["parameters"].end(); ++it)
+                {
+                    const std::string& k = it.key();
+                    if (k == "loyalty_abilities")
+                    {
+                        if (!it.value().is_array()) { ok = false; break; }
+                        for (const json& ab : it.value())
+                        {
+                            if (!ab.is_object() || !ab.contains("effect") || !ab["effect"].is_string()
+                                || !in(kNoKillLoyalty, ab["effect"].get<std::string>())) { ok = false; break; }
+                        }
+                        continue;
+                    }
+                    if (!in(kNoKillParams, k)) { ok = false; }
+                    // A token's keywords are audited like the card's own (a hasty token could swing the turn it is made).
+                    if (k == "etb_choose_token_keywords")
+                    {
+                        if (!it.value().is_array()) { ok = false; break; }
+                        for (const json& kw : it.value())
+                        { if (!kw.is_string() || !in(kNoKillKeywords, kw.get<std::string>())) { ok = false; break; } }
+                    }
+                }
+            }
+            if (ok && entry.contains("keywords") && entry["keywords"].is_array())
+            {
+                for (const json& kw : entry["keywords"])
+                {
+                    if (!kw.is_string() || !in(kNoKillKeywords, kw.get<std::string>())) { ok = false; break; }
+                }
+            }
+            def.postcombat_nokill_audited = ok;
+        }
+        // THE BOUNCE-LAND CYCLE RULE's premise (CardDefinition::land_return_inert; the reader is TurnSolver.h
+        // KarooCycleReadersAbsent, the rule MTG_BP_KAROO_CYCLE). Audited 2026-12-26 card by card for the Grozoth list
+        // (and the Karoo / Oboro lands): none of these keys can make a LAND CARD IN HAND matter other than as a land
+        // drop. A returned land that can be played again is the extra-drop half's business (LandDropNewlyOpen arms on
+        // it), so the land-drop keys are audited; anything that discards, counts or reveals the hand, puts a card
+        // from it, or activates from it is not.
+        //   * mana / land bodies: their own mana ability and entry; a Karoo's return; Oboro's self-return (the
+        //     returner, not a reader); a fetch searches the LIBRARY onto the battlefield; Gemstone Mine's counters;
+        //   * land-drop count (Exploration, Azusa, Fastbond): more drops, read by the extra-drop half;
+        //   * library tutors to hand / battlefield (Grozoth's ETB, Trinket Mage, Tooth and Nail), Ancient Stirrings'
+        //     look-and-take and plain draws: the LIBRARY only;
+        //   * Myojin of Life's Web: puts CREATURE cards from hand (PutCreatureCardsFromHand tests IsCreature); the
+        //     reader never keeps a land that is a creature, so a returned land is never one it can put;
+        //   * Terastodon's destroy-own-noncreature and its tokens, Amulet's untap, Mana Reflection's doubler, Sol
+        //     Ring, Nullstone Gargoyle's counter, Grozoth's lose-defender: the battlefield / the stack only;
+        //   * transmute_cost (Grozoth): an activation from hand that discards THIS card -- audited on a NONLAND card
+        //     only, since a land with transmute (Tolaria West) returned to hand could transmute.
+        // Templates: draw_spell is param-driven (ResolveDrawSpell: every discard / put-back is its own key).
+        {
+            static const char* const kLandRetAuditedParams[] = {
+                "produces", "produces_amount", "enters_tapped", "etb_pay_life_to_untap", "etb_bounce_land",
+                "self_bounce_cost", "enters_with_mana_counters", "mana_counters_are_mining",
+                "sacrifice_when_mana_counters_empty", "fetch_land_types", "land_search_count",
+                "land_search_activation_cost", "land_search_activation_taps", "land_search_activation_sacrifice_self",
+                "land_search_activation_life_cost", "mana_rock", "tap_mana_doubler",
+                "static_extra_land_drops", "unlimited_land_plays", "land_play_damage_after_first",
+                "tutor_to_hand", "tutor_types", "tutor_shuffle_after", "tutor_exact_mv", "tutor_max_mv", "tutor_optional",
+                "etb_tutor_hand_count", "tooth_and_nail", "dig_look", "dig_take", "dig_take_colorless",
+                "dig_take_optional", "draw",
+                "cast_from_hand_enters_with_divinity_counters", "divinity_counter_cost_put_creature_cards_from_hand",
+                "indestructible_with_divinity_counter",
+                "etb_destroy_own_noncreature_max", "created_token_color", "etb_created_token_power",
+                "etb_created_token_toughness", "etb_created_token_subtypes",
+                "untap_own_permanent_entering_tapped", "counter_first_noncreature_spell_each_turn",
+                "opponents_cant_cast_chosen_color", "self_lose_defender_cost",
+            };
+            // G16 (MTG_LAND_RET_WIDE, CardDefinition::land_return_inert_wide): the Blood Sun and Maze's End lists, audited
+            // card by card 2026-12-27 against the same question. Battlefield / library / stack only: Blood Sun's
+            // ability loss and ETB draw; fastland and colour-Gate entry (tapped-ness, a colour choice, a basic type);
+            // City of Brass / Thran Portal tap pings; filters and any-colour taps; Lotus Field / Lotus Vale / Scorched
+            // Ruins' sacrifice of lands ON THE BATTLEFIELD; Gateway Plaza's pay-or-sacrifice; Gond / Baldur's / Basilisk /
+            // Black / Heap Gate (battlefield counts, pumps, Treasure taps); Guild Summit (draws from the LIBRARY when a
+            // Gate enters -- a replayed Gate is a land drop); Gates Ablaze (Gates on the battlefield); Maze's End (its
+            // activation fetches from the library and returns ITSELF -- the returner, not a reader; the alt win counts the
+            // battlefield); Archdruid's Charm / Diabolic Revelation / Grim Tutor / Dimir Machinations (library);
+            // Time Warp, Emrakul and Ulamog (turns, the stack, the opponent's permanents and library). And two that do
+            // read a land in hand but never inside OUR main phase, where a breakpoint's re-solve lives: Burgeoning
+            // (an OPPONENT's land play) and Manabond (our END STEP; the line's own rollout plays it on the real hand).
+            // NOT audited: Talon Gates of Madara's hand_put_self_cost -- a returned Talon Gates can be put again from
+            // hand without a land drop, a new option.
+            static const char* const kLandRetWideParams[] = {
+                "lands_lose_nonmana_abilities", "etb_self_draw", "fastland_max_other_lands",
+                "opponent_land_play_put_land_from_hand", "tap_self_damage", "tap_self_damage_is_trigger",
+                "tutor_up_to_x", "look_top_target_player_exile_reorder", "targeting", "cant_be_countered",
+                "cast_trigger_extra_turns", "annihilator", "put_into_graveyard_shuffles_graveyard",
+                "protection_from_colored_spells", "is_filter", "lose_life_on_resolve", "produces_one_color",
+                "etb_sacrifice_lands", "etb_replace_sacrifice_untapped_lands", "extra_turns_on_resolve",
+                "cast_trigger_exile_target_permanents", "attack_exile_defender_top",
+                "tutor_land_to_battlefield", "tutor_land_enters_tapped", "tutor_nonland_to_hand",
+                "modal_exile_target_artifact_enchantment", "mana_per_creature_feeder_generic",
+                "mana_per_other_controlled_subtype", "tap_target_pump_cost", "tap_target_pump_power",
+                "tap_target_pump_tough", "tap_target_pump_per_subtype_both", "tap_target_pump_grants_unblockable",
+                "etb_choose_color", "etb_choose_color_fixed", "damage_all_creatures_x_per_subtype",
+                "etb_sacrifice_unless_pay", "gates_enter_untapped", "mana_colors_of_controlled_subtype",
+                "etb_tap_subtype_draw", "draw_on_other_subtype_enter", "any_color_filter", "tap_treasure_cost",
+                "tap_treasure_tap_other_subtype", "endstep_may_dump_hand_lands_discard_hand", "tap_tutor_put_cost",
+                "tap_tutor_put_return_self", "tutor_required_subtype", "alt_win_distinct_named_subtype",
+                "alt_win_distinct_named_count", "all_nonbasic_land_types", "chosen_color_adds_basic_land_type",
+                "tap_is_life_payment",
+            };
+            static const char* const kLandRetNonlandOnlyParams[] = { "transmute_cost" };
+            static const char* const kLandRetTemplates[] = { "custom", "vanilla_creature", "basic_land", "draw_spell" };
+            static const char* const kLandRetBenignKeywords[] = {
+                "Flying", "Trample", "Haste", "Vigilance", "Reach", "First strike", "Double strike", "Menace",
+                "Lifelink", "Deathtouch", "Defender", "Hexproof", "Shroud", "Indestructible",
+            };
+            static const char* const kLandRetNonlandOnlyKeywords[] = { "Transmute" };
+            auto in = [](const auto& arr, const std::string& k)
+            { for (const char* a : arr) { if (k == a) { return true; } } return false; };
+            const bool is_land = def.card.IsLand();
+            const std::string tmpl = entry.value("template", std::string("custom"));
+            const bool has_params = entry.contains("parameters") && entry["parameters"].is_object()
+                                 && !entry["parameters"].empty();
+            // a custom card with no params acts through code we cannot see (DupLegendBytesFromJson's reading)
+            bool ok = in(kLandRetTemplates, tmpl) && !(tmpl == "custom" && !has_params);
+            if (ok && entry.contains("parameters") && !entry["parameters"].is_object()) { ok = false; }
+            bool wide_key = false;   // a param only the G16 list audits
+            if (ok && has_params)
+            {
+                for (auto it = entry["parameters"].begin(); it != entry["parameters"].end(); ++it)
+                {
+                    if (in(kLandRetAuditedParams, it.key())) { continue; }
+                    if (!is_land && in(kLandRetNonlandOnlyParams, it.key())) { continue; }
+                    if (in(kLandRetWideParams, it.key())) { wide_key = true; continue; }
+                    ok = false; break;
+                }
+            }
+            if (ok && entry.contains("keywords"))
+            {
+                if (!entry["keywords"].is_array()) { ok = false; }
+                else
+                {
+                    for (const json& kw : entry["keywords"])
+                    {
+                        const std::string k = kw.is_string() ? kw.get<std::string>() : std::string{};
+                        if (in(kLandRetBenignKeywords, k)) { continue; }
+                        if (!is_land && in(kLandRetNonlandOnlyKeywords, k)) { continue; }
+                        ok = false; break;
+                    }
+                }
+            }
+            def.land_return_inert      = ok && !wide_key;
+            def.land_return_inert_wide = ok;
         }
         // CardDefinition::param_mana_costs -- see the header. Recursive over nested objects / arrays, so a cost
         // inside a structured param is found too. A string qualifies only when it is ENTIRELY mana symbols, so a
@@ -1843,6 +2472,11 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.destroy_target_nonblack          = params.value("destroy_target_nonblack", false);
     p.destroy_target_also_planeswalker = params.value("destroy_target_also_planeswalker", false);
     p.kicked_destroy_target_uncapped   = params.value("kicked_destroy_target_uncapped", false);
+    p.destroy_target_nonland_permanent = params.value("destroy_target_nonland_permanent", false);
+    p.destroy_same_name_too            = params.value("destroy_same_name_too", false);
+    p.destroy_target_artifact_creature_enchantment_land
+        = params.value("destroy_target_artifact_creature_enchantment_land", false);
+    p.modal_exile_all_card_type        = params.value("modal_exile_all_card_type", false);
     p.cast_target_player_sacrifices_creature = params.value("cast_target_player_sacrifices_creature", false);
     p.gain_life_sacrificed_toughness         = params.value("gain_life_sacrificed_toughness", false);
     p.rebound                                = params.value("rebound", false);
@@ -2043,6 +2677,12 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     // Doubling Season's two independent replacement halves, and Mycoloth's devour.
     p.doubles_tokens   = params.value("doubles_tokens", false);
     p.doubles_counters = params.value("doubles_counters", false);
+    for (const std::string& t : params.value("enter_trigger_doubler_types", json::array()))
+    {
+        if (t == "Artifact")      { p.enter_trigger_doubler_mask |= 1; }
+        else if (t == "Creature") { p.enter_trigger_doubler_mask |= 2; }
+        else { throw std::runtime_error("enter_trigger_doubler_types: unknown type '" + t + "'"); }
+    }
     p.devour           = params.value("devour", 0);
     // "This creature enters with N +1/+1 counters on it" (Mossborn Hydra) -- see CardParams.
     p.enters_with_plus_counters = params.value("enters_with_plus_counters", 0);
@@ -2109,6 +2749,17 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.karametra_cast_land_search = params.value("karametra_cast_land_search", false);
     p.athreos_passage = params.value("athreos_passage", false);
     p.athreos_shroud = params.value("athreos_shroud", false);
+    {
+        const std::string eb = params.value("endstep_blink_target", std::string());
+        if (eb.empty())                            { p.endstep_blink_target = 0; }
+        else if (eb == "creature")                 { p.endstep_blink_target = 1; }
+        else if (eb == "artifact_or_creature")     { p.endstep_blink_target = 2; }
+        else { throw std::runtime_error("endstep_blink_target: unknown filter '" + eb + "'"); }
+    }
+    p.endstep_blink_other = params.value("endstep_blink_other", false);
+    p.creature_exiled_self_counters = params.value("creature_exiled_self_counters", 0);
+    if (p.creature_exiled_self_counters < 0)
+    { throw std::runtime_error("creature_exiled_self_counters must be >= 0"); }
     p.discard_land_damage = params.value("discard_land_damage", 0);
     p.cascade_max_mv      = params.value("cascade_max_mv",      0);
     p.cascade_count       = params.value("cascade_count",       1);
@@ -2373,6 +3024,11 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.etb_dig_count                = params.value("etb_dig_count", 0);
     for (const std::string& s : params.value("etb_dig_subtypes", json::array()))
         p.etb_dig_subtypes.push_back(s);
+    p.etb_dig_put_land_tapped = params.value("etb_dig_put_land_tapped", false);
+    p.etb_dig_bottom_random   = params.value("etb_dig_bottom_random", false);
+    if (p.etb_dig_put_land_tapped
+        && (p.etb_dig_subtypes.size() != 1 || p.etb_dig_subtypes[0] != "Land"))
+    { throw std::runtime_error("etb_dig_put_land_tapped requires etb_dig_subtypes [\"Land\"]"); }
     for (const std::string& s : params.value("etb_dig_requires_subtypes", json::array()))
         p.etb_dig_requires_subtypes.push_back(s);
 
@@ -2583,6 +3239,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.counters_target_spell_to_graveyard = params.value("counters_target_spell_to_graveyard", false);
     p.counter_target_instant_sorcery_only = params.value("counter_target_instant_sorcery_only", false);
     p.cant_be_countered         = params.value("cant_be_countered", false);
+    p.counter_first_noncreature_spell_each_turn = params.value("counter_first_noncreature_spell_each_turn", false);
     p.protection_from_colored_spells = params.value("protection_from_colored_spells", false);   // Emrakul
     p.hinata_cost_reducer        = params.value("hinata_cost_reducer", false);
     p.discount_max_targets       = params.value("discount_max_targets", 0);
@@ -2654,6 +3311,19 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.upkeep_gy_reanimate_land_subtype    = params.value("upkeep_gy_reanimate_land_subtype", std::string());
     p.upkeep_gy_reanimate_land_threshold  = params.value("upkeep_gy_reanimate_land_threshold", 0);
     p.upkeep_gy_reanimate_may             = params.value("upkeep_gy_reanimate_may", false);
+    p.upkeep_return_self_gy_to_hand       = params.value("upkeep_return_self_gy_to_hand", false);
+    p.upkeep_return_self_gy_life_cost     = params.value("upkeep_return_self_gy_life_cost", 0);
+    p.endstep_return_self_gy_if_creature_above = params.value("endstep_return_self_gy_if_creature_above", false);
+    p.upkeep_lifegain_hand_minus          = params.value("upkeep_lifegain_hand_minus", -1);
+    p.spell_discard_cost                  = params.value("spell_discard_cost", 0);
+    p.cast_discard_x                      = params.value("cast_discard_x", false);
+    p.flashback_discard_x                 = params.value("flashback_discard_x", false);
+    p.damage_equals_hand_size             = params.value("damage_equals_hand_size", false);
+    p.discard_hand_draw_that_many         = params.value("discard_hand_draw_that_many", false);
+    p.search_creatures_to_graveyard = params.value("search_creatures_to_graveyard", 0);
+    p.collective_defiance_modal     = params.value("collective_defiance_modal", false);
+    if (params.contains("escalate_cost"))
+    { p.escalate_cost = ManaCostFromString(params["escalate_cost"].get<std::string>()); }
     p.x_damage_each_creature_and_player   = params.value("x_damage_each_creature_and_player", false);
     p.damage_each_creature_and_player     = params.value("damage_each_creature_and_player", 0);
     p.tutor_max_mv_is_lands               = params.value("tutor_max_mv_is_lands", false);
@@ -2691,6 +3361,9 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.attack_trigger_reanimate_sac_end_step      = params.value("attack_trigger_reanimate_sac_end_step", false);
     if (params.contains("transmute_cost"))
         p.transmute_cost = ManaCostFromString(params["transmute_cost"].get<std::string>());
+    p.tutor_exact_mv = params.value("tutor_exact_mv", -1);   // Grozoth's ETB (also set by ApplyTransmute's synth)
+    if (params.contains("self_lose_defender_cost"))
+        p.self_lose_defender_cost = ManaCostFromString(params["self_lose_defender_cost"].get<std::string>());
     if (params.contains("life_gated_put_creatures_cost"))
         p.life_gated_put_creatures_cost =
             ManaCostFromString(params["life_gated_put_creatures_cost"].get<std::string>());
@@ -2730,6 +3403,20 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
                                             params.value("land_search_subtype", std::string()));
     p.land_search_subtype_alt_id      = SubtypeRegistry::Instance().Intern(
                                             params.value("land_search_subtype_alt", std::string()));
+    if (params.contains("land_search_subtypes_any"))
+    {
+        static const char* const kBasic[5] = { "Plains", "Island", "Swamp", "Mountain", "Forest" };
+        for (const auto& t : params["land_search_subtypes_any"])
+        {
+            const std::string n = t.get<std::string>();
+            int bit = -1;
+            for (int i = 0; i < 5; ++i) { if (n == kBasic[i]) { bit = i; } }
+            if (bit < 0) { throw std::runtime_error("land_search_subtypes_any takes basic land types only: " + n); }
+            p.land_search_subtypes_any_mask = static_cast<std::uint8_t>(p.land_search_subtypes_any_mask | (1u << bit));
+        }
+        if (p.land_search_subtype_id != 0 || p.land_search_subtype_alt_id != 0 || !p.fetch_land_types.empty())
+        { throw std::runtime_error("land_search_subtypes_any cannot combine with land_search_subtype(_alt) / fetch_land_types"); }
+    }
     p.land_search_on_resolve          = params.value("land_search_on_resolve", false);
     p.cast_from_library_while_searching = params.value("cast_from_library_while_searching", false);
     p.land_search_on_enter_or_attack  = params.value("land_search_on_enter_or_attack", false);
@@ -2861,6 +3548,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.etb_food_tokens = params.value("etb_food_tokens", 0);
     p.etb_damage_any            = params.value("etb_damage_any", 0);
     p.etb_destroy_opp_creature  = params.value("etb_destroy_opp_creature", false);
+    p.etb_bounce_opp_creature   = params.value("etb_bounce_opp_creature", false);
     p.etb_tap_opp_creature      = params.value("etb_tap_opp_creature", false);
     p.etb_tap_target_permanent  = params.value("etb_tap_target_permanent", false);
     p.etb_damage_equals_power   = params.value("etb_damage_equals_power", false);
@@ -2974,6 +3662,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.dies_watch_nontoken       = params.value("dies_watch_nontoken", false);   // Millicent
     p.dies_trigger_damage       = params.value("dies_trigger_damage", 0);
     p.dies_trigger_damage_each_opponent = params.value("dies_trigger_damage_each_opponent", false);
+    p.dies_trigger_damage_per_gy_land   = params.value("dies_trigger_damage_per_gy_land", false);
     p.dies_trigger_self_gain    = params.value("dies_trigger_self_gain", 0);
     p.dies_trigger_creates_tokens = params.value("dies_trigger_creates_tokens", 0);
     p.dies_trigger_tokens_per_counter = params.value("dies_trigger_tokens_per_counter", false);
@@ -3115,6 +3804,20 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.cast_trigger_bounce_min_mv         = params.value("cast_trigger_bounce_min_mv", 0);
     p.cast_trigger_bounce_spell_opponent = params.value("cast_trigger_bounce_spell_opponent", false);
     p.etb_bounce_nonland                 = params.value("etb_bounce_nonland", false);
+    // Aether Channeler (Flicker int#4) -- see CardParams::etb_choose_one.
+    p.etb_choose_one                  = params.value("etb_choose_one", false);
+    p.etb_choose_token_power          = params.value("etb_choose_token_power", 0);
+    p.etb_choose_token_toughness      = params.value("etb_choose_token_toughness", 0);
+    if (params.contains("etb_choose_token_subtypes"))
+        p.etb_choose_token_subtypes = params["etb_choose_token_subtypes"].get<std::vector<std::string>>();
+    if (params.contains("etb_choose_token_keywords"))
+        p.etb_choose_token_keywords = params["etb_choose_token_keywords"].get<std::vector<std::string>>();
+    p.etb_choose_token_color          = params.value("etb_choose_token_color", std::string());
+    p.etb_choose_bounce_other_nonland = params.value("etb_choose_bounce_other_nonland", false);
+    p.etb_choose_draw                 = params.value("etb_choose_draw", 0);
+    if (p.etb_choose_one && p.etb_choose_token_power <= 0 && p.etb_choose_token_toughness <= 0
+        && !p.etb_choose_bounce_other_nonland && p.etb_choose_draw <= 0)
+        throw std::runtime_error("etb_choose_one needs at least one mode (token / bounce / draw)");
     if (p.cast_trigger_bounce_min_mv < 0)
         throw std::runtime_error("cast_trigger_bounce_min_mv must be >= 0");
     if (p.cast_trigger_bounce_min_mv > 0 && !p.cast_trigger_bounce_nonland)
@@ -3144,6 +3847,11 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.dies_put_counters_on_own_creature_shuffle_self
         = params.value("dies_put_counters_on_own_creature_shuffle_self", false);   // Sin's death clause
     p.etb_put_creature_cards_from_hand = params.value("etb_put_creature_cards_from_hand", false);
+    p.cast_from_hand_enters_with_divinity_counters = params.value("cast_from_hand_enters_with_divinity_counters", 0);
+    p.indestructible_with_divinity_counter = params.value("indestructible_with_divinity_counter", false);
+    p.divinity_counter_cost_put_creature_cards_from_hand =
+        params.value("divinity_counter_cost_put_creature_cards_from_hand", false);
+    if (p.divinity_counter_cost_put_creature_cards_from_hand) { p.divinity_put_cost = ManaCost{}; }
     p.upkeep_reorder               = params.value("upkeep_reorder", 0);
     // Saga (CR 714): scheduling + the three chapter effects. All default to inert.
     p.saga_chapters                = params.value("saga_chapters", 0);
@@ -3315,6 +4023,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.sac_outlet_destroy_nonbasic_land = params.value("sac_outlet_destroy_nonbasic_land", false);
     p.sac_outlet_destroy_artifact_enchantment_optional =
         params.value("sac_outlet_destroy_artifact_enchantment_optional", false);
+    p.sac_outlet_destroy_artifact_enchantment = params.value("sac_outlet_destroy_artifact_enchantment", false);
     p.sac_outlet_prevent_combat_damage = params.value("sac_outlet_prevent_combat_damage", false);
     if (params.contains("bestow_cost"))
         p.bestow_cost = ManaCostFromString(params["bestow_cost"].get<std::string>());
@@ -3381,6 +4090,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     if (params.contains("miracle_cost"))
     { p.miracle_cost = ManaCostFromString(params["miracle_cost"].get<std::string>()); }
     p.lens_imprint_land = params.value("lens_imprint_land", false);
+    p.tap_mana_doubler  = params.value("tap_mana_doubler", false);
     p.scepter_imprint_instant = params.value("scepter_imprint_instant", false);
     if (params.contains("scepter_cast_cost"))
     { p.scepter_cast_cost = ManaCostFromString(params["scepter_cast_cost"].get<std::string>()); }
@@ -3407,6 +4117,8 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.delve                          = params.value("delve", false);
     p.dig_look                       = params.value("dig_look", 0);
     p.dig_take                       = params.value("dig_take", 0);
+    p.dig_take_colorless             = params.value("dig_take_colorless", false);
+    p.dig_take_optional              = params.value("dig_take_optional", false);
     p.reanimate_creature_max_mv      = params.value("reanimate_creature_max_mv", 0);
     if (params.contains("other_creature_etb_counter_cost"))
         p.other_creature_etb_counter_cost =
@@ -3565,6 +4277,38 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.alt_win_distinct_named_subtype = params.value("alt_win_distinct_named_subtype", std::string{});
     p.alt_win_distinct_named_count   = params.value("alt_win_distinct_named_count", 0);
     p.all_nonbasic_land_types        = params.value("all_nonbasic_land_types", false);
+    p.lands_you_control_all_basic_types = params.value("lands_you_control_all_basic_types", false);
+    p.each_land_gains_basic_type     = params.value("each_land_gains_basic_type", std::string{});
+    if (!p.each_land_gains_basic_type.empty())
+    {
+        static const char* const kBasic[5] = { "Plains", "Island", "Swamp", "Mountain", "Forest" };
+        for (int i = 0; i < 5; ++i)
+        { if (p.each_land_gains_basic_type == kBasic[i]) { p.each_land_gains_basic_type_mask = 1 << i; } }
+        if (p.each_land_gains_basic_type_mask == 0)
+        { throw std::runtime_error("each_land_gains_basic_type must be a basic land type: " + p.each_land_gains_basic_type); }
+    }
+    p.nonland_permanents_you_control_all_colors = params.value("nonland_permanents_you_control_all_colors", false);
+    p.begin_game_on_battlefield_from_opening_hand = params.value("begin_game_on_battlefield_from_opening_hand", false);
+    p.per_land_type_opp_loses_life         = params.value("per_land_type_opp_loses_life", 0);
+    p.per_land_type_opp_loses_life_subtype = params.value("per_land_type_opp_loses_life_subtype", std::string());
+    p.per_land_type_damage_target_creature_subtype =
+        params.value("per_land_type_damage_target_creature_subtype", std::string());
+    p.per_land_type_tokens_subtype   = params.value("per_land_type_tokens_subtype", std::string());
+    p.per_land_type_token_name       = params.value("per_land_type_token_name", std::string());
+    p.per_land_type_token_power      = params.value("per_land_type_token_power", 1);
+    p.per_land_type_token_toughness  = params.value("per_land_type_token_toughness", 1);
+    p.per_land_type_token_color      = params.value("per_land_type_token_color", std::string());
+    p.per_land_type_gain_life        = params.value("per_land_type_gain_life", 0);
+    p.per_land_type_gain_life_subtype = params.value("per_land_type_gain_life_subtype", std::string());
+    p.per_land_type_loot_subtype     = params.value("per_land_type_loot_subtype", std::string());
+    p.discard_target_player_per_land_subtype =
+        params.value("discard_target_player_per_land_subtype", std::string());
+    p.each_player_keeps_one_land_per_basic_type = params.value("each_player_keeps_one_land_per_basic_type", false);
+    p.tutor_exile_may_cast_free = params.value("tutor_exile_may_cast_free", false);
+    p.tutor_max_mv_is_converge  = params.value("tutor_max_mv_is_converge", false);
+    if ((p.per_land_type_opp_loses_life > 0) != !p.per_land_type_opp_loses_life_subtype.empty()
+        || (p.per_land_type_gain_life > 0) != !p.per_land_type_gain_life_subtype.empty())
+    { throw std::runtime_error("per_land_type_*: an amount needs its _subtype and vice versa"); }
     p.etb_tap_subtype_draw           = params.value("etb_tap_subtype_draw", std::string{});
     p.damage_all_creatures_x_per_subtype = params.value("damage_all_creatures_x_per_subtype", std::string{});
     p.tutor_land_enters_tapped       = params.value("tutor_land_enters_tapped", false);

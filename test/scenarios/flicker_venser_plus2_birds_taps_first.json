@@ -1,0 +1,30 @@
+{
+  "_comment": [
+    "Flicker perf 6, USER 2026-12-19: 'What is wrong with flickering Birds as long as we generate the mana when doing",
+    "so. (like bouncelands)'. Venser's +2 on Birds of Paradise must not lose Birds' mana. Birds is the ONLY red source",
+    "(Plains only); Lightning Bolt needs it. The kill: tap Birds for R, Bolt face (3), THEN +2 the tapped Birds",
+    "(Soulherder gets +1/+1, the +2 resolves precombat: item 17), Soulherder attacks for 2 = 5. Exiling Birds before",
+    "tapping it (or +2 on anything else) leaves 4 at most: Bolt 3 + Soulherder 1, or Soulherder 2. Win T5."
+  ],
+  "deck": "test/scenarios/decks/VenserBirdsBolt.txt",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 3,
+  "budget_ms": 100,
+  "turn": 5,
+  "resume_at": "main1",
+  "lands_played_this_turn": 1,
+  "opponent_life": 5,
+  "battlefield": [
+    { "name": "Venser, the Sojourner", "controller": 0, "loyalty": 3 },
+    { "name": "Soulherder", "controller": 0 },
+    { "name": "Birds of Paradise", "controller": 0 },
+    { "name": "Plains", "controller": 0 },
+    { "name": "Plains", "controller": 0 }
+  ],
+  "hand": ["Lightning Bolt"],
+  "library_filler": "Plains",
+  "library_size": 30,
+  "max_turns": 6,
+  "expect_win_turn": 5
+}

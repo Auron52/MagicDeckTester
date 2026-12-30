@@ -2748,6 +2748,88 @@ inline bool BpHandEntryEnabled()
     static const bool v = EnvOn("MTG_BP_HAND_ENTRY", true);   // DEFAULT ON (2026-09-27); =0 reverts
     return heurarm::Flag(heurarm::BP_HAND_ENTRY, v);
 }
+// MTG_BP_KAROO_CYCLE -- THE BOUNCE-LAND CYCLE IS NOT A HAND ENTRY (USER rule 2026-12-26, amending the hand-entry rule:
+// "the Bounceland is not a new card. It was in the hand originally and ends in the hand. Essentially we should be able
+// to use the land drops there just as generators of mana"). A land that was in hand at the plan's root and comes back
+// (a Karoo returning itself, or a land played earlier in the same plan) opens no site-10 breakpoint
+// (TurnSolver::SectionForgetHandExits). A USER rule, DEFAULT ON; =0 is the A/B kill switch (per-job arm).
+// Soundness guard (Grozoth G8, TurnSolver::KarooCycleReadersAbsent): the keep applies only when every card in our zones
+// is CardDefinition::land_return_inert -- with a discard outlet, a hand-size reader or a from-hand ability around, a
+// returned land IS new material, and the rule falls back to the hand-entry reading. Never a land that is a creature.
+inline bool BpKarooCycleOn()
+{
+    static const bool v = EnvOn("MTG_BP_KAROO_CYCLE", true);
+    return heurarm::Flag(heurarm::BP_KAROO_CYCLE, v);
+}
+// MTG_BP_BOUNCED_LAND -- THE BOUNCED-LAND EXEMPTION (Grozoth G16; USER 2026-12-26 "We might want to try allowing replay
+// of any bounced land without a breakpoint if skipping that more common breakpoint would be a notable saving. That could
+// be particularly helpful for decks that don't have multiple land drops as they wouldn't even need to consider
+// replaying.", authorised 2026-12-27 "Let's try them out."). The follow-up to MTG_BP_KAROO_CYCLE: a land that STARTED the
+// section on our battlefield and is back in hand (a Karoo's bounce, Maze's End / Oboro returning themselves) is not a
+// hand entry when NO land drop is open and the readers guard holds -- with no drop and no hand reader the returned land
+// is no option for the rest of the phase. An open drop keeps the breakpoint (the returned land IS a new land to play).
+// Sound at UNLIMITED budget (d8 b0: identical digests on every game it slowed) but it did NOT pay (Grozoth G17, p2):
+// Grozoth gate 100 games 3 slower / 0 faster, units +0.9% (kc1 +1.9%); Blood Sun / Maze's End inert (no play change,
+// units -0.01% / -0.1%). The stood-down breakpoint's re-solve was re-evaluating the post-bounce state more deeply than
+// the root's plan tail (g25: a Karoo bouncing a just-played Breeding Pool as the third drop). Per the breakpoint
+// roadmap ("default ON once validated"; "a step that does not pay is reverted") DEFAULT OFF pending the USER's call
+// (keep or delete); =1 the exemption (per-job arm). TurnSolver::BouncedLandsOnlyGain.
+inline bool BpBouncedLandOn()
+{
+    static const bool v = EnvOn("MTG_BP_BOUNCED_LAND", false);
+    return heurarm::Flag(heurarm::BP_BOUNCED_LAND, v);
+}
+// MTG_BP_BOUNCED_STRICT -- amended shape 1 of the exemption above (Grozoth G18): stand down only when the stood-down
+// re-solve could offer nothing but the inert land -- no hand card castable with the mana available now and no new
+// activation pending against the plan-start keys. G17 (g25): the G16 shape stood down a breakpoint whose re-solve was
+// re-deciding Amulet of Vigor's mana with Myojin of Life's Web / Apex Altisaur after the bounce, lost the T4 line and
+// with it the alpha cutoff (4.2x units at T2). DEFAULT ON (inert while MTG_BP_BOUNCED_LAND is off); =0 the G16 shape.
+inline bool BpBouncedStrictOn()
+{
+    static const bool v = EnvOn("MTG_BP_BOUNCED_STRICT", true);
+    return heurarm::Flag(heurarm::BP_BOUNCED_STRICT, v);
+}
+// MTG_LAND_RET_WIDE -- the readers guard (TurnSolver::KarooCycleReadersAbsent) reads CardDefinition::land_return_inert_wide,
+// the G8 whitelist plus the keys audited for Blood Sun and Maze's End (Grozoth G16, CardDatabase.cpp). Sound (an audit),
+// DEFAULT ON; =0 the G8 whitelist. Moves both bounce-land rules (MTG_BP_KAROO_CYCLE, MTG_BP_BOUNCED_LAND) on those decks.
+inline bool LandRetWideOn()
+{
+    static const bool v = EnvOn("MTG_LAND_RET_WIDE", true);
+    return heurarm::Flag(heurarm::LAND_RET_WIDE, v);
+}
+// MTG_MULTI_LAND_PLANS -- MULTI-LAND PLANS (Grozoth G9, USER 2026-12-26: "I can't see a great reason for the additional
+// breakpoints on additional lands"). With an extra land drop open at a plan's root, EnumeratePlansWithLand also offers
+// plans that play several lands land-first (Plan::pre_lands, prefix-eligible lands only; the plan's own land keeps every
+// position and choice), and the extra-drop half of site 10 stands down after a plan the root list already covers
+// (TurnSolver::MultiLandCoversDrop; the mark mirrors it). A USER-directed change: DEFAULT ON; =0 is the A/B kill switch.
+inline bool MultiLandPlansOn()
+{
+    static const bool v = EnvOn("MTG_MULTI_LAND_PLANS", true);
+    return heurarm::Flag(heurarm::MULTI_LAND_PLANS, v);
+}
+// MTG_MULTI_LAND_V2 -- MULTI-LAND PLANS OVER COMPOSABLE LANDS (Grozoth G10; the USER, 2026-12-26: "It would be great
+// if it actually helped decks like Blood Sun and Maze's End which are difficult cases."). G9's prefix and continuation
+// lands were bpput NON-readers only, which Maze's End and Blood Sun rarely hold. With this on, a land whose entry
+// commutes with a non-reader cast (CardDefinition::ml_commute_land: fastlands, the CLB colour Gates, Maze's End, Gond
+// and Baldur's Gate, filter lands) is also a prefix / continuation land and does not block the cover
+// (TurnSolver::MultiLandComposable). The two-land ORDER fold stays non-reader only. Every claimed cover is still
+// verified against the list (Plan::ml_cover). A sound extension of a USER-directed fold: DEFAULT ON; =0 the G9 set.
+inline bool MultiLandV2On()
+{
+    static const bool v = EnvOn("MTG_MULTI_LAND_V2", true);
+    return heurarm::Flag(heurarm::MULTI_LAND_V2, v);
+}
+// MTG_ML_DROP_UNCOVERED -- DROP THE COMPOSITES NO COVER NEEDS (Grozoth G10). A multi-land composite (lands T, then
+// casts) exists to carry the continuation of a plan whose extra-drop breakpoint the cover suppresses. When no plan
+// whose land tuples are T minus one land is covered, every such plan keeps its breakpoint, and that breakpoint's
+// continuation (the other land, then the casts) reaches the composite's line on the same board: the composite is a
+// duplicate of searched work, the line is still findable at every budget (the pre-G9 route). Kept composites are
+// exactly those the verification can match, so no cover is lost. A sound identity fold: DEFAULT ON.
+inline bool MlDropUncoveredOn()
+{
+    static const bool v = EnvOn("MTG_ML_DROP_UNCOVERED", true);
+    return heurarm::Flag(heurarm::ML_DROP_UNCOVERED, v);
+}
 // MTG_BP_DROP_REARM -- the EXTRA-DROP RE-ARM after a breakpoint continuation (Maze's End F7, 2026-11-19; see the
 // end of ApplyPlanDirect's deferred loop and AIEngine's exec_drop_rearm_loop, the lockstep pair that reads this).
 // DEFAULT ON; =0 -> the second drop after a continuation's land is unreachable, as before (the A/B hatch).

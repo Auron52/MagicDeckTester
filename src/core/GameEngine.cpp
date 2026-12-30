@@ -3,6 +3,7 @@
 #include "OpponentDeck.h"
 #include "EffectHandler.h"
 #include "SpellEffects.h"
+#include "EndStepHuman.h"     // PerformEndStepHuman: a person orders the end-step triggers (CR 603.3b)
 #include "FreeTurns.h"         // MTG_FREE_TURNS: the end-of-opponent-turn lock check (lockstep twin in TurnSolver)
 #include "../ai/AIEngine.h"
 #include "../ai/Combat.h"
@@ -75,6 +76,7 @@ static void CollectBoardState(const GameState& state,
                              : c.type == Counter::Type::Poison           ? "poison"
                              : c.type == Counter::Type::Depletion        ? "depletion"
                              : c.type == Counter::Type::Luck             ? "luck"
+                             : c.type == Counter::Type::Divinity         ? "divinity"
                              :                                             "counter";
             if (c.count != 0) { snap.counters.push_back({ kind, c.count }); }
         }
@@ -165,10 +167,12 @@ int GameEngine::PlayOutFrom(GameState& state, int max_turns, ResumeAt from)
     struct TrialTrace
     {
         long long id; const GameState& st; int stop; std::vector<long long> u; int res = 0;
-        TrialTrace(long long i, const GameState& s, int sa) : id(i), st(s), stop(sa) {}
+        TrialTrace(long long i, const GameState& s, int sa) : id(i), st(s), stop(sa) { if (id != 0) { ++gamework::t_in_trial; } }
         ~TrialTrace()
         {
             if (id == 0) { return; }
+            --gamework::t_in_trial;
+            u.push_back(gamework::t_used);   // the trial's END (so u.back() - u.front() is the whole trial's units)
             std::string o = "[btrial] seed=" + std::to_string(st.game_seed) + " id=" + std::to_string(id)
                           + " stop=" + std::to_string(stop) + " res=" + std::to_string(res)
                           + " turn=" + std::to_string(st.turn_number)
@@ -426,6 +430,10 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
         // inert; the opponent discards a dealt hand. Lockstep twin in the rollout; deck-gated.
         freeturn::NoteSireBeforeDiscard(state);   // MTG_FREE_TURN_SIRE_FAIR: the hand Sire meets (rollout twin)
         PerformEndStepDiscardHands(state, state.active_player_index);
+        // Krovikan Horror at the OPPONENT's end step ("the end step" = every end step): snapshot + resolve, always
+        // accepted (see PerformEndStepHorrorReturns). Lockstep twin in the rollout's opponent turn; deck-gated.
+        PerformEndStepHorrorReturns(state, state.active_player_index,
+                                    SnapshotEndStepHorrorReturns(state, state.active_player_index), /*our_end_step=*/false);
         // MORPH at the opponent's end step: its self-sacrifice sweep (inert -- a face-up Firecat died at ours),
         // then the searched flip window (the plan's pin, the human's `face_up` prompt, or beyond the horizon the
         // provider's front). Lockstep twin: SimulateEndAndStartNextTurn's opponent_turn. Deck-gated.
@@ -455,6 +463,12 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
         opponent_turn();
         freeturn::NoteOpponentTurnEnd(state);
         freeturn::ReachAuditAfter(state, reach_audit);
+        static const bool exec_log = EnvOn("MTG_FLICKER_EXEC_LOG");   // diagnostic only
+        if (exec_log && !t_in_bottom_trial && state.pending_free_turn)
+        {
+            std::fprintf(stderr, "[flicker-exec] seed=%llu T%d LOCK\n", static_cast<unsigned long long>(state.game_seed),
+                         state.turn_number);
+        }
     }
     // Heap Gate's last-chance Treasure (Maze's End P5, MTG_MAZE_HEAP_STRICT; a no-op unless the lever is on): the
     // last point before our untap step, after every off-main activation. Rollout twin, same position.
@@ -495,6 +509,7 @@ void GameEngine::UntapStep(GameState& state)
     CrossManaBoundary(state, state.active_player_index);
     if (state.is_casts_this_turn != GameState::kIsCastsUntracked) { state.is_casts_this_turn = 0; }   // Sentinel Tower's count, reset with the storm counter (both worlds)
     state.spells_cast_this_turn = 0;    // STORM counter resets each turn (lockstep w/ SimulateEndAndStartNextTurn); no-op for non-storm decks
+    state.noncreature_spells_cast_this_turn = 0;   // Nullstone Gargoyle's "first noncreature spell of a turn" (lockstep)
     state.yusri_free_cast_this_turn = false;
     state.mv_cast_this_turn     = 0;    // CFT damage accumulator resets with its pair
     DrainPendingZeroToughness(state);   // safety net: a 0/0 Walking Ballista entrant (lockstep w/ the rollout)
@@ -518,6 +533,7 @@ void GameEngine::UntapStep(GameState& state)
     state.scripted_tectonic_mode = -1;  // searched Tectonic mode is per-turn (same lockstep)
     state.scripted_grace_choice = -1;   // searched Abiding Grace pin is per-turn (same lockstep)
     state.scripted_athreos_coin = -1;   // searched Shroud-Veiled end-step target is per-turn
+    state.scripted_endstep_blink = -1;  // searched end-step blink pin is per-turn (Flicker; lockstep with the rollout)
     state.scripted_tectonic_keep = -1;  // ...and its mode-B keep pin (same lockstep)
     state.scripted_bruna_gather = -1;   // searched Bruna gather subset is per-turn (same lockstep)
     state.scripted_combat_aura_swap = -1;   // searched Arcanum Wings combat swap (same lockstep)
@@ -1351,6 +1367,9 @@ void GameEngine::UpkeepTail(GameState& state)
     // triggers go on the stack -- BEFORE any of the upkeep triggers below resolves (CR 603.3d / 603.4).
     // Lockstep twin before the rollout's upkeep-token loop; empty for every deck without the card.
     const UpkeepGyReanimateSnapshot emeria_snapshot = SnapshotUpkeepGyReanimate(state);
+    // Squee / Master of Death: the graveyard copies whose upkeep return triggers, fixed at the same moment (and the
+    // previous turn's pin, before PerformUpkeepGyReanimate consumes it). Lockstep twin in the rollout; deck-gated.
+    const UpkeepSelfReturnSnapshot self_return_snapshot = SnapshotUpkeepSelfReturn(state);
     // Upkeep token creation (e.g. Thrumming Hivepool: create two 1/1 Sliver tokens).
     // Iterate over initial size only — tokens added here must not trigger their own upkeep.
     int bf_size = static_cast<int>(state.battlefield.size());
@@ -1414,6 +1433,10 @@ void GameEngine::UpkeepTail(GameState& state)
     // the triggers and targets fixed at the top of this upkeep (emeria_snapshot). Lockstep twin in
     // SimulateEndAndStartNextTurn; gated on deck_has_upkeep_reanimate -> inert elsewhere.
     PerformUpkeepGyReanimate(state, emeria_snapshot);
+    // Squee / Master of Death's returns, then Ivory Tower's gain (after every return: a sound order fold). Lockstep
+    // twin in SimulateEndAndStartNextTurn; deck-gated.
+    PerformUpkeepSelfReturn(state, self_return_snapshot);
+    PerformUpkeepHandLifegain(state);
     // Mirri's Guile: arrange the top 3 at upkeep (before the draw). Lockstep in both worlds.
     PerformUpkeepReorder(state);
     // Herald's Horn's look-at-top "may" (Boars I1): folded take, else the searched pin. Lockstep twin.
@@ -2200,7 +2223,53 @@ void GameEngine::CombatPhase(GameState& state, bool additional, bool after_secon
     }
 }
 
+// THE END STEP IN THE SAVED LOG (Flicker item 12c, USER 2026-12-20). Every beginning-of-end-step action -- the end-step
+// blinks and Venser's returns, a delayed sacrifice / return, a token, Manabond, Abiding Grace, a Reclamation untap, the
+// draws they cause -- is recorded in an "END" phase entry with the board after the step. The entry is LOG-ONLY
+// (GameLogger::StartLogOnlyPhase): nothing folds into the play digest, so every fingerprint and GT digest is unchanged,
+// and it is written only when the step did something. The actions are the step's play events (EmitPlayEvent ->
+// g_play_event_log_mirror: ABILITY, card 0, the event text) and its DRAW lines, in order. A saved-log game without the
+// viewer gets a local event sink for the step's duration (narration only: the sink is never read by a decision; the
+// viewer plays the same game with its own sink installed throughout).
 void GameEngine::EndStep(GameState& state)
+{
+    if (m_logger == nullptr || m_logger->DigestOnly() || m_logger->InPhase()) { EndStepBody(state); return; }
+    m_logger->StartLogOnlyPhase(state.turn_number, "END", state.in_extra_turn ? state.extra_turns_taken : 0);
+    std::vector<PlayEvent> local_events;
+    std::vector<PlayEvent>* const outer_sink = g_play_event_sink;
+    GameLogger* const outer_mirror = g_play_event_log_mirror;
+    if (outer_sink == nullptr) { g_play_event_sink = &local_events; }
+    g_play_event_log_mirror = m_logger;
+    const int ap_idx = state.active_player_index;
+    std::vector<int> lib_before, hand_before;
+    {
+        // CONST and NON-RECORDING (RawAt): the numbers only label log lines and never reach a decision, so the
+        // read must not unseal the library nor mark it whole-read for the index carry (an iteration would, and only
+        // in logged games).
+        const Player& ap = state.players[ap_idx];
+        for (std::size_t i = 0; i < ap.library.size(); ++i) { lib_before.push_back(ap.library.RawAt(i).m_number); }
+        for (const Card& c : ap.hand) { hand_before.push_back(c.m_number); }
+    }
+    EndStepBody(state);
+    g_play_event_sink = outer_sink;
+    g_play_event_log_mirror = outer_mirror;
+    // The step's DRAWS (a blinked Wall's enter draw, ...): every card that went library -> hand, after the step's
+    // events (log only; a card a LogDraw line already recorded is not repeated).
+    for (const Card& c : static_cast<const Player&>(state.players[ap_idx]).hand)
+    {
+        if (std::find(hand_before.begin(), hand_before.end(), c.m_number) != hand_before.end()) { continue; }
+        if (std::find(lib_before.begin(), lib_before.end(), c.m_number) == lib_before.end()) { continue; }
+        m_logger->LogDrawLine(c.m_number, c.m_name.str());
+    }
+    if (!m_logger->PhaseHasActions()) { m_logger->DropPhase(); return; }
+    std::vector<GameLogger::PermSnapshot> bf, obf;
+    std::vector<int> hand, gy, staged;
+    CollectBoardState(state, bf, hand, obf, gy, staged);
+    m_logger->CommitPhase(state.ActivePlayer().life, state.Opponent().life, bf, hand, obf, gy, staged,
+                          PhaseLibraryTop(state));
+}
+
+void GameEngine::EndStepBody(GameState& state)
 {
     // The end-of-turn loyalty fold (Shades' Liliana +1, a provider dominance fold): the last act of the last main phase,
     // so BEFORE the mana boundary. Lockstep twin at the top of TurnSolver::SimulateEndAndStartNextTurn. No-op for every
@@ -2214,14 +2283,36 @@ void GameEngine::EndStep(GameState& state)
     // this step, before any other beginning-of-step effect below resolves (CR 603.3d). Lockstep twin
     // at the top of TurnSolver::SimulateEndAndStartNextTurn; empty for every deck without the card.
     const std::vector<int> grace_snapshot = SnapshotEndStepGraceTargets(state);
+    // Krovikan Horror's intervening-if ("in your graveyard with a creature card directly above it"), checked as the step
+    // begins (CR 603.4). Lockstep twin at the top of the rollout's end step; empty unless the deck reads graveyard order.
+    const std::vector<int> horror_snapshot = SnapshotEndStepHorrorReturns(state, state.active_player_index);
+    // The end-step blinkers' triggers and legal targets (Teleportation Circle / Soulherder / Thassa; CR 603.3d),
+    // fixed at the same moment. Lockstep twin at the top of TurnSolver::SimulateEndAndStartNextTurn; empty for every
+    // deck without one.
+    const EndStepBlinkSnapshot blink_snapshot = SnapshotEndStepBlinks(state);
     // Reaper from the Abyss's intervening if ("if a creature died this turn") is checked as the step
     // begins, with its trigger (CR 603.4) -- snapshotted here, before any beginning-of-step effect below.
     // Lockstep twin at the top of TurnSolver::SimulateEndAndStartNextTurn; 0 for every deck without it.
     const int morbid_triggers = SnapshotEndStepMorbidTriggers(state);
+    // The other intervening-if triggers (Ocelot Pride's family, Pyrohemia) exist only if their condition holds NOW, as
+    // the step begins (CR 603.4); each is checked again as it resolves. Lockstep twin at the top of
+    // TurnSolver::SimulateEndAndStartNextTurn; the human end step collects from it too.
+    const EndStepIfSnapshot if_snapshot = SnapshotEndStepIfTriggers(state);
     // Zhur-Taa Druid's free end-step ping (a sound dominance fold; lockstep twin at the same position in
     // TurnSolver::SimulateEndAndStartNextTurn). A lethal one is a win THIS turn: PlayOutFrom reads
     // CheckWinCondition right after RunTurn, before the counter advances. No-op without a ping dork.
     PingDorkEndSweep(state, state.active_player_index);
+    // A HUMAN (viewer / claude-play) puts every beginning-of-end-step trigger they control on the stack with its
+    // targets and modes, ORDERS them (CR 603.3b) and resolves them with the intervening-if and target re-checks
+    // (EndStepHuman.h). The fixed sequence below is the AI's order of that prompt; the search never takes this branch
+    // (g_play_flicker_chooser is null in every search scope), so autonomous play is unchanged.
+    if (EndStepHumanOrders())
+    {
+        PerformEndStepHuman(state, grace_snapshot, blink_snapshot, morbid_triggers, if_snapshot, m_logger);
+        LegendRuleSbaCheckpoint(state);
+        ResolveStack(state);
+        return;
+    }
     // Our coin trigger can resolve before our delayed sacrifice/exile triggers.
     // That order preserves a marked Bronze-Blooded put through Athreos's return.
     PerformAthreosCoinEndStep(state, state.active_player_index);
@@ -2231,13 +2322,7 @@ void GameEngine::EndStep(GameState& state)
     // deck that never sets the flag.
     for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
     {
-        if (state.battlefield[i].exile_at_end)
-        {
-            const Permanent leaving = state.battlefield[i];
-            state.exile.push_back(RevealedCard(leaving.card));
-            state.battlefield.erase(state.battlefield.begin() + i);
-            ResolveAthreosExile(state, leaving);
-        }
+        if (state.battlefield[i].exile_at_end) { ExileEndStepTokenAt(state, i); }
     }
     // Unearth's "exile it at the beginning of the next end step" (Permanent::unearthed). Lockstep twin
     // at the same position in TurnSolver::SimulateEndAndStartNextTurn; no-op without the bit.
@@ -2259,16 +2344,26 @@ void GameEngine::EndStep(GameState& state)
     // (Ocelot Pride). Lockstep twin at the top of TurnSolver::SimulateEndAndStartNextTurn; after
     // the exile sweep above, which is the other beginning-of-end-step effect. Param-gated ->
     // no-op for every deck without such a card.
-    PerformEndStepLifegainTokens(state);
+    PerformEndStepLifegainTokens(state, if_snapshot);
     // Pyrohemia's "if no creatures are on the battlefield, sacrifice this" (lockstep twin in
-    // TurnSolver::SimulateEndAndStartNextTurn). After the token trigger: a token it makes is a
-    // creature on the battlefield by the time this checks (both are beginning-of-end-step triggers
-    // we control; making the token first is the order that keeps the enchantment).
-    PerformEndStepNoCreatureSacrifice(state);
+    // TurnSolver::SimulateEndAndStartNextTurn): the trigger exists only if no creature was on the battlefield as the
+    // step BEGAN (`if_snapshot`), and is checked again here, on resolution. After the token trigger: a token it makes
+    // is a creature on the battlefield by the time this resolves (both are beginning-of-end-step triggers we control;
+    // making the token first is the order that keeps the enchantment).
+    PerformEndStepNoCreatureSacrifice(state, if_snapshot);
+    // The end-step blinks (searched Plan::endstep_blink_choice, consumed here; ONE shared resolver). After the
+    // intervening-if checks above, before Manabond / Grace. Lockstep twin in TurnSolver::SimulateEndAndStartNextTurn,
+    // same position. Deck-gated no-op elsewhere.
+    {
+        static const bool exec_log = EnvOn("MTG_FLICKER_EXEC_LOG");   // diagnostic only (SpellEffects.h)
+        t_flicker_exec_log = exec_log && !t_in_bottom_trial;
+        PerformEndStepBlinks(state, blink_snapshot);
+        t_flicker_exec_log = false;
+    }
     // Abiding Grace's "choose one" (gain 1 / return an MV-1 creature card), the searched
     // Plan::grace_choice pin. Last: the intervening-ifs above (Ocelot's "if you gained life this
-    // turn", Pyrohemia's "if no creatures") were checked as the step began (CR 603.4), so neither may
-    // see this trigger's gain or body. Lockstep twin in TurnSolver::SimulateEndAndStartNextTurn.
+    // turn", Pyrohemia's "if no creatures") were snapshotted as the step began (CR 603.4, `if_snapshot`), so
+    // neither may see this trigger's gain or body. Lockstep twin in TurnSolver::SimulateEndAndStartNextTurn.
     // Manabond's optional end-step dump (Maze's End I3; the searched crossing-land pin). Lockstep twin in the
     // other world, same position. Deck-gated -> a no-op for every other deck.
     PerformEndStepManabond(state);
@@ -2282,6 +2377,8 @@ void GameEngine::EndStep(GameState& state)
     // twin in TurnSolver::SimulateEndAndStartNextTurn; deck-gated -> inert elsewhere.
     PerformEndStepMorbidDestroy(state, morbid_triggers);
     PerformEndStepDiscardHands(state, state.active_player_index);
+    // Krovikan Horror's return at OUR end step (the searched may; lockstep twin in the rollout, same position).
+    PerformEndStepHorrorReturns(state, state.active_player_index, horror_snapshot, /*our_end_step=*/true);
     // KEEP MANA: Wilderness Reclamation -- once per copy, the bank fold then "untap all lands you control"; last
     // among our beginning-of-end-step triggers (we order them, CR 603.3b). Lockstep twin at the same position in
     // TurnSolver::SimulateEndAndStartNextTurn. A no-op without a Reclamation.
@@ -2323,6 +2420,7 @@ void GameEngine::CleanupStep(GameState& state)
         {
             // The discard to hand size is ONE simultaneous event: a graveyard-shuffle trigger it fires (Emrakul)
             // resolves after the whole discard (GyShuffleBatch; lockstep with SimulateEndAndStartNextTurn).
+            GyArrangeByProvider _gy_arrange;   // Krovikan Horror: the cleanup's graveyard order is the provider's (doctrine)
             GyShuffleBatch _gyb(state);
             while (!unlimited_hand && ap.hand.size() > 7)
             {
@@ -2367,6 +2465,7 @@ void GameEngine::CleanupStep(GameState& state)
             p.temp_double_strike    = false;   // Valiant Knight's team "gain double strike until EOT"
             p.temp_vigilance        = false;   // End-Raze Forerunners' team "gain vigilance until EOT"
             p.temp_attack_despite_defender = false;   // Assault Formation's "can attack as though no defender"
+            p.temp_lost_defender = false;   // Grozoth's {4} self-unlock (lockstep w/ the rollout cleanup)
             p.temp_indestructible   = false;
             if (p.islandize_target == p.card.m_number) { p.islandize_target = 0; }
             p.is_animated           = false;

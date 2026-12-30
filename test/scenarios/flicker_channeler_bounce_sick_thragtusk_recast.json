@@ -1,0 +1,65 @@
+{
+  "_comment": [
+    "Flicker item 29 (USER 2026-12-19, amending 2026-12-18): the search's Channeler bounce is admitted on an own permanent",
+    "with a leaves-the-battlefield payoff whose recast the mana pays now. A frame inside T5's first main (resume_at: the",
+    "Thragtusk cast this turn stays summoning-sick), 8 lands: Channeler {2}{U} bounces Thragtusk (a 3/3 Beast) and the",
+    "site-10 continuation recasts it with the other 5 lands -> T6 kill (Beast 3 + Thragtusk 5 + Channeler 2 = 10), life 25.",
+    "Before item 29 (Draw + Bird only) this board was a T7 kill at life 20. (The USER: 13 mana on T5 never happens; the board",
+    "is kept as the bounce-and-recast resolution pin. The attack-first board is flicker_channeler_bounce_attack_then_replay.)"
+  ],
+  "deck": "decks/Flicker/Flicker.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 3,
+  "budget_ms": 100,
+  "library_size": 30,
+  "max_turns": 7,
+  "turn": 5,
+  "resume_at": "main1",
+  "opponent_life": 10,
+  "battlefield": [
+    {
+      "name": "Thragtusk",
+      "controller": 0,
+      "sick": true
+    },
+    {
+      "name": "Island",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    }
+  ],
+  "hand": [
+    "Aether Channeler"
+  ],
+  "library_filler": "Plains",
+  "expect_win_turn": 6,
+  "expect_active_life": 25
+}

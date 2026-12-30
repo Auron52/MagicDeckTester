@@ -316,6 +316,8 @@ bool OrderHoldsGyCast(const std::vector<Action>& acts, const std::vector<int>& o
 // with no copy in the graveyard yet at its position (integrator B's PENDING flashback of a card the plan
 // casts from hand this main) moves to just after the hand cast that puts the copy there. The rank sort
 // already does this (same card, same rank, plan order); this keeps it true under any later reorder.
+// It first does the same for a HAND-CAST REGROWTH (tutor_from_graveyard, e.g. Treasured Find) whose
+// graveyard target is an instant / sorcery the plan casts from hand this main: the regrowth trails it.
 void ApplyGraveyardCastDependencyOrder(const GameState& state, const std::vector<Action>& acts,
                                        std::vector<int>& order);
 
@@ -1520,6 +1522,9 @@ int BankFoldTapAll(GameState& state, bool green_only, bool skip_creatures, GameL
                    const char* why = "bank", bool hold_split_tap = false);
 // OUR end step: once per Wilderness Reclamation (`end_step_untap_lands`), bank, then "untap all lands you control".
 void PerformEndStepUntapAndBank(GameState& state, GameLogger* log = nullptr);
+// ONE Reclamation trigger (the bank fold, then untap all our lands): the body of the loop above, and the human end
+// step's per-trigger resolution (core/EndStepHuman.h).
+void ResolveEndStepUntapAndBankOnce(GameState& state, GameLogger* log = nullptr);
 // Awakening (`each_upkeep_untap_all`), "At the beginning of each upkeep, untap all creatures and lands": once per
 // copy (either player's copies trigger at every upkeep), bank then untap. `opponent_upkeep` only labels the log.
 void PerformUpkeepUntapAll(GameState& state, bool opponent_upkeep, GameLogger* log = nullptr);

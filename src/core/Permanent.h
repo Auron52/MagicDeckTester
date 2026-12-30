@@ -9,7 +9,9 @@
 
 struct Counter
 {
-    enum class Type { PlusOnePlusOne, MinusOneMinusOne, Loyalty, Poison, Depletion, Coin, Luck };
+    // Divinity: Myojin of Life's Web (Grozoth G2) -- put only as a Myojin cast FROM HAND enters; read by its
+    // indestructible static and paid by its put ability.
+    enum class Type { PlusOnePlusOne, MinusOneMinusOne, Loyalty, Poison, Depletion, Coin, Luck, Divinity };
     Type type;
     int count = 1;
     bool operator==(const Counter&) const = default;   // (BoardsEqual)
@@ -59,9 +61,9 @@ struct CounterList
 {
     // Counter::Type has five values and storage is canonical, so five entries is the most a
     // permanent can hold; Chance Encounter adds a seventh kind (luck).
-    static constexpr int kCap = 7;
+    static constexpr int kCap = 8;
     // Keep in step with the LAST Counter::Type enumerator.
-    static_assert(static_cast<int>(Counter::Type::Luck) < kCap,
+    static_assert(static_cast<int>(Counter::Type::Divinity) < kCap,
                   "CounterList::kCap must cover every Counter::Type (storage is one entry per type)");
 
     using value_type     = Counter;
@@ -104,7 +106,7 @@ struct CounterList
     std::string KeyFragment() const
     {
         std::string k;
-        for (int t = 0; t <= static_cast<int>(Counter::Type::Luck); ++t)
+        for (int t = 0; t <= static_cast<int>(Counter::Type::Divinity); ++t)
         {
             for (std::int32_t i = 0; i < m_n; ++i)
             {
@@ -467,6 +469,15 @@ enum class PermAbilityMode
     // source per main; a repeat is reached through the hand-entry breakpoint (site 10) the draw arms, the
     // ActivatedDig shape. Appended LAST (plan signatures, ActKey slots).
     PayLifeDraw,
+    // {4}: This creature loses defender until end of turn  (Grozoth; CardParams::self_lose_defender_cost). NO {T}
+    // (legal while summoning-sick, so in PermAbilityTaps' exclusion list), SELF only, a single emission (never a K
+    // block: a second activation changes nothing). Sets Permanent::temp_lost_defender. Appended LAST.
+    SelfLoseDefender,
+    // Remove a divinity counter from this: Put any number of creature cards from your hand onto the battlefield
+    // (Myojin of Life's Web; CardParams::divinity_counter_cost_put_creature_cards_from_hand). NO {T}, no mana: the
+    // counter is the cost (PermAbilityTaps' exclusion list). A single emission per activation; WHICH cards is the
+    // pinned put set (ResolveDivinityPut). Appended LAST.
+    RemoveDivinityPutCreatures,
 };
 // Is `m` one of the two morph turn-face-up modes?
 inline bool IsTurnFaceUpMode(PermAbilityMode m)
@@ -509,6 +520,8 @@ inline bool PermAbilityTaps(PermAbilityMode m)
         && m != PermAbilityMode::FigureEight
         && m != PermAbilityMode::TeamBasePT           // Allosaurus Shepherd: "{4}{G}{G}:" -- no {T}
         && m != PermAbilityMode::GrantAttackDespiteDefender   // Assault Formation: "{G}:" -- no {T}
+        && m != PermAbilityMode::SelfLoseDefender     // Grozoth: "{4}:" -- no {T}
+        && m != PermAbilityMode::RemoveDivinityPutCreatures   // Myojin: "Remove a divinity counter:" -- no {T}
         && m != PermAbilityMode::TurnFaceUp           // morph: a special action, no {T} (CR 702.37e)
         && m != PermAbilityMode::TurnFaceUpLate
         && m != PermAbilityMode::PayLifeDraw;         // Griselbrand: "Pay 7 life:" -- no {T}
@@ -638,6 +651,13 @@ struct Permanent
                                             // CanAttack overload). The temp_vigilance lockstep exactly:
                                             // reset at BOTH cleanup sites, folded into every key only
                                             // when set, a Dominance BOUNDARY ASSERTION. Never set
+                                            // outside that mode -> byte-identical elsewhere.
+    bool      temp_lost_defender   = false; // Grozoth's "{4}: This creature loses defender until end of turn"
+                                            // (PermAbilityMode::SelfLoseDefender). The permanent no longer
+                                            // HAS defender (HasDefenderNow / HasKeyword): every attack site
+                                            // and every defender-COUNTING reader sees it. The
+                                            // temp_attack_despite_defender lockstep exactly: reset at BOTH
+                                            // cleanup sites, folded into every key only when set. Never set
                                             // outside that mode -> byte-identical elsewhere.
     bool      temp_indestructible  = false; // Boros Charm; battlefield-only until cleanup
     // EXERT (CR 701.38, Amonkhet): "it doesn't untap during your next untap step". Set when an
@@ -1083,7 +1103,20 @@ struct Permanent
     // questions ("is it a creature?" and "does it have all creature types?") are no longer the same.
     bool AnimatedAllTypes() const { return is_animated && !animated_printed_types; }
     bool HasKeyword(Keyword keyword) const
-    { return card.HasKeyword(keyword) || (keyword == Keyword::Indestructible && temp_indestructible); }
+    {
+        if (keyword == Keyword::Defender) { return HasDefenderNow(); }
+        return card.HasKeyword(keyword)
+            || (keyword == Keyword::Indestructible && (temp_indestructible || DivinityIndestructible()));
+    }
+    // Defender as it stands NOW: the printed keyword unless a self-unlock (Grozoth's {4}) removed it this turn.
+    bool HasDefenderNow() const { return card.HasKeyword(Keyword::Defender) && !temp_lost_defender; }
+    // Myojin: "has indestructible as long as it has a divinity counter on it". Every card that uses divinity
+    // counters carries exactly this static (the Myojin cycle), so the counter alone answers it.
+    bool DivinityIndestructible() const
+    {
+        for (const Counter& c : counters) { if (c.type == Counter::Type::Divinity && c.count > 0) { return true; } }
+        return false;
+    }
 
     // A permanent can attack if it is an untapped creature (or animated land) without
     // Defender that is not summoning sick (CR 302.6, CR 508.1).
@@ -1102,7 +1135,7 @@ struct Permanent
         }
         // Defender: only the per-permanent Assault Formation grant is visible here (no battlefield);
         // Arcades' board static is honoured by CanAttackFull (DefenderMayAttack), the engine's reader.
-        if (card.HasKeyword(Keyword::Defender) && !temp_attack_despite_defender)
+        if (HasDefenderNow() && !temp_attack_despite_defender)
         {
             return false;
         }

@@ -1,0 +1,94 @@
+{
+  "card_scores": {
+    "Acidic Slime": [
+      -0.03648288583726167,
+      -0.022302790595473354
+    ],
+    "Aether Channeler": [
+      0.057597769462176096,
+      0.10714285714285765
+    ],
+    "Azorius Chancery": [
+      -0.08586010739158922
+    ],
+    "Birds of Paradise": [
+      0.7238519693858505,
+      -0.1529220779220779
+    ],
+    "Breeding Pool": [
+      0.10578286043773844
+    ],
+    "Forest": [
+      0.0425268201846718
+    ],
+    "Hinterland Harbor": [
+      -0.023331195811628902
+    ],
+    "Island": [
+      -0.09104484365808396
+    ],
+    "Misty Rainforest": [
+      0.18320122242383796,
+      0.007807807807807876
+    ],
+    "Panharmonicon": [
+      -0.10684147076552097,
+      -0.25317460317460316
+    ],
+    "Plains": [
+      -0.05408132378165664
+    ],
+    "Reflector Mage": [
+      -0.07651963421194186,
+      0.026223776223775808
+    ],
+    "Soulherder": [
+      0.3878880450712803,
+      0.17243975903614484
+    ],
+    "Spara's Headquarters": [
+      -0.12625127681307458
+    ],
+    "Sunpetal Grove": [
+      -0.0590957058202779
+    ],
+    "Teleportation Circle": [
+      -0.1871481413734939
+    ],
+    "Temple Garden": [
+      0.04152692081210496
+    ],
+    "Thassa, Deep-Dwelling": [
+      0.1349929501660121
+    ],
+    "Thragtusk": [
+      0.08390879681473162
+    ],
+    "Venser, the Sojourner": [
+      -0.22114356232003285
+    ],
+    "Wall of Blossoms": [
+      -0.4005737513264629,
+      -0.20749738410445406
+    ],
+    "Wall of Omens": [
+      -0.2965882602246239
+    ],
+    "Windswept Heath": [
+      0.09485514875034173,
+      -0.008250392875851276
+    ]
+  },
+  "hand_score_threshold": -1e+18,
+  "mulligan": {
+    "bottom_order": "count_first",
+    "curve_check": "two_drop",
+    "max_lands": 5,
+    "min_color_sources": {},
+    "min_lands": 1,
+    "min_playable": 0,
+    "required_pieces": [],
+    "stop_at": 4
+  },
+  "version": 1
+}

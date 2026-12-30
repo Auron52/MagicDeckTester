@@ -1,0 +1,61 @@
+{
+  "_comment": [
+    "Flicker item 29: the same board with 7 lands. After Channeler (3) only 4 mana is left, Thragtusk ({4}{G}{G}) cannot be",
+    "recast, so the bounce is not offered (\"Thragtusk to hand without being able to replay immediately ... seems like a",
+    "waste\"): Thragtusk attacks T5 (15 -> 10), Channeler draws or makes a Bird, T6 8 damage, T7 kill at life 20."
+  ],
+  "deck": "decks/Flicker/Flicker.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 3,
+  "budget_ms": 100,
+  "library_size": 30,
+  "max_turns": 7,
+  "turn": 5,
+  "resume_at": "main1",
+  "opponent_life": 15,
+  "battlefield": [
+    {
+      "name": "Thragtusk",
+      "controller": 0
+    },
+    {
+      "name": "Island",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    }
+  ],
+  "hand": [
+    "Aether Channeler"
+  ],
+  "library_filler": "Plains",
+  "expect_win_turn": 7,
+  "expect_active_life": 20,
+  "expect_log_lacks": [
+    "Thragtusk returned",
+    "CAST_SPELL Thragtusk"
+  ]
+}

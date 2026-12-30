@@ -169,6 +169,11 @@ struct Player
     bool emblem_creature_cast_tutor : 1 = false;
     // Player designation, capped at four; shares the existing designation byte.
     std::uint8_t ring_level : 3 = 0;
+    // EMBLEMS "Whenever you cast a spell, exile target permanent." (CR 114; Venser, the Sojourner -8; Flicker int#3).
+    // A COUNT (two emblems = two independent mandatory cast triggers), held in the same byte as the two 1-bit fields
+    // above for layout (Dominance.h's sizeof tripwire). Read only by FireOnCastTriggers (both worlds' cast sites);
+    // folded into the state keys only when nonzero. 63 caps it: unreachable (each needs a -8 from a separate Venser).
+    std::uint8_t emblem_spell_cast_exile : 6 = 0;
     // EMBLEMS granting "Creatures you control get +1/+1" (CR 114; Gideon, Ally of Zendikar -4).
     // Held as a COUNT of stacked emblems rather than a bool: two Gideons each ultimating give
     // +2/+2, and CR 114.3 makes an emblem a permanent-for-the-rest-of-the-game object with no

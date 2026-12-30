@@ -1,0 +1,90 @@
+{
+  "card_scores": {
+    "Arid Mesa": [
+      0.1367430059424457
+    ],
+    "Blood Crypt": [
+      0.04484176401984641,
+      0.029870129870129603
+    ],
+    "Bloodstained Mire": [
+      0.26157117838378774,
+      -0.14871194379391106
+    ],
+    "Buried Alive": [
+      0.05774575398867743,
+      -0.07091069849690523
+    ],
+    "Cathartic Reunion": [
+      0.13037911831139493,
+      -0.035446685878962825
+    ],
+    "Cavalier of Flame": [
+      -0.029251423473827032
+    ],
+    "Collective Defiance": [
+      -0.03638453571875644
+    ],
+    "Conflagrate": [
+      -0.12149722681999009
+    ],
+    "Dragonskull Summit": [
+      -0.20281150542247417
+    ],
+    "Faithless Looting": [
+      0.17302203171715824,
+      -0.23684448872384767
+    ],
+    "Fateful Showdown": [
+      0.07156766285409777
+    ],
+    "Firestorm": [
+      -0.2042616523885581
+    ],
+    "Ivory Tower": [
+      -0.2544115994155334,
+      -0.47715053763440896
+    ],
+    "Krovikan Horror": [
+      0.08615984405458121,
+      -0.010526315789473273
+    ],
+    "Master of Death": [
+      0.1821613741696808
+    ],
+    "Mountain": [
+      0.010191143524477475,
+      -0.048471422241914475
+    ],
+    "Rakdos Carnarium": [
+      -0.09424312711509941,
+      -0.23216979099332047
+    ],
+    "Reliquary Tower": [
+      -0.09474789915966308,
+      -0.24173773987206904
+    ],
+    "Sol Ring": [
+      0.451625678190962
+    ],
+    "Squee, Goblin Nabob": [
+      0.23212247227658178,
+      -0.1275181305398876
+    ],
+    "Steam Vents": [
+      -0.028383027522935755
+    ]
+  },
+  "hand_score_threshold": -1e+18,
+  "mulligan": {
+    "bottom_order": "count_first",
+    "curve_check": "two_drop",
+    "max_lands": 5,
+    "min_color_sources": {},
+    "min_lands": 1,
+    "min_playable": 0,
+    "required_pieces": [],
+    "stop_at": 4
+  },
+  "version": 1
+}

@@ -1,0 +1,30 @@
+{
+  "_comment": [
+    "Claude-play sweep seed 99101 (Stage 5d, 2026-12-28): Venser +2 ('Exile target permanent you own') may target a",
+    "TOKEN we own (CR 111.2); exiled, it ceases to exist (CR 111.7). Here it is the kill: the Bird token is summoning",
+    "sick, so exiling it gives Soulherder its +1/+1 counter (a creature left without dying) and Soulherder attacks for",
+    "2 = the opponent's life on T5. Every other +2 target (Venser, Soulherder, a land) adds no counter: T6. Before the",
+    "fix VenserBlinkTargetLegal refused every definition-less permanent, so the token was never a target."
+  ],
+  "deck": "decks/Flicker/Flicker.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 3,
+  "budget_ms": 100,
+  "library_size": 30,
+  "max_turns": 7,
+  "turn": 5,
+  "resume_at": "main1",
+  "opponent_life": 2,
+  "battlefield": [
+    { "name": "Venser, the Sojourner", "controller": 0, "loyalty": 3 },
+    { "name": "Soulherder", "controller": 0 },
+    { "token": true, "name": "Bird", "power": 1, "toughness": 1, "subtypes": ["Bird"], "color": "W",
+      "keywords": ["flying"], "sick": true },
+    { "name": "Plains", "controller": 0 },
+    { "name": "Forest", "controller": 0 }
+  ],
+  "hand": [],
+  "library_filler": "Plains",
+  "expect_win_turn": 5
+}

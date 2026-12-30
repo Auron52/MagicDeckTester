@@ -764,7 +764,7 @@ regression case — see `analyze-deck.md` Stage 5j. And a deck qualifies only if
 
 The primary ratio is the new deck at ITS shipped play setting (its `value_play` depth/budget; d5 b20 without
 a `value_play` block) against Hinata's shipped play row (profile attached, `value_play` depth, b30), real
-games only, measured in ONE pooled interleaved batch in work units with ms beside them;
+games only, measured in ONE pooled interleaved batch in wall ms with units and CPU beside them (the v6 modes below);
 `MTG_BOTTOM_TRIAL_TRACE` prints each bottom trial's units (`[btrial]`) so they can be taken out. The
 same-shape d3 b10 ratio is secondary information. Get under the bar by search and per-node performance,
 never by changing mulligan/keep policy or play settings.
@@ -773,6 +773,39 @@ never by changing mulligan/keep policy or play settings.
 python3 scripts/suite_gate.py --report               # the cost table (real units + ms per game at each deck's play setting)
 python3 scripts/suite_gate.py --measure-all          # refill the table from ONE pooled tier run
 ```
+
+**Which time, and the two modes (v6, USER 2026-12-28).** Wall is the gate; units are the leeway for a box that
+cannot measure wall. The USER's words, verbatim (latest, 12-28): *"I think I already answered this. The real gate is
+wall time, but we give some leeway on those numbers if there is contention. We may use units or some other measure
+(CPU time?) for the situation where there is contention."*; (12-27) *"If we can accurately measure wall time that is
+what matters. Units or CPU time would be only in the case where we can't measure it."*; and on the contended mode
+(12-28): *"As I said, wall time is preferred, but we need an approach that can work under contention as well.
+Regarding the reprice let's wait on that and find out how it would work after we have dealt with the current decks.
+I'll admit that A is kind of an issue. We probably shouldn't allow that. Potentially we could do a wall or CPU time
+sanity check on the bar just to make sure we aren't getting messed up by using units or something else that doesn't
+effectively track wall time."*; *"To be clear, the sanity check is not guaranteed to be 0.65 because of contention,
+but I think we'll assume that it should not be above some other number like 0.8 or 0.9 without there being an issue
+at least worthy of a re-measure."*; *"So, essentially, the expectation would be that the deck will still be faster
+than Hinata even in the worst case."*; and *"But, to be clear, this is only when running under contention. If we can
+get more accurate wall numbers and find they pass the 0.65 bar we just stop."* So `suite_gate.py --cost` has two
+modes (constants `MULTIPLE`, `TIME_REMEASURE`, `TIME_FAIL` in the script; v5 had the default the other way round):
+* **Wall (the default; a batch with nothing else loading the box, both decks pooled in it):** real **wall ms** ≤
+  0.65x Hinata is the gate (exit 4 over it) and a **pass is final** — units and CPU are printed for information
+  only. The reference must be from the same batch (a cached one is NOT MEASURED, exit 2). The gate prints each
+  deck's wall/CPU ratio over its play rows (~1.0 = workers not descheduled); above ~1.10 it prints a NOTE to re-run
+  on a quiet box or use `--contended`. The NOTE never changes the verdict.
+* **Contended (`--contended`; only when the box cannot give accurate wall):** real **units** ≤ 0.65x Hinata is the
+  gate (exit 4 over it). A **time ratio** from the same pooled batch is a sanity check: **≥ 1.0x FAILS** (exit 4,
+  "slower than Hinata in real time") whatever units say; **0.8x–1.0x is the SANITY flag** (exit 5, never the pass
+  code): re-measure or investigate before trusting the units verdict; below 0.8x it is just printed. 0.8 is the
+  default taken from the USER's "like 0.8 or 0.9"; the USER may move it. The time is real **thread CPU** per game
+  (`cpu=` minus `bottom_cpu_msec=` on the batch line), which a descheduled worker is not charged for; a binary
+  without `bottom_cpu_msec=` falls back to wall ms with a printed warning. Thread CPU does not remove SMT or
+  clock-speed contention, so the check assumes ONE pooled batch whose pool interleaves both decks' games; a cached
+  reference from another run is flagged as not evidence.
+Why units alone are not enough: units do not track real cost evenly across decks (one pooled batch: Recursion 0.621x
+units / ~0.36x CPU; Flicker 0.604x / 0.439x ms; Grozoth ~0.93x units but ~2.3x ms). Repricing units to track CPU is
+DEFERRED by the USER: `docs/design/unit-reprice-deferred.md`.
 
 Over 0.65x → report it to the user and make getting it into range the first goal; do **not** add it anyway
 and do **not** exempt the deck from the suite.

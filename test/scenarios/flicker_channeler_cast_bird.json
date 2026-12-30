@@ -1,0 +1,37 @@
+{
+  "_comment": [
+    "Aether Channeler cast, the BIRD mode is the kill: opponent at 3, T6 Channeler 2 + the 1/1 flying Bird 1. Drawing",
+    "(a Plains) leaves T6 at 2; there is no other nonland permanent to bounce. Not the provider's front (draw)."
+  ],
+  "deck": "decks/Flicker/Flicker.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 3,
+  "budget_ms": 100,
+  "library_size": 30,
+  "max_turns": 7,
+  "turn": 5,
+  "opponent_life": 3,
+  "battlefield": [
+    {
+      "name": "Island",
+      "controller": 0
+    },
+    {
+      "name": "Island",
+      "controller": 0
+    },
+    {
+      "name": "Island",
+      "controller": 0
+    }
+  ],
+  "hand": [
+    "Aether Channeler"
+  ],
+  "library_filler": "Plains",
+  "expect_win_turn": 6,
+  "expect_battlefield_counts": {
+    "Aether Channeler": 1
+  }
+}

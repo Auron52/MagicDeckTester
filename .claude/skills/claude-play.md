@@ -136,6 +136,13 @@ deterministic game applying the prior `--choices`, then prints the next decision
   means affordable; single-cast ritual proposals can be unpayable too. Check costs
   against the actual board; use `--validate-line` for an exact queued line. Direct
   `--choices` selects a proposal and may execute only its playable subset.
+  **A line's `cast=` / `act=` keys are a SET, not an order** (CheckLine matches the plan holding
+  the same actions); the order is declared only by `seq=<verb>=<name>|<verb>=<name>|...` (the
+  viewer's whole-sequence pin), which the validation previews in that order. An `accept` on a
+  line without `seq=` says nothing about order: the plan index you commit runs the plan's own
+  `actions` order (check it). To force an order the menu does not offer in one plan (e.g. a
+  Krosan Verge activation before Last Stand), commit the first step's plan, then the rest in the
+  next `main_ordinal` frame (Last Stand sweep 2026-12-26, seed 52007).
 - Choose exactly ONE plan index, **append** it to the CSV, re-invoke with the FULL
   accumulated CSV (e.g. ``→`"2"`→`"2,0"`→`"2,0,1"`…). Never drop earlier choices.
 - **The plan index is each plan's `"index"` FIELD, never its position in the `plans`

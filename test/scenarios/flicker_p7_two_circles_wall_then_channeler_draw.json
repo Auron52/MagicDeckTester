@@ -1,0 +1,59 @@
+{
+  "deck": "decks/Flicker/Flicker.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 3,
+  "budget_ms": 100,
+  "turn": 5,
+  "library_size": 30,
+  "max_turns": 7,
+  "_comment": [
+    "Perf 7 Channeler draw-twin fold, REACHABILITY with 2 flickers and 1 wall (USER 2026-12-20: Channeler-draw ranks under",
+    "the walls). Two Teleportation Circles, Wall of Omens, a sick Aether Channeler. T5 draws a Plains. Only blinking BOTH",
+    "(wall draws a Bolt, Channeler chooses draw: a Bolt) plus T6's drawn Bolt kills T6: 3 Bolts 9 + Channeler 2 = 11.",
+    "Wall + Channeler Bird = 6 + 2 + 1 = 9; one draw only = 8. The fold drops Channeler's draw at the ordinal that offers",
+    "the unused wall, so this line must survive as 'wall first, then Channeler draws'."
+  ],
+  "opponent_life": 11,
+  "battlefield": [
+    {
+      "name": "Teleportation Circle",
+      "controller": 0
+    },
+    {
+      "name": "Teleportation Circle",
+      "controller": 0
+    },
+    {
+      "name": "Wall of Omens",
+      "controller": 0,
+      "sick": false
+    },
+    {
+      "name": "Aether Channeler",
+      "controller": 0,
+      "sick": true
+    },
+    {
+      "name": "Mountain",
+      "controller": 0
+    },
+    {
+      "name": "Mountain",
+      "controller": 0
+    },
+    {
+      "name": "Mountain",
+      "controller": 0
+    }
+  ],
+  "hand": [],
+  "library_top": [
+    "Plains",
+    "Lightning Bolt",
+    "Lightning Bolt",
+    "Lightning Bolt"
+  ],
+  "library_filler": "Plains",
+  "expect_win_turn": 6
+}

@@ -12,6 +12,7 @@ extern thread_local int g_tapdbg_oracle_apply;   // TEMP DIAG (claude1115)
 #include "Combat.h"
 #include "BoardIdentity.h"   // BoardsEqual / BoardHash: the shared outcome boards (BoardPool)
 #include "../cards/CardDatabase.h"
+#include "../core/GraveyardOrder.h"
 #include "../core/EnvFlags.h"
 #include "../core/GameLogger.h"
 #include "../core/GameState.h"
@@ -900,7 +901,12 @@ std::uint64_t CoreKey(const GameState& s, bool canonical = true)
     for (Player& pl : n.players)
     {
         std::stable_sort(pl.hand.begin(), pl.hand.end(), by_name);
-        std::stable_sort(pl.graveyard.begin(), pl.graveyard.end(), by_name);
+        // GRAVEYARD ORDER (Krovikan Horror; GyR_GraveyardOrder): the order from the lowest order reader up is a STATE
+        // (gyorder::SuffixFold, folded by the key below), so only the prefix under it is canonicalised -- sorting the
+        // whole zone would make the canonical end board order-blind and merge boards that differ in what sits directly
+        // above a Horror. With the bit clear, or no reader in the graveyard, the whole zone is sorted as before.
+        const int gy_i0 = (n.deck_gy_readers & GyR_GraveyardOrder) != 0 ? gyorder::LowestReaderIndex(pl.graveyard) : -1;
+        std::stable_sort(pl.graveyard.begin(), gy_i0 >= 0 ? pl.graveyard.begin() + gy_i0 : pl.graveyard.end(), by_name);
     }
     std::stable_sort(n.exile.begin(), n.exile.end(), by_name);
     return TurnSolver::MidTurnStateKeyOfPayment(n);
@@ -1494,7 +1500,9 @@ bool MeasureFace(const GameState& state, Face& f)
 // hand, library, graveyard, battlefield, sideboard and the staged zones. A colour outside this set can
 // only ever pay a generic pip, so every such face of one source is the SAME payment: the oracle keeps
 // one representative of them and {C} itself (a painland's {C} is painless, Aether Hub's costs no {E}).
-// (Not exact for an effect that counts the colours SPENT -- converge, sunburst -- none in the suite.)
+// (Converge -- Bring to Light, 2026-12-24 -- stays exact: its colour spend is a searched mask that becomes COLOURED
+// PIPS of the bill (ApplyConvergeMask), so the useful set sees it. Sunburst, which would count colours paid into
+// generic pips, is in no list.)
 void AddCostColors(int& m, const ManaCost& c)
 {
     if (c.white > 0) { m |= 1; }
@@ -3129,7 +3137,7 @@ std::vector<Pick> ScaledAheadClasses(const GameState& state, const std::vector<S
         const CardDefinition* d = CardDatabase::Instance().LookupCached(sp->card);
         if (d == nullptr || !IsScaledManaDork(*d) || d->params.mana_per_life_gained) { continue; }
         if (!d->params.mana_per_creature_count_all && vp->controller_index != sp->controller_index) { continue; }
-        if (!ScaledDorkCountsCard(vp->card, d->params)) { continue; }   // subtype or keyword (Battlement)
+        if (!ScaledDorkCountsPermanent(*vp, d->params)) { continue; }   // subtype or keyword (Battlement)
         int best = -1;
         for (std::size_t fi = 0; fi < sc.faces.size(); ++fi)
         {

@@ -189,7 +189,25 @@ MANIFEST = {
     # Dig Through Time (Donate 2026-12-09): "Look at the top seven ... Put two of them into your hand" -- the shared
     # `dig` chooser asked once per card taken ("(take 1 of 2)", "(take 2 of 2)"; ResolveLookTakeN).
     "dig_take":              ("dig",                  positive),
+    # Myojin's free divinity-counter activation is a main-phase board action; the shared
+    # dragon multi-pick asks WHICH hand creatures to put (including an empty set).
+    "divinity_counter_cost_put_creature_cards_from_hand": ("dragon", truthy),
+    # Grozoth's {4} unlock is chosen as a board activation in the main-phase plan list.
+    "self_lose_defender_cost": ("main_phase", present),
     "post_draw_discard":     ("discard",              positive),
+    # Last Stand (2026-12-24): the creature target (either side, the board click at resolution -- the Path shape) and
+    # the "draw N, then discard that many" set (the shared `discard` chooser, one card at a time).
+    "per_land_type_damage_target_creature_subtype": ("target", truthy),
+    "per_land_type_loot_subtype": ("discard", truthy),
+    # Mind Sludge (Last Stand, 2026-12-24): the "target player" board click (the Hymn / Thoughtseize shape); at
+    # ourselves the N cards are the shared `discard` chooser, one card at a time.
+    "discard_target_player_per_land_subtype": ("target", truthy),
+    # Global Ruin (Last Stand, 2026-12-24): one `keep_land` board click per basic type with 2+ candidate lands.
+    "each_player_keeps_one_land_per_basic_type": ("keep_land", truthy),
+    # Bring to Light (Last Stand group C, 2026-12-24): the search is the `tutor` dialog (added in expected_for_card),
+    # then the "you may cast it" is the `free_cast` dialog (source "Bring to Light"), both asked at apply_one's
+    # resolution (PerformTutorExileForFreeCast + the free-cast chooser).
+    "tutor_exile_may_cast_free": ("free_cast", truthy),
     "tap_post_draw_discard": ("discard",            positive),
     "threshold_loot_cost":   ("main_phase",           truthy),
     # Flinthoof Boar (Boars I1): "{R}: This creature gains haste until end of turn" is a searched main-phase plan
@@ -471,6 +489,14 @@ MANIFEST = {
     # decline) wired 2026-09-05. Default = the provider's FlickerTarget pick.
     "etb_blink_permanent":   ("flicker",              truthy),
     "lens_imprint_land":     ("flicker",              truthy),
+    # Teleportation Circle / Soulherder / Thassa, Deep-Dwelling (Flicker 2026-12-18): the end-step blink target or
+    # decline, asked by the SHARED resolver PerformEndStepBlinks (both end-step sites) through g_play_flicker_chooser
+    # with every legal target, -1 = decline; the JSON carries optional:true so the GUI asks even with one target.
+    # Since 2026-12-20 (Flicker items 13, 10/15) every target is asked UP FRONT, then -- when two or more different
+    # beginning-of-end-step triggers will do something -- their ORDER as `dig` "(end-step trigger order)"
+    # (core/EndStepHuman.h, every kind: ENDSTEP_TRIGGER_PARAMS). That second prompt is state-gated: it is attributed in
+    # expected_for_card and soft-gated in STATE_GATED_TYPES; coverage is test/unit/test_endstep_human.cpp.
+    "endstep_blink_target":  ("flicker",              truthy),
     "pyromancer_ascension": ("free_cast", truthy),  # quest counter and optional spell copy use the free-cast chooser
     "scepter_imprint_instant": ("free_cast", truthy),  # ETB imprint uses the free-cast chooser
     "anvil_imprint_nonland": ("free_cast", truthy),
@@ -506,6 +532,10 @@ MANIFEST = {
     # card" -- the same `gy_return_one` pick (a graveyard card image, or the "Return nothing" alt button)
     # at the shared PerformUpkeepGyReanimate; asked only when the intervening if holds and a target exists.
     "upkeep_gy_reanimate":   ("gy_return_one",        truthy),
+    # Squee, Goblin Nabob / Master of Death (Recursion 2026-12-25): the upkeep "you may return this card" (Master: "you
+    # may pay 1 life") -- the same `gy_return_one` pick at the shared PerformUpkeepSelfReturn (alt "Leave it" /
+    # "Don't pay 1 life"). Krovikan Horror's end-step may uses the same pick at PerformEndStepHorrorReturns.
+    "upkeep_return_self_gy_to_hand": ("gy_return_one", truthy),
     # Celes: WHICH cards to rummage away -- its own `rummage` multi-pick chooser
     # (g_play_rummage_chooser at the etb_discard_any_number resolution, the sac_tutor reply
     # shape over the whole hand; zero picks legal) wired 2026-09-05. Default = excess lands.
@@ -668,6 +698,15 @@ MANIFEST = {
     "etb_destroy_nonartifact_nonblack":      ("target", truthy),
     "etb_destroy_artifact_enchantment_land": ("target", truthy),
     "etb_destroy_artifact_enchantment":      ("target", truthy),   # Indrik Stomphowler (Green Stompy)
+    # Reflector Mage: "return target creature an opponent controls to its owner's hand" -- the same `target`
+    # board-click (g_play_loyalty_chooser) at ResolveEtbBounceOppCreature, asked once per Panharmonicon instance.
+    "etb_bounce_opp_creature": ("target", truthy),
+    # Aether Channeler (Flicker int#4): "When this creature enters, choose one -- Bird / return another target nonland
+    # permanent to its owner's hand / draw" -- the MODE through attack_mode ("trigger":"etb", WriteAttackModeDecisionJson's
+    # etb_choose_one branch; 0 token / 1 bounce / 2 draw) and the bounce TARGET through the `target` board click
+    # (g_play_loyalty_chooser), both asked by FireEtbChooseOneInstance once per trigger instance (Panharmonicon).
+    "etb_choose_one":                  ("attack_mode", truthy),
+    "etb_choose_bounce_other_nonland": ("target", truthy),
     # Foundation Breaker: "you MAY destroy target artifact or enchantment" -- the OPTIONAL twin; the
     # board-click `target` has no decline, so it asks the `dig` modal "(may destroy)" over every legal
     # target's card (both sides; -1 declines) at ResolveEtbDestroyOptional.
@@ -676,6 +715,11 @@ MANIFEST = {
     # main_phase (sac_creature_outlet), WHICH land is the `target` board-click (loyalty shape) at
     # ResolveDestroyTargetNonbasicLand; a forced single target is not prompted.
     "sac_outlet_destroy_nonbasic_land": ("target",    truthy),
+    # Qasali Pridemage (Last Stand sideboard, 2026-12-24): "{1}, Sacrifice this creature: Destroy target artifact or
+    # enchantment" -- the activation rides main_phase (sac_creature_outlet; autonomous play searches one pinned
+    # variant per target class), WHICH target is the `target` board-click (Indrik's ResolveEtbDestroyArtEnchMandatory
+    # chooser, both sides) in human play; a forced single target is not prompted.
+    "sac_outlet_destroy_artifact_enchantment": ("target", truthy),
     # Curious Farm Animals: "{2}, Sacrifice this creature: Destroy UP TO ONE target artifact or
     # enchantment" -- the activation rides main_phase (sac_creature_outlet); the target reuses
     # Foundation Breaker's `dig` "(may destroy)" modal (every legal target, both sides; -1 = none) at
@@ -1087,6 +1131,27 @@ MANIFEST = {
     # cast it, -1 = decline), before the land is picked and only while its cost can be paid (LibrarySearchCasts).
     "cast_from_library_while_searching": ("dig",      truthy),
     "damage_reveal_nonland_ordered": ("bottom_order", truthy),  # Kaboom!: human orders each revealed batch
+    # Krovikan Horror (Recursion 2026-12-25): the graveyard-ORDER reader. Cards put into the graveyard at the same time are
+    # arranged by their owner: the `gy_order` sequential pick at the close of every observable simultaneous graveyard event
+    # (ArrangeGraveyardEvent, g_play_top_chooser / LookKind::GraveyardOrder).
+    "endstep_return_self_gy_if_creature_above": ("gy_order", truthy),
+    # ---- Recursion (2026-12-27, I21 Stage 5h): the cast-time discard axis and the whole-hand / entomb batches ----
+    # Cathartic Reunion's additional cost (discard two), Firestorm's discard-X cost and Conflagrate's flashback discard-X:
+    # for a HUMAN the discards are asked card by card at the cast through the shared `discard` chooser (core/CastDiscard.h,
+    # unpinned human casts), the batch's order on `gy_order` (Krovikan's entry above), Firestorm's X targets on `target`
+    # (one board-click per target at resolution); X itself is the main_phase plan variant.
+    "spell_discard_cost":            ("discard",   positive),
+    "cast_discard_x":                ("discard",   truthy),
+    "flashback_discard_x":           ("discard",   truthy),
+    # Buried Alive: the 0-3 creature cards are re-picked at resolution on the existing sac_tutor multi-pick
+    # (castdiscard::ResolveEntomb -> g_play_sac_tutor_chooser), their order on `gy_order`.
+    "search_creatures_to_graveyard": ("sac_tutor", positive),
+    # Fateful Showdown (and Collective Defiance's refresh mode): the whole hand is discarded as ONE simultaneous graveyard
+    # event, its order asked on `gy_order` (ResolveDiscardHandDrawThatMany -> ArrangeGraveyardEvent).
+    "discard_hand_draw_that_many":   ("gy_order",  truthy),
+    # Collective Defiance: WHICH modes (the escalate mask) and which creature for the 4-damage mode are one main_phase plan
+    # variant per (mask, creature) -- the human picks the plan.
+    "collective_defiance_modal":     ("main_phase", truthy),
     "damage_post_draw_discard_mv": ("discard", truthy),  # Blast of Genius: choose the post-draw discard
     "gy_self_return_hand_cost": ("main_phase", present),  # Earthquake Dragon: activate from graveyard
     # ---- Colossus Hammer (2026-10-17) ----
@@ -1210,6 +1275,8 @@ BOARD_ACTIVATIONS = {
     # Flinthoof Boar (Boars I1): "{R}: This creature gains haste until end of turn" -- ActivatePump mode 6,
     # offered only while the creature is summoning-sick with combat ahead (SelfHasteActivationLive).
     "self_haste_cost":                           ("activate",       truthy,   "self_haste_cost"),
+    "self_lose_defender_cost":                   ("activate",       present,  "self_lose_defender_cost"),
+    "divinity_counter_cost_put_creature_cards_from_hand": ("activate", truthy, None),
     "firebreathing_discard":                     ("activate",       truthy,   "firebreathing_cost"),
     "attach_all_equipment_cost":                 ("verb:attachall", truthy,   "attach_all_equipment_cost"),
     "tap_put_from_hand_cost":                    ("verb:sfput",     truthy,   "tap_put_from_hand_cost"),
@@ -1370,6 +1437,14 @@ INERT_PARAMS = {
     "cast_trigger_instant_sorcery_tokens": "mandatory own instant/sorcery cast token creation; no target or may",
     "cast_trigger_instant_sorcery_damage_each_opponent": "mandatory damage to EACH opponent, no target or mode",
     "draw_next_turn_upkeep": "mandatory delayed caster draw; targeting and top-card disposition have their own mapped choices",
+    # Grozoth (USER 2026-12-29 Stage 6a sign-off): automatic state and filters, no separate viewer prompts.
+    "cast_from_hand_enters_with_divinity_counters": "Myojin gets its divinity counter automatically on a hand cast; spending it rides the mapped divinity activation",
+    "indestructible_with_divinity_counter": "Myojin's mandatory counter-dependent static ability; no accept/decline choice",
+    "counter_first_noncreature_spell_each_turn": "Nullstone Gargoyle's mandatory symmetric trigger; it also counters our own first noncreature spell each turn, with no player choice",
+    "tap_mana_doubler": "Mana Reflection's mandatory mana replacement; which source to tap is the ordinary mana payment choice",
+    "tutor_exact_mv": "Grozoth's exact mana-value search filter; the tutor target rides etb_tutor_hand_count or transmute_cost",
+    "dig_take_colorless": "Ancient Stirrings' legal-take filter; the actual take rides dig_take's dig prompt",
+    "dig_take_optional": "Ancient Stirrings' take-nothing option is already in dig_take's dig prompt",
     # Triple Triad cluster -- mandatory statics, display and target filters only.
     # Provisional classification; collect the Stage-6 user sign-off without blocking.
     "controller_life_cant_change": "Platinum Emperion's mandatory static life lock; life changes/payments obey the rule, with no accept/decline choice",
@@ -1383,6 +1458,19 @@ INERT_PARAMS = {
     "damage_reveal_nonland_mv": "Calibrated Blast's mandatory reveal and random bottom order; target choice rides targeting",
     "land_search_pair_distinct_subtypes": "Krosan Verge's first and second land search roles are chosen through the tutor_etb prompts",
     "land_search_subtype_alt": "Krosan Verge's second land subtype filter; the choice rides land_search_activation_cost",
+    # Last Stand (2026-12-24) -- layer-4 land-type grants and dig details. Provisional; collect the USER's Stage-6 sign-off.
+    "lands_you_control_all_basic_types": "Prismatic Omen / Dryad of the Ilysian Grove / Leyline of the Guildpact static land-type grant, read on demand; no choice",
+    "each_land_gains_basic_type": "Urborg / Yavimaya static 'each land is a <type>' grant, read on demand; no choice",
+    "nonland_permanents_you_control_all_colors": "Leyline of the Guildpact's layer-5 colour static (not applied; deferred for the Last Stand list, which has no permanent-colour reader -- NOT inert in general, e.g. Coalition Victory); no choice",
+    "begin_game_on_battlefield_from_opening_hand": "Leyline of the Guildpact's opening-hand clause; a mainboard copy is REFUSED at setup (sideboard-only, reached by Glittering Wish), so no pregame choice is offered",
+    "land_search_subtypes_any": "Farseek's any-of basic-type filter; which land to fetch rides the land search's existing tutor/target decision",
+    "etb_dig_put_land_tapped": "Ignis Scientia: the dig's taken land enters tapped instead of going to hand; which land rides etb_dig_count",
+    "per_land_type_opp_loses_life": "Last Stand's life-loss clause (target opponent forced: one opponent); no choice",
+    "per_land_type_opp_loses_life_subtype": "Last Stand clause detail", "per_land_type_tokens_subtype": "Last Stand's token clause; no choice",
+    "per_land_type_token_name": "token detail", "per_land_type_token_power": "token detail",
+    "per_land_type_token_toughness": "token detail", "per_land_type_token_color": "token detail",
+    "per_land_type_gain_life": "Last Stand's life-gain clause; no choice", "per_land_type_gain_life_subtype": "Last Stand clause detail",
+    "etb_dig_bottom_random": "dig detail (rest to the bottom in random order; rides etb_dig_count)",
     "upkeep_domain_repeat": "Draco's domain reduction and repetition of the upkeep cost; the pay choice rides echo_cost",
     # Donate cluster (2026-12-09) -- statics and automatic triggers, no choice.
     "cant_win_opponents_cant_lose": "Abyssal Persecutor's static lock folded into the win predicate -- no choice",
@@ -1465,6 +1553,12 @@ INERT_PARAMS = {
     "attack_choose_token_color": "Elder Gargaroth's token-mode PAYLOAD -- automatic once the MODE is chosen; the mode rides attack_choose_one -> attack_mode",
     "attack_choose_lifegain": "Elder Gargaroth's life-mode PAYLOAD -- automatic once the MODE is chosen; the mode rides attack_choose_one -> attack_mode",
     "attack_choose_draw": "Elder Gargaroth's draw-mode PAYLOAD -- automatic once the MODE is chosen; the mode rides attack_choose_one -> attack_mode",
+    "etb_choose_token_power": "Aether Channeler's token-mode PAYLOAD -- automatic once the MODE is chosen; the mode rides etb_choose_one -> attack_mode",
+    "etb_choose_token_toughness": "Aether Channeler's token-mode PAYLOAD -- automatic once the MODE is chosen; the mode rides etb_choose_one -> attack_mode",
+    "etb_choose_token_subtypes": "Aether Channeler's token-mode PAYLOAD -- automatic once the MODE is chosen; the mode rides etb_choose_one -> attack_mode",
+    "etb_choose_token_keywords": "Aether Channeler's token-mode PAYLOAD -- automatic once the MODE is chosen; the mode rides etb_choose_one -> attack_mode",
+    "etb_choose_token_color": "Aether Channeler's token-mode PAYLOAD -- automatic once the MODE is chosen; the mode rides etb_choose_one -> attack_mode",
+    "etb_choose_draw": "Aether Channeler's draw-mode PAYLOAD -- automatic once the MODE is chosen; the mode rides etb_choose_one -> attack_mode",
     "toxic": "Bloated Contaminator -- toxic N: combat damage to a player also gives N poison counters (CR 702.164c), automatic, no choice",
     "combat_damage_dig_types": "Garruk's Harbinger -- the dig's take FILTER (Creature / Garruk), a legality predicate; WHICH match is taken rides combat_damage_dig_per_damage -> dig",
     "tap_fight_requires_subtype": "Contested Cliffs -- the own target's legality filter (a Beast); the TARGETS ride tap_fight_cost (both chosen on the live battlefield)",
@@ -1476,6 +1570,8 @@ INERT_PARAMS = {
     "destroy_target_nonartifact": "Go for the Throat's target-legality filter (nonartifact); the creature target is the existing target decision",
     "destroy_target_nonblack": "Doom Blade's target-legality filter (nonblack); the creature target is the existing target decision",
     "destroy_target_also_planeswalker": "Bloodchief's Thirst's target-legality widening (creature or planeswalker); the target is the existing target decision",
+    "destroy_target_nonland_permanent": "Abrupt Decay / Maelstrom Pulse's target-legality widening (any nonland permanent, both sides); the target is the existing target decision (mill_removal board click)",
+    "destroy_same_name_too": "Maelstrom Pulse's PAYLOAD -- every other permanent with the target's name is destroyed with it, automatic; the target is the existing target decision",
     "kicked_destroy_target_uncapped": "Bloodchief's Thirst's kicked-face PAYLOAD (no mana-value cap) -- automatic; the kicked/unkicked choice rides kicker_cost",
     "gain_life_sacrificed_toughness": "Consuming Vapors -- you gain life equal to the sacrificed creature's toughness, automatic; the victim rides cast_target_player_sacrifices_creature -> sacrifice",
     "draw_if_any_graveyard_at_least": "Visions of Beyond's mandatory graveyard threshold, with no player choice",
@@ -1665,6 +1761,9 @@ INERT_PARAMS = {
     "quest_anthem_power": "anthem spec constant", "quest_anthem_tough": "anthem spec constant",
     "doubles_tokens": "static replacement effect (CR 614) -- never on the stack, no choice. Ordering multiple copies is technically a CR 616.1 choice but provably inert: every copy applies the same x2 to the same event, so all orderings give 2^N",
     "doubles_counters": "static replacement effect (CR 614) -- as above",
+    "endstep_blink_other": "the end-step blink's 'another' / 'other' self-exclusion -- a constant of the trigger whose choice endstep_blink_target surfaces",
+    "creature_exiled_self_counters": "Soulherder's 'whenever a creature is exiled from the battlefield' watcher -- a mandatory untargeted counter on itself, nothing to choose",
+    "enter_trigger_doubler_types": "Panharmonicon: a static trigger multiplier -- never on the stack, no choice of its own. The doubled triggers' choices are surfaced by THEIR params (a targeted ETB is asked once per instance)",
     "upkeep_tokens_per_plus_one_counter": "mandatory untargeted upkeep trigger (a Saproling per +1/+1 counter) -- count is read from board state, nothing to choose",
     "upkeep_token_color": "token spec constant",
     "sac_outlet_add_mana_any_color": "mana-outlet payload; WHICH Saproling is sacrificed rides the existing `sacrifice` decision and the COLOUR is resolved by the shared ChosenFloatColorCandidates fan as a main_phase plan variant (singleton {G} in this mono-green deck)",
@@ -2182,7 +2281,9 @@ INERT_PARAMS = {
     "sac_outlet_add_mana_color": "sac-outlet mana output color (Skirk {R}); auto-resolved (left to engine)",
     "sac_outlet_add_mana_amount": "sac-outlet mana output amount; auto-resolved (left to engine)",
     "sac_outlet_draw": "automatic sac-outlet draw (Psychotrope Thallid, 1 card), no choice in the payload; the ACTIVATION rides sac_creature_outlet -> activate and WHICH Saproling dies is the `sacrifice` board decision",
-    "sac_outlet_damage": "automatic sac-outlet damage, no target in goldfish (Siege-Gang -> face)",
+    "sac_outlet_damage": "automatic sac-outlet damage, no target in goldfish (Siege-Gang -> face); in a graveyard-order deck (Krovikan Horror) the 'any target' is asked at resolution through g_play_target_chooser",
+    "upkeep_return_self_gy_life_cost": "Master of Death: the life cost of the upkeep return -- the decline IS the gy_return_one alt button ('Don't pay 1 life'), riding upkeep_return_self_gy_to_hand",
+    "upkeep_lifegain_hand_minus": "Ivory Tower: upkeep gain of hand minus N -- no choice (resolved after the upkeep returns, a sound order fold)",
     "sac_outlet_creates_tokens": "automatic sac-outlet token creation (Pashalik 2), no choice",
     "sac_outlet_token_power": "sac-outlet token P/T detail", "sac_outlet_token_toughness": "sac-outlet token P/T detail",
     "sac_outlet_token_subtypes": "sac-outlet token subtypes detail",
@@ -2524,6 +2625,10 @@ INERT_PARAMS = {
     "cost_less_per_creature_on_battlefield": "Blasphemous Act's STATIC cost reduction ({1} less per creature on the battlefield, counted at cast) -- a cost detail, not a choice; the cast is the existing main_phase plan",
     "damage_all_creatures_count_creatures": "Chain Reaction's X = the number of creatures on the battlefield at resolution -- computed, never chosen; an untargeted symmetric sweep, so the only decision is the main_phase cast",
     "reflect_player_cant_gain_life": "Screaming Nemesis's mandatory rider ('if a player is dealt damage this way, they can't gain life for the rest of the game') -- no choice; WHO is hit rides reflect_dealt_damage -> target",
+    # ---- Recursion (2026-12-27, I21 Stage 5h; SIGNED OFF by the USER 2026-12-28: "Those sound fine.") ----
+    "escalate_cost": "Collective Defiance's escalate price, paid once per mode beyond the first -- a cost detail; WHICH modes rides collective_defiance_modal -> main_phase",
+    "damage_equals_hand_size": "Fateful Showdown's damage = the hand count on resolution -- computed, never chosen; the target rides the fixed-burn target (main_phase variant / target)",
+    "dies_trigger_damage_per_gy_land": "Cavalier of Flame's dies trigger: X = land cards in our graveyard counted at resolution, to EACH opponent -- computed, untargeted, no choice",
 }
 
 # Decisions the human makes by picking among main_phase PLAN VARIANTS or a board-click
@@ -2534,6 +2639,11 @@ MAINPHASE_PARAMS = {
     "cast_spells_from_library_top": "One with the Multiverse's paid top cast is a physical main_phase source variant (casttop=), distinct from a hand copy",
     "free_hand_or_top_cast_once_own_turn": "One with the Multiverse's optional free cast selects a physical granting permanent and hand/top source in the main_phase variants; native priority uses the same source identity",
     "boros_charm_modal": "Boros Charm modes and double-strike creature target are separate main_phase plan variants (chosen_x and enchant_target)",
+    # Last Stand sideboard (2026-12-24): both offered UNPRUNED in human play (the provider's self-harm fold is
+    # autonomous-only).
+    "destroy_target_artifact_creature_enchantment_land": "Decimate's four targets (artifact, creature, enchantment, land; both sides) = one main_phase plan variant per identity-class assignment (Action::tutor_target 'DC' pin, #DC in the plan signatures, plan label lists the four)",
+    "tutor_max_mv_is_converge": "Bring to Light's colour spend (converge) = one main_phase plan variant per legal colour mask (Action::chosen_x = the WUBRG mask, Action::cost the specialised bill, #BL in the plan signatures, the CheckLine `modal` sub 'converge N (spend +...)'), offered unfolded in human play",
+    "modal_exile_all_card_type": "Merciless Eviction's mode (artifacts / creatures / enchantments / planeswalkers) = one main_phase plan variant per mode (Action::tutor_target 'ME' pin, #ME in the plan signatures, the CheckLine `modal` sub)",
     # Fury (2026-10-18): "Evoke--Exile a red card from your hand" -- WHICH red card is exiled is one
     # main_phase CastFromHand evoke variant per distinct legal red hand name (Action::pitch_name, #EX in
     # the plan signature, the CheckLine `pitch` sub after the `evoke` mode sub), offered unpruned.
@@ -2715,7 +2825,32 @@ RES_RE = re.compile(r"<<<CLAUDE_RESULT>>>")
 # ESCALATE note in the diff) and the life-gated activation exemption above, for a decision whose gate the
 # targeted seed-search cannot reach either: a forward driver can only cast cards, it cannot stock a
 # graveyard. Keep this list SHORT and every entry backed by a test that exercises the human chooser.
+# The params of a card that raises a beginning-of-end-step trigger its controller orders (core/EndStepHuman.h): the
+# blinkers, the self-sacrificers, unearth, the delayed sacrifice / return / destroy puts, Athreos's coin, the token
+# makers, Pyrohemia, Manabond, Abiding Grace, Reaper, Sire, Wilderness Reclamation. (Venser's +2 delayed return is
+# ordered too, but is not attributed: a loyalty-ability key would soft-gate every planeswalker's `dig`; the Venser list
+# holds the blinkers, which carry the attribution.)
+ENDSTEP_TRIGGER_PARAMS = (
+    "endstep_blink_target", "endstep_sacrifice_self", "unearth_cost", "tap_put_sac_at_end_step",
+    "attack_trigger_reanimate_sac_end_step", "attack_put_return_at_end_step", "trick_destroy_at_end_if_attacked",
+    "athreos_shroud", "endstep_lifegain_tokens", "endstep_tokens_equal_descend", "endstep_sac_if_no_creatures",
+    "endstep_may_dump_hand_lands_discard_hand", "endstep_modal_reanimate_mv", "endstep_morbid_destroy_target_creature",
+    "endstep_each_player_discards_hand", "end_step_untap_lands",
+)
+_ENDSTEP_ORDER_GATE = (
+    "The END-STEP TRIGGER ORDER prompt `dig` 'End step triggers (end-step trigger order)' (core/EndStepHuman.h, "
+    "PerformEndStepHuman) is asked only when two or more DIFFERENT beginning-of-end-step triggers the player controls "
+    "(kind, source and target; identical ones are interchangeable) will do something at one end step -- e.g. a "
+    "Hellspark Elemental unearthed (its unearth exile and its own sacrifice), Reaper beside Sire, two blinkers, a "
+    "blinker and Venser's return. Pinned per kind by test/unit/test_endstep_human.cpp ('each kind with every default = "
+    "the autonomous end step', 'Sire of Insanity and an end-step blink of Wall of Omens -- the order decides the hand').")
 STATE_GATED_TYPES = {
+    ("etb_destroy_own_noncreature_max", "target"):
+        "Terastodon's count choice is in the cast plan (or the put-entry X prompt). A separate target "
+        "frame exists only after a positive count K is chosen and more legal permanents remain than "
+        "the remaining forced picks; K=0 and exactly K legal permanents have no target choice. "
+        "Pinned by test/unit/test_terastodon_k.cpp 'Terastodon victims (human): an unanswered prompt "
+        "destroys exactly what the rule destroys' and 'every noncreature permanent is offered'.",
     ("retrace", "retrace_discard"):
         "Throes of Chaos asks WHICH land to discard only when cast from the graveyard with at least "
         "two lands in hand; a cast from hand or a single legal land has no choice. The live "
@@ -2763,6 +2898,9 @@ STATE_GATED_TYPES = {
         "test/unit/test_greenstompy_garruk.cpp \"Garruk's emblem: human play asks over every name plus the "
         "fail-to-find; -1 declines\".",
 
+    # (Manabond's own yes / no is a `dig` asked whenever it triggers: not soft-gated.)
+    **{(k, "dig"): _ENDSTEP_ORDER_GATE for k in ENDSTEP_TRIGGER_PARAMS
+       if k != "endstep_may_dump_hand_lands_discard_hand"},
     ("aura_host_damage_back", "dig"):
         "Guilty Conscience's `dig` prompts are both state-gated. The trigger-order prompt '(reflection order)' (step 9f) "
         "needs one damage event to raise two or more triggers whose order can change the outcome (e.g. Chain Reaction "
@@ -2888,6 +3026,12 @@ def expected_for_card(card, deck_cards=None):
     # surfaces the `face_up` board prompt (one flip per answer, -1 = done).
     if p.get("morph_cost") or p.get("megamorph_cost"):
         exp.add("face_up")
+    # Every beginning-of-end-step trigger a person controls (core/EndStepHuman.h, PerformEndStepHuman; the Flicker
+    # items 13, 10/15 prompt generalised 2026-12-20): when two or more DIFFERENT ones will do something at one end step,
+    # their ORDER is the `dig` prompt "End step triggers (end-step trigger order)". Its source names no card, so it is
+    # attributed here to each card that can raise such a trigger (state-gated: STATE_GATED_TYPES).
+    if any(p.get(k) for k in ENDSTEP_TRIGGER_PARAMS):
+        exp.add("dig")
     # Trench Gorger: the "may search" yes/no asked before the dragon exile pick.
     if p.get("etb_exile_library_lands_set_base_pt"):
         exp.add("dig")
@@ -2914,7 +3058,10 @@ def expected_for_card(card, deck_cards=None):
     if "exile_top_cast_or_damage" in loyalty_effects:
         exp.add("free_cast")  # paid_cast=true; reuses the optional-cast protocol
     if loyalty_effects & {"damage_target_creature", "emblem_spell_cast_damage", "untap_land_animate",
-                          "swamps_pump_or_shrink_target"}:
+                          "swamps_pump_or_shrink_target",
+                          # Venser, the Sojourner (Flicker int#3): the +2's own-permanent target and the -8 emblem's
+                          # cast-trigger target, both the shared `target` board click.
+                          "blink_own_permanent_until_end_step", "emblem_spell_cast_exile_target"}:
         exp.add("target")   # Nissa +1: the land target, asked at resolution over the full legal set
     if "search_swamp_to_hand" in loyalty_effects:
         exp.add("tutor_etb")   # Liliana of the Dark Realms +1: the Swamp pick (PerformLandSearch's prompt)
@@ -2939,6 +3086,12 @@ def expected_for_card(card, deck_cards=None):
         exp.add("x_value")
     if p.get("tooth_and_nail"):
         exp.add("main_phase")
+    # Bring to Light: the colour spend rides main_phase (MAINPHASE_PARAMS), the search is the `tutor` dialog, which
+    # the engine emits as JSON type `tutor_etb` (WriteTutorDecisionJson writes that type for every tutor pick; the
+    # registry's `tutor` row names the chooser, not the JSON type). Expecting "tutor" was a HARD MISS no binary could
+    # clear (Stage 5, 2026-12-27: the surfaced decision is type tutor_etb, source "Bring to Light").
+    if p.get("tutor_exile_may_cast_free"):
+        exp.update({"main_phase", "tutor_etb"})
     if p.get("finale_of_devastation"):
         exp.add("x_value")
     # Martyr of Sands' "Reveal X white cards" (sac_outlet_lifegain_per_revealed_color): the X is asked
@@ -3103,6 +3256,9 @@ def modeled_tokens(card):
         t.update({"reveal", "cast"})
     if p.get("tooth_and_nail"):
         t.add("modal")
+    # Bring to Light: "Search your library ... You may cast that card" (the `tutor` and `free_cast` dialogs).
+    if p.get("tutor_exile_may_cast_free"):
+        t.update({"search", "cast"})
     # Elder Gargaroth's "choose one" attack trigger IS the 3-option `attack_mode` pick (Beasts C).
     if p.get("attack_choose_one"):
         t.add("modal")
@@ -3110,6 +3266,12 @@ def modeled_tokens(card):
         t.update({"modal", "target"})
     if p.get("exile_all_modes"):
         t.add("modal")
+    # Last Stand sideboard: Merciless Eviction's "choose one" (the main_phase mode variant + `modal` sub) and
+    # Decimate's four targets (the main_phase target-assignment variants).
+    if p.get("modal_exile_all_card_type"):
+        t.add("modal")
+    if p.get("destroy_target_artifact_creature_enchantment_land"):
+        t.add("target")
     # Kitesail Larcenist: "for each player, choose up to one other target artifact or creature" IS
     # the treasurify choice (human play: the treasurify board-pick chooser on BOTH sides; the own side
     # is a searched chosen_x plan variant only in autonomous play),
@@ -3125,10 +3287,15 @@ def modeled_tokens(card):
     if (p.get("etb_destroy_nonartifact_nonblack") or p.get("etb_destroy_artifact_enchantment_land")
             or p.get("etb_destroy_artifact_enchantment")):   # + Indrik Stomphowler (Green Stompy)
         t.add("target")
+    if p.get("etb_bounce_opp_creature"):   # Reflector Mage (Flicker): the `target` board-click
+        t.add("target")
+    if p.get("etb_choose_bounce_other_nonland"):   # Aether Channeler (Flicker int#4): the bounce mode's `target` click
+        t.add("target")
     # Foundation Breaker's optional twin (the `dig` "(may destroy)" pick IS its target choice) and
     # Fulminator Mage's sacrifice payload (the `target` board-click).
     if (p.get("etb_destroy_artifact_enchantment_optional") or p.get("sac_outlet_destroy_nonbasic_land")
-            or p.get("sac_outlet_destroy_artifact_enchantment_optional")):
+            or p.get("sac_outlet_destroy_artifact_enchantment_optional")
+            or p.get("sac_outlet_destroy_artifact_enchantment")):   # + Qasali Pridemage (Last Stand)
         t.add("target")
     # Skyclave Apparition's optional exile (the `dig` "(may exile)" pick IS its target choice); White
     # Orchid Phantom's optional nonbasic-land destroy (the `dig` pick) + our basic search (tutor_etb).

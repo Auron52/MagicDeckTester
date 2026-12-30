@@ -1,5 +1,6 @@
 #pragma once
 #include "../core/CardOrigins.h"
+#include "../core/GraveyardOrder.h"
 
 // End-of-turn STATE DOMINANCE -- the sound core of docs/design/eot-dominance-pruning.md.
 //
@@ -256,7 +257,10 @@
 // must have expired before Build can compare states. Arena capacity is storage only.
 // One with the Multiverse adds one packed bit: EXACT-MATCH, set-gated in Build,
 // including phased-out objects. Both turn hosts clear it for every object.
-static_assert(sizeof(Permanent) == 368,
+// Grozoth G2 (368 + 8 = 376): CounterList::kCap 7 -> 8 for Counter::Type::Divinity (Myojin; EXACT-MATCH in the
+// identity fold beside Coin / Luck); temp_lost_defender (Grozoth's {4}) sits in existing padding and is a
+// BOUNDARY ASSERTION beside temp_attack_despite_defender.
+static_assert(sizeof(Permanent) == 376,
               "Permanent changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
 // The point of CounterList: this is what makes the erase path a memmove. If a future field breaks
@@ -327,6 +331,8 @@ static_assert(std::is_trivially_copyable_v<Permanent>,
 // creature: future-determining), the swamp_bbbb_emblem reasoning.
 // Cantrips: +8 measured bytes for Portent's exact pending draw count. Ring
 // progress shares designation bits. Both future obligations are exact-folded.
+// 232 -> 240 (2026-12-26, Flicker rebase onto f6dc498ef): both sides' Player fields together (each folded on its
+// own side; measured by the build).
 static_assert(sizeof(Player) == 240,
               "Player changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -780,7 +786,33 @@ static_assert(sizeof(Player) == 240,
 // -104 bytes (2026-12, line payer): PayRollbackLedger deleted with MTG_PAY_ROLLBACK (2088 -> 1984).
 // Cantrips: +40 bytes over the shared layout (deferred Ring ETB receipts, +24; AtCleanBoundary refuses a nonempty
 // queue; Portent draw receipts and player Ring progress are exact-folded).
-static_assert(sizeof(GameState) == 2056,
+// +8 bytes (Flicker end-step blink): scripted_endstep_blink is future-determining and exact-folded.
+// +24 bytes (Venser): exiled_until_end_step is future-determining and exact-folded.
+// +8 bytes (2026-12-18, Flicker end-step blinks; 1920 -> 1928): `scripted_endstep_blink` (int64, the searched per-ordinal
+// blink pin). FUTURE-DETERMINING (set by the turn's plan apply or the crossing fan, consumed by this turn's end step),
+// FOLDED in Build() value-gated (and in the TurnSolver keys). `deck_has_endstep_blink` / `deck_has_exile_watcher`
+// (bools in padding): DECK CONSTANTS, never folded.
+// (rebase 2026-12-26: upstream 2008 + this +8)
+// +24 bytes (2026-12-18, Flicker int#3 Venser; 1928 -> 1952): `exiled_until_end_step` (vector of pending "return at
+// the beginning of the next end step" cards). FUTURE-DETERMINING, FOLDED in Build() value-gated (non-empty only) and in
+// TurnSolver's BuildSimKeyBase. Player::emblem_spell_cast_exile (Venser -8) shares the bitfield byte with
+// swamp_bbbb_emblem (sizeof(Player) unchanged at 224), folded when nonzero beside the other emblems.
+// +24 bytes (2026-12-20, Flicker item 22 review; 1952 -> 1976): `pending_etb_bounces` (PendingEtbBounce records --
+// Brinelin's and Aether Channeler's own enter triggers, moved off a thread-local side queue into the state). Pending
+// triggers are transient obligations like the stack, so AtCleanBoundary REJECTS a state that holds one (so Build() needs
+// no fold: the queue is drained at every post-resolution point and by both turn-start safety nets). TurnSolver's
+// BuildSimKeyBase folds it value-gated; the caches' foreign-context guards refuse a non-empty one.
+// +0 bytes (2026-12-21, Flicker perf 16): `deck_postcombat_cannot_kill` (bool, padding) and `deck_strip_mv[4]` (padding):
+// DECK CONSTANTS (StampDeckTraits), never folded. (rebase: 2064 + 0)
+// +0 bytes (2026-12-18 / 2026-12-21, Flicker): `deck_has_enter_trigger_doubler` (bool, padding; Panharmonicon's
+// presence stamp) and `deck_free_turn_etb_strip_only` (bool, padding; Flicker perf 15, the after-turn land-count
+// certificate's precondition): DECK CONSTANTS (StampDeckTraits), never folded.
+// 2064 -> 2088 (2026-12-26, Flicker rebase onto f6dc498ef): measured by the build (2 x Player +8 and alignment of
+// both sides' merged fields; every field is folded or classified on its own side).
+// 2088 -> 2112 (2026-12-28, Recursion/Flicker integration): `pending_ring_temptations` is a transient
+// 24-byte vector retained from Recursion. AtCleanBoundary rejects a nonempty queue, and TurnSolver's
+// BuildSimKeyBase folds each pending receipt before mid-resolution cache reuse.
+static_assert(sizeof(GameState) == 2112,
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -989,6 +1021,7 @@ inline bool AtCleanBoundary(const GameState& s)
     if (!s.stack.empty())                     { return false; }
     if (!s.declared_attack_priority_numbers.empty() || !s.waiting_declared_attack_triggers.empty())
     { return false; }
+    if (!s.pending_etb_bounces.empty())       { return false; }   // pending own enter triggers: the stack's class
     if (s.floating_mana.Total() > 0)          { return false; }
     if (s.floating_creature_mana.Total() > 0) { return false; }   // creature-only float: same class
     if (s.floating_bigspell_mana.Total() > 0) { return false; }   // big-spell-only float (Troyan): same class
@@ -1013,6 +1046,7 @@ inline bool AtCleanBoundary(const GameState& s)
         if (p.temp_double_strike)                                   { return false; }   // Valiant Knight until-EOT grant
         if (p.temp_vigilance)                                       { return false; }   // End-Raze Forerunners until-EOT grant
         if (p.temp_attack_despite_defender)                         { return false; }   // Assault Formation until-EOT grant
+        if (p.temp_lost_defender)                                   { return false; }   // Grozoth's {4} self-unlock
         if (p.temp_indestructible)                                  { return false; }   // Boros Charm until-EOT grant
         if (p.etb_tap_pending)                                      { return false; }   // Colossification deferral (mid-turn only)
         if (p.declared_attack_member)                              { return false; }
@@ -1141,6 +1175,8 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
     // reader existing, same rationale as the opponent_library_dealt guard (an unconditional fold
     // would shift every key for every deck to record a field permanently unread for them).
     if (s.deck_reads_mv_cast) { fold(static_cast<std::uint64_t>(s.mv_cast_this_turn)); }
+    // Nullstone Gargoyle: exact-match on "a noncreature spell was cast this turn" (deck-gated; Grozoth G2).
+    if (s.deck_has_first_noncreature_counter && s.noncreature_spells_cast_this_turn > 0) { fold(0x9C1F5Bull); }
     fold(static_cast<std::uint64_t>(s.casts_remaining_this_turn));
     fold(static_cast<std::uint64_t>(s.free_casts_available));
     if (s.yusri_free_cast_this_turn) { fold(0x7A5F1ull); }
@@ -1324,6 +1360,8 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
     { fold(0x464355500000ull + static_cast<std::uint64_t>(s.scripted_eot_face_up)); }
     if (s.scripted_crossing_lands >= 0)   // Manabond / Burgeoning (Maze's End I3), same class, value-gated
     { fold(0x584C414E440000ull); fold(static_cast<std::uint64_t>(s.scripted_crossing_lands)); }
+    if (s.scripted_endstep_blink >= 0)   // the end-step blinkers (Flicker), same class, value-gated
+    { fold(0x45424C4E4B0000ull); fold(static_cast<std::uint64_t>(s.scripted_endstep_blink)); }
     if (s.deck_has_turn_gods)
     {
         fold(0x474F44530000ull + (s.keranos_first_own_draw_seen ? 1ull : 0ull));
@@ -1529,6 +1567,9 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         // Garruk, Caller of Beasts' emblem (each creature cast may put a creature from the library): same
         // classification -- monotone, future-determining; folded only when held.
         if (p.emblem_creature_cast_tutor) { fold(0x6A7E3ull); }
+        // Venser, the Sojourner's emblems (each a mandatory "exile target permanent" cast trigger): same class.
+        if (p.emblem_spell_cast_exile > 0)
+        { fold(0x5E7E8ull); fold(static_cast<std::uint64_t>(p.emblem_spell_cast_exile)); }
         fold(static_cast<std::uint64_t>(p.poison_counters));
         // Hollow One cycle/discard-count. NOT folded unconditionally like the counters above: every
         // dig deck (treasure_hunt / auras / dragons) drives this counter nonzero, so an
@@ -1561,6 +1602,18 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         }
         // The flip-blind salt (blind search copies only; 0 = real play) selects the tape: value-gated.
         if (s.coin_flip_salt != 0) { fold(0xC01F5ull); fold(s.coin_flip_salt); }
+        // Venser's pending end-step returns (GameState::exiled_until_end_step): which cards come back this end step.
+        if (!s.exiled_until_end_step.empty())
+        {
+            fold(0x5E7E9ull);
+            for (const GameState::EndStepReturn& r : s.exiled_until_end_step)
+            {
+                fold(static_cast<std::uint64_t>(r.card.m_number));
+                fold(r.card.m_name_hash);
+                fold(static_cast<std::uint64_t>(r.owner) * 2 + static_cast<std::uint64_t>(r.controller));
+                if (r.draw_twin) { fold(0xD7A1ull); }   // the Channeler draw-twin fold's mark (value-gated)
+            }
+        }
         if (!s.phased_out_permanents.empty())
         {
             fold(0xC01F0ull);
@@ -1705,8 +1758,17 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         {
             fold(0xDE17Eull);
             std::uint64_t dv = 0;   // DelveEligible (SpellEffects.h), inlined: nontoken cards only
-            for (const Card& gc : p.graveyard) { if (gc.m_number < GameState::kFirstTokenNumber) { ++dv; } }
+            for (const Card& gc : p.graveyard) { if (!gc.IsTokenCard()) { ++dv; } }
             fold(dv);
+        }
+        // GRAVEYARD ORDER (Krovikan Horror; GyR_GraveyardOrder): the ORDERED name sequence from the lowest order reader up
+        // (gyorder::SuffixFold) -- EXACT, the BuildSimKey twin. This block's opening note ("a graveyard's ORDER is not
+        // future-determining") is true for every reader EXCEPT this one. Nothing is folded while no reader sits in the
+        // graveyard, so every other deck (and an unstamped state with no reader there) keeps a byte-identical key.
+        if (gy_bits & GyR_GraveyardOrder)
+        {
+            const std::uint64_t of = gyorder::SuffixFold(p.graveyard);
+            if (of != 0) { fold(0x60D3ull); fold(of); }
         }
         // The OPPONENT's hand/life are folded here only for the non-active player's hand; our own
         // hand is the directional axis below.
@@ -1858,9 +1920,9 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         if (p.time_counters != 0)               { mfold(0x7133Eull); mfold(static_cast<std::uint64_t>(p.time_counters)); }
         for (const Counter& c : p.counters)
         {
-            if (c.type == Counter::Type::Coin || c.type == Counter::Type::Luck)
+            if (c.type == Counter::Type::Coin || c.type == Counter::Type::Luck || c.type == Counter::Type::Divinity)
             {
-                mfold(c.type == Counter::Type::Coin ? 0xC01C0ull : 0xC01C1ull);
+                mfold(c.type == Counter::Type::Coin ? 0xC01C0ull : c.type == Counter::Type::Luck ? 0xC01C1ull : 0xC01C2ull);
                 mfold(static_cast<std::uint64_t>(c.count));
             }
         }
@@ -1903,6 +1965,7 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
                     raw[static_cast<std::size_t>(DomAxis::DepletionCounter)] += c.count; break;
                 case Counter::Type::Coin:
                 case Counter::Type::Luck:
+                case Counter::Type::Divinity:   // Myojin: exact match (identity key above), no direction claimed
                     // These are threshold/provenance counters, with no safe dominance direction.
                     // Their exact count is included in the permanent's identity key below.
                     break;

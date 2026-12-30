@@ -68,7 +68,6 @@ constexpr int kInstant  = static_cast<int>(CardType::Instant);
 
 GameState FreshWp4()
 {
-    g_pending_etb_bounces.clear();
     GameState s;
     s.active_player_index         = 0;
     s.turn_number                 = 5;
@@ -150,10 +149,10 @@ TEST_CASE("Ashen Rider: the enter trigger is recorded once and exiles the provid
     PutW4(s, "Forest", 201, /*controller=*/1);
     const int r = PutW4(s, kRider, 4, 0, true);
     FireOwnEtbTriggers(s, 0, r, std::string(), -1);
-    REQUIRE(g_pending_etb_bounces.size() == 1);
-    CHECK(g_pending_etb_bounces[0].kind == kPendingEtbExile);
+    REQUIRE(s.pending_etb_bounces.size() == 1);
+    CHECK(s.pending_etb_bounces[0].kind == kPendingEtbExile);
     DrainPendingEtbBounces(s);            // unpinned = option 0, the opponent's permanents first
-    CHECK(g_pending_etb_bounces.empty());
+    CHECK(s.pending_etb_bounces.empty());
     CHECK_FALSE(OnBoard(s, 201));
     CHECK(OnBoard(s, 4));
 }
@@ -183,7 +182,6 @@ TEST_CASE("Ashen Rider: Hunted Horror's pro-black Centaurs are never legal targe
     GameState s = FreshWp4();
     const int h = PutW4(s, kHorror, 2);
     FireOwnEtbTriggers(s, 0, h, std::string(), -1);
-    g_pending_etb_bounces.clear();
     const Card& rider = Dw4(kRider).card;
     int centaurs = 0;
     for (const Permanent& p : s.battlefield)
@@ -255,7 +253,7 @@ TEST_CASE("Ashen Rider: sacrificed to a Phyrexian Dreadnought, its dies trigger 
     CHECK_FALSE(OnBoard(s, 4));
     CHECK_FALSE(OnBoard(s, 2));
     CHECK_FALSE(OnBoard(s, 201));         // the dies trigger exiled the opponent's Forest
-    CHECK(g_pending_etb_bounces.empty());
+    CHECK(s.pending_etb_bounces.empty());
 }
 
 TEST_CASE("Ashen Rider: two Riders' triggers are two instances, each taking its own champion ordinal")
@@ -269,7 +267,7 @@ TEST_CASE("Ashen Rider: two Riders' triggers are two instances, each taking its 
     ChampionPins4 pins({ 0, 0 });
     FireOwnEtbTriggers(s, 0, a, std::string(), -1);
     FireOwnEtbTriggers(s, 0, b, std::string(), -1);
-    REQUIRE(g_pending_etb_bounces.size() == 2);   // distinct sources: no dedup
+    REQUIRE(s.pending_etb_bounces.size() == 2);   // distinct sources: no dedup
     DrainPendingEtbBounces(s);
     CHECK(g_prophets_champion_cursor == 2);
     CHECK_FALSE(OnBoard(s, 201));

@@ -1,0 +1,59 @@
+{
+  "_comment": [
+    "VIEWER / human play: Venser's menu offers +2 (one representative action; the target is asked at resolution --",
+    "no board chooser is bound here, so it resolves to the representative, the first permanent we own: Breeding",
+    "Pool) and -1 (a goldfish no-op the autonomous search never enumerates, still offered to a human); -8 is not",
+    "payable at loyalty 3. The exiled shock land returns at the beginning of the end step through EnterLand; with",
+    "no land-entry chooser bound it enters TAPPED without paying 2 life (life stays 20)."
+  ],
+  "deck": "decks/Flicker/Flicker.cod",
+  "env": {
+    "MTG_HUMAN_PLAY": "1"
+  },
+  "on_the_play": true,
+  "active_life": 20,
+  "turn": 5,
+  "opponent_life": 20,
+  "resume_at": "main1",
+  "lands_played_this_turn": 1,
+  "battlefield": [
+    {
+      "name": "Breeding Pool",
+      "controller": 0
+    },
+    {
+      "name": "Venser, the Sojourner",
+      "controller": 0,
+      "loyalty": 3
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    }
+  ],
+  "hand": [],
+  "library_filler": "Reflector Mage",
+  "library_size": 30,
+  "depth": 0,
+  "budget_ms": 20,
+  "max_turns": 5,
+  "validate_line": "act=Venser, the Sojourner",
+  "expect_verdict": "choose",
+  "expect_variants": 2,
+  "expect_variants_all_contain": "Venser, the Sojourner",
+  "human_lines": [
+    "act=Venser, the Sojourner"
+  ],
+  "human_variants": [
+    "+2"
+  ],
+  "expect_history_contains": [
+    "exiles Breeding Pool",
+    "returns Breeding Pool"
+  ],
+  "expect_no_win": true,
+  "expect_active_life": 20,
+  "expect_battlefield_counts": {
+    "Breeding Pool": 1
+  }
+}

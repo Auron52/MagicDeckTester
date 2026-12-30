@@ -1,0 +1,59 @@
+{
+  "_comment": [
+    "Venser's -8 emblem ('Whenever you cast a spell, exile target permanent', staged): casting Wall of Omens fires",
+    "the MANDATORY cast trigger; exiling the opponent's 2/2 creature token is an exile of a creature from the",
+    "battlefield, so Soulherder takes a +1/+1 counter and attacks for 2 = the kill on T5 (opponent at 2). The target",
+    "is the SEARCHED cast-trigger rank: the opponent's Plains and token are both opponent classes, and only the token pays. Without the emblem the attack deals 1."
+  ],
+  "deck": "decks/Flicker/Flicker.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 3,
+  "budget_ms": 100,
+  "turn": 5,
+  "opponent_life": 2,
+  "emblem_spell_cast_exile": 1,
+  "battlefield": [
+    {
+      "name": "Soulherder",
+      "controller": 0,
+      "sick": false
+    },
+    {
+      "token": true,
+      "power": 2,
+      "toughness": 2,
+      "subtypes": [
+        "Zombie"
+      ],
+      "color": "B",
+      "controller": 1
+    },
+    {
+      "name": "Plains",
+      "controller": 0
+    },
+    {
+      "name": "Plains",
+      "controller": 0
+    },
+    {
+      "name": "Plains",
+      "controller": 0
+    },
+    {
+      "name": "Plains",
+      "controller": 1
+    }
+  ],
+  "hand": [
+    "Wall of Omens"
+  ],
+  "library_filler": "Reflector Mage",
+  "library_size": 30,
+  "max_turns": 5,
+  "expect_win_turn": 5,
+  "expect_opponent_battlefield_counts": {
+    "2/2 Zombie Token": 0
+  }
+}

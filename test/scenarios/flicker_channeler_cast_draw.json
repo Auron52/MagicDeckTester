@@ -1,0 +1,42 @@
+{
+  "_comment": [
+    "Aether Channeler cast, DRAW mode is the kill: T4 draws a Plains (the land drop), Channeler {2}{U} draws the Lightning",
+    "Bolt on top, Bolt the opponent at 3. The Bird or a bounce leaves T4 without damage (Channeler is summoning-sick)."
+  ],
+  "deck": "decks/Flicker/Flicker.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 3,
+  "budget_ms": 100,
+  "library_size": 30,
+  "max_turns": 7,
+  "turn": 4,
+  "opponent_life": 3,
+  "battlefield": [
+    {
+      "name": "Island",
+      "controller": 0
+    },
+    {
+      "name": "Island",
+      "controller": 0
+    },
+    {
+      "name": "Island",
+      "controller": 0
+    },
+    {
+      "name": "Mountain",
+      "controller": 0
+    }
+  ],
+  "hand": [
+    "Aether Channeler"
+  ],
+  "library_top": [
+    "Plains",
+    "Lightning Bolt"
+  ],
+  "library_filler": "Plains",
+  "expect_win_turn": 4
+}

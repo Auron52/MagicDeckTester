@@ -206,6 +206,49 @@ inline bool LandStaysAlone(const CardDefinition* def)
     return !face->params.etb_bounce_land && face->params.etb_replace_sacrifice_land_subtype.empty();
 }
 
+// ---- the flicker-target LOCK CARVE-OUT (USER 2026-12-19, Flicker perf 3) ---------------------------------------
+//
+// USER, verbatim: "If the slime can get the extra turn that might be an actual use case for flickering Reflector Mage
+// to remove any tokens from the opponent." and "And similarily that would be an exception to the bounce from Aether
+// Channeler. However, I don't think we should enable this often." So a removal that the flicker-target tier prune
+// (DecisionProvider::FlickerTargetTier) or Aether Channeler's bounce restriction would drop is admitted ONLY when,
+// after it, the lock would hold at the next check given the state NOW -- not when it merely makes progress:
+//   * the removal is needed and enough: 1 <= the opponent side's creatures <= `remove_creatures` when it removes
+//     creatures, 1 <= its lands <= `remove_lands` when it removes lands, and the other kind is already 0;
+//   * the "no land" half then holds through its coming turn as far as the state shows: no land (or MDFC) in any
+//     opposing head's hand to drop (only its unknown draw can still break it); the "no nonland" half is not used;
+//   * no scheduled spawn will appear before the check (with no land left, SpawnNeedsLand stops every one).
+// Armed only for a lock-trait deck (RuleArmed).
+inline bool LockCompletedByRemoval(const GameState& state, int remove_creatures, int remove_lands)
+{
+    if (!RuleArmed(state) || !state.opponent_plays_lands || state.opponent_decked) { return false; }
+    int lands = 0, creatures = 0;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index == 0) { continue; }
+        if (p.card.IsLand()) { ++lands; }
+        if (p.card.IsCreature() || p.is_animated) { ++creatures; }
+    }
+    if (lands > remove_lands || creatures > remove_creatures) { return false; }
+    if (!((remove_creatures > 0 && creatures > 0) || (remove_lands > 0 && lands > 0))) { return false; }
+    auto hand_has_land = [](const std::vector<Card>& hand)
+    {
+        for (const Card& c : hand)
+        {
+            if (opponentdeck::HandCardIsLandFront(c)) { return true; }
+            if (opponentdeck::IsSpellLandMdfc(CardDatabase::Instance().LookupCached(c))) { return true; }
+        }
+        return false;
+    };
+    if (hand_has_land(state.players[1].hand)) { return false; }
+    if (opponentdeck::HasSecondHead(state) && hand_has_land(state.opponent2_hand)) { return false; }
+    if (state.opponent_spawns != nullptr && !SpawnNeedsLand(state))
+    {
+        const int next_raw = state.RawRound() + 1;
+        for (const OpponentSpawn& sp : *state.opponent_spawns) { if (sp.turn == next_raw) { return false; } }
+    }
+    return true;
+}
 // ---- the round + 1 stand-down, narrowed to a REACHABLE lock (MTG_FREE_TURN_REACH) -------------------------------
 //
 // A lock-trait deck's next turn may share this round (a free turn), so the turn-edge prunes that assume "the next turn
@@ -266,13 +309,249 @@ inline bool HeadHoldsSureLandAndNonland(const std::vector<Card>& hand, std::uint
 // May a free turn follow the turn being searched at this node? TRUE (stand down) unless the certificate holds.
 inline bool FreeTurnMayFollow(const GameState& state)
 {
-    if (!state.deck_free_turn_hand_intact || !FreeTurnReachOn()) { return true; }
+    if (!FreeTurnReachOn()) { return true; }
+    // A deck whose cards reach the opponent's hand (Mind Sludge, Hymn, ...) cannot use the hand-reading certificate
+    // below. Its provider may PROVE the lock unreachable from this node instead (DecisionProvider::
+    // OpponentLockUnreachableThisTurn; generic = false = stand down, as before). Last Stand, 2026-12-24: without it
+    // every turn-edge prune stood down at every node, and 74% of a slow game's units sat on slack-0 rollout turns
+    // whose kill-only identity was off for that reason alone.
+    if (!state.deck_free_turn_hand_intact) { return !ResolveProvider(state).OpponentLockUnreachableThisTurn(state); }
     if (!state.opponent_plays_lands || state.opponent_decked) { return false; }   // LockHolds is false for good
     const std::uint32_t block = opponentdeck::OpponentCastMayBlockMask(state);    // Iona (0 for every other deck)
     if (HeadHoldsSureLandAndNonland(state.players[1].hand, block)) { return false; }
     if (opponentdeck::HasSecondHead(state) && HeadHoldsSureLandAndNonland(state.opponent2_hand, block)) { return false; }
     return true;
 }
+// THE AFTER-TURN LAND-COUNT CERTIFICATE (MTG_FREE_TURN_ENDSTEP_CERT, DEFAULT ON; Flicker perf 15, 2026-12-21). Read on
+// the state that has finished our main phases and combat -- a kill-only candidate's skip site, the rollout's cutoff-turn
+// crossing -- where only our END STEP is left before the opponent's turn. For a deck whose every lock card strips lands
+// through an ENTER trigger (deck_free_turn_etb_strip_only: Acidic Slime; Venser's emblem refused below) and cannot touch
+// the opponent's hand (deck_free_turn_hand_intact), the opponent can lose a land before its lock check only when an
+// object of ours ENTERS in that end step: an end-step blink returns one object per trigger (SnapshotEndStepBlinks: one
+// trigger per blinker we control), Venser's delayed returns put back one card each (exiled_until_end_step). Each entry
+// of a land destroyer destroys at most EnterTriggerCount targets (1 + the creature-ETB doublers -- those we control
+// plus any among the returning cards, which can enter first). So the end step destroys at most
+//     D = (1 + doublers) x (blinkers + returns)   when a land destroyer is on our side or returning, else 0.
+// A head that ends our turn holding MORE than D lands that cannot leave it on its own turn (any land but a fetch; a
+// Karoo or Lake of the Dead replaces what it takes), and holding a nonland in hand (our end step cannot touch the hand,
+// its draw only appends, its cleanup never sheds the last nonland while lands are held -- the hand certificate's
+// argument), ends its coming turn controlling a land and holding a nonland: not locked (HeadLocked), and the lock needs
+// EVERY head. No free turn can follow. Removes no line at any budget: it only lets the kill-only identity and the
+// cutoff-turn crossing run where a free turn provably cannot share the round. MTG_FREE_TURN_REACH_AUDIT checks the
+// claim in play (after_turn UNSOUND must read 0).
+inline bool FreeTurnEndStepCertOn()
+{
+    static const bool on = EnvOn("MTG_FREE_TURN_ENDSTEP_CERT", true);
+    return heurarm::Flag(heurarm::FREE_TURN_ENDSTEP_CERT, on);
+}
+// True when the certificate can be read for this deck (a turn-start gate may then defer to the after-turn read).
+inline bool AfterTurnCertArmed(const GameState& state)
+{
+    return state.deck_free_turn_etb_strip_only && FreeTurnReachOn() && FreeTurnEndStepCertOn();
+}
+// D above: an upper bound on the lands our coming end step can destroy.
+inline int EndStepLandStripBound(const GameState& state)
+{
+    const int me = state.active_player_index;
+    int blinkers = 0, doublers = 0;
+    bool destroyer = false;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        if (d->params.endstep_blink_target != 0) { ++blinkers; }
+        if (d->params.enter_trigger_doubler_mask != 0) { ++doublers; }
+        if (d->params.etb_destroy_artifact_enchantment_land) { destroyer = true; }
+    }
+    const int returns = static_cast<int>(state.exiled_until_end_step.size());
+    for (const GameState::EndStepReturn& r : state.exiled_until_end_step)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(r.card);
+        if (d == nullptr) { return 1 << 20; }   // an unknown card: no claim
+        if (d->params.enter_trigger_doubler_mask != 0) { ++doublers; }
+        if (d->params.etb_destroy_artifact_enchantment_land) { destroyer = true; }
+    }
+    return destroyer ? (1 + doublers) * (blinkers + returns) : 0;
+}
+// May a free turn follow, read AFTER our main phases and combat? TRUE (stand down) unless the hand certificate or the
+// land-count certificate holds.
+inline bool FreeTurnMayFollowAfterTurn(const GameState& state)
+{
+    if (!FreeTurnMayFollow(state)) { return false; }
+    if (!AfterTurnCertArmed(state)) { return true; }
+    if (state.players[0].emblem_spell_cast_exile != 0) { return true; }   // a cast can exile at any time
+    const int bound = EndStepLandStripBound(state);
+    auto head_holds = [&](int head) {
+        const std::vector<Card>& hand = head == 2 ? state.opponent2_hand : state.players[1].hand;
+        if (opponentdeck::CountHandSides(hand).nonlands == 0) { return false; }
+        int lands = 0;
+        for (const Permanent& p : state.battlefield)
+        {
+            if (!opponentdeck::HeadControls(p, head) || !p.card.IsLand()) { continue; }
+            if (OpponentFetchLand(CardDatabase::Instance().LookupCached(p.card))) { continue; }
+            if (++lands > bound) { return true; }
+        }
+        return false;
+    };
+    if (head_holds(1)) { return false; }
+    if (opponentdeck::HasSecondHead(state) && head_holds(2)) { return false; }
+    return true;
+}
+
+// THE WHOLE-TURN LAND-STRIP BOUND (Flicker perf 16; the kill-only turn's winless certificate, TurnSolver KoWinlessCert).
+// The after-turn certificate above read at the START of a turn, before main 1: an upper bound on the lands the REST of
+// our turn (main phases, combat, end step) can strip, for a deck the after-turn certificate serves (AfterTurnCertArmed:
+// every land strip is an etb_destroy_artifact_enchantment_land ENTRY, Venser's emblem refused by the caller). Every
+// destroyer entry destroys at most (1 + doublers) lands, and an entry is
+//   * a destroyer CAST (one mana value each, from the hand, the battlefield -- a bounce puts one back in hand -- or the
+//     library when the hand holds a card that can draw: an ETB draw or cycling),
+//   * a destroyer RETURN at the end step (exiled_until_end_step), or
+//   * a destroyer BLINK RE-ENTRY: one per end-step blinker trigger and one per blink loyalty activation (Venser's +2
+//     returns at the end step), each needing a destroyer on the battlefield to target.
+// The doublers on the battlefield, returning, or cast. Casts share `mana` (an upper bound on what the turn can spend);
+// the blinker/doubler count is bounded by copies accessible, while destroyers and walkers may be bounced and recast.
+// Enumerating the destroyer / doubler / walker cast counts and
+// spending the rest on the cheapest blinker gives the bound; every term over-counts (a cast's mana is the cheapest
+// copy's, a blinker trigger is counted whether or not it targets a destroyer), so it is an upper bound.
+inline int TurnLandStripBound(const GameState& state, int mana)
+{
+    const int me = state.active_player_index;
+    constexpr int kInf = 1 << 20;
+    int d_bf = 0, p_bf = 0, b_bf = 0, v_bf = 0, r0 = 0;
+    auto is_walker_blink = [](const CardDefinition* d) {
+        for (const CardParams::LoyaltyAbilityParam& a : d->params.loyalty_abilities)
+        { if (a.effect == "blink_own_permanent_until_end_step") { return true; } }
+        return false;
+    };
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        if (d->params.etb_destroy_artifact_enchantment_land) { ++d_bf; }
+        if (d->params.enter_trigger_doubler_mask != 0) { ++p_bf; }
+        if (d->params.endstep_blink_target != 0) { ++b_bf; }
+        if (is_walker_blink(d)) { ++v_bf; }
+    }
+    for (const GameState::EndStepReturn& r : state.exiled_until_end_step)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(r.card);
+        if (d == nullptr) { return kInf; }
+        if (d->params.etb_destroy_artifact_enchantment_land) { ++r0; }
+        if (d->params.enter_trigger_doubler_mask != 0) { ++p_bf; }
+        if (d->params.endstep_blink_target != 0) { ++b_bf; }
+    }
+    // Castable copies and their cheapest mana value: the hand, plus the library when the hand can draw.
+    const std::vector<Card>& hand = state.players[me].hand;
+    bool draws = false;
+    for (const Card& c : hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { return kInf; }
+        if (d->params.etb_self_draw > 0 || d->params.etb_choose_draw > 0 || d->params.cycling_cost.has_value())
+        { draws = true; break; }
+    }
+    int n_d = d_bf, n_p = 0, n_b = 0, n_v = 0;
+    int mv_d = kInf, mv_p = kInf, mv_b = kInf, mv_v = kInf;
+    auto scan = [&](const std::vector<Card>& zone) {
+        for (const Card& c : zone)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d == nullptr || d->card.IsLand()) { continue; }
+            const int mv = d->card.m_mana_cost.ManaValue();
+            if (d->params.etb_destroy_artifact_enchantment_land) { ++n_d; mv_d = std::min(mv_d, mv); }
+            if (d->params.enter_trigger_doubler_mask != 0) { ++n_p; mv_p = std::min(mv_p, mv); }
+            if (d->params.endstep_blink_target != 0) { ++n_b; mv_b = std::min(mv_b, mv); }
+            if (is_walker_blink(d)) { ++n_v; mv_v = std::min(mv_v, mv); }
+        }
+    };
+    scan(hand);
+    if (draws)   // a drawn copy: unbounded count, priced at the deck's cheapest of its class (never reads the library)
+    {
+        auto lib = [&](int i, int& n, int& mv) {
+            if (state.deck_strip_mv[i] == 255) { return; }
+            n = kInf; mv = std::min(mv, static_cast<int>(state.deck_strip_mv[i]));
+        };
+        lib(0, n_d, mv_d); lib(1, n_p, mv_p); lib(2, n_b, mv_b); lib(3, n_v, mv_v);
+    }
+    if (d_bf > 0)   // a destroyer on the battlefield can be bounced and cast again: its own mana value
+    {
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index != me || p.def_absent) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d != nullptr && d->params.etb_destroy_artifact_enchantment_land)
+            { mv_d = std::min(mv_d, d->card.m_mana_cost.ManaValue()); }
+        }
+    }
+    if (v_bf > 0)
+    {
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index != me || p.def_absent) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d != nullptr && is_walker_blink(d))
+            { mv_v = std::min(mv_v, d->card.m_mana_cost.ManaValue()); }
+        }
+    }
+    // An ETB bounce can return and recast the same destroyer or walker repeatedly. Physical-copy
+    // counts are not a cast bound; the mana price is the bound for these two classes.
+    if (n_d > 0) { n_d = kInf; }
+    if (n_v > 0 || v_bf > 0) { n_v = kInf; }
+    // A zero-cost copy of a class could be cast without limit: no bound (the caller stands down).
+    if ((n_d > d_bf && mv_d <= 0) || (n_p > 0 && mv_p <= 0) || (n_b > 0 && mv_b <= 0) || (n_v > 0 && mv_v <= 0))
+    { return kInf; }
+    auto cap = [](int n, int m, int mv) { return mv >= kInf ? 0 : std::min(n, m / std::max(1, mv)); };
+    mana = std::max(0, mana);
+    int best = 0;
+    for (int d = 0; d <= cap(n_d, mana, mv_d); ++d)
+    {
+        const int m1 = mana - (d > 0 ? d * mv_d : 0);
+        for (int p = 0; p <= cap(n_p, m1, mv_p); ++p)
+        {
+            const int m2 = m1 - (p > 0 ? p * mv_p : 0);
+            for (int v = 0; v <= cap(n_v, m2, mv_v); ++v)
+            {
+                const int m3 = m2 - (v > 0 ? v * mv_v : 0);
+                const int b = cap(n_b, m3, mv_b);
+                const int entries = r0 + d + ((d_bf + d + r0 > 0) ? (b_bf + b + v_bf + v) : 0);
+                best = std::max(best, (1 + p_bf + p) * entries);
+            }
+        }
+    }
+    return best;
+}
+// May a free turn follow the turn that STARTS at `state` (read before main 1)? TRUE (stand down) unless the hand
+// certificate holds, or the after-turn certificate's argument holds with the whole-turn bound: every opposing head that
+// controls more non-fetch lands than TurnLandStripBound and holds a nonland ends its coming turn unlocked (see the
+// after-turn certificate). `mana` = an upper bound on the mana the turn can spend.
+inline bool FreeTurnMayFollowThisTurn(const GameState& state, int mana)
+{
+    if (!FreeTurnMayFollow(state)) { return false; }
+    if (!AfterTurnCertArmed(state)) { return true; }
+    // The bound counts only the entry routes of the AUDITED pool (casts, end-step blinkers, blink walkers, returns): a
+    // deck holding any other blink (an instant flicker, an activated blink) is not audited, so it stands down.
+    if (!state.deck_postcombat_cannot_kill) { return true; }
+    if (state.players[state.active_player_index].emblem_spell_cast_exile != 0) { return true; }
+    const int bound = TurnLandStripBound(state, mana);
+    auto head_holds = [&](int head) {
+        const std::vector<Card>& hand = head == 2 ? state.opponent2_hand : state.players[1].hand;
+        if (opponentdeck::CountHandSides(hand).nonlands == 0) { return false; }
+        int lands = 0;
+        for (const Permanent& p : state.battlefield)
+        {
+            if (!opponentdeck::HeadControls(p, head) || !p.card.IsLand()) { continue; }
+            if (OpponentFetchLand(CardDatabase::Instance().LookupCached(p.card))) { continue; }
+            if (++lands > bound) { return true; }
+        }
+        return false;
+    };
+    if (head_holds(1)) { return false; }
+    if (opponentdeck::HasSecondHead(state) && head_holds(2)) { return false; }
+    return true;
+}
+
 // The turn-edge prunes' gate: a following turn may share this turn's ROUND -- an extra turn, or a free turn that is
 // reachable from here. Identical to deck_has_extra_turn for every deck without the lock trait.
 inline bool NextTurnMayShareRound(const GameState& state)
@@ -288,12 +567,18 @@ inline bool NextTurnMayShareRound(const GameState& state)
 struct ReachAudit
 {
     std::atomic<long long> checks{0}, certified{0}, unsound{0}, hand_checks{0}, hand_touched{0};
+    std::atomic<long long> at_checks{0}, at_certified{0}, at_unsound{0};   // the after-turn certificate
     ~ReachAudit()
     {
         if (checks.load() == 0 && hand_checks.load() == 0) { return; }
         std::fprintf(stderr, "[free-turn-reach] checks=%lld certified=%lld UNSOUND=%lld (must be 0) "
                      "hand_checks=%lld hand_touched=%lld (must be 0)\n", checks.load(), certified.load(),
                      unsound.load(), hand_checks.load(), hand_touched.load());
+        if (at_checks.load() > 0)
+        {
+            std::fprintf(stderr, "[free-turn-reach] after_turn checks=%lld certified=%lld UNSOUND=%lld (must be 0)\n",
+                         at_checks.load(), at_certified.load(), at_unsound.load());
+        }
     }
 };
 inline ReachAudit g_reach_audit;
@@ -301,7 +586,8 @@ inline bool ReachAuditOn() { static const bool on = EnvOn("MTG_FREE_TURN_REACH_A
 // -1 = not audited; 1 = the certificate holds (no free turn may follow); 0 = it does not.
 inline int ReachAuditBefore(const GameState& state)
 {
-    if (!ReachAuditOn() || !state.deck_free_turn_hand_intact || !RuleArmed(state)) { return -1; }
+    // A hand-touching deck is audited too: its certificate is the provider's (OpponentLockUnreachableThisTurn).
+    if (!ReachAuditOn() || !RuleArmed(state)) { return -1; }
     g_reach_audit.checks.fetch_add(1, std::memory_order_relaxed);
     const bool cert = !FreeTurnMayFollow(state);
     if (cert) { g_reach_audit.certified.fetch_add(1, std::memory_order_relaxed); }
@@ -313,6 +599,25 @@ inline void ReachAuditAfter(const GameState& state, int before)
     {
         g_reach_audit.unsound.fetch_add(1, std::memory_order_relaxed);
         std::fprintf(stderr, "[free-turn-reach] UNSOUND: seed=%llu round=%d locked after a certified turn\n",
+                     static_cast<unsigned long long>(state.game_seed), state.turn_number);
+    }
+}
+// The after-turn certificate's claim, read on the state that has finished our main phases and combat (the top of the
+// end-of-turn crossing); judged against the lock check after the opponent's turn (ReachAuditAfter's twin).
+inline int AfterTurnAuditBefore(const GameState& state)
+{
+    if (!ReachAuditOn() || !AfterTurnCertArmed(state) || !RuleArmed(state)) { return -1; }
+    g_reach_audit.at_checks.fetch_add(1, std::memory_order_relaxed);
+    const bool cert = !FreeTurnMayFollowAfterTurn(state);
+    if (cert) { g_reach_audit.at_certified.fetch_add(1, std::memory_order_relaxed); }
+    return cert ? 1 : 0;
+}
+inline void AfterTurnAuditAfter(const GameState& state, int before)
+{
+    if (before == 1 && state.pending_free_turn)
+    {
+        g_reach_audit.at_unsound.fetch_add(1, std::memory_order_relaxed);
+        std::fprintf(stderr, "[free-turn-reach] after_turn UNSOUND: seed=%llu round=%d locked after a certified turn\n",
                      static_cast<unsigned long long>(state.game_seed), state.turn_number);
     }
 }

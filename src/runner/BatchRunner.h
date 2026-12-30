@@ -66,6 +66,15 @@ struct BatchJobResult
     // costs"; scripts/suite_gate.py). Not restored from a partials file (a resumed game adds 0), like cpu_ms.
     long long             bottom_ms    = 0;
     long long             bottom_units = 0;
+    // ...and the THREAD CPU spent there, in ms: the part of cpu_ms (same games, same clock) inside BottomCards.
+    // The suite cost gate's time sanity check reads cpu minus this (USER 2026-12-28). Not restored on resume.
+    long long             bottom_cpu_ms = 0;
+    // PER-GAME COST, under MTG_DUMP_UNITS only (print-only; parallel to `units`): the game's bottom units, wall ms,
+    // bottom ms and thread CPU ms, so a cost study can read the REAL-game cost (total minus bottoming) per game.
+    std::vector<long long> game_bottom_units;
+    std::vector<long long> game_ms;
+    std::vector<long long> game_bottom_ms;
+    std::vector<long long> game_cpu_ms;
 };
 
 // Runs a whole manifest of goldfish jobs (different decks / seeds / depths /

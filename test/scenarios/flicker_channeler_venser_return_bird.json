@@ -1,0 +1,41 @@
+{
+  "_comment": [
+    "Venser +2 exiles Aether Channeler (a frame inside T5's first main, so the Channeler cast this turn is sick and no",
+    "attack is lost); it returns at the end step with NO end-step blinker on the board, and its enter trigger is searched",
+    "there (an ETB ordinal of the end-step pin, the crossing's BoundaryFan digit). BIRD is the kill and is NOT the",
+    "provider's front (draw): T6 Channeler 2 + Bird 1 = 3 = the opponent's life. Draw (a Plains) or no +2: T6 = 2."
+  ],
+  "deck": "decks/Flicker/Flicker.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 3,
+  "budget_ms": 100,
+  "library_size": 30,
+  "max_turns": 7,
+  "turn": 5,
+  "resume_at": "main1",
+  "opponent_life": 3,
+  "battlefield": [
+    {
+      "name": "Venser, the Sojourner",
+      "controller": 0,
+      "loyalty": 3
+    },
+    {
+      "name": "Aether Channeler",
+      "controller": 0,
+      "sick": true
+    },
+    {
+      "name": "Mountain",
+      "controller": 0
+    },
+    {
+      "name": "Mountain",
+      "controller": 0
+    }
+  ],
+  "hand": [],
+  "library_filler": "Plains",
+  "expect_win_turn": 6
+}

@@ -721,3 +721,38 @@ TEST_CASE("Self-only sac outlet: with a death payoff the search's activation sac
     CHECK(CountNamed(t, "Secluded Courtyard") == 0);   // the payload: our only nonbasic land
     CHECK(t.players[0].life > life);                   // Daxos saw the death
 }
+
+// USER 2026-12-24: "I would just prune that in Landfall Elementals. It has no ability to lock the opponent." The Last
+// Stand group-E fix made a self-only outlet's destroy payload against an OPPONENT's nonbasic land an admission
+// (SelfSacOutletUseful); LandfallElementalsProvider withdraws it (MTG_LFE_PRUNE_FULMINATOR_DESTROY, default ON), so
+// the search never offers the Fulminator activation here, as before group E. Human play / MTG_UNPRUNED keep it
+// (process-static: the normal unit run asserts the autonomous half).
+TEST_CASE("Fulminator Mage: Landfall Elementals prunes the sacrifice-destroy against an opponent's land")
+{
+    EnsureCardsLfe();
+    static const LandfallElementalsProvider lfe;
+    GameState s = FreshLfe();
+    PutLfe(s, kFulm, 1);
+    for (int i = 0; i < 2; ++i) { PutLfe(s, "Mountain", 21 + i); }
+    Permanent opp;
+    opp.card             = CardLfe("Secluded Courtyard", 501);
+    opp.controller_index = 1;
+    opp.owner_index      = 1;
+    s.battlefield.push_back(opp);                      // an opponent nonbasic land: the payload's target
+    LibLfe(s, { "Mountain" }, 10);
+    const CardParams& fp = CardDatabase::Instance().Lookup(kFulm)->params;
+    CHECK(SelfSacDestroyPayloadHitsOpponent(s, 0, fp));
+    const bool bypass = HumanPlayActive() || DecisionUnpruned();
+    // The generic provider (no m_provider: Generic) offers it -- the group-E admission.
+    CHECK(SelfSacOutletUseful(s, 0, 1));
+    s.m_provider = &lfe;
+    CHECK(lfe.SelfSacDestroyOpponentOffered(s, fp) == bypass);
+    CHECK(SelfSacOutletUseful(s, 0, 1) == bypass);
+    if (!bypass)
+    {
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+        { for (const Action& a : p.actions) { CHECK(a.kind != Action::Kind::SacCreatureOutlet); } }
+    }
+    // Only the nonbasic-land payload is the LFE prune's business (Qasali's artifact / enchantment payload is not).
+    CHECK(lfe.SelfSacDestroyOpponentOffered(s, CardDatabase::Instance().Lookup("Qasali Pridemage")->params));
+}

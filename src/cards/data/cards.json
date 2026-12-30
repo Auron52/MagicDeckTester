@@ -12235,7 +12235,7 @@
    ],
    "power": 2,
    "toughness": 2,
-   "oracle_text": "Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)\nWhen this creature enters, destroy target artifact, enchantment, or land. [SIDEBOARD card (Prevent Damage), reached by Living Wish (Green Sun's Zenith is not a route: it searches the library). ETB: etb_destroy_artifact_enchantment_land -- a MANDATORY targeted trigger over both sides (CR 603.3d). The goldfish opponent controls no artifact, enchantment or land, so it ALWAYS destroys one of OUR permanents (a land, or Manabarbs / Spellshock / Pyrohemia) -- a net-negative card in this list, kept faithful. Which one = DecisionProvider::EtbDestroyTargetPick (PreventDamageProvider: never an engine enchantment while a land is legal; a TAPPED land first, its mana already spent; then lowest mana value / oldest -- PROVISIONAL reviewed ranking, not searched); human play picks from the full legal set (the `target` board-click, loyalty-chooser shape). Deathtouch: INERT (the goldfish opponent never blocks or is dealt combat damage by a creature).]",
+   "oracle_text": "Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)\nWhen this creature enters, destroy target artifact, enchantment, or land. [MAIN deck in Flicker (4 copies); SIDEBOARD card in Prevent Damage, reached by Living Wish (Green Sun's Zenith is not a route: it searches the library). ETB: etb_destroy_artifact_enchantment_land -- a MANDATORY targeted trigger over both sides (CR 603.3d), fired on every entry route (cast, blink, put) through the shared own-ETB cascade, executor and rollout alike. The goldfish opponent is dealt a real list and plays a land each turn (play_opponent_lands, USER 2026-11-17), so from its first land drop the trigger has an OPPONENT target; destroying an opponent's land also feeds the free-turn lock (a turn the opponent ends with no land, MTG_FREE_TURNS). Which target = DecisionProvider::EtbDestroyTargetPick: an opponent permanent first; else (base provider) an own INDESTRUCTIBLE one (Thassa, Deep-Dwelling -- 'destroy' does nothing to it, CR 702.12b: a no-op target); else our own least costly permanent (a creature/land before another permanent, TAPPED before untapped, then lowest mana value / oldest; PreventDamageProvider first refuses a lifegain engine / Manabarbs while anything else is legal). The opponent-first and no-op-first tiers are sound dominance (nothing in these decks profits from our own permanent dying); the own-side ranking is a PROVISIONAL reviewed ranking, not searched. Under Panharmonicon every instance's target is chosen before any resolves (EtbDestroyTargetPicks: further distinct opponent permanents, then instance 0's target again -- a no-op or a fizzle, so at most ONE own permanent is lost), and each instance resolves in order, doing nothing if its target is gone. Human play picks from the full legal set (the `target` board click, loyalty-chooser shape), once per instance. Deathtouch: INERT (the goldfish opponent never blocks and is never dealt combat damage by a creature).]",
    "template": "custom",
    "parameters": {
     "etb_destroy_artifact_enchantment_land": true
@@ -21996,7 +21996,7 @@
    "keywords": [],
    "oracle_text": "Choose one —\n• Exile all artifacts.\n• Exile all creatures.\n• Exile all enchantments.\n• Exile all planeswalkers. [exile_all_modes with exactly one mode: four cast variants. Same resolver and provider gate as Farewell.]",
    "template": "custom",
-   "parameters": {"exile_all_modes": ["artifacts", "creatures", "enchantments", "planeswalkers"], "exile_all_modes_min": 1, "exile_all_modes_max": 1}
+   "parameters": {"exile_all_modes": ["artifacts", "creatures", "enchantments", "planeswalkers"], "exile_all_modes_min": 1, "exile_all_modes_max": 1, "modal_exile_all_card_type": true}
   },
   {
    "name": "Diabolic Tutor",
@@ -22780,6 +22780,708 @@
    "template": "vanilla_creature",
    "parameters": {
     "etb_choose_card_type_protection": true
+   }
+  },
+  {
+   "name": "Prismatic Omen",
+   "mana_cost": "{1}{G}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Lands you control are every basic land type in addition to their other types. [LAYER-4 LAND-TYPE GRANT (lands_you_control_all_basic_types), read ON DEMAND from the battlefield by LandTypeGrantMask (SpellEffects.h) -- never stored on a card, so it cannot go stale when a grantor enters or leaves mid-plan and never leaks off the battlefield. While it is on the battlefield every land its controller controls is a Plains, Island, Swamp, Mountain and Forest in addition to its printed types: LandHasSubtypeNow sees them (Last Stand / Mind Sludge / Global Ruin counts, domain, 'control a Swamp'), and each type's intrinsic mana ability (CR 305.6) is added by EffectiveProduces (printed colours UNION the granted ones; a held fetchland with no printed mana gains a synthetic '{T}: Add any granted colour' face through the ManaGrant chokepoint and keeps its crack). Library / hand cards keep their printed types (the searches are unaffected). Casting it mid-plan widens the colour gates for the rest of the plan (PendingLandTypeGrantMask; the payability walk resolves it first). Copies are redundant. A list holding it with a non-plain mana land or an Islandize effect is refused at setup (LandTypeGrantSelfGuard).]",
+   "template": "custom",
+   "parameters": {
+    "lands_you_control_all_basic_types": true
+   }
+  },
+  {
+   "name": "Dryad of the Ilysian Grove",
+   "mana_cost": "{2}{G}",
+   "types": [
+    "Enchantment",
+    "Creature"
+   ],
+   "subtypes": [
+    "Nymph",
+    "Dryad"
+   ],
+   "keywords": [],
+   "power": 2,
+   "toughness": 4,
+   "oracle_text": "You may play an additional land on each of your turns.\nLands you control are every basic land type in addition to their other types. [BOTH clauses modelled. Clause 1: static_extra_land_drops 1 (the Exploration route: copies stack, folded into the bonus land drops at the untap resets, a copy entering mid-turn adds its drop, a copy leaving takes it back; every extra drop SEARCHED through the site-10 breakpoint). Clause 2: the layer-4 land-type grant, identical to Prismatic Omen (lands_you_control_all_basic_types; see that card). A 2/4 Nymph Dryad body that can attack.]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "static_extra_land_drops": 1,
+    "lands_you_control_all_basic_types": true
+   }
+  },
+  {
+   "name": "Urborg, Tomb of Yawgmoth",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Each land is a Swamp in addition to its other land types. [LAYER-4 GRANT to EVERY land on the battlefield, both players, itself included (each_land_gains_basic_type Swamp; LandTypeGrantMask, on demand). Its own only mana ability is the Swamp's intrinsic {T}: Add {B} (CR 305.6), carried as produces [B]; every other land gains {B} through EffectiveProduces. NOT a Swamp card in the library or hand (no printed subtype: Farseek / the fetches / Nature's Lore cannot find it). An Islandized Urborg grants nothing in any timestamp order (Scryfall ruling 2021-03-19). Under Blood Sun it keeps applying (layer 4 precedes layer 6; the Blood Sun ruling). Legendary: the legend rule through legend_keep.]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "B"
+    ],
+    "each_land_gains_basic_type": "Swamp"
+   }
+  },
+  {
+   "name": "Yavimaya, Cradle of Growth",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Each land is a Forest in addition to its other land types. [LAYER-4 GRANT to EVERY land on the battlefield, both players, itself included (each_land_gains_basic_type Forest; see Urborg, Tomb of Yawgmoth for the shared model). Its own mana is the Forest's intrinsic {T}: Add {G} (produces [G]). NOT a Forest card in the library: Nature's Lore / Krosan Verge / the fetches cannot find it. Legendary. The card has no other ability.]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "G"
+    ],
+    "each_land_gains_basic_type": "Forest"
+   }
+  },
+  {
+   "name": "Leyline of the Guildpact",
+   "mana_cost": "{G/W}{G/U}{B/G}{R/G}",
+   "colors": [
+    "W",
+    "U",
+    "B",
+    "R",
+    "G"
+   ],
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "If this card is in your opening hand, you may begin the game with it on the battlefield.\nEach nonland permanent you control is all colors.\nLands you control are every basic land type in addition to their other types. [Clause 3 MODELLED: the layer-4 land-type grant, identical to Prismatic Omen (lands_you_control_all_basic_types). Clause 1 (begin_game_on_battlefield_from_opening_hand): no pregame action exists in the engine; a MAINBOARD copy is refused at setup by name (LandTypeGrantSelfGuard), so it is never played as an ordinary card where it could have begun on the battlefield. In this list it is a SIDEBOARD card reached only by Glittering Wish, so it is never in an opening hand. [PARTIAL: clause 2 (layer 5, nonland_permanents_you_control_all_colors) is NOT applied to the permanents' colours. DEFERRED FOR THE LAST STAND LIST ONLY (USER 2026-12-24: \"Okay, that's fine for now, but I don't agree about no impact on goldfishing in any deck. Coalition Victory would be an example where it really matters.\"). It is inert ONLY in a list with no reader of a PERMANENT's colour: no card in the Last Stand list (main or side) and nothing the goldfish opponent does reads one (Glittering Wish reads the sideboard CARD's printed colour; Last Stand / Abrupt Decay / Pulse / Decimate / Eviction / Pridemage target by type or mana value). It is NOT goldfish-inert in general: a colour reader (Coalition Victory's 'a creature of each color', devotion, 'for each color among permanents you control', a colour-gated target or cost) makes it matter in a goldfish too. It MUST be implemented before any deck with such a reader plays Leyline of the Guildpact; nothing refuses that combination at setup today, so check this note when adding Leyline to a list.]]",
+   "template": "custom",
+   "parameters": {
+    "begin_game_on_battlefield_from_opening_hand": true,
+    "nonland_permanents_you_control_all_colors": true,
+    "lands_you_control_all_basic_types": true
+   }
+  },
+  {
+   "name": "Ketria Triome",
+   "mana_cost": "",
+   "types": [
+    "Land"
+   ],
+   "subtypes": [
+    "Forest",
+    "Island",
+    "Mountain"
+   ],
+   "keywords": [
+    "Cycling"
+   ],
+   "oracle_text": "({T}: Add {G}, {U}, or {R}.)\nThis land enters tapped.\nCycling {3} ({3}, Discard this card: Draw a card.) [The Savai Triome shape: produces G/U/R, enters_tapped, cycling_cost {3}. Its printed Forest / Island / Mountain subtypes make it a legal find for every fetchland in the Last Stand list, Nature's Lore, Farseek and Krosan Verge's Forest role. It enters tapped however it arrives.]",
+   "template": "basic_land",
+   "parameters": {
+    "produces": [
+     "G",
+     "U",
+     "R"
+    ],
+    "enters_tapped": true,
+    "cycling_cost": "{3}"
+   }
+  },
+  {
+   "name": "Farseek",
+   "mana_cost": "{1}{G}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Search your library for a Plains, Island, Swamp, or Mountain card, put it onto the battlefield tapped, then shuffle. [land_search_on_resolve + count 1 + land_search_tapped + land_search_subtypes_any [Plains, Island, Swamp, Mountain]: an ANY-OF test on the land SUBTYPES read off the library card's DEFINITION (LandSearchLegal), so a basic Mountain, a shock land or a Triome qualifies, and a basic Forest, Dryad Arbor, Krosan Verge, Urborg, Yavimaya or a fetchland does not. Layer-4 grants (Prismatic Omen / Urborg / ...) change only lands on the BATTLEFIELD, never a library card. The find enters FORCED tapped (no shock life), then ONE shuffle, also on a fail-to-find. WHICH land = the in-plan land-search pin over the provider-ordered pick list; the human picks at resolution (`tutor_etb`; -1 = find nothing). The autonomous search always finds a land (USER 2026-12-24: 'you always take the land'); the human keeps the decline.]",
+   "template": "custom",
+   "parameters": {
+    "land_search_on_resolve": true,
+    "land_search_count": 1,
+    "land_search_tapped": true,
+    "land_search_subtypes_any": [
+     "Plains",
+     "Island",
+     "Swamp",
+     "Mountain"
+    ]
+   }
+  },
+  {
+   "name": "Ignis Scientia",
+   "mana_cost": "{1}{G}{U}",
+   "types": [
+    "Creature"
+   ],
+   "supertypes": [
+    "Legendary"
+   ],
+   "subtypes": [
+    "Human",
+    "Advisor"
+   ],
+   "keywords": [],
+   "power": 2,
+   "toughness": 2,
+   "oracle_text": "When Ignis Scientia enters, look at the top six cards of your library. You may put a land card from among them onto the battlefield tapped. Put the rest on the bottom of your library in a random order.\nI've Come Up with a New Recipe! — {1}{G}{U}, {T}: Exile target card from a graveyard. If a creature card was exiled this way, create a Food token. [ETB MODELLED: the shared ETB dig (PerformEtbDig -> PerformLookTakeDig) with etb_dig_count 6, filter 'Land' (the card TYPE) and etb_dig_put_land_tapped: the taken land enters through EnterLand(LandEntryTap::ForcedTapped) -- not a land drop, no shock life, its own ETB extras resolve, the legend rule applies -- instead of hand; the rest go to the bottom in the shared keyed random order (etb_dig_bottom_random). WHICH land = the searched ETB-dig pin over the provider's EtbDigCandidates ranking; the human picks with the `dig` chooser (-1 = put none). The autonomous search always takes a land (USER 2026-12-24: 'you always take the land'). Legendary 2/2. [PARTIAL: the activated ability 'I've Come Up with a New Recipe!' ({1}{G}{U},{T}: exile target card from a graveyard; Food if a creature card) is NOT modelled. WHY goldfish-inert: its only payoff is a Food (3 life for a further {2}); USER-APPROVED deferral 2026-12-24 ('deferring is fine'), revisit in 1v1 (graveyard hate, Food vs burn).]]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "etb_dig_count": 6,
+    "etb_dig_subtypes": [
+     "Land"
+    ],
+    "etb_dig_put_land_tapped": true,
+    "etb_dig_bottom_random": true
+   }
+  },
+  {
+   "name": "Last Stand",
+   "mana_cost": "{W}{U}{B}{R}{G}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Target opponent loses 2 life for each Swamp you control. Last Stand deals damage to target creature equal to the number of Mountains you control. Create a 1/1 green Saproling creature token for each Forest you control. You gain 2 life for each Plains you control. Draw a card for each Island you control, then discard that many cards. [FULLY MODELLED, both worlds (ResolvePerLandTypeSpell): the five clauses in printed order, each count = CountControlledLandsWithSubtype at resolution (LandHasSubtypeNow: Prismatic Omen / Dryad of the Ilysian Grove / Leyline / Urborg / Yavimaya honoured). LIFE LOSS, not damage. TWO REQUIRED TARGETS (CR 601.2c): with no targetable creature on EITHER side the spell cannot be cast (PerLandTypeCastLegal). The creature target is SEARCHED: one cast variant per creature identity class on EITHER side (an opposing creature blocks the free-turn lock, so which spawn dies is not inert); human play picks it on the board at resolution. No state-based actions between clauses: a lethally damaged target (a Dryad of the Ilysian Grove still grants its types) dies after all five clauses. Draw N then discard N through the shared loot (ResolvePutBackFromHand, discard_instead), SEARCHED over unordered class multisets (the discard is simultaneous; provider order = its put-back ranking); human = the `discard` decision. 2HG: one head (shared life; inert).]",
+   "template": "custom",
+   "parameters": {
+    "per_land_type_opp_loses_life": 2,
+    "per_land_type_opp_loses_life_subtype": "Swamp",
+    "per_land_type_damage_target_creature_subtype": "Mountain",
+    "per_land_type_tokens_subtype": "Forest",
+    "per_land_type_token_name": "Saproling",
+    "per_land_type_token_power": 1,
+    "per_land_type_token_toughness": 1,
+    "per_land_type_token_color": "G",
+    "per_land_type_gain_life": 2,
+    "per_land_type_gain_life_subtype": "Plains",
+    "per_land_type_loot_subtype": "Island"
+   }
+  },
+  {
+   "name": "Treasured Find",
+   "mana_cost": "{B}{G}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Return target card from your graveyard to your hand. Exile Treasured Find. [Last Stand SIDEBOARD card (3 copies), reached by Glittering Wish (black AND green). A REGROWTH built exactly as Auroral Procession / Reborn Hope are: tutor_to_hand + tutor_from_graveyard + an empty tutor_types (any card) -- a tutor whose search ZONE is the graveyard, so WHICH card returns is the searched Plan::tutor_choice index axis ranked at RESOLUTION (it sees a card that reached the graveyard earlier in the same plan; the axis is sized over the graveyard plus the hand cards the plan can put there first), the returned card can be cast the same phase through the mid-phase acquisition re-solve, and a human picks off the live graveyard (tutor chooser, from_graveyard; mandatory -- a targeted spell has no 'decline'). No library shuffle; the card enters hand as a Recur. It cannot return itself (it is on the stack while it resolves). Targeted (CR 601.2c): offered only while a legal card is in the graveyard OR another hand card the plan can put there this main (an instant / sorcery cast, a fetchland cracked); a hand-cast regrowth trails the cast that feeds it (ApplyGraveyardCastDependencyOrder), and the cast is REFUSED at apply time in both worlds when no target is there. 'Exile Treasured Find': exiles_self_on_resolve (EffectHandler::MoveToGraveyard / the rollout's apply_one, lockstep) -- not inert: exile vs graveyard is a different state for a later Treasured Find and for the learned-model graveyard/exile size features. A deck that can cast it reads its whole graveyard (GyR_AllNames: dominance and the TT/memo key fold the graveyard's names). (A fizzled Treasured Find would go to the graveyard, CR 608.2b; unreachable in this engine -- a spell resolves before any of our own actions can move its target.)]",
+   "template": "custom",
+   "parameters": {
+    "tutor_to_hand": true,
+    "tutor_types": [],
+    "tutor_from_graveyard": true,
+    "exiles_self_on_resolve": true
+   }
+  },
+  {
+   "name": "Qasali Pridemage",
+   "mana_cost": "{G}{W}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Cat",
+    "Wizard"
+   ],
+   "keywords": [
+    "Exalted"
+   ],
+   "power": 2,
+   "toughness": 2,
+   "oracle_text": "Exalted (Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.)\n{1}, Sacrifice this creature: Destroy target artifact or enchantment. [Last Stand SIDEBOARD card, reached by Glittering Wish (green AND white). EXALTED: Keyword::Exalted, applied by every combat site (CountExalted / ExaltedAtDeclare: only a lone DECLARED attacker; an attacker put onto the battlefield attacking does not count, CR 702.83). ACTIVATION: a self-only sacrifice outlet (sac_creature_outlet + sac_outlet_self_only, the Fulminator Mage route) costing sac_creature_cost {1}; no {T}, so usable the turn it enters. PAYLOAD sac_outlet_destroy_artifact_enchantment: MANDATORY 'destroy target artifact or enchantment' -- legal set = every artifact or enchantment on BOTH sides the ability can target (DestroyUpToArtEnchTargetLegal: shroud binds ours, an opponent's hexproof stops it); activatable only while one exists (CR 602.2b); resolves after the sacrifice's own dies cascade (CR 603.3); indestructible stays; a token ceases to exist. Against this opponent model the only opposing targets are ARTIFACT LANDS (Ancient Den in Kitty Equipment, Tree of Tales in Creature Giving) -- destroying one is a LAND removal that feeds the free-turn lock (DeckMayLockOpponent lists the param); every other legal target is OUR OWN (Prismatic Omen, Dryad of the Ilysian Grove, Leyline of the Guildpact). SEARCHED: one activation per identity class of legal target, pinned 'DA<n>' on the action (#DA in both plan signatures; the Indrik Stomphowler pin); the search is offered the activation while it pays -- an opposing target exists, or a death payoff is live (SelfSacOutletUseful) -- and a human is always offered it (main_phase plan action) and board-clicks the target (`target`, full legal set, no decline). Second main: a self-sac destroy outlet opens the post-combat main (attack with it alone, exalted, then sacrifice it). [PARTIAL, DEFERRED until 1v1 (USER 2026-12-24: 'I would defer this until 1v1'): the instant-speed activation is collapsed onto our own main phases (no opponent-turn priority window in the engine). Not strictly inert: activating in the opponent's turn AFTER it plays an artifact land would destroy that land before the end-of-turn lock check, which a main-phase activation cannot reach -- only against the 2 of 50 opponent lists holding an artifact land, with Pridemage on the battlefield.]]",
+   "template": "custom",
+   "parameters": {
+    "sac_creature_outlet": true,
+    "sac_outlet_self_only": true,
+    "sac_creature_cost": "{1}",
+    "sac_outlet_destroy_artifact_enchantment": true
+   }
+  },
+  {
+   "name": "Abrupt Decay",
+   "mana_cost": "{B}{G}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "This spell can't be countered.\nDestroy target nonland permanent with mana value 3 or less. [Last Stand SIDEBOARD card, reached by Glittering Wish (black AND green). TARGETED DESTROY on the shared MillRemovalTargetLegal / ResolveCreatureRemovalAt path (IsTargetedDestroy): destroy_target_creature_max_mv 3 is the mana-value cap (checked at cast AND at resolution; a token's MV is 0, X counts 0), widened from 'creature' to ANY NONLAND PERMANENT by destroy_target_nonland_permanent ('targeting: creature' is only the routing key every targeted destroy uses; a land creature such as Dryad Arbor is a land, so not a legal target). Legal targets on BOTH sides: the opponent's scheduled spawn creatures (removing them is LIVE -- an opposing creature blocks the free-turn lock) and our own nonland permanents (Prismatic Omen, Dryad, Saprolings, ...). One searched cast per legal target class (exact identity fold, #MR); own victims are withheld autonomously by the deck provider while nothing in the list rewards one of our permanents dying or leaving (LastStandProvider::OffersDestroyOwnTarget, a sound dominance fold); human play board-clicks the full legal set. Shared destroy cascade: indestructible stays, a token ceases to exist, dies / leaves watchers fire. 'Can't be countered': cant_be_countered (only our own Remand-style riders could counter it; none in this list). [PARTIAL, ACCEPTED (USER 2026-12-24: 'That is fine'): instant speed is collapsed onto our own main phases (engine-wide, the Auroral Procession precedent). Inert in this list: opposing creatures appear only at OUR untap, the lock reads the board at the end of the opponent's turn, and the opponent never adds a creature in its own turn, so a main-phase kill leaves the identical board the lock reads, paid from the same untapped mana.]]",
+   "template": "removal",
+   "parameters": {
+    "targeting": "creature",
+    "allow_self_target": true,
+    "destroy_target_creature_max_mv": 3,
+    "destroy_target_nonland_permanent": true,
+    "cant_be_countered": true
+   }
+  },
+  {
+   "name": "Maelstrom Pulse",
+   "mana_cost": "{1}{B}{G}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Destroy target nonland permanent and all other permanents with the same name as that permanent. [Last Stand SIDEBOARD card, reached by Glittering Wish (black AND green). TARGETED DESTROY on the shared path (destroy_target, uncapped) widened to ANY NONLAND PERMANENT (destroy_target_nonland_permanent, as Abrupt Decay), plus destroy_same_name_too: at resolution, if the target is still legal, every OTHER permanent on the battlefield (either side, any type, lands included) whose name equals the target's is destroyed in the SAME event (DestroyRemoveTogether over the whole set, then DestroyFireTogether) -- the others need not be targetable (hexproof / shroud do not save them); an indestructible target survives but the others still die; an illegal target means nothing is destroyed (CR 608.2b). Names: the opponent's spawns share their '<p>/<t> Creature' name, so one Pulse on a 1/1 spawn clears every 1/1 spawn (LIVE: an opposing creature blocks the free-turn lock); our own Saproling tokens share one name. SEARCHED: one cast per legal target, folded by NAME (a SOUND identity fold for this card: the destroyed set is 'every permanent with that name', independent of which copy is targeted; an opponent's copy represents a mixed name); own-only names are withheld autonomously by the deck provider (LastStandProvider::OffersDestroyOwnTarget, a sound dominance fold while nothing rewards our permanents dying or leaving); human play board-clicks the full legal set.]",
+   "template": "removal",
+   "parameters": {
+    "targeting": "creature",
+    "allow_self_target": true,
+    "destroy_target": true,
+    "destroy_target_nonland_permanent": true,
+    "destroy_same_name_too": true
+   }
+  },
+  {
+   "name": "Decimate",
+   "mana_cost": "{2}{R}{G}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Destroy target artifact, target creature, target enchantment, and target land. (You can't cast this spell unless you have legal choices for all its targets.) [Last Stand SIDEBOARD card, reached by Glittering Wish (red AND green). destroy_target_artifact_creature_enchantment_land: FOUR required targets, one per slot, on EITHER side (SpellCanTargetPermanent); a permanent with several of the types may fill several slots (CR 115.3; the 2022-12-08 ruling -- an artifact land as artifact AND land, Dryad of the Ilysian Grove as creature AND enchantment, Dryad Arbor as creature AND land). Not castable unless every slot has a legal choice (CR 601.2c; checked at enumeration and again at apply time in both worlds). The TARGET TUPLE IS SEARCHED: one cast variant per option over the per-slot identity classes (CastTriggerTargetFoldKey, provider-ordered by CastTriggerTargetOrder), pinned 'DC<a>,<c>,<e>,<l>' on tutor_target (#DC in both plan signatures); beyond the horizon the unpinned cast takes the first option (the provider's order). Resolution: every target still legal is destroyed in ONE event (DestroyRemoveTogether over the distinct permanents, then DestroyFireTogether); an illegal target is unaffected, and with none legal the spell does nothing (CR 608.2b). In this list we control no artifact, so it is castable only while the opponent controls an artifact land (Ancient Den / Tree of Tales: 2 of the 50 opponent lists); its enchantment target is always one of OURS. LIVE: the opponent's land(s) and creature feed the free-turn lock (DeckMayLockOpponent lists the param). Human play: the main_phase plan variants, labelled with the four targets.]",
+   "template": "custom",
+   "parameters": {
+    "destroy_target_artifact_creature_enchantment_land": true
+   }
+  },
+  {
+   "name": "Mind Sludge",
+   "mana_cost": "{4}{B}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Target player discards a card for each Swamp you control. [FULLY MODELLED, both worlds (ResolveDiscardTargetPlayerSpell): N = the Swamps WE control at resolution (CountControlledLandsWithSubtype / LandHasSubtypeNow -- Urborg and Prismatic Omen make every land a Swamp). TARGET PLAYER: both players are searched cast variants (Action::player_target, the Hymn / Thoughtseize shape); the provider may only restrict. AT THE OPPONENT: it discards N cards of ITS OWN choice (CR 701.8a) -- the passive opponent's own discard rule (ForcedDiscardMode::OwnerChooses = opponentdeck::CleanupShedIndex: under the free-turn rule the more common kind first, else oldest first); with N >= its hand it discards the hand, which can complete the free-turn lock's 'no nonland card in hand' clause (the deck's lock trait lists it). AT OURSELVES: legal; we discard N cards of our choice (any type) as ONE unordered set (ResolveDiscardSetFromHand, searched through the put-back pin; human = the `discard` decision card by card). The Last Stand provider never offers the self target (nothing in the list rewards our own discard) and, behind MTG_LS_LOCK_ONLY (USER 2026-12-24), offers the opponent target only where the discards can empty its nonland hand.]",
+   "template": "custom",
+   "parameters": {
+    "discard_target_player_per_land_subtype": "Swamp",
+    "targeting": "player"
+   }
+  },
+  {
+   "name": "Global Ruin",
+   "mana_cost": "{4}{W}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Each player chooses from the lands they control a land of each basic land type, then sacrifices the rest. [FULLY MODELLED, both worlds (ResolveGlobalRuin): types read through LandHasSubtypeNow at resolution (Prismatic Omen / Dryad of the Ilysian Grove / Leyline / Urborg / Yavimaya / Thran Portal honoured). For each basic type a player controls a land of, that player chooses one such land (one land may be chosen for several types, ruling 2004-10-04); every other land is sacrificed (lands with no basic type always, ruling 2010-08-15). OUR choice: the kept SET is searched -- one cast variant per legal kept set over exact land identity classes (GlobalRuinKeepMenu; pinned on Action::tutor_target, #GR in both plan keys); the provider may restrict (the Last Stand provider keeps only inclusion-maximal sets, a sound dominance fold, and behind MTG_LS_LOCK_ONLY casts it only when no opponent land has a basic type). Human play: one `keep_land` board click per basic type with two or more candidates. Each untapped land we sacrifice is tapped for mana first (it floats until the phase ends -- the Lotus Field float). The OPPONENT (each head in 2HG) keeps, per type in WUBRG order, its oldest land having it -- outcome-inert: whether it keeps any land does not depend on its choice. A land that enters after the cast was chosen is not in the pinned set and is sacrificed unless it is needed to cover a type (disclosed; the menu is built where the cast is enumerated).]",
+   "template": "custom",
+   "parameters": {
+    "each_player_keeps_one_land_per_basic_type": true
+   }
+  },
+  {
+   "name": "Bring to Light",
+   "mana_cost": "{3}{G}{U}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Converge — Search your library for a creature, instant, or sorcery card with mana value less than or equal to the number of colors of mana spent to cast this spell, exile that card, then shuffle. You may cast that card without paying its mana cost. [FULLY MODELLED, both worlds. CONVERGE = the colours of mana spent: a SEARCHED cast-time colour-spend MASK (Action::chosen_x, the Tooth and Nail mode-in-chosen_x precedent) that specialises the {3} into distinct colour pips (ApplyConvergeMask: one pip of each masked colour the bill lacks, one generic fewer each), so the ordinary payer realises it and every payability check sees the real colour demand; you can't pay more than the bill (ruling 2), five colours at most (ruling 7), colourless counts for nothing. StackEntry::converge = the colours of the paid bill; 0 when the spell is cast without paying its mana cost (ruling 10: a Bring to Light free-cast by another can find only a mana-value-0 card -- Dryad Arbor, which can't be cast). The bill-derived converge is a LOWER BOUND in human play (a generic pip the human happens to pay with a new colour is not counted; disclosed). Autonomous play offers, per target, only the masks of the minimal size its mana value needs (a sound fold: every payment of a larger mask's bill pays the smaller one); human play is offered every mask. SEARCH: library only, creature / instant / sorcery with MV <= converge, the target SEARCHED per cast (Action::tutor_target) including fail to find (CR 701.19b; the library is shuffled either way); the card is EXILED, then the CRN ShuffleAfterSearch. MAY CAST: during the resolution (timing ignored, ruling 5), searched take / decline (a decline variant unless the provider declares the take dominant); a card with no legal target (Last Stand with no creature on either side, CR 601.2c) or a land can't be cast; a declined / uncastable card STAYS EXILED (ruling 8). The free spell's own choices are SEARCHED pins on the same cast (no greedy pick in the window): a tutor's target (Grim Tutor, Glittering Wish) rides the pin, Global Ruin's keep set rides the pin, Mind Sludge's target player rides Action::player_target, Last Stand's creature rides Action::enchant_target and its discard set the plan's put-back pin, a land search (Farseek, Nature's Lore, Search for Tomorrow) the plan's in-plan land-search pins. Simplification (inert here): the free spell resolves inline inside Bring to Light's resolution, before Bring to Light reaches the graveyard (nothing in the deck counts it there).]",
+   "template": "custom",
+   "parameters": {
+    "tutor_exile_may_cast_free": true,
+    "tutor_max_mv_is_converge": true,
+    "tutor_types": [
+     "Creature",
+     "Instant",
+     "Sorcery"
+    ],
+    "tutor_shuffle_after": true
+   }
+  },
+ {
+  "name": "Squee, Goblin Nabob",
+  "mana_cost": "{2}{R}",
+  "types": [
+   "Creature"
+  ],
+  "supertypes": [
+   "Legendary"
+  ],
+  "subtypes": [
+   "Goblin"
+  ],
+  "keywords": [],
+  "power": 1,
+  "toughness": 1,
+  "oracle_text": "At the beginning of your upkeep, you may return this card from your graveyard to your hand. [UPKEEP GRAVEYARD-TO-HAND (upkeep_return_self_gy_to_hand): a graveyard ability (CR 113.6k), one trigger per copy in OUR graveyard as the upkeep begins (snapshotted; re-checked on resolution), resolved by the shared PerformUpkeepReturnSelfToHand that GameEngine::UpkeepTail and the rollout's SimulateEndAndStartNextTurn both call, before Ivory Tower's gain. The 'may' is YES by a sound dominance (a card in hand is never worse than the same card in the graveyard for this pool: the only graveyard reader of a Squee is Krovikan Horror's 'creature card directly above it', and every Horror it covers has already been offered its return at the preceding end steps). Human play: gy_return_one. Graveyard reader bit GyR_CreatureNames.]",
+  "template": "vanilla_creature",
+  "parameters": {
+   "upkeep_return_self_gy_to_hand": true
+  }
+ },
+ {
+  "name": "Krovikan Horror",
+  "mana_cost": "{3}{B}",
+  "types": [
+   "Creature"
+  ],
+  "subtypes": [
+   "Horror",
+   "Spirit"
+  ],
+  "keywords": [],
+  "power": 2,
+  "toughness": 2,
+  "oracle_text": "At the beginning of the end step, if this card is in your graveyard with a creature card directly above it, you may return this card to your hand.\n{1}, Sacrifice a creature: This creature deals 1 damage to any target. [END-STEP GRAVEYARD RETURN, ORDER-READING (endstep_return_self_gy_if_creature_above): fires at EVERY end step -- ours (GameEngine::EndStep) and the opponent's notional one (the opponent_turn lambda), plus both rollout twins. The intervening-if is snapshotted as the step begins and re-checked at resolution (CreatureCardDirectlyAbove: the first nontoken card above it is a creature card; tokens skipped, CR 111.7). It sets the GyR_GraveyardOrder reader bit: every state key folds the ordered graveyard suffix from the lowest Horror up, and simultaneous graveyard events are arranged by their owner (core/GraveyardOrder.h; human play: gy_order). The may is YES (returning in any order is the same, and a card in hand dominates its graveyard copy except through cleanup -- see the ledger). OUTLET: sac_creature_outlet {1}, any creature you control including itself, 1 damage to any target.]",
+  "template": "custom",
+  "parameters": {
+   "endstep_return_self_gy_if_creature_above": true,
+   "sac_creature_outlet": true,
+   "sac_creature_cost": "{1}",
+   "sac_outlet_damage": 1,
+   "targeting": "any"
+  }
+ },
+ {
+  "name": "Master of Death",
+  "mana_cost": "{1}{U}{B}",
+  "types": [
+   "Creature"
+  ],
+  "subtypes": [
+   "Zombie",
+   "Wizard"
+  ],
+  "keywords": [],
+  "power": 3,
+  "toughness": 1,
+  "oracle_text": "When this creature enters, surveil 2. (Look at the top two cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)\nAt the beginning of your upkeep, if this card is in your graveyard, you may pay 1 life. If you do, return it to your hand. [ETB SURVEIL 2 (etb_surveil on a creature; the binned cards are one simultaneous graveyard event, arranged per GyR_GraveyardOrder). UPKEEP RETURN (upkeep_return_self_gy_to_hand + upkeep_return_self_gy_life_cost 1): an intervening-if checked at upkeep start and on resolution, paid through lifechange (CR 119.4: not payable at 0 life). Human play: gy_return_one (alt: don't pay).]",
+  "template": "vanilla_creature",
+  "parameters": {
+   "etb_surveil": 2,
+   "upkeep_return_self_gy_to_hand": true,
+   "upkeep_return_self_gy_life_cost": 1
+  }
+ },
+ {
+  "name": "Ivory Tower",
+  "mana_cost": "{1}",
+  "types": [
+   "Artifact"
+  ],
+  "subtypes": [],
+  "keywords": [],
+  "oracle_text": "At the beginning of your upkeep, you gain X life, where X is the number of cards in your hand minus 4. [Upkeep lifegain (upkeep_lifegain_hand_minus 4): X = max(0, hand - 4) counted at RESOLUTION, after this upkeep's graveyard returns (Squee, Master of Death) -- we order our own upkeep triggers (CR 603.3b) and a return only raises the hand, so the Tower last is a sound fold; one trigger per copy; through GainLife (X <= 0 does nothing). Life matters through our own death (Master's life payment, fetch, shock, Firestorm self-damage), which this deck arms.]",
+  "template": "custom",
+  "parameters": {
+   "upkeep_lifegain_hand_minus": 4
+  }
+ },
+ {
+  "name": "Dragonskull Summit",
+  "mana_cost": "",
+  "types": [
+   "Land"
+  ],
+  "subtypes": [],
+  "keywords": [],
+  "oracle_text": "This land enters tapped unless you control a Swamp or a Mountain.\n{T}: Add {B} or {R}.",
+  "template": "basic_land",
+  "parameters": {
+   "produces": [
+    "B",
+    "R"
+   ],
+   "checkland_subtypes": [
+    "Swamp",
+    "Mountain"
+   ]
+  }
+ },
+ {
+  "name": "Cathartic Reunion",
+  "mana_cost": "{1}{R}",
+  "types": [
+   "Sorcery"
+  ],
+  "subtypes": [],
+  "keywords": [],
+  "oracle_text": "As an additional cost to cast this spell, discard two cards.\nDraw three cards. [spell_discard_cost 2: an ADDITIONAL COST paid at the cast (CR 601.2h), through the shared cast-time discard axis (core/CastDiscard.h): WHICH two cards is a searched plan variant (an ordered name package on the action; distinct name multisets, times every graveyard ORDER only where it can matter -- Krovikan Horror), the provider only ORDERS them (PutBackRanking). The discards lie below Reunion in the graveyard (CR 608.2n). Uncastable with fewer than two OTHER non-staged cards in hand (2020 ruling). Human play: the `discard` decision card by card at the cast, then gy_order. Draw 3 = CR-121 draws (draw breakpoint).]",
+  "template": "draw_spell",
+  "parameters": {
+   "draw": 3,
+   "spell_discard_cost": 2
+  }
+ },
+ {
+  "name": "Firestorm",
+  "mana_cost": "{R}",
+  "types": [
+   "Instant"
+  ],
+  "subtypes": [],
+  "keywords": [],
+  "oracle_text": "As an additional cost to cast this spell, discard X cards.\nFirestorm deals X damage to each of X targets. [cast_discard_x: X = the number of cards discarded as the cost (shared cast-time discard axis, core/CastDiscard.h), 0 <= X <= min(other non-staged hand cards, distinct legal targets). EXACTLY X distinct targets (2008 ruling), searched as a target SET pinned on the action (\"@xt/\"): the opponent, the 2HG second head, you (only while X < your life), every creature / planeswalker on either side plus our creature cards in hand a same-plan cast may land. Sound folds only: identity classes, FACE-SWAP dominance (a set without the opponent's face that holds you / an opponent creature / the second head is dominated), and the lethal collapse. Sets of our own creatures only stay (killing a recursive creature is a real line). X damage to each target still legal on resolution (CR 608.2b). Self-damage arms own_death_live. Human play: X is the plan variant; the discards (`discard`), their order (gy_order) and the targets (`target`, X of them) are asked at the cast / resolution.]",
+  "template": "direct_damage",
+  "parameters": {
+   "damage": 0,
+   "targeting": "any",
+   "cast_discard_x": true
+  }
+ },
+ {
+  "name": "Conflagrate",
+  "mana_cost": "{X}{X}{R}",
+  "types": [
+   "Sorcery"
+  ],
+  "subtypes": [],
+  "keywords": [],
+  "oracle_text": "Conflagrate deals X damage divided as you choose among any number of targets.\nFlashback—{R}{R}, Discard X cards. (You may cast this card from your graveyard for its flashback cost. Then exile it.) [Hand cast: {X} DirectDamage, x_pips 2, damage_divided. FLASHBACK (flashback_discard_x): a graveyard cast for {R}{R} plus X discards and NO mana for X; X = the number discarded, searched with the discard package on the shared cast-time discard axis (core/CastDiscard.h), every X from 0 up (X = 0 still exiles it, which can uncover a Krovikan Horror). Exiled as it leaves the stack. DIVIDED DAMAGE (PROVISIONAL deferral D-1, USER question open): autonomous play deals all X to the opponent's face (the damage_divided model); dividing onto our own creatures is offered only to the human (`divide`).]",
+  "template": "direct_damage",
+  "parameters": {
+   "damage": 0,
+   "targeting": "any",
+   "damage_divided": true,
+   "flashback_cost": "{R}{R}",
+   "flashback_discard_x": true
+  }
+ },
+ {
+  "name": "Fateful Showdown",
+  "mana_cost": "{2}{R}{R}",
+  "types": [
+   "Instant"
+  ],
+  "subtypes": [],
+  "keywords": [],
+  "oracle_text": "Fateful Showdown deals damage to any target equal to the number of cards in your hand. Discard all the cards in your hand, then draw that many cards. [damage_equals_hand_size: the non-staged hand count ON RESOLUTION (Showdown itself is on the stack, not counted). discard_hand_draw_that_many: every non-staged hand card is discarded as ONE simultaneous event through the shared discard hook (human play orders it on gy_order), then exactly that many CR-121 draws (a short library loses on the draw). With the target illegal on resolution nothing happens (CR 608.2b). Target = the searched fixed-burn target (the opponent / you / any creature).]",
+  "template": "direct_damage",
+  "parameters": {
+   "damage": 0,
+   "targeting": "any",
+   "damage_equals_hand_size": true,
+   "discard_hand_draw_that_many": true
+  }
+ },
+  {
+  "name": "Buried Alive",
+  "mana_cost": "{2}{B}",
+  "types": [
+   "Sorcery"
+  ],
+  "subtypes": [],
+  "keywords": [],
+  "oracle_text": "Search your library for up to three creature cards, put them into your graveyard, then shuffle. [search_creatures_to_graveyard: the cast carries an ordered NAME package of 0-3 library creature cards (castdiscard::EntombPackages: name multisets, larger first, times every graveyard ORDER that gyorder::ObservableKey can tell apart -- Krovikan Horror reads it); they enter the graveyard as ONE simultaneous event in that order (human play picks on the multi-pick and orders on gy_order), Buried Alive lands on top of them (CR 608.2n), then the library is shuffled even on a fail-to-find (2004-10-04 ruling: you may find 0-3).]",
+  "template": "custom",
+  "parameters": {
+   "search_creatures_to_graveyard": 3
+  }
+ },
+  {
+  "name": "Collective Defiance",
+  "mana_cost": "{1}{R}{R}",
+  "types": [
+   "Sorcery"
+  ],
+  "subtypes": [],
+  "keywords": [],
+  "oracle_text": "Escalate {1} (Pay this cost for each mode chosen beyond the first.)\nChoose one or more \u2014\n\u2022 Target player discards all the cards in their hand, then draws that many cards.\n\u2022 Collective Defiance deals 4 damage to target creature.\n\u2022 Collective Defiance deals 3 damage to target opponent or planeswalker. [collective_defiance_modal: the cast carries a MODE MASK (chosen_x: bit0 we discard our hand and draw that many, bit1 4 damage to the creature on enchant_target, bit2 3 damage to the opponent) and pays escalate_cost once per mode beyond the first; one searched variant per (mask, creature). Modes resolve in printed order; the refresh's discards are one simultaneous graveyard event, the spell lands on top of them. Not offered (goldfish-inert): the refresh on the OPPONENT, 3 damage to an opponent planeswalker. Escalate is not a keyword the engine parses: it is the escalate_cost param.]",
+  "template": "custom",
+  "parameters": {
+   "collective_defiance_modal": true,
+   "escalate_cost": "{1}"
+  }
+ },
+  {
+  "name": "Cavalier of Flame",
+  "mana_cost": "{2}{R}{R}{R}",
+  "types": [
+   "Creature"
+  ],
+  "subtypes": [
+   "Elemental",
+   "Knight"
+  ],
+  "keywords": [],
+  "oracle_text": "{1}{R}: Creatures you control get +1/+0 and gain haste until end of turn.\nWhen this creature enters, discard any number of cards, then draw that many cards.\nWhen this creature dies, it deals X damage to each opponent and each planeswalker they control, where X is the number of land cards in your graveyard. [Pump: team_pump_* (the Sethron shape, every creature, haste as a searched main-phase activation). ETB: etb_discard_any_number with no bonus draw -- on a CAST the discarded set (zero included, graveyard order where Krovikan Horror can read it) is a searched package on the cast (the cast-discard package axis); an entry without a pin (a put, the playout) takes the provider's EtbRummagePick. Dies: dies_trigger_damage_per_gy_land -- X counted at resolution, each opponent (head-scaled); the goldfish opponent has no planeswalkers.]",
+  "template": "vanilla_creature",
+  "power": 6,
+  "toughness": 5,
+  "parameters": {
+   "team_pump_cost": "{1}{R}",
+   "team_pump_power": 1,
+   "team_pump_grants_haste": true,
+   "etb_discard_any_number": true,
+   "dies_watch_includes_self": true,
+   "dies_trigger_damage_per_gy_land": true,
+   "dies_trigger_damage_each_opponent": true
+  }
+ },
+  {"name": "Hinterland Harbor", "mana_cost": "", "types": ["Land"], "subtypes": [], "keywords": [], "oracle_text": "This land enters tapped unless you control a Forest or an Island.\n{T}: Add {G} or {U}. [Check land: enters untapped iff a controlled land has subtype Forest or Island (checkland_subtypes, evaluated in the shared LandWouldEnterTapped predicate so enumeration pricing and the real drop agree). In the Flicker list Breeding Pool (Forest Island), Temple Garden (Forest Plains), Spara's Headquarters (Forest Plains Island) and the Forest / Island basics enable it; Plains, Sunpetal Grove, Azorius Chancery and the fetchlands (no land types) do not.]", "template": "basic_land", "parameters": {"produces": ["G", "U"], "checkland_subtypes": ["Forest", "Island"]}},
+  {"name": "Reflector Mage", "mana_cost": "{1}{W}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "keywords": [], "power": 2, "toughness": 3, "oracle_text": "When this creature enters, return target creature an opponent controls to its owner's hand. That creature's owner can't cast spells with the same name as that creature until your next turn. [etb_bounce_opp_creature: a MANDATORY targeted enter trigger (ResolveEtbBounceOppCreature, the shared own-ETB cascade -- every entry route, cast, blink or put, executor and rollout alike). Legal = a creature (or animated permanent) an opponent controls that we can target (shroud / hexproof honoured); none -> the trigger is removed (CR 603.3d). The returned card goes to its OWNER's hand; a scheduled opponent spawn is a token and ceases to exist. Under Panharmonicon every instance's target is chosen before any resolves and a later instance whose target is gone does nothing. WHICH creature = DecisionProvider::EtbBounceOppCreatureOrder (largest power first, the Chupacabra / Brutal Cathar convention): an IDENTITY FOLD, since the passive opponent's creatures never attack or block and no card in the deck reads them -- PROVISIONAL pending USER sign-off; human play picks from the full legal set (`target` board click), once per instance. PARTIAL: the cast-lock rider (\"can't cast spells with the same name ... until your next turn\") is not modelled -- the goldfish opponent never casts a spell, so it is inert; PROVISIONAL.]", "template": "custom", "parameters": {"etb_bounce_opp_creature": true}},
+  {"name": "Aether Channeler", "mana_cost": "{2}{U}", "types": ["Creature"], "subtypes": ["Human", "Wizard"], "keywords": [], "power": 2, "toughness": 1, "oracle_text": "When this creature enters, choose one —\n• Create a 1/1 white Bird creature token with flying.\n• Return another target nonland permanent to its owner's hand.\n• Draw a card. [etb_choose_one: a modal enter trigger RECORDED by the shared own-ETB cascade (every entry route: a cast, an end-step blink's return -- Teleportation Circle / Soulherder / Thassa -- and a Venser +2 return, executor and rollout alike) and resolved at the shared post-resolution drain (DrainPendingEtbBounces -> ChooseEtbChooseOneInstance), ONE choice per trigger INSTANCE: Panharmonicon's extra instance chooses its own mode and target (CR 603.2d). Modes: the token (etb_choose_token_*: a 1/1 white Bird with flying through the shared CreateToken), the bounce (etb_choose_bounce_other_nonland: another nonland permanent on EITHER side, SpellCanTargetPermanent-legal; a bounce mode with no legal target is not offered, CR 700.2b; the target is re-found at resolution, CR 608.2b; ReturnPermanentToOwnersHand -- a token ceases to exist, our card returns to hand and its LTB fires), the draw (etb_choose_draw 1, a real draw). SEARCHED per instance at every node with depth left: in a main phase the instance's digit of the cast-trigger tuple (Plan::cast_trigger_target_choice); at the end step an ETB ordinal of the end-step pin, searched at the crossing exactly where the blinks are. Search folds: identical permanents fold to one class and, among twins differing only in tapped / summoning-sick, only the most restricted are offered (sound weak dominance -- the card returns to hand the same, the board keeps the better twin). USER RULING 2026-12-18: the autonomous search tests only the Draw and Bird modes (MTG_UNPRUNE=channelerbounce restores the bounce mode; under it, PROVISIONAL: the search drops the passive opponent's permanents as bounce targets (a spawn never attacks, blocks or is read by anything we do; MTG_UNPRUNE=channeleropp restores them)). Front beyond the horizon: draw, Bird, our own nontoken permanents cheapest first. Human play: the attack_mode prompt (trigger etb: 0 Bird / 1 bounce / 2 draw), then the board `target` click over the full legal set. Every instance of one entry chooses its mode and target first, all from the same pre-resolution board (CR 603.3d / 700.2a), then they resolve in order, a bounce re-checking its target (CR 608.2b); an instance resolves whatever has happened to its source (CR 113.7a).]", "template": "custom", "parameters": {"etb_choose_one": true, "etb_choose_token_power": 1, "etb_choose_token_toughness": 1, "etb_choose_token_subtypes": ["Bird"], "etb_choose_token_keywords": ["Flying"], "etb_choose_token_color": "W", "etb_choose_bounce_other_nonland": true, "etb_choose_draw": 1}},
+  {"name": "Panharmonicon", "mana_cost": "{4}", "types": ["Artifact"], "subtypes": [], "keywords": [], "oracle_text": "If an artifact or creature entering causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time. [enter_trigger_doubler_types [Artifact, Creature]: a static trigger multiplier read by EnterTriggerCount (SpellEffects.h) -- 1 + the doublers the trigger's controller controls that cover the entrant's current types (two copies = 3; the entrant itself counts, so Panharmonicon entering beside another sees both). Applied at the shared own-enter wrapper FireOwnEtbTriggers (every entry route: cast, put, blink, reanimate, token; executor and rollout alike) and in FireCreatureEnterWatchers (\"whenever a creature enters\" watchers, per watcher controller). The count is fixed when the entrant enters. Replacement effects and as-enters choices (enters with counters, choose a colour / player / abilities, the Saga lore counter) are not triggers and are never repeated. A mandatory targeted enter trigger (Acidic Slime, Reflector Mage) chooses the target of EVERY instance before any resolves (CR 603.3d); each instance then resolves in order and does nothing if its target is gone. NOT DOUBLED, HARD STOP (USER 2026-12-20: a run never continues past one): a card whose enter triggers are not reviewed for doubling (src/cards/data/enter_trigger_doubler_review.json) beside a doubler stops the run -- at deck setup (GoldFishRunner::StampDeckTraits), at any artifact/creature entry (EnterDoublerReviewNet), and as a coverage gap in analyze_deck.py. That covers the inline enter watchers of FireEtbWatchers (Dragon Tempest, Scourge of Valkas, Lathliss, Puresteel Paladin, soulbond, Risen Reef, Celes, Breaching Dragonstorm, Sigarda's Aid, ...), the own-ETBs resolved outside the wrapper (etb_dig, Tourach's kicked discard, kicked land-to-Island) and the imprint triggers. An entrant that leaves between its own instances with instances left, and a cast-pinned tutor/name choice on an entry with several instances, also stop the run (FireOwnEtbTriggers). A pending Aether Channeler / Brinelin record whose source leaves mid-drain still resolves (CR 113.7a).]", "template": "custom", "parameters": {"enter_trigger_doubler_types": ["Artifact", "Creature"]}},
+  {"name": "Teleportation Circle", "mana_cost": "{3}{W}", "types": ["Enchantment"], "subtypes": [], "keywords": [], "oracle_text": "At the beginning of your end step, exile up to one target artifact or creature you control, then return that card to the battlefield under its owner's control. [ONE shared end-step blink resolver for Teleportation Circle, Soulherder and Thassa (PerformEndStepBlinks, SpellEffects.h), called identically from GameEngine::EndStep and the rollout twin. Triggers and legal targets are SNAPSHOTTED at the beginning of the end step (CR 603.3d): a permanent that enters later in the step (an earlier blink's returning object, a blinked Thragtusk's Beast) is never a target; one trigger per source, resolved in battlefield order, even if the source has left (CR 113.7a). DECLINE ('up to one' / 'you may') is always a SEARCHED option: the target or decline is the searched per-trigger-ordinal pin Plan::endstep_blink_choice (the post-dedup plan fan, the turn crossing's BoundaryFan digit, and the executor's crossing node) -- the provider's front is used only beyond the horizon. Sound folds: identical permanents fold to one class (name, MV, P/T, counters, token-ness, attachments; nothing reads tapped / summoning sickness at the end step); a plain noncreature artifact with no enter/leave behaviour (Panharmonicon) folds into decline. The returned card is a NEW OBJECT (CR 400.7): untapped, counters gone, its LTB fires on the exile and its ETB on the return (Panharmonicon doubles the RETURNING permanent's enter triggers, not this trigger); it can attack next turn (CR 302.6: control since the turn began); a TOKEN ceases to exist (CR 111.7). Human play: the `flicker` prompt with every legal target, -1 declines.]", "template": "custom", "parameters": {"endstep_blink_target": "artifact_or_creature"}},
+  {"name": "Soulherder", "mana_cost": "{1}{W}{U}", "types": ["Creature"], "subtypes": ["Spirit"], "keywords": [], "power": 1, "toughness": 1, "oracle_text": "Whenever a creature is exiled from the battlefield, put a +1/+1 counter on this creature.\nAt the beginning of your end step, you may exile another target creature you control, then return that card to the battlefield under its owner's control. [creature_exiled_self_counters 1: NoteCreatureExiledFromBattlefield, called at EVERY battlefield -> exile route (blinks, Swords/Path removal, unearth and champion exiles, linked 'until leaves' exiles, Skyclave, Worldfire, end-step/end-of-combat token exiles, ...); LAST-KNOWN creature-ness (a noncreature Thassa does not count; tokens and either player's creatures do); a Soulherder exiled by the event gets no counter (the returning object is new) but a returned one sees later exiles. Not an enter trigger: Panharmonicon does not double it. End-step blink: endstep_blink_target creature + endstep_blink_other. ONE shared end-step blink resolver for Teleportation Circle, Soulherder and Thassa (PerformEndStepBlinks, SpellEffects.h), called identically from GameEngine::EndStep and the rollout twin. Triggers and legal targets are SNAPSHOTTED at the beginning of the end step (CR 603.3d): a permanent that enters later in the step (an earlier blink's returning object, a blinked Thragtusk's Beast) is never a target; one trigger per source, resolved in battlefield order, even if the source has left (CR 113.7a). DECLINE ('up to one' / 'you may') is always a SEARCHED option: the target or decline is the searched per-trigger-ordinal pin Plan::endstep_blink_choice (the post-dedup plan fan, the turn crossing's BoundaryFan digit, and the executor's crossing node) -- the provider's front is used only beyond the horizon. Sound folds: identical permanents fold to one class (name, MV, P/T, counters, token-ness, attachments; nothing reads tapped / summoning sickness at the end step); a plain noncreature artifact with no enter/leave behaviour (Panharmonicon) folds into decline. The returned card is a NEW OBJECT (CR 400.7): untapped, counters gone, its LTB fires on the exile and its ETB on the return (Panharmonicon doubles the RETURNING permanent's enter triggers, not this trigger); it can attack next turn (CR 302.6: control since the turn began); a TOKEN ceases to exist (CR 111.7). Human play: the `flicker` prompt with every legal target, -1 declines.]", "template": "custom", "parameters": {"creature_exiled_self_counters": 1, "endstep_blink_target": "creature", "endstep_blink_other": true}},
+  {"name": "Thassa, Deep-Dwelling", "mana_cost": "{3}{U}", "types": ["Enchantment", "Creature"], "supertypes": ["Legendary"], "subtypes": ["God"], "keywords": ["Indestructible"], "power": 6, "toughness": 5, "oracle_text": "Indestructible\nAs long as your devotion to blue is less than five, Thassa isn't a creature.\nAt the beginning of your end step, exile up to one other target creature you control, then return that card to the battlefield under your control.\n{3}{U}: Tap another target creature. [Devotion gate = creature_requires_devotion 5 + devotion_color U (the Heliod layer-4 static, RefreshDevotionCreatures at the battlefield-membership chokepoints; Thassa's own {U} counts, CR 700.5). Her end-step trigger works whether or not she is a creature. End-step blink: endstep_blink_target creature + endstep_blink_other (returns 'under your control' -- the same as its owner's in the goldfish). ONE shared end-step blink resolver for Teleportation Circle, Soulherder and Thassa (PerformEndStepBlinks, SpellEffects.h), called identically from GameEngine::EndStep and the rollout twin. Triggers and legal targets are SNAPSHOTTED at the beginning of the end step (CR 603.3d): a permanent that enters later in the step (an earlier blink's returning object, a blinked Thragtusk's Beast) is never a target; one trigger per source, resolved in battlefield order, even if the source has left (CR 113.7a). DECLINE ('up to one' / 'you may') is always a SEARCHED option: the target or decline is the searched per-trigger-ordinal pin Plan::endstep_blink_choice (the post-dedup plan fan, the turn crossing's BoundaryFan digit, and the executor's crossing node) -- the provider's front is used only beyond the horizon. Sound folds: identical permanents fold to one class (name, MV, P/T, counters, token-ness, attachments; nothing reads tapped / summoning sickness at the end step); a plain noncreature artifact with no enter/leave behaviour (Panharmonicon) folds into decline. The returned card is a NEW OBJECT (CR 400.7): untapped, counters gone, its LTB fires on the exile and its ETB on the return (Panharmonicon doubles the RETURNING permanent's enter triggers, not this trigger); it can attack next turn (CR 302.6: control since the turn began); a TOKEN ceases to exist (CR 111.7). Human play: the `flicker` prompt with every legal target, -1 declines. Indestructible is wired (an Acidic Slime may target her as a no-op) but otherwise inert vs a passive opponent. PARTIAL (PROVISIONAL deferral, needs USER sign-off): '{3}{U}: Tap another target creature' is not modelled -- the goldfish opponent never blocks, so tapping its creature is inert, and tapping one of ours has no payoff in this list.]", "template": "custom", "parameters": {"creature_requires_devotion": 5, "devotion_color": "U", "endstep_blink_target": "creature", "endstep_blink_other": true}},
+  {"name": "Venser, the Sojourner", "mana_cost": "{3}{W}{U}", "types": ["Planeswalker"], "supertypes": ["Legendary"], "subtypes": ["Venser"], "keywords": [], "oracle_text": "+2: Exile target permanent you own. Return it to the battlefield under your control at the beginning of the next end step.\n\u22121: Creatures can't be blocked this turn.\n\u22128: You get an emblem with \"Whenever you cast a spell, exile target permanent.\" [Enters with loyalty 3; one loyalty ability per turn, sorcery speed, usable the turn he lands (breakpoint site 9). +2 = blink_own_permanent_until_end_step: the TARGET is SEARCHED -- one ActivateLoyalty action per IDENTITY CLASS of permanent we own (Venser himself included; the 'identical in all state' LandfallTargetFoldKey with the tap state cleared), resolving to a TAPPED member of the class when there is one (a tapped twin is never worse to exile: both return the same way). Exile now (ExileOwnPermanentUntilEndStep): its LTB fires (Thragtusk's Beast), it is a battlefield -> exile event (Soulherder's counter), anything attached falls off; a TOKEN ceases to exist (CR 111.7). Any other card waits in GameState::exiled_until_end_step and returns at THIS turn's end step (the +2 is sorcery-speed) as a NEW OBJECT (CR 400.7) through the blinks' shared return half (ReturnExiledCardToBattlefield): ETBs re-fire and Panharmonicon doubles them, a land enters through its own land-entry rules (checkland condition, bounce land), Venser returns with loyalty 3; summoning sick, but it attacks in our next turn (CR 302.6). The returns resolve at the top of the end-step blink resolver, after the Circle/Soulherder/Thassa snapshot (a returned permanent is never their target, CR 603.3d) and BEFORE those blinks (PROVISIONAL fixed order: CR 603.3b lets us order them; returns-first weakly dominates here), several returns in exile order. A returning SHOCK land enters TAPPED autonomously (paying 2 life buys nothing at the end step; PROVISIONAL), a human is asked. -8 = emblem_spell_cast_exile_target: Player::emblem_spell_cast_exile (a count); each emblem is a MANDATORY cast trigger (FireOnCastTriggers, both worlds) whose target -- any permanent, either side -- is chosen by the shared cast-trigger chooser (identity-folded classes, the opponent's first) and SEARCHED per trigger instance (a digit of Plan::cast_trigger_target_choice; human: the board click). An exiled creature counts for Soulherder; the emblem marks the deck as able to strip opponent lands (free-turn lock trait). NOT OFFERED to autonomous play (USER ruling 2026-12-19: 'I feel like the Venser Emblem is not even something we should create in goldfishing?'; DecisionProvider::OffersVenserEmblem, MTG_UNPRUNE=venseremblem restores it; a human still sees it; the free-turn lock trait is unchanged). Legend rule engine-enforced. [PARTIAL, PROVISIONAL deferral (needs USER sign-off): -1 'Creatures can't be blocked this turn' is a NO-OP -- the goldfish opponent never blocks -- so the autonomous search never activates it (it only spends loyalty; dominated by not activating, the Serra -6 precedent); a human still sees it.] [NOT BUILT: a searched second main for 'attack, then +2 the attacker post-combat' -- the +2 is enumerated in the first main only, like every trailing loyalty activation.]]", "template": "custom", "parameters": {"loyalty_start": 3, "loyalty_abilities": [{"delta": 2, "effect": "blink_own_permanent_until_end_step"}, {"delta": -1, "effect": "creatures_unblockable_this_turn"}, {"delta": -8, "effect": "emblem_spell_cast_exile_target", "amount": 1}]}},
+  {
+   "name": "Blazing Archon",
+   "mana_cost": "{6}{W}{W}{W}",
+   "types": ["Creature"],
+   "subtypes": ["Archon"],
+   "keywords": ["Flying"],
+   "power": 5,
+   "toughness": 6,
+   "oracle_text": "Flying\nCreatures can't attack you. [Modelled as a vanilla 5/6 flying Archon for {6}{W}{W}{W} (mana value 9: a Grozoth fetch target). PARTIAL, goldfish-inert (PROVISIONAL deferral, awaiting USER sign-off): 'Creatures can't attack you' restricts only creatures attacking the Archon's CONTROLLER (us). Our own attacks on the opponent are unaffected, and the passive opponent's spawns never attack (GoldFishRunner::PopulateOpponentSpawns), so the clause changes nothing. Flying is inert (spawns never block). Revisit for any interactive-opponent mode.]",
+   "template": "vanilla_creature",
+   "parameters": {}
+  },
+  {
+   "name": "Void Winnower",
+   "mana_cost": "{9}",
+   "types": ["Creature"],
+   "subtypes": ["Eldrazi"],
+   "keywords": [],
+   "power": 11,
+   "toughness": 9,
+   "oracle_text": "Your opponents can't cast spells with even mana values. (Zero is even.)\nYour opponents can't block with creatures with even mana values. [Modelled as a vanilla 11/9 colourless Eldrazi for {9} (mana value 9: a Grozoth fetch target; colourless, so an Ancient Stirrings pick). PARTIAL, goldfish-inert (PROVISIONAL deferral, awaiting USER sign-off): BOTH statics name 'your opponents' -- neither limits our casts or our attacks. The passive opponent casts nothing and its spawns (mana value 0) never block (GoldFishRunner::PopulateOpponentSpawns), so neither clause has any effect. Revisit for any interactive-opponent mode, where the block clause would disable every mana-value-0 token / spawn blocker.]",
+   "template": "vanilla_creature",
+   "parameters": {}
+  },
+  {
+   "name": "Azusa, Lost but Seeking",
+   "mana_cost": "{2}{G}",
+   "types": ["Creature"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Human", "Monk"],
+   "keywords": [],
+   "power": 1,
+   "toughness": 2,
+   "oracle_text": "You may play two additional lands on each of your turns. [STATIC: static_extra_land_drops 2 -- the Exploration / Dryad of the Ilysian Grove route (StaticExtraLandDrops sums the param over every permanent its controller has, not only enchantments): copies and other drop-makers stack (CR 305.2; ruling 2020-06-23), folded into the player's bonus land drops at both untap resets; a copy entering mid-turn adds its two drops that turn, a copy leaving (death -- the legend rule's included, through OnCreatureDies -> FireLeavesBattlefieldTriggers -- bounce, exile) takes them back for the rest of the turn, nothing retroactive. Every extra drop is SEARCHED through the site-10 breakpoint; beyond the horizon the greedy drop takes every open drop. LEGENDARY: a second copy while one is out is put into the graveyard by the legend rule (net drops unchanged); the searched legend keep is the generic one.]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "static_extra_land_drops": 2
+   }
+  },
+  {
+   "name": "Trinket Mage",
+   "mana_cost": "{2}{U}",
+   "types": ["Creature"],
+   "subtypes": ["Human", "Wizard"],
+   "keywords": [],
+   "power": 2,
+   "toughness": 2,
+   "oracle_text": "When this creature enters, you may search your library for an artifact card with mana value 1 or less, reveal that card, put it into your hand, then shuffle. [ETB SINGLE-tutor to HAND (the Ranger-Captain of Eos shape): tutor_to_hand + tutor_types Artifact (an artifact creature counts) + tutor_max_mv 1 (the printed mana value off the definition; an {X} counts as 0, ruling 2021-03-19) + tutor_shuffle_after. Legal pool in the Grozoth list: Amulet of Vigor, Sol Ring (Nullstone Gargoyle is mana value 9). WHICH one is a searched main_phase plan variant (the tutor axis, every candidate scored, one per distinct name); 'you may' is a searched DECLINE arm (tutor_optional, USER question 11 default: it keeps the library order, the only thing declining can buy). The found card is in HAND and castable the same phase (the creature-ETB acquisition re-solve, both worlds). Fires on the cast and on any put (Tooth and Nail, Myojin) alike. Reveal is inert vs the passive opponent.]",
+   "template": "custom",
+   "parameters": {
+    "tutor_to_hand": true,
+    "tutor_types": ["Artifact"],
+    "tutor_max_mv": 1,
+    "tutor_shuffle_after": true,
+    "tutor_optional": true
+   }
+  },
+  {
+   "name": "Grozoth",
+   "mana_cost": "{6}{U}{U}{U}",
+   "types": ["Creature"],
+   "subtypes": ["Leviathan"],
+   "keywords": ["Defender", "Transmute"],
+   "power": 9,
+   "toughness": 9,
+   "oracle_text": "Defender (This creature can't attack.)\nWhen this creature enters, you may search your library for any number of cards that have mana value 9, reveal them, put them into your hand, then shuffle.\n{4}: This creature loses defender until end of turn.\nTransmute {1}{U}{U} ({1}{U}{U}, Discard this card: Search your library for a card with the same mana value as this card, reveal it, put it into your hand, then shuffle. Transmute only as a sorcery.) [ETB MULTI-TUTOR TO HAND (the Ranger of Eos / Squadron Hawk path, PerformEtbTutorToHandMulti, on the cast AND every put route -- Tooth and Nail, Myojin): etb_tutor_hand_count 999 (= 'any number': a count that never binds) + tutor_to_hand + tutor_types ['Card'] (the any-type wildcard in CardMatchesTypeName) + tutor_exact_mv 9 (the exact-mana-value conjunct in TutorNumericFilterOk, a cards.json field since 2026-12-25; Terastodon is mana value 8 and is NOT found) + tutor_shuffle_after. ONE shuffle, even when nothing is found. [PARTIAL -- PROVISIONAL, USER question 3 default: 'any number' / 'you may' are taken at the FULL count autonomously (TutorHandPutList returns every matching copy). Every mana-value-9 card in the Grozoth list is weakly better in hand than in the library (nothing reads the library's contents, a hand card can always be withheld, the cleanup discard is our own choice, and nothing reads the graveyard); the only difference is the order the post-search shuffle leaves, which a real player cannot see. Same treatment as Squadron Hawk and Ranger of Eos.] Human play: the sac_tutor multi-pick over every matching library copy (fewer, or none, allowed). Reveal inert. {4}: LOSES DEFENDER: self_lose_defender_cost -> PermAbilityMode::SelfLoseDefender. No {T} (legal while summoning-sick), SELF only (each copy unlocks itself), a single emission per copy (a second activation changes nothing). It sets Permanent::temp_lost_defender until cleanup: the permanent no longer HAS defender (HasDefenderNow), read by every attack site and by every defender-COUNTING reader (Arcades' toughness damage, Overgrown Battlement's mana, Assault Formation's target legality). Autonomously offered only while useful (an untapped, non-sick copy that would attack with it); it runs in the trailing activation pass, after the plan's casts, and the playout beyond the horizon activates it like any affordable activation. TRANSMUTE {1}{U}{U}: the Dimir House Guard shape (a from-hand Channel activation, ApplyTransmute -> PerformTutor, exact mana value 9). The found card is a searched axis, one variant per distinct legal library name.]",
+   "template": "custom",
+   "parameters": {
+    "tutor_to_hand": true,
+    "tutor_shuffle_after": true,
+    "etb_tutor_hand_count": 999,
+    "tutor_types": ["Card"],
+    "tutor_exact_mv": 9,
+    "self_lose_defender_cost": "{4}",
+    "transmute_cost": "{1}{U}{U}"
+   }
+  },
+  {
+   "name": "Myojin of Life's Web",
+   "mana_cost": "{6}{G}{G}{G}",
+   "types": ["Creature"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Spirit"],
+   "keywords": [],
+   "power": 8,
+   "toughness": 8,
+   "oracle_text": "Myojin of Life's Web enters with a divinity counter on it if you cast it from your hand.\nMyojin of Life's Web has indestructible as long as it has a divinity counter on it.\nRemove a divinity counter from Myojin of Life's Web: Put any number of creature cards from your hand onto the battlefield. [DIVINITY: cast_from_hand_enters_with_divinity_counters 1 -- an as-enters counter (Counter::Type::Divinity) applied at BOTH cast-resolution sites when the spell was cast FROM HAND (StackEntry::cast_from_hand, the Apex of Power bit; the rollout's twin); a Myojin PUT (Tooth and Nail, another Myojin) enters with none. INDESTRUCTIBLE while it has a divinity counter (indestructible_with_divinity_counter; Permanent::HasKeyword(Indestructible) reads the counter; inert in the Grozoth list -- nothing destroys or damages our creatures -- implemented for fidelity). PUT ABILITY: divinity_counter_cost_put_creature_cards_from_hand -> PermAbilityMode::RemoveDivinityPutCreatures. No {T}, no mana (legal while summoning-sick); removing the counter is the cost. Trailing pass, after the plan's casts. Never offered autonomously with no creature card to put (spending the counter for nothing is dominated). Resolution = the shared PutCreatureCardsFromHand (Ghalta's simultaneous entry: every card enters, THEN the enter triggers, CR 603.3b). WHICH cards: the provider's restriction (DecisionProvider::PutCreaturesFromHandPicks: every creature card in hand except a second copy of a legend we control or already put -- the legend rule would bin it, the Bilbo precedent, disclosed); among those every CONTESTED card (PutFromHandContested -- Nullstone Gargoyle, which counters OUR first noncreature spell each turn) is a SEARCHED in/out bit per distinct name; every other card is put (a sound dominance fold: a free body with no downside against the goldfish). Human play: the multi-pick over every creature card in hand (any number, none allowed), the search's set preselected.]",
+   "template": "custom",
+   "parameters": {
+    "cast_from_hand_enters_with_divinity_counters": 1,
+    "indestructible_with_divinity_counter": true,
+    "divinity_counter_cost_put_creature_cards_from_hand": true
+   }
+  },
+  {
+   "name": "Ancient Stirrings",
+   "mana_cost": "{G}",
+   "types": ["Sorcery"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Look at the top five cards of your library. You may reveal a colorless card from among them and put it into your hand. Then put the rest on the bottom of your library in any order. [LOOK 5 / TAKE UP TO 1 COLORLESS (dig_look 5, dig_take 1, dig_take_colorless, dig_take_optional on a draw_spell with draw 0): the shared ResolveLookTakeN runs inside the resolution in both worlds; candidates are the looked cards with NO colour on their DEFINITION (lands -- ruling 2021-03-19 --, Amulet of Vigor, Sol Ring, Nullstone Gargoyle, Void Winnower in the Grozoth list), one per distinct name, provider-ranked (LookTakeRanking); WHICH is SEARCHED on the look-take axis (Plan::looktake_choice); the card is PUT into hand (HandEntryReason::Dig, not a draw) and is usable this turn (a land into an open drop: the hand-entry breakpoint). 'You may' = take nothing: offered to a human (the dig chooser, -1); autonomously it is the single option only when no colourless card was looked at [PARTIAL, PROVISIONAL (USER question 13 default): the decline is dropped autonomously when a colourless card is offered -- a card in hand is never worse than the same card on the library bottom in the Grozoth list: Grozoth's ETB and Tooth and Nail's search move library cards to HAND, Tooth and Nail's put takes them FROM hand, and the cleanup discard is our own choice]. Reveal inert vs the passive opponent. [PARTIAL, PROVISIONAL (USER question 12 default; the Dig Through Time precedent USER-APPROVED 2026-12-12): 'the rest on the bottom in any order' is LOOK order; every fetch, Trinket Mage, Tooth and Nail and Grozoth shuffle, and no line reaches the bottom.]]",
+   "template": "draw_spell",
+   "parameters": {
+    "draw": 0,
+    "dig_look": 5,
+    "dig_take": 1,
+    "dig_take_colorless": true,
+    "dig_take_optional": true
+   }
+  },
+  {
+   "name": "Nullstone Gargoyle",
+   "mana_cost": "{9}",
+   "types": ["Artifact", "Creature"],
+   "subtypes": ["Gargoyle"],
+   "keywords": ["Flying"],
+   "power": 4,
+   "toughness": 5,
+   "oracle_text": "Flying\nWhenever the first noncreature spell of a turn is cast, counter that spell. [4/5 colourless ARTIFACT creature for {9} (cmc 9: a Grozoth mana-value-9 fetch target; colourless, so an Ancient Stirrings pick). THE TRIGGER IS SYMMETRIC AND LIVE (counter_first_noncreature_spell_each_turn): against the passive opponent the only caster is US, so it counters OUR first noncreature spell of every turn (Tooth and Nail, Amulet, Exploration, Stirrings, Sol Ring, Fastbond, Mana Reflection; lands, Transmute and other abilities are not spells). Tracked by GameState::noncreature_spells_cast_this_turn, counted from the START of the turn whether or not a Gargoyle was out (2005 ruling: a noncreature spell cast before it entered means the next one is not countered), reset at both turn starts and counted at every cast site (NoteNoncreatureCast). The COUNTER is applied on the hand-cast routes of both worlds (AIEngine::CastSpellFromHand, the rollout's apply) and on free casts (EffectHandler::PushFreeCast): cast-time effects (storm, cast triggers) happen, then the spell goes to its owner's graveyard; cant_be_countered spells are immune. PARTIAL: the Garth / madness / suspend / Remand-chain / ripple cast routes COUNT the spell but do not counter it (none is reachable in the Grozoth list). Which spell eats the counter is SEARCHED (the first-noncreature order axis on Plan::searched_order: the canonical order plus each distinct noncreature name hoisted first), never left to the canonical cast order. Flying is inert (opponent spawns never block).]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "counter_first_noncreature_spell_each_turn": true
+   }
+  },
+  {
+   "name": "Mana Reflection",
+   "mana_cost": "{4}{G}{G}",
+   "types": ["Enchantment"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "If you tap a permanent for mana, it produces twice as much of that mana instead. [REPLACEMENT (CR 614.1a), tap_mana_doubler: every {T} mana ability of a permanent its controller taps produces x2 per copy (x4 for two, ruling 4; capped at x16), in exactly the type(s) the ability produced (ruling 3): a dual tapped for {G} makes {G}{G} (never {G}{U}); a Karoo's {G}{U} bundle makes {G}{G}{U}{U}; Gemstone Mine makes two of the ONE chosen colour and removes ONE counter; Sol Ring makes {C}{C}{C}{C}. Modelled as an echo of the activation's own output (TapManaEcho) at every site a real tap books mana (TapSourceIntoFloat, FloatSourceTapCommitted -- the Amulet / Karoo tap-in-response floats -- and the backtracking payer), and at the projections (AddSourceToPool, the colour-feasibility oracle, UntappedManaUpperBound, LooseManaCeiling) and in the payability-cache key. Triggered mana abilities (land Auras, Vernal Bloom, Lens) are NOT doubled at the real taps (ruling 2); the projections echo them too, a disclosed over-credit (none in this list). PARTIAL: the subset enumerator does not credit a Reflection cast EARLIER IN THE SAME MAIN (no same-line credit like Extraplanar Lens's), so 'cast Reflection, then spend the doubled mana' is found across mains (the doubled taps are live from the next root), not inside one plan. No choice is created: the colour of each tap is the existing payment choice.]",
+   "template": "custom",
+   "parameters": {
+    "tap_mana_doubler": true
    }
   }
 ]

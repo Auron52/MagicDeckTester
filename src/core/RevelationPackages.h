@@ -69,7 +69,11 @@ inline bool CardCanEndOwnEnchantment(const CardParams& p)
         || p.sac_outlet_destroy_artifact_enchantment_optional || p.sac_outlet_allows_enchantment
         || p.etb_destroy_own_noncreature_max > 0 || p.cast_trigger_bounce_nonland || p.etb_bounce_nonland
         || p.destroy_opp_enchantments_then_own_if_untapped_land || p.destroy_up_to_artifacts_enchantments > 0
-        || p.fade_exile_target_creature;   // Parallax Wave exiles our own creature (an Opalescence enchantment)
+        || p.fade_exile_target_creature   // Parallax Wave exiles our own creature (an Opalescence enchantment)
+        // Last Stand sideboard (2026-12-24): Qasali Pridemage, Abrupt Decay / Maelstrom Pulse, Decimate, Merciless
+        // Eviction -- each can destroy / exile an enchantment of ours.
+        || p.sac_outlet_destroy_artifact_enchantment || p.destroy_target_nonland_permanent
+        || p.destroy_target_artifact_creature_enchantment_land || p.modal_exile_all_card_type;
     // (Worldfire, exile_all_permanents_hands_graveyards, exiles every hand with the board: excluded by construction.)
 }
 

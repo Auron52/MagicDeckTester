@@ -53,6 +53,8 @@ MODELED_ELSEWHERE_KEYWORDS = {
     "kinship",  # Leaf-Crowned Elder's upkeep trigger is modeled structurally.
     "delve",    # Treasure Cruise / Dig Through Time: modelled by CardParams::delve (searched count, PayDelve).
     "revolt", "raid", "delirium", "threshold", "hellbent", "morbid",
+    "converge",  # Bring to Light (Last Stand, 2026-12-24): an ability word; the colours spent are modelled by
+                 # tutor_max_mv_is_converge (the searched colour-spend mask, StackEntry::converge).
     "10,000 needles",  # Jumbo Cactuar's ability word; the attack trigger is modeled separately.
     # Enrage (Apex Altisaur): ability word, same class as morbid/revolt above. Its ABILITY
     # ("whenever this creature is dealt damage, it fights...") is separately recorded as

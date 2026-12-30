@@ -90,6 +90,18 @@ inline bool LandSearchLegal(const CardDefinition* d, const LandSearchSpec& spec)
         && !d->card.m_subtypes.HasId(spec.subtype)
         && (spec.subtype_alt == SubtypeRegistry::kNone
             || !d->card.m_subtypes.HasId(spec.subtype_alt))) { return false; }
+    // Farseek: "a Plains, Island, Swamp, or Mountain card" -- any of the listed basic types, off the definition.
+    if (spec.subtypes_any != 0)
+    {
+        static const std::uint16_t kIds[5] = {
+            SubtypeRegistry::Instance().Id("Plains"), SubtypeRegistry::Instance().Id("Island"),
+            SubtypeRegistry::Instance().Id("Swamp"),  SubtypeRegistry::Instance().Id("Mountain"),
+            SubtypeRegistry::Instance().Id("Forest") };
+        bool any = false;
+        for (int i = 0; i < 5 && !any; ++i)
+        { if ((spec.subtypes_any & (1u << i)) && d->card.m_subtypes.HasId(kIds[i])) { any = true; } }
+        if (!any) { return false; }
+    }
     return true;
 }
 
@@ -347,6 +359,7 @@ struct Key
                           pair_distinct_subtypes = false;
     std::uint16_t         subtype = 0;      // LandSearchSpec::subtype (Nature's Lore's "Forest card")
     std::uint16_t         subtype_alt = 0;  // fetchland's second legal subtype
+    std::uint8_t          subtypes_any = 0; // Farseek's any-of basic-type filter
     bool                  pruned = false;   // LandSearchPickPruned() -- the provider's narrowing applied
     int                   n = 0;
     const CardDefinition* defs[kMaxDefs] = {};
@@ -357,7 +370,8 @@ struct Key
             || to_hand != o.to_hand || basic_only != o.basic_only || share != o.share
             || allow_partial != o.allow_partial
             || pair_distinct_subtypes != o.pair_distinct_subtypes
-            || subtype != o.subtype || subtype_alt != o.subtype_alt || pruned != o.pruned || n != o.n)
+            || subtype != o.subtype || subtype_alt != o.subtype_alt || subtypes_any != o.subtypes_any
+            || pruned != o.pruned || n != o.n)
         { return false; }
         for (int i = 0; i < n; ++i)
         { if (defs[i] != o.defs[i] || copies[i] != o.copies[i]) { return false; } }
@@ -378,7 +392,8 @@ struct Key
             | (allow_partial ? 1ull << 51 : 0ull)
             | (pair_distinct_subtypes ? 1ull << 52 : 0ull)
             | (static_cast<std::uint64_t>(subtype) << 19)
-            | (static_cast<std::uint64_t>(subtype_alt) << 35));
+            | (static_cast<std::uint64_t>(subtype_alt) << 35)
+            | (static_cast<std::uint64_t>(subtypes_any) << 56));
         for (int i = 0; i < n; ++i)
         {
             mix(static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(defs[i])));
@@ -442,6 +457,7 @@ inline const landsearchmemo::Slot& LandSearchMemoSlot(const GameState& s, int ct
     k.pair_distinct_subtypes = spec.pair_distinct_subtypes;
     k.subtype    = spec.subtype;
     k.subtype_alt = spec.subtype_alt;
+    k.subtypes_any = spec.subtypes_any;
     k.pruned     = LandSearchPickPruned();
     k.allow_partial = spec.allow_partial;
     bool ok = true;

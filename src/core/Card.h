@@ -627,9 +627,21 @@ struct Card
 
     void PreservePhysicalIdentityFrom(const Card& original)
     { m_number = original.m_number; m_origin_head = original.m_origin_head; }
-    static constexpr int kFirstTokenNumber = 1000;
+    // THE NUMBER BANDS (Legacy origin). Deck cards 1..N; tokens from kFirstTokenNumber (GameState::next_token_number);
+    // then the CARD bands -- the opponent's deck (opponentdeck::kNumberBase 100000, its 2HG head 110000), the wish
+    // pool (GoldFishRunner::DealWishPool, 200000+) and the selected companion (300000) -- and from
+    // kFirstOppSpawnNumber the passive opponent's scheduled spawns, which ARE tokens (GameState's note). So a number
+    // >= 1000 is a token only OUTSIDE [kFirstCardBandNumber, kFirstOppSpawnNumber): the old ">= 1000" test called a
+    // WISHED sideboard card a token, so a Glittering-Wished Last Stand in the graveyard was no card to a
+    // graveyard reader (Last Stand claude-play sweep, 2026-12-26). Same two-band test the exile-all sites open-code
+    // (SpellEffects.h ResolveExileAllOfType / ResolveExileAllAndSetLife).
+    static constexpr int kFirstTokenNumber     = 1000;
+    static constexpr int kFirstCardBandNumber  = 100000;
+    static constexpr int kFirstOppSpawnNumber  = 500000;
+    static constexpr bool IsTokenNumber(int n)
+    { return n >= kFirstTokenNumber && (n < kFirstCardBandNumber || n >= kFirstOppSpawnNumber); }
     bool IsTokenCard() const
-    { return m_origin_head == OriginHead::Legacy && m_number >= kFirstTokenNumber; }
+    { return m_origin_head == OriginHead::Legacy && IsTokenNumber(m_number); }
 
 
     // The enum value's ordinal is its bit index. CardType/Supertype/Color have < 32 values; Keyword

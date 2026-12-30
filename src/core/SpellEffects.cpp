@@ -269,7 +269,7 @@ static TutorAskResult AskHumanTutorPick(GameState& state, int controller_index,
         }
         if (pp.tutor_from_graveyard)
         {
-            for (const Card& c : ap.graveyard) { if (c.m_name == nm) { return true; } }
+            for (const Card& c : ap.graveyard) { if (c.m_name == nm && !c.IsTokenCard()) { return true; } }
             return false;
         }
         for (std::size_t i = 0; i < ap.library.size(); ++i)
@@ -394,6 +394,53 @@ static TutorAskResult AskHumanTutorPick(GameState& state, int controller_index,
 static bool HumanFailToFindShuffles(const CardParams& pp)
 {
     return !pp.tutor_optional && !pp.wish_from_sideboard && !pp.tutor_from_graveyard;
+}
+
+// BRING TO LIGHT's search (header note at the declaration). The resolution-time cap is the cast's converge (the
+// Transmute shape: a per-resolution CardParams). The plan's pin is the target NAME; human play asks the `tutor` dialog
+// over every legal card with the pin as its default. Order: search, remove the card, shuffle (the card is gone before
+// the shuffle, so the CRN ShuffleAfterSearch walks the same library in both worlds), reveal "(exiled)".
+bool PerformTutorExileForFreeCast(GameState& state, int controller, const CardDefinition& def, int converge,
+                                  const std::string& target, bool human_repick, Card& out)
+{
+    CardParams pp = def.params;
+    pp.tutor_max_mv = std::max(0, converge);
+    const std::string src = def.card.m_name.str();
+    std::string want = target == kTutorDeclineTarget ? std::string{} : target;
+    if (human_repick && g_play_tutor_chooser)
+    {
+        std::string chosen;
+        const TutorAskResult r = AskHumanTutorPick(state, controller, pp, src, /*baked=*/want, chosen);
+        if (r != TutorAskResult::Chosen) { WhiffShuffle(state, controller, src.c_str()); return false; }
+        want = chosen;
+    }
+    else if (target == kTutorDeclineTarget) { WhiffShuffle(state, controller, src.c_str()); return false; }
+    else if (want.empty())
+    {
+        const std::vector<std::string> cands = LiveTutorCandidates(state, controller, pp);
+        if (cands.empty()) { WhiffShuffle(state, controller, src.c_str()); return false; }
+        want = cands.front();
+    }
+    Player& ap = state.players[static_cast<std::size_t>(controller)];
+    int idx = -1;
+    for (int i = 0; i < static_cast<int>(ap.library.size()); ++i)
+    {
+        if (ap.library[static_cast<std::size_t>(i)].m_name != want) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(ap.library[static_cast<std::size_t>(i)]);
+        if (d != nullptr && TutorPutTargetMatches(d->card, pp)) { idx = i; }
+        break;
+    }
+    // A pinned card no longer in the library or above the cap (the plan's state drifted): a fail to find.
+    if (idx < 0) { WhiffShuffle(state, controller, src.c_str()); return false; }
+    out = ap.library[static_cast<std::size_t>(idx)];
+    ap.library.erase(ap.library.begin() + idx);
+    ShuffleAfterSearch(state, controller);
+    if (RevealVisible())
+    {
+        EmitReveal(state.turn_number, src + " (searched, converge " + std::to_string(pp.tutor_max_mv) + ")",
+                   { out.m_number }, { out.m_name.str() }, { out.m_number }, {}, { std::string("exiled") });
+    }
+    return true;
 }
 
 void PerformTutor(GameState& state, int controller_index, const CardParams& pp,
@@ -621,7 +668,10 @@ void PerformTutor(GameState& state, int controller_index, const CardParams& pp,
     else if (regrow)
     {
         for (int i = static_cast<int>(ap.graveyard.size()) - 1; i >= 0; --i)
-        { if (ap.graveyard[static_cast<std::size_t>(i)].m_name == want) { idx = i; break; } }
+        {
+            const Card& gc = ap.graveyard[static_cast<std::size_t>(i)];
+            if (gc.m_name == want && !gc.IsTokenCard()) { idx = i; break; }   // a dead token is no card (CR 111.7)
+        }
     }
     else
     {
@@ -1518,13 +1568,18 @@ bool PerformEtbDig(GameState& state, int controller_index,
         if (!have) { return false; }
     }
 
+    // Ignis Scientia's land-to-battlefield destination (CardParams::etb_dig_put_land_tapped) labels the human prompt.
+    std::string src = self ? self->card.m_name.str() : std::string("dig");
+    if (pp.etb_dig_put_land_tapped) { src += " (land onto the battlefield tapped)"; }
     return PerformLookTakeDig(state, controller_index, pp.etb_dig_count, pp.etb_dig_subtypes,
-                              /*max_mv=*/-1, self ? self->card.m_name.str() : std::string("dig"));
+                              /*max_mv=*/-1, src, /*took_number=*/nullptr, pp.etb_dig_bottom_random,
+                              pp.etb_dig_put_land_tapped);
 }
 
 bool PerformLookTakeDig(GameState& state, int controller_index, int count,
                         const std::vector<std::string>& types, int max_mv,
-                        const std::string& src_name, int* took_number, bool bottom_random)
+                        const std::string& src_name, int* took_number, bool bottom_random,
+                        bool to_battlefield_tapped)
 {
     if (count <= 0) { return false; }
     Player& ap = state.players[controller_index];
@@ -1627,7 +1682,20 @@ bool PerformLookTakeDig(GameState& state, int controller_index, int count,
     }
 
     bool took = false;
-    if (take >= 0) { if (took_number != nullptr) { *took_number = examined[take].m_number; }
+    if (take >= 0 && to_battlefield_tapped)
+    {
+        // Ignis Scientia: the land enters the battlefield TAPPED (a put, not a land drop; no shock life is paid).
+        if (took_number != nullptr) { *took_number = examined[take].m_number; }
+        const CardDefinition* ld = CardDatabase::Instance().LookupCached(examined[take]);
+        if (ld != nullptr && ld->card.IsLand())
+        {
+            EnterLand(state, *ld, examined[take].m_number, /*resolve_full_etb=*/true, /*fire_landfall=*/true,
+                      LandEntryTap::ForcedTapped, controller_index);
+            took = true;
+        }
+        else { take = -1; }   // (unreachable: the filter is "Land")
+    }
+    else if (take >= 0) { if (took_number != nullptr) { *took_number = examined[take].m_number; }
                      EnterHand(state, controller_index, examined[take], HandEntryReason::Dig);
                      took = true; }
     if (bottom_random)
@@ -1654,10 +1722,36 @@ bool PerformLookTakeDig(GameState& state, int controller_index, int count,
 // See the SpellEffects.h declaration note. Candidates: every distinct UNORDERED selection of `take` (<= 2) identity
 // classes (card name; two copies of one card are the same play) among the looked cards, in the provider's ranking
 // order (DecisionProvider::LookTakeRanking) -- candidate 0 = the two most wanted.
-std::vector<std::vector<int>> LookTakeCandidates(const GameState& state, const std::vector<Card>& looked, int take)
+bool LookTakeFilterOk(const Card& looked, const CardParams& pp)
+{
+    if (!pp.dig_take_colorless) { return true; }
+    return ZoneCard(looked).ColorCount() == 0;
+}
+
+std::vector<std::vector<int>> LookTakeCandidates(const GameState& state, const std::vector<Card>& looked, int take,
+                                                 const CardParams* pp)
 {
     std::vector<std::vector<int>> out;
     if (take <= 0 || looked.empty()) { return out; }
+    if (pp != nullptr && (pp->dig_take_colorless || pp->dig_take_optional))
+    {
+        // Ancient Stirrings (take 1): the ranked FILTERED cards, one per distinct name; the empty pick when nothing
+        // passes, and as an extra last option for a human.
+        std::vector<int> rank = ResolveProvider(state).LookTakeRanking(state, looked);
+        std::vector<std::size_t> seen;
+        for (int a : rank)
+        {
+            if (!LookTakeFilterOk(looked[static_cast<std::size_t>(a)], *pp)) { continue; }
+            const std::size_t k = static_cast<std::size_t>(looked[static_cast<std::size_t>(a)].m_name_hash);
+            if (std::find(seen.begin(), seen.end(), k) != seen.end()) { continue; }
+            seen.push_back(k);
+            out.push_back({ a });
+        }
+        const int search_cap = ResolveProvider(state).LookTakeSearchCap(state);
+        if (search_cap > 0 && static_cast<int>(out.size()) > search_cap) { out.resize(search_cap); }
+        if (pp->dig_take_optional && (out.empty() || HumanPlayActive())) { out.push_back({}); }
+        return out;
+    }
     const std::vector<int> rank = ResolveProvider(state).LookTakeRanking(state, looked);
     const int search_cap = ResolveProvider(state).LookTakeSearchCap(state);
     std::vector<std::pair<std::size_t, std::size_t>> seen;   // sorted class-key pairs already emitted
@@ -1695,6 +1789,22 @@ int LookTakeCandidateCount(const GameState& state, int controller, const CardPar
     const int look = std::min(pp.dig_look, static_cast<int>(pl.library.size()));
     const int take = std::min(std::min(pp.dig_take, look), 2);
     if (take <= 0) { return 0; }
+    if (pp.dig_take_colorless || pp.dig_take_optional)
+    {
+        // LookTakeCandidates' filtered rule, counted.
+        std::vector<std::size_t> names;
+        for (int i = 0; i < look; ++i)
+        {
+            const Card& c = pl.library[static_cast<std::size_t>(i)];
+            if (!LookTakeFilterOk(c, pp)) { continue; }
+            if (std::find(names.begin(), names.end(), c.m_name_hash) == names.end()) { names.push_back(c.m_name_hash); }
+        }
+        const int search_cap = ResolveProvider(state).LookTakeSearchCap(state);
+        int n = static_cast<int>(names.size());
+        if (search_cap > 0) { n = std::min(n, search_cap); }
+        if (pp.dig_take_optional && (n == 0 || HumanPlayActive())) { ++n; }
+        return n;
+    }
     std::vector<std::size_t> keys;
     for (int i = 0; i < look; ++i) { keys.push_back(pl.library[static_cast<std::size_t>(i)].m_name_hash); }
     std::sort(keys.begin(), keys.end());
@@ -1731,7 +1841,7 @@ void ResolveLookTakeN(GameState& state, int controller, const CardDefinition& de
     }
     else if (take > 0)
     {
-        const std::vector<std::vector<int>> cands = LookTakeCandidates(state, looked, take);
+        const std::vector<std::vector<int>> cands = LookTakeCandidates(state, looked, take, &def.params);
         const int count = static_cast<int>(cands.size());
         int want = 0;
         if (g_scripted_looktake_choice >= 0)
@@ -1740,8 +1850,30 @@ void ResolveLookTakeN(GameState& state, int controller, const CardDefinition& de
             g_scripted_looktake_choice = -1;   // consumed by this resolution (the look-take axis's own pin)
         }
         const int at = std::min(want, count - 1);
-        pick = cands[static_cast<std::size_t>(at)];
-        if (g_play_dig_chooser != nullptr && !OpponentHasLost(state))
+        if (count > 0) { pick = cands[static_cast<std::size_t>(at)]; }
+        const bool filtered = def.params.dig_take_colorless || def.params.dig_take_optional;
+        if (g_play_dig_chooser != nullptr && !OpponentHasLost(state) && filtered && take == 1)
+        {
+            // HUMAN PLAY, Ancient Stirrings: the `dig` chooser over the looked cards, only the filter's cards legal;
+            // "you may" -> -1 takes nothing (dig_take_optional), else the default's card.
+            std::vector<int> legal;
+            int def_ex = -1;
+            for (int i = 0; i < look; ++i)
+            {
+                if (!LookTakeFilterOk(looked[static_cast<std::size_t>(i)], def.params)) { continue; }
+                if (!pick.empty() && pick.front() == i) { def_ex = i; }
+                legal.push_back(i);
+            }
+            if (!legal.empty())
+            {
+                int r = (*g_play_dig_chooser)(state, controller, def.card.m_name.str() + " (take up to 1)", looked,
+                                              legal, def_ex < 0 ? legal.front() : def_ex);
+                const bool ok = std::find(legal.begin(), legal.end(), r) != legal.end();
+                if (ok) { pick = { r }; }
+                else if (def.params.dig_take_optional) { pick.clear(); }
+            }
+        }
+        else if (g_play_dig_chooser != nullptr && !OpponentHasLost(state))
         {
             // HUMAN PLAY: the shared `dig` chooser, once per card ("(take 1 of 2)", "(take 2 of 2)"), over the
             // looked cards not yet taken. Mandatory: -1 / out of range takes the default's card for that slot.
@@ -3632,8 +3764,38 @@ void BounceKarooLand(GameState& state, int controller, int self_index)
         if (p.controller_index != controller || !p.card.IsLand()) { continue; }
         legal.push_back(i);
     }
+    // THE KAROO ITSELF UNDER AN UNTAPPER (Grozoth G1 D1, 2026-12-25). "Return a land you control" includes the
+    // Karoo (the 2013-04-15 ruling forces it when it is the only land). Without an untapper the Karoo is
+    // tapped at the bounce and returning it is dominated (the drop is spent and the Karoo replays tapped
+    // again; returning any other land keeps the Karoo's two mana on the board), so the autonomous scan
+    // leaves it out and those decks are unchanged. With an Amulet of Vigor the Karoo is UNTAPPED here (the
+    // untap trigger resolves first), floats its bundle in response, and replays untapped with the next drop:
+    // the Amulet engine's core loop, which was unfindable at any budget. Appended LAST so every other land
+    // keeps its place in the provider's stable order; the provider ranks and narrows it
+    // (BounceSearchCandidates).
+    if (!legal.empty() && self_index >= 0 && self_index < static_cast<int>(state.battlefield.size())
+        && EnteringTappedUntapperCount(state, controller) > 0)
+    { legal.push_back(self_index); }
     int pick = -1;
-    if (!legal.empty())
+    // THE SELF-LOOP PIN (Grozoth G1b F4; see kKarooLoopStride): n >= 1 iterations left -> return the Karoo ITSELF
+    // (legal here only under an untapper, appended above) and hand PlayLandFromHand the replay with one iteration
+    // fewer. The census / probes are not touched: they describe the loop's FINAL bounce (the plain pin k), which the
+    // last replay resolves below. Outside the shared hand drop, or without the self option, the pin is its final k.
+    if (g_scripted_bounce_choice >= kKarooLoopStride)
+    {
+        const int n = KarooLoopCount(g_scripted_bounce_choice);
+        const int k = KarooLoopFinal(g_scripted_bounce_choice);
+        const bool self_legal = std::find(legal.begin(), legal.end(), self_index) != legal.end();
+        if (g_karoo_loop_ctx && self_legal && !HumanPlayActive())
+        {
+            g_karoo_loop_replay_number = state.battlefield[static_cast<std::size_t>(self_index)].card.m_number;
+            g_karoo_loop_replay_pin    = KarooLoopPin(n - 1, k);
+            g_scripted_bounce_choice   = -1;
+            pick = self_index;
+        }
+        else { g_scripted_bounce_choice = k <= 0 ? -1 : k; }
+    }
+    if (pick < 0 && !legal.empty())
     {
         const std::vector<int> ranked =
             ResolveProvider(state).BounceLandCandidates(state, controller, self_index, legal);
@@ -4395,6 +4557,14 @@ static bool TapFlowInfeasible(const GameState& state, const ManaCost& cost, bool
     // adjacency in order, so sorting the sources by how FEW colours they can make puts restrictive
     // sources on the first augmenting paths. Sound regardless: any max flow proves the same thing,
     // so the prune verdict cannot change, only the assignment it hands back.
+    // MANA REFLECTION (TapManaMultiplier): every tap makes m times its mana. This oracle may only over-credit (an
+    // infeasible verdict is a proof), so every source edge is scaled -- a land Aura / Lens edge included, a
+    // disclosed over-credit (no doubler list has either).
+    if (state.deck_has_tap_doubler)
+    {
+        const int tap_m = TapManaMultiplier(state, active);
+        if (tap_m > 1) { for (SrcColset& sc : srcs) { sc.amt *= tap_m; sc.per_col *= tap_m; } }
+    }
     const bool want_assign = FlowOrderEnabled();
     // Separates the scarcity bias from the flow order itself so all three arms come from ONE binary.
     // Default ON with the order; MTG_FLOW_SCARCITY=0 gives the bare (unbiased) order. Both levers are
@@ -5971,6 +6141,15 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
             // Triple Triad untapper game's CPU (gi13 profile, 2026-12-20). Skipping them changes no value.
             const bool owned_untapper = !state.battlefield[i].card.IsLand() && UntapperPaymentOwned(state, *def);
             ManaPool next_with_aura = next;
+            // MANA REFLECTION: this tap's own units (next - floating, before any Aura / Lens / host bonus) again,
+            // (m-1) times, in the same types. The host-bonus branches below rebuild from `next`, so it is echoed
+            // there too (echo_next).
+            ManaPool echo_next = next;
+            if (state.deck_has_tap_doubler)
+            {
+                TapManaEcho(echo_next, floating, TapManaMultiplier(state, active));
+                next_with_aura = echo_next;
+            }
             if (!owned_untapper && LandAuraBonus(state, state.battlefield[i]) > 0)
             {
                 // `made`: what this very tap added (a mirrored bonus copies it -- Mirari's Wake); a real payment, so
@@ -6040,7 +6219,7 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
             {
                 const UntapLandHosts::Host& h = owned_hosts.hosts[static_cast<std::size_t>(hk)];
                 if (!(h.base_mask & (1u << owned_base))) { continue; }
-                next_with_aura = next;
+                next_with_aura = echo_next;
                 next_with_aura.AddPool(h.bonus);
                 // The flex label (above) read the UNION of host colours; the unit is really any colour of
                 // THIS host (same host, same bonus), so the label is narrowed to it.
@@ -6053,7 +6232,7 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
             }
             else if (hk > 0)
             {
-                next_with_aura = next;
+                next_with_aura = echo_next;
                 UntapLandHostAddToPool(next_with_aura, state, state.battlefield[i], hk);
             }
             if (!(dmgev::t_pay_cap.live && dmgev::t_pay_cap.cap < dmgev::kNoCap
@@ -7010,6 +7189,15 @@ inline bool ManaCacheKey(const GameState& state, const ManaCost& cost, bool for_
     // stored solve's self_life must not replay across a Blood Sun entering or leaving. Folded only under the deck
     // stamp, so every other deck's keys are the historical ones bit for bit.
     if (state.deck_has_land_ability_loss && LandNonManaAbilitiesSuppressed(state)) { mix(h1, 0xB100D5'00ull); }
+    // LAYER-4 LAND-TYPE GRANT (Prismatic Omen / Urborg; LandTypeGrantMask): the grantor is not a mana source, so the
+    // per-source walk below cannot see it, yet it changes every land's colours. Same board, same untapped Forests,
+    // before and after an Omen resolves: different answers. The grant is uniform over the payer's lands, so the
+    // controller's mask is the whole term. Folded only under the deck stamp: every other deck's keys are unchanged.
+    if (state.deck_has_land_type_grant)
+    {
+        if (const int g = LandTypeGrantMask(state, state.active_player_index))
+        { mix(h1, 0x1A2D7'9E00ull ^ static_cast<std::uint64_t>(g)); }
+    }
     // PREVENT DAMAGE (armed only -- unarmed keys are unchanged). A stored solve records the OBSERVED
     // pain (self_life) and per-tap damage marks, and both depend on two things the source scan below
     // cannot see: whether Purity prevents the pain, and whether this solve paid generic pips with the
@@ -7080,6 +7268,9 @@ inline bool ManaCacheKey(const GameState& state, const ManaCost& cost, bool for_
         { if (e.first == ap.aura_attached_to) { e.second += ah; merged = true; break; } }
         if (!merged) { s_aura_fold.push_back({ ap.aura_attached_to, ah }); }
     }
+    // MANA REFLECTION (TapManaMultiplier): a doubled board pays what an undoubled one cannot, so every source's
+    // descriptor carries m (below). 1 -- and no mix -- for every deck without a doubler.
+    const int tap_m_key = state.deck_has_tap_doubler ? TapManaMultiplier(state, active) : 1;
     // GLOBAL LAND-TAP BONUSES (Vernal Bloom / Gauntlet of Power / Nissa's static): the same stale-hit
     // hole as the Auras above, from a permanent attached to nothing -- a pre-Bloom and a post-Bloom board
     // with the same untapped Forests would otherwise share a key and replay a cached "unpayable". Fold
@@ -7213,6 +7404,8 @@ inline bool ManaCacheKey(const GameState& state, const ManaCost& cost, bool for_
         { if (canon) { mix(dh, a); } else { mix(h1, a); mix(h2, b); } };
         if (!canon) { mix(h1, static_cast<std::uint64_t>(i)); mix(h2, static_cast<std::uint64_t>(i) * 0x9E3779B97F4A7C15ull); }
         smix(di, di ^ 0xD1B54A32D192ED03ull);
+        if (tap_m_key > 1)
+        { smix(0x7A9D'0B1Eull + static_cast<std::uint64_t>(tap_m_key), 0x7A9D'0B1Full ^ (static_cast<std::uint64_t>(tap_m_key) << 18)); }
         // A life-cost source's eligibility changes with life, and cached self-life deltas
         // must never replay a payment that was affordable only on another board.
         if (d->params.tap_is_life_payment)
@@ -8722,8 +8915,11 @@ void PerformEtbTutorToHandMulti(GameState& state, int controller_index, const Ca
                 { used[i] = true; heur.push_back(i); break; }
             }
         }
+        // "Any number" (Grozoth: etb_tutor_hand_count 999, a count that never binds): the human is offered
+        // every matching copy, never "pick up to 999".
+        const int ask = std::min(want, static_cast<int>(cands.size()));
         const std::vector<int> picked = (*g_play_sac_tutor_chooser)(
-            state, controller_index, source_name + " (put in HAND)", cands, want, heur);
+            state, controller_index, source_name + " (put in HAND)", cands, ask, heur);
         list.clear();
         for (int i : picked)
         {

@@ -1,0 +1,53 @@
+{
+  "deck": "decks/Flicker/Flicker.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 3,
+  "budget_ms": 100,
+  "turn": 5,
+  "library_size": 30,
+  "max_turns": 7,
+  "_comment": [
+    "Perf 7 Channeler draw-twin fold under Panharmonicon: only the ALL-draw instance pair is dropped (the wall's two draws",
+    "reach it); draw+Bird stays. One Teleportation Circle, Panharmonicon, Wall of Omens, a sick Channeler; library Plains",
+    "(T5 draw), Plains, Bolt, then Plains. Channeler draw+Bird: Plains + Bird, T6 draws the Bolt: 3 + Channeler 2 + Bird 1",
+    "= 6. Wall (2 draws) or draw+draw: Plains, Bolt, T6 Plains: 3 + 2 = 5. Bird+Bird: 2 + 1 + 1 = 4. Opponent at 6."
+  ],
+  "opponent_life": 6,
+  "battlefield": [
+    {
+      "name": "Panharmonicon",
+      "controller": 0
+    },
+    {
+      "name": "Teleportation Circle",
+      "controller": 0
+    },
+    {
+      "name": "Wall of Omens",
+      "controller": 0,
+      "sick": true
+    },
+    {
+      "name": "Aether Channeler",
+      "controller": 0,
+      "sick": true
+    },
+    {
+      "name": "Mountain",
+      "controller": 0
+    },
+    {
+      "name": "Mountain",
+      "controller": 0
+    }
+  ],
+  "hand": [],
+  "library_top": [
+    "Plains",
+    "Plains",
+    "Lightning Bolt"
+  ],
+  "library_filler": "Plains",
+  "expect_win_turn": 6
+}

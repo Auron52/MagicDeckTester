@@ -1,0 +1,58 @@
+{
+  "_comment": [
+    "Venser +2 under Panharmonicon: the Thragtusk that returns at the end step is an entering creature, so its",
+    "'you gain 5 life' triggers TWICE (the shared return half runs FireOwnEtbTriggers -> EnterTriggerCount). The LTB",
+    "Beast is not an enter trigger (not doubled). T6 kill as in ..._returned_attacks_next_turn; life 20 + 10 = 30",
+    "(25 without the doubler)."
+  ],
+  "deck": "decks/Flicker/Flicker.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "depth": 3,
+  "budget_ms": 100,
+  "turn": 5,
+  "resume_at": "main1",
+  "opponent_life": 8,
+  "battlefield": [
+    {
+      "name": "Venser, the Sojourner",
+      "controller": 0,
+      "loyalty": 3
+    },
+    {
+      "name": "Panharmonicon",
+      "controller": 0
+    },
+    {
+      "name": "Thragtusk",
+      "controller": 0,
+      "sick": true
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    },
+    {
+      "name": "Forest",
+      "controller": 0
+    }
+  ],
+  "hand": [],
+  "library_filler": "Reflector Mage",
+  "library_size": 30,
+  "max_turns": 7,
+  "expect_win_turn": 6,
+  "expect_active_life": 30
+}

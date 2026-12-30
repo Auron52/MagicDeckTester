@@ -1,0 +1,41 @@
+{
+  "deck": "decks/Recursion/Recursion.cod",
+  "turn": 4,
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 4,
+  "library_filler": "Mountain",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 0,
+  "max_turns": 8,
+  "lands_played_this_turn": 1,
+  "_comment": "Recursion I10 (MTG_BP_GY_FLASHBACK). Master of Death's ETB surveil 2 bins Conflagrate from the library top; flash it back discarding the 4 Mountains (X=4) in the SAME main: the only T4 kill. Nothing opened a re-solve when the surveil put a flashback card in the graveyard, so before the fix it read T5 at d3 b0 under the USER's main-2 rule (a full main 2 found it in main 2).",
+  "battlefield": [
+    {
+      "name": "Island"
+    },
+    {
+      "name": "Swamp"
+    },
+    {
+      "name": "Mountain"
+    },
+    {
+      "name": "Mountain"
+    }
+  ],
+  "hand": [
+    "Master of Death",
+    "Mountain",
+    "Mountain",
+    "Mountain",
+    "Mountain"
+  ],
+  "expect_win_turn": 4,
+  "library_top": [
+    "Mountain",
+    "Conflagrate",
+    "Mountain"
+  ]
+}

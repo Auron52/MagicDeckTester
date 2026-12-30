@@ -328,6 +328,9 @@ TEST_CASE("Pirates routing: every deck in decks/ resolves exactly as before, Pir
         // Markov Baron's convoke lands, MeliraPodProvider; before this onboarding it rode Vial, which
         // VampiresProvider derives from. The list file is decks/Vampires/Vampire.cod (the user's name).
         {"Vampires", "Vampires"},
+        // Last Stand (onboarding 2026-12-24, Stage 2): its OWN provider (LastStandProvider, main-2-only, the
+        // reviewed-75 proofs and the discard keep buckets), routed by its `last_stand` signature.
+        {"Last Stand", "LastStand"},
         // AccomplishedAlchemist (onboarding 2026-10-18): its OWN provider (Stage 4a, chunk C1), routed
         // ABOVE `selesnya` by Stroke of Genius's draw_target_player OR Weather the Storm's storm. This
         // pin read "SelesnyaLifegain" until then -- a MEASURED capture (Accomplished Alchemist's
@@ -433,6 +436,12 @@ TEST_CASE("Pirates routing: every deck in decks/ resolves exactly as before, Pir
         // Wild Pair (2026-12-25): WildPairProvider (cast order, Dreadnought/Ashen Rider prunes, Iona colour, discard
         // buckets), routed on the Wild Pair card.
         {"Wild Pair", "WildPair"},
+        // Flicker (Stage 4a, 2026-12-21): FlickerProvider (an empty derivation of AntiLifegainProvider, the provider it
+        // rode by accident via Windswept Heath / Misty Rainforest's fetch_land_types), routed above `anti` on
+        // Soulherder / Aether Channeler / Venser / Teleportation Circle params.
+        {"Flicker", "Flicker"},
+        {"Recursion", "Recursion"},
+        {"Grozoth", "Grozoth"},
     };
 
     namespace fs = std::filesystem;

@@ -177,6 +177,10 @@ struct Arm
     // candidates for `=0`), so what has to be measured is (slot count x deck) and an env static pins
     // one count per process. -1 unset => env => the deck's BpChainSlotOptIn => 1.
     int         bp_chain_slot     = -1;
+    // BP MEMO SIZE, DIAGNOSTIC overrides of the fixed size (bpstepmemo::ByteCap / LruOn in TurnSolver.cpp: the tier-1 "bpmemo" allocation +
+    // LRU under MTG_BP_DECISION_MEMO). For size sweeps only, never a play setting. -1 unset => env => the fixed rule.
+    int         bp_memo_cap_kb    = -1;   // MTG_BP_MEMO_CAP_KB: KB per thread (0 = no cap)
+    int         bp_memo_lru       = -1;   // MTG_BP_MEMO_LRU: 0 clear-all | 1 LRU eviction under the byte cap
     // CYCLONE HAND-CAST SELF-REMAND CEILING (MTG_CYCLONE_REMAND_MAX_MV; CycloneProvider::AdmitRemandRider):
     // the largest mana value a Remand may ride on a hand cast (-1 = never). An int, so it lives here, not in
     // the boolean heurarm::Arm; per-job so the Stage 5 A/B (1 vs -1) pools in one batch.

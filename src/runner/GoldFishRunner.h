@@ -131,6 +131,8 @@ public:
     // Blood Sun's self-guard (docs/design/blood-sun-pipeline.md 2.4): "" when every land in the list has only mana or
     // GATED abilities, else the "[bloodsun] <card> has <param> ..." refusal StampDeckTraits prints before exiting.
     static std::string LandAbilityLossSelfGuard(const Decklist& deck);
+    // Layer-4 land-type grant hard stops (non-plain mana land, or Islandize): empty when the list is safe.
+    static std::string LandTypeGrantSelfGuard(const Decklist& deck, bool islandize);
 
     // Adds the opponent's blocker pattern for this game index (10-game cycle).
     // Exposed so diagnostics can reproduce the runner's per-game setup exactly.
@@ -178,6 +180,13 @@ public:
     // The reachable-lock certificate's precondition (freeturn::FreeTurnMayFollow, MTG_FREE_TURN_REACH): no card of the
     // deck can touch the opponent's hand or library, so its only route to a free turn is stripping every land.
     static bool DeckLockNeedsLandStrip(const Decklist& deck);
+    // The after-turn land-count certificate's precondition (freeturn::FreeTurnMayFollowAfterTurn): every lock-trait
+    // card of the deck (DeckMayLockOpponent's list) strips lands ONLY through an enter trigger (Acidic Slime) or is
+    // Venser's -8 emblem, so during our end step a land can leave the opponent only through an entering permanent.
+    static bool DeckLockIsEtbLandStripOnly(const Decklist& deck);
+    // Flicker perf 16: every card the deck can play (main deck, plus the sideboard a wish can fetch) is
+    // CardDefinition::postcombat_nokill_audited -- stamped as GameState::deck_postcombat_cannot_kill.
+    static bool DeckPostCombatCannotKill(const Decklist& deck);
     static bool DeckUsesDiverseOpponentPool(const Decklist& deck);
     // Card-dependency-map closure (docs/design/card-dependency-map.md): which dependency
     // classes the main-phase classifier pulls to Main1 for this deck. Stamped onto

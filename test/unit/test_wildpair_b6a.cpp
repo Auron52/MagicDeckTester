@@ -51,7 +51,6 @@ const char* const kTomb        = "Ancient Tomb";
 
 GameState FreshWp6()
 {
-    g_pending_etb_bounces.clear();
     GameState s;
     s.active_player_index         = 0;
     s.turn_number                 = 5;
@@ -259,10 +258,10 @@ TEST_CASE("B6a Ashen Rider: the creature its own Wild Pair trigger fetched is no
             if (s.battlefield[static_cast<std::size_t>(i)].card.m_number == 10)
             { FireOwnEtbTriggers(s, 0, i, std::string(), -1); break; }
         }
-        REQUIRE(g_pending_etb_bounces.size() == 1);
-        CHECK(g_pending_etb_bounces[0].snapshot);
-        CHECK(std::find(g_pending_etb_bounces[0].legal.begin(), g_pending_etb_bounces[0].legal.end(), 101)
-              == g_pending_etb_bounces[0].legal.end());
+        REQUIRE(s.pending_etb_bounces.size() == 1);
+        CHECK(s.pending_etb_bounces[0].snapshot);
+        CHECK(std::find(s.pending_etb_bounces[0].legal.begin(), s.pending_etb_bounces[0].legal.end(), 101)
+              == s.pending_etb_bounces[0].legal.end());
         DrainPendingEtbBounces(s);
         REQUIRE(t_seen.size() == 2);
         CHECK(t_seen[1].ranks == 2);   // Wild Pair and the Rider itself -- not the fetched Rhonas
@@ -282,8 +281,8 @@ TEST_CASE("B6a Ashen Rider: a Rider put by Wild Pair snapshots at its own entry 
     {
         ChampionPins6 cp({ 0, 0 });
         ResolveWildPairTriggers(s, 0, 10, true);
-        REQUIRE(g_pending_etb_bounces.size() == 1);
-        const std::vector<int>& legal = g_pending_etb_bounces[0].legal;
+        REQUIRE(s.pending_etb_bounces.size() == 1);
+        const std::vector<int>& legal = s.pending_etb_bounces[0].legal;
         CHECK(std::find(legal.begin(), legal.end(), 101) != legal.end());   // the Rider itself (no "another")
         CHECK(std::find(legal.begin(), legal.end(), 10) != legal.end());
         DrainPendingEtbBounces(s);

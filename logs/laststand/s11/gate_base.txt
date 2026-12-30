@@ -1,0 +1,22 @@
+== suite cost gate (probe): Last Stand (rule: <= 0.65x hinata real units per game, each deck at its shipped play setting, mulligan-bottom trials excluded, measured in the same batch)
+
+   candidate: shape                                    games      ms/g    bottom real ms/g   units/g    bottom  real u/g
+              laststand_probe_play_d5_b20                100  113655.3   80772.5   32882.8    431211    299049    132162
+   reference: shape                                    games      ms/g    bottom real ms/g   units/g    bottom  real u/g
+              hinata_probe_play_d5_b30                   100   14353.3       0.0   14353.3     51455         0     51455
+
+   PRIMARY (each deck at its shipped play setting, real = minus mulligan-bottom trials):
+     GATED  units/game: laststand d5 b20 132,162 / hinata d5 b30 51,455 = 2.568x
+     report ms/game:    32,882.8 / 14,353.3 = 2.291x
+     limit 0.65x on units (scripts/suite_gate.py GATED_CURRENCY)
+   SECONDARY (same shape d3 b10): not in this run
+   wall per unit (same run): laststand 248.8 us, hinata 278.9 us (hinata/laststand = 1.12x)
+   NOTE: one deck ships a value sidecar and the other does not. Units under-charge model-leaf/hybrid
+   tree work relative to live rollouts (docs/design/units-are-not-shape-neutral.md), so the units
+   ratio reads the candidate dearer than CPU would; the wall-per-unit line above sizes it for this run.
+
+   VERDICT: FAIL -- laststand is 2.568x hinata (units, play settings), over the 0.65x bar.
+   Do NOT add it and do NOT skip the suite. REPORT THIS TO THE USER: getting this deck into range
+   is the FIRST GOAL, ahead of the value leaf and the mulligan profile (search and per-node
+   performance; never mulligan or keep policy, never the play settings). An exception is the USER's
+   alone to grant.

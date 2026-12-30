@@ -33,6 +33,7 @@
 #include "../core/GameEngine.h"
 #include "../core/EffectHandler.h"   // PushCastTriggers (real-stack cascade/demonstrate)
 #include "../core/SpellEffects.h"
+#include "../core/CastDiscard.h"
 #include "../core/CastAnnouncement.h"
 #include "../core/Companion.h"
 #include "../core/RolloutTouch.h"
@@ -106,7 +107,8 @@ static bool BottomCostStatsOn()
 // stop at the bottom of the function would.
 //
 // ALWAYS ON, in addition: the OUTERMOST scope adds its wall time and budget units to the per-game
-// gamework::t_bottom_ns / t_bottom_units, which BatchRunner prints as `bottom_msec=` / `bottom_work=`
+// gamework::t_bottom_ns / t_bottom_units / t_bottom_cpu_ns, which BatchRunner prints as `bottom_msec=` /
+// `bottom_work=` / `bottom_cpu_msec=`
 // on the per-job line (the suite cost gate's "ignoring bottoming costs", USER 2026-12-23). One clock
 // read pair per OUTER bottoming decision (once per game at most) and a units read; nothing in play
 // reads either, so play is byte-identical. The nest counter is what keeps a bottoming that runs inside
@@ -118,11 +120,12 @@ struct BottomCostScope
     bool                                  on;
     bool                                  outer;
     long long                             u0 = 0;
+    long long                             c0 = 0;   // thread CPU ns at entry (outer scope only)
     explicit BottomCostScope(int n)
         : cards(n), on(BottomCostStatsOn()), outer(gamework::t_bottom_nest++ == 0)
     {
         if (on || outer) { t0 = std::chrono::steady_clock::now(); }
-        if (outer) { u0 = gamework::Used(); }
+        if (outer) { u0 = gamework::Used(); c0 = gamework::ThreadCpuNs(); }
     }
     ~BottomCostScope()
     {
@@ -135,6 +138,8 @@ struct BottomCostScope
                 std::chrono::duration_cast<std::chrono::nanoseconds>(dt).count());
             const long long du = gamework::Used() - u0;
             gamework::t_bottom_units += du > 0 ? du : 0;   // a Begin() inside the scope would reset Used()
+            const long long dc = gamework::ThreadCpuNs() - c0;
+            gamework::t_bottom_cpu_ns += dc > 0 ? dc : 0;
         }
         if (!on) { return; }
         g_bottom_ns.fetch_add(
@@ -639,6 +644,7 @@ static std::string FdPlanText(const TurnSolver::Plan& p)
 {
     std::string s = p.land_decided ? (p.land_to_play.empty() ? "land=(defer)" : "land=" + p.land_to_play)
                                    : "land=(heuristic)";
+    for (const TurnSolver::PreLand& pl : p.pre_lands) { s += " +land=" + pl.name; }   // multi-land prefix (G9)
     for (const Action& a : p.actions)
     {
         s += " + " + a.card_name.str();
@@ -836,7 +842,7 @@ inline bool CarriesPostApplyPin(const TurnSolver::Plan& p)
         || p.vial_charge_choice >= 0 || p.saga_target_choice >= 0 || p.upkeep_land_search_choice >= 0
         || p.grace_choice >= 0 || p.upkeep_gy_reanimate_choice >= 0 || p.demon_trigger_choice >= 0
         || p.upkeep_responses || p.main_preparation || p.upkeep_tutor_choice >= 0 || p.upkeep_horn_choice >= 0 || p.upkeep_legend_keep_choice >= 0 || p.miracle_choice >= 0 || p.suspend_tutor_choice >= 0 || p.echo_choice >= 0
-        || p.doth_put_choice >= 0 || p.eot_face_up_choice >= 0 || p.crossing_land_choice >= 0
+        || p.doth_put_choice >= 0 || p.eot_face_up_choice >= 0 || p.crossing_land_choice >= 0 || p.endstep_blink_choice >= 0
         || p.atk_dork_release >= 0 || p.combat_landfall_target_choice >= 0 || p.landfall_target_choice >= 0
         || p.cast_trigger_target_choice >= 0
         || p.combat_transform_choice >= 0
@@ -912,6 +918,7 @@ inline void RecordReSolveRealized(const GameState& s, const TurnSolver::Plan& p,
     if (p.doth_put_choice >= 0         && s.scripted_doth_put != p.doth_put_choice)                { ok = false; }
     if (p.eot_face_up_choice >= 0      && s.scripted_eot_face_up != p.eot_face_up_choice)          { ok = false; }
     if (p.crossing_land_choice >= 0    && s.scripted_crossing_lands != p.crossing_land_choice)     { ok = false; }
+    if (p.endstep_blink_choice >= 0    && s.scripted_endstep_blink != p.endstep_blink_choice)      { ok = false; }
     if (p.discard_choice >= 0          && discard_pin != p.discard_choice)                         { ok = false; }
     if (p.vial_charge_choice >= 0      && vial_pin != p.vial_charge_choice)                        { ok = false; }
     if (p.atk_dork_release >= 0        && dork_pin != p.atk_dork_release)                          { ok = false; }
@@ -2723,7 +2730,10 @@ int AIEngine::RolloutWinTurnFrom(GameState trial, int max_turns,
     GameEngine engine(*this);
     engine.SetStopAfterTurn(m_bottom_turn_cap);   // MTG_BOTTOM_TURN_CUT (0 = off); consumed here
     m_bottom_turn_cap = 0;
+    const bool prior_in_trial = t_in_bottom_trial;
+    t_in_bottom_trial = true;   // diagnostics only (MTG_FLICKER_EXEC_LOG): a trial is not the real game
     int win_turn = engine.PlayOutFrom(trial, max_turns, from);
+    t_in_bottom_trial = prior_in_trial;
     if (lands_out)
     {
         int n = 0;
@@ -4077,8 +4087,15 @@ void AIEngine::DecideCrossingFetch(GameState& state)
         state.scripted_suspend_tutor = static_cast<std::int16_t>(pin);
         if (!SuspendTutorPinIsFront(pin)) { ClearCommittedContinuation(); }
     }
+    std::int64_t blink_pin = -2;
     const auto reanim = TurnSolver::ChooseRealCrossingReanimate(view, m_lookahead_depth, m_max_turns, &budget,
-                                                                m_search_post_combat);
+                                                                m_search_post_combat, &blink_pin);
+    // The end-step blinkers (Flicker): a pick other than all-front deviates from what the queued line assumed.
+    if (blink_pin != -2)
+    {
+        state.scripted_endstep_blink = blink_pin;
+        if (blink_pin != 0) { ClearCommittedContinuation(); }
+    }
     if (reanim.first != -2)
     {
         state.scripted_grace_choice = static_cast<std::int16_t>(reanim.first);
@@ -5011,7 +5028,13 @@ try
         ReturnStagedFromHand(state);
         return false;
     }
-    bool play_this_phase =
+    // Recursion I7 Q28 DIAGNOSTIC (MTG_RECURSION_DX_EXEC_M2, default OFF, env only): with the USER's restricted main 2
+    // on, the EXECUTOR still plays a full searched post-combat main (a second search root per turn) while every search's
+    // turn model keeps the restricted main 2. Separates "the extra real decision" from "the search's model of main 2".
+    static const bool s_dx_exec_m2 = EnvOn("MTG_RECURSION_DX_EXEC_M2");
+    const bool dx_exec_m2 = s_dx_exec_m2 && !is_pre_combat_main && RecursionM2KrovikanOn()
+                         && std::strcmp(ResolveProvider(state).Name(), "Recursion") == 0;
+    bool play_this_phase = dx_exec_m2 ||
         observed_native.has_value() || is_pre_combat_main || m_search_post_combat || UntapSecondMainLive(state)
         || DigSecondMainLive(state) || ProviderSecondMainLive(state) || use_external || tail_m2_reentry
         || (!is_pre_combat_main && state.HasOwnedStackRules() && state.m2_tail);
@@ -5846,8 +5869,10 @@ try
             std::vector<Action> replayed;
             bool closed_recorded_tail = false;
             TurnSolver::LiveResolveScope lrs(&live_resolve_copy);
+            TurnSolver::ProbeCdCapScope cd_cap;   // Recursion I8: an unbudgeted package list past the cap -> play back
             TurnSolver::ApplyPlanLive(scratch, plan, is_pre_combat_main, &replayed, false, 0,
                                       fd_plan_committed, &closed_recorded_tail, next_committed_actions());
+            if (cd_cap.Hit()) { return true; }
             const bool tree_diff = oneapply::RecTreeKey(replayed) != oneapply::RecTreeKey(plan.breakpoint_actions);
             if (closed_recorded_tail && EnvOn("MTG_LIVE_PB_TRACE"))
             { std::fprintf(stderr, "[live-rec-probe] T%d tree_diff=%d\n", state.turn_number, tree_diff ? 1 : 0); }
@@ -7771,6 +7796,18 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     // ...and Needle Drop with no target dealt damage this turn (the SHARED DamagedTargetCastLegal;
     // lockstep twin of apply_one's guard).
     if (!DamagedTargetCastLegal(state, state.active_player_index, *def)) { return; }
+    // ...and Last Stand with no legal creature for its plan target (CR 601.2c; the SHARED PerLandTypeCastLegal;
+    // lockstep twin of apply_one's guard).
+    if (PerLandTypeNeedsCreatureTarget(def->params)
+        && !PerLandTypeCastLegal(state, state.active_player_index, def->params, enchant_target,
+                                 HumanPlayActive() || g_play_target_chooser != nullptr)) { return; }
+    // ...and a hand-cast REGROWTH (Treasured Find) with no legal graveyard card now (CR 601.2c: the same-main filler
+    // did not happen), and Decimate without a legal choice for each of its four targets (DecimatePinLegal). Lockstep
+    // twins of apply_one's guards.
+    if (gy_cast_src < 0 && def->params.tutor_from_graveyard
+        && !HasGraveyardTutorTarget(state, state.active_player_index, def->params)) { return; }
+    if (def->params.destroy_target_artifact_creature_enchantment_land
+        && !DecimatePinLegal(state, state.active_player_index, tutor_target)) { return; }
     if (riders.awaken && AwakenLandTargetIndex(state, state.active_player_index, enchant_target) < 0)
     { return; }
     // PITCH EVOKE (Fury): the evoke's cost is a hand card (riders.pitch_name). No such card left -> the
@@ -7782,6 +7819,28 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
             || FindPitchHandIndex(ap, pitch_name.str(), def->params.evoke_exile_color,
                                   (*hand_card_p).m_number) < 0))
     { return; }
+
+    // THE CAST-TIME DISCARD (core/CastDiscard.h; Cathartic Reunion / Firestorm): the pinned package must still be in
+    // hand (a same-plan cast may have spent a copy); an unpinned cast needs enough other cards; Firestorm's pinned
+    // target set must be legal now (CR 601.2c). Refused before anything is paid -- lockstep twin of apply_one.
+    const bool cast_discard = castdiscard::HasCastDiscard(def->params, gy_cast_src >= 0);
+    const int cast_discard_n = cast_discard ? castdiscard::RequiredDiscards(def->params, gy_cast_src >= 0, chosen_x) : 0;
+    if (cast_discard)
+    {
+        const int excl = (*hand_card_p).m_number;
+        if (castdiscard::IsPackage(riders.pitch_name))
+        {
+            const std::vector<std::string> pk = castdiscard::Decode(riders.pitch_name.str());
+            if (static_cast<int>(pk.size()) != cast_discard_n || !castdiscard::PackageAvailable(ap, pk, excl)) { return; }
+        }
+        else if (castdiscard::OtherHandCards(ap, excl) < cast_discard_n) { return; }
+    }
+    if (def->params.cast_discard_x)
+    {
+        std::vector<int> ts;
+        if (castdiscard::DecodeTargets(tutor_target, ts)
+            && !castdiscard::FirestormTargetsLegal(state, state.active_player_index, *def, ts, chosen_x)) { return; }
+    }
 
     // REMAND rider: live only for a plain paid hand cast with a copy of the Remand in hand and a cast
     // left in the Irencrag budget for it -- the EXACT conditions of the rollout's apply_one (lockstep);
@@ -8308,7 +8367,7 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     // committed cast failed at payment and the whole main silently dropped (the FiveColour
     // fd-diverge class: realized_win 6-8 vs predicted 5). Byte-identical for every real {X}
     // spell (they all have has_x).
-    if (chosen_x > 0 && def->card.m_mana_cost.has_x)
+    if (chosen_x > 0 && def->card.m_mana_cost.has_x && !(gy_cast_src >= 0 && def->params.flashback_discard_x))
     {
         const int pips = CastXPips(*def, state);   // surge (live once a spell was cast this turn): one {X}
         effective.generic += chosen_x * pips;
@@ -8323,6 +8382,9 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         effective.x_pips = 0;
     }
     if (def->params.tooth_and_nail && chosen_x == 2) { effective.generic += 2; }
+    ApplyEscalate(effective, def->params, chosen_x);   // Collective Defiance's escalate (lockstep with apply_one)
+    // CONVERGE (Bring to Light): the searched colour-spend mask specialises the bill (lockstep with every recompute site).
+    ApplyConvergeMask(effective, def->params, chosen_x);
     if (mana_waived)
     {
         FreeCastAdditionalMana selected;
@@ -8396,6 +8458,10 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         && !PayFireblastAlternative(state, state.active_player_index, tutor_target)) { return; }
     bool haste_from_mana = false;   // Generator Servant's rider, set at the payment below
     if (alt_lifegain > 0 || spend_free) { cast_mana_spent = 0; }
+    // CONVERGE: the colours of the paid bill, recorded on the spell (0 when no mana was spent; a waived cast's bill is
+    // its additional costs only). Rollout twin: apply_one's cast_converge.
+    if (def->params.tutor_max_mv_is_converge)
+    { entry.converge = (alt_lifegain > 0 || spend_free || mana_waived) ? 0 : ConvergeOfBill(x_effective); }
     if (alt_lifegain > 0)
     {
         // Alternative cost: pay no mana; instead the payload's players gain alt_lifegain life
@@ -8774,6 +8840,13 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
                               def->params.evoke_exile_color, pitch_cast_number,
                               def->card.m_name.str());
     }
+    // ...and the CAST-TIME DISCARD (validated above): the pinned package, bottom first, one simultaneous event; paid
+    // with the mana, before the cast triggers and the resolution (lockstep twin of apply_one).
+    if (cast_discard && cast_discard_n > 0)
+    {
+        castdiscard::PayCastDiscard(state, state.active_player_index, cast_discard_n, riders.pitch_name,
+                                    pitch_cast_number, def->card.m_name.str());
+    }
 
     // Replicate: if the card (or a lord on the battlefield) grants replicate to this
     // creature type, pay the mana cost additional times before resolving to create token
@@ -8850,6 +8923,9 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     // resolution + folded into no state key -> byte-identical for every non-storm deck.
     ++state.spells_cast_this_turn;
     state.mv_cast_this_turn += def->card.m_mana_cost.ManaValue();   // CFT damage accumulator (lockstep pair)
+    // Nullstone Gargoyle: counted here, countered below once the cast-time block has run (lockstep twin: apply_one).
+    // A Remand line keeps its own resolution (no Grozoth list holds both).
+    const bool nullstone_countered = NoteNoncreatureCast(state, *def) && remand_def == nullptr;
     // The main-2 stager stamp (GameState::m2_stage_turn; a no-op unless a stages_cards cast in the
     // post-combat main of a deck whose provider restricts main 2). Lockstep twin: TurnSolver's
     // apply_one, at the same per-cast site.
@@ -8903,6 +8979,26 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
                                     ascension_copies, riders.ascension_copy_count);
     FlushNoncombatTriggersAtPriorityBoundary(state);
     if (SelfHasLostUnderModel(state)) { return; }
+    // NULLSTONE GARGOYLE counters the turn's first noncreature spell (see FirstNoncreatureCounterApplies): the spell
+    // leaves the stack for its owner's graveyard and never resolves. Its cast-time block above has run.
+    if (nullstone_countered)
+    {
+        for (auto sit = state.stack.end(); sit != state.stack.begin(); )
+        {
+            --sit;
+            if (sit->type == StackEntry::EntryType::Spell && !sit->is_copy && sit->source.m_number == cast_number)
+            {
+                Card countered = sit->source;
+                const int owner = sit->controller_index;
+                state.stack.erase(sit);
+                EnterCardOwnersGraveyard(state, owner, std::move(countered));
+                break;
+            }
+        }
+        if (m_logger) { m_logger->LogAbility(def->card.m_number, def->card.m_name, "countered by Nullstone Gargoyle"); }
+        if (g_play_event_sink)
+        { EmitPlayEvent(state.turn_number, "counter", def->card.m_name.str() + " is countered (first noncreature spell this turn)"); }
+    }
 
     // Push replicate token copies onto the stack so they enter the battlefield when
     // the stack resolves (EffectHandler will call EnterBattlefield for each).

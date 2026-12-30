@@ -16,6 +16,7 @@
 #include "deck/DeckLoader.h"
 
 #include <string>
+#include <limits>
 
 namespace
 {
@@ -246,6 +247,44 @@ TEST_CASE("Leaf kill-only NOM2: by DEFAULT a non-Cyclone deck on which no post-c
         CHECK(b.t_on.armed == 1);
         if (opp == 20) { CHECK(b.on == kMaxTurns + 1); CHECK(b.t_on.skipped > 0); }
         else           { CHECK(b.on == 6); }
+    }
+}
+
+// RESTRICTED MAIN 2 (MTG_LEAF_KILL_ONLY_RM2, Recursion I13): Recursion's only post-combat main is the USER's Krovikan
+// sacrifice main, opened when the pings are lethal (RecursionProvider::RestrictedSecondMainLive). The kill-only turn arms
+// there by default and still finds the main-2 kill; =0 restores the old gate (never armed on such a deck).
+GameState RecursionKrovikanBoard(int opp)
+{
+    GameState s = Fresh(opp);
+    s.m_provider = &SelectDecisionProvider(DeckLoader::LoadFromFile(
+        ResolveHeuristicDefaultsPath("decks/Recursion/Recursion.cod")));
+    s.uses_second_main = false;
+    Put(s, "Mountain", 50);
+    Put(s, "Krovikan Horror", 1, /*sick=*/true);   // no attack this turn: the kill can only be the main-2 ping
+    Put(s, "Squee, Goblin Nabob", 2, /*sick=*/true);
+    Hand(s, "Faithless Looting", 10);
+    return s;
+}
+
+TEST_CASE("Leaf kill-only RM2: a restricted-main-2 deck arms the scope by default and still finds the main-2 kill")
+{
+    EnsureCardsLoaded();
+    for (int opp : { 1, 20 })
+    {
+        CAPTURE(opp);
+        const GameState s = RecursionKrovikanBoard(opp);
+        const Both b = Run(s, /*cutoff=*/6, /*second_main=*/false);
+        CHECK(b.on == b.off);
+        CHECK(b.t_on.armed == 1);
+        if (opp == 1) { CHECK(b.on == 6); }
+        else          { CHECK(b.on == kMaxTurns + 1); }
+    }
+    {
+        ArmScope rm2(heurarm::LEAF_KILL_ONLY_RM2, 0);
+        const Both b = Run(RecursionKrovikanBoard(1), /*cutoff=*/6, /*second_main=*/false);
+        CHECK(b.on == b.off);
+        CHECK(b.on == 6);
+        CHECK(b.t_on.armed == 0);
     }
 }
 
@@ -541,3 +580,87 @@ TEST_CASE("Leaf kill-only VERIFY: inert -- the same answer, units and tallies as
     }
 }
 #endif
+
+// THE GRADED NO-WIN LINE (MTG_NOWIN_LINE, Grozoth G13/G14; heurarm NOWIN_LINE, default ON). A decision with no win in
+// the window used to return an EMPTY line, and the executor then paid a fresh SolveWithLookahead on the same position
+// (USER 2026-12-26: "I consider it a bug if we have to open main 2 just to reconsider options."). The search now ranks
+// its own no-win lines by the graded horizon leaf and returns the best one, with this turn's second main.
+TEST_CASE("No-win line: a no-win decision returns its graded line (main 1 + main 2); =0 returns the old empty line")
+{
+    EnsureCardsLoaded();
+    // NoKillBoard has no kill THIS turn, but at 20 life the depth-2 search from turn 6 reaches a turn-8 kill (both arms
+    // return win_turn 8; G16 found this case had never been run). 60 life: no kill inside the window at all.
+    GameState s = NoKillBoard();
+    s.players[1].life = 60;
+    auto run = [&](int arm)
+    {
+        ArmScope a(heurarm::NOWIN_LINE, arm);
+        TurnSolver::ClearPerGameCaches();
+        SearchBudget b(1LL << 40);
+        return TurnSolver::FullSearchLine(s, 2, kMaxTurns, /*second_main=*/true, nullptr, &b);
+    };
+    const TurnSolver::SearchLine on = run(1), off = run(0);
+    CHECK(off.win_turn > kMaxTurns);
+    CHECK(off.phases.empty());
+    CHECK(on.win_turn > kMaxTurns);
+    REQUIRE(on.phases.size() >= 2);
+    CHECK(on.phases[0].is_pre_combat);
+    CHECK_FALSE(on.phases[1].is_pre_combat);   // the executor commits this turn's main 2 too: no fallback there
+    CHECK(on.nowin_tb != (std::numeric_limits<long long>::max)());
+}
+
+TEST_CASE("No-win line: the memos never change the decision (a warm game cache returns the same graded line)")
+{
+    EnsureCardsLoaded();
+    GameState s = NoKillBoard();
+    s.players[1].life = 60;   // a genuine no-win window (see the case above)
+    ArmScope a(heurarm::NOWIN_LINE, 1);
+    TurnSolver::ClearPerGameCaches();
+    SearchBudget b1(1LL << 40);
+    const TurnSolver::SearchLine cold = TurnSolver::FullSearchLine(s, 2, kMaxTurns, true, nullptr, &b1);
+    SearchBudget b2(1LL << 40);   // same game: the game-persistent memos now hold this position's refutations
+    const TurnSolver::SearchLine warm = TurnSolver::FullSearchLine(s, 2, kMaxTurns, true, nullptr, &b2);
+    CHECK(cold.nowin_tb == warm.nowin_tb);
+    // THE DECISION is what the executor commits from a no-win (unverified) line: this turn's main 1 plus any immediate
+    // main 2 (AIEngine keeps phases up to the next pre-combat). Later turns' phases are discarded there, and a memo
+    // stores a no-win's refutation without its phases (NowinStoreLine), so a warm hit below the root legitimately
+    // returns a shorter TAIL (G16: cold 4 phases, warm 2 at 60 life). Compare the committed prefix.
+    auto committed = [](const TurnSolver::SearchLine& l)
+    {
+        std::size_t keep = l.phases.empty() ? 0 : 1;
+        while (keep < l.phases.size() && !l.phases[keep].is_pre_combat) { ++keep; }
+        return keep;
+    };
+    REQUIRE(committed(cold) >= 2);
+    REQUIRE(committed(cold) == committed(warm));
+    for (std::size_t i = 0; i < committed(cold); ++i)
+    {
+        CHECK(cold.phases[i].is_pre_combat == warm.phases[i].is_pre_combat);
+        REQUIRE(cold.phases[i].plan.actions.size() == warm.phases[i].plan.actions.size());
+        for (std::size_t k = 0; k < cold.phases[i].plan.actions.size(); ++k)
+        { CHECK(cold.phases[i].plan.actions[k].card_name == warm.phases[i].plan.actions[k].card_name); }
+    }
+}
+
+TEST_CASE("No-win line: win selection is untouched (a reachable kill returns the same line with the arm on or off)")
+{
+    EnsureCardsLoaded();
+    GameState s = NoKillBoard();
+    s.players[1].life = 7;
+    auto run = [&](int arm)
+    {
+        ArmScope a(heurarm::NOWIN_LINE, arm);
+        TurnSolver::ClearPerGameCaches();
+        SearchBudget b(1LL << 40);
+        return TurnSolver::FullSearchLine(s, 3, kMaxTurns, true, nullptr, &b);
+    };
+    const TurnSolver::SearchLine on = run(1), off = run(0);
+    CHECK(on.win_turn <= kMaxTurns);
+    CHECK(on.win_turn == off.win_turn);
+    REQUIRE(on.phases.size() == off.phases.size());
+    for (std::size_t i = 0; i < on.phases.size(); ++i)
+    {
+        CHECK(on.phases[i].is_pre_combat == off.phases[i].is_pre_combat);
+        CHECK(on.phases[i].plan.actions.size() == off.phases[i].plan.actions.size());
+    }
+}

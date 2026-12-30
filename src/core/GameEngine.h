@@ -20,6 +20,8 @@ struct UpkeepLandSearchChoice
 // this to the trial's id right before a bottom trial's playout; PlayOutFrom takes it (resetting it
 // to 0, so a rollout NESTED in the trial is not traced) and prints the trial's per-turn work units.
 inline thread_local long long t_bottom_trial_trace = 0;
+// Set while a mulligan BOTTOM TRIAL plays out (AIEngine), read by diagnostics only (MTG_FLICKER_EXEC_LOG).
+inline thread_local bool t_in_bottom_trial = false;
 
 class GameEngine
 {
@@ -117,6 +119,8 @@ public:
     // Focused lockstep hook: run the real phase primitives through the next
     // first-main trigger, stopping before the AI chooses a spell to cast.
     bool AdvanceToFirstMainForTest(GameState& state);
+    // The beginning of the end step alone (EndStepBody): the fixed resolver, or the human one when a person plays.
+    void EndStepForTest(GameState& state) { EndStepBody(state); }
 
     // The same current-engine SBA checkpoint used after resolution, without
     // resolving any stack object. Native casting uses it before priority returns.
@@ -145,6 +149,7 @@ private:
     // Returns true if one of them won the game.
     bool RunQueuedExtraCombats(GameState& state, bool after_second_main = false);
     void EndStep(GameState& state);
+    void EndStepBody(GameState& state);   // EndStep = this, plus the saved log's log-only END phase (Flicker 12c)
     void CleanupStep(GameState& state);
 
     void ResolveStack(GameState& state, std::size_t floor = 0, bool single_object = false, bool priority_window = false);
