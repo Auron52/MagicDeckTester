@@ -1,6 +1,7 @@
 # Buyback: complete current-list action order for review
 
-**Status:** draft for USER review; not implemented or validated. The current
+**Status (2026-12-30):** The USER approved this complete order; a deck-only
+default-OFF implementation is staged, and paired validation remains. The current
 60-card list has ten distinct nonland names. This table orders selected
 actions within a turn; it does not require casting a card merely because
 the card is payable. The provider's existing search of buyback, convoke,
@@ -31,8 +32,8 @@ current list can be reviewed.
 The USER's correction limits spell-position switching within the preferred
 order to Exploration and Utopia Sprawl. Birds follows both. A draw
 breakpoint still makes newly drawn actions available for a new plan.
-Review the remaining positions, especially Memory Crystal / Semblance
-Anvil and Sprout Swarm / Whispers. After review, stage a
+The approved positions include Memory Crystal before Semblance Anvil and
+Sprout Swarm before Whispers. Stage a
 Buyback-only default-OFF order, pin payable and draw-breakpoint cases,
 and measure paired standard and 2HG play with exact slower-game replays.
 
