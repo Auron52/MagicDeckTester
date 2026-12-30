@@ -8,6 +8,13 @@
    "id": "839667a3a15d:wip/reviewed-burn-crossmain-20261230",
    "joined": "2026-12-30T03:08:26Z",
    "note": ""
+  },
+  {
+   "branch": "codex-final-landing-20261230",
+   "host": "8854e545ddab",
+   "id": "8854e545ddab:codex-final-landing-20261230",
+   "joined": "2026-12-30T03:28:39Z",
+   "note": "Recursion Flicker Last Stand Grozoth final integration and viewer landing"
   }
  ]
 }
