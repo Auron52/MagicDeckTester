@@ -3868,6 +3868,7 @@ public:
     // Exact representation oracle: full order, fold base/deviation positions, per-entry heap price,
     // and concatenation of two independent lazy preparation lists against their eager forms.
     static bool LazyTutorRunStorageMatchesForTest(int variant);
+    static bool LegendKeepStorageMatchesForTest(int variant);
     static bool LazyPreparedActionStorageMatchesForTest(int variant);
     static bool LazyLandSearchActionStorageMatchesForTest(int variant);
     // Synthetic mixed scalar dig/put-back view; streams slots and checks fold identity without a full Plan list.

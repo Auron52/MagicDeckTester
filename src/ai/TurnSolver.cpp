@@ -118362,6 +118362,89 @@ static bool WildPairPlanMayChoose(const GameState& state, int me, const TurnSolv
     return false;
 }
 
+// Preserve the eager legend axis's full list and copy construction, while
+// appending its families directly into their final slots. The former extra
+// vector overlapped a second allocation for all at the final range insert.
+static void AppendRepeatedLegendKeepVariants(std::vector<TurnSolver::Plan>& all)
+{
+    const std::size_t lk_n = all.size();
+    std::vector<std::size_t> offsets;
+    offsets.reserve(lk_n + 1);
+    std::vector<InternedName> names;
+    std::size_t extra = 0;
+    for (std::size_t pi = 0; pi < lk_n; ++pi)
+    {
+        offsets.push_back(names.size());
+        const auto& acts = all[pi].actions;
+        for (std::size_t i = 0; i < acts.size(); ++i)
+        {
+            const Action& a = acts[i];
+            if (a.kind != Action::Kind::CastFromHand || a.legend_keep != 0 || a.face_down != 0) { continue; }
+            if (std::find(names.begin() + static_cast<std::ptrdiff_t>(offsets.back()), names.end(), a.card_name)
+                != names.end()) { continue; }
+            bool again = false;
+            for (std::size_t j = i + 1; j < acts.size() && !again; ++j)
+            {
+                const Action& b = acts[j];
+                again = b.kind == Action::Kind::CastFromHand && b.legend_keep == 0 && b.face_down == 0
+                     && b.card_name == a.card_name;
+            }
+            if (!again) { continue; }
+            const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+            if (d == nullptr || !d->card.HasSupertype(Supertype::Legendary) || !d->card.IsPermanentCard())
+            { continue; }
+            names.push_back(a.card_name);
+        }
+        std::size_t family = 1;
+        for (std::size_t i = offsets.back(); i < names.size(); ++i)
+        {
+            if (family > all.max_size() / 2) { throw std::length_error("legend keep family size"); }
+            family *= 2;
+        }
+        if (family - 1 > all.max_size() - lk_n - extra) { throw std::length_error("legend keep list size"); }
+        extra += family - 1;
+    }
+    offsets.push_back(names.size());
+    if (extra == 0) { return; }
+    // Ask this STL for the old range-insert capacity, using tiny scalar slots.
+    // reserve(size+extra) or ordinary push growth would change cache prices.
+    std::size_t final_capacity;
+    {
+        std::vector<unsigned char> probe;
+        probe.reserve(all.capacity());
+        probe.resize(lk_n);
+        const std::vector<unsigned char> incoming(extra);
+        probe.insert(probe.end(), incoming.begin(), incoming.end());
+        final_capacity = std::min(probe.capacity(), all.max_size());
+    }
+    all.reserve(final_capacity);
+    for (std::size_t pi = 0; pi < lk_n; ++pi)
+    {
+        const std::size_t fam0 = all.size();
+        for (std::size_t ni = offsets[pi]; ni < offsets[pi + 1]; ++ni)
+        {
+            const InternedName n = names[ni];
+            const std::size_t fam_end = all.size();
+            for (std::size_t f = 0; f <= fam_end - fam0; ++f)
+            {
+                TurnSolver::Plan& member = all[f == 0 ? pi : fam0 + f - 1];
+                for (Action& a : member.actions)
+                {
+                    if (a.kind == Action::Kind::CastFromHand && a.legend_keep == 0 && a.face_down == 0 && a.card_name == n)
+                    { a.legend_keep = 1; }
+                }
+                TurnSolver::Plan v = member;
+                for (Action& a : v.actions)
+                {
+                    if (a.kind == Action::Kind::CastFromHand && a.legend_keep == 1 && a.card_name == n)
+                    { a.legend_keep = 2; }
+                }
+                all.push_back(std::move(v));
+            }
+        }
+    }
+}
+
 static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                                   std::vector<TurnSolver::Plan>& all, bool idle_pass = false,
                                   PbLazyLayout* pb_lazy = nullptr)
@@ -118879,60 +118962,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
     // human play); a plan with no repeated legendary cast is untouched (one name walk per cast).
     if (!HumanPlayActive() && g_searched_play && (g_search_candidate_enum || g_condemn_root_turn < 0))
     {
-        const std::size_t lk_n = all.size();
-        std::vector<TurnSolver::Plan> lk_extra;
-        for (std::size_t pi = 0; pi < lk_n; ++pi)
-        {
-            std::vector<InternedName> names;   // legendary names cast 2+ times with no rider
-            {
-                const std::vector<Action>& acts = all[pi].actions;
-                for (std::size_t i = 0; i < acts.size(); ++i)
-                {
-                    const Action& a = acts[i];
-                    if (a.kind != Action::Kind::CastFromHand || a.legend_keep != 0 || a.face_down != 0) { continue; }
-                    bool seen = false;
-                    for (const InternedName& n : names) { if (n == a.card_name) { seen = true; break; } }
-                    if (seen) { continue; }
-                    bool again = false;
-                    for (std::size_t j = i + 1; j < acts.size() && !again; ++j)
-                    {
-                        const Action& b = acts[j];
-                        again = b.kind == Action::Kind::CastFromHand && b.legend_keep == 0 && b.face_down == 0
-                             && b.card_name == a.card_name;
-                    }
-                    if (!again) { continue; }
-                    const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
-                    if (d == nullptr || !d->card.HasSupertype(Supertype::Legendary) || !d->card.IsPermanentCard())
-                    { continue; }
-                    names.push_back(a.card_name);
-                }
-            }
-            if (names.empty()) { continue; }
-            const long fam0 = static_cast<long>(lk_extra.size());
-            for (const InternedName& n : names)
-            {
-                // The family so far: the base plan (f == -1) and the clones already made for earlier names.
-                const long fam_end = static_cast<long>(lk_extra.size());
-                for (long f = -1; f < fam_end - fam0; ++f)
-                {
-                    TurnSolver::Plan& member = f < 0 ? all[pi] : lk_extra[static_cast<std::size_t>(fam0 + f)];
-                    for (Action& a : member.actions)
-                    {
-                        if (a.kind == Action::Kind::CastFromHand && a.legend_keep == 0 && a.face_down == 0
-                            && a.card_name == n) { a.legend_keep = 1; }
-                    }
-                    TurnSolver::Plan v = member;
-                    for (Action& a : v.actions)
-                    {
-                        if (a.kind == Action::Kind::CastFromHand && a.legend_keep == 1 && a.card_name == n)
-                        { a.legend_keep = 2; }
-                    }
-                    lk_extra.push_back(std::move(v));
-                }
-            }
-        }
-        if (!lk_extra.empty())
-        { all.insert(all.end(), std::make_move_iterator(lk_extra.begin()), std::make_move_iterator(lk_extra.end())); }
+        AppendRepeatedLegendKeepVariants(all);
     }
     const std::size_t n_before_axes = all.size();
     static const bool s_axes_mem_trace = EnvOn("MTG_AXES_MEM_TRACE");
@@ -135290,6 +135320,129 @@ bool TurnSolver::LazyLandSearchActionStorageMatchesForTest(int variant)
     s_prep_test_landsearch_compact = false;
     return ok;
 }
+bool TurnSolver::LegendKeepStorageMatchesForTest(int variant)
+{
+    std::array<CardDefinition, 4> defs;
+    const char* names[] = {"Storage legend A", "Storage legend B", "Storage legend C", "Storage ordinary"};
+    for (std::size_t i = 0; i < defs.size(); ++i)
+    {
+        defs[i].card.m_name = names[i];
+        defs[i].card.AddType(CardType::Creature);
+        if (i < 3) { defs[i].card.AddSupertype(Supertype::Legendary); }
+    }
+    const auto fixture = [&]
+    {
+        std::vector<Plan> v;
+        v.reserve(7 + static_cast<std::size_t>(variant / 8) * 5);
+        for (int pi = 0; pi < 7; ++pi)
+        {
+            Plan p; p.value = pi; p.dig_group = pi + 1;
+            p.land_to_play = "A deliberately long physical land name";
+            if (variant & 1) { p.land_to_play.reserve(111); }
+            p.actions.reserve(17);
+            const int repeated = (pi + variant) % 4;
+            for (int name = 0; name < repeated; ++name)
+            {
+                for (int copy = 0; copy < 2; ++copy)
+                {
+                    Action a; a.card_name = names[name]; a.def = &defs[static_cast<std::size_t>(name)];
+                    a.hand_index = name * 2 + copy;
+                    if (variant & 2)
+                    {
+                        a.trick_hand_target = "A deliberately long target name"; a.trick_hand_target.reserve(83);
+                        a.breakpoint_casts.reserve(7); a.breakpoint_casts.resize(1);
+                    }
+                    if ((variant & 4) && pi == 1 && copy == 0) { a.legend_keep = (variant & 8) ? 1 : 2; }
+                    if ((variant & 4) && pi == 3 && copy == 0) { a.face_down = (variant & 8) ? 2 : 1; }
+                    if ((variant & 4) && pi == 5 && copy == 0) { a.kind = Action::Kind::CastFromGraveyard; }
+                    p.actions.push_back(std::move(a));
+                }
+                // Retain two eligible copies beside a face-down, pre-stamped or
+                // non-hand sibling, so the axis must still expand that name.
+                if ((variant & 4) && (pi == 1 || pi == 3 || pi == 5))
+                {
+                    Action a; a.card_name = names[name]; a.def = &defs[static_cast<std::size_t>(name)];
+                    a.hand_index = 90 + name; p.actions.push_back(std::move(a));
+                }
+            }
+            // Duplicated nonlegendary names must not acquire a family.
+            Action ordinary; ordinary.def = &defs[3]; ordinary.card_name = names[3];
+            p.actions.push_back(ordinary); p.actions.push_back(ordinary);
+            v.push_back(std::move(p));
+        }
+        return v;
+    };
+    auto actual = fixture();
+    auto expected = fixture();
+    const auto eager = [](std::vector<Plan>& all)
+    {
+        const std::size_t lk_n = all.size();
+        std::vector<TurnSolver::Plan> lk_extra;
+        for (std::size_t pi = 0; pi < lk_n; ++pi)
+        {
+            std::vector<InternedName> names;   // legendary names cast 2+ times with no rider
+            {
+                const std::vector<Action>& acts = all[pi].actions;
+                for (std::size_t i = 0; i < acts.size(); ++i)
+                {
+                    const Action& a = acts[i];
+                    if (a.kind != Action::Kind::CastFromHand || a.legend_keep != 0 || a.face_down != 0) { continue; }
+                    bool seen = false;
+                    for (const InternedName& n : names) { if (n == a.card_name) { seen = true; break; } }
+                    if (seen) { continue; }
+                    bool again = false;
+                    for (std::size_t j = i + 1; j < acts.size() && !again; ++j)
+                    {
+                        const Action& b = acts[j];
+                        again = b.kind == Action::Kind::CastFromHand && b.legend_keep == 0 && b.face_down == 0
+                             && b.card_name == a.card_name;
+                    }
+                    if (!again) { continue; }
+                    const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+                    if (d == nullptr || !d->card.HasSupertype(Supertype::Legendary) || !d->card.IsPermanentCard())
+                    { continue; }
+                    names.push_back(a.card_name);
+                }
+            }
+            if (names.empty()) { continue; }
+            const long fam0 = static_cast<long>(lk_extra.size());
+            for (const InternedName& n : names)
+            {
+                // The family so far: the base plan (f == -1) and the clones already made for earlier names.
+                const long fam_end = static_cast<long>(lk_extra.size());
+                for (long f = -1; f < fam_end - fam0; ++f)
+                {
+                    TurnSolver::Plan& member = f < 0 ? all[pi] : lk_extra[static_cast<std::size_t>(fam0 + f)];
+                    for (Action& a : member.actions)
+                    {
+                        if (a.kind == Action::Kind::CastFromHand && a.legend_keep == 0 && a.face_down == 0
+                            && a.card_name == n) { a.legend_keep = 1; }
+                    }
+                    TurnSolver::Plan v = member;
+                    for (Action& a : v.actions)
+                    {
+                        if (a.kind == Action::Kind::CastFromHand && a.legend_keep == 1 && a.card_name == n)
+                        { a.legend_keep = 2; }
+                    }
+                    lk_extra.push_back(std::move(v));
+                }
+            }
+        }
+        if (!lk_extra.empty())
+        { all.insert(all.end(), std::make_move_iterator(lk_extra.begin()), std::make_move_iterator(lk_extra.end())); }
+    };
+    eager(expected);
+    AppendRepeatedLegendKeepVariants(actual);
+    if (actual != expected || actual.capacity() != expected.capacity()) { return false; }
+    for (std::size_t i = 0; i < actual.size(); ++i)
+    {
+        if (!PbSamePlanCapacities(actual[i], expected[i])
+            || ApproxPlanBytes(actual[i]) != ApproxPlanBytes(expected[i])
+            || PortablePlanBytes(actual[i]) != PortablePlanBytes(expected[i])) { return false; }
+    }
+    return true;
+}
+
 bool TurnSolver::LazyPreparedActionStorageMatchesForTest(int variant)
 {
 #define PREP_ACTION_CHECK(x) do { if (!(x)) { std::fprintf(stderr, "[prepared-action-test] variant=%d line=%d\n", variant, __LINE__); return false; } } while (false)
