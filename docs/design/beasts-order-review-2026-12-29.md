@@ -53,13 +53,14 @@ with 88 changed digests. Work units fell from 23,387,564 to 23,305,106
 in standard and 18,726,409 to 18,689,951 in 2HG. The two slower seeds
 are standard game 993 (turn 4 → 5) and 2HG game 487 (turn 5 → 6).
 
-Exact logs show the first difference in each slower seed at the turn-one
-land and Aura choice. The previous arm plays Forest → Wild Growth;
-the reviewed arm plays Wooded Foothills → Utopia Sprawl, shuffling the
-library and changing subsequent draws. The former cast sequence already
-follows the reviewed Wild Growth → Utopia Sprawl preference, so these
-losses are search/land-selection divergences, not evidence that the
-specified order of the same selected casts is wrong. Standard game 993
+Exact logs show the first difference in each slower seed at turn one.
+In standard game 993, both arms cast Utopia Sprawl, but the previous arm
+plays Forest and the reviewed arm plays Wooded Foothills, which shuffles
+the library and changes subsequent draws. In 2HG game 487, the previous
+arm plays Forest → Wild Growth while the reviewed arm plays Wooded
+Foothills → Utopia Sprawl. These are land-selection and selected-cast
+divergences, not evidence that another order of the same selected casts
+beats the reviewed sequence. Standard game 993
 still loses a turn at depth eight with no time budget. The 2HG
 unbudgeted old arm finished at turn five in 75 seconds of CPU; the
 reviewed arm was stopped after more than five minutes without a result.

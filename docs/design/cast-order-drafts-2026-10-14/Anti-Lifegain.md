@@ -15,7 +15,11 @@ source, a 1,000-standard / 500-2HG paired run moved no win turn; 7
 standard and 4 2HG play digests changed, confirming that the arm was
 exercised. Standard work units were 3,652,952 before versus 3,652,885
 reviewed; 2HG units were 2,037,989 versus 2,040,153. The focused
-reviewed-order test passed 16 assertions on the source branch. Artifacts:
+reviewed-order test passed 16 assertions on the source branch. The full
+334-job smoke gate changed the play digests in Anti-Lifegain's depth-0
+and depth-5 rows, with every win turn unchanged (three searched games
+changed play at the same turn). Its ground truth was accepted after the
+per-game audit. Artifacts:
 `/workspaces/MagicDeckTester/build/scratch/anti-reviewed-integration-20261230/`.
 
 Provider `AntiLifegainProvider`. Report: `build/scratch/castorder/reports/Anti-Lifegain.txt`.

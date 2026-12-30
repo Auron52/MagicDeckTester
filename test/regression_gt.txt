@@ -1,4 +1,4 @@
-# Regression ground truth -- commit cd6baf67e  date 2026-12-30
+# Regression ground truth -- commit 02dd61204  date 2026-12-30
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
@@ -8,10 +8,7 @@
 # accepted-with-regressions (overnight, 2026-12-15): CMC Burn K17 user bucket merges: all 25 cases improve; all 14325 physical games replayed, 6968 mull-count + 4212 bottom + 212 order-only changes, 0 unexplained; 581 searched slowdowns all changed starting hands (483 mull-count, 98 bottom). KEEP -0.207750t and confound3 BOTTOM -0.181750t pass. Regression/overnight measured source c9aec00fb0c0af967049a904d9ab6256edc08f6b; current 25e8bfb96a4b328d3ea800ba13ae843796f99181 smoke reproduces all 1175 CMC turns/digests exactly; later Buyback/Anvil/Scepter/Ascension/suspend changes not remeasured in preserved deeper tiers. See docs/design/cmc-burn-mulligan-adoption-20261215-codex.md and physical-parity-reviewed.json.
 # accepted-with-regressions (overnight, 2026-12-15): CMC Burn canonical leafless d6/b20/single/relaxed-alpha play policy: all 25 current-source cases/14325 physical games reviewed; 21 searched slower games all recover at4x/16x, net +15 turns (d0 0/10000, d3 +10/1725, solo play +4/2100, 2HG +1/500). All214 changed games exact proper old/no-sidecar and new paired traces, same openings/mulligans. Smoke units .690x (solo play .561x, 2HG .582x, d3 1.150x); documented cost/quality trade retained. Learned model DISABLED; no trust depth. All25cases now measured on source25e8bfb96a4b328d3ea800ba13ae843796f99181, superseding the previous CMC deeper-tier source limit. See docs/design/cmc-burn-valueleaf-adoption-20261215-codex.md.
 # accepted-with-regressions (regression, 2026-12-29): Niv 2HG gi64 T6->T7 at play settings under odometer supply; recovers T6 at depth 8 budget 0 with identical off/on digest
-# accepted-with-regressions (smoke, 2026-12-30): White Knights smoke d0 gi39 T4 to T5 under USER-approved conditional Silverblade rank; gi617 T6 to T5 offsets it, and gi39 recovers T4 at depth 8 unlimited. No searched slower games.
-# accepted-with-regressions (smoke, 2026-12-30): Reviewed Crop order: d0 18 faster/13 slower, net 9 turns saved; searched depths no win-turn moves; paired standard and 2HG each net 1 turn saved, exact slower ties.
 # accepted-with-regressions (regression, 2026-12-30): Filtered reviewed-order/Galadriel accept: 405 changed non-Galadriel games each reproduce prior GT win turn and digest with its deck order flag off; Creature Giving s2002 gi116 and s3003 gi58 are T4->T5 at shipped budget but both arms T4 at depth 8 unlimited; searched audit 5 faster and 2 slower, Galadriel searched unchanged. Prior Niv 2HG gi64 acknowledgement remains carried.
-# accepted-with-regressions (smoke, 2026-12-30): Fungus reviewed order: smoke d0 one faster, two slower (net +1); 10k-pair d0 matrix net -14, d3/d5 smoke tied; accepted under play-depth priority
 # Key: <deck>_<mode>_d<depth>_s<seed> = <avg>[/<play_digest>]   (avg = mean turn-to-win, unwon = max_turns+1)
 # Modes: smoke (<15m), regression (<45m), overnight (full sweep; host-dependent); seeds disjoint.
 
@@ -149,9 +146,9 @@ whiteknights_smoke_d5_s1001=4.1323/d0a6bf574a0266e6
 kithkin_smoke_d0_s1001=4.9650/7115149674b82c97
 kithkin_smoke_d3_s1001=4.4933/063750a2df67a423
 kithkin_smoke_d5_s1001=4.4831/35f8653c41da255e
-antilife_smoke_d0_s1001=4.8780/82443e0f64428406
+antilife_smoke_d0_s1001=4.8780/a4f2908fbfeb06f6
 antilife_smoke_d3_s1001=4.0400/f0f9f70ef8751c40
-antilife_smoke_d5_s1001=4.2092/c61189e050851e09
+antilife_smoke_d5_s1001=4.2092/63b65a9798f88b6b
 hinata_smoke_d0_s1001=6.7680/bead416d6b0b4d57
 hinata_smoke_d3_s1001=5.4200/70aa4db804c34fab
 hinata_smoke_d5_s1001=5.3600/7b4622175dd8560b
@@ -264,9 +261,9 @@ pd2hg_smoke_d5_s1001=5.5600/23ab6336b9c4b378
 fluctuator_smoke_d0_s1001=5.0330/2fadea86a15925c8
 fluctuator_smoke_d3_s1001=3.4600/161d5e1b9bc0567c
 fluctuator_smoke_d5_s1001=3.5257/13e713ff0ea41243
-giants_smoke_d0_s1001=6.0150/4dfc06b435ed4e82
-giants_smoke_d3_s1001=5.8600/a9eb5a36242f2fec
-giants_smoke_d5_s1001=5.7533/4800e96dd4c9e1c5
+giants_smoke_d0_s1001=6.0150/db9e61428b65d44f
+giants_smoke_d3_s1001=5.8600/8215270e7af18cb8
+giants_smoke_d5_s1001=5.7533/0f2570e12d815197
 pirates_smoke_d0_s1001=4.7160/3222dafd461e94f4
 pirates_smoke_d3_s1001=4.3200/a75e6ba857c313f9
 pirates_smoke_d5_s1001=4.3486/74778faf52eef53a

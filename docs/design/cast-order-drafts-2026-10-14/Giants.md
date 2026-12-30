@@ -1,4 +1,4 @@
-# Giants: cast-order draft (agent proposal, 2026-10-14; for USER review)
+# Giants: reviewed cast order
 
 ## User review, 2026-12-30
 
@@ -14,6 +14,10 @@ contrary line appeared in this gate. Artifacts are in
 `/workspaces/MagicDeckTester/build/scratch/reviewed-giants-beasts-gods-20261230/`.
 The validated order is enabled by default through `MTG_GIANTS_FULL_ORDER`;
 `=0` restores the previous generic cast ranks.
+The full 334-job smoke gate changed Giants' depth-0, depth-3 and
+depth-5 play digests, with every win turn unchanged (15 searched games
+changed play at the same turn). Its ground truth was accepted after the
+per-game audit.
 
 ## 1. Archived 2026-10-14 status: **(D) generic tiers only**
 
