@@ -141,4 +141,16 @@ pair in the approved cast list:
 
 The land-choice divergences can change later draws by shuffling. These
 rows identify the first observed choices, not a proof that those choices
-alone cause the slower win. The paired 320 ms check is still in progress.
+alone cause the slower win.
+
+At 320 ms (16× shipped budget), six of the seven remaining cases completed
+in both arms. Four recovered: standard 41 (turn eight), 963 (turn eight),
+986 (turn five), and 2HG 21 (turn seven). Standard 176 stayed turn seven
+control versus turn eight order; 2HG 202 stayed turn eight control versus
+turn nine order. The seventh case, 2HG 296, did not complete in either arm
+after fifteen minutes per arm and was stopped. It has no paired 320 ms
+verdict. The manifests and partial outcomes are in
+`build/scratch/approved-orders-20261230/buyback-held-slower-b320-{off,on}.*`.
+This is bounded-budget evidence, not an exact/unlimited proof. The two
+persistent cases have 320 ms turn traces queued for cause analysis. The
+reviewed order remains default OFF: its slower-game gate is not met.
