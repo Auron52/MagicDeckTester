@@ -699,11 +699,15 @@ bool duelspeed::CombatPricedOn()
 }
 long long duelspeed::CombatPriceNs(int kind)
 {
-    // value-carrying (ns per event). Defaults: a first estimate, refit from [duel-dcost]'s cw_* counts (docs/design/duel-speed.md).
+    // value-carrying (ns per event). Defaults: the 2026-12-31 refit (build/scratch/duel-speed4 fit2.py / joint.py: NNLS of
+    // the deciding thread's CPU minus its goldfish priced work on [duel-dcost]'s cw_* counts, 81 decisions of EE / Cyclone /
+    // Stompy / Merfolk / MBurn over panels E1+E2+R, E's CPU divided by its fitted box-load factor 1.40 so the prices are in
+    // the goldfish currency's terms: la 245k, staged 3.1k, decl 9.8k; R^2 0.94, own/pred 1.06). Refit after any change to
+    // the block search's per-event cost (the static-stat memo of wip/duel-memo makes each event cheaper).
     static const long long v[duelcost::kCwKinds] = {
-        EnvInt("MTG_DUEL_COMBAT_PRICE_LA_NS", 200000),
-        EnvInt("MTG_DUEL_COMBAT_PRICE_STAGED_NS", 20000),
-        EnvInt("MTG_DUEL_COMBAT_PRICE_DECL_NS", 20000),
+        EnvInt("MTG_DUEL_COMBAT_PRICE_LA_NS", 245000),
+        EnvInt("MTG_DUEL_COMBAT_PRICE_STAGED_NS", 3100),
+        EnvInt("MTG_DUEL_COMBAT_PRICE_DECL_NS", 9800),
     };
     return (kind >= 0 && kind < duelcost::kCwKinds) ? std::max(0LL, v[kind]) : 0;
 }
