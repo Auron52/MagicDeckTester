@@ -93,7 +93,10 @@ GameState ActiveTurn(int opp_islands, int opp_life)
     s.players[0].life     = gamesetup::StartingLife();
     s.players[1].life     = opp_life;
     for (int k = 0; k < 4; ++k) { ChPut(s, "Plains", 10 + k, 0); }
-    for (int k = 0; k < opp_islands; ++k) { ChPut(s, "Island", 300 + k, 1); }
+    // The responder's Islands are PROJECTIONS in the active side's state (kDuelProjectionBase + its own number), as the
+    // duel channel builds them: opresp::Unusable reads a land whose projection is missing as unusable (int13j fix: the
+    // test used the raw numbers, so both Islands read unusable and Remand was never payable).
+    for (int k = 0; k < opp_islands; ++k) { ChPut(s, "Island", GameState::kDuelProjectionBase + 300 + k, 1); }
     for (int k = 0; k < 6; ++k) { s.players[0].library.push_back(ChCard("Plains", 900 + k)); }
     for (int k = 0; k < 6; ++k) { s.players[1].library.push_back(ChCard("Island", 100900 + k)); }
     return s;
@@ -102,7 +105,8 @@ GameState ActiveTurn(int opp_islands, int opp_life)
 GameState OwnState(int islands, const std::vector<std::string>& hand)
 {
     GameState s;
-    s.active_player_index = 1;   // the other side's turn
+    s.active_player_index = 0;   // a side's OWN state keeps itself active (player 0) on the other side's turn, as the duel
+                                 // channel's y_st does (int13j fix: 1 here made AvailableManaPool read no mana, so Remand was never payable)
     s.turn_number         = 4;
     s.phase               = Phase::PreCombatMain;
     s.step                = Step::MainPhase;
