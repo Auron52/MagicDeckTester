@@ -5344,6 +5344,8 @@ static void FillForecast(Forecast& fc, const SideConfig* ycp, const AIEngine& ya
             // and open list. Computed whatever the lever says (the reading side's thread decides whether to use it).
             ra->add_blind = ycp->deck != nullptr
                          && FcAddBlindPremise(st0, &ycp->deck->mainboard, &ycp->deck->sideboard);
+            // S10FIX MERFOLK item 2 (DuelChannel.h FcAddCounted): the creature subtypes its open list counts on both sides.
+            if (ycp->deck != nullptr) { ra->add_counted = FcAddCountedSubtypes(&ycp->deck->mainboard, &ycp->deck->sideboard); }
             // FCOST R1: the metered maker (ForecastRemovalAlt::make_u): the game's units travel with its entry.
             ra->make_u = [ycfg, yai, base_st, turns, seed, abandon_units, gi, lazy_cpu_us, sample]
                          (const std::vector<ForecastRemoval>& removed, long long* units)

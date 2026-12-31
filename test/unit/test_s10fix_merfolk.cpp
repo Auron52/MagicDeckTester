@@ -259,3 +259,93 @@ TEST_CASE("S10FIX MERFOLK item 1: a tax the forecast side paid in the replay -- 
     CHECK(duel::t_lookahead.react_replayed == 0);
     CHECK(FindS10m(a, kCyc) >= 0);   // it resolved
 }
+
+// ---- item 2 (S10__Stompy__Merfolk__01 seq 20): a creature of ours the forecast side COUNTS is an addition ----------------
+namespace
+{
+std::unique_ptr<duel::Forecast> CountedFixture(std::shared_ptr<duel::ForecastRemovalAlt>& ra,
+                                               std::vector<std::vector<duel::ForecastRemoval>>& calls)
+{
+    auto fc = std::make_unique<duel::Forecast>();
+    fc->base_turn = 3;
+    duel::ForecastTurn ft;
+    fc->turns = { ft, ft, ft };
+    fc->start_ours_on = true;
+    ra = std::make_shared<duel::ForecastRemovalAlt>();
+    std::vector<std::vector<duel::ForecastRemoval>>* sink = &calls;
+    ra->make = [sink](const std::vector<duel::ForecastRemoval>& removed)
+    {
+        sink->push_back(removed);
+        duel::ForecastTurn t;
+        t.burn = 7;   // marks "the counterfactual was read"
+        return std::vector<duel::ForecastTurn>{ t, t, t };
+    };
+    fc->removal = ra;
+    return fc;
+}
+}  // namespace
+
+TEST_CASE("S10FIX MERFOLK item 2: the subtypes a list counts on both sides, and which additions they cover")
+{
+    LoadCardsS10m();
+    CHECK(duel::FcAddCountedOn());   // DEFAULT ON (the test environment sets no MTG_DUEL_FC_ADD_COUNTED)
+    const std::vector<Card> stompy = { CardS10m("Priest of Titania", 1), CardS10m("Fyndhorn Elves", 2),
+                                       CardS10m("Priest of Titania", 3), CardS10m("Forest", 4) };
+    CHECK(duel::FcAddCountedSubtypes(&stompy, nullptr) == std::vector<std::string>{ "Elf" });
+    const std::vector<Card> burn = { CardS10m("Lightning Bolt", 1), CardS10m("Mountain", 2) };
+    CHECK(duel::FcAddCountedSubtypes(&burn, nullptr).empty());
+    CHECK(duel::FcAddCountedSubtypes(nullptr, nullptr).empty());
+
+    GameState s;
+    PermS10m(s, "Fyndhorn Elves", 5);
+    PermS10m(s, "Tide Shaper", 6);
+    const std::vector<std::string> elf = { "Elf" };
+    CHECK(duel::FcAddCounted(s.battlefield[0], elf));
+    CHECK_FALSE(duel::FcAddCounted(s.battlefield[1], elf));        // not an Elf
+    CHECK_FALSE(duel::FcAddCounted(s.battlefield[0], {}));         // the list counts nothing
+    Permanent tok = s.battlefield[0];
+    tok.is_token = true;
+    CHECK_FALSE(duel::FcAddCounted(tok, elf));
+    Permanent theirs = s.battlefield[0];
+    theirs.controller_index = 1;
+    CHECK_FALSE(duel::FcAddCounted(theirs, elf));
+    // A Phantasmal Image copying Fyndhorn Elves: the copied card (an Elf, plus Illusion) -- counted.
+    Permanent img = s.battlefield[0];
+    img.card.m_number = 7;
+    img.card.m_subtypes.push_back("Illusion");
+    img.copy_printed_name = CardS10m("Phantasmal Image", 0).m_name;
+    CHECK(duel::FcAddCounted(img, elf));
+    CHECK_FALSE(duel::FcAddEligible(img));   // the printed-noncreature rule alone kept it out
+}
+
+TEST_CASE("S10FIX MERFOLK item 2: a line whose Image copied an Elf reads the Priest deck's forecast replayed with it")
+{
+    LoadCardsS10m();
+    std::shared_ptr<duel::ForecastRemovalAlt> ra;
+    std::vector<std::vector<duel::ForecastRemoval>> calls;
+    auto fc = CountedFixture(ra, calls);
+    GameState a;
+    a.players[0].life = 20;
+    a.players[1].life = 20;
+    a.turn_number = 3;
+    duel::PrepareDuelState(a);
+    PermS10m(a, "Island", 1);
+    PermS10m(a, "Fyndhorn Elves", 7);   // the copy, entered this turn
+    a.battlefield.back().entered_this_turn = true;
+    {
+        // The forecast side counts no Elf: nothing is played (the pre-fix read).
+        CHECK(duel::RemovalCounterfactual(a, *fc, nullptr, nullptr) == nullptr);
+        CHECK(calls.empty());
+    }
+    ra->add_counted = { "Elf" };
+    const std::vector<duel::ForecastTurn>* got = duel::RemovalCounterfactual(a, *fc, nullptr, nullptr);
+    REQUIRE(got != nullptr);
+    CHECK(got->front().burn == 7);
+    REQUIRE(calls.size() == 1);
+    REQUIRE(calls[0].size() == 1);
+    CHECK(calls[0][0].dest == 8);
+    CHECK(calls[0][0].num == duel::kProjBase + 7);
+    CHECK(calls[0][0].at == 1);
+    REQUIRE(calls[0][0].add != nullptr);
+    CHECK(calls[0][0].add->card.IsCreature());
+}

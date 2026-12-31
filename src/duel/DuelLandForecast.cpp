@@ -270,7 +270,9 @@ const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const
         std::vector<char> inert;
         for (const Permanent& p : s.battlefield)
         {
-            if (!FcAddEligible(p)) { continue; }
+            // S10FIX MERFOLK item 2: also a creature whose subtype the forecast side counts on both sides (Priest of
+            // Titania's Elves: a Phantasmal Image copying an Elf).
+            if (!FcAddEligible(p) && !(FcAddCountedOn() && FcAddCounted(p, fc.removal->add_counted))) { continue; }
             const int num = kProjBase + p.card.m_number;
             if (std::binary_search(fc.start_ours.begin(), fc.start_ours.end(), num)) { continue; }
             // Entered in the turn just played (our untap clears the mark): it enters before round k; otherwise earlier --
