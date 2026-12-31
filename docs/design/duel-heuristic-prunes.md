@@ -601,3 +601,9 @@ Items 1-6 still open. Lossy prunes still need data (A/B + DPE) before adoption; 
 - 6 (never cycle the last Cyclone): "Yes, that sounds like a good prune, though I wonder if it is generically correct if
   we say need an extra cyclone to mitigate removal and already have cyclone out? It shouldn't be cycled for a card if we
   have none, though."
+
+## USER ruling 2026-12-31 (night, verbatim): early land-drop skip
+- "I think we probably want two answers for the no-land-drop. Both a way that would fix it with the search and a heuristic
+  prune that forces it to play a land early."
+- Context: set11 Cyclone-Stompy, Cyclone skipped its T1 land drop in 2/4 games (one-world win suppressed the vote; pass won
+  the summed-win-turn tie). Built on wip/s11fix-vote: search fix + a separate early-land prune (default OFF until A/B).
