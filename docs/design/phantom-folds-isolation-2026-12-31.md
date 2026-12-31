@@ -31,6 +31,27 @@ and 111,034 work units. This removes the original branch's T5-to-T6
 Cantrips change from the fold-only candidate in this controlled check.
 Artifacts: `/workspaces/MagicDeckTester/build/scratch/phantom/isolated-can29-20261231.{json,out}`.
 
+The focused PHANTOM and storage-land unit selection passed 11 cases and
+361 assertions. The full unit run executed 5,966 cases: 5,963 passed,
+three threw before assertions because this shared-base checkout lacks
+`decks/Grozoth/Grozoth.cod` and `decks/Last Stand/Last Stand.cod`.
+All 4,123,120 executed assertions passed. The three unrelated failing
+cases are `Grozoth G3`, `land-type grant: the setup hard stops`, and
+`Pirates routing: every deck in decks/ resolves exactly as before`.
+Artifacts: `build/scratch/phantom/isolated-{focused,full}-unit-20261231.out`
+in the primary checkout's scratch directory.
+
+A held-out paired run covered 12 decks × 200 games on this branch, with
+all three folds off versus on. The per-game report found nine net turns
+earlier across 2,400 pairs: Cyclone three earlier, Worldfire six earlier,
+and the other ten decks net tied. Five individual games slowed (Beasts
+139; Worldfire 49, 57, 141, 166). Total work units were 0.9961 of the
+off arm. Cantrips matched every win turn and its batch play digest was
+identical across arms. These five slower games still require exact
+replay and classification before adoption. The paired run overlapped a
+one-core full unit test, so wall/CPU ratios are only directional.
+Artifacts: `/workspaces/MagicDeckTester/build/scratch/phantom/isolated-ab-20261231-{report.txt,out,err}`.
+
 Before landing: build the current source, run the focused and full gates,
 compare all slower games to the pre-fold shared branch at depth 8 with no
 budget, audit the oracle census, and rebase/revalidate if the shared head
