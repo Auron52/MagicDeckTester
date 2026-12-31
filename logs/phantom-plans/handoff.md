@@ -64,3 +64,18 @@ same stem. This is a diagnosis of whether the shipped-setting loss
 depends on future information; it does not replace the depth-8 gate.
 The primary reference scan and `node test/viewer_reference_backup_check.js`
 both passed on the current shared source. No GT was accepted here.
+
+## 2026-12-31 fold isolation
+
+The non-clairvoyant Cantrips diagnostic above did not finish its first game
+after about 20 minutes. It was stopped by its exact PID; exit 143 is an
+intentional termination, and the probe supplies no verdict. The required
+depth-8, budget-0 replay remains active under PID 2932248.
+
+An independent work branch, `wip/phantom-folds-isolated-20261231`, stages only
+the three guarded PHANTOM admission folds and their tests on shared commit
+`c23459066`. It leaves this branch's separate `AIEngine` searched-play scope
+fix out so the payment folds and the Cantrips scope change can be gated
+independently. See `docs/design/phantom-folds-isolation-2026-12-31.md` on that
+branch. This is a new candidate, not a landing verdict; it must pass its own
+current-source gates.
