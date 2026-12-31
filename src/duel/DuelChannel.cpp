@@ -1,6 +1,8 @@
 // The duel channel: projections, the diff, the owner-side appliers and the defender's searched blocks.
 // See DuelChannel.h and docs/design/duel-s1-plan.md.
 #include "NcKeepCond.h"
+#include "DuelPruneStats.h"
+#include "../ai/BudgetBindLog.h"
 #include "DuelChannel.h"
 #include "DuelHold.h"   // W3-HOLD
 #include "../ai/BoardIdentity.h"
@@ -2787,6 +2789,8 @@ ctrlblock::Plan SearchBlocks(const GameState& s, const std::vector<int>& atk_idx
     const bool old_shape = !s_stage && !unlimited;
     if (rule_at < 0 && (old_shape ? pruned == 0 : !pruning))
     { cands.push_back(rule); rule_at = static_cast<int>(cands.size()) - 1; }
+    // duel-prunes item 5 (diagnostic): a finite budget cut this search's candidate pool (the [budget-bind] record).
+    if (!unlimited && (capped || static_cast<int>(cands.size()) > ctrlblock::kEnumerateCap)) { ++bindlog::t_pool; }
     if (!old_shape && !unlimited && static_cast<int>(cands.size()) > ctrlblock::kEnumerateCap)
     { StageBlockCandidates(s, atk_idx, cands, rule_at); }
     if (cands.empty())
