@@ -2972,6 +2972,25 @@ ctrlblock::Plan SearchBlocks(const GameState& s, const std::vector<int>& atk_idx
             ResolveCombatDamage(probe, atk_idx, exalted_bonus, /*collect_descs=*/false, declared_n);
             ctrlblock::ForcePlanForTest(nullptr);
             const LeafScore sc = DefenderLeaf(probe, prune ? prune->defender_provider : nullptr);
+            // s11fix-sb item 3 (MTG_DUEL_BLOCK_TRACE, DIAGNOSTIC, print-only): each scored declaration's leaf and the
+            // defender's board after the probe's combat (did a dies trigger -- Vaultborn Tyrant's token copy -- run?).
+            static const bool s_btrace = EnvOn("MTG_DUEL_BLOCK_TRACE");
+            if (s_btrace)
+            {
+                std::string desc, board;
+                for (const std::string& d : ctrlblock::DescribePlan(s, atk_idx, cands[static_cast<std::size_t>(i)]))
+                { desc += (desc.empty() ? "" : ",") + d; }
+                const int def = 1 - probe.active_player_index;
+                for (const Permanent& q : probe.battlefield)
+                {
+                    if (q.controller_index != def || !CreatureNow(q)) { continue; }
+                    board += q.card.m_name.str() + (q.is_token ? "(tok)" : "") + "; ";
+                }
+                std::fprintf(stderr, "[block-trace] T%d cand=%d plan=%s tier=%d clock=%d clock2=%d board=%lld life=%lld "
+                             "def_life=%d def_creatures=[%s]\n", s.turn_number, i, desc.empty() ? "-" : desc.c_str(),
+                             sc.tier, sc.clock, sc.clock2, sc.board, sc.life,
+                             probe.players[static_cast<std::size_t>(def)].life, board.c_str());
+            }
             if (best < 0 || best_score < sc) { best = i; best_score = sc; }
         }
     }
