@@ -257,6 +257,10 @@ Gang BestGang(const GameState& s, const Permanent& attacker, const std::vector<i
 // Stuffy / Creature Giving), the Q8 trouble value of an attacker, Screaming Nemesis's life-gain lockout, gangs of more
 // than kGangMaxBlockers, and instant-speed tricks. The clairvoyant scored choice sees all of them.
 Plan RulePlan(const GameState& s, const std::vector<int>& atk_idx);
+// s11fix-sb item B (Blocking.cpp; MTG_DUEL_RULE_BLOCK_REACH, DEFAULT ON): the attacker's castable face burn after combat,
+// which the in-search notional defender adds to the on-board damage in RulePlan's lethal tests (0 outside a duel side's
+// searched state, or for a non-active attacker).
+int AttackerBurnReach(const GameState& s, const std::vector<int>& atk_idx);
 // RulePlan's step 5 (duel X-3b triage game 17, 2026-12-26): a defender facing lethal never keeps a free kill that leaves
 // it dead when the same blocker could stop the killing attacker instead. Without it the rule took a 2/2 lord's free kill
 // of a 1/1 and let a 5/6 prowess attacker through for exactly lethal, so Midrange Burn's search scored an all-in burn

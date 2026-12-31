@@ -2,8 +2,11 @@
 //   * item A (MTG_EXPIRING_SPELL_TIE): a staged instant that expires at the end of this turn is not a spare instant
 //     (S11__MBurn__Cyclone__01 seq 43/46, S11__Cyclone__MBurn__01 seq 48-49: Light Up the Stage's Lightning Bolts left
 //     to expire on a pass that tied them exactly).
+//   * item B (MTG_DUEL_RULE_BLOCK_REACH): the in-search notional defender counts the attacker's post-combat face burn
+//     (S11__MBurn__Cyclone__00 seq 51: "Blaze, attack, main-2 Chain" read T4 because the rule left Curator home).
 #include <doctest/doctest.h>
 
+#include "ai/Blocking.h"
 #include "ai/NcK.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
@@ -87,5 +90,34 @@ TEST_CASE("s11fix-sb item A: a staged instant that expires this turn is not a sp
     {
         root.players[0].hand[0].m_is_staged = false;
         CHECK(nck::InstantCastMask(cast, &root)[0] == 1);
+    }
+}
+
+TEST_CASE("s11fix-sb item B: the attacker's post-combat burn reach the notional defender reads")
+{
+    GameState s = SbRoot();                       // Mountain #10 untapped
+    Permanent m2;
+    m2.card = SbCard("Mountain", 11);
+    m2.tapped = true;
+    s.battlefield.push_back(m2);
+    Permanent sw;
+    sw.card = SbCard("Monastery Swiftspear", 12);
+    s.battlefield.push_back(sw);
+    const std::vector<int> atk{ 2 };
+    s.players[0].hand.push_back(SbCard("Chain Lightning", 20));      // {R}: 3
+    s.players[0].hand.push_back(SbCard("Fireblast", 21));            // two Mountains: 4, free
+    s.players[0].hand.push_back(SbCard("Skewer the Critics", 22));   // {2}{R}: 3 (no spectacle yet)
+    SUBCASE("outside a duel side's search: 0 (the old rule)")
+    {
+        CHECK(ctrlblock::AttackerBurnReach(s, atk) == 0);
+    }
+    SUBCASE("a duel side's search: Fireblast free + Chain on the one untapped Mountain; Skewer unaffordable")
+    {
+        s.duel_hex_search = true;
+        CHECK(ctrlblock::AttackerBurnReach(s, atk) == 7);
+        s.opponent_lost_life_this_turn = true;    // spectacle {R} now, but the Mountain already pays the Chain
+        CHECK(ctrlblock::AttackerBurnReach(s, atk) == 7);
+        s.battlefield[1].tapped = false;          // a second untapped Mountain: Skewer for spectacle too
+        CHECK(ctrlblock::AttackerBurnReach(s, atk) == 10);
     }
 }
