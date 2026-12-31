@@ -806,6 +806,7 @@ public:
     int CastOrderRank(const GameState& s, const CardDefinition& def) const override;
     bool CastOrderTotalByName() const override;
     int LandDropCastOrderRank() const override;
+    bool OrderOpaqueCastsByRank() const override;
     void ArrangeCastOrder(const GameState& s, const std::vector<Action>& actions,
                           std::vector<int>& order) const override;
     std::vector<int> EtbChoiceCandidates(const GameState& s, int controller,

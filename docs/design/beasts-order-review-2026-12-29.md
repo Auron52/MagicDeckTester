@@ -89,14 +89,15 @@ turn-one Forest, which led to the earlier win, is not chosen. In 2HG
 Utopia Sprawl instead of the clairvoyant baseline's Wild Growth; both
 non-clairvoyant arms finish on turn six.
 
-The provider currently does not opt `OrderOpaqueCastsByRank` in. The
-search therefore keeps plan order when a selected cast set contains a
-draw or reveal breakpoint, even though the static report lists the
-approved ranks. A separate paired trial forced opaque rank ordering in
+The provider now opts `OrderOpaqueCastsByRank` in with the full-order
+flag, so the approved rank is also preferred when a selected cast set
+contains a draw or reveal breakpoint. A separate paired trial forced
+opaque rank ordering in
 the reviewed arm: all 1,000 standard and 500 2HG games were byte-identical
 to the reviewed arm without it, including each game's play digest and
 work units. Artifacts are in `beasts-opaque-games/` under the batch path
-above. No measured case calls for the extra hook.
+above. The hook makes the complete order binding in that path without
+a measured play or work change in the trial.
 
 A focused follow-up corrects the special Kaheera slot for the selected
 line: when Packleader is watching and Warchief is in hand but **not
