@@ -39339,6 +39339,13 @@ int GodsProvider::CastOrderRank(const GameState& s, const CardDefinition& def) c
     return pos ? 100 + pos : 300 + DeckProvider::CastOrderRank(s, def);
 }
 
+// THE PASS BUDGET STOP, opted in for this deck (USER 2026-12-31). Held-out d6 b20 pairs vs the 25x ceiling: 550 fresh
+// pairs judged alone -0.0036 turns/game (SE 0.0173; 29 faster / 26 slower) at 0.60x units, and -0.0091 (SE 0.0177) for
+// the same 550 on the adopting source; the 450 before them -0.0378 (SE 0.0207) at 0.65x, partly a lucky sample. See
+// docs/design/pbs-generic-fleet-ab.md. A RE-PRICING: inert at an unlimited budget. Runs only beside the decision memo
+// (TurnSolver PassBudgetStopOn). MTG_PASS_BUDGET_STOP=0 (or the per-job flag false) turns it off.
+bool GodsProvider::PassBudgetStopOptIn() const { return true; }
+
 bool GodsProvider::CastOrderTotalByName() const { return GodsFullOrderOn(); }
 int GodsProvider::LandDropCastOrderRank() const { return GodsFullOrderOn() ? 0 : -1; }
 bool GodsProvider::OrderOpaqueCastsByRank() const { return GodsFullOrderOn(); }
