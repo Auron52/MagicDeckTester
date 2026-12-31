@@ -1,4 +1,4 @@
-# Regression ground truth -- commit 02dd61204  date 2026-12-30
+# Regression ground truth -- commit a1d61e8ce  date 2026-12-31
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
@@ -137,9 +137,9 @@ cmcburn_smoke_d5_s1001=4.2200/9e0fe9cac03fd2be
 th_smoke_d0_s1001=5.5680/ba3b06dfc2fe4689
 th_smoke_d3_s1001=4.0000/08901aaa8399d32b
 th_smoke_d5_s1001=4.1029/1d011c9b0fc7abd4
-knights_smoke_d0_s1001=4.5280/5e8ac8d4415729b5
-knights_smoke_d3_s1001=4.5067/6fee30acde0c3a3b
-knights_smoke_d5_s1001=4.3846/66e4c66677cb0301
+knights_smoke_d0_s1001=4.5280/fdee066e5fa538c5
+knights_smoke_d3_s1001=4.5067/5072e2665b1f30dd
+knights_smoke_d5_s1001=4.3846/86f052a9bf239fcd
 whiteknights_smoke_d0_s1001=4.5790/9424aacdbf336f03
 whiteknights_smoke_d3_s1001=4.1467/bcdbcc8db3f6d5b7
 whiteknights_smoke_d5_s1001=4.1323/d0a6bf574a0266e6
@@ -228,7 +228,7 @@ beasts2hg_smoke_d5_s1001=5.0000/f2cf852fe3b2d3fb
 antilife2hg_smoke_d5_s1001=3.9500/bad6df77810feccf
 minotaur2hg_smoke_d5_s1001=5.3000/35d347aa75d70cb5
 goblins2hg_smoke_d5_s1001=3.9867/b5e656009b5b81f3
-knights2hg_smoke_d5_s1001=5.1067/41178d7d8a87ea2f
+knights2hg_smoke_d5_s1001=5.1067/02bb7b317c5ce130
 whiteknights2hg_smoke_d5_s1001=4.6400/f1ffebd469599ffc
 fivecolour2hg_smoke_d5_s1001=5.2800/4fdf34d3e6d6a1fa
 fluctuator2hg_smoke_d5_s1001=3.4800/ead559fafa95c643

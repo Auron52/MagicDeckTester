@@ -1183,7 +1183,7 @@ martyr_smoke_d0_s1001	1
 martyr_smoke_d3_s1001	12249
 martyr_smoke_d5_s1001	18903
 mazesend2hg_smoke_d3_s1001	184070
-mazesend2hg_smoke_d5_s1001	24179
+mazesend2hg_smoke_d5_s1001	24162
 mazesend_overnight_d0_s10010	1
 mazesend_overnight_d0_s4004	1
 mazesend_overnight_d0_s6006	1
@@ -1208,7 +1208,7 @@ mazesend_regression_d5_s30081	189694
 mazesend_regression_d5_s30121	6297
 mazesend_smoke_d0_s1001	1
 mazesend_smoke_d3_s1001	12032
-mazesend_smoke_d5_s1001	28262
+mazesend_smoke_d5_s1001	28259
 melira2hg_smoke_d3_s1001	30735
 melira2hg_smoke_d5_s1001	178057
 melira_overnight_d0_s10010	1
@@ -1275,7 +1275,7 @@ merfolkturns_regression_d5_s3003	25027
 merfolkturns_regression_d5_s30131	4983
 merfolkturns_smoke_d0_s1001	1
 merfolkturns_smoke_d3_s1001	13262
-merfolkturns_smoke_d5_s1001	29844
+merfolkturns_smoke_d5_s1001	29841
 midrangeburn2hg_overnight_d5_s4004	44865
 midrangeburn2hg_overnight_d5_s5005	40977
 midrangeburn2hg_overnight_d5_s6006	41292
@@ -1972,7 +1972,7 @@ walls2hg_overnight_d5_s5005	29281
 walls2hg_overnight_d5_s6006	32115
 walls2hg_overnight_d5_s7007	30692
 walls2hg_regression_d5_s2002	30745
-walls2hg_smoke_d5_s1001	28149
+walls2hg_smoke_d5_s1001	28177
 walls_overnight_d0_s10010	1
 walls_overnight_d0_s4004	1
 walls_overnight_d0_s6006	1

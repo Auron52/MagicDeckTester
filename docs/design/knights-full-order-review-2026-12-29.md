@@ -3,8 +3,8 @@
 **Status (2026-12-30):** USER approved the full order with one conditional
 Acclaimed Contender position. The default-off paired game gate tied every
 win turn, and the focused conditional-position test passed 22 assertions.
-The reviewed order is staged default on; its current-source paired gate
-passed, with the shared smoke gate pending.
+The reviewed order is staged default on. Its current-source paired gate
+and full shared smoke gate passed the per-game win-turn audit.
 The current `MTG_KNIGHTS_ORDER` is
 USER-reviewed and default ON, but eight different creatures still tie at
 rank 10. This order gives every distinct main-deck card its own row.
@@ -67,5 +67,12 @@ and enabling the reviewed order by default, a fresh 1,000-standard /
 in 276 standard and 165 2HG games. Standard work units were 938,336
 old versus 938,322 reviewed; 2HG units were 1,771,988 versus
 1,771,913. CPU was 30,313 versus 30,772 ms in standard and 73,603
-versus 75,017 ms in 2HG. The shared smoke gate remains before landing.
+versus 75,017 ms in 2HG.
 Artifacts: `/workspaces/MagicDeckTester/build/scratch/knights-current-20261230/`.
+
+The full shared smoke gate completed on 2026-12-31: 330 unchanged
+configurations and four expected Knights fingerprint changes. The 138
+searched and 243 d0 changed games all kept their win turns; every searched
+change belongs to a Knights row (95 standard d5, 21 standard d3, 22 2HG d5).
+No other deck changed play. The four Knights ground-truth rows and their
+per-game logs were promoted after the audit.
