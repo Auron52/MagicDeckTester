@@ -4776,6 +4776,7 @@ void LaMirrorRelink(const GameState& s, GameState& t, const PublicView& mine)
     // Our projections: Snapshot wrote each link in the receiving side's numbering (CrossNumber of the `s` number).
     for (const PubPerm& pp : mine.perms)
     {
+        if (pp.perm.islandize_target == 0 && pp.perm.aura_attached_to == 0 && pp.perm.equipped_to == 0) { continue; }
         const int ti = FindBf(t, pp.perm.card.m_number);
         if (ti < 0) { continue; }
         Permanent& q = t.battlefield[static_cast<std::size_t>(ti)];
