@@ -6,6 +6,8 @@
 #include "../ai/BoardIdentity.h"
 #include "../ai/Combat.h"
 #include "../ai/ManaPayment.h"
+#include "../ai/SearchBudget.h"   // duel-speed: MTG_FCAST_AFFORD / MTG_DUEL_BLOCK_PRICE
+#include "../ai/TurnSolver.h"     // duel-speed: TurnSolver::DecisionBudget / ChargeDecisionUnits
 #include "../ai/NcK.h"   // EE fix F4 diagnostic (MTG_DUEL_LA_TRACE reads nck::t_filter)
 #include "../ai/DecisionProvider.h"
 #include "../ai/DuelDefenderModel.h"   // set7 burn item 4: dueldef::VialAmbushOn (the projected Vial's charge)
@@ -20,6 +22,7 @@
 #include "../cards/CardDatabase.h"
 #include "../cards/RevealedHands.h"
 #include <algorithm>
+#include <chrono>
 #include <climits>
 #include <cstdlib>
 #include <functional>
@@ -2808,6 +2811,8 @@ ctrlblock::Plan SearchBlocks(const GameState& s, const std::vector<int>& atk_idx
     struct RestoreMana { bool v; ~RestoreMana() { t_leaf_mana = v; } } restore_mana{ saved_mana };
     {
         RevealLogPause pause;   // the probes' reveals and choosers are not the real game's
+        const bool dcost = duelcost::TraceOn();
+        const auto w0 = dcost ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
         for (int i = 0; i < static_cast<int>(cands.size()); ++i)
         {
             GameState probe = s;
@@ -2816,6 +2821,24 @@ ctrlblock::Plan SearchBlocks(const GameState& s, const std::vector<int>& atk_idx
             ctrlblock::ForcePlanForTest(nullptr);
             const LeafScore sc = DefenderLeaf(probe, prune ? prune->defender_provider : nullptr);
             if (best < 0 || best_score < sc) { best = i; best_score = sc; }
+        }
+        // duel-speed P1 (MTG_DUEL_BLOCK_PRICE, DEFAULT OFF; DuelChannel.h DuelBlockPriceOn): the declarations just scored,
+        // and the staged pool (1 unit per 64), are charged to the decision budget. Every declaration was scored; only
+        // the decision's remaining budget moves. TurnSolver::ChargeDecisionUnits is a no-op on a null budget (unlimited,
+        // or no decision frame): inert there.
+        if (DuelBlockPriceOn())
+        {
+            static const int s_units = std::max(1, EnvInt("MTG_DUEL_BLOCK_PRICE_UNITS", 4));   // value-carrying
+            const long long n = static_cast<long long>(cands.size()) * s_units + total / 64;
+            TurnSolver::ChargeDecisionUnits(TurnSolver::DecisionBudget(),
+                                            static_cast<int>(std::min<long long>(n, 1LL << 30)));
+        }
+        ++duelcost::t_blk_calls;
+        duelcost::t_blk_decl += static_cast<long long>(cands.size());
+        if (dcost)
+        {
+            duelcost::t_blk_us += std::chrono::duration_cast<std::chrono::microseconds>(
+                std::chrono::steady_clock::now() - w0).count();
         }
     }
     if (score_out) { *score_out = best_score; }
@@ -4650,8 +4673,18 @@ static bool LookaheadOpponentCombatImpl(GameState& s)
             {
                 const ForecastAlt& fa = F.alt[ai];
                 if (FindBf(s, fa.num) >= 0) { continue; }
+                // duel-speed (MTG_FCAST_AFFORD; DuelChannel.h FcastAffordOn): an alternative not yet played is read only
+                // when this decision can pay for its game (estimate: the forecast's own game units); refused, the scan
+                // passes over it as if the line had not removed that permanent. The decision that plays it pays its
+                // units. Inert at an unlimited budget (DecisionBudget() null).
+                SearchBudget* const afford_budget = (inside && FcastAffordOn()) ? TurnSolver::DecisionBudget() : nullptr;
+                const bool afford_unplayed = afford_budget != nullptr && !fa.Ready();
+                if (afford_budget != nullptr
+                    && !FcastAffordAdmits(afford_budget, !afford_unplayed, F.removal ? F.removal->base_units : 0))
+                { continue; }
                 int b = 0;
                 for (const ForecastTurn& t : fa.Turns()) { b += t.burn; }
+                if (afford_unplayed) { FcastAffordCharge(afford_budget, fa.Units()); }   // pay on play
                 if (inside) { ChargeForecastCf(fa.GameId(), fa.Units()); }   // FCOST R1: each game the scan read
                 if (b < src_burn) { src = &fa.Turns(); src_burn = b; csrc.ctr = fa.ctr.get(); csrc.base = static_cast<int>(ai); }
                 if (stop_at_zero && src_burn == 0) { break; }

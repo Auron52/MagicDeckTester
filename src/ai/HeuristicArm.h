@@ -1238,6 +1238,10 @@ enum Slot : int
     SWEEP_AXIS_ENGINE_GATE,   // MTG_SWEEP_AXIS_ENGINE_GATE  per-job slot (int13h, the cost-gate panel's arm): the sweep-anyway axis' engine gate (TurnSolver.cpp), a sound identity fold. DEFAULT ON (unchanged)
     DUEL_CF_ZONE_FOLD,        // MTG_DUEL_CF_ZONE_FOLD  per-job slot (int13h, the cost-gate panel's arm): s9slow-cyc's graveyard/exile key fold of the counterfactual (DuelLandForecast.cpp CfZoneFoldOn), a sound identity fold. DEFAULT ON (unchanged)
     DUEL_FC_ADD_CF_AFFORD,    // MTG_DUEL_FC_ADD_CF_AFFORD  int13i-split (the "Duel human side over the split" unit test, 10+ h at d1 b5): a BUDGET-STAGED ADMISSION of the addition counterfactual (MTG_DUEL_FC_ADD_CF) -- a lookahead read whose set holds an addition plays / reads that game only when the reading decision can pay for it (remaining budget >= the forecast's own game units, ForecastRemovalAlt::base_units, x MTG_FCAST_CPU_PRICE), and is then charged at the game's units (FCOST R1); otherwise the line reads exactly what it reads with MTG_DUEL_FC_ADD_CF=0. A RE-PRICE, inert at an unlimited budget (DecisionBudget() null: always admitted, never charged). DEFAULT OFF until its A/B and the USER's call (duel/DuelLandForecast.cpp FcAddAffordAdmits). Read on the SEARCHING side's thread
+    FCAST_AFFORD,             // MTG_FCAST_AFFORD  duel-speed (USER 2026-12-31: a duel game must be fast enough for a human to play against): THE AFFORDABILITY ADMISSION of EVERY lazy counterfactual forecast game a lookahead line reads inside the horizon -- the set-keyed land / mana / hand / addition games (RemovalCounterfactual) and the ForecastAlt removal games. A game not yet played is played only when the reading decision's remaining budget covers its price estimate (the forecast's own game units, x MTG_FCAST_CPU_PRICE), and the decision that plays it is charged its units (x the same price) -- PAY ON PLAY: a game already played reads free, since it costs no CPU. Refused: the line reads what it reads without that counterfactual (the removal set without its additions, else ForecastAlt / the forecast). Supersedes FCOST R1's once-per-decision charge while on. A RE-PRICE, inert at an unlimited budget (DecisionBudget() null: every game admitted, nothing charged). DEFAULT OFF until its A/B and the USER's call. Read on the SEARCHING side's thread
+    DUEL_BLOCK_PRICE,         // MTG_DUEL_BLOCK_PRICE  duel-speed P1 (logs/duel/cost-ledger.md P1): the duel block search (DuelChannel.cpp SearchBlocks; the lookahead's notional blocks, up to 64 scored declarations per call, ~107 us each on Merfolk boards) charges MTG_DUEL_BLOCK_PRICE_UNITS (default 4 = 107 us / the 25 us reference unit of the priced ceiling) per scored declaration, and 1 per 64 staged, to the decision budget (TurnSolver::ChargeDecisionUnits). Every declaration is still scored; only the decision's remaining budget moves. A RE-PRICE, inert at an unlimited budget (DecisionBudget() null). DEFAULT OFF until its A/B and the USER's call
+    NCK_RESCORE_BASE_CEIL,    // MTG_NCK_RESCORE_BASE_CEIL  duel-speed P6 (cost-ledger P6): the NC-K deciding-cell re-score (MTG_NCK_RESCORE_NW, 4x the decision budget) gets its overrun ceiling from the BASE decision budget (25 x base) instead of its own 4x budget (25 x 4 x base). The re-score never runs at an unlimited budget, so it is inert there. A RE-PRICE. DEFAULT OFF until its A/B and the USER's call
+    NCK_COMPLETENESS_PRICE,   // MTG_NCK_COMPLETENESS_PRICE  per-job slot (duel-speed, P2): the completeness round's price (AIEngine.cpp; logs/duel/slow-merfolk-nck.md). DEFAULT OFF (unchanged)
     COUNT
 };
 
@@ -2420,6 +2424,10 @@ inline const char* Name(int slot)
         "MTG_SWEEP_AXIS_ENGINE_GATE",
         "MTG_DUEL_CF_ZONE_FOLD",
         "MTG_DUEL_FC_ADD_CF_AFFORD",
+        "MTG_FCAST_AFFORD",
+        "MTG_DUEL_BLOCK_PRICE",
+        "MTG_NCK_RESCORE_BASE_CEIL",
+        "MTG_NCK_COMPLETENESS_PRICE",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

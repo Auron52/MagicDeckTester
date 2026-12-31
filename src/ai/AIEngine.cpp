@@ -4282,9 +4282,65 @@ struct LinePayAuditGuard
     }
 };
 
+namespace duel { long long ThisThreadCpuUs(); }   // duel/DuelRunner.cpp (0 on Windows)
 bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         const std::function<void(GameState&)>& resolve_stack)
 {
+    // duel-speed: THE PER-DECISION COST LINE (MTG_DUEL_DCOST=1, LOG ONLY; DuelChannel.h duelcost). One "[duel-dcost]" line
+    // per real NC-K main-phase decision of a duel side: its budget, the units it consumed, its own thread's CPU (the
+    // world searches, the vote, the lookahead's block searches), the forecast games played meanwhile by kind (their
+    // scratch threads' CPU, booked to the reading thread), and the vote's stage-2 figures.
+    struct DcostScope
+    {
+        bool on = false;
+        const AIEngine* ai = nullptr;
+        const GameState* st = nullptr;
+        bool pre = false;
+        long long c0 = 0, u0 = 0, fc0[duelcost::kKinds] = {}, fn0[duelcost::kKinds] = {}, fu0[duelcost::kKinds] = {};
+        long long b0[3] = {}, v0[6] = {}, a0[2] = {};
+        std::chrono::steady_clock::time_point w0;
+        DcostScope(const AIEngine* a, const GameState* s, bool p, bool in_rollout)
+        {
+            on = duelcost::TraceOn() && !in_rollout && nck::t_k > 1;
+            if (!on) { return; }
+            ai = a; st = s; pre = p;
+            c0 = duel::ThisThreadCpuUs(); u0 = gamework::Used(); w0 = std::chrono::steady_clock::now();
+            for (int k = 0; k < duelcost::kKinds; ++k)
+            { fc0[k] = duelcost::t_acc.cpu_us[k].load(); fn0[k] = duelcost::t_acc.games[k].load(); fu0[k] = duelcost::t_acc.units[k].load(); }
+            b0[0] = duelcost::t_blk_calls; b0[1] = duelcost::t_blk_decl; b0[2] = duelcost::t_blk_us;
+            v0[0] = duelcost::t_votes; v0[1] = duelcost::t_vote_extra; v0[2] = duelcost::t_vote_rounds;
+            v0[3] = duelcost::t_vote_cells; v0[4] = duelcost::t_vote_rescore_units; v0[5] = duelcost::t_vote_rescores;
+            a0[0] = duelcost::t_afford_refused; a0[1] = duelcost::t_afford_paid_units;
+        }
+        ~DcostScope()
+        {
+            if (!on) { return; }
+            const long long wall = std::chrono::duration_cast<std::chrono::milliseconds>(
+                std::chrono::steady_clock::now() - w0).count();
+            std::string fc;
+            static const char* kName[duelcost::kKinds] = { "main", "alt", "set", "add", "ctr" };
+            long long fc_ms = 0;
+            for (int k = 0; k < duelcost::kKinds; ++k)
+            {
+                const long long ms = (duelcost::t_acc.cpu_us[k].load() - fc0[k]) / 1000;
+                fc_ms += ms;
+                fc += std::string(" fc_") + kName[k] + "=" + std::to_string(ms) + "ms/"
+                    + std::to_string(duelcost::t_acc.games[k].load() - fn0[k]) + "g/"
+                    + std::to_string(duelcost::t_acc.units[k].load() - fu0[k]) + "u";
+            }
+            std::fprintf(stderr, "[duel-dcost] job=%s T%d pre=%d budget=%lld units=%lld own_cpu_ms=%lld fc_cpu_ms=%lld wall_ms=%lld%s "
+                         "blk=%lld/%lld/%lldms votes=%lld extra=%lld rounds=%lld cells=%lld rescore=%lld/%lldu "
+                         "afford_refused=%lld afford_paid=%lld\n",
+                         heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-", st->turn_number, pre ? 1 : 0,
+                         static_cast<long long>(ai->DecisionBudget().Limit()), gamework::Used() - u0,
+                         (duel::ThisThreadCpuUs() - c0) / 1000, fc_ms, static_cast<long long>(wall), fc.c_str(),
+                         duelcost::t_blk_calls - b0[0], duelcost::t_blk_decl - b0[1], (duelcost::t_blk_us - b0[2]) / 1000,
+                         duelcost::t_votes - v0[0], duelcost::t_vote_extra - v0[1], duelcost::t_vote_rounds - v0[2],
+                         duelcost::t_vote_cells - v0[3], duelcost::t_vote_rescores - v0[5],
+                         duelcost::t_vote_rescore_units - v0[4], duelcost::t_afford_refused - a0[0],
+                         duelcost::t_afford_paid_units - a0[1]);
+        }
+    } _dcost(this, &state, is_pre_combat_main, m_in_rollout);
     // MANA COMPLETENESS ORACLE (MTG_MANA_ORACLE, default OFF; ManaOracle.h): audit this REAL decision
     // before anything moves -- on copies, under a RevealLogPause, so play itself is untouched.
     if (manaoracle::On() && g_real_resolution && !m_in_rollout && !HumanPlayActive())
@@ -5714,6 +5770,12 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 int pd = want;
                                 // mult > 1: the deciding-cell re-score (below) re-prices this one search, never at an unlimited budget.
                                 SearchBudget pb = mult > 1 ? SearchBudget(DecisionBudget().Limit() * mult) : DecisionBudget();
+                                // duel-speed P6 (MTG_NCK_RESCORE_BASE_CEIL, DEFAULT OFF; heurarm NCK_RESCORE_BASE_CEIL): the re-score's
+                                // overrun ceiling is a multiple of the BASE decision budget, not of its own mult x budget
+                                // (SearchBudget::SetOverrunBase). The re-score never runs at an unlimited budget: inert there.
+                                static const bool s_p6_env = EnvOn("MTG_NCK_RESCORE_BASE_CEIL");
+                                if (mult > 1 && heurarm::Flag(heurarm::NCK_RESCORE_BASE_CEIL, s_p6_env))
+                                { pb.SetOverrunBase(DecisionBudget().Limit()); }
                                 nck::t_fit_depth = 0;   // MTG_NCK_COMMON_FIDELITY's record (NcK.h; written by the FIT pass)
                                 if (fd_rec)
                                 {
@@ -5732,6 +5794,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     /*allow_chain_tape=*/!m_in_rollout);
                                 extra += pb.Used();
                                 cell_units += pb.Used(); ++n_cells;
+                                duelcost::t_vote_cells += 1;   // duel-speed: the per-decision cost line (LOG ONLY)
+                                if (mult > 1) { duelcost::t_vote_rescore_units += pb.Used(); ++duelcost::t_vote_rescores; }
                                 fdepth[c][kk] = nck::t_fit_depth;
                                 if (c < csame.size() && kk < csame[c].size())
                                 {
@@ -5885,7 +5949,9 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             // discovery order); the rest are not candidates at this budget. A re-pricing: pool < 0 (unlimited)
                             // never reads it, so every root plan stays findable, and a larger budget admits proportionally more.
                             // The stage-2 vote (every proposal, the idle pass, the land twins) is untouched.
-                            static const bool s_comp_price = EnvOn("MTG_NCK_COMPLETENESS_PRICE");
+                            // duel-speed: per job too (heurarm NCK_COMPLETENESS_PRICE), so a pooled A/B can arm it per arm.
+                            static const bool s_comp_price_env = EnvOn("MTG_NCK_COMPLETENESS_PRICE");
+                            const bool s_comp_price = heurarm::Flag(heurarm::NCK_COMPLETENESS_PRICE, s_comp_price_env);
                             for (;;)
                             {
                                 if (pool >= 0 && extra >= pool) { break; }
@@ -6383,6 +6449,10 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                      ((n_prop > 1 || lone) && cand[static_cast<std::size_t>(picked)] != own[0]) ? 1 : 0, extra, nowin, landtie,
                                      drtie, drm, fid,
                                      lone ? 1 : 0, n_bound, n_rescored, heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-");
+                        // duel-speed: the per-decision cost line's vote figures (LOG ONLY; DuelChannel.h duelcost).
+                        duelcost::t_vote_extra += extra;
+                        duelcost::t_vote_rounds += rounds;
+                        ++duelcost::t_votes;
                         // The replay's record of the vote (RootTrace.h FdSolve::note; LOG ONLY, armed only by the duel replay): which plan
                         // was played and why, so the per-world searches above read as inputs to this decision, not as the decision.
                         if (fd_rec)
