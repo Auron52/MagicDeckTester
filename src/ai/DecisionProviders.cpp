@@ -39470,7 +39470,7 @@ namespace
 
 static bool BuybackFullOrderOn()
 {
-    static const bool on = EnvOn("MTG_BUYBACK_FULL_ORDER", true); // ON 2026-12-31: std 31 faster / 13 slower, 2HG 14 / 11 (fresh seeds)
+    static const bool on = EnvOn("MTG_BUYBACK_FULL_ORDER", true); // ON 2026-12-31 (1,000 std / 500 2HG, fresh seeds): std 32 faster / 11 slower, 2HG 14 / 9
     return heurarm::Flag(heurarm::BUYBACK_FULL_ORDER, on);
 }
 
@@ -39834,9 +39834,9 @@ bool BuybackProvider::OffersCastNow(const GameState& s, int controller, const Ca
     // for two). So with Birds in hand that Sprawl cast is dominated and is not offered. Birds, the empty choice and
     // any neutral Sprawl cast stay; land drops still open are counted, so a drop that makes the cast neutral keeps it.
     static const bool birds_env = EnvOn("MTG_BUYBACK_BIRDS_OVER_SPRAWL", true);
-    // The 2026-12-30 full order puts Sprawl ahead of Birds, including on a turn when the
-    // Sprawl host must pay for it. Keep this older prune only in the inherited-order arm.
-    if (def.card.m_name == BB_NAME("Utopia Sprawl") && !BuybackFullOrderOn()
+    // The reviewed full order (Sprawl before Birds) sequences the casts a line selected; this rule picks which of the two
+    // to cast when Sprawl would lose mana. Both are USER rulings and both apply.
+    if (def.card.m_name == BB_NAME("Utopia Sprawl")
         && !HumanPlayActive() && !DecisionUnpruned()
         && heurarm::Flag(heurarm::BUYBACK_BIRDS_OVER_SPRAWL, birds_env))
     {
