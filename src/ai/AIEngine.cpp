@@ -4518,6 +4518,26 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // Merge any unexpired staged cards into hand so the solver and casting logic
     // can treat them as playable (MergeStagedIntoHand; restored at the tail by ReturnStagedFromHand).
     MergeStagedIntoHand(state);
+    // THE SECTION WINDOW OPENS ON THE MERGED HAND (s11fix-vote2 item B; S11__Merfolk__MBurn__00 r5 seq 69-72;
+    // MTG_EXEC_SECTION_AFTER_MERGE, DEFAULT ON, =0 restores the pre-merge snapshot). The section snapshot above
+    // (exec_hand_at_section) was taken BEFORE this merge, so every unplayed staged card (Light Up the Stage's Rift Bolt)
+    // read as a card the pass had GAINED: the search inside the pass bumps the thread-local g_hand_entry_seq (its
+    // rollouts draw on copies), the pre-filter opened, SectionHandGainedACard saw the staged card missing from the
+    // snapshot, and the section route armed a breakpoint with no cast and no entry at all. The rollout twin
+    // (ApplyPlanDirect) keeps staged cards in hand throughout (MergeStagedToHandEnd), so its hand_at_section HOLDS them
+    // and it never arms there: a lockstep defect. On a blind duel side's real turn every such breakpoint is a phase
+    // re-search (m_bp_resolve), whose pass merges the staged card again, so the phase re-ran the same decision until
+    // GameEngine's bound (library + hand + 8 = 57 passes): 56 identical NC-K votes in main 1 (`PLAYED {<pass> dig}`, the
+    // dig never realised because a pending re-search skips it) and 57 fallback searches in main 2. Elsewhere it cost an
+    // inline re-solve per pass the scored line never had. Taken here, the window sees exactly what the rollout's sees.
+    static const bool s_section_after_merge = EnvOn("MTG_EXEC_SECTION_AFTER_MERGE", true);
+    if (s_section_after_merge && BpHandEntryEnabled()) { exec_hand_at_section = TurnSolver::HandCardNumbers(state); }
+    // THE NO-PROGRESS BREAKPOINT FOLD (s11fix-vote2 item B; MTG_BP_RESOLVE_NOPROG_FOLD, DEFAULT ON, =0 off): the real
+    // position this pass's decision was made on (staged cards merged). A blind duel breakpoint that would re-search the
+    // phase while the pass has changed NOTHING on the real board (resolve_draw_breakpoint's phase re-search branch) would
+    // root the same search on the same position it just decided -- a proven repeat, never new information -- so it is
+    // not requested (see the branch).
+    const std::uint64_t exec_pass_stamp0 = execdrop::ProgressStamp(state, is_pre_combat_main);
     Player& ap_ref = state.ActivePlayer();
 
     // Echo upkeep resolution -- IDEMPOTENT BACKSTOP. The real resolution now runs at true upkeep
@@ -8959,6 +8979,18 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         // inline re-solve below. Not a lever: the inline one-view re-solve is the defect.
         if (bp_depth == 0 && m_window_resolve_live && m_lookahead_depth > 0 && blindsearch::NoReplay())
         {
+            // THE NO-PROGRESS FOLD (exec_pass_stamp0, above): every legitimate arming follows a cast that resolved, an
+            // activation, a land or a hand entry, each of which moves the stamp. An unmoved stamp means the re-search
+            // would see exactly the position this pass was decided on, so it would re-decide the same thing: the plan
+            // simply goes on. Sound: no information is dropped, only a repeat of a decision already made.
+            static const bool s_noprog_fold = EnvOn("MTG_BP_RESOLVE_NOPROG_FOLD", true);
+            if (s_noprog_fold && execdrop::ProgressStamp(state, is_pre_combat_main) == exec_pass_stamp0)
+            {
+                std::fprintf(stderr, "[exec-bp-noprog] seed=%llu T%d pre=%d job=%s\n",
+                             static_cast<unsigned long long>(state.game_seed), state.turn_number, is_pre_combat_main ? 1 : 0,
+                             heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-");
+                return;
+            }
             m_bp_resolve = true;
             m_committed_line.clear();
             return;
