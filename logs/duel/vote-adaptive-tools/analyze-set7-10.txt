@@ -1,0 +1,97 @@
+decisions 3696 votes 1825 votes with rounds 1143
+
+== task 1: super-majority ==
+  A_maj>=K-1_dissenter_nowin: 28
+  A_other_dwins=0: 4
+  A_vote_played_OTHER: 4
+  A_vote_played_majority: 24
+  B_7v1_dissenter_WON: 225
+  B_other_dwins=0: 90
+  B_other_dwins=1: 22
+  B_vote_played_majority: 113
+  B_vote_played_other: 112
+  agree_all_nowin: 343
+  agree_shortcut: 1845
+  agree_shortcut_with_nowin_abstainers: 723
+  lone_vote_smaller_majority: 283
+  own_unparsed: 32
+   A ('set7', 'S7__Cyclone__Merfolk__02', 5, 'B', 1, 7, 1, 0, 0, None, 'land=Island + 0:Aether Vial', 26871)
+   A ('set7', 'S7__EE__MBurn__01', 20, 'B', 2, 7, 1, 0, 0, None, 'land=Mountain dig', 1062432)
+   A ('set7', 'S7__Stompy__EE__00', 5, 'B', 1, 7, 1, 0, 0, None, 'land=Temple Garden', 307324)
+   A ('set7', 'S7__Stompy__MBurn__00', 15, 'B', 2, 7, 1, 0, 0, None, "land=Mountain + 0:Skewer the Critics>@burn/0/-2/-1 + 0:Chandra's Incin", 1299831)
+   A ('set7', 'S7__Stompy__MBurn__01', 5, 'A', 1, 7, 1, 0, 0, None, 'land=Turntimber Symbiosis/back + 0:Fyndhorn Elves', 71330)
+   A ('set8', 'R12__EE__MBurn__01', 20, 'B', 2, 7, 1, 5, 0, 0, 'land=Mountain #sweep1', 2117560)
+   A ('set8', 'S8__Cyclone__EE__02', 73, 'B', 6, 7, 1, 0, 0, None, '<pass>', 1242302)
+   A ('set8', 'S8__EE__Stompy__02', 5, 'B', 1, 7, 1, 3, 0, 0, 'land=Forest + 0:Fyndhorn Elves', 686775)
+   A ('set8', 'S8__Stompy__Cyclone__01', 23, 'A', 3, 7, 1, 0, 0, None, 'land=Turntimber Symbiosis/back + 0:Elvish Archdruid + 0:Elvish Archdru', 39914)
+   A ('set8', 'S8__Stompy__EE__00', 9, 'A', 1, 7, 1, 0, 0, None, 'land=Forest + 0:Llanowar Elves', 824468)
+   A ('set9', 'R13__EE__Merfolk__01', 3, 'A', 1, 7, 1, 0, 0, None, 'land=Temple Garden #rad0', 377525)
+   A ('set9', 'R13__EE__Stompy__02', 5, 'B', 1, 7, 1, 3, 0, 0, 'land=Forest + 0:Fyndhorn Elves', 722088)
+   A ('set9', 'R13__Stompy__EE__00', 9, 'A', 1, 7, 1, 0, 0, None, 'land=Forest + 0:Llanowar Elves', 1104589)
+   A ('set9', 'R13__Stompy__Merfolk__02', 46, 'B', 4, 7, 1, 0, 0, None, 'land=Sink into Stupor/back + 0:Merfolk Mistbinder #rad0', 734531)
+   A ('set9', 'S9__Cyclone__EE__00', 15, 'A', 1, 7, 1, 0, 0, None, '<pass>', 10627)
+   A ('set9', 'S9__Cyclone__EE__01', 98, 'B', 7, 7, 1, 0, 0, None, '<pass>', 297)
+   A ('set9', 'S9__Cyclone__Stompy__01', 6, 'A', 1, 7, 1, 2, 0, 0, 'land= + 0:Seething Song + 5:Unpredictable Cyclone', 1286189)
+   A ('set9', 'S9__Cyclone__Stompy__01', 6, 'A', 1, 7, 1, 0, 0, None, '<pass>', 854211)
+   A ('set9', 'S9__EE__Cyclone__01', 104, 'A', 8, 7, 1, 0, 0, None, 'land= + 0:Sterling Grove', 17303)
+   A ('set9', 'S9__EE__Cyclone__01', 107, 'A', 8, 7, 1, 0, 0, None, 'land= + 30:Sterling Grove>Opalescence #am44 #sacsrc38', 2692)
+   A ('set9', 'S9__Merfolk__MBurn__02', 21, 'B', 2, 7, 1, 0, 0, None, '<pass> dig', 620240)
+   A ('set9', 'S9__Stompy__Merfolk__02', 3, 'B', 1, 7, 1, 0, 0, None, 'land=Secluded Courtyard + 0:Aether Vial', 3487020)
+   A ('set10', 'R14__Cyclone__EE__02', 67, 'A', 5, 7, 1, 0, 0, None, '<pass>', 90924)
+   A ('set10', 'R14__EE__Cyclone__02', 68, 'A', 4, 7, 1, 0, 0, None, '<pass>', 1055)
+   A ('set10', 'S10__Cyclone__Merfolk__00', 4, 'B', 1, 7, 1, 0, 0, None, 'land=Waterlogged Grove + 0:Aether Vial dig', 313466)
+   A ('set10', 'S10__EE__Cyclone__00', 9, 'A', 1, 7, 1, 0, 0, None, 'land=Forest + 0:Utopia Sprawl(x1)@17', 833356)
+   A ('set10', 'S10__MBurn__EE__00', 5, 'B', 1, 7, 1, 0, 0, None, 'land=Forest + 0:Wild Growth@17', 668909)
+   A ('set10', 'S10__Stompy__MBurn__00', 19, 'B', 2, 7, 1, 0, 0, None, 'land=Fiery Islet + 0:Monastery Swiftspear dig', 1721088)
+
+== task 2: played-candidate classes over votes ==
+  comp_+1world: 17
+  comp_same_wins: 83
+  comp_twin: 26
+  comp_unparsed: 3
+  stage2_pick: 1696
+  vote units (joined) 2329.3 M; estimated in rounds 611.1 M (26%)
+
+  C_all  (consensus = stage-2 leader wins every world)
+    consensus in 852/1825 votes; rounds skipped in 555/1143 votes with rounds; round searches saved 53866/94976 (57%); units saved ~321.1 M (14% of vote units)
+    skipped votes by played class: {'skip_comp_same_wins': 48, 'skip_comp_twin': 15, 'skip_stage2_pick': 492}
+
+  C_m2   (consensus = leader wins >= 2 more worlds than the runner-up)
+    consensus in 373/1825 votes; rounds skipped in 251/1143 votes with rounds; round searches saved 21068/94976 (22%); units saved ~110.5 M (5% of vote units)
+    skipped votes by played class: {'skip_comp_+1world': 2, 'skip_comp_same_wins': 22, 'skip_comp_twin': 3, 'skip_comp_unparsed': 2, 'skip_stage2_pick': 222}
+
+  C_m1   (consensus = leader wins >= 1 more world than the runner-up)
+    consensus in 751/1825 votes; rounds skipped in 469/1143 votes with rounds; round searches saved 36601/94976 (39%); units saved ~215.3 M (9% of vote units)
+    skipped votes by played class: {'skip_comp_+1world': 5, 'skip_comp_same_wins': 42, 'skip_comp_twin': 5, 'skip_comp_unparsed': 3, 'skip_stage2_pick': 414}
+
+  C_maj  (consensus = leader wins a strict majority of worlds)
+    consensus in 1420/1825 votes; rounds skipped in 912/1143 votes with rounds; round searches saved 79120/94976 (83%); units saved ~509.0 M (22% of vote units)
+    skipped votes by played class: {'skip_comp_+1world': 9, 'skip_comp_same_wins': 66, 'skip_comp_twin': 26, 'skip_comp_unparsed': 3, 'skip_stage2_pick': 808}
+
+  C_allm1 (consensus = leader wins every world, or K-1 with margin >= 1)
+    consensus in 967/1825 votes; rounds skipped in 636/1143 votes with rounds; round searches saved 61186/94976 (64%); units saved ~362.9 M (16% of vote units)
+    skipped votes by played class: {'skip_comp_+1world': 1, 'skip_comp_same_wins': 54, 'skip_comp_twin': 16, 'skip_stage2_pick': 565}
+
+  gains (+world) list: set job seq side T | played-final | best-stage2-final | stage2 pre-rescore leader/runner (wins,-sum)
+    ('set7', 'S7__Stompy__Cyclone__02', 29, 'B', 3, [99, 99, 99, 99, 5, 99, 5, 99], [99, 99, 99, 99, 99, 99, 5, 99], (1, -117), (0, -128))
+    ('set8', 'S8__Cyclone__EE__00', 89, 'B', 7, [11, 12, 10, 11, 9, 11, 13, 99], [99, 11, 11, 12, 8, 10, 13, 99], (6, -97), (6, -98))
+    ('set8', 'S8__EE__Stompy__00', 47, 'A', 4, [99, 9, 9, 99, 10, 8, 8, 99], [99, 8, 99, 9, 99, 8, 7, 99], (4, -96), (4, -99))
+    ('set8', 'S8__MBurn__Cyclone__02', 35, 'B', 3, [99, 99, 99, 99, 99, 99, 8, 8], [99, 99, 99, 99, 6, 99, 99, 99], (1, -118), (1, -120))
+    ('set8', 'S8__Stompy__EE__01', 8, 'B', 1, [99, 99, 7, 7, 99, 8, 99, 10], [99, 99, 7, 7, 99, 99, 99, 10], (3, -104), (3, -104))
+    ('set9', 'R13__MBurn__EE__02', 36, 'B', 3, [7, 7, 7, 7, 8, 8, 7, 7], [6, 6, 7, 7, 99, 7, 7, 6], (7, -62), (7, -66))
+    ('set9', 'R13__MBurn__Merfolk__00', 70, 'B', 5, [99, 99, 10, 99, 99, 99, 99, 7], [99, 99, 99, 99, 99, 99, 99, 6], (1, -118), (1, -122))
+    ('set9', 'R13__Merfolk__EE__00', 41, 'B', 4, [10, 10, 8, 99, 10, 8, 8, 9], [10, 99, 8, 99, 10, 8, 8, 9], (6, -85), (6, -85))
+    ('set9', 'R13__Stompy__EE__01', 8, 'B', 1, [99, 9, 7, 7, 8, 8, 99, 10], [99, 9, 7, 7, 8, 99, 99, 10], (5, -89), (4, -96))
+    ('set9', 'S9__EE__Cyclone__02', 83, 'A', 5, [7, 8, 8, 8, 8, 8, 8, 7], [8, 8, 8, 8, 8, 8, 99, 8], (7, -72), (4, -97))
+    ('set9', 'S9__EE__Merfolk__01', 28, 'A', 3, [13, 99, 99, 99, 10, 99, 99, 10], [13, 99, 99, 99, 99, 99, 99, 10], (2, -119), (1, -120))
+    ('set9', 'S9__MBurn__Merfolk__00', 14, 'A', 1, [99, 9, 99, 99, 6, 12, 10, 99], [99, 9, 99, 99, 7, 99, 10, 99], (3, -106), (3, -106))
+    ('set9', 'S9__Merfolk__Cyclone__02', 29, 'B', 3, [6, 99, 99, 5, 99, 9, 99, 99], [99, 99, 99, 5, 99, 6, 99, 99], (2, -107), (2, -109))
+    ('set9', 'S9__Merfolk__MBurn__01', 39, 'B', 3, [5, 4, 7, 4, 4, 4, 5, 5], [4, 4, 99, 4, 4, 4, 4, 4], (7, -44), (7, -44))
+    ('set9', 'S9__Merfolk__Stompy__02', 50, 'A', 4, [99, 8, 5, 5, 6, 6, 5, 6], [99, 6, 5, 5, 99, 6, 5, 6], (6, -65), (2, -108))
+    ('set10', 'S10__EE__Stompy__00', 15, 'B', 2, [8, 4, 4, 11, 8, 4, 4, 4], [4, 4, 4, 99, 6, 4, 4, 4], (7, -46), (7, -54))
+    ('set10', 'S10__Stompy__EE__00', 75, 'A', 5, [15, 13, 8, 6, 7, 6, 6, 8], [99, 10, 6, 6, 6, 6, 6, 8], (7, -64), (7, -67))
+
+== task 3: escalation trigger rate (per decision; agreement-shortcut decisions never escalate) ==
+  E0 (a rival with the SAME worlds won but a different win set): 83 votes = 2.2% of 3696 decisions (5% of votes); their stage-2 units = 8% of all vote units
+  E1 (a rival within 1 world won with a different win set): 686 votes = 18.6% of 3696 decisions (38% of votes); their stage-2 units = 51% of all vote units
+  C_all (the pick does not win every world): 973 votes = 26.3% of 3696 decisions (53% of votes); their stage-2 units = 49% of all vote units

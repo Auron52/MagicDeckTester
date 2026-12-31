@@ -553,6 +553,7 @@ add_executable(mtg-test
     test/unit/test_s8fix_eefov.cpp  # set8 eefov group: leaf cycle Force (lever), animated-noncreature forecast alt, Wave attack order
     test/unit/test_s9fix_vote2.cpp  # set9 vote2 group: appended idle pass value 0 (every host), spare-instant exact-tie key
     test/unit/test_tiefix_spare.cpp  # tiefix: the spare-instant exact-tie order at FSLineWin's pass root and SolveWithLookahead's root
+    test/unit/test_vote_adaptive.cpp  # vote-adaptive: super-majority, completeness gate, adaptive futures (NcK.h)
     test/unit/test_s9fix_suspend.cpp  # s9fix-suspend: the upkeep suspended-burn / rebound nodes vote over the duel's K samples (MTG_DUEL_SUSPEND_KVOTE)
     test/unit/test_s9fix_gatetest.cpp  # slow-merfolk sweep-axis gate: no "sweep anyway" variant on an armed board without a Purity / Tamanoa-class engine
     test/unit/test_s9fix_eecyc.cpp  # s9fix-eecyc: lookahead attack mill (Ulamog vs our library), Apply's reply carries the sender's leaves

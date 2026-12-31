@@ -1,0 +1,10 @@
+K=8: games 194, EE wins 77 (39.7%), decisions 1309, votes 593 (45%), all-agree 46%, with rounds 38%, stage-2 units/decision mean 330k median 0k, EE CPU/game mean 826s, EE CPU/decision 122.4s
+K=12: games 192, EE wins 73 (38.0%), decisions 1317, votes 672 (51%), all-agree 40%, with rounds 41%, stage-2 units/decision mean 546k median 14k, EE CPU/game mean 1255s, EE CPU/decision 182.9s
+K=16: games 191, EE wins 76 (39.8%), decisions 1331, votes 721 (54%), all-agree 37%, with rounds 43%, stage-2 units/decision mean 765k median 123k, EE CPU/game mean 1741s, EE CPU/decision 249.8s
+paired deals (all three K): 191
+  K=12 vs 8 on 191 paired deals: EE CPU/game x1.55, EE CPU/decision x1.52, stage-2 units/decision x1.67; EE wins 74 -> 72 (26 deals change winner)
+  K=16 vs 8 on 191 paired deals: EE CPU/game x2.14, EE CPU/decision x2.07, stage-2 units/decision x2.33; EE wins 74 -> 76 (26 deals change winner)
+  vs Cyclone: n=48 EE wins K8 38 K12 32 K16 34
+  vs MBurn: n=48 EE wins K8 12 K12 11 K16 11
+  vs Merfolk: n=47 EE wins K8 10 K12 15 K16 12
+  vs Stompy: n=48 EE wins K8 14 K12 14 K16 19
