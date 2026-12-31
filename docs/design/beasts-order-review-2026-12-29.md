@@ -200,3 +200,19 @@ draws Gruul Turf on turn three, and wins on turn five. The generic arm
 also wins on turn five in that replay. User review of the two Herald
 pair exceptions is pending, so this is not yet an approved order
 amendment.
+
+The Beasts-only smoke gate with both order flags on covered 1,000 depth-zero
+standard games, 30 depth-three, 30 depth-five, and 10 depth-five 2HG.
+All searched cases kept their win turns (five changed play digests).
+The greedy depth-zero cell had three one-turn slowdowns (indices 414,
+574, 611) and one one-turn gain (708). Targeted same-seed replays show
+that all four turn changes also occur with the full reviewed order on
+and the Herald exceptions off; none is caused by the proposed Herald
+amendment. They change the selected spells rather than reverse a common
+selected cast pair. In game 574, for example, the depth-zero full-order
+line casts two Kaheeras instead of Kaheera plus Packleader on turn four.
+This depth-zero cost remains to review when deciding whether to adopt
+the full order, even though the searched gate above meets its turn bar.
+All three depth-zero slower seeds tied the generic arm when replayed
+with depth three / 10 ms and depth five / 30 ms (both order flags on).
+They are greedy-only regressions in this gate, not searched losses.
