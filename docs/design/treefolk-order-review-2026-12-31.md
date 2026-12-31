@@ -14,12 +14,12 @@ The deck plays one main phase.
 |---:|---|---|
 | A | Forestcycle Generous Ent, **if that action is selected** | Get the Forest before spending the land drop or setting the library top with Harbinger. If the existing land cannot pay `{1}`, play a land first. Cycling and casting Ent are alternative uses of that card. |
 | Land | Play a Forest | The only land name in the current main deck. Normally use the drop before spells; a selected, payable Ent cycle may precede it to find the Forest. The player may decline the drop. |
-| 1 | Cast Burgeoning | Establish its opponent-land trigger before passing the turn. Cast it before Heartwood Storyteller so it does not give the opponent a draw. The triggered land put, including the choice to decline, remains separate on the opponent's turn. |
-| 2 | Cast Scurry Oak | Its evolve and Squirrel triggers benefit from later creature entries. Prefer Oak before a selected Harbinger or Banneret when the whole selected line remains payable. |
-| 3 | Cast Treefolk Harbinger | Search a Treefolk or Forest to the top; the target and decline choice remain searched. Keep a selected Ent cycle ahead of this tutor so cycling does not shuffle away the chosen top card. |
-| 4 | Cast Bosk Banneret | Reduce the generic cost of later Treefolk casts. **Named funding exception:** put Banneret before Scurry Oak when its discount is required to pay the selected line. It does not reduce Harbinger's `{G}`. |
-| 5 | Cast Leaf-Crowned Elder | Start its kinship free-play opportunity at the next upkeep; the top-card look, reveal, and play are separate choices at that upkeep. |
-| 6 | Cast Heartwood Storyteller | A body and a Treefolk count for Dourbark. Burgeoning precedes it to avoid its noncreature-spell draw trigger. |
+| 1 | Cast Scurry Oak | Its evolve and Squirrel triggers benefit from later creature entries. Prefer Oak before a selected Harbinger or Banneret when the whole selected line remains payable. |
+| 2 | Cast Treefolk Harbinger | Search a Treefolk or Forest to the top; the target and decline choice remain searched. Keep a selected Ent cycle ahead of this tutor so cycling does not shuffle away the chosen top card. |
+| 3 | Cast Bosk Banneret | Reduce the generic cost of later Treefolk casts. **Named funding exception:** put Banneret before Scurry Oak when its discount is required to pay the selected line. It does not reduce Harbinger's `{G}`. |
+| 4 | Cast Heartwood Storyteller | A body and a Treefolk count for Dourbark. In this passive goldfish, casting the selected Burgeoning after Storyteller gives the opponent another land draw, which may supply a later opponent land play for Burgeoning. |
+| 5 | Cast Burgeoning | Establish its opponent-land trigger before passing the turn. The triggered land put, including the choice to decline, remains separate on the opponent's turn. Its position relative to Storyteller is specific to passive goldfish; giving an active 1v1 opponent a card has a different cost. |
+| 6 | Cast Leaf-Crowned Elder | Start its kinship free-play opportunity at the next upkeep; the top-card look, reveal, and play are separate choices at that upkeep. |
 | 7 | Cast Dungrove Elder | Its size uses the current Forest count; land entry precedes it. |
 | 8 | Cast Wickerbough Elder | A Treefolk body that enters with a -1/-1 counter. Paying `{G}` and removing that counter to destroy a legal artifact or enchantment is a separate activation before combat if selected. |
 | 9 | Cast Timber Protector | Its static +1/+1 applies to the other Treefolk already deployed and to later entries. |
