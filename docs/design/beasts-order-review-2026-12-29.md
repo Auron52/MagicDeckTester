@@ -216,3 +216,23 @@ the full order, even though the searched gate above meets its turn bar.
 All three depth-zero slower seeds tied the generic arm when replayed
 with depth three / 10 ms and depth five / 30 ms (both order flags on).
 They are greedy-only regressions in this gate, not searched losses.
+
+The Beasts-only regression tier with both flags on covered 1,200 games
+and passed all 915 scenario sanity checks. Its searched cells had zero
+slower and one faster win; the depth-zero cell had one slower win
+(game 309) and no faster win. The regression command exits nonzero only
+because enabling the order changes the expected ground-truth fingerprint;
+the per-game result was audited. Game 309's depth-zero slowdown is
+recovered at depth three / 10 ms and depth five / 30 ms. On turn five,
+the generic greedy line chooses and casts Kaheera then Herald, while
+the reviewed greedy line chooses only Herald. A controlled human-order
+fixture reconstructed the turn-five board and confirmed that both
+selected spells are payable in either order; the Herald-first line also
+gets Herald's two counters. Thus this observed depth-zero loss is a
+selected-cast choice, not evidence that the reviewed permutation of a
+fixed cast set is unaffordable. The reconstruction is not an exact
+serialized game state, so it does not prove the solver offered the pair
+in game 309. Artifacts are under
+`/workspaces/MagicDeckTester/build/scratch/beasts-kaheera-20261231/`:
+`herald-beasts-regression.out`, `herald-regression-d0-309-plays/`, and
+`beasts-309-{kaheera_first,herald_first}-verified.json`.
