@@ -1,0 +1,55 @@
+{
+  "_comment": [
+    "One opposing one-toughness creature, no landfall: Blood kills and triggers 3 to face; Blaze deals only 1 to face and kills, stranding Blood."
+  ],
+  "env": {
+    "MTG_BURN_ORDER": "1",
+    "MTG_BURN_BLOOD_FIRST": "1"
+  },
+  "deck": "decks/Burn/Burn.txt",
+  "profile": "decks/Burn/Burn.profile.json",
+  "turn": 3,
+  "on_the_play": true,
+  "max_turns": 3,
+  "active_life": 20,
+  "opponent_life": 3,
+  "battlefield": [
+    {
+      "name": "Mountain",
+      "controller": 0,
+      "tapped": false
+    },
+    {
+      "name": "Mountain",
+      "controller": 0,
+      "tapped": false
+    },
+    {
+      "name": "Mountain",
+      "controller": 0,
+      "tapped": false
+    },
+    {
+      "name": "Mountain",
+      "controller": 0,
+      "tapped": false
+    },
+    {
+      "name": "Birds of Paradise",
+      "controller": 1,
+      "tapped": false,
+      "sick": false
+    }
+  ],
+  "hand": [
+    "Searing Blood",
+    "Searing Blaze"
+  ],
+  "library_filler": "Mountain",
+  "library_size": 30,
+  "depth": 5,
+  "budget_ms": 0,
+  "resume_at": "main1",
+  "expect_win_turn": 3,
+  "expect_opponent_life": 0
+}

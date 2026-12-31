@@ -499,7 +499,7 @@ enum Slot : int
     BURN_ORDER,               // MTG_BURN_ORDER            burn: the USER's TOTAL cast order (land > Goblin Guide > Swiftspear > Bolt > Shard Volley > Searing Blaze > Searing Blood > Skullcrack > Light Up the Stage > Eidolon) -- param tiers, name tie-break; Shard Volley joins the burn (SacLandCastsInOrder); land before Blaze / after a self-paid Light Up
     BURN_M2_RULE,             // MTG_BURN_M2_RULE          burn: the USER's main-2 rule -- only Light Up the Stage, Eidolon, and Searing Blaze while no land has entered are cast in main 2, plus whatever is played off a main-2 Light Up (a provider RESTRICTION of the main-2 options)
     BURN_M2_NARROW,           // MTG_BURN_M2_NARROW        ...the narrower "played off" reading: only the cards a main-2 Light Up EXILED (the default, broader reading also admits hand spells cast after it). Default OFF (USER question)
-    BURN_BLOOD_FIRST,         // MTG_BURN_BLOOD_FIRST      PROPOSED amendment to the USER's burn order, NOT adopted (USER question): Searing Blood BEFORE Searing Blaze (the USER's list has Blaze first, by name). Blood's 3 to the face fires only when its creature DIES this turn, and Blaze is what finishes a creature Blood alone cannot kill -- cast Blaze first and it kills the opponent's only creature, so Blood has no target (shipped probe seed 9027 gi 26: T4 -> T5). Default OFF
+    BURN_BLOOD_FIRST,         // MTG_BURN_BLOOD_FIRST      burn: the USER's landfall rule (approved 2026-12-31) -- Searing Blood before Searing Blaze when a land entered this turn (2 damage before 3), Blaze first otherwise (1 before 2). DEFAULT ON; =0 -> the literal list, Blaze always first
     SPECTACLE_PLAN_CREDIT,    // MTG_SPECTACLE_PLAN_CREDIT both subset evaluators price a spectacle spell (Light Up the Stage) at its spectacle cost when the same plan casts a face-damage spell the realised order puts BEFORE it (CR 702.137a: an opponent lost life this turn) -- the Swiftspear -> burn -> Light Up {R} line becomes enumerable
     KILL_TRIGGER_COMBO,       // MTG_KILL_TRIGGER_COMBO    the "wins this turn" projection credits Searing Blood's death trigger when the plan's creature damage, in cast order, kills the opponent's only creature (a Blood that cannot kill alone, finished by a Blaze or a second Blood) -- the Volley hold's lethal exception then sees the kill. Default OFF until measured
     SPECTACLE_CREDIT_SEARCH_ONLY, // MTG_SPECTACLE_CREDIT_SEARCH_ONLY ...in the search's enumeration only, not the greedy walk (Solve: d0 + rollout leaves), which there admitted {Shard Volley, Light Up {R}} under the Volley hold's exception (b) and sacrificed early lands. Default OFF (a measured alternative)
@@ -1414,6 +1414,12 @@ enum Slot : int
     PB_LAZY_DIG,             // MTG_PB_LAZY_DIG: exact dig rows instead of the eager barrier; DEFAULT ON, physical stored-admission A/B
     PB_LAZY_LAND_SCRY,       // MTG_PB_LAZY_LAND_SCRY: exact pooled land-scry rows; DEFAULT ON, representation isolation
     FIREBREATHING_FULL_ORDER, // MTG_FIREBREATHING_FULL_ORDER USER-approved Firebreathing cast order, including Akroma's face-down slot. DEFAULT OFF pending paired validation
+    KITHKIN_FULL_ORDER,       // MTG_KITHKIN_FULL_ORDER  USER-reviewed complete Kithkin cast order (2026-12-31, ReviewedCastOrders.cpp). DEFAULT OFF pending paired validation
+    MERFOLK_FULL_ORDER,       // MTG_MERFOLK_FULL_ORDER  USER-reviewed complete Merfolk cast order (2026-12-31, ReviewedCastOrders.cpp). DEFAULT OFF pending paired validation
+    MINOTAUR_FULL_ORDER,      // MTG_MINOTAUR_FULL_ORDER  USER-reviewed complete Minotaur cast order (2026-12-31, ReviewedCastOrders.cpp). DEFAULT OFF pending paired validation
+    ZOMBIES_FULL_ORDER,       // MTG_ZOMBIES_FULL_ORDER  USER-reviewed complete Zombies cast order (2026-12-31, ReviewedCastOrders.cpp). DEFAULT OFF pending paired validation
+    BRUNA_FULL_ORDER,         // MTG_BRUNA_FULL_ORDER  USER-reviewed complete Bruna cast order (2026-12-31, ReviewedCastOrders.cpp). DEFAULT OFF pending paired validation
+    WALLS_FULL_ORDER,         // MTG_WALLS_FULL_ORDER  USER-reviewed complete Walls cast order (2026-12-31, ReviewedCastOrders.cpp). DEFAULT OFF pending paired validation
     COUNT
 };
 
@@ -2772,6 +2778,12 @@ inline const char* Name(int slot)
         "MTG_PB_LAZY_DIG",
         "MTG_PB_LAZY_LAND_SCRY",
         "MTG_FIREBREATHING_FULL_ORDER",
+        "MTG_KITHKIN_FULL_ORDER",
+        "MTG_MERFOLK_FULL_ORDER",
+        "MTG_MINOTAUR_FULL_ORDER",
+        "MTG_ZOMBIES_FULL_ORDER",
+        "MTG_BRUNA_FULL_ORDER",
+        "MTG_WALLS_FULL_ORDER",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

@@ -7,6 +7,7 @@
 #include <stdexcept>
 #include <map>
 #include "HeuristicArm.h"
+#include "ReviewedCastOrder.h"
 #include "BottomKeepTarget.h"
 #include "ValueArm.h"
 #include "ManaOracle.h"
@@ -13392,13 +13393,6 @@ std::vector<int> BeastsProvider::EtbChoiceCandidates(const GameState& s, int con
     return kept.empty() ? out : kept;
 }
 
-template <std::size_t N>
-static int ReviewedCardPosition(const std::string& name, const std::array<const char*, N>& order)
-{
-    for (std::size_t i = 0; i < N; ++i)
-    { if (name == order[i]) { return static_cast<int>(i) + 1; } }
-    return 0;
-}
 
 static bool BeastsFullOrderOn()
 {
@@ -21658,14 +21652,12 @@ static bool BurnEidolonLastEnabled()
     static const bool on = EnvOn("MTG_BURN_EIDOLON_LAST", true);  // USER-approved; 1000/500 pairs: 0 slower, 1 faster
     return heurarm::Flag(heurarm::BURN_EIDOLON_LAST, on);
 }
-// MTG_BURN_BLOOD_FIRST -- a PROPOSED amendment to the USER's order (a USER question): Searing Blood
-// before Searing Blaze WHEN BLOOD ALONE CANNOT KILL its target (BurnProvider::CastOrderActionRank);
-// otherwise, and with no opposing creature, the USER's list verbatim. DEFAULT ON PENDING THE USER: the
-// literal list misses the adoption bar on games this fixes (burn2hg seed 11670387 gi 386: T4 -> T5, not
-// recovered at d8 b0); =0 gives the literal list.
+// MTG_BURN_BLOOD_FIRST -- the USER's landfall rule (approved 2026-12-31): Searing Blood before Searing Blaze when a
+// land entered this turn, Blaze first otherwise (BurnProvider::CastOrderActionRank). DEFAULT ON; =0 gives the
+// literal list, Blaze always first.
 static bool BurnBloodFirstEnabled()
 {
-    static const bool on = EnvOn("MTG_BURN_BLOOD_FIRST", true);   // DEFAULT ON pending the USER (measured 2026-10-15); =0 -> the literal list
+    static const bool on = EnvOn("MTG_BURN_BLOOD_FIRST", true);   // DEFAULT ON (USER 2026-12-31); =0 -> the literal list
     return heurarm::Flag(heurarm::BURN_BLOOD_FIRST, on);
 }
 
@@ -21677,9 +21669,8 @@ static bool BurnBloodFirstEnabled()
 //            value -- every cost is red on an all-Mountain deck, so the mana is interchangeable, and each
 //            spell feeds prowess / Eidolon / spectacle alike. Shard Volley JOINS here
 //            (SacLandCastsInOrder): its sacrifice is paid from a tapped land, so the slot costs no mana.
-//            Under MTG_BURN_BLOOD_FIRST (the proposed amendment) a kill-trigger burn CAST (Searing Blood)
-//            moves one slot earlier (20+2*mv-1, CastOrderActionRank) WHEN BLOOD ALONE CANNOT KILL its
-//            target -- see BurnProvider::CastOrderActionRank.
+//            Under MTG_BURN_BLOOD_FIRST (the USER's landfall rule) a kill-trigger burn CAST (Searing Blood)
+//            moves one slot earlier (20+2*mv-1, CastOrderActionRank) once a land has entered this turn.
 //   30       SPECTACLE (Light Up the Stage): after every burn spell (spectacle {R}, CR 702.137a) and every
 //            creature (it pumps Swiftspear), before Eidolon (it is MV 3 and would be pinged).
 //   40       ON-CAST SELF-DAMAGE (Eidolon of the Great Revel): last in its main; the approved
@@ -21730,29 +21721,19 @@ const char* BurnProvider::CastOrderTierName(int rank) const
 // (they are the same card). Both apply worlds and the enumeration's sequential walk read it.
 bool BurnProvider::CastOrderTotalByName() const   { return BurnOrderEnabled(); }
 
-// MTG_BURN_BLOOD_FIRST -- the PROPOSED amendment (a USER question; default OFF -> the USER's list, Searing
-// Blaze before Searing Blood, verbatim). It is CONDITIONAL, because the two orders each strand a card in
-// a different board, and the measurement found both:
-//   * the opponent's creature SURVIVES Searing Blood alone (a 3/3): Blood FIRST. Blood's 3 to the face
-//     fires only when its creature dies this turn, and Blaze is what finishes it -- cast Blaze first and
-//     it kills the creature, so Blood has no opposing creature left (burn shipped probe seed 9027 gi 26,
-//     T4 -> T5; burn2hg seed 11670487 gi 486, T5 -> T6 under the main-2 rule, which no longer lets the
-//     Blaze wait for main 2);
-//   * Blood alone KILLS it (a 1/1): Blaze FIRST, the USER's list. Blood first takes the creature and
-//     leaves Blaze -- "target creature that player controls" -- with no legal target, while Blaze first
-//     still lets Blood go on our own Swiftspear for its prowess (burn2hg seed 11671355 gi 1354, T6 -> T7
-//     under the unconditional form).
-// The target test is FindBurnKillTarget's own pick (the one the apply worlds use), and no opposing
-// creature at all keeps the list's order (Blood has only our own creatures then).
+// MTG_BURN_BLOOD_FIRST -- the USER's rule: "use the lower-damage spell first to increase survivability". Blood deals 2;
+// Blaze deals 3 after a land entered this turn and 1 otherwise. Blood's 3 to the face needs its creature to die this
+// turn, and either spell needs a living target, so the smaller hit goes first:
+//   * landfall, one opposing 3/3: Blood then Blaze kills it with both live (Blaze first leaves Blood no target);
+//   * no landfall, one opposing 2/2: Blaze then Blood (Blood first leaves Blaze no target).
+// No opposing creature keeps the list's order. Scenarios burn_blood_blaze_*.
 int BurnProvider::CastOrderActionRank(const GameState& s, const Action& a, int rank) const
 {
     if (!BurnOrderEnabled() || !BurnBloodFirstEnabled() || a.kind != Action::Kind::CastFromHand) { return rank; }
     const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
     if (d == nullptr || d->params.death_trigger_damage <= 0) { return rank; }
-    const int ti = FindBurnKillTarget(s, s.active_player_index, d->params.damage);
-    if (ti < 0) { return rank; }
-    const bool kills_alone = s.battlefield[static_cast<std::size_t>(ti)].EffectiveToughness() <= d->params.damage;
-    return kills_alone ? rank : rank - 1;
+    if (FindBurnKillTarget(s, s.active_player_index, d->params.damage) < 0) { return rank; }
+    return LandEnteredUnderControlThisTurn(s, s.active_player_index) ? rank - 1 : rank;
 }
 bool BurnProvider::OrderOpaqueCastsByRank() const { return BurnOrderEnabled(); }
 bool BurnProvider::SacLandCastsInOrder() const    { return BurnOrderEnabled(); }
@@ -45475,12 +45456,6 @@ const DecisionProvider& DefaultProvider()
     return g_generic;
 }
 
-static bool MerfolkCastOrderEnabled()
-{
-    static const bool on = EnvOn("MTG_MERFOLK_CAST_ORDER", true); // DEFAULT ON; =0 -> generic cast order
-    return on;
-}
-
 int MerfolkProvider::ManaSourceRank(const GameState& s, const CardDefinition& def) const
 {
     // Spreading Seas needs true blue mana, while Courtyard and Territory make only {C}
@@ -45495,22 +45470,6 @@ int MerfolkProvider::ManaSourceRank(const GameState& s, const CardDefinition& de
         }
     }
     return DeckProvider::ManaSourceRank(s, def);
-}
-
-int MerfolkProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
-{
-    // Silvergill must see another Merfolk still in hand for its reveal cost.
-    // A lord cast earlier in the same plan is then a live Image copy target.
-    if (MerfolkCastOrderEnabled() && def.card.m_name == "Silvergill Adept") { return 0; }
-    if (MerfolkCastOrderEnabled() && def.card.m_name == "Phantasmal Image") { return 1000; }
-    return DeckProvider::CastOrderRank(s, def);
-}
-
-bool MerfolkProvider::OrderOpaqueCastsByRank() const
-{
-    // Silvergill and Spreading Seas draw, making their sets order-opaque.
-    // The same Image-last order must govern those sets too.
-    return MerfolkCastOrderEnabled();
 }
 
 bool MerfolkProvider::OffersSpellBounceTarget(const GameState& s, const CardDefinition& def) const
@@ -53419,6 +53378,7 @@ static bool BrunaOrderEnabled()
 
 int BrunaProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
 {
+    if (FullOrderOn()) { return FullOrderRank(s, def); }   // the USER-reviewed order (ReviewedCastOrders.cpp)
     if (!BrunaOrderEnabled()) { return DeckProvider::CastOrderRank(s, def); }
     const CardParams& p = def.params;
     if (def.card.IsCreature())                             { return 10; }
@@ -53433,7 +53393,7 @@ int BrunaProvider::CastOrderRank(const GameState& s, const CardDefinition& def) 
 
 const char* BrunaProvider::CastOrderTierName(int rank) const
 {
-    if (!BrunaOrderEnabled()) { return DeckProvider::CastOrderTierName(rank); }
+    if (FullOrderOn() || !BrunaOrderEnabled()) { return DeckProvider::CastOrderTierName(rank); }
     switch (rank)
     {
         case 4:  return "SAME-TURN MANA (rock / land Aura): first";

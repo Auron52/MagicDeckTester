@@ -1,0 +1,419 @@
+// The complete cast orders the USER reviewed on 2026-12-31 for Kithkin, Merfolk, Minotaur, Zombies, Bruna and Walls.
+// The USER's answers, verbatim: docs/design/reviewed-orders-checkpoint-2026-12-31.md.
+//
+// Every card has its own position (USER: "Each should be on its own line so we don't break ties in a completely
+// arbitrary manner like hand position"). The only moves off that list are the named exceptions below, each one the
+// USER's; there is no general "cast it earlier when that pays" rule.
+//
+// Ranks are 100 + 2 * position. The odd rank just after a card is its Aether Vial put: a put follows its creature's
+// position, and a cast goes before a put on a tie (USER, Kithkin).
+#include "DecisionProviders.h"
+
+#include "../cards/CardDatabase.h"
+#include "../core/EnvFlags.h"
+#include "../core/SpellEffects.h"
+#include "HeuristicArm.h"
+#include "ReviewedCastOrder.h"
+#include "TurnSolver.h"
+
+#include <algorithm>
+#include <array>
+#include <vector>
+
+namespace
+{
+bool IsZombie(const Card& c)
+{
+    static const auto id = SubtypeRegistry::Instance().Id("Zombie");
+    return c.m_subtypes.HasId(id);
+}
+
+constexpr int RankAt(int position) { return 100 + 2 * position; }
+
+template <std::size_t N>
+int ReviewedRank(const GameState& s, const CardDefinition& def, const std::array<const char*, N>& order,
+                 const DecisionProvider& prov)
+{
+    const int pos = ReviewedCardPosition(def.card.m_name.str(), order);
+    return pos ? RankAt(pos) : 300 + prov.DeckProvider::CastOrderRank(s, def);
+}
+
+int PutAfterCast(const Action& a, int rank) { return a.kind == Action::Kind::ActivateVial ? rank + 1 : rank; }
+
+const Action& At(const std::vector<Action>& actions, const std::vector<int>& order, std::size_t p)
+{ return actions[static_cast<std::size_t>(order[p])]; }
+
+bool IsHandCast(const Action& a, const char* name)
+{ return a.kind == Action::Kind::CastFromHand && a.card_name.str() == name; }
+
+const CardDefinition* DefOf(const Action& a)
+{ return a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name); }
+
+// Position in `order` of the first action `pred` accepts, or -1.
+template <class Pred>
+int FindAt(const std::vector<Action>& actions, const std::vector<int>& order, Pred pred)
+{
+    for (std::size_t p = 0; p < order.size(); ++p)
+    { if (pred(At(actions, order, p))) { return static_cast<int>(p); } }
+    return -1;
+}
+
+// Move the entry at `from` so it lands directly before the entry now at `to`.
+void MoveBefore(std::vector<int>& order, int from, int to)
+{
+    if (from == to) { return; }
+    const int moved = order[static_cast<std::size_t>(from)];
+    order.erase(order.begin() + from);
+    order.insert(order.begin() + (from < to ? to - 1 : to), moved);
+}
+}   // namespace
+
+// ---- Kithkin -------------------------------------------------------------------------------------------------------
+// Figure of Destiny's levels and the other activations run after the casts (USER: "at the end of the list").
+static bool KithkinFullOrderOn()
+{
+    static const bool on = EnvOn("MTG_KITHKIN_FULL_ORDER"); // DEFAULT OFF pending paired validation
+    return heurarm::Flag(heurarm::KITHKIN_FULL_ORDER, on);
+}
+
+int KithkinProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    if (!KithkinFullOrderOn()) { return DeckProvider::CastOrderRank(s, def); }
+    static constexpr std::array<const char*, 11> order = {
+        "Aether Vial",
+        "Metallic Mimic",
+        "Goldmeadow Stalwart",
+        "Figure of Destiny",
+        "Militia's Pride",
+        "Cenn's Heir",
+        "Knight of Meadowgrain",
+        "Wizened Cenn",
+        "Adaptive Automaton",
+        "Kinsbaile Borderguard",
+        "Unexpectedly Absent"
+    };
+    return ReviewedRank(s, def, order, *this);
+}
+int KithkinProvider::CastOrderActionRank(const GameState&, const Action& a, int rank) const
+{ return KithkinFullOrderOn() ? PutAfterCast(a, rank) : rank; }
+bool KithkinProvider::CastOrderTotalByName() const { return KithkinFullOrderOn(); }
+bool KithkinProvider::OrderOpaqueCastsByRank() const { return KithkinFullOrderOn(); }
+int  KithkinProvider::LandDropCastOrderRank() const { return KithkinFullOrderOn() ? 0 : -1; }
+
+// ---- Merfolk -------------------------------------------------------------------------------------------------------
+// Replaces MTG_MERFOLK_CAST_ORDER's two positions (Silvergill Adept first, Phantasmal Image last) when ON.
+static bool MerfolkCastOrderEnabled()
+{
+    static const bool on = EnvOn("MTG_MERFOLK_CAST_ORDER", true); // DEFAULT ON; =0 -> generic cast order
+    return on;
+}
+static bool MerfolkFullOrderOn()
+{
+    static const bool on = EnvOn("MTG_MERFOLK_FULL_ORDER"); // DEFAULT OFF pending paired validation
+    return heurarm::Flag(heurarm::MERFOLK_FULL_ORDER, on);
+}
+
+int MerfolkProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    if (MerfolkFullOrderOn())
+    {
+        static constexpr std::array<const char*, 12> order = {
+            "Aether Vial",
+            "Silvergill Adept",
+            "Spreading Seas",
+            "Cosi's Trickster",
+            "Kumena's Speaker",
+            "Tide Shaper",
+            "Vodalian Hexcatcher",
+            "Lord of Atlantis",
+            "Master of the Pearl Trident",
+            "Merfolk Mistbinder",
+            "Phantasmal Image",
+            "Sink into Stupor"
+        };
+        return ReviewedRank(s, def, order, *this);
+    }
+    // Silvergill must see another Merfolk still in hand for its reveal cost.
+    // A lord cast earlier in the same plan is then a live Image copy target.
+    if (MerfolkCastOrderEnabled() && def.card.m_name == "Silvergill Adept") { return 0; }
+    if (MerfolkCastOrderEnabled() && def.card.m_name == "Phantasmal Image") { return 1000; }
+    return DeckProvider::CastOrderRank(s, def);
+}
+int MerfolkProvider::CastOrderActionRank(const GameState&, const Action& a, int rank) const
+{ return MerfolkFullOrderOn() ? PutAfterCast(a, rank) : rank; }
+bool MerfolkProvider::CastOrderTotalByName() const { return MerfolkFullOrderOn(); }
+bool MerfolkProvider::OrderOpaqueCastsByRank() const
+{
+    // Silvergill and Spreading Seas draw, making their sets order-opaque.
+    // The same Image-last order must govern those sets too.
+    return MerfolkFullOrderOn() || MerfolkCastOrderEnabled();
+}
+int  MerfolkProvider::LandDropCastOrderRank() const { return MerfolkFullOrderOn() ? 0 : -1; }
+
+// ---- Minotaur ------------------------------------------------------------------------------------------------------
+static bool MinotaurFullOrderOn()
+{
+    static const bool on = EnvOn("MTG_MINOTAUR_FULL_ORDER"); // DEFAULT OFF pending paired validation
+    return heurarm::Flag(heurarm::MINOTAUR_FULL_ORDER, on);
+}
+
+int MinotaurProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    if (!MinotaurFullOrderOn()) { return DeckProvider::CastOrderRank(s, def); }
+    static constexpr std::array<const char*, 13> order = {
+        "Ragemonger",
+        "Sethron, Hurloon General",
+        "Gnarled Scarhide",            // the creature face
+        "Burning-Fist Minotaur",
+        "Deathbellow Raider",
+        "Slaughter-Priest of Mogis",
+        "Rageblood Shaman",
+        "Boros Reckoner",
+        "Neheb, the Worthy",
+        "Kragma Warcaller",
+        "Fanatic of Mogis",
+        "Gnarled Scarhide (Bestowed)", // position 12: CastOrderActionRank puts the bestowed cast here
+        "Aether Vial"
+    };
+    return ReviewedRank(s, def, order, *this);
+}
+int MinotaurProvider::CastOrderActionRank(const GameState&, const Action& a, int rank) const
+{
+    if (!MinotaurFullOrderOn()) { return rank; }
+    return a.bestow ? RankAt(12) : PutAfterCast(a, rank);
+}
+bool MinotaurProvider::CastOrderTotalByName() const { return MinotaurFullOrderOn(); }
+bool MinotaurProvider::OrderOpaqueCastsByRank() const { return MinotaurFullOrderOn(); }
+int  MinotaurProvider::LandDropCastOrderRank() const { return MinotaurFullOrderOn() ? 0 : -1; }
+
+void MinotaurProvider::ArrangeCastOrder(const GameState& s, const std::vector<Action>& actions,
+                                        std::vector<int>& order) const
+{
+    if (!MinotaurFullOrderOn()) { return; }
+    // USER: "Sethron first when fully payable". Ragemonger then enters under Sethron and brings a 2/3 token.
+    const int sethron    = FindAt(actions, order, [](const Action& a) { return IsHandCast(a, "Sethron, Hurloon General"); });
+    const int ragemonger = FindAt(actions, order, [](const Action& a) { return a.card_name.str() == "Ragemonger"; });
+    if (sethron < 0 || ragemonger < 0 || sethron < ragemonger) { return; }
+    std::vector<int> trial = order;
+    MoveBefore(trial, sethron, ragemonger);
+    if (TurnSolver::OrderPaysSequentially(s, actions, trial)) { order.swap(trial); }
+}
+
+// ---- Zombies -------------------------------------------------------------------------------------------------------
+static bool ZombiesFullOrderOn()
+{
+    static const bool on = EnvOn("MTG_ZOMBIES_FULL_ORDER"); // DEFAULT OFF pending paired validation
+    return heurarm::Flag(heurarm::ZOMBIES_FULL_ORDER, on);
+}
+
+int ZombiesProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    if (!ZombiesFullOrderOn()) { return DeckProvider::CastOrderRank(s, def); }
+    static constexpr std::array<const char*, 13> order = {
+        "Dark Ritual",
+        "Culling the Weak",
+        "Undead Warchief",
+        "Blood Scrivener",
+        "Dread Wanderer",
+        "Diregraf Ghoul",
+        "Death Baron",
+        "Lord of the Undead",
+        "Cemetery Reaper",
+        "Lord of the Accursed",
+        "Gravecrawler",
+        "Gray Merchant of Asphodel",
+        "Fleshbag Marauder"
+    };
+    return ReviewedRank(s, def, order, *this);
+}
+bool ZombiesProvider::CastOrderTotalByName() const { return ZombiesFullOrderOn(); }
+bool ZombiesProvider::OrderOpaqueCastsByRank() const { return ZombiesFullOrderOn(); }
+int  ZombiesProvider::LandDropCastOrderRank() const { return ZombiesFullOrderOn() ? 0 : -1; }
+
+// Fleshbag's searched sacrifice (Action::chosen_x, a battlefield card number) is a body with no black pip: it costs
+// Gray Merchant nothing, and Fleshbag itself stays to add its own devotion.
+static bool FleshbagKeepsOurDevotion(const GameState& s, const Action& fleshbag)
+{
+    if (fleshbag.chosen_x <= 0) { return false; }   // 0 = Fleshbag itself, negative = a creature cast this turn
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != s.active_player_index || p.card.m_number != fleshbag.chosen_x) { continue; }
+        return p.is_token || ManaCostDevotionPips(p.card.m_mana_cost, 4u) == 0;
+    }
+    return false;
+}
+
+void ZombiesProvider::ArrangeCastOrder(const GameState& s, const std::vector<Action>& actions,
+                                       std::vector<int>& order) const
+{
+    if (!ZombiesFullOrderOn() || order.size() < 2) { return; }
+    // 1. Culling's selected victim is a creature cast this turn: cast that creature first ("early casts for culling
+    //    fuel if needed").
+    const int culling = FindAt(actions, order, [](const Action& a) { return IsHandCast(a, "Culling the Weak"); });
+    if (culling >= 0)
+    {
+        const std::string fodder = At(actions, order, static_cast<std::size_t>(culling)).trick_hand_target;
+        const int body = fodder.empty() ? -1
+            : FindAt(actions, order, [&](const Action& a) { return IsHandCast(a, fodder.c_str()); });
+        if (body > culling) { MoveBefore(order, body, culling); }
+    }
+    // 2. Fleshbag before Gray Merchant only when the sacrifice keeps our other devotion and Fleshbag survives.
+    const int fleshbag = FindAt(actions, order, [](const Action& a) { return IsHandCast(a, "Fleshbag Marauder"); });
+    const int merchant = FindAt(actions, order, [](const Action& a)
+                                { return IsHandCast(a, "Gray Merchant of Asphodel"); });
+    if (merchant >= 0 && fleshbag > merchant
+        && FleshbagKeepsOurDevotion(s, At(actions, order, static_cast<std::size_t>(fleshbag))))
+    { MoveBefore(order, fleshbag, merchant); }
+    // 3. A graveyard Gravecrawler needs a Zombie: with none out, it follows the first Zombie this line casts.
+    const bool zombie_out = std::any_of(s.battlefield.begin(), s.battlefield.end(), [&](const Permanent& p)
+    { return p.controller_index == s.active_player_index && IsZombie(p.card); });
+    if (zombie_out) { return; }
+    auto from_graveyard = [](const Action& a)
+    { return a.kind == Action::Kind::CastFromGraveyard && a.card_name.str() == "Gravecrawler"; };
+    const int crawler = FindAt(actions, order, from_graveyard);
+    const int first_zombie = FindAt(actions, order, [&](const Action& a)
+    {
+        const CardDefinition* d = DefOf(a);
+        return !from_graveyard(a) && d != nullptr && IsZombie(d->card);
+    });
+    if (crawler >= 0 && first_zombie > crawler) { MoveBefore(order, first_zombie, crawler); }
+}
+
+// ---- Bruna ---------------------------------------------------------------------------------------------------------
+bool BrunaProvider::FullOrderOn()
+{
+    static const bool on = EnvOn("MTG_BRUNA_FULL_ORDER"); // DEFAULT OFF pending paired validation
+    return heurarm::Flag(heurarm::BRUNA_FULL_ORDER, on);
+}
+
+// The first Lightning Greaves goes before the mana creatures; a second or third copy goes after them (USER).
+static constexpr int kBrunaExtraGreaves = 8;
+
+int BrunaProvider::FullOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    static constexpr std::array<const char*, 26> order = {
+        "Wild Growth",
+        "Sol Ring",
+        "Lightning Greaves",
+        "Birds of Paradise",
+        "Avacyn's Pilgrim",
+        "Somberwald Sage",
+        "Troyan, Gutsy Explorer",
+        "Lightning Greaves (second or third copy)",
+        "Glittering Wish",
+        "Open the Armory",
+        "Auroral Procession",
+        "Reborn Hope",
+        "Mother of Runes",
+        "Bruna, Light of Alabaster",
+        "Linvala, Shield of Sea Gate",
+        "Vexing Shusher",
+        "Arcanum Wings",
+        "Prodigious Growth",
+        "Mythic Proportions",
+        "Eldrazi Conscription",
+        "Indrik Umbra",
+        "Almost Perfect",
+        "Unflinching Courage",
+        "Steel of the Godhead",
+        "Detention Sphere",
+        "Colossification"
+    };
+    if (def.card.m_name == "Lightning Greaves"
+        && std::any_of(s.battlefield.begin(), s.battlefield.end(), [&](const Permanent& p)
+           { return p.controller_index == s.active_player_index && p.card.m_name == "Lightning Greaves"; }))
+    { return RankAt(kBrunaExtraGreaves); }
+    return ReviewedRank(s, def, order, *this);
+}
+bool BrunaProvider::CastOrderTotalByName() const { return FullOrderOn(); }
+bool BrunaProvider::OrderOpaqueCastsByRank() const { return FullOrderOn(); }
+int  BrunaProvider::LandDropCastOrderRank() const { return FullOrderOn() ? 0 : -1; }
+
+void BrunaProvider::ArrangeCastOrder(const GameState& s, const std::vector<Action>& actions,
+                                     std::vector<int>& order) const
+{
+    if (!FullOrderOn()) { return; }
+    // Two or more Greaves in one line: only the first keeps the early slot.
+    std::vector<int> kept, extra;
+    bool seen = false;
+    for (int i : order)
+    {
+        const bool greaves = IsHandCast(actions[static_cast<std::size_t>(i)], "Lightning Greaves");
+        (greaves && seen ? extra : kept).push_back(i);
+        seen |= greaves;
+    }
+    if (extra.empty()) { return; }
+    auto slot = std::find_if(kept.begin(), kept.end(), [&](int i)
+    {
+        const Action& a = actions[static_cast<std::size_t>(i)];
+        const CardDefinition* d = DefOf(a);
+        return d != nullptr && d->card.m_name != "Lightning Greaves" && CastOrderRank(s, *d) > RankAt(kBrunaExtraGreaves);
+    });
+    kept.insert(slot, extra.begin(), extra.end());
+    order.swap(kept);
+}
+
+// ---- Walls ---------------------------------------------------------------------------------------------------------
+static bool WallsFullOrderOn()
+{
+    static const bool on = EnvOn("MTG_WALLS_FULL_ORDER"); // DEFAULT OFF during paired validation
+    return heurarm::Flag(heurarm::WALLS_FULL_ORDER, on);
+}
+
+int WallsProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    if (!WallsFullOrderOn()) { return DeckProvider::CastOrderRank(s, def); }
+    static constexpr std::array<const char*, 12> order = {
+        "Birds of Paradise",
+        "Arcades, the Strategist",
+        "Green Sun's Zenith",
+        "Overgrown Battlement",
+        "Shield Sphere",
+        "Jaddi Offshoot",
+        "Perimeter Captain",
+        "Wall of Blossoms",
+        "Wall of Omens",
+        "Wall of Denial",
+        "Tree of Redemption",
+        "Assault Formation"
+    };
+    return ReviewedRank(s, def, order, *this);
+}
+bool WallsProvider::CastOrderTotalByName() const { return WallsFullOrderOn(); }
+bool WallsProvider::OrderOpaqueCastsByRank() const { return WallsFullOrderOn(); }
+int  WallsProvider::LandDropCastOrderRank() const { return WallsFullOrderOn() ? 0 : -1; }
+
+void WallsProvider::ArrangeCastOrder(const GameState& s, const std::vector<Action>& actions,
+                                     std::vector<int>& order) const
+{
+    if (!WallsFullOrderOn() || order.size() < 2) { return; }
+    auto zenith = [](const Action& a) { return IsHandCast(a, "Green Sun's Zenith"); };
+    auto arcades = [](const Action& a) { return IsHandCast(a, "Arcades, the Strategist"); };
+    auto cheap_defender = [](const Action& a)   // the defenders with no enter-draw: a draw opens a breakpoint
+    {
+        const CardDefinition* d = DefOf(a);
+        return a.kind == Action::Kind::CastFromHand && d != nullptr && d->card.IsCreature()
+            && a.card_name.str() != "Birds of Paradise" && a.card_name.str() != "Arcades, the Strategist"
+            && a.card_name.str() != "Wall of Blossoms" && a.card_name.str() != "Wall of Omens";
+    };
+    if ((FindAt(actions, order, zenith) < 0 && FindAt(actions, order, arcades) < 0)
+        || FindAt(actions, order, cheap_defender) < 0
+        || TurnSolver::OrderPaysSequentially(s, actions, order)) { return; }
+    // Two USER exceptions, both only when the reviewed order cannot pay the whole line: the selected non-drawing
+    // defenders ahead of Zenith (their entry raises Overgrown Battlement's mana), then ahead of Arcades. Defenders
+    // keep their relative order, and the first prefix that pays wins.
+    auto fund = [&](auto anchor)
+    {
+        std::vector<int> trial = order;
+        int at = FindAt(actions, trial, anchor);
+        if (at < 0) { return false; }
+        for (int p = at + 1; p < static_cast<int>(trial.size()); ++p)
+        {
+            if (!cheap_defender(At(actions, trial, static_cast<std::size_t>(p)))) { continue; }
+            MoveBefore(trial, p, at++);
+            if (TurnSolver::OrderPaysSequentially(s, actions, trial)) { order.swap(trial); return true; }
+        }
+        return false;
+    };
+    if (!fund(zenith)) { fund(arcades); }
+}

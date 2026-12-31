@@ -629,6 +629,13 @@ class ZombiesProvider : public DeckProvider
 {
 public:
     const char* Name() const override { return "Zombies"; }
+    // The USER-reviewed complete cast order (2026-12-31), MTG_ZOMBIES_FULL_ORDER; ReviewedCastOrders.cpp.
+    int  CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    bool CastOrderTotalByName() const override;
+    bool OrderOpaqueCastsByRank() const override;
+    int  LandDropCastOrderRank() const override;
+    void ArrangeCastOrder(const GameState& s, const std::vector<Action>& actions,
+                          std::vector<int>& order) const override;
     std::vector<int> CleanupDiscardCandidates(
         const GameState&, const std::vector<std::string>*) const override;
     bool CleanupDiscardShedStable() const override;
@@ -1076,6 +1083,12 @@ public:
                "NOT ASSESSED. Price Figure's persistent activations and Militia's Pride's "
                "optional combat tokens before deriving a sound winless-turn bound." }; }
     const char* Name() const override { return "Kithkin"; }
+    // The USER-reviewed complete cast order (2026-12-31), MTG_KITHKIN_FULL_ORDER; ReviewedCastOrders.cpp.
+    int  CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    int  CastOrderActionRank(const GameState& s, const Action& a, int rank) const override;
+    bool CastOrderTotalByName() const override;
+    bool OrderOpaqueCastsByRank() const override;
+    int  LandDropCastOrderRank() const override;
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -1430,6 +1443,14 @@ public:
                "Wings' in-combat aura swap add power AFTER attackers are declared, so a bound must "
                "price every Aura that can reach an attacker this combat." }; }
     const char* Name() const override { return "Bruna"; }
+    // The USER-reviewed complete cast order (2026-12-31), MTG_BRUNA_FULL_ORDER; ReviewedCastOrders.cpp.
+    static bool FullOrderOn();
+    int  FullOrderRank(const GameState& s, const CardDefinition& def) const;
+    bool CastOrderTotalByName() const override;
+    bool OrderOpaqueCastsByRank() const override;
+    int  LandDropCastOrderRank() const override;
+    void ArrangeCastOrder(const GameState& s, const std::vector<Action>& actions,
+                          std::vector<int>& order) const override;
     // (No tutor width -- its old 32 was a COVERAGE bound: Open the Armory's seven names and
     // Glittering Wish's eleven, plus the zone-order graveyard regrowths. The axis now searches every
     // name the candidate rules below return, so it needs no bound.)
@@ -2153,8 +2174,7 @@ public:
     int  CastOrderRank(const GameState& s, const CardDefinition& def) const override;
     const char* CastOrderTierName(int rank) const override;
     bool CastOrderTotalByName() const override;
-    // MTG_BURN_BLOOD_FIRST (PROPOSED amendment, OFF): Searing Blood one slot earlier -- before Searing
-    // Blaze -- when Blood alone cannot kill its target (see the definition for both measured boards).
+    // MTG_BURN_BLOOD_FIRST (USER landfall rule): Searing Blood before Searing Blaze once a land entered this turn.
     int  CastOrderActionRank(const GameState& s, const Action& a, int rank) const override;
     bool OrderOpaqueCastsByRank() const override;
     bool SacLandCastsInOrder() const override;
@@ -6543,6 +6563,14 @@ public:
     CertStance Certificate() const override
     { return { CertState::NotAssessed, "NOT ASSESSED. Test: is combat the ONLY route to the opponent's life, and does nothing in the pool grant haste or untap? See SnowProvider/FungusProvider for the worked shape." }; }
     const char* Name() const override { return "Minotaur"; }
+    // The USER-reviewed complete cast order (2026-12-31), MTG_MINOTAUR_FULL_ORDER; ReviewedCastOrders.cpp.
+    int  CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    int  CastOrderActionRank(const GameState& s, const Action& a, int rank) const override;
+    bool CastOrderTotalByName() const override;
+    bool OrderOpaqueCastsByRank() const override;
+    int  LandDropCastOrderRank() const override;
+    void ArrangeCastOrder(const GameState& s, const std::vector<Action>& actions,
+                          std::vector<int>& order) const override;
     // The generic fallback is DESCENDING MANA VALUE, and 100% of this deck's rollout sheds happen
     // with fewer than four lands out -- the one state where "shed the most expensive card" reaches
     // straight past the 2-drops for Kragma Warcaller and Sethron, the cards the deck is climbing
@@ -6681,8 +6709,12 @@ public:
     { return { CertState::NotAssessed, "NOT ASSESSED. Check the Image/lord attack clock and Vial timing before proving a winless turn." }; }
     const char* Name() const override { return "Merfolk"; }
     int ManaSourceRank(const GameState& s, const CardDefinition& def) const override;
-    int CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    // The USER-reviewed complete cast order (2026-12-31), MTG_MERFOLK_FULL_ORDER; ReviewedCastOrders.cpp.
+    int  CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    int  CastOrderActionRank(const GameState& s, const Action& a, int rank) const override;
+    bool CastOrderTotalByName() const override;
     bool OrderOpaqueCastsByRank() const override;
+    int  LandDropCastOrderRank() const override;
     bool OffersSpellBounceTarget(const GameState& s, const CardDefinition& def) const override;
     std::vector<int> KickedIslandizeTargets(const GameState& s, int controller) const override;
     void CopyCreatureCandidates(const GameState& s, const CardDefinition& def,
@@ -6764,6 +6796,13 @@ public:
                "Battlement's defender-scaled mana, the walls' ETB draws and Arcades' enter-draw, and Tree of "
                "Redemption's life/toughness exchange before claiming no line wins." }; }
     const char* Name() const override { return "Walls"; }
+    // The USER-reviewed complete cast order (2026-12-31), MTG_WALLS_FULL_ORDER; ReviewedCastOrders.cpp.
+    int  CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    bool CastOrderTotalByName() const override;
+    bool OrderOpaqueCastsByRank() const override;
+    int  LandDropCastOrderRank() const override;
+    void ArrangeCastOrder(const GameState& s, const std::vector<Action>& actions,
+                          std::vector<int>& order) const override;
     int  ActivationOrderRank(const GameState& s, const CardDefinition& def) const override;
     void OrderDefenderAttackGrantTargets(const GameState& s, int controller, std::vector<int>& idx) const override;
     bool ComboCardValue(const GameState& s, const CardDefinition& def, int dmg_unit, int& out) const override;
