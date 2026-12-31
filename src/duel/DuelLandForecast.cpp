@@ -705,6 +705,12 @@ bool duelcost::TraceOn()
     return v;
 }
 
+bool duelcost::PrTraceOn()
+{
+    static const bool v = EnvOn("MTG_DUEL_PRTRACE");   // DIAGNOSTIC, DEFAULT OFF (log only)
+    return v;
+}
+
 // duel-speed: THE NC-K VOTE'S POOL's switches (DuelSpeed.h duelspeed::VotePool). Env only for now.
 bool duelspeed::VotePoolOn()
 {
@@ -717,6 +723,22 @@ bool duelspeed::VotePoolFixedOn()
     // parallel-worlds route needs (DuelSpeed.h VotePool::Phase).
     static const bool env = EnvOn("MTG_NCK_VOTE_POOL_FIXED");
     return env;
+}
+bool duelspeed::VotePoolW0On()
+{
+    // DEFAULT OFF (with MTG_NCK_VOTE_POOL): world 0's search draws from the vote's pool (DuelSpeed.h).
+    static const bool env = EnvOn("MTG_NCK_VOTE_POOL_W0");
+    return env;
+}
+bool duelspeed::WinPoolOn()
+{
+    static const bool env = EnvOn("MTG_DUEL_WINDOW_POOL");   // DEFAULT OFF (a re-price: A/B + the USER's call)
+    return env;
+}
+int duelspeed::WinPoolMult()
+{
+    static const int v = EnvInt("MTG_DUEL_WINDOW_POOL_MULT", 32);   // value-carrying: window budgets (a vote pool's 4 x K, K = 8)
+    return v;
 }
 bool duelspeed::CombatPricedOn()
 {

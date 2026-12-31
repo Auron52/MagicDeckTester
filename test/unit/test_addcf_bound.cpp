@@ -579,3 +579,47 @@ TEST_CASE("duel-speed: the forecast pool's debit moves only an armed pool")
     duel::FcastPoolDebit(300);
     CHECK(duel::FcastPoolSwap(prev) == 0);    // never below zero
 }
+
+TEST_CASE("duel-speed5 window pool: a leaf's plies are capped at what the leaf has left, never below one decision budget")
+{
+    // Unarmed leaf: no cap at all (a root's own ceiling is untouched), nothing booked.
+    duelspeed::WinLeaf off;
+    {
+        const duelspeed::WinLeafPlyScope s(&off);
+        CHECK(duelspeed::t_win_pr_end == 0);
+        CHECK(duelspeed::CapPriced(12345, 900) == 12345);
+        CHECK(duelspeed::CapPriced(0, 900) == 0);
+    }
+    CHECK(off.spent == 0);
+    // A window pool at a 100 ms budget (90,000 units): 32 budgets of priced work; unlimited => unarmed (inert).
+    const duelspeed::VotePool unl = duelspeed::VotePool::Make(true, 0, 1, 32, 25, 25000);
+    CHECK(!unl.Armed());
+    const duelspeed::VotePool wp = duelspeed::VotePool::Make(true, 90000, 1, 32, 25, 25000);
+    REQUIRE(wp.Armed());
+    CHECK(wp.total == 32LL * 90000LL * 25000LL);
+    // A leaf of 1 s priced; a forecast decision of 900 units (1 virtual ms) has a floor of 900 x 25,000 ns = 22.5 ms.
+    duelspeed::WinLeaf leaf;
+    leaf.cap = leaf.left = 1000000000LL;
+    const long long floor = 900LL * 25000LL;
+    {
+        const duelspeed::WinLeafPlyScope ply(&leaf);
+        CHECK(duelspeed::t_win_pr_end > 0);
+        CHECK(duelspeed::CapPriced(5000000000LL, 900) == leaf.cap);     // the leaf's share caps a looser own ceiling
+        CHECK(duelspeed::CapPriced(1000, 900) == 1000);                  // a tighter own ceiling is kept
+        workctr::t_priced += 600000000LL;
+        CHECK(duelspeed::CapPriced(5000000000LL, 900) == 400000000LL);  // what the leaf has left
+    }
+    CHECK(duelspeed::t_win_pr_end == 0);
+    CHECK(leaf.spent == 600000000LL);
+    CHECK(leaf.left == 400000000LL);
+    {
+        const duelspeed::WinLeafPlyScope ply(&leaf);   // the next ply (another thread in play) continues the leaf
+        workctr::t_priced += 900000000LL;              // past the share
+        CHECK(duelspeed::CapPriced(5000000000LL, 900) == floor);        // never below one decision budget
+        CHECK(duelspeed::CapPriced(5000000000LL, 0) == 1);              // (no budget given: the vote's 1 ns rule)
+    }
+    CHECK(leaf.spent == 1500000000LL);
+    CHECK(leaf.left == 0);
+    // Outside any ply the vote's rule is unchanged.
+    CHECK(duelspeed::CapPriced(777) == 777);
+}
