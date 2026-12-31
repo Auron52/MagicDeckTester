@@ -137,3 +137,19 @@ as the corresponding original-pilot games. The original branch's exact
 depth-eight, unlimited-budget replays recovered all 15, but no new
 current-source exact replay is claimed. The current-source CPU and work
 costs already block adoption, so this complete order remains default OFF.
+
+## Funding-variant cost isolation, 2026-12-31
+
+A default-preserving trial compared the complete reviewed order with
+and without its named Exploration / Sylvan Scrying / Archdruid's Charm
+pre-Summit funding permutations. Both arms retained the cast ranks and
+land-position search. Across the same 300 standard and 150 2HG paired
+pilot games, all win turns and all play digests matched. Standard work
+was 10,661,307 without the permutations versus 10,661,708 with them;
+2HG work was 5,619,170 versus 5,619,155. CPU was 358,381 versus
+364,887 ms standard and 257,289 versus 258,415 ms 2HG, with ordinary
+host-load variation. These negligible work differences rule out the
+funding permutations as the main source of the reviewed order's 15–16%
+work increase. The temporary switch was discarded. Future cost work
+should examine the land-position axis while preserving the reviewed
+Summit-before-Gate preference and its named funding cases.
