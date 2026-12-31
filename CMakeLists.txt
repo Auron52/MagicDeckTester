@@ -558,6 +558,7 @@ add_executable(mtg-test
     test/unit/test_s10fix_cyclone.cpp  # set10 cyclone group: dropping vote candidate not played (item 1 replaced by s10fix-cyc2)
     test/unit/test_prunes_cyc.cpp  # prunes-cyc: Remand top threat, duel put-back buckets, last Cyclone, instant windows
     test/unit/test_s10fix_cyc2.cpp  # s10fix-cyc2: the end-of-turn fetch rule (USER 12-31) and the Ponder one-sample hint
+    test/unit/test_s11fix_repro.cpp  # s11fix-repro: the EOT fetch rule life exception (Lavamancer / Chandra reach; hold only where it saves the point)
     test/unit/test_tiefix_spare.cpp  # tiefix: the spare-instant exact-tie order at FSLineWin's pass root and SolveWithLookahead's root
     test/unit/test_s10fix_nowin.cpp  # s10fix-nowin: the no-win survival order (MTG_NCK_NOWIN_SURVIVAL) and the committed-future-damage tie (MTG_NCK_FUTURE_DMG_TIE)
     test/unit/test_vote_adaptive.cpp  # vote-adaptive: super-majority, completeness gate, adaptive futures (NcK.h)
