@@ -112,3 +112,12 @@ Both arms actually returned0 with exact same T8win/openingcards; full digest/uni
 | Worker TLS exit |95.33|24.35|230.36|111.60|
 
 Custompool retention contributes ~70.98MiB to reported postTLS allocated delta for this fixture; requested-size cap differs from jemalloc usable-size accounting, so this is not an exact64MiB block census or historical32worker attribution. A separately reviewed bounded RunForRecords/full32 observer is now BUILDING only, after first proposal's missing analyzer link objects were caught before compilation. Corrected v2 imports four original non-main analyzer objects plus frozen core; no scheduler/cache/source recompilation or overwrite. No game run until actualbuild0/strictclosure and separate admission; no canonical recovery selected. Exact source/49pins/nativecollectors/reviews in active handoff.
+
+
+## December 31, 01:53 — closed full-worker allocation observation
+
+The exact imported public RunForRecords observation stopped as designed at180seconds: actual native49355/local229=42/bd84ba, waiter77129/local227=0/ca5f22 and strict closer58594/local240=0/a986f9. Closurebf2f940a0861e1b0c224f35ffe2f8abd10ed709eccaa385a5c534e18693d5f94 pins717 whole resource samples and all49 frozen physical inputs; peak9319536KiB, all owned identities absent, raw session empty. No full product or historical failing game was recovered.
+
+ROOT's independently closed heap interpretation2db9193b744b78c2d80079abdf314d9c1213e4cc924edda41ac07b4d0885df78 records5,278,746,915 sampled terminal bytes. Four Action buffer allocation origins sum2,665,875,492B (~50.5%). Persisted binary disassembly establishes sizeof(Action)=680 and malloc class -1 for those reserves, so the dominant Action bulk bypasses the custom<=512-byte pool. This identifies allocation origin, not retained owner; final game IDs remain unknown. Allocated/resident/RSS snapshots are sequential with allocator counter caveats, and malloc-live can include custom-pool blocks freed by C++ owners.
+
+Next is an independently reviewed same-binary full32 MTG_POOL_ALLOC=0 observation in a new namespace, PREP1b88a3316e00836df28c080f0e6d0a7fdd31ef020f21b395dd013cebb7f13584, ROOT reviewf423c780ef0f8d0e49c3c3f630c56afbbd24c8b91029cdf7b457b3ac5b9c9c26. Memory admission/game trajectories may differ; a footprint delta is not exact paired-game pool bytes. Existing14GiB cap remains unchanged. No canonical recovery or production fix is selected.
