@@ -14,6 +14,7 @@
 #include "../core/EnvFlags.h"
 #include "../core/SpellEffects.h"
 #include "HeuristicArm.h"
+#include "ManaPayment.h"
 #include "ReviewedCastOrder.h"
 #include "TurnSolver.h"
 
@@ -30,6 +31,8 @@ bool IsZombie(const Card& c)
 }
 
 constexpr int RankAt(int position) { return 100 + 2 * position; }
+// MTG_ORDER_PROPOSALS=1: measures the exceptions PROPOSED to the USER (Walls, Maze's End). 0 = the reviewed orders.
+int OrderProposals() { static const int v = EnvInt("MTG_ORDER_PROPOSALS", 0); return v; }
 
 template <std::size_t N>
 int ReviewedRank(const GameState& s, const CardDefinition& def, const std::array<const char*, N>& order,
@@ -73,7 +76,7 @@ void MoveBefore(std::vector<int>& order, int from, int to)
 // Figure of Destiny's levels and the other activations run after the casts (USER: "at the end of the list").
 static bool KithkinFullOrderOn()
 {
-    static const bool on = EnvOn("MTG_KITHKIN_FULL_ORDER"); // DEFAULT OFF pending paired validation
+    static const bool on = EnvOn("MTG_KITHKIN_FULL_ORDER", true); // DEFAULT ON after the 2026-12-31 1000/500 holdout; =0 restores the prior order
     return heurarm::Flag(heurarm::KITHKIN_FULL_ORDER, on);
 }
 
@@ -110,7 +113,7 @@ static bool MerfolkCastOrderEnabled()
 }
 static bool MerfolkFullOrderOn()
 {
-    static const bool on = EnvOn("MTG_MERFOLK_FULL_ORDER"); // DEFAULT OFF pending paired validation
+    static const bool on = EnvOn("MTG_MERFOLK_FULL_ORDER", true); // DEFAULT ON after the 2026-12-31 1000/500 holdout; =0 restores the prior order
     return heurarm::Flag(heurarm::MERFOLK_FULL_ORDER, on);
 }
 
@@ -154,7 +157,7 @@ int  MerfolkProvider::LandDropCastOrderRank() const { return MerfolkFullOrderOn(
 // ---- Minotaur ------------------------------------------------------------------------------------------------------
 static bool MinotaurFullOrderOn()
 {
-    static const bool on = EnvOn("MTG_MINOTAUR_FULL_ORDER"); // DEFAULT OFF pending paired validation
+    static const bool on = EnvOn("MTG_MINOTAUR_FULL_ORDER", true); // DEFAULT ON after the 2026-12-31 1000/500 holdout; =0 restores the prior order
     return heurarm::Flag(heurarm::MINOTAUR_FULL_ORDER, on);
 }
 
@@ -203,7 +206,7 @@ void MinotaurProvider::ArrangeCastOrder(const GameState& s, const std::vector<Ac
 // ---- Zombies -------------------------------------------------------------------------------------------------------
 static bool ZombiesFullOrderOn()
 {
-    static const bool on = EnvOn("MTG_ZOMBIES_FULL_ORDER"); // DEFAULT OFF pending paired validation
+    static const bool on = EnvOn("MTG_ZOMBIES_FULL_ORDER", true); // DEFAULT ON after the 2026-12-31 1000/500 holdout; =0 restores the prior order
     return heurarm::Flag(heurarm::ZOMBIES_FULL_ORDER, on);
 }
 
@@ -283,7 +286,7 @@ void ZombiesProvider::ArrangeCastOrder(const GameState& s, const std::vector<Act
 // ---- Bruna ---------------------------------------------------------------------------------------------------------
 bool BrunaProvider::FullOrderOn()
 {
-    static const bool on = EnvOn("MTG_BRUNA_FULL_ORDER"); // DEFAULT OFF pending paired validation
+    static const bool on = EnvOn("MTG_BRUNA_FULL_ORDER", true); // DEFAULT ON after the 2026-12-31 1000/500 holdout; =0 restores the prior order
     return heurarm::Flag(heurarm::BRUNA_FULL_ORDER, on);
 }
 
@@ -397,9 +400,60 @@ void WallsProvider::ArrangeCastOrder(const GameState& s, const std::vector<Actio
             && a.card_name.str() != "Birds of Paradise" && a.card_name.str() != "Arcades, the Strategist"
             && a.card_name.str() != "Wall of Blossoms" && a.card_name.str() != "Wall of Omens";
     };
-    if ((FindAt(actions, order, zenith) < 0 && FindAt(actions, order, arcades) < 0)
-        || FindAt(actions, order, cheap_defender) < 0
-        || TurnSolver::OrderPaysSequentially(s, actions, order)) { return; }
+    auto defender = [&](const Action& a)
+    { return cheap_defender(a) || IsHandCast(a, "Wall of Blossoms") || IsHandCast(a, "Wall of Omens"); };
+    auto new_battlement = [](const Action& a) { return IsHandCast(a, "Overgrown Battlement"); };
+    const bool anchors = FindAt(actions, order, zenith) >= 0 || FindAt(actions, order, arcades) >= 0;
+    if (FindAt(actions, order, cheap_defender) < 0
+        || (!anchors && !(OrderProposals() && FindAt(actions, order, new_battlement) >= 0))) { return; }
+    // The board's mana covers the whole line as it stands, so no defender has to fund anything: skip the walk below,
+    // which plays the line out on a scratch board (a quarter of the deck's instructions when asked of every line).
+    if (AvailableManaPool(s).CanPay(LineCastCostTotal(actions))) { return; }
+    // What each defender's entry adds: one green per Battlement that can tap. None: a new order cannot pay more.
+    const Permanent* battlement = nullptr;
+    int battlements = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != s.active_player_index || p.tapped || p.def_absent
+            || !CanTapNow(p, s.battlefield)) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.mana_per_creature_keyword >= 0) { battlement = &p; ++battlements; }
+    }
+    if (battlements == 0) { return; }
+    const ManaPool now = AvailableManaPool(s);
+    const ManaPool rest = battlements == 1 ? AvailableManaPool(s, battlement) : now;
+    const int output_now = now.Total() - rest.Total();
+    // Does `o` pay for the whole line? Two sums settle most orders without the walk:
+    //   NO  when some prefix costs more than every source at its output by then;
+    //   YES when, with one Battlement, the other sources cover all but the last cast and that cast's non-green pips,
+    //       and the Battlement, tapped last, covers the rest.
+    auto pays = [&](const std::vector<int>& o)
+    {
+        ManaCost before;
+        int entered = 0;
+        std::size_t last = 0;
+        for (std::size_t p = 0; p < o.size(); ++p) { if (At(actions, o, p).cost.ManaValue() > 0) { last = p; } }
+        for (std::size_t p = 0; p <= last; ++p)
+        {
+            const Action& a = At(actions, o, p);
+            const ManaCost through = AddManaCosts(before, a.cost);
+            ManaPool most = now;
+            most.Add(Color::Green, battlements * entered);
+            if (!most.CanPay(through)) { return false; }
+            if (p == last && battlements == 1)
+            {
+                ManaCost held = before;
+                held.white += a.cost.white; held.blue += a.cost.blue; held.black += a.cost.black; held.red += a.cost.red;
+                ManaPool grown = rest;
+                grown.Add(Color::Green, output_now + entered);
+                if (rest.CanPay(held) && grown.CanPay(through)) { return true; }
+            }
+            before = through;
+            entered += defender(a) ? 1 : 0;
+        }
+        return TurnSolver::OrderPaysSequentially(s, actions, o);
+    };
+    if (pays(order)) { return; }
     // Two USER exceptions, both only when the reviewed order cannot pay the whole line: the selected non-drawing
     // defenders ahead of Zenith (their entry raises Overgrown Battlement's mana), then ahead of Arcades. Defenders
     // keep their relative order, and the first prefix that pays wins.
@@ -412,11 +466,19 @@ void WallsProvider::ArrangeCastOrder(const GameState& s, const std::vector<Actio
         {
             if (!cheap_defender(At(actions, trial, static_cast<std::size_t>(p)))) { continue; }
             MoveBefore(trial, p, at++);
-            if (TurnSolver::OrderPaysSequentially(s, actions, trial)) { order.swap(trial); return true; }
+            if (pays(trial)) { order.swap(trial); return true; }
         }
         return false;
     };
-    if (!fund(zenith)) { fund(arcades); }
+    if (fund(zenith) || fund(arcades) || !OrderProposals()) { return; }
+    // PROPOSAL, not the USER's order: a new Battlement cannot tap this turn, so it goes after the other defenders when
+    // only their entry lets the ready Battlement pay for it.
+    std::vector<int> trial, late;
+    for (int i : order) { (new_battlement(actions[static_cast<std::size_t>(i)]) ? late : trial).push_back(i); }
+    std::size_t at = 0;
+    for (std::size_t p = 0; p < trial.size(); ++p) { if (defender(At(actions, trial, p))) { at = p + 1; } }
+    trial.insert(trial.begin() + static_cast<std::ptrdiff_t>(at), late.begin(), late.end());
+    if (trial != order && pays(trial)) { order.swap(trial); }
 }
 
 // ---- Worldfire -----------------------------------------------------------------------------------------------------
@@ -467,6 +529,16 @@ static bool WorldfireGoesOffOnTutoredDraw(const GameState& s)
     return worldfire && (threat || pending) && mana >= 4 && mana + 3 >= need;
 }
 
+// PROTOTYPE, not the USER's order: MTG_WORLDFIRE_TUTOR_FIRST=N also puts the tutors ahead of the draw spells when at
+// least N pieces are missing. With one missing, a tutor after the draws still delivers it as next turn's draw; with two
+// missing, next turn's draw is needed for the other one. 0 = the reviewed rule alone.
+int WorldfirePiecesMissing(const GameState& s);   // DecisionProviders.cpp
+static bool WorldfireTutorFirstTrial(const GameState& s)
+{
+    static const int n = EnvInt("MTG_WORLDFIRE_TUTOR_FIRST", 0);
+    return n > 0 && WorldfirePiecesMissing(s) >= n;
+}
+
 // Position 7 (Mystical Tutor) and 8 (Personal Tutor), after the draws, when this turn is not the go-off turn.
 static constexpr int kWorldfireLateTutors = 6;
 
@@ -492,7 +564,7 @@ int WorldfireProvider::CastOrderRank(const GameState& s, const CardDefinition& d
     // USER: "a line going off this turn would prefer to draw the tutored card immediately"; "if drawing to set up next
     // turn you very well might want to ponder on a clean top 3".
     const int pos = ReviewedCardPosition(def.card.m_name.str(), order);
-    if ((pos == 1 || pos == 2) && !WorldfireGoesOffOnTutoredDraw(s))
+    if ((pos == 1 || pos == 2) && !WorldfireGoesOffOnTutoredDraw(s) && !WorldfireTutorFirstTrial(s))
     { return RankAt(kWorldfireLateTutors + pos); }
     return ReviewedRank(s, def, order, *this);
 }
@@ -511,7 +583,7 @@ bool WorldfireProvider::OrderOpaqueCastsByRank() const { return WorldfireFullOrd
 // that, so no fixed land rank is declared.
 static bool MillFullOrderOn()
 {
-    static const bool on = EnvOn("MTG_MILL_FULL_ORDER"); // DEFAULT OFF pending paired validation
+    static const bool on = EnvOn("MTG_MILL_FULL_ORDER", true); // DEFAULT ON after the 2026-12-31 1000/500 holdout; =0 restores the prior order
     return heurarm::Flag(heurarm::MILL_FULL_ORDER, on);
 }
 
@@ -566,6 +638,17 @@ void MazesEndProvider::ArrangeCastOrder(const GameState& s, const std::vector<Ac
                                         std::vector<int>& order) const
 {
     if (!MazesEndFullOrderOn()) { return; }
+    if (OrderProposals())   // PROPOSAL: Archdruid's Charm ahead of Sylvan Scrying (1 = only when that is what pays)
+    {
+        const int scry  = FindAt(actions, order, [](const Action& a) { return IsHandCast(a, "Sylvan Scrying"); });
+        const int charm = FindAt(actions, order, [](const Action& a) { return IsHandCast(a, "Archdruid's Charm"); });
+        if (scry >= 0 && charm > scry && (OrderProposals() == 2 || !TurnSolver::OrderPaysSequentially(s, actions, order)))
+        {
+            std::vector<int> trial = order;
+            MoveBefore(trial, charm, scry);
+            if (OrderProposals() == 2 || TurnSolver::OrderPaysSequentially(s, actions, trial)) { order.swap(trial); return; }
+        }
+    }
     // USER: Guild Summit then Exploration, "but also allow for the other if it isn't playable otherwise".
     const int summit      = FindAt(actions, order, [](const Action& a) { return IsHandCast(a, "Guild Summit"); });
     const int exploration = FindAt(actions, order, [](const Action& a) { return IsHandCast(a, "Exploration"); });

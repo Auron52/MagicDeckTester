@@ -52,7 +52,7 @@
 
 static bool FirebreathingFullOrderOn()
 {
-    static const bool on = EnvOn("MTG_FIREBREATHING_FULL_ORDER"); // DEFAULT OFF pending paired validation
+    static const bool on = EnvOn("MTG_FIREBREATHING_FULL_ORDER", true); // DEFAULT ON after the 2026-12-31 1000/500 holdout; =0 restores the prior order
     return heurarm::Flag(heurarm::FIREBREATHING_FULL_ORDER, on);
 }
 
@@ -12649,7 +12649,7 @@ std::vector<int> BeastsProvider::EtbChoiceCandidates(const GameState& s, int con
 
 static bool BeastsFullOrderOn()
 {
-    static const bool on = EnvOn("MTG_BEASTS_FULL_ORDER"); // DEFAULT OFF during paired validation
+    static const bool on = EnvOn("MTG_BEASTS_FULL_ORDER", true); // DEFAULT ON after the 2026-12-31 1000/500 holdout; =0 restores the prior order
     return heurarm::Flag(heurarm::BEASTS_FULL_ORDER, on);
 }
 
@@ -54229,6 +54229,13 @@ static WorldfireTutorNeed WorldfireTutorNeedOf(const GameState& s, int controlle
     // mana (it arrives later with haste and swings into life 1), so it is not charged then.
     n.mana_short = mana < kWorldfireMana + ((have_threat || halberdier_pending) ? 0 : 1);
     return n;
+}
+
+// How many of the three pieces (Worldfire, the suspended threat, the mana) are missing (ReviewedCastOrders.cpp).
+int WorldfirePiecesMissing(const GameState& s)
+{
+    const WorldfireTutorNeed n = WorldfireTutorNeedOf(s, s.active_player_index);
+    return (n.have_finisher ? 0 : 1) + (n.have_threat || n.halberdier_pending ? 0 : 1) + (n.mana_short ? 1 : 0);
 }
 
 std::vector<std::string>
