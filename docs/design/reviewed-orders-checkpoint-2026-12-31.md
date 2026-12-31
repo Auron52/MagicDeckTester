@@ -2,16 +2,21 @@
 
 Continues `handoff-mana-redesign-to-claude-2026-12-31.md`. Read this first after a compaction.
 
-## State (17:10 UTC)
+## State (21:00 UTC)
 
 - Worktree: `.claude/worktrees/firebreathing-reviewed-order-codex-20261231` (reuse it: a new worktree takes over an hour
-  to check out on 9p). Branch `wip/reviewed-orders-20261231`, pushed at `c73b6ed30`. NOTHING is on the shared branch yet.
-- **Default ON** (`c73b6ed30`): Kithkin, Merfolk, Minotaur, Zombies, Bruna, Beasts, Mill, Firebreathing, plus Burn's
-  landfall rule. **Default OFF:** Walls and Maze's End (each waits on the USER's answer about one exception, below),
-  Worldfire (loss unexplained, below), Buyback (fresh-seed holdout).
-- Orders live in `src/ai/ReviewedCastOrders.cpp` (Beasts, Firebreathing, Buyback in `DecisionProviders.cpp`). Unit target
-  `mtg-test-reviewed-orders`: 109 cases pass.
-- NOT yet run on `c73b6ed30`: full `mtg-test` (building), smoke, regression, GT accept, `check_gt_logs`, references check.
+  to check out on 9p). Branch `wip/reviewed-orders-20261231`, pushed. NOTHING is on the shared branch yet.
+- **Default ON:** Kithkin, Merfolk, Minotaur, Zombies, Bruna, Beasts, Mill, Firebreathing, Buyback, plus Burn's landfall
+  rule. **Default OFF:** Walls and Maze's End (each waits on the USER's answer about one exception, below), Worldfire.
+- **Bruna:** an Aura waits for Greaves to leave its host when the line moves Greaves onto another Aura's host (shroud,
+  CR 303.4a / 702.18a). Reported to the USER as a legality fix, not an order change.
+- **Buyback:** Codex's trial had disabled the USER's 2026-12-13 rule (Birds over a mana-losing Sprawl) without asking.
+  Restored: 5 faster / 0 slower against the trial. Against the old order: standard 32 / 11 (6.5780 -> 6.5500), 2HG 14 / 9
+  (6.7520 -> 6.7340). The earlier 31/13 and 14/11 figures are the wrong arm. The 20 slower games are owed a d8 b0 replay
+  (`bb2-games`; at d8 b1000 every finished pair of the earlier arm tied). No other deck's order disables an older rule.
+- **Unit tests** (`scripts/unit_par.sh`): the last full run failed only four cases that did not load their own card data;
+  fixed, full rerun owed on the current build.
+- **Running:** rebuild, then smoke + regression (`tier2.log`, 16 threads); Firebreathing d8 b0 replays (PID 160338, 149633).
 - Scratch, manifests, logs, scripts: `build/scratch/claude-20261231/` (`STATUS.md` names the live runs).
 - `.claude/worktrees/reviewed-orders-batch-20261231` is an unregistered partial checkout; the USER has been told, leave it.
 - Session timer `bb7bcab6` (2-hourly). Delete it when the runs are reported.
@@ -93,9 +98,16 @@ seeds (`MTG_NC_SEARCH=1 MTG_NC_K=4 MTG_NC_DEPTH=1`), after smoke and regression.
 
 ## Next
 
-1. Holdout per deck (1,000 standard / 500 2HG), then every slower game at d5 b200, d8 b1000 and d8 b0.
-2. Flip the defaults that meet the bar, smoke + regression GT, land one batch through the push queue.
-3. Buyback, Elves, then the other mana streams of the handoff.
+1. Read `tier2.log`. Explain every changed game per deck (`test/gt_logs` against `test/logs/<mode>/wins`), then accept
+   smoke + regression, `python3 test/check_gt_logs.py`, `python3 scripts/check_references_safe.py`, full unit rerun.
+2. Land one batch through `scripts/push_queue.py`; watch CI in the background and report Windows.
+3. Buyback's 20 slower games at d8 b0. Firebreathing's remaining d8 b0 pairs.
+4. Worldfire: non-clairvoyant run about ten times larger, new seeds (6,000 standard / 3,000 2HG).
+5. Open USER questions: the Walls and Maze's End exceptions; the Elves order (Visionary right after Crossroads; Crossroads
+   last unless a mana creature in the line can use haste).
+6. Closing report also names: Bruna's agent-chosen Aura sequence; the cast-before-put tie rule used for Merfolk and Minotaur;
+   Fractured Sanity cycling and Mutavault animation are not ranked casts.
+7. Later: payer life (1v1-only default), PHANTOM folds (re-measure after the orders land).
 
 ## The USER's answers, verbatim (extracted from the Codex transcript)
 
