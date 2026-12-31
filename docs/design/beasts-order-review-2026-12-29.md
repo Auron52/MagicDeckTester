@@ -1,8 +1,9 @@
 # Beasts: complete action-order draft
 
 **Status (2026-12-31):** Full order USER approved with Urza's Incubator
-immediately after Utopia Sprawl. The default-off implementation remains
-under validation. The previously observed two slower paired games disappear
+immediately after Utopia Sprawl. This default-off implementation is superseded
+by the newly approved Herald/Kaheera exceptions on the separate Beasts branch.
+The previously observed two slower paired games disappear
 under non-clairvoyant play; a disjoint paired sample after the selected-action
 Kaheera correction has no slower games. This covers the current main deck's seventeen distinct nonland
 names and nine land names. The existing Kaheera/Packleader exception and
@@ -122,3 +123,19 @@ and 29 2HG games. The focused Beasts test target passed its selected-line
 case (56 assertions); the broader paired and full regression gates are
 still pending. Artifacts:
 `/workspaces/MagicDeckTester/build/scratch/reviewed-beasts-final-20261231/`.
+
+The larger replay on the corrected binary repeated the earlier 1,000
+standard and 500 2HG pairs. All 60 `.wins` files were byte-identical
+to the earlier binary's files. Standard had five faster and one slower
+game (993); 2HG had one faster and one slower game (487). Both slower
+games retained their earlier play digests, so the non-clairvoyant
+classification above applies to this exact implementation. Standard
+work units were 22,594,235 → 22,493,533 and CPU ms 939,020 → 927,577;
+2HG work units were 18,297,998 → 18,265,353 and CPU ms 828,472 →
+817,855. The new selected-action condition and opaque binding did not
+alter these sampled games. A 40-game mana-oracle run at seed 15300001
+had zero MISS, verified play identity, and two ORACLE-GAP flags from
+Migloz pump/green-float outcomes. The same two flags, with identical
+plan and detail text, occur with the reviewed order off. They are an
+oracle modeling issue independent of this order. The full
+regression gate remains open for the superseding implementation.
