@@ -805,6 +805,15 @@ add_executable(mtg-cipher-test EXCLUDE_FROM_ALL
     test/unit/cantrips_main.cpp test/unit/test_cipher.cpp)
 target_link_libraries(mtg-cipher-test PRIVATE mtg-core doctest::doctest)
 
+# Focused Shrines tests: the deck's own files plus the shared files its engine work touches.
+add_executable(mtg-shrines-test EXCLUDE_FROM_ALL
+    test/unit/cantrips_main.cpp
+    test/unit/test_shrines.cpp test/unit/test_shrines_rest.cpp test/unit/test_panglacial_ramp.cpp
+    test/unit/test_mana_payment.cpp test/unit/test_pirates_provider.cpp test/unit/test_donate_control.cpp
+    test/unit/test_land_search.cpp test/unit/test_black_drain_removal.cpp test/unit/test_shadowborn_int3.cpp
+    test/unit/test_bottom_via_discard.cpp test/unit/test_pay_refine.cpp)
+target_link_libraries(mtg-shrines-test PRIVATE mtg-core doctest::doctest)
+
 # The test target has a large PCH and each concurrent GCC frontend consumed
 # over 1 GiB in measured parallel builds on a 23 GiB host (2026-11-30).
 # Retain the build's -j<nproc> setting; bound only these memory-heavy compiles.
