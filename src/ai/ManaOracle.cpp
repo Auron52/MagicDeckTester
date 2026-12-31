@@ -5443,18 +5443,38 @@ Realization Realize(const GameState& root, const TurnSolver::Plan& plan, bool pr
                 g_endm1_sweep_tap_sink   = &sweep_taps;
                 g_endm1_sweep_tap_target = &copy;
                 t_hook = &h;
-                TurnSolver::ApplyPlan(copy, plan, pre);
+                auto restore_apply_sinks = [&]
+                {
+                    t_hook = nullptr;
+                    g_endm1_sweep_tap_sink    = saved_sweep_sink;
+                    g_endm1_sweep_tap_target  = saved_sweep_target;
+                    g_perm_ability_tap_target = saved_tap_target;
+                    g_perm_ability_tap_sink   = saved_tap_sink;
+                    g_play_dropped_cast_sink = saved_cast;
+                    g_act_drop_sink          = saved_act;
+                };
+                try { TurnSolver::ApplyPlan(copy, plan, pre); }
+                catch (const std::logic_error& e)
+                {
+                    restore_apply_sinks();
+                    // A different payment can change the response menu that a
+                    // plan's owned preparation was pinned to. That script is
+                    // not a valid realization of this plan; keep the gap
+                    // visible instead of aborting the entire oracle census.
+                    if (std::strcmp(e.what(), "invalid owned main preparation") != 0
+                        && std::strcmp(e.what(), "invalid continuation main preparation") != 0)
+                    { throw; }
+                    r.unmodeled.push_back(std::string("payment invalidated main preparation: ") + e.what());
+                    if (fs_isbad) { ++t_fs_bad_unm; }
+                    continue;
+                }
+                catch (...) { restore_apply_sinks(); throw; }
                 t_hook = nullptr;
                 const int presweep_life[2] = { g_endm1_presweep_life[0], g_endm1_presweep_life[1] };
-                g_endm1_sweep_tap_sink    = saved_sweep_sink;
-                g_endm1_sweep_tap_target  = saved_sweep_target;
-                g_perm_ability_tap_target = saved_tap_target;
-                g_perm_ability_tap_sink   = saved_tap_sink;
+                restore_apply_sinks();
                 // (A tap-ahead inside an ENGINE step is the engine's step, not a tap outside the script.)
                 const bool engine_tapahead = (g_tap_ahead_calls - ta0) != h.engine_tapaheads;
                 const bool engine_untap    = g_untap_choice_calls != uc0;
-                g_play_dropped_cast_sink = saved_cast;
-                g_act_drop_sink          = saved_act;
                 if (!h.tap_error.empty())
                 {
                     r.unmodeled.push_back("scripted payment refused: " + h.tap_error);
