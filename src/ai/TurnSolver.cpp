@@ -2,6 +2,7 @@
 #include "WaveTie.h"   // WAVE MEASURED TIES (SolveWithLookahead's deferred waves)
 #include "../core/OwnRound.h"
 #include "../core/Tier1Ledger.h"
+#include "BudgetBindLog.h"   // duel-prunes item 5 (diagnostic)
 #include "HeuristicArm.h"
 #include "ProviderHeuristicRequired.h"
 #include "ValueArm.h"
@@ -4530,6 +4531,44 @@ struct DecisionBudgetScope
     ~DecisionBudgetScope()
     {
         g_decision_budget = prev; g_decision_root_open = prev_open; g_decision_root_turn = prev_turn;
+    }
+};
+// duel-prunes item 5: THE BUDGET-BIND RECORD (MTG_DUEL_BIND_LOG, DEFAULT ON; DIAGNOSTIC, LOG ONLY: nothing in play reads
+// it). USER 2026-12-31: "If we do set a budget it should be relatively permissive to ensure we only sacrifice on quality
+// in cases that are really difficult. (and maybe flag those as potential cases to prune)". Opened beside the two decision
+// roots' DecisionBudgetScope (same predicate) on a DUEL side's state (duel_hex_search, set by the duel arming), it prints
+// one `[budget-bind]` stderr line when a finite budget actually bound inside the decision: the job, the side, whether the
+// decision was inside a development forecast game (fc=1) or the side's own search (fc=0), the turn, the units used /
+// limit, binds (budget tests that came back binding: budgetbind::t_binds), and what bound -- exh (the unit budget is
+// spent), ovr (the armed mid-pass overrun ceiling was reached), wx / px (the per-decision work / priced ceiling tripped),
+// pool (a candidate pool the finite budget cut: the block search's staged admission or capped enumeration). Counts are
+// this thread's (a world's search on its own thread logs its own line). scripts/budget_bind.py lists them per set.
+// Unlimited budgets never bind, so unbudgeted play prints nothing.
+struct BindLogScope
+{
+    const bool on;
+    const GameState& st;
+    const SearchBudget* const b;
+    const char* const root;
+    const unsigned long long binds0, pool0;
+    BindLogScope(bool set, const GameState& s, const SearchBudget* budget, const char* where)
+        : on(set && s.duel_hex_search && budget != nullptr && !budget->Unlimited() && BindLogOn()), st(s), b(budget),
+          root(where), binds0(budgetbind::t_binds), pool0(bindlog::t_pool)
+    {}
+    static bool BindLogOn() { static const bool v = EnvOn("MTG_DUEL_BIND_LOG", true); return v; }
+    ~BindLogScope()
+    {
+        if (!on) { return; }
+        const unsigned long long nb = budgetbind::t_binds - binds0, np = bindlog::t_pool - pool0;
+        if (nb == 0 && np == 0) { return; }
+        const int exh = b->ExhaustedQuiet() ? 1 : 0;
+        const int ovr = (b->OverrunLimit() > 0 && b->Used() >= b->OverrunLimit()) ? 1 : 0;
+        std::fprintf(stderr, "[budget-bind] job=%s side=%s fc=%d root=%s turn=%d active=%d life=%d/%d used=%lld limit=%lld "
+                             "binds=%llu exh=%d ovr=%d wx=%d px=%d pool=%llu\n",
+                     heurarm::t_job_name ? heurarm::t_job_name : "-", bindlog::t_side_name ? bindlog::t_side_name : "-",
+                     bindlog::t_in_forecast > 0 ? 1 : 0, root, st.turn_number, st.active_player_index, st.players[0].life,
+                     st.players[1].life, b->Used(), b->Limit(), nb, exh, ovr, decisionwork::Exceeded() ? 1 : 0,
+                     decisionwork::PricedExceededQuiet() ? 1 : 0, np);
     }
 };
 // Charge `n` units of provider-side sub-search work to the decision's budget. Attributed to its own
@@ -146078,6 +146117,7 @@ TurnSolver::SearchLine TurnSolver::FullSearchLineHybrid(const GameState& state, 
     // finite-budget clause -- an unlimited budget is exactly the case this exists to announce.
     DecisionBudgetScope _dbs_fs(g_cs_solver_nest == 0 && g_rollout_nest == 0 && g_fsline_nest == 0,
                                 budget, state.TurnSeq());
+    const BindLogScope _bind_fs(g_cs_solver_nest == 0 && g_rollout_nest == 0 && g_fsline_nest == 0, state, budget, "fs");
     if (allow_chain_tape && depth > 0 && g_cs_solver_nest == 0 && g_rollout_nest == 0 && g_fsline_nest == 0)
     {
         SearchLine chain;
@@ -149023,6 +149063,8 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
     DecisionBudgetScope _dbs(enforce_budget && g_cs_solver_nest == 1 && g_rollout_nest == 0
                                  && g_fsline_nest == 0,
                              budget, state.TurnSeq());
+    const BindLogScope _bind_la(enforce_budget && g_cs_solver_nest == 1 && g_rollout_nest == 0 && g_fsline_nest == 0, state,
+                                budget, "la");
     // Per-decision TOTAL work ceiling (MTG_DECISION_WORK_X, default 0 = off; DecisionWorkMeter.h):
     // limit = base budget x multiplier, armed ONLY at the outermost real budgeted decision --
     // rollout / line-walk / measurement re-entries bill the root's meter, they never re-arm it.

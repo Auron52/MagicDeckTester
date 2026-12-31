@@ -441,8 +441,32 @@ const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const
                 k += std::to_string(OwnerNumber(r.num)) + ":" + std::to_string(static_cast<int>(r.dest)) + ":"
                    + std::to_string(r.pos) + ",";
             }
-            std::fprintf(stderr, "[duel-cf] made set=%s line_turn=%d units=%lld\n", k.c_str(), s.turn_number,
-                         entry->units);
+            // duel-prunes (log only): each addition's projection fields, the forecast object, and a signature of the
+            // game's output, so games of one forecast that differ only in their key can be found offline.
+            std::string a;
+            for (const ForecastRemoval& r : removed)
+            {
+                if (r.dest != 8 || !r.add) { continue; }
+                const Permanent& q = *r.add;
+                a += q.card.m_name.str() + "#" + std::to_string(OwnerNumber(r.num)) + "@" + std::to_string(r.at)
+                   + (q.tapped ? "T" : "") + "f" + std::to_string(q.fade_counters) + "c"
+                   + std::to_string(q.charge_counters) + (q.def_absent ? "" : "D") + "|";
+            }
+            std::uint64_t sig = 1469598103934665603ULL;
+            auto mixs = [&sig](long long v) { sig ^= static_cast<std::uint64_t>(v); sig *= 1099511628211ULL; };
+            for (const ForecastTurn& ft : entry->turns)
+            {
+                mixs(ft.had_combat ? 1 : 0); mixs(ft.burn); mixs(ft.burn_other); mixs(ft.opp_alt_loss ? 1 : 0);
+                mixs(static_cast<long long>(ft.events.size())); mixs(static_cast<long long>(ft.hits_other.size()));
+                mixs(static_cast<long long>(ft.extra.size()));
+                for (const int n : ft.attackers) { mixs(n); }
+                mixs(ft.end.life);
+                for (const PubPerm& pp : ft.end.perms)
+                { mixs(pp.perm.card.m_number); mixs(pp.perm.tapped ? 1 : 0); mixs(pp.perm.fade_counters); }
+            }
+            std::fprintf(stderr, "[duel-cf] made set=%s line_turn=%d units=%lld fc=%p adds=%s sig=%016llx\n", k.c_str(),
+                         s.turn_number, entry->units, static_cast<const void*>(&ra), a.c_str(),
+                         static_cast<unsigned long long>(sig));
         }
     });
     if (read != nullptr)

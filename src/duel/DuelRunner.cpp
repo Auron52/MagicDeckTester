@@ -1,4 +1,6 @@
 // The duel driver. See DuelRunner.h and docs/design/duel-s1-plan.md.
+#include "DuelPruneStats.h"   // duel-prunes (diagnostic counters)
+#include "../ai/BudgetBindLog.h"   // duel-prunes item 5 (diagnostic)
 #include "NcKeepCond.h"
 #include "DuelRunner.h"
 #include "DuelWire.h"
@@ -3791,6 +3793,7 @@ void InstallThreadSettings(const SideConfig& c, bool own_side = false)
     valuearm::t_arm = c.arm;
     heurarm::t_arm  = c.flags;
     heurarm::t_job_name = c.job_name;   // diagnostic trace attribution only
+    bindlog::t_side_name = c.name.c_str();   // duel-prunes item 5: [budget-bind] attribution only
     gamesetup::t_setup = gamesetup::Setup{};
     gamesetup::t_setup.starting_life = c.starting_life;
     gamesetup::t_setup.self_life = c.self_life;        // -1 unset: byte-identical
@@ -4442,6 +4445,8 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
                                               const FcSnapStore* resume = nullptr, int resume_at = -1,
                                               const std::vector<ForecastRemoval>* adds = nullptr)
 {
+    // duel-prunes item 5: the [budget-bind] record tags this game's searches as a forecast's (diagnostic only).
+    struct FcTag { FcTag() { ++bindlog::t_in_forecast; } ~FcTag() { --bindlog::t_in_forecast; } } fc_tag;
     std::vector<ForecastTurn> out;
     const FcSnap* const rs = (resume != nullptr && resume_at >= 1 && static_cast<std::size_t>(resume_at) < resume->at.size())
                            ? resume->at[static_cast<std::size_t>(resume_at)].get() : nullptr;
@@ -5366,7 +5371,7 @@ static void FillForecast(Forecast& fc, const SideConfig* ycp, const AIEngine& ya
                     const long long l0 = ThisThreadCpuUs();
                     PrepareForecastThread(*ycfg, gi);
                     long long stats[3] = { 0, 0, 0 };
-                    out = PlayForecast(*ycfg, *yai, std::move(alt), turns, seed, abandon_units, sample, stats,
+                    out = PlayForecast(*ycfg, *yai, std::move(alt), play_turns, seed, abandon_units, sample, stats,
                                        nullptr, &hand, nullptr, nullptr, nullptr, -1, adds.empty() ? nullptr : &adds);
                     if (units != nullptr) { *units = stats[2]; }
                     TurnSolver::ClearPerGameCaches();
