@@ -439,7 +439,9 @@ def run_sweep(deck, profile, seeds, games, max_turns, reveal):
     games_out = []
     for seed in seeds:
         for gi in range(games):
-            games_out.append(drive_game(deck, profile, seed, gi, max_turns, reveal))
+            # The shuffle reads the SEED alone, so each index needs its own seed (the batch runner's S+gi convention).
+            # Passing the base seed for every index replayed ONE game per seed (every sweep before 2026-12-31).
+            games_out.append(drive_game(deck, profile, seed + gi, gi, max_turns, reveal))
     hard = [(g["seed"], g["gi"], f) for g in games_out for f in g["flags"]]
     adv = [(g["seed"], g["gi"], a) for g in games_out for a in g["advisories"]]
     total_dec = sum(g["decisions"] for g in games_out)
