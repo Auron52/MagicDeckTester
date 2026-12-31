@@ -553,3 +553,31 @@ Proposals sent to the USER for feedback (S = sound fold, default ON allowed; L =
    would be lost)"
    => MTG_DUEL_LIFE_TIE default ON in the next combined build (exact-tie key after the graded leaf; life-pressure
    opponents). Extension to every opponent as a last exact-tie key behind mana optionality: design item.
+
+### USER prune rulings 2026-12-31 (evening, verbatim; items numbered as in the 14-item list sent that day)
+
+- 7 (Vial windows): "We should also do our own attack phase for surprise pumps if we have a lord or equivalent. But
+  overall the choice should be generally fixed except for responding to what the opponent does. So, if the creature
+  helps with ETB value we should do it then. If it helps with the attack or blocking we should do it in our or their
+  attack phase. If it doesn't help until our next turn then wait until the end of the opponents turn. I would reuse the
+  rules we already have for adding counters for the most part. Maybe a few tweaks if needed."
+- 8 (Stompy tutors): "Altisaur is just generally good against creatures and should be considered there. It is not useful
+  if they don't have significant creature value on their board. Terastodon should also be considered if it stops the
+  opponent from going off. So for example, you might even consider it against Cyclone destroying their lands so they
+  cannot land Cyclone at all."
+- 9 (Terastodon targets): "Yes, that is probably the case. As I mentioned before we need a good ranking here of the
+  opponents and our permanents so we should work on that."
+- 10 (Burn targets): "That kind of makes sense, though some of your examples are dubious. Hitting a creature like Curator
+  rather than face is usually a very bad idea. It's a different story if casting Searing Blaze, though. There we need a
+  target and may take advantage of a poor target to get the face damage through."
+- 11 (Burn T1 land): "For a turn 1 land I would always play mountain over a land like Fiery Islet unless I need the other
+  colour. (we don't in burn)"
+- 12 (instant windows): "Maybe on this, but it really depends. One of the cases where you don't want to hold back is when
+  you think you can win now. Wraith should be cycled on our turn if we have a decent chance of hitting Emrakul with
+  Cyclone so the opponent doesn't get to go again. etc."
+- 13 (super-majority shortcut): "Okay, that seems to make sense."
+- 14 (completeness rounds): "That could make sense, though I don't know what you mean by a completeness round. This might
+  actually make more sense for multiple futures as well. Even if we want to do 16 futures some of the time we could only
+  do that when we can't come to a reliable consensus."
+  => adaptive futures: K=8 floor, escalate to 12/16 only when the vote has no reliable consensus.
+Items 1-6 still open. Lossy prunes still need data (A/B + DPE) before adoption; build default OFF.
