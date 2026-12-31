@@ -17873,6 +17873,9 @@ void PerformReplenish(GameState& state, int controller, const std::string& sourc
 // searched K can never exceed what resolution will actually destroy (lockstep by construction).
 // The BASE provider's order (DecisionProvider::EtbDestroyVictimClass's default); engine code asks
 // the provider through EtbDestroyVictimClass(...) below.
+// The largest class a provider may return: the default uses 0..4; a duel provider shifts every class back one behind a
+// landwalk-enabling own land (DuelProviders.cpp TeraOwnVictimClass, s11fix-lethal item 3). Every victim loop runs to it.
+constexpr int kEtbVictimClassMax = 5;
 inline int DefaultEtbDestroyVictimClass(const GameState& state, int controller, const Permanent& q)
 {
     if (q.controller_index != controller || q.is_animated || q.card.IsCreature()) { return -1; }
@@ -17920,7 +17923,7 @@ inline void AskHumanEtbDestroyVictims(GameState& state, int controller, const Ca
     // The rule's whole order on THIS board (the autonomous loop's: class, tapped first, last slot
     // first), by card number -- a pick's default is its first entry not yet targeted.
     std::vector<int> rule_order;
-    for (int cls = 0; cls <= 4; ++cls)
+    for (int cls = 0; cls <= kEtbVictimClassMax; ++cls)
     {
         for (int pass = 0; pass < 2; ++pass)
         {
@@ -20306,7 +20309,7 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
             std::vector<int> doomed;   // the untapped basic-land victims among them
             int kk = k;
             std::vector<bool> taken(state.battlefield.size(), false);
-            for (int cls = 0; cls <= 4 && kk > 0; ++cls)
+            for (int cls = 0; cls <= kEtbVictimClassMax && kk > 0; ++cls)
             {
                 for (int pass = 0; pass < 2 && kk > 0; ++pass)
                 {
@@ -20347,7 +20350,7 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
             }
             k = 0;   // the rule loop below has nothing left to do
         }
-        for (int cls = 0; cls <= 4 && k > 0; ++cls)
+        for (int cls = 0; cls <= kEtbVictimClassMax && k > 0; ++cls)
         {
             for (int pass = 0; pass < 2 && k > 0; ++pass)
             {
@@ -31410,7 +31413,7 @@ inline std::vector<int> TeraOwnVictims(const GameState& state, int controller, i
 {
     std::vector<int> out;
     std::vector<bool> taken(state.battlefield.size(), false);
-    for (int cls = 0; cls <= 4 && k > 0; ++cls)
+    for (int cls = 0; cls <= kEtbVictimClassMax && k > 0; ++cls)
     {
         for (int pass = 0; pass < 2 && k > 0; ++pass)
         {
