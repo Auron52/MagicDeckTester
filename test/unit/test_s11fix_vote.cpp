@@ -198,3 +198,61 @@ TEST_CASE("s11fix-vote item 3b: the early land-drop premise (three thresholds)")
     CHECK(duelland::DefaultPunisher("Land Tax") == duelland::Punish::Unknown);
     CHECK_FALSE(duelland::EarlyLandOn());   // DEFAULT OFF until its A/B
 }
+
+// ---- s11fix-vote2 item A: the land-swap twin's pure pieces (NcK.h LandSwapGroup / LandSwapOrder) ---------------------
+TEST_CASE("s11fix-vote2 item A: the land-swap group names the mana-base choice and nothing else")
+{
+    TurnSolver::Plan fetch_cracked;
+    fetch_cracked.land_decided = true;
+    fetch_cracked.land_to_play = "Wooded Foothills";
+    Action crack;
+    crack.kind = Action::Kind::ActivatePermAbility;
+    crack.ability_mode = Action::AbilityMode::SacLandSearch;
+    crack.card_name = InternedName("Wooded Foothills");
+    fetch_cracked.actions = { crack, VCast("Enchantress's Presence"), VCast("Utopia Sprawl") };
+    TurnSolver::Plan fetch_held = fetch_cracked;
+    fetch_held.actions = { VCast("Enchantress's Presence"), VCast("Utopia Sprawl") };
+    TurnSolver::Plan forest = fetch_held;
+    forest.land_to_play = "Forest";
+    TurnSolver::Plan forest_other_casts = forest;
+    forest_other_casts.actions = { VCast("Oblivion Ring") };
+    // The casts are not part of the group (the SpellsKey decides twin-ness); the land, the crack and the entry mode are.
+    CHECK(nck::LandSwapGroup(forest) == nck::LandSwapGroup(forest_other_casts));
+    CHECK(nck::LandSwapGroup(fetch_cracked) != nck::LandSwapGroup(fetch_held));
+    CHECK(nck::LandSwapGroup(fetch_held) != nck::LandSwapGroup(forest));
+    TurnSolver::Plan tg_paid = forest;
+    tg_paid.land_to_play = "Temple Garden";
+    tg_paid.rad_mode = 1;
+    TurnSolver::Plan tg_tapped = tg_paid;
+    tg_tapped.rad_mode = 0;
+    CHECK(nck::LandSwapGroup(tg_paid) != nck::LandSwapGroup(tg_tapped));
+    TurnSolver::Plan tarn_mtn = forest;
+    tarn_mtn.land_to_play = "Scalding Tarn";
+    tarn_mtn.fetch_target = "Mountain";
+    TurnSolver::Plan tarn_vents = tarn_mtn;
+    tarn_vents.fetch_target = "Steam Vents";
+    CHECK(nck::LandSwapGroup(tarn_mtn) != nck::LandSwapGroup(tarn_vents));
+}
+
+TEST_CASE("s11fix-vote2 item A: the land-swap order keeps one plan per group, basics first, enumeration order within")
+{
+    auto mk = [](const std::string& land, int rank, int marker)
+    {
+        nck::LandSwapCand c;
+        c.plan.land_decided = true;
+        c.plan.land_to_play = land;
+        c.plan.value = marker;
+        c.group = nck::LandSwapGroup(c.plan);
+        c.rank = rank;
+        return c;
+    };
+    std::vector<nck::LandSwapCand> in = { mk("Windswept Heath", 2, 1), mk("Temple Garden", 1, 2), mk("Forest", 0, 3),
+                                          mk("Forest", 0, 4), mk("Plains", 0, 5) };
+    const std::vector<nck::LandSwapCand> out = nck::LandSwapOrder(std::move(in));
+    REQUIRE(out.size() == 4);   // the second Forest plan is the same group
+    CHECK(out[0].plan.land_to_play == "Forest");
+    CHECK(out[0].plan.value == 3);   // the first of its group
+    CHECK(out[1].plan.land_to_play == "Plains");
+    CHECK(out[2].plan.land_to_play == "Temple Garden");
+    CHECK(out[3].plan.land_to_play == "Windswept Heath");
+}

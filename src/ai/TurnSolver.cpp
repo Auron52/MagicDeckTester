@@ -133406,6 +133406,38 @@ struct Frame
 };
 }
 
+// THE END-OF-TURN CRACK'S LIFE, PRICED AT THE ROOT (s11fix-vote2 item A, set11 items 4b/5; MTG_LIFE_EOT_CRACK_PRICE,
+// DEFAULT ON, =0 off). A fetch the root plan PLAYS and leaves uncracked costs its life later, outside the plan: the duel's
+// end-of-opponent's-turn rule (DecisionProvider::DuelEotFetchHold, USER 2026-12-31: "simply crack it as late as we can
+// prior to needing the mana") cracks it unless a landfall payoff, an unaffordable life point or a known top holds it. The
+// root cost read only the apply's life change, so "Wooded Foothills, held" spent 0 and tied a basic Forest making the same
+// plays (S11__MBurn__EE__00 seq 31, world 7: `land=Wooded Foothills: Presence + Sprawl` v=200 T7) -- the life twin
+// (LifeTwin.h) could never prefer the basic, and the fetch's life was paid at the end of the opponent's turn. USER: "Any
+// life you can save without costing something else can potentially be the life that keeps you alive." Returns the life
+// such fetches will cost: each untapped life-paying land-search land of ours on `post` that was not on the root's
+// battlefield (the plan put it there), when the rule says crack (0). A fetch already on the battlefield at the root is in
+// every plan alike (none of them owes it, or the one that cracks it paid in its apply), so it is not counted; a goldfish
+// provider has no rule (-1): nothing is priced. ORDER only (it feeds root_life_lost: the life twin's exact-tie order and
+// the vote's "life spent for nothing" bit); no plan is removed and no win turn changes.
+static int EotCrackLifeOwed(const GameState& root, const GameState& post)
+{
+    static const bool on = EnvOn("MTG_LIFE_EOT_CRACK_PRICE", true);
+    if (!on || !post.duel_hex_search) { return 0; }
+    const int me = root.active_player_index;
+    int owed = 0;
+    for (const Permanent& q : post.battlefield)
+    {
+        if (q.controller_index != me || q.tapped || q.def_absent || q.card.m_number == 0) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d == nullptr || !d->card.IsLand() || d->params.land_search_activation_life_cost <= 0) { continue; }
+        bool at_root = false;
+        for (const Permanent& r : root.battlefield) { if (r.card.m_number == q.card.m_number) { at_root = true; break; } }
+        if (!at_root) { owed += d->params.land_search_activation_life_cost; }
+    }
+    if (owed == 0 || ResolveProvider(post).DuelEotFetchHold(post, me) != 0) { return 0; }
+    return owed;
+}
+
 static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int max_turns,
                                         int cutoff, bool second_main, TranspositionTable* tt,
                                         FSLineCache* lc, SearchBudget* budget);
@@ -141142,7 +141174,7 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
         {
             const int me_i = state.active_player_index;
             p_drops = g_dropped_cast_count != root_drop0;
-            p_life_lost = std::max(0, state.players[me_i].life - s.players[me_i].life);
+            p_life_lost = std::max(0, state.players[me_i].life - s.players[me_i].life) + EotCrackLifeOwed(state, s);   // s11fix-vote2 A
             p_casts = s.spells_cast_this_turn - state.spells_cast_this_turn;
             p_dug = g_apd_last_dug;   // published on the apply's exit (the etb fold's skip republishes its base's)
         }
@@ -141417,7 +141449,7 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
                     {
                         const int me_i = state.active_player_index;
                         p_drops = node_prefix_drops || g_dropped_cast_count != child_drop0;
-                        p_life_lost = std::max(0, state.players[me_i].life - s3.players[me_i].life);
+                        p_life_lost = std::max(0, state.players[me_i].life - s3.players[me_i].life) + EotCrackLifeOwed(state, s3);
                         p_casts = s3.spells_cast_this_turn - state.spells_cast_this_turn;
                         p_dug = node_prefix_dug || g_apd_last_dug;
                     }

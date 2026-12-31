@@ -619,6 +619,43 @@ inline TurnSolver::SearchLine LandTwinLine(const TurnSolver::Plan& twin, bool is
     return l;
 }
 
+// THE LAND-SWAP TWIN's pieces (s11fix-vote2 item A; AIEngine NC-K, MTG_NCK_LAND_SWAP). Pure; unit-tested.
+// The mana-base decision of a plan: which land, which fetch target, which face / entry mode (a shock paid or tapped), and
+// how its fetch is cracked inside the plan (the crack activations' count and the land-search pins). Two plans in the same
+// group are the same land choice; the swap offers one plan per OTHER group.
+inline std::string LandSwapGroup(const TurnSolver::Plan& p)
+{
+    std::string g = p.land_to_play;
+    g += ">" + p.fetch_target;
+    g += "/" + p.land_face;
+    g += " rad" + std::to_string(p.rad_mode);
+    int cracks = 0;
+    for (const Action& a : p.actions) { if (TurnSolver::IsLandSearchActivation(a)) { ++cracks; } }
+    g += " cr" + std::to_string(cracks);
+    for (int x : p.land_search_pins) { g += "," + std::to_string(x); }
+    return g;
+}
+struct LandSwapCand
+{
+    TurnSolver::Plan plan;
+    std::string group;   // LandSwapGroup(plan)
+    int rank = 1;        // 0 a basic land, 1 another land, 2 a fetch (another fetch, target or crack)
+};
+// One candidate per group (the first in enumeration order), basics first, then other lands, then fetches; the order
+// within a rank is the root enumeration's (the provider's own land order).
+inline std::vector<LandSwapCand> LandSwapOrder(std::vector<LandSwapCand> in)
+{
+    std::vector<LandSwapCand> out;
+    for (LandSwapCand& c : in)
+    {
+        bool dup = false;
+        for (const LandSwapCand& o : out) { if (o.group == c.group) { dup = true; break; } }
+        if (!dup) { out.push_back(std::move(c)); }
+    }
+    std::stable_sort(out.begin(), out.end(), [](const LandSwapCand& a, const LandSwapCand& b) { return a.rank < b.rank; });
+    return out;
+}
+
 // THE AGGREGATE (one candidate's values on the K samples; win turn, max_turns + 1 = no win in that sample).
 // Order: (1) more samples with a win -- the duel's outcome is win / loss, and a sample with no win is the sweeper-shaped
 // failure (the plan dies or stalls in that world); (2) then the lower mean win turn, no-win counted as max_turns + 1 (the

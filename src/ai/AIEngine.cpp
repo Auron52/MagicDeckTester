@@ -5771,6 +5771,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         std::string fd_vote;   // the vote's table (replay note; built only while t_fd_sink is armed)
                         int adapt_steps = 0, n_cgate = 0;   // vote-adaptive (log only): worlds escalations, gated rounds
                         int n_suspect = 0, n_yield = 0, n_lambda = 0;   // s11fix-vote (log only): suspect escalations, idle yields, lambda changes
+                        int n_swap = 0;   // s11fix-vote2 item A (log only): land-swap twins added
                         const bool vote_on = (n_prop > 1 || lone || n_nwtop > 0) && smaj_k < 0;
                         if (vote_on)
                         {
@@ -6252,6 +6253,102 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     fdepth[t.c][t.k] = nd;
                                     if (cline[t.c].phases.empty() && got == cand[t.c]) { take_line(t.c, static_cast<int>(t.k), pl, pd); }
                                     ++fid;
+                                }
+                            }
+                            // THE LAND-SWAP TWIN (s11fix-vote2 item A, set11 items 4b/5; MTG_NCK_LAND_SWAP, DEFAULT ON,
+                            // =0 off; a completeness addition: candidates are added, none removed). The vote's candidates are
+                            // the worlds' proposals, their land-only twins and the completeness rounds' finds, so the SAME PLAYS on
+                            // a cheaper land were scored only if some world happened to propose them: S11__MBurn__EE__00 seq 31,
+                            // all 7 candidates were Wooded Foothills lines (world 7's top 8 root options all Foothills) with two
+                            // basic Forests in hand, and the life twin (LifeTwin.h), an order among candidates already present,
+                            // had nothing to prefer; S11__Cyclone__Stompy__01 seq 23-25 (4b) cracked Scalding Tarn for a Mountain
+                            // with two Mountains in hand. USER (2026-12-31): "Any life you can save without costing something else
+                            // can potentially be the life that keeps you alive." So: for each LEADER (every fully scored candidate
+                            // tied with the best aggregate on worlds won and summed win turn) whose land drop is a fetch or whose
+                            // root apply cost our life (SearchLine::root_life_lost, which now prices a played fetch the end-of-turn
+                            // rule will crack: TurnSolver EotCrackLifeOwed), every root plan of its world's view that makes the
+                            // same plays (lifetwin::SpellsKey) on another land of the hand -- basics first, then other non-fetch
+                            // lands, then another fetch / fetch target / entry mode; one per (land, target, entry, crack pins) --
+                            // joins the candidates and is scored on every world like any other (the sound bound drops one that
+                            // cannot reach the leader). The exact-tie order then plays the cheaper twin (TwinWasteBits) when it
+                            // ties; a swap that wins more worlds simply wins. Read off the blind view (non-clairvoyant): the root
+                            // enumeration of the side's own hand. Bounded: at most MTG_NCK_LAND_SWAP_CAP (default 4) candidates per
+                            // decision, each up to K restricted searches charged to the decision's extra units. A fetch is not
+                            // offered as the swap of a pick that cost no more life than that fetch will.
+                            {
+                                static const bool s_land_swap = EnvOn("MTG_NCK_LAND_SWAP", true);
+                                static const int s_swap_cap = std::max(1, EnvInt("MTG_NCK_LAND_SWAP_CAP", 4));
+                                if (s_land_swap && !HumanPlayActive())
+                                {
+                                    std::vector<std::size_t> full;
+                                    for (std::size_t c = 0; c < cand.size() && c < values.size(); ++c)
+                                    {
+                                        bool ok = bounded[c] == 0;
+                                        for (int k = 0; ok && k < K; ++k)
+                                        {
+                                            const std::size_t kk = static_cast<std::size_t>(k);
+                                            ok = known[c][kk] != 0 && values[c][kk] >= 0;
+                                        }
+                                        if (ok) { full.push_back(c); }
+                                    }
+                                    bool have_best = false;
+                                    nck::Agg best_a;
+                                    for (std::size_t c : full)
+                                    {
+                                        const nck::Agg a = nck::Aggregate(values[c], m_max_turns);
+                                        if (!have_best || nck::Better(a, best_a)) { best_a = a; have_best = true; }
+                                    }
+                                    const std::size_t swap_from = cand.size();
+                                    for (std::size_t c : full)
+                                    {
+                                        if (static_cast<int>(cand.size() - swap_from) >= s_swap_cap) { break; }
+                                        if (cand[c] == "<pass>" || nck::Better(best_a, nck::Aggregate(values[c], m_max_turns))) { continue; }
+                                        const TurnSolver::SearchLine* lp = &cline[c];
+                                        if (lp->phases.empty())
+                                        {
+                                            auto it = prop_lines.find(cand[c]);
+                                            if (it == prop_lines.end() || it->second.phases.empty()) { continue; }
+                                            lp = &it->second;
+                                        }
+                                        const TurnSolver::Plan& P = lp->phases.front().plan;
+                                        if (!P.land_decided || P.land_to_play.empty()) { continue; }
+                                        const CardDefinition* pd = CardDatabase::Instance().Lookup(P.land_to_play);
+                                        const int p_fetch_life = pd != nullptr ? pd->params.land_search_activation_life_cost : 0;
+                                        const int p_life = std::max(lp->root_life_lost, p_fetch_life);
+                                        if (p_life <= 0) { continue; }
+                                        const int w = (line_k[c] < K) ? line_k[c] : 0;
+                                        const GameState& wv = views[static_cast<std::size_t>(w)];
+                                        const std::uint64_t sk = lifetwin::SpellsKey(P, wv);
+                                        std::vector<nck::LandSwapCand> found;
+                                        for (TurnSolver::Plan& q : TurnSolver::EnumerateMainPlans(wv, is_pre_combat_main))
+                                        {
+                                            if (!q.land_decided || q.land_to_play.empty() || q.land_from_top || q.land_from_gy) { continue; }
+                                            const CardDefinition* qd = CardDatabase::Instance().Lookup(q.land_to_play);
+                                            const int q_fetch_life = qd != nullptr ? qd->params.land_search_activation_life_cost : 0;
+                                            if (q_fetch_life > 0 && q_fetch_life >= p_life) { continue; }   // cannot be cheaper
+                                            if (lifetwin::SpellsKey(q, wv) != sk) { continue; }
+                                            nck::LandSwapCand lc;
+                                            lc.group = nck::LandSwapGroup(q);
+                                            if (lc.group == nck::LandSwapGroup(P)) { continue; }
+                                            lc.rank = (qd != nullptr && qd->card.HasSupertype(Supertype::Basic)) ? 0 : q_fetch_life > 0 ? 2 : 1;
+                                            lc.plan = std::move(q);
+                                            found.push_back(std::move(lc));
+                                        }
+                                        for (const nck::LandSwapCand& lc : nck::LandSwapOrder(std::move(found)))
+                                        {
+                                            if (static_cast<int>(cand.size() - swap_from) >= s_swap_cap) { break; }
+                                            const std::string tk = nck::RootKey(lc.plan, &wv);
+                                            if (tk == "<pass>" || !add_cand(tk)) { continue; }
+                                            prop_lines.emplace(tk, nck::LandTwinLine(lc.plan, is_pre_combat_main, m_max_turns));
+                                            ++n_swap;
+                                            if (s_fd_trace || s_nck_trace)
+                                            {
+                                                std::fprintf(stderr, "[nc-k]   land swap of cand %zu {%s} (life %d, world %d): {%s}\n",
+                                                             c, cand[c].c_str(), p_life, w, tk.c_str());
+                                            }
+                                        }
+                                    }
+                                    if (cand.size() > swap_from) { score(swap_from); }
                                 }
                             }
                             // THE DECIDING-CELL RE-SCORE (MTG_NCK_RESCORE_NW, DEFAULT ON, =0 off; logs/duel/s7fix-vote.md item 3). A
@@ -6781,12 +6878,12 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         for (const std::string& o : own) { agree0 += (o == own[0]) ? 1 : 0; }
                         std::fprintf(stderr, "[nc-k] seed=%llu T%d pre=%d K=%d agree0=%d proposed=%d cands=%zu rounds=%d dropped=%d "
                                      "pick=%d changed=%d extra_units=%lld nowin=%d landtie=%d drtie=%d drm=%d fid=%d lone=%d bound=%d rescored=%d "
-                                     "nwtop=%d yield=%d lambda=%d job=%s\n",
+                                     "nwtop=%d yield=%d lambda=%d swap=%d job=%s\n",
                                      static_cast<unsigned long long>(state.game_seed), state.turn_number,
                                      is_pre_combat_main ? 1 : 0, K, agree0, n_prop, cand.size(), rounds, dropped, picked,
                                      (vote_on && cand[static_cast<std::size_t>(picked)] != own[0]) ? 1 : 0, extra, nowin, landtie,
                                      drtie, drm, fid,
-                                     lone ? 1 : 0, n_bound, n_rescored, n_nwtop, n_yield, n_lambda,
+                                     lone ? 1 : 0, n_bound, n_rescored, n_nwtop, n_yield, n_lambda, n_swap,
                                      heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-");
                         // The replay's record of the vote (RootTrace.h FdSolve::note; LOG ONLY, armed only by the duel replay): which plan
                         // was played and why, so the per-world searches above read as inputs to this decision, not as the decision.
