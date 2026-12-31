@@ -607,3 +607,6 @@ Items 1-6 still open. Lossy prunes still need data (A/B + DPE) before adoption; 
   prune that forces it to play a land early."
 - Context: set11 Cyclone-Stompy, Cyclone skipped its T1 land drop in 2/4 games (one-world win suppressed the vote; pass won
   the summed-win-turn tie). Built on wip/s11fix-vote: search fix + a separate early-land prune (default OFF until A/B).
+- Follow-up (verbatim): "Essentially, we want the search to be better first and then to prune even the possibility that
+  this could happen." -> the search fix must stand alone (verified with the prune OFF); the prune is a guard intended to
+  ship once its check passes.
