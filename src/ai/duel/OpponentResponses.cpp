@@ -5584,4 +5584,49 @@ std::vector<std::string> OrderFreeTutorNames(const GameState& g, int controller,
     { if (std::find(out.begin(), out.end(), n) == out.end()) { out.push_back(n); } }
     return out;
 }
+
+// prunes-cyc item 1: see OpponentResponses.h.
+bool LethalFixedBurnAt(const GameState& active, const StackEntry& spell)
+{
+    const CardDefinition* d = Def(spell.source);
+    const int x = spell.controller_index;
+    if (d == nullptr || x < 0 || x > 1) { return false; }
+    if (d->tmpl != CardTemplate::DirectDamage || !(d->card.IsInstant() || d->card.IsSorcery())) { return false; }
+    const CardParams& p = d->params;
+    if (!(p.targeting == Targeting::Any || p.targeting == Targeting::Player || p.targeting == Targeting::Multi)
+        || p.damage_divided || d->card.m_mana_cost.has_x)
+    { return false; }
+    const int dmg = std::max(p.damage, p.landfall_damage);
+    return dmg > 0 && dmg >= active.players[static_cast<std::size_t>(1 - x)].life;
+}
+int ReturnCounterThreatScore(const GameState& active, const StackEntry& spell, const DecisionProvider* threat_owner,
+                             const DecisionProvider* remover)
+{
+    constexpr int kLethal = 1 << 20, kMvWeight = 8, kMaxTierLevel = 5;
+    const CardDefinition* d = Def(spell.source);
+    const int x = spell.controller_index;
+    if (d == nullptr || x < 0 || x > 1) { return 0; }
+    if (LethalFixedBurnAt(active, spell)) { return kLethal; }
+    const int mv = PrintedSpellManaValue(*d)
+                 + (d->card.m_mana_cost.has_x ? spell.chosen_x.value_or(0) * std::max(1, d->card.m_mana_cost.x_pips) : 0);
+    int level = 0;
+    const bool nonperm = d->card.IsInstant() || d->card.IsSorcery();
+    if (!nonperm && threat_owner != nullptr)
+    {
+        GameState w = active;
+        Permanent pm;
+        pm.card = spell.source;
+        pm.controller_index = pm.owner_index = x;
+        pm.entered_this_turn = true;
+        pm.fade_counters = std::max(0, d->params.fading_counters);
+        w.battlefield.push_back(pm);
+        ThreatCtx ctx;
+        ctx.remover = remover;
+        const int tier = threat_owner->ThreatTier(w, static_cast<int>(w.battlefield.size()) - 1, ctx);
+        level = std::clamp(tier / DecisionProvider::kThreatTierStep, 0, kMaxTierLevel);
+    }
+    return std::max(0, mv) * kMvWeight + level;
+}
+// prunes-cyc item 4: see OpponentResponses.h.
+bool EndStepDrawCard(const CardDefinition& d) { return EotKindOf(&d) == EotKind::Draw; }
 }  // namespace opresp

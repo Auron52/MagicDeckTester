@@ -1241,6 +1241,11 @@ enum Slot : int
     DUEL_EOT_FETCH_RULE,      // MTG_DUEL_EOT_FETCH_RULE  s10fix-cyc2 item 1 (USER 2026-12-31: "we don't search and just simply crack it as late as we can prior to needing the mana"): a held fetch reaching the opponent's end step is CRACKED (target searched among the ruled targets) unless a landfall payoff, an unaffordable life point or a known top we care about holds it (duelprov::EotFetchHoldOf). USER-ruled, DEFAULT ON; =0 -> the searched crack-vs-hold (hold first) as the A/B control arm
     FETCH_HOLD_KNOWN_TOP,     // MTG_FETCH_HOLD_KNOWN_TOP  s10fix-cyc2 item 1b (USER 2026-12-31: "A top that we know and care about should also have an exception"): the end-of-turn fetch rule holds when a known library top passes the deck's heuristic (DecisionProvider::KnownTopWorthHolding). USER-ruled, DEFAULT ON; =0 -> crack regardless of the known top
     DUEL_PONDER_HINT,         // MTG_DUEL_PONDER_HINT  s10fix-cyc2 item 2 (USER 2026-12-31: "pulling in heuristic hints on this as needed based on our discard heuristic needs to help address one bad future cases"): the K-sample resolution chooser's keep-vs-shuffle preference that rests on ONE sample (nck::RestsOnOneSample: removing a single sample ties or flips it) defers to the provider's discard-ranking verdict (DecisionProvider::PonderHintVerdict); otherwise the searched pick. A lossy narrowing: DEFAULT OFF until its A/B and the USER's call
+    DUEL_RETURN_COUNTER_TOP,  // MTG_DUEL_RETURN_COUNTER_TOP  prunes-cyc item 1 (USER 2026-12-31 prune item 4: "That makes sense, Even better if it costs a lot because they can replay cheap spells."): in the own-turn lookahead's reaction walk (duel/DuelHold.cpp Walk::Events) a counter that RETURNS its spell (Remand) and would replay the forecast (H5) is offered only at the forecast turn's top-threat cast (opresp::ReturnCounterThreatScore: lethal fixed burn, then mana value, then the declared tier). A lossy provider restriction: DEFAULT OFF until its A/B and the USER's call. Read on the SEARCHING side's thread
+    DUEL_CYC_PB_BUCKETS,      // MTG_DUEL_CYC_PB_BUCKETS  prunes-cyc item 2 (USER 2026-12-31 prune item 5: "We already should be using our discard bucketing, but modify it to work in 1v1"): a duel Cyclone side's keep needs (put-back / Ponder / known-top readers) come from the bucket model (CycloneBucketRankOf and its duel tiers). A provider ORDER (USER-owned): DEFAULT OFF. Read on the deciding side's thread
+    DUEL_DELUGE_PRESSURE,     // MTG_DUEL_DELUGE_PRESSURE  prunes-cyc item 2: the Deluge power read (CycloneDuel::ReadDelugePower) also counts opposing creature POWER against a life-pressure opponent (OpponentProfile::pressures_life): LIVE from 1, TOP from 3. Raises only. A provider ORDER (USER-owned): DEFAULT OFF. Read on the deciding side's thread
+    CYCLONE_KEEP_LAST_CYCLONE,// MTG_CYCLONE_KEEP_LAST_CYCLONE  prunes-cyc item 3 (USER 2026-12-31 prune item 6: "It shouldn't be cycled for a card if we have none, though."): the only Unpredictable Cyclone in hand is not a cycle source while no Cyclone of ours is on the battlefield (CycloneDropLastCycloneCycle, SearchedCycleSources). A lossy provider prune: DEFAULT OFF until its A/B and the USER's call. Goldfish and duel alike; never in human play
+    DUEL_INSTANT_WINDOWS,     // MTG_DUEL_INSTANT_WINDOWS  prunes-cyc item 4 (USER 2026-12-31 prune item 12): the shared instant-window category (ai/duel/InstantWindows.h), Cyclone the first user: own-turn main-phase instant draws / cycles the opponent's end step can take are restricted away unless win-now (go-off this turn; a creature cycle under Cyclone with a decent chance at an extra-turn Eldrazi), a land-drop dig, floating mana, or no end-step route. A lossy provider prune: DEFAULT OFF until its A/B and the USER's call
     COUNT
 };
 
@@ -2426,6 +2431,11 @@ inline const char* Name(int slot)
         "MTG_DUEL_EOT_FETCH_RULE",
         "MTG_FETCH_HOLD_KNOWN_TOP",
         "MTG_DUEL_PONDER_HINT",
+        "MTG_DUEL_RETURN_COUNTER_TOP",
+        "MTG_DUEL_CYC_PB_BUCKETS",
+        "MTG_DUEL_DELUGE_PRESSURE",
+        "MTG_CYCLONE_KEEP_LAST_CYCLONE",
+        "MTG_DUEL_INSTANT_WINDOWS",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

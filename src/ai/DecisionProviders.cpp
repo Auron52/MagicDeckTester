@@ -6,6 +6,7 @@
 #include <map>
 #include "../core/OwnRound.h"
 #include "HeuristicArm.h"
+#include "duel/InstantWindows.h"   // prunes-cyc item 4
 #include "ValueArm.h"
 #include "ManaOracle.h"
 #include "../core/EnvFlags.h"
@@ -41825,6 +41826,41 @@ static bool CycloneReplacerOut(const GameState& s, int controller)
 
 bool CycloneProvider::CyclesAreSearched() const { return true; }
 
+// prunes-cyc item 3: THE LAST CYCLONE (MTG_CYCLONE_KEEP_LAST_CYCLONE, DEFAULT OFF: a lossy provider prune, adopted only on
+// an A/B and the USER's word). USER 2026-12-31 (prune item 6): "Yes, that sounds like a good prune, though I wonder if it
+// is generically correct if we say need an extra cyclone to mitigate removal and already have cyclone out? It shouldn't
+// be cycled for a card if we have none, though." So: with NO Cyclone of ours on the battlefield, the only Cyclone in
+// hand is never a cycle source (it is the combo; S10__MBurn__Cyclone__00 seq 34-37 cycled it for a Mountain and lost the
+// ~50% Cyclone + Wraith walk). With one on the battlefield, cycling the spare stays searched (the USER's removal-insurance
+// doubt: a spare cycled under a live Cyclone walks to the next enchantment, i.e. the deck's other Cyclones). Two or more
+// in hand with none out: none is the last, so both stay (cycling one keeps the other). A plan that CASTS the only Cyclone
+// has none left to cycle, so the state-level drop cannot remove a cast-then-cycle line. Only the cycling choice is ruled:
+// Brainstorm / Brainsurge put-backs, the cleanup discard and Cyclone's own walk are untouched.
+bool CycloneKeepLastCycloneOn()
+{
+    static const bool on = EnvOn("MTG_CYCLONE_KEEP_LAST_CYCLONE");   // DEFAULT OFF
+    return heurarm::Flag(heurarm::CYCLONE_KEEP_LAST_CYCLONE, on);
+}
+bool CycloneDropLastCycloneCycle(const GameState& s, int me, std::vector<std::string>& names)
+{
+    if (!CycloneKeepLastCycloneOn() || HumanPlayActive() || CycloneReplacerOut(s, me)) { return false; }
+    int held = 0;
+    std::string nm;
+    for (const Card& c : s.players[static_cast<std::size_t>(me)].hand)
+    {
+        if (c.m_is_staged) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || !d->params.cycle_draw_exile_shared_type_freecast) { continue; }
+        ++held;
+        nm = c.m_name.str();
+    }
+    if (held != 1) { return false; }
+    const auto it = std::find(names.begin(), names.end(), nm);
+    if (it == names.end()) { return false; }
+    names.erase(it);
+    return true;
+}
+
 // THE CYCLER RULE (MTG_CYCLONE_CYCLER_RULE, DEFAULT ON since 2026-10-29 -- the adoption bar read clean, ledger "Hard prunes +
 // known-top blind test"; HeuristicArm.h for the USER's words). Lossy where it prunes; MTG_CYCLONE_CYCLER_RULE=0 is the old play.
 static bool CycloneCyclerRuleOn()
@@ -41957,6 +41993,8 @@ std::vector<std::string> CycloneProvider::SearchedCycleSources(const GameState& 
     std::vector<std::string> out;
     out.reserve(srcs.size());
     for (Src& x : srcs) { out.push_back(std::move(x.name)); }
+    CycloneDropLastCycloneCycle(s, me, out);   // prunes-cyc item 3 (MTG_CYCLONE_KEEP_LAST_CYCLONE, DEFAULT OFF)
+    if (InstantWindowsLive()) { CycloneInstantWindowCycleFilter(s, me, out); }   // prunes-cyc item 4 (DEFAULT OFF)
     // THE CYCLER RULE's ORDER (Curator before Wraith where both stay searched); its PRUNES are plan-level
     // (CycleSeedAdmissionSets): the seed cycles after the plan's casts, so a plan that casts the Cyclone first cycles
     // with it out.
@@ -43213,7 +43251,8 @@ void CycloneGoOff(const GameState& s, int me, CantripReadiness& r)
     // ONE MODEL (MTG_CYCLONE_BUCKET_KEEPNEED, DEFAULT OFF; inert unless MTG_CYCLONE_BUCKET_DISCARD): the keep needs are
     // the bucket model's (CycloneBucketRankOf, the discard's own ranking) instead of the tiers above. The known
     // top is not read here (Unknown): the put-back is the act that SETS the top, and the cache key does not carry it.
-    if (CycloneBucketKeepNeedOn())
+    // prunes-cyc item 2: in a duel, MTG_DUEL_CYC_PB_BUCKETS turns this on too (CycloneBucketKeepNeedLive).
+    if (CycloneBucketKeepNeedLive(s, me))
     {
         CycloneBucketOpts o = CycloneBucketOptsNow(s, me);
         o.top = CycloneKnownTop::Unknown;
@@ -43454,9 +43493,10 @@ bool CycloneProvider::CantripOrderKey(const GameState& s, int controller, std::v
             key.push_back(static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(&kp.library.RawAt(i).m_name.str())));
         }
     }
-    if (CycloneBucketKeepNeedOn())
+    if (CycloneBucketKeepNeedLive(s, controller))
     {
-        // The bucket model's sub-levers move the keep needs (MTG_CYCLONE_BUCKET_KEEPNEED); the known top is not read.
+        // The bucket model's sub-levers move the keep needs (MTG_CYCLONE_BUCKET_KEEPNEED, or in a duel
+        // MTG_DUEL_CYC_PB_BUCKETS: prunes-cyc item 2); the known top is not read.
         const CycloneBucketOpts o = CycloneBucketOptsNow(s, controller);
         key.push_back(0xB0C70000ull | 4u | (o.dig_putback_first_after_cyclone ? 1u : 0u) | (o.eldrazi2_over_remand ? 2u : 0u)
                       | (o.eldrazi2_shuffle_early ? 8u : 0u));
@@ -44000,6 +44040,56 @@ bool CycloneProvider::CycleSeedAdmissionSets(const GameState& s, std::vector<std
     return true;
 }
 
+// prunes-cyc item 4: Cyclone's facts for the shared instant-window category (DecisionProviders.h). USER 2026-12-31 (prune
+// item 12): "One of the cases where you don't want to hold back is when you think you can win now. Wraith should be
+// cycled on our turn if we have a decent chance of hitting Emrakul with Cyclone so the opponent doesn't get to go again."
+namespace
+{
+bool CycWalkStop(const CardDefinition& d) { return d.card.IsCreature(); }
+bool CycWalkExtraTurn(const CardDefinition& d) { return d.params.cast_trigger_extra_turns > 0; }
+}   // namespace
+CycloneWindowFacts CycloneInstantWindowFacts(const GameState& s, int me, const CardDefinition& d, bool cycle)
+{
+    CycloneWindowFacts f;
+    const bool cyc_out = CycloneReplacerOut(s, me);
+    if (cycle)
+    {
+        if (cyc_out)
+        {
+            // A creature cycle under a live Cyclone is the walk: the first creature from the top is cast free. Emrakul's
+            // cast trigger is the extra turn ("so the opponent doesn't get to go again").
+            f.win_now = CycIsCreatureCycler(d)
+                     && instwin::WalkHitChance(s, me, &CycWalkStop, &CycWalkExtraTurn) >= instwin::kDecentChance;
+            return f;
+        }
+        // No Cyclone out: the end step offers no cycle while MTG_DUEL_CYCLE_NEEDS_REPLACER (OwnActionOptions) is on.
+        f.end_step_offers = !heurarm::Flag(heurarm::DUEL_CYCLE_NEEDS_REPLACER, EnvOn("MTG_DUEL_CYCLE_NEEDS_REPLACER", true));
+        return f;
+    }
+    CantripReadiness r;
+    CycloneGoOff(s, me, r);
+    const bool go_off_now = !r.missing_piece && r.k == 0 && r.c >= 1;
+    const bool dig_piece_now = r.missing_piece && r.aux[kAuxAvail0] >= 5;
+    f.win_now = go_off_now || dig_piece_now;
+    return f;
+}
+bool CycloneInstantWindowCycleFilter(const GameState& s, int me, std::vector<std::string>& names)
+{
+    if (HumanPlayActive()) { return false; }
+    const std::size_t before = names.size();
+    names.erase(std::remove_if(names.begin(), names.end(), [&](const std::string& n)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(n);
+        if (d == nullptr) { return false; }
+        const CycloneWindowFacts cf = CycloneInstantWindowFacts(s, me, *d, true);
+        instwin::Facts f;
+        f.win_now = cf.win_now;
+        f.end_step_offers = cf.end_step_offers;
+        return !instwin::AdmitOwnTurnUse(s, me, *d, instwin::Use::Cycle, f);
+    }), names.end());
+    return names.size() != before;
+}
+
 bool CycloneProvider::ScryKeepOnTop(const GameState& s, const Card& top_card) const
 {
     if (!CycloneSeedPlansOn()) { return DeckProvider::ScryKeepOnTop(s, top_card); }
@@ -44518,6 +44608,15 @@ bool CycloneBucketKeepNeedOn()
 {
     static const bool on = EnvOn("MTG_CYCLONE_BUCKET_KEEPNEED");   // DEFAULT OFF; inert unless the bucket lever is on
     return CycloneBucketDiscardOn() && heurarm::Flag(heurarm::CYCLONE_BUCKET_KEEPNEED, on);
+}
+// prunes-cyc item 2 (DecisionProviders.h): the goldfish reading, or the state's own DUEL provider's answer. The bucket
+// model itself must be on (MTG_CYCLONE_BUCKET_DISCARD, DEFAULT ON), as for MTG_CYCLONE_BUCKET_KEEPNEED.
+bool CycloneBucketKeepNeedLive(const GameState& s, int me)
+{
+    if (CycloneBucketKeepNeedOn()) { return true; }
+    if (!CycloneBucketDiscardOn()) { return false; }
+    const CycloneProvider* cp = dynamic_cast<const CycloneProvider*>(&ResolveProvider(s));
+    return cp != nullptr && cp->DuelPutBackBuckets(s, me);
 }
 
 CycloneKnownTop CycloneKnownTopOf(const GameState& s, int me)

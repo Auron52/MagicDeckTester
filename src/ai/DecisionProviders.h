@@ -4845,6 +4845,14 @@ public:
     // need, the discard bucket, the put-back tie-break) and MTG_DUEL_DELUGE_LTP (Long-Term Plans' target), both
     // DEFAULT OFF, so every caller is byte-identical with the levers off.
     virtual int DuelDelugeLevel(const GameState& s, int me) const { (void)s; (void)me; return 0; }
+    // prunes-cyc item 2 (MTG_DUEL_CYC_PB_BUCKETS, DEFAULT OFF; USER 2026-12-31 prune item 5: "We already should be using
+    // our discard bucketing, but modify it to work in 1v1."): true = this side's keep needs are the bucket model's
+    // (CycloneBucketRankOf, whose duel tiers read the opponent: the Deluge power read, the Remand duel rank). The goldfish
+    // provider answers false; CycloneDuel answers the lever.
+    virtual bool DuelPutBackBuckets(const GameState& s, int me) const { (void)s; (void)me; return false; }
+    // prunes-cyc item 4 (MTG_DUEL_INSTANT_WINDOWS, DEFAULT OFF): does this side opt into the shared instant-window prune
+    // category (ai/duel/InstantWindows.h)? Goldfish: false (there is no opponent's end step to defer to).
+    virtual bool InstantWindowsLive() const { return false; }
     // THE SCORED CANTRIP ORDER (MTG_CYCLONE_CANTRIP_ORDER, DEFAULT ON; an ORDER, inert at unlimited budget):
     // the go-off estimate {k, c} (CycloneGoOff) and the USER's put-back / Ponder rules (2026-10-27) score every
     // Brainstorm / Brainsurge put-back and every Ponder order; the engine stable-sorts the fan by it.
@@ -4967,6 +4975,26 @@ CycloneKnownTop CycloneKnownTopOf(const GameState& s, int me);
 CycloneBucketOpts CycloneBucketOptsNow(const GameState& s, int me);
 bool CycloneBucketDiscardOn();
 bool CycloneBucketKeepNeedOn();
+// prunes-cyc item 2 (MTG_DUEL_CYC_PB_BUCKETS, DEFAULT OFF): the keep needs (put-back / Ponder / known-top readers) come
+// from the bucket model when MTG_CYCLONE_BUCKET_KEEPNEED is on OR, in a DUEL, when the duel lever is on
+// (CycloneProvider::DuelPutBackBuckets). Lever-off: exactly CycloneBucketKeepNeedOn().
+bool CycloneBucketKeepNeedLive(const GameState& s, int me);
+// prunes-cyc item 3 (MTG_CYCLONE_KEEP_LAST_CYCLONE, DEFAULT OFF; USER 2026-12-31 prune item 6): drops the cycle source
+// that would discard the LAST Unpredictable Cyclone in hand while no Cyclone of ours is on the battlefield. `names` =
+// SearchedCycleSources' list (distinct names). Returns true when it dropped one. Inert in human play and with the lever
+// off. Exposed for the unit test.
+bool CycloneDropLastCycloneCycle(const GameState& s, int me, std::vector<std::string>& names);
+bool CycloneKeepLastCycloneOn();
+// prunes-cyc item 4 (ai/duel/InstantWindows.h, the shared instant-window category; Cyclone is its first user): Cyclone's
+// facts for one own-turn use of `d` (a cycle when `cycle`, else an instant draw cast). E1 win-now: a creature cycle under
+// a live Cyclone walks into an extra-turn Eldrazi with at least instwin::kDecentChance (non-clairvoyant: known positions,
+// then the library's contents); a draw spell when the go-off is this turn (CycloneGoOff k == 0, no piece missing, a
+// creature cycle payable) or the one missing piece could be cast this turn if found (5 mana this turn). E4: a cycle with
+// no Cyclone of ours on the battlefield has no end-step route while MTG_DUEL_CYCLE_NEEDS_REPLACER is on.
+struct CycloneWindowFacts { bool win_now = false; bool end_step_offers = true; };
+CycloneWindowFacts CycloneInstantWindowFacts(const GameState& s, int me, const CardDefinition& d, bool cycle);
+// SearchedCycleSources' filter (cycles only): drops each cycle source the category restricts. True when it dropped one.
+bool CycloneInstantWindowCycleFilter(const GameState& s, int me, std::vector<std::string>& names);
 
 // The drafted Cyclone cast/cycle orders, exposed for the unit tests (test_cyclone_cast_order.cpp).
 // CycloneCastOrderRankOf: the param rank (-1 = a card the order does not name). CycloneCycleOrderKey: the

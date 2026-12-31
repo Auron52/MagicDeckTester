@@ -115,6 +115,20 @@ struct CtrSource
 // MTG_DUEL_HOLD_REACT_UNITS alone) for an A/B.
 void ChargeCtrReplay(const ForecastCounterAlts* ctr, const std::vector<int>& key, long long units);
 
+// prunes-cyc item 1 (MTG_DUEL_RETURN_COUNTER_TOP; duelresp::Responder::ReturnCounterThreat): the index of the ONE cast a
+// returning counter may strike in a forecast turn, from the per-cast scores (-1 = a cast that cannot be countered, never
+// picked). The highest score; ties keep the EARLIEST cast. Returns -1 when no cast is eligible. Pure (unit-tested).
+inline int TopReturnCounterIndex(const std::vector<int>& scores)
+{
+    int best = -1;
+    for (int j = 0; j < static_cast<int>(scores.size()); ++j)
+    {
+        if (scores[static_cast<std::size_t>(j)] < 0) { continue; }
+        if (best < 0 || scores[static_cast<std::size_t>(j)] > scores[static_cast<std::size_t>(best)]) { best = j; }
+    }
+    return best;
+}
+
 class Walk
 {
 public:
@@ -132,6 +146,9 @@ public:
 
 private:
     int Decide(int width, int policy, duelhook::ReactPoint kind);
+    // prunes-cyc item 1: the event index (in `ft`, at or after `from`) a returning counter may strike this turn; -1 = the
+    // provider has no rule (every cast stays eligible) or nothing is counterable.
+    int ReturnCounterTarget(const ForecastTurn& ft, std::size_t from);
     GameState MirrorActive();
     void Apply(const duelresp::Option& o, GameState& t);
     void ApplyInner(const duelresp::Option& o, GameState& t, int depth);

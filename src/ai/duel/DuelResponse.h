@@ -412,5 +412,19 @@ public:
         (void)c;
         (void)out;
     }
+    // prunes-cyc item 1 (MTG_DUEL_RETURN_COUNTER_TOP, DEFAULT OFF; USER 2026-12-31 prune item 4): a provider RESTRICTION
+    // of the own-turn lookahead's reaction digits (duel/DuelHold.cpp Walk::Events). A counter that RETURNS its spell
+    // (Remand, Memory Lapse) replays the whole forecast per struck cast (the H5 counter counterfactual: 26% of Cyclone's
+    // forecast units vs EE in s9slow-cyc). With the rule live it is offered only at the forecast turn's ONE highest-scored
+    // cast (ties: the earliest); every other point keeps pass, hard counters and every non-counter action. -1 = no rule
+    // (the default, and every lever-off run: nothing is restricted); otherwise the cast's score (>= 0, higher struck
+    // first: opresp::ReturnCounterThreatScore in DuelBase). `spell` is on the stack of `active` (the forecast side is its
+    // controller; the responder is the other player).
+    virtual int ReturnCounterThreat(const GameState& active, const StackEntry& spell) const
+    {
+        (void)active;
+        (void)spell;
+        return -1;
+    }
 };
 }  // namespace duelresp
