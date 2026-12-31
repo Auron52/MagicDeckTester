@@ -2955,6 +2955,21 @@ ctrlblock::Plan SearchBlocks(const GameState& s, const std::vector<int>& atk_idx
         if (score_out) { *score_out = DefenderLeaf(s, prune ? prune->defender_provider : nullptr); }
         return ctrlblock::Plan{ std::vector<std::vector<int>>(atk_idx.size()) };
     }
+    // duel-prunes item 3: THE ONE-DECLARATION FOLD (MTG_DUEL_BLOCK_ONE_FOLD, DEFAULT ON; =0 scores it anyway -- the identity
+    // check's control arm). With exactly one candidate left -- the common case is no legal block at all (every attacker
+    // unblockable for this defender: islandwalk into Islands, flyers into a ground team, no untapped creature), where the
+    // enumeration holds only "no block" -- the loop below can only choose index 0, so its probe (a GameState copy, a
+    // combat resolution and a DefenderLeaf) decides nothing. SOUND: the returned declaration and the stats are what the
+    // loop yields (cands 1, chosen 0); nothing in the probe writes outside its copy (the reveal log is paused, ForcePlan is
+    // cleared, DefenderLeaf only reads) and no budget is charged there. Skipped only when no caller reads the score
+    // (score_out) or the info line (both need the probe's LeafScore).
+    static const bool s_one_fold = EnvOn("MTG_DUEL_BLOCK_ONE_FOLD", true);
+    if (s_one_fold && cands.size() == 1 && score_out == nullptr && info == nullptr)
+    {
+        if (stats) { stats->cands = 1; stats->chosen = 0; stats->rule_at = rule_at; stats->pruned = pruned; }
+        duelprune::Stats().block_one.fetch_add(1, std::memory_order_relaxed);
+        return cands[0];
+    }
     int best = -1;
     LeafScore best_score;
     // set6 row D item 2 (MTG_DUEL_LEAF_BURN): both sides' public burn reach in the race leaf, for this search only.
