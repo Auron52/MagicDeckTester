@@ -9,7 +9,7 @@ generic cast tiers; no position below is enabled. This covers the current
 | Land | Play a Swamp | Prefer the land drop before the selected casts; the drop may be declined. |
 | 1 | Cast Dark Ritual | Its black mana can fund every later spell, including Culling's fodder or Undead Warchief. |
 | 2 | Cast Culling the Weak | Use a selected sacrifice target already on board. When none exists, cast the selected fodder first; Gravecrawler is preferred fodder if it can be recast. The sacrifice choice remains searched. |
-| 3 | Cast Undead Warchief | Its reduction can pay back on every later Zombie cast, and its lord effect applies in combat. |
+| 3 | Cast Undead Warchief | Its reduction saves generic mana on later Zombie casts that have a generic cost, and its lord effect applies in combat. The one-black-mana creatures receive no discount. |
 | 4 | Cast Blood Scrivener | Put its empty-hand draw watcher on board before the next draw step. |
 | 5 | Cast Gravecrawler | A cheap Zombie, and recoverable fodder for Culling. Its graveyard cast is a separate action at this position once another Zombie is controlled. |
 | 6 | Cast Dread Wanderer | A cheap Zombie; its graveyard-return activation is separately searched when the hand-size condition is met. |
