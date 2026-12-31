@@ -1,0 +1,24 @@
+[blind-choose] seed=10300091 T1 Ponder count=2 K=8 pick=1 values=7,6,7,6,16,5,16,7;7,6,7,6,10,15,16,6
+[blind-choose] seed=10310021 T5 Brainstorm count=2 K=8 pick=0 values=7,7,6,7,6,7,7,6;7,7,6,7,6,7,7,6
+[blind-choose] seed=10210073 T2 Ponder count=2 K=8 pick=1 values=4,16,4,16,16,16,9,4;4,16,4,16,5,16,5,6
+[blind-choose] seed=10210071 T1 Ponder count=2 K=8 pick=1 values=16,6,6,5,16,9,16,16;7,16,16,5,16,7,5,16
+[blind-choose] seed=10210073 T2 Ponder count=2 K=8 pick=1 values=4,7,4,16,4,6,16,5;4,5,4,16,4,6,16,4
+[blind-outcome] seed=10210093 T2 scry n=4 K=8 pick=0 win=16 values=16,16,16,16;16,16,16,16;16,16,16,16;16,16,16,16;16,16,16,16;16,16,16,16;16,16,16,16;16,16,16,16
+[blind-choose] seed=10210073 T5 Ponder count=2 K=8 pick=0 values=16,16,16,16,16,16,16,16;16,16,16,16,16,16,16,16
+[blind-outcome] seed=10210031 T5 scry n=4 K=8 pick=0 win=16 values=16,16,16,16;16,16,16,16;16,16,16,16;16,16,16,16;16,16,16,16;16,16,16,16;16,16,16,16;16,16,16,16
+[blind-choose] seed=10210071 T3 Ponder count=2 K=8 pick=1 values=16,16,16,16,16,16,16,16;16,16,16,16,16,16,4,16
+[blind-choose] seed=10210072 T3 Ponder count=2 K=8 pick=0 values=16,16,16,16,16,16,16,16;16,16,16,16,16,16,16,16
+[blind-outcome] seed=10210031 T4 scry n=4 K=8 pick=2 win=5 values=5,5,5,5;5,5,5,5;5,5,5,5;16,16,5,16;5,5,5,5;5,5,5,5;5,5,5,5;5,5,5,5
+[blind-choose] seed=10200093 T3 Ponder count=2 K=8 pick=0 values=16,16,4,5,5,5,5,16;16,16,5,16,16,-1,-1,-1
+[blind-outcome] seed=10210093 T3 scry n=4 K=8 pick=0 win=4 values=4,4,4,4;4,4,4,4;4,5,5,4;4,4,4,4;4,5,4,5;4,4,4,4;4,4,4,4;4,4,4,4
+[blind-choose] seed=10200093 T4 Brainstorm count=2 K=8 pick=0 values=6,5,5,5,6,6,6,6;6,6,6,5,6,6,6,6
+[blind-choose] seed=10200091 T5 Ponder count=2 K=8 pick=0 values=6,6,6,6,6,6,6,6;9,8,16,-1,-1,-1,-1,-1
+[blind-choose] seed=10200093 T4 Brainsurge count=2 K=8 pick=0 values=5,4,4,4,5,5,4,5;5,4,4,5,5,4,4,5
+[blind-choose] seed=10210051 T4 Ponder count=2 K=8 pick=0 values=16,16,16,16,16,16,16,16;16,16,16,16,16,16,16,16
+[blind-outcome] seed=10210091 T5 scry n=4 K=8 pick=0 win=16 values=16,16,16,16;16,16,16,16;16,16,16,16;16,16,16,16;16,16,16,16;16,16,16,16;16,16,16,16;16,16,16,16
+[blind-choose] seed=10200093 T4 Ponder count=2 K=8 pick=1 values=5,5,5,5,5,5,5,5;4,5,4,5,5,5,4,5
+[blind-outcome] seed=10200093 T4 scry n=2 K=8 pick=0 win=5 values=5,5;5,5;5,5;5,5;5,5;5,5;5,5;5,5
+[blind-outcome] seed=10210062 T4 scry n=4 K=8 pick=0 win=5 values=5,16,16,5;16,16,16,16;16,16,16,16;16,16,16,16;5,5,16,5;16,16,16,16;5,5,5,5;16,16,16,16
+[blind-choose] seed=10210021 T10 Ponder count=2 K=8 pick=0 values=12,13,11,12,14,16,16,16;12,16,15,16,16,16,-1,-1
+[blind-choose] seed=10210021 T11 Brainstorm count=2 K=8 pick=0 values=12,11,12,14,14,16,12,13;12,12,12,13,15,16,12,12
+[blind-choose] seed=10210021 T12 Ponder count=2 K=8 pick=1 values=16,16,16,16,16,16,16,16;16,16,16,16,14,16,16,16

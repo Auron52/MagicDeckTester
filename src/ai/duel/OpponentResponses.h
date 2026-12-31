@@ -87,6 +87,13 @@ namespace opresp
 unsigned Windows(const GameState& own);
 // Our legal actions at one window of the other side's turn (without "pass").
 void Menu(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& out);
+// duel-speed7: THE SURPLUS-LAND RULE for a Horizon land's end-step draw (MTG_DUEL_WINDOW_SACDRAW_SURPLUS, DEFAULT OFF: a
+// LOSSY one-option provider prune of the window menu, adopted only on its A/B and the USER's word). Offered only when the
+// land is SURPLUS: after sacrificing it we still control at least max(2, the highest mana value among the nonland cards in
+// our hand) lands. Pure; unit-tested. `lands_after` = our lands without the sacrificed one, `hand_max_mv` = 0 for no
+// nonland card in hand.
+bool SacDrawLandSurplus(int lands_after, int hand_max_mv);
+bool SacDrawSurplusOn();
 
 // ---- WP10d: COUNTERSPELLS AND THEIR KIN (OpponentResponses.cpp section 5) -------------------------------------------
 // Card-driven like the rest: Counterspell, Drown in the Loch (counter mode), Remand, Sink into Stupor (spell mode),

@@ -348,3 +348,21 @@ Single-threaded at batch settings, S's p50 decision is 11-159 s and its worst 23
 /8 wall) or prune inside them; (2) the K world searches: parallel worlds (fixed-mode shares already make this
 order-independent); (3) windows at ~60 s: prunes on the leaf set (16 leaves for a one-option menu); (4) the chooser's n x K
 searches: pooled now, and a prune candidate (2 options x 8 samples, for a scry).
+
+## duel-speed7 (2026-12-31, branch `wip/duel-speed7`; full record `logs/duel/duel-speed7.md`)
+
+Inference only (no panel). Built: two SOUND, DEFAULT ON changes to the K-sample choosers -- `MTG_DUEL_CHOOSER_STOP`
+(PickOverSamples skips the last candidate's samples once it has won robustly; pick unchanged) and
+`MTG_DUEL_OUTCOME_DUP_FOLD` (BlindChooseOutcome copies the row of an option whose post-apply state is identical) -- and
+three DEFAULT OFF levers: `MTG_DUEL_CHOOSER_BUCKETS` (Ponder keep-vs-shuffle played on the deck's discard-bucket verdict,
+`PonderHintVerdict`, without the 2 x K searches; lossy), `MTG_DUEL_WINDOW_SACDRAW_SURPLUS` (a Horizon land's end-step draw
+offered only when the land is surplus; lossy; removes speed6's Merfolk one-option window), `MTG_NCK_VOTE_POOL_W0_SHARES`
+(world 0's weight in the vote pool's first phase; re-price). `[budget-bind]` now also prints the vote pool's declined
+rounds / re-score cells.
+
+Findings: the chooser and window costs are NOT wasted branching -- the generators already name-fold, samples never
+coincide, and a sound bound saves ~2-3% (10 of 24 traced chooser calls are total ties). They are real indecision, so the
+lever is a prune. Permissive pool sizes derived from the speed5/6 traces by a right-censored log-normal fit (binding on ~5%
+of searches): vote MULT 96 (12K; 84 on panel S, 224 on the worst decks), W0 W = 6 shares, outcome MULT 288, window MULT
+256. Binding on only 5% of DECISIONS would need vote MULT ~670 -- beyond what the per-search priced ceiling allows -- so
+the pools can only be a backstop; the speed has to come from prunes.

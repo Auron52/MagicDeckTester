@@ -6209,6 +6209,17 @@ public:
     // The per-matchup OPPONENT PROFILE (G8; ai/duel/OpponentProfile.h) this duel provider was constructed with, derived
     // from the opponent's decklist card data at duel setup. nullptr for a goldfish provider.
     virtual const duelprov::OpponentProfile* DuelOpponent() const { return nullptr; }
+    // THE PONDER HINT (s10fix-cyc2 item 2; MTG_DUEL_PONDER_HINT, DEFAULT OFF; USER 2026-12-31, verbatim: "I would
+    // recommend pulling in heuristic hints on this as needed based on our discard heuristic needs to help address one bad
+    // future cases. Unlike clairvoyant lookahead sometimes the heuristics will be smarter."). The deck's discard-ranking
+    // verdict on a Ponder-style look (`looked`, top first, as the player sees it before choosing): +1 KEEP (the look holds
+    // what the deck needs now), 0 SHUFFLE (every card is bottom-bucket), -1 no verdict. Read ONLY by the K-sample
+    // resolution chooser (AIEngine::BlindChooseDrawSpell) when its keep-vs-shuffle preference rests on one sample
+    // (nck::RestsOnOneSample): then the hinted option is played; otherwise the searched pick stands. Default -1 (inert).
+    // (duel-speed7: carried here VERBATIM from wip/s10fix-cyc2 6bfc856f6f -- take ONE copy when both land. duel-speed7's
+    // MTG_DUEL_CHOOSER_BUCKETS, DEFAULT OFF, reads the same verdict to play the hinted option WITHOUT the n x K search.)
+    virtual int PonderHintVerdict(const GameState& s, int controller, const std::vector<Card>& looked) const
+    { (void)s; (void)controller; (void)looked; return -1; }
     // The SHARED-MULLIGAN key component (duel-provider.md B.3): two sides whose mulligans may differ must not share one
     // cached mulligan. DuelBase answers "duel:<DuelName>" (profile-independent: no duel class reads the profile in the
     // mulligan yet). A duel class that makes its keep / bottoming depend on the opponent profile MUST override this to

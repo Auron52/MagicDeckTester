@@ -3249,6 +3249,15 @@ void EotUntapVariants(const GameState& own, const GameState& after, const Option
                       const CardDefinition& d, std::vector<Option>& out);
 bool EotUntapAfterCast(const GameState& own, const CardDefinition* d);
 
+}  // namespace (reopened below: duel-speed7's two helpers are declared in OpponentResponses.h)
+bool SacDrawLandSurplus(int lands_after, int hand_max_mv) { return lands_after >= std::max(2, hand_max_mv); }
+bool SacDrawSurplusOn()
+{
+    static const bool env = EnvOn("MTG_DUEL_WINDOW_SACDRAW_SURPLUS");   // DEFAULT OFF (a lossy prune: A/B + the USER's call)
+    return env;
+}
+namespace
+{
 void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, const std::vector<int>& gone,
                       std::vector<Option>& out)
 {
@@ -3520,6 +3529,28 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
         }
     }
     // (e) A Horizon land's draw ({1}, {T}, sacrifice it: draw a card), at the end step. Two lands of one name: one option.
+    // duel-speed7 (MTG_DUEL_WINDOW_SACDRAW_SURPLUS, DEFAULT OFF; SacDrawLandSurplus): an ENGINE responder is offered it only
+    // when the land is surplus. WHY (duel-speed6 panel S): this option alone made Stompy__Merfolk__00's round-2 end-step
+    // window a one-option menu -- pass + "Waterlogged Grove (sacrifice: draw)" with two lands on the battlefield and a hand
+    // of 2- and 3-drops -- and the window scored 2 x fov_k = 16 forecast leaves (61.5 s CPU pooled, 83.6 s unpooled) to
+    // decline it (pass 8/0/15/-19/... vs the draw 8/0/15/-25/...). Pruned, the menu is empty and no window search runs.
+    // A human responder keeps every legal option (MenuCtx::human).
+    int sacdraw_lands = 0, sacdraw_hand_mv = 0;
+    const bool sacdraw_rule = end && !c.human && SacDrawSurplusOn();
+    if (sacdraw_rule)
+    {
+        for (const Permanent& p : own.battlefield)
+        {
+            if (p.controller_index != 0 || std::find(gone.begin(), gone.end(), p.card.m_number) != gone.end()) { continue; }
+            const CardDefinition* d = Def(p.card);
+            if (d != nullptr && d->card.IsLand()) { ++sacdraw_lands; }
+        }
+        for (const Card& h : own.players[0].hand)
+        {
+            const CardDefinition* d = Def(h);
+            if (d != nullptr && !d->card.IsLand()) { sacdraw_hand_mv = std::max(sacdraw_hand_mv, d->card.m_mana_cost.ManaValue()); }
+        }
+    }
     if (end)
     {
         std::vector<std::string> lands;
@@ -3530,6 +3561,7 @@ void OwnActionOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusab
             const CardDefinition* d = Def(p.card);
             if (!IsSacDrawLand(d)) { continue; }
             if (RespActBlocked(c, p)) { continue; }   // P16
+            if (sacdraw_rule && !SacDrawLandSurplus(sacdraw_lands - 1, sacdraw_hand_mv)) { continue; }   // duel-speed7
             if (std::find(lands.begin(), lands.end(), p.card.m_name.str()) != lands.end()) { continue; }
             const ManaCost cost = *d->params.sacrifice_draw_cost;
             std::vector<int> un = unusable;

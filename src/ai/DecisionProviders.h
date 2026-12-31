@@ -4866,6 +4866,9 @@ public:
     bool CycleSeedAdmitOut(const GameState& s, const std::string& cycler, int plan_mana, int plan_blue,
                            bool* decided) const override;
     bool ScryKeepOnTop(const GameState& s, const Card& top_card) const override;
+    // s10fix-cyc2 (duel only; DecisionProvider.h): the Ponder hint, read off the shared expendability model
+    // (CycloneExpendability) -- see DecisionProviders.cpp. (duel-speed7: verbatim from wip/s10fix-cyc2; one copy on landing.)
+    int  PonderHintVerdict(const GameState& s, int controller, const std::vector<Card>& looked) const override;
     // CANTRIP PROPOSALS (DEFAULT OFF pending the USER, Q33): MTG_CYCLONE_PUTBACK_RULE = rank 0 of the scored
     // order is the put-back rule (it turns the scorer on for the put-back by itself); MTG_CYCLONE_PUTBACK_SINGLE
     // prunes the put-back fan to that pick; MTG_CYCLONE_PONDER_KEEPSHUFFLE narrows Ponder to keep-vs-shuffle.
