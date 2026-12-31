@@ -147,3 +147,50 @@ the plan leaves a fetch uncracked and no landfall/hold reason applies). Covers i
    Default: those values, prune OFF until its A/B + d8 b0.
 3. MTG_NCK_IDLE_YIELDS is ON in this branch on the USER's "do nothing should usually lose out"; it is restricted to
    land-only plays in main 1 (USER X-1). Default: ON; say if it should wait for its A/B.
+
+## Successor (s11fix-vote2): items 5 + 4b (land-swap twin, end-of-turn crack price) and the re-solve loop
+
+Same branch, on top of 1e60b329ef. Inference + `g++ -fsyntax-only` only (logs/duel/s11fix-vote-syntax.sh: AIEngine.cpp,
+TurnSolver.cpp, test/unit/test_s11fix_vote.cpp); ONE trace replay through the lane (item A, below). Nothing built or unit-run.
+
+### Flags added (all default ON; each is a completeness addition, a sound fold, an ORDER among exact ties or a lockstep fix)
+
+| flag | default | kind |
+|---|---|---|
+| MTG_EXEC_SECTION_AFTER_MERGE | **ON** (=0 restores the pre-merge snapshot) | executor lockstep fix (B) |
+| MTG_BP_RESOLVE_NOPROG_FOLD | **ON** | sound fold: a no-progress breakpoint re-search is a repeat (B) |
+| MTG_LIFE_EOT_CRACK_PRICE | **ON** | ORDER: a played fetch the EOT rule cracks owes its life (A) |
+| MTG_NCK_LAND_SWAP (+ MTG_NCK_LAND_SWAP_CAP, 2) | **ON** | completeness: candidates added, none removed (A) |
+| MTG_NCK_OWN_LIFE_TIE | **ON** where DuelBase::OwnLifeTieBreak holds (USER-ruled MTG_DUEL_LIFE_TIE) | ORDER among exact ties (A) |
+
+### Item B: the re-solve loop (FIXED: a lockstep defect in the executor's section window)
+
+Mechanism. S11__Merfolk__MBurn__00 r5, Burn's T5 (seq 69-72): Light Up the Stage exiled Rift Bolt + Mountain ("may play",
+staged). batch.err holds 58 `[nc-k] seed=11510081 T5 pre=1` lines: main 1 ran the 8-world decision 58 times (LUtS, the
+post-reveal re-search `land=Mountain dig`, then 56 x `<pass> dig`), and main 2 ran its fallback search 58 times
+(`[search] B T5 main2 ... chose <pass>`). 57 re-entries = GameEngine::MainPhase's breakpoint bound `library + hand + 8`
+(48 + 1 + 8) taken after the first pass: AIEngine::BpReSolveRequested was set on EVERY pass, by a plan that did nothing.
+Chain: AIEngine::TakeTurn takes the section-window hand snapshot (`exec_hand_at_section`, MTG_BP_HAND_ENTRY) BEFORE
+`MergeStagedIntoHand` appends the staged cards. Every pass's search bumps the thread-local `g_hand_entry_seq` (rollouts draw
+on copies; the counter is only a pre-filter by design, core/HandEntry.h), so the section test reached
+`SectionHandGainedACard(snapshot, state)`, which found the staged Rift Bolt missing from the snapshot -> "the hand gained a
+card" -> `section_fallback` -> `resolve_draw_breakpoint(0)` -> on a blind duel side's real turn the phase re-search
+(`m_bp_resolve`, s10fix-exec). The next pass merged the staged card again: same thing, until the bound. The rollout twin
+(ApplyPlanDirect) keeps staged cards in hand throughout (MergeStagedToHandEnd), so its `hand_at_section` holds them and it
+never arms there. The dig in `<pass> dig` was never realised either: a pending re-search skips the end-of-main dig gate.
+Census over every set11 trace (steps with >= 5 re-runs of a decision): **4 games, all Midrange Burn holding a staged card**:
+S11__Merfolk__MBurn__00 seq 72 (56 votes + 58 main-2 searches; staged Rift Bolt), S11__Cyclone__MBurn__01 seq 49 (61 full
+votes of 9 candidates; staged Lightning Bolt; SLOW-GAME 5,861 s), S11__EE__MBurn__01 seq 37 (59; staged Grim Lavamancer),
+S11__MBurn__EE__01 seq 55 (54; staged Fiery Islet). Outside the duel the same defect cost an inline re-solve per pass that
+the scored line never had.
+Fix (AIEngine.cpp, right after MergeStagedIntoHand): the section snapshot is re-taken on the merged hand
+(MTG_EXEC_SECTION_AFTER_MERGE, ON). Backstop (MTG_BP_RESOLVE_NOPROG_FOLD, ON): `exec_pass_stamp0 =
+execdrop::ProgressStamp(state)` at the same point; resolve_draw_breakpoint's phase re-search branch does not request the
+re-search when the stamp is unchanged (nothing cast, played, tapped, moved, no life change, no hand-size change since the
+pass began): the re-search would root the same search on the same position, a proven repeat. Every legitimate arming
+follows a resolved cast, an activation, a land or a hand entry, each of which moves the stamp. Prints
+`[exec-bp-noprog] seed= T pre= job=` when it fires (it should not, after the fix; a line means another spurious arming).
+Play change: yes (goldfish decks that stage cards lose a spurious inline re-solve per pass; duel staged turns lose the loop).
+Repro for the combined build: S11__Merfolk__MBurn__00 stop_after_round 5: expect `grep -c "[nc-k] seed=11510081 T5"` = 2
+(LUtS, then the post-reveal `land=Mountain`), ONE main-2 search at T5, no `[exec-bp-noprog]`; same check on
+S11__Cyclone__MBurn__01 r4 (`seed=11510092 T4` lines: a handful, not 62), S11__EE__MBurn__01 r3, S11__MBurn__EE__01 r5.

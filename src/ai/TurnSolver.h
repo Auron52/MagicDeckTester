@@ -5026,6 +5026,10 @@ public:
         // variant took the root, or another route built the line): every reader treats that as "made every cast".
         int root_drops = -1;      // 1: the root apply dropped a declared cast (g_dropped_cast_count moved), 0: none
         int root_life_lost = 0;   // our life the root apply cost (a fetch, a paid shock, Street Wraith), >= 0
+        // ...and the life it OWES later (s11fix-vote2 item A): a fetch the root plan played and left uncracked that the duel's
+        // end-of-turn rule will crack (TurnSolver.cpp EotCrackLifeOwed), >= 0. Read by the life twin and the vote's own-life
+        // tie, never by WastedLife (the land it buys is not life spent for nothing) or the idle yield.
+        int root_life_owed = 0;
         int root_casts = -1;      // spells the root apply cast (GameState::spells_cast_this_turn delta)
         bool root_dug = false;    // the root apply's dig loop ran (g_apd_last_dug; the life twin, LifeTwin.h RootCost::dug)
     };

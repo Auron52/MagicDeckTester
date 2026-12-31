@@ -1732,6 +1732,7 @@ static inline void ClearRootCost(TurnSolver::SearchLine& l)
 {
     l.root_drops = -1;
     l.root_life_lost = 0;
+    l.root_life_owed = 0;
     l.root_casts = -1;
 }
 
@@ -133417,8 +133418,9 @@ struct Frame
 // such fetches will cost: each untapped life-paying land-search land of ours on `post` that was not on the root's
 // battlefield (the plan put it there), when the rule says crack (0). A fetch already on the battlefield at the root is in
 // every plan alike (none of them owes it, or the one that cracks it paid in its apply), so it is not counted; a goldfish
-// provider has no rule (-1): nothing is priced. ORDER only (it feeds root_life_lost: the life twin's exact-tie order and
-// the vote's "life spent for nothing" bit); no plan is removed and no win turn changes.
+// provider has no rule (-1): nothing is priced. ORDER only: it feeds SearchLine::root_life_owed, which the life twin (this
+// root's tie and the vote's TwinWasteBits) and the vote's own-life tie add to the life paid -- never WastedLife (the land
+// it buys is not life spent for nothing) nor the idle yield. No plan is removed and no win turn changes.
 static int EotCrackLifeOwed(const GameState& root, const GameState& post)
 {
     static const bool on = EnvOn("MTG_LIFE_EOT_CRACK_PRICE", true);
@@ -140669,6 +140671,7 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
         // own resume). Before the apply it reads "no drop", so a pre-apply cut is the inclusive (conservative) one.
         bool p_drops = false;
         int  p_life_lost = 0, p_casts = -1;
+        int  p_life_owed = 0;   // s11fix-vote2 A: a played fetch the end-of-turn rule will crack (EotCrackLifeOwed)
         bool p_dug = false;   // the life twin's realised dig (LifeTwin.h RootCost::dug)
         // The dropped-cast tie (FsDroppedLosesTieOn): a clean plan may tie a dropping incumbent, and takes the tie.
         auto drop_tie = [&]() -> bool
@@ -140693,7 +140696,7 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
         };
         auto life_tie = [&]() -> bool
         {
-            return life_tie_root && best_twin_valid && best.win_turn <= max_turns && best_twin.life_lost > p_life_lost
+            return life_tie_root && best_twin_valid && best.win_turn <= max_turns && best_twin.life_lost > p_life_lost + p_life_owed
                 && p_drops == best_twin.drops && (p_casts < 0 || (p_casts == best_twin.casts && p_dug == best_twin.dug))
                 && p_tkey() == best_twin.key;
         };
@@ -140743,13 +140746,14 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
             {
                 best.root_drops = p_drops ? 1 : 0;
                 best.root_life_lost = p_life_lost;
+                best.root_life_owed = p_life_owed;
                 best.root_casts = p_casts;
                 best.root_dug = p_dug;
             }
             if (life_tie_root)
             {
                 best_twin.key = p_tkey();
-                best_twin.life_lost = p_life_lost;
+                best_twin.life_lost = p_life_lost + p_life_owed;   // the twin compares the life paid AND owed
                 best_twin.drops = p_drops;
                 best_twin.casts = p_casts;
                 best_twin.dug = p_dug;
@@ -141174,7 +141178,8 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
         {
             const int me_i = state.active_player_index;
             p_drops = g_dropped_cast_count != root_drop0;
-            p_life_lost = std::max(0, state.players[me_i].life - s.players[me_i].life) + EotCrackLifeOwed(state, s);   // s11fix-vote2 A
+            p_life_lost = std::max(0, state.players[me_i].life - s.players[me_i].life);
+            p_life_owed = EotCrackLifeOwed(state, s);   // s11fix-vote2 A
             p_casts = s.spells_cast_this_turn - state.spells_cast_this_turn;
             p_dug = g_apd_last_dug;   // published on the apply's exit (the etb fold's skip republishes its base's)
         }
@@ -141449,7 +141454,8 @@ static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, i
                     {
                         const int me_i = state.active_player_index;
                         p_drops = node_prefix_drops || g_dropped_cast_count != child_drop0;
-                        p_life_lost = std::max(0, state.players[me_i].life - s3.players[me_i].life) + EotCrackLifeOwed(state, s3);
+                        p_life_lost = std::max(0, state.players[me_i].life - s3.players[me_i].life);
+                        p_life_owed = EotCrackLifeOwed(state, s3);
                         p_casts = s3.spells_cast_this_turn - state.spells_cast_this_turn;
                         p_dug = node_prefix_dug || g_apd_last_dug;
                     }

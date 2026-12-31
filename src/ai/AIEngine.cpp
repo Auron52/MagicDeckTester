@@ -6272,12 +6272,12 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             // joins the candidates and is scored on every world like any other (the sound bound drops one that
                             // cannot reach the leader). The exact-tie order then plays the cheaper twin (TwinWasteBits) when it
                             // ties; a swap that wins more worlds simply wins. Read off the blind view (non-clairvoyant): the root
-                            // enumeration of the side's own hand. Bounded: at most MTG_NCK_LAND_SWAP_CAP (default 4) candidates per
+                            // enumeration of the side's own hand. Bounded: at most MTG_NCK_LAND_SWAP_CAP (default 2) candidates per
                             // decision, each up to K restricted searches charged to the decision's extra units. A fetch is not
                             // offered as the swap of a pick that cost no more life than that fetch will.
                             {
                                 static const bool s_land_swap = EnvOn("MTG_NCK_LAND_SWAP", true);
-                                static const int s_swap_cap = std::max(1, EnvInt("MTG_NCK_LAND_SWAP_CAP", 4));
+                                static const int s_swap_cap = std::max(1, EnvInt("MTG_NCK_LAND_SWAP_CAP", 2));
                                 if (s_land_swap && !HumanPlayActive())
                                 {
                                     std::vector<std::size_t> full;
@@ -6314,7 +6314,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                         if (!P.land_decided || P.land_to_play.empty()) { continue; }
                                         const CardDefinition* pd = CardDatabase::Instance().Lookup(P.land_to_play);
                                         const int p_fetch_life = pd != nullptr ? pd->params.land_search_activation_life_cost : 0;
-                                        const int p_life = std::max(lp->root_life_lost, p_fetch_life);
+                                        const int p_life = std::max(lp->root_life_lost + lp->root_life_owed, p_fetch_life);
                                         if (p_life <= 0) { continue; }
                                         const int w = (line_k[c] < K) ? line_k[c] : 0;
                                         const GameState& wv = views[static_cast<std::size_t>(w)];
@@ -6523,7 +6523,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     const TurnSolver::SearchLine& tl = cline[i];
                                     lifetwin::RootCost rc;
                                     rc.key = lifetwin::SpellsKey(tl.phases.front().plan, views[0]);
-                                    rc.life_lost = tl.root_life_lost;
+                                    rc.life_lost = tl.root_life_lost + tl.root_life_owed;   // + the end-of-turn crack it owes (s11fix-vote2 A)
                                     rc.drops = tl.root_drops > 0;
                                     rc.casts = tl.root_casts;
                                     rc.dug = tl.root_dug;
@@ -6567,6 +6567,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             // the candidate order.
                             std::vector<int> tie;
                             std::vector<int> cost;
+                            std::vector<int> cost_nolife;   // `cost` before the own-life key (s11fix-vote2 A): the idle yield's read
                             // ...and after the cost key, the root plan's COMMITTED FUTURE DAMAGE (nck::CommittedFutureDamage: a
                             // suspended burn spell; s10fix-nowin item 2c, MTG_NCK_FUTURE_DMG_TIE, DEFAULT ON). ORDER only.
                             std::vector<int> dmg;
@@ -6629,6 +6630,37 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     const std::vector<int> sb = nck::SpareInstantBits(agg_vals, skeys, fewer);
                                     for (std::size_t i = 0; i < cost.size() && i < sb.size(); ++i)
                                     { if (sb[i] != 0 && (cost[i] & 1) == 0) { cost[i] += 1; } }
+                                }
+                                // THE OWN-LIFE TIE IN THE VOTE (s11fix-vote2 item A; MTG_NCK_OWN_LIFE_TIE, DEFAULT ON, =0 off; read
+                                // only where the provider's OwnLifeTieBreak holds -- a duel side facing a life-pressure opponent
+                                // with the USER-ruled MTG_DUEL_LIFE_TIE on, 2026-12-31). Last in the cost key: among candidates
+                                // EXACTLY tied on every key above, the one whose root plan spends less of our life (root_life_lost,
+                                // incl. a played fetch the end-of-turn rule will crack) ranks first, before the candidate order.
+                                // SolveWithLookahead's root already breaks its ties this way (DuelBase::OwnLifeTieBreak); the vote
+                                // did not. It is what lets ONE land-swap twin act: S11__MBurn__EE__00 seq 31 had five exactly
+                                // tied Foothills candidates (Presence or O-Ring lines, all T7 on world 7 only); the life twin
+                                // flags only the candidate whose own cheaper twin is present, so a basic-Forest twin of candidate 0
+                                // still lost the candidate-order tie to candidate 3. USER: "Any life you can save without costing
+                                // something else can potentially be the life that keeps you alive." An unmeasured line (no apply
+                                // record, root_casts < 0: a land-only twin, a no-win proposal) reads its dropped land's fetch life.
+                                // ORDER among exact ties only; nothing is removed.
+                                static const bool s_nck_own_life = EnvOn("MTG_NCK_OWN_LIFE_TIE", true);
+                                cost_nolife = cost;   // the idle yield's "useless or worse" test reads the keys above only
+                                if (s_nck_own_life && tprov.OwnLifeTieBreak(tv))
+                                {
+                                    for (std::size_t i = 0; i < cost.size() && i < agg_idx.size(); ++i)
+                                    {
+                                        const TurnSolver::SearchLine& tl = cline[agg_idx[i]];
+                                        int life = tl.root_casts >= 0 ? tl.root_life_lost + tl.root_life_owed : 0;
+                                        if (tl.root_casts < 0 && !tl.phases.empty())
+                                        {
+                                            const TurnSolver::Plan& lp = tl.phases.front().plan;
+                                            const CardDefinition* ld = (lp.land_decided && !lp.land_to_play.empty())
+                                                ? CardDatabase::Instance().Lookup(lp.land_to_play) : nullptr;
+                                            if (ld != nullptr) { life = ld->params.land_search_activation_life_cost; }
+                                        }
+                                        cost[i] = cost[i] * 64 + std::min(63, std::max(0, life));
+                                    }
                                 }
                                 // LEVER MTG_NCK_VALUE_TIE (default OFF; EE duel T1-pass check, logs/duel/cast-order/
                                 // findings.md; int12: ranks the COST key, so it sits after death turn, land and cost): within an
@@ -6802,7 +6834,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                         if (a.kind == Action::Kind::PlayLand || TurnSolver::IsLandSearchActivation(a)) { continue; }
                                         land_only = false;
                                     }
-                                    excl[i] = ((i < cost.size() && cost[i] != 0) || (is_pre_combat_main && !land_only)) ? 1 : 0;
+                                    excl[i] = ((i < cost_nolife.size() && cost_nolife[i] != 0) || (is_pre_combat_main && !land_only)) ? 1 : 0;
                                 }
                                 const int r = nck::IdleRival(agg_vals, best, keep, isp, hold, excl, m_max_turns, surv,
                                                              nck::NowinSurvivalOn() ? state.turn_number : -1);
