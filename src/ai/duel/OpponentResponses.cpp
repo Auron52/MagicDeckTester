@@ -5600,4 +5600,49 @@ std::vector<std::string> OrderFreeTutorNames(const GameState& g, int controller,
     { if (std::find(out.begin(), out.end(), n) == out.end()) { out.push_back(n); } }
     return out;
 }
+
+// s10fix-counterhold: see OpponentResponses.h. The mana-value bar of rule 3 (the "costliest spell" reading of the design's
+// option A for a spell nobody declared): every small-set key spell without a declaration costs 4 or more, every cheap
+// enabler (a 1-mana Aura, a cantrip, Light Up the Stage, Brainsurge, Seething Song) less. Stated misses: a cheap sweeper
+// (Toxic Deluge, 3) and a lethal spell whose damage is not a fixed amount (Price of Progress) are not countered here.
+bool PlayoutCounterWorthy(const GameState& active, const StackEntry& spell, const DecisionProvider* threat_owner,
+                          const DecisionProvider* remover)
+{
+    constexpr int kMvBar = 4;
+    const CardDefinition* d = Def(spell.source);
+    const int x = spell.controller_index;
+    if (d == nullptr || x < 0 || x > 1) { return false; }
+    const int y = 1 - x;
+    const bool nonperm = d->card.IsInstant() || d->card.IsSorcery();
+    // 1. Lethal fixed burn at the responder.
+    if (d->tmpl == CardTemplate::DirectDamage && nonperm)
+    {
+        const CardParams& p = d->params;
+        if ((p.targeting == Targeting::Any || p.targeting == Targeting::Player || p.targeting == Targeting::Multi)
+            && !p.damage_divided && !d->card.m_mana_cost.has_x)
+        {
+            const int dmg = std::max(p.damage, p.landfall_damage);
+            if (dmg > 0 && dmg >= active.players[static_cast<std::size_t>(y)].life) { return true; }
+        }
+    }
+    // 2. A permanent spell the owner's class declares: T1 or above is countered, a lower declared tier is not.
+    if (!nonperm && threat_owner != nullptr)
+    {
+        GameState w = active;
+        Permanent pm;
+        pm.card = spell.source;
+        pm.controller_index = pm.owner_index = x;
+        pm.entered_this_turn = true;
+        pm.fade_counters = std::max(0, d->params.fading_counters);
+        w.battlefield.push_back(pm);
+        ThreatCtx ctx;
+        ctx.remover = remover;
+        const int tier = threat_owner->ThreatTier(w, static_cast<int>(w.battlefield.size()) - 1, ctx);
+        if (tier > 0) { return tier >= 3 * DecisionProvider::kThreatTierStep; }
+    }
+    // 3. Undeclared: the mana-value bar.
+    const int mv = PrintedSpellManaValue(*d)
+                 + (d->card.m_mana_cost.has_x ? spell.chosen_x.value_or(0) * std::max(1, d->card.m_mana_cost.x_pips) : 0);
+    return mv >= kMvBar;
+}
 }  // namespace opresp

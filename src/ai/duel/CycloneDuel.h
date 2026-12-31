@@ -44,6 +44,13 @@ public:
     static constexpr int kCreatureDeckCards = 16;
     static DelugeRead ReadDelugePower(const GameState& s, int me, const duelprov::OpponentProfile& opp);
     int DuelDelugeLevel(const GameState& s, int me) const override { return ReadDelugePower(s, me, Opp()).level; }
+    // MTG_DUEL_CYC_REMAND_RANK (DEFAULT OFF; s10fix-counterhold, USER 2026-12-31 "Why do forecasts never cast it?"): the
+    // first Remand keeps the duel rank when the opponent's printed list holds at least kRemandTargetCopies nonland copies
+    // worth a Remand (RemandTargetsInList: printed MV >= 4, or a declared lock / combo piece). USER card knowledge:
+    // Cyclone runs only 4 Remand, so the first copy is scarce. Decklist only (matchup knowledge), never hidden cards.
+    static constexpr int kRemandTargetCopies = 4;
+    static int RemandTargetsInList(const duelprov::OpponentProfile& opp);
+    bool DuelRemandKeep(const GameState& s, int me) const override;
     std::vector<std::string> FetchSearchCandidates(const GameState& s, int controller, const CardParams& fetch_pp,
                                                    const std::vector<std::string>& ranked) const override;
     // MTG_DUEL_DELUGE_FETCH_KNOWN (USER Q13 2026-12-22): a Toxic Deluge KNOWN to us within the reach of the next draw step

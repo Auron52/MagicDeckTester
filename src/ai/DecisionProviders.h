@@ -4845,6 +4845,12 @@ public:
     // need, the discard bucket, the put-back tie-break) and MTG_DUEL_DELUGE_LTP (Long-Term Plans' target), both
     // DEFAULT OFF, so every caller is byte-identical with the levers off.
     virtual int DuelDelugeLevel(const GameState& s, int me) const { (void)s; (void)me; return 0; }
+    // THE DUEL REMAND KEEP RANK (MTG_DUEL_CYC_REMAND_RANK, DEFAULT OFF; s10fix-counterhold): true lifts the FIRST
+    // Remand's keep need from kCycRemand (30, below every other spell) to kCycRemandDuel (between Selection and a live
+    // Deluge), so a Brainstorm put-back / Ponder keep / cleanup discard stops throwing away the one counter the deck
+    // holds against an opponent whose list carries real targets. The goldfish provider answers false (Remand has no
+    // goldfish use); CycloneDuel answers from the opponent's decklist (CycloneDuel::RemandTargetsInList).
+    virtual bool DuelRemandKeep(const GameState& s, int me) const { (void)s; (void)me; return false; }
     // THE SCORED CANTRIP ORDER (MTG_CYCLONE_CANTRIP_ORDER, DEFAULT ON; an ORDER, inert at unlimited budget):
     // the go-off estimate {k, c} (CycloneGoOff) and the USER's put-back / Ponder rules (2026-10-27) score every
     // Brainstorm / Brainsurge put-back and every Ponder order; the engine stable-sorts the fan by it.
@@ -4934,6 +4940,7 @@ enum CycShedTier : int
     kCycTierCyclerSurplus  = 70,    // creature cyclers beyond three (Curator before Wraith)
     kCycTierDigSurplus     = 80,    // dig beyond its quota of 2 (the reverse of the fill order)
     kCycTierEldrazi1       = 90,    // the first Eldrazi (Emrakul when held): the last non-crucial card
+    kCycTierRemandDuel     = 92,    // DUEL only (MTG_DUEL_CYC_REMAND_RANK): the FIRST Remand against a list with Remand targets
     kCycTierDelugeLive     = 95,    // DUEL only (MTG_DUEL_DELUGE_RANKS): a LIVE Toxic Deluge -- above every non-crucial card
     kCycTierDigSlot2       = 100,   // ---- quota from here on ----
     kCycTierLandQuota      = 110,   // lands within the go-off need, beyond the minimum

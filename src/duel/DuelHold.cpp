@@ -3,7 +3,9 @@
 #include "DuelExchange.h"
 #include "../ai/DecisionProvider.h"
 #include "../ai/TurnSolver.h"
+#include "../ai/HeuristicArm.h"
 #include "../ai/duel/DuelResponse.h"
+#include "../ai/duel/OpponentResponses.h"
 #include "../cards/CardDatabase.h"
 #include "../core/ControlInject.h"
 #include "../core/DuelResponseHooks.h"
@@ -165,7 +167,25 @@ Walk::Walk(GameState& s, LookaheadCfg& cfg) : s_(s), cfg_(cfg)
     // H4 PLAYOUT RULE (DuelHold.h), behind MTG_DUEL_HOLD_PLAYOUT (DEFAULT OFF; a heuristic beyond the horizon).
     static const bool s_playout = EnvOn("MTG_DUEL_HOLD_PLAYOUT");
     policy_ = s_playout && !pinned_;
-    active_ = r_ != nullptr && (pinned_ || policy_);
+    // s10fix-counterhold: THE THREAT-GATED HELD COUNTER BEYOND THE HORIZON (MTG_DUEL_HOLD_PLAYOUT_THREAT, DEFAULT OFF: a
+    // playout rule, so a model change measured by an A/B and adopted by the USER). USER 2026-12-31 on Cyclone's Remand:
+    // "Why do forecasts never cast it?" Inside the search window each forecast cast is a searched reaction digit (H3), but
+    // that is only the crossings the search pins -- in the passes that decide a duel turn (d1 with a rollout leaf) the
+    // FIRST opponent turn after the decision; every later notional opponent turn is the rollout's, unpinned, where the
+    // policy was PASS. So a counter that cannot be paid on that first turn (Ponder tapping the second land, a Brainstorm
+    // main) or that waits for a later key spell was worth nothing to the vote, the Ponder keep / shuffle chooser and the
+    // put-back chooser (they all value lines with the same full-line search). With this lever, an unpinned turn whose
+    // menus may hold a counter (opresp::CounterMenuWindows: a counter card or a Hexcatcher) counters a forecast cast with
+    // the cheapest offered counter when our provider rates the cast a threat (duelresp::Responder::PlayoutCounters, the
+    // window leaf's MTG_DUEL_LEAF_HELD_COUNTER rule: lethal burn, an owner-declared tier >= T1, else mana value >= 4); the
+    // tax and model-inert folds stay; nothing at the after-attackers point or the end step (that is MTG_DUEL_HOLD_PLAYOUT's
+    // end-step rule, unchanged). A returned counter (Remand) reads the H5 counter counterfactual as a searched one does,
+    // charged to the decision's finite budget (ChargeCtrReplay, P1; inert at an unlimited budget). Pinned turns (the
+    // search window) are untouched. Off: the walk is never active on an unpinned turn (H4 off), as before.
+    static const bool s_threat_env = EnvOn("MTG_DUEL_HOLD_PLAYOUT_THREAT");   // DEFAULT OFF
+    threat_ = !pinned_ && !policy_ && r_ != nullptr && heurarm::Flag(heurarm::DUEL_HOLD_PLAYOUT_THREAT, s_threat_env)
+           && (opresp::CounterMenuWindows(s) & WindowBit(Window::AfterCast)) != 0;
+    active_ = r_ != nullptr && (pinned_ || policy_ || threat_);
     if (active_) { y_lands_ = YLands(s); }
     // H3 census (MTG_DUEL_HOLD_CENSUS, logging only: the windows read costs a hand scan per notional turn): a turn with
     // reaction windows that no fan pinned -- its points play the playout policy (pass).
@@ -183,7 +203,9 @@ int Walk::Decide(int width, int policy, duelhook::ReactPoint kind)
     if (!pinned_)   // the playout policy
     {
         ++cfg_.react_unpinned;
-        return (policy_ && policy > 0 && policy < width) ? policy : 0;
+        // H4: the playout rule's pick; s10fix-counterhold: the threat-gated counter (Events passes a policy only for a
+        // threat; the other points pass 0 under threat_ alone).
+        return ((policy_ || threat_) && policy > 0 && policy < width) ? policy : 0;
     }
     ++cfg_.react_pinned;
     const std::size_t i = 1 + cursor_++;
@@ -419,12 +441,16 @@ const ForecastTurn* Walk::Events(const ForecastTurn& ft, const CtrSource& src, T
                 keep.push_back(&o);
             }
             // H4 playout rule: the cheapest offered counter (a pitch costs no mana but a card: last); never a
-            // non-counter after-cast action (pass), as before H3b.
+            // non-counter after-cast action (pass), as before H3b. s10fix-counterhold (threat_): the same pick, a mana
+            // counter only (no pitch: a card-for-card trade the rule does not judge), and only at a cast our provider
+            // rates a threat (read on the mirrored active state: the forecast side is player 0, we are player 1).
             int policy = 0, best = 0;
-            for (std::size_t q = 0; q < keep.size(); ++q)
+            const bool threat_pick = threat_ && !pinned_ && r_->PlayoutCounters(t, e);
+            for (std::size_t q = 0; q < keep.size() && (policy_ || threat_pick); ++q)
             {
                 const Option& o = *keep[q];
                 if (o.counter == Option::Counter::None) { continue; }
+                if (threat_pick && !policy_ && (o.pitch_count > 0 || o.unless_discard_hand)) { continue; }
                 const int price = o.pitch_count > 0 ? 1000 : (o.spell_def != nullptr ? o.spell_def->card.m_mana_cost.ManaValue() : 0);
                 if (policy == 0 || price < best) { policy = static_cast<int>(q) + 1; best = price; }
             }
@@ -478,7 +504,7 @@ const ForecastTurn* Walk::Events(const ForecastTurn& ft, const CtrSource& src, T
 // (untapped, power > 0, no defender: its S0 rule), as battlefield indices of the mirrored active state.
 void Walk::AfterAttackers()
 {
-    if (!active_) { return; }
+    if (!active_ || threat_) { return; }   // s10fix-counterhold: the threat rule acts at casts only (all pass here)
     const int bound = 2 * static_cast<int>(s_.players[0].hand.size() + s_.battlefield.size()) + 8;
     for (int act = 0; act < bound && !s_.players[0].HasLost() && !s_.players[1].HasLost(); ++act)
     {
@@ -517,7 +543,7 @@ void Walk::AfterAttackers()
 
 void Walk::EndStep()
 {
-    if (!active_) { return; }
+    if (!active_ || threat_) { return; }   // s10fix-counterhold: the threat rule acts at casts only (all pass here)
     // Re-priority after each resolution (CR 117.3b): we may act again until we pass. Each act spends a card, mana or a
     // permanent, so the menu empties; the bound below only guards a provider bug (it is never a cut: no legal sequence
     // of acts is longer).
@@ -548,7 +574,7 @@ void Walk::EndStep()
             const int mv = o.spell_def != nullptr ? o.spell_def->card.m_mana_cost.ManaValue() : 0;
             if (mv > best) { policy = static_cast<int>(q) + 1; best = mv; }
         }
-        const int rank = Decide(1 + static_cast<int>(keep.size()), policy, duelhook::ReactPoint::End);
+        const int rank = Decide(1 + static_cast<int>(keep.size()), policy_ ? policy : 0, duelhook::ReactPoint::End);
         if (rank == 0) { return; }
         Apply(*keep[static_cast<std::size_t>(rank - 1)], t);
     }

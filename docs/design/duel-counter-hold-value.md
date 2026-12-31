@@ -112,3 +112,22 @@ section 5 step 3 and the USER's ruling before it ships.
 counter held for a later spell (Remand on Opalescence, section 1) is still the general option A, not built. If the A/B
 shows the cycle rule helps, the general rule (`MTG_DUEL_WINDOW_HELD_COUNTER`) can reuse the same pattern: a
 response hook installed only inside the leaf, saved and restored around `PlayOutFrom`.
+
+## 8. Option A built (s10fix-counterhold, 2026-12-31; record `logs/duel/s10fix-counterhold.md`)
+
+USER 2026-12-31 on Cyclone's Remand: *"Why do forecasts never cast it? That seems to be the first thing to address."*
+Built, all **DEFAULT OFF** (model changes: an A/B, then the USER):
+
+* `MTG_DUEL_LEAF_HELD_COUNTER` -- the window leaf (`FovForecast`) installs `duelhook::t_fc_cast_record` on its copy of the
+  active side for the rest of X's turn (after the window's own spell) and for X's later forecast plies
+  (`LeafCounterResponse`, `src/duel/DuelRunner.cpp`). At each of X's spells the responder's own menu is built; the
+  cheapest payable mana counter is cast when `Responder::PlayoutCounters` rates the spell a threat. Remand returns it to
+  hand (`ctrlinject::MoveCounteredSpell` with `exch::CounterDest`). The counter's cost is recorded as an owner op on Y.
+* `MTG_DUEL_HOLD_PLAYOUT_THREAT` -- the own-turn lookahead's unpinned (rollout) forecast turns counter a threat-rated cast
+  with the cheapest mana counter (`Walk`, `src/duel/DuelHold.cpp`); Remand reads the H5 replay, charged by
+  `ChargeCtrReplay`. This is what gives a held counter value in the vote, Ponder keep/shuffle and Brainstorm put-back.
+* `MTG_DUEL_CYC_REMAND_RANK` -- Cyclone's first Remand keeps a duel rank (keep need 65, bucket tier 92) against an
+  opponent list with >= 4 Remand-worthy copies.
+* The threat bar (`opresp::PlayoutCounterWorthy`): lethal fixed burn at us; a permanent the opponent's duel class tiers
+  T1 or higher; otherwise printed MV >= 4. Known misses: Toxic Deluge (MV 3), Price of Progress, pitch / res-choice
+  counters (not cast by the leaf rule).

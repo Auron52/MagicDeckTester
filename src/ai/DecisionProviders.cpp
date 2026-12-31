@@ -42249,6 +42249,13 @@ int CycDelugeLevelRaw(const GameState& s, int me)
 }
 // The level the RANKS read: 0 unless MTG_DUEL_DELUGE_RANKS.
 int CycDelugeRankLevel(const GameState& s, int me) { return CycDuelDelugeRanksOn() ? CycDelugeLevelRaw(s, me) : 0; }
+// MTG_DUEL_CYC_REMAND_RANK (DEFAULT OFF, read inside CycloneDuel::DuelRemandKeep): the state's own provider decides, so
+// a goldfish state (and every lever-off run) answers false.
+bool CycRemandDuelKeep(const GameState& s, int me)
+{
+    const CycloneProvider* cp = dynamic_cast<const CycloneProvider*>(&ResolveProvider(s));
+    return cp != nullptr && cp->DuelRemandKeep(s, me);
+}
 bool DefMakes(const CardDefinition& d, Color c)
 {
     for (Color x : d.params.produces) { if (x == c) { return true; } }
@@ -42833,6 +42840,9 @@ constexpr int kCycCyclone = 1000, kCycLandNeeded = 300, kCycSongNeeded = 300, kC
 // DUEL only (MTG_DUEL_DELUGE_RANKS; review set 1 WP-C1): a LIVE Toxic Deluge keeps above every dig / other card; a TOP one
 // just below the go-off pieces (kCycPiece: below it, so putting it back never voids the go-off estimate).
 constexpr int kCycDelugeLive = 70, kCycDelugeTop = 235;
+// MTG_DUEL_CYC_REMAND_RANK (DEFAULT OFF; CycloneProvider::DuelRemandKeep): the FIRST Remand's duel keep need -- above
+// Selection (60) and the plain spells, below a live Deluge (70). A second Remand keeps kCycRemand.
+constexpr int kCycRemandDuel = 65;
 // THE DELUGE PUT-BACK GUARD (MTG_DUEL_DELUGE_PUTBACK_GUARD; an AMENDMENT of MTG_DUEL_DELUGE_RANKS, read only through the
 // RANKS level, so it is inert whenever RANKS is off and in every goldfish game). USER 2026-12-22 (Q13): "Yes, they should
 // be on, though the cycle one is kind of lacking. (we should just not put it back if we need to waste our cycler to get
@@ -42922,7 +42932,8 @@ constexpr int kCycEldraziStash = 22, kCycMyriadEarly = 310;
 // aux[] layout of the Cyclone readiness (provider-private).
 enum CycAux { kAuxCycBf = 0, kAuxCycHand, kAuxFree, kAuxManaCyc, kAuxLandsHand, kAuxLandsNeeded, kAuxSongNeeded,
               kAuxSongHand, kAuxEldHand, kAuxBranch, kAuxAvail0, kAuxAvail1, kAuxDropOpen, kAuxAvail3,
-              kAuxPbSpell, kAuxLandDemote, kAuxDelugeLevel, kAuxDelugeGuard };
+              kAuxPbSpell, kAuxLandDemote, kAuxDelugeLevel, kAuxDelugeGuard,
+              kAuxRemandLift };   // 1 = MTG_DUEL_CYC_REMAND_RANK live AND no Remand in hand (a new one is the first)
 
 // A library card's keep need if it joined the hand (Ponder's look). Same tiers, judged against the hand as it is.
 int CycNeedOfNew(const CantripReadiness& r, const CardDefinition& d)
@@ -42940,7 +42951,7 @@ int CycNeedOfNew(const CantripReadiness& r, const CardDefinition& d)
     { return r.aux[kAuxLandsHand] < r.aux[kAuxLandsNeeded] - r.aux[kAuxLandDemote] ? kCycLandNeeded : kCycLandSurplus; }
     if (CycIsSong(d)) { return (r.aux[kAuxSongNeeded] != 0 && r.aux[kAuxSongHand] == 0) ? kCycSongNeeded : kCycSong; }
     if (CycIsSelection(d)) { return kCycSelection; }
-    if (d.params.counters_target_spell_to_hand) { return kCycRemand; }
+    if (d.params.counters_target_spell_to_hand) { return r.aux[kAuxRemandLift] != 0 ? kCycRemandDuel : kCycRemand; }
     return kCycOther;
 }
 
@@ -43083,6 +43094,8 @@ void CycloneGoOff(const GameState& s, int me, CantripReadiness& r)
     int cyc_seen = 0, lands_given = 0, cyclers_given = 0;
     const int deluge_lvl = CycDelugeRankLevel(s, me);   // 0 unless MTG_DUEL_DELUGE_RANKS in a duel
     const bool deluge_guard = CycDelugeGuardLive(s, me, deluge_lvl);   // MTG_DUEL_DELUGE_PUTBACK_GUARD (amends RANKS)
+    const bool remand_duel = CycRemandDuelKeep(s, me);   // MTG_DUEL_CYC_REMAND_RANK (DEFAULT OFF): first Remand lifted
+    bool remand_seen = false;
     // MTG_CYCLONE_KEEP_AMEND (a): THE LAST NEEDED LAND IS DEMOTED to the surplus tier when the draws before the go-off
     // are expected to bring a land: E = D * L / N >= 1, D = k draw steps + the kept cantrips' looks (Brainstorm 3,
     // Brainsurge 4, Ponder 3) + one per creature cycler in hand, L / N = the library's land density (its composition,
@@ -43207,7 +43220,7 @@ void CycloneGoOff(const GameState& s, int me, CantripReadiness& r)
         else if (CycIsEldrazi(*d)) { need = (amend && pb_spell) ? kCycEldraziStash : kCycEldrazi; }
         else if (CycIsSong(*d)) { need = song_needed ? kCycSongNeeded : kCycSong; }
         else if (CycIsSelection(*d)) { need = kCycSelection; }
-        else if (pp.counters_target_spell_to_hand) { need = kCycRemand; }
+        else if (pp.counters_target_spell_to_hand) { need = (remand_duel && !remand_seen) ? kCycRemandDuel : kCycRemand; remand_seen = true; }
         if (need == kCycDead) { ++dead; }
     }
     // ONE MODEL (MTG_CYCLONE_BUCKET_KEEPNEED, DEFAULT OFF; inert unless MTG_CYCLONE_BUCKET_DISCARD): the keep needs are
@@ -43257,6 +43270,7 @@ void CycloneGoOff(const GameState& s, int me, CantripReadiness& r)
     r.aux[kAuxLandDemote]  = (amend && demote) ? 1 : 0;
     r.aux[kAuxDelugeLevel] = deluge_lvl;
     r.aux[kAuxDelugeGuard] = deluge_guard ? 1 : 0;
+    r.aux[kAuxRemandLift]  = (remand_duel && !remand_seen) ? 1 : 0;
     if (amend && myr_ramp) { r.aux[kAuxLandsHand] = lands_hand - 1; }   // the ramp Myriad is outside the land need
     // THE SHUFFLE LINE (design §3.2 item 3): admitted only when ALL hold -- go-off 2+ draws away, 1-2 dead cards
     // in hand, a piece missing, and a shuffle available after the cantrip this turn.
@@ -43470,6 +43484,10 @@ bool CycloneProvider::CantripOrderKey(const GameState& s, int controller, std::v
         key.push_back(0xDE1A0000ull | static_cast<std::uint64_t>(lvl)
                       | (CycDelugeGuardLive(s, controller, lvl) ? 0x100ull : 0ull));
     }
+    // MTG_DUEL_CYC_REMAND_RANK (DEFAULT OFF): the first Remand's keep need reads the provider's matchup answer (the
+    // opponent's decklist, CycloneDuel::DuelRemandKeep), which no word above covers. Pushed only when it is live, so the
+    // lever-off key is unchanged.
+    if (CycRemandDuelKeep(s, controller)) { key.push_back(0x52454D414E440001ull); }
     key.push_back(static_cast<std::uint64_t>(controller));
     key.push_back(static_cast<std::uint64_t>(static_cast<std::int64_t>(pl.life)));
     key.push_back(0x464C4F4100000000ull | static_cast<std::uint64_t>(s.floating_mana.Total()));   // v12: the go-off reads it
@@ -44582,6 +44600,8 @@ CycloneBucketRank CycloneBucketRankOf(const GameState& s, int me, const CycloneB
     // ---- classify -------------------------------------------------------------------------------------------
     bool engine_given = false, song_seen = false, song_kept = false;
     int deluge_lvl = -1;   // CycDelugeRankLevel, read on the first Deluge only (0 unless MTG_DUEL_DELUGE_RANKS)
+    int remand_duel = -1;   // CycRemandDuelKeep, read on the first Remand only (0 unless MTG_DUEL_CYC_REMAND_RANK)
+    bool remand_given = false;
     std::vector<int> lands, cyclers_free, cyclers_mana, dig, eldrazi;
     for (int i = 0; i < hn; ++i)
     {
@@ -44626,7 +44646,15 @@ CycloneBucketRank CycloneBucketRankOf(const GameState& s, int me, const CycloneB
         }
         if (CycIsEldrazi(*d)) { eldrazi.push_back(i); continue; }
         if (CycIsDig(*d))     { dig.push_back(i); continue; }
-        if (pp.counters_target_spell_to_hand) { set(i, kCycTierRemand, 0); continue; }
+        if (pp.counters_target_spell_to_hand)
+        {
+            // MTG_DUEL_CYC_REMAND_RANK (DEFAULT OFF): the FIRST Remand sheds after every non-crucial card except a live
+            // Deluge (kCycTierRemandDuel); a second keeps the goldfish tier.
+            if (remand_duel < 0) { remand_duel = CycRemandDuelKeep(s, me) ? 1 : 0; }
+            if (remand_duel == 1 && !remand_given) { set(i, kCycTierRemandDuel, 0); remand_given = true; continue; }
+            set(i, kCycTierRemand, 0);
+            continue;
+        }
         set(i, kCycTierRemand, 1000 + i);   // a card the model does not name: kept just above Remand
     }
 
@@ -44799,6 +44827,7 @@ int CycloneBucketKeepNeed(int tier, bool free_cycler)
     case kCycTierCyclerSurplus: return 35;
     case kCycTierDigSurplus:    return 50;
     case kCycTierEldrazi1:      return 65;
+    case kCycTierRemandDuel:    return kCycRemandDuel;
     case kCycTierDelugeLive:    return kCycDelugeLive;
     case kCycTierDelugeTop:     return kCycDelugeTop;
     case kCycTierDigSlot2:      return 70;
