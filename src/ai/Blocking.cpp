@@ -8,14 +8,177 @@
 #include "DuelDefenderModel.h"      // dueldef::ProjectionBaseDef (a projected fade-exile source's printed card)
 #include "HeuristicArm.h"           // EE fix F4: heurarm::EE_ANSWER_LOOP; CTRL_TRADE_CASCADE (the A/B arm)
 #include "../core/LifeFloor.h"      // set8 floor: the clock projection meets the defender's damage life floor
+#include "BlockingMemo.h"           // duel speed 2026-12-31: the per-board combat-fact memo (FactMemoScope)
 #include <algorithm>
 #include <climits>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <functional>
+#include <vector>
 
 namespace ctrlblock
 {
+// ---- the per-board combat-fact memo (BlockingMemo.h: what, why, and the invalidation rule) ----------------------
+namespace
+{
+enum FactBit : std::uint16_t
+{
+    kFactPow = 1 << 0, kFactTough = 1 << 1, kFactDs = 1 << 2, kFactFs = 1 << 3, kFactDt = 1 << 4, kFactLl = 1 << 5,
+    kFactEv = 1 << 6, kFactSurv = 1 << 7, kFactKills = 1 << 8, kFactValue = 1 << 9,
+};
+// One creature's memoised facts: `have` = the facts computed so far, `flags` = the boolean facts' values (same bits).
+struct Facts
+{
+    std::uint16_t have = 0;
+    std::uint16_t flags = 0;
+    int pow = 0, tough = 0, value = 0, ev = 0;
+};
+// One open scope: the bound state, its battlefield's data pointer and size when bound (the backstop), the facts by
+// battlefield index.
+struct FactFrame
+{
+    const GameState* s = nullptr;
+    const Permanent* base = nullptr;
+    std::size_t n = 0;
+    std::vector<Facts> f;
+};
+constexpr int kFactFrames = 8;   // nesting depth; a deeper scope simply does not memoise
+thread_local FactFrame t_ff[kFactFrames];
+thread_local int t_ff_depth = 0;
+thread_local int t_ff_mode = -1;   // SetFactMemoForTest
+thread_local FactMemoCounts t_ff_counts;
+
+bool FactMemoOn()
+{
+    static const bool env = EnvOn("MTG_CTRL_FACT_MEMO", true);   // DEFAULT ON; =0 -> every fact computed per query
+    return t_ff_mode < 0 ? env : t_ff_mode != 0;
+}
+bool FactMemoVerify()
+{
+    static const bool v = EnvOn("MTG_CTRL_FACT_MEMO_VERIFY");   // diagnostic, DEFAULT OFF: recompute every hit
+    return v;
+}
+
+// `p`'s slot in the innermost scope, or null: no scope, another state, the battlefield reshaped (cannot happen while the
+// scope is open; a backstop), or `p` not an element of the bound battlefield (a copy, another state's permanent).
+Facts* FactSlot(const GameState& s, const Permanent& p)
+{
+    if (t_ff_depth == 0) { return nullptr; }
+    FactFrame& fr = t_ff[t_ff_depth - 1];
+    if (fr.s != &s) { return nullptr; }
+    const Permanent* b = s.battlefield.data();
+    if (b != fr.base || s.battlefield.size() != fr.n) { return nullptr; }
+    const std::uintptr_t pa = reinterpret_cast<std::uintptr_t>(&p);
+    const std::uintptr_t ba = reinterpret_cast<std::uintptr_t>(b);
+    if (pa < ba || pa >= ba + fr.n * sizeof(Permanent)) { return nullptr; }
+    return &fr.f[(pa - ba) / sizeof(Permanent)];
+}
+
+[[noreturn]] void FactMemoMismatch(const char* what, const Permanent& p, long long memo, long long fresh)
+{
+    std::fprintf(stderr, "[ctrl-fact-memo] VERIFY MISMATCH %s of %s (#%d): memo %lld, recomputed %lld\n", what,
+                 p.card.m_name.str().c_str(), p.card.m_number, memo, fresh);
+    std::abort();
+}
+
+template <class Fn>
+int MemoInt(const GameState& s, const Permanent& p, std::uint16_t bit, int Facts::*field, const char* what, Fn&& fn)
+{
+    Facts* f = FactSlot(s, p);
+    if (f == nullptr) { return fn(); }
+    if ((f->have & bit) != 0)
+    {
+        ++t_ff_counts.hits;
+        if (FactMemoVerify())
+        {
+            const int fresh = fn();
+            if (fresh != (*f).*field) { FactMemoMismatch(what, p, (*f).*field, fresh); }
+        }
+        return (*f).*field;
+    }
+    const int v = fn();
+    f = FactSlot(s, p);   // (fn opened and closed no scope of its own on this frame, but re-find rather than assume)
+    if (f != nullptr) { (*f).*field = v; f->have |= bit; ++t_ff_counts.stores; }
+    return v;
+}
+
+template <class Fn>
+bool MemoBool(const GameState& s, const Permanent& p, std::uint16_t bit, const char* what, Fn&& fn)
+{
+    Facts* f = FactSlot(s, p);
+    if (f == nullptr) { return fn(); }
+    if ((f->have & bit) != 0)
+    {
+        ++t_ff_counts.hits;
+        const bool memo = (f->flags & bit) != 0;
+        if (FactMemoVerify())
+        {
+            const bool fresh = fn();
+            if (fresh != memo) { FactMemoMismatch(what, p, memo ? 1 : 0, fresh ? 1 : 0); }
+        }
+        return memo;
+    }
+    const bool v = fn();
+    f = FactSlot(s, p);
+    if (f != nullptr)
+    {
+        f->have |= bit;
+        if (v) { f->flags |= bit; } else { f->flags &= static_cast<std::uint16_t>(~bit); }
+        ++t_ff_counts.stores;
+    }
+    return v;
+}
+
+// The memoised forms of the static facts (core/SpellEffects.h). Used only by the read-only combat queries below
+// (CanBlock, NeedToKill, ValueOf, UnblockedDamage, KillsByDamage, OneOnOne, FactOf, SameCombatFacts); the code that
+// changes a board (SaveFromCombatDeath, ProjectCombat, ApplyCombatCreatureDamage, ...) keeps the direct calls.
+int MemoPower(const Permanent& p, const GameState& s)
+{ return MemoInt(s, p, kFactPow, &Facts::pow, "CombatPowerOf", [&] { return CombatPowerOf(p, s); }); }
+int MemoTough(const Permanent& p, const GameState& s)
+{ return MemoInt(s, p, kFactTough, &Facts::tough, "LethalToughness", [&] { return LethalToughness(p, s); }); }
+bool MemoDS(const Permanent& p, const GameState& s)
+{ return MemoBool(s, p, kFactDs, "CreatureHasDoubleStrike", [&] { return CreatureHasDoubleStrike(p, s); }); }
+bool MemoFS(const Permanent& p, const GameState& s)
+{ return MemoBool(s, p, kFactFs, "CreatureHasFirstStrike", [&] { return CreatureHasFirstStrike(p, s); }); }
+bool MemoDT(const Permanent& p, const GameState& s)
+{ return MemoBool(s, p, kFactDt, "CreatureHasDeathtouch", [&] { return CreatureHasDeathtouch(p, s); }); }
+bool MemoLL(const Permanent& p, const GameState& s)
+{ return MemoBool(s, p, kFactLl, "CreatureHasLifelink", [&] { return CreatureHasLifelink(p, s); }); }
+}  // namespace
+
+FactMemoScope::FactMemoScope(const GameState& s)
+{
+    if (!FactMemoOn()) { return; }
+    if (t_ff_depth > 0)
+    {
+        const FactFrame& top = t_ff[t_ff_depth - 1];
+        if (top.s == &s && top.base == s.battlefield.data() && top.n == s.battlefield.size()) { return; }   // reuse
+    }
+    if (t_ff_depth >= kFactFrames) { return; }
+    FactFrame& fr = t_ff[t_ff_depth];
+    fr.s = &s;
+    fr.base = s.battlefield.data();
+    fr.n = s.battlefield.size();
+    fr.f.assign(fr.n, Facts{});
+    ++t_ff_depth;
+    ++t_ff_counts.scopes;
+    pushed_ = true;
+}
+
+FactMemoScope::~FactMemoScope()
+{
+    if (!pushed_) { return; }
+    --t_ff_depth;
+    t_ff[t_ff_depth].s = nullptr;
+    t_ff[t_ff_depth].base = nullptr;
+    t_ff[t_ff_depth].n = 0;
+}
+
+void SetFactMemoForTest(int mode) { t_ff_mode = mode; }
+
+FactMemoCounts FactMemoCountsNow() { return t_ff_counts; }
+
 namespace
 {
 thread_local const Plan* t_forced = nullptr;
@@ -112,7 +275,7 @@ int Split::Total() const
     return t;
 }
 
-std::uint16_t EvasionOf(const GameState& s, const Permanent& p)
+static std::uint16_t EvasionOfRaw(const GameState& s, const Permanent& p)
 {
     std::uint16_t ev = p.temp_evasion;   // until-end-of-turn grants (GrantTempEvasion, ctrl_block only)
     if (p.card.HasKeyword(Keyword::Flying))  { ev |= CardParams::kEvFlying; }
@@ -164,6 +327,12 @@ std::uint16_t EvasionOf(const GameState& s, const Permanent& p)
     // the layer-6 timestamp order: no card in the pool grants flying after the Hammer attaches in a way that matters).
     if (loses_flying) { ev &= static_cast<std::uint16_t>(~CardParams::kEvFlying); }
     return ev;
+}
+
+std::uint16_t EvasionOf(const GameState& s, const Permanent& p)
+{
+    return static_cast<std::uint16_t>(
+        MemoInt(s, p, kFactEv, &Facts::ev, "EvasionOf", [&] { return static_cast<int>(EvasionOfRaw(s, p)); }));
 }
 
 bool HasFlying(const Permanent& p, const GameState& s) { return (EvasionOf(s, p) & CardParams::kEvFlying) != 0; }
@@ -239,9 +408,9 @@ bool CanBlock(const GameState& s, const Permanent& blocker, const Permanent& att
     if (attacker.card.HasKeyword(Keyword::Fear) && !blocker.card.HasType(CardType::Artifact)
         && !blocker.card.HasColor(Color::Black)) { return false; }
     // "can't be blocked by creatures with power 2 or less" (Questing Beast, Brushfire Elemental).
-    if ((ev & CardParams::kEvNoBlockPowerLE2) != 0 && CombatPowerOf(blocker, s) <= 2) { return false; }
+    if ((ev & CardParams::kEvNoBlockPowerLE2) != 0 && MemoPower(blocker, s) <= 2) { return false; }
     // "Creatures with power less than this creature's power can't block it" (Den Protector).
-    if ((ev & CardParams::kEvNoBlockLesserPower) != 0 && CombatPowerOf(blocker, s) < CombatPowerOf(attacker, s))
+    if ((ev & CardParams::kEvNoBlockLesserPower) != 0 && MemoPower(blocker, s) < MemoPower(attacker, s))
     { return false; }
     if ((ev & CardParams::kEvOnlyLordSubtypes) != 0 && !PassesLordTypeRestriction(s, blocker, attacker)) { return false; }
     return true;
@@ -420,26 +589,29 @@ int NeedToKill(const GameState& s, const Permanent& victim, bool source_deathtou
 {
     if (SurvivesCombatDeath(s, victim)) { return INT_MAX; }   // indestructible, Iroas, umbra armor, regeneration
     if (source_deathtouch) { return 1; }
-    return std::max(1, LethalToughness(victim, s) - victim.damage);
+    return std::max(1, MemoTough(victim, s) - victim.damage);
 }
 
 // The rule's trade value (USER 2026-12-02: "we should count first strike, deathtouch etc."): power (doubled for double
 // strike) + remaining toughness, +1 each for first strike, deathtouch, flying, trample, lifelink and menace, +2 for
 // indestructible. A cheap keyword adjustment of the old power + toughness.
-int ValueOf(const GameState& s, const Permanent& p)
+int ValueOfRaw(const GameState& s, const Permanent& p)
 {
-    const bool ds = CreatureHasDoubleStrike(p, s);
-    int v = std::max(0, CombatPowerOf(p, s)) * (ds ? 2 : 1) + std::max(0, LethalToughness(p, s) - p.damage);
+    const bool ds = MemoDS(p, s);
+    int v = std::max(0, MemoPower(p, s)) * (ds ? 2 : 1) + std::max(0, MemoTough(p, s) - p.damage);
     const std::uint16_t ev = EvasionOf(s, p);
-    if (!ds && CreatureHasFirstStrike(p, s)) { ++v; }
-    if (CreatureHasDeathtouch(p, s)) { ++v; }
+    if (!ds && MemoFS(p, s)) { ++v; }
+    if (MemoDT(p, s)) { ++v; }
     if ((ev & CardParams::kEvFlying) != 0) { ++v; }
     if ((ev & CardParams::kEvTrample) != 0) { ++v; }
     if ((ev & CardParams::kEvMenace) != 0) { ++v; }
-    if (CreatureHasLifelink(p, s)) { ++v; }
+    if (MemoLL(p, s)) { ++v; }
     if (p.HasKeyword(Keyword::Indestructible)) { v += 2; }
     return v;
 }
+
+int ValueOf(const GameState& s, const Permanent& p)
+{ return MemoInt(s, p, kFactValue, &Facts::value, "ValueOf", [&] { return ValueOfRaw(s, p); }); }
 
 struct BlkInfo { int num; int value; };
 }  // namespace
@@ -456,7 +628,7 @@ int UnblockedDamage(const GameState& s, const Permanent& attacker)
         return std::max(0, def_life - ad->params.unblocked_attack_sets_life);
     }
     if (MazeShielded(s, attacker)) { return 0; }   // W3-OFF: Maze of Ith -- it deals no combat damage
-    return std::max(0, CombatPowerOf(attacker, s)) * (CreatureHasDoubleStrike(attacker, s) ? 2 : 1);
+    return std::max(0, MemoPower(attacker, s)) * (MemoDS(attacker, s) ? 2 : 1);
 }
 
 bool IsReflector(const GameState& s, const Permanent& attacker)
@@ -477,9 +649,9 @@ const CardDefinition* DefOf(const Permanent& p)
 }
 }  // namespace
 
-bool KillsByDamage(const GameState& s, const Permanent& p)
+static bool KillsByDamageRaw(const GameState& s, const Permanent& p)
 {
-    if (CreatureHasDeathtouch(p, s)) { return true; }
+    if (MemoDT(p, s)) { return true; }
     const CardDefinition* d = DefOf(p);
     if (d == nullptr) { return false; }
     if (d->params.combat_damage_destroys_creature) { return true; }   // Stinkweed Imp
@@ -495,6 +667,9 @@ bool KillsByDamage(const GameState& s, const Permanent& p)
     }
     return false;
 }
+
+bool KillsByDamage(const GameState& s, const Permanent& p)
+{ return MemoBool(s, p, kFactKills, "KillsByDamage", [&] { return KillsByDamageRaw(s, p); }); }
 
 bool IsIndestructible(const GameState& s, const Permanent& p)
 {
@@ -602,12 +777,17 @@ int UmbraArmorOn(const GameState& s, const Permanent& p)
     return 0;
 }
 
-bool SurvivesCombatDeath(const GameState& s, const Permanent& p)
+static bool SurvivesCombatDeathRaw(const GameState& s, const Permanent& p)
 {
     if (IsIndestructible(s, p) || CombatDamageToItPrevented(s, p) || UmbraArmorOn(s, p) != 0) { return true; }
     if (RegenShieldUp(p)) { return true; }   // P9: a regeneration shield already up (one combat death)
     const Regeneration r = RegenerationFor(s, p);
     return r.found && AvailableManaPool(s).CanPay(r.cost);
+}
+
+bool SurvivesCombatDeath(const GameState& s, const Permanent& p)
+{
+    return MemoBool(s, p, kFactSurv, "SurvivesCombatDeath", [&] { return SurvivesCombatDeathRaw(s, p); });
 }
 
 bool HasLure(const GameState& s, const Permanent& p)
@@ -769,10 +949,10 @@ void SaveFromCombatDeath(GameState& s)
 Duel OneOnOne(const GameState& s, const Permanent& blocker, const Permanent& attacker)
 {
     Duel out;
-    const int ap = MazeShielded(s, attacker) ? 0 : std::max(0, CombatPowerOf(attacker, s));   // W3-OFF: Maze
-    const int bp = MazeShielded(s, blocker) ? 0 : std::max(0, CombatPowerOf(blocker, s));
-    const bool a_ds = CreatureHasDoubleStrike(attacker, s), b_ds = CreatureHasDoubleStrike(blocker, s);
-    const bool a_fs = a_ds || CreatureHasFirstStrike(attacker, s), b_fs = b_ds || CreatureHasFirstStrike(blocker, s);
+    const int ap = MazeShielded(s, attacker) ? 0 : std::max(0, MemoPower(attacker, s));   // W3-OFF: Maze
+    const int bp = MazeShielded(s, blocker) ? 0 : std::max(0, MemoPower(blocker, s));
+    const bool a_ds = MemoDS(attacker, s), b_ds = MemoDS(blocker, s);
+    const bool a_fs = a_ds || MemoFS(attacker, s), b_fs = b_ds || MemoFS(blocker, s);
     const bool trample = HasTrample(attacker, s);
     const int b_need = NeedToKill(s, blocker, KillsByDamage(s, attacker));
     const int a_need = NeedToKill(s, attacker, KillsByDamage(s, blocker));
@@ -838,15 +1018,15 @@ CFact FactOf(const GameState& s, const Permanent& p, const Permanent* against = 
 {
     CFact f;
     f.num = p.card.m_number;
-    f.pw = MazeShielded(s, p) ? 0 : std::max(0, CombatPowerOf(p, s));   // W3-OFF: Maze of Ith
-    f.tough = LethalToughness(p, s) - p.damage;
+    f.pw = MazeShielded(s, p) ? 0 : std::max(0, MemoPower(p, s));   // W3-OFF: Maze of Ith
+    f.tough = MemoTough(p, s) - p.damage;
     f.value = ValueOf(s, p);
     f.indestr = SurvivesCombatDeath(s, p);   // indestructible, Iroas, umbra armor, an affordable regeneration
     if (against != nullptr && ProtectedFromSource(p, against->card.m_color_mask, /*is_spell=*/false)) { f.indestr = true; }
-    f.ds = CreatureHasDoubleStrike(p, s);
-    f.fs = f.ds || CreatureHasFirstStrike(p, s);
+    f.ds = MemoDS(p, s);
+    f.fs = f.ds || MemoFS(p, s);
     f.dt = KillsByDamage(s, p);
-    f.ll = CreatureHasLifelink(p, s);
+    f.ll = MemoLL(p, s);
     return f;
 }
 
@@ -1047,6 +1227,7 @@ Gang BestGang(const GameState& s, const Permanent& attacker, const std::vector<i
 // (the search's lookahead runs this at every projected combat).
 Plan RulePlan(const GameState& s, const std::vector<int>& atk_idx)
 {
+    const FactMemoScope fact_memo(s);   // BlockingMemo.h: `s` is read-only here
     Plan plan;
     plan.by_atk.resize(atk_idx.size());
     if (atk_idx.empty()) { return plan; }
@@ -1308,6 +1489,7 @@ int IncomingDamage(const GameState& s, const std::vector<int>& atk_idx, const Pl
 
 void SurviveReassign(const GameState& s, const std::vector<int>& atk_idx, Plan& plan)
 {
+    const FactMemoScope fact_memo(s);   // BlockingMemo.h: `s` is read-only here
     const std::size_t na = atk_idx.size();
     if (na < 2 || plan.by_atk.size() != na) { return; }
     const int defender = 1 - s.battlefield[static_cast<std::size_t>(atk_idx[0])].controller_index;
@@ -1392,12 +1574,12 @@ bool SameCombatFacts(const GameState& s, const Permanent& a, const Permanent& b)
         && a.card.m_power == b.card.m_power && a.card.m_toughness == b.card.m_toughness && a.damage == b.damage
         && a.card.m_keyword_mask == b.card.m_keyword_mask && a.is_token == b.is_token && a.is_animated == b.is_animated
         && a.counters == b.counters && a.temp_evasion == b.temp_evasion
-        && CombatPowerOf(a, s) == CombatPowerOf(b, s) && LethalToughness(a, s) == LethalToughness(b, s)
+        && MemoPower(a, s) == MemoPower(b, s) && MemoTough(a, s) == MemoTough(b, s)
         && EvasionOf(s, a) == EvasionOf(s, b) && HasReach(a, s) == HasReach(b, s)
-        && CreatureHasFirstStrike(a, s) == CreatureHasFirstStrike(b, s)
-        && CreatureHasDoubleStrike(a, s) == CreatureHasDoubleStrike(b, s)
-        && CreatureHasDeathtouch(a, s) == CreatureHasDeathtouch(b, s)
-        && CreatureHasLifelink(a, s) == CreatureHasLifelink(b, s)
+        && MemoFS(a, s) == MemoFS(b, s)
+        && MemoDS(a, s) == MemoDS(b, s)
+        && MemoDT(a, s) == MemoDT(b, s)
+        && MemoLL(a, s) == MemoLL(b, s)
         && a.HasKeyword(Keyword::Indestructible) == b.HasKeyword(Keyword::Indestructible)
         && IsReflector(s, a) == IsReflector(s, b)
         && !HasAttachment(s, a) && !HasAttachment(s, b);
@@ -1511,6 +1693,7 @@ std::vector<int> PlanKey(const Folds& f, const Plan& plan)
 std::vector<Plan> EnumerateDeclarations(const GameState& s, const std::vector<int>& atk_idx, int cap, int* total,
                                         bool* capped)
 {
+    const FactMemoScope fact_memo(s);   // BlockingMemo.h: `s` is read-only here
     std::vector<Plan> out;
     if (total != nullptr) { *total = 0; }
     if (capped != nullptr) { *capped = false; }
@@ -1639,6 +1822,7 @@ std::vector<Plan> EnumerateDeclarations(const GameState& s, const std::vector<in
 int MatchDeclaration(const GameState& s, const std::vector<int>& atk_idx, const std::vector<Plan>& cands,
                      const Plan& plan)
 {
+    const FactMemoScope fact_memo(s);   // BlockingMemo.h: `s` is read-only here
     if (atk_idx.empty()) { return cands.empty() ? -1 : 0; }
     const Folds f = BuildFolds(s, atk_idx);
     const std::vector<int> want = PlanKey(f, plan);
@@ -1719,6 +1903,7 @@ thread_local int t_hold_suppress = 0;
 // attacker harder to kill, so "false" here proves "never threatened" (see HoldBackAttacker).
 bool MayDieToABlock(const GameState& s, const Permanent& a)
 {
+    const FactMemoScope fact_memo(s);   // BlockingMemo.h: `s` is read-only here
     if (Unblockable(s, a)) { return false; }
     const int defender = 1 - a.controller_index;
     const bool menace = HasMenace(a, s);
@@ -2324,6 +2509,7 @@ static bool TradeCascadeOn()
 
 std::vector<int> RuleKills(const GameState& s, const std::vector<int>& atk_idx)
 {
+    const FactMemoScope fact_memo(s);   // BlockingMemo.h: `s` is read-only here
     std::vector<int> out;
     if (atk_idx.empty()) { return out; }
     const Plan plan = RulePlan(s, atk_idx);
