@@ -178,6 +178,8 @@ two `ENTER #1` (one bp re-search pass) per game.
 3. A budgeted SolveWithLookahead root with a 1-unit budget: one recorded solve, budgeted, several candidates, sub_depth
    0 committed, used > limit. Pins D (pass 0 completes past the budget instead of falling to `candidates.front()`).
 
+Full unit suite on bd7d16fff3 (lane, 1 slot): 6339 test cases, 4,061,475 assertions, all pass.
+
 ## Other sites with the same pattern
 
 - `resolve_draw_breakpoint` (all its callers: the inline cast sites, the section route, the drop re-arm loop, the
