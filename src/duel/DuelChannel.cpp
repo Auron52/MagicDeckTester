@@ -874,6 +874,40 @@ bool FcAddEligible(const Permanent& p)
     return !IsAuraDef(d->params);
 }
 
+// S10FIX MERFOLK item 2 (DuelChannel.h FcAddCounted): a creature addition the forecast side's list counts.
+bool FcAddCountedOn()
+{
+    static const bool on = EnvOn("MTG_DUEL_FC_ADD_COUNTED", true);   // DEFAULT ON; =0 disables
+    return on;
+}
+bool FcAddCounted(const Permanent& p, const std::vector<std::string>& counted)
+{
+    if (counted.empty() || p.controller_index != 0 || p.is_token || IsProjection(p.card.m_number)) { return false; }
+    if (!p.card.IsCreature()) { return false; }   // as it is now: a copy carries the copied card's types
+    for (const std::string& sub : counted) { if (CardHasSubtype(p.card, sub)) { return true; } }
+    return false;
+}
+std::vector<std::string> FcAddCountedSubtypes(const std::vector<Card>* main, const std::vector<Card>* side)
+{
+    std::vector<std::string> out;
+    auto scan = [&out](const std::vector<Card>* list)
+    {
+        if (list == nullptr) { return; }
+        for (const Card& c : *list)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d == nullptr || !d->params.mana_per_creature_count_all || d->params.mana_per_creature_subtype.empty())
+            { continue; }
+            if (std::find(out.begin(), out.end(), d->params.mana_per_creature_subtype) == out.end())
+            { out.push_back(d->params.mana_per_creature_subtype); }
+        }
+    };
+    scan(main);
+    scan(side);
+    std::sort(out.begin(), out.end());
+    return out;
+}
+
 // Everything SnapshotPerm writes that the forecast side's state can read, hashed (FNV-1a), 24 bits. Two lines whose
 // projections differ get different set keys, so the cached game is a pure function of its key whichever line (and
 // thread) reached it first.

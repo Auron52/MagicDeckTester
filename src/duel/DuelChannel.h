@@ -1242,6 +1242,11 @@ struct ForecastRemovalAlt
     // never refuses.
     long long base_units = 0;
     mutable std::atomic<long long> add_refused{ 0 };   // instrumentation: addition reads the admission refused
+    // S10FIX MERFOLK item 2 (MTG_DUEL_FC_ADD_COUNTED; FcAddCounted): the creature subtypes the forecast side's list COUNTS
+    // on BOTH sides of the battlefield (Priest of Titania: "{T}: Add {G} for each Elf on the battlefield",
+    // mana_per_creature_count_all), from its open list (FcAddCountedSubtypes). Set by MakeForecast; empty (a hand-built
+    // forecast, or a list that counts no opposing creature) keeps creature additions out of the set, as before.
+    std::vector<std::string> add_counted;
 };
 struct ForecastLazy;   // S8FIX LAZYFC (below)
 // S8FIX LAZYFC (logs/duel/s8fix-lazyfc.md; MTG_FCAST_LAZY, DEFAULT ON, =0 plays every main forecast up front as before).
@@ -1393,6 +1398,21 @@ void ApplyForecastHandEdits(GameState& st, const std::vector<ForecastRemoval>& r
 // A model completeness fix: DEFAULT ON (MTG_DUEL_FC_ADD_CF, heurarm DUEL_FC_ADD_CF; =0 -> the forecast as made).
 bool FcAddCfOn();
 bool FcAddEligible(const Permanent& p);
+// S10FIX MERFOLK item 2 (logs/duel/s10fix-merfolk.md; S10__Stompy__Merfolk__01 seq 20). A MODEL COMPLETENESS FIX of the
+// addition counterfactual, DEFAULT ON (MTG_DUEL_FC_ADD_COUNTED; =0 -> creature additions stay out of the set, as before).
+// WHAT WAS WRONG: FcAddEligible keeps every CREATURE we add out of the set ("a creature we add already fights the
+// forecast's attackers in the lookahead's own combat"). That holds for its combat, not for a card of the forecast side
+// that COUNTS creatures on both sides: Merfolk's Phantasmal Image copied Stompy's Fyndhorn Elves, Priest of Titania counts
+// every Elf on the battlefield, and the copy was exactly the 8th mana of Stompy's T3 Terastodon, which destroyed both of
+// Merfolk's lands -- while Merfolk's own lookahead read Stompy's forecast as made against a board with no Elf of ours (7
+// mana: no Terastodon), so the copy looked free. THE FIX: a creature of ours the line added (nontoken, not a projection)
+// that has a subtype the forecast side's list counts on both sides (ForecastRemovalAlt::add_counted) is an addition too:
+// the line reads the forecast replayed with it projected (the same set-keyed lazy game, the same charges and admission as
+// every addition). Scope, stated: the mana_per_creature_count_all family (the only opposing-creature counter on the small
+// set's lists); a list without one adds nothing, so every other matchup reads exactly what it read before.
+bool FcAddCountedOn();
+bool FcAddCounted(const Permanent& p, const std::vector<std::string>& counted);
+std::vector<std::string> FcAddCountedSubtypes(const std::vector<Card>* main, const std::vector<Card>* side);
 // addcf-bound (logs/duel/addcf-bound.md): THE BLIND FOLD of the addition counterfactual (MTG_DUEL_FC_ADD_BLIND, heurarm
 // DUEL_FC_ADD_BLIND, DEFAULT ON -- a sound identity fold; =0 replays every eligible addition, the identity check's
 // control arm). An addition is DROPPED from the set when the forecast game provably cannot see it, so the line reads the
