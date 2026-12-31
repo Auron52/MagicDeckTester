@@ -1978,3 +1978,17 @@ OPEN USER QUESTIONS (defaults in force)
   (8/decision, uncharged), own-search per-unit cost 6-25x reference (perf profile owed), opponent-aware prunes (lossy, USER).
 - New agent: parallel K worlds on the human route (identity class), branch wip/duel-parworlds from wip/duel-speed.
 - set10: 93/118 at 01:11Z.
+
+## 06:10Z 12-31 status
+- USER 12-31: no 20 ms for 1v1; target = not notably slower than a human (wall); determinism required. Recorded in
+  duel-heuristic-prunes.md with 16 prune proposals awaiting USER feedback.
+- wip/duel-speed2 5ab467568f (handoff build/scratch/duel-speed3/handoff.md): identity with levers off PASSES (3 games =
+  int13i); determinism audit passes sequentially (AFFORD + pools need fixed per-world shares for parallel). Panel (game CPU /
+  worst decision CPU s): EE-Stompy ctl 13107/8622, bundle 726/167, +fcast pool 453/108; Cyclone-EE ctl 6437/2904, bundle
+  1826/987, pool 1451/738 (same game, 4.4x less CPU). Vote pool does not bind: priced counter sees 10-20% of duel CPU;
+  MTG_DUEL_COMBAT_PRICED built (build3 -> panels E1/E2, waiter wait_e.sh).
+- Profile (Stompy-Merfolk ctl): 61% LookaheadOpponentCombat (block search 39%, IncomingDamage 31%), ComputeLordBonus ~42%
+  inclusive: static P/T/keywords recomputed per query. New agent: byte-identical memo on wip/duel-memo from int13i.
+- wip/duel-parworlds (fdd6096fac+): identity holds 1/4/8 lanes; speedup only 1.65k -> 1.39k s (lanes barely engage;
+  completeness rounds are sequential by construction); agent rebuilding with a [parworlds] exit-cause log.
+- K A/B resumed beside the set10 tail at 10 threads, nice 19 (kab_resume_tail.sh; waiter wait_kab.sh). set10 111/118.
