@@ -4,6 +4,7 @@
 #include "DuelChannel.h"
 #include "DuelHold.h"   // W3-HOLD
 #include "../ai/BoardIdentity.h"
+#include "../ai/BlockingMemo.h"   // duel speed 2026-12-31: ctrlblock::FactMemoScope (the per-board combat-fact memo)
 #include "../ai/Combat.h"
 #include "../ai/ManaPayment.h"
 #include "../ai/NcK.h"   // EE fix F4 diagnostic (MTG_DUEL_LA_TRACE reads nck::t_filter)
@@ -2372,6 +2373,7 @@ static bool PwLeafOn()
 
 LeafScore DefenderLeaf(const GameState& s, const DecisionProvider* defender_provider)
 {
+    const ctrlblock::FactMemoScope fact_memo(s);   // ai/BlockingMemo.h: `s` is read-only here (CanBlock's facts)
     const int att = s.active_player_index;
     const int def = 1 - att;
     // Only the block and Wave searches supply the defender's provider. Other users of this
@@ -2746,6 +2748,9 @@ ctrlblock::Plan SearchBlocks(const GameState& s, const std::vector<int>& atk_idx
                              bool unlimited, std::string* info, BlockSearchStats* stats, const BlockPrune* prune,
                              LeafScore* score_out)
 {
+    // ai/BlockingMemo.h: `s` is read-only here -- the rule, the enumeration, the staging's IncomingDamage per
+    // declaration and the prune all read one board's facts (the probes below are copies: they miss).
+    const ctrlblock::FactMemoScope fact_memo(s);
     int total = 0;
     bool capped = false;
     const bool pruning = prune != nullptr && prune->atk != nullptr;
@@ -3115,6 +3120,7 @@ WaveChoice SearchWaveBlocks(const GameState& s, const std::vector<int>& atk_idx,
                             int wave_left, bool unlimited, const BlockPrune* prune, bool real_exile,
                             const std::vector<LeafWave>* waves)
 {
+    const ctrlblock::FactMemoScope fact_memo(s);   // ai/BlockingMemo.h: `s` is read-only here (the probes are copies)
     WaveChoice out;
     std::vector<int> nums;
     for (int i : atk_idx) { nums.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
