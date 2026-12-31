@@ -1,0 +1,504 @@
+{
+  "seed": 2, "game_index": 1, "win_turn": -1, "won": false,
+  "mulligan": { "count": 1, "bottom": [4] }, "karoo_float": 1, "fetch_activation": 1, "opponent_land_model": 1, "opponent_land_entry": 1, "free_turns": 1, "opponent_spawn_land": 1, "opponent_bounce_opening": 1, "opponent_shuffle_ordinal": 1, "fetch_on_play": 1, "combat_damage_steps": 1, "reservoir_manual_activation": 1, "orchard_tap_trigger": 1, "pain_defer": 1, "gsz_copy_id": 1, "spell_copy_id": 1, "cavern_type": 1, "magus_upkeep_prompt": 1,
+  "decisions": [
+    { "chosen": 0, "decision": {
+  "decision_index": 0,
+  "type": "mulligan",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "mulligan_count": 0,
+  "on_the_play": true,
+  "to_bottom": 0,
+  "hand": [{ "num": 5, "name": "Botanical Sanctum" }, { "num": 39, "name": "Scalding Tarn" }, { "num": 9, "name": "Breeding Pool" }, { "num": 45, "name": "Silhana Ledgewalker" }, { "num": 57, "name": "Wild Growth" }, { "num": 35, "name": "Ponder" }, { "num": 12, "name": "Hands of Binding" }],
+  "ai_choice": 1,
+  "note": "reply 1 to KEEP this hand (then bottom 0 card(s)), or 0 to mulligan again"
+}
+},
+    { "chosen": 1, "decision": {
+  "decision_index": 1,
+  "type": "mulligan",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "mulligan_count": 1,
+  "on_the_play": true,
+  "to_bottom": 1,
+  "hand": [{ "num": 26, "name": "Island" }, { "num": 9, "name": "Breeding Pool" }, { "num": 4, "name": "Aetherflux Reservoir" }, { "num": 48, "name": "Silhana Ledgewalker" }, { "num": 45, "name": "Silhana Ledgewalker" }, { "num": 15, "name": "Hands of Binding" }, { "num": 41, "name": "Sentinel Tower" }],
+  "ai_choice": 1,
+  "note": "reply 1 to KEEP this hand (then bottom 1 card(s)), or 0 to mulligan again"
+}
+},
+    { "chosen": 2, "decision": {
+  "decision_index": 2,
+  "type": "bottom",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "bottom_step": 0,
+  "bottom_total": 1,
+  "hand": [{ "num": 26, "name": "Island", "win_optimal": true }, { "num": 9, "name": "Breeding Pool", "win_optimal": true }, { "num": 4, "name": "Aetherflux Reservoir", "win_optimal": true }, { "num": 48, "name": "Silhana Ledgewalker", "win_optimal": true }, { "num": 45, "name": "Silhana Ledgewalker", "win_optimal": true }, { "num": 15, "name": "Hands of Binding", "win_optimal": true }, { "num": 41, "name": "Sentinel Tower", "win_optimal": true }],
+  "ai_choice": { "index": 2, "num": 4, "name": "Aetherflux Reservoir" },
+  "ai_set": [],
+  "note": "reply the hand INDEX (0-based) of the card to put on the bottom (step 1 of 1)"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 3,
+  "main_ordinal": 0,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [], "vial_counters": [], "hand": [{ "num": 9, "name": "Breeding Pool", "cost": "", "mv": 0, "kind": "land" }, { "num": 15, "name": "Hands of Binding", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 26, "name": "Island", "cost": "", "mv": 0, "kind": "land" }, { "num": 41, "name": "Sentinel Tower", "cost": "{4}", "mv": 4, "kind": "permanent" }, { "num": 48, "name": "Silhana Ledgewalker", "cost": "{1}{G}", "mv": 2, "kind": "permanent", "is_creature": true }, { "num": 45, "name": "Silhana Ledgewalker", "cost": "{1}{G}", "mv": 2, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 54, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Breeding Pool; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Breeding Pool", "casts": [], "actions": [] },
+    { "index": 1, "summary": "land=Island; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Island", "casts": [], "actions": [] },
+    { "index": 2, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 4,
+  "type": "land_entry",
+  "source": "Breeding Pool",
+  "turn": 1,
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [], "vial_counters": [], "hand": [{ "num": 9, "name": "Breeding Pool", "cost": "", "mv": 0, "kind": "land" }, { "num": 15, "name": "Hands of Binding", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 26, "name": "Island", "cost": "", "mv": 0, "kind": "land" }, { "num": 41, "name": "Sentinel Tower", "cost": "{4}", "mv": 4, "kind": "permanent" }, { "num": 48, "name": "Silhana Ledgewalker", "cost": "{1}{G}", "mv": 2, "kind": "permanent", "is_creature": true }, { "num": 45, "name": "Silhana Ledgewalker", "cost": "{1}{G}", "mv": 2, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 54, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "pay_life": 2,
+  "reveal_types": [],
+  "heuristic_default": 0,
+  "note": "reply 1 to enter UNTAPPED (pay 2 life), or 0 to enter tapped. Default = the AI's pick."
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 5,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Breeding Pool", "idx": 0, "num": 9, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 15, "name": "Hands of Binding", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 26, "name": "Island", "cost": "", "mv": 0, "kind": "land" }, { "num": 41, "name": "Sentinel Tower", "cost": "{4}", "mv": 4, "kind": "permanent" }, { "num": 48, "name": "Silhana Ledgewalker", "cost": "{1}{G}", "mv": 2, "kind": "permanent", "is_creature": true }, { "num": 45, "name": "Silhana Ledgewalker", "cost": "{1}{G}", "mv": 2, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 54, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 6,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Breeding Pool", "idx": 0, "num": 9, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 15, "name": "Hands of Binding", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 26, "name": "Island", "cost": "", "mv": 0, "kind": "land" }, { "num": 41, "name": "Sentinel Tower", "cost": "{4}", "mv": 4, "kind": "permanent" }, { "num": 48, "name": "Silhana Ledgewalker", "cost": "{1}{G}", "mv": 2, "kind": "permanent", "is_creature": true }, { "num": 45, "name": "Silhana Ledgewalker", "cost": "{1}{G}", "mv": 2, "kind": "permanent", "is_creature": true }], "graveyard": [], "library_size": 54, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "cast_order": ["**", "land=Island", "cast=Silhana Ledgewalker"], "decision": {
+  "decision_index": 7,
+  "main_ordinal": 1,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 2, "card": "Stolen Identity" }],
+  "events": [{ "turn": 1, "kind": "land", "text": "opponent plays Bloodstained Mire" }, { "turn": 1, "kind": "fetch", "text": "opponent cracks Bloodstained Mire for Godless Shrine (tapped)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Breeding Pool", "idx": 1, "num": 9, "is_land": true, "taps": "GU" }], "vial_counters": [], "hand": [{ "num": 15, "name": "Hands of Binding", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 26, "name": "Island", "cost": "", "mv": 0, "kind": "land" }, { "num": 41, "name": "Sentinel Tower", "cost": "{4}", "mv": 4, "kind": "permanent" }, { "num": 48, "name": "Silhana Ledgewalker", "cost": "{1}{G}", "mv": 2, "kind": "permanent", "is_creature": true }, { "num": 45, "name": "Silhana Ledgewalker", "cost": "{1}{G}", "mv": 2, "kind": "permanent", "is_creature": true }, { "num": 56, "name": "Stolen Identity", "cost": "{4}{U}{U}", "mv": 6, "kind": "nonpermanent" }], "graveyard": [], "library_size": 53, "land_drops_left": 1 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "Godless Shrine", "idx": 0, "num": 100050, "tapped": true, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": ["Bloodstained Mire"] },
+  "plans": [
+    { "index": 0, "summary": "land=Island; cast: Silhana Ledgewalker", "declared_order_payability": "not_verified", "land": "Island", "casts": ["Silhana Ledgewalker"], "actions": [{ "card": "Silhana Ledgewalker", "free_mana_source_number": 0, "exile_cast_source_number": 0 }] },
+    { "index": 1, "summary": "land=Island; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Island", "casts": [], "actions": [] },
+    { "index": 2, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 8,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Breeding Pool", "idx": 1, "num": 9, "tapped": true, "is_land": true }, { "name": "Island", "idx": 2, "num": 26, "tapped": true, "is_land": true }, { "name": "Silhana Ledgewalker", "idx": 3, "num": 48, "sick": true, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 15, "name": "Hands of Binding", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 41, "name": "Sentinel Tower", "cost": "{4}", "mv": 4, "kind": "permanent" }, { "num": 45, "name": "Silhana Ledgewalker", "cost": "{1}{G}", "mv": 2, "kind": "permanent", "is_creature": true }, { "num": 56, "name": "Stolen Identity", "cost": "{4}{U}{U}", "mv": 6, "kind": "nonpermanent" }], "graveyard": [], "library_size": 53, "land_drops_left": 0 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "Godless Shrine", "idx": 0, "num": 100050, "tapped": true, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": ["Bloodstained Mire"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 9,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Breeding Pool", "idx": 1, "num": 9, "tapped": true, "is_land": true }, { "name": "Island", "idx": 2, "num": 26, "tapped": true, "is_land": true }, { "name": "Silhana Ledgewalker", "idx": 3, "num": 48, "sick": true, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 15, "name": "Hands of Binding", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 41, "name": "Sentinel Tower", "cost": "{4}", "mv": 4, "kind": "permanent" }, { "num": 45, "name": "Silhana Ledgewalker", "cost": "{1}{G}", "mv": 2, "kind": "permanent", "is_creature": true }, { "num": 56, "name": "Stolen Identity", "cost": "{4}{U}{U}", "mv": 6, "kind": "nonpermanent" }], "graveyard": [], "library_size": 53, "land_drops_left": 0 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "Godless Shrine", "idx": 0, "num": 100050, "tapped": true, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": ["Bloodstained Mire"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 2, "decision": {
+  "decision_index": 10,
+  "main_ordinal": 2,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 3, "card": "Hidden Strings" }],
+  "events": [{ "turn": 2, "kind": "land", "text": "opponent plays Wooded Foothills" }, { "turn": 2, "kind": "fetch", "text": "opponent cracks Wooded Foothills for Forest" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Breeding Pool", "idx": 2, "num": 9, "is_land": true, "taps": "GU" }, { "name": "Island", "idx": 3, "num": 26, "is_land": true, "taps": "U" }, { "name": "Silhana Ledgewalker", "idx": 4, "num": 48, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 15, "name": "Hands of Binding", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 18, "name": "Hidden Strings", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 41, "name": "Sentinel Tower", "cost": "{4}", "mv": 4, "kind": "permanent" }, { "num": 45, "name": "Silhana Ledgewalker", "cost": "{1}{G}", "mv": 2, "kind": "permanent", "is_creature": true }, { "num": 56, "name": "Stolen Identity", "cost": "{4}{U}{U}", "mv": 6, "kind": "nonpermanent" }], "graveyard": [], "library_size": 52, "land_drops_left": 1 },
+  "opponent": { "life": 18, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Hidden Strings, Silhana Ledgewalker", "declared_order_payability": "not_verified", "land": null, "casts": ["Hidden Strings", "Silhana Ledgewalker"], "cast_order_canonical": ["Hidden Strings", "Silhana Ledgewalker"], "actions": [{ "card": "Hidden Strings", "free_mana_source_number": 0, "exile_cast_source_number": 0 }, { "card": "Silhana Ledgewalker", "free_mana_source_number": 0, "exile_cast_source_number": 0 }] },
+    { "index": 1, "summary": "land=none; cast: Silhana Ledgewalker, Hidden Strings", "declared_order_payability": "known_drops", "land": null, "drops": ["Hidden Strings"], "casts": ["Silhana Ledgewalker", "Hidden Strings"], "cast_order_canonical": ["Silhana Ledgewalker", "Hidden Strings"], "actions": [{ "card": "Silhana Ledgewalker", "free_mana_source_number": 0, "exile_cast_source_number": 0 }, { "card": "Hidden Strings", "free_mana_source_number": 0, "exile_cast_source_number": 0 }] },
+    { "index": 2, "summary": "land=none; cast: Silhana Ledgewalker", "declared_order_payability": "not_verified", "land": null, "casts": ["Silhana Ledgewalker"], "actions": [{ "card": "Silhana Ledgewalker", "free_mana_source_number": 0, "exile_cast_source_number": 0 }] },
+    { "index": 3, "summary": "land=none; cast: Hidden Strings", "declared_order_payability": "not_verified", "land": null, "casts": ["Hidden Strings"], "actions": [{ "card": "Hidden Strings", "free_mana_source_number": 0, "exile_cast_source_number": 0 }] },
+    { "index": 4, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 11,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Breeding Pool", "idx": 2, "num": 9, "tapped": true, "is_land": true }, { "name": "Island", "idx": 3, "num": 26, "tapped": true, "is_land": true }, { "name": "Silhana Ledgewalker", "idx": 4, "num": 48, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Silhana Ledgewalker", "idx": 5, "num": 45, "sick": true, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 15, "name": "Hands of Binding", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 18, "name": "Hidden Strings", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 41, "name": "Sentinel Tower", "cost": "{4}", "mv": 4, "kind": "permanent" }, { "num": 56, "name": "Stolen Identity", "cost": "{4}{U}{U}", "mv": 6, "kind": "nonpermanent" }], "graveyard": [], "library_size": 52, "land_drops_left": 1 },
+  "opponent": { "life": 18, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 12,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 3, "kind": "combat", "text": "⚔ attacked: Silhana Ledgewalker (1) — 1 to opponent (18→17)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Breeding Pool", "idx": 2, "num": 9, "tapped": true, "is_land": true }, { "name": "Island", "idx": 3, "num": 26, "tapped": true, "is_land": true }, { "name": "Silhana Ledgewalker", "idx": 4, "num": 48, "tapped": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Silhana Ledgewalker", "idx": 5, "num": 45, "sick": true, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 15, "name": "Hands of Binding", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 18, "name": "Hidden Strings", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 41, "name": "Sentinel Tower", "cost": "{4}", "mv": 4, "kind": "permanent" }, { "num": 56, "name": "Stolen Identity", "cost": "{4}{U}{U}", "mv": 6, "kind": "nonpermanent" }], "graveyard": [], "library_size": 52, "land_drops_left": 1 },
+  "opponent": { "life": 17, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 13,
+  "main_ordinal": 3,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 4, "card": "Aetherflux Reservoir" }],
+  "events": [{ "turn": 3, "kind": "land", "text": "opponent plays Wooded Foothills" }, { "turn": 3, "kind": "fetch", "text": "opponent cracks Wooded Foothills for Stomping Ground (tapped)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Breeding Pool", "idx": 3, "num": 9, "is_land": true, "taps": "GU" }, { "name": "Island", "idx": 4, "num": 26, "is_land": true, "taps": "U" }, { "name": "Silhana Ledgewalker", "idx": 5, "num": 48, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Silhana Ledgewalker", "idx": 6, "num": 45, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 3, "name": "Aetherflux Reservoir", "cost": "{4}", "mv": 4, "kind": "permanent" }, { "num": 15, "name": "Hands of Binding", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 18, "name": "Hidden Strings", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 41, "name": "Sentinel Tower", "cost": "{4}", "mv": 4, "kind": "permanent" }, { "num": 56, "name": "Stolen Identity", "cost": "{4}{U}{U}", "mv": 6, "kind": "nonpermanent" }], "graveyard": [], "library_size": 51, "land_drops_left": 1 },
+  "opponent": { "life": 16, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "tapped": true, "is_land": true }], "library_size": 47, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Hidden Strings", "declared_order_payability": "not_verified", "land": null, "casts": ["Hidden Strings"], "actions": [{ "card": "Hidden Strings", "free_mana_source_number": 0, "exile_cast_source_number": 0 }] },
+    { "index": 1, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 14,
+  "main_ordinal": 4,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 4, "kind": "combat", "text": "⚔ attacked: Silhana Ledgewalker (1), Silhana Ledgewalker (1) — 2 to opponent (16→14)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Breeding Pool", "idx": 3, "num": 9, "is_land": true, "taps": "GU" }, { "name": "Island", "idx": 4, "num": 26, "is_land": true, "taps": "U" }, { "name": "Silhana Ledgewalker", "idx": 5, "num": 48, "tapped": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Silhana Ledgewalker", "idx": 6, "num": 45, "tapped": true, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 3, "name": "Aetherflux Reservoir", "cost": "{4}", "mv": 4, "kind": "permanent" }, { "num": 15, "name": "Hands of Binding", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 18, "name": "Hidden Strings", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 41, "name": "Sentinel Tower", "cost": "{4}", "mv": 4, "kind": "permanent" }, { "num": 56, "name": "Stolen Identity", "cost": "{4}{U}{U}", "mv": 6, "kind": "nonpermanent" }], "graveyard": [], "library_size": 51, "land_drops_left": 1 },
+  "opponent": { "life": 14, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "tapped": true, "is_land": true }], "library_size": 47, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Hidden Strings", "declared_order_payability": "not_verified", "land": null, "casts": ["Hidden Strings"], "actions": [{ "card": "Hidden Strings", "free_mana_source_number": 0, "exile_cast_source_number": 0 }] },
+    { "index": 1, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 10, "decision": {
+  "decision_index": 15,
+  "main_ordinal": 5,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 5, "card": "Misty Rainforest" }],
+  "events": [{ "turn": 4, "kind": "land", "text": "opponent plays Wooded Foothills" }, { "turn": 4, "kind": "fetch", "text": "opponent cracks Wooded Foothills for Temple Garden (tapped)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Breeding Pool", "idx": 4, "num": 9, "is_land": true, "taps": "GU" }, { "name": "Island", "idx": 5, "num": 26, "is_land": true, "taps": "U" }, { "name": "Silhana Ledgewalker", "idx": 6, "num": 48, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Silhana Ledgewalker", "idx": 7, "num": 45, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 3, "name": "Aetherflux Reservoir", "cost": "{4}", "mv": 4, "kind": "permanent" }, { "num": 15, "name": "Hands of Binding", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 18, "name": "Hidden Strings", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 31, "name": "Misty Rainforest", "cost": "", "mv": 0, "kind": "land" }, { "num": 41, "name": "Sentinel Tower", "cost": "{4}", "mv": 4, "kind": "permanent" }, { "num": 56, "name": "Stolen Identity", "cost": "{4}{U}{U}", "mv": 6, "kind": "nonpermanent" }], "graveyard": [], "library_size": 50, "land_drops_left": 1 },
+  "opponent": { "life": 13, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "tapped": true, "is_land": true }], "library_size": 45, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=Misty Rainforest; cast: Hidden Strings, Misty Rainforest: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Misty Rainforest", "fetch_target": "(hold: crack later)", "casts": ["Hidden Strings", "Misty Rainforest"], "actions": [{ "card": "Hidden Strings", "free_mana_source_number": 0, "exile_cast_source_number": 0 }, { "card": "Misty Rainforest", "free_mana_source_number": 0, "exile_cast_source_number": 0, "src_num": 31, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }] },
+    { "index": 1, "summary": "land=Misty Rainforest; cast: Misty Rainforest: sacrifice it: search for land(s), put them onto the battlefield, Hidden Strings", "declared_order_payability": "not_verified", "land": "Misty Rainforest", "fetch_target": "(hold: crack later)", "casts": ["Misty Rainforest", "Hidden Strings"], "actions": [{ "card": "Misty Rainforest", "free_mana_source_number": 0, "exile_cast_source_number": 0, "src_num": 31, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }, { "card": "Hidden Strings", "free_mana_source_number": 0, "exile_cast_source_number": 0 }] },
+    { "index": 4, "summary": "land=Misty Rainforest; cast: Hidden Strings", "declared_order_payability": "not_verified", "land": "Misty Rainforest", "fetch_target": "Breeding Pool", "casts": ["Hidden Strings"], "actions": [{ "card": "Hidden Strings", "free_mana_source_number": 0, "exile_cast_source_number": 0 }] },
+    { "index": 5, "summary": "land=Misty Rainforest; cast: Hidden Strings", "declared_order_payability": "not_verified", "land": "Misty Rainforest", "fetch_target": "Forest", "casts": ["Hidden Strings"], "actions": [{ "card": "Hidden Strings", "free_mana_source_number": 0, "exile_cast_source_number": 0 }] },
+    { "index": 6, "summary": "land=Misty Rainforest; cast: Hidden Strings", "declared_order_payability": "not_verified", "land": "Misty Rainforest", "fetch_target": "Island", "casts": ["Hidden Strings"], "actions": [{ "card": "Hidden Strings", "free_mana_source_number": 0, "exile_cast_source_number": 0 }] },
+    { "index": 7, "summary": "land=Misty Rainforest; cast: Hidden Strings", "declared_order_payability": "not_verified", "land": "Misty Rainforest", "fetch_target": "(hold: crack later)", "casts": ["Hidden Strings"], "actions": [{ "card": "Hidden Strings", "free_mana_source_number": 0, "exile_cast_source_number": 0 }] },
+    { "index": 8, "summary": "land=none; cast: Hidden Strings", "declared_order_payability": "not_verified", "land": null, "casts": ["Hidden Strings"], "actions": [{ "card": "Hidden Strings", "free_mana_source_number": 0, "exile_cast_source_number": 0 }] },
+    { "index": 9, "summary": "land=Misty Rainforest; cast: Misty Rainforest: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Misty Rainforest", "fetch_target": "(hold: crack later)", "casts": ["Misty Rainforest"], "actions": [{ "card": "Misty Rainforest", "free_mana_source_number": 0, "exile_cast_source_number": 0, "src_num": 31, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }] },
+    { "index": 10, "summary": "land=Misty Rainforest; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Misty Rainforest", "fetch_target": "Breeding Pool", "casts": [], "actions": [] },
+    { "index": 11, "summary": "land=Misty Rainforest; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Misty Rainforest", "fetch_target": "Forest", "casts": [], "actions": [] },
+    { "index": 12, "summary": "land=Misty Rainforest; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Misty Rainforest", "fetch_target": "Island", "casts": [], "actions": [] },
+    { "index": 13, "summary": "land=Misty Rainforest; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Misty Rainforest", "fetch_target": "(hold: crack later)", "casts": [], "actions": [] },
+    { "index": 14, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "plans_hidden": 2,
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 1, "decision": {
+  "decision_index": 16,
+  "type": "land_entry",
+  "source": "Breeding Pool",
+  "turn": 5,
+  "mdfc_backs": [],
+  "me": { "life": 19, "battlefield": [{ "name": "Breeding Pool", "idx": 4, "num": 9, "is_land": true, "taps": "GU" }, { "name": "Island", "idx": 5, "num": 26, "is_land": true, "taps": "U" }, { "name": "Silhana Ledgewalker", "idx": 6, "num": 48, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Silhana Ledgewalker", "idx": 7, "num": 45, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 3, "name": "Aetherflux Reservoir", "cost": "{4}", "mv": 4, "kind": "permanent" }, { "num": 15, "name": "Hands of Binding", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 18, "name": "Hidden Strings", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 41, "name": "Sentinel Tower", "cost": "{4}", "mv": 4, "kind": "permanent" }, { "num": 56, "name": "Stolen Identity", "cost": "{4}{U}{U}", "mv": 6, "kind": "nonpermanent" }], "graveyard": ["Misty Rainforest"], "library_size": 49, "land_drops_left": 0 },
+  "opponent": { "life": 13, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "tapped": true, "is_land": true }], "library_size": 45, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "pay_life": 2,
+  "reveal_types": [],
+  "heuristic_default": 1,
+  "note": "reply 1 to enter UNTAPPED (pay 2 life), or 0 to enter tapped. Default = the AI's pick."
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 17,
+  "main_ordinal": 6,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 17, "battlefield": [{ "name": "Breeding Pool", "idx": 4, "num": 9, "is_land": true, "taps": "GU" }, { "name": "Breeding Pool", "idx": 8, "num": 10, "is_land": true, "taps": "GU" }, { "name": "Island", "idx": 5, "num": 26, "is_land": true, "taps": "U" }, { "name": "Silhana Ledgewalker", "idx": 6, "num": 48, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Silhana Ledgewalker", "idx": 7, "num": 45, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 3, "name": "Aetherflux Reservoir", "cost": "{4}", "mv": 4, "kind": "permanent" }, { "num": 15, "name": "Hands of Binding", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 18, "name": "Hidden Strings", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 41, "name": "Sentinel Tower", "cost": "{4}", "mv": 4, "kind": "permanent" }, { "num": 56, "name": "Stolen Identity", "cost": "{4}{U}{U}", "mv": 6, "kind": "nonpermanent" }], "graveyard": ["Misty Rainforest"], "library_size": 49, "land_drops_left": 0 },
+  "opponent": { "life": 13, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "tapped": true, "is_land": true }], "library_size": 45, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Hidden Strings", "declared_order_payability": "not_verified", "land": null, "casts": ["Hidden Strings"], "actions": [{ "card": "Hidden Strings", "free_mana_source_number": 0, "exile_cast_source_number": 0 }] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 18,
+  "main_ordinal": 7,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 5, "kind": "combat", "text": "⚔ attacked: Silhana Ledgewalker (1), Silhana Ledgewalker (1) — 2 to opponent (13→11)" }],
+  "mdfc_backs": [],
+  "me": { "life": 17, "battlefield": [{ "name": "Breeding Pool", "idx": 4, "num": 9, "is_land": true, "taps": "GU" }, { "name": "Breeding Pool", "idx": 8, "num": 10, "is_land": true, "taps": "GU" }, { "name": "Island", "idx": 5, "num": 26, "is_land": true, "taps": "U" }, { "name": "Silhana Ledgewalker", "idx": 6, "num": 48, "tapped": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Silhana Ledgewalker", "idx": 7, "num": 45, "tapped": true, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 3, "name": "Aetherflux Reservoir", "cost": "{4}", "mv": 4, "kind": "permanent" }, { "num": 15, "name": "Hands of Binding", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 18, "name": "Hidden Strings", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 41, "name": "Sentinel Tower", "cost": "{4}", "mv": 4, "kind": "permanent" }, { "num": 56, "name": "Stolen Identity", "cost": "{4}{U}{U}", "mv": 6, "kind": "nonpermanent" }], "graveyard": ["Misty Rainforest"], "library_size": 49, "land_drops_left": 0 },
+  "opponent": { "life": 11, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "tapped": true, "is_land": true }], "library_size": 45, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Hidden Strings", "declared_order_payability": "not_verified", "land": null, "casts": ["Hidden Strings"], "actions": [{ "card": "Hidden Strings", "free_mana_source_number": 0, "exile_cast_source_number": 0 }] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 19,
+  "main_ordinal": 8,
+  "type": "main_phase",
+  "turn": 6,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 6, "card": "Hidden Strings" }],
+  "mdfc_backs": [],
+  "me": { "life": 17, "battlefield": [{ "name": "Breeding Pool", "idx": 4, "num": 9, "is_land": true, "taps": "GU" }, { "name": "Breeding Pool", "idx": 8, "num": 10, "is_land": true, "taps": "GU" }, { "name": "Island", "idx": 5, "num": 26, "is_land": true, "taps": "U" }, { "name": "Silhana Ledgewalker", "idx": 6, "num": 48, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Silhana Ledgewalker", "idx": 7, "num": 45, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 3, "name": "Aetherflux Reservoir", "cost": "{4}", "mv": 4, "kind": "permanent" }, { "num": 15, "name": "Hands of Binding", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 18, "name": "Hidden Strings", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 17, "name": "Hidden Strings", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 41, "name": "Sentinel Tower", "cost": "{4}", "mv": 4, "kind": "permanent" }, { "num": 56, "name": "Stolen Identity", "cost": "{4}{U}{U}", "mv": 6, "kind": "nonpermanent" }], "graveyard": ["Misty Rainforest"], "library_size": 48, "land_drops_left": 1 },
+  "opponent": { "life": 11, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "is_land": true }], "library_size": 44, "hand_size": 7, "graveyard": ["Birds of Paradise", "Bloodstained Mire", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Hidden Strings, Hidden Strings", "declared_order_payability": "not_verified", "land": null, "casts": ["Hidden Strings", "Hidden Strings"], "cast_order_canonical": ["Hidden Strings", "Hidden Strings"], "actions": [{ "card": "Hidden Strings", "free_mana_source_number": 0, "exile_cast_source_number": 0 }, { "card": "Hidden Strings", "free_mana_source_number": 0, "exile_cast_source_number": 0 }] },
+    { "index": 1, "summary": "land=none; cast: Hidden Strings", "declared_order_payability": "not_verified", "land": null, "casts": ["Hidden Strings"], "actions": [{ "card": "Hidden Strings", "free_mana_source_number": 0, "exile_cast_source_number": 0 }] },
+    { "index": 2, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 20,
+  "main_ordinal": 9,
+  "type": "main_phase",
+  "turn": 6,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 6, "kind": "combat", "text": "⚔ attacked: Silhana Ledgewalker (1), Silhana Ledgewalker (1) — 2 to opponent (11→9)" }],
+  "mdfc_backs": [],
+  "me": { "life": 17, "battlefield": [{ "name": "Breeding Pool", "idx": 4, "num": 9, "is_land": true, "taps": "GU" }, { "name": "Breeding Pool", "idx": 8, "num": 10, "is_land": true, "taps": "GU" }, { "name": "Island", "idx": 5, "num": 26, "is_land": true, "taps": "U" }, { "name": "Silhana Ledgewalker", "idx": 6, "num": 48, "tapped": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Silhana Ledgewalker", "idx": 7, "num": 45, "tapped": true, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 3, "name": "Aetherflux Reservoir", "cost": "{4}", "mv": 4, "kind": "permanent" }, { "num": 15, "name": "Hands of Binding", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 18, "name": "Hidden Strings", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 17, "name": "Hidden Strings", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 41, "name": "Sentinel Tower", "cost": "{4}", "mv": 4, "kind": "permanent" }, { "num": 56, "name": "Stolen Identity", "cost": "{4}{U}{U}", "mv": 6, "kind": "nonpermanent" }], "graveyard": ["Misty Rainforest"], "library_size": 48, "land_drops_left": 1 },
+  "opponent": { "life": 9, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "is_land": true }], "library_size": 44, "hand_size": 7, "graveyard": ["Birds of Paradise", "Bloodstained Mire", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Hidden Strings, Hidden Strings", "declared_order_payability": "not_verified", "land": null, "casts": ["Hidden Strings", "Hidden Strings"], "cast_order_canonical": ["Hidden Strings", "Hidden Strings"], "actions": [{ "card": "Hidden Strings", "free_mana_source_number": 0, "exile_cast_source_number": 0 }, { "card": "Hidden Strings", "free_mana_source_number": 0, "exile_cast_source_number": 0 }] },
+    { "index": 1, "summary": "land=none; cast: Hidden Strings", "declared_order_payability": "not_verified", "land": null, "casts": ["Hidden Strings"], "actions": [{ "card": "Hidden Strings", "free_mana_source_number": 0, "exile_cast_source_number": 0 }] },
+    { "index": 2, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 8, "decision": {
+  "decision_index": 21,
+  "main_ordinal": 10,
+  "type": "main_phase",
+  "turn": 7,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 7, "card": "Invisible Stalker" }],
+  "events": [{ "turn": 6, "kind": "land", "text": "opponent plays Windswept Heath" }, { "turn": 6, "kind": "fetch", "text": "opponent cracks Windswept Heath for Overgrown Tomb (tapped)" }],
+  "mdfc_backs": [],
+  "me": { "life": 17, "battlefield": [{ "name": "Breeding Pool", "idx": 5, "num": 9, "is_land": true, "taps": "GU" }, { "name": "Breeding Pool", "idx": 9, "num": 10, "is_land": true, "taps": "GU" }, { "name": "Island", "idx": 6, "num": 26, "is_land": true, "taps": "U" }, { "name": "Silhana Ledgewalker", "idx": 7, "num": 48, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Silhana Ledgewalker", "idx": 8, "num": 45, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 3, "name": "Aetherflux Reservoir", "cost": "{4}", "mv": 4, "kind": "permanent" }, { "num": 15, "name": "Hands of Binding", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 18, "name": "Hidden Strings", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 17, "name": "Hidden Strings", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 21, "name": "Invisible Stalker", "cost": "{1}{U}", "mv": 2, "kind": "permanent", "is_creature": true }, { "num": 41, "name": "Sentinel Tower", "cost": "{4}", "mv": 4, "kind": "permanent" }, { "num": 56, "name": "Stolen Identity", "cost": "{4}{U}{U}", "mv": 6, "kind": "nonpermanent" }], "graveyard": ["Misty Rainforest"], "library_size": 47, "land_drops_left": 1 },
+  "opponent": { "life": 8, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Overgrown Tomb", "idx": 4, "num": 100017, "tapped": true, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "is_land": true }], "library_size": 42, "hand_size": 7, "graveyard": ["Birds of Paradise", "Bloodstained Mire", "Windswept Heath", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Hidden Strings, Hidden Strings", "declared_order_payability": "not_verified", "land": null, "casts": ["Hidden Strings", "Hidden Strings"], "cast_order_canonical": ["Hidden Strings", "Hidden Strings"], "actions": [{ "card": "Hidden Strings", "free_mana_source_number": 0, "exile_cast_source_number": 0 }, { "card": "Hidden Strings", "free_mana_source_number": 0, "exile_cast_source_number": 0 }] },
+    { "index": 1, "summary": "land=none; cast: Hidden Strings, Hidden Strings, Invisible Stalker", "declared_order_payability": "not_verified", "land": null, "casts": ["Hidden Strings", "Hidden Strings", "Invisible Stalker"], "cast_order_canonical": ["Hidden Strings", "Hidden Strings", "Invisible Stalker"], "actions": [{ "card": "Hidden Strings", "free_mana_source_number": 0, "exile_cast_source_number": 0 }, { "card": "Hidden Strings", "free_mana_source_number": 0, "exile_cast_source_number": 0 }, { "card": "Invisible Stalker", "free_mana_source_number": 0, "exile_cast_source_number": 0 }] },
+    { "index": 2, "summary": "land=none; cast: Hidden Strings, Invisible Stalker, Hidden Strings", "declared_order_payability": "known_drops", "land": null, "drops": ["Hidden Strings"], "casts": ["Hidden Strings", "Invisible Stalker", "Hidden Strings"], "cast_order_canonical": ["Hidden Strings", "Invisible Stalker", "Hidden Strings"], "actions": [{ "card": "Hidden Strings", "free_mana_source_number": 0, "exile_cast_source_number": 0 }, { "card": "Invisible Stalker", "free_mana_source_number": 0, "exile_cast_source_number": 0 }, { "card": "Hidden Strings", "free_mana_source_number": 0, "exile_cast_source_number": 0 }] },
+    { "index": 3, "summary": "land=none; cast: Invisible Stalker, Hidden Strings, Hidden Strings", "declared_order_payability": "known_drops", "land": null, "drops": ["Hidden Strings", "Hidden Strings"], "casts": ["Invisible Stalker", "Hidden Strings", "Hidden Strings"], "cast_order_canonical": ["Invisible Stalker", "Hidden Strings", "Hidden Strings"], "actions": [{ "card": "Invisible Stalker", "free_mana_source_number": 0, "exile_cast_source_number": 0 }, { "card": "Hidden Strings", "free_mana_source_number": 0, "exile_cast_source_number": 0 }, { "card": "Hidden Strings", "free_mana_source_number": 0, "exile_cast_source_number": 0 }] },
+    { "index": 4, "summary": "land=none; cast: Hidden Strings", "declared_order_payability": "not_verified", "land": null, "casts": ["Hidden Strings"], "actions": [{ "card": "Hidden Strings", "free_mana_source_number": 0, "exile_cast_source_number": 0 }] },
+    { "index": 5, "summary": "land=none; cast: Hidden Strings, Invisible Stalker", "declared_order_payability": "not_verified", "land": null, "casts": ["Hidden Strings", "Invisible Stalker"], "cast_order_canonical": ["Hidden Strings", "Invisible Stalker"], "actions": [{ "card": "Hidden Strings", "free_mana_source_number": 0, "exile_cast_source_number": 0 }, { "card": "Invisible Stalker", "free_mana_source_number": 0, "exile_cast_source_number": 0 }] },
+    { "index": 6, "summary": "land=none; cast: Invisible Stalker, Hidden Strings", "declared_order_payability": "known_drops", "land": null, "drops": ["Hidden Strings"], "casts": ["Invisible Stalker", "Hidden Strings"], "cast_order_canonical": ["Invisible Stalker", "Hidden Strings"], "actions": [{ "card": "Invisible Stalker", "free_mana_source_number": 0, "exile_cast_source_number": 0 }, { "card": "Hidden Strings", "free_mana_source_number": 0, "exile_cast_source_number": 0 }] },
+    { "index": 7, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] },
+    { "index": 8, "summary": "land=none; cast: Invisible Stalker", "declared_order_payability": "not_verified", "land": null, "casts": ["Invisible Stalker"], "actions": [{ "card": "Invisible Stalker", "free_mana_source_number": 0, "exile_cast_source_number": 0 }] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 22,
+  "type": "main_phase",
+  "turn": 7,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 17, "battlefield": [{ "name": "Breeding Pool", "idx": 5, "num": 9, "tapped": true, "is_land": true }, { "name": "Breeding Pool", "idx": 9, "num": 10, "is_land": true, "taps": "GU" }, { "name": "Invisible Stalker", "idx": 10, "num": 21, "sick": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Island", "idx": 6, "num": 26, "tapped": true, "is_land": true }, { "name": "Silhana Ledgewalker", "idx": 7, "num": 48, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Silhana Ledgewalker", "idx": 8, "num": 45, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 3, "name": "Aetherflux Reservoir", "cost": "{4}", "mv": 4, "kind": "permanent" }, { "num": 15, "name": "Hands of Binding", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 18, "name": "Hidden Strings", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 17, "name": "Hidden Strings", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 41, "name": "Sentinel Tower", "cost": "{4}", "mv": 4, "kind": "permanent" }, { "num": 56, "name": "Stolen Identity", "cost": "{4}{U}{U}", "mv": 6, "kind": "nonpermanent" }], "graveyard": ["Misty Rainforest"], "library_size": 47, "land_drops_left": 1 },
+  "opponent": { "life": 8, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Overgrown Tomb", "idx": 4, "num": 100017, "tapped": true, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "is_land": true }], "library_size": 42, "hand_size": 7, "graveyard": ["Birds of Paradise", "Bloodstained Mire", "Windswept Heath", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 23,
+  "type": "main_phase",
+  "turn": 7,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 7, "kind": "combat", "text": "⚔ attacked: Silhana Ledgewalker (1), Silhana Ledgewalker (1) — 2 to opponent (8→6)" }],
+  "mdfc_backs": [],
+  "me": { "life": 17, "battlefield": [{ "name": "Breeding Pool", "idx": 5, "num": 9, "tapped": true, "is_land": true }, { "name": "Breeding Pool", "idx": 9, "num": 10, "is_land": true, "taps": "GU" }, { "name": "Invisible Stalker", "idx": 10, "num": 21, "sick": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Island", "idx": 6, "num": 26, "tapped": true, "is_land": true }, { "name": "Silhana Ledgewalker", "idx": 7, "num": 48, "tapped": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Silhana Ledgewalker", "idx": 8, "num": 45, "tapped": true, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 3, "name": "Aetherflux Reservoir", "cost": "{4}", "mv": 4, "kind": "permanent" }, { "num": 15, "name": "Hands of Binding", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 18, "name": "Hidden Strings", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 17, "name": "Hidden Strings", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 41, "name": "Sentinel Tower", "cost": "{4}", "mv": 4, "kind": "permanent" }, { "num": 56, "name": "Stolen Identity", "cost": "{4}{U}{U}", "mv": 6, "kind": "nonpermanent" }], "graveyard": ["Misty Rainforest"], "library_size": 47, "land_drops_left": 1 },
+  "opponent": { "life": 6, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Overgrown Tomb", "idx": 4, "num": 100017, "tapped": true, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "is_land": true }], "library_size": 42, "hand_size": 7, "graveyard": ["Birds of Paradise", "Bloodstained Mire", "Windswept Heath", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 24,
+  "main_ordinal": 11,
+  "type": "main_phase",
+  "turn": 8,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 8, "card": "Last Thoughts" }],
+  "events": [{ "turn": 7, "kind": "land", "text": "opponent plays Bloodstained Mire" }, { "turn": 7, "kind": "fetch", "text": "opponent cracks Bloodstained Mire for Blood Crypt (tapped)" }],
+  "mdfc_backs": [],
+  "me": { "life": 17, "battlefield": [{ "name": "Breeding Pool", "idx": 6, "num": 9, "is_land": true, "taps": "GU" }, { "name": "Breeding Pool", "idx": 10, "num": 10, "is_land": true, "taps": "GU" }, { "name": "Invisible Stalker", "idx": 11, "num": 21, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Island", "idx": 7, "num": 26, "is_land": true, "taps": "U" }, { "name": "Silhana Ledgewalker", "idx": 8, "num": 48, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Silhana Ledgewalker", "idx": 9, "num": 45, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 3, "name": "Aetherflux Reservoir", "cost": "{4}", "mv": 4, "kind": "permanent" }, { "num": 15, "name": "Hands of Binding", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 18, "name": "Hidden Strings", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 17, "name": "Hidden Strings", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 29, "name": "Last Thoughts", "cost": "{3}{U}", "mv": 4, "kind": "nonpermanent", "is_draw": true }, { "num": 41, "name": "Sentinel Tower", "cost": "{4}", "mv": 4, "kind": "permanent" }, { "num": 56, "name": "Stolen Identity", "cost": "{4}{U}{U}", "mv": 6, "kind": "nonpermanent" }], "graveyard": ["Misty Rainforest"], "library_size": 46, "land_drops_left": 1 },
+  "opponent": { "life": 5, "battlefield": [{ "name": "Blood Crypt", "idx": 5, "num": 100042, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Overgrown Tomb", "idx": 4, "num": 100017, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "is_land": true }], "library_size": 40, "hand_size": 7, "graveyard": ["Birds of Paradise", "Bloodstained Mire", "Bloodstained Mire", "Windswept Heath", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Hidden Strings, Hidden Strings", "declared_order_payability": "not_verified", "land": null, "casts": ["Hidden Strings", "Hidden Strings"], "cast_order_canonical": ["Hidden Strings", "Hidden Strings"], "actions": [{ "card": "Hidden Strings", "free_mana_source_number": 0, "exile_cast_source_number": 0 }, { "card": "Hidden Strings", "free_mana_source_number": 0, "exile_cast_source_number": 0 }] },
+    { "index": 1, "summary": "land=none; cast: Hidden Strings", "declared_order_payability": "not_verified", "land": null, "casts": ["Hidden Strings"], "actions": [{ "card": "Hidden Strings", "free_mana_source_number": 0, "exile_cast_source_number": 0 }] },
+    { "index": 2, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 25,
+  "main_ordinal": 12,
+  "type": "main_phase",
+  "turn": 8,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 8, "kind": "combat", "text": "⚔ attacked: Silhana Ledgewalker (1), Silhana Ledgewalker (1), Invisible Stalker (1) — 3 to opponent (5→2)" }],
+  "mdfc_backs": [],
+  "me": { "life": 17, "battlefield": [{ "name": "Breeding Pool", "idx": 6, "num": 9, "is_land": true, "taps": "GU" }, { "name": "Breeding Pool", "idx": 10, "num": 10, "is_land": true, "taps": "GU" }, { "name": "Invisible Stalker", "idx": 11, "num": 21, "tapped": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Island", "idx": 7, "num": 26, "is_land": true, "taps": "U" }, { "name": "Silhana Ledgewalker", "idx": 8, "num": 48, "tapped": true, "is_land": false, "power": 1, "toughness": 1 }, { "name": "Silhana Ledgewalker", "idx": 9, "num": 45, "tapped": true, "is_land": false, "power": 1, "toughness": 1 }], "vial_counters": [], "hand": [{ "num": 3, "name": "Aetherflux Reservoir", "cost": "{4}", "mv": 4, "kind": "permanent" }, { "num": 15, "name": "Hands of Binding", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 18, "name": "Hidden Strings", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 17, "name": "Hidden Strings", "cost": "{1}{U}", "mv": 2, "kind": "nonpermanent" }, { "num": 29, "name": "Last Thoughts", "cost": "{3}{U}", "mv": 4, "kind": "nonpermanent", "is_draw": true }, { "num": 41, "name": "Sentinel Tower", "cost": "{4}", "mv": 4, "kind": "permanent" }, { "num": 56, "name": "Stolen Identity", "cost": "{4}{U}{U}", "mv": 6, "kind": "nonpermanent" }], "graveyard": ["Misty Rainforest"], "library_size": 46, "land_drops_left": 1 },
+  "opponent": { "life": 2, "battlefield": [{ "name": "Blood Crypt", "idx": 5, "num": 100042, "tapped": true, "is_land": true }, { "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Overgrown Tomb", "idx": 4, "num": 100017, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "is_land": true }], "library_size": 40, "hand_size": 7, "graveyard": ["Birds of Paradise", "Bloodstained Mire", "Bloodstained Mire", "Windswept Heath", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=none; cast: Hidden Strings, Hidden Strings", "declared_order_payability": "not_verified", "land": null, "casts": ["Hidden Strings", "Hidden Strings"], "cast_order_canonical": ["Hidden Strings", "Hidden Strings"], "actions": [{ "card": "Hidden Strings", "free_mana_source_number": 0, "exile_cast_source_number": 0 }, { "card": "Hidden Strings", "free_mana_source_number": 0, "exile_cast_source_number": 0 }] },
+    { "index": 1, "summary": "land=none; cast: Hidden Strings", "declared_order_payability": "not_verified", "land": null, "casts": ["Hidden Strings"], "actions": [{ "card": "Hidden Strings", "free_mana_source_number": 0, "exile_cast_source_number": 0 }] },
+    { "index": 2, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+}
+  ]
+}
