@@ -819,6 +819,11 @@ bool LandfallPayoffHeld(const GameState& s, int me)
 }
 int OpposingBoardReach(const GameState& s, int me)
 {
+    const int opp_ix = 1 - me;
+    // s11fix-repro: Grim Lavamancer's "{R}, {T}, exile two cards from your graveyard: 2 damage to any target" is a
+    // tap-pinger too (it was missed: only tap_ping_damage was read). One activation per turn ({T}), and only while the
+    // controller's graveyard holds the two cards it exiles (public).
+    const bool gy2 = s.players[static_cast<std::size_t>(opp_ix)].graveyard.size() >= 2;
     int reach = 0;
     for (const Permanent& q : s.battlefield)
     {
@@ -827,17 +832,69 @@ int OpposingBoardReach(const GameState& s, int me)
         if (q.card.IsCreature() || q.is_animated)
         { c = std::max(0, CombatPowerOf(q, s)) * (CreatureHasDoubleStrike(q, s) ? 2 : 1); }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
-        const int ping = d != nullptr ? d->params.tap_ping_damage : 0;
+        int ping = d != nullptr ? d->params.tap_ping_damage : 0;
+        if (d != nullptr && gy2) { ping = std::max(ping, d->params.tap_graveyard_exile_damage); }
+        // s11fix-repro: a planeswalker's face-damage loyalty ability (Chandra, Torch of Defiance's +1: 2 damage to each
+        // opponent unless it casts the exiled card), one per turn, at its current loyalty.
+        if (d != nullptr && q.card.HasType(CardType::Planeswalker))
+        {
+            for (const auto& la : d->params.loyalty_abilities)
+            {
+                const bool face = la.effect == "exile_top_cast_or_damage" || la.effect == "face_damage"
+                               || la.effect == "damage_any_gain_life";
+                if (face && (la.delta >= 0 || q.loyalty >= -la.delta)) { ping = std::max(ping, la.amount); }
+            }
+        }
         reach += std::max(c, ping);
     }
     return reach;
+}
+bool EotLifeSaveOnlyOn()
+{
+    // DEFAULT ON (s11fix-repro; USER question pending: the life exception's definition); =0 -> the allowance band holds
+    // even when the fetch's mana is needed on our coming turn.
+    static const bool on = EnvOn("MTG_DUEL_EOT_LIFE_SAVE_ONLY", true);
+    return on;
+}
+bool FetchManaNeededNextTurn(const GameState& s, int me)
+{
+    int src = 0;       // our mana sources on our coming turn, the fetch in question excepted
+    int fetches = 0;   // held fetches (each one is a source; one of them is the fetch being decided)
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != me || q.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (q.card.IsLand())
+        {
+            if (d != nullptr && !d->params.fetch_land_types.empty()) { ++fetches; }
+            else { ++src; }
+            continue;
+        }
+        if (d != nullptr && !d->params.produces.empty()) { ++src; }   // a mana creature / rock (untapped by then)
+    }
+    if (fetches > 1) { src += fetches - 1; }
+    bool land_in_hand = false;
+    for (const Card& c : s.players[static_cast<std::size_t>(me)].hand) { land_in_hand = land_in_hand || c.IsLand(); }
+    if (land_in_hand) { ++src; }   // the coming turn's land drop
+    for (const Card& c : s.players[static_cast<std::size_t>(me)].hand)
+    {
+        if (c.IsLand()) { continue; }
+        if (c.m_mana_cost.ManaValue() == src + 1) { return true; }   // castable with the fetch's mana, not without it
+    }
+    return false;
 }
 bool FetchLifeUnaffordable(const GameState& s, int me, const OpponentProfile& opp)
 {
     const int life = s.players[static_cast<std::size_t>(me)].life;
     if (life <= 1) { return true; }
-    const int reach = OpposingBoardReach(s, me) + (opp.pressures_life ? kEotBurnAllowance : 0);
-    return life - 1 <= reach;
+    const int board = OpposingBoardReach(s, me);
+    // Paying puts us within the visible board's reach: hold, and our turn's search decides whether the point is spent.
+    if (life - 1 <= board) { return true; }
+    if (!opp.pressures_life || life - 1 > board + kEotBurnAllowance) { return false; }
+    // The burn allowance band (one Bolt from hand): hold only where holding can SAVE the point. When a card in hand needs
+    // this fetch's mana on our coming turn, the point is paid there anyway, so the rule's crack stands ("crack it as late
+    // as we can prior to needing the mana"), and the shuffle comes before our draw.
+    return !(EotLifeSaveOnlyOn() && FetchManaNeededNextTurn(s, me));
 }
 std::vector<Card> KnownLibraryTop(const GameState& s, int me)
 {

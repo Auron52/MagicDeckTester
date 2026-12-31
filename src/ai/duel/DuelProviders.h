@@ -217,7 +217,14 @@ bool LandfallPayoffHeld(const GameState& s, int me);
 // pressures our life (OpponentProfile::pressures_life: Burn), kEotBurnAllowance for one burn spell from hand. Holding
 // when L-1 <= reach + allowance. (A fetch at L <= 1 is never cracked: paying would lose.)
 constexpr int kEotBurnAllowance = 3;   // one Lightning Bolt (the agent's constant, reported)
+// s11fix-repro: OpposingBoardReach also counts a graveyard pinger (Grim Lavamancer, while its controller's graveyard holds
+// two cards) and a planeswalker's face-damage loyalty ability (Chandra, Torch of Defiance's +1). FetchLifeUnaffordable:
+// within the visible board's reach it always holds; in the burn allowance band only while holding can save the point
+// (MTG_DUEL_EOT_LIFE_SAVE_ONLY, DEFAULT ON: not when a card in hand needs this fetch's mana on our coming turn --
+// FetchManaNeededNextTurn, a count of our other sources + the land drop, colours not read).
 int OpposingBoardReach(const GameState& s, int me);
+bool EotLifeSaveOnlyOn();
+bool FetchManaNeededNextTurn(const GameState& s, int me);
 bool FetchLifeUnaffordable(const GameState& s, int me, const OpponentProfile& opp);
 // Every card at a KNOWN position of `me`'s library (Library::KnownAt, the top 32; top first): what the owner placed.
 std::vector<Card> KnownLibraryTop(const GameState& s, int me);
