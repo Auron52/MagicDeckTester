@@ -224,3 +224,32 @@ TEST_CASE("duel prunes item 1: a forecast game's first rounds do not depend on h
     CHECK(duel::DuelForecastFingerprintForTest({ g2[0] }) == duel::DuelForecastFingerprintForTest({ f3.turns[0] }));
 }
 
+TEST_CASE("duel prunes item 2: the Wave search scores one exile subset per multiset of interchangeable attackers")
+{
+    LoadDp();
+    GameState a = FreshDp();
+    GameState m = FreshDp();
+    BodyDp(a, "Ogre", 1, 3, 3);
+    BodyDp(a, "Elf", 2, 1, 1);
+    BodyDp(a, "Elf", 3, 1, 1);
+    BodyDp(a, "Elf", 4, 1, 1);
+    m.players[0].life = 3;                 // only exiling the Ogre and one Elf survives the 6 damage
+    duel::Project(a, duel::Snapshot(m));   // the defender: no creatures
+    const std::vector<int> atk = { FindDp(a, 1), FindDp(a, 2), FindDp(a, 3), FindDp(a, 4) };
+    const std::vector<int> cls = ctrlblock::AttackerClasses(a, atk);
+    REQUIRE(cls.size() == 4);
+    CHECK(cls[0] == 0);
+    CHECK(cls[1] == 1);
+    CHECK(cls[2] == 1);
+    CHECK(cls[3] == 1);
+    const long long before = duelprune::Stats().wave_twin.load();
+    const duel::WaveChoice wc = duel::SearchWaveBlocks(a, atk, 0, 4, /*wave_left=*/2, /*unlimited=*/true, nullptr,
+                                                       /*real_exile=*/false);
+    // Unfolded: 1 + 4 + 6 = 11 subsets of at most two exiles. Folded: {}, {Ogre}, {Elf}, {Ogre, Elf}, {Elf, Elf}.
+    CHECK(wc.subsets == 5);
+    CHECK(duelprune::Stats().wave_twin.load() == before + 6);
+    // The canonical representative is the lexicographically earliest duplicate: the first Elf in attack order.
+    REQUIRE(wc.exile.size() == 2);
+    CHECK(wc.exile[0] == 1);
+    CHECK(wc.exile[1] == 2);
+}

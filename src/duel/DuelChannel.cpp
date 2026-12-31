@@ -30,6 +30,11 @@
 #include <random>
 #include <set>
 
+// duel-prunes item 2: THE ATTACKER CLASSES of one combat (ai/Blocking.cpp; the block enumerator's own attacker fold:
+// [k] = the atk_idx index of the first attacker interchangeable with attacker k). Declared here rather than in Blocking.h
+// only to keep that header's ~36 includers from rebuilding on this wip branch; move it there when integrating.
+namespace ctrlblock { std::vector<int> AttackerClasses(const GameState& s, const std::vector<int>& atk_idx); }
+
 namespace duel
 {
 namespace
@@ -3163,6 +3168,59 @@ WaveChoice SearchWaveBlocks(const GameState& s, const std::vector<int>& atk_idx,
     // kWaveSubsetCap subsets is unchanged at every budget.
     // MTG_DUEL_WAVE_STAGE (DEFAULT ON; =0 = the old first-kWaveSubsetCap cut, byte for byte: the A/B control arm only).
     static const bool s_stage = EnvOn("MTG_DUEL_WAVE_STAGE", true);
+    // duel-prunes item 2: THE INTERCHANGEABLE-ATTACKER FOLD (MTG_DUEL_WAVE_TWIN_FOLD, DEFAULT ON; =0 enumerates every
+    // subset -- the identity check's control arm). Two targetable attackers of one class of ctrlblock::AttackerClasses
+    // (the block enumerator's own attacker fold: SameCombatFacts -- name, P/T, damage, counters, keywords, evasion, combat
+    // power / toughness, strikes, deathtouch, lifelink, token-ness, nothing attached -- plus the same possible blockers,
+    // menace, max-one-blocker, not named by a forced blocker) are permuted duplicates for the exile: exiling one or the
+    // other leaves the same attack, the same blocks to search and the same Wave return (a token ceases to exist either
+    // way), up to which of two identical objects remains. So only the CANONICAL subset of each multiset is enumerated --
+    // within a class, its first members in `tg` order. That is the lexicographically earliest of the duplicates, i.e.
+    // exactly the one the unfolded loop below keeps on a tie (strict `best < sc`, earlier subset wins), so the choice is
+    // the one the full enumeration makes whenever the duplicates score alike. Nothing else is removed: every multiset of
+    // exiles (count per class) is still scored, and an unlimited budget still reaches each. Under a finite budget the
+    // staged pool now fills with distinct subsets instead of duplicates (an admission change only where the pool binds).
+    static const bool s_twin = EnvOn("MTG_DUEL_WAVE_TWIN_FOLD", true);   // ctrlblock::AttackerClasses: Blocking.cpp
+    std::vector<int> tcls(static_cast<std::size_t>(n), -1);   // [tg index] -> its class (an atk_idx index), -1 = alone
+    bool any_twin = false;
+    if (s_twin && n > 1)
+    {
+        const std::vector<int> ac = ctrlblock::AttackerClasses(s, atk_idx);
+        for (int j = 0; j < n; ++j)
+        {
+            for (std::size_t q = 0; q < atk_idx.size(); ++q)
+            {
+                if (nums[q] != tg[static_cast<std::size_t>(j)].second) { continue; }
+                tcls[static_cast<std::size_t>(j)] = q < ac.size() ? ac[q] : static_cast<int>(q);
+                break;
+            }
+        }
+        for (int j = 1; j < n && !any_twin; ++j)
+        {
+            for (int i = 0; i < j; ++i)
+            {
+                if (tcls[static_cast<std::size_t>(i)] >= 0 && tcls[static_cast<std::size_t>(i)] == tcls[static_cast<std::size_t>(j)])
+                { any_twin = true; break; }
+            }
+        }
+    }
+    // Canonical: no chosen member of a class has an unchosen earlier member of the same class (c is ascending).
+    auto canonical = [&](const std::vector<int>& c)
+    {
+        if (!any_twin) { return true; }
+        for (std::size_t a = 0; a < c.size(); ++a)
+        {
+            const int ca = tcls[static_cast<std::size_t>(c[a])];
+            if (ca < 0) { continue; }
+            for (int j = 0; j < c[a]; ++j)
+            {
+                if (tcls[static_cast<std::size_t>(j)] != ca) { continue; }
+                if (std::find(c.begin(), c.begin() + static_cast<std::ptrdiff_t>(a), j) == c.begin() + static_cast<std::ptrdiff_t>(a))
+                { return false; }
+            }
+        }
+        return true;
+    };
     std::vector<std::vector<int>> subsets;
     const int cap = unlimited ? 1 << 20 : !s_stage ? kWaveSubsetCap : kWaveSubsetStagePool;
     for (int k = 0; k <= kmax && static_cast<int>(subsets.size()) < cap; ++k)
@@ -3171,9 +3229,13 @@ WaveChoice SearchWaveBlocks(const GameState& s, const std::vector<int>& atk_idx,
         for (int j = 0; j < k; ++j) { c[static_cast<std::size_t>(j)] = j; }
         for (;;)
         {
-            std::vector<int> w;
-            for (int j : c) { w.push_back(tg[static_cast<std::size_t>(j)].second); }
-            subsets.push_back(std::move(w));
+            if (canonical(c))
+            {
+                std::vector<int> w;
+                for (int j : c) { w.push_back(tg[static_cast<std::size_t>(j)].second); }
+                subsets.push_back(std::move(w));
+            }
+            else { duelprune::Stats().wave_twin.fetch_add(1, std::memory_order_relaxed); }
             if (static_cast<int>(subsets.size()) >= cap) { break; }
             int j = k - 1;
             while (j >= 0 && c[static_cast<std::size_t>(j)] == n - k + j) { --j; }
