@@ -14,6 +14,7 @@
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
 #include "duel/DuelChannel.h"
+#include "duel/DuelSpeed.h"
 
 #include <cstdlib>
 #include <memory>
@@ -409,4 +410,50 @@ TEST_CASE("int13i-split: with no finite decision budget the AFFORD lever reads e
     CHECK(f->ra->add_refused.load() == 0);
     // ...and charged nothing there.
     CHECK(duel::ChargeForecastCf(rd.id, 1000, true) == 0);
+}
+
+// duel-speed (src/duel/DuelSpeed.h): MTG_FCAST_AFFORD's admission and pay-on-play charge, and P6's overrun base. Each is
+// inert at an unlimited budget (or with no decision frame) and only re-prices a finite one.
+TEST_CASE("duel-speed: a counterfactual game not yet played is admitted only when the decision can pay for it")
+{
+    CHECK(duel::FcastAffordAdmits(nullptr, false, 1000000));   // no decision frame / unlimited: inert
+    SearchBudget unlimited = SearchBudget::FromVirtualMs(0);
+    CHECK(duel::FcastAffordAdmits(&unlimited, false, 1000000));
+    SearchBudget b = SearchBudget::FromVirtualMs(5);   // 4,500 units; MTG_FCAST_CPU_PRICE off (x1)
+    CHECK(duel::FcastAffordAdmits(&b, false, 4500));
+    CHECK(!duel::FcastAffordAdmits(&b, false, 4501));
+    CHECK(duel::FcastAffordAdmits(&b, true, 1000000));    // already played: reads free
+    CHECK(duel::FcastAffordAdmits(&b, false, 0));         // no estimate: never refuses
+    SearchBudget big = SearchBudget::FromVirtualMs(2000);
+    CHECK(duel::FcastAffordAdmits(&big, false, 1000000));  // a larger budget admits it
+}
+
+TEST_CASE("duel-speed: the pay-on-play charge moves only a finite budget")
+{
+    CHECK(duel::FcastAffordCharge(nullptr, 1000) == 0);
+    SearchBudget unlimited = SearchBudget::FromVirtualMs(0);
+    CHECK(duel::FcastAffordCharge(&unlimited, 1000) == 0);
+    CHECK(unlimited.Used() == 0);
+    SearchBudget b = SearchBudget::FromVirtualMs(5);
+    const long long u0 = b.Used();
+    CHECK(duel::FcastAffordCharge(&b, 1000) == 1000);      // MTG_FCAST_CPU_PRICE off: the game's own units
+    CHECK(b.Used() - u0 == 1000);
+    CHECK(duel::FcastAffordCharge(&b, 0) == 0);
+}
+
+TEST_CASE("duel-speed P6: the re-score's overrun base applies only inside its scope and never to an unlimited budget")
+{
+    SearchBudget b(72000);
+    CHECK(duelspeed::OverrunBase(b) == 72000);
+    {
+        duelspeed::OverrunBaseScope s(18000);
+        CHECK(duelspeed::OverrunBase(b) == 18000);
+        SearchBudget small(9000);
+        CHECK(duelspeed::OverrunBase(small) == 9000);       // a smaller budget keeps its own
+        SearchBudget unlimited = SearchBudget::FromVirtualMs(0);
+        CHECK(duelspeed::OverrunBase(unlimited) == unlimited.EffectiveLimit());
+        duelspeed::OverrunBaseScope off(0);                  // a zero scope leaves the enclosing base
+        CHECK(duelspeed::OverrunBase(b) == 18000);
+    }
+    CHECK(duelspeed::OverrunBase(b) == 72000);
 }

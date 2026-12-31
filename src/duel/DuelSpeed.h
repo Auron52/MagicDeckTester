@@ -80,6 +80,7 @@ inline thread_local long long t_overrun_base = 0;
 inline long long OverrunBase(const SearchBudget& b)
 {
     const long long e = b.EffectiveLimit();
+    if (b.Unlimited()) { return e; }   // an unlimited (sub-)budget keeps its unreachable ceiling, scope or not
     return (t_overrun_base > 0 && t_overrun_base < e) ? t_overrun_base : e;
 }
 struct OverrunBaseScope
