@@ -82,6 +82,14 @@ three selected casts in that board state, while the baseline sequence
 can. This is a specific defender-before-Zenith funding counterexample,
 even though the two full games diverged earlier and are not a clean
 paired test of that selected cast set.
+A controlled turn-three fixture reconstructs the baseline's two ready
+lands, ready Battlement, Forest drop, and the three selected casts.
+Defenders → Zenith casts all three with no dropped step. Zenith →
+defenders is rejected as unpayable, with the verifier pointing to the
+defenders-first order. The fixtures are
+`/workspaces/MagicDeckTester/build/scratch/walls-reviewed-20261231/funding-{defenders_first,zenith_first}.json`.
+They isolate payment on that board; the library uses filler Forests, so
+their Zenith tutor resolution is not a reproduction of the full game.
 At depth eight with no time budget, standard 24 and 2HG 99/107 recover
 their old win turns. Standard 252 remains turn five versus old turn four;
 2HG 43 also remains turn five versus old turn four. The first 2HG 43
