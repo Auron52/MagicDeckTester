@@ -2060,3 +2060,9 @@ LIFE_TIE, suspend valuation, vote key 2, Ponder fork, forecast settings, prunes 
 - EE wins K8/K12/K16 = 81/78/83 of 200. Per opp [8,12,16]: Cyclone 40/34/36, MBurn 13/12/12, Merfolk 12/17/14, Stompy 16/15/21.
 - Discordant pairs 8v16: 12 vs 14 -> no detectable K effect. Cost (vote-adaptive est.): x1.52 at K12, x2.07 at K16.
 - Speed6 done (wip/duel-speed2 bd59b48f83: OUTCOME_POOL + budget-bind lines); speed7 done (wip/duel-speed7 59a313aed5: CHOOSER_STOP + OUTCOME_DUP_FOLD ON sound; CHOOSER_BUCKETS, WINDOW_SACDRAW_SURPLUS, W0_SHARES OFF; proposed pools 96/6/288/256). s10fix-exec done (ef3b3268c3, bd7d16fff3) -> int13j integrator running.
+
+## set11 LAUNCHED 2026-12-31 18:11Z (int13j)
+- int13j: wip/ctl-int13j 1488e2f33e (code d84df32520); unit 6405/6405; record logs/duel/int13j.md. Repro concerns: S10__Stompy__Merfolk__01 Image T2 still copies; S10__Merfolk__Cyclone__00 T3 pick Mistbinder not Hexcatcher; S10__MBurn__Cyclone__01 EOT fetch cracked at 5 life vs Burn (died r6).
+- set11 = build/scratch/duel/set11 (mk_manifest.py, run.sh, mtg.pid, DONE): S11 40 fresh review deals + S10r 7 set10 leftovers (weight-first), then AB lever screen (ctl 40 + 15 lever arms, 2 deals x 10 pairs x 2 seats, flags on lever deck side; vote levers side A). Est ~4 h review CPU (tail longer), ~27 h AB.
+- Waiters: wait_review.sh (47 review jobs) -> launch round-11 review agents per logs/duel/set10-review/BRIEF.md pattern; wait_s11.sh (DONE).
+- duel-prunes verified (68a138fde3: 3 folds identity -> ON); speed6 (bd59b48f83), speed7 (59a313aed5), parworlds2 (ba3a072905: PW_SPEC ON identity; PAR_COMPLETENESS OFF) -> int13k later. cfcost agent running (wip/duel-cfcost: CF prefetch + read-set memo).
