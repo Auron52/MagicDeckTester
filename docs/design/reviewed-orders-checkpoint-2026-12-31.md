@@ -6,8 +6,12 @@ Continues `handoff-mana-redesign-to-claude-2026-12-31.md`. Read this first after
 
 - Worktree: `.claude/worktrees/firebreathing-reviewed-order-codex-20261231` (warm build; a NEW worktree takes over an
   hour to check out on 9p, so reuse this one). Branch: `wip/reviewed-orders-20261231` = origin + the Firebreathing
-  commits + this checkpoint. No Beasts code is on it: the cherry-pick was aborted. Nothing landed.
-- Nothing has been built or run from this branch yet.
+  commits + this checkpoint. Nothing landed.
+- All ten remaining orders (Kithkin, Merfolk, Minotaur, Zombies, Bruna, Walls, Worldfire, Mill, Maze's End, plus Beasts
+  with its two Herald exceptions) are coded as default-OFF `MTG_<DECK>_FULL_ORDER` levers, in
+  `src/ai/ReviewedCastOrders.cpp` (Beasts and Firebreathing in `DecisionProviders.cpp`). Burn's landfall rule is ON
+  (it replaced the old condition under `MTG_BURN_BLOOD_FIRST`). Unit target: `mtg-test-reviewed-orders`.
+- Scratch, manifests, logs and the pairing script: `build/scratch/claude-20261231/` (`STATUS.md` names the live run).
 - `.claude/worktrees/reviewed-orders-batch-20261231` is an abandoned partial checkout (mine, holds no work). Remove it
   with `scripts/safe_worktree_remove.sh`; two background removals were stopped before finishing.
 - Scratch: `build/scratch/claude-20261231/` (Codex dialogue extract `codex-dialog.txt`, STATUS.md).
@@ -46,21 +50,28 @@ Implemented but unlanded: Burn landfall rule (`MTG_BURN_BLOOD_LOWER_FIRST`, `wip
 approved), Walls (`wip/walls-reviewed-20261231`: pilot 0 faster / 5 slower, cause open), Buyback, Elves.
 Treefolk: leave as-is.
 
-## Implementation plan
+## What each order does beyond its ranks
 
-1. Put the simple orders (Kithkin, Merfolk, Minotaur, Zombies, Bruna) in a new file `src/ai/ReviewedCastOrders.cpp`, so a
-   rebuild skips the 96k-line provider file. One default-OFF heurarm flag per deck, a unit test pinning every card to a
-   distinct rank, then ONE pooled paired batch (standard + 2HG) over all of them.
-2. Hooks per deck: CastOrderRank, CastOrderActionRank, CastOrderTotalByName, OrderOpaqueCastsByRank,
-   LandDropCastOrderRank = 0, ArrangeCastOrder for set-level exceptions.
-3. Engine facts checked: Vial puts and graveyard casts already ride the cast sequence at their card's rank, so only the
-   cast-before-put tie needs adding. Culling names its hand victim in `Action::trick_hand_target`, so the fodder
-   exception can move exactly that cast. `Action::bestow` marks Scarhide's Aura face.
-   `TurnSolver::OrderPaysSequentially` answers Minotaur's "Sethron first when fully payable".
-4. Open engine question (Zombies): activations run after every cast, and BpSlotIsAfterSite treats a card in hand as
-   declined at an activated site. "Return a Zombie, recast it, then Gray Merchant" may therefore be unfindable. Test it
-   with a scenario before claiming the order is complete.
-5. Then Worldfire, Mill and Maze's End, which need land-slot, upkeep or tutor-timing work beyond a rank.
+- **Vial decks:** a put sits one rank after its creature's cast (cast first on a tie).
+- **Minotaur:** Sethron before Ragemonger only when `OrderPaysSequentially` pays the whole line that way.
+- **Zombies:** Culling's selected fodder first; Fleshbag before Merchant only when its searched sacrifice has no black
+  pip; a graveyard Gravecrawler after the line's first Zombie when none is out. Scenario
+  `zombies_lord_return_recast_then_merchant` finds "Lord returns a Zombie, recast, Merchant" with the order ON and not
+  with it OFF.
+- **Bruna:** first Greaves early, further copies after the mana creatures. The USER asked for no grouped items, so the
+  payload Auras got a fixed sequence chosen by the agent (Prodigious Growth, Mythic Proportions, Eldrazi Conscription,
+  Indrik Umbra, Almost Perfect, Unflinching Courage, Steel of the Godhead, Detention Sphere): report it to the USER.
+- **Walls:** non-drawing defenders ahead of Zenith, then ahead of Arcades, only when the reviewed order cannot pay.
+- **Worldfire:** the tutors go before the draw spells only when a tutored piece drawn now lets Worldfire go off this
+  turn, else after Overmaster. The upkeep Mystical Tutor cast already existed (`UpkeepTutorOptions`).
+- **Mill, Maze's End:** ranks; the land drop's position is the search's own (`Plan::land_slot`). Maze's End swaps
+  Exploration ahead of Guild Summit only when that is what pays. Fractured Sanity's cycling is not a ranked cast.
+
+## Next
+
+1. Holdout per deck (1,000 standard / 500 2HG), then every slower game at d5 b200, d8 b1000 and d8 b0.
+2. Flip the defaults that meet the bar, smoke + regression GT, land one batch through the push queue.
+3. Buyback, Elves, then the other mana streams of the handoff.
 
 ## The USER's answers, verbatim (extracted from the Codex transcript)
 
