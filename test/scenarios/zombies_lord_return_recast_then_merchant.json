@@ -1,0 +1,85 @@
+{
+ "deck": "decks/Zombies/Zombies.cod",
+ "profile": "decks/Zombies/Zombies.profile.json",
+ "turn": 8,
+ "on_the_play": true,
+ "max_turns": 8,
+ "active_life": 20,
+ "opponent_life": 16,
+ "battlefield": [
+  {
+   "name": "Swamp",
+   "controller": 0
+  },
+  {
+   "name": "Swamp",
+   "controller": 0
+  },
+  {
+   "name": "Swamp",
+   "controller": 0
+  },
+  {
+   "name": "Swamp",
+   "controller": 0
+  },
+  {
+   "name": "Swamp",
+   "controller": 0
+  },
+  {
+   "name": "Swamp",
+   "controller": 0
+  },
+  {
+   "name": "Swamp",
+   "controller": 0
+  },
+  {
+   "name": "Swamp",
+   "controller": 0
+  },
+  {
+   "name": "Swamp",
+   "controller": 0
+  },
+  {
+   "name": "Swamp",
+   "controller": 0
+  },
+  {
+   "name": "Lord of the Undead",
+   "controller": 0,
+   "sick": false
+  },
+  {
+   "name": "Diregraf Ghoul",
+   "controller": 0,
+   "sick": false
+  },
+  {
+   "name": "Diregraf Ghoul",
+   "controller": 0,
+   "sick": false
+  }
+ ],
+ "hand": [
+  "Gray Merchant of Asphodel"
+ ],
+ "graveyard": [
+  "Death Baron"
+ ],
+ "library_filler": "Swamp",
+ "library_size": 30,
+ "depth": 5,
+ "budget_ms": 0,
+ "resume_at": "main1",
+ "expect_win_turn": 8,
+ "_comment": [
+  "Lord of the Undead returns Death Baron ({1}{B}), Baron is recast ({1}{B}{B}), then Gray Merchant ({3}{B}{B}): devotion 8 + the two Ghouls' 4+4 = 16.",
+  "Merchant before the return drains 6 and the turn deals 14; no return at all deals 14."
+ ],
+ "env": {
+  "MTG_ZOMBIES_FULL_ORDER": "1"
+ }
+}
