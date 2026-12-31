@@ -4,6 +4,8 @@
 // the unit tests: goldfish and control games never call in here.
 #include "DuelChannel.h"
 #include "DuelSpeed.h"   // duel-speed: MTG_FCAST_AFFORD, MTG_DUEL_BLOCK_PRICE, [duel-dcost]
+#include "DuelCfPrefetch.h"   // duel-cfcost: the counterfactual prefetch
+#include "DuelParWorlds.h"   // duel-cfcost: parworlds::Hooks (the prefetch workers drain their scratch pools)
 #include "../ai/HeuristicArm.h"
 #include "../ai/SearchBudget.h"
 #include "../ai/TurnSolver.h"
@@ -12,6 +14,17 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
+#include <chrono>
+#include <condition_variable>
+#include <deque>
+#include <functional>
+#include <map>
+#include <thread>
+#include <utility>
+#ifdef __linux__
+#include <sched.h>
+#endif
 #include <cstddef>
 #include <cstdio>
 #include <memory>
@@ -281,6 +294,314 @@ bool DuelBlockPriceOn()
     return env;
 }
 
+// duel-cfcost (MTG_DUEL_CF_TRACE, LOG ONLY): a FULL signature of a forecast game's output -- every field the lookahead
+// reads (burn, attackers, both boards with every projected field FcAddKey hashes, the events with their hits, the other
+// hits, the extra turns) -- and the card numbers of ours it names as hit, for offline counting of identical games.
+std::uint64_t CfOutputSig(const std::vector<ForecastTurn>& turns)
+{
+    std::uint64_t sig = 1469598103934665603ULL;
+    auto mixs = [&sig](long long v) { sig ^= static_cast<std::uint64_t>(v); sig *= 1099511628211ULL; };
+    auto mix_view = [&](const PublicView& v)
+    {
+        mixs(v.life); mixs(v.poison); mixs(static_cast<long long>(v.perms.size()));
+        for (const PubPerm& pp : v.perms) { mixs(pp.perm.card.m_number); mixs(FcAddKey(pp.perm)); }
+    };
+    auto mix_hit = [&](const ForecastHit& h)
+    { mixs(static_cast<long long>(h.kind)); mixs(h.number); mixs(h.amount); mixs(h.link); mixs(h.after_combat ? 1 : 0); };
+    std::function<void(const ForecastTurn&)> mix_turn = [&](const ForecastTurn& ft)
+    {
+        mixs(ft.had_combat ? 1 : 0); mixs(ft.burn); mixs(ft.burn_other); mixs(ft.opp_alt_loss ? 1 : 0);
+        mix_view(ft.combat); mix_view(ft.end);
+        for (const int n : ft.attackers) { mixs(n); }
+        mixs(static_cast<long long>(ft.events.size()));
+        for (const ForecastEvent& e : ft.events)
+        {
+            mixs(e.seq); mixs(e.after_combat ? 1 : 0); mixs(e.card.m_number); mixs(static_cast<long long>(e.card.m_name_hash));
+            mixs(e.mv); mixs(e.x_value); mixs(e.counterable ? 1 : 0); mixs(e.burn); mixs(e.countered);
+            for (const int n : e.produced) { mixs(n); }
+            for (const ForecastHit& h : e.hits) { mix_hit(h); }
+        }
+        for (const ForecastHit& h : ft.hits_other) { mix_hit(h); }
+        mixs(static_cast<long long>(ft.extra.size()));
+        for (const ForecastTurn& x : ft.extra) { mix_turn(x); }
+    };
+    for (const ForecastTurn& ft : turns) { mix_turn(ft); }
+    return sig;
+}
+std::string CfTouched(const std::vector<ForecastTurn>& turns)
+{
+    std::set<int> touched;
+    std::function<void(const ForecastTurn&)> touch = [&](const ForecastTurn& ft)
+    {
+        for (const ForecastEvent& e : ft.events) { for (const ForecastHit& h : e.hits) { touched.insert(h.number); } }
+        for (const ForecastHit& h : ft.hits_other) { touched.insert(h.number); }
+        for (const ForecastTurn& x : ft.extra) { touch(x); }
+    };
+    for (const ForecastTurn& ft : turns) { touch(ft); }
+    std::string out;
+    for (const int n : touched) { out += std::to_string(n) + ","; }
+    return out;
+}
+
+// duel-cfcost: THE COUNTERFACTUAL PREFETCH (DuelCfPrefetch.h; logs/duel/duel-cfcost.md). The pool, its registry, and the
+// two hooks RemovalCounterfactual calls: DryRead (a twin's read: post, never wait) and Claim (the canonical build's
+// source: a prefetched game with an EQUAL `removed`, else the maker as before).
+namespace cfpf
+{
+bool On()
+{
+    static const bool v = EnvOn("MTG_DUEL_CF_PREFETCH", true);   // DEFAULT ON (identity; only where it can run); =0 off
+    return v;
+}
+int Passes()
+{
+    static const int v = std::max(1, EnvInt("MTG_DUEL_CF_PREFETCH_PASSES", 2));   // value-carrying
+    return v;
+}
+namespace
+{
+int CpuCount()
+{
+#ifdef __linux__
+    cpu_set_t cs;
+    CPU_ZERO(&cs);
+    if (sched_getaffinity(0, sizeof(cs), &cs) == 0) { return std::max(1, CPU_COUNT(&cs)); }
+#endif
+    return std::max(1u, std::thread::hardware_concurrency());
+}
+int WorkerCount()
+{
+    static const int v = EnvInt("MTG_DUEL_CF_PREFETCH_THREADS", 0);   // value-carrying; 0 = the CPUs this process may use
+    return v > 0 ? v : CpuCount();
+}
+using Key = std::vector<std::array<int, 3>>;
+struct Job
+{
+    std::shared_ptr<const ForecastRemovalAlt> ra;   // keeps the forecast's maker (and its address) alive
+    Key key;
+    std::vector<ForecastRemoval> removed;   // with each addition's projection (the maker's input)
+    // 0 queued, 1 playing (a worker), 2 played, 3 taken back by a reader (it plays the game itself), 4 failed, 5 dropped
+    int state = 0;
+    bool used = false;   // a canonical build took this game's result
+    std::vector<ForecastTurn> turns;
+    long long units = 0;
+};
+// The registry of every live pool's games (a forecast's maker + key -> its game) and every job's state, under one mutex.
+std::mutex g_mu;
+std::condition_variable g_cv;
+std::map<std::pair<const ForecastRemovalAlt*, Key>, std::shared_ptr<Job>> g_jobs;
+std::atomic<int> g_live{ 0 };   // live pools (0: Claim returns at once, no lock)
+thread_local Pool* t_dry = nullptr;
+thread_local long long t_dry_posted = 0;
+// Process totals (LOG ONLY), printed once at exit.
+struct Totals
+{
+    std::atomic<long long> pools{ 0 }, posted{ 0 }, played{ 0 }, used_done{ 0 }, used_wait{ 0 }, taken{ 0 }, unequal{ 0 },
+        dropped{ 0 }, wasted{ 0 }, failed{ 0 }, cpu_us{ 0 }, wait_us{ 0 }, misses{ 0 };
+    ~Totals()
+    {
+        if (pools.load() == 0) { return; }
+        std::fprintf(stderr, "[cf-prefetch] pools=%lld posted=%lld played=%lld used_played=%lld used_waited=%lld taken_back=%lld "
+                     "unequal=%lld dropped=%lld wasted=%lld failed=%lld canonical_misses=%lld worker_cpu_s=%.1f reader_wait_s=%.1f\n",
+                     pools.load(), posted.load(), played.load(), used_done.load(), used_wait.load(), taken.load(), unequal.load(),
+                     dropped.load(), wasted.load(), failed.load(), misses.load(), cpu_us.load() / 1e6, wait_us.load() / 1e6);
+    }
+};
+Totals& Tot() { static Totals t; return t; }
+// Equal as the maker reads them: every entry's num / dest / pos / at, and each addition's projection as a whole Permanent
+// (its defaulted operator==; the card's mutable definition cache, a lookup memo, is not part of the projection).
+bool SameRemoved(const std::vector<ForecastRemoval>& a, const std::vector<ForecastRemoval>& b)
+{
+    if (a.size() != b.size()) { return false; }
+    for (std::size_t i = 0; i < a.size(); ++i)
+    {
+        const ForecastRemoval& x = a[i];
+        const ForecastRemoval& y = b[i];
+        if (x.num != y.num || x.dest != y.dest || x.pos != y.pos || x.at != y.at) { return false; }
+        if (static_cast<bool>(x.add) != static_cast<bool>(y.add)) { return false; }
+        if (x.add)
+        {
+            Permanent p = *x.add;
+            Permanent q = *y.add;
+            p.card.m_def = nullptr;
+            q.card.m_def = nullptr;
+            if (!(p == q)) { return false; }
+        }
+    }
+    return true;
+}
+}  // namespace
+
+class Pool
+{
+public:
+    Pool(const parworlds::Hooks* h) : m_hooks(h), m_max(WorkerCount())
+    {
+        g_live.fetch_add(1, std::memory_order_acq_rel);
+        Tot().pools.fetch_add(1, std::memory_order_relaxed);
+        m_t0 = std::chrono::steady_clock::now();
+    }
+    ~Pool()
+    {
+        std::vector<std::thread> ws;
+        {
+            std::lock_guard<std::mutex> lk(g_mu);
+            m_quit = true;
+            for (const std::shared_ptr<Job>& j : m_queue) { if (j->state == 0) { j->state = 5; ++m_dropped; } }
+            m_queue.clear();
+            ws.swap(m_workers);
+        }
+        g_cv.notify_all();
+        for (std::thread& t : ws) { t.join(); }
+        long long wasted = 0;
+        {
+            std::lock_guard<std::mutex> lk(g_mu);
+            for (const std::shared_ptr<Job>& j : m_mine)
+            {
+                if (j->state == 2 && !j->used) { ++wasted; }
+                g_jobs.erase({ j->ra.get(), j->key });
+            }
+            m_mine.clear();
+        }
+        g_live.fetch_sub(1, std::memory_order_acq_rel);
+        Totals& t = Tot();
+        t.posted += m_posted; t.played += m_played; t.dropped += m_dropped; t.wasted += wasted; t.failed += m_failed;
+        t.cpu_us += m_cpu_us;
+        if (duelcost::TraceOn())
+        {
+            const long long ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - m_t0).count();
+            std::fprintf(stderr, "[cf-prefetch-vote] posted=%lld played=%lld dropped=%lld wasted=%lld failed=%lld workers=%d "
+                         "worker_cpu_s=%.1f span_s=%.1f\n", m_posted, m_played, m_dropped, wasted, m_failed, m_nworkers,
+                         m_cpu_us / 1e6, ms / 1e3);
+        }
+    }
+    Pool(const Pool&) = delete;
+    Pool& operator=(const Pool&) = delete;
+
+    // Under g_mu: register and queue a game (the caller checked it is not registered).
+    void PostLocked(std::shared_ptr<Job> j)
+    {
+        g_jobs[{ j->ra.get(), j->key }] = j;
+        m_mine.push_back(j);
+        m_queue.push_back(std::move(j));
+        ++m_posted;
+        if (m_nworkers < m_max && static_cast<int>(m_queue.size()) > m_idle)   // more queued than idle workers
+        {
+            ++m_nworkers;
+            m_workers.emplace_back([this] { Loop(); });
+        }
+    }
+
+private:
+    void Loop()
+    {
+        for (;;)
+        {
+            std::shared_ptr<Job> j;
+            {
+                std::unique_lock<std::mutex> lk(g_mu);
+                ++m_idle;
+                g_cv.wait(lk, [&] { return m_quit || !m_queue.empty(); });
+                --m_idle;
+                if (m_quit) { break; }
+                j = std::move(m_queue.front());
+                m_queue.pop_front();
+                if (j->state != 0) { continue; }   // taken back by a reader
+                j->state = 1;
+            }
+            const long long c0 = duelcost::t_acc.cpu_us[duelcost::kAdd].load() + duelcost::t_acc.cpu_us[duelcost::kSet].load();
+            std::vector<ForecastTurn> out;
+            long long units = 0;
+            bool ok = true;
+            try
+            {
+                if (j->ra->make_u) { out = j->ra->make_u(j->removed, &units); }
+                else { out = j->ra->make(j->removed); }
+            }
+            catch (...) { ok = false; }   // a reader then plays it itself (and meets the same failure there)
+            const long long c1 = duelcost::t_acc.cpu_us[duelcost::kAdd].load() + duelcost::t_acc.cpu_us[duelcost::kSet].load();
+            {
+                std::lock_guard<std::mutex> lk(g_mu);
+                if (ok) { j->turns = std::move(out); j->units = units; j->state = 2; ++m_played; }
+                else { j->state = 4; ++m_failed; }
+                m_cpu_us += c1 - c0;
+            }
+            g_cv.notify_all();
+        }
+        if (m_hooks != nullptr && m_hooks->finish != nullptr) { m_hooks->finish(); }   // drain this thread's scratch pool
+    }
+
+    const parworlds::Hooks* m_hooks;
+    const int m_max;
+    std::chrono::steady_clock::time_point m_t0;
+    // Under g_mu:
+    std::deque<std::shared_ptr<Job>> m_queue;
+    std::vector<std::shared_ptr<Job>> m_mine;
+    std::vector<std::thread> m_workers;
+    int m_nworkers = 0, m_idle = 0;
+    bool m_quit = false;
+    long long m_posted = 0, m_played = 0, m_dropped = 0, m_failed = 0, m_cpu_us = 0;
+};
+
+std::shared_ptr<Pool> NewPool(const parworlds::Hooks* hooks) { return std::make_shared<Pool>(hooks); }
+
+DryScope::DryScope(Pool* pool) : m_prev(t_dry), m_posted0(t_dry_posted) { t_dry = pool; }
+DryScope::~DryScope() { t_dry = m_prev; }
+long long DryScope::Posted() const { return t_dry_posted - m_posted0; }
+
+namespace
+{
+// A dry twin's read of set `key`: the prefetched game when it is played; else post it (unless the real search already
+// opened its canonical entry, or it is posted) and read nothing (the caller then reads as if the line removed nothing).
+const std::vector<ForecastTurn>* DryRead(const Forecast& fc, const Key& key, std::vector<ForecastRemoval>&& removed,
+                                         bool canonical)
+{
+    std::lock_guard<std::mutex> lk(g_mu);
+    const auto it = g_jobs.find({ fc.removal.get(), key });
+    if (it != g_jobs.end()) { return it->second->state == 2 ? &it->second->turns : nullptr; }
+    if (canonical) { return nullptr; }
+    auto j = std::make_shared<Job>();
+    j->ra = fc.removal;
+    j->key = key;
+    j->removed = std::move(removed);
+    t_dry->PostLocked(std::move(j));
+    ++t_dry_posted;
+    g_cv.notify_all();
+    return nullptr;
+}
+// The canonical build's source (inside its std::call_once): true and the game's turns / units when a prefetched game of
+// this forecast has this key and an EQUAL `removed` (played, or playing: then wait for it); false otherwise -- also for a
+// queued game, which the reader takes back and plays itself.
+bool Claim(const ForecastRemovalAlt* ra, const Key& key, const std::vector<ForecastRemoval>& removed,
+           std::vector<ForecastTurn>* turns, long long* units)
+{
+    if (g_live.load(std::memory_order_acquire) == 0) { return false; }
+    std::unique_lock<std::mutex> lk(g_mu);
+    const auto it = g_jobs.find({ ra, key });
+    if (it == g_jobs.end()) { Tot().misses.fetch_add(1, std::memory_order_relaxed); return false; }
+    std::shared_ptr<Job> j = it->second;
+    if (!SameRemoved(j->removed, removed)) { Tot().unequal.fetch_add(1, std::memory_order_relaxed); return false; }
+    if (j->state == 0) { j->state = 3; Tot().taken.fetch_add(1, std::memory_order_relaxed); return false; }
+    bool waited = false;
+    if (j->state == 1)
+    {
+        waited = true;
+        const auto w0 = std::chrono::steady_clock::now();
+        g_cv.wait(lk, [&] { return j->state != 1; });
+        Tot().wait_us.fetch_add(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - w0).count(),
+                                std::memory_order_relaxed);
+    }
+    if (j->state != 2) { return false; }   // failed / dropped / taken: play it here
+    *turns = j->turns;   // a copy: a twin may still be reading the prefetched game's turns
+    *units = j->units;
+    j->used = true;
+    (waited ? Tot().used_wait : Tot().used_done).fetch_add(1, std::memory_order_relaxed);
+    return true;
+}
+bool DryOn() { return t_dry != nullptr; }
+}  // namespace
+}  // namespace cfpf
+
 const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const Forecast& fc,
                                                        std::vector<int>* removed_nums, CfRead* read)
 {
@@ -491,6 +812,34 @@ const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const
             if (!FcastAffordAdmits(afford_budget, played_of(key), ra.base_units)) { return nullptr; }
         }
     }
+    // S9FIX CYCGAP: the maker's copy carries each addition's projection (the key holds only its hash).
+    auto fill_adds = [&]()
+    {
+        if (added.empty()) { return; }
+        for (ForecastRemoval& r : removed)
+        {
+            if (r.dest != 8) { continue; }
+            for (std::size_t i = 0; i < added.size(); ++i)
+            {
+                if (added[i].num == r.num && added[i].pos == r.pos)
+                { r.add = std::make_shared<const Permanent>(added_proj[i].perm); break; }
+            }
+        }
+    };
+    // duel-cfcost (DuelCfPrefetch.h): a DRY TWIN's read. It never opens a canonical entry (it only looks one up) and never
+    // waits: the prefetched game when played, else nothing (the line reads as if it had removed nothing).
+    if (cfpf::DryOn())
+    {
+        bool canonical = false;
+        {
+            std::lock_guard<std::mutex> lock(ra.mu);
+            canonical = ra.cache.find(key) != ra.cache.end();
+        }
+        fill_adds();
+        const std::vector<ForecastTurn>* got = cfpf::DryRead(fc, key, std::move(removed), canonical);
+        if (read != nullptr) { read->id = got; read->units = 0; read->add = !added.empty(); }
+        return got;
+    }
     bool played_here = false;   // duel-speed: this read played the game (MTG_FCAST_AFFORD pays on play)
     std::shared_ptr<ForecastRemovalAlt::Entry> entry;
     {
@@ -504,20 +853,12 @@ const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const
     // returns. Built once, outside the map lock (a build plays a forecast game).
     std::call_once(entry->once, [&]
     {
-        // S9FIX CYCGAP: the maker's copy carries each addition's projection (the key holds only its hash).
-        if (!added.empty())
-        {
-            for (ForecastRemoval& r : removed)
-            {
-                if (r.dest != 8) { continue; }
-                for (std::size_t i = 0; i < added.size(); ++i)
-                {
-                    if (added[i].num == r.num && added[i].pos == r.pos)
-                    { r.add = std::make_shared<const Permanent>(added_proj[i].perm); break; }
-                }
-            }
-        }
-        if (ra.make_u) { entry->turns = ra.make_u(removed, &entry->units); }   // FCOST R1: metered
+        fill_adds();
+        // duel-cfcost (DuelCfPrefetch.h): the same game, prefetched by a worker from an EQUAL `removed` (the maker is a pure
+        // function of it), when there is one; otherwise the maker, as before.
+        const bool pf = cfpf::Claim(&ra, key, removed, &entry->turns, &entry->units);
+        if (pf) {}
+        else if (ra.make_u) { entry->turns = ra.make_u(removed, &entry->units); }   // FCOST R1: metered
         else { entry->turns = ra.make(removed); }
         ra.made.fetch_add(1, std::memory_order_relaxed);
         played_here = true;   // duel-speed: MTG_FCAST_AFFORD pays on play
@@ -535,8 +876,25 @@ const std::vector<ForecastTurn>* RemovalCounterfactual(const GameState& s, const
                 k += std::to_string(OwnerNumber(r.num)) + ":" + std::to_string(static_cast<int>(r.dest)) + ":"
                    + std::to_string(r.pos) + ",";
             }
-            std::fprintf(stderr, "[duel-cf] made set=%s line_turn=%d units=%lld\n", k.c_str(), s.turn_number,
-                         entry->units);
+            // duel-cfcost (log only): each addition's projection (name#owner@round, tapped, fade, charge, def kept), the
+            // forecast object, the main forecast's own units, whether the game came from the prefetch, and a FULL signature
+            // of the game's output (every field the lookahead reads: hits, events, boards with every projected field,
+            // burn, attackers, extra turns), so games of one forecast whose output is identical can be counted offline.
+            std::string a;
+            for (const ForecastRemoval& r : removed)
+            {
+                if (r.dest != 8 || !r.add) { continue; }
+                const Permanent& q = *r.add;
+                a += q.card.m_name.str() + "#" + std::to_string(OwnerNumber(r.num)) + "@" + std::to_string(r.at)
+                   + (q.tapped ? "T" : "") + "f" + std::to_string(q.fade_counters) + "c"
+                   + std::to_string(q.charge_counters) + (q.def_absent ? "" : "D") + "|";
+            }
+            std::replace(a.begin(), a.end(), ' ', '_');
+            const std::uint64_t sig = CfOutputSig(entry->turns);
+            const std::string tch = CfTouched(entry->turns);
+            std::fprintf(stderr, "[duel-cf] made set=%s line_turn=%d units=%lld fc=%p base_units=%lld pf=%d dry=0 adds=%s sig=%016llx touched=%s\n",
+                         k.c_str(), s.turn_number, entry->units, static_cast<const void*>(&ra), ra.base_units,
+                         pf ? 1 : 0, a.c_str(), static_cast<unsigned long long>(sig), tch.c_str());
         }
     });
     if (played_here && afford_budget != nullptr) { FcastAffordCharge(afford_budget, entry->units); }   // pay on play
