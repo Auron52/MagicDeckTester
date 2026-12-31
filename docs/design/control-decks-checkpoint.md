@@ -1953,3 +1953,15 @@ OPEN USER QUESTIONS (defaults in force)
   (two identical in-process duels in one process differed). Fix: SearchedPlayScope from the playing engine's depth.
   Consequence: set10 (int13h) games are thread-history-dependent; a repro may not replay byte-identically on int13i.
 - Full unit suite on int13i 240fc0995b running in the lane: build/scratch/int13i_unit2/{test.out,test.rc,DONE}.
+
+### 12-31 USER directive: human-playable speed
+- USER, verbatim: *"One thing that we absolutely need to deal with is those super slow games. The duel running needs to
+  be fast enough for a Human to play against at minimum. That means it cannot take several hours to play 1 game."* and
+  *"So this means we are lacking necessary prunes."*
+- set10 cost panel (2 rounds, budget 20 ms/decision): Cyclone-EE 00 ctl 166 min wall (ADD_CF=0 64, CF_CHARGE=1 28);
+  EE-Stompy 01 ctl 367 (ADD_CF=0 58, CF_CHARGE=1 99, OPP_HOLDBACK=0 109); Stompy-Cyclone 01 6-13 for every arm.
+  Folds sweepgate/zonefold/manacf/kvote/addblind: identical digests, ~no CPU change.
+- Speed agent launched on wip/duel-speed (base wip/ctl-int13i): per-decision CPU vs budget breakdown, the human-play
+  path's settings and wait, a budget-faithful bundle (AFFORD, CF_CHARGE+CPU price, P1 block-search price, P2, P6),
+  panel ctl vs bundle in the lane, a proposed human-play target and the remaining prune gap. Scratch
+  build/scratch/duel-speed/, handoff there.
