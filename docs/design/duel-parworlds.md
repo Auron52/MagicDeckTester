@@ -125,3 +125,152 @@ fixed-allotment variant can run on lanes if its per-search state is set inside t
    speedup of the completeness rounds is not an identity (exclusions grow within a round); any change there is a play
    change for the USER.
 4. Traced batch runs: per-lane fd/search sinks merged in sequential order would let traced runs go parallel (log only).
+
+## Round 2 (2026-12-31 PM): speculative stage 1, the vote's phase wall, the parallel completeness round
+
+USER (2026-12-31, verbatim): *"The duel running needs to be fast enough for a Human to play against at minimum. That
+means it cannot take several hours to play 1 game."* / *"We can have some budget, but I don't think we should do 20 ms for
+1v1. That sounds like we will make it really stupid since 1v1 play is very complex. The main thing is to avoid it being
+notably slower than a human."* / *"It does need to maintain determinism."* K >= 8 (USER 12-30). Changing play or defaults
+is the USER's call: built default OFF, numbers below.
+
+Scratch: `build/scratch/duel-parworlds2/` (run_meas.sh, meas.json = EE vs Stompy seed 01 panelB job 1 shape, b20, turn
+budget 100 ms, K = 8, stop after round 2; panel.json = five panelA repros cut at round 1-2). Every run below: batch
+`--threads 1`, no `--game-trace-dir`, `MTG_PGO=0`, nice 10, on a box at load ~24 of 24 cores (a 10-thread A/B and the
+small-job lane beside it), so walls are noisy (+-20% between identical arms is normal here).
+
+### 1. Speculative stage 1 (identity; `MTG_DUEL_PW_SPEC`, default ON in the parallel-worlds mode, `=0` = off)
+
+**What worlds 1..K-1's stage-1 searches consume of world 0's search: nothing.** Each one runs on `state` blinded by its own
+key (`blindsearch::Key(state, tag0)` mixed with k), at `m_lookahead_depth` (NOT world 0's reached depth `searched_depth`,
+which only world 0's own cells use), with a fresh `DecisionBudget()` (a pure function of `m_budget_ms` and the forecast-turn
+pool, which keeps the vote sequential when armed), on world k's forecast (`nck::InstallSample(k)`, which also clears the
+per-game caches). World 0's line, depth and FIT depth are read only after stage 1 (candidate keys, stage 2).
+
+What world 0's search CAN change is the thread state a lane starts from: the decision scopes (`g_unbudgeted_play`, the
+root filters, P6's overrun base, the FIT floor) and the tier-1 ledger's CARRIED categories (TT, FSL -- the per-game
+categories are reset by the lane's own `ClearPerGameCaches`). Both return to their entry values when world 0's search
+returns (scopes restore; the FSL cache and the per-call TT are RAII), unless a game-persistent table is on
+(`MTG_LEAF_CACHE`, default off). So the lanes are now opened BEFORE world 0's search and post worlds 1..K-1's stage 1 at
+once; after world 0 the vote re-reads that state (`PwCtx::Same`) and the gate. Equal: the speculative results are used.
+Different: the speculation is discarded (`Lanes::Discard`: its log counters and game units are not merged) and stage 1
+runs after world 0 as before. Not under `MTG_FCAST_AFFORD` (its admission reads whether a forecast game was already
+played, so a discarded speculation could move the redone stage 1). The game-work meter base and the instrumentation
+counters a lane starts from are not a play channel (the existing lanes already start them from the capture).
+Exit line: `[parworlds] ... spec_kept=N spec_discarded=M`.
+
+Verified byte-identical (game digest of EE vs Stompy, meas.json):
+
+| arm | digest | spec kept / discarded |
+|---|---|---|
+| sequential (`MTG_DUEL_PAR_WORLDS=1`) | 26af66938b3f61f1 | - |
+| 4 lanes + spec | 26af66938b3f61f1 | 4 / 0 |
+| 8 lanes, spec off | 26af66938b3f61f1 | - |
+| 8 lanes + spec | 26af66938b3f61f1 | 4 / 0 |
+
+and on the five panel repros at 8 lanes + spec (13 votes, 13 kept): every digest equals the sequential panelA reference
+where the cut matches (Stompy__Merfolk__00 r2 dddde8f3005a8fd3, Stompy__Cyclone__01 7e9967099b1b2dcc, MBurn__Stompy__02
+b48f0aece6f43d10, EE__MBurn__02 b59bb4e024e60d9b). Unit test tiny shape (1 vs 3 lanes, a vote with a completeness round):
+see section 4.
+
+### 2. Where EE's decision wall goes now (`[nc-k-wall]`, MTG_DUEL_DCOST=1, log only)
+
+New per-vote line: the wall of each phase on the deciding thread and the add-counterfactual (`fc_add`) forecast CPU read
+on that thread in it: `w0` world 0's own search, `s1` the further wait for worlds 1..K-1's stage 1, `s2` the stage-2
+score, `comp_search` / `comp_score` the completeness rounds' proposal searches / scoring, `post` fidelity + re-scores +
+death rank + pick, `join` the lanes' join (+ the lanes' merged fc_add CPU).
+
+EE T2 (65 cells, 4 rounds), wall s (fc_add CPU s read on the deciding thread):
+
+| phase | sequential | 8 lanes, no spec | 8 lanes + spec |
+|---|---|---|---|
+| w0 (world 0's search) | 67 (60) | 76 (69) | 86 (76) |
+| s1 (stage 1 beyond w0) | 690 (586) | 270 | 191 |
+| s2 | 27 | 14 | 15 |
+| comp_search (4 rounds x 8 searches, serial) | 80 | 71 | 80 |
+| comp_score | 33 | 20 | 23 |
+| total | 896 | 452 | 396 |
+| fc_add CPU, whole decision | 646 | 659 | 669 |
+
+EE T1 (130 cells, 3 rounds): sequential 333 s (w0 30, s1 89, s2 34, comp 70 + 60, post 49) -> 8 lanes + spec 230 s
+(w0 44, s1 5, s2 24, comp 74 + 34, post 49).
+
+**The finding: EE's critical path is now the SLOWEST WORLD'S OWN STAGE-1 SEARCH, and it is fc_add.** In EE T2 the add
+counterfactual games are 646 of 860 s of the decision's CPU (788 games, ~0.85 s each), and the sequential arm read 586 s of
+them inside stage 1: every new set of our permanents a lookahead line adds is a fresh counterfactual forecast game, played
+on first read while the reading search WAITS (lazy, joined on read). One world's search reads its sets one at a time, so
+the slowest world is w0 + s1 = 277 s of the 396 s. The completeness rounds are the second block (~100 s; they read almost
+no new counterfactuals -- 0 s fc_add in the sequential arm's rounds). The same shape is worse on Cyclone vs EE T1 (panel):
+world 0's own search 442-528 s, of which 388-439 s fc_add; the slowest stage-1 world ~1,000-1,200 s; the decision 41-62
+min. The main forecasts are no longer on the path (prefetched; `fc_main` 5 s in the sequential arm, 0 with lanes).
+
+Next identity lever (not built): play a world's add-counterfactuals ahead of their first read. Their keys (the set of our
+permanents a line adds) come from the search itself, so this needs either a speculative enumeration of the likely sets
+per root candidate or a per-forecast cache shared across worlds (each world has its own determinisation, so the games
+differ: no sharing). Anything that plays FEWER or SHORTER counterfactual games is a play change (USER 12-31: never fewer
+or shorter forecasts) -- so the realistic levers are prefetch/parallel play of the sets a search will read, and a faster
+counterfactual game.
+
+### 3. The parallel completeness round (`MTG_NCK_PAR_COMPLETENESS`, DEFAULT OFF -- a play change)
+
+Off (shipped): in a completeness round world k's search excludes every candidate known when it starts, including the
+proposals of worlds 0..k-1 of the same round, so the round is sequential by construction. On: every world excludes only
+the candidates known at the round's START; the K searches run at once (on the lanes when the vote has them, otherwise
+the same searches one after another, so 1 lane and N lanes still play alike); the proposals are merged in world order
+(`add_cand`, proposing line, votes, units -- the same bookkeeping). Two worlds may now propose the same new plan where
+off the later one would have found a different one; the next round finds it. Completeness is kept: a round adds nothing
+only when no world finds a plan outside the candidates, so an unlimited budget still runs rounds until every root plan is
+scored. Under a finite budget it is a RE-PRICING: each round still costs K searches but can admit fewer new candidates,
+and the pool test (`extra >= K budgets`) ends the rounds sooner.
+
+Measured (8 lanes + spec both arms; the same binary):
+
+| game | digest off / on | votes with rounds | candidates off -> on | picks changed | wall s off -> on |
+|---|---|---|---|---|---|
+| EE vs Stompy 01 (r2) | 26af66938b3f61f1 both | 2 | 20 -> 10, 25 -> 16 (rounds 3 -> 2, 4 -> 3) | 0 | 873 -> 693 |
+| Cyclone vs EE 00 (r1) | 3e271879b3081a7d both | 1 | 10 -> 7 | 0 | 4,255 -> 2,793 |
+| Stompy vs Merfolk 00 (r2) | dddde8f3005a8fd3 both | 2 | 12 -> 6, 5 -> 5 | 0 | 1,196 -> 509 |
+| EE vs Midrange Burn 02 (r1) | b59bb4e024e60d9b both | 1 | 15 -> 9 | 0 | 579 -> 224 |
+| Stompy vs Cyclone 01 (r1) | 7e9967099b1b2dcc both | 0 | - | 0 | 176 -> 174 |
+| Midrange Burn vs Stompy 02 (r1) | b48f0aece6f43d10 both | 0 | - | 0 | 356 -> 200 (no rounds: load noise) |
+
+**Play-difference rate: 0 of 6 games, 0 of 17 votes (0 of the 6 votes with a completeness round) changed the played plan.**
+But the vote saw 30-50% fewer candidates in every vote with rounds, so the identical picks on this small sample say the
+extra candidates did not win here, not that they never will. Panel wall 6,565 -> 3,908 s (-40%, partly load noise; the
+vote-level completeness phase on Cyclone vs EE T1: 2,457 -> 1,416 s, Stompy vs Merfolk T2: 797 -> 218 s, EE vs MBurn T1:
+391 -> 109 s).
+
+**USER decision (data in):** adopt `MTG_NCK_PAR_COMPLETENESS` as the default? For: 0/17 votes changed, -40% panel wall,
+deterministic, complete at unlimited budget. Against: at the shipped budget the vote scores 30-50% fewer completeness
+candidates per vote (it is a re-pricing of the rounds, not an identity). Recommendation: adopt for the human route and
+confirm on a wider held-out sample of duel decisions before it becomes the batch default; a variant that keeps more
+candidates is "parallel round, then one sequential top-up search per world that excludes the round's own proposals" (a
+second serial pass, so roughly half the win).
+
+### 4. Unit test (task: seconds by default)
+
+`test/unit/test_duel_parworlds.cpp`: the DEFAULT shape is now TINY -- Enchanted Evening vs Stompy only, K = 3, round 1,
+one forecast turn, ~100 s on a loaded box, seed 4106 (its first EE vote has two proposals, 7 candidates and a completeness round, so the
+speculative stage 1, stage 2 and stage 3 all run), 1 lane vs 3 lanes. `MTG_PW_TEST_SHAPE=light` (both pairings, K = 4,
+1/2/4 lanes, full forecasts, ~20 min) and `MTG_PW_TEST_SHAPE=heavy` / `MTG_PW_TEST_HEAVY=1` (K = 8, 3 rounds, 1/4/8
+lanes) are opt-in. `MTG_NCK_PAR_COMPLETENESS=1` in the environment checks the flag's own 1-vs-N identity.
+`MTG_PW_TEST_SEED_ADD` / `MTG_PW_TEST_ROUNDS` are probing overrides.
+Results (2 lane slots on the loaded box): tiny default PASS, 13 assertions, `votes=2 parallel=2 spec_kept=2`, 102 s
+(the earlier tiny draft at seed 4100 took 18 s but never reached a vote, so it tested nothing parallel); the same with
+`MTG_NCK_PAR_COMPLETENESS=1` PASS, 95 s; the full unit suite PASS (6,341 cases, 4,061,403 assertions, 6,653 s). The
+previous default (the light shape) took 1,111 s.
+
+### 5. Whole game, EE vs Stompy seed 01 (meas.json shape, no trace dir)
+
+| arm | game wall s | CPU s | EE T1 | Stompy T1 | EE T2 | Stompy T2 | digest |
+|---|---|---|---|---|---|---|---|
+| sequential (`=1`, small-job lane) | 1,949 | 1,902 | 333 | 466 | 896 | 252 | 26af66938b3f61f1 |
+| 8 lanes, spec off | 916 | 1,508 | 222 | 182 | 452 | 59 | 26af66938b3f61f1 |
+| 8 lanes + spec (default) | 873 | 1,574 | 230 | 187 | 396 | 58 | 26af66938b3f61f1 |
+| 4 lanes + spec | 797 | 1,490 | 188 | 188 | 350 | 71 | 26af66938b3f61f1 |
+| 8 lanes + spec + par completeness (play change) | 693 | 1,316 | 124 | 177 | 316 | 68 | 26af66938b3f61f1 |
+
+(The earlier round: sequential 1,649 s, 8 lanes 1,131 s, on a differently loaded box.) Lanes + spec: 2.2x on the game;
+4 lanes beat 8 on this loaded box (the lanes compete with 24 other busy threads). Still ~6.5 min for EE's T2 decision and
+~40-60 min for Cyclone vs EE T1: far from "not notably slower than a human". The remaining wall is the counterfactual
+forecast games inside one world's search (section 2), not the vote's structure.

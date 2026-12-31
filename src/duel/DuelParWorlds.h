@@ -69,6 +69,9 @@ struct Stats
 {
     std::atomic<long long> votes{ 0 }, parallel{ 0 };
     std::atomic<long long> cause[7] = {};
+    // The speculative stage 1 (AIEngine.cpp MTG_DUEL_PW_SPEC): kept / discarded after world 0.
+    std::atomic<long long> spec_kept{ 0 }, spec_discarded{ 0 };
+    void NoteSpec(bool kept) { (kept ? spec_kept : spec_discarded).fetch_add(1, std::memory_order_relaxed); }
     static Stats& Get() { static Stats s; return s; }
     void Note(unsigned why)
     {
@@ -80,9 +83,9 @@ struct Stats
     {
         if (votes.load() == 0) { return; }
         std::fprintf(stderr, "[parworlds] votes=%lld parallel=%lld sequential: traces=%lld fcast_pool=%lld work_ceiling=%lld "
-                     "deadline=%lld turn_pool=%lld admission=%lld seq_lever=%lld\n", votes.load(), parallel.load(),
-                     cause[0].load(), cause[1].load(), cause[2].load(), cause[3].load(), cause[4].load(), cause[5].load(),
-                     cause[6].load());
+                     "deadline=%lld turn_pool=%lld admission=%lld seq_lever=%lld spec_kept=%lld spec_discarded=%lld\n", votes.load(),
+                     parallel.load(), cause[0].load(), cause[1].load(), cause[2].load(), cause[3].load(), cause[4].load(),
+                     cause[5].load(), cause[6].load(), spec_kept.load(), spec_discarded.load());
     }
 };
 // The view's share of the plan-cache budget per thread in a batch / test (the human route sets max(8, K) first).
@@ -125,9 +128,11 @@ public:
         }
         m_cv.notify_all();
         for (Lane& l : m_lanes) { if (l.th.joinable()) { l.th.join(); } }
-        // Merge in lane order (deterministic).
-        for (Lane& l : m_lanes) { if (l.delta && m_h.merge != nullptr) { m_h.merge(l.delta.get()); } }
+        // Merge in lane order (deterministic). A discarded set of lanes (speculative work not used) merges nothing.
+        if (!m_discard) { for (Lane& l : m_lanes) { if (l.delta && m_h.merge != nullptr) { m_h.merge(l.delta.get()); } } }
     }
+    // Drop everything the lanes did from the deciding thread's books (call after WaitAll; the destructor then merges nothing).
+    void Discard() { m_discard = true; }
     Lanes(const Lanes&) = delete;
     Lanes& operator=(const Lanes&) = delete;
 
@@ -233,5 +238,6 @@ private:
     std::size_t m_done = 0;
     int m_running = 0;
     bool m_quit = false;
+    bool m_discard = false;
 };
 }  // namespace parworlds
