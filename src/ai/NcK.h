@@ -1442,9 +1442,37 @@ inline bool LandfallModeLiveAt(const TurnSolver::Plan& p, std::size_t a, const G
     }
     return false;
 }
+// A HELD INSTANT THAT EXPIRES IS LOST, NOT SPARE (s11fix-sb item A; MTG_EXPIRING_SPELL_TIE, DEFAULT ON, =0 the old mask).
+// The spell twin of s11fix-burn item 4's expiring LAND. A card staged by Light Up the Stage (or any "until the end of
+// your next turn you may play" exile: Card::m_is_staged) whose window closes at the end of THIS turn
+// (m_staged_expiry <= TurnSeq) goes to exile at cleanup if it is not cast: holding it keeps no option at all. S11__MBurn__
+// Cyclone__01 seq 43/46 (r4, Burn on one Mountain): `{Lightning Bolt face}` and `{<pass>}` read identically on every
+// world, the spare-instant order ranked the Bolt plan second (vote cost bit, then main 2's SWL order), and both staged
+// Bolts expired uncast. Same at S11__Cyclone__MBurn__01 seq 48-49. Read by NAME against the root hand (a plan action's
+// hand index is the enumeration's; the executor and PlayLand/cast-by-name take a staged copy as the hand copy's
+// equal), so a cast of a name the root holds an expiring staged copy of takes no spare bit. ORDER among exact ties only:
+// nothing is removed, a difference on any world still decides. Pure on the plan and root; unit-tested.
+inline bool ExpiringSpellTieOn()
+{
+    static const bool on = EnvOn("MTG_EXPIRING_SPELL_TIE", true);   // DEFAULT ON; =0 off
+    return on;
+}
+// Does `root`'s active player hold a staged (non-land) copy of `name` that expires at the end of this turn?
+inline bool HoldsExpiringStagedSpell(const GameState& root, const InternedName& name)
+{
+    const int me = root.active_player_index;
+    if (me < 0 || static_cast<std::size_t>(me) >= root.players.size()) { return false; }
+    for (const Card& c : root.players[static_cast<std::size_t>(me)].hand)
+    {
+        if (!c.m_is_staged || c.m_staged_expiry > root.TurnSeq() || c.m_name != name) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr ? !d->card.IsLand() : !c.IsLand()) { return true; }
+    }
+    return false;
+}
 // The `instant` mask SpareInstantReducedKeys reads: action a is a hand cast of an INSTANT (its definition's type line)
-// that a later window could replay with the same options (see the now-only rule above). The vote's own reading (AIEngine
-// NC-K cost block), shared so every site counts the same casts.
+// that a later window could replay with the same options (see the now-only rule above, and the expiring-spell rule).
+// The vote's own reading (AIEngine NC-K cost block), shared so every site counts the same casts.
 inline std::vector<char> InstantCastMask(const TurnSolver::Plan& p, const GameState* root = nullptr)
 {
     std::vector<char> inst(p.actions.size(), 0);
@@ -1454,6 +1482,8 @@ inline std::vector<char> InstantCastMask(const TurnSolver::Plan& p, const GameSt
         const CardDefinition* cd = act.kind == Action::Kind::CastFromHand ? ActionCastDef(act) : nullptr;
         inst[a] = (cd != nullptr && cd->card.IsInstant()) ? 1 : 0;
         if (inst[a] != 0 && SpareInstantNowModeOn() && ReadsLandEntryThisTurn(*cd) && LandfallModeLiveAt(p, a, root))
+        { inst[a] = 0; }
+        if (inst[a] != 0 && root != nullptr && ExpiringSpellTieOn() && HoldsExpiringStagedSpell(*root, act.card_name))
         { inst[a] = 0; }
     }
     return inst;
