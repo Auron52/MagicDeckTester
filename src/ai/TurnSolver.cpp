@@ -15275,7 +15275,10 @@ inline bool LazyPayOn()
 { static const bool on = EnvOn("MTG_CASTDOM_LAZY_PAY", true); return heurarm::Flag(heurarm::CASTDOM_LAZY_PAY, on); }
 inline bool IndexOn()
 { static const bool on = EnvOn("MTG_CASTDOM_INDEX", true); return heurarm::Flag(heurarm::CASTDOM_INDEX, on); }
+// MTG_CASTDOM_CHAIN (DEFAULT ON; =0 asks the payer about every dominator, as before). See by_index in CastDominanceFold.
+inline bool ChainOn() { static const bool on = EnvOn("MTG_CASTDOM_CHAIN", true); return on; }
 inline std::atomic<long long> g_recorded{0}, g_asked{0}, g_v_asked{0}, g_v_ask_bad{0}, g_v_folds{0}, g_v_fold_bad{0};
+inline std::atomic<long long> g_v_chain_extra{0};   // plans only the chain rule dropped (their direct dominator reads unpayable)
 inline thread_local long long t_asked = 0;   // payer questions this thread asked for the fold (TurnSolver::CastDomPayAsks)
 struct VerifyPrinter
 {
@@ -15283,8 +15286,8 @@ struct VerifyPrinter
     {
         if (!VerifyOn()) { return; }
         std::fprintf(stderr, "[castdom-verify] recorded=%lld asked=%lld answers_checked=%lld ANSWER_MISMATCH=%lld"
-                     " folds_checked=%lld FOLD_MISMATCH=%lld\n", g_recorded.load(), g_asked.load(), g_v_asked.load(),
-                     g_v_ask_bad.load(), g_v_folds.load(), g_v_fold_bad.load());
+                     " folds_checked=%lld FOLD_MISMATCH=%lld chain_extra=%lld\n", g_recorded.load(), g_asked.load(), g_v_asked.load(),
+                     g_v_ask_bad.load(), g_v_folds.load(), g_v_fold_bad.load(), g_v_chain_extra.load());
     }
 };
 inline VerifyPrinter g_verify_printer;
@@ -135492,12 +135495,22 @@ static void CastDominanceFold(const GameState& state, std::vector<TurnSolver::Pl
         }
         std::vector<std::size_t> by_reach;
         for (std::size_t j = 0; j < n; ++j) { if (!beats[j].empty()) { by_reach.push_back(j); } }
-        std::stable_sort(by_reach.begin(), by_reach.end(),
-                         [&](std::size_t x, std::size_t y) { return beats[x].size() > beats[y].size(); });
+        // THE CHAIN RULE (MTG_CASTDOM_CHAIN). Dominance is transitive: a plan q that a payable plan r already dropped is r less
+        // dominant casts (or less the land), so whatever q beats, r beats too -- r pays for all of it. So q needs no payer
+        // question of its own. The largest plans go first, so a hand that can be cast whole asks once instead of once per
+        // subset. It can drop MORE than the direct rule only where the payer refuses q yet pays for its superset r; each
+        // such plan is still beaten by r (counted by MTG_CASTDOM_VERIFY as chain_extra).
+        const bool chain = castdom::ChainOn();
+        auto bulk = [&](std::size_t x) { return all[x].actions.size() + (all[x].land_to_play.empty() ? 0u : 1u); };
+        std::stable_sort(by_reach.begin(), by_reach.end(), [&](std::size_t x, std::size_t y)
+        {
+            if (chain && bulk(x) != bulk(y)) { return bulk(x) > bulk(y); }
+            return beats[x].size() > beats[y].size();
+        });
         for (const std::size_t j : by_reach)
         {
             if (std::all_of(beats[j].begin(), beats[j].end(), [&](const auto& b) { return drop[b.first] != 0; })
-                || !payable(all[j])) { continue; }
+                || !((chain && drop[j]) || payable(all[j]))) { continue; }
             for (const auto& b : beats[j])
             {
                 if (drop[b.first]) { continue; }
@@ -135514,7 +135527,16 @@ static void CastDominanceFold(const GameState& state, std::vector<TurnSolver::Pl
         std::fill(drop.begin(), drop.end(), static_cast<char>(0));
         if (castdom::IndexOn()) { all_pairs(); } else { by_index(); }
         castdom::g_v_folds.fetch_add(1, std::memory_order_relaxed);
-        if (got != drop) { castdom::g_v_fold_bad.fetch_add(1, std::memory_order_relaxed); }
+        // The chain rule may only add drops; a plan the direct rule drops and the fold kept is a mismatch.
+        bool bad = false;
+        long long extra = 0;
+        for (std::size_t i = 0; i < n; ++i)
+        {
+            if (got[i] == drop[i]) { continue; }
+            if (got[i] && castdom::IndexOn() && castdom::ChainOn()) { ++extra; } else { bad = true; }
+        }
+        if (bad) { castdom::g_v_fold_bad.fetch_add(1, std::memory_order_relaxed); }
+        castdom::g_v_chain_extra.fetch_add(extra, std::memory_order_relaxed);
         drop = got;
     }
     std::size_t w = 0;
@@ -168046,6 +168068,29 @@ static void RecordBoundaryChoice(TurnSolver::Plan& p, const BoundaryChoice& bc)
     if (bc.horn != -2) { p.upkeep_horn_choice = bc.horn; }
     if (bc.ulk != -2) { p.upkeep_legend_keep_choice = static_cast<std::int8_t>(bc.ulk); }
 }
+// THE EDGE BOUND OVER A BOUNDARY FAN (Shrines, 2026-12-31). After the first crossing only a STRICTLY earlier win replaces the
+// fan's pick. Where the provider proves, on the state BEFORE the crossing (the point SimulateToEnd asks it at), that no line
+// wins in time, no later code can be taken: the fan stops instead of replaying the end step and upkeep once per code. An
+// identity on the pick at every budget. MTG_EDGE_BOUND_VERIFY=1 runs the rest of the fan anyway and counts a later pick as
+// UNSOUND. Asked once per incumbent.
+struct FanEdgeStop
+{
+    int  asked = -1;
+    bool proven = false;
+    bool Stop(const GameState& before, int cutoff, int best_wt, int max_turns)
+    {
+        if (best_wt > max_turns + 1 || proven) { return false; }
+        const int need = std::min(cutoff, best_wt - 1);
+        if (need == asked) { return false; }
+        asked = need;
+        if (!EdgeNoWin(before, need, max_turns)) { return false; }
+        if (!EdgeBoundVerifyOn()) { return true; }
+        proven = true;
+        g_edge_checked.fetch_add(1, std::memory_order_relaxed);
+        return false;
+    }
+    void Improved() const { if (proven) { g_edge_unsound.fetch_add(1, std::memory_order_relaxed); } }
+};
 static BoundaryChoice BoundaryChooseByRollout(GameState& copy, int sub_depth, int max_turns, SearchBudget* budget,
                                               int cutoff, bool second_main, TranspositionTable* tt)
 {
@@ -168056,9 +168101,11 @@ static BoundaryChoice BoundaryChooseByRollout(GameState& copy, int sub_depth, in
     best.complete = !fan.UpkeepLive();
     DeadCrossMeter upkeep_meter(budget, fan);
     LiveCrossMeter lcm(budget, fan);   // MTG_FAN_BUDGET
+    FanEdgeStop edge;
     while (fan.Next())
     {
         if (lcm.Stop()) { break; }
+        if (best.complete && !fan.UpkeepLive() && edge.Stop(copy, cutoff, best_wt, max_turns)) { break; }
         GameState ce = copy;
         fan.Stamp(ce);
         int wt = max_turns + 1;
@@ -168083,6 +168130,7 @@ static BoundaryChoice BoundaryChooseByRollout(GameState& copy, int sub_depth, in
         }
         if (wt < best_wt)
         {
+            edge.Improved();
             best_wt = wt;
             best.complete = true;
             best.echo = fan.EchoPin(); best.doth = fan.DothPin(); best.tutor = fan.TutorPin();
@@ -168137,9 +168185,11 @@ static BoundaryChoice BoundaryChooseCrossingLandsByRollout(GameState& copy, int 
     if (!fan.CrossingLandLive() && !fan.EndStepBlinkLive() && !fan.ShrineLive()) { return best; }
     int best_wt = max_turns + 2;
     LiveCrossMeter lcm(budget, fan);   // MTG_FAN_BUDGET
+    FanEdgeStop edge;
     while (fan.Next())
     {
         if (lcm.Stop()) { break; }
+        if (edge.Stop(copy, cutoff, best_wt, max_turns)) { break; }
         GameState ce = copy;
         fan.Stamp(ce);
         int wt = max_turns + 1;
@@ -168153,6 +168203,7 @@ static BoundaryChoice BoundaryChooseCrossingLandsByRollout(GameState& copy, int 
         }
         if (wt < best_wt)
         {
+            edge.Improved();
             best_wt = wt; best.crossing_lands = fan.CrossingLandPin(); best.endstep_blink = fan.EndStepBlinkPin();
             best.shrines = fan.ShrinePin();
         }

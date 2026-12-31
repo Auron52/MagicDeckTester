@@ -8,6 +8,7 @@
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
+#include "ai/TurnSolver.h"
 
 #include <string>
 #include <vector>

@@ -807,7 +807,6 @@ target_link_libraries(mtg-cipher-test PRIVATE mtg-core doctest::doctest)
 
 # Focused Shrines tests: the deck's own files plus the shared files its engine work touches.
 add_executable(mtg-shrines-test EXCLUDE_FROM_ALL
-    test/unit/cantrips_main.cpp
     test/unit/test_shrines.cpp test/unit/test_shrines_rest.cpp test/unit/test_panglacial_ramp.cpp
     test/unit/test_mana_payment.cpp test/unit/test_pirates_provider.cpp test/unit/test_donate_control.cpp
     test/unit/test_land_search.cpp test/unit/test_black_drain_removal.cpp test/unit/test_shadowborn_int3.cpp
