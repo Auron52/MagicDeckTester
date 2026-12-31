@@ -1208,6 +1208,103 @@ int ReturnUnlinked(GameState& s)
     return n;
 }
 
+// S10FIX-RULES item 1: the net life change a slice of events accounts for (ReplayLife's `covered`).
+static int CoveredBy(const std::vector<DuelLifeEv>& ev, std::size_t b, std::size_t e)
+{
+    int c = 0;
+    for (std::size_t i = b; i < e; ++i)
+    {
+        if (ev[i].kind == DuelLifeEv::Damage) { c -= ev[i].amount; }
+        else if (ev[i].kind == DuelLifeEv::Gain) { c += ev[i].amount; }
+    }
+    return c;
+}
+
+std::vector<DuelLifeEv> RealLifeEvents(const std::vector<DuelLifeEv>& rec)
+{
+    std::vector<DuelLifeEv> out;
+    for (const DuelLifeEv& e : rec)
+    { if (e.kind != DuelLifeEv::BfSnap && e.kind != DuelLifeEv::BfNum) { out.push_back(e); } }
+    return out;
+}
+
+int LifeEventsBeforeLeave(const std::vector<DuelLifeEv>& rec, int num)
+{
+    int real = 0;
+    bool have_snap = false, present = true;
+    for (std::size_t i = 0; i < rec.size(); ++i)
+    {
+        const DuelLifeEv& e = rec[i];
+        if (e.kind == DuelLifeEv::BfSnap)
+        {
+            have_snap = true;
+            present = false;
+            const std::size_t n = static_cast<std::size_t>(std::max(0, e.amount));
+            for (std::size_t k = 1; k <= n && i + k < rec.size(); ++k)
+            { if (rec[i + k].kind == DuelLifeEv::BfNum && rec[i + k].amount == num) { present = true; } }
+            continue;
+        }
+        if (e.kind == DuelLifeEv::BfNum) { continue; }
+        if (have_snap && !present) { return real; }   // this event happened after `num` had left
+        ++real;
+    }
+    return real;
+}
+
+void OrderLeavesBeforeLife(std::vector<Msg>& out, int life_at, const std::vector<LeaveSpan>& leaves,
+                           const std::vector<DuelLifeEv>& rec)
+{
+    if (life_at < 0 || static_cast<std::size_t>(life_at) >= out.size()) { return; }
+    const Msg life = out[static_cast<std::size_t>(life_at)];
+    if (life.kind != MsgKind::Life || life.life_ev.empty()) { return; }
+    const int n = static_cast<int>(life.life_ev.size());
+    std::vector<std::pair<int, std::size_t>> early;   // (real events before the leave, index into `leaves`)
+    for (std::size_t k = 0; k < leaves.size(); ++k)
+    {
+        if (leaves[k].begin >= leaves[k].end) { continue; }
+        const int g = LifeEventsBeforeLeave(rec, leaves[k].num);
+        if (g < n) { early.emplace_back(g, k); }
+    }
+    if (early.empty()) { return; }   // every removal came after the last event: the old layout is the real order
+    std::stable_sort(early.begin(), early.end(),
+                     [](const auto& a, const auto& b) { return a.first < b.first; });
+    std::vector<char> moved(out.size(), 0);
+    moved[static_cast<std::size_t>(life_at)] = 1;
+    for (const auto& [g, k] : early) { for (std::size_t i = leaves[k].begin; i < leaves[k].end; ++i) { moved[i] = 1; } }
+    std::vector<Msg> res;
+    res.reserve(out.size() + early.size());
+    int at = 0, covered = 0;
+    auto fragment = [&](int b, int e)
+    {
+        Msg f = life;
+        f.life_ev.assign(life.life_ev.begin() + b, life.life_ev.begin() + e);
+        f.src_life = b == 0 ? life.src_life : kNoSenderLife;   // the first fragment syncs; the rest continue
+        return f;
+    };
+    for (std::size_t q = 0; q < early.size(); )
+    {
+        const int g = early[q].first;
+        if (g > at)
+        {
+            Msg f = fragment(at, g);
+            f.amount = CoveredBy(life.life_ev, static_cast<std::size_t>(at), static_cast<std::size_t>(g));
+            covered += f.amount;
+            res.push_back(std::move(f));
+            at = g;
+        }
+        for (; q < early.size() && early[q].first == g; ++q)
+        {
+            const LeaveSpan& sp = leaves[early[q].second];
+            for (std::size_t i = sp.begin; i < sp.end; ++i) { res.push_back(out[i]); }
+        }
+    }
+    Msg last = fragment(at, n);
+    last.amount = life.amount - covered;   // the raw remainder rides on the last fragment, as before
+    res.push_back(std::move(last));
+    for (std::size_t i = 0; i < out.size(); ++i) { if (!moved[i]) { res.push_back(std::move(out[i])); } }
+    out = std::move(res);
+}
+
 bool HasLifeEvents(const std::vector<Msg>& msgs)
 {
     return std::any_of(msgs.begin(), msgs.end(),
@@ -1227,13 +1324,14 @@ namespace
 void PushLife(std::vector<Msg>& out, const GameState& s, int base)
 {
     const int delta = s.players[1].life - base;
-    if (s.duel_life.empty())
+    std::vector<DuelLifeEv> ev = RealLifeEvents(s.duel_life);   // S10FIX-RULES item 1: order markers never cross
+    if (ev.empty())
     {
         if (delta != 0) { out.push_back(Msg{ MsgKind::Life, 0, delta, "" }); }
         return;
     }
     Msg m{ MsgKind::Life, 0, delta, "" };
-    m.life_ev = s.duel_life;
+    m.life_ev = std::move(ev);
     m.src_life = s.players[0].life;
     out.push_back(std::move(m));
 }
@@ -1320,6 +1418,8 @@ std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vecto
         return out;
     }
     PushLife(out, s, g.life);   // WP7: with the recorded events, when any
+    const int life_at = !out.empty() && out.back().kind == MsgKind::Life ? static_cast<int>(out.size()) - 1 : -1;
+    std::vector<LeaveSpan> leaves;   // S10FIX-RULES item 1: each projection's removal messages (OrderLeavesBeforeLife)
     if (opp.poison_counters > g.poison)
     { out.push_back(Msg{ MsgKind::Poison, 0, opp.poison_counters - g.poison, "" }); }
     // E8: the projected library cards that left it (a notional draw into its hand is not carried: the owner draws for
@@ -1491,7 +1591,9 @@ std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vecto
             }
             continue;
         }
+        const std::size_t span0 = out.size();
         where(num);
+        leaves.push_back(LeaveSpan{ num, span0, out.size() });
     }
     // Gorgons (Sisters of Stone Death): a projection card "exiled with" our Sisters at the projection that left our exile
     // onto OUR battlefield (the {2}{B} return): the owner lends it from ITS exile (it exiled its real card when the exile
@@ -1587,6 +1689,7 @@ std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vecto
             out.push_back(std::move(m));
         }
     }
+    OrderLeavesBeforeLife(out, life_at, leaves, s.duel_life);   // S10FIX-RULES item 1: the real order
     return out;
 }
 
@@ -1742,6 +1845,21 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
     const bool life_ev = HasLifeEvents(msgs);
     const bool record = life_ev || reply != nullptr;
     std::optional<DuelLifeScope> rec;
+    // S10FIX-RULES item 1: with no driver life, the sender's life is synced ONCE, from the batch's first Life message
+    // with events, before anything replays -- a removal the Diff now sends ahead of it (its real order) must not have
+    // its replay's effect on the sender overwritten by a later sync. That message then replays without re-syncing;
+    // a fragment continuing it (src_life == kNoSenderLife) never syncs.
+    const Msg* presynced = nullptr;
+    if (sender_life == kNoSenderLife)
+    {
+        for (const Msg& m : msgs)
+        {
+            if (m.kind != MsgKind::Life || m.life_ev.empty() || m.src_life == kNoSenderLife) { continue; }
+            sender.life = m.src_life;
+            presynced = &m;
+            break;
+        }
+    }
     int reply_base = sender.life;
     if (record) { s.duel_life.clear(); rec.emplace(s); }
     // W3-MODAL (C8): our own permanents the other side controls since our last turn are lent before any message is
@@ -1867,7 +1985,7 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
             else
             {
                 bool did = false;
-                const bool sync = sender_life == kNoSenderLife;
+                const bool sync = sender_life == kNoSenderLife && m.src_life != kNoSenderLife && &m != presynced;
                 name = ReplayLife(s, m, did, sync);
                 if (sync) { reply_base = m.src_life; }
                 applied = did ? 1 : 0;   // a no-op replay reports "(no effect)" and leaves Apply's result false

@@ -223,9 +223,10 @@ TEST_CASE("Replay log B4: an ability's noncombat damage to the other side is ONE
             DealPermanentAbilityDamage(s, 0, *d, 2, /*target=*/0, /*ask_human=*/false);
         }
         CHECK(s.players[1].life == 18);
-        REQUIRE(s.duel_life.size() == 1);
-        CHECK(s.duel_life[0].kind == DuelLifeEv::Damage);
-        CHECK(s.duel_life[0].amount == 2);
+        const std::vector<DuelLifeEv> ev_s = duel::RealLifeEvents(s.duel_life);   // S10FIX-RULES: order markers stripped
+        REQUIRE(ev_s.size() == 1);
+        CHECK(ev_s[0].kind == DuelLifeEv::Damage);
+        CHECK(ev_s[0].amount == 2);
         CHECK(s.noncombat_damage_received_this_turn[1] == 2);
     }
 }

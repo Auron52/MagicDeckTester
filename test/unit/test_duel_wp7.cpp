@@ -105,8 +105,9 @@ TEST_CASE("Duel WP7 (R2-25): EE taps 5 lands under PD's Manabarbs with Tamanoa +
         dmgev::FlushDamageEvents(ee);
         CHECK(ee.players[0].life == 15);   // five Manabarbs events: the damage is dealt in EE's own state
         CHECK(ee.players[1].life == 20);   // PD's Tamanoa is a def-absent projection here: nothing gained in EE's state
-        REQUIRE(ee.duel_life.size() == 5);
-        for (const DuelLifeEv& e : ee.duel_life) { CHECK(e.kind == DuelLifeEv::SourceDealt); CHECK(e.amount == 1); }
+        const std::vector<DuelLifeEv> ev_ee = duel::RealLifeEvents(ee.duel_life);   // S10FIX-RULES: order markers stripped
+        REQUIRE(ev_ee.size() == 5);
+        for (const DuelLifeEv& e : ev_ee) { CHECK(e.kind == DuelLifeEv::SourceDealt); CHECK(e.amount == 1); }
         m = duel::Diff(ee, g, duel::Channel::Full);
     }
     const duel::Msg* life = LifeMsg(m);
@@ -252,9 +253,10 @@ TEST_CASE("Duel WP7 (R2-6): a Scourge of Valkas ping is a damage event to the ot
         Real(drg, "Scourge of Valkas", 60);
         FireEtbWatchers(drg, 0, Find(drg, 60), false);
         CHECK(drg.players[1].life == 19);
-        REQUIRE(drg.duel_life.size() == 1);
-        CHECK(drg.duel_life[0].kind == DuelLifeEv::Damage);
-        CHECK((drg.duel_life[0].flags & DuelLifeEv::kCombat) == 0);
+        const std::vector<DuelLifeEv> ev_drg = duel::RealLifeEvents(drg.duel_life);   // S10FIX-RULES: order markers stripped
+        REQUIRE(ev_drg.size() == 1);
+        CHECK(ev_drg[0].kind == DuelLifeEv::Damage);
+        CHECK((ev_drg[0].flags & DuelLifeEv::kCombat) == 0);
         m = duel::Diff(drg, g, duel::Channel::Full);
     }
     duel::Apply(ee, m);
@@ -304,9 +306,10 @@ TEST_CASE("Duel WP7: a cross-side Soul Warden's gain is applied ONCE in the owne
         CreateToken(ee, 0, 3, 3, { "Beast" });   // EE's creature enters: the projected Warden (definition kept) gains 1
         // The projected Faithmender is vanilla in EE's state: the gain is NOT doubled there.
         CHECK(ee.players[1].life == 21);
-        REQUIRE(ee.duel_life.size() == 1);
-        CHECK(ee.duel_life[0].kind == DuelLifeEv::Gain);
-        CHECK(ee.duel_life[0].amount == 1);
+        const std::vector<DuelLifeEv> ev_ee = duel::RealLifeEvents(ee.duel_life);   // S10FIX-RULES: order markers stripped
+        REQUIRE(ev_ee.size() == 1);
+        CHECK(ev_ee[0].kind == DuelLifeEv::Gain);
+        CHECK(ev_ee[0].amount == 1);
         m = duel::Diff(ee, g, duel::Channel::Full);
     }
     const duel::Msg* life = LifeMsg(m);
@@ -405,4 +408,113 @@ TEST_CASE("Duel WP7b: an event-free batch whose replay leaves the sender's life 
     // An empty batch is still a no-op even with the sync.
     CHECK_FALSE(duel::Apply(drg, {}, nullptr, &reply, 8));
     CHECK(reply.empty());
+}
+
+// S10FIX-RULES item 1 (S10__Merfolk__Stompy__01 seq 61-66): the channel sends a side's removals and life events in the
+// order they HAPPENED. Apex Altisaur's fight made Merfolk's Phantasmal Image-Elderscale sacrifice itself in main 1, then
+// 57 combat damage came in; the Life message used to be replayed FIRST, so the floor (gone by then) held Merfolk at 7.
+namespace
+{
+// In the active side's real state: the owner's projection `num` leaves as a sacrifice (as SacrificePermanentAt notes it).
+void SacProjection(GameState& s, int num)
+{
+    const int i = Find(s, num);
+    REQUIRE(i >= 0);
+    s.NoteDuelLeave(num, GameState::DuelLeave::Sacrifice);
+    s.players[1].graveyard.push_back(s.battlefield[static_cast<std::size_t>(i)].card);
+    s.battlefield.erase(s.battlefield.begin() + i);
+}
+void HitOwner(GameState& s, int n)
+{
+    s.players[1].life -= n;
+    s.MarkPlayerDealtDamage(1, n, /*combat=*/true);
+}
+int IndexOf(const std::vector<duel::Msg>& m, duel::MsgKind k)
+{
+    for (int i = 0; i < static_cast<int>(m.size()); ++i) { if (m[static_cast<std::size_t>(i)].kind == k) { return i; } }
+    return -1;
+}
+}  // namespace
+
+TEST_CASE("S10FIX-RULES 1: an Elderscale sacrificed BEFORE the damage does not floor it (removal crosses first)")
+{
+    LoadCards();
+    GameState sto = Fresh();
+    sto.players[0].life = 18;
+    Real(sto, "Elderscale Wurm", 40);
+    GameState ee = Fresh();
+    const duel::Given g = duel::Project(ee, duel::Snapshot(sto));
+    std::vector<duel::Msg> m;
+    {
+        duel::DuelLifeScope rec(ee);
+        SacProjection(ee, duel::kProjBase + 40);   // main 1: the fight's target trigger
+        HitOwner(ee, 57);                          // combat
+        m = duel::Diff(ee, g, duel::Channel::Full);
+    }
+    const int sac = IndexOf(m, duel::MsgKind::Sacrifice), life = IndexOf(m, duel::MsgKind::Life);
+    REQUIRE(sac >= 0);
+    REQUIRE(life >= 0);
+    CHECK(sac < life);
+    REQUIRE(m[static_cast<std::size_t>(life)].life_ev.size() == 1);   // the order markers never cross
+    CHECK(m[static_cast<std::size_t>(life)].amount == -57);
+    duel::Apply(sto, m);
+    CHECK(Find(sto, 40) < 0);
+    CHECK(sto.players[0].life == 18 - 57);   // dead: no floor was on the battlefield when the damage was dealt
+}
+
+TEST_CASE("S10FIX-RULES 1: an Elderscale removed AFTER the damage still floored it (the old layout is kept)")
+{
+    LoadCards();
+    GameState sto = Fresh();
+    sto.players[0].life = 18;
+    Real(sto, "Elderscale Wurm", 40);
+    GameState ee = Fresh();
+    const duel::Given g = duel::Project(ee, duel::Snapshot(sto));
+    std::vector<duel::Msg> m;
+    {
+        duel::DuelLifeScope rec(ee);
+        HitOwner(ee, 57);
+        SacProjection(ee, duel::kProjBase + 40);   // main 2
+        m = duel::Diff(ee, g, duel::Channel::Full);
+    }
+    CHECK(IndexOf(m, duel::MsgKind::Life) < IndexOf(m, duel::MsgKind::Sacrifice));
+    duel::Apply(sto, m);
+    CHECK(Find(sto, 40) < 0);
+    CHECK(sto.players[0].life == 7);
+}
+
+TEST_CASE("S10FIX-RULES 1: a removal BETWEEN two damages splits the Life message around it")
+{
+    LoadCards();
+    GameState sto = Fresh();
+    sto.players[0].life = 12;
+    Real(sto, "Elderscale Wurm", 40);
+    GameState ee = Fresh();
+    ee.players[0].life = 15;
+    const duel::Given g = duel::Project(ee, duel::Snapshot(sto));
+    std::vector<duel::Msg> m;
+    {
+        duel::DuelLifeScope rec(ee);
+        HitOwner(ee, 4);                           // 12 -> 8 (the floor is there; not reached)
+        SacProjection(ee, duel::kProjBase + 40);
+        HitOwner(ee, 4);                           // 8 -> 4 with no floor (the old replay floored it at 7)
+        // The recorded vector carries the markers; the real events are just the two damages.
+        CHECK(duel::RealLifeEvents(ee.duel_life).size() == 2);
+        CHECK(duel::LifeEventsBeforeLeave(ee.duel_life, duel::kProjBase + 40) == 1);
+        m = duel::Diff(ee, g, duel::Channel::Full);
+    }
+    REQUIRE(m.size() >= 3);
+    CHECK(m[0].kind == duel::MsgKind::Life);
+    CHECK(m[0].life_ev.size() == 1);
+    CHECK(m[0].amount == -4);
+    CHECK(m[0].src_life == 15);
+    CHECK(m[1].kind == duel::MsgKind::Sacrifice);
+    CHECK(m[2].kind == duel::MsgKind::Life);
+    CHECK(m[2].life_ev.size() == 1);
+    CHECK(m[2].amount == -4);
+    CHECK(m[2].src_life == duel::kNoSenderLife);   // a continuation: never re-syncs the sender
+    duel::Apply(sto, m);
+    CHECK(Find(sto, 40) < 0);
+    CHECK(sto.players[0].life == 4);
+    CHECK(sto.players[1].life == 15);   // synced once, from the first fragment
 }
