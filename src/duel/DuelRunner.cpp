@@ -1,6 +1,7 @@
 // The duel driver. See DuelRunner.h and docs/design/duel-s1-plan.md.
 #include "NcKeepCond.h"
 #include "DuelRunner.h"
+#include "DuelSpeed.h"   // duel-speed: [duel-dcost] forecast-game booking
 #include "DuelWire.h"
 #include "DuelProc.h"
 #include "../ai/AIEngine.h"

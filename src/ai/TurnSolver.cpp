@@ -9,6 +9,7 @@
 #include "../core/MemBudget.h"
 #include "../core/RouteTape.h"
 #include "TurnSolver.h"
+#include "../duel/DuelSpeed.h"   // duel-speed P6: duelspeed::OverrunBase (the overrun ceiling's base)
 #include "DuelDefenderModel.h"   // duel review set 1 WP-A: the defender's public Wave in the rollout combat
 #include "Blocking.h"            // ctrlblock::AttackerAnswerModelScope (the attacker's own answer to blocks, duel)
 #include "EscStats.h"               // per-thread escalation taken/discarded tallies (diagnostic)
@@ -144512,7 +144513,7 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
             if (!unl && budget != nullptr)
             {
                 cap_abs = u0 + std::max(1LL, static_cast<long long>(kn.llf * rem0));
-                const long long ceil_abs = s_overrun_prop ? SearchBudget::SatAdd(u0, SearchBudget::SatMulD(kOverrunBudgetMult, budget->OverrunBase()))
+                const long long ceil_abs = s_overrun_prop ? SearchBudget::SatAdd(u0, SearchBudget::SatMulD(kOverrunBudgetMult, duelspeed::OverrunBase(*budget)))
                                                           : u0 + std::max(static_cast<long long>(kOverrunBeta * static_cast<double>(budget->Limit())), kOverrunFloor);
                 cap_abs = std::min(cap_abs, ceil_abs);
                 if (ol_saved > 0) { cap_abs = std::min(cap_abs, ol_saved); }
@@ -144558,7 +144559,7 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
                 const long long leaf0 = p16::t_leaf_units;
                 // The heuristic ladder's OVERRUN guard for its pass 1, armed exactly as the ladder below arms it.
                 if (s_overrun_prop)
-                { budget->SetOverrunLimit(SearchBudget::SatAdd(r0, SearchBudget::SatMulD(kOverrunBudgetMult, budget->OverrunBase()))); }
+                { budget->SetOverrunLimit(SearchBudget::SatAdd(r0, SearchBudget::SatMulD(kOverrunBudgetMult, duelspeed::OverrunBase(*budget)))); }
                 else
                 { budget->SetOverrunLimit(r0 + std::max(static_cast<long long>(kOverrunBeta * static_cast<double>(budget->Limit())), kOverrunFloor)); }
                 SearchLine p1 = FSLineWin(state, 1, max_turns, root_cut, second_main, tt, &line_cache, budget);
@@ -144603,7 +144604,7 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
                 const long long r0 = budget->Used();
                 const long long leaf0 = p16::t_leaf_units;
                 if (s_overrun_prop)
-                { budget->SetOverrunLimit(SearchBudget::SatAdd(r0, SearchBudget::SatMulD(kOverrunBudgetMult, budget->OverrunBase()))); }
+                { budget->SetOverrunLimit(SearchBudget::SatAdd(r0, SearchBudget::SatMulD(kOverrunBudgetMult, duelspeed::OverrunBase(*budget)))); }
                 else
                 { budget->SetOverrunLimit(r0 + std::max(static_cast<long long>(kOverrunBeta * static_cast<double>(budget->Limit())), kOverrunFloor)); }
                 SearchLine p2 = FSLineWin(state, 2, max_turns, root_cut, second_main, tt, &line_cache, budget);
@@ -144652,7 +144653,7 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
                 const long long r0 = budget->Used();
                 const long long leaf0 = p16::t_leaf_units;
                 if (s_overrun_prop)
-                { budget->SetOverrunLimit(SearchBudget::SatAdd(r0, SearchBudget::SatMulD(kOverrunBudgetMult, budget->OverrunBase()))); }
+                { budget->SetOverrunLimit(SearchBudget::SatAdd(r0, SearchBudget::SatMulD(kOverrunBudgetMult, duelspeed::OverrunBase(*budget)))); }
                 else
                 { budget->SetOverrunLimit(r0 + std::max(static_cast<long long>(kOverrunBeta * static_cast<double>(budget->Limit())), kOverrunFloor)); }
                 SearchLine p3 = FSLineWin(state, 3, max_turns, root_cut, second_main, tt, &line_cache, budget);
@@ -144773,7 +144774,7 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
             if (tight_abs > 0) { smp.tb = pb; smp.tlim = tight_abs; }
             // Every leafless pass also carries the ladder's own OVERRUN ceiling (a pass past it is pathological).
             const bool guard = !unl && !kn.verify && pb != nullptr;
-            const long long ceil_abs = guard ? (s_overrun_prop ? SearchBudget::SatAdd(u0, SearchBudget::SatMulD(kOverrunBudgetMult, pb->OverrunBase()))
+            const long long ceil_abs = guard ? (s_overrun_prop ? SearchBudget::SatAdd(u0, SearchBudget::SatMulD(kOverrunBudgetMult, duelspeed::OverrunBase(*pb)))
                                                                : u0 + std::max(static_cast<long long>(kOverrunBeta * static_cast<double>(pb->Limit())), kOverrunFloor)) : 0;
             const long long ol_saved = guard ? pb->OverrunLimit() : 0;
             if (guard)
@@ -145162,7 +145163,7 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
             // LLONG_MAX when unlimited and the saturating multiply pins the ceiling there.
             budget->SetOverrunLimit(SearchBudget::SatAdd(
                 used_before,
-                SearchBudget::SatMulD(kOverrunBudgetMult, budget->OverrunBase())));
+                SearchBudget::SatMulD(kOverrunBudgetMult, duelspeed::OverrunBase(*budget))));
         }
         else if (budget != nullptr && !budget->Unlimited())
         {
@@ -149509,7 +149510,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         if (gate && sub_depth > 0 && LaPassCeilingOn())
         {
             long long lim = SearchBudget::SatAdd(
-                used_before, SearchBudget::SatMulD(kOverrunBudgetMult, budget->OverrunBase()));
+                used_before, SearchBudget::SatMulD(kOverrunBudgetMult, duelspeed::OverrunBase(*budget)));
             pass_ceiling.prev = budget->OverrunLimit();
             if (pass_ceiling.prev > 0 && pass_ceiling.prev < lim) { lim = pass_ceiling.prev; }
             pass_ceiling.b = budget;
