@@ -20,6 +20,8 @@
 #include "Combat.h"
 #include "EngineFlags.h"
 #include "NcK.h"
+#include "ChooserFold.h"   // duel-speed7: the outcome chooser's identity fold
+#include "BoardIdentity.h" // boardid::BoardsEqual (the same fold)
 #include "UpkeepAuraHost.h"
 #include "LifeTwin.h"   // the life-twin tie (logs/duel/s8fix-life.md)
 #include "RootTrace.h"   // the duel replay's decision labels (log only)
@@ -2248,6 +2250,11 @@ int AIEngine::BlindChooseOutcome(const GameState& state, int n, const std::funct
     duelspeed::BindCtxScope _obind(state.active_player_index, state.turn_number,
                                    heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-", "outcome_k");
     // One option on one sample: its win turn (> max_turns = none), its graded tie-break, whether it kills us.
+    // duel-speed7 (MTG_DUEL_OUTCOME_DUP_FOLD; see THE IDENTITY FOLD below): sample 0's post-apply state of each option that
+    // kept its own searches, and each option's twin (-1 = none).
+    static const bool s_dup_fold = EnvOn("MTG_DUEL_OUTCOME_DUP_FOLD", true);
+    std::vector<std::optional<GameState>> applied0(static_cast<std::size_t>(n));
+    std::vector<int> dup_of(static_cast<std::size_t>(n), -1);
     auto eval_k = [&](int i, int k, long long& tb, bool& dead) -> int
     {
         blindsearch::ResolutionIsolation _iso;   // the real resolution's in-flight queues stay out of the trial
@@ -2255,6 +2262,18 @@ int AIEngine::BlindChooseOutcome(const GameState& state, int n, const std::funct
         {
             RevealLogPause _rlp;
             apply(i, c);
+        }
+        if (k == 0 && s_dup_fold && n > 1)
+        {
+            const std::vector<int> f = chooserfold::FirstEqualEarlier(i + 1, [&](int a, int b)
+            {
+                if (a != i) { return false; }   // only option i is new here; earlier options are already classified
+                return applied0[static_cast<std::size_t>(b)].has_value()
+                    && boardid::BoardsEqual(c, *applied0[static_cast<std::size_t>(b)]);
+            });
+            dup_of[static_cast<std::size_t>(i)] = f[static_cast<std::size_t>(i)];
+            if (dup_of[static_cast<std::size_t>(i)] >= 0) { return -1; }   // a twin: the caller copies its row
+            applied0[static_cast<std::size_t>(i)].emplace(c);
         }
         tb = std::numeric_limits<long long>::min();
         dead = false;
@@ -2271,6 +2290,18 @@ int AIEngine::BlindChooseOutcome(const GameState& state, int n, const std::funct
         }
         return OpponentHasLost(c) ? c.turn_number : BlindValueFrom(c, pre != 0, tb);
     };
+    // duel-speed7: THE IDENTITY FOLD (MTG_DUEL_OUTCOME_DUP_FOLD, DEFAULT ON, =0 = every option searched; a SOUND fold). Two
+    // options whose `apply` leaves the COMPLETE same state (boardid::BoardsEqual: GameState's defaulted memberwise ==)
+    // reach the same search input on every sample -- the blind copy is keyed by `key_of(k)` (the pre-choice state's key,
+    // common to all options), the sample view and `after` read only the state -- so they have the same value everywhere,
+    // and the order below ties them to the lower index. The later one is valued by copying its twin's row instead of
+    // re-searching it (n x K -> distinct x K searches); the twin test runs inside sample 0's loop, right after the option's
+    // own `apply` (so every apply and search runs in the current order); when every option folds into option 0, samples
+    // 1..K-1 are skipped (the pick is option 0 whatever they hold; the caches end cleared exactly as the loop leaves them,
+    // by InstallSample(0)). The candidate generators already fold same-NAME looks (TopDispositionCandidates,
+    // EtbDigCandidates, Jaya's `distinct`); this catches what reaches the chooser identical anyway (a clamped pin, a pile
+    // or put option that changes nothing). Byte-identical except where the twin's re-search, run on caches its first
+    // search warmed, would have returned a different value under a finite budget.
     int best_i = -1, best_v = 0;
     long long best_tb = 0;
     std::string trace;
@@ -2281,12 +2312,26 @@ int AIEngine::BlindChooseOutcome(const GameState& state, int n, const std::funct
     {
         long long tb = 0;
         bool dead = false;
-        const int v = eval_k(i, 0, tb, dead);
+        int v = eval_k(i, 0, tb, dead);
+        const int twin = dup_of[static_cast<std::size_t>(i)];
+        if (twin >= 0) { v = vals[static_cast<std::size_t>(twin)][0]; tb = tb0[static_cast<std::size_t>(twin)]; }   // the twin's row
         vals[static_cast<std::size_t>(i)][0] = v;
-        surv[static_cast<std::size_t>(i)][0] = dead ? 0 : nck::SurvivalTurn(tb, m_max_turns);
+        surv[static_cast<std::size_t>(i)][0] = twin >= 0 ? surv[static_cast<std::size_t>(twin)][0]
+                                             : dead ? 0 : nck::SurvivalTurn(tb, m_max_turns);
         tb0[static_cast<std::size_t>(i)] = tb;
         if (blindsearch::TraceOn()) { trace += (i ? "," : "") + std::to_string(v); }
         if (best_i < 0 || v < best_v || (v == best_v && tb < best_tb)) { best_i = i; best_v = v; best_tb = tb; }
+    }
+    if (K > 1 && s_dup_fold && n > 1 && chooserfold::Distinct(dup_of) == 1)
+    {
+        // MTG_DUEL_OUTCOME_DUP_FOLD: every option is option 0's twin -- the pick is option 0 whatever the other samples hold.
+        nck::InstallSample(0);   // as the sample loop leaves it (its last act clears the per-game caches)
+        if (blindsearch::TraceOn())
+        {
+            std::fprintf(stderr, "[blind-outcome] seed=%llu T%d %s n=%d K=%d pick=0 (every option folds into option 0)\n",
+                         static_cast<unsigned long long>(state.game_seed), state.turn_number, site, n, K);
+        }
+        return 0;
     }
     if (K > 1)
     {
@@ -2297,6 +2342,14 @@ int AIEngine::BlindChooseOutcome(const GameState& state, int n, const std::funct
             {
                 long long tb = 0;
                 bool dead = false;
+                const int twin = dup_of[static_cast<std::size_t>(i)];
+                if (twin >= 0)   // MTG_DUEL_OUTCOME_DUP_FOLD: the twin's value on this sample (same search input)
+                {
+                    vals[static_cast<std::size_t>(i)][static_cast<std::size_t>(k)] = vals[static_cast<std::size_t>(twin)][static_cast<std::size_t>(k)];
+                    surv[static_cast<std::size_t>(i)][static_cast<std::size_t>(k)] = surv[static_cast<std::size_t>(twin)][static_cast<std::size_t>(k)];
+                    if (blindsearch::TraceOn()) { trace += (i ? "," : ";") + std::to_string(vals[static_cast<std::size_t>(i)][static_cast<std::size_t>(k)]); }
+                    continue;
+                }
                 const int v = eval_k(i, k, tb, dead);
                 vals[static_cast<std::size_t>(i)][static_cast<std::size_t>(k)] = v;
                 surv[static_cast<std::size_t>(i)][static_cast<std::size_t>(k)] = dead ? 0 : nck::SurvivalTurn(tb, m_max_turns);
@@ -2491,6 +2544,33 @@ int AIEngine::BlindChooseDrawSpell(const GameState& state, const StackEntry& ent
         count = static_cast<int>(reorder.size());
         g_reorder_draw_after = saved_da;
         if (count <= 1) { return -1; }
+        // duel-speed7: THE BUCKET VERDICT IN PLACE OF THE n x K SEARCH (MTG_DUEL_CHOOSER_BUCKETS, DEFAULT OFF: a LOSSY
+        // one-option provider prune, adopted only on its A/B and the USER's word -- USER 2026-12-31: "Prunes can definitely
+        // remove lines if the data shows them to be safe and I agree with the ruling"). On a duel side's real turn (the
+        // K-sample pick below would run: nck::t_k > 1) a keep-vs-shuffle fan of two is valued by 2 x K full searches
+        // (speed6: Cyclone__EE__00 T1's Ponder = 16 roots, ~200 s priced). When the deck's discard-bucket verdict on the
+        // looked-at cards is CLEAR (DecisionProvider::PonderHintVerdict: KEEP when they hold what the deck needs now,
+        // SHUFFLE when every card is bottom-bucket; USER 2026-12-31: "pulling in heuristic hints on this as needed based on
+        // our discard heuristic needs ... Unlike clairvoyant lookahead sometimes the heuristics will be smarter"), that
+        // option is played without the searches. No verdict (the middle buckets): the searched pick, unchanged. Never at
+        // K = 1 (goldfish, forecast threads), never in human play (a human chooses there, not this chooser).
+        static const bool s_buckets = EnvOn("MTG_DUEL_CHOOSER_BUCKETS");   // DEFAULT OFF (lossy; A/B + the USER's call)
+        static const bool s_chooser_k_pre = EnvOn("MTG_DUEL_CHOOSER_K", true);
+        if (s_buckets && s_chooser_k_pre && nck::t_k > 1 && count == 2 && reorder.size() == 2
+            && reorder[0].shuffle != reorder[1].shuffle && !HumanPlayActive())
+        {
+            const int shuf = reorder[0].shuffle ? 0 : 1;
+            const int verdict = ResolveProvider(state).PonderHintVerdict(state, entry.controller_index, looked);
+            if (verdict == 0 || verdict == 1)
+            {
+                const int pick = verdict == 1 ? 1 - shuf : shuf;
+                std::fprintf(stderr, "[chooser-prune] seed=%llu T%d %s count=2 K=%d verdict=%s pick=%d searches_skipped=%d job=%s\n",
+                             static_cast<unsigned long long>(state.game_seed), state.turn_number, def.card.m_name.c_str(),
+                             std::min(nck::t_k, 16), verdict == 1 ? "keep" : "shuffle", pick, 2 * std::min(nck::t_k, 16),
+                             heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-");
+                return pick;
+            }
+        }
     }
     // The value of candidate r: resolve the spell on a copy with r pinned (the real draw / look -- the player
     // sees it before he chooses), then a blind search from the state it leaves.
@@ -2576,13 +2656,19 @@ int AIEngine::BlindChooseDrawSpell(const GameState& state, const StackEntry& ent
             duelspeed::BindCtxScope _obind(state.active_player_index, state.turn_number,
                                            heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-", "drawspell_k");
             std::vector<std::vector<int>> vals;
+            // duel-speed7 (MTG_DUEL_CHOOSER_STOP, DEFAULT ON, =0 = every sample of the last candidate): a SOUND stop -- the
+            // last candidate's remaining samples are skipped once it has won robustly whatever they hold
+            // (nck::LastCandidateDecided). The pick is unchanged, and so is everything after the chooser: every search
+            // here runs between two InstallSample calls (each clears the per-game caches), so a skipped search leaves no
+            // trace, and the outcome pool's shares are fixed at its start.
+            static const bool s_chooser_stop = EnvOn("MTG_DUEL_CHOOSER_STOP", true);
             int pick = nck::PickOverSamples(count, K, state.turn_number, m_max_turns, [&](int r, int k)
             {
                 nck::InstallSample(k);
                 const int v = eval_k(r, k, nullptr);
                 nck::InstallSample(0);
                 return v;
-            }, best_v, &vals);
+            }, best_v, &vals, s_chooser_stop);
             // THE PONDER HINT (s10fix-cyc2 item 2; MTG_DUEL_PONDER_HINT, heurarm DUEL_PONDER_HINT, DEFAULT OFF until its
             // A/B and the USER's call). USER 2026-12-31: "I would recommend pulling in heuristic hints on this as needed
             // based on our discard heuristic needs to help address one bad future cases. Unlike clairvoyant lookahead
@@ -5726,8 +5812,11 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     {
                         w0_bind.emplace(state.active_player_index, state.turn_number,
                                         heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-", "vote_w0");
-                        vpool.Phase(2LL * nck_k_pre);   // fixed mode: worlds 0..K-1, then about K cells, one cap for all
-                        w0_scope.emplace(vpool, 2LL * nck_k_pre);
+                        // fixed mode: worlds 0..K-1, then about K cells, one cap for all. duel-speed7: world 0 counts as
+                        // MTG_NCK_VOTE_POOL_W0_SHARES searches (default 1: 2K exactly as before) and is capped at that many shares.
+                        const long long w0w = duelspeed::VotePoolW0Shares();
+                        vpool.Phase(2LL * nck_k_pre - 1 + w0w);
+                        w0_scope.emplace(vpool, 2LL * nck_k_pre - 1 + w0w, w0w);
                     }
                     TurnSolver::SearchLine line = TurnSolver::FullSearchLineHybrid(
                         blindsearch::View(state, _bsv, is_pre_combat_main ? 0x46531ull : 0x46532ull),
@@ -6339,7 +6428,15 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     && extra + 2LL * static_cast<long long>(K) * cell_est > pool) { break; }
                                 // MTG_NCK_VOTE_POOL (DEFAULT OFF): a round (K searches, then about K cells per plan it finds)
                                 // starts only while the vote's pool can pay 2K decision budgets. Unarmed: always.
-                                if (!vpool.CanPay(2LL * K)) { ++duelcost::t_vote_declined; break; }
+                                if (!vpool.CanPay(2LL * K))
+                                {
+                                    ++duelcost::t_vote_declined;
+                                    // duel-speed7: a declined round is the pool binding too -- say so (LOG ONLY; a prune
+                                    // candidate like every [budget-bind]): cap = the pool, spent = what it had spent.
+                                    duelspeed::BudgetBindLine(duelspeed::t_bind_side, duelspeed::t_bind_turn, "vote_declined_round",
+                                                              duelspeed::t_bind_job, vpool.total, vpool.spent);
+                                    break;
+                                }
                                 vpool.Phase(2LL * K);   // MTG_NCK_VOTE_POOL_FIXED: the round's K searches + about K cells
                                 const std::size_t before = cand.size();
                                 std::map<std::string, int> comp_votes;   // completeness proposals per new key (the admission order)
@@ -6610,7 +6707,15 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     for (const nck::Cell& rc : cells)
                                     {
                                         if (rc_admit >= 0 ? rc_admit-- <= 0 : !vpool.CanPay(1))
-                                        { ++duelcost::t_vote_declined; rc_stop = true; break; }
+                                        {
+                                            ++duelcost::t_vote_declined;
+                                            // duel-speed7: a declined re-score cell is the pool binding (LOG ONLY).
+                                            duelspeed::BudgetBindLine(duelspeed::t_bind_side, duelspeed::t_bind_turn,
+                                                                      "vote_declined_rescore", duelspeed::t_bind_job,
+                                                                      vpool.total, vpool.spent);
+                                            rc_stop = true;
+                                            break;
+                                        }
                                         const long long rc_this = rc_left--;
                                         const std::size_t kk = static_cast<std::size_t>(rc.k);
                                         const int old = values[rc.c][kk];

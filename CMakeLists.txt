@@ -481,6 +481,7 @@ add_executable(mtg-test
     test/unit/test_duel_rootkey.cpp
     test/unit/test_duel_winprob.cpp
     test/unit/test_duel_nckeep.cpp
+    test/unit/test_duel_speed7.cpp
     test/unit/test_duel_terastodon.cpp
     test/unit/test_duel_s7fix_tera.cpp
     test/unit/test_duel_s8fix_wwh.cpp

@@ -730,6 +730,12 @@ bool duelspeed::VotePoolW0On()
     static const bool env = EnvOn("MTG_NCK_VOTE_POOL_W0");
     return env;
 }
+int duelspeed::VotePoolW0Shares()
+{
+    // value-carrying (duel-speed7): world 0's weight in the first phase, in per-search shares (default 1 = as before)
+    static const int v = std::max(1, EnvInt("MTG_NCK_VOTE_POOL_W0_SHARES", 1));
+    return v;
+}
 bool duelspeed::OutcomePoolOn()
 {
     static const bool env = EnvOn("MTG_DUEL_OUTCOME_POOL");   // DEFAULT OFF (a re-price: A/B + the USER's call)

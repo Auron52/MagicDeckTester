@@ -178,6 +178,12 @@ bool VotePoolFixedOn();   // MTG_NCK_VOTE_POOL_FIXED (DEFAULT OFF): fixed per-ph
 // priced ceiling capped at the search's share: it rolls back to its deepest completed pass), inert at an unlimited budget
 // (the pool is never armed there), deterministic (fixed mode: the phase's cap is set before world 0 runs).
 bool VotePoolW0On();
+// duel-speed7: MTG_NCK_VOTE_POOL_W0_SHARES (value-carrying, default 1 = world 0 is ONE search of the first phase, as before):
+// world 0 counts as W searches of the first phase (the phase is planned as 2K - 1 + W searches) and its cap is W of the
+// phase's per-search shares. Sizing (logs/duel/duel-speed7.md): world 0 is the side's full search (p95 ~55 s priced in
+// speed5/6) against a 4.5 s share at MULT 4K; a permissive W0 needs several shares, not one. Fixed mode keeps its
+// determinism (the phase cap is set before world 0 runs). Inert unless MTG_NCK_VOTE_POOL_W0 is on.
+int VotePoolW0Shares();
 // duel-speed6: THE K-SAMPLE CHOOSERS' POOL (MTG_DUEL_OUTCOME_POOL, DEFAULT OFF until its A/B and the USER's call; a RE-PRICE).
 // WHY (MTG_DUEL_PRTRACE on panel R's worst decision, Cyclone__EE__00 T1 pre=1, 2026-12-31): the decision's 460 s priced was
 // world 0 at exactly its 225 s ceiling, the vote's 7 searches (33.7 s), and SIXTEEN more decision roots of 225 s ceiling each
@@ -339,14 +345,15 @@ struct VoteSearchScope
 {
     VotePool* pool = nullptr;
     long long prev_end = 0, p0 = 0, cap = 0, c0 = 0;
-    VoteSearchScope(VotePool& p, long long left)
+    // `weight` (duel-speed7, MTG_NCK_VOTE_POOL_W0_SHARES): this search's cap is `weight` shares (1 = one share, as before).
+    VoteSearchScope(VotePool& p, long long left, long long weight = 1)
     {
         if (!p.Armed()) { return; }
         pool = &p;
         prev_end = t_vote_pr_end;
         p0 = PricedNow();
         if (duelcost::PrTraceOn()) { c0 = duelcost::ThreadCpuUs(); }   // LOG ONLY
-        cap = p.Share(left);
+        cap = weight > 1 ? SearchBudget::SatMulD(static_cast<double>(weight), p.Share(left)) : p.Share(left);
         const long long end = SearchBudget::SatAdd(p0, cap);
         t_vote_pr_end = (prev_end > 0 && prev_end < end) ? prev_end : end;
     }

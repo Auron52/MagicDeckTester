@@ -856,12 +856,43 @@ inline bool CannotBeat(const Agg& lead, const std::vector<int>& vals, const std:
 // not). The sound bound (CannotBeat, MTG_NCK_BOUND's argument) stops a candidate's remaining samples once even a win on
 // the current turn on each of them cannot beat the leader -- it never changes the pick. `vals` (optional) receives every
 // scored value (-1 = not scored: bounded). K = 1 is the single-sample rule exactly (minimum win turn, ties to the first).
+// duel-speed7 (MTG_DUEL_CHOOSER_STOP, DEFAULT ON: a SOUND early stop, the pick never changes). THE LAST CANDIDATE ALREADY
+// WON, ROBUSTLY. `v` / `known`: the last candidate's values so far; `lead_v`: the fully scored leader's. Each unscored sample
+// is filled with the last candidate's WORST case (no win, max_turns + 1). True when that worst case is strictly better than
+// the leader on (1) samples won and (2) summed win turn, AND stays strictly better with any single sample left out of both
+// (common random numbers). (1)(2) are sample-wise monotone, so the real values -- at least as good on every sample -- are
+// better too, on all K and on every K - 1 subset: the pick is the last candidate whatever its unscored samples hold, and no
+// one-sample reading (s10fix-cyc2's nck::RestsOnOneSample, the Ponder hint) could call the preference fragile either. Pure.
+inline bool LastCandidateDecided(const std::vector<int>& v, const std::vector<char>& known, const std::vector<int>& lead_v,
+                                 int max_turns)
+{
+    if (v.size() != lead_v.size() || v.size() < 2 || known.size() != v.size()) { return false; }
+    std::vector<int> worst(v.size(), max_turns + 1);
+    for (std::size_t k = 0; k < v.size(); ++k)
+    {
+        if (lead_v[k] < 0) { return false; }
+        if (known[k] != 0) { if (v[k] < 0) { return false; } worst[k] = v[k]; }
+    }
+    if (!BetterOnWinTurns(Aggregate(worst, max_turns), Aggregate(lead_v, max_turns))) { return false; }
+    std::vector<int> wk, lk;
+    for (std::size_t j = 0; j < v.size(); ++j)
+    {
+        wk.clear();
+        lk.clear();
+        for (std::size_t i = 0; i < v.size(); ++i) { if (i != j) { wk.push_back(worst[i]); lk.push_back(lead_v[i]); } }
+        if (!BetterOnWinTurns(Aggregate(wk, max_turns), Aggregate(lk, max_turns))) { return false; }
+    }
+    return true;
+}
+// `stop_last` (MTG_DUEL_CHOOSER_STOP; the caller reads the flag, false = the old loop exactly): the LAST candidate's
+// remaining samples are skipped once LastCandidateDecided holds (it is the pick). Its unscored entries stay -1 in `vals`.
 template <class F>
 inline int PickOverSamples(int count, int K, int now, int max_turns, F&& value, int v00 = -1,
-                           std::vector<std::vector<int>>* vals = nullptr)
+                           std::vector<std::vector<int>>* vals = nullptr, bool stop_last = false)
 {
     int lead_c = -1;
     Agg lead;
+    std::vector<int> lead_v;
     if (vals != nullptr) { vals->assign(static_cast<std::size_t>(std::max(0, count)), std::vector<int>(static_cast<std::size_t>(std::max(1, K)), -1)); }
     for (int r = 0; r < count; ++r)
     {
@@ -875,10 +906,12 @@ inline int PickOverSamples(int count, int K, int now, int max_turns, F&& value, 
             known[static_cast<std::size_t>(k)] = 1;
             if (vals != nullptr) { (*vals)[static_cast<std::size_t>(r)][static_cast<std::size_t>(k)] = x; }
             if (lead_c >= 0 && k + 1 < K && CannotBeat(lead, v, known, now, max_turns)) { cut = true; break; }
+            if (stop_last && lead_c >= 0 && r + 1 == count && k + 1 < K && LastCandidateDecided(v, known, lead_v, max_turns))
+            { return r; }
         }
         if (cut) { continue; }
         const Agg a = Aggregate(v, max_turns);
-        if (lead_c < 0 || Better(a, lead)) { lead = a; lead_c = r; }
+        if (lead_c < 0 || Better(a, lead)) { lead = a; lead_c = r; lead_v = v; }
     }
     return lead_c;
 }
