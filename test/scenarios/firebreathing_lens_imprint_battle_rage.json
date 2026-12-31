@@ -1,0 +1,55 @@
+{
+  "comment": "The imprint choice is part of a plan's identity. Turn 5, four Mountains plus the drop, a ready Skyship Stalker, 2HG at 30: Lens (imprint a tapped Mountain) + Temur Battle Rage + two pumps deal 10, and turn 6 deals 22. Before 2026-12-31 the plan dedup merged 'imprint' into 'decline', so Lens entered as a blank and the win came on turn 7 at any budget. Reduced from firebreathing2hg_regression_d5_s2002 game 30.",
+  "deck": "decks/Firebreathing/Firebreathing.cod",
+  "turn": 5,
+  "on_the_play": false,
+  "active_life": 30,
+  "opponent_life": 30,
+  "opponent_heads": 2,
+  "resume_at": "main1",
+  "lands_played_this_turn": 0,
+  "battlefield": [
+    {
+      "name": "Snow-Covered Mountain",
+      "controller": 0,
+      "tapped": false
+    },
+    {
+      "name": "Snow-Covered Mountain",
+      "controller": 0,
+      "tapped": false
+    },
+    {
+      "name": "Snow-Covered Mountain",
+      "controller": 0,
+      "tapped": false
+    },
+    {
+      "name": "Snow-Covered Mountain",
+      "controller": 0,
+      "tapped": false
+    },
+    {
+      "name": "Skyship Stalker",
+      "controller": 0,
+      "sick": false
+    }
+  ],
+  "hand": [
+    "Extraplanar Lens",
+    "Temur Battle Rage",
+    "Snow-Covered Mountain",
+    "Snow-Covered Mountain"
+  ],
+  "library_top": [
+    "Temur Battle Rage",
+    "Snow-Covered Mountain"
+  ],
+  "library_filler": "Snow-Covered Mountain",
+  "library_size": 30,
+  "depth": 3,
+  "budget_ms": 0,
+  "max_turns": 8,
+  "expect_win_turn": 6,
+  "profile": "decks/Firebreathing/Firebreathing.profile.json"
+}

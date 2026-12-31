@@ -107048,6 +107048,7 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (d && d->params.etb_blink_permanent) { w.Put("#F"); w.Int(act.chosen_x); }
                 if (d && CastCarriesEtbChoice(*d)) { w.Put("#EC"); w.Int(act.chosen_x); }
                 if (d && d->params.anvil_imprint_nonland) { w.Put("#AV"); w.Int(act.chosen_x); }   // Semblance Anvil's imprinted card (0 = decline)
+                if (d && (d->params.lens_imprint_land || d->params.scepter_imprint_instant)) { w.Put("#IM"); w.Int(act.chosen_x); }   // Lens / Scepter imprint (0 = decline)
                 if (d && d->params.etb_treasurify_each_player) { w.Put("#L"); w.Int(act.chosen_x); }
                 if (d && d->params.etb_each_player_sacrifice_creature) { w.Put("#FB"); w.Int(act.chosen_x); }
                 if (act.devour_count >= 0) { w.Put("#D"); w.Int(act.devour_count); }
@@ -114653,6 +114654,13 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                         // pushed first), so an Anvil was NEVER imprinted in autonomous play at any budget and the
                         // deck's combo was unfindable. Gated on the param: no other deck's signature moves.
                         if (cd && cd->params.anvil_imprint_nonland) { k += "#AV"; k += std::to_string(act.chosen_x); }
+                        // EXTRAPLANAR LENS / ISOCHRON SCEPTER: the Anvil defect again (2026-12-31). CollectActions fans the
+                        // decline plus one variant per imprintable land state / instant; without this key they collapsed
+                        // onto the first-ranked one. With no provider bonus that is the decline, so Firebreathing cast
+                        // Lens as a blank and the imprint line was unfindable at any budget
+                        // (scenario firebreathing_lens_imprint_battle_rage). Gated on the params.
+                        if (cd && (cd->params.lens_imprint_land || cd->params.scepter_imprint_instant))
+                        { k += "#IM"; k += std::to_string(act.chosen_x); }
                         // Kitesail Larcenist: distinct Treasure targets (and "none", and the
                         // human-only choose-on-resolution variant) are DISTINCT plans; gated.
                         if (cd && cd->params.etb_treasurify_each_player) { k += "#L"; k += std::to_string(act.chosen_x); }
