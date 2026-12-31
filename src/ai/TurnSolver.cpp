@@ -3791,6 +3791,10 @@ static std::string PlanDesc(const TurnSolver::Plan& p)
     };
     list_kind(Action::Kind::ActivateVial,       "vial");
     list_kind(Action::Kind::CastFromHand,       "spells");
+    // A suspend (Rift Bolt "Suspend 1--{R}") is a plan action too: without it a suspend-only plan printed as an empty
+    // description, which the duel replay renders "(no cast)" beside the idle pass's "<pass>" (s10fix-nowin item 2b: the
+    // set8 main-2 rows read as "the pass T4, (no cast) T5" with no sign that the second was the suspend). Log only.
+    list_kind(Action::Kind::Suspend,            "suspend");
     list_kind(Action::Kind::CastFromGraveyard,  "retrace");
     list_kind(Action::Kind::DiscardToLandsEdge, "le");
     if (p.empty()) os << "<pass>";
@@ -149583,6 +149587,15 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         // a rollout, so the playout policy is unchanged. ORDER among exact ties only: every candidate is still scored.
         const bool spare_swl = _root_state_scope.old == nullptr && g_rollout_nest == 0 && state.duel_hex_search
                             && nck::SpareInstantSwlOn();
+        // THE COMMITTED-FUTURE-DAMAGE ORDER (NcK.h FutureDamageTieOn / CommittedFutureDamage; MTG_NCK_FUTURE_DMG_TIE, heurarm
+        // NCK_FUTURE_DMG_TIE, DEFAULT ON; s10fix-nowin item 2c; USER 2026-12-31: "if there is anything considering the damage
+        // we should be considering it for next turn"): after the spare-instant order, before plan.value, the candidate whose
+        // root plan SUSPENDS more fixed burn (damage that arrives at our next upkeep for free) ranks first. A suspend is
+        // valued 0, so on an exact tie the suspend and the hold were ordered by enumeration alone (R14__EE__MBurn__01 seq 42:
+        // `<pass>` and the suspend `(no cast)` both win T5; the pass was listed first). Same scope as spare_swl: the
+        // OUTERMOST solve of a duel side (never a rollout). ORDER among exact ties only: every candidate is still scored.
+        const bool fut_dmg_swl = _root_state_scope.old == nullptr && g_rollout_nest == 0 && state.duel_hex_search
+                              && nck::FutureDamageTieOn();
         // Q3: the own-life DANGER term (DecisionProvider::OwnLifeDangerLeaf; MTG_DUEL_LIFE_LEAF, default off): on an equal
         // win turn, a line whose life spent this turn costs more than `life_leaf_thr` win probability more than the best's
         // (against this opponent's life-danger curve) ranks below it, above the graded leaf. Off: never read.
@@ -151270,6 +151283,9 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             // THE SPARE-INSTANT ORDER against the pass's best (spare_swl): < 0 = this candidate is the best's plan with
             // instant casts removed, > 0 = the best is this one's plan with them removed. Lazy, once; pass_best does not
             // change between here and this candidate's ranking below.
+            // THE COMMITTED-FUTURE-DAMAGE ORDER (fut_dmg_swl, above): this candidate's and the best's suspended burn.
+            const int cand_fdmg = fut_dmg_swl ? nck::CommittedFutureDamage(plan) : 0;
+            auto best_fdmg = [&]() -> int { return (fut_dmg_swl && pass_has_best) ? nck::CommittedFutureDamage(pass_best) : 0; };
             int spare_order_memo = 2;   // 2 = not computed yet
             auto spare_order = [&]() -> int
             {
@@ -151332,6 +151348,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 && !(life_leaf && own_lcost < pass_best_lcost - life_leaf_thr)   // Q3: ...or on its life's danger
                 && !(DroppedLosesTieOn() && pass_best_drops && !root_drops)       // ...or on making its casts
                 && !(spare_swl && spare_order() < 0)                              // ...or as the best minus spare instants
+                && !(fut_dmg_swl && cand_fdmg > best_fdmg())                      // ...or on its committed future damage
                 && (pass_best_inf >= 0 || !state.inf_life_possible || !leafeval::InfWinTie()))
             {
                 if (pass_best_win <= copy.turn_number)
@@ -151476,6 +151493,8 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             else if (DroppedLosesTieOn() && root_drops != pass_best_drops) { better = !root_drops; }
             // THE SPARE-INSTANT ORDER (spare_swl, above): the plan without the extra instant casts ranks first.
             else if (spare_swl && spare_order() != 0) { better = spare_order() < 0; }
+            // THE COMMITTED-FUTURE-DAMAGE ORDER (fut_dmg_swl, above): more suspended burn ranks first.
+            else if (fut_dmg_swl && cand_fdmg != best_fdmg()) { better = cand_fdmg > best_fdmg(); }
             else { better = plan.value > pass_best.value; }
             // MTG_LIFE_TWIN_TRACE (print only): the two life-twin records this equal-win-turn comparison read.
             if (twin_tie && pass_has_best && win_turn == pass_best_win && lifetwin::TraceOn())

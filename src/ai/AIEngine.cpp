@@ -6243,7 +6243,12 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             // the candidate order.
                             std::vector<int> tie;
                             std::vector<int> cost;
-                            if ((s_nck_land_tie || s_nck_drop_tie || s_nck_waste_tie || s_nck_neg_tie || !twin_rc.empty()) && agg_idx.size() > 1)
+                            // ...and after the cost key, the root plan's COMMITTED FUTURE DAMAGE (nck::CommittedFutureDamage: a
+                            // suspended burn spell; s10fix-nowin item 2c, MTG_NCK_FUTURE_DMG_TIE, DEFAULT ON). ORDER only.
+                            std::vector<int> dmg;
+                            const bool fut_dmg_tie = nck::FutureDamageTieOn();
+                            if ((s_nck_land_tie || s_nck_drop_tie || s_nck_waste_tie || s_nck_neg_tie || fut_dmg_tie || !twin_rc.empty())
+                                && agg_idx.size() > 1)
                             {
                                 static const bool s_develop_rule = !EnvOn("MTG_NO_DEVELOP_TIEBREAK");
                                 const GameState& tv = views[0];   // the blind view: a provider never reads our real library
@@ -6267,6 +6272,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                         ++other;
                                     }
                                     tie.push_back(land);
+                                    dmg.push_back(fut_dmg_tie ? nck::CommittedFutureDamage(tp) : 0);
                                     cost.push_back(nck::CostTieKey(0, tl.root_drops > 0,
                                                                    nck::WastedLife(tl.root_life_lost, tl.root_casts, other),
                                                                    s_nck_drop_tie, s_nck_waste_tie,
@@ -6388,10 +6394,14 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     }
                                 }
                             }
-                            const int best = nck::Pick(agg_vals, m_max_turns, {}, tie, surv, cost);
-                            // landtie: the land / cost keys changed the pick; drtie: the death turn did.
-                            landtie = ((!tie.empty() || !cost.empty()) && best != nck::Pick(agg_vals, m_max_turns, {}, {}, surv)) ? 1 : 0;
-                            drtie = (!surv.empty() && best != nck::Pick(agg_vals, m_max_turns, {}, tie, {}, cost)) ? 1 : 0;
+                            // MTG_NCK_NOWIN_SURVIVAL (s10fix-nowin item 1, DEFAULT ON): the DR key compares the count of no-win samples
+                            // alive after the opponent's forecast turn first (nck::Agg::alive), then the summed death turn.
+                            const int sv_now = nck::NowinSurvivalOn() ? state.turn_number : -1;
+                            const int best = nck::Pick(agg_vals, m_max_turns, {}, tie, surv, cost, dmg, sv_now);
+                            // landtie: the land / cost / committed-damage keys changed the pick; drtie: the death turn did.
+                            landtie = ((!tie.empty() || !cost.empty() || !dmg.empty())
+                                       && best != nck::Pick(agg_vals, m_max_turns, {}, {}, surv, {}, {}, sv_now)) ? 1 : 0;
+                            drtie = (!surv.empty() && best != nck::Pick(agg_vals, m_max_turns, {}, tie, {}, cost, dmg)) ? 1 : 0;
                             if (best >= 0)
                             {
                                 picked = static_cast<int>(agg_idx[static_cast<std::size_t>(best)]);
@@ -6708,8 +6718,19 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     // sample by its survival (the death-rank order). Every sample-0 candidate stays scored on every sample.
                     static const bool s_m2k_env = EnvOn("MTG_NCK_MAIN2");
                     const bool wp_main2 = !is_pre_combat_main && heurarm::Flag(heurarm::NCK_MAIN2, s_m2k_env);
+                    // THE NO-WIN SURVIVAL ORDER (NcK.h NowinSurvivalOn / SvPick; MTG_NCK_NOWIN_SURVIVAL, DEFAULT ON; s10fix-nowin
+                    // item 1; USER 2026-12-31: "Even if none find the win the longer you can survive the better chance you have
+                    // of turning things around."). Main 1 reaches this fallback on a duel side only when NO world's own
+                    // full-line search found a win (every NC-K proposal "<none>"), and it used to decide on sample 0 alone,
+                    // where a tied death turn fell to plan.value (S10__Merfolk__EE__01 seq 62: Presence + Grove's draw over an
+                    // Opalescence blocker at 3 life). Under the lever the plateau loop below runs on every joint sample and
+                    // SvPick ranks by samples won, then samples alive after the forecast turn, then the mean survival turn,
+                    // then sample 0's own order. Main 2 keeps its own route (MTG_NCK_MAIN2). Under MTG_DUEL_WINPROB the win-
+                    // probability pick (WpPick) is unchanged.
+                    const bool wp_obj = heurarm::Flag(heurarm::DUEL_WINPROB, s_wp_env);
+                    const bool nowin_surv = is_pre_combat_main && !wp_obj && nck::NowinSurvivalOn();
                     const bool wp_plateau = wp_k > 1 && state.duel_hex_search && blindsearch::On() && !blindsearch::NoopOn()
-                                         && !m_in_rollout && (heurarm::Flag(heurarm::DUEL_WINPROB, s_wp_env) || wp_main2);
+                                         && !m_in_rollout && (wp_obj || wp_main2 || nowin_surv);
                     if (!wp_plateau)
                     {
                     plan = TurnSolver::SolveWithLookahead(blindsearch::View(state, _bsv, fb_tag),
@@ -6764,9 +6785,11 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 // rank grades it, so an ungraded no-win line reads "unmeasured" (-1) and WpPick would drop
                                 // it. It WAS scored (no win); read it as nck::SurvivalTurn does -- no evidence of a death,
                                 // i.e. alive at the horizon (the no-win scale's top).
-                                if (v < 0.0 && wp_main2 && !heurarm::Flag(heurarm::DUEL_WINPROB, s_wp_env) && wc.win > m_max_turns)
+                                if (v < 0.0 && (wp_main2 || nowin_surv) && !wp_obj && wc.win > m_max_turns)
                                 { v = nck::kWpNoWinScale; }
-                                const int c = wpt.Add(k, wp_k, key, wc.plan, v, wc.win, wp_axes);
+                                // The survival turn of this record (nck::SurvivalTurn; read by SvPick only): a win reads alive.
+                                const int sv = wc.win <= m_max_turns ? m_max_turns + 1 : nck::SurvivalTurn(wc.tb, m_max_turns);
+                                const int c = wpt.Add(k, wp_k, key, wc.plan, v, wc.win, wp_axes, sv);
                                 if (s_wp_trace_rec && k == 0)
                                 {
                                     std::fprintf(stderr, "[wp-k]     rec k=0 c=%d dig=%d grp=%d win=%d tb=%lld v=%.4f val=%d {%s}\n",
@@ -6778,14 +6801,30 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         if (wp_axes) { wpt.FillFoldedTwins(wp_k); }   // nck::WpTable::FillFoldedTwins
                         nck::InstallSample(0);
                         std::vector<double> means;
-                        const int best = nck::WpPick(vals, m_max_turns, &means);
                         const std::string own0 = nck::RootKey(plan0, &blindsearch::View(state, _bsv, fb_tag));
+                        int pick = -1;
+                        std::vector<nck::SvAgg> sv_aggs;
+                        if (nowin_surv)
+                        {
+                            // SvPick: samples won, alive after the forecast turn, mean survival turn, winning samples' mean
+                            // win turn; an exact tie keeps sample 0's own answer (the K = 1 order).
+                            int own_c = -1;
+                            for (std::size_t c = 0; c < keys.size(); ++c) { if (keys[c] == own0) { own_c = static_cast<int>(c); break; } }
+                            pick = nck::SvPick(vals, state.turn_number, m_max_turns, own_c, &sv_aggs);
+                            means.assign(keys.size(), -1.0);
+                            for (std::size_t c = 0; c < keys.size() && c < sv_aggs.size(); ++c)
+                            { if (sv_aggs[c].n > 0) { means[c] = sv_aggs[c].alive; } }   // the trace's "mean" = the alive share
+                        }
+                        else
+                        {
+                        const int best = nck::WpPick(vals, m_max_turns, &means);
                         // Sample 0's own answer keeps an equal mean (it is the K = 1 decision).
-                        int pick = best;
+                        pick = best;
                         for (std::size_t c = 0; c < keys.size() && best >= 0; ++c)
                         {
                             if (keys[c] == own0 && means[c] >= 0.0 && std::fabs(means[c] - means[static_cast<std::size_t>(best)]) <= 1e-9)
                             { pick = static_cast<int>(c); }
+                        }
                         }
                         const bool changed = pick >= 0 && keys[static_cast<std::size_t>(pick)] != own0;
                         plan = changed ? kplan[static_cast<std::size_t>(pick)] : plan0;
@@ -6808,15 +6847,23 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     else { std::snprintf(b, sizeof b, " %.3f", x.v); }
                                     vs += b;
                                 }
+                                if (nowin_surv && c < sv_aggs.size())
+                                {
+                                    char sb[96];
+                                    std::snprintf(sb, sizeof sb, " | sv n=%d won=%.3f alive=%.3f surv=%.2f mwin=%.2f", sv_aggs[c].n,
+                                                  sv_aggs[c].wins, sv_aggs[c].alive, sv_aggs[c].surv, sv_aggs[c].mwin);
+                                    vs += sb;
+                                    for (const nck::WpVal& x : vals[c]) { vs += " s" + std::to_string(x.surv); }
+                                }
                                 std::fprintf(stderr, "[wp-k]   cand %zu mean=%.4f {%s}:%s\n", c, means[c], keys[c].c_str(), vs.c_str());
                             }
                         }
                         std::fprintf(stderr, "[wp-k] seed=%llu T%d pre=%d K=%d cands=%zu pick=%d changed=%d mean=%.4f own0_mean=%.4f "
-                                     "extra_units=%lld job=%s\n", static_cast<unsigned long long>(state.game_seed), state.turn_number,
+                                     "extra_units=%lld nowin_surv=%d job=%s\n", static_cast<unsigned long long>(state.game_seed), state.turn_number,
                                      is_pre_combat_main ? 1 : 0, wp_k, keys.size(), pick, changed ? 1 : 0,
                                      pick >= 0 ? means[static_cast<std::size_t>(pick)] : -1.0,
                                      [&] { for (std::size_t c = 0; c < keys.size(); ++c) { if (keys[c] == own0) { return means[c]; } } return -1.0; }(),
-                                     wp_units, heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-");
+                                     wp_units, nowin_surv ? 1 : 0, heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-");
                     }
                     }
                 }

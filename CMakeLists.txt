@@ -555,6 +555,7 @@ add_executable(mtg-test
     test/unit/test_s10fix_cyclone.cpp  # set10 cyclone group: dropping vote candidate not played (item 1 replaced by s10fix-cyc2)
     test/unit/test_s10fix_cyc2.cpp  # s10fix-cyc2: the end-of-turn fetch rule (USER 12-31) and the Ponder one-sample hint
     test/unit/test_tiefix_spare.cpp  # tiefix: the spare-instant exact-tie order at FSLineWin's pass root and SolveWithLookahead's root
+    test/unit/test_s10fix_nowin.cpp  # s10fix-nowin: the no-win survival order (MTG_NCK_NOWIN_SURVIVAL) and the committed-future-damage tie (MTG_NCK_FUTURE_DMG_TIE)
     test/unit/test_s9fix_suspend.cpp  # s9fix-suspend: the upkeep suspended-burn / rebound nodes vote over the duel's K samples (MTG_DUEL_SUSPEND_KVOTE)
     test/unit/test_s9fix_gatetest.cpp  # slow-merfolk sweep-axis gate: no "sweep anyway" variant on an armed board without a Purity / Tamanoa-class engine
     test/unit/test_s9fix_eecyc.cpp  # s9fix-eecyc: lookahead attack mill (Ulamog vs our library), Apply's reply carries the sender's leaves

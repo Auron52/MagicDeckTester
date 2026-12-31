@@ -1241,6 +1241,8 @@ enum Slot : int
     DUEL_EOT_FETCH_RULE,      // MTG_DUEL_EOT_FETCH_RULE  s10fix-cyc2 item 1 (USER 2026-12-31: "we don't search and just simply crack it as late as we can prior to needing the mana"): a held fetch reaching the opponent's end step is CRACKED (target searched among the ruled targets) unless a landfall payoff, an unaffordable life point or a known top we care about holds it (duelprov::EotFetchHoldOf). USER-ruled, DEFAULT ON; =0 -> the searched crack-vs-hold (hold first) as the A/B control arm
     FETCH_HOLD_KNOWN_TOP,     // MTG_FETCH_HOLD_KNOWN_TOP  s10fix-cyc2 item 1b (USER 2026-12-31: "A top that we know and care about should also have an exception"): the end-of-turn fetch rule holds when a known library top passes the deck's heuristic (DecisionProvider::KnownTopWorthHolding). USER-ruled, DEFAULT ON; =0 -> crack regardless of the known top
     DUEL_PONDER_HINT,         // MTG_DUEL_PONDER_HINT  s10fix-cyc2 item 2 (USER 2026-12-31: "pulling in heuristic hints on this as needed based on our discard heuristic needs to help address one bad future cases"): the K-sample resolution chooser's keep-vs-shuffle preference that rests on ONE sample (nck::RestsOnOneSample: removing a single sample ties or flips it) defers to the provider's discard-ranking verdict (DecisionProvider::PonderHintVerdict); otherwise the searched pick. A lossy narrowing: DEFAULT OFF until its A/B and the USER's call
+    NCK_NOWIN_SURVIVAL,       // MTG_NCK_NOWIN_SURVIVAL  s10fix-nowin item 1 (USER 2026-12-31: "Even if none find the win the longer you can survive the better chance you have of turning things around"): (a) when NO world's own search finds a win on a duel side's main 1, the no-win fallback ranks its root candidates over ALL K worlds (each world's SolveWithLookahead, the plateau sink) by samples won, then samples ALIVE after the opponent's forecast turn, then the summed survival turn, then the winning samples' mean win turn, and only then sample 0's own order (graded leaf, plan.value: the progress tie); it used to rank on sample 0 ALONE; (b) the vote's DR death-turn key (Pick 3a) compares the count of no-win samples alive after the forecast turn before the summed death turn. ORDER only, every candidate scored, idle pass kept. DEFAULT ON (USER-ruled); =0 -> sample 0 alone / the summed death turn alone
+    NCK_FUTURE_DMG_TIE,       // MTG_NCK_FUTURE_DMG_TIE  s10fix-nowin item 2c (USER 2026-12-31: "if there is anything considering the damage we should be considering it for next turn"): between candidates EXACTLY tied on every scored key, the one whose root plan commits more future damage to the opponent (a suspended burn spell: Rift Bolt arriving at our next upkeep) ranks first -- at the NC-K vote (Pick, after the cost key, before the candidate order) and at a duel side's outermost SolveWithLookahead root (main 2 / the no-win fallback: after the spare-instant order, before plan.value). ORDER among exact ties only. DEFAULT ON; =0 -> the old order
     COUNT
 };
 
@@ -2426,6 +2428,8 @@ inline const char* Name(int slot)
         "MTG_DUEL_EOT_FETCH_RULE",
         "MTG_FETCH_HOLD_KNOWN_TOP",
         "MTG_DUEL_PONDER_HINT",
+        "MTG_NCK_NOWIN_SURVIVAL",
+        "MTG_NCK_FUTURE_DMG_TIE",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

@@ -633,14 +633,23 @@ inline TurnSolver::SearchLine LandTwinLine(const TurnSolver::Plan& twin, bool is
 // K = 1 root's DR ordering never reached the K-sample choice. A RANKING only: it never outranks a difference in samples
 // won or mean win turn, and it removes no candidate (the idle pass stays scored on every sample). `surv` empty (or a
 // sample missing) = alive at the horizon (max_turns + 1), so a candidate without survival data is never ranked down.
+// (3a') THE ALIVE COUNT (s10fix-nowin item 1; MTG_NCK_NOWIN_SURVIVAL, DEFAULT ON; USER 2026-12-31: "Even if none find the
+// win the longer you can survive the better chance you have of turning things around."). Inside (3a), before the summed
+// survival turn: the weighted count of no-win samples in which the candidate is still ALIVE after the opponent's forecast
+// turn -- its survival turn is later than `now` (the turn being decided; SurvivalTurn(d) = d means "dies on the opponent's
+// turn after our turn d", so d == now is death on the very next forecast turn, and own death is 0). A summed death turn
+// alone would trade a world lost NOW for a later death elsewhere (one world dead next turn + one alive to the cap beat two
+// worlds alive one more turn). Counted only when the caller passes `now` >= 0; a sample without survival data reads alive
+// (max_turns + 1), exactly as the summed key reads it.
 struct Agg
 {
     double wins = 0.0;   // weighted count of samples with a win
     double sum = 0.0;    // weighted sum of win turns (no win = max_turns + 1)
     double surv = 0.0;   // weighted sum, over the no-win samples, of the survival turn (higher = survives longer)
+    double alive = 0.0;  // weighted count of no-win samples alive after the forecast turn (survival turn > now; `now` >= 0)
 };
 inline Agg Aggregate(const std::vector<int>& wt, int max_turns, const std::vector<double>& w = {},
-                     const std::vector<int>& surv = {})
+                     const std::vector<int>& surv = {}, int now = -1)
 {
     Agg a;
     for (std::size_t k = 0; k < wt.size(); ++k)
@@ -648,7 +657,12 @@ inline Agg Aggregate(const std::vector<int>& wt, int max_turns, const std::vecto
         const double wk = k < w.size() ? w[k] : 1.0;
         const int v = wt[k] > max_turns ? max_turns + 1 : wt[k];
         if (v <= max_turns) { a.wins += wk; }
-        else { a.surv += wk * (k < surv.size() ? std::min(surv[k], max_turns + 1) : max_turns + 1); }
+        else
+        {
+            const int st = k < surv.size() ? std::min(surv[k], max_turns + 1) : max_turns + 1;
+            a.surv += wk * st;
+            if (now >= 0 && st > now) { a.alive += wk; }
+        }
         a.sum += wk * v;
     }
     return a;
@@ -660,6 +674,7 @@ inline bool Better(const Agg& a, const Agg& b)
     if (a.wins < b.wins - eps) { return false; }
     if (a.sum < b.sum - eps) { return true; }
     if (a.sum > b.sum + eps) { return false; }
+    if (std::abs(a.alive - b.alive) > eps) { return a.alive > b.alive; }
     return a.surv > b.surv + eps;
 }
 // (1) and (2) alone: the candidates the death-turn tie-break can separate (the caller computes survival only for these).
@@ -713,19 +728,24 @@ inline bool DeckedIsDeathOn()
 // -1 when there is none. `tie` / `cost` empty (or shorter than `values`) = every key 0. `surv[c][k]` = candidate c's
 // survival turn on sample k (read on its no-win samples only); empty / short = alive everywhere (no effect). A tie
 // vector built as CostTieKey(land, ...) with no `cost` still orders land first, then the cost bits, as before.
+//   (3a') inside (3a), before the summed survival turn: the count of no-win samples ALIVE after the forecast turn
+//        (Agg::alive; only when `now` >= 0 -- the NC-K vote passes it under MTG_NCK_NOWIN_SURVIVAL);
+//   (3c') after (3c), before the candidate order: the higher `dmg[c]` -- the root plan's COMMITTED FUTURE DAMAGE to the
+//        opponent (CommittedFutureDamage: a suspended burn spell; MTG_NCK_FUTURE_DMG_TIE); empty = every key 0.
 inline int Pick(const std::vector<std::vector<int>>& values, int max_turns, const std::vector<double>& w = {},
                 const std::vector<int>& tie = {}, const std::vector<std::vector<int>>& surv = {},
-                const std::vector<int>& cost = {})
+                const std::vector<int>& cost = {}, const std::vector<int>& dmg = {}, int now = -1)
 {
     constexpr double eps = 1e-9;
     int best = -1;
     Agg ba;
     auto key = [&](std::size_t c) { return c < tie.size() ? tie[c] : 0; };
     auto ckey = [&](std::size_t c) { return c < cost.size() ? cost[c] : 0; };
+    auto dkey = [&](std::size_t c) { return c < dmg.size() ? dmg[c] : 0; };
     static const std::vector<int> kNone;
     for (std::size_t c = 0; c < values.size(); ++c)
     {
-        const Agg a = Aggregate(values[c], max_turns, w, c < surv.size() ? surv[c] : kNone);
+        const Agg a = Aggregate(values[c], max_turns, w, c < surv.size() ? surv[c] : kNone, now);
         bool take = best < 0;
         if (!take)
         {
@@ -734,9 +754,11 @@ inline int Pick(const std::vector<std::vector<int>>& values, int max_turns, cons
             {
                 take = a.wins > ba.wins + eps || (std::abs(a.wins - ba.wins) <= eps && a.sum < ba.sum - eps);   // (1), (2)
             }
+            else if (std::abs(a.alive - ba.alive) > eps) { take = a.alive > ba.alive; }                          // (3a')
             else if (std::abs(a.surv - ba.surv) > eps) { take = a.surv > ba.surv; }                              // (3a)
             else if (key(c) != key(b)) { take = key(c) < key(b); }                                               // (3b)
-            else { take = ckey(c) < ckey(b); }                                                                   // (3c)
+            else if (ckey(c) != ckey(b)) { take = ckey(c) < ckey(b); }                                           // (3c)
+            else { take = dkey(c) > dkey(b); }                                                                   // (3c')
         }
         if (take) { best = static_cast<int>(c); ba = a; }
     }
@@ -898,7 +920,7 @@ inline double WpValue(int win, long long tb, int now, int max_turns)
 // winning samples (lower better), then the mean leaf key order is left to the candidate order (sample 0's own ranking
 // first). `vals[c][k]` = {value, win}; value < 0 = unmeasured on sample k. A candidate measured on fewer than half the
 // samples, or not on sample 0, is not a root decision (returns -1 for it). Pure; unit-tested (test_duel_winprob.cpp).
-struct WpVal { double v = -1.0; int win = 0; };
+struct WpVal { double v = -1.0; int win = 0; int surv = -1; };   // surv: SurvivalTurn of the best record (-1 = none)
 inline int WpPick(const std::vector<std::vector<WpVal>>& vals, int max_turns, std::vector<double>* means = nullptr)
 {
     int best = -1;
@@ -927,6 +949,119 @@ inline int WpPick(const std::vector<std::vector<WpVal>>& vals, int max_turns, st
     return best;
 }
 
+// ===================================================================================================================
+// THE NO-WIN SURVIVAL ORDER (s10fix-nowin item 1; MTG_NCK_NOWIN_SURVIVAL, heurarm NCK_NOWIN_SURVIVAL, DEFAULT ON, =0 the old
+// order). USER 2026-12-31, on "when every world reads no win, should survival rank above the progress tie-break?":
+// "Yes, certainly. Even if none find the win the longer you can survive the better chance you have of turning things
+// around. We should try to stabilize by clearing their board, removing their combo etc. even if we are unlikely the win
+// in the long term."
+// When no world's own full-line search finds a win on a duel side's main 1, the NC-K vote has no proposal and the turn
+// falls to the no-win fallback, which ranked it on sample 0 ALONE (one SolveWithLookahead): one world's death turn, and
+// where that tied (every line dies on the same turn in that one world), plan.value -- the busier plan, e.g. a Presence
+// draw (S10__Merfolk__EE__01 seq 62: Presence + Sterling Grove v=200 over Opalescence, a 4/4 blocker, v=100, at 3 life).
+// Under the lever the fallback runs that search on EVERY joint sample (the plateau loop MTG_DUEL_WINPROB uses; its sink
+// records each sample's scored root candidates) and SvPick orders sample 0's candidates by, over the samples each is
+// measured on: (1) the share of samples with a win (a rollout win the full-line search did not prove); (2) the share of
+// samples ALIVE after the opponent's forecast turn (a win counts alive); (3) the mean survival turn (SurvivalTurn of the
+// published leaf: a death on the opponent's turn after our turn d = d, own death 0, alive at the horizon / ungraded =
+// max_turns + 1; a win = max_turns + 1); (4) the winning samples' mean win turn (lower first). An exact tie on all four
+// keeps sample 0's own answer (`prefer`: its ranking is the K = 1 order -- the graded leaf, the life twin, the dropped
+// cast, the spare instant, then plan.value, i.e. the progress tie now ranks AFTER survival), then the lower index. A
+// candidate not measured on sample 0 or on fewer than half the samples is not a root decision (WpPick's rule). ORDER only:
+// every sample-0 candidate is scored on every sample; nothing is removed; the idle pass stays a candidate. Pure;
+// unit-tested (test_s10fix_nowin.cpp).
+inline bool NowinSurvivalOn()
+{
+    static const bool env = EnvOn("MTG_NCK_NOWIN_SURVIVAL", true);   // DEFAULT ON (USER-ruled 2026-12-31)
+    return heurarm::Flag(heurarm::NCK_NOWIN_SURVIVAL, env);
+}
+struct SvAgg { int n = 0; double wins = 0.0, alive = 0.0, surv = 0.0, mwin = 0.0; };
+inline SvAgg SvAggregate(const std::vector<WpVal>& row, int now, int max_turns)
+{
+    SvAgg a;
+    double wsum = 0.0;
+    int nw = 0;
+    for (const WpVal& x : row)
+    {
+        if (x.v < 0.0) { continue; }
+        ++a.n;
+        if (x.win <= max_turns)
+        {
+            a.wins += 1.0; a.alive += 1.0; a.surv += max_turns + 1;
+            wsum += x.win; ++nw;
+            continue;
+        }
+        const int st = x.surv < 0 ? max_turns + 1 : std::min(x.surv, max_turns + 1);
+        if (st > now) { a.alive += 1.0; }
+        a.surv += st;
+    }
+    if (a.n > 0) { a.wins /= a.n; a.alive /= a.n; a.surv /= a.n; }
+    a.mwin = nw > 0 ? wsum / nw : static_cast<double>(max_turns + 1);
+    return a;
+}
+// < 0 = `a` ranks first, > 0 = `b` does, 0 = an exact tie on every survival key.
+inline int SvCompare(const SvAgg& a, const SvAgg& b)
+{
+    constexpr double eps = 1e-9;
+    if (std::fabs(a.wins - b.wins) > eps) { return a.wins > b.wins ? -1 : 1; }
+    if (std::fabs(a.alive - b.alive) > eps) { return a.alive > b.alive ? -1 : 1; }
+    if (std::fabs(a.surv - b.surv) > eps) { return a.surv > b.surv ? -1 : 1; }
+    if (std::fabs(a.mwin - b.mwin) > eps) { return a.mwin < b.mwin ? -1 : 1; }
+    return 0;
+}
+inline int SvPick(const std::vector<std::vector<WpVal>>& vals, int now, int max_turns, int prefer = -1,
+                  std::vector<SvAgg>* aggs = nullptr)
+{
+    std::vector<SvAgg> ag(vals.size());
+    std::vector<char> ok(vals.size(), 0);
+    int best = -1;
+    for (std::size_t c = 0; c < vals.size(); ++c)
+    {
+        const std::vector<WpVal>& row = vals[c];
+        if (row.empty() || row[0].v < 0.0) { continue; }
+        ag[c] = SvAggregate(row, now, max_turns);
+        if (2 * ag[c].n < static_cast<int>(row.size())) { continue; }
+        ok[c] = 1;
+        if (best < 0 || SvCompare(ag[c], ag[static_cast<std::size_t>(best)]) < 0) { best = static_cast<int>(c); }
+    }
+    if (best >= 0 && prefer >= 0 && static_cast<std::size_t>(prefer) < vals.size() && ok[static_cast<std::size_t>(prefer)] != 0
+        && SvCompare(ag[static_cast<std::size_t>(prefer)], ag[static_cast<std::size_t>(best)]) == 0)
+    { best = prefer; }
+    if (aggs != nullptr) { *aggs = std::move(ag); }
+    return best;
+}
+
+// THE COMMITTED-FUTURE-DAMAGE TIE (s10fix-nowin item 2c; MTG_NCK_FUTURE_DMG_TIE, heurarm NCK_FUTURE_DMG_TIE, DEFAULT ON, =0
+// the old order). USER 2026-12-31, on a suspended Rift Bolt tying the land-only plan and losing on list order: "Why does
+// that happen? Don't we look ahead enough to see the damage? But yeah, if there is anything considering the damage we
+// should be considering it for next turn." A suspend action is valued 0 (CollectActions: Action::eval = 0), so on a win
+// turn / survival tie nothing separated "suspend the Rift Bolt" from "hold it": S10__MBurn__EE__00 seq 95 (r8: cand 3
+// {Mountain + suspend Rift} identical to cand 1 {Mountain} on every world; cand 1 played; EE's Grove -> Opalescence then
+// destroyed the Mountain and the held burn never resolved). Between candidates EXACTLY tied on every scored key, the root
+// plan that commits more damage to the opponent's face for a later turn ranks first: the printed damage of each
+// fixed-damage burn spell the plan SUSPENDS (it arrives at our next upkeep for free, beyond a land loss or a tapped-out
+// turn; its target is decided at the arrival, the opponent's face by default). ORDER among exact ties only: it never
+// outranks a measured difference, removes nothing, and picks nothing unscored.
+inline bool FutureDamageTieOn()
+{
+    static const bool env = EnvOn("MTG_NCK_FUTURE_DMG_TIE", true);   // DEFAULT ON
+    return heurarm::Flag(heurarm::NCK_FUTURE_DMG_TIE, env);
+}
+inline int CommittedFutureDamage(const TurnSolver::Plan& p)
+{
+    int dmg = 0;
+    for (const Action& a : p.actions)
+    {
+        if (a.kind != Action::Kind::Suspend) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().Lookup(a.card_name);
+        if (d == nullptr || d->tmpl != CardTemplate::DirectDamage || d->params.damage <= 0) { continue; }
+        // Only a burn that can hit the opponent's face is a commitment of damage TO THE OPPONENT (Rift Bolt: any target).
+        if (d->params.targeting != Targeting::Any && d->params.targeting != Targeting::Player) { continue; }
+        dmg += d->params.damage;
+    }
+    return dmg;
+}
+
 // THE PLATEAU TABLE: the K fallback's candidates by root key, filled sample by sample from each sample's sink.
 //  * A key enters only from sample 0 (a root decision must be playable there); a later sample's other keys are dropped.
 //  * A key's value on a sample is its best record there (WpValue). Under MTG_NCK_KEY_AXES the key's PLAYED plan is the
@@ -942,7 +1077,8 @@ struct WpTable
     std::vector<TurnSolver::Plan> kplan;
     std::vector<std::vector<WpVal>> vals;
     // The candidate index the record landed in, or -1 (a key sample 0 did not have).
-    int Add(int k, int K, const std::string& key, const TurnSolver::Plan& plan, double v, int win, bool axes)
+    int Add(int k, int K, const std::string& key, const TurnSolver::Plan& plan, double v, int win, bool axes,
+            int surv = -1)
     {
         std::size_t c = 0;
         while (c < keys.size() && keys[c] != key) { ++c; }
@@ -956,7 +1092,7 @@ struct WpTable
         WpVal& cell = vals[c][static_cast<std::size_t>(k)];
         if (v > cell.v)
         {
-            cell.v = v; cell.win = win;
+            cell.v = v; cell.win = win; cell.surv = surv;
             if (k == 0 && axes) { kplan[c] = plan; }
         }
         return static_cast<int>(c);
