@@ -3868,6 +3868,8 @@ public:
                                                             bool prepare_tutor_rows = true);
     // Exact representation oracle: full order, fold base/deviation positions, per-entry heap price,
     // and concatenation of two independent lazy preparation lists against their eager forms.
+    static std::size_t LazyLandScryActionCountsForTest(const GameState& state, const std::vector<Plan>& plans,
+                                                        std::size_t& pooled, std::size_t& logical);
     static bool LazyTutorRunStorageMatchesForTest(int variant);
     static bool LegendKeepStorageMatchesForTest(int variant);
     static bool LazyPreparedActionStorageMatchesForTest(int variant);
@@ -3876,7 +3878,9 @@ public:
     static bool LazyDigRowsStorageMatchesForTest(int count);
     static bool LazySubdecisionStorageMatchesForTest(const GameState& state, bool is_pre_combat,
                                                       const std::vector<Plan>& plans,
-                                                      bool* soulbond_decline_seen = nullptr);
+                                                      bool* soulbond_decline_seen = nullptr,
+                                                      bool* legacy_scalar_copy_growth_seen = nullptr,
+                                                      bool* new_scry_control_copy_seen = nullptr);
 
     // Test hook (searched echo, MTG_ECHO_AXIS): the rollout's turn boundary itself (end step, cleanup,
     // untap, upkeep -- echo included -- and the draw), exactly as every search host runs it. False = the
