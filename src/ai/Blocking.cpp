@@ -20,6 +20,70 @@
 
 namespace ctrlblock
 {
+// s11fix-sb item B (S11__MBurn__Cyclone__00 seq 51; MTG_DUEL_RULE_BLOCK_REACH, DEFAULT ON, =0 the old rule). THE NOTIONAL
+// DEFENDER OF A DUEL SIDE'S OWN SEARCH COUNTS THE ATTACKER'S POST-COMBAT BURN. In its own lookahead a duel side's attack
+// is blocked by RulePlan (DefenderPolicy Rule), whose chump step 4 (and SurviveReassign) blocked only while the ON-BOARD
+// damage was lethal. Burn at r4: Searing Blaze 3 on the 4/4 Curator, then attack with a prowess 3/4 Swiftspear into
+// Cyclone at 4 with Chain Lightning still in hand. The rule left the damaged Curator home (3 < 4: no chump; the trade
+// fails the value test), every world read "Blaze, attack, main-2 Chain" as a T4 win, and the real defender (SearchBlocks,
+// whose leaf prices the attacker's burn: MTG_DUEL_LEAF_BURN) blocked. The model now subtracts the attacker's castable
+// face burn after combat (AttackerBurnReach) from the defender's life in those two lethal tests, so it chumps when the
+// swing PLUS that burn is lethal, as the real defender does. A model of the OPPONENT's block (never our own choice);
+// read only in a duel side's searched states (duel_hex_search), only for an active-player attacker (whose hand is the
+// searcher's own), and only by the in-search defender (DeclareBlocks' non-real branch). The real block (SearchBlocks /
+// the block hook) and every goldfish game are unchanged.
+thread_local int t_rule_reach = 0;
+struct RuleReachScope
+{
+    int saved;
+    explicit RuleReachScope(int r) : saved(t_rule_reach) { t_rule_reach = r; }
+    ~RuleReachScope() { t_rule_reach = saved; }
+};
+bool RuleBlockReachOn()
+{
+    static const bool on = EnvOn("MTG_DUEL_RULE_BLOCK_REACH", true);   // DEFAULT ON; =0 off
+    return on;
+}
+int AttackerBurnReach(const GameState& s, const std::vector<int>& atk_idx)
+{
+    if (!RuleBlockReachOn() || !s.duel_hex_search || atk_idx.empty()) { return 0; }
+    const int att = s.battlefield[static_cast<std::size_t>(atk_idx[0])].controller_index;
+    if (att != s.active_player_index || att < 0 || static_cast<std::size_t>(att) >= s.players.size()) { return 0; }
+    int mana = 0, mountains = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != att || !p.card.IsLand()) { continue; }
+        if (!p.tapped) { ++mana; }
+        if (CardHasSubtype(p.card, "Mountain")) { ++mountains; }
+    }
+    // (cost, damage): the attacker's instants and sorceries that can hit the defender's face, cast after combat.
+    std::vector<std::pair<int, int>> spells;
+    bool blast_used = false;
+    for (const Card& c : s.players[static_cast<std::size_t>(att)].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || !(d->card.IsInstant() || d->card.IsSorcery())) { continue; }
+        const CardParams& pp = d->params;
+        if (pp.damage <= 0 || !(pp.targeting == Targeting::Any || pp.targeting == Targeting::Player)) { continue; }
+        int cost = d->card.m_mana_cost.ManaValue();
+        if (pp.spectacle_cost && s.opponent_lost_life_this_turn) { cost = std::min(cost, pp.spectacle_cost->ManaValue()); }
+        if (pp.sacrifice_mountains_alternative && mountains >= 2 && !blast_used) { cost = 0; blast_used = true; }
+        spells.emplace_back(cost, pp.damage);
+    }
+    std::stable_sort(spells.begin(), spells.end());
+    int reach = 0;
+    for (const auto& sp : spells)
+    {
+        if (sp.first > mana) { break; }
+        mana -= sp.first;
+        reach += sp.second;
+    }
+    return reach;
+}
+}   // namespace ctrlblock
+
+namespace ctrlblock
+{
 // ---- the per-board combat-fact memo (BlockingMemo.h: what, why, and the invalidation rule) ----------------------
 namespace
 {
@@ -606,7 +670,12 @@ Plan DeclareBlocks(const GameState& s, const std::vector<int>& atk_idx)
                               capped ? 1 : 0, pumped, pump_differs, MultiBlocked(plan));
         return plan;
     }
-    if (DefenderPolicy(s) == Policy::Rule) { plan = RulePlan(s, atk_idx); }
+    if (DefenderPolicy(s) == Policy::Rule)
+    {
+        // s11fix-sb item B: the notional defender of a duel side's own search counts the attacker's post-combat burn.
+        const RuleReachScope reach(AttackerBurnReach(s, atk_idx));
+        plan = RulePlan(s, atk_idx);
+    }
     return plan;
 }
 
@@ -1427,8 +1496,8 @@ Plan RulePlan(const GameState& s, const std::vector<int>& atk_idx)
         }
         if (best >= 0) { assign(static_cast<std::size_t>(best), j); }
     }
-    // 4. chump only while the damage still coming is lethal.
-    const int life = s.players[defender].life;
+    // 4. chump only while the damage still coming is lethal (with the attacker's post-combat burn: t_rule_reach).
+    const int life = s.players[defender].life - t_rule_reach;
     auto incoming = [&]() {
         int t = 0;
         for (std::size_t k = 0; k < na; ++k)
@@ -1521,7 +1590,7 @@ void SurviveReassign(const GameState& s, const std::vector<int>& atk_idx, Plan& 
     const std::size_t na = atk_idx.size();
     if (na < 2 || plan.by_atk.size() != na) { return; }
     const int defender = 1 - s.battlefield[static_cast<std::size_t>(atk_idx[0])].controller_index;
-    const int life = s.players[static_cast<std::size_t>(defender)].life;
+    const int life = s.players[static_cast<std::size_t>(defender)].life - t_rule_reach;   // s11fix-sb item B
     auto aperm = [&](std::size_t k) -> const Permanent& { return s.battlefield[static_cast<std::size_t>(atk_idx[k])]; };
     auto incoming = [&](const Plan& pl) { return IncomingDamage(s, atk_idx, pl); };
     int cur = incoming(plan);
