@@ -2,7 +2,7 @@
 
 **Status (2026-12-31):** USER approved the full order. A deck-only
 `MTG_FIREBREATHING_FULL_ORDER` trial implements it with the flag default OFF
-pending focused and paired validation. The current goldfish list has twelve
+pending slower-game replay and regression validation. The current goldfish list has twelve
 distinct nonland cards. The generic report puts every creature ahead of
 all the mana artifacts and Braid. The deck searches one main phase;
 "late" below means late in that main, with Braid's separate upkeep
@@ -99,6 +99,10 @@ OFF. A separate oracle-only guard now records those invalid scripts as
 UNMODELED and preserves play identity. On the reproduced single game,
 the old order has eight APPLY-DROP-ORDER misses: Lens after Skyship
 Stalker or Temur Battle Rage drops Lens, while Lens first pays the same
-selected actions. The approved order has MISS=0 and ORACLE-GAP=0 on that
-game, with oracle-on/off play identity. A 20-game expansion is running;
-the oracle guard and wider order validation remain unadopted.
+selected actions. The matching 20-game run found 33 APPLY-DROP-ORDER
+misses with the old order and zero misses or oracle gaps with the
+approved order. The approved arm had oracle-on/off play identity.
+The guard conservatively marks alternative payments that invalidate a
+pinned preparation as UNMODELED (772 approved-arm plans), so this is not
+a claim that every candidate plan has been independently resolved.
+The exact slower-game and full regression gates remain open.
