@@ -2169,6 +2169,9 @@ public:
         return out;
     }
     Side& Y;
+    // duel-parworlds (DuelRunner.cpp ParWorldsCapture): a lane copies the emulating peer slot as it copies every
+    // thread_local the side's real turn holds.
+    static LocalPeer*& EmuSlot() { return t_emu; }
 
 private:
     static thread_local LocalPeer* t_emu;
@@ -3023,6 +3026,9 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
         nck::t_sample_ctx = &nck_ctx;
         nck::t_view_sample = &ResampleOpponentHidden;   // W3-LDF: no-op without a zone-view hand
         t_opp_real_hand = yb.real_hand_on ? &yb.real_hand : nullptr;   // W3-LDF (RealHandScope)
+        // duel-parworlds (DuelParWorlds.h; MTG_DUEL_PAR_WORLDS, DEFAULT 0 = sequential): as RunDuel.
+        parworlds::t_hooks = (nk > 1 && parworlds::Threads() > 1) ? ParWorldsHooks() : nullptr;
+        ParWorldsPrefetch pw_prefetch(nck_ctx.f, parworlds::t_hooks != nullptr ? nk : 1);
         // DUEL HIDDEN HAND H2 (logs/duel/duel-hiddenhand.md): joint sample 0's opponent hand is forecast 0's dealt hand.
         (void)AlignOpponentHandToForecast(X.st, fc ? &*fc : nullptr);
         dueldef::t_ah_real = &X.st;   // print-only trace attribution (MTG_DUEL_AH_TRACE)
@@ -3030,6 +3036,7 @@ HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelCon
         dueldef::t_ah_real = nullptr;
         nck::t_k_avail = 0;
         t_opp_real_hand = nullptr;
+        parworlds::t_hooks = nullptr;
         nck::t_view_sample = nullptr;
         nck::t_k = 1;
         nck::t_sample = nullptr;

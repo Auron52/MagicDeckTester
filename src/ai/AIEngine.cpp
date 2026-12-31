@@ -4,6 +4,8 @@
 #include "ValueArm.h"
 #include "HeuristicArm.h"
 #include "../duel/DuelSpeed.h"   // duel-speed: [duel-dcost], P6 (MTG_NCK_RESCORE_BASE_CEIL)
+#include "../duel/DuelParWorlds.h"   // duel-parworlds: the NC-K worlds on parallel lanes (MTG_DUEL_PAR_WORLDS)
+#include "ForecastTurnPool.h"   // duel-parworlds: fcastpool (an armed turn pool keeps the sequential path)
 #include "../core/EnvFlags.h"
 #include "AIEngine.h"
 #include "ExecDropResolve.h"   // the drop re-solve (set7 2c): progress stamp + root-plan exclusions
@@ -5906,7 +5908,81 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         // MTG_NCK_VOTE_POOL_FIXED: worlds 1..K-1, then about K cells (as the share below). Under MTG_NCK_VOTE_POOL_W0
                         // the phase (worlds 0..K-1 + K cells) was set before world 0 ran: its cap stands for worlds 1..K-1.
                         if (!w0_pool) { vpool.Phase(2LL * K - 1); }
-                        for (int k = 1; k < K; ++k)
+                        // duel-parworlds (duel/DuelParWorlds.h; MTG_DUEL_PAR_WORLDS, DEFAULT 0 = this loop and every loop
+                        // below exactly as before): world k's work on lane k, the vote's decisions here. Only where nothing
+                        // the worlds spend is shared across them: no decision-wide forecast pool (MTG_FCAST_POOL), no game
+                        // work ceiling / wall deadline / published progress, no forecast-turn pool, and no replay labels or
+                        // [nc-k] / [fd] traces (their output order). Identity argument: DuelParWorlds.h.
+                        static const bool s_nck_trace_pw = EnvOn("MTG_NCK_TRACE");
+                        std::optional<parworlds::Lanes> pw;
+                        if (parworlds::t_hooks != nullptr && parworlds::Threads() > 1 && !fd_rec && !s_fd_trace
+                            && !s_nck_trace_pw && !duel::FcastPoolOn() && gamework::t_limit == 0
+                            && gamework::t_clock_next == 0 && gamework::t_publish == nullptr && gamework::t_late_limit == nullptr
+                            && !gamework::t_abandoned && fcastpool::t_limit == 0
+                            && !vpool.Armed()   // int13k: the vote pool (MTG_NCK_VOTE_POOL, DEFAULT OFF) is shared state: sequential
+                            && k_cap == K)       // int13k: the adaptive futures (MTG_NCK_ADAPT_K / _SUSPECT, DEFAULT OFF) add worlds past the lanes: sequential
+                        { pw.emplace(K, std::min(parworlds::Threads(), K), *parworlds::t_hooks); }
+                        // The decision's own thread state, as it stands here, opened by every lane task (the side's thread
+                        // state is the duel runner's capture, DuelRunner.cpp ParWorldsCapture).
+                        const int pw_unbudgeted = g_unbudgeted_play, pw_concrete = g_concrete_defer;
+                        const nck::RootFilter pw_filter = nck::t_filter, pw_swl = nck::t_swl_filter;
+                        const long long pw_overrun = duelspeed::t_overrun_base;
+                        const int pw_fsh = nck::t_fsh_nest, pw_floor = nck::t_fit_floor;
+                        const bool pw_floor_past = nck::t_fit_floor_past_probe;
+                        auto pw_task = [this, pw_unbudgeted, pw_concrete, pw_filter, pw_swl, pw_overrun, pw_fsh, pw_floor,
+                                        pw_floor_past](std::function<void()> body) -> std::function<void()>
+                        {
+                            return [this, pw_unbudgeted, pw_concrete, pw_filter, pw_swl, pw_overrun, pw_fsh, pw_floor,
+                                    pw_floor_past, body = std::move(body)]()
+                            {
+                                g_unbudgeted_play = pw_unbudgeted;
+                                g_concrete_defer = pw_concrete;
+                                nck::t_filter = pw_filter;
+                                nck::t_swl_filter = pw_swl;
+                                duelspeed::t_overrun_base = pw_overrun;
+                                nck::t_fsh_nest = pw_fsh;
+                                nck::t_fit_floor = pw_floor;
+                                nck::t_fit_floor_past_probe = pw_floor_past;
+                                TurnSolver::SearchLeafDepthScope _pw_sld(m_profile.search_leaf_depth,
+                                                                         m_profile.search_leaf_first_turn_depth);
+                                DeckShapeScope _pw_shape(m_profile);
+                                body();
+                            };
+                        };
+                        long long pw_discard_work = 0;   // speculative cells' game units (the lead phase), not booked
+                        if (pw)
+                        {
+                            views.resize(static_cast<std::size_t>(K));
+                            lines.resize(static_cast<std::size_t>(K));
+                            depths.resize(static_cast<std::size_t>(K), m_lookahead_depth);
+                            own_fdepth.resize(static_cast<std::size_t>(K), 0);
+                            const std::uint64_t bkey = blindsearch::Key(state, tag0, true);
+                            // int13k: each world's top root option (s11fix-vote item 1), captured on its lane, pushed in world order below.
+                            std::vector<nck::RootTopCapture> pw_tops(static_cast<std::size_t>(K));
+                            for (int k = 1; k < K; ++k)
+                            {
+                                auto kv = std::make_shared<GameState>(state);
+                                pw->Post(k, pw_task([&, k, kv, bkey]()
+                                {
+                                    const std::size_t kk = static_cast<std::size_t>(k);
+                                    nck::InstallSample(k);
+                                    blindsearch::BlindInPlace(*kv, blindsearch::Mix(bkey, 0x4B53414D50ull + static_cast<std::uint64_t>(k)));
+                                    if (nck::t_view_sample != nullptr) { nck::t_view_sample(*kv, k); }   // W3-LDF (NcK.h)
+                                    views[kk] = std::move(*kv);
+                                    int kd = m_lookahead_depth;
+                                    std::optional<nck::RootTopScope> sc;
+                                    if (nw_tops_on) { sc.emplace(&pw_tops[kk]); }
+                                    lines[kk] = run(views[kk], m_lookahead_depth, &kd);
+                                    sc.reset();
+                                    depths[kk] = kd;
+                                    own_fdepth[kk] = nck::t_fit_depth;
+                                }));
+                            }
+                            pw->WaitAll();
+                            for (int k = 1; k < K; ++k) { tops.push_back(std::move(pw_tops[static_cast<std::size_t>(k)])); }
+                            nck::InstallSample(K - 1);   // this thread as the sequential loop leaves it (world K-1's forecast)
+                        }
+                        for (int k = 1; k < K && !pw; ++k)
                         {
                             nck::InstallSample(k);
                             GameState kv = state;
@@ -6087,11 +6163,22 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             long long vote_left_hint = 0;
                             // Candidate c on sample k (installed by the caller), the root restricted to it.
                             // want_depth > 0: the depth asked for instead of the world's own (the re-score, NcK.h RescoreDepth).
-                            auto eval = [&](std::size_t c, int k, long long mult = 1, int want_depth = 0)
+                            // duel-parworlds: one cell is its SEARCH (cell_search: the thread it runs on reads only its
+                            // arguments, views and depths) and its COMMIT (cell_commit: the vote's tables, on this thread).
+                            // eval = commit(search), as before.
+                            struct CellRes
+                            {
+                                TurnSolver::SearchLine pl;
+                                int pd = 0, fit = 0, admitted = 0;
+                                bool vcut = false;   // MTG_NCK_VOTE_POOL: the cell was cut at its pool share
+                                long long used = 0, limit = 0;
+                                long long work = 0;   // the game units the cell's thread spent (gamework)
+                            };
+                            auto cell_search = [&](std::size_t c, std::string key, int k, long long mult, int want_depth) -> CellRes
                             {
                                 const std::size_t kk = static_cast<std::size_t>(k);
-                                known[c][kk] = 1;
-                                nck::FilterScope _f(true, { cand[c] }, &views[kk]);
+                                const long long w0 = gamework::t_used;
+                                nck::FilterScope _f(true, { key }, &views[kk]);
                                 const int want = want_depth > 0 ? want_depth : depths[kk];
                                 int pd = want;
                                 // mult > 1: the deciding-cell re-score (below) re-prices this one search, never at an unlimited budget.
@@ -6108,23 +6195,27 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                                           + "} on world " + std::to_string(k) + " (root restricted to it)"
                                                           + (mult > 1 ? " -- deciding-cell re-score at " + std::to_string(mult) + "x budget" : "");
                                 }
-                                // MTG_NCK_VOTE_POOL (DEFAULT OFF): this cell's share of the vote's pool. A cell cut there is
-                                // never read as a complete search (csame below).
-                                long long vleft = vote_left_hint;
-                                if (vleft <= 0)
+                                CellRes r;
                                 {
-                                    vleft = 1;   // this cell (already marked known above)
-                                    for (std::size_t c2 = 0; c2 < known.size(); ++c2)
+                                    // MTG_NCK_VOTE_POOL (DEFAULT OFF): this cell's share of the vote's pool. A cell cut there is never read as a
+                                    // complete search (csame, cell_commit). Armed only on the sequential route (the lanes are off while it is).
+                                    long long vleft = 0;
+                                    if (vpool.Armed())
                                     {
-                                        if (c2 < bounded.size() && bounded[c2] != 0) { continue; }
-                                        for (char x : known[c2]) { vleft += x == 0 ? 1 : 0; }
+                                        vleft = vote_left_hint;
+                                        if (vleft <= 0)
+                                        {
+                                            vleft = 1;   // this cell
+                                            for (std::size_t c2 = 0; c2 < known.size(); ++c2)
+                                            {
+                                                if (c2 < bounded.size() && bounded[c2] != 0) { continue; }
+                                                for (std::size_t k2 = 0; k2 < known[c2].size(); ++k2)
+                                                { vleft += (known[c2][k2] == 0 && !(c2 == c && k2 == kk)) ? 1 : 0; }
+                                            }
+                                        }
                                     }
-                                }
-                                TurnSolver::SearchLine pl;
-                                bool vcut = false;
-                                {
                                     duelspeed::VoteSearchScope _vs(vpool, vleft);
-                                    pl = TurnSolver::FullSearchLineHybrid(
+                                    r.pl = TurnSolver::FullSearchLineHybrid(
                                         views[kk], want, m_max_turns, m_search_post_combat,
                                         nullptr, &pb, &pd, escalate_below, static_cast<int>(m_budget_ms * mult),
                                         m_profile.value_no_fallback, m_profile.value_fallback_take_at,
@@ -6133,23 +6224,38 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                         vp_here ? m_profile.value_play.escalation_cap : 0,
                                         vp_here ? m_profile.value_play.escalation_r : -1.0,
                                         /*allow_chain_tape=*/!m_in_rollout);
-                                    vcut = _vs.Cut();
+                                    r.vcut = _vs.Cut();
                                 }
-                                extra += pb.Used();
-                                cell_units += pb.Used(); ++n_cells;
+                                r.pd = pd;
+                                r.fit = nck::t_fit_depth;
+                                r.admitted = nck::t_filter.admitted;
+                                r.used = pb.Used();
+                                r.limit = pb.Limit();
+                                r.work = gamework::t_used - w0;
+                                return r;
+                            };
+                            auto cell_commit = [&](std::size_t c, int k, long long mult, int want_depth, CellRes& r)
+                            {
+                                const std::size_t kk = static_cast<std::size_t>(k);
+                                known[c][kk] = 1;
+                                const int want = want_depth > 0 ? want_depth : depths[kk];
+                                const int pd = r.pd;
+                                TurnSolver::SearchLine& pl = r.pl;
+                                extra += r.used;
+                                cell_units += r.used; ++n_cells;
                                 duelcost::t_vote_cells += 1;   // duel-speed: the per-decision cost line (LOG ONLY)
-                                if (mult > 1) { duelcost::t_vote_rescore_units += pb.Used(); ++duelcost::t_vote_rescores; }
-                                fdepth[c][kk] = nck::t_fit_depth;
+                                if (mult > 1) { duelcost::t_vote_rescore_units += r.used; ++duelcost::t_vote_rescores; }
+                                fdepth[c][kk] = r.fit;
                                 if (c < csame.size() && kk < csame[c].size())
                                 {
-                                    csame[c][kk] = (!vcut && nck::RescoreSameSearch(want, pd, nck::t_fit_depth, pb.Used(), pb.Limit())) ? 1 : 0;
+                                    csame[c][kk] = (!r.vcut && nck::RescoreSameSearch(want, pd, r.fit, r.used, r.limit)) ? 1 : 0;
                                 }
                                 const std::string got = nck::RootKey(pl, &views[kk]);
                                 if (s_fd_trace || s_nck_trace)
                                 {
                                     std::fprintf(stderr, "[nc-k]   score c=%zu k=%d want_depth=%d reached=%d used=%lld "
                                                  "admitted=%d win=%d got {%s}\n", c, k, want, pd,
-                                                 static_cast<long long>(pb.Used()), nck::t_filter.admitted,
+                                                 static_cast<long long>(r.used), r.admitted,
                                                  pl.win_turn, got.c_str());
                                 }
                                 if (got != cand[c])
@@ -6157,7 +6263,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     // No win on this sample (the root admitted the plan, no line won) or
                                     // absent (-1). nck::SampleValue.
                                     values[c][kk] = nck::SampleValue(cand[c], got, pl.win_turn,
-                                                                     nck::t_filter.admitted, m_max_turns);
+                                                                     r.admitted, m_max_turns);
                                     // Offered by the side's own view, missing here: this world's no-win (NcK.h
                                     // AbsentAsNoWin). DEFAULT ON, a completeness fix (no lever).
                                     values[c][kk] = nck::AbsentAsNoWin(values[c][kk], k, known[c][0] != 0,
@@ -6165,12 +6271,32 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     if (values[c][kk] < 0 && (s_fd_trace || EnvOn("MTG_NCK_TRACE")))
                                     {
                                         std::fprintf(stderr, "[nc-k]   absent cand %zu k=%d admitted=%d got {%s}\n",
-                                                     c, k, nck::t_filter.admitted, got.c_str());
+                                                     c, k, r.admitted, got.c_str());
                                     }
                                     return;
                                 }
                                 values[c][kk] = pl.win_turn;
                                 take_line(c, k, pl, pd);
+                            };
+                            // Candidate c on sample k (installed by the caller), the root restricted to it.
+                            auto eval = [&](std::size_t c, int k, long long mult = 1, int want_depth = 0)
+                            {
+                                CellRes r = cell_search(c, cand[c], k, mult, want_depth);
+                                cell_commit(c, k, mult, want_depth, r);
+                            };
+                            // duel-parworlds: a cell posted to lane k (`install`: open world k first, as the sequential
+                            // loop's nck::InstallSample(k) before it). The result lands in `out` before the task finishes.
+                            // `floor` / `past`: the re-score's FIT floor scopes (any other cell: this thread's values).
+                            auto post_cell = [&](std::size_t c, int k, long long mult, int want_depth, bool install,
+                                                 CellRes* out, int floor, bool past) -> int
+                            {
+                                return pw->Post(k, pw_task([&, c, key = cand[c], k, mult, want_depth, install, out, floor, past]()
+                                {
+                                    if (install) { nck::InstallSample(k); }
+                                    nck::FitFloorScope _ff(floor);
+                                    nck::FitFloorPastScope _fp(past);
+                                    *out = cell_search(c, key, k, mult, want_depth);
+                                }));
                             };
                             // LEVER MTG_NCK_RESCORE_OWN (heurarm NCK_RESCORE_OWN; DEFAULT OFF, a PROPOSAL -- the USER's call;
                             // docs/design/duel-death-rank.md "Robustness proposal"). A sample's OWN proposal is otherwise valued by
@@ -6253,38 +6379,139 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                         for (char x : known[c]) { m += x != 0 ? 1 : 0; }
                                         if (m > most) { most = m; L = c; }
                                     }
-                                    for (int k = 0; k < K && !absent_known(L); ++k)
+                                    if (pw && !duel::FcastAffordOn() && !absent_known(L))
+                                    {
+                                        // duel-parworlds: the leader on every unscored world at once, committed in world order
+                                        // up to the first world it is absent on, as the loop below stops. A cell past that
+                                        // point is discarded: each cell opens its world (cache clear), so a discarded one
+                                        // leaves no cache behind, and a forecast game it played is a pure function charged to
+                                        // no budget -- except under MTG_FCAST_AFFORD, whose admission reads whether a game was
+                                        // already played (a played game reads free), so the lead runs world by world there.
+                                        std::vector<CellRes> lr(static_cast<std::size_t>(K));
+                                        std::vector<int> lt(static_cast<std::size_t>(K), -1);
+                                        for (int k = 0; k < K; ++k)
+                                        {
+                                            if (known[L][static_cast<std::size_t>(k)] != 0) { continue; }
+                                            lt[static_cast<std::size_t>(k)] = post_cell(L, k, 1, 0, true, &lr[static_cast<std::size_t>(k)],
+                                                                                        pw_floor, pw_floor_past);
+                                        }
+                                        pw->WaitAll();
+                                        for (int k = 0; k < K; ++k)
+                                        {
+                                            const std::size_t kk = static_cast<std::size_t>(k);
+                                            if (lt[kk] < 0) { continue; }
+                                            if (absent_known(L)) { pw_discard_work += lr[kk].work; continue; }
+                                            cell_commit(L, k, 1, 0, lr[kk]);
+                                        }
+                                    }
+                                    for (int k = 0; k < K && !absent_known(L) && !pw; ++k)
                                     {
                                         if (known[L][static_cast<std::size_t>(k)] != 0) { continue; }
                                         nck::InstallSample(k);
                                         eval(L, k);
                                     }
+                                    if (pw && duel::FcastAffordOn())   // the lead world by world on the lanes (see above)
+                                    {
+                                        for (int k = 0; k < K && !absent_known(L); ++k)
+                                        {
+                                            if (known[L][static_cast<std::size_t>(k)] != 0) { continue; }
+                                            CellRes r;
+                                            pw->Wait(post_cell(L, k, 1, 0, true, &r, pw_floor, pw_floor_past));
+                                            cell_commit(L, k, 1, 0, r);
+                                        }
+                                    }
                                     offer_lead(L);
+                                }
+                                // Candidate c on world k: 0 = skip (the leader, bounded, already known), 1 = cut by the bound
+                                // now (marked), 2 = score it. Reads c's own values on the earlier worlds only.
+                                auto decide = [&](std::size_t c, int k) -> int
+                                {
+                                    const std::size_t kk = static_cast<std::size_t>(k);
+                                    if (c == L || bounded[c] != 0 || known[c][kk] != 0) { return 0; }
+                                    // "DO NOTHING MORE" (USER hard rule): the idle pass is always scored on every
+                                    // sample, never cut short by the bound, even when it provably cannot win the vote.
+                                    if (s_nck_bound && cand[c] != "<pass>"
+                                        && (absent_known(c)
+                                            || (have_lead && nck::CannotBeat(lead, values[c], known[c], state.turn_number,
+                                                                             m_max_turns))))
+                                    {
+                                        bounded[c] = 1;
+                                        ++n_bound;
+                                        if (s_fd_trace || s_nck_trace)
+                                        {
+                                            std::fprintf(stderr, "[nc-k]   bound cand %zu at k=%d: cannot beat the leader "
+                                                         "(wins %.0f sum %.0f)\n", c, k, lead.wins, lead.sum);
+                                        }
+                                        return 1;
+                                    }
+                                    return 2;
+                                };
+                                if (pw)
+                                {
+                                    // duel-parworlds: THE WAVEFRONT. The loop below decides (c, k) in world-major order, and
+                                    // its decision reads only candidate c's values on worlds before k (the leader is fixed
+                                    // above; `bounded[c]` is set only by c's own decisions). So each candidate's worlds are
+                                    // decided in world order as soon as its cell on the previous world is settled, and lane
+                                    // k receives its cells in candidate order -- the loop's order on world k, after the
+                                    // loop's own InstallSample(k). Same decisions, same cells, same order per world.
+                                    const std::size_t nn = n - from;
+                                    std::vector<std::vector<char>> st(nn, std::vector<char>(static_cast<std::size_t>(K), 0));   // 1 settled, 2 in flight
+                                    std::vector<std::vector<int>> tid(nn, std::vector<int>(static_cast<std::size_t>(K), -1));
+                                    std::vector<std::vector<CellRes>> res(nn, std::vector<CellRes>(static_cast<std::size_t>(K)));
+                                    std::vector<std::size_t> nextc(static_cast<std::size_t>(K), 0);
+                                    std::vector<char> opened(static_cast<std::size_t>(K), 0);
+                                    for (;;)
+                                    {
+                                        const std::size_t fin = pw->Finished();
+                                        bool moved = false, open = false;
+                                        for (std::size_t i = 0; i < nn; ++i)
+                                        {
+                                            for (int k = 0; k < K; ++k)
+                                            {
+                                                const std::size_t kk = static_cast<std::size_t>(k);
+                                                if (st[i][kk] != 2 || !pw->Done(tid[i][kk])) { continue; }
+                                                pw->Wait(tid[i][kk]);   // rethrows the cell's exception
+                                                cell_commit(from + i, k, 1, 0, res[i][kk]);
+                                                st[i][kk] = 1;
+                                                moved = true;
+                                            }
+                                        }
+                                        for (int k = 0; k < K; ++k)
+                                        {
+                                            const std::size_t kk = static_cast<std::size_t>(k);
+                                            while (nextc[kk] < nn)
+                                            {
+                                                const std::size_t i = nextc[kk];
+                                                bool ready = true;
+                                                for (int j = 0; j < k && ready; ++j) { ready = st[i][static_cast<std::size_t>(j)] == 1; }
+                                                if (!ready) { break; }
+                                                const int d = decide(from + i, k);
+                                                if (d == 2)
+                                                {
+                                                    tid[i][kk] = post_cell(from + i, k, 1, 0, opened[kk] == 0, &res[i][kk],
+                                                                           pw_floor, pw_floor_past);
+                                                    opened[kk] = 1;
+                                                    st[i][kk] = 2;
+                                                }
+                                                else { st[i][kk] = 1; }
+                                                ++nextc[kk];
+                                                moved = true;
+                                            }
+                                            open = open || nextc[kk] < nn;
+                                            for (std::size_t i = 0; i < nn && !open; ++i) { open = st[i][kk] == 2; }
+                                        }
+                                        if (!open) { break; }
+                                        if (!moved) { pw->WaitChange(fin); }
+                                    }
+                                    nck::InstallSample(K - 1);   // this thread as the loop below leaves it
+                                    return;
                                 }
                                 for (int k = 0; k < K; ++k)
                                 {
-                                    const std::size_t kk = static_cast<std::size_t>(k);
                                     nck::InstallSample(k);
                                     for (std::size_t c = from; c < n; ++c)
                                     {
-                                        if (c == L || bounded[c] != 0 || known[c][kk] != 0) { continue; }
-                                        // "DO NOTHING MORE" (USER hard rule): the idle pass is always scored on every
-                                        // sample, never cut short by the bound, even when it provably cannot win the vote.
-                                        if (s_nck_bound && cand[c] != "<pass>"
-                                            && (absent_known(c)
-                                                || (have_lead && nck::CannotBeat(lead, values[c], known[c], state.turn_number,
-                                                                                 m_max_turns))))
-                                        {
-                                            bounded[c] = 1;
-                                            ++n_bound;
-                                            if (s_fd_trace || s_nck_trace)
-                                            {
-                                                std::fprintf(stderr, "[nc-k]   bound cand %zu at k=%d: cannot beat the leader "
-                                                             "(wins %.0f sum %.0f)\n", c, k, lead.wins, lead.sum);
-                                            }
-                                            continue;
-                                        }
-                                        eval(c, k);
+                                        if (decide(c, k) == 2) { eval(c, k); }
                                     }
                                 }
                             };
@@ -6660,6 +6887,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             // idle pass included. Never at an unlimited budget (nothing is cut by a budget there).
                             static const bool s_nck_rescore = EnvOn("MTG_NCK_RESCORE_NW", true);
                             std::vector<std::vector<char>> redone(cand.size(), std::vector<char>(static_cast<std::size_t>(K), 0));
+                            int pw_last_k = -1;   // duel-parworlds: the world the sequential re-score installed last
                             if (s_nck_rescore && !DecisionBudget().Unlimited())
                             {
                                 static const int s_cells = std::max(1, EnvInt("MTG_NCK_RESCORE_CELLS", 2));
@@ -6704,8 +6932,14 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     // MTG_NCK_VOTE_POOL_FIXED: the cells' cap and how many of them the pool pays for, both fixed here.
                                     vpool.Phase(rc_left);
                                     long long rc_admit = vpool.Admissible(1);
-                                    for (const nck::Cell& rc : cells)
+                                    // duel-parworlds: the round's cells are independent (each opens its world; none reads
+                                    // another's cell), so every one is searched at once and committed in order below.
+                                    std::vector<CellRes> rres(cells.size());
+                                    if (pw)
                                     {
+                                        for (std::size_t ci = 0; ci < cells.size(); ++ci)
+                                        {
+                                            const nck::Cell& rc = cells[ci];
                                         if (rc_admit >= 0 ? rc_admit-- <= 0 : !vpool.CanPay(1))
                                         {
                                             ++duelcost::t_vote_declined;
@@ -6736,8 +6970,14 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                         // The pick's FIT depth on this world, when it is deeper than the cell's own.
                                         const int pick_fd = rc.pick < fdepth.size() ? fdepth[rc.pick][kk] : 0;
                                         const int floor = (s_rescore_fid && pick_fd > old_fd) ? pick_fd : 0;
-                                        nck::InstallSample(rc.k);
+                                        if (pw)
                                         {
+                                            cell_commit(rc.c, rc.k, s_mult, want > depths[kk] ? want : 0, rres[ci]);
+                                            pw_last_k = rc.k;
+                                        }
+                                        else
+                                        {
+                                            nck::InstallSample(rc.k);
                                             nck::FitFloorScope _ff(floor);
                                             nck::FitFloorPastScope _fp(floor > 0);
                                             vote_left_hint = rc_this;   // MTG_NCK_VOTE_POOL's share for this cell
@@ -6762,6 +7002,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     if (rc_stop) { break; }   // MTG_NCK_VOTE_POOL: the pool cannot pay another re-score
                                 }
                             }
+                            if (pw && pw_last_k >= 0) { nck::InstallSample(pw_last_k); }   // this thread as the re-score leaves it
                             std::vector<std::vector<int>> agg_vals;
                             std::vector<std::size_t> agg_idx;
                             for (std::size_t c = 0; c < cand.size(); ++c)
@@ -7040,7 +7281,60 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     for (std::size_t i : tied)
                                     { for (int v : agg_vals[i]) { dr_left += v > m_max_turns ? 1 : 0; } }
                                     vpool.Phase(dr_left);   // MTG_NCK_VOTE_POOL_FIXED
-                                    for (int k = 0; k < K; ++k)
+                                    if (pw)
+                                    {
+                                        // duel-parworlds: world k's measurements on lane k (world k opened first, its tied
+                                        // candidates in order, as the loop below), committed in world order.
+                                        struct DeathRes { long long used = 0; int dw = 0; long long tb = 0; int admitted = 0; };
+                                        std::vector<std::vector<DeathRes>> dres(static_cast<std::size_t>(K), std::vector<DeathRes>(tied.size()));
+                                        int last = -1;
+                                        for (int k = 0; k < K; ++k)
+                                        {
+                                            const std::size_t kk = static_cast<std::size_t>(k);
+                                            bool need = false;
+                                            for (std::size_t i : tied) { need = need || agg_vals[i][kk] > m_max_turns; }
+                                            if (!need) { continue; }
+                                            last = k;
+                                            pw->Post(k, pw_task([&, k, kk]()
+                                            {
+                                                nck::InstallSample(k);
+                                                for (std::size_t ti = 0; ti < tied.size(); ++ti)
+                                                {
+                                                    const std::size_t i = tied[ti];
+                                                    if (agg_vals[i][kk] <= m_max_turns) { continue; }
+                                                    nck::SwlFilterScope _sf({ cand[agg_idx[i]] }, &views[kk]);
+                                                    SearchBudget db = DecisionBudget();
+                                                    int dw = m_max_turns + 1, dsub = 0;
+                                                    (void)TurnSolver::SolveWithLookahead(views[kk], is_pre_combat_main, m_lookahead_depth,
+                                                                                         m_max_turns, &db, true, m_search_post_combat,
+                                                                                         nullptr, &dw, &dsub);
+                                                    DeathRes& d = dres[kk][ti];
+                                                    d.used = db.Used();
+                                                    d.dw = dw;
+                                                    d.tb = TurnSolver::LastCommittedTieBreak();
+                                                    d.admitted = nck::t_swl_filter.admitted;
+                                                }
+                                            }));
+                                        }
+                                        pw->WaitAll();
+                                        for (int k = 0; k <= last; ++k)
+                                        {
+                                            const std::size_t kk = static_cast<std::size_t>(k);
+                                            for (std::size_t ti = 0; ti < tied.size(); ++ti)
+                                            {
+                                                const std::size_t i = tied[ti];
+                                                bool need = false;
+                                                for (std::size_t j : tied) { need = need || agg_vals[j][kk] > m_max_turns; }
+                                                if (!need || agg_vals[i][kk] <= m_max_turns) { continue; }
+                                                const DeathRes& d = dres[kk][ti];
+                                                extra += d.used;
+                                                surv[i][kk] = d.dw <= m_max_turns ? m_max_turns + 1 : nck::SurvivalTurn(d.tb, m_max_turns);
+                                                ++drm;
+                                            }
+                                        }
+                                        if (last >= 0) { nck::InstallSample(last); }   // this thread as the loop below leaves it
+                                    }
+                                    for (int k = 0; k < K && !pw; ++k)
                                     {
                                         const std::size_t kk = static_cast<std::size_t>(k);
                                         bool need = false;
@@ -7223,6 +7517,11 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                              + (static_cast<int>(c) == picked ? "  <= PLAYED" : "") + "\n";
                                 }
                             }
+                        }
+                        if (pw)
+                        {
+                            pw.reset();   // join the lanes, merge their log counters and game units (in lane order)
+                            gamework::t_used -= pw_discard_work;
                         }
                         if (smaj_k >= 0)   // THE SUPER-MAJORITY SHORTCUT (above): the agreed plan, its lowest world's line
                         {
