@@ -2,6 +2,7 @@
 // Unpredictable Cyclone duel overrides (see CycloneDuel.h). The out-of-line DuelName() anchors the class's vtable in this file.
 
 #include "../HeuristicArm.h"
+#include "InstantWindows.h"   // prunes-cyc item 4
 #include "../../cards/CardDatabase.h"
 #include "../../core/EnvFlags.h"
 #include "../../core/GameLogger.h"
@@ -55,7 +56,22 @@ bool CycloneDuel::OffersCastNow(const GameState& s, int controller, const CardDe
         if (HumanPlayActive() || DecisionUnpruned(UnprunedGate::XSpell)) { return true; }
         return OpposingCreature(s, controller);
     }
+    // prunes-cyc item 4: the shared instant-window category (DEFAULT OFF; never in human play).
+    if (InstantWindowsLive() && !HumanPlayActive() && instwin::InScope(def, instwin::Use::InstantCast))
+    {
+        const CycloneWindowFacts cf = CycloneInstantWindowFacts(s, controller, def, false);
+        instwin::Facts f;
+        f.win_now = cf.win_now;
+        f.end_step_offers = cf.end_step_offers;
+        if (!instwin::AdmitOwnTurnUse(s, controller, def, instwin::Use::InstantCast, f)) { return false; }
+    }
     return DuelBase<CycloneProvider>::OffersCastNow(s, controller, def);
+}
+
+bool CycloneDuel::InstantWindowsLive() const
+{
+    static const bool on = EnvOn("MTG_DUEL_INSTANT_WINDOWS");   // DEFAULT OFF (prunes-cyc item 4; a lossy prune)
+    return heurarm::Flag(heurarm::DUEL_INSTANT_WINDOWS, on);
 }
 
 // Ruling 2's X set, a RESTRICTION of the engine's menu `xs` (AllCreaturesMinusXCandidates: the smallest X per distinct
@@ -163,6 +179,17 @@ CycloneDuel::DelugeRead CycloneDuel::ReadDelugePower(const GameState& s, int me,
     const bool creature_deck = r.creature_cards >= kCreatureDeckCards;
     if (r.turns10 >= 20 || (creature_deck && r.turns10 >= 10)) { r.level = 2; }
     else if (r.turns10 >= 10 || creature_deck)                { r.level = 1; }
+    // prunes-cyc item 2: MTG_DUEL_DELUGE_PRESSURE (DEFAULT OFF; CycloneDuel.h). Only RAISES the level.
+    if (opp.pressures_life && DelugePressureOn())
+    {
+        for (const Permanent& p : s.battlefield)
+        {
+            if (p.controller_index == me || (!p.card.IsCreature() && !p.is_animated)) { continue; }
+            r.pressure_power += std::max(0, CombatPowerOf(p, s));
+        }
+        if (r.pressure_power >= kDelugePressureTop) { r.level = 2; }
+        else if (r.pressure_power >= 1)             { r.level = std::max(r.level, 1); }
+    }
     return r;
 }
 
@@ -189,6 +216,17 @@ bool CycloneDuel::DuelRemandKeep(const GameState& s, int me) const
     static const bool on = EnvOn("MTG_DUEL_CYC_REMAND_RANK");   // DEFAULT OFF (USER-owned order); =1 -> duel rank
     if (!heurarm::Flag(heurarm::DUEL_CYC_REMAND_RANK, on)) { return false; }
     return RemandTargetsInList(Opp()) >= kRemandTargetCopies;
+}
+bool CycloneDuel::DelugePressureOn()
+{
+    static const bool on = EnvOn("MTG_DUEL_DELUGE_PRESSURE");   // DEFAULT OFF (prunes-cyc item 2; USER-owned order)
+    return heurarm::Flag(heurarm::DUEL_DELUGE_PRESSURE, on);
+}
+bool CycloneDuel::DuelPutBackBuckets(const GameState& s, int me) const
+{
+    (void)s; (void)me;
+    static const bool on = EnvOn("MTG_DUEL_CYC_PB_BUCKETS");   // DEFAULT OFF (prunes-cyc item 2; USER-owned order)
+    return heurarm::Flag(heurarm::DUEL_CYC_PB_BUCKETS, on);
 }
 
 namespace

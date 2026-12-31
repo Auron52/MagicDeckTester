@@ -267,4 +267,24 @@ std::vector<std::string> OrderFreeTutorNames(const GameState& g, int controller,
 // `remover` = the responder's own duel class (ThreatCtx::remover; may be null).
 bool PlayoutCounterWorthy(const GameState& active, const StackEntry& spell, const DecisionProvider* threat_owner,
                           const DecisionProvider* remover);
+// prunes-cyc item 1 (USER 2026-12-31, prune item 4: "That makes sense, Even better if it costs a lot because they can
+// replay cheap spells."). THE RETURNING-COUNTER THREAT SCORE of the active side's spell `spell` (on the stack of
+// `active`, cast by spell.controller_index; the responder is the other player there): the key by which a counter that
+// RETURNS its spell (Remand to hand, Memory Lapse to the library top) picks the ONE cast of a forecast turn it may
+// strike (duel/DuelHold.cpp Walk::Events, MTG_DUEL_RETURN_COUNTER_TOP). Public information only. Higher = struck
+// first:
+//   1. lethal fixed burn at the responder (LethalFixedBurnAt): above everything (a Remand there buys a turn alive);
+//   2. otherwise MANA VALUE first (printed + X): a returned spell costs its caster that mana again, so a returned cheap
+//      spell is simply replayed (the USER's point) -- score = 8 x mana value;
+//   3. ties broken by the owner's declared threat tier of a PERMANENT spell (`threat_owner`'s ThreatTier read with the
+//      card put onto a copy of `active`, the s10fix-counterhold rule-2 read), 0..5, so EE's Parallax Wave (3, T1)
+//      beats a 3-drop nobody declared.
+// `remover` = the responder's own duel class (ThreatCtx::remover; may be null). Never negative.
+// MERGE POINT (s10fix-counterhold): its opresp::PlayoutCounterWorthy rule 1 is LethalFixedBurnAt; fold the two.
+bool LethalFixedBurnAt(const GameState& active, const StackEntry& spell);
+int ReturnCounterThreatScore(const GameState& active, const StackEntry& spell, const DecisionProvider* threat_owner,
+                             const DecisionProvider* remover);
+// prunes-cyc item 4 (ai/duel/InstantWindows.h): is `d` a card the end-step window casts as an instant DRAW (the W3-EOT
+// classifier's Draw class: Brainstorm, Brainsurge, ...)? The shared instant-window category's scope for spells.
+bool EndStepDrawCard(const CardDefinition& d);
 }  // namespace opresp

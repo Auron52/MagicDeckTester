@@ -391,10 +391,45 @@ static int ReturnDest(const Option& o)
     return o.counter == Option::Counter::Hand ? 1 : o.counter == Option::Counter::LibraryTop ? 2 : 0;
 }
 
+// prunes-cyc item 1 (DuelHold.h TopReturnCounterIndex; duelresp::Responder::ReturnCounterThreat). Scores every
+// counterable cast of `ft` from `from` on, on ONE mirror of the active side (the menus' own model: the forecast side's
+// board at the start of its turn), and returns the highest. A provider with no rule answers -1 on the first cast, and the
+// walk then restricts nothing.
+int Walk::ReturnCounterTarget(const ForecastTurn& ft, std::size_t from)
+{
+    std::vector<int> scores(ft.events.size(), -1);
+    GameState t;
+    bool mirrored = false;
+    for (std::size_t j = from; j < ft.events.size(); ++j)
+    {
+        const ForecastEvent& ev = ft.events[j];
+        if (!ev.counterable) { continue; }
+        if (!mirrored) { t = MirrorActive(); mirrored = true; }
+        StackEntry e;
+        e.type = StackEntry::EntryType::Spell;
+        e.source = ev.card;
+        e.source.m_number = OwnerNumber(ev.card.m_number);
+        e.controller_index = 0;
+        if (ev.x_value > 0) { e.chosen_x = ev.x_value; }
+        const int sc = r_->ReturnCounterThreat(t, e);
+        if (sc < 0) { return -1; }   // no rule: nothing restricted
+        scores[j] = sc;
+    }
+    return TopReturnCounterIndex(scores);
+}
+
 const ForecastTurn* Walk::Events(const ForecastTurn& ft, const CtrSource& src, TurnReactions& r)
 {
     if (!active_) { return &ft; }
     const ForecastTurn* cur = &ft;
+    // prunes-cyc item 1 (MTG_DUEL_RETURN_COUNTER_TOP, DEFAULT OFF; USER 2026-12-31: "That makes sense, Even better if it
+    // costs a lot because they can replay cheap spells."). A LOSSY provider restriction: a counter that RETURNS its spell
+    // and would switch the line to a replay (H5: a whole forecast game per struck cast) is offered at ONE cast per
+    // forecast turn, the provider's top threat (mana value first). Pass, hard counters and every other action stay at
+    // every point, so "do nothing" and the struck model are untouched. Computed lazily (only when a returning counter
+    // is in a menu), over the whole turn, and again over the rest of a replay's turn after a strike switches to it.
+    int ret_top = -2;            // -2 = not computed for `cur`; -1 = no restriction
+    std::size_t ret_from = 0;
     for (std::size_t i = 0; i < cur->events.size(); ++i)
     {
         const ForecastEvent& ev = cur->events[i];
@@ -437,6 +472,13 @@ const ForecastTurn* Walk::Events(const ForecastTurn& ft, const CtrSource& src, T
                     if (o.tax > 0 && y_lands_ - y_spent_ >= o.tax) { ++cfg_.react_folded; continue; }
                     if (inert && !o.resolve_own && !(ReturnDest(o) != 0 && src.ctr != nullptr))
                     { ++cfg_.react_folded; continue; }
+                    // prunes-cyc item 1: a returning counter that would replay the forecast, at a cast that is not
+                    // this turn's top threat (the provider's rule; -1 = none).
+                    if (ReturnDest(o) != 0 && src.ctr != nullptr && src.k >= 1)
+                    {
+                        if (ret_top == -2) { ret_top = ReturnCounterTarget(*cur, ret_from); }
+                        if (ret_top >= 0 && static_cast<std::size_t>(ret_top) != i) { continue; }
+                    }
                 }
                 keep.push_back(&o);
             }
@@ -488,6 +530,8 @@ const ForecastTurn* Walk::Events(const ForecastTurn& ft, const CtrSource& src, T
                 {
                     s_.duel_fc_ctr = std::move(chain);
                     cur = &alt[ki];
+                    ret_top = -2;          // prunes-cyc item 1: the replay's remaining casts are scored afresh
+                    ret_from = i + 1;
                     ++cfg_.react_replayed;
                     break;   // the next iteration of the outer loop reads the replay's event i + 1
                 }

@@ -40,6 +40,7 @@ public:
         int turns10 = 0;
         int creature_cards = 0;
         int level = 0;
+        int pressure_power = 0;   // prunes-cyc item 2 (MTG_DUEL_DELUGE_PRESSURE): opposing creature power vs a life-pressure deck
     };
     static constexpr int kCreatureDeckCards = 16;
     static DelugeRead ReadDelugePower(const GameState& s, int me, const duelprov::OpponentProfile& opp);
@@ -51,6 +52,21 @@ public:
     static constexpr int kRemandTargetCopies = 4;
     static int RemandTargetsInList(const duelprov::OpponentProfile& opp);
     bool DuelRemandKeep(const GameState& s, int me) const override;
+    // prunes-cyc item 2 (USER 2026-12-31 prune item 5: "We already should be using our discard bucketing, but modify it
+    // to work in 1v1. For example, we should value Toxic Deluge if it is good against the opponent or board and build that
+    // into our heuristic."). MTG_DUEL_CYC_PB_BUCKETS (DEFAULT OFF): the put-back / Ponder keep needs read the bucket model
+    // (its duel tiers: the Deluge read above, the Remand duel rank). MTG_DUEL_DELUGE_PRESSURE (DEFAULT OFF): against an
+    // opponent that pressures our life (OpponentProfile::pressures_life: Burn), the read also counts the opposing
+    // creatures' POWER -- every point is damage taken each turn, so a cheap-X wipe of a small board is worth a card there
+    // (Grim Lavamancer, 1 mana on 3 lands, read DEAD before: S10__MBurn__Cyclone__01 seq 41 / 47). LIVE from 1 power,
+    // TOP from kDelugePressureTop. Both agent calibrations, USER-owned.
+    static constexpr int kDelugePressureTop = 3;
+    static bool DelugePressureOn();
+    bool DuelPutBackBuckets(const GameState& s, int me) const override;
+    // prunes-cyc item 4 (MTG_DUEL_INSTANT_WINDOWS, DEFAULT OFF): Cyclone opts into the shared instant-window category
+    // (ai/duel/InstantWindows.h): SearchedCycleSources and OffersCastNow restrict own-turn main-phase cycles / instant
+    // draws that the opponent's end step can take, unless an exception holds (CycloneInstantWindowFacts).
+    bool InstantWindowsLive() const override;
     std::vector<std::string> FetchSearchCandidates(const GameState& s, int controller, const CardParams& fetch_pp,
                                                    const std::vector<std::string>& ranked) const override;
     // MTG_DUEL_DELUGE_FETCH_KNOWN (USER Q13 2026-12-22): a Toxic Deluge KNOWN to us within the reach of the next draw step

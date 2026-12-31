@@ -188,6 +188,7 @@ add_library(mtg-core STATIC
     src/ai/duel/CreatureGivingDuel.cpp
     src/ai/duel/CritterLifegainDuel.cpp
     src/ai/duel/CycloneDuel.cpp
+    src/ai/duel/InstantWindows.cpp
     src/ai/duel/DragonsDuel.cpp
     src/ai/duel/DragonstormDuel.cpp
     src/ai/duel/DuelProviders.cpp
@@ -554,6 +555,7 @@ add_executable(mtg-test
     test/unit/test_s8fix_eefov.cpp  # set8 eefov group: leaf cycle Force (lever), animated-noncreature forecast alt, Wave attack order
     test/unit/test_s9fix_vote2.cpp  # set9 vote2 group: appended idle pass value 0 (every host), spare-instant exact-tie key
     test/unit/test_s10fix_cyclone.cpp  # set10 cyclone group: dropping vote candidate not played (item 1 replaced by s10fix-cyc2)
+    test/unit/test_prunes_cyc.cpp  # prunes-cyc: Remand top threat, duel put-back buckets, last Cyclone, instant windows
     test/unit/test_s10fix_cyc2.cpp  # s10fix-cyc2: the end-of-turn fetch rule (USER 12-31) and the Ponder one-sample hint
     test/unit/test_tiefix_spare.cpp  # tiefix: the spare-instant exact-tie order at FSLineWin's pass root and SolveWithLookahead's root
     test/unit/test_s10fix_nowin.cpp  # s10fix-nowin: the no-win survival order (MTG_NCK_NOWIN_SURVIVAL) and the committed-future-damage tie (MTG_NCK_FUTURE_DMG_TIE)
