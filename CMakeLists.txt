@@ -563,6 +563,7 @@ add_executable(mtg-test
     test/unit/test_s10fix_nowin.cpp  # s10fix-nowin: the no-win survival order (MTG_NCK_NOWIN_SURVIVAL) and the committed-future-damage tie (MTG_NCK_FUTURE_DMG_TIE)
     test/unit/test_vote_adaptive.cpp  # vote-adaptive: super-majority, completeness gate, adaptive futures (NcK.h)
     test/unit/test_s11fix_vote.cpp  # s11fix-vote: no-win tops, idle yields + hold hints, alive lambda, early land-drop prune
+    test/unit/test_s11fix_sb.cpp  # s11fix-sb: expiring staged spell not spare; Stompy/Burn set11 items
     test/unit/test_s9fix_suspend.cpp  # s9fix-suspend: the upkeep suspended-burn / rebound nodes vote over the duel's K samples (MTG_DUEL_SUSPEND_KVOTE)
     test/unit/test_s10fix_exec.cpp  # s10fix-exec: breakpoint = phase re-search on a blind duel real turn, clean-loop tutor arm, SWL pass 0 never rolled back
     test/unit/test_s9fix_gatetest.cpp  # slow-merfolk sweep-axis gate: no "sweep anyway" variant on an armed board without a Purity / Tamanoa-class engine
