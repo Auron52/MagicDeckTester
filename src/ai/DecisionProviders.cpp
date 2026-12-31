@@ -12699,6 +12699,7 @@ int BeastsProvider::CastOrderRank(const GameState& s, const CardDefinition& def)
 
 bool BeastsProvider::CastOrderTotalByName() const { return BeastsFullOrderOn(); }
 int BeastsProvider::LandDropCastOrderRank() const { return BeastsFullOrderOn() ? 0 : -1; }
+bool BeastsProvider::OrderOpaqueCastsByRank() const { return BeastsFullOrderOn(); }
 
 std::vector<int> BeastsProvider::EtbDigCandidates(const GameState& s, int controller,
                                                    const std::vector<Card>& examined,
