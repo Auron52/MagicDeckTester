@@ -98,3 +98,17 @@ First fixture closure and heap attribution do not establish historical failure c
 Pool-on actually closed0/all1420guards pass, peak5706008KiB, fullfrozenmaps/3IDsclosed/rawempty; closure850b1371a423cfe5ac2569af6497e1126b984dd28804e23f411fd55729126728. Keeping completed-game caches alive, current-arena purge reduced resident by101134336B (~96.45MiB), all-arena another69632B; allocated~644.45MB/globalplan364M remained. Clearing caches then purging released542892032B (~517.74MiB). This supports separating retained C++cache allocation from unused-page residency, not attributing historical14GiB. Pool-off now independently admitted/running with same fixture and guards. No source/runtime recovery chosen.
 
 Historical whole-guard scan: first4GiB12s/6GiB28s/8GiB37s; first10GiB only~110min. Prepared, NOT BUILT/RUN, a scratch-only TU calling exact frozen RunForRecords/full32/base23261230/1000/d5b20T8, observer heap+allocated/resident thresholds and30/60/120/180s, intentional42 at180s or13GiB with external14GiB/floor6/swap0/gap2/600s unchanged. No copied scheduler, cache mutation or inferred livegameIDs. ROOT build-only review pending. Current provenance and exact runtime collectors are in active handoff.
+
+
+### 2026-12-31 01:37 — paired allocator measurements closed; full-worker diagnostic building
+
+Both arms actually returned0 with exact same T8win/openingcards; full digest/unit equality not recorded. All1476 pool-offguards pass,3IDsclosed/rawempty/fullfrozenmaps unchanged. Comparison report5fa04cda50b482310c2c4bec5620e18e444b0d2f0fba980367088d46e58d45a4 joins bothactualclosures.
+
+| Stage | Pool on allocated MiB | Pool off allocated MiB | Pool on resident MiB | Pool off resident MiB |
+|---|---:|---:|---:|---:|
+| Game returned, caches alive |614.78|547.80|857.80|793.58|
+| All-arena purge, caches alive |614.60|547.64|761.29|656.32|
+| Cache clear then purge |104.25|33.39|243.55|127.05|
+| Worker TLS exit |95.33|24.35|230.36|111.60|
+
+Custompool retention contributes ~70.98MiB to reported postTLS allocated delta for this fixture; requested-size cap differs from jemalloc usable-size accounting, so this is not an exact64MiB block census or historical32worker attribution. A separately reviewed bounded RunForRecords/full32 observer is now BUILDING only, after first proposal's missing analyzer link objects were caught before compilation. Corrected v2 imports four original non-main analyzer objects plus frozen core; no scheduler/cache/source recompilation or overwrite. No game run until actualbuild0/strictclosure and separate admission; no canonical recovery selected. Exact source/49pins/nativecollectors/reviews in active handoff.
