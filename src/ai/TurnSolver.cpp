@@ -177522,10 +177522,9 @@ static BpEnumEntry* BpEnumEntryFor(const GameState& state, bool is_pre_combat,
     // this epoch, and every subsequent store is stamped likewise. Repeating the full 8,192-entry walk for
     // each refused list dominated Last Stand seed 28001's profile. A nested observer / isolated search can
     // temporarily switch epochs, so re-arm when the epoch changes in either direction.
-    // Default on for Last Stand only; other decks keep the prior cache behavior.
-    static const bool s_sweep_enabled = EnvOn("MTG_BP_KEEP_SWEEP_ON_EPOCH", true);
-    const bool s_sweep_once = s_sweep_enabled
-        && std::strcmp(ResolveProvider(state).Name(), "LastStand") == 0;
+    // Every deck since 2026-12-31 (it shipped for Last Stand only): a repeat sweep inside one epoch can evict
+    // nothing, whatever the deck, and it was ~9% of Planeswalkers seed 7025 gi24. WALL-ONLY.
+    static const bool s_sweep_once = EnvOn("MTG_BP_KEEP_SWEEP_ON_EPOCH", true);
     static thread_local std::uint64_t s_sweep_seen_epoch = ~0ULL;
     static thread_local bool s_sweep_needed = true;
     if (s_sweep_once && s_sweep_seen_epoch != g_decision_epoch)
