@@ -966,6 +966,9 @@ struct ForecastEvent
     // W3-HOLD H5: in a COUNTER COUNTERFACTUAL (ForecastCounterAlts below) the spell the replay countered: 1 + its
     // destination (MoveCounteredSpell's: 0 graveyard, 1 hand, 2 library top). 0 = it resolved (every main forecast).
     int countered = 0;
+    // S10FIX MERFOLK (PackStrike's tax): in a replay, the strike named this spell with a tax the forecast side paid
+    // (StrikeTaxPaid), so it RESOLVED (countered stays 0). The reaction walk then reads the counter as doing nothing.
+    bool tax_paid = false;
     // HOLD-TIE FIX (ForecastHit above): our permanents that left the battlefield in this spell's interval. A spell with
     // hits is not model-inert (a counter of it keeps them).
     std::vector<ForecastHit> hits;
@@ -1112,10 +1115,23 @@ struct ForecastAlt
 // two turns) is one replay with every strike applied. Each replay is LAZY (computed the first time a lookahead line
 // reads it) and MEMOISED per chain, a pure function of the forecast's inputs and the chain (as ForecastAlt). A strike
 // code is PackStrike(forecast turn k >= 1, the event's seq in that turn, destination 1 or 2).
-inline int PackStrike(int k, int seq, int dest) { return (k << 20) | (seq << 2) | (dest & 3); }
-inline int StrikeTurn(int code) { return code >> 20; }
+// S10FIX MERFOLK (logs/duel/s10fix-merfolk.md item 1; MTG_DUEL_HOLD_GY_REPLAY, DEFAULT ON): a GRAVEYARD counter
+// (destination 0: Counterspell, Vodalian Hexcatcher) replays too, and a TAX counter ("unless its controller pays {N}")
+// carries N (`tax`, 0..15): the replay's recorder lets the spell resolve when the forecast side CAN pay N at that point
+// (StrikeTaxPaid; ForecastEvent::tax_paid), so a ritual's or a mana creature's mana is seen. A code with tax 0 is the
+// pre-fix code bit for bit (k < 64 always: k <= the forecast horizon).
+inline int PackStrike(int k, int seq, int dest, int tax = 0)
+{
+    return ((tax < 0 ? 0 : tax > 15 ? 15 : tax) << 26) | (k << 20) | (seq << 2) | (dest & 3);
+}
+inline int StrikeTurn(int code) { return (code >> 20) & 0x3F; }
 inline int StrikeSeq(int code) { return (code >> 2) & 0x3FFFF; }
 inline int StrikeDest(int code) { return code & 3; }
+inline int StrikeTax(int code) { return (code >> 26) & 0xF; }
+// S10FIX MERFOLK: the replay recorder's tax test -- the forecast side (the ACTIVE player of `s`, its spell's own cost
+// already paid) can still pay the strike's tax from its untapped sources and floating mana (AvailableManaPool: the
+// same test the own-turn search's Hexcatcher prediction uses, TurnSolver.cpp `hex_countered`). False for tax 0.
+bool StrikeTaxPaid(const GameState& s, int code);
 struct ForecastCounterAlts
 {
     // One replay: its turns and the game units it took (the forecast game's whole meter, gamework::Used(): what a
