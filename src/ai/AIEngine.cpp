@@ -5903,6 +5903,9 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     std::optional<parworlds::Lanes> cf_twin;
                     std::unique_ptr<std::atomic<int>[]> cf_done;
                     std::atomic<int>* cf_done_p = nullptr;
+                    // Set when the vote ends: a twin task not started yet returns at once (a Lanes destructor runs every queued
+                    // task, and a twin nobody can use any more would only delay the decision).
+                    auto cf_stop = std::make_shared<std::atomic<bool>>(false);
                     // THE SPECULATIVE STAGE 1 (MTG_DUEL_PW_SPEC, DEFAULT ON in the parallel-worlds mode; =0 = stage 1 starts
                     // after world 0 as before). Worlds 1..K-1's stage-1 searches read NOTHING of world 0's search: each runs on
                     // `state` blinded by its own key (blindsearch::Key(state, tag0) mixed with k), at m_lookahead_depth (not
@@ -5997,12 +6000,12 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 auto kv = std::make_shared<GameState>(k == 0 ? view0 : state);
                                 duel::cfpf::Pool* const pool = cf_pool.get();
                                 std::atomic<int>* const done = cf_done_p;
-                                cf_twin->Post(k, make_pw_task(pw_ctx, [&, k, kv, bkey, pool, done]()
+                                cf_twin->Post(k, make_pw_task(pw_ctx, [&, k, kv, bkey, pool, done, stop = cf_stop]()
                                 {
                                     duel::cfpf::DryScope dry(pool);
                                     for (int pass = 0; pass < duel::cfpf::Passes(); ++pass)
                                     {
-                                        if (done[k].load(std::memory_order_acquire) != 0) { break; }
+                                        if (done[k].load(std::memory_order_acquire) != 0 || stop->load()) { break; }
                                         const long long before = dry.Posted();
                                         nck::InstallSample(k);
                                         if (pass == 0 && k > 0)
@@ -6501,15 +6504,25 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             {
                                 // duel-cfcost (duel/DuelCfPrefetch.h): the cell's DRY TWIN on twin lane k (the same restricted
                                 // search; its result is dropped), so the cell's set counterfactuals are played ahead of its reads.
+                                const int id = pw->Post(k, pw_task([&, c, key = cand[c], k, mult, want_depth, install, out, floor, past]()
+                                {
+                                    if (install) { nck::InstallSample(k); }
+                                    nck::FitFloorScope _ff(floor);
+                                    nck::FitFloorPastScope _fp(past);
+                                    *out = cell_search(c, key, k, mult, want_depth);
+                                }));
                                 if (cf_twin && cf_pool)
                                 {
                                     duel::cfpf::Pool* const pool = cf_pool.get();
+                                    parworlds::Lanes* const real = &*pw;
                                     // A COPY of cell_search (its captures are references to the vote's views / depths and the
                                     // decision's settings, which outlive the twins: cf_twin is joined before the vote block
-                                    // ends; this block -- and the cell_search object itself -- may end first).
+                                    // ends; this block -- and the cell_search object itself -- may end first). Skipped when
+                                    // the real cell already finished (nothing left to prefetch for it) or the vote ended.
                                     cf_twin->Post(k, make_pw_task(pw_ctx, [cs = cell_search, c, key = cand[c], k, mult, want_depth,
-                                                                           floor, past, pool]()
+                                                                           floor, past, pool, real, id, stop = cf_stop]()
                                     {
+                                        if (stop->load() || real->Done(id)) { return; }
                                         duel::cfpf::DryScope dry(pool);
                                         nck::InstallSample(k);
                                         nck::FitFloorScope _ff(floor);
@@ -6517,13 +6530,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                         (void)cs(c, key, k, mult, want_depth);
                                     }));
                                 }
-                                return pw->Post(k, pw_task([&, c, key = cand[c], k, mult, want_depth, install, out, floor, past]()
-                                {
-                                    if (install) { nck::InstallSample(k); }
-                                    nck::FitFloorScope _ff(floor);
-                                    nck::FitFloorPastScope _fp(past);
-                                    *out = cell_search(c, key, k, mult, want_depth);
-                                }));
+                                return id;
                             };
                             // LEVER MTG_NCK_RESCORE_OWN (heurarm NCK_RESCORE_OWN; DEFAULT OFF, a PROPOSAL -- the USER's call;
                             // docs/design/duel-death-rank.md "Robustness proposal"). A sample's OWN proposal is otherwise valued by
@@ -7816,13 +7823,16 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             }
                         }
                         pclk.Lap(5);   // [nc-k-wall] post (fidelity, re-scores, death rank, the pick)
+                        // duel-cfcost: twins not started yet return at once; join the dry twins (discarded) BEFORE the real
+                        // lanes (a cell twin reads its real cell's done mark on them) ...
+                        cf_stop->store(true);
+                        cf_twin.reset();
                         if (pw)
                         {
                             pw.reset();   // join the lanes, merge their log counters and game units (in lane order)
                             gamework::t_used -= pw_discard_work;
                         }
-                        cf_twin.reset();   // duel-cfcost: join the dry twins (discarded) ...
-                        cf_pool.reset();   // ... then drop the games not started and join the prefetch workers
+                        cf_pool.reset();   // duel-cfcost: ... then drop the games not started and join the prefetch workers
                         pclk.Lap(6);   // [nc-k-wall] join (+ the lanes' merged fc_add CPU)
                         if (pclk.on)
                         {
