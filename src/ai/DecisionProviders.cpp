@@ -38492,7 +38492,7 @@ bool ModernRwBurnProvider::ShouldConsiderDig(const GameState& s) const
 // discard choice; the per-rule switches retain A/B access to the older menu.
 static bool GodsFullOrderOn()
 {
-    static const bool on = EnvOn("MTG_GODS_FULL_ORDER"); // DEFAULT OFF during paired validation
+    static const bool on = EnvOn("MTG_GODS_FULL_ORDER", true); // DEFAULT ON after paired validation; =0 restores generic tiers
     return heurarm::Flag(heurarm::GODS_FULL_ORDER, on);
 }
 

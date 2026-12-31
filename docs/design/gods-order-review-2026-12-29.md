@@ -1,7 +1,8 @@
 # Gods: complete action-order draft
 
-**Status (2026-12-30):** Full order USER approved; implementation and
-validation pending. The current main deck has twenty-three distinct nonland
+**Status (2026-12-31):** Full order USER approved and implemented default ON
+after the paired gate below; shared smoke and landing remain pending. The
+current main deck has twenty-three distinct nonland
 names and seven land names. The USER-approved goldfish policy prunes
 autonomous God hardcasts through turn eight and normally assembles a
 graveyard/Replenish line. Ranks 9–23 therefore describe the preferred
@@ -56,3 +57,21 @@ provider's `OrderOpaqueCastsByRank` opt-in so both search and execution
 honor them. An initial paired run without that opt-in left all completed
 Gods digests and work counts identical; it does not validate the reviewed
 order. The corrected arm must be built and measured separately.
+
+**Runtime order witness (2026-12-31).** In paired standard game 50, both
+arms win on turn five with Replenish. The old turn-four main casts Careful
+Study then Faithless Looting; the reviewed arm casts Faithless Looting then
+Careful Study, exactly the approved rank preference. Earlier actions and
+the turn-five payoff match. This confirms that the opt-in affects live
+play rather than only the static report.
+
+**Paired adoption gate (2026-12-31).** The corrected arm completed 1,000
+standard and 500 2HG paired games on disjoint indices. Every win turn
+tied. The play digest changed in 22 standard and 11 2HG games, so the
+order reaches decisions. Standard work units were 47,837,138 →
+47,861,773 (+0.05%) and CPU 11,741,416 → 11,825,914 ms (+0.72%).
+2HG work units were 29,420,602 → 29,457,628 (+0.13%) and CPU
+7,438,204 → 7,311,600 ms (−1.70%). With no slower game to classify
+and negligible work change, the approved order is enabled by default.
+Artifacts are under
+`/workspaces/MagicDeckTester/build/scratch/gods-opaque-order-20261230/`.
