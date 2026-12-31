@@ -39,6 +39,7 @@
 #include "ai/DecisionProviders.h"   // SelectDecisionProvider for --scenario
 #include "ai/duel/DuelProviders.h"  // --duel-opponent: each side's duel provider
 #include "duel/DuelRunner.h"        // --duel-opponent: the human duel (duel-references.md stage 1c)
+#include "duel/DuelParWorlds.h"     // duel-parworlds: the human route's parallel NC-K worlds (default on)
 #include "duel/DuelView.h"          // duel sweep 8/9: the human frames' current views and public log
 #include "ai/ManaPayment.h"      // CastOrderKey for the --cast-order-report sort; the pre-tap API
 #include "ai/EngineFlags.h"      // HumanPreTapEnabled (the decision JSON's `taps` affordance)
@@ -11433,6 +11434,21 @@ static int RunClaudeDuel(const Decklist& deck, const MulliganProfile& profile, c
     dc.on_half_turn = [&human](int round, bool a_moved, const GameState& a, const GameState& b, const std::string& ad,
                                const std::string& bd)
     { human.OnHalfTurn(round, a_moved, a, b, ad, bd); };
+    // duel-parworlds (src/duel/DuelParWorlds.h): the AI side's NC-K worlds run on parallel lanes here BY DEFAULT -- an
+    // identity (byte-identical play), and a human waits the decision's wall time while the box is otherwise idle. Up to
+    // the side's K lanes, bounded by the hardware threads. MTG_DUEL_PAR_WORLDS=<n> overrides (0 = sequential). The env
+    // value also reaches the split route's opponent-server child. The batch keeps the default 0 (it fills every core
+    // with games).
+    if (std::getenv("MTG_DUEL_PAR_WORLDS") == nullptr)
+    {
+        const int hw = static_cast<int>(std::max(1u, std::thread::hardware_concurrency()));
+        const int n = std::min(hw, std::max(dc.a.nc_k, dc.b.nc_k));
+        parworlds::g_default_threads.store(n);
+#if !defined(_WIN32)
+        setenv("MTG_DUEL_PAR_WORLDS", std::to_string(n).c_str(), 0);
+#endif
+        std::cerr << "[duel-human] parallel worlds: " << n << " lanes (MTG_DUEL_PAR_WORLDS to override)\n";
+    }
     const bool split = DuelViewerSplit();
     std::cerr << "[duel-human] route=" << (split ? "split (opponent server child)" : "in-process") << "\n";
     duel::DuelResult r;

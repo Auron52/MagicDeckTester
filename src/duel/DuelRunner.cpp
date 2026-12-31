@@ -2,6 +2,8 @@
 #include "NcKeepCond.h"
 #include "DuelRunner.h"
 #include "DuelSpeed.h"   // duel-speed: [duel-dcost] forecast-game booking
+#include "DuelParWorlds.h"   // duel-parworlds: the NC-K worlds on parallel lanes
+#include "../core/Tier1Ledger.h"   // duel-parworlds: a lane starts from the deciding thread's memory ledger
 #include "DuelWire.h"
 #include "DuelProc.h"
 #include "../ai/AIEngine.h"
@@ -70,6 +72,17 @@ namespace duel
 {
 // MTG_DUEL_LA_TRACE (DuelChannel.cpp, diagnostic only): the joint sample whose searches run on this thread.
 extern thread_local int t_la_trace_k;
+// duel-parworlds (defined at the end of this file, after DuelSplit.inc): the lane hooks a side's real turn installs, and
+// the parallel prefetch of its main forecasts (one per joint sample) for the turn's span.
+const parworlds::Hooks* ParWorldsHooks();
+struct ParWorldsPrefetch
+{
+    ParWorldsPrefetch(const std::vector<const Forecast*>& f, int k);
+    ~ParWorldsPrefetch();
+    ParWorldsPrefetch(const ParWorldsPrefetch&) = delete;
+    ParWorldsPrefetch& operator=(const ParWorldsPrefetch&) = delete;
+    std::vector<std::thread> m_th;
+};
 namespace
 {
 // Is card `number` in the shared exile of `s`? (WP6: a Wave response's target that was sacrificed -- a Phantasmal Image
@@ -7701,6 +7714,10 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 nck::t_sample_ctx = &nck_ctx;
                 nck::t_view_sample = &ResampleOpponentHidden;   // W3-LDF: no-op without a zone-view hand
                 t_opp_real_hand = y_real_hand_on ? &y_real_hand : nullptr;   // W3-LDF (RealHandScope)
+                // duel-parworlds (DuelParWorlds.h; MTG_DUEL_PAR_WORLDS, DEFAULT 0 = sequential): the lane hooks and the
+                // main forecasts' parallel prefetch, for this real turn only.
+                parworlds::t_hooks = (nck::t_k > 1 && parworlds::Threads() > 1) ? ParWorldsHooks() : nullptr;
+                ParWorldsPrefetch pw_prefetch(nck_ctx.f, parworlds::t_hooks != nullptr ? nck::t_k : 1);
                 // DUEL HIDDEN HAND H2 (logs/duel/duel-hiddenhand.md): joint sample 0's opponent hand is forecast 0's dealt hand.
                 (void)AlignOpponentHandToForecast(X.st, fc ? &*fc : nullptr);
                 // WP-S0 PRIORITY-POINT CENSUS (duel/DuelCensus.h; MTG_DUEL_CENSUS=1, default off). LOGGING ONLY: it
@@ -7723,6 +7740,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                     X.census_tally.EndTurn();
                 }
                 t_opp_real_hand = nullptr;
+                parworlds::t_hooks = nullptr;
                 nck::t_view_sample = nullptr;
                 nck::t_k = 1;
                 nck::t_sample = nullptr;
@@ -8200,4 +8218,218 @@ DuelResult RunDuel(const DuelConfig& cfg)
 // The two-process duel (stage 1b): RunDuelSplit, the opponent server.
 #include "DuelModal.inc"   // W3-MODAL (R8): before DuelSplit.inc, whose peers install it
 #include "DuelSplit.inc"
+
+// ---- duel-parworlds: THE LANE HOOKS (DuelParWorlds.h; docs/design/duel-parworlds.md) ------------------------------------
+// A lane runs world k's searches as the deciding side's own thread would: every thread_local the duel runner, the side's
+// setup and the side's real turn put on that thread is COPIED from the deciding thread (never re-derived, never
+// inherited from a pooled thread's history), then each world task opens the decision's own scopes (AIEngine.cpp) and
+// calls nck::InstallSample(k), which clears the per-game caches. The engine-internal thread_locals left out are caches
+// and memos (cleared by that install) and per-search scratch the search opens itself. Not copied, on purpose: the
+// real-state-only hooks keyed on the REAL state's address (ctrlblock::SetDuelBlockHook's block hook; it never fires on
+// a world's copy) and the log-only census.
+namespace
+{
+struct ParWorldsCap
+{
+    valuearm::Arm varm; heurarm::Arm harm; const char* job = nullptr; gamesetup::Setup setup;
+    bool nc_canon = false, nc_known = false;
+    const std::map<std::string, std::vector<int>>* decknum = nullptr;
+    bool keepcond = false, landmiss = false;
+    bool track_public = false, reveal_fix = false, track_keep = false, fetch_off_turn = false, offturn_own_cast = false;
+    duelhook::DevilDefender devil{}; duelhook::ExchangeChooser exchange{};
+    duelhook::AnnihilatorFn annihilator = nullptr; duelhook::DefenderPickFn defender_pick = nullptr;
+    duelhook::HumanAttackFn human_attack = nullptr; duelhook::CastRecordFn fc_cast_record = nullptr;
+    duelhook::ReactProbe* react_probe = nullptr;
+    duelhook::CombatRespFn combat_resp = nullptr; duelhook::CycleRespFn cycle_resp = nullptr;
+    duelhook::EndStepRespFn end_step_resp = nullptr; duelhook::AfterResolve after_resolve{};
+    duelhook::PriorityFn priority = nullptr; const GameState* real = nullptr; bool turn_over = false;
+    bool resolution_changed = false; duelhook::Redecide redecide{};
+    DuelSwitches sw;
+    bool leaf_mana = false, leaf_heal = false; int leaf_clock_horizon = -1;
+    const LeafBurn* leaf_burn = nullptr; const std::vector<LeafWave>* leaf_waves = nullptr;
+    std::vector<Card>* opp_real_hand = nullptr; void (*zone_gap)(const char*) = nullptr;
+    int nck_k = 1; nck::SampleFn sample = nullptr; void* sample_ctx = nullptr; nck::ViewSampleFn view_sample = nullptr;
+    int la_trace_k = -1;
+    RespCtx* resp = nullptr; ReplayRec* rec = nullptr; AnnihCtx* annih = nullptr; AnnihCtx* zn = nullptr;
+    HumanSide* human_devil = nullptr; HumanSide* human_exchange = nullptr; CastRecorder* cast_rec = nullptr;
+    int ctr_resume_force = -1; HumanSide* human_atk_side = nullptr; const GameState* human_atk_state = nullptr;
+    int fcast_lazy_force = -1; LeafCycleCtx* leaf_cyc = nullptr; bool scorer_lib_off = false;
+    const GameState* ah_real = nullptr;
+    int fc_diag = 0; const GameState* window_hand_src = nullptr; GameState* window_xop_dst = nullptr;
+    int* gap_count = nullptr; const DuelConfig* gap_cfg = nullptr; LocalPeer* emu = nullptr; RemotePeer* remote = nullptr;
+    GameState* tp_real = nullptr; duelhook::PriorityFn tp_inner = nullptr;
+    bool searched_play = false;
+    GameLogger* reveal_logger = nullptr; bool real_resolution = false;
+    BlindOutcomeChooser* blind_outcome = nullptr; BlindOutcomeChooser* duel_resolution = nullptr;
+    BlindDrawSpellChooser* blind_draw = nullptr; bool le_pitch_ranking = false;
+    bool shuffle_eval = false, honest_teacher = false, tap_speculating = false; const GameState* duel_life_real = nullptr;
+    bool human_play_suppressed = false; int play_cur_main_ordinal = -1; bool play_frame_no_ordinal = false;
+    long long work_used = 0;
+    // The tier-1 memory ledger (core/Tier1Ledger.h): its per-thread totals decide whether a cache insert FITS, and the
+    // deciding thread's include the tables still live there (the decision's TT), so a lane starts from the same totals.
+    long long t1_cur[tier1::kCats] = {}, t1_peak[tier1::kCats] = {}, t1_at_peak[tier1::kCats] = {};
+    long long t1_total = 0, t1_peak_total = 0;
+};
+// The deciding thread's log accumulators a lane adds to (merged back, in lane order, when the decision's lanes join).
+#define MTG_PW_LA_COUNTERS(X) X(pruned) X(wave_used) X(dev_added) X(dev_hits) X(dev_alt_used) X(dev_land_alt_used) \
+    X(dev_reads) X(dev_beyond) X(dev_extra) X(dev_alt_loss) X(dev_burn) X(calls) X(hook_calls) X(kills) X(cands) \
+    X(hold_turns) X(hold_lands) X(hold_answer_turns) X(fc_events) X(react_points) X(react_pinned) X(react_unpinned) \
+    X(react_taken) X(react_struck) X(react_folded) X(react_replayed) X(react_ctr_turns) X(react_followups)
+struct ParWorldsDelta
+{
+#define MTG_PW_FIELD(f) long long f = 0;
+    MTG_PW_LA_COUNTERS(MTG_PW_FIELD)
+#undef MTG_PW_FIELD
+    long long work = 0, blk_calls = 0, blk_decl = 0, blk_us = 0, afford_refused = 0, afford_paid = 0;
+    long long acc_cpu[duelcost::kKinds] = {}, acc_games[duelcost::kKinds] = {}, acc_units[duelcost::kKinds] = {};
+};
+std::shared_ptr<void> ParWorldsCapture()
+{
+    auto c = std::make_shared<ParWorldsCap>();
+    c->varm = valuearm::t_arm; c->harm = heurarm::t_arm; c->job = heurarm::t_job_name; c->setup = gamesetup::t_setup;
+    c->nc_canon = t_nc_canon; c->nc_known = t_nc_known; c->decknum = decknumbering::t_map;
+    c->keepcond = nckeep::t_keepcond; c->landmiss = nckeep::t_landmiss;
+    c->track_public = duelhook::t_track_public; c->reveal_fix = duelhook::t_reveal_fix; c->track_keep = duelhook::t_track_keep;
+    c->fetch_off_turn = duelhook::t_fetch_off_turn; c->offturn_own_cast = duelhook::t_offturn_own_cast;
+    c->devil = duelhook::t_devil; c->exchange = duelhook::t_exchange_choice;
+    c->annihilator = duelhook::t_annihilator; c->defender_pick = duelhook::t_defender_pick;
+    c->human_attack = duelhook::t_human_attack; c->fc_cast_record = duelhook::t_fc_cast_record;
+    c->react_probe = duelhook::t_react_probe;
+    c->combat_resp = duelhook::t_combat_response; c->cycle_resp = duelhook::t_cycle_response;
+    c->end_step_resp = duelhook::t_end_step_response; c->after_resolve = duelhook::t_after_resolve;
+    c->priority = duelhook::t_priority; c->real = duelhook::t_real; c->turn_over = duelhook::t_turn_over;
+    c->resolution_changed = duelhook::t_resolution_changed; c->redecide = duelhook::t_redecide;
+    c->sw = DuelSwitches::Read();
+    c->leaf_mana = t_leaf_mana; c->leaf_heal = t_leaf_heal; c->leaf_clock_horizon = t_leaf_clock_horizon;
+    c->leaf_burn = t_leaf_burn; c->leaf_waves = t_leaf_waves; c->opp_real_hand = t_opp_real_hand; c->zone_gap = t_zone_gap;
+    c->nck_k = nck::t_k; c->sample = nck::t_sample; c->sample_ctx = nck::t_sample_ctx; c->view_sample = nck::t_view_sample;
+    c->la_trace_k = t_la_trace_k;
+    c->resp = t_resp; c->rec = t_rec; c->annih = t_annih; c->zn = t_zn; c->human_devil = t_human_devil;
+    c->human_exchange = t_human_exchange; c->cast_rec = t_cast_rec; c->ctr_resume_force = t_ctr_resume_force;
+    c->human_atk_side = t_human_atk_side; c->human_atk_state = t_human_atk_state; c->fcast_lazy_force = t_fcast_lazy_force;
+    c->leaf_cyc = t_leaf_cyc; c->scorer_lib_off = t_scorer_lib_off; c->ah_real = dueldef::t_ah_real;
+    c->fc_diag = t_fc_diag; c->window_hand_src = t_window_hand_src; c->window_xop_dst = t_window_xop_dst;
+    c->gap_count = t_gap_count; c->gap_cfg = t_gap_cfg; c->emu = LocalPeer::EmuSlot(); c->remote = t_remote;
+    c->tp_real = t_tp_real; c->tp_inner = t_tp_inner;
+    c->searched_play = g_searched_play;
+    c->reveal_logger = g_reveal_logger; c->real_resolution = g_real_resolution;
+    c->blind_outcome = g_blind_outcome_chooser; c->duel_resolution = g_duel_resolution_chooser;
+    c->blind_draw = g_blind_draw_chooser; c->le_pitch_ranking = g_le_pitch_ranking;
+    c->shuffle_eval = g_shuffle_eval; c->honest_teacher = g_honest_teacher; c->tap_speculating = g_tap_speculating;
+    c->duel_life_real = g_duel_life_real;
+    c->human_play_suppressed = g_human_play_suppressed; c->play_cur_main_ordinal = g_play_cur_main_ordinal;
+    c->play_frame_no_ordinal = g_play_frame_no_ordinal;
+    c->work_used = gamework::t_used;
+    for (int i = 0; i < tier1::kCats; ++i)
+    { c->t1_cur[i] = tier1::t_cur[i]; c->t1_peak[i] = tier1::t_peak[i]; c->t1_at_peak[i] = tier1::t_at_peak[i]; }
+    c->t1_total = tier1::t_total; c->t1_peak_total = tier1::t_peak_total;
+    return c;
+}
+void ParWorldsInstall(const void* p)
+{
+    const ParWorldsCap& c = *static_cast<const ParWorldsCap*>(p);
+    valuearm::t_arm = c.varm; heurarm::t_arm = c.harm; heurarm::t_job_name = c.job; gamesetup::t_setup = c.setup;
+    t_nc_canon = c.nc_canon; t_nc_known = c.nc_known; decknumbering::t_map = c.decknum;
+    nckeep::t_keepcond = c.keepcond; nckeep::t_landmiss = c.landmiss;
+    duelhook::t_track_public = c.track_public; duelhook::t_reveal_fix = c.reveal_fix; duelhook::t_track_keep = c.track_keep;
+    duelhook::t_fetch_off_turn = c.fetch_off_turn; duelhook::t_offturn_own_cast = c.offturn_own_cast;
+    duelhook::t_devil = c.devil; duelhook::t_exchange_choice = c.exchange;
+    duelhook::t_annihilator = c.annihilator; duelhook::t_defender_pick = c.defender_pick;
+    duelhook::t_human_attack = c.human_attack; duelhook::t_fc_cast_record = c.fc_cast_record;
+    duelhook::t_react_probe = c.react_probe;
+    duelhook::t_combat_response = c.combat_resp; duelhook::t_cycle_response = c.cycle_resp;
+    duelhook::t_end_step_response = c.end_step_resp; duelhook::t_after_resolve = c.after_resolve;
+    duelhook::t_priority = c.priority; duelhook::t_real = c.real; duelhook::t_turn_over = c.turn_over;
+    duelhook::t_resolution_changed = c.resolution_changed; duelhook::t_redecide = c.redecide;
+    c.sw.Install();
+    t_leaf_mana = c.leaf_mana; t_leaf_heal = c.leaf_heal; t_leaf_clock_horizon = c.leaf_clock_horizon;
+    t_leaf_burn = c.leaf_burn; t_leaf_waves = c.leaf_waves; t_opp_real_hand = c.opp_real_hand; t_zone_gap = c.zone_gap;
+    nck::t_k = c.nck_k; nck::t_sample = c.sample; nck::t_sample_ctx = c.sample_ctx; nck::t_view_sample = c.view_sample;
+    t_la_trace_k = c.la_trace_k;
+    t_resp = c.resp; t_rec = c.rec; t_annih = c.annih; t_zn = c.zn; t_human_devil = c.human_devil;
+    t_human_exchange = c.human_exchange; t_cast_rec = c.cast_rec; t_ctr_resume_force = c.ctr_resume_force;
+    t_human_atk_side = c.human_atk_side; t_human_atk_state = c.human_atk_state; t_fcast_lazy_force = c.fcast_lazy_force;
+    t_leaf_cyc = c.leaf_cyc; t_scorer_lib_off = c.scorer_lib_off; dueldef::t_ah_real = c.ah_real;
+    t_fc_diag = c.fc_diag; t_window_hand_src = c.window_hand_src; t_window_xop_dst = c.window_xop_dst;
+    t_gap_count = c.gap_count; t_gap_cfg = c.gap_cfg; LocalPeer::EmuSlot() = c.emu; t_remote = c.remote;
+    t_tp_real = c.tp_real; t_tp_inner = c.tp_inner;
+    TurnSolver::SetSearchedPlay(c.searched_play);
+    g_reveal_logger = c.reveal_logger; g_real_resolution = c.real_resolution;
+    g_blind_outcome_chooser = c.blind_outcome; g_duel_resolution_chooser = c.duel_resolution;
+    g_blind_draw_chooser = c.blind_draw; g_le_pitch_ranking = c.le_pitch_ranking;
+    g_shuffle_eval = c.shuffle_eval; g_honest_teacher = c.honest_teacher; g_tap_speculating = c.tap_speculating;
+    g_duel_life_real = c.duel_life_real;
+    g_human_play_suppressed = c.human_play_suppressed; g_play_cur_main_ordinal = c.play_cur_main_ordinal;
+    g_play_frame_no_ordinal = c.play_frame_no_ordinal;
+    gamework::Begin(0);   // the parallel path runs only with no ceiling / deadline armed (AIEngine.cpp ParWorldsAllowed)
+    gamework::t_used = c.work_used;
+    for (int i = 0; i < tier1::kCats; ++i)
+    { tier1::t_cur[i] = c.t1_cur[i]; tier1::t_peak[i] = c.t1_peak[i]; tier1::t_at_peak[i] = c.t1_at_peak[i]; }
+    tier1::t_total = c.t1_total; tier1::t_peak_total = c.t1_peak_total;
+    TurnSolver::ClearPerGameCaches();
+}
+std::shared_ptr<void> ParWorldsLaneEnd(const void* p)
+{
+    const ParWorldsCap& c = *static_cast<const ParWorldsCap*>(p);
+    auto d = std::make_shared<ParWorldsDelta>();
+#define MTG_PW_DELTA(f) d->f = t_lookahead.f - c.sw.la.f;
+    MTG_PW_LA_COUNTERS(MTG_PW_DELTA)
+#undef MTG_PW_DELTA
+    d->work = gamework::t_used - c.work_used;
+    d->blk_calls = duelcost::t_blk_calls; d->blk_decl = duelcost::t_blk_decl; d->blk_us = duelcost::t_blk_us;
+    d->afford_refused = duelcost::t_afford_refused; d->afford_paid = duelcost::t_afford_paid_units;
+    for (int i = 0; i < duelcost::kKinds; ++i)
+    {
+        d->acc_cpu[i] = duelcost::t_acc.cpu_us[i].load(); d->acc_games[i] = duelcost::t_acc.games[i].load();
+        d->acc_units[i] = duelcost::t_acc.units[i].load();
+    }
+    TurnSolver::ClearPerGameCaches();
+    return d;
+}
+void ParWorldsMerge(const void* p)
+{
+    const ParWorldsDelta& d = *static_cast<const ParWorldsDelta*>(p);
+#define MTG_PW_ADD(f) t_lookahead.f += d.f;
+    MTG_PW_LA_COUNTERS(MTG_PW_ADD)
+#undef MTG_PW_ADD
+    gamework::t_used += d.work;
+    duelcost::t_blk_calls += d.blk_calls; duelcost::t_blk_decl += d.blk_decl; duelcost::t_blk_us += d.blk_us;
+    duelcost::t_afford_refused += d.afford_refused; duelcost::t_afford_paid_units += d.afford_paid;
+    for (int i = 0; i < duelcost::kKinds; ++i)
+    {
+        duelcost::t_acc.cpu_us[i].fetch_add(d.acc_cpu[i]); duelcost::t_acc.games[i].fetch_add(d.acc_games[i]);
+        duelcost::t_acc.units[i].fetch_add(d.acc_units[i]);
+    }
+}
+#undef MTG_PW_LA_COUNTERS
+const parworlds::Hooks g_parworlds_hooks{ &ParWorldsCapture, &ParWorldsInstall, &ParWorldsLaneEnd, &ParWorldsMerge,
+                                          &DrainThisThreadPool };
+}  // namespace
+
+const parworlds::Hooks* ParWorldsHooks() { return &g_parworlds_hooks; }
+
+// duel-parworlds: PREFETCH the side's main forecasts (one per joint sample) on parallel threads while its real turn runs.
+// A deferred main forecast (ForecastLazy, S8FIX LAZYFC) is a pure function of its frozen inputs, played on a fresh
+// scratch thread and charged to no budget, so WHEN it is played cannot change what any reader gets (the LAZYFC
+// contract); the prefetch only makes the first reader wait less. The read mark (fc_read, log only) is not set.
+ParWorldsPrefetch::ParWorldsPrefetch(const std::vector<const Forecast*>& f, int k)
+{
+    if (k <= 1 || parworlds::Threads() <= 1) { return; }
+    for (const Forecast* fc : f)
+    {
+        if (fc == nullptr || !fc->lazy || !fc->lazy->deferred || fc->Played()) { continue; }
+        std::shared_ptr<ForecastLazy> lz = fc->lazy;
+        m_th.emplace_back([lz]
+        {
+            std::call_once(lz->once, [&]
+            {
+                lz->make(lz->body);
+                lz->make = nullptr;
+                lz->done.store(true, std::memory_order_release);
+            });
+            DrainThisThreadPool();
+        });
+    }
+}
+ParWorldsPrefetch::~ParWorldsPrefetch() { for (std::thread& t : m_th) { t.join(); } }
 }  // namespace duel
