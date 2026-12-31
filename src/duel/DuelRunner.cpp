@@ -5345,6 +5345,32 @@ static void FillForecast(Forecast& fc, const SideConfig* ycp, const AIEngine& ya
                     if (r.dest == 8) { adds.push_back(r); }   // S9FIX CYCGAP: inserted at their round (PlayForecast)
                     else if (r.dest >= 4) { hand.push_back(r); }
                 }
+                // duel-prunes item 1: THE ONE-READ-ROUND TRUNCATION (MTG_DUEL_FC_ADD_TRUNC, DEFAULT ON; =0 plays every
+                // set game for the whole horizon -- the identity check's control arm). A SOUND FOLD of unread work.
+                // An addition enters at round `at` = the crossing k that read it when it entered in the turn just played
+                // (RemovalCounterfactual: `p.entered_this_turn && k >= 1 ? k : 1`), else at 1. So a set holding an addition
+                // with at = a >= 2 is built ONLY at crossing k = a (any other crossing gives that permanent at 1 or another
+                // k, i.e. another key), and its one reader (DuelChannel.cpp's lookahead hook, the only caller of
+                // RemovalCounterfactual) reads exactly (*src)[k - 1] and (*src)[k - 2] (the previous round's end board) of
+                // it -- the FCOST S1 comment there. Rounds a + 1 .. horizon of that game are therefore never read, and the
+                // game is causal (round r is played from the state rounds 1 .. r - 1 left; nothing in a round reads how many
+                // rounds follow: PlayForecast's loop bound is the only use of `turns`), so playing `a` rounds yields rounds
+                // 1 .. a byte for byte. What differs: the entry's units (smaller), read only by the DEFAULT-OFF charges
+                // (MTG_FCAST_CF_CHARGE / MTG_DUEL_FC_ADD_CF_CHARGE / _AFFORD), which then pay for the game actually played,
+                // the lazy CPU booked, and the [duel-cf] / [fc-trace] diagnostics. Per job is not needed: a forecast
+                // maker reads the process environment (the lever is an identity, never a play setting).
+                static const bool s_add_trunc = EnvOn("MTG_DUEL_FC_ADD_TRUNC", true);
+                int play_turns = turns;
+                if (s_add_trunc)
+                {
+                    int max_at = 0;
+                    for (const ForecastRemoval& r : adds) { max_at = std::max(max_at, r.at); }
+                    if (max_at >= 2 && max_at < turns)
+                    {
+                        play_turns = max_at;
+                        duelprune::Stats().add_trunc.fetch_add(turns - max_at, std::memory_order_relaxed);
+                    }
+                }
                 std::vector<ForecastTurn> out;
                 PooledThread t;
                 t.Run([&]

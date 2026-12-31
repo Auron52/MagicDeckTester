@@ -149,3 +149,78 @@ TEST_CASE("duel prunes item 5: the block search books a candidate pool a finite 
     CHECK(bindlog::t_pool == p0 + 1);
 }
 
+TEST_CASE("duel prunes item 1: a forecast game's first rounds do not depend on how many rounds follow; an at-2 set plays 2")
+{
+    LoadDp();
+    const Decklist stompy = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Stompy Surprise/Stompy Surprise.cod"));
+    constexpr int kGi = 13;
+    duel::SideConfig y;
+    y.name = "B";
+    y.deck = &stompy;
+    y.profile = std::make_shared<MulliganProfile>(MulliganProfile::DefaultProfile());
+    y.depth = 2;
+    y.budget_ms = 20;
+    y.seed = 91;
+    y.game_index = kGi;
+    y.nc = true;
+    y.nc_known = true;
+    y.develop = false;
+    y.race = true;
+    AIEngine ai(*y.profile, y.depth, y.budget_ms);
+    GameState st = GoldFishRunner::SetupGame(stompy, y.seed, kGi);
+    GoldFishRunner::PopulateOpponentSpawns(st, kGi);
+    {
+        GameEngine eng(ai);
+        eng.BeginDuelGame(st, 15);
+    }
+    duel::PrepareDuelState(st);
+    st.turn_number = 5;
+    for (int n = 0; n < 4; ++n)
+    {
+        Permanent p;
+        p.card = CardDatabase::Instance().Lookup("Forest")->card;
+        p.card.m_number = 900 + n;
+        p.controller_index = p.owner_index = 0;
+        st.battlefield.push_back(p);
+    }
+    GameState xst = FreshDp();   // the forecaster's opponent: an empty board at 20 life
+    const duel::PublicView xv = duel::Snapshot(xst);
+    // THE PREMISE: the same game played for 2 rounds is the 3-round game's first 2 rounds, byte for byte.
+    const duel::Forecast f3 = duel::DuelMakeForecastForTest(y, ai, st, xv, 6, 3, 4242, kGi, /*with_alt=*/true, 0,
+                                                            /*lazy=*/false, nullptr);
+    const duel::Forecast f2 = duel::DuelMakeForecastForTest(y, ai, st, xv, 6, 2, 4242, kGi, /*with_alt=*/true, 0,
+                                                            /*lazy=*/false, nullptr);
+    REQUIRE(f3.turns.size() >= 2);
+    const std::vector<duel::ForecastTurn> head(f3.turns.begin(), f3.turns.begin() + 2);
+    CHECK(duel::DuelForecastFingerprintForTest(f2.turns) == duel::DuelForecastFingerprintForTest(head));
+
+    // THE FOLD: a set whose addition enters at round 2 is read only at crossing 2, so its game is played for 2 rounds;
+    // an at-1 addition's set keeps the whole horizon.
+    REQUIRE(f3.removal != nullptr);
+    REQUIRE(f3.removal->make_u);
+    Permanent ring;
+    ring.card = CardDatabase::Instance().Lookup("Sol Ring")->card;
+    ring.card.m_number = duel::kProjBase + 777;
+    ring.controller_index = 1;
+    ring.owner_index = 1;
+    ring.def_absent = true;
+    auto add_at = [&](int at)
+    {
+        duel::ForecastRemoval r;
+        r.num = ring.card.m_number;
+        r.dest = 8;
+        r.at = at;
+        r.pos = at << 24;
+        r.add = std::make_shared<const Permanent>(ring);
+        return std::vector<duel::ForecastRemoval>{ r };
+    };
+    long long u2 = 0, u1 = 0;
+    const std::vector<duel::ForecastTurn> g2 = f3.removal->make_u(add_at(2), &u2);
+    const std::vector<duel::ForecastTurn> g1 = f3.removal->make_u(add_at(1), &u1);
+    CHECK(g2.size() <= 2);
+    CHECK(g1.size() == f3.turns.size());
+    // Round 1 of the at-2 set is the main game's round 1 (the addition is not there yet).
+    REQUIRE(!g2.empty());
+    CHECK(duel::DuelForecastFingerprintForTest({ g2[0] }) == duel::DuelForecastFingerprintForTest({ f3.turns[0] }));
+}
+
