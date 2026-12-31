@@ -385,6 +385,15 @@ struct BoundaryKey
 };
 bool BoundaryBetter(const BoundaryKey& c, const BoundaryKey& best);
 int BoundaryBest(const std::vector<BoundaryKey>& keys);
+// THE END-OF-TURN CRACK OVER SEVERAL LIBRARY SAMPLES (s10fix-cyclone item 1; MTG_DUEL_EOT_KNOWN_SAMPLES). `ks[s][c]` =
+// candidate c's keys on library sample s (every sample holds the same candidates in the same order). The best candidate:
+// the most samples alive, then the largest summed `won`, then the candidate strictly better than the incumbent on MORE
+// samples than the incumbent is strictly better than it (common random numbers: the two are compared sample by sample,
+// BoundaryBetter). Ties keep the earlier candidate (hold first). With one sample it is exactly BoundaryBest.
+int BoundaryBestOverSamples(const std::vector<std::vector<BoundaryKey>>& ks);
+// Does a shuffle of this library destroy what its owner knows about its order (a known top position: a Brainstorm
+// put-back, Ponder's keep, a Grove / Long-Term Plans placement; or a placed bottom block)? Read by the end-of-turn crack.
+bool LibraryOrderKnown(const Library& lib);
 // The end-of-turn fetch crack's candidate order (duel-fetchhold, MTG_DUEL_EOT_HOLD_TIES): scored candidate `ci` of
 // n_targets + 1 -> the crack target index it applies, or -1 = hold on. hold_first: hold is candidate 0, so an exact tie
 // holds (the crack must be strictly better); else hold is the last candidate and a tie cracks. EotCrackPickOf maps the

@@ -6121,6 +6121,41 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 agg_vals.push_back(values[c]);
                                 agg_idx.push_back(c);
                             }
+                            // THE DROPPING CANDIDATE IS NOT PLAYED (s10fix-cyclone item 2; nck::DroppingFilter, MTG_NCK_DROPPING_NOT_PLAYED,
+                            // DEFAULT ON, =0 = the exact-tie order only). A candidate whose root plan dropped a declared cast in its own
+                            // apply (Seething Song declared on two lands: the enumeration's simultaneous ritual credit) is a plan the real
+                            // board cannot execute as declared. Played, the executor realised its prefix -- fetch cracks, a shock paid
+                            // untapped, chosen to pay the doomed cast -- then dropped the cast ([exec-drop]) and re-solved with that very key
+                            // excluded (m_unexec_keys above: "proven unexecutable on this real state"). This applies the same exclusion
+                            // BEFORE any side effect, on the drop the candidate's own apply already proved. ORDER of what is playable, not a
+                            // removal of a line: the honest subset of such a plan is its own (clean) plan in every world's enumeration, and
+                            // the idle pass is always clean, so a clean candidate always remains; with none, nothing changes. Real duel
+                            // turn only (exec_unpaid_is_drop, the arming of the drop re-solve).
+                            static const bool s_nck_dropping_not_played = EnvOn("MTG_NCK_DROPPING_NOT_PLAYED", true);
+                            if (s_nck_dropping_not_played && exec_unpaid_is_drop && agg_idx.size() > 1)
+                            {
+                                std::vector<char> drops;
+                                for (std::size_t i : agg_idx) { drops.push_back(cline[i].root_drops > 0 ? 1 : 0); }
+                                const std::vector<std::size_t> keep = nck::DroppingFilter(drops);
+                                if (keep.size() < agg_idx.size())
+                                {
+                                    std::vector<std::vector<int>> kv;
+                                    std::vector<std::size_t> ki;
+                                    for (std::size_t j : keep) { kv.push_back(std::move(agg_vals[j])); ki.push_back(agg_idx[j]); }
+                                    if (s_fd_trace || s_nck_trace)
+                                    {
+                                        for (std::size_t i = 0; i < agg_idx.size(); ++i)
+                                        {
+                                            if (drops[i] == 0) { continue; }
+                                            std::fprintf(stderr, "[nc-k]   dropping cand %zu not played {%s}\n", agg_idx[i],
+                                                         cand[agg_idx[i]].c_str());
+                                        }
+                                    }
+                                    dropped += static_cast<int>(agg_idx.size() - keep.size());
+                                    agg_vals = std::move(kv);
+                                    agg_idx = std::move(ki);
+                                }
+                            }
                             // THE LIFE TWIN (LifeTwin.h; logs/duel/s8fix-life.md item 1c): each aggregated candidate's realised
                             // root cost as a twin record (SearchLine::root_*, stamped by FSLineWin; unmeasured = never a twin),
                             // for the exact-tie bit below (MTG_LIFE_TWIN_TIE, DEFAULT ON) and the lever MTG_NCK_LIFE_TWIN_POOL
