@@ -44,7 +44,7 @@ lookahead is `LookaheadOpponentCombatImpl` in src/duel/DuelChannel.cpp; each not
 - **A. Pre-combat casts missing from the notional combat** (items 1 and 3).
 - **B. A board neither forecast game had, after a mid-line source switch** (item 4).
 
-Item 2 is under investigation (replay 3, see below). Items 5 and 6 are not lookahead defects.
+Item 2 is the opponent's block model in our own turn (replay 3), and items 5 and 6 are not lookahead defects either.
 
 ## Fix A: the forecast turn's pre-combat casts are on the board for its combat (`MTG_DUEL_LA_PRECOMBAT_BOARD`, DEFAULT ON)
 
@@ -170,7 +170,36 @@ spot was not traced.
 - no `fc_k=2` turn that lists Ghalta/Apex attackers should show `combat atk=2 ... us=1`;
 - the seq 27 root dump should show no `win T6` row.
 
-## Item 2 (R14__Merfolk__Stompy__02__leafmana seq 36): IN PROGRESS (traced replay 3 queued in the lane)
+## Item 2 (R14__Merfolk__Stompy__02__leafmana seq 36): the opponent's BLOCK model in our own turn, not the forecast
+
+Traced in replay 3 (`build/scratch/s10fix-forecast/r2`, `stop_after_round=3`, `MTG_DUEL_FC_TRACE=1 MTG_DUEL_LA_TRACE=1
+MTG_DUEL_LA_TRACE_K=0`, window at A's r3). A played the same move as in set10 (both Speakers attack, B 17 -> 13).
+
+**The forecast and its reading are right.** Sample 0's forecast: Craterhoof cast, then Fyndhorn x2 + Hoof attack
+(7 + 7 + 10, `x_life=-3`). Every lookahead line that reads it dies: `fc_k=1 ... atk=[ Fyndhorn Elves (opp) Fyndhorn Elves
+(opp) Craterhoof Behemoth (opp) ]` then `combat atk=5 ... us=-21`, so fixes A and B are not involved.
+
+**Why the attack line read a win.** The surviving lines read a DIFFERENT forecast:
+
+- `fc_k=1 ... atk=[ Elvish Archdruid (opp) ] end=[ Fyndhorn Elves (opp) ]` then `combat atk=2 ... us=13`. There are 149
+  such reads.
+- On those lines Stompy's board at the notional turn is Fyndhorn + Archdruid only. Priest of Titania and the other
+  Fyndhorn are gone, and so are Merfolk's Speakers.
+
+So, in OUR turn's combat, the search modelled Stompy BLOCKING the Speakers with its mana creatures and trading them. That
+model is the non-clairvoyant block rule, `ctrlblock::RulePlan` (ai/Blocking.h 240-258): step 2 takes "a trade (both die)
+when it is even or better". The forecast side's removal counterfactual then correctly reads a Stompy without that mana,
+which cannot cast Craterhoof, so Merfolk survives and "wins T5-T6".
+
+The real Stompy did not block. It had lethal next turn, and the review confirms it never threw away a mana elf. The block
+rule decides "on combat facts only" (design 5.6), so it cannot know that the creature it trades away is the one its lethal
+turn needs.
+
+**Kind:** a heuristic in the OTHER side's model, the USER's "the bug is not always for the current player" case.
+Nothing changed. USER question 4 below has the options.
+
+**Expected after a fix:** world 0's attack candidate stops reading "win". The defensive line (no attack, Mistbinder +
+Vial) is then the only one that survives B's T4, at 1 life.
 
 ## Item 5 (R14__Cyclone__EE__02 seq 57-65): revealed-card tracking is wired; most likely forecast POLICY (not verified)
 
@@ -220,3 +249,12 @@ them 0/0) and the perms count would fall, so the forecast EE did not cast it.
    - A disruption-aware forecast (a forecast of X inside the forecast, or a worst-case model) would cost forecast work.
      That is lossy/policy and touches the speed directive.
    - Default taken: unchanged.
+4. **The opponent's block rule trades away the creatures its own forecast lethal needs** (item 2).
+   - In our turn's search the defender blocks by `ctrlblock::RulePlan`, which accepts an even trade. Stompy's Priest and
+     Fyndhorn trade into Merfolk's Speakers.
+   - The forecast counterfactual then has Stompy without the mana for Craterhoof, and every such line reads Merfolk
+     surviving.
+   - Proposed: a defender whose forecast kills us on its next turn does not trade or chump a creature that attacks or
+     taps for mana in that turn, unless the block is needed to survive our attack. This is a heuristic in the
+     opponent model; it needs an A/B and your agreement.
+   - Default taken: unchanged (not implemented).
