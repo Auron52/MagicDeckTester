@@ -38,6 +38,24 @@ develop_alt, NC), **no turn budget** (the batch's `a/b_turn_budget_ms: 100` is n
 searches and the vote run in sequence on the side's thread, and every forecast game runs on a scratch thread the reader
 joins at once. So the human waits the AI decision's full CPU.
 
+## First measurements (2026-12-31 ~02:00 UTC)
+
+* set10 (int13h, per half-turn): Enchanted Evening pays the addition counterfactuals -- P__EE__Stompy__01 round 4 EE:
+  7,946 s CPU of which 7,801 s forecast games (86 s with MTG_DUEL_FC_ADD_CF=0); P__Cyclone__EE__00 round 2 EE: 3,479 s,
+  3,308 s forecasts. Merfolk's own search vs Stompy: 664 us per unit (block scoring); EE 250 us, Cyclone 81 us; the
+  reference unit is 25 us.
+* Trace of Cyclone vs EE round 1 (int13i): 106 addition games in EE's first turn, ~169k game units each.
+* Bundle (AFFORD + CPU_PRICE + BLOCK_PRICE + COMPLETENESS_PRICE + RESCORE_BASE_CEIL) at the human route's settings
+  (d5 b20, no turn budget), EE vs Stompy seed 01 to round 4: 619 s CPU for the 8 half-turns, worst decision 180 s
+  (Stompy's: own search 135 s on 808k units, 8 EE main forecasts 46 s); main forecasts are half the CPU.
+* The per-search admission does not bound a decision: each of the vote's ~100 searches gets a fresh budget and admits
+  about one game (bundle EE T3 at turn budget 100: 99 addition games, 100 s) -> MTG_FCAST_POOL (one allowance per
+  decision, K x budget).
+
 ## Next steps
 
-(filled in when the panel lands)
+Panel arms running (build/scratch/duel-speed/handoff.md): ctl (panelA), bundle (panelB), bundle + pool (panelC). Then:
+identity check of the levers-off binary vs int13i; a perf profile of one Stompy-vs-EE decision (own search at ~167 us
+per unit is not block scoring); EE main forecasts (~10 s per game, 8 per opponent decision) need either fewer / cheaper
+forecasts (USER-owned settings) or the K worlds and their forecasts run in parallel for the human route (an identity
+change, wall / K).
