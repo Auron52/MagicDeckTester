@@ -7,6 +7,7 @@
 #include <cctype>
 #include <cstring>
 #include <functional>
+#include <set>
 #include <unordered_set>
 #include <unordered_map>
 #include <nlohmann/json.hpp>
@@ -598,6 +599,47 @@ static void DupLegendBytesFromJson(const json& entry, bool& dup_legend_inert, bo
 //     draw), Terastodon's entry tokens (its own entry only: etb_created_token_* is read off a battlefield watcher
 //     only under etb_other_subtype_creates_tokens, which is not listed), Emiel the Blessed's blink (ActivateBlink)
 //     and its optional ETB counter (the watcher itself: counters, never an entry).
+// CardDefinition::ritual_fold_inert. Every key here was read against its effect code (2026-12-28): none of them makes
+// mana, lowers a cost, untaps, puts a land or a token onto the battlefield, grants haste, or casts from a library.
+// Random discard is excluded: Gamble can discard an Emrakul, shuffle a ritual from the graveyard into the library,
+// and then draw it; the fold's current library/hand scan would miss that funder.
+static bool RitualFoldInertFromJson(const json& entry)
+{
+    static const std::set<std::string> kSafeParams = {
+        "draw", "put_back_from_hand", "cast_reorder", "cast_scry", "cast_draw", "tutor_to_top", "tutor_types",
+        "tutor_to_hand", "tutor_shuffle_after", "tutor_library_position", "damage", "targeting",
+        "x_damage_multiplier", "x_damage_max_targets", "damage_divided", "damage_equals_top_mv", "multikicker_cost",
+        "multikick_extra_damage_targets", "target_dealt_damage_this_turn", "cycling_cost", "cycling_life_cost",
+        "cycle_or_discard_trigger_scry", "suspend_cost", "suspend_time_counters", "goldfish_inert",
+        "each_player_life_becomes", "annihilator", "cant_be_countered", "protection_from_colored_spells",
+        "put_into_graveyard_shuffles_graveyard", "cast_trigger_extra_turns", "cast_trigger_exile_target_permanents",
+        "cast_trigger_destroy_target_permanents", "attack_exile_defender_top", "sacrifice_when_no_creatures",
+        "upkeep_destroy_least_power_creature", "endstep_each_player_discards_hand",
+        "endstep_destroy_excluded_subtype", "endstep_morbid_destroy_target_creature", "counters_target_spell_to_hand",
+        "pay_x_life_all_creatures_minus_x", "surge_cost", "discount_max_targets",
+        "discount_targets_scale_x", "discount_self_safe", "discount_targets_permanents", "upkeep_sacrifice_creature",
+        "exile_all_permanents_hands_graveyards"};
+    static const std::set<std::string> kSafeKeywords = {
+        "Flying", "Vigilance", "Trample", "Reach", "Deathtouch", "Lifelink", "First strike", "Double strike",
+        "Defender", "Menace", "Hexproof", "Indestructible", "Flash", "Shroud", "Annihilator", "Protection",
+        "Cycling", "Suspend", "Split second", "Multikicker", "Surge", "Devoid", "Prowess", "First Strike", "Ward"};
+    const std::string types = entry.contains("types") ? entry["types"].dump() : std::string();
+    if (types.find("Land") != std::string::npos) { return false; }
+    const std::string tmpl = entry.value("template", std::string("custom"));
+    if (tmpl == "mana_dork" || tmpl == "basic_land" || tmpl == "haste" || tmpl == "lord_effect") { return false; }
+    if (entry.contains("parameters") && entry["parameters"].is_object())
+    {
+        for (auto it = entry["parameters"].begin(); it != entry["parameters"].end(); ++it)
+        { if (kSafeParams.count(it.key()) == 0) { return false; } }
+    }
+    if (entry.contains("keywords") && entry["keywords"].is_array())
+    {
+        for (const json& kw : entry["keywords"])
+        { if (!kw.is_string() || kSafeKeywords.count(kw.get<std::string>()) == 0) { return false; } }
+    }
+    return true;
+}
+
 static void EtbcInertBytesFromJson(const json& entry, bool& spell_inert, bool& top_tutor, bool& board_inert,
                                    bool& top_play, bool& moves_top)
 {
@@ -774,6 +816,7 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
                                    def.enter_doubler_reviewed, def.enter_doubler_unreviewed_why);
         BlinkFungibleFromJson(entry, def.blink_fungible_sig, def.blink_value_class);
         def.ml_commute_land = MlCommuteLandFromJson(entry);
+        def.ritual_fold_inert = RitualFoldInertFromJson(entry);
         DupLegendBytesFromJson(entry, def.dup_legend_inert, def.watch_free);
         {
             // CardDefinition::ability_less_body (USER Q5). Fails closed on anything unexpected.

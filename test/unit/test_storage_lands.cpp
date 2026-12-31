@@ -1071,7 +1071,15 @@ TEST_CASE("storage lands: a Seething Song no order can pay is a phantom, folded;
         }
         return std::make_pair(song, best_fall_x);
     };
-    CHECK(census(false, 2).first > 0);    // Generic: the phantom Song plans exist on two lands
+    {
+        // Generic, with the engine-wide fold (MTG_RITUAL_PHANTOM_FOLD) pinned off: the phantom Song plans exist on two
+        // lands. With it on (the default) Generic folds them too.
+        const std::int8_t g = heurarm::t_arm[heurarm::RITUAL_PHANTOM_FOLD];
+        heurarm::t_arm[heurarm::RITUAL_PHANTOM_FOLD] = 0;
+        CHECK(census(false, 2).first > 0);
+        heurarm::t_arm[heurarm::RITUAL_PHANTOM_FOLD] = g;
+        CHECK(census(false, 2).first == 0);
+    }
     CHECK(census(true, 2).first == 0);    // folded: no order casts a 3-mana Song off two
     const auto three = census(true, 3);   // three lands pay the Song: RRRRR -> surge Fall {X}{R}, X = 4
     CHECK(three.first > 0);
@@ -1080,9 +1088,12 @@ TEST_CASE("storage lands: a Seething Song no order can pay is a phantom, folded;
     // prune applies to both arms; Generic enumerates every target set, a different count for an unrelated reason).
     {
         const std::int8_t v = heurarm::t_arm[heurarm::SL_RITUAL_PHANTOM_PRUNE];
+        const std::int8_t g = heurarm::t_arm[heurarm::RITUAL_PHANTOM_FOLD];
         heurarm::t_arm[heurarm::SL_RITUAL_PHANTOM_PRUNE] = 0;
+        heurarm::t_arm[heurarm::RITUAL_PHANTOM_FOLD] = 0;
         const auto off = census(true, 3);
         heurarm::t_arm[heurarm::SL_RITUAL_PHANTOM_PRUNE] = v;
+        heurarm::t_arm[heurarm::RITUAL_PHANTOM_FOLD] = g;
         CHECK(off == three);
     }
 }
