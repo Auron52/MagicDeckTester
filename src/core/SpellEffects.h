@@ -31595,6 +31595,28 @@ inline void ResolveEtbExileNonlandUntilLeaves(GameState& state, int controller, 
 // cascades -- its own ETBs fire again), the passive opponent's spawn as a plain body under the
 // opponent (the Brutal Cathar return: FireCreatureEnterWatchers only). Cards linked to THIS leave are
 // collected before any return, so a returning Oblivion Ring that exiles afresh is a new link.
+// S10FIX-RULES item 2 (CR 400.7; S10__EE__Merfolk__00 seq 90-91): a duel PROJECTION card's P/T is BAKED with what its
+// owner's board adds to it (+1/+1 counters, Equipment, lords that do not travel live: duel::SnapshotPerm). A card that
+// leaves the battlefield and comes back is a NEW object, and none of those follow it: Merfolk's Cosi's Trickster with
+// two counters came back from Enchanted Evening's Parallax Wave as a 4/4 in EE's state (its owner's state, correctly,
+// had a new 2/2). The card goes back to its PRINTED P/T, as CopiableCardOf names it (the suffixed definition-less or
+// live-twin name, or a cross-side card's own name); the receiving board re-applies its live lords and statics, and the
+// owner's next view refreshes the rest. A face-down or unknown card is left as it is. Number-gated: own cards and
+// every goldfish / control game never reach the lookup.
+inline void ResetProjectionToPrinted(Card& c)
+{
+    if (c.m_number < GameState::kDuelProjectionBase) { return; }
+    static const std::string kSuffix = " (opp)";
+    const std::string n = c.m_name.str();
+    const bool suffixed = n.size() > kSuffix.size()
+                       && n.compare(n.size() - kSuffix.size(), kSuffix.size(), kSuffix) == 0;
+    const CardDefinition* d = CardDatabase::Instance().Lookup(suffixed ? n.substr(0, n.size() - kSuffix.size()) : n);
+    if (d == nullptr || !d->card.IsCreature()) { return; }
+    RestoreTypeStatics(c);   // the receiving board's own layer bits come off first (its refresh re-applies them)
+    c.m_power     = d->card.m_power;
+    c.m_toughness = d->card.m_toughness;
+}
+
 inline void ReturnExiledUntilLeaves(GameState& state, const Card& left)
 {
     std::vector<std::pair<Card, int>> back;
@@ -31629,6 +31651,7 @@ inline void ReturnExiledUntilLeaves(GameState& state, const Card& left)
         }
         Permanent p;
         p.card = card;
+        ResetProjectionToPrinted(p.card);   // S10FIX-RULES item 2: a new object (CR 400.7), no baked counters
         p.controller_index = owner;
         p.owner_index      = owner;
         state.battlefield.push_back(p);

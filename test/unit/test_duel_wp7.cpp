@@ -518,3 +518,34 @@ TEST_CASE("S10FIX-RULES 1: a removal BETWEEN two damages splits the Life message
     CHECK(sto.players[0].life == 4);
     CHECK(sto.players[1].life == 15);   // synced once, from the first fragment
 }
+
+// S10FIX-RULES item 2 (S10__EE__Merfolk__00 seq 90-91; CR 400.7): a projection's baked +1/+1 counters do not survive a
+// zone change in the receiving state. Merfolk's Cosi's Trickster (1/1, two counters) came back from EE's Parallax Wave
+// as a 3/3-printed 4/4 in EE's state; it is a new object there too: printed 1/1.
+TEST_CASE("S10FIX-RULES 2: a countered projection returns from a Parallax Wave at its printed P/T")
+{
+    LoadCards();
+    GameState mf = Fresh();
+    Real(mf, "Cosi's Trickster", 5).counters.Add(Counter::Type::PlusOnePlusOne, 2);
+    GameState ee = Fresh();
+    duel::Project(ee, duel::Snapshot(mf));
+    const int ti = Find(ee, duel::kProjBase + 5);
+    REQUIRE(ti >= 0);
+    CHECK(ee.battlefield[static_cast<std::size_t>(ti)].card.m_power == 3);   // baked: printed 1 + 2 counters
+    Real(ee, "Parallax Wave", 60);
+    REQUIRE(FadeExilePermanent(ee, 0, 60, "Parallax Wave", duel::kProjBase + 5, /*linked=*/true));
+    REQUIRE(Find(ee, duel::kProjBase + 5) < 0);
+    ReturnExiledUntilLeaves(ee, CardOf("Parallax Wave", 60));
+    const int back = Find(ee, duel::kProjBase + 5);
+    REQUIRE(back >= 0);
+    const Permanent& r = ee.battlefield[static_cast<std::size_t>(back)];
+    CHECK(r.card.m_power == 1);
+    CHECK(r.card.m_toughness == 1);
+    CHECK(r.counters.empty());
+    CHECK(r.controller_index == 1);
+    // An own card is never touched by the reset (number-gated).
+    Card own = CardOf("Cosi's Trickster", 7);
+    own.m_power = 5;
+    ResetProjectionToPrinted(own);
+    CHECK(own.m_power == 5);
+}
