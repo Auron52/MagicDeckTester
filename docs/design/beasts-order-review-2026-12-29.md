@@ -1,8 +1,10 @@
 # Beasts: complete action-order draft
 
-**Status (2026-12-30):** Full order USER approved with Urza's Incubator
-immediately after Utopia Sprawl; the default-off implementation is under
-line review after two slower paired games. This covers the current main deck's seventeen distinct nonland
+**Status (2026-12-31):** Full order USER approved with Urza's Incubator
+immediately after Utopia Sprawl. The default-off implementation remains
+under validation: the two slower paired games disappear under
+non-clairvoyant play, but rank ordering inside draw-opaque cast sets still
+needs a separate trial. This covers the current main deck's seventeen distinct nonland
 names and nine land names. The existing Kaheera/Packleader exception and
 payable-order rescue remain binding.
 
@@ -69,3 +71,20 @@ reviewed arm was stopped after more than five minutes without a result.
 The 2HG replay therefore does not establish recovery, and the complete
 arm remains default off. Artifacts:
 `/workspaces/MagicDeckTester/build/scratch/reviewed-giants-beasts-gods-20261230/`.
+
+## Non-clairvoyant replay and remaining coverage, 2026-12-31
+
+At the shipped depth-five, 30-ms play profile with `MTG_NC_SEARCH=1`,
+standard game 993 is turn five in both arms with the **same** play digest.
+2HG game 487 is turn six in both arms (different play digests). The
+earlier turn-four/turn-five and turn-five/turn-six gaps therefore depend
+on knowing the post-shuffle future; neither survives this
+non-clairvoyant check. The paired gate's remaining net gain is real in
+the clairvoyant goldfish measurement, but those two losses do not show
+a better sequence of the same selected casts.
+
+The provider currently does not opt `OrderOpaqueCastsByRank` in. The
+search therefore keeps plan order when a selected cast set contains a
+draw or reveal breakpoint, even though the static report lists the
+approved ranks. An opt-in must be measured before calling this a fully
+applied order. The full order stays default off until that gate finishes.
