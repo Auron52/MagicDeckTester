@@ -6,6 +6,7 @@
 #include "../duel/DuelSpeed.h"   // duel-speed: [duel-dcost], P6 (MTG_NCK_RESCORE_BASE_CEIL)
 #include "../duel/DuelParWorlds.h"   // duel-parworlds: the NC-K worlds on parallel lanes (MTG_DUEL_PAR_WORLDS)
 #include "ForecastTurnPool.h"   // duel-parworlds: fcastpool (an armed turn pool keeps the sequential path)
+#include "../core/Tier1Ledger.h"   // duel-parworlds: tier1::On (the FSL admission is per thread)
 #include "../core/EnvFlags.h"
 #include "AIEngine.h"
 #include "ExecDropResolve.h"   // the drop re-solve (set7 2c): progress stamp + root-plan exclusions
@@ -5692,11 +5693,23 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         // [nc-k] / [fd] traces (their output order). Identity argument: DuelParWorlds.h.
                         static const bool s_nck_trace_pw = EnvOn("MTG_NCK_TRACE");
                         std::optional<parworlds::Lanes> pw;
-                        if (parworlds::t_hooks != nullptr && parworlds::Threads() > 1 && !fd_rec && !s_fd_trace
-                            && !s_nck_trace_pw && !duel::FcastPoolOn() && gamework::t_limit == 0
-                            && gamework::t_clock_next == 0 && gamework::t_publish == nullptr && gamework::t_late_limit == nullptr
-                            && !gamework::t_abandoned && fcastpool::t_limit == 0)
-                        { pw.emplace(K, std::min(parworlds::Threads(), K), *parworlds::t_hooks); }
+                        if (parworlds::t_hooks != nullptr && parworlds::Threads() > 1)
+                        {
+                            // Why a vote stays sequential (bit per cause; parworlds::Stats, printed at exit).
+                            const unsigned why =
+                                  ((fd_rec || s_fd_trace || s_nck_trace_pw) ? 1u : 0u)        // replay labels / traces
+                                | (duel::FcastPoolOn() ? 2u : 0u)                             // MTG_FCAST_POOL
+                                | (gamework::t_limit != 0 ? 4u : 0u)                          // game work ceiling
+                                | ((gamework::t_clock_next != 0 || gamework::t_publish != nullptr
+                                    || gamework::t_late_limit != nullptr || gamework::t_abandoned) ? 8u : 0u)   // deadline etc.
+                                | (fcastpool::t_limit != 0 ? 16u : 0u)                        // forecast-turn pool
+                                // Admission that reads only this thread: the plan-cache pool's per-thread view (or no
+                                // bound) and the tier-1 FSL allocation (MTG_TIER1=0 restores the global FSL pool).
+                                | ((!TurnSolver::PlanPoolPerThread() || !tier1::On()) ? 32u : 0u)
+                                | (parworlds::SequentialLeverOn() ? 64u : 0u);                // e.g. MTG_NCK_VOTE_POOL
+                            parworlds::Stats::Get().Note(why);
+                            if (why == 0) { pw.emplace(K, std::min(parworlds::Threads(), K), *parworlds::t_hooks); }
+                        }
                         // The decision's own thread state, as it stands here, opened by every lane task (the side's thread
                         // state is the duel runner's capture, DuelRunner.cpp ParWorldsCapture).
                         const int pw_unbudgeted = g_unbudgeted_play, pw_concrete = g_concrete_defer;

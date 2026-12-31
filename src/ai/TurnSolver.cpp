@@ -124696,6 +124696,26 @@ namespace plancache
     // Keep the original RAM-sized GLOBAL pool. Exact keys, isolated derivation
     // channels and hit-equals-miss pricing make plan-cache admission a wall-only
     // decision; a fixed per-thread quota is not required for that contract.
+    // THE PER-THREAD VIEW (duel-parworlds, docs/design/duel-parworlds.md "the plan-cache pool"). The GLOBAL pool
+    // admits against what EVERY thread holds, so with the NC-K worlds on parallel lanes an admission would depend
+    // on what the other lanes (and the forecast threads) hold at that instant: a timing channel. Under the view,
+    // each thread admits against its OWN holdings and a fixed share of the budget (BudgetBytes / share), so an
+    // admission is a function of that thread's history alone -- and since every world opens with
+    // ClearPerGameCaches (both counters released), world k's holdings on lane k are exactly the deciding thread's
+    // while it worked world k sequentially. Set once per process (SetPlanPoolPerThreadShare), by the duel's
+    // parallel-worlds mode on BOTH arms (the sequential reference MTG_DUEL_PAR_WORLDS=1 included); 0 = the global
+    // pool, as before (every batch, every goldfish run).
+    inline std::atomic<long long> g_view_limit{ 0 };   // bytes; 0 = the global pool
+    inline long long ViewLimit()
+    {
+        const long long v = g_view_limit.load(std::memory_order_relaxed);
+        return v > 0 ? v : BudgetBytes();
+    }
+    inline long long Held()
+    {
+        return g_view_limit.load(std::memory_order_relaxed) > 0 ? t_enum_bytes + t_bp_bytes
+                                                                : PoolUsed().load(std::memory_order_relaxed);
+    }
     inline thread_local bool t_diag_refused = false;   // MTG_PLAN_REFUSE_MOD: the last forced refusal, consumed by the bp store
     inline bool Fits(long long add)
     {
@@ -124713,9 +124733,15 @@ namespace plancache
         }
         const long long b = BudgetBytes();
         if (b <= 0) { return true; }                 // 0/unset = unbounded = byte-identical, unchanged
-        if (PoolUsed().load(std::memory_order_relaxed) + add <= b) { return true; }
+        if (Held() + add <= ViewLimit()) { return true; }
         Refused().fetch_add(1, std::memory_order_relaxed);
         return false;
+    }
+    // The pool a full-cache eviction would free room in: `add` fits the view's limit but not what it holds now.
+    inline bool Binds(long long add)
+    {
+        const long long b = BudgetBytes();
+        return b > 0 && add <= ViewLimit() && Held() + add > ViewLimit();
     }
     // Relaxed atomics for the reason the FSL pool documents: the counter guards MEMORY, not results,
     // and the store rate is far below the lookup rate.
@@ -126545,6 +126571,16 @@ void TurnSolver::ClearBreakpointCachesForDiagnostic()
     plancache::Release(plancache::t_bp_bytes);
     bpcanon::t_fronts.clear();
 }
+
+void TurnSolver::SetPlanPoolPerThreadShare(int share)
+{
+    const long long b = plancache::BudgetBytes();
+    if (b <= 0 || share < 1) { return; }   // unbounded: nothing is ever refused, the view changes nothing
+    long long expect = 0;
+    (void)plancache::g_view_limit.compare_exchange_strong(expect, std::max(1LL, b / share));   // first call wins
+}
+bool TurnSolver::PlanPoolPerThread()
+{ return plancache::BudgetBytes() <= 0 || plancache::g_view_limit.load(std::memory_order_relaxed) > 0; }
 
 void TurnSolver::ClearPerGameCaches()
 {
@@ -131066,6 +131102,13 @@ struct DeterminismReport
             f = 0;   // the FSL refusals above are tier-1 refusals now
         }
         if (p == 0 && f == 0) { return; }
+        if (f == 0 && plancache::g_view_limit.load() > 0)
+        {
+            // duel-parworlds' per-thread view: a refusal is a function of the refusing thread's own history.
+            std::fprintf(stderr, "[determinism] plan cache refused %lld stores -- per-thread view (%lld MB per thread;"
+                         " thread-independent admission).\n", p, plancache::g_view_limit.load() >> 20);
+            return;
+        }
         // Shared plan-cache pressure is neutral only with all exact-mode
         // prerequisites. The separate FSL cache still discounts hits: any FSL
         // refusal retains the original thread/interleaving warning.
@@ -156832,9 +156875,7 @@ static BpEnumEntry* BpEnumEntryFor(const GameState& state, bool is_pre_combat,
         // list. Only this thread's own memo is evicted; the pool is global.
         const bool diag_ref = std::exchange(plancache::t_diag_refused, false);
         if (plancache::t_enum_bytes > 0 && enummemo::t_body_depth == 0
-            && ((plancache::BudgetBytes() > 0 && psz <= plancache::BudgetBytes()
-                 && plancache::PoolUsed().load(std::memory_order_relaxed) + psz > plancache::BudgetBytes())
-                || diag_ref))
+            && (plancache::Binds(psz) || diag_ref))
         {
             enummemo::t_cache.clear();
             plancache::Release(plancache::t_enum_bytes);

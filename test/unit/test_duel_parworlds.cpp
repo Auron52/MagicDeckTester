@@ -2,7 +2,10 @@
 // a duel plays byte-for-byte the same game with the worlds sequential and on 4 or 8 lanes -- every half-turn's
 // HalfTurnDigest of both sides, the result, and both sides' search units. The pairings are the slow ones of the small
 // set (Enchanted Evening against Stompy and against Unpredictable Cyclone), at a short depth and budget and cut after a
-// few rounds, so a unit run stays affordable. Run the binary again with the duel-speed bundle in the environment
+// few rounds. The DEFAULT run is the light shape (K = 4 worlds, round 1, 1 / 2 / 4 lanes: seconds); MTG_PW_TEST_HEAVY=1
+// runs the heavy shape (K = 8, three rounds, 1 / 4 / 8 lanes: tens of minutes per case). The sequential reference is
+// MTG_DUEL_PAR_WORLDS=1 (lanes = 1): the parallel-worlds MODE, so the plan-cache pool's per-thread view is on in every
+// arm (TurnSolver.cpp plancache "THE PER-THREAD VIEW"). Run the binary again with the duel-speed bundle in the environment
 // (MTG_FCAST_AFFORD=1 MTG_FCAST_CPU_PRICE=1 MTG_DUEL_BLOCK_PRICE=1 MTG_NCK_COMPLETENESS_PRICE=1
 // MTG_NCK_RESCORE_BASE_CEIL=1) for the levers-on half: the levers are read once per process.
 #include <doctest/doctest.h>
@@ -13,6 +16,7 @@
 #include "deck/DeckLoader.h"
 #include "duel/DuelParWorlds.h"
 #include "duel/DuelRunner.h"
+#include "core/EnvFlags.h"
 #include <memory>
 #include <string>
 #include <vector>
@@ -43,7 +47,7 @@ struct PwThreadsScope
     ~PwThreadsScope() { parworlds::g_default_threads.store(saved); }
 };
 
-PwRun RunPair(const char* a_path, const char* b_path, std::uint64_t seed, int threads, int rounds)
+PwRun RunPair(const char* a_path, const char* b_path, std::uint64_t seed, int threads, int rounds, int k)
 {
     EnsureCardsPw();
     const Decklist da = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath(a_path));
@@ -54,7 +58,7 @@ PwRun RunPair(const char* a_path, const char* b_path, std::uint64_t seed, int th
     duel::DuelConfig c;
     c.a.name = "A"; c.a.deck = &da; c.a.profile = prof; c.a.depth = 2; c.a.budget_ms = 4; c.a.seed = seed; c.a.nc = true;
     c.b.name = "B"; c.b.deck = &db; c.b.profile = prof; c.b.depth = 2; c.b.budget_ms = 4; c.b.seed = seed + 101; c.b.nc = true;
-    c.a.nc_k = 8; c.b.nc_k = 8;
+    c.a.nc_k = k; c.b.nc_k = k;
     c.game_index = 0;
     c.max_turns = 15;
     c.stop_after_round = rounds;
@@ -80,22 +84,23 @@ void CheckSame(const PwRun& seq, const PwRun& par)
 }
 }  // namespace
 
-TEST_CASE("duel-parworlds: Enchanted Evening vs Stompy plays the same game on 1, 4 and 8 lanes")
+// One pairing at the light (default) or heavy (MTG_PW_TEST_HEAVY=1) shape: the same game on 1 lane and on the wider ones.
+static void CheckPairing(const char* a, const char* b, std::uint64_t seed)
 {
-    const char* ee = "decks/Enchanted Evening/Enchanted Evening.cod";
-    const char* st = "decks/Stompy Surprise/Stompy Surprise.cod";
-    const PwRun seq = RunPair(ee, st, 4100, 0, 3);
+    const bool heavy = EnvOn("MTG_PW_TEST_HEAVY");
+    const int rounds = heavy ? 3 : 1, k = heavy ? 8 : 4;
+    const PwRun seq = RunPair(a, b, seed, 1, rounds, k);
     REQUIRE(!seq.halves.empty());
-    CheckSame(seq, RunPair(ee, st, 4100, 4, 3));
-    CheckSame(seq, RunPair(ee, st, 4100, 8, 3));
+    CheckSame(seq, RunPair(a, b, seed, heavy ? 4 : 2, rounds, k));
+    CheckSame(seq, RunPair(a, b, seed, heavy ? 8 : 4, rounds, k));
 }
 
-TEST_CASE("duel-parworlds: Unpredictable Cyclone vs Enchanted Evening plays the same game on 1, 4 and 8 lanes")
+TEST_CASE("duel-parworlds: Enchanted Evening vs Stompy plays the same game on 1 lane and on parallel lanes")
 {
-    const char* cy = "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod";
-    const char* ee = "decks/Enchanted Evening/Enchanted Evening.cod";
-    const PwRun seq = RunPair(cy, ee, 4200, 0, 3);
-    REQUIRE(!seq.halves.empty());
-    CheckSame(seq, RunPair(cy, ee, 4200, 4, 3));
-    CheckSame(seq, RunPair(cy, ee, 4200, 8, 3));
+    CheckPairing("decks/Enchanted Evening/Enchanted Evening.cod", "decks/Stompy Surprise/Stompy Surprise.cod", 4100);
+}
+
+TEST_CASE("duel-parworlds: Unpredictable Cyclone vs Enchanted Evening plays the same game on 1 lane and on parallel lanes")
+{
+    CheckPairing("decks/Unpredictable Cyclone/Unpredictable Cyclone.cod", "decks/Enchanted Evening/Enchanted Evening.cod", 4200);
 }
