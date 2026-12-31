@@ -337,6 +337,25 @@ void BrunaProvider::ArrangeCastOrder(const GameState& s, const std::vector<Actio
                                      std::vector<int>& order) const
 {
     if (!FullOrderOn()) { return; }
+    // Targeting rule, not a preference: an Aura cannot be cast onto a creature Greaves shrouds (CR 303.4a, 702.18a).
+    // When this line moves that Greaves to a creature another of its Auras enchants, the only legal sequence is the
+    // destination's Aura, the move, then this Aura. The ranked order would cast Arcanum Wings first and lose it.
+    for (const Action& equip : actions)
+    {
+        if (equip.kind != Action::Kind::Equip) { continue; }
+        const int destination = equip.sac_victim_id;
+        const auto greaves = std::find_if(s.battlefield.begin(), s.battlefield.end(), [&](const Permanent& p)
+            { return p.card.m_number == equip.sac_source_id && p.card.m_name == "Lightning Greaves"; });
+        if (greaves == s.battlefield.end() || greaves->equipped_to <= 0 || greaves->equipped_to == destination) { continue; }
+        const auto enchants = [&](int i, int host)
+        {
+            const Action& a = actions[static_cast<std::size_t>(i)];
+            return a.kind == Action::Kind::CastFromHand && a.enchant_target == host;
+        };
+        const auto last = std::find_if(order.rbegin(), order.rend(), [&](int i) { return enchants(i, destination); });
+        if (last == order.rend()) { continue; }
+        std::stable_partition(order.begin(), last.base(), [&](int i) { return !enchants(i, greaves->equipped_to); });
+    }
     // Two or more Greaves in one line: only the first keeps the early slot.
     std::vector<int> kept, extra;
     bool seen = false;

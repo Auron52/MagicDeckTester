@@ -36,6 +36,7 @@ void EnsureCardsLss()
 
 const CardDefinition& DefLss(const std::string& name)
 {
+    EnsureCardsLss();   // a case may be the first to run in its shard (scripts/unit_par.sh)
     const CardDefinition* d = CardDatabase::Instance().Lookup(name);
     REQUIRE_MESSAGE(d != nullptr, "card not in cards.json: ", name);
     return *d;
