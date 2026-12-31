@@ -4105,6 +4105,17 @@ struct CastRecorder
     ForecastBase mark_x;
 };
 thread_local CastRecorder* t_cast_rec = nullptr;
+}  // namespace
+bool StrikeTaxPaid(const GameState& s, int code)
+{
+    const int tax = StrikeTax(code);
+    if (tax <= 0) { return false; }
+    ManaCost c;
+    c.generic = tax;
+    return AvailableManaPool(s).CanPay(c);
+}
+namespace
+{
 std::vector<int> NonlandPermsOf(const GameState& s)
 {
     std::vector<int> out;
@@ -4164,7 +4175,12 @@ bool RecordCast(GameState& s, const StackEntry& e)
     {
         for (int code : *r->strikes)
         {
-            if (StrikeTurn(code) == r->turn && StrikeSeq(code) == ev.seq) { dest = StrikeDest(code); break; }
+            if (StrikeTurn(code) != r->turn || StrikeSeq(code) != ev.seq) { continue; }
+            dest = StrikeDest(code);
+            // S10FIX MERFOLK: a tax counter the forecast side can pay does nothing -- the spell resolves (the tax is not
+            // taken from its mana: the own-turn search's Hexcatcher prediction's model, TurnSolver.cpp hex_countered).
+            if (StrikeTaxPaid(s, code)) { ev.tax_paid = true; dest = -1; }
+            break;
         }
     }
     if (dest >= 0) { ev.countered = 1 + dest; }

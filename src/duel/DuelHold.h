@@ -29,8 +29,11 @@
 //   * a counter of a MODEL-INERT event (no produced permanent, no burn, no hit on our permanents) without an own-state
 //     rider folds into pass (the
 //     state would differ only by our lost card and mana); one with a rider (Remand's / Dismiss's draw) stays;
-//   * a spell countered to the GRAVEYARD stays struck for the rest of the line (its permanents never develop: they are
-//     in the next turn's `prev`). A spell countered to its owner's HAND or LIBRARY TOP (Remand, Sink into Stupor, Memory
+//   * S10FIX MERFOLK (MTG_DUEL_HOLD_GY_REPLAY, DEFAULT ON; DuelHold.cpp GyReplayOn): a spell countered to the GRAVEYARD
+//     reads the counter counterfactual too (below), its tax in the strike (PackStrike; the replay lets it resolve when
+//     the forecast side can pay: StrikeTaxPaid); with the lever off, or no replay available, it stays struck for the
+//     rest of the line (its permanents never develop: they are in the next turn's `prev`). A spell countered to its
+//     owner's HAND or LIBRARY TOP (Remand, Sink into Stupor, Memory
 //     Lapse) switches the line to the COUNTER COUNTERFACTUAL (H5, DuelChannel.h ForecastCounterAlts): the forecast game
 //     replayed with that spell countered to that zone, whose engine recasts it (or not) as its own search decides; the
 //     rest of this turn and every later turn of the line read the replay (GameState::duel_fc_ctr). Without a replay

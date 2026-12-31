@@ -335,6 +335,33 @@ void Walk::ApplyInner(const Option& o, GameState& t, int depth)
     }
 }
 
+// S10FIX MERFOLK (logs/duel/s10fix-merfolk.md item 1; S10__Merfolk__Cyclone__00 seq 36-38). A MODEL COMPLETENESS FIX of
+// H5, DEFAULT ON; =0 restores the struck model for graveyard counters (the A/B control arm).
+// WHAT WAS WRONG: a counter to the GRAVEYARD (Counterspell, Vodalian Hexcatcher's tax) was read with the H3 STRUCK model
+// alone: the countered spell's own permanents never develop and its burn and hits are not taken, but everything the
+// forecast side did BECAUSE the spell resolved stays -- the later events of the same turn (a free cast it enabled, the
+// spells a ritual's mana paid for, a tutor's or a cantrip's find), the turn's EXTRA turns (ForecastTurn::extra: the
+// Emrakul cast trigger) and every later forecast turn. Merfolk's Hexcatcher on Unpredictable Cyclone: the Cyclone is
+// struck, yet the Emrakul its cycling trigger cast still lands and its extra turn still annihilates our board, so in the
+// one world (of 8) whose forecast found Emrakul every Merfolk line read "no win", the Hexcatcher lines included, and the
+// hold / deploy had no value anywhere: Speaker (v=1200) beat Hexcatcher (v=900) on the tie, Cyclone tapped out into a
+// Hexcatcher-less board and won (the real Cyclone had exactly 5 lands for its 5-drop: a Hexcatcher counters it).
+// THE FIX: a graveyard counter switches the line to the counter counterfactual exactly as a returning counter does: the
+// forecast replayed with that spell countered to the graveyard (the recorder already applies destination 0:
+// MoveCounteredSpell), so the forecast side's own engine plays the rest of the turn -- and the line -- without it. A TAX
+// counter carries its tax in the strike (PackStrike), and the replay lets the spell resolve when the forecast side can
+// pay it (StrikeTaxPaid: a ritual's floating mana, a mana creature, the land drop the walk's y_lands_ estimate does not
+// count); the walk then reads the counter as doing nothing. Each replay is lazy, memoised per chain and charged to the
+// reading decision's finite budget (ChargeCtrReplay, P1: inert at an unlimited budget), deterministic (a pure function of
+// the forecast's frozen inputs and the chain). The model-inert fold is unchanged (an inert event's graveyard counter still
+// folds into pass), and so is every point's pass-first order: no option is added or removed, only what a taken counter
+// does to the line. Without a replay (develop_alt off, a land / addition counterfactual line) the struck model, as before.
+static bool GyReplayOn()
+{
+    static const bool on = EnvOn("MTG_DUEL_HOLD_GY_REPLAY", true);   // DEFAULT ON; =0 disables
+    return on;
+}
+
 // Our state right after a counter we just applied returned the event's spell (Remand / Sink: hand; Memory Lapse:
 // library top): 1 or 2, else 0 (a graveyard counter, or not a counter).
 static int ReturnDest(const Option& o)
@@ -411,21 +438,27 @@ const ForecastTurn* Walk::Events(const ForecastTurn& ft, const CtrSource& src, T
             // H5: a counter that RETURNS the spell switches the line to the forecast replayed with that strike (the
             // replay's event i is this spell, countered; its later events, combat, end and burn are what the forecast
             // side does instead). Without a replay, or if the replay did not reach this event, the struck model.
+            // S10FIX MERFOLK (GyReplayOn): a GRAVEYARD counter replays as well, its tax in the strike.
             const int dest = ReturnDest(o);
-            if (dest != 0 && src.ctr != nullptr && src.k >= 1)
+            if ((dest != 0 || GyReplayOn()) && src.ctr != nullptr && src.k >= 1)
             {
                 std::vector<int> chain = s_.duel_fc_ctr;
                 if (chain.empty()) { chain.push_back(src.base); }
-                chain.push_back(PackStrike(src.k, ev.seq, dest));
+                chain.push_back(PackStrike(src.k, ev.seq, dest, GyReplayOn() ? o.tax : 0));
                 const std::vector<int> key(chain.begin() + 1, chain.end());
                 long long replay_units = 0;
                 const std::vector<ForecastTurn>& alt = src.ctr->Turns(key, &replay_units);
                 ChargeCtrReplay(src.ctr, key, replay_units);   // P1: the replay's own units (inert when unlimited)
                 const std::size_t ki = static_cast<std::size_t>(src.k - 1);
+                const bool same = ki < alt.size() && i < alt[ki].events.size()
+                               && alt[ki].events[i].card.m_name == ev.card.m_name;
+                // S10FIX MERFOLK: the forecast side paid the tax there (StrikeTaxPaid): the counter did nothing -- our
+                // card / Merfolk / mana are spent (Apply above), the spell resolves and this turn reads on as it was
+                // (the replay is this forecast bit for bit: nothing was struck), and no chain is kept.
+                if (same && alt[ki].events[i].tax_paid) { continue; }
                 // The replay reproduced this turn up to this spell (common random numbers): its event i is this card,
                 // countered. Anything else (a replay that diverged earlier) keeps the struck model.
-                if (ki < alt.size() && i < alt[ki].events.size() && alt[ki].events[i].countered == 1 + dest
-                    && alt[ki].events[i].card.m_name == ev.card.m_name)
+                if (same && alt[ki].events[i].countered == 1 + dest)
                 {
                     s_.duel_fc_ctr = std::move(chain);
                     cur = &alt[ki];
