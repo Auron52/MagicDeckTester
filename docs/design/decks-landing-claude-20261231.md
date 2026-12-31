@@ -53,7 +53,8 @@ Tree: `.claude/worktrees/triple-land-scry-lazy-20261231-codex`, branch
   threads), then `qual/run.sh` (one pooled batch: Triple levers on / off, 120 games an arm; PW lock window 1 / 2, 200 games
   an arm; results `qual/out.txt`, marker `qual/done`).
 - Unit suite 6,229 / 6,229. Curses: mismatch, invariants (20 games) and viewer audit pass. Triple and PW: hard invariants
-  pass (12 games each).
+  pass (12 games each). `play_invariants.py` had been replaying one game per seed; fixed and all three decks rerun on
+  distinct games. Deferred find: `pending-land-aura-colour-phantoms.md`.
 
 ## Next, in order
 
