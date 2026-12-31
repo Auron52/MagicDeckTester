@@ -117,3 +117,14 @@ Planeswalkers agent was building at `-j6` (22 of 23 GB used, 5 GB swapped, recov
 `MTG_BUILD_JOBS=6` while any other build may be active. Triple Triad's last two card-score games are still running (89 MB,
 two cores): both sit in the upkeep-response menu (`CollectUpkeepResponses` / `CollectActions`). Their seed was random and
 not logged, so rerun with `--analyzer-seed` if this profile has to be repeated.
+
+**21:15 UTC.** Triple Triad performance started in its own checkout, `.claude/worktrees/triple-perf-20261231-claude`
+(branch `wip/triple-perf-20261231-claude`, patch script `claude-land/triple_perf_patch.py`, build queued). Three exact cuts
+in the upkeep-response menu, no play change intended:
+- `CollectActions(priority_only)` skips the ability blocks, whose rows its only caller always dropped
+  (`MTG_PRIORITY_COLLECT_VERIFY=1` runs both forms and throws on a difference).
+- A scripted choice at rank r is validated against the first r + 1 menu entries, not the whole menu
+  (`MTG_UPKEEP_DRAWN_VERIFY=1` compares with the full menu).
+- `ApplyMainPreparation` no longer builds the first menu twice for a whole script.
+Next: run 12 fixed-seed games with both verify flags, compare units and results with `mtg-5`, then measure wall.
+Planeswalkers agent: patch written (per-turn main 2 `MTG_PW_M2_RESTRICT`, round-win stop), uncommitted, building.
