@@ -58,7 +58,20 @@ the forecast plus search horizon") almost never holds for Stompy: with 16 cards 
 a 7-card hand plus ~9 draws misses all of them about 7% of the time. The measured repeats (below) are games where the
 forecast side could see the addition and simply did not act on it. No static premise proves that, so those games stay.
 
-PLACEHOLDER-ITEM1-DATA
+**Measured (identity runs below, on arm vs off arm).** 216 addition games were played in the 3 repros: by max `at`,
+at = 1: 35 games / 1,455,466 units, at = 2: 33 / 1,336,273, at = 3: 148 / 9,312,345 (horizon 3, so at = 3 is never
+truncated). The fold cut the 33 at = 2 games from 3 rounds to 2 (`add_trunc_rounds=33`), 1,336,273 -> 1,069,389 units:
+-266,884 units, 2.2% of all addition-game units (12,104,084 -> 11,837,200). The removed rounds were not cheap per
+decision: 7 bound forecast decisions (`[budget-bind] fc=1`, turn 3/4, e.g. `used=91958 limit=18000 binds=185`) exist only
+in the off arm, i.e. in rounds nothing reads. The own-search records (`fc=0`, 91 lines) are byte-identical across arms.
+The output signatures (`sig=`) of the truncated games differ (fewer rounds hashed), as expected; every read result is
+unchanged (identity section).
+
+**The repeats, re-measured.** `ana_cf.py` mis-parsed these runs (`adds=(\S*)` stops at the space in "Sterling Grove
+(opp)", so it saw only 12 games); with a corrected parse of the off arm, 167 of 216 addition games (9.78M of 12.10M units,
+81%) return an output signature equal to an earlier addition game of the same forecast object (`fc=` pointer). That is an
+UPPER BOUND: `fc=` is an address, which can be reused after a forecast is freed. It is the size of the prize Q1 (and any
+later "forecast side cannot react" premise) is after, and no static premise proves it today (above).
 
 ## 2. Interchangeable creatures in combat (item 2)
 
@@ -114,13 +127,78 @@ used= limit= binds=<budget tests that bound> exh=<unit budget spent> ovr=<overru
 priced ceiling tripped> pool=<block-search pools cut>`. Log only. `MTG_DUEL_BIND_LOG=0` silences it.
 `python3 scripts/budget_bind.py <batch.err> [--own] [--top N]` tabulates by job, side and turn.
 
-PLACEHOLDER-ITEM5-DATA
+**Measured.** The on arm (defaults) printed 325 records: 91 own-search (`fc=0`), 234 inside forecast games (`fc=1`).
+Own search, by job/side/turn (`budget_bind.py on/batch.err --own`): Cyclone-EE side A turn 1: 28 records, 2,248 binds,
+all exhausted (`exh`); EE-Stompy side A turn 1: 3 records, 1,927 binds, 1,953 block pools cut; side B turn 1: 5 records,
+951 binds; Stompy-Merfolk: 55 records, 0 binds, all from block-search pools cut (A turn 1 2,506, A turn 2 7,629, B turn
+1 19,701 pools). So in these repros the binding is (a) the unit budget on the first turns of EE/Cyclone decisions and
+(b) the block search's staged admission on Stompy-Merfolk, never the overrun or work ceilings. Top records: EE side A
+turn 1 `used=134116 limit=90000 binds=1247 exh=1` and `used=112084 ... binds=680`; Stompy-Merfolk side B turn 1
+`used=65613 limit=90000 binds=0 pool=13802` (the pool binds while the unit budget does not).
 
 ## Identity and CPU (3 repros, cut early; on = defaults, off = `MTG_DUEL_FC_ADD_TRUNC=0 MTG_DUEL_BLOCK_ONE_FOLD=0
 MTG_DUEL_WAVE_TWIN_FOLD=0`; same binary, 1 thread each, one lane slot each)
 
-PLACEHOLDER-IDENTITY
+Binary `mtg.dp1` (wip/duel-prunes 96966a4b32 src), manifest `ident.json` (S10__Cyclone__EE__00 cut after round 1,
+S10__EE__Stompy__01 round 1, S10__Stompy__Merfolk__00 round 2; K = 8, 20 ms, 100 ms turn budget). Scratch:
+`build/scratch/duel-prunes/{on,off,bindoff}/`.
+
+| job | on digest | off digest | trace files (6 per game) | on CPU s | off CPU s |
+|---|---|---|---|---|---|
+| S10__Cyclone__EE__00 | cc7b9692144f2c32 | cc7b9692144f2c32 | identical; `_duel.json` differs only in `cpu_ms=` | 1712.3 | 1552.4 |
+| S10__EE__Stompy__01 | 6fbbe99a10d2de39 | 6fbbe99a10d2de39 | identical; `_duel.json` differs only in `cpu_ms=` | 334.0 | 384.7 |
+| S10__Stompy__Merfolk__00 | be5a9992fc7d5edc | be5a9992fc7d5edc | identical; `_duel.json` differs only in `cpu_ms=` | 359.0 | 364.2 |
+
+The `.wins` logs and every per-side game trace (`_A/_B .json/.txt`, the game `.json`) are byte-identical; the only
+difference in `_duel.json` is the `cpu_ms=` field of the `[duel-dev]` lines (7 lines). The folds fired: on-arm
+`[duel-prune-stats] block_one=360034 wave_twin=3347 add_trunc_rounds=33` (all 3347 Wave-twin skips are in EE-Stompy).
+stderr differs only in timings, the forecast object addresses, the truncated games' `units=`/`sig=` and the 7 bound
+forecast decisions of the unread rounds (section 1).
+
+**Bind log (print-only check):** a third arm, S10__EE__Stompy__01 with `MTG_DUEL_BIND_LOG=0` (folds at their defaults):
+digest 6fbbe99a10d2de39, every trace file identical to the on arm (`_duel.json` equal modulo `cpu_ms=`), 0
+`[budget-bind]` lines. The code agrees: `BindLogScope` reads only (`ExhaustedQuiet`, `Used`, `Limit`,
+`decisionwork::Exceeded`, `PricedExceededQuiet` are const / pure reads) and the `bindlog::` thread-locals are written
+only for the record.
+
+**Verdict: all three folds are byte-identical on every game, so all stay DEFAULT ON** (sound identity folds); the bind
+log is print-only and stays on. CPU: the arms ran concurrently in the lane beside other lane jobs, so the per-job CPU is
+noise-dominated (+10% / -13% / -1%); the reliable measure is the work removed (section 1 units; 360,034 block probes;
+3,347 Wave subsets).
+
+Caveats, stated rather than hidden:
+- `MTG_DUEL_WAVE_TWIN_FOLD` is an identity of the CHOICE at an unlimited budget by construction. At a finite budget the
+  staged pool (`kWaveSubsetStagePool`) admits distinct subsets in place of duplicates, so where that pool binds it can
+  admit a subset the unfolded code never scored (never fewer distinct multisets). That is a re-price of the pool, not a
+  loss; it did not occur in a way that moved any of these 3 games.
+- `MTG_DUEL_FC_ADD_TRUNC` changes an addition entry's `units`. Today nothing reads them in play (the charges
+  `MTG_FCAST_CF_CHARGE` / `MTG_DUEL_FC_ADD_CF_CHARGE` are default OFF; `_AFFORD` reads the forecast's own `base_units`).
+  If either charge is ever turned on, the truncated games pay for the 2 rounds actually played, which is the correct
+  price, but it is then a play change under that charge.
+- Not about play: commits 3d1cc099ae and e17fd24a0a do not compile on their own (item 5's split carried
+  `play_turns`, defined in item 1, 6e0bd3855e); the tip compiles. Squash or reorder when integrating if bisectability
+  matters.
+
+**Unit tests:** 139/140 at first (`test_s8fix_wave.cpp:207 CHECK(u.subsets == 63)` got 47: the unlimited Wave search now
+scores one subset per multiset; the two Fyndhorn Elves are interchangeable, 3 * 2^4 - 1 = 47). Fixed the expectation
+(47 under the default fold, 63 with `=0`); re-run 140/140 passed (12-file duel filter).
 
 ## USER questions
 
-PLACEHOLDER-QUESTIONS
+None of the three folds needs a USER decision: each is byte-identical and defaults ON by the standing sound-fold rule.
+Carried open questions (data in this record and the handoff):
+
+- **Q1. Snapshot resume for addition sets with at >= 2 (`MTG_DUEL_CTR_RESUME`).** In these runs 148 of 216 addition games
+  (9.31M of 12.10M units, 77%) are at = 3 sets; their rounds 1..2 replay the forecast's main game exactly (the addition
+  enters at round 3). Resuming them from the main game's round-2 snapshot would remove ~2/3 of their rounds. It is an
+  identity only under CTR_RESUME's per-turn cache scope, which is itself a play change, DEFAULT OFF and the USER's call.
+  Default taken: not built; extending it is proposed for when CTR_RESUME is ruled on.
+- **Q2. Functional twins with different names** (Llanowar Elves / Fyndhorn Elves / Elvish Mystic: identical card data).
+  Folding them in the Wave search, the block fold or a land/creature fold would remove more duplicates, but it is not an
+  identity today: the Stompy profile's `card_scores` differ (Mystic [0.117, 0.269], Llanowar [0.234, -0.054], Fyndhorn
+  [0.185, -0.013]) and names key hashes everywhere. Fold them only if you agree to unify their `card_scores` (a play
+  change, then measured); default taken: not folded.
+- **Information, not a question:** up to 81% of addition-game units (167 of 216 games) return an output identical to an
+  earlier addition game of the same forecast (upper bound; see section 1). That is where the remaining addition cost
+  sits; no static premise proves those games redundant, so a prune there would be lossy and would come to you with an
+  A/B first.
