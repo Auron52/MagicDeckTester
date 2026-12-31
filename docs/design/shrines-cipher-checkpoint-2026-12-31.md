@@ -57,14 +57,21 @@ The gate is wall time (USER 2026-12-27 / 12-28), so 0.715x is a real failure; th
 - Mixed check (`mix.json`: the 50 games beside six heavy Hinata games): 49 games 2,008 s, against ~4,700 s for the same games in
   cost30 and 1,694 s alone; pool peak 1,085 of 1,134 MB. Seed 2006 gi 4 was still running when this was written.
 
+## cost31: PASS (2026-12-31 18:09 UTC)
+- Release, source `12f19a8a95`, whole box: Shrines 90.2 s/game (d5 b20, 50 games) against Hinata 160.6 s/game (d5 b30, 300 games)
+  = **0.561x wall** (0.564x CPU, 0.330x units; limit 0.65x). `logs/shrines/cost31.log`; recorded in `test/suite_cost.json`.
+- The same run is a regression tier for the two decks: Hinata 6/6 identical to ground truth, 8 new Shrines rows, not accepted yet.
+- Scenarios 932/932 (`build/scratch/claude/scen31.log`).
+- Full mixed check (50 Shrines games beside six heavy Hinata games): 3,023 s total, against 6,460 s in cost30; no digest or unit moved.
+
 ## Running
-`build/scratch/claude/gate31.sh` (log `gate31.log`, pid `gate31.pid`, holds `build/.heavy.lock`): the official gate on Release
--> `logs/shrines/cost31.log`, then `test/scenarios.sh` -> `scen31.log`.
+`build/scratch/claude/tie32.sh` (log `tie32.log`, pid `tie32.pid`, holds `build/.heavy.lock`): tie-break sample, 1,000 fresh pairs
+-> `logs/shrines/tiebreak32.log`, then smoke for every deck -> `smoke32.log`.
 
 ## Next
-1. Read the gate. If still over 0.65x, re-profile 2006 gi 4 (`prof3.sh`, `phase.py`, `callers.py` in the same folder).
-2. Never switch currency to pass, and never touch play settings, mulligan policy or the accepted cast order.
-3. After a pass: scenarios, the larger tie-break sample (the quick one was NO SIGN), smoke + regression GT, `verify_deck.py`,
-   then the push queue (join, rebase, land), carrying the Cipher fix. Full overnight GT is the periodic run's.
-4. Panglacial Ramp: GT after bucket bottoming, `mullgen.sh run 'decks/Panglacial Ramp' fast`, then `valueleaf.sh run`.
+1. Read the tie-break verdict. If the default stands, accept the Shrines regression rows from the cost31 run
+   (`regression.sh --regression --deck=shrines --accept`), then smoke rows; run regression for the remaining decks.
+2. `verify_deck.py`, then the push queue (join, rebase, land), carrying the Cipher fix. Full overnight GT is the periodic run's.
+3. Panglacial Ramp: GT after bucket bottoming, `mullgen.sh run 'decks/Panglacial Ramp' fast`, then `valueleaf.sh run`.
+4. Modern Auras mulligan profile (USER 2026-12-31): `mullgen.sh run 'decks/Modern Auras' fast`.
 5. Cipher: no mulligan profile or value leaf (USER). Its ledger is updated for the fourth copy.
