@@ -1238,6 +1238,9 @@ enum Slot : int
     SWEEP_AXIS_ENGINE_GATE,   // MTG_SWEEP_AXIS_ENGINE_GATE  per-job slot (int13h, the cost-gate panel's arm): the sweep-anyway axis' engine gate (TurnSolver.cpp), a sound identity fold. DEFAULT ON (unchanged)
     DUEL_CF_ZONE_FOLD,        // MTG_DUEL_CF_ZONE_FOLD  per-job slot (int13h, the cost-gate panel's arm): s9slow-cyc's graveyard/exile key fold of the counterfactual (DuelLandForecast.cpp CfZoneFoldOn), a sound identity fold. DEFAULT ON (unchanged)
     DUEL_FC_ADD_CF_AFFORD,    // MTG_DUEL_FC_ADD_CF_AFFORD  int13i-split (the "Duel human side over the split" unit test, 10+ h at d1 b5): a BUDGET-STAGED ADMISSION of the addition counterfactual (MTG_DUEL_FC_ADD_CF) -- a lookahead read whose set holds an addition plays / reads that game only when the reading decision can pay for it (remaining budget >= the forecast's own game units, ForecastRemovalAlt::base_units, x MTG_FCAST_CPU_PRICE), and is then charged at the game's units (FCOST R1); otherwise the line reads exactly what it reads with MTG_DUEL_FC_ADD_CF=0. A RE-PRICE, inert at an unlimited budget (DecisionBudget() null: always admitted, never charged). DEFAULT OFF until its A/B and the USER's call (duel/DuelLandForecast.cpp FcAddAffordAdmits). Read on the SEARCHING side's thread
+    DUEL_EOT_FETCH_RULE,      // MTG_DUEL_EOT_FETCH_RULE  s10fix-cyc2 item 1 (USER 2026-12-31: "we don't search and just simply crack it as late as we can prior to needing the mana"): a held fetch reaching the opponent's end step is CRACKED (target searched among the ruled targets) unless a landfall payoff, an unaffordable life point or a known top we care about holds it (duelprov::EotFetchHoldOf). USER-ruled, DEFAULT ON; =0 -> the searched crack-vs-hold (hold first) as the A/B control arm
+    FETCH_HOLD_KNOWN_TOP,     // MTG_FETCH_HOLD_KNOWN_TOP  s10fix-cyc2 item 1b (USER 2026-12-31: "A top that we know and care about should also have an exception"): the end-of-turn fetch rule holds when a known library top passes the deck's heuristic (DecisionProvider::KnownTopWorthHolding). USER-ruled, DEFAULT ON; =0 -> crack regardless of the known top
+    DUEL_PONDER_HINT,         // MTG_DUEL_PONDER_HINT  s10fix-cyc2 item 2 (USER 2026-12-31: "pulling in heuristic hints on this as needed based on our discard heuristic needs to help address one bad future cases"): the K-sample resolution chooser's keep-vs-shuffle preference that rests on ONE sample (nck::RestsOnOneSample: removing a single sample ties or flips it) defers to the provider's discard-ranking verdict (DecisionProvider::PonderHintVerdict); otherwise the searched pick. A lossy narrowing: DEFAULT OFF until its A/B and the USER's call
     COUNT
 };
 
@@ -2420,6 +2423,9 @@ inline const char* Name(int slot)
         "MTG_SWEEP_AXIS_ENGINE_GATE",
         "MTG_DUEL_CF_ZONE_FOLD",
         "MTG_DUEL_FC_ADD_CF_AFFORD",
+        "MTG_DUEL_EOT_FETCH_RULE",
+        "MTG_FETCH_HOLD_KNOWN_TOP",
+        "MTG_DUEL_PONDER_HINT",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

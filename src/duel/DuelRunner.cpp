@@ -22,6 +22,7 @@
 #include "DuelHold.h"       // W3-HOLD H4: the end-step playout of the window scorer (EndStepPlayout)
 #include "../ai/duel/DuelResponse.h"   // the generalised windows' menus (WP10a)
 #include "../ai/duel/OpponentResponses.h"   // WP10d: the mana helpers of the tax counters
+#include "../ai/duel/DuelProviders.h"   // s10fix-cyc2: duelprov::EotFetchHoldName (the end-of-turn fetch rule's log)
 #include "../core/SpellEffects.h"
 #include "../core/EnvFlags.h"
 #include "../ai/ManaPayment.h"
@@ -6212,65 +6213,32 @@ int BoundaryBest(const std::vector<BoundaryKey>& keys)
     return best;
 }
 
-int BoundaryBestOverSamples(const std::vector<std::vector<BoundaryKey>>& ks)
-{
-    if (ks.empty() || ks.front().empty()) { return 0; }
-    const std::size_t n = ks.front().size();
-    auto alive = [&](std::size_t c) { int a = 0; for (const auto& s : ks) { a += s[c].alive; } return a; };
-    auto won   = [&](std::size_t c) { long long w = 0; for (const auto& s : ks) { w += s[c].won; } return w; };
-    std::size_t best = 0;
-    for (std::size_t c = 1; c < n; ++c)
-    {
-        const int ac = alive(c), ab = alive(best);
-        if (ac != ab) { if (ac > ab) { best = c; } continue; }
-        const long long wc = won(c), wb = won(best);
-        if (wc != wb) { if (wc > wb) { best = c; } continue; }
-        int net = 0;   // samples where c is strictly better, minus samples where the incumbent is
-        for (const auto& s : ks)
-        {
-            if (BoundaryBetter(s[c], s[best]))      { ++net; }
-            else if (BoundaryBetter(s[best], s[c])) { --net; }
-        }
-        if (net > 0) { best = c; }
-    }
-    return static_cast<int>(best);
-}
-
-bool LibraryOrderKnown(const Library& lib)
-{
-    return (lib.KnownTopMask() != 0 && lib.size() > 0) || lib.BottomPlaced() > 0 || lib.KnownBottom() > 0;
-}
-
-int EotCrackTargetOf(std::size_t ci, std::size_t n_targets, bool hold_first)
-{
-    if (hold_first) { return ci >= 1 && ci <= n_targets ? static_cast<int>(ci) - 1 : -1; }
-    return ci < n_targets ? static_cast<int>(ci) : -1;
-}
-
-int EotCrackPickOf(int best, std::size_t n_targets, bool hold_first)
-{
-    const int t = EotCrackTargetOf(static_cast<std::size_t>(std::max(0, best)), n_targets, hold_first);
-    return t < 0 ? static_cast<int>(n_targets) : t;
-}
-
 namespace
 {
 // THE END-OF-OPPONENT'S-TURN CRACK (the USER's timing model, 2026-12-05: "Except for with the fetch, we cannot react on
-// this decision at instant speed."). A fetch our line did not need is held (DuelLandTimingFold) and cracked here, at
-// the end of the opponent's turn, into a TAPPED land. WHICH land is SEARCHED: each target of the fetch's list (the
-// t_fetch_mode arm: searched / top1 / basic, OnPlayFetchCandidates + NarrowOnPlayFetch) and HOLDING ON (last: "do
-// nothing" is always an option) is applied to a COPY of our state, our library is ordered on the copy by ONE keyed
-// shuffle shared by all candidates (common random numbers; our next draw is unknown -- the real shuffle is never read), and our next kCrackTurns turns
-// are played by a COPY of our engine at our settings on a scratch thread. Scored as SearchPitch scores: a loss lowest,
-// a win highest (earlier better), else DefenderLeaf, then the nonland mana value we put onto the battlefield (the
-// colour a target gives is spent on spells); remaining ties keep the earlier candidate (the provider's order).
+// this decision at instant speed."; and its RULE, USER 2026-12-31: "I'm not suggesting that we search such things. I'm
+// suggesting that we don't search and just simply crack it as late as we can prior to needing the mana. We should only
+// hold beyond the end of the opponents turn if we need the landfall."). A fetch our line did not need is held
+// (DuelLandTimingFold: on our own turn a crack survives only where its land pays for the line) and reaches here, the
+// opponent's end step -- the last point before our untap. The provider's rule (DecisionProvider::DuelEotFetchHold,
+// DuelProviders.h EotFetchHoldOf) decides crack vs hold WITHOUT a search: crack, unless a landfall payoff, an
+// unaffordable life point or a known library top we care about holds it. On a crack, WHICH land is SEARCHED among the
+// fetch's ruled targets (OnPlayFetchCandidates + NarrowOnPlayFetch, off turn: basics first vs a nonbasic punisher, USER
+// 2026-12-28 "not a hard prune"): each target is applied to a COPY of our state, our library is ordered on the copy by
+// ONE keyed shuffle shared by all candidates (common random numbers; our next draw is unknown -- the real shuffle is
+// never read), and our next kCrackTurns turns are played by a COPY of our engine at our settings on a scratch thread.
+// Scored as SearchPitch scores: a loss lowest, a win highest (earlier better), else DefenderLeaf, then the nonland mana
+// value we put onto the battlefield (the colour a target gives is spent on spells); remaining ties keep the earlier
+// candidate (the provider's order). One target: cracked with no playout.
 // HELD-UP MANA ORDER (USER 2026-12-30: the crack "runs only after our last chance to cast the held instant that turn"):
 // this crack runs at the START of our turn's iteration (RunDuel / the split's turn), i.e. after the opponent's turn and
 // after that turn's response windows -- its END-STEP window included -- were applied to our state (ApplyResponses at
 // the end of the opponent's iteration). A held fetch is held-up mana at every one of those windows (opresp::FetchPayMenu:
-// cracked as part of paying for the instant, the target chosen for that instant), so this crack never strands an
-// end-step Brainstorm or a Remand: by the time it runs, the instant was cast (and the fetch possibly cracked to pay for
-// it) or passed. What is left here is the unneeded fetch, cracked into a TAPPED land or held, as searched below.
+// cracked AT PAYMENT for the instant, the target chosen for that instant), so this crack never strands an end-step
+// Brainstorm or a Remand: by the time it runs, the instant was cast (and the fetch possibly cracked to pay for it) or
+// passed. So (s10fix-cyc2 1a) an end-step Brainstorm paid by OTHER mana resolves first and the crack's shuffle then
+// takes the put-back cards away -- unless the put-back was one the deck wants on top (the known-top exception, the
+// provider's KnownTopWorthHolding: a SETUP put-back holds, a JUNK put-back cracks).
 constexpr int kCrackTurns = 1;
 // The playout search shared by the end-of-turn decisions (the fetch crack; WP20's gift taps / War-Riders upkeep):
 // `n_cands` candidates, candidate `ci` applied to a COPY of `st` by apply(ci, copy), then played and scored as below.
@@ -6285,10 +6253,9 @@ template <class Apply>
 int SearchBoundary(const Side& X, const GameState& st, std::size_t n_cands, const Apply& apply, std::uint64_t seed,
                    long long abandon_units, int gi, long long& cpu_us,
                    const std::function<bool(GameState&)>& between = {}, std::string* keys = nullptr,
-                   const Forecast* fc = nullptr, std::vector<BoundaryKey>* all_keys = nullptr)
+                   const Forecast* fc = nullptr)
 {
     int best_i = 0;
-    if (all_keys != nullptr) { all_keys->assign(n_cands, BoundaryKey{}); }
     PooledThread f;
     f.Run([&]
     {
@@ -6354,7 +6321,6 @@ int SearchBoundary(const Side& X, const GameState& st, std::size_t n_cands, cons
                 *keys += buf;
             }
             const BoundaryKey key{ alive, won, sc, res };
-            if (all_keys != nullptr) { (*all_keys)[ci] = key; }
             if (!have || BoundaryBetter(key, best))
             {
                 have = true; best = key;
@@ -6367,99 +6333,26 @@ int SearchBoundary(const Side& X, const GameState& st, std::size_t n_cands, cons
     return best_i;
 }
 
-// HOLD WINS TIES (duel-fetchhold, 2026-12-27; MTG_DUEL_EOT_HOLD_TIES, default ON, A/B switch only). The crack pays 1
-// life that the hold keeps, and the hold's own playout turn may still crack the fetch in a main phase where the line
-// needs the land (the crack-first roots). So a crack that only TIES the hold buys nothing the scoring can see: the life
-// is spent at the same time or later, for the same mana. HOLD is scored FIRST and a crack must score STRICTLY better
-// (a shock target entering tapped for free where the hold's turn pays 2 for it untapped, a cast the earlier land
-// enables, a better draw) to be chosen. Before, hold was scored last and every exact tie cracked: the executor spent a
-// life point the turn's own search had kept (duel-forecast EE-Cyclone 00 round 2: the search kept Wooded Foothills
-// uncracked for its life, the end step cracked it anyway). The ORDER of the crack targets is unchanged (the provider's
-// order breaks ties among them); "do nothing" stays a candidate either way. =0 restores hold-last (ties crack).
-static bool EotHoldTiesOn()
-{
-    static const bool on = EnvOn("MTG_DUEL_EOT_HOLD_TIES", true);   // DEFAULT ON; =0 restores hold-last
-    return on;
-}
-
-// THE CRACK THAT SHUFFLES AWAY WHAT WE KNOW (s10fix-cyclone item 1, set10 S10__MBurn__Cyclone__01 seq 92-94 and
-// S10__MBurn__EE__01 seq 92; MTG_DUEL_EOT_KNOWN_SAMPLES, DEFAULT ON, =0 = the single sample). SearchBoundary plays ONE
-// library sample shared by every candidate. HOLD keeps the positions we know (a Brainstorm put-back, Ponder's keep, a
-// Sterling Grove / Long-Term Plans placement: Library::KnownAt, kept by the known-respecting NC copy), so its sample is
-// that known order; a CRACK shuffles, so its sample is ONE random draw from the whole library. One draw cannot price
-// that loss: in the Cyclone game Brainstorm had left Ulamog on top and Emrakul second (a forced Cyclone walk into
-// Emrakul next turn), the crack's single sample happened to walk into an Emrakul too, its extra land saved one life on
-// the cycle, and the crack won `l-17` against hold's `l-18` -- the shuffle was scored as if it cost nothing. So while
-// our library order is known (LibraryOrderKnown) and the side is non-clairvoyant (`nc`, the copy that keeps known
-// positions), every candidate is scored on K library samples (the side's nc K, at most 8; common random numbers: all
-// candidates share each sample's key) and compared by BoundaryBestOverSamples. Hold still wins ties and every target
-// stays a searched candidate (no prune). With no known order the run is the single sample, byte-identical. Cost: K
-// times the playouts, only on the cracks that follow a known placement (each playout keeps its own abandon ceiling).
-// USER 2026-12-30 (held-up mana): "Essentially leaving it uncracked let's you replan" -- the crack is still searched
-// here; this only stops the evaluator calling the shuffle free.
-static bool EotKnownSamplesOn()
-{
-    static const bool on = EnvOn("MTG_DUEL_EOT_KNOWN_SAMPLES", true);   // DEFAULT ON; =0 = one sample (the old run)
-    return on;
-}
-static int EotKnownSamples(const Side& X, const GameState& st)
-{
-    if (!EotKnownSamplesOn() || !X.cfg->nc || st.players.empty()) { return 1; }
-    if (!LibraryOrderKnown(st.players[0].library)) { return 1; }
-    return std::max(1, std::min(X.cfg->nc_k, 8));
-}
-
-int SearchFetchCrack(const Side& X, const GameState& st, int num, const std::vector<std::string>& cands,
+// THE CRACK'S TARGET SEARCH (s10fix-cyc2 item 1). Under the USER's end-of-turn fetch rule (DecisionProvider::
+// DuelEotFetchHold, DuelProviders.h EotFetchHoldOf: crack unless a landfall payoff, an unaffordable life point or a known
+// top we care about holds it) the TIMING is not searched: when the rule says crack, only WHICH land is, among the ruled
+// targets (`with_hold` false; one target -> no playout at all). The rule replaced the searched crack-vs-hold and with it
+// the hold-ties order (MTG_DUEL_EOT_HOLD_TIES, duel-fetchhold) and s10fix-cyclone's known-order samples
+// (MTG_DUEL_EOT_KNOWN_SAMPLES): a crack's shuffle of a known top is now the rule's known-top exception, a heuristic, not
+// a K-sample valuation. `with_hold` true is the rule's ESCAPE (MTG_DUEL_EOT_FETCH_RULE=0, the A/B control arm): HOLD is
+// candidate 0 and keeps exact ties (a crack must score strictly better), then each target. Returns the index into
+// `cands`, or cands.size() = hold on.
+int SearchFetchCrack(const Side& X, const GameState& st, int num, const std::vector<std::string>& cands, bool with_hold,
                      std::uint64_t seed, long long abandon_units, int gi, long long& cpu_us, std::string* keys)
 {
-    // EotCrackTargetOf / EotCrackPickOf (DuelRunner.h): hold first (ties hold) or last (ties crack); the return value is
-    // the caller's encoding either way (== cands.size(): hold on).
-    const bool hold_first = EotHoldTiesOn();
+    cpu_us = 0;
+    if (!with_hold && cands.size() <= 1) { return 0; }
+    const std::size_t off = with_hold ? 1 : 0;
     const auto apply = [&](std::size_t ci, GameState& g)
-    {
-        const int t = EotCrackTargetOf(ci, cands.size(), hold_first);
-        if (t >= 0) { CrackHeldFetch(g, num, cands[static_cast<std::size_t>(t)]); }
-    };
-    // A KNOWN LIBRARY ORDER (s10fix-cyclone item 1; MTG_DUEL_EOT_KNOWN_SAMPLES): see EotKnownSamples.
-    const int samples = EotKnownSamples(X, st);
-    if (samples <= 1)
-    {
-        const int best = SearchBoundary(X, st, cands.size() + 1, apply, seed, abandon_units, gi, cpu_us, {}, keys);
-        return EotCrackPickOf(best, cands.size(), hold_first);
-    }
-    std::vector<std::vector<BoundaryKey>> ks(static_cast<std::size_t>(samples));
-    long long total_us = 0;
-    for (int k = 0; k < samples; ++k)
-    {
-        // Sample 0 is the single-sample run's own key (its keys are the ones logged); the others are re-keyed.
-        const std::uint64_t sk = k == 0 ? seed : nclib::Mix(seed, 0x454F544B4E00ull + static_cast<std::uint64_t>(k));
-        long long c = 0;
-        (void)SearchBoundary(X, st, cands.size() + 1, apply, sk, abandon_units, gi, c, {}, k == 0 ? keys : nullptr,
-                             nullptr, &ks[static_cast<std::size_t>(k)]);
-        total_us += c;
-    }
-    cpu_us = total_us;
-    const int best = BoundaryBestOverSamples(ks);
-    if (keys != nullptr)
-    {
-        // Log only: per candidate, samples alive / summed won / samples strictly better than candidate 0 (hold first).
-        char buf[96];
-        std::snprintf(buf, sizeof buf, " | known-order samples=%d pick=%d:", samples, best);
-        *keys += buf;
-        for (std::size_t c = 0; c < ks.front().size(); ++c)
-        {
-            int a = 0, b = 0, w = 0;
-            for (const auto& smp : ks)
-            {
-                a += smp[c].alive;
-                w += smp[c].won;
-                b += (c != 0 && BoundaryBetter(smp[c], smp[0])) ? 1 : 0;
-            }
-            std::snprintf(buf, sizeof buf, " %zu:a%d/w%d/gt0=%d", c, a, w, b);
-            *keys += buf;
-        }
-    }
-    return EotCrackPickOf(best, cands.size(), hold_first);
+    { if (ci >= off) { CrackHeldFetch(g, num, cands[ci - off]); } };
+    const int best = SearchBoundary(X, st, cands.size() + off, apply, seed, abandon_units, gi, cpu_us, {}, keys);
+    if (with_hold) { return best == 0 ? static_cast<int>(cands.size()) : best - 1; }
+    return best;
 }
 
 // Q9 (e) THE END-OF-TURN CRACK'S SHUFFLE, FROM THE OTHER SIDE (USER 2026-12-22, Q9: "Cards like Cosi's Trickster could be
@@ -6530,6 +6423,7 @@ void EndOfTurnFetchCracks(Side& X, int round, const DuelConfig& cfg, int gi, Sid
         std::vector<std::string> cands;
         GameState snap;
         bool any = false;
+        int rule = -1;   // DecisionProvider::DuelEotFetchHold: -1 no rule (searched crack-vs-hold), 0 crack, > 0 hold (why)
         X.thread.Run([&]
         {
             const GameState& st = X.st;
@@ -6555,6 +6449,9 @@ void EndOfTurnFetchCracks(Side& X, int round, const DuelConfig& cfg, int gi, Sid
                 num = p.card.m_number;
                 any = true;
                 snap = st;
+                // THE USER'S RULE (s10fix-cyc2 item 1): read on X's thread (its per-job levers), human sides excepted
+                // (a human is asked below, every option offered).
+                if (X.cfg->human == nullptr) { rule = ResolveProvider(st).DuelEotFetchHold(st, 0); }
                 return;
             }
         });
@@ -6576,15 +6473,28 @@ void EndOfTurnFetchCracks(Side& X, int round, const DuelConfig& cfg, int gi, Sid
             const int k = X.cfg->human->Ask(a);
             pick = k <= 0 ? static_cast<int>(cands.size()) : k - 1;
         }
-        else
+        else if (rule > 0)
         {
-            std::string keys;
-            pick = SearchFetchCrack(X, snap, num, cands, seed, cfg.abandon_units, gi, c, cfg.log ? &keys : nullptr);
-            // Log only: every candidate's comparison keys (SearchBoundary's WP9b format; candidate order as scored).
+            // The rule HOLDS (a landfall payoff, an unaffordable life point, a known top we care about): no search.
+            pick = static_cast<int>(cands.size());
             if (cfg.log)
             {
-                Trace("[duel-resp] job=%s gi=%d by=%s round=%d end-of-turn crack keys fetch=%d hold=%s %s\n", cfg.job, gi,
-                      X.cfg->name.c_str(), round, num, EotHoldTiesOn() ? "first" : "last", keys.c_str());
+                Trace("[duel-resp] job=%s gi=%d by=%s round=%d end-of-turn hold fetch=%d (rule: %s)\n", cfg.job, gi,
+                      X.cfg->name.c_str(), round, num, duelprov::EotFetchHoldName(rule));
+            }
+        }
+        else
+        {
+            // rule == 0: CRACK, the target searched among the ruled targets (none when there is one); rule < 0 (the
+            // escape lever): the searched crack-vs-hold, hold first.
+            std::string keys;
+            pick = SearchFetchCrack(X, snap, num, cands, /*with_hold=*/rule < 0, seed, cfg.abandon_units, gi, c,
+                                    cfg.log ? &keys : nullptr);
+            // Log only: every candidate's comparison keys (SearchBoundary's WP9b format; candidate order as scored).
+            if (cfg.log && !keys.empty())
+            {
+                Trace("[duel-resp] job=%s gi=%d by=%s round=%d end-of-turn crack keys fetch=%d %s %s\n", cfg.job, gi,
+                      X.cfg->name.c_str(), round, num, rule < 0 ? "searched-hold=first" : "rule=crack", keys.c_str());
             }
         }
         X.xc_cpu_us += c;

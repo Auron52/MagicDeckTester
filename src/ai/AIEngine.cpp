@@ -2465,18 +2465,19 @@ int AIEngine::BlindChooseDrawSpell(const GameState& state, const StackEntry& ent
     // relative order, so candidates differ by what they place, not by sample noise).
     const std::uint64_t key = blindsearch::Key(state, pb ? 0xB7ull : 0xB9ull, true);
     int count = -1;
+    std::vector<Card> looked;              // Ponder: the cards the player sees (the hint reads them)
+    std::vector<TopDisposition> reorder;   // Ponder: the admitted dispositions (the hint reads which one shuffles)
     if (!pb)
     {
         // Ponder: the candidate list over the real look (what the player sees when he chooses).
         const Player& ap = state.ActivePlayer();
         const int look = std::min(def.params.cast_reorder, static_cast<int>(ap.library.size()));
         if (look <= 0) { return -1; }
-        std::vector<Card> looked;
         for (int i = 0; i < look; ++i) { looked.push_back(ap.library.RawAt(static_cast<std::size_t>(i))); }
         const int saved_da = g_reorder_draw_after;
         g_reorder_draw_after = def.params.draw;
-        count = static_cast<int>(TopDispositionCandidates(state, looked, LookKind::Reorder,
-                                                          entry.ponder_keep.value_or(-1)).size());
+        reorder = TopDispositionCandidates(state, looked, LookKind::Reorder, entry.ponder_keep.value_or(-1));
+        count = static_cast<int>(reorder.size());
         g_reorder_draw_after = saved_da;
         if (count <= 1) { return -1; }
     }
@@ -2559,13 +2560,39 @@ int AIEngine::BlindChooseDrawSpell(const GameState& state, const StackEntry& ent
         if (K > 1)
         {
             std::vector<std::vector<int>> vals;
-            const int pick = nck::PickOverSamples(count, K, state.turn_number, m_max_turns, [&](int r, int k)
+            int pick = nck::PickOverSamples(count, K, state.turn_number, m_max_turns, [&](int r, int k)
             {
                 nck::InstallSample(k);
                 const int v = eval_k(r, k, nullptr);
                 nck::InstallSample(0);
                 return v;
             }, best_v, &vals);
+            // THE PONDER HINT (s10fix-cyc2 item 2; MTG_DUEL_PONDER_HINT, heurarm DUEL_PONDER_HINT, DEFAULT OFF until its
+            // A/B and the USER's call). USER 2026-12-31: "I would recommend pulling in heuristic hints on this as needed
+            // based on our discard heuristic needs to help address one bad future cases. Unlike clairvoyant lookahead
+            // sometimes the heuristics will be smarter." Both options are SCORED above on every sample (no pick without
+            // the search). Only on a keep-vs-shuffle fan of two (one keep order, the shuffle) and only when the searched
+            // preference RESTS ON ONE SAMPLE (nck::RestsOnOneSample: an exact tie, or one sample whose removal ties or
+            // flips it) does the deck's discard-ranking verdict on the looked-at cards (DecisionProvider::
+            // PonderHintVerdict: keep when they hold what the deck needs now, shuffle when all are bottom-bucket) pick
+            // between the two. A provider RESTRICTION applied where the search's evidence is one outlier future; a lossy
+            // narrowing (a real one-sample edge can be overruled), hence default OFF.
+            static const bool s_hint_env = EnvOn("MTG_DUEL_PONDER_HINT");   // DEFAULT OFF; =1 enables
+            const char* hint_note = "";
+            if (!pb && pick >= 0 && count == 2 && heurarm::Flag(heurarm::DUEL_PONDER_HINT, s_hint_env)
+                && reorder.size() == 2 && reorder[0].shuffle != reorder[1].shuffle)
+            {
+                const int shuf = reorder[0].shuffle ? 0 : 1;
+                const int verdict = ResolveProvider(state).PonderHintVerdict(state, entry.controller_index, looked);
+                const int hinted = verdict == 1 ? 1 - shuf : verdict == 0 ? shuf : -1;
+                if (hinted >= 0 && hinted != pick
+                    && nck::RestsOnOneSample(vals[static_cast<std::size_t>(pick)], vals[static_cast<std::size_t>(hinted)],
+                                             m_max_turns))
+                {
+                    hint_note = verdict == 1 ? " hint=keep(one-sample)" : " hint=shuffle(one-sample)";
+                    pick = hinted;
+                }
+            }
             if (blindsearch::TraceOn())
             {
                 for (std::size_t r = 0; r < vals.size(); ++r)
@@ -2573,9 +2600,9 @@ int AIEngine::BlindChooseDrawSpell(const GameState& state, const StackEntry& ent
                     trace += r == 0 ? "" : ";";
                     for (std::size_t k = 0; k < vals[r].size(); ++k) { trace += (k == 0 ? "" : ",") + std::to_string(vals[r][k]); }
                 }
-                std::fprintf(stderr, "[blind-choose] seed=%llu T%d %s count=%d K=%d pick=%d values=%s\n",
+                std::fprintf(stderr, "[blind-choose] seed=%llu T%d %s count=%d K=%d pick=%d values=%s%s\n",
                              static_cast<unsigned long long>(state.game_seed), state.turn_number,
-                             def.card.m_name.c_str(), count, K, pick, trace.c_str());
+                             def.card.m_name.c_str(), count, K, pick, trace.c_str(), hint_note);
             }
             return pick >= 0 ? pick : 0;
         }

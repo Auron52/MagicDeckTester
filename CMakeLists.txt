@@ -552,7 +552,8 @@ add_executable(mtg-test
     test/unit/test_s8fix_burn2.cpp  # set8 burn group 2: Incinerator order axis, suspended-burn node, vote neg-cast key
     test/unit/test_s8fix_eefov.cpp  # set8 eefov group: leaf cycle Force (lever), animated-noncreature forecast alt, Wave attack order
     test/unit/test_s9fix_vote2.cpp  # set9 vote2 group: appended idle pass value 0 (every host), spare-instant exact-tie key
-    test/unit/test_s10fix_cyclone.cpp  # set10 cyclone group: EOT crack over known-order samples; dropping vote candidate not played
+    test/unit/test_s10fix_cyclone.cpp  # set10 cyclone group: dropping vote candidate not played (item 1 replaced by s10fix-cyc2)
+    test/unit/test_s10fix_cyc2.cpp  # s10fix-cyc2: the end-of-turn fetch rule (USER 12-31) and the Ponder one-sample hint
     test/unit/test_tiefix_spare.cpp  # tiefix: the spare-instant exact-tie order at FSLineWin's pass root and SolveWithLookahead's root
     test/unit/test_s9fix_suspend.cpp  # s9fix-suspend: the upkeep suspended-burn / rebound nodes vote over the duel's K samples (MTG_DUEL_SUSPEND_KVOTE)
     test/unit/test_s9fix_gatetest.cpp  # slow-merfolk sweep-axis gate: no "sweep anyway" variant on an armed board without a Purity / Tamanoa-class engine
