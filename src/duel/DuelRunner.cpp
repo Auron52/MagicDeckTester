@@ -5054,6 +5054,7 @@ static std::shared_ptr<const ForecastCounterAlts> CounterAltsFor(const SideConfi
     c->make = [ycfg, yai, st, turns, seed, abandon_units, gi, lazy_cpu_us, sample, snaps](const std::vector<int>& chain)
     {
         ForecastCounterAlts::Made m;
+        duelcost::Acc* const dc_sink = &duelcost::t_acc;   // duel-speed (LOG ONLY): the READER's accumulator
         PooledThread t;
         t.Run([&]
         {
@@ -5100,7 +5101,11 @@ static std::shared_ptr<const ForecastCounterAlts> CounterAltsFor(const SideConfi
                     m.units = r3[2];
                 }
             }
-            BookLazyCpu(lazy_cpu_us, ThisThreadCpuUs() - l0);
+            {
+                const long long d = ThisThreadCpuUs() - l0;
+                BookLazyCpu(lazy_cpu_us, d);
+                duelcost::Book(dc_sink, duelcost::kCtr, d, m.units);   // duel-speed (LOG ONLY): counter replay
+            }
         });
         return m;
     };
@@ -5278,6 +5283,7 @@ static void FillForecast(Forecast& fc, const SideConfig* ycp, const AIEngine& ya
                                             alt_snaps](long long* units)
                 {
                     std::vector<ForecastTurn> out;
+                    duelcost::Acc* const dc_sink = &duelcost::t_acc;   // duel-speed (LOG ONLY): the READER's accumulator
                     PooledThread t;
                     t.Run([&]
                     {
@@ -5289,6 +5295,7 @@ static void FillForecast(Forecast& fc, const SideConfig* ycp, const AIEngine& ya
                         if (units != nullptr) { *units = stats[2]; }
                         TurnSolver::ClearPerGameCaches();
                         BookLazyCpu(lazy_cpu_us, ThisThreadCpuUs() - l0);
+                        duelcost::Book(dc_sink, duelcost::kAlt, ThisThreadCpuUs() - l0, stats[2]);   // duel-speed (LOG ONLY)
                     });
                     return out;
                 });
@@ -5391,6 +5398,7 @@ static void FillForecast(Forecast& fc, const SideConfig* ycp, const AIEngine& ya
                     }
                 }
                 std::vector<ForecastTurn> out;
+                duelcost::Acc* const dc_sink = &duelcost::t_acc;   // duel-speed (LOG ONLY): the READER's accumulator
                 PooledThread t;
                 t.Run([&]
                 {
@@ -5402,6 +5410,8 @@ static void FillForecast(Forecast& fc, const SideConfig* ycp, const AIEngine& ya
                     if (units != nullptr) { *units = stats[2]; }
                     TurnSolver::ClearPerGameCaches();
                     BookLazyCpu(lazy_cpu_us, ThisThreadCpuUs() - l0);
+                    duelcost::Book(dc_sink, adds.empty() ? duelcost::kSet : duelcost::kAdd, ThisThreadCpuUs() - l0,
+                                   stats[2]);   // duel-speed (LOG ONLY)
                 });
                 return out;
             };
@@ -5469,6 +5479,7 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
                 body.base_turn = base_turn;
                 body.horizon = turns;
                 body.start = start;
+                duelcost::Acc* const dc_sink = &duelcost::t_acc;   // duel-speed (LOG ONLY): the READER's accumulator
                 PooledThread t;
                 t.Run([&]
                 {
@@ -5480,6 +5491,7 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
                     const long long d = ThisThreadCpuUs() - l0;
                     lz->cpu_us = d;
                     BookLazyCpu(lazy_cpu_us, d);   // X's dev CPU, as a lazy counterfactual's
+                    duelcost::Book(dc_sink, duelcost::kMain, d, 0);   // duel-speed (LOG ONLY): a main forecast
                 });
             };
         }

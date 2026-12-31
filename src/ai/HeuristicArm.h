@@ -1266,6 +1266,10 @@ enum Slot : int
     NCK_ADAPT_SUSPECT,        // MTG_NCK_ADAPT_SUSPECT  s11fix-vote item 3a(b) (USER 2026-12-31: "try additional futures to corroborate or refute"): a second trigger of the adaptive futures -- while the vote's leader is the idle pass over an equal-wins play with no hold hint and no consistent evidence, add MTG_NCK_ADAPT_STEP worlds (deterministic world indexing) up to the cap. DEFAULT OFF until its A/B
     DUEL_EARLY_LAND,          // MTG_DUEL_EARLY_LAND  s11fix-vote item 3b (USER 2026-12-31: "a heuristic prune that forces it to play a land early"): on a duel side's own main phase in its first MTG_DUEL_EARLY_LAND_TURNS (3) turns, with its land drop open and a land in hand, the plans that end the phase without the land drop (no-land casts and the no-land idle pass) are not offered while a land-drop plan is; "play the land, do nothing more" stays (duelland::EarlyLandForced, exceptions there). DEFAULT OFF until its A/B and the USER's call
     NCK_ALIVE_LAMBDA,         // MTG_NCK_ALIVE_LAMBDA  s11fix-vote item 2 (a USER design decision): the vote's first key becomes wins + lambda x (no-win worlds alive after the forecast turn), lambda = MTG_NCK_ALIVE_LAMBDA_PM / 1000 (default 500); alive measured only for candidates that could overtake the leader under it. DEFAULT OFF
+    FCAST_AFFORD,             // MTG_FCAST_AFFORD  duel-speed (USER 2026-12-31: a duel game must be fast enough for a human to play against): THE AFFORDABILITY ADMISSION of EVERY lazy counterfactual forecast game a lookahead line reads inside the horizon -- the set-keyed land / mana / hand / addition games (RemovalCounterfactual) and the ForecastAlt removal games. A game not yet played is played only when the reading decision's remaining budget covers its price estimate (the forecast's own game units, x MTG_FCAST_CPU_PRICE), and the decision that plays it is charged its units (x the same price) -- PAY ON PLAY: a game already played reads free, since it costs no CPU. Refused: the line reads what it reads without that counterfactual (the removal set without its additions, else ForecastAlt / the forecast). Supersedes FCOST R1's once-per-decision charge while on. A RE-PRICE, inert at an unlimited budget (DecisionBudget() null: every game admitted, nothing charged). DEFAULT OFF until its A/B and the USER's call. Read on the SEARCHING side's thread
+    DUEL_BLOCK_PRICE,         // MTG_DUEL_BLOCK_PRICE  duel-speed P1 (logs/duel/cost-ledger.md P1): the duel block search (DuelChannel.cpp SearchBlocks; the lookahead's notional blocks, up to 64 scored declarations per call, ~107 us each on Merfolk boards) charges MTG_DUEL_BLOCK_PRICE_UNITS (default 4 = 107 us / the 25 us reference unit of the priced ceiling) per scored declaration, and 1 per 64 staged, to the decision budget (TurnSolver::ChargeDecisionUnits). Every declaration is still scored; only the decision's remaining budget moves. A RE-PRICE, inert at an unlimited budget (DecisionBudget() null). DEFAULT OFF until its A/B and the USER's call
+    NCK_RESCORE_BASE_CEIL,    // MTG_NCK_RESCORE_BASE_CEIL  duel-speed P6 (cost-ledger P6): the NC-K deciding-cell re-score (MTG_NCK_RESCORE_NW, 4x the decision budget) gets its overrun ceiling from the BASE decision budget (25 x base) instead of its own 4x budget (25 x 4 x base). The re-score never runs at an unlimited budget, so it is inert there. A RE-PRICE. DEFAULT OFF until its A/B and the USER's call
+    NCK_COMPLETENESS_PRICE,   // MTG_NCK_COMPLETENESS_PRICE  per-job slot (duel-speed, P2): the completeness round's price (AIEngine.cpp; logs/duel/slow-merfolk-nck.md). DEFAULT OFF (unchanged)
     COUNT
 };
 
@@ -2476,6 +2480,10 @@ inline const char* Name(int slot)
         "MTG_NCK_ADAPT_SUSPECT",
         "MTG_DUEL_EARLY_LAND",
         "MTG_NCK_ALIVE_LAMBDA",
+        "MTG_FCAST_AFFORD",
+        "MTG_DUEL_BLOCK_PRICE",
+        "MTG_NCK_RESCORE_BASE_CEIL",
+        "MTG_NCK_COMPLETENESS_PRICE",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
