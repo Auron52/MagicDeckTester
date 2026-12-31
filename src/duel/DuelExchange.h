@@ -304,6 +304,7 @@ private:
     void Pass(GameState& x, GameState* y, Node& n);
     void ResolveTop(GameState& x, GameState* y, Node& n);
     void BeginResolve(GameState& x, GameState* y, Node& n, const ExObj& top);
+    void ResolveTargetTriggers(GameState& x, GameState* y, Node& n);   // S10FIX-RULES item 3
     void FinishResolve(GameState& x, GameState* y, Node& n, const ExObj& top, const Pending* choices);
     // W3-R9 / R9b: the responder's own resolution choices of `top` (Pending::Own) before FinishResolve, or FinishResolve.
     void OwnOrFinish(GameState& x, GameState* y, Node& n, const ExObj& top, const Pending* res);

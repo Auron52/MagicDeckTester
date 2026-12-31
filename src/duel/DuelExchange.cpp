@@ -362,6 +362,7 @@ int Exchange::TargetOf(const Node& n, const Option& o, int who) const
 void Exchange::Act(GameState& x, GameState* y, Node& n, const OptPtr& o, int who, bool counts_as_act)
 {
     const Option& op = *o;
+    std::vector<int> trig;   // S10FIX-RULES item 3: its pending "becomes the target" triggers (ExObj::trig)
     // The card first (D2), so a pitch or a cost never takes the card being cast (CR 601.2a / 601.2h).
     if (who == 0)
     {
@@ -396,16 +397,20 @@ void Exchange::Act(GameState& x, GameState* y, Node& n, const OptPtr& o, int who
         if (y != nullptr && lim_.track_owner) { n.fin.y_cost_life += y_life0 - y->players[0].life; }
         if (op.remap_spell_targets) { n.fin.remap = true; }   // apply_pair: read from the Y act whatever resolves
         // Duel sweep 2 fix 4 (1), moved here from the one-level apply_pair (PREMERGE-INT): the option's "becomes the
-        // target" triggers (Option::target_numbers; a Phantasmal Image copy's sacrifice) go on the stack above it and
-        // resolve before any answer, so a countered Bolt at an Image still sacrifices it. A departure shifts X's
-        // battlefield: the window's spell re-finds its index targets by card number.
-        for (int tn : op.target_numbers) { if (PermanentBecomesTarget(x, tn)) { n.fin.remap = true; } }
+        // target" triggers (Option::target_numbers; a Phantasmal Image copy's sacrifice) go on the stack ABOVE it, so a
+        // countered Bolt at an Image still sacrifices it. S10FIX-RULES item 3 (S10__Merfolk__MBurn__00 seq 52-54): they
+        // used to resolve right here, before the active side had priority, so Merfolk could not answer Searing Blaze by
+        // sacrificing the doomed Image to Vodalian Hexcatcher and paid with its real Hexcatcher instead. They now wait
+        // on the stack (ExObj::trig) and resolve when it unwinds to them (ResolveTop). Only a trigger that does
+        // something is queued (TargetTriggerPending): every other target keeps the old shape exactly.
+        for (int tn : op.target_numbers) { if (TargetTriggerPending(x, tn)) { trig.push_back(tn); } }
     }
     ExObj e;
     e.opt = o;
     e.ctrl = who;
     e.ordinal = n.next_ord++;
     e.target = TargetOf(n, op, who);
+    e.trig = std::move(trig);
     n.st.objs.push_back(std::move(e));
     if (counts_as_act)
     {
@@ -444,7 +449,14 @@ void Exchange::AfterResolution(GameState& x, GameState* y, Node& n)
 
 void Exchange::ResolveTop(GameState& x, GameState* y, Node& n)
 {
-    while (n.st.objs.size() > 1 && n.st.objs.back().gone) { n.st.objs.pop_back(); }   // countered while waiting
+    while (n.st.objs.size() > 1)
+    {
+        // S10FIX-RULES item 3: the "becomes the target" triggers above this object resolve first, as their own
+        // resolution (a countered object's too: they are independent of it), and priority follows (117.3b).
+        if (!n.st.objs.back().trig.empty()) { ResolveTargetTriggers(x, y, n); return; }
+        if (!n.st.objs.back().gone) { break; }
+        n.st.objs.pop_back();   // countered while waiting
+    }
     if (n.st.objs.size() <= 1)
     {
         // Both passed with only object 0 left: the LEAF. Cap 2 runs the creature SBA here, once, as apply_pair did (and
@@ -457,6 +469,20 @@ void Exchange::ResolveTop(GameState& x, GameState* y, Node& n)
     n.st.objs.pop_back();
     n.resolved_any = true;
     BeginResolve(x, y, n, top);
+}
+
+// S10FIX-RULES item 3: the top object's pending "becomes the target" triggers resolve (a Phantasmal Image copy still
+// there is sacrificed; one the active side already sacrificed as a cost does nothing), then the active player gets
+// priority (117.3b). Not counted as an object resolving for the no-re-priority limit (resolved_any): under that limit
+// the old shape -- answering after the Image is gone -- stays reachable too.
+void Exchange::ResolveTargetTriggers(GameState& x, GameState* y, Node& n)
+{
+    const std::vector<int> trig = std::move(n.st.objs.back().trig);
+    n.st.objs.back().trig.clear();
+    // A departure shifts X's battlefield: the window's spell re-finds its index targets by card number.
+    for (int tn : trig) { if (PermanentBecomesTarget(x, tn)) { n.fin.remap = true; } }
+    if (lim_.sba_each) { sp_.Sba(x, y, n); }
+    AfterResolution(x, y, n);
 }
 
 std::vector<ResChoice> Exchange::ChoicesOf(const GameState& x, const GameState* y, const Node& n, const ExObj& top) const

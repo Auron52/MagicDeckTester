@@ -49,6 +49,11 @@ struct ExObj
     int ordinal = 0;                     // its position when pushed (0 = the window's object); never reused
     bool gone = false;                   // countered while on the stack: skipped when the stack reaches it
     int target = -1;                     // a COUNTER's target ordinal, fixed when pushed (CR 601.2c); -1 = not a counter
+    // S10FIX-RULES item 3 (CR 603.3, 117.3): the "becomes the target" triggers this object caused that are still ON THE
+    // STACK ABOVE IT (X-state card numbers of Phantasmal Image copies it targets: PermanentBecomesTarget). They resolve
+    // when the stack unwinds to them (Exchange::ResolveTop), not at the push, so the active side can answer while the
+    // doomed Image is still there -- e.g. sacrifice it to Vodalian Hexcatcher. Empty for every other object.
+    std::vector<int> trig;
 };
 struct ExStack
 {

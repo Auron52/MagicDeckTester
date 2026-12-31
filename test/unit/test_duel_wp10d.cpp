@@ -599,3 +599,123 @@ TEST_CASE("Duel sweep 2: the active side's Remand answer is not offered with onl
     opresp::Answers(cc, a);
     CHECK(Labelled(a, "Remand") != nullptr);
 }
+
+// S10FIX-RULES item 3 (S10__Merfolk__MBurn__00 seq 52-54). Burn Searing Blazed Merfolk's attacking Phantasmal Image
+// copying Vodalian Hexcatcher. The Image's "becomes the target" sacrifice is a TRIGGER above the Blaze (CR 603.3), so
+// Merfolk may answer while the Image is still there and sacrifice the doomed Image to its real Hexcatcher's ability:
+// Blaze countered, nothing else lost. The exchange resolved the trigger at the cast, and the answer menu folded the
+// Image and the real Hexcatcher by name, so the real Hexcatcher paid and both died.
+namespace
+{
+Permanent& ImageOf(GameState& X, const std::string& copied, int number, bool tapped)
+{
+    Permanent& p = Mine(X, copied, number, tapped);
+    p.copy_printed_name = Real("Phantasmal Image", 0).m_name;
+    return p;
+}
+struct S10Space final : duel::exch::Space
+{
+    std::vector<Option> ys, xs;
+    void Menu(const GameState&, const GameState*, const duel::exch::Node& n, std::vector<duel::exch::OptPtr>& out) override
+    {
+        if (n.holder == 1 && n.acts == 0) { for (const Option& o : ys) { out.push_back(duel::exch::Ref(o)); } }
+        else if (n.holder == 0 && n.acts == 1) { for (const Option& o : xs) { out.push_back(duel::exch::Ref(o)); } }
+    }
+    duel::FovScore Leaf(const GameState&, const GameState*, const duel::exch::Node&) override { return {}; }
+    void Sba(GameState&, GameState*, const duel::exch::Node&) override {}
+};
+duel::exch::Cand ActC(int k)
+{
+    duel::exch::Cand c;
+    c.act = k;
+    return c;
+}
+}  // namespace
+
+TEST_CASE("S10FIX-RULES 3: the Hexcatcher answer offers the targeted Image-Hexcatcher apart from the real one")
+{
+    Load();
+    GameState X = Fresh();
+    Mine(X, "Vodalian Hexcatcher", 54, /*tapped=*/true);   // the real one, attacking
+    ImageOf(X, "Vodalian Hexcatcher", 33, /*tapped=*/true);  // the Image copy, attacking, targeted
+    ImageOf(X, "Vodalian Hexcatcher", 32, /*tapped=*/false); // a second Image copy (new), not targeted
+    Option blaze;
+    blaze.label = "Searing Blaze -> face + Vodalian Hexcatcher #33";
+    blaze.spell_def = CardDatabase::Instance().Lookup("Searing Blaze");
+    REQUIRE(blaze.spell_def != nullptr);
+    blaze.spell_number = 56;
+    blaze.target_numbers = { 33 };
+    duelresp::CounterCtx cc;
+    cc.window = Window::AfterAttackers;
+    cc.active = &X;
+    cc.answering = &blaze;
+    cc.payer_can_pay = [](int) { return false; };   // Burn tapped out
+    std::vector<Option> a;
+    opresp::Answers(cc, a);
+    // One option per kind of object: the real Hexcatcher, the targeted Image, the untargeted Image (was: one by name).
+    CHECK(CountLabelled(a, "Vodalian Hexcatcher (sacrificing") == 3);
+    bool image_paid = false;
+    for (const Option& o : a)
+    {
+        if (o.label.rfind("Vodalian Hexcatcher (sacrificing", 0) != 0) { continue; }
+        GameState x2 = X;
+        o.pay_active(x2);
+        if (Find(x2, 33) < 0 && Find(x2, 54) >= 0 && Find(x2, 32) >= 0) { image_paid = true; }
+    }
+    CHECK(image_paid);
+}
+
+TEST_CASE("S10FIX-RULES 3: an Image's becomes-the-target trigger waits above the spell; the answer can sacrifice it")
+{
+    Load();
+    GameState X = Fresh();
+    Mine(X, "Vodalian Hexcatcher", 54, /*tapped=*/true);
+    ImageOf(X, "Vodalian Hexcatcher", 33, /*tapped=*/true);
+    Mine(X, "Island", 60);   // a target that is no Image: no trigger queued for it
+    CHECK(TargetTriggerPending(X, 33));
+    CHECK_FALSE(TargetTriggerPending(X, 54));
+    CHECK_FALSE(TargetTriggerPending(X, 60));
+    S10Space sp;
+    Option blaze;
+    blaze.label = "Searing Blaze -> face + Image";
+    blaze.target_numbers = { 33 };
+    sp.ys = { blaze };
+    Option sac_image;
+    sac_image.label = "Vodalian Hexcatcher (sacrificing the Image) -> Searing Blaze";
+    sac_image.counters_answered = true;
+    sac_image.pay_active = [](GameState& g)
+    {
+        const int i = Find(g, 33);
+        if (i >= 0) { SacrificePermanentAt(g, 0, i); }
+    };
+    sp.xs = { sac_image };
+    duel::exch::Exchange xc(sp, duel::exch::Limits::Uncapped());
+    GameState s = X;
+    duel::exch::Node n = duel::exch::RootNode();
+    xc.Apply(s, nullptr, n, ActC(0));   // Burn casts the Blaze
+    CHECK(Find(s, 33) >= 0);            // the trigger is on the stack, not resolved
+    xc.Apply(s, nullptr, n, duel::exch::Cand{});   // Burn passes: Merfolk holds priority
+    REQUIRE(n.holder == 0);
+    // (a) Merfolk answers by sacrificing the Image: only the Image is lost.
+    {
+        GameState a = s;
+        duel::exch::Node na = n;
+        xc.Apply(a, nullptr, na, ActC(0));
+        CHECK(Find(a, 33) < 0);
+        xc.Follow(a, nullptr, na, {});   // everyone passes: the answer, the (empty) trigger, then the Blaze's fate
+        CHECK(na.leaf);
+        CHECK(Find(a, 54) >= 0);   // the real Hexcatcher survives
+    }
+    // (b) Merfolk passes: the trigger resolves (the Image is sacrificed) and Merfolk gets priority again with the Blaze
+    // still on the stack.
+    {
+        GameState b = s;
+        duel::exch::Node nb = n;
+        xc.Apply(b, nullptr, nb, duel::exch::Cand{});
+        CHECK(Find(b, 33) < 0);
+        CHECK_FALSE(nb.leaf);
+        CHECK(nb.holder == 0);
+        CHECK(nb.st.objs.size() == 2);   // object 0 + the Blaze
+        CHECK(nb.fin.remap);
+    }
+}
