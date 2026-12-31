@@ -35,19 +35,30 @@ const dom=new JSDOM(html,{url:'http://localhost/',runScripts:'dangerously',befor
     assert.equal(panel.querySelector('#decconfirm').textContent,'Encode on selected creature');
     panel.querySelector('#decconfirm').click();
     assert.equal(replies.at(-1).index,2,'the physical host selection survives the handler');
-    const markup=w.bfThumb({name:'Invisible Stalker',idx:5,num:42,is_land:false,
-      encoded:['Last Thoughts','Hidden Strings','<b>literal</b>']});
-    const host=w.document.createElement('div'); host.innerHTML=markup;
+    const ref=JSON.parse(fs.readFileSync(path.join(root,'references/Cipher/claude_s3_gi2.json'),'utf8'));
+    s.decision=ref.decisions[23].decision;
+    s.plan=[]; s.over=false;
+    w.renderBoard();
+    const host=w.document.querySelector('#board .base[data-num="23"]').parentElement;
     assert.equal(host.querySelector('.cipherbadge').textContent,'Encoded ×3');
-    assert.equal(host.querySelectorAll('i.printedname').length,3);
-    assert(host.textContent.includes('Encoded: Hidden Strings'));
-    assert.equal(host.querySelectorAll('b').length,0,'encoded names are escaped');
+    const encoded=[...host.querySelectorAll('.cipher-att')];
+    assert.deepEqual(encoded.map(e=>e.querySelector('em').textContent),
+      ['Encoded: Last Thoughts','Encoded: Hidden Strings','Encoded: Last Thoughts']);
+    for(const card of encoded) {
+      assert(card.querySelector('img').src.includes('named?exact='),'encoded card has card art');
+      assert.equal(card.dataset.name,card.querySelector('em').textContent.slice('Encoded: '.length),'hover uses the encoded card');
+      assert(card.title.includes('encoded on Invisible Stalker'));
+      assert(!card.matches('[data-idx], [data-activate], [draggable]'),'exiled card is not a battlefield action');
+    }
+    const literal=w.document.createElement('div');
+    literal.innerHTML=w.auraAttThumb({name:'<b>literal</b>',encoded:true,host:'<b>host</b>'},39,0);
+    assert.equal(literal.querySelectorAll('b').length,0,'encoded names and host are escaped');
     assert(!w.bfThumb({name:'Invisible Stalker',idx:6,num:43,is_land:false}).includes('cipherbadge'));
     s.prev={type:'main_phase',me:{life:49},opponent:{life:20}};
     s.decision={type:'main_phase',me:{life:54},opponent:{life:20}};
     assert(w.computeDiff().some(e=>e.text==='you +5 life'));
     s.decision.me.life=4;
     assert(w.computeDiff().some(e=>e.text==='you −45 life'));
-    console.log('Cipher client: encode/decline physical host, encoded names/escaping and life deltas PASS');
+    console.log('Cipher client: encode/decline physical host, Seed 3 encoded card stacks/escaping and life deltas PASS');
   } finally { dom.window.close(); }
 })().catch(e=>{console.error(e.stack);process.exitCode=1;});

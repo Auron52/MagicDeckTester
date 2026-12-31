@@ -251,6 +251,39 @@ TEST_CASE("Combat damage casts a copy of every encoded card; the cards stay enco
     CHECK(s.stack.empty());
 }
 
+TEST_CASE("Cipher Last Thoughts reports every actual combat draw to the viewer")
+{
+    GameState s = CiState();
+    const int host = CiPut(s, "Invisible Stalker");
+    const int number = s.battlefield[host].card.m_number;
+    // Two physical encodings of the same spell each draw once, as in Cipher seed 3.
+    s.cipher_links.push_back({ CiCard("Last Thoughts"), number });
+    s.cipher_links.push_back({ CiCard("Last Thoughts"), number });
+    std::vector<std::pair<int, std::string>> draws;
+    struct DrawSinkScope
+    {
+        decltype(g_play_draw_sink) saved = g_play_draw_sink;
+        ~DrawSinkScope() { g_play_draw_sink = saved; }
+    } scope;
+    g_play_draw_sink = &draws;
+    {
+        RevealLogPause pause;
+        GameState trial = s;
+        FireCombatDamageCipher(trial, 0, { host });
+        CHECK(trial.players[0].hand.size() == 2);
+    }
+    CHECK(draws.empty());
+    FireCombatDamageCipher(s, 0, { host });
+    REQUIRE(draws.size() == 2);
+    CHECK(draws[0] == std::make_pair(4, std::string("Island")));
+    CHECK(draws[1] == draws[0]);
+    CHECK(s.players[0].hand.size() == 2);
+    s.players[0].library = Library{};
+    FireCombatDamageCipher(s, 0, { host });
+    CHECK(s.player_lost_on_draw);
+    CHECK(draws.size() == 2); // A failed draw must not invent a history entry.
+}
+
 TEST_CASE("Hidden Strings untaps two lands; Hands of Binding needs an opposing creature")
 {
     GameState s = CiState();
