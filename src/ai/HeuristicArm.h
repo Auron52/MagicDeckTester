@@ -1172,6 +1172,7 @@ enum Slot : int
     CONT_LINE_SEQ,            // MTG_CONT_LINE_SEQ  a breakpoint CONTINUATION's cast section binds its casts IN ORDER (LineSeqScope over the continuation's list, as the main plan binds plan.actions) beside its line hold, in both apply worlds and on the committed-line replay (stamped on Action::rec_line_hold), so the owed-float keep and the in-order walk (MTG_LINE_SEQ_REST) reach a continuation's casts: a continuation's Seething Song spent the floating {U} its Ponder needed. Worldfire. DEFAULT ON; =0 -> byte-identical
     LINE_SEQ_ORDER,           // MTG_LINE_SEQ_ORDER  a main cast section re-binds MTG_LINE_SEQ_REST's sequence to the order it really casts (LineSeqRealisedOrder), so a rank-sorted line keeps its owed-float keep and walk. Worldfire {Keldon Halberdier, Seething Song x2, Irencrag Feat}. DEFAULT ON; =0 -> byte-identical
     WALLS_BUCKET_DISCARD,     // MTG_WALLS_BUCKET_DISCARD  the Walls cleanup-discard BUCKET policy (analysis-Walls.md 5i, USER ruling 2026-12-02): dead Formation / duplicate Arcades first, mana above the next-turn target of 4 next, threats by castability next turn then value, first GSZ and Shield Sphere protected, a 3-defender floor; a PRUNE (top-3 candidate set, searched by the executor) plus the full shed order. DEFAULT ON; =0 -> GenericProvider's max-MV ranking
+    WALLS_FULL_ORDER,         // MTG_WALLS_FULL_ORDER  default-OFF trial of the USER-reviewed complete Walls order (2026-12-29 correction): Arcades before defenders, GSZ after Arcades, Formation last
     WALLS_GSZ_LEGEND,         // MTG_WALLS_GSZ_LEGEND  Walls GSZ fetch: no Arcades target while an Arcades is ours (legend rule: the second copy is wasted). DEFAULT ON; =0 -> every target
     WALLS_GSZ_RULES,          // MTG_WALLS_GSZ_RULES  Walls GSZ fetch: the USER's situational target rules (2026-12-02; WallsProvider::PutTargetPolicy). DEFAULT ON (pending the USER after the held-out A/B); =0 -> every target
     WALLS_GSZ_NO_JADDI,       // MTG_WALLS_GSZ_NO_JADDI  Walls GSZ fetch: NARROWED never-Jaddi (2026-12-02; the blanket prune failed d8 b0 on 13 games): Jaddi Offshoot is pruned only where GSZ can pay a 0/4 defender (A >= 3, Blossoms / Battlement in the library) and the mana Jaddi saves buys nothing (no sum s of other hand spells' costs with A - W - 2 <= s <= A - 2, W = untapped wall mana). DEFAULT ON (2026-12-03: held-out A/B d5 -0.0002 / 2HG 0.0000, 0 slower games)
@@ -2418,6 +2419,7 @@ inline const char* Name(int slot)
         "MTG_CONT_LINE_SEQ",
         "MTG_LINE_SEQ_ORDER",
         "MTG_WALLS_BUCKET_DISCARD",
+        "MTG_WALLS_FULL_ORDER",
         "MTG_WALLS_GSZ_LEGEND",
         "MTG_WALLS_GSZ_RULES",
         "MTG_WALLS_GSZ_NO_JADDI",

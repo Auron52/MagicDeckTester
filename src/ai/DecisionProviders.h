@@ -6160,6 +6160,11 @@ public:
                "Battlement's defender-scaled mana, the walls' ETB draws and Arcades' enter-draw, and Tree of "
                "Redemption's life/toughness exchange before claiming no line wins." }; }
     const char* Name() const override { return "Walls"; }
+    int  CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    bool CastOrderTotalByName() const override;
+    const char* CastOrderTierName(int rank) const override;
+    int  LandDropCastOrderRank() const override;
+    bool OrderOpaqueCastsByRank() const override;
     int  ActivationOrderRank(const GameState& s, const CardDefinition& def) const override;
     void OrderDefenderAttackGrantTargets(const GameState& s, int controller, std::vector<int>& idx) const override;
     bool ComboCardValue(const GameState& s, const CardDefinition& def, int dmg_unit, int& out) const override;
