@@ -2001,3 +2001,26 @@ OPEN USER QUESTIONS (defaults in force)
 - set10 review launched: 10 Opus agents, brief logs/duel/set10-review/BRIEF.md, outputs logs/duel/set10-review/<Pairing>.md,
   tools build/scratch/set10tools/ (set9tools retargeted).
 - Speed: original speed agent final (wip/duel-speed 43f4a94ce6; superseded by speed2-4). speed4 agent: refit + panel R.
+
+## 11:00Z 12-31 set10 review (8/10 in; files logs/duel/set10-review/<Pairing>.md)
+Game-deciding (landing bar NOT met):
+- Cyclone-Merfolk: Merfolk never deploys/holds Hexcatcher vs Cyclone's 5-land Cyclone (duel-hold-vs-deploy.md, unbuilt; USER
+  ruling exists). s9fix-vote2 item 3 (unpayable Seething Song) still present.
+- EE-Stompy: S10__Stompy__EE__00 seq 97-100 EE tutors Wave, never casts it (no re-search after tutor) -> agent s10fix-exec.
+- Cyclone-Stompy: S10__Stompy__Cyclone__00 seq 66-70 executor casts 2nd Brainstorm vs voted Cyclone+Curator ("no pass
+  committed" -> suspected candidates.front() greedy) -> agent s10fix-exec (wip/s10fix-exec).
+- EE-MBurn: EE life for nothing (MTG_DUEL_LIFE_TIE OFF, USER lever); Burn suspend valued 0 (s8fix-burn2 2c, USER);
+  S10__EE__MBurn__01 seq 61 Wave over Evening (replay owed).
+- Merfolk-Stompy: Stompy leaves Mystic in hand at 2 life (main-2 continuation not executed / vote2 item 5); Image copies
+  Fyndhorn -> Priest mana -> T3 Terastodon; Merfolk attacks into revealed Craterhoof (forecast misses Hoof pump).
+  RULES BUG: duel channel applies opp life events before permanent removals (Elderscale floor survives its sacrifice).
+- MBurn-Stompy, Cyclone-EE, MBurn-Merfolk: none certain. Recurring: forecast under-states the opponent's next turn
+  (Natural Order, Hoof, revealed EE combo); vote key 2 (summed win turn) decides ties by one world (open USER Q);
+  land-only + one-world main 2 (vote2 item 5 unbuilt); Ponder fork (s8fix-cyc 2, USER); Cyclone wastes Remand; skipped
+  land drops (R14__EE__Cyclone__02__s8); Searing Blaze held past landfall; Image+Hexcatcher sacrifice (replay owed);
+  Light Up the Stage card vanishes at expiry (minor rules).
+Pending: EE-Merfolk and MBurn-Merfolk... (MBurn-Merfolk done; EE-Merfolk + Cyclone-MBurn still running).
+Agents running: s10fix-exec, duel-memo, speed4 (panel R), parworlds. K A/B 10t nice 19 (wait_kab.sh).
+Next: when all 10 reviews are in, group fixes into agents on top of int13i (exec re-search; channel life/removal order;
+forecast opponent-turn under-statement; hold-vs-deploy Hexcatcher; vote2 item 3/5), and put USER questions with numbers:
+LIFE_TIE, suspend valuation, vote key 2, Ponder fork, forecast settings, prunes list.
