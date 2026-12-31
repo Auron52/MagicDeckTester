@@ -94,3 +94,20 @@ is running (`pw-fd.txt`). Planeswalkers viewer audit (seed 7001, 12 games): one 
 `sacrifice`. Not a wiring gap: it is asked only when she targets us and we have two or more creatures, as for Consuming
 Vapors. Pinned by a new unit test and registered in `STATE_GATED_TYPES`. Planeswalkers cost lead: seed 7025 gi24 (406 s)
 and seed 7024 gi23 cost ~240 us per work unit against 75-110 for most other slow games.
+
+## 20:50 UTC: cost gate, Curses and Planeswalkers
+
+One pooled batch with Hinata, `mtg-5`, 12 threads (`claude-land/cost2/`), before the sweep fix `efda79b167`:
+
+| Deck | wall ms/game (play settings) | vs Hinata 13,872 | Verdict |
+|---|---|---|---|
+| Curses | 1,419 | 0.102x | PASS |
+| Planeswalkers | ~61,700 | 4.449x | FAIL (units ~5.4x Hinata's, wall per unit slightly lower) |
+
+- Planeswalkers performance: agent on `wip/pw-perf-20261231-claude` (checkout `pw-profile-run-20261231-claude`), record in
+  `docs/design/planeswalkers-cost-20261231.md` on that branch. No suite rows until it passes.
+- `efda79b167`: the full plan cache is swept once per decision for every deck (was Last Stand only). Planeswalkers seed
+  7025 gi24 327 s -> 298 s, same units and result.
+- Triple Triad: two of the 1,000 card-score games have been running for well over an hour; its gate runs when they end.
+- Smoke + regression running on the current source (`claude-land/both.log`, `MTG_PGO=0`, cap 13).
+- Landing plan: Curses with suite rows; Planeswalkers and Triple Triad as playable decks without rows until under the bar.
