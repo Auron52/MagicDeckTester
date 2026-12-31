@@ -5624,8 +5624,176 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     std::optional<nck::FilterScope> _unexec_f;
                     if (exec_unpaid_is_drop && !m_unexec_keys.empty()) { _unexec_f.emplace(false, m_unexec_keys, nullptr); }
                     nck::t_fit_depth = 0;   // MTG_NCK_COMMON_FIDELITY's record of this search's FIT rollout depth (NcK.h)
+                    // The blind view world 0 searches (blindsearch::View fills _bsv; evaluated here rather than as the
+                    // call's argument so the NC-K block below can see whether there is one before world 0 runs).
+                    const GameState& view0 = blindsearch::View(state, _bsv, is_pre_combat_main ? 0x46531ull : 0x46532ull);
+                    // One NC-K proposal search (world k's own search on its view; the stage-1 searches of worlds 1..K-1).
+                    auto run = [&](const GameState& v, int depth, int* out_depth) -> TurnSolver::SearchLine
+                    {
+                        SearchBudget kb = DecisionBudget();
+                        nck::t_fit_depth = 0;   // MTG_NCK_COMMON_FIDELITY's record (NcK.h; written by the FIT pass)
+                        TurnSolver::SearchLine r = TurnSolver::FullSearchLineHybrid(
+                            v, depth, m_max_turns, m_search_post_combat,
+                            nullptr, &kb, out_depth, escalate_below, m_budget_ms,
+                            m_profile.value_no_fallback, m_profile.value_fallback_take_at,
+                            vp_beam ? m_profile.value_play.beam_width : -1,
+                            vp_beam ? m_profile.value_play.beam_leafdepth : 2,
+                            vp_here ? m_profile.value_play.escalation_cap : 0,
+                            vp_here ? m_profile.value_play.escalation_r : -1.0,
+                            /*allow_chain_tape=*/!m_in_rollout);
+                        return r;
+                    };
+                    // duel-parworlds (DuelParWorlds.h): the NC-K vote's lanes and its gate, set up HERE, before world 0's
+                    // own search, so that worlds 1..K-1's stage-1 searches can run WHILE world 0 searches (below).
+                    const int s_nck = std::max(1, std::min(nck::t_k, 16));
+                    const bool nck_vote = s_nck > 1 && blindsearch::On() && !blindsearch::NoopOn() && !m_in_rollout
+                                       && _bsv.has_value();
+                    static const bool s_nck_trace_pw = EnvOn("MTG_NCK_TRACE");
+                    // Why a vote stays sequential (bit per cause; parworlds::Stats, printed at exit).
+                    auto pw_why = [&]() -> unsigned
+                    {
+                        return ((roottrace::t_fd_sink != nullptr || s_fd_trace || s_nck_trace_pw) ? 1u : 0u)   // replay labels / traces
+                             | (duel::FcastPoolOn() ? 2u : 0u)                             // MTG_FCAST_POOL
+                             | (gamework::t_limit != 0 ? 4u : 0u)                          // game work ceiling
+                             | ((gamework::t_clock_next != 0 || gamework::t_publish != nullptr
+                                 || gamework::t_late_limit != nullptr || gamework::t_abandoned) ? 8u : 0u)   // deadline etc.
+                             | (fcastpool::t_limit != 0 ? 16u : 0u)                        // forecast-turn pool
+                             // Admission that reads only this thread: the plan-cache pool's per-thread view (or no
+                             // bound) and the tier-1 FSL allocation (MTG_TIER1=0 restores the global FSL pool).
+                             | ((!TurnSolver::PlanPoolPerThread() || !tier1::On()) ? 32u : 0u)
+                             | (parworlds::SequentialLeverOn() ? 64u : 0u);                // e.g. MTG_NCK_VOTE_POOL
+                    };
+                    // The decision's own thread state every lane task opens (the side's thread state is the duel runner's
+                    // capture, DuelRunner.cpp ParWorldsCapture).
+                    struct PwCtx
+                    {
+                        int unbudgeted = 0, concrete = 0;
+                        nck::RootFilter filter, swl;
+                        long long overrun = 0;
+                        int fsh = 0, floor = 0;
+                        bool floor_past = false;
+                        long long t1_tt = 0, t1_fsl = 0;   // the tier-1 ledger's carried categories (not reset per world)
+                        static PwCtx Read()
+                        {
+                            PwCtx c;
+                            c.unbudgeted = g_unbudgeted_play; c.concrete = g_concrete_defer;
+                            c.filter = nck::t_filter; c.swl = nck::t_swl_filter;
+                            c.overrun = duelspeed::t_overrun_base;
+                            c.fsh = nck::t_fsh_nest; c.floor = nck::t_fit_floor; c.floor_past = nck::t_fit_floor_past_probe;
+                            c.t1_tt = tier1::t_cur[tier1::kTT]; c.t1_fsl = tier1::t_cur[tier1::kFsl];
+                            return c;
+                        }
+                        // Equal as far as a lane's searches can read (a filter's `admitted` tally is read only under a
+                        // scope that resets it; the cell scopes and the stage-1 searches never read the outer one's).
+                        static bool SameFilter(const nck::RootFilter& a, const nck::RootFilter& b)
+                        { return a.active == b.active && a.include == b.include && a.keys == b.keys && a.root == b.root; }
+                        bool Same(const PwCtx& o) const
+                        {
+                            return unbudgeted == o.unbudgeted && concrete == o.concrete && SameFilter(filter, o.filter)
+                                && SameFilter(swl, o.swl) && overrun == o.overrun && fsh == o.fsh && floor == o.floor
+                                && floor_past == o.floor_past && t1_tt == o.t1_tt && t1_fsl == o.t1_fsl;
+                        }
+                    };
+                    std::optional<parworlds::Lanes> pw;
+                    PwCtx pw_ctx;
+                    // THE SPECULATIVE STAGE 1 (MTG_DUEL_PW_SPEC, DEFAULT ON in the parallel-worlds mode; =0 = stage 1 starts
+                    // after world 0 as before). Worlds 1..K-1's stage-1 searches read NOTHING of world 0's search: each runs on
+                    // `state` blinded by its own key (blindsearch::Key(state, tag0) mixed with k), at m_lookahead_depth (not
+                    // world 0's reached depth), with a fresh DecisionBudget(), on world k's forecast (nck::InstallSample(k),
+                    // which also clears the per-game caches). What world 0's search CAN change is the thread state a lane is
+                    // started from: the decision scopes and the tier-1 ledger's carried categories (TT, FSL; the per-game
+                    // categories are reset by the lane's ClearPerGameCaches). So the lanes are started before world 0, and
+                    // after it the vote checks that state is unchanged (PwCtx::Same) and the gate still opens; if not, the
+                    // speculative work is discarded (its lanes' log counters and game units are dropped) and stage 1 runs
+                    // after world 0 exactly as before. The game work meter's base and the instrumentation counters a lane
+                    // starts from are not a play channel (the existing lanes already start them from the capture, not from
+                    // where the sequential loop would be).
+                    static const bool s_pw_spec = EnvOn("MTG_DUEL_PW_SPEC", true);
+                    std::vector<GameState> spec_views;
+                    std::vector<TurnSolver::SearchLine> spec_lines;
+                    std::vector<int> spec_depths, spec_fdepth;
+                    bool spec = false;
+                    auto make_pw_task = [this](const PwCtx& x, std::function<void()> body) -> std::function<void()>
+                    {
+                        return [this, x, body = std::move(body)]()
+                        {
+                            g_unbudgeted_play = x.unbudgeted;
+                            g_concrete_defer = x.concrete;
+                            nck::t_filter = x.filter;
+                            nck::t_swl_filter = x.swl;
+                            duelspeed::t_overrun_base = x.overrun;
+                            nck::t_fsh_nest = x.fsh;
+                            nck::t_fit_floor = x.floor;
+                            nck::t_fit_floor_past_probe = x.floor_past;
+                            TurnSolver::SearchLeafDepthScope _pw_sld(m_profile.search_leaf_depth,
+                                                                     m_profile.search_leaf_first_turn_depth);
+                            DeckShapeScope _pw_shape(m_profile);
+                            body();
+                        };
+                    };
+                    // Stage 1 of worlds 1..K-1 on the lanes, into the given vectors (index k).
+                    auto post_stage1 = [&](const PwCtx& x, std::vector<GameState>& vs, std::vector<TurnSolver::SearchLine>& ls,
+                                           std::vector<int>& ds, std::vector<int>& fs)
+                    {
+                        const std::uint64_t bkey = blindsearch::Key(state, is_pre_combat_main ? 0x46531ull : 0x46532ull, true);
+                        for (int k = 1; k < s_nck; ++k)
+                        {
+                            auto kv = std::make_shared<GameState>(state);
+                            pw->Post(k, make_pw_task(x, [&, k, kv, bkey]()
+                            {
+                                const std::size_t kk = static_cast<std::size_t>(k);
+                                nck::InstallSample(k);
+                                blindsearch::BlindInPlace(*kv, blindsearch::Mix(bkey, 0x4B53414D50ull + static_cast<std::uint64_t>(k)));
+                                if (nck::t_view_sample != nullptr) { nck::t_view_sample(*kv, k); }   // W3-LDF (NcK.h)
+                                vs[kk] = std::move(*kv);
+                                int kd = m_lookahead_depth;
+                                ls[kk] = run(vs[kk], m_lookahead_depth, &kd);
+                                ds[kk] = kd;
+                                fs[kk] = nck::t_fit_depth;
+                            }));
+                        }
+                    };
+                    // Not under MTG_FCAST_AFFORD: its admission reads whether a forecast game was already played, so a
+                    // DISCARDED speculation (which may have played some) could move the redone stage 1.
+                    if (s_pw_spec && nck_vote && parworlds::t_hooks != nullptr && parworlds::Threads() > 1 && pw_why() == 0
+                        && !duel::FcastAffordOn())
+                    {
+                        spec = true;
+                        pw_ctx = PwCtx::Read();
+                        const std::size_t K = static_cast<std::size_t>(s_nck);
+                        spec_views.resize(K); spec_lines.resize(K);
+                        spec_depths.resize(K, m_lookahead_depth); spec_fdepth.resize(K, 0);
+                        pw.emplace(s_nck, std::min(parworlds::Threads(), s_nck), *parworlds::t_hooks);
+                        post_stage1(pw_ctx, spec_views, spec_lines, spec_depths, spec_fdepth);
+                    }
+                    // THE VOTE'S PHASE WALL (MTG_DUEL_DCOST=1, LOG ONLY): one "[nc-k-wall]" line per NC-K vote, the wall of
+                    // each phase on the deciding thread and the add-counterfactual forecast CPU the deciding thread read in it
+                    // (a lane's reads are merged at the vote's end and show in "post"; sequential = every read attributed).
+                    struct PhaseClock
+                    {
+                        bool on = false;
+                        std::chrono::steady_clock::time_point t;
+                        long long fc = 0;
+                        long long ms[8] = {}, fcms[8] = {};
+                        void Start()
+                        {
+                            if (!on) { return; }
+                            t = std::chrono::steady_clock::now(); fc = duelcost::t_acc.cpu_us[duelcost::kAdd].load();
+                        }
+                        void Lap(int i)   // book the time since the last Start/Lap into phase i
+                        {
+                            if (!on) { return; }
+                            const auto n = std::chrono::steady_clock::now();
+                            const long long f = duelcost::t_acc.cpu_us[duelcost::kAdd].load();
+                            ms[i] += std::chrono::duration_cast<std::chrono::milliseconds>(n - t).count();
+                            fcms[i] += (f - fc) / 1000;
+                            t = n; fc = f;
+                        }
+                    } pclk;
+                    pclk.on = duelcost::TraceOn() && nck_vote;
+                    pclk.Start();
                     TurnSolver::SearchLine line = TurnSolver::FullSearchLineHybrid(
-                        blindsearch::View(state, _bsv, is_pre_combat_main ? 0x46531ull : 0x46532ull),
+                        view0,
                         m_lookahead_depth, m_max_turns, m_search_post_combat,
                         fd_tt, &budget, &searched_depth, escalate_below, m_budget_ms,
                         m_profile.value_no_fallback, m_profile.value_fallback_take_at,
@@ -5640,6 +5808,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         vp_here ? m_profile.value_play.escalation_r : -1.0,
                         /*allow_chain_tape=*/!m_in_rollout);
                     const int line_fdepth = nck::t_fit_depth;   // sample 0's own FIT rollout depth (0 = none / unknown)
+                    pclk.Lap(0);   // [nc-k-wall] w0
                     // K JOINT SAMPLES PER DECISION (NcK.h, docs/design/duel-nc.md section 7; nck::t_k, set by the duel
                     // runner for a non-clairvoyant side's real turn; 1 = the line above, byte-identical). Each sample k
                     // draws everything the side cannot see at once: its own unseen library order (BlindCopy, key k) and the
@@ -5654,8 +5823,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     // left, so every root plan is findable. A plan whose key one sample cannot play (it names a card only
                     // that sample drew) is not a root decision and is dropped; a plan that is playable on a sample but wins
                     // nowhere there scores no-win on it (nck::SampleValue). "[nc-k]" on stderr reports each decision.
-                    const int s_nck = std::max(1, std::min(nck::t_k, 16));
-                    if (s_nck > 1 && blindsearch::On() && !blindsearch::NoopOn() && !m_in_rollout && _bsv.has_value())
+                    if (nck_vote)
                     {
                         const std::uint64_t tag0 = is_pre_combat_main ? 0x46531ull : 0x46532ull;
                         const int K = s_nck;
@@ -5669,21 +5837,6 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         std::vector<TurnSolver::SearchLine> lines;
                         std::vector<int> depths;
                         lines.push_back(line); depths.push_back(searched_depth);
-                        auto run = [&](const GameState& v, int depth, int* out_depth) -> TurnSolver::SearchLine
-                        {
-                            SearchBudget kb = DecisionBudget();
-                            nck::t_fit_depth = 0;   // MTG_NCK_COMMON_FIDELITY's record (NcK.h; written by the FIT pass)
-                            TurnSolver::SearchLine r = TurnSolver::FullSearchLineHybrid(
-                                v, depth, m_max_turns, m_search_post_combat,
-                                nullptr, &kb, out_depth, escalate_below, m_budget_ms,
-                                m_profile.value_no_fallback, m_profile.value_fallback_take_at,
-                                vp_beam ? m_profile.value_play.beam_width : -1,
-                                vp_beam ? m_profile.value_play.beam_leafdepth : 2,
-                                vp_here ? m_profile.value_play.escalation_cap : 0,
-                                vp_here ? m_profile.value_play.escalation_r : -1.0,
-                                /*allow_chain_tape=*/!m_in_rollout);
-                            return r;
-                        };
                         // FIT rollout depth behind each sample's own line (NcK.h t_fit_depth; sample 0 = the K = 1 search above).
                         std::vector<int> own_fdepth(1, line_fdepth);
                         // duel-parworlds (duel/DuelParWorlds.h; MTG_DUEL_PAR_WORLDS, DEFAULT 0 = this loop and every loop
@@ -5691,52 +5844,44 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         // the worlds spend is shared across them: no decision-wide forecast pool (MTG_FCAST_POOL), no game
                         // work ceiling / wall deadline / published progress, no forecast-turn pool, and no replay labels or
                         // [nc-k] / [fd] traces (their output order). Identity argument: DuelParWorlds.h.
-                        static const bool s_nck_trace_pw = EnvOn("MTG_NCK_TRACE");
-                        std::optional<parworlds::Lanes> pw;
+                        // The gate (pw_why above) and the lanes: opened before world 0 by the speculative stage 1, else here.
+                        std::uint64_t pw_spec_outcome = 0;   // 1 = speculation kept, 2 = discarded (parworlds::Stats)
                         if (parworlds::t_hooks != nullptr && parworlds::Threads() > 1)
                         {
-                            // Why a vote stays sequential (bit per cause; parworlds::Stats, printed at exit).
-                            const unsigned why =
-                                  ((fd_rec || s_fd_trace || s_nck_trace_pw) ? 1u : 0u)        // replay labels / traces
-                                | (duel::FcastPoolOn() ? 2u : 0u)                             // MTG_FCAST_POOL
-                                | (gamework::t_limit != 0 ? 4u : 0u)                          // game work ceiling
-                                | ((gamework::t_clock_next != 0 || gamework::t_publish != nullptr
-                                    || gamework::t_late_limit != nullptr || gamework::t_abandoned) ? 8u : 0u)   // deadline etc.
-                                | (fcastpool::t_limit != 0 ? 16u : 0u)                        // forecast-turn pool
-                                // Admission that reads only this thread: the plan-cache pool's per-thread view (or no
-                                // bound) and the tier-1 FSL allocation (MTG_TIER1=0 restores the global FSL pool).
-                                | ((!TurnSolver::PlanPoolPerThread() || !tier1::On()) ? 32u : 0u)
-                                | (parworlds::SequentialLeverOn() ? 64u : 0u);                // e.g. MTG_NCK_VOTE_POOL
+                            const unsigned why = pw_why();
                             parworlds::Stats::Get().Note(why);
-                            if (why == 0) { pw.emplace(K, std::min(parworlds::Threads(), K), *parworlds::t_hooks); }
-                        }
-                        // The decision's own thread state, as it stands here, opened by every lane task (the side's thread
-                        // state is the duel runner's capture, DuelRunner.cpp ParWorldsCapture).
-                        const int pw_unbudgeted = g_unbudgeted_play, pw_concrete = g_concrete_defer;
-                        const nck::RootFilter pw_filter = nck::t_filter, pw_swl = nck::t_swl_filter;
-                        const long long pw_overrun = duelspeed::t_overrun_base;
-                        const int pw_fsh = nck::t_fsh_nest, pw_floor = nck::t_fit_floor;
-                        const bool pw_floor_past = nck::t_fit_floor_past_probe;
-                        auto pw_task = [this, pw_unbudgeted, pw_concrete, pw_filter, pw_swl, pw_overrun, pw_fsh, pw_floor,
-                                        pw_floor_past](std::function<void()> body) -> std::function<void()>
-                        {
-                            return [this, pw_unbudgeted, pw_concrete, pw_filter, pw_swl, pw_overrun, pw_fsh, pw_floor,
-                                    pw_floor_past, body = std::move(body)]()
+                            if (spec)
                             {
-                                g_unbudgeted_play = pw_unbudgeted;
-                                g_concrete_defer = pw_concrete;
-                                nck::t_filter = pw_filter;
-                                nck::t_swl_filter = pw_swl;
-                                duelspeed::t_overrun_base = pw_overrun;
-                                nck::t_fsh_nest = pw_fsh;
-                                nck::t_fit_floor = pw_floor;
-                                nck::t_fit_floor_past_probe = pw_floor_past;
-                                TurnSolver::SearchLeafDepthScope _pw_sld(m_profile.search_leaf_depth,
-                                                                         m_profile.search_leaf_first_turn_depth);
-                                DeckShapeScope _pw_shape(m_profile);
-                                body();
-                            };
-                        };
+                                const PwCtx now = PwCtx::Read();
+                                if (why == 0 && now.Same(pw_ctx)) { pw_spec_outcome = 1; }
+                                else
+                                {
+                                    // World 0 changed what a lane would start from: drop the speculative stage 1 (its lanes'
+                                    // log counters and game units are not merged) and run it as below.
+                                    pw_spec_outcome = 2;
+                                    pw->WaitAll();
+                                    pw->Discard();
+                                    pw.reset();
+                                    spec = false;
+                                }
+                            }
+                            if (why == 0 && !pw)
+                            {
+                                pw_ctx = PwCtx::Read();
+                                pw.emplace(K, std::min(parworlds::Threads(), K), *parworlds::t_hooks);
+                            }
+                            if (pw_spec_outcome != 0) { parworlds::Stats::Get().NoteSpec(pw_spec_outcome == 1); }
+                        }
+                        else if (spec)
+                        {
+                            // Unreachable (the speculation needs the same hooks and threads), kept safe: discard.
+                            pw->WaitAll(); pw->Discard(); pw.reset(); spec = false;
+                        }
+                        if (!pw) { pw_ctx = PwCtx::Read(); }   // the sequential path reads nothing from it (kept defined)
+                        const int pw_floor = pw_ctx.floor;
+                        const bool pw_floor_past = pw_ctx.floor_past;
+                        auto pw_task = [&](std::function<void()> body) -> std::function<void()>
+                        { return make_pw_task(pw_ctx, std::move(body)); };
                         long long pw_discard_work = 0;   // speculative cells' game units (the lead phase), not booked
                         if (pw)
                         {
@@ -5744,24 +5889,22 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             lines.resize(static_cast<std::size_t>(K));
                             depths.resize(static_cast<std::size_t>(K), m_lookahead_depth);
                             own_fdepth.resize(static_cast<std::size_t>(K), 0);
-                            const std::uint64_t bkey = blindsearch::Key(state, tag0, true);
-                            for (int k = 1; k < K; ++k)
+                            if (spec)
                             {
-                                auto kv = std::make_shared<GameState>(state);
-                                pw->Post(k, pw_task([&, k, kv, bkey]()
+                                pw->WaitAll();
+                                for (std::size_t kk = 1; kk < static_cast<std::size_t>(K); ++kk)
                                 {
-                                    const std::size_t kk = static_cast<std::size_t>(k);
-                                    nck::InstallSample(k);
-                                    blindsearch::BlindInPlace(*kv, blindsearch::Mix(bkey, 0x4B53414D50ull + static_cast<std::uint64_t>(k)));
-                                    if (nck::t_view_sample != nullptr) { nck::t_view_sample(*kv, k); }   // W3-LDF (NcK.h)
-                                    views[kk] = std::move(*kv);
-                                    int kd = m_lookahead_depth;
-                                    lines[kk] = run(views[kk], m_lookahead_depth, &kd);
-                                    depths[kk] = kd;
-                                    own_fdepth[kk] = nck::t_fit_depth;
-                                }));
+                                    views[kk] = std::move(spec_views[kk]);
+                                    lines[kk] = std::move(spec_lines[kk]);
+                                    depths[kk] = spec_depths[kk];
+                                    own_fdepth[kk] = spec_fdepth[kk];
+                                }
                             }
-                            pw->WaitAll();
+                            else
+                            {
+                                post_stage1(pw_ctx, views, lines, depths, own_fdepth);
+                                pw->WaitAll();
+                            }
                             nck::InstallSample(K - 1);   // this thread as the sequential loop leaves it (world K-1's forecast)
                         }
                         for (int k = 1; k < K && !pw; ++k)
@@ -5778,6 +5921,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                             depths.push_back(kd);
                             own_fdepth.push_back(nck::t_fit_depth);
                         }
+                        pclk.Lap(1);   // [nc-k-wall] s1 (the wait for worlds 1..K-1 after world 0)
                         std::vector<std::string> own(static_cast<std::size_t>(K));
                         for (int k = 0; k < K; ++k)
                         { own[static_cast<std::size_t>(k)] = nck::RootKey(lines[static_cast<std::size_t>(k)], &views[static_cast<std::size_t>(k)]); }
@@ -6197,7 +6341,9 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     }
                                 }
                             };
+                            pclk.Lap(7);   // [nc-k-wall] setup between stage 1 and the stage-2 score (bookkeeping)
                             score(0);
+                            pclk.Lap(2);   // [nc-k-wall] s2
                             // Budget-staged completeness rounds (see above).
                             // THE COMPLETENESS ROUND'S PRICE (MTG_NCK_COMPLETENESS_PRICE, DEFAULT OFF until its A/B; logs/duel/
                             // slow-merfolk-nck.md). The pool test above runs once per ROUND, but a round costs K proposal searches
@@ -6218,7 +6364,72 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     && extra + 2LL * static_cast<long long>(K) * cell_est > pool) { break; }
                                 const std::size_t before = cand.size();
                                 std::map<std::string, int> comp_votes;   // completeness proposals per new key (the admission order)
-                                for (int k = 0; k < K; ++k)
+                                // THE PARALLEL COMPLETENESS ROUND (MTG_NCK_PAR_COMPLETENESS, DEFAULT OFF -- a PLAY change, the USER's
+                                // call; docs/design/duel-parworlds.md). Off (below): world k's search excludes every candidate known
+                                // when it starts, so the proposals of worlds 0..k-1 of THIS round too, which makes the round sequential
+                                // by construction. On: every world of the round excludes only the candidates known at the round's
+                                // START, the K searches run at once (on the lanes when the vote has them; the same searches one after
+                                // another otherwise, so 1 lane and N lanes play alike), and their proposals are merged in world order
+                                // (add_cand, the proposing line, the votes, the units -- the same bookkeeping as off). Two worlds may
+                                // now propose the same new plan where off the later one would have found another; the next round
+                                // finds it. Completeness is kept: a round adds nothing only when every world finds no plan outside
+                                // the candidates, so an unlimited budget still runs rounds until every root plan is scored.
+                                static const bool s_par_comp = EnvOn("MTG_NCK_PAR_COMPLETENESS");   // DEFAULT OFF (a play change)
+                                if (s_par_comp)
+                                {
+                                    std::vector<std::string> xbase = cand;   // + the drop re-solve's exclusions
+                                    if (exec_unpaid_is_drop)
+                                    { xbase.insert(xbase.end(), m_unexec_keys.begin(), m_unexec_keys.end()); }
+                                    std::vector<TurnSolver::SearchLine> xls(static_cast<std::size_t>(K));
+                                    std::vector<long long> xused(static_cast<std::size_t>(K), 0);
+                                    auto xsearch = [&](int k)
+                                    {
+                                        const std::size_t kk = static_cast<std::size_t>(k);
+                                        nck::FilterScope _f(false, xbase, &views[kk]);
+                                        int xd = depths[kk];
+                                        SearchBudget xb = DecisionBudget();
+                                        xls[kk] = TurnSolver::FullSearchLineHybrid(
+                                            views[kk], depths[kk], m_max_turns,
+                                            m_search_post_combat, nullptr, &xb, &xd, escalate_below, m_budget_ms,
+                                            m_profile.value_no_fallback, m_profile.value_fallback_take_at,
+                                            vp_beam ? m_profile.value_play.beam_width : -1,
+                                            vp_beam ? m_profile.value_play.beam_leafdepth : 2,
+                                            vp_here ? m_profile.value_play.escalation_cap : 0,
+                                            vp_here ? m_profile.value_play.escalation_r : -1.0,
+                                            /*allow_chain_tape=*/!m_in_rollout);
+                                        xused[kk] = xb.Used();
+                                    };
+                                    if (pw)
+                                    {
+                                        for (int k = 0; k < K; ++k)
+                                        { pw->Post(k, pw_task([&, k]() { nck::InstallSample(k); xsearch(k); })); }
+                                        pw->WaitAll();
+                                        nck::InstallSample(K - 1);   // this thread as the sequential loop leaves it
+                                    }
+                                    else
+                                    {
+                                        for (int k = 0; k < K; ++k)
+                                        {
+                                            nck::InstallSample(k);
+                                            if (fd_rec)
+                                            {
+                                                roottrace::t_fd_label = "NC-K completeness round " + std::to_string(rounds + 1)
+                                                                      + " (parallel), world " + std::to_string(k)
+                                                                      + ": search with the round's starting candidates excluded";
+                                            }
+                                            xsearch(k);
+                                        }
+                                    }
+                                    for (int k = 0; k < K; ++k)
+                                    {
+                                        const std::size_t kk = static_cast<std::size_t>(k);
+                                        extra += xused[kk];
+                                        const std::string xk = nck::RootKey(xls[kk], &views[kk]);
+                                        if (add_cand(xk) && !xls[kk].phases.empty()) { prop_lines.emplace(xk, xls[kk]); }
+                                        ++comp_votes[xk];
+                                    }
+                                }
+                                for (int k = 0; k < K && !s_par_comp; ++k)
                                 {
                                     nck::InstallSample(k);
                                     std::vector<std::string> xkeys = cand;   // + the drop re-solve's exclusions
@@ -6250,6 +6461,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                         ++comp_votes[xk];
                                     }
                                 }
+                                pclk.Lap(3);   // [nc-k-wall] comp_search
                                 if (cand.size() == before) { break; }   // no root plan left unscored on any sample
                                 if (s_comp_price && pool >= 0 && cell_est > 0)
                                 {
@@ -6269,7 +6481,9 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 }
                                 ++rounds;
                                 score(before);
+                                pclk.Lap(4);   // [nc-k-wall] comp_score
                             }
+                            pclk.Lap(7);
                             // LEVER MTG_NCK_COMMON_FIDELITY (heurarm NCK_COMMON_FIDELITY; DEFAULT OFF, a PROPOSAL -- the USER's
                             // call; docs/design/duel-death-rank.md "Robustness proposal"). Under FIT each value above comes from
                             // ONE rollout pass at whatever depth its own leafless probe left budget for, so one sample's
@@ -6778,10 +6992,25 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 }
                             }
                         }
+                        pclk.Lap(5);   // [nc-k-wall] post (fidelity, re-scores, death rank, the pick)
                         if (pw)
                         {
                             pw.reset();   // join the lanes, merge their log counters and game units (in lane order)
                             gamework::t_used -= pw_discard_work;
+                        }
+                        pclk.Lap(6);   // [nc-k-wall] join (+ the lanes' merged fc_add CPU)
+                        if (pclk.on)
+                        {
+                            long long tot = 0;
+                            for (int i = 0; i < 8; ++i) { tot += pclk.ms[i]; }
+                            std::fprintf(stderr, "[nc-k-wall] job=%s T%d pre=%d lanes=%d spec=%d w0=%lld/%lld s1=%lld/%lld s2=%lld/%lld "
+                                         "comp_search=%lld/%lld comp_score=%lld/%lld rounds=%d post=%lld/%lld join=%lld/%lld misc=%lld "
+                                         "total=%lld (ms wall/ms fc_add cpu read on the deciding thread)\n",
+                                         heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-", state.turn_number,
+                                         is_pre_combat_main ? 1 : 0, parworlds::t_hooks != nullptr ? parworlds::Threads() : 0,
+                                         static_cast<int>(pw_spec_outcome), pclk.ms[0], pclk.fcms[0], pclk.ms[1], pclk.fcms[1],
+                                         pclk.ms[2], pclk.fcms[2], pclk.ms[3], pclk.fcms[3], pclk.ms[4], pclk.fcms[4], rounds,
+                                         pclk.ms[5], pclk.fcms[5], pclk.ms[6], pclk.fcms[6], pclk.ms[7], tot);
                         }
                         nck::InstallSample(0);
                         int agree0 = 0;
