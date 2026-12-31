@@ -2047,3 +2047,11 @@ LIFE_TIE, suspend valuation, vote key 2, Ponder fork, forecast settings, prunes 
   model); nowin Q A-C (survival before win turn on equal wins, horizon clock key, Rift Bolt self-target prune);
   fetch life threshold; counterhold threat list (Presence?); elf card_scores unification; snapshot-resume for ADD_CF;
   plan-cache per-thread share; block estimate board-vs-life.
+
+## Status 2026-12-31 late (post-compact)
+- DONE (inference only, syntax-checked, unbuilt): wip/prunes-cyc 8fee66fa0f (base s10fix-cyc2; RETURN_COUNTER_TOP, CYC_PB_BUCKETS+DELUGE_PRESSURE, CYCLONE_KEEP_LAST_CYCLONE, INSTANT_WINDOWS; all OFF);
+  wip/prunes-deck 055f5a5281 (VIAL_WINDOWS, STOMPY_TUTOR_SHORTLIST, PERM_RANK, MBURN_MUSTKILL OFF; MBURN_T1_MOUNTAIN **ON**);
+  wip/prunes-ee 6849401acc (duel_card_roles.json + duelroles::Find, EE_WAVE_WINDOWS OFF, EE_CAST_V2 OFF pending USER; D re-solve reuse not worth it (~4% CPU cap); E item-1 explanation -> rec drop fold).
+- Each record lists its USER questions (logs/duel/prunes-{cyc,deck,ee}.md in their worktrees); relayed to USER in chat.
+- Still running: s10fix-exec, speed6 (panel pair), parworlds2 (panel chain), memspike (replay queued), vote-adaptive; duel-prunes chain (b98aev9w9), K A/B waiter, watcher (bfv2jx9po).
+- NEXT unchanged: on s10fix-exec -> int13j = int13i + all s10fix-* + memo + LIFE_TIE ON + prunes-{cyc,deck,ee}; build, unit (incl. test_prunes_*), repros; A/B OFF levers.
