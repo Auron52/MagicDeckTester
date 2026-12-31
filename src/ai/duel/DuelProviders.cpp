@@ -777,6 +777,101 @@ bool BasicsRuleLive(const OpponentProfile& opp)
 }
 bool DuelLandOrderLive() { return duelhook::t_land_life && DuelLandNeedOn() && !ColourNeedLive(); }
 
+// ---- THE END-OF-OPPONENT'S-TURN FETCH RULE (s10fix-cyc2 item 1; DuelProviders.h) -------------------------------------
+const char* EotFetchHoldName(int why)
+{
+    switch (why)
+    {
+        case kEotCrack:        return "crack";
+        case kEotHoldLandfall: return "landfall";
+        case kEotHoldLife:     return "life";
+        case kEotHoldKnownTop: return "known-top";
+        default:               return "?";
+    }
+}
+bool EotFetchRuleOn()
+{
+    static const bool on = EnvOn("MTG_DUEL_EOT_FETCH_RULE", true);   // DEFAULT ON (USER rule); =0 -> searched crack-vs-hold
+    return heurarm::Flag(heurarm::DUEL_EOT_FETCH_RULE, on);
+}
+bool FetchHoldKnownTopOn()
+{
+    static const bool on = EnvOn("MTG_FETCH_HOLD_KNOWN_TOP", true);   // DEFAULT ON (USER 2026-12-31); =0 -> no exception
+    return heurarm::Flag(heurarm::FETCH_HOLD_KNOWN_TOP, on);
+}
+bool LandfallPayoffHeld(const GameState& s, int me)
+{
+    auto payoff = [](const CardDefinition& d)
+    { return DefHasLandfallTrigger(d.params) || d.params.landfall_damage > 0 || d.params.cast_lifegain_landfall > 0; };
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != me || q.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d != nullptr && DefHasLandfallTrigger(d->params)) { return true; }
+    }
+    for (const Card& c : s.players[static_cast<std::size_t>(me)].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && payoff(*d)) { return true; }
+    }
+    return false;
+}
+int OpposingBoardReach(const GameState& s, int me)
+{
+    int reach = 0;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index == me || q.def_absent) { continue; }
+        int c = 0;
+        if (q.card.IsCreature() || q.is_animated)
+        { c = std::max(0, CombatPowerOf(q, s)) * (CreatureHasDoubleStrike(q, s) ? 2 : 1); }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        const int ping = d != nullptr ? d->params.tap_ping_damage : 0;
+        reach += std::max(c, ping);
+    }
+    return reach;
+}
+bool FetchLifeUnaffordable(const GameState& s, int me, const OpponentProfile& opp)
+{
+    const int life = s.players[static_cast<std::size_t>(me)].life;
+    if (life <= 1) { return true; }
+    const int reach = OpposingBoardReach(s, me) + (opp.pressures_life ? kEotBurnAllowance : 0);
+    return life - 1 <= reach;
+}
+std::vector<Card> KnownLibraryTop(const GameState& s, int me)
+{
+    std::vector<Card> out;
+    const Library& lib = s.players[static_cast<std::size_t>(me)].library;
+    const std::size_t n = std::min<std::size_t>(32, lib.size());
+    for (std::size_t i = 0; i < n; ++i) { if (lib.KnownAt(i)) { out.push_back(lib.RawAt(i)); } }
+    return out;
+}
+void EotNextTurnView(const GameState& s, int me, GameState& out)
+{
+    out = s;
+    out.active_player_index = me;
+    out.players[static_cast<std::size_t>(me)].lands_played_this_turn = 0;
+    out.floating_mana = ManaPool{};
+    for (Permanent& q : out.battlefield) { if (q.controller_index == me) { q.tapped = false; } }
+}
+int EotFetchHoldOf(const GameState& s, int me, const OpponentProfile& opp, const DecisionProvider& prov)
+{
+    if (!EotFetchRuleOn()) { return -1; }
+    if (LandfallPayoffHeld(s, me)) { return kEotHoldLandfall; }
+    if (FetchLifeUnaffordable(s, me, opp)) { return kEotHoldLife; }
+    if (FetchHoldKnownTopOn())
+    {
+        const std::vector<Card> top = KnownLibraryTop(s, me);
+        if (!top.empty())
+        {
+            GameState v;
+            EotNextTurnView(s, me, v);
+            if (prov.KnownTopWorthHolding(v, me, top)) { return kEotHoldKnownTop; }
+        }
+    }
+    return kEotCrack;
+}
+
 bool IsBasicLandDef(const CardDefinition& d) { return d.card.IsLand() && d.card.HasSupertype(Supertype::Basic); }
 
 namespace

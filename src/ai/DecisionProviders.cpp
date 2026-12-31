@@ -44019,6 +44019,61 @@ bool CycloneProvider::ScryKeepOnTop(const GameState& s, const Card& top_card) co
     return CycloneExpendability(r, d, -1) >= kCycOther;
 }
 
+// s10fix-cyc2 (duel; DecisionProvider.h KnownTopWorthHolding / PonderHintVerdict). Both read the ONE expendability model
+// (USER 2026-10-28: "the discard heuristic should be useful for telling us which these are"), judged as if each card
+// joined the hand (CycNeedOfNew), with the readiness of the state handed in.
+namespace
+{
+// An Eldrazi the walk can use soon: the go-off is this turn or next (k <= 1), a creature cycle is payable, no piece
+// missing -- the put-back's SETUP condition and the Ponder situational layer's "useful Eldrazi", exactly.
+bool CycEldraziUsableSoon(const CantripReadiness& r) { return !r.missing_piece && r.k >= 0 && r.k <= 1 && r.c >= 1; }
+// "Needed now" for the Ponder hint: the tiers above every dig / other card (a needed land or Song, a creature cycler
+// below the quota, a missing Cyclone, a live-top Deluge) -- the threshold the Ponder shuffle placement already reads
+// (ScoreTopDisposition: `>= 100`).
+constexpr int kCycNeedNow = 100;
+}   // namespace
+
+// THE KNOWN TOP WE CARE ABOUT (end-of-turn fetch rule, MTG_FETCH_HOLD_KNOWN_TOP). Hold the fetch when a known card is
+// one the deck wants to draw: an Eldrazi the walk can use soon (the SETUP put-back's whole point: S10__MBurn__Cyclone__01
+// seq 92-94 had Ulamog on top and Emrakul second with Cyclone + Street Wraith in hand), or any card at or above the
+// generic working-card tier (kCycOther: not expendable). A JUNK put-back (surplus lands, a surplus Song or cycler, a
+// dead card, an Eldrazi with the go-off far away) is below it: the crack shuffles it away, which is why it was put back.
+bool CycloneProvider::KnownTopWorthHolding(const GameState& s, int controller, const std::vector<Card>& top) const
+{
+    CantripReadiness r;
+    CycloneGoOff(s, controller, r);
+    for (const Card& c : top)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { continue; }
+        if (CycIsEldrazi(*d)) { if (CycEldraziUsableSoon(r)) { return true; } continue; }
+        if (CycloneExpendability(r, d, -1) >= kCycOther) { return true; }
+    }
+    return false;
+}
+
+// THE PONDER HINT (MTG_DUEL_PONDER_HINT, DEFAULT OFF; AIEngine::BlindChooseDrawSpell). KEEP (+1) when the look holds a
+// card the deck needs NOW (>= kCycNeedNow, or an Eldrazi usable soon); SHUFFLE (0) when every card is below the working
+// tier (kCycOther) and no Eldrazi is usable soon -- the bottom buckets; else no verdict (-1). The middle (selection,
+// Remand, an "other" card) gives none: the searched pick stands there.
+int CycloneProvider::PonderHintVerdict(const GameState& s, int controller, const std::vector<Card>& looked) const
+{
+    if (looked.empty()) { return -1; }
+    CantripReadiness r;
+    CycloneGoOff(s, controller, r);
+    bool needed = false, all_bottom = true;
+    for (const Card& c : looked)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr) { all_bottom = false; continue; }
+        const bool eld_soon = CycIsEldrazi(*d) && CycEldraziUsableSoon(r);
+        const int need = CycloneExpendability(r, d, -1);
+        if (eld_soon || need >= kCycNeedNow) { needed = true; }
+        if (eld_soon || need >= kCycOther)   { all_bottom = false; }
+    }
+    return needed ? 1 : all_bottom ? 0 : -1;
+}
+
 // MTG_CANTRIP_ATTRIB (diagnostic): how often each Ponder situational case fires, per resolution (the shuffle candidate
 // is scored once per resolution): 0 both plans searched, 1 shuffle only, 2 keep only. Printed at exit.
 namespace

@@ -6209,6 +6209,35 @@ public:
     // The per-matchup OPPONENT PROFILE (G8; ai/duel/OpponentProfile.h) this duel provider was constructed with, derived
     // from the opponent's decklist card data at duel setup. nullptr for a goldfish provider.
     virtual const duelprov::OpponentProfile* DuelOpponent() const { return nullptr; }
+    // THE END-OF-OPPONENT'S-TURN FETCH RULE (s10fix-cyc2 item 1; USER 2026-12-31, verbatim: "Cracking at the end of the
+    // opponent's turn makes sense when we don't use the mana. To be clear here, though. I'm not suggesting that we search
+    // such things. I'm suggesting that we don't search and just simply crack it as late as we can prior to needing the
+    // mana. We should only hold beyond the end of the opponents turn if we need the landfall." + "(or I guess if we can't
+    // afford to pay the life we may also hold it)" + on a known top: "A top that we know and care about should also have
+    // an exception, but we should use heuristics as much as possible to mitigate any costs from that."). A ONE-OPTION
+    // PRUNE of the end-of-turn crack-vs-hold choice for `controller`'s held fetch (DuelRunner.cpp EndOfTurnFetchCracks):
+    // 0 = crack (the target is still searched among the ruled targets), > 0 = hold (duelprov::EotFetchHold: 1 landfall,
+    // 2 life, 3 known top), -1 = no rule (the searched crack-vs-hold; every goldfish provider). DuelBase answers it with
+    // the shared rule (duelprov::EotFetchHoldOf, DuelProviders.h).
+    virtual int DuelEotFetchHold(const GameState& /*s*/, int /*controller*/) const { return -1; }
+    // ...and the rule's KNOWN-TOP heuristic (MTG_FETCH_HOLD_KNOWN_TOP): do we CARE about the cards we know are on top of
+    // `controller`'s library (`top`: every known position, top first -- a Brainstorm put-back, Ponder's keep, a tutor to
+    // the top, Long-Term Plans' placement)? true = a crack's shuffle would throw away something the deck wants, so the
+    // fetch is held; false = the known top is junk we are happy to shuffle (a JUNK put-back: cracking after Brainstorm is
+    // the point). `s` is the view of our coming turn (duelprov::EotNextTurnView: we are active, our permanents untapped,
+    // the land drop open). A cheap provider read, never a search. Default: the deck's Ponder keep rule on the set
+    // (KeepReorderTop: keep iff some card passes ScryKeepOnTop). CycloneProvider reads its expendability model.
+    virtual bool KnownTopWorthHolding(const GameState& s, int controller, const std::vector<Card>& top) const
+    { (void)controller; return KeepReorderTop(s, top); }
+    // THE PONDER HINT (s10fix-cyc2 item 2; MTG_DUEL_PONDER_HINT, DEFAULT OFF; USER 2026-12-31, verbatim: "I would
+    // recommend pulling in heuristic hints on this as needed based on our discard heuristic needs to help address one bad
+    // future cases. Unlike clairvoyant lookahead sometimes the heuristics will be smarter."). The deck's discard-ranking
+    // verdict on a Ponder-style look (`looked`, top first, as the player sees it before choosing): +1 KEEP (the look holds
+    // what the deck needs now), 0 SHUFFLE (every card is bottom-bucket), -1 no verdict. Read ONLY by the K-sample
+    // resolution chooser (AIEngine::BlindChooseDrawSpell) when its keep-vs-shuffle preference rests on one sample
+    // (nck::RestsOnOneSample): then the hinted option is played; otherwise the searched pick stands. Default -1 (inert).
+    virtual int PonderHintVerdict(const GameState& s, int controller, const std::vector<Card>& looked) const
+    { (void)s; (void)controller; (void)looked; return -1; }
     // The SHARED-MULLIGAN key component (duel-provider.md B.3): two sides whose mulligans may differ must not share one
     // cached mulligan. DuelBase answers "duel:<DuelName>" (profile-independent: no duel class reads the profile in the
     // mulligan yet). A duel class that makes its keep / bottoming depend on the opponent profile MUST override this to

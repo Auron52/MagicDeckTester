@@ -133,6 +133,9 @@ public:
         static const bool env = EnvOn("MTG_DUEL_LIFE_TIE", false);
         return m_opp.pressures_life && heurarm::Flag(heurarm::DUEL_LIFE_TIE, env);
     }
+    // s10fix-cyc2 item 1: the USER's end-of-opponent's-turn fetch rule (DuelProviders.h EotFetchHoldOf), every deck.
+    int DuelEotFetchHold(const GameState& s, int controller) const override
+    { return duelprov::EotFetchHoldOf(s, controller, m_opp, *this); }
     // WP21: the USER's fetch ruling (DuelProviders.h RuledFetchPrune), both sides, every deck.
     // DUEL-FETCH (MTG_DUEL_FETCH_DEFER, default off) rides inside it (DuelProviders.h DuelFetchDeferBasic).
     // COLOUR NEED (MTG_DUEL_COLOUR_NEED, default off; ColourNeed.h) replaces it when on: ORDER + RESTRICT by need vs

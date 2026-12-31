@@ -11,6 +11,7 @@ struct Decklist;
 struct GameState;
 struct CardDefinition;
 struct Permanent;
+struct Card;
 
 namespace duelprov
 {
@@ -182,4 +183,45 @@ void TeraDefaultOpposingPick(const GameState& s, int controller, const CardDefin
 // s9fix-rules item 6 (DuelBase::IslandizeNoOpLast): "Enchanted land is an Island" changes nothing on `land` -- it is
 // islandized already (LandTypeChangedToIsland), or a basic whose only land type is Island.
 bool IslandizeIsNoOp(const GameState& s, const Permanent& land);
+
+// ---- THE END-OF-OPPONENT'S-TURN FETCH RULE (s10fix-cyc2 item 1; DecisionProvider::DuelEotFetchHold) ---------------
+// USER 2026-12-31, verbatim: "Cracking at the end of the opponent's turn makes sense when we don't use the mana. To be
+// clear here, though. I'm not suggesting that we search such things. I'm suggesting that we don't search and just simply
+// crack it as late as we can prior to needing the mana. We should only hold beyond the end of the opponents turn if we
+// need the landfall." Addendum: "(or I guess if we can't afford to pay the life we may also hold it)" / "(but that would
+// be rare)". Known top: "A top that we know and care about should also have an exception, but we should use heuristics
+// as much as possible to mitigate any costs from that."
+// A held instant-speed fetch that reaches the opponent's end step (the last point before our untap) was not needed for
+// any cast in that turn's windows (each window offers it as held-up mana, OpponentResponses.cpp FetchPayMenu, cracked
+// AT PAYMENT). So it is CRACKED there (into a tapped land: no shock life), unless one of three HOLD exceptions applies,
+// checked in this order:
+//   kEotHoldLandfall -- we have a LANDFALL payoff that wants the land entering on our turn (LandfallPayoffHeld);
+//   kEotHoldLife     -- we cannot afford the 1 life (FetchLifeUnaffordable);
+//   kEotHoldKnownTop -- we know cards on top of our library and care about them (MTG_FETCH_HOLD_KNOWN_TOP, DEFAULT ON
+//                       by the USER's ruling; DecisionProvider::KnownTopWorthHolding on EotNextTurnView).
+// A ONE-OPTION PRUNE of the crack-vs-hold choice in the provider layer; WHICH land is still searched among the ruled
+// targets (RuledFetchPrune's order: basics first vs a nonbasic punisher, USER 2026-12-28 "not a hard prune").
+enum EotFetchHold : int { kEotCrack = 0, kEotHoldLandfall = 1, kEotHoldLife = 2, kEotHoldKnownTop = 3 };
+const char* EotFetchHoldName(int why);
+bool EotFetchRuleOn();       // MTG_DUEL_EOT_FETCH_RULE, DEFAULT ON (the USER's rule); =0 -> the searched crack-vs-hold
+bool FetchHoldKnownTopOn();  // MTG_FETCH_HOLD_KNOWN_TOP, DEFAULT ON (USER 2026-12-31); =0 -> no known-top exception
+int EotFetchHoldOf(const GameState& s, int me, const OpponentProfile& opp, const DecisionProvider& prov);
+// The landfall exception: a permanent `me` controls with a landfall TRIGGER (DefHasLandfallTrigger), or a card in hand
+// that is one, or a spell whose effect reads a land having entered this turn (Searing Blaze's landfall_damage, the
+// cast_lifegain_landfall condition) -- a payoff the fetched land feeds only if it enters on OUR turn.
+bool LandfallPayoffHeld(const GameState& s, int me);
+// The life exception, defined from the duel's public danger signals (kept narrow: the USER expects it to be rare).
+// After paying, our life L-1 must stay ABOVE the opponent's visible reach on its next turn: OpposingBoardReach (every
+// creature / animated permanent it controls attacks unblocked -- by its turn all are past summoning sickness --
+// at CombatPowerOf, doubled for double strike; a tap-pinger counts its ping instead when larger) plus, while its deck
+// pressures our life (OpponentProfile::pressures_life: Burn), kEotBurnAllowance for one burn spell from hand. Holding
+// when L-1 <= reach + allowance. (A fetch at L <= 1 is never cracked: paying would lose.)
+constexpr int kEotBurnAllowance = 3;   // one Lightning Bolt (the agent's constant, reported)
+int OpposingBoardReach(const GameState& s, int me);
+bool FetchLifeUnaffordable(const GameState& s, int me, const OpponentProfile& opp);
+// Every card at a KNOWN position of `me`'s library (Library::KnownAt, the top 32; top first): what the owner placed.
+std::vector<Card> KnownLibraryTop(const GameState& s, int me);
+// The view of `me`'s coming turn the known-top heuristic reads: `me` active, its permanents untapped, its land drop open
+// (the end-of-turn state still carries the last turn's land count and taps).
+void EotNextTurnView(const GameState& s, int me, GameState& out);
 }  // namespace duelprov

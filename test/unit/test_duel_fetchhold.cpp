@@ -1,8 +1,8 @@
 // duel-fetchhold (2026-12-27): on a duel side EVERY activated fetch can be played and kept uncracked (the legacy
 // immediate-fetch shim for Scalding Tarn / Polluted Delta / fetch_hold_human_only is goldfish-only:
 // LegacyImmediateOutsideMill, DecisionProviders.cpp); the held fetch cracks later where the line needs it (the
-// crack-first roots); and the end-of-opponent's-turn crack scores HOLD first, so a crack that only ties the hold keeps
-// the life (MTG_DUEL_EOT_HOLD_TIES; DuelRunner.cpp SearchFetchCrack, EotCrackTargetOf / EotCrackPickOf).
+// crack-first roots). The end-of-opponent's-turn crack-vs-hold is no longer searched (s10fix-cyc2 item 1, the USER's rule:
+// duelprov::EotFetchHoldOf, test_s10fix_cyc2.cpp); its target search keeps SearchBoundary's comparison, tested below.
 #include <doctest/doctest.h>
 
 #include "ai/DecisionProviders.h"
@@ -167,44 +167,19 @@ TEST_CASE("duel-fetchhold: a held Scalding Tarn cracks in a later main exactly w
     }
 }
 
-TEST_CASE("duel-fetchhold: the end-of-turn crack holds on a tie and cracks only when strictly better")
+TEST_CASE("duel-fetchhold: SearchBoundary's comparison (the end-of-turn crack's target search, the gifts, the sweep)")
 {
     using duel::BoundaryKey;
-    // Scored order with hold first: candidate 0 = hold, 1..n = the targets; hold last: 0..n-1 targets, n = hold.
-    CHECK(duel::EotCrackTargetOf(0, 2, true) == -1);
-    CHECK(duel::EotCrackTargetOf(1, 2, true) == 0);
-    CHECK(duel::EotCrackTargetOf(2, 2, true) == 1);
-    CHECK(duel::EotCrackTargetOf(0, 2, false) == 0);
-    CHECK(duel::EotCrackTargetOf(2, 2, false) == -1);
     BoundaryKey base;
     base.leaf.tier = 1;
     base.leaf.clock = 4;
     base.leaf.life = 0;
-    // (1) The hold's playout cracked the fetch itself in a main where the line needed the land: same life, same board
-    // -- an exact tie. Hold-first keeps the fetch (the crack happens in that main, when needed); hold-last cracked.
+    // An exact tie keeps the earlier candidate (the provider's target order); a strictly better one later takes it.
     {
-        const BoundaryKey hold = base, crack = base;
-        const int first = duel::BoundaryBest({ hold, crack });
-        CHECK(duel::EotCrackPickOf(first, 1, true) == 1);    // 1 == n_targets: hold on
-        const int last = duel::BoundaryBest({ crack, hold });
-        CHECK(duel::EotCrackPickOf(last, 1, false) == 0);    // the old order: the tie cracked
-    }
-    // (2) The hold's playout never needed the land: the hold kept the life point -- hold in both orders.
-    {
-        BoundaryKey hold = base;
-        hold.leaf.life = base.leaf.life + 1;
-        CHECK(duel::EotCrackPickOf(duel::BoundaryBest({ hold, base }), 1, true) == 1);
-        CHECK(duel::EotCrackPickOf(duel::BoundaryBest({ base, hold }), 1, false) == 1);
-    }
-    // (3) A shock target entering tapped for free where the hold's turn paid 2 for it untapped: the crack is strictly
-    // better on life -- cracked in both orders. Likewise a crack whose land enables a creature (board).
-    {
-        BoundaryKey crack = base;
-        crack.leaf.life = base.leaf.life + 2;
-        CHECK(duel::EotCrackPickOf(duel::BoundaryBest({ base, base, crack }), 2, true) == 1);
         BoundaryKey dev = base;
         dev.leaf.board = 3;
-        CHECK(duel::EotCrackPickOf(duel::BoundaryBest({ base, dev, base }), 2, true) == 0);
+        CHECK(duel::BoundaryBest({ base, base }) == 0);
+        CHECK(duel::BoundaryBest({ base, dev, base }) == 1);
     }
     // (4) BoundaryBetter is SearchBoundary's comparison: alive, then won, then the leaf, then the resources.
     {

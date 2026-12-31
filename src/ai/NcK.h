@@ -824,6 +824,29 @@ inline int PickOverSamples(int count, int K, int now, int max_turns, F&& value, 
     return lead_c;
 }
 
+// A PREFERENCE THAT RESTS ON ONE SAMPLE (s10fix-cyc2 item 2; the Ponder hint, MTG_DUEL_PONDER_HINT). `p` and `o` are two
+// candidates' values on the SAME K samples (PickOverSamples' `vals` rows; > max_turns = no win). The preference of `p`
+// over `o` rests on one sample when it is not strictly Better on all K (an exact tie), or when leaving out SOME single
+// sample k (from both: common random numbers) leaves `p` no longer strictly Better than `o` by PickOverSamples' order
+// (samples won, then summed win turns, Aggregate / Better). That is the USER's "one bad future case": one sampled
+// library or opposing hand carries the whole difference. False when K < 2, the rows differ in length, or any value was
+// not scored (-1: PickOverSamples' sound bound cut the loser, which already proves it cannot catch up -- decisive).
+inline bool RestsOnOneSample(const std::vector<int>& p, const std::vector<int>& o, int max_turns)
+{
+    if (p.size() != o.size() || p.size() < 2) { return false; }
+    for (std::size_t k = 0; k < p.size(); ++k) { if (p[k] < 0 || o[k] < 0) { return false; } }
+    if (!Better(Aggregate(p, max_turns), Aggregate(o, max_turns))) { return true; }
+    std::vector<int> pk, ok;
+    for (std::size_t k = 0; k < p.size(); ++k)
+    {
+        pk.clear();
+        ok.clear();
+        for (std::size_t j = 0; j < p.size(); ++j) { if (j != k) { pk.push_back(p[j]); ok.push_back(o[j]); } }
+        if (!Better(Aggregate(pk, max_turns), Aggregate(ok, max_turns))) { return true; }
+    }
+    return false;
+}
+
 // ===================================================================================================================
 // WIN PROBABILITY (MTG_DUEL_WINPROB, heurarm DUEL_WINPROB; DEFAULT OFF until its A/B; docs/design/duel-winprob.md).
 // USER 2026-12-26: "Yes, what we are optimizing for here is not the same as goldfishing. We should be optimizing for win%
