@@ -275,6 +275,58 @@ TEST_CASE("Jace -12 exiles the opponent's library and shuffles its hand in")
     CHECK_FALSE(s.opponent_decked);
 }
 
+// The human `sacrifice` board click of Liliana's -2 (the Consuming Vapors resolution). It is asked only when the ability
+// targets US and we control two or more creatures; audit_viewer_decisions.py's STATE_GATED_TYPES entry cites this test.
+TEST_CASE("Liliana -2 on ourselves in human play: the sacrifice choice is surfaced with every creature")
+{
+    const int edict = C1Ability(C1Def("Liliana of the Veil"), "target_player_sacrifices_creature");
+    std::vector<std::vector<int>> asked;
+    BounceChooser fn = [&](const GameState& st, int, const std::string&, const std::vector<int>& legal, int) -> int
+    {
+        std::vector<int> nums;
+        for (int i : legal) { nums.push_back(st.battlefield[static_cast<std::size_t>(i)].card.m_number); }
+        asked.push_back(nums);
+        return static_cast<int>(nums.size()) - 1;   // not the default (the first)
+    };
+    const auto run = [&](GameState& s, int target_player)
+    {
+        BounceChooser* const saved = g_play_sacrifice_chooser;
+        g_play_sacrifice_chooser = &fn;
+        ApplyLoyaltyAbility(s, 0, 20, edict, 0, std::string(), false, -1, target_player);
+        g_play_sacrifice_chooser = saved;
+    };
+
+    GameState two = C1Base();
+    C1PutWalker(two, "Liliana of the Veil", 20, 3);
+    C1Put(two, "Birds of Paradise", 30);
+    C1Put(two, "Llanowar Elves", 31);
+    C1Put(two, "Llanowar Elves", kOpp + 1, 1);
+    run(two, 0);
+    REQUIRE(asked.size() == 1);
+    CHECK(asked[0] == std::vector<int>{ 30, 31 });    // both of ours, never the opponent's
+    CHECK(C1Find(two, 30) != nullptr);
+    CHECK(C1Find(two, 31) == nullptr);                // the click decides
+    CHECK(C1Find(two, kOpp + 1) != nullptr);
+    CHECK(C1Find(two, 20)->loyalty == 1);
+
+    asked.clear();
+    GameState one = C1Base();
+    C1PutWalker(one, "Liliana of the Veil", 20, 3);
+    C1Put(one, "Birds of Paradise", 30);
+    run(one, 0);
+    CHECK(asked.empty());                             // one creature: a forced pick
+    CHECK(C1Find(one, 30) == nullptr);
+
+    GameState opp = C1Base();
+    C1PutWalker(opp, "Liliana of the Veil", 20, 3);
+    C1Put(opp, "Birds of Paradise", 30);
+    C1Put(opp, "Birds of Paradise", kOpp + 1, 1);
+    C1Put(opp, "Llanowar Elves", kOpp + 2, 1);
+    run(opp, 1);
+    CHECK(asked.empty());                             // the opponent chooses its own creature
+    CHECK(C1Find(opp, 30) != nullptr);
+}
+
 TEST_CASE("Liliana +1: each player discards (ours pinned); -2 the opponent sacrifices; -6 piles")
 {
     const CardDefinition& lili = C1Def("Liliana of the Veil");

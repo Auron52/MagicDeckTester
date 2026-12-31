@@ -87,3 +87,10 @@ Planeswalkers 40-game shed count passed 6 GB with two games in flight and aborte
 games that have not started). Relaunched on **11 cores** (`CPUS=0-10 ADM=60 DT=11`), i.e. 1.5 GB per game against a
 measured single-game peak of 1.35 GB. The cost gate and quality A/B are queued behind it at `T=11` for the same reason.
 Rule for Triple Triad: at most 11 engine workers under a 17 GB cap.
+
+**19:55 UTC.** Triple Triad: card scores down to the last 3 games (memory peak 8.3 GB on 11 cores); cost gate and quality
+A/B follow automatically. Planeswalkers: nonconv/fd check, 60 games d3 b10 seed 7001, 0 flags; the d5 b20 seed 8001 half
+is running (`pw-fd.txt`). Planeswalkers viewer audit (seed 7001, 12 games): one HARD_MISS, Liliana of the Veil -2
+`sacrifice`. Not a wiring gap: it is asked only when she targets us and we have two or more creatures, as for Consuming
+Vapors. Pinned by a new unit test and registered in `STATE_GATED_TYPES`. Planeswalkers cost lead: seed 7025 gi24 (406 s)
+and seed 7024 gi23 cost ~240 us per work unit against 75-110 for most other slow games.

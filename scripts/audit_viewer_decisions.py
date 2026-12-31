@@ -2983,6 +2983,12 @@ STATE_GATED_TYPES = {
         "the --verify-card protocol run (seed 75000 gi 11: free_cast + sacrifice) in docs/design/analysis-Black "
         "Drain.md 5h. USER confirmed 2026-12-04: 'There is no choice after we have targeted ourselves unless we "
         "have mulitple creatures.'",
+    ("loyalty_effect:target_player_sacrifices_creature", "sacrifice"):
+        "Liliana of the Veil's -2 asks for OUR victim only when it targets US with two or more creatures of ours on "
+        "the battlefield (Consuming Vapors' resolution and the same condition; aimed at the opponent, the opponent "
+        "chooses). The Planeswalkers sweep never reached that board (seed 7001, 12 games + the 40-game targeted "
+        "search). Pinned by test/unit/test_planeswalkers_batch_c1.cpp 'Liliana -2 on ourselves in human play: the "
+        "sacrifice choice is surfaced with every creature'.",
     ("spell_each_player_sacrifice_creature", "sacrifice"):
         "Innocent Blood asks for our victim only with two or more of our creatures on the battlefield; "
         "zero or one offers no choice. The seed-20000/20-game Donate targeted verifier cast it but never "
