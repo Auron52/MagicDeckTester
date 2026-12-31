@@ -82,6 +82,9 @@ inline thread_local long long t_afford_refused = 0, t_afford_paid_units = 0;   /
 // MTG_NCK_VOTE_POOL on this thread: the vote's own-thread CPU (us) and priced work (ns) from world 1's search to the pick,
 // the vote searches its pool cut (spent their share), the re-score / round searches it declined.
 inline thread_local long long t_vote_cpu_us = 0, t_vote_priced_ns = 0, t_vote_cut = 0, t_vote_declined = 0;
+// ... and the pool itself: its allowance and what its searches booked (both priced ns, summed over votes), the searches it
+// scoped, and the largest single search's priced work (a running max; the cost line prints and resets it per decision).
+inline thread_local long long t_vote_pool_ns = 0, t_vote_spent_ns = 0, t_vote_searches = 0, t_vote_max_search_ns = 0;
 bool TraceOn();   // MTG_DUEL_DCOST
 }  // namespace duelcost
 
@@ -91,6 +94,15 @@ bool TraceOn();   // MTG_DUEL_DCOST
 // byte-identical. The re-score never runs at an unlimited budget, so this is inert there.
 namespace duelspeed
 {
+// A MONOTONE PRICED CLOCK for this thread (the vote pool's and [duel-dcost]'s currency). workctr::t_priced is reset by every
+// TurnSolver::ClearPerGameCaches (workctr::BeginGame), and the duel calls that on the DECIDING thread inside a decision:
+// DuelRunner.cpp InstallNcKSample clears the per-game caches each time the vote switches world (a forecast must not read
+// another world's cache entries). So a raw t_priced difference across a world switch is meaningless (the 2026-12-31 panel D
+// first run printed priced_ms=0 and a NEGATIVE vote_priced_ms). ClearPerGameCaches banks t_priced here right before the
+// reset; PricedNow() = banked + current never goes backwards. Read only by the vote pool and the cost line: no play reads it.
+inline thread_local long long t_priced_carry = 0;
+inline long long PricedNow() { return t_priced_carry + workctr::t_priced; }
+inline void NotePricedReset() { t_priced_carry += workctr::t_priced; }
 inline thread_local long long t_overrun_base = 0;
 inline long long OverrunBase(const SearchBudget& b)
 {
@@ -130,18 +142,19 @@ struct OverrunBaseScope
 namespace duelspeed
 {
 bool VotePoolOn();        // MTG_NCK_VOTE_POOL (DEFAULT OFF)
+bool VotePoolFixedOn();   // MTG_NCK_VOTE_POOL_FIXED (DEFAULT OFF): fixed per-phase allotments (VotePool::Phase)
 int VotePoolMult();       // MTG_NCK_VOTE_POOL_MULT (value-carrying; 0 = 4 x K)
 int VotePoolFloorPct();   // MTG_NCK_VOTE_POOL_FLOOR_PCT (value-carrying; default 25)
 long long VotePoolRefNs();   // MTG_DECISION_PRICED_REF_NS (the priced ceiling's reference ns per unit, default 25,000)
 
-// > 0 while a vote search runs on this thread: the workctr::t_priced value at which it is cut.
+// > 0 while a vote search runs on this thread: the PricedNow() value at which it is cut.
 inline thread_local long long t_vote_pr_end = 0;
 // The priced ceiling a decision root arms (TurnSolver.cpp): its own (`own_ns`, 0 = none) capped at what the vote search in
 // flight has left. Outside a vote search: `own_ns`, byte-identical.
 inline long long CapPriced(long long own_ns)
 {
     if (t_vote_pr_end <= 0) { return own_ns; }
-    const long long left = std::max(1LL, t_vote_pr_end - workctr::t_priced);
+    const long long left = std::max(1LL, t_vote_pr_end - PricedNow());
     return own_ns > 0 ? std::min(own_ns, left) : left;
 }
 
@@ -151,11 +164,23 @@ struct VotePool
     long long spent = 0;
     long long floor = 0;    // the least any one search may spend
     long long unit = 0;     // one decision budget, priced (the optional searches' admission)
+    // FIXED MODE (MTG_NCK_VOTE_POOL_FIXED; USER 2026-12-31: the duel "does need to maintain determinism", and the human route
+    // will search the K worlds in PARALLEL). The default mode's share -- what is left / the searches left -- reads the pool
+    // AFTER each earlier search of the same phase, so it fixes a sequential order: run in parallel, a search's cut would
+    // depend on which siblings finished first. Fixed mode sets ONE cap per PHASE, at the phase's start, from the pool left at
+    // that barrier and the phase's planned search count (Phase): every search of the phase gets the same cap whatever order
+    // or thread runs it. The barriers are real data dependencies (stage 2 needs every world's proposal; a round needs the
+    // vote so far), so the pool left at each one is the order-independent sum of the completed phases' work. The optional
+    // searches of a phase are admitted up front too (Admissible). Under a parallel route `spent` must be summed at the
+    // barrier (or made atomic): Spend below is the sequential route's.
+    bool fixed = false;
+    long long phase_cap = 0;   // fixed mode: this phase's per-search cap (0 = no phase set: the default share)
     // `budget_units` <= 0 (unlimited) or !on: unarmed.
-    static VotePool Make(bool on, long long budget_units, int k, int mult, int floor_pct, long long ref_ns)
+    static VotePool Make(bool on, long long budget_units, int k, int mult, int floor_pct, long long ref_ns, bool fixed_mode = false)
     {
         VotePool p;
         if (!on || budget_units <= 0 || ref_ns <= 0) { return p; }
+        p.fixed = fixed_mode;
         const long long m = mult > 0 ? mult : 4LL * std::max(1, k);
         p.unit = SearchBudget::SatMulD(static_cast<double>(ref_ns), budget_units);
         p.total = SearchBudget::SatMulD(static_cast<double>(m), p.unit);
@@ -168,7 +193,22 @@ struct VotePool
     long long Share(long long left) const
     {
         if (!Armed()) { return 0; }
+        if (fixed && phase_cap > 0) { return phase_cap; }
         return std::max(floor, Remaining() / std::max(1LL, left));
+    }
+    // Fixed mode: a phase of `n` planned searches starts; each gets max(floor, pool left / n). Default mode: nothing.
+    void Phase(long long n)
+    {
+        if (!Armed() || !fixed) { return; }
+        phase_cap = std::max(floor, Remaining() / std::max(1LL, n));
+    }
+    // Fixed mode: how many optional searches of `n` decision budgets each the pool left pays for, counted at the phase's
+    // start (so their admission does not depend on the order the phase runs them). Unarmed or default mode: -1 (= use CanPay).
+    long long Admissible(long long n) const
+    {
+        if (!Armed() || !fixed) { return -1; }
+        const long long c = SearchBudget::SatMulD(static_cast<double>(std::max(1LL, n)), unit);
+        return c > 0 ? Remaining() / c : 0;
     }
     // An optional search (a completeness round's, a re-score) starts only while the pool can pay `n` decision budgets.
     bool CanPay(long long n) const { return !Armed() || Remaining() >= SearchBudget::SatMulD(static_cast<double>(n), unit); }
@@ -186,12 +226,12 @@ struct VoteSearchScope
         if (!p.Armed()) { return; }
         pool = &p;
         prev_end = t_vote_pr_end;
-        p0 = workctr::t_priced;
+        p0 = PricedNow();
         cap = p.Share(left);
         const long long end = SearchBudget::SatAdd(p0, cap);
         t_vote_pr_end = (prev_end > 0 && prev_end < end) ? prev_end : end;
     }
-    long long Spent() const { return pool != nullptr ? workctr::t_priced - p0 : 0; }
+    long long Spent() const { return pool != nullptr ? PricedNow() - p0 : 0; }
     bool Cut() const { return pool != nullptr && Spent() >= cap; }
     ~VoteSearchScope()
     {
@@ -199,6 +239,8 @@ struct VoteSearchScope
         const long long d = Spent();
         pool->Spend(d);
         if (d >= cap) { ++duelcost::t_vote_cut; }
+        ++duelcost::t_vote_searches;
+        if (d > duelcost::t_vote_max_search_ns) { duelcost::t_vote_max_search_ns = d; }
         t_vote_pr_end = prev_end;
     }
     VoteSearchScope(const VoteSearchScope&) = delete;

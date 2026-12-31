@@ -4310,6 +4310,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         bool pre = false;
         long long c0 = 0, u0 = 0, fc0[duelcost::kKinds] = {}, fn0[duelcost::kKinds] = {}, fu0[duelcost::kKinds] = {};
         long long b0[3] = {}, v0[6] = {}, a0[2] = {}, q0[5] = {};   // q0: MTG_NCK_VOTE_POOL's figures + the priced total
+        long long p0[3] = {};   // the pool's allowance / booked / searches
         std::chrono::steady_clock::time_point w0;
         DcostScope(const AIEngine* a, const GameState* s, bool p, bool in_rollout)
         {
@@ -4324,7 +4325,9 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             v0[3] = duelcost::t_vote_cells; v0[4] = duelcost::t_vote_rescore_units; v0[5] = duelcost::t_vote_rescores;
             a0[0] = duelcost::t_afford_refused; a0[1] = duelcost::t_afford_paid_units;
             q0[0] = duelcost::t_vote_cpu_us; q0[1] = duelcost::t_vote_priced_ns; q0[2] = duelcost::t_vote_cut;
-            q0[3] = duelcost::t_vote_declined; q0[4] = workctr::t_priced;
+            q0[3] = duelcost::t_vote_declined; q0[4] = duelspeed::PricedNow();
+            p0[0] = duelcost::t_vote_pool_ns; p0[1] = duelcost::t_vote_spent_ns; p0[2] = duelcost::t_vote_searches;
+            duelcost::t_vote_max_search_ns = 0;
         }
         ~DcostScope()
         {
@@ -4345,7 +4348,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             std::fprintf(stderr, "[duel-dcost] job=%s T%d pre=%d budget=%lld units=%lld own_cpu_ms=%lld fc_cpu_ms=%lld wall_ms=%lld%s "
                          "blk=%lld/%lld/%lldms votes=%lld extra=%lld rounds=%lld cells=%lld rescore=%lld/%lldu "
                          "afford_refused=%lld afford_paid=%lld priced_ms=%lld vote_cpu_ms=%lld vote_priced_ms=%lld vote_cut=%lld "
-                         "vote_declined=%lld\n",
+                         "vote_declined=%lld vote_pool_ms=%lld vote_spent_ms=%lld vote_searches=%lld vote_max_search_ms=%lld\n",
                          heurarm::t_job_name != nullptr ? heurarm::t_job_name : "-", st->turn_number, pre ? 1 : 0,
                          static_cast<long long>(ai->DecisionBudget().Limit()), gamework::Used() - u0,
                          (DcostThreadCpuUs() - c0) / 1000, fc_ms, static_cast<long long>(wall), fc.c_str(),
@@ -4353,9 +4356,11 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                          duelcost::t_votes - v0[0], duelcost::t_vote_extra - v0[1], duelcost::t_vote_rounds - v0[2],
                          duelcost::t_vote_cells - v0[3], duelcost::t_vote_rescores - v0[5],
                          duelcost::t_vote_rescore_units - v0[4], duelcost::t_afford_refused - a0[0],
-                         duelcost::t_afford_paid_units - a0[1], (workctr::t_priced - q0[4]) / 1000000,
+                         duelcost::t_afford_paid_units - a0[1], (duelspeed::PricedNow() - q0[4]) / 1000000,
                          (duelcost::t_vote_cpu_us - q0[0]) / 1000, (duelcost::t_vote_priced_ns - q0[1]) / 1000000,
-                         duelcost::t_vote_cut - q0[2], duelcost::t_vote_declined - q0[3]);
+                         duelcost::t_vote_cut - q0[2], duelcost::t_vote_declined - q0[3],
+                         (duelcost::t_vote_pool_ns - p0[0]) / 1000000, (duelcost::t_vote_spent_ns - p0[1]) / 1000000,
+                         duelcost::t_vote_searches - p0[2], duelcost::t_vote_max_search_ns / 1000000);
         }
     } _dcost(this, &state, is_pre_combat_main, m_in_rollout);
     // duel-speed: THE DECISION'S FORECAST POOL (MTG_FCAST_POOL, DEFAULT OFF; duel/DuelLandForecast.cpp FcastPoolSwap): one
@@ -5663,9 +5668,10 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         // death rank), each cut at its fair share of what is left. Unarmed off and at an unlimited budget.
                         duelspeed::VotePool vpool = duelspeed::VotePool::Make(
                             duelspeed::VotePoolOn(), DecisionBudget().Unlimited() ? 0 : DecisionBudget().Limit(), K,
-                            duelspeed::VotePoolMult(), duelspeed::VotePoolFloorPct(), duelspeed::VotePoolRefNs());
+                            duelspeed::VotePoolMult(), duelspeed::VotePoolFloorPct(), duelspeed::VotePoolRefNs(),
+                            duelspeed::VotePoolFixedOn());
                         const long long vote_c0 = duelcost::TraceOn() ? DcostThreadCpuUs() : 0;   // [duel-dcost] (LOG ONLY)
-                        const long long vote_p0 = workctr::t_priced;
+                        const long long vote_p0 = duelspeed::PricedNow();   // monotone across the world switches' cache clears
                         // THE REPLAY LABELS (RootTrace.h FdSolve::label / note; LOG ONLY): only while the duel replay arms t_fd_sink.
                         const bool fd_rec = roottrace::t_fd_sink != nullptr;
                         if (fd_rec && roottrace::t_fd_sink->size() > fd_n0)
@@ -5693,6 +5699,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         };
                         // FIT rollout depth behind each sample's own line (NcK.h t_fit_depth; sample 0 = the K = 1 search above).
                         std::vector<int> own_fdepth(1, line_fdepth);
+                        vpool.Phase(2LL * K - 1);   // MTG_NCK_VOTE_POOL_FIXED: worlds 1..K-1, then about K cells (as the share below)
                         for (int k = 1; k < K; ++k)
                         {
                             nck::InstallSample(k);
@@ -5949,6 +5956,14 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     }
                                     return true;
                                 };
+                                // MTG_NCK_VOTE_POOL_FIXED: every cell this call may score gets one cap, set here from the
+                                // planned count (the sound bound may skip some; their allotment stays in the pool).
+                                {
+                                    long long planned = 0;
+                                    for (std::size_t c = from; c < n; ++c)
+                                    { for (char x : known[c]) { planned += x == 0 ? 1 : 0; } }
+                                    vpool.Phase(planned);
+                                }
                                 bool have_lead = false;
                                 nck::Agg lead;
                                 auto offer_lead = [&](std::size_t c)
@@ -6026,6 +6041,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 // MTG_NCK_VOTE_POOL (DEFAULT OFF): a round (K searches, then about K cells per plan it finds)
                                 // starts only while the vote's pool can pay 2K decision budgets. Unarmed: always.
                                 if (!vpool.CanPay(2LL * K)) { ++duelcost::t_vote_declined; break; }
+                                vpool.Phase(2LL * K);   // MTG_NCK_VOTE_POOL_FIXED: the round's K searches + about K cells
                                 const std::size_t before = cand.size();
                                 std::map<std::string, int> comp_votes;   // completeness proposals per new key (the admission order)
                                 for (int k = 0; k < K; ++k)
@@ -6096,6 +6112,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                 const std::vector<nck::FidelityTarget> ft = nck::FidelityTargets(fdepth, values);
                                 int installed = -1;
                                 long long ft_left = static_cast<long long>(ft.size());   // MTG_NCK_VOTE_POOL's share
+                                vpool.Phase(ft_left);   // MTG_NCK_VOTE_POOL_FIXED
                                 for (const nck::FidelityTarget& t : ft)
                                 {
                                     const long long ft_this = ft_left--;
@@ -6192,9 +6209,13 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     // budget, and gets its share of the cells left (this round's, then about two more).
                                     long long rc_left = static_cast<long long>(cells.size()) + (rr == 0 ? 2 : 0);
                                     bool rc_stop = false;
+                                    // MTG_NCK_VOTE_POOL_FIXED: the cells' cap and how many of them the pool pays for, both fixed here.
+                                    vpool.Phase(rc_left);
+                                    long long rc_admit = vpool.Admissible(1);
                                     for (const nck::Cell& rc : cells)
                                     {
-                                        if (!vpool.CanPay(1)) { ++duelcost::t_vote_declined; rc_stop = true; break; }
+                                        if (rc_admit >= 0 ? rc_admit-- <= 0 : !vpool.CanPay(1))
+                                        { ++duelcost::t_vote_declined; rc_stop = true; break; }
                                         const long long rc_this = rc_left--;
                                         const std::size_t kk = static_cast<std::size_t>(rc.k);
                                         const int old = values[rc.c][kk];
@@ -6445,6 +6466,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                     long long dr_left = 0;   // MTG_NCK_VOTE_POOL's share: the death-rank searches below
                                     for (std::size_t i : tied)
                                     { for (int v : agg_vals[i]) { dr_left += v > m_max_turns ? 1 : 0; } }
+                                    vpool.Phase(dr_left);   // MTG_NCK_VOTE_POOL_FIXED
                                     for (int k = 0; k < K; ++k)
                                     {
                                         const std::size_t kk = static_cast<std::size_t>(k);
@@ -6542,7 +6564,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         // duel-speed: the per-decision cost line's vote figures (LOG ONLY; DuelChannel.h duelcost).
                         duelcost::t_vote_extra += extra;
                         duelcost::t_vote_rounds += rounds;
-                        duelcost::t_vote_priced_ns += workctr::t_priced - vote_p0;
+                        duelcost::t_vote_priced_ns += duelspeed::PricedNow() - vote_p0;
+                        if (vpool.Armed()) { duelcost::t_vote_pool_ns += vpool.total; duelcost::t_vote_spent_ns += vpool.spent; }
                         if (duelcost::TraceOn()) { duelcost::t_vote_cpu_us += DcostThreadCpuUs() - vote_c0; }
                         ++duelcost::t_votes;
                         // The replay's record of the vote (RootTrace.h FdSolve::note; LOG ONLY, armed only by the duel replay): which plan

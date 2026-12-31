@@ -520,6 +520,42 @@ TEST_CASE("duel-speed vote pool: each search is cut at its fair share; the vote 
     CHECK(big.Share(16) == 10 * duelspeed::VotePool::Make(true, 18000, 8, 0, 25, 25000).Share(16));
 }
 
+TEST_CASE("duel-speed vote pool FIXED mode: one cap per phase, whatever order the phase's searches run in")
+{
+    duelspeed::VotePool p = duelspeed::VotePool::Make(true, 18000, 8, 0, 25, 25000, /*fixed_mode=*/true);
+    REQUIRE(p.Armed());
+    p.Phase(15);   // stage 1: worlds 1..7 + about 8 cells
+    const long long cap = p.total / 15;
+    CHECK(p.Share(1) == cap);
+    CHECK(p.Share(15) == cap);
+    // Searches of one phase spending unequal amounts: every later search still gets the same cap (the default mode's
+    // share would have moved with each spend).
+    for (int i = 0; i < 7; ++i)
+    {
+        duelspeed::VoteSearchScope s(p, 15 - i);
+        CHECK(duelspeed::CapPriced(0) == cap);
+        workctr::t_priced += (i % 2 == 0) ? cap : cap / 3;
+    }
+    // The monotone clock: a per-game cache clear (the world switch's) between searches does not lose the work.
+    const long long before = duelspeed::PricedNow();
+    duelspeed::NotePricedReset();
+    workctr::t_priced = 0;
+    CHECK(duelspeed::PricedNow() == before);
+    {
+        duelspeed::VoteSearchScope s(p, 1);
+        workctr::t_priced += cap / 2;
+        CHECK(s.Spent() == cap / 2);
+        CHECK(!s.Cut());
+    }
+    // The next phase's cap comes from the pool left at its barrier: an order-independent sum.
+    p.Phase(4);
+    CHECK(p.Share(9) == std::max(p.floor, p.Remaining() / 4));
+    // Optional searches are admitted up front.
+    CHECK(p.Admissible(1) == p.Remaining() / p.unit);
+    const duelspeed::VotePool d = duelspeed::VotePool::Make(true, 18000, 8, 0, 25, 25000);   // default mode
+    CHECK(d.Admissible(1) == -1);
+}
+
 TEST_CASE("duel-speed vote pool: a nested search never loosens the enclosing cut")
 {
     duelspeed::VotePool p = duelspeed::VotePool::Make(true, 18000, 8, 2, 25, 25000);   // 2 budgets

@@ -685,6 +685,13 @@ bool duelspeed::VotePoolOn()
     static const bool env = EnvOn("MTG_NCK_VOTE_POOL");   // DEFAULT OFF (a re-price: A/B + the USER's call)
     return env;
 }
+bool duelspeed::VotePoolFixedOn()
+{
+    // DEFAULT OFF (with MTG_NCK_VOTE_POOL): FIXED per-phase allotments instead of the sequential fair share -- the mode the
+    // parallel-worlds route needs (DuelSpeed.h VotePool::Phase).
+    static const bool env = EnvOn("MTG_NCK_VOTE_POOL_FIXED");
+    return env;
+}
 int duelspeed::VotePoolMult()
 {
     static const int v = EnvInt("MTG_NCK_VOTE_POOL_MULT", 0);   // value-carrying: decision budgets; 0 = 4 x K
