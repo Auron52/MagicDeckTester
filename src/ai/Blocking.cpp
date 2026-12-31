@@ -25,7 +25,8 @@ namespace
 enum FactBit : std::uint16_t
 {
     kFactPow = 1 << 0, kFactTough = 1 << 1, kFactDs = 1 << 2, kFactFs = 1 << 3, kFactDt = 1 << 4, kFactLl = 1 << 5,
-    kFactEv = 1 << 6, kFactSurv = 1 << 7, kFactKills = 1 << 8, kFactValue = 1 << 9,
+    kFactEv = 1 << 6, kFactSurv = 1 << 7, kFactKills = 1 << 8, kFactValue = 1 << 9, kFactUnblk = 1 << 10,
+    kFactCantBlk = 1 << 11,
 };
 // One creature's memoised facts: `have` = the facts computed so far, `flags` = the boolean facts' values (same bits).
 struct Facts
@@ -237,7 +238,11 @@ bool UnblockableEv(const GameState& s, const Permanent& attacker, std::uint16_t 
     }
     return false;
 }
-bool Unblockable(const GameState& s, const Permanent& attacker) { return UnblockableEv(s, attacker, EvasionOf(s, attacker)); }
+bool Unblockable(const GameState& s, const Permanent& attacker)
+{
+    return MemoBool(s, attacker, kFactUnblk, "Unblockable",
+                    [&] { return UnblockableEv(s, attacker, EvasionOf(s, attacker)); });
+}
 
 // Serpent of Yawning Depths: "can't be blocked except by Krakens, Leviathans, Octopuses, and Serpents" -- the
 // blocker must carry one of EACH such granting lord's types (CR 509.1b: every restriction holds).
@@ -376,7 +381,7 @@ bool BlockerPossibleThisTurn(const GameState& s)
 // its own "This creature can't block" (Gravecrawler, Bloodghast, Carrion Feeder, Gnarled Scarhide's creature face),
 // or an Aura attached to it that grants it (Gnarled Scarhide bestowed: "Enchanted creature gets +2/+1 and can't
 // block"). The Aura is read like HasLure's aura_grants_lure: any Aura attached to this creature, whoever controls it.
-bool CantBlock(const GameState& s, const Permanent& p)
+static bool CantBlockRaw(const GameState& s, const Permanent& p)
 {
     auto def_of = [](const Permanent& q) -> const CardDefinition*
     { return q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card); };
@@ -391,6 +396,9 @@ bool CantBlock(const GameState& s, const Permanent& p)
     return false;
 }
 
+bool CantBlock(const GameState& s, const Permanent& p)
+{ return MemoBool(s, p, kFactCantBlk, "CantBlock", [&] { return CantBlockRaw(s, p); }); }
+
 bool CanBlock(const GameState& s, const Permanent& blocker, const Permanent& attacker)
 {
     if (!IsPotentialBlocker(blocker, 1 - attacker.controller_index)) { return false; }
@@ -401,7 +409,7 @@ bool CanBlock(const GameState& s, const Permanent& blocker, const Permanent& att
     // blocker is never stopped by a colour protection.
     if (ProtectedFromSource(attacker, blocker.card.m_color_mask, /*is_spell=*/false)) { return false; }
     const std::uint16_t ev = EvasionOf(s, attacker);
-    if (UnblockableEv(s, attacker, ev)) { return false; }
+    if (Unblockable(s, attacker)) { return false; }   // == UnblockableEv(s, attacker, ev): the same ev, memoised
     if ((ev & CardParams::kEvFlying) != 0 && !HasFlying(blocker, s) && !HasReach(blocker, s)) { return false; }
     // FEAR (Dimir House Guard, Shriekmaw; CR 702.36b): "can't be blocked except by artifact creatures and/or black
     // creatures" (the keyword audit, 2026-12-04: it was an inert tag; a colourless control-harness body cannot block it).

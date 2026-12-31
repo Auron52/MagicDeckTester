@@ -149,6 +149,7 @@ std::vector<long long> Fingerprint(const GameState& s, int att)
                 out.push_back(ctrlblock::EvasionOf(s, p));
                 out.push_back(ctrlblock::SurvivesCombatDeath(s, p) ? 1 : 0);
                 out.push_back(ctrlblock::KillsByDamage(s, p) ? 1 : 0);
+                out.push_back(ctrlblock::CantBlock(s, p) ? 1 : 0);
                 out.push_back(ctrlblock::UnblockedDamage(s, p));
             }
         }

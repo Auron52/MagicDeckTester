@@ -13,7 +13,7 @@
 // not change it (RulePlan, RuleKills, the block searches, the hold-back). While it is the innermost scope, the facts
 // below are computed once per creature of that state and read back afterwards:
 //   CombatPowerOf, LethalToughness, CreatureHasDoubleStrike / FirstStrike / Deathtouch / Lifelink, ctrlblock::EvasionOf,
-//   SurvivesCombatDeath, KillsByDamage and the block rule's ValueOf.
+//   SurvivesCombatDeath, KillsByDamage, CantBlock, "unblockable outright" (Unblockable) and the block rule's ValueOf.
 // Each is a pure function of (the state, the permanent): it reads the battlefield, both players' life and hands, the
 // active player and the definitions, and no thread-local or global (audited 2026-12-31: every function in their call
 // trees, by name). A creature is identified by its address inside the bound state's battlefield; a permanent outside
