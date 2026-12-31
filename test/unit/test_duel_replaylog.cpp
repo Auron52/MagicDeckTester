@@ -230,3 +230,61 @@ TEST_CASE("Replay log B4: an ability's noncombat damage to the other side is ONE
         CHECK(s.noncombat_damage_received_this_turn[1] == 2);
     }
 }
+
+// S10FIX-RULES item 6 (set10 Cyclone-EE review, R14__EE__Cyclone__02 seq 30-32): Ponder left Remand on top, then
+// Brainstorm drew Remand, Ponder, Brainstorm (in that order) and put Remand + Cyclone back. The hand diff listed the cards
+// still in hand first and the put-back draw last ("Ponder, Brainstorm, Remand"). LogResolutionDraws records the DRAW lines
+// in library order; the digest fold is the old per-card hand-diff fold, byte for byte.
+TEST_CASE("S10FIX-RULES 6: a Brainstorm's DRAW lines follow the library order; the put-back draw is not moved last")
+{
+    GameLogger oldl(false), newl(false);
+    Begin(oldl);
+    Begin(newl);
+    oldl.StartPhase(3, "MAIN_1");
+    newl.StartPhase(3, "MAIN_1");
+    oldl.LogCastSpell(4, "Brainstorm", "U");
+    newl.LogCastSpell(4, "Brainstorm", "U");
+    const std::vector<int> hand_before = { 56, 11, 41 };              // Cyclone, Curator, Tarn (Brainstorm is on the stack)
+    const std::vector<int> library_before = { 38, 34, 2, 51, 60 };    // Remand on top, then Ponder, Brainstorm #2
+    const std::vector<std::pair<int, std::string>> new_in_hand = { { 34, "Ponder" }, { 2, "Brainstorm" } };
+    // The resolver notes the put-back (top first): Remand, Cyclone.
+    oldl.NotePutBack("Brainstorm", { 38, 56 }, { "Remand", "Unpredictable Cyclone" });
+    newl.NotePutBack("Brainstorm", { 38, 56 }, { "Remand", "Unpredictable Cyclone" });
+    // The old ResolveStack tail: hand-diff draws, then FlushPutBack.
+    const std::size_t mark_o = oldl.ActionMark();
+    for (const auto& nc : new_in_hand) { oldl.LogDrawUnlessLogged(mark_o, nc.first, nc.second); }
+    oldl.FlushPutBack(hand_before);
+    // The new one.
+    newl.LogResolutionDraws(newl.ActionMark(), hand_before, new_in_hand, library_before);
+    oldl.CommitPhase(20, 20, {}, {});
+    newl.CommitPhase(20, 20, {}, {});
+
+    CHECK(oldl.Digest() == newl.Digest());   // log only
+    const std::vector<std::string> want = {
+        "T3 MAIN_1 CAST_SPELL Brainstorm",
+        "T3 MAIN_1 DRAW Remand",
+        "T3 MAIN_1 DRAW Ponder",
+        "T3 MAIN_1 DRAW Brainstorm",
+        "T3 MAIN_1 REVEAL Brainstorm (put back): Remand, Unpredictable Cyclone",
+    };
+    CHECK(newl.ActionLines() == want);
+    // The old order, for the record: the put-back draw came last.
+    const std::vector<std::string> was = oldl.ActionLines();
+    REQUIRE(was.size() == 5);
+    CHECK(was[1] == "T3 MAIN_1 DRAW Ponder");
+    CHECK(was[3] == "T3 MAIN_1 DRAW Remand");
+}
+
+TEST_CASE("S10FIX-RULES 6: with a drawn card outside the pre-resolution library the old record order stands")
+{
+    GameLogger l(false);
+    Begin(l);
+    l.StartPhase(3, "MAIN_1");
+    const std::vector<std::pair<int, std::string>> new_in_hand = { { 7, "Island" }, { 8, "Forest" } };
+    l.LogResolutionDraws(l.ActionMark(), { 1 }, new_in_hand, /*library_before=*/{ 8 });   // #7 came from elsewhere
+    l.CommitPhase(20, 20, {}, {});
+    const std::vector<std::string> lines = l.ActionLines();
+    REQUIRE(lines.size() == 2);
+    CHECK(lines[0] == "T3 MAIN_1 DRAW Island");
+    CHECK(lines[1] == "T3 MAIN_1 DRAW Forest");
+}

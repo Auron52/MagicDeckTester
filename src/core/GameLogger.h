@@ -132,6 +132,17 @@ public:
     // enter draw, TriggeredDraw's own LogDraw) is folded exactly as LogDraw folds it but not recorded a second time: the
     // log showed one draw twice while the digest folded both, so the fold is kept and only the duplicate line goes.
     void LogDrawUnlessLogged(std::size_t mark, int card_num, const std::string& card_name);
+    // S10FIX-RULES item 6: ALL of one resolution's DRAW lines, recorded in DRAW ORDER. The hand diff alone listed the
+    // cards still in hand (hand order) and then the cards drawn and put straight back (FlushPutBack), so a Brainstorm
+    // whose FIRST draw went back logged it LAST (set10 R14__EE__Cyclone__02 seq 30-32: Ponder, Brainstorm, Remand for a
+    // library whose top was Remand). `new_in_hand` = the hand-diff cards (hand order), `library_before` = the drawing
+    // player's library before the resolution (top first). The digest fold and the seen-card summary are made exactly as
+    // the per-card LogDrawUnlessLogged calls made them (hand order, every fingerprint byte-identical); only the RECORDS
+    // (the trace / viewer lines, the observer's stream) are reordered, by each card's position in `library_before`, and
+    // only when every recorded card has one (else the old order). Then the put-back REVEAL (FlushPutBack).
+    void LogResolutionDraws(std::size_t mark, const std::vector<int>& hand_before_nums,
+                            const std::vector<std::pair<int, std::string>>& new_in_hand,
+                            const std::vector<int>& library_before);
     // The open phase's action count (the mark for LogDrawUnlessLogged); 0 when no phase is open or digest-only.
     std::size_t ActionMark() const { return (m_in_phase && !m_digest_only) ? m_current.actions.size() : 0; }
 

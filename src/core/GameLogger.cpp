@@ -708,6 +708,69 @@ void GameLogger::LogDrawUnlessLogged(std::size_t mark, int card_num, const std::
     LogDraw(card_num, card_name);
 }
 
+void GameLogger::LogResolutionDraws(std::size_t mark, const std::vector<int>& hand_before_nums,
+                                    const std::vector<std::pair<int, std::string>>& new_in_hand,
+                                    const std::vector<int>& library_before)
+{
+    struct Rec { int num; std::string name; };
+    std::vector<Rec> recs;
+    const bool record = m_in_phase && !m_digest_only;
+    auto recorded_since_mark = [&](int num)
+    {
+        if (!record || mark > m_current.actions.size()) { return false; }
+        for (std::size_t i = mark; i < m_current.actions.size(); ++i)
+        {
+            const Action& a = m_current.actions[i];
+            if (a.type == "DRAW" && a.card_num == num) { return true; }
+        }
+        return false;
+    };
+    // (1) The fold, in hand order: LogDrawUnlessLogged's effects card by card, minus the record.
+    for (const auto& nc : new_in_hand)
+    {
+        if (CardSummaryOn() && nc.first) { m_seen_nums.push_back(nc.first); }
+        if (!m_in_phase) { continue; }
+        const bool already = recorded_since_mark(nc.first);   // a triggered draw this resolution already recorded
+        FoldStr("D"); FoldInt(nc.first);
+        if (record && !already) { recs.push_back(Rec{ nc.first, nc.second }); }
+    }
+    // (2) The cards this resolution drew and put straight back (Brainstorm): in no hand-diff line. Log only.
+    if (record && !m_pb_source.empty())
+    {
+        for (std::size_t i = 0; i < m_pb_nums.size(); ++i)
+        {
+            const int n = m_pb_nums[i];
+            if (std::find(hand_before_nums.begin(), hand_before_nums.end(), n) != hand_before_nums.end()) { continue; }
+            bool dup = false;
+            for (const Rec& r : recs) { dup = dup || r.num == n; }
+            if (dup || recorded_since_mark(n)) { continue; }
+            recs.push_back(Rec{ n, i < m_pb_names.size() ? m_pb_names[i] : std::string() });
+        }
+    }
+    // (3) Draw order: each card's position in the library before the resolution (top first).
+    std::vector<std::size_t> pos(recs.size(), 0);
+    bool all_known = true;
+    for (std::size_t i = 0; i < recs.size(); ++i)
+    {
+        const auto it = std::find(library_before.begin(), library_before.end(), recs[i].num);
+        if (it == library_before.end()) { all_known = false; break; }
+        pos[i] = static_cast<std::size_t>(it - library_before.begin());
+    }
+    std::vector<std::size_t> order(recs.size());
+    for (std::size_t i = 0; i < order.size(); ++i) { order[i] = i; }
+    if (all_known)
+    { std::stable_sort(order.begin(), order.end(), [&](std::size_t a, std::size_t b) { return pos[a] < pos[b]; }); }
+    for (std::size_t i : order)
+    {
+        Action a;
+        a.type      = "DRAW";
+        a.card_num  = recs[i].num;
+        a.card_name = recs[i].name;
+        PushAction(std::move(a));
+    }
+    FlushPutBack({});   // the put-back REVEAL only (its draws are recorded above)
+}
+
 bool GameLogger::BeginOffPhase(int turn, const std::string& phase)
 {
     if (!m_detail || m_digest_only || m_in_phase) { return false; }

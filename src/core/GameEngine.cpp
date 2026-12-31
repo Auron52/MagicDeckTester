@@ -3007,11 +3007,15 @@ void GameEngine::ResolveStack(GameState& state)
         // The log's position before the resolution: a card its own triggered draw already recorded is not recorded
         // again by the hand diff below (GameLogger::LogDrawUnlessLogged; the digest fold is unchanged).
         std::size_t draw_mark = 0;
+        std::vector<int> library_before_nums;   // S10FIX-RULES item 6: the DRAW lines' order (log only)
         if (m_logger && is_draw_spell)
         {
             for (const Card& c : state.ActivePlayer().hand)
             { hand_before_nums.push_back(c.m_number); }
             draw_mark = m_logger->ActionMark();
+            const Library& lib = state.ActivePlayer().library;
+            library_before_nums.reserve(lib.size());
+            for (std::size_t li = 0; li < lib.size(); ++li) { library_before_nums.push_back(lib[li].m_number); }
         }
 
         // S1: native cast triggers already occupy real stack entries above their spell. Open their
@@ -3137,13 +3141,16 @@ void GameEngine::ResolveStack(GameState& state)
 
         if (m_logger && is_draw_spell)
         {
+            // S10FIX-RULES item 6: one call records every DRAW line of the resolution in DRAW order (the put-back cards
+            // of a Brainstorm included) and then the put-back REVEAL; the digest fold is the hand diff's, as before.
+            std::vector<std::pair<int, std::string>> new_in_hand;
             for (const Card& c : state.ActivePlayer().hand)
             {
                 bool was_there = std::find(hand_before_nums.begin(), hand_before_nums.end(),
                                            c.m_number) != hand_before_nums.end();
-                if (!was_there) { m_logger->LogDrawUnlessLogged(draw_mark, c.m_number, c.m_name); }
+                if (!was_there) { new_in_hand.emplace_back(c.m_number, c.m_name.str()); }
             }
-            m_logger->FlushPutBack(hand_before_nums);   // Brainstorm's drawn-and-put-back cards + the put-back (log only)
+            m_logger->LogResolutionDraws(draw_mark, hand_before_nums, new_in_hand, library_before_nums);
         }
 
         // A miracle offer belongs to this draw's resolution window. Resolve it
