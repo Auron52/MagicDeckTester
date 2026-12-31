@@ -86,6 +86,9 @@ struct ParWorldsPrefetch
     ParWorldsPrefetch& operator=(const ParWorldsPrefetch&) = delete;
     std::vector<std::thread> m_th;
 };
+// duel-cfcost (DuelLandForecast.cpp; MTG_DUEL_CF_TRACE, log only): a forecast game's output signature / hit numbers.
+std::uint64_t CfOutputSig(const std::vector<ForecastTurn>& turns);
+std::string CfTouched(const std::vector<ForecastTurn>& turns);
 namespace
 {
 // Is card `number` in the shared exile of `s`? (WP6: a Wave response's target that was sacrificed -- a Phantasmal Image
@@ -5475,6 +5478,15 @@ static void FillForecast(Forecast& fc, const SideConfig* ycp, const AIEngine& ya
                 });
                 return out;
             };
+            // duel-cfcost (MTG_DUEL_CF_TRACE, LOG ONLY): the main game's output signature, keyed by the same forecast
+            // object the set games print, so an offline count can compare a set game with the main game too.
+            static const bool s_cf_trace = EnvOn("MTG_DUEL_CF_TRACE");
+            if (s_cf_trace)
+            {
+                std::fprintf(stderr, "[duel-cf] main fc=%p units=%lld sig=%016llx touched=%s\n",
+                             static_cast<const void*>(ra.get()), main_stats[2],
+                             static_cast<unsigned long long>(CfOutputSig(fc.turns)), CfTouched(fc.turns).c_str());
+            }
             fc.removal = std::move(ra);
         }
     }
