@@ -43,5 +43,9 @@
   "expect_log_sequence": [
     "CAST_SPELL Brainstorm",
     "REVEAL Brainstorm (put back): Birds of Paradise, Exploration"
-  ]
+  ],
+  "env": {
+    "MTG_BUYBACK_FULL_ORDER": "0"
+  },
+  "comment": "Tests the late put-back ranking, which needs Birds and Exploration still in hand. The USER-reviewed cast order (default ON since 2026-12-31) casts both before Brainstorm, so this board pins the previous order."
 }
