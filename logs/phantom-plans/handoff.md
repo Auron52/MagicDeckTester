@@ -48,3 +48,19 @@ its regression rationale, run `test/check_gt_logs.py` and the fast primary
 reference check, land and watch Windows CI. The detailed gate and per-game
 evidence is in the report and `build/scratch/phantom/landing4-both.log`;
 the guarded regression unit gate passed separately (`guarded-regunit-run.log`).
+
+## 2026-12-31 06:09 UTC continuation
+
+The exact Cantrips smoke gi29 replay is still live as PID 2932248
+(`mtg.ph2`, `can29-d8.json`), consuming CPU after about 50 hours; its
+`can29-d8.err` heartbeat still reports the one game running. Do not
+restart it merely because observing it times out. The push queue has
+since moved to the Last Stand/Grozoth branch, so PHANTOM must rejoin,
+rebase onto the then-current shared head, rebuild and revalidate before
+landing. A separate guarded-binary non-clairvoyant pair at depth 5,
+20 ms is running in process/session 37286 / 79848, with manifest
+`build/scratch/phantom/can29-nc-play-20261231.json` and output of the
+same stem. This is a diagnosis of whether the shipped-setting loss
+depends on future information; it does not replace the depth-8 gate.
+The primary reference scan and `node test/viewer_reference_backup_check.js`
+both passed on the current shared source. No GT was accepted here.
