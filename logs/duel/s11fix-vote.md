@@ -234,7 +234,7 @@ decision without a fetch / paid land.
 ### The FSW trace replay of seq 31 (QUEUED, not read)
 
 Launched through the lane at ~22:41 UTC (box_lane pid 1059471, script build/scratch/s11fix-vote2/runA.sh, manifest mA.json =
-S11__MBurn__EE__00 with stop_after_round 3, int13j binary, MTG_FSW_TRACE=1 MTG_FSW_TURN=3). At 23:45 it was still waiting
+S11__MBurn__EE__00 with stop_after_round 3, int13j binary, MTG_FSW_TRACE=1 MTG_FSW_TURN=3). At 23:08 UTC it was still waiting
 for a lane slot (all four held: duel-memspike 8 h+, duel-cfcost 2 slots, s11fix-lethal m2 then its m3 queued ahead), so it
 was not read before this record was written. When `build/scratch/s11fix-vote2/A/DONE` exists, read world 7 of seq 31 in
 `A/err.txt`: `grep -n "^\[fsw\] .*T3 d" A/err.txt | grep "land=Forest;Enchantress's Presence,Utopia Sprawl"` (the line's
