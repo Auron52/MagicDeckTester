@@ -59,3 +59,192 @@ identity check of the levers-off binary vs int13i; a perf profile of one Stompy-
 per unit is not block scoring); EE main forecasts (~10 s per game, 8 per opponent decision) need either fewer / cheaper
 forecasts (USER-owned settings) or the K worlds and their forecasts run in parallel for the human route (an identity
 change, wall / K).
+
+## duel-speed2 (2026-12-31, branch `wip/duel-speed2`)
+
+USER rulings of 2026-12-31 that set the target (verbatim): *"We can have some budget, but I don't think we should do 20 ms
+for 1v1. That sounds like we will make it really stupid since 1v1 play is very complex. The main thing is to avoid it being
+notably slower than a human. I do think that realistically we need some good prunes."* and *"Also, I don't know about CPU
+seconds. Is that fully deterministic?"* / *"It does need to maintain determinism."*
+
+So the target is the WALL time of an AI decision on the human route, using every core (parallel K worlds:
+`wip/duel-parworlds`), at the shipped duel settings (turn budget 100 ms). It is not a smaller budget. The rows labelled
+"human (20 ms, no turn budget)" below are a data point only, not the shipped human route.
+
+### Determinism audit (every lever in the bundle)
+
+Every cut reads deterministic counts only; no lever reads a clock. CPU and wall reads (`[duel-dcost]`, `BookLazyCpu`,
+`dev_ms`) are log only.
+
+| lever | cuts on |
+|---|---|
+| `MTG_FCAST_AFFORD` | budget units left vs the forecast game's own units (`base_units`) x a constant |
+| `MTG_FCAST_CPU_PRICE` | a constant multiplier (16) on game units; the name records how the constant was measured, it reads no CPU |
+| `MTG_FCAST_POOL` | K x budget units, debited by game units x the constant |
+| `MTG_DUEL_BLOCK_PRICE` | 4 units per scored declaration + 1 per 64 staged |
+| `MTG_NCK_COMPLETENESS_PRICE` | units (`extra`, `cell_units / n_cells`) |
+| `MTG_NCK_RESCORE_BASE_CEIL` | units (the overrun ceiling's base) |
+| `MTG_NCK_VOTE_POOL` (+`_FIXED`) | `workctr::t_priced` = integer price x count, through `duelspeed::PricedNow()` |
+| `MTG_DUEL_COMBAT_PRICED` | adds integer price x count to `workctr::t_priced` |
+
+Caveat for the parallel route: `MTG_FCAST_AFFORD` reads a lazy game free once some line has played it ("pay on play"). With
+the K worlds on different threads, whichever world reaches a shared game first pays for it, which depends on thread order.
+The parallel route needs per-world played-sets, or the K worlds' games played up front, before AFFORD/POOL can run there.
+`MTG_FCAST_POOL`'s `t_fc_pool` is thread_local per deciding thread, so each world thread needs its own fixed share, the
+same issue as the vote pool below.
+
+### Defect found: `workctr::t_priced` resets at every world switch
+
+`DuelRunner.cpp` `InstallNcKSample` calls `TurnSolver::ClearPerGameCaches()` each time the vote switches world, and that calls
+`workctr::BeginGame()`, which zeroes `t_priced` on the deciding thread mid-decision. The first panel D run printed
+`priced_ms=0` and a negative `vote_priced_ms`. Fix (af17245d27): `duelspeed::PricedNow()` = `t_priced` + a per-thread carry
+banked by `ClearPerGameCaches` right before the reset. Only the vote pool and `[duel-dcost]` read it, so no play moves. Each
+search's own priced ceiling was not affected: no world switch happens inside a search.
+
+### Conflict: the vote pool's fair share is sequential
+
+`MTG_NCK_VOTE_POOL`'s default share is "what is left / searches left", so it reads the pool after each earlier search of the
+same phase. That fixes a sequential order, so it cannot run on the parallel-worlds route.
+`MTG_NCK_VOTE_POOL_FIXED=1` (af17245d27, DEFAULT OFF) is the parallel-compatible mode. It sets one cap per phase, at the
+phase's start, from the pool left at that barrier and the phase's planned search count:
+- stage 1: 2K-1
+- stage 2: the unscored cells
+- each completeness round: 2K, then its own cells
+- fidelity, re-score and death rank: their cell counts
+
+It also admits a phase's optional searches up front (`Admissible`). The barriers are real data dependencies, so the pool
+left at each one is the order-independent sum of the completed phases' work. Under a parallel route `VotePool::spent` must be
+summed at the barrier (or made atomic). On the sequential route both modes are deterministic.
+
+### Root cause: the priced currency misses ~80-90% of duel CPU
+
+Panel D2F (bundle + `MTG_FCAST_POOL` + `MTG_NCK_VOTE_POOL_FIXED`) logged the priced work beside the CPU:
+
+| decision | vote CPU | vote priced |
+|---|---|---|
+| EE vs Stompy T1, batch | 90 s | 9 s |
+| EE vs Stompy T1, 20 ms data point | 34 s | 4 s |
+| Cyclone vs EE T1, batch | 387 s | 74 s |
+
+The pool booked 9 s of its 72 s allowance in EE T1, so it never bound there.
+
+A perf profile (`perf record --call-graph dwarf`, Release binary, int13i, control settings, D__Stompy__Merfolk__00 to
+round 2; 2,049 s CPU, 92% on the deciding thread) shows where the CPU goes:
+
+| function | inclusive CPU |
+|---|---|
+| `duel::LookaheadOpponentCombat`, the lookahead's notional opponent turn at each turn crossing | 61% |
+| `duel::SearchBlocks` | 39% |
+| `ctrlblock::IncomingDamage` | 31% |
+| `ComputeLordBonus` (its clones together: ~42% inclusive, ~25% self) | 27% |
+| `CombatPowerOf` | 18% |
+| `LethalToughness` | 14% |
+| `CreatureHasDoubleStrike` (self) | 5% |
+
+Static P/T and keywords are recomputed for every creature, at every query, for every staged declaration. None of this is a
+`workctr` kind.
+
+Lever (DEFAULT OFF): `MTG_DUEL_COMBAT_PRICED` bills each lookahead opponent combat, staged declaration and scored declaration
+into `workctr::t_priced` at `MTG_DUEL_COMBAT_PRICE_{LA,STAGED,DECL}_NS`. It is a re-price, inert at an unlimited budget. The
+counts are always logged (`cw_la/cw_staged/cw_decl` in `[duel-dcost]`), and `build/scratch/duel-speed2/fit_cw.py` refits the
+prices from them.
+
+The bigger win is an identity-class speedup that no setting has to approve: memoize each creature's static P/T and keywords
+once per board inside the block search (the board is const across the staged declarations). It is byte-identical, and the
+profile puts 30-45% of the CPU of lord-heavy boards there.
+
+### Combat prices refit (2026-12-31, panels E1 / E2 / R)
+
+`MTG_DUEL_COMBAT_PRICED` adds deterministic count x price to `workctr::t_priced`. The prices were fitted by NNLS of the deciding
+thread's CPU minus the goldfish priced work, on the `cw_*` counts in `[duel-dcost]`. Scripts: `build/scratch/duel-speed4/fit2.py`
+(per-deck R^2 and own/pred ratios) and `joint.py`.
+
+* E1+E2 alone: 61 decisions, la 418k / staged 3.2k / decl 0.8k ns. R^2 0.96, own/pred 1.04 (the old first guesses
+  200k / 20k / 20k gave own/pred 1.49).
+* That fit soaks up the box load. Panel R ran on a quieter box, and the E1+E2 prices over-predicted its CPU (own/pred
+  0.80). A joint fit with a load factor for the E panels puts that factor at **1.40**. This matches the same-digest check:
+  E1's EE__Stompy__01 game is digest-identical to panel C's, at 1.40x the CPU. With E's CPU divided by 1.40, the prices
+  in the goldfish currency's terms are **la 245k / staged 3.1k / decl 9.8k ns**. These are now the code defaults; the
+  lever is still DEFAULT OFF.
+
+At those prices (81 decisions):
+
+| deciding deck | n | own/pred (aggregate) | median | R^2 (log) |
+|---|---|---|---|---|
+| all | 81 | 1.06 | 1.06 | 0.94 |
+| Cyclone | 10 | 1.00 | 0.99 | 0.96 |
+| Enchanted Evening | 37 | 1.02 | 0.99 | 0.94 |
+| Stompy | 27 | 1.18 | 1.14 | 0.93 |
+| Merfolk | 5 | 1.25 | 1.18 | (n too small) |
+| Midrange Burn | 2 | 1.49 | 1.51 | (n too small) |
+
+Goldfish priced work alone explains 1/2.2 (EE) to 1/9 (Merfolk) of the CPU, so the combat term is what makes the
+currency track. What remains:
+
+* **Lord boards are under-priced** (Merfolk 1.25, Stompy 1.18). Each event costs more with more lords and anthems, and
+  no count sees that. The static-stat memo (wip/duel-memo) removes most of that per-event cost. Refit after it lands.
+* **Heavily cut votes.** The residual correlates with `vote_cut` (r = 0.43, ~0.8 s per cut search). The worst case is
+  EE's T2 decision against Cyclone: 35 of 41 searches cut, own/pred 1.78. The unpriced CPU there is spent around the cut
+  searches, not inside their priced work. Pricing cannot bound it. Not root-caused yet.
+
+### Panel R: bundle + FCAST_POOL + VOTE_POOL_FIXED + COMBAT_PRICED at la 420k / staged 3.2k / decl 0.8k
+
+R ran at the E-only fit, before the load correction. At quiet-box CPU those prices are ~1.4x the correct ones, so R binds
+somewhat harder than the new defaults will. Batch settings (turn budget 100 ms, d5/d6, K=8), CPU s:
+
+| repro | ctl | bundle | +FCAST_POOL | E1 (combat 200k) | **R** | R digest vs ctl |
+|---|---|---|---|---|---|---|
+| EE__Stompy__01 r4: game / worst dec / p50 | 13107 / 8622 / 950 | 726 / 167 / 109 | 453 / 108 / 68 | 632 / 143 / 116 | **450 / 96 / 69** | moved |
+| Cyclone__EE__00 r2 | 6437 / 2904 / 730 | 1826 / 987 / 185 | 1451 / 738 / 234 | 1419 / 550 / 252 | **880 / 348 / 153** | moved |
+| Stompy__Merfolk__00 r2 | 2156 / 1902 / 161 | 193 / 83 / 56 | 167 / 63 / 54 | 377 / 83 / 55 | **136 / 57 / 35** | moved |
+| MBurn__Stompy__02 r1 | 870 / 850 / 12 | 163 / 156 / 7 | - | - | **34 / 26 / 26** | moved |
+| EE__MBurn__02 r1 | 1082 / 1028 / 1028 | 111 / 80 / 80 | - | - | **133 / 85 / 85** | moved |
+
+The arms ran under different box loads (E ~1.4x R; D2F ~1.75x C). Compare within a row with care.
+"worst dec" = one `[duel-dcost]` decision's own + forecast CPU. Full table: `build/scratch/duel-speed4/four_arm_ER.txt`.
+
+Human-route data point (20 ms, no turn budget), control: **Cyclone__EE__00 hctl took 17,610 s CPU over 2 rounds, worst
+decision 12,541 s (3.5 h)**. The bundle cut that to 1,223 / 498 s, and E2 to 985 / 301 s.
+
+Does the vote pool bind? Yes, per search: in fixed mode every phase's searches are capped. Examples: Cyclone T1 B 13/39 cut,
+Cyclone T2 B 12/60, EE vs MBurn T1 10/41, Stompy vs Merfolk T1 10/23. No decision spent its whole pool (most 62 of 72 s
+priced). **But the pool does not cover world 0.** The pool shares worlds 1..K-1 and stage 2. World 0's search is bounded only
+by its own priced ceiling (`MTG_DECISION_PRICED_X` = 100 budgets = 225 s priced at a 90,000-unit budget), and it overshoots
+that ceiling. In R's worst decision (Cyclone T1, 348 s), world 0 took ~279 s CPU (~427 s priced) and the whole vote 46 s.
+
+### Where a decision's CPU goes at batch settings (panel R, 20 decisions, 1,634 s)
+
+`build/scratch/duel-speed4/breakdown.py`. Own search and vote extra are split by units (extra / units), an approximation.
+
+| share | CPU | % |
+|---|---|---|
+| (a) main forecasts: K=8 up-front games of the other side ("develop 3 turns"), unpriced (0 units), outside every pool | 625 s | 38% |
+| (b) own search: the K world searches (world 0 dominates the worst cases) | 779 s | 48% |
+| (c) vote extra: stage-2 cells, rounds, re-scores, death rank | 180 s | 11% |
+| counterfactual forecasts (add / set / ctr), under FCAST_AFFORD/POOL | 50 s | 3% |
+| (d) windows: the responder's exchange during the half-turn | 0 s in R | 0% |
+
+Per decision: worst 415 s (Cyclone round 1 A: 392 s own, of which ~279 s is world 0), p90 210 s, p50 57 s.
+
+Windows are lumpy, not small. In E1 the same Stompy vs Merfolk repro took another line and opened ONE end-step window for
+Merfolk: menu of 1 + pass, 16 leaves, **182 s**. Each leaf is a forecast game (`FovForecast`: fov_turns plies of searched
+play at the model budget), ~11 s per leaf. Panel A's human ctl Cyclone game had one of 121 s. Window CPU is outside the
+decision pools. It is bounded only per leaf search, by the priced ceiling X.
+
+### What is left for the USER to decide (data in; nothing changed)
+
+1. **Main forecasts**: 38% of decision CPU, the biggest single share, and no lever touches them. Settings: K=8 per opponent
+   decision, "develop 3 turns", their budget. One EE forecast of Cyclone costs ~12-24 s. The parallel route divides their
+   wall by the cores; fewer or shorter forecasts cut CPU.
+2. **World 0 under the pool** (a re-price; proposed, not built): give world 0 the same fixed share as worlds 1..K-1. The
+   parallel route needs per-world fixed allotments anyway. Alternatively, a duel-specific `MTG_DECISION_PRICED_X` below 100.
+   The goldfish A/B that set X=100 (USER 2026-11-03) says nothing about duel decisions.
+3. **The vote pool size**: `MTG_NCK_VOTE_POOL_MULT`, default 4K = 32 budgets = 72 s priced per decision at batch settings.
+4. **Window leaves**: 16 forecast-game leaves for a menu of one option. A per-window pool, or fewer leaves for a one-option
+   menu, are prune / pricing candidates.
+5. Adopting `COMBAT_PRICED` / `VOTE_POOL(_FIXED)` / `FCAST_POOL` / the bundle. Each moves play and needs a held-out
+   quality A/B.
+
+The bound this machinery gives per decision, single-threaded: about (X + 4K) budgets of own priced work (~300 s at batch
+settings), plus main forecasts and windows. Being "not notably slower than a human" needs that brought to seconds of wall.
+That means the parallel K worlds (/K wall), plus a smaller X or pool for the duel, plus cheaper main forecasts.
