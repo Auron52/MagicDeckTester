@@ -2890,6 +2890,13 @@ void GameEngine::CleanupStep(GameState& state)
         m_logger->CommitPhase(ap.life, state.Opponent().life, bf, hand, obf, gy, staged, PhaseLibraryTop(state));
     }
 
+    // S10FIX-RULES item 4 (CR 406 / 514.2; S10__MBurn__Stompy__00 seq 61-74): a staged card (Light Up the Stage:
+    // "Exile the top two cards of your library. Until the end of your next turn, you may play those cards.") whose LAST
+    // playable turn is this one loses its permission HERE, at this turn's cleanup, and STAYS IN EXILE. It used to sit
+    // in Player::staged_cards (shown in hand through the opponent's turn) until the owner's next turn merge dropped it
+    // from every zone.
+    ExileExpiredStagedCards(state, state.TurnSeq());
+
     // Remove all damage marks, "until end of turn" boosts, and animation effects (CR 514.2).
     bool coat_cleared = false;   // P15: a Liquimetal grant ended (its Artifact type goes at the refresh below)
     for (Permanent& p : state.battlefield)

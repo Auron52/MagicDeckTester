@@ -196,3 +196,56 @@ TEST_CASE("Lockstep #5: a card drawn while staged cards are out sits BEFORE them
     REQUIRE(roll.players[0].graveyard.size() == 1);
     CHECK(exec.players[0].graveyard[0].m_number == roll.players[0].graveyard[0].m_number);
 }
+
+// S10FIX-RULES item 4 (set10 MBurn-Stompy review): Light Up the Stage's unplayed card vanished from every
+// zone when its permission expired, and the drop happened at the owner's next pass head (the draw)
+// instead of at the end of the owner's next turn. CR 406: the card was exiled; losing the permission
+// leaves it in exile. ExileExpiredStagedCards runs in GameEngine::CleanupStep for the turn that ends
+// (last playable turn == TurnSeq) and, as a backstop, at the head of MergeStagedIntoHand.
+TEST_CASE("S10FIX-RULES 4: an expired staged card moves to exile at its last turn's cleanup, not before")
+{
+    EnsureCardsLoadedSl();
+    GameState s;
+    s.active_player_index = 0;
+    s.turn_number         = 5;
+    s.players[0].staged_cards.push_back(StagedSl("Lightning Bolt", 20, /*expiry=*/5));   // last turn: this one
+    s.players[0].staged_cards.push_back(StagedSl("Mountain", 21, /*expiry=*/6));         // still playable next turn
+    Card in_hand = CardSl("Lava Spike", 22);   // a merged staged card the turn ended with in hand
+    in_hand.m_is_staged     = true;
+    in_hand.m_staged_expiry = 5;
+    s.players[0].hand.push_back(in_hand);
+    s.players[0].hand.push_back(CardSl("Island", 23));
+
+    CHECK(ExileExpiredStagedCards(s, s.TurnSeq()) == 2);
+    REQUIRE(s.exile.size() == 2);
+    for (const Card& c : s.exile)
+    {
+        CHECK((c.m_number == 20 || c.m_number == 22));
+        CHECK_FALSE(c.m_is_staged);
+        CHECK(c.m_staged_expiry == 0);
+    }
+    REQUIRE(s.players[0].staged_cards.size() == 1);
+    CHECK(s.players[0].staged_cards[0].card.m_number == 21);
+    CHECK(HandNumbers(s) == std::vector<int>({ 23 }));
+
+    // Nothing expires early: the unexpired card survives a second call this turn.
+    CHECK(ExileExpiredStagedCards(s, s.TurnSeq()) == 0);
+    CHECK(s.players[0].staged_cards.size() == 1);
+}
+
+TEST_CASE("S10FIX-RULES 4: the pass-head merge keeps an expired staged card in exile instead of dropping it")
+{
+    EnsureCardsLoadedSl();
+    GameState s;
+    s.active_player_index = 0;
+    s.turn_number         = 6;
+    s.players[0].staged_cards.push_back(StagedSl("Lightning Bolt", 20, /*expiry=*/5));   // expired at T5's end
+    s.players[0].staged_cards.push_back(StagedSl("Mountain", 21, /*expiry=*/6));         // playable this turn
+
+    MergeStagedIntoHand(s);
+    CHECK(HandNumbers(s) == std::vector<int>({ 21 }));
+    REQUIRE(s.exile.size() == 1);
+    CHECK(s.exile[0].m_number == 20);
+    CHECK_FALSE(s.exile[0].m_is_staged);
+    CHECK(s.players[0].staged_cards.empty());
+}
