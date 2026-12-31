@@ -718,6 +718,21 @@ bool duelspeed::VotePoolFixedOn()
     static const bool env = EnvOn("MTG_NCK_VOTE_POOL_FIXED");
     return env;
 }
+bool duelspeed::CombatPricedOn()
+{
+    static const bool env = EnvOn("MTG_DUEL_COMBAT_PRICED");   // DEFAULT OFF (a re-price: A/B + the USER's call)
+    return env;
+}
+long long duelspeed::CombatPriceNs(int kind)
+{
+    // value-carrying (ns per event). Defaults: a first estimate, refit from [duel-dcost]'s cw_* counts (docs/design/duel-speed.md).
+    static const long long v[duelcost::kCwKinds] = {
+        EnvInt("MTG_DUEL_COMBAT_PRICE_LA_NS", 200000),
+        EnvInt("MTG_DUEL_COMBAT_PRICE_STAGED_NS", 20000),
+        EnvInt("MTG_DUEL_COMBAT_PRICE_DECL_NS", 20000),
+    };
+    return (kind >= 0 && kind < duelcost::kCwKinds) ? std::max(0LL, v[kind]) : 0;
+}
 int duelspeed::VotePoolMult()
 {
     static const int v = EnvInt("MTG_NCK_VOTE_POOL_MULT", 0);   // value-carrying: decision budgets; 0 = 4 x K

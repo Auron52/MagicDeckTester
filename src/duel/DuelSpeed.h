@@ -85,6 +85,12 @@ inline thread_local long long t_vote_cpu_us = 0, t_vote_priced_ns = 0, t_vote_cu
 // ... and the pool itself: its allowance and what its searches booked (both priced ns, summed over votes), the searches it
 // scoped, and the largest single search's priced work (a running max; the cost line prints and resets it per decision).
 inline thread_local long long t_vote_pool_ns = 0, t_vote_spent_ns = 0, t_vote_searches = 0, t_vote_max_search_ns = 0;
+// THE LOOKAHEAD'S COMBAT WORK on this thread (always counted; deterministic counts, read by [duel-dcost] and, under
+// MTG_DUEL_COMBAT_PRICED, billed into workctr::t_priced -- duelspeed::CombatWork). kCwLa: notional opponent combats
+// (duel::LookaheadOpponentCombat calls); kCwStaged: block declarations staged by SearchBlocks; kCwDecl: declarations it
+// scored (probe + leaf each).
+enum CombatWorkKind { kCwLa = 0, kCwStaged, kCwDecl, kCwKinds };
+inline thread_local long long t_cw[kCwKinds] = {};
 bool TraceOn();   // MTG_DUEL_DCOST
 }  // namespace duelcost
 
@@ -246,4 +252,28 @@ struct VoteSearchScope
     VoteSearchScope(const VoteSearchScope&) = delete;
     VoteSearchScope& operator=(const VoteSearchScope&) = delete;
 };
+}  // namespace duelspeed
+
+// duel-speed: THE LOOKAHEAD'S COMBAT WORK IN THE PRICED CURRENCY (MTG_DUEL_COMBAT_PRICED, DEFAULT OFF until its A/B and the
+// USER's call; a RE-PRICE). WHY (panel D2, 2026-12-31): workctr::t_priced is a fit of GOLDFISH work kinds (plan enumeration,
+// applies, payments, state keys, rollout steps); the duel's notional opponent combat -- the lookahead's attack declaration,
+// the block search's staging (ctrlblock::IncomingDamage / OneOnOne, ComputeLordBonus per creature per query) and its scored
+// declarations -- is in none of them. A perf profile of D__Stompy__Merfolk__00 (control, 2,049 s CPU) put 61% of the CPU in
+// duel::LookaheadOpponentCombat (39% in SearchBlocks), and the vote's priced work read ~1/10 of its CPU (D2F EE vs Stompy T1:
+// vote 90 s CPU, 9 s priced), so neither the vote pool nor the per-search priced ceiling (MTG_DECISION_PRICED_X) saw the
+// cost they exist to bound. WHAT: each counted event (duelcost::t_cw) also adds its fixed price to workctr::t_priced:
+// MTG_DUEL_COMBAT_PRICE_{LA,STAGED,DECL}_NS (value-carrying). Deterministic (constant x count; no clock is read). INERT AT AN
+// UNLIMITED BUDGET: t_priced is read only by ceilings armed at a budgeted root (the priced ceiling, the vote pool), so an
+// unlimited search finds the same lines. Honours workctr::t_mute (a muted recompute counts nothing). Not replayed by the plan
+// caches' priced ledger (it replays the per-kind counts only): a cache hit bills less than its recompute did.
+namespace duelspeed
+{
+bool CombatPricedOn();                  // MTG_DUEL_COMBAT_PRICED (DEFAULT OFF)
+long long CombatPriceNs(int kind);      // MTG_DUEL_COMBAT_PRICE_{LA,STAGED,DECL}_NS
+inline void CombatWork(int kind, long long n)
+{
+    if (n <= 0 || kind < 0 || kind >= duelcost::kCwKinds) { return; }
+    duelcost::t_cw[kind] += n;
+    if (workctr::t_mute == 0 && CombatPricedOn()) { workctr::t_priced += CombatPriceNs(kind) * n; }
+}
 }  // namespace duelspeed

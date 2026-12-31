@@ -3017,6 +3017,9 @@ ctrlblock::Plan SearchBlocks(const GameState& s, const std::vector<int>& atk_idx
         }
         ++duelcost::t_blk_calls;
         duelcost::t_blk_decl += static_cast<long long>(cands.size());
+        // duel-speed: the lookahead's combat work (counted always; priced only under MTG_DUEL_COMBAT_PRICED, DEFAULT OFF).
+        duelspeed::CombatWork(duelcost::kCwStaged, total);
+        duelspeed::CombatWork(duelcost::kCwDecl, static_cast<long long>(cands.size()));
         if (dcost)
         {
             duelcost::t_blk_us += std::chrono::duration_cast<std::chrono::microseconds>(
@@ -4832,6 +4835,7 @@ static bool LookaheadOpponentCombatImpl(GameState& s);
 bool LookaheadOpponentCombat(GameState& s)
 {
     ++t_lookahead.hook_calls;
+    duelspeed::CombatWork(duelcost::kCwLa, 1);   // duel-speed (counted always; priced only under MTG_DUEL_COMBAT_PRICED)
     // W3-HOLD H0 CENSUS (instrumentation only; DuelChannel.h LookaheadCfg): what we hold into this notional turn. Runs
     // only under MTG_DUEL_HOLD_CENSUS (diagnostic, DEFAULT OFF): the land scan and the answer-window read (a hand scan)
     // cost a pass per notional turn. W3-HOLD review: the turn's H0/H3 counters are added to the process totals printed
