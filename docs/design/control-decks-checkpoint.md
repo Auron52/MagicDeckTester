@@ -1992,3 +1992,12 @@ OPEN USER QUESTIONS (defaults in force)
 - wip/duel-parworlds (fdd6096fac+): identity holds 1/4/8 lanes; speedup only 1.65k -> 1.39k s (lanes barely engage;
   completeness rounds are sequential by construction); agent rebuilding with a [parworlds] exit-cause log.
 - K A/B resumed beside the set10 tail at 10 threads, nice 19 (kab_resume_tail.sh; waiter wait_kab.sh). set10 111/118.
+
+## 09:30Z 12-31 status
+- set10 ENDED 09:00Z by its own RSS cap (rss 20.42G > 20G; 6.6G at the previous heartbeat) with 7 games in flight:
+  111/118 done. Unfinished: S10__EE__Stompy__01, S10__Stompy__EE__01, S10__Merfolk__EE__00, S10__Cyclone__EE__00,
+  S10__EE__Cyclone__01, S10__Cyclone__EE__01, R14__EE__Stompy__00 (the 22 h+ EE games). Memory spike = open defect
+  (one in-flight duel grew ~14 GB fast); root cause owed.
+- set10 review launched: 10 Opus agents, brief logs/duel/set10-review/BRIEF.md, outputs logs/duel/set10-review/<Pairing>.md,
+  tools build/scratch/set10tools/ (set9tools retargeted).
+- Speed: original speed agent final (wip/duel-speed 43f4a94ce6; superseded by speed2-4). speed4 agent: refit + panel R.
