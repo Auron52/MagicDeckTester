@@ -392,13 +392,16 @@ TEST_CASE("Grozoth G4: a certified kill-only rollout turn returns its no-win wit
         CHECK(t.armed == 1);
     }
     {
-        // The reference (MTG_LEAF_KILL_ONLY_VERIFY): forked at the arming site, it plays the turn out; same answer.
+        // The reference (MTG_LEAF_KILL_ONLY_VERIFY) uses fork at the arming site. Windows has no fork, so its
+        // verification hook is intentionally inactive there; the fold on/off behavior above is still checked.
         TurnSolver::SetKillOnlyVerifyForTest(true);
         TurnSolver::KillOnlyTally t;
         const int w = run(t);
         TurnSolver::SetKillOnlyVerifyForTest(false);
         CHECK(w == kMax + 1);
+#if !defined(_WIN32)
         CHECK(t.verified >= 1);
+#endif
         CHECK(t.mismatches == 0);
     }
     {
