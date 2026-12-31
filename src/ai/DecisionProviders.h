@@ -6062,7 +6062,21 @@ public:
     // MTG_PW_EXTRA_OATH_LATE=0 restores the old order (the measurement arm). DecisionProviders.cpp.
     bool DefersCastsPastActivations() const override;
     bool CastFollowsActivation(const GameState& s, const CardDefinition& cast, const Action& act) const override;
+    // THE PER-TURN MAIN 2 (MTG_PW_M2_RESTRICT, DEFAULT ON; =0 the full main 2 every turn). Nothing in this list makes a
+    // resource in COMBAT, so a post-combat play is worth having only when main 1 could not EXPRESS it. The phase opens
+    // exactly for those lines, with only them on its menu; the classes and the proof: DecisionProviders.cpp. Read by
+    // GoldFishRunner::DeckUsesSecondMain through PwM2RestrictOn (one reader for both halves).
+    bool RestrictedSecondMainLive(const GameState& s) const override;
+    bool MayOpenRestrictedSecondMain() const override;
+    bool RestrictedSecondMainAdmits(const GameState& s, const Action& a) const override;
+    // THE NESTED ROUND-WIN STOP (DecisionProvider::NestedRoundWinStop has the proof): Ral Zarek -7's extra turns make a
+    // rollout win on a LATER turn of the same round, after which the rest of a list of up to ~35,000 plans was still
+    // applied. MTG_PW_ROUND_WIN_STOP, DEFAULT ON; =0 the old order of work.
+    bool NestedRoundWinStop() const override;
 };
+// MTG_PW_M2_RESTRICT's ONE reader (env default ON + the heurarm slot), shared by the provider's per-turn main 2 AND
+// GoldFishRunner::DeckUsesSecondMain: a flag that reached only the runner would DELETE the main-2 lines.
+bool PwM2RestrictOn();
 
 // CURSES (Jund "Enchant player" Curses + land wipes: Curse of Thirst / the Pierced Heart / Death's Hold / Misfortunes /
 // Bloodletting, Brainspoil, Kodama's Reach, Jokulhaups, Wildfire; onboarding 2026-12-24, docs/design/analysis-Curses.md).

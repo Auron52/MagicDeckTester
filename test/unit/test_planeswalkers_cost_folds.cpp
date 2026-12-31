@@ -985,7 +985,8 @@ TEST_CASE("Planeswalkers cutoff certificate positively arms the exact fork oracl
     REQUIRE(freeturn::FreeTurnMayFollow(s)); // The generic hand certificate must not bypass the PW gate.
     REQUIRE_FALSE(freeturn::LockReachableThisTurn(s));
     REQUIRE(M2FixModeFor(s) == 0);
-    REQUIRE_FALSE(FProv().MayOpenRestrictedSecondMain());
+    FKillOnlyArmPin rm2(heurarm::LEAF_KILL_ONLY_RM2, 1);   // the kill-only turn's parity with a per-turn (restricted) main 2
+    REQUIRE(FProv().MayOpenRestrictedSecondMain() == PwM2RestrictOn());
     FKillOnlyVerifyScope verify;
     for (int enabled : {0, 1})
     {
@@ -1012,3 +1013,142 @@ TEST_CASE("Planeswalkers cutoff certificate positively arms the exact fork oracl
     }
 }
 #endif
+
+// ---- MTG_PW_M2_RESTRICT (2026-12-31): the per-turn main 2, and MTG_PW_ROUND_WIN_STOP ----
+namespace
+{
+struct PwArm
+{
+    heurarm::Arm saved = heurarm::t_arm;
+    PwArm& Set(heurarm::Slot slot, int v) { heurarm::t_arm[static_cast<int>(slot)] = static_cast<std::int8_t>(v); return *this; }
+    ~PwArm() { heurarm::t_arm = saved; }
+};
+void FLands(GameState& s, const char* name, int count, int first)
+{
+    for (int i = 0; i < count; ++i)
+    {
+        Permanent p;
+        p.card = FCard(name, first + i);
+        p.controller_index = p.owner_index = 0;
+        s.battlefield.push_back(p);
+    }
+}
+// The phase's menu with the restriction applied (post-combat collection).
+std::vector<Action> FMain2(const GameState& s) { return TurnSolver::CollectActionsForTest(s, false); }
+bool FOffers(const std::vector<Action>& acts, Action::Kind k, const char* name)
+{
+    for (const Action& a : acts) { if (a.kind == k && a.card_name.str() == name) { return true; } }
+    return false;
+}
+}  // namespace
+
+TEST_CASE("Planeswalkers main 2: closed when nothing on board or in hand reads what this turn changed")
+{
+    PwArm arm;
+    arm.Set(heurarm::PW_M2_RESTRICT, 1);
+    HumanPlaySuppress autonomous;
+    GameState s = FBase();
+    FLands(s, "Forest", 6, 1);
+    FPutWalker(s, "Chandra Nalaar", 20, 6);
+    FPutWalker(s, "Karn Liberated", 21, 6, /*activated=*/true);
+    s.players[0].hand = {FCard("Oko, Thief of Crowns", 40)};
+    CHECK(FProv().MayOpenRestrictedSecondMain());
+    CHECK_FALSE(FProv().RestrictedSecondMainLive(s));
+    arm.Set(heurarm::PW_M2_RESTRICT, 0);
+    CHECK_FALSE(FProv().MayOpenRestrictedSecondMain());
+}
+
+TEST_CASE("Planeswalkers main 2: the legend swap opens it, with only the namesake on the menu")
+{
+    PwArm arm;
+    arm.Set(heurarm::PW_M2_RESTRICT, 1);
+    HumanPlaySuppress autonomous;
+    GameState s = WithProv(FBase());
+    s.phase = Phase::PostCombatMain;
+    FLands(s, "Plains", 4, 1);
+    FLands(s, "Mountain", 4, 10);
+    const int w = FPutWalker(s, "Ajani Vengeant", 20, 2, /*activated=*/true);
+    s.players[0].hand = {FCard("Ajani Vengeant", 40), FCard("Gideon, Ally of Zendikar", 41)};
+    REQUIRE(FProv().RestrictedSecondMainLive(s));
+    const std::vector<Action> acts = FMain2(s);
+    CHECK(FOffers(acts, Action::Kind::CastFromHand, "Ajani Vengeant"));
+    CHECK_FALSE(FOffers(acts, Action::Kind::CastFromHand, "Gideon, Ally of Zendikar"));
+    // Unactivated on board: main 1 could have used it first, and no swap is pending.
+    s.battlefield[static_cast<std::size_t>(w)].loyalty_activated_this_turn = false;
+    CHECK_FALSE(FProv().RestrictedSecondMainLive(s));
+    // A namesake that died to its own activation is a swap too.
+    s.battlefield.erase(s.battlefield.begin() + w);
+    s.players[0].graveyard = {FCard("Ajani Vengeant", 20)};
+    CHECK(FProv().RestrictedSecondMainLive(s));
+}
+
+TEST_CASE("Planeswalkers main 2: a board reader opens it only after another activation, an entrant or its own attack")
+{
+    PwArm arm;
+    arm.Set(heurarm::PW_M2_RESTRICT, 1);
+    HumanPlaySuppress autonomous;
+    GameState s = FBase();
+    FPutWalker(s, "Garruk, Primal Hunter", 20, 4);
+    CHECK_FALSE(FProv().RestrictedSecondMainLive(s));
+    GameState after = s;
+    FPutWalker(after, "Nissa, Voice of Zendikar", 21, 3, /*activated=*/true);
+    CHECK(FProv().RestrictedSecondMainLive(after));
+    GameState entrant = s;
+    const int b = FPutBody(entrant, 31, 0, 3, 3);
+    CHECK_FALSE(FProv().RestrictedSecondMainLive(entrant));
+    entrant.battlefield[static_cast<std::size_t>(b)].entered_this_turn = true;
+    CHECK(FProv().RestrictedSecondMainLive(entrant));
+    // Attack with the 4/4, then Elspeth -3.
+    GameState wipe = FBase();
+    FPutWalker(wipe, "Elspeth, Sun's Champion", 20, 4);
+    FPutBody(wipe, 31, 0, 3, 3);
+    CHECK_FALSE(FProv().RestrictedSecondMainLive(wipe));
+    FPutBody(wipe, 32, 0, 4, 4);
+    CHECK(FProv().RestrictedSecondMainLive(wipe));
+}
+
+TEST_CASE("Planeswalkers main 2: library readers wait for a look; a borrower keeps the whole menu")
+{
+    PwArm arm;
+    arm.Set(heurarm::PW_M2_RESTRICT, 1);
+    HumanPlaySuppress autonomous;
+    GameState s = FBase();
+    FPutWalker(s, "Narset, Parter of Veils", 20, 5);
+    FPutWalker(s, "Karn Liberated", 21, 6, /*activated=*/true);
+    CHECK_FALSE(FProv().RestrictedSecondMainLive(s));
+    FPutWalker(s, "Jace, the Mind Sculptor", 22, 5, /*activated=*/true);
+    CHECK(FProv().RestrictedSecondMainLive(s));
+    GameState b = FBase();
+    FPutWalker(b, kBolas, 20, 5, /*activated=*/true);
+    CHECK(FProv().RestrictedSecondMainLive(b));
+}
+
+TEST_CASE("Planeswalkers main 2: every loyalty effect of the decklist's walkers is on the audited list")
+{
+    // An unlisted effect fails OPEN (the phase opens on an otherwise idle board). Jace -12 is unlisted on purpose.
+    PwArm arm;
+    arm.Set(heurarm::PW_M2_RESTRICT, 1);
+    HumanPlaySuppress autonomous;
+    for (const char* name : {"Gideon, Ally of Zendikar", "Oko, Thief of Crowns", "Garruk, Primal Hunter", "Ajani Vengeant",
+             "Chandra Nalaar", "Ral Zarek", "Nissa, Voice of Zendikar", "Elspeth, Sun's Champion", "Sorin, Grim Nemesis",
+             "Vraska the Unseen", "Karn Liberated", "Liliana of the Veil", "Narset, Parter of Veils"})
+    {
+        GameState s = FBase();
+        FPutWalker(s, name, 20, 20);
+        CHECK_MESSAGE(!FProv().RestrictedSecondMainLive(s), std::string(name));
+    }
+    GameState s = FBase();
+    FPutWalker(s, "Jace, the Mind Sculptor", 20, 11);
+    CHECK_FALSE(FProv().RestrictedSecondMainLive(s));
+    s.battlefield.back().loyalty = 12;
+    CHECK(FProv().RestrictedSecondMainLive(s));
+}
+
+TEST_CASE("Planeswalkers round-win stop: ON by default, =0 is the old order of work")
+{
+    PwArm arm;
+    arm.Set(heurarm::PW_ROUND_WIN_STOP, 1);
+    CHECK(FProv().NestedRoundWinStop());
+    arm.Set(heurarm::PW_ROUND_WIN_STOP, 0);
+    CHECK_FALSE(FProv().NestedRoundWinStop());
+}

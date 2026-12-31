@@ -98308,6 +98308,253 @@ bool PlaneswalkersProvider::CastFollowsActivation(const GameState& s, const Card
     return bolas && oath_on_board;
 }
 
+// ---- PLANESWALKERS: THE PER-TURN MAIN 2 (2026-12-31; MTG_PW_M2_RESTRICT, DEFAULT ON) ---------------------------------
+// WHY. The deck played a full searched main 2 every turn only because GoldFishRunner::DeckUsesSecondMain keys on Garruk,
+// Primal Hunter's draw_greatest_power, a clause written for Hydras (Kalonian Hydra doubles counters IN COMBAT). Nothing
+// here raises a power, draws, makes mana or puts a permanent onto the battlefield in combat. Every main-1 candidate of
+// every rollout turn then searched a main 2 that offered the same plays again: ~90% of all search units (census,
+// docs/design/planeswalkers-cost-20261231.md), most decisions running into the 25x overrun ceiling.
+//
+// THE CLAIM (weak dominance). Take a turn {main-1 plan P1, combat, main-2 plan P2}. Combat creates nothing, the mana and
+// the hand of main 2 are what P1 left, and no blocker or combat trick exists, so doing P2's plays in main 1 as well
+// ({P1 + P2}, combat) reaches the same board or a better one (tokens / counters / emblems before the attack never hurt;
+// P2's payment is a payment of the union) -- PROVIDED main 1 can EXPRESS the order P1 then P2. A main-1 plan runs its casts
+// first (a cast-carried activation resolves with its cast), then its on-board activations in battlefield order; a card
+// that enters the hand, and Ral Zarek +1's untapped source, open a SEARCHED continuation over every walker still
+// unactivated. So the union differs from {P1, P2} only when a play of P2 READS something an activation or an entrant of
+// P1 changed and could not be placed after it. Those are the phase's whole menu:
+//   (S) THE SWAP: a planeswalker card whose namesake of ours already activated this turn, or died (a namesake in our
+//       graveyard): activate the old copy, cast the new one, activate it. In one main-1 plan the cast comes first and the
+//       legend rule eats the unactivated copy.
+//   (R) A READER, on board and unactivated or carried on a cast, once what it reads can have changed this turn:
+//       * "another walker of ours activated this turn" (or a walker card is in our graveyard -- it may have died to its own
+//         activation) for the effects that read the board, a graveyard, exile or life: counter_each_own_creature,
+//         draw_greatest_power, destroy_creatures_power_ge, vampire_knight_tokens_highest_life, separate_piles...,
+//         target_player_sacrifices_creature, damage_target_player_discard_sacrifice, exile_from_single_graveyard...,
+//         damage_target_player_owned_exile_gain, destroy_target_noncreature_permanent (it can name our own permanent);
+//       * a creature / artifact of ours that entered or changed control this turn, for elk_transform (a target main 1
+//         never listed);
+//       * a "look at the top card" activation this turn (Jace +2), for the effects that take cards off the library:
+//         they arm no continuation after a look, and battlefield order may put them before it.
+//       * destroy_creatures_power_ge also while we control a creature of that power: "attack with it, then sweep".
+//     Any effect NOT on the audited list below counts as a reader of everything (a new card fails open).
+//   (E) A SPELL with such a read: Oath of Liliana's edict after an activation (the opponent has a creature); Oath of
+//       Nissa's dig after a look.
+//   (F) A Food made this turn, eaten with leftover mana, while Sorin, Grim Nemesis (on board or in hand) can turn life into
+//       tokens: main 1 never listed that Food. With no Sorin our life has no reader, and keeping the Food is no worse.
+// Everything else commutes: token makers, damage and loyalty at a fixed player, targeted removal of opposing permanents
+// (activations of ours never give the opponent a permanent, and the target lists only shrink), discards and hand exile
+// (hidden-hand choices by a fixed rule), land destruction, extra turns, untaps, looks.
+// The idle plan is always on the phase's list, and skipping the phase IS the idle plan. Human play never sees this
+// (ProviderSecondMainLive's restriction is dropped there; every play stays legal in both mains).
+// SOUND WHILE nothing in the list makes a resource in combat (an attack trigger, a combat-damage draw, vigilance on a mana
+// creature): GoldFishRunner::DeckUsesSecondMain's other clauses key on exactly those params and still open the full main
+// 2 if a swap adds one. NOT AN IDENTITY under a finite budget: units move, and main 1's continuation is width-limited there.
+bool PwM2RestrictOn()
+{
+    static const bool on = EnvOn("MTG_PW_M2_RESTRICT", true);   // DEFAULT ON; =0 the full main 2 every turn (A/B arm)
+    return heurarm::Flag(heurarm::PW_M2_RESTRICT, on);
+}
+bool PlaneswalkersProvider::NestedRoundWinStop() const
+{
+    static const bool on = EnvOn("MTG_PW_ROUND_WIN_STOP", true);   // DEFAULT ON (exact win turn); =0 the old order of work
+    return heurarm::Flag(heurarm::PW_ROUND_WIN_STOP, on);
+}
+namespace pwm2
+{
+enum class Reads { Nothing, Board, Entrant, LibraryTop, Everything };
+static Reads ReadsOf(const std::string& e)
+{
+    static const std::set<std::string> nothing = {
+        "loyalty_only", "food_token", "beast_token_33", "wurm_tokens_per_land", "plant_token_01", "soldier_tokens_11",
+        "knight_ally_token_22", "assassin_tokens", "animate_self_typed", "emblem_team_pump", "damage_any_target", "damage_any_target_gain_life",
+        "damage_target_player", "damage_target_player_and_creatures", "damage_x_target_creature",
+        "damage_x_creature_or_walker_gain_life", "destroy_all_lands_target_player", "untap_own_mana_permanent",
+        "extra_turns_coin_flips", "look_top_target_player_may_bottom", "each_player_discards_one",
+        "target_player_exiles_hand_card", "restart_game_unmodelled", "destroy_target_nonland_permanent",
+        "exile_target_permanent", "exile_target_nonland_permanent_mv_le", "bounce_target_creature",
+        "gain_control_target_creature" };   // Jace -12 (shuffles a HAND in) is deliberately unlisted: it reads everything
+    static const std::set<std::string> board = {
+        "counter_each_own_creature", "draw_greatest_power", "destroy_creatures_power_ge",
+        "vampire_knight_tokens_highest_life", "separate_piles_target_player_sacrifices",
+        "target_player_sacrifices_creature", "damage_target_player_discard_sacrifice",
+        "exile_from_single_graveyard_gain_if_creature", "damage_target_player_owned_exile_gain",
+        "destroy_target_noncreature_permanent" };
+    static const std::set<std::string> library = {
+        "reveal_top_to_hand_opp_loses_mv", "dig_noncreature_nonland_bottom_random", "draw_put_back_from_hand",
+        "gain_draw_per_land", "bounce_up_to_one_art_cre_ench_draw" };
+    if (nothing.count(e) != 0) { return Reads::Nothing; }
+    if (e == "elk_transform")  { return Reads::Entrant; }
+    if (board.count(e) != 0)   { return Reads::Board; }
+    if (library.count(e) != 0) { return Reads::LibraryTop; }
+    return Reads::Everything;
+}
+// Per definition, the class of each ability (the strings are compared once per card per thread).
+static const std::vector<Reads>& ReadsOf(const CardDefinition& d)
+{
+    static thread_local std::unordered_map<const CardDefinition*, std::vector<Reads>> memo;
+    auto it = memo.find(&d);
+    if (it == memo.end() || it->second.size() != d.params.loyalty_abilities.size())
+    {
+        std::vector<Reads> v;
+        for (const CardParams::LoyaltyAbilityParam& a : d.params.loyalty_abilities) { v.push_back(ReadsOf(a.effect)); }
+        it = memo.insert_or_assign(&d, std::move(v)).first;
+    }
+    return it->second;
+}
+static bool HasEffect(const CardDefinition& d, const char* e)
+{
+    for (const CardParams::LoyaltyAbilityParam& a : d.params.loyalty_abilities) { if (a.effect == e) { return true; } }
+    return false;
+}
+// What this turn has changed, read off the state alone (the hook's contract).
+struct Turn
+{
+    int  me = 0;
+    bool activated = false;   // a walker of ours activated this turn, or one of ours is in the graveyard
+    bool entrant   = false;   // a creature / artifact of ours entered or changed control this turn
+    bool looked    = false;   // a "look at the top card" walker activated this turn (or is in the graveyard)
+    bool borrower  = false;   // a borrowed-abilities walker: not audited, everything stays open
+    bool opp_creature = false;
+    int  own_power = 0;       // greatest power among our creatures
+    explicit Turn(const GameState& s) : me(s.active_player_index)
+    {
+        for (const Permanent& p : s.battlefield)
+        {
+            if (p.def_absent || p.pay_sac_eaten) { continue; }
+            const bool creature = p.card.IsCreature() || p.is_animated;
+            if (p.controller_index != me) { opp_creature = opp_creature || creature; continue; }
+            if (creature) { own_power = std::max(own_power, p.EffectivePower()); }
+            if ((p.entered_this_turn || p.gained_control_this_turn) && (creature || p.card.HasType(CardType::Artifact)))
+            { entrant = true; }
+            if (!p.card.HasType(CardType::Planeswalker)) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d == nullptr) { continue; }
+            borrower = borrower || d->params.has_other_walkers_loyalty_abilities;
+            if (!p.loyalty_activated_this_turn) { continue; }
+            activated = true;
+            looked = looked || HasEffect(*d, "look_top_target_player_may_bottom");
+        }
+        for (const Card& c : s.players[static_cast<std::size_t>(me)].graveyard)
+        {
+            if (!c.HasType(CardType::Planeswalker)) { continue; }
+            activated = true;
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            looked = looked || (d != nullptr && HasEffect(*d, "look_top_target_player_may_bottom"));
+        }
+    }
+    bool Changed(Reads r, const CardParams::LoyaltyAbilityParam& a) const
+    {
+        switch (r)
+        {
+            case Reads::Nothing:    return false;
+            case Reads::Entrant:    return entrant;
+            case Reads::LibraryTop: return looked;
+            case Reads::Board:      return activated || entrant
+                                        || (a.effect == "destroy_creatures_power_ge" && own_power >= a.amount);
+            case Reads::Everything: return true;
+        }
+        return true;
+    }
+};
+// (S): has a namesake of this walker card activated this turn, or died?
+static bool Swap(const GameState& s, int me, const InternedName& name)
+{
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index == me && !p.def_absent && p.loyalty_activated_this_turn && p.card.m_name == name) { return true; }
+    }
+    for (const Card& c : s.players[static_cast<std::size_t>(me)].graveyard)
+    { if (c.m_name == name) { return true; } }
+    return false;
+}
+// (E)
+static bool SpellReads(const Turn& t, const CardDefinition& d)
+{
+    return (d.params.etb_each_opponent_sacrifices_creature && t.activated && t.opp_creature)
+        || (d.params.etb_dig_count > 0 && t.looked);
+}
+// (F)
+static bool SorinReadsLife(const GameState& s, int me)
+{
+    const auto sorin = [](const Card& c) {
+        if (!c.HasType(CardType::Planeswalker)) { return false; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        return d != nullptr && HasEffect(*d, "vampire_knight_tokens_highest_life");
+    };
+    for (const Permanent& p : s.battlefield) { if (p.controller_index == me && sorin(p.card)) { return true; } }
+    for (const Card& c : s.players[static_cast<std::size_t>(me)].hand) { if (sorin(c)) { return true; } }
+    return false;
+}
+static bool FreshFood(const Permanent& p, int me)
+{ return p.controller_index == me && p.is_token && p.entered_this_turn && !p.tapped && CardHasSubtype(p.card, "Food"); }
+} // namespace pwm2
+
+bool PlaneswalkersProvider::MayOpenRestrictedSecondMain() const { return PwM2RestrictOn(); }
+bool PlaneswalkersProvider::RestrictedSecondMainLive(const GameState& s) const
+{
+    if (!PwM2RestrictOn()) { return false; }
+    const pwm2::Turn t(s);
+    if (t.borrower) { return true; }
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != t.me || p.def_absent || p.pay_sac_eaten || p.loyalty_activated_this_turn
+            || !p.card.HasType(CardType::Planeswalker)) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        const std::vector<pwm2::Reads>& r = pwm2::ReadsOf(*d);
+        for (std::size_t i = 0; i < r.size(); ++i)
+        {
+            const CardParams::LoyaltyAbilityParam& a = d->params.loyalty_abilities[i];
+            if (p.loyalty + a.delta >= 0 && t.Changed(r[i], a)) { return true; }
+        }
+    }
+    const auto payable = [&](const CardDefinition& d) { return AvailableManaPool(s).CanPay(EffectiveSpellCost(d, s)); };
+    for (const Card& c : s.players[static_cast<std::size_t>(t.me)].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || d->card.IsLand()) { continue; }
+        bool wants = false;
+        if (d->card.HasType(CardType::Planeswalker))
+        {
+            wants = pwm2::Swap(s, t.me, c.m_name);
+            const std::vector<pwm2::Reads>& r = pwm2::ReadsOf(*d);
+            for (std::size_t i = 0; !wants && i < r.size(); ++i)
+            { wants = t.Changed(r[i], d->params.loyalty_abilities[i]); }
+        }
+        else { wants = pwm2::SpellReads(t, *d); }
+        if (wants && payable(*d)) { return true; }
+    }
+    for (const Permanent& p : s.battlefield)
+    {
+        if (!pwm2::FreshFood(p, t.me)) { continue; }
+        return pwm2::SorinReadsLife(s, t.me) && AvailableManaPool(s).Total() >= 2;
+    }
+    return false;
+}
+bool PlaneswalkersProvider::RestrictedSecondMainAdmits(const GameState& s, const Action& a) const
+{
+    const pwm2::Turn t(s);
+    if (t.borrower) { return true; }
+    if (a.kind == Action::Kind::ActivateLoyalty || a.kind == Action::Kind::CastFromHand)
+    {
+        const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+        if (d == nullptr) { return true; }
+        const bool cast = a.kind == Action::Kind::CastFromHand;
+        if (cast && !d->card.HasType(CardType::Planeswalker)) { return pwm2::SpellReads(t, *d); }
+        if (cast && pwm2::Swap(s, t.me, d->card.m_name)) { return true; }
+        const std::vector<pwm2::Reads>& r = pwm2::ReadsOf(*d);
+        if (a.loyalty_ability < 0) { return false; }
+        const std::size_t i = static_cast<std::size_t>(a.loyalty_ability);
+        return i >= r.size() || t.Changed(r[i], d->params.loyalty_abilities[i]);
+    }
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.card.m_number == a.sac_source_id && pwm2::FreshFood(p, t.me)) { return pwm2::SorinReadsLife(s, t.me); }
+    }
+    return false;
+}
+
 // ---- PLANESWALKERS COST FOLDS (2026-12-25, analyze-deck 5f) -----------------------------------------------------------
 // SOUND folds of the loyalty options (C1LoyaltyOptions / the generic emission / the cast + activate table): each drops an
 // option whose outcome is IDENTICAL to, or DOMINATED by, an option that stays (or by not activating), so nothing is made

@@ -1301,6 +1301,8 @@ enum Slot : int
     PW_COMPACT_ACTIONS,       // MTG_PW_COMPACT_ACTIONS: exact final candidate action rows, full indices and eager prices retained; DEFAULT ON
     PW_BUCKET_DISCARD,        // MTG_PW_BUCKET_DISCARD: USER-amended quota-first discard policy; DEFAULT ON
     PW_BUCKET_BOTTOM,         // MTG_PW_BUCKET_BOTTOM: pre-keep-table bottoming by authored PW buckets; DEFAULT ON
+    PW_M2_RESTRICT,           // MTG_PW_M2_RESTRICT: Planeswalkers' every-turn full main 2 becomes a per-turn one that opens only for a line main 1 cannot express (dominance fold); =0 the full main 2; DEFAULT ON
+    PW_ROUND_WIN_STOP,        // MTG_PW_ROUND_WIN_STOP: DecisionProvider::NestedRoundWinStop for Planeswalkers (identity on the win turn); =0 the old order of work; DEFAULT ON
     PW_DISCARD_FAN,           // MTG_PW_DISCARD_FAN: TESTING ONLY, full searched discard evidence; DEFAULT OFF
     CURSES_JOKULHAUPS_GATE,   // MTG_CURSES_JOKULHAUPS_GATE: Curses offers Jokulhaups only while a damage Curse (Thirst / Pierced Heart) or a Curse of Misfortunes enchants an opposing head. LOSSY narrowing, USER-ruled 2026-12-25. DEFAULT ON; =0 offers it everywhere
     CURSES_WILDFIRE_GATE,     // MTG_CURSES_WILDFIRE_GATE: Curses offers Wildfire only under that same Curse condition AND when it fully wipes the opponent (every head <= 4 lands, every opposing creature dies to the 4). LOSSY narrowing, USER-ruled 2026-12-25. DEFAULT ON; =0 offers it everywhere
@@ -2658,6 +2660,8 @@ inline const char* Name(int slot)
         "MTG_PW_COMPACT_ACTIONS",
         "MTG_PW_BUCKET_DISCARD",
         "MTG_PW_BUCKET_BOTTOM",
+        "MTG_PW_M2_RESTRICT",
+        "MTG_PW_ROUND_WIN_STOP",
         "MTG_PW_DISCARD_FAN",
         "MTG_CURSES_JOKULHAUPS_GATE",
         "MTG_CURSES_WILDFIRE_GATE",

@@ -184,8 +184,17 @@ bool GoldFishRunner::DeckUsesSecondMain(const Decklist& deck)
         static const bool s_hydras_m2 = EnvOn("MTG_HYDRAS_SECOND_MAIN", true);
         if (heurarm::Flag(heurarm::HYDRAS_SECOND_MAIN, s_hydras_m2))
         {
+            // PLANESWALKERS (2026-12-31) holds the same Garruk but nothing that raises a power in combat (no attack
+            // trigger, no combat counters), so the reason above does not exist there: its provider opens a PER-TURN
+            // main 2 for the lines main 1 cannot express (PlaneswalkersProvider::RestrictedSecondMainLive).
+            // MTG_PW_M2_RESTRICT=0 restores the full main 2 (one reader for both halves: PwM2RestrictOn).
             for (const auto& ab : def->params.loyalty_abilities)
-            { if (ab.effect == "draw_greatest_power") { return true; } }
+            {
+                if (ab.effect == "draw_greatest_power"
+                    && !(PwM2RestrictOn()
+                         && dynamic_cast<const PlaneswalkersProvider*>(&SelectDecisionProvider(deck)) != nullptr))
+                { return true; }
+            }
         }
         // MELIRA POD (2026-09-04). Birthing Pod (pod_mv_delta): the classic line is "attack with
         // Kitchen Finks / Murderous Redcap, THEN sac the attacker to Pod post-combat" -- banking

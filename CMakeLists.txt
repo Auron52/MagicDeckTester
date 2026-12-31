@@ -827,6 +827,12 @@ target_link_libraries(mtg-land-scry-test PRIVATE mtg-core doctest::doctest)
 add_executable(mtg-curses-test EXCLUDE_FROM_ALL
     test/unit/curses_main.cpp test/unit/test_curses.cpp)
 target_link_libraries(mtg-curses-test PRIVATE mtg-core doctest::doctest)
+# Focused gate for the Planeswalkers cost work (2026-12-31): the cost folds, the per-turn main 2, and the Hydras arm that
+# shares GoldFishRunner::DeckUsesSecondMain's Garruk clause.
+add_executable(mtg-planeswalkers-test EXCLUDE_FROM_ALL
+    test/unit/cantrips_main.cpp test/unit/test_planeswalkers_cost_folds.cpp test/unit/test_planeswalkers_batch_e.cpp
+    test/unit/test_hydras_cast_order.cpp)
+target_link_libraries(mtg-planeswalkers-test PRIVATE mtg-core doctest::doctest)
 # Focused gate for the Curses land wipes (Jokulhaups, Wildfire; int-b 2026-12-24).
 add_executable(mtg-curses-landwipe-test EXCLUDE_FROM_ALL
     test/unit/curses_landwipe_main.cpp test/unit/test_curses_landwipe.cpp
