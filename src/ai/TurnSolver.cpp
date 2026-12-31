@@ -151490,7 +151490,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             // exact ties only: every candidate is still scored, none is removed.
             else if (twin_tie && twin_order() != 0) { better = twin_order() < 0; }
             // THE OWN-LIFE TIE-BREAK (WP-L item 3; DecisionProvider::OwnLifeTieBreak, a duel side facing a life-pressure
-            // opponent with MTG_DUEL_LIFE_TIE on -- DEFAULT OFF, the USER's call). On an equal win turn and an equal (or
+            // opponent with MTG_DUEL_LIFE_TIE on -- DEFAULT ON, USER-ruled 2026-12-31). On an equal win turn and an equal (or
             // unmeasured) graded leaf, the line that spent less of OUR life this turn ranks first, ahead of the busier
             // plan.value. An ORDER among ties only: every candidate is still scored, none is removed.
             else if (own_life_tie && pass_best_own != INT_MIN && own_after != pass_best_own)

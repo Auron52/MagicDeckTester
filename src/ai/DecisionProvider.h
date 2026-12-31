@@ -2159,7 +2159,7 @@ public:
     // root ranking (SolveWithLookahead's candidate loop) breaks a tie on win turn and on the graded no-win leaf by OUR
     // LIFE after the candidate's own turn (more kept ranks first), ahead of plan.value. An ORDER among ties, never a
     // removal. DuelBase answers it: a duel side facing a life-pressure opponent (OpponentProfile::pressures_life) with
-    // MTG_DUEL_LIFE_TIE on (DEFAULT OFF -- the USER's call).
+    // MTG_DUEL_LIFE_TIE on (DEFAULT ON since 2026-12-31, USER-ruled; =0 -> off).
     virtual bool OwnLifeTieBreak(const GameState&) const { return false; }
     // OwnLifeDangerLeaf / OwnLifeDangerCost -- DEFAULT false / 0 (byte-identical). The Q3 own-life term
     // (docs/design/duel-colour-need-life-danger.md section 4): on an equal win turn, the root ranking prefers the line

@@ -127,10 +127,10 @@ public:
     bool DuelVexingDefender(const GameState&) const override { return duelhook::t_vexing_defender; }
     int DuelFetchMode(const GameState&) const override { return duelhook::t_land_life ? duelhook::t_fetch_mode : -1; }
     // WP-L item 3 (DecisionProvider::OwnLifeTieBreak): rank equal lines by our life spent this turn while the opponent
-    // pressures our life total early (WP21's profile bit). A lever, DEFAULT OFF: the order is the USER's call.
+    // pressures our life total early (WP21's profile bit). DEFAULT ON (USER-ruled 2026-12-31); =0 -> no life tie key.
     bool OwnLifeTieBreak(const GameState&) const override
     {
-        static const bool env = EnvOn("MTG_DUEL_LIFE_TIE", false);
+        static const bool env = EnvOn("MTG_DUEL_LIFE_TIE", true);
         return m_opp.pressures_life && heurarm::Flag(heurarm::DUEL_LIFE_TIE, env);
     }
     // s10fix-cyc2 item 1: the USER's end-of-opponent's-turn fetch rule (DuelProviders.h EotFetchHoldOf), every deck.

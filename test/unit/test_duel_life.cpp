@@ -2,7 +2,7 @@
 // life-pressure opponent"; Burn e172 / e186 vs Enchanted Evening died at -2 and 0 after 6 / 5 life spent on fetch +
 // shock). Item 1: a fetched shock's pay / tapped answer is SEARCHED on a duel side (crack-on-play pin 0, the land-search
 // pin's shock-tapped region), as a hand shock's is. Item 2: a duel side with a pain source arms the pain-aware payer.
-// Item 3: the own-life tie-break lever (DuelBase::OwnLifeTieBreak, default OFF).
+// Item 3: the own-life tie-break lever (DuelBase::OwnLifeTieBreak, default ON since 2026-12-31, USER-ruled).
 #include <doctest/doctest.h>
 
 #include "ai/DecisionProviders.h"
@@ -315,7 +315,12 @@ TEST_CASE("WP-L 3: the own-life tie-break is live only on a duel side facing lif
     REQUIRE(d_burn != nullptr);
     GameState s = LifeBase(20);
     CHECK_FALSE(gold.OwnLifeTieBreak(s));
-    CHECK_FALSE(d_burn->OwnLifeTieBreak(s));   // DEFAULT OFF (the USER's call)
+    CHECK(d_burn->OwnLifeTieBreak(s));         // DEFAULT ON (USER-ruled 2026-12-31)
+    CHECK_FALSE(d_calm->OwnLifeTieBreak(s));
+    {
+        ArmScope off(heurarm::DUEL_LIFE_TIE, false);
+        CHECK_FALSE(d_burn->OwnLifeTieBreak(s));
+    }
     ArmScope on(heurarm::DUEL_LIFE_TIE, true);
     CHECK(d_burn->OwnLifeTieBreak(s));
     CHECK_FALSE(d_calm->OwnLifeTieBreak(s));
