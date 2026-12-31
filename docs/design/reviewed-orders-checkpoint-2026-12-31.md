@@ -2,20 +2,34 @@
 
 Continues `handoff-mana-redesign-to-claude-2026-12-31.md`. Read this first after a compaction.
 
-## State
+## State (17:10 UTC)
 
-- Worktree: `.claude/worktrees/firebreathing-reviewed-order-codex-20261231` (warm build; a NEW worktree takes over an
-  hour to check out on 9p, so reuse this one). Branch: `wip/reviewed-orders-20261231` = origin + the Firebreathing
-  commits + this checkpoint. Nothing landed.
-- All ten remaining orders (Kithkin, Merfolk, Minotaur, Zombies, Bruna, Walls, Worldfire, Mill, Maze's End, plus Beasts
-  with its two Herald exceptions) are coded as default-OFF `MTG_<DECK>_FULL_ORDER` levers, in
-  `src/ai/ReviewedCastOrders.cpp` (Beasts and Firebreathing in `DecisionProviders.cpp`). Burn's landfall rule is ON
-  (it replaced the old condition under `MTG_BURN_BLOOD_FIRST`). Unit target: `mtg-test-reviewed-orders`.
-- Scratch, manifests, logs and the pairing script: `build/scratch/claude-20261231/` (`STATUS.md` names the live run).
-- `.claude/worktrees/reviewed-orders-batch-20261231` is an abandoned partial checkout (mine, holds no work). Remove it
-  with `scripts/safe_worktree_remove.sh`; two background removals were stopped before finishing.
-- Scratch: `build/scratch/claude-20261231/` (Codex dialogue extract `codex-dialog.txt`, STATUS.md).
-- Session timer `bb7bcab6` (2-hourly). Delete it when the runs below are reported.
+- Worktree: `.claude/worktrees/firebreathing-reviewed-order-codex-20261231` (reuse it: a new worktree takes over an hour
+  to check out on 9p). Branch `wip/reviewed-orders-20261231`, pushed at `c73b6ed30`. NOTHING is on the shared branch yet.
+- **Default ON** (`c73b6ed30`): Kithkin, Merfolk, Minotaur, Zombies, Bruna, Beasts, Mill, Firebreathing, plus Burn's
+  landfall rule. **Default OFF:** Walls and Maze's End (each waits on the USER's answer about one exception, below),
+  Worldfire (fresh-seed non-clairvoyant run), Buyback (fresh-seed holdout).
+- Orders live in `src/ai/ReviewedCastOrders.cpp` (Beasts, Firebreathing, Buyback in `DecisionProviders.cpp`). Unit target
+  `mtg-test-reviewed-orders`: 109 cases pass.
+- NOT yet run on `c73b6ed30`: full `mtg-test` (building), smoke, regression, GT accept, `check_gt_logs`, references check.
+- Scratch, manifests, logs, scripts: `build/scratch/claude-20261231/` (`STATUS.md` names the live runs).
+- `.claude/worktrees/reviewed-orders-batch-20261231` is an unregistered partial checkout; the USER has been told, leave it.
+- Session timer `bb7bcab6` (2-hourly). Delete it when the runs are reported.
+
+## Exceptions proposed to the USER (`MTG_ORDER_PROPOSALS=1`, 1,000 standard / 500 2HG, against the reviewed order)
+
+- **Walls:** a new Overgrown Battlements goes after the other defenders, only when the reviewed order and the approved
+  funding exceptions cannot pay for the line. 5 faster / 0 slower. Against the old order Walls becomes standard 15/6
+  (4.5990 -> 4.5900), 2HG 4/3 (5.0900 -> 5.0880); it costs about 13% more instructions.
+- **Maze's End:** Archdruid's Charm before Sylvan Scrying, only when that is what pays. 1 faster / 0 slower. Against the
+  old order: standard 5/6 (5.3760 -> 5.3780), 2HG 2/2.
+
+## Worldfire
+
+Slower than the old order in clairvoyant play (standard 4.2600 -> 4.3020, 2HG 4.3940 -> 4.3980); 7 of 33 finished slower
+games do not recover at d8 b0. Non-clairvoyant replay (K=4, d1) of the 103 moved games: standard 13 faster / 20 slower,
+2HG 7 / 6. That sample was chosen by its clairvoyant results, so the fresh-seed run `wf/ncf` (600/300) decides whether
+the loss is clairvoyance. `MTG_WORLDFIRE_TUTOR_FIRST` recovered little (standard 4.302 -> 4.290 at best).
 
 ## Firebreathing: evidence so far
 
@@ -32,23 +46,6 @@ Continues `handoff-mana-redesign-to-claude-2026-12-31.md`. Read this first after
 - Running: PID 160338 (`holdout-slowers.json`, 28 threads, log `holdout-slowers.log`), PID 149633 (`deep-slowers.json`,
   2 threads). Both in `build/scratch/reviewed-firebreathing-20261231/`.
 - Remaining: finish the pairs, flip `MTG_FIREBREATHING_FULL_ORDER` ON, smoke + regression GT, land.
-
-## Beasts
-
-The two USER-approved Herald exceptions are on `wip/beasts-reviewed-integrated-20261231` (NOT the
-`beasts-kaheera-reviewed` branch the handoff names). Measured there against generic: standard 3 faster / 0 slower, 2HG
-2 / 1, the slower one (2HG 194) tying at d8 b0. Next: cherry-pick `0fa95d95f` (trivial DecisionProviders.h conflict: keep the added hooks; a resolved copy is `6850290ec`)
-and `c75e3bc97` (conflicts in DecisionProviders.cpp),
-fold `MTG_BEASTS_HERALD_ORDER` into the full order since it is approved, default ON, gate, land.
-
-## Orders the USER has settled that have NO implementation
-
-Minotaur, Zombies, Kithkin, Merfolk (only two positions exist today), Bruna, Worldfire, Mill, Maze's End. Drafts are in
-the `*-draft-20261231` worktrees; Mill and Maze's End in `burn-blood-unconditional`, Worldfire in
-`whiteknights-pair-order`. The drafts still say "draft": the answers below are the authority and amend them.
-Implemented but unlanded: Burn landfall rule (`MTG_BURN_BLOOD_LOWER_FIRST`, `wip/burn-blood-review-20261230`, now
-approved), Walls (`wip/walls-reviewed-20261231`: pilot 0 faster / 5 slower, cause open), Buyback, Elves.
-Treefolk: leave as-is.
 
 ## What each order does beyond its ranks
 
