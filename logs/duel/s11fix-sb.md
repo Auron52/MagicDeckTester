@@ -1,0 +1,68 @@
+# s11fix-sb: set11 Stompy / Midrange Burn fixes (review round 11)
+
+Agent s11fix-sb, 2026-12-31/2027-01-01. Branch `wip/s11fix-sb` off `origin/wip/s11fix-vote` (d0adc4ca5b = int13j + the
+s11fix-vote/vote2 fixes). Reviews: logs/duel/set11-review/MBurn-Stompy.md, Cyclone-MBurn.md (items A-C, added by the
+parent). Inference first: no build, no unit run. Syntax: `logs/duel/s11fix-sb-syntax.sh <tu>` (ctl-int13j's flags).
+Replays: int13j binary through the small-job lane, scratch build/scratch/s11fix-sb/R*/.
+
+## Flags
+
+| flag | default | kind |
+|---|---|---|
+| (cherry-picked s11fix-burn 74eeadcb17 as 787a5fb771: MTG_SPARE_INSTANT_NOWMODE ON, MTG_DUEL_WINDOW_SACDRAW_SURPLUS OFF, MTG_SPARE_MDFC_LAND_TIE ON, MTG_EXPIRING_LAND_TIE ON) | as there | see logs/duel/s11fix-burn.md |
+| MTG_EXPIRING_SPELL_TIE | **ON** | premise correction of an ORDER among exact ties (item A) |
+| MTG_DUEL_RULE_BLOCK_REACH | **ON** | opponent-model correction: the in-search notional defender (item B) |
+
+## Item A (GAME-DECIDING, S11__MBurn__Cyclone__01 seq 43/46; also S11__Cyclone__MBurn__01 seq 48-49): an expiring staged spell is not spare -- FIXED
+
+Mechanism: `nck::InstantCastMask` (read by all three spare-instant sites: the vote's cost bit `SpareInstantBits`,
+FSLineWin's pass-root hold `SpareInstantRootOn`, SolveWithLookahead's main-2 order `SpareInstantSwlOn`) marked every
+instant cast spare: "held, it keeps every option". A Light Up the Stage card whose window closes at this cleanup
+(`m_is_staged && m_staged_expiry <= TurnSeq`) keeps nothing: it is exiled. At seq 43 `{Bolt face}` and `{<pass>}` read
+identically on all 8 worlds; the spare bit put the pass first in main 1, and main 2's SWL order did the same
+(`no win v=300 spells[Lightning Bolt]` vs `no win v=0 <pass> <= chosen`). Both Bolts expired.
+Fix: `nck::HoldsExpiringStagedSpell(root, name)`; InstantCastMask drops the spare bit of a cast whose name the root hand
+holds an expiring staged (non-land) copy of (by name: an action's hand index is the enumeration's). Built on the
+cherry-picked s11fix-burn commit (787a5fb771), whose item 4 is the LAND twin. ORDER among exact ties only; nothing removed.
+Expected: seq 43 main 1 plays `{Lightning Bolt}` (candidate order; the tie no longer favours the pass), or main 2 casts it.
+Unit test: test_s11fix_sb.cpp "item A". Commit b8a4da54e4 (as amended).
+Repro (combined build): S11__MBurn__Cyclone__01 stop_after_round 4, MTG_NCK_TRACE=1: A's r4 casts a Lightning Bolt; no
+`ex=['Lightning Bolt','Lightning Bolt']` at the end of r4. Same check S11__Cyclone__MBurn__01 r4 (B casts the staged Bolt).
+
+## Item B (S11__MBurn__Cyclone__00 seq 51): the phantom T4 from the in-search defender -- FIXED
+
+Mechanism, confirmed from the set11 data without a replay: the real block at that combat logged
+`[duel-block] ... round=4 cands=2 chosen=1 rule=0 ... plan=Curator of Mysteries (opp)>Monastery Swiftspear`: on that very
+board `ctrlblock::RulePlan` declares NO block (rule=0 is candidate 0, the empty declaration), while the real defender
+(SearchBlocks over DefenderLeaf, which prices the attacker's hand burn: MTG_DUEL_LEAF_BURN) blocks. Burn's own search
+models the defender with the same RulePlan (Blocking.cpp DeclareBlocks, non-real branch, DefenderPolicy Rule; the duel
+side's state is stamped Rule in DuelChannel), so in every world the 3-damaged Curator stayed home: the trade fails the
+rule's value test (a 4-mana 4/4 for a 1-drop) and the chump step 4 / SurviveReassign fire only while ON-BOARD damage is
+lethal (3 < 4). Main 2's Chain then finished Cyclone: `win T4` x8. With the Chain cast precombat (Cyclone at 1) the rule
+chumps: `no win`, as recorded. So it is the defender model, not the forecast.
+Fix: `ctrlblock::AttackerBurnReach(s, atk)`: the active attacker's castable face burn after combat (instants/sorceries
+with `damage` and Any/Player targeting, cheapest first within its untapped lands; Fireblast free on two Mountains; a
+spectacle cost once the defender has lost life). DeclareBlocks' in-search branch installs it (`RuleReachScope`) and
+RulePlan's step 4 and SurviveReassign test lethal against `life - reach`. Only in a duel side's searched state
+(`duel_hex_search`) and only for an active-player attacker; the real block (SearchBlocks / the block hook), the rule
+candidate inside SearchBlocks, and goldfish play are unchanged. It is the opponent's block MODEL (never our own
+decision), so not a greedy pick. Scope note for s11fix-lethal: no overlap (they own the forecast side's attack in the
+mirror state, LaCombatMirror / DuelHold; this is Blocking.cpp's rule for OUR attack). In the mirror the same rule now also
+counts the forecast attacker's (sampled) hand burn when it is the active player: consistent, and only more blocking.
+Expected: seq 51 no longer reads `win T4` for `{Mountain + Searing Blaze}`; Blaze + Chain on Curator (or another line)
+leads. Unit test: test_s11fix_sb.cpp "item B" (reach arithmetic). Commit 10f6fd5ce7.
+Repro: S11__MBurn__Cyclone__00 stop_after_round 4, MTG_NCK_TRACE=1: A's r4 vote has no `win T4 v=100 {Mountain + Searing
+Blaze ...}` row on all 8 worlds.
+
+## Item 4 (S11__Stompy__MBurn__01 seq 46): idle with 7 mana -- REPORT (not covered by the idle yield)
+
+The vote: `cand 0 {Call of the Wild}` T5 T7 T5 T7 **nw** T7 T6 T5 (7/8; world 4 re-scored at a larger budget, still nw)
+vs `cand 1 {<pass>}` 8/8 -> pass. MTG_NCK_IDLE_YIELDS (ON on the base) does NOT cover it, twice over: (1) it fires only
+when the play wins EXACTLY as many worlds as the pass (7 != 8); (2) in MAIN 1 only LAND-ONLY plays qualify (USER X-1;
+Call is a cast). This IS main 1 (Stompy had no land in hand; the main-1 vote decided the turn and main 2 then cast
+nothing). MTG_NCK_ADAPT_SUSPECT (OFF) would not fire either (it needs an equal-wins rival). World 4: its own full search
+(36 opts) found the pass `win T7`; the Call-restricted search found no win at d4 + rollout: one world's search result,
+not a stated reason (nothing in Call costs the Tutor at the end step: 3 mana stay up). What would cover it is the
+USER's 12-31 night "try additional futures to corroborate or refute" for a one-world margin -- an escalation trigger
+"the pass leads a play by exactly ONE world" (ADAPT_SUSPECT's trigger widened from 0 to 1). Not built: it is the same
+USER-owned design question as s11fix-vote item 2/3b (lambda / escalation). Question below.
